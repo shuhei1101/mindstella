@@ -1,0 +1,36 @@
+# 実行したコマンド
+(rc=0; ruff check plugins tests tools || rc=1; basedpyright || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; exit $rc)
+# コミット: d85e9fc4a78baa2d41954fc301eb805e6d549820
+
+All checks passed!
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 60 files, 292 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+# 終了コード: 0

@@ -376,7 +376,7 @@ tables:
       - name: related
         title: 関連
         type: array
-        description: '項目の参照。要素は `to`（指す項目の ID）・`type`（`depends_on` 前提 / `parent` 派生元 / `for` 進める検討事項 / `see_also` 向きを持たない関連）。`depends_on`・`parent` は同じ種類の項目、`for` はタスクから検討事項を指す。project-index の `trace_related` が種類つきでたどり、`delete_docs` が指されている項目の削除を断る。同じ `to`・`type` の組は 1 件だけ持つ'
+        description: '項目の参照。要素は `to`（指す項目の ID）・`type`（`depends_on` 前提 / `parent` 派生元 / `for` 進める検討事項 / `see_also` 向きを持たない関連）。`depends_on`・`parent` は同じ種類の項目、`for` はタスクから検討事項を指す。project-index の `trace_related` が種類つきでたどり、`delete_docs` が指されている項目の削除を断る。同じ `to`・`type` の組は 1 件だけ持つ。記録の種類ごとに使用できる `type` は、`see_also` と `kinds.json` のその種類の `relations` に挙げた種類だけで、それ以外の `type` は点検と project-index の `write_docs` の書き込みの前の検査が違反にする（資料の `parent` など）'
         example: '[{to: D-1, type: depends_on}, {to: R-2, type: see_also}]'
       - name: links
         title: リンク
@@ -440,7 +440,7 @@ tables:
         description: まとめて送信した日時（UTC のタイムゾーン付き ISO 8601）
         example: '2026-11-27T07:30:00+00:00'
     description: |-
-      案と状態の決まり（書き込むツールと読み込みの検証、点検が見る）:
+      案と状態の決まり（書き込むツールと読み込みの検証、点検が見る。`決定済み` は `adopted` が真の案を 1 つ持つ決まりは、project-index の `write_docs` の書き込みの前の検査も確認する）:
 
       | 決まり | 合わないときの理由の行 |
       | --- | --- |

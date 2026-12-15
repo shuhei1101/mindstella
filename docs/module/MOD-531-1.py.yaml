@@ -56,8 +56,12 @@ data_models:
         type: str | None
         default: None
         description: このセッションを起動したときの `account.json` の `specified_account` のコピー。再起動で `--account` に指定し、指定を解除したら `account.json` と一緒に `None`（`set_specified_account`）
+      - name: system_prompt_hash
+        type: str | None
+        default: None
+        description: 準備ができた起動で指定した重ねたシステムプロンプトの SHA-256 の 16 進（ER 図『常駐サーバーの状態』）。起動に失敗したときは変えない。持たない記録は `None`
   - name: LaunchOptions
-    title: 追加の MCP とプラグイン
+    title: 追加の MCP・プラグイン・追加のシステムプロンプト
     container: plugins/mindstella/skills/mindmap/scripts/state.py
     usecase: 外部のアプリから起動する
     summary: '`workspaces/{ID}/launch.json` の中身'
@@ -68,6 +72,10 @@ data_models:
       - name: plugin_dirs
         type: list[str]
         description: '`--plugin-dir` に渡すフォルダ'
+      - name: system_prompt_files
+        type: list[str]
+        default: '[]'
+        description: 土台の後ろへ重ねる追加のシステムプロンプトのファイルの絶対パス（並び順に重ねる）
   - name: ReloadLogEntry
     title: 読み込み直しの記録 1 件
     container: plugins/mindstella/skills/mindmap/scripts/state.py
@@ -130,7 +138,7 @@ constants:
     title: 起動の指定のファイル
     container: plugins/mindstella/skills/mindmap/scripts/state.py
     usecase: 外部のアプリから起動する
-    summary: '`workspaces/{ID}/` の下の追加の MCP とプラグイン'
+    summary: '`workspaces/{ID}/` の下の追加の MCP・プラグイン・追加のシステムプロンプト'
     value: '"launch.json"'
   - name: ACCOUNT_FILE
     title: アカウントの指定のファイル
@@ -150,6 +158,12 @@ constants:
     usecase: 音声でコメントする
     summary: '`reload-log.jsonl` の大きさの上限（バイト。[非機能要件](id:NFR-489-1#requirements[読み込み直しの記録のファイルの大きさの上限])）'
     value: '5242880'
+  - name: SYSTEM_PROMPT_FILE
+    title: 重ねたシステムプロンプトのファイル
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 外部のアプリから起動する
+    summary: '`workspaces/{ID}/` の下の、起動のたびに上書き保存する重ねたシステムプロンプト（ER 図『常駐サーバーの状態』の `system-prompt.md`）'
+    value: '"system-prompt.md"'
 functions:
   - name: state_root
     title: 状態のフォルダ
@@ -348,7 +362,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/state.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`launch.json` を読む。無ければ `None`（記録が無いことと空の指定を区別する）'
+    summary: '`launch.json` を読む。無ければ `None`（記録が無いことと空の指定を区別する）。`system_prompt_files` のキーが無い記録は `[]` として扱う'
     args:
       - name: root
         type: Path
@@ -367,9 +381,9 @@ functions:
       - name: test_read_launch
         case: 正常
         summary: 無ければ None、空の指定は空の LaunchOptions
-        condition: 'ファイル無し / `{mcp_config: null, plugin_dirs: []}`'
+        condition: 'ファイル無し / `{mcp_config: null, plugin_dirs: []}`（`system_prompt_files` のキーが無い） / `{mcp_config: null, plugin_dirs: [], system_prompt_files: [/a.md]}`'
         mock: なし
-        expected: '`None` / `LaunchOptions(None, [])`'
+        expected: '`None` / `LaunchOptions(None, [], [])` / `LaunchOptions(None, [], [/a.md])`'
   - name: write_launch
     title: 起動の指定を書く
     kind: 関数
@@ -401,7 +415,7 @@ functions:
       - name: test_write_launch
         case: 正常
         summary: 書いたものを読める
-        condition: '`LaunchOptions({mcpServers: {a: {...}}}, [/p])`'
+        condition: '`LaunchOptions({mcpServers: {a: {...}}}, [/p], [/s.md])`'
         mock: なし
         expected: '`read_launch` が同じ値を返す'
   - name: delete_launch
@@ -669,6 +683,43 @@ functions:
         condition: ワークスペースの状態のフォルダを読み取り専用にする
         mock: なし
         expected: '`OSError` を送出し、ファイルが前の中身のまま'
+  - name: write_system_prompt
+    title: 重ねたシステムプロンプトを保存する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: '`workspaces/{ID}/system-prompt.md` を一時ファイルから置き換えて保存し、パスを返却する（フォルダが無ければ作る）'
+    side_effects: '`system-prompt.md` を保存する'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: text
+        type: str
+        required: true
+        passing: positional
+        description: 重ねたシステムプロンプトの本文
+    returns:
+      type: Path
+      description: 保存したファイルの絶対パス（`--append-system-prompt-file` に指定する）
+    exceptions:
+      - name: OSError
+        condition: 保存できない
+    unit_tests:
+      - name: test_write_system_prompt
+        case: 正常
+        summary: 上書き保存すると後の本文だけが残る
+        condition: '`a` を保存した後に `b` を保存する'
+        mock: なし
+        expected: 返却したパスが `workspaces/{ID}/system-prompt.md` で、中身が `b`。同じフォルダに一時ファイルが残らない
 notes:
   書き方: どのファイルも同じフォルダの一時ファイルに書いてから `os.replace` で置き換える。JSON は標準の `json`、`workspaces.yaml` は PyYAML で読み書きする
   ログ: |
@@ -681,6 +732,8 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `ACCOUNT_FILE` | account・アカウント・FILE | `SESSION_FILE`・`LAUNCH_FILE` | 同じ役割の既存が無いため、別に新規作成する |
+    | `SYSTEM_PROMPT_FILE` | system_prompt・システムプロンプト・FILE | `LAUNCH_FILE`・『セッションの管理』の `_MCP_CONFIG_FILE` | 同じ役割の既存が無いため、別に新規作成する |
+    | `write_system_prompt` | write・保存・一時ファイル・replace | `write_launch`・`_replace_text` | 対象のファイルが違うため広げず、`_replace_text` を使用して新規作成する |
     | `read_specified_account` | specified_account・読む・read | `read_session`・`read_launch` | 役割が似た既存があるが、対象のファイルと意味が違うため、別に新規作成する |
     | `set_specified_account` | specified_account・書き換える・update | `update_session`・`sessions._set_specified_account` | `update_session` は `session.json` だけが対象のため広げず、同じ鍵を使用する関数として新規作成する。`sessions._set_specified_account` はこの関数を呼ぶように広げる |
 visibility: internal

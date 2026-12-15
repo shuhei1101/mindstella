@@ -803,6 +803,95 @@ def test_build_server_create_workspace_claude_md_imports(
     assert received[0]["claude_md_imports"] == expected
 
 
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"folder": "/w/家計簿", "system_prompt_files": ["~/p.md"]}, ["~/p.md"], id="given"
+        ),
+        pytest.param({"folder": "/w/家計簿"}, [], id="omitted"),
+    ],
+)
+def test_build_server_create_workspace_system_prompt_files(
+    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, object], expected: list[str]
+) -> None:
+    """create_workspace は system_prompt_files を本文に入れ、省略は空の並びにする（正常系）。"""
+    # 準備
+    received: list[dict[str, object]] = []
+
+    def _create(request: dict[str, object], _ctx: object) -> tuple[int, dict[str, object]]:
+        received.append(request)
+        return 201, {"id": "mindstella-家計簿-000000", "url": "http://127.0.0.1:8784/", "result": "created"}
+
+    monkeypatch.setattr(server.workspaces, "create_workspace", _create)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    result = _run_async(mcp_server.call_tool("create_workspace", arguments))
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert received[0]["system_prompt_files"] == expected
+
+
+def test_build_server_update_workspace_system_prompt_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    """update_workspace は system_prompt_files を本文に入れる（正常系）。"""
+    # 準備
+    received = _record_update(monkeypatch)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool(
+            "update_workspace", {"workspace_id": "mindstella-ws-000000", "system_prompt_files": []}
+        )
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert received == [{"system_prompt_files": []}]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param({"resume": False}, False, id="new-conversation"),
+        pytest.param({}, None, id="omitted"),
+    ],
+)
+def test_build_server_restart_session_resume(
+    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, object], expected: bool | None
+) -> None:
+    """restart_session は resume をそのまま指定する（正常系）。"""
+    # 準備
+    received: list[object] = []
+
+    def _restart(
+        workspace_id: str,
+        session_id: str | None,
+        _reason: str,
+        _force: bool,
+        _ctx: object,
+        *,
+        account: str | None = None,
+        resume: bool | None = None,
+    ) -> tuple[int, dict[str, object]]:
+        received.append(resume)
+        return 202, {"session": session_id, "status": "restarting", "warnings": []}
+
+    monkeypatch.setattr(server.sessions, "restart_session", _restart)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool(
+            "restart_session",
+            {"workspace_id": "mindstella-ws-000000", "session_id": "S-0123456789ab", **arguments},
+        )
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert received == [expected]
+
+
 def test_build_server_when_relative_workspace(
     tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:

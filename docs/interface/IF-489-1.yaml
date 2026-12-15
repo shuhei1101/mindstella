@@ -225,6 +225,24 @@ flows:
       - 終了コードが 1
       - 標準エラーに `MINDSTELLA_PORT` と `abc` がある
     test: test_error_when_port_invalid
+  - name: 正常系（起動の指定の引数）
+    summary: '`restart_session` は省ける真偽の `resume` を、`create_workspace`・`update_workspace` は省ける文字列の並びの `system_prompt_files` を受ける'
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant テスト
+        participant MCP as /mcp
+
+        テスト->>MCP: tools/list
+        MCP-->>テスト: ツールの一覧と入力のスキーマ
+      ```
+    expected:
+      - '`restart_session` の入力のスキーマが `resume`（真偽）を持ち、必須にしない'
+      - '`create_workspace`・`update_workspace` の入力のスキーマが `system_prompt_files` を持ち、必須にしない'
+    test: test_normal_when_launch_arguments
 lead: 常駐する mindstella の MCP サーバー。並行する複数の Claude Code のセッションが、プラグインの `.mcp.json` から `/mcp` へつなぎ、1 つのプロセスを共有する。ワークスペースを読み書きするツールと、プレビューの配信と、管理のツールを 1 つのプロセスで持つ。
 idempotent: true
 side_effects: 起動したときは、待ち受けの前に『常駐サーバーの起動時の照合』の分だけを書き込む。プレビューの配信は『プレビューの URL』が呼ばれたときに立てる。SIGTERM・SIGINT を受けるか『常駐サーバーの停止』が呼ばれると、終了時のフックを呼び、配信を止めてプロセスを終える
@@ -333,7 +351,7 @@ constraints:
   - item: 変更の検知
     constraint: ワークスペースの配信を始めたときに、そのワークスペースの変更の検知（『変更の検知』）を始め、配信を止めるときに止める
   - item: 常駐サーバーの状態
-    constraint: 状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` に、ワークスペースの ID の一覧と、ワークスペースごとの MindStella のセッション・追加の MCP とプラグインを書く（ER 図『常駐サーバーの状態』）。Git の外に置き、設定と記録には入れない
+    constraint: 状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` に、ワークスペースの ID の一覧と、ワークスペースごとの MindStella のセッション・追加の MCP・プラグイン・追加のシステムプロンプトと、重ねたシステムプロンプトを書く（ER 図『常駐サーバーの状態』）。Git の外に置き、設定と記録には入れない
 refs:
   - LIB-489-12#
   - IF-540-1#

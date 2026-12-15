@@ -457,7 +457,7 @@ constraints:
   - item: 点検するファイル
     constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`（無ければスレッド 0 件として扱う）・`changes.yaml`（無ければまとまり 0 件として扱う）・`comments.yaml`・`drafts.yaml`（無ければ 0 件として扱い、スキーマ違反だけを確かめる）と、ワークスペースの直下の `docs/`・`files/`（埋め込んだファイルの有無を確かめるときだけ。中身は読まない）'
   - item: 参照切れを確認するキー
-    constraint: '`related[].to`・`sources`、スレッドの `target`（持ち、`local-rule` でないときだけ）、`changes.yaml` の `sets[].added`・`sets[].changed`・`pending.added`・`pending.changed`。存在しない ID と、`related[].type` の種類に合わない ID（`depends_on`・`parent` が自分と違う種類の項目、`for` が検討事項以外を指すなど）を `broken_ref` にする。`changes.yaml` のまとまり・`pending` と、取り込み待ちでないスレッド（`taken` が `null` の利用者の書き込みを持たないスレッド）の `target` が指す ID のうち、`changes.yaml` の `sets[].removed`・`pending.removed` にある ID（削除した項目）は参照切れにしない。レビュー中のコメントと下書きの `target` は確かめない（項目が消えたコメントは『コメントをまとめて送信する』の 409 で画面に出る）'
+    constraint: '`related[].to`・`sources`、スレッドの `target`（持ち、`local-rule` でないときだけ）、`changes.yaml` の `sets[].added`・`sets[].changed`・`pending.added`・`pending.changed`。存在しない ID と、`related[].type` の種類に合わない ID（`depends_on`・`parent` が自分と違う種類の項目、`for` が検討事項以外を指すなど）を `broken_ref` にする。その種類が持てない `related[].type`（`see_also` と、ER 図『ワークスペース』の種類ごとの関連に無い種類。資料の `parent` など）も `broken_ref`（`detail` は `使えない関連の種類: {type}`）にし、project-index の `write_docs` の書き込む前の検査も同じ組を拒否する。`changes.yaml` のまとまり・`pending` と、取り込み待ちでないスレッド（`taken` が `null` の利用者の書き込みを持たないスレッド）の `target` が指す ID のうち、`changes.yaml` の `sets[].removed`・`pending.removed` にある ID（削除した項目）は参照切れにしない。レビュー中のコメントと下書きの `target` は確かめない（項目が消えたコメントは『コメントをまとめて送信する』の 409 で画面に出る）'
   - item: 本文のずれ
     constraint: '`body` が指す直下の `docs/` のファイルが無いものを `missing_body`、どの項目の `body` からも指されない `docs/*.md`・`docs/*.html` を `orphan_body` にする'
   - item: 問題の並び
@@ -465,7 +465,7 @@ constraints:
   - item: 変更履歴のずれ
     constraint: 本文を持つ項目の `history.yaml` の行の `history` を新しいものから順に今の本文へ当て、`body_diff` の `now` の行が当てる先の行と合わないものを `stale_history` にする（ツールを通さずに本文を書き換えたときに起きる）。`key` は合わなかった要素の `history[{位置}].body_diff`、`detail` はその回より前の本文の差分を出せないこと
   - item: 案と状態
-    constraint: 検討事項の案と状態の決まり（ER 図『ワークスペース』の decisions.yaml）に合わない検討事項を `decision_state` にする。合わない決まり 1 つ = 1 件で、`key` は `items[{番号}].options`・`items[{番号}].status`・`items[{番号}].user_choice` のどれか、`detail` は ER 図の理由の行。`未整理`・`対象外`・`取り下げ` の検討事項が案を持たないことは問題にしない
+    constraint: 検討事項の案と状態の決まり（ER 図『ワークスペース』の decisions.yaml）に合わない検討事項を `decision_state` にする。合わない決まり 1 つ = 1 件で、`key` は `items[{番号}].options`・`items[{番号}].status`・`items[{番号}].user_choice` のどれか、`detail` は ER 図の理由の行。`未整理`・`対象外`・`取り下げ` の検討事項が案を持たないことは問題にしない。採用した案を持たない決定済みは、project-index の `write_docs` の書き込む前の検査も拒否する
   - item: 埋め込んだファイル
     constraint: '`docs/*.md` の本文の画像の記法 `![…](パス)` のうち、相対パスだけを `docs/` を基準に解決し、ファイルが無いものを `missing_file` にする。問題は `file` が本文のファイル（例 `docs/A-1.mark.md`）、`id` が本文を持つ項目の ID、`key` が `null`、`detail` が記法に書かれたパス（例 `../files/missing.mp4`）。絶対 URL・`data:`・`/` で始まるパス・コードブロックとインラインコードの中は確かめない。HTML の本文（`docs/*.html`）は確かめない。URL のフラグメント（`#`）とクエリ（`?`）は外してから確かめる'
   - item: 0 件のプリセット

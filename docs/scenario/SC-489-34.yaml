@@ -560,6 +560,33 @@ scenarios:
       - 用語集に用語が追加されない
       - 点検（`check`）が、A-1 の用語集の表に指定した列 `説明` が無いことを返す
     test: test_error_when_glossary_table_column_missing
+  - name: 異常シナリオ（記録の種類が使用できない関連の種類）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を立て、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませ、資料 A-1 と検討事項 D-1 を追加したワークスペース
+      - name: 書き込み
+        description: 'A-1 に、検討事項 D-1 を指す `type: parent` の関連を加える更新'
+        notes: 資料が使用できる関連の種類は `kinds.json` の `relations` に無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant PI as project-index
+
+        CC->>PI: 資料 A-1 に、種類が parent の関連を加える
+        PI->>PI: スキーマと突き合わせて、資料が使用できない関連の種類である
+        PI-->>CC: 違反
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`write_docs` が違反を返し、違反に A-1 とキー `related` がある'
+      - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
+    test: test_error_when_relation_type_not_allowed
 lead: MindStella のセッションが、会話で出た検討事項・タスク・調査・資料・用語・メモ・会話ログを、MindStella の MCP で ID を取ってから project-index の書き込みでワークスペースに追加し、後から修正する単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション

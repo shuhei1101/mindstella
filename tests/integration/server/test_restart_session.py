@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Iterator
@@ -578,3 +579,108 @@ def test_error_when_claude_json_missing(session_world: SessionWorld) -> None:
     assert "`claude` を起動して" in as_str(as_dict(entry)["last_error"])
     assert world.claude_records() == []
     assert not (home / ".claude.json").exists()
+
+
+def _with_system_prompt(world: SessionWorld, prompt: Path) -> tuple[str, str, str]:
+    """追加のシステムプロンプトを記録したワークスペースで MindStella のセッションを起動し、_running と同じ 3 つの ID を返却する。"""
+    workspace_id = str(world.create_workspace(system_prompt_files=[str(prompt)])["id"])
+    status, body = world.create_session(workspace_id)
+    assert status == 201, body
+    claude_session_id = str(_session(world, workspace_id)["claude_session_id"])
+    return workspace_id, str(body["session"]), claude_session_id
+
+
+def _system_prompt_path(world: SessionWorld, workspace_id: str) -> Path:
+    """状態のフォルダの重ねたシステムプロンプトのパス。"""
+    return world.state_root / "workspaces" / workspace_id / "system-prompt.md"
+
+
+def test_normal_when_new_conversation(session_world: SessionWorld) -> None:
+    """account を省いて resume: false を受けると、アカウントを変えずに --resume を付けずに同じ ID のまま再起動する（正常系）。"""
+    # 準備
+    world = session_world
+    config_dir = world.root / "account"
+    world.start({"CLAUDE_CONFIG_DIR": str(config_dir)})
+    workspace_id, session_id, first_claude = _running(world)
+    _transcript(config_dir, world.folder(), first_claude)
+    # 実行
+    status, body = _restart(world, workspace_id, session_id, {"resume": False})
+    wait_until(lambda: len(world.balancer_calls()) == 2, timeout=RESTARTED_WAIT_SEC)
+    session = wait_until(
+        lambda: (
+            (current := world.read_session(workspace_id))
+            and current["status"] == "running"
+            and current["claude_session_id"] != first_claude
+            and current
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    # 検証
+    assert (status, body["session"]) == (202, session_id), body
+    second = world.balancer_calls()[1]
+    assert "--resume" not in second
+    assert "--account" not in second
+    assert as_dict(session)["session"] == session_id
+
+
+def test_normal_when_system_prompt_changed(session_world: SessionWorld) -> None:
+    """追加のシステムプロンプトのファイルを書き換えて再起動すると、重ね直した文で起動して前の会話を引き継がず、重ね直した文のハッシュを記録する（正常系）。"""
+    # 準備
+    world = session_world
+    config_dir = world.root / "account"
+    world.start({"CLAUDE_CONFIG_DIR": str(config_dir)})
+    prompt = world.root / "prompt.md"
+    prompt.write_text("前の決まり", encoding="utf-8")
+    workspace_id, session_id, first_claude = _with_system_prompt(world, prompt)
+    _transcript(config_dir, world.folder(), first_claude)
+    before_hash = _session(world, workspace_id)["system_prompt_hash"]
+    prompt.write_text("書き換えた決まり", encoding="utf-8")
+    # 実行
+    status, _body = _restart(world, workspace_id, session_id)
+    wait_until(lambda: len(world.balancer_calls()) == 2, timeout=RESTARTED_WAIT_SEC)
+    session = wait_until(
+        lambda: (
+            (current := world.read_session(workspace_id))
+            and current["status"] == "running"
+            and current["claude_session_id"] != first_claude
+            and current
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    # 検証
+    assert status == 202
+    assert "--resume" not in world.balancer_calls()[1]
+    path = _system_prompt_path(world, workspace_id)
+    assert path.read_text(encoding="utf-8").endswith("\n\n書き換えた決まり")
+    assert as_dict(session)["system_prompt_hash"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert as_dict(session)["system_prompt_hash"] != before_hash
+
+
+def test_error_when_system_prompt_unreadable(session_world: SessionWorld) -> None:
+    """追加のシステムプロンプトのファイルが無くなっていれば起動せず、crashed にして last_error に記録し、ハッシュを変えない（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    prompt = world.root / "prompt.md"
+    prompt.write_text("決まり", encoding="utf-8")
+    workspace_id, session_id, _first_claude = _with_system_prompt(world, prompt)
+    before_hash = _session(world, workspace_id)["system_prompt_hash"]
+    prompt.unlink()
+    # 実行
+    status, _body = _restart(world, workspace_id, session_id)
+    session = wait_until(
+        lambda: (
+            (current := world.read_session(workspace_id))
+            and current["status"] == "crashed"
+            and current["last_error"]
+            and current
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    # 検証
+    assert status == 202
+    assert len(world.balancer_calls()) == 1
+    last_error = as_str(as_dict(session)["last_error"])
+    assert last_error.startswith("system_prompt:")
+    assert str(prompt) in last_error
+    assert as_dict(session)["system_prompt_hash"] == before_hash

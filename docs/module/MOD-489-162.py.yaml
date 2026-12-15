@@ -137,6 +137,12 @@ functions:
         condition: 'D-1 `related: [{to: T-1, type: see_also}, {to: G-1, type: see_also}]`（どちらもある）'
         mock: なし
         expected: 空の並び
+      - name: test_ref_rules_match_schema_related_types
+        case: 正常
+        summary: 種類ごとのスキーマの `related[].type` の並びが `REF_RULES` と同じ
+        condition: 『kinds.py』の `KINDS` の各種類について、その種類のスキーマの `related` の `$comment` が `CHECK_RULE_COMMENT` の `type` の `enum` と、`REF_RULES` のその種類の `related.{種類}` の組を比べる
+        mock: なし
+        expected: 全ての種類で同じ集合（`see_also` を含む）
   - name: _check_bodies
     title: 本文のずれの点検
     kind: 関数

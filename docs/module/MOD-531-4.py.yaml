@@ -123,6 +123,12 @@ constants:
     usecase: 外部のアプリから起動する
     summary: '`validate_options` が `plugin_dirs` の各フォルダで確認する、プラグインのフォルダからの定義のファイル'
     value: Path(".claude-plugin") / "plugin.json"
+  - name: BASE_SYSTEM_PROMPT_FILE
+    title: 土台のシステムプロンプトのファイル
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    summary: 全てのワークスペースに入れる土台のシステムプロンプトのプロンプトファイル（モジュール構成『エージェントフロー』の `session-system-prompt.yaml`）
+    value: Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-system-prompt.yaml"
 functions:
   - name: new_session_id
     title: MindStella のセッションの ID を振る
@@ -148,7 +154,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: ペインで動かすコマンドの引数の並びを作る（claude-balancer があれば `claude-balancer exec --client mindstella [--account {claude_config_dir}] -- claude ...`、無ければ `claude ...`）。`--account` は claude-balancer があり `claude_config_dir` があるときだけ付ける。`--mcp-config`・`--plugin-dir` を追加し、`resume_id` があれば `--resume {resume_id}` を追加する
+    summary: ペインで動かすコマンドの引数の並びを作る（claude-balancer があれば `claude-balancer exec --client mindstella [--account {claude_config_dir}] -- claude ...`、無ければ `claude ...`）。`--account` は claude-balancer があり `claude_config_dir` があるときだけ付ける。`--mcp-config`・`--plugin-dir`・`--append-system-prompt-file {system_prompt_file}` を追加し、`resume_id` があれば `--resume {resume_id}` を追加する
     args:
       - name: options
         type: LaunchOptions | None
@@ -176,6 +182,11 @@ functions:
         default: None
         passing: keyword
         description: 引き継ぐ会話の ID（`resume_id_for` の結果）
+      - name: system_prompt_file
+        type: Path
+        required: true
+        passing: keyword
+        description: '`prepare_system_prompt` が保存した重ねたシステムプロンプトのファイル'
     returns:
       type: list[str]
       description: コマンドの引数の並び
@@ -183,15 +194,15 @@ functions:
       - name: test_build_command
         case: 正常
         summary: claude-balancer の有無と指定で並びが変わる
-        condition: '`parametrize`: balancer あり・指定あり / balancer 無し・指定が空 / 記録無し（`None`） / balancer あり・`claude_config_dir` が `/c` / balancer 無し・`claude_config_dir` が `/c`'
+        condition: '`system_prompt_file` は `/s.md`。`parametrize`: balancer あり・指定あり / balancer 無し・指定が空 / 記録無し（`None`） / balancer あり・`claude_config_dir` が `/c` / balancer 無し・`claude_config_dir` が `/c`'
         mock: なし
-        expected: '`[balancer, exec, --client, mindstella, --, claude, --mcp-config, f, --plugin-dir, p]` / `[claude]` / 同じく指定なし / `[balancer, exec, --client, mindstella, --account, /c, --, claude]` / `[claude]`（`--account` を付けない）'
+        expected: '`[balancer, exec, --client, mindstella, --, claude, --mcp-config, f, --plugin-dir, p, --append-system-prompt-file, /s.md]` / `[claude, --append-system-prompt-file, /s.md]` / 同じく指定なし / `[balancer, exec, --client, mindstella, --account, /c, --, claude, --append-system-prompt-file, /s.md]` / `[claude, --append-system-prompt-file, /s.md]`（`--account` を付けない）'
       - name: test_build_command_when_resume
         case: 正常
         summary: resume_id があれば --resume を付ける
         condition: balancer あり・指定なし・`resume_id` が `abc`
         mock: なし
-        expected: '`[balancer, exec, --client, mindstella, --, claude, --resume, abc]`'
+        expected: '`[balancer, exec, --client, mindstella, --, claude, --append-system-prompt-file, /s.md, --resume, abc]`'
   - name: build_env
     title: 渡す環境変数を組み立てる
     kind: 関数
@@ -309,7 +320,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。既存の `session.json` から `resume_id_for` で引き継ぐ会話を決め、依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
+    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。残ったセッションを閉じてペインを作る前に `prepare_system_prompt` で重ねたシステムプロンプトを保存してハッシュを求め（`ApiError` はそのまま送出し、`session.json` を作らない）、ファイルのパスを `build_command` の `system_prompt_file` に指定する。既存の `session.json` から `resume_id_for`（今回のハッシュを指定する）で引き継ぐ会話を決め、準備ができたら `session.json` の `system_prompt_hash` を今回のハッシュにする。依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
     description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`
     side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて `session.json` を削除する
     args:
@@ -333,7 +344,7 @@ functions:
       description: '`(201, {session, pane, url, account})`。`account` は SessionStart のフックが `session.json` に入れた `claude_config_dir`'
     exceptions:
       - name: ApiError
-        condition: '404・409・502（`stage: trust` は `update_folder_trust`）・503・504'
+        condition: '404・409・422（`stage: system_prompt` は `prepare_system_prompt`）・502（`stage: trust` は `update_folder_trust`。`stage: system_prompt` は `prepare_system_prompt`）・503・504'
     unit_tests:
       - name: test_create_session
         case: 正常
@@ -426,6 +437,30 @@ functions:
         mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`'
         expected: '`ApiError`（502、`stage: trust`）。`TmuxRunner` が `new-session`・`respawn-pane` を受けておらず、`session.json` が無い'
         exception: 信頼を記録できない
+      - name: test_create_session_system_prompt
+        case: 正常
+        summary: 重ねたシステムプロンプトを指定してハッシュを記録する
+        condition: '`launch.json` の `system_prompt_files` が `[/a.md]`（中身 `A`）。`TmuxRunner` の偽で SessionStart を登録する'
+        mock: '`TmuxRunner`・`time.monotonic`・`time.sleep`'
+        expected: '`respawn-pane` の引数に `--append-system-prompt-file {状態のフォルダ}/workspaces/{ID}/system-prompt.md`。`session.json` の `system_prompt_hash` がそのファイルの中身の SHA-256'
+      - name: test_create_session_when_system_prompt_unreadable
+        case: 異常
+        summary: 追加のファイルを参照できなければペインを作らずに 422
+        condition: '`launch.json` の `system_prompt_files` が無いファイルを指す'
+        mock: '`TmuxRunner`'
+        expected: '`ApiError`（422、`stage: system_prompt`、`detail` にパス）。`TmuxRunner` が `new-session` を受けておらず、`session.json` が無い'
+      - name: test_create_session_when_system_prompt_changed
+        case: 正常
+        summary: 記録のハッシュが違えば会話を引き継がない
+        condition: '既存の `session.json` が `stopped` で `claude_session_id` と会話の記録のファイルを持ち、`parametrize`: `system_prompt_hash` が違う値 / `None`'
+        mock: '`TmuxRunner`・`time.monotonic`・`time.sleep`'
+        expected: '`respawn-pane` の引数に `--resume` が無い。`session.json` の `system_prompt_hash` が今回のハッシュ'
+      - name: test_create_session_when_system_prompt_not_saved
+        case: 異常
+        summary: 重ねたシステムプロンプトを保存できなければペインを作らずに 502
+        condition: '`state.write_system_prompt` が `OSError` を送出する'
+        mock: '`TmuxRunner`・`state.write_system_prompt`'
+        expected: '`ApiError`（502、`stage: system_prompt`、`detail` にパス）。`TmuxRunner` が `new-session` を受けておらず、`session.json` が無い'
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数
@@ -769,7 +804,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: MindStella のセッションを再起動する
     scope: public
-    summary: '`claude_session_id` と `claude_config_dir` があり、`claude_input.transcript_dirs` のフォルダのどれかに `{claude_session_id}.jsonl` があれば `claude_session_id` を返し、無ければ `None`'
+    summary: '`claude_session_id` と `claude_config_dir` があり、`claude_input.transcript_dirs` のフォルダのどれかに `{claude_session_id}.jsonl` があり、`current.system_prompt_hash` が `system_prompt_hash` と同じなら `claude_session_id` を返し、それ以外（記録のハッシュが違うか `None` を含む）は `None`'
     args:
       - name: current
         type: SessionState | None
@@ -781,6 +816,11 @@ functions:
         required: true
         passing: positional
         description: ワークスペースのフォルダ
+      - name: system_prompt_hash
+        type: str
+        required: true
+        passing: keyword
+        description: 今回重ねたシステムプロンプトのハッシュ（`prepare_system_prompt` の結果）
     returns:
       type: str | None
       description: '`--resume` に渡す会話の ID'
@@ -788,16 +828,16 @@ functions:
       - name: test_resume_id_for
         case: 正常
         summary: 会話の記録のファイルの有無で決まる
-        condition: '`parametrize`: 記録あり / 記録が無い / `claude_session_id` が `None` / `current` が `None`。`tmp_path` に設定のフォルダと `projects/{置き換えた名前}/{id}.jsonl` を作る'
+        condition: '`system_prompt_hash` は `h1`。`parametrize`: 記録ありで記録のハッシュが `h1` / 記録が無い / `claude_session_id` が `None` / `current` が `None` / 記録ありで記録のハッシュが `h0` / 記録ありで記録のハッシュが `None`。`tmp_path` に設定のフォルダと `projects/{置き換えた名前}/{id}.jsonl` を作る'
         mock: なし
-        expected: '`id` / `None` / `None` / `None`'
+        expected: '`id` / `None` / `None` / `None` / `None` / `None`'
   - name: check_launch_options
     title: 起動の指定を読めるか確かめる
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: MindStella のセッションを再起動する
     scope: public
-    summary: '`mcp_config` を『ワークスペースの管理』と同じ検査にかけ、`plugin_dirs` の各フォルダに `.claude-plugin/plugin.json` があるかを確かめ、読めなければ理由の文字列を返す'
+    summary: '`mcp_config` を『ワークスペースの管理』と同じ検査にかけ、`plugin_dirs` の各フォルダに `.claude-plugin/plugin.json` があるかを確かめ、読めなければ理由の文字列を返す。`system_prompt_files` は参照しない（`prepare_system_prompt` が `system_prompt` の段階で確認する）'
     args:
       - name: options
         type: LaunchOptions
@@ -821,7 +861,7 @@ functions:
     usecase: MindStella のセッションを再起動する
     scope: public
     summary: 'IF-582-1 の受け付け。ワークスペースごとの鍵の中でクローズ済み・`stopping`・`restarting` を断り、`status` を `restarting`、`restart_reason` を契機、契機が `api` なら `close_pending` を偽にして、止めて起動する工程を別のスレッドで始める。`account` があれば、同じ鍵の中で `_expand_account` したフォルダが無ければ 422（`stage: account`）を送出し、あれば切り替えの前の `state.read_specified_account` を別のスレッドへ指定してから `state.set_specified_account` で書き換える'
-    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `_release_specified_account`（`state.set_specified_account` で `account.json` と `session.json` を `None`）にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に（利用上限・しきい値の解除の後に）`state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`resume_id_for`（`resume` が偽なら呼ばず `None`）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し（`PATH` に `claude-balancer` が無ければ、ペインを作る前に `build_env` に渡すアカウント（`None`）とワークスペースのフォルダで `update_folder_trust` を呼び、`ApiError` は起動の失敗として扱う）、準備ができたら `running` にして `restart_reason`・`last_error` を戻す。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
+    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `_release_specified_account`（`state.set_specified_account` で `account.json` と `session.json` を `None`）にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に（利用上限・しきい値の解除の後に）`state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`prepare_system_prompt`（`ApiError` は `last_error` を `system_prompt: {detail}` にした起動の失敗として扱う）・`resume_id_for`（`resume` が偽なら呼ばず `None`。今回のハッシュを指定し、書き換える前の `session.json` と比べる）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し（`PATH` に `claude-balancer` が無ければ、ペインを作る前に `build_env` に渡すアカウント（`None`）とワークスペースのフォルダで `update_folder_trust` を呼び、`ApiError` は起動の失敗として扱う）、準備ができたら `running` にして `system_prompt_hash` を今回のハッシュにし、`restart_reason`・`last_error` を戻す（起動に失敗したときは `system_prompt_hash` を変えない）。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
     side_effects: '`session.json` を書き換え、tmux のセッションを再作成する。停止の通知を呼ぶ'
     args:
       - name: workspace_id
@@ -965,6 +1005,18 @@ functions:
         mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`・`notify.notify_stopped`'
         expected: 再起動の `new-session`・`respawn-pane` を呼ばない。`crashed`、`last_error` が `trust:` で始まる。`notify_stopped` を `restart_failed` で 1 回
         exception: 信頼を記録できない
+      - name: test_restart_session_when_system_prompt_changed
+        case: 正常
+        summary: 重ねたものが変われば resume が真でも会話を引き継がない
+        condition: '`session.json` が `running` で会話の記録のファイルがあり、`system_prompt_hash` が今回と違う。`parametrize`: `resume` が `None` / 真'
+        mock: '`TmuxRunner`'
+        expected: '`respawn-pane` の引数に `--resume` が無く `--append-system-prompt-file` がある。終わった後の `session.json` が `running` で `system_prompt_hash` が今回のハッシュ'
+      - name: test_restart_session_when_system_prompt_unreadable
+        case: 異常
+        summary: 追加のファイルを参照できなければ起動せず crashed にし、ハッシュを変えない
+        condition: 契機 `api`。`launch.json` の `system_prompt_files` が無いファイルを指し、`session.json` の `system_prompt_hash` が `h0`
+        mock: '`TmuxRunner`・`notify.notify_stopped`'
+        expected: '`respawn-pane` を呼ばず、`crashed`・`last_error` が `system_prompt:` で始まり、`system_prompt_hash` が `h0` のまま。`notify_stopped` を `restart_failed` で 1 回'
   - name: request_restart
     title: 内部の契機で再起動する
     kind: 関数
@@ -1360,7 +1412,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`mcp_config` の形式（`mcpServers` のオブジェクト）と予約の名前、`plugin_dirs` の各フォルダの `.claude-plugin/plugin.json` を確かめる'
+    summary: '`mcp_config` の形式（`mcpServers` のオブジェクト）と予約の名前、`plugin_dirs` の各フォルダの `.claude-plugin/plugin.json`、`system_prompt_files` の各ファイルを `~` を展開した絶対パスで UTF-8 として参照できるかをこの順に確認し、`system_prompt_files` を展開した絶対パスの並びにした `LaunchOptions` を返却する'
     args:
       - name: mcp_config
         type: dict | None
@@ -1372,6 +1424,11 @@ functions:
         required: true
         passing: positional
         description: プラグインのフォルダ
+      - name: system_prompt_files
+        type: object
+        required: true
+        passing: positional
+        description: 追加のシステムプロンプトのファイルのパスの並び（`~` を含めてよい。構造の確認は呼び出し元が 400 で済ませる）
     returns:
       type: LaunchOptions
       description: 確かめた指定
@@ -1382,15 +1439,96 @@ functions:
       - name: test_validate_options
         case: 正常
         summary: 構造が合えば LaunchOptions
-        condition: '`{mcpServers: {aituber: {...}}}` と `plugin.json` を持つフォルダ'
+        condition: '`{mcpServers: {aituber: {...}}}` と `plugin.json` を持つフォルダと、`~/p.md`（`HOME` を一時フォルダにして作る）'
         mock: なし
-        expected: 同じ値の `LaunchOptions`
+        expected: 同じ値で `system_prompt_files` が `[{HOME}/p.md]` の `LaunchOptions`
       - name: test_validate_options_error
         case: 異常
         summary: 読めない指定は ApiError 422
-        condition: '`mcpServers` に `mindstella` / `mcpServers` が無い / `plugin.json` が無い / 壊れた `plugin.json`'
+        condition: '`mcpServers` に `mindstella` / `mcpServers` が無い / `plugin.json` が無い / 壊れた `plugin.json` / `system_prompt_files` のファイルが無い / `system_prompt_files` が UTF-8 でないファイルを指す'
         mock: なし
-        expected: '`ApiError`（422、`stage` が `mcp_config` か `plugin_dirs`）'
+        expected: '`ApiError`（422、`stage` が `mcp_config` か `plugin_dirs` か `system_prompt_files`、`detail` にファイルのパス）'
+  - name: compose_system_prompt
+    title: システムプロンプトを重ねる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 土台のプロンプトファイルを『再開の状況』の `resume.render_context` で変数なしに描いた本文に、`options.system_prompt_files` の各ファイルを UTF-8 で参照した本文を並びの順に空行 1 つ（`\n\n`）で区切って続ける。`options` が `None` か並びが空なら土台だけ
+    args:
+      - name: options
+        type: LaunchOptions | None
+        required: true
+        passing: positional
+        description: '`launch.json` の指定（無ければ `None`）'
+      - name: base_file
+        type: Path
+        required: false
+        default: BASE_SYSTEM_PROMPT_FILE
+        passing: keyword
+        description: 土台のプロンプトファイル
+    returns:
+      type: str
+      description: 重ねたシステムプロンプトの本文
+    exceptions:
+      - name: ApiError
+        condition: '422（`stage: system_prompt`、`detail` にファイルのパスと理由）。追加のファイルが無いか UTF-8 として参照できない'
+    unit_tests:
+      - name: test_compose_system_prompt
+        case: 正常
+        summary: 土台の後ろへ並びの順に空行で重ねる
+        condition: '土台のプロンプトファイルの本文が `B`。`parametrize`: `options` が `None` / `system_prompt_files` が `[]` / `[/x.md, /y.md]`（中身 `X`・`Y`）'
+        mock: なし（`tmp_path` にファイルを作り `base_file` を指定する）
+        expected: '`B` / `B` / `B\n\nX\n\nY`'
+      - name: test_compose_system_prompt_when_unreadable
+        case: 異常
+        summary: 参照できないファイルは 422
+        condition: '`parametrize`: 無いファイル / UTF-8 でないバイト列のファイル'
+        mock: なし
+        expected: '`ApiError`（422、`stage: system_prompt`、`detail` にパス）'
+      - name: test_compose_system_prompt_base_file
+        case: 正常
+        summary: 同梱の土台を描ける
+        condition: '`base_file` を指定せず、`options` が `None`'
+        mock: なし
+        expected: 空でない文字列で、`{{` を含まない
+  - name: prepare_system_prompt
+    title: 重ねたシステムプロンプトを用意する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: '`compose_system_prompt` の本文を `state.write_system_prompt` で保存し、本文の UTF-8 のバイト列の SHA-256（16 進数の 64 文字）とパスを返却する（`session.json` は変えない）'
+    side_effects: '`workspaces/{ID}/system-prompt.md` を保存する'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: options
+        type: LaunchOptions | None
+        required: true
+        passing: positional
+        description: '`launch.json` の指定'
+    returns:
+      type: tuple[Path, str]
+      description: '`(保存したファイルのパス, ハッシュ)`'
+    exceptions:
+      - name: ApiError
+        condition: '422（`compose_system_prompt`）・502（`stage: system_prompt`、保存できない）'
+    unit_tests:
+      - name: test_prepare_system_prompt
+        case: 正常
+        summary: 保存した本文のハッシュを返却する
+        condition: '`system_prompt_files` が `[/x.md]`。同じ指定で 2 回呼ぶ'
+        mock: なし
+        expected: パスのファイルの中身が `compose_system_prompt` と同じで、ハッシュが `hashlib.sha256` の 64 文字。 2 回のハッシュが同じ
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの
@@ -1431,6 +1569,9 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `ACCOUNT_SWITCH_STAGE` | account_switch・stage・段階 | `last_error` の `account`・`launch`・`launch_options` の段階（文字列のまま） | 同じ役割の定数が無いため、別に新規作成する。画面も接頭辞で判定するため定数にする |
+    | `BASE_SYSTEM_PROMPT_FILE` | system_prompt・システムプロンプト・prompts・PROMPT_FILE | 『再開の状況』の `resume.PROMPT_FILE`（SessionStart の注入文） | 指すファイルと意味が違うため、別に新規作成する |
+    | `compose_system_prompt` | render・描く・prompt・重ねる・Jinja2 | 『再開の状況』の `resume.render_context`（プロンプトファイルを描く） | 土台を描く処理は既存を使用し（`prompt_file` を指定できる）、追加のファイルを重ねる処理だけを新規作成する |
+    | `prepare_system_prompt` | sha256・hash・ハッシュ・保存・write | `_write_mcp_config`（追加の MCP を状態のフォルダへ保存）・`workspace_id.py` の `hashlib.sha256` | 対象のファイルと意味が違うため広げず、保存は『常駐サーバーの状態』の `write_system_prompt` を使用して新規作成する |
     | `_expand_account` | expanduser・展開・絶対パス | `create_session` の中の `os.path.abspath(os.path.expanduser(...))` | 既存と意味が同じ知識のため、既存を広げて共通の関数へ移す |
   配信元の行の参照: '配信元の行は『常駐サーバーの状態』の `project_index.find_workspace_row` で検索する。`screen_session_status` を除き、`ProjectIndexError` は内部の 1 つの処理で `ApiError`（502、`stage: source`、`detail` に `ProjectIndexError` の理由）にする'
 refs:

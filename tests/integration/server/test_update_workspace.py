@@ -123,6 +123,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert _read_launch(world, workspace_id) == {
         "mcp_config": NEW_MCP_CONFIG,
         "plugin_dirs": [str(new_plugin)],
+        "system_prompt_files": [],
     }
     assert len(world.claude_records()) == 1
     assert world.read_session(workspace_id) == session_before
@@ -146,6 +147,7 @@ def test_normal_when_launch_record_missing(session_world: SessionWorld) -> None:
     assert _read_launch(world, workspace_id) == {
         "mcp_config": {"mcpServers": {}},
         "plugin_dirs": [str(plugin)],
+        "system_prompt_files": [],
     }
     assert _config_path(world).read_bytes() == config_before
 
@@ -169,8 +171,58 @@ def test_normal_when_closed(session_world: SessionWorld) -> None:
     assert _read_launch(world, workspace_id) == {
         "mcp_config": MCP_CONFIG,
         "plugin_dirs": [str(new_plugin)],
+        "system_prompt_files": [],
     }
     assert world.pi.changes() == []
+
+
+def test_normal_when_system_prompt_files_changed(session_world: SessionWorld) -> None:
+    """追加のシステムプロンプトだけを書き換え、~ を展開した絶対パスで記録して、起動中の MindStella のセッションは止めない（正常系）。"""
+    # 準備
+    world = session_world
+    home = world.root / "home"
+    prompt = home / "prompts" / "aituber.md"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("配信の台本の決まり\n", encoding="utf-8")
+    world.start({"HOME": str(home)})
+    workspace_id = _with_options(world)
+    status, created = world.create_session(workspace_id)
+    assert status == 201, created
+    launch_before = _read_launch(world, workspace_id)
+    session_before = world.read_session(workspace_id)
+    # 実行
+    status, body = world.api(
+        "PATCH", f"/workspaces/{workspace_id}", {"system_prompt_files": ["~/prompts/aituber.md"]}
+    )
+    # 検証
+    assert (status, body) == (200, {"id": workspace_id, "changed": ["system_prompt_files"]})
+    assert _read_launch(world, workspace_id) == {**launch_before, "system_prompt_files": [str(prompt)]}
+    assert len(world.claude_records()) == 1
+    assert world.read_session(workspace_id) == session_before
+
+
+def test_error_when_system_prompt_file_unreadable(session_world: SessionWorld) -> None:
+    """追加のシステムプロンプトのファイルが無いか UTF-8 で参照できなければ、何も書き込まずに 422 を返却する（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id = _with_options(world)
+    not_utf8 = world.root / "prompt-sjis.md"
+    not_utf8.write_bytes("台本".encode("shift_jis"))
+    state_before = _state_files(world)
+    config_before = _config_path(world).read_bytes()
+    for path in (world.root / "no-such-prompt.md", not_utf8):
+        # 実行
+        status, body = world.api(
+            "PATCH",
+            f"/workspaces/{workspace_id}",
+            {"settings": {"summary": "配信の台本を作る"}, "system_prompt_files": [str(path)]},
+        )
+        # 検証
+        assert (status, body["stage"]) == (422, "system_prompt_files"), body
+        assert str(path) in as_str(body["detail"])
+    assert _state_files(world) == state_before
+    assert _config_path(world).read_bytes() == config_before
 
 
 def test_error_when_plugin_dir_unreadable(session_world: SessionWorld) -> None:

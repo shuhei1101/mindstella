@@ -16,7 +16,13 @@ er:
           comment: '参照: ワークスペースの ID の一覧.ids'
         - type: string
           name: session
-    - name: 追加の MCP とプラグイン
+    - name: 追加の MCP・プラグイン・追加のシステムプロンプト
+      columns:
+        - type: string
+          name: workspace
+          key: FK
+          comment: '参照: ワークスペースの ID の一覧.ids'
+    - name: 重ねたシステムプロンプト
       columns:
         - type: string
           name: workspace
@@ -73,12 +79,19 @@ er:
       to_cardinality: 0..1
       label: 最後の MindStella のセッション
     - from: ワークスペースの ID の一覧
-      to: 追加の MCP とプラグイン
+      to: 追加の MCP・プラグイン・追加のシステムプロンプト
       from_column: ids
       to_column: workspace
       from_cardinality: '1'
       to_cardinality: 0..1
       label: 起動の指定
+    - from: ワークスペースの ID の一覧
+      to: 重ねたシステムプロンプト
+      from_column: ids
+      to_column: workspace
+      from_cardinality: '1'
+      to_cardinality: 0..1
+      label: 最後の起動で指定した文
     - from: ワークスペースの ID の一覧
       to: 前回参照した時点
       from_column: ids
@@ -205,10 +218,15 @@ tables:
         title: 指定したアカウント
         type: string | null
         description: このセッションを起動したときの `account.json` の `specified_account` のコピー。作成・再起動のたびにコピーし、再起動で `--account` に指定する。利用上限・しきい値・借りられないときに指定を解除したら、`account.json` と一緒に `null` にする
+      - name: system_prompt_hash
+        title: 重ねたシステムプロンプトのハッシュ
+        type: string | null
+        description: このセッションを起動したときの `system-prompt.md` の中身の SHA-256（16 進数の 64 文字）。作成・起動し直しで準備ができたときに書き換え、起動に失敗したときは変えない。起動し直しで今重ねた中身のハッシュと違うか `null`（このキーを追加する前に起動したセッション）なら、前の会話を引き継がない
+        example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
   - name: workspaces/{ID}/launch.json
-    title: 追加の MCP とプラグイン
+    title: 追加の MCP・プラグイン・追加のシステムプロンプト
     datastore: JSON
-    summary: MindStella のセッションを起動するたびに指定する追加の MCP の定義とプラグインのフォルダ。指定が空でもファイルを作り、ファイルが無いことと区別する（D-320）
+    summary: MindStella のセッションを起動するたびに指定する追加の MCP の定義・プラグインのフォルダ・追加するシステムプロンプトのファイル。指定が空でもファイルを作り、ファイルが無いことと区別する（D-320）
     scale: ワークスペースごとに 0〜1 件
     access: キー（ワークスペースの ID）
     columns:
@@ -221,6 +239,23 @@ tables:
         type: array
         not_null: true
         description: Claude Code の `--plugin-dir` に渡す絶対パス。空の指定は `[]`
+      - name: system_prompt_files
+        title: 追加するシステムプロンプトのファイル
+        type: array
+        description: 土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルの絶対パス。作成と起動し直しのたびにファイルを参照し直す。空の指定は `[]`。キーが無い `launch.json`（このキーを追加する前に作ったもの）は `[]` として扱う
+        example: '[/home/user/repo/aituber/docs/guide/mindstella.md]'
+  - name: workspaces/{ID}/system-prompt.md
+    title: 重ねたシステムプロンプト
+    datastore: Markdown
+    summary: MindStella のセッションの作成・起動し直しのたびに、土台のシステムプロンプトと `launch.json` の `system_prompt_files` の中身を空行で区切って重ねて書き出したファイル。Claude Code の `--append-system-prompt-file` に指定する。起動のたびに上書きし、手で書き換えない
+    scale: ワークスペースごとに 0〜1 件
+    access: キー（ワークスペースの ID）
+    columns:
+      - name: '(本文)'
+        title: 重ねた文
+        type: string
+        not_null: true
+        description: 土台のシステムプロンプトの本文に、追加するファイルの本文を並びの順に続けた UTF-8 の文字列
   - name: workspaces/{ID}/snapshot/
     title: 変更の検知の前回の中身
     datastore: YAML

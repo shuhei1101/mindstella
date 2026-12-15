@@ -54,11 +54,14 @@ status_codes:
     condition: ペインのコマンドが SessionStart の登録の前に終了コード 125 で終わった（claude-balancer が借りられない・指定したアカウントを貸せないか claude-balancer の設定に無い・`--client mindstella` が claude-balancer の `clients` に無い・claude-balancer のバックエンドへつながらない）
     notes: ペインを閉じる。ほかのアカウントで再起動しない。`stage` は `account`。`detail` にペインの最後の 20 行（claude-balancer の標準エラー）を入れる
   - code: '502'
-    condition: ペインのコマンドが SessionStart の登録の前に 125 以外の終了コードで終わった（Claude Code が起動直後に終わった・`claude` が見つからない（127）など）、または claude-balancer が無い端末で `.claude.json` へ書き込めない
-    notes: ペインを閉じる。`stage` は `launch`。`detail` に終了コードとペインの最後の 20 行。`.claude.json` へ書き込めないときはペインを作らず、`stage` が `trust` で、`detail` にファイルのパスと理由（ファイルが無いときは初期設定を済ませる案内）
+    condition: ペインのコマンドが SessionStart の登録の前に 125 以外の終了コードで終わった（Claude Code が起動直後に終わった・`claude` が見つからない（127）など）、claude-balancer が無い端末で `.claude.json` へ書き込めない、または重ねたシステムプロンプトを状態のフォルダの `system-prompt.md` へ保存できない
+    notes: ペインを閉じる。`stage` は `launch`。`detail` に終了コードとペインの最後の 20 行。`.claude.json` へ書き込めないときはペインを作らず、`stage` が `trust` で、`detail` にファイルのパスと理由（ファイルが無いときは初期設定を済ませる案内）。`system-prompt.md` へ保存できないときはペインを作らず、`session.json` を作る前に戻し、`stage` が `system_prompt` で、`detail` にファイルのパスと理由
   - code: '504'
     condition: 上限の時間までに SessionStart のフックが状態に登録しない
     notes: Claude Code を止めてペインを閉じる。`stage` は `ready`
+  - code: '422'
+    condition: '`launch.json` の `system_prompt_files` のファイルが無いか、UTF-8 のファイルとして参照できない'
+    notes: ペインを作らず、`session.json` を作る前に戻す。`stage` は `system_prompt`。`detail` に参照できないファイルのパスと理由
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
@@ -70,7 +73,7 @@ constraints:
     constraint: 'コマンドを付けずに tmux の `new-session -d -s {ワークスペースの ID} -c {フォルダ}` でペインを作り、`set-option -w -t ={ワークスペースの ID}: remain-on-exit on` を立ててから、`respawn-pane -k -t ={ワークスペースの ID}: -c {フォルダ} -e {環境変数}... {コマンド}` でコマンドを動かす（ペインのコマンドがすぐに終わっても、ペインを残して終わり方を読むため。ウィンドウ・ペインを指す `-t` は末尾に `:` を付ける）。準備ができたら `set-option -w -t ={ワークスペースの ID}: remain-on-exit off` に戻し、以降はペインのコマンドが終わればセッションごと閉じる。ペインを作る前に、MindStella のセッションが無いとみなしたのに `has-session -t ={ワークスペースの ID}` が 0 を返せば、`kill-session` で残ったセッションを閉じる。コマンドは `claude-balancer exec --client mindstella -- claude {引数}`。「状態」の `specified_account` があれば `--client mindstella` の後ろに `--account {specified_account}` を付ける。`PATH` に `claude-balancer` が無ければ `claude {引数}` を、`specified_account` があれば `CLAUDE_CONFIG_DIR` に入れて動かす。tmux のサーバーは利用者の既定のソケット'
     notes: '`new-session -d` はセッションを立てた時点で返るので、ペインの中の `claude-balancer exec` の終了コードは tmux から読む。claude-balancer の `exec` は、借りられない・クライアントが無い・バックエンドへつながらないときに子プロセスを起動せず 125 で終わる（LIB-531-1）'
   - item: Claude Code の引数
-    constraint: '`launch.json` の `mcp_config` が空でなければ一時ファイルに書いて `--mcp-config {ファイル}`、`plugin_dirs` の各フォルダに `--plugin-dir {フォルダ}`。起動の指示は SessionStart の注入（『MindStella のセッションのフック』）で渡し、`--append-system-prompt` は渡さない。引数ごとに分けて渡し、シェルで解釈させない'
+    constraint: '`launch.json` の `mcp_config` が空でなければ一時ファイルに書いて `--mcp-config {ファイル}`、`plugin_dirs` の各フォルダに `--plugin-dir {フォルダ}`。「システムプロンプトを重ねる」で書き出した `system-prompt.md` を、どの起動でも `--append-system-prompt-file {ファイル}` で 1 つだけ指定する。起動の指示は SessionStart の注入（『MindStella のセッションのフック』）で渡す。引数ごとに分けて渡し、シェルで解釈させない'
   - item: 指定する環境変数
     constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。tmux の `respawn-pane -e` で渡す'
     decided_by: CFG-489-1#
@@ -81,7 +84,7 @@ constraints:
     constraint: "0.5 秒ごとに、状態の `claude_session_id` が入ったかと、`display-message -p -t ={ワークスペースの ID}: '#{pane_dead} #{pane_dead_status}'` でペインのコマンドが終わったかを読み、上限まで待つ。登録が入ったら 201、ペインのコマンドが先に終わったら終了コードで 503（125）と 502（ほか）を分け、`capture-pane -p -S -20` で最後の 20 行を読んでからペインを閉じる。上限を過ぎたら 504"
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: 状態
-    constraint: '`session.json` に `session`・`status: running`・`claude_session_id`（フックが入れる）・`pane`・`pid`・`claude_config_dir`（フックが入れる）・`balancer_account`（フックが入れる）・`specified_account`（要求の `claude_config_dir` を `~` を展開した絶対パスにした値。無ければ `account.json` の `specified_account` のコピーで、ファイルが無ければ `null`）・`responding: false`・`pending_write: false`・`close_pending: false`・`started_at` を書く（ER 図『常駐サーバーの状態』）。要求の `claude_config_dir` があれば、`account.json` の `specified_account` もその絶対パスに書き換える（起動に失敗しても戻さない）。無ければ `account.json` を変えない'
+    constraint: '`session.json` に `session`・`status: running`・`claude_session_id`（フックが入れる）・`pane`・`pid`・`claude_config_dir`（フックが入れる）・`balancer_account`（フックが入れる）・`specified_account`（要求の `claude_config_dir` を `~` を展開した絶対パスにした値。無ければ `account.json` の `specified_account` のコピーで、ファイルが無ければ `null`）・`system_prompt_hash`（「システムプロンプトを重ねる」のハッシュ。準備ができて `status: running` を記録するときに記録し、起動に失敗したときは既存の値を変えない）・`responding: false`・`pending_write: false`・`close_pending: false`・`started_at` を書く（ER 図『常駐サーバーの状態』）。要求の `claude_config_dir` があれば、`account.json` の `specified_account` もその絶対パスに書き換える（起動に失敗しても戻さない）。無ければ `account.json` を変えない'
   - item: 同時の依頼
     constraint: ワークスペースごとの鍵（ワークスペースの管理と共有する）を、クローズ済みかの確かめから状態を書くまで持つ。準備を待つ間も持つ。`session.json` の読み書きは、`session.json` ごとの書き込みの鍵を取って行う（『MindStella のセッションの出来事の受け取り』と同じ鍵）
   - item: MCP のツール
@@ -92,12 +95,15 @@ constraints:
   - item: 停止の通知
     constraint: 既存の MindStella のセッションの生死の判定で `running` から `crashed` に書き換えたときだけ、『停止の通知』を止まった理由 `crashed` で呼ぶ（送信は別のスレッドで行い、応答を待たせない）。`stopping` から `crashed` への書き換えでは呼ばない。通知の成否は応答に含めない
   - item: 前の会話の引き継ぎ
-    constraint: 既存の `session.json`（停止済み・落ちている）に `claude_session_id` があれば、『MindStella のセッションの再起動』の「会話の引き継ぎ」と同じ見分けで `--resume {claude_session_id}` を付ける。MindStella のセッションの ID は新しく振る
+    constraint: 既存の `session.json`（停止済み・落ちている）に `claude_session_id` があれば、『MindStella のセッションの再起動』の「会話の引き継ぎ」と同じ見分けで `--resume {claude_session_id}` を付ける。ただし、既存の `session.json` の書き換える前の `system_prompt_hash` が今回重ねたもののハッシュと違うか `null` なら付けない。MindStella のセッションの ID は新しく振る
   - item: 追加の MCP・プラグインの記録が無い
-    constraint: '`launch.json` が無ければ `--mcp-config`・`--plugin-dir` を付けずに起動し、応答の `warnings` に `launch_record_missing` を入れる。`launch.json` は作らない'
+    constraint: '`launch.json` が無ければ `--mcp-config`・`--plugin-dir` を付けず、土台のシステムプロンプトだけを重ねて起動し、応答の `warnings` に `launch_record_missing` を入れる。`launch.json` は作らない'
   - item: 作業フォルダの信頼と取り込みの承認
     constraint: '`PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウントの `.claude.json`（`specified_account` があれば `{specified_account}/.claude.json`、無ければ `~/.claude.json`）の `projects.{フォルダの絶対パス（シンボリックリンクを解決したパス。Claude Code が `projects` のキーにする作業ディレクトリと同じ）}` の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする。取り込みの指定の有無によらない。ほかのキーと行は変えない。`.claude.json` の隣の `.claude.json.lock` フォルダでロックを取り、同じフォルダの一時ファイルへ記載してから差し替える。ファイルが無い・ロックを取れない・JSON として読み込めない・差し替えられないときは起動せずに 502（`stage: trust`）。ファイルが無いときの `detail` には、そのアカウントの `CLAUDE_CONFIG_DIR` を付けて `claude` を起動し、初期設定を済ませる案内を入れる。claude-balancer がある端末は書き込まない'
     notes: ロックの取り方（取り残しの判定・待つ上限）と、`.claude.json` がシンボリックリンクのときの扱い（ロックはリンクの隣に取り、差し替えはリンク先の実体に行う）は claude-balancer の [作業フォルダの信頼設定](https://github.com/shuhei1101/claude-balancer/blob/develop/docs/module/MOD-275-37.py.yaml)（claude-balancer の MOD-275-37 の `mark_project_trusted`） と同じ。claude-balancer がある端末は貸与が書き込む（shuhei1101/claude-balancer#401）
+  - item: システムプロンプトを重ねる
+    constraint: 'ペインを作る前に、プラグインが持つ土台のシステムプロンプトのファイルの本文に、`launch.json` の `system_prompt_files` の各ファイルの本文を並びの順に空行 1 つで区切って続ける（`launch.json` か `system_prompt_files` が無ければ土台だけ）。重ねた文を状態のフォルダの `workspaces/{id}/system-prompt.md` へ同じフォルダの一時ファイルから差し替えて保存し、UTF-8 のバイト列の SHA-256（16 進数の 64 文字）を求める（`session.json` へは「状態」で記録する）。追加のファイルが無いか UTF-8 のファイルとして参照できなければ、ペインを作らずに 422（`stage: system_prompt`）、保存できなければペインを作らずに 502（`stage: system_prompt`）'
+    notes: ファイルは起動のたびに読み込むので、書き換えれば次の起動から入る。`--append-system-prompt-file` の文は `/clear`・圧縮の後も保たれ、`--resume` では書き換えた文が入らない
 flows:
   - name: 正常系
     summary: claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返す
@@ -396,6 +402,81 @@ flows:
       - Mock の Claude Code が起動しておらず、tmux のセッションと `session.json` が無い
       - 設定のフォルダに `.claude.json` が作られていない
     test: test_error_when_claude_json_missing
+  - name: 正常系（システムプロンプトを重ねる）
+    summary: 土台の後ろへ追加のシステムプロンプトを並びの順に空行で区切って重ねて保存し、そのファイルを `--append-system-prompt-file` で指定して起動し、本文のハッシュを記録する
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 追加のシステムプロンプト
+        description: 「一つ目の決まり」「二つ目の決まり」を持つ 2 つのファイル
+      - name: ワークスペース
+        description: 2 つのファイルをこの順で `system_prompt_files` に指定して作ったワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+        participant 状態 as 状態のフォルダ
+        participant Claude as Claude Code（Mock）
+
+        クライアント->>API: POST
+        API->>状態: system-prompt.md（土台と 2 つのファイルを重ねる）
+        API->>Claude: --append-system-prompt-file system-prompt.md
+        Claude-->>API: SessionStart
+        API->>状態: session.json の system_prompt_hash
+        API-->>クライアント: 201
+      ```
+    expected:
+      - 応答が 201
+      - Mock の Claude Code が `--append-system-prompt-file` を 1 回だけ、値を `workspaces/{id}/system-prompt.md` で受ける
+      - '`system-prompt.md` が土台のプロンプトファイルの本文・空行・「一つ目の決まり」・空行・「二つ目の決まり」'
+      - '`session.json` の `system_prompt_hash` が `system-prompt.md` の SHA-256'
+    test: test_normal_when_system_prompt_files_given
+  - name: 正常系（起動の指定の記録が無い）
+    summary: '`launch.json` が無ければ土台のシステムプロンプトだけを重ねて起動し、`launch_record_missing` を返却する'
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 状態のフォルダの `launch.json` を削除したワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+        participant 状態 as 状態のフォルダ
+
+        クライアント->>API: POST
+        API->>状態: system-prompt.md（土台だけ）
+        API-->>クライアント: 201 warnings: launch_record_missing
+      ```
+    expected:
+      - 応答が 201 で、`warnings` が `launch_record_missing` を含む
+      - '`system-prompt.md` が土台のプロンプトファイルの本文と同じ'
+      - '`launch.json` を作らない'
+    test: test_normal_when_launch_record_missing
+  - name: 異常系（追加のシステムプロンプトを参照できない）
+    summary: '`launch.json` の追加のシステムプロンプトのファイルが無くなっていれば、ペインも `session.json` も作らずに 422 を返却する'
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 追加のシステムプロンプトを指定して作った後に、そのファイルを削除したワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+
+        クライアント->>API: POST
+        API->>API: 追加のシステムプロンプトを参照できない
+        API-->>クライアント: 422 system_prompt
+      ```
+    expected:
+      - 応答が 422 で、`stage` が `system_prompt`、`detail` がファイルのパスを含む
+      - Mock の Claude Code を起動しない
+      - tmux のセッションと `session.json` が残らない
+    test: test_error_when_system_prompt_file_missing
 refs:
   - IF-531-6#
   - IF-531-7#

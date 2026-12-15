@@ -1763,3 +1763,93 @@ def test_list_workspaces_settings_unreadable(status_ctx: FakeContext) -> None:
     # 検証
     assert body["workspaces"] == []
     assert [warning["stage"] for warning in as_dicts(body["warnings"])] == ["settings"]
+
+
+def test_create_workspace_system_prompt_files(
+    tmp_path: Path,
+    allowed: Path,
+    fake_pi: FakeProjectIndex,
+    ctx: FakeContext,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """追加のシステムプロンプトを展開した絶対パスで記録する（正常系）。"""
+    # 準備
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "p.md").write_text("追加の指示", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+    folder = allowed / "家計簿"
+    # 実行
+    status, body = workspaces.create_workspace(_request(folder, system_prompt_files=["~/p.md"]), ctx)
+    # 検証
+    assert (status, body["result"]) == (201, "created")
+    launch = state.read_launch(ctx.state_root, as_str(body["id"]))
+    assert launch is not None
+    assert launch.system_prompt_files == [f"{home}/p.md"]
+
+
+@pytest.mark.parametrize(
+    ("files", "status", "stage"),
+    [
+        pytest.param("/p.md", 400, "body", id="string"),
+        pytest.param(["p.md"], 400, "body", id="relative"),
+        pytest.param(["/nonexistent/p.md"], 422, "system_prompt_files", id="missing_file"),
+    ],
+)
+def test_create_workspace_system_prompt_files_error(
+    allowed: Path,
+    fake_pi: FakeProjectIndex,
+    ctx: FakeContext,
+    files: object,
+    status: int,
+    stage: str,
+) -> None:
+    """追加のシステムプロンプトの指定の誤りは何も記載しない（異常系）。"""
+    # 準備
+    folder = allowed / "家計簿"
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        workspaces.create_workspace(_request(folder, system_prompt_files=files), ctx)
+    assert (caught.value.status, caught.value.stage) == (status, stage)
+    assert not (folder / ".mindstella").exists()
+    assert state.read_launch(ctx.state_root, workspace_id_of(folder.resolve())) is None
+    assert fake_pi.added == []
+
+
+def test_update_workspace_system_prompt_files(
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
+) -> None:
+    """追加のシステムプロンプトだけを書き換え、ほかの記録を残す（正常系）。"""
+    # 準備
+    workspace_id, _folder = _updatable(allowed, ctx)
+    path = state.workspace_dir(ctx.state_root, workspace_id) / state.LAUNCH_FILE
+    path.write_text(json.dumps({"mcp_config": MCP_CONFIG, "plugin_dirs": []}), encoding="utf-8")
+    prompt = tmp_path / "p.md"
+    prompt.write_text("追加の指示", encoding="utf-8")
+    # 実行
+    result = workspaces.update_workspace(workspace_id, {"system_prompt_files": [str(prompt)]}, ctx)
+    # 検証
+    assert result["changed"] == ["system_prompt_files"]
+    assert state.read_launch(ctx.state_root, workspace_id) == LaunchOptions(
+        mcp_config=MCP_CONFIG, plugin_dirs=[], system_prompt_files=[str(prompt)]
+    )
+
+
+def test_update_workspace_error_when_system_prompt_file_missing(
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
+) -> None:
+    """参照できない追加のシステムプロンプトは 422 で、ほかの指定も記載しない（異常系）。"""
+    # 準備
+    workspace_id, folder = _updatable(allowed, ctx)
+    before = _config(folder)
+    launch = _launch_text(ctx, workspace_id)
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        workspaces.update_workspace(
+            workspace_id,
+            {"settings": {"summary": "台本の作成"}, "system_prompt_files": [str(tmp_path / "無い.md")]},
+            ctx,
+        )
+    assert (caught.value.status, caught.value.stage) == (422, "system_prompt_files")
+    assert _config(folder) == before
+    assert _launch_text(ctx, workspace_id) == launch

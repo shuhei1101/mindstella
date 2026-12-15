@@ -30,8 +30,11 @@ IDS_FILE = "workspaces.yaml"
 # `workspaces/{ID}/` の下の MindStella のセッション
 SESSION_FILE = "session.json"
 
-# `workspaces/{ID}/` の下の追加の MCP とプラグイン
+# `workspaces/{ID}/` の下の追加の MCP・プラグイン・追加のシステムプロンプト
 LAUNCH_FILE = "launch.json"
+
+# `workspaces/{ID}/` の下の重ねたシステムプロンプト（起動のたびに上書きする）
+SYSTEM_PROMPT_FILE = "system-prompt.md"
 
 # `workspaces/{ID}/` の下のアカウントの指定
 ACCOUNT_FILE = "account.json"
@@ -80,6 +83,8 @@ class SessionState:
     balancer_account: str | None = None
     # 作成の依頼で指定したアカウントの設定のフォルダ。再起動しで --account に引き渡し、解除したら None
     specified_account: str | None = None
+    # 準備ができた起動で指定した重ねたシステムプロンプトの SHA-256 の 16 進。起動に失敗したときは変えない
+    system_prompt_hash: str | None = None
 
     def replace(self, **changes: object) -> SessionState:
         """引き渡したキーだけを変えた値を返却する。"""
@@ -88,10 +93,12 @@ class SessionState:
 
 @dataclass(frozen=True)
 class LaunchOptions:
-    """`launch.json` の追加の MCP とプラグイン。"""
+    """`launch.json` の追加の MCP・プラグイン・追加のシステムプロンプト。"""
 
     mcp_config: dict[str, object] | None
     plugin_dirs: list[str] = field(default_factory=list)
+    # 土台の後ろへ並び順に重ねる追加のシステムプロンプトのファイルの絶対パス
+    system_prompt_files: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -227,6 +234,7 @@ def _session_of(data: dict[str, object]) -> SessionState:
         restart_reason=as_str_or_none(data.get("restart_reason")),
         balancer_account=as_str_or_none(data.get("balancer_account")),
         specified_account=as_str_or_none(data.get("specified_account")),
+        system_prompt_hash=as_str_or_none(data.get("system_prompt_hash")),
     )
 
 
@@ -296,9 +304,11 @@ def read_launch(root: Path, workspace_id: str) -> LaunchOptions | None:
         return None
     mcp_config = data.get("mcp_config")
     plugin_dirs = data.get("plugin_dirs")
+    system_prompt_files = data.get("system_prompt_files")
     return LaunchOptions(
         mcp_config=None if mcp_config is None else as_dict(mcp_config),
         plugin_dirs=[as_str(entry) for entry in as_list(plugin_dirs or [])],
+        system_prompt_files=[as_str(entry) for entry in as_list(system_prompt_files or [])],
     )
 
 
@@ -308,6 +318,13 @@ def write_launch(root: Path, workspace_id: str, options: LaunchOptions) -> None:
         workspace_dir(root, workspace_id) / LAUNCH_FILE,
         json.dumps(dataclasses.asdict(options), ensure_ascii=False, indent=2),
     )
+
+
+def write_system_prompt(root: Path, workspace_id: str, text: str) -> Path:
+    """重ねたシステムプロンプトを `system-prompt.md` に一時ファイルから置き換えて保存し、その絶対パスを返却する。"""
+    path = workspace_dir(root, workspace_id) / SYSTEM_PROMPT_FILE
+    _replace_text(path, text)
+    return path.absolute()
 
 
 def delete_launch(root: Path, workspace_id: str) -> None:

@@ -1,13 +1,14 @@
-// 設定の画面の「MindStella のセッション」の区画。使用中のアカウントを出し、切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼する
+// 設定の画面の「MindStella のセッション」の区画。使用中のアカウントを出し、切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼する。アカウントを変えずに新規の会話で再起動も依頼する
 import { useId, useState } from "react";
 
+import { useConfirmDialog } from "@/shared/components/confirm-dialog";
 import { Icon } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 
-/** 再起動の依頼の中身 */
-export type AccountRestartRequest = { account: string; resume: boolean };
+/** 再起動の依頼の中身。`account` が null なら今のアカウントの指定のまま */
+export type AccountRestartRequest = { account: string | null; resume: boolean };
 
 type SessionAccountFieldProps = {
   /** 使用中のアカウント（Claude Code の設定のフォルダ）。MindStella のセッションが無ければ null */
@@ -110,12 +111,73 @@ const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pic
   );
 };
 
+/** 再起動を押したボタン。状態のバーから依頼した再起動は、アカウント切り替えのボタンに出す */
+type RestartTrigger = "switch" | "new_conversation";
+
+/** 新規の会話で再起動する前の確認 */
+const NEW_CONVERSATION_CONFIRM = {
+  title: "新規の会話で再起動しますか",
+  description: "前の会話の履歴は引き継ぎません。話し合いの記録とスレッドは、再起動した後も参照できます。",
+  confirmText: "新規の会話で再起動",
+};
+
+type SessionActionsProps = {
+  disabled: boolean;
+  restarting: boolean;
+  trigger: RestartTrigger;
+  error: string | null;
+  onSwitch: () => void;
+  onNewConversation: () => void;
+};
+
+/** アカウント切り替えと新規の会話での再起動のボタンと、断られた理由 */
+const SessionActions = ({ disabled, restarting, trigger, error, onSwitch, onNewConversation }: SessionActionsProps) => {
+  const switching = restarting && trigger === "switch";
+  const renewing = restarting && trigger === "new_conversation";
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled={disabled} onClick={onSwitch}>
+          {switching ? <Icon name="spin" className="animate-spin" /> : <Icon name="updown" />}
+          {switching ? "再起動中" : "アカウント切り替え"}
+        </Button>
+        {/* 待つ間もボタンの幅を変えないよう、文言は変えずにアイコンだけを回す表示にする */}
+        <Button variant="outline" disabled={disabled} aria-busy={renewing} onClick={onNewConversation}>
+          {renewing ? <Icon name="spin" className="animate-spin" /> : <Icon name="refresh" />}
+          新規の会話で再起動
+        </Button>
+      </div>
+      {error === null ? null : (
+        <p role="alert" className="m-0 flex items-start gap-1 text-xs text-destructive">
+          <Icon name="alert" className="size-4 flex-none" />
+          <span className="min-w-0 wrap-anywhere">{error}</span>
+        </p>
+      )}
+    </div>
+  );
+};
+
 export const SessionAccountField = ({ account, specified, restarting, error, switchFailure, onRestart, onClearError }: SessionAccountFieldProps) => {
+  const confirm = useConfirmDialog();
   const [open, setOpen] = useState(false);
+  const [trigger, setTrigger] = useState<RestartTrigger>("switch");
+  const [wasRestarting, setWasRestarting] = useState(restarting);
+  // 再起動が終わったら、次の再起動（状態のバーからの依頼を含む）をアカウント切り替えのボタンに出す
+  if (restarting !== wasRestarting) {
+    setWasRestarting(restarting);
+    if (!restarting) setTrigger("switch");
+  }
   const close = () => {
     setOpen(false);
     onClearError();
   };
+  const restartWithNewConversation = async () => {
+    onClearError();
+    if (!(await confirm(NEW_CONVERSATION_CONFIRM))) return;
+    setTrigger("new_conversation");
+    onRestart({ account: null, resume: false }, () => undefined);
+  };
+  const unavailable = account === null || restarting;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -137,10 +199,18 @@ export const SessionAccountField = ({ account, specified, restarting, error, swi
       {open ? (
         <SwitchForm restarting={restarting} error={error} onClearError={onClearError} onSubmit={(request) => { onRestart(request, close); }} onCancel={close} />
       ) : (
-        <Button variant="outline" className="self-start" disabled={account === null || restarting} onClick={() => { setOpen(true); }}>
-          {restarting ? <Icon name="spin" className="animate-spin" /> : <Icon name="updown" />}
-          {restarting ? "再起動中" : "アカウント切り替え"}
-        </Button>
+        <SessionActions
+          disabled={unavailable}
+          restarting={restarting}
+          trigger={trigger}
+          error={error}
+          onSwitch={() => {
+            onClearError();
+            setTrigger("switch");
+            setOpen(true);
+          }}
+          onNewConversation={() => { void restartWithNewConversation(); }}
+        />
       )}
     </div>
   );

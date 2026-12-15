@@ -274,7 +274,7 @@ def test_normal_when_options_given(world: LaunchWorld) -> None:
             encoding="utf-8"
         )
     )
-    assert launch == {"mcp_config": mcp_config, "plugin_dirs": plugins}
+    assert launch == {"mcp_config": mcp_config, "plugin_dirs": plugins, "system_prompt_files": []}
 
 
 def test_normal_when_server_status(world: LaunchWorld) -> None:

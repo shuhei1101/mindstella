@@ -277,6 +277,12 @@ constants:
     usecase: 共通
     summary: '`records_root(root)` の下。無ければ 0 件'
     value: '"edits.yaml"'
+  - name: CHECK_RULE_COMMENT
+    title: 点検と同じ決まりのマーカー
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: 記録のスキーマのうち、点検が理由つきの問題にする決まり（決定済みの採用した案・種類ごとの `related[].type`）を project-index の書き込みの前の検査にも掛けるために加えた部分スキーマの `$comment` の値。`_file_problems` はこの部分スキーマの違反を問題にしない
+    value: '"check_rule"'
 functions:
   - name: load_workspace
     title: ワークスペースの読み込み
@@ -430,6 +436,18 @@ functions:
         condition: '`parametrize`: `external` だけを持つ資料 / `body` と `external` の両方を持つ資料 / どちらも持たない資料 / `external.path` が `../a.md` の資料 / 同じ配信元・ブランチ・パスの資料 A-1・A-2'
         mock: なし
         expected: 順に問題 0 件 / `items[0]` の問題 / `items[0]` の問題 / `items[0].external.path` の問題 / `items[1].external` の問題 1 件（`detail` に `A-1` を含む）
+      - name: test_validate_workspace_when_check_rule_schema
+        case: 正常
+        summary: 点検と同じ決まりのスキーマの違反は、理由つきの問題 1 件だけにする
+        condition: '`parametrize`: 案 A・B を持ち採用した案を持たない決定済みの D-1 / `related: [{to: A-2, type: parent}]` の資料 A-1 と資料 A-2'
+        mock: なし
+        expected: '`kind: schema` の問題が 0 件で、`kind: decision_state` の `items[0].options` の 1 件 / 問題 0 件（`related` の種類は『点検』の `_check_refs` が検出する）'
+      - name: test_check_rule_schema_matches_check
+        case: 正常
+        summary: 書き込みの前の検査と点検が同じ記録を違反にする
+        condition: 決定済みで採用した案を持たない D-1・決定済みで案 A を採用した D-2・未決定で採用を持たない D-3 と、`kinds.json` の種類ごとに `related[].type` を 4 つの種類それぞれにした項目。各記録を `load_validators` の検証器にそのままかけた結果（書き込みの前の検査と同じ）と、`validate_workspace` と『点検』の `check_workspace` の結果を比べる
+        mock: なし
+        expected: 検証器が違反にする項目の ID と、点検が `decision_state`・`broken_ref`（`使えない関連の種類`）にする項目の ID が同じ集合
   - name: _file_problems
     title: ファイルの検証
     kind: 関数
@@ -455,6 +473,7 @@ functions:
       1. 値をそのまま、ファイルに対応するスキーマと突き合わせ、`iter_errors` のエラーごとに問題を作る（一番上の構造の誤りもここで拾う。検証器は `load_validators`）
          - キーのパスは `absolute_path` を `items[0].status` の形式にする（`_format_path`。一番上は `(全体)`）
          - パスが `items[{n}]` を含み、その要素が `id` を持つ場合、その `id` を問題の `id` に入れる
+         - エラーの `schema`（違反した部分スキーマ）が、`$comment` が `CHECK_RULE_COMMENT` の部分スキーマかその中にある場合、問題にしない（エラーのスキーマのパスは `$ref` をたどった区切りを持たないため、`schema` の同一性で判定する。同じ決まりを手順 4 の `check_decision_rules` と『点検』の `_check_refs` が理由つきの問題にする）
       2. 種類の YAML なら、`items` の各要素の `tags` が並びのとき、`duplicate_tag_indexes` が返す位置ごとに `kind: schema`・キーのパス `items[{i}].tags[{j}]`・`detail` `同じタグが既にある` の問題を追加する（`id` はその要素の `id`）
       3. `docs.yaml` なら、`items` のうち `external` を持つ要素を並びの順に見て、配信元・ブランチ・パスの組が前の要素と同じ 2 件目以降に `kind: schema`・キーのパス `items[{i}].external`・`detail` `同じ外部の文書を指す資料が既にある（{先の ID}）` の問題を追加する（データ『ワークスペースの記録の形式』の決まり「外部の資料の重なり」）
       4. `decisions.yaml` なら、`check_decision_rules` の問題を追加する
@@ -1453,6 +1472,12 @@ functions:
         condition: 案 A・B を持ち `user_choice` が案 Z の未決定の D-1、案 A を採用した決定済みで `user_choice`（案 B）を持つ D-2
         mock: なし
         expected: 2 件で、`key` が `items[0].user_choice`（`detail` に `Z`）・`items[1].user_choice`（`detail` に `adopt`）
+      - name: test_decision_schema_adopted_status
+        case: 正常
+        summary: スキーマの採用を求める状態が、採用で入る状態と同じ
+        condition: '`decisions.schema.json` の `$comment` が `CHECK_RULE_COMMENT` の `if` の `status` の `const`'
+        mock: なし
+        expected: 『kinds.py』の `status_with("decisions", "adopted")` と同じ
   - name: build_mismatch_error
     title: スキーマに合わない例外を作る
     kind: 関数

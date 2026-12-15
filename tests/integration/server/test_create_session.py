@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
 from pathlib import Path
 
+import yaml
 from json_values import as_dict, as_list, as_str
+from launch_fixtures import PLUGIN_DIR
 from session_fixtures import SessionWorld, wait_until
 
 # 進め方の文書
@@ -15,6 +18,9 @@ FLOW = {"source": "aituber", "doc": "flow-script"}
 
 # 最初の入力
 FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
+
+# 土台のシステムプロンプトのプロンプトファイル
+BASE_PROMPT_FILE = PLUGIN_DIR / "content" / "prompts" / "session-system-prompt.yaml"
 
 # 準備を待つ上限（テストで短くする）
 READY_TIMEOUT_SEC = 3
@@ -76,6 +82,23 @@ def _with_options(world: SessionWorld) -> str:
     )
 
 
+def _base_prompt() -> str:
+    """土台のシステムプロンプトの本文（変数と条件を持たない 1 つの部品の文）。"""
+    data = yaml.safe_load(BASE_PROMPT_FILE.read_text(encoding="utf-8"))
+    return str(data["parts"][0]["texts"][0]["text"])
+
+
+def _system_prompt_path(world: SessionWorld, workspace_id: str) -> Path:
+    """状態のフォルダの重ねたシステムプロンプトのパス。"""
+    return world.state_root / "workspaces" / workspace_id / "system-prompt.md"
+
+
+def _system_prompt_args(record: dict[str, object]) -> list[str]:
+    """Mock の Claude Code が受けた引数のうち、--append-system-prompt-file に続く値の並び。"""
+    args = [as_str(value) for value in as_list(record["args"])]
+    return [args[index + 1] for index, value in enumerate(args) if value == "--append-system-prompt-file"]
+
+
 def _no_session_left(world: SessionWorld, workspace_id: str) -> bool:
     """tmux のセッションと session.json が残っていないか。"""
     return workspace_id not in world.sessions() and world.read_session(workspace_id) is None
@@ -103,8 +126,9 @@ def test_normal(session_world: SessionWorld) -> None:
     record = world.claude_records()[0]
     for option in ("--mcp-config", "--plugin-dir"):
         assert option in as_list(record["args"])
-    # 起動の指示は SessionStart の注入で引き渡す
+    # 起動の指示は SessionStart の注入で引き渡し、システムプロンプトは重ねたファイル 1 つだけを指定する
     assert "--append-system-prompt" not in as_list(record["args"])
+    assert _system_prompt_args(record) == [str(_system_prompt_path(world, workspace_id))]
     assert as_dict(record["env"])["MINDSTELLA_SESSION"] == body["session"]
     assert as_dict(record["env"])["MINDSTELLA_WORKSPACE"] == workspace_id
     assert as_dict(record["env"])["MINDSTELLA_FLOW"] == "aituber#flow-script"
@@ -296,3 +320,60 @@ def test_error_when_claude_json_missing(session_world: SessionWorld) -> None:
     assert world.sessions() == []
     assert world.read_session(workspace_id) is None
     assert not (config_dir / ".claude.json").exists()
+
+
+def test_normal_when_system_prompt_files_given(session_world: SessionWorld) -> None:
+    """土台の後ろへ追加のシステムプロンプトを並びの順に空行で区切って重ねて保存し、そのファイルを指定して起動して、本文のハッシュを記録する（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    first = world.root / "prompts" / "first.md"
+    second = world.root / "prompts" / "second.md"
+    first.parent.mkdir(parents=True)
+    first.write_text("一つ目の決まり", encoding="utf-8")
+    second.write_text("二つ目の決まり", encoding="utf-8")
+    workspace_id = _workspace(world, system_prompt_files=[str(first), str(second)])
+    # 実行
+    status, body = world.create_session(workspace_id)
+    # 検証
+    assert status == 201, body
+    path = _system_prompt_path(world, workspace_id)
+    assert _system_prompt_args(world.claude_records()[0]) == [str(path)]
+    assert path.read_text(encoding="utf-8") == f"{_base_prompt()}\n\n一つ目の決まり\n\n二つ目の決まり"
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert session["system_prompt_hash"] == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_normal_when_launch_record_missing(session_world: SessionWorld) -> None:
+    """launch.json が無ければ土台のシステムプロンプトだけを重ねて起動し、launch_record_missing を返却する（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id = _workspace(world)
+    (world.state_root / "workspaces" / workspace_id / "launch.json").unlink()
+    # 実行
+    status, body = world.create_session(workspace_id)
+    # 検証
+    assert status == 201, body
+    assert "launch_record_missing" in as_list(body["warnings"])
+    assert _system_prompt_path(world, workspace_id).read_text(encoding="utf-8") == _base_prompt()
+    assert not (world.state_root / "workspaces" / workspace_id / "launch.json").exists()
+
+
+def test_error_when_system_prompt_file_missing(session_world: SessionWorld) -> None:
+    """launch.json の追加のシステムプロンプトのファイルが無くなっていれば、ペインも session.json も作らずに 422 を返却する（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    prompt = world.root / "prompt.md"
+    prompt.write_text("決まり", encoding="utf-8")
+    workspace_id = _workspace(world, system_prompt_files=[str(prompt)])
+    prompt.unlink()
+    # 実行
+    status, body = world.create_session(workspace_id)
+    # 検証
+    assert (status, body["stage"]) == (422, "system_prompt"), body
+    assert str(prompt) in as_str(body["detail"])
+    assert world.claude_records() == []
+    assert _no_session_left(world, workspace_id)

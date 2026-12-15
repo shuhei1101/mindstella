@@ -3,7 +3,7 @@ title: 画面の MindStella のセッションの状態
 entry:
   kind: endpoint
   value: GET `/w/{workspace}/api/session`
-lead: プレビューの画面が、トップバーの下の MindStella のセッションの状態のバーに出す状態（再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無いこと）を、画面の配信の経路で返却する。
+lead: プレビューの画面が、トップバーの下の MindStella のセッションの状態のバーに出す状態（再起動の途中・再起動の失敗と理由・追加の MCP・プラグイン・追加のシステムプロンプトの記録が無いこと）を、画面の配信の経路で返却する。
 idempotent: true
 side_effects: なし（落ちていても状態を書き換えない）
 request:
@@ -29,7 +29,7 @@ response:
     description: 取り込み待ちのスレッドのうち、MindStella のセッションがまだ参照していない利用者の書き込みの数。画面は再起動の途中に「送信したコメント {n} 件は、準備ができてから入力します。」に出す
   - name: warnings
     type: list[str]
-    description: 状態のフォルダに追加の MCP・プラグインの記録（`launch.json`）が無く、MindStella のセッションがあるとき `launch_record_missing` を含む。project-index へつながらず、クローズしたかを判定できなかったとき `source_unreachable` を含む。無ければ空の並び
+    description: 状態のフォルダに追加の MCP・プラグイン・追加のシステムプロンプトの記録（`launch.json`）が無く、MindStella のセッションがあるとき `launch_record_missing` を含む。project-index へつながらず、クローズしたかを判定できなかったとき `source_unreachable` を含む。無ければ空の並び
   - name: account
     type: str | None
     description: MindStella のセッションが使用中のアカウント（`session.json` の `claude_config_dir`）。画面は「使用中のアカウント」に出す
@@ -102,7 +102,7 @@ flows:
     expected:
       - '`status` が `crashed`、`last_error` が `account: 空いたアカウントがありません`、`waiting` が 2'
     test: test_normal_when_restart_failed
-  - name: 正常系（追加の MCP とプラグインの記録が無い）
+  - name: 正常系（追加の MCP・プラグイン・追加のシステムプロンプトの記録が無い）
     summary: launch.json が無ければ launch_record_missing を返却する
     setup:
       - name: Mock

@@ -1,0 +1,90 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: changed
+    detail: 外部のアプリが、ワークスペースごとに追加するシステムプロンプトを指定してワークスペースを作り、起動した MindStella のセッションに土台と追加のシステムプロンプトが入る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: 新規の会話を指定した起動し直しと、システムプロンプトが変わった後の起動し直しで、前の会話を引き継がずに起動する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: changed
+    detail: 外部のアプリが追加するシステムプロンプトを書き換え、次の起動し直しから入る
+    depends_on:
+      - docs/scenario/SC-531-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: following
+    detail: ワークスペースの作成で追加するシステムプロンプトを指定できることに追随する
+    depends_on:
+      - docs/scenario/SC-531-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 起動のコマンドからの作成でも土台のシステムプロンプトが入る。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-34.yaml
+    impact: changed
+    detail: 採用した案の無い決定済みの検討事項と、種類が使用できない関連を書き込もうとすると拒まれ、記録が壊れない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-16.yaml
+    impact: run_only
+    detail: 点検の決まりは変わらず、書き込みの前の検査と一致する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 既にあるワークスペースのスキーマの複製が、読み込みのときに新規の決まりへ同期される
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 話し合いの流れは変わらないが、起動と書き込みの検査の変更が影響しうる
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: MCP の create_workspace・update_workspace に追加するシステムプロンプトの引数を、restart_session に resume を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: セッションに文を入れられる場所に土台と追加のシステムプロンプトを追加し、書き換えた後に新規の会話で起動し直す手順を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 新規の会話で起動し直すボタンの操作を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 追加するシステムプロンプトの指定の保存先のキーと、決定済みの検討事項・関連の種類の書き込みの決まりを追従させる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
+  - page: docs/guide/変更履歴.mark.md
+    new: false
+    change: マージ後の最初の再起動で、起動中の MindStella のセッションの前の会話が引き継がれない（状態にシステムプロンプトのハッシュが無いため）ことを記載する
+    status: todo
+scope_out:
+  - item: 制作の種類ごとの追加する文（台本作成ルール・動画作成ルール）の作成と、aituber からの指定
+    reason: aituber のリポジトリの作業で、この作業 PR の指定を前提にする後続
+    plan: shuhei1101/aituber#484
+  - item: 自動の圧縮の後に共通の指示とワークスペースごとの指示を注入し直す
+    reason: 要望に含まれない（別の open の Issue）
+    plan: '#873'
+  - item: 結合テスト `test_create_workspace.py::test_error_when_host_not_local` が ConnectionResetError で間欠的に fail する
+    reason: この作業 PR が触れていない Host の拒否の経路の不安定なテストで、origin/develop でも単独 10 回で 2 回 fail する。要望に含まれない
+    plan: '#575'
+  - item: 結合テストの `test_error_when_no_account`（セッションの作成・再起動）と `test_error_when_switch_account_unavailable` が、claude-balancer の終了コードを参照できずに間欠的に fail する
+    reason: この作業 PR が触れていない起動待ちの経路の不安定なテストで、origin/develop でも単独 10 回で 1 回 fail する。要望に含まれない
+    plan: '#883'
