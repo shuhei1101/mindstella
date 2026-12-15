@@ -15,7 +15,7 @@ import { WithdrawnBadge } from "@/shared/components/withdrawn-badge";
 import type { ScreenEdit } from "@/shared/core/edits";
 import { cardSortToRowSort, INITIAL_CARD_SORT, sortItems } from "@/shared/components/card-sort";
 import { favoritesFirst } from "@/shared/core/favorites";
-import { docFormatOf, type Item } from "@/shared/core/records";
+import { docFormatOf, type ExternalDocState, type Item } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
 
@@ -33,6 +33,8 @@ type DocCardProps = {
   onSelectTag?: (name: string) => void;
   /** 引き渡すとカードの右上に星を配置し、押すとお気に入りに登録・解除する */
   favorite?: { on: boolean; onToggle: () => void; disabled?: boolean };
+  /** 外部の資料の取得した状態（形式の札を決める） */
+  externalState?: ExternalDocState | undefined;
 };
 
 /** カードの外枠の class（ボードの中は枠・選択中の表示を `<mdmark-view>` のカードが持つ） */
@@ -54,8 +56,8 @@ const DocCardTitle = ({ doc, lookup, inBoard, selected, onOpen }: { doc: Item; l
   );
 };
 
-export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit, onOpen, onSelectTag, favorite }: DocCardProps) => {
-  const format = docFormatOf(doc);
+export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit, onOpen, onSelectTag, favorite, externalState }: DocCardProps) => {
+  const format = docFormatOf(doc, externalState);
   const mark = marks?.[doc.id];
   const pending = edit?.marks[doc.id];
   const count = comments[doc.id] ?? 0;
@@ -123,12 +125,14 @@ export type DocCardsProps = {
   onToggleFavorite?: (id: string) => void;
   /** 星を押せないか（配る書き出し） */
   favoritesDisabled?: boolean;
+  /** 外部の資料の取得した状態（記録の `external_docs`） */
+  externalDocs?: Record<string, ExternalDocState> | undefined;
 };
 
 /** 資料のカードを並びの順に描く */
-export const DocCards = ({ docs, lookup, sort = cardSortToRowSort(INITIAL_CARD_SORT.docs), selectedId, marks, comments, edit, onOpen, onSelectTag, favorites, favoritesFirst: first = false, onToggleFavorite, favoritesDisabled = false }: DocCardsProps) => {
+export const DocCards = ({ docs, lookup, sort = cardSortToRowSort(INITIAL_CARD_SORT.docs), selectedId, marks, comments, edit, onOpen, onSelectTag, favorites, favoritesFirst: first = false, onToggleFavorite, favoritesDisabled = false, externalDocs }: DocCardsProps) => {
   const sorted = sortItems(docs, sort);
   const ordered = first && favorites !== undefined ? favoritesFirst(sorted, favorites) : sorted;
   const order = ordered.map((doc) => doc.id);
-  return ordered.map((doc) => <DocCard key={doc.id} doc={doc} lookup={lookup} inBoard={false} selected={doc.id === selectedId} marks={marks} comments={comments} edit={edit} onOpen={(id) => { onOpen(id, order); }} {...(onSelectTag === undefined ? {} : { onSelectTag })} {...(favorites === undefined || onToggleFavorite === undefined ? {} : { favorite: { on: favorites.has(doc.id), onToggle: () => { onToggleFavorite(doc.id); }, disabled: favoritesDisabled } })} />);
+  return ordered.map((doc) => <DocCard key={doc.id} doc={doc} lookup={lookup} inBoard={false} selected={doc.id === selectedId} marks={marks} comments={comments} edit={edit} externalState={externalDocs?.[doc.id]} onOpen={(id) => { onOpen(id, order); }} {...(onSelectTag === undefined ? {} : { onSelectTag })} {...(favorites === undefined || onToggleFavorite === undefined ? {} : { favorite: { on: favorites.has(doc.id), onToggle: () => { onToggleFavorite(doc.id); }, disabled: favoritesDisabled } })} />);
 };

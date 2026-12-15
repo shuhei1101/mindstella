@@ -9,16 +9,32 @@ import type { ExternalDoc, ExternalDocState } from "@/shared/core/records";
 const EXTERNAL: ExternalDoc = { source: "ext", ref: "develop", path: "docs/a.md" };
 
 /** 記録の取得の external_docs の 1 件を作る */
-const stateOf = (patch: Partial<ExternalDocState>): ExternalDocState => ({ status: "ok", missing: null, body: "本文", marked_body: null, uncommittable: null, ...patch });
+const stateOf = (patch: Partial<ExternalDocState>): ExternalDocState => ({ status: "ok", missing: null, body: "本文", marked_body: null, uncommittable: null, body_format: "markdown", conversion_error: null, ...patch });
 
 describe("ExternalDocInfo", () => {
   // 状態ごとに理由と文言を出す（正常系）
   test.each([
-    { name: "ok", state: stateOf({}), note: null, alert: null, retry: false },
-    { name: "uncommittable", state: stateOf({ uncommittable: "r" }), note: "AI はこの資料を修正できません。r", alert: null, retry: false },
-    { name: "missing", state: stateOf({ status: "missing", missing: "doc", body: null }), note: null, alert: "配信元のブランチにこの文書がありません", retry: false },
-    { name: "unreachable", state: stateOf({ status: "unreachable", body: null }), note: null, alert: "配信元につながらないため", retry: true },
-  ])("external_doc_info ($name)", async ({ state, note, alert, retry }) => {
+    { name: "ok", state: stateOf({}), note: null, alert: null, pre: null, retry: false },
+    { name: "uncommittable", state: stateOf({ uncommittable: "r" }), note: "AI はこの資料を修正できません。r", alert: null, pre: null, retry: false },
+    { name: "missing", state: stateOf({ status: "missing", missing: "doc", body: null, body_format: null }), note: null, alert: "配信元のブランチにこの文書がありません", pre: null, retry: false },
+    {
+      name: "no_body_conversion_error",
+      state: stateOf({ status: "no_body", body: null, body_format: null, conversion_error: "e" }),
+      note: null,
+      alert: "配信元で本文を変換できませんでした。配信元の変換のスクリプトを修正すると表示できます。",
+      pre: "e",
+      retry: false,
+    },
+    {
+      name: "no_body",
+      state: stateOf({ status: "no_body", body: null, body_format: null }),
+      note: null,
+      alert: "配信元からこの文書の本文を取得できませんでした。配信元の設定で、この文書の種類の変換を確認してください。",
+      pre: null,
+      retry: false,
+    },
+    { name: "unreachable", state: stateOf({ status: "unreachable", body: null, body_format: null }), note: null, alert: "配信元につながらないため", pre: null, retry: true },
+  ])("external_doc_info ($name)", async ({ state, note, alert, pre, retry }) => {
     // 準備
     const user = userEvent.setup();
     const onRetry = vi.fn<() => void>();
@@ -31,6 +47,7 @@ describe("ExternalDocInfo", () => {
     expect(screen.getByText("docs/a.md")).toBeInTheDocument();
     expect(screen.queryByRole("note")?.textContent ?? null).toBe(note);
     expect(screen.queryByRole("alert")?.textContent?.includes(alert ?? "") ?? null).toBe(alert === null ? null : true);
+    expect(document.querySelector("pre")?.textContent ?? null).toBe(pre);
     expect(retryButton !== null).toBe(retry);
     expect(onRetry).toHaveBeenCalledTimes(retry ? 1 : 0);
   });

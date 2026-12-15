@@ -2059,7 +2059,7 @@ def _external_row(item_id: str, path: str = "docs/a.md") -> dict[str, object]:
             None,
             id="neither",
         ),
-        pytest.param([_external_row("A-1", path="src/a.py")], [("schema", "items[0].external.path")], None, id="suffix"),
+        pytest.param([_external_row("A-1", path="../a.md")], [("schema", "items[0].external.path")], None, id="parent"),
         pytest.param([_external_row("A-1"), _external_row("A-2")], [("schema", "items[1].external")], "A-1", id="duplicate"),
     ],
 )

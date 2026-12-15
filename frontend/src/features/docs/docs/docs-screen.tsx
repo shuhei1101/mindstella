@@ -7,7 +7,8 @@ import { commonColumns } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";
 import type { TableColumn } from "@/shared/components/table";
 import { statusesOf } from "@/shared/core/kinds";
-import { docFormatOf, type ExternalDoc, type Item } from "@/shared/core/records";
+import { docFormatOf, type ExternalDoc, type ExternalDocState, type Item, type RecordIndex } from "@/shared/core/records";
+import { useRecords } from "@/shared/hooks/use-records";
 
 const VIEWS = [
   { key: "cards", label: "カード" },
@@ -17,8 +18,10 @@ const VIEWS = [
 
 const NO_VALUE_MARK = "—";
 
-const docColumns = (): TableColumn[] => {
+const docColumns = (index: RecordIndex): TableColumn[] => {
   const common = commonColumns();
+  const externalDocs = index.data.external_docs;
+  const formatOf = (row: Record<string, unknown>) => docFormatOf(row as Item, externalDocs?.[String(row["id"])]);
   return [
     common.id,
     common.title(),
@@ -30,11 +33,11 @@ const docColumns = (): TableColumn[] => {
       filterable: true,
       order: ["MD", "HTML"],
       get: (row) => {
-        const format = docFormatOf(row as Item);
+        const format = formatOf(row);
         return format === null ? "" : format.toUpperCase();
       },
       cell: (row) => {
-        const format = docFormatOf(row as Item);
+        const format = formatOf(row);
         return format === null ? <span className="text-muted-foreground">{NO_VALUE_MARK}</span> : <BodyFormatBadge format={format} />;
       },
     },
@@ -59,7 +62,9 @@ const docColumns = (): TableColumn[] => {
 
 type DocsScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
 
-export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => (
+export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => {
+  const externalDocs: Record<string, ExternalDocState> | undefined = useRecords().index?.data.external_docs;
+  return (
   <ListScreen
     kind="docs"
     views={[...VIEWS]}
@@ -78,7 +83,7 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => (
             selectedId={selectedId}
             onOpen={onOpen}
             onOpenAdded={onOpenAdded}
-            card={(item) => <DocCard key={item.id} doc={item} lookup={lookup} inBoard selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
+            card={(item) => <DocCard key={item.id} doc={item} lookup={lookup} inBoard selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} externalState={externalDocs?.[item.id]} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
           />
         );
       }
@@ -92,10 +97,11 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => (
           {adds.map((item) => (
             <AddedCard key={item.id} item={item} mark={edit?.marks[item.id] ?? "pending"} onOpen={onOpenAdded} />
           ))}
-          <DocCards docs={shown} lookup={lookup} sort={sort} selectedId={selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorites={favorites} favoritesFirst={favoritesFirst} onToggleFavorite={onToggleFavorite} favoritesDisabled={favoritesDisabled} />
+          <DocCards docs={shown} lookup={lookup} sort={sort} selectedId={selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorites={favorites} favoritesFirst={favoritesFirst} onToggleFavorite={onToggleFavorite} favoritesDisabled={favoritesDisabled} externalDocs={externalDocs} />
         </div>
         </div>
       );
     }}
   />
-);
+  );
+};

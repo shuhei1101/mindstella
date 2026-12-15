@@ -103,16 +103,20 @@ export type ExternalDoc = {
 
 /** 記録の取得の応答の、外部の資料 1 件の状態 */
 export type ExternalDocState = {
-  /** 取得できた / 文書・ブランチ・配信元が無い / 配信元につながらない */
-  status: "ok" | "missing" | "unreachable";
+  /** 取得できた / 文書・ブランチ・配信元が無い / 本文も変換の結果も持たない / 配信元につながらない */
+  status: "ok" | "missing" | "no_body" | "unreachable";
   /** `missing` のときに無いもの */
   missing: "source" | "ref" | "doc" | null;
-  /** 本文の原文（`ok` のときだけ） */
+  /** 本文の原文（`ok` のときだけ。`body_format` が `converted` のときは配信元の変換の結果の Markdown） */
   body: string | null;
-  /** HTML の本文に原文の行のマーカーを追加したもの（`.html` の `ok` のときだけ） */
+  /** HTML の本文に原文の行のマーカーを追加したもの（`body_format` が `html` の `ok` のときだけ） */
   marked_body: string | null;
   /** AI が直コミットで修正できない理由。修正できれば null */
   uncommittable: string | null;
+  /** 本文の形式（`ok` のときだけ） */
+  body_format: "markdown" | "html" | "converted" | null;
+  /** `no_body` のときの配信元の変換の失敗の理由。ほかは null */
+  conversion_error: string | null;
 };
 
 /** 7 種類の項目が持つキーをまとめた型（種類ごとに持つキーだけが入る。作成日時・更新日時・変更履歴は `history.yaml` の行を合わせたもの） */
@@ -336,8 +340,13 @@ export const bodyFormatOf = (body: string | undefined): "md" | "html" | null => 
   return null;
 };
 
-/** 資料の形式（外部の資料は配信元の文書のパス、それ以外は本文のパスの拡張子で決める） */
-export const docFormatOf = (item: Item): "md" | "html" | null => bodyFormatOf(item.external?.path ?? item.body);
+/** 資料の形式（外部の資料は取得した本文の形式、それが無ければ配信元の文書のパス、それ以外は本文のパスの拡張子で決める） */
+export const docFormatOf = (item: Item, state?: ExternalDocState): "md" | "html" | null => {
+  if (item.external === undefined) return bodyFormatOf(item.body);
+  const format = state?.body_format;
+  if (format === undefined || format === null) return bodyFormatOf(item.external.path);
+  return format === "html" ? "html" : "md";
+};
 
 /** 資料の本文の原文（外部の資料は取得した本文）。無い・取得できないときは undefined */
 export const bodyTextOf = (data: MindmapData, item: Item): string | undefined => {

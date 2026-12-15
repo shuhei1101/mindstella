@@ -242,4 +242,21 @@ describe("DetailHeader", () => {
     // 検証
     expect(screen.queryByRole("button", { name: "編集する" })).not.toBeInTheDocument();
   });
+
+  // 変換で表示する外部の資料も Markdown としてエクスポートを描く（正常系）
+  test("detail_header_when_converted_external", async () => {
+    // 準備
+    const doc = { id: "A-1", title: "プロンプト 1", status: "下書き", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } };
+    const data = {
+      ...DATA,
+      decisions: [],
+      docs: [doc],
+      external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } },
+    } as unknown as MindmapData;
+    // 実行
+    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);
+    await screen.findByRole("button", { name: "前の項目へ戻る" });
+    // 検証
+    expect(screen.getByRole("button", { name: "エクスポート" })).toBeInTheDocument();
+  });
 });

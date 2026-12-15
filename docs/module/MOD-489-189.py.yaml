@@ -433,7 +433,7 @@ functions:
       - name: test_validate_workspace_with_external
         case: 正常
         summary: 外部の資料の形式と重なりを問題にする
-        condition: '`parametrize`: `external` だけを持つ資料 / `body` と `external` の両方を持つ資料 / どちらも持たない資料 / `external.path` が `src/a.py` の資料 / 同じ配信元・ブランチ・パスの資料 A-1・A-2'
+        condition: '`parametrize`: `external` だけを持つ資料 / `body` と `external` の両方を持つ資料 / どちらも持たない資料 / `external.path` が `../a.md` の資料 / 同じ配信元・ブランチ・パスの資料 A-1・A-2'
         mock: なし
         expected: 順に問題 0 件 / `items[0]` の問題 / `items[0]` の問題 / `items[0].external.path` の問題 / `items[1].external` の問題 1 件（`detail` に `A-1` を含む）
       - name: test_validate_workspace_when_check_rule_schema
