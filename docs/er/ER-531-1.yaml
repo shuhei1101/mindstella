@@ -16,7 +16,7 @@ er:
           comment: '参照: ワークスペースの ID の一覧.ids'
         - type: string
           name: session
-    - name: 追加の MCP とプラグイン
+    - name: 追加の MCP・プラグイン・追加のシステムプロンプト
       columns:
         - type: string
           name: workspace
@@ -79,7 +79,7 @@ er:
       to_cardinality: 0..1
       label: 最後の MindStella のセッション
     - from: ワークスペースの ID の一覧
-      to: 追加の MCP とプラグイン
+      to: 追加の MCP・プラグイン・追加のシステムプロンプト
       from_column: ids
       to_column: workspace
       from_cardinality: '1'
@@ -224,9 +224,9 @@ tables:
         description: このセッションを起動したときの `system-prompt.md` の中身の SHA-256（16 進数の 64 文字）。作成・起動し直しのたびに書き換える。起動し直しで今重ねた中身のハッシュと違うか `null`（このキーを追加する前に起動したセッション）なら、前の会話を引き継がない
         example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
   - name: workspaces/{ID}/launch.json
-    title: 追加の MCP とプラグイン
+    title: 追加の MCP・プラグイン・追加のシステムプロンプト
     datastore: JSON
-    summary: MindStella のセッションを起動するたびに指定する追加の MCP の定義とプラグインのフォルダ。指定が空でもファイルを作り、ファイルが無いことと区別する（D-320）
+    summary: MindStella のセッションを起動するたびに指定する追加の MCP の定義・プラグインのフォルダ・追加するシステムプロンプトのファイル。指定が空でもファイルを作り、ファイルが無いことと区別する（D-320）
     scale: ワークスペースごとに 0〜1 件
     access: キー（ワークスペースの ID）
     columns:
