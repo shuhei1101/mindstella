@@ -1,0 +1,28 @@
+$ ruff check plugins tests tools
+All checks passed!
+$ basedpyright
+0 errors, 0 warnings, 0 notes
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 60 files, 286 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+rc=0
+# npm run typecheck・npm run lint は frontend/ を変えていないため実行していない

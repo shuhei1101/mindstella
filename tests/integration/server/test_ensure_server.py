@@ -125,7 +125,7 @@ def _make_commits(folder: Path) -> tuple[str, str]:
     folder.mkdir()
     git = ["git", "-C", str(folder), "-c", "user.name=test", "-c", "user.email=test@example.test"]
     subprocess.run([*git, "init", "--quiet"], check=True)
-    shas = []
+    shas: list[str] = []
     for message in ("A", "B"):
         subprocess.run([*git, "commit", "--quiet", "--allow-empty", "-m", message], check=True)
         head = subprocess.run(

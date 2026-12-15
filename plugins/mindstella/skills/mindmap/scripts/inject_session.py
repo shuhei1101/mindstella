@@ -13,7 +13,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, TextIO
+from typing import Any, TextIO, cast
 
 # 親をたどるときに Claude Code とみなす `ps -o comm=` の値
 CLAUDE_COMMAND = "claude"
@@ -54,15 +54,17 @@ def main(
     # 読み込めない入力: ツールの呼び出しを止めないよう、何も出さずに終える
     if not isinstance(hook_input, dict):
         return 0
-    cwd = hook_input.get("cwd")
-    tool_input = hook_input.get("tool_input")
+    # JSON のオブジェクトのキーは文字列
+    fields = cast("dict[str, object]", hook_input)
+    cwd = fields.get("cwd")
+    tool_input = fields.get("tool_input")
     if not isinstance(cwd, str) or not isinstance(tool_input, dict):
         return 0
 
     # tmux の中だけ、入力を貼る先の Claude Code のプロセスを探す
     claude = search(os.getppid()) if _inside_tmux(env) else None
-    updated = dict(tool_input)
-    session_id = hook_input.get("session_id")
+    updated = dict(cast("dict[str, object]", tool_input))
+    session_id = fields.get("session_id")
     updated["session"] = build_session(
         cwd, env, claude, session_id=session_id if isinstance(session_id, str) else None
     )

@@ -423,9 +423,9 @@ def touches_glossary(before: Snapshot, after: Snapshot) -> bool:
 
 def _has_bound_terms(text: str | None) -> bool:
     """用語集の YAML に、資料の用語集の表から登録した用語（source_doc を持つ）があるかを返却する。"""
-    loaded = yaml.safe_load(text or "") or {}
-    items = loaded.get("items") if isinstance(loaded, dict) else None
-    return isinstance(items, list) and any(isinstance(item, dict) and item.get("source_doc") for item in items)
+    loaded: object = yaml.safe_load(text or "")
+    items = loaded.get("items") if is_dict(loaded) else None
+    return is_list(items) and any(is_dict(item) and item.get("source_doc") for item in items)
 
 
 def _git_busy(root: Path) -> bool:
@@ -662,8 +662,9 @@ def find_duplicate_ids(snapshot: Snapshot) -> tuple[str, ...]:
     for name in _WATCHED_FILES:
         items = _items_of(snapshot.files.get(name))
         for item in items or []:
-            if isinstance(item, dict) and isinstance(item.get("id"), str):
-                counts[item["id"]] += 1
+            item_id = item.get("id") if is_dict(item) else None
+            if isinstance(item_id, str):
+                counts[item_id] += 1
     return tuple(sorted((item_id for item_id, count in counts.items() if count > 1), key=_id_order))
 
 
@@ -735,8 +736,8 @@ def _items_of(text: str | None) -> list[object] | None:
         value = load_yaml_text(text)
     except yaml.YAMLError:
         return None
-    items = value.get("items") if isinstance(value, dict) else None
-    return items if isinstance(items, list) else None
+    items = value.get("items") if is_dict(value) else None
+    return items if is_list(items) else None
 
 
 def _first_by_id(text: str | None) -> dict[str, Item]:

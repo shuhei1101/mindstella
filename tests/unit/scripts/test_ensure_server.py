@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import check_env
 import ensure_server
 import pytest
+from fakes import ignoring_args
 
 # インストールしたプラグインのバージョン（テストの中で配置する version.ini の 1 行目）
 CURRENT_VERSION = "v0.12.0"
@@ -180,8 +181,8 @@ def test_main(
     # 準備
     fetch = _Recorder(None, running_status)
     systemctl = _Systemctl()
-    _patch_check_env(monkeypatch, lambda *args, **kwargs: GOOD_REPORT)
-    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    _patch_check_env(monkeypatch, ignoring_args(lambda: GOOD_REPORT))
+    monkeypatch.setattr("time.sleep", ignoring_args(lambda: None))
     # 実行
     code, output = _run_main(
         ["--hook"], fetch=fetch, systemctl=systemctl, log_file=tmp_path / "server.log"
@@ -339,7 +340,7 @@ def test_main_when_systemd_unavailable(
     """systemd --user が使用できなければユニットを書き込まずに示す（異常系）。"""
     # 準備
     systemctl = _Systemctl(show_environment=1)
-    _patch_check_env(monkeypatch, lambda *args, **kwargs: GOOD_REPORT)
+    _patch_check_env(monkeypatch, ignoring_args(lambda: GOOD_REPORT))
     # 実行
     code, output = _run_main(
         argv, fetch=_Recorder(None), systemctl=systemctl, log_file=tmp_path / "server.log"
@@ -356,8 +357,8 @@ def test_main_when_restart(
     """--restart では待ち受けていてもユニットを書き直して再起動する（正常系）。"""
     # 準備
     systemctl = _Systemctl()
-    _patch_check_env(monkeypatch, lambda *args, **kwargs: GOOD_REPORT)
-    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    _patch_check_env(monkeypatch, ignoring_args(lambda: GOOD_REPORT))
+    monkeypatch.setattr("time.sleep", ignoring_args(lambda: None))
     # 実行
     code, _output = _run_main(
         ["--restart"],
@@ -381,7 +382,7 @@ def test_main_when_start_failed(
 ) -> None:
     """起動した常駐サーバーが待ち受ける前に終われば、記録の末尾を示す（異常系）。"""
     # 準備
-    _patch_check_env(monkeypatch, lambda *args, **kwargs: GOOD_REPORT)
+    _patch_check_env(monkeypatch, ignoring_args(lambda: GOOD_REPORT))
     monkeypatch.setattr(
         ensure_server,
         "wait_until_ready",

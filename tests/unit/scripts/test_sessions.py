@@ -25,6 +25,7 @@ import state
 import threads
 import yaml
 from errors import ApiError, WriteFailedError
+from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 from home_settings import HomeSettings
 from json_values import as_dict, as_dicts, as_list, as_str
@@ -193,12 +194,11 @@ def clock(log: list[tuple[object, ...]], monkeypatch: pytest.MonkeyPatch) -> Fak
 def stopped_notices(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
     """停止の通知の代わりにワークスペースの ID と止まった理由を記録する。"""
     notices: list[tuple[str, str]] = []
-    monkeypatch.setattr(
-        notify,
-        "notify_stopped",
-        lambda workspace_id, reason, _describe, **_kwargs: notices.append((workspace_id, reason)),
-        raising=False,
-    )
+
+    def _notify_stopped(workspace_id: str, reason: str, _describe: object, **_kwargs: object) -> None:
+        notices.append((workspace_id, reason))
+
+    monkeypatch.setattr(notify, "notify_stopped", _notify_stopped, raising=False)
     return notices
 
 
@@ -230,15 +230,22 @@ def ctx(
         "outsideRead": True,
     }
     monkeypatch.setattr(
-        project_index, "get_settings", lambda _port: {"version": "v1", "sources": [row]}
+        project_index, "get_settings", ignoring_args(lambda: {"version": "v1", "sources": [row]})
     )
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: None))
     # 作業フォルダの信頼の記録は、確認するテストだけが差し替える
-    monkeypatch.setattr(sessions, "update_folder_trust", lambda _account, _folder: None, raising=False)
+    monkeypatch.setattr(sessions, "update_folder_trust", ignoring_args(lambda: None), raising=False)
     monkeypatch.setattr(
-        commands, "run_pending", lambda _root: {"added": [], "changed": [], "removed": []}
+        commands,
+        "run_pending",
+        fake_like(commands.run_pending)(lambda root: {"added": [], "changed": [], "removed": []}),
     )
     return SessionsContext(state_root=root, tmux=tmux, proc=FakeProc(tmux), row=row)
+
+
+def _run_now(body: Callable[[], object]) -> None:
+    """`sessions._start_thread` の代わりに、別のスレッドを立てずにその場で呼ぶ。"""
+    body()
 
 
 def _write_session(ctx: SessionsContext, **changes: object) -> None:
@@ -521,7 +528,7 @@ def test_create_session_stale(status: str, ctx: SessionsContext, clock: FakeCloc
 def test_create_session_exists(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch) -> None:
     """生きている MindStella のセッションがあれば 409 で、tmux を呼ばない。"""
     _write_session(ctx)
-    monkeypatch.setattr(sessions, "is_alive", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(sessions, "is_alive", ignoring_args(lambda: True))
     with pytest.raises(ApiError) as caught:
         sessions.create_session(WORKSPACE_ID, None, ctx)
     assert (caught.value.status, caught.value.stage) == (409, "exists")
@@ -711,10 +718,10 @@ def _record_commits(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(
         commands,
         "run_pending",
-        lambda _root: {"added": [{"id": "Q-1", "title": "t"}], "changed": [], "removed": []},
+        ignoring_args(lambda: {"added": [{"id": "Q-1", "title": "t"}], "changed": [], "removed": []}),
     )
     monkeypatch.setattr(
-        commands, "run_commit", lambda _root, summary, *_args: summaries.append(summary) or {}
+        commands, "run_commit", fake_like(commands.run_commit)(lambda root, summary, now=None, *, hand_back=False: summaries.append(summary) or {})
     )
     return summaries
 
@@ -741,7 +748,7 @@ def test_stop_session_forced(
     """強制なら応答の終了を待たずに SIGTERM と kill-session で止め、強制の旨を添えて commit する。"""
     summaries = _record_commits(monkeypatch)
     killed: list[tuple[int, int]] = []
-    monkeypatch.setattr(sessions.os, "kill", lambda pid, sig: killed.append((pid, sig)))
+    monkeypatch.setattr(sessions.os, "kill", fake_like(sessions.os.kill)(lambda pid, sig: killed.append((pid, sig))))
     _write_session(ctx, responding=True)
     status, _body = sessions.stop_session(
         WORKSPACE_ID, SESSION_ID, True, ctx, spawn=_spawn(ctx, [])
@@ -906,7 +913,7 @@ def test_record_event_when_stop(
     # 応答の終わりに呼んでいた旧の通知も、呼ばれたら記録する
     for name in ("notify_work_done", "notify_stopped", "notify_if_written"):
         monkeypatch.setattr(
-            notify, name, lambda *args, _name=name, **_kwargs: called.append(_name), raising=False
+            notify, name, ignoring_args(lambda _name=name: called.append(_name)), raising=False
         )
     # 実行
     recorded = sessions.record_event(SESSION_ID, event, ctx)
@@ -990,7 +997,7 @@ def test_stop_session_when_notifying(
 ) -> None:
     """止め終えたときに停止の依頼か強制停止を 1 回通知する（正常系）。"""
     # 準備
-    monkeypatch.setattr(sessions.os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
     _write_session(ctx)
     # 実行
     sessions.stop_session(
@@ -1083,14 +1090,13 @@ def test_notify_stopped(ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch) -
     # 準備
     ctx.previews.url = "http://127.0.0.1:9100/w/mindstella-x-1/"
     received: list[tuple[str, str, Callable[[], object]]] = []
-    monkeypatch.setattr(
-        notify,
-        "notify_stopped",
-        lambda workspace_id, reason, describe, **_kwargs: received.append(
-            (workspace_id, reason, describe)
-        ),
-        raising=False,
-    )
+
+    def _notify_stopped(
+        workspace_id: str, reason: str, describe: Callable[[], object], **_kwargs: object
+    ) -> None:
+        received.append((workspace_id, reason, describe))
+
+    monkeypatch.setattr(notify, "notify_stopped", _notify_stopped, raising=False)
     # 実行
     sessions.notify_stopped(ctx, WORKSPACE_ID, "crashed")
     # 検証
@@ -1105,7 +1111,7 @@ def test_resume_status(ctx: SessionsContext, folder: Path, monkeypatch: pytest.M
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     called: list[tuple[Path, str]] = []
     status: dict[str, object] = {"trigger": "resume", "until_seq": 7}
@@ -1128,11 +1134,11 @@ def test_resume_status_when_unknown(ctx: SessionsContext, monkeypatch: pytest.Mo
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     called: list[str] = []
     monkeypatch.setattr(
-        resume, "summarize_resume", lambda *_args, **_kwargs: called.append("called")
+        resume, "summarize_resume", ignoring_args(lambda: called.append("called"))
     )
     # 実行・検証
     with pytest.raises(ApiError) as raised:
@@ -1155,7 +1161,7 @@ def test_advance_read_point(
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     _write_changes(folder, 5)
     read_point.save_read_seq(folder, 3, state_root=ctx.state_root)
@@ -1179,7 +1185,7 @@ def test_advance_read_point_when_invalid(
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     _write_changes(folder, 5)
     read_point.save_read_seq(folder, 3, state_root=ctx.state_root)
@@ -1341,9 +1347,9 @@ def test_record_event_when_rate_limit(
     monkeypatch.setattr(
         sessions,
         "request_restart",
-        lambda _workspace_id, reason, _ctx: reasons.append(reason) or True,
+        fake_like(sessions.request_restart)(lambda workspace_id, reason, ctx: reasons.append(reason) or True),
     )
-    monkeypatch.setattr(sessions, "_start_thread", lambda body: body())
+    monkeypatch.setattr(sessions, "_start_thread", _run_now)
     # 実行
     assert sessions.record_event(SESSION_ID, event, ctx) is True
     # 検証
@@ -1394,8 +1400,8 @@ def restart_ctx(
     """再起動しの tmux の偽を持ち、別のスレッドを同じスレッドで走らせる ctx。"""
     ctx.tmux = RestartTmux(log)
     ctx.proc = FakeProc(ctx.tmux)
-    monkeypatch.setattr(sessions, "_start_thread", lambda body: body())
-    monkeypatch.setattr(sessions.os, "kill", lambda _pid, _sig: None)
+    monkeypatch.setattr(sessions, "_start_thread", _run_now)
+    monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
     return ctx
 
 
@@ -1532,9 +1538,11 @@ def test_restart_session_when_rate_limited(
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     commands_run: list[list[str]] = []
-    monkeypatch.setattr(
-        sessions.subprocess, "run", lambda args, **_kwargs: commands_run.append(list(args))
-    )
+
+    def _run(args: list[str], **_kwargs: object) -> None:
+        commands_run.append(list(args))
+
+    monkeypatch.setattr(sessions.subprocess, "run", _run)
     # 実行
     sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", False, ctx)
     # 検証
@@ -1752,7 +1760,7 @@ def test_create_session_records_specified_account(
     """依頼の claude_config_dir を specified_account に記録し、省くと account.json の指定を使用する（正常系）。"""
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     if kept:
         state.set_specified_account(ctx.state_root, WORKSPACE_ID, kept)
     _register_on_sleep(ctx, clock)
@@ -1853,7 +1861,7 @@ def test_restart_session_with_specified_account(
     """specified_account と契機と release_on_limit で --account が決定する（正常系）。"""
     # 準備
     ctx = restart_ctx
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     _write_session(ctx, specified_account="/c")
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
@@ -1875,7 +1883,7 @@ def test_restart_session_when_release_off(
     # 準備
     ctx = restart_ctx
     ctx.home = HomeSettings(None, False)
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     _write_session(ctx, specified_account="/c")
     # 実行
     sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", False, ctx)
@@ -1921,7 +1929,7 @@ def test_restart_session_when_specified_account_unavailable(
     ctx.tmux = AccountTmux(log)
     ctx.proc = FakeProc(ctx.tmux)
     ctx.home = HomeSettings(None, release_on_limit)
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     _write_session(ctx, status="crashed", specified_account="/c")
     ctx.tmux.session_exists = False
 
@@ -1968,7 +1976,7 @@ def test_restart_session_when_account_switched(
     """account と resume で --account と --resume が決定し、指定を書き換える（正常系）。"""
     # 準備
     ctx = restart_ctx
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     config_dir = tmp_path / "config"
     _transcript(config_dir, folder, "c1")
     account_b = tmp_path / "account-b"
@@ -2035,7 +2043,7 @@ def test_restart_session_when_switch_account_unavailable(
     ctx.tmux = SwitchTmux(log)
     ctx.proc = FakeProc(ctx.tmux)
     ctx.home = HomeSettings(None, release_on_limit)
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     account_b = tmp_path / "account-b"
     account_b.mkdir()
     _write_session(ctx, status="crashed", specified_account="/a")
@@ -2078,12 +2086,14 @@ def test_request_restart_when_usage_threshold(
     # 準備
     _write_session(ctx)
     called: list[str] = []
-    monkeypatch.setattr(
-        sessions,
-        "restart_session",
-        lambda _workspace_id, _session_id, reason, _force, _ctx: called.append(reason)
-        or (202, {}),
-    )
+
+    def _restart_session(
+        workspace_id: str, session_id: str | None, reason: str, force: bool, ctx: object
+    ) -> tuple[int, dict[str, object]]:
+        called.append(reason)
+        return 202, {}
+
+    monkeypatch.setattr(sessions, "restart_session", _restart_session)
     # 実行
     result = sessions.request_restart(WORKSPACE_ID, "usage_threshold", ctx)
     # 検証
@@ -2201,9 +2211,9 @@ def test_screen_session_status(
     """状態・失敗の理由・待ちの数・記録が無い警告を組み立てる（正常系）。"""
     # 準備
     arrange(ctx)
-    monkeypatch.setattr(threads, "status_counts", lambda _root: (0, awaiting, None))
+    monkeypatch.setattr(threads, "status_counts", ignoring_args(lambda: (0, awaiting, None)))
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     before = state.read_session(ctx.state_root, WORKSPACE_ID)
     # 実行
@@ -2235,11 +2245,11 @@ def test_record_event_when_stop_publishes(
     # 準備
     _write_session(ctx)
     calls: list[tuple[object, str, str]] = []
-    monkeypatch.setattr(sessions, "_start_thread", lambda body: body())
+    monkeypatch.setattr(sessions, "_start_thread", _run_now)
     monkeypatch.setattr(
         sessions,
         "_commit_pending",
-        lambda passed_ctx, workspace_id, reason: calls.append((passed_ctx, workspace_id, reason)),
+        fake_like(sessions._commit_pending)(lambda ctx, workspace_id, reason: calls.append((ctx, workspace_id, reason))),
     )
     # 実行
     sessions.record_event(SESSION_ID, event, ctx)
@@ -2254,9 +2264,9 @@ def test_screen_session_status_when_closed(
     # 準備
     _write_session(ctx, status="stopped", pane=None)
     ctx.row["outsideRead"] = False
-    monkeypatch.setattr(threads, "status_counts", lambda _root: (0, 0, None))
+    monkeypatch.setattr(threads, "status_counts", ignoring_args(lambda: (0, 0, None)))
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     # 実行
     body = sessions.screen_session_status(WORKSPACE_ID, ctx)
@@ -2275,7 +2285,7 @@ def test_screen_session_status_when_source_unreachable(
     """project-index へつながらなければ closed を偽にして警告を添える（正常系）。"""
     # 準備
     _running_without_launch(ctx)
-    monkeypatch.setattr(threads, "status_counts", lambda _root: (0, 2, None))
+    monkeypatch.setattr(threads, "status_counts", ignoring_args(lambda: (0, 2, None)))
     monkeypatch.setattr(sessions.project_index, "find_workspace_row", _unreachable_row)
     # 実行
     body = sessions.screen_session_status(WORKSPACE_ID, ctx)
@@ -2313,7 +2323,7 @@ def _point_row(ctx: SessionsContext, root: Path, monkeypatch: pytest.MonkeyPatch
     """配信元の行を root のワークスペースに向け、まとめていない変更を本物の関数で読む。"""
     ctx.row["config"] = [f"{root}/{RECORD_DIR}/project-index.yaml"]
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
 
@@ -2363,7 +2373,7 @@ def test_commit_pending_when_response_end(
     _point_row(ctx, root, monkeypatch)
     notified: list[str] = []
     monkeypatch.setattr(
-        notify, "notify_work_done", lambda *_args, **_kwargs: notified.append("done"), raising=False
+        notify, "notify_work_done", ignoring_args(lambda: notified.append("done")), raising=False
     )
     # 実行
     sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
@@ -2419,11 +2429,11 @@ def test_commit_pending_when_nothing(
     """まとめる変更も公開するものも無ければ何もしない（正常系）。"""
     # 準備
     row = arrange(ctx, make_workspace, make_item, make_thread, write_threads)
-    monkeypatch.setattr(sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: row)
+    monkeypatch.setattr(sessions.project_index, "find_workspace_row", ignoring_args(lambda: row))
     monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
     committed: list[str] = []
     monkeypatch.setattr(
-        commands, "run_commit", lambda *_args, **_kwargs: committed.append("commit") or {}
+        commands, "run_commit", ignoring_args(lambda: committed.append("commit") or dict[str, object]())
     )
     # 実行
     sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
@@ -2449,10 +2459,10 @@ def test_commit_pending_when_response_end_fails(
     """応答の後のまとめの失敗は警告だけにする（異常系）。"""
     # 準備
     monkeypatch.setattr(
-        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", ignoring_args(lambda: ctx.row)
     )
     monkeypatch.setattr(
-        commands, "run_pending", lambda _root: {"added": [], "changed": ["D-1"], "removed": []}
+        commands, "run_pending", ignoring_args(lambda: {"added": [], "changed": ["D-1"], "removed": []})
     )
     monkeypatch.setattr(commands, "run_commit", _failing_commit)
     # 実行
@@ -2483,8 +2493,7 @@ def test_create_session_trusts_without_balancer(
     monkeypatch.setattr(
         sessions,
         "update_folder_trust",
-        lambda account, target: ctx.tmux.log.append(("trust", account, target)),
-        raising=False,
+        fake_like(sessions.update_folder_trust)(lambda account, folder: ctx.tmux.log.append(("trust", account, folder))),
     )
     _register_on_sleep(ctx, clock)
     # 実行
@@ -2503,12 +2512,11 @@ def test_create_session_skips_trust_with_balancer(
     """claude-balancer があれば信頼を記録しない（正常系）。"""
     # 準備
     trusts: list[tuple[str | None, Path]] = []
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     monkeypatch.setattr(
         sessions,
         "update_folder_trust",
-        lambda account, target: trusts.append((account, target)),
-        raising=False,
+        fake_like(sessions.update_folder_trust)(lambda account, folder: trusts.append((account, folder))),
     )
     _register_on_sleep(ctx, clock)
     # 実行
@@ -2544,11 +2552,11 @@ def test_restart_session_trusts_without_balancer(
     """claude-balancer が無ければ、ペインの前に信頼を記録して再起動する（正常系）。"""
     # 準備
     ctx = restart_ctx
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: None))
     monkeypatch.setattr(
         sessions,
         "update_folder_trust",
-        lambda account, target: ctx.tmux.log.append(("trust", account, target)),
+        fake_like(sessions.update_folder_trust)(lambda account, folder: ctx.tmux.log.append(("trust", account, folder))),
     )
     _write_session(ctx)
     ctx.proc.exit_on_paste = False
@@ -2574,9 +2582,9 @@ def test_restart_session_skips_trust_with_balancer(
     # 準備
     ctx = restart_ctx
     trusts: list[tuple[str | None, Path]] = []
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     monkeypatch.setattr(
-        sessions, "update_folder_trust", lambda account, target: trusts.append((account, target))
+        sessions, "update_folder_trust", fake_like(sessions.update_folder_trust)(lambda account, folder: trusts.append((account, folder)))
     )
     _write_session(ctx)
     ctx.proc.exit_on_paste = False
@@ -2602,7 +2610,7 @@ def test_restart_session_trust_failed(
         """記録できない。"""
         raise ApiError(502, "trust", ".claude.json を参照できません")
 
-    monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: None))
     monkeypatch.setattr(sessions, "update_folder_trust", fail)
     _write_session(ctx, status="crashed")
     ctx.tmux.session_exists = False

@@ -36,6 +36,7 @@ class RawResult:
 def _get(base_url: str, path: str, headers: dict[str, str] | None = None) -> RawResult:
     """配信の URL のワークスペースの経路の下のパスを、正規化せずに 1 回 GET し、本文をバイト列で返却する。"""
     parts = urlsplit(base_url)
+    assert parts.hostname is not None
     connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=HTTP_TIMEOUT_SEC)
     try:
         connection.request("GET", workspace_path(base_url, path), headers=headers or {})

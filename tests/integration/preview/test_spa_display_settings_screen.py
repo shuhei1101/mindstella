@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from json_values import as_list
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
 from preview_spa_helpers import assert_below_topbar, open_spa
@@ -72,7 +73,7 @@ def test_kinds(page: Page, spa_preview: str) -> None:
     _panel(page).get_by_role("checkbox", name="検討事項").click()
     # 検証
     expect(page.get_by_role("navigation", name="項目の種類").get_by_role("link", name="検討事項")).to_have_count(0)
-    assert "decisions" not in (_prefs(page).get("kinds") or [])
+    assert "decisions" not in as_list(_prefs(page).get("kinds") or [])
     assert "tab=decisions" not in page.url
 
 
@@ -181,7 +182,7 @@ def test_scrim(page: Page, spa_preview: str) -> None:
     "size",
     [pytest.param({"width": 1280, "height": 800}, id="wide"), pytest.param({"width": 390, "height": 844}, id="phone")],
 )
-def test_panel_below_topbar(page: Page, spa_preview: str, size: dict[str, int]) -> None:
+def test_panel_below_topbar(page: Page, spa_preview: str, size: ViewportSize) -> None:
     """パネルはトップバーとタブを覆わず、その下端から画面の下端まで出す（正常系）。"""
     # 準備
     page.set_viewport_size(size)

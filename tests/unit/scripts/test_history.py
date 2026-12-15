@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from typing import Literal
 
 import history
 import payload_helpers
@@ -14,7 +15,7 @@ import yaml
 from errors import SchemaMismatchError
 from fixture_types import MakeItem, MakeWorkspace
 from history import HistoryEntry, ItemHistory
-from workspace_fixtures import RECORD_DIR
+from kinds import Kind
 
 # まとめた日時・書き換えた日時
 NOW = "2026-10-02T08:00:00+00:00"
@@ -35,14 +36,14 @@ BEFORE_BODY = "# 見出し\n元の段落\n末尾の段落\n"
 AFTER_BODY = "# 見出し\n書き換えた段落\n末尾の段落\n足した段落\n"
 
 
-def _empty_changes() -> dict[str, object]:
+def _empty_changes() -> history.Changes:
     """まとまりも、まだまとめていない変更も持たない記録を作る。"""
     return {"last_seq": 0, "sets": [], "pending": {"added": [], "changed": []}}
 
 
-def _removed(item_id: str, seq: int, added_seq: int, title: str = "重複したメモ") -> dict[str, object]:
+def _removed(item_id: str, seq: int, added_seq: int, title: str = "重複したメモ") -> history.RemovedItem:
     """削除した項目の記録（changes.yaml の removed の 1 要素）を作る。種類は ID の頭の文字から決める。"""
-    kinds = {
+    kinds: dict[str, Kind] = {
         "D": "decisions",
         "T": "tasks",
         "R": "research",
@@ -117,7 +118,7 @@ def test_load_changes_reads_read_point(
 ) -> None:
     """前回参照した時点を状態のフォルダから読み込む（正常系）。"""
     # 準備
-    changes = {"last_seq": 5, "sets": [], "pending": {"added": [], "changed": []}, "read_seq": changes_read_seq}
+    changes: dict[str, object] = {"last_seq": 5, "sets": [], "pending": {"added": [], "changed": []}, "read_seq": changes_read_seq}
     root = make_workspace(
         raw_files={"changes.yaml": yaml.safe_dump(_without_none(changes), allow_unicode=True)}
     )
@@ -359,7 +360,7 @@ def test_note_pending() -> None:
 def test_commit_pending() -> None:
     """まだまとめていない変更をまとまりにする（正常系）。"""
     # 準備
-    changes = {
+    changes: history.Changes = {
         "last_seq": 3,
         "sets": [
             {
@@ -405,7 +406,7 @@ def test_commit_pending_when_only_removed() -> None:
     """削除した項目だけでもまとまりにする（正常系）。"""
     # 準備
     removed = _removed("N-2", seq=3, added_seq=2)
-    changes = {
+    changes: history.Changes = {
         "last_seq": 3,
         "sets": [],
         "pending": {"added": [], "changed": [], "removed": [removed]},
@@ -435,7 +436,7 @@ def test_pending_view(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
     ]
     root = make_workspace(make_item("D-1", history=entries), make_item("T-1"))
     workspace = store.load_workspace(root)
-    changes = {
+    changes: history.Changes = {
         "last_seq": 3,
         "sets": [
             {
@@ -464,7 +465,7 @@ def test_pending_view_when_removed(make_workspace: MakeWorkspace) -> None:
     """削除した項目を removed で返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace())
-    changes = {
+    changes: history.Changes = {
         "last_seq": 3,
         "sets": [],
         "pending": {"added": [], "changed": [], "removed": [_removed("N-2", seq=3, added_seq=2)]},
@@ -480,7 +481,7 @@ def test_pending_view_when_removed(make_workspace: MakeWorkspace) -> None:
 def test_advance_seq() -> None:
     """番号を 1 進め、引き渡した記録は書き換えない（正常系）。"""
     # 準備
-    changes = {"last_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
+    changes: history.Changes = {"last_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
     # 実行
     advanced, seq = history.advance_seq(changes)
     # 検証
@@ -508,6 +509,7 @@ def test_values_at_read(make_item: MakeItem) -> None:
     # 検証
     assert before == {"title": "問い A"}
     assert hunks == [{"line": 2, "now": ["書き換えた段落"], "before": ["元の段落"]}]
+    assert hunks is not None
     assert history.apply_body_diff(body, hunks) == "# 見出し\n元の段落\n末尾の段落\n"
 
 
@@ -536,7 +538,7 @@ def test_changes_since(make_workspace: MakeWorkspace, make_item: MakeItem) -> No
         make_item("T-1", added_seq=4, seq=4),
     )
     workspace = store.load_workspace(root)
-    changes = {"last_seq": 5, "read_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
+    changes: history.Changes = {"last_seq": 5, "read_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
     # 実行
     result = history.changes_since(workspace, changes)
     # 検証
@@ -567,7 +569,7 @@ def test_changes_since_when_no_read_point(
     entry = {"seq": 2, "at": NOW, "before": {"answer": None}}
     root = make_workspace(make_item("D-1", answer="答え", added_seq=1, seq=2, history=[entry]))
     workspace = store.load_workspace(root)
-    changes = {"last_seq": 2, "sets": [], "pending": {"added": [], "changed": []}}
+    changes: history.Changes = {"last_seq": 2, "sets": [], "pending": {"added": [], "changed": []}}
     # 実行
     result = history.changes_since(workspace, changes)
     # 検証
@@ -591,7 +593,7 @@ def test_changes_since_when_limit_zero(
         settings={**valid_settings, "history_limit": 0},
     )
     workspace = store.load_workspace(root)
-    changes = {"last_seq": 5, "read_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
+    changes: history.Changes = {"last_seq": 5, "read_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
     # 実行
     result = history.changes_since(workspace, changes)
     # 検証
@@ -621,7 +623,7 @@ def test_changes_since_reports_editors(make_workspace: MakeWorkspace, make_item:
         make_item("D-1", answer="c", added_seq=1, seq=5, updated_by="ai", history=entries)
     )
     workspace = store.load_workspace(root)
-    changes = {"last_seq": 5, "read_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
+    changes: history.Changes = {"last_seq": 5, "read_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
     # 実行
     result = history.changes_since(workspace, changes)
     # 検証
@@ -637,7 +639,7 @@ def test_changes_since_when_removed(make_workspace: MakeWorkspace) -> None:
     """読み込んだ時点に有って後で削除した項目だけを返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace())
-    changes = {
+    changes: history.Changes = {
         "last_seq": 6,
         "read_seq": 3,
         "sets": [
@@ -667,7 +669,7 @@ def test_changes_since_when_removed(make_workspace: MakeWorkspace) -> None:
 def test_note_removed() -> None:
     """変えた項目を削除すると changed から除き removed に追加する（正常系）。"""
     # 準備
-    changes = {
+    changes: history.Changes = {
         "last_seq": 5,
         "sets": [],
         "pending": {"added": [], "changed": ["D-1", "D-2"]},
@@ -685,7 +687,7 @@ def test_note_removed() -> None:
 def test_note_removed_when_added_since_commit() -> None:
     """まとめる前に追加した項目も removed に記録する（正常系）。"""
     # 準備
-    changes = {"last_seq": 1, "sets": [], "pending": {"added": ["N-1"], "changed": []}}
+    changes: history.Changes = {"last_seq": 1, "sets": [], "pending": {"added": ["N-1"], "changed": []}}
     removed = _removed("N-1", seq=2, added_seq=1)
     # 実行
     noted = history.note_removed(changes, removed)
@@ -699,7 +701,7 @@ def test_removed_items() -> None:
     # 準備
     first = _removed("N-1", seq=3, added_seq=1)
     second = _removed("N-2", seq=5, added_seq=2)
-    changes = {
+    changes: history.Changes = {
         "last_seq": 5,
         "sets": [
             {
@@ -775,11 +777,11 @@ def test_merge_item_history(make_item: MakeItem) -> None:
     ],
 )
 def test_flush_pending(
-    by: str, expected_sets: list[dict[str, object]], expected_pending: dict[str, object]
+    by: Literal["ai", "external"], expected_sets: list[dict[str, object]], expected_pending: dict[str, object]
 ) -> None:
     """書き込んだ元が違えば先にまとめ、同じならまとめない（正常系）。"""
     # 準備
-    changes: object = {
+    changes: history.Changes = {
         "last_seq": 1,
         "sets": [],
         "pending": {"added": [], "changed": ["D-1"], "by": "external"},
@@ -809,22 +811,6 @@ def test_last_updated(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
 
 
 # ===== 確認済み =====
-
-
-def _history_rows(root: Path) -> dict[str, object]:
-    """`history.yaml` の `items` を読み込む（無ければ空の辞書）。"""
-    path = root / RECORD_DIR / history.HISTORY_FILE
-    if not path.is_file():
-        return {}
-    return yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
-
-
-def _drop_row(root: Path, item_id: str) -> None:
-    """`history.yaml` から 1 行を削除する。"""
-    path = root / RECORD_DIR / history.HISTORY_FILE
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    data["items"].pop(item_id)
-    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
 
 

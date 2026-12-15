@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import shutil
-from contextlib import nullcontext
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 
 import migrator
@@ -29,7 +29,7 @@ from fixture_types import (
 )
 from migration_helpers import STEPS_FILE, make_step, snapshot_mtimes
 from migration_ops import DESTRUCTIVE_OPS
-from migrator import NeededValue
+from migrator import MigrationStep, NeededValue
 from versions import Version
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
@@ -473,7 +473,9 @@ def test_record_version_when_decision_state(
         pytest.param([], pytest.raises(WorkspaceNotFoundError), id="neither"),
     ],
 )
-def test_require_migratable(tmp_path: Path, files: list[str], expectation: object) -> None:
+def test_require_migratable(
+    tmp_path: Path, files: list[str], expectation: AbstractContextManager[object]
+) -> None:
     """どれかの設定ファイルがあれば通し、無ければ送信する（正常系）。"""
     # 準備
     for file_name in files:
@@ -492,7 +494,7 @@ def test_require_migratable(tmp_path: Path, files: list[str], expectation: objec
         pytest.param("docs.yaml", V060_STEPS, ".mindstella/docs.yaml", id="moved_later"),
     ],
 )
-def test_renamed_file(file_name: str, later_steps: list[object], expected: str) -> None:
+def test_renamed_file(file_name: str, later_steps: list[MigrationStep], expected: str) -> None:
     """後の rename_file だけを辿る（正常系）。"""
     # 実行
     result = migrator.renamed_file(file_name, later_steps)

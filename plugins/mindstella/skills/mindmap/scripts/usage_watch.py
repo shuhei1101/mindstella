@@ -14,6 +14,7 @@ from collections.abc import Callable
 import sessions
 import state
 from server_context import ResidentContext
+from store import is_dict, is_list
 
 logger = logging.getLogger("mindstella.usage_watch")
 
@@ -45,10 +46,10 @@ def fetch_accounts(base_url: str) -> list[dict[str, object]]:
             body = json.loads(response.read())
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
         raise BalancerUnavailableError(f"{url}: {error}") from error
-    accounts = body.get("accounts") if isinstance(body, dict) else None
-    if not isinstance(accounts, list):
+    accounts = body.get("accounts") if is_dict(body) else None
+    if not is_list(accounts):
         raise BalancerUnavailableError(f"{url}: accounts が配列ではありません")
-    return accounts
+    return [row for row in accounts if is_dict(row)]
 
 
 def choose_restarts(
@@ -61,7 +62,7 @@ def choose_restarts(
     # 貸せるアカウントが 1 つも無い: 切り替え先が無いので今のアカウントで続ける
     if not any(reason is None for reason in reasons.values()):
         return []
-    chosen = []
+    chosen: list[str] = []
     for workspace_id, session in sessions_by_workspace.items():
         # 使用中のアカウントがしきい値以上でない（一覧に無いものを含む）: 続ける
         if reasons.get(session.get("balancer_account")) not in OVER_THRESHOLD_REASONS:
@@ -102,7 +103,7 @@ def watch_usage_once(
         accounts = fetch(ctx.home.query_url())
     except BalancerUnavailableError:
         return None
-    request = restart or (
+    request: Callable[[str], bool] = restart or (
         lambda workspace_id: sessions.request_restart(workspace_id, _RESTART_REASON, ctx)
     )
     reasons = {row.get("account"): row.get("unavailableReason") for row in accounts}

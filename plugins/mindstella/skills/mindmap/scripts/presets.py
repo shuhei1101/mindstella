@@ -77,7 +77,7 @@ def validate_preset_filter(expr: Mapping[str, object]) -> list[str]:
 def _validate_node(node: object, path: str, layers: int, lines: list[str]) -> None:
     """式の 1 つの要素（条件か束）を確認し、合わない箇所の行を追加する。`layers` は親までの束の数。"""
     # オブジェクトでない: 条件にも束にもならない
-    if not isinstance(node, dict):
+    if not is_dict(node):
         lines.append(f"{path}: 条件か束のオブジェクトにしてください")
         return
     bundle_keys = [key for key in node if key in _BUNDLE_KEYS]
@@ -101,7 +101,7 @@ def _validate_node(node: object, path: str, layers: int, lines: list[str]) -> No
         _validate_node(value, child_path, layers + 1, lines)
         return
     # and・or が並びでない
-    if not isinstance(value, list):
+    if not is_list(value):
         lines.append(f"{child_path}: 並びにしてください")
         return
     # 空の束
@@ -124,7 +124,7 @@ def _validate_condition(node: dict[str, object], path: str, lines: list[str]) ->
     if op not in _CONDITION_OPS:
         lines.append(f"{path}.op: 受け付けない比べ方です: {op}")
     values = node.get("values")
-    if not isinstance(values, list) or not values or not all(
+    if not is_list(values) or not values or not all(
         isinstance(value, str) and value for value in values
     ):
         lines.append(f"{path}.values: 1 つ以上のタグの並びにしてください")
@@ -207,7 +207,7 @@ def create_preset_from_preview(root: Path, body: dict[str, object]) -> dict[str,
         raise SettingsInvalidError(f"name: 1 字以上 {_MAX_NAME_LENGTH} 字以内にしてください")
     expr = body.get("filter")
     # 式がオブジェクトでない
-    if not isinstance(expr, dict):
+    if not is_dict(expr):
         raise SettingsInvalidError("filter: タグの式のオブジェクトを渡してください")
     lines = validate_preset_filter(expr)
     # 式が構造に合わない
@@ -296,7 +296,7 @@ def _presets_of(settings: Mapping[str, object]) -> list[dict[str, object]]:
 def _item_tags(item: Mapping[str, object]) -> list[str]:
     """項目のタグの名前を返却する。"""
     tags = item.get("tags")
-    if not isinstance(tags, list):
+    if not is_list(tags):
         return []
     return [name for name in (tag_name(entry) for entry in tags) if name is not None]
 

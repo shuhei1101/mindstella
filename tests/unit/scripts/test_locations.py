@@ -390,12 +390,22 @@ def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") ->
 EXTERNAL_BODY = "1 行目\n言い換えたい文\n3 行目\n"
 
 
+def _external_body(item: object) -> str | None:
+    """配信元の本文を返却する。"""
+    return EXTERNAL_BODY
+
+
+def _no_external_body(item: object) -> str | None:
+    """配信元から取得できない。"""
+    return None
+
+
 @pytest.mark.parametrize(
     ("external_body", "quote", "expected_in_reason"),
     [
-        pytest.param(lambda item: EXTERNAL_BODY, "言い換えたい文", None, id="matches"),
-        pytest.param(lambda item: EXTERNAL_BODY, "書き直した文", "本文", id="stale"),
-        pytest.param(lambda item: None, "言い換えたい文", "配信元から取得できません", id="unavailable"),
+        pytest.param(_external_body, "言い換えたい文", None, id="matches"),
+        pytest.param(_external_body, "書き直した文", "本文", id="stale"),
+        pytest.param(_no_external_body, "言い換えたい文", "配信元から取得できません", id="unavailable"),
         pytest.param(None, "言い換えたい文", "配信元から取得できません", id="no_external_body"),
     ],
 )

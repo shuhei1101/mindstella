@@ -383,9 +383,10 @@ def include_marker_paths(markdown: str) -> list[str]:
             except json.JSONDecodeError:
                 # 読めないマーカーは mdmark が記載の警告を出す
                 continue
-            if not isinstance(parsed, dict) or not isinstance(parsed.get("path"), str):
+            raw_path = parsed.get("path") if is_dict(parsed) else None
+            if not isinstance(raw_path, str):
                 continue
-            path = parsed["path"].split("#")[0]
+            path = raw_path.split("#")[0]
             if path != "" and path not in paths:
                 paths.append(path)
     return paths

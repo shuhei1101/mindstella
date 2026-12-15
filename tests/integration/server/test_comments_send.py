@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import threading
 import time
@@ -18,6 +17,7 @@ from workspace_fixtures import (
     STATE_SESSION_PATH,
     McpServer,
     StartServer,
+    workspace_id_for,
     workspace_id_of,
 )
 
@@ -529,7 +529,7 @@ def test_normal_when_other_pane_not_entered(
 
     def _send_first() -> None:
         """A へ送信し、応答と返った順を記録する。"""
-        first_results.append(post_json(str(first.data["url"]), SEND_PATH, {"ids": ["C-1"]}))
+        first_results.append(post_json(str(as_dict(first.data)["url"]), SEND_PATH, {"ids": ["C-1"]}))
         returned.append("a")
 
     first_started = time.monotonic()
@@ -589,9 +589,7 @@ def test_normal_when_session_ended(
 
 def _workspace_id(root: Path) -> str:
     """記録の設定に id の無いワークスペースの ID（フォルダ名とシンボリックリンクを解いた絶対パスのハッシュ）。"""
-    resolved = root.resolve()
-    name = resolved.name.replace(".", "-").replace(":", "-")
-    return f"mindstella-{name}-{hashlib.sha256(str(resolved).encode('utf-8')).hexdigest()[:6]}"
+    return workspace_id_for(root)
 
 
 def test_normal_when_mindstella_session(

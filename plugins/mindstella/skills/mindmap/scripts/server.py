@@ -322,7 +322,8 @@ def main(
     plugin_root = PLUGIN_VERSION_FILE.parent
     version = str(read_plugin_version())
     pi_port = int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT)
-    context = ServerContext(
+    # 型を宣言する（上の lambda が参照するため、型の推論が循環しないようにする）
+    context: ServerContext = ServerContext(
         port=port,
         pi_port=pi_port,
         state_root=state_root,

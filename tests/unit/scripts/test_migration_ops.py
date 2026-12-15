@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from contextlib import nullcontext
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 
 import migration_ops
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeLegacyWorkspace, MakeWorkspace, SnapshotTree
-from migration_helpers import make_step, snapshot_mtimes
+from migration_helpers import StepOp, make_step, snapshot_mtimes
 from migration_ops import StepError
-from migrator import NeededValue
+from migrator import MigrationStep, NeededValue
 
 # v0.3.0 の 3 つの手順の引数（steps.yaml の中身を YAML で読み込んだ構造。true・false は真偽値になる）
 RENAME_DONE_ARGS: dict[str, object] = {
@@ -155,7 +155,7 @@ def test_apply_step_when_set_default_ask(
         ),
     ],
 )
-def test_apply_step_when_file_missing(make_workspace: MakeWorkspace, step: object) -> None:
+def test_apply_step_when_file_missing(make_workspace: MakeWorkspace, step: MigrationStep) -> None:
     """対象のファイルが無ければ飛ばし、ファイルを作らない（正常系）。"""
     # 準備
     root = make_workspace(top=True)
@@ -214,7 +214,7 @@ def test_apply_step_when_set_default_value(
 def test_apply_step_when_rename_file(
     make_workspace: MakeWorkspace,
     files: dict[str, str],
-    expectation: object,
+    expectation: AbstractContextManager[object],
     expected_changed: list[str] | None,
     expected_a_exists: bool,
     expected_b_text: str,
@@ -246,7 +246,7 @@ def test_apply_step_when_rename_file(
     ],
 )
 def test_apply_step_when_rename_file_into_record_dir(
-    tmp_path: Path, op: str, source: str, destination: str, moved_file: str
+    tmp_path: Path, op: StepOp, source: str, destination: str, moved_file: str
 ) -> None:
     """動かす先の親のフォルダが無ければ作って動かす（正常系）。"""
     # 準備
@@ -344,7 +344,7 @@ def test_apply_step_when_unreadable(make_workspace: MakeWorkspace) -> None:
         ),
     ],
 )
-def test_describe_step(step: object, expected: str) -> None:
+def test_describe_step(step: MigrationStep, expected: str) -> None:
     """操作ごとの 1 行を作る（正常系）。"""
     # 実行
     result = migration_ops.describe_step(step)

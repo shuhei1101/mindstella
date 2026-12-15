@@ -10,14 +10,14 @@ import logging
 import os
 import shutil
 import tempfile
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
 import yaml
-from store import as_dict, as_int, as_list, as_str, as_str_or_none
+from store import as_dict, as_int, as_list, as_str, as_str_or_none, is_dict, is_list
 
 logger = logging.getLogger("mindstella.state")
 
@@ -150,9 +150,9 @@ def read_ids(root: Path) -> list[str]:
     # 空のファイル: ID が 1 つも無い
     if data is None:
         return []
-    ids = data.get("ids") if isinstance(data, dict) else None
+    ids = data.get("ids") if is_dict(data) else None
     # ids が並びでない: 壊れたファイルとして止める
-    if not isinstance(ids, list):
+    if not is_list(ids):
         error = ValueError(f"ids が並びではありません: {path}")
         logger.error(
             "mindstella.state.read_failed", extra={"path": str(path), "reason": str(error)}
@@ -373,7 +373,7 @@ def _reload_log_keys(path: Path) -> set[tuple[str, int]]:
         except ValueError:
             record = None
         # 壊れた行: 組に入れずに続ける（以降の記録を止めない）
-        if not isinstance(record, dict) or not isinstance(record.get("page_id"), str) or not isinstance(record.get("seq"), int):
+        if not is_dict(record) or not isinstance(record.get("page_id"), str) or not isinstance(record.get("seq"), int):
             logger.warning(
                 "mindstella.state.reload_log_broken_line path=%s line=%d",
                 path,
@@ -416,7 +416,7 @@ def _read_json(path: Path) -> dict[str, object] | None:
         logger.exception("mindstella.state.read_failed", extra={"path": str(path)})
         raise
     # オブジェクトでない: 壊れたファイルとして止める
-    if not isinstance(data, dict):
+    if not is_dict(data):
         error = ValueError(f"JSON のオブジェクトではありません: {path}")
         logger.error(
             "mindstella.state.read_failed", extra={"path": str(path), "reason": str(error)}
@@ -426,7 +426,7 @@ def _read_json(path: Path) -> dict[str, object] | None:
 
 
 @contextlib.contextmanager
-def _file_lock(target: Path) -> Iterator[None]:
+def _file_lock(target: Path) -> Generator[None]:
     """`{target}.lock` の排他ロックを取り、抜けるときに放す。
 
     開くたびに別の鍵になるため、同じプロセスのスレッドの間でも待つ。

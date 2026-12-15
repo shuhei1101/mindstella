@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from json_values import as_str
+from json_values import as_dict, as_str
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -80,7 +80,7 @@ class FakeWebhook:
                 self.end_headers()
                 self.wfile.write(data)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
         self.server = ThreadingHTTPServer((LISTEN_HOST, 0), Handler)
@@ -156,7 +156,7 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     world = session_world
     server = _start(world, webhook)
     root = _prepare(world, server)
-    page_url = server.call("preview_url", workspace=str(root)).data["url"]
+    page_url = as_str(as_dict(server.call("preview_url", workspace=str(root)).data)["url"])
     _reply(server, root)
     # 実行
     committed = _hand_back(server, root)

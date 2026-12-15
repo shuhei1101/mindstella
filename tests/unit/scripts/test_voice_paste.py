@@ -6,7 +6,10 @@ import io
 import json
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from email.message import Message
+from http.client import HTTPResponse
+from typing import cast
 
 import pytest
 from transcriber import (
@@ -54,6 +57,7 @@ class _FakeOpener:
         """次の結果を取り出し、例外なら送信し、4xx・5xx なら HTTPError を送信し、それ以外は応答を返却する。"""
         self.calls.append((args, kwargs))
         request = args[0]
+        assert isinstance(request, urllib.request.Request)
         self.requests.append(request)
         outcome = self._outcomes.pop(0)
         # 例外を決めた回: そのまま送信する
@@ -91,12 +95,15 @@ def _refused() -> urllib.error.URLError:
     return urllib.error.URLError(ConnectionRefusedError())
 
 
-def _make(opener: _FakeOpener, sleeps: list[float] | None = None, clock: object = None) -> VoicePasteTranscriber:
+def _make(
+    opener: _FakeOpener, sleeps: list[float] | None = None, clock: Callable[[], float] | None = None
+) -> VoicePasteTranscriber:
     """偽の opener と、待った秒数を記録する sleep と時計で実装を作る。"""
     recorded = [] if sleeps is None else sleeps
     return VoicePasteTranscriber(
         base_url=BASE_URL,
-        opener=opener,
+        # 偽の応答は、実装が使用する with・status・read だけを持つ
+        opener=cast("Callable[..., HTTPResponse]", opener),
         sleep=recorded.append,
         clock=clock if clock is not None else _StepClock(0.0),
     )
@@ -126,7 +133,7 @@ def test_presets() -> None:
         pytest.param((200, {"presets": "一般"}), TranscriberStoppedError, id="broken"),
     ],
 )
-def test_presets_when_unavailable(outcome: object, error: type[Exception]) -> None:
+def test_presets_when_unavailable(outcome: tuple[int, object] | BaseException, error: type[Exception]) -> None:
     """届かない・エンドポイントが無い・崩れた応答を分ける（異常系）。"""
     # 準備
     target = _make(_FakeOpener(outcome))
@@ -195,7 +202,7 @@ def test_transcribe_when_poll_timed_out() -> None:
         pytest.param([_refused()], TranscriberStoppedError, "", id="post-refused"),
         pytest.param([(404, {"detail": "Not Found"})], TranscriberUnsupportedError, "", id="post-404"),
         pytest.param([(503, {"detail": "busy"})], TranscriptionFailedError, "busy", id="post-503"),
-        pytest.param([(202, {})], TranscriptionFailedError, "", id="no-job-id"),
+        pytest.param([(202, dict[str, object]())], TranscriptionFailedError, "", id="no-job-id"),
         pytest.param(
             [(202, {"job_id": "j1"}), (404, {"detail": "Not Found"})],
             TranscriptionFailedError,
@@ -217,7 +224,7 @@ def test_transcribe_when_poll_timed_out() -> None:
     ],
 )
 def test_transcribe_when_rejected(
-    outcomes: list[object], error: type[Exception], message: str
+    outcomes: list[tuple[int, object] | BaseException], error: type[Exception], message: str
 ) -> None:
     """依頼の失敗を種類に分ける（異常系）。"""
     # 準備

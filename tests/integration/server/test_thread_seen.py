@@ -65,7 +65,7 @@ def test_normal(
     assert result.json() == {"id": "TH-1", "seen": ["TH-1-2"]}
     thread = find_thread(root, "TH-1")
     assert [post["seen"] for post in as_dicts(thread["posts"])] == [True, True]
-    for post, post_before in zip(thread["posts"], before["posts"], strict=True):
+    for post, post_before in zip(as_dicts(thread["posts"]), as_dicts(before["posts"]), strict=True):
         assert {k: v for k, v in post.items() if k != "seen"} == {
             k: v for k, v in post_before.items() if k != "seen"
         }

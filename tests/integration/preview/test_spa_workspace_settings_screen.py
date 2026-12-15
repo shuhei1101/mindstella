@@ -187,7 +187,7 @@ SWITCH_ACCOUNT = "~/.claude-account-b"
 
 def _route_session(page: Page, reply: dict[str, object]) -> None:
     """画面の MindStella のセッションの状態の取得を、reply を返す応答に差し替える。"""
-    body = {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": SESSION_ACCOUNT, "specified_account": None, **reply}
+    body: dict[str, object] = {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": SESSION_ACCOUNT, "specified_account": None, **reply}
     page.route("**/api/session", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(body)))
 
 

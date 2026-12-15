@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import state
+from fakes import fake_like
 from state import LaunchOptions, SessionState
 
 # テストのワークスペースの ID
@@ -44,7 +45,7 @@ def test_state_root(
     environ: dict[str, str], relative: str | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """XDG_STATE_HOME があればその下、無ければ ~/.local/state の下の mindstella を返却する。"""
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", fake_like(Path.home)(lambda: tmp_path))
     expected = Path("/tmp/x/mindstella") if relative is None else tmp_path / relative
     assert state.state_root(environ) == expected
 

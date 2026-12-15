@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -92,7 +92,7 @@ def test_failed_when_escape(open_story: OpenStory) -> None:
     "viewport",
     [pytest.param({"width": 1280, "height": 800}, id="wide"), pytest.param({"width": 390, "height": 844}, id="phone")],
 )
-def test_failed_long_path(open_story: OpenStory, viewport: dict[str, int]) -> None:
+def test_failed_long_path(open_story: OpenStory, viewport: ViewportSize) -> None:
     """長いパスでも、ポップオーバーは画面の幅を超えない（正常系）。"""
     # 準備
     page = open_story("shared-copypathbutton--failed-long-path")

@@ -44,7 +44,8 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
     """mdmark の `upgrade` で資料を移し、追記された map の種類を config.yaml へ移す。変えたファイルと報告の行を返却する。"""
     record = root / RECORD_DIR
     config_path = record / SETTINGS_FILE
-    settings = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    loaded: object = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    settings: dict[str, object] = loaded if _is_dict(loaded) else {}
     before = _snapshot(record)
     temp_config = record / _TEMP_CONFIG
     temp_config.write_text(
@@ -55,7 +56,8 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
         result = _run_upgrade(record, temp_config, _mdmark_ref(settings))
         if result.returncode != 0:
             raise RuntimeError(f"mdmark の変換が失敗しました: {result.stdout}{result.stderr}")
-        mdmark_map = (yaml.safe_load(temp_config.read_text(encoding="utf-8")) or {}).get("map")
+        upgraded: object = yaml.safe_load(temp_config.read_text(encoding="utf-8"))
+        mdmark_map = upgraded.get("map") if _is_dict(upgraded) else None
     finally:
         _remove_temp(record)
     changed = [f"{RECORD_DIR}/{name}" for name, body in _snapshot(record).items() if before.get(name) != body]

@@ -12,7 +12,7 @@ import subprocess
 import threading
 import time
 import urllib.request
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -21,6 +21,7 @@ from typing import IO
 
 import pytest
 import yaml
+from json_values import as_dict, is_dict
 from workspace_fixtures import LISTEN_HOST, McpClient, free_port
 
 # project-index のクローンを指す環境変数（無ければ利用者の端末の設定の `clone` を読み込む）
@@ -61,8 +62,8 @@ def project_index_command() -> Path:
     if not clone:
         config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
         settings = config_home / "project-index" / "settings.yaml"
-        loaded = yaml.safe_load(settings.read_text(encoding="utf-8")) if settings.is_file() else None
-        clone = loaded.get("clone") if isinstance(loaded, dict) else None
+        loaded: object = yaml.safe_load(settings.read_text(encoding="utf-8")) if settings.is_file() else None
+        clone = loaded.get("clone") if is_dict(loaded) else None
     command = Path(str(clone)) / ".venv" / "bin" / "project-index" if clone else None
     if command is None or not command.is_file():
         pytest.skip(f"project-index のクローンが無い（{CLONE_ENV} か端末の設定の clone で指す）")
@@ -84,7 +85,7 @@ def wait_project_index(port: int, process: subprocess.Popen[str]) -> None:
 
 
 @contextmanager
-def running_project_index(base: Path, allowed: Path) -> Iterator[ProjectIndex]:
+def running_project_index(base: Path, allowed: Path) -> Generator[ProjectIndex]:
     """base の下の端末の設定で、allowed をワークスペースを作ってよいフォルダにした project-index を起動し、抜けるときに止める。"""
     command = project_index_command()
     settings = base / "pi" / "settings.yaml"
@@ -200,12 +201,12 @@ class WriteDocsRelay:
 def _is_write_docs(body: bytes) -> bool:
     """JSON-RPC の要求の本文が、ツール write_docs の呼び出しかを返却する。"""
     try:
-        message = json.loads(body)
+        message: object = json.loads(body)
     except ValueError:
         return False
     return (
-        isinstance(message, dict)
+        is_dict(message)
         and message.get("method") == "tools/call"
-        and isinstance(message.get("params"), dict)
-        and message["params"].get("name") == "write_docs"
+        and is_dict(message.get("params"))
+        and as_dict(message["params"]).get("name") == "write_docs"
     )

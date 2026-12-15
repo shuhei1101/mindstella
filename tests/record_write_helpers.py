@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import yaml
-from json_values import as_list, as_str
+from json_values import as_dict, as_list, as_str, is_dict
 from workspace_fixtures import KIND_FILES, McpServer, ToolResult
 
 # 項目に引き渡すと本文のファイルに書き込む、本文の原文のキー → 本文のファイルの拡張子
@@ -51,8 +51,9 @@ def write_items(
             name = KIND_FILES[item_id[0]]
             if name not in files:
                 path = records / name
-                loaded = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
-                files[name] = list((loaded or {}).get("items", []))
+                loaded: object = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+                items = loaded.get("items") if is_dict(loaded) else None
+                files[name] = [] if items is None else [as_dict(item) for item in as_list(items)]
             return files[name]
 
         # 追加する: 取った ID を付けて末尾に並べる
@@ -90,14 +91,14 @@ def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: obj
     workspace = arguments["workspace"]
     # 項目を追加する: next_id で取った ID を返却する
     if name == "add":
-        item_id = write_items(call_tool, as_str(workspace), add=[(arguments["kind"], arguments["item"])])[0]
+        item_id = write_items(call_tool, as_str(workspace), add=[(as_str(arguments["kind"]), as_dict(arguments["item"]))])[0]
     # 項目を修正する
     elif name == "update":
-        write_items(call_tool, as_str(workspace), update={arguments["id"]: arguments["item"]})
+        write_items(call_tool, as_str(workspace), update={as_str(arguments["id"]): as_dict(arguments["item"])})
         item_id = arguments["id"]
     # 項目を削除する
     elif name == "remove":
-        write_items(call_tool, as_str(workspace), remove=[arguments["id"]])
+        write_items(call_tool, as_str(workspace), remove=[as_str(arguments["id"])])
         item_id = arguments["id"]
     # それ以外: ツールを呼ぶ
     else:
@@ -130,6 +131,7 @@ def _with_body(item: dict[str, object], records: Path, texts: dict[Path, str | N
         # 本文の原文を引き渡していない: 本文はそのまま
         if text is None:
             continue
+        text = as_str(text)
         body = f"../docs/{result['id']}{suffix}"
         result["body"] = body
         texts[records / body] = text

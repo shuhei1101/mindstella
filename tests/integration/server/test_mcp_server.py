@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import pytest
 import yaml
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
-from json_values import as_dict, as_list
+from json_values import as_dict, as_list, as_str
 from workspace_fixtures import (
     LISTEN_HOST,
     PORT_ENV,
@@ -264,7 +264,7 @@ def test_normal_when_sigterm(
     root = make_workspace(name="家計簿")
     record = tmp_path / "stop-hook.txt"
     server = start_server(extra_env={STOP_HOOK_ENV: recording_hook(record)})
-    url = server.call("preview_url", workspace=str(root)).data["url"]
+    url = as_str(as_dict(server.call("preview_url", workspace=str(root)).data)["url"])
     parts = urlsplit(url)
     # 実行
     server.process.send_signal(signal.SIGTERM)
@@ -285,7 +285,7 @@ def test_normal_when_client_disconnects(
     # 準備
     root = make_workspace()
     server = start_server()
-    url = server.call("preview_url", workspace=str(root)).data["url"]
+    url = as_str(as_dict(server.call("preview_url", workspace=str(root)).data)["url"])
     # 実行
     server.client.close()
     page = http_request(url, PREVIEW_PAGE)

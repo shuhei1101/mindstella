@@ -84,7 +84,7 @@ def test_migrate(
     remove_discussion_keys.migrate(root)
     # 検証
     config = _read_yaml(root, "config.yaml")
-    assert list(config) == ["summary", "links"]
+    assert list(as_dict(config)) == ["summary", "links"]
     decision = _item(root, "decisions.yaml", "D-1")
     assert {"name": "topic:認証"} in as_list(decision["tags"])
     assert {"name": "topic:方式"} in as_list(decision["tags"])

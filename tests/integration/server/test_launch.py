@@ -33,7 +33,7 @@ from workspace_fixtures import LISTEN_HOST, plugin_version, read_server_status
 from .fixture_types import MakeVenv
 
 # 旧バージョンの常駐サーバーの代わりが返却する状態
-OUTDATED_STATUS = {"name": "mindstella", "version": "0.0.1"}
+OUTDATED_STATUS: dict[str, object] = {"name": "mindstella", "version": "0.0.1"}
 
 # 外から確認する設定の環境変数とその値
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
@@ -430,7 +430,7 @@ class _OutdatedServer:
                         201, {"session": "S-1", "pane": "mindstella-家計簿アプリ-000000:0.0"}
                     )
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
         self.server = ThreadingHTTPServer((LISTEN_HOST, port), Handler)

@@ -11,7 +11,7 @@ import re
 import shutil
 import tempfile
 import threading
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Generator, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -57,7 +57,7 @@ from record_types import (
     ThreadRecord,
 )
 from referencing import Registry
-from referencing.jsonschema import DRAFT202012
+from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry
 from tag_text import duplicate_tag_indexes
 from workspace_id import workspace_id_for
 
@@ -354,7 +354,7 @@ def workspace_lock(
     *,
     create: bool = False,
     require: Callable[[Path], None] = require_workspace,
-) -> Iterator[None]:
+) -> Generator[None]:
     """プロセスの中の鍵とワークスペースの排他ロックをこの順に取り、抜けるときに放す。"""
     records = records_root(root)
     with process_lock:
@@ -505,23 +505,25 @@ def check_decision_rules(decisions: object) -> list[Problem]:
 def _decision_rule_hits(decisions: object) -> list[tuple[int, str, Problem]]:
     """案と状態の決定しに合わない問題を、項目の位置・問題のキー（`options` か `status`）つきで返却する。"""
     # 一番上が辞書で `items` が配列のときだけ確認する（構造の誤りはスキーマの検証が取得する）
-    if not isinstance(decisions, dict) or not isinstance(decisions.get("items"), list):
+    items = decisions.get("items") if is_dict(decisions) else None
+    if not is_list(items):
         return []
     problems: list[tuple[int, str, Problem]] = []
-    for index, item in enumerate(decisions["items"]):
+    for index, item in enumerate(items):
         # 辞書でない要素と、状態・案の型がスキーマに合わない要素は、スキーマの検証が取得する
-        if not isinstance(item, dict):
+        if not is_dict(item):
             continue
         status = item.get("status")
         options = item.get("options", [])
-        if not isinstance(status, str) or not isinstance(options, list):
+        if not isinstance(status, str) or not is_list(options):
             continue
-        item_id = item.get("id") if isinstance(item.get("id"), str) else None
+        raw_id = item.get("id")
+        item_id = raw_id if isinstance(raw_id, str) else None
         label = item_id or f"items[{index}]"
         adopted = [
             option
             for option in options
-            if isinstance(option, dict) and option.get("adopted") is True
+            if is_dict(option) and option.get("adopted") is True
         ]
         # 案を持たなくてよい状態以外は、案を 1 つ以上持つ
         if status not in OPTIONS_OPTIONAL_STATUSES and not options:
@@ -581,11 +583,11 @@ def _user_choice_problems(
     """利用者の選択が案と状態の決定しに合わない問題を返却する（持たなければ空）。"""
     user_choice = item.get("user_choice")
     # 利用者の選択を持たないか、構造がスキーマに合わない（スキーマの検証が取得する）
-    if not isinstance(user_choice, dict) or not isinstance(user_choice.get("key"), str):
+    if not is_dict(user_choice) or not isinstance(user_choice.get("key"), str):
         return []
     where = f"items[{index}].user_choice"
     problems: list[Problem] = []
-    keys = {option.get("key") for option in options if isinstance(option, dict)}
+    keys = {option.get("key") for option in options if is_dict(option)}
     # 選んだ案の記号が案に無い
     if user_choice["key"] not in keys:
         problems.append(
@@ -612,10 +614,11 @@ def _decision_problem(item_id: str | None, key: str, detail: str) -> Problem:
     )
 
 
-def _load_registry() -> Registry:
+def _load_registry() -> SchemaRegistry:
     """共通のスキーマを登録した Registry を返却する（各種類のスキーマが `common.schema.json#/$defs/...` で指せるように）。"""
-    common = json.loads((SCHEMA_DIR / COMMON_SCHEMA).read_text(encoding="utf-8"))
-    return Registry().with_resources([(COMMON_SCHEMA, DRAFT202012.create_resource(common))])
+    common: Schema = json.loads((SCHEMA_DIR / COMMON_SCHEMA).read_text(encoding="utf-8"))
+    registry: SchemaRegistry = Registry()
+    return registry.with_resources([(COMMON_SCHEMA, DRAFT202012.create_resource(common))])
 
 
 def load_display_validator() -> Draft202012Validator:
@@ -762,7 +765,7 @@ def _has_legacy_item_form(item: Mapping[str, object]) -> bool:
     body = item.get("body")
     return (
         any(key in item for key in _LEGACY_ITEM_KEYS)
-        or (isinstance(related, list) and any(isinstance(entry, str) for entry in related))
+        or (is_list(related) and any(isinstance(entry, str) for entry in related))
         or (isinstance(body, str) and "/" not in body)
     )
 
@@ -898,7 +901,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
         changed, unchanged=[f for f in workspace.raw if f not in replaced_files]
     )
     if problems:
-        written_ids = frozenset().union(
+        written_ids = frozenset[str]().union(
             *(_written_ids(workspace.items[kind], change.items[kind]) for kind in kinds)
         )
         raise build_mismatch_error(problems, changed, written_ids=written_ids)
@@ -1257,7 +1260,7 @@ def as_ids(value: object) -> list[str]:
     """参照のキーの値（`parent` は文字列、ほかは配列）を ID の並びにする。"""
     if isinstance(value, str):
         return [value]
-    if isinstance(value, list):
+    if is_list(value):
         return [element for element in value if isinstance(element, str)]
     return []
 
@@ -1361,7 +1364,7 @@ def as_int(value: object) -> int:
 def schema_errors(validator: Draft202012Validator, value: object) -> Iterator[ValidationError]:
     """検証の前の値をスキーマと突き合わせ、違反を返却する。"""
     instance: Any = value  # pyright: ignore[reportExplicitAny] jsonschema の iter_errors は JSON の値の型を受け、YAML・JSON から読み込んだ任意の値を指定する
-    return validator.iter_errors(instance)
+    return validator.iter_errors(instance)  # pyright: ignore[reportUnknownMemberType] jsonschema の型スタブが iter_errors の 2 つ目の多重定義の instance の型を持たない
 
 
 def dump_yaml(data: object) -> str:
@@ -1432,11 +1435,11 @@ def _item_id_at(value: object, path: list[str | int]) -> str | None:
     """キーのパスが `items[n]` の下を指すとき、その項目の ID を返却する。"""
     if len(path) <= 1 or path[0] != "items" or not isinstance(path[1], int):
         return None
-    items = value.get("items") if isinstance(value, dict) else None
-    if not isinstance(items, list) or path[1] >= len(items):
+    items = value.get("items") if is_dict(value) else None
+    if not is_list(items) or path[1] >= len(items):
         return None
     item = items[path[1]]
-    item_id = item.get("id") if isinstance(item, dict) else None
+    item_id = item.get("id") if is_dict(item) else None
     return item_id if isinstance(item_id, str) else None
 
 

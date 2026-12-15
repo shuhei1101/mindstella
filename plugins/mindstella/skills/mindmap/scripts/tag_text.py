@@ -5,6 +5,7 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Iterable, Sequence
 from difflib import SequenceMatcher
+from typing import cast
 
 # どの項目も使用していないタグ 1 つに添える近いタグの数の上限
 SIMILAR_LIMIT = 5
@@ -34,7 +35,7 @@ def tag_name(entry: object) -> str | None:
     if isinstance(entry, str):
         return entry
     if isinstance(entry, dict):
-        name = entry.get("name")
+        name = cast("dict[object, object]", entry).get("name")
         if isinstance(name, str):
             return name
     return None
@@ -45,11 +46,16 @@ def compact_tags(tags: object) -> object:
     if not isinstance(tags, list):
         return tags
     compacted: list[object] = []
-    for entry in tags:
-        if isinstance(entry, dict) and entry.get("main") is not True:
-            compacted.append({key: value for key, value in entry.items() if key != "main"})
-        else:
+    for entry in cast("list[object]", tags):
+        # 辞書でない要素はそのまま並べる
+        if not isinstance(entry, dict):
             compacted.append(entry)
+            continue
+        fields = cast("dict[object, object]", entry)
+        if fields.get("main") is not True:
+            compacted.append({key: value for key, value in fields.items() if key != "main"})
+        else:
+            compacted.append(fields)
     return compacted
 
 

@@ -1,0 +1,65 @@
+# 実装の前（310477ae の workspace_id.py）で、追加した単体テストを実行した Red のログ
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms544/venv/bin/python3
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-workspace-ascii-workspace-id
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 2 items
+
+tests/unit/scripts/test_workspace_id.py::test_workspace_id_for FAILED    [ 50%]
+tests/unit/scripts/test_workspace_id.py::test_workspace_id_for_unsafe_name FAILED [100%]
+
+=================================== FAILURES ===================================
+____________________________ test_workspace_id_for _____________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1833/test_workspace_id_for0')
+
+    def test_workspace_id_for(tmp_path: Path) -> None:
+        """同じフォルダは同じ ID、別の場所の同じ名前は別の ID（正常系）。"""
+        # 準備
+        first = tmp_path / "a" / "家計簿.app"
+        second = tmp_path / "b" / "家計簿.app"
+        first.mkdir(parents=True)
+        second.mkdir(parents=True)
+        link = tmp_path / "link"
+        link.symlink_to(first)
+        # 実行
+        first_id = workspace_id.workspace_id_for(first)
+        link_id = workspace_id.workspace_id_for(link)
+        second_id = workspace_id.workspace_id_for(second)
+        # 検証
+>       assert re.fullmatch(r"mindstella-app-[0-9a-f]{6}", first_id)
+E       AssertionError: assert None
+E        +  where None = <function fullmatch at 0x7f1b5bb52610>('mindstella-app-[0-9a-f]{6}', 'mindstella-家計簿-app-09d62f')
+E        +    where <function fullmatch at 0x7f1b5bb52610> = re.fullmatch
+
+tests/unit/scripts/test_workspace_id.py:25: AssertionError
+______________________ test_workspace_id_for_unsafe_name _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1833/test_workspace_id_for_unsafe_n0')
+
+    def test_workspace_id_for_unsafe_name(tmp_path: Path) -> None:
+        """英小文字・数字以外の文字を `-` にまとめ、配信元の ID の検査に該当する。`.`・`:` が続かない小文字の名前は今までと同じ（正常系）。"""
+        # 準備
+        cases = {
+            "video_creation-20261212": r"mindstella-video-creation-20261212-[0-9a-f]{6}",
+            "何でも会話": r"mindstella-[0-9a-f]{6}",
+            "My..App:1": r"mindstella-my-app-1-[0-9a-f]{6}",
+            "my.app:1": r"mindstella-my-app-1-[0-9a-f]{6}",
+        }
+        for name in cases:
+            (tmp_path / name).mkdir()
+        # 実行
+        ids = {name: workspace_id.workspace_id_for(tmp_path / name) for name in cases}
+        # 検証
+        for name, pattern in cases.items():
+>           assert re.fullmatch(pattern, ids[name])
+E           AssertionError: assert None
+E            +  where None = <function fullmatch at 0x7f1b5bb52610>('mindstella-video-creation-20261212-[0-9a-f]{6}', 'mindstella-video_creation-20261212-1eb249')
+E            +    where <function fullmatch at 0x7f1b5bb52610> = re.fullmatch
+
+tests/unit/scripts/test_workspace_id.py:45: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_workspace_id.py::test_workspace_id_for - Asser...
+FAILED tests/unit/scripts/test_workspace_id.py::test_workspace_id_for_unsafe_name
+============================== 2 failed in 0.06s ===============================

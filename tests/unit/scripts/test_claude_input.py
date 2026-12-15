@@ -15,6 +15,7 @@ from pathlib import Path
 import claude_input
 import pytest
 import state
+from fakes import ignoring_args
 from rules import Rule
 from state import SessionState
 
@@ -303,11 +304,11 @@ def test_remember() -> None:
     # 実行・検証
     targets.remember(root, _tmux_session("%3"))
     first = targets.target_of(root)
-    assert first is not None
+    assert isinstance(first, claude_input.InputTarget)
     assert first.pane == "%3"
     targets.remember(root, _tmux_session("%5"))
     second = targets.target_of(root)
-    assert second is not None
+    assert isinstance(second, claude_input.InputTarget)
     assert second.pane == "%5"
     targets.remember(root, _session())
     assert targets.target_of(root) is None
@@ -592,7 +593,7 @@ def test_transcript_dirs(cwd: Path, expected: list[Path]) -> None:
             {f"{LONG_PREFIX}-abc", f"{LONG_PREFIX}-def"},
             id="prefixed_folders",
         ),
-        pytest.param(None, set(), id="no_projects"),
+        pytest.param(None, set[str](), id="no_projects"),
     ],
 )
 def test_transcript_dirs_when_long(
@@ -1121,7 +1122,7 @@ def test_enter_or_restart(
     calls: list[Path] = []
     # running のまま落ちている: 再起動するまで貼れない
     monkeypatch.setattr(
-        claude_input, "enter_to_claude", lambda *_args, **_kwargs: not dead or bool(calls)
+        claude_input, "enter_to_claude", ignoring_args(lambda: not dead or bool(calls))
     )
 
     def _restarter(root: Path) -> bool:

@@ -13,6 +13,7 @@ from pathlib import Path
 import project_index
 import pytest
 import yaml
+from fakes import fake_like, ignoring_args
 from json_values import as_dict
 from mcp.types import CallToolResult, TextContent
 from project_index import DocMissingError, ProjectIndexError
@@ -50,7 +51,7 @@ class FakeProjectIndex:
 
             do_GET = do_POST = do_PATCH = do_PUT = do_DELETE = _reply
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -89,7 +90,7 @@ def _unused_port() -> int:
 
 def test_get_settings(fake_pi: Callable[..., FakeProjectIndex]) -> None:
     """応答の JSON をそのまま返却する。"""
-    payload = {"settingsPath": "/s.yaml", "sources": [], "version": "v1"}
+    payload: dict[str, object] = {"settingsPath": "/s.yaml", "sources": [], "version": "v1"}
     server = fake_pi({("GET", "/settings/sources"): [(200, payload)]})
     assert project_index.get_settings(server.port) == payload
 
@@ -106,7 +107,7 @@ def test_get_settings_when_timeout_given() -> None:
             self.send_response(200)
             self.end_headers()
 
-        def log_message(self, *args: object) -> None:
+        def log_message(self, format: str, *args: object) -> None:
             """記録を出さない。"""
 
     slow = ThreadingHTTPServer(("127.0.0.1", 0), SlowHandler)
@@ -136,7 +137,7 @@ def test_add_source(reply: Reply, expected: str, fake_pi: Callable[..., FakeProj
     server = fake_pi(
         {("GET", "/settings/sources"): [(200, {"version": "v1"})], ("POST", "/settings/sources"): [reply]}
     )
-    row = {"id": "w", "config": "/w/.mindstella/dev-docs.yaml"}
+    row: dict[str, object] = {"id": "w", "config": "/w/.mindstella/dev-docs.yaml"}
     # 実行
     result = project_index.add_source(server.port, row)
     # 検証
@@ -153,7 +154,7 @@ def test_add_source_version_conflict(fake_pi: Callable[..., FakeProjectIndex]) -
             ("POST", "/settings/sources"): [(409, {"current": "v2"}), (201, {"result": "added"})],
         }
     )
-    row = {"id": "w", "config": "/w/.mindstella/dev-docs.yaml"}
+    row: dict[str, object] = {"id": "w", "config": "/w/.mindstella/dev-docs.yaml"}
     # 実行
     result = project_index.add_source(server.port, row)
     # 検証
@@ -266,8 +267,8 @@ def test_delete_source_missing(fake_pi: Callable[..., FakeProjectIndex]) -> None
 @pytest.mark.parametrize(
     ("replies", "expected"),
     [
-        pytest.param([(409, {})], 409, id="conflict_twice"),
-        pytest.param([(500, {})], 500, id="server_error"),
+        pytest.param([(409, dict[str, object]())], 409, id="conflict_twice"),
+        pytest.param([(500, dict[str, object]())], 500, id="server_error"),
     ],
 )
 def test_delete_source_error(
@@ -472,7 +473,7 @@ def test_read_source_rows_error(tmp_path: Path, written_name: str, text: str) ->
 
 def _tool_result(text: str, *, is_error: bool) -> CallToolResult:
     """本文 1 つの MCP のツールの結果を作る。"""
-    return CallToolResult(content=[TextContent(type="text", text=text)], isError=is_error)
+    return CallToolResult(content=[TextContent(type="text", text=text)], is_error=is_error)
 
 
 # create の ID が既にある文書と重なったときの write_docs のエラーの本文
@@ -525,8 +526,8 @@ def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.M
     """書き込みと重なりを見分ける（正常系）。"""
     # 準備
     calls: list[tuple[str, dict[str, object]]] = []
-    operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
-    monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+    operations: list[dict[str, object]] = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
+    monkeypatch.setattr(project_index, "_call_tool", fake_like(project_index._call_tool)(lambda port, name, arguments: calls.append((name, arguments)) or result))
     # 実行
     outcome = project_index.write_docs(18786, "mindstella-x-1", tmp_path, operations)
     # 検証
@@ -545,7 +546,7 @@ def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.M
 def test_write_docs_error(text: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """重なりでないエラーは ProjectIndexError（異常系）。"""
     # 準備
-    monkeypatch.setattr(project_index, "_call_tool", lambda *args: _tool_result(text, is_error=True))
+    monkeypatch.setattr(project_index, "_call_tool", ignoring_args(lambda: _tool_result(text, is_error=True)))
     # 実行・検証
     with pytest.raises(ProjectIndexError, match=text.splitlines()[0][:20]):
         project_index.write_docs(18786, "mindstella-x-1", tmp_path, [{"op": "update", "id": "G-1", "expected_version": "v1", "set": {}}])
@@ -650,7 +651,7 @@ def test_check_direct_commit(
     """直コミットできるかを判定する（正常系）。"""
     # 準備
     calls: list[tuple[str, dict[str, object]]] = []
-    monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+    monkeypatch.setattr(project_index, "_call_tool", fake_like(project_index._call_tool)(lambda port, name, arguments: calls.append((name, arguments)) or result))
     # 実行
     reason = project_index.check_direct_commit(
         18786, "ext", tmp_path, ref="develop", doc_id="D1", version="v1", body="x"

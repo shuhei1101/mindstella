@@ -32,7 +32,7 @@ from kinds import SETTINGS_FILE, records_root
 from project_index import ProjectIndexError
 from server_context import ProcessStartReader, ResidentContext, TmuxCommandRunner
 from state import LaunchOptions, SessionState
-from store import is_dict, is_list, now_utc, workspace_lock
+from store import as_dict, as_list, is_dict, is_list, now_utc, workspace_lock
 
 logger = logging.getLogger("mindstella.sessions")
 
@@ -383,10 +383,11 @@ def _write_trust_keys(target: Path, key: str) -> None:
         data = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise ApiError(502, "trust", f"{target} を参照できません（{error}）") from error
-    if not isinstance(data, dict) or not isinstance(data.setdefault("projects", {}), dict):
+    projects = data.setdefault("projects", {}) if is_dict(data) else None
+    if not is_dict(projects):
         raise ApiError(502, "trust", f"{target} の最上位か projects がオブジェクトではありません")
-    row = data["projects"].setdefault(key, {})
-    if not isinstance(row, dict):
+    row = projects.setdefault(key, {})
+    if not is_dict(row):
         raise ApiError(502, "trust", f"{target} の projects.{key} がオブジェクトではありません")
     # 3 つとも既に true: 書き換えない
     if all(row.get(name) is True for name in TRUST_KEYS):
@@ -433,7 +434,7 @@ def validate_options(mcp_config: object, plugin_dirs: object) -> LaunchOptions:
             loaded = json.loads(manifest.read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
             raise ApiError(422, "plugin_dirs", f"{manifest} を読めません: {error}") from error
-        if not isinstance(loaded, dict):
+        if not is_dict(loaded):
             raise ApiError(422, "plugin_dirs", f"{manifest} が JSON のオブジェクトではありません")
     return LaunchOptions(mcp_config=config, plugin_dirs=dirs)
 
@@ -593,8 +594,8 @@ def screen_session_status(workspace_id: str, ctx: ResidentContext) -> dict[str, 
             "closed": False,
         }
     listed = list_sessions(workspace_id, ctx)
-    sessions = listed["sessions"]
-    entry = sessions[0] if sessions else None
+    sessions = as_list(listed["sessions"])
+    entry = as_dict(sessions[0]) if sessions else None
     warnings: list[str] = []
     try:
         row = project_index.find_workspace_row(ctx.pi_port, workspace_id)
@@ -1223,7 +1224,7 @@ def describe_workspace(ctx: ResidentContext, workspace_id: str) -> tuple[str, st
         return None
     folder = project_index.workspace_folder(row)
     loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
-    summary = loaded.get("summary") if isinstance(loaded, dict) else None
+    summary = loaded.get("summary") if is_dict(loaded) else None
     name = str(summary).strip() if summary else ""
     return (name or folder.name, ctx.previews.url_of(folder))
 
@@ -1264,8 +1265,10 @@ def _dead_reason(current: SessionState, tmux: TmuxCommandRunner, proc: ProcessSt
 def _read_flow(folder: Path) -> dict[str, str] | None:
     """ワークスペースの設定の進め方の文書を返却する。"""
     loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
-    flow = loaded.get("flow") if isinstance(loaded, dict) else None
-    return flow if isinstance(flow, dict) else None
+    flow = loaded.get("flow") if is_dict(loaded) else None
+    source = flow.get("source") if is_dict(flow) else None
+    doc = flow.get("doc") if is_dict(flow) else None
+    return {"source": source, "doc": doc} if isinstance(source, str) and isinstance(doc, str) else None
 
 
 def _write_mcp_config(root: Path, workspace_id: str, options: LaunchOptions | None) -> Path | None:
@@ -1379,8 +1382,8 @@ def _paste(tmux: TmuxCommandRunner, pane: str, text: str) -> None:
             )
 
 
-def _start_thread(body: Callable[[], None]) -> None:
-    """止める・再起動する処理を別のスレッドで走らせる。"""
+def _start_thread(body: Callable[[], object]) -> None:
+    """止める・再起動する処理を別のスレッドで走らせる（返却する値は使用しない）。"""
     threading.Thread(target=body, name="mindstella-stop", daemon=True).start()
 
 

@@ -6,6 +6,7 @@ import logging
 import os
 import shutil
 import threading
+from collections.abc import Mapping
 from pathlib import Path
 
 import change_detection
@@ -80,10 +81,10 @@ class WorkspaceLocks:
             return self._folders.setdefault(str(folder), threading.Lock())
 
 
-def check_flow(pi_port: int, flow: dict[str, str], folder: Path) -> None:
+def check_flow(pi_port: int, flow: Mapping[str, object], folder: Path) -> None:
     """進め方の文書を、配信元の scope・文書の一覧・文書の取得の 3 段階で確認する。"""
-    source_id = flow["source"]
-    doc_id = flow["doc"]
+    source_id = as_str(flow["source"])
+    doc_id = as_str(flow["doc"])
     row = find_source_row(_settings(pi_port), source_id)
     scope = row.get("scope") if row is not None else None
     read = scope.get("read") if is_dict(scope) else None
@@ -139,11 +140,12 @@ def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[
             # 記録がある: 開く前に今の形式へ移し替える
             if exists:
                 migration, source_files = _migrate(ctx, folder)
+            # 記録を作る前に README があったか（記録が無いときの巻き戻しで、利用者の README を削除しない）
+            readme_existed = (folder / README_FILE).exists()
             # 記録が無いときだけ、進め方の文書を確認してから記録を作る
             if not exists:
                 if flow is not None:
                     check_flow(ctx.pi_port, flow, folder)
-                readme_existed = (folder / README_FILE).exists()
                 try:
                     commands.run_init(folder, _default_settings(workspace_id, folder, flow))
                 except RootFolderExistsError as error:
@@ -401,7 +403,7 @@ def update_workspace(workspace_id: str, request: dict[str, object], ctx: Residen
         launch_changed, launch = _stage_launch(ctx, workspace_id, request)
         flow = request.get("flow")
         # 進め方の文書はプロセス全体の書き込みの鍵の外で確認する（project-index を呼ぶため）
-        if isinstance(flow, dict):
+        if is_dict(flow):
             check_flow(ctx.pi_port, flow, folder)
         with workspace_lock(folder, ctx.write_lock):
             changed = _write_settings(ctx, workspace_id, folder, request, launch_changed, launch)
@@ -422,23 +424,23 @@ def _check_update_request(request: dict[str, object]) -> None:
         raise ApiError(400, "body", f"知らないキーがあります: {', '.join(unknown)}")
     if "settings" in request:
         settings = request["settings"]
-        if not isinstance(settings, dict) or not settings:
+        if not is_dict(settings) or not settings:
             raise ApiError(400, "body", "settings は 1 つ以上のキーを持つオブジェクトにしてください")
     if "flow" in request:
         flow = request["flow"]
         if flow is not None and not (
-            isinstance(flow, dict)
+            is_dict(flow)
             and set(flow) == {"source", "doc"}
             and all(isinstance(value, str) and value for value in flow.values())
         ):
             raise ApiError(
                 400, "body", "flow は source・doc の文字列を持つオブジェクトか null にしてください"
             )
-    if "mcp_config" in request and not isinstance(request["mcp_config"], dict):
+    if "mcp_config" in request and not is_dict(request["mcp_config"]):
         raise ApiError(400, "body", "mcp_config はオブジェクトにしてください")
     if "plugin_dirs" in request:
         plugin_dirs = request["plugin_dirs"]
-        if not isinstance(plugin_dirs, list) or not all(
+        if not is_list(plugin_dirs) or not all(
             isinstance(value, str) for value in plugin_dirs
         ):
             raise ApiError(400, "body", "plugin_dirs は文字列の並びにしてください")
@@ -597,7 +599,7 @@ def list_workspaces(include_closed: bool, ctx: ResidentContext) -> dict[str, obj
     except ProjectIndexError as error:
         # グローバルの設定のファイルを参照できない: 空の並びと警告
         return {"workspaces": [], "warnings": [{"stage": "settings", "detail": error.detail}]}
-    by_id = {row.get("id"): row for row in rows if isinstance(row, dict)}
+    by_id = {row.get("id"): row for row in rows if is_dict(row)}
     listed: list[dict[str, object]] = []
     for workspace_id in state.read_ids(ctx.state_root):
         row = by_id.get(workspace_id)
@@ -629,7 +631,7 @@ def _file_row(
     except ProjectIndexError as error:
         return None, {"stage": "settings", "detail": error.detail}
     for row in rows:
-        if isinstance(row, dict) and row.get("id") == workspace_id:
+        if is_dict(row) and row.get("id") == workspace_id:
             return row, None
     return None, {
         "stage": "settings",
@@ -676,26 +678,28 @@ def _load_title(folder: Path) -> tuple[str | None, str | None]:
         # 読み込めないか YAML として壊れている: 題名を None にして理由を返却する
         reason = " ".join(str(error).split())
         return None, f"記録の設定を読めません: {path}（{reason}）"
-    title = data.get("title") if isinstance(data, dict) else None
+    title = data.get("title") if is_dict(data) else None
     return (title if isinstance(title, str) else None), None
 
 
 def _parse_request(
     request: object,
-) -> tuple[Path, dict[str, str] | None, dict[str, object] | None, list[str], list[str]]:
-    """本文から folder・flow・mcp_config・plugin_dirs・claude_md_imports を取り出す。構造が違えば 400。"""
-    if not isinstance(request, dict):
+) -> tuple[Path, dict[str, str] | None, object, object, list[str]]:
+    """本文から folder・flow・mcp_config・plugin_dirs・claude_md_imports を取り出す。構造が違えば 400。
+
+    mcp_config・plugin_dirs の構造は `sessions.validate_options` が確認する。
+    """
+    if not is_dict(request):
         raise ApiError(400, "body", "本文は JSON のオブジェクトにしてください")
     raw_folder = request.get("folder")
     if not isinstance(raw_folder, str) or not Path(raw_folder).is_absolute():
         raise ApiError(400, "body", "folder は絶対パスにしてください")
-    flow = request.get("flow")
-    if flow is not None and not (
-        isinstance(flow, dict)
-        and isinstance(flow.get("source"), str)
-        and isinstance(flow.get("doc"), str)
-    ):
+    raw_flow = request.get("flow")
+    source = raw_flow.get("source") if is_dict(raw_flow) else None
+    doc = raw_flow.get("doc") if is_dict(raw_flow) else None
+    if raw_flow is not None and not (isinstance(source, str) and isinstance(doc, str)):
         raise ApiError(400, "body", "flow は {source, doc} の文字列のオブジェクトにしてください")
+    flow = {"source": source, "doc": doc} if isinstance(source, str) and isinstance(doc, str) else None
     plugin_dirs = request.get("plugin_dirs")
     return (
         Path(raw_folder).resolve(),
@@ -710,7 +714,7 @@ def _parse_claude_md_imports(raw: object) -> list[str]:
     """claude_md_imports を取り出す。省略は空の並び。文字列の並びでないか / でも ~/ でも始まらない要素があれば 400。"""
     if raw is None:
         return []
-    if not isinstance(raw, list):
+    if not is_list(raw):
         raise ApiError(400, "claude_md_imports", f"{raw}: claude_md_imports はパスの並びにしてください")
     for path in raw:
         if not isinstance(path, str) or not path.startswith(("/", "~/")):
@@ -719,7 +723,7 @@ def _parse_claude_md_imports(raw: object) -> list[str]:
                 "claude_md_imports",
                 f"{path}: / で始まる絶対パスか ~/ で始まるパスにしてください",
             )
-    return raw
+    return [as_str(path) for path in raw]
 
 
 def _default_settings(

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import inject_session
 import pytest
+from fakes import ignoring_args
 
 # tmux の中のセッションの環境変数
 TMUX_ENVIRON = {
@@ -183,7 +184,7 @@ def test_build_session(
 ) -> None:
     """tmux の中と外で入れるキーを分ける（正常系）。"""
     # 準備（既定の設定のフォルダは読み込んだ時点のホームで決定するため、ホームと合わせて差し替える）
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/h")))
+    monkeypatch.setattr(Path, "home", ignoring_args(lambda: Path("/h")))
     monkeypatch.setattr(inject_session, "DEFAULT_CONFIG_DIR", Path("/h") / ".claude")
     # 実行
     result = inject_session.build_session("/w", environ, claude)
@@ -304,7 +305,7 @@ def test_process_started_at_when_missing(
 def test_build_session_when_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
     """Claude Code の session_id を claude_session_id に入れる（正常系）。"""
     # 準備
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/h")))
+    monkeypatch.setattr(Path, "home", ignoring_args(lambda: Path("/h")))
     monkeypatch.setattr(inject_session, "DEFAULT_CONFIG_DIR", Path("/h") / ".claude")
     # 実行
     result = inject_session.build_session("/w", {}, None, session_id="abc")
