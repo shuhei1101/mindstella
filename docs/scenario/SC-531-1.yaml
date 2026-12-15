@@ -67,9 +67,9 @@ scenarios:
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: ワークスペース
-    description: 指定したフォルダにワークスペースの記録があり、配信元の行と、状態のフォルダの追加の MCP・プラグインの記録が無い（削除した後に同じフォルダを指定した、または別の端末で作った記録を Git で取り込んだ）
+    description: 指定したフォルダにワークスペースの記録があり、配信元の行と、状態のフォルダの追加の MCP・プラグイン・追加のシステムプロンプトの記録が無い（削除した後に同じフォルダを指定した、または別の端末で作った記録を Git で取り込んだ）
   - name: 依頼
-    description: 進め方の文書・追加の MCP の定義・プラグインを指定する
+    description: 進め方の文書・追加の MCP の定義・プラグイン・追加のシステムプロンプトを指定する
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -82,9 +82,9 @@ scenarios:
       APP->>API: ワークスペースの作成を依頼する（POST /workspaces）
       API->>WSM: ワークスペースの作成を依頼する
       WSM->>WSM: 残っている記録をそのまま開く（今回の進め方の文書の指定は使わず、設定のまま）
-      WSM->>MGR: 状態のフォルダに追加の MCP・プラグインの記録があるかを問い合わせる
+      WSM->>MGR: 状態のフォルダに追加の MCP・プラグイン・追加のシステムプロンプトの記録があるかを問い合わせる
       MGR-->>WSM: 無い
-      WSM->>MGR: 今回の追加の MCP・プラグインの記録を依頼する
+      WSM->>MGR: 今回の追加の MCP・プラグイン・追加のシステムプロンプトの記録を依頼する
       WSM->>PI: 配信元に登録する
       PI-->>WSM: 登録した結果
       WSM->>WSM: 状態のフォルダのワークスペースの ID の一覧に追加する
@@ -92,7 +92,7 @@ scenarios:
     ```
   expected:
   - ワークスペースの記録と設定（ワークスペースの ID・進め方の文書）は変わっていない
-  - 状態のフォルダに、今回指定した追加の MCP・プラグインが記録されている
+  - 状態のフォルダに、今回指定した追加の MCP・プラグイン・追加のシステムプロンプトが記録されている
   - ワークスペースが再び配信元に登録され、状態のフォルダの ID の一覧にある
 - name: 正常シナリオ（ワークスペースが既に開いている）
   setup:
@@ -101,9 +101,9 @@ scenarios:
   - name: 常駐サーバー
     description: 起動している。project-index の接続先（`PROJECT_INDEX_PORT`）はテストの project-index を、状態のフォルダ（`XDG_STATE_HOME`）はテストごとの一時フォルダを指す。テストの project-index が返すグローバルの設定のファイルはテストごとの一時ファイルで、許可するフォルダ（`mindstella.allowed_dirs`）にテストごとの一時フォルダを持つ
   - name: ワークスペース
-    description: 指定したフォルダにワークスペースの記録と配信元の行があり、状態のフォルダの ID の一覧と、追加の MCP・プラグインの記録がある
+    description: 指定したフォルダにワークスペースの記録と配信元の行があり、状態のフォルダの ID の一覧と、追加の MCP・プラグイン・追加のシステムプロンプトの記録がある
   - name: 依頼
-    description: 記録と違う追加の MCP の定義・プラグインを指定する
+    description: 記録と違う追加の MCP の定義・プラグイン・追加のシステムプロンプトを指定する
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -118,7 +118,7 @@ scenarios:
     ```
   expected:
   - 記録・設定・状態のフォルダの記録・配信元の行は変わらず、外部のアプリが既にあるワークスペースの ID を受け取っている
-  - 作成の応答が、今回の追加の MCP・プラグインの指定を記録しなかったことを示している（外部のアプリは設定の書き換えで指定する。単一ユースケース『ワークスペースの設定を書き換えて再起動する』。D-341）
+  - 作成の応答が、今回の追加の MCP・プラグイン・追加のシステムプロンプトの指定を記録しなかったことを示している（外部のアプリは設定の書き換えで指定する。単一ユースケース『ワークスペースの設定を書き換えて再起動する』。D-341）
 - name: 正常シナリオ（クローズしたワークスペースのフォルダ）
   setup:
   - name: Mock
@@ -128,7 +128,7 @@ scenarios:
   - name: project-index
     description: テストごとに立てた project-index の配信元の行の単位の API が、グローバルの設定のファイル（一時ファイル）に行を書く
   - name: ワークスペース
-    description: '指定したフォルダにワークスペースの記録があり、配信元の行が `outside_read: false`（クローズ済み）。状態がクローズ待ちで、状態のフォルダに追加の MCP・プラグインの記録がある'
+    description: '指定したフォルダにワークスペースの記録があり、配信元の行が `outside_read: false`（クローズ済み）。状態がクローズ待ちで、状態のフォルダに追加の MCP・プラグイン・追加のシステムプロンプトの記録がある'
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -140,14 +140,14 @@ scenarios:
 
       APP->>API: ワークスペースの作成を依頼する（POST /workspaces）
       API->>WSM: ワークスペースの作成を依頼する
-      WSM->>WSM: 残っている記録をそのまま開く（状態のフォルダに記録があるので、今回の追加の MCP・プラグインの指定は使わない）
+      WSM->>WSM: 残っている記録をそのまま開く（状態のフォルダに記録があるので、今回の追加の MCP・プラグイン・追加のシステムプロンプトの指定は使わない）
       WSM->>PI: 配信元の行の outside_read を true に戻す
       PI-->>WSM: 変更した結果
       WSM->>MGR: クローズ待ちを解くよう依頼する
       API-->>APP: ワークスペースの ID と画面の URL
     ```
   expected:
-  - ワークスペースの記録・設定・状態のフォルダの追加の MCP とプラグインの記録は変わっていない
+  - ワークスペースの記録・設定・状態のフォルダの追加の MCP・プラグイン・追加のシステムプロンプトの記録は変わっていない
   - '配信元の行が `outside_read: true` に戻り、外部のアプリがワークスペースの ID を受け取っている'
   - 状態がクローズ待ちでない
 - name: 正常シナリオ（claude-balancer が無い端末）
@@ -578,11 +578,11 @@ scenarios:
 - name: 正常シナリオ（追加の MCP・プラグインの記録が無い）
   setup:
   - name: Mock
-    description: Claude Code のセッション（起動の引数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録する）
+    description: Claude Code のセッション（起動の引数と `--append-system-prompt-file` のファイルの中身を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録する）
   - name: 常駐サーバー
     description: 正常シナリオと同じ
   - name: ワークスペース
-    description: 状態のフォルダの ID の一覧にあり、追加の MCP・プラグインの記録（`launch.json`）が無いワークスペース
+    description: 状態のフォルダの ID の一覧にあり、追加の MCP・プラグイン・追加のシステムプロンプトの記録（`launch.json`）が無いワークスペース
   flow: |-
     ```mermaid
     sequenceDiagram
@@ -593,13 +593,14 @@ scenarios:
 
       APP->>API: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
       API->>MGR: MindStella のセッションの作成を依頼する
-      MGR->>MGR: 追加の MCP・プラグインの記録が無いので、指定なしで起動する
+      MGR->>MGR: 追加の MCP・プラグイン・追加のシステムプロンプトの記録が無いので、土台のシステムプロンプトだけで起動する
       CC->>MGR: SessionStart で登録する
       API-->>APP: MindStella のセッションの ID・画面の URL・記録が無いことの警告
     ```
   expected:
   - Mock のセッションが `--mcp-config`・`--plugin-dir` を受けずに起動している
-  - 外部のアプリが受け取った応答が、追加の MCP・プラグインの記録が無いことの警告を持つ
+  - 外部のアプリが受け取った応答が、追加の MCP・プラグイン・追加のシステムプロンプトの記録が無いことの警告を持つ
+  - Mock のセッションが受けた `--append-system-prompt-file` のファイルの中身が、土台のシステムプロンプトだけである
   test: test_normal_when_launch_record_missing
 - name: 正常シナリオ（前に切り替えたアカウントで開き直す）
   setup:
