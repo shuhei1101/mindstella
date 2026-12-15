@@ -646,7 +646,7 @@ def build_server(
         workspace: _WorkspaceArg,
         source: Annotated[str, Field(description="登録する文書の配信元の ID（project-index の端末の設定の sources[].id）")],
         ref: Annotated[str, Field(description="文書を取得するブランチ。本文の取得・見回り・直コミットの先をこのブランチに限る")],
-        path: Annotated[str, Field(description="配信元の直下からの文書のパス（.md か .html で終わる）")],
+        path: Annotated[str, Field(description="配信元の直下からの文書のパス（拡張子は問わない。Markdown・HTML でない文書は配信元の変換の結果を本文にする）")],
         session: _SessionArg = None,
     ) -> CallToolResult:
         try:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from external_source_fixtures import EXT_DOC_PATH, MakeExternalWorld, external_item
+from external_source_fixtures import EXT_BROKEN_PROMPT_PATH, EXT_DOC_PATH, EXT_PROMPT_PATH, MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_list, as_str, as_str_or_none
 
 from .fixture_types import (
@@ -427,3 +427,25 @@ def test_normal_when_external_unchecked(make_external_world: MakeExternalWorld, 
     assert [(warning["kind"], warning["file"], warning["key"]) for warning in as_dicts(result.data["warnings"])] == [
         ("external_unchecked", ".mindstella/docs.yaml", "items[0].external")
     ]
+
+
+def test_normal_when_converted_external_doc(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """変換で表示する外部の資料は `content` の置き換えで直コミットの可否を確認し、変換に失敗する資料は `external_without_body` の警告にする（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1", EXT_PROMPT_PATH), external_item("A-2", EXT_BROKEN_PROMPT_PATH))
+    conversion_error = as_dict(world.fetch_doc(EXT_BROKEN_PROMPT_PATH)["conversionError"])
+    # 実行
+    result = world.server.call("check", workspace=str(root))
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert (result.data["ok"], result.data["problems"]) == (True, [])
+    warnings = as_dicts(result.data["warnings"])
+    found = [warning for warning in warnings if warning["key"] in ("items[0].external", "items[1].external")]
+    assert [(warning["kind"], warning["file"], warning["key"]) for warning in found] == [
+        ("external_without_body", ".mindstella/docs.yaml", "items[1].external")
+    ]
+    detail = as_str(found[0]["detail"])
+    assert "A-2" in detail
+    assert as_str(conversion_error["detail"]) in detail

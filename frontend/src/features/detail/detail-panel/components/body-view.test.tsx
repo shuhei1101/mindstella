@@ -304,4 +304,20 @@ describe("BodyView", () => {
     // 検証
     await waitFor(() => expect(container.querySelector<HTMLIFrameElement>("[data-body-view] iframe")?.srcdoc).toContain('data-line="1"'));
   });
+
+  // 変換で表示する外部の資料は、記録の取得の external_docs の本文を Markdown として描く（正常系）
+  test("body_view_when_converted_external", async () => {
+    // 準備
+    const mount = spyMount();
+    stubRecords({
+      docs: [{ id: "A-1", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } }],
+      external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } },
+    });
+    // 実行
+    const { container } = renderRoute("/?tab=docs&id=A-1");
+    // 検証
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].markdown).toBe("# プロンプト 1\n"));
+    expect(container.querySelector("[data-body-view] iframe")).toBeNull();
+    mount.mockRestore();
+  });
 });

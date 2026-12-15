@@ -10,8 +10,11 @@ import yaml
 from external_source_fixtures import (
     DEVELOP,
     EXT_BODY,
+    EXT_DATA_PATH,
     EXT_DOC_NAME,
     EXT_DOC_PATH,
+    EXT_PROMPT_NAME,
+    EXT_PROMPT_PATH,
     EXT_SOURCE,
     FEATURE,
     MakeExternalWorld,
@@ -157,7 +160,7 @@ def _external_source(_root: Path) -> str:
     [
         pytest.param(workspace_id_of, EXT_DOC_PATH, "source", id="own_source"),
         pytest.param(_external_source, "../secret.md", "path", id="parent_path"),
-        pytest.param(_external_source, "src/a.py", "path", id="not_document"),
+        pytest.param(_external_source, "/content/scripts/s1.mark.md", "path", id="absolute_path"),
     ],
 )
 def test_error_when_invalid_argument(
@@ -168,7 +171,7 @@ def test_error_when_invalid_argument(
     path: str,
     argument: str,
 ) -> None:
-    """ワークスペース自身の配信元と、`..` を持つパスと、`.md`・`.html` 以外で終わるパスを断る（異常系）。"""
+    """ワークスペース自身の配信元と、`..` を持つパスと、`/` で始まるパスを断る（異常系）。"""
     # 準備
     world = make_external_world()
     w1 = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "資料の本文\n"}, name="w1")
@@ -179,4 +182,43 @@ def test_error_when_invalid_argument(
     # 検証
     assert result.is_error is True
     assert f"引数の誤り: {argument}" in result.text
+    assert _docs_bytes(w1) == before
+
+
+def test_normal_when_converted_doc(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """本文を持たず変換の結果を持つ YAML の文書も登録し、直コミットの可否を `content` の置き換えで確認する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    w1 = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "資料の本文\n"}, name="w1")
+    head_before = world.source.head(DEVELOP)
+    file_before = world.file_bytes(EXT_PROMPT_PATH)
+    # 実行
+    result = world.server.call("register_external_doc", workspace=str(w1), source=EXT_SOURCE, ref=DEVELOP, path=EXT_PROMPT_PATH)
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert (result.data["id"], result.data["registered"], result.data["committable"], result.data["uncommittable"]) == ("A-2", True, True, None)
+    row = next(item for item in _docs(w1) if item["id"] == "A-2")
+    assert row == {
+        "id": "A-2",
+        "title": EXT_PROMPT_NAME,
+        "doc_type": "文書",
+        "status": "下書き",
+        "external": {"source": EXT_SOURCE, "ref": DEVELOP, "path": EXT_PROMPT_PATH},
+    }
+    assert world.source.head(DEVELOP) == head_before
+    assert world.file_bytes(EXT_PROMPT_PATH) == file_before
+
+
+def test_error_when_doc_without_body(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """本文も変換の結果も持たない文書は登録しない（異常系）。"""
+    # 準備
+    world = make_external_world()
+    w1 = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "資料の本文\n"}, name="w1")
+    before = _docs_bytes(w1)
+    # 実行
+    result = world.server.call("register_external_doc", workspace=str(w1), source=EXT_SOURCE, ref=DEVELOP, path=EXT_DATA_PATH)
+    # 検証
+    assert result.is_error is True
+    assert EXT_DATA_PATH in result.text
     assert _docs_bytes(w1) == before

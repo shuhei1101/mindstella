@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { DocCards, type DocCardsProps } from "@/features/docs/docs/components/doc-cards";
 import { sampleRecordLookup } from "@/testing/record-lookup";
-import type { Item } from "@/shared/core/records";
+import type { ExternalDocState, Item } from "@/shared/core/records";
 
 const DOCS: Item[] = [
   { id: "A-1", title: "古い資料", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00" },
@@ -82,5 +82,16 @@ describe("DocCards favorites", () => {
     const card = container.querySelector<HTMLElement>("[data-card='A-4']");
     expect(card).toHaveTextContent("外部");
     expect(card).toHaveTextContent("HTML");
+  });
+
+  // 変換で表示する外部の資料のカードは、取得した状態の本文の形式で MD を出す（正常系）
+  test("doc_cards_when_converted_external", () => {
+    // 準備
+    const external: Item = { id: "A-4", title: "プロンプト 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } };
+    const externalDocs: Record<string, ExternalDocState> = { "A-4": { status: "ok", missing: null, body: "# プロンプト 1", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } };
+    // 実行
+    const { container } = render(<DocCards {...props({ docs: [external], externalDocs })} />);
+    // 検証
+    expect(container.querySelector<HTMLElement>("[data-card='A-4']")).toHaveTextContent("MD");
   });
 });

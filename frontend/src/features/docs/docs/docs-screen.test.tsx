@@ -66,4 +66,19 @@ describe("DocsScreen", () => {
     expect(row).toHaveTextContent("外部");
     expect(screen.queryByRole("cell", { name: "後の資料" })).not.toBeInTheDocument();
   });
+
+  // 変換で表示する外部の資料は、表の形式の列が MD（正常系）
+  test("docs_screen_when_converted_external", async () => {
+    // 準備（前のテストが保存した形式の絞り込みを外す）
+    sessionStorage.clear();
+    stubRecords({
+      docs: [...DOCS, { id: "A-4", title: "プロンプト 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } }],
+      external_docs: { "A-4": { status: "ok", missing: null, body: "# プロンプト 1", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } },
+    });
+    // 実行
+    renderRoute("/?tab=docs&view=table");
+    // 検証
+    const row = (await screen.findByRole("cell", { name: "プロンプト 1" })).closest("tr");
+    expect(row).toHaveTextContent("MD");
+  });
 });

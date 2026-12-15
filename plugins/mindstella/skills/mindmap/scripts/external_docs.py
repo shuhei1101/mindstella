@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Literal
+from typing import Literal, cast
 
 import project_index
 from checker import find_referrers
@@ -40,6 +40,7 @@ from store import (
     require_workspace,
     save_change,
 )
+from store import body_format as path_body_format
 from workspace_id import workspace_id_of
 
 logger = logging.getLogger("mindstella.external_docs")
@@ -50,8 +51,8 @@ EXTERNAL_WATCH_INTERVAL_SEC = 10.0
 # 見回る間隔の秒数を上書きする環境変数の名前
 EXTERNAL_WATCH_INTERVAL_ENV = "MINDSTELLA_EXTERNAL_WATCH_INTERVAL"
 
-# 登録できる外部の文書のパスの拡張子
-EXTERNAL_DOC_SUFFIXES = (".md", ".html")
+# content を持たない変換の文書の、直コミットできない理由
+CONVERTED_UNCOMMITTABLE = "変換で表示する文書のうち、1 ファイル 1 文書の YAML でない文書は直コミットできません"
 
 # 見回りのスレッドが、依頼を待ちながら停止のマーカーを確認する間隔の秒数
 _STOP_POLL_SEC = 0.5
@@ -61,7 +62,10 @@ _REGISTERED_KIND = "文書"
 _REGISTERED_STATUS = status_with("docs", "initial")
 
 # 取得の結果の状態
-type _ExternalStatus = Literal["ok", "missing", "unreachable"]
+type _ExternalStatus = Literal["ok", "missing", "no_body", "unreachable"]
+
+# 本文の形式（Markdown・HTML の本文か、配信元の変換の結果の Markdown か）
+type _BodyFormat = Literal["markdown", "html", "converted"]
 
 # 見つからないもの（配信元・ブランチ・文書）
 type _MissingKind = Literal["source", "ref", "doc"]
@@ -94,9 +98,9 @@ class ExternalResult:
     status: _ExternalStatus
     # `missing` のとき見つからないもの
     missing: _MissingKind | None = None
-    # 取得した本文の原文
+    # 取得した本文の原文（`body_format` が `converted` のときは配信元の変換の結果の Markdown）
     body: str | None = None
-    # `.html` の文書のとき、行のマーカーを追加した HTML
+    # `body_format` が `html` のとき、行のマーカーを追加した HTML
     marked_body: str | None = None
     # 直コミットできない理由（project-index の write_docs のエラーの本文）。できれば None
     uncommittable: str | None = None
@@ -106,6 +110,10 @@ class ExternalResult:
     name: str | None = None
     # 取得できなかった理由
     error: str | None = None
+    # 本文の形式。`ok` のときだけ値を持つ
+    body_format: _BodyFormat | None = None
+    # `no_body` のとき、配信元の変換が失敗した理由
+    conversion_error: str | None = None
 
     def to_record(self) -> dict[str, object]:
         """記録の取得の `external_docs.{ID}` の値にする。"""
@@ -113,7 +121,9 @@ class ExternalResult:
             "status": self.status,
             "missing": self.missing,
             "body": self.body,
+            "body_format": self.body_format,
             "marked_body": self.marked_body,
+            "conversion_error": self.conversion_error,
             "uncommittable": self.uncommittable,
         }
 
@@ -272,10 +282,23 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
         return ExternalResult(status="missing", missing=error.missing, error=str(error))
     except ProjectIndexError as error:
         return ExternalResult(status="unreachable", error=error.detail)
-    body = doc.get("body")
-    # 本文を持たない文書
-    if not isinstance(body, str):
-        return ExternalResult(status="ok", body=None, doc_id=_str_or_none(doc.get("id")))
+    # 本文と本文の形式（本文が無ければ配信元の変換の結果）
+    raw_body = doc.get("body")
+    converted = doc.get("markdown")
+    if isinstance(raw_body, str):
+        body = raw_body
+        body_format: _BodyFormat = "html" if path_body_format(ref.path) == "html" else "markdown"
+    elif isinstance(converted, str):
+        body = converted
+        body_format = "converted"
+    else:
+        # 本文も変換の結果も持たない
+        conversion_error = _conversion_reason(doc.get("conversionError"))
+        return ExternalResult(
+            status="no_body",
+            conversion_error=conversion_error,
+            error=str(ExternalDocWithoutBodyError(ref.path, conversion_error)),
+        )
     # 文書の一覧の行（直コミットに使用するバージョンは一覧だけが持つ）
     try:
         rows = project_index.list_docs(port, ref.source, ref=ref.ref)
@@ -290,17 +313,27 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
         return ExternalResult(status="missing", missing="doc", error=f"文書の一覧にありません: {ref.path}")
     doc_id = _str_or_none(row.get("id"))
     version = _str_or_none(row.get("version"))
-    # 直コミットの可否
+    # 直コミットの可否（変換の文書はファイルの中身の置き換えで確認する）
+    content = doc.get("content")
     try:
-        uncommittable = project_index.check_direct_commit(
-            port, ref.source, cwd, ref=ref.ref, doc_id=doc_id or "", version=version or "", body=body
-        )
+        if body_format != "converted":
+            uncommittable = project_index.check_direct_commit(
+                port, ref.source, cwd, ref=ref.ref, doc_id=doc_id or "", version=version or "", body=body
+            )
+        elif isinstance(content, str):
+            uncommittable = project_index.check_direct_commit(
+                port, ref.source, cwd, ref=ref.ref, doc_id=doc_id or "", version=version or "", content=content
+            )
+        else:
+            # 1 ファイル 1 文書の YAML でない: 置き換えられない
+            uncommittable = CONVERTED_UNCOMMITTABLE
     except ProjectIndexError as error:
         return ExternalResult(status="unreachable", error=error.detail)
     return ExternalResult(
         status="ok",
         body=body,
-        marked_body=mark_lines(body) if ref.path.endswith(".html") else None,
+        body_format=body_format,
+        marked_body=mark_lines(body) if body_format == "html" else None,
         uncommittable=uncommittable,
         doc_id=doc_id,
         version=version,
@@ -360,6 +393,7 @@ def external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, obje
         "doc_id": result.doc_id,
         "version": result.version,
         "body": result.body,
+        "body_format": result.body_format,
         "uncommittable": result.uncommittable,
         "error": result.error,
     }
@@ -388,6 +422,17 @@ def check_external(
             # 文書・ブランチ・配信元が無い: 問題
             problems.append(
                 Problem(kind="missing_external", file=docs_file, id=item_id, key=key, detail=result.error or "")
+            )
+        elif result.status == "no_body":
+            # 本文も変換の結果も持たない: 表示できない警告
+            reason = result.conversion_error or "本文も変換の結果も持ちません"
+            warnings.append(
+                {
+                    "kind": "external_without_body",
+                    "file": docs_file,
+                    "key": key,
+                    "detail": f"{item_id}: 本文を表示できません: {reason}",
+                }
             )
         elif result.status == "unreachable":
             # 配信元に届かない: 確認できなかった警告
@@ -437,8 +482,8 @@ def register_external_doc(
         raise ExternalDocNotFoundError(missing, {"source": source, "ref": ref, "doc": path}[missing])
     if result.status == "unreachable":
         raise ProjectIndexUnavailableError(result.error or "")
-    if not isinstance(result.body, str):
-        raise ExternalDocWithoutBodyError(path)
+    if result.status == "no_body":
+        raise ExternalDocWithoutBodyError(path, result.conversion_error)
     # 3. 鍵の中で、同じ外部の文書が無ければ行を追加する
     with lock():
         workspace = load_workspace(root)
@@ -495,13 +540,34 @@ def unregister_external_doc(root: Path, *, item_id: str) -> dict[str, object]:
 
 
 def _check_external_path(path: str) -> None:
-    """外部の文書のパスが、配信元の直下からの `.md`・`.html` の相対パスかを確認する。"""
+    """外部の文書のパスが、配信元の直下からの相対パスかを確認する。"""
     parts = path.split("/")
-    # 空・絶対パス・`..` の区切りを持つ・拡張子が合わない
-    if not path or path.startswith("/") or ".." in parts or not path.endswith(EXTERNAL_DOC_SUFFIXES):
-        raise ArgumentError(
-            "path", f"配信元の直下からの {'・'.join(EXTERNAL_DOC_SUFFIXES)} の文書のパスを渡してください"
-        )
+    # 空・絶対パス・`..` の区切りを持つ
+    if not path or path.startswith("/") or ".." in parts:
+        raise ArgumentError("path", "配信元の直下からの文書のパスを渡してください")
+
+
+def _conversion_reason(value: object) -> str | None:
+    """文書の取得の conversionError から、位置と detail をつないだ変換の失敗の理由を組み立てる。"""
+    # オブジェクトでないか detail が文字列でない: 理由は無い
+    if not isinstance(value, dict):
+        return None
+    error = cast("dict[str, object]", value)
+    detail = error.get("detail")
+    if not isinstance(detail, str):
+        return None
+    # 位置（ファイル・行・列）を持つ分だけ前に付ける
+    position = ""
+    file = error.get("file")
+    if isinstance(file, str):
+        position = file
+        line = error.get("line")
+        if isinstance(line, int) and not isinstance(line, bool):
+            position += f":{line}"
+            column = error.get("column")
+            if isinstance(column, int) and not isinstance(column, bool):
+                position += f":{column}"
+    return f"{position}: {detail}" if position else detail
 
 
 def _str_or_none(value: object) -> str | None:

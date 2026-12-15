@@ -88,7 +88,7 @@ steps:
   - name: ほかの配信元の文書を資料として登録・登録の解除をする
     when: 利用者がほかの project-index の配信元の文書を資料にする・資料から外すよう頼んだ
     body: |-
-      登録は `register_external_doc` に配信元の ID（`source`）・ブランチ（`ref`）・配信元の直下からの文書のパス（`path`。`.md` か `.html` で終わる）を指定する。本文はワークスペースに置かず、`write_docs` で資料を追加しない。
+      登録は `register_external_doc` に配信元の ID（`source`）・ブランチ（`ref`）・配信元の直下からの文書のパス（`path`。拡張子は問わない。Markdown・HTML でない文書は配信元の変換の結果を本文にする）を指定する。本文はワークスペースに置かず、`write_docs` で資料を追加しない。
       同じ文書を登録し直しても資料は増えず、登録済みの資料の ID を返却する。
       返却の `committable` が偽の資料は、コメントを受けても AI が修正できない。`uncommittable` の理由を会話ログに残す。
       登録した資料の `title`・`status`・`tags`・`related` は、ほかの資料と同じく `write_docs` で修正する。`external` は書き換えない。

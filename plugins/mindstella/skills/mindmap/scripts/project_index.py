@@ -296,9 +296,25 @@ def branch_heads(port: int, source: str) -> dict[str, str]:
 
 
 def check_direct_commit(
-    port: int, source: str, cwd: Path, *, ref: str, doc_id: str, version: str, body: str
+    port: int,
+    source: str,
+    cwd: Path,
+    *,
+    ref: str,
+    doc_id: str,
+    version: str,
+    body: str | None = None,
+    content: str | None = None,
 ) -> str | None:
-    """同じ本文を記載する write_docs を dry_run で呼び、直コミットできれば None、できなければ断った理由を返却する。"""
+    """同じ本文（`body`）か同じファイルの中身（`content`）を記載する write_docs を dry_run で呼び、直コミットできれば None、できなければ断った理由を返却する。"""
+    # body と content のちょうど 1 つで操作を決める
+    if (body is None) == (content is None):
+        raise ValueError("body と content のうちちょうど 1 つを指定してください")
+    operation: dict[str, object] = (
+        {"op": "update", "id": doc_id, "expected_version": version, "set": {"@body": body}}
+        if body is not None
+        else {"op": "replace", "id": doc_id, "expected_version": version, "content": content}
+    )
     result = _call_tool(
         port,
         "write_docs",
@@ -307,7 +323,7 @@ def check_direct_commit(
             "cwd": str(cwd),
             "dry_run": True,
             "commit": {"branch": ref, "message": _COMMIT_CHECK_MESSAGE},
-            "operations": [{"op": "update", "id": doc_id, "expected_version": version, "set": {"@body": body}}],
+            "operations": [operation],
         },
     )
     return _result_text(result) if result.is_error else None

@@ -120,22 +120,26 @@ functions:
     kind: 関数
     container: frontend/src/shared/core/records.ts
     usecase: 資料を読む
-    summary: 資料の形式を返却する。外部の資料は `external.path`、それ以外は `body` を `bodyFormatOf` に指定する（画面設計『資料』の形式の札・列・絞り込み）
+    summary: 資料の形式を返却する。外部の資料は取得した状態の `body_format`（`html` は `html`、`markdown`・`converted` は `md`）、状態が `body_format` を持たなければ `external.path` を、それ以外は `body` を `bodyFormatOf` に指定する（画面設計『資料』の形式の札・列・絞り込み）
     args:
       - name: item
         type: Item
         required: true
         description: 資料
+      - name: state
+        type: ExternalDocState | undefined
+        required: false
+        description: 外部の資料の取得した状態（記録の `external_docs[item.id]`）。記録を持たない呼び出し元は省く
     returns:
       type: "'md' | 'html' | null"
       description: 形式
     unit_tests:
       - name: test_doc_format_of
         case: 正常
-        summary: 外部の資料は配信元のパスで形式を決める
-        condition: '`parametrize`: `body: docs/A-1.html` / `external.path: docs/s.html` / `external.path: docs/s.mark.md`'
+        summary: 外部の資料は取得した本文の形式、無ければ配信元のパスで形式を決める
+        condition: '`parametrize`: `body: docs/A-1.html` / `external.path: docs/s.html` / `external.path: docs/s.mark.md` / `external.path: content/prompts/p1.yaml` と `body_format: converted` の状態 / `external.path: content/prompts/p1.yaml` と `no_body` の状態'
         mock: なし
-        expected: '`html` / `html` / `md`'
+        expected: '`html` / `html` / `md` / `md` / `null`'
   - name: bodyTextOf
     title: 資料の本文
     kind: 関数
@@ -190,6 +194,7 @@ notes:
   単体テスト: 同じフォルダの `records.test.ts` に置く（knowledge の規約『フォルダ構成』）
   種類の定義: '`Kind`・`KIND_KEYS`・`KIND_LABEL`・`kindOfId` と状態の並びは、モジュール構成『kinds』へ移す。`relationValidator` は `KIND_SPECS` の `relations[type]` が指せる種類で判定する。`Item` の `kind` のキーは `task_type`（タスク）・`doc_type`（資料）に、`RemovedItem.kind` の値は `Kind` にする（ER 図『ワークスペース』）'
   項目のファイルのパス: '`Item` に `file_path?: string`（項目を記録したファイルの絶対パス。記録の取得だけが持ち、配る書き出しの記録には無い）を加える（インターフェース定義『記録の取得』。#825）'
+  資料の形式の呼び出し元: '`docFormatOf` を呼ぶ元（『body-view』・『detail-header』・『preview-search』・『docs-screen』・『doc-cards』）は、記録の `external_docs?.[item.id]` を `state` に指定する（変換で表示する外部の資料はパスの拡張子で形式を決められない）'
 visibility: internal
 data_models:
   - name: Location
@@ -238,17 +243,23 @@ data_models:
     summary: '記録の取得の応答の `external_docs` の 1 件（インターフェース定義『記録の取得』）。`MindmapData.external_docs?: Record<string, ExternalDocState>`（資料の ID → 状態。前のバージョンの配信と配る書き出しは持たない）として持つ'
     properties:
       - name: status
-        type: "'ok' | 'missing' | 'unreachable'"
-        description: 取得できた / 文書が無い / 配信元につながらない（モックの `ExternalDocError` はこれに置き換えて削除する）
+        type: "'ok' | 'missing' | 'no_body' | 'unreachable'"
+        description: 取得できた / 文書が無い / 本文も変換の結果も持たない / 配信元につながらない（モックの `ExternalDocError` はこれに置き換えて削除する）
       - name: missing
         type: "'source' | 'ref' | 'doc' | null"
         description: '`missing` のときに無いもの'
       - name: body
         type: string | null
-        description: 本文の原文（`ok` のときだけ）
+        description: 本文の原文（`ok` のときだけ。`body_format` が `converted` のときは配信元の変換の結果の Markdown）
       - name: marked_body
         type: string | null
-        description: HTML の本文に原文の行のマーカーを追加したもの（`.html` の `ok` のときだけ）
+        description: HTML の本文に原文の行のマーカーを追加したもの（`body_format` が `html` の `ok` のときだけ）
       - name: uncommittable
         type: string | null
         description: AI が直コミットで修正できない理由。修正できれば `null`
+      - name: body_format
+        type: "'markdown' | 'html' | 'converted' | null"
+        description: 本文の形式（`ok` のときだけ）
+      - name: conversion_error
+        type: string | null
+        description: '`no_body` のときの配信元の変換の失敗の理由。ほかは `null`'
