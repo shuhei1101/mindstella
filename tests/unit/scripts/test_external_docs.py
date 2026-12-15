@@ -568,16 +568,45 @@ def test_fetch_external_when_converted_without_content(monkeypatch: pytest.Monke
     ("doc", "expected_conversion_error", "expected_error"),
     [
         pytest.param(
-            {"id": "D1", "body": None, "markdown": None, "conversionError": "exit 1"},
+            {
+                "id": "D1",
+                "body": None,
+                "markdown": None,
+                "conversionError": {"reason": "exit", "kind": "k", "detail": "exit 1"},
+            },
             "exit 1",
             "本文を持たない文書です: docs/a.md\n変換に失敗しました: exit 1",
             id="conversion_error",
+        ),
+        pytest.param(
+            {
+                "id": "D1",
+                "body": None,
+                "markdown": None,
+                "conversionError": {
+                    "reason": "exit",
+                    "kind": "k",
+                    "detail": "exit 1",
+                    "file": "p.yaml",
+                    "line": 3,
+                    "column": 5,
+                },
+            },
+            "p.yaml:3:5: exit 1",
+            "本文を持たない文書です: docs/a.md\n変換に失敗しました: p.yaml:3:5: exit 1",
+            id="conversion_error_with_position",
         ),
         pytest.param(
             {"id": "D1", "body": None, "markdown": None},
             None,
             "本文を持たない文書です: docs/a.md",
             id="no_conversion_error",
+        ),
+        pytest.param(
+            {"id": "D1", "body": None, "markdown": None, "conversionError": "x"},
+            None,
+            "本文を持たない文書です: docs/a.md",
+            id="conversion_error_not_object",
         ),
     ],
 )
