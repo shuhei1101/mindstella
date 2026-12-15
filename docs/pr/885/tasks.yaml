@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T13:14:25.373422+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T13:31:39.728013+00:00'
   - process: モック作成
     status: skipped
     reason: 画面を変えない。圧縮の後に注入する文書の指定は update_settings で書き換え、設定の画面での編集はスコープ外
