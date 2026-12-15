@@ -67,7 +67,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** claude-balancer が選んだアカウントで起動中。使用中のアカウントと「アカウント切り替え」を出す */
+/** claude-balancer が選んだアカウントで起動中。使用中のアカウントと「アカウント切り替え」「新規の会話で再起動」を出す */
 export const Default: Story = { beforeEach: () => { respond(); } };
 
 /** 指定したアカウントで起動中 */
@@ -117,6 +117,52 @@ export const Switched: Story = {
   },
 };
 
+/** 「新規の会話で再起動」を押した。前の会話を引き継がないことを確認ダイアログで問い、開いた直後はキャンセルにフォーカスを置く */
+export const NewConversationConfirm: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("alertdialog", { name: "新規の会話で再起動しますか" });
+    await expect(within(dialog).getByRole("button", { name: "キャンセル" })).toHaveFocus();
+  },
+};
+
+/** 確認ダイアログで「新規の会話で再起動」を押した。アカウントを変えずに新規の会話の指定で依頼し、起動中に戻るまで押したボタンを「再起動中」にする */
+export const NewConversationRestarting: Story = {
+  beforeEach: () => {
+    respond({ restart: () => { respond({ session: { ...RUNNING, status: "restarting" } }); return accepted(); } });
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
+    await expect(await canvas.findByRole("button", { name: "再起動中" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "アカウント切り替え" })).toBeDisabled();
+  },
+};
+
+/** 異常: 新規の会話での再起動を断られた（再起動の途中）。ボタンの下に理由を出す */
+export const NewConversationRejected: Story = {
+  beforeEach: () => {
+    respond({
+      restart: () =>
+        HttpResponse.json(
+          { type: "about:blank", title: "Conflict", status: 409, detail: "MindStella のセッションを再起動しています。起動中に戻ってから再起動してください", stage: "restarting" },
+          { status: 409, headers: { "Content-Type": "application/problem+json" } },
+        ),
+    });
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("再起動しています");
+  },
+};
+
 /** 異常: 切り替え先のアカウントが見つからない。入力欄の下に理由を出し、再起動しない */
 export const AccountMissing: Story = {
   beforeEach: () => { respond({ restart: notFound("~/.claude-missing") }); },
@@ -157,5 +203,5 @@ export const OverLimit: Story = {
   },
 };
 
-/** 空: MindStella のセッションを一度も作っていない。使用中のアカウントは「なし」で、切り替えは押せない */
+/** 空: MindStella のセッションを一度も作っていない。使用中のアカウントは「なし」で、切り替えと新規の会話での再起動は押せない */
 export const Empty: Story = { beforeEach: () => { respond({ session: { status: "none", account: null, specified_account: null }, records: recordsWithLinks(0, "") }); } };
