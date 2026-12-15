@@ -82,3 +82,9 @@ scope_out:
   - item: 自動の圧縮の後に共通の指示とワークスペースごとの指示を注入し直す
     reason: 要望に含まれない（別の open の Issue）
     plan: '#873'
+  - item: 結合テスト `test_create_workspace.py::test_error_when_host_not_local` が ConnectionResetError で間欠的に fail する
+    reason: この作業 PR が触れていない Host の拒否の経路の不安定なテストで、origin/develop でも単独 10 回で 2 回 fail する。要望に含まれない
+    plan: '#575'
+  - item: 結合テストの `test_error_when_no_account`（セッションの作成・再起動）と `test_error_when_switch_account_unavailable` が、claude-balancer の終了コードを参照できずに間欠的に fail する
+    reason: この作業 PR が触れていない起動待ちの経路の不安定なテストで、origin/develop でも単独 10 回で 1 回 fail する。要望に含まれない
+    plan: '#883'
