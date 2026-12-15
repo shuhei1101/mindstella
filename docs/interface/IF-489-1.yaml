@@ -333,7 +333,7 @@ constraints:
   - item: 変更の検知
     constraint: ワークスペースの配信を始めたときに、そのワークスペースの変更の検知（『変更の検知』）を始め、配信を止めるときに止める
   - item: 常駐サーバーの状態
-    constraint: 状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` に、ワークスペースの ID の一覧と、ワークスペースごとの MindStella のセッション・追加の MCP とプラグインを書く（ER 図『常駐サーバーの状態』）。Git の外に置き、設定と記録には入れない
+    constraint: 状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` に、ワークスペースの ID の一覧と、ワークスペースごとの MindStella のセッション・追加の MCP・プラグイン・追加のシステムプロンプトと、重ねたシステムプロンプトを書く（ER 図『常駐サーバーの状態』）。Git の外に置き、設定と記録には入れない
 refs:
   - LIB-489-12#
   - IF-540-1#
