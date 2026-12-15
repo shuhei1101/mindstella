@@ -56,13 +56,14 @@ print("起動できませんでした", file=sys.stderr)
 sys.exit(1)
 """
 
-# 自分のプロセスの ID を書き込み、待ち受けずに眠り続けるテストのスクリプト
+# 自分のプロセスの ID を書き込み、準備ができた 1 行を出して、待ち受けずに眠り続けるテストのスクリプト
 SLEEPING_SCRIPT = f"""
 import os
 import time
 
 with open(os.environ["{PID_FILE_ENV}"], "w", encoding="utf-8") as file:
     file.write(str(os.getpid()))
+print("ready", flush=True)
 time.sleep(60)
 """
 
