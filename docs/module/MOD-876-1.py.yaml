@@ -149,9 +149,9 @@ functions:
     process: |-
       1. `state_dir` を作り、空きポートを取る（`_free_port`）
       2. `[python, script]` を環境変数 `build_temp_environ(environ, state_dir, ポート, os.getpid())` で起動する（標準入力は `DEVNULL`、標準出力と標準エラーは `state_dir / LOG_FILE_NAME` へ追記）
-      3. 『ensure_server.py』の `START_POLL_SEC` ごとに状態の GET を送信し（`fetch_status`）、mindstella の状態が返却されたら `TempServer` を返却する
+      3. `ensure_server.START_POLL_SEC` ごとに状態の GET を送信し（`fetch_status`）、mindstella の状態が返却されたら `TempServer` を返却する
          - プロセスが先に終わった場合、`TempServerExitedError` を送出する
-         - `START_TIMEOUT_SEC` を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
+         - `ensure_server.START_TIMEOUT_SEC`（呼ぶたびにモジュールの属性を参照する）を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
     exceptions:
       - name: TempServerExitedError
         condition: 起動したプロセスが待ち受ける前に終わった
@@ -180,8 +180,8 @@ functions:
       - name: test_start_temp_server_when_timeout
         case: 異常
         summary: 上限まで応答しなければ止めて送出する
-        condition: '`START_TIMEOUT_SEC` を 0.5 に差し替え、`script` に待ち受けずに眠り続けるテストのスクリプトを指定する'
-        mock: '`START_TIMEOUT_SEC`（monkeypatch）'
+        condition: '`ensure_server.START_TIMEOUT_SEC` を 0.5 に差し替え、`script` に待ち受けずに眠り続けるテストのスクリプトを指定する'
+        mock: '`ensure_server.START_TIMEOUT_SEC`（monkeypatch。`temp_server` は名前を取り込まず、`ensure_server` の属性を参照する）'
         expected: '`TempServerStartTimeoutError` で、起動した子プロセスが終わっている'
         exception: '`START_TIMEOUT_SEC` までに状態の GET へ応答しない'
   - name: stop_temp_server
