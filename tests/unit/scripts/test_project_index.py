@@ -670,11 +670,12 @@ def test_check_direct_commit_when_content(monkeypatch: pytest.MonkeyPatch, tmp_p
     """content は replace の操作で確認する（正常系）。"""
     # 準備
     calls: list[tuple[str, dict[str, object]]] = []
-    monkeypatch.setattr(
-        project_index,
-        "_call_tool",
-        lambda port, name, arguments: calls.append((name, arguments)) or _tool_result("{}", is_error=False),
-    )
+
+    def _call_tool(port: int, name: str, arguments: dict[str, object]) -> CallToolResult:
+        calls.append((name, arguments))
+        return _tool_result("{}", is_error=False)
+
+    monkeypatch.setattr(project_index, "_call_tool", _call_tool)
     # 実行
     reason = project_index.check_direct_commit(
         18786, "ext", tmp_path, ref="develop", doc_id="D1", version="v1", content="id: D1"
@@ -700,7 +701,12 @@ def test_check_direct_commit_when_invalid_argument(
     """body と content のどちらか 1 つだけを受け付ける（異常系）。"""
     # 準備
     calls: list[str] = []
-    monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append(name))
+
+    def _call_tool(port: int, name: str, arguments: dict[str, object]) -> CallToolResult:
+        calls.append(name)
+        return _tool_result("{}", is_error=False)
+
+    monkeypatch.setattr(project_index, "_call_tool", _call_tool)
     # 実行・検証
     with pytest.raises(ValueError, match="body"):
         project_index.check_direct_commit(

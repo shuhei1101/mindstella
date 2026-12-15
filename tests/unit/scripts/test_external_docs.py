@@ -495,16 +495,15 @@ def _set_converted_doc(
     monkeypatch: pytest.MonkeyPatch, content: str | None, checks: list[dict[str, object]]
 ) -> None:
     """p.yaml を変換で表示する文書として返す get_doc・list_docs と、呼ばれた引数を記録する check_direct_commit を差し替える。"""
-    monkeypatch.setattr(
-        project_index,
-        "get_doc",
-        lambda port, source, doc_path, *, ref: {"id": "D1", "body": None, "markdown": "# x", "content": content},
-    )
-    monkeypatch.setattr(
-        project_index,
-        "list_docs",
-        lambda port, source, *, ref=None: [{"path": "p.yaml", "id": "D1", "version": "v1", "name": "プロンプト 1"}],
-    )
+
+    def _get_doc(port: int, source: str, doc_path: str, *, ref: str) -> dict[str, object]:
+        return {"id": "D1", "body": None, "markdown": "# x", "content": content}
+
+    def _list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[str, object]]:
+        return [{"path": "p.yaml", "id": "D1", "version": "v1", "name": "プロンプト 1"}]
+
+    monkeypatch.setattr(project_index, "get_doc", _get_doc)
+    monkeypatch.setattr(project_index, "list_docs", _list_docs)
 
     def _check(port: int, source: str, cwd: Path, **kwargs: object) -> str | None:
         checks.append(kwargs)
@@ -571,9 +570,21 @@ def test_fetch_external_when_no_body(
     """本文も変換の結果も持たなければ no_body にする（正常系）。"""
     # 準備
     calls: list[str] = []
-    monkeypatch.setattr(project_index, "get_doc", lambda port, source, doc_path, *, ref: doc)
-    monkeypatch.setattr(project_index, "list_docs", lambda port, source, *, ref=None: calls.append("list_docs") or [])
-    monkeypatch.setattr(project_index, "check_direct_commit", lambda *args, **kwargs: calls.append("check"))
+
+    def _get_doc(port: int, source: str, doc_path: str, *, ref: str) -> dict[str, object]:
+        return doc
+
+    def _list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[str, object]]:
+        calls.append("list_docs")
+        return []
+
+    def _check(*args: object, **kwargs: object) -> str | None:
+        calls.append("check")
+        return None
+
+    monkeypatch.setattr(project_index, "get_doc", _get_doc)
+    monkeypatch.setattr(project_index, "list_docs", _list_docs)
+    monkeypatch.setattr(project_index, "check_direct_commit", _check)
     # 実行
     result = external_docs.fetch_external(EXT_A, port=PI_PORT, cwd=tmp_path)
     # 検証
