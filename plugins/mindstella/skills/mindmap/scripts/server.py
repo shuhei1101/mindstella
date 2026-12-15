@@ -270,6 +270,14 @@ def main(
         logger.error("常駐サーバーを待ち受けられません: %s", error)  # noqa: TRY400
         return 1
 
+    # 隔てた起動で監視する起動元を決める（指定が誤っていれば待ち受けずに止まる）
+    try:
+        parent = startup.resolve_parent(source)
+    except startup.InvalidParentPidError as error:
+        listening.close()
+        logger.error("mindstella.startup.parent_pid_invalid value=%s", error.value)  # noqa: TRY400
+        return 1
+
     # 文字起こしの実装を環境変数で選ぶ（誤っていれば待ち受けずに止まる）
     try:
         transcriber = load_transcriber(source)
@@ -297,7 +305,9 @@ def main(
     previews = PreviewRegistry(
         write_lock,
         port=port,
-        external=load_external_access(source, public_host=home.public_host()),
+        external=load_external_access(
+            source, public_host=home.public_host(), skip_hooks=startup.is_isolated(source)
+        ),
         transcriber=transcriber,
         input_targets=InputTargets(
             state_root=state_root,
@@ -373,6 +383,9 @@ def main(
     startup.start_agent_flows_check(context)
     # 待ち受けと並行して、ID の一覧のワークスペースを配り始める
     startup.start_serve_registered(context)
+    # 隔てた起動: 起動元が止まったら常駐サーバーの停止と同じく終え始める
+    if parent is not None:
+        startup.start_parent_watch(parent, stop_watch, request_stop)
     # 外部の資料のブランチの先頭の commit を見回る（終えるときに止める）
     context.external_watch.start(stop_watch)
     logger.info(
@@ -561,14 +574,14 @@ def build_server(
 
     @server.tool(
         name="update_settings",
-        description="設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こし・mdmark の版）を書き換える",
+        description="設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こし・mdmark の版・圧縮の後に注入する文書）を書き換える",
     )
     def update_settings(
         workspace: _WorkspaceArg,
         settings: Annotated[
             dict[str, object],
             Field(
-                description="置き換える設定のキーと値。description・links・history_limit・display・transcription は null で消す"
+                description="置き換える設定のキーと値。description・links・history_limit・display・transcription・compact_docs は null で消す"
             ),
         ],
         session: _SessionArg = None,

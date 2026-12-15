@@ -1520,13 +1520,19 @@ def test_main_when_isolated(monkeypatch: pytest.MonkeyPatch, free_port: int) -> 
     _spy_stop_all(monkeypatch)
     monkeypatch.setattr(server, "PreviewRegistry", _RecordingRegistry)
     watched: list[tuple[startup.ParentTarget, Callable[[], None]]] = []
-    monkeypatch.setattr(
-        startup,
-        "start_parent_watch",
-        fake_like(startup.start_parent_watch)(
-            lambda target, stop, on_exit, **_kwargs: watched.append((target, on_exit)) or threading.Thread()
-        ),
-    )
+
+    def fake_start_parent_watch(
+        target: startup.ParentTarget,
+        stop: threading.Event,
+        on_exit: Callable[[], None],
+        *,
+        is_alive: Callable[[startup.ParentTarget], bool] = startup.is_parent_alive,
+    ) -> threading.Thread:
+        """監視の対象と止める関数を記録し、起動しないスレッドを返却する。"""
+        watched.append((target, on_exit))
+        return threading.Thread()
+
+    monkeypatch.setattr(startup, "start_parent_watch", fake_start_parent_watch)
     spy = _MainSpy(_FakeHttpServer())
     environ = {
         "MINDSTELLA_PORT": str(free_port),

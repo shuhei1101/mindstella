@@ -443,6 +443,8 @@ class ExternalAccess:
     start_hook: tuple[str, ...] = ()
     # 終了時のフックのコマンドと引数（空なら呼ばない）
     stop_hook: tuple[str, ...] = ()
+    # 真なら起動時・終了時のフックを呼ばずに記録する（隔てた起動）
+    skip_hooks: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -576,10 +578,9 @@ class PreviewRegistry:
                 detector.start()
                 self._detectors[key] = detector
             # 配り始めた直後に起動時のフックを呼び、終了を待たずに裏で見守る
-            if self._external.start_hook:
-                process = run_hook(
-                    self._external.start_hook, self._port, key.name, page_path(workspace_id)
-                )
+            command = self._hook_command("start", key)
+            if command:
+                process = run_hook(command, self._port, key.name, page_path(workspace_id))
                 watch_hook(process, self._hook_target("start", context))
             return url, True
 
@@ -600,8 +601,9 @@ class PreviewRegistry:
         """台帳から除外したワークスペースの変更の検知を止め、終了時のフックを呼ぶ（鍵の外で呼ぶ）。"""
         if detector is not None:
             detector.stop()
-        if self._external.stop_hook:
-            watch_hook(self._run_stop_hook(context), self._hook_target("stop", context))
+        command = self._hook_command("stop", context.root)
+        if command:
+            watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
 
     def context_of(self, workspace_id: str) -> ServeContext | None:
         """ワークスペースの ID で配信の文脈を引く。配っていなければ None。"""
@@ -671,8 +673,11 @@ class PreviewRegistry:
             detector = None if root is None else self._detectors.pop(root, None)
         if detector is not None:
             detector.stop()
-        if context is not None and self._external.stop_hook:
-            watch_hook(self._run_stop_hook(context), self._hook_target("stop", context))
+        if context is None:
+            return
+        command = self._hook_command("stop", context.root)
+        if command:
+            watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
 
     def stop_all(self) -> None:
         """配っているワークスペースごとに終了時のフックを呼び、台帳を空にする。2 回呼んでも 2 回目は何もしない。"""
@@ -686,18 +691,28 @@ class PreviewRegistry:
         for detector in detectors:
             detector.stop()
         # 全てのフックを起動してから、まとめて終了と失敗の通知の送信を待つ
-        if self._external.stop_hook:
-            hooks = [
-                (self._run_stop_hook(context), self._hook_target("stop", context))
-                for context in taken
-            ]
+        hooks: list[tuple[subprocess.Popen[bytes] | None, HookTarget]] = []
+        for context in taken:
+            command = self._hook_command("stop", context.root)
+            if command:
+                hooks.append((self._run_stop_hook(command, context), self._hook_target("stop", context)))
+        if hooks:
             wait_hooks(hooks)
 
-    def _run_stop_hook(self, context: ServeContext) -> subprocess.Popen[bytes] | None:
+    def _hook_command(self, kind: notify.HookKind, root: Path) -> tuple[str, ...]:
+        """種類のフックのコマンドを返却する。隔てた起動ではコマンドがあっても呼ばずに記録し、空を返却する。"""
+        command = self._external.start_hook if kind == "start" else self._external.stop_hook
+        # 隔てた起動: 本番のゲートウェイへ届かないよう、フックを呼ばずに記録する
+        if command and self._external.skip_hooks:
+            logger.info("mindstella.preview.hook_skipped kind=%s name=%s", kind, root.name)
+            return ()
+        return command
+
+    def _run_stop_hook(
+        self, command: tuple[str, ...], context: ServeContext
+    ) -> subprocess.Popen[bytes] | None:
         """そのワークスペースの終了時のフックを起動する（鍵の外で呼ぶ）。"""
-        return run_hook(
-            self._external.stop_hook, self._port, context.root.name, page_path(context.workspace_id)
-        )
+        return run_hook(command, self._port, context.root.name, page_path(context.workspace_id))
 
     def _hook_target(self, kind: notify.HookKind, context: ServeContext) -> HookTarget:
         """配信の文脈から、フックの対象と通知に使用する名前と URL を作る。"""
@@ -1174,7 +1189,7 @@ def check_origin(origin: str | None, port: int, *, allowed_hosts: frozenset[str]
 
 
 def load_external_access(
-    environ: Mapping[str, str], *, public_host: str | None = None
+    environ: Mapping[str, str], *, public_host: str | None = None, skip_hooks: bool = False
 ) -> ExternalAccess:
     """環境変数から許可するホスト名とフックを読み込み、公開 URL のホスト名も加えた `ExternalAccess` を返却する。"""
     allowed: set[str] = set()
@@ -1195,6 +1210,7 @@ def load_external_access(
         allowed_hosts=frozenset(allowed),
         start_hook=_split_hook(environ, START_HOOK_ENV),
         stop_hook=_split_hook(environ, STOP_HOOK_ENV),
+        skip_hooks=skip_hooks,
     )
 
 

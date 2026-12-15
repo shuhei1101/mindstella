@@ -1071,6 +1071,16 @@ files:
   related:
   - to: MOD-605-1
     type: implements
+- path: skills/mindmap/scripts/temp_server.py
+  name: 一時の常駐サーバーの起動と停止
+  description: 検証・反映作業のスクリプトが、本物のワークスペースと本番のゲートウェイから隔てた一時の常駐サーバーを起動し、終了・例外・シグナルのどれでも止める。反映作業のスクリプトから常駐サーバーを起動する手段を変更するときに参照する。
+  tags:
+  - topic:常駐
+  - topic:起動
+  - topic:反映作業
+  related:
+  - to: MOD-876-1
+    type: implements
 - path: skills/mindmap/scripts/staging.py
   name: 項目の書き換えの組み立て
   description: 項目の追加・更新と検討事項の案の書き換えを、書き込む前にメモリの上の並びへ適用し、変更履歴と通し番号とまとまりを更新する。ツールの処理・保存待ちの編集・コメントが共有する書き換えを変更するときに参照する。

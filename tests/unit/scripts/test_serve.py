@@ -3722,7 +3722,17 @@ def test_stop_all_when_hooks_skipped(
     # 準備
     calls = _record_hook_calls(monkeypatch)
     waited: list[list[tuple[subprocess.Popen[bytes] | None, serve.HookTarget]]] = []
-    monkeypatch.setattr(serve, "wait_hooks", lambda hooks, **_kwargs: waited.append(list(hooks)))
+
+    def fake_wait_hooks(
+        hooks: list[tuple[subprocess.Popen[bytes] | None, serve.HookTarget]],
+        *,
+        timeout: float = serve.HOOK_TIMEOUT_SEC,
+        send_timeout: float = 0.0,
+    ) -> None:
+        """待ったフックを記録する。"""
+        waited.append(list(hooks))
+
+    monkeypatch.setattr(serve, "wait_hooks", fake_wait_hooks)
     registry = make_registry(serve.ExternalAccess(start_hook=("start",), stop_hook=("stop",), skip_hooks=True))
     root = make_workspace(make_item("D-1"), name="first")
     caplog.set_level("INFO")

@@ -18,7 +18,7 @@ vars:
     type: string
     required: true
     description: 起動の契機
-    enum: [startup, resume]
+    enum: [startup, resume, compact]
     example: resume
   awaiting_threads:
     type: integer
@@ -147,6 +147,19 @@ vars:
       properties:
         content: {type: string, description: 決まりの内容}
         note: {type: string, description: 補足。無ければ null}
+  compact_docs:
+    type: array
+    required: true
+    description: 圧縮の後に注入する文書ごとの扱い（trigger が compact のときだけ要素を持つ）
+    example: [{path: docs/進め方.md, status: inlined, reason: null, body: 進め方の本文}]
+    items:
+      type: object
+      description: 文書 1 件
+      properties:
+        path: {type: string, description: 設定に記載したままのパス}
+        status: {type: string, description: 扱い, enum: [inlined, referenced, unreadable]}
+        reason: {type: string, description: 読み込めない理由。ほかは null}
+        body: {type: string, description: 本文。status が inlined のときだけ文字列}
 parts:
   - id: guide
     texts:
@@ -156,11 +169,17 @@ parts:
           記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローにあります。次は mindstella/startup を参照して先に進めます。
           手番を返す直前の commit（`hand_back: true`）は、利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにしてから呼びます。未着手・進行中のタスクが残っていると拒まれます。
           毎ターン手番を返す前に、ワークスペースの直下の CLAUDE.md（ローカルルール）を mindstella/record の工程「ローカルルールを保守する」のとおり見直し、決まりを追記・修正・削除します。
+  - id: compact-reread
+    when: "{{ trigger == 'compact' }}"
+    texts:
+      - lang: ja
+        text: |-
+          圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。
   - id: trigger
     texts:
       - lang: ja
         text: |-
-          {% if trigger == "startup" %}起動しました。{% else %}再開しました。{% endif %}取り込み待ちのコメントのスレッドは {{ awaiting_threads }} 件です。
+          {% if trigger == "startup" %}起動しました。{% elif trigger == "compact" %}圧縮しました。{% else %}再開しました。{% endif %}取り込み待ちのコメントのスレッドは {{ awaiting_threads }} 件です。
   - id: rules
     when: "{{ rules | length > 0 }}"
     texts:
@@ -238,3 +257,27 @@ parts:
       - lang: ja
         text: |-
           進め方の文書は、project-index の配信元 {{ flow.source }} の {{ flow.doc }} です。
+  - id: compact-docs
+    when: "{{ trigger == 'compact' and compact_docs | length > 0 }}"
+    texts:
+      - lang: ja
+        text: |-
+          {% for doc in compact_docs %}
+
+          {% if doc.status == "inlined" %}
+
+          ## {{ doc.path }}
+
+          {{ doc.body }}
+
+          {% elif doc.status == "referenced" %}
+
+          - {{ doc.path }}（長いため本文を入れていません。Read で参照してください）
+
+          {% else %}
+
+          - {{ doc.path }}（読み込めませんでした: {{ doc.reason }}）
+
+          {% endif %}
+
+          {% endfor %}

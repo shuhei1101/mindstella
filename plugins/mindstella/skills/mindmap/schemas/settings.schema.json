@@ -296,6 +296,16 @@
           }
         }
       }
+    },
+    "compact_docs": {
+      "type": "array",
+      "description": "圧縮の後に SessionStart のフックが注入文へ本文を入れる Markdown の文書のパスの並び。相対パスはワークスペースの直下から、絶対パスはそのまま指す。無いか空の並びなら文書を入れない",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "description": "文書のパス（1 字以上で改行を含まない）",
+        "pattern": "^[^\\n\\r]+$"
+      }
     }
   },
   "$defs": {

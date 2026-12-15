@@ -304,14 +304,26 @@ def test_load_compact_docs(tmp_path: Path) -> None:
     ]
 
 
+def _make_nothing(root: Path) -> None:
+    """読み込む文書を作らない。"""
+
+
+def _make_folder(root: Path) -> None:
+    """読み込む文書のパスにフォルダを作る。"""
+    (root / "docs" / "broken.md").mkdir()
+
+
+def _make_not_utf8(root: Path) -> None:
+    """読み込む文書を UTF-8 でないバイト列で作る。"""
+    (root / "docs" / "broken.md").write_bytes(b"\xff\xfe\xfa")
+
+
 @pytest.mark.parametrize(
     ("make_target", "reason"),
     [
-        pytest.param(lambda root: None, "FileNotFoundError", id="missing"),
-        pytest.param(lambda root: (root / "docs" / "broken.md").mkdir(), "IsADirectoryError", id="folder"),
-        pytest.param(
-            lambda root: (root / "docs" / "broken.md").write_bytes(b"\xff\xfe\xfa"), "UnicodeDecodeError", id="not_utf8"
-        ),
+        pytest.param(_make_nothing, "FileNotFoundError", id="missing"),
+        pytest.param(_make_folder, "IsADirectoryError", id="folder"),
+        pytest.param(_make_not_utf8, "UnicodeDecodeError", id="not_utf8"),
     ],
 )
 def test_load_compact_docs_when_unreadable(tmp_path: Path, make_target: Callable[[Path], object], reason: str) -> None:
