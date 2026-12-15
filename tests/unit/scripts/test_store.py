@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import os
 import re
 import stat
@@ -14,7 +15,9 @@ from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import TypedDict
 
+import checker
 import errors
+import kinds
 import migrator
 import payload_helpers
 import pytest
@@ -2323,3 +2326,118 @@ def test_unchecked_items() -> None:
     # 検証
     assert result == [first, second]
     assert result[0] is first
+
+
+def _check_rule_schemas(node: object) -> list[dict[str, object]]:
+    """スキーマの中の、`$comment` が `CHECK_RULE_COMMENT` の部分スキーマを全て集める。"""
+    found: list[dict[str, object]] = []
+    if isinstance(node, dict):
+        if node.get("$comment") == store.CHECK_RULE_COMMENT:
+            found.append(node)
+        for value in node.values():
+            found.extend(_check_rule_schemas(value))
+    if isinstance(node, list):
+        for value in node:
+            found.extend(_check_rule_schemas(value))
+    return found
+
+
+@pytest.mark.parametrize(
+    ("items", "expected"),
+    [
+        pytest.param(
+            [
+                {
+                    "id": "D-1",
+                    "status": "決定済み",
+                    "options": [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}],
+                }
+            ],
+            [("decision_state", "items[0].options")],
+            id="decided-without-adopted",
+        ),
+        pytest.param(
+            [{"id": "A-1", "related": [{"to": "A-2", "type": "parent"}]}, {"id": "A-2"}],
+            [],
+            id="related-type-not-allowed",
+        ),
+    ],
+)
+def test_validate_workspace_when_check_rule_schema(
+    items: list[dict[str, object]],
+    expected: list[tuple[str, str]],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+) -> None:
+    """点検と同じ決まりのスキーマの違反は、理由つきの問題 1 件だけにする（正常系）。"""
+    # 準備
+    root = make_workspace(*[make_item(str(item["id"]), **item) for item in items])
+    workspace = store.load_workspace(root)
+    # 実行
+    problems = store.validate_workspace(workspace)
+    # 検証
+    assert [(problem.kind, problem.key) for problem in problems] == expected
+
+
+def _related_items(make_item: MakeItem) -> list[dict[str, object]]:
+    """種類ごとに、`related[].type` を 4 つの種類それぞれにして D-3 を指す項目を作る。"""
+    types = ["depends_on", "parent", "for", "see_also"]
+    return [
+        make_item(f"{prefix}-{10 + index}", related=[{"to": "D-3", "type": relation}])
+        for prefix in ["D", "T", "R", "A", "G", "N", "L"]
+        for index, relation in enumerate(types)
+    ]
+
+
+def _schema_rejected_ids(workspace: store.Workspace) -> set[str]:
+    """各項目を 1 件だけの記録にして検証器へそのままかけ、違反になった項目の ID を返却する（書き込みの前の検査と同じ）。"""
+    validators = store.load_validators()
+    rejected: set[str] = set()
+    for kind, spec in kinds.KINDS.items():
+        for item in workspace.items[kind]:
+            if list(validators[spec.schema].iter_errors({"items": [item]})):
+                rejected.add(str(item["id"]))
+    return rejected
+
+
+def _check_rejected_ids(workspace: store.Workspace) -> set[str]:
+    """点検が `decision_state`・使えない関連の種類の `broken_ref` にした項目の ID を返却する。"""
+    return {
+        str(problem.id)
+        for problem in checker.check_workspace(workspace)
+        if problem.kind == "decision_state"
+        or (problem.kind == "broken_ref" and (problem.detail or "").startswith("使えない関連の種類"))
+    }
+
+
+def test_check_rule_schema_matches_check(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """書き込みの前の検査と点検が同じ記録を違反にする（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item(
+            "D-1",
+            status="決定済み",
+            options=[{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}],
+        ),
+        make_item("D-2", status="決定済み", options=[{"key": "A", "content": "案 A", "adopted": True}]),
+        make_item("D-3"),
+        *_related_items(make_item),
+    )
+    workspace = store.load_workspace(root)
+    # 実行
+    schema_rejected = _schema_rejected_ids(workspace)
+    check_rejected = _check_rejected_ids(workspace)
+    # 検証
+    assert "D-1" in schema_rejected
+    assert schema_rejected == check_rejected
+
+
+def test_decision_schema_adopted_status() -> None:
+    """スキーマの採用を求める状態が、採用で入る状態と同じ（正常系）。"""
+    # 準備
+    schema = json.loads((store.SCHEMA_DIR / "decisions.schema.json").read_text(encoding="utf-8"))
+    conditions = [node["if"] for node in _check_rule_schemas(schema) if "if" in node]
+    # 実行
+    statuses = [store.as_dict(store.as_dict(store.as_dict(condition)["properties"])["status"])["const"] for condition in conditions]
+    # 検証
+    assert statuses == [kinds.status_with("decisions", "adopted")]

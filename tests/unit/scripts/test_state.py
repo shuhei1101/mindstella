@@ -188,21 +188,52 @@ def test_update_session_concurrent(tmp_path: Path) -> None:
     assert final.responding is True
 
 
-def test_read_launch(tmp_path: Path) -> None:
-    """無ければ None、空の指定は空の LaunchOptions を返却する。"""
-    assert state.read_launch(tmp_path, WORKSPACE_ID) is None
-    state.write_launch(tmp_path, WORKSPACE_ID, LaunchOptions(mcp_config=None, plugin_dirs=[]))
-    assert state.read_launch(tmp_path, WORKSPACE_ID) == LaunchOptions(
-        mcp_config=None, plugin_dirs=[]
-    )
+def _write_launch_json(root: Path, content: dict[str, object] | None) -> None:
+    """`launch.json` に JSON をそのまま書き込む。`None` なら作らない。"""
+    if content is None:
+        return
+    folder = state.workspace_dir(root, WORKSPACE_ID)
+    folder.mkdir(parents=True)
+    (folder / state.LAUNCH_FILE).write_text(json.dumps(content), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        pytest.param(None, None, id="missing"),
+        pytest.param(
+            {"mcp_config": None, "plugin_dirs": []},
+            LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=[]),
+            id="without_system_prompt_files",
+        ),
+        pytest.param(
+            {"mcp_config": None, "plugin_dirs": [], "system_prompt_files": ["/a.md"]},
+            LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=["/a.md"]),
+            id="with_system_prompt_files",
+        ),
+    ],
+)
+def test_read_launch(tmp_path: Path, content: dict[str, object] | None, expected: LaunchOptions | None) -> None:
+    """無ければ None、空の指定は空の LaunchOptions を返却する（正常系）。"""
+    # 準備
+    _write_launch_json(tmp_path, content)
+    # 実行
+    result = state.read_launch(tmp_path, WORKSPACE_ID)
+    # 検証
+    assert result == expected
 
 
 def test_write_launch(tmp_path: Path) -> None:
-    """書き込んだものを読み込める。"""
+    """書き込んだものを読み込める（正常系）。"""
+    # 準備
     options = LaunchOptions(
-        mcp_config={"mcpServers": {"aituber": {"command": "a"}}}, plugin_dirs=["/p"]
+        mcp_config={"mcpServers": {"aituber": {"command": "a"}}},
+        plugin_dirs=["/p"],
+        system_prompt_files=["/s.md"],
     )
+    # 実行
     state.write_launch(tmp_path, WORKSPACE_ID, options)
+    # 検証
     assert state.read_launch(tmp_path, WORKSPACE_ID) == options
 
 
@@ -439,3 +470,15 @@ def test_append_reload_log_when_unwritable(tmp_path: Path) -> None:
     finally:
         path.parent.chmod(0o700)
         path.chmod(0o600)
+
+
+def test_write_system_prompt(tmp_path: Path) -> None:
+    """上書き保存すると後の本文だけが残る（正常系）。"""
+    # 準備
+    state.write_system_prompt(tmp_path, WORKSPACE_ID, "a")
+    # 実行
+    path = state.write_system_prompt(tmp_path, WORKSPACE_ID, "b")
+    # 検証
+    assert path == state.workspace_dir(tmp_path, WORKSPACE_ID) / "system-prompt.md"
+    assert path.read_text(encoding="utf-8") == "b"
+    assert sorted(entry.name for entry in path.parent.iterdir()) == ["system-prompt.md"]

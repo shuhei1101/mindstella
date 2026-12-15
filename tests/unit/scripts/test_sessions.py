@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -39,6 +40,9 @@ WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
 
 # fixture ctx が差し替える前の、まとめていない変更を読む本物の関数
 REAL_RUN_PENDING = commands.run_pending
+
+# fixture fixed_prompt_hash の重ねたシステムプロンプトの用意の偽が返却するハッシュ
+PROMPT_HASH = "h1"
 
 # 追加の MCP の定義
 MCP_CONFIG: dict[str, object] = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
@@ -243,6 +247,20 @@ def ctx(
     return SessionsContext(state_root=root, tmux=tmux, proc=FakeProc(tmux), row=row)
 
 
+@pytest.fixture
+def fixed_prompt_hash(monkeypatch: pytest.MonkeyPatch) -> None:
+    """重ねたシステムプロンプトの用意を、保存せずに PROMPT_HASH を返却する偽にする。"""
+    monkeypatch.setattr(
+        sessions,
+        "prepare_system_prompt",
+        lambda root, workspace_id, _options: (
+            state.workspace_dir(root, workspace_id) / "system-prompt.md",
+            PROMPT_HASH,
+        ),
+        raising=False,
+    )
+
+
 def _run_now(body: Callable[[], object]) -> None:
     """`sessions._start_thread` の代わりに、別のスレッドを立てずにその場で呼ぶ。"""
     body()
@@ -325,6 +343,8 @@ def test_new_session_id() -> None:
                 "f",
                 "--plugin-dir",
                 "p",
+                "--append-system-prompt-file",
+                "/s.md",
             ],
             id="balancer",
         ),
@@ -333,10 +353,17 @@ def test_new_session_id() -> None:
             None,
             None,
             None,
-            ["claude"],
+            ["claude", "--append-system-prompt-file", "/s.md"],
             id="no-balancer",
         ),
-        pytest.param(None, None, None, None, ["claude"], id="no-record"),
+        pytest.param(
+            None,
+            None,
+            None,
+            None,
+            ["claude", "--append-system-prompt-file", "/s.md"],
+            id="no-record",
+        ),
         pytest.param(
             None,
             None,
@@ -351,6 +378,8 @@ def test_new_session_id() -> None:
                 "/c",
                 "--",
                 "claude",
+                "--append-system-prompt-file",
+                "/s.md",
             ],
             id="balancer-account",
         ),
@@ -359,7 +388,7 @@ def test_new_session_id() -> None:
             None,
             None,
             "/c",
-            ["claude"],
+            ["claude", "--append-system-prompt-file", "/s.md"],
             id="no-balancer-account",
         ),
     ],
@@ -371,8 +400,13 @@ def test_build_command(
     config_dir: str | None,
     expected: list[str],
 ) -> None:
-    """claude-balancer の有無と指定で並びが変わる。"""
-    assert sessions.build_command(options, mcp_file, balancer, config_dir) == expected
+    """claude-balancer の有無と指定で並びが変わる（正常系）。"""
+    # 実行
+    command = sessions.build_command(
+        options, mcp_file, balancer, config_dir, system_prompt_file=Path("/s.md")
+    )
+    # 検証
+    assert command == expected
 
 
 @pytest.mark.parametrize(
@@ -428,34 +462,53 @@ def test_is_alive(
     assert _session(ctx).status == final_status
 
 
-def test_validate_options(tmp_path: Path) -> None:
+def test_validate_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """構造が合えば LaunchOptions を返却する（正常系）。"""
     # 準備
     plugin = tmp_path / "plugin"
     (plugin / ".claude-plugin").mkdir(parents=True)
     (plugin / ".claude-plugin" / "plugin.json").write_text('{"name": "aituber"}', encoding="utf-8")
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "p.md").write_text("追加の指示", encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
     # 実行
-    options = sessions.validate_options(MCP_CONFIG, [str(plugin)])
+    options = sessions.validate_options(MCP_CONFIG, [str(plugin)], ["~/p.md"])
     # 検証
-    assert options == LaunchOptions(mcp_config=MCP_CONFIG, plugin_dirs=[str(plugin)])
+    assert options == LaunchOptions(
+        mcp_config=MCP_CONFIG, plugin_dirs=[str(plugin)], system_prompt_files=[f"{home}/p.md"]
+    )
 
 
 @pytest.mark.parametrize(
-    ("mcp_config", "plugin_json", "stage"),
+    ("mcp_config", "plugin_json", "prompt", "stage", "detail"),
     [
         pytest.param(
             {"mcpServers": {"mindstella": {"command": "x"}}},
             '{"name": "p"}',
+            "指示".encode(),
             "mcp_config",
+            "mindstella",
             id="reserved",
         ),
-        pytest.param({"servers": {}}, '{"name": "p"}', "mcp_config", id="no-mcp-servers"),
-        pytest.param(None, None, "plugin_dirs", id="no-plugin-json"),
-        pytest.param(None, "{broken", "plugin_dirs", id="broken-plugin-json"),
+        pytest.param(
+            {"servers": {}}, '{"name": "p"}', "指示".encode(), "mcp_config", "mcpServers", id="no-mcp-servers"
+        ),
+        pytest.param(None, None, "指示".encode(), "plugin_dirs", "plugin.json", id="no-plugin-json"),
+        pytest.param(None, "{broken", "指示".encode(), "plugin_dirs", "plugin.json", id="broken-plugin-json"),
+        pytest.param(None, '{"name": "p"}', None, "system_prompt_files", "p.md", id="no-system-prompt-file"),
+        pytest.param(
+            None, '{"name": "p"}', b"\xff\xfe", "system_prompt_files", "p.md", id="system-prompt-not-utf8"
+        ),
     ],
 )
 def test_validate_options_error(
-    mcp_config: dict[str, object] | None, plugin_json: str | None, stage: str, tmp_path: Path
+    mcp_config: dict[str, object] | None,
+    plugin_json: str | None,
+    prompt: bytes | None,
+    stage: str,
+    detail: str,
+    tmp_path: Path,
 ) -> None:
     """読み込めない指定は ApiError 422（異常系）。"""
     # 準備
@@ -463,11 +516,14 @@ def test_validate_options_error(
     (plugin / ".claude-plugin").mkdir(parents=True)
     if plugin_json is not None:
         (plugin / ".claude-plugin" / "plugin.json").write_text(plugin_json, encoding="utf-8")
+    if prompt is not None:
+        (tmp_path / "p.md").write_bytes(prompt)
     # 実行・検証
     with pytest.raises(ApiError) as caught:
-        sessions.validate_options(mcp_config, [str(plugin)])
+        sessions.validate_options(mcp_config, [str(plugin)], [str(tmp_path / "p.md")])
     assert caught.value.status == 422
     assert caught.value.stage == stage
+    assert detail in caught.value.detail
 
 
 def test_create_session(ctx: SessionsContext, clock: FakeClock) -> None:
@@ -1199,7 +1255,9 @@ def test_advance_read_point_when_invalid(
 def test_build_command_when_resume() -> None:
     """resume_id があれば --resume を付ける（正常系）。"""
     # 実行
-    command = sessions.build_command(None, None, "balancer", None, resume_id="abc")
+    command = sessions.build_command(
+        None, None, "balancer", None, resume_id="abc", system_prompt_file=Path("/s.md")
+    )
     # 検証
     assert command == [
         "balancer",
@@ -1208,6 +1266,8 @@ def test_build_command_when_resume() -> None:
         "mindstella",
         "--",
         "claude",
+        "--append-system-prompt-file",
+        "/s.md",
         "--resume",
         "abc",
     ]
@@ -1224,16 +1284,20 @@ def _transcript(config_dir: Path, folder: Path, claude_session_id: str) -> Path:
 
 
 @pytest.mark.parametrize(
-    ("case", "expected"),
+    ("case", "recorded_hash", "expected"),
     [
-        pytest.param("recorded", "c1", id="recorded"),
-        pytest.param("missing", None, id="transcript-missing"),
-        pytest.param("no-id", None, id="no-claude-session-id"),
-        pytest.param("no-state", None, id="no-state"),
+        pytest.param("recorded", "h1", "c1", id="recorded"),
+        pytest.param("missing", "h1", None, id="transcript-missing"),
+        pytest.param("no-id", "h1", None, id="no-claude-session-id"),
+        pytest.param("no-state", "h1", None, id="no-state"),
+        pytest.param("recorded", "h0", None, id="hash-changed"),
+        pytest.param("recorded", None, None, id="hash-missing"),
     ],
 )
-def test_resume_id_for(case: str, expected: str | None, tmp_path: Path, folder: Path) -> None:
-    """会話の記録のファイルの有無で決定する（正常系）。"""
+def test_resume_id_for(
+    case: str, recorded_hash: str | None, expected: str | None, tmp_path: Path, folder: Path
+) -> None:
+    """会話の記録のファイルの有無とシステムプロンプトのハッシュで決定する（正常系）。"""
     # 準備
     config_dir = tmp_path / "config"
     if case != "missing":
@@ -1244,11 +1308,12 @@ def test_resume_id_for(case: str, expected: str | None, tmp_path: Path, folder: 
         started_at="2026-11-15T00:00:00+00:00",
         claude_session_id=None if case == "no-id" else "c1",
         claude_config_dir=str(config_dir),
+        system_prompt_hash=recorded_hash,
     )
     if case == "no-state":
         current = None
     # 実行・検証
-    assert sessions.resume_id_for(current, folder) == expected
+    assert sessions.resume_id_for(current, folder, system_prompt_hash="h1") == expected
 
 
 @pytest.mark.parametrize(
@@ -1287,13 +1352,19 @@ def test_check_launch_options(case: str, expected: str | None, tmp_path: Path) -
 
 
 def test_create_session_when_resume(
-    ctx: SessionsContext, clock: FakeClock, tmp_path: Path, folder: Path
+    ctx: SessionsContext, clock: FakeClock, tmp_path: Path, folder: Path, fixed_prompt_hash: None
 ) -> None:
     """停止済みの記録の会話を引き継ぐ（正常系）。"""
     # 準備
     config_dir = tmp_path / "config"
     _transcript(config_dir, folder, "c0")
-    _write_session(ctx, status="stopped", claude_session_id="c0", claude_config_dir=str(config_dir))
+    _write_session(
+        ctx,
+        status="stopped",
+        claude_session_id="c0",
+        claude_config_dir=str(config_dir),
+        system_prompt_hash=PROMPT_HASH,
+    )
     _register_on_sleep(ctx, clock)
     # 実行
     status, body = sessions.create_session(WORKSPACE_ID, None, ctx)
@@ -1431,14 +1502,18 @@ def _register_new_on_sleep(ctx: SessionsContext, clock: FakeClock, claude_sessio
 
 
 def test_restart_session(
-    restart_ctx: SessionsContext, clock: FakeClock, tmp_path: Path, folder: Path
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    tmp_path: Path,
+    folder: Path,
+    fixed_prompt_hash: None,
 ) -> None:
     """起動中を止めて --resume で再起動する（正常系）。"""
     # 準備
     ctx = restart_ctx
     config_dir = tmp_path / "config"
     _transcript(config_dir, folder, "c1")
-    _write_session(ctx, claude_config_dir=str(config_dir))
+    _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash=PROMPT_HASH)
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
@@ -1972,6 +2047,7 @@ def test_restart_session_when_account_switched(
     tmp_path: Path,
     folder: Path,
     monkeypatch: pytest.MonkeyPatch,
+    fixed_prompt_hash: None,
 ) -> None:
     """account と resume で --account と --resume が決定し、指定を書き換える（正常系）。"""
     # 準備
@@ -1981,7 +2057,7 @@ def test_restart_session_when_account_switched(
     _transcript(config_dir, folder, "c1")
     account_b = tmp_path / "account-b"
     account_b.mkdir()
-    _write_session(ctx, claude_config_dir=str(config_dir))
+    _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash=PROMPT_HASH)
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
@@ -2811,3 +2887,229 @@ def test_update_folder_trust_symlinked_folder(tmp_path: Path, account: Path) -> 
     # 検証
     projects = json.loads((account / ".claude.json").read_text(encoding="utf-8"))["projects"]
     assert projects == {str(real / "w"): TRUSTED}
+
+
+
+def _base_prompt_file(tmp_path: Path) -> Path:
+    """本文が `B` の 1 部品だけを持つ土台のプロンプトファイルを作る。"""
+    path = tmp_path / "base.yaml"
+    prompt: dict[str, object] = {
+        "id": "base",
+        "name": "土台",
+        "description": "テストの土台",
+        "kind": "agent",
+        "lang": "ja",
+        "parts": [{"id": "body", "texts": [{"lang": "ja", "text": "B"}]}],
+    }
+    path.write_text(yaml.safe_dump(prompt, allow_unicode=True), encoding="utf-8")
+    return path
+
+
+def _launch_with_prompts(ctx: SessionsContext, *paths: Path) -> None:
+    """`launch.json` の追加のシステムプロンプトを指定したパスにする。"""
+    state.write_launch(
+        ctx.state_root,
+        WORKSPACE_ID,
+        LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=[str(path) for path in paths]),
+    )
+
+
+def test_create_session_system_prompt(ctx: SessionsContext, clock: FakeClock, tmp_path: Path) -> None:
+    """重ねたシステムプロンプトを指定してハッシュを記録する（正常系）。"""
+    # 準備
+    prompt = tmp_path / "a.md"
+    prompt.write_text("A", encoding="utf-8")
+    _launch_with_prompts(ctx, prompt)
+    _register_on_sleep(ctx, clock)
+    saved = state.workspace_dir(ctx.state_root, WORKSPACE_ID) / "system-prompt.md"
+    # 実行
+    status, _body = sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert status == 201
+    respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
+    assert respawn[respawn.index("--append-system-prompt-file") + 1] == str(saved)
+    assert _session(ctx).system_prompt_hash == hashlib.sha256(saved.read_bytes()).hexdigest()
+
+
+def test_create_session_when_system_prompt_unreadable(ctx: SessionsContext, tmp_path: Path) -> None:
+    """追加のファイルを参照できなければペインを作らずに 422（異常系）。"""
+    # 準備
+    _launch_with_prompts(ctx, tmp_path / "gone.md")
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    assert (caught.value.status, caught.value.stage) == (422, "system_prompt")
+    assert str(tmp_path / "gone.md") in caught.value.detail
+    assert [call for call in ctx.tmux.calls if call[0] == "new-session"] == []
+    assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+@pytest.mark.parametrize(
+    "recorded_hash", [pytest.param("h0", id="changed"), pytest.param(None, id="missing")]
+)
+def test_create_session_when_system_prompt_changed(
+    recorded_hash: str | None,
+    ctx: SessionsContext,
+    clock: FakeClock,
+    tmp_path: Path,
+    folder: Path,
+    fixed_prompt_hash: None,
+) -> None:
+    """記録のハッシュが違えば会話を引き継がない（正常系）。"""
+    # 準備
+    config_dir = tmp_path / "config"
+    _transcript(config_dir, folder, "c0")
+    _write_session(
+        ctx,
+        status="stopped",
+        claude_session_id="c0",
+        claude_config_dir=str(config_dir),
+        system_prompt_hash=recorded_hash,
+    )
+    _register_on_sleep(ctx, clock)
+    # 実行
+    status, _body = sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert status == 201
+    respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
+    assert "--resume" not in respawn
+    assert _session(ctx).system_prompt_hash == "h1"
+
+
+def test_create_session_when_system_prompt_not_saved(
+    ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """重ねたシステムプロンプトを保存できなければペインを作らずに 502（異常系）。"""
+    # 準備
+    def _fail(root: Path, workspace_id: str, _text: str) -> Path:
+        raise OSError(f"書き込めません: {state.workspace_dir(root, workspace_id)}/system-prompt.md")
+
+    monkeypatch.setattr(state, "write_system_prompt", _fail, raising=False)
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    assert (caught.value.status, caught.value.stage) == (502, "system_prompt")
+    assert "system-prompt.md" in caught.value.detail
+    assert [call for call in ctx.tmux.calls if call[0] == "new-session"] == []
+    assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+@pytest.mark.parametrize(
+    "resume", [pytest.param(None, id="resume-omitted"), pytest.param(True, id="resume-true")]
+)
+def test_restart_session_when_system_prompt_changed(
+    resume: bool | None,
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    tmp_path: Path,
+    folder: Path,
+    fixed_prompt_hash: None,
+) -> None:
+    """重ねたものが変われば resume が真でも会話を引き継がない（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    config_dir = tmp_path / "config"
+    _transcript(config_dir, folder, "c1")
+    _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash="h0")
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx, resume=resume)
+    # 検証
+    respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
+    assert "--resume" not in respawn
+    assert "--append-system-prompt-file" in respawn
+    current = _session(ctx)
+    assert (current.status, current.system_prompt_hash) == ("running", "h1")
+
+
+def test_restart_session_when_system_prompt_unreadable(
+    restart_ctx: SessionsContext,
+    clock: FakeClock,
+    tmp_path: Path,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """追加のファイルを参照できなければ起動せず crashed にし、ハッシュを変えない（異常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx, status="crashed", system_prompt_hash="h0")
+    ctx.tmux.session_exists = False
+    _launch_with_prompts(ctx, tmp_path / "gone.md")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    # 検証
+    assert [call for call in ctx.tmux.calls if call[0] == "respawn-pane"] == []
+    current = _session(ctx)
+    assert current.status == "crashed"
+    assert (current.last_error or "").startswith("system_prompt:")
+    assert current.system_prompt_hash == "h0"
+    assert stopped_notices == [(WORKSPACE_ID, "restart_failed")]
+
+
+@pytest.mark.parametrize(
+    ("contents", "expected"),
+    [
+        pytest.param(None, "B", id="no-options"),
+        pytest.param([], "B", id="empty"),
+        pytest.param(["X", "Y"], "B\n\nX\n\nY", id="two-files"),
+    ],
+)
+def test_compose_system_prompt(contents: list[str] | None, expected: str, tmp_path: Path) -> None:
+    """土台の後ろへ並びの順に空行で重ねる（正常系）。"""
+    # 準備
+    base = _base_prompt_file(tmp_path)
+    (tmp_path / "x.md").write_text("X", encoding="utf-8")
+    (tmp_path / "y.md").write_text("Y", encoding="utf-8")
+    names = {"X": str(tmp_path / "x.md"), "Y": str(tmp_path / "y.md")}
+    options = (
+        None
+        if contents is None
+        else LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=[names[c] for c in contents])
+    )
+    # 実行
+    result = sessions.compose_system_prompt(options, base_file=base)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    "content", [pytest.param(None, id="missing"), pytest.param(b"\xff\xfe", id="not-utf8")]
+)
+def test_compose_system_prompt_when_unreadable(content: bytes | None, tmp_path: Path) -> None:
+    """参照できないファイルは 422（異常系）。"""
+    # 準備
+    base = _base_prompt_file(tmp_path)
+    target = tmp_path / "p.md"
+    if content is not None:
+        target.write_bytes(content)
+    options = LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=[str(target)])
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        sessions.compose_system_prompt(options, base_file=base)
+    assert (caught.value.status, caught.value.stage) == (422, "system_prompt")
+    assert str(target) in caught.value.detail
+
+
+def test_compose_system_prompt_base_file() -> None:
+    """同梱の土台を描ける（正常系）。"""
+    # 実行
+    result = sessions.compose_system_prompt(None)
+    # 検証
+    assert result != ""
+    assert "{{" not in result
+
+
+def test_prepare_system_prompt(tmp_path: Path) -> None:
+    """保存した本文のハッシュを返却する（正常系）。"""
+    # 準備
+    (tmp_path / "x.md").write_text("X", encoding="utf-8")
+    options = LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=[str(tmp_path / "x.md")])
+    root = tmp_path / "state"
+    # 実行
+    path, first = sessions.prepare_system_prompt(root, WORKSPACE_ID, options)
+    _path, second = sessions.prepare_system_prompt(root, WORKSPACE_ID, options)
+    # 検証
+    assert path.read_text(encoding="utf-8") == sessions.compose_system_prompt(options)
+    assert re.fullmatch(r"[0-9a-f]{64}", first)
+    assert first == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert second == first
