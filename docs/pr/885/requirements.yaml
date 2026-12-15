@@ -109,10 +109,10 @@ docs:
 scope_out:
   - item: 設定の画面での、圧縮の後に注入する文書の指定の編集
     reason: '#873 の要望は「ワークスペースごとに指定できる」で、MindStella のセッションが update_settings で書き換えられれば満たす。画面での編集を含めるかは判断が分かれるため、今の判断を「含めない」にしてレビューで確定する'
-    plan: to_file
+    plan: '#886'
   - item: 他のプロジェクト（AI Monitor のテンプレート『PRドキュメント/反映作業スクリプト』）への一時の常駐サーバーの起動・停止の手段の追記
     reason: 手段は mindstella だけの関数で、他のプロジェクトの反映作業に当てはまらない。mindstella のルール索引で案内する（要件の案 A）
     plan: none
   - item: 規約（`docs/rule/`）の画面で項目の本文が描かれない
     reason: 配信の設定の `rule` の行が変換（converter）を持たず、見出しとメタデータだけが描かれる。同じ設定の claude-balancer の規約の画面も同じ。rule-inject は search_docs で本文を参照するため、ルールの案内には影響しない
-    plan: to_file
+    plan: '#887'
