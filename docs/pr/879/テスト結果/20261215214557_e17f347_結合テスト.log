@@ -1,0 +1,663 @@
+# 結合テスト（commit e17f347）
+
+## TL-3（1 回目）
+$ pytest -v -p no:cacheprovider tests/integration/server/test_launch.py tests/integration/server/test_create_session.py tests/integration/server/test_restart_session.py tests/integration/server/test_preview_session.py tests/integration/server/test_preview_session_restart.py tests/integration/server/test_create_workspace.py tests/integration/server/test_update_workspace.py tests/integration/server/test_mcp_server.py tests/integration/server/test_check.py tests/integration/server/test_migrate.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-system-prompt-and-write-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 160 items
+
+tests/integration/server/test_launch.py::test_normal PASSED              [  0%]
+tests/integration/server/test_launch.py::test_normal_when_plugin_upgraded PASSED [  1%]
+tests/integration/server/test_launch.py::test_normal_when_session_exists PASSED [  1%]
+tests/integration/server/test_launch.py::test_normal_when_options_given PASSED [  2%]
+tests/integration/server/test_launch.py::test_normal_when_server_status PASSED [  3%]
+tests/integration/server/test_launch.py::test_normal_when_server_restart PASSED [  3%]
+tests/integration/server/test_launch.py::test_error_when_dependency_missing PASSED [  4%]
+tests/integration/server/test_launch.py::test_error_when_tmux_missing PASSED [  5%]
+tests/integration/server/test_launch.py::test_error_when_claude_missing PASSED [  5%]
+tests/integration/server/test_launch.py::test_error_when_plugin_not_installed PASSED [  6%]
+tests/integration/server/test_launch.py::test_error_when_folder_missing PASSED [  6%]
+tests/integration/server/test_launch.py::test_normal_when_external_settings PASSED [  7%]
+tests/integration/server/test_launch.py::test_normal_when_server_outdated PASSED [  8%]
+tests/integration/server/test_launch.py::test_error_when_server_start_fails PASSED [  8%]
+tests/integration/server/test_launch.py::test_normal_when_another_account PASSED [  9%]
+tests/integration/server/test_launch.py::test_error_when_workspace_rejected PASSED [ 10%]
+tests/integration/server/test_launch.py::test_error_when_session_not_created PASSED [ 10%]
+tests/integration/server/test_launch.py::test_normal_when_server_check PASSED [ 11%]
+tests/integration/server/test_launch.py::test_error_when_server_check_failed PASSED [ 11%]
+tests/integration/server/test_create_session.py::test_normal PASSED      [ 12%]
+tests/integration/server/test_create_session.py::test_normal_when_no_balancer PASSED [ 13%]
+tests/integration/server/test_create_session.py::test_normal_when_account_specified PASSED [ 13%]
+tests/integration/server/test_create_session.py::test_error_when_session_exists PASSED [ 14%]
+tests/integration/server/test_create_session.py::test_error_when_workspace_closed PASSED [ 15%]
+tests/integration/server/test_create_session.py::test_error_when_no_account FAILED [ 15%]
+tests/integration/server/test_create_session.py::test_error_when_specified_account_unavailable PASSED [ 16%]
+tests/integration/server/test_create_session.py::test_error_when_launch_exits PASSED [ 16%]
+tests/integration/server/test_create_session.py::test_error_when_session_not_ready PASSED [ 17%]
+tests/integration/server/test_create_session.py::test_normal_with_kept_account PASSED [ 18%]
+tests/integration/server/test_create_session.py::test_error_when_claude_json_missing PASSED [ 18%]
+tests/integration/server/test_create_session.py::test_normal_when_system_prompt_files_given PASSED [ 19%]
+tests/integration/server/test_create_session.py::test_normal_when_launch_record_missing PASSED [ 20%]
+tests/integration/server/test_create_session.py::test_error_when_system_prompt_file_missing PASSED [ 20%]
+tests/integration/server/test_restart_session.py::test_normal PASSED     [ 21%]
+tests/integration/server/test_restart_session.py::test_normal_when_responding PASSED [ 21%]
+tests/integration/server/test_restart_session.py::test_normal_when_transcript_missing PASSED [ 22%]
+tests/integration/server/test_restart_session.py::test_error_when_plugin_dir_missing PASSED [ 23%]
+tests/integration/server/test_restart_session.py::test_error_when_no_account PASSED [ 23%]
+tests/integration/server/test_restart_session.py::test_error_when_closed PASSED [ 24%]
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold PASSED [ 25%]
+tests/integration/server/test_restart_session.py::test_normal_with_specified_account PASSED [ 25%]
+tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable PASSED [ 26%]
+tests/integration/server/test_restart_session.py::test_error_when_rate_limited_with_release_off PASSED [ 26%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched PASSED [ 27%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched_with_resume PASSED [ 28%]
+tests/integration/server/test_restart_session.py::test_error_when_account_missing PASSED [ 28%]
+tests/integration/server/test_restart_session.py::test_error_when_switch_account_unavailable FAILED [ 29%]
+tests/integration/server/test_restart_session.py::test_normal_when_no_balancer PASSED [ 30%]
+tests/integration/server/test_restart_session.py::test_error_when_claude_json_missing PASSED [ 30%]
+tests/integration/server/test_restart_session.py::test_normal_when_new_conversation PASSED [ 31%]
+tests/integration/server/test_restart_session.py::test_normal_when_system_prompt_changed PASSED [ 31%]
+tests/integration/server/test_restart_session.py::test_error_when_system_prompt_unreadable PASSED [ 32%]
+tests/integration/server/test_preview_session.py::test_normal PASSED     [ 33%]
+tests/integration/server/test_preview_session.py::test_normal_when_restart_failed PASSED [ 33%]
+tests/integration/server/test_preview_session.py::test_normal_when_launch_record_missing PASSED [ 34%]
+tests/integration/server/test_preview_session.py::test_normal_when_closed PASSED [ 35%]
+tests/integration/server/test_preview_session.py::test_normal_when_source_unreachable PASSED [ 35%]
+tests/integration/server/test_preview_session.py::test_error_when_host_rejected PASSED [ 36%]
+tests/integration/server/test_preview_session_restart.py::test_normal PASSED [ 36%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_restarting PASSED [ 37%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_origin_rejected PASSED [ 38%]
+tests/integration/server/test_preview_session_restart.py::test_normal_when_account_switched PASSED [ 38%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_account_missing PASSED [ 39%]
+tests/integration/server/test_create_workspace.py::test_normal PASSED    [ 40%]
+tests/integration/server/test_create_workspace.py::test_normal_when_records_exist PASSED [ 40%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open PASSED [ 41%]
+tests/integration/server/test_create_workspace.py::test_normal_when_closed PASSED [ 41%]
+tests/integration/server/test_create_workspace.py::test_normal_when_folder_moved PASSED [ 42%]
+tests/integration/server/test_create_workspace.py::test_error_when_duplicate_id PASSED [ 43%]
+tests/integration/server/test_create_workspace.py::test_error_when_folder_not_allowed PASSED [ 43%]
+tests/integration/server/test_create_workspace.py::test_error_when_root_docs_exists PASSED [ 44%]
+tests/integration/server/test_create_workspace.py::test_normal_when_system_prompt_files_given PASSED [ 45%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[relative_path] PASSED [ 45%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[not_list] PASSED [ 46%]
+tests/integration/server/test_create_workspace.py::test_error_when_options_invalid PASSED [ 46%]
+tests/integration/server/test_create_workspace.py::test_error_when_source_registration_fails PASSED [ 47%]
+tests/integration/server/test_create_workspace.py::test_error_when_host_not_local FAILED [ 48%]
+tests/integration/server/test_create_workspace.py::test_normal_when_schema_copy_rewritten PASSED [ 48%]
+tests/integration/server/test_create_workspace.py::test_normal_when_real_project_index PASSED [ 49%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[decided_without_adopted] PASSED [ 50%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[related_type_not_allowed] PASSED [ 50%]
+tests/integration/server/test_create_workspace.py::test_normal_when_claude_md_imports_given PASSED [ 51%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open_with_claude_md_imports PASSED [ 51%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[relative] PASSED [ 52%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[missing-file] PASSED [ 53%]
+tests/integration/server/test_update_workspace.py::test_normal PASSED    [ 53%]
+tests/integration/server/test_update_workspace.py::test_normal_when_launch_record_missing PASSED [ 54%]
+tests/integration/server/test_update_workspace.py::test_normal_when_closed PASSED [ 55%]
+tests/integration/server/test_update_workspace.py::test_normal_when_system_prompt_files_changed PASSED [ 55%]
+tests/integration/server/test_update_workspace.py::test_error_when_system_prompt_file_unreadable PASSED [ 56%]
+tests/integration/server/test_update_workspace.py::test_error_when_plugin_dir_unreadable PASSED [ 56%]
+tests/integration/server/test_update_workspace.py::test_error_when_flow_unreadable PASSED [ 57%]
+tests/integration/server/test_update_workspace.py::test_error_when_settings_invalid PASSED [ 58%]
+tests/integration/server/test_update_workspace.py::test_error_when_workspace_missing PASSED [ 58%]
+tests/integration/server/test_update_workspace.py::test_error_when_body_empty PASSED [ 59%]
+tests/integration/server/test_update_workspace.py::test_normal_when_flow_removed PASSED [ 60%]
+tests/integration/server/test_mcp_server.py::test_normal PASSED          [ 60%]
+tests/integration/server/test_mcp_server.py::test_normal_when_launch_arguments PASSED [ 61%]
+tests/integration/server/test_mcp_server.py::test_normal_when_tool_fails PASSED [ 61%]
+tests/integration/server/test_mcp_server.py::test_normal_when_argument_missing PASSED [ 62%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_with_session PASSED [ 63%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_without_session PASSED [ 63%]
+tests/integration/server/test_mcp_server.py::test_normal_when_two_processes_write PASSED [ 64%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm PASSED [ 65%]
+tests/integration/server/test_mcp_server.py::test_normal_when_client_disconnects PASSED [ 65%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_in_use PASSED [ 66%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_invalid PASSED [ 66%]
+tests/integration/server/test_check.py::test_normal_when_clean PASSED    [ 67%]
+tests/integration/server/test_check.py::test_normal_when_problems_found PASSED [ 68%]
+tests/integration/server/test_check.py::test_error_when_workspace_not_found PASSED [ 68%]
+tests/integration/server/test_check.py::test_normal_when_history_stale PASSED [ 69%]
+tests/integration/server/test_check.py::test_normal_when_options_and_status_mismatch PASSED [ 70%]
+tests/integration/server/test_check.py::test_normal_when_removed_item_in_change_set PASSED [ 70%]
+tests/integration/server/test_check.py::test_normal_when_html_body_problems_found PASSED [ 71%]
+tests/integration/server/test_check.py::test_normal_when_string_tags PASSED [ 71%]
+tests/integration/server/test_check.py::test_normal_when_duplicate_ids PASSED [ 72%]
+tests/integration/server/test_check.py::test_normal_when_embedded_file_missing PASSED [ 73%]
+tests/integration/server/test_check.py::test_normal_when_preset_matches_nothing PASSED [ 73%]
+tests/integration/server/test_check.py::test_normal_when_user_choice_mismatch PASSED [ 74%]
+tests/integration/server/test_check.py::test_normal_when_glossary_table_column_missing PASSED [ 75%]
+tests/integration/server/test_check.py::test_normal_when_external_doc_missing PASSED [ 75%]
+tests/integration/server/test_check.py::test_normal_when_external_unchecked PASSED [ 76%]
+tests/integration/server/test_check.py::test_normal_when_converted_external_doc PASSED [ 76%]
+tests/integration/server/test_migrate.py::test_normal_when_apply PASSED  [ 77%]
+tests/integration/server/test_migrate.py::test_normal_when_backup_git PASSED [ 78%]
+tests/integration/server/test_migrate.py::test_normal_when_same PASSED   [ 78%]
+tests/integration/server/test_migrate.py::test_normal_when_backup_ignored PASSED [ 79%]
+tests/integration/server/test_migrate.py::test_normal_when_already_current PASSED [ 80%]
+tests/integration/server/test_migrate.py::test_normal_when_field_to_playbooks PASSED [ 80%]
+tests/integration/server/test_migrate.py::test_normal_when_rename_settings_file PASSED [ 81%]
+tests/integration/server/test_migrate.py::test_error_when_newer PASSED   [ 81%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 82%]
+tests/integration/server/test_migrate.py::test_error_when_schema_mismatch PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_error_when_workspace_not_found PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_normal_when_answer_to_option PASSED [ 84%]
+tests/integration/server/test_migrate.py::test_normal_when_submissions_to_threads PASSED [ 85%]
+tests/integration/server/test_migrate.py::test_normal_when_tags_to_vocabulary PASSED [ 85%]
+tests/integration/server/test_migrate.py::test_normal_when_tag_vocabulary_removed PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_normal_when_tags_to_objects PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_normal_when_project_index_layout PASSED [ 87%]
+tests/integration/server/test_migrate.py::test_normal_when_mdmark_documents PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_error_when_mdmark_documents_fail PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_normal_when_discussion_keys_removed PASSED [ 89%]
+tests/integration/server/test_migrate.py::test_normal_when_schema_copy_stale PASSED [ 90%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config_without_write_dates PASSED [ 90%]
+tests/integration/server/test_migrate.py::test_normal_when_markdown_bodies_renamed PASSED [ 91%]
+tests/integration/server/test_migrate.py::test_normal_when_loc_to_quote PASSED [ 91%]
+tests/integration/server/test_migrate.py::test_error_when_mark_md_exists PASSED [ 92%]
+tests/integration/server/test_migrate.py::test_normal_when_bodies_moved_to_root PASSED [ 93%]
+tests/integration/server/test_migrate.py::test_error_when_root_docs_exists[root-docs] PASSED [ 93%]
+tests/integration/server/test_migrate.py::test_error_when_root_docs_exists[root-files-without-records-files] PASSED [ 94%]
+tests/integration/server/test_migrate.py::test_normal_when_network_look_removed[display_emptied] PASSED [ 95%]
+tests/integration/server/test_migrate.py::test_normal_when_network_look_removed[kinds_kept] PASSED [ 95%]
+tests/integration/server/test_migrate.py::test_normal_when_preview_port_removed PASSED [ 96%]
+tests/integration/server/test_migrate.py::test_normal_when_confirmed_removed PASSED [ 96%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config_renamed PASSED [ 97%]
+tests/integration/server/test_migrate.py::test_error_when_both_source_configs_exist PASSED [ 98%]
+tests/integration/server/test_migrate.py::test_normal_when_choice_notes_moved_to_threads PASSED [ 98%]
+tests/integration/server/test_migrate.py::test_normal_when_type_keys_renamed PASSED [ 99%]
+tests/integration/server/test_migrate.py::test_normal_when_removed_kinds_plural PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________________ test_error_when_no_account __________________________
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1986/test_error_when_no_account0'), allowed=PosixPath('/...eProjectIndex object at 0x7a135ec2fa10>, servers=[<workspace_fixtures.McpServer object at 0x7a135ebff410>], port=20024)
+
+    def test_error_when_no_account(session_world: SessionWorld) -> None:
+        """claude-balancer が借りられずに 125 で終われば、ペインを閉じて 503（異常系）。"""
+        # 準備
+        world = session_world
+        world.set_balancer_exit(125)
+        world.start({"MINDSTELLA_SESSION_READY_TIMEOUT": "20"})
+        workspace_id = _workspace(world)
+        started = time.monotonic()
+        # 実行
+        status, body = world.create_session(workspace_id)
+        # 検証
+>       assert (status, body["stage"]) == (503, "account"), body
+E       AssertionError: {'type': 'about:blank', 'title': 'Bad Gateway', 'status': 502, 'detail': 'Claude Code が終了コード None で終わりました:
+E         claude-balancer: 借りられるアカウントがありません', ...}
+E       assert (502, 'launch') == (503, 'account')
+E         
+E         At index 0 diff: 502 != 503
+E         
+E         Full diff:
+E           (
+E         -     503,
+E         ?       ^...
+E         
+E         ...Full output truncated (5 lines hidden), use '-vv' to show
+
+tests/integration/server/test_create_session.py:230: AssertionError
+__________________ test_error_when_switch_account_unavailable __________________
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1986/test_error_when_switch_account0'), allowed=PosixPat...eProjectIndex object at 0x7a135ed35cd0>, servers=[<workspace_fixtures.McpServer object at 0x7a135df54370>], port=20046)
+
+    def test_error_when_switch_account_unavailable(session_world: SessionWorld) -> None:
+        """切り替え先を借りられなければ、指定を切り替えの前に戻して前の指定で 1 回だけ再起動し、last_error に残す（異常系）。"""
+        # 準備
+        world = session_world
+        world.start()
+        account_a = world.root / "account-a"
+        workspace_id, session_id, _claude = _running(world, account_a)
+        account_b = _account_folder(world, "account-b")
+        world.set_balancer_account_exit(125, account_b)
+        # 実行
+        status, body = _restart(world, workspace_id, session_id, {"account": str(account_b)})
+>       wait_until(lambda: len(world.balancer_calls()) == 3, timeout=RESTARTED_WAIT_SEC)
+
+tests/integration/server/test_restart_session.py:496: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = <function test_error_when_switch_account_unavailable.<locals>.<lambda> at 0x7a135df43d70>
+timeout = 30.0
+
+    def wait_until[T](condition: Callable[[], T | None], timeout: float = WAIT_SEC) -> T:
+        """condition が真の値を返却するまで待ち、その値を返却する。上限を過ぎたらテストを止める。"""
+        deadline = time.monotonic() + timeout
+        while True:
+            value = condition()
+            if value:
+                return value
+>           assert time.monotonic() < deadline, "待っている状態になりません"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 待っている状態になりません
+
+tests/session_fixtures.py:654: AssertionError
+________________________ test_error_when_host_not_local ________________________
+
+self = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1986/test_error_when_host_not_local0'), allowed=PosixPat...eProjectIndex object at 0x7a135d32f710>, servers=[<workspace_fixtures.McpServer object at 0x7a135d3c8a50>], port=20076)
+method = 'POST', path = '/workspaces'
+body = {'folder': '/tmp/pytest-of-shuhei2441/pytest-1986/test_error_when_host_not_local0/allowed/家計簿'}
+host = 'example.test', origin = None
+
+    def api(
+        self,
+        method: str,
+        path: str,
+        body: object = None,
+        *,
+        host: str | None = None,
+        origin: str | None = None,
+    ) -> tuple[int, dict[str, object]]:
+        """MindStella の API を呼び、ステータスと JSON の本文を返却する。"""
+        headers = {"Content-Type": "application/json", "Host": host or f"127.0.0.1:{self.port}"}
+        if origin is not None:
+            headers["Origin"] = origin
+        request = urllib.request.Request(
+            f"http://{LISTEN_HOST}:{self.port}{urllib.parse.quote(path, safe='/?=&')}",
+            data=None if body is None else json.dumps(body).encode("utf-8"),
+            method=method,
+            headers=headers,
+        )
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+>           with opener.open(request, timeout=HTTP_TIMEOUT_SEC) as response:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/session_fixtures.py:421: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:493: in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:602: in http_response
+    response = self.parent.error(
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:531: in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:464: in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <urllib.request.HTTPDefaultErrorHandler object at 0x7a135d3d3020>
+req = <urllib.request.Request object at 0x7a135d3e1d90>
+fp = <http.client.HTTPResponse object at 0x7a135d3bba00>, code = 403
+msg = 'Forbidden', hdrs = <http.client.HTTPMessage object at 0x7a135d3c9770>
+
+    def http_error_default(self, req, fp, code, msg, hdrs):
+>       raise HTTPError(req.full_url, code, msg, hdrs, fp)
+E       urllib.error.HTTPError: HTTP Error 403: Forbidden
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:611: HTTPError
+
+During handling of the above exception, another exception occurred:
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1986/test_error_when_host_not_local0'), allowed=PosixPat...eProjectIndex object at 0x7a135d32f710>, servers=[<workspace_fixtures.McpServer object at 0x7a135d3c8a50>], port=20076)
+
+    def test_error_when_host_not_local(session_world: SessionWorld) -> None:
+        """Host が端末の中の値でなければ 403（異常系）。"""
+        # 準備
+        world = session_world
+        world.start({"MINDSTELLA_ALLOWED_HOSTS": "example.test"})
+        world.pi.requests.clear()
+        # 実行
+>       status, body = world.api(
+            "POST", "/workspaces", {"folder": str(world.folder())}, host="example.test"
+        )
+
+tests/integration/server/test_create_workspace.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/session_fixtures.py:424: in api
+    return error.code, json.loads(error.read() or b"{}")
+                                  ^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/tempfile.py:520: in func_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/http/client.py:500: in read
+    s = self._safe_read(self.length)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/http/client.py:648: in _safe_read
+    data = self.fp.read(cursize)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <socket.SocketIO object at 0x7a135d3bb700>
+b = <memory at 0x7a135d3dd540>
+
+    def readinto(self, b):
+        """Read up to len(b) bytes into the writable buffer *b* and return
+        the number of bytes read.  If the socket is non-blocking and no bytes
+        are available, None is returned.
+    
+        If *b* is non-empty, a 0 return value indicates that the connection
+        was shutdown at the other end.
+        """
+        self._checkClosed()
+        self._checkReadable()
+        if self._timeout_occurred:
+            raise OSError("cannot read from timed out object")
+        try:
+>           return self._sock.recv_into(b)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+E           ConnectionResetError: [Errno 104] Connection reset by peer
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/socket.py:725: ConnectionResetError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_create_session.py::test_error_when_no_account
+FAILED tests/integration/server/test_restart_session.py::test_error_when_switch_account_unavailable
+FAILED tests/integration/server/test_create_workspace.py::test_error_when_host_not_local
+================== 3 failed, 157 passed in 277.23s (0:04:37) ===================
+EXIT 1
+
+## 1 回目に fail した 3 件を、この作業ブランチと origin/develop（76ecdc0a）で単独で繰り返した結果
+この作業ブランチ: 3 件をまとめて 9 回流し、fail は 1 回に 1 件（test_error_when_no_account 3 回・test_error_when_host_not_local 2 回・test_error_when_switch_account_unavailable 0 回）。3 件とも pass した回は 2 回
+origin/develop: 3 件をまとめて 6 回流し、test_error_when_switch_account_unavailable が 1 回 fail
+test_create_session.py::test_error_when_no_account を単独で 10 回: 作業ブランチ fail 1 回・origin/develop fail 1 回
+test_create_workspace.py::test_error_when_host_not_local を単独で 10 回: 作業ブランチ fail 2 回・origin/develop fail 2 回
+→ origin/develop でも同じ割合で fail する、この PR が触れていない経路の不安定なテスト（claude-balancer の終了コードの読み取りの競合と、Host の拒否の接続のリセット）
+
+## TL-3（2 回目）
+$ pytest -v -p no:cacheprovider（1 回目と同じ範囲）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-system-prompt-and-write-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 160 items
+
+tests/integration/server/test_launch.py::test_normal PASSED              [  0%]
+tests/integration/server/test_launch.py::test_normal_when_plugin_upgraded PASSED [  1%]
+tests/integration/server/test_launch.py::test_normal_when_session_exists PASSED [  1%]
+tests/integration/server/test_launch.py::test_normal_when_options_given PASSED [  2%]
+tests/integration/server/test_launch.py::test_normal_when_server_status PASSED [  3%]
+tests/integration/server/test_launch.py::test_normal_when_server_restart PASSED [  3%]
+tests/integration/server/test_launch.py::test_error_when_dependency_missing PASSED [  4%]
+tests/integration/server/test_launch.py::test_error_when_tmux_missing PASSED [  5%]
+tests/integration/server/test_launch.py::test_error_when_claude_missing PASSED [  5%]
+tests/integration/server/test_launch.py::test_error_when_plugin_not_installed PASSED [  6%]
+tests/integration/server/test_launch.py::test_error_when_folder_missing PASSED [  6%]
+tests/integration/server/test_launch.py::test_normal_when_external_settings PASSED [  7%]
+tests/integration/server/test_launch.py::test_normal_when_server_outdated PASSED [  8%]
+tests/integration/server/test_launch.py::test_error_when_server_start_fails PASSED [  8%]
+tests/integration/server/test_launch.py::test_normal_when_another_account PASSED [  9%]
+tests/integration/server/test_launch.py::test_error_when_workspace_rejected PASSED [ 10%]
+tests/integration/server/test_launch.py::test_error_when_session_not_created PASSED [ 10%]
+tests/integration/server/test_launch.py::test_normal_when_server_check PASSED [ 11%]
+tests/integration/server/test_launch.py::test_error_when_server_check_failed PASSED [ 11%]
+tests/integration/server/test_create_session.py::test_normal PASSED      [ 12%]
+tests/integration/server/test_create_session.py::test_normal_when_no_balancer PASSED [ 13%]
+tests/integration/server/test_create_session.py::test_normal_when_account_specified PASSED [ 13%]
+tests/integration/server/test_create_session.py::test_error_when_session_exists PASSED [ 14%]
+tests/integration/server/test_create_session.py::test_error_when_workspace_closed PASSED [ 15%]
+tests/integration/server/test_create_session.py::test_error_when_no_account PASSED [ 15%]
+tests/integration/server/test_create_session.py::test_error_when_specified_account_unavailable PASSED [ 16%]
+tests/integration/server/test_create_session.py::test_error_when_launch_exits PASSED [ 16%]
+tests/integration/server/test_create_session.py::test_error_when_session_not_ready PASSED [ 17%]
+tests/integration/server/test_create_session.py::test_normal_with_kept_account PASSED [ 18%]
+tests/integration/server/test_create_session.py::test_error_when_claude_json_missing PASSED [ 18%]
+tests/integration/server/test_create_session.py::test_normal_when_system_prompt_files_given PASSED [ 19%]
+tests/integration/server/test_create_session.py::test_normal_when_launch_record_missing PASSED [ 20%]
+tests/integration/server/test_create_session.py::test_error_when_system_prompt_file_missing PASSED [ 20%]
+tests/integration/server/test_restart_session.py::test_normal PASSED     [ 21%]
+tests/integration/server/test_restart_session.py::test_normal_when_responding PASSED [ 21%]
+tests/integration/server/test_restart_session.py::test_normal_when_transcript_missing PASSED [ 22%]
+tests/integration/server/test_restart_session.py::test_error_when_plugin_dir_missing PASSED [ 23%]
+tests/integration/server/test_restart_session.py::test_error_when_no_account FAILED [ 23%]
+tests/integration/server/test_restart_session.py::test_error_when_closed PASSED [ 24%]
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold PASSED [ 25%]
+tests/integration/server/test_restart_session.py::test_normal_with_specified_account PASSED [ 25%]
+tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable PASSED [ 26%]
+tests/integration/server/test_restart_session.py::test_error_when_rate_limited_with_release_off PASSED [ 26%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched PASSED [ 27%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched_with_resume PASSED [ 28%]
+tests/integration/server/test_restart_session.py::test_error_when_account_missing PASSED [ 28%]
+tests/integration/server/test_restart_session.py::test_error_when_switch_account_unavailable PASSED [ 29%]
+tests/integration/server/test_restart_session.py::test_normal_when_no_balancer PASSED [ 30%]
+tests/integration/server/test_restart_session.py::test_error_when_claude_json_missing PASSED [ 30%]
+tests/integration/server/test_restart_session.py::test_normal_when_new_conversation PASSED [ 31%]
+tests/integration/server/test_restart_session.py::test_normal_when_system_prompt_changed PASSED [ 31%]
+tests/integration/server/test_restart_session.py::test_error_when_system_prompt_unreadable PASSED [ 32%]
+tests/integration/server/test_preview_session.py::test_normal PASSED     [ 33%]
+tests/integration/server/test_preview_session.py::test_normal_when_restart_failed PASSED [ 33%]
+tests/integration/server/test_preview_session.py::test_normal_when_launch_record_missing PASSED [ 34%]
+tests/integration/server/test_preview_session.py::test_normal_when_closed PASSED [ 35%]
+tests/integration/server/test_preview_session.py::test_normal_when_source_unreachable PASSED [ 35%]
+tests/integration/server/test_preview_session.py::test_error_when_host_rejected PASSED [ 36%]
+tests/integration/server/test_preview_session_restart.py::test_normal PASSED [ 36%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_restarting PASSED [ 37%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_origin_rejected PASSED [ 38%]
+tests/integration/server/test_preview_session_restart.py::test_normal_when_account_switched PASSED [ 38%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_account_missing PASSED [ 39%]
+tests/integration/server/test_create_workspace.py::test_normal PASSED    [ 40%]
+tests/integration/server/test_create_workspace.py::test_normal_when_records_exist PASSED [ 40%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open PASSED [ 41%]
+tests/integration/server/test_create_workspace.py::test_normal_when_closed PASSED [ 41%]
+tests/integration/server/test_create_workspace.py::test_normal_when_folder_moved PASSED [ 42%]
+tests/integration/server/test_create_workspace.py::test_error_when_duplicate_id PASSED [ 43%]
+tests/integration/server/test_create_workspace.py::test_error_when_folder_not_allowed PASSED [ 43%]
+tests/integration/server/test_create_workspace.py::test_error_when_root_docs_exists PASSED [ 44%]
+tests/integration/server/test_create_workspace.py::test_normal_when_system_prompt_files_given PASSED [ 45%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[relative_path] PASSED [ 45%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[not_list] PASSED [ 46%]
+tests/integration/server/test_create_workspace.py::test_error_when_options_invalid PASSED [ 46%]
+tests/integration/server/test_create_workspace.py::test_error_when_source_registration_fails PASSED [ 47%]
+tests/integration/server/test_create_workspace.py::test_error_when_host_not_local PASSED [ 48%]
+tests/integration/server/test_create_workspace.py::test_normal_when_schema_copy_rewritten PASSED [ 48%]
+tests/integration/server/test_create_workspace.py::test_normal_when_real_project_index PASSED [ 49%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[decided_without_adopted] PASSED [ 50%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[related_type_not_allowed] PASSED [ 50%]
+tests/integration/server/test_create_workspace.py::test_normal_when_claude_md_imports_given PASSED [ 51%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open_with_claude_md_imports PASSED [ 51%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[relative] PASSED [ 52%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[missing-file] PASSED [ 53%]
+tests/integration/server/test_update_workspace.py::test_normal PASSED    [ 53%]
+tests/integration/server/test_update_workspace.py::test_normal_when_launch_record_missing PASSED [ 54%]
+tests/integration/server/test_update_workspace.py::test_normal_when_closed PASSED [ 55%]
+tests/integration/server/test_update_workspace.py::test_normal_when_system_prompt_files_changed PASSED [ 55%]
+tests/integration/server/test_update_workspace.py::test_error_when_system_prompt_file_unreadable PASSED [ 56%]
+tests/integration/server/test_update_workspace.py::test_error_when_plugin_dir_unreadable PASSED [ 56%]
+tests/integration/server/test_update_workspace.py::test_error_when_flow_unreadable PASSED [ 57%]
+tests/integration/server/test_update_workspace.py::test_error_when_settings_invalid PASSED [ 58%]
+tests/integration/server/test_update_workspace.py::test_error_when_workspace_missing PASSED [ 58%]
+tests/integration/server/test_update_workspace.py::test_error_when_body_empty PASSED [ 59%]
+tests/integration/server/test_update_workspace.py::test_normal_when_flow_removed PASSED [ 60%]
+tests/integration/server/test_mcp_server.py::test_normal PASSED          [ 60%]
+tests/integration/server/test_mcp_server.py::test_normal_when_launch_arguments PASSED [ 61%]
+tests/integration/server/test_mcp_server.py::test_normal_when_tool_fails PASSED [ 61%]
+tests/integration/server/test_mcp_server.py::test_normal_when_argument_missing PASSED [ 62%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_with_session PASSED [ 63%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_without_session PASSED [ 63%]
+tests/integration/server/test_mcp_server.py::test_normal_when_two_processes_write PASSED [ 64%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm PASSED [ 65%]
+tests/integration/server/test_mcp_server.py::test_normal_when_client_disconnects PASSED [ 65%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_in_use PASSED [ 66%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_invalid PASSED [ 66%]
+tests/integration/server/test_check.py::test_normal_when_clean PASSED    [ 67%]
+tests/integration/server/test_check.py::test_normal_when_problems_found PASSED [ 68%]
+tests/integration/server/test_check.py::test_error_when_workspace_not_found PASSED [ 68%]
+tests/integration/server/test_check.py::test_normal_when_history_stale PASSED [ 69%]
+tests/integration/server/test_check.py::test_normal_when_options_and_status_mismatch PASSED [ 70%]
+tests/integration/server/test_check.py::test_normal_when_removed_item_in_change_set PASSED [ 70%]
+tests/integration/server/test_check.py::test_normal_when_html_body_problems_found PASSED [ 71%]
+tests/integration/server/test_check.py::test_normal_when_string_tags PASSED [ 71%]
+tests/integration/server/test_check.py::test_normal_when_duplicate_ids PASSED [ 72%]
+tests/integration/server/test_check.py::test_normal_when_embedded_file_missing PASSED [ 73%]
+tests/integration/server/test_check.py::test_normal_when_preset_matches_nothing PASSED [ 73%]
+tests/integration/server/test_check.py::test_normal_when_user_choice_mismatch PASSED [ 74%]
+tests/integration/server/test_check.py::test_normal_when_glossary_table_column_missing PASSED [ 75%]
+tests/integration/server/test_check.py::test_normal_when_external_doc_missing PASSED [ 75%]
+tests/integration/server/test_check.py::test_normal_when_external_unchecked PASSED [ 76%]
+tests/integration/server/test_check.py::test_normal_when_converted_external_doc PASSED [ 76%]
+tests/integration/server/test_migrate.py::test_normal_when_apply PASSED  [ 77%]
+tests/integration/server/test_migrate.py::test_normal_when_backup_git PASSED [ 78%]
+tests/integration/server/test_migrate.py::test_normal_when_same PASSED   [ 78%]
+tests/integration/server/test_migrate.py::test_normal_when_backup_ignored PASSED [ 79%]
+tests/integration/server/test_migrate.py::test_normal_when_already_current PASSED [ 80%]
+tests/integration/server/test_migrate.py::test_normal_when_field_to_playbooks PASSED [ 80%]
+tests/integration/server/test_migrate.py::test_normal_when_rename_settings_file PASSED [ 81%]
+tests/integration/server/test_migrate.py::test_error_when_newer PASSED   [ 81%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 82%]
+tests/integration/server/test_migrate.py::test_error_when_schema_mismatch PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_error_when_workspace_not_found PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_normal_when_answer_to_option PASSED [ 84%]
+tests/integration/server/test_migrate.py::test_normal_when_submissions_to_threads PASSED [ 85%]
+tests/integration/server/test_migrate.py::test_normal_when_tags_to_vocabulary PASSED [ 85%]
+tests/integration/server/test_migrate.py::test_normal_when_tag_vocabulary_removed PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_normal_when_tags_to_objects PASSED [ 86%]
+tests/integration/server/test_migrate.py::test_normal_when_project_index_layout PASSED [ 87%]
+tests/integration/server/test_migrate.py::test_normal_when_mdmark_documents PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_error_when_mdmark_documents_fail PASSED [ 88%]
+tests/integration/server/test_migrate.py::test_normal_when_discussion_keys_removed PASSED [ 89%]
+tests/integration/server/test_migrate.py::test_normal_when_schema_copy_stale PASSED [ 90%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config_without_write_dates PASSED [ 90%]
+tests/integration/server/test_migrate.py::test_normal_when_markdown_bodies_renamed PASSED [ 91%]
+tests/integration/server/test_migrate.py::test_normal_when_loc_to_quote PASSED [ 91%]
+tests/integration/server/test_migrate.py::test_error_when_mark_md_exists PASSED [ 92%]
+tests/integration/server/test_migrate.py::test_normal_when_bodies_moved_to_root PASSED [ 93%]
+tests/integration/server/test_migrate.py::test_error_when_root_docs_exists[root-docs] PASSED [ 93%]
+tests/integration/server/test_migrate.py::test_error_when_root_docs_exists[root-files-without-records-files] PASSED [ 94%]
+tests/integration/server/test_migrate.py::test_normal_when_network_look_removed[display_emptied] PASSED [ 95%]
+tests/integration/server/test_migrate.py::test_normal_when_network_look_removed[kinds_kept] PASSED [ 95%]
+tests/integration/server/test_migrate.py::test_normal_when_preview_port_removed PASSED [ 96%]
+tests/integration/server/test_migrate.py::test_normal_when_confirmed_removed PASSED [ 96%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config_renamed PASSED [ 97%]
+tests/integration/server/test_migrate.py::test_error_when_both_source_configs_exist PASSED [ 98%]
+tests/integration/server/test_migrate.py::test_normal_when_choice_notes_moved_to_threads PASSED [ 98%]
+tests/integration/server/test_migrate.py::test_normal_when_type_keys_renamed PASSED [ 99%]
+tests/integration/server/test_migrate.py::test_normal_when_removed_kinds_plural PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________________ test_error_when_no_account __________________________
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-2048/test_error_when_no_account1'), allowed=PosixPath('/...eProjectIndex object at 0x7dca7f354890>, servers=[<workspace_fixtures.McpServer object at 0x7dca7f4b6db0>], port=20076)
+
+    def test_error_when_no_account(session_world: SessionWorld) -> None:
+        """exec が 125 で終わればペインを閉じ、last_error に記録する（異常系）。"""
+        # 準備
+        world = session_world
+        world.set_balancer_exit(125)
+        world.start()
+        workspace_id = _crashed(world, world.root / "account")
+        # 実行
+        status, _body = _restart(world, workspace_id, CRASHED_SESSION_ID)
+>       session = wait_until(
+            lambda: (
+                (current := world.read_session(workspace_id))
+                and current["status"] == "crashed"
+                and current["last_error"]
+                and current
+            ),
+            timeout=RESTARTED_WAIT_SEC,
+        )
+
+tests/integration/server/test_restart_session.py:225: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = <function test_error_when_no_account.<locals>.<lambda> at 0x7dca7f1cf8a0>
+timeout = 30.0
+
+    def wait_until[T](condition: Callable[[], T | None], timeout: float = WAIT_SEC) -> T:
+        """condition が真の値を返却するまで待ち、その値を返却する。上限を過ぎたらテストを止める。"""
+        deadline = time.monotonic() + timeout
+        while True:
+            value = condition()
+            if value:
+                return value
+>           assert time.monotonic() < deadline, "待っている状態になりません"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 待っている状態になりません
+
+tests/session_fixtures.py:654: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_restart_session.py::test_error_when_no_account
+================== 1 failed, 159 passed in 269.15s (0:04:29) ===================
+EXIT 1
+
+## 2 回目に fail した 1 件の単独の再実行
+$ pytest -q -p no:cacheprovider tests/integration/server/test_restart_session.py::test_error_when_no_account （5 回）
+1 passed in 1.10s
+1 passed in 1.09s
+1 passed in 1.57s
+1 passed in 1.33s
+1 passed in 1.14s
+
+## TL-4
+$ (rc=0; pytest tests/integration/preview/test_spa_workspace_settings_screen.py -m "not serial_integration" -n 2 --dist loadfile; ...; pytest tests/integration/preview/test_spa_workspace_settings_screen.py -m serial_integration; ...; exit $rc)（-v -p no:cacheprovider を付けた）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-system-prompt-and-write-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 2/2 workers
+2 workers [25 items]
+
+scheduling tests via LoadFileScheduling
+
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_title_is_stored[chromium] 
+[gw1] [  4%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_title_is_stored[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_close_returns_to_overview[chromium] 
+[gw1] [  8%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_close_returns_to_overview[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_heading_label[chromium] 
+[gw1] [ 12%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_heading_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_close_label[chromium] 
+[gw1] [ 16%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_close_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_title_label[chromium] 
+[gw1] [ 20%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_title_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_table_label[chromium] 
+[gw1] [ 24%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_table_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_history_limit_label[chromium] 
+[gw1] [ 28%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_history_limit_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_description_label[chromium] 
+[gw1] [ 32%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_description_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_transcription[chromium] 
+[gw1] [ 36%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_transcription[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_transcription_when_service_stopped[chromium] 
+[gw1] [ 40%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_transcription_when_service_stopped[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_session_section_label[chromium] 
+[gw1] [ 44%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_session_section_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_session_account_when_specified[chromium] 
+[gw1] [ 48%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_session_account_when_specified[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_session_account_when_none[chromium] 
+[gw1] [ 52%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_session_account_when_none[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_form_opens[chromium] 
+[gw1] [ 56%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_form_opens[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_restarts[chromium] 
+[gw1] [ 60%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_restarts[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_cancel[chromium] 
+[gw1] [ 64%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_cancel[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_when_account_missing[chromium] 
+[gw1] [ 68%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_when_account_missing[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_failure_alert[chromium] 
+[gw1] [ 72%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_switch_failure_alert[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_label[chromium] 
+[gw1] [ 76%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_label[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_confirm_opens[chromium] 
+[gw1] [ 80%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_confirm_opens[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_restarts[chromium] 
+[gw1] [ 84%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_restarts[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_cancel[chromium-cancel_button] 
+[gw1] [ 88%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_cancel[chromium-cancel_button] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_rejected[chromium] 
+[gw1] [ 92%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_rejected[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_restarting[chromium] 
+[gw1] [ 96%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_restarting[chromium] 
+tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_cancel[chromium-escape] 
+[gw1] [100%] PASSED tests/integration/preview/test_spa_workspace_settings_screen.py::test_new_conversation_cancel[chromium-escape] 
+
+============================= 25 passed in 24.27s ==============================
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-system-prompt-and-write-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 25 items / 25 deselected / 0 selected
+
+============================ 25 deselected in 0.02s ============================
+EXIT 0
