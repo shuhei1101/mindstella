@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Literal
+from typing import Literal, cast
 
 import project_index
 from checker import find_referrers
@@ -293,7 +293,7 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
         body_format = "converted"
     else:
         # 本文も変換の結果も持たない
-        conversion_error = _str_or_none(doc.get("conversionError"))
+        conversion_error = _conversion_reason(doc.get("conversionError"))
         return ExternalResult(
             status="no_body",
             conversion_error=conversion_error,
@@ -545,6 +545,29 @@ def _check_external_path(path: str) -> None:
     # 空・絶対パス・`..` の区切りを持つ
     if not path or path.startswith("/") or ".." in parts:
         raise ArgumentError("path", "配信元の直下からの文書のパスを渡してください")
+
+
+def _conversion_reason(value: object) -> str | None:
+    """文書の取得の conversionError から、位置と detail をつないだ変換の失敗の理由を組み立てる。"""
+    # オブジェクトでないか detail が文字列でない: 理由は無い
+    if not isinstance(value, dict):
+        return None
+    error = cast("dict[str, object]", value)
+    detail = error.get("detail")
+    if not isinstance(detail, str):
+        return None
+    # 位置（ファイル・行・列）を持つ分だけ前に付ける
+    position = ""
+    file = error.get("file")
+    if isinstance(file, str):
+        position = file
+        line = error.get("line")
+        if isinstance(line, int) and not isinstance(line, bool):
+            position += f":{line}"
+            column = error.get("column")
+            if isinstance(column, int) and not isinstance(column, bool):
+                position += f":{column}"
+    return f"{position}: {detail}" if position else detail
 
 
 def _str_or_none(value: object) -> str | None:
