@@ -51,13 +51,18 @@ steps:
     when: '`thread` の結果が `target_external` を持つ（スレッドの資料が外部の資料）'
     body: |-
       外部の資料の本文はワークスペースに無いため、記録ではなく配信元の文書を修正する。
-      `target_external` の `uncommittable` と `error` が `null` なら、`target_external.body` を修正した本文で project-index の `write_docs` を呼ぶ。
+      `target_external` の `uncommittable` と `error` が `null` なら、`target_external.body_format` で修正の方法を分けて project-index の `write_docs` を呼ぶ。
+      `markdown`・`html` は、`target_external.body` を修正した本文で書き換える。
 
       | 引数 | 値 |
       | --- | --- |
       | `source` | `target_external.source` |
       | `operations` | `op: update`・`id` に `target_external.doc_id`・`expected_version` に `target_external.version`・`set` に `{"@body": 修正した本文}` の 1 件 |
       | `commit` | `branch` に `target_external.ref`、`message` に修正の要約 |
+
+      `converted` は、`target_external.body` が配信元の変換の結果の Markdown で、`@body` に指定しても文書は変わらない。
+      コメントが指す行に対応する YAML の項目を、`operations` を `op: update`・`id`・`expected_version` は同じで、`set` か `text_edits` にその項目のパスと修正した値を指定した 1 件にして書き換える。
+      項目のパスと値の形式は、`write_docs` の前に project-index の `describe` で文書の種類のスキーマを確認して決める。
 
       バージョンが合わずに断られたら、`thread` を呼び直して今の本文とバージョンを取得し、修正し直す。
       `uncommittable` か `error` を持つときは修正せず、「返信する」でその理由を返信する。
