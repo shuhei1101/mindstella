@@ -272,7 +272,7 @@ functions:
 refs:
   - IF-605-1#
 notes:
-  反映作業からの使い方: 反映作業・検証のスクリプトは、スキル専用の仮想環境の Python で起動し、`plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に入れて `import temp_server` し、`with temp_server.temp_server(状態のフォルダ) as server:` の中で `server.port` へつなぐ。自分で `server.py` を起動しない。この決まりは、反映作業のフォルダの `.py` に適用するルールとしてリポジトリの直下の `rules.yaml` に登録する
+  反映作業からの使い方: 反映作業・検証のスクリプトは、スキル専用の仮想環境の Python で起動し、`plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に入れて `import temp_server` し、`with temp_server.temp_server(状態のフォルダ) as server:` の中で `server.port` へつなぐ。自分で `server.py` を起動しない。この決まりは規約 `docs/rule/rule-reflection-temp-server.yaml` に記載し、反映作業のフォルダの `.py`（`**/docs/pr/*/反映作業/**/*.py`）に適用するルールとしてリポジトリの直下の `rules.yaml` に登録する
   再利用と新規作成の判定: |-
     | 候補 | 判定 | 理由 |
     | --- | --- | --- |
