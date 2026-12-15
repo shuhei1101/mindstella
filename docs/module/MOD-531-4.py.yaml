@@ -344,7 +344,7 @@ functions:
       description: '`(201, {session, pane, url, account})`。`account` は SessionStart のフックが `session.json` に入れた `claude_config_dir`'
     exceptions:
       - name: ApiError
-        condition: '404・409・422（`stage: system_prompt` は `prepare_system_prompt`）・502（`stage: trust` は `update_folder_trust`）・503・504'
+        condition: '404・409・422（`stage: system_prompt` は `prepare_system_prompt`）・502（`stage: trust` は `update_folder_trust`。`stage: system_prompt` は `prepare_system_prompt`）・503・504'
     unit_tests:
       - name: test_create_session
         case: 正常
@@ -455,6 +455,12 @@ functions:
         condition: '既存の `session.json` が `stopped` で `claude_session_id` と会話の記録のファイルを持ち、`parametrize`: `system_prompt_hash` が違う値 / `None`'
         mock: '`TmuxRunner`・`time.monotonic`・`time.sleep`'
         expected: '`respawn-pane` の引数に `--resume` が無い。`session.json` の `system_prompt_hash` が今回のハッシュ'
+      - name: test_create_session_when_system_prompt_not_saved
+        case: 異常
+        summary: 重ねたシステムプロンプトを保存できなければペインを作らずに 502
+        condition: '`state.write_system_prompt` が `OSError` を送出する'
+        mock: '`TmuxRunner`・`state.write_system_prompt`'
+        expected: '`ApiError`（502、`stage: system_prompt`、`detail` にパス）。`TmuxRunner` が `new-session` を受けておらず、`session.json` が無い'
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数

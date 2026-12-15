@@ -54,8 +54,8 @@ status_codes:
     condition: ペインのコマンドが SessionStart の登録の前に終了コード 125 で終わった（claude-balancer が借りられない・指定したアカウントを貸せないか claude-balancer の設定に無い・`--client mindstella` が claude-balancer の `clients` に無い・claude-balancer のバックエンドへつながらない）
     notes: ペインを閉じる。ほかのアカウントで再起動しない。`stage` は `account`。`detail` にペインの最後の 20 行（claude-balancer の標準エラー）を入れる
   - code: '502'
-    condition: ペインのコマンドが SessionStart の登録の前に 125 以外の終了コードで終わった（Claude Code が起動直後に終わった・`claude` が見つからない（127）など）、または claude-balancer が無い端末で `.claude.json` へ書き込めない
-    notes: ペインを閉じる。`stage` は `launch`。`detail` に終了コードとペインの最後の 20 行。`.claude.json` へ書き込めないときはペインを作らず、`stage` が `trust` で、`detail` にファイルのパスと理由（ファイルが無いときは初期設定を済ませる案内）
+    condition: ペインのコマンドが SessionStart の登録の前に 125 以外の終了コードで終わった（Claude Code が起動直後に終わった・`claude` が見つからない（127）など）、claude-balancer が無い端末で `.claude.json` へ書き込めない、または重ねたシステムプロンプトを状態のフォルダの `system-prompt.md` へ保存できない
+    notes: ペインを閉じる。`stage` は `launch`。`detail` に終了コードとペインの最後の 20 行。`.claude.json` へ書き込めないときはペインを作らず、`stage` が `trust` で、`detail` にファイルのパスと理由（ファイルが無いときは初期設定を済ませる案内）。`system-prompt.md` へ保存できないときはペインを作らず、`session.json` を作る前に戻し、`stage` が `system_prompt` で、`detail` にファイルのパスと理由
   - code: '504'
     condition: 上限の時間までに SessionStart のフックが状態に登録しない
     notes: Claude Code を止めてペインを閉じる。`stage` は `ready`
@@ -102,7 +102,7 @@ constraints:
     constraint: '`PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウントの `.claude.json`（`specified_account` があれば `{specified_account}/.claude.json`、無ければ `~/.claude.json`）の `projects.{フォルダの絶対パス（シンボリックリンクを解決したパス。Claude Code が `projects` のキーにする作業ディレクトリと同じ）}` の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする。取り込みの指定の有無によらない。ほかのキーと行は変えない。`.claude.json` の隣の `.claude.json.lock` フォルダでロックを取り、同じフォルダの一時ファイルへ記載してから差し替える。ファイルが無い・ロックを取れない・JSON として読み込めない・差し替えられないときは起動せずに 502（`stage: trust`）。ファイルが無いときの `detail` には、そのアカウントの `CLAUDE_CONFIG_DIR` を付けて `claude` を起動し、初期設定を済ませる案内を入れる。claude-balancer がある端末は書き込まない'
     notes: ロックの取り方（取り残しの判定・待つ上限）と、`.claude.json` がシンボリックリンクのときの扱い（ロックはリンクの隣に取り、差し替えはリンク先の実体に行う）は claude-balancer の [作業フォルダの信頼設定](https://github.com/shuhei1101/claude-balancer/blob/develop/docs/module/MOD-275-37.py.yaml)（claude-balancer の MOD-275-37 の `mark_project_trusted`） と同じ。claude-balancer がある端末は貸与が書き込む（shuhei1101/claude-balancer#401）
   - item: システムプロンプトを重ねる
-    constraint: 'ペインを作る前に、プラグインが持つ土台のシステムプロンプトのファイルの本文に、`launch.json` の `system_prompt_files` の各ファイルの本文を並びの順に空行 1 つで区切って続ける（`launch.json` か `system_prompt_files` が無ければ土台だけ）。重ねた文を状態のフォルダの `workspaces/{id}/system-prompt.md` へ同じフォルダの一時ファイルから差し替えて保存し、UTF-8 のバイト列の SHA-256（16 進数の 64 文字）を求める（`session.json` へは「状態」で記録する）。追加のファイルが無いか UTF-8 のファイルとして参照できなければ、ペインを作らずに 422（`stage: system_prompt`）'
+    constraint: 'ペインを作る前に、プラグインが持つ土台のシステムプロンプトのファイルの本文に、`launch.json` の `system_prompt_files` の各ファイルの本文を並びの順に空行 1 つで区切って続ける（`launch.json` か `system_prompt_files` が無ければ土台だけ）。重ねた文を状態のフォルダの `workspaces/{id}/system-prompt.md` へ同じフォルダの一時ファイルから差し替えて保存し、UTF-8 のバイト列の SHA-256（16 進数の 64 文字）を求める（`session.json` へは「状態」で記録する）。追加のファイルが無いか UTF-8 のファイルとして参照できなければ、ペインを作らずに 422（`stage: system_prompt`）、保存できなければペインを作らずに 502（`stage: system_prompt`）'
     notes: ファイルは起動のたびに読み込むので、書き換えれば次の起動から入る。`--append-system-prompt-file` の文は `/clear`・圧縮の後も保たれ、`--resume` では書き換えた文が入らない
 flows:
   - name: 正常系
