@@ -221,7 +221,7 @@ tables:
       - name: system_prompt_hash
         title: 重ねたシステムプロンプトのハッシュ
         type: string | null
-        description: このセッションを起動したときの `system-prompt.md` の中身の SHA-256（16 進数の 64 文字）。作成・起動し直しのたびに書き換える。起動し直しで今重ねた中身のハッシュと違うか `null`（このキーを追加する前に起動したセッション）なら、前の会話を引き継がない
+        description: このセッションを起動したときの `system-prompt.md` の中身の SHA-256（16 進数の 64 文字）。作成・起動し直しで準備ができたときに書き換え、起動に失敗したときは変えない。起動し直しで今重ねた中身のハッシュと違うか `null`（このキーを追加する前に起動したセッション）なら、前の会話を引き継がない
         example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
   - name: workspaces/{ID}/launch.json
     title: 追加の MCP・プラグイン・追加のシステムプロンプト

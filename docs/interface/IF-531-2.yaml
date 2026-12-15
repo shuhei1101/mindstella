@@ -84,7 +84,7 @@ constraints:
     constraint: "0.5 秒ごとに、状態の `claude_session_id` が入ったかと、`display-message -p -t ={ワークスペースの ID}: '#{pane_dead} #{pane_dead_status}'` でペインのコマンドが終わったかを読み、上限まで待つ。登録が入ったら 201、ペインのコマンドが先に終わったら終了コードで 503（125）と 502（ほか）を分け、`capture-pane -p -S -20` で最後の 20 行を読んでからペインを閉じる。上限を過ぎたら 504"
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: 状態
-    constraint: '`session.json` に `session`・`status: running`・`claude_session_id`（フックが入れる）・`pane`・`pid`・`claude_config_dir`（フックが入れる）・`balancer_account`（フックが入れる）・`specified_account`（要求の `claude_config_dir` を `~` を展開した絶対パスにした値。無ければ `account.json` の `specified_account` のコピーで、ファイルが無ければ `null`）・`system_prompt_hash`（「システムプロンプトを重ねる」のハッシュ）・`responding: false`・`pending_write: false`・`close_pending: false`・`started_at` を書く（ER 図『常駐サーバーの状態』）。要求の `claude_config_dir` があれば、`account.json` の `specified_account` もその絶対パスに書き換える（起動に失敗しても戻さない）。無ければ `account.json` を変えない'
+    constraint: '`session.json` に `session`・`status: running`・`claude_session_id`（フックが入れる）・`pane`・`pid`・`claude_config_dir`（フックが入れる）・`balancer_account`（フックが入れる）・`specified_account`（要求の `claude_config_dir` を `~` を展開した絶対パスにした値。無ければ `account.json` の `specified_account` のコピーで、ファイルが無ければ `null`）・`system_prompt_hash`（「システムプロンプトを重ねる」のハッシュ。準備ができて `status: running` を記録するときに記録し、起動に失敗したときは既存の値を変えない）・`responding: false`・`pending_write: false`・`close_pending: false`・`started_at` を書く（ER 図『常駐サーバーの状態』）。要求の `claude_config_dir` があれば、`account.json` の `specified_account` もその絶対パスに書き換える（起動に失敗しても戻さない）。無ければ `account.json` を変えない'
   - item: 同時の依頼
     constraint: ワークスペースごとの鍵（ワークスペースの管理と共有する）を、クローズ済みかの確かめから状態を書くまで持つ。準備を待つ間も持つ。`session.json` の読み書きは、`session.json` ごとの書き込みの鍵を取って行う（『MindStella のセッションの出来事の受け取り』と同じ鍵）
   - item: MCP のツール
@@ -95,14 +95,14 @@ constraints:
   - item: 停止の通知
     constraint: 既存の MindStella のセッションの生死の判定で `running` から `crashed` に書き換えたときだけ、『停止の通知』を止まった理由 `crashed` で呼ぶ（送信は別のスレッドで行い、応答を待たせない）。`stopping` から `crashed` への書き換えでは呼ばない。通知の成否は応答に含めない
   - item: 前の会話の引き継ぎ
-    constraint: 既存の `session.json`（停止済み・落ちている）に `claude_session_id` があれば、『MindStella のセッションの再起動』の「会話の引き継ぎ」と同じ見分けで `--resume {claude_session_id}` を付ける。ただし、既存の `session.json` の `system_prompt_hash` が今回重ねたもののハッシュと違うか `null` なら付けない。MindStella のセッションの ID は新しく振る
+    constraint: 既存の `session.json`（停止済み・落ちている）に `claude_session_id` があれば、『MindStella のセッションの再起動』の「会話の引き継ぎ」と同じ見分けで `--resume {claude_session_id}` を付ける。ただし、既存の `session.json` の書き換える前の `system_prompt_hash` が今回重ねたもののハッシュと違うか `null` なら付けない。MindStella のセッションの ID は新しく振る
   - item: 追加の MCP・プラグインの記録が無い
     constraint: '`launch.json` が無ければ `--mcp-config`・`--plugin-dir` を付けず、土台のシステムプロンプトだけを重ねて起動し、応答の `warnings` に `launch_record_missing` を入れる。`launch.json` は作らない'
   - item: 作業フォルダの信頼と取り込みの承認
     constraint: '`PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウントの `.claude.json`（`specified_account` があれば `{specified_account}/.claude.json`、無ければ `~/.claude.json`）の `projects.{フォルダの絶対パス（シンボリックリンクを解決したパス。Claude Code が `projects` のキーにする作業ディレクトリと同じ）}` の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする。取り込みの指定の有無によらない。ほかのキーと行は変えない。`.claude.json` の隣の `.claude.json.lock` フォルダでロックを取り、同じフォルダの一時ファイルへ記載してから差し替える。ファイルが無い・ロックを取れない・JSON として読み込めない・差し替えられないときは起動せずに 502（`stage: trust`）。ファイルが無いときの `detail` には、そのアカウントの `CLAUDE_CONFIG_DIR` を付けて `claude` を起動し、初期設定を済ませる案内を入れる。claude-balancer がある端末は書き込まない'
     notes: ロックの取り方（取り残しの判定・待つ上限）と、`.claude.json` がシンボリックリンクのときの扱い（ロックはリンクの隣に取り、差し替えはリンク先の実体に行う）は claude-balancer の [作業フォルダの信頼設定](https://github.com/shuhei1101/claude-balancer/blob/develop/docs/module/MOD-275-37.py.yaml)（claude-balancer の MOD-275-37 の `mark_project_trusted`） と同じ。claude-balancer がある端末は貸与が書き込む（shuhei1101/claude-balancer#401）
   - item: システムプロンプトを重ねる
-    constraint: 'ペインを作る前に、プラグインが持つ土台のシステムプロンプトのファイルの本文に、`launch.json` の `system_prompt_files` の各ファイルの本文を並びの順に空行 1 つで区切って続ける（`launch.json` か `system_prompt_files` が無ければ土台だけ）。重ねた文を状態のフォルダの `workspaces/{id}/system-prompt.md` へ同じフォルダの一時ファイルから差し替えて保存し、UTF-8 のバイト列の SHA-256（16 進数の 64 文字）を `session.json` の `system_prompt_hash` にする。追加のファイルが無いか UTF-8 のファイルとして参照できなければ、ペインを作らずに 422（`stage: system_prompt`）'
+    constraint: 'ペインを作る前に、プラグインが持つ土台のシステムプロンプトのファイルの本文に、`launch.json` の `system_prompt_files` の各ファイルの本文を並びの順に空行 1 つで区切って続ける（`launch.json` か `system_prompt_files` が無ければ土台だけ）。重ねた文を状態のフォルダの `workspaces/{id}/system-prompt.md` へ同じフォルダの一時ファイルから差し替えて保存し、UTF-8 のバイト列の SHA-256（16 進数の 64 文字）を求める（`session.json` へは「状態」で記録する）。追加のファイルが無いか UTF-8 のファイルとして参照できなければ、ペインを作らずに 422（`stage: system_prompt`）'
     notes: ファイルは起動のたびに読み込むので、書き換えれば次の起動から入る。`--append-system-prompt-file` の文は `/clear`・圧縮の後も保たれ、`--resume` では書き換えた文が入らない
 flows:
   - name: 正常系
