@@ -340,12 +340,12 @@ export const bodyFormatOf = (body: string | undefined): "md" | "html" | null => 
   return null;
 };
 
-/** 資料の形式（外部の資料は取得した本文の形式、取得していなければ配信元の文書のパス、それ以外は本文のパスの拡張子で決める） */
+/** 資料の形式（外部の資料は取得した本文の形式、それが無ければ配信元の文書のパス、それ以外は本文のパスの拡張子で決める） */
 export const docFormatOf = (item: Item, state?: ExternalDocState): "md" | "html" | null => {
   if (item.external === undefined) return bodyFormatOf(item.body);
-  // 本文の形式を持たない状態（取得できなかった）は形式を決められない
-  if (state !== undefined) return state.body_format === null ? null : state.body_format === "html" ? "html" : "md";
-  return bodyFormatOf(item.external.path);
+  const format = state?.body_format;
+  if (format === undefined || format === null) return bodyFormatOf(item.external.path);
+  return format === "html" ? "html" : "md";
 };
 
 /** 資料の本文の原文（外部の資料は取得した本文）。無い・取得できないときは undefined */
