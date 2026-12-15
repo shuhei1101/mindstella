@@ -255,14 +255,14 @@ def load_item_history(root: Path) -> dict[str, ItemHistory]:
 
 def as_changes(value: object) -> Changes:
     """`changes.yaml` のスキーマの検証に合格した値を変更の記録にする。"""
-    if not isinstance(value, dict):
+    if not is_dict(value):
         raise TypeError(f"変更の記録が辞書ではありません: {type(value).__name__}")
     return cast(Changes, value)
 
 
 def as_item_history(value: object) -> dict[str, ItemHistory]:
     """`history.yaml` の `items` の辞書を項目の ID → 行の辞書にする。行の値は書き込む前に記録のスキーマの検証が確認する。"""
-    if not isinstance(value, dict):
+    if not is_dict(value):
         raise TypeError(f"項目の履歴が辞書ではありません: {type(value).__name__}")
     return cast(dict[str, ItemHistory], value)
 
@@ -491,7 +491,7 @@ def pending_view(workspace: Workspace, changes: Changes) -> dict[str, object]:
         {"id": item_id, "title": item["title"]}
         for item_id, item in _existing_items(workspace, changes["pending"]["added"])
     ]
-    changed = []
+    changed: list[dict[str, object]] = []
     for item_id, item in _existing_items(workspace, changes["pending"]["changed"]):
         keys: list[str] = []
         for entry in rows.get(item_id, {}).get("history", []):

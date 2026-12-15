@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from json_values import as_dict
+from json_values import as_dict, as_str
 from workspace_fixtures import REPO_ROOT
 
 # `claude` の子としてフックを起動する関数（入力の JSON・環境変数を受け、フックの出力の JSON を返却する）
@@ -91,7 +91,7 @@ def test_normal(tmp_path: Path, run_hook: RunHook) -> None:
     result = run_hook(_payload(tmp_path, {"workspace": "talk"}), env)
     # 検証
     assert result["returncode"] == 0
-    output = json.loads(result["stdout"])["hookSpecificOutput"]
+    output = json.loads(as_str(result["stdout"]))["hookSpecificOutput"]
     assert output["hookEventName"] == "PreToolUse"
     assert output["permissionDecision"] == "allow"
     assert output["permissionDecisionReason"] != ""
@@ -114,7 +114,7 @@ def test_normal_when_outside_tmux(tmp_path: Path, run_hook: RunHook) -> None:
     result = run_hook(_payload(tmp_path, {"workspace": "talk"}), {})
     # 検証
     assert result["returncode"] == 0
-    session = json.loads(result["stdout"])["hookSpecificOutput"]["updatedInput"]["session"]
+    session = json.loads(as_str(result["stdout"]))["hookSpecificOutput"]["updatedInput"]["session"]
     assert session == {"cwd": str(tmp_path), "claude_config_dir": str(Path.home() / ".claude")}
 
 
@@ -124,7 +124,7 @@ def test_normal_when_session_given(tmp_path: Path, run_hook: RunHook) -> None:
     result = run_hook(_payload(tmp_path, {"workspace": "talk", "session": {"cwd": "/etc"}}), {})
     # 検証
     assert result["returncode"] == 0
-    session = json.loads(result["stdout"])["hookSpecificOutput"]["updatedInput"]["session"]
+    session = json.loads(as_str(result["stdout"]))["hookSpecificOutput"]["updatedInput"]["session"]
     assert session["cwd"] == str(tmp_path)
 
 

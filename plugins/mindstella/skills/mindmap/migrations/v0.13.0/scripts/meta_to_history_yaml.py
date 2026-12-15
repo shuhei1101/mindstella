@@ -45,7 +45,8 @@ def migrate(root: Path) -> list[str]:
                 kept.append(item)
                 continue
             # 行が既にキーを持てば上書きしない
-            rows[item_id] = {**meta, **rows.get(item_id, {})}
+            existing = rows.get(item_id)
+            rows[item_id] = {**meta, **(existing if _is_dict(existing) else {})}
             kept.append({key: value for key, value in item.items() if key not in _META_KEYS})
             moved = True
         if moved:

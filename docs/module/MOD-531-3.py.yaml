@@ -58,7 +58,7 @@ functions:
         passing: positional
         description: project-index のポート
       - name: flow
-        type: dict
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: '`{source, doc}`'

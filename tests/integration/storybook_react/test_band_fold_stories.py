@@ -36,7 +36,7 @@ _TEXT_JS = """e => {
 }"""
 
 
-def _open(open_story: OpenStory, state: str, size: dict[str, int]) -> Page:
+def _open(open_story: OpenStory, state: str, size: ViewportSize) -> Page:
     """ストーリーを指定の大きさで開く。"""
     page = open_story(f"shared-bandfold--{state}")
     page.set_viewport_size(size)

@@ -236,7 +236,9 @@ def test_narrow(open_story: OpenStory) -> None:
     page.wait_for_function("innerWidth === 390")
     # 実行・検証
     list_box = page.locator("#storybook-root").bounding_box()
+    assert list_box is not None
     post_box = page.locator(POST).bounding_box()
+    assert post_box is not None
     assert list_box is not None
     assert post_box is not None
     assert post_box["width"] >= list_box["width"] * NARROW_POST_RATIO
@@ -439,7 +441,11 @@ def test_pending_editing_recording(open_story: OpenStory) -> None:
     wave = form.locator(WAVE_SELECTOR)
     assert wave.get_attribute("aria-hidden") == "true"
     assert_wave_bars(wave, count=10, overflows=False)
-    assert wave.bounding_box()["width"] >= form.bounding_box()["width"] * 0.9
+    wave_box = wave.bounding_box()
+    form_box = form.bounding_box()
+    assert wave_box is not None
+    assert form_box is not None
+    assert wave_box["width"] >= form_box["width"] * 0.9
     assert form.locator("textarea").is_hidden()
     assert "0:12" in form.locator("[role=status]").inner_text()
 

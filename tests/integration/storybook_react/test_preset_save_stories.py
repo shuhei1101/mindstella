@@ -77,7 +77,11 @@ def test_open(open_story: OpenStory) -> None:
     # 検証
     expect(name).to_have_value("廃止する画面")
     expect(name).not_to_have_attribute("aria-invalid", "true")
-    assert cancel.bounding_box()["x"] < save.bounding_box()["x"]
+    cancel_box = cancel.bounding_box()
+    save_box = save.bounding_box()
+    assert cancel_box is not None
+    assert save_box is not None
+    assert cancel_box["x"] < save_box["x"]
     expect(page.get_by_text(OTHER_CONDITIONS_NOTE)).to_have_count(0)
 
 

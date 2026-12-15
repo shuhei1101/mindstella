@@ -9,6 +9,8 @@ from comments import read_validated
 from errors import SettingsInvalidError
 from kinds import records_root
 from store import (
+    as_dict,
+    as_dicts,
     dump_yaml,
     find_item,
     load_workspace,
@@ -82,7 +84,7 @@ def _load_rows(root: Path) -> list[dict[str, object]]:
     # ファイルが無い: お気に入り 0 件
     if value is None:
         return []
-    return list(value["items"])
+    return as_dicts(as_dict(value)["items"])
 
 
 def _write_rows(root: Path, rows: list[dict[str, object]]) -> None:

@@ -14,7 +14,7 @@ import os
 import sys
 import urllib.request
 from collections.abc import Callable, Mapping
-from typing import TextIO
+from typing import TextIO, cast
 
 from inject_session import find_claude_process
 from ports import MINDSTELLA_DEFAULT_PORT
@@ -88,11 +88,11 @@ def main(
     if not session_id:
         return 0
     try:
-        hook_input = json.loads(raw)
+        loaded: object = json.loads(raw)
     except ValueError:
-        hook_input = {}
-    if not isinstance(hook_input, dict):
-        hook_input = {}
+        loaded = {}
+    # JSON のオブジェクトのキーは文字列
+    hook_input = cast("dict[str, object]", loaded) if isinstance(loaded, dict) else {}
 
     body = _build_body(EVENTS[args.event], hook_input, env)
     port = _read_port(env)
@@ -160,7 +160,8 @@ def request_resume(port: int, session_id: str, source: str) -> dict[str, object]
     # オブジェクトでない応答は状況として使用できない
     if not isinstance(result, dict):
         raise ValueError("再開の状況の応答が JSON のオブジェクトではありません")
-    return result
+    # JSON のオブジェクトのキーは文字列
+    return cast("dict[str, object]", result)
 
 
 def post_read_point(port: int, session_id: str, until_seq: int) -> None:

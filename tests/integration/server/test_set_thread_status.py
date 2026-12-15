@@ -313,6 +313,7 @@ def test_error_when_not_mindstella_session(
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
+    assert mcp_server.state_home is not None
     mindstella_session(mcp_server.state_home, root)
     before = threads_path(root).read_bytes()
     other = {"cwd": str(root), "claude_session_id": "c-other"}

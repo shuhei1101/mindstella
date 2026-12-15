@@ -123,8 +123,8 @@ def test_touch(open_story: OpenStory, page: Page, page_errors: list[str]) -> Non
     """指の端末（pointer: coarse）では、バーの幅を 44px にしてパネルの端の線をバーの中央に挟む（正常系）。"""
     # 準備
     session = page.context.new_cdp_session(page)
-    session.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
-    session.send("Emulation.setEmitTouchEventsForMouse", {"enabled": True, "configuration": "mobile"})
+    session.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})  # pyright: ignore[reportUnknownMemberType] playwright の型スタブが CDP の send の params と戻り値の型を持たない
+    session.send("Emulation.setEmitTouchEventsForMouse", {"enabled": True, "configuration": "mobile"})  # pyright: ignore[reportUnknownMemberType] playwright の型スタブが CDP の send の params と戻り値の型を持たない
     # 実行
     page = open_story("shared-panelresizer--touch")
     separator = _separator(page)

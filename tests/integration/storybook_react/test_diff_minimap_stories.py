@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
-
 import re
 from itertools import pairwise
+from typing import TypedDict
 
 import pytest
 from playwright.sync_api import Page, ViewportSize

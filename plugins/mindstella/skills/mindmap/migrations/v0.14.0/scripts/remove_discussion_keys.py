@@ -84,7 +84,7 @@ def _has_removed_key(item: dict[str, object]) -> bool:
 def _convert_item(item: dict[str, object], records: Path, writes: dict[Path, str]) -> dict[str, object]:
     """1 項目の対象・カテゴリーをタグへ、属性・観点・確かさを本文の表へ移し、削除するキーを除いた項目を返却する。"""
     converted = dict(item)
-    listed = converted.get("tags") or []
+    listed = converted.get("tags")
     tags = list(listed) if _is_list(listed) else []
     names = {tag.get("name") for tag in tags if _is_dict(tag)}
     for key in _TAG_KEYS:

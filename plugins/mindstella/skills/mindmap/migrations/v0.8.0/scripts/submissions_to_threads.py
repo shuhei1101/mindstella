@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 import yaml
-from store import RECORD_DIR, dump_yaml, remove_files, write_temp
+from store import RECORD_DIR, dump_yaml, is_dict, is_list, remove_files, write_temp
 
 # 送信のファイルの、ワークスペースからの相対パス
 _SUBMISSIONS_PATH = f"{RECORD_DIR}/submissions.yaml"
@@ -48,12 +48,13 @@ def _load_submissions(path: Path) -> list[tuple[int, dict[str, object]]]:
     """送信を読み込み、連番の小さい順に（連番、送信）の並びで返却する。構造が崩れていれば ValueError にする。"""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     # 一番上が辞書でない・items が配列でない
-    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+    items = data.get("items") if is_dict(data) else None
+    if not is_list(items):
         raise ValueError(f"{_SUBMISSIONS_PATH}: items の配列がありません")
     submissions: list[tuple[int, dict[str, object]]] = []
-    for index, item in enumerate(data["items"]):
+    for index, item in enumerate(items):
         # 辞書でない・必要なキーが無い・ID が S-{連番} でない
-        if not isinstance(item, dict) or any(key not in item for key in _REQUIRED_KEYS):
+        if not is_dict(item) or any(key not in item for key in _REQUIRED_KEYS):
             raise ValueError(f"{_SUBMISSIONS_PATH}: items[{index}] の形が崩れています")
         matched = _SUBMISSION_ID.match(str(item["id"]))
         if matched is None:

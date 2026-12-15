@@ -14,6 +14,7 @@ import store
 import yaml
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
 from claude_input import InputTarget, InputTargets
+from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace
 from json_values import as_dict, as_dicts, as_list
 from project_index import ProjectIndexError
@@ -103,8 +104,8 @@ def _started(
     """スレッドを起動せずに始めた変更の検知を返却する。"""
     monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
     # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
-    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
-    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    monkeypatch.setattr(change_detection, "list_terms", ignoring_args(lambda: []))
+    monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "written"))
     detector = ChangeDetector(root, state_dir, threading.Lock(), targets or InputTargets(), project_index_port=PROJECT_INDEX_PORT)
     detector.start()
     return detector
@@ -136,7 +137,7 @@ def _write_session(state_dir: Path, root: Path, session: SessionState | None) ->
 
 def _not_work_tree(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
     """Git の作業ツリーでないときの git の結果を返却する。"""
-    return subprocess.CompletedProcess(args=args, returncode=128, stdout="", stderr="not a git repository")
+    return subprocess.CompletedProcess(args=[str(arg) for arg in args], returncode=128, stdout="", stderr="not a git repository")
 
 
 def test_start_when_no_snapshot(
@@ -189,8 +190,8 @@ def test_poll_when_external(
     # 準備
     root = make_workspace(make_item("D-1"))
     clock = [CLOCK_START]
-    monkeypatch.setattr(change_detection.time, "monotonic", lambda: clock[0])
-    monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.EXTERNAL)
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: clock[0]))
+    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: Writer.EXTERNAL))
     detector = _started(root, tmp_path / "state", monkeypatch)
     _write_items(root, "decisions.yaml", make_item("D-1", answer="ほかで書いた答え"))
     edited = (_records(root) / "decisions.yaml").read_text(encoding="utf-8")
@@ -220,8 +221,8 @@ def test_poll_when_session(
     # 準備
     root = make_workspace(make_item("D-1"))
     clock = [CLOCK_START]
-    monkeypatch.setattr(change_detection.time, "monotonic", lambda: clock[0])
-    monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.AI)
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: clock[0]))
+    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: Writer.AI))
     detector = _started(root, tmp_path / "state", monkeypatch)
     _write_items(root, "decisions.yaml", make_item("D-1", answer="応答の途中の答え"))
     # 実行
@@ -245,7 +246,7 @@ def test_poll_when_git(
     # 準備
     root = make_workspace(make_item("D-1"))
     state_dir = tmp_path / "state"
-    monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.GIT)
+    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: Writer.GIT))
     detector = _started(root, state_dir, monkeypatch)
     history_before = _read(root, "history.yaml")
     _write_items(root, "decisions.yaml", make_item("D-1", answer="切り替えたブランチの答え"))
@@ -296,7 +297,7 @@ def test_poll_when_duplicate(
     monkeypatch.setattr(
         change_detection,
         "paste_duplicates",
-        lambda root, duplicates, targets: pasted.append(duplicates),
+        fake_like(change_detection.paste_duplicates)(lambda root, duplicates, targets: pasted.append(duplicates)),
     )
     detector = _started(root, tmp_path / "state", monkeypatch)
     # 実行
@@ -519,11 +520,11 @@ def test_session_alive(
     """ペインとプロセスの有無を見分ける（正常系）。"""
     # 準備
     session = {"pane": "%1", "socket": "/tmp/tmux-1000/default", "pid": 4321, "pid_started_at": "100"}
-    monkeypatch.setattr(change_detection, "process_started_at", lambda pid, *args, **kwargs: started_at)
+    monkeypatch.setattr(change_detection, "process_started_at", ignoring_args(lambda: started_at))
 
     def run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
         """tmux の結果を返却する。"""
-        return subprocess.CompletedProcess(args=args, returncode=returncode, stdout=stdout, stderr="")
+        return subprocess.CompletedProcess(args=[str(arg) for arg in args], returncode=returncode, stdout=stdout, stderr="")
 
     # 実行
     result = change_detection.session_alive(session, run=run)
@@ -670,11 +671,11 @@ def test_paste_duplicates(
     """宛先があれば 1 回貼り、無ければ貼らない（正常系）。"""
     # 準備
     texts: list[str] = []
-    monkeypatch.setattr(
-        change_detection,
-        "paste_to_pane",
-        lambda target, text, **kwargs: texts.append(text),
-    )
+
+    def _paste(target: InputTarget, text: str, **_kwargs: object) -> None:
+        texts.append(text)
+
+    monkeypatch.setattr(change_detection, "paste_to_pane", _paste)
     # 実行
     change_detection.paste_duplicates(tmp_path, ("D-1",), _FixedTargets(target))
     # 検証
@@ -701,8 +702,8 @@ def test_sync_glossary_when_written(
     # 準備
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
     calls: list[list[dict[str, object]]] = []
-    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
-    monkeypatch.setattr(change_detection, "write_docs", lambda port, source, cwd, operations: calls.append(operations) or "written")
+    monkeypatch.setattr(change_detection, "list_terms", ignoring_args(lambda: []))
+    monkeypatch.setattr(change_detection, "write_docs", fake_like(change_detection.write_docs)(lambda port, source, cwd, operations: calls.append(operations) or "written"))
     # 実行
     detector.sync_glossary()
     # 検証
@@ -719,8 +720,14 @@ def test_sync_glossary_when_nothing(
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
     calls: list[object] = []
     term = change_detection.TermRecord(item={"id": "G-1", "title": "眠気", "meaning": "眠くする", "source_doc": "A-1"}, version="v1")
-    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [term])
-    monkeypatch.setattr(change_detection, "write_docs", lambda *args: calls.append(args) or "written")
+    monkeypatch.setattr(change_detection, "list_terms", ignoring_args(lambda: [term]))
+    monkeypatch.setattr(
+        change_detection,
+        "write_docs",
+        fake_like(change_detection.write_docs)(
+            lambda port, source, cwd, operations: calls.append((port, source, cwd, operations)) or "written"
+        ),
+    )
     # 実行
     detector.sync_glossary()
     # 検証
@@ -738,9 +745,9 @@ def test_sync_glossary_when_conflict(
     # 準備
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
     caplog.set_level(logging.WARNING)
-    monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
-    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
-    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "conflict")
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: CLOCK_START))
+    monkeypatch.setattr(change_detection, "list_terms", ignoring_args(lambda: []))
+    monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "conflict"))
     # 実行
     detector.sync_glossary()
     # 検証
@@ -759,7 +766,7 @@ def test_sync_glossary_when_unreachable(
     # 準備
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
     caplog.set_level(logging.WARNING)
-    monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: CLOCK_START))
     results: list[ProjectIndexError | list[object]] = [ProjectIndexError(None, "つながりません"), ProjectIndexError(None, "つながりません"), []]
 
     def _list_terms(*args: object) -> list[object]:
@@ -769,7 +776,7 @@ def test_sync_glossary_when_unreachable(
         return result
 
     monkeypatch.setattr(change_detection, "list_terms", _list_terms)
-    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "written"))
     # 実行
     detector.sync_glossary()
     detector.sync_glossary()
@@ -790,13 +797,13 @@ def test_sync_glossary_when_rejected(
     # 準備
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
     caplog.set_level(logging.WARNING)
-    monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: CLOCK_START))
     errors = [ProjectIndexError(422, "書き込めない配信元"), ProjectIndexError(422, "書き込めない配信元"), ProjectIndexError(422, "別の理由")]
 
     def _write_docs(*args: object) -> str:
         raise errors.pop(0)
 
-    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+    monkeypatch.setattr(change_detection, "list_terms", ignoring_args(lambda: []))
     monkeypatch.setattr(change_detection, "write_docs", _write_docs)
     # 実行
     detector.sync_glossary()
@@ -833,7 +840,11 @@ def test_sync_glossary_when_no_tables(
     root = make_workspace()
     detector = _started(root, tmp_path / "state", monkeypatch)
     calls: list[object] = []
-    monkeypatch.setattr(change_detection, "list_terms", lambda *args: calls.append(args) or [])
+    monkeypatch.setattr(
+        change_detection,
+        "list_terms",
+        fake_like(change_detection.list_terms)(lambda port, source, cwd: calls.append((port, source, cwd)) or []),
+    )
     detector._glossary_pending = True
     # 実行
     detector.sync_glossary()
@@ -859,8 +870,8 @@ def test_poll_when_glossary_slow(
         return []
 
     monkeypatch.setattr(change_detection, "list_terms", _slow_list_terms)
-    monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.EXTERNAL)
-    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    monkeypatch.setattr(change_detection, "classify_writer", ignoring_args(lambda: Writer.EXTERNAL))
+    monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "written"))
     monkeypatch.setattr(change_detection.threading, "Thread", _REAL_THREAD)
     detector._glossary_pending = True
     # 実行（照合のスレッドが待っている間に D-1 を書き換えて poll を呼ぶ）
@@ -870,6 +881,7 @@ def test_poll_when_glossary_slow(
     detector.poll()
     history = _read(root, "history.yaml")
     released.set()
+    assert detector._glossary_thread is not None
     detector._glossary_thread.join(5)
     # 検証
     assert as_dict(as_dict(as_dict(history)["items"])["D-1"])["updated_by"] == "external"
@@ -887,7 +899,7 @@ def test_sync_glossary_when_changed_during(
         return []
 
     monkeypatch.setattr(change_detection, "list_terms", _list_terms)
-    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "written"))
     # 実行
     detector.sync_glossary()
     # 検証

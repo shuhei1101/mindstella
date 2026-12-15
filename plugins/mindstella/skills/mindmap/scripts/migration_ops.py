@@ -8,12 +8,14 @@ import json
 import os
 import shutil
 from pathlib import Path
-from typing import TYPE_CHECKING, TypeGuard
+from typing import TYPE_CHECKING, TypeGuard, cast
 
 import yaml
 from store import as_str, dump_yaml, is_dict, is_list, write_temp
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     # migrator がこのモジュールを読み込むので、型の注釈のためだけに読み込む
     from migrator import MigrationStep, NeededValue
 
@@ -138,11 +140,16 @@ def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     # 変換のスクリプトが送信するどの例外も、手順の失敗として扱う
     try:
         spec.loader.exec_module(module)
-        result = getattr(module, _CALL_FUNCTION)(root)
+        result: object = getattr(module, _CALL_FUNCTION)(root)
     except Exception as error:
         raise StepError(f"{script} の変換が失敗しました: {error}") from error
     # (変えたもの, 報告の行) の組を返却する変換と、変えたものだけを返却する変換がある
-    changed, report = result if isinstance(result, tuple) else (result, [])
+    # 変換のスクリプトは型を持たずに読み込むため、返却する値の形を宣言する
+    changed, report = (
+        cast("tuple[Iterable[object], Iterable[object]]", result)
+        if isinstance(result, tuple)
+        else (cast("Iterable[object]", result), ())
+    )
     return [str(name) for name in changed], [str(line) for line in report]
 
 

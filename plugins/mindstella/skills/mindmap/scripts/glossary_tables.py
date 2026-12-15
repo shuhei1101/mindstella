@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from record_types import DocItem, TermItem
+from store import is_dict, is_list
 
 # フェンスを開く行の記号（3 つ以上のバッククォートかチルダ）
 FENCE_OPEN = re.compile(r"^(`{3,}|~{3,})")
@@ -108,14 +109,14 @@ def parse_glossary_tables(doc_id: str, file: str, markdown: str) -> tuple[list[G
         except ValueError as error:
             spec = error
         # alias_row を持つマーカー: 用語集の行を指すだけなので数えない
-        if isinstance(spec, dict) and "alias_row" in spec:
+        if is_dict(spec) and "alias_row" in spec:
             continue
         order = len(tables) + len(issues) + 1
 
         def issue(detail: str, order: int = order) -> None:
             issues.append(TableIssue(doc_id=doc_id, file=file, order=order, detail=detail, blocking=True))
 
-        if not isinstance(spec, dict):
+        if not is_dict(spec):
             issue(f"JSON を読めません: {spec}")
             continue
         table = _first_table(lines)
@@ -286,7 +287,7 @@ def _columns(spec: dict[str, object]) -> dict[str, str | None]:
 
     def column(key: str) -> str | None:
         value = spec.get(key)
-        return str(value["column"]) if isinstance(value, dict) and "column" in value else None
+        return str(value["column"]) if is_dict(value) and "column" in value else None
 
     return {"term": column("term"), "meaning": column("meaning"), "aliases": column("aliases"), "avoid": column("avoid")}
 
@@ -319,7 +320,7 @@ def _rows(header: list[str], body: list[list[str]], columns: dict[str, str | Non
 def _tags(spec: dict[str, object]) -> tuple[str, ...]:
     """マーカーの tags のうち空でない文字列を返却する。"""
     values = spec.get("tags")
-    if not isinstance(values, list):
+    if not is_list(values):
         return ()
     return tuple(value for value in values if isinstance(value, str) and value)
 
@@ -347,8 +348,8 @@ def _merged(first: list[str], second: list[str]) -> list[str]:
 def _tag_names(values: object) -> list[str]:
     """用語のタグ（名前の文字列か、project-index が返却する名前のオブジェクトの並び）を名前の並びにする。"""
     names: list[str] = []
-    for value in values or []:
-        name = value.get("name") if isinstance(value, dict) else value
+    for value in values if is_list(values) else []:
+        name = value.get("name") if is_dict(value) else value
         if isinstance(name, str) and name and name not in names:
             names.append(name)
     return names

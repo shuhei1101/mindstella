@@ -172,7 +172,7 @@ def test_normal_when_ai_pending(
     assert result.status == 200
     assert result.json()["set"] == "V-2"
     changes = read_changes(root)
-    assert [(s["id"], s["summary"], s["changed"]) for s in changes["sets"][:2]] == [
+    assert [(s["id"], s["summary"], s["changed"]) for s in as_dicts(changes["sets"])[:2]] == [
         ("V-2", "画面からの編集", ["D-1"]),
         ("V-1", "まとめる前の AI の書き換え", ["T-1"]),
     ]

@@ -9,7 +9,7 @@ import pytest
 import yaml
 from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
 from integration.voice_wave_helpers import WAVE_SELECTOR
-from json_values import as_str
+from json_values import as_dict, as_str
 from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from preview_a11y_checks import axe_rule_results
@@ -287,7 +287,9 @@ def test_copy_path_label(
     expect(copy).to_be_visible()
     expect(copy).to_have_attribute("title", "パスをコピー")
     left_box = panel.get_by_role("button", name=left_name).bounding_box()
+    assert left_box is not None
     copy_box = copy.bounding_box()
+    assert copy_box is not None
     assert left_box is not None
     assert copy_box is not None
     assert copy_box["x"] > left_box["x"]
@@ -1620,7 +1622,7 @@ def test_embedded_diff_visible(make_workspace: MakeWorkspace, call_tool: CallToo
     """差分の表示の間で、本文が Markdown の資料に変わった埋め込んだ HTML の範囲があるときは、範囲の差分を出す（正常系）。"""
     # 準備
     root = build_embedded_diff_workspace(make_workspace, call_tool)
-    url = str(call_tool("preview_url", workspace=str(root)).data["url"])
+    url = str(as_dict(call_tool("preview_url", workspace=str(root)).data)["url"])
     # 実行
     panel = _diff(page, url, "V-2", item="A-1", tab="docs")
     # 検証
@@ -2067,7 +2069,9 @@ def test_header_when_narrow(page: Page, write_preview: WritePreview, make_item: 
     close = panel.get_by_role("button", name="詳細を閉じる")
     expect(close).to_be_in_viewport()
     panel_box = panel.bounding_box()
+    assert panel_box is not None
     close_box = close.bounding_box()
+    assert close_box is not None
     assert panel_box is not None
     assert close_box is not None
     assert close_box["x"] + close_box["width"] <= panel_box["x"] + panel_box["width"] + 1
@@ -2200,7 +2204,7 @@ def long_comment_preview(write_review_preview: WriteReviewPreview, make_item: Ma
         pytest.param({"width": 390, "height": 844}, "D-2", id="phone-short"),
     ],
 )
-def test_comment_input_at_bottom(page: Page, long_comment_preview: tuple[str, Path], size: dict[str, int], item: str) -> None:
+def test_comment_input_at_bottom(page: Page, long_comment_preview: tuple[str, Path], size: ViewportSize, item: str) -> None:
     """コメントの入力は本文の長さによらず、詳細パネルの下端に間を空けずに出す（正常系）。"""
     # 準備
     url, _ = long_comment_preview
@@ -2347,7 +2351,9 @@ def test_side_toc_when_long_body(write_preview: WritePreview, make_item: MakeIte
     add = panel.get_by_role("button", name="レビューに追加")
     # 検証
     body = panel.get_by_role("region", name="詳細の本文").bounding_box()
+    assert body is not None
     toc_box = panel.get_by_role("navigation", name="右側の目次").bounding_box()
+    assert toc_box is not None
     assert body is not None
     assert toc_box is not None
     assert toc_box["x"] + toc_box["width"] <= body["x"] + body["width"] + 1
@@ -2666,6 +2672,7 @@ def test_choice_constraints(page: Page, choice_preview: tuple[str, Path]) -> Non
     # 実行
     open_spa(page, url, "?tab=decisions&id=D-1")
     box = _panel(page).get_by_role("button", name="案 A を選ぶ").bounding_box()
+    assert box is not None
     # 検証
     assert box is not None
     assert (box["width"] >= 24, box["height"] >= 24) == (True, True)

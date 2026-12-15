@@ -148,7 +148,7 @@ def start_mdmark_ref_server(start_server: StartServer, tmp_path: Path) -> StartM
         """2 つの基点の URL を、読み込んだ後に差し替える sitecustomize を通して起動する。"""
         hook_dir = tmp_path / "mdmark-ref-overrides"
         hook_dir.mkdir(exist_ok=True)
-        overrides = {"mdmark_ref": {"GITHUB_API_BASE_URL": github_url, "JSDELIVR_BASE_URL": jsdelivr_url}}
+        overrides: dict[str, dict[str, object]] = {"mdmark_ref": {"GITHUB_API_BASE_URL": github_url, "JSDELIVR_BASE_URL": jsdelivr_url}}
         (hook_dir / "sitecustomize.py").write_text(override_sitecustomize(overrides), encoding="utf-8")
         return start_server(
             extra_env={

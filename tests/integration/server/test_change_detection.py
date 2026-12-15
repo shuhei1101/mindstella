@@ -129,9 +129,9 @@ def _write_session(state_home: Path, root: Path, **values: object) -> None:
 def _revert(body: str, hunks: list[dict[str, object]]) -> str:
     """書き換えた後の本文に変更履歴の `body_diff` を後ろの行から適用し、書き換える前の本文を返却する。"""
     lines = body.splitlines()
-    for hunk in sorted(hunks, key=lambda entry: entry["line"], reverse=True):
-        start = hunk["line"] - 1
-        lines[start : start + len(hunk["now"])] = hunk["before"]
+    for hunk in sorted(hunks, key=lambda entry: as_int(entry["line"]), reverse=True):
+        start = as_int(hunk["line"]) - 1
+        lines[start : start + len(as_list(hunk["now"]))] = [as_str(line) for line in as_list(hunk["before"])]
     return "".join(f"{line}\n" for line in lines)
 
 
@@ -322,7 +322,7 @@ def test_normal_when_history_limit_exceeded(
     # 検証
     history = after_body[0]["history"]
     assert [entry["seq"] for entry in as_dicts(history)] == [2]
-    assert _revert(BODY_AFTER, as_dicts(history)[0]["body_diff"]) == BODY_BEFORE
+    assert _revert(BODY_AFTER, as_dicts(as_dicts(history)[0]["body_diff"])) == BODY_BEFORE
     assert (_history_of(root, "D-1"), _last_seq(root)) == after_body
 
 
@@ -535,9 +535,9 @@ class GlossaryWorld:
         finally:
             client.close()
         assert result.is_error is False, result.text
-        items = json.loads(result.text)["items"]
+        items = as_dicts(as_dict(json.loads(result.text))["items"])
         assert len(items) == 1, result.text
-        values = items[0].get("values") or {}
+        values = as_dict(items[0].get("values") or {})
         return str(values.get("version") or items[0].get("version"))
 
     def write_terms(self, operations: list[dict[str, object]]) -> None:
@@ -616,7 +616,7 @@ def test_normal_when_glossary_table_registered(glossary_world: GlossaryWorld) ->
         assert term["source_doc"] == GLOSSARY_DOC_ID
     for term_id in ("G-1", "G-2"):
         assert _history_of(world.root, term_id)["updated_by"] == "external"
-    assert set(as_dict(as_dict(_read(world.root, "changes.yaml") or {})["pending"])["added"]) >= {"G-1", "G-2"}
+    assert set(as_list(as_dict(as_dict(_read(world.root, "changes.yaml") or {})["pending"])["added"])) >= {"G-1", "G-2"}
     assert world.terms()["G-1"]["meaning"] == SLEEPY[1]
     assert (world.root / "docs" / f"{GLOSSARY_DOC_ID}.mark.md").read_text(encoding="utf-8") == doc_body
     assert (world.root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8") == docs_yaml
@@ -711,8 +711,8 @@ def test_normal_when_glossary_table_column_missing(glossary_world: GlossaryWorld
     # 検証
     assert world.terms() == {}
     assert _history_of(world.root, GLOSSARY_DOC_ID)["updated_by"] == "external"
-    changes = _read(world.root, "changes.yaml") or {}
-    added = list(as_dict(as_dict(changes)["pending"])["added"]) + [item_id for change_set in as_dicts(as_dict(changes)["sets"]) for item_id in as_list(change_set.get("added") or [])]
+    changes = as_dict(_read(world.root, "changes.yaml") or {})
+    added = list(as_list(as_dict(changes["pending"])["added"])) + [item_id for change_set in as_dicts(as_dict(changes)["sets"]) for item_id in as_list(change_set.get("added") or [])]
     assert GLOSSARY_DOC_ID in added
 
 

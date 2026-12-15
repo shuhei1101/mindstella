@@ -81,7 +81,7 @@ def _without_notes(decisions: dict[str, object]) -> dict[str, object]:
 
 def _with_note_threads(threads: dict[str, object], noted: list[_Noted]) -> dict[str, object]:
     """一言を、その検討事項へのオープンのスレッドの最初の書き込みにして `items` の末尾に追加する。"""
-    current = threads.get("items") or []
+    current = threads.get("items")
     items: list[object] = list(current) if _is_list(current) else []
     numbers = [int(match.group(1)) for thread in items if _is_dict(thread) and (match := _THREAD_ID_PATTERN.match(str(thread.get("id", "")))) is not None]
     next_number = max(numbers, default=0) + 1

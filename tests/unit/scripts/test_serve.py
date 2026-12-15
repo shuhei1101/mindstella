@@ -10,8 +10,9 @@ import socket
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlparse
 
 import errors
@@ -35,6 +36,7 @@ from errors import (
     WriteFailedError,
 )
 from external_docs import ExternalRef, ExternalResult
+from fakes import fake_like
 from fixture_types import (
     MakeComment,
     MakeEdit,
@@ -394,6 +396,7 @@ def test_stop_workspace(
     detected_registry.start(first)
     detected_registry.start(second)
     detector = detected_registry._detectors[first.resolve()]
+    assert isinstance(detector, FakeDetector)
     first_id = workspace_id_of(first)
     # 実行
     detected_registry.stop_workspace(first_id)
@@ -426,6 +429,7 @@ def test_start_when_folder_moved(
     write_yaml(config_path, {**yaml.safe_load(config_path.read_text(encoding="utf-8")), "id": "mindstella-first-3f2a9c"})
     first_url, _started = registry.start(first)
     detector = registry._detectors[first.resolve()]
+    assert isinstance(detector, FakeDetector)
     moved = tmp_path / "moved"
     first.rename(moved)
     page = _page_path_of(moved)
@@ -692,16 +696,6 @@ def test_load_external_access_when_hook_unparsable() -> None:
     result = serve.load_external_access({"MINDSTELLA_PREVIEW_START_HOOK": 'pub "add'})
     # 検証
     assert result.start_hook == ()
-
-
-def _read_when_written(path: Path) -> str:
-    """子プロセスが path に書き込み終えるのを上限秒数まで待ち、書き込まれた中身を返却する。"""
-    deadline = time.monotonic() + HTTP_TIMEOUT_SEC
-    while time.monotonic() < deadline:
-        if path.exists() and path.read_text(encoding="utf-8"):
-            return path.read_text(encoding="utf-8")
-        time.sleep(0.05)
-    raise AssertionError(f"子プロセスが {path} に書きませんでした")
 
 
 def test_run_hook(tmp_path: Path) -> None:
@@ -1849,10 +1843,16 @@ def _count_lock_calls(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     original = serve.workspace_lock
 
     @contextlib.contextmanager
-    def _counting(root: Path, process_lock: threading.Lock, **kwargs: object) -> Iterator[None]:
+    def _counting(
+        root: Path,
+        process_lock: threading.Lock,
+        *,
+        create: bool = False,
+        require: Callable[[Path], None] = store.require_workspace,
+    ) -> Generator[None]:
         """呼ばれたワークスペースを記録してから、本物の鍵を取る。"""
         calls.append(root)
-        with original(root, process_lock, **kwargs):
+        with original(root, process_lock, create=create, require=require):
             yield
 
     monkeypatch.setattr(serve, "workspace_lock", _counting)
@@ -2855,7 +2855,7 @@ def test_endpoint_when_choices_sent(make_workspace: MakeWorkspace, make_item: Ma
 
 
 @contextlib.contextmanager
-def _live_server(registry: serve.PreviewRegistry) -> Iterator[str]:
+def _live_server(registry: serve.PreviewRegistry) -> Generator[str]:
     """経路を登録したアプリを 127.0.0.1 の空きポートで本当に待ち受け、その基底 URL を返却する（閉じると止める）。
 
     TestClient はアプリが応答を終えるまで本文を集めるため、終わらない Server-Sent Events は本物の待ち受けで受け取る。
@@ -2990,6 +2990,13 @@ def _session_context(root: Path, access: serve.SessionAccess | None) -> serve.Se
     )
 
 
+def _accepting_restart(
+    workspace_id: str, account: str | None, resume: bool | None
+) -> tuple[int, dict[str, object]]:
+    """再起動を受け付ける。"""
+    return 202, {}
+
+
 def _refusing_restart(
     workspace_id: str, account: str | None, resume: bool | None
 ) -> tuple[int, dict[str, object]]:
@@ -3010,13 +3017,18 @@ def _session_access(status: Callable[[str], dict[str, object]] | None) -> serve.
 
 
 # 操作が返却するセッションの状態（落ちて再起動に失敗した）
-CRASHED_STATUS = {"status": "crashed", "last_error": "x", "waiting": 2, "warnings": []}
+CRASHED_STATUS: dict[str, object] = {"status": "crashed", "last_error": "x", "waiting": 2, "warnings": []}
+
+
+def _crashed_status(workspace_id: str) -> dict[str, object]:
+    """落ちて再起動に失敗したセッションの状態を返却する。"""
+    return CRASHED_STATUS
 
 
 @pytest.mark.parametrize(
     ("status", "expected_body"),
     [
-        pytest.param(lambda workspace_id: CRASHED_STATUS, CRASHED_STATUS, id="access"),
+        pytest.param(_crashed_status, CRASHED_STATUS, id="access"),
         pytest.param(
             None,
             {
@@ -3071,7 +3083,7 @@ def test_session_restart_response(tmp_path: Path) -> None:
     [
         pytest.param(
             "https://evil.example.test",
-            lambda workspace_id, account, resume: (202, {}),
+            _accepting_restart,
             403,
             None,
             0,
@@ -3214,6 +3226,11 @@ def _optional_reopen_access(
     return _recording_reopen(calls, reopen)
 
 
+def _reopened(workspace_id: str) -> dict[str, object]:
+    """開き直す。"""
+    return {}
+
+
 def _refusing_reopen(status: int, stage: str) -> Callable[[str], dict[str, object]]:
     """引き渡したステータスコードと stage の ApiError を送出する開き直しの操作を作る。"""
 
@@ -3251,13 +3268,13 @@ def test_reopen_response(tmp_path: Path, reopen_body: dict[str, object]) -> None
         pytest.param(
             "https://evil.example.test",
             True,
-            lambda workspace_id: {},
+            _reopened,
             403,
             None,
             0,
             id="origin",
         ),
-        pytest.param(None, False, lambda workspace_id: {}, 404, "workspace", 0, id="no_access"),
+        pytest.param(None, False, _reopened, 404, "workspace", 0, id="no_access"),
         pytest.param(None, True, _refusing_reopen(502, "source"), 502, "source", 1, id="source"),
         pytest.param(
             None, True, _refusing_reopen(404, "workspace"), 404, "workspace", 1, id="workspace"
@@ -3518,7 +3535,7 @@ def test_endpoint_when_reload_log(
     context = registry.context_of(workspace_id_of(root))
     assert context is not None
     discards: list[None] = []
-    monkeypatch.setattr(context.records_cache, "discard", lambda: discards.append(None))
+    monkeypatch.setattr(context.records_cache, "discard", fake_like(context.records_cache.discard)(lambda: discards.append(None)))
     too_large = b"x" * (serve.RELOAD_LOG_REQUEST_LIMIT + 1)
     try:
         # 実行
@@ -3551,7 +3568,7 @@ def _external_doc(make_item: MakeItem, item_id: str, ref: str = "develop", path:
     return item
 
 
-def _fetched(status: str, body: str | None = None) -> ExternalResult:
+def _fetched(status: Literal["ok", "missing", "unreachable"], body: str | None = None) -> ExternalResult:
     """外部の資料を取得した結果を作る。"""
     return ExternalResult(status=status, body=body, error=None if status == "ok" else "つながりません")
 

@@ -9,6 +9,7 @@ from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+from json_values import as_dict, as_str
 from session_fixtures import SessionWorld
 from workspace_fixtures import SERVER_SCRIPT
 
@@ -155,7 +156,7 @@ def test_normal_when_host_allowed(
     # 準備
     root = make_workspace(make_item("D-1"))
     server = start_server(extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST})
-    url = server.call("preview_url", workspace=str(root)).data["url"]
+    url = as_str(as_dict(server.call("preview_url", workspace=str(root)).data)["url"])
     # 実行
     plain = http_request(url, PAGE_PATH, headers={"Host": ALLOWED_HOST})
     with_port = http_request(url, PAGE_PATH, headers={"Host": "PREVIEW.example.test:8443"})
@@ -214,7 +215,7 @@ def test_error_when_index_missing(
         encoding="utf-8",
     )
     server = start_server(script=wrapper)
-    url = server.call("preview_url", workspace=str(root)).data["url"]
+    url = as_str(as_dict(server.call("preview_url", workspace=str(root)).data)["url"])
     # 実行
     result = http_request(url, PAGE_PATH)
     # 検証

@@ -177,7 +177,7 @@ def run_server_status(
     print(f"ポート: {body.get('port', port)}", file=stdout)
     print(f"バージョン: {body.get('version')}", file=stdout)
     print(f"プラグインのフォルダ: {body.get('plugin_root')}", file=stdout)
-    listed = body.get("previews") or []
+    listed = body.get("previews")
     previews = listed if _is_list(listed) else []
     print(f"配信: {len(previews)} 件", file=stdout)
     for preview in previews:
@@ -211,15 +211,15 @@ def run_launch(
 
     source = sys.stdin if stdin is None else stdin
     try:
-        listing = json.loads(source.read())
+        listing: object = json.loads(source.read())
     except ValueError:
         listing = None
     # 読み込めないか、配列でない
-    if not isinstance(listing, list):
+    if not _is_list(listing):
         print(f"{_ERROR_PREFIX}claude plugin list --json の出力を読めません", file=sys.stderr)
         return 1
     try:
-        plugin_dir = find_plugin_dir(listing)
+        plugin_dir = find_plugin_dir([row for row in listing if _is_dict(row)])
     except PluginNotInstalledError as error:
         # プラグインが無い: 案内を出して、何も書き込まない
         print(f"{_ERROR_PREFIX}{error}", file=sys.stderr)
@@ -250,7 +250,7 @@ def _workspace_body(args: argparse.Namespace) -> dict[str, object]:
 def _parse(raw: bytes) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
-        value = json.loads(raw) if raw else {}
+        value: object = json.loads(raw) if raw else {}
     except ValueError:
         return {}
     return value if _is_dict(value) else {}

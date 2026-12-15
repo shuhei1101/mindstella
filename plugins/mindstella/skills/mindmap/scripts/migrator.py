@@ -7,7 +7,7 @@ import os
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import yaml
 from backup import Backup, restore_backup, take_backup
@@ -20,7 +20,7 @@ from errors import (
     WriteFailedError,
 )
 from jsonschema import Draft202012Validator
-from jsonschema.exceptions import best_match
+from jsonschema.exceptions import ValidationError, best_match  # pyright: ignore[reportUnknownVariableType] jsonschema の型スタブが best_match の key の引数の型を持たない
 from kinds import ID_PATTERN, LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from migration_ops import StepError, apply_step, list_needed_values
 from store import (
@@ -29,6 +29,7 @@ from store import (
     as_str,
     build_mismatch_error,
     dump_yaml,
+    is_dict,
     load_workspace,
     schema_errors,
     sync_source_schemas,
@@ -337,7 +338,7 @@ def _validate_steps(data: object) -> list[str]:
     lines: list[str] = []
     for error in schema_errors(validator, data):
         # oneOf で除外されたときは、最も近い候補の理由を出す
-        chosen = best_match(error.context) if error.context else error
+        chosen = cast(ValidationError, best_match(error.context)) if error.context else error
         lines.append(f"{chosen.json_path}: {chosen.message}")
     return lines
 
@@ -412,7 +413,7 @@ def _load_mapping(path: Path, file_name: str) -> dict[str, object]:
     except (OSError, yaml.YAMLError) as error:
         raise SchemaMismatchError([f"{file_name}: (全体): 読めません"]) from error
     # 一番上が辞書でない
-    if not isinstance(data, dict):
+    if not is_dict(data):
         raise SchemaMismatchError([f"{file_name}: (全体): 辞書ではありません"])
     return data
 
@@ -424,7 +425,7 @@ def _put(data: dict[str, object], key_path: str, value: str, file_name: str) -> 
     for part in parents:
         child = current.setdefault(part, {})
         # 途中が辞書でない
-        if not isinstance(child, dict):
+        if not is_dict(child):
             raise SchemaMismatchError([f"{file_name}: {key_path}: {part} は辞書ではありません"])
         current = child
     current[last] = value
@@ -433,6 +434,8 @@ def _put(data: dict[str, object], key_path: str, value: str, file_name: str) -> 
 def _replace_all(targets: dict[Path, str]) -> None:
     """全てのファイルを一時ファイルに書き込んでから、置き換える。失敗したら残った一時ファイルを削除する。"""
     temps: dict[Path, Path] = {}
+    # 書き込み・置き換えの途中のファイル（失敗の行に出す）
+    path: Path | None = None
     try:
         for path, text in targets.items():
             temps[path] = write_temp(path, text)
@@ -442,4 +445,7 @@ def _replace_all(targets: dict[Path, str]) -> None:
         # 置き換えられなかった一時ファイルは残さない
         for temp in temps.values():
             temp.unlink(missing_ok=True)
+        # ファイルに触れる前の失敗: そのまま送出する
+        if path is None:
+            raise
         raise write_failed(path, error) from error

@@ -15,7 +15,7 @@ from home_settings import home_settings_path
 from jsonschema import Draft202012Validator
 from kinds import records_root
 from readme import PLUGIN_DIR
-from store import SCHEMA_DIR
+from store import SCHEMA_DIR, schema_errors
 
 logger = logging.getLogger("mindstella.rules")
 
@@ -91,7 +91,7 @@ def _read_rules(path: Path) -> list[Rule]:
     # 空のファイル（YAML が null）: 決まり 0 件として記録しない
     if data is None:
         return []
-    problems = sorted(_validator().iter_errors(data), key=lambda problem: list(problem.absolute_path))
+    problems = sorted(schema_errors(_validator(), data), key=lambda problem: list(problem.absolute_path))
     # スキーマに合わない: 最初の違反の場所と理由を記録して 0 件
     if problems:
         location = "/".join(str(part) for part in problems[0].absolute_path) or "(ルート)"

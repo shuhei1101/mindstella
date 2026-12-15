@@ -6,7 +6,7 @@ import re
 
 import pytest
 from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, ViewportSize, expect
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_fixture_types import WriteExternalPreview, WritePreview
 from preview_spa_helpers import assert_bottom_aligned, open_spa
@@ -55,7 +55,7 @@ def test_voice_input_when_service_stopped(
     "size",
     [pytest.param({"width": 1280, "height": 800}, id="wide"), pytest.param({"width": 390, "height": 844}, id="phone")],
 )
-def test_comment_input_at_bottom(page: Page, spa_preview: str, size: dict[str, int]) -> None:
+def test_comment_input_at_bottom(page: Page, spa_preview: str, size: ViewportSize) -> None:
     """全画面のコメントの入力は、モーダルの下端に間を空けずに出す（正常系）。"""
     # 準備
     page.set_viewport_size(size)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 
@@ -76,7 +76,7 @@ def _counting_lock(calls: list[int]) -> Callable[[], AbstractContextManager[None
     """取られた回数を calls に記録する、何もしない鍵の文脈を返却する関数を作る。"""
 
     @contextmanager
-    def _lock() -> Iterator[None]:
+    def _lock() -> Generator[None]:
         """鍵を取った回数を 1 つ記録して、そのまま通す。"""
         calls.append(1)
         yield

@@ -74,7 +74,7 @@ def test_normal(
     assert [(event["author"], event["reason"]) for event in as_dicts(as_dicts(threads)[0]["events"])] == [
         ("ai", "了解を受けた")
     ]
-    assert all({"read", "taken", "comment"}.isdisjoint(post) for item in as_dicts(threads) for post in as_list(item["posts"]))
+    assert all({"read", "taken", "comment"}.isdisjoint(post) for item in as_dicts(threads) for post in as_dicts(item["posts"]))
     # 書き込みごとに、threads.yaml と同じ利用者の既読を返却する
     assert [post["seen"] for item in as_dicts(threads) for post in as_dicts(item["posts"])] == [False, True]
     assert snapshot_tree(root) == before

@@ -61,6 +61,7 @@ def http_request(
 ) -> HttpResult:
     """配信の URL のワークスペースの経路の下のパスへ 1 回つなぐ。Host を headers で引き渡すと、その値を付けてつなぐ。body の bytes はそのまま送信する。"""
     parts = urlsplit(base_url)
+    assert parts.hostname is not None
     connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=HTTP_TIMEOUT_SEC)
     try:
         connection.request(

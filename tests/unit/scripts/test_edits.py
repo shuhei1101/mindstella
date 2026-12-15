@@ -745,16 +745,16 @@ def test_save_edits_drops_edits_of_removed(
     [
         pytest.param(
             _rewrite_title_of_d1,
-            [("D-1", {})],
+            [("D-1", dict[str, object]())],
             {},
-            [("E-1", {})],
-            [("E-1", "changed", [])],
+            [("E-1", dict[str, object]())],
+            [("E-1", "changed", list[str]())],
             "",
             id="changed",
         ),
         pytest.param(
             _no_rewrite,
-            [("D-1", {}), ("D-2", {"related": [{"to": "D-1", "type": "depends_on"}]})],
+            [("D-1", dict[str, object]()), ("D-2", {"related": [{"to": "D-1", "type": "depends_on"}]})],
             {},
             [("E-1", {"op": "item-remove", "key": None, "value": None})],
             [("E-1", "referenced", ["D-2"])],
@@ -763,16 +763,16 @@ def test_save_edits_drops_edits_of_removed(
         ),
         pytest.param(
             _no_rewrite,
-            [("D-1", {})],
+            [("D-1", dict[str, object]())],
             {},
             [("E-1", {"key": "related", "value": [{"to": "D-99", "type": "depends_on"}]})],
-            [("E-1", "invalid", [])],
+            [("E-1", "invalid", list[str]())],
             "D-99",
             id="invalid_reference",
         ),
         pytest.param(
             _no_rewrite,
-            [("D-1", {})],
+            [("D-1", dict[str, object]())],
             {},
             [
                 (
@@ -787,7 +787,7 @@ def test_save_edits_drops_edits_of_removed(
                     },
                 )
             ],
-            [("E-1", "invalid", [])],
+            [("E-1", "invalid", list[str]())],
             "",
             id="invalid_history_limit",
         ),

@@ -8,6 +8,7 @@ from transcriber import (
     Availability,
     TranscriberStoppedError,
     TranscriberUnsupportedError,
+    UnavailableReason,
 )
 
 
@@ -63,7 +64,7 @@ def test_check_availability() -> None:
     ],
 )
 def test_check_availability_when_unavailable(
-    fake: _FakeTranscriber | None, reason: str, detail: str
+    fake: _FakeTranscriber | None, reason: UnavailableReason, detail: str
 ) -> None:
     """届かない・対応していない・持たないは理由つきで使用できない（正常系）。"""
     # 準備

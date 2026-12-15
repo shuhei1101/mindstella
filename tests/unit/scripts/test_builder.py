@@ -32,6 +32,7 @@ from export_helpers import (
     mdmark_url,
     write_export_preview_dir,
 )
+from fakes import fake_like
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import ADOPTED_OPTIONS, DEFAULT_TIMESTAMP, RECORD_DIR
@@ -182,7 +183,7 @@ def test_collect_preview_data_with_changes(
     """まとまりと変更履歴を含める（正常系）。"""
     # 準備
     entry = {"seq": 1, "at": BUILT_AT, "before": {"status": "未決定"}}
-    changes = {
+    changes: dict[str, object] = {
         "last_seq": 1,
         "sets": [
             {
@@ -209,12 +210,21 @@ def test_collect_preview_data_with_changes(
 
 
 
+def _record_nothing(root: Path) -> None:
+    """差分の始まりを記録しない。"""
+
+
+def _record_turn_point(root: Path) -> None:
+    """差分の始まりを記録する。"""
+    read_point.save_turn_point(root, 3, "2026-11-28T05:50:00+00:00")
+
+
 @pytest.mark.parametrize(
     ("record", "expected"),
     [
-        pytest.param(lambda root: None, (0, None), id="missing"),
+        pytest.param(_record_nothing, (0, None), id="missing"),
         pytest.param(
-            lambda root: read_point.save_turn_point(root, 3, "2026-11-28T05:50:00+00:00"),
+            _record_turn_point,
             (3, "2026-11-28T05:50:00+00:00"),
             id="recorded",
         ),
@@ -422,7 +432,7 @@ def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     """取り直しの `time.sleep` を待たずに秒数を記録する差し替えにし、`random.uniform` を上限を返却する差し替えにして、記録を返却する。"""
     recorded: list[float] = []
     monkeypatch.setattr(builder.time, "sleep", recorded.append)
-    monkeypatch.setattr(builder.random, "uniform", lambda low, high: high)
+    monkeypatch.setattr(builder.random, "uniform", fake_like(builder.random.uniform)(lambda a, b: b))
     return recorded
 
 
@@ -738,12 +748,27 @@ def test_fetch_url(local_server: str) -> None:
     assert body == SERVED_BODY
 
 
+def _closed_url(base: str, closed: str) -> str:
+    """待ち受けていないポートの URL を返却する。"""
+    return closed
+
+
+def _missing_url(base: str, closed: str) -> str:
+    """404 を返却する URL を返却する。"""
+    return f"{base}/missing"
+
+
+def _no_content_url(base: str, closed: str) -> str:
+    """204 を返却する URL を返却する。"""
+    return f"{base}/no-content"
+
+
 @pytest.mark.parametrize(
     ("make_url", "expected_waits"),
     [
-        pytest.param(lambda base, closed: closed, [1.0, 2.0], id="closed_port"),
-        pytest.param(lambda base, closed: f"{base}/missing", [], id="not_found"),
-        pytest.param(lambda base, closed: f"{base}/no-content", [], id="no_content"),
+        pytest.param(_closed_url, [1.0, 2.0], id="closed_port"),
+        pytest.param(_missing_url, [], id="not_found"),
+        pytest.param(_no_content_url, [], id="no_content"),
     ],
 )
 def test_fetch_url_when_unreachable(

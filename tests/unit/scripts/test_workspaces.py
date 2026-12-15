@@ -23,6 +23,7 @@ import workspaces
 import yaml
 from context_fixtures import FakeContext
 from errors import ApiError, StepFailedError
+from fakes import fake_like, ignoring_args
 from fixture_types import PatchPluginVersion, SnapshotTree
 from json_values import as_dict, as_dicts, as_str
 from project_index import ProjectIndexError
@@ -144,8 +145,8 @@ def fake_pi(tmp_path: Path, allowed: Path, monkeypatch: pytest.MonkeyPatch) -> F
     monkeypatch.setattr(project_index, "patch_source", fake.patch_source)
     monkeypatch.setattr(project_index, "reload_sources", fake.reload_sources, raising=False)
     monkeypatch.setattr(project_index, "delete_source", fake.delete_source, raising=False)
-    monkeypatch.setattr(workspaces, "check_flow", lambda *_args: None)
-    monkeypatch.setattr(sessions, "is_alive", lambda *_args, **_kwargs: False)
+    monkeypatch.setattr(workspaces, "check_flow", ignoring_args(lambda: None))
+    monkeypatch.setattr(sessions, "is_alive", ignoring_args(lambda: False))
     return fake
 
 
@@ -183,9 +184,9 @@ def _flow_settings(folder: Path) -> dict[str, object]:
 
 def test_check_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """3 段階とも通れば例外を送信しない。"""
-    monkeypatch.setattr(project_index, "get_settings", lambda _port: _flow_settings(tmp_path))
-    monkeypatch.setattr(project_index, "find_doc_path", lambda *_args: "docs/flow.yaml")
-    monkeypatch.setattr(project_index, "doc_exists", lambda *_args: True)
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: _flow_settings(tmp_path)))
+    monkeypatch.setattr(project_index, "find_doc_path", ignoring_args(lambda: "docs/flow.yaml"))
+    monkeypatch.setattr(project_index, "doc_exists", ignoring_args(lambda: True))
     workspaces.check_flow(8786, FLOW, tmp_path / "w")
 
 
@@ -206,9 +207,9 @@ def test_check_flow_error(
 ) -> None:
     """どこかで止まれば ApiError 422（stage: flow）。"""
     folder = Path(scope_folder) if scope_folder else tmp_path
-    monkeypatch.setattr(project_index, "get_settings", lambda _port: _flow_settings(folder))
-    monkeypatch.setattr(project_index, "find_doc_path", lambda *_args: doc_path)
-    monkeypatch.setattr(project_index, "doc_exists", lambda *_args: exists)
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: _flow_settings(folder)))
+    monkeypatch.setattr(project_index, "find_doc_path", ignoring_args(lambda: doc_path))
+    monkeypatch.setattr(project_index, "doc_exists", ignoring_args(lambda: exists))
     with pytest.raises(ApiError) as caught:
         workspaces.check_flow(8786, FLOW, tmp_path / "w")
     assert caught.value.status == 422
@@ -847,7 +848,7 @@ def test_close_workspace_session_running(
     """MindStella のセッションが生きていれば 409 で、行を変えない。"""
     _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
     _write_session(ctx, as_str(created["id"]), status="running", pane=f"{created['id']}:0.0")
-    monkeypatch.setattr(sessions, "is_alive", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(sessions, "is_alive", ignoring_args(lambda: True))
     with pytest.raises(ApiError) as caught:
         workspaces.close_workspace(as_str(created["id"]), ctx)
     assert (caught.value.status, caught.value.stage) == (409, "session")
@@ -1163,7 +1164,11 @@ def test_update_workspace_flow_removed(
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     called: list[object] = []
-    monkeypatch.setattr(workspaces, "check_flow", lambda *args: called.append(args))
+    monkeypatch.setattr(
+        workspaces,
+        "check_flow",
+        fake_like(workspaces.check_flow)(lambda pi_port, flow, folder: called.append((pi_port, flow, folder))),
+    )
     # 実行
     result = workspaces.update_workspace(workspace_id, {"flow": None}, ctx)
     # 検証
@@ -1522,7 +1527,7 @@ def status_ctx(tmp_path: Path) -> FakeContext:
 def listed_sessions(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     """セッションの管理の一覧の代わりに返却する値（テストが close_pending を書き換える）。"""
     body: dict[str, object] = {"sessions": [RUNNING_SESSION], "close_pending": False, "specified_account": None}
-    monkeypatch.setattr(sessions, "list_sessions", lambda _workspace_id, _ctx: dict(body))
+    monkeypatch.setattr(sessions, "list_sessions", ignoring_args(lambda: dict(body)))
     return body
 
 

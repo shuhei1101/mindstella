@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 import session_hook
+from fakes import ignoring_args
 from json_values import as_dict
 
 # 常駐サーバーのポート（post を差し替えるテストでは使用しない）
@@ -52,7 +53,7 @@ def serve_json() -> Iterator[ServeJson]:
                 self.end_headers()
                 self.wfile.write(payload)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -155,9 +156,9 @@ def test_main_ordinary_session() -> None:
         environ={"MINDSTELLA_PORT": str(PORT)},
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "startup"})),
         stdout=stdout,
-        post=lambda *args: calls.append(("post", args)),
-        resume=lambda *args: calls.append(("resume", args)),
-        advance=lambda *args: calls.append(("advance", args)),
+        post=lambda port, session, body: calls.append(("post", (port, session, body))),
+        resume=lambda port, session, source: calls.append(("resume", (port, session, source))) or {},
+        advance=lambda port, session, seq: calls.append(("advance", (port, session, seq))),
     )
     # 検証
     assert code == 0
@@ -202,7 +203,7 @@ def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> Non
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
         stdout=stdout,
-        post=lambda *_args: None,
+        post=ignoring_args(lambda: None),
         resume=unavailable,
         advance=lambda port, session, until_seq: advanced.append(until_seq),
     )
@@ -224,8 +225,8 @@ def test_main_when_changes_overflow() -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
         stdout=stdout,
-        post=lambda *_args: None,
-        resume=lambda *_args: _resume_status(changed_more=5),
+        post=ignoring_args(lambda: None),
+        resume=ignoring_args(lambda: _resume_status(changed_more=5)),
         advance=lambda port, session, until_seq: advanced.append(until_seq),
     )
     # 検証
@@ -245,9 +246,9 @@ def test_main_when_fork() -> None:
         environ=ENVIRON,
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "fork"})),
         stdout=stdout,
-        post=lambda *_args: calls.append("post"),
-        resume=lambda *_args: calls.append("resume") or _resume_status(),
-        advance=lambda *_args: calls.append("advance"),
+        post=ignoring_args(lambda: calls.append("post")),
+        resume=ignoring_args(lambda: calls.append("resume") or _resume_status()),
+        advance=ignoring_args(lambda: calls.append("advance")),
     )
     # 検証
     assert code == 0
@@ -333,11 +334,6 @@ def test_main_when_rate_limit() -> None:
     assert code == 0
     assert [(body["event"], body.get("error")) for body in sent] == [("stop_failure", "rate_limit")]
     assert stdout.getvalue() == ""
-
-
-def _refuse(_port: int, _session: str, _body: dict[str, object]) -> None:
-    """つながらない常駐サーバー。"""
-    raise OSError("connection refused")
 
 
 def test_main_when_pre_compact(capsys: pytest.CaptureFixture[str]) -> None:

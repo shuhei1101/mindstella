@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from json_values import as_dict, as_str
 from workspace_fixtures import plugin_version, read_server_status
 
 from .fixture_types import MakeWorkspace, StartServer
@@ -16,8 +17,8 @@ def test_normal(make_workspace: MakeWorkspace, start_server: StartServer) -> Non
     first = make_workspace(name="a")
     second = make_workspace(name="b")
     server = start_server()
-    first_url = server.call("preview_url", workspace=str(first)).data["url"]
-    second_url = server.call("preview_url", workspace=str(second)).data["url"]
+    first_url = as_str(as_dict(server.call("preview_url", workspace=str(first)).data)["url"])
+    second_url = as_str(as_dict(server.call("preview_url", workspace=str(second)).data)["url"])
     # 実行
     result = server.call("server_status")
     # 検証

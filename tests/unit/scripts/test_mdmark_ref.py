@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 import mdmark_ref
 import pytest
+from fakes import fake_like
 
 # 問い合わせは conftest の offline_mdmark_ref が差し替えるため、差し替える前の関数を取っておく
 from mdmark_ref import MdmarkRefResolver, RefLookupError, check_dist_served, fetch_head_sha
@@ -307,7 +308,7 @@ def test_fetch_head_sha_rate_limited(
     """403 と X-RateLimit-Reset、429 と Retry-After は retry_at を持つ例外にする（異常系）。"""
     # 準備
     start_fake_github(response)
-    monkeypatch.setattr(mdmark_ref.time, "time", lambda: 1_700_000_000.0)
+    monkeypatch.setattr(mdmark_ref.time, "time", fake_like(mdmark_ref.time.time)(lambda: 1_700_000_000.0))
     # 実行・検証
     with pytest.raises(
         RefLookupError, match="mdmark の develop の commit を問い合わせられません"

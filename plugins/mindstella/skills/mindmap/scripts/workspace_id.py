@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 from pathlib import Path
+from typing import cast
 
 import yaml
 from kinds import SETTINGS_FILE, records_root
@@ -37,6 +38,6 @@ def recorded_id(folder: Path) -> str | None:
     path = records_root(folder) / SETTINGS_FILE
     if not path.is_file():
         return None
-    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
-    value = loaded.get("id") if isinstance(loaded, dict) else None
+    loaded: object = yaml.safe_load(path.read_text(encoding="utf-8"))
+    value = cast("dict[object, object]", loaded).get("id") if isinstance(loaded, dict) else None
     return str(value) if value else None

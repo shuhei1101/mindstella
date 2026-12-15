@@ -11,6 +11,7 @@ from pathlib import Path
 
 import notify
 import pytest
+from notify import HookFailure, HookKind
 
 # テストの Webhook の URL（送信しないドメイン）
 WEBHOOK_URL = "https://example.invalid/api/webhooks/1/secret-token"
@@ -414,7 +415,7 @@ def test_notify_stopped_when_workspace_missing(webhook_file: Path) -> None:
         ),
     ],
 )
-def test_build_hook_failed_content(kind: str, reason: str, detail: str, first_line: str) -> None:
+def test_build_hook_failed_content(kind: HookKind, reason: HookFailure, detail: str, first_line: str) -> None:
     """種類と理由ごとの文言と URL の 2 行（正常系）。"""
     # 実行
     content = notify.build_hook_failed_content(

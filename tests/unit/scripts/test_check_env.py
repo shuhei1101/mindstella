@@ -12,6 +12,7 @@ from pathlib import Path
 
 import check_env
 import pytest
+from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_str
 
 # 仮想環境の Python が返却する、統一されているときのバージョンの一覧
@@ -191,7 +192,7 @@ def test_run_check_env_when_base_python_old(
     fake_venv: dict[str, Path],
     venv_key: str,
     probe_result: dict[str, object],
-    error: type[Exception],
+    error: type[check_env.PythonVersionError | check_env.VenvNotFoundError],
 ) -> None:
     """仮想環境を作る Python が古ければ、作る・作り直すコマンドを返却しない（異常系）。"""
     # 準備
@@ -277,7 +278,7 @@ def test_build_install_command_when_none_missing() -> None:
 def test_default_venv_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """ホームの下の .mindmap/venv を返却する（正常系）。"""
     # 準備
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(Path, "home", fake_like(Path.home)(lambda: tmp_path))
     # 実行
     venv_dir = check_env.default_venv_dir()
     # 検証
@@ -344,7 +345,7 @@ def test_main(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str
     """そろっていれば結果を出して 0（正常系）。"""
     # 準備
     report = {"venv_ok": True, "python_ok": True, "install": None}
-    monkeypatch.setattr(check_env, "run_check_env", lambda *args, **kwargs: report)
+    monkeypatch.setattr(check_env, "run_check_env", ignoring_args(lambda: report))
     # 実行
     exit_code = check_env.main(["--venv", "/v"])
     # 検証
@@ -357,7 +358,7 @@ def test_main_when_dependency_missing(
 ) -> None:
     """足りなければ結果を出して 1（正常系）。"""
     # 準備
-    report = {
+    report: dict[str, object] = {
         "venv_ok": True,
         "python_ok": True,
         "install": '"/v/bin/python" -m pip install "mcp>=2.3.0"',

@@ -529,7 +529,7 @@ def test_normal_when_other_pane_not_entered(
 
     def _send_first() -> None:
         """A へ送信し、応答と返った順を記録する。"""
-        first_results.append(post_json(str(first.data["url"]), SEND_PATH, {"ids": ["C-1"]}))
+        first_results.append(post_json(str(as_dict(first.data)["url"]), SEND_PATH, {"ids": ["C-1"]}))
         returned.append("a")
 
     first_started = time.monotonic()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Literal
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
@@ -478,7 +479,7 @@ def test_diff_marks_not_shown(write_sample_preview: WriteSamplePreview, page: Pa
 
 
 @pytest.mark.parametrize("color_scheme", [pytest.param("light", id="light"), pytest.param("dark", id="dark")])
-def test_wcag(write_sample_preview: WriteSamplePreview, page: Page, color_scheme: str) -> None:
+def test_wcag(write_sample_preview: WriteSamplePreview, page: Page, color_scheme: Literal["light", "dark"]) -> None:
     """ライトとダークのどちらでも、概要の画面全体に WCAG 2.1 の A・AA の違反が無い（正常系）。"""
     # 準備
     url = write_sample_preview()

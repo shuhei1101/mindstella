@@ -70,7 +70,7 @@ def test_normal_when_problems_found(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    assert _problem_keys(result.data["problems"]) == {
+    assert _problem_keys(as_dicts(result.data["problems"])) == {
         ("broken_ref", ".mindstella/decisions.yaml", "D-1", "related[0].to"),
         ("broken_ref", ".mindstella/threads.yaml", "TH-1", "target"),
         ("schema", ".mindstella/decisions.yaml", "D-2", "items[1].status"),
@@ -120,7 +120,7 @@ def test_normal_when_history_stale(
     assert result.data is not None
     assert result.data["ok"] is False
     stale = (".mindstella/decisions.yaml", "D-1", "history[0].body_diff")
-    assert ("stale_history", *stale) in _problem_keys(result.data["problems"])
+    assert ("stale_history", *stale) in _problem_keys(as_dicts(result.data["problems"]))
     assert snapshot_tree(root) == before
 
 
@@ -213,7 +213,7 @@ def test_normal_when_html_body_problems_found(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    assert _problem_keys(result.data["problems"]) == {
+    assert _problem_keys(as_dicts(result.data["problems"])) == {
         ("missing_body", ".mindstella/docs.yaml", "A-1", "items[0].body"),
         ("orphan_body", "docs/A-9.html", None, None),
     }
@@ -238,7 +238,7 @@ def test_normal_when_string_tags(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    assert _problem_keys(result.data["problems"]) == {
+    assert _problem_keys(as_dicts(result.data["problems"])) == {
         ("schema", ".mindstella/decisions.yaml", "D-1", "items[0].tags[0]"),
     }
     assert "起動スクリプトでワークスペースを開き直すと今の形式に移せます" in as_str(as_dicts(result.data["problems"])[0]["detail"])
@@ -409,7 +409,7 @@ def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld
     assert result.is_error is False, result.text
     assert result.data is not None
     assert result.data["ok"] is False
-    assert _problem_keys(result.data["problems"]) == {("missing_external", ".mindstella/docs.yaml", "A-2", "items[1].external")}
+    assert _problem_keys(as_dicts(result.data["problems"])) == {("missing_external", ".mindstella/docs.yaml", "A-2", "items[1].external")}
     assert [warning for warning in as_dicts(result.data["warnings"]) if warning["key"] == "items[0].external"] == []
 
 

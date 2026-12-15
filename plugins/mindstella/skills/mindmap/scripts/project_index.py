@@ -104,7 +104,7 @@ def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str
 
 def find_source_row(settings: dict[str, object], source_id: str) -> dict[str, object] | None:
     """端末の設定（`get_settings` の戻り値）の行のうち、ID の行を返却する。"""
-    rows = settings.get("sources") or []
+    rows = settings.get("sources")
     for row in rows if is_list(rows) else []:
         if is_dict(row) and row.get("id") == source_id:
             return row
@@ -119,7 +119,7 @@ def find_workspace_row(pi_port: int, workspace_id: str) -> dict[str, object] | N
 def workspace_folder(row: dict[str, object]) -> Path:
     """配信元の行の config（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `dev-docs.yaml` も同じ）からワークスペースのフォルダを返却する。"""
     config = row.get("config")
-    first = config[0] if isinstance(config, list) else config
+    first = config[0] if is_list(config) else config
     return Path(str(first)).parent.parent
 
 
@@ -241,9 +241,9 @@ def read_source_rows(settings_path: Path) -> list[object]:
         raise ProjectIndexError(
             None, f"端末の設定のファイルを読めません: {settings_path}（{error}）"
         ) from error
-    rows = data.get("sources") if isinstance(data, dict) else None
+    rows = data.get("sources") if is_dict(data) else None
     # sources が並びでない: 送信しない
-    if not isinstance(rows, list):
+    if not is_list(rows):
         raise ProjectIndexError(None, f"端末の設定のファイルの sources が並びではありません: {settings_path}")
     return rows
 
@@ -277,7 +277,7 @@ def list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[st
     status, body = _request(port, "GET", route)
     if status != HTTPStatus.OK:
         raise _missing_or_failed("GET", route, status, body)
-    documents = body.get("documents") or []
+    documents = body.get("documents")
     return [doc for doc in documents if is_dict(doc)] if is_list(documents) else []
 
 
@@ -287,7 +287,7 @@ def branch_heads(port: int, source: str) -> dict[str, str]:
     status, body = _request(port, "GET", route)
     if status != HTTPStatus.OK:
         raise _failed("GET", route, status, body)
-    branches = body.get("branches") or []
+    branches = body.get("branches")
     return {
         str(branch["name"]): str(branch["commit"])
         for branch in (branches if is_list(branches) else [])
@@ -353,10 +353,10 @@ def read_allowed_dirs(settings_path: Path) -> list[Path]:
     except FileNotFoundError:
         return []
     data = yaml.safe_load(text)
-    section = data.get(_SETTINGS_KEY) if isinstance(data, dict) else None
-    values = section.get(_ALLOWED_DIRS_KEY) if isinstance(section, dict) else None
+    section = data.get(_SETTINGS_KEY) if is_dict(data) else None
+    values = section.get(_ALLOWED_DIRS_KEY) if is_dict(section) else None
     # キーが無いか並びでない: どのフォルダも許可しない
-    if not isinstance(values, list):
+    if not is_list(values):
         return []
     return [Path(str(value)).expanduser().resolve() for value in values]
 
@@ -412,10 +412,10 @@ def _missing_or_failed(method: str, path: str, status: int, body: dict[str, obje
 def _parse(raw: bytes) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
-        value = json.loads(raw) if raw else {}
+        value: object = json.loads(raw) if raw else {}
     except ValueError:
         return {}
-    return value if isinstance(value, dict) else {}
+    return value if is_dict(value) else {}
 
 
 def _failed(method: str, path: str, status: int, body: dict[str, object]) -> ProjectIndexError:
