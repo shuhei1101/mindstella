@@ -75,3 +75,6 @@ scope_out:
   - item: 単体テスト `history_screen_when_external_set`（`frontend/src/features/history/history/history-dialog.test.tsx`）が、単独で実行すると「変更履歴（過去の差分を表示中）」のボタンを見つけられずに fail する（前のテストが残す `sessionStorage` に依存している）。テストの後片付けで `sessionStorage` を空にすると、全件実行でも fail する
     reason: この作業 PR が変えないテストで、develop でも単独で実行すると fail する（対象外の不具合）
     plan: issue
+  - item: 結合テスト `test_voice_input_recording`・`test_voice_input_recording_single_tap`（`tests/integration/preview/test_spa_detail_panel_screen.py`）が、TL-4 の範囲の連続実行で時々 fail する（単独とファイル単独の実行では pass する）
+    reason: この作業 PR が変えない音声入力のテストで、今回の要望に含まれない（対象外の不具合）
+    plan: '#881'
