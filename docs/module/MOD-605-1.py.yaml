@@ -30,6 +30,23 @@ constants:
     refs:
       - IF-605-1#constraints[隔てた起動]
       - CFG-489-1#settings[MINDSTELLA_ISOLATED]
+  - name: PARENT_PID_ENV
+    title: 起動元のプロセスの ID の環境変数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    summary: 隔てた起動で監視する起動元のプロセスの ID を指定する環境変数の名前
+    value: '"MINDSTELLA_PARENT_PID"'
+    refs:
+      - IF-605-1#constraints[起動元の監視]
+      - CFG-489-1#settings[MINDSTELLA_PARENT_PID]
+  - name: PARENT_WATCH_INTERVAL_SEC
+    title: 起動元の確認の間隔
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    summary: 起動元が動いているかを確認する間隔の秒数
+    value: '1.0'
+    refs:
+      - IF-605-1#constraints[起動元の監視]
 functions:
   - name: reconcile_before_listen
     title: 待ち受けの前の照合
@@ -379,6 +396,161 @@ functions:
         condition: '`parametrize`: `MINDSTELLA_ISOLATED` が `1` / 未指定 / 空文字 / `0` / `true`'
         mock: なし
         expected: '`1` のときだけ真、ほかは偽'
+  - name: resolve_parent
+    title: 監視する起動元の決定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: 隔てた起動で監視する起動元を決める。普段の起動と、親プロセスが 1 のときは監視しない
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数
+      - name: getppid
+        type: Callable[[], int]
+        required: false
+        default: os.getppid
+        passing: keyword
+        description: 親プロセスの ID の引き方
+    returns:
+      type: ParentTarget | None
+      description: 監視する起動元。監視しないとき `None`
+    process: |-
+      1. 隔てた起動でない（`is_isolated(environ)` が偽）場合、`None` を返却する（`PARENT_PID_ENV` を参照しない）
+      2. `PARENT_PID_ENV` がある場合、値を整数にして `ParentTarget(pid=値, source="env")` を返却する
+         - 整数にできない・1 未満の場合、`InvalidParentPidError` を送出する
+      3. `getppid()` が 1 の場合、`None` を返却する
+      4. `ParentTarget(pid=getppid(), source="ppid")` を返却する
+    exceptions:
+      - name: InvalidParentPidError
+        condition: 隔てた起動で `PARENT_PID_ENV` の値が 1 以上の整数でない
+    refs:
+      - IF-605-1#constraints[起動元の監視]
+    unit_tests:
+      - name: test_resolve_parent
+        case: 正常
+        summary: 隔てた起動の起動元を環境変数か親プロセスから決める
+        condition: '`parametrize`: `MINDSTELLA_ISOLATED=1`・`MINDSTELLA_PARENT_PID=1234` / `MINDSTELLA_ISOLATED=1` だけで `getppid` が 5678'
+        mock: '`getppid`（引数で差し替える）'
+        expected: '`ParentTarget(pid=1234, source="env")` / `ParentTarget(pid=5678, source="ppid")`'
+      - name: test_resolve_parent_when_not_watched
+        case: 正常
+        summary: 普段の起動と親プロセスが 1 のときは監視しない
+        condition: '`parametrize`: `MINDSTELLA_ISOLATED` 無しで `MINDSTELLA_PARENT_PID=abc` / `MINDSTELLA_ISOLATED=1` だけで `getppid` が 1'
+        mock: '`getppid`（引数で差し替える）'
+        expected: どちらも `None`
+      - name: test_resolve_parent_when_invalid
+        case: 異常
+        summary: 起動元のプロセスの ID が 1 以上の整数でなければ送出する
+        condition: '`MINDSTELLA_ISOLATED=1`。`parametrize`: `MINDSTELLA_PARENT_PID` が `abc` / `0` / `-1` / 空文字'
+        mock: なし
+        expected: '`InvalidParentPidError`（`value` が指定した値）'
+        exception: 隔てた起動で `PARENT_PID_ENV` の値が 1 以上の整数でない
+  - name: is_parent_alive
+    title: 起動元が動いているかの判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: 起動元が動いていれば真を返却する
+    args:
+      - name: target
+        type: ParentTarget
+        required: true
+        passing: positional
+        description: 監視する起動元
+      - name: getppid
+        type: Callable[[], int]
+        required: false
+        default: os.getppid
+        passing: keyword
+        description: 親プロセスの ID の引き方
+      - name: kill
+        type: Callable[[int, int], None]
+        required: false
+        default: os.kill
+        passing: keyword
+        description: シグナルの送信
+    returns:
+      type: bool
+      description: 動いていれば真
+    process: |-
+      1. `target.source` が `ppid` の場合、`getppid() == target.pid` を返却する
+      2. `target.source` が `env` の場合、`kill(target.pid, 0)` を呼んで真を返却する
+         - `ProcessLookupError` の場合、偽を返却する
+         - `PermissionError` の場合、動いているとみなして真を返却する
+    refs:
+      - IF-605-1#constraints[起動元の監視]
+    unit_tests:
+      - name: test_is_parent_alive_when_env
+        case: 正常
+        summary: 指定した ID のプロセスにシグナル 0 を送信して判定する
+        condition: '`source: env`。`parametrize`: `kill` が何も送出しない / `ProcessLookupError` / `PermissionError`'
+        mock: '`kill`（引数で差し替え、受けた引数を記録する）'
+        expected: 真 / 偽 / 真。`kill` が `(pid, 0)` で呼ばれている
+      - name: test_is_parent_alive_when_ppid
+        case: 正常
+        summary: 親プロセスの ID が変わったら止まったと判定する
+        condition: '`source: ppid`・`pid` 5678。`parametrize`: `getppid` が 5678 / 1'
+        mock: '`getppid`・`kill`（呼ばれないことを確認する）'
+        expected: 真 / 偽。`kill` が呼ばれない
+  - name: start_parent_watch
+    title: 起動元の監視を始める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: '`PARENT_WATCH_INTERVAL_SEC` ごとに起動元が動いているかを確認し、止まったら記録して `on_exit` を 1 回呼んで終える `daemon` のスレッドを始めて返却する'
+    args:
+      - name: target
+        type: ParentTarget
+        required: true
+        passing: positional
+        description: 監視する起動元（`resolve_parent` の値）
+      - name: stop
+        type: threading.Event
+        required: true
+        passing: positional
+        description: 常駐サーバーが終えるときにセットする合図（セットされたら監視をやめる）
+      - name: on_exit
+        type: Callable[[], None]
+        required: true
+        passing: positional
+        description: 起動元が止まったときに呼ぶ、常駐サーバーを終え始める処理（`server.py` の `request_stop`）
+      - name: is_alive
+        type: Callable[[ParentTarget], bool]
+        required: false
+        default: is_parent_alive
+        passing: keyword
+        description: 動いているかの判定
+    returns:
+      type: threading.Thread
+      description: 始めたスレッド（名前 `mindstella-parent-watch`）
+    process: |-
+      1. `daemon` のスレッドで、`stop.wait(PARENT_WATCH_INTERVAL_SEC)` が偽の間、起動元が動いているかを確認する（`is_alive(target)`）
+         - 止まっている場合、`on_exit()` を呼んでスレッドを終える
+           - `[INFO]` `mindstella.startup.parent_exited`（起動元のプロセスの ID・決め方 `env` / `ppid`）
+      2. 始めたスレッドを返却する
+    callees:
+      - MOD-605-1#functions[is_parent_alive]
+    refs:
+      - IF-605-1#constraints[起動元の監視]
+    unit_tests:
+      - name: test_start_parent_watch
+        case: 正常
+        summary: 起動元が止まったら記録して 1 回だけ終え始める
+        condition: '`PARENT_WATCH_INTERVAL_SEC` を 0.01 に差し替え、`is_alive` が 2 回目から偽を返却する。返却されたスレッドを `join` する'
+        mock: '`is_alive`（引数で差し替える）・`PARENT_WATCH_INTERVAL_SEC`（monkeypatch）'
+        expected: スレッドが `daemon` で終わっている。`on_exit` が 1 回呼ばれ、`mindstella.startup.parent_exited` の記録が起動元の ID と決め方を持って 1 件ある
+      - name: test_start_parent_watch_when_stopped
+        case: 正常
+        summary: 合図がセットされたら終え始めずに監視をやめる
+        condition: '`is_alive` が常に真を返却する。始めた後に `stop` をセットしてスレッドを `join` する'
+        mock: '`is_alive`（引数で差し替える）'
+        expected: スレッドが終わっていて、`on_exit` が呼ばれていない
 refs:
   - IF-605-1#
   - SC-605-1#
@@ -390,3 +562,41 @@ test_files:
 visibility: internal
 notes:
   隔てた起動の分岐の配置先: 判定と飛ばす分岐は、飛ばす 3 つの処理を呼ぶこのファイルの関数（`reconcile_before_listen`・`start_agent_flows_check`・`start_serve_registered`）の中に持ち、呼ぶ側の `server.py` と `ServerContext` は変えない。判定の `is_isolated` は新規に作り、ほかの関数は既存のものを修正して再利用する
+  起動元の監視の配置先: 起動元の決定・判定・監視のスレッドはこのファイルに持ち、`server.py` は待ち受けの前に `resolve_parent` を呼んで `InvalidParentPidError` を終了コード 1 にし、待ち受けを始めた後に `start_parent_watch` へ `request_stop`（『常駐サーバーの停止』と同じ終わり方）を指定する。待ち受けの前に判定するのは、誤った値のまま待ち受けを始めないため
+  再利用と新規作成の判定: |-
+    | 候補 | 判定 | 理由 |
+    | --- | --- | --- |
+    | 隔てた起動の判定（起動元の監視・フックの抜き） | 既存を使用する | `is_isolated` が同じ役割 |
+    | `resolve_parent`・`ParentTarget`・`InvalidParentPidError` | 別に新規作成する | 起動元のプロセスを扱う既存が無い |
+    | `is_parent_alive` | 別に新規作成する | 『セッションの管理』の `is_alive` は MindStella のセッションのペインとプロセスを確認して状態を書き換える関数で、入力・出力と意味が違う |
+    | `start_parent_watch` | 別に新規作成する | 『セッションの管理』の `start_crash_watch` と同じ見た目の周期のスレッドは 2 か所目で、共通化しない |
+    | `PARENT_WATCH_INTERVAL_SEC`・`PARENT_PID_ENV` | 別に新規作成する | 同じ意味の定数が無い |
+data_models:
+  - name: ParentTarget
+    title: 監視する起動元
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    summary: 隔てた起動で監視する起動元のプロセスの ID と決め方。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: pid
+        type: int
+        description: 起動元のプロセスの ID。`source` が `ppid` のときは常駐サーバーが起動したときの `os.getppid()`
+      - name: source
+        type: Literal["env", "ppid"]
+        description: '`env` は `PARENT_PID_ENV` の値、`ppid` は起動したときの親プロセス'
+    refs:
+      - IF-605-1#constraints[起動元の監視]
+classes:
+  - name: InvalidParentPidError
+    title: 起動元のプロセスの ID の誤り
+    kind: クラス
+    inherits: Exception
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    summary: 隔てた起動で `PARENT_PID_ENV` の値が 1 以上の整数でない。受けた値を `value` に持つ
+    properties:
+      - name: value
+        type: str
+        description: 環境変数の値
+    refs:
+      - IF-605-1#exceptions

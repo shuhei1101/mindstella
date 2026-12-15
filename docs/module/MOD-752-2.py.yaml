@@ -17,7 +17,7 @@ constants:
     title: 最初の決まり
     container: plugins/mindstella/skills/mindmap/scripts/rules.py
     usecase: 常駐サーバーの起動
-    summary: 共通の決まりのファイルが無いときにそのまま複製する、プラグインが持つ最初の決まり 3 件（補足なし）の YAML。置き場所はモジュール構成『エージェントフロー』
+    summary: 共通の決まりのファイルが無いときにそのまま複製する、プラグインが持つ最初の決まり 5 件（補足なし）の YAML。置き場所はモジュール構成『エージェントフロー』
     value: PLUGIN_DIR / "content" / "initial-rules.yaml"
 data_models:
   - name: Rule
@@ -155,7 +155,7 @@ functions:
         summary: 無ければ最初の決まりで作る
         condition: '`environ` は `{XDG_CONFIG_HOME: tmp_path / "config"}`（`mindstella/` フォルダも無い）。`initial` はプラグインの `INITIAL_RULES_FILE`'
         mock: なし（`tmp_path`）
-        expected: 真を返し、ファイルの中身が `INITIAL_RULES_FILE` と同じ。`load_rules` で読むと補足の無い 3 件
+        expected: 真を返し、ファイルの中身が `INITIAL_RULES_FILE` と同じ。`load_rules` で読むと補足の無い 5 件
       - name: test_ensure_common_rules_when_exists
         case: 正常
         summary: あれば中身を問わず書き換えない

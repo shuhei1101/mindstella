@@ -1,0 +1,282 @@
+id: MOD-876-1
+title: サーバー / 起動 / temp_server.py
+lead: 検証・反映作業のスクリプトが、本物のワークスペースと本番のゲートウェイから隔てた一時の常駐サーバーを起動し、終了・例外・シグナルのどれでも止める。
+visibility: internal
+constants:
+  - name: SERVER_SCRIPT
+    title: 常駐サーバーの起点
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 一時の常駐サーバーとして起動する、このファイルと同じフォルダの `server.py`
+    value: Path(__file__).resolve().parent / "server.py"
+  - name: STOP_TIMEOUT_SEC
+    title: 止まるまで待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: SIGTERM を送信してから終わるまで待つ秒数。超えたら SIGKILL を送信する。隔てた起動はフックを待たずに終わるため、これを超えるのは止まったときだけ
+    value: '10.0'
+  - name: LOG_FILE_NAME
+    title: 記録のファイルの名前
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 一時の常駐サーバーの標準出力と標準エラーを追記する、`state_dir` の直下のファイルの名前
+    value: '"server.log"'
+data_models:
+  - name: TempServer
+    title: 一時の常駐サーバー
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    role: DTO
+    summary: 起動した一時の常駐サーバーのプロセス・ポート・フォルダ。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: process
+        type: subprocess.Popen[bytes]
+        description: 常駐サーバーのプロセス
+      - name: port
+        type: int
+        description: 待ち受けているポート
+      - name: state_dir
+        type: Path
+        description: 一時の状態・設定のフォルダ（`state/`・`config/`）を配置するフォルダ
+      - name: log_file
+        type: Path
+        description: 標準出力と標準エラーを追記するファイル（`state_dir / LOG_FILE_NAME`）
+classes:
+  - name: TempServerExitedError
+    title: 一時の常駐サーバーが待ち受ける前に終わった
+    kind: クラス
+    inherits: Exception
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 起動したプロセスが待ち受ける前に終わった。終了コードと記録のファイルを持ち、メッセージに記録のファイルのパスを含める
+    properties:
+      - name: returncode
+        type: int
+        description: 終了コード
+      - name: log_file
+        type: Path
+        description: 記録のファイル
+  - name: TempServerStartTimeoutError
+    title: 一時の常駐サーバーが待ち受けない
+    kind: クラス
+    inherits: Exception
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 起動したプロセスが終わらないまま上限の秒数までに状態の GET へ応答しない。記録のファイルを持ち、メッセージに待った秒数と記録のファイルのパスを含める
+    properties:
+      - name: log_file
+        type: Path
+        description: 記録のファイル
+functions:
+  - name: build_temp_environ
+    title: 一時の常駐サーバーの環境変数
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 呼ぶ側の環境変数からフックの環境変数を除き、ポート・一時の状態と設定のフォルダ・隔てた起動・起動元を指定した環境変数を返却する（`environ` は書き換えない）
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 呼ぶ側の環境変数
+      - name: state_dir
+        type: Path
+        required: true
+        passing: positional
+        description: 一時の状態・設定のフォルダを配置するフォルダ
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: 待ち受けるポート
+      - name: parent_pid
+        type: int
+        required: true
+        passing: positional
+        description: 起動元のプロセスの ID（呼ぶ側の `os.getpid()`）
+    returns:
+      type: dict[str, str]
+      description: 一時の常駐サーバーを起動する環境変数
+    process: |-
+      1. `environ` を複製し、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV` を除く
+      2. 『server.py』の `PORT_ENV` に `port`、`XDG_STATE_HOME` に `state_dir / "state"`、`XDG_CONFIG_HOME` に `state_dir / "config"`、『startup.py』の `ISOLATED_ENV` に `1`、`PARENT_PID_ENV` に `parent_pid` を文字列で入れて返却する
+    refs:
+      - IF-605-1#constraints[隔てた起動]
+      - IF-605-1#constraints[起動元の監視]
+    unit_tests:
+      - name: test_build_temp_environ
+        case: 正常
+        summary: フックを除き、隔てる値を入れ、ほかの値を残す
+        condition: '`environ` が `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PORT=8784`・`PATH`・`PROJECT_INDEX_PORT` を持つ。`state_dir` が `tmp_path`、`port` 12345、`parent_pid` 99'
+        mock: なし
+        expected: フックの 2 つが無く、`MINDSTELLA_PORT` が `12345`、`XDG_STATE_HOME`・`XDG_CONFIG_HOME` が `tmp_path` の `state`・`config`、`MINDSTELLA_ISOLATED` が `1`、`MINDSTELLA_PARENT_PID` が `99`、`PATH`・`PROJECT_INDEX_PORT` が元の値。`environ` が呼ぶ前と同じ
+  - name: start_temp_server
+    title: 一時の常駐サーバーの起動
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 空きポートと一時のフォルダで隔てた常駐サーバーを起動し、状態の GET に応答するまで待つ。`state_dir` を作り、記録のファイルに追記する
+    args:
+      - name: state_dir
+        type: Path
+        required: true
+        passing: positional
+        description: 一時の状態・設定のフォルダを配置するフォルダ（無ければ作る）
+      - name: environ
+        type: Mapping[str, str] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 呼ぶ側の環境変数（`None` なら `os.environ`）
+      - name: python
+        type: str
+        required: false
+        default: sys.executable
+        passing: keyword
+        description: 常駐サーバーを起動する Python（スキル専用の仮想環境の Python）
+      - name: script
+        type: Path
+        required: false
+        default: SERVER_SCRIPT
+        passing: keyword
+        description: 起動するスクリプト
+    returns:
+      type: TempServer
+      description: 待ち受けている一時の常駐サーバー
+    process: |-
+      1. `state_dir` を作り、空きポートを取る（`_free_port`）
+      2. `[python, script]` を環境変数 `build_temp_environ(environ, state_dir, ポート, os.getpid())` で起動する（標準入力は `DEVNULL`、標準出力と標準エラーは `state_dir / LOG_FILE_NAME` へ追記）
+      3. 『ensure_server.py』の `START_POLL_SEC` ごとに状態の GET を送信し（`fetch_status`）、mindstella の状態が返却されたら `TempServer` を返却する
+         - プロセスが先に終わった場合、`TempServerExitedError` を送出する
+         - `START_TIMEOUT_SEC` を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
+    exceptions:
+      - name: TempServerExitedError
+        condition: 起動したプロセスが待ち受ける前に終わった
+      - name: TempServerStartTimeoutError
+        condition: '`START_TIMEOUT_SEC` までに状態の GET へ応答しない'
+    callees:
+      - MOD-876-1#functions[build_temp_environ]
+      - MOD-876-1#functions[stop_temp_server]
+      - MOD-489-192#functions[fetch_status]
+    refs:
+      - IF-605-1#constraints[隔てた起動]
+    unit_tests:
+      - name: test_start_temp_server
+        case: 正常
+        summary: 状態の GET に応答するまで待ち、隔てた環境変数で起動する
+        condition: '`script` に、`MINDSTELLA_PORT` で待ち受けて状態のパスに mindstella の状態を返却し、受けた環境変数を `tmp_path` のファイルへ書き込むテストのスクリプトを指定する。`environ` に `MINDSTELLA_PREVIEW_START_HOOK`'
+        mock: なし（子プロセスと一時フォルダ）
+        expected: 返却された `port` で状態の GET が応答し、書き込まれた環境変数が `MINDSTELLA_ISOLATED=1`・`MINDSTELLA_PARENT_PID={テストの PID}` を持ち、`MINDSTELLA_PREVIEW_START_HOOK` を持たない。後片付けで `stop_temp_server` を呼ぶ
+      - name: test_start_temp_server_when_exited
+        case: 異常
+        summary: 待ち受ける前に終わったら記録のファイルを添えて送出する
+        condition: '`script` に、標準エラーに 1 行書き込んで終了コード 1 で終わるテストのスクリプトを指定する'
+        mock: なし（子プロセスと一時フォルダ）
+        expected: '`TempServerExitedError`（`returncode` が 1、`log_file` がその 1 行を持つ）'
+        exception: 起動したプロセスが待ち受ける前に終わった
+      - name: test_start_temp_server_when_timeout
+        case: 異常
+        summary: 上限まで応答しなければ止めて送出する
+        condition: '`START_TIMEOUT_SEC` を 0.5 に差し替え、`script` に待ち受けずに眠り続けるテストのスクリプトを指定する'
+        mock: '`START_TIMEOUT_SEC`（monkeypatch）'
+        expected: '`TempServerStartTimeoutError` で、起動した子プロセスが終わっている'
+        exception: '`START_TIMEOUT_SEC` までに状態の GET へ応答しない'
+  - name: stop_temp_server
+    title: 一時の常駐サーバーの停止
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 一時の常駐サーバーに SIGTERM を送信して終わるまで待ち、`STOP_TIMEOUT_SEC` を超えたら SIGKILL を送信する。終わっていれば何もしない
+    args:
+      - name: process
+        type: subprocess.Popen[bytes]
+        required: true
+        passing: positional
+        description: 常駐サーバーのプロセス
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. プロセスが終わっていれば戻る
+      2. `terminate()` し、`STOP_TIMEOUT_SEC` まで `wait` する
+         - `subprocess.TimeoutExpired` の場合、`kill()` して `wait` する
+    unit_tests:
+      - name: test_stop_temp_server
+        case: 正常
+        summary: SIGTERM で止め、止まらなければ SIGKILL で止める
+        condition: '`parametrize`: 眠り続ける子プロセス / SIGTERM を無視して眠り続ける子プロセス（`STOP_TIMEOUT_SEC` を 0.5 に差し替える） / 終わった子プロセス'
+        mock: '`STOP_TIMEOUT_SEC`（monkeypatch）'
+        expected: どれも例外を送出せずに戻り、子プロセスの `poll()` が `None` でない
+  - name: temp_server
+    title: 一時の常駐サーバーを使用する間だけ起動する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: '`with` の間だけ一時の常駐サーバーを起動し、抜けるとき（正常・例外・SIGTERM・SIGINT）に止める。`contextlib.contextmanager`。呼ぶ側が SIGKILL で終わったときは、常駐サーバーが起動元の監視（『startup.py』の `start_parent_watch`）で終わる'
+    args:
+      - name: state_dir
+        type: Path
+        required: true
+        passing: positional
+        description: '`start_temp_server` と同じ'
+      - name: environ
+        type: Mapping[str, str] | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`start_temp_server` と同じ'
+      - name: python
+        type: str
+        required: false
+        default: sys.executable
+        passing: keyword
+        description: '`start_temp_server` と同じ'
+    returns:
+      type: Iterator[TempServer]
+      description: 待ち受けている一時の常駐サーバー
+    process: |-
+      1. メインスレッドから呼ばれた場合、SIGTERM のハンドラーを `SystemExit(128 + SIGTERM)` を送出する関数にし、元のハンドラーを保持する（SIGINT は既定の `KeyboardInterrupt` のまま）
+      2. 一時の常駐サーバーを起動し（`start_temp_server`）、`with` の本体へ返却する
+      3. `finally` で止め（`stop_temp_server`）、1 で保持した SIGTERM のハンドラーに戻す。本体の例外はそのまま伝える
+    callees:
+      - MOD-876-1#functions[start_temp_server]
+      - MOD-876-1#functions[stop_temp_server]
+    unit_tests:
+      - name: test_temp_server_when_body_raises
+        case: 正常
+        summary: 本体が例外で抜けても止め、例外を伝える
+        condition: '`SERVER_SCRIPT` を `test_start_temp_server` と同じテストのスクリプトに差し替え、`with` の本体で `RuntimeError` を送出する'
+        mock: '`SERVER_SCRIPT`（monkeypatch）'
+        expected: '`RuntimeError` が伝わり、子プロセスが終わっていて、SIGTERM のハンドラーが呼ぶ前と同じ'
+      - name: test_temp_server_when_sigterm
+        case: 正常
+        summary: SIGTERM を受けても止めてから終わる
+        condition: '`SERVER_SCRIPT` を `test_start_temp_server` と同じテストのスクリプトに差し替え、`with` の本体で自分のプロセスへ SIGTERM を送信する'
+        mock: '`SERVER_SCRIPT`（monkeypatch）'
+        expected: '`SystemExit`（コード 143）が伝わり、子プロセスが終わっている'
+  - name: _free_port
+    title: 空きポート
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`127.0.0.1` のポート 0 を bind して OS が割り当てた空きポートを返却する（ソケットは閉じる）'
+    returns:
+      type: int
+      description: 空きポート
+refs:
+  - IF-605-1#
+notes:
+  反映作業からの使い方: 反映作業・検証のスクリプトは、スキル専用の仮想環境の Python で起動し、`plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に入れて `import temp_server` し、`with temp_server.temp_server(状態のフォルダ) as server:` の中で `server.port` へつなぐ。自分で `server.py` を起動しない。この決まりは、反映作業のフォルダの `.py` に適用するルールとしてリポジトリの直下の `rules.yaml` に登録する
+  再利用と新規作成の判定: |-
+    | 候補 | 判定 | 理由 |
+    | --- | --- | --- |
+    | 待ち受けているかの確認 | 既存を使用する | 『ensure_server.py』の `fetch_status`・`START_TIMEOUT_SEC`・`START_POLL_SEC` が同じ役割 |
+    | 環境変数の名前 | 既存を使用する | 『server.py』の `PORT_ENV`、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV`、『startup.py』の `ISOLATED_ENV`・`PARENT_PID_ENV` |
+    | `TempServerExitedError`・`TempServerStartTimeoutError` | 別に新規作成する | 『ensure_server.py』の起動の例外は systemd --user のユニットの状態を持ち、子プロセスの終了コードと記録のファイルを持つ意味と違う |
+    | `start_temp_server`・`stop_temp_server`・`temp_server`・`build_temp_environ`・`_free_port` | 別に新規作成する | PR #837 の反映作業の `common.py` に同じ役割の `start_server`・`stop_server`・`free_port` があり、これが 2 か所目。作業 PR ごとのフォルダは再利用できないため、プラグインのスクリプトのフォルダへ移す |

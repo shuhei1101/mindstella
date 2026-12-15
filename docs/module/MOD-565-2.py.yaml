@@ -14,6 +14,14 @@ constants:
     usecase: 起動と再開
     summary: SessionStart の注入文のプロンプトファイル（モジュール構成『エージェントフロー』）
     value: Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-start.yaml"
+  - name: CONTEXT_CHAR_LIMIT
+    title: 注入文の長さの上限
+    container: plugins/mindstella/skills/mindmap/scripts/resume.py
+    usecase: 起動と再開
+    summary: 圧縮の後に注入する文書を追加した後の `context` の文字数（`len`）の上限
+    value: '8000'
+    refs:
+      - IF-489-32#constraints[注入文の長さの上限]
 functions:
   - name: summarize_resume
     title: 再開の状況をまとめる
@@ -42,7 +50,7 @@ functions:
         description: 状態のフォルダ
     returns:
       type: dict[str, object]
-      description: '`{trigger, awaiting_threads, user_choices, changed, changed_more, removed, removed_more, needs_review, needs_review_more, in_progress, in_progress_more, flow, migration, until_seq, rules, context}`'
+      description: '`{trigger, awaiting_threads, user_choices, changed, changed_more, removed, removed_more, needs_review, needs_review_more, in_progress, in_progress_more, flow, migration, until_seq, rules, compact_docs, context}`'
     process: |-
       1. ワークスペースとまとまりを読む（`load_workspace`、『変更履歴』の `load_changes`。`read_seq` は『前回参照した時点』の値）
       2. 前回参照した時点より後に追加した項目（`added_seq` が大きい）を種類の順に、続けて変えた項目（`seq` が大きい）を種類の順に `{id, kind, title, updated_by}` で並べて `changed` にする（前の値は組み立てない。`seq`・`added_seq` は『変更履歴』の `merge_item_history` で引く）。`removed` はまとまりの削除した項目のうち、前回参照した時点にあって後で削除したもの（`removed_items`）を `{id, kind, title}` にする。前回参照した時点が無ければどちらも空
@@ -50,8 +58,9 @@ functions:
       4. 2.・3. の 4 つの並びを `SUMMARY_LIMIT` 件で切り、超えた件数を `{キー}_more` に入れる（超えなければ 0）
       5. スレッドを読み（`load_threads`）、取り込み待ちの書き込みを持つスレッドを数える（`awaiting_posts`）。`user_choice` を持つ検討事項を数えて `user_choices` に入れる
       6. 設定の `flow`（無ければ `None`）、移し替えの報告（`load_migration_report`）、`until_seq`（まとまりの `last_seq`）、毎回守らせる決まり（『rules.py』の `load_rules(root)` の各件を `to_dict()` にした並び）を `rules` に入れる
-      7. `source` が `startup` なら `trigger` を `startup`、それ以外は `resume` にする
-      8. ここまでの辞書で注入文を描いて（`render_context`）`context` に入れて返す
+      7. `source` が `startup` なら `trigger` を `startup`、`compact` なら `compact`、それ以外は `resume` にする
+      8. `trigger` が `compact` の場合、設定の `compact_docs`（無ければ空の並び）の文書を読み込み（`load_compact_docs`）、上限に収めて描いた注入文と文書ごとの扱いを `context`・`compact_docs` に入れて返却する（`fit_compact_docs`）
+      9. それ以外の場合、`compact_docs` を空の並びにし、ここまでの辞書で注入文を描いて（`render_context`）`context` に入れて返却する
     exceptions:
       - name: SchemaMismatchError
         condition: '`changes.yaml`・`read_point.json` が壊れている（読む関数から伝わる）'
@@ -59,9 +68,9 @@ functions:
       - name: test_summarize_resume
         case: 正常
         summary: 変更・要見直し・進行中・取り込み待ちをまとめ、何も書かない
-        condition: '`read_seq` 3、`last_seq` 5。D-1（`seq` 5、状態 `要見直し`）・T-1（`added_seq` 4、状態 `進行中`）・未決定の D-2（`seq` 2）、取り込み待ちのスレッド 1 件で `source` が `compact`'
+        condition: '`read_seq` 3、`last_seq` 5。D-1（`seq` 5、状態 `要見直し`）・T-1（`added_seq` 4、状態 `進行中`）・未決定の D-2（`seq` 2）、取り込み待ちのスレッド 1 件で `source` が `resume`'
         mock: なし（`state_root` は `tmp_path`）
-        expected: '`trigger` が `resume`、`changed` が T-1・D-1 の順、`needs_review` が D-1、`in_progress` が T-1、`awaiting_threads` が 1、`user_choices` が 0、`until_seq` が 5、`{キー}_more` が全て 0。`load_read_seq` が 3 のまま'
+        expected: '`trigger` が `resume`、`changed` が T-1・D-1 の順、`needs_review` が D-1、`in_progress` が T-1、`awaiting_threads` が 1、`user_choices` が 0、`until_seq` が 5、`{キー}_more` が全て 0、`compact_docs` が空。`load_read_seq` が 3 のまま'
       - name: test_summarize_resume_when_no_read_point
         case: 正常
         summary: 前回参照した時点が無ければ変更を返さない
@@ -83,7 +92,7 @@ functions:
       - name: test_summarize_resume_when_user_choices
         case: 正常
         summary: 利用者が案を選んだ検討事項を数え、注入文に件数を入れる
-        condition: '`user_choice` を持つ未決定の D-1・D-2 と持たない D-3、取り込み待ちのスレッド 0 件で `source` が `compact`'
+        condition: '`user_choice` を持つ未決定の D-1・D-2 と持たない D-3、取り込み待ちのスレッド 0 件で `source` が `resume`'
         mock: なし
         expected: '`user_choices` が 2、`awaiting_threads` が 0。`context` が件数 2 を持ち、`D-1`・`D-2` を持たない。`decisions.yaml` が呼ぶ前と同じ'
       - name: test_summarize_resume_with_rules
@@ -110,7 +119,7 @@ functions:
         type: dict[str, object]
         required: true
         passing: positional
-        description: '`summarize_resume` の 7. までの辞書（プロンプトファイルの `vars` に当てる）'
+        description: '`summarize_resume` の 7. までの辞書と `compact_docs`（プロンプトファイルの `vars` に当てる）'
       - name: prompt_file
         type: Path
         required: false
@@ -155,6 +164,106 @@ functions:
         condition: '同梱のプロンプトファイル。`parametrize`: `user_choices` 3 / 0'
         mock: なし
         expected: '`3` と `user_choices` を含む / 利用者が案を選んだ検討事項の行を含まない'
+  - name: load_compact_docs
+    title: 圧縮の後に注入する文書の読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/resume.py
+    usecase: 起動と再開
+    scope: public
+    summary: 設定の `compact_docs` の文書を並びの順に UTF-8 で読み込み、読み込めない文書は理由を持たせて続ける（書き込まない）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: paths
+        type: list[str]
+        required: true
+        passing: positional
+        description: 設定の `compact_docs`（無ければ空の並び）
+    returns:
+      type: list[CompactDoc]
+      description: '`paths` と同じ並びの文書'
+    process: |-
+      1. パスごとに、相対パスならワークスペースの直下（`root`）から、絶対パスならそのまま解決し、UTF-8 で読み込んで `CompactDoc(path=設定のパス, body=本文, reason=None)` にする
+         - `OSError`（無い・ファイルでない・権限が無い）・`UnicodeDecodeError`（UTF-8 で読み込めない）を捕まえた場合、`CompactDoc(path=設定のパス, body=None, reason="{例外の種類}: {メッセージ}")` にして次の文書へ続ける
+      2. 並びを返却する
+    refs:
+      - IF-489-32#constraints[圧縮の後に注入する文書]
+    unit_tests:
+      - name: test_load_compact_docs
+        case: 正常
+        summary: 相対パスをワークスペースの直下から解決して並びの順に読み込む
+        condition: '`tmp_path` のワークスペースに `docs/M1.md`・`docs/M2.md`。`paths` が `[docs/M2.md, docs/M1.md]`'
+        mock: なし（一時フォルダ）
+        expected: M2・M1 の順で、`body` がそれぞれの本文、`reason` が `None`
+      - name: test_load_compact_docs_when_unreadable
+        case: 正常
+        summary: 読み込めない文書は理由を持たせて残りを続ける
+        condition: '`parametrize`: 無いファイル / フォルダ / UTF-8 でないバイト列のファイル。その後ろに読み込める `docs/M1.md`'
+        mock: なし（一時フォルダ）
+        expected: 1 件目の `body` が `None` で `reason` が例外の種類を含み、2 件目の `body` が M1 の本文
+  - name: fit_compact_docs
+    title: 圧縮の後に注入する文書を上限に収める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/resume.py
+    usecase: 起動と再開
+    scope: public
+    summary: 全ての文書を参照の行にした注入文から始め、並びの順に本文へ置き換えて描き直し、`CONTEXT_CHAR_LIMIT` を超える文書は参照の行に戻す。注入文と文書ごとの扱いを返却する
+    args:
+      - name: status
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: '`summarize_resume` の 7. までの辞書'
+      - name: docs
+        type: list[CompactDoc]
+        required: true
+        passing: positional
+        description: '`load_compact_docs` の並び'
+      - name: prompt_file
+        type: Path
+        required: false
+        default: PROMPT_FILE
+        passing: keyword
+        description: プロンプトファイル
+    returns:
+      type: tuple[str, list[dict[str, str | None]]]
+      description: 注入文と、文書ごとの `{path, status, reason}`（`status` は `inlined`・`referenced`・`unreadable`）
+    process: |-
+      1. 読み込めた文書を `referenced`、読み込めない文書を `unreadable` にした扱いの並びを作る
+      2. 並びの順に、読み込めた文書を 1 件ずつ `inlined` に置き換えて注入文を描き（`render_context` に `status` と、扱いに本文を加えた `compact_docs` を指定する）、`len` が `CONTEXT_CHAR_LIMIT` 以下ならその扱いを残し、超えたら `referenced` に戻して次の文書へ続ける
+      3. 最後に残した扱いで描いた注入文と、扱いの並びから本文を除いた `{path, status, reason}` を返却する
+    callees:
+      - MOD-565-2#functions[render_context]
+    refs:
+      - IF-489-32#constraints[注入文の長さの上限]
+    unit_tests:
+      - name: test_fit_compact_docs
+        case: 正常
+        summary: 上限に収まる文書は全て本文にする
+        condition: '同梱のプロンプトファイル。`trigger: compact`、M1（100 文字）・M2（100 文字）'
+        mock: なし
+        expected: どちらも `inlined` で、注入文が M1・M2 の本文をこの順に持ち、8,000 文字以下
+      - name: test_fit_compact_docs_when_over_limit
+        case: 正常
+        summary: 収まらない文書は参照の行にし、後ろの文書が収まれば本文にする
+        condition: '同梱のプロンプトファイル。`trigger: compact`、M1（9,000 文字）・M2（100 文字）'
+        mock: なし
+        expected: M1 が `referenced`・M2 が `inlined`。注入文が M1 のパスと Read で参照する指示の行と M2 の本文を持ち、M1 の本文を持たず、8,000 文字以下
+      - name: test_fit_compact_docs_when_base_over_limit
+        case: 正常
+        summary: 共通の文と参照の行だけで上限を超えるときは全ての文書を参照の行にする
+        condition: '同梱のプロンプトファイル。`trigger: compact`、`rules` に 8,000 文字の決まり 1 件、M1（10 文字）'
+        mock: なし
+        expected: M1 が `referenced` で、注入文が M1 の本文を持たない
+      - name: test_fit_compact_docs_when_unreadable
+        case: 正常
+        summary: 読み込めない文書はパスと理由の行にする
+        condition: '同梱のプロンプトファイル。`trigger: compact`、M1（`body` が `None`・`reason` が `FileNotFoundError: ...`）・M2（10 文字）'
+        mock: なし
+        expected: M1 が `unreadable` で `reason` を持ち、M2 が `inlined`。注入文が M1 のパスと理由の行を持つ
 refs:
   - IF-489-32#
   - MOD-565-1#
@@ -164,3 +273,21 @@ refs:
 test_files:
   - tests/unit/scripts/test_resume.py
 visibility: internal
+data_models:
+  - name: CompactDoc
+    title: 圧縮の後に注入する文書
+    container: plugins/mindstella/skills/mindmap/scripts/resume.py
+    usecase: 起動と再開
+    summary: 圧縮の後に注入する文書 1 件の、設定に記載したパスと、読み込んだ本文か読み込めない理由。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: path
+        type: str
+        description: 設定の `compact_docs` に記載したままのパス
+      - name: body
+        type: str | None
+        description: UTF-8 で読み込んだ本文。読み込めないとき `None`
+      - name: reason
+        type: str | None
+        description: '読み込めない理由（`{例外の種類}: {メッセージ}`）。読み込めたとき `None`'
+    refs:
+      - IF-489-32#constraints[圧縮の後に注入する文書]

@@ -251,12 +251,15 @@ functions:
            - `[ERROR]` MINDSTELLA_PORT の値が誤り（値。1〜65535 の整数を渡す案内）
          - `PortInUseError` を捕まえた場合、1 を返す
            - `[ERROR]` ポートが使われている（ポート。`MINDSTELLA_PORT` で別のポートを渡す案内）
-      3. プロセスの中の書き換えの鍵（`threading.Lock()`）と、外から見る設定（`load_external_access(environ)`）と、ホームの設定（`home_settings.load_home_settings(home_settings.home_settings_path(environ))`。`InvalidSettingsError` を捕まえた場合、取ったソケットを閉じて `[ERROR]` ホームの設定の誤り（ファイルのパスとキー。設定『サーバー』の許す値の案内）を書き 1 を返す）と、文字起こしのインターフェース（`load_transcriber(environ)`。モジュール構成『文字起こしの引き当て』）と、待ち受けのポート（`port=port`）を渡した配信の台帳（`PreviewRegistry`）を作る。外から見る設定は `load_external_access(environ, public_host=home.public_host())`、台帳には `public_url=home.public_url` と `project_index_port`（`ServerContext.pi_port` と同じ値）と、画面からのセッションの操作 `sessions=SessionAccess(status=lambda ID: sessions.screen_session_status(ID, context), restart=lambda ID: sessions.restart_session(ID, None, "api", False, context), reopen=lambda ID: workspaces.reopen_workspace(ID, context))` を渡す。外部の資料の見回り（『外部の資料』の `ExternalWatcher`。`targets=previews.external_targets`・`on_changed=previews.external_changed`・`heads` は project-index のポートを指定した `project_index.branch_heads`・`interval` は `EXTERNAL_WATCH_INTERVAL_ENV`、無ければ `EXTERNAL_WATCH_INTERVAL_SEC`）を作って `ServerContext.external_watch` に持たせ、`InputTargets` には `_waiter`（`sessions.wait_until_running(workspace_id_of(root), context)`）も渡す
+         - ソケットを取った後に、監視する起動元を決める（`startup.resolve_parent(environ)`）
+         - `InvalidParentPidError` を捕まえた場合、取ったソケットを閉じて 1 を返却する
+           - `[ERROR]` `mindstella.startup.parent_pid_invalid`（値）
+      3. プロセスの中の書き換えの鍵（`threading.Lock()`）と、外から見る設定（`load_external_access(environ)`）と、ホームの設定（`home_settings.load_home_settings(home_settings.home_settings_path(environ))`。`InvalidSettingsError` を捕まえた場合、取ったソケットを閉じて `[ERROR]` ホームの設定の誤り（ファイルのパスとキー。設定『サーバー』の許す値の案内）を書き 1 を返す）と、文字起こしのインターフェース（`load_transcriber(environ)`。モジュール構成『文字起こしの引き当て』）と、待ち受けのポート（`port=port`）を渡した配信の台帳（`PreviewRegistry`）を作る。外から見る設定は `load_external_access(environ, public_host=home.public_host(), skip_hooks=startup.is_isolated(environ))`、台帳には `public_url=home.public_url` と `project_index_port`（`ServerContext.pi_port` と同じ値）と、画面からのセッションの操作 `sessions=SessionAccess(status=lambda ID: sessions.screen_session_status(ID, context), restart=lambda ID: sessions.restart_session(ID, None, "api", False, context), reopen=lambda ID: workspaces.reopen_workspace(ID, context))` を渡す。外部の資料の見回り（『外部の資料』の `ExternalWatcher`。`targets=previews.external_targets`・`on_changed=previews.external_changed`・`heads` は project-index のポートを指定した `project_index.branch_heads`・`interval` は `EXTERNAL_WATCH_INTERVAL_ENV`、無ければ `EXTERNAL_WATCH_INTERVAL_SEC`）を作って `ServerContext.external_watch` に持たせ、`InputTargets` には `_waiter`（`sessions.wait_until_running(workspace_id_of(root), context)`）も渡す
          - `InvalidTranscriberError` を捕まえた場合、取ったソケットを閉じて 1 を返す
            - `[ERROR]` 文字起こしの環境変数の値が誤り（環境変数の名前と値。設定『サーバー』の許す値の案内）
       4. 起動した日時（UTC）・プラグインのフォルダ（`PLUGIN_VERSION_FILE.parent`）・プラグインのバージョン（`str(read_plugin_version())`）を控え、それらと台帳から状態を作る関数（`build_status`）を作る
       5. サーバーを組み立て（`build`。`status` に 4 の関数、`request_stop` に HTTP のサーバーの `should_exit` を真にする関数を渡す）、`streamable_http_app(streamable_http_path=MCP_PATH, host=LISTEN_HOST)` のアプリを `make_server` に渡す
-      6. 待ち受けの前の照合をし（`startup.reconcile_before_listen(context)`）、落ちたことの見回り（`sessions.start_crash_watch`）と利用枠の見回り（`usage_watch.start_usage_watch`）とエージェントフローの配信元の確認のスレッド（`startup.start_agent_flows_check(context)`）と ID の一覧のワークスペースを配り始めるスレッド（`startup.start_serve_registered(context)`）と外部の資料の見回り（`context.external_watch.start(stop_watch)`。終えるときに `stop_watch.set()` を呼ぶ）を始めてから、2 のソケットで動かす（`run(sockets=[ソケット])`）。SIGTERM・SIGINT のハンドラーは uvicorn が置き、受けると `should_exit` を真にする。uvicorn は終わり終えてから受けたシグナルを元のハンドラーへ再送信するので、動かす前に SIGTERM のハンドラーを `SystemExit(0)` を投げる関数にし、7 の後で元に戻す
+      6. 待ち受けの前の照合をし（`startup.reconcile_before_listen(context)`）、落ちたことの見回り（`sessions.start_crash_watch`）と利用枠の見回り（`usage_watch.start_usage_watch`）とエージェントフローの配信元の確認のスレッド（`startup.start_agent_flows_check(context)`）と ID の一覧のワークスペースを配り始めるスレッド（`startup.start_serve_registered(context)`）と、起動元を決めた場合は起動元の監視（`startup.start_parent_watch(起動元, stop_watch, request_stop)`。起動元が止まると『常駐サーバーの停止』と同じ終わり方になる）と外部の資料の見回り（`context.external_watch.start(stop_watch)`。終えるときに `stop_watch.set()` を呼ぶ）を始めてから、2 のソケットで動かす（`run(sockets=[ソケット])`）。SIGTERM・SIGINT のハンドラーは uvicorn が置き、受けると `should_exit` を真にする。uvicorn は終わり終えてから受けたシグナルを元のハンドラーへ再送信するので、動かす前に SIGTERM のハンドラーを `SystemExit(0)` を投げる関数にし、7 の後で元に戻す
          - `[INFO]` 常駐サーバーが待ち受けを始めた（ポート、バージョン、PID）
       7. `run` が戻ったら（例外で戻ったときも）、全てのワークスペースを配るのをやめる（`PreviewRegistry.stop_all`。終了時のフックもここで呼ぶ）
          - `[INFO]` 常駐サーバーを終えた
@@ -326,6 +329,18 @@ functions:
         mock: '`build`・`make_server`（呼ばれないことを確かめる）'
         expected: 1 を返し、`ERROR` の記録に `settings.yaml` と `release_on_limit` がある。`build`・`make_server` が呼ばれない
         exception: InvalidSettingsError
+      - name: test_main_when_parent_pid_invalid
+        case: 異常
+        summary: 隔てた起動の起動元のプロセスの ID が誤りなら待ち受けずに止まる
+        condition: '`environ` に `MINDSTELLA_PORT` の空きポート・`"MINDSTELLA_ISOLATED": "1"`・`"MINDSTELLA_PARENT_PID": "abc"`'
+        mock: '`build`・`make_server`（呼ばれないことを確認する）'
+        expected: 1 を返却し、`ERROR` の記録に `mindstella.startup.parent_pid_invalid` と `abc` がある。`build`・`make_server` が呼ばれず、そのポートを再び bind できる
+      - name: test_main_when_isolated
+        case: 正常
+        summary: 隔てた起動ではフックを呼ばない設定で台帳を作り、起動元の監視を始める
+        condition: '`environ` に `MINDSTELLA_PORT` の空きポート・`"MINDSTELLA_ISOLATED": "1"`・`"MINDSTELLA_PARENT_PID": "{自分の PID}"`・`"MINDSTELLA_PREVIEW_STOP_HOOK": "hook"`。`test_main` と同じ差し替え。`startup.start_parent_watch` を受けた引数を記録する関数に差し替える'
+        mock: '`build`・`make_server`・`startup.start_parent_watch`（monkeypatch）'
+        expected: 0 を返却し、控えた `previews` の外から見る設定の `skip_hooks` が真。`start_parent_watch` が `ParentTarget(pid=自分の PID, source="env")` と `request_stop` で 1 回呼ばれている
   - name: read_port
     title: 待ち受けのポートの読み込み
     kind: 関数
@@ -981,3 +996,5 @@ data_models:
         description: 外部の資料の見回り（『外部の資料』。`main` が作って始め、`commit` のツールが 1 回分を依頼する）
 visibility: internal
 lead: 常駐サーバーの入口。待ち受けのポートを読み込み、MCP と API を 1 つのソケットで待ち受けて状態を書き出す。
+notes:
+  update_settings の説明: ツール `update_settings` の引数 `settings` の説明の、`null` で削除できるキーの並びは『settings_update.py』の `REMOVABLE_KEYS`（`compact_docs` を含む）と同じにする
