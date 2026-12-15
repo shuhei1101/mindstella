@@ -16,7 +16,7 @@ request:
     type: Literal['startup', 'resume', 'clear', 'compact']
     required: true
     location: body
-    description: SessionStart の `source`。`startup` を起動、それ以外を再開として返す
+    description: SessionStart の `source`。`startup` を起動、`compact` を圧縮、それ以外を再開として返す
   - name: Host
     type: str
     required: true
@@ -24,8 +24,8 @@ request:
     description: 要求のホスト
 response:
   - name: trigger
-    type: Literal['startup', 'resume']
-    description: 起動の契機。`source` が `startup` なら `startup`、それ以外は `resume`
+    type: Literal['startup', 'resume', 'compact']
+    description: 起動の契機。`source` が `startup` なら `startup`、`compact` なら `compact`、それ以外は `resume`
   - name: awaiting_threads
     type: int
     description: 取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド）の件数
@@ -52,13 +52,16 @@ response:
     description: 状況をまとめたときの `changes.yaml` の `last_seq`。フックが『前回参照した時点の更新』へ渡す
   - name: context
     type: str
-    description: SessionStart の注入文。プラグインのプロンプトファイルを `trigger` とこの応答の値で描いた文で、起動の契機・取り込み待ちの件数・利用者が案を選んだ検討事項の件数（1 件以上のとき）・変わった項目と削除した項目・要見直し・進行中・超えた件数・移し替えの報告・進め方の文書の場所と、`mindstella/startup` を参照して先に進める案内を持つ。`rules` が 1 件以上なら「必ず守ること」のセクションに決まりの内容と補足を並べる。`changed_more`・`removed_more` が 1 以上なら `changes_since_read` を呼んで残りと前の値を取る案内を持つ。次の候補・スキルの呼び方を持たない
+    description: SessionStart の注入文。プラグインのプロンプトファイルを `trigger` とこの応答の値で描いた文で、起動の契機・取り込み待ちの件数・利用者が案を選んだ検討事項の件数（1 件以上のとき）・変わった項目と削除した項目・要見直し・進行中・超えた件数・移し替えの報告・進め方の文書の場所と、`mindstella/startup` を参照して先に進める案内を持つ。`rules` が 1 件以上なら「必ず守ること」のセクションに決まりの内容と補足を並べる。`changed_more`・`removed_more` が 1 以上なら `changes_since_read` を呼んで残りと前の値を取る案内を持つ。`trigger` が `compact` のときは、進め方の文書とエージェントフローを参照し直してから作業を続ける指示の 1 行と、圧縮の後に注入する文書（制約「圧縮の後に注入する文書」）を後ろに持つ。次の候補・スキルの呼び方を持たない
   - name: user_choices
     type: int
     description: 利用者が案を選んだ検討事項（`user_choice` を持つ検討事項）の件数。中身は MindStella のセッションが『利用者が案を選んだ検討事項の一覧』（`user_choices`）で取得する
   - name: rules[]
     type: list[{content, note}]
     description: 毎回守らせる決まり。共通の決まりの後にワークスペースだけの決まりを並べる。`note` は無ければ `null`。決まりが無ければ空
+  - name: compact_docs[]
+    type: list[{path, status, reason}]
+    description: '`trigger` が `compact` のときの、圧縮の後に注入する文書ごとの扱い。並びは設定の順。`path` は設定に記載したままのパス、`status` は `inlined`（本文を入れた）・`referenced`（上限に収まらず、パスと Read で参照する指示を入れた）・`unreadable`（読み込めず、パスと理由を入れた）、`reason` は `unreadable` のときの理由（ほかは `null`）。ほかの契機では空'
 status_codes:
   - code: '200'
     condition: 状況をまとめた
@@ -87,6 +90,11 @@ constraints:
   - item: 毎回守らせる決まり
     constraint: 呼ばれるたびに、共通の決まり（設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）とワークスペースだけの決まり（ER 図『ワークスペース』の `.mindstella/rules.yaml`）を読み、この順に重ねて `rules` と注入文に入れる。ファイルが無いときと中身が空（YAML が `null`）のときはそのファイルを 0 件として扱い、ログに残さない。YAML として読めないときとスキーマ（プラグインの `skills/mindmap/schemas/rules.schema.json`）に合わないときは、ファイルのパスと理由を常駐サーバーのログに 1 行残してそのファイルを 0 件として扱い、200 を返す。件数の上限は設けない（利用者が毎回入れたい決まりだけを置く）
     notes: コメント・案の選択が届いたときの入力（『コメントをまとめて送信する』の制約「入力する文字列」）も同じ読み方を使用する
+  - item: 圧縮の後に注入する文書
+    constraint: '`trigger` が `compact` のときだけ、ワークスペースの `config.yaml` の `compact_docs`（ER 図『ワークスペース』）の文書を並びの順に UTF-8 で読み込み、`context` の再開と同じ内容と参照し直す指示の後ろに、設定に記載したパスを見出しにして本文を並べる。相対パスはワークスペースの直下から解決する。無い・ファイルでない・UTF-8 で読み込めない・権限が無い文書は、パスと理由の 1 行にして残りを続ける。`compact_docs` が無い・空の並びなら文書を入れない。ほかの契機では読み込まない。文書は書き換えない'
+  - item: 注入文の長さの上限
+    constraint: '`context` を 8,000 文字以下にする。共通の文（圧縮の後は再開と同じ内容と参照し直す指示）と、圧縮の後に注入する文書を全て参照の行（パスと Read で参照する指示）にしたときの長さを先に数え、残りの文字数に収まる文書を並びの順に本文へ置き換える。収まらない文書は参照の行のままにし、後ろの文書が収まれば本文にする。共通の文と参照の行だけで 8,000 文字を超えるときは、全ての文書を参照の行にする。文字数は Python の `len` で数える'
+    notes: Claude Code のフックの `additionalContext` は 10,000 文字が上限で、超えると本文の代わりに先頭の一部とファイルのパスに置き換わる（[Hooks reference](https://code.claude.com/docs/en/hooks)）。8,000 は上限から安全率 20% を引いた値（規約『資源の値の決め方』）で、数え方の違い（UTF-16 の単位）も収める
 flows:
   - name: 正常系
     summary: 再開のとき、前回参照した後の変更と要見直し・進行中・取り込み待ちを返し、前回参照した時点は進めない
@@ -105,7 +113,7 @@ flows:
         participant WS as ワークスペース
         participant ST as 状態のフォルダ
 
-        クライアント->>API: source: compact
+        クライアント->>API: source: resume
         API-->>ST: read_point.json を読む
         API-->>WS: 記録と changes.yaml を読む
         API-->>クライアント: 200 状況・until_seq
@@ -187,6 +195,107 @@ flows:
       - '`context` が利用者が案を選んだ検討事項の件数 2 を持ち、検討事項の ID と選んだ案を持たない'
       - ワークスペースの `decisions.yaml` の中身が呼ぶ前と同じ
     test: test_normal_when_user_choices
+  - name: 正常系（圧縮の後）
+    summary: 圧縮の後は、再開と同じ状況に参照し直す指示と設定の文書の本文を続けた注入文を返却する
+    setup:
+      - name: Mock
+        description: なし（HTTP のクライアントで送信する）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: make_workspace
+        description: '`config.yaml` の `compact_docs` が `[docs/M1.md, docs/M2.md]` で、両方のファイルを持つワークスペースと MindStella のセッション'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/resume
+        participant WS as ワークスペース
+
+        クライアント->>API: source: compact
+        API-->>WS: 記録・config.yaml・M1・M2 を参照する
+        API-->>クライアント: 200 状況・context・compact_docs
+      ```
+    expected:
+      - '`trigger` が `compact`'
+      - '`context` が契機 `圧縮`・参照し直す指示の行・`mindstella/startup` を持ち、その後ろに `docs/M1.md`・`docs/M2.md` の見出しと本文をこの順に持つ'
+      - '`compact_docs` が M1・M2 の順で、どちらも `status` が `inlined`'
+      - '`context` が 8,000 文字以下'
+      - M1・M2 と `config.yaml` の中身が呼ぶ前と同じ
+    test: test_normal_when_compacted
+  - name: 正常系（圧縮の後に上限に収まらない文書がある）
+    summary: 上限に収まらない文書はパスと Read で参照する指示にし、収まる文書は本文を入れる
+    setup:
+      - name: Mock
+        description: なし（HTTP のクライアントで送信する）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: make_workspace
+        description: '`compact_docs` が `[docs/L.md, docs/S.md]` のワークスペースと MindStella のセッション。L は 9,000 文字、S は 100 文字の Markdown'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/resume
+        participant WS as ワークスペース
+
+        クライアント->>API: source: compact
+        API-->>WS: 記録・config.yaml・L・S を参照する
+        API->>API: L は収まらず参照の行にし、S は本文を入れる
+        API-->>クライアント: 200 状況・context・compact_docs
+      ```
+    expected:
+      - '`compact_docs` が L（`referenced`）・S（`inlined`）の順'
+      - '`context` が L のパスと Read で参照する指示を持ち、L の本文を持たない'
+      - '`context` が S の本文を持つ'
+      - '`context` が 8,000 文字以下'
+    test: test_normal_when_compact_doc_over_limit
+  - name: 正常系（圧縮の後に読み込めない文書がある）
+    summary: 読み込めない文書はパスと理由の 1 行にして、残りの文書を入れる
+    setup:
+      - name: Mock
+        description: なし（HTTP のクライアントで送信する）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: make_workspace
+        description: 正常系（圧縮の後）と同じ。ただし `docs/M2.md` のファイルを削除しておく
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/resume
+        participant WS as ワークスペース
+
+        クライアント->>API: source: compact
+        API-->>WS: M1 を参照し、M2 は無い
+        API-->>クライアント: 200 状況・context・compact_docs
+      ```
+    expected:
+      - 応答が 200
+      - '`compact_docs` が M1（`inlined`）・M2（`unreadable`、`reason` あり）の順'
+      - '`context` が M1 の本文と、M2 のパスと読み込めなかった理由の 1 行を持つ'
+    test: test_normal_when_compact_doc_missing
+  - name: 正常系（再開では設定の文書を入れない）
+    summary: 圧縮でない再開では、設定の文書を読み込まず、参照し直す指示も入れない
+    setup:
+      - name: Mock
+        description: なし（HTTP のクライアントで送信する）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: make_workspace
+        description: 正常系（圧縮の後）と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/resume
+
+        クライアント->>API: source: resume
+        API-->>クライアント: 200 状況・context
+      ```
+    expected:
+      - '`trigger` が `resume` で、`compact_docs` が空'
+      - '`context` が M1・M2 の本文と参照し直す指示の行を持たない'
+    test: test_normal_when_resume_without_compact_docs
 callers:
   - IF-531-7#
 refs:

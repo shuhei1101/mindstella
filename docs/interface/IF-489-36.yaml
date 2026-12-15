@@ -34,7 +34,7 @@ flows:
     test: test_normal
 lead: 常駐サーバーを止める。配っているワークスペースごとに終了時のフックを呼び、待ち受けを止めて、プロセスを終える。
 idempotent: false
-side_effects: 結果を返した後に、『MCP サーバーの起動』の終わり方で終わる（終了時のフックを呼び、待ち受けを止め、プロセスを終える）。並行する全てのセッションから mindstella のツールが使えなくなる
+side_effects: 結果を返した後に、『MCP サーバーの起動』の終わり方で終わる（終了時のフックを呼び、待ち受けを止め、プロセスを終える。隔てた起動では終了時のフックを呼ばない）。並行する全てのセッションから mindstella のツールが使えなくなる
 request:
   - name: session
     type: object | None

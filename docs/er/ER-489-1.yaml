@@ -352,7 +352,7 @@ tables:
       - name: compact_docs
         title: 圧縮の後に注入する文書
         type: array
-        description: 任意。MindStella のセッションの会話が圧縮された後に、SessionStart のフックが注入文へ本文を入れる Markdown の文書のパスの並び。要素は 1 字以上で改行を含まない文字列で、相対パスはワークスペースの直下から、絶対パスはそのまま指す。並びの順に入れ、無いか空の並びなら文書を入れない。`update_settings` が書き換え、書き換えた後の次の圧縮から入る。ファイルがあるかは書き換えるときに確認せず、注入するときに読み込めなければパスと理由を注入文に示す
+        description: 任意。MindStella のセッションの会話が圧縮された後に、SessionStart のフックが注入文へ本文を入れる Markdown の文書のパスの並び。要素は 1 字以上で改行を含まない重ならない文字列で、相対パスはワークスペースの直下から、絶対パスはそのまま指す。並びの順に入れ、無いか空の並びなら文書を入れない。`update_settings` が書き換え、書き換えた後の次の圧縮から入る。ファイルがあるかは書き換えるときに確認せず、注入するときに読み込めなければパスと理由を注入文に示す
         example: '[docs/進め方.md, /home/user/notes/決まり.md]'
   - name: plugins/mindstella/skills/mindmap/schemas/common.schema.json
     title: 共通のキー
