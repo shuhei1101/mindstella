@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import threading
 import time
@@ -18,6 +17,7 @@ from workspace_fixtures import (
     STATE_SESSION_PATH,
     McpServer,
     StartServer,
+    workspace_id_for,
     workspace_id_of,
 )
 
@@ -589,9 +589,7 @@ def test_normal_when_session_ended(
 
 def _workspace_id(root: Path) -> str:
     """記録の設定に id の無いワークスペースの ID（フォルダ名とシンボリックリンクを解いた絶対パスのハッシュ）。"""
-    resolved = root.resolve()
-    name = resolved.name.replace(".", "-").replace(":", "-")
-    return f"mindstella-{name}-{hashlib.sha256(str(resolved).encode('utf-8')).hexdigest()[:6]}"
+    return workspace_id_for(root)
 
 
 def test_normal_when_mindstella_session(

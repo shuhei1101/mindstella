@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import shlex
 from pathlib import Path
 
@@ -26,8 +27,8 @@ def session_name_of(root: Path) -> str:
     """MindStella のセッションの tmux のセッションの名前（ワークスペースの ID `mindstella-{フォルダ名}-{ハッシュ}`）を作る。"""
     resolved = root.resolve()
     digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:HASH_DIGITS]
-    name = resolved.name.replace(".", "-").replace(":", "-")
-    return f"{SESSION_PREFIX}{name}-{digest}"
+    name = re.sub(r"[^a-z0-9]+", "-", resolved.name.lower()).strip("-")
+    return f"{SESSION_PREFIX}{name}-{digest}" if name else f"{SESSION_PREFIX}{digest}"
 
 
 def expected_readme(root: Path, *, preview_url: str | None = None) -> str:
