@@ -675,6 +675,116 @@ scenarios:
   - Mock の claude-balancer がワークスペースを cwd にした `exec` を受けている
   - 外部のアプリが、SessionStart のフックが状態に登録した後に、MindStella のセッションの ID と画面の URL を受け取っている
   test: test_normal_when_claude_md_imports_given
+- name: 正常シナリオ（追加のシステムプロンプトを指定する）
+  setup:
+  - name: Mock
+    description: Claude Code のセッション（起動の引数と、`--append-system-prompt-file` に指定されたファイルの中身を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` で受けた引数を記録して `--` の後のコマンドを実行する）
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: project-index
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 指定したフォルダにワークスペースの記録が無い
+  - name: 依頼
+    description: 進め方の文書と、追加のシステムプロンプトのファイルを 2 つ指定する
+    notes: 2 つのファイルに別々の文を記載し、指定した順に重なることを見分けられるようにする
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+      participant WSM as ワークスペースの管理
+      participant MGR as セッションの管理
+      participant CB as claude-balancer
+      participant CC as MindStella のセッション
+
+      APP->>API: 追加のシステムプロンプトのファイルを添えて、ワークスペースの作成を依頼する（POST /workspaces）
+      API->>API: 追加のシステムプロンプトのファイルを読めるか確かめる
+      API->>WSM: ワークスペースの作成を依頼する
+      WSM->>MGR: 追加の MCP・プラグイン・追加のシステムプロンプトの記録を依頼する
+      API-->>APP: ワークスペースの ID・画面の URL・今回の指定を記録したか
+      APP->>API: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
+      API->>MGR: MindStella のセッションの作成を依頼する
+      MGR->>MGR: 土台のシステムプロンプトと追加のシステムプロンプトのファイルをこの順に重ねたファイルを作り、ハッシュを状態に記録する
+      MGR->>CB: tmux のペインの中で exec を起動する（--append-system-prompt-file 重ねたファイル）
+      CB->>CC: Claude Code を起動する
+      CC->>MGR: SessionStart で登録する
+      API-->>APP: MindStella のセッションの ID・画面の URL・起動したアカウント
+    ```
+
+    <!-- /map -->
+  expected:
+  - 状態のフォルダに、指定した追加のシステムプロンプトのファイルが指定した順に記録されている
+  - Mock のセッションが `--append-system-prompt-file` を 1 つだけ受け、そのファイルの中身が、土台のシステムプロンプト・1 つ目のファイル・2 つ目のファイルの順に重なっている
+  - 状態の MindStella のセッションに、重ねたシステムプロンプトのハッシュが記録されている
+  test: test_normal_when_system_prompt_files_specified
+- name: 正常シナリオ（追加のシステムプロンプトを指定しない）
+  setup:
+  - name: Mock
+    description: 正常シナリオ（追加のシステムプロンプトを指定する）と同じ
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: project-index
+    description: 正常シナリオと同じ
+  - name: ワークスペース
+    description: 指定したフォルダにワークスペースの記録が無い
+  - name: 依頼
+    description: 進め方の文書だけを指定し、追加のシステムプロンプトを指定しない
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+      participant MGR as セッションの管理
+      participant CB as claude-balancer
+      participant CC as MindStella のセッション
+
+      APP->>API: ワークスペースの作成を依頼する（POST /workspaces）
+      API-->>APP: ワークスペースの ID と画面の URL
+      APP->>API: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
+      API->>MGR: MindStella のセッションの作成を依頼する
+      MGR->>MGR: 土台のシステムプロンプトだけのファイルを作り、ハッシュを状態に記録する
+      MGR->>CB: exec を起動する（--append-system-prompt-file 土台だけのファイル）
+      CB->>CC: Claude Code を起動する
+      CC->>MGR: SessionStart で登録する
+      API-->>APP: MindStella のセッションの ID と画面の URL
+    ```
+
+    <!-- /map -->
+  expected:
+  - Mock のセッションが `--append-system-prompt-file` を受け、そのファイルの中身が土台のシステムプロンプトだけである
+  - 作成の応答のキーと、状態のフォルダの追加の MCP・プラグインの記録が、追加のシステムプロンプトのキーを除いて今の動作と同じである
+  test: test_normal_when_system_prompt_files_omitted
+- name: 異常シナリオ（追加のシステムプロンプトのファイルが読めない）
+  setup:
+  - name: Mock
+    description: なし（Claude Code を起動しない）
+  - name: 常駐サーバー
+    description: 正常シナリオと同じ
+  - name: 依頼
+    description: 読めるファイルと無いファイルを混ぜて、追加のシステムプロンプトのファイルに指定する
+  flow: |-
+    <!-- map -->
+
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+
+      APP->>API: ワークスペースの作成を依頼する（POST /workspaces）
+      API->>API: 追加のシステムプロンプトのファイルを読めるか確かめる
+      API-->>APP: 読めないファイルを示すエラー
+    ```
+
+    <!-- /map -->
+  expected:
+  - 外部のアプリが、読めない追加のシステムプロンプトのファイルを示すエラーを受け取っている
+  - 指定したフォルダにワークスペースの記録が無く、グローバルの設定のファイルにワークスペースの行が無い
+  test: test_error_when_system_prompt_file_unreadable
 lead: 外部のアプリがフォルダ・進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、続けて MindStella のセッションの作成を依頼し、MindStella のセッションの準備ができてから画面の URL と MindStella のセッションの ID を受け取る単一ユースケース。
 issue: 516
 primary_actor: 外部のアプリ（aituber など）

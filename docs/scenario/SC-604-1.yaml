@@ -226,6 +226,80 @@ scenarios:
       - 状態のフォルダのプラグインの記録が指定したフォルダで、追加の MCP の記録と設定の進め方の文書は作成のときのまま
       - 再度開いた後の Mock のセッションが、作成のときの進め方の文書・追加の MCP と、書き換えたプラグインで起動している
     test: test_normal_when_closed_plugin_only
+  - name: 正常シナリオ（追加のシステムプロンプトを書き換えて新規の会話で再起動する）
+    setup:
+      - name: Mock
+        description: Claude Code のセッション（起動したら SessionStart のフックを呼び、起動の引数と `--append-system-prompt-file` のファイルの中身を記録する）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: project-index
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 追加のシステムプロンプトのファイル A を指定して作り、MindStella のセッションが起動している
+      - name: 書き換える設定
+        description: 追加のシステムプロンプトだけを、ファイル B に指定する（進め方の文書・追加の MCP・プラグインは指定しない）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant API as MindStella の API
+        participant WSM as ワークスペースの管理
+        participant MGR as セッションの管理
+        participant CC as MindStella のセッション
+
+        APP->>API: 追加のシステムプロンプトだけを指定して、設定の書き換えを依頼する（PATCH /workspaces/{id}）
+        API->>WSM: 書き換えを依頼する
+        WSM->>WSM: 追加のシステムプロンプトのファイルを読めるか確認する
+        WSM->>WSM: 状態のフォルダの追加のシステムプロンプトだけを書き換える
+        API-->>APP: 書き換えた後の設定
+        APP->>API: 再起動を依頼する（POST /workspaces/{id}/sessions/{session}/restart）
+        API->>MGR: 再起動を依頼する
+        MGR->>CC: 止める
+        MGR->>MGR: 土台とファイル B を重ねたハッシュが、記録したハッシュと違う
+        MGR->>CC: --resume を付けずに、重ねたファイルで起動する
+        CC->>MGR: SessionStart（startup）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 状態のフォルダの追加のシステムプロンプトの記録がファイル B で、追加の MCP・プラグインの記録と設定の進め方の文書は書き換える前と同じ
+      - 書き換えの応答を受け取った時点で、Mock のセッションが書き換える前の 1 回だけ起動している
+      - 再起動の後の Mock のセッションが `--resume` を受けず、`--append-system-prompt-file` のファイルの中身が土台とファイル B を重ねたものである
+    test: test_normal_when_system_prompt_files_updated
+  - name: 異常シナリオ（読めない追加のシステムプロンプトのファイル）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: project-index
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 異常シナリオ（読めないプラグインのフォルダ）と同じ
+      - name: 書き換える設定
+        description: 読めるプラグインのフォルダに、無い追加のシステムプロンプトのファイルを混ぜて指定する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant API as MindStella の API
+        participant WSM as ワークスペースの管理
+
+        APP->>API: 設定の書き換えを依頼する（PATCH /workspaces/{id}）
+        API->>WSM: 書き換えを依頼する
+        WSM->>WSM: 追加のシステムプロンプトのファイルが無い
+        API-->>APP: 読めない追加のシステムプロンプトのファイルを示すエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 外部のアプリが、読めない追加のシステムプロンプトのファイルを示すエラーを受け取っている
+      - ワークスペースの設定と、状態のフォルダの追加の MCP・プラグイン・追加のシステムプロンプトの記録が、依頼の前と同じ（読めるプラグインのフォルダも記録していない）
+    test: test_error_when_system_prompt_file_unreadable
 refs:
   - SC-531-1#
   - SC-582-1#
