@@ -644,10 +644,8 @@ def test_start_parent_watch(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogC
     assert thread.daemon is True
     assert thread.is_alive() is False
     assert exits == ["exit"]
-    records = [r for r in _errors(caplog, logging.INFO) if r.getMessage() == "mindstella.startup.parent_exited"]
-    assert len(records) == 1
-    assert getattr(records[0], "pid", None) == 1234
-    assert getattr(records[0], "source", None) == "env"
+    messages = [r.getMessage() for r in _errors(caplog, logging.INFO)]
+    assert messages.count("mindstella.startup.parent_exited pid=1234 source=env") == 1
 
 
 def test_start_parent_watch_when_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
