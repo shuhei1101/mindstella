@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import yaml
-from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
+from external_source_fixtures import EXT_BODY, EXT_PROMPT_PATH, MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_list, as_str
 from record_write_helpers import write_tool
 from workspace_fixtures import (
@@ -516,6 +516,40 @@ def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_w
     assert "external" in doc
     assert "body" not in doc
     assert "A-1" not in as_dict(records["bodies"])
+
+
+def test_normal_when_converted_external_doc(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """本文を持たない YAML の文書は、配信元の変換の結果を本文にして `body_format: converted` で返却する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1", EXT_PROMPT_PATH))
+    markdown = world.fetch_doc(EXT_PROMPT_PATH)["markdown"]
+    url = world.preview_url(root)
+    # 実行
+    result = http_request(url, "/api/records")
+    # 検証
+    assert result.status == 200
+    external = as_dict(as_dict(result.json()["external_docs"])["A-1"])
+    assert (external["status"], external["body_format"], external["marked_body"], external["uncommittable"]) == ("ok", "converted", None, None)
+    assert isinstance(markdown, str)
+    assert external["body"] == markdown
+
+
+def test_normal_when_external_doc_without_body(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """登録した後に配信元の変換が失敗するようになった文書は、`status: no_body` と変換の失敗の理由を返却する（正常系）。"""
+    # 準備
+    world = make_external_world(converter_fails=True)
+    root = make_workspace(external_item("A-1", EXT_PROMPT_PATH))
+    conversion_error = world.fetch_doc(EXT_PROMPT_PATH)["conversionError"]
+    url = world.preview_url(root)
+    # 実行
+    result = http_request(url, "/api/records")
+    # 検証
+    assert result.status == 200
+    external = as_dict(as_dict(result.json()["external_docs"])["A-1"])
+    assert (external["status"], external["body"], external["body_format"], external["uncommittable"]) == ("no_body", None, None, None)
+    assert isinstance(conversion_error, str)
+    assert external["conversion_error"] == conversion_error
 
 
 def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:

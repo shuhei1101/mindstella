@@ -8,11 +8,12 @@ from external_source_fixtures import (
     DEVELOP,
     EXT_BODY,
     EXT_DOC_PATH,
+    EXT_PROMPT_PATH,
     EXT_SOURCE,
     MakeExternalWorld,
     external_item,
 )
-from json_values import as_dicts
+from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import (
@@ -208,6 +209,65 @@ def test_normal_when_external_target(
         "doc_id": row["id"],
         "version": row["version"],
         "body": EXT_BODY,
+        "body_format": "markdown",
         "uncommittable": None,
         "error": None,
     }
+
+
+def test_normal_when_converted_external_target(
+    make_external_world: MakeExternalWorld,
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """変換で表示する外部の資料に向けたスレッドは、変換の結果を本文にして `body_format: converted` を返却する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1", EXT_PROMPT_PATH))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", body="指示を直して"), target="A-1"))
+    row = world.doc_row(path=EXT_PROMPT_PATH)
+    markdown = world.fetch_doc(EXT_PROMPT_PATH)["markdown"]
+    # 実行
+    result = world.server.call("thread", workspace=str(root), id="TH-1")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert isinstance(markdown, str)
+    assert result.data["target_external"] == {
+        "source": EXT_SOURCE,
+        "ref": DEVELOP,
+        "path": EXT_PROMPT_PATH,
+        "doc_id": row["id"],
+        "version": row["version"],
+        "body": markdown,
+        "body_format": "converted",
+        "uncommittable": None,
+        "error": None,
+    }
+
+
+def test_normal_when_external_target_without_body(
+    make_external_world: MakeExternalWorld,
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """配信元の変換が失敗する外部の資料に向けたスレッドは、`target_external.error` に変換の失敗の理由を入れて返却する（正常系）。"""
+    # 準備
+    world = make_external_world(converter_fails=True)
+    root = make_workspace(external_item("A-1", EXT_PROMPT_PATH))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", body="指示を直して"), target="A-1"))
+    conversion_error = world.fetch_doc(EXT_PROMPT_PATH)["conversionError"]
+    # 実行
+    result = world.server.call("thread", workspace=str(root), id="TH-1")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    target = as_dict(result.data["target_external"])
+    assert target["path"] == EXT_PROMPT_PATH
+    assert (target["body"], target["body_format"], target["uncommittable"]) == (None, None, None)
+    assert isinstance(conversion_error, str)
+    assert conversion_error in as_str(target["error"])
