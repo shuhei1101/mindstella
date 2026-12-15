@@ -1,0 +1,45 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 常駐サーバーが起動したときに、登録済みのワークスペースのうちバージョンの移し替えの手順が残っているものへ、残りの手順を適用する（候補。適用する契機は単一ユースケース設計で決める）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: changed
+    detail: 既に開いているワークスペースを開き直したときにも、同じバージョンへ後から追加した移し替えの手順が適用されることを明示する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: following
+    detail: プラグインを上げて常駐サーバーを起動し直した後に、開いているワークスペースの記録を今の形式で参照できることへ追随する
+    depends_on:
+      - docs/scenario/SC-605-1.yaml
+docs:
+  - page: docs/rule/rule-migration-steps.yaml
+    new: true
+    change: ワークスペースへ適用されうるバージョン（開発中のバージョンを含む）の migrations/{バージョン}/ の既存の手順を書き換えないことと、記録の形式を変える手順を追加する場所（単一ユースケース設計で決めた扱い）を定めるルールを新設する
+    status: todo
+  - page: docs/rules.yaml
+    new: false
+    change: 新設するルールを plugins/mindstella/skills/mindmap/migrations/** と schemas/** に適用する行を追加する
+    status: todo
+  - page: docs/rule/index.yaml
+    new: false
+    change: 新設するルールの行を追加する
+    status: todo
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: 常駐サーバーを再起動した後に、開いているワークスペースへ残りの移し替えの手順が適用されることと、その確認方法を追加する
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 適用済みのバージョンの手順の書き換えを検知する検査の実行方法（前提にする ref の取得など）を追加する
+    status: todo
+scope_out:
+  - item: '#593 の v0.13.0 の移し替え（place_source_config.py）の処理を sync_source_schemas に統一する変更'
+    reason: '要望に含まれない。この作業 PR の検査が入ると #593 は既存の手順を書き換えられなくなるため、#593 は新規のバージョンの手順へ変更を入れるなど前提を変える（破壊的変更のラベルで通知する）'
+    plan: '#593'
+  - item: 常駐サーバーの作り直し（#481）での移し替えの呼び出しの置き場所
+    reason: '要望に含まれない。この作業 PR は今の常駐サーバーの中で修正し、作り直しは #481 が引き継ぐ'
+    plan: '#481'
