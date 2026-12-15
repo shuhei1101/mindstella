@@ -48,7 +48,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-15T13:49:56.065685+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:04:33.742856+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェントと MCP サーバーを追加しない。既にある update_settings のキーの追加はインターフェース定義設計で扱う
