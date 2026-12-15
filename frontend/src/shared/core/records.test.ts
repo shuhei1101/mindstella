@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { bodyFormatOf, bodyTextOf, buildIndex, compareIds, docFormatOf, locationLabel, markedBodyOf, relatedItems, type Item, type Location, type MindmapData } from "@/shared/core/records";
+import { bodyFormatOf, bodyTextOf, buildIndex, compareIds, docFormatOf, locationLabel, markedBodyOf, relatedItems, type ExternalDocState, type Item, type Location, type MindmapData } from "@/shared/core/records";
 
 const data = {
   decisions: [
@@ -81,15 +81,23 @@ const BODY_DOC = { id: "A-1", title: "資料", body: "../docs/A-1.html" } as Ite
 /** 外部の資料を作る */
 const externalDoc = (id: string, path: string): Item => ({ id, title: "外部の資料", external: { source: "ext", ref: "develop", path } }) as Item;
 
+/** 変換で表示する外部の資料の取得した状態 */
+const CONVERTED_STATE: ExternalDocState = { status: "ok", missing: null, body: "# プロンプト", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null };
+
+/** 本文も変換の結果も持たない外部の資料の取得した状態 */
+const NO_BODY_STATE: ExternalDocState = { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: "exit 1" };
+
 describe("docFormatOf", () => {
-  // 外部の資料は配信元のパスで形式を決める（正常系）
-  test.each([
-    { name: "body", item: BODY_DOC, expected: "html" },
-    { name: "external_html", item: externalDoc("A-2", "docs/s.html"), expected: "html" },
-    { name: "external_md", item: externalDoc("A-2", "docs/s.mark.md"), expected: "md" },
-  ])("doc_format_of ($name)", ({ item, expected }) => {
+  // 外部の資料は取得した本文の形式、無ければ配信元のパスで形式を決める（正常系）
+  test.each<{ name: string; item: Item; state: ExternalDocState | undefined; expected: "md" | "html" | null }>([
+    { name: "body", item: BODY_DOC, state: undefined, expected: "html" },
+    { name: "external_html", item: externalDoc("A-2", "docs/s.html"), state: undefined, expected: "html" },
+    { name: "external_md", item: externalDoc("A-2", "docs/s.mark.md"), state: undefined, expected: "md" },
+    { name: "external_converted", item: externalDoc("A-2", "content/prompts/p1.yaml"), state: CONVERTED_STATE, expected: "md" },
+    { name: "external_no_body", item: externalDoc("A-2", "content/prompts/p1.yaml"), state: NO_BODY_STATE, expected: null },
+  ])("doc_format_of ($name)", ({ item, state, expected }) => {
     // 実行・検証
-    expect(docFormatOf(item)).toBe(expected);
+    expect(docFormatOf(item, state)).toBe(expected);
   });
 });
 

@@ -666,6 +666,49 @@ def test_check_direct_commit(
     ]
 
 
+def test_check_direct_commit_when_content(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """content は replace の操作で確認する（正常系）。"""
+    # 準備
+    calls: list[tuple[str, dict[str, object]]] = []
+    monkeypatch.setattr(
+        project_index,
+        "_call_tool",
+        lambda port, name, arguments: calls.append((name, arguments)) or _tool_result("{}", is_error=False),
+    )
+    # 実行
+    reason = project_index.check_direct_commit(
+        18786, "ext", tmp_path, ref="develop", doc_id="D1", version="v1", content="id: D1"
+    )
+    # 検証
+    assert reason is None
+    assert [name for name, _arguments in calls] == ["write_docs"]
+    assert calls[0][1]["operations"] == [
+        {"op": "replace", "id": "D1", "expected_version": "v1", "content": "id: D1"}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("body", "content"),
+    [
+        pytest.param("x", "id: D1", id="both"),
+        pytest.param(None, None, id="neither"),
+    ],
+)
+def test_check_direct_commit_when_invalid_argument(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: str | None, content: str | None
+) -> None:
+    """body と content のどちらか 1 つだけを受け付ける（異常系）。"""
+    # 準備
+    calls: list[str] = []
+    monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append(name))
+    # 実行・検証
+    with pytest.raises(ValueError, match="body"):
+        project_index.check_direct_commit(
+            18786, "ext", tmp_path, ref="develop", doc_id="D1", version="v1", body=body, content=content
+        )
+    assert calls == []
+
+
 # ワークスペースの ID の配信元の行
 WORKSPACE_ROW = {"id": "mindstella-a-123456", "config": "/w/a/.mindstella/project-index.yaml"}
 

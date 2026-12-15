@@ -73,6 +73,11 @@ def _unreachable(error: str = "つながりません") -> ExternalResult:
     return ExternalResult(status="unreachable", error=error)
 
 
+def _no_body(conversion_error: str | None = "exit 1", error: str = "本文を持たない文書です: docs/a.md") -> ExternalResult:
+    """本文も変換の結果も持たない結果を作る。"""
+    return ExternalResult(status="no_body", conversion_error=conversion_error, error=error)
+
+
 def _missing(missing: Literal["source", "ref", "doc"] = "doc") -> ExternalResult:
     """文書・ブランチ・配信元が見つからなかった結果を作る。"""
     return ExternalResult(status="missing", missing=missing, error=f"{missing} がありません")
@@ -175,7 +180,9 @@ def test_external_result_to_record() -> None:
         "status": "ok",
         "missing": None,
         "body": "x",
+        "body_format": None,
         "marked_body": None,
+        "conversion_error": None,
         "uncommittable": None,
     }
 
@@ -363,9 +370,9 @@ def test_external_watcher_watch_once_when_unreachable(
 
 
 @pytest.mark.parametrize(
-    ("path", "listed", "body", "checked", "expected_uncommittable", "expected_marked_in"),
+    ("path", "listed", "body", "checked", "expected_uncommittable", "expected_marked_in", "expected_format"),
     [
-        pytest.param("docs/a.md", {"path": "docs/a.md"}, "x", None, None, None, id="committable"),
+        pytest.param("docs/a.md", {"path": "docs/a.md"}, "x", None, None, None, "markdown", id="committable"),
         pytest.param(
             "docs/a.md",
             {"path": "docs/a.md"},
@@ -373,9 +380,12 @@ def test_external_watcher_watch_once_when_unreachable(
             BRANCH_NOT_ALLOWED,
             BRANCH_NOT_ALLOWED,
             None,
+            "markdown",
             id="uncommittable",
         ),
-        pytest.param("docs/a.html", {"path": "docs/a.html"}, "<p>x</p>", None, None, 'data-line="1"', id="html"),
+        pytest.param(
+            "docs/a.html", {"path": "docs/a.html"}, "<p>x</p>", None, None, 'data-line="1"', "html", id="html"
+        ),
         # 管理用の YAML で配信する文書: 一覧の path は YAML を指し、本文のパスは bodyPath にある
         pytest.param(
             "docs/a.md",
@@ -384,6 +394,7 @@ def test_external_watcher_watch_once_when_unreachable(
             None,
             None,
             None,
+            "markdown",
             id="body_path",
         ),
     ],
@@ -397,6 +408,7 @@ def test_fetch_external(
     checked: str | None,
     expected_uncommittable: str | None,
     expected_marked_in: str | None,
+    expected_format: str,
 ) -> None:
     """本文と ID・バージョン・直コミットの可否を返却する（正常系）。"""
     # 準備
@@ -422,6 +434,7 @@ def test_fetch_external(
     # 検証
     assert (result.status, result.body, result.doc_id, result.version) == ("ok", body, "D1", "v1")
     assert result.name == "台本 1"
+    assert result.body_format == expected_format
     assert result.uncommittable == expected_uncommittable
     assert (result.marked_body is None) == (expected_marked_in is None)
     assert expected_marked_in is None or expected_marked_in in (result.marked_body or "")
@@ -476,6 +489,98 @@ def test_fetch_external_when_unreachable(
     # 検証
     assert result.status == "unreachable"
     assert "つながりません" in (result.error or "")
+
+
+def _set_converted_doc(
+    monkeypatch: pytest.MonkeyPatch, content: str | None, checks: list[dict[str, object]]
+) -> None:
+    """p.yaml を変換で表示する文書として返す get_doc・list_docs と、呼ばれた引数を記録する check_direct_commit を差し替える。"""
+    monkeypatch.setattr(
+        project_index,
+        "get_doc",
+        lambda port, source, doc_path, *, ref: {"id": "D1", "body": None, "markdown": "# x", "content": content},
+    )
+    monkeypatch.setattr(
+        project_index,
+        "list_docs",
+        lambda port, source, *, ref=None: [{"path": "p.yaml", "id": "D1", "version": "v1", "name": "プロンプト 1"}],
+    )
+
+    def _check(port: int, source: str, cwd: Path, **kwargs: object) -> str | None:
+        checks.append(kwargs)
+        return None
+
+    monkeypatch.setattr(project_index, "check_direct_commit", _check)
+
+
+def test_fetch_external_when_converted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """変換の結果を本文にし、content の置き換えで可否を確認する（正常系）。"""
+    # 準備
+    checks: list[dict[str, object]] = []
+    _set_converted_doc(monkeypatch, "id: D1", checks)
+    # 実行
+    result = external_docs.fetch_external(
+        ExternalRef(source="ext", ref="develop", path="p.yaml"), port=PI_PORT, cwd=tmp_path
+    )
+    # 検証
+    assert (result.status, result.body_format, result.body) == ("ok", "converted", "# x")
+    assert (result.marked_body, result.uncommittable) == (None, None)
+    assert checks == [{"ref": "develop", "doc_id": "D1", "version": "v1", "content": "id: D1"}]
+
+
+def test_fetch_external_when_converted_without_content(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """content を持たない変換の文書は確認せずに直コミットできないとする（正常系）。"""
+    # 準備
+    checks: list[dict[str, object]] = []
+    _set_converted_doc(monkeypatch, None, checks)
+    # 実行
+    result = external_docs.fetch_external(
+        ExternalRef(source="ext", ref="develop", path="p.yaml"), port=PI_PORT, cwd=tmp_path
+    )
+    # 検証
+    assert (result.status, result.body_format) == ("ok", "converted")
+    assert result.uncommittable == "変換で表示する文書のうち、1 ファイル 1 文書の YAML でない文書は直コミットできません"
+    assert result.uncommittable == external_docs.CONVERTED_UNCOMMITTABLE
+    assert checks == []
+
+
+@pytest.mark.parametrize(
+    ("doc", "expected_conversion_error", "expected_error"),
+    [
+        pytest.param(
+            {"id": "D1", "body": None, "markdown": None, "conversionError": "exit 1"},
+            "exit 1",
+            "本文を持たない文書です: docs/a.md\n変換に失敗しました: exit 1",
+            id="conversion_error",
+        ),
+        pytest.param(
+            {"id": "D1", "body": None, "markdown": None},
+            None,
+            "本文を持たない文書です: docs/a.md",
+            id="no_conversion_error",
+        ),
+    ],
+)
+def test_fetch_external_when_no_body(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    doc: dict[str, object],
+    expected_conversion_error: str | None,
+    expected_error: str,
+) -> None:
+    """本文も変換の結果も持たなければ no_body にする（正常系）。"""
+    # 準備
+    calls: list[str] = []
+    monkeypatch.setattr(project_index, "get_doc", lambda port, source, doc_path, *, ref: doc)
+    monkeypatch.setattr(project_index, "list_docs", lambda port, source, *, ref=None: calls.append("list_docs") or [])
+    monkeypatch.setattr(project_index, "check_direct_commit", lambda *args, **kwargs: calls.append("check"))
+    # 実行
+    result = external_docs.fetch_external(EXT_A, port=PI_PORT, cwd=tmp_path)
+    # 検証
+    assert (result.status, result.body, result.body_format) == ("no_body", None, None)
+    assert result.conversion_error == expected_conversion_error
+    assert result.error == expected_error
+    assert calls == []
 
 
 def test_resolve_external_docs(make_item: MakeItem, tmp_path: Path) -> None:
@@ -575,14 +680,26 @@ def test_external_body(
     ("fetched", "expected"),
     [
         pytest.param(
-            _ok(body="x", uncommittable=None),
-            {"doc_id": "D1", "version": "v1", "body": "x", "uncommittable": None, "error": None},
+            _ok(body="x", uncommittable=None, body_format="markdown"),
+            {
+                "doc_id": "D1",
+                "version": "v1",
+                "body": "x",
+                "body_format": "markdown",
+                "uncommittable": None,
+                "error": None,
+            },
             id="ok",
         ),
         pytest.param(
             _unreachable("r"),
-            {"doc_id": None, "version": None, "body": None, "uncommittable": None, "error": "r"},
+            {"doc_id": None, "version": None, "body": None, "body_format": None, "uncommittable": None, "error": "r"},
             id="unreachable",
+        ),
+        pytest.param(
+            _no_body(error="e"),
+            {"doc_id": None, "version": None, "body": None, "body_format": None, "uncommittable": None, "error": "e"},
+            id="no_body",
         ),
     ],
 )
@@ -608,12 +725,14 @@ def test_check_external(make_item: MakeItem, tmp_path: Path) -> None:
         _external_item(make_item, "A-2", path="docs/b.md"),
         _external_item(make_item, "A-3", path="docs/c.md"),
         _external_item(make_item, "A-4", source="other", path="docs/d.md"),
+        _external_item(make_item, "A-5", path="docs/e.yaml"),
     ]
     results = {
         "docs/a.md": _ok(),
         "docs/b.md": _missing("doc"),
         "docs/c.md": _ok(uncommittable=BRANCH_NOT_ALLOWED),
         "docs/d.md": _unreachable(),
+        "docs/e.yaml": _no_body(conversion_error="e"),
     }
     calls: list[ExternalRef] = []
     fetch = _recording_fetch(calls, lambda ref: results[ref.path])
@@ -628,7 +747,10 @@ def test_check_external(make_item: MakeItem, tmp_path: Path) -> None:
     assert [(warning["kind"], warning["key"]) for warning in warnings] == [
         ("uncommittable_external", "items[2].external"),
         ("external_unchecked", "items[3].external"),
+        ("external_without_body", "items[4].external"),
     ]
+    without_body = warnings[2]["detail"]
+    assert ("A-5" in without_body, "e" in without_body) == (True, True)
 
 
 def test_register_external_doc(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -699,7 +821,7 @@ def test_register_external_doc_when_registered(
     [
         pytest.param("ext", "../a.md", "path", id="parent"),
         pytest.param("ext", "/a.md", "path", id="absolute"),
-        pytest.param("ext", "src/a.py", "path", id="suffix"),
+        pytest.param("ext", "", "path", id="empty"),
         pytest.param(None, "docs/a.md", "source", id="own_workspace"),
     ],
 )
@@ -776,24 +898,63 @@ def test_register_external_doc_when_unreachable(
     assert locks == []
 
 
+@pytest.mark.parametrize(
+    ("conversion_error", "expected_message"),
+    [
+        pytest.param("exit 1", "本文を持たない文書です: docs/a.md\n変換に失敗しました: exit 1", id="conversion_error"),
+        pytest.param(None, "本文を持たない文書です: docs/a.md", id="no_conversion_error"),
+    ],
+)
 def test_register_external_doc_when_without_body(
-    make_workspace: MakeWorkspace, make_item: MakeItem
+    make_workspace: MakeWorkspace, make_item: MakeItem, conversion_error: str | None, expected_message: str
 ) -> None:
-    """本文を持たない文書は断る（異常系）。"""
+    """本文も変換の結果も持たない文書は断る（異常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
-    fetch = _recording_fetch([], lambda ref: ExternalResult(status="ok", body=None, doc_id="D1", version="v1"))
+    fetch = _recording_fetch([], lambda ref: _no_body(conversion_error=conversion_error))
+    locks: list[int] = []
     # 実行・検証
-    with pytest.raises(ExternalDocWithoutBodyError, match=r"docs/a\.md"):
+    with pytest.raises(ExternalDocWithoutBodyError) as raised:
         external_docs.register_external_doc(
             root,
             source="ext",
             ref="develop",
             path="docs/a.md",
             port=PI_PORT,
-            lock=_counting_lock([]),
+            lock=_counting_lock(locks),
             fetch=fetch,
         )
+    assert str(raised.value) == expected_message
+    assert (raised.value.path, raised.value.conversion_error) == ("docs/a.md", conversion_error)
+    assert locks == []
+
+
+def test_register_external_doc_when_converted(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """変換で表示する文書も登録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    fetch = _recording_fetch(
+        [], lambda ref: _ok(body="# x", body_format="converted", name="プロンプト 1", uncommittable=None)
+    )
+    # 実行
+    result = external_docs.register_external_doc(
+        root,
+        source="ext",
+        ref="develop",
+        path="content/prompts/p1.yaml",
+        port=PI_PORT,
+        lock=_counting_lock([]),
+        fetch=fetch,
+    )
+    # 検証
+    assert (result["registered"], result["committable"]) == (True, True)
+    assert _read_docs(root)[1] == {
+        "id": "A-2",
+        "title": "プロンプト 1",
+        "doc_type": "文書",
+        "status": "下書き",
+        "external": {"source": "ext", "ref": "develop", "path": "content/prompts/p1.yaml"},
+    }
 
 
 def _write_favorites(root: Path, *item_ids: str) -> None:
