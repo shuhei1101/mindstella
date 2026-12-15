@@ -57,34 +57,55 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: MINDSTELLA_ISOLATED が 1 のときに配信の開始・終了のフックを呼ばないことと起動元のプロセスの終了で止まることを追記し、update_settings に圧縮の後に注入する文書のキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
   - page: docs/guide/セットアップ手順-プレビューを外から見る.md
     new: false
     change: MINDSTELLA_ISOLATED を指定した一時の常駐サーバーは起動と終了のフックを呼ばないことを追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
   - page: docs/guide/エージェントフロー.md
     new: false
     change: mindstella/record の利用者への依頼を検討事項に挙げることと手番の前の報告のスレッド、mindstella/on-comment の案の選択だけの手番の確認、圧縮の後に手順書を参照し直す指示を合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: 最初の決まりを 3 件から 5 件にし、セッションに文を入れられる場所に圧縮の後に注入する文書を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
   - page: docs/guide/話し合い-続きを再開する.md
     new: false
     change: 圧縮の後に、手順書を参照し直す指示とワークスペースで指定した文書が注入されることを追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: config.yaml に圧縮の後に注入する文書のパスの並びのキーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
   - page: rules.yaml
     change: 反映作業のフォルダの `.py`（`**/docs/pr/*/反映作業/**/*.py`）に、一時の常駐サーバーの起動・停止の手段を使用するルールを登録する（要件の案 A）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
   - page: docs/rule/rule-reflection-temp-server.yaml
     new: true
     change: 反映作業・検証のスクリプトはモジュール構成『temp_server.py』の `temp_server` で一時の常駐サーバーを起動し、`server.py` を直接起動しない決まりを新規作成する（`docs/rule/index.yaml` と `docs/index.yaml` の行も追加する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:16.194130+00:00'
+  - page: project-index.yaml
+    change: 規約（`docs/rule/rule-*.yaml`）を配信する `rule` の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T14:42:21.467874+00:00'
 scope_out:
   - item: 設定の画面での、圧縮の後に注入する文書の指定の編集
     reason: '#873 の要望は「ワークスペースごとに指定できる」で、MindStella のセッションが update_settings で書き換えられれば満たす。画面での編集を含めるかは判断が分かれるため、今の判断を「含めない」にしてレビューで確定する'

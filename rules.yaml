@@ -26,3 +26,10 @@ rules:
   - rule: /mnt/c/Users/shuhe/repo/knowledge/.claude/worktrees/develop/docs/rule/react-data-query-client.yaml
     paths:
       - "**/frontend/src/app/query-client.ts"
+  # 反映作業のスクリプト
+  - rule: docs/rule/rule-reflection-temp-server.yaml
+    paths:
+      - "**/docs/pr/*/反映作業/**/*.py"
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "mindstella", "filter": {"field": "id", "op": "eq", "values": ["rule-reflection-temp-server"]}, "view": "full", "outside_scope": true}'
