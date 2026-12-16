@@ -109,6 +109,7 @@ steps:
       1 件の検討事項では 1 つの質問だけを聞く。決める内容が複数あるときは、内容ごとに検討事項を分ける。
       `未整理` を除く検討事項は、案（`options` の `key`・`content`・`pros`・`cons`）を書いて追加し、未決定なら AI が推す案 1 つに `recommended: true` を付け、その案の `reason` に推奨する理由を書く。決めたこととして追加するときは選ばれた案を `adopted: true` にする。
       既にある検討事項の案と推奨のマーカーは `edit_option` で、採用は `adopt` で変える。
+      特定の資料・項目について聞くときは、`title` か `lead` にその項目の ID（`台本の資料（A-1）`）を記載する。
     calls:
       - {server: mindstella, tool: edit_option}
       - {server: mindstella, tool: adopt}
