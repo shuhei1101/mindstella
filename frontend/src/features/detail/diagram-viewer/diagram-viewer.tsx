@@ -114,7 +114,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
     // 窓の端から 24px の間を空けて広げる
     <Modal.Root opened xOffset={rem(24)} yOffset={rem(24)} onClose={onClose}>
       <Modal.Overlay />
-      <Modal.Content className={`${classes.content} ${framed ? "df-frame" : ""}`}>
+      <Modal.Content classNames={{ content: `${classes.content} ${framed ? "df-frame" : ""}` }}>
         <Modal.Title className={classes.srOnly}>図の拡大</Modal.Title>
         <div className={classes.toolbar}>
           {mapped ? null : (

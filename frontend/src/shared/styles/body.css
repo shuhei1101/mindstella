@@ -98,7 +98,7 @@
 .dg-tools .btn { height: rem(28px); padding: 0 rem(8px); font-size: var(--mantine-font-size-xs); }
 .dg-tools .icon-btn { width: rem(28px); height: rem(28px); }
 .diagram .mermaid svg text, .diagram .mermaid svg foreignObject, .diagram .mermaid svg .nodeLabel, .diagram .mermaid svg .edgeLabel { user-select: text; cursor: text; }
-.dg-raw { margin: 0; background: var(--mantine-color-muted); padding: rem(10px) rem(12px); border-radius: var(--mantine-radius-sm); overflow: auto; font-size: rem(12px); font-family: var(--mantine-font-family-monospace); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dg-raw { margin: 0; background: var(--mantine-color-muted); padding: rem(10px) rem(12px); border-radius: var(--mantine-radius-sm); overflow: auto; font-size: rem(12px); font-family: var(--mantine-font-family-monospace); line-height: normal; white-space: pre-wrap; overflow-wrap: anywhere; }
 dialog.full .panel-body { flex: 1; max-width: none; width: 100%; margin: 0 auto; overscroll-behavior: contain; }
 
 /* 見出しと下端の入力の間の枠: 本文のスクロール領域とミニマップを横に並べる */

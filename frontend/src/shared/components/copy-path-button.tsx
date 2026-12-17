@@ -62,6 +62,8 @@ export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) 
     <Popover
       opened={status === "failed"}
       position="bottom-end"
+      // 幅は Mantine がドロップダウンの style に持つため、クラスでなく props で指定する
+      width="24rem"
       returnFocus={false}
       closeOnEscape={false}
       onChange={(next) => {

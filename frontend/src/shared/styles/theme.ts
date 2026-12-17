@@ -62,8 +62,8 @@ const P = {
 const variantColorResolver: VariantColorsResolver = ({ variant, color }) => {
   const none = `${rem(1)} solid transparent`;
   if (variant === "filled" && color === "red") return { background: "var(--mantine-color-error)", hover: "color-mix(in oklab, var(--mantine-color-error) 90%, transparent)", color: "var(--mantine-color-error-contrast)", border: none };
-  if (variant === "subtle") return { background: "transparent", hover: "var(--mantine-color-default-hover)", color: "inherit", hoverColor: "var(--mantine-color-text)", border: none };
-  if (variant === "default") return { background: "transparent", hover: "var(--mantine-color-default-hover)", color: "inherit", border: `${rem(1)} solid var(--mantine-color-default-border)` };
+  if (variant === "subtle") return { background: "transparent", hover: "var(--mantine-color-default-hover)", color: "currentcolor", hoverColor: "var(--mantine-color-text)", border: none };
+  if (variant === "default") return { background: "transparent", hover: "var(--mantine-color-default-hover)", color: "currentcolor", border: `${rem(1)} solid var(--mantine-color-default-border)` };
   if (variant === "light") return { background: "var(--mantine-color-muted)", hover: "var(--mantine-color-default-hover)", color: "var(--mantine-color-text)", border: none };
   return { background: "var(--mantine-primary-color-filled)", hover: "var(--mantine-primary-color-filled-hover)", color: "var(--mantine-primary-color-contrast)", border: none };
 };
@@ -113,10 +113,10 @@ export const theme = createTheme({
     // モーダルの面・枠線・余白は classNames で指定する
     Modal: Modal.extend({
       defaultProps: MODAL_DEFAULTS,
-      classNames: { overlay: classes.modalOverlay, content: classes.modalContent, header: classes.modalHeader, title: classes.modalTitle },
+      classNames: { overlay: classes.modalOverlay, inner: classes.modalInner, content: classes.modalContent, header: classes.modalHeader, title: classes.modalTitle },
     }),
     // 複合の API（Modal.Root）にも同じ既定を指定する
-    ModalRoot: ModalRoot.extend({ defaultProps: MODAL_DEFAULTS }),
+    ModalRoot: ModalRoot.extend({ defaultProps: MODAL_DEFAULTS, classNames: { inner: classes.modalInner } }),
     // ポップオーバーは基準の要素から 6px 離し、開閉の動きを持たず、閉じたら基準の要素へフォーカスを戻す
     Popover: Popover.extend({ defaultProps: { offset: 6, shadow: "lg", radius: "sm", returnFocus: true, transitionProps: { duration: 0 } }, classNames: { dropdown: classes.dropdown } }),
     Menu: Menu.extend({ classNames: { dropdown: classes.dropdown } }),

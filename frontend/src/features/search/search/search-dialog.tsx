@@ -107,7 +107,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     // 窓の上から 64px の位置に出す
     <Modal.Root opened centered={false} yOffset={rem(64)} returnFocus={false} onClose={onClose}>
       <Modal.Overlay />
-      <Modal.Content className={classes.content}>
+      <Modal.Content classNames={{ content: classes.content }}>
         <Modal.Title className={classes.srOnly}>すべての項目を検索</Modal.Title>
         <div className={classes.searchRow}>
           <Icon name="search" className={classes.searchIcon} />

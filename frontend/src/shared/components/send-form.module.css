@@ -166,6 +166,7 @@
   &[data-size="send"] {
     inline-size: calc(1lh + rem(18px));
     block-size: calc(1lh + rem(18px));
+    font-size: var(--mantine-font-size-sm);
     line-height: 1.5;
   }
 

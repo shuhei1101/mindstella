@@ -9,6 +9,12 @@
   gap: rem(6px);
 }
 
+/* 印だけのボタン（ActionIcon）の大きさは width・height だけで決め、部品の横のクラスが小さくできるようにする */
+:where(.actionIcon) {
+  min-width: 0;
+  min-height: 0;
+}
+
 /* ボタンと印だけのボタン（ActionIcon）が押せない間: 色を変えずに薄くする */
 :where(.button, .actionIcon):where(:disabled, [data-disabled]):where(:not([data-loading])) {
   cursor: default;
@@ -46,6 +52,10 @@
 /* モーダル: 幕と、重ねる面の色・枠線・余白。見出しは本文と同じ流れに置く */
 :where(.modalOverlay) {
   background: var(--mantine-color-scrim);
+}
+
+:where(.modalInner) {
+  left: 0;
 }
 
 :where(.modalContent) {

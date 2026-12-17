@@ -24,7 +24,7 @@ export const VoiceCancelDialog = ({ open, onOpenChange, onConfirm, variant = "ca
   return (
     <Modal.Root opened={open} onClose={() => { onOpenChange(false); }} closeOnClickOutside={false}>
       <Modal.Overlay />
-      <Modal.Content className={classes.content}>
+      <Modal.Content classNames={{ content: classes.content }}>
         <Modal.Header className={classes.header}>
           {/* eslint-disable-next-line no-restricted-syntax -- 固定の文言で、記録の文字ではない */}
           <Modal.Title className={classes.title}>{text.title}</Modal.Title>

@@ -123,6 +123,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
   const labels = Object.fromEntries(columns.map((column) => [column.key, column.label]));
   // 固定した列の左端の位置（見出しのセルの幅を追加していく）
   const head = useRef<HTMLTableRowElement>(null);
+  const columnsDropdown = useRef<HTMLDivElement>(null);
   const columnsTitleId = useId();
   const [pinLefts, setPinLefts] = useState<number[]>([]);
   useLayoutEffect(() => {
@@ -169,13 +170,18 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
         <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={onFilter} {...(tagExprText === undefined || onClearTagExpr === undefined ? {} : { tagExprText, onClearTagExpr })} {...(onClearFavoritesOnly === undefined ? {} : { onClearFavoritesOnly })} />
         <div className={classes.actions}>
           {actions}
-          <Popover>
+          <Popover
+            onOpen={() => {
+              // 開いたら最初の押せるチェックボックスへフォーカスを移す（フォーカスは閉じ込めない）
+              requestAnimationFrame(() => columnsDropdown.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus());
+            }}
+          >
             <Popover.Target>
               <ActionIcon variant="default" aria-label="列の表示" title="列の表示">
                 <Icon name="cols" />
               </ActionIcon>
             </Popover.Target>
-            <Popover.Dropdown aria-labelledby={columnsTitleId}>
+            <Popover.Dropdown ref={columnsDropdown} aria-labelledby={columnsTitleId}>
               <h2 id={columnsTitleId} className={classes.columnsTitle}>列の表示</h2>
               {columns.map((column) => (
                 <label key={column.key} className={classes.columnOption}>

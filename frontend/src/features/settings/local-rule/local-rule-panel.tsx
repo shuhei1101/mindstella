@@ -238,7 +238,7 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
           }}
         >
           <Modal.Overlay />
-          <Modal.Content className={classes.fullContent}>
+          <Modal.Content classNames={{ content: classes.fullContent }}>
             <Modal.Title className={classes.srOnly}>CLAUDE.md</Modal.Title>
             {content(true)}
           </Modal.Content>

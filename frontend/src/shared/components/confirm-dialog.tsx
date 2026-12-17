@@ -31,6 +31,8 @@ const confirm: Confirm = (options) =>
       children: options.description === undefined ? null : <p className={classes.description}>{options.description}</p>,
       labels: { confirm: options.confirmText ?? "OK", cancel: options.cancelText ?? "キャンセル" },
       closeOnClickOutside: false,
+      // 閉じる操作は取り消しのボタンと Esc で足り、右上の閉じるボタンを出さない
+      withCloseButton: false,
       // 取り消せない操作の確認なので、開いたら取り消しのボタンへフォーカスを移す
       cancelProps: { variant: "subtle", "data-autofocus": true },
       confirmProps: options.variant === "destructive" ? { color: "red" } : {},
