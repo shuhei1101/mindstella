@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import socket
 import threading
 from collections.abc import Callable
@@ -17,11 +18,13 @@ import readme
 import serve
 import startup
 import state
+import versions
 import workspaces
 from context_fixtures import FakeContext
 from errors import ApiError, StepFailedError
 from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace, PatchPluginVersion, SnapshotTree
+from migration_gate import MigrationGate
 from project_index import ProjectIndexError
 from workspace_id import workspace_id_of
 
@@ -113,7 +116,10 @@ def test_reconcile_before_listen_when_ids_unreadable(
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
-    assert len(_errors(caplog, logging.ERROR)) == 1
+    assert [r.getMessage() for r in _errors(caplog, logging.ERROR)] == [
+        "mindstella.startup.ids_unreadable",
+        "mindstella.startup.gate_skipped",
+    ]
     assert ids_file.read_text(encoding="utf-8") == "ids: [a, b\n"
 
 
@@ -420,6 +426,15 @@ def test_start_agent_flows_check_when_isolated(
     assert len(_skipped(caplog, "agent_flows_check")) == 1
 
 
+def _stamp_current_version(folder: Path) -> Path:
+    """記録にプラグインのバージョンとその手順を全て当てた数を記載し（起動時に移し替える手順が無い記録にし）、フォルダを返却する。"""
+    version = versions.read_plugin_version()
+    (folder / ".mindstella" / "mindstella-version.ini").write_text(
+        f"{version}\n{migrator.count_steps(version)}\n", encoding="utf-8"
+    )
+    return folder
+
+
 def _served_registry() -> serve.PreviewRegistry:
     """常駐サーバーのポートを 8784 にした配信の台帳を作る。"""
     return serve.PreviewRegistry(threading.Lock(), port=8784)
@@ -435,9 +450,11 @@ def test_serve_registered(
 ) -> None:
     """ID の一覧のうち配信元の行があるワークスペースを配り、配れないものを飛ばして README を書き直す（正常系）。"""
     # 準備
-    first = make_workspace(make_item("D-1"), name="first")
-    broken = make_workspace(
-        settings={**valid_settings, "display": {"visible_kinds": ["rainbow"]}}, name="broken"
+    first = _stamp_current_version(make_workspace(make_item("D-1"), name="first"))
+    broken = _stamp_current_version(
+        make_workspace(
+            settings={**valid_settings, "display": {"visible_kinds": ["rainbow"]}}, name="broken"
+        )
     )
     readme.write_readme(first, preview_url="http://127.0.0.1:47800/w/mindstella-x-1/")
     first_id = workspace_id_of(first)
@@ -676,9 +693,6 @@ SHORT_WAIT_SEC = 0.05
 
 def _gated_context(state_root: Path, *, pi_port: int = 1, previews: serve.PreviewRegistry | None = None) -> FakeContext:
     """待つ上限を短くした移し替え待ちを持つ常駐サーバーの文脈の代わりを作る。"""
-    # 移し替え待ちを使用するテストだけが読み込む（既存のテストの収集を止めない）
-    from migration_gate import MigrationGate
-
     gate = MigrationGate(limit_sec=SHORT_WAIT_SEC)
     if previews is None:
         return FakeContext(state_root=state_root, pi_port=pi_port, migration_gate=gate)
@@ -843,7 +857,11 @@ def test_migrate_registered_when_fails(
     monkeypatch.setattr(
         notify,
         "notify_migration_failed",
-        lambda name, message, **_kwargs: notified.append((name, message)),
+        fake_like(notify.notify_migration_failed)(
+            lambda name, message, environ=os.environ, send=notify.send_webhook: notified.append(
+                (name, message)
+            )
+        ),
     )
     ctx = _gated_context(tmp_path / "state")
     ctx.migration_gate.arm([WORKSPACE_A])
@@ -886,7 +904,11 @@ def test_serve_registered_when_migrated(
     state.create_ids_if_missing(state_root, ids)
     monkeypatch.setattr(project_index, "get_settings", _sources_of(first, second))
     reloaded: list[int] = []
-    monkeypatch.setattr(project_index, "reload_sources", lambda port: reloaded.append(port))
+    monkeypatch.setattr(
+        project_index,
+        "reload_sources",
+        fake_like(project_index.reload_sources)(lambda port: reloaded.append(port)),
+    )
     previews = _served_registry()
     ctx = _gated_context(state_root, previews=previews)
     ctx.migration_gate.arm(ids)
@@ -917,7 +939,11 @@ def test_serve_registered_when_migration_fails(
     state.create_ids_if_missing(state_root, [workspace_id_of(first), workspace_id_of(second)])
     monkeypatch.setattr(project_index, "get_settings", _sources_of(first, second))
     results: dict[Path, list[str] | None] = {first: None, second: []}
-    monkeypatch.setattr(startup, "migrate_registered", lambda _ctx, _workspace_id, root: results[root])
+    monkeypatch.setattr(
+        startup,
+        "migrate_registered",
+        fake_like(startup.migrate_registered)(lambda ctx, workspace_id, root: results[root]),
+    )
     previews = _served_registry()
     ctx = _gated_context(state_root, previews=previews)
     # 実行

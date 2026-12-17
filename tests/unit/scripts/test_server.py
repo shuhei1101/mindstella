@@ -1558,13 +1558,21 @@ def test_main_when_isolated(monkeypatch: pytest.MonkeyPatch, free_port: int) -> 
 FINISH_DELAY_SEC = 0.05
 
 
+def _workspace_arguments(root: Path, _workspace_id: str) -> dict[str, object]:
+    """ワークスペースのフォルダを受けるツールの引数を作る。"""
+    return {"workspace": str(root)}
+
+
+def _workspace_id_arguments(_root: Path, workspace_id: str) -> dict[str, object]:
+    """ワークスペースの ID を受けるツールの引数を作る。"""
+    return {"workspace_id": workspace_id}
+
+
 @pytest.mark.parametrize(
     ("tool", "arguments"),
     [
-        pytest.param("check", lambda root, _workspace_id: {"workspace": str(root)}, id="workspace"),
-        pytest.param(
-            "workspace", lambda _root, workspace_id: {"workspace_id": workspace_id}, id="workspace_id"
-        ),
+        pytest.param("check", _workspace_arguments, id="workspace"),
+        pytest.param("workspace", _workspace_id_arguments, id="workspace_id"),
     ],
 )
 def test_build_server_when_migration_pending(
@@ -1578,9 +1586,8 @@ def test_build_server_when_migration_pending(
     # 準備
     root = make_workspace()
     workspace_id = workspace_id_of(root)
-    monkeypatch.setattr(
-        server.workspaces, "workspace_status", ignoring_args(lambda: {"id": workspace_id})
-    )
+    status: dict[str, object] = {"id": workspace_id}
+    monkeypatch.setattr(server.workspaces, "workspace_status", ignoring_args(lambda: status))
     context = _ToolContext(state_root=tmp_path / "state", pi_port=PI_PORT)
     context.migration_gate.arm([workspace_id])
     mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784), context=context)

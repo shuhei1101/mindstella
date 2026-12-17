@@ -30,6 +30,7 @@ from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 from home_settings import HomeSettings
 from json_values import as_dict, as_dicts, as_list, as_str
+from migration_gate import MigrationGate
 from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
 from workspace_fixtures import RECORD_DIR
@@ -148,6 +149,7 @@ class SessionsContext:
     previews: FakePreviews = field(default_factory=FakePreviews)
     write_lock: threading.Lock = field(default_factory=threading.Lock)
     home: HomeSettings = field(default_factory=lambda: HomeSettings(None, True))
+    migration_gate: MigrationGate = field(default_factory=MigrationGate)
 
 
 class FakeClock:

@@ -11,6 +11,7 @@ import workspaces
 from context_fixtures import FakeContext
 from errors import ApiError
 from fakes import ignoring_args
+from migration_gate import MigrationGate
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.testclient import TestClient
@@ -112,7 +113,10 @@ def test_build_routes_when_migration_failed(tmp_path: Path, monkeypatch: pytest.
     ctx.migration_gate.arm([WORKSPACE_A])
     ctx.migration_gate.fail(WORKSPACE_A, "手順 9 に失敗しました")
     called: list[str] = []
-    monkeypatch.setattr(workspaces, "workspace_status", ignoring_args(lambda: called.append("status") or {}))
+    status: dict[str, object] = {}
+    monkeypatch.setattr(
+        workspaces, "workspace_status", ignoring_args(lambda: called.append("status") or status)
+    )
     # 実行
     response = _client(ctx).get(f"/workspaces/{WORKSPACE_A}")
     # 検証
@@ -126,11 +130,10 @@ def test_build_routes_when_list_not_gated(tmp_path: Path, monkeypatch: pytest.Mo
     """ワークスペースの一覧は移し替え待ちでも待たずに返却する（正常系）。"""
     # 準備
     # 待つと 503 になるよう、待つ上限を短くした移し替え待ちにする
-    from migration_gate import MigrationGate
-
     ctx = FakeContext(state_root=tmp_path, port=PORT, migration_gate=MigrationGate(limit_sec=0.05))
     ctx.migration_gate.arm([WORKSPACE_A])
-    monkeypatch.setattr(workspaces, "list_workspaces", ignoring_args(lambda: {"workspaces": []}))
+    listing: dict[str, object] = {"workspaces": []}
+    monkeypatch.setattr(workspaces, "list_workspaces", ignoring_args(lambda: listing))
     # 実行
     response = _client(ctx).get("/workspaces")
     # 検証
