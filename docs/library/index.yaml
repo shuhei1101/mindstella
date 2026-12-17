@@ -80,3 +80,5 @@ items:
     summary: プレビュー（React）の CSS Modules を Mantine の構文から変換する（開発用）
   - page: LIB-892-3.yaml
     summary: プレビュー（React）の CSS Modules の値の直書きを検査する（開発用）
+  - page: LIB-892-4.yaml
+    summary: プレビュー（React）の確認ダイアログを関数の呼び出しで開く

@@ -69,7 +69,7 @@ components:
         summary: 残っている録音の入力欄で、破棄の確認と ✓ を出す
         condition: '`voice: restored`・`elapsed: 42`。`parametrize`: 「残っている録音を破棄」→「録音を破棄」 / 「残っている録音を破棄」→「キャンセル」 / ✓'
         mock: なし（props の `onVoiceCancel`・`onVoiceDone` は `vi.fn`）
-        expected: 結果の行に `残っている録音（0:42）があります。` が出て、`alertdialog`「残っている録音を破棄しますか」の後に `onVoiceCancel` が 1 回 / 呼ばれない / `onVoiceDone` が 1 回。一時停止のボタンは出ない
+        expected: 結果の行に `残っている録音（0:42）があります。` が出て、`dialog`「残っている録音を破棄しますか」の後に `onVoiceCancel` が 1 回 / 呼ばれない / `onVoiceDone` が 1 回。一時停止のボタンは出ない
     container: frontend/src/shared/components/send-form.tsx
   - name: VoiceWave
     title: 録音中の波形

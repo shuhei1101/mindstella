@@ -15,10 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T15:56:38.346767+00:00'
   - process: PoC 検証
-    status: skipped
-    reason: Mantine は knowledge の規約が採用を決めた既知のライブラリで、未検証の技術機構に依存しない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-17T15:56:38.346767+00:00'
+    updated_at: '2026-12-17T16:24:39.365429+00:00'
+    note: 新規の外部ライブラリ（@mantine/core・@mantine/modals・postcss-preset-mantine・stylelint）について、Modal の role・aria・フォーカス、配る書き出しの CSS の優先順、Vite・Storybook の PostCSS、Stylelint の無い変数の検出、forceColorScheme と data-theme の切り替えを測る
   - process: 複合ユースケース設計
     status: skipped
     reason: 部品とスタイルの仕組みの入れ替えで、利用者の操作の流れは変わらない
@@ -75,11 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T16:02:57.868080+00:00'
   - process: 画面設計
-    status: skipped
-    note: 画面設計要否の判定で、スタイルの仕組みの付け替えは UI 項目の変化として扱う（n3）。画面設計の要素の部品の記述を Mantine に合わせる
-    reason: 画面設計の要素は表示・入力・操作を部品のライブラリに依存しない記述で持ち、shadcn/ui・Base UI・Tailwind を指す記述が無い。要素の確認項目も変わらないため、既存の画面設計のままで要件を満たす
+    status: done
+    note: 確認ダイアログの role を Mantine の Modal が付ける dialog に合わせた（SCR-797-1）。ほかの画面設計はライブラリに依存しない記述のため変えない
     updated_by: planner
-    updated_at: '2026-12-17T16:02:57.868080+00:00'
+    updated_at: '2026-12-17T16:24:44.317098+00:00'
   - process: モジュール構成設計
     status: done
     note: shared/components/ui/・shared/lib/cn・shared/styles/ のモジュールと、React の構成の文書を Mantine の構成に合わせる
