@@ -43,6 +43,7 @@ from home_settings import HomeSettings, InvalidSettingsError, home_settings_path
 from kinds import KINDS
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
+from migration_gate import MigrationGate
 from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
 from pydantic import Field
 from serve import (
@@ -230,6 +231,8 @@ class ServerContext:
     home: HomeSettings
     # 外部の資料の見回り（`main` が作って始め、`commit` のツールが 1 回分を依頼する）
     external_watch: external_docs.ExternalWatcher
+    # 移し替え待ち（`main` が 1 つ作り、起動時の照合が移し替え待ちにする）
+    migration_gate: MigrationGate
 
 
 class InvalidPortError(Exception):
@@ -351,6 +354,7 @@ def main(
             heads=lambda source_id: project_index.branch_heads(pi_port, source_id),
             interval=external_docs.watch_interval(),
         ),
+        migration_gate=MigrationGate(),
     )
 
     def status() -> dict[str, object]:
@@ -503,12 +507,24 @@ def build_server(
     server_state = status
 
     def locate(workspace: str, session: dict[str, object] | None) -> Path:
-        """workspace をセッションの作業フォルダから絶対パスにし、セッションがあればその宛先を書き換える。"""
+        """workspace をセッションの作業フォルダから絶対パスにし、セッションがあればその宛先を書き換えて、移し替えが済むまで待つ。"""
         parsed = parse_session(session)
         root = resolve_workspace(workspace, parsed)
         if parsed is not None:
             previews.remember_session(root, parsed)
+        # 起動時の移し替えが済むまで待つ（上限を超えた・失敗したワークスペースは ApiError）
+        context.migration_gate.wait(workspace_id_of(root), folder=root)
         return root
+
+    def migrated[T](workspace_id: str, run: Callable[[], T]) -> Callable[[], T]:
+        """ワークスペースの ID の移し替えが済むまで待ってから run を呼ぶ処理を返却する（ApiError は call_tool がツールのエラーにする）。"""
+
+        def call() -> T:
+            """移し替えを待ってから呼ぶ。"""
+            context.migration_gate.wait(workspace_id)
+            return run()
+
+        return call
 
     def read(
         workspace: str,
@@ -520,7 +536,7 @@ def build_server(
         """ワークスペースを読み込むだけのツールの処理を、鍵を取らずに呼ぶ。render は結果を本文の文字にする関数。"""
         try:
             root = locate(workspace, session)
-        except ArgumentError as error:
+        except (ArgumentError, ApiError) as error:
             return error_result(error)
         return call_tool(lambda: dict(run(root)), write_lock=write_lock, render=render)
 
@@ -540,7 +556,7 @@ def build_server(
             # MindStella のセッションに限るツール: 違うセッションの呼び出しは何も書き込まない
             if tool is not None:
                 require_mindstella_session(context, root, parse_session(session), tool)
-        except (ArgumentError, NotMindStellaSessionError) as error:
+        except (ArgumentError, ApiError, NotMindStellaSessionError) as error:
             return error_result(error)
 
         def run_and_discard(path: Path) -> dict[str, object]:
@@ -664,7 +680,7 @@ def build_server(
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
-        except ArgumentError as error:
+        except (ArgumentError, ApiError) as error:
             return error_result(error)
 
         def run() -> dict[str, object]:
@@ -693,7 +709,7 @@ def build_server(
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
-        except ArgumentError as error:
+        except (ArgumentError, ApiError) as error:
             return error_result(error)
 
         def run() -> dict[str, object]:
@@ -885,7 +901,7 @@ def build_server(
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
-        except ArgumentError as error:
+        except (ArgumentError, ApiError) as error:
             return error_result(error)
         return call_tool(
             lambda: commands.run_thread(
@@ -1007,7 +1023,8 @@ def build_server(
         workspace_id: _WorkspaceIdArg, session: _SessionArg = None
     ) -> CallToolResult:
         return call_tool(
-            lambda: workspaces.workspace_status(workspace_id, context), write_lock=write_lock
+            migrated(workspace_id, lambda: workspaces.workspace_status(workspace_id, context)),
+            write_lock=write_lock,
         )
 
     @server.tool(
@@ -1083,7 +1100,10 @@ def build_server(
         session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
-            lambda: sessions.create_session(workspace_id, claude_config_dir, context)[1],
+            migrated(
+                workspace_id,
+                lambda: sessions.create_session(workspace_id, claude_config_dir, context)[1],
+            ),
             write_lock=write_lock,
         )
 
@@ -1093,7 +1113,8 @@ def build_server(
     )
     def list_sessions(workspace_id: _WorkspaceIdArg, session: _SessionArg = None) -> CallToolResult:
         return call_tool(
-            lambda: sessions.list_sessions(workspace_id, context), write_lock=write_lock
+            migrated(workspace_id, lambda: sessions.list_sessions(workspace_id, context)),
+            write_lock=write_lock,
         )
 
     @server.tool(
@@ -1112,7 +1133,10 @@ def build_server(
         session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
-            lambda: sessions.stop_session(workspace_id, session_id, force, context)[1],
+            migrated(
+                workspace_id,
+                lambda: sessions.stop_session(workspace_id, session_id, force, context)[1],
+            ),
             write_lock=write_lock,
         )
 
@@ -1136,9 +1160,12 @@ def build_server(
         session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
-            lambda: sessions.restart_session(
-                workspace_id, session_id, "api", force, context, resume=resume
-            )[1],
+            migrated(
+                workspace_id,
+                lambda: sessions.restart_session(
+                    workspace_id, session_id, "api", force, context, resume=resume
+                )[1],
+            ),
             write_lock=write_lock,
         )
 
@@ -1148,7 +1175,8 @@ def build_server(
     )
     def close_workspace(workspace_id: _WorkspaceIdArg, session: _SessionArg = None) -> CallToolResult:
         return call_tool(
-            lambda: workspaces.close_workspace(workspace_id, context), write_lock=write_lock
+            migrated(workspace_id, lambda: workspaces.close_workspace(workspace_id, context)),
+            write_lock=write_lock,
         )
 
     @server.tool(
@@ -1159,7 +1187,8 @@ def build_server(
         workspace_id: _WorkspaceIdArg, session: _SessionArg = None
     ) -> CallToolResult:
         return call_tool(
-            lambda: workspaces.reopen_workspace(workspace_id, context), write_lock=write_lock
+            migrated(workspace_id, lambda: workspaces.reopen_workspace(workspace_id, context)),
+            write_lock=write_lock,
         )
 
     @server.tool(
@@ -1170,7 +1199,8 @@ def build_server(
         workspace_id: _WorkspaceIdArg, session: _SessionArg = None
     ) -> CallToolResult:
         return call_tool(
-            lambda: workspaces.delete_workspace(workspace_id, context), write_lock=write_lock
+            migrated(workspace_id, lambda: workspaces.delete_workspace(workspace_id, context)),
+            write_lock=write_lock,
         )
 
     @server.tool(
@@ -1229,7 +1259,7 @@ def build_server(
                 request["flow"] = None
             return workspaces.update_workspace(workspace_id, request, context)
 
-        return call_tool(run, write_lock=write_lock)
+        return call_tool(migrated(workspace_id, run), write_lock=write_lock)
 
     @server.tool(
         name="server_status",

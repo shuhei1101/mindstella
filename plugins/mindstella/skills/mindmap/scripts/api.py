@@ -168,6 +168,10 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
             """経路の起点。"""
             try:
                 check_host(request, ctx.port)
+                workspace_id = request.path_params.get("id")
+                # 経路がワークスペースの ID を持つ: 起動時の移し替えが済むまで待つ
+                if workspace_id is not None:
+                    await run_in_threadpool(ctx.migration_gate.wait, str(workspace_id))
                 return await handler(request)
             except ApiError as error:
                 return problem_response(error)

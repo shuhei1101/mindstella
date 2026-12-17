@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Protocol
 
@@ -82,6 +83,34 @@ class HomeView(Protocol):
         ...
 
 
+class MigrationGateControl(Protocol):
+    """起動時の照合・ワークスペースの管理・MindStella の API が呼ぶ移し替え待ちの操作（migration_gate の MigrationGate が満たす）。"""
+
+    def arm(self, workspace_ids: Iterable[str]) -> None:
+        """渡した ID を全て移し替え待ちにする。"""
+        ...
+
+    def set_folder(self, workspace_id: str, folder: Path) -> None:
+        """ID のフォルダを記録する。"""
+        ...
+
+    def finish(self, workspace_id: str) -> None:
+        """ID を移し替え待ちから除く。"""
+        ...
+
+    def fail(self, workspace_id: str, message: str) -> None:
+        """ID を移し替え待ちから除いて失敗を記録する。"""
+        ...
+
+    def release_all(self) -> None:
+        """全ての移し替え待ちを解く。"""
+        ...
+
+    def wait(self, workspace_id: str, folder: Path | None = None) -> None:
+        """ID が移し替え待ちなら終わるまで待ち、失敗していればエラーを送出する。"""
+        ...
+
+
 class ResidentContext(Protocol):
     """`ctx` で受ける常駐サーバーの文脈（server の ServerContext が満たす）。"""
 
@@ -133,4 +162,9 @@ class ResidentContext(Protocol):
     @property
     def home(self) -> HomeView:
         """mindstella のホームの設定。"""
+        ...
+
+    @property
+    def migration_gate(self) -> MigrationGateControl:
+        """移し替え待ち。"""
         ...

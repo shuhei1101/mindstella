@@ -1289,10 +1289,19 @@ def describe_workspace(ctx: ResidentContext, workspace_id: str) -> tuple[str, st
     if row is None:
         return None
     folder = project_index.workspace_folder(row)
-    loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
+    return (workspace_title(folder), ctx.previews.url_of(folder))
+
+
+def workspace_title(folder: Path) -> str:
+    """記録の設定の summary を返却する。空・参照できないときはフォルダの名前を返却する。"""
+    try:
+        loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        # 設定が無い・参照できない・YAML として壊れている: フォルダの名前にする
+        return folder.name
     summary = loaded.get("summary") if is_dict(loaded) else None
     name = str(summary).strip() if summary else ""
-    return (name or folder.name, ctx.previews.url_of(folder))
+    return name or folder.name
 
 
 def _find_workspace_row(ctx: ResidentContext, workspace_id: str) -> dict[str, object] | None:

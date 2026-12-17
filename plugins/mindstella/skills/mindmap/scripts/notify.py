@@ -51,6 +51,9 @@ HookFailure = Literal["not_started", "exit_code", "timeout"]
 # フックの失敗の本文の 1 行目の、フックの種類の後ろの文言
 HOOK_FAILED_TEXT = "のフックが失敗しました"
 
+# 移し替えの失敗の本文の 1 行目の名前の後ろの文言
+MIGRATION_FAILED_TEXT = "記録の移し替えに失敗したため、プレビューを配り始めませんでした"
+
 # フックの種類ごとの本文の文言
 HOOK_KIND_TEXTS: dict[HookKind, str] = {
     "start": "起動時",
@@ -119,6 +122,20 @@ def build_hook_failed_content(
     """`{名前}: {起動時 / 終了時}のフックが失敗しました（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
     reason_text = HOOK_FAILURE_TEXTS[reason].format(detail=detail)
     return _fit_content(name, f": {HOOK_KIND_TEXTS[kind]}{HOOK_FAILED_TEXT}（{reason_text}）", url)
+
+
+def build_migration_failed_content(name: str, message: str) -> str:
+    """`{名前}: {MIGRATION_FAILED_TEXT}` と例外のメッセージの 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
+    head = f": {MIGRATION_FAILED_TEXT}"
+    content = f"{name}{head}\n{message}"
+    if len(content) <= CONTENT_LIMIT:
+        return content
+    # 上限を超える: 例外のメッセージの末尾を切り詰めて _ELLIPSIS を付ける
+    keep = CONTENT_LIMIT - len(name) - len(head) - len("\n") - len(_ELLIPSIS)
+    if keep > 0:
+        return f"{name}{head}\n{message[:keep]}{_ELLIPSIS}"
+    # 1 行目だけで上限に届く: 名前の末尾も切り詰める
+    return _fit_content(name, head, _ELLIPSIS)
 
 
 def _fit_content(name: str, head_tail: str, url: str | None) -> str:
@@ -226,6 +243,27 @@ def notify_hook_failed(
         lambda described_name, page_url: build_hook_failed_content(
             described_name, kind, reason, detail, page_url
         ),
+        send,
+    )
+
+
+def notify_migration_failed(
+    name: str,
+    message: str,
+    *,
+    environ: Mapping[str, str] = os.environ,
+    send: Callable[[str, str], bool] = send_webhook,
+) -> threading.Thread | None:
+    """Webhook の設定があれば、daemon のスレッドで移し替えの失敗の本文を送信する。"""
+    webhook_url = read_webhook_url(environ)
+    # Webhook の設定が無い
+    if webhook_url is None:
+        return None
+    logger.info("移し替えの失敗を通知する: %s", name)
+    return _start_send(
+        webhook_url,
+        lambda: (name, None),
+        lambda described_name, _page_url: build_migration_failed_content(described_name, message),
         send,
     )
 

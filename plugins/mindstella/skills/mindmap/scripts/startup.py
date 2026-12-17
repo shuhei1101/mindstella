@@ -7,18 +7,20 @@ import os
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
+import notify
 import project_index
 import rules
 import sessions
 import state
 import yaml
-from errors import MindmapError, WriteFailedError
+from errors import ApiError, MindmapError, WorkspaceNotFoundError, WriteFailedError
 from project_index import ProjectIndexError, find_source_row, workspace_folder
 from readme import write_readme
 from server_context import ResidentContext
-from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR
+from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR, migrate_workspace
 from store import is_dict, is_list
 
 logger = logging.getLogger("mindstella.startup")
@@ -167,17 +169,27 @@ def reconcile_before_listen(ctx: ResidentContext) -> None:
     try:
         count = sessions.watch_crashes_once(ctx)
     except (yaml.YAMLError, ValueError) as error:
-        # ID の一覧が読み込めない: 照合を飛ばす
+        # ID の一覧が読み込めない: 照合を飛ばして 4 へ進む
         logger.exception("mindstella.startup.ids_unreadable", extra={"reason": str(error)})
-        return
     except Exception as error:
-        # そのほかの失敗（workspaces.yaml を読み込めない など）: 照合を飛ばす
+        # そのほかの失敗（workspaces.yaml を読み込めない など）: 照合を飛ばして 4 へ進む
         logger.exception(
             "mindstella.startup.reconcile_failed",
             extra={"error_type": type(error).__name__, "reason": str(error)},
         )
+    else:
+        logger.info("mindstella.startup.reconciled", extra={"crashed": count})
+    # 4. ID の一覧の全ての ID を移し替え待ちにする（隔てた起動は移し替えないので待たせない）
+    if is_isolated(os.environ):
         return
-    logger.info("mindstella.startup.reconciled", extra={"crashed": count})
+    try:
+        ctx.migration_gate.arm(state.read_ids(ctx.state_root))
+    except Exception as error:
+        # ID の一覧を読めない: 移し替え待ちにしない（移し替える ID も無い）
+        logger.exception(
+            "mindstella.startup.gate_skipped",
+            extra={"error_type": type(error).__name__, "reason": str(error)},
+        )
 
 
 def rebuild_ids_if_missing(ctx: ResidentContext) -> int | None:
@@ -267,11 +279,22 @@ def start_agent_flows_check(ctx: ResidentContext) -> threading.Thread | None:
 
 
 def serve_registered(ctx: ResidentContext) -> int | None:
-    """状態の ID の一覧のワークスペースを配信の台帳で配り始め、直下の README を書き直す。配り始めた数を返却する。
+    """状態の ID の一覧のワークスペースを移し替えてから配信の台帳で配り始め、直下の README を書き直す。配り始めた数を返却する。
 
-    project-index に問い合わせられなければ None を返却する。どれに失敗しても例外を送出しない。
+    project-index に問い合わせられなければ None を返却する。どこで終わっても、残りの移し替え待ちを解く。
     """
+    try:
+        return _serve_registered(ctx)
+    finally:
+        # 6. 例外を含めてどこで終わっても、待っている呼び出しを止めたままにしない
+        ctx.migration_gate.release_all()
+
+
+def _serve_registered(ctx: ResidentContext) -> int | None:
+    """serve_registered の 1〜5。"""
+    # 1. 状態の ID の一覧
     ids = state.read_ids(ctx.state_root)
+    # 2. 端末の設定を 1 回問い合わせる
     try:
         settings = project_index.get_settings(ctx.pi_port)
     except ProjectIndexError as error:
@@ -281,12 +304,20 @@ def serve_registered(ctx: ResidentContext) -> int | None:
         )
         return None
     started_count = 0
+    reload_needed = False
+    # 3. ID の一覧の順に、移し替えてから配り始める
     for workspace_id in ids:
         row = find_source_row(settings, workspace_id)
-        # 配信元の行が無い ID は飛ばす
+        # 配信元の行が無い ID は飛ばす（移し替えるフォルダが分からないので、移し替え待ちを解く）
         if row is None:
+            ctx.migration_gate.finish(workspace_id)
             continue
         root = workspace_folder(row)
+        source_files = migrate_registered(ctx, workspace_id, root)
+        # 移し替えに失敗した: 配らず、README も書き換えない
+        if source_files is None:
+            continue
+        reload_needed = reload_needed or bool(source_files)
         try:
             url, started = ctx.previews.start(root)
         except (MindmapError, OSError) as error:
@@ -302,8 +333,59 @@ def serve_registered(ctx: ResidentContext) -> int | None:
             write_readme(root, preview_url=url)
         except WriteFailedError as error:
             logger.warning("README を書けなかった: %s（%s）", root, error)
+    # 4. スキーマの複製・配信の設定を書き直したワークスペースがある: 全ての配信元を 1 回だけ再読み込みさせる
+    if reload_needed:
+        try:
+            project_index.reload_sources(ctx.pi_port)
+        except ProjectIndexError as error:
+            logger.warning(
+                "mindstella.startup.source_reload_failed",
+                extra={"status": error.status, "reason": error.detail},
+            )
+    # 5. 配り始めた数
     logger.info("mindstella.startup.serve_registered", extra={"count": started_count})
     return started_count
+
+
+def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> list[str] | None:
+    """ID の一覧のワークスペースの記録を移し替え、移し替え待ちを終える。書き直した配信元のファイルを返却し、失敗したら None。"""
+    # 1. エラーの文言に記載するフォルダを記録する
+    ctx.migration_gate.set_folder(workspace_id, root)
+    # 2. 記録を移し替える
+    try:
+        migration, source_files = migrate_workspace(ctx, root)
+    except WorkspaceNotFoundError:
+        # フォルダが無い・ワークスペースでない: 移し替えの失敗にせず、配り始めの失敗として記録させる
+        ctx.migration_gate.finish(workspace_id)
+        return []
+    except MindmapError as error:
+        # 手順・スキーマの検証・書き込みの失敗: 失敗を記録して通知し、配らない
+        cause = error.__cause__ if isinstance(error, ApiError) and error.__cause__ is not None else error
+        logger.exception(
+            "mindstella.startup.migration_failed",
+            extra={
+                "workspace_id": workspace_id,
+                "folder": str(root),
+                "error_type": type(cause).__name__,
+                "reason": str(error),
+            },
+        )
+        ctx.migration_gate.fail(workspace_id, str(error))
+        notify.notify_migration_failed(sessions.workspace_title(root), str(error))
+        return None
+    # 3. 手順を適用した
+    if migration is not None:
+        steps = migration.get("steps")
+        logger.info(
+            "mindstella.startup.migrated",
+            extra={
+                "workspace_id": workspace_id,
+                "count": len(steps) if is_list(steps) else 0,
+            },
+        )
+    # 4. 移し替え待ちを終える
+    ctx.migration_gate.finish(workspace_id)
+    return source_files
 
 
 def start_serve_registered(ctx: ResidentContext) -> threading.Thread | None:
