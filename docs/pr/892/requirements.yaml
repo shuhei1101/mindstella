@@ -163,5 +163,5 @@ scope_out:
     reason: 採用の判断に使用した見本で、画面の実装ではない
     plan: none
   - item: 自前の線のアイコン（shared/components/icon.tsx）を lucide-react へ置き換える
-    reason: 規約『コンポーネントカタログ』のアイコンの既定だが、Mantine の部品ではなく起点 Issue の要件（Mantine への置き換え）に含まれないと判断した。置き換えなくてもこの作業 PR と切り離して成り立つため、レビューで確定したら起票する
-    plan: to_file
+    reason: 規約『コンポーネントカタログ』のアイコンの既定だが、Mantine の部品ではなく起点 Issue の要件（Mantine への置き換え）に含まれない。この作業 PR と切り離して成り立つため起票した
+    plan: '#893'
