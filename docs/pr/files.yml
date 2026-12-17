@@ -5111,3 +5111,9 @@ files:
   tags:
   - topic:pr
   - pr:888
+- path: 892/README.md
+  name: 'PR #892 目次と概要'
+  description: 'PR #892「画面の UI 部品とスタイルを Mantine に置き換える」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:892
