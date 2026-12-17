@@ -362,7 +362,11 @@ def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> l
         # 手順・スキーマの検証・書き込みの失敗: 失敗を記録して通知し、配らない
         cause = error.__cause__ if isinstance(error, ApiError) and error.__cause__ is not None else error
         logger.exception(
-            "mindstella.startup.migration_failed",
+            "mindstella.startup.migration_failed workspace_id=%s folder=%s error_type=%s reason=%s",
+            workspace_id,
+            root,
+            type(cause).__name__,
+            error,
             extra={
                 "workspace_id": workspace_id,
                 "folder": str(root),
@@ -376,12 +380,12 @@ def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> l
     # 3. 手順を適用した
     if migration is not None:
         steps = migration.get("steps")
+        count = len(steps) if is_list(steps) else 0
         logger.info(
-            "mindstella.startup.migrated",
-            extra={
-                "workspace_id": workspace_id,
-                "count": len(steps) if is_list(steps) else 0,
-            },
+            "mindstella.startup.migrated workspace_id=%s count=%s",
+            workspace_id,
+            count,
+            extra={"workspace_id": workspace_id, "count": count},
         )
     # 4. 移し替え待ちを終える
     ctx.migration_gate.finish(workspace_id)
