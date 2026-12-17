@@ -21,6 +21,9 @@ catalogs:
       - name: no-unknown-custom-properties
         kind: 設定
         purpose: 参照する CSS に無い CSS 変数の参照を止める
+      - name: referenceFiles
+        kind: 設定
+        purpose: 無い CSS 変数の判定に使用する CSS を指定する（設定の最上位のキー。設定ファイルからの相対の glob）
 purl: pkg:npm/stylelint
 dependency_scope: 開発のみ
 adoption: 採用
@@ -28,8 +31,9 @@ used_in:
   - stylelint.config.js
 upstream: stylelint/stylelint
 verification:
-  state: 未確認
-  detail: 実装の工程で、直書きの色・px を検出することを確認する
+  state: 済
+  detail: 'PR #892 の PoC（#894）で、`postcss-preset-mantine` の構文（`@mixin`・`rem()`・`light-dark()`）を違反にせず、色の直書き・px・書体の直書き・無い `--mantine-*` の参照を違反にすることを確認した。`referenceFiles` は設定の最上位のキーで、設定ファイルからの相対の glob で解決する（`no-unknown-custom-properties` の引数に記載すると参照されず、全ての変数が違反になる）。`var(--x, 値)` の代わりの値を持つ参照は違反にならない'
+  date: '2026-12-18'
 license: MIT
 official_url: https://stylelint.io/
 docs_url: https://help.mantine.dev/q/how-to-setup-stylelint

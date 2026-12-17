@@ -26,8 +26,9 @@ used_in:
   - frontend/src/shared/components/confirm-dialog.tsx
 upstream: mantinedev/mantine
 verification:
-  state: 未確認
-  detail: PoC 検証で、`openConfirmModal` のフォーカス・外側の押下・Esc の振る舞いを確認する
+  state: 済
+  detail: 'PR #892 の PoC（#894）で、`openConfirmModal` が `role="dialog"` で、`cancelProps` の `data-autofocus` で取り消しにフォーカスし、`closeOnClickOutside: false` で外側の押下で閉じず、`onConfirm`・`onCancel`・`onClose`（Esc）が呼ばれることを確認した。説明の `aria-describedby` はボタンの文言を含む'
+  date: '2026-12-18'
 license: MIT
 official_url: https://mantine.dev/x/modals/
 docs_url: https://mantine.dev/x/modals/

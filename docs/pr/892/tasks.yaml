@@ -15,9 +15,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T15:56:38.346767+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-17T16:24:39.365429+00:00'
+    updated_at: '2026-12-17T16:50:56.198311+00:00'
     note: 新規の外部ライブラリ（@mantine/core・@mantine/modals・postcss-preset-mantine・stylelint）について、Modal の role・aria・フォーカス、配る書き出しの CSS の優先順、Vite・Storybook の PostCSS、Stylelint の無い変数の検出、forceColorScheme と data-theme の切り替えを測る
   - process: 複合ユースケース設計
     status: skipped

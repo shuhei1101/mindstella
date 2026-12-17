@@ -6,5 +6,7 @@ styles:
     title: 画面全体のスタイル
     container: frontend/src/shared/styles/index.css
     usecase: 共通
-    summary: '画面全体の要素（`html`・`body`・ルートの要素）のスタイルを `var(--mantine-*)` で記載し、`body.css` を読み込む。`main.tsx` が `@mantine/core/styles.layer.css` の後に読み込む'
+    summary: '先頭で `@layer reset, mantine;` を宣言し、`@layer reset` に `:where(button)` の書体・色・背景・枠線・角丸・余白を親から受け継ぐリセットと、`:where(img, svg, video, canvas, audio, iframe, embed, object)` を `display: block`・`vertical-align: middle` にするリセットを持つ（mdmark の部品のボタンとアイコンが前提にするリセットを、Mantine の部品より弱い layer で持つ）。続けて画面全体の要素（`html`・`body`・ルートの要素）のスタイルを layer の外で `var(--mantine-*)` で記載し、`body.css` を読み込む。`main.tsx` と Storybook の preview は、このファイルを `@mantine/core/styles.layer.css` より先に読み込む'
 visibility: internal
+notes:
+  layer の順: '弱い順に `reset`・`mantine`・`mdmark`（mdmark の CSS が実行時に宣言する）・layer の外（CSS Modules・`body.css`）になる。リセットを `mantine` より後の layer に配置すると Mantine の部品のボタンの背景・枠線を上書きするため、先に宣言する（PR #892 の `## PoC 結果`）'

@@ -31,8 +31,9 @@ used_in:
   - postcss.config.js
 upstream: mantinedev/postcss-preset-mantine
 verification:
-  state: 未確認
-  detail: 実装の工程で、vite build が CSS Modules を変換することを確認する
+  state: 済
+  detail: 'PR #892 の PoC（#894）で、ESM の `postcss.config.js` を Vite 8 のビルドと Storybook 10 が読み込み、`@mixin smaller-than $mantine-breakpoint-md` が `@media (width<=45.0563em)` になること、`rem()`・`light-dark()` が変換されること、変数を指定しないと `Undefined variable` でビルドが失敗することを確認した'
+  date: '2026-12-18'
 license: MIT
 official_url: https://mantine.dev/styles/postcss-preset/
 docs_url: https://mantine.dev/styles/postcss-preset/
