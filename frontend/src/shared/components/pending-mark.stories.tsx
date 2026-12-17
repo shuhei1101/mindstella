@@ -2,6 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { PendingMark } from "@/shared/components/pending-mark";
+import { useThemeStore } from "@/shared/stores/theme-store";
 
 import classes from "./pending-mark.stories.module.css";
 
@@ -35,8 +36,17 @@ export const BlockedCompact: Story = { args: { kind: "blocked", compact: true } 
 
 /** ダークで 3 種類を並べる。マーカーの色・文字色・失敗の赤はダークのトークンで読み込める濃さにする */
 export const Dark: Story = {
-  render: () => {
+  beforeEach: () => {
+    // Mantine の配色は data-theme でなくテーマの状態に従うため、保存領域を書き換えずに状態ごとダークにする
+    const before = useThemeStore.getState().theme;
     document.documentElement.dataset["theme"] = "dark";
+    useThemeStore.setState({ theme: "dark" });
+    return () => {
+      document.documentElement.dataset["theme"] = before;
+      useThemeStore.setState({ theme: before });
+    };
+  },
+  render: () => {
     return (
       <div className={classes.box}>
         <PendingMark kind="pending" />

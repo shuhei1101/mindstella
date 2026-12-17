@@ -123,7 +123,7 @@ export const NewConversationConfirm: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole("alertdialog", { name: "新規の会話で再起動しますか" });
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "新規の会話で再起動しますか" });
     await expect(within(dialog).getByRole("button", { name: "キャンセル" })).toHaveFocus();
   },
 };
@@ -136,7 +136,7 @@ export const NewConversationRestarting: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole("alertdialog");
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
     await expect(await canvas.findByRole("button", { name: "新規の会話で再起動", busy: true })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "アカウント切り替え" })).toBeDisabled();
@@ -157,7 +157,7 @@ export const NewConversationRejected: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole("alertdialog");
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("再起動しています");
   },
