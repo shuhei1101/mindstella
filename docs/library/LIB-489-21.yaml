@@ -19,7 +19,7 @@ catalogs:
     entries:
       - name: framework（@storybook/react-vite）
         kind: 設定
-        purpose: ルートの vite.config.ts の Tailwind・React Compiler を使う。`viteFinal` で root と出力のフォルダを外す
+        purpose: ルートの vite.config.ts の React Compiler と postcss.config.js を使う。`viteFinal` で root と出力のフォルダを外す
       - name: preview.tsx の loaders・decorators
         kind: 設定
         purpose: MSW の worker（`public/mockServiceWorker.js`）を始め、QueryClientProvider で包む

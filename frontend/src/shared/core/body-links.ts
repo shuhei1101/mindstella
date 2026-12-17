@@ -1094,14 +1094,14 @@ const initializeMermaid = (): void => {
       background: "--surface",
       primaryColor: "--surface-2",
       primaryTextColor: "--text",
-      primaryBorderColor: "--border",
+      primaryBorderColor: "--mantine-color-default-border",
       secondaryColor: "--surface-2",
       tertiaryColor: "--surface",
       lineColor: "--text-2",
       textColor: "--text",
       edgeLabelBackground: "--surface",
       clusterBkg: "--surface-2",
-      clusterBorder: "--border",
+      clusterBorder: "--mantine-color-default-border",
     };
     const themeVariables = Object.fromEntries(
       Object.entries(colorTokens)

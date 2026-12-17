@@ -530,3 +530,7 @@ items:
     summary: デザイン方針の値を Mantine のテーマ 1 つに集約し、テーマに無い値を `--mantine-` で始まる CSS 変数として追加する
   - page: MOD-892-2.css.yaml
     summary: 切り替えボタン（表示形式の切り替え・スレッドの状態の絞り込み）が共有する見た目の CSS Modules
+  - page: MOD-892-3.tsx.yaml
+    summary: 単体テストで描く部品を、画面と同じテーマの MantineProvider で包む
+  - page: MOD-892-4.css.yaml
+    summary: 説明や誤りを指す入力欄（input・textarea・select）が共有する、Mantine の入力欄と統一した見た目の CSS Modules

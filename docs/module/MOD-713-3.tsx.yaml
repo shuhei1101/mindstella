@@ -55,7 +55,7 @@ components:
         summary: 開いたとき・中を押したとき・中へフォーカスが移ったときに前に出る
         condition: '表示の幅 1440。`parametrize`: 描いた直後 / 描いた後に `bringToFront("detail")` を呼ぶ / その後にパネルの中のボタンを押す / その後にパネルの中のボタンに Tab でフォーカスする'
         mock: '`window.innerWidth`・`matchMedia`'
-        expected: '`aside` が class `lg:z-35` を持つ / 持たない / 持つ / 持つ。ストアの `front` が `left` / `detail` / `left` / `left`'
+        expected: '`aside` が `data-front` を持つ / 持たない / 持つ / 持つ。ストアの `front` が `left` / `detail` / `left` / `left`'
       - name: test_left_panel_without_resizer
         case: 正常
         summary: resizerLabel を省くと区切りを描かず、共有した幅で開く

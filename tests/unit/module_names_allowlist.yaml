@@ -238,27 +238,6 @@ mismatches:
   - file: frontend/src/shared/components/topbar.tsx
     name: TopbarTab
     kind: missing_in_doc
-  - file: frontend/src/shared/components/ui/dialog.tsx
-    name: DialogClose
-    kind: missing_in_doc
-  - file: frontend/src/shared/components/ui/dialog.tsx
-    name: DialogContent
-    kind: missing_in_doc
-  - file: frontend/src/shared/components/ui/dialog.tsx
-    name: DialogDescription
-    kind: missing_in_doc
-  - file: frontend/src/shared/components/ui/dialog.tsx
-    name: DialogTitle
-    kind: missing_in_doc
-  - file: frontend/src/shared/components/ui/popover.tsx
-    name: PopoverContent
-    kind: missing_in_doc
-  - file: frontend/src/shared/components/ui/popover.tsx
-    name: PopoverTitle
-    kind: missing_in_doc
-  - file: frontend/src/shared/components/ui/popover.tsx
-    name: PopoverTrigger
-    kind: missing_in_doc
   - file: frontend/src/shared/components/view-switch.tsx
     name: View
     kind: missing_in_doc

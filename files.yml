@@ -259,6 +259,31 @@ files:
   - topic:設定
   - tool:eslint
   visibility: internal
+- path: postcss.config.js
+  name: PostCSS の設定
+  description: CSS Modules を postcss-preset-mantine と画面幅の区切りの変数で変換する設定を受け持ち、CSS の変換を変えるときに参照する。
+  tags:
+  - topic:設定
+  - topic:ビルド
+  - tool:postcss
+  - tool:mantine
+  visibility: internal
+- path: stylelint.config.js
+  name: Stylelint の設定
+  description: CSS Modules の色・px・フォントの直書きとテーマに無い CSS 変数の参照を検査する規則を受け持ち、CSS の lint の規則を追加・変更するときに参照する。
+  tags:
+  - topic:設定
+  - topic:lint
+  - tool:stylelint
+  visibility: internal
+- path: tools/export-theme-css.mjs
+  name: テーマの CSS 変数の書き出し
+  description: Mantine のテーマが作る CSS 変数を Stylelint が参照する CSS へ書き出す。CSS の lint が参照する変数の出し方を変えるときに参照する。
+  tags:
+  - topic:lint
+  - tool:stylelint
+  - tool:mantine
+  visibility: internal
 - path: lefthook.yml
   name: Git のフックの設定
   description: コミットの前に走らせる lint・整形の検査を受け持ち、コミット前の検査を追加・変更するときに参照する。

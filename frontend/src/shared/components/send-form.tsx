@@ -169,7 +169,7 @@ const paintWave = (canvas: HTMLCanvasElement, levels: readonly number[]): void =
   const pixelHeight = Math.round(rect.height * scale);
   if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
   if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-  drawWave(context, levels, { width: pixelWidth / scale, height: pixelHeight / scale, scale }, getComputedStyle(canvas).getPropertyValue("--st-review").trim());
+  drawWave(context, levels, { width: pixelWidth / scale, height: pixelHeight / scale, scale }, getComputedStyle(canvas).getPropertyValue("--mantine-color-st-review").trim());
 };
 
 /** 録音中・一時停止中に入力欄の場所へ出す波形。音量 1 つを縦の棒 1 本として 1 つのキャンバスに描き、音量が変わっても要素の追加も style の書き換えもしない。読み上げない。一時停止の間は止めたまま薄くする */

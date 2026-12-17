@@ -1,0 +1,21 @@
+id: MOD-892-3
+title: プレビュー / test-providers
+lead: 単体テストで描く部品を、画面と同じテーマの MantineProvider で包む。
+visibility: internal
+components:
+  - name: TestProviders
+    title: テストの Provider
+    kind: コンポーネント
+    container: frontend/src/testing/test-providers.tsx
+    usecase: 共通
+    summary: 単体テストで描く部品を `MantineProvider`（`theme` はモジュール構成『theme』。`env="test"` で遷移とポータルを止め、`withCssVariables`・`withGlobalClasses` を偽にして描く要素の並びを変えない）で包む。`setup-tests.ts` が Testing Library の `render`・`renderHook` を差し替え、テストが指定した `wrapper` の外側をこの部品で包む
+    props:
+      - name: children
+        type: ReactNode
+        required: true
+        description: 包む部品
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `TestProviders` | Provider・wrapper・render・テストの描画 | `frontend/src/testing/render.tsx`（Provider とルーターつきで画面を描く） | `render.tsx` は画面をルーターごと描く補助で、ルーターを持たない部品のテストも Mantine の Provider で包む必要があるため、全ての `render` を包む別の部品として新規作成する |

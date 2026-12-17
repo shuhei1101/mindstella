@@ -1,0 +1,18 @@
+id: MOD-892-4
+title: プレビュー / field
+lead: 説明や誤りを指す入力欄（input・textarea・select）が共有する、Mantine の入力欄と統一した見た目の CSS Modules。
+visibility: internal
+styles:
+  - name: field
+    title: 入力欄の見た目
+    container: frontend/src/shared/styles/field.module.css
+    usecase: 共通
+    summary: '`field`（幅いっぱい・高さ `--mantine-size-control` 以上・`--mantine-color-default-border` の枠線・`--mantine-color-default` の面・左右の余白 8px・文字 `--mantine-font-size-sm`・プレースホルダーは `--mantine-color-dimmed`・フォーカスはマーカーの色の輪）を持ち、`input`・`select` は高さ 32px、`textarea` は上下にも余白 8px にする。高さ・幅の上書きは使用する側が加える'
+notes:
+  使用する側: '`aria-describedby`・`aria-invalid` で説明や誤りを指す入力欄（コメントと返信の入力・タグの入力・プリセットの名前・セッションのアカウント・項目の数値の入力・文字起こしのプリセット）が、ブラウザの `input`・`textarea`・`select` に付ける'
+  Mantine の入力欄を使用しない理由: Mantine の `TextInput`・`Textarea`・`NativeSelect`（9.9.1）は、外から指定した `aria-describedby`・`aria-invalid` を、Mantine が組み立てる値（説明・誤りを Mantine の props で描いたときだけ持つ）で上書きする。説明や誤りを別の場所に描く入力欄の読み上げが変わるため、その入力欄だけをブラウザの要素のまま、このクラスで Mantine の入力欄と同じ見た目にする
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `field.module.css` | 入力欄・input・textarea・field・Input | テーマの `Input.extend`（モジュール構成『theme』）、`segmented.module.css` | テーマの既定は Mantine の部品にだけ該当するため、ブラウザの要素に付ける共有のクラスとして新規作成する |
+  単体テスト: スタイルだけなので持たない

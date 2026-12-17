@@ -56,7 +56,7 @@ export const highlightFrameQuote = ({ frame, loc, scroller }: { frame: HTMLIFram
     const range = doc === null ? null : findQuoteRange({ root: doc.body, loc });
     const hit = range === null ? null : highlightBlockOf(range);
     if (doc === null || hit === null) return;
-    const color = getComputedStyle(document.documentElement).getPropertyValue("--hit").trim();
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--mantine-color-hit").trim();
     const style = doc.createElement("style");
     style.textContent = `[data-loc-hit]{background-color:${color} !important;border-radius:2px;box-shadow:0 0 0 2px ${color}}`;
     doc.head.append(style);
@@ -77,8 +77,8 @@ const paintMarks = ({ doc, marks }: { doc: Document; marks: { added: number[]; c
   const color = (name: string): string => css.getPropertyValue(name).trim();
   const style = doc.createElement("style");
   style.textContent =
-    `[${MARK_ATTR}="add"]{outline:2px solid ${color("--df-add")} !important;outline-offset:2px;background-color:${color("--df-add-bg")} !important}` +
-    `[${MARK_ATTR}="chg"]{outline:2px dashed ${color("--df-chg")} !important;outline-offset:2px;background-color:${color("--df-chg-bg")} !important}`;
+    `[${MARK_ATTR}="add"]{outline:2px solid ${color("--mantine-color-df-add")} !important;outline-offset:2px;background-color:${color("--mantine-color-df-add-bg")} !important}` +
+    `[${MARK_ATTR}="chg"]{outline:2px dashed ${color("--mantine-color-df-chg")} !important;outline-offset:2px;background-color:${color("--mantine-color-df-chg-bg")} !important}`;
   doc.head.append(style);
   for (const [mark, lines] of [
     ["add", marks.added],

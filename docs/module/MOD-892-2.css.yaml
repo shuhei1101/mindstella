@@ -7,7 +7,7 @@ styles:
     title: 切り替えボタンの見た目
     container: frontend/src/shared/styles/segmented.module.css
     usecase: 共通
-    summary: '`group`（ボタンを 1 つの枠線と `--mantine-color-default` の面の中につなげて並べる）・`item`（選んでいないボタン。薄い文字、`@mixin hover` で面と濃い文字、フォーカスの輪）・`item[aria-pressed="true"]`（選んだボタンをタブの選択の面・ボタンの内側に収めたマーカーの色の細い輪・太字で示し、影を付けず、hover で色を変えない）のクラスを持つ。高さ・幅は使用する側が加える'
+    summary: '`group`（ボタンを 1 つの枠線と `--mantine-color-muted` の面の中につなげて並べる）・`item`（選んでいないボタン。薄い文字、`@mixin hover` で面と濃い文字、フォーカスの輪）・`item[aria-pressed="true"]`（選んだボタンをタブの選択の面・ボタンの内側に収めたマーカーの色の細い輪・太字で示し、影を付けず、hover で色を変えない）のクラスを持つ。高さ・幅は使用する側が加える'
 notes:
   使用する側: 部品『表示形式の切り替え』（`view-switch.tsx`）・コメントの一覧の状態の絞り込み（`comments-panel.tsx`）が `aria-pressed` を持つ `button` に付ける。色を変えるときはこのファイルだけを書き換える
   Mantine の SegmentedControl を使用しない理由: '`SegmentedControl` はラジオボタンの組（`radiogroup`）で、今の `aria-pressed` のボタンと読み上げ・キー操作が変わるため、今のボタンのまま CSS Modules で装飾する'

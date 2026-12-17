@@ -11,6 +11,7 @@ directory: |-
   eslint.config.js        React の側（frontend/src）だけに当てる lint
   postcss.config.js       CSS Modules を postcss-preset-mantine と postcss-simple-vars で変換する（ブレークポイントの変数は frontend/src/shared/styles/breakpoints.json から作る）
   stylelint.config.js     CSS Modules の色・px・フォントの直書きと無い CSS 変数の参照を検査する
+  tools/export-theme-css.mjs  Stylelint が無い CSS 変数の判定に参照する、テーマの CSS 変数を書き出す（`npm run lint:css`）
   lefthook.yml            commit の前に、ビルドの出力（spa/ と export/）がソースと合うかの検査を実行する
   .storybook-react/       @storybook/react-vite の設定（main.ts・preview.tsx・public/mockServiceWorker.js）
   frontend/
@@ -78,8 +79,11 @@ directory: |-
       panel-resizer.tsx     パネルの幅の区切り（詳細パネルと左のパネル）
       left-panel.tsx        コメントの一覧・保存待ちのパネル・表示の設定が共有する左のパネル
       {部品}.tsx            部品設計の `.tsx` の部品（表・絞り込み・差分の印 など）と横のストーリー
+      {部品}.module.css     部品の横のスタイル（CSS Modules。画面の部品も同じく横に配置する）
     shared/styles/
       theme.ts              Mantine のテーマ（デザイン方針の値）と、テーマに無い変数の追加
+      theme.module.css      テーマの部品の既定が参照するクラス
+      field.module.css      説明や誤りを指すブラウザの入力欄の見た目
       breakpoints.json      画面幅の区切り（theme.ts と postcss.config.js が参照する）
       segmented.module.css  切り替えボタンの組の見た目
       index.css             画面全体の要素のスタイルと body.css の読み込み

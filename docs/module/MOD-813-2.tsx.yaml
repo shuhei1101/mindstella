@@ -15,7 +15,7 @@ components:
         summary: 外部の文字と配信元・ブランチを出す
         condition: '`external` が `{source: ext, ref: develop, path: docs/a.md}`。`parametrize`: `wrap` を指定しない / `wrap`'
         mock: なし
-        expected: '「外部」と「ext / develop」があり、`title` が「外部の資料: ext / develop / docs/a.md」。配信元・ブランチの要素が順に `truncate` / `wrap-anywhere` を持つ'
+        expected: '「外部」と「ext / develop」があり、`title` が「外部の資料: ext / develop / docs/a.md」。札が順に `data-wrap` を持たない / 持つ（配信元・ブランチの要素を 1 行で省略する / 折り返す）'
 notes:
   単体テスト: 同じフォルダの `external-doc-badge.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   再利用と新規作成の判定: 部品『本文の形式の札』・『取り下げの札』を広げずに新規作成する（部品設計『外部の資料の札』の判断。意味が違い、種類を切り替える引数が増えるため）

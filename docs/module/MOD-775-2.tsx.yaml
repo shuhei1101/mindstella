@@ -6,7 +6,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/band-fold.tsx
     usecase: 共通
-    summary: '本文を包む要素に、閉じている間だけ `max-sm:line-clamp-1` を付け、`useOverflows`（`axis: block`）が真のときと開いている間だけ本文の後ろに開閉のボタン（`Button`・`ghost`・`icon`）を出す'
+    summary: '本文を包む要素を、閉じている間だけ幅 480px 以下で 1 行に畳み（開いている間は `data-open` を付けて畳まない）、`useOverflows`（`axis: block`）が真のときと開いている間だけ本文の後ろに開閉のボタン（`Button`・`ghost`・`icon`）を出す'
     refs:
       - CMP-775-1#
     props:
@@ -30,7 +30,7 @@ components:
         summary: 収まらないときだけ開閉のボタンを出し、押すと全文を開く
         condition: '`parametrize`: `clientHeight` 20px で `scrollHeight` が 60 / 20。60 のときは開閉のボタンを押し、もう一度押す'
         mock: '`scrollHeight`・`clientHeight`・`ResizeObserver`（`vi.stubGlobal`）'
-        expected: 「通知の全文を表示」のボタン（`aria-expanded="false"`・`aria-controls` が本文の要素）があり、押すと本文から `max-sm:line-clamp-1` が除外されて「通知を折りたたむ」（`aria-expanded="true"`）、もう一度押すと戻る / ボタンが無い
+        expected: 「通知の全文を表示」のボタン（`aria-expanded="false"`・`aria-controls` が本文の要素）があり、押すと本文が `data-open` を持って畳まなくなり「通知を折りたたむ」（`aria-expanded="true"`）、もう一度押すと戻る / ボタンが無い
       - name: test_band_fold_when_role
         case: 正常
         summary: 役割を本文の要素に付ける
