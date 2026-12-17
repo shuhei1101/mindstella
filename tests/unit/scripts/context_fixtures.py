@@ -2,13 +2,28 @@
 
 from __future__ import annotations
 
+import importlib.util
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 from home_settings import HomeSettings
 from server_context import PreviewControl, ProcessStartReader, RequestLocks, TmuxCommandRunner
 from workspaces import WorkspaceLocks
+
+if TYPE_CHECKING:
+    from migration_gate import MigrationGate
+
+
+def _new_migration_gate() -> MigrationGate:
+    """移し替え待ちを作る。migration_gate.py がまだ無い（実装の前）なら None を返却する。"""
+    # 実装の前は、移し替え待ちを使用しない既存のテストの収集を止めないよう、作らない
+    if importlib.util.find_spec("migration_gate") is None:
+        return cast("MigrationGate", None)
+    from migration_gate import MigrationGate
+
+    return MigrationGate()
 
 
 class UnusedPreviews:
@@ -57,3 +72,5 @@ class FakeContext:
     proc: ProcessStartReader = field(default_factory=UnusedProc)
     write_lock: threading.Lock = field(default_factory=threading.Lock)
     home: HomeSettings = field(default_factory=lambda: HomeSettings(None, True))
+    # 移し替え待ち（既定は何も待たない移し替え待ち）
+    migration_gate: MigrationGate = field(default_factory=_new_migration_gate)

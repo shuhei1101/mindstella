@@ -7,12 +7,19 @@ from pathlib import Path
 
 import api
 import pytest
+import workspaces
 from context_fixtures import FakeContext
 from errors import ApiError
+from fakes import ignoring_args
+from starlette.applications import Starlette
 from starlette.requests import Request
+from starlette.testclient import TestClient
 
 # 常駐サーバーのポート
 PORT = 8784
+
+# テストのワークスペースの ID
+WORKSPACE_A = "mindstella-家計簿-3f2a9c"
 
 
 def _request(headers: dict[str, str]) -> Request:
@@ -91,3 +98,40 @@ def test_problem_response() -> None:
     assert (body["session"], body["pane"]) == ("S-1", "w:0.0")
     assert "type" in body
     assert "title" in body
+
+
+def _client(ctx: FakeContext) -> TestClient:
+    """MindStella の API の経路だけを持つアプリへ、端末の中の Host で送信するクライアントを作る。"""
+    return TestClient(Starlette(routes=api.build_routes(ctx)), base_url=f"http://127.0.0.1:{PORT}")
+
+
+def test_build_routes_when_migration_failed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """移し替えに失敗したワークスペースの {id} の経路は、処理を呼ばずに 409 を返却する（異常系）。"""
+    # 準備
+    ctx = FakeContext(state_root=tmp_path, port=PORT)
+    ctx.migration_gate.arm([WORKSPACE_A])
+    ctx.migration_gate.fail(WORKSPACE_A, "手順 9 に失敗しました")
+    called: list[str] = []
+    monkeypatch.setattr(workspaces, "workspace_status", ignoring_args(lambda: called.append("status") or {}))
+    # 実行
+    response = _client(ctx).get(f"/workspaces/{WORKSPACE_A}")
+    # 検証
+    assert response.status_code == 409
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["detail"] == "記録の移し替えに失敗しています: 手順 9 に失敗しました"
+    assert called == []
+
+
+def test_build_routes_when_list_not_gated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """ワークスペースの一覧は移し替え待ちでも待たずに返却する（正常系）。"""
+    # 準備
+    # 待つと 503 になるよう、待つ上限を短くした移し替え待ちにする
+    from migration_gate import MigrationGate
+
+    ctx = FakeContext(state_root=tmp_path, port=PORT, migration_gate=MigrationGate(limit_sec=0.05))
+    ctx.migration_gate.arm([WORKSPACE_A])
+    monkeypatch.setattr(workspaces, "list_workspaces", ignoring_args(lambda: {"workspaces": []}))
+    # 実行
+    response = _client(ctx).get("/workspaces")
+    # 検証
+    assert response.status_code == 200

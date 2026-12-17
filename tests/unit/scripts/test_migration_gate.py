@@ -1,0 +1,92 @@
+"""migration_gate.py（移し替え待ち）の単体テスト。"""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from errors import ApiError
+from migration_gate import MigrationGate
+
+# 別のスレッドで移し替えを終えるまでの秒数
+FINISH_DELAY_SEC = 0.05
+
+
+def _call_later(delay_sec: float, action: Callable[[], object]) -> threading.Thread:
+    """delay_sec 秒後に action を呼ぶスレッドを起動して返却する。"""
+
+    def _run() -> None:
+        """待ってから呼ぶ。"""
+        time.sleep(delay_sec)
+        action()
+
+    thread = threading.Thread(target=_run, daemon=True)
+    thread.start()
+    return thread
+
+
+def test_wait() -> None:
+    """移し替え待ちでない ID はすぐ戻る（正常系）。"""
+    # 準備
+    gate = MigrationGate()
+    gate.arm(["A"])
+    # 実行
+    gate.wait("B")
+    # 検証（例外を送出せずに戻る）
+
+
+def test_wait_when_finished() -> None:
+    """移し替えが終わるまで待ってから戻る（正常系）。"""
+    # 準備
+    gate = MigrationGate()
+    gate.arm(["A"])
+    started = time.monotonic()
+    thread = _call_later(FINISH_DELAY_SEC, lambda: gate.finish("A"))
+    # 実行
+    gate.wait("A")
+    elapsed = time.monotonic() - started
+    thread.join()
+    # 検証
+    assert elapsed >= FINISH_DELAY_SEC
+
+
+def test_wait_when_released() -> None:
+    """移し替え待ちを解いたら戻る（正常系）。"""
+    # 準備
+    gate = MigrationGate()
+    gate.arm(["A"])
+    thread = _call_later(FINISH_DELAY_SEC, gate.release_all)
+    # 実行
+    gate.wait("A")
+    thread.join()
+    # 検証（例外を送出せずに戻る）
+
+
+def test_wait_when_timeout() -> None:
+    """上限を超えたら 503（異常系）。"""
+    # 準備
+    gate = MigrationGate(limit_sec=0.05)
+    gate.arm(["A"])
+    gate.set_folder("A", Path("/w/a"))
+    # 実行・検証
+    with pytest.raises(ApiError, match="記録を移し替えています") as caught:
+        gate.wait("A")
+    assert (caught.value.status, caught.value.stage) == (503, "migration_pending")
+    assert caught.value.detail == "記録を移し替えています。しばらくしてから呼び直してください: /w/a"
+
+
+def test_wait_when_failed() -> None:
+    """移し替えに失敗したワークスペースはすぐ 409（異常系）。"""
+    # 準備
+    gate = MigrationGate()
+    gate.arm(["A"])
+    gate.fail("A", "手順 9 に失敗しました")
+    gate.release_all()
+    # 実行・検証
+    with pytest.raises(ApiError, match="記録の移し替えに失敗しています") as caught:
+        gate.wait("A")
+    assert (caught.value.status, caught.value.stage) == (409, "migration")
+    assert caught.value.detail == "記録の移し替えに失敗しています: 手順 9 に失敗しました"

@@ -3109,3 +3109,41 @@ def test_prepare_system_prompt(tmp_path: Path) -> None:
     assert re.fullmatch(r"[0-9a-f]{64}", first)
     assert first == hashlib.sha256(path.read_bytes()).hexdigest()
     assert second == first
+
+
+def _titled_folder(tmp_path: Path, config_text: str | None) -> Path:
+    """記録のフォルダを持つワークスペース kakeibo を作り、config_text があれば設定に記載して返却する。"""
+    folder = tmp_path / "kakeibo"
+    (folder / RECORD_DIR).mkdir(parents=True)
+    # 設定の中身を指定した: 設定のファイルを作る（None は設定のファイルが無いワークスペース）
+    if config_text is not None:
+        (folder / RECORD_DIR / "config.yaml").write_text(config_text, encoding="utf-8")
+    return folder
+
+
+def test_workspace_title(tmp_path: Path) -> None:
+    """設定の summary の前後の空白を除いて返却する（正常系）。"""
+    # 準備
+    folder = _titled_folder(tmp_path, "summary: ' 家計簿 '\n")
+    # 実行
+    title = sessions.workspace_title(folder)
+    # 検証
+    assert title == "家計簿"
+
+
+@pytest.mark.parametrize(
+    "config_text",
+    [
+        pytest.param("summary: ''\n", id="empty"),
+        pytest.param(None, id="missing"),
+        pytest.param("summary: [家計簿\n", id="broken"),
+    ],
+)
+def test_workspace_title_when_unreadable(tmp_path: Path, config_text: str | None) -> None:
+    """summary が空・設定が無い・YAML として壊れているときはフォルダの名前を返却する（正常系）。"""
+    # 準備
+    folder = _titled_folder(tmp_path, config_text)
+    # 実行
+    title = sessions.workspace_title(folder)
+    # 検証
+    assert title == "kakeibo"

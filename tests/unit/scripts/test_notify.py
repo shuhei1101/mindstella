@@ -481,3 +481,61 @@ def test_notify_hook_failed_when_not_configured() -> None:
     # 検証
     assert thread is None
     assert sent == []
+
+
+def test_build_migration_failed_content() -> None:
+    """名前と文言と例外のメッセージの 2 行（正常系）。"""
+    # 実行
+    content = notify.build_migration_failed_content("家計簿", "v0.14.0 の手順 9 に失敗しました")
+    # 検証
+    assert content == (
+        "家計簿: 記録の移し替えに失敗したため、プレビューを配り始めませんでした\n"
+        "v0.14.0 の手順 9 に失敗しました"
+    )
+    assert "http" not in content
+
+
+def test_build_migration_failed_content_when_too_long() -> None:
+    """上限を超える例外のメッセージの末尾を切り詰める（正常系）。"""
+    # 実行
+    content = notify.build_migration_failed_content("家計簿", "失" * 3000)
+    # 検証
+    assert len(content) <= 2000
+    assert content.startswith("家計簿: 記録の移し替えに失敗したため、プレビューを配り始めませんでした\n")
+    assert content.endswith("…")
+
+
+def test_notify_migration_failed(webhook_file: Path) -> None:
+    """名前と例外のメッセージの本文で 1 回送信する（正常系）。"""
+    # 準備
+    sent: list[tuple[str, str]] = []
+    # 実行
+    thread = notify.notify_migration_failed(
+        "家計簿",
+        "手順 9 に失敗しました",
+        environ={"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)},
+        send=_recording_send(sent),
+    )
+    assert thread is not None
+    thread.join(timeout=5)
+    # 検証
+    assert thread.daemon is True
+    assert sent == [
+        (
+            WEBHOOK_URL,
+            "家計簿: 記録の移し替えに失敗したため、プレビューを配り始めませんでした\n手順 9 に失敗しました",
+        )
+    ]
+
+
+def test_notify_migration_failed_when_not_configured() -> None:
+    """Webhook の設定が無ければ送信しない（正常系）。"""
+    # 準備
+    sent: list[tuple[str, str]] = []
+    # 実行
+    thread = notify.notify_migration_failed(
+        "家計簿", "手順 9 に失敗しました", environ={}, send=_recording_send(sent)
+    )
+    # 検証
+    assert thread is None
+    assert sent == []
