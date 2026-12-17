@@ -94,6 +94,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T17:05:38.115686+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: Mantine と CSS Modules への置き換え。ストーリーと実際の画面を develop と同じデータで撮って比べ、図の拡大の開いた直後のフォーカスの退行を修正した
+    updated_by: planner
+    updated_at: '2026-12-17T21:40:01.502444+00:00'
   - process: 結合テスト作成
     status: todo

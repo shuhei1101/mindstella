@@ -173,3 +173,6 @@ scope_out:
   - item: jsDelivr が mdmark の配布物を 50 MB の上限で 403 にし、配る書き出しと画面の mdmark の読み込みが失敗する
     reason: PoC で見つけた既存の不具合。Mantine への置き換えの要望に含まれず、この作業 PR と切り離して成り立つため起票した
     plan: '#896'
+  - item: 設定の画面の関連する場所の表で、Storybook のストーリーでは入力欄と削除のボタンがセルに入らず、値の文字だけが出る
+    reason: develop の Storybook でも同じで、Mantine への置き換えによる退行ではない。表のセルへ部品を差し込む仕組み（mdmark-table の render）の扱いで、この作業 PR と切り離して成り立つ
+    plan: to_file
