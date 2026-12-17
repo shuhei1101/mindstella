@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 
@@ -54,7 +54,7 @@ describe("HistoryScreen", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: /^変更履歴/ }));
     // 検証
-    const latest = await screen.findByRole("button", { name: /最新/ });
+    const latest = await within(await screen.findByRole("dialog", { name: "変更履歴" })).findByRole("button", { name: /最新/ });
     const second = screen.getByRole("button", { name: /2 回目/ });
     const first = screen.getByRole("button", { name: /1 回目/ });
     expect(latest.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -84,7 +84,7 @@ describe("HistoryScreen", () => {
     stubRecords({ changes: { ...TWO_SETS, turn_seq: 1, turn_at: "2026-10-04T05:50:00+00:00" } });
     renderRoute("/?tab=decisions");
     await userEvent.click(await screen.findByRole("button", { name: /^変更履歴/ }));
-    const latest = await screen.findByRole("button", { name: /最新/ });
+    const latest = await within(await screen.findByRole("dialog", { name: "変更履歴" })).findByRole("button", { name: /最新/ });
     const turn = screen.getByRole("button", { name: /今回の差分/ });
     const second = screen.getByRole("button", { name: /2 回目/ });
     // 実行

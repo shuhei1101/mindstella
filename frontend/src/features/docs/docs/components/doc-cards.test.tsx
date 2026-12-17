@@ -66,7 +66,7 @@ describe("DocCards favorites", () => {
     // 実行
     const { container } = render(<DocCards {...props({ selectedId: "A-2" })} />);
     // 検証
-    const selected = [...container.querySelectorAll<HTMLElement>("[data-card]")].filter((card) => card.classList.contains("bg-row-selected"));
+    const selected = [...container.querySelectorAll<HTMLElement>("[data-card]")].filter((card) => card.hasAttribute("data-selected"));
     expect(selected.map((card) => card.dataset["card"])).toEqual(["A-2"]);
     expect(container.querySelector('button[data-id="A-2"]')).toHaveAttribute("aria-current", "true");
     expect(container.querySelector('button[data-id="A-1"]')).not.toHaveAttribute("aria-current");

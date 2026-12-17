@@ -155,8 +155,8 @@ describe("ListScreen chosen", () => {
 describe("ListScreen locate", () => {
   // 一覧で場所を表示すると、開いている項目の行・カードを画面に入れて依頼を終える（正常系）
   test.each([
-    { view: "table", selector: 'tr[data-id="A-3"]', selected: (element: Element | null) => element?.classList.contains("bg-row-selected") },
-    { view: "cards", selector: '[data-card="A-3"]', selected: (element: Element | null) => element?.classList.contains("bg-row-selected") },
+    { view: "table", selector: 'tr[data-id="A-3"]', selected: (element: Element | null) => element?.hasAttribute("data-selected") },
+    { view: "cards", selector: '[data-card="A-3"]', selected: (element: Element | null) => element?.hasAttribute("data-selected") },
     { view: "board", selector: 'mdmark-view [data-key="A-3"]', selected: (element: Element | null) => element?.getAttribute("aria-current") === "true" },
   ])("list_screen_when_locate ($view)", async ({ view, selector, selected }) => {
     // 準備

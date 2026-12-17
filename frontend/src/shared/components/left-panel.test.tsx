@@ -139,8 +139,8 @@ describe("LeftPanel", () => {
     operate();
     // 検証
     const panel = screen.getByRole("complementary", { name: "コメント" });
-    if (front) expect(panel).toHaveClass("lg:z-35");
-    else expect(panel).not.toHaveClass("lg:z-35");
+    if (front) expect(panel).toHaveAttribute("data-front");
+    else expect(panel).not.toHaveAttribute("data-front");
     expect(usePanelFrontStore.getState().front).toBe(side);
   });
 

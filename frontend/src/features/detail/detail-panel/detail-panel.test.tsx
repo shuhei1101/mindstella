@@ -228,7 +228,7 @@ describe("DetailPanel", () => {
 
   // 左のパネルと重なる間は、最後に操作した側を前に出す（正常系）
   test.each([
-    { name: "開いた直後", overlapsLeft: true, operate: (): Promise<void> => Promise.resolve(), expected: "lg:z-35" },
+    { name: "開いた直後", overlapsLeft: true, operate: (): Promise<void> => Promise.resolve(), expected: "front" },
     {
       name: "左のパネルを前に出した",
       overlapsLeft: true,
@@ -236,7 +236,7 @@ describe("DetailPanel", () => {
         act(() => usePanelFrontStore.getState().bringToFront("left"));
         return Promise.resolve();
       },
-      expected: "lg:z-30",
+      expected: "back",
     },
     {
       name: "本文を押した",
@@ -245,7 +245,7 @@ describe("DetailPanel", () => {
         act(() => usePanelFrontStore.getState().bringToFront("left"));
         fireEvent.pointerDown(await screen.findByText("D-1の本文"));
       },
-      expected: "lg:z-35",
+      expected: "front",
     },
     {
       name: "関係する項目へ移った",
@@ -257,7 +257,7 @@ describe("DetailPanel", () => {
         act(() => usePanelFrontStore.getState().bringToFront("left"));
         await userEvent.click(within(panel).getByRole("link", { name: /D-8/ }));
       },
-      expected: "lg:z-35",
+      expected: "front",
     },
     { name: "重ならない", overlapsLeft: false, operate: (): Promise<void> => Promise.resolve(), expected: null },
   ])("detail_panel_front_when_operated: $name", async ({ overlapsLeft, operate, expected }) => {
@@ -281,10 +281,9 @@ describe("DetailPanel", () => {
     const panel = screen.getByRole("complementary", { name: /詳細/ });
     await waitFor(() => {
       if (expected === null) {
-        expect(panel).not.toHaveClass("lg:z-35");
-        expect(panel).not.toHaveClass("lg:z-30");
+        expect(panel).not.toHaveAttribute("data-layer");
       } else {
-        expect(panel).toHaveClass(expected);
+        expect(panel).toHaveAttribute("data-layer", expected);
       }
     });
     usePanelFrontStore.setState({ front: "left" });
@@ -319,7 +318,7 @@ describe("DetailPanel", () => {
     await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} />);
     // 検証
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    expect(panel.classList.contains("max-lg:z-40")).toBe(expected);
+    expect(panel.hasAttribute("data-raised")).toBe(expected);
   });
 
   // 案を選ぶと案の選択を溜め、選び直すと書き換え、取り消すと削除する（正常系）
@@ -392,7 +391,7 @@ describe("DetailPanel", () => {
     // 検証
     const sentToggles = within(panel).queryAllByRole("button", { name: "案 B を選んでいます（送信済み）" });
     expect(sentToggles).toHaveLength(sent);
-    expect(sentToggles.every((toggle) => toggle.closest("[data-chosen]")?.classList.contains("outline-dashed") === false)).toBe(true);
+    expect(sentToggles.every((toggle) => toggle.closest("[data-chosen]")?.hasAttribute("data-sent") === true)).toBe(true);
     expect(within(panel).queryAllByRole("button", { name: /^案 [A-C] を選ぶ$/ }).map((toggle) => toggle.getAttribute("aria-label"))).toEqual(choosable.map((key) => `案 ${key} を選ぶ`));
   });
 

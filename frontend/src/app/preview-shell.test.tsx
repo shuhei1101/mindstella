@@ -20,6 +20,9 @@ import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
+import shellClasses from "@/app/preview-shell.module.css";
+import minimapClasses from "@/shared/components/diff-minimap.module.css";
+
 // ボードは mdmark の `<mdmark-view>` で描く
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
@@ -142,7 +145,7 @@ describe("PreviewShell", () => {
     renderRoute(`/?tab=${tab}`);
     // 検証
     const heading = await within(await screen.findByRole("main")).findByRole("heading", { name, level: 1 });
-    expect(heading).toHaveClass("sr-only");
+    expect(heading).toHaveClass(String(shellClasses.heading));
   });
 
   // 記録に合わない値を除外する（正常系）
@@ -472,15 +475,14 @@ describe("PreviewShell", () => {
     const comments = await screen.findByRole("dialog", { name: "コメント" });
     // 実行
     fireEvent.pointerDown(await within(detail).findByText("T-1の本文"));
-    const afterDetail = detail.className;
+    const afterDetail = detail.dataset["layer"];
     fireEvent.pointerDown(comments);
     // 検証
     if (pinned) {
-      expect(afterDetail).toContain("lg:z-35");
-      await waitFor(() => expect(detail).toHaveClass("lg:z-30"));
+      expect(afterDetail).toBe("front");
+      await waitFor(() => expect(detail).toHaveAttribute("data-layer", "back"));
     } else {
-      expect(detail).not.toHaveClass("lg:z-35");
-      expect(detail).not.toHaveClass("lg:z-30");
+      expect(detail).not.toHaveAttribute("data-layer");
     }
     writePrefs({ commentsPinned: null });
   });
@@ -558,10 +560,9 @@ describe("PreviewShell", () => {
     renderRoute("/?tab=docs&id=A-1");
     await screen.findByRole("complementary", { name: /詳細/ });
     // 検証
-    const shell = document.querySelector(".h-dvh");
+    const shell = document.querySelector(`.${String(shellClasses.shell)}`);
     expect(shell).not.toBeNull();
-    expect(shell).toHaveClass("overflow-hidden");
-    expect(screen.getByRole("region", { name: "詳細の本文" })).toHaveClass("overflow-y-auto");
+    expect(screen.getByRole("region", { name: "詳細の本文" })).toHaveClass(String(minimapClasses.body));
   });
   // セッションの状態をトップバーに出し、event: session で再取得する（正常系）
   test("preview_shell_when_session_status", async () => {

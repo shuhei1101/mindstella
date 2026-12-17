@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import type { Filters } from "@/shared/core/filters";
 import type { PresetFilter } from "@/shared/core/presets";
 import { FilterDrawer } from "@/shared/components/filter-drawer";
+import classes from "@/shared/components/filter-drawer.module.css";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -133,7 +134,7 @@ describe("FilterDrawer", () => {
     // 実行
     await userEvent.click(screen.getByRole("checkbox", { name: /未読の変更あり/ }));
     // 検証
-    expect(container.querySelector(".bg-topbar-unread")).not.toBeNull();
+    expect(container.querySelector(`.${String(classes.changeDot)}`)).not.toBeNull();
     expect(onToggleValue).toHaveBeenCalledTimes(1);
   });
 });

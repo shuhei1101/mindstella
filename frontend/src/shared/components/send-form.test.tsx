@@ -286,7 +286,7 @@ describe("VoiceWave", () => {
     // 検証
     const wave = container.querySelector('[data-part="voice-wave"]') as HTMLElement;
     expect(wave).toHaveAttribute("data-paused");
-    expect(wave).toHaveClass("opacity-50");
+    expect(wave).toHaveAttribute("data-paused");
     expect(drawWave).toHaveBeenCalled();
   });
 

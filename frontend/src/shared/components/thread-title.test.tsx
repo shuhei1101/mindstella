@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ThreadTitle } from "@/shared/components/thread-title";
 import type { LookupRecordId, RecordIdTarget } from "@/shared/core/record-ids";
+import classes from "@/shared/components/thread-title.module.css";
 
 /** 見本の記録にある ID と中身（D-99 は記録に無い） */
 const TARGETS: Record<string, RecordIdTarget> = {
@@ -31,7 +32,7 @@ describe("ThreadTitle", () => {
     render(<ThreadTitle title="案の選び方を決めるスレッド" lookup={lookup} />);
     // 検証
     const title = screen.getByText("案の選び方を決めるスレッド").closest("[id]");
-    expect(title).toHaveClass("truncate");
+    expect(title).not.toHaveAttribute("data-open");
     expect(title).toHaveAttribute("title", "案の選び方を決めるスレッド");
   });
 });
@@ -75,7 +76,7 @@ describe("ThreadTitle の 1 行の省略", () => {
       expect(button).toHaveAttribute("aria-expanded", "false");
       expect(title).toHaveTextContent(LONG_TITLE);
       // ボタンはタイトルの要素の後ろの行に並ぶ
-      expect(part).toHaveClass("flex-col");
+      expect(part).toHaveClass(String(classes.title));
       expect(title?.nextElementSibling).toBe(button);
     } else {
       await new Promise((resolve) => requestAnimationFrame(resolve));

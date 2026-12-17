@@ -32,18 +32,18 @@ describe("BandFold", () => {
     const expand = screen.getByRole("button", { name: "通知の全文を表示" });
     expect(expand).toHaveAttribute("aria-expanded", "false");
     expect(expand).toHaveAttribute("aria-controls", text.id);
-    expect(text).toHaveClass("max-sm:line-clamp-1");
+    expect(text).not.toHaveAttribute("data-open");
     // 実行: 開く
     await userEvent.click(expand);
     // 検証
     const collapse = screen.getByRole("button", { name: "通知を折りたたむ" });
     expect(collapse).toHaveAttribute("aria-expanded", "true");
-    expect(text).not.toHaveClass("max-sm:line-clamp-1");
+    expect(text).toHaveAttribute("data-open");
     // 実行: 閉じる
     await userEvent.click(collapse);
     // 検証
     expect(screen.getByRole("button", { name: "通知の全文を表示" })).toHaveAttribute("aria-expanded", "false");
-    expect(text).toHaveClass("max-sm:line-clamp-1");
+    expect(text).not.toHaveAttribute("data-open");
   });
 
   // 役割を本文の要素に付ける（正常系）

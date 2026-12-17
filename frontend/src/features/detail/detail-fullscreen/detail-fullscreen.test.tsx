@@ -27,7 +27,7 @@ describe("DetailFullscreen", () => {
     const dialog = await screen.findByRole("dialog", { name: /D-1の題/ });
     // 検証
     expect(dialog.closest(".mantine-Modal-root")?.getAttribute("style") ?? "").toContain("--modal-size: 90%");
-    expect(dialog).toHaveClass(classes.content);
+    expect(dialog).toHaveClass(String(classes.content));
   });
   // 下端にコメント（正常系）
   test("detail_fullscreen_when_comments", async () => {
@@ -79,6 +79,6 @@ describe("DetailFullscreen", () => {
     // 検証
     await waitFor(() => expect(bodies).toEqual([{ target: "D-1", choice: { key: "B" } }]));
     const toggle = await within(dialog).findByRole("button", { name: "案 B を選んでいます（未送信）" });
-    expect(toggle.closest("[data-chosen]")).toHaveClass("outline-dashed");
+    expect(toggle.closest("[data-chosen]")).not.toHaveAttribute("data-sent");
   });
 });
