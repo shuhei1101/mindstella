@@ -11,5 +11,5 @@
   確認: 常駐サーバーの再起動/確認.py
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
-  確認方法: 常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が skills/mindmap/scripts/migration_gate.py を持ち、previews の全てのワークスペースの .mindstella/mindstella-version.ini が 1 行目 v0.14.0・2 行目 11（そのバージョンの手順の数）
+  確認方法: 常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が skills/mindmap/scripts/migration_gate.py を持ち、状態のフォルダの ID の一覧（${XDG_STATE_HOME:-~/.local/state}/mindstella/workspaces.yaml）の全ての ID のうち、project-index の配信元の行（GET http://127.0.0.1:8786/settings/sources）からフォルダを引けて記録を持つ全てのワークスペースの .mindstella/mindstella-version.ini が 1 行目 v0.14.0・2 行目 11（そのバージョンの手順の数）で、状態の previews に載っている
   状態: skipped
