@@ -1,0 +1,35 @@
+.time {
+  white-space: nowrap;
+}
+
+.idLinks {
+  display: flex;
+  flex-direction: column;
+  gap: rem(2px);
+}
+
+.idLink {
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  text-underline-offset: rem(2px);
+
+  @mixin hover {
+    text-decoration-line: underline;
+  }
+}
+
+.id {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+  white-space: nowrap;
+}

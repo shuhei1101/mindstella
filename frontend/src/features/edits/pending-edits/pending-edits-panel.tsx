@@ -1,4 +1,6 @@
 // 保存待ちのパネル（画面設計『保存待ちのパネル.tsx』）。保存待ちの編集を項目ごとに並べ、1 件ずつ取り消し、まとめて保存する
+import { ActionIcon, VisuallyHidden } from "@mantine/core";
+
 import { LeftPanel } from "@/shared/components/left-panel";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
@@ -7,7 +9,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/shared/components/icon";
 import { BlockedNote } from "@/shared/components/blocked-note";
 import { TagList } from "@/shared/components/tag-list";
-import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
 import { toText } from "@/shared/core/format";
@@ -16,6 +17,9 @@ import { type RecordIndex, type Relation, type RelationType, type Tag } from "@/
 import { useCancelEdit, useSaveEdits } from "@/shared/hooks/use-edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
+import { PendingButton } from "@/shared/components/pending-button";
+
+import classes from "./pending-edits-panel.module.css";
 
 const SETTING_LABELS: Record<string, string> = { summary: "題名", description: "説明", links: "関連する場所", history_limit: "保持する回数" };
 
@@ -131,11 +135,11 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
   return (
     <>
     {/* 幅 901px 以上は後ろをグレーアウトし、押すと閉じる（押した操作は後ろの部品へ届けない） */}
-    <div data-scrim aria-hidden="true" className="fixed inset-x-0 top-below-topbar bottom-0 z-20 hidden bg-foreground/40 lg:block" onClick={onClose} />
+    <div data-scrim aria-hidden="true" className={classes.box} onClick={onClose} />
     <LeftPanel
       id="pending-panel"
       aria-label="保存待ちの編集"
-      className="fixed top-below-topbar bottom-0 left-0 z-30 flex w-96 max-w-full flex-col border-r border-border bg-card"
+      className={classes.leftPanel}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
@@ -143,95 +147,95 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
         }
       }}
     >
-      <div className="flex items-center gap-2 border-b border-border-soft p-2">
-        <h2 ref={heading} tabIndex={-1} className="m-0 text-h2 font-semibold">保存待ち</h2>
-        <span className="text-xs text-muted-foreground">{edits.length} 件</span>
-        <Button variant="ghost" size="icon" aria-label="保存待ちの編集を閉じる" className="ml-auto" onClick={onClose}>
+      <div className={classes.box2}>
+        <h2 ref={heading} tabIndex={-1} className={classes.title}>保存待ち</h2>
+        <span className={classes.label}>{edits.length} 件</span>
+        <ActionIcon variant="subtle" aria-label="保存待ちの編集を閉じる" className={classes.actionIcon} onClick={onClose}>
           <Icon name="x" />
-        </Button>
+        </ActionIcon>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-2">
+      <div className={classes.box3}>
         {blockedEdits.length > 0 ? (
-          <div ref={alert} role="alert" tabIndex={-1} className="rounded-control border border-destructive p-2 text-small">
-            <p className="m-0 flex items-center gap-1 font-medium">
-              <Icon name="alert" className="size-4" />
+          <div ref={alert} role="alert" tabIndex={-1} className={classes.box4}>
+            <p className={classes.text}>
+              <Icon name="alert" className={classes.icon} />
               {`${String(blockedEdits.length)} 件の編集を書き込めないため、何も保存していません。`}
             </p>
-            <ul className="my-1">
+            <ul className={classes.list}>
               {blockedEdits.map((edit) => (
                 <li key={edit.id}>
-                  <button type="button" className="cursor-pointer text-left underline" onClick={() => { document.getElementById(`pe-row-${edit.id}`)?.querySelector("button")?.focus(); }}>
+                  <button type="button" className={classes.button} onClick={() => { document.getElementById(`pe-row-${edit.id}`)?.querySelector("button")?.focus(); }}>
                     {nameOf(edit)}
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="m-0">書き込めない編集を取り消してから、もう一度保存してください。</p>
+            <p className={classes.text2}>書き込めない編集を取り消してから、もう一度保存してください。</p>
           </div>
         ) : null}
         {failure?.kind === "refused" ? (
-          <p role="alert" className="flex items-center gap-1 text-small text-destructive">
-            <Icon name="alert" className="size-4" />
+          <p role="alert" className={classes.text3}>
+            <Icon name="alert" className={classes.icon} />
             {`保存できませんでした。${failure.message}`}
           </p>
         ) : null}
         {failure?.kind === "unreachable" ? (
-          <div role="alert" className="rounded-control border border-destructive p-2 text-small">
-            <p className="m-0 flex items-center gap-1 font-medium">
-              <Icon name="offline" className="size-4" />
+          <div role="alert" className={classes.box4}>
+            <p className={classes.text}>
+              <Icon name="offline" className={classes.icon} />
               サーバーにつながらないため、保存できませんでした。
             </p>
-            <p className="m-0">保存待ちの編集は残っています。サーバーを再起動してから、もう一度保存してください。</p>
+            <p className={classes.text2}>保存待ちの編集は残っています。サーバーを再起動してから、もう一度保存してください。</p>
           </div>
         ) : null}
-        {edits.length === 0 ? <p className="text-small text-muted-foreground">保存待ちの編集はありません。</p> : null}
+        {edits.length === 0 ? <p className={classes.text4}>保存待ちの編集はありません。</p> : null}
         {groupEdits(edits).map((group) => {
           const who = describeTarget(group.target, group.edits, index);
           return (
-            <section key={group.target} className="flex flex-col gap-1">
-              <h3 className="m-0">
-                <button type="button" aria-label={`${who.id ?? who.kind}「${who.title}」を開く`} aria-describedby={`pending-ids-${group.target}`} className="flex cursor-pointer items-center gap-1 text-left text-small font-medium" onClick={() => { onOpen(group.target); }}>
-                  <span className="text-xs text-muted-foreground">{who.kind}</span>
-                  {who.id === null ? null : <span className="font-mono text-xs">{who.id}</span>}
+            <section key={group.target} className={classes.section}>
+              <h3 className={classes.text2}>
+                <button type="button" aria-label={`${who.id ?? who.kind}「${who.title}」を開く`} aria-describedby={`pending-ids-${group.target}`} className={classes.button2} onClick={() => { onOpen(group.target); }}>
+                  <span className={classes.label}>{who.kind}</span>
+                  {who.id === null ? null : <span className={classes.label2}>{who.id}</span>}
                   <span>
                     <RecordText text={who.title} mode="marker" lookup={lookup} descriptionId={`pending-ids-${group.target}`} />
                   </span>
                 </button>
               </h3>
-              <ul className="flex flex-col gap-1">
+              <ul className={classes.section}>
                 {group.edits.map((edit) => {
                   const text = rowText(edit);
                   const entry = blockedBy.get(edit.id);
                   return (
-                    <li key={edit.id} id={`pe-row-${edit.id}`} className="flex items-start gap-2 rounded-control border border-border-soft p-1">
-                      <div className="flex min-w-0 flex-1 flex-col text-small">
-                        <span className="inline-flex items-center gap-1">
-                          {edit.op === "item-remove" ? <Icon name="trash" className="size-3" /> : null}
+                    <li key={edit.id} id={`pe-row-${edit.id}`} className={classes.item}>
+                      <div className={classes.box5}>
+                        <span className={classes.label3}>
+                          {edit.op === "item-remove" ? <Icon name="trash" className={classes.icon2} /> : null}
                           {text.what}
                         </span>
                         {text.after === null ? null : (
-                          <span className="flex flex-wrap items-center gap-1 text-xs">
+                          <span className={classes.label4}>
                             {text.before === null ? null : (
                               <>
                                 <del>
-                                  <span className="sr-only">前: </span>
+                                  <VisuallyHidden>前: </VisuallyHidden>
                                   {valueView(text.before)}
                                 </del>
                                 <span aria-hidden="true">→</span>
                               </>
                             )}
                             <ins>
-                              <span className="sr-only">後: </span>
+                              <VisuallyHidden>後: </VisuallyHidden>
                               {valueView(text.after)}
                             </ins>
                           </span>
                         )}
                         {entry === undefined ? null : <BlockedNote blocked={entry} updated={index.byId.get(edit.target)?.item.updated ?? null} onOpen={onOpen} />}
                       </div>
-                      <Button variant="ghost" aria-label={`${who.id ?? who.kind} の${text.what}の編集を取り消す`} pending={cancel.isPending && cancel.variables === edit.id} disabled={flight.running} onClick={() => { flight.run(() => cancel.mutateAsync(edit.id)); }}>
+                      <PendingButton variant="subtle" aria-label={`${who.id ?? who.kind} の${text.what}の編集を取り消す`} pending={cancel.isPending && cancel.variables === edit.id} disabled={flight.running} onClick={() => { flight.run(() => cancel.mutateAsync(edit.id)); }}>
                         <Icon name="undo" />
-                        <span className="max-sm:sr-only">取り消す</span>
-                      </Button>
+                        <span className={classes.label5}>取り消す</span>
+                      </PendingButton>
                     </li>
                   );
                 })}
@@ -240,9 +244,9 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
           );
         })}
       </div>
-      <div className="flex flex-col gap-1 border-t border-border-soft p-2">
-        {edits.length === 0 ? null : <p className="m-0 text-xs text-muted-foreground">{`${String(edits.length)} 件${removals > 0 ? `（うち削除 ${String(removals)} 件）` : ""}をワークスペースに書き込みます`}</p>}
-        <Button
+      <div className={classes.box6}>
+        {edits.length === 0 ? null : <p className={classes.text5}>{`${String(edits.length)} 件${removals > 0 ? `（うち削除 ${String(removals)} 件）` : ""}をワークスペースに書き込みます`}</p>}
+        <PendingButton
           pending={save.isPending}
           disabled={edits.length === 0 || flight.running}
           onClick={() => {
@@ -254,7 +258,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
         >
           <Icon name="save" />
           {label}
-        </Button>
+        </PendingButton>
       </div>
     </LeftPanel>
     </>

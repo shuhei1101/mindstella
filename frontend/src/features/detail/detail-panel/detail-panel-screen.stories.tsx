@@ -11,6 +11,8 @@ import { RECORDS } from "@/testing/msw/handlers";
 import { worker } from "@/testing/msw/browser";
 import { InStoryRouter } from "@/testing/story-router";
 
+import classes from "./detail-panel-screen.stories.module.css";
+
 const DECISIONS = [
   {
     id: "D-7",
@@ -146,7 +148,7 @@ const panelOf = (id: string, sibling?: { position: number; total: number }) => {
 /** 画面の高さに収めた詳細パネル（本文のスクロール領域が縦にスクロールする） */
 const fullHeightOf = (id: string) => {
   const Panel = () => (
-    <div className="flex h-screen justify-end">
+    <div className={classes.box}>
       <TabbedPanel id={id} index={buildIndex(DATA)} />
     </div>
   );
@@ -229,7 +231,6 @@ export const NarrowHeader: Story = {
   parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
-
 
 /** 一覧・表・ボードから開いた検討事項。見出しに、元の画面の今の並びで前後の項目へ移るボタンと位置（2 / 3）を出す */
 export const SiblingNav: Story = { args: { path: "/?tab=decisions&id=D-7", screen: panelOf("D-7", { position: 2, total: 3 }) } };

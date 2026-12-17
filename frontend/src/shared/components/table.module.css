@@ -1,0 +1,223 @@
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: rem(4px);
+  row-gap: rem(6px);
+}
+
+.root {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: rem(12px);
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-start;
+  gap: rem(8px);
+}
+
+.actions {
+  margin-left: auto;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.scroll {
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+}
+
+.headInner {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.sortButton {
+  display: inline-flex;
+  min-height: rem(24px);
+  min-width: rem(24px);
+  cursor: pointer;
+  align-items: center;
+  gap: rem(2px);
+}
+
+.pinButton {
+  display: inline-flex;
+  width: rem(24px);
+  height: rem(24px);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  color: var(--mantine-color-subtle);
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+  }
+}
+
+.pinIcon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.none {
+  color: var(--mantine-color-dimmed);
+}
+
+.titleCell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.titleButton {
+  cursor: pointer;
+  text-align: left;
+  text-underline-offset: rem(2px);
+
+  @mixin hover {
+    text-decoration-line: underline;
+  }
+}
+
+.emptyCell {
+  padding: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.empty {
+  position: sticky;
+  left: 0;
+  padding: rem(16px);
+}
+
+.columnsTitle {
+  margin-bottom: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.columnOption {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  padding-block: rem(2px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* 表: 行の境は薄い線、乗せた行は面を替える */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--mantine-color-thead);
+}
+
+.headCell,
+.cell {
+  padding: rem(4px) rem(8px);
+
+  /* 固定した列は左に貼り付け、境の列に影を付ける */
+  &[data-pinned] {
+    position: sticky;
+  }
+
+  &[data-pinned="edge"] {
+    box-shadow: var(--mantine-shadow-pin-edge);
+  }
+
+  &[data-num] {
+    text-align: right;
+  }
+}
+
+.headCell {
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &[data-pinned] {
+    z-index: 20;
+    background-color: var(--mantine-color-thead);
+  }
+}
+
+/* 並べ替えていない列の矢印は、見出しに乗せたかフォーカスがあるときだけ出す */
+.sortIcon {
+  width: rem(12px);
+  height: rem(12px);
+
+  [aria-sort="none"] & {
+    color: var(--mantine-color-subtle);
+    opacity: 0;
+  }
+
+  @media (hover: hover) {
+    [aria-sort="none"]:hover & {
+      opacity: 1;
+    }
+  }
+
+  [aria-sort="none"]:focus-within & {
+    opacity: 1;
+  }
+}
+
+.row,
+.addedRow {
+  border-bottom: rem(1px) solid var(--mantine-color-border-soft);
+
+  @mixin hover {
+    background-color: var(--mantine-color-row-hover);
+  }
+}
+
+.addedRow {
+  border-bottom-style: dashed;
+}
+
+.row {
+  &[data-withdrawn] {
+    color: var(--mantine-color-dimmed);
+  }
+
+  &[data-selected] {
+    background-color: var(--mantine-color-row-selected);
+
+    @mixin hover {
+      background-color: var(--mantine-color-row-hover);
+    }
+  }
+}
+
+.cell {
+  vertical-align: top;
+
+  &[data-nowrap] {
+    white-space: nowrap;
+  }
+
+  &[data-pinned] {
+    background-color: var(--mantine-color-default);
+
+    [data-selected] > & {
+      background-color: var(--mantine-color-row-selected);
+    }
+  }
+}

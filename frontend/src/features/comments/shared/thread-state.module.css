@@ -1,0 +1,73 @@
+/* 状態の札。色はオープンが状態の色、クローズが薄い文字、レビュー中が本文の色の破線 */
+.state {
+  display: inline-flex;
+  height: rem(20px);
+  flex-shrink: 0;
+  align-items: center;
+  gap: rem(4px);
+  border: rem(1px) solid currentcolor;
+  border-radius: rem(3px);
+  padding-inline: rem(6px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &[data-state="open"] {
+    color: var(--mantine-color-st-open);
+  }
+
+  &[data-state="closed"] {
+    color: var(--mantine-color-dimmed);
+  }
+
+  &[data-state="pending"] {
+    border-style: dashed;
+    color: var(--mantine-color-text);
+  }
+}
+
+.icon {
+  width: rem(11px);
+  height: rem(11px);
+}
+
+.pending {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: rem(3px);
+  border-radius: rem(3px);
+  border-style: dashed;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-dimmed);
+  padding-inline: rem(6px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--mantine-color-text);
+}
+
+.unread {
+  display: inline-flex;
+  height: rem(18px);
+  flex-shrink: 0;
+  align-items: center;
+  gap: rem(4px);
+  border-radius: rem(3px);
+  background-color: var(--mantine-color-mark);
+  padding-inline: rem(6px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--mantine-color-on-mark);
+}
+
+.dot {
+  width: rem(6px);
+  height: rem(6px);
+  border-radius: calc(infinity * 1rem);
+  background-color: currentcolor;
+}

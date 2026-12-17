@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import type { DetailTab } from "@/shared/stores/prefs-store";
 
+import classes from "./detail-supplements.module.css";
+
 type DetailSupplementsProps = {
   /** 見出しの切り替えのボタンで選んでいるタブ */
   tab: DetailTab;
@@ -16,5 +18,5 @@ type DetailSupplementsProps = {
 
 export const DetailSupplements = ({ tab, main, supplements, comments }: DetailSupplementsProps) => {
   const content = { main, related: supplements, comments: comments ?? main }[tab];
-  return <div className="flex flex-col gap-3">{content}</div>;
+  return <div className={classes.supplements}>{content}</div>;
 };

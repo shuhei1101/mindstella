@@ -2,7 +2,8 @@
 import type { KeyboardEvent } from "react";
 
 import { Icon, type IconName } from "@/shared/components/icon";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./selection-comment.module.css";
 
 type SelectionCommentProps = {
   /** 選んだ範囲の最初と最後の矩形（`Range.getClientRects()`） */
@@ -32,19 +33,17 @@ const SEARCH_NAME = "選んだ文字列で検索";
 type PillButtonProps = {
   name: string;
   icon: IconName;
-  side: "above" | "below";
-  tipEnd: boolean;
   onClick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 };
 
-/** 丸いボタン 1 つ。ツールチップは選んだ範囲と反対の側に出す */
-const PillButton = ({ name, icon, side, tipEnd, onClick, onKeyDown }: PillButtonProps) => (
+/** 丸いボタン 1 つ。ツールチップは選んだ範囲と反対の側に出す（向きは並びの data-side・data-tip で決める） */
+const PillButton = ({ name, icon, onClick, onKeyDown }: PillButtonProps) => (
   <button
     type="button"
     aria-label={name}
     data-part="pill"
-    className="group relative grid size-8 cursor-pointer place-items-center rounded-full border border-border bg-card text-foreground shadow-md hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+    className={classes.pill}
     // 押したときに選択が除外されないよう、ポインターを押した既定の動き（選択の解除）を止める
     onPointerDown={(event) => {
       event.preventDefault();
@@ -54,8 +53,8 @@ const PillButton = ({ name, icon, side, tipEnd, onClick, onKeyDown }: PillButton
   >
     <Icon name={icon} />
     {/* ツールチップ。ボタンとの間の空きも外側の要素に含め、ポインターをボタンからツールチップへ動かしてもホバーを保つ */}
-    <span aria-hidden="true" className={cn("absolute hidden group-hover:block group-focus-visible:block", side === "above" ? "bottom-full pb-1" : "top-full pt-1", tipEnd ? "right-0" : "left-0")}>
-      <span data-part="tip" className="block rounded-control bg-popover px-2 py-1 text-small whitespace-nowrap text-popover-foreground shadow-md">
+    <span aria-hidden="true" className={classes.tipBox}>
+      <span data-part="tip" className={classes.tip}>
         {name}
       </span>
     </span>
@@ -81,9 +80,9 @@ export const SelectionComment = ({ anchor, area, onOpen, onSearch, onClose }: Se
     onClose();
   };
   return (
-    <div role="group" aria-label="選んだ箇所の操作" data-side={side} data-tip={tipEnd ? "end" : "start"} className="fixed z-50 flex gap-1" style={{ left: `${String(left)}px`, top: `${String(top)}px` }}>
-      <PillButton name={COMMENT_NAME} icon="comment" side={side} tipEnd={tipEnd} onClick={onOpen} onKeyDown={handleKeyDown} />
-      {onSearch === undefined ? null : <PillButton name={SEARCH_NAME} icon="search" side={side} tipEnd={tipEnd} onClick={onSearch} onKeyDown={handleKeyDown} />}
+    <div role="group" aria-label="選んだ箇所の操作" data-side={side} data-tip={tipEnd ? "end" : "start"} className={classes.group} style={{ left: `${String(left)}px`, top: `${String(top)}px` }}>
+      <PillButton name={COMMENT_NAME} icon="comment" onClick={onOpen} onKeyDown={handleKeyDown} />
+      {onSearch === undefined ? null : <PillButton name={SEARCH_NAME} icon="search" onClick={onSearch} onKeyDown={handleKeyDown} />}
     </div>
   );
 };

@@ -1,0 +1,13 @@
+.box {
+  display: flex;
+  align-items: center;
+  gap: rem(12px);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+}

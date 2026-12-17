@@ -1,8 +1,11 @@
 // 差分のミニマップのストーリー（部品設計『差分のミニマップ.tsx』の状態）
+import { VisuallyHidden } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
 import { DiffMinimap } from "@/shared/components/diff-minimap";
+
+import classes from "./diff-minimap.stories.module.css";
 
 /** ストーリーの引数（本文はストーリーが作る） */
 type Args = { shown: boolean };
@@ -28,14 +31,14 @@ const keyRow = ({ was, now }: { was: string; now: string }): ReactNode => (
   <div key={`${was}-${now}`}>
     <span className="df-kv">
       <del className="df-was">
-        <span className="sr-only">前の値: </span>
+        <VisuallyHidden>前の値: </VisuallyHidden>
         {was}
       </del>
       <span className="df-arrow" aria-hidden="true">
         →
       </span>
       <ins className="df-now">
-        <span className="sr-only">今の値: </span>
+        <VisuallyHidden>今の値: </VisuallyHidden>
         {now}
       </ins>
     </span>
@@ -65,7 +68,7 @@ const KINDS_BODY = [
 
 /** 本文を配置する舞台。部品は見出しと下端の間に配置されるため、高さの決定した縦並びの中に入れる */
 const Stage = ({ body, shown }: Args & { body: ReactNode }) => (
-  <div style={{ display: "flex", flexDirection: "column", width: "min(560px, 100%)", height: "480px", border: "1px solid var(--border)", background: "var(--surface)" }}>
+  <div className={classes.frame}>
     <DiffMinimap shown={shown}>{body}</DiffMinimap>
   </div>
 );

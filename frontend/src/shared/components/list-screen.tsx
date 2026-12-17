@@ -1,4 +1,5 @@
 // 一覧の画面のブロック。表示形式の切り替え・項目の追加・削除した項目のバー・絞り込みのドロワーと、表の状態を持つ
+import { ActionIcon } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefCallback } from "react";
 
@@ -11,7 +12,6 @@ import { Icon } from "@/shared/components/icon";
 import type { PresetSaveProps, PresetSaveResult } from "@/shared/components/preset-save";
 import { RemovedBand } from "@/shared/components/removed-band";
 import { Table, type Row, type TableColumn } from "@/shared/components/table";
-import { Button } from "@/shared/components/ui/button";
 import { ViewSwitch, type View } from "@/shared/components/view-switch";
 import { isChoice, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { removedOf, unreadChangedIds } from "@/shared/core/diff";
@@ -40,6 +40,8 @@ import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-stor
 import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { readPrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useUnreadSetIds } from "@/shared/stores/read-changes-store";
+
+import classes from "./list-screen.module.css";
 
 /** 画面のブロックが中身に引き渡す値 */
 type ListContext = {
@@ -197,9 +199,9 @@ const changedColumns = (index: RecordIndex, unreadSets: readonly string[]): List
 /** 項目追加のボタン（アイコンだけ）。表では列の表示のボタンの左、ほかの見せ方では切り替えの帯の右端に配置する */
 const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: ScreenEdit | null; shown: boolean; className?: string }) =>
   edit === null || !shown ? null : (
-    <Button variant="outline" size="icon" aria-label={`${KIND_SPECS[kind].label}の項目を追加`} title="項目追加" className={className} onClick={edit.onAdd}>
+    <ActionIcon variant="default" aria-label={`${KIND_SPECS[kind].label}の項目を追加`} title="項目追加" className={className} onClick={edit.onAdd}>
       <Icon name="plus" />
-    </Button>
+    </ActionIcon>
   );
 
 export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content }: ListScreenProps) => {
@@ -334,11 +336,11 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
     addValue({ filters, key, value, setFilters, addTag });
   };
   return (
-    <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2 p-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <div ref={listRef} className={classes.screen}>
+      <div className={classes.toolbar}>
         {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
         <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
-        <AddItemButton kind={kind} edit={edit} shown={view !== "table"} className="ml-auto" />
+        <AddItemButton kind={kind} edit={edit} shown={view !== "table"} className={classes.addItemButton} />
       </div>
       {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />

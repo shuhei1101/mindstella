@@ -1,0 +1,262 @@
+/* 絞り込みのドロワー: トップバーの下から画面の下端まで、左に幅 420px で出す。狭い幅では窓の幅いっぱい */
+.drawer {
+  position: fixed;
+  top: var(--topbar-height, 0);
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  width: rem(420px);
+  max-width: 100%;
+  flex-direction: column;
+  border-right: rem(1px) solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+
+  &[data-narrow] {
+    width: 100%;
+  }
+}
+
+/* プリセットのボタン: 該当が 0 件のプリセットは破線、当てたプリセットはマーカーの色の薄い面 */
+.preset {
+  display: flex;
+  height: rem(32px);
+  align-items: center;
+  gap: rem(6px);
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default);
+  padding-inline: rem(10px);
+  font-size: var(--mantine-font-size-sm);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark);
+  }
+
+  &[data-empty] {
+    border-style: dashed;
+    color: var(--mantine-color-dimmed);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--mantine-color-mark-line);
+    background-color: var(--mantine-color-mark-weak);
+    font-weight: 500;
+
+    @mixin hover {
+      background-color: var(--mantine-color-mark-weak);
+    }
+  }
+}
+
+/* 切り替えの選択肢（中のラジオボタンは読み上げだけに出す）: 選んだ選択肢はマーカーの色の薄い面、選べない選択肢は薄い文字 */
+.choice {
+  display: flex;
+  height: rem(28px);
+  cursor: pointer;
+  align-items: center;
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &:has(:focus-visible) {
+    outline: rem(2px) solid var(--mantine-color-mark);
+  }
+
+  &:has(:checked) {
+    background-color: var(--mantine-color-mark-weak);
+    font-weight: 500;
+
+    @mixin hover {
+      background-color: var(--mantine-color-mark-weak);
+    }
+  }
+
+  &:has(:disabled) {
+    cursor: not-allowed;
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+/* 条件の値の行: 該当が 0 件の値は控えめな文字 */
+.value {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  padding-block: rem(2px);
+  font-size: var(--mantine-font-size-sm);
+
+  &[data-empty] {
+    color: var(--mantine-color-subtle);
+  }
+}
+
+.valueCount {
+  flex: none;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  color: var(--mantine-color-dimmed);
+
+  [data-empty] > & {
+    color: var(--mantine-color-subtle);
+  }
+}
+
+.scrim {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--topbar-height, 0);
+  bottom: 0;
+  z-index: 20;
+  background-color: color-mix(in oklab, var(--mantine-color-text) 40%, transparent);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding: rem(8px);
+}
+
+.title {
+  font-weight: 500;
+}
+
+.total {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.pushRight {
+  margin-left: auto;
+}
+
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: rem(8px);
+}
+
+.fieldset {
+  margin-bottom: rem(8px);
+}
+
+.legend {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.presets {
+  margin-top: rem(4px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(4px);
+}
+
+.countNote {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.count {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.textField {
+  margin-top: rem(4px);
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.textLabel {
+  width: rem(96px);
+  flex: none;
+}
+
+.legend2 {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.fieldset2 {
+  margin-top: rem(4px);
+  display: inline-flex;
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+  padding: rem(2px);
+}
+
+.srOnly {
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  position: absolute;
+  overflow: hidden;
+}
+
+.fieldset3 {
+  margin-top: rem(4px);
+  margin-left: rem(4px);
+  display: inline-flex;
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+  padding: rem(2px);
+}
+
+.expr {
+  margin-top: rem(4px);
+}
+
+.changeDot {
+  display: inline-block;
+  width: rem(8px);
+  height: rem(8px);
+  flex: none;
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-topbar-unread);
+}
+
+.valueText {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: break-word;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  border-top-style: solid;
+  border-top-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding: rem(8px);
+}

@@ -1,0 +1,56 @@
+.panel {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  width: rem(640px);
+  flex: none;
+  flex-direction: column;
+  border-left-style: solid;
+  border-left-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    width: 100%;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding: rem(8px);
+}
+
+.title {
+  margin: 0;
+  flex: 1;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.error {
+  margin-inline: rem(12px);
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-error);
+}
+
+.icon {
+  width: rem(16px);
+  height: rem(16px);
+}

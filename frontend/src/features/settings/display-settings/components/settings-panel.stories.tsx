@@ -5,6 +5,8 @@ import { fn } from "storybook/test";
 import { SettingsPanel } from "@/features/settings/display-settings/components/settings-panel";
 import { KIND_KEYS } from "@/shared/core/kinds";
 
+import classes from "./settings-panel.stories.module.css";
+
 const meta = {
   title: "Settings/SettingsPanel",
   component: SettingsPanel,
@@ -13,7 +15,7 @@ const meta = {
   decorators: [
     (Story) => (
       <section>
-        <h2 className="m-0 text-body font-medium">表示の設定</h2>
+        <h2 className={classes.title}>表示の設定</h2>
         <Story />
       </section>
     ),

@@ -1,0 +1,65 @@
+/* セッションの状態のバー: トップバーの下に幅いっぱいで出す。閉じるボタンを持つバーは右の余白を詰める */
+.bar {
+  display: flex;
+  align-items: flex-start;
+  gap: rem(10px);
+  border-bottom: rem(1px) solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+  padding: rem(10px) rem(20px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    padding-inline: rem(10px);
+  }
+
+  &[data-closable] {
+    padding-right: rem(4px);
+  }
+}
+
+.heading {
+  margin-bottom: rem(2px);
+  display: block;
+}
+
+.note {
+  display: block;
+  color: var(--mantine-color-dimmed);
+}
+
+.button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.alertIcon,
+.lockIcon,
+.progressIcon {
+  margin-top: rem(2px);
+  flex: none;
+}
+
+.alertIcon {
+  color: var(--mantine-color-st-review);
+}
+
+.lockIcon {
+  color: var(--mantine-color-dimmed);
+}
+
+/* 処理中の回るマーカー */
+.spin,
+.progressIcon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.close {
+  flex: none;
+}

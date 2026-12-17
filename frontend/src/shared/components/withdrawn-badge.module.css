@@ -1,0 +1,21 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(2px);
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  color: var(--mantine-color-dimmed);
+
+  &[data-large] {
+    font-size: var(--mantine-font-size-sm);
+    line-height: inherit;
+  }
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}

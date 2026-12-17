@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ItemDates } from "@/shared/components/item-dates";
 
+import classes from "./item-dates.stories.module.css";
+
 /** 去年の日時の見え方を確認するときの今日 */
 const FIXED_NOW = "2026-11-24T03:00:00+00:00";
 
@@ -12,7 +14,7 @@ const meta = {
   args: { created: "2026-11-02T01:15:00+00:00", updated: "2026-11-20T09:40:00+00:00" },
   decorators: [
     (Story) => (
-      <div className="w-64">
+      <div className={classes.box}>
         <Story />
       </div>
     ),
@@ -33,7 +35,7 @@ export const NotUpdated: Story = { args: { updated: "2026-11-02T01:15:00+00:00" 
 export const Narrow: Story = {
   decorators: [
     (Story) => (
-      <div className="w-60">
+      <div className={classes.box2}>
         <Story />
       </div>
     ),

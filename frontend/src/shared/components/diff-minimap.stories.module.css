@@ -1,0 +1,7 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  width: min(rem(560px), 100%);
+  height: rem(480px);
+  border: rem(1px) solid var(--mantine-color-default-border);
+}

@@ -10,6 +10,8 @@ import { statusesOf } from "@/shared/core/kinds";
 import { docFormatOf, type ExternalDoc, type ExternalDocState, type Item, type RecordIndex } from "@/shared/core/records";
 import { useRecords } from "@/shared/hooks/use-records";
 
+import classes from "./docs-screen.module.css";
+
 const VIEWS = [
   { key: "cards", label: "カード" },
   { key: "board", label: "ボード" },
@@ -38,7 +40,7 @@ const docColumns = (index: RecordIndex): TableColumn[] => {
       },
       cell: (row) => {
         const format = formatOf(row);
-        return format === null ? <span className="text-muted-foreground">{NO_VALUE_MARK}</span> : <BodyFormatBadge format={format} />;
+        return format === null ? <span className={classes.none}>{NO_VALUE_MARK}</span> : <BodyFormatBadge format={format} />;
       },
     },
     {
@@ -51,7 +53,7 @@ const docColumns = (index: RecordIndex): TableColumn[] => {
       },
       cell: (row) => {
         const external = row["external"] as ExternalDoc | undefined;
-        return external === undefined ? <span className="text-muted-foreground">{NO_VALUE_MARK}</span> : <ExternalDocBadge external={external} />;
+        return external === undefined ? <span className={classes.none}>{NO_VALUE_MARK}</span> : <ExternalDocBadge external={external} />;
       },
     },
     common.tags,
@@ -89,11 +91,11 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => {
       }
       const adds = edit?.adds ?? [];
       return shown.length === 0 && adds.length === 0 ? (
-        <p className="text-small text-muted-foreground">該当する資料はありません。別の条件を試してください。</p>
+        <p className={classes.empty}>該当する資料はありません。別の条件を試してください。</p>
       ) : (
         // カードの列の数は、詳細パネルで狭くなる領域の幅で切り替える
-        <div className="@container flex min-h-0 flex-1 flex-col">
-        <div ref={scrollRef} className="grid grid-cols-3 gap-3 overflow-auto @max-7xl:grid-cols-2 @max-3xl:grid-cols-1">
+        <div className={classes.cardsArea}>
+        <div ref={scrollRef} className={classes.cards}>
           {adds.map((item) => (
             <AddedCard key={item.id} item={item} mark={edit?.marks[item.id] ?? "pending"} onOpen={onOpenAdded} />
           ))}

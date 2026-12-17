@@ -1,0 +1,118 @@
+/* 変更履歴: 見出しの行・未読の行・時点の一覧 */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: rem(1px) solid var(--mantine-color-border-soft);
+  padding: rem(12px);
+}
+
+.title {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 500;
+}
+
+.name {
+  display: block;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  overflow-wrap: break-word;
+
+  &[data-unread] {
+    font-weight: 600;
+  }
+}
+
+.unreadBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: rem(8px);
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding-inline: rem(12px);
+  padding-block: rem(8px);
+}
+
+.unreadCount {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.points {
+  max-height: rem(384px);
+  overflow: auto;
+  padding: rem(4px);
+}
+
+.point {
+  display: flex;
+  width: 100%;
+  cursor: pointer;
+  align-items: center;
+  gap: rem(8px);
+  border-radius: var(--mantine-radius-sm);
+  padding: rem(8px);
+  text-align: left;
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.check {
+  width: rem(16px);
+  flex: none;
+}
+
+.body {
+  min-width: 0;
+  flex: 1;
+}
+
+.unreadMark {
+  margin-right: rem(6px);
+  display: inline-block;
+  width: rem(8px);
+  height: rem(8px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-topbar-unread);
+  vertical-align: middle;
+}
+
+.external {
+  margin-left: rem(4px);
+  display: inline-flex;
+  height: rem(20px);
+  align-items: center;
+  border-radius: .25rem;
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  padding-inline: rem(6px);
+  vertical-align: middle;
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+
+.sub {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.count {
+  flex: none;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}

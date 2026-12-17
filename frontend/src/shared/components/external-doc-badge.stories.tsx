@@ -4,6 +4,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ExternalDocBadge } from "@/shared/components/external-doc-badge";
 import { WithdrawnBadge } from "@/shared/components/withdrawn-badge";
 
+import classes from "./external-doc-badge.stories.module.css";
+
 const meta = {
   title: "Shared/ExternalDocBadge",
   component: ExternalDocBadge,
@@ -24,7 +26,7 @@ export const Large: Story = { args: { large: true } };
 export const LongText: Story = {
   args: { external: { source: "aituber-characters-and-scripts", ref: "feature/script-writing-rules-for-long-stream", path: "content/scripts/2026/12/opening-greeting-and-comment-pickup.mark.md" } },
   render: (args) => (
-    <div className="w-60">
+    <div className={classes.box}>
       <ExternalDocBadge {...args} />
     </div>
   ),
@@ -34,7 +36,7 @@ export const LongText: Story = {
 export const Wrapped: Story = {
   args: { ...LongText.args, large: true, wrap: true },
   render: (args) => (
-    <div className="w-60">
+    <div className={classes.box}>
       <ExternalDocBadge {...args} />
     </div>
   ),
@@ -43,7 +45,7 @@ export const Wrapped: Story = {
 /** 取り下げの札と並べ、「外部」の文字と枠で見分けられることを見せる */
 export const BesideOtherBadges: Story = {
   render: (args) => (
-    <div className="flex items-center gap-3">
+    <div className={classes.box2}>
       <ExternalDocBadge {...args} />
       <WithdrawnBadge />
     </div>

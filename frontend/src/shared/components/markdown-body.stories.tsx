@@ -9,6 +9,8 @@ import { loadLibrary } from "@/shared/adapters/libraries";
 import { renderDiagrams } from "@/shared/core/body-links";
 import { BODY_VIEW_DEFAULT } from "@/shared/core/markdown-decorate";
 
+import classes from "./markdown-body.stories.module.css";
+
 /** ストーリーの引数 */
 type Args = MarkdownBodyProps;
 
@@ -114,7 +116,7 @@ const meta = {
   title: "Shared/MarkdownBody",
   component: MarkdownBody,
   render: (props: Args) => (
-    <div style={{ width: "min(720px, 100%)" }}>
+    <div className={classes.wide}>
       <MarkdownBody {...props} />
     </div>
   ),
@@ -325,7 +327,7 @@ export const DiffUnchanged: Story = { args: { source: DIFF_AFTER, base: DIFF_AFT
 export const WideTableInNarrowPane: Story = {
   args: { source: tableSource(12) },
   render: (props: Args) => (
-    <div data-part="narrow-pane" style={{ width: "320px" }} className="min-w-0 border border-border">
+    <div data-part="narrow-pane" className={classes.narrowPane}>
       <MarkdownBody {...props} />
     </div>
   ),
@@ -478,11 +480,11 @@ const LONG_SOURCE = Array.from({ length: 12 }, (_, index) => `## 見出し ${Str
 export const SideTocLongBody: Story = {
   args: { source: LONG_SOURCE, sideToc: true },
   render: (props: Args) => (
-    <div style={{ display: "flex", flexDirection: "column", height: "480px", maxWidth: "720px" }} className="border border-border">
-      <div data-part="scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
+    <div className={`${classes.box} ${classes.column}`}>
+      <div data-part="scroll" className={classes.scroll}>
         <MarkdownBody {...props} />
       </div>
-      <button type="button" data-part="bottom-button" style={{ flex: "none", height: "40px" }}>
+      <button type="button" data-part="bottom-button" className={classes.bottomButton}>
         下端のボタン
       </button>
     </div>

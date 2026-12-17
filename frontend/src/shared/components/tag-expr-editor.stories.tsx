@@ -5,6 +5,8 @@ import { useState } from "react";
 import { TagExprEditor, type TagChoice } from "@/shared/components/tag-expr-editor";
 import type { PresetFilter } from "@/shared/core/presets";
 
+import classes from "./tag-expr-editor.stories.module.css";
+
 const TAGS: TagChoice[] = [
   { value: "画面", count: 3 },
   { value: "廃止", count: 1 },
@@ -15,7 +17,7 @@ const TAGS: TagChoice[] = [
 const Editable = ({ initial }: { initial: PresetFilter }) => {
   const [expr, setExpr] = useState(initial);
   return (
-    <div className="w-96 max-w-full">
+    <div className={classes.box}>
       <TagExprEditor expr={expr} tags={TAGS} onChange={setExpr} />
     </div>
   );
@@ -43,7 +45,7 @@ const Many = () => {
   const tags: TagChoice[] = Array.from({ length: 50 }, (_, index) => ({ value: `タグ${String(index + 1)}`, count: index % 7 }));
   const [expr, setExpr] = useState<PresetFilter>({ and: [{ field: "tags", op: "eq", values: ["タグ3", "タグ12"], match: "all" }, { field: "tags", op: "ne", values: ["タグ40"] }] });
   return (
-    <div className="w-96 max-w-full">
+    <div className={classes.box}>
       <TagExprEditor expr={expr} tags={tags} onChange={setExpr} />
     </div>
   );

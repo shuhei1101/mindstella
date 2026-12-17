@@ -1,0 +1,4 @@
+.scroller {
+  height: rem(240px);
+  overflow-y: auto;
+}

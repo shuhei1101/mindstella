@@ -1,4 +1,5 @@
 // 詳細のコメント。詳細パネル・詳細の全画面の下端のコメントの入力と本文の選択から出す選んだ箇所のコメントの起点（DetailComments）と、本文の中のレビュー中のコメントの一覧（並びの切り替え・修正・削除・元に戻す・続きを表示。DetailReviewComments）を描く
+import { ActionIcon, Button } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -8,7 +9,6 @@ import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import { SelectionComment } from "@/shared/components/selection-comment";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";
-import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { SEARCH_SELECTION_ACTION, type MdmarkCommentQuote, type MdmarkSelectionActionDetail } from "@/shared/adapters/mdmark-elements";
 import { selectionLocation, VALUE_KEY_ATTR } from "@/shared/core/body-links";
@@ -22,6 +22,9 @@ import { voiceEditingOf } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { targetLabel } from "@/shared/core/edits";
+import { PendingButton } from "@/shared/components/pending-button";
+
+import classes from "./detail-comments.module.css";
 
 type DetailCommentsProps = {
   /** 開いている項目の ID */
@@ -186,7 +189,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
     },
   });
   return (
-    <div ref={host} className="grid gap-2 bg-card">
+    <div ref={host} className={classes.comments}>
       <SendForm
         formRef={sendForm}
         target={id}
@@ -298,49 +301,49 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
     },
   });
   return (
-    <div ref={host} data-review-comments="" className="grid gap-2">
+    <div ref={host} data-review-comments="" className={classes.review}>
       {shown.length === 0 ? (
-        <section className="grid gap-2 border-t border-border pt-2">
-          <h3 className="m-0 text-small font-medium">レビュー中のコメント</h3>
-          <p className="m-0 text-small text-muted-foreground">レビュー中のコメントはありません。</p>
+        <section className={classes.section}>
+          <h3 className={classes.heading}>レビュー中のコメント</h3>
+          <p className={classes.empty}>レビュー中のコメントはありません。</p>
         </section>
       ) : (
-        <section className="grid gap-2 border-t border-border pt-2">
-          <div className="flex items-center gap-2">
-            <h3 className="m-0 flex-1 text-small font-medium">レビュー中のコメント</h3>
+        <section className={classes.section}>
+          <div className={classes.reviewHead}>
+            <h3 className={classes.heading2}>レビュー中のコメント</h3>
             {shown.length >= 2 ? (
-              <Button variant="ghost" aria-label={`コメントの並び: ${order === "newest" ? "新しい順" : "古い順"}`} onClick={() => { writePrefs({ reviewOrder: order === "newest" ? "oldest" : null }); }}>
+              <Button variant="subtle" aria-label={`コメントの並び: ${order === "newest" ? "新しい順" : "古い順"}`} onClick={() => { writePrefs({ reviewOrder: order === "newest" ? "oldest" : null }); }}>
                 {order === "newest" ? "新しい順" : "古い順"}
                 <Icon name="updown" />
               </Button>
             ) : null}
           </div>
-          <ul className="m-0 grid list-none gap-2 p-0">
+          <ul className={classes.list}>
             {shown.map((item) => {
               const label = reviewLabel(item);
               if ("gone" in item) {
                 return (
-                  <li key={item.id} className="flex items-center gap-2 text-small">
-                    <span role="status" className="flex-1">コメントを削除しました。</span>
-                    <Button variant="ghost" data-focus={`undo:${item.id}`} pending={add.isPending && add.variables.id === item.id} disabled={flight.running} onClick={() => { flight.run(() => add.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, body: item.body }, { onSuccess: () => { focusAfter(() => { setRemoved((current) => current.filter((one) => one.id !== item.id)); }, `[data-focus="edit:${item.id}"]`); } })); }}>
+                  <li key={item.id} className={classes.item}>
+                    <span role="status" className={classes.label}>コメントを削除しました。</span>
+                    <PendingButton variant="subtle" data-focus={`undo:${item.id}`} pending={add.isPending && add.variables.id === item.id} disabled={flight.running} onClick={() => { flight.run(() => add.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, body: item.body }, { onSuccess: () => { focusAfter(() => { setRemoved((current) => current.filter((one) => one.id !== item.id)); }, `[data-focus="edit:${item.id}"]`); } })); }}>
                       <Icon name="undo" />
                       元に戻す
-                    </Button>
+                    </PendingButton>
                   </li>
                 );
               }
               return (
-                <li key={item.id} data-comment={item.id} className="grid gap-1 rounded-card border border-dashed border-border p-2">
-                  <div className="flex items-center gap-1 text-small">
-                    <span className="flex-1">{item.loc === null ? "" : locationLabel(item.loc)}</span>
+                <li key={item.id} data-comment={item.id} className={classes.item2}>
+                  <div className={classes.itemHead}>
+                    <span className={classes.label}>{item.loc === null ? "" : locationLabel(item.loc)}</span>
                     {editing?.id === item.id ? null : (
                       <>
-                        <Button variant="ghost" size="icon" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter(() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }, `[data-comment="${item.id}"] textarea`); }}>
+                        <ActionIcon variant="subtle" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter(() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }, `[data-comment="${item.id}"] textarea`); }}>
                           <Icon name="edit" />
-                        </Button>
-                        <Button variant="ghost" size="icon" aria-label={`${label}を削除`} title="削除" pending={remove.isPending && remove.variables === item.id} disabled={flight.running} onClick={() => { flight.run(() => remove.mutateAsync(item.id, { onSuccess: () => { flushSync(() => { setRemoved((current) => [...current, item]); }); } }), () => { host.current?.querySelector<HTMLElement>(`[data-focus="undo:${item.id}"]`)?.focus(); }); }}>
+                        </ActionIcon>
+                        <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} title="削除" pending={remove.isPending && remove.variables === item.id} disabled={flight.running} onClick={() => { flight.run(() => remove.mutateAsync(item.id, { onSuccess: () => { flushSync(() => { setRemoved((current) => [...current, item]); }); } }), () => { host.current?.querySelector<HTMLElement>(`[data-focus="undo:${item.id}"]`)?.focus(); }); }}>
                           <Icon name="trash" />
-                        </Button>
+                        </PendingButton>
                       </>
                     )}
                   </div>
@@ -379,7 +382,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       {(content, toggle) => (
                         <>
                           {content}
-                          {toggle === null ? null : <div className="flex">{toggle}</div>}
+                          {toggle === null ? null : <div className={classes.moreRow}>{toggle}</div>}
                         </>
                       )}
                     </ReviewBodyFold>

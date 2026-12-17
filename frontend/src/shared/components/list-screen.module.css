@@ -1,0 +1,19 @@
+.screen {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: rem(8px);
+  padding: rem(12px);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(8px);
+}
+
+.addItemButton {
+  margin-left: auto;
+}

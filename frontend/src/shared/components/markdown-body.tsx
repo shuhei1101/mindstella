@@ -8,6 +8,8 @@ import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { decorateMarkdown, BODY_VIEW_DEFAULT, type BodyView } from "@/shared/core/markdown-decorate";
 import { includesQuery } from "@/shared/hooks/preview-queries";
 
+import classes from "./markdown-body.module.css";
+
 /** 原文の差分の取り出し元に引き渡す文書の ID */
 const DIFF_DOC_ID = "body";
 
@@ -82,8 +84,8 @@ const RenderedMarkdownBody = ({
   if (status === "failed") {
     return (
       <div>
-        <p className="text-small text-muted-foreground">mdmark を読み込めないため、本文を原文のまま出しています。</p>
-        <pre className="whitespace-pre-wrap">{source}</pre>
+        <p className={classes.fallbackNote}>mdmark を読み込めないため、本文を原文のまま出しています。</p>
+        <pre className={classes.fallbackSource}>{source}</pre>
       </div>
     );
   }

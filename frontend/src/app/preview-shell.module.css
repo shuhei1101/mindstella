@@ -1,0 +1,105 @@
+.loadError {
+  margin: rem(16px);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default);
+  padding-inline: rem(26px);
+  padding-block: rem(24px);
+}
+
+.loadErrorTitle {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.loadErrorList {
+  margin-top: rem(10px);
+  margin-bottom: 0;
+  display: grid;
+  gap: rem(4px);
+  padding-left: rem(20px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.main {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.heading {
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  position: absolute;
+  overflow: hidden;
+  font-size: 1.25rem;
+}
+
+.shell {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.errorMain {
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.status {
+  position: fixed;
+  bottom: rem(16px);
+  left: 50%;
+  z-index: 40;
+  margin: 0;
+  display: flex;
+  translate: calc(calc(1 / 2 * 100%) * -1) 0;
+  align-items: center;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-primary-color-filled);
+  padding-inline: rem(12px);
+  padding-block: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-primary-color-contrast);
+}
+
+.icon {
+  width: rem(16px);
+  height: rem(16px);
+}
+
+.alert {
+  position: fixed;
+  bottom: rem(16px);
+  left: 50%;
+  z-index: 40;
+  margin: 0;
+  display: flex;
+  translate: calc(calc(1 / 2 * 100%) * -1) 0;
+  align-items: center;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-error);
+  padding-inline: rem(12px);
+  padding-block: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-error-contrast);
+}

@@ -1,0 +1,110 @@
+/* ボードのカードの中身（枠・選択中の表示・押下は `<mdmark-view>` のカードが持つ） */
+.card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: rem(4px);
+  text-align: left;
+
+  &[data-removing] {
+    opacity: 0.6;
+  }
+
+  &[data-starred] {
+    padding-right: rem(32px);
+  }
+}
+
+.unavailable {
+  padding-inline: rem(12px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.view {
+  --mdmark-view-column-width: rem(290px);
+
+  min-height: 0;
+  flex: 1;
+  padding-inline: rem(12px);
+  padding-bottom: rem(8px);
+}
+
+.addedTitle {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.added {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: rem(4px);
+  text-align: left;
+}
+
+.addedButton {
+  display: flex;
+  width: 100%;
+  cursor: pointer;
+  flex-direction: column;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  border-style: dashed;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-mark-line);
+  background-color: var(--mantine-color-default);
+  padding: rem(8px);
+  text-align: left;
+
+  @mixin hover {
+    background-color: var(--mantine-color-row-hover);
+  }
+}
+
+.favorite {
+  position: absolute;
+  top: rem(-2px);
+  right: rem(-2px);
+}
+
+.title {
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.id {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.link {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: rem(4px);
+  row-gap: rem(6px);
+}
+
+.marks {
+  display: flex;
+  justify-content: flex-end;
+  gap: rem(4px);
+}

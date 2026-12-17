@@ -6,6 +6,8 @@ import { fn } from "storybook/test";
 import { OptionList, type OptionChoice } from "@/features/detail/detail-panel/components/option-list";
 import type { Option } from "@/shared/core/records";
 
+import classes from "./option-list.stories.module.css";
+
 const OPTION_A: Option = { key: "A", content: "セルの番地で指す", pros: "書き方が短い", cons: "行を足すと参照が壊れる" };
 const OPTION_B: Option = { key: "B", content: "列の名前で指す", pros: "行を足しても参照が壊れない", cons: "名前を付ける手間がかかる", recommended: true, reason: "参照は壊れず、計算式は読める名前で記載できるため" };
 const OPTIONS: Option[] = [OPTION_A, OPTION_B];
@@ -14,7 +16,7 @@ const OPTIONS: Option[] = [OPTION_A, OPTION_B];
 const Interactive = ({ initial, options = OPTIONS, previous = null, choosableKeys }: { initial: OptionChoice | null; options?: Option[]; previous?: Option[] | null; choosableKeys?: ReadonlySet<string> }) => {
   const [choice, setChoice] = useState<OptionChoice | null>(initial);
   return (
-    <div className="max-w-xl p-4">
+    <div className={classes.box}>
       <OptionList options={options} previous={previous} choice={choice} onChoose={setChoice} onCancelChoice={() => setChoice(null)} {...(choosableKeys === undefined ? {} : { choosableKeys })} />
     </div>
   );
@@ -62,7 +64,7 @@ export const InDiffRemovedLater: Story = {
 /** 決定済み（AI が採用した）。選ぶ操作を出さない */
 export const Decided: Story = {
   render: () => (
-    <div className="max-w-xl p-4">
+    <div className={classes.box}>
       <OptionList options={[{ ...OPTION_A, adopted: false }, { ...OPTION_B, adopted: true }]} previous={null} />
     </div>
   ),

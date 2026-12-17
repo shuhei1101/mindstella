@@ -1,0 +1,39 @@
+.section {
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
+  padding: rem(16px);
+  color: var(--mantine-color-text);
+
+  :where(&>:not(:last-child)) {
+    margin-block-start: calc(rem(8px) * 0);
+    margin-block-end: calc(rem(8px) * calc(1 - 0));
+  }
+}
+
+.title {
+  font-size: 1.5rem;
+  line-height: calc(2 / 1.5);
+  font-weight: 700;
+}
+
+.text {
+  font-size: var(--mantine-font-size-md);
+}
+
+.text2 {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.text3 {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.text4 {
+  font-size: 2.25rem;
+  line-height: calc(2.5 / 2.25);
+  font-weight: 700;
+}

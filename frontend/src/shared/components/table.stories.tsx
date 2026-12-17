@@ -7,6 +7,8 @@ import { commonColumns, favoriteColumn } from "@/shared/components/list-columns"
 import { Table, type Row, type TableColumn } from "@/shared/components/table";
 import { sampleRecordLookup } from "@/testing/record-lookup";
 
+import classes from "./table.stories.module.css";
+
 /** 確信度の並び（並べ替え・絞り込みの値の順） */
 const CONFIDENCE_ORDER = ["高", "中", "低"];
 
@@ -20,7 +22,7 @@ const columns: TableColumn[] = [
     label: "状態",
     filterable: true,
     cell: (row) => (
-      <span className="inline-flex items-center gap-1">
+      <span className={classes.label}>
         <StatusMark status={String(row["status"])} />
         {String(row["status"])}
       </span>

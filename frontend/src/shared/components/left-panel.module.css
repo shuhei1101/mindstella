@@ -1,0 +1,6 @@
+/* 最後に操作したのが左のパネルなら、詳細パネル（後ろのとき z-index 30）より前に出す。使用する側のクラスより強くする */
+.panel[data-front] {
+  @mixin larger-than $mantine-breakpoint-lg {
+    z-index: 35;
+  }
+}

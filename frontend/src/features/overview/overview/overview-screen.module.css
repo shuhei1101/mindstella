@@ -1,0 +1,57 @@
+.header {
+  padding-top: rem(12px);
+  padding-bottom: rem(28px);
+}
+
+.description {
+  margin: 0;
+  margin-bottom: rem(8px);
+  max-width: 46em;
+  font-size: var(--mantine-font-size-lg);
+  line-height: 1.625;
+  color: var(--mantine-color-dimmed);
+}
+
+.title {
+  margin: 0;
+  margin-top: rem(6px);
+  font-size: 2.5rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -.025em;
+
+  @container (width < 48rem) {
+    font-size: 1.75rem;
+  }
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: rem(16px);
+
+  @container (width < 48rem) {
+    grid-template-columns: repeat(1,minmax(0,1fr));
+  }
+}
+
+.main {
+  container-type: inline-size;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: rem(28px);
+  padding-bottom: rem(64px);
+}
+
+.tiles {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 82.5rem;
+  padding-inline: rem(32px);
+
+  @container (width < 48rem) {
+    padding-inline: rem(16px);
+  }
+}

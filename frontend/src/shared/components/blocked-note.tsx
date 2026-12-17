@@ -3,6 +3,8 @@ import { Icon } from "@/shared/components/icon";
 import type { BlockedEdit } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 
+import classes from "./blocked-note.module.css";
+
 type BlockedNoteProps = { blocked: BlockedEdit; updated: string | null; onOpen?: (id: string) => void };
 
 export const BlockedNote = ({ blocked, updated, onOpen }: BlockedNoteProps) => {
@@ -13,11 +15,11 @@ export const BlockedNote = ({ blocked, updated, onOpen }: BlockedNoteProps) => {
       <>
         {blocked.refs.map((ref) =>
           onOpen === undefined ? (
-            <span key={ref} className="mr-1 font-mono">
+            <span key={ref} className={classes.ref}>
               {ref}
             </span>
           ) : (
-            <button key={ref} type="button" className="mr-1 cursor-pointer font-mono underline" onClick={() => { onOpen(ref); }}>
+            <button key={ref} type="button" className={classes.refButton} onClick={() => { onOpen(ref); }}>
               {ref}
             </button>
           ),
@@ -27,8 +29,8 @@ export const BlockedNote = ({ blocked, updated, onOpen }: BlockedNoteProps) => {
     );
   };
   return (
-    <p className="m-0 flex items-start gap-1 text-small text-destructive">
-      <Icon name="alert" className="size-4 flex-none" />
+    <p className={classes.note}>
+      <Icon name="alert" className={classes.icon} />
       <span>{body()}</span>
     </p>
   );

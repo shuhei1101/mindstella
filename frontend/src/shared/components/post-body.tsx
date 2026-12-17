@@ -9,7 +9,8 @@ import { buttonizeItemIds, linkChangeSets, linkThreadIds, type LookupTitle } fro
 import type { RecordIndex } from "@/shared/core/records";
 import { attachTermTips } from "@/shared/core/term-tips";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./post-body.module.css";
 
 type PostBodyProps = {
   body: string;
@@ -55,19 +56,19 @@ export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index =
   // 読み込めない・読み込み中は文字のまま改行を保って出す
   if (status !== "ready") {
     return (
-      <p id={id} data-part="body" className={cn("m-0 wrap-anywhere whitespace-pre-wrap", className)}>
+      <p id={id} data-part="body" className={`${classes.text} ${className ?? ""}`}>
         {body}
       </p>
     );
   }
-  return <div id={id} ref={host} data-part="body" className={cn("min-w-0", className)} />;
+  return <div id={id} ref={host} data-part="body" className={`${classes.rendered} ${className ?? ""}`} />;
 };
 
 /** 表を、幅に収まらないときにその中だけ横にスクロールする入れ物で包む */
 const wrapTables = (root: HTMLElement): void => {
   for (const table of root.querySelectorAll("table")) {
     const scroller = document.createElement("div");
-    scroller.className = "post-table-scroll max-w-full overflow-x-auto";
+    scroller.className = `post-table-scroll ${classes.tableScroll}`;
     table.replaceWith(scroller);
     scroller.append(table);
   }

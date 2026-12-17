@@ -1,0 +1,311 @@
+.icon {
+  color: var(--mantine-color-mark);
+}
+
+.icon2 {
+  color: var(--mantine-color-st-review);
+}
+
+.recordingDot {
+  margin-top: rem(4px);
+  width: rem(10px);
+  height: rem(10px);
+  flex-shrink: 0;
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-st-review);
+}
+
+.elapsed {
+  font-family: var(--mantine-font-family-monospace);
+  color: var(--mantine-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon3 {
+  animation: spin 1s linear infinite;
+}
+
+.canvas {
+  block-size: calc(1lh + rem(2px));
+  inline-size: 100%;
+}
+
+.voiceButtons {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: rem(8px);
+}
+
+.srOnly {
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  position: absolute;
+  overflow: hidden;
+}
+
+.failure {
+  display: grid;
+  gap: rem(4px);
+}
+
+.copy {
+  margin-left: rem(-4px);
+  width: rem(24px);
+  height: rem(24px);
+  justify-self: flex-start;
+}
+
+.targetId {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: rem(8px);
+}
+
+.headLabel {
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.draft {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.toggle {
+  margin-left: auto;
+  width: rem(24px);
+  height: rem(24px);
+  flex-shrink: 0;
+}
+
+.location {
+  display: grid;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-muted);
+  padding: rem(8px);
+}
+
+.locationHead {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.locationName {
+  flex: 1;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.blockquote {
+  margin: 0;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: rem(8px);
+}
+
+.submit {
+  padding-inline: 0;
+  block-size: calc(1lh + rem(18px));
+  inline-size: calc(1lh + rem(18px));
+  line-height: 1.5;
+
+  &:disabled {
+    background-color: var(--mantine-color-muted);
+    color: var(--mantine-color-dimmed);
+    opacity: 1;
+  }
+
+  &[aria-busy="true"]:disabled {
+    cursor: progress;
+  }
+
+  @media (pointer: coarse) {
+    width: rem(44px);
+    height: rem(44px);
+  }
+}
+
+.body {
+  display: contents;
+}
+
+/* 音声入力のボタン: コメント・返信の入力（send）は 1 行の入力欄と同じ高さの正方形、修正の入力（compact）は 32px。タッチの端末ではどちらも 44px */
+.voiceButton {
+  flex-shrink: 0;
+
+  &[data-size="send"] {
+    inline-size: calc(1lh + rem(18px));
+    block-size: calc(1lh + rem(18px));
+    line-height: 1.5;
+  }
+
+  &[data-size="compact"] {
+    width: rem(32px);
+    height: rem(32px);
+  }
+
+  @media (pointer: coarse) {
+    width: rem(44px);
+    height: rem(44px);
+  }
+
+  /* 押せない間は面を沈める */
+  &:disabled {
+    background-color: var(--mantine-color-muted);
+    color: var(--mantine-color-dimmed);
+    opacity: 1;
+
+    &[aria-busy="true"] {
+      cursor: progress;
+    }
+  }
+
+  /* 音声入力を使用できない間 */
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    background-color: var(--mantine-color-muted);
+    color: var(--mantine-color-dimmed);
+
+    @mixin hover {
+      background-color: var(--mantine-color-default-hover);
+    }
+  }
+}
+
+/* 文字起こし中の回るマーカー */
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 録音中に入力欄の場所へ出す波形: 1 行の入力欄と同じ大きさ・枠・角丸。一時停止の間は薄くする */
+.wave {
+  display: flex;
+  min-inline-size: 0;
+  inline-size: 0;
+  block-size: calc(1lh + rem(18px));
+  flex: 1 1 0;
+  align-items: center;
+  overflow: hidden;
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-muted);
+  padding: 0 rem(10px);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+
+  @media (pointer: coarse) {
+    block-size: rem(44px);
+  }
+
+  &[data-paused] {
+    opacity: 0.5;
+  }
+}
+
+/* 入力欄: 開いた構造は 1 行から 8 行まで伸ばし、畳んだ構造は 1 行の高さのまま伸ばさない。空のまま送った間は失敗の赤の枠 */
+.field {
+  min-width: 0;
+  flex: 1;
+  field-sizing: content;
+  resize: vertical;
+  min-block-size: calc(1lh + rem(16px));
+  max-block-size: calc(8lh + rem(16px));
+
+  @media (pointer: coarse) {
+    min-height: rem(44px);
+  }
+
+  &[data-folded] {
+    field-sizing: fixed;
+    height: rem(32px);
+    min-block-size: 0;
+    resize: none;
+    overflow: hidden;
+    padding-block: rem(4px);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--mantine-color-st-review);
+  }
+}
+
+/* 結果の文: 空なら出さない。空のまま送った・失敗した結果は本文の色 */
+.message {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+
+  &:empty {
+    display: none;
+  }
+
+  &[data-status="empty"],
+  &[data-status="failed"],
+  &[data-status="voice-failed"] {
+    color: var(--mantine-color-text);
+  }
+}
+
+/* 入力の枠: 畳んだ構造は余白を詰め、閉じた見出しだけの構造は上下の余白を詰める */
+.form {
+  display: grid;
+  gap: rem(6px);
+  border-top: rem(1px) solid var(--mantine-color-default-border);
+  padding: rem(12px);
+
+  &[data-collapsed] {
+    gap: 0;
+    padding: rem(8px);
+  }
+
+  &[data-closed] {
+    padding-block: rem(8px);
+  }
+}
+
+.chevron {
+  rotate: -90deg;
+}
+
+.chevronOpen {
+  rotate: 90deg;
+}

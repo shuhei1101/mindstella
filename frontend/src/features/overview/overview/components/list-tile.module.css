@@ -1,0 +1,109 @@
+.tile {
+  min-width: 0;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default);
+  padding-inline: rem(26px);
+  padding-block: rem(24px);
+
+  @container (width < 48rem) {
+    padding: rem(20px);
+  }
+
+  @mixin dark {
+    border-style: solid;
+    border-width: rem(1px);
+    border-color: var(--mantine-color-border-soft);
+  }
+}
+
+.count {
+  margin-top: rem(6px);
+  margin-bottom: rem(10px);
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  font-size: var(--mantine-font-size-xl);
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.empty {
+  margin-block: rem(6px);
+  color: var(--mantine-color-subtle);
+}
+
+.list {
+  margin: 0;
+  display: grid;
+  list-style-type: none;
+  gap: rem(6px);
+  padding: 0;
+}
+
+.item {
+  display: grid;
+  gap: rem(2px);
+}
+
+.open {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: rem(8px);
+  border-style: solid;
+  border-width: 0;
+  background-color: transparent;
+  padding: 0;
+  text-align: left;
+  font-weight: 600;
+
+  @mixin hover {
+    color: var(--mantine-color-mark);
+  }
+}
+
+.id {
+  color: var(--mantine-color-subtle);
+}
+
+.note {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-subtle);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: rem(12px);
+}
+
+.headingText {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}
+
+.jump {
+  cursor: pointer;
+  border-style: solid;
+  border-width: 0;
+  background-color: transparent;
+  padding: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--mantine-color-mark);
+
+  @mixin hover {
+    text-decoration-line: underline;
+    text-underline-offset: rem(3px);
+  }
+}

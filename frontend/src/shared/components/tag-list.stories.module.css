@@ -1,0 +1,20 @@
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(4px);
+}
+
+.box2 {
+  display: flex;
+  width: rem(320px);
+  flex-wrap: wrap;
+  gap: rem(4px);
+}
+
+.box3 {
+  display: flex;
+  width: rem(160px);
+  flex-wrap: wrap;
+  column-gap: rem(4px);
+  row-gap: rem(6px);
+}

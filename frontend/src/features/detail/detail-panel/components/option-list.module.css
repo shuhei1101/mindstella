@@ -1,0 +1,140 @@
+/* 案を選ぶトグル: 高さ 24px の小さなボタン。選んでいる間は主な色で塗り、送信済みで押せない間も薄くしない */
+.choose {
+  height: rem(24px);
+  flex: none;
+  padding-inline: rem(6px);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+
+  &[aria-pressed="true"]:disabled {
+    opacity: 1;
+  }
+
+  & :global(.mantine-Button-label) {
+    gap: rem(2px);
+  }
+}
+
+/* 案のカード: 採用した案はマーカーの色の薄い面、選んだ案は主な色の輪（未送信は破線） */
+.card {
+  border: rem(1px) solid var(--mantine-color-border-soft);
+  border-radius: var(--mantine-radius-sm);
+  padding: rem(8px);
+
+  &[data-adopted] {
+    border-color: var(--mantine-color-mark-line);
+    background-color: var(--mantine-color-mark-weak);
+  }
+
+  &[data-chosen] {
+    outline: rem(2px) dashed var(--mantine-primary-color-filled);
+    outline-offset: rem(1px);
+  }
+
+  &[data-chosen][data-sent] {
+    outline-style: solid;
+  }
+}
+
+/* 案の記号: 丸い面の上の等幅の文字 */
+.key {
+  display: grid;
+  width: rem(24px);
+  height: rem(24px);
+  flex: none;
+  place-items: center;
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-muted);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-color-text);
+}
+
+/* 採用・推奨・不採用の札 */
+.badge {
+  display: inline-flex;
+  height: rem(24px);
+  flex: none;
+  align-items: center;
+  gap: rem(2px);
+  border: rem(1px) solid;
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: rem(6px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+
+  &[data-tone="adopted"] {
+    border-color: var(--mantine-color-mark-line);
+    color: var(--mantine-color-mark);
+  }
+
+  &[data-tone="result"] {
+    border-color: var(--mantine-color-mark-line);
+    background-color: var(--mantine-color-mark-weak);
+    color: var(--mantine-color-mark);
+  }
+
+  &[data-tone="rejected"] {
+    border-color: var(--mantine-color-default-border);
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: rem(8px);
+}
+
+.content {
+  display: flex;
+  min-height: rem(24px);
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+}
+
+.list {
+  margin-top: rem(4px);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.field {
+  display: contents;
+}
+
+.term {
+  color: var(--mantine-color-dimmed);
+}
+
+.moreRow {
+  display: flex;
+  flex-direction: column;
+  gap: rem(8px);
+}
+
+.meta {
+  display: flex;
+  gap: rem(8px);
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding: rem(8px);
+}
+
+.metaText {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}

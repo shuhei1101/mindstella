@@ -4,6 +4,8 @@ import { fn } from "storybook/test";
 
 import { ChipsInput } from "@/shared/components/chips-input";
 
+import classes from "./chips-input.stories.module.css";
+
 const meta = {
   title: "Shared/ChipsInput",
   component: ChipsInput,
@@ -29,7 +31,7 @@ export const MainToggleDisabled: Story = { args: { values: [{ name: "画面", ma
 export const MainToggleLongNarrow: Story = {
   args: { values: [{ name: "すべての画面の絞り込みとドロワーの並び", main: true }, { name: "ゴールと設定" }], mainToggle: true },
   render: (args) => (
-    <div className="w-80">
+    <div className={classes.box}>
       <ChipsInput {...args} />
     </div>
   ),

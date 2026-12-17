@@ -1,11 +1,12 @@
 // 設定の画面の「MindStella のセッション」の区画。使用中のアカウントを出し、切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼する。アカウントを変えずに新規の会話で再起動も依頼する
+import { Button } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { useConfirmDialog } from "@/shared/components/confirm-dialog";
 import { Icon } from "@/shared/components/icon";
-import { cn } from "@/shared/lib/cn";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
+import fieldStyles from "@/shared/styles/field.module.css";
+
+import classes from "./session-account-field.module.css";
 
 /** 再起動の依頼の中身。`account` が null なら今のアカウントの指定のまま */
 export type AccountRestartRequest = { account: string | null; resume: boolean };
@@ -47,12 +48,12 @@ const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pic
   const errorId = useId();
   const choiceLabel = useId();
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={inputId} className="text-small font-medium">
+    <div className={classes.box}>
+      <div className={classes.box2}>
+        <label htmlFor={inputId} className={classes.label}>
           切り替え先のアカウント
         </label>
-        <Input
+        <input className={fieldStyles.field}
           id={inputId}
           type="text"
           value={target}
@@ -67,42 +68,42 @@ const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pic
           }}
         />
         {error === null ? (
-          <p id={`${inputId}-hint`} className="m-0 text-xs text-muted-foreground">Claude Code の設定のフォルダを、~ から始まるパスか絶対パスで入力します。</p>
+          <p id={`${inputId}-hint`} className={classes.text}>Claude Code の設定のフォルダを、~ から始まるパスか絶対パスで入力します。</p>
         ) : (
-          <p id={errorId} role="alert" className="m-0 flex items-start gap-1 text-xs text-destructive">
-            <Icon name="alert" className="size-4 flex-none" />
-            <span className="min-w-0 wrap-anywhere">{error}</span>
+          <p id={errorId} role="alert" className={classes.text2}>
+            <Icon name="alert" className={classes.icon} />
+            <span className={classes.label2}>{error}</span>
           </p>
         )}
       </div>
-      <div role="radiogroup" aria-labelledby={choiceLabel} className="flex flex-col gap-1.5">
-        <span id={choiceLabel} className="text-small font-medium">
+      <div role="radiogroup" aria-labelledby={choiceLabel} className={classes.box3}>
+        <span id={choiceLabel} className={classes.label}>
           会話
         </span>
         {CONVERSATION_CHOICES.map((choice) => (
-          <label key={choice.value} className="flex min-h-9 items-center gap-2 text-body">
-            <input type="radio" name={`${choiceLabel}-conversation`} value={choice.value} checked={conversation === choice.value} className="accent-primary" onChange={() => { setConversation(choice.value); }} />
+          <label key={choice.value} className={classes.label3}>
+            <input type="radio" name={`${choiceLabel}-conversation`} value={choice.value} checked={conversation === choice.value} className={classes.input} onChange={() => { setConversation(choice.value); }} />
             {choice.label}
           </label>
         ))}
-        <p className="m-0 text-xs text-muted-foreground">
+        <p className={classes.text}>
           {conversation === "new" ? "会話の履歴は引き継ぎません。話し合いの記録とスレッドは、再起動した後も参照できます。" : "前のアカウントの会話の続きから再開します。"}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className={classes.box4}>
         <Button
           disabled={restarting}
-          className={cn(empty && "cursor-not-allowed opacity-50")}
+          className={classes.restart}
           aria-disabled={empty ? true : undefined}
           title={empty ? "切り替え先のアカウントを入力してください" : undefined}
           onClick={() => {
             if (!empty) onSubmit({ account: target.trim(), resume: conversation === "resume" });
           }}
         >
-          {restarting ? <Icon name="spin" className="animate-spin" /> : <Icon name="refresh" />}
+          {restarting ? <Icon name="spin" className={classes.icon2} /> : <Icon name="refresh" />}
           {restarting ? "再起動中" : "再起動"}
         </Button>
-        <Button variant="outline" disabled={restarting} onClick={onCancel}>
+        <Button variant="default" disabled={restarting} onClick={onCancel}>
           <Icon name="x" />
           キャンセル
         </Button>
@@ -135,22 +136,22 @@ const SessionActions = ({ disabled, restarting, trigger, error, onSwitch, onNewC
   const switching = restarting && trigger === "switch";
   const renewing = restarting && trigger === "new_conversation";
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={disabled} onClick={onSwitch}>
-          {switching ? <Icon name="spin" className="animate-spin" /> : <Icon name="updown" />}
+    <div className={classes.box2}>
+      <div className={classes.box4}>
+        <Button variant="default" disabled={disabled} onClick={onSwitch}>
+          {switching ? <Icon name="spin" className={classes.icon2} /> : <Icon name="updown" />}
           {switching ? "再起動中" : "アカウント切り替え"}
         </Button>
         {/* 待つ間もボタンの幅を変えないよう、文言は変えずにアイコンだけを回す表示にする */}
-        <Button variant="outline" disabled={disabled} aria-busy={renewing} onClick={onNewConversation}>
-          {renewing ? <Icon name="spin" className="animate-spin" /> : <Icon name="refresh" />}
+        <Button variant="default" disabled={disabled} aria-busy={renewing} onClick={onNewConversation}>
+          {renewing ? <Icon name="spin" className={classes.icon2} /> : <Icon name="refresh" />}
           新規の会話で再起動
         </Button>
       </div>
       {error === null ? null : (
-        <p role="alert" className="m-0 flex items-start gap-1 text-xs text-destructive">
-          <Icon name="alert" className="size-4 flex-none" />
-          <span className="min-w-0 wrap-anywhere">{error}</span>
+        <p role="alert" className={classes.text2}>
+          <Icon name="alert" className={classes.icon} />
+          <span className={classes.label2}>{error}</span>
         </p>
       )}
     </div>
@@ -179,20 +180,20 @@ export const SessionAccountField = ({ account, specified, restarting, error, swi
   };
   const unavailable = account === null || restarting;
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <span className="text-small font-medium">使用中のアカウント</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="min-w-0 rounded-sm bg-muted px-1.5 py-0.5 text-small wrap-anywhere">{account ?? "なし"}</code>
-          {account === null ? null : <span className="text-xs text-muted-foreground">{specified ? "指定したアカウント" : "claude-balancer が選んだアカウント"}</span>}
+    <div className={classes.box}>
+      <div className={classes.box2}>
+        <span className={classes.label}>使用中のアカウント</span>
+        <div className={classes.box5}>
+          <code className={classes.code}>{account ?? "なし"}</code>
+          {account === null ? null : <span className={classes.label4}>{specified ? "指定したアカウント" : "claude-balancer が選んだアカウント"}</span>}
         </div>
       </div>
       {switchFailure === null ? null : (
-        <div role="alert" className="flex items-start gap-2 rounded-control border border-border bg-card p-2 text-small">
-          <Icon name="alert" className="mt-0.5 size-4 flex-none text-st-review" />
-          <div className="flex min-w-0 flex-col gap-0.5">
+        <div role="alert" className={classes.box6}>
+          <Icon name="alert" className={classes.icon3} />
+          <div className={classes.box7}>
             <span>切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。</span>
-            <span className="text-xs wrap-anywhere text-muted-foreground">{switchFailure}</span>
+            <span className={classes.label5}>{switchFailure}</span>
           </div>
         </div>
       )}

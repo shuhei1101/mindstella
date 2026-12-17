@@ -5,6 +5,8 @@ import { fn } from "storybook/test";
 
 import { ThreadPost } from "@/features/comments/shared/thread-post";
 
+import classes from "./thread-post.stories.module.css";
+
 
 /** ID から名前を引く関数 */
 const lookup =
@@ -139,7 +141,7 @@ export const LongUnbrokenText: Story = {
     },
   },
   render: (args) => (
-    <div style={{ width: "320px" }}>
+    <div className={classes.narrow}>
       <PostStage {...args} />
     </div>
   ),
@@ -156,7 +158,7 @@ export const WideTablePost: Story = {
     },
   },
   render: (args) => (
-    <div style={{ width: "320px" }}>
+    <div className={classes.narrow}>
       <PostStage {...args} />
     </div>
   ),

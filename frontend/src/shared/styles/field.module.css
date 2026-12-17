@@ -1,0 +1,31 @@
+/* Mantine の入力欄に揃えた、ブラウザの入力欄（input・textarea・select）の見た目。Mantine の TextInput・Textarea・NativeSelect は外から指定した aria-describedby・aria-invalid を上書きするため、説明や誤りを指す入力欄はこのクラスで描く */
+.field {
+  width: 100%;
+  min-height: var(--mantine-size-control);
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default);
+  padding-inline: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+
+  &::placeholder {
+    color: var(--mantine-color-dimmed);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark);
+    outline-offset: rem(2px);
+  }
+}
+
+/* 1 行の入力欄とセレクトは高さ 32px */
+input.field,
+select.field {
+  height: var(--mantine-size-control);
+}
+
+/* テキストエリアは上下にも余白 */
+textarea.field {
+  padding-block: rem(8px);
+}

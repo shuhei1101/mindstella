@@ -1,0 +1,20 @@
+/* 詳細の全画面: 窓の 90% の高さで、中身を縦に並べる */
+.content {
+  display: flex;
+  height: 90%;
+  max-height: 90%;
+  flex-direction: column;
+  padding: 0;
+}
+
+/* ダイアログの名前は読み上げだけに出す */
+.title {
+  position: absolute;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,30 @@
+.group {
+  display: inline-flex;
+  align-self: flex-start;
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-default);
+  padding: rem(2px);
+}
+
+.item {
+  height: rem(28px);
+  cursor: pointer;
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  /* 選んだ見せ方: マーカーの色の薄い面と中太。hover で色を変えない */
+  &[aria-pressed="true"] {
+    background-color: var(--mantine-color-mark-weak);
+    font-weight: 500;
+
+    @mixin hover {
+      background-color: var(--mantine-color-mark-weak);
+    }
+  }
+}

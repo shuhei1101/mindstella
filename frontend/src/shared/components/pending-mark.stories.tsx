@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { PendingMark } from "@/shared/components/pending-mark";
 
+import classes from "./pending-mark.stories.module.css";
+
 const meta = {
   title: "Shared/PendingMark",
   component: PendingMark,
@@ -36,7 +38,7 @@ export const Dark: Story = {
   render: () => {
     document.documentElement.dataset["theme"] = "dark";
     return (
-      <div className="flex items-center gap-3 bg-background p-3">
+      <div className={classes.box}>
         <PendingMark kind="pending" />
         <PendingMark kind="remove" />
         <PendingMark kind="blocked" />

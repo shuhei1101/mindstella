@@ -16,8 +16,8 @@ vi.mock("@testing-library/react", async (importOriginal) => {
   };
   return {
     ...actual,
-    render: ((ui, options) => actual.render(ui, { ...options, wrapper: withProviders(options?.wrapper) })) as typeof actual.render,
-    renderHook: ((callback, options) => actual.renderHook(callback, { ...options, wrapper: withProviders(options?.wrapper) })) as typeof actual.renderHook,
+    render: ((ui: Parameters<typeof actual.render>[0], options?: Parameters<typeof actual.render>[1]) => actual.render(ui, { ...options, wrapper: withProviders(options?.wrapper) })) as typeof actual.render,
+    renderHook: ((callback: Parameters<typeof actual.renderHook>[0], options?: Parameters<typeof actual.renderHook>[1]) => actual.renderHook(callback, { ...options, wrapper: withProviders(options?.wrapper) })) as typeof actual.renderHook,
   };
 });
 
@@ -48,12 +48,10 @@ if (hasDom) {
       matches: false,
       media: query,
       onchange: null,
-      addListener: () => undefined,
-      removeListener: () => undefined,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
       dispatchEvent: () => false,
-    });
+    }) as unknown as MediaQueryList;
   }
 }
 

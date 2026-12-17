@@ -1,4 +1,5 @@
 // スレッドの書き込み（部品設計『スレッドの書き込み.tsx』）。利用者と AI の書き込み・クローズとオープンへの戻しの記録・レビュー中の書き込みのどれか 1 つを出す
+import { ActionIcon } from "@mantine/core";
 import { useState } from "react";
 
 import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
@@ -7,14 +8,15 @@ import { Icon } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import type { VoiceProps } from "@/shared/components/send-form";
-import { Button } from "@/shared/components/ui/button";
 import { reviewLabel, type ReviewItem, type ThreadEvent, type ThreadPostData } from "@/shared/core/comments";
 import { formatJst } from "@/shared/core/format";
 import type { LookupTitle } from "@/shared/core/post-links";
 import type { RecordIndex } from "@/shared/core/records";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
-import { cn } from "@/shared/lib/cn";
+import { PendingButton } from "@/shared/components/pending-button";
+
+import classes from "./thread-post.module.css";
 
 type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels"> & {
   post?: ThreadPostData | null;
@@ -61,13 +63,13 @@ const noop = (): void => undefined;
 const EventItem = ({ event }: { event: ThreadEvent }) => {
   const closed = event.kind === "closed";
   return (
-    <article data-event={event.kind} data-author={event.author} className="grid gap-0.5 px-1 text-small text-muted-foreground">
-      <div data-part="event-line" className="flex items-center gap-1">
+    <article data-event={event.kind} data-author={event.author} className={classes.event}>
+      <div data-part="event-line" className={classes.eventLine}>
         <Icon name={closed ? "check" : "undo"} />
         <span>{`${event.author === "ai" ? "AI が" : "あなたが"}${closed ? "クローズにしました" : "オープンに戻しました"}`}</span>
         <time dateTime={event.created}>{formatJst(event.created)}</time>
       </div>
-      {event.reason === null ? null : <p data-part="reason" className="m-0 pl-5">{event.reason}</p>}
+      {event.reason === null ? null : <p data-part="reason" className={classes.reason}>{event.reason}</p>}
     </article>
   );
 };
@@ -115,19 +117,19 @@ export const ThreadPost = ({
   if (pending !== null) {
     const label = reviewLabel(pending);
     return (
-      <article data-author="user" data-comment={pending.id} className="ml-8 grid min-w-0 grid-cols-1 gap-1 border-l-2 border-dashed border-border py-1 pl-2 max-md:ml-4">
-        <div className="flex items-center gap-2 text-small">
-          <span data-part="author" className="font-medium">{AUTHOR_LABELS.user}</span>
+      <article data-author="user" data-comment={pending.id} className={classes.pending}>
+        <div className={classes.head}>
+          <span data-part="author" className={classes.author}>{AUTHOR_LABELS.user}</span>
           <PendingMark />
-          <span className="flex-1" />
+          <span className={classes.pendingMark} />
           {editing ? null : (
             <>
-              <Button variant="ghost" size="icon" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${pending.id}`} disabled={busy} onClick={() => onEditStart(pending.id)}>
+              <ActionIcon variant="subtle" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${pending.id}`} disabled={busy} onClick={() => onEditStart(pending.id)}>
                 <Icon name="edit" />
-              </Button>
-              <Button variant="ghost" size="icon" aria-label={`${label}を削除`} title="削除" pending={busy} onClick={() => onRemove(pending.id)}>
+              </ActionIcon>
+              <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} title="削除" pending={busy} onClick={() => onRemove(pending.id)}>
                 <Icon name="trash" />
-              </Button>
+              </PendingButton>
             </>
           )}
         </div>
@@ -160,7 +162,7 @@ export const ThreadPost = ({
               <>
                 {content}
                 {toggle === null ? null : (
-                  <div data-part="more-row" className="flex">
+                  <div data-part="more-row" className={classes.moreRow}>
                     {toggle}
                   </div>
                 )}
@@ -173,10 +175,10 @@ export const ThreadPost = ({
   }
   if (post === null) throw new Error("ThreadPost には post・event・pending のどれか 1 つを渡す");
   return (
-    <article data-author={post.author} data-post-id={post.id} tabIndex={-1} className={cn("grid min-w-0 grid-cols-1 gap-1", post.author === "user" ? "ml-8 border-l-2 border-primary py-1 pl-2 max-md:ml-4" : "mr-8 rounded-control bg-muted p-2 max-md:mr-4")}>
-      <div className="flex items-center gap-2 text-small">
-        <span data-part="author" className="font-medium">{AUTHOR_LABELS[post.author]}</span>
-        <time dateTime={post.created} className="text-muted-foreground">
+    <article data-author={post.author} data-post-id={post.id} tabIndex={-1} className={classes.post}>
+      <div className={classes.head}>
+        <span data-part="author" className={classes.author}>{AUTHOR_LABELS[post.author]}</span>
+        <time dateTime={post.created} className={classes.time}>
           {formatJst(post.created)}
         </time>
       </div>
@@ -186,7 +188,7 @@ export const ThreadPost = ({
             <>
               {content}
               {toggle === null ? null : (
-                <div data-part="more-row" className="flex">
+                <div data-part="more-row" className={classes.moreRow}>
                   {toggle}
                 </div>
               )}

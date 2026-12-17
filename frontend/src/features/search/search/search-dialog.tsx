@@ -1,13 +1,14 @@
 // 全体の検索（画面設計『全体の検索.tsx』）。ID・タイトル・本文で、全種類の項目を探すモーダル
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Modal, rem, TextInput } from "@mantine/core";
+import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { Icon, StatusMark } from "@/shared/components/icon";
-import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import { KIND_SPECS } from "@/shared/core/kinds";
 import { searchItems, type Item, type RecordIndex, type SearchHit, type SearchTier } from "@/shared/core/records";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./search-dialog.module.css";
 
 /** 段階ごとの見出し */
 const TIER_LABEL: Record<SearchTier, string> = { 1: "完全に一致", 2: "タイトルに一致", 3: "ほかの所に一致" };
@@ -57,7 +58,6 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     setActive(0);
     onQueryChange(value);
   };
-  const input = useRef<HTMLInputElement>(null);
   // 開く前にフォーカスがあった要素を覚え、閉じたら戻す
   const [returnTo] = useState(() => document.activeElement);
   useEffect(
@@ -68,7 +68,6 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
   );
   // 検索の言葉は、ポータルの中に付いた時点でフォーカスを配置する（画面設計の autofocus）
   const attachInput = (node: HTMLInputElement | null): void => {
-    input.current = node;
     node?.focus();
   };
   const hits = searchItems({ query, index });
@@ -105,25 +104,23 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
   };
   const tiers = ([1, 2, 3] as const).map((tier) => ({ tier, hits: hits.filter((hit) => hit.tier === tier) })).filter((group) => group.hits.length > 0);
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
-      <DialogContent initialFocus={input} className="top-16 flex translate-y-0 flex-col gap-3 p-3">
-        <DialogTitle className="sr-only">すべての項目を検索</DialogTitle>
-        <div className="flex items-center gap-2">
-          <Icon name="search" className="text-muted-foreground" />
-          <input
+    // 窓の上から 64px の位置に出す
+    <Modal.Root opened centered={false} yOffset={rem(64)} returnFocus={false} onClose={onClose}>
+      <Modal.Overlay />
+      <Modal.Content className={classes.content}>
+        <Modal.Title className={classes.srOnly}>すべての項目を検索</Modal.Title>
+        <div className={classes.searchRow}>
+          <Icon name="search" className={classes.searchIcon} />
+          <TextInput
             ref={attachInput}
+            data-autofocus
             type="text"
             aria-label="検索キーワード"
             placeholder="ID・タイトル・本文で検索"
             autoComplete="off"
             aria-controls={total === 0 ? undefined : "search-results"}
             aria-activedescendant={selectedFilter !== undefined ? filterOptionId(selectedFilter) : selected === undefined ? undefined : optionId(selected)}
-            className="h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"
+            className={classes.field}
             value={draft}
             onCompositionStart={() => {
               setComposing(true);
@@ -140,19 +137,19 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
             }}
             onKeyDown={onKeyDown}
           />
-          <button type="button" aria-label="検索を閉じる" className="flex-none cursor-pointer rounded-control p-1 hover:bg-muted" onClick={onClose}>
+          <button type="button" aria-label="検索を閉じる" className={classes.close} onClick={onClose}>
             <Icon name="x" />
           </button>
         </div>
         {/* 結果の案内は開いている間ずっと配置し、文だけを入れ替えて読み上げさせる（一覧を描く間は空） */}
-        <p role="status" aria-live="polite" className="px-2 text-small text-muted-foreground empty:hidden">
+        <p role="status" aria-live="polite" className={classes.status}>
           {query.trim() === "" ? "ID・タイトル・本文で、すべての項目を検索します。" : total === 0 ? "該当する項目はありません。別の条件を試してください。" : ""}
         </p>
         {total === 0 ? null : (
-          <div id="search-results" role="listbox" aria-label="検索の結果" className="min-h-0 overflow-y-auto">
+          <div id="search-results" role="listbox" aria-label="検索の結果" className={classes.results}>
             {filters.length === 0 ? null : (
               <div role="group" aria-label="絞り込みをオンにする">
-                <div role="presentation" aria-hidden="true" className="px-2 pt-2 text-xs font-medium text-muted-foreground">
+                <div role="presentation" aria-hidden="true" className={classes.groupLabel}>
                   絞り込みをオンにする
                 </div>
                 {filters.map((candidate) => (
@@ -162,7 +159,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
                     role="option"
                     tabIndex={-1}
                     aria-selected={candidate === selectedFilter}
-                    className={cn("flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-small", candidate === selectedFilter ? "bg-row-selected" : "hover:bg-row-hover")}
+                    data-selected={candidate === selectedFilter || undefined} className={classes.filterOption}
                     onClick={() => {
                       applyFilter(candidate);
                     }}
@@ -170,12 +167,12 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
                       if (event.key === "Enter") applyFilter(candidate);
                     }}
                   >
-                    <Icon name="filter" className="flex-none text-mark" />
-                    <span className="min-w-0 flex-1">
-                      {candidate.label} = <span className="font-medium">{candidate.value}</span>
+                    <Icon name="filter" className={classes.filterIcon} />
+                    <span className={classes.filterText}>
+                      {candidate.label} = <span className={classes.filterValue}>{candidate.value}</span>
                     </span>
-                    <span className="flex-none text-xs text-muted-foreground">
-                      <span className="font-mono">{candidate.count}</span> 件
+                    <span className={classes.filterCount}>
+                      <span className={classes.count}>{candidate.count}</span> 件
                     </span>
                   </div>
                 ))}
@@ -183,7 +180,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
             )}
             {tiers.map((group) => (
               <div key={group.tier} role="group" aria-label={TIER_LABEL[group.tier]}>
-                <div role="presentation" aria-hidden="true" className="px-2 pt-2 text-xs font-medium text-muted-foreground">
+                <div role="presentation" aria-hidden="true" className={classes.groupLabel}>
                   {TIER_LABEL[group.tier]}
                 </div>
                 {group.hits.map((hit) => {
@@ -196,7 +193,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
                       tabIndex={-1}
                       aria-selected={hit === selected}
                       aria-describedby={`${optionId(hit)}-ids`}
-                      className={cn("flex cursor-pointer gap-3 rounded-control px-2 py-1.5", hit === selected ? "bg-row-selected" : "hover:bg-row-hover")}
+                      data-selected={hit === selected || undefined} className={classes.hit}
                       onClick={() => {
                         onOpen(hit.id);
                       }}
@@ -204,15 +201,15 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
                         if (event.key === "Enter") onOpen(hit.id);
                       }}
                     >
-                      <span className="flex-none font-mono text-small whitespace-nowrap">{hit.id}</span>
-                      <span className="min-w-0 text-small">
-                        <span className="inline-flex items-center gap-1">
+                      <span className={classes.hitId}>{hit.id}</span>
+                      <span className={classes.hitBody}>
+                        <span className={classes.hitHead}>
                           <StatusMark status={item?.status} />
                           <RecordText text={hit.title} mode="marker" lookup={lookup} descriptionId={`${optionId(hit)}-ids`} />
-                          <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">{KIND_SPECS[hit.kind].label}</span>
+                          <span className={classes.kind}>{KIND_SPECS[hit.kind].label}</span>
                         </span>
                         <br />
-                        <span className="text-xs text-muted-foreground">{summaryOf(item)}</span>
+                        <span className={classes.summary}>{summaryOf(item)}</span>
                       </span>
                     </div>
                   );
@@ -221,7 +218,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
             ))}
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </Modal.Content>
+    </Modal.Root>
   );
 };

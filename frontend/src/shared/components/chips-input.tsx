@@ -1,10 +1,12 @@
 // チップの入力（部品設計『チップの入力.tsx』）。値のチップと、値を追加する入力欄。項目のタグは主題のトグルを持つ
+import { VisuallyHidden } from "@mantine/core";
 import { useRef, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { Input } from "@/shared/components/ui/input";
 import type { Tag } from "@/shared/core/records";
-import { cn } from "@/shared/lib/cn";
+import fieldStyles from "@/shared/styles/field.module.css";
+
+import classes from "./chips-input.module.css";
 
 type ChipsInputProps = {
   controlId: string;
@@ -49,9 +51,9 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
   const listId = `${controlId}-list`;
   const errorId = `${controlId}-error`;
   return (
-    <div role="group" aria-label={name} className={cn("flex flex-wrap items-center gap-1", error !== null && "rounded-md ring-1 ring-destructive")}>
+    <div role="group" aria-label={name} data-error={error !== null || undefined} className={classes.chips}>
       {current.map((entry, index) => (
-        <span key={entry.name} className={cn("inline-flex items-center gap-1 rounded-full bg-muted px-2 text-xs", monospace && "font-mono", entry.main === true && "bg-mark-weak")}>
+        <span key={entry.name} data-mono={monospace || undefined} data-main={entry.main === true || undefined} className={classes.chip}>
           {mainToggle ? (
             <button
               type="button"
@@ -59,13 +61,13 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
               aria-label={`${entry.name} を主題`}
               aria-pressed={entry.main === true}
               title={entry.main === true ? "主題を解除" : "主題にする"}
-              className="-my-1 -ml-1 inline-flex size-6 flex-none cursor-pointer items-center justify-center"
+              className={classes.mainToggle}
               onClick={() => {
                 onChange(output(current.map((tag, position) => (position !== index ? tag : tag.main === true ? { name: tag.name } : { name: tag.name, main: true }))), null);
               }}
             >
-              <Icon name={entry.main === true ? "main" : "mainOff"} className="size-3" />
-              <span className="sr-only">主題</span>
+              <Icon name={entry.main === true ? "main" : "mainOff"} className={classes.icon} />
+              <VisuallyHidden>主題</VisuallyHidden>
             </button>
           ) : null}
           {entry.name}
@@ -73,16 +75,16 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
             type="button"
             disabled={disabled}
             aria-label={`${entry.name} を解除`}
-            className="cursor-pointer"
+            className={classes.remove}
             onClick={() => {
               onChange(output(current.filter((_, position) => position !== index)), entry.name);
             }}
           >
-            <Icon name="x" className="size-3" />
+            <Icon name="x" className={classes.icon} />
           </button>
         </span>
       ))}
-      <Input
+      <input
         ref={field}
         id={controlId}
         type="text"
@@ -96,7 +98,7 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
         aria-describedby={error === null ? undefined : errorId}
         autoComplete="off"
         disabled={disabled}
-        className="w-40 flex-1"
+        className={`${fieldStyles.field} ${classes.field}`}
         onChange={() => {
           setError(null);
         }}
@@ -108,7 +110,7 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
         onBlur={addValue}
       />
       {error === null ? null : (
-        <p id={errorId} className="m-0 basis-full text-small">
+        <p id={errorId} className={classes.error}>
           入力の誤り: {error}
         </p>
       )}

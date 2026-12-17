@@ -1,7 +1,7 @@
 // 項目の一覧の表（部品設計『表.tsx』）。TanStack Table と shadcn の data-table のガイドで組む。並べ替えと絞り込みの状態は使用する側が URL から引き渡す
-import { toText } from "@/shared/core/format";
+import { ActionIcon, Button, Checkbox, Popover, Table as MantineTable } from "@mantine/core";
 import { columnVisibilityFeature, tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefCallback } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefCallback } from "react";
 
 import { DiffMark, type DiffMarks } from "@/shared/components/diff-mark";
 import { ChoiceMark } from "@/shared/components/choice-mark";
@@ -12,17 +12,15 @@ import { PendingMark } from "@/shared/components/pending-mark";
 import { RecordText } from "@/shared/components/record-text";
 import { TagList } from "@/shared/components/tag-list";
 import { WithdrawnBadge } from "@/shared/components/withdrawn-badge";
-import { Button } from "@/shared/components/ui/button";
-import { Checkbox } from "@/shared/components/ui/checkbox";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/shared/components/ui/popover";
-import { TableBody, TableCell, TableHead, TableHeader, TableRoot, TableRow } from "@/shared/components/ui/table";
 import type { PendingMarkKind } from "@/shared/core/edits";
+import { toText } from "@/shared/core/format";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { TAG_FILTER_KEY, type Filters, type TagMatch } from "@/shared/core/filters";
 import { filterRows, sortRows, type ListColumn } from "@/shared/core/list-rows";
 import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { type Tag } from "@/shared/core/records";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./table.module.css";
 
 /** 表の行 */
 export type Row = { id: string } & Record<string, unknown>;
@@ -125,6 +123,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
   const labels = Object.fromEntries(columns.map((column) => [column.key, column.label]));
   // 固定した列の左端の位置（見出しのセルの幅を追加していく）
   const head = useRef<HTMLTableRowElement>(null);
+  const columnsTitleId = useId();
   const [pinLefts, setPinLefts] = useState<number[]>([]);
   useLayoutEffect(() => {
     const cells = [...(head.current?.cells ?? [])].slice(0, pinIndex + 1);
@@ -156,28 +155,30 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
     const value = column.get === undefined ? row[column.key] : column.get(row);
     const tags = Array.isArray(value) ? value.filter((entry): entry is Tag | string => typeof entry === "string" || (typeof entry === "object" && entry !== null && "name" in entry)) : [];
     return (
-      <span className="inline-flex flex-wrap gap-x-1 gap-y-1.5">
+      <span className={classes.tags}>
         <TagList values={tags} onSelect={onSelectTag} />
       </span>
     );
   };
   /** 固定する列のセルの位置と、固定した列の境の影 */
-  const pinStyle = (position: number): { className: string | false; style: { left: number } | undefined } =>
-    position > pinIndex ? { className: false, style: undefined } : { className: cn("sticky", position === pinIndex && "shadow-pin-edge"), style: { left: pinLefts[position] ?? 0 } };
+  const pinStyle = (position: number): { "data-pinned"?: "" | "edge"; style: { left: number } | undefined } =>
+    position > pinIndex ? { style: undefined } : { "data-pinned": position === pinIndex ? "edge" : "", style: { left: pinLefts[position] ?? 0 } };
   return (
-    <div data-kind={kind} className="flex min-h-0 flex-col gap-3">
-      <div className="flex items-start gap-2">
+    <div data-kind={kind} className={classes.root}>
+      <div className={classes.toolbar}>
         <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={onFilter} {...(tagExprText === undefined || onClearTagExpr === undefined ? {} : { tagExprText, onClearTagExpr })} {...(onClearFavoritesOnly === undefined ? {} : { onClearFavoritesOnly })} />
-        <div className="ml-auto flex flex-none items-center gap-1">
+        <div className={classes.actions}>
           {actions}
           <Popover>
-            <PopoverTrigger render={<Button variant="outline" size="icon" aria-label="列の表示" title="列の表示" />}>
-              <Icon name="cols" />
-            </PopoverTrigger>
-            <PopoverContent>
-              <PopoverTitle className="mb-1 text-small font-medium">列の表示</PopoverTitle>
+            <Popover.Target>
+              <ActionIcon variant="default" aria-label="列の表示" title="列の表示">
+                <Icon name="cols" />
+              </ActionIcon>
+            </Popover.Target>
+            <Popover.Dropdown aria-labelledby={columnsTitleId}>
+              <h2 id={columnsTitleId} className={classes.columnsTitle}>列の表示</h2>
               {columns.map((column) => (
-                <label key={column.key} className="flex items-center gap-1 py-0.5 text-small">
+                <label key={column.key} className={classes.columnOption}>
                   <Checkbox
                     checked={!hidden.includes(column.key)}
                     disabled={column.fixed === true}
@@ -188,46 +189,46 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
                   {column.label}
                 </label>
               ))}
-              <Button variant="ghost" onClick={onResetColumns}>
+              <Button variant="subtle" onClick={onResetColumns}>
                 列・並べ替え・固定を初期設定に戻す
               </Button>
-            </PopoverContent>
+            </Popover.Dropdown>
           </Popover>
         </div>
       </div>
-      <div ref={attachWrap} className="min-h-0 overflow-auto rounded-control border border-border-soft">
-        <TableRoot>
-          <TableHeader>
+      <div ref={attachWrap} className={classes.scroll}>
+        <MantineTable className={classes.table}>
+          <MantineTable.Thead className={classes.head}>
             <tr ref={head}>
               {visible.map((column, position) => {
                 const direction = sortOf(sort, column.key);
                 const pin = pinStyle(position);
                 return (
-                  <TableHead key={column.key} aria-sort={direction ?? "none"} style={pin.style} className={cn("group/head", pin.className, pin.className !== false && "z-20 bg-thead", column.num === true && "text-right")}>
-                    <span className="inline-flex items-center gap-1">
-                      <button type="button" data-sort={column.key} aria-label={`${column.label}で並べ替え`} className="inline-flex min-h-6 min-w-6 cursor-pointer items-center gap-0.5" onClick={() => { onSort(column.key); }}>
+                  <MantineTable.Th key={column.key} aria-sort={direction ?? "none"} {...pin} data-num={column.num === true || undefined} className={classes.headCell}>
+                    <span className={classes.headInner}>
+                      <button type="button" data-sort={column.key} aria-label={`${column.label}で並べ替え`} className={classes.sortButton} onClick={() => { onSort(column.key); }}>
                         {column.label}
-                        <Icon name="updown" className={cn("size-3", direction === undefined && "text-subtle-foreground opacity-0 group-focus-within/head:opacity-100 group-hover/head:opacity-100")} />
+                        <Icon name="updown" className={classes.sortIcon} />
                       </button>
-                      <button type="button" data-pin={column.key} aria-pressed={pinTo === column.key} aria-label={`${column.label}まで固定`} className="inline-flex size-6 cursor-pointer items-center justify-center text-subtle-foreground hover:text-foreground" onClick={() => { onPin(column.key); }}>
-                        <Icon name={pinTo === column.key ? "pin" : "pin-off"} className="size-3" />
+                      <button type="button" data-pin={column.key} aria-pressed={pinTo === column.key} aria-label={`${column.label}まで固定`} className={classes.pinButton} onClick={() => { onPin(column.key); }}>
+                        <Icon name={pinTo === column.key ? "pin" : "pin-off"} className={classes.pinIcon} />
                       </button>
                     </span>
-                  </TableHead>
+                  </MantineTable.Th>
                 );
               })}
             </tr>
-          </TableHeader>
-          <TableBody>
+          </MantineTable.Thead>
+          <MantineTable.Tbody>
             {addedRows.map((row) => (
-              <TableRow key={row.id} data-new-id={row.id} className="border-dashed">
+              <MantineTable.Tr key={row.id} data-new-id={row.id} className={classes.addedRow}>
                 {visible.map((column) => (
-                  <TableCell key={column.key}>
+                  <MantineTable.Td key={column.key} className={classes.cell}>
                     {column.key === "id" ? (
-                      <span className="text-muted-foreground">—</span>
+                      <span className={classes.none}>—</span>
                     ) : column.key === "title" ? (
-                      <span className="inline-flex flex-wrap items-center gap-1">
-                        <button type="button" className="cursor-pointer text-left underline-offset-2 hover:underline" onClick={() => { onOpenAdded?.(row.id); }}>
+                      <span className={classes.titleCell}>
+                        <button type="button" className={classes.titleButton} onClick={() => { onOpenAdded?.(row.id); }}>
                           {addedTitle(cellText(row["title"]))}
                         </button>
                         <PendingMark kind={pendingMarks?.[row.id] ?? "pending"} />
@@ -235,26 +236,26 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
                     ) : (
                       (column.cell?.(row) ?? cellText(column.get === undefined ? row[column.key] : column.get(row)))
                     )}
-                  </TableCell>
+                  </MantineTable.Td>
                 ))}
-              </TableRow>
+              </MantineTable.Tr>
             ))}
             {table.getRowModel().rows.length === 0 && addedRows.length === 0 ? (
               <tr>
-                <td colSpan={visible.length} className="p-0 text-muted-foreground">
-                  <p data-no-match className="sticky left-0 p-4" style={{ width: wrapWidth }}>{`該当する${KIND_SPECS[kind as Kind].label}はありません。別の条件を試してください。`}</p>
+                <td colSpan={visible.length} className={classes.emptyCell}>
+                  <p data-no-match className={classes.empty} style={{ width: wrapWidth }}>{`該当する${KIND_SPECS[kind as Kind].label}はありません。別の条件を試してください。`}</p>
                 </td>
               </tr>
             ) : null}
             {table.getRowModel().rows.map(({ original: row }) => (
-              <TableRow key={row.id} data-id={row.id} className={cn(row["withdrawn"] === true && "text-muted-foreground", row.id === selectedId && "bg-row-selected")}>
+              <MantineTable.Tr key={row.id} data-id={row.id} data-withdrawn={row["withdrawn"] === true || undefined} data-selected={row.id === selectedId || undefined} className={classes.row}>
                 {visible.map((column, position) => {
                   const content = selectableTags(column, row) ?? column.cell?.(row) ?? cellText(column.get === undefined ? row[column.key] : column.get(row));
                   return (
-                    <TableCell key={column.key} style={pinStyle(position).style} className={cn(pinStyle(position).className, pinStyle(position).className !== false && (row.id === selectedId ? "bg-row-selected" : "bg-card"), column.key !== "title" && "whitespace-nowrap", column.num === true && "text-right")}>
+                    <MantineTable.Td key={column.key} {...pinStyle(position)} data-nowrap={column.key !== "title" || undefined} data-num={column.num === true || undefined} className={classes.cell}>
                       {column.key === "title" ? (
-                        <span className="inline-flex flex-wrap items-center gap-1">
-                          <button type="button" data-id={row.id} aria-current={row.id === selectedId ? "true" : undefined} aria-describedby={`table-ids-${row.id}`} className="cursor-pointer text-left underline-offset-2 hover:underline" onClick={() => { onOpenItem(row.id, shownRows.map((shownRow) => shownRow.id)); }}>
+                        <span className={classes.titleCell}>
+                          <button type="button" data-id={row.id} aria-current={row.id === selectedId ? "true" : undefined} aria-describedby={`table-ids-${row.id}`} className={classes.titleButton} onClick={() => { onOpenItem(row.id, shownRows.map((shownRow) => shownRow.id)); }}>
                             {column.cell === undefined ? <RecordText text={cellText(row["title"])} mode="marker" lookup={lookup} descriptionId={`table-ids-${row.id}`} /> : content}
                           </button>
                           <RowMarks withdrawn={row["withdrawn"] === true} kindMark={marks?.[row.id]} chosen={chosen?.has(row.id) === true} count={comments?.[row.id] ?? 0} pendingMark={pendingMarks?.[row.id]} />
@@ -262,13 +263,13 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
                       ) : (
                         content
                       )}
-                    </TableCell>
+                    </MantineTable.Td>
                   );
                 })}
-              </TableRow>
+              </MantineTable.Tr>
             ))}
-          </TableBody>
-        </TableRoot>
+          </MantineTable.Tbody>
+        </MantineTable>
       </div>
     </div>
   );

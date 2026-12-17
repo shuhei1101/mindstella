@@ -1,0 +1,915 @@
+.tipText {
+  display: block;
+  width: max-content;
+  max-width: rem(256px);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-text);
+  padding-inline: rem(8px);
+  padding-block: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  color: var(--mantine-color-body);
+}
+
+.tabCount {
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  font-size: rem(11.5px);
+  font-weight: 400;
+  color: var(--mantine-color-subtle);
+}
+
+.tabMark {
+  position: absolute;
+  top: rem(11px);
+  left: rem(22px);
+  width: rem(8px);
+  height: rem(8px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-diff-changed);
+  box-shadow: 0 0 0 rem(2px) var(--mantine-color-default);
+}
+
+.offlineIcon {
+  color: var(--mantine-color-topbar-danger);
+
+  @mixin smaller-than $mantine-breakpoint-2xs {
+    width: rem(18px);
+    height: rem(18px);
+  }
+}
+
+.staleDot {
+  position: absolute;
+  top: rem(4px);
+  right: rem(4px);
+  width: rem(8px);
+  height: rem(8px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-topbar-unread);
+  box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
+}
+
+.brandMark {
+  width: rem(22px);
+  height: rem(22px);
+  flex: none;
+  color: var(--mantine-color-mark);
+}
+
+.searchKey {
+  border-radius: rem(3px);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-topbar-line);
+  padding-inline: rem(5px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: .6875rem;
+  white-space: nowrap;
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
+  }
+}
+
+.historyActive {
+  position: absolute;
+  top: rem(-4px);
+  left: rem(-4px);
+  width: rem(10px);
+  height: rem(10px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-diff-changed);
+  box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
+}
+
+.historyUnread {
+  position: absolute;
+  top: rem(-6px);
+  right: rem(-6px);
+  display: inline-grid;
+  height: rem(16px);
+  min-width: rem(16px);
+  place-items: center;
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-topbar-unread);
+  padding-inline: rem(4px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: .6875rem;
+  line-height: 1;
+  color: var(--mantine-color-topbar-bg);
+  box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
+}
+
+.ruleStaged {
+  position: absolute;
+  top: rem(-2px);
+  right: rem(-2px);
+  width: rem(10px);
+  height: rem(10px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-mark-line);
+  box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
+}
+
+.commentsIcon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.recordingIcon {
+  color: var(--mantine-color-topbar-danger);
+}
+
+.transcribingIcon {
+  width: rem(12px);
+  height: rem(12px);
+  animation: spin 1s linear infinite;
+}
+
+.elapsed {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: .6875rem;
+  color: var(--mantine-color-topbar-fg-2);
+  font-variant-numeric: tabular-nums;
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    display: none;
+  }
+}
+
+.voiceNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(8px);
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-muted);
+  padding-block: rem(4px);
+  padding-right: rem(4px);
+  padding-left: rem(20px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    padding-left: rem(10px);
+  }
+}
+
+.result {
+  display: flex;
+  min-width: 0;
+  flex-basis: 100%;
+  align-items: flex-start;
+  gap: rem(4px);
+  padding-left: rem(24px);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    padding-left: 0;
+  }
+}
+
+.resultText {
+  min-width: 0;
+  flex: 1;
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+  padding-inline: rem(8px);
+  padding-block: rem(4px);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.noticeAction {
+  flex: none;
+}
+
+.orphanActions {
+  display: flex;
+  flex: none;
+  gap: rem(8px);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}
+
+.discard {
+  &:disabled {
+    background-color: var(--mantine-color-muted);
+    color: var(--mantine-color-dimmed);
+    opacity: 1;
+  }
+}
+
+.transcribe {
+  &:disabled {
+    background-color: var(--mantine-color-muted);
+    color: var(--mantine-color-dimmed);
+    opacity: 1;
+  }
+
+  &[aria-busy="true"]:disabled {
+    cursor: progress;
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+.themeTip {
+  min-width: rem(24px);
+  flex: 0 auto;
+}
+
+.tabBar {
+  position: relative;
+  z-index: 25;
+  scrollbar-width: none;
+  display: flex;
+  gap: rem(4px);
+  overflow-x: auto;
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+  padding-inline: rem(20px);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.title {
+  min-width: 0;
+  flex-shrink: 1;
+  flex-grow: 0;
+  flex-basis: auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-topbar-fg-2);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * トップバーの帯。幅で詰め方を切り替える条件を data 属性で持つ:
+ * data-offline（つながらない）・data-diff（差分の札を出している）・data-wide（件数の札が幅の広い中身）・
+ * data-pending（保存待ちを出している）・data-crowded（更新・音声入力中を出していて狭い幅で詰める）・data-comments（コメントのボタンを出している）
+ */
+.header {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  height: rem(52px);
+  align-items: center;
+  gap: rem(16px);
+  background-color: var(--mantine-color-topbar-bg);
+  padding-inline: rem(20px);
+  color: var(--mantine-color-topbar-fg);
+
+  &[data-offline][data-diff] {
+    @mixin smaller-than $mantine-breakpoint-2xl {
+      gap: rem(8px);
+    }
+  }
+
+  &[data-diff] {
+    @mixin smaller-than $mantine-breakpoint-xl {
+      gap: rem(8px);
+    }
+  }
+
+  &[data-crowded] {
+    @media (width >= $mantine-breakpoint-md) and (width < $mantine-breakpoint-lg) {
+      gap: rem(8px);
+    }
+
+    @mixin smaller-than $mantine-breakpoint-md {
+      gap: rem(1px);
+      padding-inline: rem(6px);
+    }
+
+    @mixin smaller-than $mantine-breakpoint-xs {
+      padding-inline: rem(4px);
+    }
+  }
+
+  &:not([data-crowded]) {
+    @media (width >= $mantine-breakpoint-sm) and (width < $mantine-breakpoint-lg) {
+      gap: rem(8px);
+    }
+
+    &[data-offline] {
+      @media (width >= $mantine-breakpoint-sm) and (width < $mantine-breakpoint-md) {
+        padding-inline: rem(10px);
+      }
+    }
+
+    @mixin smaller-than $mantine-breakpoint-sm {
+      gap: rem(3px);
+      padding-inline: rem(10px);
+
+      &[data-diff] {
+        gap: rem(8px);
+      }
+
+      &[data-wide]:is([data-diff], [data-offline]) {
+        gap: rem(1px);
+        padding-inline: rem(8px);
+      }
+    }
+
+    @mixin smaller-than $mantine-breakpoint-xs {
+      gap: rem(1px);
+      padding-inline: rem(8px);
+    }
+  }
+}
+
+/* ツール名のマーカーと文字（押せない飾り）。差分の札などへ幅を回すため、狭い幅で隠す */
+.brand {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  align-items: center;
+  gap: rem(10px);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    [data-offline][data-diff] > &,
+    [data-wide][data-diff] > & {
+      display: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    [data-diff] > & {
+      display: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    [data-crowded] > & {
+      display: none;
+    }
+  }
+}
+
+.brandName {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+
+  @mixin smaller-than $mantine-breakpoint-2xl {
+    [data-offline][data-diff] & {
+      display: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xl {
+    [data-diff] & {
+      display: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    [data-wide]:is([data-diff], [data-offline]) &,
+    [data-pending] & {
+      display: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    display: none;
+  }
+}
+
+/* 題と右のボタンの間の空き。差分の札を出している間は、札へ幅を回すため隠す */
+.spacer,
+.spacer2 {
+  flex: 1;
+
+  @mixin smaller-than $mantine-breakpoint-2xl {
+    [data-offline][data-diff] > & {
+      display: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xl {
+    [data-diff] > & {
+      display: none;
+    }
+  }
+}
+
+.spacer {
+  [data-comments] > & {
+    flex-basis: 0;
+  }
+}
+
+.spacer2 {
+  flex-basis: 0;
+}
+
+/* ボタンとツールチップを包む（使用する側のクラスが変えられるよう、詳細度を持たせない） */
+:where(.withTip) {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* ホバーと :focus-visible で出すツールチップ。Esc でトップバーに data-tipsoff が付くと隠す */
+.tip {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 40;
+  display: none;
+  padding-top: rem(6px);
+
+  &[data-align="start"] {
+    right: auto;
+    left: 0;
+  }
+
+  @media (hover: hover) {
+    .withTip:hover > & {
+      display: block;
+    }
+  }
+
+  .withTip:has(:focus-visible) > & {
+    display: block;
+  }
+
+  [data-tipsoff] & {
+    display: none !important;
+  }
+}
+
+/* 画面を移るリンク: 今の画面はマーカーの色の下線と太字 */
+.tabLink {
+  position: relative;
+  display: flex;
+  height: rem(44px);
+  align-items: center;
+  gap: rem(8px);
+  border-bottom: rem(2px) solid transparent;
+  padding-inline: rem(10px);
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+  text-decoration-line: none;
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+  }
+
+  &[aria-current="page"] {
+    border-color: var(--mantine-color-mark);
+    font-weight: 600;
+    color: var(--mantine-color-text);
+  }
+}
+
+/* つながらないときの表示 */
+.connection {
+  position: relative;
+  display: inline-grid;
+  height: rem(32px);
+  width: rem(24px);
+  flex: none;
+  place-items: center;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-topbar-fg);
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark-line);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    :not([data-crowded]) > :where(.withTip) > & {
+      width: rem(16px);
+    }
+  }
+}
+
+/* マーカーだけのボタン（更新・ライト / ダーク）: 枠を持たない */
+.iconButton,
+.themeButton {
+  position: relative;
+  display: inline-grid;
+  width: rem(32px);
+  height: rem(32px);
+  cursor: pointer;
+  place-items: center;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background-color: transparent;
+  color: var(--mantine-color-topbar-fg-2);
+
+  @mixin hover {
+    background-color: var(--mantine-color-topbar-hover);
+    color: var(--mantine-color-topbar-fg);
+  }
+}
+
+.iconButton {
+  flex: none;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.themeButton {
+  min-width: rem(24px);
+}
+
+/* 全体の検索と変更履歴のボタン: 細い枠 */
+.searchButton,
+.historyButton {
+  position: relative;
+  height: rem(32px);
+  flex: none;
+  cursor: pointer;
+  border: rem(1px) solid var(--mantine-color-topbar-line);
+  border-radius: var(--mantine-radius-sm);
+  background-color: transparent;
+  color: var(--mantine-color-topbar-fg-2);
+
+  @mixin hover {
+    background-color: var(--mantine-color-topbar-hover);
+    color: var(--mantine-color-topbar-fg);
+  }
+}
+
+/* 全体の検索: 幅 901px 以上はキーの案内を並べ、それ未満は虫眼鏡だけの正方形 */
+.searchButton {
+  display: flex;
+  align-items: center;
+  gap: rem(6px);
+  padding-right: rem(6px);
+  padding-left: rem(8px);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    width: rem(32px);
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.historyButton {
+  display: inline-grid;
+  width: rem(32px);
+  place-items: center;
+
+  &[data-active] {
+    color: var(--mantine-color-topbar-fg);
+  }
+}
+
+/* マーカーだけのボタン（つながらない表示・更新・検索・変更履歴・ライト / ダーク）の狭い幅の詰め方 */
+.iconFit {
+  @mixin smaller-than $mantine-breakpoint-md {
+    [data-crowded] & {
+      width: rem(28px);
+      flex: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    :where([data-wide]:is([data-diff], [data-offline]):not([data-crowded])) & {
+      width: rem(28px);
+      flex: none;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    :where(:not([data-crowded])) & {
+      width: rem(28px);
+      flex: none;
+    }
+
+    :where([data-offline][data-diff]:not([data-crowded])) & {
+      width: rem(26px);
+    }
+
+    [data-crowded] & {
+      width: rem(24px);
+    }
+  }
+}
+
+/* 表示の設定・絞り込み・保存待ち・コメント・ローカルルールのボタン: 細い枠。開いている間は面を沈める */
+.panelButton {
+  position: relative;
+  height: rem(32px);
+  min-width: rem(24px);
+  flex: none;
+  border: rem(1px) solid var(--mantine-color-topbar-line);
+  background-color: transparent;
+  padding-inline: rem(10px);
+  font-weight: 400;
+  color: var(--mantine-color-topbar-fg);
+
+  @mixin hover {
+    background-color: var(--mantine-color-topbar-hover);
+    color: var(--mantine-color-topbar-fg);
+  }
+
+  &:focus-visible {
+    outline-color: var(--mantine-color-mark-line);
+  }
+
+  & :global(.mantine-Button-label) {
+    gap: rem(6px);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-2xl {
+    [data-offline] & {
+      padding-inline: rem(8px);
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xl {
+    padding-inline: rem(8px);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    [data-crowded] & {
+      width: rem(28px);
+      justify-content: center;
+      padding-inline: 0;
+
+      & :global(.mantine-Button-label) {
+        gap: 0;
+      }
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    :not([data-crowded]) > :where(.withTip) > & {
+      padding-inline: rem(6px);
+
+      & :global(.mantine-Button-label) {
+        gap: rem(4px);
+      }
+    }
+
+    :where([data-wide]:is([data-diff], [data-offline]):not([data-crowded])) > :where(.withTip) > & {
+      padding-inline: rem(2px);
+
+      & :global(.mantine-Button-label) {
+        gap: rem(2px);
+      }
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    [data-crowded] & {
+      width: rem(24px);
+    }
+
+    :not([data-crowded]) > :where(.withTip) > & {
+      padding-inline: rem(2px);
+
+      & :global(.mantine-Button-label) {
+        gap: rem(2px);
+      }
+    }
+  }
+
+  &[aria-expanded="true"] {
+    border-color: var(--mantine-color-topbar-fg-2);
+    background-color: var(--mantine-color-topbar-hover);
+  }
+}
+
+/* ローカルルールのボタン: 差分の札を出している間は余白を詰める */
+.ruleButton {
+  @mixin smaller-than $mantine-breakpoint-xl {
+    [data-diff] > :where(.withTip) > & {
+      padding-inline: rem(4px);
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    :not([data-crowded]) > :where(.withTip) > & {
+      padding-inline: rem(2px);
+    }
+  }
+}
+
+/* 表示の設定のボタン: 差分の札を出している間は右に寄せて余白を詰める */
+.settingsTip {
+  @mixin smaller-than $mantine-breakpoint-2xl {
+    [data-offline][data-diff] > & {
+      margin-left: auto;
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xl {
+    [data-diff] > & {
+      margin-left: auto;
+    }
+  }
+}
+
+.settingsButton {
+  @mixin smaller-than $mantine-breakpoint-2xl {
+    [data-offline][data-diff] > :where(.withTip) > & {
+      padding-inline: rem(4px);
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xl {
+    [data-diff] > :where(.withTip) > & {
+      padding-inline: rem(4px);
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    :not([data-crowded])[data-diff] > :where(.withTip) > & {
+      padding-inline: rem(4px);
+    }
+
+    :not([data-crowded])[data-wide]:is([data-diff], [data-offline]) > :where(.withTip) > & {
+      padding-inline: rem(2px);
+    }
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    :not([data-crowded]) > :where(.withTip) > & {
+      padding-inline: rem(2px);
+    }
+  }
+}
+
+/* 保存待ちのマーカー: 書き込めない編集があれば失敗の色 */
+.pendingIcon {
+  display: inline-grid;
+  place-items: center;
+
+  [data-blocked] & {
+    color: var(--mantine-color-topbar-danger);
+  }
+}
+
+/* 件数の札。詰める幅（721px 未満）では、アイコンの右上に重ねる */
+.badge {
+  display: inline-grid;
+  height: rem(18px);
+  min-width: rem(18px);
+  place-items: center;
+  border-radius: calc(infinity * 1rem);
+  padding-inline: rem(5px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--mantine-color-topbar-bg);
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    [data-crowded] & {
+      position: absolute;
+      top: rem(-6px);
+      right: rem(-6px);
+      height: rem(16px);
+      min-width: rem(16px);
+      padding-inline: rem(2px);
+      box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
+
+      &[data-empty] {
+        box-shadow: inset 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
+      }
+    }
+  }
+}
+
+.filterBadge {
+  background-color: var(--mantine-color-mark);
+  line-height: 1;
+  font-weight: 600;
+  color: var(--mantine-color-on-mark);
+}
+
+.pendingBadge {
+  background-color: var(--mantine-color-topbar-unread);
+  font-weight: 700;
+
+  [data-blocked] & {
+    background-color: var(--mantine-color-topbar-danger);
+  }
+}
+
+.commentsBadge {
+  background-color: var(--mantine-color-topbar-fg);
+  font-weight: 600;
+
+  &[data-empty] {
+    background-color: transparent;
+    color: var(--mantine-color-topbar-fg-2);
+    box-shadow: inset 0 0 0 rem(1px) var(--mantine-color-topbar-line);
+  }
+}
+
+/* コメントの未読の点: ボタンの面の色の輪で縁取る */
+.unreadDot {
+  position: absolute;
+  top: rem(-3px);
+  right: rem(-4px);
+  width: rem(9px);
+  height: rem(9px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-topbar-unread);
+  box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-bg);
+
+  @media (hover: hover) {
+    .panelButton:hover & {
+      box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-hover);
+    }
+  }
+
+  [aria-expanded="true"] & {
+    box-shadow: 0 0 0 rem(2px) var(--mantine-color-topbar-hover);
+  }
+}
+
+/* 音声入力中の表示: 録音中は失敗の色の枠 */
+.voiceButton {
+  position: relative;
+  display: inline-flex;
+  height: rem(32px);
+  min-width: rem(32px);
+  flex: none;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: rem(6px);
+  border: rem(1px) solid var(--mantine-color-topbar-line);
+  border-radius: var(--mantine-radius-sm);
+  background-color: transparent;
+  padding-inline: rem(10px);
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+  color: var(--mantine-color-topbar-fg);
+
+  @mixin hover {
+    background-color: var(--mantine-color-topbar-hover);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark-line);
+    outline-offset: rem(2px);
+  }
+
+  &[data-state="recording"] {
+    border-color: var(--mantine-color-topbar-danger);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xl {
+    padding-inline: rem(8px);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    gap: 0;
+    padding-inline: rem(2px);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-xs {
+    min-width: rem(24px);
+  }
+}
+
+/* 音声入力の通知のマーカー: 録音の続きは本文の色、失敗は要見直しの赤 */
+.noticeIcon,
+.noticeAlertIcon {
+  flex: none;
+}
+
+.noticeIcon {
+  color: var(--mantine-color-text);
+}
+
+.noticeAlertIcon {
+  color: var(--mantine-color-st-review);
+}

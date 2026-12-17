@@ -8,6 +8,8 @@ import { worker } from "@/testing/msw/browser";
 import { STORY_RECORDS } from "@/testing/msw/story-records";
 import { InStoryRouter } from "@/testing/story-router";
 
+import classes from "./font-candidates.stories.module.css";
+
 type FontCandidate = {
   /** Google Fonts の css2 の family の指定 */
   family: string;
@@ -37,13 +39,13 @@ const withFont = (candidate: FontCandidate): Decorator => {
 
 /** 見本の文: 見出し・本文・600 の太さ・補足・英数の混ざる文・大きな数字 */
 const Specimen = () => (
-  <section className="space-y-2 border-b border-border bg-background p-4 text-foreground">
-    <h1 className="text-2xl font-bold">検討事項の詳細を読む</h1>
-    <p className="text-body">推奨: B — 参照は壊れず、計算式は読める名前で記載できるため。MindStella の TH-150 で決めた方針に従う。</p>
-    <p className="text-body font-semibold">未決定の検討事項 3 件・要見直し 1 件（太さ 600）</p>
-    <p className="text-small text-muted-foreground">更新 2026-11-22 10:24 JST・Claude Code が 3 件の項目を変更しました</p>
-    <p className="text-body">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 Il1| O0</p>
-    <p className="text-4xl font-bold">128</p>
+  <section className={classes.section}>
+    <h1 className={classes.title}>検討事項の詳細を読む</h1>
+    <p className={classes.text}>推奨: B — 参照は壊れず、計算式は読める名前で記載できるため。MindStella の TH-150 で決めた方針に従う。</p>
+    <p className={classes.text2}>未決定の検討事項 3 件・要見直し 1 件（太さ 600）</p>
+    <p className={classes.text3}>更新 2026-11-22 10:24 JST・Claude Code が 3 件の項目を変更しました</p>
+    <p className={classes.text}>ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 Il1| O0</p>
+    <p className={classes.text4}>128</p>
   </section>
 );
 

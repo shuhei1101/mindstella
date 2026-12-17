@@ -1,4 +1,5 @@
 // スレッド（画面設計『スレッド.tsx』）。書き込みと状態の変更を書き込んだ順に並べ、下端で返信を溜め、上端でクローズとオープンへの戻しをする
+import { Button } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -9,7 +10,6 @@ import type { CommentData } from "@/features/comments/shared/use-comment-data";
 import { useMarkThreadSeen, useSetThreadStatus } from "@/features/comments/shared/use-threads";
 import { Icon } from "@/shared/components/icon";
 import { focusAfterAdded } from "@/shared/components/send-form";
-import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { commentNumber, hasUnseen, reviewLabel, threadTimeline, threadTitle, type ReviewItem } from "@/shared/core/comments";
 import { LOCAL_RULE_TARGET, targetLabel } from "@/shared/core/edits";
@@ -23,6 +23,9 @@ import { useThreadLinks } from "@/shared/hooks/use-thread-links";
 import { takeRequestedPost } from "@/shared/core/thread-ids";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { ThreadTitle } from "@/shared/components/thread-title";
+import { PendingButton } from "@/shared/components/pending-button";
+
+import classes from "./thread-view.module.css";
 
 type ThreadViewProps = {
   /** 開くスレッドの ID（まだ送信していない新規スレッドはコメントの ID） */
@@ -278,46 +281,46 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   );
   const title = thread === null ? ((pendingNew?.body ?? "").split("\n")[0] ?? "") : threadTitle(thread);
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <Button variant="ghost" onClick={onBack}>
+    <div className={classes.view}>
+      <div className={classes.header}>
+        <Button variant="subtle" onClick={onBack}>
           <Icon name="back" />
           一覧へ戻る
         </Button>
-        <span className="flex-1" />
+        <span className={classes.label} />
         {thread === null ? null : (
-          <Button ref={statusButton} variant="outline" pending={setStatus.isPending} onClick={submitStatus}>
+          <PendingButton ref={statusButton} variant="default" pending={setStatus.isPending} onClick={submitStatus}>
             <Icon name={closed ? "undo" : "check"} />
             {actionLabel}
-          </Button>
+          </PendingButton>
         )}
       </div>
       {statusError !== null && thread !== null ? (
-        <p role="alert" className="m-0 flex items-start gap-1 border-b border-border px-3 py-2 text-small text-destructive">
+        <p role="alert" className={classes.error}>
           <Icon name="alert" />
           <span>{`${closed ? "オープンに戻せませんでした。" : "クローズにできませんでした。"}${statusError.detail ?? "サーバーが止まっています。再起動してから押してください。"}`}</span>
         </p>
       ) : null}
-      <div className="grid gap-1 border-b border-border px-3 py-2">
-        <h2 ref={heading} tabIndex={-1} className="m-0 flex min-w-0 items-start gap-2 text-body font-medium focus-visible:outline-none">
+      <div className={classes.headingRow}>
+        <h2 ref={heading} tabIndex={-1} className={classes.title}>
           <ThreadState status={thread === null ? "pending" : thread.status} />
           <ThreadTitle title={title} lookup={record.lookup} onOpen={record.onOpen} />
         </h2>
         {thread?.target === null || thread?.target === undefined ? null : (
-          <button type="button" className="flex max-w-full min-w-0 cursor-pointer items-center gap-1 text-left text-small" disabled={titles(thread.target) === null && thread.target !== LOCAL_RULE_TARGET} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
-            <span className="shrink-0 font-mono whitespace-nowrap">{targetLabel(thread.target)}</span>
-            <span className="min-w-0 truncate">{titles(thread.target) ?? ""}</span>
+          <button type="button" className={classes.target} disabled={titles(thread.target) === null && thread.target !== LOCAL_RULE_TARGET} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
+            <span className={classes.targetId}>{targetLabel(thread.target)}</span>
+            <span className={classes.targetTitle}>{titles(thread.target) ?? ""}</span>
           </button>
         )}
         {thread === null || thread.tags.length === 0 ? null : (
-          <span data-part="thread-tags" className="flex flex-wrap gap-1 text-small text-muted-foreground">
+          <span data-part="thread-tags" className={classes.threadTags}>
             {thread.tags.map((tag) => (
               <span key={tag}>#{tag}</span>
             ))}
           </span>
         )}
       </div>
-      <ol ref={list} className="m-0 grid min-h-0 flex-1 list-none grid-cols-1 content-start gap-2 overflow-y-auto p-3">
+      <ol ref={list} className={classes.list}>
         {thread === null
           ? pendingNew === null
             ? null
@@ -335,12 +338,12 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           .sort((a, b) => commentNumber(a.id) - commentNumber(b.id))
           .map((item) =>
             removed.includes(item) && !replies.includes(item) ? (
-              <li key={item.id} className="flex items-center gap-2 border-l-2 border-dashed border-border py-1 pl-2 text-small">
-                <span role="status" className="flex-1">
+              <li key={item.id} className={classes.item}>
+                <span role="status" className={classes.label}>
                   コメントを削除しました。
                 </span>
-                <Button
-                  variant="ghost"
+                <PendingButton
+                  variant="subtle"
                   pending={addComment.isPending && addComment.variables.id === item.id}
                   disabled={flight.running}
                   onClick={() => {
@@ -349,7 +352,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
                 >
                   <Icon name="undo" />
                   元に戻す
-                </Button>
+                </PendingButton>
               </li>
             ) : (
               pendingPost(item)
@@ -357,12 +360,12 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           )}
       </ol>
       {thread === null ? (
-        <p className="m-0 flex items-center gap-1 border-t border-border p-3 text-small text-muted-foreground">
+        <p className={classes.empty}>
           <Icon name="edit" />
           まだ送信していないスレッドです。
         </p>
       ) : closed ? (
-        <p className="m-0 flex items-center gap-1 border-t border-border p-3 text-small text-muted-foreground">
+        <p className={classes.empty}>
           <Icon name="check" />
           クローズにしたスレッドです。
         </p>

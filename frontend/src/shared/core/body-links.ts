@@ -174,15 +174,15 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   const hadControls = media.hasAttribute("controls");
   media.removeAttribute("controls");
   const wrap = document.createElement("span");
-  wrap.className = audio ? "inline-block max-w-full align-middle" : "relative inline-block max-w-full align-top";
+  wrap.className = audio ? "media-blocked media-blocked-audio" : "media-blocked";
   const bar = document.createElement("span");
-  bar.className = `${audio ? "max-w-full " : "absolute inset-x-0 bottom-0 "}flex items-center gap-2 rounded-control bg-muted/90 px-1 text-muted-foreground`;
+  bar.className = "media-blocked-bar";
   if (audio) bar.style.width = `${String(width)}px`;
   const mark = document.createElement("button");
   mark.type = "button";
   mark.setAttribute("aria-label", BLOCKED_LABEL);
   mark.title = BLOCKED_LABEL;
-  mark.className = "flex min-h-(--target-min) min-w-(--target-min) flex-none items-center justify-center";
+  mark.className = "media-blocked-play";
   mark.innerHTML = MIC_ICON;
   mark.addEventListener("click", onBlockedPlay);
   const seek = document.createElement("input");
@@ -190,7 +190,7 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   seek.min = "0";
   seek.step = "any";
   seek.setAttribute("aria-label", SEEK_LABEL);
-  seek.className = "min-w-0 flex-1 accent-primary";
+  seek.className = "media-blocked-seek";
   // スライダーの値と読み上げを要素の今の位置と長さに合わせる
   const sync = (): void => {
     seek.max = String(Number.isFinite(media.duration) ? media.duration : 0);

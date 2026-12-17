@@ -16,8 +16,8 @@ import type { ScreenEdit } from "@/shared/core/edits";
 import { cardSortToRowSort, INITIAL_CARD_SORT, sortItems } from "@/shared/components/card-sort";
 import { favoritesFirst } from "@/shared/core/favorites";
 import { docFormatOf, type ExternalDocState, type Item } from "@/shared/core/records";
-import { cn } from "@/shared/lib/cn";
 
+import classes from "./doc-cards.module.css";
 
 type DocCardProps = {
   doc: Item;
@@ -37,10 +37,6 @@ type DocCardProps = {
   externalState?: ExternalDocState | undefined;
 };
 
-/** カードの外枠の class（ボードの中は枠・選択中の表示を `<mdmark-view>` のカードが持つ） */
-const cardClassName = ({ inBoard, selected, removing, starred }: { inBoard: boolean; selected: boolean; removing: boolean; starred: boolean }): string =>
-  cn("relative flex w-full flex-col gap-1 text-left", !inBoard && "rounded-card border border-border-soft bg-card p-3 hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", !inBoard && selected && "border-mark bg-row-selected", removing && "opacity-60", starred && (inBoard ? "pr-8" : "pr-9"));
-
 /** カードのタイトル。ボードの中は押下を `<mdmark-view>` のカードが受けるので文字だけにし、ほかはボタンにする */
 const DocCardTitle = ({ doc, lookup, inBoard, selected, onOpen }: { doc: Item; lookup: LookupRecordId; inBoard: boolean; selected: boolean; onOpen: (id: string) => void }) => {
   const descriptionId = `doc-card-ids-${doc.id}`;
@@ -50,7 +46,7 @@ const DocCardTitle = ({ doc, lookup, inBoard, selected, onOpen }: { doc: Item; l
       {text}
     </span>
   ) : (
-    <button type="button" data-id={doc.id} aria-current={selected ? "true" : undefined} aria-describedby={descriptionId} className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card" onClick={() => { onOpen(doc.id); }}>
+    <button type="button" data-id={doc.id} aria-current={selected ? "true" : undefined} aria-describedby={descriptionId} className={classes.titleButton} onClick={() => { onOpen(doc.id); }}>
       {text}
     </button>
   );
@@ -63,27 +59,27 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
   const count = comments[doc.id] ?? 0;
   return (
     // カードの中にタグのボタンを配置するため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる。ボードの中は枠と押下を `<mdmark-view>` のカードが持つ
-    <div data-card={doc.id} className={cardClassName({ inBoard, selected, removing: pending === "remove", starred: favorite !== undefined })}>
+    <div data-card={doc.id} data-in-board={inBoard || undefined} data-selected={selected || undefined} data-removing={pending === "remove" || undefined} data-starred={favorite !== undefined || undefined} className={classes.card}>
       {favorite === undefined ? null : (
-        <span className={inBoard ? "absolute -top-0.5 -right-0.5" : "absolute top-2 right-2"}>
+        <span className={classes.favorite}>
           <FavoriteToggle title={doc.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} />
         </span>
       )}
-      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Icon name={doc.doc_type === "図" ? "graph" : "cards"} className="size-3" />
+      <span className={classes.docType}>
+        <Icon name={doc.doc_type === "図" ? "graph" : "cards"} className={classes.icon} />
         {doc.doc_type}
         {format === null ? null : <BodyFormatBadge format={format} />}
       </span>
-      <h2 className="m-0 min-w-0 text-small font-medium wrap-anywhere">
+      <h2 className={classes.title}>
         <DocCardTitle doc={doc} lookup={lookup} inBoard={inBoard} selected={selected} onOpen={onOpen} />
       </h2>
       {doc.external === undefined ? null : <ExternalDocBadge external={doc.external} />}
       {doc.withdrawn === true ? <WithdrawnBadge /> : null}
-      <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      <span className={classes.meta}>
         {mark === undefined ? null : <DiffMark kind={mark} />}
-        <span className="font-mono">{doc.id}</span>
+        <span className={classes.id}>{doc.id}</span>
         {inBoard || doc.status === undefined ? null : (
-          <span className="inline-flex items-center gap-1">
+          <span className={classes.status}>
             <StatusMark status={doc.status} />
             {doc.status}
           </span>
@@ -92,12 +88,12 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
       </span>
       <ItemDates created={doc.created} updated={doc.updated} />
       {(doc.tags ?? []).length > 0 ? (
-        <span className="flex flex-wrap gap-x-1 gap-y-1.5">
+        <span className={classes.tags}>
           <TagList values={doc.tags} onSelect={onSelectTag} />
         </span>
       ) : null}
       {count > 0 ? (
-        <span className="flex justify-end">
+        <span className={classes.comments}>
           <CommentMark count={count} />
         </span>
       ) : null}

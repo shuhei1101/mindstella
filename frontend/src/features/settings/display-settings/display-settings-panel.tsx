@@ -1,11 +1,11 @@
 // 表示の設定（画面設計『表示の設定.tsx』）。表示する種類と差分のミニマップと本文の表とセクションの見せ方を、この端末だけの個人の上書きとして変える左のパネル
+import { ActionIcon } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
 import { SettingsPanel } from "@/features/settings/display-settings/components/settings-panel";
 import { SettingsConfirmDialog } from "@/features/settings/display-settings/settings-confirm-dialog";
 import { LeftPanel } from "@/shared/components/left-panel";
 import { Icon } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
 import { displayDefaults, overrideNames, resetPrefs } from "@/shared/core/display";
 import { isEmbedded } from "@/shared/core/embedded";
 import type { BodyView } from "@/shared/core/markdown-decorate";
@@ -16,6 +16,8 @@ import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
 import { markDisplaySaved, useDisplayMessage } from "@/shared/stores/display-notice-store";
 import { readPrefs, usePointerCoarse, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useThemeStore } from "@/shared/stores/theme-store";
+
+import classes from "./display-settings-panel.module.css";
 
 /** 本文の見せ方の項目 → 端末の保存領域のキーと、上書きにする値 */
 const BODY_VIEW_PREFS = { fold: "sectionFold" } as const satisfies Record<keyof BodyView, string>;
@@ -58,13 +60,13 @@ export const DisplaySettingsPanel = () => {
   };
   return (
     <>
-      <div data-scrim aria-hidden="true" className="fixed inset-x-0 top-below-topbar bottom-0 z-20 bg-foreground/40 max-lg:hidden" onClick={close} />
+      <div data-scrim aria-hidden="true" className={classes.scrim} onClick={close} />
       <LeftPanel
         as="section"
         role="dialog"
         aria-modal="true"
         aria-label="表示の設定"
-        className="fixed top-below-topbar bottom-0 left-0 z-30 flex w-96 max-w-full flex-col border-r border-border bg-card max-lg:w-full"
+        className={classes.panel}
         onKeyDown={(event) => {
           if (event.key === "Escape" && !confirming) {
             event.stopPropagation();
@@ -72,15 +74,15 @@ export const DisplaySettingsPanel = () => {
           }
         }}
       >
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-          <h2 ref={heading} tabIndex={-1} className="m-0 flex-1 text-body font-medium focus-visible:outline-none">
+        <div className={classes.header}>
+          <h2 ref={heading} tabIndex={-1} className={classes.title}>
             表示の設定
           </h2>
-          <Button variant="ghost" size="icon" aria-label="表示の設定を閉じる" onClick={close}>
+          <ActionIcon variant="subtle" aria-label="表示の設定を閉じる" onClick={close}>
             <Icon name="x" />
-          </Button>
+          </ActionIcon>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3 max-lg:px-6">
+        <div className={classes.body}>
           <SettingsPanel
             visibleKinds={visibleKinds}
             defaultKinds={defaults.kinds}

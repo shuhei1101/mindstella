@@ -1,0 +1,50 @@
+/* 外部の資料の札と配信元・ブランチ。詳細の欄は折り返して全文を出し、一覧は省略記号で切る */
+.badge {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  color: var(--mantine-color-dimmed);
+
+  &[data-wrap] {
+    align-items: flex-start;
+  }
+
+  &[data-large] {
+    font-size: var(--mantine-font-size-sm);
+    line-height: inherit;
+  }
+}
+
+.label {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: rem(2px);
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: rem(4px);
+  color: var(--mantine-color-text);
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.source {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mantine-font-family-monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  [data-wrap] > & {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

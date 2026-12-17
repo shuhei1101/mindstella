@@ -5,12 +5,14 @@ import { fn } from "storybook/test";
 
 import { PanelResizer } from "@/shared/components/panel-resizer";
 
+import classes from "./panel-resizer.stories.module.css";
+
 /** 区切りを端に持つパネルを描き、変えた幅を自分の状態に持つ台 */
 const PanelStage = (props: ComponentProps<typeof PanelResizer>) => {
   const [width, setWidth] = useState(props.width);
   return (
-    <div className="relative h-80 border border-border bg-card" style={{ width, maxWidth: "100%", marginLeft: props.side === "left" ? "auto" : undefined }}>
-      <p className="m-0 p-3 text-small text-muted-foreground">{`${props.label}: ${width}px`}</p>
+    <div className={classes.box} style={{ width, maxWidth: "100%", marginLeft: props.side === "left" ? "auto" : undefined }}>
+      <p className={classes.text}>{`${props.label}: ${width}px`}</p>
       <PanelResizer
         {...props}
         width={width}

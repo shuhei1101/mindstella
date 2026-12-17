@@ -1,0 +1,158 @@
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+}
+
+.searchIcon {
+  color: var(--mantine-color-dimmed);
+}
+
+.close {
+  flex: none;
+  cursor: pointer;
+  border-radius: var(--mantine-radius-sm);
+  padding: rem(4px);
+
+  @mixin hover {
+    background-color: var(--mantine-color-muted);
+  }
+}
+
+.status {
+  padding-inline: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.results {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.groupLabel {
+  padding-inline: rem(8px);
+  padding-top: rem(8px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+
+.filterIcon {
+  flex: none;
+  color: var(--mantine-color-mark);
+}
+
+.filterText {
+  min-width: 0;
+  flex: 1;
+}
+
+.filterValue {
+  font-weight: 500;
+}
+
+.filterCount {
+  flex: none;
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.count {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.hitId {
+  flex: none;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+}
+
+.hitBody {
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.hitHead {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.kind {
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-muted);
+  padding-inline: rem(6px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.summary {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+/* 検索: 窓の上から 64px の位置に、検索の行と結果を縦に並べる */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: rem(12px);
+  padding: rem(12px);
+}
+
+.field {
+  min-width: 0;
+  flex: 1;
+}
+
+/* 結果の行: 選んでいる行は選択中の面、ほかは乗せたときに面を替える */
+.filterOption,
+.hit {
+  display: flex;
+  cursor: pointer;
+  border-radius: var(--mantine-radius-sm);
+  padding: rem(6px) rem(8px);
+
+  @mixin hover {
+    background-color: var(--mantine-color-row-hover);
+  }
+
+  &[data-selected] {
+    background-color: var(--mantine-color-row-selected);
+
+    @mixin hover {
+      background-color: var(--mantine-color-row-selected);
+    }
+  }
+}
+
+.filterOption {
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.hit {
+  gap: rem(12px);
+}
+
+/* 読み上げだけに出す名前 */
+.srOnly {
+  position: absolute;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

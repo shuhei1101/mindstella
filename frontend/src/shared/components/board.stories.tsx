@@ -9,6 +9,8 @@ import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
 import { sampleRecordLookup } from "@/testing/record-lookup";
 
+import classes from "./board.stories.module.css";
+
 const index = buildIndex(RECORDS as unknown as MindmapData);
 
 /** タグを 3 つ持つタスク */
@@ -24,7 +26,7 @@ const task: Item = {
 
 /** `<mdmark-view>` の中に描く。`selected` が真なら `selected` にこの項目の ID を指定する */
 const inView = (selected: boolean) => (args: ComponentProps<typeof ItemCard>) => (
-  <div className="flex h-80">
+  <div className={classes.box}>
     <Board columns={[{ status: args.item.status ?? "未着手", items: [args.item], excluded: false }]} card={(item) => <ItemCard {...args} item={item} />} emptyText="タスクはありません。" selectedId={selected ? args.item.id : null} onOpen={fn()} onOpenAdded={fn()} />
   </div>
 );
@@ -33,7 +35,7 @@ const meta = {
   title: "Shared/ItemCard",
   component: ItemCard,
   render: (args) => (
-    <div className="w-64">
+    <div className={classes.box2}>
       <ItemCard {...args} />
     </div>
   ),
@@ -66,7 +68,7 @@ export const Dates: Story = { args: { item: { ...task, created: "2026-11-02T01:1
 export const DatesNarrow: Story = {
   args: { item: { ...task, created: "2026-11-02T01:15:00+00:00", updated: "2026-11-20T09:40:00+00:00" } },
   render: (args) => (
-    <div className="w-60">
+    <div className={classes.box3}>
       <ItemCard {...args} />
     </div>
   ),

@@ -1,0 +1,9 @@
+.box {
+  width: rem(240px);
+}
+
+.box2 {
+  display: flex;
+  align-items: center;
+  gap: rem(12px);
+}

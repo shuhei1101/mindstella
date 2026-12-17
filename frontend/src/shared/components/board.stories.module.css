@@ -1,0 +1,12 @@
+.box {
+  display: flex;
+  height: rem(320px);
+}
+
+.box2 {
+  width: rem(256px);
+}
+
+.box3 {
+  width: rem(240px);
+}

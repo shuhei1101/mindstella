@@ -1,0 +1,26 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-mark-weak);
+  padding-inline: rem(8px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+}
+
+.clear {
+  cursor: pointer;
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(4px);
+}

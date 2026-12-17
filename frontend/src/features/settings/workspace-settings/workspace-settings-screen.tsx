@@ -1,4 +1,5 @@
 // 設定の画面（画面設計『設定の画面.tsx』）。ワークスペースの設定をキーごとの入力で書き換え、保存待ちに溜める
+import { ActionIcon, Button, Textarea, TextInput } from "@mantine/core";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -10,15 +11,14 @@ import { useLibrary } from "@/shared/adapters/libraries";
 import type { MdmarkTableColumn, MdmarkTableRow } from "@/shared/adapters/mdmark-elements";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Select } from "@/shared/components/ui/select";
-import { Textarea } from "@/shared/components/ui/textarea";
 import { pendingMarkOf, SETTINGS_TARGET } from "@/shared/core/edits";
 import { useAddEdit } from "@/shared/hooks/use-edits";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useTranscriptionStatus } from "@/shared/hooks/use-voice-input";
+import fieldStyles from "@/shared/styles/field.module.css";
+
+import classes from "./workspace-settings-screen.module.css";
 
 const NO_BLOCKED: ReadonlySet<string> = new Set();
 
@@ -77,15 +77,15 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
     { key: REMOVE_COLUMN, title: "操作", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${REMOVE_COLUMN}`) },
   ];
   const tableRows: MdmarkTableRow[] = rows.map((row, at) => ({ key: String(at), values: Object.fromEntries(columns.map((column) => [column.key, row[column.key] ?? ""])) }));
-  if (status === "failed") return <p className="text-small text-destructive">mdmark を読み込めないため、関連する場所を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
+  if (status === "failed") return <p className={classes.text}>mdmark を読み込めないため、関連する場所を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
   if (status !== "ready") return null;
   return (
-    <div className="flex flex-col gap-1">
-      <mdmark-table role="group" aria-label={label} className="text-small" columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
+    <div className={classes.box}>
+      <mdmark-table role="group" aria-label={label} className={classes.mdmark} columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
       {rows.flatMap((row, at) => [
         ...columns.map((column) =>
           createPortal(
-            <Input
+            <TextInput
               key={row[column.key]}
               type={column.type}
               defaultValue={row[column.key] ?? ""}
@@ -101,19 +101,18 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
           ),
         ),
         createPortal(
-          <Button
-            variant="ghost"
-            size="icon"
+          <ActionIcon
+            variant="subtle"
             aria-label={`${String(at + 1)} 行目を削除`}
             onClick={() => { commit(settingKey, rows.filter((_, position) => position !== at)); }}
           >
             <Icon name="trash" />
-          </Button>,
+          </ActionIcon>,
           hostOf(`${String(at)}:${REMOVE_COLUMN}`),
           `${String(at)}:${REMOVE_COLUMN}`,
         ),
       ])}
-      <Button variant="outline" className="self-start" onClick={() => { commit(settingKey, [...rows, Object.fromEntries(columns.map((column) => [column.key, ""]))]); }}>
+      <Button variant="default" className={classes.button} onClick={() => { commit(settingKey, [...rows, Object.fromEntries(columns.map((column) => [column.key, ""]))]); }}>
         <Icon name="plus" />
         {`${label}を追加`}
       </Button>
@@ -151,8 +150,8 @@ export const WorkspaceSettingsScreen = () => {
   const field = (key: string, name: string, children: ReactNode, controlId?: string) => {
     const mark = pendingMarkOf({ edits, blocked: NO_BLOCKED, target: SETTINGS_TARGET, key });
     return (
-      <div data-key={key} className="flex flex-col gap-1">
-        <div className="flex items-center gap-1 text-small font-medium">
+      <div data-key={key} className={classes.box}>
+        <div className={classes.box2}>
           {controlId === undefined ? <span>{name}</span> : <label htmlFor={controlId}>{name}</label>}
           {mark === null ? null : <PendingMark kind={mark} compact />}
         </div>
@@ -161,57 +160,57 @@ export const WorkspaceSettingsScreen = () => {
     );
   };
   const text = (key: string, name: string, value: string | undefined) =>
-    field(key, name, <Input key={value} id={`pe-ws-${key}`} type="text" defaultValue={value ?? ""} autoComplete="off" onBlur={(event) => { if (event.target.value !== (value ?? "")) commit(key, event.target.value); }} />, `pe-ws-${key}`);
+    field(key, name, <TextInput key={value} id={`pe-ws-${key}`} type="text" defaultValue={value ?? ""} autoComplete="off" onBlur={(event) => { if (event.target.value !== (value ?? "")) commit(key, event.target.value); }} />, `pe-ws-${key}`);
   const record = settings as unknown as Record<string, unknown>;
   const rowsOf = (key: string) => (record[key] ?? []) as Record<string, string>[];
   return (
-    <main id="main" className="min-h-0 flex-1 overflow-y-auto p-4">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <h1 ref={heading} tabIndex={-1} className="m-0 text-next font-semibold">設定</h1>
+    <main id="main" className={classes.main}>
+      <div className={classes.box3}>
+        <div className={classes.box4}>
+          <h1 ref={heading} tabIndex={-1} className={classes.title}>設定</h1>
           {/* 開く前の画面に戻る。URL で直に開いたときは概要を開く */}
-          <Button variant="outline" className="ml-auto" onClick={() => { if (router.history.canGoBack()) router.history.back(); else setTab("overview"); }}>
+          <Button variant="default" className={classes.button2} onClick={() => { if (router.history.canGoBack()) router.history.back(); else setTab("overview"); }}>
             <Icon name="x" />
             閉じる
           </Button>
         </div>
-        <form noValidate aria-label="ワークスペースの設定" className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); }}>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">話し合い</legend>
+        <form noValidate aria-label="ワークスペースの設定" className={classes.form} onSubmit={(event) => { event.preventDefault(); }}>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>話し合い</legend>
             {text("summary", "題名", settings.summary)}
             {field("description", "説明", <Textarea key={settings.description} id="pe-ws-description" rows={2} defaultValue={settings.description ?? ""} onBlur={(event) => { if (event.target.value !== (settings.description ?? "")) commit("description", event.target.value === "" ? null : event.target.value); }} />, "pe-ws-description")}
           </fieldset>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">関連</legend>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>関連</legend>
             {field("links", "関連する場所", <TableField settingKey="links" rows={rowsOf("links")} commit={commit} />)}
           </fieldset>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">変更履歴</legend>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>変更履歴</legend>
             {field(
               "history_limit",
               "保持する回数",
               <>
-                <Input
+                <TextInput
                   key={settings.history_limit}
                   id="pe-ws-history_limit"
                   type="number"
                   min={1}
                   step={1}
                   inputMode="numeric"
-                  className="w-32"
+                  className={classes.textInput}
                   defaultValue={settings.history_limit ?? ""}
                   onBlur={(event) => {
                     const parsed = HistoryLimitSchema.safeParse(event.target.value === "" ? undefined : event.target.value);
                     if (parsed.success && parsed.data !== settings.history_limit) commit("history_limit", parsed.data);
                   }}
                 />
-                <p className="m-0 text-xs text-muted-foreground">変更履歴に残す書き換えのまとまりの数です。</p>
+                <p className={classes.text2}>変更履歴に残す書き換えのまとまりの数です。</p>
               </>,
               "pe-ws-history_limit",
             )}
           </fieldset>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">音声入力</legend>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>音声入力</legend>
             {(() => {
               const current = ((settings as unknown as Record<string, unknown>).transcription ?? {}) as { action?: string; preset?: string | null };
               const action: TranscriptionAction = current.action === "send" || current.action === "insert" ? current.action : "review";
@@ -236,25 +235,25 @@ export const WorkspaceSettingsScreen = () => {
                     "transcription",
                     "文字起こし後の挙動",
                     <>
-                      <div role="radiogroup" aria-labelledby={actionLabel} className="flex flex-col gap-1.5">
-                        <span id={actionLabel} className="sr-only">
+                      <div role="radiogroup" aria-labelledby={actionLabel} className={classes.box5}>
+                        <span id={actionLabel} className={classes.srOnly}>
                           文字起こし後の挙動
                         </span>
                         {TRANSCRIPTION_ACTIONS.map((choice) => (
-                          <label key={choice.value} className="flex min-h-9 items-center gap-2 text-body">
-                            <input type="radio" name="pe-ws-transcription-action" value={choice.value} defaultChecked={choice.value === action} className="accent-primary" onChange={(event) => { if (event.target.checked) choose({ action: choice.value }); }} />
+                          <label key={choice.value} className={classes.label}>
+                            <input type="radio" name="pe-ws-transcription-action" value={choice.value} defaultChecked={choice.value === action} className={classes.input} onChange={(event) => { if (event.target.checked) choose({ action: choice.value }); }} />
                             {choice.label}
                           </label>
                         ))}
                       </div>
-                      <p className="m-0 text-xs text-muted-foreground">「レビュー中に追加する」は文字起こしの結果を挿入した全文をレビュー中に追加し、送信しません。「入力欄へ挿入する」はカーソルの位置に挿入するだけです。「送信する」はその書き込みだけで Claude Code へ送信します。</p>
+                      <p className={classes.text2}>「レビュー中に追加する」は文字起こしの結果を挿入した全文をレビュー中に追加し、送信しません。「入力欄へ挿入する」はカーソルの位置に挿入するだけです。「送信する」はその書き込みだけで Claude Code へ送信します。</p>
                     </>,
                   )}
                   {field(
                     "transcription.preset",
                     "用語集のプリセット",
                     <>
-                      <Select id="pe-ws-transcription-preset" value={preset ?? ""} disabled={!usable} aria-describedby="pe-ws-transcription-preset-hint" onChange={(event) => { choose({ preset: event.target.value === "" ? null : event.target.value }); }}>
+                      <select className={fieldStyles.field} id="pe-ws-transcription-preset" value={preset ?? ""} disabled={!usable} aria-describedby="pe-ws-transcription-preset-hint" onChange={(event) => { choose({ preset: event.target.value === "" ? null : event.target.value }); }}>
                         {usable ? (
                           <>
                             <option value="">{SERVICE_DEFAULT_PRESET}</option>
@@ -267,11 +266,11 @@ export const WorkspaceSettingsScreen = () => {
                         ) : (
                           <option value={preset ?? ""}>{preset ?? SERVICE_DEFAULT_PRESET}</option>
                         )}
-                      </Select>
-                      <p id="pe-ws-transcription-preset-hint" className="m-0 flex items-center gap-1 text-xs text-muted-foreground">
+                      </select>
+                      <p id="pe-ws-transcription-preset-hint" className={classes.text3}>
                         {unavailable === null ? "文字起こしの補正に使用する用語集です。候補は文字起こしのサービスから取得します。" : (
                           <>
-                            <Icon name="alert" className="size-4" />
+                            <Icon name="alert" className={classes.icon} />
                             {unavailable}
                           </>
                         )}
@@ -283,13 +282,13 @@ export const WorkspaceSettingsScreen = () => {
               );
             })()}
           </fieldset>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">MindStella のセッション</legend>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>MindStella のセッション</legend>
             <SessionAccountField {...sessionAccount} />
           </fieldset>
           {error === null ? null : (
-            <p role="alert" className="flex items-center gap-1 text-small text-destructive">
-              <Icon name="alert" className="size-4" />
+            <p role="alert" className={classes.text4}>
+              <Icon name="alert" className={classes.icon} />
               {error}
             </p>
           )}

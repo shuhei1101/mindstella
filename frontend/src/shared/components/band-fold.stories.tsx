@@ -4,6 +4,8 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { BandFold } from "@/shared/components/band-fold";
 
+import classes from "./band-fold.stories.module.css";
+
 /** 1 行に収まらない通知の本文 */
 const LONG_TEXT = "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。";
 
@@ -24,7 +26,7 @@ const meta = {
   // 通知のバーと同じ横並びのバーの中に配置する
   decorators: [
     (Story) => (
-      <div className="flex items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
+      <div className={classes.box}>
         <Story />
       </div>
     ),

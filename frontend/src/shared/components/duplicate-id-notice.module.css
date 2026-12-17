@@ -1,0 +1,40 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: rem(10px);
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+  padding-block: rem(10px);
+  padding-right: rem(4px);
+  padding-left: rem(20px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-text);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    padding-left: rem(10px);
+  }
+}
+
+.icon {
+  margin-top: rem(2px);
+  flex: none;
+  color: var(--mantine-color-st-review);
+}
+
+.heading {
+  margin-bottom: rem(2px);
+  display: block;
+}
+
+.link {
+  font-family: var(--mantine-font-family-monospace);
+  white-space: nowrap;
+  color: var(--mantine-color-mark);
+  text-decoration-line: underline;
+}
+
+.close {
+  flex: none;
+}

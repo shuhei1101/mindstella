@@ -4,6 +4,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChoiceMark } from "@/shared/components/choice-mark";
 import { CommentMark } from "@/shared/components/comment-mark";
 
+import classes from "./choice-mark.stories.module.css";
+
 const meta = {
   title: "Shared/ChoiceMark",
   component: ChoiceMark,
@@ -19,7 +21,7 @@ export const Default: Story = {};
 /** コメントのマーカーと並べたとき。形状（線のピルと塗ったピル）と色で見分ける */
 export const WithCommentMark: Story = {
   render: () => (
-    <span className="inline-flex gap-1 p-4">
+    <span className={classes.label}>
       <ChoiceMark />
       <CommentMark count={3} />
     </span>

@@ -2,7 +2,8 @@
 import type { ReactNode } from "react";
 
 import { statusMarkMarkup } from "@/shared/core/status-marks";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./icon.module.css";
 
 /** アイコンの名前 → SVG の中身 */
 export const ICONS = {
@@ -321,7 +322,7 @@ export type IconName = keyof typeof ICONS;
 /** 線のアイコン（読み上げから除外する装飾）。大きさは className で変える */
 export const Icon = ({ name, className }: { name: IconName; className?: string }) => (
   <svg
-    className={cn("size-4 flex-none fill-none stroke-current", className)}
+    className={`${classes.icon} ${className ?? ""}`}
     width="16"
     height="16"
     viewBox="0 0 24 24"
@@ -339,5 +340,5 @@ export const StatusMark = ({ status }: { status: string | undefined }) => {
   const markup = statusMarkMarkup(status);
   if (markup === null) return null;
   // 中身は状態ごとに決めた固定の SVG の要素だけ
-  return <svg className="size-2.5 flex-none overflow-visible" viewBox="0 0 10 10" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />;
+  return <svg className={classes.statusMark} viewBox="0 0 10 10" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markup }} />;
 };

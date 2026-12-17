@@ -1,7 +1,6 @@
 // React の側（frontend/src）だけに当てる ESLint の設定
 import js from "@eslint/js";
 import eslintConfigPrettier from "eslint-config-prettier";
-import betterTailwindcss from "eslint-plugin-better-tailwindcss";
 import boundaries from "eslint-plugin-boundaries";
 import importPlugin from "eslint-plugin-import";
 import jsxA11y from "eslint-plugin-jsx-a11y";
@@ -11,6 +10,15 @@ import tseslint from "typescript-eslint";
 
 /** enum を禁じる指定 */
 const NO_ENUM = { selector: "TSEnumDeclaration", message: "enum は使わず、as const のオブジェクトか文字列のユニオンにする" };
+
+/** スタイルの値の直書き（`style` の 16 進・rgb()・px・数値と、余白を除く Mantine の style props）。色・大きさは部品の props か CSS Modules（`var(--mantine-*)`）で指定する（knowledge の規約『Mantine のスタイル』） */
+const STYLE_MESSAGE = "style に色・px・数値を直書きせず、style props は余白だけにする。色・大きさは部品の props か CSS Modules で指定する";
+const NO_HARDCODED_STYLE = [
+  "JSXAttribute[name.name='style'] Literal[value=/#[0-9a-fA-F]{3,8}\\b|rgba?\\(|hsla?\\(|\\dpx\\b/]",
+  "JSXAttribute[name.name='style'] TemplateElement[value.raw=/#[0-9a-fA-F]{3,8}\\b|rgba?\\(|\\dpx\\b/]",
+  "JSXAttribute[name.name='style'] Property > Literal[raw=/^-?[0-9]/]",
+  "JSXOpeningElement[name.name=/^[A-Z]/] > JSXAttribute[name.name=/^(c|bg|bd|bdrs|fz|fw|ff|lh|lts|ta|tt|td|w|h|miw|maw|mih|mah)$/]",
+].map((selector) => ({ selector, message: STYLE_MESSAGE }));
 
 /** 記録の文字（項目・スレッドの title・summary と titleOf の結果）を JSX の子に直接描く記載。部品『記録の文字』（RecordText）で描く */
 const RECORD_TEXT_CHILD = ":matches(JSXElement, JSXFragment) > JSXExpressionContainer > ";
@@ -33,7 +41,6 @@ export default tseslint.config(
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
     plugins: {
-      "better-tailwindcss": betterTailwindcss,
       boundaries,
       import: importPlugin,
       "jsx-a11y": jsxA11y,
@@ -41,7 +48,6 @@ export default tseslint.config(
       sonarjs,
     },
     settings: {
-      "better-tailwindcss": { entryPoint: "frontend/src/shared/styles/index.css" },
       "import/resolver": { typescript: { project: "frontend/tsconfig.json" } },
       "boundaries/elements": [
         { type: "app", pattern: "frontend/src/app/**" },
@@ -53,16 +59,11 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs["recommended-latest"].rules,
       ...jsxA11y.flatConfigs.recommended.rules,
-      ...betterTailwindcss.configs.recommended.rules,
-      // body.css の規則は mdmark が描いた DOM に当てるので Tailwind の外にある
-      "better-tailwindcss/no-unknown-classes": ["error", { ignore: ["^md$", "^df-.*", "^panel-.*", "^mdmark-diff-.*", "^html-frame$", "^term$"] }],
-      "better-tailwindcss/no-restricted-classes": ["error", { restrict: [{ pattern: "\\[.*\\]", message: "任意値は使わない" }] }],
-      "better-tailwindcss/enforce-consistent-line-wrapping": "off",
       "@typescript-eslint/no-deprecated": "error",
       "sonarjs/cognitive-complexity": ["error", 15],
       "func-style": ["error", "expression"],
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
-      "no-restricted-syntax": ["error", NO_ENUM],
+      "no-restricted-syntax": ["error", NO_ENUM, ...NO_HARDCODED_STYLE],
       "import/no-default-export": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
       "boundaries/dependencies": [
@@ -83,7 +84,7 @@ export default tseslint.config(
     // 記録の文字を描く部品そのもの・ストーリー・テストを除き、記録の文字を JSX の子に直接描く記載を誤りにする
     files: ["frontend/src/**/*.tsx"],
     ignores: ["frontend/src/shared/components/record-text.tsx", "frontend/src/**/*.stories.tsx", "frontend/src/**/*.test.tsx"],
-    rules: { "no-restricted-syntax": ["error", NO_ENUM, ...RECORD_TEXT_SELECTORS] },
+    rules: { "no-restricted-syntax": ["error", NO_ENUM, ...NO_HARDCODED_STYLE, ...RECORD_TEXT_SELECTORS] },
   },
   {
     // Storybook のストーリーは default export を求める

@@ -1,0 +1,102 @@
+.title {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.list {
+  margin: 0;
+  display: flex;
+  list-style-type: none;
+  flex-direction: column;
+  gap: rem(4px);
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.button {
+  cursor: pointer;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+}
+
+.label {
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.box {
+  width: rem(256px);
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  background-color: var(--mantine-color-default);
+  padding: rem(8px);
+}
+
+.button2 {
+  cursor: pointer;
+  text-align: left;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.label2 {
+  display: block;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.label3 {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.label4 {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.box2 {
+  width: 100%;
+  max-width: rem(384px);
+}
+
+.box3 {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-row-selected);
+  padding-inline: rem(8px);
+  padding-block: rem(6px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.label5 {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.title2 {
+  margin: 0;
+  width: rem(240px);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}

@@ -4,13 +4,15 @@ import { fn } from "storybook/test";
 
 import { PresetSave, type PresetSaveResult } from "@/shared/components/preset-save";
 
+import classes from "./preset-save.stories.module.css";
+
 const meta = {
   title: "Shared/PresetSave",
   component: PresetSave,
   args: { hasTagCondition: true, hasOtherConditions: false, onSave: fn((): Promise<PresetSaveResult> => Promise.resolve({ error: null })) },
   decorators: [
     (Story) => (
-      <div className="w-full max-w-96 p-2">
+      <div className={classes.box}>
         <Story />
       </div>
     ),

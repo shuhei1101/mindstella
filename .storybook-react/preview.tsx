@@ -1,12 +1,28 @@
-// ストーリーの共通の準備: トークンと Tailwind・MSW の handler・QueryClient
+// ストーリーの共通の準備: Mantine のテーマと画面全体のスタイル・MSW の handler・QueryClient
+import { MantineProvider } from "@mantine/core";
 import type { Preview } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 import { createQueryClient } from "@/app/query-client";
 import { setMdmarkSettings } from "@/shared/adapters/libraries";
 import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
+import { useThemeStore } from "@/shared/stores/theme-store";
+import { cssVariablesResolver, theme } from "@/shared/styles/theme";
 import { worker } from "@/testing/msw/browser";
+// index.css が layer の順を宣言するため、Mantine の CSS より先に読み込む
 import "@/shared/styles/index.css";
+import "@mantine/core/styles.layer.css";
+
+/** 画面と同じテーマで、ライト / ダークの切り替えに合わせて描く */
+const ThemedProvider = ({ children }: { children: ReactNode }) => {
+  const colorScheme = useThemeStore((state) => state.theme);
+  return (
+    <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} forceColorScheme={colorScheme}>
+      {children}
+    </MantineProvider>
+  );
+};
 
 const preview: Preview = {
   loaders: [
@@ -20,11 +36,13 @@ const preview: Preview = {
   ],
   decorators: [
     (Story) => (
-      <QueryClientProvider client={createQueryClient()}>
-        <ConfirmDialogProvider>
-          <Story />
-        </ConfirmDialogProvider>
-      </QueryClientProvider>
+      <ThemedProvider>
+        <QueryClientProvider client={createQueryClient()}>
+          <ConfirmDialogProvider>
+            <Story />
+          </ConfirmDialogProvider>
+        </QueryClientProvider>
+      </ThemedProvider>
     ),
   ],
 };

@@ -1,0 +1,10 @@
+.itemDates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: rem(8px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}

@@ -1,12 +1,13 @@
 // スレッドの見出しのタイトル。書き込みの並びの位置によらず 1 行にして末尾を「…」にし、収まらないときだけタイトルの下の行の開閉のボタンで全文を開く
+import { Button } from "@mantine/core";
 import { useId, useRef, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
-import { Button } from "@/shared/components/ui/button";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { useOverflows } from "@/shared/hooks/use-overflows";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./thread-title.module.css";
 
 type ThreadTitleProps = {
   title: string;
@@ -20,8 +21,8 @@ type TitleToggleProps = { open: boolean; controls: string; onToggle: () => void 
 
 /** 1 行に省略したタイトルの全文を開く・閉じるボタン。タイトルの下の行に配置する */
 const TitleToggle = ({ open, controls, onToggle }: TitleToggleProps) => (
-  <Button variant="ghost" aria-expanded={open} aria-controls={controls} data-part="more" aria-label={open ? "タイトルを折りたたむ" : "タイトルの続きを表示"} className="relative -ml-2 h-7 font-normal pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2" onClick={onToggle}>
-    <Icon name="chev" className={open ? "-rotate-90" : "rotate-90"} />
+  <Button variant="subtle" aria-expanded={open} aria-controls={controls} data-part="more" aria-label={open ? "タイトルを折りたたむ" : "タイトルの続きを表示"} className={classes.toggle} onClick={onToggle}>
+    <Icon name="chev" className={open ? classes.chevronOpen : classes.chevron} />
     <span>{open ? "折りたたむ" : "続きを表示"}</span>
   </Button>
 );
@@ -33,14 +34,15 @@ export const ThreadTitle = ({ title, lookup, onOpen }: ThreadTitleProps) => {
   const exceeds = useOverflows({ box, axis: "inline", open });
   const clamped = exceeds && !open;
   return (
-    <span data-part="thread-title" data-clamped={clamped ? "" : undefined} className="flex min-w-0 flex-1 flex-col items-start">
+    <span data-part="thread-title" data-clamped={clamped ? "" : undefined} className={classes.title}>
       <span
         ref={box}
         id={textId}
         title={open ? undefined : title}
         // 全文を開いた間は見出しの中でスクロールするため、キーボードでもスクロールの領域へ移れるようにする
         {...(open ? { tabIndex: 0, role: "region", "aria-label": "スレッドのタイトルの全文" } : {})}
-        className={cn("w-full min-w-0", open ? "max-h-72 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring" : "truncate")}
+        data-open={open || undefined}
+        className={classes.text}
       >
         <RecordText text={title} mode="link" lookup={lookup} {...(onOpen === undefined ? {} : { onOpen })} />
       </span>

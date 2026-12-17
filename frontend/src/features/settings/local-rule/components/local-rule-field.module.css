@@ -1,0 +1,86 @@
+.editor {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: rem(8px);
+}
+
+.srOnly {
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  position: absolute;
+  overflow: hidden;
+}
+
+.textarea {
+  flex: 1;
+}
+
+.textareaInput {
+  resize: none;
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.actions {
+  display: flex;
+  gap: rem(8px);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-error);
+  padding: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-error);
+}
+
+.error {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+}
+
+.icon {
+  width: rem(16px);
+  height: rem(16px);
+  flex: none;
+}
+
+.errorText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.retry {
+  align-self: flex-start;
+}
+
+.empty {
+  margin: 0;
+  border-radius: var(--mantine-radius-sm);
+  border-style: dashed;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  padding: rem(12px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}

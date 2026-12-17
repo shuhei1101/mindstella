@@ -1,0 +1,92 @@
+.event {
+  display: grid;
+  gap: rem(2px);
+  padding-inline: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.eventLine {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.reason {
+  margin: 0;
+  padding-left: rem(20px);
+}
+
+.pending {
+  margin-left: rem(32px);
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(1,minmax(0,1fr));
+  gap: rem(4px);
+  border-left: rem(2px) dashed var(--mantine-color-default-border);
+  padding-block: rem(4px);
+  padding-left: rem(8px);
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    margin-left: rem(16px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.author {
+  font-weight: 500;
+}
+
+.pendingMark {
+  flex: 1;
+}
+
+.moreRow {
+  display: flex;
+}
+
+.time {
+  color: var(--mantine-color-dimmed);
+}
+
+/* 書き込み: 利用者の書き込みは右に寄せて左に主な色の線、AI の書き込みは左に寄せて面で囲む */
+.post {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: rem(4px);
+
+  &[data-author="user"] {
+    margin-left: rem(32px);
+    border-left: rem(2px) solid var(--mantine-primary-color-filled);
+    padding-block: rem(4px);
+    padding-left: rem(8px);
+
+    @mixin smaller-than $mantine-breakpoint-md {
+      margin-left: rem(16px);
+    }
+  }
+
+  &:not([data-author="user"]) {
+    margin-right: rem(32px);
+    border-radius: var(--mantine-radius-sm);
+    background-color: var(--mantine-color-muted);
+    padding: rem(8px);
+
+    @mixin smaller-than $mantine-breakpoint-md {
+      margin-right: rem(16px);
+    }
+  }
+}
+
+/* 印だけの待つ間のボタン: 32px の正方形 */
+.iconButton {
+  width: var(--mantine-size-control);
+  padding-inline: 0;
+}
