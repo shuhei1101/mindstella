@@ -74,9 +74,9 @@ functions:
            - `[ERROR]` ID の一覧の再作成に失敗した（例外の種類・理由）
       3. 状態の照合を 1 回する（`sessions.watch_crashes_once`）
          - `[INFO]` 起動時の照合で落ちたものを記録した（数）
-         - `yaml.YAMLError`・`ValueError`（ID の一覧が読めない）を捕まえた場合、照合を飛ばす
+         - `yaml.YAMLError`・`ValueError`（ID の一覧が読めない）を捕まえた場合、照合を飛ばして 4 へ進む
            - `[ERROR]` ID の一覧が読めず状態の照合を飛ばした（理由）
-         - そのほかの `Exception`（`workspaces.yaml` を読めない `PermissionError` など）を捕まえた場合も、照合を飛ばす
+         - そのほかの `Exception`（`workspaces.yaml` を読めない `PermissionError` など）を捕まえた場合も、照合を飛ばして 4 へ進む
            - `[ERROR]` 状態の照合に失敗した（例外の種類・理由）
       4. 状態の ID の一覧の全ての ID を移し替え待ちにする（`state.read_ids` を `ctx.migration_gate.arm` へ指定する。インターフェース定義の制約「移し替えが済むまでの待ち」）
          - 隔てた起動の場合、移し替え待ちにしない
@@ -118,9 +118,9 @@ functions:
       - name: test_reconcile_before_listen_when_arms_gate
         case: 正常
         summary: ID の一覧の全ての ID を移し替え待ちにする
-        condition: '`parametrize`: 一時フォルダの `workspaces.yaml` の `ids` が `[A, B]` / 同じ一覧で環境変数 `MINDSTELLA_ISOLATED` が `1` / `workspaces.yaml` が YAML として読めない。`ctx.migration_gate` は上限を短くした `MigrationGate`。`sessions.watch_crashes_once` は何もしない関数に差し替える'
+        condition: '`parametrize`: 一時フォルダの `workspaces.yaml` の `ids` が `[A, B]` / 同じ一覧で環境変数 `MINDSTELLA_ISOLATED` が `1` / `workspaces.yaml` が YAML として読めない / 同じ一覧で `sessions.watch_crashes_once` が `PermissionError` を送出する。`ctx.migration_gate` は上限を短くした `MigrationGate`。`sessions.watch_crashes_once` は、4 つ目の場合を除いて何もしない関数に差し替える'
         mock: '`sessions.watch_crashes_once`（monkeypatch）'
-        expected: '`wait(A)`・`wait(B)` が 503 の `ApiError` になる / `wait(A)` がすぐ戻る / `wait(A)` がすぐ戻り、例外を送出しない'
+        expected: '`wait(A)`・`wait(B)` が 503 の `ApiError` になる / `wait(A)` がすぐ戻る / `wait(A)` がすぐ戻り、例外を送出しない / `wait(A)` が 503 の `ApiError` になる'
   - name: rebuild_ids_if_missing
     title: ID の一覧の再作成
     kind: 関数
