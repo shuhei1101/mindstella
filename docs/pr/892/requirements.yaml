@@ -132,8 +132,10 @@ use_cases:
 docs:
   - page: docs/design-policy.mark.md
     new: false
-    change: Tailwind・shadcn/ui を前提にしたスタイルの記述を、トークンを Mantine のテーマで持つ記述へ書き換える
-    status: todo
+    change: 値の置き場所を Mantine のテーマにし、色・文字・形状のトークンの名前を Mantine の CSS 変数の名前へ書き換え、Mantine の既定から変える値の表を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:53:34.741062+00:00'
   - page: docs/library/LIB-489-22.yaml
     new: false
     change: tailwindcss を依存から除外するため削除する

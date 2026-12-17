@@ -13,8 +13,8 @@ mindstella の画面全体に通すデザインの方向性。
 | 明暗 | 両方 | 既定は端末の設定に従い、トップバーのボタンで切り替える |
 | 見本（画面全体） | [docs/mock/styles/shadcn-swiss-cards/](./mock/styles/shadcn-swiss-cards/index.html) | 今の画面の見本は [docs/mock/styles/dev-swiss-cards/](./mock/styles/dev-swiss-cards/index.html) |
 | 見本（部品） | なし | Storybook は部品設計で置く |
-| 値の置き場所 | [docs/mock/styles/shadcn-swiss-cards/style.css](./mock/styles/shadcn-swiss-cards/style.css) の `===== トークン =====` | React の側の `shared/styles/` へ移す置き場所はモジュール構成設計で決める。今の画面は React へ切り替えるまで `plugins/mindstella/skills/mindmap/preview/tokens.css` の今の名前のまま |
-| 選んだ理由 | ジャンルは開発者ツール（業務・SaaS）。利用者は Claude Code で話し合いを記録した本人で、表と数値を長く読み返す。無彩色の骨格にマーカーの 1 色だけを置き、見出しと本文の大きさの差で先に読むところを示す | ユーザーと見本で決めた（[確認ログ](./pr/21/確認ログ.md)）。React へ移すときも同じ見た目のまま、トークンを shadcn/ui の名前で持つ（[確認ログ](./pr/429/確認ログ.md)） |
+| 値の置き場所 | `frontend/src/shared/styles/theme.ts` の Mantine のテーマ（`createTheme` と `cssVariablesResolver`） | 値は見本 [docs/mock/styles/shadcn-swiss-cards/style.css](./mock/styles/shadcn-swiss-cards/style.css) の `===== トークン =====` のまま。画面幅の区切りは `frontend/src/shared/styles/breakpoints.json` |
+| 選んだ理由 | ジャンルは開発者ツール（業務・SaaS）。利用者は Claude Code で話し合いを記録した本人で、表と数値を長く読み返す。無彩色の骨格にマーカーの 1 色だけを置き、見出しと本文の大きさの差で先に読むところを示す | ユーザーと見本で決めた（[確認ログ](./pr/21/確認ログ.md)）。React へ移すときも同じ見た目のまま（[確認ログ](./pr/429/確認ログ.md)）、トークンを Mantine の CSS 変数の名前で持つ（knowledge の規約『デザイントークン』） |
 
 <!-- /table -->
 
@@ -34,27 +34,27 @@ mindstella の画面全体に通すデザインの方向性。
 
 | 役割 | 使う場所 | トークン | 補足 |
 | --- | --- | --- | --- |
-| 地 | 画面の地 | `--background` | ライトは灰色、ダークは墨色 |
-| 面 | タイル・表・詳細パネル | `--card` / `--card-foreground` / `--muted` / `--thead` | 地との明るさの差で区切る |
-| 文字 | 本文・補足・控えめな補足 | `--foreground` / `--muted-foreground` / `--subtle-foreground` | どれも置く面の上で 4.5:1 以上 |
-| 線 | 部品の枠・入力欄の枠・表の行の境 | `--border` / `--input` / `--border-soft` | `--border-soft` は `--border` を面へ 55% 混ぜた派生 |
-| マーカー | 選択中・進み具合・リンク | `--mark` / `--mark-weak` / `--mark-line` | 強い色はこの 1 色だけ。`--mark-weak`・`--mark-line` はマーカーの色を面へ 8%・45% 混ぜた派生 |
-| フォーカスの輪 | キーボードのフォーカス | `--ring` | マーカーと同じ色 |
-| 主なボタン | 主な操作のボタン・選んでいる表示形式 | `--primary` / `--primary-foreground` | 文字色で塗り、マーカーの色を使わない |
-| 補助のボタン | 初期設定に戻すなどの補助の操作 | `--secondary` / `--secondary-foreground` | 面よりわずかに暗い面 |
-| 取り消せない操作 | 項目を削除するボタン | `--destructive` / `--destructive-foreground` | 要見直しの赤と同じ色相 |
-| 重ねるメニュー | 表示する列などのメニュー・ポップオーバー | `--popover` / `--popover-foreground` | 面と同じ色に重ねる面の影 |
-| ホバー | 押せるものに乗せたとき・キーボードのフォーカスがある表のセル | `--accent` / `--accent-foreground` / `--row-hover` | 面だけを変え、全ての画面で同じ値を使う。`--row-hover` は文字色を面へ 4% 混ぜた派生 |
-| 選択中 | 選んだ行・項目 | `--row-selected` | マーカーの色の薄い面（`--mark-weak`）と細い枠 |
-| 状態 | 状態のマーカー（決定済み・未決定・要見直し・保留・未整理・取り下げ） | `--st-done` / `--st-open` / `--st-review` / `--st-hold` / `--st-loose` / `--st-off` | 状態の表示だけに使い、色に加えて形状でも分ける |
-| 失敗 | 回答・意見の本文が空・送信できなかった・サーバーにつながらないときのマーカーと入力欄の枠 | `--st-review`（トップバーの上は `--red-300`） | 状態の表示の外で要見直しの赤を使う例外。文言は赤くせず、色に加えてマーカーのアイコンと文言でも伝える |
-| 種類 | 種類の点と種類の切り替え | `--k-dec` / `--k-task` / `--k-res` / `--k-doc` / `--k-term` / `--k-note` / `--k-log` | 検討事項・タスク・調査・資料は色、用語集は濃い灰・メモは茶・会話ログは薄い灰 |
-| トップバー | トップバー | `--topbar-bg` / `--topbar-fg` / `--topbar-fg-2` / `--topbar-line` / `--topbar-hover` | 明暗どちらでも暗い帯 |
-| 当たった語 | 検索の強調 | `--hit` | 黄色 |
-| 本文の Markdown | 詳細パネル・詳細の全画面・本文の差分の本文と、スレッドの書き込みの本文 | `--foreground` / `--muted-foreground` / `--border` / `--card` / `--thead` / `--mark` | mdmark の共通スタイルのまま、色の変数（`--mdmark-color-*`）の文字・補足・線・面・表の見出し・リンクにプレビューのトークンを当てる。地は置かれた面の色のままにする。ライト / ダークはプレビューのテーマに従い、mdmark の既定の色（ライトだけ）は使わない |
-| 本文の Alert | 本文とスレッドの書き込みの `> [!NOTE]` 等 | `--mdmark-color-callout-*` | 補足・ヒント・重要・警告・注意の種類の色。種類は色に加えて見出しの文言とアイコンでも分け、ダークは明るい値に替える |
-| 重ねる面の影 | 詳細パネル・検索・全画面・図の拡大・ポップオーバー | `--shadow-panel` / `--shadow-pop` | 本文に重ねる面だけに付ける |
-| 幕 | 検索・図の拡大・詳細の全画面・左のパネル（絞り込みのドロワー・コメントの一覧・表示の設定・保存待ち）の後ろ | `--scrim` | どれも同じ濃さにし、後ろの画面は透けて見える。左のパネルの幕はトップバーとタブの帯を覆わない |
+| 地 | 画面の地 | `--mantine-color-body` | ライトは灰色、ダークは墨色 |
+| 面 | タイル・表・詳細パネル | `--mantine-color-default` / `--mantine-color-text` / `--mantine-color-muted` / `--mantine-color-thead` | 地との明るさの差で区切る |
+| 文字 | 本文・補足・控えめな補足 | `--mantine-color-text` / `--mantine-color-dimmed` / `--mantine-color-subtle` | どれも置く面の上で 4.5:1 以上 |
+| 線 | 部品の枠・入力欄の枠・表の行の境 | `--mantine-color-default-border` / `--mantine-color-border-soft` | `--mantine-color-border-soft` は `--mantine-color-default-border` を面へ 55% 混ぜた派生 |
+| マーカー | 選択中・進み具合・リンク | `--mantine-color-mark` / `--mantine-color-mark-weak` / `--mantine-color-mark-line` | 強い色はこの 1 色だけ。`--mantine-color-mark-weak`・`--mantine-color-mark-line` はマーカーの色を面へ 8%・45% 混ぜた派生 |
+| フォーカスの輪 | キーボードのフォーカス | `--mantine-color-mark` | マーカーと同じ色 |
+| 主なボタン | 主な操作のボタン・選んでいる表示形式 | `--mantine-primary-color-filled` / `--mantine-primary-color-contrast` | 文字色で塗り、マーカーの色を使わない |
+| 補助のボタン | 初期設定に戻すなどの補助の操作 | `--mantine-color-muted` / `--mantine-color-text` | 面よりわずかに暗い面 |
+| 取り消せない操作 | 項目を削除するボタン | `--mantine-color-error`（部品は `color="red"`） | 要見直しの赤と同じ色相 |
+| 重ねるメニュー | 表示する列などのメニュー・ポップオーバー | `--mantine-color-default` / `--mantine-color-text` | 面と同じ色に重ねる面の影 |
+| ホバー | 押せるものに乗せたとき・キーボードのフォーカスがある表のセル | `--mantine-color-default-hover` / `--mantine-color-row-hover` | 面だけを変え、全ての画面で同じ値を使う。`--mantine-color-row-hover` は文字色を面へ 4% 混ぜた派生 |
+| 選択中 | 選んだ行・項目 | `--mantine-color-row-selected` | マーカーの色の薄い面（`--mantine-color-mark-weak`）と細い枠 |
+| 状態 | 状態のマーカー（決定済み・未決定・要見直し・保留・未整理・取り下げ） | `--mantine-color-st-done` / `--mantine-color-st-open` / `--mantine-color-st-review` / `--mantine-color-st-hold` / `--mantine-color-st-loose` / `--mantine-color-st-off` | 状態の表示だけに使い、色に加えて形状でも分ける |
+| 失敗 | 回答・意見の本文が空・送信できなかった・サーバーにつながらないときのマーカーと入力欄の枠 | `--mantine-color-st-review`（トップバーの上は `--mantine-color-topbar-danger`） | 状態の表示の外で要見直しの赤を使う例外。文言は赤くせず、色に加えてマーカーのアイコンと文言でも伝える |
+| 種類 | 種類の点と種類の切り替え | `--mantine-color-kind-dec` / `--mantine-color-kind-task` / `--mantine-color-kind-res` / `--mantine-color-kind-doc` / `--mantine-color-kind-term` / `--mantine-color-kind-note` / `--mantine-color-kind-log` | 検討事項・タスク・調査・資料は色、用語集は濃い灰・メモは茶・会話ログは薄い灰 |
+| トップバー | トップバー | `--mantine-color-topbar-bg` / `--mantine-color-topbar-fg` / `--mantine-color-topbar-fg-2` / `--mantine-color-topbar-line` / `--mantine-color-topbar-hover` | 明暗どちらでも暗い帯 |
+| 当たった語 | 検索の強調 | `--mantine-color-hit` | 黄色 |
+| 本文の Markdown | 詳細パネル・詳細の全画面・本文の差分の本文と、スレッドの書き込みの本文 | `--mantine-color-text` / `--mantine-color-dimmed` / `--mantine-color-default-border` / `--mantine-color-default` / `--mantine-color-thead` / `--mantine-color-mark` | mdmark の共通スタイルのまま、色の変数（`--mdmark-color-*`）の文字・補足・線・面・表の見出し・リンクに Mantine の変数を指定する。地は置かれた面の色のままにする。ライト / ダークはプレビューのテーマに従い、mdmark の既定の色（ライトだけ）は使わない |
+| 本文の Alert | 本文とスレッドの書き込みの `> [!NOTE]` 等 | `--mdmark-color-callout-*`（`--mantine-color-st-*` を指定する） | 補足・ヒント・重要・警告・注意の種類の色。種類は色に加えて見出しの文言とアイコンでも分け、ダークは明るい値に替える |
+| 重ねる面の影 | 詳細パネル・検索・全画面・図の拡大・ポップオーバー | `--mantine-shadow-lg` / `--mantine-shadow-md` | 本文に重ねる面だけに付ける |
+| 幕 | 検索・図の拡大・詳細の全画面・左のパネル（絞り込みのドロワー・コメントの一覧・表示の設定・保存待ち）の後ろ | `--mantine-color-scrim` | どれも同じ濃さにし、後ろの画面は透けて見える。左のパネルの幕はトップバーとタブの帯を覆わない |
 
 <!-- /table -->
 
@@ -62,8 +62,8 @@ mindstella の画面全体に通すデザインの方向性。
 
 | 役割 | 書体の方向 | 補足 |
 | --- | --- | --- |
-| 見出し | サンセリフの太字（IBM Plex Sans JP） | 題名は本文の 2.4 倍（`--fs-h1`）、大きな数字は 3.1 倍（`--fs-big`） |
-| 本文 | サンセリフ（IBM Plex Sans JP） | 14px（`--fs-body`）。補足は 13px・12px の 2 段階まで。本文の Markdown も同じ書体・大きさに揃える。英字と和文を 1 つの書体で描く（[確認ログ](./pr/674/確認ログ.yaml)） |
+| 見出し | サンセリフの太字（IBM Plex Sans JP） | 題名は本文の 2.4 倍（`--mantine-h1-font-size`）、大きな数字は 3.1 倍（`--mantine-font-size-xl`） |
+| 本文 | サンセリフ（IBM Plex Sans JP） | 14px（`--mantine-font-size-md`）。補足は 13px・12px の 2 段階まで。本文の Markdown も同じ書体・大きさに揃える。英字と和文を 1 つの書体で描く（[確認ログ](./pr/674/確認ログ.yaml)） |
 | ID・数値 | 等幅（JetBrains Mono） | 桁を揃える。表の数値の列は右揃え。本文のコードも等幅 |
 | 読み込み | Google Fonts から読む | 端末によらず字形を揃える（[確認ログ](./pr/21/確認ログ.md)） |
 
@@ -73,14 +73,29 @@ mindstella の画面全体に通すデザインの方向性。
 
 | 要素 | 区切り方 | 補足 |
 | --- | --- | --- |
-| タイル | 地より明るい面だけ。線と影は使わない | 角丸 4px（`--radius`） |
+| タイル | 地より明るい面だけ。線と影は使わない | 角丸 4px（`--mantine-radius-sm`） |
 | 表 | 行の境を薄い線で区切る | 見出し行と押した列までを留め、留めた列の境だけに影 |
-| 部品（ボタン・入力・切り替え） | 1px の線 | 高さは `--control-h` に揃える |
-| ID のボタン | 1px の線 | 見えている枠を縦横 `--target-min` 以上にする |
-| 詳細パネル・検索 | 面と線、重ねる面には影（`--shadow-panel` / `--shadow-pop`） | 詳細パネルはどの種類の項目も既定の幅（640px）で開き、ドラッグで変えた幅をそのタブで保つ。検索は地を暗くして重ねる |
+| 部品（ボタン・入力・切り替え） | 1px の線 | 高さは `--mantine-size-control` に揃える |
+| ID のボタン | 1px の線 | 見えている枠を縦横 `--mantine-size-target-min` 以上にする |
+| 詳細パネル・検索 | 面と線、重ねる面には影（`--mantine-shadow-lg` / `--mantine-shadow-md`） | 詳細パネルはどの種類の項目も既定の幅（640px）で開き、ドラッグで変えた幅をそのタブで保つ。検索は地を暗くして重ねる |
 | 図（本文の mermaid） | 面と線 | ノードの面・線・辺のラベルの地と文字をトークンから決める |
-| 本文の引用・Alert | 引用は面の色だけ、Alert は種類の色の薄い面と細い枠 | 角丸は mdmark の角丸（`--mdmark-radius`）を `--radius` に揃える |
+| 本文の引用・Alert | 引用は面の色だけ、Alert は種類の色の薄い面と細い枠 | 角丸は mdmark の角丸（`--mdmark-radius`）を `--mantine-radius-sm` に揃える |
 | フォーカス | マーカーの色の 2px の輪 | ホバー（面の色）・選択中（マーカーの色の薄い面）と見分ける |
+
+<!-- /table -->
+
+## Mantine の既定から変える値
+
+<!-- table: {"kind": "data"} -->
+
+| 値 | 既定から変える値 | 理由 |
+| --- | --- | --- |
+| 画面幅の区切り（`breakpoints`） | `2xs` 361px・`xs` 390px・`sm` 481px・`md` 721px・`lg` 901px・`xl` 1101px・`2xl` 1441px（em で持つ） | 今の画面の区切りのまま見た目を変えない |
+| 文字の大きさ（`fontSizes`） | `xs` 12px・`sm` 13px・`md` 14px・`lg` 15px・`xl` 44px | 本文 14px と補足の 2 段階を保つ |
+| 角丸（`radius`・`defaultRadius`） | 全て 4px、既定は `sm` | 部品の角丸を 1 つに揃える |
+| 書体（`fontFamily`・`fontFamilyMonospace`） | IBM Plex Sans JP・JetBrains Mono | `## 文字の役割` |
+| 主な色（`primaryColor`） | 文字色の無彩色（ライトは `#18181b`、ダークは `#ededef` で塗る） | マーカーの色を主なボタンに使わない |
+| 取り消せない操作の色（`colors.red`） | ライトは `#b91c1c`、ダークは `#f87171` で塗る | 要見直しの赤と同じ色相 |
 
 <!-- /table -->
 

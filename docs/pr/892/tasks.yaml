@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T16:14:34.129139+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: デザイン方針のトークンの持ち方と、モジュール構成の注記・概要に Tailwind のクラス名で記載した値を、実装で置き換えた CSS の宣言へ書き換える。ESLint の外部ライブラリの better-tailwindcss の記述も削除する
+    status: done
+    note: デザイン方針のトークンの名前と置き場所を Mantine に合わせた。モジュール構成の注記・概要に Tailwind のクラス名で記載した値と ESLint の外部ライブラリの better-tailwindcss の記述は、実装の工程の「関連ドキュメントの修正」で置き換えた CSS の宣言へ書き換える
+    updated_by: planner
+    updated_at: '2026-12-17T16:53:39.358228+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
