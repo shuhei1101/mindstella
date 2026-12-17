@@ -115,7 +115,8 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
     <Modal.Root opened xOffset={rem(24)} yOffset={rem(24)} onClose={onClose}>
       <Modal.Overlay />
       <Modal.Content classNames={{ content: `${classes.content} ${framed ? "df-frame" : ""}` }}>
-        <Modal.Title className={classes.srOnly}>図の拡大</Modal.Title>
+        {/* 開いたらタイトルへフォーカスを移す。上部のバーの縮小・拡大は図が mdmark の図に切り替わると消えるため、フォーカスの移り先にしない */}
+        <Modal.Title className={classes.srOnly} tabIndex={-1} data-autofocus>図の拡大</Modal.Title>
         <div className={classes.toolbar}>
           {mapped ? null : (
             <>
