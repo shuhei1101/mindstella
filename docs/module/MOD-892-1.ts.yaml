@@ -7,7 +7,7 @@ constants:
     title: Mantine のテーマ
     container: frontend/src/shared/styles/theme.ts
     usecase: 共通
-    summary: '`createTheme` で作るテーマ。色の 10 段階（プリミティブ）・`primaryColor`・文字（`fontFamily`・`fontFamilyMonospace`・`fontSizes`）・`radius`・`spacing`・`breakpoints`（`breakpoints.json`）と、部品の既定（`components` の `{部品}.extend`）を、今の `tokens.css` の値のまま持つ'
+    summary: '`createTheme` で作るテーマ。色の 10 段階（プリミティブ）・`primaryColor`・文字（`fontFamily`・`fontFamilyMonospace`・`fontSizes`）・`radius`・`spacing`・`breakpoints`（`breakpoints.json`）と、部品の既定（`components` の `{部品}.extend`）を、今の `tokens.css` の値のまま持つ。`Popover`・`Menu` のドロップダウンの面は、`extend` の `classNames` で `--mantine-color-popover` を参照させる（Mantine の既定の `--mantine-color-white`・`--mantine-color-dark-6`・`--mantine-color-dark-7` を使用しない）'
     value: '`createTheme({ ... })`'
 functions:
   - name: cssVariablesResolver
@@ -16,7 +16,7 @@ functions:
     container: frontend/src/shared/styles/theme.ts
     usecase: 共通
     scope: public
-    summary: Mantine のセマンティックの変数（`--mantine-color-body`・`--mantine-color-text`・`--mantine-color-dimmed`・`--mantine-color-default-border` ほか）を今のトークンの値で上書きし、テーマに無いトークン（マーカー・行の選択・タブの選択・状態の色・差分・トップバーの色など）を `--mantine-color-{用途}` の名前で、`light`・`dark` に分けて返却する。`MantineProvider` の `cssVariablesResolver` に指定する
+    summary: Mantine のセマンティックの変数（`--mantine-color-body`・`--mantine-color-text`・`--mantine-color-dimmed`・`--mantine-color-default-border` ほか）を今のトークンの値で上書きし、テーマに無いトークン（マーカー・行の選択・タブの選択・状態の色・差分・トップバーの色・重ねるメニューの面（`--mantine-color-popover`。ライト `#ffffff`・ダーク `#1b1b1f`）など）を `--mantine-color-{用途}` の名前で、`light`・`dark` に分けて返却する。`MantineProvider` の `cssVariablesResolver` に指定する
     args:
       - name: theme
         type: MantineTheme

@@ -43,7 +43,7 @@ mindstella の画面全体に通すデザインの方向性。
 | 主なボタン | 主な操作のボタン・選んでいる表示形式 | `--mantine-primary-color-filled` / `--mantine-primary-color-contrast` | 文字色で塗り、マーカーの色を使わない |
 | 補助のボタン | 初期設定に戻すなどの補助の操作 | `--mantine-color-muted` / `--mantine-color-text` | 面よりわずかに暗い面 |
 | 取り消せない操作 | 項目を削除するボタン | `--mantine-color-error`（部品は `color="red"`） | 要見直しの赤と同じ色相 |
-| 重ねるメニュー | 表示する列などのメニュー・ポップオーバー | `--mantine-color-default` / `--mantine-color-text` | 面と同じ色に重ねる面の影 |
+| 重ねるメニュー | 表示する列などのメニュー・ポップオーバー | `--mantine-color-popover` / `--mantine-color-text` | 面と同じ色に重ねる面の影 |
 | ホバー | 押せるものに乗せたとき・キーボードのフォーカスがある表のセル | `--mantine-color-default-hover` / `--mantine-color-row-hover` | 面だけを変え、全ての画面で同じ値を使う。`--mantine-color-row-hover` は文字色を面へ 4% 混ぜた派生 |
 | 選択中 | 選んだ行・項目 | `--mantine-color-row-selected` | マーカーの色の薄い面（`--mantine-color-mark-weak`）と細い枠 |
 | 状態 | 状態のマーカー（決定済み・未決定・要見直し・保留・未整理・取り下げ） | `--mantine-color-st-done` / `--mantine-color-st-open` / `--mantine-color-st-review` / `--mantine-color-st-hold` / `--mantine-color-st-loose` / `--mantine-color-st-off` | 状態の表示だけに使い、色に加えて形状でも分ける |
