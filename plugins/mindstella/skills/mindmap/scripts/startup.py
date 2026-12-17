@@ -184,9 +184,9 @@ def reconcile_before_listen(ctx: ResidentContext) -> None:
         return
     try:
         ctx.migration_gate.arm(state.read_ids(ctx.state_root))
-    except Exception as error:
-        # ID の一覧を読めない: 移し替え待ちにしない（移し替える ID も無い）
-        logger.exception(
+    except Exception as error:  # noqa: BLE001
+        # ID の一覧を読めない: 移し替え待ちにしない（移し替える ID も無い。理由は照合の記録と同じなので、トレースバックは記録しない）
+        logger.error(  # noqa: TRY400
             "mindstella.startup.gate_skipped",
             extra={"error_type": type(error).__name__, "reason": str(error)},
         )
