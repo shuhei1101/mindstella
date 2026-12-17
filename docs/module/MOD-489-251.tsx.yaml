@@ -7,7 +7,7 @@ components:
     kind: 画面
     container: frontend/src/features/search/search/search-dialog.tsx
     usecase: 項目を検索する
-    summary: shadcn/ui の Dialog で、検索の言葉の入力欄は部品の内部の入力中の文字を値に持ち（`query` が変わったとき、変換中でなければ入れ直す）、変換中（`compositionstart`〜`compositionend`）は `onQueryChange` を呼ばず、`compositionend` で確定した文字を指定する。検索の言葉と、`searchItems` の結果を段ごとの見出しの下に並べる。`filterCandidates` があるときは、`matchFilterCandidates` で検索の言葉に前方一致した値を「絞り込みをオンにする」の段に「{見出し} = {値}」と件数つきで先頭に並べ、上下の矢印の位置を候補から項目へ続けて数える。候補を押すか Enter で `onApplyFilter(key, value)` を呼ぶ。段の見出しは `role="presentation"`・`aria-hidden` にし、段は `role="group"` と見出しの名前で組む
+    summary: Mantine の `Modal` で、検索の言葉の入力欄は部品の内部の入力中の文字を値に持ち（`query` が変わったとき、変換中でなければ入れ直す）、変換中（`compositionstart`〜`compositionend`）は `onQueryChange` を呼ばず、`compositionend` で確定した文字を指定する。検索の言葉と、`searchItems` の結果を段ごとの見出しの下に並べる。`filterCandidates` があるときは、`matchFilterCandidates` で検索の言葉に前方一致した値を「絞り込みをオンにする」の段に「{見出し} = {値}」と件数つきで先頭に並べ、上下の矢印の位置を候補から項目へ続けて数える。候補を押すか Enter で `onApplyFilter(key, value)` を呼ぶ。段の見出しは `role="presentation"`・`aria-hidden` にし、段は `role="group"` と見出しの名前で組む
     description: |-
       - 検索の言葉は search の `q` で、入力のたびに `replace: true` で書き換える
       - 結果を押すか、上下の矢印で選んで Enter で `onOpen(id)` を呼ぶ

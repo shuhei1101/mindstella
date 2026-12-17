@@ -70,11 +70,16 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T15:56:38.346767+00:00'
   - process: 部品設計
-    status: todo
+    status: done
     note: shadcn/ui・Base UI・Tailwind を前提にした部品設計の component・構造の記述を Mantine の部品に合わせる
+    updated_by: planner
+    updated_at: '2026-12-17T16:02:57.868080+00:00'
   - process: 画面設計
-    status: todo
+    status: skipped
     note: 画面設計要否の判定で、スタイルの仕組みの付け替えは UI 項目の変化として扱う（n3）。画面設計の要素の部品の記述を Mantine に合わせる
+    reason: 画面設計の要素は表示・入力・操作を部品のライブラリに依存しない記述で持ち、shadcn/ui・Base UI・Tailwind を指す記述が無い。要素の確認項目も変わらないため、既存の画面設計のままで要件を満たす
+    updated_by: planner
+    updated_at: '2026-12-17T16:02:57.868080+00:00'
   - process: モジュール構成設計
     status: todo
     note: shared/components/ui/・shared/lib/cn・shared/styles/ のモジュールと、React の構成の文書を Mantine の構成に合わせる

@@ -1,10 +1,10 @@
 id: MOD-489-142
 title: プレビュー / index
-lead: 'Tailwind を読み、`--color-*: initial` で標準のパレットを削除し、`@theme inline` でトークンを割り当てる。'
+lead: '画面全体の要素（`html`・`body`・ルートの要素）のスタイルを `var(--mantine-*)` で記載し、`body.css` を読み込む。'
 styles:
   - name: index
-    title: Tailwind の割り当て
+    title: 画面全体のスタイル
     container: frontend/src/shared/styles/index.css
     usecase: 共通
-    summary: 'Tailwind を読み、`--color-*: initial` で標準のパレットを削除し、`@theme inline` でトークンを割り当てる'
+    summary: '画面全体の要素（`html`・`body`・ルートの要素）のスタイルを `var(--mantine-*)` で記載し、`body.css` を読み込む。`main.tsx` が `@mantine/core/styles.layer.css` の後に読み込む'
 visibility: internal

@@ -332,9 +332,7 @@ files:
   tags:
   - tool:tailwind-css
   - topic:スタイル
-  related:
-  - to: MOD-489-135
-    type: implements
+  related: []
 - path: src/shared/stores/connection-store.test.ts
   name: 接続の状態のストアの単体テスト
   description: 接続の状態のストアの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -450,9 +448,7 @@ files:
   - tool:css
   - tool:tailwind-css
   - topic:デザイントークン
-  related:
-  - to: MOD-489-143
-    type: implements
+  related: []
 - path: src/testing/fake-event-source.ts
   name: テスト用の EventSource
   description: 'テスト用の EventSource: テストから open・changed・error を送信する。書き換えの知らせを送信するテストの補助を変更するときに読む。'
@@ -1390,57 +1386,43 @@ files:
   description: shadcn/ui の Checkbox（Base UI バージョン）。shadcn/ui の Checkbox を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-90
-    type: implements
+  related: []
 - path: src/shared/components/ui/dialog.tsx
   name: shadcn/ui の Dialog
   description: shadcn/ui の Dialog（Base UI バージョン）。shadcn/ui の Dialog を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-91
-    type: implements
+  related: []
 - path: src/shared/components/ui/input.tsx
   name: shadcn/ui の Input
   description: shadcn/ui の Input。shadcn/ui の Input を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-92
-    type: implements
+  related: []
 - path: src/shared/components/ui/popover.tsx
   name: shadcn/ui の Popover
   description: shadcn/ui の Popover（Base UI バージョン）。shadcn/ui の Popover を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-93
-    type: implements
+  related: []
 - path: src/shared/components/ui/select.tsx
   name: トークンの色で描くブラウザの select
   description: shadcn/ui の Select の代わりに、ブラウザの select をトークンの色で描く。トークンの色で描くブラウザの select を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-94
-    type: implements
+  related: []
 - path: src/shared/components/ui/table.tsx
   name: shadcn/ui の Table
   description: shadcn/ui の Table。shadcn/ui の Table を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-96
-    type: implements
+  related: []
 - path: src/shared/components/ui/textarea.tsx
   name: shadcn/ui の Textarea
   description: shadcn/ui の Textarea。shadcn/ui の Textarea を変更するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-489-97
-    type: implements
+  related: []
 - path: src/shared/components/view-switch.stories.tsx
   name: 表示形式の切り替えのストーリー
   description: 表示形式の切り替えの状態ごとの Storybook のストーリー。表示形式の切り替えの状態やストーリーを追加・変更するときに参照する。
@@ -2098,9 +2080,7 @@ files:
   tags:
   - tool:tailwind-css
   - topic:スタイル
-  related:
-  - to: MOD-159-2
-    type: implements
+  related: []
 - path: src/shared/components/session-status-banner.test.tsx
   name: React の MindStella のセッションの状態のバーの単体テスト
   description: 部品『MindStella のセッションの状態のバー』の状態ごとの役割と文言・ボタンの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
