@@ -137,15 +137,21 @@ docs:
   - page: docs/library/LIB-489-22.yaml
     new: false
     change: tailwindcss を依存から除外するため削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:29.720707+00:00'
   - page: docs/library/LIB-489-3.yaml
     new: false
     change: '@base-ui/react を依存から除外するため削除する'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:29.720707+00:00'
   - page: docs/library/index.yaml
     new: false
     change: Mantine の行を追加し、tailwindcss・@base-ui/react の行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:29.720707+00:00'
 scope_out:
   - item: 部品の共通化（同じ構造の部品を 1 つの共通部品へまとめる）
     reason: 起点 Issue の要件で範囲に含めないと決めている

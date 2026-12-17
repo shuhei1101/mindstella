@@ -81,10 +81,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-17T16:02:57.868080+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: shared/components/ui/・shared/lib/cn・shared/styles/ のモジュールと、React の構成の文書を Mantine の構成に合わせる
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:34.129139+00:00'
   - process: ドキュメント修正
     status: todo
+    note: デザイン方針のトークンの持ち方と、モジュール構成の注記・概要に Tailwind のクラス名で記載した値を、実装で置き換えた CSS の宣言へ書き換える。ESLint の外部ライブラリの better-tailwindcss の記述も削除する
   - process: 単体テスト作成
     status: todo
   - process: 実装
