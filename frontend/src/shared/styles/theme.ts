@@ -1,5 +1,5 @@
 // デザイン方針の値を Mantine のテーマ 1 つに集約し、テーマに無い値を --mantine- で始まる CSS 変数として追加する
-import { ActionIcon, Button, Checkbox, createTheme, Input, Menu, Modal, ModalRoot, Popover, rem, Textarea, type CSSVariablesResolver, type VariantColorsResolver } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, createTheme, Input, Menu, Modal, ModalHeader, ModalRoot, Popover, rem, Textarea, type CSSVariablesResolver, type VariantColorsResolver } from "@mantine/core";
 
 import breakpoints from "./breakpoints.json";
 import classes from "./theme.module.css";
@@ -115,6 +115,8 @@ export const theme = createTheme({
       defaultProps: MODAL_DEFAULTS,
       classNames: { overlay: classes.modalOverlay, inner: classes.modalInner, content: classes.modalContent, header: classes.modalHeader, title: classes.modalTitle },
     }),
+    // モーダルの見出しの header を banner のランドマークにしない（トップバーの header と重ならない）
+    ModalHeader: ModalHeader.extend({ defaultProps: { role: "none" } }),
     // 複合の API（Modal.Root）にも同じ既定を指定する
     ModalRoot: ModalRoot.extend({ defaultProps: MODAL_DEFAULTS, classNames: { inner: classes.modalInner } }),
     // ポップオーバーは基準の要素から 6px 離し、開閉の動きを持たず、閉じたら基準の要素へフォーカスを戻す

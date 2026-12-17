@@ -1,10 +1,10 @@
-/* 弱い順に reset・mantine の layer を宣言し、画面全体の要素のスタイルを layer の外で var(--mantine-*) で記載する。@mantine/core/styles.layer.css より先に読み込む */
-@layer reset, mantine;
+/* mantine の layer を宣言し、画面全体の要素のスタイルを layer の外で var(--mantine-*) で記載する。@mantine/core/styles.layer.css より先に読み込む */
+@layer mantine;
 
 @import url("./body.css");
 
-/* 要素の既定の余白・枠線・書体を削除する。mdmark の部品のボタンとアイコンと画面の部品が前提にするリセットを、Mantine の部品より弱い layer で持つ */
-@layer reset {
+/* 要素の既定の余白・枠線・書体を削除する。mdmark の部品のボタンとアイコンと画面の部品が前提にするリセットを、mantine の layer の中で Mantine の CSS より前に持ち、要素と :where() の詳細度で Mantine の部品のクラスに負けさせる */
+@layer mantine {
   *,
   ::after,
   ::before,
