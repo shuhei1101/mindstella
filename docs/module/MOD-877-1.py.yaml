@@ -214,3 +214,5 @@ notes:
     | --- | --- | --- |
     | `MigrationGate` | 別に新規作成する | 『ワークスペースの管理』の `WorkspaceLocks`（依頼の順番の鍵）と『読み込みと書き込みと検証』の `workspace_lock` は書き込みどうしを順に並べる鍵で、読み取りだけの呼び出しと移し替えを始める前の時間を受け持たない |
     | `MIGRATION_WAIT_SEC`・`MIGRATION_PENDING_DETAIL`・`MIGRATION_FAILED_DETAIL` | 別に新規作成する | 同じ意味の定数が無い |
+test_files:
+  - tests/unit/scripts/test_migration_gate.py
