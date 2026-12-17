@@ -316,16 +316,6 @@ files:
   related:
   - to: MOD-489-170
     type: implements
-- path: src/shared/lib/cn.test.ts
-  name: クラス名の結合の単体テスト
-  description: クラス名の結合の振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
-  tags:
-  - tool:react
-  - tool:vitest
-  - topic:単体テスト
-  related:
-  - to: frontend/src/shared/lib/cn.ts
-    type: tests
 - path: src/shared/lib/cn.ts
   name: クラス名の結合
   description: クラス名を合わせる（後のクラスで前の同じ種類のクラスを上書きする）。クラス名の合わせ方を変更するときに読む。
@@ -489,6 +479,14 @@ files:
   tags:
   - tool:react
   - tool:vitest
+  - topic:テスト
+- path: src/testing/test-providers.tsx
+  name: テストで部品を包む Provider
+  description: 単体テストで描く部品を MantineProvider で包む。テストで部品を包む Provider を変更するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - tool:mantine
   - topic:テスト
 - path: src/testing/setup-tests.ts
   name: 単体テストの共通の準備
@@ -3365,15 +3363,27 @@ files:
   related:
   - to: frontend/src/shared/components/tag-expr-editor.tsx
     type: tests
-- path: src/shared/components/ui/button.test.tsx
-  name: ボタンの部品の単体テスト
-  description: ボタンの部品の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: src/shared/components/pending-button.test.tsx
+  name: 待つ間の表示を持つボタンの単体テスト
+  description: 待つ間の表示を持つボタンの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:react
   - tool:vitest
+  - tool:mantine
   - topic:単体テスト
   related:
-  - to: frontend/src/shared/components/ui/button.tsx
+  - to: frontend/src/shared/components/pending-button.tsx
+    type: tests
+- path: src/shared/styles/theme.test.ts
+  name: Mantine のテーマの単体テスト
+  description: テーマに無い CSS 変数の追加の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:vitest
+  - tool:mantine
+  - topic:単体テスト
+  - topic:テーマ
+  related:
+  - to: frontend/src/shared/styles/theme.ts
     type: tests
 - path: src/shared/core/comments.test.ts
   name: コメントの一覧・スレッド・レビュー中の書き込みの計算の単体テスト
