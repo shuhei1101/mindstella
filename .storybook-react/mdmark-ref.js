@@ -28,6 +28,8 @@ const COMMIT_SHA = /^[0-9a-f]{40}$/;
 
 /** develop の先頭の commit の SHA を問い合わせ、jsDelivr が配れば返す。問い合わせられない・配らなければ理由を 1 行出し、develop を返す */
 export async function resolveMdmarkRef() {
+  // PoC: 測る対象以外を固定するため、環境変数で ref を固定する
+  if (process.env.POC_MDMARK_REF) return process.env.POC_MDMARK_REF;
   try {
     const response = await fetch(MDMARK_HEAD_URL, {
       headers: { Accept: "application/vnd.github.sha", "User-Agent": "mindstella" },

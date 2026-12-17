@@ -1,0 +1,15 @@
+.root {
+  padding: rem(12px);
+  color: var(--mantine-color-text);
+  background: light-dark(var(--mantine-color-default), var(--mantine-color-body));
+  font-family: var(--mantine-font-family-monospace);
+  border-radius: var(--mantine-radius-sm);
+
+  @mixin hover {
+    background: var(--mantine-color-row-hover);
+  }
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    padding: rem(8px);
+  }
+}

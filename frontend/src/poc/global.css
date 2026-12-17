@@ -1,0 +1,18 @@
+/* PoC: 画面全体の要素のスタイル（今の index.css の @layer base と同じ値）と、mdmark の本文に適用するスタイル */
+@import "./body-poc.css";
+
+body {
+  margin: 0;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.6;
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mantine-color-mark);
+  outline-offset: 2px;
+}

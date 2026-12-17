@@ -1,0 +1,119 @@
+{
+ "#1": {
+  "requests": [
+   "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/core.min.js",
+   "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/languages/bash.min.js"
+  ],
+  "probeBg": "rgb(15, 118, 110)",
+  "markColor": "rgb(15, 118, 110)",
+  "plainBg": "rgb(34, 139, 230)",
+  "h2Color": "rgb(24, 24, 27)",
+  "textColor": "rgb(24, 24, 27)",
+  "embedded": {
+   "mdmarkCss": true,
+   "mdmarkJs": true,
+   "mantineLayer": true
+  },
+  "negLowLayerBg": "rgb(34, 139, 230)"
+ },
+ "#4": {
+  "before": {
+   "dataTheme": "light",
+   "mantine": "light",
+   "bodyBg": "rgb(245, 245, 247)",
+   "mdText": "rgb(24, 24, 27)"
+  },
+  "after": {
+   "dataTheme": "dark",
+   "mantine": "dark",
+   "bodyBg": "rgb(11, 11, 12)",
+   "mdText": "rgb(237, 237, 239)"
+  },
+  "back": {
+   "dataTheme": "light",
+   "mantine": "light",
+   "bodyBg": "rgb(245, 245, 247)",
+   "mdText": "rgb(24, 24, 27)"
+  }
+ },
+ "#5": {
+  "attrs": {
+   "role": "dialog",
+   "modal": "true",
+   "label": "録音を取り消しますか",
+   "description": "話した内容は文字起こしせずに破棄します。",
+   "focused": "キャンセル"
+  },
+  "snapshot": "- dialog \"録音を取り消しますか\":\n  - banner:\n    - heading \"録音を取り消しますか\" [level=2]\n  - text: 話した内容は文字起こしせずに破棄します。\n  - button \"キャンセル\"\n  - button \"録音を取り消す\"",
+  "openAfterOutside": 1,
+  "afterEsc": {
+   "open": 0,
+   "focused": "voice-open",
+   "result": "cancel"
+  }
+ },
+ "#5-neg-buttons-in-body": {
+  "attrs": {
+   "role": "dialog",
+   "modal": "true",
+   "label": "録音を取り消しますか",
+   "description": "話した内容は文字起こしせずに破棄します。キャンセル録音を取り消す",
+   "focused": "キャンセル"
+  },
+  "snapshot": "- dialog \"録音を取り消しますか\":\n  - banner:\n    - heading \"録音を取り消しますか\" [level=2]\n  - text: 話した内容は文字起こしせずに破棄します。\n  - button \"キャンセル\"\n  - button \"録音を取り消す\"",
+  "openAfterOutside": 1,
+  "afterEsc": {
+   "open": 0,
+   "focused": "voice-open",
+   "result": "cancel"
+  }
+ },
+ "#6": {
+  "confirm": {
+   "info": {
+    "role": "dialog",
+    "modal": "true",
+    "label": "削除しますか",
+    "description": "この操作は取り消せません。キャンセル削除",
+    "focused": "キャンセル",
+    "confirmBg": "rgb(250, 82, 82)"
+   },
+   "openAfterOutside": 1,
+   "result": "true"
+  },
+  "cancel": {
+   "info": {
+    "role": "dialog",
+    "modal": "true",
+    "label": "削除しますか",
+    "description": "この操作は取り消せません。キャンセル削除",
+    "focused": "キャンセル",
+    "confirmBg": "rgb(250, 82, 82)"
+   },
+   "openAfterOutside": 1,
+   "result": "false"
+  },
+  "escape": {
+   "info": {
+    "role": "dialog",
+    "modal": "true",
+    "label": "削除しますか",
+    "description": "この操作は取り消せません。キャンセル削除",
+    "focused": "キャンセル",
+    "confirmBg": "rgb(250, 82, 82)"
+   },
+   "openAfterOutside": 1,
+   "result": "false"
+  }
+ },
+ "#2": {
+  "storybook": {
+   "720": "none",
+   "721": "block"
+  },
+  "export": {
+   "720": "none",
+   "721": "block"
+  }
+ }
+}

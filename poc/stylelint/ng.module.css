@@ -1,0 +1,8 @@
+.root {
+  color: #ff0000;
+  background: rgb(1 2 3);
+  padding: 12px;
+  font-family: Arial;
+  border-color: var(--mantine-color-not-exist);
+  outline-color: var(--mantine-color-not-exist-fallback, var(--mantine-color-text));
+}

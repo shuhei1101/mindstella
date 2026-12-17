@@ -1,0 +1,17 @@
+/* PoC: CSS Modules が @layer mantine の同じ性質の宣言に勝つか（#1）と、ブレークポイントの変数（#2）を測る */
+.probe {
+  background-color: var(--mantine-color-mark);
+  padding-inline: rem(12px);
+}
+
+.bp {
+  display: block;
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    display: none;
+  }
+}
+
+.surface {
+  background: light-dark(var(--mantine-color-default), var(--mantine-color-body));
+}
