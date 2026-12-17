@@ -96,7 +96,7 @@ functions:
         summary: ID の一覧が読めなければ照合を飛ばして戻る
         condition: 一時フォルダの `workspaces.yaml` が YAML として読めない
         mock: なし（一時フォルダ）
-        expected: 例外を送出せずに戻り、`ERROR` の記録が 1 件ある。`workspaces.yaml` が書き換わっていない
+        expected: 例外を送出せずに戻り、`ERROR` の記録が 2 件（照合を飛ばした・移し替え待ちにしなかった）ある。`workspaces.yaml` が書き換わっていない
       - name: test_reconcile_before_listen_when_rebuild_fails
         case: 正常
         summary: 再作成が失敗しても照合して戻る
