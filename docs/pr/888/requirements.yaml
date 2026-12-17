@@ -19,23 +19,47 @@ docs:
   - page: docs/rule/rule-migration-steps.yaml
     new: true
     change: ワークスペースへ適用されうるバージョン（開発中のバージョンを含む）の migrations/{バージョン}/ の既存の手順を書き換えないことと、記録の形式を変える手順を追加する場所（単一ユースケース設計で決めた扱い）を定めるルールを新設する
-    status: todo
-  - page: docs/rules.yaml
-    new: false
-    change: 新設するルールを plugins/mindstella/skills/mindmap/migrations/** と schemas/** に適用する行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
   - page: docs/rule/index.yaml
     new: false
     change: 新設するルールの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
   - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
     new: false
     change: 常駐サーバーを再起動した後に、開いているワークスペースへ残りの移し替えの手順が適用されることと、その確認方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 適用済みのバージョンの手順の書き換えを検知する検査の実行方法（前提にする ref の取得など）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: rules.yaml
+    change: 新設するルールを plugins/mindstella/skills/mindmap/migrations/** と schemas/** に適用する行を追加する（既存の規約の行を持つリポジトリの直下の索引。docs/rules.yaml は行を持たない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    change: 届く通知に、起動時の移し替えの失敗の通知を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    change: プラグインを上げた後の再起動で、開いているワークスペースへ移し替えの手順を当てることを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/guide/コマンド.mark.md
+    change: 常駐サーバーの確認の起動時の処理に、配り始める前の移し替えを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
 scope_out:
   - item: '#593 の v0.13.0 の移し替え（place_source_config.py）の処理を sync_source_schemas に統一する変更'
     reason: '要望に含まれない。この作業 PR の検査が入ると #593 は既存の手順を書き換えられなくなるため、#593 は新規のバージョンの手順へ変更を入れるなど前提を変える（破壊的変更のラベルで通知する）'
