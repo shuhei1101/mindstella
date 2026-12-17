@@ -14,7 +14,7 @@ import pytest
 import yaml
 from claude_pane_fixtures import started_at
 from external_access_helpers import recording_hook
-from json_values import as_dict, as_dicts, as_str
+from json_values import as_dict, as_dicts, as_list, as_str
 from server_watchdog import spawn as spawn_watchdog
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
@@ -513,3 +513,144 @@ def test_normal_when_isolated_parent_killed_without_pid(tmp_path: Path, make_wor
     assert "source=ppid" in exited[0]
     assert not is_listening(port)
     assert not record.exists()
+
+
+# 起動時の移し替えのイベント名
+MIGRATED_EVENT = "mindstella.startup.migrated"
+MIGRATION_FAILED_EVENT = "mindstella.startup.migration_failed"
+
+# 起動時に残りの手順を当てるワークスペースの、当て終えた手順の数（v0.14.0 の手順の数より少ない）
+APPLIED_STEPS = 3
+
+# 待ち受けの後の配信元の行の問い合わせを遅らせる秒数（待ち受けからツールを呼ぶまでの間を見込んで、確かめる秒数より長くする）
+SOURCES_DELAY_SEC = 3.0
+
+# ツールを呼んでから応答を受けるまでに少なくともかかる秒数
+MIN_WAIT_SEC = 2.0
+
+# 移し替えの失敗の通知の 1 行目の、題名の後ろの文言
+MIGRATION_FAILED_TEXT = "記録の移し替えに失敗したため、プレビューを配り始めませんでした"
+
+
+def _workspace_folder(world: SessionWorld, workspace_id: str) -> Path:
+    """配信元の行の config からワークスペースのフォルダを返却する。"""
+    config = world.pi.rows[workspace_id]["config"]
+    return Path(str(as_list(config)[0])).parent.parent
+
+
+def _version_lines(folder: Path) -> list[str]:
+    """ワークスペースのバージョンのファイルの行を返却する。"""
+    return (folder / ".mindstella" / "mindstella-version.ini").read_text(encoding="utf-8").splitlines()
+
+
+def _set_applied_steps(folder: Path, count: int) -> None:
+    """バージョンのファイルの当て終えた手順の数を count にする（1 行目のバージョンは変えない）。"""
+    path = folder / ".mindstella" / "mindstella-version.ini"
+    version = path.read_text(encoding="utf-8").splitlines()[0]
+    path.write_text(f"{version}\n{count}\n", encoding="utf-8")
+
+
+def _snapshot(folder: Path, *, skip: tuple[str, ...] = ()) -> dict[str, bytes]:
+    """フォルダの下の全てのファイルのパスと中身を返却する。skip で始まる相対パスは含めない。"""
+    return {
+        str(path.relative_to(folder)): path.read_bytes()
+        for path in sorted(folder.rglob("*"))
+        if path.is_file() and not str(path.relative_to(folder)).startswith(skip)
+    }
+
+
+def _preview_status(world: SessionWorld, workspace_id: str) -> int:
+    """常駐サーバーのポートのワークスペースの画面の状態コードを返却する。"""
+    return http_request(f"http://{LISTEN_HOST}:{world.port}/w/{workspace_id}/", PAGE_PATH).status
+
+
+def _delay_sources(world: SessionWorld, delay_sec: float) -> None:
+    """project-index の Mock の GET /settings/sources の応答を delay_sec 秒遅らせる。"""
+    original_get = world.pi.get
+
+    def delayed_get(path: str) -> tuple[int, object]:
+        """配信元の行の問い合わせだけを遅らせてから、Mock の処理に任せる。"""
+        # 配信元の行の問い合わせ: 遅らせる
+        if path.startswith("/settings/sources"):
+            time.sleep(delay_sec)
+        return original_get(path)
+
+    world.pi.get = delayed_get  # type: ignore[method-assign]
+
+
+def test_normal_when_steps_added(session_world: SessionWorld) -> None:
+    """当て終えた手順の数がそのバージョンの手順の数より少ないワークスペースに残りの手順を適用してから配り始める（正常系）。"""
+    # 準備
+    world = session_world
+    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first = _workspace_folder(world, first_id)
+    second = _workspace_folder(world, second_id)
+    expected_lines = _version_lines(second)
+    _set_applied_steps(first, APPLIED_STEPS)
+    second_before = _snapshot(second / ".mindstella", skip=("schemas", "project-index.yaml"))
+    # 実行
+    server = world.start()
+    # 検証
+    wait_until(lambda: _preview_status(world, second_id) == 200)
+    assert _version_lines(first) == expected_lines
+    assert _preview_status(world, first_id) == 200
+    migrated = _event_lines(server.stderr_text(), MIGRATED_EVENT)
+    assert len([line for line in migrated if first_id in line]) == 1, server.stderr_text()
+    assert [line for line in migrated if second_id in line] == []
+    assert _snapshot(second / ".mindstella", skip=("schemas", "project-index.yaml")) == second_before
+    assert _requests(world, "PATCH") == []
+
+
+def test_error_when_migration_fails(session_world: SessionWorld, webhook: FakeWebhook) -> None:
+    """移し替えに失敗したワークスペースを配り始めずに通知し、ほかのワークスペースは配り始める（異常系）。"""
+    # 準備
+    world = session_world
+    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first = _workspace_folder(world, first_id)
+    _set_applied_steps(first, APPLIED_STEPS)
+    (first / ".mindstella" / "docs.yaml").write_text("items: [壊れた\n", encoding="utf-8")
+    first_before = _snapshot(first)
+    # 実行
+    server = world.start(_webhook_env(world, webhook))
+    # 検証
+    wait_until(lambda: _preview_status(world, second_id) == 200)
+    wait_until(lambda: webhook.requests)
+    time.sleep(SETTLE_SEC)
+    log = server.stderr_text()
+    assert _snapshot(first) == first_before
+    assert _preview_status(world, first_id) != 200
+    failed = [line for line in _event_lines(log, MIGRATION_FAILED_EVENT) if first_id in line]
+    assert len(failed) == 1, log
+    assert "error_type=" in failed[0]
+    assert "v0.14.0" in failed[0]
+    assert len(webhook.requests) == 1
+    content = str(as_dict(webhook.requests[0]["body"])["content"])
+    assert content.splitlines()[0] == f"a: {MIGRATION_FAILED_TEXT}"
+    assert _requests(world, "PATCH") == []
+    assert webhook.url not in log
+    result = server.call("workspace", workspace_id=first_id)
+    assert result.is_error is True
+    assert result.text.startswith("エラー: 記録の移し替えに失敗しています: "), result.text
+
+
+def test_normal_when_tool_waits_for_migration(session_world: SessionWorld) -> None:
+    """待ち受けを始めた直後に移し替え待ちのワークスペースを指すツールは、移し替えた後の記録で処理する（正常系）。"""
+    # 準備
+    world = session_world
+    (first_id,) = _prepare_workspaces(world, "a")
+    first = _workspace_folder(world, first_id)
+    expected_lines = _version_lines(first)
+    _set_applied_steps(first, APPLIED_STEPS)
+    _delay_sources(world, SOURCES_DELAY_SEC)
+    server = world.start()
+    started = time.monotonic()
+    # 実行
+    result = server.call("workspace", workspace_id=first_id)
+    elapsed = time.monotonic() - started
+    lines_at_response = _version_lines(first)
+    log_at_response = server.stderr_text()
+    # 検証
+    assert result.is_error is False, result.text
+    assert lines_at_response == expected_lines
+    assert elapsed >= MIN_WAIT_SEC
+    assert [line for line in _event_lines(log_at_response, MIGRATED_EVENT) if first_id in line], log_at_response

@@ -136,10 +136,13 @@ def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[
         legacy = (folder / SETTINGS_FILE).exists() or (folder / LEGACY_SETTINGS_FILE).exists()
         exists = (records / SETTINGS_FILE).is_file() or legacy
         workspace_id = workspace_id_of(folder)
+        # 記録がある: 起動時の移し替えが済むまで待つ（失敗していれば移し替えのエラーにする）
+        if exists:
+            ctx.migration_gate.wait(workspace_id, folder=folder)
         with ctx.locks.for_workspace(workspace_id):
             # 記録がある: 開く前に今の形式へ移し替える
             if exists:
-                migration, source_files = _migrate(ctx, folder)
+                migration, source_files = migrate_workspace(ctx, folder)
             # 記録を作る前に README があったか（記録が無いときの巻き戻しで、利用者の README を削除しない）
             readme_existed = (folder / README_FILE).exists()
             # 記録が無いときだけ、進め方の文書を確認してから記録を作る
@@ -259,7 +262,7 @@ def ensure_agent_flows_source(ctx: ResidentContext, allowed_dirs: list[Path]) ->
         )
 
 
-def _migrate(ctx: ResidentContext, folder: Path) -> tuple[dict[str, object] | None, list[str]]:
+def migrate_workspace(ctx: ResidentContext, folder: Path) -> tuple[dict[str, object] | None, list[str]]:
     """記録を今の形式へ移し替え、移し替えたら報告を状態のフォルダに残し、応答の構造と書き直したスキーマの複製・配信の設定を返却する。"""
     try:
         with workspace_lock(folder, threading.Lock(), require=migrator.require_migratable):

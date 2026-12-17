@@ -17,6 +17,7 @@ layers:
       - モジュール構成とコードの名前の突き合わせ（`tests/unit/test_module_names.py`）は、TypeScript のコンパイラ API で `frontend/src/` の `export` を参照するため、Node 20.19 以上で `npm ci` を済ませてある
       - 突き合わせの許可リスト（`tests/unit/module_names_allowlist.yaml`）は既存のずれだけを持つ。新規に出たずれは許可リストに追加せず、設計書かコードを修正する。ずれを修正したら、その行を許可リストから削除する（残った行も fail になる）
       - 記録の型とスキーマの突き合わせ（`tests/unit/test_record_schemas.py`）は、`record_types.py` の `TypedDict` のキー・必須と `plugins/mindstella/skills/mindmap/schemas/` のスキーマの `properties`・`required` を比べる。ずれが出たら `TypedDict` かスキーマを修正する
+      - 既存の移し替えの手順の書き換えの点検（`tests/unit/scripts/test_migration_coverage.py` の `test_released_steps_unchanged`）は、最新の `v*` のタグと `origin/develop` との分岐点の `migrations/` を git で参照する。`origin/develop` を取っていない clone では `git fetch origin develop` と `git fetch --tags` を先に実行する（git が無い・タグか `origin/develop` が無い時点は飛ばす）
     run_one:
       label: ファイル
       command: |-

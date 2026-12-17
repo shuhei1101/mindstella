@@ -1111,6 +1111,16 @@ files:
   - topic:単体テスト
   - topic:点検
   - topic:移行
+- path: unit/scripts/test_migration_gate.py
+  name: 移し替え待ちの単体テスト
+  description: migration_gate.py（起動時の移し替えが済むまで呼び出しを待たせる移し替え待ち）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:移行
+  related:
+  - to: MOD-877-1
+    type: see_also
 - path: unit/scripts/test_migration_ops.py
   name: 操作ごとの当て方と、手順の 1 行の説明の単体テスト
   description: migration_ops.py（操作ごとの当て方と、手順の 1 行の説明）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

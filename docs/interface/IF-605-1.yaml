@@ -2,14 +2,14 @@ title: 常駐サーバーの起動時の照合
 entry:
   kind: trigger
   value: 常駐サーバーの起動（`server.py` が `/mcp` と MindStella の API の待ち受けを始める前に 1 回と、待ち受けを始めた後に別のスレッドで 1 回）
-lead: 常駐サーバーが待ち受けを始める前に、状態のフォルダの ID の一覧が無ければ project-index の配信元の行から再作成し、起動中の MindStella のセッションを照合して落ちたものを記録・通知する。待ち受けを始めた後に、エージェントフローの配信元の行を今のプラグインへ再設定する。
+lead: 常駐サーバーが待ち受けを始める前に、状態のフォルダの ID の一覧が無ければ project-index の配信元の行から再作成し、起動中の MindStella のセッションを照合して落ちたものを記録・通知する。待ち受けを始めた後に、エージェントフローの配信元の行を今のプラグインへ再設定し、ID の一覧のワークスペースを移し替えてから配り始める。
 test_file: tests/integration/server/test_startup_reconcile.py
 idempotent: true
-side_effects: 状態のフォルダに `workspaces.yaml` が無いときだけ、ワークスペースの行の ID で `workspaces.yaml` を作る。`running` の `session.json` のうち落ちているものを `crashed` にし、『停止の通知』を止まった理由 `crashed` で呼ぶ。配信元 `mindstella-agent-flows` の行の `config` が今のプラグインと違うときだけ、project-index の `PATCH /settings/sources/{id}` で `config` を書き換える。ほかは書き込まない。隔てた起動（制約「隔てた起動」）では `workspaces.yaml` の作成と `PATCH` をせず、配信の開始・終了のフックを呼ばない。隔てた起動では、起動元が止まったら『MCP サーバーの起動』の終わり方で常駐サーバーを終える（制約「起動元の監視」）
-exclusivity: ID の一覧の再作成と状態の照合は、待ち受けを始める前に起動の処理の中で順に行う（MindStella の API・MCP の依頼はまだ受けない）。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書き込む（『落ちたことの見回り』と同じ鍵）。エージェントフローの配信元の確認は、待ち受けを始めた後に 1 本の `daemon` のスレッドで 1 回行い、同じ間に『ワークスペースの作成』が行を追加しても、`expectedVersion` の照合でどちらかが 409 を受けて再取得する
+side_effects: 状態のフォルダに `workspaces.yaml` が無いときだけ、ワークスペースの行の ID で `workspaces.yaml` を作る。`running` の `session.json` のうち落ちているものを `crashed` にし、『停止の通知』を止まった理由 `crashed` で呼ぶ。配信元 `mindstella-agent-flows` の行の `config` が今のプラグインと違うときだけ、project-index の `PATCH /settings/sources/{id}` で `config` を書き換える。待ち受けを始めた後の ID の一覧のワークスペースの配り始めの前に、ワークスペースごとに『記録の形式の移行』を適用してワークスペースの記録を書き換え、移し替えに失敗したワークスペースは配り始めずに Discord の Webhook へ 1 件送信する（制約「移し替えの失敗の通知」）。移し替えでスキーマの複製・配信の設定を書き換えたワークスペースがあれば、project-index の `PUT /settings/sources` を 1 回送信する。ほかは書き込まない。隔てた起動（制約「隔てた起動」）では `workspaces.yaml` の作成・移し替え・`PATCH`・`PUT` をせず、配信の開始・終了のフックを呼ばない。隔てた起動では、起動元が止まったら『MCP サーバーの起動』の終わり方で常駐サーバーを終える（制約「起動元の監視」）
+exclusivity: ID の一覧の再作成と状態の照合は、待ち受けを始める前に起動の処理の中で順に行う（MindStella の API・MCP の依頼はまだ受けない）。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書き込む（『落ちたことの見回り』と同じ鍵）。エージェントフローの配信元の確認は、待ち受けを始めた後に 1 本の `daemon` のスレッドで 1 回行い、同じ間に『ワークスペースの作成』が行を追加しても、`expectedVersion` の照合でどちらかが 409 を受けて再取得する。ID の一覧のワークスペースの移し替えは、配り始めの `daemon` のスレッドの中でワークスペースごとに順にし、『記録の形式の移行』の排他のとおり `.mindstella.lock` の排他ロックを取る（同じ間に MCP のツール・MindStella の API がそのワークスペースを書き換えるときは、どちらかがロックを待つ）
 exceptions:
   - name: なし（正常終了）
-    condition: 3 つの処理のどれかに失敗しても
+    condition: 処理のどれかに失敗しても（ワークスペースの移し替えの失敗を含む）
     notes: 失敗した処理を常駐サーバーのログ（標準エラー）に 1 行記録して次の処理へ進み、待ち受けを始める
   - name: 起動の中止
     condition: 隔てた起動で `MINDSTELLA_PARENT_PID` が 1 以上の整数でない
@@ -39,15 +39,26 @@ constraints:
     constraint: 配信元の行のうち `id` が `mindstella-agent-flows` の行の `config` が、起動した常駐サーバーのプラグインのフォルダの `agent-flows/project-index.yaml` の絶対パスと文字列で違えば、`PATCH /settings/sources/mindstella-agent-flows` に `expectedVersion`（取得した `version`）と `source.config`（今のパス）だけを送信する。409（バージョンが更新前）なら 1 回だけ `version` を再取得して再送信する。行が無いときは追加しない。`scope`・`outsideRead` は変えない
     notes: 行の追加は『ワークスペースの作成』（『エージェントフローの参照』の制約「配信元の登録」）
   - item: ログ
-    constraint: 処理ごとの失敗と、再作成した ID の数・`crashed` にした MindStella のセッションの数・書き換えた配信元の行を、常駐サーバーのログに 1 行ずつ記録する
+    constraint: 処理ごとの失敗と、再作成した ID の数・`crashed` にした MindStella のセッションの数・書き換えた配信元の行・移し替えたワークスペースと適用した手順の数・移し替えに失敗したワークスペースを、常駐サーバーのログに 1 行ずつ記録する
   - item: 共通の決まりのファイル
     constraint: ID の一覧の再作成の前に、設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml` が無ければ、プラグインが持つ最初の決まり（置き場所はモジュール構成で決める）を同じフォルダの一時ファイルから `os.replace` で置き換えて作る（フォルダが無ければ作る）。あるときは中身（空や読めない中身を含む）を問わず書き換えない。作れないときはログに記録して続ける。ワークスペースだけの決まりは作らない
   - item: 隔てた起動
-    constraint: 環境変数 `MINDSTELLA_ISOLATED` が `1` のときは、ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。飛ばした処理を常駐サーバーのログに 1 行ずつ記録する。配信の開始・終了のフック（`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`）は、環境変数にあっても呼ばず、呼ぶはずだったワークスペースごとにイベント名 `mindstella.preview.hook_skipped` でフックの種類（`start` / `stop`）・ワークスペースのフォルダの名前を 1 行記録する（『プレビューの URL』の制約「起動時のフック」・『MCP サーバーの起動』の制約「終わり方」）。呼ばないので『配信のフックの失敗の通知』も呼ばない。共通の決まりのファイルの作成と状態の照合は普段の起動と同じに行う。未指定・`1` 以外の値は普段の起動
+    constraint: 環境変数 `MINDSTELLA_ISOLATED` が `1` のときは、ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの移し替えと配り始めを行わず、project-index を呼ばない。飛ばした処理を常駐サーバーのログに 1 行ずつ記録する。配信の開始・終了のフック（`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`）は、環境変数にあっても呼ばず、呼ぶはずだったワークスペースごとにイベント名 `mindstella.preview.hook_skipped` でフックの種類（`start` / `stop`）・ワークスペースのフォルダの名前を 1 行記録する（『プレビューの URL』の制約「起動時のフック」・『MCP サーバーの起動』の制約「終わり方」）。呼ばないので『配信のフックの失敗の通知』も呼ばない。共通の決まりのファイルの作成と状態の照合は普段の起動と同じに行う。未指定・`1` 以外の値は普段の起動
     notes: 反映作業・検証のスクリプトが一時の状態のフォルダで起動した常駐サーバーが、本物の project-index の配信元の行（`mindstella-agent-flows` の `config`）を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐ（#840）
   - item: 起動元の監視
     constraint: 隔てた起動では、待ち受けを始めた後に 1 本の `daemon` のスレッドで 1 秒ごとに起動元が動いているかを確認する。起動元は、環境変数 `MINDSTELLA_PARENT_PID` があればその ID のプロセスで、`os.kill({ID}, 0)` が `ProcessLookupError` になったら止まったと判定する。無ければ常駐サーバーが起動したときの親プロセス（起動したときの `os.getppid()`）で、`os.getppid()` がその値から変わったら止まったと判定する。起動したときの `os.getppid()` が 1 なら監視しない。止まったと判定したら、イベント名 `mindstella.startup.parent_exited` で起動元のプロセスの ID と起動元の決め方（`env` / `ppid`）を 1 行記録し、SIGTERM を受けたときと同じ『MCP サーバーの起動』の終わり方で常駐サーバーを終える（隔てた起動なので終了時のフックは呼ばない）。`PermissionError` は動いているとみなす。普段の起動では `MINDSTELLA_PARENT_PID` を参照しない。値が 1 以上の整数でないときは、イベント名 `mindstella.startup.parent_pid_invalid` で値を 1 行記録し、待ち受けを始めずに終了コード 1 で終わる
     notes: 起動・停止の手段の終了処理とシグナルの受け取りは、起動元が強制終了（SIGKILL）されると動かない（#876）。起動・停止の手段を経ずに `server.py` を直接起動した場合も残さないため、親プロセスを既定の起動元にする。`MINDSTELLA_PARENT_PID` は、親プロセスが起動元でない起動の仕方（`uv run` などを挟む）で明示する値。親プロセスは ID でなく `os.getppid()` の変化で判定し、止まった親の ID が再利用されても取り違えない。確認の間隔 1 秒は、起動元が止まってから常駐サーバーが終わるまで（確認の間隔 + フックと Webhook を待たない終わり方）を『常駐サーバーの停止』と同じ 5 秒に収める値。1 回の確認はシステムコール 1 回で、負荷にならない
+  - item: ID の一覧のワークスペースの移し替え
+    constraint: ID の一覧のワークスペースの配り始め（待ち受けを始めた後の 1 本の `daemon` のスレッド）で、配信元の行からワークスペースのフォルダを参照した後、配り始める前に、ワークスペースごとに ID の一覧の順に『記録の形式の移行』（`migrate`）を適用する。クローズしたワークスペースにも適用する。待ち受けの前には適用しない。手順を適用したら、イベント名 `mindstella.startup.migrated` でワークスペースの ID と適用した手順の数を 1 行記録する。`WorkspaceNotFoundError`（フォルダが無い・ワークスペースでない）は移し替えの失敗にせず、今までどおり配り始めの失敗としてログに記録する（通知しない）。そのほかの例外（`WorkspaceNewerError`・`StepFailedError`・`SchemaMismatchError`・`WriteFailedError`）になったワークスペースは、配り始めず（直下の README も書き換えない）、配信元の行を変えず、イベント名 `mindstella.startup.migration_failed` でワークスペースの ID・フォルダ・例外の名前・例外のメッセージ（失敗したバージョン・手順の番号を含む）を 1 行記録し、制約「移し替えの失敗の通知」で送信して、次のワークスペースへ進む
+    notes: MindStella のセッションの作成では適用しない。手順は常駐サーバーが起動したときのプラグインのものを使用し、プラグインを上げた後は常駐サーバーを起動し直すまで変わらないため。待ち受けの前に適用しないのは、ワークスペースの数と手順の数に比例する移し替えの時間が、外側の『常駐サーバーの起動の確認』が待ち受けを待つ上限 10 秒に収まらないため（制約「待ち受けの前の `GET` の上限」の入れ子の待ち）。待ち受けを始めてから移し替えるまでの間の呼び出しは、制約「移し替えが済むまでの待ち」で待たせる
+  - item: 移し替えの後の配信元の再読み込み
+    constraint: 移し替えた結果の `source_files` が 1 件以上のワークスペースがあれば、全てのワークスペースの配り始めの後に 1 回だけ、『ワークスペースの作成』の制約「記録の移し替え」と同じく `GET /settings/sources` で `version` と `settingsPath` を参照し、`settingsPath` の端末の設定の `sources` の行を書き換えずに `expectedVersion` とともに `PUT /settings/sources` へ送信して、全ての配信元を再読み込みさせる。409 なら 1 回だけ再取得して再送信する。それでも通らないときと失敗したときは、イベント名 `mindstella.startup.source_reload_failed` で理由を 1 行記録して続ける
+  - item: 移し替えの失敗の通知
+    constraint: '移し替えに失敗したワークスペースごとに、Discord の Webhook へ 1 件送信する。本文は `{ワークスペースの名前}: 記録の移し替えに失敗したため、プレビューを配り始めませんでした` と、例外のメッセージの 2 行。ワークスペースの名前は `.mindstella/config.yaml` の `summary`、参照できないときはフォルダの名前。画面の URL は記載しない（配っていないため）。絵文字を使用しない。2000 文字を超えるときの扱い・送信の方法・送信を待つ上限・Webhook の設定と URL の秘匿は『配信のフックの失敗の通知』と同じ（Webhook の設定が無ければ送信せず、ログの 1 行だけを残す）。送信は `daemon` のスレッドでし、ほかのワークスペースの移し替えと配り始めを待たせない'
+    notes: 文面は利用者の目に触れるため、利用者の確認を受ける
+  - item: 移し替えが済むまでの待ち
+    constraint: '待ち受けを始めた時点から、ID の一覧のワークスペースを移し替え待ちにする。ID の一覧のうち移し替えを終えていないワークスペースを移し替え待ちとし、ワークスペースのフォルダを指す呼び出しはそのフォルダの記録の ID（無ければフォルダから振る ID）、ID を指す呼び出しはその ID で照合する。移し替え待ちのワークスペースを指す MCP のツールと MindStella の API の呼び出しは、そのワークスペースの移し替えが終わるまで処理を始めずに待つ。待つ上限を超えたら、エラー（ツールは本文 `エラー: 記録を移し替えています。しばらくしてから呼び直してください: {フォルダ}`、API は 503）を返却し、記録を変更しない。移し替えに失敗したワークスペースのフォルダを指す呼び出しは、常駐サーバーが終わるまで、移し替えの例外のメッセージを持つエラー（ツールは本文 `エラー: 記録の移し替えに失敗しています: {例外のメッセージ}`、API は 409）をすぐに返却し、記録を変更しない。配信元の行の取得に失敗したとき・配り始めのスレッドが終わったときは、残りの移し替え待ちを解く。エラーの `{フォルダ}` は、フォルダを参照する前の ID の呼び出しでは ID にする。`server_status`・`server_stop`・`workspaces`・`GET /workspaces` は待たない。隔てた起動では移し替え待ちにしない。待つ上限は 300 秒'
+    notes: 待つ上限は、自分の処理の完了を待つだけのタイムアウト（規約『資源の値の決め方』）。想定する最も重い入力（ID の一覧の全てのワークスペースへ v0.14.0 の全ての手順を適用する）の実測の 10 倍から導く。実測が無いため 300 秒を仮に配置し、結合テストの作成で測って修正する。配信元の行の取得に失敗したときは移し替えを飛ばすため、移し替える前の記録を参照する（制約「project-index の失敗」のログで分かる）
 flows:
   - name: 正常系
     summary: ID の一覧がある状態で、ペインが無い running の MindStella のセッションを crashed にし、通知を 1 件送信する
@@ -295,14 +306,14 @@ flows:
       - 常駐サーバーのログに、ID の一覧の再作成・エージェントフローの配信元の確認・配り始めを飛ばした行がある
     test: test_normal_when_isolated
   - name: 正常系（隔てた起動・ID の一覧がある）
-    summary: ID の一覧のワークスペースを配り始めず、README を書き換えない
+    summary: ID の一覧のワークスペースを移し替えず、配り始めず、README を書き換えない
     setup:
       - name: Mock
         description: project-index（正常系と同じ）
       - name: 常駐サーバー
         description: 正常系（隔てた起動）と同じ
       - name: 状態
-        description: '`workspaces.yaml` の `ids` が A・B。A・B のフォルダに `README.md` がある。`session.json` は無い'
+        description: '`workspaces.yaml` の `ids` が A・B。A・B のフォルダに `README.md` がある。A・B の `.mindstella/mindstella-version.ini` の 2 行目が、1 行目のバージョンの手順の数より少ない。`session.json` は無い'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -313,11 +324,11 @@ flows:
         クライアント->>IF: MINDSTELLA_ISOLATED=1 で常駐サーバーを起動する
         IF-->>ST: workspaces.yaml が A・B
         IF-->>クライアント: 待ち受けを始める
-        IF->>IF: エージェントフローの配信元の確認と配り始めを飛ばしてログに記録する
+        IF->>IF: エージェントフローの配信元の確認と移し替えと配り始めを飛ばしてログに記録する
       ```
     expected:
       - A・B を配っていない（常駐サーバーのポートで A・B のプレビューが返却されない）
-      - A・B の `README.md` の中身と更新日時が起動の前と同じ
+      - A・B の `README.md`・`.mindstella/mindstella-version.ini` を含む全てのファイルの中身と更新日時が起動の前と同じ
       - project-index の Mock が要求を 1 件も受けていない
       - '`workspaces.yaml` が起動の前と同じ'
     test: test_normal_when_isolated_with_ids
@@ -435,6 +446,104 @@ flows:
       - 常駐サーバーのログに `mindstella.startup.parent_exited` の行が 1 行あり、親プロセスの ID と起動元の決め方 `ppid` を含む
       - フックが追記するファイルが無い
     test: test_normal_when_isolated_parent_killed_without_pid
+  - name: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）
+    summary: 当て終えた手順の数がそのバージョンの手順の数より少ないワークスペースに残りの手順を適用してから配り始める
+    setup:
+      - name: Mock
+        description: project-index（`GET /settings/sources` に、ワークスペース A・B の行と、今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を返却し、`PUT /settings/sources` に 200 を返却して、受けた要求を記録する HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: 状態
+        description: '`workspaces.yaml` の `ids` が A・B。A・B は `init` で作ったワークスペース。A の `.mindstella/mindstella-version.ini` は 1 行目が `v0.14.0`、2 行目が `3`（v0.14.0 の手順の数より少ない）。B はプラグインのバージョンで、2 行目がそのバージョンの手順の数。`session.json` は無い'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant WS as ワークスペース A・B
+        participant PI as project-index（Mock）
+
+        クライアント->>IF: 常駐サーバーを起動する
+        IF-->>クライアント: 待ち受けを始める
+        IF-->>PI: GET /settings/sources
+        IF->>WS: A に v0.14.0 の手順 4 から後とプラグインのバージョンまでの手順を適用する
+        IF->>WS: A を配り始める
+        IF-->>WS: B のバージョンのファイルを参照する（適用する手順が無い）
+        IF->>WS: B を配り始める
+      ```
+    expected:
+      - A の `.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョン、2 行目がそのバージョンの手順の数
+      - 常駐サーバーのポートの `/w/{A の ID}/` と `/w/{B の ID}/` が 200 を返却する
+      - 常駐サーバーのログに、A の ID を含む `mindstella.startup.migrated` の行が 1 行あり、B の ID を含む行が無い
+      - B の `.mindstella/` のファイルのうち `schemas/`・`project-index.yaml` のほかの中身が起動の前と同じ
+      - project-index の Mock が `PATCH` を受けていない
+    test: test_normal_when_steps_added
+  - name: 異常系（移し替えが失敗する・なし）
+    summary: 移し替えに失敗したワークスペースを配り始めずに通知し、ほかのワークスペースは配り始める
+    setup:
+      - name: Mock
+        description: project-index（正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ）と Discord の Webhook（受けた要求を記録して 200 を返却するエンドポイント）
+      - name: 常駐サーバー
+        description: 正常系と同じ（`MINDSTELLA_DISCORD_WEBHOOK_FILE` は Webhook の Mock の URL を記載した一時ファイル）
+      - name: 状態
+        description: '`workspaces.yaml` の `ids` が A・B。A は `.mindstella/mindstella-version.ini` の 1 行目が `v0.14.0`、2 行目が `3` で、`.mindstella/docs.yaml` の中身が YAML として参照できない。B は正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の B と同じ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant WS as ワークスペース A・B
+        participant PI as project-index（Mock）
+        participant DC as Discord（Mock）
+
+        クライアント->>IF: 常駐サーバーを起動する
+        IF-->>クライアント: 待ち受けを始める
+        IF-->>PI: GET /settings/sources
+        IF->>WS: A に手順を適用する
+        WS-->>IF: 例外（A はコピーから戻す）
+        IF->>IF: mindstella.startup.migration_failed を記録する（A を配り始めない）
+        IF->>DC: POST ?wait=true content
+        IF->>WS: B を配り始める
+      ```
+    expected:
+      - 常駐サーバーが待ち受けている
+      - A の全てのファイルの中身が起動の前と同じ
+      - 常駐サーバーのポートの `/w/{A の ID}/` が 200 を返却せず、`/w/{B の ID}/` が 200 を返却する
+      - 常駐サーバーのログに、A の ID・例外の名前・`v0.14.0` を含む `mindstella.startup.migration_failed` の行が 1 行ある
+      - 'Webhook の Mock が 1 件だけ要求を受け、`content` の 1 行目が `{A の題名}: 記録の移し替えに失敗したため、プレビューを配り始めませんでした`'
+      - project-index の Mock が `PATCH` を受けていない
+      - 常駐サーバーのログが Webhook の Mock の URL を含まない
+      - 'MCP の `workspace`（A）が、本文が `エラー: 記録の移し替えに失敗しています: ` で始まるツールのエラーになる'
+    test: test_error_when_migration_fails
+  - name: 正常系（移し替えが済むまでツールが待つ）
+    summary: 待ち受けを始めた直後に移し替え待ちのワークスペースを指すツールは、移し替えた後の記録で処理する
+    setup:
+      - name: Mock
+        description: project-index（正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ。ただし待ち受けの後の `GET /settings/sources` に 3 秒遅らせて応答する（待ち受けからツールを呼ぶまでの間を見込んで、確認する 2 秒より長くする））
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: 状態
+        description: 正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）の A だけ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant WS as ワークスペース A
+        participant PI as project-index（Mock）
+
+        クライアント->>IF: 常駐サーバーを起動する
+        IF-->>クライアント: 待ち受けを始める
+        クライアント->>IF: MCP の workspace（A）
+        IF-->>PI: GET /settings/sources（3 秒後に応答）
+        IF->>WS: A に手順を適用する
+        IF-->>クライアント: workspace の結果
+      ```
+    expected:
+      - '`workspace` がツールのエラーにならず、応答を受けた時点で A の `.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョン、2 行目がそのバージョンの手順の数'
+      - '`workspace` を呼んでから応答を受けるまでが 2 秒以上'
+      - 常駐サーバーのログの `mindstella.startup.migrated`（A）の行が、`workspace` の処理の行より前にある
+    test: test_normal_when_tool_waits_for_migration
 callers:
   - SC-605-1#
 refs:
@@ -444,6 +553,8 @@ refs:
   - IF-531-1#
   - IF-565-1#
   - IF-489-1#
+  - IF-489-52#
+  - SC-489-17#
 decisions:
   - D-323
 notes:

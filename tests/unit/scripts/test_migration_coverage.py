@@ -3,6 +3,9 @@
 今のワークスペースがそのまま読み込める変更は、手順の代わりに `migrations/no-steps.yaml` に変えたスキーマの中身のハッシュを記載して通す。
 
 最新のタグを読み込むため、タグを取っていない clone では先に `git fetch --tags` を実行する（タグが 1 つも無ければ skip する）。
+
+既存の手順の書き換えの点検は、最新のタグと `origin/develop` との分岐点の `migrations/` を読み込む。
+`origin/develop` を取っていない clone では先に `git fetch origin develop` を実行する（無い時点は飛ばす）。
 """
 
 from __future__ import annotations
@@ -34,6 +37,12 @@ STEPS_SCHEMA_NAME = "migration-steps.schema.json"
 
 # 手順の要らない変更の一覧（変えたスキーマのファイル名・変えた後の中身の SHA-256・理由）
 NO_STEPS_FILE = REPO_ROOT / "plugins/mindstella/skills/mindmap/migrations/no-steps.yaml"
+
+# 移し替えの手順の配置先（リポジトリの直下からの相対パス）
+MIGRATIONS_RELATIVE_DIR = "plugins/mindstella/skills/mindmap/migrations"
+
+# 分岐点を求める base ブランチ
+BASE_BRANCH_REF = "origin/develop"
 
 
 def _git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -255,3 +264,100 @@ def test_schema_change_needs_migration(current: dict[str, object], expected: boo
     result = _schema_change_needs_migration(tagged=tagged, current=current)
     # 検証
     assert result is expected
+
+
+def _fork_point() -> str | None:
+    """base ブランチとの分岐点の commit を返却する。base ブランチを取っていなければ None。"""
+    merged = _git("merge-base", "HEAD", BASE_BRANCH_REF)
+    return merged.stdout.strip() or None
+
+
+def _order_points() -> list[str]:
+    """手順の並びを比べる時点（最新のタグと分岐点）の ref を返却する。取れない時点は含めない。"""
+    latest = _latest_tag()
+    return [ref for ref in (None if latest is None else str(latest), _fork_point()) if ref is not None]
+
+
+def _versions_at(ref: str) -> list[str]:
+    """その時点の `migrations/` にあるバージョンのフォルダの名前を返却する。"""
+    listed = _git("ls-tree", "--name-only", f"{ref}:{MIGRATIONS_RELATIVE_DIR}").stdout.split()
+    return [name for name in listed if name.startswith("v")]
+
+
+def _steps_at(ref: str, version: str) -> list[dict[str, object]]:
+    """その時点のバージョンの `steps.yaml` の手順の並びを返却する。"""
+    shown = _git("show", f"{ref}:{MIGRATIONS_RELATIVE_DIR}/{version}/steps.yaml").stdout
+    return list(yaml.safe_load(shown)["steps"])
+
+
+def _current_steps(version: str) -> list[dict[str, object]]:
+    """作業ツリーのバージョンの `steps.yaml` の手順の並びを返却する（無ければ空）。"""
+    path = REPO_ROOT / MIGRATIONS_RELATIVE_DIR / version / "steps.yaml"
+    # フォルダごと消えた: 手順が無いものとして比べ、全ての手順の書き換えにする
+    if not path.exists():
+        return []
+    return list(yaml.safe_load(path.read_text(encoding="utf-8"))["steps"])
+
+
+def _rewritten_steps(ref: str) -> list[str]:
+    """その時点の手順のうち、作業ツリーで書き換えた・削除した手順を、バージョンと手順の番号つきで返却する。"""
+    rewritten: list[str] = []
+    for version in _versions_at(ref):
+        current = _current_steps(version)
+        for index, step in enumerate(_steps_at(ref, version), start=1):
+            # 同じ位置の手順の中身が変わった・手順が無くなった
+            if index > len(current) or current[index - 1] != step:
+                rewritten.append(f"{version} の手順 {index}: steps.yaml")
+    return rewritten
+
+
+def _script_changed(ref: str, version: str, script: str) -> bool:
+    """手順が呼ぶスクリプトの中身が、その時点と作業ツリーで違えば真を返却する。"""
+    relative = f"{MIGRATIONS_RELATIVE_DIR}/{version}/scripts/{script}.py"
+    shown = _git("show", f"{ref}:{relative}")
+    current = REPO_ROOT / relative
+    # その時点に無いスクリプトは比べない
+    if shown.returncode != 0:
+        return False
+    return not current.exists() or current.read_text(encoding="utf-8") != shown.stdout
+
+
+def _rewritten_scripts(ref: str) -> list[str]:
+    """その時点の手順が呼ぶスクリプトのうち、作業ツリーで中身が変わったものを、バージョンと手順の番号つきで返却する。"""
+    rewritten: list[str] = []
+    for version in _versions_at(ref):
+        for index, step in enumerate(_steps_at(ref, version), start=1):
+            script = step.get("script")
+            # 手順が呼ぶスクリプトの中身が変わった
+            if isinstance(script, str) and _script_changed(ref, version, script):
+                rewritten.append(f"{version} の手順 {index}: scripts/{script}.py")
+    return rewritten
+
+
+def _rewritten_scripts_since_fork() -> list[str]:
+    """分岐点の手順が呼ぶスクリプトのうち、作業ツリーで中身が変わったものを返却する。base ブランチが無ければ空。"""
+    fork_point = _fork_point()
+    # base ブランチを取っていない: 比べる時点が無い
+    if fork_point is None:
+        return []
+    return _rewritten_scripts(fork_point)
+
+
+def test_released_steps_unchanged() -> None:
+    """リリース済みの手順は末尾への追加だけ（正常系）。"""
+    # 準備
+    order_points = _order_points()
+    if not order_points:
+        pytest.skip("版のタグも base ブランチも無い clone では確かめない")
+    # 実行
+    rewritten = {ref: _rewritten_steps(ref) for ref in order_points}
+    rewritten_scripts = _rewritten_scripts_since_fork()
+    # 検証
+    assert rewritten == {ref: [] for ref in order_points}, (
+        "ワークスペースへ適用されうる既存の移し替えの手順を書き換えています。"
+        f"既存の手順は変えず、手順は末尾へ追加してください: {rewritten}"
+    )
+    assert rewritten_scripts == [], (
+        "ワークスペースへ適用されうる既存の移し替えの手順のスクリプトを書き換えています。"
+        f"既存のスクリプトは変えず、手順を末尾へ追加してください: {rewritten_scripts}"
+    )

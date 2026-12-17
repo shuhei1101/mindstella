@@ -68,6 +68,9 @@ classes:
       - name: home
         type: HomeView
         description: mindstella のホームの設定
+      - name: migration_gate
+        type: MigrationGateControl
+        description: 移し替え待ち
     implementations:
       - target: '[ServerContext](id:MOD-489-177#data_models[ServerContext])'
         notes: 常駐サーバーの `main` が 1 つ作る
@@ -255,6 +258,105 @@ classes:
           description: 問い合わせの URL
     implementations:
       - target: '[ホームの設定](id:MOD-616-1)'
+  - name: MigrationGateControl
+    title: 移し替え待ちの操作
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 常駐サーバーの起動
+    role: インターフェース
+    summary: 起動時の照合・ワークスペースの管理・MindStella の API が呼ぶ移し替え待ちの操作の契約
+    methods:
+      - name: arm
+        title: 移し替え待ちにする
+        kind: メソッド
+        summary: 渡した ID を全て移し替え待ちにする
+        args:
+          - name: workspace_ids
+            type: Iterable[str]
+            required: true
+            passing: positional
+            description: ID の一覧の ID
+        returns:
+          type: None
+          description: なし
+      - name: set_folder
+        title: フォルダを記録する
+        kind: メソッド
+        summary: ID のフォルダを記録する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: folder
+            type: Path
+            required: true
+            passing: positional
+            description: フォルダ
+        returns:
+          type: None
+          description: なし
+      - name: finish
+        title: 移し替えを終える
+        kind: メソッド
+        summary: ID を移し替え待ちから除く
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: None
+          description: なし
+      - name: fail
+        title: 移し替えの失敗を記録する
+        kind: メソッド
+        summary: ID を移し替え待ちから除いて失敗を記録する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: message
+            type: str
+            required: true
+            passing: positional
+            description: 例外のメッセージ
+        returns:
+          type: None
+          description: なし
+      - name: release_all
+        title: 移し替え待ちを解く
+        kind: メソッド
+        summary: 全ての移し替え待ちを解く
+        returns:
+          type: None
+          description: なし
+      - name: wait
+        title: 移し替えの終わりを待つ
+        kind: メソッド
+        summary: ID が移し替え待ちなら終わるまで待ち、失敗していれば `ApiError` を送出する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: folder
+            type: Path | None
+            required: false
+            default: None
+            passing: keyword
+            description: 呼び出しが指すフォルダ
+        returns:
+          type: None
+          description: なし
+    implementations:
+      - target: '[MigrationGate](id:MOD-877-1#classes[MigrationGate])'
+        notes: 常駐サーバーの `main` が 1 つ作る
 notes:
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->

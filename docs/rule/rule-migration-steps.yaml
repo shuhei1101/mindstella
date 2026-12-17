@@ -1,0 +1,41 @@
+id: rule-migration-steps
+kind: rule
+name: 移し替えの手順の追加
+description: 記録の形式を変えるときに移し替えの手順を追加する場所と、既存の手順を書き換えない決まりを定め、`migrations/` の手順・スクリプトか `schemas/` のスキーマを変更するときに参照する。
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-12-17'
+items:
+  - id: overview
+    name: 概要
+    body: 記録の形式（スキーマ）を変えるときに、ワークスペースの記録を移し替える手順（`plugins/mindstella/skills/mindmap/migrations/{バージョン}/steps.yaml`）を追加する決まり。
+  - id: existing-steps-01
+    group: 既存の手順
+    name: 既存の手順を書き換えない
+    body: |-
+      - `migrations/` にあるバージョン（最新の `v*` のタグより新しい開発中のプラグインのバージョンを含む）の `steps.yaml` の既存の行と、その行が呼ぶスクリプトを書き換えない・削除しない
+      - 書き換えると、単体テスト `tests/unit/scripts/test_migration_coverage.py` の `test_released_steps_unchanged` が、バージョン・手順の番号・変わったファイルを並べて失敗する
+  - id: add-steps-01
+    group: 手順の追加
+    name: 手順を追加する場所
+    body: |-
+      <!-- table: {"kind": "data"} -->
+
+      | プラグインのバージョン | 手順を追加する場所 |
+      | --- | --- |
+      | 最新の `v*` のタグより新しい（開発中） | そのバージョンの `steps.yaml` の末尾 |
+      | 最新の `v*` のタグと同じ | プラグインのバージョンを上げ、新規のバージョンの `migrations/{バージョン}/steps.yaml` |
+
+      <!-- /table -->
+
+      手順の要らないスキーマの変更（任意のキーを追加するだけの変更）は、手順を追加せずに `migrations/no-steps.yaml` へ今の中身のハッシュで記載する。
+tags:
+  - name: scope:規約
+  - name: topic:手順
+  - name: topic:スキーマ
+  - name: topic:バージョン
+  - name: topic:スクリプト
+  - name: action:追加
+  - name: topic:移行
+    main: true

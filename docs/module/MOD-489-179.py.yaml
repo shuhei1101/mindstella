@@ -186,6 +186,13 @@ functions:
         condition: リポジトリの `migrations/v0.5.0/steps.yaml`
         mock: なし
         expected: '`call`（`script: field_to_playbooks`）が `index` 1 で 1 つだけ'
+      - name: test_released_steps_unchanged
+        case: 正常
+        summary: リリース済みの手順は末尾への追加だけ
+        condition: 最新のリリースのタグ（`v*`）と、`origin/develop` との分岐点の 2 つの時点で、`migrations/` にあるバージョンごとに `steps.yaml` の手順の並びを git で参照し、作業ツリーの同じバージョンと比べる。手順が呼ぶスクリプトの中身は、分岐点だけで比べる（タグより後に型の整理で既存のスクリプトを書き換えた commit が develop にあるため）（`test_migration_coverage.py`。git が無い・タグが無い時点は飛ばす）
+        mock: なし（git）
+        expected: どのバージョンも、その時点の手順の並びが作業ツリーの手順の並びの先頭と一致し、分岐点の手順が呼ぶスクリプトの中身が変わっていない。違えば、バージョン・手順の番号・変わったファイルを並べて失敗する
+        notes: 計画書『サーバー』の変更方針「手順の追加の扱い」「書き換えの検知」
   - name: plan_migration
     title: 手順を並べる
     kind: 関数

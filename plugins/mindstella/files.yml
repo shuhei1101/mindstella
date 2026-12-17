@@ -777,6 +777,15 @@ files:
   related:
   - to: MOD-489-165
     type: implements
+- path: skills/mindmap/scripts/migration_gate.py
+  name: 移し替え待ち
+  description: 常駐サーバーの起動時の移し替えが済むまで、そのワークスペースを指す MCP のツールと MindStella の API を待たせる。移し替え待ちの待ち方・上限・エラーの文言を変更するときに読む。
+  tags:
+  - topic:移行
+  - topic:常駐
+  related:
+  - to: MOD-877-1
+    type: implements
 - path: skills/mindmap/scripts/migration_ops.py
   name: 移し替えの操作
   description: 移し替えの手順の操作ごとの当て方と、手順の 1 行の説明。移し替えの手順の操作の当て方を追加・変更するときに読む。

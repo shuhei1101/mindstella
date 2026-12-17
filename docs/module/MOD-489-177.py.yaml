@@ -541,7 +541,8 @@ functions:
       1. `MCPServer(SERVER_NAME)` を作る
       2. ツールごとに、インターフェース定義のリクエストと同じ名前・型の引数と、全てのツールに共通の `session: dict[str, object] | None = None` を持つ関数を `@server.tool(name=...)` で登録する（ツールの説明はインターフェース定義の冒頭リード）。`MCPServer` の `instructions` に `INSTRUCTIONS` を渡す
          - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`OpenTasksRemainError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
-         - `workspace` を受ける関数は、`session` を読み（`parse_session`）、`workspace` を絶対パスにし（`resolve_workspace`）、セッションがあればそのワークスペースの宛先を書き換えてから（`previews.remember_session`）、ツールの処理を呼ぶ。`resolve_workspace` が `ArgumentError` を送出した場合、ツールの処理を呼ばずにエラーの結果を返す（`error_result`）。`out` も同じセッションで絶対パスにする（`argument="out"`）
+         - `workspace` を受ける関数は、`session` を読み（`parse_session`）、`workspace` を絶対パスにし（`resolve_workspace`）、セッションがあればそのワークスペースの宛先を書き換え（`previews.remember_session`）、そのフォルダの記録の ID（`workspace_id.workspace_id_of`）の移し替えが済むまで待ってから（`context.migration_gate.wait(ID, folder=root)`）、ツールの処理を呼ぶ。`resolve_workspace` が `ArgumentError` を、移し替え待ちが `ApiError` を送出した場合、ツールの処理を呼ばずにエラーの結果を返す（`error_result`）。`out` も同じセッションで絶対パスにする（`argument="out"`）
+         - `workspace_id` を受ける関数（`workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`）は、`call_tool` に渡す処理の先頭で `context.migration_gate.wait(workspace_id)` を呼ぶ（`ApiError` は `call_tool` がツールのエラーにする）。`create_workspace` はワークスペースの管理の側で待ち、`workspaces`・`server_status`・`server_stop` は待たない（インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）
          - `server_status` は `call_tool(status)`、`server_stop` は `call_tool(lambda: run_server_stop(previews, request_stop=request_stop))` にする（`session` は受けても使わない）
          - 各関数は `workspace` を絶対パスにし（`resolve_workspace`）、ツールの処理を呼んで結果にする（`call_tool`、`run_{ツール}`）
          - ワークスペースを書き換えるツール（`init`・`update_settings`・`adopt`・`edit_option`・`changes_since_read`・`commit`・`new_thread`・`reply`・`set_thread_status`・`update_thread`）は、`call_tool` に `lock_root` を渡す。`init` だけ `lock_create=True` も渡す。直下の README だけを書く `readme`・`preview_url` には `lock_root` を渡さない（インターフェース定義『README の書き出し』の排他）
@@ -694,6 +695,18 @@ functions:
         condition: '`parametrize`: `resume: false` / `resume` を省く'
         mock: '`sessions.restart_session`（受けた引数を記録して `(202, {...})` を返却する）'
         expected: '`sessions.restart_session` が受けた `resume` が `False` / `None`'
+      - name: test_build_server_when_migration_pending
+        case: 正常
+        summary: 移し替え待ちのワークスペースを指すツールは移し替えが終わってから処理する
+        condition: 一時フォルダにワークスペース A を作り、`context.migration_gate` で A の ID を `arm` する。別のスレッドで 0.05 秒後に `finish` を呼び、`check`（`workspace` に A）と `workspace`（`workspace_id` に A の ID）を呼ぶ
+        mock: なし（一時フォルダ）
+        expected: どちらもツールのエラーにならず、応答までが 0.05 秒以上
+      - name: test_build_server_when_migration_failed
+        case: 正常
+        summary: 移し替えに失敗したワークスペースを指すツールはエラーにする
+        condition: A の ID を `arm` した後に `fail(ID, "手順 9 に失敗しました")` を呼び、`check`（`workspace` に A）を呼ぶ
+        mock: なし（一時フォルダ）
+        expected: '本文が `エラー: 記録の移し替えに失敗しています: 手順 9 に失敗しました` のツールのエラー。記録のファイルが変わっていない'
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数
@@ -994,6 +1007,9 @@ data_models:
       - name: external_watch
         type: ExternalWatcher
         description: 外部の資料の見回り（『外部の資料』。`main` が作って始め、`commit` のツールが 1 回分を依頼する）
+      - name: migration_gate
+        type: MigrationGate
+        description: 移し替え待ち（『migration_gate.py』。`main` が 1 つ作る）
 visibility: internal
 lead: 常駐サーバーの入口。待ち受けのポートを読み込み、MCP と API を 1 つのソケットで待ち受けて状態を書き出す。
 notes:

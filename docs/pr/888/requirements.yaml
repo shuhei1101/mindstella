@@ -1,0 +1,72 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 待ち受けを始める前に ID の一覧のワークスペースへ『ワークスペースの移し替え』を適用し、失敗しても待ち受けを始める。隔てた起動では移し替えない
+    depends_on:
+      - docs/scenario/SC-489-17.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: following
+    detail: プラグインを上げて常駐サーバーを起動し直した後に、開いているワークスペースの記録を今の形式で参照できることへ追随する
+    depends_on:
+      - docs/scenario/SC-605-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: きっかけに常駐サーバーの起動を加え、セッションの作成を除外する。起動時に同じバージョンへ後から追加した手順を適用するシナリオと、起動時の移し替えが失敗してもほかのワークスペースを続けるシナリオを追加する
+docs:
+  - page: docs/rule/rule-migration-steps.yaml
+    new: true
+    change: ワークスペースへ適用されうるバージョン（開発中のバージョンを含む）の migrations/{バージョン}/ の既存の手順を書き換えないことと、記録の形式を変える手順を追加する場所（単一ユースケース設計で決めた扱い）を定めるルールを新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/rule/index.yaml
+    new: false
+    change: 新設するルールの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: 常駐サーバーを再起動した後に、開いているワークスペースへ残りの移し替えの手順が適用されることと、その確認方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 適用済みのバージョンの手順の書き換えを検知する検査の実行方法（前提にする ref の取得など）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: rules.yaml
+    change: 新設するルールを plugins/mindstella/skills/mindmap/migrations/** と schemas/** に適用する行を追加する（既存の規約の行を持つリポジトリの直下の索引。docs/rules.yaml は行を持たない）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    change: 届く通知に、起動時の移し替えの失敗の通知を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    change: プラグインを上げた後の再起動で、開いているワークスペースへ移し替えの手順を当てることを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+  - page: docs/guide/コマンド.mark.md
+    change: 常駐サーバーの確認の起動時の処理に、配り始める前の移し替えを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T14:17:36.875898+00:00'
+scope_out:
+  - item: '#593 の v0.13.0 の移し替え（place_source_config.py）の処理を sync_source_schemas に統一する変更'
+    reason: '要望に含まれない。この作業 PR の検査が入ると #593 は既存の手順を書き換えられなくなるため、#593 は新規のバージョンの手順へ変更を入れるなど前提を変える（破壊的変更のラベルで通知する）'
+    plan: '#593'
+  - item: 常駐サーバーの作り直し（#481）での移し替えの呼び出しの置き場所
+    reason: '要望に含まれない。この作業 PR は今の常駐サーバーの中で修正し、作り直しは #481 が引き継ぐ'
+    plan: '#481'
+  - item: 用語「移し替え待ち」の用語集への登録
+    reason: 判定フローチャート『用語の登録』ではこのリポジトリに新規の用語として登録する結果になるが、mindstella の配信元は用語集の種類と alias_type を持つ行を持たず、登録先が無い。用語集の新設は要望に含まれない
+    plan: '-'

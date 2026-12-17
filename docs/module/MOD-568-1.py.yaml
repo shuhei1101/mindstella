@@ -436,6 +436,98 @@ functions:
         condition: 空の `environ`
         mock: '`send`'
         expected: None を返し、`send` が呼ばれない
+  - name: build_migration_failed_content
+    title: 移し替えの失敗の本文の組み立て
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: '`{名前}: {MIGRATION_FAILED_TEXT}` と例外のメッセージの 2 行を、`CONTENT_LIMIT` 文字以内で組み立てる'
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの名前
+      - name: message
+        type: str
+        required: true
+        passing: positional
+        description: 移し替えの例外のメッセージ
+    returns:
+      type: str
+      description: 本文
+    process: |-
+      1. 1 行目を `f"{name}: {MIGRATION_FAILED_TEXT}"`、2 行目を `message` にする
+      2. 全体が `CONTENT_LIMIT` を超える場合、`message` の末尾を切り詰めて `…` を付け、それでも超える場合は `build_content` と共有する内部の関数で `name` の末尾を切り詰める
+    refs:
+      - IF-605-1#constraints[移し替えの失敗の通知]
+    unit_tests:
+      - name: test_build_migration_failed_content
+        case: 正常
+        summary: 名前と文言と例外のメッセージの 2 行
+        condition: '`("家計簿", "v0.14.0 の手順 9 に失敗しました")`'
+        mock: なし
+        expected: '`家計簿: 記録の移し替えに失敗したため、プレビューを配り始めませんでした` の後ろに改行と `v0.14.0 の手順 9 に失敗しました`。URL を含まない'
+      - name: test_build_migration_failed_content_when_too_long
+        case: 正常
+        summary: 上限を超える例外のメッセージを切り詰める
+        condition: 3000 文字の例外のメッセージ
+        mock: なし
+        expected: 2000 文字以内で、1 行目が残り、2 行目の末尾が `…`
+  - name: notify_migration_failed
+    title: 移し替えの失敗の通知
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: Webhook の設定があれば、`daemon` のスレッドで移し替えの失敗の本文を送信する（起動時の照合が移し替えの失敗を記録した後に呼ぶ）
+    side_effects: スレッドを 1 つ起動する
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの名前
+      - name: message
+        type: str
+        required: true
+        passing: positional
+        description: 移し替えの例外のメッセージ
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 環境変数
+      - name: send
+        type: Callable[[str, str], bool]
+        required: false
+        default: send_webhook
+        passing: injected
+        description: 送信する関数（テストで差し替える）
+    returns:
+      type: threading.Thread | None
+      description: 起動したスレッド。送信しないときは None
+    process: |-
+      1. `read_webhook_url(environ)` が None なら None を返却する
+      2. `send(url, build_migration_failed_content(name, message))` を呼ぶ `daemon=True` のスレッドを `notify_hook_failed` と同じ内部の関数で起動して返却する（画面の URL は渡さない）
+         - `[INFO]` 移し替えの失敗を通知する（名前）
+    refs:
+      - IF-605-1#constraints[移し替えの失敗の通知]
+    unit_tests:
+      - name: test_notify_migration_failed
+        case: 正常
+        summary: 1 回送信する
+        condition: '`("家計簿", "手順 9 に失敗しました")`。`environ` は URL を記載した一時ファイルを指す。返却されたスレッドを `join` する'
+        mock: '`send`'
+        expected: '`send` が Webhook の URL と `build_migration_failed_content` の本文で 1 回呼ばれる'
+      - name: test_notify_migration_failed_when_not_configured
+        case: 正常
+        summary: Webhook の設定が無ければ送信しない
+        condition: 空の `environ`
+        mock: '`send`'
+        expected: None を返却し、`send` が呼ばれない
 constants:
   - name: WEBHOOK_FILE_ENV
     title: Webhook の設定のファイルの環境変数
@@ -523,6 +615,14 @@ constants:
         value: '"終了コード {detail}"'
       - key: timeout
         value: '"{detail} 秒で終了しない"'
+  - name: MIGRATION_FAILED_TEXT
+    title: 移し替えの失敗の文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: 常駐サーバーの起動
+    summary: 移し替えの失敗の本文の 1 行目の名前の後ろの文言
+    value: '"記録の移し替えに失敗したため、プレビューを配り始めませんでした"'
+    refs:
+      - IF-605-1#constraints[移し替えの失敗の通知]
 refs:
   - IF-568-1#
   - API-568-1#

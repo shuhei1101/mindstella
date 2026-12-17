@@ -1529,6 +1529,40 @@ functions:
         condition: '`system_prompt_files` が `[/x.md]`。同じ指定で 2 回呼ぶ'
         mock: なし
         expected: パスのファイルの中身が `compose_system_prompt` と同じで、ハッシュが `hashlib.sha256` の 64 文字。 2 回のハッシュが同じ
+  - name: workspace_title
+    title: 通知に記載するワークスペースの名前
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 共通
+    scope: public
+    summary: 記録の設定の `summary` を返却する。空・参照できないときはフォルダの名前を返却する（停止の通知の `describe_workspace` と移し替えの失敗の通知が使用する）
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: str
+      description: ワークスペースの名前
+    process: |-
+      1. `records_root(folder) / SETTINGS_FILE` を YAML で参照し、`summary` を前後の空白を除いて返却する
+         - 空・ファイルが無い・`OSError`・`yaml.YAMLError`・辞書でない場合、`folder.name` を返却する
+    callers:
+      - MOD-605-1#functions[migrate_registered]
+    unit_tests:
+      - name: test_workspace_title
+        case: 正常
+        summary: summary を返却する
+        condition: '`config.yaml` の `summary` が ` 家計簿 `'
+        mock: なし（一時フォルダ）
+        expected: '`家計簿`'
+      - name: test_workspace_title_when_unreadable
+        case: 正常
+        summary: summary を参照できなければフォルダの名前
+        condition: '`parametrize`: `summary` が空 / `config.yaml` が無い / YAML として壊れている'
+        mock: なし（一時フォルダ）
+        expected: どれもフォルダの名前
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの

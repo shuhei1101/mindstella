@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from home_settings import HomeSettings
+from migration_gate import MigrationGate
 from server_context import PreviewControl, ProcessStartReader, RequestLocks, TmuxCommandRunner
 from workspaces import WorkspaceLocks
 
@@ -57,3 +58,5 @@ class FakeContext:
     proc: ProcessStartReader = field(default_factory=UnusedProc)
     write_lock: threading.Lock = field(default_factory=threading.Lock)
     home: HomeSettings = field(default_factory=lambda: HomeSettings(None, True))
+    # 移し替え待ち（既定は何も待たない移し替え待ち）
+    migration_gate: MigrationGate = field(default_factory=MigrationGate)

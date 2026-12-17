@@ -9,6 +9,7 @@ import os
 import re
 import socket
 import threading
+import time
 from collections.abc import Callable, Coroutine, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -309,6 +310,7 @@ def _build(
     status: Callable[[], dict[str, object]] | None = None,
     state_root: Path | None = None,
     external_watch: server.ExternalWatchTrigger | None = None,
+    context: _ToolContext | None = None,
 ) -> MCPServer:
     """status と request_stop を何もしない関数にしてサーバーを組み立てる。外部の資料の見回りは、引き渡さなければ何もしない。"""
     return server.build_server(
@@ -316,7 +318,8 @@ def _build(
         write_lock=threading.Lock(),
         status=(lambda: {}) if status is None else status,
         request_stop=lambda: None,
-        context=_ToolContext(
+        context=context
+        or _ToolContext(
             state_root=Path("/nonexistent/state") if state_root is None else state_root,
             pi_port=PI_PORT,
             external_watch=_NoExternalWatch() if external_watch is None else external_watch,
@@ -1549,3 +1552,74 @@ def test_main_when_isolated(monkeypatch: pytest.MonkeyPatch, free_port: int) -> 
     assert previews.received_external is not None
     assert previews.received_external.skip_hooks is True
     assert watched == [(startup.ParentTarget(pid=os.getpid(), source="env"), spy.request_stop)]
+
+
+# 別のスレッドで移し替えを終えるまでの秒数
+FINISH_DELAY_SEC = 0.05
+
+
+def _workspace_arguments(root: Path, _workspace_id: str) -> dict[str, object]:
+    """ワークスペースのフォルダを受けるツールの引数を作る。"""
+    return {"workspace": str(root)}
+
+
+def _workspace_id_arguments(_root: Path, workspace_id: str) -> dict[str, object]:
+    """ワークスペースの ID を受けるツールの引数を作る。"""
+    return {"workspace_id": workspace_id}
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        pytest.param("check", _workspace_arguments, id="workspace"),
+        pytest.param("workspace", _workspace_id_arguments, id="workspace_id"),
+    ],
+)
+def test_build_server_when_migration_pending(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    tool: str,
+    arguments: Callable[[Path, str], dict[str, object]],
+) -> None:
+    """移し替え待ちのワークスペースを指すツールは、移し替えが終わるまで待ってから処理する（正常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace_id = workspace_id_of(root)
+    status: dict[str, object] = {"id": workspace_id}
+    monkeypatch.setattr(server.workspaces, "workspace_status", ignoring_args(lambda: status))
+    context = _ToolContext(state_root=tmp_path / "state", pi_port=PI_PORT)
+    context.migration_gate.arm([workspace_id])
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784), context=context)
+    finisher = threading.Timer(FINISH_DELAY_SEC, context.migration_gate.finish, args=[workspace_id])
+    started = time.monotonic()
+    finisher.start()
+    # 実行
+    result = _run_async(mcp_server.call_tool(tool, arguments(root, workspace_id)))
+    elapsed = time.monotonic() - started
+    finisher.join()
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert elapsed >= FINISH_DELAY_SEC
+
+
+def test_build_server_when_migration_failed(
+    tmp_path: Path, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
+) -> None:
+    """移し替えに失敗したワークスペースを指すツールは、処理を呼ばずにエラーを返却する（異常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace_id = workspace_id_of(root)
+    context = _ToolContext(state_root=tmp_path / "state", pi_port=PI_PORT)
+    context.migration_gate.arm([workspace_id])
+    context.migration_gate.fail(workspace_id, "手順 9 に失敗しました")
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784), context=context)
+    before = snapshot_tree(root)
+    # 実行
+    result = _run_async(mcp_server.call_tool("check", {"workspace": str(root)}))
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is True
+    assert _text_of(result) == "エラー: 記録の移し替えに失敗しています: 手順 9 に失敗しました"
+    assert snapshot_tree(root) == before

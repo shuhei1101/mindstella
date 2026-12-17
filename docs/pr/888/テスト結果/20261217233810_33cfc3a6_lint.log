@@ -1,0 +1,188 @@
+# 単体テスト作成の lint（テストコードの末尾の commit 33cfc3a6）
+# コマンド: (rc=0; ruff check plugins tests tools || rc=1; basedpyright || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; exit $rc)
+# 結果: ruff・import-linter・tsc・ESLint は違反なし。basedpyright の 124 件は全て、実装の前で migration_gate を解決できないことと、そこから型が分からないこと（MigrationGate・migration_gate・workspace_title・migrate_registered・notify_migration_failed・build_migration_failed_content）による（実装で解消する）
+
+All checks passed!
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:16:10 - error: Import "migration_gate" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:16:32 - error: Type of "MigrationGate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:19:5 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:23:16 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:24:10 - error: Import "migration_gate" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:24:32 - error: Type of "MigrationGate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:26:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:76:5 - error: Type of "migration_gate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/context_fixtures.py:76:59 - error: Argument type is partially unknown
+    Argument corresponds to parameter "default_factory" in function "field"
+    Argument type is "() -> Unknown" (reportUnknownArgumentType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:112:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:112:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:113:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:113:5 - error: Type of "fail" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:115:79 - error: Return type of lambda, "dict[Unknown, Unknown]", is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:129:10 - error: Import "migration_gate" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:129:32 - error: Type of "MigrationGate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:131:70 - error: Argument type is unknown
+    Argument corresponds to parameter "migration_gate" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:132:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:132:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_api.py:133:78 - error: Return type of lambda, "dict[str, list[Unknown]]", is partially unknown (reportUnknownLambdaType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:12:6 - error: Import "migration_gate" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:12:28 - error: Type of "MigrationGate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:34:5 - error: Type of "gate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:35:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:37:5 - error: Type of "wait" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:44:5 - error: Type of "gate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:45:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:47:52 - error: Type of "finish" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:47:52 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:49:5 - error: Type of "wait" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:59:5 - error: Type of "gate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:60:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:61:44 - error: Type of "release_all" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:61:44 - error: Argument type is unknown
+    Argument corresponds to parameter "action" in function "_call_later" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:63:5 - error: Type of "wait" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:71:5 - error: Type of "gate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:72:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:73:5 - error: Type of "set_folder" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:76:9 - error: Type of "wait" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:84:5 - error: Type of "gate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:85:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:86:5 - error: Type of "fail" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:87:5 - error: Type of "release_all" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_migration_gate.py:90:9 - error: Type of "wait" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:489:5 - error: Type of "content" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:489:15 - error: Type of "build_migration_failed_content" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:489:22 - error: "build_migration_failed_content" is not a known attribute of module "notify" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:501:5 - error: Type of "content" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:501:15 - error: Type of "build_migration_failed_content" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:501:22 - error: "build_migration_failed_content" is not a known attribute of module "notify" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:503:16 - error: Argument type is unknown
+    Argument corresponds to parameter "obj" in function "len" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:504:12 - error: Type of "startswith" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:505:12 - error: Type of "endswith" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:513:5 - error: Type of "thread" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:513:14 - error: Type of "notify_migration_failed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:513:21 - error: "notify_migration_failed" is not a known attribute of module "notify" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:520:5 - error: Type of "join" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:522:12 - error: Type of "daemon" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:536:5 - error: Type of "thread" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:536:14 - error: Type of "notify_migration_failed" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_notify.py:536:21 - error: "notify_migration_failed" is not a known attribute of module "notify" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1564:31 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(root: Unknown, _workspace_id: Unknown) -> dict[str, str]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1564:38 - error: Type of parameter "root" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1564:44 - error: Type of parameter "_workspace_id" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1564:77 - error: Argument type is unknown
+    Argument corresponds to parameter "object" in function "__new__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1566:26 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(_root: Unknown, workspace_id: Unknown) -> dict[str, Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1566:33 - error: Type of parameter "_root" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1566:40 - error: Type of parameter "workspace_id" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1566:54 - error: Return type of lambda, "dict[str, Unknown]", is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1585:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1585:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1587:50 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1587:50 - error: Type of "finish" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1587:50 - error: Argument type is unknown
+    Argument corresponds to parameter "function" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1608:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1608:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1609:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_server.py:1609:5 - error: Type of "fail" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_sessions.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_sessions.py:3129:5 - error: Type of "title" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_sessions.py:3129:13 - error: Type of "workspace_title" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_sessions.py:3129:22 - error: "workspace_title" is not a known attribute of module "sessions" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_sessions.py:3147:5 - error: Type of "title" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_sessions.py:3147:13 - error: Type of "workspace_title" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_sessions.py:3147:22 - error: "workspace_title" is not a known attribute of module "sessions" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:680:10 - error: Import "migration_gate" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:680:32 - error: Type of "MigrationGate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:682:5 - error: Type of "gate" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:684:83 - error: Argument type is unknown
+    Argument corresponds to parameter "migration_gate" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:685:98 - error: Argument type is unknown
+    Argument corresponds to parameter "migration_gate" in function "__init__" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:772:9 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:772:9 - error: Type of "wait" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:787:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:787:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:790:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:790:14 - error: Type of "migrate_registered" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:790:22 - error: "migrate_registered" is not a known attribute of module "startup" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:805:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:805:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:807:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:807:14 - error: Type of "migrate_registered" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:807:22 - error: "migrate_registered" is not a known attribute of module "startup" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:846:9 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(name: Unknown, message: Unknown, **_kwargs: Unknown) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:846:16 - error: Type of parameter "name" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:846:22 - error: Type of parameter "message" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:846:33 - error: Type of parameter "_kwargs" is partially unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:846:58 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[Unknown, Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:849:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:849:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:853:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:853:14 - error: Type of "migrate_registered" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:853:22 - error: "migrate_registered" is not a known attribute of module "startup" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:858:9 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:858:9 - error: Type of "wait" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:889:58 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(port: Unknown) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:889:65 - error: Type of parameter "port" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:889:87 - error: Argument type is unknown
+    Argument corresponds to parameter "object" in function "append" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:892:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:892:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:920:56 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(_ctx: Unknown, _workspace_id: Unknown, root: Unknown) -> (list[str] | None)" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:920:63 - error: Type of parameter "_ctx" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:920:69 - error: Type of parameter "_workspace_id" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:920:84 - error: Type of parameter "root" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:1020:5 - error: Type of "migration_gate" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-migration-apply-steps-to-opened-workspaces/tests/unit/scripts/test_startup.py:1020:5 - error: Type of "arm" is unknown (reportUnknownMemberType)
+124 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 61 files, 296 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
