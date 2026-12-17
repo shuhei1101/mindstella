@@ -717,8 +717,8 @@ def _version_lines(folder: Path) -> list[str]:
 
 
 def _events(caplog: pytest.LogCaptureFixture, level: int, event: str) -> list[logging.LogRecord]:
-    """起動時の照合のロガーが出した、指定のレベルとイベント名の記録を返却する。"""
-    return [r for r in _errors(caplog, level) if r.getMessage() == event]
+    """起動時の照合のロガーが出した、指定のレベルとイベント名（メッセージの先頭の語）の記録を返却する。"""
+    return [r for r in _errors(caplog, level) if r.getMessage().split(" ")[0] == event]
 
 
 @pytest.mark.parametrize(
