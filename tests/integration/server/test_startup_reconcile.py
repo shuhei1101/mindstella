@@ -522,8 +522,11 @@ MIGRATION_FAILED_EVENT = "mindstella.startup.migration_failed"
 # 起動時に残りの手順を当てるワークスペースの、当て終えた手順の数（v0.14.0 の手順の数より少ない）
 APPLIED_STEPS = 3
 
-# 待ち受けの後の配信元の行の問い合わせを遅らせる秒数
-SOURCES_DELAY_SEC = 2.0
+# 待ち受けの後の配信元の行の問い合わせを遅らせる秒数（待ち受けからツールを呼ぶまでの間を見込んで、確かめる秒数より長くする）
+SOURCES_DELAY_SEC = 3.0
+
+# ツールを呼んでから応答を受けるまでに少なくともかかる秒数
+MIN_WAIT_SEC = 2.0
 
 # 移し替えの失敗の通知の 1 行目の、題名の後ろの文言
 MIGRATION_FAILED_TEXT = "記録の移し替えに失敗したため、プレビューを配り始めませんでした"
@@ -649,5 +652,5 @@ def test_normal_when_tool_waits_for_migration(session_world: SessionWorld) -> No
     # 検証
     assert result.is_error is False, result.text
     assert lines_at_response == expected_lines
-    assert elapsed >= SOURCES_DELAY_SEC
+    assert elapsed >= MIN_WAIT_SEC
     assert [line for line in _event_lines(log_at_response, MIGRATED_EVENT) if first_id in line], log_at_response
