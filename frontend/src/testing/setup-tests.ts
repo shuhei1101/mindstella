@@ -1,8 +1,25 @@
 // 単体テストの共通の準備: jest-dom の matcher・MSW のサーバー・端末の保存領域の後始末
 import "@testing-library/jest-dom/vitest";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { createElement, type ComponentType, type ReactNode } from "react";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 
 import { server } from "@/testing/msw/server";
+import { TestProviders } from "@/testing/test-providers";
+
+// Testing Library の render・renderHook が描く部品を、テストが指定した wrapper の外側から MantineProvider で包む
+vi.mock("@testing-library/react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@testing-library/react")>();
+  const withProviders = (Inner: ComponentType<{ children: ReactNode }> | undefined) => {
+    const Wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(TestProviders, null, Inner === undefined ? children : createElement(Inner, null, children));
+    return Wrapper;
+  };
+  return {
+    ...actual,
+    render: ((ui, options) => actual.render(ui, { ...options, wrapper: withProviders(options?.wrapper) })) as typeof actual.render,
+    renderHook: ((callback, options) => actual.renderHook(callback, { ...options, wrapper: withProviders(options?.wrapper) })) as typeof actual.renderHook,
+  };
+});
 
 // jsdom は ResizeObserver を持たないため、大きさを通知しない空の実装を配置する
 class NoopResizeObserver {
@@ -24,6 +41,20 @@ if (hasDom) {
     if (!(name in HTMLElement.prototype)) Object.defineProperty(HTMLElement.prototype, name, { value: () => undefined, configurable: true, writable: true });
   }
   if (!("fonts" in document)) Object.defineProperty(document, "fonts", { value: { ready: Promise.resolve() } });
+
+  // jsdom は matchMedia を持たないため、Mantine の配色の判定が呼ぶ、どの条件にも該当しない実装を配置する
+  if (typeof window.matchMedia !== "function") {
+    window.matchMedia = (query: string): MediaQueryList => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    });
+  }
 }
 
 beforeAll(() => {

@@ -63,7 +63,7 @@ describe("SessionAccountField", () => {
     render(<SessionAccountField account="/a" specified={false} restarting={false} error={null} switchFailure={null} onRestart={onRestart} onClearError={vi.fn()} />, { wrapper: ConfirmDialogProvider });
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "新規の会話で再起動" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     const title = dialog.textContent;
     await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
     // 検証
@@ -80,7 +80,7 @@ describe("SessionAccountField", () => {
     render(<SessionAccountField account="/a" specified={false} restarting={false} error={null} switchFailure={null} onRestart={onRestart} onClearError={onClearError} />, { wrapper: ConfirmDialogProvider });
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "新規の会話で再起動" }));
-    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "キャンセル" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "キャンセル" }));
     // 検証
     expect(onRestart).not.toHaveBeenCalled();
     expect(onClearError).toHaveBeenCalledTimes(1);
@@ -96,7 +96,7 @@ describe("SessionAccountField", () => {
     const { rerender } = render(field(false), { wrapper: ConfirmDialogProvider });
     if (pressRenew) {
       await userEvent.click(screen.getByRole("button", { name: "新規の会話で再起動" }));
-      await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "新規の会話で再起動" }));
+      await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "新規の会話で再起動" }));
     }
     // 実行
     rerender(field(true));

@@ -12,7 +12,7 @@ describe("VoiceCancelDialog", () => {
       const onOpenChange = vi.fn();
       const onConfirm = vi.fn();
       const { unmount } = render(<VoiceCancelDialog open onOpenChange={onOpenChange} onConfirm={onConfirm} />);
-      const dialog = await screen.findByRole("alertdialog", { name: "録音を取り消しますか" });
+      const dialog = await screen.findByRole("dialog", { name: "録音を取り消しますか" });
       // 検証
       expect(dialog).toHaveAccessibleDescription("話した内容は文字起こしせずに破棄します。");
       await vi.waitFor(() => expect(within(dialog).getByRole("button", { name: "キャンセル" })).toHaveFocus());

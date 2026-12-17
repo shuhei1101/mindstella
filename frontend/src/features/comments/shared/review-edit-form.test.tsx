@@ -40,7 +40,7 @@ describe("ReviewEditForm", () => {
     // 実行
     await user.click(screen.getByRole("button", { name: "再開" }));
     await user.click(screen.getByRole("button", { name: "録音を取り消す" }));
-    await user.click(within(await screen.findByRole("alertdialog", { name: "録音を取り消しますか" })).getByRole("button", { name: "録音を取り消す" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "録音を取り消しますか" })).getByRole("button", { name: "録音を取り消す" }));
     // 検証
     expect(onVoiceResume).toHaveBeenCalledTimes(1);
     expect(onVoiceCancel).toHaveBeenCalledTimes(1);

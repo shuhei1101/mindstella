@@ -115,15 +115,15 @@ describe("SendForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "再開" }));
     // 実行: 確認のモーダルで「キャンセル」
     await userEvent.click(screen.getByRole("button", { name: "録音を取り消す" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "録音を取り消しますか" });
+    const dialog = await screen.findByRole("dialog", { name: "録音を取り消しますか" });
     await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     // 検証
     expect(onVoiceCancel).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "録音を取り消す" })).toHaveFocus());
     // 実行: 確認のモーダルで「録音を取り消す」
     await userEvent.click(screen.getByRole("button", { name: "録音を取り消す" }));
-    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "録音を取り消す" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "録音を取り消す" }));
     await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="disabled" voiceReason="理由" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
@@ -221,7 +221,7 @@ describe("SendForm", () => {
       await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
     } else {
       await userEvent.click(screen.getByRole("button", { name: "残っている録音を破棄" }));
-      const dialog = await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" });
+      const dialog = await screen.findByRole("dialog", { name: "残っている録音を破棄しますか" });
       await userEvent.click(within(dialog).getByRole("button", { name: choice }));
     }
     // 検証
