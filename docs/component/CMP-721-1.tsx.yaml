@@ -16,7 +16,7 @@ args:
     type: string
     required: false
     default: なし
-    description: 使う側が配置する位置（カードの右上の `absolute` など）
+    description: 使用する側が配置する位置を指す CSS Modules のクラス（カードの右上に重ねる位置など）
   - name: disabled
     type: boolean
     required: false

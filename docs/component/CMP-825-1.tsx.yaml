@@ -17,7 +17,7 @@ args:
     type: string
     required: false
     default: なし
-    description: 使用する側が配置する位置と大きさ（見出しの並びの `size-8 flex-none` など）
+    description: 使用する側が配置する位置と大きさを指す CSS Modules のクラス（見出しの並びで縮めない大きさなど）
 events:
   - name: コピー
     when: ボタンを押したとき（Enter・Space を含む）
