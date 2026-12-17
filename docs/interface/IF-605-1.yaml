@@ -519,7 +519,7 @@ flows:
     summary: 待ち受けを始めた直後に移し替え待ちのワークスペースを指すツールは、移し替えた後の記録で処理する
     setup:
       - name: Mock
-        description: project-index（正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ。ただし待ち受けの後の `GET /settings/sources` に 2 秒遅らせて応答する）
+        description: project-index（正常系（ID の一覧のワークスペースへ後から追加した手順を適用する）と同じ。ただし待ち受けの後の `GET /settings/sources` に 3 秒遅らせて応答する（待ち受けからツールを呼ぶまでの間を見込んで、確認する 2 秒より長くする））
       - name: 常駐サーバー
         description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: 状態
@@ -535,7 +535,7 @@ flows:
         クライアント->>IF: 常駐サーバーを起動する
         IF-->>クライアント: 待ち受けを始める
         クライアント->>IF: MCP の workspace（A）
-        IF-->>PI: GET /settings/sources（2 秒後に応答）
+        IF-->>PI: GET /settings/sources（3 秒後に応答）
         IF->>WS: A に手順を適用する
         IF-->>クライアント: workspace の結果
       ```
