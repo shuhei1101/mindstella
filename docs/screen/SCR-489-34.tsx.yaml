@@ -115,7 +115,7 @@ elements:
         restore_on: タブを移って戻ったとき
         reset_when: 絞り込み・並べ替えを変えたとき
     io: output
-    source: 記録の取得.docs
+    source: 記録の取得.docs（`external` を持たない資料）
     overflow:
       type: wrap
       unbounded: true
@@ -127,9 +127,9 @@ elements:
       - name: kind
         value: docs
       - name: columns
-        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`。外部の資料は `external.path` の拡張子から。絞れる）・配信元（外部の資料は `external` の `{source} / {ref}` を部品『外部の資料の札』で出し、ワークスペースの資料は値が無いことを示すマーカー。絞れる）・タグ（絞れる）
+        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`。絞れる）・タグ（絞れる）
       - name: rows
-        value: 記録の取得.docs
+        value: 記録の取得.docs（`external` を持たない資料）
       - name: filters
         value: 絞り込みのドロワーの selected（カード・ボードと共有）
       - name: marks
@@ -190,7 +190,7 @@ elements:
         restore_on: タブを移って戻ったとき
         reset_when: 絞り込み・並べ替えを変えたとき
     io: output
-    source: 記録の取得.docs
+    source: 記録の取得.docs（`external` を持たない資料）
     overflow:
       type: wrap
       unbounded: true
@@ -455,20 +455,6 @@ elements:
     label_display: text_only
     io: input
     visible_when: 端末の保存領域の `favorites_only` が真のとき
-  - name: カード・ボードの外部の資料の札
-    kind: label
-    component: CMP-813-1#
-    args:
-      - name: external
-        value: 記録の取得.docs[].external
-    position: 資料のカード・ボードのカード > タイトルの下
-    description: 外部の資料であることと配信元 / ブランチを示す。幅に収まらない配信元 / ブランチは省略記号で切り、全文を `title` に出す（表の配信元の列も同じ）。カードのホバー・フォーカスで札の見た目を変えない。押すと詳細を開くのはほかのカードと同じ
-    io: output
-    source: 記録の取得.docs[].external
-    overflow:
-      type: truncate
-      unbounded: true
-    visible_when: その資料が `external` を持つとき（差分の表示によらない）
 lead: 資料をカード（既定）・ボード・表で見る画面。
 notes:
   コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/docs/121/standard/index.html`
@@ -476,6 +462,7 @@ notes:
   形式の札のモック: カード・ボードの形式の札と表の形式の列の見本は `docs/mock/pages/docs/214/a-kind/index.html`（種類の右に置く案 A を採用）
   主題のタグのモック: 'カード・ボードのタグの主題のマーカーの見本は `docs/mock/pages/docs/385/a-ring/index.html`（採用した案 A。確認ログ: docs/pr/385/確認ログ.md）'
   横幅: 横幅の共通の決まりはモジュール構成『React』の補足「横幅」。この画面では、列の多い表を持つ資料でもトップバーの閉じるボタンが画面の中に残り、チャットの入力欄が表示の幅に収まる。確認する場面は列の多い表・幅 360px
+  外部の資料: 外部の資料（`external` を持つ資料）は画面設計『外部』に並べ、この画面には出さない。両方の画面を同じ画面の部品（`screen`）で、並べる範囲を切り替えて描く
 test_file: tests/integration/preview/test_spa_docs_screen.py
 refs:
   - to: IF-489-70

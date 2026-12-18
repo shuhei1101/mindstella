@@ -8,6 +8,8 @@ items:
     summary: "タスクをボード（既定）・表で見る画面"
   - page: SCR-489-34.tsx.yaml
     summary: "資料をカード（既定）・ボード・表で見る画面"
+  - page: SCR-869-1.tsx.yaml
+    summary: "外部の資料をカード（既定）・ボード・表で並べる画面"
   - page: SCR-489-26.tsx.yaml
     summary: "調査・用語集・メモ・会話ログを表だけで見る画面"
   - page: SCR-489-32.tsx.yaml
