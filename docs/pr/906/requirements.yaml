@@ -110,3 +110,6 @@ scope_out:
   - item: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py（190・191 行）と tests/integration/server/test_preview_serve.py（333 行）の basedpyright の型の違反 6 件
     reason: 'develop の #900 で追加されたファイルで、この作業 PR は変更していない。origin/develop（e854b7fc）でも同じ 6 件が出る'
     plan: to_file
+  - item: TL-4 の並列の全件の実行で、詳細パネルの結合テスト（test_side_toc・test_term_touch_action）が時々クリック・タップの時間切れになる
+    reason: この作業 PR は詳細パネルの右側の目次・用語のリンクを変えていない。3 回の全件の実行でそれぞれ 1 回のみ fail し、単独では 3 回とも pass する（docs/pr/906/テスト結果/20261218235402_6b7fbac9_結合テスト.log）
+    plan: to_file

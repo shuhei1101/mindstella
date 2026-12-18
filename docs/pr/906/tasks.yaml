@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T13:26:11.130716+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: TL-3 82 passed、TL-4 1765 passed（並列の負荷での時間切れ 1 件は単独で pass。スコープ外に記録）。docs/pr/906/テスト結果/20261218235402_6b7fbac9_結合テスト.log
+    updated_by: planner
+    updated_at: '2026-12-18T14:54:27.277300+00:00'
