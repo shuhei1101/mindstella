@@ -39,7 +39,9 @@
       content: "";
       position: absolute;
       inset-inline: 0;
-      inset-block: rem(-8px);
+
+      /* ::after は Button の枠線（1px）の内側を基準にするので、枠線の分を足して枠の外側から 8px ずつ広げる */
+      inset-block: rem(-9px);
     }
   }
 }

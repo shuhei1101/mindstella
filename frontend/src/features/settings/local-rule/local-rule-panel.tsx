@@ -179,10 +179,14 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
     };
   }, [bringToFront]);
   // 全画面の中身は閉じると消え、ペインの見出しを描き直すため、描き直した「全画面表示」のボタンへフォーカスを戻す
+  // 背面の inert は閉じた後の DOM の変化で除外されるので、除外された後に戻す
   useEffect(() => {
-    if (full || !leavingFull.current) return;
+    if (full || !leavingFull.current) return undefined;
     leavingFull.current = false;
-    pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR)?.focus();
+    const timer = window.setTimeout(() => {
+      pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR)?.focus();
+    });
+    return () => { window.clearTimeout(timer); };
   }, [full]);
   const content = (isFull: boolean) => (
     <LocalRuleContent

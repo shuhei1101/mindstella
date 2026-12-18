@@ -204,6 +204,23 @@ files:
   tags:
   - tool:react
   - topic:ダイアログ
+- path: src/shared/components/modal-background-inert.test.tsx
+  name: モーダルの背面の inert の単体テスト
+  description: モーダルを開いている間に背面へ inert を付ける部品の振る舞いを確認する単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/modal-background-inert.tsx
+    type: tests
+- path: src/shared/components/modal-background-inert.tsx
+  name: モーダルの背面の inert
+  description: ポータルの中にモーダルを開いている間、画面の本体に inert を付けて操作と読み上げの対象から除外する部品。モーダルの背面の扱いを変更するときに参照する。
+  tags:
+  - tool:react
+  - topic:モーダル
+  - topic:アクセシビリティ
 - path: src/shared/components/duplicate-id-notice.stories.tsx
   name: React の重なった ID の通知のストーリー
   description: 部品『重なった ID の通知.tsx』の状態ごとの Storybook のストーリー。重なった ID の通知の状態を追加・変更するときに読む。

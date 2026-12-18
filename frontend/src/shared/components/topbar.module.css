@@ -286,63 +286,70 @@
   background-color: var(--mantine-color-topbar-bg);
   padding-inline: rem(20px);
   color: var(--mantine-color-topbar-fg);
+}
 
-  &[data-offline][data-diff] {
-    @mixin smaller-than $mantine-breakpoint-2xl {
-      gap: rem(8px);
-    }
+/* 帯の条件の属性は :where() で詳細度に数えず、広い幅の規則から狭い幅の規則の順に並べて、狭い幅の規則を後から勝たせる */
+@mixin smaller-than $mantine-breakpoint-2xl {
+  .header:where([data-offline][data-diff]) {
+    gap: rem(8px);
+  }
+}
+
+@mixin smaller-than $mantine-breakpoint-xl {
+  .header:where([data-diff]) {
+    gap: rem(8px);
+  }
+}
+
+@media (width >= $mantine-breakpoint-md) and (width < $mantine-breakpoint-lg) {
+  .header:where([data-crowded]) {
+    gap: rem(8px);
+  }
+}
+
+@media (width >= $mantine-breakpoint-sm) and (width < $mantine-breakpoint-lg) {
+  .header:where(:not([data-crowded])) {
+    gap: rem(8px);
+  }
+}
+
+@media (width >= $mantine-breakpoint-sm) and (width < $mantine-breakpoint-md) {
+  .header:where(:not([data-crowded])[data-offline]) {
+    padding-inline: rem(10px);
+  }
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  .header:where([data-crowded]) {
+    gap: rem(1px);
+    padding-inline: rem(6px);
+  }
+}
+
+@mixin smaller-than $mantine-breakpoint-sm {
+  .header:where(:not([data-crowded])) {
+    gap: rem(3px);
+    padding-inline: rem(10px);
   }
 
-  &[data-diff] {
-    @mixin smaller-than $mantine-breakpoint-xl {
-      gap: rem(8px);
-    }
+  .header:where(:not([data-crowded])[data-diff]) {
+    gap: rem(8px);
   }
 
-  &[data-crowded] {
-    @media (width >= $mantine-breakpoint-md) and (width < $mantine-breakpoint-lg) {
-      gap: rem(8px);
-    }
+  .header:where(:not([data-crowded])[data-wide]:is([data-diff], [data-offline])) {
+    gap: rem(1px);
+    padding-inline: rem(8px);
+  }
+}
 
-    @mixin smaller-than $mantine-breakpoint-md {
-      gap: rem(1px);
-      padding-inline: rem(6px);
-    }
-
-    @mixin smaller-than $mantine-breakpoint-xs {
-      padding-inline: rem(4px);
-    }
+@mixin smaller-than $mantine-breakpoint-xs {
+  .header:where([data-crowded]) {
+    padding-inline: rem(4px);
   }
 
-  &:not([data-crowded]) {
-    @media (width >= $mantine-breakpoint-sm) and (width < $mantine-breakpoint-lg) {
-      gap: rem(8px);
-    }
-
-    &[data-offline] {
-      @media (width >= $mantine-breakpoint-sm) and (width < $mantine-breakpoint-md) {
-        padding-inline: rem(10px);
-      }
-    }
-
-    @mixin smaller-than $mantine-breakpoint-sm {
-      gap: rem(3px);
-      padding-inline: rem(10px);
-
-      &[data-diff] {
-        gap: rem(8px);
-      }
-
-      &[data-wide]:is([data-diff], [data-offline]) {
-        gap: rem(1px);
-        padding-inline: rem(8px);
-      }
-    }
-
-    @mixin smaller-than $mantine-breakpoint-xs {
-      gap: rem(1px);
-      padding-inline: rem(8px);
-    }
+  .header:where(:not([data-crowded])) {
+    gap: rem(1px);
+    padding-inline: rem(8px);
   }
 }
 
@@ -640,86 +647,92 @@
     outline-color: var(--mantine-color-mark-line);
   }
 
-  & :global(.mantine-Button-label) {
-    gap: rem(6px);
-  }
-
-  @mixin smaller-than $mantine-breakpoint-2xl {
-    [data-offline] & {
-      padding-inline: rem(8px);
-    }
-  }
-
-  @mixin smaller-than $mantine-breakpoint-xl {
-    padding-inline: rem(8px);
-  }
-
-  @mixin smaller-than $mantine-breakpoint-md {
-    [data-crowded] & {
-      width: rem(28px);
-      justify-content: center;
-      padding-inline: 0;
-
-      & :global(.mantine-Button-label) {
-        gap: 0;
-      }
-    }
-  }
-
-  @mixin smaller-than $mantine-breakpoint-sm {
-    :not([data-crowded]) > :where(.withTip) > & {
-      padding-inline: rem(6px);
-
-      & :global(.mantine-Button-label) {
-        gap: rem(4px);
-      }
-    }
-
-    :where([data-wide]:is([data-diff], [data-offline]):not([data-crowded])) > :where(.withTip) > & {
-      padding-inline: rem(2px);
-
-      & :global(.mantine-Button-label) {
-        gap: rem(2px);
-      }
-    }
-  }
-
-  @mixin smaller-than $mantine-breakpoint-xs {
-    [data-crowded] & {
-      width: rem(24px);
-    }
-
-    :not([data-crowded]) > :where(.withTip) > & {
-      padding-inline: rem(2px);
-
-      & :global(.mantine-Button-label) {
-        gap: rem(2px);
-      }
-    }
-  }
-
   &[aria-expanded="true"] {
     border-color: var(--mantine-color-topbar-fg-2);
     background-color: var(--mantine-color-topbar-hover);
   }
 }
 
-/* ローカルルールのボタン: 差分の札を出している間は余白を詰める */
-.ruleButton {
-  @mixin smaller-than $mantine-breakpoint-xl {
-    [data-diff] > :where(.withTip) > & {
-      padding-inline: rem(4px);
-    }
+.panelButton :global(.mantine-Button-label) {
+  gap: rem(6px);
+}
+
+/* 帯の条件の属性とボタンの種類（.settingsButton・.ruleButton）は :where() で詳細度に数えず、広い幅の規則から狭い幅の規則の順に並べて、狭い幅の規則を後から勝たせる */
+@mixin smaller-than $mantine-breakpoint-2xl {
+  :where(.header[data-offline]) .panelButton {
+    padding-inline: rem(8px);
   }
 
-  @mixin smaller-than $mantine-breakpoint-xs {
-    :not([data-crowded]) > :where(.withTip) > & {
-      padding-inline: rem(2px);
-    }
+  :where(.header[data-offline][data-diff]) .panelButton:where(.settingsButton) {
+    padding-inline: rem(4px);
   }
 }
 
-/* 表示の設定のボタン: 差分の札を出している間は右に寄せて余白を詰める */
+@mixin smaller-than $mantine-breakpoint-xl {
+  .panelButton {
+    padding-inline: rem(8px);
+  }
+
+  :where(.header[data-diff]) .panelButton:where(.settingsButton, .ruleButton) {
+    padding-inline: rem(4px);
+  }
+}
+
+@mixin smaller-than $mantine-breakpoint-md {
+  :where(.header[data-crowded]) .panelButton {
+    width: rem(28px);
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  :where(.header[data-crowded]) .panelButton :global(.mantine-Button-label) {
+    gap: 0;
+  }
+}
+
+@mixin smaller-than $mantine-breakpoint-sm {
+  :where(.header:not([data-crowded])) .panelButton {
+    padding-inline: rem(6px);
+  }
+
+  :where(.header:not([data-crowded])) .panelButton :global(.mantine-Button-label) {
+    gap: rem(4px);
+  }
+
+  :where(.header:not([data-crowded])[data-diff]) .panelButton:where(.settingsButton) {
+    padding-inline: rem(4px);
+  }
+
+  :where(.header:not([data-crowded])[data-wide]:is([data-diff], [data-offline])) .panelButton {
+    padding-inline: rem(2px);
+  }
+
+  :where(.header:not([data-crowded])[data-wide]:is([data-diff], [data-offline])) .panelButton :global(.mantine-Button-label) {
+    gap: rem(2px);
+  }
+}
+
+@mixin smaller-than $mantine-breakpoint-xs {
+  :where(.header[data-crowded]) .panelButton {
+    width: rem(24px);
+  }
+
+  :where(.header:not([data-crowded])) .panelButton {
+    padding-inline: rem(2px);
+  }
+
+  :where(.header:not([data-crowded])) .panelButton :global(.mantine-Button-label) {
+    gap: rem(2px);
+  }
+}
+
+/* ローカルルール・表示の設定のボタンの種類（余白の詰め方は .panelButton の規則が持つ） */
+.ruleButton,
+.settingsButton {
+  flex: none;
+}
+
+/* 表示の設定のボタン: 差分の札を出している間は右に寄せる */
 .settingsTip {
   @mixin smaller-than $mantine-breakpoint-2xl {
     [data-offline][data-diff] > & {
@@ -730,36 +743,6 @@
   @mixin smaller-than $mantine-breakpoint-xl {
     [data-diff] > & {
       margin-left: auto;
-    }
-  }
-}
-
-.settingsButton {
-  @mixin smaller-than $mantine-breakpoint-2xl {
-    [data-offline][data-diff] > :where(.withTip) > & {
-      padding-inline: rem(4px);
-    }
-  }
-
-  @mixin smaller-than $mantine-breakpoint-xl {
-    [data-diff] > :where(.withTip) > & {
-      padding-inline: rem(4px);
-    }
-  }
-
-  @mixin smaller-than $mantine-breakpoint-sm {
-    :not([data-crowded])[data-diff] > :where(.withTip) > & {
-      padding-inline: rem(4px);
-    }
-
-    :not([data-crowded])[data-wide]:is([data-diff], [data-offline]) > :where(.withTip) > & {
-      padding-inline: rem(2px);
-    }
-  }
-
-  @mixin smaller-than $mantine-breakpoint-xs {
-    :not([data-crowded]) > :where(.withTip) > & {
-      padding-inline: rem(2px);
     }
   }
 }

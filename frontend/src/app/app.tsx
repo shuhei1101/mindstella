@@ -1,4 +1,4 @@
-// MantineProvider・QueryClientProvider・ConfirmDialogProvider と RouterProvider を組み、サーバーの配信では書き換えの通知へつなぐ
+// MantineProvider・QueryClientProvider・ConfirmDialogProvider と RouterProvider を組み、モーダルの背面に inert を付ける部品を置き、サーバーの配信では書き換えの通知へつなぐ
 import { MantineProvider } from "@mantine/core";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import type { createAppRouter } from "@/app/router";
 import { connectEvents } from "@/shared/adapters/events-client";
 import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
+import { ModalBackgroundInert } from "@/shared/components/modal-background-inert";
 import { installReloadLog } from "@/shared/adapters/reload-log";
 import { isEmbedded } from "@/shared/core/embedded";
 import { useThemeStore } from "@/shared/stores/theme-store";
@@ -20,6 +21,7 @@ export const App = ({ queryClient, router }: { queryClient: QueryClient; router:
   useEffect(() => (isEmbedded() ? undefined : installReloadLog(voiceLogContext)), []);
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} forceColorScheme={colorScheme}>
+      <ModalBackgroundInert />
       <QueryClientProvider client={queryClient}>
         <ConfirmDialogProvider>
           <RouterProvider router={router} />

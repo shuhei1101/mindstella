@@ -98,9 +98,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
         <ul className={classes.list}>
           <li data-part="all">
             <label className={classes.label3}>
-              <Checkbox checked={allShown} ref={(element) => {
-                if (element !== null) element.indeterminate = shown.length > 0 && !allShown;
-              }} onChange={() => onKindsChange(allShown ? [] : [...KIND_KEYS])} />
+              <Checkbox checked={allShown} indeterminate={shown.length > 0 && !allShown} onChange={() => onKindsChange(allShown ? [] : [...KIND_KEYS])} />
               <span className={classes.label}>すべて</span>
               <span data-part="count" className={classes.count}>{`${String(shown.length)}/${String(KIND_KEYS.length)}`}</span>
             </label>

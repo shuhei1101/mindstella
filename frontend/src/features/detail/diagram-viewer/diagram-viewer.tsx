@@ -44,6 +44,17 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const [raw, setRaw] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  // 開く前にフォーカスがあった要素（図を拡大表示のボタン）を覚え、閉じたら戻す。開いた状態で描き始めるため、Modal の returnFocus は働かない
+  // 背面の inert は閉じた後の DOM の変化で除外されるので、除外された後に戻す
+  const [returnTo] = useState(() => document.activeElement);
+  useEffect(
+    () => () => {
+      window.setTimeout(() => {
+        if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
+      });
+    },
+    [returnTo],
+  );
   const zoomAt = useCallback((factor: number, originX: number, originY: number): void => {
     setView((current) => {
       const scale = Math.max(SCALE.min, Math.min(SCALE.max, current.scale * factor));

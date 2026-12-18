@@ -58,11 +58,13 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     setActive(0);
     onQueryChange(value);
   };
-  // 開く前にフォーカスがあった要素を覚え、閉じたら戻す
+  // 開く前にフォーカスがあった要素を覚え、閉じたら戻す。背面の inert は閉じた後の DOM の変化で除外されるので、除外された後に戻す
   const [returnTo] = useState(() => document.activeElement);
   useEffect(
     () => () => {
-      if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
+      window.setTimeout(() => {
+        if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
+      });
     },
     [returnTo],
   );

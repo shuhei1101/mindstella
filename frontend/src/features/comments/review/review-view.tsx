@@ -202,9 +202,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
               aria-label="すべて選ぶ"
               title="すべて選ぶ"
               checked={allChecked}
-              ref={(element) => {
-                if (element !== null) element.indeterminate = checked.length > 0 && !allChecked;
-              }}
+              indeterminate={checked.length > 0 && !allChecked}
               onChange={() => {
                 setUnchecked(allChecked ? new Set(sendable.map((item) => item.id)) : new Set());
               }}
