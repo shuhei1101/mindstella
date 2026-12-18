@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 結合テスト（フロント）の全件にするパス（full_run_paths）に 15 行を追加してよいか
+    decision: テーマ・画面全体のスタイル・起点・依存・ビルドの設定と出力・Storybook の設定の 15 行をそのまま追加する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/892#discussion_r4970107375
