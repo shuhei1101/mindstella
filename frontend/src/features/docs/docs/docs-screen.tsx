@@ -85,6 +85,8 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: D
     views={[...VIEWS]}
     columnsOf={docColumns(scope)}
     rowFilter={inScope(scope)}
+    // 外部の資料は MindStella のセッションが登録する。「外部」タブには項目の追加のボタンを出さない
+    addable={scope === "workspace"}
     drawerOpen={drawerOpen}
     onCloseDrawer={onCloseDrawer}
     content={({ view, lookup, shown, sort, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, favorites, favoritesFirst, onToggleFavorite, favoritesDisabled }) => {

@@ -89,6 +89,8 @@ type ListScreenProps = {
   content?: (context: ListContext) => ReactNode;
   /** 種類の項目のうち、この画面に並べる項目（省くと全て） */
   rowFilter?: (item: Item) => boolean;
+  /** 項目の追加のボタンを出すか（省くと出す） */
+  addable?: boolean;
 };
 
 const asColumns = (columns: TableColumn[]): ListColumn<Row>[] => columns.map((column) => ({ key: column.key, label: column.label, get: column.get ?? ((row) => row[column.key]), ...(column.order === undefined ? {} : { order: column.order }) }));
@@ -206,7 +208,7 @@ const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: Scr
     </ActionIcon>
   );
 
-export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter }: ListScreenProps) => {
+export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter, addable = true }: ListScreenProps) => {
   const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
   const { index } = useRecords();
   // 「変更」の条件に使用する未読のまとまり（配る書き出しでは条件を出さない）
@@ -300,7 +302,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   const labels = { ...Object.fromEntries(columns.map((column) => [column.key, column.label])), [CHANGED_FILTER_KEY]: "変更" };
   const table = (
     <Table
-      actions={<AddItemButton kind={kind} edit={edit} shown={view === "table"} />}
+      actions={<AddItemButton kind={kind} edit={edit} shown={addable && view === "table"} />}
       kind={kind}
       lookup={record.lookup}
       columns={columns}
@@ -342,7 +344,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       <div className={classes.toolbar}>
         {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
         <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
-        <AddItemButton kind={kind} edit={edit} shown={view !== "table"} className={classes.addItemButton} />
+        <AddItemButton kind={kind} edit={edit} shown={addable && view !== "table"} className={classes.addItemButton} />
       </div>
       {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />

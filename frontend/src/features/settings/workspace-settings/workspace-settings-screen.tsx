@@ -136,7 +136,8 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
   };
   const shown = [...paths, ...Array.from({ length: drafts }, () => "")];
   const tableColumns: MdmarkTableColumn[] = [
-    { key: "path", title: "パス", render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:path`) },
+    // 並びの順に注入するため、見出しで並べ替えさせない
+    { key: "path", title: "パス", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:path`) },
     { key: REMOVE_COLUMN, title: "操作", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${REMOVE_COLUMN}`) },
   ];
   const tableRows: MdmarkTableRow[] = shown.map((path, at) => ({ key: String(at), values: { path } }));
