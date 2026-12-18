@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T08:04:44.046109+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-587-1（#874）、IF-489-70（#869）、IF-489-51・IF-489-30・IF-489-31（#886 で compact_docs を扱わなければ）、IF-531-2（#883 で振る舞いが変われば）
+    status: done
+    note: 'IF-587-1（#874）・IF-489-70（#869）を修正。IF-489-51・IF-489-30・IF-489-31 は compact_docs を既に扱う（設定の更新のキーを受ける）ため変えない。IF-531-2 は #883 の原因を実装の工程で特定し、振る舞いが変わる場合に合わせる'
+    updated_by: planner
+    updated_at: '2026-12-18T09:42:15.106064+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーのツールを追加・変更しない
