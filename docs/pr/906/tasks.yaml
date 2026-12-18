@@ -1,0 +1,81 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリへの変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更が及ぶ設計書は全て実在するため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: HTTP の条件付き要求・既存の画面の部品の組み替えで、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 画面一覧・画面遷移
+    status: todo
+    note: 「外部」タブの追加と、全体の検索・一覧で場所を表示するからの移り先（#869）
+  - process: 単一ユースケース設計
+    status: todo
+    note: SC-489-40・SC-813-1・SC-489-48（#869）、SC-489-28（#886・#898）、SC-587-1（#874）、SC-489-5・SC-489-46（#875）
+  - process: モック作成
+    status: todo
+    note: 外部タブ（#869）と設定の画面の compact_docs の欄（#886）
+  - process: データ設計
+    status: skipped
+    reason: compact_docs のキーは ER-489-1 に既にあり、docs.yaml の行の持ち方も変えない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: インターフェース定義設計
+    status: todo
+    note: IF-587-1（#874）、IF-489-70（#869）、IF-489-51・IF-489-30・IF-489-31（#886 で compact_docs を扱わなければ）、IF-531-2（#883 で振る舞いが変われば）
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーのツールを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 部品設計
+    status: todo
+    note: CMP-713-1（#875）、CMP-489-20（#869）
+  - process: 画面設計
+    status: todo
+    note: SCR-489-34 と外部タブの画面（#869）、SCR-489-28（#886・#898）、SCR-489-2・SCR-489-32（#875）
+  - process: モジュール構成設計
+    status: todo
+    note: MOD-713-2・MOD-489-32・MOD-713-3（#875）、MOD-587-1 と serve.py（#874）、MOD-489-51・MOD-489-50（#886・#898）、MOD-489-2・MOD-489-88・MOD-489-120・MOD-853-2・MOD-489-36・MOD-489-35（#869）、MOD-605-1（#904）、MOD-531-4（#883）
+  - process: ドキュメント修正
+    status: todo
+    note: docs/guide/プレビューを見る.mark.md・docs/guide/セットアップ手順-毎回守らせる決まりを書く.md・project-index.yaml（#887）
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

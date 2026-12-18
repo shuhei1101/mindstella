@@ -1,0 +1,88 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: changed
+    detail: 資料のタブにはワークスペースで作った資料のみを並べ、外部の資料は「外部」タブで並べる（#869）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: changed
+    detail: 登録した外部の資料が、資料のタブでなく「外部」タブに並ぶ（#869）
+    depends_on:
+      - docs/scenario/SC-489-40.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: changed
+    detail: 検索の結果から外部の資料を開くと「外部」タブへ移る（#869）
+    depends_on:
+      - docs/scenario/SC-489-40.yaml
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: お気に入りに登録した外部の資料は、今のとおりお気に入りにも出る（#869）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 設定の画面で、圧縮の後に注入する文書の並びと関連する場所を編集して保存待ちに溜める（#886・#898）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: run_only
+    detail: AI が設定を書き換える経路は変えず、画面で書き換えた圧縮の後に注入する文書が同じ設定に入る（#886）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: changed
+    detail: 変わっていない動画・画像を開き直しても読み込み直さず、書き出し直した動画は更新後の内容を出す（#874）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: コメントの一覧のパネルを画面の幅の 9/10 まで広げられる（#875）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 詳細パネルを画面の幅の 9/10 まで広げられる（#875）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 音声入力の結合テストの待ち方を変え、負荷の高い端末でも毎回 pass させる（#881）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: ID の一覧が壊れている場合の起動の結合テストを、Python 3.12 でも毎回 pass させる（#904）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 貸し出せるアカウントが無い場合に、起動の失敗でなくアカウントの不足として返却する（#883）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 再起動で貸し出せるアカウントが無い場合に、毎回同じ結果で落ちたものとして扱う（#883）
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: タブのバーに「外部」タブを追加し、外部の資料を読み込むセクションを「外部」タブで並べる内容に修正する（#869）。設定の画面のセクションに、圧縮の後に注入する文書の欄を追加する（#886）。パネルの幅の上限の記載があれば合わせる（#875）
+    status: todo
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: 圧縮の後に注入する文書を、設定の画面からも書き換えられることを追加する（#886）
+    status: todo
+  - page: project-index.yaml
+    new: false
+    change: rule の行に、規約のページで項目の名前と本文を表示する変換を指定する（#887）
+    status: todo
+scope_out:
+  - item: claude-balancer の開発ドキュメントの画面の規約のページで、項目の本文が描かれない事象（#887 の経緯で同じと記載）
+    reason: 別のリポジトリ（claude-balancer）の配信の設定で、この作業 PR の変更では修正できない。#887 の対応方法を決定した後に同じ方法で対応する
+    plan: to_file
+  - item: docs/mock/styles/ のデザインスタイルの候補のサンプル画面にある「4/5」の記載
+    reason: デザインスタイル選定の候補のサンプルで、プレビューのパネルの幅の上限ではない
+    plan: none
