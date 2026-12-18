@@ -1,0 +1,7 @@
+confirmations:
+  - topic: mdmark の配布物の取得元を npm と配布物ブランチのどちらにするか
+    decision: 配布物のみを npm のパッケージ mdmark として公開し、jsDelivr の npm から取得する。latest は registry の dist-tags.develop から完全なバージョンを求める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 8be2073e
+    thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4973223038

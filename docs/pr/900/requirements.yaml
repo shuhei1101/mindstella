@@ -31,3 +31,6 @@ scope_out:
   - item: URL に触れない「サーバーが止まっています。再起動してから…」の文言（スレッドの書き込み・返信の入力・送信）
     reason: 起動し直した後も内容が成り立ち、修正が要らない
     plan: none
+  - item: 本物の npm registry・jsDelivr の npm から mdmark を読み込めることの確認と、契約との食い違いの修正
+    reason: mdmark 側の公開（shuhei1101/mdmark#950）が終わった後にのみ確認できる。規約『複数リポジトリのAPI契約』のとおり、本物につなぐ作業を別の Issue にする
+    plan: '#902'
