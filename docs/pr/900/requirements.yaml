@@ -38,4 +38,7 @@ scope_out:
     plan: '#902'
   - item: 結合テスト test_startup_reconcile.py::test_error_when_ids_unreadable の失敗（常駐サーバーの出力保持の 200 行を、壊れた workspaces.yaml の解析の traceback が押し出し、mindstella.startup.ids_unreadable の行が残らない）
     reason: develop（5dbbdbaa）でも同じく fail する既存の失敗で、この作業の変更と関係しない
-    plan: 未定
+    plan: '#904'
+  - item: 設定 mdmark.version に mdmark#938 より前のタグ（v0.15.0 以前）を指定すると、画面が mount に渡す引数の構造が合わず本文を描けない
+    reason: '要件の #896 の 3（設定が受け付けるタグは読み込める）から外れるが、取得元に関係なく develop でも起きる既存の事象で、今回の要望（取得元の切り替え）に含まれない。reviewer の対象外の逸脱の報告'
+    plan: '#903'
