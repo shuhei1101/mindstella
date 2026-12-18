@@ -180,7 +180,7 @@ class LicenseBlock:
 # 配る書き出しに入れるライブラリ（`package` で mdmark と libraries.json の行と結ぶ。バージョン・URL・integrity は設定と libraries.json が持つ）
 VENDOR_LIBRARIES = (
     VendorLibrary(
-        package="mdmark",
+        package=MDMARK_PACKAGE,
         name="mdmark",
         notice="Copyright (c) 2026 shuhei1101",
         license="MIT",

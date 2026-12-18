@@ -22,7 +22,7 @@ _logger = logging.getLogger(__name__)
 NPM_REGISTRY_BASE_URL = "https://registry.npmjs.org"
 
 # 問い合わせ・取得する mdmark の npm のパッケージ名
-MDMARK_NPM_PACKAGE = "mdmark"
+MDMARK_NPM_PACKAGE = "@shuhei_nishikawa/mdmark"
 
 # 完全なバージョンを問い合わせる dist-tag。問い合わせられず、前に問い合わせたバージョンも無いときの ref にもする
 MDMARK_DEVELOP_TAG = "develop"

@@ -3,7 +3,7 @@
 // 問い合わせられない・配らなければ develop にする。
 
 // mdmark のパッケージの情報を問い合わせる URL
-export const MDMARK_REGISTRY_URL = "https://registry.npmjs.org/mdmark";
+export const MDMARK_REGISTRY_URL = "https://registry.npmjs.org/@shuhei_nishikawa/mdmark";
 
 // 問い合わせられないときに使用する ref（サーバーの mdmark_ref.py の MDMARK_DEVELOP_TAG と同じ）
 export const MDMARK_FALLBACK_REF = "develop";
@@ -15,7 +15,7 @@ export const MDMARK_REF_TIMEOUT_MS = 2000;
 export const MDMARK_REF_META = "mindstella-mdmark-ref";
 
 // 問い合わせたバージョンの dist/index.js を jsDelivr が配るかを確認する URL（{ref} にバージョン）
-export const MDMARK_DIST_URL = "https://cdn.jsdelivr.net/npm/mdmark@{ref}/dist/index.js";
+export const MDMARK_DIST_URL = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/index.js";
 
 // jsDelivr の確認全体を待つミリ秒（サーバーの jsDelivr の確認の接続 1 秒と読み取り 2 秒の合計）
 export const MDMARK_DIST_TIMEOUT_MS = 3000;
