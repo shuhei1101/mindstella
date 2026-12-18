@@ -20,7 +20,9 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 「起動スクリプトで再起動して、示された新しい URL で開く」の記述（35・420・898・1095 行）を、起動し直した後も同じ URL で開ける作りに合わせて修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:03:24.926007+00:00'
 scope_out:
   - item: 配る書き出しへの highlight.js の埋め込み
     reason: 要望に含まれない。この作業で決める配布物の取得の仕組みを前提にして着手する
