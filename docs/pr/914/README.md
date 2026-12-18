@@ -1,0 +1,1 @@
+# mdmark_ref.py・test_preview_serve.py の basedpyright 型違反を解消し、preview-shell 単体テストの時間切れと偽タイマーの引き継ぎを修正する
