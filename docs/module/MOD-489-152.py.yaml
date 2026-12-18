@@ -135,7 +135,7 @@ constants:
     title: パッケージのファイルの URL
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 配る書き出し
-    summary: jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の形式。mdmark の配布物と、ライブラリのライセンスの本文を取るのに使う
+    summary: jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の形式。ライブラリのライセンスの本文を取るのに使う（mdmark は同じ形式の `mdmark_package_url`）
     value: '"https://cdn.jsdelivr.net/npm/{package}@{version}/{path}"'
   - name: LICENSES_OPEN
     title: ライセンスの表示の要素
@@ -153,7 +153,7 @@ constants:
     title: mdmark の npm のパッケージ名
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 共通
-    summary: '`CDN_PACKAGE_URL` の `package` に入れる mdmark の npm のパッケージ名（mdmark_ref.py の `MDMARK_NPM_PACKAGE`）'
+    summary: '`mdmark_package_url` の `package` に入れる mdmark の npm のパッケージ名（mdmark_ref.py の `MDMARK_NPM_PACKAGE`）'
     value: 'mdmark_ref.MDMARK_NPM_PACKAGE'
   - name: MDMARK_PART_FILES
     title: mdmark の部品のファイル
@@ -345,9 +345,9 @@ functions:
         description: '`dist/` の中のファイル名（`index.js` ほか）'
     returns:
       type: str
-      description: '`CDN_PACKAGE_URL` に `MDMARK_PACKAGE` と ref を入れた URL'
+      description: '`mdmark_package_url()` に `MDMARK_PACKAGE` と ref を入れた URL'
     process: |-
-      1. `dist/{path}` にして、ref と一緒に `CDN_PACKAGE_URL` に入れる
+      1. `dist/{path}` にして、ref と一緒に `mdmark_package_url()` に入れる
     unit_tests:
       - name: test_mdmark_dist_url
         case: 正常
@@ -644,7 +644,7 @@ functions:
          - 無い場合、`ValueError` を送出する
       3. mdmark の `index.css`・`index.js`・`MDMARK_PART_FILES`（`mdmark_dist_url` で `mdmark_ref` の URL）と、各ライブラリの配布ファイルを取り（`fetch`）、ライブラリだけ sha384 を Base64 にした `sha384-{値}` が `integrity` と同じことを確かめる
          - 違う場合、`DownloadFailedError` を送出する
-      4. ライブラリごとのライセンスの本文と束ねた依存のライセンスを、`license_path`・`bundled_license_path` があれば取り、無ければ `license_file`・`bundled_license_file` をプレビューのフォルダから読む。`FRONTEND_LICENSES_FILE` を読む。`LicenseBlock` の `source_version` は、mdmark が `mdmark_ref.source_ref(mdmark_ref)`、ライブラリがそのバージョン
+      4. ライブラリごとのライセンスの本文と束ねた依存のライセンスを、`license_path`・`bundled_license_path` があれば取り、無ければ `license_file`・`bundled_license_file` をプレビューのフォルダから読む。`FRONTEND_LICENSES_FILE` を読む。mdmark のライセンスの本文は `mdmark_package_url()`、ライブラリは `CDN_PACKAGE_URL` から取る。`LicenseBlock` の `source_version` は、mdmark が `mdmark_ref.source_ref(mdmark_ref)`、ライブラリがそのバージョン
       5. 取った・読んだ中身が `</script`・`<script`（CSS は `</style`）を含まないことを確かめる（大文字・小文字を区別しない）
          - 含む場合、`ValueError` を送出する
       6. 最後の `BODY_CLOSE` の前に、`_MDMARK_CSS_OPEN` + CSS + `</style>`、`_MDMARK_OPEN` + JavaScript + `</script>`、部品ごとの `<script type="text/plain" id="mindmap-mdmark-{部品の名前}">` + 中身 + `</script>`、ライブラリごとの `<script>{配布ファイルの中身}</script>`、`DATA_OPEN` + `escape_for_script` した記録の JSON + `</script>`、`LICENSES_OPEN` + ライセンスの表示（mdmark・ライブラリの順の `format_licenses` の後に、空行と見出しの行 `React の画面が中に持つライブラリ` と `FRONTEND_LICENSES_FILE` の中身）+ `</script>` を差し込む
@@ -903,6 +903,24 @@ functions:
         condition: '`copies` が空'
         mock: なし
         expected: '`配る_files/` が無い'
+  - name: mdmark_package_url
+    title: mdmark のパッケージのファイルの URL
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    scope: public
+    summary: mdmark のパッケージの中のファイルの URL の形式（`CDN_PACKAGE_URL` と同じ形式で、基点を mdmark_ref.py の `JSDELIVR_BASE_URL` にする）を返す。mdmark の取得元を ref の解決の jsDelivr の確認と同じ基点にそろえ、結合テストはその基点を偽のサーバーに向ける
+    returns:
+      type: str
+      description: '`{JSDELIVR_BASE_URL}/npm/{package}@{version}/{path}`（`{package}`・`{version}`・`{path}` は `str.format` で入れる）'
+    process: 1. 呼ばれるたびに `mdmark_ref.JSDELIVR_BASE_URL` を読み、`/npm/{package}@{version}/{path}` を続けて返す
+    unit_tests:
+      - name: test_mdmark_package_url
+        case: 正常
+        summary: mdmark_ref.py の jsDelivr の基点を差し替えると、その基点の URL になる
+        condition: '`mdmark_ref.JSDELIVR_BASE_URL` を `monkeypatch` で `http://127.0.0.1:1` にして、`mdmark_dist_url("0.13.0", "index.js")` を呼ぶ'
+        mock: なし
+        expected: '`http://127.0.0.1:1/npm/mdmark@0.13.0/dist/index.js`'
 function_types:
   - name: FetchFn
     title: URL の中身を取る関数

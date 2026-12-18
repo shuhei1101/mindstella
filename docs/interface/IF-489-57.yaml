@@ -8,7 +8,7 @@ flows:
     summary: 記録・画面・描画のライブラリ・ライセンスの表示を中に持つ 1 枚の HTML を out へ書き出す
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る）
+        description: なし（MCP サーバーを立てて MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る。mdmark の `mdmark_ref` の解決と配布物は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーから取る）
       - name: make_workspace
         description: 7 つの種類を 1 件ずつ持ち、資料 A-1 の本文に `</script>` を含むワークスペース
       - name: 書き出す先
@@ -167,7 +167,7 @@ flows:
     summary: HTML の本文も、原文と行のマーカーを追加したものを埋め込みのデータに入れる
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る）
+        description: なし（MCP サーバーを立てて MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る。mdmark の `mdmark_ref` の解決と配布物は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーから取る）
       - name: make_workspace
         description: 本文を HTML で持ち、`<style>` と `<script>` と段落を持つ資料 A-1 を持つワークスペース
       - name: 書き出す先
@@ -195,7 +195,7 @@ flows:
     summary: 画像は埋め込みの記録に `data:` URL で入れ、動画・音声は out の隣の `{名前}_files/` へコピーする
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ。描画のライブラリは jsDelivr から取る）
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ。描画のライブラリは jsDelivr から取る。mdmark は `sitecustomize` で基点を向けた偽のサーバーから取る）
       - name: make_workspace
         description: '`files/clip.mp4`・`files/shot.png` と、本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)` を持つ資料 A-1 のワークスペース'
       - name: 書き出す先
@@ -247,7 +247,7 @@ flows:
     summary: 項目の本文の取り込みのマーカーが指すファイルの本文を入れ子まで `include_texts` に入れ、ワークスペースの外部と取得できないファイルは入れない
     setup:
       - name: Mock
-        description: なし（MCP サーバーを起動して MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取得する）
+        description: なし（MCP サーバーを起動して MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取得する。mdmark は `sitecustomize` で基点を向けた偽のサーバーから取得する）
       - name: make_workspace
         description: '本文を Markdown で持つ資料 A-1 と、本文 `docs/D-1.mark.md` に `<!-- include: {"path": "../files/note.txt"} -->` を持つ検討事項 D-1 と、`files/note.txt`・`files/prompt.txt`・`docs/parts/overview.mark.md`（`<!-- include: {"path": "../../files/prompt.txt"} -->` を持つ）を持つワークスペース'
         notes: 'A-1 の本文に `<!-- include: {"path": "../files/prompt.txt"} -->`・`<!-- include: {"path": "parts/overview.mark.md"} -->`・`<!-- include: {"path": "../../outside.txt"} -->`・`<!-- include: {"path": "../files/missing.txt"} -->` を持つ。ワークスペースのフォルダの親のフォルダに `outside.txt` を配置する'

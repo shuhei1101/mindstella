@@ -21,6 +21,7 @@ from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+import mdmark_ref
 import store
 from checker import IMAGE_PATH, embedded_paths, include_marker_paths
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
@@ -388,9 +389,14 @@ def escape_for_script(json_text: str) -> str:
     return json_text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
 
 
+def mdmark_package_url() -> str:
+    """mdmark のパッケージの中のファイルの URL の構造（`CDN_PACKAGE_URL` と同じ構造で、基点は `mdmark_ref.JSDELIVR_BASE_URL`）を返却する。"""
+    return f"{mdmark_ref.JSDELIVR_BASE_URL}/npm/{{package}}@{{version}}/{{path}}"
+
+
 def mdmark_dist_url(ref: str, path: str) -> str:
     """解決した mdmark の ref の、jsDelivr の `dist/{path}` の URL を返却する。"""
-    return CDN_PACKAGE_URL.format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
+    return mdmark_package_url().format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
 
 
 def derive_preview_values(workspace: Workspace) -> dict[str, object]:
@@ -593,7 +599,7 @@ def assemble_export_html(
     blocks = [
         _license_block(
             by_package[MDMARK_PACKAGE],
-            CDN_PACKAGE_URL,
+            mdmark_package_url(),
             mdmark_ref,
             preview_dir,
             fetch,

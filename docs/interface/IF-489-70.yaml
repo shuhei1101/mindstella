@@ -1232,7 +1232,7 @@ flows:
     summary: mdmark のバージョンを設定しないワークスペースを開くと、mdmark の develop の先頭の配布物を読み、詳細パネルの本文を読み込めなかったライブラリの通知を出さずに描く
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く。『記録の取得』の `mdmark_ref` の解決は、npm registry と jsDelivr へ実際に問い合わせる）
+        description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く。『記録の取得』の `mdmark_ref` の解決は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーに問い合わせる。画面が読み込む `https://cdn.jsdelivr.net/npm/mdmark@*/` は、Playwright の `route` で同じ偽のサーバーから返す）
       - name: make_workspace
         description: '`config.yaml` が mdmark の設定を持たず、本文に見出し・表・Mermaid の図を持つ検討事項 D-1 を持つワークスペース'
         notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開く'
@@ -1260,7 +1260,7 @@ flows:
     summary: mdmark のバージョンを設定しないワークスペースの『配る書き出し』の HTML を開くと、中に持つ mdmark の develop の先頭の配布物で、詳細の本文と図を読み込めなかったライブラリの通知を出さずに描く
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `export` で書き出した HTML を実際のブラウザで `file://` で開く。書き出しが埋め込む mdmark の `mdmark_ref` の解決と配布物の取得は、npm registry と jsDelivr へ実際に問い合わせる）
+        description: なし（MCP サーバーを立てて `export` で書き出した HTML を実際のブラウザで `file://` で開く。書き出しが埋め込む mdmark の `mdmark_ref` の解決と配布物の取得は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーに問い合わせる）
       - name: make_workspace
         description: '`config.yaml` が mdmark の設定を持たず、本文に見出しと map の範囲（`<!-- map -->` の中の flowchart）を持つ資料 A-1 を持つワークスペース'
         notes: 書き出した HTML を開き、続けて `#/?tab=docs&id=A-1` へ移る
