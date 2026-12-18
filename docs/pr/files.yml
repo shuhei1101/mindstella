@@ -5135,3 +5135,21 @@ files:
   tags:
   - topic:pr
   - pr:900
+- path: 900/要件.mark.md
+  name: 'PR #900 要件'
+  description: 'PR #900「常駐サーバー再起動後の画面 URL の 404 と、jsDelivr の上限による mdmark の取得失敗を修正する」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:900
+- path: 900/サーバー.mark.md
+  name: 'PR #900 サーバーの計画書'
+  description: 'PR #900「常駐サーバー再起動後の画面 URL の 404 と、jsDelivr の上限による mdmark の取得失敗を修正する」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:900
+- path: 900/プレビュー.mark.md
+  name: 'PR #900 プレビューの計画書'
+  description: 'PR #900「常駐サーバー再起動後の画面 URL の 404 と、jsDelivr の上限による mdmark の取得失敗を修正する」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:900

@@ -1,0 +1,33 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: 常駐サーバーが起動し直した後も、前に示されたプレビューの URL をそのまま開ける。クローズ済み・削除済み・フォルダが無いワークスペースは開けない。画面が mdmark を jsDelivr の容量の上限に掛からず読み込む
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: following
+    detail: 起動し直した後に、配っていたワークスペースを開き直さなくても画面の URL を使用できる前提に追従する
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: following
+    detail: サーバーにつながらない場合の案内が、別の URL で開き直す手順から、起動し直して同じ URL を開き直す手順に変わる
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 「起動スクリプトで再起動して、示された新しい URL で開く」の記述（35・420・898・1095 行）を、起動し直した後も同じ URL で開ける作りに合わせて修正する
+    status: todo
+scope_out:
+  - item: 配る書き出しへの highlight.js の埋め込み
+    reason: 要望に含まれない。この作業で決める配布物の取得の仕組みを前提にして着手する
+    plan: '#895'
+  - item: 使用するリポジトリが mdmark を読み込む先を develop からタグへ移す変更（shuhei1101/mdmark#942）
+    reason: mdmark のリポジトリで shuhei1101/mdmark#942 が扱う。この作業では取得元を決める際にその件と整合させるのみ
+    plan: none
+  - item: URL に触れない「サーバーが止まっています。再起動してから…」の文言（スレッドの書き込み・返信の入力・送信）
+    reason: 起動し直した後も内容が成り立ち、修正が要らない
+    plan: none
