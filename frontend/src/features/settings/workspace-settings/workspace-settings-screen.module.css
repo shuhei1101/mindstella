@@ -135,3 +135,9 @@
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-error);
 }
+
+/* 圧縮の後に注入する文書の行の操作（上へ移動・削除） */
+.rowActions {
+  display: inline-flex;
+  gap: rem(2px);
+}

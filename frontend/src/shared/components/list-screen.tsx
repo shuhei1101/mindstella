@@ -87,6 +87,8 @@ type ListScreenProps = {
   onCloseDrawer: () => void;
   /** 表の他の表示形式の中身 */
   content?: (context: ListContext) => ReactNode;
+  /** 種類の項目のうち、この画面に並べる項目（省くと全て） */
+  rowFilter?: (item: Item) => boolean;
 };
 
 const asColumns = (columns: TableColumn[]): ListColumn<Row>[] => columns.map((column) => ({ key: column.key, label: column.label, get: column.get ?? ((row) => row[column.key]), ...(column.order === undefined ? {} : { order: column.order }) }));
@@ -204,7 +206,7 @@ const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: Scr
     </ActionIcon>
   );
 
-export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content }: ListScreenProps) => {
+export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter }: ListScreenProps) => {
   const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
   const { index } = useRecords();
   // 「変更」の条件に使用する未読のまとまり（配る書き出しでは条件を出さない）
@@ -274,7 +276,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   const changed = changedColumns(index, unreadSets);
   const list = [...asColumns(columns), ...changed];
   // 追加する項目は絞り込みに関わらず先頭に配置する
-  const rows = index.data[kind].filter((item) => !item.id.startsWith(NEW_ID_PREFIX)) as unknown as Row[];
+  const rows = index.data[kind].filter((item) => !item.id.startsWith(NEW_ID_PREFIX) && (rowFilter === undefined || rowFilter(item))) as unknown as Row[];
   // 簡易で表せないタグの式は、簡易の条件の代わりに式で絞る
   const complexExpr = tagExpr !== null && simpleTagsOf(tagExpr) === null ? tagExpr : null;
   const matched = filterRows({ rows, columns: list, filters, tagMatch }).filter((row) => complexExpr === null || matchesTagExpr(tagNames((row as unknown as Item).tags), complexExpr));

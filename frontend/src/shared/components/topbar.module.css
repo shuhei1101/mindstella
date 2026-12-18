@@ -497,6 +497,48 @@
   }
 }
 
+/* タブのバーに収まらないタブをまとめる「その他」のボタン。タブと同じ高さと下線で、メニューの中の画面を開いているときは選んだ見た目にする */
+.tabMore {
+  display: flex;
+  height: rem(44px);
+  flex: none;
+  align-items: center;
+  gap: rem(6px);
+  border: 0;
+  border-bottom: rem(2px) solid transparent;
+  background: none;
+  padding-inline: rem(10px);
+  white-space: nowrap;
+  font: inherit;
+  color: var(--mantine-color-dimmed);
+  cursor: pointer;
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark-line);
+    outline-offset: rem(-2px);
+  }
+
+  &[data-active] {
+    border-color: var(--mantine-color-mark);
+    font-weight: 600;
+    color: var(--mantine-color-text);
+  }
+}
+
+/* タブごとの幅を測る見えない並び */
+.tabMeasure {
+  position: absolute;
+  visibility: hidden;
+  display: flex;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* つながらないときの表示 */
 .connection {
   position: relative;

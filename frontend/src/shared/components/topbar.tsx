@@ -1,6 +1,6 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
-import { ActionIcon, Button, VisuallyHidden } from "@mantine/core";
-import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import { ActionIcon, Button, Menu, VisuallyHidden } from "@mantine/core";
+import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
@@ -14,7 +14,7 @@ import type { Theme } from "@/shared/stores/theme-store";
 import classes from "./topbar.module.css";
 
 /** タブのバーの画面の識別子（URL の search params の `tab` と同じ値） */
-export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs";
+export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "external" | "terms" | "notes" | "logs";
 
 /** 開いている画面（ワークスペースの設定を含む） */
 type TopbarCurrent = TabKey | "settings";
@@ -544,14 +544,110 @@ const ThemeButton = ({ theme, onChange }: { theme: Theme; onChange: ((theme: The
   );
 };
 
-/** 画面を移るタブのバー */
-const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => (
-  <nav aria-label="項目の種類" className={classes.tabBar}>
-    {tabs.map((tab) => (
-      <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
-    ))}
-  </nav>
-);
+/** 「その他」のボタンに取っておく幅（px）。アイコンと文字と余白の幅 */
+const MORE_BUTTON_WIDTH = 96;
+
+/**
+ * バーの幅に収まるタブの数を求める。収まらないタブは「その他」のメニューへ回し、開いている画面のタブは必ずバーに残す
+ * @returns バーに出すタブと、メニューへ回すタブ
+ */
+export const splitTabs = <T extends { key: string }>(tabs: readonly T[], widths: readonly number[], available: number, current: string): { shown: T[]; hidden: T[] } => {
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  // 全てのタブが収まる: メニューを出さない
+  if (total <= available) return { shown: [...tabs], hidden: [] };
+  const room = available - MORE_BUTTON_WIDTH;
+  let used = 0;
+  let count = 0;
+  for (const width of widths) {
+    if (used + width > room) break;
+    used += width;
+    count += 1;
+  }
+  const shown = tabs.slice(0, count);
+  const hidden = tabs.slice(count);
+  const currentIndex = hidden.findIndex((tab) => tab.key === current);
+  // 開いている画面のタブがメニュー側にある: バーの末尾のタブと入れ替えて、開いている画面のタブをバーに出す
+  if (currentIndex >= 0 && shown.length > 0) {
+    const [picked] = hidden.splice(currentIndex, 1);
+    const last = shown.pop();
+    if (picked !== undefined) shown.push(picked);
+    if (last !== undefined) hidden.unshift(last);
+  }
+  return { shown, hidden };
+};
+
+/** 画面を移るタブのバー。収まらないタブは末尾の「その他」のメニューにまとめる */
+const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => {
+  const barRef = useRef<HTMLElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState<number | null>(null);
+  const [widths, setWidths] = useState<number[]>([]);
+  // バーの幅と、タブごとの幅（測る用の見えない並び）を測る
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    const measure = measureRef.current;
+    if (bar === null || measure === null) return undefined;
+    const read = (): void => {
+      const style = getComputedStyle(bar);
+      setAvailable(bar.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight));
+      const gap = Number.parseFloat(style.columnGap) || 0;
+      setWidths([...measure.children].map((child) => (child as HTMLElement).offsetWidth + gap));
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+    };
+  }, [tabs]);
+  const { shown, hidden } = available === null || widths.length !== tabs.length ? { shown: tabs, hidden: [] } : splitTabs(tabs, widths, available, current);
+  const hiddenCurrent = hidden.some((tab) => tab.key === current);
+  return (
+    <nav ref={barRef} aria-label="項目の種類" className={classes.tabBar}>
+      {shown.map((tab) => (
+        <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
+      ))}
+      {hidden.length === 0 ? null : (
+        <Menu position="bottom-end" withinPortal>
+          <Menu.Target>
+            <button type="button" className={classes.tabMore} data-active={hiddenCurrent ? "" : undefined} aria-label={`その他の画面（${String(hidden.length)} 件）`}>
+              <Icon name="more" />
+              その他
+            </button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {hidden.map((tab) => (
+              <Menu.Item
+                key={tab.key}
+                component="a"
+                href={`?tab=${tab.key}`}
+                data-tab={tab.key}
+                leftSection={<Icon name={tab.icon} />}
+                rightSection={tab.count === undefined ? null : <span className={classes.tabCount}>{tab.count}</span>}
+                onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                  event.preventDefault();
+                  onNavigate?.(tab.key);
+                }}
+              >
+                {tab.label}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
+      )}
+      {/* タブごとの幅を測る見えない並び。読み上げとフォーカスの対象にしない */}
+      <div ref={measureRef} aria-hidden="true" className={classes.tabMeasure}>
+        {tabs.map((tab) => (
+          <span key={tab.key} className={classes.tabLink}>
+            <Icon name={tab.icon} />
+            {tab.label}
+            {tab.count === undefined ? null : <span className={classes.tabCount}>{tab.count}</span>}
+          </span>
+        ))}
+      </div>
+    </nav>
+  );
+};
 
 /** 幅で詰め方を切り替える条件を引数から求める */
 const fitOf = (props: TopbarProps): Fit => {

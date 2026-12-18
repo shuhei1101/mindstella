@@ -27,6 +27,7 @@ const meta = {
       { key: "tasks", label: "タスク", icon: "task", count: 8 },
       { key: "research", label: "調査", icon: "research", count: 3 },
       { key: "docs", label: "資料", icon: "doc", count: 5 },
+      { key: "external", label: "外部", icon: "link", count: 2 },
       { key: "terms", label: "用語集", icon: "term", count: 9 },
       { key: "notes", label: "メモ", icon: "note", count: 4 },
       { key: "logs", label: "会話ログ", icon: "log", count: 20 },
@@ -66,6 +67,40 @@ export const Narrow: Story = {
     },
   },
   globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 「外部」タブを開いている。資料の右の「外部」タブに外部の資料の件数を出す */
+export const External: Story = { args: { current: "external" } };
+
+const NARROW = {
+  parameters: {
+    viewport: {
+      options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } },
+    },
+  },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 幅 390px でタブが収まらない。収まらないタブを末尾の「その他」のメニューにまとめ、メニューを開くと残りの画面と件数が並ぶ */
+export const TabsOverflow: Story = {
+  ...NARROW,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const more = await canvas.findByRole("button", { name: /^その他の画面/ });
+    await userEvent.click(more);
+    const menu = await screen.findByRole("menu");
+    await expect(within(menu).getByRole("menuitem", { name: /会話ログ/ })).toBeVisible();
+  },
+};
+
+/** 幅 390px で、メニューに回るはずの「会話ログ」を開いている。開いている画面のタブはバーに残し、「その他」のボタンは選んだ見た目にしない */
+export const TabsOverflowCurrent: Story = {
+  ...NARROW,
+  args: { current: "logs" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("link", { name: /会話ログ/ })).toHaveAttribute("aria-current", "page");
+  },
 };
 
 /** サーバーにつながらない。検索の起点の左にマーカーだけを出し、「サーバーにつながりません（{日時} に読み込んだ記録）」をツールチップと読み上げに持つ */

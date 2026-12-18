@@ -120,6 +120,91 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
   );
 };
 
+/** 圧縮の後に注入する文書（パスの並び）。関連する場所と同じ `<mdmark-table>` の表で、行ごとにパスの入力欄・上下へ移動・削除のボタンを描く */
+const PathListField = ({ settingKey, label, paths, commit }: { settingKey: string; label: string; paths: string[]; commit: Commit }) => {
+  const { status } = useLibrary("mdmark");
+  const [hosts] = useState(() => new Map<string, HTMLElement>());
+  // 追加して、まだパスを入れていない行の数。空の行は保存待ちに溜めない
+  const [drafts, setDrafts] = useState(0);
+  const hostOf = (key: string): HTMLElement => {
+    let host = hosts.get(key);
+    if (host === undefined) {
+      host = document.createElement("div");
+      hosts.set(key, host);
+    }
+    return host;
+  };
+  const shown = [...paths, ...Array.from({ length: drafts }, () => "")];
+  const tableColumns: MdmarkTableColumn[] = [
+    { key: "path", title: "パス", render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:path`) },
+    { key: REMOVE_COLUMN, title: "操作", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${REMOVE_COLUMN}`) },
+  ];
+  const tableRows: MdmarkTableRow[] = shown.map((path, at) => ({ key: String(at), values: { path } }));
+  /** 並びを溜める。前後の空白を除き、空のパスは含めない */
+  const save = (next: string[]): void => {
+    commit(settingKey, next.map((path) => path.trim()).filter((path) => path !== ""));
+  };
+  const move = (at: number, by: -1 | 1): void => {
+    const next = [...paths];
+    const [picked] = next.splice(at, 1);
+    if (picked === undefined) return;
+    next.splice(at + by, 0, picked);
+    save(next);
+  };
+  if (status === "failed") return <p className={classes.text}>mdmark を読み込めないため、{label}を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
+  if (status !== "ready") return null;
+  return (
+    <div className={classes.box}>
+      <mdmark-table role="group" aria-label={label} className={classes.mdmark} columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
+      {shown.flatMap((path, at) => {
+        const draft = at >= paths.length;
+        return [
+          createPortal(
+            <TextInput
+              key={path}
+              type="text"
+              defaultValue={path}
+              placeholder="docs/M1.md"
+              aria-label={`${String(at + 1)} 行目のパス`}
+              onBlur={(event) => {
+                const value = event.target.value.trim();
+                // 追加した行: パスを入れたときだけ並びの末尾に溜め、空のままなら行を残すだけにする
+                if (draft) {
+                  if (value === "") return;
+                  setDrafts((count) => count - 1);
+                  save([...paths, value]);
+                  return;
+                }
+                if (value === path) return;
+                save(paths.map((entry, position) => (position === at ? value : entry)));
+              }}
+            />,
+            hostOf(`${String(at)}:path`),
+            `${String(at)}:path`,
+          ),
+          createPortal(
+            <span className={classes.rowActions}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
+                <Icon name="updown" />
+              </ActionIcon>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
+                <Icon name="trash" />
+              </ActionIcon>
+            </span>,
+            hostOf(`${String(at)}:${REMOVE_COLUMN}`),
+            `${String(at)}:${REMOVE_COLUMN}`,
+          ),
+        ];
+      })}
+      <Button variant="default" className={classes.button} onClick={() => { setDrafts((count) => count + 1); }}>
+        <Icon name="plus" />
+        文書を追加
+      </Button>
+      <p className={classes.text2}>会話を圧縮した後に、Claude Code へ読み込ませる Markdown の文書です。ワークスペースの直下からのパスで記載し、上から順に注入します。</p>
+    </div>
+  );
+};
+
 export const WorkspaceSettingsScreen = () => {
   const { setTab } = usePreviewSearch();
   const router = useRouter();
@@ -183,6 +268,10 @@ export const WorkspaceSettingsScreen = () => {
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>関連</legend>
             {field("links", "関連する場所", <TableField settingKey="links" rows={rowsOf("links")} commit={commit} />)}
+          </fieldset>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>会話の圧縮</legend>
+            {field("compact_docs", "圧縮の後に注入する文書", <PathListField settingKey="compact_docs" label="圧縮の後に注入する文書" paths={(record["compact_docs"] ?? []) as string[]} commit={commit} />)}
           </fieldset>
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>変更履歴</legend>

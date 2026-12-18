@@ -60,7 +60,7 @@ describe("DocsScreen", () => {
     // 準備
     stubRecords({ docs: [...DOCS, { id: "A-4", title: "外部の資料", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "docs/s.html" } }] });
     // 実行
-    renderRoute("/?tab=docs&view=table&f.body_format=HTML");
+    renderRoute("/?tab=external&view=table&f.body_format=HTML");
     // 検証
     const row = (await screen.findByRole("cell", { name: "外部の資料" })).closest("tr");
     expect(row).toHaveTextContent("外部");
@@ -76,7 +76,7 @@ describe("DocsScreen", () => {
       external_docs: { "A-4": { status: "ok", missing: null, body: "# プロンプト 1", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } },
     });
     // 実行
-    renderRoute("/?tab=docs&view=table");
+    renderRoute("/?tab=external&view=table");
     // 検証
     const row = (await screen.findByRole("cell", { name: "プロンプト 1" })).closest("tr");
     expect(row).toHaveTextContent("MD");

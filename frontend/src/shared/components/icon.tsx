@@ -275,6 +275,11 @@ export const ICONS = {
       <rect x="4" y="4" width="16" height="16" rx="3"/>
     </>
   ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>
+    </>
+  ),
   home: (
     <>
       <path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>

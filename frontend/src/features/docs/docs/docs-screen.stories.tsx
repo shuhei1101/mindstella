@@ -11,6 +11,9 @@ import { PREFS_KEY } from "@/shared/stores/theme-store";
 
 const Screen = () => <DocsScreen drawerOpen={false} onCloseDrawer={() => undefined} />;
 
+/** 「外部」タブの画面（外部の資料のみを並べる） */
+const ExternalScreen = () => <DocsScreen drawerOpen={false} onCloseDrawer={() => undefined} scope="external" />;
+
 /** 作成日時を i 日ずつずらした資料 */
 const doc = (n: number, title: string, status = "確認中") => {
   const day = String((n % 28) + 1).padStart(2, "0");
@@ -39,6 +42,9 @@ const externalDoc = ({ n, title, source, ref, path }: { n: number; title: string
 });
 
 const EXTERNAL_DOCS = [...DOCS, externalDoc({ n: 4, title: "台本 1", source: "ext", ref: "develop", path: "content/scripts/s1.mark.md" })];
+
+/** 外部の資料 40 件（A-11〜A-50） */
+const MANY_EXTERNAL_DOCS = Array.from({ length: 40 }, (_, index) => externalDoc({ n: index + 11, title: `台本 ${String(index + 1)}`, source: "ext", ref: "develop", path: `content/scripts/s${String(index + 1)}.mark.md` }));
 
 const HTML_EXTERNAL_DOCS = [...DOCS, externalDoc({ n: 4, title: "配信の画面の見本", source: "ext", ref: "develop", path: "content/pages/stream-layout.html" })];
 
@@ -120,20 +126,39 @@ export const SelectedInTable: Story = { args: { path: "/?tab=docs&view=table&id=
 /** 詳細パネルで A-2 を開いている間のボード */
 export const SelectedInBoard: Story = { args: { path: "/?tab=docs&view=board&sort=id&id=A-2" } };
 
-/** 外部の資料 A-4 のカード。タイトルの下に「外部」の札と配信元 ext・ブランチ develop を出し、ほかの資料には出さない */
-export const ExternalDoc: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }) };
+/** 資料のタブ。外部の資料 A-4 は並べず、ワークスペースで作った A-1〜A-3 のみを並べる */
+export const WorkspaceOnly: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }) };
 
-/** 外部の資料のボード。A-4 は登録の時点の状態の下書きの列に、「外部」の札と配信元・ブランチを持つカードで出る */
-export const ExternalDocBoard: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=docs&view=board&sort=id" } };
+/** 資料のタブの表。「配信元」の列を出さない */
+export const WorkspaceOnlyTable: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=docs&view=table" } };
 
-/** 外部の資料の表。「配信元」の列に A-4 の札と配信元・ブランチを出し、ワークスペースの資料は「—」 */
-export const ExternalDocTable: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=docs&view=table" } };
+/** 「外部」タブのカード。外部の資料 A-4 のみを並べ、タイトルの下に「外部」の札と配信元 ext・ブランチ develop を出す */
+export const ExternalDoc: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=external&sort=id", screen: ExternalScreen } };
 
-/** 外部の資料の長いタイトル・配信元・ブランチ。配信元とブランチの文字はカードの幅で省略記号を付けて切り、全文はツールチップに出す */
-export const ExternalDocLongText: Story = { beforeEach: prepare(LONG_EXTERNAL_DOCS, { favorites: ["A-1"] }) };
+/** 「外部」タブのボード。A-4 は登録の時点の状態の下書きの列に、「外部」の札と配信元・ブランチを持つカードで出る */
+export const ExternalDocBoard: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=external&view=board&sort=id", screen: ExternalScreen } };
 
-/** HTML の外部の資料 A-4 のカード。形式の札は `external.path` の拡張子から `HTML` にする */
-export const ExternalDocHtml: Story = { beforeEach: prepare(HTML_EXTERNAL_DOCS, { favorites: ["A-1"] }) };
+/** 「外部」タブの表。「配信元」の列に A-4 の札と配信元・ブランチを出す */
+export const ExternalDocTable: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=external&view=table", screen: ExternalScreen } };
 
-/** HTML の外部の資料の表。形式の列は A-4 を `HTML` にし、形式の絞り込みで `HTML` を選ぶと A-4 が残る */
-export const ExternalDocHtmlTable: Story = { beforeEach: prepare(HTML_EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=docs&view=table" } };
+/** 「外部」タブの長いタイトル・配信元・ブランチ。配信元とブランチの文字はカードの幅で省略記号を付けて切り、全文はツールチップに出す */
+export const ExternalDocLongText: Story = { beforeEach: prepare(LONG_EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=external&sort=id", screen: ExternalScreen } };
+
+/** 「外部」タブに外部の資料 40 件。カードを並べ、資料のタブの件数には含めない */
+export const ExternalDocMany: Story = { beforeEach: prepare([...DOCS, ...MANY_EXTERNAL_DOCS], { favorites: [] }), args: { path: "/?tab=external&sort=id", screen: ExternalScreen } };
+
+/** 「外部」タブで外部の資料が 0 件。一覧の代わりに、無い理由と登録の方法を出す */
+export const ExternalDocEmpty: Story = {
+  beforeEach: prepare(DOCS, { favorites: ["A-1"] }),
+  args: { path: "/?tab=external", screen: ExternalScreen },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/外部の資料はありません。/)).toBeVisible();
+  },
+};
+
+/** HTML の外部の資料 A-4 の「外部」タブのカード。形式の札は `external.path` の拡張子から `HTML` にする */
+export const ExternalDocHtml: Story = { beforeEach: prepare(HTML_EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=external&sort=id", screen: ExternalScreen } };
+
+/** HTML の外部の資料の「外部」タブの表。形式の列は A-4 を `HTML` にし、形式の絞り込みで `HTML` を選ぶと A-4 が残る */
+export const ExternalDocHtmlTable: Story = { beforeEach: prepare(HTML_EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=external&view=table", screen: ExternalScreen } };

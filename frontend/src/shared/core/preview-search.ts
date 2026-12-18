@@ -10,12 +10,16 @@ const VIEWS_OF_TAB: Record<string, readonly string[]> = {
   decisions: ["board", "table"],
   tasks: ["board", "table"],
   docs: ["cards", "board", "table"],
+  external: ["cards", "board", "table"],
 };
+
+/** 種類の項目を並べる画面 → その項目の種類（「外部」タブは資料の項目を並べる） */
+const KIND_OF_TAB: Record<string, Kind> = { external: "docs" };
 
 const F_PREFIX = "f.";
 
 export const PreviewSearchSchema = z.object({
-  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
+  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
   view: z.enum(["board", "cards", "table"]).optional().catch(undefined),
   id: z.string().regex(/^[DTRAGNL]-\d+$/).optional().catch(undefined),
   full: z.enum(["1"]).optional().catch(undefined),
@@ -105,7 +109,7 @@ const diffExists = (diff: string, index: RecordIndex): boolean => {
 export const normalizeSearch = (search: PreviewSearch, context: SearchContext): PreviewSearch => {
   const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags } = context;
   const next: PreviewSearch = { ...search };
-  const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(next.tab);
+  const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
   if (hidden || (next.tab === "settings" && diffActive)) delete next.tab;
   if (next.view !== undefined && !(VIEWS_OF_TAB[next.tab ?? ""] ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
