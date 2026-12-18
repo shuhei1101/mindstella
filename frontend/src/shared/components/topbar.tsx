@@ -578,18 +578,15 @@ export const splitTabs = <T extends { key: string }>(tabs: readonly T[], widths:
 
 /**
  * タブのバーに収まらない画面へのリンクを並べる「その他」。
- * 画面を移るリンクの並びのため、`menu` の役割を使わず、開閉のボタンとポップオーバーの中のリンクの一覧にする（Esc と外側の押下で閉じる）
+ * 画面を移るリンクの並びのため、`menu` の役割を使わず、開閉のボタンとポップオーバーの中のリンクの一覧にする（Esc と外側の押下で閉じる）。
+ * 開閉と aria-expanded は Popover が持ち、画面を移ると使用する側が `key` を変えて閉じる
  */
-const MoreTabs = ({ tabs, current, active, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; active: boolean; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => {
-  const [opened, setOpened] = useState(false);
-  return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withinPortal shadow="lg">
+const MoreTabs = ({ tabs, current, active, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; active: boolean; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => (
+    <Popover position="bottom-end" withinPortal shadow="lg">
       <Popover.Target>
-        {/* 開閉と aria-expanded は Popover.Target が持つ */}
-        <button type="button" className={classes.tabMore} data-active={active ? "" : undefined}>
+        <button type="button" className={classes.tabMore} data-active={active ? "" : undefined} aria-label={`その他の画面（${String(tabs.length)} 件）`}>
           <Icon name="more" />
           その他
-          <VisuallyHidden>{`の画面（${String(tabs.length)} 件）`}</VisuallyHidden>
         </button>
       </Popover.Target>
       <Popover.Dropdown className={classes.moreDropdown}>
@@ -603,7 +600,6 @@ const MoreTabs = ({ tabs, current, active, onNavigate }: { tabs: TopbarTab[]; cu
                 className={classes.moreLink}
                 onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                   event.preventDefault();
-                  setOpened(false);
                   onNavigate?.(tab.key);
                 }}
               >
@@ -616,8 +612,7 @@ const MoreTabs = ({ tabs, current, active, onNavigate }: { tabs: TopbarTab[]; cu
         </ul>
       </Popover.Dropdown>
     </Popover>
-  );
-};
+);
 
 /** 画面を移るタブのバー。収まらないタブは末尾の「その他」のメニューにまとめる */
 const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => {
@@ -650,7 +645,7 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
       {shown.map((tab) => (
         <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
       ))}
-      {hidden.length === 0 ? null : <MoreTabs tabs={hidden} current={current} active={hiddenCurrent} onNavigate={onNavigate} />}
+      {hidden.length === 0 ? null : <MoreTabs key={current} tabs={hidden} current={current} active={hiddenCurrent} onNavigate={onNavigate} />}
       {/* タブごとの幅を測る見えない並び。読み上げとフォーカスの対象にしない */}
       <div ref={measureRef} aria-hidden="true" className={classes.tabMeasure}>
         {tabs.map((tab) => (
