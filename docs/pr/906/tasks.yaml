@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T09:59:29.786385+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-713-2・MOD-489-32・MOD-713-3（#875）、MOD-587-1 と serve.py（#874）、MOD-489-51・MOD-489-50（#886・#898）、MOD-489-2・MOD-489-88・MOD-489-120・MOD-853-2・MOD-489-36・MOD-489-35（#869）、MOD-605-1（#904）、MOD-531-4（#883）
+    status: done
+    note: '#875 は上限を残す余白から決める案 B、#869 は絞り込み・スクロール位置を画面（tab）ごとに分け、列の表示は種類で共有、#874 は HEAD の ETag で URL にバージョンを付ける、#904 は記録の出力と配り始めのスレッドを修正、#883 はペインのコマンドの終了コードをファイルへ書き出す作りに変更。#881（テストの補助関数）・#887（配信の設定）はモジュール構成を持たない'
+    updated_by: planner
+    updated_at: '2026-12-18T10:35:13.643756+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/プレビューを見る.mark.md・docs/guide/セットアップ手順-毎回守らせる決まりを書く.md・project-index.yaml（#887）
