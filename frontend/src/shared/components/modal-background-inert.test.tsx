@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe("ModalBackgroundInert", () => {
-  // ポータルの中のモーダルを開いている間は背面（body の直下の描画先）に inert を付け、閉じると除外する（正常系）
+  // ポータルの中のモーダルを開いている間は背面（body の直下の描画先）に inert と aria-hidden を付け、閉じると除外する（正常系）
   test("modal_background_inert", async () => {
     // 準備
     const { container } = render(<ModalBackgroundInert />);
@@ -29,11 +29,13 @@ describe("ModalBackgroundInert", () => {
     const portal = openPortalModal();
     // 検証
     await waitFor(() => { expect(container.hasAttribute("inert")).toBe(true); });
+    expect(container.getAttribute("aria-hidden")).toBe("true");
     expect(portal.hasAttribute("inert")).toBe(false);
     // 実行（閉じる）
     portal.remove();
     // 検証
     await waitFor(() => { expect(container.hasAttribute("inert")).toBe(false); });
+    expect(container.hasAttribute("aria-hidden")).toBe(false);
   });
 
   // ポータルの外に描いたモーダル（ポータルを止めた描画）では背面に inert を付けない（正常系）
@@ -60,5 +62,6 @@ describe("ModalBackgroundInert", () => {
     unmount();
     // 検証
     expect(container.hasAttribute("inert")).toBe(false);
+    expect(container.hasAttribute("aria-hidden")).toBe(false);
   });
 });
