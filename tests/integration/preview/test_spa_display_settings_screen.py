@@ -260,6 +260,6 @@ def test_body_padding_when_narrow(page: Page, spa_preview: str) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     # 実行
     _open(page, spa_preview)
-    padding = _panel(page).locator("div.overflow-y-auto").first.evaluate("(e) => [getComputedStyle(e).paddingLeft, getComputedStyle(e).paddingRight]")
+    padding = _panel(page).locator("div:has(> [data-part=wrap])").evaluate("(e) => [getComputedStyle(e).paddingLeft, getComputedStyle(e).paddingRight]")
     # 検証
     assert padding == ["24px", "24px"]

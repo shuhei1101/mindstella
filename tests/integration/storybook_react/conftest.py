@@ -63,9 +63,9 @@ def open_story(page: Page, page_errors: list[str], storybook_react_url: str) -> 
     """ストーリーの id（`shared-topbar--overview` の構造）を開き、部品が描かれるまで待つ関数を返却する。"""
 
     def _open(story_id: str) -> Page:
-        """ストーリーの画面を開いて、ストーリーの根に中身が入るのを待つ。"""
+        """ストーリーの画面を開いて、ストーリーの根に中身（MantineProvider が描く style を除く）が入るのを待つ。"""
         page.goto(f"{storybook_react_url}/iframe.html?id={story_id}&viewMode=story")
-        page.wait_for_selector("#storybook-root > *", state="attached", timeout=STORY_TIMEOUT_MS)
+        page.wait_for_selector("#storybook-root > :not(style)", state="attached", timeout=STORY_TIMEOUT_MS)
         return page
 
     return _open

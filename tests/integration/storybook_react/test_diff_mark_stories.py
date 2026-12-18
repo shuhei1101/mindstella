@@ -52,7 +52,7 @@ def test_new(open_story: OpenStory) -> None:
     mark = page.locator("#storybook-root > span")
     # 検証
     expect(mark).to_have_attribute("title", "新規")
-    expect(mark.locator(".sr-only")).to_have_text("新規")
+    expect(mark.locator(".mantine-VisuallyHidden-root")).to_have_text("新規")
     assert mark.locator("svg").get_attribute("aria-hidden") == "true"
     assert mark.evaluate(_MARK_JS)["border"] == "0px"
 

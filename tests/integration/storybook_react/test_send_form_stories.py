@@ -42,12 +42,12 @@ TEXTAREA_SIZES_SCRIPT = """e => ({
   scrollHeight: e.scrollHeight,
 })"""
 
-# 入力欄のブロックを含む高さと、1 行の入力の高さ（`--control-h`）の実際の値を読み込む
+# 入力欄のブロックを含む高さと、1 行の入力の高さ（`--mantine-size-control`）の実際の値を読み込む
 BORDER_BOX_HEIGHT_SCRIPT = "e => e.getBoundingClientRect().height"
 CONTROL_HEIGHT_SCRIPT = """(() => {
   const probe = document.createElement('i');
   probe.style.display = 'block';
-  probe.style.height = 'var(--control-h)';
+  probe.style.height = 'var(--mantine-size-control)';
   document.body.append(probe);
   const height = probe.getBoundingClientRect().height;
   probe.remove();
@@ -64,10 +64,10 @@ QUOTE_SIZES_SCRIPT = """e => {
   return { ...shown, fullHeight };
 }"""
 
-# 要見直しの赤（`--st-review`）の実際の色を読み込む
+# 要見直しの赤（`--mantine-color-st-review`）の実際の色を読み込む
 REVIEW_COLOR_SCRIPT = """(() => {
   const probe = document.createElement('i');
-  probe.style.color = 'var(--st-review)';
+  probe.style.color = 'var(--mantine-color-st-review)';
   document.body.append(probe);
   const color = getComputedStyle(probe).color;
   probe.remove();
@@ -196,9 +196,9 @@ def test_saving(open_story: OpenStory) -> None:
     # 検証
     assert page.get_by_role("button", name="レビューに追加").is_disabled()
     assert page.get_attribute("textarea", "readonly") is not None
-    page.wait_for_selector("button[aria-label='レビューに追加'] [data-part=pending-spinner]", timeout=SAVING_NOTICE_TIMEOUT_MS)
+    page.wait_for_selector("button[aria-label='レビューに追加'] .mantine-Button-loader", timeout=SAVING_NOTICE_TIMEOUT_MS)
     assert page.inner_text("form [role=status]") == "レビューに追加しています"
-    assert page.locator("form [role=status] svg.animate-spin").count() == 0
+    assert page.locator("form [role=status] .mantine-Loader-root").count() == 0
 
 
 def test_saved(open_story: OpenStory) -> None:
@@ -320,7 +320,7 @@ def test_no_target_collapsed(open_story: OpenStory) -> None:
     assert page.locator("form [role=status]").count() == 0
     assert page.get_by_role("button", name="レビューに追加").count() == 0
     assert page.locator("form[data-collapsed]").count() == 1
-    # 畳んだ入力欄は 1 行の入力の高さ（`--control-h`）のまま
+    # 畳んだ入力欄は 1 行の入力の高さ（`--mantine-size-control`）のまま
     height = page.eval_on_selector("textarea", BORDER_BOX_HEIGHT_SCRIPT)
     assert height == pytest.approx(page.evaluate(CONTROL_HEIGHT_SCRIPT), abs=HEIGHT_TOLERANCE_PX)
 
@@ -644,7 +644,7 @@ def test_cancel_confirm(open_story: OpenStory) -> None:
     """録音の取り消しの確認。「録音を取り消す」で確認のモーダルを出して「キャンセル」へフォーカスを移し、外側の押下と Esc で閉じない・閉じる、狭い幅でも左右に余白を保つ（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--cancel-confirm")
-    dialog = page.get_by_role("alertdialog", name="録音を取り消しますか")
+    dialog = page.get_by_role("dialog", name="録音を取り消しますか")
     expect(dialog).to_be_visible()
     # 検証
     expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")
@@ -698,7 +698,7 @@ def test_restored_discard_confirm(open_story: OpenStory) -> None:
     """残っている録音の破棄の確認。確認のモーダルの文言を残っている録音の破棄にし、「キャンセル」へフォーカスを移す（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--restored-discard-confirm")
-    dialog = page.get_by_role("alertdialog", name="残っている録音を破棄しますか")
+    dialog = page.get_by_role("dialog", name="残っている録音を破棄しますか")
     expect(dialog).to_be_visible()
     # 検証
     expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")

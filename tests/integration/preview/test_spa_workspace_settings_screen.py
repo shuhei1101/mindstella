@@ -342,7 +342,7 @@ def _open_new_conversation_confirm(page: Page, spa_preview: str) -> tuple[Locato
     open_spa(page, spa_preview, "?tab=settings")
     section = _session_section(page)
     section.get_by_role("button", name="新規の会話で再起動").click()
-    return section, page.get_by_role("alertdialog")
+    return section, page.get_by_role("dialog")
 
 
 def test_new_conversation_label(page: Page, spa_preview: str) -> None:

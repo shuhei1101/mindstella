@@ -178,7 +178,7 @@ def test_unread_tile(served_unread_threads: str, page: Page) -> None:
     open_spa(page, served_unread_threads)
     page.wait_for_selector("#tile-unread button[data-id]")
     # 実行
-    count = page.inner_text("#tile-unread p.mono")
+    count = page.inner_text("#tile-unread > p:first-of-type")
     ids = _tile_ids(page, "tile-unread")
     first = page.inner_text('#tile-unread button[data-id="TH-2"]')
     page.click('#tile-unread button[data-id="TH-1"]')
@@ -211,7 +211,7 @@ def test_open_tile(write_sample_preview: WriteSamplePreview, page: Page) -> None
     url = write_sample_preview()
     open_spa(page, url)
     # 実行
-    count = page.inner_text("#tile-open p.mono")
+    count = page.inner_text("#tile-open > p:first-of-type")
     ids = _tile_ids(page, "tile-open")
     page.click('#tile-open button[data-id="D-5"]')
     # 検証
@@ -247,7 +247,7 @@ def test_review_tile(write_sample_preview: WriteSamplePreview, page: Page) -> No
     url = write_sample_preview()
     open_spa(page, url)
     # 実行
-    count = page.inner_text("#tile-review p.mono")
+    count = page.inner_text("#tile-review > p:first-of-type")
     ids = _tile_ids(page, "tile-review")
     page.click('#tile-review button[data-id="D-3"]')
     # 検証
@@ -267,7 +267,7 @@ def test_docs_tile(write_preview: WritePreview, make_item: MakeItem, page: Page)
     )
     open_spa(page, url)
     # 実行
-    count = page.inner_text("#tile-docs p.mono")
+    count = page.inner_text("#tile-docs > p:first-of-type")
     ids = _tile_ids(page, "tile-docs")
     page.click(f"#tile-docs {SHOW_ALL}")
     # 検証
@@ -330,7 +330,7 @@ def test_small_tiles_when_empty(write_preview: WritePreview, make_item: MakeItem
         "tile-docs": "確認中の資料はありません。",
     }
     for tile_id, text in empty_texts.items():
-        assert page.inner_text(f"#{tile_id} p.mono") == "0"
+        assert page.inner_text(f"#{tile_id} > p:first-of-type") == "0"
         assert text in page.inner_text(f"#{tile_id}")
         assert page.locator(f"#{tile_id} {SHOW_ALL}").count() == 0
 
@@ -349,7 +349,7 @@ def test_hidden_kinds_keep_tiles(
     # 実行
     open_spa(page, url)
     # 検証
-    assert page.inner_text("#tile-review p.mono") == "1"
+    assert page.inner_text("#tile-review > p:first-of-type") == "1"
     assert page.locator('#tile-review button[data-id="D-3"]').count() == 1
     assert page.locator('#tile-open button[data-id="D-2"]').count() == 1
     for tile_id in ("tile-open", "tile-review"):
@@ -475,7 +475,7 @@ def test_diff_marks_not_shown(write_sample_preview: WriteSamplePreview, page: Pa
     open_spa(page, url)
     # 検証
     assert page.locator('header button[aria-label="差分の表示をやめる"]').count() == 0
-    assert page.locator(f"{TABBAR} .sr-only:text-is('新規・変更・削除した項目があります')").count() == 0
+    assert page.locator(TABBAR).get_by_text("新規・変更・削除した項目があります", exact=True).count() == 0
 
 
 @pytest.mark.parametrize("color_scheme", [pytest.param("light", id="light"), pytest.param("dark", id="dark")])

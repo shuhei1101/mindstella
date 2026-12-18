@@ -26,6 +26,16 @@ TRANSPARENT = "rgba(0, 0, 0, 0)"
 # 要素の背景色を読み込む
 BACKGROUND_SCRIPT = "e => getComputedStyle(e).backgroundColor"
 
+# 要素の色のプロパティの計算値が、テーマの変数の色と同じかを返却する（引数は [プロパティ, 変数]）
+SAME_COLOR_AS_VAR_SCRIPT = """(element, [property, name]) => {
+  const probe = document.createElement('span');
+  probe.style.color = `var(${name})`;
+  element.parentElement.append(probe);
+  const expected = getComputedStyle(probe).color;
+  probe.remove();
+  return getComputedStyle(element)[property] === expected;
+}"""
+
 # 検索の起点が中央に寄っているとみなす左右の余白の差（ピクセル）
 CENTER_TOLERANCE_PX = 2
 
@@ -152,7 +162,7 @@ def test_comments(open_story: OpenStory) -> None:
     assert button.get_attribute("aria-expanded") == "false"
     assert button.inner_text().strip() == "3"
     assert _tip(page, "header button[aria-label^=コメント]") == "コメント"
-    assert page.eval_on_selector("header button[aria-label^=コメント] > span:last-child", BACKGROUND_SCRIPT) != TRANSPARENT
+    assert page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT) != TRANSPARENT
     # テーマの切り替えが右端、その左にコメントのボタン（位置は同じ瞬間にまとめて読み込む）
     boxes = page.evaluate(TOPBAR_BOXES_SCRIPT)
     assert boxes["comments"]["right"] <= boxes["theme"]["left"]
@@ -170,7 +180,7 @@ def test_comments_zero(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="コメント（レビュー中 0 件）")
     assert button.is_enabled()
     assert button.locator("> span:last-child").inner_text() == "0"
-    assert page.eval_on_selector("header button[aria-label^=コメント] > span:last-child", BACKGROUND_SCRIPT) == TRANSPARENT
+    assert page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT) == TRANSPARENT
 
 
 def test_comments_many(open_story: OpenStory) -> None:
@@ -178,7 +188,7 @@ def test_comments_many(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--comments-many")
     # 検証
-    assert page.inner_text("header button[aria-label^=コメント] > span:last-child") == "99+"
+    assert page.inner_text("header button[aria-label^=コメント] .mantine-Button-label > span:last-child") == "99+"
     assert page.get_attribute("header button[aria-label^=コメント]", "aria-label") == "コメント（レビュー中 120 件）"
 
 
@@ -206,7 +216,7 @@ def test_comments_narrow(open_story: OpenStory) -> None:
 
 # 未読の点が吹き出しのマーカーのどこにあるかを読み込む（吹き出しのマーカーのボックスと点のボックス）
 DOT_BOXES_SCRIPT = """() => {
-  const icon = document.querySelector('header button[aria-label^=コメント] > span:first-child > svg').getBoundingClientRect();
+  const icon = document.querySelector('header button[aria-label^=コメント] .mantine-Button-label > span:first-child > svg').getBoundingClientRect();
   const dot = document.querySelector('header button[aria-label^=コメント] span[aria-hidden]').getBoundingClientRect();
   const button = document.querySelector('header button[aria-label^=コメント]').getBoundingClientRect();
   return {
@@ -263,7 +273,7 @@ def test_comments_unread_zero(open_story: OpenStory) -> None:
     assert button.is_enabled()
     assert page.locator("header button[aria-label^=コメント] span[aria-hidden]").count() == 1
     assert button.locator("> span:last-child").inner_text() == "0"
-    assert page.eval_on_selector("header button[aria-label^=コメント] > span:last-child", BACKGROUND_SCRIPT) == TRANSPARENT
+    assert page.eval_on_selector("header button[aria-label^=コメント] .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT) == TRANSPARENT
 
 
 def test_comments_unread_open(open_story: OpenStory) -> None:
@@ -321,7 +331,7 @@ def test_no_overflow_when_narrow(open_story: OpenStory, story_id: str) -> None:
 
 # 接続の状態の文言が、確認した目の上で隠れ（1px 四方に切る）、DOM には残っていることを読み込む
 # 要素を包むツールチップ（読み上げから除外した要素）の文言を返却する
-TIP_SCRIPT = """(element) => element.closest('[class~="group/tip"]').querySelector(':scope > [aria-hidden=true] > span').textContent"""
+TIP_SCRIPT = """(element) => element.closest(':has(> [aria-hidden=true][data-align])').querySelector(':scope > [aria-hidden=true][data-align] > span').textContent"""
 
 
 def _tip(page: Page, selector: str) -> str:
@@ -332,7 +342,7 @@ def _tip(page: Page, selector: str) -> str:
 # 接続の状態の読み上げの文言（マーカーだけで出し、文字は読み上げにだけ残す）
 STATUS_SCRIPT = """() => {
   const status = document.querySelector('header [role=status]');
-  const text = status.querySelector('.sr-only');
+  const text = status.querySelector('.mantine-VisuallyHidden-root');
   return { srOnly: text.textContent, shown: getComputedStyle(text).position === 'absolute', title: status.getAttribute('title') };
 }"""
 
@@ -349,7 +359,7 @@ def test_filter(open_story: OpenStory) -> None:
     assert _tip(page, FILTER_BUTTON) == "絞り込み"
     assert page.get_attribute(FILTER_BUTTON, "aria-label") == "絞り込み"
     assert page.get_attribute(FILTER_BUTTON, "aria-expanded") == "false"
-    assert page.locator(f"{FILTER_BUTTON} > span[aria-hidden]").count() == 0
+    assert page.locator(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]").count() == 0
     # 絞り込みのボタンはコメントのボタンの左隣で、重ならない
     filter_box = page.locator(FILTER_BUTTON).bounding_box()
     assert filter_box is not None
@@ -367,14 +377,14 @@ def test_filter_on(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--filter-on")
     # 検証
-    assert page.inner_text(f"{FILTER_BUTTON} > span[aria-hidden]") == "2"
+    assert page.inner_text(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]") == "2"
     # 読み上げの名前は絞り込み中の条件の数を含み、バッジは読み上げから除外する
     assert page.get_attribute(FILTER_BUTTON, "aria-label") == "絞り込み（2 つの条件で絞り込み中）"
-    assert page.get_attribute(f"{FILTER_BUTTON} > span[aria-hidden]", "aria-hidden") == "true"
-    assert page.eval_on_selector(f"{FILTER_BUTTON} > span[aria-hidden]", BACKGROUND_SCRIPT) != TRANSPARENT
-    icon_box = page.locator(f"{FILTER_BUTTON} > svg").bounding_box()
+    assert page.get_attribute(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]", "aria-hidden") == "true"
+    assert page.eval_on_selector(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]", BACKGROUND_SCRIPT) != TRANSPARENT
+    icon_box = page.locator(f"{FILTER_BUTTON} .mantine-Button-label > svg").bounding_box()
     assert icon_box is not None
-    badge_box = page.locator(f"{FILTER_BUTTON} > span[aria-hidden]").bounding_box()
+    badge_box = page.locator(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]").bounding_box()
     assert badge_box is not None
     assert icon_box["x"] + icon_box["width"] <= badge_box["x"]
 
@@ -395,9 +405,9 @@ def test_filter_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 実行・検証
-    assert not page.is_visible(f"{FILTER_BUTTON} > span:not([aria-hidden])")
+    assert not page.is_visible(f"{FILTER_BUTTON} .mantine-Button-label > span:not([aria-hidden])")
     assert page.is_visible(f"{FILTER_BUTTON} svg")
-    assert page.inner_text(f"{FILTER_BUTTON} > span[aria-hidden]") == "1"
+    assert page.inner_text(f"{FILTER_BUTTON} .mantine-Button-label > span[aria-hidden]") == "1"
     # 文字を隠しても読み上げの名前を残す
     assert page.get_attribute(FILTER_BUTTON, "aria-label") == "絞り込み（1 つの条件で絞り込み中）"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -425,7 +435,7 @@ DIFF_BOXES_SCRIPT = """() => {
 HISTORY_DIFF_LABEL = "変更履歴（過去の差分を表示中）"
 
 # 「変更履歴」の左上の差分の表示の点の要素（右上の未読の件数の札を除く）
-HISTORY_DOT = "header button[aria-label^=変更履歴] > span[aria-hidden=true].rounded-full:not(.font-mono)"
+HISTORY_DOT = "header button[aria-label^=変更履歴] > span[aria-hidden=true]:empty"
 
 
 def test_diff_on(open_story: OpenStory) -> None:
@@ -441,11 +451,11 @@ def test_diff_on(open_story: OpenStory) -> None:
     assert page.get_by_role("button", name="差分の表示をやめる").count() == 0
     # マーカーの付いた種類のタブにだけ点が付き、件数は残る
     dotted = page.eval_on_selector_all(
-        "nav[aria-label=項目の種類] a:has(.sr-only)", "tabs => tabs.map(t => t.dataset.tab)"
+        "nav[aria-label=項目の種類] a:has(.mantine-VisuallyHidden-root)", "tabs => tabs.map(t => t.dataset.tab)"
     )
     assert dotted == ["decisions", "docs"]
-    assert page.inner_text("nav[aria-label=項目の種類] a[data-tab=decisions] > span.mono") == "12"
-    assert page.inner_text("nav[aria-label=項目の種類] .sr-only") == "新規・変更・削除した項目があります"
+    assert page.inner_text("nav[aria-label=項目の種類] a[data-tab=decisions] > span:first-of-type") == "12"
+    assert page.inner_text("nav[aria-label=項目の種類] .mantine-VisuallyHidden-root") == "新規・変更・削除した項目があります"
 
 
 def test_diff_on_narrow(open_story: OpenStory) -> None:
@@ -819,7 +829,8 @@ BAR_SHAPE_SCRIPT = """() => {
   const bar = getComputedStyle(document.querySelector('header'));
   const buttons = ['header button[aria-label=表示の設定]', 'header button[aria-label^=絞り込み]', 'header button[aria-label^=コメント]'].map((selector) => {
     const style = getComputedStyle(document.querySelector(selector));
-    return [style.paddingLeft, style.paddingRight, style.columnGap];
+    const label = getComputedStyle(document.querySelector(`${selector} .mantine-Button-label`));
+    return [style.paddingLeft, style.paddingRight, label.columnGap];
   });
   const hidden = (selector) => document.querySelector(selector).getClientRects().length === 0;
   return {
@@ -908,8 +919,8 @@ def test_fit_narrowest_offline_diff_max_content(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story(FIT_NARROWEST_OFFLINE_DIFF)
     # 検証
-    assert page.locator("header button[aria-label^=絞り込み] > span[aria-hidden]").inner_text() == "12"
-    assert page.locator("header button[aria-label^=コメント] > span:last-child").inner_text() == "99+"
+    assert page.locator("header button[aria-label^=絞り込み] .mantine-Button-label > span[aria-hidden]").inner_text() == "12"
+    assert page.locator("header button[aria-label^=コメント] .mantine-Button-label > span:last-child").inner_text() == "99+"
 
 
 # 幅 390px の確認した目（幅 389px 以下の詰め方が有効にならない既存の狭い幅の作り）の期待値
@@ -1133,8 +1144,8 @@ def test_fit_wide_mark_when_count(
     # 準備・実行
     page = open_story(f"{FIT_WIDE}&args=filterCount:{filter_count};commentCount:{comment_count}")
     # 検証
-    assert page.locator("header button[aria-label^=絞り込み] > span[aria-hidden]").get_attribute("data-wide") == filter_mark
-    assert page.locator("header button[aria-label^=コメント] > span:last-child").get_attribute("data-wide") == comments_mark
+    assert page.locator("header button[aria-label^=絞り込み] .mantine-Button-label > span[aria-hidden]").get_attribute("data-wide") == filter_mark
+    assert page.locator("header button[aria-label^=コメント] .mantine-Button-label > span:last-child").get_attribute("data-wide") == comments_mark
 
 
 # 押せる的を測る範囲（トップバー）と axe の規則
@@ -1221,7 +1232,8 @@ PENDING_BUTTON = "header button[aria-label^=保存待ち]"
 # 保存待ちのボタンの左右の余白とマーカーと件数の間隔を読み込む
 PENDING_PADDING_SCRIPT = """() => {
   const style = getComputedStyle(document.querySelector('header button[aria-label^=保存待ち]'));
-  return [style.paddingLeft, style.paddingRight, style.columnGap];
+  const label = getComputedStyle(document.querySelector('header button[aria-label^=保存待ち] .mantine-Button-label'));
+  return [style.paddingLeft, style.paddingRight, label.columnGap];
 }"""
 
 # 保存待ちの状態を幅 320・361・389px で開くための幅の組
@@ -1241,7 +1253,7 @@ def test_pending(open_story: OpenStory) -> None:
     assert button.inner_text().strip() == "5"
     assert _tip(page, PENDING_BUTTON) == "保存待ち"
     assert button.locator("svg").count() == 1
-    assert page.eval_on_selector(f"{PENDING_BUTTON} > span:last-child", BACKGROUND_SCRIPT) != TRANSPARENT
+    assert page.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT) != TRANSPARENT
     # 並びは 絞り込み → 保存待ち → コメント
     order = page.evaluate(
         "() => [...document.querySelectorAll('header button[aria-label^=絞り込み], header button[aria-label^=保存待ち], header button[aria-label^=コメント]')]"
@@ -1265,13 +1277,13 @@ def test_pending_blocked(open_story: OpenStory) -> None:
     """書き込めない編集がある。マーカーを警告に替え、件数の塗りを失敗の赤にして、読み上げの名前にも書き込む（正常系）。"""
     # 準備
     normal = open_story("shared-topbar--pending")
-    normal_fill = normal.eval_on_selector(f"{PENDING_BUTTON} > span:last-child", BACKGROUND_SCRIPT)
+    normal_fill = normal.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT)
     normal_icon = normal.eval_on_selector(f"{PENDING_BUTTON} svg", "e => e.innerHTML")
     # 実行
     page = open_story("shared-topbar--pending-blocked")
     # 検証
     assert page.get_attribute(PENDING_BUTTON, "aria-label") == "保存待ち（3 件・書き込めない編集あり）"
-    assert page.eval_on_selector(f"{PENDING_BUTTON} > span:last-child", BACKGROUND_SCRIPT) != normal_fill
+    assert page.eval_on_selector(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child", BACKGROUND_SCRIPT) != normal_fill
     assert page.eval_on_selector(f"{PENDING_BUTTON} svg", "e => e.innerHTML") != normal_icon
 
 
@@ -1280,7 +1292,7 @@ def test_pending_many(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--pending-many")
     # 検証
-    assert page.inner_text(f"{PENDING_BUTTON} > span:last-child") == "99+"
+    assert page.inner_text(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child") == "99+"
     assert page.get_attribute(PENDING_BUTTON, "aria-label") == "保存待ち（120 件）"
 
 
@@ -1317,7 +1329,7 @@ def test_pending_fit_narrowest_when_width(open_story: OpenStory, width: int) -> 
     assert padding == ["2px", "2px", "2px"]
     assert button_width is not None
     assert button_width["width"] >= 24
-    assert page.inner_text(f"{PENDING_BUTTON} > span:last-child") == "99+"
+    assert page.inner_text(f"{PENDING_BUTTON} .mantine-Button-label > span:last-child") == "99+"
 
 
 # 幅 1100px 以下で、音声入力中の表示の文字を隠す幅
@@ -1378,7 +1390,7 @@ def test_voice_paused(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="一時停止中（D-022 へのコメント）。録音中の入力欄へ移動")
     assert button.count() == 1
     assert button.inner_text().split() == ["0:12"]
-    assert "border-topbar-danger" not in (button.get_attribute("class") or "")
+    assert button.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["borderTopColor", "--mantine-color-topbar-line"])
     assert _tip(page, "header button[aria-label^=一時停止中]") == "一時停止中: D-022 へのコメント。押すと録音中の入力欄へ移動します"
 
 
@@ -1471,7 +1483,7 @@ def test_refreshing(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="最新の記録を読み込む", exact=True)
     assert button.get_attribute("aria-busy") == "true"
     assert button.is_disabled()
-    assert "animate-spin" in str(button.locator("svg").get_attribute("class"))
+    assert button.locator("svg").evaluate("e => getComputedStyle(e).animationName") != "none"
 
 
 def test_refresh_offline(open_story: OpenStory) -> None:
@@ -1660,7 +1672,7 @@ def test_voice_orphan_discard_confirm(open_story: OpenStory) -> None:
     """行き先が無い録音の破棄の確認。「破棄」で確認のモーダルを出して「キャンセル」へフォーカスを移し、Esc で閉じて「破棄」へ戻る（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--voice-orphan-discard-confirm")
-    dialog = page.get_by_role("alertdialog", name="残っている録音を破棄しますか")
+    dialog = page.get_by_role("dialog", name="残っている録音を破棄しますか")
     expect(dialog).to_be_visible()
     # 検証
     expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")
@@ -1725,7 +1737,7 @@ def test_voice_playback_blocked(open_story: OpenStory) -> None:
     # 検証
     assert page.get_by_role("button", name="音声入力中（D-022 へのコメント）。録音中の入力欄へ移動").count() == 1
     assert page.locator(BAND_TEXT).inner_text().strip() == PLAYBACK_BLOCKED_TEXT
-    assert page.locator(VOICE_BAND).locator("svg").first.evaluate("e => e.classList.contains('text-foreground')")
+    assert page.locator(VOICE_BAND).locator("svg").first.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["color", "--mantine-color-text"])
     assert _band_buttons(page) == ["閉じる"]
 
 
@@ -1748,7 +1760,7 @@ def test_voice_stalled(open_story: OpenStory) -> None:
     # 検証
     assert page.locator('header button[aria-label^="音声入力中"]').count() == 0
     assert page.locator(BAND_TEXT).inner_text().strip() == STALLED_TEXT
-    assert page.locator(VOICE_BAND).locator("svg").first.evaluate("e => e.classList.contains('text-st-review')")
+    assert page.locator(VOICE_BAND).locator("svg").first.evaluate(SAME_COLOR_AS_VAR_SCRIPT, ["color", "--mantine-color-st-review"])
     assert _band_buttons(page) == ["入力欄を開く"]
 
 

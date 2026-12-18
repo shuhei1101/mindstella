@@ -99,8 +99,8 @@ def test_saving(open_story: OpenStory) -> None:
     assert page.get_attribute("textarea", "readonly") is not None
     assert page.is_disabled(SEND)
     assert page.inner_text(MESSAGE) == "レビューに追加しています"
-    page.wait_for_selector(f"{SEND} [data-part=pending-spinner]", timeout=SAVING_NOTICE_TIMEOUT_MS)
-    assert page.locator(f"{MESSAGE} svg.animate-spin").count() == 0
+    page.wait_for_selector(f"{SEND} .mantine-Button-loader", timeout=SAVING_NOTICE_TIMEOUT_MS)
+    assert page.locator(f"{MESSAGE} .mantine-Loader-root").count() == 0
 
 
 def test_saved(open_story: OpenStory) -> None:

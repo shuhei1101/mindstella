@@ -33,10 +33,10 @@ from workspace_fixtures import MakeComment, MakeItem, MakePost, MakeThread, Writ
 # 5 行を超える本文
 LONG_BODY = "\n\n".join(f"{index} 行目の本文" for index in range(1, 9))
 
-# 要見直しの赤（`--st-review`）の実際の色を読み込む
+# 要見直しの赤（`--mantine-color-st-review`）の実際の色を読み込む
 REVIEW_COLOR_JS = """(() => {
   const probe = document.createElement('i');
-  probe.style.color = 'var(--st-review)';
+  probe.style.color = 'var(--mantine-color-st-review)';
   document.body.append(probe);
   const color = getComputedStyle(probe).color;
   probe.remove();

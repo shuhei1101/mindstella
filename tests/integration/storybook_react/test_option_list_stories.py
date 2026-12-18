@@ -23,7 +23,7 @@ STATES = (
 )
 
 # 案のカード（案の中身の要素を子の行に持つ枠）
-CARD = "div.rounded-control:has(> div [data-key='options[{key}].content'])"
+CARD = "div:has(> div > [data-key='options[{key}].content'])"
 
 # 幅 390px の画面の大きさと、押す領域の縦横の下限・トグルと札の高さ（px）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}

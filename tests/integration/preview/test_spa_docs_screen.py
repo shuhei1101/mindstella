@@ -446,13 +446,13 @@ def test_selected_item(page: Page, write_preview: WritePreview, make_item: MakeI
     open_spa(page, url, f"?tab=docs&view={view}&id=A-2")
     # 検証
     selected = page.locator(selector)
-    expect(selected).to_have_class(re.compile(r"\bbg-row-selected\b"))
+    expect(selected).to_have_attribute("data-selected", "true")
     expect(selected.locator('button[data-id="A-2"]')).to_have_attribute("aria-current", "true")
     expect(page.locator('button[data-id="A-1"][aria-current="true"]')).to_have_count(0)
     # 実行
     page.get_by_role("complementary", name="詳細").get_by_role("button", name="詳細を閉じる").click()
     # 検証
-    expect(selected).not_to_have_class(re.compile(r"\bbg-row-selected\b"))
+    expect(selected).not_to_have_attribute("data-selected", "true")
 
 
 def test_selected_item_when_board(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:

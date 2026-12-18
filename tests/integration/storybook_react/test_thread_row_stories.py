@@ -246,7 +246,7 @@ def test_unread_fill(open_story: OpenStory) -> None:
         "e => { let node = e; while (node && getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') node = node.parentElement; return node ? getComputedStyle(node).backgroundColor : 'rgb(255, 255, 255)'; }"
     )
     # 検証
-    assert badge == resolve_color(page, "--mark")
+    assert badge == resolve_color(page, "--mantine-color-mark")
     assert contrast(badge, row) >= MIN_CONTRAST
 
 
@@ -332,14 +332,14 @@ def test_list(open_story: OpenStory) -> None:
 
 
 def test_list_hover(open_story: OpenStory) -> None:
-    """行に乗せると、行の全体に `--accent` の面を出す（正常系）。"""
+    """行に乗せると、行の全体に `--mantine-color-default-hover` の面を出す（正常系）。"""
     # 準備
     page = open_story("comments-threadrow--list")
     row = page.locator(ROW).first
     # 実行
     row.hover()
     # 検証
-    assert row.evaluate(BACKGROUND_SCRIPT) == resolve_color(page, "--accent")
+    assert row.evaluate(BACKGROUND_SCRIPT) == resolve_color(page, "--mantine-color-default-hover")
 
 
 def test_many(open_story: OpenStory) -> None:

@@ -250,10 +250,10 @@ def test_narrow(open_story: OpenStory) -> None:
 # まとまりのリンク
 SET_LINK = f"{POST} [data-part=body] a.setlink"
 
-# 本文の色の付いた文字の色（`--accent`）の実際の色を読み込む
+# 本文の色の付いた文字の色（`--mantine-color-mark`）の実際の色を読み込む
 ACCENT_COLOR_JS = """(() => {
   const probe = document.createElement('i');
-  probe.style.color = 'var(--mark)';
+  probe.style.color = 'var(--mantine-color-mark)';
   document.body.append(probe);
   const color = getComputedStyle(probe).color;
   probe.remove();

@@ -12,7 +12,7 @@ from preview_spa_helpers import open_spa
 from workspace_fixtures import RECORD_DIR
 
 # トップバーの変更履歴のボタン（未読の件数を読み上げ名に持つ）
-HISTORY_BUTTON = "header button[aria-label^=変更履歴]"
+HISTORY_BUTTON = "header:not([role=none]) button[aria-label^=変更履歴]"
 
 
 def test_select_and_clear(page: Page, write_history_preview: WriteReviewPreview) -> None:

@@ -366,7 +366,7 @@ def test_normal_when_diff(make_workspace: MakeWorkspace, call_tool: CallTool, pa
     expect(removed).to_contain_text("消す問い")
     expect(detail.locator('.md .mdmark-diff-block[data-kind="add"]').first).to_be_visible()
     expect(detail.locator('.md .mdmark-diff-block[data-kind="del"]').first).to_be_attached()
-    dotted = page.eval_on_selector_all("nav[aria-label=項目の種類] a:has(.sr-only)", "tabs => tabs.map(t => t.dataset.tab)")
+    dotted = page.eval_on_selector_all("nav[aria-label=項目の種類] a:has(.mantine-VisuallyHidden-root)", "tabs => tabs.map(t => t.dataset.tab)")
     assert dotted == ["decisions"]
     history_length = page.evaluate("history.length")
     # 実行
@@ -1785,8 +1785,8 @@ window.__plays = 0;
 document.addEventListener("play", () => { window.__plays += 1; }, true);
 """
 
-# 録音中の経過の時間（録音中の入力欄の時間の表示）
-ELAPSED = "span.tabular-nums"
+# 録音中の経過の時間（録音中の入力欄の時間の表示。読み上げない `分:秒` の文字）
+ELAPSED = re.compile(r"^\d+:\d{2}$")
 
 
 def test_normal_when_media_played_while_recording(
@@ -1822,7 +1822,7 @@ def test_normal_when_media_played_while_recording(
     # 検証（再生位置だけが 3 秒になり、再生しない）
     page.wait_for_function("(v) => Math.abs(v.currentTime - 3) < 0.01", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
     assert video.evaluate("(v) => v.paused") is True
-    elapsed = form.locator(ELAPSED).first
+    elapsed = form.locator("span[aria-hidden=true]").filter(has_text=ELAPSED).first
     before = elapsed.inner_text()
     # 実行（動画をクリックする）
     video.click()

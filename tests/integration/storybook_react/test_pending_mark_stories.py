@@ -108,7 +108,7 @@ def test_compact(open_story: OpenStory, state: str, label: str, line: str) -> No
     shape = mark.evaluate(_MARK_JS)
     # 検証
     expect(mark).to_have_attribute("title", label)
-    expect(mark.locator(".sr-only")).to_have_text(label)
+    expect(mark.locator(".mantine-VisuallyHidden-root")).to_have_text(label)
     assert (shape["width"], shape["height"], shape["line"]) == (20, 18, line)
 
 
