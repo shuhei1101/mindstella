@@ -155,7 +155,7 @@ external_systems:
     direction: 受信のみ
     protocol: HTTPS
     notes:
-      事前確認: 要。サーバーが配るプレビューは、開いた時点で、描画のライブラリが読み込めたかを確かめる。読み込めなかったときは、読み込めなかったライブラリの名前を画面に出す。`export` は、書き出すときに `https://cdn.jsdelivr.net/npm/{package}@{version}/{path}`（mdmark は `https://cdn.jsdelivr.net/npm/mdmark@{ref}/dist/{path}`。`ref` は『プレビューの配信』の制約「mdmark の ref の解決」で決め、設定の `mdmark.version` がタグならタグから `v` を除いたバージョン、`latest` か無ければ npm registry に問い合わせた `dist-tags.develop` の完全なバージョン。mdmark は `integrity` を付けずに読む）から配布ファイルとライセンスの本文を取る。1 回の要求で接続と 1 回の読み取りをそれぞれ 30 秒まで待ち、取れなければ何も書かずにエラーで終える。配る書き出しを開くときは通信しない。配信は、npm registry に問い合わせたバージョンが保持しているバージョンと違うときに、そのバージョンの `dist/index.js` を jsDelivr が配るかを 1 回確認し、配らなければ前のバージョンか `develop` を使用する（『プレビューの配信』の制約「mdmark の ref の解決」）。
+      事前確認: 要。サーバーが配るプレビューは、開いた時点で、描画のライブラリが読み込めたかを確かめる。読み込めなかったときは、読み込めなかったライブラリの名前を画面に出す。`export` は、書き出すときに `https://cdn.jsdelivr.net/npm/{package}@{version}/{path}`（mdmark は `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/{path}`。`ref` は『プレビューの配信』の制約「mdmark の ref の解決」で決め、設定の `mdmark.version` がタグならタグから `v` を除いたバージョン、`latest` か無ければ npm registry に問い合わせた `dist-tags.develop` の完全なバージョン。mdmark は `integrity` を付けずに読む）から配布ファイルとライセンスの本文を取る。1 回の要求で接続と 1 回の読み取りをそれぞれ 30 秒まで待ち、取れなければ何も書かずにエラーで終える。配る書き出しを開くときは通信しない。配信は、npm registry に問い合わせたバージョンが保持しているバージョンと違うときに、そのバージョンの `dist/index.js` を jsDelivr が配るかを 1 回確認し、配らなければ前のバージョンか `develop` を使用する（『プレビューの配信』の制約「mdmark の ref の解決」）。
     refs:
       - LIB-489-13#
       - LIB-489-11#
@@ -212,7 +212,7 @@ external_systems:
   - name: npm registry
     purpose: サーバーと Storybook が、設定の mdmark のバージョンが `latest` のときに、mdmark の `dist-tags.develop` が指す完全なバージョンを問い合わせ、jsDelivr の npm のそのバージョンの URL で mdmark を読み込ませる
     direction: 受信のみ
-    protocol: 'HTTPS（`GET /mdmark` を `Accept: application/vnd.npm.install-v1+json` で、認証なし）'
+    protocol: 'HTTPS（`GET /@shuhei_nishikawa/mdmark` を `Accept: application/vnd.npm.install-v1+json` で、認証なし）'
     detail: API-900-1#
     notes:
       事前確認: 不要。届かないときは前に問い合わせたバージョンか `develop` の URL で読み込ませ、標準エラーに 1 行記録する。問い合わせの結果は 150 秒保持する（『プレビューの配信』の制約「mdmark の ref の解決」）

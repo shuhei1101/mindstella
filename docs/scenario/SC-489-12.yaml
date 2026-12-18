@@ -278,7 +278,7 @@ scenarios:
         P-->>U: map の図を描いた本文
       ```
     expected:
-      - 画面が mdmark を、設定したバージョンのタグから `v` を除いた npm のバージョンの jsDelivr の npm の URL（`npm/mdmark@{バージョン}`）から参照する
+      - 画面が mdmark を、設定したバージョンのタグから `v` を除いた npm のバージョンの jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{バージョン}`）から参照する
       - A-1 の詳細パネルの本文に map の図が描かれ、ノードが種類 `llm` の札とアイコンを持つ
       - どの画面にも、読めなかったライブラリの知らせが出ない
     test: test_normal_when_mdmark_version_and_map_kinds_set
@@ -308,7 +308,7 @@ scenarios:
         P-->>U: 概要
       ```
     expected:
-      - 画面が mdmark を、`dist-tags.develop` が指す完全なバージョンの jsDelivr の npm の URL（`npm/mdmark@{完全なバージョン}`）から参照し、`@develop` などの別名の URL を参照しない
+      - 画面が mdmark を、`dist-tags.develop` が指す完全なバージョンの jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{完全なバージョン}`）から参照し、`@develop` などの別名の URL を参照しない
       - 開いた画面に D-1 がある
       - どの画面にも、読めなかったライブラリの知らせが出ない
     test: test_normal_when_mdmark_version_unset
@@ -596,7 +596,7 @@ scenarios:
         P-->>U: 概要
       ```
     expected:
-      - 画面が mdmark を jsDelivr の npm の `npm/mdmark@develop` の URL から参照し、開いた画面に D-1 がある
+      - 画面が mdmark を jsDelivr の npm の `npm/@shuhei_nishikawa/mdmark@develop` の URL から参照し、開いた画面に D-1 がある
       - どの画面にも、読めなかったライブラリの知らせが出ない
 lead: 'MindStella のセッションが、サーバーが配るプレビューの URL を示し、利用者がブラウザで開いて、記録を書き換えるたびに画面が再描画される単一ユースケース。記録を修正したときは、そのまとまりの差分を開くリンクを示す。'
 issue: 4

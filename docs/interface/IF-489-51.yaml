@@ -606,7 +606,7 @@ response:
     notes: マーカーの追加方法は制約「行のマーカー」
   - name: mdmark_ref
     type: str
-    description: 画面が読み込む mdmark の jsDelivr の npm のバージョン（『プレビューの配信』の制約「mdmark の ref の解決」）。設定の `mdmark.version` がタグならタグから `v` を除いたバージョン、`latest` か無ければ npm registry の `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは `develop`）。React の画面はこの値で mdmark の URL（`npm/mdmark@{mdmark_ref}/dist/`）を組み立てる
+    description: 画面が読み込む mdmark の jsDelivr の npm のバージョン（『プレビューの配信』の制約「mdmark の ref の解決」）。設定の `mdmark.version` がタグならタグから `v` を除いたバージョン、`latest` か無ければ npm registry の `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは `develop`）。React の画面はこの値で mdmark の URL（`npm/@shuhei_nishikawa/mdmark@{mdmark_ref}/dist/`）を組み立てる
     example: 0.15.0-develop.f303255
   - name: preset_counts
     type: dict[str, int]

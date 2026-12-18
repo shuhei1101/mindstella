@@ -11,7 +11,7 @@ constants:
     title: mdmark の配信元の URL
     usecase: プレビューを開く
     summary: 'jsDelivr の npm の mdmark の `dist/` の URL の形式（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`）'
-    value: '"https://cdn.jsdelivr.net/npm/mdmark@{ref}/dist"'
+    value: '"https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist"'
     container: frontend/src/shared/adapters/libraries.ts
 functions:
   - name: setMdmarkSettings
@@ -37,7 +37,7 @@ functions:
         summary: ref から URL を決め、無ければ develop
         condition: '`parametrize`: (`undefined`, `undefined`) / (`{version: "latest"}`, `"0.15.0-develop.f303255"`) / (`{version: "v0.13.0", map: {kinds: {llm: {}}}}`, `"0.13.0"`)'
         mock: なし
-        expected: '`mdmarkUrls()` の `js` が `https://cdn.jsdelivr.net/npm/mdmark@develop/dist/index.js` / `https://cdn.jsdelivr.net/npm/mdmark@0.15.0-develop.f303255/dist/index.js` / `https://cdn.jsdelivr.net/npm/mdmark@0.13.0/dist/index.js`。`mdmarkMapConfig()` が `undefined` / `undefined` / `{kinds: {llm: {}}}`'
+        expected: '`mdmarkUrls()` の `js` が `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@develop/dist/index.js` / `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js` / `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js`。`mdmarkMapConfig()` が `undefined` / `undefined` / `{kinds: {llm: {}}}`'
     container: frontend/src/shared/adapters/libraries.ts
   - name: mdmarkUrls
     title: mdmark を読む URL

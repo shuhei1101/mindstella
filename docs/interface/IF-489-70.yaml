@@ -1232,7 +1232,7 @@ flows:
     summary: mdmark のバージョンを設定しないワークスペースを開くと、mdmark の develop の先頭の配布物を読み、詳細パネルの本文を読み込めなかったライブラリの通知を出さずに描く
     setup:
       - name: Mock
-        description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く。『記録の取得』の `mdmark_ref` の解決は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーに問い合わせる。画面が読み込む `https://cdn.jsdelivr.net/npm/mdmark@*/` は、Playwright の `route` で同じ偽のサーバーから返す）
+        description: なし（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く。『記録の取得』の `mdmark_ref` の解決は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーに問い合わせる。画面が読み込む `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/` は、Playwright の `route` で同じ偽のサーバーから返す）
       - name: make_workspace
         description: '`config.yaml` が mdmark の設定を持たず、本文に見出し・表・Mermaid の図を持つ検討事項 D-1 を持つワークスペース'
         notes: '`/w/{workspace}/?tab=decisions&id=D-1` で開く'
@@ -1251,7 +1251,7 @@ flows:
         IF-->>ユーザー: D-1 の詳細パネルの本文
       ```
     expected:
-      - 画面が mdmark を、記録の `mdmark_ref`（npm registry の `dist-tags.develop` が指す完全なバージョン）の jsDelivr の npm の URL（`npm/mdmark@{mdmark_ref}/dist/`）から参照する
+      - 画面が mdmark を、記録の `mdmark_ref`（npm registry の `dist-tags.develop` が指す完全なバージョン）の jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{mdmark_ref}/dist/`）から参照する
       - 詳細パネルの本文に、mdmark で描いた D-1 の見出しと表がある
       - 画面のどこにも、読み込めなかったライブラリの通知が無い
       - ブラウザのコンソールに `TypeError` と未処理の例外が出ていない
@@ -1446,7 +1446,7 @@ constraints:
   - item: 通信
     constraint: サーバーの配信（同じオリジンの `/w/{workspace}/api/`）と、描画のライブラリ（mdmark が色分けのために読む highlight.js を含む）と Google Fonts の文字の配信元だけへ通信する。記録を外へ送信しない。HTML の本文が外の画像・CSS を指すときだけ、描くときにブラウザがその URL を読みに行く
   - item: 描画のライブラリ
-    constraint: 'mermaid・marked・jsdiff は、プラグインの `preview/libraries.json`（ライブラリごとの jsDelivr のバージョンを固定した URL・`integrity`（sha384）・置かれるグローバルの名前。画面と『配る書き出し』が共有する唯一の持ち主）の URL から、`integrity` で中身を確かめて読む。mdmark は、『記録の取得』の `mdmark_ref` の jsDelivr の npm の URL（`npm/mdmark@{mdmark_ref}/dist/`。`mdmark_ref` を受ける前は `develop`）から、`integrity` を付けずに `crossorigin="anonymous"` で読む。ES モジュールのため、CSS を link 要素で読み、JavaScript を `import()` で読む。`mount`・`setPartModuleLoader` は、引数を 1 つのオブジェクトにして呼ぶ（`mount({ el, markdown, config, ... })`・`setPartModuleLoader({ name, loader })`）。引数を 1 つのオブジェクトで受けない mdmark（shuhei1101/mdmark#938 より前の commit とタグ）を `mdmark.version` で指定したワークスペースは、前の引数で呼び直さず、読めなかったときと同じく本文の場所に mdmark の名前を出して原文を出す。`mount` の `config` には、`features`（既定はオンのままにし、MindStella の画面と重なる機能だけをオフにする。オフにする機能と重なる画面の機能は外部ライブラリ『mdmark』が持つ。色分け `syntax` とコードブロックのバー・行の部品はオンにする。表の機能 `table` は、詳細・詳細の全画面・本文の差分の本文でオンにし、スレッドの書き込みでオフにする）と、`settings.mdmark.map` を `map` として指定する。本文の差分の「原文の差分」では、`diffControls: false` を指定して mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（比べる時点は画面の差分の時点で選ぶ）。表の既定のピン止め（`table.pin_default`）は指定せず、mdmark の既定（描いた直後にどの列も留めない）のまま描く。読めなかったときは代わりの読み込みをせず、そのライブラリを使う箇所に名前を出し、本文は原文を出す。表・ボード・カードはそのまま使える'
+    constraint: 'mermaid・marked・jsdiff は、プラグインの `preview/libraries.json`（ライブラリごとの jsDelivr のバージョンを固定した URL・`integrity`（sha384）・置かれるグローバルの名前。画面と『配る書き出し』が共有する唯一の持ち主）の URL から、`integrity` で中身を確かめて読む。mdmark は、『記録の取得』の `mdmark_ref` の jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{mdmark_ref}/dist/`。`mdmark_ref` を受ける前は `develop`）から、`integrity` を付けずに `crossorigin="anonymous"` で読む。ES モジュールのため、CSS を link 要素で読み、JavaScript を `import()` で読む。`mount`・`setPartModuleLoader` は、引数を 1 つのオブジェクトにして呼ぶ（`mount({ el, markdown, config, ... })`・`setPartModuleLoader({ name, loader })`）。引数を 1 つのオブジェクトで受けない mdmark（shuhei1101/mdmark#938 より前の commit とタグ）を `mdmark.version` で指定したワークスペースは、前の引数で呼び直さず、読めなかったときと同じく本文の場所に mdmark の名前を出して原文を出す。`mount` の `config` には、`features`（既定はオンのままにし、MindStella の画面と重なる機能だけをオフにする。オフにする機能と重なる画面の機能は外部ライブラリ『mdmark』が持つ。色分け `syntax` とコードブロックのバー・行の部品はオンにする。表の機能 `table` は、詳細・詳細の全画面・本文の差分の本文でオンにし、スレッドの書き込みでオフにする）と、`settings.mdmark.map` を `map` として指定する。本文の差分の「原文の差分」では、`diffControls: false` を指定して mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（比べる時点は画面の差分の時点で選ぶ）。表の既定のピン止め（`table.pin_default`）は指定せず、mdmark の既定（描いた直後にどの列も留めない）のまま描く。読めなかったときは代わりの読み込みをせず、そのライブラリを使う箇所に名前を出し、本文は原文を出す。表・ボード・カードはそのまま使える'
   - item: 本文の無害化
     constraint: 本文とスレッドの書き込みの Markdown は、mdmark が HTML に描くときに無害化した結果を差し込む。図はスクリプトを動かさない安全の設定で描く。HTML の本文は、記録の `marked_bodies` を `sandbox="allow-same-origin"`（`allow-scripts` を付けない）の iframe の `srcdoc` に描き、本文のスクリプトを動かさず、本文の CSS を枠の外へ漏らさない。枠の高さは `ResizeObserver` で描いた中身に合わせる。Markdown の中の言語指定 `html` のコードブロックも、コードではなく同じ枠に描く（行のマーカーは付けない）。Markdown の中の `<!-- html -->` 〜 `<!-- /html -->` の範囲（埋め込んだ HTML）は、枠に入れず mdmark の HTML の埋め込みの機能で本文の中に描き、範囲に書いたスクリプトとイベントの属性は無害化で外す
   - item: 画面への反映の時間

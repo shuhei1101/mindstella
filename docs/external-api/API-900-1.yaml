@@ -26,7 +26,7 @@ used_in:
   - .storybook-react/mdmark-ref.js
 verification:
   state: 未確認
-  detail: 'mdmark のパッケージは shuhei1101/mdmark#950 で公開する前のため、`GET /mdmark` は確認していない（#902 で確認する）。2026-12-18 に公開済みの `marked` で `GET /marked` を `Accept: application/vnd.npm.install-v1+json` で 1,000 回呼び、全て 200 で `dist-tags` を持ち、接続の p99.9 が 0.056 秒、読み取りの p99.9 が 0.091 秒であることを確認した'
+  detail: 'mdmark のパッケージ `@shuhei_nishikawa/mdmark` は、2026-12-18 に `GET /@shuhei_nishikawa/mdmark` を 1 回呼び、200 で `dist-tags` に `develop`・`latest` があることのみを確認した（繰り返しの計測は #902 で確認する）。2026-12-18 に公開済みの `marked` で `GET /marked` を `Accept: application/vnd.npm.install-v1+json` で 1,000 回呼び、全て 200 で `dist-tags` を持ち、接続の p99.9 が 0.056 秒、読み取りの p99.9 が 0.091 秒であることを確認した'
 base_urls:
   - env: 全て
     url: https://registry.npmjs.org

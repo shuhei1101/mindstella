@@ -132,7 +132,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
     usecase: プレビューを開く
     summary: 問い合わせ・取得する npm のパッケージ名。builder.py の `MDMARK_PACKAGE` はこの定数を使う
-    value: '"mdmark"'
+    value: '"@shuhei_nishikawa/mdmark"'
   - name: MDMARK_DEVELOP_TAG
     title: latest が指す dist-tag
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
@@ -232,7 +232,7 @@ functions:
         summary: 200 の本文の `dist-tags.develop` を返し、`Accept` と `User-Agent` を付ける
         condition: '`NPM_REGISTRY_BASE_URL` を `monkeypatch` で、空きポートの `http.server` で立てた偽のサーバー（`{"dist-tags": {"develop": "0.15.0-develop.f303255", "latest": "0.15.0"}}` を返す）に向ける'
         mock: 偽のサーバー
-        expected: '`0.15.0-develop.f303255` が返り、偽のサーバーが受けた要求のパスが `/mdmark` で `Accept` が `application/vnd.npm.install-v1+json`'
+        expected: '`0.15.0-develop.f303255` が返り、偽のサーバーが受けた要求のパスが `/@shuhei_nishikawa/mdmark` で `Accept` が `application/vnd.npm.install-v1+json`'
       - name: test_fetch_develop_version_rate_limited
         case: 異常
         summary: 429 と `Retry-After` は `retry_at` を持つ例外にする
@@ -367,7 +367,7 @@ functions:
         summary: '200 と 206 なら例外を送出せず、バージョンの `dist/index.js` を `Range: bytes=0-0` の GET で要求する'
         condition: '`parametrize`: 200 / 206。`JSDELIVR_BASE_URL` をそのステータスを返す偽のサーバーに向ける'
         mock: 偽のサーバー
-        expected: 例外を送出せず、偽のサーバーが受けた要求が GET で `Range` が `bytes=0-0`、パスが `/npm/mdmark@{バージョン}/dist/index.js`
+        expected: 例外を送出せず、偽のサーバーが受けた要求が GET で `Range` が `bytes=0-0`、パスが `/npm/@shuhei_nishikawa/mdmark@{バージョン}/dist/index.js`
       - name: test_check_dist_served_when_not_served
         case: 異常
         summary: 403 は `retry_at` の無い例外にする
