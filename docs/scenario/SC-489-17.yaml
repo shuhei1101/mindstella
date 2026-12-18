@@ -630,6 +630,36 @@ scenarios:
       - A の資料の一覧の取得は、A の移し替えが終わるまで待ってから A の資料を返却し、移し替える前の記録を返却しない
       - A と B の `.mindstella/mindstella-version.ini` の 2 行目が、そのバージョンの手順の数である
     test: test_normal_when_one_migration_slow_at_startup
+  - name: 異常シナリオ（git の外のワークスペースの移し替えが失敗する）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
+      - name: 手順が読めない git の外のワークスペース
+        description: 正常シナリオ（git の外のワークスペースのコピーを記録と本文に限る）と同じワークスペース（`.mindstella/`・`docs/`・`files/`・`poc/` を持つ）で、`decisions.yaml` が YAML として読めない中身
+        notes: '`decisions.yaml` には閉じていない括弧（`items: [`）を書く'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: 移し替えが書き換えるフォルダのコピーを取る
+        SV->>SV: 手順を適用する途中で失敗する
+        SV->>WS: コピーしたフォルダだけをコピーから戻す
+        SV-->>CL: エラー（失敗したバージョン・手順・理由）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ワークスペースの作成がエラーを返し、応答に失敗したバージョン・手順・`decisions.yaml` を読めない理由がある
+      - '`.mindstella/`・`docs/` の全てのファイルの中身が、呼ぶ前と同じに戻る'
+      - '`poc/`・`files/` の全てのファイルが削除されず、中身が呼ぶ前と同じ'
+      - ワークスペースが配信されていない
+    test: test_error_when_backup_limited_step_fails
 lead: 常駐サーバーが、ワークスペースを読み込むときに記録のバージョンとプラグインのバージョンを比べ、古ければバージョンごとの手順を順に適用して移し替え、スキーマの複製をプラグインのスキーマにそろえてから配信する単一ユースケース。
 issue: 43
 primary_actor: 常駐サーバー

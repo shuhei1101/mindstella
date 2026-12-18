@@ -54,7 +54,7 @@ scenarios:
       - 書き出した HTML の中に、mdmark・marked・mermaid・jsdiff・highlight.js のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前がある
       - 書き出した HTML の中に、mdmark が同梱するライブラリのライセンスの本文（mdmark の `dist/THIRD_PARTY_LICENSES.txt`）と、React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文がある
       - 書き出した HTML の埋め込みの記録に、プリセット「画面の設計」と、当たる件数 1 がある
-      - A-1 の本文のコードブロックが highlight.js で色分けされる（コードの要素が class `hljs` を持ち、字句ごとの要素に分かれる）
+      - A-1 の本文にある `python` のコードブロックの `code` の中に class が `hljs-` で始まる `span` があり、`code` の `textContent` が本文のコードと同じ
       - 書き出した HTML の mdmark のライセンスの表示の入手先（Source）が、GitHub に実在する mdmark の ref（タグ `v{X.Y.Z}` か、develop ビルドのバージョン `{X.Y.Z}-develop.g{短縮 SHA}` の `g` を除いた短縮 SHA）を指す
     test: test_normal
   - name: 異常シナリオ（YAML がスキーマに合わない）
