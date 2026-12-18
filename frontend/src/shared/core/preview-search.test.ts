@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
-import { normalizeSearch, parsePreviewSearch, parseSearchString, type PreviewSearch, type SearchContext } from "@/shared/core/preview-search";
-import type { MindmapData } from "@/shared/core/records";
+import { normalizeSearch, parsePreviewSearch, parseSearchString, type PreviewSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
+import type { Item, MindmapData } from "@/shared/core/records";
 import { buildIndex } from "@/shared/core/records";
 
 const empty = { decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [] };
@@ -172,5 +172,32 @@ describe("normalizeSearch", () => {
     // 検証
     expect(result.search).toBe("1");
     expect(result.q).toBeUndefined();
+  });
+
+  // `tab` と `id` の資料の種類が合わなければ `tab` を置き換え、資料を表示しなければ `external` を外す（正常系）
+  test.each([
+    { name: "docs_with_external", patch: { tab: "docs", id: "A-2" }, visibleKinds: undefined, expected: "external" },
+    { name: "external_with_workspace_doc", patch: { tab: "external", id: "A-1" }, visibleKinds: undefined, expected: "docs" },
+    { name: "external_with_external", patch: { tab: "external", id: "A-2" }, visibleKinds: undefined, expected: "external" },
+    { name: "docs_hidden", patch: { tab: "external" }, visibleKinds: ["decisions"], expected: undefined },
+  ] as const)("normalize_search_when_external_tab ($name)", ({ patch, visibleKinds, expected }) => {
+    // 準備
+    const withExternal = { ...data, docs: [{ id: "A-1", title: "A-1の題" }, { id: "A-2", title: "A-2の題", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] } as unknown as MindmapData;
+    // 実行
+    const result = normalizeSearch(search(patch), context({ index: buildIndex(withExternal), ...(visibleKinds === undefined ? {} : { visibleKinds: [...visibleKinds] }) }));
+    // 検証
+    expect(result.tab).toBe(expected);
+  });
+});
+
+describe("tabOfItem", () => {
+  // 外部の資料は「外部」タブ、ほかは種類の画面（正常系）
+  test.each([
+    { name: "external_doc", item: { id: "A-2", title: "外部", external: { source: "ext", ref: "develop", path: "docs/a.md" } }, kind: "docs", expected: "external" },
+    { name: "workspace_doc", item: { id: "A-1", title: "資料" }, kind: "docs", expected: "docs" },
+    { name: "decision", item: { id: "D-1", title: "検討事項" }, kind: "decisions", expected: "decisions" },
+  ] as const)("tab_of_item ($name)", ({ item, kind, expected }) => {
+    // 実行・検証
+    expect(tabOfItem({ item: item as unknown as Item, kind })).toBe(expected);
   });
 });

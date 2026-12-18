@@ -178,7 +178,7 @@ scenarios:
       <!-- /map -->
     expected:
       - 表のセルの中の動画・音声が、再生のボタンとして出る
-      - 再生のボタンを押すと、サーバーの配信のパス（`/w/{workspace}/files/trials/se-now.m4a`）のファイルを要求し、再生のダイアログで再生が始まる
+      - 再生のボタンを押すと、サーバーの配信のパス（バージョンのクエリを除いて `/w/{workspace}/files/trials/se-now.m4a`）のファイルを要求し、再生のダイアログで再生が始まる
       - 動画の再生のボタンでも、同じく配信のパスのファイルを再生できる
       - 詳細の全画面でも、表のセルの中の動画・音声を再生のボタンから再生できる
     test: test_normal_when_media_in_table_cell
@@ -215,6 +215,103 @@ scenarios:
       - 再生のボタンを押した後、再生のボタンの場所に、ファイルを読み込めないことと本文のパス（`../files/missing.m4a`）を持つ警告が出る（表の外に埋め込んだファイルの警告と同じ）
       - A-1 の本文のほかの部分は描かれる
     test: test_error_when_table_cell_file_missing
+  - name: 正常シナリオ（変わっていないファイルを読み込み直さない）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ブラウザは Playwright の既定のコンテキスト（永続のプロファイルでない）で開き、ブラウザの通信の記録で要求と応答のヘッダーを確認する）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 数秒の mp4 の動画と png の画像
+        notes: '`files/clip.mp4`・`files/shot.png` に配置する。上書きに使用する、長さの違う mp4 の動画も用意する'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文に `![完成した動画](../files/clip.mp4)`・`![画面](../files/shot.png)` を持つ
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant WS as ワークスペース
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 資料のカードで A-1 を押す
+        P->>SV: 本文が指す動画と画像を、バージョンを付けた URL で要求する
+        SV-->>P: 検証の値と長期のキャッシュの指定を付けた中身
+        U->>P: 詳細パネルを閉じ、A-1 をもう一度開く
+        P-->>U: 動画と画像の中身を要求せずに描いた詳細パネル
+        U->>P: ページを再読み込みし、A-1 を開く
+        P-->>U: 画像の中身を受け取り直さずに描いた詳細パネル
+        CC->>WS: files/clip.mp4 を長さの違う動画で上書きする
+        U->>P: 詳細パネルを閉じ、A-1 をもう一度開く
+        P->>SV: 新規のバージョンの URL で動画を要求する
+        SV-->>P: 上書きした後の中身
+        P-->>U: 上書きした後の動画を描いた詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - 最初に開いた際、動画と画像をバージョンのクエリ（`?v=`）を付けた URL で要求し、応答が `ETag`・`Last-Modified` と長期のキャッシュ（`max-age` と `immutable`）の `Cache-Control` を持つ
+      - 同じページで開き直した際、動画と画像の中身の要求（`GET`）が出ない（バージョンを取得する要求は除く）
+      - 再読み込みした後に開くと、画像の中身を受け取り直さない（画像の `GET` が出ないか、304 である）
+      - 上書きした後に開き直すと、動画を前と違うバージョンのクエリの URL で要求し、詳細パネルの動画の長さが上書きした後の動画の長さである
+      - ファイルの配置と上書きの後に、どの項目も変更履歴と `updated_at` が変わらない
+    test: test_normal_when_unchanged_file_not_reloaded
+    notes:
+      再読み込みした後の動画: 'Chromium は再読み込みした後の動画を、バージョンが同じでも条件を付けない範囲の要求で取り直し、HTTP のキャッシュを使用しない（実測。作業 PR #906 の計画書『サーバー』）ため、期待値にしない'
+      バージョンの取得: 画面がファイルのバージョンを取得する方法はインターフェース定義設計で決める
+  - name: 正常シナリオ（検証の値で条件付きの要求に応答する）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、サーバーの配信へ HTTP のクライアントで要求する）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 数秒の mp4 の動画
+        notes: '`files/clip.mp4` に配置する。上書きに使用する、中身の違う mp4 の動画も用意する'
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant C as HTTP のクライアント
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        C->>SV: files/clip.mp4 を要求する
+        SV-->>C: 200 と ETag・Last-Modified
+        C->>SV: If-None-Match に ETag を添えて要求する
+        SV-->>C: 304
+        C->>SV: If-Modified-Since に Last-Modified を添えて要求する
+        SV-->>C: 304
+        C->>SV: Range と If-Range（ETag）を添えて要求する
+        SV-->>C: 206 と要求した範囲
+        C->>WS: files/clip.mp4 を中身の違う動画で上書きする
+        C->>SV: Range と If-Range（前の ETag）を添えて要求する
+        SV-->>C: 200 と上書きした後の全体
+        C->>SV: If-None-Match に前の ETag を添えて要求する
+        SV-->>C: 200 と上書きした後の全体
+        C->>SV: 今の ETag をバージョンのクエリに付けて要求する
+        SV-->>C: 200 と長期のキャッシュの指定
+        C->>SV: 前の ETag をバージョンのクエリに付けて要求する
+        SV-->>C: 200 と no-cache
+      ```
+
+      <!-- /map -->
+    expected:
+      - '最初の応答が 200 で、`ETag`・`Last-Modified`・`Cache-Control: no-cache` を持つ'
+      - '`If-None-Match` か `If-Modified-Since` が今のファイルと合う要求に、本文の無い 304 と同じ `ETag` を返却する'
+      - '`If-Range` が今のファイルと合う範囲の要求に、206 と要求した範囲の中身を返却する'
+      - 上書きした後は、前の `ETag` を添えた `If-Range` の範囲の要求と `If-None-Match` の要求のどちらにも、200 と上書きした後の全体を、前と違う `ETag` で返却する
+      - 'バージョンのクエリ（`?v=`）が今の `ETag` と合う要求の応答が、`max-age` と `immutable` を持つ `Cache-Control` を持ち、バージョンが合わない要求とバージョンの無い要求の応答が `Cache-Control: no-cache` を持つ'
+    test: test_normal_when_conditional_request
 notes:
   パスの書き方: 資料（ワークスペースの直下の `docs/`）からの相対パス `../files/{名前}` で記載し、mdmark の書き出し・点検と画面で同じパスが通るようにする。ファイルのフォルダの下にフォルダを作ってよい
   E2E の範囲: React の画面で確認する

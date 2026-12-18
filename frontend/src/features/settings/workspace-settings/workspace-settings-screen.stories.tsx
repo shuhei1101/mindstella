@@ -32,11 +32,18 @@ const notFound = (account: string) => () =>
 
 const accepted = () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 });
 
-/** 関連する場所を n 件持つ記録 */
-const recordsWithLinks = (count: number, title: string) => ({
+/** 関連する場所を n 件と、圧縮の後に注入する文書のパスを持つ記録 */
+const recordsWithLinks = (count: number, title: string, compactDocs: string[] = []) => ({
   ...RECORDS,
-  settings: { ...RECORDS.settings, links: Array.from({ length: count }, (_, at) => ({ title: `${title}${String(at + 1)}`, url: `https://example.test/${String(at + 1)}` })) },
+  settings: { ...RECORDS.settings, links: Array.from({ length: count }, (_, at) => ({ title: `${title}${String(at + 1)}`, url: `https://example.test/${String(at + 1)}` })), compact_docs: compactDocs },
 });
+
+/** 圧縮の後に注入する文書のパスを n 件 */
+const compactPaths = (count: number, folder = "docs") => Array.from({ length: count }, (_, at) => `${folder}/M${String(at + 1)}.md`);
+
+/** 切れ目の無い長いパス（長い・上限を超える場面） */
+const LONG_PATH = `docs/${"progress-guide-for-requirement-discussion-".repeat(3)}final.md`;
+const OVER_PATH = `docs/${"nested-folder-without-any-breaks-".repeat(8)}compact-reread.md`;
 
 type RespondOptions = { session?: SessionReply; restart?: () => Response; records?: object };
 
@@ -46,6 +53,14 @@ const respond = ({ session = RUNNING, restart = accepted, records = RECORDS }: R
     http.get("*/api/session", () => HttpResponse.json({ last_error: null, waiting: 0, warnings: [], ...session })),
     http.post("*/api/session/restart", restart),
   );
+};
+
+/** 関連する場所の表の 1 行目のセルに、表示名・URL の入力欄と削除のボタンがある */
+const expectLinkCells = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  await expect(await canvas.findByLabelText("1 行目の表示名")).toBeVisible();
+  await expect(canvas.getByLabelText("1 行目の URL")).toBeVisible();
+  await expect(canvas.getAllByRole("button", { name: "1 行目を削除" })[0]).toBeVisible();
 };
 
 /** 「アカウント切り替え」を開き、切り替え先のアカウントを入力する */
@@ -66,6 +81,19 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+/** 圧縮の後に注入する文書を 2 件持つ。「会話の圧縮」のまとまりに、パスの入力欄と上へ移動・削除のボタンを持つ表を出す */
+export const CompactDocs: Story = { beforeEach: () => { respond({ records: recordsWithLinks(2, "関連する場所", ["docs/M1.md", "docs/M2.md"]) }); } };
+
+/** 圧縮の後に注入する文書の行を追加した。空の行は溜めず、パスを入れて離れたときに並びの末尾へ溜める */
+export const CompactDocsAdding: Story = {
+  beforeEach: () => { respond({ records: recordsWithLinks(2, "関連する場所", ["docs/M1.md", "docs/M2.md"]) }); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "文書を追加" }));
+    await expect(await canvas.findByLabelText("3 行目のパス")).toHaveValue("");
+  },
+};
 
 /** claude-balancer が選んだアカウントで起動中。使用中のアカウントと「アカウント切り替え」「新規の会話で再起動」を出す */
 export const Default: Story = { beforeEach: () => { respond(); } };
@@ -186,17 +214,24 @@ export const SwitchFailed: Story = {
 
 /** 長い: 使用中のアカウントと切り替え先の入力に、切れ目の無い長いパスを入れる */
 export const LongText: Story = {
-  beforeEach: () => { respond({ session: { ...RUNNING, account: LONG_ACCOUNT, specified_account: LONG_ACCOUNT }, records: recordsWithLinks(3, "長い表示名の関連する場所") }); },
-  play: async ({ canvasElement }) => { await openAndType(canvasElement, LONG_ACCOUNT); },
+  beforeEach: () => { respond({ session: { ...RUNNING, account: LONG_ACCOUNT, specified_account: LONG_ACCOUNT }, records: recordsWithLinks(3, "長い表示名の関連する場所", [LONG_PATH, "docs/M2.md"]) }); },
+  play: async ({ canvasElement }) => {
+    await expectLinkCells(canvasElement);
+    await openAndType(canvasElement, LONG_ACCOUNT);
+  },
 };
 
-/** 多い: 関連する場所を 20 件持つ */
-export const Many: Story = { beforeEach: () => { respond({ records: recordsWithLinks(20, "関連する場所") }); } };
+/** 多い: 関連する場所を 20 件と、圧縮の後に注入する文書を 20 件持つ */
+export const Many: Story = {
+  beforeEach: () => { respond({ records: recordsWithLinks(20, "関連する場所", compactPaths(20)) }); },
+  play: async ({ canvasElement }) => { await expectLinkCells(canvasElement); },
+};
 
 /** 上限を超える: 使用中のアカウントと見つからない理由に、上限より長いパスを入れる */
 export const OverLimit: Story = {
-  beforeEach: () => { respond({ session: { ...RUNNING, account: OVER_ACCOUNT }, records: recordsWithLinks(25, "関連する場所"), restart: notFound(OVER_ACCOUNT) }); },
+  beforeEach: () => { respond({ session: { ...RUNNING, account: OVER_ACCOUNT }, records: recordsWithLinks(25, "関連する場所", [OVER_PATH, ...compactPaths(24)]), restart: notFound(OVER_ACCOUNT) }); },
   play: async ({ canvasElement }) => {
+    await expectLinkCells(canvasElement);
     const canvas = await openAndType(canvasElement, OVER_ACCOUNT);
     await userEvent.click(canvas.getByRole("button", { name: "再起動" }));
     await canvas.findByRole("alert");

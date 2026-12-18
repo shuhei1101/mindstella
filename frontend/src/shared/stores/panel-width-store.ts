@@ -9,8 +9,8 @@ export const LEFT_PANEL_WIDTH = { default: 384, min: 320, step: 16, resizableFro
 /** 詳細パネルの幅の決定し（px） */
 export const DETAIL_PANEL_WIDTH = { default: 640, min: 480, step: 16, resizableFrom: 901 } as const;
 
-/** 左のパネルと詳細パネルの上限の、表示の幅に対する比 */
-export const PANEL_MAX_RATIO = 4 / 5;
+/** パネルを上限まで広げても、後ろの本文・もう片方のパネルを押して前面へ戻せるように残す余白（px。指の端末で押せる最小の幅） */
+export const PANEL_EDGE_GAP = 44;
 
 /** 左のパネルの幅を残す localStorage のキー（workspaceKey で末尾にワークスペースの ID を付ける） */
 export const LEFT_PANEL_WIDTH_KEY = "mindmap-left-panel-width";
@@ -33,11 +33,14 @@ const storeWidth = (key: string, width: number): void => {
   }
 };
 
-/** 詳細パネルの上限（表示の幅の 4/5。左のパネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
-export const detailPanelMax = (viewport: number): number => Math.max(Math.floor(viewport * PANEL_MAX_RATIO), DETAIL_PANEL_WIDTH.min);
+/** パネルの外に残す余白（`PANEL_EDGE_GAP`。表示の幅の 1/10 を超える場合は 1/10 の切り捨て） */
+export const panelEdgeGap = (viewport: number): number => Math.min(PANEL_EDGE_GAP, Math.floor(viewport / 10));
 
-/** 左のパネルの上限（表示の幅の 4/5。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
-export const leftPanelMax = (viewport: number): number => Math.max(Math.floor(viewport * PANEL_MAX_RATIO), LEFT_PANEL_WIDTH.min);
+/** 詳細パネルの上限（表示の幅から余白を引いた幅。左のパネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
+export const detailPanelMax = (viewport: number): number => Math.max(viewport - panelEdgeGap(viewport), DETAIL_PANEL_WIDTH.min);
+
+/** 左のパネルの上限（表示の幅から余白を引いた幅。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
+export const leftPanelMax = (viewport: number): number => Math.max(viewport - panelEdgeGap(viewport), LEFT_PANEL_WIDTH.min);
 
 type PanelWidthState = {
   /** このタブで適用した左のパネルの幅（null の間は保存領域の値） */

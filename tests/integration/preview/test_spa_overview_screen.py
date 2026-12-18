@@ -125,11 +125,11 @@ def test_topbar(write_sample_preview: WriteSamplePreview, page: Page) -> None:
     # 検証
     assert page.get_attribute("header span[title]", "title") == "要件出しのスキル mindmap を設計する"
     tabs = page.eval_on_selector_all(f"{TABBAR} a", "links => links.map(a => a.dataset.tab)")
-    assert tabs == ["overview", "decisions", "tasks", "research", "docs", "terms", "notes", "logs"]
+    assert tabs == ["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs"]
     counts = page.eval_on_selector_all(
         f"{TABBAR} a[data-tab] > span", "spans => spans.map(s => s.closest('a').dataset.tab + ':' + s.textContent)"
     )
-    assert counts == ["decisions:5", "tasks:3", "research:1", "docs:2", "terms:1", "notes:1", "logs:1"]
+    assert counts == ["decisions:5", "tasks:3", "research:1", "docs:2", "external:0", "terms:1", "notes:1", "logs:1"]
     assert page.get_attribute(f'{TABBAR} a[data-tab="overview"]', "aria-current") == "page"
 
 
@@ -363,7 +363,7 @@ def test_hidden_kinds_keep_tiles(
         pytest.param(
             None,
             ["tasks", "research", "docs", "terms", "notes", "logs"],
-            ["overview", "tasks", "research", "docs", "terms", "notes", "logs"],
+            ["overview", "tasks", "research", "docs", "external", "terms", "notes", "logs"],
             0,
             id="override_hides",
         ),

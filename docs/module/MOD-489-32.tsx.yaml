@@ -6,7 +6,7 @@ components:
     title: 詳細パネル
     kind: 画面
     usecase: 項目の詳細を読む
-    summary: 画面設計『詳細パネル.tsx』の要素と操作を描く。`DetailContent`（詳細の全画面も使う）は、部品『差分のミニマップ』の中（本文のスクロール領域）に `DetailSupplements` を描き、状態・タイトルから本文までを `main`、リンクと関係する項目を `supplements`、`DetailReviewComments` を `comments`（配る書き出しでは null）に渡す。選んでいるタブは props の `selection` から求める（『タブの選択』の注記）。関係する項目の `see_also` の見出しは「関連する項目」（会話ログは「更新した項目」）にする。読む表示の間は開いたときから `DetailHeader` の `tabSwitch` に今のタブ・タブを選ぶ関数・コメントのボタンを出すか（配る書き出しでは偽）・件数を指定し、編集の表示の間は `null` にする。タブの並びの要素を見張る `IntersectionObserver` は持たない。本文の部品『本文の描き分け』は右側の目次（`sideToc`）をオンにして描く。`DetailComments` を差分のミニマップの後（パネルの下端）に描き、`DetailComments` の `scroller` に本文のスクロール領域の要素を返す関数を渡す。差分の表示をしていないときはタグの行の部品『タグの並び』に `onSelect` を渡し、押したタグを後ろの画面の `useScreenFilters` の `addTag`（後ろの画面が概要のときは項目の種類を添える）へ渡す。幅は『panel-width-store』の `currentDetailWidth(state)` を `clampWidth(幅, DETAIL_PANEL_WIDTH.min, detailPanelMax(表示の幅))` で収めた値（表示の幅は『use-viewport-width』の `useViewportWidth()`。窓の幅が変わると上限と幅も追従する）にし、左端に部品『幅の区切り』（`side=left`）を描いて `onChange` で `setDetailWidth`、`onCommit` で `commitDetailWidth` を呼ぶ。`aside` の `onPointerDownCapture`・`onFocusCapture` と幅の区切りの `onChange` で『panel-front-store』の `bringToFront("detail")` を呼び、開いたときと項目の `id` が変わったときにも `useEffect`（依存は `id`）で呼ぶ（開く経路は左のパネルと同じく URL の search で、ハンドラが 1 つではないため）
+    summary: 画面設計『詳細パネル.tsx』の要素と操作を描く。「一覧で場所を表示する」は、開いている項目を並べる画面（`tabOfItem`。外部の資料は `external`）へ `locateItem` で移り、`requestLocate(id, その画面)` を依頼する。絞り込みで除外されているかは、その画面が今の画面と同じ場合に判定する。`DetailContent`（詳細の全画面も使う）は、部品『差分のミニマップ』の中（本文のスクロール領域）に `DetailSupplements` を描き、状態・タイトルから本文までを `main`、リンクと関係する項目を `supplements`、`DetailReviewComments` を `comments`（配る書き出しでは null）に渡す。選んでいるタブは props の `selection` から求める（『タブの選択』の注記）。関係する項目の `see_also` の見出しは「関連する項目」（会話ログは「更新した項目」）にする。読む表示の間は開いたときから `DetailHeader` の `tabSwitch` に今のタブ・タブを選ぶ関数・コメントのボタンを出すか（配る書き出しでは偽）・件数を指定し、編集の表示の間は `null` にする。タブの並びの要素を見張る `IntersectionObserver` は持たない。本文の部品『本文の描き分け』は右側の目次（`sideToc`）をオンにして描く。`DetailComments` を差分のミニマップの後（パネルの下端）に描き、`DetailComments` の `scroller` に本文のスクロール領域の要素を返す関数を渡す。差分の表示をしていないときはタグの行の部品『タグの並び』に `onSelect` を渡し、押したタグを後ろの画面の `useScreenFilters` の `addTag`（後ろの画面が概要のときは項目の種類を添える）へ渡す。幅は『panel-width-store』の `currentDetailWidth(state)` を `clampWidth(幅, DETAIL_PANEL_WIDTH.min, detailPanelMax(表示の幅))` で収めた値（表示の幅は『use-viewport-width』の `useViewportWidth()`。窓の幅が変わると上限と幅も追従する）にし、左端に部品『幅の区切り』（`side=left`）を描いて `onChange` で `setDetailWidth`、`onCommit` で `commitDetailWidth` を呼ぶ。`aside` の `onPointerDownCapture`・`onFocusCapture` と幅の区切りの `onChange` で『panel-front-store』の `bringToFront("detail")` を呼び、開いたときと項目の `id` が変わったときにも `useEffect`（依存は `id`）で呼ぶ（開く経路は左のパネルと同じく URL の search で、ハンドラが 1 つではないため）
     refs:
       - SCR-489-32#
     unit_tests:
@@ -60,16 +60,16 @@ components:
         expected: 本文のスクロール領域に「関連する項目」の見出しがあり、D-8 へ移ると見出しの「本文」が `aria-pressed`
       - name: test_detail_panel_when_over_max
         case: 正常
-        summary: 上限は表示の幅の 4/5 で、左のパネルの幅によらない
+        summary: 上限は表示の幅から余白を引いた幅で、左のパネルの幅によらない
         condition: 表示の幅 1440。ストアの `leftWidth` が 960 で `id=D-1` を開き、幅の区切りで End を押す
         mock: MSW・`window.innerWidth`
-        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 1152
+        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 1396（1440 から余白 44 を引いた幅）
       - name: test_detail_panel_when_viewport_resized
         case: 正常
         summary: 窓の幅を狭めると上限と幅が追従する
-        condition: 表示の幅 1440。ストアの `detailWidth` が 900 で `id=D-1` を開き、`window.innerWidth` を 1100 にして `resize` を送信する
+        condition: 表示の幅 1440。ストアの `detailWidth` が 1300 で `id=D-1` を開き、`window.innerWidth` を 1100 にして `resize` を送信する
         mock: MSW・`window.innerWidth`
-        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 880（1100 × 4/5 の切り捨て）
+        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 1056（1100 から余白 44 を引いた幅）
       - name: test_detail_panel_when_choose_option
         case: 正常
         summary: 案を選ぶと案の選択を溜め、選び直すと書き換え、取り消すと削除する
@@ -88,6 +88,12 @@ components:
         condition: '表示の幅 1440。`parametrize`: `overlapsLeft` を真で `id=D-1` を開いた直後 / その後に `bringToFront("left")` を呼ぶ / その後に本文を押す / `bringToFront("left")` の後に関係する項目の D-8 を押して項目を移る / `overlapsLeft` を偽で開く'
         mock: MSW・`window.innerWidth`
         expected: '`aside` の `data-layer` が `front` / `back` / `front` / `front` / 持たない'
+      - name: test_detail_panel_when_locate_external
+        case: 正常
+        summary: 外部の資料の「一覧で場所を表示する」は「外部」タブへ移る
+        condition: '`external` を持つ A-2 を `tab=decisions&id=A-2` で開き、「一覧で場所を表示する」を押す'
+        mock: MSW
+        expected: 'URL の `tab` が `external`、`useListOrderStore` の `locating` が `{ id: "A-2", tab: "external" }`'
     container: frontend/src/features/detail/detail-panel/detail-panel.tsx
 notes:
   単体テスト: 同じフォルダの `detail-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）

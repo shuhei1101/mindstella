@@ -12,11 +12,11 @@ args:
   - name: tabs
     type: array
     required: true
-    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・タスク・調査・資料・用語集・メモ・会話ログ）。表示しない種類は使う側が外して渡す。概要は常に含める
+    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・タスク・調査・資料・外部・用語集・メモ・会話ログ）。表示しない種類は使う側が外して渡す。概要は常に含める。外部は資料を表示する場合に含め、外部の資料が 0 件でも含める
   - name: tabs[].key
     type: enum
     required: true
-    choices: overview・decisions・tasks・research・docs・terms・notes・logs
+    choices: overview・decisions・tasks・research・docs・external・terms・notes・logs
     description: 画面の識別子。URL の search params の `tab` と同じ値
   - name: tabs[].label
     type: string
@@ -31,7 +31,7 @@ args:
     required: false
     default: なし（件数を出さない）
     choices: 0 以上
-    description: その種類の項目の件数。概要は持たない
+    description: その種類の項目の件数。概要は持たない。資料はワークスペースで作った資料、外部は外部の資料（`external` を持つ資料）の件数
   - name: current
     type: enum
     required: true
@@ -286,7 +286,7 @@ states:
       - name: theme
         value: dark
   - name: Narrow
-    description: 幅 390px。検索の入口を虫眼鏡だけにし、題名を隠す。タブは帯の中で横にスクロールする
+    description: 幅 390px。検索の入口を虫眼鏡だけにし、題名を隠す。タブはバーの中で横にスクロールし、開いている画面のタブをバーの中の見える位置へ移す
     viewport: mobile
     notes:
       見せ方: Storybook（React）の画面幅を 390px にして確かめる
@@ -1151,6 +1151,17 @@ states:
         value: fn()
       - name: ruleStaged
         value: 'true'
+  - name: External
+    description: 「外部」タブを開いている。資料の右に「外部」タブを出し、外部の資料の件数を持つ
+    args:
+      - name: current
+        value: external
+  - name: TabsScrolledToCurrent
+    description: 幅 390px で、バーの右側にある「会話ログ」を開いている。ページではなくバーの中のみを横にスクロールし、「会話ログ」のタブをバーの見える位置に出す
+    viewport: mobile
+    args:
+      - name: current
+        value: logs
 refs:
   - to: IF-603-1
     type: references

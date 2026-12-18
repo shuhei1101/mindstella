@@ -96,11 +96,27 @@ def put_caret(field: Locator, value: str, caret: int) -> None:
     field.evaluate("(element, caret) => element.setSelectionRange(caret, caret)", caret)
 
 
+# MediaRecorder の録音のチャンク（dataavailable）が届いた数を数える（登録は 1 回のみ。数は録音を始めるたびに 0 に戻す）
+COUNT_RECORDED_CHUNKS_JS = """() => {
+  if (!window.__voiceChunkCounter) {
+    window.__voiceChunkCounter = true;
+    const add = MediaRecorder.prototype.addEventListener;
+    MediaRecorder.prototype.addEventListener = function (type, listener, options) {
+      if (type === 'dataavailable') add.call(this, type, () => { window.__voiceChunks = (window.__voiceChunks ?? 0) + 1; }, options);
+      return add.call(this, type, listener, options);
+    };
+  }
+  window.__voiceChunks = 0;
+}"""
+
+
 def start_recording(form: Locator) -> None:
-    """マイクのボタンで録音を始め、✓ の「文字起こし」が出て波形に棒が出るまで待つ。"""
+    """マイクのボタンで録音を始め、✓ の「文字起こし」が出て、録音のチャンクが 1 つ以上届くまで待つ。"""
+    form.page.evaluate(COUNT_RECORDED_CHUNKS_JS)
     form.get_by_role("button", name="音声で入力").click()
     expect(form.get_by_role("button", name="文字起こし", exact=True)).to_be_visible(timeout=VOICE_TIMEOUT_MS)
-    form.page.wait_for_timeout(RECORD_MS)
+    # 固定の時間ではなく、録音のチャンクが届いたことで録音が進んだと判断する（負荷の高い端末でも同じ状態で返る）
+    form.page.wait_for_function("(window.__voiceChunks ?? 0) > 0", timeout=VOICE_TIMEOUT_MS)
 
 
 def assert_recording_wave(form: Locator) -> None:

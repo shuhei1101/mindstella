@@ -22,7 +22,7 @@ args:
   - name: max
     type: integer
     required: true
-    description: 幅の上限（px）。使用する側が画面設計の上限（詳細パネル・コメントの一覧は表示の幅の 4/5）を指定する
+    description: 幅の上限（px）。使用する側がモジュール構成『パネルの幅』の上限（詳細パネル・左のパネルは表示の幅の 9/10 以上）を指定する
   - name: step
     type: integer
     required: false

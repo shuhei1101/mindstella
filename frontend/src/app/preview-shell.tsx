@@ -26,7 +26,7 @@ import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comme
 import { changedKinds } from "@/shared/core/diff";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
-import { normalizeSearch } from "@/shared/core/preview-search";
+import { normalizeSearch, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
@@ -300,9 +300,16 @@ export const PreviewShell = () => {
     if (JSON.stringify(next) !== JSON.stringify(search)) replaceSearch(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身が変わったときだけ確認する
   }, [index, JSON.stringify(search), pendingCount, diffActive, JSON.stringify(threadContext), [...visible].join(",")]);
+  // 資料のタブはワークスペースで作った資料、「外部」タブは外部の資料の件数を出す
+  const externalCount = data === undefined ? undefined : data.docs.filter((item) => item.external !== undefined).length;
+  const countOf = (kind: Kind): { count?: number } => (data === undefined ? {} : { count: kind === "docs" ? data.docs.length - (externalCount ?? 0) : data[kind].length });
   const tabs: TopbarTab[] = [
     { key: "overview", label: "概要", icon: OVERVIEW_ICON },
-    ...KIND_KEYS.filter((kind) => visible.has(kind)).map((kind) => ({ key: kind, label: KIND_SPECS[kind].label, icon: KIND_SPECS[kind].view.icon, ...(data === undefined ? {} : { count: data[kind].length }), marked: markedKinds.has(kind) })),
+    ...KIND_KEYS.filter((kind) => visible.has(kind)).flatMap((kind): TopbarTab[] => {
+      const tab: TopbarTab = { key: kind, label: KIND_SPECS[kind].label, icon: KIND_SPECS[kind].view.icon, ...countOf(kind), marked: markedKinds.has(kind) };
+      // 「外部」タブは資料のタブの右に並べ、資料を隠したときは一緒に隠す
+      return kind === "docs" ? [tab, { key: "external", label: "外部", icon: "link", ...(externalCount === undefined ? {} : { count: externalCount }) }] : [tab];
+    }),
   ];
   // 右のペインは詳細・項目追加・ローカルルールのうち 1 つだけ。ローカルルールを開くときは項目追加を閉じる
   const openRule = (open: boolean): void => {
@@ -320,10 +327,11 @@ export const PreviewShell = () => {
     if (data === undefined) return null;
     if (tab === "overview") return <OverviewScreen />;
     if (tab === "settings") return <WorkspaceSettingsScreen />;
-    const list = isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen, onCloseDrawer: closeDrawer }) : null;
+    const external = tab === "external";
+    const list = external ? <DocsScreen drawerOpen={drawerOpen} onCloseDrawer={closeDrawer} scope="external" /> : isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen, onCloseDrawer: closeDrawer }) : null;
     return (
       <main id="main" className={classes.main}>
-        <h1 className={classes.heading}>{isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>
+        <h1 className={classes.heading}>{external ? "外部" : isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>
         {list}
       </main>
     );
@@ -417,9 +425,10 @@ export const PreviewShell = () => {
           query={search.q ?? ""}
           onQueryChange={(q) => { setSearch({ q: q === "" ? undefined : q }); }}
           onOpen={(id) => {
-            const kind = index.byId.get(id)?.kind;
-            if (kind === undefined) return;
-            openFromSearch(visible.has(kind) ? kind : undefined, id);
+            const entry = index.byId.get(id);
+            if (entry === undefined) return;
+            // 外部の資料は「外部」タブで開く。表示しない種類は概要で開く
+            openFromSearch(visible.has(entry.kind) ? tabOfItem(entry) : undefined, id);
           }}
           onClose={() => { setSearch({ search: undefined, q: undefined }); }}
           {...(applyCandidate === null ? {} : { filterCandidates, onApplyFilter: applyCandidate })}

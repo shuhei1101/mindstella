@@ -61,18 +61,18 @@ describe("LeftPanel", () => {
     expect(screen.getByRole("separator", { name: "コメントの一覧の幅" })).toHaveAttribute("aria-valuenow", "520");
   });
 
-  // 上限は表示の幅の 4/5 で、詳細パネルの幅によらない（正常系）
+  // 上限は表示の幅から余白を引いた幅で、詳細パネルの幅によらない（正常系）
   test("left_panel_when_over_max", () => {
     // 準備
     stubViewport(1440);
-    localStorage.setItem("mindmap-left-panel-width", "1200");
-    usePanelWidthStore.setState({ leftWidth: 1200, detailWidth: 960 });
+    localStorage.setItem("mindmap-left-panel-width", "1500");
+    usePanelWidthStore.setState({ leftWidth: 1500, detailWidth: 960 });
     // 実行
     renderPanel("コメントの一覧の幅");
     // 検証
-    expect(screen.getByRole("complementary", { name: "コメント" }).style.width).toBe("1152px");
-    expect(screen.getByRole("separator", { name: "コメントの一覧の幅" })).toHaveAttribute("aria-valuemax", "1152");
-    expect(localStorage.getItem("mindmap-left-panel-width")).toBe("1200");
+    expect(screen.getByRole("complementary", { name: "コメント" }).style.width).toBe("1396px");
+    expect(screen.getByRole("separator", { name: "コメントの一覧の幅" })).toHaveAttribute("aria-valuemax", "1396");
+    expect(localStorage.getItem("mindmap-left-panel-width")).toBe("1500");
   });
 
   // 900px 以下は区切りを描かない（正常系）

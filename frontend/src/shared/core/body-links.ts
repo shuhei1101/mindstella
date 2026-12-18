@@ -302,7 +302,10 @@ const convertSourceLines = ({ root, source }: { root: HTMLElement; source: strin
   }
 };
 
-/** mdmark が描いた本文の `img`・`video`・`audio`・`source` の相対パスを、ワークスペースのパスの頭を付けた `FILE_BASE_PATH` を基準に解決した配信のパスに置き換える（埋め込んだ HTML の範囲の中は除く） */
+/** 解決した配信のパスを控える属性（`src` は `data-file-src`、`data-media-src` は `data-file-media-src`） */
+const fileAttrOf = (attr: string): string => `data-file-${attr.replace(/^data-/, "")}`;
+
+/** mdmark が描いた本文の `img`・`video`・`audio`・`source` と再生のボタンの相対パスを、ワークスペースのパスの頭を付けた `FILE_BASE_PATH` を基準に解決し、属性から外して `data-file-{属性}` に控える（埋め込んだ HTML の範囲の中は除く。バージョンを付ける前にバージョンの無い URL を要求させない） */
 export const resolveFileSources = (root: HTMLElement): void => {
   const base = `${location.origin}${workspacePath()}${FILE_BASE_PATH}`;
   for (const { selector, attr } of FILE_SOURCE_SELECTORS) {
@@ -312,8 +315,40 @@ export const resolveFileSources = (root: HTMLElement): void => {
       // 絶対 URL・`/` で始まる値・`#` だけの値は、ワークスペースのファイルを指さない
       if (URL_SCHEME.test(value) || value.startsWith("/") || value.startsWith("#")) continue;
       const resolved = new URL(value, base);
-      element.setAttribute(attr, `${resolved.pathname}${resolved.search}${resolved.hash}`);
+      element.removeAttribute(attr);
+      element.setAttribute(fileAttrOf(attr), `${resolved.pathname}${resolved.search}${resolved.hash}`);
     }
+  }
+};
+
+/** 配信のパスの後ろの `#` の部分（動画の再生位置など）を分ける */
+const splitHash = (path: string): { file: string; hash: string } => {
+  const at = path.indexOf("#");
+  return at < 0 ? { file: path, hash: "" } : { file: path.slice(0, at), hash: path.slice(at) };
+};
+
+/** ファイルの今の `ETag` を `HEAD` で取得する。取得できなければ null */
+const fetchFileVersion = async (file: string): Promise<string | null> => {
+  try {
+    const response = await fetch(file, { method: "HEAD", cache: "no-store" });
+    return response.ok ? response.headers.get("ETag") : null;
+  } catch {
+    // 問い合わせの失敗: バージョンを付けずに要求させる（無いファイルは watchEmbedFailures が警告を配置する）
+    return null;
+  }
+};
+
+/** `resolveFileSources` が控えた `data-file-{属性}` のパスごとに `HEAD` で `ETag` を取得し、`{パス}?v={ETag}` を元の属性に戻す（開き直すたびに問い合わせ、上書きしたファイルを新規バージョンの URL で要求させる） */
+export const versionFileSources = async (root: HTMLElement): Promise<void> => {
+  const targets = FILE_SOURCE_SELECTORS.flatMap(({ attr }) => [...root.querySelectorAll(`[${fileAttrOf(attr)}]`)].map((element) => ({ element, attr, path: element.getAttribute(fileAttrOf(attr)) ?? "" })));
+  // 同じ本文の同じファイルは 1 回のみ問い合わせる
+  const files = [...new Set(targets.map(({ path }) => splitHash(path).file))];
+  const versions = new Map(await Promise.all(files.map(async (file) => [file, await fetchFileVersion(file)] as const)));
+  for (const { element, attr, path } of targets) {
+    const { file, hash } = splitHash(path);
+    const version = versions.get(file) ?? null;
+    element.setAttribute(attr, version === null ? path : `${file}?v=${encodeURIComponent(version)}${hash}`);
+    element.removeAttribute(fileAttrOf(attr));
   }
 };
 
@@ -407,6 +442,8 @@ const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, d
   markExternalLinks(root);
   watchEmbedFailures(root);
   resolveFileSources(root);
+  // バージョンを付けた URL を待たずに描き終える
+  void versionFileSources(root);
   trimBreakNewlines(root);
 };
 

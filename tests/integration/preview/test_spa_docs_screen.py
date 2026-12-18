@@ -1,4 +1,4 @@
-"""画面設計『資料.tsx』の結合テスト。"""
+"""画面設計『資料.tsx』と『外部.tsx』の結合テスト。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from preview_favorites_helpers import (
     seed_favorites,
     seed_prefs,
 )
-from preview_fixture_types import WriteExternalPreview, WritePreview, WriteReviewPreview
+from preview_fixture_types import WritePreview, WriteReviewPreview
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeEdit, MakeItem
@@ -471,43 +471,162 @@ def test_selected_item_when_board(page: Page, write_preview: WritePreview, make_
     expect(selected).not_to_have_attribute("aria-current", "true")
 
 
-# ─── 外部の資料 ───
+# ─── 外部の資料（画面設計『外部』） ───
+
+# 外部の資料が 1 件も無い場合の文言（画面設計『外部』の「外部の資料が無い表示」）
+NO_EXTERNAL_TEXT = "外部の資料はありません。MindStella のセッションに、ほかのリポジトリの文書を資料として登録するよう依頼すると、ここに並びます。"
+
+
+def test_external_hidden_in_docs(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """資料のタブはワークスペースで作った資料のみを並べ、表に配信元の列を出さない（正常系。画面設計『資料』）。"""
+    # 準備
+    url = write_preview(external_item("A-1"), make_item("A-2", title="作った資料"))
+    # 実行
+    open_spa(page, url, "?tab=docs")
+    # 検証
+    expect(page.locator("[data-card='A-2']")).to_be_visible()
+    expect(page.locator("[data-card='A-1']")).to_have_count(0)
+    open_spa(page, url, "?tab=docs&view=table")
+    expect(page.get_by_role("row").filter(has_text="作った資料")).to_be_visible()
+    expect(page.get_by_role("columnheader", name="配信元")).to_have_count(0)
+
+
+def test_external_topbar_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """トップバーの資料の右に「外部」タブを並べて開いている画面にし、資料と外部でそれぞれの件数を出す（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(external_item("A-1"), make_item("A-2")), "?tab=external")
+    tabs = page.get_by_role("navigation", name="項目の種類").get_by_role("link")
+    keys = [tabs.nth(index).get_attribute("data-tab") for index in range(tabs.count())]
+    docs_at = keys.index("docs")
+    # 検証
+    assert keys[docs_at + 1] == "external"
+    expect(page.locator("[data-tab='external']")).to_have_attribute("aria-current", "page")
+    expect(page.locator("[data-tab='external']")).to_have_text(re.compile(r"外部\s*1"))
+    expect(page.locator("[data-tab='docs']")).to_have_text(re.compile(r"資料\s*1"))
+
+
+def test_external_heading_label(page: Page, write_preview: WritePreview) -> None:
+    """画面の見出し（h1）は「外部」（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(external_item("A-1")), "?tab=external")
+    # 検証
+    expect(page.locator("main h1")).to_have_text("外部")
+
+
+@pytest.mark.parametrize("items", ["one", "none"])
+def test_external_view_switch_visible(page: Page, write_preview: WritePreview, make_item: MakeItem, items: str) -> None:
+    """表示形式の切り替えを外部の資料が 0 件でも出し、カード・ボード・表の順で既定はカード（正常系）。"""
+    # 準備
+    url = write_preview(external_item("A-1")) if items == "one" else write_preview(make_item("A-2"))
+    # 実行
+    open_spa(page, url, "?tab=external")
+    group = page.get_by_role("group", name="表示形式")
+    # 検証
+    expect(group.get_by_role("button")).to_have_text(["カード", "ボード", "表"])
+    expect(group.get_by_role("button", name="カード")).to_have_attribute("aria-pressed", "true")
+
+
+def test_external_cards_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """外部の資料のカードに外部の資料のみを並べ、項目の追加を出さない（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(external_item("A-1"), make_item("A-2", title="作った資料")), "?tab=external")
+    # 検証
+    expect(page.locator("[data-card='A-1']")).to_be_visible()
+    expect(page.locator("[data-card='A-2']")).to_have_count(0)
+    expect(page.get_by_role("button", name="資料の項目を追加")).to_have_count(0)
+
+
+def test_external_cards_filtered_empty(page: Page, write_preview: WritePreview) -> None:
+    """条件に合う外部の資料が無い場合は「該当する資料はありません。…」を出す（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(external_item("A-1")), "?tab=external&f.status=%E5%AE%8C%E6%88%90")
+    # 検証
+    expect(page.get_by_text("該当する資料はありません。別の条件を試してください。")).to_be_visible()
+
+
+def test_external_board_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ボードに外部の資料のみを並べる（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(external_item("A-1"), make_item("A-2")), "?tab=external&view=board")
+    # 検証
+    expect(page.locator("[data-id='A-1']")).to_be_visible()
+    expect(page.locator("[data-id='A-2']")).to_have_count(0)
+
+
+@pytest.mark.parametrize("view", ["cards", "board", "table"])
+def test_external_empty_label(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str) -> None:
+    """外部の資料が 0 件の場合は表示形式によらず、一覧の代わりに無い理由と登録の方法を出す（正常系）。"""
+    # 準備・実行
+    open_spa(page, write_preview(make_item("A-2")), f"?tab=external&view={view}")
+    # 検証
+    expect(page.get_by_text(NO_EXTERNAL_TEXT)).to_be_visible()
+    expect(page.locator("[data-card], [data-id]")).to_have_count(0)
 
 
 @pytest.mark.parametrize("view", ["cards", "board"])
-def test_external_badge_visible(page: Page, write_external_preview: WriteExternalPreview, make_item: MakeItem, view: str) -> None:
-    """外部の資料のカード・ボードのカードにだけ、タイトルの下に外部の資料の札を出し、全文を `title` に持たせる（正常系）。"""
+def test_external_badge_visible(page: Page, write_preview: WritePreview, view: str) -> None:
+    """外部の資料のカード・ボードのカードのタイトルの下に外部の資料の札を出し、全文を `title` に持たせる（正常系）。"""
     # 準備
-    url, _world = write_external_preview(external_item("A-1"), make_item("A-2"), bodies={"A-2.mark.md": "資料の本文\n"})
+    url = write_preview(external_item("A-1"))
     # 実行
-    open_spa(page, url, f"?tab=docs&view={view}")
-    badge = page.locator("[data-card='A-1'] span[title^='外部の資料']").first
+    open_spa(page, url, f"?tab=external&view={view}")
+    badge = page.locator("[data-card='A-1'] span[title^='外部の資料'], [data-id='A-1'] span[title^='外部の資料']").first
     # 検証
     expect(badge).to_contain_text("外部")
     expect(badge).to_contain_text("ext / develop")
     expect(badge).to_have_attribute("title", "外部の資料: ext / develop / content/scripts/s1.mark.md")
-    expect(page.locator("[data-card='A-2'] span[title^='外部の資料']")).to_have_count(0)
 
 
-def test_source_column_visible(page: Page, write_external_preview: WriteExternalPreview, make_item: MakeItem) -> None:
-    """表の「配信元」の列に、外部の資料は配信元 / ブランチを出す（正常系）。"""
+def test_source_column_visible(page: Page, write_preview: WritePreview) -> None:
+    """外部の資料の表に「配信元」の列を出し、配信元 / ブランチを出す（正常系）。"""
     # 準備
-    url, _world = write_external_preview(external_item("A-1"), make_item("A-2"), bodies={"A-2.mark.md": "資料の本文\n"})
+    url = write_preview(external_item("A-1"))
     # 実行
-    open_spa(page, url, "?tab=docs&view=table")
+    open_spa(page, url, "?tab=external&view=table")
     # 検証
     expect(page.get_by_role("columnheader", name="配信元")).to_be_visible()
     expect(page.get_by_role("row").filter(has_text="A-1")).to_contain_text("ext / develop")
-    expect(page.get_by_role("row").filter(has_text="A-2")).not_to_contain_text("ext / develop")
 
 
 @pytest.mark.parametrize("view", ["cards", "table"])
-def test_external_format_visible(page: Page, write_external_preview: WriteExternalPreview, view: str) -> None:
+def test_external_format_visible(page: Page, write_preview: WritePreview, view: str) -> None:
     """外部の資料の形式は `external.path` の拡張子から決め、HTML の外部の資料に `HTML` を出す（正常系）。"""
     # 準備
-    url, _world = write_external_preview({**external_item("A-1", EXT_HTML_PATH), "title": EXT_HTML_NAME})
+    url = write_preview({**external_item("A-1", EXT_HTML_PATH), "title": EXT_HTML_NAME})
     # 実行
-    open_spa(page, url, f"?tab=docs&view={view}")
+    open_spa(page, url, f"?tab=external&view={view}")
     # 検証
     expect(page.get_by_text("HTML", exact=True).first).to_be_visible()
     expect(page.get_by_text("MD", exact=True)).to_have_count(0)
+
+
+# 表のスクロール領域（表を子に持つ要素）
+DOCS_TABLE_SCROLL = "[data-kind='docs'] div:has(> table)"
+
+# 保存領域の「外部」タブの表のスクロール位置が、表の今の位置と同じになったか
+EXTERNAL_SAVED_SCROLL_JS = """(selector) => {
+    const top = document.querySelector(selector)?.scrollTop;
+    return top > 0 && Object.entries(sessionStorage).some(
+        ([name, value]) => name.startsWith('mindmap-list-scroll') && JSON.parse(value)['external:table']?.top === top
+    );
+}"""
+
+
+def test_external_region_retained_state(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """画面の領域のスクロール位置を資料の画面と分けて残し、外部のタブを開き直した際に戻す（正常系）。"""
+    # 準備
+    items = [{**external_item(f"A-{number}", f"content/scripts/s{number}.mark.md"), "title": f"外部 {number}"} for number in range(1, 61)]
+    url = write_preview(*items, make_item("A-61", title="作った資料"))
+    page.set_viewport_size({"width": 1280, "height": 600})
+    open_spa(page, url, "?tab=external&view=table")
+    area = page.locator(DOCS_TABLE_SCROLL)
+    area.evaluate("(node) => { node.scrollTop = 300; node.dispatchEvent(new Event('scroll')); }")
+    page.wait_for_function(EXTERNAL_SAVED_SCROLL_JS, arg=DOCS_TABLE_SCROLL)
+    saved_top = area.evaluate("(node) => node.scrollTop")
+    # 実行（資料の表を開いてから、外部の表を開き直す）
+    open_spa(page, url, "?tab=docs&view=table")
+    docs_top = page.locator(DOCS_TABLE_SCROLL).evaluate("(node) => node.scrollTop")
+    open_spa(page, url, "?tab=external&view=table")
+    # 検証
+    assert docs_top == 0
+    page.wait_for_function(f"(selector) => document.querySelector(selector)?.scrollTop === {saved_top}", arg=DOCS_TABLE_SCROLL)

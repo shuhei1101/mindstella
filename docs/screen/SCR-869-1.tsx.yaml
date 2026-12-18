@@ -1,0 +1,141 @@
+id: SCR-869-1
+title: 外部
+screen: frontend/src/features/docs/docs/docs-screen.tsx
+screen_type: list
+leave_guard: none
+lead: ほかの配信元のブランチの文書を登録した外部の資料を、カード（既定）・ボード・表で並べる画面。
+test_file: tests/integration/preview/test_spa_docs_screen.py
+elements:
+  - name: トップバー
+    kind: nav
+    component: CMP-489-20#
+    args:
+      - name: current
+        value: external
+      - name: tabs
+        value: 『資料』と同じ
+    description: 全ての画面で共通のバー。`current` 以外の引数は画面設計『資料』のトップバーと同じ
+    visible_when: 常時
+  - name: 画面の見出し
+    kind: heading
+    position: 外枠（モジュール構成『preview-shell』）の `main` の先頭
+    description: 画面の名前の見出し（h1）。見た目には出さず（トップバーのタブが同じ名前を出す）、読み上げと見出しの移動で画面を区別できるようにする
+    io: output
+    label: 外部
+  - name: 表示形式の切り替え
+    kind: radio
+    component: CMP-489-52#
+    args:
+      - name: views
+        value: カード・ボード・表
+      - name: current
+        value: プレビューを開く.view（既定 cards）
+    position: ツールバーの左端
+    description: 表示形式を切り替える（『資料』と同じ）
+    retained_state:
+      - what: 表示形式
+        store: url_query
+        key: view
+        reset_when: その画面のタブを開き直した際（既定の表示形式に戻す）
+    options: カード・ボード・表。既定はカード
+    visible_when: 常時（外部の資料が 0 件でも出す）
+  - name: 外部の資料のカード
+    kind: list
+    description: 画面設計『資料』の資料のカードと同じ並べ方・操作（並べ替え・お気に入り・タグの絞り込み・詳細を開く・一覧で場所を表示する）で、外部の資料を並べる。条件に合う外部の資料が無い場合は「該当する資料はありません。別の条件を試してください。」
+    retained_state:
+      - what: 絞り込み・並べ替えの条件
+        store: url_query
+        key: f.{列}・tx・sort
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+    io: output
+    source: 記録の取得.docs（`external` を持つ資料）
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 表示形式がカードで、外部の資料が 1 件以上
+  - name: 表
+    kind: table
+    component: CMP-489-48#
+    args:
+      - name: kind
+        value: docs
+      - name: columns
+        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`external.path` の拡張子から `MD` / `HTML`。絞れる）・配信元（`external` の `{source} / {ref}` を部品『外部の資料の札』で出す。絞れる）・タグ（絞れる）
+      - name: rows
+        value: 記録の取得.docs（`external` を持つ資料）
+    description: 外部の資料の表。`columns`・`rows` 以外の引数と、並べ替え・行を開く操作・選択中の行は画面設計『資料』の表と同じ
+    retained_state:
+      - what: 絞り込み・並べ替えの条件
+        store: url_query
+        key: f.{列}・tx・sort
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+      - what: 表示する列とピン留め
+        store: local_storage
+        key: mindmap-preview:{ワークスペース}
+        save_on: 列の表示・ピン留めを変えた際
+    visible_when: 表示形式が表で、外部の資料が 1 件以上
+    table:
+      column_visibility: true
+      default_sort: 更新日時の降順。見出しを押すと昇順 → 降順 → 既定で巡回する
+      filter: 絞り込みのドロワーの条件で絞り込み、条件のチップの行に絞った後の件数を出す
+      row_click: 右の詳細パネルにその行の項目を開き、開いている行を選んだ見た目にする
+      selection: single
+      sticky_header: true
+  - name: ボード
+    kind: board
+    description: 画面設計『資料』のボードと同じ列・並べ方・操作で、外部の資料を並べる
+    retained_state:
+      - what: 絞り込み・並べ替えの条件
+        store: url_query
+        key: f.{列}・tx・sort
+        precedence: URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+    io: output
+    source: 記録の取得.docs（`external` を持つ資料）
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 表示形式がボードで、外部の資料が 1 件以上
+  - name: 外部の資料が無い表示
+    kind: label
+    position: 画面の領域（カード・ボード・表の代わり）
+    description: 外部の資料が 1 件も登録されていない理由と登録の方法を出す（確認ログの論点 1）
+    io: output
+    label: 外部の資料はありません。MindStella のセッションに、ほかのリポジトリの文書を資料として登録するよう依頼すると、ここに並びます。
+    visible_when: 外部の資料が 0 件（表示形式と絞り込みによらない）
+  - name: カード・ボードの外部の資料の札
+    kind: label
+    component: CMP-813-1#
+    args:
+      - name: external
+        value: 記録の取得.docs[].external
+    position: 外部の資料のカード・ボードのカード > タイトルの下
+    description: 外部の資料であることと配信元 / ブランチを示す。幅に収まらない配信元 / ブランチは省略記号で切り、全文を `title` に出す（表の配信元の列も同じ）。カードのホバー・フォーカスで札の見た目を変えない。押すと詳細を開くのはほかのカードと同じ
+    io: output
+    source: 記録の取得.docs[].external
+    overflow:
+      type: truncate
+      unbounded: true
+    visible_when: 常時（差分の表示によらない）
+  - name: 画面の領域
+    kind: pane
+    description: 画面設計『資料』の画面の領域と同じ（スクロール位置を『資料』と分けて持つかは `notes` の「画面の作り」）
+    retained_state:
+      - what: 縦・横のスクロール位置
+        store: session_storage
+        key: mindmap-list-scroll:{ワークスペース}
+        save_on: スクロールが止まった際
+        restore_on: タブを移って戻った際
+        reset_when: 絞り込み・並べ替えを変えた際
+    visible_when: 常時
+notes:
+  資料と同じ要素: 条件のチップ・絞り込みのドロワー・差分のマーカー・コメントのマーカー・削除した項目の帯・取り下げの札・形式の札・保存待ちのマーカー・カードのタグ・並べ替え・タイトルの中の ID・お気に入りの星・星の列・お気に入りのみのチップは、画面設計『資料』の同じ名前の要素と同じ。カード・ボードの並べ替えは、表示形式の切り替えと同じく外部の資料が 0 件でも出す（外部の資料が無い表示が置き換えるのは一覧の部分のみ）。項目を追加・追加する項目は持たない（外部の資料は外部の資料の登録のツールで追加する）
+  画面の作り: 画面設計『資料』と同じ画面の部品（`screen`）を、並べる範囲を外部の資料にして描く（確認ログの論点 2）。絞り込み・並べ替えの条件、スクロール位置、表の列の表示を『資料』と分けて持つかはモジュール構成設計で決める
+  モック: Storybook の `Features/Docs/DocsScreen` の `ExternalDoc*` のストーリー（確認ログの論点 1・4 の決定）
+refs:
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の `tab=external` の仕様を確認する際
+  - to: SCR-489-34
+    type: references
+    when: 『資料』と同じとした要素の仕様を確認する際
+visibility: internal

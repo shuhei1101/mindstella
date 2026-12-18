@@ -36,6 +36,9 @@ LAUNCH_FILE = "launch.json"
 # `workspaces/{ID}/` の下の重ねたシステムプロンプト（起動のたびに上書きする）
 SYSTEM_PROMPT_FILE = "system-prompt.md"
 
+# `workspaces/{ID}/` の下の、ペインのコマンドを包んだシェルが書き出す終了コード
+PANE_EXIT_FILE = "pane-exit"
+
 # `workspaces/{ID}/` の下のアカウントの指定
 ACCOUNT_FILE = "account.json"
 
@@ -151,8 +154,11 @@ def read_ids(root: Path) -> list[str]:
         return []
     try:
         data = yaml.safe_load(text)
-    except yaml.YAMLError:
-        logger.exception("mindstella.state.read_failed", extra={"path": str(path)})
+    except yaml.YAMLError as error:
+        # 一覧を読む呼び出しのたびに記録され、ファイルの中身の誤りに呼び出しの経路は要らないため、traceback を付けない
+        logger.error(  # noqa: TRY400
+            "mindstella.state.read_failed", extra={"path": str(path), "reason": str(error)}
+        )
         raise
     # 空のファイル: ID が 1 つも無い
     if data is None:

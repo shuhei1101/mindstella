@@ -164,6 +164,12 @@ constants:
     usecase: 外部のアプリから起動する
     summary: '`workspaces/{ID}/` の下の、起動のたびに上書き保存する重ねたシステムプロンプト（ER 図『常駐サーバーの状態』の `system-prompt.md`）'
     value: '"system-prompt.md"'
+  - name: PANE_EXIT_FILE
+    title: ペインのコマンドの終了コードのファイル
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 外部のアプリから起動する
+    summary: '`workspaces/{ID}/` の下の、ペインのコマンドを包んだシェルが書き出す終了コード（ER 図『常駐サーバーの状態』の `pane-exit`）'
+    value: '"pane-exit"'
 functions:
   - name: state_root
     title: 状態のフォルダ
@@ -232,6 +238,21 @@ functions:
         condition: '一時フォルダ。ファイル無し / `ids: [a, b]`'
         mock: なし
         expected: '`[]` / `[a, b]`'
+      - name: test_read_ids_when_unreadable
+        case: 異常
+        summary: 読めない一覧は traceback を付けずに記録して送出する
+        condition: '`parametrize`: `ids: [a, b` / `ids: a`'
+        mock: なし
+        expected: '`yaml.YAMLError` / `ValueError` を送出し、イベント名 `mindstella.state.read_failed` の `ERROR` の記録が 1 件で `exc_info` を持たない'
+    process: |-
+      1. `workspaces.yaml` を読む。無ければ空の並びを返却する
+      2. YAML として読む
+         - `yaml.YAMLError` の場合、そのまま送出する
+           - `[ERROR]` ID の一覧を読めない（イベント名 `mindstella.state.read_failed`、パス、理由（例外の文。誤りの位置を含む）。traceback を付けない。一覧を読む呼び出しのたびに記録され、ファイルの中身の誤りには呼び出しの経路が要らないため）
+      3. 空のファイルは空の並びを返却する
+      4. `ids` が並びでない場合、`ValueError` を送出する
+         - `[ERROR]` 同じイベント名・パス・理由
+      5. `ids` の各値を文字列にした並びを返却する
   - name: add_id
     title: ID を一覧に追加する
     kind: 関数

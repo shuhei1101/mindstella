@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 import { type Kind } from "@/shared/core/kinds";
-import { docFormatOf, type RecordIndex } from "@/shared/core/records";
+import { docFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
 import { parseTagExpr } from "@/shared/core/presets";
 
 /** 画面が持つ表示形式 */
@@ -10,12 +10,16 @@ const VIEWS_OF_TAB: Record<string, readonly string[]> = {
   decisions: ["board", "table"],
   tasks: ["board", "table"],
   docs: ["cards", "board", "table"],
+  external: ["cards", "board", "table"],
 };
+
+/** 種類の項目を並べる画面 → その項目の種類（「外部」タブは資料の項目を並べる） */
+const KIND_OF_TAB: Record<string, Kind> = { external: "docs" };
 
 const F_PREFIX = "f.";
 
 export const PreviewSearchSchema = z.object({
-  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
+  tab: z.enum(["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs", "settings"]).optional().catch(undefined),
   view: z.enum(["board", "cards", "table"]).optional().catch(undefined),
   id: z.string().regex(/^[DTRAGNL]-\d+$/).optional().catch(undefined),
   full: z.enum(["1"]).optional().catch(undefined),
@@ -100,16 +104,21 @@ const diffExists = (diff: string, index: RecordIndex): boolean => {
   return changes.sets.some((set) => set.id === diff);
 };
 
+/** その項目を並べる画面。資料で `external` を持つ項目は「外部」タブ、それ以外は種類の画面 */
+export const tabOfItem = ({ item, kind }: { item: Item; kind: Kind }): PreviewTab => (kind === "docs" && item.external !== undefined ? "external" : kind);
+
 /** 記録・画面に合わない値を除外する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const normalizeSearch = (search: PreviewSearch, context: SearchContext): PreviewSearch => {
   const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags } = context;
   const next: PreviewSearch = { ...search };
-  const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(next.tab);
+  const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
   if (hidden || (next.tab === "settings" && diffActive)) delete next.tab;
   if (next.view !== undefined && !(VIEWS_OF_TAB[next.tab ?? ""] ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
   if (entry === undefined) delete next.id;
+  // 資料のタブと「外部」タブ: 開く資料を並べる画面に置き換える（ほかの外し方と同じく履歴に追加しない）
+  if (entry !== undefined && entry.kind === "docs" && (next.tab === "docs" || next.tab === "external")) next.tab = tabOfItem(entry);
   // 右のペインは詳細とローカルルールのどちらか 1 つ
   if (next.id !== undefined) delete next.rule;
   if (next.id === undefined) {

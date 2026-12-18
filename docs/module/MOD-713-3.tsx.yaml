@@ -40,10 +40,10 @@ components:
         expected: パネルの幅が 520px で、区切りの `aria-valuenow` が 520
       - name: test_left_panel_when_over_max
         case: 正常
-        summary: 上限は表示の幅の 4/5 で、詳細パネルの幅によらない
-        condition: 表示の幅 1440。ストアの `detailWidth` が 960 で、残した幅が 1200
+        summary: 上限は表示の幅から余白を引いた幅で、詳細パネルの幅によらない
+        condition: 表示の幅 1440。ストアの `detailWidth` が 960 で、残した幅が 1500
         mock: '`window.innerWidth`・`matchMedia`'
-        expected: パネルの幅が 1152px で、区切りの `aria-valuemax` が 1152。`localStorage` の値は 1200 のまま
+        expected: パネルの幅が 1396px で、区切りの `aria-valuemax` が 1396。`localStorage` の値は 1500 のまま
       - name: test_left_panel_when_narrow
         case: 正常
         summary: 900px 以下は区切りを描かない

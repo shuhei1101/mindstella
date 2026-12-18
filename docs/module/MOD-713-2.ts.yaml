@@ -1,6 +1,6 @@
 id: MOD-713-2
 title: プレビュー / panel-width-store
-lead: 左のパネルと詳細パネルの幅を持ち、表示の幅の 4/5 の上限を求め、確定した幅を端末の `localStorage` に残す。
+lead: 左のパネルと詳細パネルの幅を持ち、表示の幅から本文に残す余白を引いた上限を求め、確定した幅を端末の `localStorage` に残す。
 stores:
   - name: usePanelWidthStore
     title: パネルの幅
@@ -74,10 +74,10 @@ constants:
     summary: '`workspaceKey` で末尾に `:{workspace}` を付ける'
     value: '`mindmap-panel-width`'
     container: frontend/src/shared/stores/panel-width-store.ts
-  - name: PANEL_MAX_RATIO
-    title: パネルの幅の上限の比
-    summary: 左のパネルと詳細パネルの上限を、表示の幅に対する比で持つ
-    value: '`4 / 5`'
+  - name: PANEL_EDGE_GAP
+    title: パネルの外に残す余白
+    summary: パネルを上限まで広げても、後ろの本文・もう片方のパネルを押して前面へ戻せるように残す余白（px）。導出元は指の端末で押せる最小の幅 44px（部品設計『幅の区切り』の指の端末のタップ領域と同じ値）で、余白がそのまま 1 つの押せる領域になるようにその値を使用する（幅の区切りはパネルの内側の端にあるため、余白には含めない）。押せる領域の幅が変わらない限り、「広げ足りない」依頼でこの値を変えない。表示の幅の 1/10 を超える場合は 1/10（切り捨て）にする
+    value: '`44`'
     container: frontend/src/shared/stores/panel-width-store.ts
 functions:
   - name: readStoredWidth
@@ -95,27 +95,27 @@ functions:
   - name: leftPanelMax
     title: 左のパネルの上限
     kind: 関数
-    summary: '`leftPanelMax(viewport)`。`Math.floor(viewport * PANEL_MAX_RATIO)`。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限'
+    summary: '`leftPanelMax(viewport)`。`viewport - panelEdgeGap(viewport)`。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限'
     container: frontend/src/shared/stores/panel-width-store.ts
     unit_tests:
       - name: test_left_panel_max
         case: 正常
         summary: 左のパネルの上限
-        condition: '`parametrize`: 表示の幅 1440 / 1000 / 901 / 450'
+        condition: '`parametrize`: 表示の幅 1440 / 1000 / 901 / 340'
         mock: なし
-        expected: 1152 / 800 / 720 / 360
+        expected: 1396 / 956 / 857 / 320
   - name: detailPanelMax
     title: 詳細パネルの上限
     kind: 関数
-    summary: '`detailPanelMax(viewport)`。`Math.floor(viewport * PANEL_MAX_RATIO)`。左のパネルの幅も本文に残す幅も引かない。下限を下回るときは下限'
+    summary: '`detailPanelMax(viewport)`。`viewport - panelEdgeGap(viewport)`。左のパネルの幅も本文に残す幅も引かない。下限を下回るときは下限'
     container: frontend/src/shared/stores/panel-width-store.ts
     unit_tests:
       - name: test_detail_panel_max
         case: 正常
         summary: 詳細パネルの上限
-        condition: '`parametrize`: 表示の幅 1440 / 1100 / 1000 / 600'
+        condition: '`parametrize`: 表示の幅 1440 / 1100 / 1000 / 500'
         mock: なし
-        expected: 1152 / 880 / 800 / 480
+        expected: 1396 / 1056 / 956 / 480
   - name: currentLeftWidth
     title: 左のパネルの今の幅
     kind: 関数
@@ -133,9 +133,25 @@ functions:
     kind: 関数
     summary: '`currentDetailWidth(state)`。`detailWidth` が `null` なら `readStoredWidth(PANEL_WIDTH_KEY, DETAIL_PANEL_WIDTH.default)`、それ以外は `detailWidth` を返却する'
     container: frontend/src/shared/stores/panel-width-store.ts
+  - name: panelEdgeGap
+    title: パネルの外に残す余白
+    kind: 関数
+    summary: '`panelEdgeGap(viewport)`。`Math.min(PANEL_EDGE_GAP, Math.floor(viewport / 10))`'
+    container: frontend/src/shared/stores/panel-width-store.ts
+    unit_tests:
+      - name: test_panel_edge_gap
+        case: 正常
+        summary: 余白は 44px で、表示の幅の 1/10 を超えない
+        condition: '`parametrize`: 表示の幅 1920 / 440 / 439 / 300'
+        mock: なし
+        expected: 44 / 44 / 43 / 30
 notes:
   単体テスト: 同じフォルダの `panel-width-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  両方の上限: 2 つのパネルの上限は表示の幅だけで決め、互いの幅を引かない。重なることを許可し、重なり順は『panel-front-store』が持つ。上限のために開いているかを持つ必要が無くなったため、`leftOpen`・`detailOpen`・`setOpen` を削除した
+  両方の上限: 2 つのパネルの上限は表示の幅と残す余白のみで決め（表示の幅に対する比の固定値を持たず、余白は表示の幅の 1/10 以下のため 9/10 以上まで広げられる）、互いの幅を引かない。重なることを許可し、重なり順は『panel-front-store』が持つ。上限のために開いているかを持つ必要が無くなったため、`leftOpen`・`detailOpen`・`setOpen` を削除した
   幅の初期値: ストアは import したときに作られ、その時点では開いたワークスペースのパスが決まっていないことがあるため、保存領域は使用するときに `workspaceKey` で参照する
   幅が戻る不具合（#807）: 幅をタブごとの `sessionStorage` に残していたため、プレビューを別のタブで開き直すと保存領域が空で既定の幅に戻っていた（同じタブの再読み込みでは保たれる）。表示の設定と同じく端末の `localStorage` に残し、別のタブでも同じ幅で開く
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `panelEdgeGap`・`PANEL_EDGE_GAP` | gap・edge・余白・上限・max | このファイルの `leftPanelMax`・`detailPanelMax` | 別に新規作成する。2 つの上限が同じ余白を共有するため、余白の知識を 1 か所にまとめる。定数はこのファイルの 2 か所で使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』の q9） |
 visibility: internal

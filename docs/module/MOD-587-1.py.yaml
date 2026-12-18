@@ -16,7 +16,7 @@ data_models:
     properties:
       - name: status
         type: int
-        description: 200 / 206 / 416
+        description: 200 / 206 / 304 / 416
       - name: content_type
         type: str
         description: 拡張子から引いた Content-Type
@@ -28,13 +28,40 @@ data_models:
         description: ファイルの大きさ（バイト）
       - name: start
         type: int
-        description: 書き出す最初のバイトの位置（416 は 0）
+        description: 書き出す最初のバイトの位置（304・416 は 0）
       - name: length
         type: int
-        description: 書き出すバイト数（416 は 0）
+        description: 書き出すバイト数（304・416 は 0）
       - name: headers
         type: tuple[tuple[str, str], ...]
-        description: Content-Type と Content-Length のほかに付けるヘッダー（`Accept-Ranges`・`Cache-Control`・`X-Content-Type-Options`・`Content-Security-Policy`・206 と 416 の `Content-Range`）
+        description: Content-Type と Content-Length のほかに付けるヘッダー（`Accept-Ranges`・`Cache-Control`・`ETag`・`Last-Modified`・`X-Content-Type-Options`・`Content-Security-Policy`・206 と 416 の `Content-Range`）
+  - name: FileRequest
+    title: ファイルの要求の条件
+    container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+    usecase: 動画などのファイルを配置して資料に埋め込む
+    role: 値オブジェクト
+    summary: 配信が要求から取り出して `plan_file` へ渡す、応答を変える値の組（`@dataclass(frozen=True, slots=True, kw_only=True)`。全て省けば `None`）
+    properties:
+      - name: range
+        type: str | None
+        default: None
+        description: '`Range` の値'
+      - name: version
+        type: str | None
+        default: None
+        description: クエリ `v` の値（パーセントエンコードを戻したもの。引用符を含む `ETag` の値）
+      - name: if_none_match
+        type: str | None
+        default: None
+        description: '`If-None-Match` の値'
+      - name: if_modified_since
+        type: str | None
+        default: None
+        description: '`If-Modified-Since` の値'
+      - name: if_range
+        type: str | None
+        default: None
+        description: '`If-Range` の値'
 constants:
   - name: FILES_DIR
     title: ファイルのフォルダの名前
@@ -91,12 +118,10 @@ constants:
     title: ファイルの応答に常に付けるヘッダー
     container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
     usecase: 動画などのファイルを配置して資料に埋め込む
-    summary: 200・206・416 に共通して付けるヘッダー（`Accept-Ranges`・`Cache-Control` と `FILE_SECURITY_HEADERS`）
+    summary: 200・206・304・416 に共通して付けるヘッダー（`Accept-Ranges` と `FILE_SECURITY_HEADERS`。`Cache-Control` は要求のバージョンで分けるため含めない）
     entries:
       - key: Accept-Ranges
         value: '"bytes"'
-      - key: Cache-Control
-        value: '"no-cache"'
       - key: X-Content-Type-Options
         value: '"nosniff"'
       - key: Content-Security-Policy
@@ -111,6 +136,18 @@ constants:
         value: '"nosniff"'
       - key: Content-Security-Policy
         value: '"sandbox"'
+  - name: FILE_CACHE_IMMUTABLE
+    title: バージョンが合う要求のキャッシュの指定
+    summary: '`?v=` が今の `ETag` と合う要求に付ける `Cache-Control`（1 年。ファイルを上書きすると URL が変わるため、同じ URL の中身は変わらない）'
+    value: '"public, max-age=31536000, immutable"'
+    container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+    usecase: 動画などのファイルを配置して資料に埋め込む
+  - name: FILE_CACHE_REVALIDATE
+    title: バージョンが無い・合わない要求のキャッシュの指定
+    summary: '`?v=` が無いか今の `ETag` と合わない要求に付ける `Cache-Control`（使用する前に検証の値で確かめさせる）'
+    value: '"no-cache"'
+    container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+    usecase: 動画などのファイルを配置して資料に埋め込む
 functions:
   - name: resolve_file
     title: ファイルの解決
@@ -214,28 +251,31 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
     usecase: 動画などのファイルを配置して資料に埋め込む
     scope: public
-    summary: 解決したファイルと `Range` から、200・206・416 のどれで何を書き出すかを決める
+    summary: 解決したファイルと要求の条件（`Range`・検証の値・バージョン）から、200・206・304・416 のどれで何を書き出すかを決める
     args:
       - name: path
         type: Path
         required: true
         passing: positional
         description: '`resolve_file` が返したファイル'
-      - name: range_header
-        type: str | None
+      - name: request
+        type: FileRequest
         required: true
         passing: positional
-        description: '`Range` の値'
+        description: '要求の条件'
     returns:
       type: FilePlan
       description: 書き出しの計画
     process: |-
-      1. ファイルの大きさを読み、拡張子を小文字にして `FILE_TYPES` で Content-Type を引く（無ければ `application/octet-stream`）
-      2. 範囲を求める（範囲の解釈）
+      1. ファイルの `stat` を 1 回参照し、検証の値を作る（検証の値の作成）。拡張子を小文字にして `FILE_TYPES` で Content-Type を求める（無ければ `application/octet-stream`）
+      2. ヘッダーを `FILE_HEADERS` に `Cache-Control`（`request.version` が `etag` と合えば `FILE_CACHE_IMMUTABLE`、それ以外は `FILE_CACHE_REVALIDATE`）・`ETag`・`Last-Modified` を加えたものにする
+      3. 今のファイルを既に持っている要求の場合（条件付きの要求の判定）、304・始め 0・長さ 0 を返却する
+      4. `request.if_range` があり、`etag` にも `last_modified` にも一致しない場合、`Range` が無いものとして扱う
+      5. 範囲を求める（範囲の解釈）
          - `"whole"` の場合、200・始め 0・長さ `size`
          - 範囲の場合、206・その範囲・`Content-Range: bytes {始め}-{終わり}/{size}`
-         - `"unsatisfiable"` の場合、416・長さ 0・`Content-Range: bytes */{size}`
-      3. `FILE_HEADERS` を付けた `FilePlan` を返す
+         - `"unsatisfiable"` の場合、416・長さ 0・`Content-Range: bytes */{size}`（`Cache-Control` は `FILE_CACHE_REVALIDATE`）
+      6. 2 のヘッダーを付けた `FilePlan` を返却する
     exceptions:
       - name: OSError
         condition: 大きさを読めない（解決の後に削除された等）
@@ -245,19 +285,19 @@ functions:
       - name: test_plan_file
         case: 正常
         summary: 全体を返す計画
-        condition: 1000 バイトの `clip.mp4` と `Range` 無し
+        condition: 1000 バイトの `clip.mp4` と空の `FileRequest()`
         mock: なし（一時ディレクトリ）
-        expected: 200、`video/mp4`、始め 0、長さ 1000、`FILE_HEADERS` を持ち `Content-Range` を持たない
+        expected: '200、`video/mp4`、始め 0、長さ 1000、`FILE_HEADERS`・`Cache-Control: no-cache`・`ETag`・`Last-Modified` を持ち `Content-Range` を持たない'
       - name: test_plan_file_when_range
         case: 正常
         summary: 範囲を返す計画
-        condition: 1000 バイトの `clip.mp4` と `bytes=100-199`
+        condition: 1000 バイトの `clip.mp4` と `FileRequest(range="bytes=100-199")`
         mock: なし（一時ディレクトリ）
         expected: 206、始め 100、長さ 100、`Content-Range` が `bytes 100-199/1000`
       - name: test_plan_file_when_unsatisfiable
         case: 正常
         summary: 416 の計画
-        condition: 1000 バイトの `clip.mp4` と `bytes=1000-`
+        condition: 1000 バイトの `clip.mp4` と `FileRequest(range="bytes=1000-")`
         mock: なし（一時ディレクトリ）
         expected: 416、長さ 0、`Content-Range` が `bytes */1000`
       - name: test_plan_file_when_unknown_suffix
@@ -266,6 +306,24 @@ functions:
         condition: '`parametrize`: `a.bin` / `B.PNG`'
         mock: なし（一時ディレクトリ）
         expected: '`application/octet-stream` / `image/png`'
+      - name: test_plan_file_when_conditional
+        case: 正常
+        summary: 検証の値が合う要求は 304
+        condition: '1000 バイトの `clip.mp4`。`parametrize`: `if_none_match` が今の `ETag` / `if_modified_since` が今の `Last-Modified` / `if_none_match` が別の値'
+        mock: なし（一時ディレクトリ）
+        expected: 304・長さ 0・`ETag`・`Last-Modified` を持つ / 304 / 200・長さ 1000
+      - name: test_plan_file_when_if_range
+        case: 正常
+        summary: '`If-Range` が合う場合のみ `Range` を適用する'
+        condition: '1000 バイトの `clip.mp4` と `bytes=100-199`。`parametrize`: `if_range` が今の `ETag` / 今の `Last-Modified` / 別の `ETag`'
+        mock: なし（一時ディレクトリ）
+        expected: 206・始め 100 / 206・始め 100 / 200・長さ 1000
+      - name: test_plan_file_when_version
+        case: 正常
+        summary: バージョンが合う要求のみ長期のキャッシュにする
+        condition: '1000 バイトの `clip.mp4`。`parametrize`: `version` が今の `ETag` / 別の値 / 無い / 今の `ETag` で `if_none_match` も今の `ETag`'
+        mock: なし（一時ディレクトリ）
+        expected: 200・`Cache-Control` が `FILE_CACHE_IMMUTABLE` / 200・`FILE_CACHE_REVALIDATE` / 200・`FILE_CACHE_REVALIDATE` / 304・`FILE_CACHE_IMMUTABLE`
   - name: write_file
     title: ファイルの書き出し
     kind: 関数
@@ -305,6 +363,105 @@ functions:
         condition: 416 の計画
         mock: なし（`write` はリストへ積む関数）
         expected: '`write` が呼ばれない'
+  - name: file_validators
+    title: 検証の値の作成
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+    usecase: 動画などのファイルを配置して資料に埋め込む
+    scope: public
+    summary: ファイルの `stat` から `ETag`（`"{st_mtime_ns の 16 進}-{st_size の 16 進}"`）と `Last-Modified`（`st_mtime` を `email.utils.formatdate(usegmt=True)` にした値）を返す
+    args:
+      - name: stat
+        type: os.stat_result
+        required: true
+        passing: positional
+        description: ファイルの `stat`
+    returns:
+      type: tuple[str, str]
+      description: '`(etag, last_modified)`'
+    unit_tests:
+      - name: test_file_validators
+        case: 正常
+        summary: 更新日時と大きさから検証の値を作り、上書きすると変わる
+        condition: 1000 バイトのファイルの `stat`。更新日時を `os.utime` で 1 ナノ秒進めた後の `stat` も渡す
+        mock: なし（一時ディレクトリ）
+        expected: '`etag` が `"{mtime_ns:x}-3e8"`、`last_modified` が HTTP の日付。進めた後の `etag` は元と異なる'
+  - name: is_not_modified
+    title: 条件付きの要求の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+    usecase: 動画などのファイルを配置して資料に埋め込む
+    scope: public
+    summary: 要求が今のファイルを既に持っている（304 を返す）かを返す。`If-None-Match` があればそれのみで、無ければ `If-Modified-Since` で判定する（RFC 9110 13.1.2・13.1.3）
+    args:
+      - name: request
+        type: FileRequest
+        required: true
+        passing: positional
+        description: 要求の条件
+      - name: etag
+        type: str
+        required: true
+        passing: keyword
+        description: 今の `ETag`
+      - name: mtime
+        type: float
+        required: true
+        passing: keyword
+        description: 今の更新日時（`st_mtime`）
+    returns:
+      type: bool
+      description: 304 を返すなら True
+    process: |-
+      1. `if_none_match` がある場合、`etag_matches(if_none_match, etag)` の値を返却する（`If-Modified-Since` は参照しない）
+      2. `if_modified_since` を `email.utils.parsedate_to_datetime` で読めた場合、`int(mtime)` がその日時以前なら True
+         - 読めない値（`TypeError`・`ValueError`）は無いものとして扱う
+      3. それ以外は False
+    unit_tests:
+      - name: test_is_not_modified
+        case: 正常
+        summary: 検証の値が合えば 304
+        condition: '`parametrize`: `If-None-Match` が今の `etag` / `W/` 付きの今の `etag` / `*` / 別の値と今の `etag` の 2 つ / 別の値だけで `If-Modified-Since` が未来 / `If-Modified-Since` が更新日時の秒 / 更新日時の 1 秒前 / 読めない日付 / どちらも無い'
+        mock: なし
+        expected: True / True / True / True / False / True / False / False / False
+  - name: etag_matches
+    title: 検証の値の弱い比較
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+    usecase: 動画などのファイルを配置して資料に埋め込む
+    scope: public
+    summary: '`If-None-Match` の値を `,` で分け、前後の空白を除いたどれかが `*` か、両方の `W/` を除いて `etag` と一致するかを返却する（RFC 9110 13.1.2 の弱い比較）。ファイルの配信の `is_not_modified` と、配信（serve.py）の記録の取得の 304 の両方が使用する'
+    args:
+      - name: if_none_match
+        type: str
+        required: true
+        passing: positional
+        description: '`If-None-Match` の値'
+      - name: etag
+        type: str
+        required: true
+        passing: positional
+        description: 今の `ETag`
+    returns:
+      type: bool
+      description: 一致すれば True
+    unit_tests:
+      - name: test_etag_matches
+        case: 正常
+        summary: 弱い比較で一致を判定する
+        condition: '`etag` が `"a"`。`parametrize`: `"a"` / `W/"a"` / `*` / `"b", "a"` / `"b"`'
+        mock: なし
+        expected: True / True / True / True / False
 test_files:
   - tests/unit/scripts/test_files_serve.py
 visibility: internal
+notes:
+  再利用と新規作成の判定（#874）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `etag_matches`（`is_not_modified` の `If-None-Match` の比較） | If-None-Match・etag・304・検証の値 | 『serve.py』の `_etag_matches`（記録の取得の 304） | 既存を広げる（共通の配置先へ移す）。`If-None-Match` の弱い比較は同じ知識（q3 が YES）で、`serve.py` は `files_serve.py` を import するため、`files_serve.py` の公開関数 `etag_matches` に移して両方が使用する |
+    | `file_validators` | etag・last-modified・検証の値・stat | 『serve.py』の `_CachedRecords.etag`（記録の中身のダイジェスト） | 別に新規作成する。記録の `ETag` は組み立てた JSON の中身から作る弱い値、こちらはファイルの更新日時と大きさから作る強い値で、意味が違う（q3 が NO、q4 が NO） |
+    | `FileRequest` | request・条件・range・header | 無し（`plan_file` は `Range` の値のみを受けていた） | 別に新規作成する（q2 が NO） |
+    | `is_not_modified` | modified・304・If-Modified-Since | 無し（`If-Modified-Since` を扱う処理は無い） | 別に新規作成し、`If-None-Match` の比較は `etag_matches` を使用する |
+
+    `FILE_CACHE_IMMUTABLE`・`FILE_CACHE_REVALIDATE` は、ファイルの応答のみが使用する値で、このファイルの複数箇所（200・206・304・416 の計画）で使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』の q9。記録の応答の `no-cache` とは意味が違うため共有しない）

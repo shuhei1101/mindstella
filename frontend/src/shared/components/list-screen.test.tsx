@@ -1,4 +1,5 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -211,5 +212,59 @@ describe("ListScreen locate", () => {
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
     expect(scrolled.mock.contexts).toContain(container.querySelector('[data-card="A-3"]'));
+  });
+});
+
+describe("ListScreen scope", () => {
+  const SCOPED_DOCS = [
+    { id: "A-1", title: "作った資料", status: "完成", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
+    { id: "A-2", title: "外部の資料", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "docs/a.md" } },
+  ];
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  // 並べる項目を絞り、項目の追加を出さず、0 件の中身を表示形式によらず出す（正常系）
+  test.each([
+    { name: "cards", url: "/?tab=external", docs: SCOPED_DOCS, shown: true },
+    { name: "table", url: "/?tab=external&view=table", docs: SCOPED_DOCS, shown: true },
+    { name: "empty_cards", url: "/?tab=external", docs: SCOPED_DOCS.slice(0, 1), shown: false },
+    { name: "empty_table", url: "/?tab=external&view=table", docs: SCOPED_DOCS.slice(0, 1), shown: false },
+  ])("list_screen_when_scoped ($name)", async ({ url, docs, shown }) => {
+    // 準備
+    stubRecords({ docs });
+    // 実行
+    renderRoute(url);
+    // 検証
+    const main = await screen.findByRole("main");
+    await waitFor(() => expect(within(main).getByRole("group", { name: "表示形式" })).toBeInTheDocument());
+    if (shown) expect((await within(main).findAllByText("外部の資料")).length).toBeGreaterThan(0);
+    else expect(await within(main).findByText(/^外部の資料はありません。/)).toBeInTheDocument();
+    expect(within(main).queryByText("作った資料")).toBeNull();
+    expect(within(main).queryByRole("button", { name: "資料の項目を追加" })).toBeNull();
+  });
+
+  // 絞り込みの条件とスクロール位置を画面（`tab`）ごとに残す（正常系）
+  test("list_screen_when_tab_state_separated", async () => {
+    // 準備
+    stubRecords({ docs: SCOPED_DOCS });
+    sessionStorage.setItem("mindmap-list-scroll", JSON.stringify({ "docs:cards": { top: 120, left: 0 }, "external:cards": { top: 240, left: 0 } }));
+    renderRoute("/?tab=docs&f.status=%E5%AE%8C%E6%88%90");
+    const main = await screen.findByRole("main");
+    await within(main).findByRole("heading", { level: 2, name: /作った資料/ });
+    const nav = screen.getByRole("navigation", { name: "項目の種類" });
+    const scrolledTo = (top: number): boolean => [...document.querySelectorAll<HTMLElement>("main *")].some((element) => element.scrollTop === top);
+    // 実行（「外部」タブへ移る）
+    await userEvent.click(within(nav).getByRole("link", { name: /外部/ }));
+    // 検証
+    expect(await within(screen.getByRole("main")).findByRole("heading", { level: 2, name: /外部の資料/ })).toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).get("f.status")).toBeNull();
+    await waitFor(() => expect(scrolledTo(240)).toBe(true));
+    // 実行（資料のタブへ戻る）
+    await userEvent.click(within(nav).getByRole("link", { name: /資料/ }));
+    // 検証
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("f.status")).toBe("完成"));
+    await waitFor(() => expect(scrolledTo(120)).toBe(true));
   });
 });

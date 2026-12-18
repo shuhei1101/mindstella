@@ -8,8 +8,8 @@ import re
 import pytest
 
 from playwright.sync_api import Locator, Page, Route, expect
-from preview_edit_helpers import wait_edits_match
-from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
+from preview_edit_helpers import wait_edits_match, wait_saved_edit
+from preview_fixture_types import StartFakeTranscriber, WritePreview, WriteReviewPreview
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import wait_transcription_status
@@ -81,6 +81,95 @@ def test_table_label(page: Page, spa_preview: str) -> None:
     expect(page.get_by_role("group", name="関連する場所").get_by_role("table")).to_be_visible()
     expect(page.locator("[data-key=links]").get_by_role("button", name="関連する場所を追加")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_table_cells_visible(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """関連する場所の表のセルに入力欄と削除のボタンを描き、狭い幅でも操作の列を表の中に収める（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1"), settings={**valid_settings, "links": [{"title": "設計", "url": "https://example.com/a"}]})
+    page.set_viewport_size({"width": 390, "height": 844})
+    # 実行
+    open_spa(page, url, "?tab=settings")
+    group = page.get_by_role("group", name="関連する場所")
+    # 検証
+    expect(group.get_by_role("textbox", name="1 行目の表示名")).to_have_value("設計")
+    expect(group.get_by_role("textbox", name="1 行目のURL")).to_have_value("https://example.com/a")
+    remove = group.get_by_role("button", name="1 行目を削除")
+    expect(remove).to_be_visible()
+    table = group.bounding_box()
+    box = remove.bounding_box()
+    assert table is not None and box is not None
+    assert box["x"] + box["width"] <= table["x"] + table["width"] + 1
+
+
+# 「会話の圧縮」の表の下に出す説明
+COMPACT_DOCS_HINT = "会話を圧縮した後に、Claude Code へ読み込ませる Markdown の文書です。ワークスペースの直下からのパスで記載し、上から順に注入します。"
+
+
+def _compact_docs_preview(write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> str:
+    """`compact_docs` が `a.md`・`b.md` の設定のワークスペースを配る。"""
+    return write_preview(make_item("D-1"), settings={**valid_settings, "compact_docs": ["a.md", "b.md"]})
+
+
+def test_compact_docs_label(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """圧縮の後に注入する文書は「会話の圧縮」のまとまりの表で、行ごとのパスの入力欄・移動と削除のボタン・「文書を追加」・説明を並べ、狭い幅でも画面を横に送信しない（正常系）。"""
+    # 準備
+    url = _compact_docs_preview(write_preview, make_item, valid_settings)
+    page.set_viewport_size({"width": 390, "height": 844})
+    # 実行
+    open_spa(page, url, "?tab=settings")
+    group = page.get_by_role("group", name="圧縮の後に注入する文書")
+    # 検証
+    expect(page.get_by_role("group", name="会話の圧縮")).to_contain_text("圧縮の後に注入する文書")
+    expect(group.get_by_role("textbox", name="1 行目のパス")).to_have_value("a.md")
+    expect(group.get_by_role("textbox", name="2 行目のパス")).to_have_value("b.md")
+    expect(group.get_by_role("textbox", name="1 行目のパス")).to_have_attribute("placeholder", "docs/M1.md")
+    expect(group.get_by_role("button", name="1 行目を上へ移動")).to_be_disabled()
+    expect(group.get_by_role("button", name="2 行目を下へ移動")).to_be_disabled()
+    expect(page.get_by_role("button", name="文書を追加")).to_be_visible()
+    expect(page.get_by_text(COMPACT_DOCS_HINT)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_compact_docs_action(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """行の移動・追加・削除で並び全体を `compact_docs` の編集として溜め、空の行は溜めない（正常系）。"""
+    # 準備
+    url = _compact_docs_preview(write_preview, make_item, valid_settings)
+    open_spa(page, url, "?tab=settings")
+    group = page.get_by_role("group", name="圧縮の後に注入する文書")
+    # 実行・検証（2 行目を上へ移動する）
+    group.get_by_role("button", name="2 行目を上へ移動").click()
+    wait_saved_edit(page, "compact_docs", ["b.md", "a.md"], "setting")
+    expect(group.get_by_role("textbox", name="1 行目のパス")).to_have_value("b.md")
+    # 実行・検証（空の行を追加して離れても溜めず、パスを入れて離れると末尾に溜める）
+    page.get_by_role("button", name="文書を追加").click()
+    added = group.get_by_role("textbox", name="3 行目のパス")
+    added.focus()
+    added.blur()
+    wait_saved_edit(page, "compact_docs", ["b.md", "a.md"], "setting")
+    added.fill(" c.md ")
+    added.blur()
+    wait_saved_edit(page, "compact_docs", ["b.md", "a.md", "c.md"], "setting")
+    expect(group.get_by_role("textbox", name="3 行目のパス")).to_have_value("c.md")
+    expect(group.get_by_role("button", name="3 行目を下へ移動")).to_be_disabled()
+    # 実行・検証（1 行目を削除する）
+    group.get_by_role("button", name="1 行目を削除").click()
+    wait_saved_edit(page, "compact_docs", ["a.md", "c.md"], "setting")
+
+
+def test_compact_docs_retained_state(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """溜めた並びは、画面を開き直しても保存待ちの編集を当てた値で描く（正常系）。"""
+    # 準備
+    url = _compact_docs_preview(write_preview, make_item, valid_settings)
+    open_spa(page, url, "?tab=settings")
+    page.get_by_role("group", name="圧縮の後に注入する文書").get_by_role("button", name="2 行目を上へ移動").click()
+    wait_saved_edit(page, "compact_docs", ["b.md", "a.md"], "setting")
+    # 実行
+    page.reload()
+    group = page.get_by_role("group", name="圧縮の後に注入する文書")
+    # 検証
+    expect(group.get_by_role("textbox", name="1 行目のパス")).to_have_value("b.md")
+    expect(group.get_by_role("textbox", name="2 行目のパス")).to_have_value("a.md")
 
 
 def test_history_limit_label(page: Page, spa_preview: str) -> None:

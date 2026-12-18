@@ -1,0 +1,43 @@
+confirmations:
+  - topic: 外部タブの画面一覧・画面遷移（#869）
+    decision: 計画書の画面一覧・画面遷移で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 78307d69
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4974794064
+  - topic: 設定の画面とパネルの幅の画面一覧・画面遷移（#886・#898・#875）
+    decision: 計画書の画面一覧・画面遷移で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 78307d69
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4974795469
+  - topic: '#874: ページを再読み込みした後の動画の読み込み直しを今回の対象に含めるか'
+    decision: 同じページで開き直す場合と書き出し直した後の古い動画のみを解決し、再読み込み後の動画の取り直しは対象外にする（案 A。判断を任され、planner が選んだ）
+    decided_by: reply
+    approver: shuhei1101
+    commit: 8cee50c8
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975024991
+  - topic: 外部の資料が 0 件の「外部」タブの出し方と文言（#869）
+    decision: 常に出し、無い理由と登録の方法の文言を出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ab60d7d2
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975489781
+  - topic: 圧縮の後に注入する文書の欄の置き場所と作り（#886）
+    decision: まとまり「会話の圧縮」を新規に追加し、パスの入力欄・上へ移動・下へ移動・削除のボタンを持つ表にする（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ab60d7d2
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975490921
+  - topic: 狭い幅でタブのバーに収まらないタブの出し方（#869）
+    decision: '今の横スクロールのまま、開いている画面のタブを見える位置へ移す（別案 A。推奨の B 「その他」は採用しない）。タブの並び順の変更は #907 に切り出し'
+    decided_by: reply
+    approver: shuhei1101
+    commit: ab60d7d2
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975492210
+  - topic: 規約のページで本文を描く方法（#887）
+    decision: 'knowledge の規約のスキーマに項目の描き方（x-shape: sections）を追加する Issue（shuhei1101/knowledge#706）を起票し、追加されたタグへ rule の行の参照を上げる（推奨案 C）。この PR では #887 を完了しない'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 0219f5fe
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4976399259

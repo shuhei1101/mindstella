@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import re
 
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
@@ -98,6 +99,35 @@ def test_dark(open_story: OpenStory) -> None:
     assert page.evaluate("document.documentElement.dataset.theme") == "dark"
     assert page.get_attribute("header button[data-theme]", "aria-label") == "ライトに切り替え"
     assert page.get_attribute("header button[data-theme]", "data-theme") == "light"
+
+
+def test_external(open_story: OpenStory) -> None:
+    """「外部」タブを開いている。資料の右に「外部」タブを出し、外部の資料の件数を持つ（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-topbar--external")
+    nav = page.get_by_role("navigation", name="項目の種類")
+    keys = nav.locator("a").evaluate_all("(links) => links.map((link) => link.dataset.tab)")
+    # 検証
+    assert keys[keys.index("docs") + 1] == "external"
+    expect(nav.locator("[data-tab='external']")).to_have_attribute("aria-current", "page")
+    expect(nav.locator("[data-tab='external']")).to_contain_text(re.compile(r"\d"))
+
+
+def test_tabs_scrolled_to_current(open_story: OpenStory, page: Page) -> None:
+    """幅 390px でバーの右側の「会話ログ」を開くと、ページではなくバーの中のみを横にスクロールし、タブをバーの見える位置に出す（正常系）。"""
+    # 準備（ストーリーを幅 390px で描く）
+    page.set_viewport_size(NARROW_SIZE)
+    # 実行
+    open_story("shared-topbar--tabs-scrolled-to-current")
+    nav = page.get_by_role("navigation", name="項目の種類")
+    tab = nav.get_by_role("link", name=re.compile("会話ログ"))
+    # 検証
+    expect(tab).to_have_attribute("aria-current", "page")
+    page.wait_for_function(
+        "(() => { const bar = document.querySelector('nav[aria-label=項目の種類]'); const tab = bar.querySelector('[aria-current=page]');"
+        " const b = bar.getBoundingClientRect(); const t = tab.getBoundingClientRect(); return t.left >= b.left - 1 && t.right <= b.right + 1 && bar.scrollLeft > 0; })()"
+    )
+    assert page.evaluate("window.scrollX === 0 && document.documentElement.scrollWidth <= innerWidth")
 
 
 def test_narrow(open_story: OpenStory) -> None:

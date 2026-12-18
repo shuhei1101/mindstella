@@ -720,7 +720,7 @@ classes:
              - パスが `""`（`/w/{workspace}`）の場合、`/w/{workspace}/` へ 302 で再送信する
              - `GET {PAGE_PATH}` と `GET {ASSETS_PATH}/...` の場合、`spa_response` へ渡す（`{プレビューのフォルダ}/{SPA_DIR}` と受けたパス）
              - `GET` のパスが `OLD_PAGE_PATHS` のどれかか `/spa/` で始まる場合、`302`・`Location: {PREVIEW_PREFIX}/{workspace}{PAGE_PATH}` で再送信する。要求に search があれば `?{search}` を付ける（パスは受けたままのパーセントエンコードで組み立てる）
-             - `GET /files/...` の場合、`_send_file` へ渡す
+             - `GET /files/...` と `HEAD /files/...` の場合、`_send_file` へ要求を指定する（`HEAD` を受けるのは `/files/...` のみで、ほかのパスの `HEAD` は 405）
              - `GET {TEXT_PATH}...`（`/text/`）の場合、`_send_text` へ渡す
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
@@ -784,7 +784,7 @@ classes:
         container: plugins/mindstella/skills/mindmap/scripts/serve.py
         usecase: 動画などのファイルを配置して資料に埋め込む
         scope: internal
-        summary: ワークスペースのファイルを解決し、200・206・416 のヘッダーと本文を分けて返す `StreamingResponse` を作る。解決できなければ 404
+        summary: ワークスペースのファイルを解決し、200・206・304・416 のヘッダーと本文を分けて返す `StreamingResponse` を作る（`HEAD` は本文を付けない）。解決できなければ 404
         args:
           - name: context
             type: ServeContext
@@ -796,20 +796,20 @@ classes:
             required: true
             passing: positional
             description: '`/files/` より後ろのパス（URL エンコードのまま。`request.url.path` から切り出す）'
-          - name: range_header
-            type: str | None
+          - name: request
+            type: starlette.requests.Request
             required: true
             passing: positional
-            description: '`Range` の値'
+            description: '要求（`Range`・`If-None-Match`・`If-Modified-Since`・`If-Range` のヘッダーとクエリ `v` を参照する）'
         returns:
           type: starlette.responses.Response
           description: ファイルの応答か 404
         process: |-
           1. 直下の `{root}/{FILES_DIR}` と `sub_path` でファイルを解決する（ファイルの解決）
              - None の場合、404 を返す（`problem_response`。`detail` は「ファイルがありません」で、パスを含めない。`FILE_SECURITY_HEADERS` を付ける）
-          2. `Range` の値で計画を決める（ファイルの応答の計画）
+          2. 要求の `Range`・`If-None-Match`・`If-Modified-Since`・`If-Range` のヘッダーとクエリ `v`（`request.query_params` がパーセントエンコードを戻した値）を `FileRequest` にして計画を決める（ファイルの応答の計画）
              - `OSError` の場合、同じ 404 を返す
-          3. 計画のステータス・`Content-Type`・`Content-Length`（計画の長さ）・計画のヘッダーで `StreamingResponse` を作り、本文はファイルの書き出しをスレッドで分けて読むイテレーターにする（`iterate_in_threadpool`。`Cache-Control: no-store` は付けない）
+          3. 計画のステータス・`Content-Type`・`Content-Length`（計画の長さ）・計画のヘッダーで `StreamingResponse` を作り、本文はファイルの書き出しをスレッドで分けて読むイテレーターにする（`iterate_in_threadpool`。`Cache-Control: no-store` は付けない）。要求が `HEAD` の場合と計画が 304 の場合は、同じステータスとヘッダー（`HEAD` の `Content-Length` は計画の長さ、304 は付けない）で本文を持たない `Response` を返却する
              - ブラウザが接続を切った場合、Starlette が書き出しをやめる（ほかの要求に影響しない）
         unit_tests:
           - name: test_send_file
@@ -817,7 +817,7 @@ classes:
             summary: ファイルの全体と範囲を返す
             condition: 一時ワークスペースに 1000 バイトの直下の `files/clip.mp4` を置き、`start` して `/w/{ID}/files/clip.mp4` を `Range` 無しと `bytes=100-199` で GET する
             mock: なし（`TestClient`）
-            expected: '200 で全体、206 で 100〜199 バイト目。どちらも `Cache-Control: no-cache`・`Content-Security-Policy: sandbox`'
+            expected: '200 で全体、206 で 100〜199 バイト目。どちらも `Cache-Control: no-cache`・`Content-Security-Policy: sandbox`・`ETag`・`Last-Modified`'
           - name: test_send_file_when_missing
             case: 正常
             summary: 解決できなければ 404
@@ -830,6 +830,12 @@ classes:
             condition: '`FILE_WRITE_CHUNK` を 4 にし、12 バイトのファイルの計画（`plan_file`）で `_file_chunks` の最初の片を受けた後、ファイルの後ろの 8 バイトを書き換えてから残りを受ける'
             mock: '`FILE_WRITE_CHUNK`（monkeypatch）'
             expected: 最初の片が元の 4 バイトで、残りの片が書き換えた後の中身（全体を先に読み込んでいない）
+          - name: test_send_file_when_conditional
+            case: 正常
+            summary: 検証の値とバージョンを要求から取り出して応答する
+            condition: 同じワークスペースで、`HEAD /w/{ID}/files/clip.mp4` の応答の `ETag` を取り、`If-None-Match` にその値を付けた GET と、`?v={パーセントエンコードした ETag}` を付けた GET を送る
+            mock: なし（`TestClient`）
+            expected: '`HEAD` は 200・本文が空・`Content-Length` が 1000。`If-None-Match` の GET は 304・本文が空。`?v=` の GET は 200・`Cache-Control: public, max-age=31536000, immutable`'
       - name: _stream
         title: 書き換えの通知の応答
         kind: メソッド
@@ -2766,6 +2772,7 @@ notes:
     | 隔てた起動の判定 | 既存を使用する | 『startup.py』の `is_isolated` を`server.py` が呼び、`load_external_access` の `skip_hooks` で指定する（`serve.py` は `startup` を import しない） |
     | `ExternalAccess.skip_hooks`・`load_external_access` の `skip_hooks` | 既存を広げる | フックを呼ぶかは外から見る設定と同じ知識 |
     | `_hook_command` | 別に新規作成する | フックを呼ぶ 4 か所（`start` の 2 か所・`stop_workspace`・`stop_all`）の同じ判定と記録を 1 か所にまとめる。既存の `run_hook` は子プロセスを起動する関数で、呼ばない判定は持たない |
+  再利用と新規作成の判定（ファイルの検証の値）: 記録の取得の `If-None-Match` の比較（`_etag_matches`）は、ファイルの配信の条件付きの要求と同じ知識のため、『files_serve.py』の `etag_matches` に移し、このファイルはそれを import して使用する（`_etag_matches` は削除する）。振る舞いは変えない
 refs:
   - IF-652-1#
 visibility: internal

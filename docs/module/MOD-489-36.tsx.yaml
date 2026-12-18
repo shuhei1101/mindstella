@@ -6,9 +6,10 @@ components:
     title: 資料の画面
     kind: 画面
     usecase: 資料を読む
-    summary: 画面設計『資料.tsx』の要素と操作を描く。画面の領域をコンテナ（`@container`）にし、カード表示の列の数をビューポートではなく領域の幅で切り替える
+    summary: 画面設計『資料.tsx』と『外部.tsx』の要素と操作を、props の並べる範囲 `scope`（`"workspace" | "external"`。省くと `workspace`）で描き分ける。`workspace` は `external` を持たない資料を並べて配信元の列を出さず、`external` は `external` を持つ資料を並べ、配信元の列を出し、項目の追加を出さず、0 件の場合は一覧の代わりに `NO_EXTERNAL_TEXT` を出す（『一覧の画面』の `rowFilter`・`addable`・`emptyContent`・`tab` に指定する）。画面の領域をコンテナ（`@container`）にし、カード表示の列の数をビューポートではなく領域の幅で切り替える
     refs:
       - SCR-489-34#
+      - SCR-869-1#
     unit_tests:
       - name: test_docs_screen
         case: 正常
@@ -28,6 +29,18 @@ components:
         condition: 2 枚目のカードを押す
         mock: MSW・ルーターのメモリの履歴
         expected: '`useListOrderStore` の `orders` がカードの並びで、`history.state.fromList` が真'
+      - name: test_docs_screen_when_external
+        case: 正常
+        summary: 「外部」の範囲は外部の資料のみを配信元の列つきで並べる
+        condition: '資料 A-1 と `external`（`ext` / `develop`）を持つ A-2 の記録。`parametrize`: `scope` 省略で表 / `scope: "external"` で表'
+        mock: MSW
+        expected: A-1 のみ・配信元の列が無い・項目の追加がある / A-2 のみ・配信元の列に `ext / develop` の札・項目の追加が無い
+      - name: test_docs_screen_when_external_empty
+        case: 正常
+        summary: 外部の資料が 0 件なら無い理由と登録の方法を出す
+        condition: '資料 A-1 のみの記録で `scope: "external"`。`parametrize`: カード / 表'
+        mock: MSW
+        expected: どちらも「外部の資料はありません。…」を出し、カード・表の行を出さない
     container: frontend/src/features/docs/docs/docs-screen.tsx
 notes:
   単体テスト: 同じフォルダの `docs-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）

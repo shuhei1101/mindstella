@@ -1,6 +1,6 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
 import { ActionIcon, Button, VisuallyHidden } from "@mantine/core";
-import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
@@ -14,7 +14,7 @@ import type { Theme } from "@/shared/stores/theme-store";
 import classes from "./topbar.module.css";
 
 /** タブのバーの画面の識別子（URL の search params の `tab` と同じ値） */
-export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs";
+export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "external" | "terms" | "notes" | "logs";
 
 /** 開いている画面（ワークスペースの設定を含む） */
 type TopbarCurrent = TabKey | "settings";
@@ -544,14 +544,35 @@ const ThemeButton = ({ theme, onChange }: { theme: Theme; onChange: ((theme: The
   );
 };
 
-/** 画面を移るタブのバー */
-const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => (
-  <nav aria-label="項目の種類" className={classes.tabBar}>
-    {tabs.map((tab) => (
-      <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
-    ))}
-  </nav>
-);
+/** 画面を移るタブのバー。狭い幅ではバーの中で横にスクロールし、開いている画面のタブを見える位置へ寄せる */
+const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => {
+  const barRef = useRef<HTMLElement>(null);
+  // 開いている画面が変わったとき: そのタブがバーの外にあれば、バーの中だけを横にスクロールして見える位置へ移す（ページは縦に動かさない）
+  useLayoutEffect(() => {
+    const align = (): void => {
+      const bar = barRef.current;
+      const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (bar === null || bar === undefined || tab === null || tab === undefined) return;
+      // バーは position: relative のため、タブの offsetLeft はバーの左端からの位置
+      const left = tab.offsetLeft;
+      const right = left + tab.offsetWidth;
+      if (left < bar.scrollLeft) bar.scrollLeft = left;
+      else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
+    };
+    align();
+    // Web フォントを読み終えるとタブの幅が変わるため、読み終えた後に合わせ直す
+    let active = true;
+    void document.fonts?.ready.then(() => { if (active) align(); });
+    return () => { active = false; };
+  }, [current, tabs]);
+  return (
+    <nav ref={barRef} aria-label="項目の種類" className={classes.tabBar}>
+      {tabs.map((tab) => (
+        <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
+      ))}
+    </nav>
+  );
+};
 
 /** 幅で詰め方を切り替える条件を引数から求める */
 const fitOf = (props: TopbarProps): Fit => {

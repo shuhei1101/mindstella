@@ -5129,6 +5129,30 @@ files:
   tags:
   - topic:pr
   - pr:892
+- path: 906/README.md
+  name: 'PR #906 目次と概要'
+  description: 'PR #906「外部タブ・files/ の検証値・パネル幅の上限・設定画面の compact_docs と表・規約ページの本文・結合テストの fail を対応する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:906
+- path: 906/要件.mark.md
+  name: 'PR #906 要件'
+  description: 'PR #906「外部タブ・files/ の検証値・パネル幅の上限・設定画面の compact_docs と表・規約ページの本文・結合テストの fail を対応する」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:906
+- path: 906/プレビュー.mark.md
+  name: 'PR #906 プレビューの計画書'
+  description: 'PR #906「外部タブ・files/ の検証値・パネル幅の上限・設定画面の compact_docs と表・規約ページの本文・結合テストの fail を対応する」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:906
+- path: 906/サーバー.mark.md
+  name: 'PR #906 サーバーの計画書'
+  description: 'PR #906「外部タブ・files/ の検証値・パネル幅の上限・設定画面の compact_docs と表・規約ページの本文・結合テストの fail を対応する」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:906
 - path: 900/README.md
   name: 'PR #900 目次と概要'
   description: 'PR #900「常駐サーバー再起動後の画面 URL の 404 と、jsDelivr の上限による mdmark の取得失敗を修正する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'

@@ -75,7 +75,7 @@ functions:
       3. 状態の照合を 1 回する（`sessions.watch_crashes_once`）
          - `[INFO]` 起動時の照合で落ちたものを記録した（数）
          - `yaml.YAMLError`・`ValueError`（ID の一覧が読めない）を捕まえた場合、照合を飛ばして 4 へ進む
-           - `[ERROR]` ID の一覧が読めず状態の照合を飛ばした（理由）
+           - `[ERROR]` ID の一覧が読めず状態の照合を飛ばした（理由。traceback を付けない。例外はファイルの中身の誤りで、理由の文に位置があるため）
          - そのほかの `Exception`（`workspaces.yaml` を読めない `PermissionError` など）を捕まえた場合も、照合を飛ばして 4 へ進む
            - `[ERROR]` 状態の照合に失敗した（例外の種類・理由）
       4. 状態の ID の一覧の全ての ID を移し替え待ちにする（`state.read_ids` を `ctx.migration_gate.arm` へ指定する。インターフェース定義の制約「移し替えが済むまでの待ち」）
@@ -121,6 +121,12 @@ functions:
         condition: '`parametrize`: 一時フォルダの `workspaces.yaml` の `ids` が `[A, B]` / 同じ一覧で環境変数 `MINDSTELLA_ISOLATED` が `1` / `workspaces.yaml` が YAML として読めない / 同じ一覧で `sessions.watch_crashes_once` が `PermissionError` を送出する。`ctx.migration_gate` は上限を短くした `MigrationGate`。`sessions.watch_crashes_once` は、4 つ目の場合を除いて何もしない関数に差し替える'
         mock: '`sessions.watch_crashes_once`（monkeypatch）'
         expected: '`wait(A)`・`wait(B)` が 503 の `ApiError` になる / `wait(A)` がすぐ戻る / `wait(A)` がすぐ戻り、例外を送出しない / `wait(A)` が 503 の `ApiError` になる'
+      - name: test_reconcile_before_listen_when_ids_unreadable_log
+        case: 正常
+        summary: ID の一覧を読めない記録は traceback を付けずに 1 件
+        condition: '`workspaces.yaml` が `ids: [a, b`'
+        mock: '`rules.ensure_common_rules`（monkeypatch）'
+        expected: イベント名 `mindstella.startup.ids_unreadable` の `ERROR` の記録が 1 件で、`exc_info` を持たず、理由に `line 1, column 6` を含む
   - name: rebuild_ids_if_missing
     title: ID の一覧の再作成
     kind: 関数
@@ -320,6 +326,8 @@ functions:
       description: 配り始めた数。project-index に問い合わせられなければ `None`
     process: |-
       1. 状態の ID の一覧を読む（`state.read_ids`）
+         - `yaml.YAMLError`・`ValueError`（ID の一覧を読めない）を捕まえた場合、配り始めずに `None` を返却する（スレッドの外へ例外を送出しない）
+           - `[WARNING]` ID の一覧を読めず登録済みのワークスペースを配り始めなかった（イベント名 `mindstella.startup.serve_registered_skipped`、理由。traceback を付けない）
       2. project-index の端末の設定を 1 回問い合わせ、ID ごとに配信元の行を引いてフォルダを求める（`project_index.workspace_folder`。行が無い ID は飛ばす）
          - 問い合わせられない場合、`None` を返す
            - `[WARNING]` 登録済みのワークスペースを配り始められない（理由。`preview_url` で配れる案内）
@@ -375,6 +383,12 @@ functions:
         condition: '`parametrize`: project-index のポートを誰も待ち受けない空きポートにする / `migrate_registered` が想定していない `RuntimeError` を送出する。どちらも先に `ctx.migration_gate.arm([A, B])` を呼ぶ'
         mock: '`migrate_registered`（monkeypatch。2 つ目だけ）'
         expected: '`None` を返す / `RuntimeError` が伝わる。どちらも終えた後に `wait(A)`・`wait(B)` がすぐ戻る'
+      - name: test_serve_registered_when_ids_unreadable
+        case: 異常
+        summary: ID の一覧を読めなければ配らずに終え、例外を送出しない
+        condition: '状態のフォルダの `workspaces.yaml` を `ids: [a, b` にする'
+        mock: project-index（端末の設定を返す偽のサーバー）
+        expected: '`None` を返し、例外を送出しない。イベント名 `mindstella.startup.serve_registered_skipped` の `WARNING` の記録が 1 件で `exc_info` を持たない。終えた後に移し替え待ちが解けている'
   - name: start_serve_registered
     title: ID の一覧のワークスペースの配り始めを始める
     kind: 関数

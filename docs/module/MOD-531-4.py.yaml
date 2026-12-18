@@ -320,7 +320,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。残ったセッションを閉じてペインを作る前に `prepare_system_prompt` で重ねたシステムプロンプトを保存してハッシュを求め（`ApiError` はそのまま送出し、`session.json` を作らない）、ファイルのパスを `build_command` の `system_prompt_file` に指定する。既存の `session.json` から `resume_id_for`（今回のハッシュを指定する）で引き継ぐ会話を決め、準備ができたら `session.json` の `system_prompt_hash` を今回のハッシュにする。依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
+    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ。ペインのコマンドは `wrap_exit_record` でシェルで包み、コマンドの終了コードをワークスペースの状態のフォルダの『state.py』の `PANE_EXIT_FILE` に書き出させ、ペインが終わった際はそのファイルの終了コードを tmux の終了コードより優先する（tmux 3.4 は、すぐ終わるコマンドの `#{pane_dead_status}` を負荷の下で空のまま残すことがあるため。#883。起動する前に前回のファイルを削除する。ファイルの値が 128 を超える場合は、128 を引いた番号のシグナルで終わったものとして扱う）。tmux の終了コードのみを使用する場合（ファイルが無い）は、次のとおりとする（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。残ったセッションを閉じてペインを作る前に `prepare_system_prompt` で重ねたシステムプロンプトを保存してハッシュを求め（`ApiError` はそのまま送出し、`session.json` を作らない）、ファイルのパスを `build_command` の `system_prompt_file` に指定する。既存の `session.json` から `resume_id_for`（今回のハッシュを指定する）で引き継ぐ会話を決め、準備ができたら `session.json` の `system_prompt_hash` を今回のハッシュにする。依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
     description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`
     side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて `session.json` を削除する
     args:
@@ -461,6 +461,12 @@ functions:
         condition: '`state.write_system_prompt` が `OSError` を送出する'
         mock: '`TmuxRunner`・`state.write_system_prompt`'
         expected: '`ApiError`（502、`stage: system_prompt`、`detail` にパス）。`TmuxRunner` が `new-session` を受けておらず、`session.json` が無い'
+      - name: test_create_session_launch_exit_recorded
+        case: 異常
+        summary: tmux の終了コードが空のままでも、書き出した終了コードで分ける
+        condition: 'ペインの状態がずっと `1::` で、`state.PANE_EXIT_FILE` が `parametrize`: `125` / `1` / `137`。`respawn-pane` の前に前回の `PANE_EXIT_FILE`（`0`）を置く'
+        mock: tmux・時計
+        expected: 503 `account` / 502 `launch` で本文に `終了コード 1` / 502 `launch` で本文に `シグナル 9`。どれも時計が進まない。`respawn-pane` のコマンドが `sh -c` で始まり、前回のファイルは `respawn-pane` の前に削除されている
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数
@@ -1563,6 +1569,34 @@ functions:
         condition: '`parametrize`: `summary` が空 / `config.yaml` が無い / YAML として壊れている'
         mock: なし（一時フォルダ）
         expected: どれもフォルダの名前
+  - name: wrap_exit_record
+    title: 終了コードを書き出すシェルでの包み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: "`[\"sh\", \"-c\", '\"$@\"; code=$?; printf \"%s\\n\" \"$code\" > \"$0\"; exit \"$code\"', str(exit_file), *command]` を返却する。シェルはコマンドを子として動かし、終わったら終了コード（シグナルで終わった場合は 128 + 番号）をファイルに書いてから同じ終了コードで終わる。ペインの端末が閉じるのはシェルが終わった後のため、ペインが終わったと分かった時点でファイルは書き終わっている"
+    args:
+      - name: command
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`build_command` のコマンド'
+      - name: exit_file
+        type: Path
+        required: true
+        passing: positional
+        description: 終了コードを書き出すファイル
+    returns:
+      type: list[str]
+      description: '`respawn-pane` に指定するコマンド'
+    unit_tests:
+      - name: test_wrap_exit_record
+        case: 正常
+        summary: 包んだコマンドが終了コードを書き出し、同じ終了コードで終わる
+        condition: '`parametrize`: `["sh", "-c", "exit 125"]` / `["sh", "-c", "kill -9 $$"]` / 空白を含む引数を出力する `["printf", "%s", "a b"]` を包んで `subprocess.run` で動かす'
+        mock: なし（一時ディレクトリ）
+        expected: 終了コード 125・ファイル `125` / 137・`137` / 0・`0` で標準出力が `a b`
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの
@@ -1602,6 +1636,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `wrap_exit_record` | exit・終了コード・wrap・包む・sh -c | このファイルの `build_command`（ペインのコマンドを組み立てる）・『serve.py』のフックの終了コードの記録 | 別に新規作成する。`build_command` は起動するコマンドの引数を決め、こちらはどのコマンドでも包む同じ処理で、広げると包むかどうかの分岐用の引数が増える（q5 が YES）。フックの終了コードは別のプロセスの結果で意味が違う。ファイル名は状態のフォルダのファイル名の知識のため、『state.py』の `SYSTEM_PROMPT_FILE` などと同じ場所に `PANE_EXIT_FILE` として配置する（q3 が YES） |
     | `ACCOUNT_SWITCH_STAGE` | account_switch・stage・段階 | `last_error` の `account`・`launch`・`launch_options` の段階（文字列のまま） | 同じ役割の定数が無いため、別に新規作成する。画面も接頭辞で判定するため定数にする |
     | `BASE_SYSTEM_PROMPT_FILE` | system_prompt・システムプロンプト・prompts・PROMPT_FILE | 『再開の状況』の `resume.PROMPT_FILE`（SessionStart の注入文） | 指すファイルと意味が違うため、別に新規作成する |
     | `compose_system_prompt` | render・描く・prompt・重ねる・Jinja2 | 『再開の状況』の `resume.render_context`（プロンプトファイルを描く） | 土台を描く処理は既存を使用し（`prompt_file` を指定できる）、追加のファイルを重ねる処理だけを新規作成する |

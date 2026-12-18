@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import state
+import yaml
 from fakes import fake_like
 from state import LaunchOptions, SessionState
 
@@ -55,6 +56,28 @@ def test_read_ids(tmp_path: Path) -> None:
     assert state.read_ids(tmp_path) == []
     (tmp_path / state.IDS_FILE).write_text("ids:\n  - a\n  - b\n", encoding="utf-8")
     assert state.read_ids(tmp_path) == ["a", "b"]
+
+
+@pytest.mark.parametrize(
+    ("text", "error"),
+    [
+        pytest.param("ids: [a, b\n", yaml.YAMLError, id="broken_yaml"),
+        pytest.param("ids: a\n", ValueError, id="not_list"),
+    ],
+)
+def test_read_ids_when_unreadable(text: str, error: type[Exception], tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """読めない一覧は traceback を付けずに記録して送出する（異常系）。"""
+    # 準備
+    (tmp_path / state.IDS_FILE).write_text(text, encoding="utf-8")
+    caplog.set_level(logging.ERROR, logger="mindstella.state")
+    # 実行
+    with pytest.raises(error):
+        state.read_ids(tmp_path)
+    # 検証
+    records = [record for record in caplog.records if record.getMessage() == "mindstella.state.read_failed"]
+    assert len(records) == 1
+    assert records[0].levelno == logging.ERROR
+    assert records[0].exc_info is None
 
 
 def _write_ids_text(text: str) -> Callable[[Path], None]:

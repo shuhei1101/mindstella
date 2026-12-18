@@ -20,7 +20,13 @@ const VIEWS = [
 
 const NO_VALUE_MARK = "—";
 
-const docColumns = (index: RecordIndex): TableColumn[] => {
+/** 資料の画面に並べる範囲。`workspace` はワークスペースで作った資料、`external` は外部の資料 */
+type DocsScope = "workspace" | "external";
+
+/** 範囲に並べる資料か */
+const inScope = (scope: DocsScope) => (item: Item): boolean => ("external" in item && item["external"] !== undefined) === (scope === "external");
+
+const docColumns = (scope: DocsScope) => (index: RecordIndex): TableColumn[] => {
   const common = commonColumns();
   const externalDocs = index.data.external_docs;
   const formatOf = (row: Record<string, unknown>) => docFormatOf(row as Item, externalDocs?.[String(row["id"])]);
@@ -43,7 +49,8 @@ const docColumns = (index: RecordIndex): TableColumn[] => {
         return format === null ? <span className={classes.none}>{NO_VALUE_MARK}</span> : <BodyFormatBadge format={format} />;
       },
     },
-    {
+    // 配信元の列は、外部の資料を並べる「外部」タブの表のみに出す
+    ...(scope === "external" ? [{
       key: "external",
       label: "配信元",
       filterable: true,
@@ -55,22 +62,33 @@ const docColumns = (index: RecordIndex): TableColumn[] => {
         const external = row["external"] as ExternalDoc | undefined;
         return external === undefined ? <span className={classes.none}>{NO_VALUE_MARK}</span> : <ExternalDocBadge external={external} />;
       },
-    },
+    } satisfies TableColumn] : []),
     common.tags,
     common.created,
     common.updated,
   ];
 };
 
-type DocsScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
+type DocsScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void; scope?: DocsScope };
 
-export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => {
-  const externalDocs: Record<string, ExternalDocState> | undefined = useRecords().index?.data.external_docs;
+/** 外部の資料が 1 件も無い「外部」タブの文言 */
+const NO_EXTERNAL_TEXT = "外部の資料はありません。MindStella のセッションに、ほかのリポジトリの文書を資料として登録するよう依頼すると、ここに並びます。";
+
+export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: DocsScreenProps) => {
+  const { index } = useRecords();
+  const externalDocs: Record<string, ExternalDocState> | undefined = index?.data.external_docs;
   return (
   <ListScreen
     kind="docs"
+    // 「外部」タブは絞り込みの条件・スクロール位置を資料のタブと分けて持つ
+    tab={scope === "external" ? "external" : "docs"}
     views={[...VIEWS]}
-    columnsOf={docColumns}
+    columnsOf={docColumns(scope)}
+    rowFilter={inScope(scope)}
+    // 外部の資料は MindStella のセッションが登録する。「外部」タブには項目の追加のボタンを出さない
+    addable={scope === "workspace"}
+    // 「外部」タブで外部の資料が 1 件も無い: 表示形式によらず、一覧の代わりに無い理由と登録の方法を出す
+    {...(scope === "external" ? { emptyContent: <p className={classes.empty}>{NO_EXTERNAL_TEXT}</p> } : {})}
     drawerOpen={drawerOpen}
     onCloseDrawer={onCloseDrawer}
     content={({ view, lookup, shown, sort, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, favorites, favoritesFirst, onToggleFavorite, favoritesDisabled }) => {

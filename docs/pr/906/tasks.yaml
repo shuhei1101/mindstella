@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリへの変更のため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更が及ぶ設計書は全て実在するため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でないため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: HTTP の条件付き要求・既存の画面の部品の組み替えで、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 画面一覧・画面遷移
+    status: done
+    note: 「外部」タブの追加と、全体の検索・一覧で場所を表示するからの移り先（#869）
+    updated_by: planner
+    updated_at: '2026-12-18T08:22:38.482382+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-40・SC-813-1・SC-489-48（#869）、SC-489-28（#886・#898）、SC-587-1（#874）、SC-489-5・SC-489-46（#875）
+    updated_by: planner
+    updated_at: '2026-12-18T08:28:42.238863+00:00'
+  - process: モック作成
+    status: done
+    note: 外部タブ（#869）と設定の画面の compact_docs の欄（#886）
+    updated_by: planner
+    updated_at: '2026-12-18T09:38:21.511147+00:00'
+  - process: データ設計
+    status: skipped
+    reason: compact_docs のキーは ER-489-1 に既にあり、docs.yaml の行の持ち方も変えない。ER-531-1 への `workspaces/{ID}/pane-exit` の追加（#883）は、モジュール構成設計の修正として行った
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: 'IF-587-1（#874）・IF-489-70（#869）を修正。IF-489-51・IF-489-30・IF-489-31 は compact_docs を既に扱う（設定の更新のキーを受ける）ため変えない。IF-531-2 は #883 の原因を実装の工程で特定し、振る舞いが変わる場合に合わせる'
+    updated_by: planner
+    updated_at: '2026-12-18T09:42:15.106064+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーのツールを追加・変更しない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T08:04:44.046109+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-20（#869）・CMP-713-1（#875）を修正。CMP-813-1 は「外部」タブのカード・表の配信元の列でも同じ札を出すため変えない
+    updated_by: planner
+    updated_at: '2026-12-18T09:51:09.477048+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-869-1（外部。新規）・SCR-489-34（#869）、SCR-489-28（#886・#898）、SCR-489-2・SCR-489-32（#875）。論点 2 は A で決定
+    updated_by: planner
+    updated_at: '2026-12-18T09:59:29.786385+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: '#875 は上限を残す余白から決める案 B、#869 は絞り込み・スクロール位置を画面（tab）ごとに分け、列の表示は種類で共有、#874 は HEAD の ETag で URL にバージョンを付ける、#904 は記録の出力と配り始めのスレッドを修正、#883 はペインのコマンドの終了コードをファイルへ書き出す作りに変更。#881（テストの補助関数）・#887（配信の設定）はモジュール構成を持たない'
+    updated_by: planner
+    updated_at: '2026-12-18T10:35:13.643756+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide/プレビューを見る.mark.md・docs/guide/セットアップ手順-毎回守らせる決まりを書く.md。project-index.yaml（#887）は案 C に決まり、shuhei1101/knowledge#706 の対応待ちでスコープ外へ移した
+    updated_by: planner
+    updated_at: '2026-12-18T12:51:41.554409+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: Red のログ docs/pr/906/テスト結果/20261218220352_96d30f9c_単体テスト.log。モック作成で入った振る舞いのテストは実装の前から pass
+    updated_by: planner
+    updated_at: '2026-12-18T13:06:03.181766+00:00'
+  - process: 実装
+    status: done
+    note: d86a6356・cb49b5dc。#881（音声入力の結合テストの補助関数）は結合テスト作成で扱う
+    updated_by: planner
+    updated_at: '2026-12-18T13:26:11.130716+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: TL-3 82 passed、TL-4 1765 passed（並列の負荷での時間切れ 1 件は単独で pass。スコープ外に記録）。docs/pr/906/テスト結果/20261218235402_6b7fbac9_結合テスト.log
+    updated_by: planner
+    updated_at: '2026-12-18T14:54:27.277300+00:00'

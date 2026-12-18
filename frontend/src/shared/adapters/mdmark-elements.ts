@@ -116,9 +116,24 @@ export type MdmarkTableColumn = {
   title: string;
   /** `false` で並べ替えない */
   sortable?: boolean | undefined;
-  /** セルの中身を返却する関数 */
-  render?: ((value: unknown, row: MdmarkTableRow) => Node) | undefined;
+  /** 列の幅（`min`・`max` の単位は em）。セルに入力欄やボタンを描く列は、中身が収まる幅を指定する */
+  width?: { mode?: "auto" | "wrap" | "nowrap"; min?: number; max?: number } | undefined;
+  /** セルの中身を返却する関数。`cellRenderer` で作る */
+  render?: MdmarkCellRender | undefined;
 };
+
+/** `<mdmark-table>` が `render` に指定する引数（v0.15.0 までは `(値, 行)`、それより後は `{ value, row }`） */
+type MdmarkCellArgs = { value: unknown; row: MdmarkTableRow };
+
+/** `<mdmark-table>` が呼ぶセルの描き方。ワークスペースは mdmark のバージョンを固定できるため、どちらの呼ばれ方も受ける */
+export type MdmarkCellRender = (args: unknown, legacyRow?: MdmarkTableRow) => Node;
+
+/** 行からセルの中身を描く関数を、`<mdmark-table>` の `render` にする */
+export const cellRenderer =
+  (draw: (row: MdmarkTableRow) => Node): MdmarkCellRender =>
+  (args, legacyRow) =>
+    // 2 つ目の引数がある: `(値, 行)` で呼ぶ版。無い: `{ value, row }` で呼ぶ版
+    draw(legacyRow ?? (args as MdmarkCellArgs).row);
 
 /** `<mdmark-table>` に指定するプロパティ */
 export type MdmarkTableAttributes = {
