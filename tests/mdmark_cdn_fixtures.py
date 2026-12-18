@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 from integration.server.transcriber_helpers import override_sitecustomize
-from playwright.sync_api import Route
+from playwright.sync_api import Browser, BrowserContext, Route
 
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"
@@ -182,11 +182,22 @@ def fake_mdmark_cdn() -> Iterator[FakeMdmarkCdn]:
 
 
 @pytest.fixture(autouse=True)
-def route_mdmark_to_fake(request: pytest.FixtureRequest) -> None:
-    """ブラウザを開くテストで、画面が読み込む mdmark の要求を偽のサーバーの中身で返却する。"""
+def route_mdmark_to_fake(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """ブラウザを開くテストで、画面が読み込む mdmark の要求を偽のサーバーの中身で返却する。
+
+    テストの間はブラウザの `new_context` を包み、`page` の context とテストが作る context（タッチの端末など）の全てに `route` を付ける。
+    """
     # ブラウザを開かないテスト: 何もしない
-    if "page" not in request.fixturenames:
+    if not {"page", "context", "browser"} & set(request.fixturenames):
         return
     cdn: FakeMdmarkCdn = request.getfixturevalue("fake_mdmark_cdn")
-    page = request.getfixturevalue("page")
-    page.context.route(BROWSER_MDMARK_PATTERN, cdn.fulfill)
+    browser: Browser = request.getfixturevalue("browser")
+    new_context = browser.new_context
+
+    def _new_context(**kwargs: object) -> BrowserContext:
+        """context を作り、mdmark の要求を偽のサーバーへ回す route を付けて返却する。"""
+        context = new_context(**kwargs)  # pyright: ignore[reportArgumentType] new_context のキーワード引数をそのまま引き渡す
+        context.route(BROWSER_MDMARK_PATTERN, cdn.fulfill)
+        return context
+
+    monkeypatch.setattr(browser, "new_context", _new_context)
