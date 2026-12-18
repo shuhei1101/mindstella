@@ -166,8 +166,11 @@ data_models:
         type: boolean | undefined
         description: '`false` で並べ替えない'
       - name: render
-        type: '((value: unknown, row: MdmarkTableRow) => Node) | undefined'
-        description: セルの中身を返却する関数
+        type: 'MdmarkCellRender | undefined'
+        description: セルの中身を返却する関数。`cellRenderer` で作る
+      - name: width
+        type: '{ mode?: "auto" | "wrap" | "nowrap"; min?: number; max?: number } | undefined'
+        description: 列の幅（`min`・`max` の単位は em）。セルに入力欄やボタンを描く列は、中身が収まる幅を指定する
   - name: MdmarkTableRow
     title: 表の行のデータ
     container: frontend/src/shared/adapters/mdmark-elements.ts
@@ -228,6 +231,11 @@ data_models:
       - name: suffix
         type: string
         description: 選んだ文字の直後の文字
+  - name: MdmarkCellRender
+    title: 表のセルの描き方
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: 関数型
+    summary: '`(args: unknown, legacyRow?: MdmarkTableRow) => Node`。`<mdmark-table>` が列の `render` を呼ぶ引数は、v0.15.0 までは `(値, 行)`、それより後は `{ value, row }` のため、どちらの呼ばれ方も受ける型にする（ワークスペースは mdmark のバージョンを固定できるため）'
 notes:
   JSX の要素: '`declare module "react"` の `JSX.IntrinsicElements` に、`mdmark-view`・`mdmark-comments`・`mdmark-map`・`mdmark-table` を各属性の型に `ref`・`className`・`style`・`key` を加えた型で加える'
   型の出どころ: mdmark は配信の URL から実行時に読み込み、npm の依存に無いため、mindstella が指定するプロパティとイベントだけを mdmark の『API』の「部品をカスタム要素で描く」の型に合わせて記載する
@@ -249,3 +257,27 @@ constants:
     container: frontend/src/shared/adapters/mdmark-elements.ts
     summary: '`<mdmark-comments>` の `selectionActions` に指定する検索のボタン。文言とアイコンは部品設計『選んだ箇所のコメントの起点』の検索のボタンと同じ'
     value: '{ id: "search", label: "選んだ文字列で検索", icon: "search" }'
+functions:
+  - name: cellRenderer
+    title: 行からセルを描く関数の作成
+    kind: 関数
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    usecase: 画面で項目を編集して保存する
+    scope: public
+    summary: '`cellRenderer(draw)`。`(args, legacyRow) => draw(legacyRow ?? args.row)` を返却する（2 つ目の引数があれば `(値, 行)` の呼ばれ方、無ければ `{ value, row }` の呼ばれ方として行を取り出す）。呼ばれ方を取り違えると行が `undefined` になって描画が途中で止まる（#898）'
+    args:
+      - name: draw
+        type: '(row: MdmarkTableRow) => Node'
+        required: true
+        passing: positional
+        description: 行からセルの中身を作る関数
+    returns:
+      type: MdmarkCellRender
+      description: 列の `render` に指定する関数
+    unit_tests:
+      - name: test_cell_renderer
+        case: 正常
+        summary: どちらの呼ばれ方でも行を渡す
+        condition: '`parametrize`: `render("a", row)` / `render({ value: "a", row })`'
+        mock: なし
+        expected: どちらも `draw` が `row` で 1 回呼ばれ、その戻り値を返却する
