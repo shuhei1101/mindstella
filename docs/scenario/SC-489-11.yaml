@@ -120,10 +120,10 @@ scenarios:
   - name: 正常シナリオ（設定したバージョンの mdmark で map の図を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（mdmark は、npm registry と jsDelivr の npm を mdmark の develop の配布物を設定したタグのバージョンで配る偽のサーバーから取る。ほかの描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませ、画面が読み込む mdmark のバージョンと、map の種類 `llm`（札とアイコン）を設定したワークスペース
-        notes: バージョンは map を持つタグ
+        notes: バージョンは受け付けるタグ（`v0.15.0` より後）の `v0.16.0`
       - name: 記録
         description: 本文の Markdown に map の図（種類 `llm` のノード）を 1 つ持つ資料 A-1
       - name: 書き出す先

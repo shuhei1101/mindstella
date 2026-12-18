@@ -260,10 +260,10 @@ scenarios:
   - name: 正常シナリオ（設定したバージョンの mdmark と map の種類で描く）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを立て、プレビューの URL を取得して実際のブラウザで開く（mdmark は jsDelivr の npm から取る）
+        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを立て、プレビューの URL を取得して実際のブラウザで開く。npm registry と jsDelivr の npm は、mdmark の develop の配布物を設定したタグのバージョンで配る偽のサーバーにする
       - name: 作成済みのワークスペース
         description: 画面が読み込む mdmark のバージョンと、map の種類 `llm`（札とアイコン）を設定し、本文の Markdown に map の図（種類 `llm` のノード）を 1 つ持つ資料 A-1 を持つ
-        notes: バージョンは map を持つタグ
+        notes: バージョンは受け付けるタグ（`v0.15.0` より後）の `v0.16.0`
     flow: |-
       ```mermaid
       sequenceDiagram
