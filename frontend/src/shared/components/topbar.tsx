@@ -608,7 +608,8 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
         <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
       ))}
       {hidden.length === 0 ? null : (
-        <Menu position="bottom-end" withinPortal>
+        // メニューボタンのパターンはフォーカスの閉じ込めを求めない（Esc と外側の押下で閉じる）。閉じ込めの受け皿を menu の中に置かない
+        <Menu position="bottom-end" withinPortal trapFocus={false}>
           <Menu.Target>
             <button type="button" className={classes.tabMore} data-active={hiddenCurrent ? "" : undefined} aria-label={`その他の画面（${String(hidden.length)} 件）`}>
               <Icon name="more" />

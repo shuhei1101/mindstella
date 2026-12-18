@@ -157,6 +157,16 @@ export const ExternalDocEmpty: Story = {
   },
 };
 
+/** 「外部」タブを表で開き、外部の資料が 0 件。表の空の行の代わりに、無い理由と登録の方法を出す */
+export const ExternalDocEmptyTable: Story = {
+  beforeEach: prepare(DOCS, { favorites: ["A-1"] }),
+  args: { path: "/?tab=external&view=table", screen: ExternalScreen },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/外部の資料はありません。/)).toBeVisible();
+  },
+};
+
 /** HTML の外部の資料 A-4 の「外部」タブのカード。形式の札は `external.path` の拡張子から `HTML` にする */
 export const ExternalDocHtml: Story = { beforeEach: prepare(HTML_EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=external&sort=id", screen: ExternalScreen } };
 

@@ -275,6 +275,8 @@ export const ICONS = {
       <rect x="4" y="4" width="16" height="16" rx="3"/>
     </>
   ),
+  up: <path d="m6 15 6-6 6 6" />,
+  down: <path d="m6 9 6 6 6-6" />,
   more: (
     <>
       <circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>

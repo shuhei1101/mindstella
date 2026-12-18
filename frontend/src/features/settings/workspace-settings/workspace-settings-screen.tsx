@@ -8,7 +8,7 @@ import { SessionAccountField } from "@/features/settings/workspace-settings/comp
 import { HistoryLimitSchema } from "@/features/settings/workspace-settings/form";
 import { useSessionAccount } from "@/features/settings/workspace-settings/use-session-account";
 import { useLibrary } from "@/shared/adapters/libraries";
-import type { MdmarkTableColumn, MdmarkTableRow } from "@/shared/adapters/mdmark-elements";
+import { cellRenderer, type MdmarkTableColumn, type MdmarkTableRow } from "@/shared/adapters/mdmark-elements";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { pendingMarkOf, SETTINGS_TARGET } from "@/shared/core/edits";
@@ -73,8 +73,8 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
     return host;
   };
   const tableColumns: MdmarkTableColumn[] = [
-    ...columns.map((column) => ({ key: column.key, title: column.title, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${column.key}`) })),
-    { key: REMOVE_COLUMN, title: "操作", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${REMOVE_COLUMN}`) },
+    ...columns.map((column) => ({ key: column.key, title: column.title, render: cellRenderer((row) => hostOf(`${row.key}:${column.key}`)) })),
+    { key: REMOVE_COLUMN, title: "操作", sortable: false, render: cellRenderer((row) => hostOf(`${row.key}:${REMOVE_COLUMN}`)) },
   ];
   const tableRows: MdmarkTableRow[] = rows.map((row, at) => ({ key: String(at), values: Object.fromEntries(columns.map((column) => [column.key, row[column.key] ?? ""])) }));
   if (status === "failed") return <p className={classes.text}>mdmark を読み込めないため、関連する場所を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
@@ -120,7 +120,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
   );
 };
 
-/** 圧縮の後に注入する文書（パスの並び）。関連する場所と同じ `<mdmark-table>` の表で、行ごとにパスの入力欄・上下へ移動・削除のボタンを描く */
+/** 圧縮の後に注入する文書（パスの並び）。関連する場所と同じ `<mdmark-table>` の表で、行ごとにパスの入力欄・上へ移動・下へ移動・削除のボタンを描く */
 const PathListField = ({ settingKey, label, paths, commit }: { settingKey: string; label: string; paths: string[]; commit: Commit }) => {
   const { status } = useLibrary("mdmark");
   const [hosts] = useState(() => new Map<string, HTMLElement>());
@@ -137,8 +137,8 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
   const shown = [...paths, ...Array.from({ length: drafts }, () => "")];
   const tableColumns: MdmarkTableColumn[] = [
     // 並びの順に注入するため、見出しで並べ替えさせない
-    { key: "path", title: "パス", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:path`) },
-    { key: REMOVE_COLUMN, title: "操作", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${REMOVE_COLUMN}`) },
+    { key: "path", title: "パス", sortable: false, render: cellRenderer((row) => hostOf(`${row.key}:path`)) },
+    { key: REMOVE_COLUMN, title: "操作", sortable: false, render: cellRenderer((row) => hostOf(`${row.key}:${REMOVE_COLUMN}`)) },
   ];
   const tableRows: MdmarkTableRow[] = shown.map((path, at) => ({ key: String(at), values: { path } }));
   /** 並びを溜める。前後の空白を除き、空のパスは含めない */
@@ -186,7 +186,10 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
           createPortal(
             <span className={classes.rowActions}>
               <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
-                <Icon name="updown" />
+                <Icon name="up" />
+              </ActionIcon>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
+                <Icon name="down" />
               </ActionIcon>
               <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
                 <Icon name="trash" />

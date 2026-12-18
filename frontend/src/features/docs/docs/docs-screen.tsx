@@ -77,8 +77,6 @@ const NO_EXTERNAL_TEXT = "外部の資料はありません。MindStella のセ�
 export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: DocsScreenProps) => {
   const { index } = useRecords();
   const externalDocs: Record<string, ExternalDocState> | undefined = index?.data.external_docs;
-  // 「外部」タブで外部の資料が 1 件も無い: 一覧の代わりに、無い理由と登録の方法を出す
-  const noExternal = scope === "external" && index !== null && !index.data.docs.some(inScope("external"));
   return (
   <ListScreen
     kind="docs"
@@ -87,10 +85,11 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: D
     rowFilter={inScope(scope)}
     // 外部の資料は MindStella のセッションが登録する。「外部」タブには項目の追加のボタンを出さない
     addable={scope === "workspace"}
+    // 「外部」タブで外部の資料が 1 件も無い: 表示形式によらず、一覧の代わりに無い理由と登録の方法を出す
+    {...(scope === "external" ? { emptyContent: <p className={classes.empty}>{NO_EXTERNAL_TEXT}</p> } : {})}
     drawerOpen={drawerOpen}
     onCloseDrawer={onCloseDrawer}
     content={({ view, lookup, shown, sort, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, favorites, favoritesFirst, onToggleFavorite, favoritesDisabled }) => {
-      if (noExternal) return <p className={classes.empty}>{NO_EXTERNAL_TEXT}</p>;
       if (view === "board") {
         return (
           <Board

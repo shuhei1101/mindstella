@@ -91,7 +91,12 @@ type ListScreenProps = {
   rowFilter?: (item: Item) => boolean;
   /** 項目の追加のボタンを出すか（省くと出す） */
   addable?: boolean;
+  /** 並べる項目が 1 件も無いときに、表示形式によらず一覧の代わりに出す中身（省くと表示形式ごとの空の表示） */
+  emptyContent?: ReactNode;
 };
+
+/** 並べる項目が 1 件も無いときに一覧の代わりに出す中身（指定が無い・項目があるときは `null`） */
+const emptyOf = (emptyContent: ReactNode | undefined, count: number): ReactNode => (emptyContent !== undefined && count === 0 ? emptyContent : null);
 
 const asColumns = (columns: TableColumn[]): ListColumn<Row>[] => columns.map((column) => ({ key: column.key, label: column.label, get: column.get ?? ((row) => row[column.key]), ...(column.order === undefined ? {} : { order: column.order }) }));
 
@@ -208,7 +213,7 @@ const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: Scr
     </ActionIcon>
   );
 
-export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter, addable = true }: ListScreenProps) => {
+export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter, addable = true, emptyContent }: ListScreenProps) => {
   const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
   const { index } = useRecords();
   // 「変更」の条件に使用する未読のまとまり（配る書き出しでは条件を出さない）
@@ -348,7 +353,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       </div>
       {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
-      {view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled })}
+      {emptyOf(emptyContent, rows.length) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
       <PublishOrders orders={orders} />
       <ScrollToLocated root={listRef} kind={kind} id={search.id} signature={`${view}:${JSON.stringify(orders)}`} />
       <PublishCandidates groups={groups} apply={applyCandidate} />
