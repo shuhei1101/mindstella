@@ -15,7 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T05:00:12.502308+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
+    note: A（npm）・B（配布物ブランチ）とも成立。取得元の確定はユーザーへの確認事項で決める
+    updated_by: planner
+    updated_at: '2026-12-18T05:15:46.947844+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: 単一ユースケースの間の流れを変えない
