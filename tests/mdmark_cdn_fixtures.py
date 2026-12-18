@@ -2,7 +2,7 @@
 
 常駐サーバーは `sitecustomize` で mdmark_ref.py の 2 つの基点をこのサーバーへ向け、ブラウザは
 `https://cdn.jsdelivr.net/npm/mdmark@*/` への要求を Playwright の `route` でこのサーバーの中身から返却する。
-配布物の中身は、jsDelivr の GitHub の `MDMARK_DIST_TAG` のファイルを初めて要求された時に取得して保持する。
+配布物の中身は、GitHub の raw の `MDMARK_DIST_TAG` のファイルを初めて要求された時に取得して保持する。
 """
 
 from __future__ import annotations
@@ -27,11 +27,11 @@ FAKE_HOST = "127.0.0.1"
 # 偽の npm registry が mdmark の dist-tags.develop に返却する完全なバージョン
 FAKE_DEVELOP_VERSION = "0.15.0-develop.f303255"
 
-# 配る配布物を取得する mdmark の既存のタグ（jsDelivr の GitHub が配る）
+# 配る配布物を取得する mdmark の既存のタグ
 MDMARK_DIST_TAG = "v0.15.0"
 
-# 配布物を取得する URL の構造（{path} はパッケージの中のパス）
-UPSTREAM_URL = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@" + MDMARK_DIST_TAG + "/{path}"
+# 配布物を取得する URL の構造（{path} はパッケージの中のパス。GitHub の raw は大きさの上限を持たない）
+UPSTREAM_URL = "https://raw.githubusercontent.com/shuhei1101/mdmark/" + MDMARK_DIST_TAG + "/{path}"
 
 # 配布物を取得する 1 回の要求を待つ秒数
 UPSTREAM_TIMEOUT_SEC = 60
@@ -159,7 +159,7 @@ def content_type_of(path: str) -> str:
 
 
 def _fetch_upstream(package_path: str) -> bytes | None:
-    """jsDelivr の GitHub の MDMARK_DIST_TAG のファイルを取得する。404 は None。"""
+    """GitHub の raw の MDMARK_DIST_TAG のファイルを取得する。404 は None。"""
     url = UPSTREAM_URL.format(path=package_path)
     try:
         with urllib.request.urlopen(url, timeout=UPSTREAM_TIMEOUT_SEC) as response:
