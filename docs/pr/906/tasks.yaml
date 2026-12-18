@@ -30,8 +30,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T08:04:44.046109+00:00'
   - process: 画面一覧・画面遷移
-    status: todo
+    status: done
     note: 「外部」タブの追加と、全体の検索・一覧で場所を表示するからの移り先（#869）
+    updated_by: planner
+    updated_at: '2026-12-18T08:22:38.482382+00:00'
   - process: 単一ユースケース設計
     status: todo
     note: SC-489-40・SC-813-1・SC-489-48（#869）、SC-489-28（#886・#898）、SC-587-1（#874）、SC-489-5・SC-489-46（#875）
