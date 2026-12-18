@@ -55,11 +55,11 @@ type Commit = (key: string, value: unknown) => void;
 /** 削除のボタンの列のキー */
 const REMOVE_COLUMN = "remove";
 
-/** 圧縮の後に注入する文書の表の、パスの列の最小の幅（px）。`docs/` から始まる 1 段のパスの入力欄が収まる幅 */
-const PATH_COLUMN_MIN_WIDTH = 240;
+/** 圧縮の後に注入する文書の表の、パスの列の最小の幅（em）。`docs/` から始まる 1 段のパスの入力欄が収まる幅 */
+const PATH_COLUMN_MIN_WIDTH = 16;
 
-/** 圧縮の後に注入する文書の表の、操作の列の最小の幅（px）。上へ移動・下へ移動・削除の 3 つのボタンが 1 行に収まる幅 */
-const PATH_ACTIONS_MIN_WIDTH = 120;
+/** 圧縮の後に注入する文書の表の、操作の列の最小の幅（em）。上へ移動・下へ移動・削除の 3 つのボタンが 1 行に収まる幅 */
+const PATH_ACTIONS_MIN_WIDTH = 8;
 
 /** mdmark の表で、並べ替えのほかに除外する機能（`<mdmark-table>` が受け付ける機能の名前だけを指定する） */
 const TABLE_FEATURES_OFF = ["pin", "filter", "resize", "count", "columns", "reorder"] as const;
