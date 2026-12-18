@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit: 8be2073e
     thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4973223038
+  - topic: サーバーに届かないときの画面の文言
+    decision: 「起動スクリプトで再起動し、画面を再読み込みしてから追加（保存）してください。」の文言にする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 1fafb890
+    thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4973440969
