@@ -35,10 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T05:00:12.502308+00:00'
   - process: 単一ユースケース設計
-    status: todo
-    note: mdmark の npm の公開名が @shuhei_nishikawa/mdmark になったため、SC-489-12 の URL を直す
+    status: done
+    note: SC-489-12（変更）・SC-489-20・SC-489-47（追従）。npm の公開名 @shuhei_nishikawa/mdmark へ追従（d2360611）
     updated_by: planner
-    updated_at: '2026-12-18T13:04:33.655731+00:00'
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の構成・見た目を変えず、文言のみを変える
@@ -50,10 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T05:00:12.502308+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: mdmark の npm の公開名が @shuhei_nishikawa/mdmark になったため、IF-489-18・IF-489-51・IF-489-57・IF-489-70・API-900-1・LIB-489-13・ARCH-489-1 の URL とパスを直す
+    status: done
+    note: IF-489-18・IF-489-51・IF-489-57・IF-489-70・API-900-1・LIB-489-13・ARCH-489-1。npm の公開名 @shuhei_nishikawa/mdmark へ追従（d2360611）
     updated_by: planner
-    updated_at: '2026-12-18T13:04:33.655731+00:00'
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP ツール・エージェントを変えない
@@ -80,27 +80,27 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T05:46:41.073227+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-591-1・MOD-489-152・MOD-489-58 のパッケージ名と期待値を直す
+    status: done
+    note: MOD-591-1・MOD-489-152・MOD-489-169・MOD-605-1・MOD-489-177・MOD-489-58。npm の公開名 @shuhei_nishikawa/mdmark へ追従（d2360611）
     updated_by: planner
-    updated_at: '2026-12-18T13:04:33.655731+00:00'
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
   - process: ドキュメント修正
     status: done
     note: docs/guide/プレビューを見る.mark.md
     updated_by: planner
     updated_at: '2026-12-18T06:03:33.345681+00:00'
   - process: 単体テスト作成
-    status: todo
-    note: 公開名の変更に合わせて期待値を直す
+    status: done
+    note: test_mdmark_ref.py・test_builder.py・test_serve.py・test_startup.py・libraries.test.ts。公開名の期待値を修正（505bf4c1）
     updated_by: planner
-    updated_at: '2026-12-18T13:04:33.655731+00:00'
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
   - process: 実装
-    status: todo
-    note: mdmark_ref.py・builder.py・libraries.ts・.storybook-react/mdmark-ref.js のパッケージ名を直す
+    status: done
+    note: mdmark_ref.py・builder.py・serve.py・startup.py・server.py・libraries.ts・.storybook-react/mdmark-ref.js・画面の文言。公開名を修正（2e9e73c4）
     updated_by: planner
-    updated_at: '2026-12-18T13:04:33.655731+00:00'
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
   - process: 結合テスト作成
-    status: todo
-    note: 偽の配信元（tests/mdmark_cdn_fixtures.py）と URL のパターンを直す
+    status: done
+    note: test_preview_serve.py（新規 2 件）・test_records.py・test_export.py・test_spa_open.py。mdmark は偽の配信元（tests/mdmark_cdn_fixtures.py）。公開名を修正（505bf4c1）
     updated_by: planner
-    updated_at: '2026-12-18T13:04:33.655731+00:00'
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
