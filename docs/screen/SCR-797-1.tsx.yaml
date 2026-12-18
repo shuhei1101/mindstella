@@ -148,7 +148,7 @@ elements:
   - name: 破棄の確認
     kind: dialog
     position: 画面の中央（幕の上）
-    description: モジュール構成『confirm-dialog』の確認ダイアログ（`role="alertdialog"`）。Esc と取り消しのボタンで閉じて移動を止める。狭い幅でも左右に画面の余白を保つ
+    description: モジュール構成『confirm-dialog』の確認ダイアログ（`role="dialog"`・`aria-modal="true"`）。Esc と取り消しのボタンで閉じて移動を止める。狭い幅でも左右に画面の余白を保つ
     visible_when: 適用していない本文の入力があるまま、`rule` の無い URL へ移ろうとした（閉じる・別の項目を開く・戻る）
     close:
       outside_click: false

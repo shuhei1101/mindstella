@@ -132,7 +132,7 @@ export const CancelConfirm: Story = {
   args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] },
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "録音を取り消す" }));
-    await expect(await screen.findByRole("alertdialog", { name: "録音を取り消しますか" })).toBeVisible();
+    await expect(await screen.findByRole("dialog", { name: "録音を取り消しますか" })).toBeVisible();
   },
 };
 
@@ -144,7 +144,7 @@ export const RestoredDiscardConfirm: Story = {
   args: { target: "D-022", voice: "restored", elapsed: 42 },
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "残っている録音を破棄" }));
-    await expect(await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" })).toBeVisible();
+    await expect(await screen.findByRole("dialog", { name: "残っている録音を破棄しますか" })).toBeVisible();
   },
 };
 

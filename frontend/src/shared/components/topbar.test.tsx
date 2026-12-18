@@ -263,7 +263,7 @@ describe("Topbar", () => {
     expect(screen.queryByRole("button", { name: "閉じる" })).toBeNull();
     // 実行・検証: orphan の「破棄」→「録音を破棄」
     await userEvent.click(screen.getByRole("button", { name: "破棄" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" });
+    const dialog = await screen.findByRole("dialog", { name: "残っている録音を破棄しますか" });
     await userEvent.click(within(dialog).getByRole("button", { name: "録音を破棄" }));
     expect(onDiscardVoiceNotice).toHaveBeenCalledTimes(1);
     // 実行・検証: orphan-transcribing

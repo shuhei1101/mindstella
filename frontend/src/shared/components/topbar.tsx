@@ -1,4 +1,5 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
+import { ActionIcon, Button, VisuallyHidden } from "@mantine/core";
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
@@ -6,11 +7,11 @@ import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { SessionStatusBanner, type SessionStatus } from "@/shared/components/session-status-banner";
 import { Icon, type IconName } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
 import { formatElapsed } from "@/shared/core/voice";
-import { cn } from "@/shared/lib/cn";
 import type { Connection } from "@/shared/stores/connection-store";
 import type { Theme } from "@/shared/stores/theme-store";
+
+import classes from "./topbar.module.css";
 
 /** タブのバーの画面の識別子（URL の search params の `tab` と同じ値） */
 export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs";
@@ -145,18 +146,16 @@ const searchKey = (): string => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? "
 const Tip = ({ text, align = "end" }: { text: string; align?: "start" | "end" }) => (
   <span
     aria-hidden="true"
-    className={cn(
-      "absolute top-full z-40 hidden pt-1.5 group-hover/tip:block group-has-focus-visible/tip:block in-data-tipsoff:hidden!",
-      align === "start" ? "left-0" : "right-0",
-    )}
+    data-align={align}
+    className={classes.tip}
   >
-    <span className="block w-max max-w-64 rounded-control bg-foreground px-2 py-1 text-small font-normal text-background">{text}</span>
+    <span className={classes.tipText}>{text}</span>
   </span>
 );
 
 /** ボタンとツールチップを包む。ツールチップをボタンの外に配置し、ツールチップを押してもボタンが動かないようにする */
 const WithTip = ({ text, align, className, children }: { text: string; align?: "start" | "end"; className?: string; children: ReactNode }) => (
-  <span className={cn("group/tip relative inline-flex flex-none", className)}>
+  <span className={`${classes.withTip} ${className ?? ""}`}>
     {children}
     <Tip text={text} {...(align === undefined ? {} : { align })} />
   </span>
@@ -172,29 +171,6 @@ type Fit = {
   /** 更新のボタン・更新があります・音声入力中のどれかを出していて、狭い幅で詰める */
   crowded: boolean;
 };
-
-/** 表示の設定・絞り込み・保存待ち・コメントのボタンに共通のクラス */
-const panelButtonClass = (fit: Fit, open: boolean): string =>
-  cn(
-    "relative h-8 min-w-6 flex-none border border-topbar-line bg-transparent px-2.5 font-normal text-topbar-fg",
-    "hover:bg-topbar-hover hover:text-topbar-fg focus-visible:outline-mark-line",
-    "max-xl:px-2",
-    fit.offline && "max-2xl:px-2",
-    fit.crowded
-      ? "max-md:w-7 max-md:justify-center max-md:gap-0 max-md:px-0 max-xs:w-6"
-      : cn("max-sm:gap-1 max-sm:px-1.5", fit.wide && (fit.diff || fit.offline) && "max-sm:gap-0.5 max-sm:px-0.5", "max-xs:gap-0.5 max-xs:px-0.5"),
-    open && "border-topbar-fg-2 bg-topbar-hover",
-  );
-
-/** 詰める幅（721px 未満）で、件数の札をアイコンの右上に重ねる */
-const badgeFitClass = (fit: Fit): string =>
-  cn(fit.crowded && "max-md:absolute max-md:-top-1.5 max-md:-right-1.5 max-md:h-4 max-md:min-w-4 max-md:px-0.5 max-md:ring-2 max-md:ring-topbar-bg");
-
-/** マーカーだけのボタン（検索・変更履歴・ライト / ダーク）の狭い幅の詰め方 */
-const iconButtonFitClass = (fit: Fit): string =>
-  fit.crowded
-    ? "max-md:w-7 max-md:flex-none max-xs:w-6"
-    : cn(fit.wide && (fit.diff || fit.offline) && "max-sm:w-7 max-sm:flex-none", "max-xs:w-7 max-xs:flex-none", fit.offline && fit.diff && "max-xs:w-6.5");
 
 /** 画面を移るリンク。押したときは使用する側が移る */
 const TabLink = ({
@@ -217,17 +193,14 @@ const TabLink = ({
       data-tab={tab.key}
       aria-current={selected ? "page" : undefined}
       onClick={handleClick}
-      className={cn(
-        "relative flex h-11 items-center gap-2 border-b-2 border-transparent px-2.5 whitespace-nowrap text-muted-foreground no-underline hover:text-foreground",
-        selected && "border-mark font-semibold text-foreground",
-      )}
+      className={classes.tabLink}
     >
       <Icon name={tab.icon} />
       {tab.label}
-      {tab.count === undefined ? null : <span className="mono text-tab-count font-normal text-subtle-foreground">{tab.count}</span>}
+      {tab.count === undefined ? null : <span className={classes.tabCount}>{tab.count}</span>}
       {tab.marked === true ? (
-        <span className="absolute top-2.75 left-5.5 size-2 rounded-full bg-diff-changed ring-2 ring-card">
-          <span className="sr-only">新規・変更・削除した項目があります</span>
+        <span className={classes.tabMark}>
+          <VisuallyHidden>新規・変更・削除した項目があります</VisuallyHidden>
         </span>
       ) : null}
     </a>
@@ -235,7 +208,7 @@ const TabLink = ({
 };
 
 /** サーバーにつながらないときの表示。どの幅でもマーカーだけを出し、状態と読み込んだ日時は読み上げとツールチップに持つ */
-const ConnectionNotice = ({ fit, readAt }: { fit: Fit; readAt: string | null }) => {
+const ConnectionNotice = ({ readAt }: { readAt: string | null }) => {
   const readAtText = readAt === null ? null : formatJst(readAt);
   const text = readAtText === null ? "サーバーにつながりません" : `サーバーにつながりません（${readAtText} に読んだ記録）`;
   return (
@@ -245,17 +218,17 @@ const ConnectionNotice = ({ fit, readAt }: { fit: Fit; readAt: string | null }) 
       // 押せない表示だが、キーボードでもツールチップの状態と読み込んだ日時を確認されるようにフォーカスを受ける
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 状態の表示をツールチップで読み込むため
       tabIndex={0}
-      className={cn("relative inline-grid h-8 w-6 flex-none place-items-center rounded-control text-topbar-fg focus-visible:outline-2 focus-visible:outline-mark-line", !fit.crowded && "max-sm:w-4", iconButtonFitClass(fit))}
+      className={`${classes.connection} ${classes.iconFit}`}
     >
-      <Icon name="offline" className="text-topbar-danger max-2xs:size-4.5" />
-      <span className="sr-only">{text}</span>
+      <Icon name="offline" className={classes.offlineIcon} />
+      <VisuallyHidden>{text}</VisuallyHidden>
     </span>
     </WithTip>
   );
 };
 
 /** 更新のボタン。押すと書き換えの通知へ再接続して記録を読み込み直す。反映を保留している間は点を出す */
-const RefreshButton = ({ fit, stale, refreshing, onClick }: { fit: Fit; stale: boolean; refreshing: boolean; onClick: () => void }) => {
+const RefreshButton = ({ stale, refreshing, onClick }: { stale: boolean; refreshing: boolean; onClick: () => void }) => {
   const text = stale ? "更新があります。最新の記録を読み込む" : "最新の記録を読み込む";
   return (
     <WithTip text={text} align="start">
@@ -265,51 +238,20 @@ const RefreshButton = ({ fit, stale, refreshing, onClick }: { fit: Fit; stale: b
       aria-busy={refreshing}
       disabled={refreshing}
       onClick={onClick}
-      className={cn(
-        "relative inline-grid size-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg disabled:cursor-default",
-        iconButtonFitClass(fit),
-      )}
+      className={`${classes.iconButton} ${classes.iconFit}`}
     >
-      <Icon name={refreshing ? "spin" : "refresh"} className={cn(refreshing && "animate-spin")} />
-      {stale ? <span aria-hidden="true" className="absolute top-1 right-1 size-2 rounded-full bg-topbar-unread ring-2 ring-topbar-bg" /> : null}
+      <Icon name={refreshing ? "spin" : "refresh"} className={refreshing ? classes.spin : undefined} />
+      {stale ? <span aria-hidden="true" className={classes.staleDot} /> : null}
     </button>
     </WithTip>
   );
 };
 
-/** トップバーのバーのクラス（幅ごとの要素の間隔と左右の余白） */
-const headerClass = (fit: Fit): string =>
-  cn(
-    "relative z-30 flex h-13 items-center gap-4 bg-topbar-bg px-5 text-topbar-fg",
-    fit.diff && "max-xl:gap-2",
-    fit.offline && fit.diff && "max-2xl:gap-2",
-    fit.crowded
-      ? "max-md:gap-px max-md:px-1.5 max-xs:px-1 md:max-lg:gap-2"
-      : cn(
-          "sm:max-lg:gap-2",
-          fit.diff ? "max-sm:gap-2 max-sm:px-2.5" : "max-sm:gap-0.75 max-sm:px-2.5",
-          fit.wide && (fit.diff || fit.offline) && "max-sm:gap-px max-sm:px-2",
-          "max-xs:gap-px max-xs:px-2",
-          fit.offline && "sm:max-md:px-2.5",
-        ),
-  );
-
-/** 差分の札を出している間（つながらない間は 1440px 以下、それ以外は 1100px 以下）に、札へ幅を回すため隠す */
-const diffSqueezeClass = (fit: Fit): string => cn(fit.diff && "max-xl:hidden", fit.offline && fit.diff && "max-2xl:hidden");
-
 /** ツール名のマーカーと文字（押せない飾り） */
-const Brand = ({ fit }: { fit: Fit }) => (
-  <span
-    className={cn(
-      "flex min-w-0 flex-none items-center gap-2.5",
-      fit.offline && fit.diff && "max-sm:hidden",
-      fit.wide && fit.diff && "max-sm:hidden",
-      fit.diff && "max-xs:hidden",
-      fit.crowded && "max-md:hidden",
-    )}
-  >
+const Brand = () => (
+  <span className={classes.brand}>
     <svg
-      className="size-5.5 flex-none text-mark"
+      className={classes.brandMark}
       viewBox="0 0 32 32"
       aria-hidden="true"
       fill="none"
@@ -323,58 +265,43 @@ const Brand = ({ fit }: { fit: Fit }) => (
       <circle cx="25" cy="7" r="2.6" />
       <circle cx="25" cy="25" r="2.6" />
     </svg>
-    <span
-      className={cn(
-        "font-bold tracking-tight",
-        diffSqueezeClass(fit),
-        fit.wide && (fit.diff || fit.offline) && "max-sm:hidden",
-        fit.pending && "max-sm:hidden",
-        "max-xs:hidden",
-      )}
-    >
+    <span className={classes.brandName}>
       mindstella
     </span>
   </span>
 );
 
 /** 全体の検索の起点。虫眼鏡と、幅 901px 以上はキーの案内を出す */
-const SearchButton = ({ fit, onClick }: { fit: Fit; onClick: (() => void) | undefined }) => (
+const SearchButton = ({ onClick }: { onClick: (() => void) | undefined }) => (
   <WithTip text="すべての項目を検索" align="start">
   <button
     type="button"
     aria-label="すべての項目を検索"
     aria-keyshortcuts="Control+K Meta+K"
     onClick={onClick}
-    className={cn(
-      "relative flex h-8 flex-none cursor-pointer items-center gap-1.5 rounded-control border border-topbar-line bg-transparent pr-1.5 pl-2 text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg",
-      "max-lg:w-8 max-lg:justify-center max-lg:p-0",
-      iconButtonFitClass(fit),
-    )}
+    className={`${classes.searchButton} ${classes.iconFit}`}
   >
     <Icon name="search" />
-    <kbd className="rounded-kbd border border-topbar-line px-1.25 font-mono text-count whitespace-nowrap max-lg:hidden">{searchKey()}</kbd>
+    <kbd className={classes.searchKey}>{searchKey()}</kbd>
   </button>
   </WithTip>
 );
 
 /** 「変更履歴」のボタン */
-const HistoryButton = ({ fit, active, unread, onClick }: { fit: Fit; active: boolean; unread: number; onClick: () => void }) => (
+const HistoryButton = ({ active, unread, onClick }: { active: boolean; unread: number; onClick: () => void }) => (
   <WithTip text={active ? "変更履歴（過去の差分を表示中）" : "変更履歴"} align="start">
   <button
     type="button"
     aria-haspopup="dialog"
     aria-label={`${active ? "変更履歴（過去の差分を表示中）" : "変更履歴"}${unread > 0 ? `（未読 ${String(unread)} 件）` : ""}`}
     onClick={onClick}
-    className={cn(
-      "relative inline-grid size-8 flex-none cursor-pointer place-items-center rounded-control border border-topbar-line bg-transparent text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg",
-      active && "text-topbar-fg",
-      iconButtonFitClass(fit),
-    )}
+    data-active={active || undefined}
+    className={`${classes.historyButton} ${classes.iconFit}`}
   >
     <Icon name="history" />
-    {active ? <span aria-hidden="true" className="absolute -top-1 -left-1 size-2.5 rounded-full bg-diff-changed ring-2 ring-topbar-bg" /> : null}
+    {active ? <span aria-hidden="true" className={classes.historyActive} /> : null}
     {unread > 0 ? (
-      <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-topbar-unread px-1 font-mono text-count leading-none text-topbar-bg ring-2 ring-topbar-bg">
+      <span aria-hidden="true" className={classes.historyUnread}>
         {unread > 99 ? "99+" : unread}
       </span>
     ) : null}
@@ -383,35 +310,30 @@ const HistoryButton = ({ fit, active, unread, onClick }: { fit: Fit; active: boo
 );
 
 /** ローカルルール（CLAUDE.md）を右のペインに開くボタン。保存待ちの編集があれば点を付ける */
-const RuleButton = ({ fit, open, staged, onClick }: { fit: Fit; open: boolean; staged: boolean; onClick: () => void }) => (
+const RuleButton = ({ open, staged, onClick }: { open: boolean; staged: boolean; onClick: () => void }) => (
   <WithTip text="ローカルルール（CLAUDE.md）">
   <Button
-    variant="ghost"
+    variant="subtle"
     aria-label={staged ? "ローカルルール（CLAUDE.md・保存待ちの編集あり）" : "ローカルルール（CLAUDE.md）"}
     aria-expanded={open}
     onClick={onClick}
-    className={cn("relative", panelButtonClass(fit, open), fit.diff && "max-xl:px-1", !fit.crowded && "max-xs:px-0.5")}
+    className={`${classes.panelButton} ${classes.ruleButton}`}
   >
     <Icon name="rule" />
-    {staged ? <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-mark-line ring-2 ring-topbar-bg" /> : null}
+    {staged ? <span aria-hidden="true" className={classes.ruleStaged} /> : null}
   </Button>
   </WithTip>
 );
 
 /** 表示の設定のボタン */
-const SettingsButton = ({ fit, open, onClick }: { fit: Fit; open: boolean; onClick: () => void }) => (
-  <WithTip text="表示の設定" className={cn(fit.diff && "max-xl:ml-auto", fit.offline && fit.diff && "max-2xl:ml-auto")}>
+const SettingsButton = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
+  <WithTip text="表示の設定" className={classes.settingsTip}>
   <Button
-    variant="ghost"
+    variant="subtle"
     aria-label="表示の設定"
     aria-expanded={open}
     onClick={onClick}
-    className={cn(
-      panelButtonClass(fit, open),
-      fit.diff && "max-xl:px-1",
-      fit.offline && fit.diff && "max-2xl:px-1",
-      !fit.crowded && cn(fit.diff && "max-sm:px-1", fit.wide && (fit.diff || fit.offline) && "max-sm:px-0.5", "max-xs:px-0.5"),
-    )}
+    className={`${classes.panelButton} ${classes.settingsButton}`}
   >
     <Icon name="sliders" />
   </Button>
@@ -419,21 +341,21 @@ const SettingsButton = ({ fit, open, onClick }: { fit: Fit; open: boolean; onCli
 );
 
 /** 絞り込みのボタンと、値を選んでいる条件の数のバッジ */
-const FilterButton = ({ fit, count, open, onClick }: { fit: Fit; count: number; open: boolean; onClick: (() => void) | undefined }) => (
+const FilterButton = ({ count, open, onClick }: { count: number; open: boolean; onClick: (() => void) | undefined }) => (
   <WithTip text={count === 0 ? "絞り込み" : `絞り込み（${String(count)} つの条件）`}>
   <Button
-    variant="ghost"
+    variant="subtle"
     aria-label={count === 0 ? "絞り込み" : `絞り込み（${String(count)} つの条件で絞り込み中）`}
     aria-expanded={open}
     onClick={onClick}
-    className={panelButtonClass(fit, open)}
+    className={classes.panelButton}
   >
     <Icon name="filter" />
     {count === 0 ? null : (
       <span
         aria-hidden="true"
         data-wide={count >= FILTER_BADGE_WIDE_FROM ? "" : undefined}
-        className={cn("inline-grid h-4.5 min-w-4.5 place-items-center rounded-full bg-mark px-1.25 mono text-count leading-none font-semibold text-on-mark", badgeFitClass(fit))}
+        className={`${classes.badge} ${classes.filterBadge}`}
       >
         {count}
       </span>
@@ -444,13 +366,11 @@ const FilterButton = ({ fit, count, open, onClick }: { fit: Fit; count: number; 
 
 /** 保存待ちのボタン（重ねた紙のマーカー・「保存待ち」・件数） */
 const PendingButton = ({
-  fit,
   count,
   open,
   blocked,
   onClick,
 }: {
-  fit: Fit;
   count: number;
   open: boolean;
   blocked: boolean;
@@ -458,22 +378,19 @@ const PendingButton = ({
 }) => (
   <WithTip text={blocked ? "保存待ち（書き込めない編集あり）" : "保存待ち"}>
   <Button
-    variant="ghost"
+    variant="subtle"
     aria-label={`保存待ち（${String(count)} 件${blocked ? "・書き込めない編集あり" : ""}）`}
     aria-expanded={open}
     onClick={onClick}
-    className={panelButtonClass(fit, open)}
+    data-blocked={blocked || undefined}
+    className={classes.panelButton}
   >
-    <span className={cn("inline-grid place-items-center", blocked && "text-topbar-danger")}>
+    <span className={classes.pendingIcon}>
       <Icon name={blocked ? "alert" : "layers"} />
     </span>
     <span
       data-wide={count > COUNT_CAP ? "" : undefined}
-      className={cn(
-        "inline-grid h-4.5 min-w-4.5 place-items-center rounded-full px-1.25 mono text-count font-bold text-topbar-bg",
-        blocked ? "bg-topbar-danger" : "bg-topbar-unread",
-        badgeFitClass(fit),
-      )}
+      className={`${classes.badge} ${classes.pendingBadge}`}
     >
       {capped(count)}
     </span>
@@ -483,13 +400,11 @@ const PendingButton = ({
 
 /** コメントのボタン（吹き出しのマーカーと未読の点・「コメント」・件数） */
 const CommentsButton = ({
-  fit,
   count,
   open,
   unread,
   onClick,
 }: {
-  fit: Fit;
   count: number;
   open: boolean;
   unread: boolean;
@@ -497,31 +412,25 @@ const CommentsButton = ({
 }) => (
   <WithTip text={unread ? "コメント（未読あり）" : "コメント"}>
   <Button
-    variant="ghost"
+    variant="subtle"
     aria-label={`コメント（${unread ? "未読あり・" : ""}レビュー中 ${String(count)} 件）`}
     aria-expanded={open}
     onClick={onClick}
-    className={cn("group", panelButtonClass(fit, open))}
+    className={classes.panelButton}
   >
-    <span className="relative inline-grid place-items-center">
+    <span className={classes.commentsIcon}>
       <Icon name="comment" />
       {unread ? (
         <span
           aria-hidden="true"
-          className={cn(
-            "absolute -top-0.75 -right-1 size-2.25 rounded-full bg-topbar-unread ring-2 ring-topbar-bg group-hover:ring-topbar-hover",
-            open && "ring-topbar-hover",
-          )}
+          className={classes.unreadDot}
         />
       ) : null}
     </span>
     <span
       data-wide={count > COUNT_CAP ? "" : undefined}
-      className={cn(
-        "inline-grid h-4.5 min-w-4.5 place-items-center rounded-full bg-topbar-fg px-1.25 mono text-count font-semibold text-topbar-bg",
-        count === 0 && "bg-transparent text-topbar-fg-2 ring-1 ring-topbar-line ring-inset",
-        badgeFitClass(fit),
-      )}
+      data-empty={count === 0 || undefined}
+      className={`${classes.badge} ${classes.commentsBadge}`}
     >
       {capped(count)}
     </span>
@@ -546,17 +455,14 @@ const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => v
       type="button"
       aria-label={text.name(voice.label)}
       onClick={onClick}
-      className={cn(
-        "relative inline-flex h-8 min-w-8 flex-none cursor-pointer items-center justify-center gap-1.5 rounded-control border bg-transparent px-2.5 text-small whitespace-nowrap text-topbar-fg hover:bg-topbar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mark-line",
-        voice.state === "recording" ? "border-topbar-danger" : "border-topbar-line",
-        "max-xl:px-2 max-sm:gap-0 max-sm:px-0.5 max-xs:min-w-6",
-      )}
+      data-state={voice.state}
+      className={classes.voiceButton}
     >
-      {voice.state === "recording" ? <Icon name="mic" className="text-topbar-danger" /> : null}
+      {voice.state === "recording" ? <Icon name="mic" className={classes.recordingIcon} /> : null}
       {voice.state === "paused" ? <Icon name="pause" /> : null}
-      {transcribing ? <Icon name="spin" className="size-3 animate-spin" /> : null}
+      {transcribing ? <Icon name="spin" className={classes.transcribingIcon} /> : null}
       {transcribing ? null : (
-        <span aria-hidden="true" className="font-mono text-count text-topbar-fg-2 tabular-nums max-sm:hidden">
+        <span aria-hidden="true" className={classes.elapsed}>
           {formatElapsed(voice.elapsed)}
         </span>
       )}
@@ -572,37 +478,37 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
   const pending = notice.kind === "restorable" || notice.kind === "stalled" || orphan;
   const busy = notice.kind === "orphan-transcribing";
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
-      <Icon name={(pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? "mic" : "alert"} className={cn("flex-none", (pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? "text-foreground" : "text-st-review")} />
+    <div className={classes.voiceNotice}>
+      <Icon name={(pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? "mic" : "alert"} className={(pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? classes.noticeIcon : classes.noticeAlertIcon} />
       <BandFold role="status">{notice.text}</BandFold>
       {notice.kind === "orphan-result" && notice.result !== undefined ? (
-        <span className="flex min-w-0 basis-full items-start gap-1 pl-6 max-sm:pl-0">
-          <span className="min-w-0 flex-1 rounded-control border border-border bg-card px-2 py-1 wrap-anywhere whitespace-pre-wrap">{notice.result}</span>
-          <Button variant="ghost" size="icon" className="flex-none" aria-label="文字起こしの結果をコピー" title="文字起こしの結果をコピー" onClick={onCopy}>
+        <span className={classes.result}>
+          <span className={classes.resultText}>{notice.result}</span>
+          <ActionIcon variant="subtle" className={classes.noticeAction} aria-label="文字起こしの結果をコピー" title="文字起こしの結果をコピー" onClick={onCopy}>
             <Icon name="copy" />
-          </Button>
+          </ActionIcon>
         </span>
       ) : null}
       {notice.kind === "failed" || notice.kind === "restorable" || notice.kind === "stalled" ? (
-        <Button variant="outline" className="flex-none" onClick={onOpen}>
+        <Button variant="default" className={classes.noticeAction} onClick={onOpen}>
           入力欄を開く
         </Button>
       ) : null}
       {orphan ? (
-        <span className="flex flex-none gap-2 max-sm:basis-full max-sm:justify-end">
-          <Button variant="outline" disabled={busy} className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" onClick={() => setConfirming(true)}>
+        <span className={classes.orphanActions}>
+          <Button variant="default" disabled={busy} className={classes.discard} onClick={() => setConfirming(true)}>
             破棄
           </Button>
-          <Button disabled={busy} aria-busy={busy} className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-busy:disabled:cursor-progress" onClick={onTranscribe}>
-            {busy ? <Icon name="spin" className="animate-spin" /> : null}
+          <Button disabled={busy} aria-busy={busy} className={classes.transcribe} onClick={onTranscribe}>
+            {busy ? <Icon name="spin" className={classes.spin} /> : null}
             {busy ? "文字起こし中" : "文字起こし"}
           </Button>
         </span>
       ) : null}
       {pending ? null : (
-        <Button variant="ghost" size="icon" className="flex-none" aria-label="閉じる" title="閉じる" onClick={onDismiss}>
+        <ActionIcon variant="subtle" className={classes.noticeAction} aria-label="閉じる" title="閉じる" onClick={onDismiss}>
           <Icon name="x" />
-        </Button>
+        </ActionIcon>
       )}
       <VoiceCancelDialog
         variant="discard"
@@ -618,11 +524,11 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
 };
 
 /** ライト / ダークの切り替え */
-const ThemeButton = ({ fit, theme, onChange }: { fit: Fit; theme: Theme; onChange: ((theme: Theme) => void) | undefined }) => {
+const ThemeButton = ({ theme, onChange }: { theme: Theme; onChange: ((theme: Theme) => void) | undefined }) => {
   const nextTheme: Theme = theme === "dark" ? "light" : "dark";
   return (
     // 狭い幅で詰めるときに縮められるよう、包む要素とボタンを flex-none にしない
-    <WithTip text={theme === "dark" ? "ライトに切り替え" : "ダークに切り替え"} className="min-w-6 flex-initial">
+    <WithTip text={theme === "dark" ? "ライトに切り替え" : "ダークに切り替え"} className={classes.themeTip}>
     <button
       type="button"
       data-theme={nextTheme}
@@ -630,10 +536,7 @@ const ThemeButton = ({ fit, theme, onChange }: { fit: Fit; theme: Theme; onChang
       onClick={() => {
         onChange?.(nextTheme);
       }}
-      className={cn(
-        "relative inline-grid size-8 min-w-6 cursor-pointer place-items-center rounded-control border-0 bg-transparent text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg",
-        iconButtonFitClass(fit),
-      )}
+      className={`${classes.themeButton} ${classes.iconFit}`}
     >
       <Icon name={theme === "dark" ? "sun" : "moon"} />
     </button>
@@ -643,7 +546,7 @@ const ThemeButton = ({ fit, theme, onChange }: { fit: Fit; theme: Theme; onChang
 
 /** 画面を移るタブのバー */
 const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => (
-  <nav aria-label="項目の種類" className="relative z-25 no-scrollbar flex gap-1 overflow-x-auto border-b border-border bg-card px-5">
+  <nav aria-label="項目の種類" className={classes.tabBar}>
     {tabs.map((tab) => (
       <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
     ))}
@@ -721,29 +624,38 @@ export const Topbar = (props: TopbarProps) => {
   }, []);
   return (
     <div>
-      <header className={headerClass(fit)} data-tipsoff={tipsOff ? "" : undefined}>
-        <Brand fit={fit} />
-        <span title={title} className="min-w-0 shrink grow-0 basis-auto truncate text-small text-topbar-fg-2 max-lg:hidden">
+      <header
+        className={classes.header}
+        data-tipsoff={tipsOff ? "" : undefined}
+        data-offline={fit.offline || undefined}
+        data-diff={fit.diff || undefined}
+        data-wide={fit.wide || undefined}
+        data-pending={fit.pending || undefined}
+        data-crowded={fit.crowded || undefined}
+        data-comments={comments || undefined}
+      >
+        <Brand />
+        <span title={title} className={classes.title}>
           {/* eslint-disable-next-line no-restricted-syntax -- ワークスペースの題名で、記録の項目・スレッドの文字ではない */}
           {title}
         </span>
-        <span className={cn("flex-1", comments && "basis-0", diffSqueezeClass(fit))} />
-        {fit.offline ? <ConnectionNotice fit={fit} readAt={readAt} /> : null}
-        {onRefresh === undefined ? null : <RefreshButton fit={fit} stale={stale} refreshing={refreshing} onClick={onRefresh} />}
-        <SearchButton fit={fit} onClick={props.onOpenSearch} />
-        {onOpenHistory === undefined ? null : <HistoryButton fit={fit} active={diffPoint !== null} unread={props.historyUnread ?? 0} onClick={onOpenHistory} />}
-        {comments ? <span className={cn("flex-1 basis-0", diffSqueezeClass(fit))} /> : null}
-        {onToggleRule === undefined ? null : <RuleButton fit={fit} open={ruleOpen} staged={ruleStaged} onClick={onToggleRule} />}
-        {onToggleSettings === undefined ? null : <SettingsButton fit={fit} open={settingsOpen} onClick={onToggleSettings} />}
-        {filter ? <FilterButton fit={fit} count={filterCount} open={filterOpen} onClick={props.onToggleFilter} /> : null}
+        <span className={classes.spacer} />
+        {fit.offline ? <ConnectionNotice readAt={readAt} /> : null}
+        {onRefresh === undefined ? null : <RefreshButton stale={stale} refreshing={refreshing} onClick={onRefresh} />}
+        <SearchButton onClick={props.onOpenSearch} />
+        {onOpenHistory === undefined ? null : <HistoryButton active={diffPoint !== null} unread={props.historyUnread ?? 0} onClick={onOpenHistory} />}
+        {comments ? <span className={classes.spacer2} /> : null}
+        {onToggleRule === undefined ? null : <RuleButton open={ruleOpen} staged={ruleStaged} onClick={onToggleRule} />}
+        {onToggleSettings === undefined ? null : <SettingsButton open={settingsOpen} onClick={onToggleSettings} />}
+        {filter ? <FilterButton count={filterCount} open={filterOpen} onClick={props.onToggleFilter} /> : null}
         {fit.pending ? (
-          <PendingButton fit={fit} count={pendingCount} open={pendingOpen} blocked={pendingBlocked} onClick={props.onTogglePending} />
+          <PendingButton count={pendingCount} open={pendingOpen} blocked={pendingBlocked} onClick={props.onTogglePending} />
         ) : null}
         {voice === null ? null : <VoiceButton voice={voice} onClick={props.onOpenVoice} />}
         {comments ? (
-          <CommentsButton fit={fit} count={commentCount} open={commentsOpen} unread={commentsUnread} onClick={props.onToggleComments} />
+          <CommentsButton count={commentCount} open={commentsOpen} unread={commentsUnread} onClick={props.onToggleComments} />
         ) : null}
-        <ThemeButton fit={fit} theme={theme} onChange={props.onThemeChange} />
+        <ThemeButton theme={theme} onChange={props.onThemeChange} />
       </header>
       {voiceNotice === null ? null : <VoiceNoticeBand notice={voiceNotice} onOpen={props.onOpenVoice} onDismiss={props.onDismissVoiceNotice} onTranscribe={props.onTranscribeVoiceNotice} onDiscard={props.onDiscardVoiceNotice} onCopy={props.onCopyVoiceNotice} />}
       <TabBar tabs={tabs} current={current} onNavigate={props.onNavigate} />

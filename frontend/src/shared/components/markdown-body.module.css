@@ -1,0 +1,8 @@
+.fallbackNote {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.fallbackSource {
+  white-space: pre-wrap;
+}

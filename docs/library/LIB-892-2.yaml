@@ -1,0 +1,44 @@
+id: LIB-892-2
+title: postcss-preset-mantine
+kind: ライブラリ
+lead: Mantine の CSS Modules の構文（`rem()`・`light-dark()`・`@mixin`）を CSS へ変換する PostCSS のプリセット（変数の置き換えの `postcss-simple-vars` を含む）。
+version:
+  current: 1.18.0
+  latest: 1.18.0
+  checked_on: '2026-12-18'
+  source: package.json
+  pinning: 1.18.0 に固定する（`^` を付けない）。`postcss-simple-vars` は 7.0.1、`postcss` は 8.5.35 に固定する
+catalogs:
+  - name: 使用するもの
+    version: 1.18.0
+    entries:
+      - name: rem()・em()
+        kind: 関数
+        purpose: 大きさを rem・em に変換する
+      - name: light-dark()・@mixin light・@mixin dark
+        kind: 関数
+        purpose: ライトとダークの値を分ける
+      - name: '@mixin hover・@mixin smaller-than・@mixin larger-than'
+        kind: 関数
+        purpose: hover と画面幅の区切りを記載する
+      - name: postcss-simple-vars の `$mantine-breakpoint-*`
+        kind: 設定
+        purpose: 画面幅の区切りを CSS Modules の変数にする
+purl: pkg:npm/postcss-preset-mantine
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - postcss.config.js
+upstream: mantinedev/postcss-preset-mantine
+verification:
+  state: 済
+  detail: 'PR #892 の PoC（#894）で、ESM の `postcss.config.js` を Vite 8 のビルドと Storybook 10 が読み込み、`@mixin smaller-than $mantine-breakpoint-md` が `@media (width<=45.0563em)` になること、`rem()`・`light-dark()` が変換されること、変数を指定しないと `Undefined variable` でビルドが失敗することを確認した'
+  date: '2026-12-18'
+license: MIT
+official_url: https://mantine.dev/styles/postcss-preset/
+docs_url: https://mantine.dev/styles/postcss-preset/
+install: |-
+  ```bash
+  npm install --save-dev --save-exact postcss@8.5.35 postcss-preset-mantine@1.18.0 postcss-simple-vars@7.0.1
+  ```
+visibility: internal

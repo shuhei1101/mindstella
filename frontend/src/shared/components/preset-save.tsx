@@ -1,9 +1,11 @@
 // プリセットの保存（部品設計『プリセットの保存.tsx』）。今の絞り込みのタグの条件に名前を付けて、プリセットとして保存する
+import { Button } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
+import fieldStyles from "@/shared/styles/field.module.css";
+
+import classes from "./preset-save.module.css";
 
 /** 保存の結果。失敗したときは入力欄の下に出す文 */
 export type PresetSaveResult = { error: string | null };
@@ -33,12 +35,12 @@ export const PresetSave = ({ hasTagCondition, hasOtherConditions, onSave, defaul
   const reasonId = useId();
   if (!open) {
     return (
-      <div className="flex flex-col gap-1">
+      <div className={classes.trigger}>
         <Button
-          variant="outline"
+          variant="default"
           aria-disabled={!hasTagCondition}
           aria-describedby={hasTagCondition ? undefined : reasonId}
-          className="self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          className={classes.open}
           onClick={() => {
             if (hasTagCondition) setOpen(true);
           }}
@@ -47,7 +49,7 @@ export const PresetSave = ({ hasTagCondition, hasOtherConditions, onSave, defaul
           <span>プリセットとして保存</span>
         </Button>
         {hasTagCondition ? null : (
-          <p id={reasonId} className="text-xs text-muted-foreground">
+          <p id={reasonId} className={classes.note}>
             タグの条件を選ぶと、プリセットとして保存できます。
           </p>
         )}
@@ -71,16 +73,16 @@ export const PresetSave = ({ hasTagCondition, hasOtherConditions, onSave, defaul
   };
   return (
     <form
-      className="flex flex-col gap-1.5 rounded-control border border-border p-2"
+      className={classes.form}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
     >
-      <label htmlFor={inputId} className="text-small font-medium">
+      <label htmlFor={inputId} className={classes.label}>
         プリセットの名前
       </label>
-      <Input
+      <input className={fieldStyles.field}
         id={inputId}
         value={name}
         autoComplete="off"
@@ -91,15 +93,15 @@ export const PresetSave = ({ hasTagCondition, hasOtherConditions, onSave, defaul
         }}
       />
       {error === null ? null : (
-        <p id={errorId} className="text-xs text-destructive">
+        <p id={errorId} className={classes.error}>
           {error}
         </p>
       )}
-      {hasOtherConditions ? <p className="text-xs text-muted-foreground">タグの条件だけを保存します。状態・種類・文字の条件は保存しません。</p> : null}
-      <div className="flex justify-end gap-1">
+      {hasOtherConditions ? <p className={classes.note}>タグの条件だけを保存します。状態・種類・文字の条件は保存しません。</p> : null}
+      <div className={classes.actions}>
         <Button
           type="button"
-          variant="ghost"
+          variant="subtle"
           onClick={() => {
             setOpen(false);
             setError(null);
@@ -107,7 +109,7 @@ export const PresetSave = ({ hasTagCondition, hasOtherConditions, onSave, defaul
         >
           キャンセル
         </Button>
-        <Button type="submit" aria-disabled={saving} className="aria-disabled:opacity-50">
+        <Button type="submit" aria-disabled={saving} className={classes.save}>
           {saving ? "保存中…" : "保存"}
         </Button>
       </div>

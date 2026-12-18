@@ -1,0 +1,40 @@
+/* 保存待ちの札。枠の線の種類と色: 書き換え・追加はマーカーの色の破線、削除は文字色の破線、書き込めない編集は失敗の赤の実線 */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(2px);
+  border: rem(1px) solid;
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+
+  &[data-compact] {
+    height: rem(18px);
+    width: rem(20px);
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  &[data-kind="pending"] {
+    border-style: dashed;
+    border-color: var(--mantine-color-mark-line);
+    color: var(--mantine-color-text);
+  }
+
+  &[data-kind="remove"] {
+    border-style: dashed;
+    border-color: var(--mantine-color-text);
+    color: var(--mantine-color-text);
+  }
+
+  &[data-kind="blocked"] {
+    border-color: var(--mantine-color-error);
+    color: var(--mantine-color-error);
+  }
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}

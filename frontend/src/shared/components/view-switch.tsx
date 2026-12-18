@@ -1,7 +1,8 @@
 // 表示形式の切り替え（部品設計『表示形式の切り替え.tsx』）。形式ごとに同じ幅のボタンを 1 つのブロックの中につなげて並べ、選んでいる形式を浮き出た確認した目にする
 import { Icon, type IconName } from "@/shared/components/icon";
-import { cn } from "@/shared/lib/cn";
-import { SEGMENTED_GROUP_CLASS, SEGMENTED_ITEM_CLASS, SEGMENTED_SELECTED_CLASS } from "@/shared/lib/segmented";
+import segmented from "@/shared/styles/segmented.module.css";
+
+import classes from "./view-switch.module.css";
 
 /** 表示形式 */
 export type View = "board" | "cards" | "table";
@@ -15,7 +16,7 @@ type ViewSwitchProps = {
 };
 
 export const ViewSwitch = ({ views, current, onChange }: ViewSwitchProps) => (
-  <div role="group" aria-label="表示形式" className={SEGMENTED_GROUP_CLASS}>
+  <div role="group" aria-label="表示形式" className={segmented.group}>
     {views.map(({ key, label }) => (
       <button
         key={key}
@@ -25,11 +26,7 @@ export const ViewSwitch = ({ views, current, onChange }: ViewSwitchProps) => (
         onClick={() => {
           if (key !== current) onChange(key);
         }}
-        className={cn(
-          SEGMENTED_ITEM_CLASS,
-          "inline-flex h-6 w-24 items-center justify-center gap-1",
-          key === current && SEGMENTED_SELECTED_CLASS,
-        )}
+        className={`${segmented.item} ${classes.item}`}
       >
         <Icon name={VIEW_ICON[key]} />
         {label}

@@ -35,6 +35,16 @@ DRAWER_WIDTH_PX = 420
 # 幅 900px 以下で開くときの画面の大きさ
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
+# 要素の面の色が、未読のマーカーの色（テーマの変数）と同じかを返す
+SAME_AS_UNREAD_JS = """(element) => {
+  const probe = document.createElement('span');
+  probe.style.backgroundColor = 'var(--mantine-color-topbar-unread)';
+  document.body.append(probe);
+  const unread = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return getComputedStyle(element).backgroundColor === unread;
+}"""
+
 
 @pytest.mark.parametrize("state", STATES)
 def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str) -> None:
@@ -225,7 +235,9 @@ def test_changed_condition(open_story: OpenStory) -> None:
     # 検証
     expect(first.locator("legend")).to_contain_text("変更")
     expect(dialog.get_by_role("checkbox", name="未読の変更あり")).to_be_visible()
-    expect(first.locator("span.bg-topbar-unread")).to_have_count(1)
+    dot = first.locator("label span[aria-hidden=true]")
+    expect(dot).to_have_count(1)
+    assert dot.evaluate(SAME_AS_UNREAD_JS)
 
 
 def test_changed_only(open_story: OpenStory) -> None:

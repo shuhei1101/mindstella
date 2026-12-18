@@ -1,0 +1,12 @@
+.body {
+  overflow: hidden;
+}
+
+/* 開閉の矢印: 閉じている間は下、開いている間は上を向ける */
+.chevron {
+  rotate: 90deg;
+}
+
+.chevronOpen {
+  rotate: -90deg;
+}

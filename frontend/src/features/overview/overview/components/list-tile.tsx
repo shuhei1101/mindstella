@@ -3,6 +3,8 @@ import { Icon, type IconName, StatusMark } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 
+import classes from "./list-tile.module.css";
+
 /** タイルに出す件数 */
 const LIST_LIMIT = 3;
 
@@ -37,15 +39,15 @@ type ListTileProps = {
 };
 
 export const ListTile = ({ tileId, headingId, icon, title, rows, lookup, emptyText, onShowAll, onOpen }: ListTileProps) => (
-  <section id={tileId} aria-labelledby={headingId} className="min-w-0 rounded-control bg-card px-6.5 py-6 @max-3xl:p-5 dark:border dark:border-border-soft">
+  <section id={tileId} aria-labelledby={headingId} className={classes.tile}>
     <TileHead id={headingId} icon={icon} title={title} count={rows.length > 0 ? rows.length : null} onShowAll={onShowAll} />
-    <p className="mt-1.5 mb-2.5 mono text-num/tight font-bold tracking-tight">{rows.length}</p>
+    <p className={classes.count}>{rows.length}</p>
     {rows.length === 0 ? (
-      <p className="my-1.5 text-subtle-foreground">{emptyText}</p>
+      <p className={classes.empty}>{emptyText}</p>
     ) : (
-      <ul className="m-0 grid list-none gap-1.5 p-0">
+      <ul className={classes.list}>
         {rows.slice(0, LIST_LIMIT).map((row) => (
-          <li key={row.id} className="grid gap-0.5">
+          <li key={row.id} className={classes.item}>
             <button
               type="button"
               data-id={row.id}
@@ -53,18 +55,18 @@ export const ListTile = ({ tileId, headingId, icon, title, rows, lookup, emptyTe
               onClick={() => {
                 onOpen(row.id);
               }}
-              className="group flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-semibold hover:text-mark"
+              className={classes.open}
             >
               {row.status === undefined ? null : <StatusMark status={row.status} />}
               <span>
                 {row.prefix === undefined ? null : `${row.prefix} `}
                 <RecordText text={row.label} mode="marker" lookup={lookup} descriptionId={`${tileId}-ids-${row.id}`} />
               </span>
-              <span aria-hidden="true" className="text-subtle-foreground">
+              <span aria-hidden="true" className={classes.id}>
                 <Icon name="chev" />
               </span>
             </button>
-            {row.note === undefined ? null : <span className="text-xs text-subtle-foreground">{row.note}</span>}
+            {row.note === undefined ? null : <span className={classes.note}>{row.note}</span>}
           </li>
         ))}
       </ul>
@@ -87,8 +89,8 @@ const TileHead = ({
   count: number | null;
   onShowAll?: (() => void) | undefined;
 }) => (
-  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-    <h2 id={id} className="m-0 flex items-center gap-2 text-h2 font-semibold whitespace-nowrap text-muted-foreground">
+  <div className={classes.heading}>
+    <h2 id={id} className={classes.headingText}>
       <Icon name={icon} />
       {/* eslint-disable-next-line no-restricted-syntax -- タイルの見出しの固定の文言で、記録の文字ではない */}
       {title}
@@ -97,7 +99,7 @@ const TileHead = ({
       <button
         type="button"
         onClick={onShowAll}
-        className="cursor-pointer border-0 bg-transparent p-0 text-small font-semibold whitespace-nowrap text-mark hover:underline hover:underline-offset-3"
+        className={classes.jump}
       >
         すべて表示（{count} 件）
       </button>

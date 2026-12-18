@@ -6,7 +6,8 @@ import { hasUnseen, threadTitle, type ReviewItem, type Thread } from "@/shared/c
 import { targetLabel } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 import type { LookupRecordId } from "@/shared/core/record-ids";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./thread-row.module.css";
 
 type ThreadRowProps = {
   /** 送信したスレッド。`pending` とどちらか片方 */
@@ -38,29 +39,29 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   // 未読の行は、読み上げの名前が状態の次に「未読」を読み込む
   const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
   return (
-    <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={cn("grid border-b border-border hover:bg-accent", !sent && "border-dashed")}>
-      <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} className={cn("grid w-full cursor-pointer gap-1 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ring", sent && thread.tags.length > 0 && "pb-1")} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => onOpen(id)}>
-        <span data-part="line1" className="flex min-w-0 items-start gap-2">
+    <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={classes.row}>
+      <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} data-with-tags={(sent && thread.tags.length > 0) || undefined} className={classes.open} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => onOpen(id)}>
+        <span data-part="line1" className={classes.line1}>
           <ThreadState status={status} />
-          <span data-part="title" className={cn("line-clamp-2 min-w-0 wrap-anywhere", summarized ? "font-semibold" : "font-normal")}>
+          <span data-part="title" data-summarized={summarized || undefined} className={classes.title}>
             <RecordText text={title} mode="marker" lookup={lookup} descriptionId={titleIdsId} tooltip={false} />
           </span>
         </span>
-        <span data-part="line2" className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+        <span data-part="line2" className={classes.line2}>
           {unseen ? <UnseenMark /> : null}
-          {target === null ? null : <span data-part="target" title={targetLabel(target)} className="min-w-0 truncate font-mono text-foreground">{targetLabel(target)}</span>}
-          <span data-part="author" className={cn("shrink-0 font-semibold whitespace-nowrap", unseen && "text-foreground")}>{AUTHOR_LABELS[author]}</span>
-          <time dateTime={created} className={cn("flex-none", unseen && "text-foreground")}>
+          {target === null ? null : <span data-part="target" title={targetLabel(target)} className={classes.target}>{targetLabel(target)}</span>}
+          <span data-part="author" className={classes.author}>{AUTHOR_LABELS[author]}</span>
+          <time dateTime={created} className={classes.created}>
             {created === "" ? "" : formatJst(created)}
           </time>
           {hasPendingReply ? <PendingMark /> : null}
         </span>
       </button>
       {!sent || thread.tags.length === 0 ? null : (
-        <span data-part="tags" className="flex flex-wrap gap-1.5 px-3 pb-2.5">
+        <span data-part="tags" className={classes.tags}>
           {thread.tags.map((tag) => (
-            <button key={tag} type="button" aria-pressed={tag === activeTag} aria-label={`タグ「${tag}」で絞る`} data-focus={`tag:${id}:${tag}`} className={cn("inline-flex min-h-6 cursor-pointer items-center gap-0.5 rounded-kbd border border-border-soft bg-muted pr-2 pl-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring", tag === activeTag && "border-mark-line bg-mark-weak text-foreground")} onClick={() => onTag(tag)}>
-              <Icon name="hash" className="size-3" />
+            <button key={tag} type="button" aria-pressed={tag === activeTag} aria-label={`タグ「${tag}」で絞る`} data-focus={`tag:${id}:${tag}`} className={classes.tag} onClick={() => onTag(tag)}>
+              <Icon name="hash" className={classes.icon} />
               {tag}
             </button>
           ))}

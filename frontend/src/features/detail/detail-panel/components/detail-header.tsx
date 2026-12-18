@@ -1,4 +1,5 @@
 // 詳細の見出し（ID・確認済み・タブの切り替え・戻る・進む・編集・エクスポート・全画面・閉じる）。狭い幅では一覧の並びの位置を省き、閉じるボタン以外を横にスクロールさせる
+import { ActionIcon } from "@mantine/core";
 import type { ReactNode } from "react";
 
 import type { DetailTab } from "@/shared/stores/prefs-store";
@@ -10,14 +11,14 @@ import { FavoriteToggle } from "@/shared/components/favorite-toggle";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { SiblingNav, type SiblingNavProps } from "@/shared/components/sibling-nav";
-import { Button } from "@/shared/components/ui/button";
 import type { PendingMarkKind } from "@/shared/core/edits";
-import { cn } from "@/shared/lib/cn";
 import { useFavorites } from "@/shared/hooks/use-favorites";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useShortcut } from "@/shared/hooks/use-shortcut";
 import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { bodyTextOf, docFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
+
+import classes from "./detail-header.module.css";
 
 /** 見出しに出すタブの切り替え（本文の中のタブがスクロールで見えなくなった間だけ引き渡す） */
 type HeaderTabSwitch = {
@@ -58,17 +59,16 @@ export type DetailHeaderProps = {
 
 /** 詳細の履歴を戻る・進むボタン。履歴の端でもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする */
 export const HistoryButton = ({ label, disabledTitle, enabled, onMove, children }: { label: string; disabledTitle: string; enabled: boolean; onMove: () => void; children: ReactNode }) => (
-  <Button
-    variant="ghost"
-    size="icon"
-    className={cn("flex-none", !enabled && "cursor-not-allowed opacity-50")}
+  <ActionIcon
+    variant="subtle"
+    className={classes.unavailable}
     aria-label={label}
     aria-disabled={enabled ? undefined : true}
     title={enabled ? label : disabledTitle}
     onClick={() => { if (enabled) onMove(); }}
   >
     {children}
-  </Button>
+  </ActionIcon>
 );
 
 /** 一覧で場所を表示するボタン。`disabled` は押せない理由（null は押せる） */
@@ -96,20 +96,20 @@ const TAB_BUTTONS: { key: DetailTab; label: string; icon: IconName }[] = [
 
 /** 本文・関連・コメントのアイコンだけの切り替え。今のタブは押した状態 */
 export const TabSwitch = ({ tab, onTab, comments, commentCount, keys }: HeaderTabSwitch) => (
-  <div role="group" aria-label="詳細の表示" className="flex flex-none items-center rounded-control border border-border-soft">
+  <div role="group" aria-label="詳細の表示" className={classes.tabs}>
     {TAB_BUTTONS.filter((entry) => (entry.key !== "comments" || comments) && (keys === undefined || keys.includes(entry.key))).map((entry) => {
       const count = entry.key === "comments" ? commentCount : 0;
       const label = count > 0 ? `${entry.label}（${String(count)} 件）` : entry.label;
       return (
-        <Button key={entry.key} variant="ghost" size="icon" className={cn("relative", entry.key === tab && "bg-tab-selected")} aria-pressed={entry.key === tab} aria-label={label} title={entry.label} onClick={() => { onTab(entry.key); }}>
+        <ActionIcon key={entry.key} variant="subtle" className={classes.tab} aria-pressed={entry.key === tab} aria-label={label} title={entry.label} onClick={() => { onTab(entry.key); }}>
           <Icon name={entry.icon} />
           {count > 0 ? (
             // 横にスクロールする並びの中で切れないよう、バッジはボタンの内側の右上に重ねる
-            <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 inline-grid h-4 min-w-4 place-items-center rounded-full bg-mark px-1 font-mono text-count leading-none text-on-mark">
+            <span aria-hidden="true" className={classes.count}>
               {count > COUNT_CAP ? `${String(COUNT_CAP)}+` : count}
             </span>
           ) : null}
-        </Button>
+        </ActionIcon>
       );
     })}
   </div>
@@ -117,17 +117,16 @@ export const TabSwitch = ({ tab, onTab, comments, commentCount, keys }: HeaderTa
 
 /** 一覧で場所を表示するボタン。押せないときもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする */
 const LocateButton = ({ disabled, onLocate }: HeaderLocate) => (
-  <Button
-    variant="ghost"
-    size="icon"
-    className={cn("flex-none", disabled !== null && "cursor-not-allowed opacity-50")}
+  <ActionIcon
+    variant="subtle"
+    className={classes.unavailable}
     aria-label={LOCATE_LABEL}
     aria-disabled={disabled === null ? undefined : true}
     title={disabled === null ? LOCATE_LABEL : LOCATE_DISABLED_TITLE[disabled]}
     onClick={() => { if (disabled === null) onLocate(); }}
   >
     <Icon name="locate" />
-  </Button>
+  </ActionIcon>
 );
 
 /** 項目のファイルのパスのコピー。配る書き出しの記録は file_path を持たないため出さない */
@@ -148,23 +147,23 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
   const source = KIND_SPECS[kind].view.exportable && format === "md" && !editing ? bodyTextOf(index.data, item) : undefined;
   const fullLabel = full ? "元の大きさに戻す" : "全画面表示";
   return (
-    <div className="@container border-b border-border-soft">
-      <div className="flex items-center gap-1 p-2">
-        <span className="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground">{item.id}</span>
+    <div className={classes.header}>
+      <div className={classes.headerRow}>
+        <span className={classes.id}>{item.id}</span>
         {pending === null ? null : <PendingMark kind={pending} compact />}
         {/* 隠している間も場所は取ったままにし、ID を動かさない */}
-        <span inert={!showTitle} title={item.title} className={cn("min-w-0 flex-1 truncate text-small transition-opacity duration-150 motion-reduce:transition-none", !showTitle && "opacity-0")}>
+        <span inert={!showTitle} title={item.title} data-hidden={!showTitle || undefined} className={classes.title}>
           <RecordText text={item.title} mode="link" lookup={lookup} onOpen={onOpenRecord} />
         </span>
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる */}
-        <div className="flex min-w-0 shrink items-center gap-1 overflow-x-auto">
+        <div className={classes.actions}>
           {tabSwitch === null ? null : <TabSwitch {...tabSwitch} />}
           {locate === null ? null : <LocateButton {...locate} />}
-          <FavoriteToggle title={item.title} on={favorites.ids.has(item.id)} disabled={favorites.disabled} onToggle={() => { favorites.toggle(item.id); }} className="size-8 flex-none" />
+          <FavoriteToggle title={item.title} on={favorites.ids.has(item.id)} disabled={favorites.disabled} onToggle={() => { favorites.toggle(item.id); }} className={classes.favoriteToggle} />
           {editable ? (
-            <Button variant="ghost" size="icon" className={cn("flex-none", editing && "bg-tab-selected")} aria-pressed={editing} aria-label="編集する" title={editing ? "編集を終える" : "編集する"} onClick={onToggleEdit}>
+            <ActionIcon variant="subtle" className={classes.tab} aria-pressed={editing} aria-label="編集する" title={editing ? "編集を終える" : "編集する"} onClick={onToggleEdit}>
               <Icon name="edit" />
-            </Button>
+            </ActionIcon>
           ) : null}
           {source === undefined ? null : <DocExportControl item={item} source={source} index={index} />}
           <ItemCopyPath path={item.file_path} />
@@ -175,14 +174,14 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
           <HistoryButton label="次の項目へ進む" disabledTitle="次の項目はありません" enabled={canForward} onMove={forwardItem}>
             →
           </HistoryButton>
-          <Button variant="ghost" size="icon" aria-label={fullLabel} title={fullLabel} className="flex-none max-md:hidden" onClick={onToggleFull}>
+          <ActionIcon variant="subtle" aria-label={fullLabel} title={fullLabel} className={classes.fullToggle} onClick={onToggleFull}>
             <Icon name={full ? "shrink" : "expand"} />
-          </Button>
+          </ActionIcon>
         </div>
         {full ? null : (
-          <Button variant="ghost" size="icon" className="flex-none" aria-label="詳細を閉じる" onClick={onClose}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="詳細を閉じる" onClick={onClose}>
             <Icon name="x" />
-          </Button>
+          </ActionIcon>
         )}
       </div>
     </div>

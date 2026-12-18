@@ -129,6 +129,103 @@ properties:
         parallel:
           type: boolean
           title: 並列にできる
+        excluded_paths:
+          type: array
+          title: 実行に影響しないパス
+          description: 変更しても結合テストの結果が変わらないパスの glob。結合テストの層だけが持つ。
+          x-used-by:
+            - 実行で、判定フローチャート『結合テストの実行範囲』の Q1 で、変更したファイルの分を実行しないかを決める。
+            - レビューで、実行範囲の表の R1 の行が一覧のとおりかを確認する。
+          x-rules:
+            - エージェントに配信する文書・スキーマで検査する設計書・テストが参照する文書のフォルダは記載しない。
+            - ソースのコードのファイルは、コメントだけの変更でも記載しない。
+            - ほかの層（単体テスト・E2E など）だけが使用するテストのフォルダは記載する。
+            - 一覧への追加は、範囲を狭くする変更として reviewer の確認で行ってよい。
+          x-shape: list
+          items:
+            type: string
+          examples:
+            - - docs/pr/**
+              - README.md
+              - tests/unit/**
+        full_run_paths:
+          type: array
+          title: 全件にするパス
+          description: 変更したら層の全件を実行するパスの glob と、全件が必要だと分かっている理由。結合テストの層だけが持つ。
+          x-used-by:
+            - 実行で、判定フローチャート『結合テストの実行範囲』の Q3 で、層の全件を実行するかを決める。
+            - レビューで、実行範囲の表の R3 の行が一覧のとおりかと、理由が全件の必要を示すかを確認する。
+          x-rules:
+            - テストの土台（テストのフォルダの下の、テストのファイルでないファイル）・依存のマニフェストとロックファイル・ビルドとテストと lint の設定・ほとんどのエントリーポイントが通る基盤のコードを記載する。
+            - 一覧への追加は範囲を広げる変更なので、利用者の確認を取ってから行う。
+          x-shape: table
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - path
+            - reason
+            properties:
+              path:
+                type: string
+                title: パス
+                description: 全件にするパスの glob。
+                x-used-by:
+                  - 実行で、変更したファイルと照合する。
+              reason:
+                type: string
+                title: 理由
+                description: そのパスを変更すると全件が必要だと分かっている理由。
+                minLength: 1
+                x-used-by:
+                  - レビューで、全件にする理由が「安全のため」「分からないため」になっていないかを確認する。
+          examples:
+            - - path: tests/conftest.py
+                reason: 全ての結合テストが使用するフィクスチャを持つ
+              - path: uv.lock
+                reason: 依存のバージョンが変わると、全ての結合テストの実行環境が変わる
+        folder_map:
+          type: array
+          title: フォルダの対応表
+          description: ソースのフォルダ（文書・スキーマ・設定のフォルダを含む）と、そのフォルダの変更で実行する結合テストのフォルダかファイル。結合テストの層だけが持つ。
+          x-used-by:
+            - 実行で、判定フローチャート『結合テストの実行範囲』の Q4 で、変更したファイルに対応する結合テストを決める。
+            - レビューで、実行範囲の表の R5 の行が対応表のとおりかを確認する。
+          x-rules:
+            - 1 つのソースのフォルダを、複数の結合テストのフォルダに対応させてよい（複数の画面が使用する共通の部品は、使用する全ての画面のフォルダ）。
+            - 文書のフォルダは、その文書を照合するテストのファイルに対応させる。
+            - 行の削除は範囲を狭くする変更として reviewer の確認で行ってよく、行の追加は reviewer の確認を取ってから行う。
+          x-shape: table
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - source
+            - tests
+            properties:
+              source:
+                type: string
+                title: ソースのフォルダ
+                description: ソースのフォルダの glob。
+                x-used-by:
+                  - 実行で、変更したファイルと照合する。
+              tests:
+                type: array
+                title: 結合テスト
+                description: 実行する結合テストのフォルダかファイル。
+                minItems: 1
+                x-used-by:
+                  - 実行で、個別実行の `{結合テストのパス}` に並べる。
+                items:
+                  type: string
+                  description: リポジトリの直下からのパス。
+          examples:
+            - - source: src/app/mcp/**
+                tests:
+                  - tests/integration/mcp/
+              - source: docs/phase/**
+                tests:
+                  - tests/integration/docs/test_phase_docs.py
         external_cost:
           type: string
           title: 外部への依存と費用

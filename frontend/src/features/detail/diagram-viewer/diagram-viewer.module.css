@@ -1,0 +1,66 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.zoom {
+  width: rem(48px);
+  text-align: center;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.rawToggle {
+  margin-left: auto;
+}
+
+.canvas {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  cursor: grab;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  user-select: text;
+}
+
+/* 図の拡大: 窓の端から 24px の間を空けた面いっぱいに、操作の行と図を縦に並べる */
+.content {
+  display: flex;
+  flex: 1 1 auto;
+  height: 100%;
+  max-height: none;
+  flex-direction: column;
+  gap: rem(8px);
+}
+
+.map {
+  min-height: 0;
+  flex: 1;
+}
+
+.raw {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+/* 読み上げだけに出す名前 */
+.srOnly {
+  position: absolute;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

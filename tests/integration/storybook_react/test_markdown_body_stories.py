@@ -95,14 +95,14 @@ def test_pinned_columns(open_story: OpenStory) -> None:
 
 
 def test_opaque_background(open_story: OpenStory) -> None:
-    """本文の背景は透明で、ピン止めのボタンで留めた列は周りの面の色（`--card` を指定した `--mdmark-color-bg-opaque`）で塗られる（正常系）。"""
+    """本文の背景は透明で、ピン止めのボタンで留めた列は周りの面の色（`--mantine-color-default` を指定した `--mdmark-color-bg-opaque`）で塗られる（正常系）。"""
     # 準備・実行
     page = _open(open_story, "opaque-background")
     colors = page.evaluate(
         """() => {
             const md = document.querySelector('.mdmark');
             const probe = document.createElement('div');
-            probe.style.backgroundColor = 'var(--card)';
+            probe.style.backgroundColor = 'var(--mantine-color-default)';
             md.appendChild(probe);
             const surface = getComputedStyle(probe).backgroundColor;
             probe.remove();

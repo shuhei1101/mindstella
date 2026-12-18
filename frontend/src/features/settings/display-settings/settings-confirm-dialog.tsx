@@ -1,11 +1,13 @@
 // 既定の保存の確認し（画面設計『既定の保存の確認し.tsx』）。ワークスペースの既定として保存する前に、今の既定と保存する値を並べるモーダル
+import { Modal } from "@mantine/core";
 import { useState } from "react";
 
 import { SettingsConfirm, type DisplayValue } from "@/features/settings/display-settings/components/settings-confirm";
 import { useSaveDisplayDefault } from "@/features/settings/display-settings/use-save-display-default";
-import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import { AppError } from "@/shared/core/app-error";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
+
+import classes from "./settings-confirm-dialog.module.css";
 
 type SettingsConfirmDialogProps = {
   open: boolean;
@@ -37,18 +39,20 @@ export const SettingsConfirmDialog = ({ open, onOpenChange, from, to, onSaved }:
     ));
   };
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
+    <Modal.Root
+      opened={open}
+      onClose={() => {
         // 保存している間は閉じない
-        if (!next && busy) return;
-        onOpenChange(next);
+        if (!busy) onOpenChange(false);
       }}
     >
-      <DialogContent>
-        <DialogTitle className="m-0 mb-2 text-h2 font-semibold">ワークスペースの既定を書き換えますか</DialogTitle>
+      <Modal.Overlay />
+      <Modal.Content>
+        <Modal.Header className={classes.header}>
+          <Modal.Title className={classes.title}>ワークスペースの既定を書き換えますか</Modal.Title>
+        </Modal.Header>
         <SettingsConfirm from={from} to={to} busy={busy} error={error} onSave={handleSave} onCancel={() => { onOpenChange(false); }} />
-      </DialogContent>
-    </Dialog>
+      </Modal.Content>
+    </Modal.Root>
   );
 };

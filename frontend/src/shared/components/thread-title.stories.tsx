@@ -4,6 +4,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ThreadTitle } from "@/shared/components/thread-title";
 import type { LookupRecordId, RecordIdTarget } from "@/shared/core/record-ids";
 
+import classes from "./thread-title.stories.module.css";
+
 const SIX_LINES = "長文の書き込みで始めたスレッドのタイトルで、コメントの一覧のパネルの幅では何行にも折り返す。見出しは書き込みの並びの位置によらず 1 行にして末尾を省略の記号にし、全文はタイトルの下の行の「続きを表示」で開く。";
 
 /** 見本の記録にある ID と中身（D-99 は記録に無い） */
@@ -21,8 +23,8 @@ const meta = {
   // コメントの一覧のパネルと同じ幅の見出しに配置する
   decorators: [
     (Story) => (
-      <div className="w-96 max-w-full">
-        <h2 className="m-0 flex items-center gap-2 border-b border-border px-3 py-2 text-body font-medium">
+      <div className={classes.box}>
+        <h2 className={classes.title}>
           <Story />
         </h2>
       </div>

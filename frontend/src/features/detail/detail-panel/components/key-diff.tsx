@@ -1,4 +1,5 @@
 // 変わったキーの前の値と今の値を並べる。文字どうしは変わった単語に面を付ける
+import { VisuallyHidden } from "@mantine/core";
 import { createContext, useContext, type ReactNode } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -58,14 +59,14 @@ export const KeyDiff = ({ was, now, plain = false }: KeyDiffProps) => {
   return (
     <span className={plain ? "df-kv df-plain" : "df-kv"}>
       <del className="df-was">
-        <span className="sr-only">前の値: </span>
+        <VisuallyHidden>前の値: </VisuallyHidden>
         {inline === null ? (empty(was) ? NO_VALUE : was) : <Words parts={inline.before} />}
       </del>
       <span className="df-arrow" aria-hidden="true">
         →
       </span>
       <ins className="df-now">
-        <span className="sr-only">今の値: </span>
+        <VisuallyHidden>今の値: </VisuallyHidden>
         {inline === null ? (empty(now) ? NO_VALUE : now) : <Words parts={inline.after} />}
       </ins>
     </span>

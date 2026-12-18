@@ -372,12 +372,13 @@ def test_selected(open_story: OpenStory, state: str) -> None:
     selected = page.locator("tr[data-id='D-2']")
     other = page.locator("tr[data-id='D-1']")
     # 検証
-    expect(selected).to_have_class(re.compile(r"\bbg-row-selected\b"))
-    expect(other).not_to_have_class(re.compile(r"\bbg-row-selected\b"))
+    expect(selected).to_have_attribute("data-selected", "true")
+    expect(other).not_to_have_attribute("data-selected", "true")
     expect(selected.locator("button[data-id='D-2']")).to_have_attribute("aria-current", "true")
     expect(other.locator("button[data-id='D-1']")).not_to_have_attribute("aria-current", "true")
     background = "(element) => getComputedStyle(element).backgroundColor"
     row_color = selected.evaluate(background)
     cell_color = selected.locator("td").first.evaluate(background)
     assert cell_color in (row_color, "rgba(0, 0, 0, 0)")
+    assert row_color != other.evaluate(background)
 

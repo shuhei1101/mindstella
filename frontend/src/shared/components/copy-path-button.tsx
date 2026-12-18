@@ -1,10 +1,10 @@
 // パスのコピーのボタン（部品設計『パスのコピーのボタン』）。絶対パスをクリップボードへ書き込み、結果をボタンの上で示す
+import { ActionIcon, Popover, TextInput, VisuallyHidden } from "@mantine/core";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./copy-path-button.module.css";
 
 /** コピーできたと示す時間（ミリ秒） */
 export const COPIED_RESET_MS = 2000;
@@ -26,6 +26,7 @@ export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) 
   const [status, setStatus] = useState<CopyStatus>("idle");
   const messageId = useId();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const clearTimer = (): void => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
@@ -57,40 +58,46 @@ export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) 
     node?.select();
   };
   return (
+    // Esc で閉じたら、クリックでフォーカスを移さないブラウザでもコピーのボタンへフォーカスを戻す（Mantine の Esc の処理は開く前のフォーカスへ戻すため使用しない）
     <Popover
-      open={status === "failed"}
-      onOpenChange={(open) => {
-        if (!open) setStatus("idle");
+      opened={status === "failed"}
+      position="bottom-end"
+      // 幅は Mantine がドロップダウンの style に持つため、クラスでなく props で指定する
+      width="24rem"
+      returnFocus={false}
+      closeOnEscape={false}
+      onChange={(next) => {
+        if (!next) setStatus("idle");
       }}
     >
-      <PopoverTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={label}
-            title={status === "copied" ? COPIED_TEXT : label}
-            className={cn("flex-none", className)}
-            onClick={(event) => {
-              // 開閉は書き込みの結果で決める
-              event.preventDefault();
-              void copy();
-            }}
-          />
-        }
+      <Popover.Target>
+        <ActionIcon
+          ref={button}
+          variant="subtle"
+          aria-label={label}
+          title={status === "copied" ? COPIED_TEXT : label}
+          className={`${classes.button} ${className ?? ""}`}
+          onClick={() => { void copy(); }}
+        >
+          <Icon name={status === "copied" ? "check" : "copy"} />
+        </ActionIcon>
+      </Popover.Target>
+      <VisuallyHidden role="status">{status === "copied" ? COPIED_TEXT : ""}</VisuallyHidden>
+      <Popover.Dropdown
+        aria-labelledby={messageId}
+        className={classes.dropdown}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          setStatus("idle");
+          button.current?.focus();
+        }}
       >
-        <Icon name={status === "copied" ? "check" : "copy"} />
-      </PopoverTrigger>
-      <span role="status" className="sr-only">
-        {status === "copied" ? COPIED_TEXT : ""}
-      </span>
-      <PopoverContent aria-labelledby={messageId} align="end" className="grid w-96 max-w-viewport-inset gap-2">
-        <p id={messageId} role="alert" className="m-0 flex items-start gap-1 text-small">
-          <Icon name="alert" className="mt-0.5 flex-none text-destructive" />
+        <p id={messageId} role="alert" className={classes.text}>
+          <Icon name="alert" className={classes.icon} />
           {FAILED_TEXT}
         </p>
-        <input ref={selectAll} type="text" readOnly aria-label={label} value={path} className="h-8 min-w-0 rounded-control border border-input bg-card px-2 font-mono text-small" />
-      </PopoverContent>
+        <TextInput ref={selectAll} readOnly aria-label={label} value={path} classNames={{ input: classes.input }} />
+      </Popover.Dropdown>
     </Popover>
   );
 };

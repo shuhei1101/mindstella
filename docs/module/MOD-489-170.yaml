@@ -9,6 +9,9 @@ directory: |-
   vitest.config.ts        jsdom・setupFiles・coverage
   orval.config.ts         frontend/openapi.yaml から shared/api/generated/ へ生成する
   eslint.config.js        React の側（frontend/src）だけに当てる lint
+  postcss.config.js       CSS Modules を postcss-preset-mantine と postcss-simple-vars で変換する（ブレークポイントの変数は frontend/src/shared/styles/breakpoints.json から作る）
+  stylelint.config.js     CSS Modules の色・px・フォントの直書きと無い CSS 変数の参照を検査する
+  tools/export-theme-css.mjs  Stylelint が無い CSS 変数の判定に参照する、テーマの CSS 変数を書き出す（`npm run lint:css`）
   lefthook.yml            commit の前に、ビルドの出力（spa/ と export/）がソースと合うかの検査を実行する
   .storybook-react/       @storybook/react-vite の設定（main.ts・preview.tsx・public/mockServiceWorker.js）
   frontend/
@@ -64,23 +67,27 @@ directory: |-
       theme-store.ts      ライト / ダーク（Zustand・端末の保存領域）
       prefs-store.ts      表・本文の見せ方・絞り込み・表示する種類・コメントの個人の上書き（端末の保存領域）
       panel-width-store.ts 左のパネルと詳細パネルの幅と上限（Zustand・端末の保存領域）
-    lib/
-      cn.ts               クラス名を合わせる
   ```
 
   ```
   frontend/src/
     shared/components/
-      ui/                   shadcn/ui の部品（Base UI 版）
+      pending-button.tsx    書き込みを待つ間の表示を持つ Mantine の Button
       icon.tsx              線のアイコンと状態の印
       topbar.tsx            トップバー
       topbar.stories.tsx    トップバーの状態ごとのストーリー
       panel-resizer.tsx     パネルの幅の区切り（詳細パネルと左のパネル）
       left-panel.tsx        コメントの一覧・保存待ちのパネル・表示の設定が共有する左のパネル
       {部品}.tsx            部品設計の `.tsx` の部品（表・絞り込み・差分の印 など）と横のストーリー
+      {部品}.module.css     部品の横のスタイル（CSS Modules。画面の部品も同じく横に配置する）
     shared/styles/
-      tokens.css            :root の 3 ティアのトークン（デザイン方針の値）
-      index.css             Tailwind の読み込みと @theme inline
+      theme.ts              Mantine のテーマ（デザイン方針の値）と、テーマに無い変数の追加
+      theme.module.css      テーマの部品の既定が参照するクラス
+      field.module.css      説明や誤りを指すブラウザの入力欄の見た目
+      breakpoints.json      画面幅の区切り（theme.ts と postcss.config.js が参照する）
+      segmented.module.css  切り替えボタンの組の見た目
+      index.css             画面全体の要素のスタイルと body.css の読み込み
+      body.css              mdmark が描いた本文と差分に適用するスタイル
     features/overview/overview/
       overview-screen.tsx   概要の画面
       overview-screen.stories.tsx  概要の画面のストーリー（MSW）
@@ -113,7 +120,7 @@ diagrams:
   - name: React の基盤
     diagram: "```mermaid\nclassDiagram\n  direction LR\n  class API の呼び出し\n  class アプリのエラー\n  class 書き換えの通知への接続\n  class 接続の状態\n  API の呼び出し --> アプリのエラー\n  書き換えの通知への接続 --> 接続の状態\n```"
 notes:
-  置き場所: knowledge の規約『ビルド構成』『フォルダ構成』のとおり、package.json と各ツールの設定をリポジトリの直下に、ソースを `frontend/` に置く。型検査の設定は `frontend/tsconfig.json` に置く
+  置き場所: knowledge の規約『ビルド構成』『フォルダ構成』のとおり、package.json と各ツールの設定をリポジトリの直下に、ソースを `frontend/` に置く。型検査の設定は `frontend/tsconfig.json` に置く。PostCSS と Stylelint の設定もリポジトリの直下に配置する
   ルート: TanStack Router のファイルのルートで `routes/` を置き、`@tanstack/router-plugin` の Vite のプラグインで `route-tree.gen.ts` を生成する
   ストーリー: 共通の部品（`shared/components/`）は状態ごとのストーリーを横に置き、画面の部品（`components/`）にはストーリーを置かない（knowledge の規約『Storybook』）。概要の画面の本体のストーリーは MSW の handler でデータを差し込む
   単体テスト: Vitest と Testing Library で、テストのファイルを対象の横に `{名前}.test.ts(x)` で置く（knowledge の規約『フォルダ構成』『Unit / Component テスト』）。単体テストの表の名前から先頭の `test_` を除いた名前を、各テストの `test` の名前にする
@@ -126,4 +133,5 @@ notes:
   箇所の形式: '`openapi.yaml` の `loc` のスキーマを `kind`・`key`・`quote`・`prefix`・`suffix` にし、orval で `api/generated/` を作り直す。MSW の handler と単体テスト・ストーリーの `loc` も同じ形式にする'
   ローカルルール: '`frontend/openapi.yaml` に `GET /api/local-rule`（operationId `getLocalRule`・応答 `LocalRuleReply` の `content: string | null`・500 は `Problem`）を足し、まとめて保存の応答 `SaveReply` に `local_rule: boolean`（必須）を足す。orval で `api/generated/` を作り直し、MSW の handler（`frontend/src/testing/msw/handlers.ts`）に `GET */api/local-rule` を足す。`features/settings/local-rule/` に `local-rule-panel.tsx`・`components/local-rule-field.tsx`・`use-local-rule.ts` を置く'
   パスのコピーの API の変更: '`frontend/openapi.yaml` の `Item` に任意の `file_path`（string）、`LocalRuleReply` に必須の `path`（string）を加えて orval で `shared/api/generated/` を作り直す。`frontend/src/testing/` の MSW のローカルルールの応答にも `path` を加える（#825）'
+  スタイル: knowledge の規約『Mantine のスタイル』『デザイントークン』のとおり、UI 部品は Mantine の部品を使用し、スタイルは `shared/styles/theme.ts` のテーマ 1 つと、部品の横の `{部品}.module.css`・部品の props で記載する。`main.tsx` と Storybook の preview で、`shared/styles/index.css`（先頭で `@layer mantine;` を宣言し、リセットを `mantine` の layer の中に持つ）を `@mantine/core/styles.layer.css` より先に読み込み、`App` が `MantineProvider` で包む。`App` と Storybook の preview は `MantineProvider` の中に `ModalBackgroundInert`（モジュール構成『modal-background-inert』）を配置し、モーダルの背面に `inert` を付ける。同じ用途の部品を Mantine が持たないものと、置き換えると振る舞いが変わるものは、今の部品のまま CSS Modules と `var(--mantine-*)` で装飾する
 visibility: internal

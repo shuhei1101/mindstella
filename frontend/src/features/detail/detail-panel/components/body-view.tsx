@@ -21,6 +21,8 @@ import { includesQuery } from "@/shared/hooks/preview-queries";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
 import { blockVoicePlayback, useVoiceMediaBlocked } from "@/shared/stores/voice-store";
 
+import classes from "./body-view.module.css";
+
 const NOTE_BODY_UNAVAILABLE = "本文の差分を出せません。書き換えの後に、本文のファイルが直接書き換えられています。今の本文を出しています。";
 const NOTE_BODY_TOO_LARGE = "本文の差分を出せません。書き換えが大きく、差分を計算しきれませんでした。今の本文を出しています。";
 
@@ -157,8 +159,8 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     return blockMedia({ root, onBlockedPlay: blockVoicePlayback });
   }, [create, mediaBlocked]);
   return (
-    <section ref={section} data-body-view className="flex flex-col gap-1">
-      <h3 className="m-0 text-h2 font-semibold">{label}</h3>
+    <section ref={section} data-body-view className={classes.section}>
+      <h3 className={classes.heading}>{label}</h3>
       {changed && !html ? <BodyDiffViewSwitch view={view} onChange={onView} /> : null}
       {html || comparing || isEmbedded() ? (
         <DomHost create={create} />

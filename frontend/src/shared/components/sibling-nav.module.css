@@ -1,0 +1,30 @@
+.nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: rem(1px) solid var(--mantine-color-border-soft);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.prev {
+  rotate: -90deg;
+}
+
+.next {
+  rotate: 90deg;
+}
+
+/* 見出しが狭い（見出しのコンテナが 28rem 未満）ときは位置を省く */
+.position {
+  min-width: rem(48px);
+  text-align: center;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+
+  @container (width < 28rem) {
+    display: none;
+  }
+}

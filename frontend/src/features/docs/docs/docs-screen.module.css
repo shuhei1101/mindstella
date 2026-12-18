@@ -1,0 +1,31 @@
+.none {
+  color: var(--mantine-color-dimmed);
+}
+
+.empty {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.cardsArea {
+  container-type: inline-size;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: rem(12px);
+  overflow: auto;
+
+  @container (width < 80rem) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+
+  @container (width < 48rem) {
+    grid-template-columns: repeat(1,minmax(0,1fr));
+  }
+}

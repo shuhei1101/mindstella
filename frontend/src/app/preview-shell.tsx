@@ -51,6 +51,8 @@ import { dropLegacyScreenState, writeScreenState } from "@/shared/stores/screen-
 import { useThemeStore } from "@/shared/stores/theme-store";
 import { cancelVoice, discardVoice, dismissVoiceNotice, openRestoredVoice, restoreVoice, transcribeOrphanVoice, useVoiceNotice, useVoiceSession, voiceTargetOf, type VoiceDestination } from "@/shared/stores/voice-store";
 
+import classes from "./preview-shell.module.css";
+
 /** 概要のタブのアイコン（種類のタブは種類の定義のアイコン） */
 const OVERVIEW_ICON: IconName = "home";
 
@@ -77,9 +79,9 @@ const SAVED_NOTICE_MS = 5000;
 const DISPLAY_NOTICE_MS = 6000;
 
 const RecordsError = ({ error }: { error: Error }) => (
-  <section role="alert" className="m-4 rounded-control bg-card px-6.5 py-6">
-    <h1 className="m-0 text-h2 font-semibold">記録を読めませんでした</h1>
-    <ul className="mt-2.5 mb-0 grid gap-1 pl-5 text-small text-muted-foreground">
+  <section role="alert" className={classes.loadError}>
+    <h1 className={classes.loadErrorTitle}>記録を読めませんでした</h1>
+    <ul className={classes.loadErrorList}>
       {error.message.split("\n").map((line) => (
         <li key={line}>{line}</li>
       ))}
@@ -320,14 +322,14 @@ export const PreviewShell = () => {
     if (tab === "settings") return <WorkspaceSettingsScreen />;
     const list = isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen, onCloseDrawer: closeDrawer }) : null;
     return (
-      <main id="main" className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <h1 className="sr-only text-next">{isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>
+      <main id="main" className={classes.main}>
+        <h1 className={classes.heading}>{isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>
         {list}
       </main>
     );
   };
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className={classes.shell}>
       <div ref={topbarFrame}>
         <Topbar
           title={data?.settings.summary ?? ""}
@@ -371,9 +373,9 @@ export const PreviewShell = () => {
           onTogglePending={() => { setPanel(search.panel === "pending" ? undefined : "pending"); }}
         />
       </div>
-      <div className="flex min-h-0 flex-1">
+      <div className={classes.body}>
         {data === undefined && records.error instanceof AppError ? (
-          <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <main id="main" className={classes.errorMain}>
             <div>
               <RecordsError error={records.error} />
             </div>
@@ -424,20 +426,20 @@ export const PreviewShell = () => {
         />
       ) : null}
       {saved === null ? null : (
-        <p role="status" className="fixed bottom-4 left-1/2 z-40 m-0 flex -translate-x-1/2 items-center gap-1 rounded-control bg-primary px-3 py-2 text-small text-primary-foreground">
-          <Icon name="check" className="size-4" />
+        <p role="status" className={classes.status}>
+          <Icon name="check" className={classes.icon} />
           {`${String(saved)} 件を保存しました。`}
         </p>
       )}
       {noticeAt === null ? null : (
-        <p role="status" className="fixed bottom-4 left-1/2 z-40 m-0 flex -translate-x-1/2 items-center gap-1 rounded-control bg-primary px-3 py-2 text-small text-primary-foreground">
-          <Icon name="sliders" className="size-4" />
+        <p role="status" className={classes.status}>
+          <Icon name="sliders" className={classes.icon} />
           ワークスペースの既定が変わりました。
         </p>
       )}
       {favoriteNotice === null ? null : (
-        <p role="alert" className="fixed bottom-4 left-1/2 z-40 m-0 flex -translate-x-1/2 items-center gap-1 rounded-control bg-destructive px-3 py-2 text-small text-destructive-foreground">
-          <Icon name="alert" className="size-4" />
+        <p role="alert" className={classes.alert}>
+          <Icon name="alert" className={classes.icon} />
           {favoriteNotice.text}
         </p>
       )}

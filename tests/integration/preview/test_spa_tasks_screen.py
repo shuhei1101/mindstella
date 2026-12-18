@@ -38,8 +38,8 @@ FIRST_VISIBLE_ROW_JS = """(selector) => {
     return row?.dataset.id ?? null;
 }"""
 
-# 表のスクロール領域
-TABLE_SCROLL_SELECTOR = "[data-kind='tasks'] .overflow-auto"
+# 表のスクロール領域（表を子に持つ要素）
+TABLE_SCROLL_SELECTOR = "[data-kind='tasks'] div:has(> table)"
 
 
 def test_board_columns(page: Page, spa_preview: str) -> None:

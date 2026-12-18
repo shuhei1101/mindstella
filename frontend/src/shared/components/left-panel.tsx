@@ -3,9 +3,10 @@ import { useEffect, type ComponentPropsWithoutRef, type ReactNode } from "react"
 
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
-import { cn } from "@/shared/lib/cn";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentLeftWidth, LEFT_PANEL_WIDTH, leftPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
+
+import classes from "./left-panel.module.css";
 
 type LeftPanelProps = Omit<ComponentPropsWithoutRef<"aside">, "children"> & {
   /** 描く要素。role="dialog" を持つパネルは section（aside は dialog の role を持てない） */
@@ -33,10 +34,11 @@ export const LeftPanel = ({ as: Element = "aside", resizerLabel, children, style
   const width = clampWidth(currentLeftWidth({ leftWidth: storedLeft }), LEFT_PANEL_WIDTH.min, max);
 
   return (
-    // 最後に操作したのが左のパネルなら、詳細パネル（後ろのとき lg:z-30）より前に出す
+    // 最後に操作したのが左のパネルなら、詳細パネル（後ろのとき z-index 30）より前に出す
     <Element
       {...rest}
-      className={cn(className, front && "lg:z-35")}
+      className={`${classes.panel} ${className ?? ""}`}
+      data-front={front || undefined}
       style={resizable ? { ...style, width } : style}
       onPointerDownCapture={(event) => {
         bringToFront("left");

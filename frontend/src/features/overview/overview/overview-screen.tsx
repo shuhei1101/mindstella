@@ -13,6 +13,8 @@ import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
 
+import classes from "./overview-screen.module.css";
+
 /** 状態がその値の項目を、連番の順に行にする */
 const rowsOf = (items: readonly Item[], status: string): ListTileRow[] =>
   items
@@ -51,16 +53,16 @@ const Tiles = ({ records, threads, visible }: { records: Records; threads: reado
   const decisionsShown = visible.has("decisions");
   return (
     <>
-      <header className="pt-3 pb-7">
+      <header className={classes.header}>
         {records.settings.description === undefined ? null : (
-          <p id="overview-description" className="m-0 mb-2 readable-width text-h2/relaxed text-muted-foreground">
+          <p id="overview-description" className={classes.description}>
             {records.settings.description}
           </p>
         )}
         {/* eslint-disable-next-line no-restricted-syntax -- 話し合いの概要の文で、記録の項目・スレッドのタイトルではない */}
-        <h1 className="m-0 mt-1.5 text-hero/tight font-bold tracking-tight @max-3xl:text-hero-narrow">{records.settings.summary}</h1>
+        <h1 className={classes.title}>{records.settings.summary}</h1>
       </header>
-      <div className="grid grid-cols-2 gap-4 @max-3xl:grid-cols-1">
+      <div className={classes.summary}>
         <ListTile
           tileId="tile-unread"
           headingId="h-unread"
@@ -120,8 +122,8 @@ export const OverviewScreen = () => {
   const threadList = threads.data?.status === 200 ? threads.data.data.threads : [];
   return (
     // タイルの並び・文字の大きさ・余白は、詳細パネルで狭くなる領域の幅で切り替える
-    <main id="main" className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain pt-7 pb-16">
-      <div className="mx-auto w-full max-w-content px-8 @max-3xl:px-4">{data === undefined ? null : <Tiles records={data} threads={threadList} visible={visible} />}</div>
+    <main id="main" className={classes.main}>
+      <div className={classes.tiles}>{data === undefined ? null : <Tiles records={data} threads={threadList} visible={visible} />}</div>
     </main>
   );
 };

@@ -1,0 +1,8 @@
+.item {
+  display: inline-flex;
+  width: rem(96px);
+  height: rem(24px);
+  align-items: center;
+  justify-content: center;
+  gap: rem(4px);
+}

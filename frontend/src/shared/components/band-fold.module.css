@@ -1,0 +1,28 @@
+/* 通知の本文: 狭い幅では閉じている間 1 行に畳む */
+.text {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+
+  &:not([data-open]) {
+    @mixin smaller-than $mantine-breakpoint-sm {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+    }
+  }
+}
+
+.toggle {
+  flex: none;
+}
+
+/* 開閉の矢印: 閉じている間は下、開いている間は上を向ける */
+.chevron {
+  rotate: 90deg;
+}
+
+.chevronOpen {
+  rotate: -90deg;
+}

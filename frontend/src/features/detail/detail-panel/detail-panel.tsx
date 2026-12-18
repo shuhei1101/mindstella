@@ -51,7 +51,8 @@ import { RecordText } from "@/shared/components/record-text";
 import type { SiblingNavProps } from "@/shared/components/sibling-nav";
 import { siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./detail-panel.module.css";
 
 const NOTE_TRIMMED = "このまとまりの前後を組み立てられません。保持する回数を超えた古い変更履歴は消えています。今の内容を出しています。";
 
@@ -71,15 +72,15 @@ const resolveDiff = (id: string, index: RecordIndex, diff: DiffPoint | null): De
 };
 
 const Section = ({ label, children }: { label: string; children: ReactNode }) => (
-  <section className="flex flex-col gap-1">
-    <h3 className="m-0 text-h2 font-semibold">{label}</h3>
+  <section className={classes.section}>
+    <h3 className={classes.heading}>{label}</h3>
     {children}
   </section>
 );
 
 const Status = ({ value }: { value: unknown }) =>
   typeof value === "string" ? (
-    <span className="inline-flex items-center gap-1 text-small">
+    <span className={classes.label}>
       <StatusMark status={value} />
       {value}
     </span>
@@ -92,8 +93,8 @@ const KeyValue = ({ name, value, keys, top }: { name: string; value: string | un
 const Labelled = ({ label, name, value, keys }: { label: string; name: string; value: string | undefined; keys: KeyDiffs | null }) => {
   if ((value === undefined || value === "") && keys?.has(name) !== true) return null;
   return (
-    <div data-key={name} className="rounded-control bg-muted p-2">
-      <b className="text-xs text-muted-foreground">{label}</b>
+    <div data-key={name} className={classes.answer}>
+      <b className={classes.answerLabel}>{label}</b>
       <KeyValue name={name} value={value} keys={keys} top />
     </div>
   );
@@ -108,21 +109,21 @@ const Meta = ({ item, keys, onSelectTag }: { item: Item; keys: KeyDiffs | null; 
   ];
   const tagsChanged = keys?.has("tags") === true;
   return (
-    <dl className="grid grid-cols-meta gap-x-2 text-small">
+    <dl className={classes.meta}>
       {rows
         .filter(([, name, value]) => (value !== undefined && value !== "") || keys?.has(name) === true)
         .map(([label, name, value]) => (
-          <div key={name} className="contents">
-            <dt className="text-muted-foreground">{label}</dt>
+          <div key={name} className={classes.metaRow}>
+            <dt className={classes.term}>{label}</dt>
             <dd>
               <KeyValue name={name} value={value} keys={keys} />
             </dd>
           </div>
         ))}
       {(item.tags ?? []).length > 0 || tagsChanged ? (
-        <div className="contents">
-          <dt className="text-muted-foreground">タグ</dt>
-          <dd className="flex flex-wrap gap-x-1 gap-y-1.5">{tagsChanged ? <KeyDiff was={tagNames(keys?.left["tags"] as Tag[] | undefined).join("、")} now={tagNames(keys?.right["tags"] as Tag[] | undefined).join("、")} /> : <TagList values={item.tags} onSelect={onSelectTag} />}</dd>
+        <div className={classes.metaRow}>
+          <dt className={classes.term}>タグ</dt>
+          <dd className={classes.value}>{tagsChanged ? <KeyDiff was={tagNames(keys?.left["tags"] as Tag[] | undefined).join("、")} now={tagNames(keys?.right["tags"] as Tag[] | undefined).join("、")} /> : <TagList values={item.tags} onSelect={onSelectTag} />}</dd>
         </div>
       ) : null}
     </dl>
@@ -181,7 +182,7 @@ const ChoosableOptions = ({ id, item, previous, current }: { id: string; item: I
     <>
       <OptionList options={item.options ?? []} previous={previous ?? null} choice={choice} onChoose={choose} onCancelChoice={cancel} choosableKeys={new Set((current ?? []).map((option) => option.key))} />
       {error === null ? null : (
-        <p role="alert" className="m-0 mt-1 text-small text-destructive">
+        <p role="alert" className={classes.error}>
           {error}
         </p>
       )}
@@ -302,7 +303,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
     );
   const relation = (label: string, ids: readonly string[]) => <RelatedList label={label} ids={ids} index={index} lookup={record.lookup} onOpen={record.onOpen} />;
   const list = (label: string, name: string, values: readonly string[] | undefined) =>
-    keys?.has(name) === true ? <Section label={label}><KeyDiff was={valueText(keys.left[name])} now={valueText(keys.right[name])} /></Section> : (values ?? []).length > 0 ? <Section label={label}><div className="flex flex-wrap gap-1"><TagList values={values} /></div></Section> : null;
+    keys?.has(name) === true ? <Section label={label}><KeyDiff was={valueText(keys.left[name])} now={valueText(keys.right[name])} /></Section> : (values ?? []).length > 0 ? <Section label={label}><div className={classes.tags}><TagList values={values} /></div></Section> : null;
   const previous = keys?.has("options") === true ? (keys.left["options"] as Item["options"]) ?? [] : null;
   const description = <Labelled label="説明" name="description" value={item.description} keys={keys} />;
   const byKind: Record<Kind, ReactNode> = {
@@ -417,23 +418,23 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
         {editing ? (
           <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={bodyTextOf(index.data, entry.item)} onChange={change} onRemove={() => { flight.run(() => add.mutateAsync({ op: "item-remove", target: id })); }} onCancelRemove={() => { if (removal !== undefined) flight.run(() => cancel.mutateAsync(removal.id)); }} />
         ) : (
-          <div className="flex flex-col gap-3 p-3">
+          <div className={classes.diffHead}>
             {diff === null ? null : (
-              <div className="flex items-center gap-2 text-small">
-                <span className="inline-flex items-center gap-1 font-medium">
-                  <Icon name="history" className="size-4" />
+              <div className={classes.diffPoint}>
+                <span className={classes.diffLabel}>
+                  <Icon name="history" className={classes.icon} />
                   {diff.point.name}
                 </span>
-                <span className="text-muted-foreground">{diff.point.sub}</span>
+                <span className={classes.term}>{diff.point.sub}</span>
               </div>
             )}
-            {diff?.versions?.trimmed === true ? <p role="note" className="text-small text-muted-foreground">{NOTE_TRIMMED}</p> : null}
+            {diff?.versions?.trimmed === true ? <p role="note" className={classes.note}>{NOTE_TRIMMED}</p> : null}
             <DetailSupplements
               tab={currentTab}
               main={
                 <>
             <div data-key="status">{keys?.has("status") === true ? <KeyDiff was={<Status value={keys.left["status"]} />} now={<Status value={keys.right["status"]} />} plain /> : <Status value={item.status} />}</div>
-            <h2 ref={setTitleElement} data-key="title" className="m-0 flex flex-wrap items-center gap-1 text-next font-semibold">
+            <h2 ref={setTitleElement} data-key="title" className={classes.title}>
               {keys?.has("title") === true ? <KeyValue name="title" value={item.title} keys={keys} /> : (
                 <span>
                   <RecordText text={item.title} mode="link" lookup={record.lookup} onOpen={record.onOpen} />
@@ -453,11 +454,11 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
             {supplementsByKind[kind]}
             {(item.links ?? []).length > 0 ? (
               <Section label="リンク">
-                <ul className="flex flex-col gap-1">
+                <ul className={classes.section}>
                   {(item.links ?? []).map((link) => (
-                    <li key={link.url} className="flex items-center gap-1 text-small">
-                      <Icon name="link" className="size-3" />
-                      <a href={link.url} target="_blank" rel="noopener noreferrer" className="text-mark underline">
+                    <li key={link.url} className={classes.item}>
+                      <Icon name="link" className={classes.linkIcon} />
+                      <a href={link.url} target="_blank" rel="noopener noreferrer" className={classes.link}>
                         <RecordText text={link.title} mode="marker" lookup={record.lookup} />
                       </a>
                     </li>
@@ -527,7 +528,8 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
       aria-label="詳細"
       data-raised={raised ? "" : undefined}
       style={{ width }}
-      className={cn("relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!", raised && "max-lg:z-40", overlapsLeft && (front ? "lg:z-35" : "lg:z-30"))}
+      data-layer={overlapsLeft ? (front ? "front" : "back") : undefined}
+      className={classes.panel}
       onPointerDownCapture={() => bringToFront("detail")}
       onFocusCapture={() => bringToFront("detail")}
     >

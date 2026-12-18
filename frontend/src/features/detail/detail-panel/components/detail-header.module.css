@@ -1,0 +1,120 @@
+/* 押せない間もフォーカスを受けるボタン（aria-disabled）: 薄くして押せないカーソルにする */
+.unavailable {
+  flex: none;
+
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* 切り替えのボタン: 押した状態はタブの選択の面 */
+.tab {
+  position: relative;
+  flex: none;
+
+  &[aria-pressed="true"] {
+    background-color: var(--mantine-color-tab-selected);
+
+    @mixin hover {
+      background-color: var(--mantine-color-default-hover);
+    }
+  }
+}
+
+/* 見出しの題: 隠している間も場所を取ったまま透明にする */
+.title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-sm);
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  &[data-hidden] {
+    opacity: 0;
+  }
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+}
+
+.count {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-grid;
+  height: rem(16px);
+  min-width: rem(16px);
+  place-items: center;
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-mark);
+  padding-inline: rem(4px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: .6875rem;
+  line-height: 1;
+  color: var(--mantine-color-on-mark);
+}
+
+.header {
+  container-type: inline-size;
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  padding: rem(8px);
+}
+
+.id {
+  flex-shrink: 0;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+}
+
+.actions {
+  display: flex;
+  min-width: 0;
+  flex-shrink: 1;
+  align-items: center;
+  gap: rem(4px);
+  overflow-x: auto;
+}
+
+.favoriteToggle {
+  width: rem(32px);
+  height: rem(32px);
+  flex: none;
+}
+
+.fullToggle {
+  flex: none;
+
+  @mixin smaller-than $mantine-breakpoint-md {
+    display: none;
+  }
+}
+
+.close {
+  flex: none;
+}

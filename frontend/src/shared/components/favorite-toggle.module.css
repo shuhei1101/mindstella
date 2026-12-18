@@ -1,0 +1,49 @@
+/* お気に入りの星のボタン: 24px の正方形。登録していればマーカーの色で塗った星 */
+.toggle {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  width: rem(24px);
+  height: rem(24px);
+  flex: none;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-subtle);
+
+  @mixin hover {
+    background-color: var(--mantine-color-row-hover);
+    color: var(--mantine-color-text);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark);
+  }
+
+  &:disabled {
+    cursor: default;
+
+    @mixin hover {
+      background-color: transparent;
+      color: var(--mantine-color-subtle);
+    }
+  }
+
+  &[data-favorite="on"] {
+    color: var(--mantine-color-mark);
+
+    @mixin hover {
+      color: var(--mantine-color-mark);
+    }
+  }
+}
+
+.star {
+  width: rem(16px);
+  height: rem(16px);
+
+  [data-favorite="on"] > & {
+    fill: currentcolor;
+  }
+}

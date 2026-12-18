@@ -1,0 +1,28 @@
+.button {
+  flex: none;
+}
+
+/* 書き込めなかったときのポップオーバー: 説明と、全文を選んだパスの入力欄 */
+.dropdown {
+  display: grid;
+  max-width: calc(100vw - rem(16px));
+  gap: rem(8px);
+}
+
+.text {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.icon {
+  margin-top: rem(2px);
+  flex: none;
+  color: var(--mantine-color-error);
+}
+
+.input {
+  font-family: var(--mantine-font-family-monospace);
+}

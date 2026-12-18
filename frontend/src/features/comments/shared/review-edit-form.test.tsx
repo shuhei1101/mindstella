@@ -28,7 +28,7 @@ describe("ReviewEditForm", () => {
     // 検証: 「キャンセル」「修正」の代わりに一時停止と ✓（どちらも修正の入力の大きさ）
     expect(screen.queryByRole("button", { name: "修正" })).toBeNull();
     expect(screen.queryByRole("button", { name: "キャンセル" })).toBeNull();
-    for (const name of ["一時停止", "文字起こし"]) expect(screen.getByRole("button", { name })).toHaveClass("size-8", "pointer-coarse:size-11");
+    for (const name of ["一時停止", "文字起こし"]) expect(screen.getByRole("button", { name })).toHaveAttribute("data-size", "compact");
     // 実行
     await user.click(screen.getByRole("button", { name: "文字起こし" }));
     await user.click(screen.getByRole("button", { name: "一時停止" }));
@@ -40,7 +40,7 @@ describe("ReviewEditForm", () => {
     // 実行
     await user.click(screen.getByRole("button", { name: "再開" }));
     await user.click(screen.getByRole("button", { name: "録音を取り消す" }));
-    await user.click(within(await screen.findByRole("alertdialog", { name: "録音を取り消しますか" })).getByRole("button", { name: "録音を取り消す" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "録音を取り消しますか" })).getByRole("button", { name: "録音を取り消す" }));
     // 検証
     expect(onVoiceResume).toHaveBeenCalledTimes(1);
     expect(onVoiceCancel).toHaveBeenCalledTimes(1);

@@ -4,11 +4,13 @@ import { fn } from "storybook/test";
 
 import { TagList } from "@/shared/components/tag-list";
 
+import classes from "./tag-list.stories.module.css";
+
 const meta = {
   title: "Shared/TagList",
   component: TagList,
   render: (args) => (
-    <div data-tags className="flex flex-wrap gap-1">
+    <div data-tags className={classes.box}>
       <TagList {...args} />
     </div>
   ),
@@ -35,7 +37,7 @@ export const StringTags: Story = { args: { values: ["通知", "画面"] } };
 export const LongNarrow: Story = {
   args: { values: [{ name: "すべての画面の絞り込みとドロワーの並び", main: true }, { name: "ゴールと設定" }, { name: "タスク" }] },
   render: (args) => (
-    <div data-tags className="flex w-80 flex-wrap gap-1">
+    <div data-tags className={classes.box2}>
       <TagList {...args} />
     </div>
   ),
@@ -45,7 +47,7 @@ export const LongNarrow: Story = {
 export const Selectable: Story = {
   args: { values: [{ name: "画面", main: true }, { name: "記録の形" }, { name: "絞り込み" }, { name: "スクロール位置" }], onSelect: fn() },
   render: (args) => (
-    <div data-tags className="flex w-40 flex-wrap gap-x-1 gap-y-1.5">
+    <div data-tags className={classes.box3}>
       <TagList {...args} />
     </div>
   ),

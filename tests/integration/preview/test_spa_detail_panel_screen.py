@@ -1042,7 +1042,7 @@ def test_option_cards_visible(page: Page, write_preview: WritePreview, make_item
     # 検証
     cards = _panel(page).locator("[data-key$='.content']")
     expect(cards).to_have_count(3)
-    icons = _panel(page).locator(".rounded-full:has(> .sr-only)").evaluate_all("icons => icons.map((icon) => icon.textContent)")
+    icons = _panel(page).locator("span:has(> .mantine-VisuallyHidden-root):has(+ [data-key$='.content'])").evaluate_all("icons => icons.map((icon) => icon.textContent)")
     assert icons == ["案 A", "案 B", "案 C"]
     badges = _panel(page).locator("[data-key$='.content'] ~ span").evaluate_all("badges => badges.map((badge) => badge.textContent)")
     assert badges == ["採用", "不採用"]
@@ -1839,7 +1839,7 @@ def test_voice_input_cancel_confirm(
     form.get_by_role("button", name="一時停止").click()
     # 実行（確認のモーダルで「キャンセル」）
     form.get_by_role("button", name="録音を取り消す").click()
-    dialog = page.get_by_role("alertdialog", name="録音を取り消しますか")
+    dialog = page.get_by_role("dialog", name="録音を取り消しますか")
     expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
     dialog.get_by_role("button", name="キャンセル").click()
     # 検証（一時停止のまま）

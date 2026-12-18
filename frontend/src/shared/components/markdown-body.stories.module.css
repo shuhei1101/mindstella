@@ -1,0 +1,35 @@
+.narrowPane {
+  width: rem(320px);
+  min-width: 0;
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+}
+
+.box {
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+}
+
+.wide {
+  width: min(rem(720px), 100%);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  height: rem(480px);
+  max-width: rem(720px);
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bottomButton {
+  flex: none;
+  height: rem(40px);
+}

@@ -1,12 +1,14 @@
 // ローカルルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
+import { Button, Textarea } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
-import { Button } from "@/shared/components/ui/button";
-import { Textarea } from "@/shared/components/ui/textarea";
 import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
+import { PendingButton } from "@/shared/components/pending-button";
+
+import classes from "./local-rule-field.module.css";
 
 type LocalRuleFieldProps = {
   /** CLAUDE.md の本文。ファイルが無ければ null */
@@ -37,16 +39,16 @@ type LocalRuleFieldProps = {
 const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChange }: { initial: string; text: string; staging: boolean; onText: (text: string) => void; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
   const inputId = useId();
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <label htmlFor={inputId} className="sr-only">
+    <div className={classes.editor}>
+      <label htmlFor={inputId} className={classes.srOnly}>
         ローカルルールの本文
       </label>
-      <Textarea id={inputId} value={text} rows={12} spellCheck={false} className="flex-1 resize-none font-mono" onChange={(event) => {
+      <Textarea id={inputId} value={text} rows={12} spellCheck={false} classNames={{ root: classes.textarea, wrapper: classes.textareaWrapper, input: classes.textareaInput }} onChange={(event) => {
           onText(event.target.value);
           onDirtyChange(event.target.value !== initial);
         }} />
-      <div className="flex gap-2">
-        <Button
+      <div className={classes.actions}>
+        <PendingButton
           pending={staging}
           onClick={() => {
             // 変えていなければ溜めずに閉じる
@@ -56,8 +58,8 @@ const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChan
         >
           <Icon name="layers" />
           適用
-        </Button>
-        <Button variant="outline" disabled={staging} onClick={onCancel}>
+        </PendingButton>
+        <Button variant="default" disabled={staging} onClick={onCancel}>
           キャンセル
         </Button>
       </div>
@@ -77,15 +79,15 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
     onDirtyChange(false);
   };
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <p className="m-0 text-xs text-muted-foreground">ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。</p>
+    <div className={classes.editor}>
+      <p className={classes.note}>ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。</p>
       {blocked === null ? null : (
-        <div role="alert" className="flex flex-col gap-1 rounded-control border border-destructive p-2 text-small text-destructive">
-          <p className="m-0 flex items-start gap-1">
-            <Icon name="alert" className="size-4 flex-none" />
-            <span className="min-w-0 wrap-anywhere">{blocked}</span>
+        <div role="alert" className={classes.view}>
+          <p className={classes.error}>
+            <Icon name="alert" className={classes.icon} />
+            <span className={classes.errorText}>{blocked}</span>
           </p>
-          <Button variant="outline" className="self-start" onClick={onDiscard}>
+          <Button variant="default" className={classes.retry} onClick={onDiscard}>
             <Icon name="undo" />
             編集を取り消す
           </Button>
@@ -102,7 +104,7 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
           onDirtyChange={onDirtyChange}
         />
       ) : shown === null ? (
-        <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はありません。見出しの「編集する」から記載できます。</p>
+        <p className={classes.empty}>CLAUDE.md はありません。見出しの「編集する」から記載できます。</p>
       ) : (
         // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
         <CommentScope id={LOCAL_RULE_TARGET} valueKey={null}>

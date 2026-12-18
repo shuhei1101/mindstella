@@ -4,6 +4,8 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { CopyPathButton } from "@/shared/components/copy-path-button";
 
+import classes from "./copy-path-button.stories.module.css";
+
 /** navigator.clipboard の書き込みを差し替える */
 const stubWriteText = (writeText: (text: string) => Promise<void>): void => {
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
@@ -17,7 +19,7 @@ const meta = {
   args: { path: "/home/user/ws/.mindstella/docs/A-1.mark.md", label: "パスをコピー" },
   decorators: [
     (Story) => (
-      <div className="flex justify-end p-4">
+      <div className={classes.box}>
         <Story />
       </div>
     ),

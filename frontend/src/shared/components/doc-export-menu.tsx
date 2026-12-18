@@ -1,16 +1,16 @@
 // 資料のエクスポートのメニュー（部品設計『資料のエクスポートのメニュー.tsx』）。形式の選択・Markdown の警告・処理中・エラーを中身を替えて出す
+import { ActionIcon, Button, Popover } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 
 import { Icon, type IconName } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { buildDocExport, downloadBlob, downloadText, fetchWorkspaceFile, mdmarkAssets, stripEmbeddedHtml } from "@/shared/core/doc-export";
 import { isEmbedded } from "@/shared/core/embedded";
 import { bodyDocPath, fetchWorkspaceText } from "@/shared/core/includes";
 import type { Item, RecordIndex } from "@/shared/core/records";
 import { includesQuery } from "@/shared/hooks/preview-queries";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./doc-export-menu.module.css";
 
 type View = "choose" | "warn" | "busy" | "error";
 
@@ -22,11 +22,11 @@ const TITLES: Record<View, string> = { choose: "エクスポート", busy: "エ�
 
 const Row = ({ icon, name, sub, busy, disabled, focused, onPress }: { icon: IconName; name: string; sub: string; busy: boolean; disabled: boolean; focused: boolean; onPress: () => void }) => (
   // eslint-disable-next-line jsx-a11y/no-autofocus -- 中身を替えたときに選んでいた行へフォーカスを戻す
-  <button type="button" autoFocus={focused} aria-disabled={disabled || undefined} className={cn("flex w-full max-w-72 cursor-pointer items-start gap-2 rounded-control p-2 text-left hover:bg-accent", disabled && !busy && "opacity-50")} onClick={() => { if (!disabled) onPress(); }}>
-    <Icon name={busy ? "spin" : icon} className={cn(busy && "animate-spin motion-reduce:animate-none")} />
-    <span className="flex flex-col">
-      <span className="text-small font-medium">{name}</span>
-      <span role={busy ? "status" : undefined} className="text-xs text-muted-foreground">
+  <button type="button" autoFocus={focused} aria-disabled={disabled || undefined} data-dimmed={(disabled && !busy) || undefined} className={classes.row} onClick={() => { if (!disabled) onPress(); }}>
+    <Icon name={busy ? "spin" : icon} className={busy ? classes.spin : undefined} />
+    <span className={classes.rowText}>
+      <span className={classes.rowName}>{name}</span>
+      <span role={busy ? "status" : undefined} className={classes.rowSub}>
         {sub}
       </span>
     </span>
@@ -35,13 +35,13 @@ const Row = ({ icon, name, sub, busy, disabled, focused, onPress }: { icon: Icon
 
 /** 警告・エラーの文と、その下に並べるパス */
 const Message = ({ text, paths, alert }: { text: string; paths: readonly string[]; alert: boolean }) => (
-  <div role={alert ? "alert" : undefined} className="flex flex-col gap-1 text-small">
-    <p className="flex gap-1">
+  <div role={alert ? "alert" : undefined} className={classes.message}>
+    <p className={classes.messageText}>
       <Icon name="alert" />
       {text}
     </p>
     {paths.length > 0 ? (
-      <ul className="flex flex-col gap-0.5 pl-5 font-mono text-xs break-all">
+      <ul className={classes.paths}>
         {paths.map((path) => (
           <li key={path}>{path}</li>
         ))}
@@ -71,17 +71,17 @@ export const DocExportMenu = ({ view = "choose", focus = "html", onFormat, onCon
   const titleId = useId();
   return (
     <div role="dialog" aria-labelledby={titleId} aria-busy={busy || undefined}>
-      <p id={titleId} className="mb-1 text-small font-medium">{TITLES[view]}</p>
+      <p id={titleId} className={classes.title}>{TITLES[view]}</p>
       {view === "choose" || busy ? (
         <div role="group" aria-labelledby={titleId}>
           <Row icon="code" name="HTML でエクスポート" sub={busy ? "エクスポートしています…" : "スタイルと用語のツールチップを含む 1 つのファイル。動画・音声があれば zip"} busy={busy} disabled={busy} focused={busy || focus === "html"} onPress={() => { onFormat("html"); }} />
           <Row icon="doc" name="Markdown でエクスポート" sub="本文の Markdown だけ" busy={false} disabled={busy} focused={!busy && focus === "md"} onPress={() => { onFormat("md"); }} />
         </div>
       ) : (
-        <div className="flex w-72 max-w-full flex-col gap-2">
+        <div className={classes.confirm}>
           {view === "warn" ? <Message text={WARN_TEXT} paths={[]} alert={false} /> : <Message text={missingFiles.length > 0 ? MISSING_FILES_TEXT : ASSETS_ERROR_TEXT} paths={missingFiles} alert />}
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={onBack}>
+          <div className={classes.actions}>
+            <Button variant="subtle" onClick={onBack}>
               戻る
             </Button>
             {/* eslint-disable-next-line jsx-a11y/no-autofocus -- 中身を替えたときに主のボタンへフォーカスを移す */}
@@ -136,23 +136,24 @@ export const DocExportControl = ({ item, source, index }: DocExportControlProps)
       if (mine === generation.current) setView("error");
     }
   };
+  const changeOpen = (next: boolean): void => {
+    setOpen(next);
+    if (next) {
+      setView("choose");
+      setFocus("html");
+    } else {
+      generation.current += 1;
+    }
+  };
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) {
-          setView("choose");
-          setFocus("html");
-        } else {
-          generation.current += 1;
-        }
-      }}
-    >
-      <PopoverTrigger render={<Button variant="ghost" size="icon" aria-label="エクスポート" title="エクスポート" />}>
-        <Icon name="download" />
-      </PopoverTrigger>
-      <PopoverContent>
+    // 中身の DocExportMenu が見出しで名前を持つ dialog なので、Popover には dialog の role を付けさせない
+    <Popover opened={open} onChange={changeOpen} withRoles={false}>
+      <Popover.Target>
+        <ActionIcon variant="subtle" aria-label="エクスポート" title="エクスポート" aria-haspopup="dialog" aria-expanded={open} onClick={() => { changeOpen(!open); }}>
+          <Icon name="download" />
+        </ActionIcon>
+      </Popover.Target>
+      <Popover.Dropdown>
         <DocExportMenu
           view={view}
           focus={focus}
@@ -171,7 +172,7 @@ export const DocExportControl = ({ item, source, index }: DocExportControlProps)
           }}
           onRetry={() => { void exportHtml(); }}
         />
-      </PopoverContent>
+      </Popover.Dropdown>
     </Popover>
   );
 };

@@ -1,213 +1,139 @@
-/* Tailwind を読み、標準のパレットを消して、tokens.css のトークンを割り当てる */
-@import "tailwindcss";
-@import "./tokens.css";
-@import "./body.css";
+/* mantine の layer を宣言し、画面全体の要素のスタイルを layer の外で var(--mantine-*) で記載する。@mantine/core/styles.layer.css より先に読み込む */
+@layer mantine;
 
-/* ダーク: data-theme が dark のとき（明示したダークだけに当てる） */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@import url("./body.css");
 
-@theme {
-  --color-*: initial;
-  /* 本文の幅の上限 */
-  --container-content: 82.5rem;
-  /* 画面幅の区切り（max-* はその幅未満） */
-  --breakpoint-*: initial;
-  --breakpoint-2xs: 361px;
-  --breakpoint-xs: 390px;
-  --breakpoint-sm: 481px;
-  --breakpoint-md: 721px;
-  --breakpoint-lg: 901px;
-  --breakpoint-xl: 1101px;
-  --breakpoint-2xl: 1441px;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-subtle-foreground: var(--subtle-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-border-soft: var(--border-soft);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-thead: var(--thead);
-  --color-mark: var(--mark);
-  --color-mark-weak: var(--mark-weak);
-  --color-mark-line: var(--mark-line);
-  --color-on-mark: var(--on-mark);
-  --color-row-hover: var(--row-hover);
-  --color-row-selected: var(--row-selected);
-  --color-tab-selected: var(--tab-selected);
-  --color-hit: var(--hit);
-  --color-st-done: var(--st-done);
-  --color-st-open: var(--st-open);
-  --color-st-review: var(--st-review);
-  --color-st-hold: var(--st-hold);
-  --color-st-loose: var(--st-loose);
-  --color-st-off: var(--st-off);
-  --color-diff-changed: var(--diff-changed);
-  --color-topbar-bg: var(--topbar-bg);
-  --color-topbar-fg: var(--topbar-fg);
-  --color-topbar-fg-2: var(--topbar-fg-2);
-  --color-topbar-line: var(--topbar-line);
-  --color-topbar-hover: var(--topbar-hover);
-  --color-topbar-danger: var(--topbar-danger);
-  --color-topbar-unread: var(--topbar-unread);
-  --color-transparent: transparent;
-  --font-sans: var(--font-stack-sans);
-  --font-mono: var(--font-stack-mono);
-  --text-body: var(--fs-body);
-  --text-small: var(--fs-small);
-  --text-xs: var(--fs-xs);
-  --text-h2: var(--fs-h2);
-  --text-num: var(--fs-big);
-  --text-count: 0.6875rem;
-  --text-tab-count: 0.71875rem;
-  --text-rank: 1.375rem;
-  --text-next: 1.25rem;
-  --text-next-narrow: 1.0625rem;
-  --text-hero: 2.5rem;
-  --text-hero-narrow: 1.75rem;
-  --text-goal: 4rem;
-  --text-goal-sub: 1.625rem;
-  --radius-control: var(--radius);
-  --radius-card: var(--radius);
-  --radius-kbd: 3px;
-  --shadow-pin-edge: 6px 0 8px -6px color-mix(in oklab, var(--foreground) 22%, transparent);
-}
-
-@layer base {
-  /* 本文: 地の色・文字・行の高さ */
-  body {
+/* 要素の既定の余白・枠線・書体を削除する。mdmark の部品のボタンとアイコンと画面の部品が前提にするリセットを、mantine の layer の中で Mantine の CSS より前に持ち、要素と :where() の詳細度で Mantine の部品のクラスに負けさせる */
+@layer mantine {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    box-sizing: border-box;
     margin: 0;
-    background: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-stack-sans);
-    font-size: var(--fs-body);
-    line-height: 1.6;
-    font-feature-settings: "palt" 1;
-    -webkit-font-smoothing: antialiased;
+    padding: 0;
+    border: 0 solid;
   }
-  /* キーボードのフォーカス: 印の色の 2px の輪 */
+
+  html {
+    line-height: 1.5;
+    text-size-adjust: 100%;
+    tab-size: 4;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: rem(1px);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  b,
+  strong {
+    font-weight: bolder;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--mantine-font-family-monospace);
+    font-size: 1em;
+  }
+
+  small {
+    font-size: 80%;
+  }
+
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  ol,
+  ul,
+  menu {
+    list-style: none;
+  }
+
+  :where(img, svg, video, canvas, audio, iframe, embed, object) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :where(button, input, select, optgroup, textarea),
+  ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  ::placeholder {
+    opacity: 1;
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+
+  /* キーボードのフォーカス: マーカーの色の 2px の輪（mdmark の部品と画面の部品のスタイルが変えたときはそれに従う） */
   :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline: rem(2px) solid var(--mantine-color-mark);
+    outline-offset: rem(2px);
   }
 }
 
-/* 左のパネル・絞り込みのドロワー・それらのグレーアウトの上端（トップバーの下端。外枠が測った高さ） */
-/* 画面の幅から左右 8px を引いた幅（ポップオーバーの最大の幅） */
-@utility max-w-viewport-inset {
-  max-width: calc(100vw - 16px);
+/* 本文: 背景色・文字・行の高さ */
+body {
+  margin: 0;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.6;
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
 }
 
-@utility top-below-topbar {
-  top: var(--topbar-height, 0px);
+/* Mantine の部品のフォーカスの輪も、主な色でなくマーカーの色にする */
+:where(.mantine-focus-auto:focus-visible, .mantine-focus-always:focus) {
+  outline-color: var(--mantine-color-mark);
 }
 
-/* 話し合いの概要を読める幅で折り返す */
-@utility readable-width {
-  max-width: 46em;
-}
-
-/* 横に送る帯のスクロールバーを隠す */
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-/* 名前と値の 2 列の並び */
-@utility grid-cols-meta {
-  grid-template-columns: auto 1fr;
-}
-
-/* 等幅の数字 */
-@utility mono {
-  font-family: var(--font-stack-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-
-/* 押す要素の中の記録の ID のマーカー。本文の用語のマーカーと同じ色・太さの点線の下線（部品『記録の文字』） */
-@utility id-marker {
-  text-decoration: underline dotted var(--subtle-foreground);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
-}
-
-@layer components {
-  /* カードのタイトルのボタンの ::after がカード全体を覆うため、カードの中のマーカーだけをその上に配置して乗せたことを受ける */
-  [data-card] [data-record-id] {
-    position: relative;
-    z-index: 1;
-  }
-}
-
-/* 次に検討する項目の行: 順位・タイトルと補足・矢印 */
-@utility grid-cols-next {
-  grid-template-columns: 2.2em 1fr auto;
-}
-
-/* フェーズごとの棒の行: フェーズ・棒・数 */
-@utility grid-cols-stage {
-  grid-template-columns: 8.5em 1fr 3.2em;
-}
-
-/* コメントと返信の入力欄の高さ（1 行から 8 行。超えたら入力欄の中を送る） */
-@utility field-send {
-  min-block-size: calc(1lh + 16px);
-  max-block-size: calc(8lh + 16px);
-}
-
-/* コメントと返信の「レビューに追加」のボタン: 1 行の入力欄と同じ高さの正方形 */
-@utility size-send {
-  inline-size: calc(1lh + 18px);
-  block-size: calc(1lh + 18px);
-  line-height: 1.5;
-}
-
-/* 録音中に入力欄の場所へ出す波形: 1 行の入力欄と同じ大きさ・枠・角丸。中のキャンバスを上下の中央に配置する */
-@utility wave-send {
-  flex: 1 1 0;
-  min-inline-size: 0;
-  inline-size: 0;
-  display: flex;
-  align-items: center;
-  block-size: calc(1lh + 18px);
-  line-height: 1.5;
-  padding: 0 10px;
-  background: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  @media (pointer: coarse) {
-    block-size: 44px;
-  }
-}
-
-/* 波形を描くキャンバス: 枠の padding の内側いっぱいの幅で、高さが棒の高さの上限 */
-@utility wave-canvas {
-  inline-size: 100%;
-  block-size: calc(1lh + 2px);
-}
-
-/* レビュー中の書き込みの書き換えの入力欄の高さ（2 行から 10 行） */
-@utility field-edit {
-  min-block-size: calc(2lh + 16px);
-  max-block-size: calc(10lh + 16px);
+/* カードのタイトルのボタンの ::after がカード全体を覆うため、カードの中のマーカーだけをその上に配置して乗せたことを受ける */
+:where([data-card] [data-record-id]) {
+  position: relative;
+  z-index: 1;
 }

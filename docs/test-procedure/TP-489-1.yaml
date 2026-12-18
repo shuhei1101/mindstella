@@ -93,6 +93,37 @@ layers:
         5. 幅の違いを確かめるときは、開いた後に `set_viewport_size` で幅を変える。
         6. ツールの書き換えへの追従と、サーバーが止まったときの接続の状態は、同じワークスペースを開いたまま `call_tool` の `add` を呼ぶ、または常駐サーバーを止めて（`server_stop`）確かめる。
     parallel: true
+    full_run_paths:
+      - path: frontend/src/shared/styles/theme.ts
+        reason: Mantine のテーマと部品の既定で、全ての画面と部品の色・大きさ・モーダルの振る舞いが変わる
+      - path: frontend/src/shared/styles/theme.module.css
+        reason: テーマの部品の既定のクラスで、全ての画面のボタン・入力欄・モーダルの見た目が変わる
+      - path: frontend/src/shared/styles/index.css
+        reason: 画面全体のリセットと要素のスタイルで、全ての画面と部品の配置が変わる
+      - path: frontend/src/shared/styles/body.css
+        reason: mdmark で描いた本文の共通のスタイルで、本文を出す全ての画面が変わる
+      - path: frontend/src/shared/styles/breakpoints.json
+        reason: テーマと CSS のブレークポイントで、全ての画面の幅ごとの配置が変わる
+      - path: frontend/src/main.tsx
+        reason: 全ての画面が通る起点で、CSS の読み込みの順と描画の準備が変わる
+      - path: frontend/src/app/app.tsx
+        reason: 全ての画面を包む Provider（MantineProvider・ルーター・クエリ）で、全ての画面の描画が変わる
+      - path: package.json
+        reason: 画面と Storybook の依存のマニフェストで、全ての結合テストが開く配信のビルドが変わる
+      - path: package-lock.json
+        reason: 依存のバージョンが変わると、全ての結合テストが開く配信のビルドが変わる
+      - path: postcss.config.js
+        reason: 全ての CSS Modules の変換の設定で、全ての画面と部品のスタイルが変わる
+      - path: vite.config.ts
+        reason: 画面のビルドと Storybook が使用する設定で、全ての結合テストが開く画面が変わる
+      - path: vite.export.config.ts
+        reason: 配る書き出しのビルドの設定で、配る書き出しを開く全てのテストが変わる
+      - path: plugins/mindstella/skills/mindmap/preview/spa/**
+        reason: 画面のビルドの出力で、`tests/integration/preview/` の全てのテストがこれを開く
+      - path: plugins/mindstella/skills/mindmap/preview/export/**
+        reason: 配る書き出しのビルドの出力で、配る書き出しを開く全てのテストがこれを開く
+      - path: .storybook-react/**
+        reason: Storybook の共通の設定と Provider で、`tests/integration/storybook_react/` の全てのテストが開くストーリーが変わる
   - id: TL-5
     name: E2E テスト
     run_all: |-
@@ -102,7 +133,7 @@ layers:
     run_all: 未確定
   - id: TL-7
     name: lint
-    description: ruff の check（リポジトリの直下の `pyproject.toml` の `[tool.ruff]`）で Python の `plugins/`・`tests/`・`tools/` を、basedpyright の型検査（`pyproject.toml` の `[tool.basedpyright]`）で同じ範囲を、import-linter（`python tools/lint_imports.py`。契約は `pyproject.toml` の `[tool.importlinter]`）で `plugins/mindstella/skills/mindmap/scripts/` の依存の向きを、tsc の型検査（`npm run typecheck`）で React の側（`frontend/tsconfig.json`）を、ESLint（`npm run lint` の `eslint frontend/src`。設定は `eslint.config.js`）で React の側の `frontend/src/` だけを検査する。formatter と import の並びの検査は含めない。commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えたときは `npm run build`・`npm run build-export` の後に `preview/spa/`・`preview/export/` に未 commit の差分があれば止める
+    description: ruff の check（リポジトリの直下の `pyproject.toml` の `[tool.ruff]`）で Python の `plugins/`・`tests/`・`tools/` を、basedpyright の型検査（`pyproject.toml` の `[tool.basedpyright]`）で同じ範囲を、import-linter（`python tools/lint_imports.py`。契約は `pyproject.toml` の `[tool.importlinter]`）で `plugins/mindstella/skills/mindmap/scripts/` の依存の向きを、tsc の型検査（`npm run typecheck`）で React の側（`frontend/tsconfig.json`）を、ESLint（`npm run lint` の `eslint frontend/src`。設定は `eslint.config.js`）で React の側の `frontend/src/` だけを、Stylelint（`npm run lint:css`。テーマの CSS 変数を `tools/export-theme-css.mjs` で書き出してから検査する。設定は `stylelint.config.js`）で `frontend/src/` の CSS を検査する。formatter と import の並びの検査は含めない。commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えたときは `npm run build`・`npm run build-export` の後に `preview/spa/`・`preview/export/` に未 commit の差分があれば止める
     prerequisites:
       - Python 3.12 以上と、`requirements-dev.txt` で固定したバージョンの ruff・basedpyright・import-linter（外部ライブラリ『ruff』『basedpyright』『import-linter』）と、検査するコードが import する依存を、同じ仮想環境に入れて有効にしてある
       - Node 20.19 以上で `npm ci` を済ませてある（postinstall が lefthook のフックを共有の `.git/hooks/` に入れる）
@@ -112,7 +143,7 @@ layers:
       - '`scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。`root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる'
     run_all: |-
       ```bash
-      (rc=0; ruff check plugins tests tools || rc=1; basedpyright || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; exit $rc)
+      (rc=0; ruff check plugins tests tools || rc=1; basedpyright || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
       ```
     run_one:
       label: ファイル

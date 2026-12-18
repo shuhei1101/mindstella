@@ -204,6 +204,23 @@ files:
   tags:
   - tool:react
   - topic:ダイアログ
+- path: src/shared/components/modal-background-inert.test.tsx
+  name: モーダルの背面の inert の単体テスト
+  description: モーダルを開いている間に背面へ inert を付ける部品の振る舞いを確認する単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/modal-background-inert.tsx
+    type: tests
+- path: src/shared/components/modal-background-inert.tsx
+  name: モーダルの背面の inert
+  description: ポータルの中にモーダルを開いている間、画面の本体に inert を付けて操作と読み上げの対象から除外する部品。モーダルの背面の扱いを変更するときに参照する。
+  tags:
+  - tool:react
+  - topic:モーダル
+  - topic:アクセシビリティ
 - path: src/shared/components/duplicate-id-notice.stories.tsx
   name: React の重なった ID の通知のストーリー
   description: 部品『重なった ID の通知.tsx』の状態ごとの Storybook のストーリー。重なった ID の通知の状態を追加・変更するときに読む。
@@ -280,16 +297,6 @@ files:
     type: implements
   - to: CMP-489-20
     type: implements
-- path: src/shared/components/ui/button.tsx
-  name: ボタンの部品
-  description: 見た目の違いは variants で持つ。ボタンの見た目の種類を追加・変更するときに読む。
-  tags:
-  - tool:react
-  - tool:shadcn-ui
-  - topic:ボタン
-  related:
-  - to: MOD-489-89
-    type: implements
 - path: src/shared/core/app-error.test.ts
   name: 配信の応答のエラーの単体テスト
   description: 配信の応答のエラーの振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
@@ -315,25 +322,6 @@ files:
   - tool:react
   related:
   - to: MOD-489-170
-    type: implements
-- path: src/shared/lib/cn.test.ts
-  name: クラス名の結合の単体テスト
-  description: クラス名の結合の振る舞いを Vitest で確かめる。テストの期待値や準備を確認・修正するときに読む。
-  tags:
-  - tool:react
-  - tool:vitest
-  - topic:単体テスト
-  related:
-  - to: frontend/src/shared/lib/cn.ts
-    type: tests
-- path: src/shared/lib/cn.ts
-  name: クラス名の結合
-  description: クラス名を合わせる（後のクラスで前の同じ種類のクラスを上書きする）。クラス名の合わせ方を変更するときに読む。
-  tags:
-  - tool:tailwind-css
-  - topic:スタイル
-  related:
-  - to: MOD-489-135
     type: implements
 - path: src/shared/stores/connection-store.test.ts
   name: 接続の状態のストアの単体テスト
@@ -435,23 +423,13 @@ files:
     type: implements
 - path: src/shared/styles/index.css
   name: React のプレビューのスタイル
-  description: Tailwind を読み、標準のパレットを削除して、tokens.css のトークンを割り当てる。React のプレビューの共通のスタイルを変更するときに読む。
+  description: layer の順とリセットを宣言し、画面全体の要素のスタイルを Mantine の CSS 変数で持つ。React のプレビューの共通のスタイルを変更するときに参照する。
   tags:
   - tool:css
-  - tool:tailwind-css
+  - tool:mantine
   - topic:スタイル
   related:
   - to: MOD-489-142
-    type: implements
-- path: src/shared/styles/tokens.css
-  name: React のプレビューのデザイントークン
-  description: :root の 3 ティアで持つ。React のプレビューのデザイン値を変更するときに読む。
-  tags:
-  - tool:css
-  - tool:tailwind-css
-  - topic:デザイントークン
-  related:
-  - to: MOD-489-143
     type: implements
 - path: src/testing/fake-event-source.ts
   name: テスト用の EventSource
@@ -494,6 +472,17 @@ files:
   - tool:react
   - tool:vitest
   - topic:テスト
+- path: src/testing/test-providers.tsx
+  name: テストで部品を包む Provider
+  description: 単体テストで描く部品を MantineProvider で包む。テストで部品を包む Provider を変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - tool:mantine
+  - topic:テスト
+  related:
+  - to: MOD-892-3
+    type: implements
 - path: src/testing/setup-tests.ts
   name: 単体テストの共通の準備
   description: '単体テストの共通の準備: jest-dom の matcher・MSW のサーバー・端末の保存領域の後始末。Vitest の単体テストの前後の準備を変更するときに読む。'
@@ -1385,62 +1374,6 @@ files:
   related:
   - to: MOD-489-87
     type: implements
-- path: src/shared/components/ui/checkbox.tsx
-  name: shadcn/ui の Checkbox
-  description: shadcn/ui の Checkbox（Base UI バージョン）。shadcn/ui の Checkbox を変更するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-489-90
-    type: implements
-- path: src/shared/components/ui/dialog.tsx
-  name: shadcn/ui の Dialog
-  description: shadcn/ui の Dialog（Base UI バージョン）。shadcn/ui の Dialog を変更するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-489-91
-    type: implements
-- path: src/shared/components/ui/input.tsx
-  name: shadcn/ui の Input
-  description: shadcn/ui の Input。shadcn/ui の Input を変更するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-489-92
-    type: implements
-- path: src/shared/components/ui/popover.tsx
-  name: shadcn/ui の Popover
-  description: shadcn/ui の Popover（Base UI バージョン）。shadcn/ui の Popover を変更するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-489-93
-    type: implements
-- path: src/shared/components/ui/select.tsx
-  name: トークンの色で描くブラウザの select
-  description: shadcn/ui の Select の代わりに、ブラウザの select をトークンの色で描く。トークンの色で描くブラウザの select を変更するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-489-94
-    type: implements
-- path: src/shared/components/ui/table.tsx
-  name: shadcn/ui の Table
-  description: shadcn/ui の Table。shadcn/ui の Table を変更するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-489-96
-    type: implements
-- path: src/shared/components/ui/textarea.tsx
-  name: shadcn/ui の Textarea
-  description: shadcn/ui の Textarea。shadcn/ui の Textarea を変更するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-489-97
-    type: implements
 - path: src/shared/components/view-switch.stories.tsx
   name: 表示形式の切り替えのストーリー
   description: 表示形式の切り替えの状態ごとの Storybook のストーリー。表示形式の切り替えの状態やストーリーを追加・変更するときに参照する。
@@ -2091,15 +2024,6 @@ files:
   - topic:ストア
   related:
   - to: MOD-143-1
-    type: implements
-- path: src/shared/lib/segmented.ts
-  name: 切り替えボタンのクラス
-  description: 表示形式の切り替え・スレッドの状態の絞り込み・詳細の本文の切り替えが共有する見た目のクラスを持つ。切り替えボタンの見た目を変更するときに読む。
-  tags:
-  - tool:tailwind-css
-  - topic:スタイル
-  related:
-  - to: MOD-159-2
     type: implements
 - path: src/shared/components/session-status-banner.test.tsx
   name: React の MindStella のセッションの状態のバーの単体テスト
@@ -3385,15 +3309,27 @@ files:
   related:
   - to: frontend/src/shared/components/tag-expr-editor.tsx
     type: tests
-- path: src/shared/components/ui/button.test.tsx
-  name: ボタンの部品の単体テスト
-  description: ボタンの部品の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: src/shared/components/pending-button.test.tsx
+  name: 待つ間の表示を持つボタンの単体テスト
+  description: 待つ間の表示を持つボタンの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:react
   - tool:vitest
+  - tool:mantine
   - topic:単体テスト
   related:
-  - to: frontend/src/shared/components/ui/button.tsx
+  - to: frontend/src/shared/components/pending-button.tsx
+    type: tests
+- path: src/shared/styles/theme.test.ts
+  name: Mantine のテーマの単体テスト
+  description: テーマに無い CSS 変数の追加の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:vitest
+  - tool:mantine
+  - topic:単体テスト
+  - topic:テーマ
+  related:
+  - to: frontend/src/shared/styles/theme.ts
     type: tests
 - path: src/shared/core/comments.test.ts
   name: コメントの一覧・スレッド・レビュー中の書き込みの計算の単体テスト
@@ -3809,6 +3745,1146 @@ files:
   related:
   - to: frontend/src/shared/core/kinds.ts
     type: tests
+- path: src/app/font-candidates.stories.module.css
+  name: 文字のトークンの書体の候補のストーリーのスタイル
+  description: 文字のトークンの書体の候補のストーリーの見た目を CSS Modules で持つ。文字のトークンの書体の候補のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/app/font-candidates.stories.tsx
+    type: see_also
+- path: src/app/preview-shell.module.css
+  name: SPA の外枠のスタイル
+  description: SPA の外枠の見た目を CSS Modules で持つ。SPA の外枠の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/app/preview-shell.tsx
+    type: see_also
+- path: src/routes/__root.module.css
+  name: ルートの外枠のスタイル
+  description: ルートの外枠の見た目を CSS Modules で持つ。ルートの外枠の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/routes/__root.tsx
+    type: see_also
+- path: src/shared/components/band-fold.module.css
+  name: 通知のバーの本文の折りたたみのスタイル
+  description: 通知のバーの本文の折りたたみの見た目を CSS Modules で持つ。通知のバーの本文の折りたたみの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/band-fold.tsx
+    type: see_also
+- path: src/shared/components/band-fold.stories.module.css
+  name: React の通知のバーの本文の折りたたみのストーリーのスタイル
+  description: React の通知のバーの本文の折りたたみのストーリーの見た目を CSS Modules で持つ。React の通知のバーの本文の折りたたみのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/band-fold.stories.tsx
+    type: see_also
+- path: src/shared/components/blocked-note.module.css
+  name: 書き込めない理由と指している項目の注記のスタイル
+  description: 書き込めない理由と指している項目の注記の見た目を CSS Modules で持つ。書き込めない理由と指している項目の注記の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/blocked-note.tsx
+    type: see_also
+- path: src/shared/components/board.module.css
+  name: 項目のカードのボードのスタイル
+  description: 項目のカードのボードの見た目を CSS Modules で持つ。項目のカードのボードの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/board.tsx
+    type: see_also
+- path: src/shared/components/board.stories.module.css
+  name: 項目のカードのボードのストーリーのスタイル
+  description: 項目のカードのボードのストーリーの見た目を CSS Modules で持つ。項目のカードのボードのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/board.stories.tsx
+    type: see_also
+- path: src/shared/components/body-diff-view-switch.module.css
+  name: 本文の差分の見せ方の切り替えのスタイル
+  description: 本文の差分の見せ方の切り替えの見た目を CSS Modules で持つ。本文の差分の見せ方の切り替えの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/body-diff-view-switch.tsx
+    type: see_also
+- path: src/shared/components/body-format-badge.module.css
+  name: 本文の形式の札のスタイル
+  description: 本文の形式の札の見た目を CSS Modules で持つ。本文の形式の札の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/body-format-badge.tsx
+    type: see_also
+- path: src/shared/components/body-format-badge.stories.module.css
+  name: 本文の形式の札のストーリーのスタイル
+  description: 本文の形式の札のストーリーの見た目を CSS Modules で持つ。本文の形式の札のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/body-format-badge.stories.tsx
+    type: see_also
+- path: src/shared/components/card-sort.module.css
+  name: カード・ボードの並べ替えのスタイル
+  description: カード・ボードの並べ替えの見た目を CSS Modules で持つ。カード・ボードの並べ替えの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/card-sort.tsx
+    type: see_also
+- path: src/shared/components/chips-input.module.css
+  name: チップの入力のスタイル
+  description: チップの入力の見た目を CSS Modules で持つ。チップの入力の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/chips-input.tsx
+    type: see_also
+- path: src/shared/components/chips-input.stories.module.css
+  name: チップの入力のストーリーのスタイル
+  description: チップの入力のストーリーの見た目を CSS Modules で持つ。チップの入力のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/chips-input.stories.tsx
+    type: see_also
+- path: src/shared/components/choice-mark.module.css
+  name: 案の選択のマーカーのスタイル
+  description: 案の選択のマーカーの見た目を CSS Modules で持つ。案の選択のマーカーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/choice-mark.tsx
+    type: see_also
+- path: src/shared/components/choice-mark.stories.module.css
+  name: 案の選択のマーカーのストーリーのスタイル
+  description: 案の選択のマーカーのストーリーの見た目を CSS Modules で持つ。案の選択のマーカーのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/choice-mark.stories.tsx
+    type: see_also
+- path: src/shared/components/comment-mark.module.css
+  name: コメントのマーカーのスタイル
+  description: コメントのマーカーの見た目を CSS Modules で持つ。コメントのマーカーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/comment-mark.tsx
+    type: see_also
+- path: src/shared/components/confirm-dialog.module.css
+  name: 確認ダイアログのスタイル
+  description: 確認ダイアログの見た目を CSS Modules で持つ。確認ダイアログの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/confirm-dialog.tsx
+    type: see_also
+- path: src/shared/components/copy-path-button.module.css
+  name: パスのコピーのボタンのスタイル
+  description: パスのコピーのボタンの見た目を CSS Modules で持つ。パスのコピーのボタンの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/copy-path-button.tsx
+    type: see_also
+- path: src/shared/components/copy-path-button.stories.module.css
+  name: パスのコピーのボタンのストーリーのスタイル
+  description: パスのコピーのボタンのストーリーの見た目を CSS Modules で持つ。パスのコピーのボタンのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/copy-path-button.stories.tsx
+    type: see_also
+- path: src/shared/components/diff-mark.module.css
+  name: 差分のマーカーのスタイル
+  description: 差分のマーカーの見た目を CSS Modules で持つ。差分のマーカーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/diff-mark.tsx
+    type: see_also
+- path: src/shared/components/diff-minimap.module.css
+  name: 差分のミニマップのスタイル
+  description: 差分のミニマップの見た目を CSS Modules で持つ。差分のミニマップの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/diff-minimap.tsx
+    type: see_also
+- path: src/shared/components/diff-minimap.stories.module.css
+  name: 差分のミニマップのストーリーのスタイル
+  description: 差分のミニマップのストーリーの見た目を CSS Modules で持つ。差分のミニマップのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/diff-minimap.stories.tsx
+    type: see_also
+- path: src/shared/components/doc-export-menu.module.css
+  name: 資料のエクスポートのメニューのスタイル
+  description: 資料のエクスポートのメニューの見た目を CSS Modules で持つ。資料のエクスポートのメニューの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/doc-export-menu.tsx
+    type: see_also
+- path: src/shared/components/duplicate-id-notice.module.css
+  name: React の重なった ID の通知のスタイル
+  description: React の重なった ID の通知の見た目を CSS Modules で持つ。React の重なった ID の通知の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/duplicate-id-notice.tsx
+    type: see_also
+- path: src/shared/components/external-doc-badge.module.css
+  name: 外部の資料の札のスタイル
+  description: 外部の資料の札の見た目を CSS Modules で持つ。外部の資料の札の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/external-doc-badge.tsx
+    type: see_also
+- path: src/shared/components/external-doc-badge.stories.module.css
+  name: 外部の資料の札のストーリーのスタイル
+  description: 外部の資料の札のストーリーの見た目を CSS Modules で持つ。外部の資料の札のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/external-doc-badge.stories.tsx
+    type: see_also
+- path: src/shared/components/favorite-toggle.module.css
+  name: お気に入りの星のスタイル
+  description: お気に入りの星の見た目を CSS Modules で持つ。お気に入りの星の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/favorite-toggle.tsx
+    type: see_also
+- path: src/shared/components/filter-chips.module.css
+  name: 絞り込みの条件のチップのスタイル
+  description: 絞り込みの条件のチップの見た目を CSS Modules で持つ。絞り込みの条件のチップの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/filter-chips.tsx
+    type: see_also
+- path: src/shared/components/filter-drawer.module.css
+  name: 絞り込みのドロワーのスタイル
+  description: 絞り込みのドロワーの見た目を CSS Modules で持つ。絞り込みのドロワーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/filter-drawer.tsx
+    type: see_also
+- path: src/shared/components/history-dialog.module.css
+  name: 変更履歴のモーダルのスタイル
+  description: 変更履歴のモーダルの見た目を CSS Modules で持つ。変更履歴のモーダルの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/history-dialog.tsx
+    type: see_also
+- path: src/shared/components/html-body-frame.stories.module.css
+  name: HTML の本文の枠のストーリーのスタイル
+  description: HTML の本文の枠のストーリーの見た目を CSS Modules で持つ。HTML の本文の枠のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/html-body-frame.stories.tsx
+    type: see_also
+- path: src/shared/components/icon.module.css
+  name: React のアイコンと状態のマーカーのスタイル
+  description: React のアイコンと状態のマーカーの見た目を CSS Modules で持つ。React のアイコンと状態のマーカーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/icon.tsx
+    type: see_also
+- path: src/shared/components/item-dates.module.css
+  name: カードの作成日時・更新日時のスタイル
+  description: カードの作成日時・更新日時の見た目を CSS Modules で持つ。カードの作成日時・更新日時の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/item-dates.tsx
+    type: see_also
+- path: src/shared/components/item-dates.stories.module.css
+  name: カードの作成日時・更新日時のストーリーのスタイル
+  description: カードの作成日時・更新日時のストーリーの見た目を CSS Modules で持つ。カードの作成日時・更新日時のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/item-dates.stories.tsx
+    type: see_also
+- path: src/shared/components/left-panel.module.css
+  name: 左のパネルのスタイル
+  description: 左のパネルの見た目を CSS Modules で持つ。左のパネルの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/left-panel.tsx
+    type: see_also
+- path: src/shared/components/list-columns.module.css
+  name: 一覧の表の共通の列のスタイル
+  description: 一覧の表の共通の列の見た目を CSS Modules で持つ。一覧の表の共通の列の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/list-columns.tsx
+    type: see_also
+- path: src/shared/components/list-screen.module.css
+  name: 一覧の画面の枠のスタイル
+  description: 一覧の画面の枠の見た目を CSS Modules で持つ。一覧の画面の枠の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/list-screen.tsx
+    type: see_also
+- path: src/shared/components/markdown-body.module.css
+  name: Markdown の本文のスタイル
+  description: Markdown の本文の見た目を CSS Modules で持つ。Markdown の本文の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/markdown-body.tsx
+    type: see_also
+- path: src/shared/components/markdown-body.stories.module.css
+  name: Markdown の本文のストーリーのスタイル
+  description: Markdown の本文のストーリーの見た目を CSS Modules で持つ。Markdown の本文のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/markdown-body.stories.tsx
+    type: see_also
+- path: src/shared/components/panel-resizer.module.css
+  name: パネルの幅の区切りのスタイル
+  description: パネルの幅の区切りの見た目を CSS Modules で持つ。パネルの幅の区切りの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/panel-resizer.tsx
+    type: see_also
+- path: src/shared/components/panel-resizer.stories.module.css
+  name: 幅の区切りのストーリーのスタイル
+  description: 幅の区切りのストーリーの見た目を CSS Modules で持つ。幅の区切りのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/panel-resizer.stories.tsx
+    type: see_also
+- path: src/shared/components/pending-mark.module.css
+  name: 保存待ちのマーカーのスタイル
+  description: 保存待ちのマーカーの見た目を CSS Modules で持つ。保存待ちのマーカーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/pending-mark.tsx
+    type: see_also
+- path: src/shared/components/pending-mark.stories.module.css
+  name: 保存待ちのマーカーのストーリーのスタイル
+  description: 保存待ちのマーカーのストーリーの見た目を CSS Modules で持つ。保存待ちのマーカーのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/pending-mark.stories.tsx
+    type: see_also
+- path: src/shared/components/post-body.module.css
+  name: 書き込みの本文のスタイル
+  description: 書き込みの本文の見た目を CSS Modules で持つ。書き込みの本文の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/post-body.tsx
+    type: see_also
+- path: src/shared/components/preset-save.module.css
+  name: プリセットの保存のスタイル
+  description: プリセットの保存の見た目を CSS Modules で持つ。プリセットの保存の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/preset-save.tsx
+    type: see_also
+- path: src/shared/components/preset-save.stories.module.css
+  name: プリセットの保存のストーリーのスタイル
+  description: プリセットの保存のストーリーの見た目を CSS Modules で持つ。プリセットの保存のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/preset-save.stories.tsx
+    type: see_also
+- path: src/shared/components/record-text.module.css
+  name: 記録の文字のスタイル
+  description: 記録の文字の見た目を CSS Modules で持つ。記録の文字の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/record-text.tsx
+    type: see_also
+- path: src/shared/components/record-text.stories.module.css
+  name: 記録の文字のストーリーのスタイル
+  description: 記録の文字のストーリーの見た目を CSS Modules で持つ。記録の文字のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/record-text.stories.tsx
+    type: see_also
+- path: src/shared/components/removed-band.module.css
+  name: 削除した項目の帯のスタイル
+  description: 削除した項目の帯の見た目を CSS Modules で持つ。削除した項目の帯の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/removed-band.tsx
+    type: see_also
+- path: src/shared/components/review-body-fold.module.css
+  name: 本文の折りたたみのスタイル
+  description: 本文の折りたたみの見た目を CSS Modules で持つ。本文の折りたたみの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/review-body-fold.tsx
+    type: see_also
+- path: src/shared/components/review-body-fold.stories.module.css
+  name: 本文の折りたたみのストーリーのスタイル
+  description: 本文の折りたたみのストーリーの見た目を CSS Modules で持つ。本文の折りたたみのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/review-body-fold.stories.tsx
+    type: see_also
+- path: src/shared/components/selection-comment.module.css
+  name: 選んだ箇所のコメントの入口のスタイル
+  description: 選んだ箇所のコメントの入口の見た目を CSS Modules で持つ。選んだ箇所のコメントの入口の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/selection-comment.tsx
+    type: see_also
+- path: src/shared/components/send-form.module.css
+  name: コメントの入力のスタイル
+  description: コメントの入力の見た目を CSS Modules で持つ。コメントの入力の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/send-form.tsx
+    type: see_also
+- path: src/shared/components/session-status-banner.module.css
+  name: React の MindStella のセッションの状態のバーのスタイル
+  description: React の MindStella のセッションの状態のバーの見た目を CSS Modules で持つ。React の MindStella のセッションの状態のバーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/session-status-banner.tsx
+    type: see_also
+- path: src/shared/components/sibling-nav.module.css
+  name: 一覧の並びの前後の項目へ移るボタンのスタイル
+  description: 一覧の並びの前後の項目へ移るボタンの見た目を CSS Modules で持つ。一覧の並びの前後の項目へ移るボタンの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/sibling-nav.tsx
+    type: see_also
+- path: src/shared/components/table.module.css
+  name: 項目の一覧の表のスタイル
+  description: 項目の一覧の表の見た目を CSS Modules で持つ。項目の一覧の表の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/table.tsx
+    type: see_also
+- path: src/shared/components/table.stories.module.css
+  name: 項目の一覧の表のストーリーのスタイル
+  description: 項目の一覧の表のストーリーの見た目を CSS Modules で持つ。項目の一覧の表のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/table.stories.tsx
+    type: see_also
+- path: src/shared/components/tag-expr-editor.module.css
+  name: タグの式の編集のスタイル
+  description: タグの式の編集の見た目を CSS Modules で持つ。タグの式の編集の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tag-expr-editor.tsx
+    type: see_also
+- path: src/shared/components/tag-expr-editor.stories.module.css
+  name: タグの式の編集のストーリーのスタイル
+  description: タグの式の編集のストーリーの見た目を CSS Modules で持つ。タグの式の編集のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tag-expr-editor.stories.tsx
+    type: see_also
+- path: src/shared/components/tag-list.module.css
+  name: タグの並びのスタイル
+  description: タグの並びの見た目を CSS Modules で持つ。タグの並びの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tag-list.tsx
+    type: see_also
+- path: src/shared/components/tag-list.stories.module.css
+  name: タグの並びのストーリーのスタイル
+  description: タグの並びのストーリーの見た目を CSS Modules で持つ。タグの並びのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tag-list.stories.tsx
+    type: see_also
+- path: src/shared/components/thread-title.module.css
+  name: スレッドの見出しのタイトルのスタイル
+  description: スレッドの見出しのタイトルの見た目を CSS Modules で持つ。スレッドの見出しのタイトルの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/thread-title.tsx
+    type: see_also
+- path: src/shared/components/thread-title.stories.module.css
+  name: スレッドの見出しのタイトルのストーリーのスタイル
+  description: スレッドの見出しのタイトルのストーリーの見た目を CSS Modules で持つ。スレッドの見出しのタイトルのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/thread-title.stories.tsx
+    type: see_also
+- path: src/shared/components/topbar.module.css
+  name: React のトップバーのスタイル
+  description: React のトップバーの見た目を CSS Modules で持つ。React のトップバーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/topbar.tsx
+    type: see_also
+- path: src/shared/components/view-switch.module.css
+  name: 表示形式の切り替えのスタイル
+  description: 表示形式の切り替えの見た目を CSS Modules で持つ。表示形式の切り替えの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/view-switch.tsx
+    type: see_also
+- path: src/shared/components/voice-cancel-dialog.module.css
+  name: 録音の取り消しの確認のスタイル
+  description: 録音の取り消しの確認の見た目を CSS Modules で持つ。録音の取り消しの確認の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/voice-cancel-dialog.tsx
+    type: see_also
+- path: src/shared/components/withdrawn-badge.module.css
+  name: 取り下げの札のスタイル
+  description: 取り下げの札の見た目を CSS Modules で持つ。取り下げの札の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/withdrawn-badge.tsx
+    type: see_also
+- path: src/shared/components/withdrawn-badge.stories.module.css
+  name: 取り下げの札のストーリーのスタイル
+  description: 取り下げの札のストーリーの見た目を CSS Modules で持つ。取り下げの札のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/withdrawn-badge.stories.tsx
+    type: see_also
+- path: src/features/search/search/search-dialog.module.css
+  name: 全体の検索のスタイル
+  description: 全体の検索の見た目を CSS Modules で持つ。全体の検索の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/search/search/search-dialog.tsx
+    type: see_also
+- path: src/features/settings/display-settings/display-settings-panel.module.css
+  name: 表示の設定のスタイル
+  description: 表示の設定の見た目を CSS Modules で持つ。表示の設定の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/display-settings/display-settings-panel.tsx
+    type: see_also
+- path: src/features/settings/display-settings/settings-confirm-dialog.module.css
+  name: 既定の保存の確かめのスタイル
+  description: 既定の保存の確かめの見た目を CSS Modules で持つ。既定の保存の確かめの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/display-settings/settings-confirm-dialog.tsx
+    type: see_also
+- path: src/features/settings/display-settings/components/settings-confirm.module.css
+  name: 既定の保存の確かめの中身のスタイル
+  description: 既定の保存の確かめの中身の見た目を CSS Modules で持つ。既定の保存の確かめの中身の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/display-settings/components/settings-confirm.tsx
+    type: see_also
+- path: src/features/settings/display-settings/components/settings-panel.module.css
+  name: 表示の設定の中身のスタイル
+  description: 表示の設定の中身の見た目を CSS Modules で持つ。表示の設定の中身の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/display-settings/components/settings-panel.tsx
+    type: see_also
+- path: src/features/settings/display-settings/components/settings-panel.stories.module.css
+  name: 表示の設定のストーリーのスタイル
+  description: 表示の設定のストーリーの見た目を CSS Modules で持つ。表示の設定のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/display-settings/components/settings-panel.stories.tsx
+    type: see_also
+- path: src/features/settings/local-rule/local-rule-panel.module.css
+  name: ローカルルールのペインのスタイル
+  description: ローカルルールのペインの見た目を CSS Modules で持つ。ローカルルールのペインの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+    type: see_also
+- path: src/features/settings/local-rule/components/local-rule-field.module.css
+  name: ローカルルールのペインの中身のスタイル
+  description: ローカルルールのペインの中身の見た目を CSS Modules で持つ。ローカルルールのペインの中身の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/local-rule/components/local-rule-field.tsx
+    type: see_also
+- path: src/features/settings/workspace-settings/workspace-settings-screen.module.css
+  name: 設定の画面のスタイル
+  description: 設定の画面の見た目を CSS Modules で持つ。設定の画面の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx
+    type: see_also
+- path: src/features/settings/workspace-settings/components/session-account-field.module.css
+  name: 設定の画面の MindStella のセッションの区画のスタイル
+  description: 設定の画面の MindStella のセッションの区画の見た目を CSS Modules で持つ。設定の画面の MindStella のセッションの区画の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx
+    type: see_also
+- path: src/features/detail/diagram-viewer/diagram-viewer.module.css
+  name: 図の拡大のスタイル
+  description: 図の拡大の見た目を CSS Modules で持つ。図の拡大の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
+    type: see_also
+- path: src/features/detail/detail-fullscreen/detail-fullscreen.module.css
+  name: 詳細の全画面のスタイル
+  description: 詳細の全画面の見た目を CSS Modules で持つ。詳細の全画面の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-fullscreen/detail-fullscreen.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/detail-panel-screen.stories.module.css
+  name: 詳細パネルの画面のストーリーのスタイル
+  description: 詳細パネルの画面のストーリーの見た目を CSS Modules で持つ。詳細パネルの画面のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/detail-panel-screen.stories.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/detail-panel.module.css
+  name: 詳細パネルのスタイル
+  description: 詳細パネルの見た目を CSS Modules で持つ。詳細パネルの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/detail-panel.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/body-view.module.css
+  name: 本文のセクションのスタイル
+  description: 本文のセクションの見た目を CSS Modules で持つ。本文のセクションの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/body-view.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/detail-comments.module.css
+  name: 詳細のコメントのスタイル
+  description: 詳細のコメントの見た目を CSS Modules で持つ。詳細のコメントの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/detail-editor.module.css
+  name: 詳細の編集の表示のスタイル
+  description: 詳細の編集の表示の見た目を CSS Modules で持つ。詳細の編集の表示の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/detail-editor.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/detail-header.module.css
+  name: 詳細の見出しのスタイル
+  description: 詳細の見出しの見た目を CSS Modules で持つ。詳細の見出しの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/detail-header.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/detail-supplements.module.css
+  name: 詳細の本文と補足の見分け方のスタイル
+  description: 詳細の本文と補足の見分け方の見た目を CSS Modules で持つ。詳細の本文と補足の見分け方の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/detail-supplements.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/external-doc-info.module.css
+  name: 外部の資料の詳細の欄のスタイル
+  description: 外部の資料の詳細の欄の見た目を CSS Modules で持つ。外部の資料の詳細の欄の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/external-doc-info.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/item-add-panel.module.css
+  name: 画面から項目を追加するパネルのスタイル
+  description: 画面から項目を追加するパネルの見た目を CSS Modules で持つ。画面から項目を追加するパネルの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/item-add-panel.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/option-list.module.css
+  name: 検討事項の案のカードのスタイル
+  description: 検討事項の案のカードの見た目を CSS Modules で持つ。検討事項の案のカードの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/option-list.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/option-list.stories.module.css
+  name: 検討事項の案のカードのストーリーのスタイル
+  description: 検討事項の案のカードのストーリーの見た目を CSS Modules で持つ。検討事項の案のカードのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/option-list.stories.tsx
+    type: see_also
+- path: src/features/detail/detail-panel/components/related-list.module.css
+  name: 関係する項目のセクションのスタイル
+  description: 関係する項目のセクションの見た目を CSS Modules で持つ。関係する項目のセクションの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/related-list.tsx
+    type: see_also
+- path: src/features/overview/overview/overview-screen.module.css
+  name: React の概要の画面のスタイル
+  description: React の概要の画面の見た目を CSS Modules で持つ。React の概要の画面の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/overview/overview/overview-screen.tsx
+    type: see_also
+- path: src/features/overview/overview/components/list-tile.module.css
+  name: 件数と名前のタイルのスタイル
+  description: 件数と名前のタイルの見た目を CSS Modules で持つ。件数と名前のタイルの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/overview/overview/components/list-tile.tsx
+    type: see_also
+- path: src/features/comments/comments-panel/comments-panel.module.css
+  name: コメントの一覧のスタイル
+  description: コメントの一覧の見た目を CSS Modules で持つ。コメントの一覧の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/comments-panel/comments-panel.tsx
+    type: see_also
+- path: src/features/comments/shared/reply-form.module.css
+  name: 返信の入力のスタイル
+  description: 返信の入力の見た目を CSS Modules で持つ。返信の入力の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/shared/reply-form.tsx
+    type: see_also
+- path: src/features/comments/shared/review-edit-form.module.css
+  name: レビュー中の書き込みの本文をその場で書き換える入力欄と「のスタイル
+  description: レビュー中の書き込みの本文をその場で書き換える入力欄と「の見た目を CSS Modules で持つ。レビュー中の書き込みの本文をその場で書き換える入力欄と「の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/shared/review-edit-form.tsx
+    type: see_also
+- path: src/features/comments/shared/thread-post.module.css
+  name: スレッドの書き込みのスタイル
+  description: スレッドの書き込みの見た目を CSS Modules で持つ。スレッドの書き込みの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/shared/thread-post.tsx
+    type: see_also
+- path: src/features/comments/shared/thread-post.stories.module.css
+  name: スレッドの書き込みのストーリーのスタイル
+  description: スレッドの書き込みのストーリーの見た目を CSS Modules で持つ。スレッドの書き込みのストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/shared/thread-post.stories.tsx
+    type: see_also
+- path: src/features/comments/shared/thread-row.module.css
+  name: スレッドの行のスタイル
+  description: スレッドの行の見た目を CSS Modules で持つ。スレッドの行の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/shared/thread-row.tsx
+    type: see_also
+- path: src/features/comments/shared/thread-row.stories.module.css
+  name: スレッドの行のストーリーのスタイル
+  description: スレッドの行のストーリーの見た目を CSS Modules で持つ。スレッドの行のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/shared/thread-row.stories.tsx
+    type: see_also
+- path: src/features/comments/shared/thread-state.module.css
+  name: スレッドの状態の札・レビュー中の印・未読の札のスタイル
+  description: スレッドの状態の札・レビュー中の印・未読の札の見た目を CSS Modules で持つ。スレッドの状態の札・レビュー中の印・未読の札の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/shared/thread-state.tsx
+    type: see_also
+- path: src/features/comments/thread/thread-view.module.css
+  name: スレッドのスタイル
+  description: スレッドの見た目を CSS Modules で持つ。スレッドの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/thread/thread-view.tsx
+    type: see_also
+- path: src/features/comments/review/review-view.module.css
+  name: レビュー中の書き込みのスタイル
+  description: レビュー中の書き込みの見た目を CSS Modules で持つ。レビュー中の書き込みの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/comments/review/review-view.tsx
+    type: see_also
+- path: src/features/docs/docs/docs-screen.module.css
+  name: 資料の画面のスタイル
+  description: 資料の画面の見た目を CSS Modules で持つ。資料の画面の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/docs/docs/docs-screen.tsx
+    type: see_also
+- path: src/features/docs/docs/components/doc-cards.module.css
+  name: 資料のカードのスタイル
+  description: 資料のカードの見た目を CSS Modules で持つ。資料のカードの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/docs/docs/components/doc-cards.tsx
+    type: see_also
+- path: src/features/edits/pending-edits/pending-edits-panel.module.css
+  name: 保存待ちのパネルのスタイル
+  description: 保存待ちのパネルの見た目を CSS Modules で持つ。保存待ちのパネルの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
+    type: see_also
+- path: src/shared/components/pending-button.tsx
+  name: 待つ間の表示を持つボタン
+  description: 書き込みの応答を待つ間の表示を持つ Mantine の Button を受け持ち、待つ間のボタンの振る舞いを変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+  related:
+  - to: MOD-489-89
+    type: implements
+- path: src/shared/styles/theme.ts
+  name: Mantine のテーマ
+  description: デザイン方針の値を Mantine のテーマに集約し、テーマに無い CSS 変数を追加する。画面の色・文字・部品の既定を変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+  - topic:テーマ
+  - topic:スタイル
+  related:
+  - to: MOD-892-1
+    type: implements
+- path: src/shared/styles/theme.module.css
+  name: テーマの部品の既定のクラス
+  description: テーマの部品の既定（ボタン・入力欄・モーダル・ポップオーバー）が参照するクラスを持つ。部品の既定の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:テーマ
+  - topic:スタイル
+  related:
+  - to: MOD-892-1
+    type: implements
+- path: src/shared/styles/breakpoints.json
+  name: 画面幅の区切り
+  description: テーマと PostCSS の変数が参照する画面幅の区切りを持つ。画面幅の区切りを変更するときに参照する。
+  tags:
+  - tool:mantine
+  - topic:ブレークポイント
+  related:
+  - to: MOD-892-1
+    type: references
+- path: src/shared/styles/field.module.css
+  name: 入力欄の見た目
+  description: 説明や誤りを指すブラウザの入力欄を、Mantine の入力欄と同じ見た目にするクラスを持つ。入力欄の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: MOD-892-4
+    type: implements
+- path: src/shared/styles/segmented.module.css
+  name: 切り替えボタンの見た目
+  description: 表示形式の切り替え・スレッドの状態の絞り込みが共有する見た目のクラスを持つ。切り替えボタンの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: MOD-892-2
+    type: implements
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

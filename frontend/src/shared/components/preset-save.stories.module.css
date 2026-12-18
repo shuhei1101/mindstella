@@ -1,0 +1,5 @@
+.box {
+  width: 100%;
+  max-width: rem(384px);
+  padding: rem(8px);
+}

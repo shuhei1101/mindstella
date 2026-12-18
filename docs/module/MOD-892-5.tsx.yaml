@@ -1,0 +1,37 @@
+id: MOD-892-5
+title: プレビュー / modal-background-inert
+lead: ポータルの中にモーダルを開いている間、画面の本体に inert を付けて操作と読み上げの対象から除外する。
+visibility: internal
+components:
+  - name: ModalBackgroundInert
+    title: モーダルの背面の inert
+    kind: コンポーネント
+    container: frontend/src/shared/components/modal-background-inert.tsx
+    usecase: 共通
+    summary: 描く要素は持たない。`MutationObserver` で `document.body` の子孫と `aria-modal` の変化を追い、ポータル（`[data-portal]`）の中に開いたモーダル（`[role="dialog"][aria-modal="true"]`。Mantine の `Modal` と `@mantine/modals` の確認）が 1 つでもある間、`body` の直下のうちポータル・`script`・`style` と、もとから `inert` か `aria-hidden` を持つ要素を除いた要素に `inert` と `aria-hidden="true"` を付ける。モーダルが無くなったときと部品を取り除いたときは、付けた `inert` と `aria-hidden` のみを除外する。ポータルを止めた描画（単体テストの `env="test"`）ではモーダルがポータルの中に無いので、何もしない。`App` と Storybook の preview が `MantineProvider` の中に配置する。モーダルを閉じた後に背面の要素へフォーカスを戻す部品は、`inert` が除外された後（次のタスク）に戻す
+    unit_tests:
+      - name: test_modal_background_inert
+        case: 正常
+        summary: モーダルを開いている間のみ背面に inert を付ける
+        condition: 部品を描き、`body` の直下にモーダルを持つポータルを追加して、取り除く
+        mock: なし
+        expected: 追加した後は描画先に `inert` と `aria-hidden="true"` があり、ポータルには `inert` が無い。取り除いた後は描画先に `inert` も `aria-hidden` も無い
+      - name: test_modal_background_inert_when_not_in_portal
+        case: 正常
+        summary: ポータルの外のモーダルでは inert を付けない
+        condition: 部品と並べて、ポータルの外に `aria-modal` の dialog を描く
+        mock: なし
+        expected: 描画先に `inert` が無い
+      - name: test_modal_background_inert_when_unmounted
+        case: 正常
+        summary: 部品を取り除くと付けた inert を除外する
+        condition: モーダルを持つポータルを追加して `inert` が付いた後に、部品を取り除く
+        mock: なし
+        expected: 描画先に `inert` も `aria-hidden` も無い
+notes:
+  単体テスト: 同じフォルダの `modal-background-inert.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  規約: knowledge の規約『操作とアクセシビリティ』の inert-01（モーダルの背面に `inert` を付ける）を、背面を不活性にする仕組みを持たない Mantine の `Modal` で満たす
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ModalBackgroundInert` | inert・背面・aria-hidden・Modal | `filter-drawer.tsx` の `inertBehind`（ドロワーの後ろの `main` の中の要素に `inert` を付ける）、Mantine の `Modal`（背面を不活性にする props を持たない） | `inertBehind` はドロワーから `main` までの祖先の兄弟のみを対象にし、`body` の直下のポータルに描くモーダルには当てはまらない。全てのモーダル（`@mantine/modals` の確認を含む）に 1 か所で効かせるため、Provider の位置に配置する部品として新規作成する |

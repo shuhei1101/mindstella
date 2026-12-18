@@ -6,7 +6,7 @@ components:
     title: コメントの入力
     kind: コンポーネント
     usecase: 項目へコメントする
-    summary: 部品設計『コメントの入力.tsx』の props・イベント・状態を持つ。任意の props `formRef`（`RefObject<HTMLFormElement | null>`）を部品の `<form>` に付け、使う側が溜めた後にその form で `focusAfterAdded`（入力欄か「レビューに追加」へフォーカスを移す、同じファイルの関数）を呼ぶ。空白だけで溜めないときは入力欄へフォーカスを戻す。録音を終えた後のフォーカス（`useVoiceFocus`）は、`status` が `reviewed`・`sent` で `useFocusAfterAddTarget` が `submit` のときだけ「レビューに追加」へ、それ以外は入力欄へ移す。`useVoiceFocus` は返信の入力と共に使う。一時停止からの再開では ✓ へ移さず、押した位置のボタンにフォーカスを残す。入力欄の右の音声入力のボタン（`VoiceButtons`、同じファイル）は、`voice` が `recording`・`transcribing` のとき一時停止と ✓、`paused` のとき録音を取り消す・再開・✓ を並べる。一時停止の位置のボタンは同じ要素のまま中身（アイコン・読み上げの名前）だけを替え、「再開」を押したときは「録音を取り消す」が消える前に一時停止の位置へフォーカスを移す。「録音を取り消す」は部品の中で `voice-cancel-dialog.tsx` の `VoiceCancelDialog` を開き、確定したときだけ `onVoiceCancel` を呼ぶ。ボタンの大きさは引数 `size`（`send` は `size-send`、`compact` は修正の入力の `size-8`。どちらも `pointer-coarse:size-11`）で決める。モック作成で案を比べた `pausedLayout` の props と案 B のストーリーは削除する
+    summary: 部品設計『コメントの入力.tsx』の props・イベント・状態を持つ。任意の props `formRef`（`RefObject<HTMLFormElement | null>`）を部品の `<form>` に付け、使う側が溜めた後にその form で `focusAfterAdded`（入力欄か「レビューに追加」へフォーカスを移す、同じファイルの関数）を呼ぶ。空白だけで溜めないときは入力欄へフォーカスを戻す。録音を終えた後のフォーカス（`useVoiceFocus`）は、`status` が `reviewed`・`sent` で `useFocusAfterAddTarget` が `submit` のときだけ「レビューに追加」へ、それ以外は入力欄へ移す。`useVoiceFocus` は返信の入力と共に使う。一時停止からの再開では ✓ へ移さず、押した位置のボタンにフォーカスを残す。入力欄の右の音声入力のボタン（`VoiceButtons`、同じファイル）は、`voice` が `recording`・`transcribing` のとき一時停止と ✓、`paused` のとき録音を取り消す・再開・✓ を並べる。一時停止の位置のボタンは同じ要素のまま中身（アイコン・読み上げの名前）だけを替え、「再開」を押したときは「録音を取り消す」が消える前に一時停止の位置へフォーカスを移す。「録音を取り消す」は部品の中で `voice-cancel-dialog.tsx` の `VoiceCancelDialog` を開き、確定したときだけ `onVoiceCancel` を呼ぶ。ボタンの大きさは引数 `size`（`send` は 1 行の入力欄と同じ高さの正方形、`compact` は修正の入力の 32px。どちらもタッチの端末では 44px。ボタンの `data-size` に持つ）で決める。モック作成で案を比べた `pausedLayout` の props と案 B のストーリーは削除する
     refs:
       - CMP-489-8#
     unit_tests:
@@ -69,7 +69,7 @@ components:
         summary: 残っている録音の入力欄で、破棄の確認と ✓ を出す
         condition: '`voice: restored`・`elapsed: 42`。`parametrize`: 「残っている録音を破棄」→「録音を破棄」 / 「残っている録音を破棄」→「キャンセル」 / ✓'
         mock: なし（props の `onVoiceCancel`・`onVoiceDone` は `vi.fn`）
-        expected: 結果の行に `残っている録音（0:42）があります。` が出て、`alertdialog`「残っている録音を破棄しますか」の後に `onVoiceCancel` が 1 回 / 呼ばれない / `onVoiceDone` が 1 回。一時停止のボタンは出ない
+        expected: 結果の行に `残っている録音（0:42）があります。` が出て、`dialog`「残っている録音を破棄しますか」の後に `onVoiceCancel` が 1 回 / 呼ばれない / `onVoiceDone` が 1 回。一時停止のボタンは出ない
     container: frontend/src/shared/components/send-form.tsx
   - name: VoiceWave
     title: 録音中の波形

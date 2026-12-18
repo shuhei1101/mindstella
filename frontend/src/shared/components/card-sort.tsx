@@ -1,9 +1,12 @@
 // カード・ボードの並べ替え。並べる項目を選ぶボタンの組で、同じ項目をもう一度押すと向きが逆になる
+import { Button } from "@mantine/core";
+
 import { Icon } from "@/shared/components/icon";
 import { sortRows, type ListColumn } from "@/shared/core/list-rows";
 import type { Kind } from "@/shared/core/kinds";
 import type { Item } from "@/shared/core/records";
-import { Button } from "@/shared/components/ui/button";
+
+import classes from "./card-sort.module.css";
 
 export type CardSortKey = "default" | "created" | "updated";
 
@@ -71,15 +74,15 @@ export const sortItems = (items: readonly Item[], sort: string): Item[] => sortR
 export type CardSortProps = { value: CardSortValue; onChange: (value: CardSortValue) => void };
 
 export const CardSort = ({ value, onChange }: CardSortProps) => (
-  <div role="group" aria-label="並べ替え" className="flex flex-none items-center gap-1 text-small">
-    <span className="text-xs text-muted-foreground">並べ替え</span>
+  <div role="group" aria-label="並べ替え" className={classes.group}>
+    <span className={classes.label}>並べ替え</span>
     {OPTIONS.map((option) => {
       const selected = value.key === option.key;
       const dirLabel = value.dir === "desc" ? "新しい順" : "古い順";
       return (
-        <Button key={option.key} variant={selected ? "secondary" : "ghost"} aria-pressed={selected} title={selected && option.key !== "default" ? `${option.label}（${dirLabel}）` : option.label} onClick={() => { onChange(nextCardSort(value, option.key)); }}>
+        <Button key={option.key} variant={selected ? "light" : "subtle"} aria-pressed={selected} title={selected && option.key !== "default" ? `${option.label}（${dirLabel}）` : option.label} onClick={() => { onChange(nextCardSort(value, option.key)); }}>
           {option.label}
-          {selected && option.key !== "default" ? <Icon name="arrow" className={value.dir === "desc" ? "rotate-90" : "-rotate-90"} /> : null}
+          {selected && option.key !== "default" ? <Icon name="arrow" className={value.dir === "desc" ? classes.arrowDown : classes.arrowUp} /> : null}
         </Button>
       );
     })}

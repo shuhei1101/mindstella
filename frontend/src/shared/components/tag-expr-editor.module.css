@@ -1,0 +1,54 @@
+.condition {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding: rem(6px);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.select {
+  width: auto;
+}
+
+
+.remove {
+  margin-left: auto;
+}
+
+.children {
+  display: flex;
+  flex-direction: column;
+  gap: rem(6px);
+  border-left-style: solid;
+  border-left-width: rem(2px);
+  border-color: var(--mantine-color-border-soft);
+  padding-left: rem(8px);
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(4px);
+}
+
+/* 条件のまとまり: 入れ子のまとまりは枠で囲む */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: rem(6px);
+
+  &[data-nested] {
+    border: rem(1px) solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-sm);
+    padding: rem(6px);
+  }
+}

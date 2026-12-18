@@ -1,15 +1,14 @@
 // 絞り込みのドロワー（部品設計『絞り込み.tsx』）。列ごとの文字の欄と、条件ごとに値を件数つきのチェックボックスで並べる
+import { ActionIcon, Button, Checkbox, TextInput } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
 import { Icon, StatusMark } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
-import { Checkbox } from "@/shared/components/ui/checkbox";
-import { Input } from "@/shared/components/ui/input";
 import type { Filters } from "@/shared/core/filters";
 import { PresetSave, type PresetSaveProps } from "@/shared/components/preset-save";
 import { TagExprEditor } from "@/shared/components/tag-expr-editor";
 import { simpleTagsOf, type PresetChoice, type PresetFilter } from "@/shared/core/presets";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./filter-drawer.module.css";
 
 /** 条件の値 */
 type FilterValue = { value: string; count: number };
@@ -109,7 +108,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
   return (
     <>
     {/* 後ろの画面をトップバーとタブのバーの下からグレーアウトし、押すと閉じる */}
-    <div data-scrim aria-hidden="true" className="fixed inset-x-0 top-below-topbar bottom-0 z-20 bg-foreground/40" onClick={onClose} />
+    <div data-scrim aria-hidden="true" className={classes.scrim} onClick={onClose} />
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- ドロワーが Esc を受ける */}
     <div
       ref={root}
@@ -121,42 +120,40 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
           onClose();
         }
       }}
-      className={cn("fixed top-below-topbar bottom-0 left-0 z-30 flex w-105 max-w-full flex-col border-r border-border bg-card", narrow && "w-full")}
+      data-narrow={narrow || undefined}
+      className={classes.drawer}
     >
-      <div className="flex items-center gap-2 border-b border-border-soft p-2">
-        <p id="drawer-title" className="font-medium">
+      <div className={classes.header}>
+        <p id="drawer-title" className={classes.title}>
           絞り込み
         </p>
-        <span aria-live="polite" className="text-small text-muted-foreground">
+        <span aria-live="polite" className={classes.total}>
           {filtering ? `${String(total)} 件中 ${String(shown)} 件` : `${String(total)} 件`}
         </span>
-        <Button variant="ghost" size="icon" aria-label="絞り込みを閉じる" className="ml-auto" onClick={onClose}>
+        <ActionIcon variant="subtle" aria-label="絞り込みを閉じる" className={classes.pushRight} onClick={onClose}>
           <Icon name="x" />
-        </Button>
+        </ActionIcon>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-2">
+      <div className={classes.body}>
         {presets.length > 0 && onApplyPreset !== undefined ? (
-          <fieldset className="mb-2">
-            <legend className="text-small font-medium">プリセット</legend>
-            <ul className="mt-1 flex flex-wrap gap-1">
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>プリセット</legend>
+            <ul className={classes.presets}>
               {presets.map((preset) => (
                 <li key={preset.name}>
                   <button
                     type="button"
                     aria-pressed={preset.applied}
                     title={preset.description}
-                    className={cn(
-                      "flex h-8 items-center gap-1.5 rounded-control border border-border bg-card px-2.5 text-small hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
-                      preset.count === 0 && "border-dashed text-muted-foreground",
-                      preset.applied && "border-mark-line bg-mark-weak font-medium hover:bg-mark-weak",
-                    )}
+                    data-empty={preset.count === 0 || undefined}
+                    className={classes.preset}
                     onClick={() => {
                       onApplyPreset(preset.name);
                     }}
                   >
                     {preset.name}
-                    <span className="text-xs text-muted-foreground">
-                      <span className="font-mono">{preset.count}</span> 件
+                    <span className={classes.countNote}>
+                      <span className={classes.count}>{preset.count}</span> 件
                     </span>
                   </button>
                 </li>
@@ -165,17 +162,17 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
           </fieldset>
         ) : null}
         {presetSave === undefined ? null : (
-          <div className="mb-2">
+          <div className={classes.fieldset}>
             <PresetSave {...presetSave} hasTagCondition={tagExpr !== null || (selected["tags"] ?? []).length > 0} />
           </div>
         )}
         {texts.length > 0 ? (
-          <fieldset className="mb-2">
-            <legend className="text-small font-medium">文字を含む</legend>
+          <fieldset className={classes.fieldset}>
+            <legend className={classes.legend}>文字を含む</legend>
             {texts.map((text) => (
-              <label key={text.key} className="mt-1 flex items-center gap-2 text-small">
-                <span className="w-24 flex-none">{text.label}</span>
-                <Input
+              <label key={text.key} className={classes.textField}>
+                <span className={classes.textLabel}>{text.label}</span>
+                <TextInput
                   type="search"
                   defaultValue={text.value}
                   autoComplete="off"
@@ -206,23 +203,23 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
           const chosen = selected[group.key] ?? [];
           const checked = group.values.filter(({ value }) => chosen.includes(value)).length;
           return (
-            <fieldset key={group.key} className="mb-2">
-              <legend className="flex items-center gap-2 text-small font-medium">
+            <fieldset key={group.key} className={classes.fieldset}>
+              <legend className={classes.legend2}>
                 {group.label}
-                {checked > 0 ? <span className="text-xs text-muted-foreground">{checked} 件を選択</span> : null}
+                {checked > 0 ? <span className={classes.countNote}>{checked} 件を選択</span> : null}
               </legend>
               {checked > 0 ? (
-                <Button variant="ghost" aria-label={`${group.label}の条件を解除`} onClick={() => { onClearGroup(group.key); }}>
+                <Button variant="subtle" aria-label={`${group.label}の条件を解除`} onClick={() => { onClearGroup(group.key); }}>
                   解除
                 </Button>
               ) : null}
               {group.key === "tags" && onTagMatchChange !== undefined && !exprMode ? (
-                <fieldset className="mt-1 inline-flex rounded-control border border-border bg-card p-0.5">
-                  <legend className="sr-only">タグの組み合わせ方</legend>
+                <fieldset className={classes.fieldset2}>
+                  <legend className={classes.srOnly}>タグの組み合わせ方</legend>
                   {(["all", "any"] as const).map((value) => (
                     <label
                       key={value}
-                      className={cn("flex h-7 cursor-pointer items-center rounded-control px-2 text-small hover:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-ring", tagMatch === value && "bg-mark-weak font-medium hover:bg-mark-weak")}
+                      className={classes.choice}
                     >
                       <input
                         type="radio"
@@ -230,7 +227,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
                         value={value}
                         data-tag-match={value}
                         checked={tagMatch === value}
-                        className="sr-only"
+                        className={classes.srOnly}
                         onChange={() => {
                           onTagMatchChange(value);
                         }}
@@ -241,12 +238,12 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
                 </fieldset>
               ) : null}
               {group.key === "tags" && onTagExprChange !== undefined ? (
-                <fieldset className="mt-1 ml-1 inline-flex rounded-control border border-border bg-card p-0.5">
-                  <legend className="sr-only">タグの条件の指定方法</legend>
+                <fieldset className={classes.fieldset3}>
+                  <legend className={classes.srOnly}>タグの条件の指定方法</legend>
                   {([["check", "簡易"], ["expr", "詳細"]] as const).map(([value, label]) => (
                     <label
                       key={value}
-                      className={cn("flex h-7 cursor-pointer items-center rounded-control px-2 text-small hover:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-ring", (value === "expr") === exprMode && "bg-mark-weak font-medium hover:bg-mark-weak", value === "check" && complex && "cursor-not-allowed text-muted-foreground")}
+                      className={classes.choice}
                     >
                       <input
                         type="radio"
@@ -254,7 +251,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
                         value={value}
                         checked={(value === "expr") === exprMode}
                         disabled={value === "check" && complex}
-                        className="sr-only"
+                        className={classes.srOnly}
                         onChange={() => {
                           setWriting(value === "expr");
                         }}
@@ -265,19 +262,19 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
                 </fieldset>
               ) : null}
               {group.key === "tags" && onTagExprChange !== undefined && exprMode ? (
-                <div className="mt-1">
+                <div className={classes.expr}>
                   <TagExprEditor expr={tagExpr ?? { and: [{ field: "tags", op: "eq", values: [] }] }} tags={group.values} onChange={onTagExprChange} />
                 </div>
               ) : (
               <ul>
                 {group.values.map(({ value, count }) => (
                   <li key={value}>
-                    <label className={cn("flex items-center gap-1 py-0.5 text-small", count === 0 && "text-subtle-foreground")}>
+                    <label data-empty={count === 0 || undefined} className={classes.value}>
                       <Checkbox value={value} data-key={group.key} checked={chosen.includes(value)} onChange={() => { onToggleValue(group.key, value); }} />
                       {group.mark === "status" ? <StatusMark status={value} /> : null}
-                      {group.mark === "change" ? <span aria-hidden="true" className="inline-block size-2 flex-none rounded-full bg-topbar-unread" /> : null}
-                      <span className="min-w-0 flex-1 wrap-break-word">{value}</span>
-                      <span aria-label={`${String(count)} 件`} className={cn("flex-none font-mono text-xs", count === 0 ? "text-subtle-foreground" : "text-muted-foreground")}>{count}</span>
+                      {group.mark === "change" ? <span aria-hidden="true" className={classes.changeDot} /> : null}
+                      <span className={classes.valueText}>{value}</span>
+                      <span aria-label={`${String(count)} 件`} className={classes.valueCount}>{count}</span>
                     </label>
                   </li>
                 ))}
@@ -287,9 +284,9 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
           );
         })}
       </div>
-      <div className="flex items-center gap-2 border-t border-border-soft p-2">
-        {filtering ? <Button variant="ghost" onClick={onClearAll}>すべて解除</Button> : null}
-        <Button className="ml-auto" onClick={onClose}>
+      <div className={classes.footer}>
+        {filtering ? <Button variant="subtle" onClick={onClearAll}>すべて解除</Button> : null}
+        <Button className={classes.pushRight} onClick={onClose}>
           {shown} 件を表示
         </Button>
       </div>

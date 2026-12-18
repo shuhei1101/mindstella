@@ -1,0 +1,26 @@
+/* 録音の取り消しの確認: 窓の 11/12 の幅（上限 24rem）。質問・説明・右に寄せたボタンの並び */
+.content {
+  flex: 0 0 calc(100% * 11 / 12);
+  max-width: 24rem;
+}
+
+.header {
+  margin-bottom: rem(8px);
+}
+
+.title {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.body {
+  margin-bottom: rem(16px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: rem(8px);
+}

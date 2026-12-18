@@ -34,7 +34,7 @@ def test_default(open_story: OpenStory) -> None:
     mark = page.locator("#storybook-root > span")
     # 検証
     expect(mark).to_have_attribute("title", "案を選択済み")
-    expect(mark.locator(".sr-only")).to_have_text("案を選択済み")
+    expect(mark.locator(".mantine-VisuallyHidden-root")).to_have_text("案を選択済み")
     assert mark.locator("svg").get_attribute("aria-hidden") == "true"
     assert mark.evaluate("e => e.tabIndex") == -1
     expect(mark.get_by_role("button")).to_have_count(0)

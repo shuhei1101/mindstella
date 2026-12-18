@@ -1,0 +1,71 @@
+/* 選んだ箇所の操作: 選んだ箇所の上か下に浮かべる丸いボタンの並び */
+.group {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  gap: rem(4px);
+}
+
+.pill {
+  position: relative;
+  display: grid;
+  width: rem(32px);
+  height: rem(32px);
+  cursor: pointer;
+  place-items: center;
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-default);
+  color: var(--mantine-color-text);
+  box-shadow: var(--mantine-shadow-md);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &:focus-visible {
+    outline: rem(2px) solid var(--mantine-color-mark);
+  }
+}
+
+/* ツールチップ。ボタンとの間の空きも外側の要素に含め、ポインターをボタンからツールチップへ動かしてもホバーを保つ */
+.tipBox {
+  position: absolute;
+  display: none;
+  top: 100%;
+  left: 0;
+  padding-top: rem(4px);
+
+  [data-side="above"] & {
+    top: auto;
+    bottom: 100%;
+    padding-top: 0;
+    padding-bottom: rem(4px);
+  }
+
+  [data-tip="end"] & {
+    left: auto;
+    right: 0;
+  }
+
+  @media (hover: hover) {
+    .pill:hover > & {
+      display: block;
+    }
+  }
+
+  .pill:focus-visible > & {
+    display: block;
+  }
+}
+
+.tip {
+  display: block;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-popover);
+  padding: rem(4px) rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+  color: var(--mantine-color-text);
+  box-shadow: var(--mantine-shadow-md);
+}

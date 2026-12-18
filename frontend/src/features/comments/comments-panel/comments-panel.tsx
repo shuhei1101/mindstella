@@ -1,4 +1,5 @@
 // コメントの一覧（画面設計『コメントの一覧.tsx』）。スレッドを状態・タグ・項目で絞って並べ、新規スレッドを起動する左のパネル。パネルの中をスレッド・レビュー中の書き込みの画面と切り替える
+import { ActionIcon, Button } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -9,7 +10,6 @@ import { ThreadView } from "@/features/comments/thread/thread-view";
 import { LeftPanel } from "@/shared/components/left-panel";
 import { Icon } from "@/shared/components/icon";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";
-import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { pendingThreads, threadCounts, visibleThreads, type ThreadFilter } from "@/shared/core/comments";
 import { useAddComment, useSaveDraft } from "@/shared/hooks/use-comments";
@@ -17,11 +17,12 @@ import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
-import { cn } from "@/shared/lib/cn";
-import { SEGMENTED_GROUP_CLASS, SEGMENTED_ITEM_CLASS, SEGMENTED_SELECTED_CLASS } from "@/shared/lib/segmented";
+import segmented from "@/shared/styles/segmented.module.css";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { readVoiceState } from "@/shared/stores/voice-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
+
+import classes from "./comments-panel.module.css";
 
 const FILTERS = [
   { key: "open", label: "オープン" },
@@ -184,22 +185,22 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
   }, [search.thread, search.review]);
   const repliesOf = new Set(data.items.map((item) => item.thread).filter((thread): thread is string => thread !== null));
   const header = (
-    <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-      <h2 ref={heading} tabIndex={-1} className="m-0 flex-1 text-body font-medium focus-visible:outline-none">
+    <div className={classes.header}>
+      <h2 ref={heading} tabIndex={-1} className={classes.title}>
         コメント
       </h2>
       {search.review === undefined ? (
-        <Button variant="outline" aria-label={`レビュー中の書き込みを確かめる（${String(data.items.length)} 件）`} onClick={() => { setComments({ review: "1" }); }}>
+        <Button variant="default" aria-label={`レビュー中の書き込みを確かめる（${String(data.items.length)} 件）`} onClick={() => { setComments({ review: "1" }); }}>
           レビュー中
-          <span className={cn("rounded-full px-1.5 text-small", data.items.length > 0 && "bg-primary text-primary-foreground")}>{data.items.length}</span>
+          <span data-filled={data.items.length > 0 || undefined} className={classes.reviewCount}>{data.items.length}</span>
         </Button>
       ) : null}
-      <Button variant="ghost" size="icon" aria-pressed={pinned} aria-label={pinned ? "ピン止めを外す（外側を押したら閉じる）" : "ピン止めする（外側を押しても閉じない）"} title={pinned ? "ピン止めを外す" : "ピン止めする"} onClick={() => { writePrefs({ commentsPinned: pinned ? null : true }); }}>
-        <Icon name={pinned ? "lock" : "unlock"} className={cn(pinned && "text-primary")} />
-      </Button>
-      <Button variant="ghost" size="icon" aria-label="コメントの一覧を閉じる" onClick={close}>
+      <ActionIcon variant="subtle" aria-pressed={pinned} aria-label={pinned ? "ピン止めを外す（外側を押したら閉じる）" : "ピン止めする（外側を押しても閉じない）"} title={pinned ? "ピン止めを外す" : "ピン止めする"} onClick={() => { writePrefs({ commentsPinned: pinned ? null : true }); }}>
+        <Icon name={pinned ? "lock" : "unlock"} className={pinned ? classes.pinned : undefined} />
+      </ActionIcon>
+      <ActionIcon variant="subtle" aria-label="コメントの一覧を閉じる" onClick={close}>
         <Icon name="x" />
-      </Button>
+      </ActionIcon>
     </div>
   );
   const body = (() => {
@@ -210,33 +211,33 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
       return <ThreadView key={search.thread} id={search.thread} data={data} onBack={backToList} onClosed={backAfterClosed} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet} />;
     }
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="border-b border-border px-3 py-2">
-          <div role="group" aria-label="スレッドの状態で絞る" className={SEGMENTED_GROUP_CLASS}>
+      <div className={classes.listView}>
+        <div className={classes.filters}>
+          <div role="group" aria-label="スレッドの状態で絞る" className={segmented.group}>
           {FILTERS.map((entry) => (
-            <Button key={entry.key} variant="ghost" aria-pressed={filter === entry.key} className={cn(SEGMENTED_ITEM_CLASS, "h-7 font-normal", filter === entry.key && SEGMENTED_SELECTED_CLASS)} onClick={() => { setComments({ tstatus: entry.key === "open" ? undefined : entry.key }); }}>
+            <Button key={entry.key} variant="subtle" aria-pressed={filter === entry.key} className={`${segmented.item} ${classes.filterButton}`} onClick={() => { setComments({ tstatus: entry.key === "open" ? undefined : entry.key }); }}>
               {entry.label}
-              <span className="font-mono text-small">{counts[entry.key]}</span>
+              <span className={classes.filterCount}>{counts[entry.key]}</span>
             </Button>
           ))}
           </div>
         </div>
         {tag === null ? null : (
-          <div className="flex items-center gap-1 border-b border-border px-3 py-1 text-small">
+          <div className={classes.tagFilter}>
             <span>#{tag}</span>
-            <Button variant="ghost" size="icon" aria-label={`タグ「${tag}」の絞り込みを外す`} onClick={() => { setComments({ ttag: undefined }); }}>
+            <ActionIcon variant="subtle" aria-label={`タグ「${tag}」の絞り込みを外す`} onClick={() => { setComments({ ttag: undefined }); }}>
               <Icon name="x" />
-            </Button>
-            <span className="text-muted-foreground">{`${String(rows.length)} / ${String(visibleThreads({ threads: data.threads, filter, tag: null }).length)} 件`}</span>
+            </ActionIcon>
+            <span className={classes.tagCount}>{`${String(rows.length)} / ${String(visibleThreads({ threads: data.threads, filter, tag: null }).length)} 件`}</span>
           </div>
         )}
         {data.threadsError === null ? null : (
-          <p role="alert" className="m-0 flex items-start gap-1 px-3 py-2 text-small text-destructive">
+          <p role="alert" className={classes.error}>
             <Icon name="alert" />
             <span>{`スレッドを読めませんでした。${data.threadsError.detail ?? "サーバーが止まっています。再起動してから開いてください。"}`}</span>
           </p>
         )}
-        <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
+        <ul className={classes.threads}>
           {pending.map((item) => (
             <ThreadRow key={item.id} pending={item} lookup={record.lookup} onOpen={(id) => { setComments({ thread: id }); }} onTag={() => undefined} />
           ))}
@@ -245,24 +246,24 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
           ))}
         </ul>
         {pending.length === 0 && rows.length === 0 && data.threadsError === null ? (
-          <p ref={emptyRef} tabIndex={-1} className="m-0 flex items-center gap-1 px-3 py-2 text-small text-muted-foreground focus-visible:outline-none">
+          <p ref={emptyRef} tabIndex={-1} className={classes.empty}>
             <Icon name="comment" />
             {emptyText({ filter, tag })}
           </p>
         ) : null}
         {composing ? (
-          <div ref={composer} className="grid border-t border-border">
-            <div className="flex items-center px-3 pt-2">
-              <h3 className="m-0 flex-1 text-small font-medium">{NEW_THREAD_LABEL}</h3>
-              <Button variant="ghost" size="icon" aria-label="新規スレッドの入力を閉じる" onClick={() => { setComposing(false); }}>
+          <div ref={composer} className={classes.composer}>
+            <div className={classes.composerHead}>
+              <h3 className={classes.heading}>{NEW_THREAD_LABEL}</h3>
+              <ActionIcon variant="subtle" aria-label="新規スレッドの入力を閉じる" onClick={() => { setComposing(false); }}>
                 <Icon name="x" />
-              </Button>
+              </ActionIcon>
             </div>
             <NewThreadForm free={free} setFree={setFree} />
           </div>
         ) : (
-          <div className="border-t border-border p-3">
-            <Button variant="outline" onClick={() => { setComposing(true); }}>
+          <div className={classes.newThread}>
+            <Button variant="default" onClick={() => { setComposing(true); }}>
               <Icon name="plus" />
               新規スレッド
             </Button>
@@ -273,14 +274,14 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
   })();
   return (
     <>
-      {pinned ? null : <div data-scrim aria-hidden="true" className="fixed inset-x-0 top-below-topbar bottom-0 z-20 bg-foreground/40 max-lg:hidden" onClick={close} />}
+      {pinned ? null : <div data-scrim aria-hidden="true" className={classes.scrim} onClick={close} />}
       <LeftPanel
         as="section"
         role="dialog"
         aria-modal={!pinned && !detailRaised}
         aria-label="コメント"
         resizerLabel="コメントの一覧の幅"
-        className="fixed top-below-topbar bottom-0 left-0 z-30 flex w-96 max-w-full flex-col border-r border-border bg-card max-lg:top-0 max-lg:z-35 max-lg:w-full"
+        className={classes.panel}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           event.stopPropagation();

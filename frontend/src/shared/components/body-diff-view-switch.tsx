@@ -1,5 +1,5 @@
 // 本文の差分の見せ方の切り替え（部品設計『本文の差分の見せ方の切り替え.tsx』）
-import { cn } from "@/shared/lib/cn";
+import classes from "./body-diff-view-switch.module.css";
 
 /** 本文の差分の見せ方（`rendered` は描いた結果、`source` は原文の差分） */
 export type BodyDiffView = "rendered" | "source";
@@ -10,7 +10,7 @@ type BodyDiffViewSwitchProps = { view: BodyDiffView; onChange: (view: BodyDiffVi
 
 /** 押している方を押したときも通知する（mdmark の「変更表示」で閉じた行の差分を開き直す） */
 export const BodyDiffViewSwitch = ({ view, onChange }: BodyDiffViewSwitchProps) => (
-  <div role="group" aria-label="本文の差分の見せ方" className="inline-flex self-start rounded-control border border-border bg-card p-0.5">
+  <div role="group" aria-label="本文の差分の見せ方" className={classes.group}>
     {(["rendered", "source"] as const).map((value) => (
       <button
         key={value}
@@ -20,7 +20,7 @@ export const BodyDiffViewSwitch = ({ view, onChange }: BodyDiffViewSwitchProps) 
         onClick={() => {
           onChange(value);
         }}
-        className={cn("h-7 cursor-pointer rounded-control px-2 text-small hover:bg-accent", view === value && "bg-mark-weak font-medium hover:bg-mark-weak")}
+        className={classes.item}
       >
         {BODY_DIFF_VIEW_BUTTON[value]}
       </button>

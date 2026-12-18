@@ -15,7 +15,7 @@ SPINNER_SHOWN_MS = 1200
 SETTLE_MS = 500
 
 # 回るマーカーの要素
-SPINNER = "[data-part='pending-spinner']"
+SPINNER = ".mantine-Button-loader"
 
 
 @dataclass

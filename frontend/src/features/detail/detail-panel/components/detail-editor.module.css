@@ -1,0 +1,159 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+}
+
+.box2 {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.label {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.label2 {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-error);
+}
+
+.text2 {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-error);
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: rem(12px);
+  padding: rem(12px);
+}
+
+.text3 {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.icon2 {
+  width: rem(16px);
+  height: rem(16px);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.value {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: rem(8px);
+}
+
+.legend {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.box3 {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.label3 {
+  font-family: var(--mantine-font-family-monospace);
+  font-weight: 600;
+}
+
+.label4 {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.actionIcon {
+  margin-left: auto;
+}
+
+.box4 {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding: rem(8px);
+}
+
+.label5 {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.button {
+  align-self: flex-start;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+  border-top-style: solid;
+  border-top-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  padding-top: rem(8px);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+/* 案の編集の枠: 削除する案は薄くする */
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+  border: rem(1px) solid var(--mantine-color-border-soft);
+  border-radius: var(--mantine-radius-sm);
+  padding: rem(8px);
+
+  &[data-removed] {
+    opacity: 0.6;
+  }
+}

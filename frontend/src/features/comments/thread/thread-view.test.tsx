@@ -11,6 +11,8 @@ import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
+import viewClasses from "@/features/comments/thread/thread-view.module.css";
+import postClasses from "@/features/comments/shared/thread-post.module.css";
 
 // 「レビューに追加」の後のフォーカスの移動先（テストごとに書き換える）
 const focusTarget = vi.hoisted((): { current: "input" | "submit" } => ({ current: "input" }));
@@ -83,8 +85,8 @@ describe("ThreadView", () => {
     // 検証
     const post = await screen.findByText("どちらにしますか");
     const list = post.closest("ol");
-    expect(list).toHaveClass("grid-cols-1");
-    expect(post.closest("article")).toHaveClass("min-w-0");
+    expect(list).toHaveClass(String(viewClasses.list));
+    expect(post.closest("article")).toHaveClass(String(postClasses.post));
   });
 
   // 見出しの向けた項目の行をパネルの幅に収め、ID を折り返さずタイトルを省略する（正常系）
@@ -98,9 +100,9 @@ describe("ThreadView", () => {
     await screen.findByText("どちらにしますか");
     const button = await screen.findByRole("button", { name: /^D-1\s*D-1の題$/ });
     const [id, title] = [...button.querySelectorAll("span")];
-    expect(button).toHaveClass("min-w-0", "max-w-full");
-    expect(id).toHaveClass("shrink-0", "whitespace-nowrap");
-    expect(title).toHaveClass("min-w-0", "truncate");
+    expect(button).toHaveClass(String(viewClasses.target));
+    expect(id).toHaveClass(String(viewClasses.targetId));
+    expect(title).toHaveClass(String(viewClasses.targetTitle));
   });
 
   // 失敗した後に呼び直さない（異常系）

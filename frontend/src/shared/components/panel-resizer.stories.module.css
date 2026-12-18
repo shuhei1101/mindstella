@@ -1,0 +1,15 @@
+.box {
+  position: relative;
+  height: rem(320px);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+}
+
+.text {
+  margin: 0;
+  padding: rem(12px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}

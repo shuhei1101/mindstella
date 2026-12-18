@@ -1,0 +1,88 @@
+/* テーマの部品の既定（theme.ts の components）が参照するクラス。部品の横の CSS Modules が上書きできるよう、詳細度を持たせない */
+
+/* ボタン（Button）: 文字は中太 */
+:where(.button) {
+  font-weight: 500;
+}
+
+:where(.buttonLabel) {
+  gap: rem(6px);
+}
+
+/* 印だけのボタン（ActionIcon）の大きさは width・height だけで決め、部品の横のクラスが小さくできるようにする */
+:where(.actionIcon) {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ボタンと印だけのボタン（ActionIcon）が押せない間: 色を変えずに薄くする */
+:where(.button, .actionIcon):where(:disabled, [data-disabled]):where(:not([data-loading])) {
+  cursor: default;
+  opacity: 0.5;
+  border: var(--button-bd, var(--ai-bd, rem(1px) solid transparent));
+  background: var(--button-bg, var(--ai-bg, transparent));
+  color: var(--button-color, var(--ai-color, inherit));
+}
+
+/* 入力欄（TextInput・Textarea・NativeSelect）: 面の色と枠線。フォーカスは枠線の色を変えずにマーカーの色の輪を出す */
+:where(.inputWrapper) {
+  --input-bd: var(--mantine-color-default-border);
+  --input-bg: var(--mantine-color-default);
+  --input-bd-focus: var(--mantine-color-default-border);
+  --input-placeholder-color: var(--mantine-color-dimmed);
+  --input-padding-inline-start: rem(8px);
+  --input-padding-inline-end: rem(8px);
+}
+
+:where(.input):focus-visible {
+  outline: rem(2px) solid var(--mantine-color-mark);
+  outline-offset: rem(2px);
+}
+
+/* チェックボックス: チェックの印は主な色の上の文字色 */
+:where(.checkbox) {
+  --checkbox-icon-color: var(--mantine-primary-color-contrast);
+}
+
+:where(.checkbox):focus-visible {
+  outline: rem(2px) solid var(--mantine-color-mark);
+  outline-offset: rem(2px);
+}
+
+/* モーダル: 幕と、重ねる面の色・枠線・余白。見出しは本文と同じ流れに置く */
+:where(.modalOverlay) {
+  background: var(--mantine-color-scrim);
+}
+
+:where(.modalInner) {
+  left: 0;
+}
+
+:where(.modalContent) {
+  padding: rem(16px);
+  border: rem(1px) solid var(--mantine-color-default-border);
+  background: var(--mantine-color-popover);
+  color: var(--mantine-color-text);
+}
+
+:where(.modalHeader) {
+  position: static;
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+
+:where(.modalTitle) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* 重ねるメニュー（Popover・Menu のドロップダウン）の面 */
+:where(.dropdown) {
+  padding: rem(8px);
+  background: var(--mantine-color-popover);
+  color: var(--mantine-color-text);
+  border-color: var(--mantine-color-default-border);
+}

@@ -1,0 +1,22 @@
+.group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.label {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  color: var(--mantine-color-dimmed);
+}
+
+/* 並べ替えの向き: 新しい順は下、古い順は上を向ける */
+.arrowDown {
+  rotate: 90deg;
+}
+
+.arrowUp {
+  rotate: -90deg;
+}

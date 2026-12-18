@@ -1,0 +1,7 @@
+.box {
+  display: flex;
+  align-items: center;
+  gap: rem(12px);
+  background-color: var(--mantine-color-body);
+  padding: rem(12px);
+}

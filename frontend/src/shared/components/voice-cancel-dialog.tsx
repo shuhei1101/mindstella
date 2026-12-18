@@ -1,8 +1,7 @@
 // 録音の取り消しの確認。確認したときだけ録音を破棄する。外側の押下では閉じず、Esc と「キャンセル」で閉じて録音を残す。狭い幅でも左右に画面の余白を保つ
-import { useRef } from "react";
+import { Button, Modal } from "@mantine/core";
 
-import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
+import classes from "./voice-cancel-dialog.module.css";
 
 type VoiceCancelDialogProps = {
   open: boolean;
@@ -21,23 +20,25 @@ const TEXT = {
 
 export const VoiceCancelDialog = ({ open, onOpenChange, onConfirm, variant = "cancel" }: VoiceCancelDialogProps) => {
   const text = TEXT[variant];
-  // 取り消せない操作の確認なので、開いたら「キャンセル」へフォーカスを移す
-  const keepRef = useRef<HTMLButtonElement>(null);
+  // 説明だけを Modal.Body に入れ、aria-describedby が説明だけを指すようにする。取り消せない操作の確認なので、開いたら「キャンセル」へフォーカスを移す
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
-      <DialogContent initialFocus={keepRef} className="w-11/12 max-w-sm" role="alertdialog">
-        {/* eslint-disable-next-line no-restricted-syntax -- 固定の文言で、記録の文字ではない */}
-        <DialogTitle className="m-0 mb-2 text-h2 font-semibold">{text.title}</DialogTitle>
-        <DialogDescription className="m-0 mb-4 text-small text-muted-foreground">{text.description}</DialogDescription>
-        <div className="flex justify-end gap-2">
-          <Button ref={keepRef} variant="ghost" onClick={() => onOpenChange(false)}>
+    <Modal.Root opened={open} onClose={() => { onOpenChange(false); }} closeOnClickOutside={false}>
+      <Modal.Overlay />
+      <Modal.Content classNames={{ content: classes.content }}>
+        <Modal.Header className={classes.header}>
+          {/* eslint-disable-next-line no-restricted-syntax -- 固定の文言で、記録の文字ではない */}
+          <Modal.Title className={classes.title}>{text.title}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className={classes.body}>{text.description}</Modal.Body>
+        <div className={classes.actions}>
+          <Button variant="subtle" data-autofocus onClick={() => { onOpenChange(false); }}>
             キャンセル
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button color="red" onClick={onConfirm}>
             {text.confirm}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </Modal.Content>
+    </Modal.Root>
   );
 };

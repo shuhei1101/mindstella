@@ -1,0 +1,60 @@
+.message {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.alert {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.icon {
+  color: var(--mantine-color-st-review);
+}
+
+.button {
+  @media (pointer: coarse) {
+    height: rem(44px);
+  }
+}
+
+.edit {
+  display: grid;
+  gap: rem(6px);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: rem(8px);
+}
+
+.textarea {
+  min-width: 0;
+  flex: 1;
+
+  /* 録音中に入力欄を隠している間は、場所も取らない */
+  &:has(textarea[hidden]) {
+    display: none;
+  }
+}
+
+.textareaInput {
+  field-sizing: content;
+  resize: vertical;
+  min-block-size: calc(2lh + rem(16px));
+  max-block-size: calc(10lh + rem(16px));
+}
+
+.messages {
+  display: flex;
+  justify-content: flex-end;
+  gap: rem(6px);
+}

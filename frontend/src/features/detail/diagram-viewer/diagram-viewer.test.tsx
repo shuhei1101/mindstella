@@ -41,7 +41,7 @@ describe("DiagramViewer", () => {
     const { unmount } = render(<DiagramViewer svg="<svg><title>図の題</title></svg>" onClose={onClose} />);
     expect(screen.queryByRole("button", { name: "本文へ戻る" })).toBeNull();
     // 実行（外側の幕を押す）
-    await userEvent.click(document.body);
+    await userEvent.click(document.querySelector(".mantine-Modal-overlay") ?? document.body);
     // 検証
     expect(onClose).toHaveBeenCalledTimes(1);
     // 実行（開き直して Esc を押す）

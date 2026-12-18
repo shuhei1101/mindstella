@@ -1,0 +1,155 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.answer {
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-muted);
+  padding: rem(8px);
+}
+
+.answerLabel {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.metaRow {
+  display: contents;
+}
+
+.term {
+  color: var(--mantine-color-dimmed);
+}
+
+.value {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: rem(4px);
+  row-gap: rem(6px);
+}
+
+.error {
+  margin: 0;
+  margin-top: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-error);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: rem(4px);
+}
+
+.diffHead {
+  display: flex;
+  flex-direction: column;
+  gap: rem(12px);
+  padding: rem(12px);
+}
+
+.diffPoint {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.diffLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+  font-weight: 500;
+}
+
+.icon {
+  width: rem(16px);
+  height: rem(16px);
+}
+
+.note {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(4px);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.linkIcon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.link {
+  color: var(--mantine-color-mark);
+  text-decoration-line: underline;
+}
+
+/* 詳細パネル: 狭い幅では窓いっぱいに重ね、左のパネルと重なる幅では最後に操作した方を前に出す */
+.panel {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: none;
+  flex-direction: column;
+  border-left: rem(1px) solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    width: 100% !important;
+
+    &[data-raised] {
+      z-index: 40;
+    }
+  }
+
+  @mixin larger-than $mantine-breakpoint-lg {
+    &[data-layer="back"] {
+      z-index: 30;
+    }
+
+    &[data-layer="front"] {
+      z-index: 35;
+    }
+  }
+}

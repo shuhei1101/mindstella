@@ -1,13 +1,13 @@
 id: MOD-489-89
-title: プレビュー / button
-lead: shadcn/ui の Button（Base UI バージョン）。見た目の違いは variants（default・secondary・ghost・outline・destructive）で持つ。
+title: プレビュー / pending-button
+lead: 書き込みの応答を待つ間の表示を持つ Mantine の Button。
 components:
-  - name: Button
-    title: ボタン
+  - name: PendingButton
+    title: 待つ間の表示を持つボタン
     kind: コンポーネント
-    container: frontend/src/shared/components/ui/button.tsx
+    container: frontend/src/shared/components/pending-button.tsx
     usecase: 共通
-    summary: shadcn/ui の Button（Base UI バージョン）。見た目の違いは variants（default・secondary・ghost・outline・destructive）で持つ。`pending` が真の間は押せなくし（`disabled`・`aria-busy`）、真になってから 1 秒を超えたらボタンの中身を透明にして同じ場所に回るマーカーを重ねる（中身は残すので幅とボタンの名前を変えない）
+    summary: Mantine の `Button` を包み、`pending` 以外の props はそのまま指定する。`pending` が真の間は押せなくし（`disabled`・`aria-busy`）、真になってから 1 秒を超えたら `loading` を真にする（Mantine が中身を残したまま回るマーカーを重ねるので、幅とボタンの名前を変えない）。`pending` を持たないボタンは Mantine の `Button` を直接使用する
     unit_tests:
       - name: test_button_when_pending
         case: 正常
@@ -16,5 +16,5 @@ components:
         mock: '`vi.useFakeTimers`'
         expected: どちらも `disabled` で `aria-busy` が真、押しても `onClick` を呼ばない。999ms では回るマーカーが無く、1000ms である。中身の要素はどちらも残っている
 notes:
-  単体テスト: 同じフォルダの `button.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  単体テスト: 同じフォルダの `pending-button.test.tsx` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

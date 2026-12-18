@@ -6,6 +6,8 @@ import { fn, userEvent } from "storybook/test";
 import { RecordText, type RecordTextProps } from "@/shared/components/record-text";
 import type { LookupRecordId, RecordIdTarget } from "@/shared/core/record-ids";
 
+import classes from "./record-text.stories.module.css";
+
 /** 見本の記録にある項目・スレッド。D-99 は記録に無い */
 const TARGETS: Record<string, RecordIdTarget> = {
   "D-1": { id: "D-1", kind: "item", title: "保存先の決め方", kindLabel: "検討事項", status: "未決定" },
@@ -20,7 +22,7 @@ const OpenedIds = (args: RecordTextProps) => {
   const [opened, setOpened] = useState<string[]>([]);
   return (
     <>
-      <h2 className="m-0 text-h2 font-semibold">
+      <h2 className={classes.title}>
         <RecordText
           {...args}
           onOpen={(id) => {
@@ -47,7 +49,7 @@ type Story = StoryObj<typeof meta>;
 /** 詳細パネルの見出しのタイトル。記録にある D-1・TH-1 をリンクにし、記録に無い D-99 は文字のまま */
 export const HeadingLinks: Story = {
   render: (args) => (
-    <h2 className="m-0 text-h2 font-semibold">
+    <h2 className={classes.title}>
       <RecordText {...args} />
     </h2>
   ),
@@ -57,12 +59,12 @@ export const HeadingLinks: Story = {
 export const RelatedTitleLinks: Story = {
   args: { text: "D-1 の見直し" },
   render: (args) => (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0">
-      <li className="flex items-center gap-2 text-small">
-        <button type="button" className="cursor-pointer font-mono text-xs">
+    <ul className={classes.list}>
+      <li className={classes.item}>
+        <button type="button" className={classes.button}>
           D-2
         </button>
-        <span className="min-w-0 flex-1 truncate">
+        <span className={classes.label}>
           <RecordText {...args} />
         </span>
       </li>
@@ -74,11 +76,11 @@ export const RelatedTitleLinks: Story = {
 export const CardTitleMarkers: Story = {
   args: { text: "D-1 の比較（D-99 は除く）", mode: "marker", descriptionId: "card-a1-ids" },
   render: (args) => (
-    <div className="w-64 rounded-card border border-border-soft bg-card p-2">
-      <button type="button" aria-describedby="card-a1-ids" className="cursor-pointer text-left text-small font-medium">
+    <div className={classes.box}>
+      <button type="button" aria-describedby="card-a1-ids" className={classes.button2}>
         <RecordText {...args} />
       </button>
-      <span className="block font-mono text-xs text-muted-foreground">A-1</span>
+      <span className={classes.label2}>A-1</span>
     </div>
   ),
 };
@@ -87,12 +89,12 @@ export const CardTitleMarkers: Story = {
 export const CardLinkRowMarkers: Story = {
   args: { text: "D-1 の見直し", mode: "marker", descriptionId: "card-t1-for" },
   render: (args) => (
-    <div className="w-64 rounded-card border border-border-soft bg-card p-2">
-      <button type="button" aria-describedby="card-t1-for" className="cursor-pointer text-left text-small font-medium">
+    <div className={classes.box}>
+      <button type="button" aria-describedby="card-t1-for" className={classes.button2}>
         保存先を決める
       </button>
-      <span className="block text-xs text-muted-foreground">
-        <span className="font-mono">D-2</span> <RecordText {...args} />
+      <span className={classes.label3}>
+        <span className={classes.label4}>D-2</span> <RecordText {...args} />
       </span>
     </div>
   ),
@@ -102,10 +104,10 @@ export const CardLinkRowMarkers: Story = {
 export const SearchResultMarkers: Story = {
   args: { text: "D-1 の比較（D-99 は除く）", mode: "marker", descriptionId: "result-a1-ids" },
   render: (args) => (
-    <div role="listbox" aria-label="検索の結果" className="w-full max-w-96">
-      <div role="option" aria-selected="true" aria-describedby="result-a1-ids" tabIndex={-1} className="flex items-center gap-2 rounded-control bg-row-selected px-2 py-1.5 text-small">
-        <span className="font-mono text-xs text-muted-foreground">A-1</span>
-        <span className="min-w-0 flex-1 truncate">
+    <div role="listbox" aria-label="検索の結果" className={classes.box2}>
+      <div role="option" aria-selected="true" aria-describedby="result-a1-ids" tabIndex={-1} className={classes.box3}>
+        <span className={classes.label5}>A-1</span>
+        <span className={classes.label}>
           <RecordText {...args} />
         </span>
       </div>
@@ -117,7 +119,7 @@ export const SearchResultMarkers: Story = {
 export const NoIds: Story = {
   args: { text: "保存先の比較" },
   render: (args) => (
-    <h2 className="m-0 text-h2 font-semibold">
+    <h2 className={classes.title}>
       <RecordText {...args} />
     </h2>
   ),
@@ -127,7 +129,7 @@ export const NoIds: Story = {
 export const LongTitle: Story = {
   args: { text: "D-1 と TH-1 で話した保存先の候補を、運用の手間・費用・書き込みの速さで比べ直し、D-2 の見直しの結論を反映した資料（D-99 は対象外）" },
   render: (args) => (
-    <h2 className="m-0 w-60 text-h2 font-semibold">
+    <h2 className={classes.title2}>
       <RecordText {...args} />
     </h2>
   ),
@@ -173,8 +175,8 @@ export const MarkerRowFocus: Story = {
 export const MarkerNoTooltip: Story = {
   args: { text: "D-1 の決め方（TH-1 の続き）", mode: "marker", descriptionId: "thread-th2-ids", tooltip: false },
   render: (args) => (
-    <div className="w-64 rounded-card border border-border-soft bg-card p-2">
-      <button type="button" aria-describedby="thread-th2-ids" className="cursor-pointer text-left text-small font-medium">
+    <div className={classes.box}>
+      <button type="button" aria-describedby="thread-th2-ids" className={classes.button2}>
         <RecordText {...args} />
       </button>
     </div>

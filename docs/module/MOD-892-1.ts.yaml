@@ -1,0 +1,44 @@
+id: MOD-892-1
+title: プレビュー / theme
+lead: デザイン方針の値を Mantine のテーマ 1 つに集約し、テーマに無い値を `--mantine-` で始まる CSS 変数として追加する。
+visibility: internal
+constants:
+  - name: theme
+    title: Mantine のテーマ
+    container: frontend/src/shared/styles/theme.ts
+    usecase: 共通
+    summary: '`createTheme` で作るテーマ。色の 10 段階（プリミティブ）・`primaryColor`・文字（`fontFamily`・`fontFamilyMonospace`・`fontSizes`）・`radius`・`spacing`・`breakpoints`（`breakpoints.json`）と、部品の既定（`components` の `{部品}.extend`）を、今の `tokens.css` の値のまま持つ。部品の見た目の種類の色は `variantColorResolver`（`filled` は主な操作で `color="red"` は `--mantine-color-error`、`subtle` は面を持たないボタン、`default` は枠線のボタン、`light` は補助の操作）で決める。部品の既定は `Button`・`ActionIcon`（高さ `--mantine-size-control`。押せない間は色を変えずに薄くする）・`Input`・`Textarea`・`Checkbox`（高さ 32px・文字 13px・フォーカスはマーカーの色の輪）・`Modal`・`ModalRoot`（中央・窓いっぱいまで・開閉の動きを持たない。幕は `--mantine-color-scrim`、面は `--mantine-color-popover`）・`ModalHeader`（見出しの `header` を `role="none"` にし、トップバーの `header` と banner のランドマークが重ならない）・`Popover`（基準の要素から 6px・閉じたら基準の要素へフォーカスを戻す）に持ち、クラスは同じフォルダの `theme.module.css`（部品の横の CSS Modules が上書きできるよう詳細度を持たせない）に記載する。押したときにボタンを沈ませない（`activeClassName` を空）。`Popover`・`Menu` のドロップダウンの面は、`extend` の `classNames` で `--mantine-color-popover` を参照させる（Mantine の既定の `--mantine-color-white`・`--mantine-color-dark-6`・`--mantine-color-dark-7` を使用しない）'
+    value: '`createTheme({ ... })`'
+functions:
+  - name: cssVariablesResolver
+    title: テーマに無い変数の追加
+    kind: 関数
+    container: frontend/src/shared/styles/theme.ts
+    usecase: 共通
+    scope: public
+    summary: Mantine のセマンティックの変数（`--mantine-color-body`・`--mantine-color-text`・`--mantine-color-dimmed`・`--mantine-color-default-border` ほか）を今のトークンの値で上書きし、テーマに無いトークン（マーカー・行の選択・タブの選択・状態の色・差分・トップバーの色・重ねるメニューの面（`--mantine-color-popover`。ライト `#ffffff`・ダーク `#1b1b1f`）など）を `--mantine-color-{用途}` の名前で、`light`・`dark` に分けて返却する。`MantineProvider` の `cssVariablesResolver` に指定する
+    args:
+      - name: theme
+        type: MantineTheme
+        required: true
+        description: Mantine が指定するテーマ
+    returns:
+      type: ConvertCSSVariablesInput
+      description: '`variables`（ライトとダークに共通）・`light`・`dark` の CSS 変数'
+    unit_tests:
+      - name: test_css_variables_resolver
+        case: 正常
+        summary: ライトとダークで同じ名前の変数を持つ
+        condition: '`theme` を指定する'
+        mock: なし
+        expected: '`light` と `dark` のキーの集合が等しく、`variables`・`light`・`dark` の全てのキーが `--mantine-` で始まる'
+notes:
+  単体テスト: 同じフォルダの `theme.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  変数の名前: knowledge の規約『デザイントークン』のとおり、セマンティックの値は Mantine の変数の名前で持ち、独自の名前（`--background`・`--mark` など）を作らない。テーマに無い値だけを `--mantine-color-{用途}` で追加し、画面と `body.css` は `var(--mantine-*)` で参照する
+  既定から変える値: ブレークポイント・文字の大きさ・角丸など Mantine の既定から変える値は、今の画面の見た目を保つために今の値を移し、デザイン方針に記載する
+  ブレークポイント: '`breakpoints.json` に 1 つだけ持ち、`theme` の `breakpoints` と `postcss.config.js` の `$mantine-breakpoint-*` の変数が同じファイルを参照する'
+  mdmark の変数: '`body.css` などで指定する `--mdmark-*` の変数には、対応する `--mantine-*` の変数を指定する（knowledge の規約『表・ボード・グラフ・図・コメントは mdmark の部品で組む』）'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `theme`・`cssVariablesResolver` | テーマ・トークン・tokens・theme・デザインの値 | `shared/styles/tokens.css`（`:root` の 3 ティアのトークン）・`shared/stores/theme-store.ts`（ライト / ダークの状態） | `tokens.css` と同じ役割で、置き場所を規約『Mantine のスタイル』のテーマへ移す。値を移した後に `tokens.css` を削除する。`theme-store.ts` は役割が違う（どちらの配色を選んでいるか）ためそのまま使用し、`MantineProvider` の `forceColorScheme` に指定する |

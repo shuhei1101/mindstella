@@ -21,7 +21,7 @@ _RESOLVE_JS = """(name) => {
 
 
 def resolve_color(page: Page, name: str) -> str:
-    """CSS 変数（`--mark` など）を、計算した後の色（`rgb(...)`）にして返却する。"""
+    """CSS 変数（`--mantine-color-mark` など）を、計算した後の色（`rgb(...)`）にして返却する。"""
     return page.evaluate(_RESOLVE_JS, name)
 
 

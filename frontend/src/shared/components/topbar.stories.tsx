@@ -4,14 +4,20 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import { Topbar, type TopbarProps } from "@/shared/components/topbar";
+import { useThemeStore } from "@/shared/stores/theme-store";
 
 const meta = {
   title: "Shared/Topbar",
   component: Topbar,
-  // ダークのときは、画面全体の色の組も切り替える（アプリが `data-theme` に持つ値と同じ）
-  render: (args) => {
+  // ダークのときは、画面全体の色の組も切り替える（Mantine の配色はテーマの状態に従うため、保存領域を書き換えずに状態ごと切り替える）
+  beforeEach: ({ args }) => {
+    const before = useThemeStore.getState().theme;
     document.documentElement.dataset["theme"] = args.theme;
-    return <Topbar {...args} />;
+    useThemeStore.setState({ theme: args.theme });
+    return () => {
+      document.documentElement.dataset["theme"] = before;
+      useThemeStore.setState({ theme: before });
+    };
   },
   args: {
     title: "要件出しのスキル mindmap を設計する",
@@ -614,7 +620,7 @@ export const VoiceOrphanDiscardConfirm: Story = {
   args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() },
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "破棄" }));
-    await expect(await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" })).toBeVisible();
+    await expect(await screen.findByRole("dialog", { name: "残っている録音を破棄しますか" })).toBeVisible();
   },
 };
 

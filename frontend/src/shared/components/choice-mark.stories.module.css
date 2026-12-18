@@ -1,0 +1,5 @@
+.label {
+  display: inline-flex;
+  gap: rem(4px);
+  padding: rem(16px);
+}

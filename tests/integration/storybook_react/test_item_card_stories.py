@@ -80,7 +80,7 @@ def _mark_box(page_card: Locator) -> dict[str, float]:
         """(card) => {
             const box = card.getBoundingClientRect();
             const mark = card.querySelector('[title^="コメント"]').getBoundingClientRect();
-            const idRow = card.querySelector('.font-mono').getBoundingClientRect();
+            const idRow = [...card.querySelectorAll('span')].find((span) => span.textContent === card.dataset.card).getBoundingClientRect();
             return {right: box.right - mark.right, bottom: box.bottom - mark.bottom, markTop: mark.top, idBottom: idRow.bottom};
         }"""
     )

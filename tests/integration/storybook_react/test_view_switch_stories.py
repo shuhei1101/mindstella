@@ -78,7 +78,7 @@ def test_docs(open_story: OpenStory) -> None:
 
 
 def test_decisions_selected_fill(open_story: OpenStory) -> None:
-    """選んでいる形式は `--tab-selected` の面と太字で、選んでいない形式の面と色が違う。選んでいない形式のホバーは `--card` の面にし、選んでいる形式はホバーで変えない（正常系）。"""
+    """選んでいる形式は `--mantine-color-tab-selected` の面と太字で、選んでいない形式の面と色が違う。選んでいない形式のホバーは `--mantine-color-default` の面にし、選んでいる形式はホバーで変えない（正常系）。"""
     # 準備
     page = open_story("shared-viewswitch--decisions")
     group = page.get_by_role("group", name="表示形式")
@@ -93,10 +93,10 @@ def test_decisions_selected_fill(open_story: OpenStory) -> None:
     board.hover()
     selected_hovered = board.evaluate(background)
     # 検証
-    assert selected == resolve_color(page, "--tab-selected")
+    assert selected == resolve_color(page, "--mantine-color-tab-selected")
     assert selected != unselected
     assert int(board.evaluate("e => getComputedStyle(e).fontWeight")) > int(table.evaluate("e => getComputedStyle(e).fontWeight"))
-    assert hovered == resolve_color(page, "--card")
+    assert hovered == resolve_color(page, "--mantine-color-default")
     assert selected_hovered == selected
 
 

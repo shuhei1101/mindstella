@@ -134,14 +134,14 @@ _RESOLVE_COLOR_JS = """(name) => {
 
 
 def test_status_filter_look(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """状態の絞り込みは表示形式の切り替えと同じ切り替えボタンで、選んでいる状態を `--tab-selected` の面と太字で浮き出させる（正常系）。"""
+    """状態の絞り込みは表示形式の切り替えと同じ切り替えボタンで、選んでいる状態を `--mantine-color-tab-selected` の面と太字で浮き出させる（正常系）。"""
     # 準備・実行
     _open(page, spa_comments_preview)
     group = _panel(page).get_by_role("group", name="スレッドの状態で絞る")
     selected = group.get_by_role("button", name="オープン")
     unselected = group.get_by_role("button", name="クローズ")
     # 検証
-    assert selected.evaluate("e => getComputedStyle(e).backgroundColor") == page.evaluate(_RESOLVE_COLOR_JS, "--tab-selected")
+    assert selected.evaluate("e => getComputedStyle(e).backgroundColor") == page.evaluate(_RESOLVE_COLOR_JS, "--mantine-color-tab-selected")
     assert int(selected.evaluate("e => getComputedStyle(e).fontWeight")) > int(unselected.evaluate("e => getComputedStyle(e).fontWeight"))
     assert group.evaluate("e => getComputedStyle(e).borderTopWidth") != "0px"
 
@@ -258,7 +258,7 @@ def test_new_thread_when_pressed_again_while_adding(page: Page, spa_comments_pre
     assert_waiting(page, button, held, box["width"])
     message = _panel(page).get_by_role("status").filter(has_text="レビューに追加しています")
     expect(message).to_be_visible()
-    expect(message.locator("svg.animate-spin")).to_have_count(0)
+    expect(message.locator(".mantine-Loader-root")).to_have_count(0)
     held.release()
     expect(_panel(page).locator("li[data-pending]").filter(has_text="全体を見直したい")).to_have_count(1)
     items = read_workspace_yaml(root, "comments.yaml")["items"]

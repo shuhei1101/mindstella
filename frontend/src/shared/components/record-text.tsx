@@ -9,6 +9,8 @@ import { type Item } from "@/shared/core/records";
 import type { TermTipEntry } from "@/shared/core/term-tips";
 import { isTouchInput } from "@/shared/lib/pointer-input";
 
+import classes from "./record-text.module.css";
+
 /** `link` は押せない場所、`marker` は押す要素の中（カード・行・検索の結果） */
 type RecordTextMode = "link" | "marker";
 
@@ -101,7 +103,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
           key={key}
           href={hashWith({ id: target.id, heading: null })}
           data-record-id={target.id}
-          className="font-mono text-mark underline decoration-mark-line underline-offset-3"
+          className={classes.idLink}
           onMouseEnter={(event) => {
             show({ anchor: event.currentTarget, target });
           }}
@@ -127,7 +129,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
           key={key}
           ref={position === 0 ? firstMarker : undefined}
           data-record-id={target.id}
-          className="font-mono id-marker"
+          className={classes.idText}
           onMouseEnter={(event) => {
             show({ anchor: event.currentTarget, target });
           }}

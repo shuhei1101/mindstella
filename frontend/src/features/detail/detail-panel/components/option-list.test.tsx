@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { OptionList, type OptionChoice } from "@/features/detail/detail-panel/components/option-list";
 import type { Option } from "@/shared/core/records";
+import classes from "@/features/detail/detail-panel/components/option-list.module.css";
 
 // 案 A・B を持つ未決定の検討事項の案
 const OPTIONS: Option[] = [
@@ -14,7 +15,7 @@ const OPTIONS: Option[] = [
 /** 案の記号のカードを返却する（記号の読み上げ「案 {記号}」を持つカード） */
 const cardOf = (key: string): HTMLElement => {
   const label = screen.getByText((_, element) => element?.textContent === `案 ${key}` && element.tagName === "SPAN");
-  const card = label.closest<HTMLElement>(".rounded-control");
+  const card = label.closest<HTMLElement>(`.${String(classes.card)}`);
   if (card === null) throw new Error(`案 ${key} のカードがありません`);
   return card;
 };
@@ -45,7 +46,7 @@ describe("OptionList", () => {
     const card = cardOf("B");
     const toggle = within(card).getByRole("button", { name: "案 B を選んでいます（未送信）" });
     // 検証
-    expect(card).toHaveClass("outline-dashed");
+    expect(card).not.toHaveAttribute("data-sent");
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
     expect(within(card).queryByText("選択済み")).not.toBeInTheDocument();
@@ -61,7 +62,7 @@ describe("OptionList", () => {
     render(<OptionList options={OPTIONS} previous={null} choice={{ key: "B", sent: true }} onChoose={vi.fn()} onCancelChoice={vi.fn()} />);
     const card = cardOf("B");
     // 検証
-    expect(card).not.toHaveClass("outline-dashed");
+    expect(card).toHaveAttribute("data-sent");
     expect(within(card).getByRole("button", { name: "案 B を選んでいます（送信済み）" })).toBeDisabled();
     expect(within(cardOf("A")).getByRole("button", { name: "案 A を選ぶ" })).toBeEnabled();
   });

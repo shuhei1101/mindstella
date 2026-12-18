@@ -7,7 +7,7 @@ components:
     kind: コンポーネント
     container: frontend/src/app/app.tsx
     usecase: 共通
-    summary: QueryClientProvider と RouterProvider を組み、書き換えの通知へつなぐ（書き換えの通知への接続）。配る書き出し（`isEmbedded()` が真）は書き換えの通知へつながない。配る書き出しでなければ、読み込み直しの記録を始め（reload-log の `installReloadLog(voiceLogContext)`）、アンマウントで返却された関数を呼ぶ
+    summary: '`MantineProvider`（`theme`・`cssVariablesResolver` はモジュール構成『theme』、`forceColorScheme` は `useThemeStore` の `theme`）・QueryClientProvider と RouterProvider を組み、書き換えの通知へつなぐ（書き換えの通知への接続）。`MantineProvider` の中に `ModalBackgroundInert`（モジュール構成『modal-background-inert』）を配置する。配る書き出し（`isEmbedded()` が真）は書き換えの通知へつながない。配る書き出しでなければ、読み込み直しの記録を始め（reload-log の `installReloadLog(voiceLogContext)`）、アンマウントで返却された関数を呼ぶ'
     props:
       - name: queryClient
         type: QueryClient

@@ -1,0 +1,18 @@
+.box {
+  width: rem(384px);
+  max-width: 100%;
+}
+
+.title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  padding-inline: rem(12px);
+  padding-block: rem(8px);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+}

@@ -2,6 +2,7 @@ import { render, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import { PostBody } from "@/shared/components/post-body";
+import classes from "@/shared/components/post-body.module.css";
 
 const { useLibrary, renderMarkdown } = vi.hoisted(() => ({ useLibrary: vi.fn(), renderMarkdown: vi.fn() }));
 vi.mock("@/shared/adapters/libraries", () => ({ useLibrary }));
@@ -24,6 +25,6 @@ describe("PostBody", () => {
     await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
     const table = container.querySelector("table");
     expect(table?.parentElement).toHaveClass("post-table-scroll");
-    expect(container.querySelector("[data-part=body]")).toHaveClass("min-w-0");
+    expect(container.querySelector("[data-part=body]")).toHaveClass(String(classes.rendered));
   });
 });

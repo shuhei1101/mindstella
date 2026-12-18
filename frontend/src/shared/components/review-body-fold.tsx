@@ -1,12 +1,14 @@
 // 本文の折りたたみ（部品設計『本文の折りたたみ.tsx』）。折り返した後の確認した目の行で一定の行数までに本文を畳み、超えるときだけ開閉のボタンを出す。本文と開閉のボタンを子の関数へ別々に引き渡す
+import { Button } from "@mantine/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";
-import { Button } from "@/shared/components/ui/button";
 import type { LookupTitle } from "@/shared/core/post-links";
 import type { RecordIndex } from "@/shared/core/records";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
+
+import classes from "./review-body-fold.module.css";
 
 /** 畳んだときに出す、折り返した後の確認した目の行の数 */
 const REVIEW_FOLD_LINES = 5;
@@ -56,13 +58,13 @@ export const ReviewBodyFold = ({ id, label, body, changeSets, open, lines = REVI
   }, [body, lines]);
   const folded = exceeds && !open;
   const content = (
-    <div ref={box} id={bodyId} data-folded={folded ? "" : undefined} className="overflow-hidden" style={folded ? { maxHeight: `calc(${String(lines)} * 1lh)` } : undefined}>
+    <div ref={box} id={bodyId} data-folded={folded ? "" : undefined} className={classes.body} style={folded ? { maxHeight: `calc(${String(lines)} * 1lh)` } : undefined}>
       <PostBody body={body} titles={titles} index={index} changeSets={changeSets} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet} threadTitles={threadTitles} onOpenThread={onOpenThread} />
     </div>
   );
   const toggle = exceeds ? (
-    <Button variant="ghost" aria-expanded={open} aria-controls={bodyId} data-part="more" aria-label={open ? `${label}の本文を折りたたむ` : `${label}の続きを表示`} data-focus={`${focus}more:${id}`} onClick={() => onToggle(id, !open)}>
-      <Icon name="chev" className={open ? "-rotate-90" : "rotate-90"} />
+    <Button variant="subtle" aria-expanded={open} aria-controls={bodyId} data-part="more" aria-label={open ? `${label}の本文を折りたたむ` : `${label}の続きを表示`} data-focus={`${focus}more:${id}`} onClick={() => onToggle(id, !open)}>
+      <Icon name="chev" className={open ? classes.chevronOpen : classes.chevron} />
       <span>{open ? "折りたたむ" : "続きを表示"}</span>
     </Button>
   ) : null;

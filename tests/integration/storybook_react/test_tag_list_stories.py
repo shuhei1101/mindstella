@@ -48,7 +48,7 @@ def test_one_main(open_story: OpenStory) -> None:
         ("記録の形", False, False),
     ]
     assert tags[0]["border"] != tags[1]["border"]
-    expect(page.locator("[data-tags] > span").first.locator(".sr-only")).to_have_text("主題")
+    expect(page.locator("[data-tags] > span").first.locator(".mantine-VisuallyHidden-root")).to_have_text("主題")
 
 
 def test_two_main(open_story: OpenStory) -> None:

@@ -5,6 +5,8 @@ import { BodyFormatBadge } from "@/shared/components/body-format-badge";
 import { StatusMark } from "@/shared/components/icon";
 import { WithdrawnBadge } from "@/shared/components/withdrawn-badge";
 
+import classes from "./body-format-badge.stories.module.css";
+
 const meta = {
   title: "Shared/BodyFormatBadge",
   component: BodyFormatBadge,
@@ -25,9 +27,9 @@ export const Html: Story = { args: { format: "html" } };
 export const BesideOtherBadges: Story = {
   args: { format: "html" },
   render: (args) => (
-    <div className="flex items-center gap-3">
+    <div className={classes.box}>
       <BodyFormatBadge {...args} />
-      <span data-status="完成" className="inline-flex items-center gap-1 text-xs">
+      <span data-status="完成" className={classes.label}>
         <StatusMark status="完成" />
         完成
       </span>

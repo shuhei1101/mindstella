@@ -1,0 +1,44 @@
+id: LIB-892-3
+title: stylelint
+kind: ライブラリ
+lead: CSS を規則で検査する linter（既定の規則の `stylelint-config-standard` を含む）。
+version:
+  current: 18.2.0
+  latest: 18.2.0
+  checked_on: '2026-12-18'
+  source: package.json
+  pinning: 18.2.0 に固定する（`^` を付けない）。`stylelint-config-standard` は 41.1.0 に固定する
+catalogs:
+  - name: 使用するもの
+    version: 18.2.0
+    entries:
+      - name: color-no-hex・color-named・function-disallowed-list
+        kind: 設定
+        purpose: CSS Modules の色の直書きを止める
+      - name: unit-disallowed-list・declaration-property-value-allowed-list
+        kind: 設定
+        purpose: px とフォントの直書きを止める
+      - name: no-unknown-custom-properties
+        kind: 設定
+        purpose: 参照する CSS に無い CSS 変数の参照を止める
+      - name: referenceFiles
+        kind: 設定
+        purpose: 無い CSS 変数の判定に使用する CSS を指定する（設定の最上位のキー。設定ファイルからの相対の glob）
+purl: pkg:npm/stylelint
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - stylelint.config.js
+upstream: stylelint/stylelint
+verification:
+  state: 済
+  detail: 'PR #892 の PoC（#894）で、`postcss-preset-mantine` の構文（`@mixin`・`rem()`・`light-dark()`）を違反にせず、色の直書き・px・書体の直書き・無い `--mantine-*` の参照を違反にすることを確認した。`referenceFiles` は設定の最上位のキーで、設定ファイルからの相対の glob で解決する（`no-unknown-custom-properties` の引数に記載すると参照されず、全ての変数が違反になる）。`var(--x, 値)` の代わりの値を持つ参照は違反にならない'
+  date: '2026-12-18'
+license: MIT
+official_url: https://stylelint.io/
+docs_url: https://help.mantine.dev/q/how-to-setup-stylelint
+install: |-
+  ```bash
+  npm install --save-dev --save-exact stylelint@18.2.0 stylelint-config-standard@41.1.0
+  ```
+visibility: internal

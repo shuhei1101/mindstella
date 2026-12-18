@@ -1,0 +1,55 @@
+.title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* タイトルの文字: 閉じている間は 1 行に省略し、開いている間は全文を折り返して高さ 288px を超えたら中でスクロールする */
+.text {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-open] {
+    max-height: rem(288px);
+    overflow: visible auto;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+
+    &:focus-visible {
+      outline: rem(2px) solid var(--mantine-color-mark);
+    }
+  }
+}
+
+/* 全文を開く・閉じるボタン: 左の余白をタイトルの頭に揃え、タッチでは押せる範囲を上下に広げる */
+.toggle {
+  position: relative;
+  margin-left: rem(-8px);
+  height: rem(28px);
+  font-weight: 400;
+
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+
+      /* ::after は Button の枠線（1px）の内側を基準にするので、枠線の分を足して枠の外側から 8px ずつ広げる */
+      inset-block: rem(-9px);
+    }
+  }
+}
+
+.chevron {
+  rotate: 90deg;
+}
+
+.chevronOpen {
+  rotate: -90deg;
+}

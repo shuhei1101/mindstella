@@ -1,0 +1,14 @@
+.idLink {
+  font-family: var(--mantine-font-family-monospace);
+  color: var(--mantine-color-mark);
+  text-decoration-line: underline;
+  text-decoration-color: var(--mantine-color-mark-line);
+  text-underline-offset: rem(3px);
+}
+
+.idText {
+  font-family: var(--mantine-font-family-monospace);
+  text-decoration: underline dotted var(--mantine-color-subtle);
+  text-underline-offset: rem(4px);
+  text-decoration-thickness: rem(1.5px);
+}

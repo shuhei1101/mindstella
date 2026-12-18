@@ -101,7 +101,7 @@ def test_running(page: Page, page_errors: list[str], storybook_react_url: str) -
     page.wait_for_load_state("networkidle")
     # 検証
     assert page_errors == []
-    expect(page.locator("#storybook-root > *")).to_have_count(0)
+    expect(page.locator("#storybook-root > :not(style)")).to_have_count(0)
     expect(page.get_by_role("status")).to_have_count(0)
     expect(page.get_by_role("alert")).to_have_count(0)
 

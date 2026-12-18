@@ -9,7 +9,7 @@ describe("ChoiceMark", () => {
     // 実行
     const { container } = render(<ChoiceMark />);
     // 検証
-    expect(screen.getByText("案を選択済み")).toHaveClass("sr-only");
+    expect(screen.getByText("案を選択済み")).toHaveClass("mantine-VisuallyHidden-root");
     expect(screen.getByTitle("案を選択済み")).toBeInTheDocument();
     expect(container.textContent).toBe("案を選択済み");
   });

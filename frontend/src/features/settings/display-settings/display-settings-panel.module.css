@@ -1,0 +1,65 @@
+.scrim {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--topbar-height, 0);
+  bottom: 0;
+  z-index: 20;
+  background-color: color-mix(in oklab, var(--mantine-color-text) 40%, transparent);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
+  }
+}
+
+.panel {
+  position: fixed;
+  top: var(--topbar-height, 0);
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  width: rem(384px);
+  max-width: 100%;
+  flex-direction: column;
+  border-right-style: solid;
+  border-right-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-default);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    width: 100%;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  border-bottom-style: solid;
+  border-bottom-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  padding-inline: rem(12px);
+  padding-block: rem(8px);
+}
+
+.title {
+  margin: 0;
+  flex: 1;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 500;
+
+  &:focus-visible {
+    outline-style: none;
+  }
+}
+
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: rem(12px);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    padding-inline: rem(24px);
+  }
+}

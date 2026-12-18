@@ -1,0 +1,137 @@
+.text {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-error);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+}
+
+.mdmark {
+  font-size: var(--mantine-font-size-sm);
+}
+
+.button {
+  align-self: flex-start;
+}
+
+.box2 {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.main {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: rem(16px);
+}
+
+.box3 {
+  margin-inline: auto;
+  display: flex;
+  max-width: 48rem;
+  flex-direction: column;
+  gap: rem(16px);
+}
+
+.box4 {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.button2 {
+  margin-left: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: rem(16px);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: rem(12px);
+}
+
+.legend {
+  font-weight: 500;
+}
+
+.textInput {
+  width: rem(128px);
+}
+
+.text2 {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.box5 {
+  display: flex;
+  flex-direction: column;
+  gap: rem(6px);
+}
+
+.srOnly {
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  position: absolute;
+  overflow: hidden;
+}
+
+.label {
+  display: flex;
+  min-height: rem(36px);
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-md);
+}
+
+.input {
+  accent-color: var(--mantine-primary-color-filled);
+}
+
+.text3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.icon {
+  width: rem(16px);
+  height: rem(16px);
+}
+
+.text4 {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-error);
+}

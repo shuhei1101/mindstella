@@ -1,0 +1,124 @@
+/* カードの外枠（ボードの中は枠・選択中の表示を `<mdmark-view>` のカードが持つ） */
+.card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: rem(4px);
+  text-align: left;
+
+  &:not([data-in-board]) {
+    border: rem(1px) solid var(--mantine-color-border-soft);
+    border-radius: var(--mantine-radius-sm);
+    background-color: var(--mantine-color-default);
+    padding: rem(12px);
+
+    @mixin hover {
+      background-color: var(--mantine-color-row-hover);
+    }
+
+    &:has(:focus-visible) {
+      outline: rem(2px) solid var(--mantine-color-mark);
+    }
+
+    &[data-selected] {
+      border-color: var(--mantine-color-mark);
+      background-color: var(--mantine-color-row-selected);
+
+      @mixin hover {
+        background-color: var(--mantine-color-row-hover);
+      }
+    }
+
+    &[data-starred] {
+      padding-right: rem(36px);
+    }
+  }
+
+  &[data-in-board][data-starred] {
+    padding-right: rem(32px);
+  }
+
+  &[data-removing] {
+    opacity: 0.6;
+  }
+}
+
+/* お気に入りの星: カードの右上 */
+.favorite {
+  position: absolute;
+  top: rem(8px);
+  right: rem(8px);
+
+  [data-in-board] > & {
+    top: rem(-2px);
+    right: rem(-2px);
+  }
+}
+
+.titleButton {
+  cursor: pointer;
+  text-align: left;
+  outline-style: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--mantine-radius-sm);
+  }
+}
+
+.docType {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.id {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: rem(4px);
+  row-gap: rem(6px);
+}
+
+.comments {
+  display: flex;
+  justify-content: flex-end;
+}

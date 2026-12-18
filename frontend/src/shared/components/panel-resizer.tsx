@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
-import { cn } from "@/shared/lib/cn";
+import classes from "./panel-resizer.module.css";
 
 /** 区切りを配置するパネルの端 */
 type PanelResizerSide = "left" | "right";
@@ -28,13 +28,11 @@ export const clampWidth = (width: number, min: number, max: number): number => M
 
 type Drag = { startX: number; startWidth: number; latest: number; frame: number | null };
 
-/** 下限・上限で止まっている間は、動かせる向きだけのカーソルにする */
-const cursorOf = (side: PanelResizerSide, width: number, min: number, max: number): string => {
-  // 下限: 広げる向きだけ動かせる（左端は左、右端は右）
-  if (width <= min) return side === "left" ? "cursor-w-resize" : "cursor-e-resize";
-  // 上限: 狭める向きだけ動かせる
-  if (width >= max) return side === "left" ? "cursor-e-resize" : "cursor-w-resize";
-  return "cursor-col-resize";
+/** 下限・上限で止まっているか（止まっている間は、動かせる向きだけのカーソルにする） */
+const limitOf = (width: number, min: number, max: number): "min" | "max" | undefined => {
+  if (width <= min) return "min";
+  if (width >= max) return "max";
+  return undefined;
 };
 
 export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label, onChange, onCommit }: PanelResizerProps) => {
@@ -106,11 +104,9 @@ export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label
       tabIndex={0}
       data-side={side}
       // バーは 24px でパネルの内側に配置し、指の端末は 44px にしてパネルの端の線をバーの中央に挟む
-      className={cn(
-        "group absolute inset-y-0 z-10 w-6 touch-none outline-none select-none max-lg:hidden pointer-coarse:w-11",
-        side === "left" ? "left-0 pointer-coarse:-left-5.5" : "right-0 pointer-coarse:-right-5.5",
-        cursorOf(side, width, min, max),
-      )}
+      data-limit={limitOf(width, min, max)}
+      data-active={active || undefined}
+      className={classes.resizer}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -118,24 +114,10 @@ export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label
       onLostPointerCapture={endDrag}
       onKeyDown={onKeyDown}
     >
-      {/* パネルの端の線。乗せると濃く、ドラッグ中はアクセントの色にする */}
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-y-0 w-px",
-          side === "left" ? "left-0 pointer-coarse:left-5.5" : "right-0 pointer-coarse:right-5.5",
-          active ? "bg-mark" : "bg-transparent group-hover:bg-mark-line",
-        )}
-      />
-      {/* 縦の中央のつまみ。ふだんは薄く、乗せると濃く、ドラッグ中とキーボードのフォーカスではアクセントの色にし、フォーカスはつまみの周りだけを囲む */}
-      <span
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-full group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
-          side === "left" ? "left-1 pointer-coarse:left-5" : "right-1 pointer-coarse:right-5",
-          active ? "bg-mark" : "bg-border group-hover:bg-mark-line group-focus-visible:bg-mark",
-        )}
-      />
+      {/* パネルの端の線。乗せると濃く、ドラッグ中はマーカーの色にする */}
+      <span aria-hidden className={classes.line} />
+      {/* 縦の中央のつまみ。ふだんは薄く、乗せると濃く、ドラッグ中とキーボードのフォーカスではマーカーの色にし、フォーカスはつまみの周りだけを囲む */}
+      <span aria-hidden className={classes.grip} />
     </div>
   );
 };

@@ -1,12 +1,12 @@
 // タグの条件の詳細の編集。条件（含む・含まない）と束（すべて一致・いずれか一致・一致しない）を入れ子で組む
+import { ActionIcon, Button, NativeSelect } from "@mantine/core";
 import { useId } from "react";
 
 import { ChipsInput } from "@/shared/components/chips-input";
 import { Icon } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
-import { Select } from "@/shared/components/ui/select";
 import { MAX_TAG_EXPR_LAYERS, type PresetCondition, type PresetFilter } from "@/shared/core/presets";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./tag-expr-editor.module.css";
 
 /** 選択できるタグ 1 つ */
 export type TagChoice = { value: string; count: number };
@@ -73,11 +73,11 @@ const TagPicker = ({ values, tags, onChange }: { values: string[]; tags: TagChoi
 type RowProps = { tags: TagChoice[]; onRemove: (() => void) | null };
 
 const ConditionRow = ({ node, tags, onChange, onRemove }: RowProps & { node: PresetCondition; onChange: (node: PresetCondition) => void }) => (
-  <div className="flex flex-col gap-1 rounded-control border border-border-soft p-1.5">
-    <div className="flex items-center gap-1">
-      <Select
+  <div className={classes.condition}>
+    <div className={classes.row}>
+      <NativeSelect
         aria-label="タグの比較方法"
-        className="w-auto"
+        className={classes.select}
         value={node.op}
         onChange={(event) => {
           onChange({ ...node, op: event.target.value === "ne" ? "ne" : "eq" });
@@ -85,11 +85,11 @@ const ConditionRow = ({ node, tags, onChange, onRemove }: RowProps & { node: Pre
       >
         <option value="eq">含む</option>
         <option value="ne">含まない</option>
-      </Select>
+      </NativeSelect>
       {node.op === "eq" && node.values.length > 1 ? (
-        <Select
+        <NativeSelect
           aria-label="選択したタグの組み合わせ"
-          className="w-auto"
+          className={classes.select}
           value={node.match ?? "any"}
           onChange={(event) => {
             onChange(event.target.value === "all" ? { ...node, match: "all" } : { field: node.field, op: node.op, values: node.values });
@@ -97,12 +97,12 @@ const ConditionRow = ({ node, tags, onChange, onRemove }: RowProps & { node: Pre
         >
           <option value="all">すべて</option>
           <option value="any">いずれか</option>
-        </Select>
+        </NativeSelect>
       ) : null}
       {onRemove === null ? null : (
-        <Button variant="ghost" size="icon" aria-label="条件削除" className="ml-auto" onClick={onRemove}>
+        <ActionIcon variant="subtle" aria-label="条件削除" className={classes.remove} onClick={onRemove}>
           <Icon name="x" />
-        </Button>
+        </ActionIcon>
       )}
     </div>
     <TagPicker values={node.values} tags={tags} onChange={(values) => { onChange({ ...node, values }); }} />
@@ -120,11 +120,11 @@ const Node = ({ node, tags, layer, onChange, onRemove }: RowProps & { node: Pres
     onChange(bundleOf(kind, children.filter((_, at) => at !== index)));
   };
   return (
-    <div className={cn("flex flex-col gap-1.5", layer > 1 && "rounded-control border border-border p-1.5")}>
-      <div className="flex items-center gap-1">
-        <Select
+    <div data-nested={layer > 1 || undefined} className={classes.group}>
+      <div className={classes.row}>
+        <NativeSelect
           aria-label="条件の組み合わせ"
-          className="w-auto"
+          className={classes.select}
           value={kind}
           onChange={(event) => {
             const next = BUNDLE_KINDS.find((value) => value === event.target.value) ?? kind;
@@ -136,14 +136,14 @@ const Node = ({ node, tags, layer, onChange, onRemove }: RowProps & { node: Pres
               {BUNDLE_LABEL[value]}
             </option>
           ))}
-        </Select>
+        </NativeSelect>
         {onRemove === null ? null : (
-          <Button variant="ghost" size="icon" aria-label="グループ削除" className="ml-auto" onClick={onRemove}>
+          <ActionIcon variant="subtle" aria-label="グループ削除" className={classes.remove} onClick={onRemove}>
             <Icon name="x" />
-          </Button>
+          </ActionIcon>
         )}
       </div>
-      <div className="flex flex-col gap-1.5 border-l-2 border-border-soft pl-2">
+      <div className={classes.children}>
         {children.map((child, index) => (
           <Node
             // 式の子は ID を持たず、並び順で区別する
@@ -157,13 +157,13 @@ const Node = ({ node, tags, layer, onChange, onRemove }: RowProps & { node: Pres
         ))}
       </div>
       {kind === "not" ? null : (
-        <div className="flex flex-wrap gap-1">
-          <Button variant="outline" onClick={() => { onChange(bundleOf(kind, [...children, emptyCondition()])); }}>
+        <div className={classes.add}>
+          <Button variant="default" onClick={() => { onChange(bundleOf(kind, [...children, emptyCondition()])); }}>
             <Icon name="plus" />
             条件追加
           </Button>
           {layer < MAX_TAG_EXPR_LAYERS ? (
-            <Button variant="outline" onClick={() => { onChange(bundleOf(kind, [...children, { and: [emptyCondition()] }])); }}>
+            <Button variant="default" onClick={() => { onChange(bundleOf(kind, [...children, { and: [emptyCondition()] }])); }}>
               <Icon name="plus" />
               グループ追加
             </Button>

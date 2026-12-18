@@ -1,0 +1,105 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 部品設計・画面設計・モジュール構成が既にあり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: PoC 検証
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:50:56.198311+00:00'
+    note: 新規の外部ライブラリ（@mantine/core・@mantine/modals・postcss-preset-mantine・stylelint）について、Modal の role・aria・フォーカス、配る書き出しの CSS の優先順、Vite・Storybook の PostCSS、Stylelint の無い変数の検出、forceColorScheme と data-theme の切り替えを測る
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 部品とスタイルの仕組みの入れ替えで、利用者の操作の流れは変わらない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: モック要否の判定で、デザイン方針のトークンを Mantine のテーマへ移して見た目を変えないため、利用者に見える画面の見た目が変わらない（q1 NO）
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: モック要否の判定で q1 NO。画面の追加・削除と画面遷移の変更も無い
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と画面の振る舞いは変わらない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: モック作成
+    status: skipped
+    reason: モック要否の判定で q1 NO（見た目を変えない）
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データは変わらない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: API・MCP のツール・画面の URL のインターフェースは変わらない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーに触れない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しに触れない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードに触れない
+    updated_by: planner
+    updated_at: '2026-12-17T15:56:38.346767+00:00'
+  - process: 部品設計
+    status: done
+    note: shadcn/ui・Base UI・Tailwind を前提にした部品設計の component・構造の記述を Mantine の部品に合わせる
+    updated_by: planner
+    updated_at: '2026-12-17T16:02:57.868080+00:00'
+  - process: 画面設計
+    status: done
+    note: 確認ダイアログの role を Mantine の Modal が付ける dialog に合わせた（SCR-797-1）。ほかの画面設計はライブラリに依存しない記述のため変えない
+    updated_by: planner
+    updated_at: '2026-12-17T16:24:44.317098+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: shared/components/ui/・shared/lib/cn・shared/styles/ のモジュールと、React の構成の文書を Mantine の構成に合わせる
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:34.129139+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: デザイン方針のトークンの名前と置き場所を Mantine に合わせた。モジュール構成の注記・概要に Tailwind のクラス名で記載した値と ESLint の外部ライブラリの better-tailwindcss の記述は、実装の工程の「関連ドキュメントの修正」で置き換えた CSS の宣言へ書き換える
+    updated_by: planner
+    updated_at: '2026-12-17T16:53:39.358228+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T17:05:38.115686+00:00'
+  - process: 実装
+    status: done
+    note: Mantine と CSS Modules への置き換え。ストーリーと実際の画面を develop と同じデータで撮って比べ、図の拡大の開いた直後のフォーカスの退行を修正した
+    updated_by: planner
+    updated_at: '2026-12-17T21:40:01.502444+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 既存の結合テストとその補助の 32 ファイルを Mantine への置き換えに合わせて改修し、結合テスト（フロント）の全件と書き出しのテストを回した。結合テストで見つけた退行（モーダルの背面・閉じた後のフォーカス・チェックボックスの途中の状態・エクスポートのメニューの role・押せる範囲・トップバーの詰め方）を修正した
+    updated_by: planner
+    updated_at: '2026-12-18T04:37:06.064902+00:00'

@@ -5,6 +5,8 @@ import { useState } from "react";
 import { HtmlBodyFrame } from "@/shared/components/html-body-frame";
 import type { HtmlBodyFrameProps } from "@/shared/core/html-frame";
 
+import classes from "./html-body-frame.stories.module.css";
+
 /** 見出し・段落・表・図を持つ本文（行のマーカーつき） */
 const RENDERED = [
   "<style>table { border-collapse: collapse } td, th { border: 1px solid #999; padding: 4px 8px }</style>",
@@ -123,7 +125,7 @@ export const Links: Story = { args: { source: WITH_LINKS } };
 export const AnchorLinks: Story = {
   args: { source: WITH_ANCHORS },
   render: (args) => (
-    <div id="story-scroller" style={{ height: "240px", overflowY: "auto" }}>
+    <div id="story-scroller" className={classes.scroller}>
       <HtmlBodyFrame {...args} />
     </div>
   ),

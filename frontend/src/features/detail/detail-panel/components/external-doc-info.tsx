@@ -1,7 +1,10 @@
 // 外部の資料の詳細の欄。配信元・ブランチ・パスと、AI が修正できない理由・本文を取得できなかったときの文言を並べる
+import { Button } from "@mantine/core";
+
 import { ExternalDocBadge } from "@/shared/components/external-doc-badge";
-import { Button } from "@/shared/components/ui/button";
 import type { ExternalDoc, ExternalDocState } from "@/shared/core/records";
+
+import classes from "./external-doc-info.module.css";
 
 const MISSING_TEXT = "配信元のブランチにこの文書がありません。本文を表示できません。";
 const NO_BODY_TEXT = "配信元で本文を変換できませんでした。配信元の変換のスクリプトを修正すると表示できます。";
@@ -27,22 +30,22 @@ export const ExternalDocInfo = ({ external, state, onRetry }: ExternalDocInfoPro
   const failed = state === undefined || state.status === "ok" ? null : state;
   const conversionError = failed?.status === "no_body" ? (failed.conversion_error ?? null) : null;
   return (
-    <div data-key="external" className="flex flex-col gap-1">
+    <div data-key="external" className={classes.info}>
       <ExternalDocBadge external={external} large wrap />
-      <span className="font-mono text-xs break-all text-muted-foreground">{external.path}</span>
+      <span className={classes.path}>{external.path}</span>
       {state?.uncommittable == null ? null : (
-        <p role="note" className="m-0 text-small text-muted-foreground">
+        <p role="note" className={classes.note}>
           AI はこの資料を修正できません。{state.uncommittable}
         </p>
       )}
       {failed === null ? null : (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-card border border-border p-2 text-small">
+        <div role="alert" className={classes.failure}>
           <span>{failedTextOf(failed)}</span>
           {conversionError === null ? null : (
-            <pre className="m-0 max-h-48 w-full overflow-auto font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground">{conversionError}</pre>
+            <pre className={classes.conversionError}>{conversionError}</pre>
           )}
           {failed.status === "unreachable" ? (
-            <Button variant="outline" onClick={onRetry}>
+            <Button variant="default" onClick={onRetry}>
               再試行
             </Button>
           ) : null}

@@ -1,15 +1,17 @@
 // コメントの入力。詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に配置する、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン
+import { ActionIcon, VisuallyHidden } from "@mantine/core";
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type RefObject, type SyntheticEvent, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
-import { Button } from "@/shared/components/ui/button";
-import { Textarea } from "@/shared/components/ui/textarea";
 import { locationLabel, type Location } from "@/shared/core/records";
 import { drawWave, formatElapsed } from "@/shared/core/voice";
-import { cn } from "@/shared/lib/cn";
 import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
 import { targetLabel } from "@/shared/core/edits";
+import { PendingButton } from "@/shared/components/pending-button";
+import fieldStyles from "@/shared/styles/field.module.css";
+
+import classes from "./send-form.module.css";
 
 /** 溜める状態。idle は結果を出さない */
 export type SendStatus = "idle" | "saving" | "saved" | "empty" | "failed" | "sent" | "inserted" | "reviewed" | "voice-failed";
@@ -72,8 +74,6 @@ type SendFormProps = VoiceProps & {
 const SENDING_NOTICE_DELAY_MS = 1000;
 
 /** 結果の行の文字の色（空・失敗は文言を本文の色で読み込ませる。マーカーの色は `ResultMessage` が付ける） */
-const RESULT_TONE = { idle: "", saving: "", saved: "", empty: "text-foreground", failed: "text-foreground", sent: "", inserted: "", reviewed: "", "voice-failed": "text-foreground" } as const satisfies Record<SendStatus, string>;
-
 /** 項目を指さないコメントの入力欄の読み上げの名前 */
 const NO_TARGET_LABEL = "項目を指さないコメント";
 
@@ -82,7 +82,7 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
   if (status === "sent") {
     return (
       <>
-        <Icon name="check" className="text-mark" />
+        <Icon name="check" className={classes.icon} />
         <span>{entered ? "送信し、Claude Code へ入力しました。" : "送信しました。Claude Code へは入力していません。"}</span>
       </>
     );
@@ -90,7 +90,7 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
   if (status === "inserted") {
     return (
       <>
-        <Icon name="check" className="text-mark" />
+        <Icon name="check" className={classes.icon} />
         <span>文字起こしの結果を挿入しました。</span>
       </>
     );
@@ -98,7 +98,7 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
   if (status === "reviewed") {
     return (
       <>
-        <Icon name="check" className="text-mark" />
+        <Icon name="check" className={classes.icon} />
         <span>文字起こしの結果をレビュー中に追加しました。</span>
       </>
     );
@@ -106,7 +106,7 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
   if (status === "voice-failed") {
     return (
       <>
-        <Icon name="alert" className="text-st-review" />
+        <Icon name="alert" className={classes.icon2} />
         <span>{detail ?? "文字起こしできませんでした。もう一度お試しください。"}</span>
       </>
     );
@@ -120,9 +120,9 @@ export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: 
     // 丸と経過の時間は確認した目だけにし、読み上げは「録音中」だけにする
     return (
       <>
-        <span aria-hidden="true" className="mt-1 size-2.5 shrink-0 rounded-full bg-st-review" />
-        <span className="sr-only">録音中</span>
-        <span aria-hidden="true" className="font-mono text-foreground tabular-nums">
+        <span aria-hidden="true" className={classes.recordingDot} />
+        <VisuallyHidden>録音中</VisuallyHidden>
+        <span aria-hidden="true" className={classes.elapsed}>
           {formatElapsed(elapsed)}
         </span>
       </>
@@ -133,8 +133,8 @@ export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: 
     return (
       <>
         <Icon name="pause" />
-        <span className="sr-only">一時停止中</span>
-        <span aria-hidden="true" className="font-mono text-foreground tabular-nums">
+        <VisuallyHidden>一時停止中</VisuallyHidden>
+        <span aria-hidden="true" className={classes.elapsed}>
           {formatElapsed(elapsed)}
         </span>
       </>
@@ -151,8 +151,8 @@ export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: 
   if (voice === "transcribing") {
     return (
       <>
-        <Icon name="spin" className="animate-spin" />
-        <span className="sr-only">文字起こししています。</span>
+        <Icon name="spin" className={classes.icon3} />
+        <VisuallyHidden>文字起こししています。</VisuallyHidden>
       </>
     );
   }
@@ -169,7 +169,7 @@ const paintWave = (canvas: HTMLCanvasElement, levels: readonly number[]): void =
   const pixelHeight = Math.round(rect.height * scale);
   if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
   if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-  drawWave(context, levels, { width: pixelWidth / scale, height: pixelHeight / scale, scale }, getComputedStyle(canvas).getPropertyValue("--st-review").trim());
+  drawWave(context, levels, { width: pixelWidth / scale, height: pixelHeight / scale, scale }, getComputedStyle(canvas).getPropertyValue("--mantine-color-st-review").trim());
 };
 
 /** 録音中・一時停止中に入力欄の場所へ出す波形。音量 1 つを縦の棒 1 本として 1 つのキャンバスに描き、音量が変わっても要素の追加も style の書き換えもしない。読み上げない。一時停止の間は止めたまま薄くする */
@@ -195,8 +195,8 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
     };
   }, [shown]);
   return shown ? (
-    <div data-part="voice-wave" data-paused={voice === "paused" || undefined} className={cn("wave-send text-small", voice === "paused" && "opacity-50")} aria-hidden="true">
-      <canvas ref={canvasRef} className="wave-canvas" />
+    <div data-part="voice-wave" data-paused={voice === "paused" || undefined} className={classes.wave} aria-hidden="true">
+      <canvas ref={canvasRef} className={classes.canvas} />
     </div>
   ) : null;
 };
@@ -230,28 +230,20 @@ export const focusAfterAdded = (form: HTMLFormElement | null, target: "input" | 
 /** 音声入力のボタンの大きさ。`send` はコメント・返信の入力（1 行の入力欄と同じ高さ）、`compact` は修正の入力（並ぶ「キャンセル」「修正」と同じ高さ。タッチの端末ではどちらも 44px） */
 type VoiceButtonSize = "send" | "compact";
 
-const VOICE_BUTTON_SIZE = {
-  send: "size-send pointer-coarse:size-11",
-  compact: "size-8 pointer-coarse:size-11",
-} as const satisfies Record<VoiceButtonSize, string>;
-
-/** 押せない間の見た目（面を沈める） */
-const DISABLED_LOOK = "disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100";
-
 type ActiveVoice = Extract<VoicePhase, "recording" | "paused" | "transcribing" | "restored">;
 
 /** 録音を取り消す（一時停止の間）・残っている録音を破棄する（restored）ボタン */
-const DiscardButton = ({ restored, sizeClass, onClick }: { restored: boolean; sizeClass: string; onClick: () => void }) => {
+const DiscardButton = ({ restored, size, onClick }: { restored: boolean; size: VoiceButtonSize; onClick: () => void }) => {
   const label = restored ? "残っている録音を破棄" : "録音を取り消す";
   return (
-    <Button key="cancel" type="button" variant="outline" size="icon" className={sizeClass} aria-label={label} title={label} onClick={onClick}>
+    <ActionIcon key="cancel" type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={label} title={label} onClick={onClick}>
       <Icon name="trash" />
-    </Button>
+    </ActionIcon>
   );
 };
 
 /** 録音中・一時停止中・文字起こし中・残っている録音のボタン（recording・transcribing は一時停止と ✓、paused は録音を取り消す・再開・✓）。録音を取り消すときは確認のモーダルを出す。一時停止の位置のボタンは同じ要素のまま中身だけを替え、押した位置にフォーカスを残す */
-const ActiveVoiceButtons = ({ voice, sizeClass, doneRef, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; sizeClass: string; doneRef?: RefObject<HTMLButtonElement | null>; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void }) => {
+const ActiveVoiceButtons = ({ voice, size, doneRef, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; size: VoiceButtonSize; doneRef?: RefObject<HTMLButtonElement | null>; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void }) => {
   const [confirming, setConfirming] = useState(false);
   const mainRef = useRef<HTMLButtonElement>(null);
   const busy = voice === "transcribing";
@@ -263,16 +255,16 @@ const ActiveVoiceButtons = ({ voice, sizeClass, doneRef, onCancel, onPause, onRe
     onResume?.();
   };
   return (
-    <div className="flex shrink-0 items-end gap-2">
-      {paused || restored ? <DiscardButton restored={restored} sizeClass={sizeClass} onClick={() => setConfirming(true)} /> : null}
+    <div className={classes.voiceButtons}>
+      {paused || restored ? <DiscardButton restored={restored} size={size} onClick={() => setConfirming(true)} /> : null}
       {restored ? null : (
-        <Button key="main" ref={mainRef} type="button" variant="outline" size="icon" className={cn(sizeClass, DISABLED_LOOK)} aria-label={paused ? "再開" : "一時停止"} title={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
+        <ActionIcon key="main" ref={mainRef} type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={paused ? "再開" : "一時停止"} title={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
           <Icon name={paused ? "mic" : "pause"} />
-        </Button>
+        </ActionIcon>
       )}
-      <Button key="done" type="button" size="icon" className={cn(sizeClass, DISABLED_LOOK, "aria-busy:disabled:cursor-progress")} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} title={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
-        <Icon name={busy ? "spin" : "check"} className={busy ? "animate-spin" : undefined} />
-      </Button>
+      <ActionIcon key="done" type="button" data-size={size} className={classes.voiceButton} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} title={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
+        <Icon name={busy ? "spin" : "check"} className={busy ? classes.spin : undefined} />
+      </ActionIcon>
       <VoiceCancelDialog
         variant={restored ? "discard" : "cancel"}
         open={confirming}
@@ -289,18 +281,17 @@ const ActiveVoiceButtons = ({ voice, sizeClass, doneRef, onCancel, onPause, onRe
 /** 入力欄の右に並べる音声入力のボタン（idle・disabled はマイクと submit、それ以外は録音中のボタン） */
 export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, size = "send", onStart, onCancel, onPause, onResume, onDone, onBlocked }: { voice: VoicePhase; voiceReason: string | null; submit: ReactNode; doneRef?: RefObject<HTMLButtonElement | null>; size?: VoiceButtonSize; onStart?: () => void; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void; onBlocked?: () => void }) => {
   const tipId = useId();
-  const sizeClass = VOICE_BUTTON_SIZE[size];
   if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") {
-    return <ActiveVoiceButtons voice={voice} sizeClass={sizeClass} doneRef={doneRef} onCancel={onCancel} onPause={onPause} onResume={onResume} onDone={onDone} />;
+    return <ActiveVoiceButtons voice={voice} size={size} doneRef={doneRef} onCancel={onCancel} onPause={onPause} onResume={onResume} onDone={onDone} />;
   }
   const blocked = voice === "disabled";
   return (
     <>
-      <Button type="button" variant="outline" size="icon" className={cn("shrink-0", sizeClass, blocked && "cursor-not-allowed bg-muted text-muted-foreground")} aria-label="音声で入力" title={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
+      <ActionIcon type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label="音声で入力" title={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
         <Icon name="mic" />
-      </Button>
+      </ActionIcon>
       {blocked ? (
-        <span id={tipId} className="sr-only">
+        <span id={tipId} className={classes.srOnly}>
           {voiceReason}
         </span>
       ) : null}
@@ -318,7 +309,7 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
   if (status === "saved") {
     return (
       <>
-        <Icon name="check" className="text-mark" />
+        <Icon name="check" className={classes.icon} />
         <span>{`レビューに追加しました（レビュー中 ${String(count ?? 0)} 件）。`}</span>
       </>
     );
@@ -326,7 +317,7 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
   if (status === "empty") {
     return (
       <>
-        <Icon name="alert" className="text-st-review" />
+        <Icon name="alert" className={classes.icon2} />
         <span>コメントを入れてから追加してください。</span>
       </>
     );
@@ -335,19 +326,19 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
     if (detail !== null) {
       return (
         <>
-          <Icon name="alert" className="text-st-review" />
+          <Icon name="alert" className={classes.icon2} />
           <span>{`レビューに追加できませんでした。${detail}`}</span>
         </>
       );
     }
     return (
       <>
-        <Icon name="alert" className="text-st-review" />
-        <span className="grid gap-1">
+        <Icon name="alert" className={classes.icon2} />
+        <span className={classes.failure}>
           <span>レビューに追加できませんでした。サーバーが止まっています。起動スクリプトで再起動し、示された新しい URL で開いてから追加してください。</span>
-          <Button variant="ghost" size="icon" className="-ml-1 size-6 justify-self-start" aria-label="本文をコピー" title="本文をコピー" onClick={onCopy}>
+          <ActionIcon variant="subtle" className={classes.copy} aria-label="本文をコピー" title="本文をコピー" onClick={onCopy}>
             <Icon name="copy" />
-          </Button>
+          </ActionIcon>
         </span>
       </>
     );
@@ -362,12 +353,6 @@ const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinn
   return <ResultMessage status={status} count={count} detail={detail} showSpinner={showSpinner} onCopy={onCopy} />;
 };
 
-/** 入力欄の構造ごとのクラス（畳んだ構造は 1 行のまま伸ばさない） */
-const FIELD_CLASS = {
-  folded: "field-sizing-fixed h-8 resize-none overflow-hidden py-1",
-  open: "field-sizing-content min-w-0 flex-1 resize-y field-send pointer-coarse:min-h-11",
-} as const;
-
 /** 入力欄の `aria-describedby`（畳んだ構造は結果を出さないので指さない。添えた箇所があれば箇所も指す） */
 const describedByOf = (folded: boolean, locId: string | null, messageId: string): string | undefined => {
   if (folded) return undefined;
@@ -379,41 +364,41 @@ const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { t
   const toggleLabel = open ? "コメントの入力を閉じる" : "コメントの入力を開く";
   const name = (
     <>
-      <span className="font-mono">{targetLabel(target)}</span> へのコメント
+      <span className={classes.targetId}>{targetLabel(target)}</span> へのコメント
     </>
   );
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className={classes.head}>
       {open ? (
-        <label htmlFor={fieldId} className="min-w-0 truncate text-small text-muted-foreground">
+        <label htmlFor={fieldId} className={classes.headLabel}>
           {name}
         </label>
       ) : (
-        <span className="min-w-0 truncate text-small text-muted-foreground">{name}</span>
+        <span className={classes.headLabel}>{name}</span>
       )}
       {!open && hasDraft ? (
-        <span className="flex shrink-0 items-center gap-1 text-small text-muted-foreground">
+        <span className={classes.draft}>
           <Icon name="edit" />
           下書き
         </span>
       ) : null}
-      <Button variant="ghost" size="icon" className="ml-auto size-6 shrink-0" aria-expanded={open} aria-controls={bodyId} aria-label={toggleLabel} title={toggleLabel} onClick={() => onToggleOpen?.(!open)}>
-        <Icon name="chev" className={open ? "rotate-90" : "-rotate-90"} />
-      </Button>
+      <ActionIcon variant="subtle" className={classes.toggle} aria-expanded={open} aria-controls={bodyId} aria-label={toggleLabel} title={toggleLabel} onClick={() => onToggleOpen?.(!open)}>
+        <Icon name="chev" className={open ? classes.chevronOpen : classes.chevron} />
+      </ActionIcon>
     </div>
   );
 };
 
 /** 添えた箇所（名前・選んだ文・除外する ×） */
 const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onClearLoc?: () => void }) => (
-  <div id={id} className="grid gap-1 rounded-control bg-muted p-2">
-    <div className="flex items-center gap-1">
-      <span className="flex-1 text-small font-medium">{locationLabel(loc)}</span>
-      <Button variant="ghost" size="icon" aria-label="箇所を解除" title="箇所を解除" onClick={onClearLoc}>
+  <div id={id} className={classes.location}>
+    <div className={classes.locationHead}>
+      <span className={classes.locationName}>{locationLabel(loc)}</span>
+      <ActionIcon variant="subtle" aria-label="箇所を解除" title="箇所を解除" onClick={onClearLoc}>
         <Icon name="x" />
-      </Button>
+      </ActionIcon>
     </div>
-    <blockquote className="m-0 line-clamp-3 text-small text-muted-foreground">{loc.quote}</blockquote>
+    <blockquote className={classes.blockquote}>{loc.quote}</blockquote>
   </div>
 );
 
@@ -470,16 +455,17 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
     if (next === null || !event.currentTarget.contains(next)) onBlur?.(body);
   };
 
-  const fieldClass = folded ? FIELD_CLASS.folded : FIELD_CLASS.open;
   // 入力欄と、その右の「レビューに追加」（アイコンだけのボタン）の行。結果は行の下に幅いっぱいで出す
   const field = (
-    <Textarea
+    <textarea
       ref={fieldRef}
       id={fieldId}
       name="body"
       rows={1}
       value={body}
-      className={cn("aria-invalid:border-st-review", fieldClass)}
+      // 畳んだ構造は 1 行のまま伸ばさない
+      data-folded={folded || undefined}
+      className={`${fieldStyles.field} ${classes.field}`}
       aria-label={target === null ? label : undefined}
       aria-describedby={describedByOf(folded, target !== null && loc !== null ? locId : null, messageId)}
       aria-keyshortcuts="Control+Enter"
@@ -498,7 +484,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
   const line = folded ? (
     field
   ) : (
-    <div className="flex items-end gap-2">
+    <div className={classes.row}>
       {field}
       <VoiceWave voice={voice} levels={levels} />
       <VoiceButtons
@@ -512,21 +498,21 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
         onBlocked={onVoiceBlocked}
         onDone={() => onVoiceDone?.(target, loc, body)}
         submit={
-          <Button ref={submitRef} type="submit" size="icon" className="size-send disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-busy:disabled:cursor-progress pointer-coarse:size-11" aria-label="レビューに追加" title="レビューに追加（Ctrl+Enter）" pending={status === "saving"}>
+          <PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" title="レビューに追加（Ctrl+Enter）" pending={status === "saving"}>
             <Icon name="comment" />
-          </Button>
+          </PendingButton>
         }
       />
     </div>
   );
   const message = folded ? null : (
-    <p id={messageId} role="status" className={cn("m-0 flex items-start gap-1 text-small text-muted-foreground empty:hidden", RESULT_TONE[shown])}>
+    <p id={messageId} role="status" data-status={shown} className={classes.message}>
       <FormMessage voice={voice} elapsed={elapsed} status={shown} count={count} detail={detail} entered={entered} showSpinner={showSpinner} onCopy={() => onCopyBody?.(body)} />
     </p>
   );
 
   return (
-    <form ref={formRef} noValidate data-id={target ?? undefined} data-collapsed={folded ? "" : undefined} className={cn("grid gap-1.5 border-t border-border p-3", folded && "gap-0 p-2", !open && target !== null && "py-2")} onSubmit={handleSubmit} onBlur={handleBlur}>
+    <form ref={formRef} noValidate data-id={target ?? undefined} data-collapsed={folded ? "" : undefined} data-closed={(!open && target !== null) || undefined} className={classes.form} onSubmit={handleSubmit} onBlur={handleBlur}>
       {target === null ? (
         <>
           {line}
@@ -535,7 +521,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
       ) : (
         <>
           <FormHead target={target} fieldId={fieldId} bodyId={bodyId} open={open} hasDraft={body.trim() !== ""} onToggleOpen={onToggleOpen} />
-          <div id={bodyId} hidden={!open} className="contents">
+          <div id={bodyId} hidden={!open} className={classes.body}>
             {loc !== null ? <LocationChip loc={loc} id={locId} onClearLoc={onClearLoc} /> : null}
             {line}
             {message}

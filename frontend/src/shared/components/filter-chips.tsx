@@ -1,7 +1,10 @@
 // 絞り込みの条件のチップ。× で 1 つ解除し、末尾の「すべて解除」で全ての条件を除外する
+import { Button } from "@mantine/core";
+
 import { Icon } from "@/shared/components/icon";
-import { Button } from "@/shared/components/ui/button";
 import { TEXT_FILTER_PREFIX, withoutKey, type Filters } from "@/shared/core/filters";
+
+import classes from "./filter-chips.module.css";
 
 type FilterChipsProps = {
   filters: Filters;
@@ -19,10 +22,10 @@ type FilterChipsProps = {
 const FAVORITES_ONLY_CHIP = "お気に入りのみ";
 
 const Chip = ({ text, onClear }: { text: string; onClear: () => void }) => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-mark-weak px-2 text-xs">
+  <span className={classes.chip}>
     {text}
-    <button type="button" aria-label={`${text} の条件を解除`} className="cursor-pointer" onClick={onClear}>
-      <Icon name="x" className="size-3" />
+    <button type="button" aria-label={`${text} の条件を解除`} className={classes.clear} onClick={onClear}>
+      <Icon name="x" className={classes.icon} />
     </button>
   </span>
 );
@@ -42,7 +45,7 @@ export const FilterChips = ({ filters, labels, tagMatch = "all", onFilter, tagEx
   });
   const exprChip = tagExprText !== undefined && onClearTagExpr !== undefined;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className={classes.chips}>
       {onClearFavoritesOnly === undefined ? null : <Chip text={FAVORITES_ONLY_CHIP} onClear={onClearFavoritesOnly} />}
       {exprChip ? <Chip text={`${labels["tags"] ?? "タグ"}: ${tagExprText}`} onClear={onClearTagExpr} /> : null}
       {chips.map((chip) => (
@@ -50,7 +53,7 @@ export const FilterChips = ({ filters, labels, tagMatch = "all", onFilter, tagEx
       ))}
       {chips.length > 0 || exprChip || onClearFavoritesOnly !== undefined ? (
         <Button
-          variant="ghost"
+          variant="subtle"
           onClick={() => {
             onClearTagExpr?.();
             onClearFavoritesOnly?.();

@@ -43,7 +43,7 @@ def test_kinds_changed(open_story: OpenStory) -> None:
     assert "変えない" not in page.inner_text(DIALOG)
     assert page.locator(f"{DIALOG} [data-part=row] svg").count() == 1
     # 変える項目は、今の既定と保存する値を読み上げにだけ残す
-    assert page.locator(f"{DIALOG} [data-part=row] .sr-only").all_text_contents() == [
+    assert page.locator(f"{DIALOG} [data-part=row] .mantine-VisuallyHidden-root").all_text_contents() == [
         "今の既定 ",
         "保存する値 ",
     ]
@@ -57,8 +57,8 @@ def test_busy(open_story: OpenStory) -> None:
     # 検証
     buttons = page.locator(f"{DIALOG} [data-part=actions] button")
     assert buttons.evaluate_all("items => items.map(b => b.disabled)") == [True, True]
-    page.wait_for_selector(f"{DIALOG} button [data-part=pending-spinner]", timeout=SPINNER_TIMEOUT_MS)
-    assert page.locator(f"{DIALOG} button [data-part=pending-spinner]").count() == 1
+    page.wait_for_selector(f"{DIALOG} button .mantine-Button-loader", timeout=SPINNER_TIMEOUT_MS)
+    assert page.locator(f"{DIALOG} button .mantine-Button-loader").count() == 1
     assert "保存する" in page.inner_text(f"{DIALOG} [data-part=actions]")
     assert "保存しています" not in page.inner_text(f"{DIALOG} [data-part=actions]")
 

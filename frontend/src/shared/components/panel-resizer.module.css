@@ -1,0 +1,132 @@
+/* パネルの幅の区切り: パネルの端に重ねる幅 24px（タッチでは 44px）の掴む場所。下限・上限で止まっている間は動かせる向きだけのカーソルにする */
+.resizer {
+  position: absolute;
+  inset-block: 0;
+  z-index: 10;
+  width: rem(24px);
+  touch-action: none;
+  outline: none;
+  user-select: none;
+  cursor: col-resize;
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    width: rem(44px);
+  }
+
+  &[data-side="left"] {
+    left: 0;
+
+    @media (pointer: coarse) {
+      left: rem(-22px);
+    }
+
+    &[data-limit="min"] {
+      cursor: w-resize;
+    }
+
+    &[data-limit="max"] {
+      cursor: e-resize;
+    }
+  }
+
+  &[data-side="right"] {
+    right: 0;
+
+    @media (pointer: coarse) {
+      right: rem(-22px);
+    }
+
+    &[data-limit="min"] {
+      cursor: e-resize;
+    }
+
+    &[data-limit="max"] {
+      cursor: w-resize;
+    }
+  }
+}
+
+/* パネルの端の線。乗せると濃く、ドラッグ中はマーカーの色にする */
+.line {
+  pointer-events: none;
+  position: absolute;
+  inset-block: 0;
+  width: rem(1px);
+  background-color: transparent;
+
+  [data-side="left"] > & {
+    left: 0;
+
+    @media (pointer: coarse) {
+      left: rem(22px);
+    }
+  }
+
+  [data-side="right"] > & {
+    right: 0;
+
+    @media (pointer: coarse) {
+      right: rem(22px);
+    }
+  }
+
+  @media (hover: hover) {
+    .resizer:hover > & {
+      background-color: var(--mantine-color-mark-line);
+    }
+  }
+
+  [data-active] > &,
+  [data-active]:hover > & {
+    background-color: var(--mantine-color-mark);
+  }
+}
+
+/* 縦の中央のつまみ。ふだんは薄く、乗せると濃く、ドラッグ中とキーボードのフォーカスではマーカーの色にし、フォーカスはつまみの周りだけを囲む */
+.grip {
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  height: rem(32px);
+  width: rem(4px);
+  translate: 0 -50%;
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-default-border);
+
+  [data-side="left"] > & {
+    left: rem(4px);
+
+    @media (pointer: coarse) {
+      left: rem(20px);
+    }
+  }
+
+  [data-side="right"] > & {
+    right: rem(4px);
+
+    @media (pointer: coarse) {
+      right: rem(20px);
+    }
+  }
+
+  @media (hover: hover) {
+    .resizer:hover > & {
+      background-color: var(--mantine-color-mark-line);
+    }
+  }
+
+  .resizer:focus-visible > & {
+    outline: rem(2px) solid var(--mantine-color-mark);
+    outline-offset: rem(2px);
+    background-color: var(--mantine-color-mark);
+  }
+
+  [data-active] > &,
+  [data-active]:hover > & {
+    background-color: var(--mantine-color-mark);
+  }
+}

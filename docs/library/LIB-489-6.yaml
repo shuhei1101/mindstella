@@ -17,9 +17,6 @@ catalogs:
       - name: typescript-eslint（recommendedTypeChecked・projectService）
         kind: プラグイン
         purpose: 型情報つきの検査。no-deprecated を error
-      - name: eslint-plugin-better-tailwindcss
-        kind: プラグイン
-        purpose: 任意値・知らないクラスを禁止し、クラスの並びを揃える
       - name: eslint-plugin-boundaries
         kind: プラグイン
         purpose: app → routes → features → shared の向きだけを許す
@@ -37,7 +34,7 @@ catalogs:
         purpose: 名前付き export だけを許す。*.stories.tsx は対象から除く
       - name: コアの規則（func-style・no-restricted-syntax）
         kind: 規則
-        purpose: const のアロー関数だけを許し、enum を禁止する
+        purpose: const のアロー関数だけを許し、enum と `style` への色・px・数値の直書き・余白を除く Mantine の style props を禁止する
       - name: typescript-eslint の規則（consistent-type-definitions・no-non-null-assertion）
         kind: 規則
         purpose: 型は type で書き、非 null の断定を禁止する
@@ -60,7 +57,7 @@ official_url: https://eslint.org/
 docs_url: https://eslint.org/docs/latest/use/configure/
 install: '```bash
 
-  npm install --save-dev --save-exact eslint@9.39.5 @eslint/js@9.39.5 typescript-eslint@8.72.1 eslint-plugin-better-tailwindcss@4.10.0 eslint-plugin-boundaries@7.4.1 eslint-plugin-jsx-a11y@6.10.2 eslint-plugin-react-hooks@7.1.1 eslint-plugin-sonarjs@4.2.2 eslint-import-resolver-typescript@4.4.5 eslint-plugin-import@2.32.0 eslint-config-prettier@10.1.8
+  npm install --save-dev --save-exact eslint@9.39.5 @eslint/js@9.39.5 typescript-eslint@8.72.1 eslint-plugin-boundaries@7.4.1 eslint-plugin-jsx-a11y@6.10.2 eslint-plugin-react-hooks@7.1.1 eslint-plugin-sonarjs@4.2.2 eslint-import-resolver-typescript@4.4.5 eslint-plugin-import@2.32.0 eslint-config-prettier@10.1.8
 
   ```'
 limitations:

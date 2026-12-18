@@ -1,0 +1,178 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: run_only
+    detail: プレビューで記録を読み返す流れの全ての画面の部品とスタイルが入れ替わる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-51.yaml
+    impact: run_only
+    detail: 表示の設定のパネルと既定の保存の確認の部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 開いたプレビューの全ての画面の部品とスタイルが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しの 1 枚の HTML が、入れ替えた部品とスタイルを中に持つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-10.yaml
+    impact: run_only
+    detail: 外から開いたプレビューの部品とスタイルが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-25.yaml
+    impact: run_only
+    detail: 概要のタイルの部品とスタイルが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: タスクのボード・表と絞り込みのドロワーの部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料のカード・ボード・表の部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 表の絞り込み・列の表示のポップオーバー・プリセットの保存の部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索のモーダルの部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 詳細パネル・詳細の全画面・図の拡大の部品が入れ替わり、mdmark の部品の変数を Mantine の値へそろえる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 変更履歴のモーダルと差分のマーカーの部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: コメントの入力の部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 選んだ箇所のコメントの起点の部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みのチェックボックス・入力・ボタンが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: コメントの一覧・スレッド・返信の入力の部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: マイクのボタンと録音の取り消しの確認のモーダルが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 詳細の編集の表示・設定の画面・保存待ちのパネルの入力とボタンが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 項目の追加のボタンと入力が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-27.yaml
+    impact: run_only
+    detail: 項目の削除のボタンと確認が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定のパネルの部品が入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: run_only
+    detail: 既定の保存の確認のモーダルが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 資料のエクスポートのメニューが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: お気に入りの星のボタンが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールのペインの入力とボタンが入れ替わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: run_only
+    detail: パスのコピーのボタンが入れ替わる
+    depends_on: []
+docs:
+  - page: docs/design-policy.mark.md
+    new: false
+    change: 値の置き場所を Mantine のテーマにし、色・文字・形状のトークンの名前を Mantine の CSS 変数の名前へ書き換え、Mantine の既定から変える値の表を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:53:34.741062+00:00'
+  - page: docs/library/LIB-489-22.yaml
+    new: false
+    change: tailwindcss を依存から除外するため削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:29.720707+00:00'
+  - page: docs/library/LIB-489-3.yaml
+    new: false
+    change: '@base-ui/react を依存から除外するため削除する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:29.720707+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: Mantine の行を追加し、tailwindcss・@base-ui/react の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-17T16:14:29.720707+00:00'
+scope_out:
+  - item: 部品の共通化（同じ構造の部品を 1 つの共通部品へまとめる）
+    reason: 起点 Issue の要件で範囲に含めないと決めている
+    plan: '#897'
+  - item: 公開ドキュメントの画面（docs/_theme/）のスタイル
+    reason: React の画面ではなく公開ドキュメントのテーマで、置き換えの対象（frontend/ の UI 部品とスタイル）に含まれない
+    plan: none
+  - item: デザインスタイルの候補のモック（docs/mock/styles/）
+    reason: 採用の判断に使用した見本で、画面の実装ではない
+    plan: none
+  - item: 自前の線のアイコン（shared/components/icon.tsx）を lucide-react へ置き換える
+    reason: 規約『コンポーネントカタログ』のアイコンの既定だが、Mantine の部品ではなく起点 Issue の要件（Mantine への置き換え）に含まれない。この作業 PR と切り離して成り立つため起票した
+    plan: '#893'
+  - item: 配る書き出しが highlight.js を jsDelivr から読み込み、ネットにつながらない端末でコードブロックを色分けできない
+    reason: PoC で見つけた既存の不具合（単一 UC『プレビューを配る』のネットにつながらない端末で読む前提から外れる）。Mantine への置き換えの要望に含まれず、この作業 PR と切り離して成り立つため起票した
+    plan: '#895'
+  - item: jsDelivr が mdmark の配布物を 50 MB の上限で 403 にし、配る書き出しと画面の mdmark の読み込みが失敗する
+    reason: PoC で見つけた既存の不具合。Mantine への置き換えの要望に含まれず、この作業 PR と切り離して成り立つため起票した
+    plan: '#896'
+  - item: 設定の画面の関連する場所の表で、Storybook のストーリーでは入力欄と削除のボタンがセルに入らず、値の文字だけが出る
+    reason: develop の Storybook でも同じで、Mantine への置き換えによる退行ではない。表のセルへ部品を差し込む仕組み（mdmark-table の render）の扱いで、この作業 PR と切り離して成り立つ
+    plan: '#898'

@@ -8,7 +8,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/copy-path-button.tsx
     usecase: ファイルのパスをコピーする
-    summary: アイコンだけの `button` で、押すと `navigator.clipboard.writeText(path)` を呼び、書き込めたらチェックのアイコンと画面に出さない `role="status"` の「コピーしました」、書き込めなければ shadcn/ui の `Popover`（`shared/components/ui/popover.tsx`）で選んだ状態のパスを出す
+    summary: アイコンだけの `button` で、押すと `navigator.clipboard.writeText(path)` を呼び、書き込めたらチェックのアイコンと画面に出さない `role="status"` の「コピーしました」、書き込めなければ Mantine の `Popover`で選んだ状態のパスを出す
     description: |-
       - アイコンは lucide の `Copy`（Idle・Failed）と `Check`（Copied）で、`aria-hidden` にする
       - `navigator.clipboard` が無いか `writeText` が拒否されたら `failed` にする
@@ -75,4 +75,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `CopyPathButton` | clipboard・writeText・コピー | preview-shell.tsx の通知の文のコピー・detail-comments.tsx の `onCopyBody`・body-view.tsx の図の原文のコピー | 別途新規作成する。どれも書き込むだけで、結果をボタンの上で示す・書き込めないときにパスを出す処理を持たない。3 つの画面の見出しで同じ振る舞いを使用するため、共有の部品（`shared/components/`）にする |
-    | 書き込めないときのポップオーバー | popover・Popover | shadcn/ui の `Popover`（`shared/components/ui/popover.tsx`） | 既存を使用する |
+    | 書き込めないときのポップオーバー | popover・Popover | Mantine の `Popover` | 既存を使用する |

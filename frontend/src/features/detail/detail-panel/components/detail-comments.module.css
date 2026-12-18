@@ -1,0 +1,90 @@
+.comments {
+  display: grid;
+  gap: rem(8px);
+  background-color: var(--mantine-color-default);
+}
+
+.review {
+  display: grid;
+  gap: rem(8px);
+}
+
+.section {
+  display: grid;
+  gap: rem(8px);
+  border-top-style: solid;
+  border-top-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  padding-top: rem(8px);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.reviewHead {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+}
+
+.heading2 {
+  margin: 0;
+  flex: 1;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.list {
+  margin: 0;
+  display: grid;
+  list-style-type: none;
+  gap: rem(8px);
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: rem(8px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.label {
+  flex: 1;
+}
+
+.item2 {
+  display: grid;
+  gap: rem(4px);
+  border-radius: var(--mantine-radius-sm);
+  border-style: dashed;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-default-border);
+  padding: rem(8px);
+}
+
+.itemHead {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.moreRow {
+  display: flex;
+}
+
+/* 印だけの待つ間のボタン: 32px の正方形 */
+.iconButton {
+  width: var(--mantine-size-control);
+  padding-inline: 0;
+}

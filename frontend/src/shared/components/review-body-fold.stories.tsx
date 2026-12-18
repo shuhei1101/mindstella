@@ -5,6 +5,7 @@ import { fn } from "storybook/test";
 
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 
+import classes from "./review-body-fold.stories.module.css";
 
 /** ID から名前を引く関数 */
 const lookup =
@@ -35,7 +36,7 @@ const meta = {
   // コメントの一覧のパネルと同じ幅に配置する（確認した目の行の数がパネルの幅で決定する）
   decorators: [
     (Story) => (
-      <div className="w-96 max-w-full">
+      <div className={classes.box}>
         <Story />
       </div>
     ),

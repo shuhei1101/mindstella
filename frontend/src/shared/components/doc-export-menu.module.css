@@ -1,0 +1,94 @@
+.title {
+  margin-bottom: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+/* 形式の行: 押せない間（処理中の行を除く）は薄くする */
+.row {
+  display: flex;
+  width: 100%;
+  max-width: rem(288px);
+  cursor: pointer;
+  align-items: flex-start;
+  gap: rem(8px);
+  border-radius: var(--mantine-radius-sm);
+  padding: rem(8px);
+  text-align: left;
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+
+  &[data-dimmed] {
+    opacity: 0.5;
+  }
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+}
+
+.rowName {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.rowSub {
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  color: var(--mantine-color-dimmed);
+}
+
+/* 処理中の回るマーカー（動きを減らす設定では止める） */
+.spin {
+  animation: spin 1s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.confirm {
+  display: flex;
+  width: rem(288px);
+  max-width: 100%;
+  flex-direction: column;
+  gap: rem(8px);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.messageText {
+  display: flex;
+  gap: rem(4px);
+}
+
+.paths {
+  display: flex;
+  flex-direction: column;
+  gap: rem(2px);
+  padding-left: rem(20px);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  word-break: break-all;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: rem(8px);
+}

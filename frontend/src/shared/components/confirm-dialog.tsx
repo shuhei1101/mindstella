@@ -1,8 +1,9 @@
-// 確認ダイアログ。`await confirm({ ... })` で、確定なら true・取り消しなら false を返却する
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+// 確認ダイアログ。`await confirm({ ... })` で、確定なら true・取り消しなら false を返却する。開いている確認の内容は @mantine/modals が持つ
+import { rem } from "@mantine/core";
+import { ModalsProvider, modals } from "@mantine/modals";
+import { createContext, useContext, type ReactNode } from "react";
 
-import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
+import classes from "./confirm-dialog.module.css";
 
 export type ConfirmOptions = {
   title: string;
@@ -16,54 +17,43 @@ export type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
 const ConfirmContext = createContext<Confirm | null>(null);
 
-/** 確認ダイアログを 1 つ持ち、配下の部品に `useConfirmDialog` を使用させる */
-export const ConfirmDialogProvider = ({ children }: { children: ReactNode }) => {
-  const [options, setOptions] = useState<ConfirmOptions | null>(null);
-  const resolver = useRef<((confirmed: boolean) => void) | null>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const confirm: Confirm = (next) =>
-    new Promise((resolve) => {
-      resolver.current = resolve;
-      setOptions(next);
+/** 確認ダイアログを開き、確定のボタンで true、取り消しのボタン・Esc で false にして解決する */
+const confirm: Confirm = (options) =>
+  new Promise((resolve) => {
+    let settled = false;
+    const settle = (confirmed: boolean): void => {
+      if (settled) return;
+      settled = true;
+      resolve(confirmed);
+    };
+    modals.openConfirmModal({
+      title: options.title,
+      children: options.description === undefined ? null : <p className={classes.description}>{options.description}</p>,
+      labels: { confirm: options.confirmText ?? "OK", cancel: options.cancelText ?? "キャンセル" },
+      closeOnClickOutside: false,
+      // 閉じる操作は取り消しのボタンと Esc で足り、右上の閉じるボタンを出さない
+      withCloseButton: false,
+      // 取り消せない操作の確認なので、開いたら取り消しのボタンへフォーカスを移す
+      cancelProps: { variant: "subtle", "data-autofocus": true },
+      confirmProps: options.variant === "destructive" ? { color: "red" } : {},
+      classNames: { content: classes.content, header: classes.header, title: classes.title },
+      groupProps: { mt: 0, gap: rem(8) },
+      onConfirm: () => { settle(true); },
+      onCancel: () => { settle(false); },
+      onClose: () => { settle(false); },
     });
-  const settle = (confirmed: boolean): void => {
-    resolver.current?.(confirmed);
-    resolver.current = null;
-    setOptions(null);
-  };
-  return (
-    <ConfirmContext value={confirm}>
-      {children}
-      <Dialog
-        open={options !== null}
-        onOpenChange={(open) => {
-          // Esc で閉じたら取り消しとして扱う
-          if (!open) settle(false);
-        }}
-        disablePointerDismissal
-      >
-        {/* 狭い幅でも左右に画面の余白を保ち、開いたら取り消しのボタンへフォーカスを移す */}
-        <DialogContent initialFocus={cancelRef} className="w-11/12 max-w-sm" role="alertdialog">
-          {/* eslint-disable-next-line no-restricted-syntax -- 確認の質問は呼び出す部品が持つ固定の文言で、記録の文字ではない */}
-          <DialogTitle className="m-0 mb-2 text-h2 font-semibold">{options?.title}</DialogTitle>
-          {options?.description === undefined ? null : <DialogDescription className="m-0 mb-4 text-small text-muted-foreground">{options.description}</DialogDescription>}
-          <div className="flex justify-end gap-2">
-            <Button ref={cancelRef} variant="ghost" onClick={() => { settle(false); }}>
-              {options?.cancelText ?? "キャンセル"}
-            </Button>
-            <Button variant={options?.variant ?? "default"} onClick={() => { settle(true); }}>
-              {options?.confirmText ?? "OK"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </ConfirmContext>
-  );
-};
+  });
+
+/** `@mantine/modals` の ModalsProvider を包み、配下の部品に `useConfirmDialog` を使用させる */
+export const ConfirmDialogProvider = ({ children }: { children: ReactNode }) => (
+  <ModalsProvider>
+    <ConfirmContext value={confirm}>{children}</ConfirmContext>
+  </ModalsProvider>
+);
 
 /** 確認ダイアログを開く関数を返却する。ConfirmDialogProvider の外で呼ぶとエラーにする */
 export const useConfirmDialog = (): Confirm => {
-  const confirm = useContext(ConfirmContext);
-  if (confirm === null) throw new Error("useConfirmDialog は ConfirmDialogProvider の中で呼んでください");
-  return confirm;
+  const value = useContext(ConfirmContext);
+  if (value === null) throw new Error("useConfirmDialog は ConfirmDialogProvider の中で呼んでください");
+  return value;
 };

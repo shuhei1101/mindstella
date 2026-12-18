@@ -1,0 +1,64 @@
+/* 札の並びと追加の入力欄。入力の誤りがあれば失敗の赤の輪で囲む */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: rem(4px);
+
+  &[data-error] {
+    border-radius: rem(6px);
+    box-shadow: 0 0 0 rem(1px) var(--mantine-color-error);
+  }
+}
+
+/* 札: 主題はマーカーの色の薄い面 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+  border-radius: calc(infinity * 1rem);
+  background-color: var(--mantine-color-muted);
+  padding-inline: rem(8px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+
+  &[data-mono] {
+    font-family: var(--mantine-font-family-monospace);
+  }
+
+  &[data-main] {
+    background-color: var(--mantine-color-mark-weak);
+  }
+}
+
+.mainToggle {
+  margin-block: rem(-4px);
+  margin-left: rem(-4px);
+  display: inline-flex;
+  width: rem(24px);
+  height: rem(24px);
+  flex: none;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}
+
+.remove {
+  cursor: pointer;
+}
+
+.field {
+  width: rem(160px);
+  flex: 1;
+}
+
+.error {
+  margin: 0;
+  flex-basis: 100%;
+  font-size: var(--mantine-font-size-sm);
+}

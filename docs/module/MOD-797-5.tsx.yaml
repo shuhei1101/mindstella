@@ -45,18 +45,12 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/confirm-dialog.tsx
     usecase: 共通
-    summary: 共通の `ui/dialog` の `Dialog`・`DialogContent`（`role="alertdialog"`、幅 `w-11/12 max-w-sm`、外側の押下では閉じず、開いたら取り消しのボタンへフォーカスを移す）を 1 つ持ち、`Confirm` を Context で配下へ配る。`Confirm` を呼ぶと内容を state に入れてダイアログを開き、確定・取り消しのボタンか Esc で閉じて Promise を解決する。`App`・テストの描画・Storybook の decorator が包む
+    summary: '`@mantine/modals` の `ModalsProvider` を包み、`Confirm` を Context で配下へ配る。`Confirm` を呼ぶと `modals.openConfirmModal`（`title`・説明を `children`・確定と取り消しの文言を `labels`・`closeOnClickOutside: false`・取り消しのボタンに `cancelProps` の `data-autofocus`・`variant` が `destructive` のとき `confirmProps: { color: "red" }`・幅は窓の 11/12 で上限 24rem）で開き、`onConfirm` で true、`onCancel`・`onClose`（Esc を含む）で false にして Promise を解決する。モーダルは Mantine が付ける `role="dialog"`・`aria-modal="true"` で、`openConfirmModal` は説明とボタンを `Modal.Body` に並べるため、`aria-describedby` は説明とボタンの文言を指す。`App`・テストの描画・Storybook の decorator が包む'
     props:
       - name: children
         type: ReactNode
         required: true
         description: 確認ダイアログを使用する部品
-    state:
-      - name: options
-        type: ConfirmOptions | null
-        initial: 'null'
-        description: 開いている確認の内容。null なら閉じている
-        notes: useState
     unit_tests:
       - name: test_confirm_dialog_provider
         case: 正常
@@ -93,5 +87,6 @@ functions:
 notes:
   単体テスト: 同じフォルダの `confirm-dialog.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   使い分け: knowledge の規約『確認ダイアログ』に従い、`window.confirm` の代わりに使用する。確認の中身が独自の部品（既定の保存の確認・録音の取り消しの確認）は、それぞれの部品のまま
+  規約: knowledge の規約『`useConfirmDialog()` — 確認ダイアログ』（`react-component-confirm-dialog`）のとおり、Provider は `ModalsProvider` を包み、開いている確認の内容は `@mantine/modals` が持つ（Provider は state を持たない）
 visibility: internal
 id: MOD-797-5

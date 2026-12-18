@@ -1,4 +1,5 @@
 // ローカルルールのペイン。トップバーのボタンで右のペイン（詳細パネルと同じ場所・幅）に開き、詳細パネルと同じ見出し（← →・タイトル・本文とコメントのタブ・編集する・全画面表示・閉じる）で CLAUDE.md の本文とコメントを切り替える
+import { ActionIcon, Modal } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type Ref } from "react";
@@ -12,17 +13,16 @@ import { CopyPathButton } from "@/shared/components/copy-path-button";
 import { Icon } from "@/shared/components/icon";
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
-import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import type { ReviewItem } from "@/shared/core/comments";
 import { LOCAL_RULE_TARGET, type PendingMarkKind } from "@/shared/core/edits";
-import { cn } from "@/shared/lib/cn";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
+
+import classes from "./local-rule-panel.module.css";
 
 type LocalRulePanelProps = { onClose: () => void };
 
@@ -65,20 +65,19 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   const fullLabel = full ? "元の大きさに戻す" : "全画面表示";
   return (
-    <div className="@container border-b border-border-soft">
-      <div className="flex items-center gap-1 p-2">
-        <Icon name="rule" className="size-4 flex-none" />
-        <h2 ref={headingRef} tabIndex={-1} className="m-0 min-w-0 flex-1 truncate text-small font-medium focus-visible:outline-none">
+    <div className={classes.header}>
+      <div className={classes.headerRow}>
+        <Icon name="rule" className={classes.icon} />
+        <h2 ref={headingRef} tabIndex={-1} className={classes.title}>
           CLAUDE.md
         </h2>
         {pending === null ? null : <PendingMark kind={pending} compact />}
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる（詳細パネルの見出しと同じ） */}
-        <div className="flex min-w-0 shrink items-center gap-1 overflow-x-auto">
+        <div className={classes.headerActions}>
           {editing ? null : <TabSwitch tab={tab} onTab={(next) => { if (next !== "related") onTab(next); }} comments commentCount={commentCount} keys={LOCAL_RULE_TABS} />}
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn("flex-none", editing && "bg-tab-selected")}
+          <ActionIcon
+            variant="subtle"
+            className={classes.editToggle}
             aria-pressed={editing}
             aria-label="編集する"
             title={editing ? "編集を終える" : "編集する"}
@@ -88,7 +87,7 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
             }}
           >
             <Icon name="edit" />
-          </Button>
+          </ActionIcon>
           {path === null ? null : <CopyPathButton path={path} label="パスをコピー" />}
           <HistoryButton label="前の項目へ戻る" disabledTitle="前の項目はありません" enabled={canBack} onMove={backItem}>
             ←
@@ -96,14 +95,14 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
           <HistoryButton label="次の項目へ進む" disabledTitle="次の項目はありません" enabled={canForward} onMove={forwardItem}>
             →
           </HistoryButton>
-          <Button variant="ghost" size="icon" aria-label={fullLabel} title={fullLabel} className="flex-none max-md:hidden" onClick={onToggleFull}>
+          <ActionIcon variant="subtle" aria-label={fullLabel} title={fullLabel} className={classes.fullToggle} onClick={onToggleFull}>
             <Icon name={full ? "shrink" : "expand"} />
-          </Button>
+          </ActionIcon>
         </div>
         {full ? null : (
-          <Button variant="ghost" size="icon" className="flex-none" aria-label="ローカルルールを閉じる" onClick={onClose}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="ローカルルールを閉じる" onClick={onClose}>
             <Icon name="x" />
-          </Button>
+          </ActionIcon>
         )}
       </div>
     </div>
@@ -122,10 +121,10 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
   return (
     <>
       <LocalRuleHeader {...header} pending={localRule.staged === null ? null : localRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === LOCAL_RULE_TARGET).length} path={localRule.path} />
-      <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
+      <div ref={scroller} className={classes.body}>
         {localRule.failed ? (
-          <p role="alert" className="m-0 flex items-start gap-1 text-small text-destructive">
-            <Icon name="alert" className="size-4 flex-none" />
+          <p role="alert" className={classes.error}>
+            <Icon name="alert" className={classes.icon} />
             CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。
           </p>
         ) : null}
@@ -180,10 +179,14 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
     };
   }, [bringToFront]);
   // 全画面の中身は閉じると消え、ペインの見出しを描き直すため、描き直した「全画面表示」のボタンへフォーカスを戻す
+  // 背面の inert は閉じた後の DOM の変化で除外されるので、除外された後に戻す
   useEffect(() => {
-    if (full || !leavingFull.current) return;
+    if (full || !leavingFull.current) return undefined;
     leavingFull.current = false;
-    pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR)?.focus();
+    const timer = window.setTimeout(() => {
+      pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR)?.focus();
+    });
+    return () => { window.clearTimeout(timer); };
   }, [full]);
   const content = (isFull: boolean) => (
     <LocalRuleContent
@@ -211,7 +214,7 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       ref={pane}
       aria-label="ローカルルール"
       style={{ width }}
-      className="relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!"
+      className={classes.panel}
     >
       <PanelResizer
         side="left"
@@ -228,19 +231,22 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       />
       {full ? null : content(false)}
       {full ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (open) return;
+        // 閉じたときのフォーカスは、ペインの全画面表示のボタンへ戻す（上の effect）
+        <Modal.Root
+          opened
+          size="90%"
+          returnFocus={false}
+          onClose={() => {
             leavingFull.current = true;
             setFull(false);
           }}
         >
-          <DialogContent finalFocus={() => pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR) ?? true} className="flex size-9/10 max-w-none flex-col p-0">
-            <DialogTitle className="sr-only">CLAUDE.md</DialogTitle>
+          <Modal.Overlay />
+          <Modal.Content classNames={{ content: classes.fullContent }}>
+            <Modal.Title className={classes.srOnly}>CLAUDE.md</Modal.Title>
             {content(true)}
-          </DialogContent>
-        </Dialog>
+          </Modal.Content>
+        </Modal.Root>
       ) : null}
     </aside>
   );

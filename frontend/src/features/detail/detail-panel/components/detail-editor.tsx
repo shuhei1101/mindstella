@@ -1,20 +1,19 @@
 // 詳細の編集の表示。キーごとの入力と、検討事項の案の入力、項目の削除
+import { ActionIcon, Button, Checkbox, NativeSelect, Textarea } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 
 import { BlockedNote } from "@/shared/components/blocked-note";
 import { ChipsInput } from "@/shared/components/chips-input";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
-import { Button } from "@/shared/components/ui/button";
-import { Checkbox } from "@/shared/components/ui/checkbox";
-import { Input } from "@/shared/components/ui/input";
-import { Select } from "@/shared/components/ui/select";
-import { Textarea } from "@/shared/components/ui/textarea";
 import { NEW_ID_PREFIX, type BlockedEdit, type PendingEdit, type PendingMarkKind } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 import { ITEM_KEY_LABELS, KIND_FORMS, KIND_SPECS, relationTypesOf, statusesOf, TASK_TYPES, type FormInput, type Kind } from "@/shared/core/kinds";
 import { refsOf, relationValidator, type Item, type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
-import { cn } from "@/shared/lib/cn";
+import { PendingButton } from "@/shared/components/pending-button";
+import fieldStyles from "@/shared/styles/field.module.css";
+
+import classes from "./detail-editor.module.css";
 
 /** キーの呼び名 */
 const CHIP_HINTS: Record<string, string> = { tags: "タグを入れる", aliases: "別名を入れる" };
@@ -63,17 +62,17 @@ const RelationsField = ({ kind, item, mark, removing, index, onChange }: { kind:
   const current = new Map<RelationType, string[]>(types.map((type) => [type, refsOf(item, type)]));
   const empty = [...current.values()].every((ids) => ids.length === 0);
   return (
-    <div data-key="related" className="flex flex-col gap-1">
-      <div className="flex items-center gap-1 text-small font-medium">
+    <div data-key="related" className={classes.box}>
+      <div className={classes.box2}>
         <span>関係</span>
         {mark === undefined ? null : <PendingMark kind={mark} compact />}
       </div>
-      {empty ? <p className="m-0 text-small text-muted-foreground">なし</p> : null}
+      {empty ? <p className={classes.text}>なし</p> : null}
       {types.map((type) => {
         const controlId = `pe-${item.id.replace(/[^A-Za-z0-9]/g, "")}-related-${type}`;
         return (
-          <div key={type} data-type={type} className="flex flex-col gap-1">
-            <label htmlFor={controlId} className="text-xs text-muted-foreground">
+          <div key={type} data-type={type} className={classes.box}>
+            <label htmlFor={controlId} className={classes.label}>
               {RELATION_LABELS[type]}
             </label>
             <ChipsInput
@@ -98,10 +97,10 @@ const RelationsField = ({ kind, item, mark, removing, index, onChange }: { kind:
 };
 
 const Field = ({ label, controlId, required, mark, children }: { label: string; controlId: string; required?: boolean; mark: PendingMarkKind | undefined; children: ReactNode }) => (
-  <div className="flex flex-col gap-1">
-    <div className="flex items-center gap-1 text-small font-medium">
+  <div className={classes.box}>
+    <div className={classes.box2}>
       <label htmlFor={controlId}>{label}</label>
-      {required === true ? <span className="text-xs text-destructive">必須</span> : null}
+      {required === true ? <span className={classes.label2}>必須</span> : null}
       {mark === undefined ? null : <PendingMark kind={mark} compact />}
     </div>
     {children}
@@ -124,14 +123,14 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
     const text = typeof value === "string" ? value : "";
     if (input === "select") {
       return (
-        <Select id={controlId} name={name} disabled={removing} value={text} onChange={(event) => { set(name, event.target.value === "" ? null : event.target.value); }}>
+        <NativeSelect id={controlId} name={name} disabled={removing} value={text} onChange={(event) => { set(name, event.target.value === "" ? null : event.target.value); }}>
           {name === "status" || name === "task_type" ? null : <option value="">（なし）</option>}
           {selectOptions(kind, name).map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
           ))}
-        </Select>
+        </NativeSelect>
       );
     }
     if (input === "check") return <Checkbox id={controlId} name={name} checked={value === true} disabled={removing} onChange={(event) => { set(name, event.target.checked); }} />;
@@ -139,7 +138,7 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
     if (input === "textarea" || input === "body") return <Textarea key={text} id={controlId} name={name} rows={input === "body" ? 8 : 3} disabled={removing} defaultValue={text} onBlur={(event) => { if (event.target.value !== text) set(name, event.target.value === "" && input !== "body" ? null : event.target.value); }} />;
     return (
       <>
-        <Input
+        <input className={fieldStyles.field}
           key={text}
           id={controlId}
           name={name}
@@ -159,8 +158,8 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
           }}
         />
         {name === "title" && titleEmpty ? (
-          <p role="alert" className="flex items-center gap-1 text-small text-destructive">
-            <Icon name="alert" className="size-3" />
+          <p role="alert" className={classes.text2}>
+            <Icon name="alert" className={classes.icon} />
             タイトルを書いてください。
           </p>
         ) : null}
@@ -170,16 +169,16 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
   const options = item.options ?? [];
   const shownDrafts = drafts.filter((draft) => !options.some((option) => option.key === draft.key));
   return (
-    <form noValidate aria-label={adding ? `${KIND_SPECS[kind].label}を追加` : `${item.id} を編集`} data-id={item.id} className="flex flex-col gap-3 p-3" onSubmit={(event) => { event.preventDefault(); }}>
+    <form noValidate aria-label={adding ? `${KIND_SPECS[kind].label}を追加` : `${item.id} を編集`} data-id={item.id} className={classes.form} onSubmit={(event) => { event.preventDefault(); }}>
       {removing ? (
-        <p role="status" className="flex items-center gap-1 text-small">
-          <Icon name="trash" className="size-4" />
+        <p role="status" className={classes.text3}>
+          <Icon name="trash" className={classes.icon2} />
           削除を溜めています。削除を取り消すと編集できます。
         </p>
       ) : null}
-      <dl className="grid grid-cols-meta gap-x-2 text-small text-muted-foreground">
+      <dl className={classes.list}>
         <dt>ID</dt>
-        <dd className="font-mono">{adding ? "保存で決まる" : item.id}</dd>
+        <dd className={classes.value}>{adding ? "保存で決まる" : item.id}</dd>
         {adding ? null : (
           <>
             <dt>作成</dt>
@@ -193,25 +192,25 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
         input === "relations" ? (
           <RelationsField key={name} kind={kind} item={item} mark={marks["related"]} removing={removing} index={index} onChange={(related) => { set("related", related); }} />
         ) : input === "options" ? (
-          <fieldset key={name} data-key="options" className="flex flex-col gap-2">
-            <legend className="text-small font-medium">案</legend>
+          <fieldset key={name} data-key="options" className={classes.fieldset}>
+            <legend className={classes.legend}>案</legend>
             {options.map((option) => {
               const removed = removedOptions.includes(option.key);
               return (
-                <div key={option.key} data-key={option.key} className={cn("flex flex-col gap-1 rounded-control border border-border-soft p-2", removed && "opacity-60")}>
-                  <div className="flex items-center gap-2 text-small">
-                    <span aria-hidden="true" className="font-mono font-semibold">
+                <div key={option.key} data-key={option.key} data-removed={removed || undefined} className={classes.option}>
+                  <div className={classes.box3}>
+                    <span aria-hidden="true" className={classes.label3}>
                       {option.key}
                     </span>
-                    <label className="inline-flex items-center gap-1">
+                    <label className={classes.label4}>
                       <input type="radio" name={`${item.id}-adopt`} value={option.key} checked={option.adopted === true} disabled={removing || removed} onChange={() => { onChange({ op: "adopt", key: option.key, value: option.key }); }} />
                       採用
                     </label>
                     {marks[option.key] === undefined ? null : <PendingMark kind={marks[option.key] ?? "pending"} compact />}
                     {removed || (adding && option.adopted === true) ? null : (
-                      <Button type="button" variant="ghost" size="icon" className="ml-auto" aria-label={`案 ${option.key} を削除`} title={`案 ${option.key} を削除`} disabled={removing} onClick={() => { onChange({ op: "option-remove", key: option.key, value: null }); }}>
+                      <ActionIcon type="button" variant="subtle" className={classes.actionIcon} aria-label={`案 ${option.key} を削除`} title={`案 ${option.key} を削除`} disabled={removing} onClick={() => { onChange({ op: "option-remove", key: option.key, value: null }); }}>
                         <Icon name="trash" />
-                      </Button>
+                      </ActionIcon>
                     )}
                   </div>
                   <Textarea key={option.content} rows={2} aria-label={`案 ${option.key} の中身`} disabled={removing || removed} defaultValue={option.content} onBlur={(event) => { if (event.target.value !== option.content) onChange({ op: "option-edit", key: option.key, value: { content: event.target.value } }); }} />
@@ -220,8 +219,8 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
               );
             })}
             {shownDrafts.map((draft) => (
-              <div key={draft.key} data-key={draft.key} data-draft="" className="flex flex-col gap-1 rounded-control border border-border-soft p-2">
-                <span aria-hidden="true" className="font-mono text-small font-semibold">
+              <div key={draft.key} data-key={draft.key} data-draft="" className={classes.box4}>
+                <span aria-hidden="true" className={classes.label5}>
                   {draft.key}
                 </span>
                 <Textarea rows={2} aria-label={`案 ${draft.key} の中身`} disabled={removing} defaultValue={draft.content} onBlur={(event) => { if (event.target.value.trim() !== "") onChange({ op: "option-add", key: draft.key, value: { content: event.target.value } }); }} />
@@ -229,9 +228,9 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
             ))}
             <Button
               type="button"
-              variant="outline"
+              variant="default"
               disabled={removing}
-              className="self-start"
+              className={classes.button}
               onClick={() => {
                 const symbols = [...options.map((option) => option.key), ...shownDrafts.map((draft) => draft.key)];
                 const next = String.fromCharCode(Math.max(64, ...symbols.map((symbol) => symbol.charCodeAt(0))) + 1);
@@ -250,22 +249,22 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
         ),
       )}
       {adding ? null : (
-        <section className="flex flex-col gap-1 border-t border-border-soft pt-2">
-          <h3 className="m-0 text-h2 font-semibold">項目を削除</h3>
+        <section className={classes.section}>
+          <h3 className={classes.heading}>項目を削除</h3>
           {removing ? (
-            <Button type="button" variant="outline" className="self-start" pending={removePending} onClick={onCancelRemove}>
+            <PendingButton type="button" variant="default" className={classes.button} pending={removePending} onClick={onCancelRemove}>
               <Icon name="undo" />
               削除を取り消す
-            </Button>
+            </PendingButton>
           ) : (
-            <Button type="button" variant="destructive" className="self-start" pending={removePending} onClick={onRemove}>
+            <PendingButton type="button" color="red" className={classes.button} pending={removePending} onClick={onRemove}>
               <Icon name="trash" />
               項目を削除
-            </Button>
+            </PendingButton>
           )}
           {referrers.length === 0 ? null : (
-            <p className="flex items-center gap-1 text-small">
-              <Icon name="alert" className="size-3" />
+            <p className={classes.text3}>
+              <Icon name="alert" className={classes.icon} />
               {`${referrers.join("・")} が指しているため、保存のときに削除できません。指している項目から外してください。`}
             </p>
           )}

@@ -33,12 +33,12 @@ describe("ConfirmDialogProvider", () => {
       </ConfirmDialogProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "確認する" }));
-    expect(await screen.findByRole("alertdialog", { name: "入力を破棄しますか？" })).toBeVisible();
+    expect(await screen.findByRole("dialog", { name: "入力を破棄しますか？" })).toBeVisible();
     // 実行
     await operate();
     // 検証
     expect(await screen.findByText(expected)).toBeInTheDocument();
-    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

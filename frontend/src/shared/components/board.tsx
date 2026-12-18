@@ -1,5 +1,5 @@
 // 状態ごとの列にカードを並べたボードと、項目のカード
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefCallback } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefCallback } from "react";
 import { createPortal } from "react-dom";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -18,7 +18,8 @@ import { TagList } from "@/shared/components/tag-list";
 import type { PendingMarkKind, ScreenEdit } from "@/shared/core/edits";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { compareIds, titleOf, type Item, type RecordIndex } from "@/shared/core/records";
-import { cn } from "@/shared/lib/cn";
+
+import classes from "./board.module.css";
 
 /** ボードの 1 列 */
 type BoardColumn = { status: string; items: Item[]; excluded: boolean };
@@ -136,7 +137,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
     };
   }, [status, scrollRef]);
   if (status === "failed") {
-    return <p className="px-3 text-small text-muted-foreground">mdmark を読み込めないため、ボードを表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
+    return <p className={classes.unavailable}>mdmark を読み込めないため、ボードを表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
   }
   if (status !== "ready") return null;
   const columnEmptyText = Object.fromEntries(columns.map(({ status: columnStatus, excluded }) => [columnStatus, excluded ? EXCLUDED_TEXT : emptyText]));
@@ -144,8 +145,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
     <>
       <mdmark-view
         ref={view}
-        className="min-h-0 flex-1 px-3 pb-2"
-        style={{ "--mdmark-view-column-width": "290px" } as CSSProperties}
+        className={classes.view}
         columns={[STATUS_COLUMN]}
         group={STATUS_COLUMN}
         order={columns.map((column) => column.status)}
@@ -170,16 +170,16 @@ type AddedCardProps = { item: Item; mark: PendingMarkKind; onOpen?: (id: string)
 export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => {
   const content = (
     <>
-      <span className="text-small font-medium">{addedTitle(item.title)}</span>
-      <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      <span className={classes.addedTitle}>{addedTitle(item.title)}</span>
+      <span className={classes.meta}>
         <span>ID は保存時に決定</span>
         <PendingMark kind={mark} />
       </span>
     </>
   );
-  if (onOpen === undefined) return <div data-new-id={item.id} className="flex w-full flex-col gap-1 text-left">{content}</div>;
+  if (onOpen === undefined) return <div data-new-id={item.id} className={classes.added}>{content}</div>;
   return (
-    <button type="button" data-new-id={item.id} className="flex w-full cursor-pointer flex-col gap-1 rounded-card border border-dashed border-mark-line bg-card p-2 text-left hover:bg-row-hover" onClick={() => { onOpen(item.id); }}>
+    <button type="button" data-new-id={item.id} className={classes.addedButton} onClick={() => { onOpen(item.id); }}>
       {content}
     </button>
   );
@@ -218,18 +218,18 @@ export const ItemCard = ({ index, lookup, item, meta, links, marks, comments, ch
   const linkIdsId = (id: string): string => `card-ids-${item.id}-${id}`;
   return (
     // 枠・選択中の表示・押下は `<mdmark-view>` のカードが持つ
-    <div data-card={item.id} className={cn("relative flex w-full flex-col gap-1 text-left", pending === "remove" && "opacity-60", favorite !== undefined && "pr-8")}>
+    <div data-card={item.id} data-removing={pending === "remove" || undefined} data-starred={favorite !== undefined || undefined} className={classes.card}>
       {favorite === undefined ? null : (
-        <span className="absolute -top-0.5 -right-0.5">
+        <span className={classes.favorite}>
           <FavoriteToggle title={item.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} />
         </span>
       )}
-      <span data-id={item.id} aria-describedby={[titleIdsId, ...links.map(linkIdsId)].join(" ")} className="min-w-0 text-small font-medium wrap-anywhere">
+      <span data-id={item.id} aria-describedby={[titleIdsId, ...links.map(linkIdsId)].join(" ")} className={classes.title}>
         <RecordText text={item.title} mode="marker" lookup={lookup} descriptionId={titleIdsId} />
       </span>
-      <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      <span className={classes.meta}>
         {mark === undefined ? null : <DiffMark kind={mark} />}
-        <span className="font-mono">{item.id}</span>
+        <span className={classes.id}>{item.id}</span>
         {meta.filter((value) => value !== undefined && value !== "").map((value) => (
           <span key={value}>{value}</span>
         ))}
@@ -237,17 +237,17 @@ export const ItemCard = ({ index, lookup, item, meta, links, marks, comments, ch
       </span>
       <ItemDates created={item.created} updated={item.updated} />
       {links.map((id) => (
-        <span key={id} className="text-xs text-muted-foreground">
-          <span className="font-mono">{id}</span> <RecordText text={titleOf(index, id)} mode="marker" lookup={lookup} descriptionId={linkIdsId(id)} />
+        <span key={id} className={classes.link}>
+          <span className={classes.id}>{id}</span> <RecordText text={titleOf(index, id)} mode="marker" lookup={lookup} descriptionId={linkIdsId(id)} />
         </span>
       ))}
       {onSelectTag !== undefined && (item.tags ?? []).length > 0 ? (
-        <span className="flex flex-wrap gap-x-1 gap-y-1.5">
+        <span className={classes.tags}>
           <TagList values={item.tags} onSelect={onSelectTag} />
         </span>
       ) : null}
       {count > 0 || chosen?.has(item.id) === true ? (
-        <span className="flex justify-end gap-1">
+        <span className={classes.marks}>
           {chosen?.has(item.id) === true ? <ChoiceMark /> : null}
           {count > 0 ? <CommentMark count={count} /> : null}
         </span>

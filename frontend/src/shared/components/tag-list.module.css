@@ -1,0 +1,42 @@
+/* タグの札。主題のタグは濃い枠線と中太 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(2px);
+  border: rem(1px) solid var(--mantine-color-border-soft);
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  color: var(--mantine-color-dimmed);
+
+  &[data-main] {
+    border-color: var(--mantine-color-text);
+    font-weight: 500;
+    color: var(--mantine-color-text);
+  }
+}
+
+/* 押して絞り込むタグ: 押せる範囲を上下に広げる */
+.tagButton {
+  position: relative;
+  z-index: 10;
+  cursor: pointer;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: rem(-4px);
+  }
+
+  @mixin hover {
+    border-color: var(--mantine-color-text);
+    color: var(--mantine-color-text);
+  }
+}
+
+.icon {
+  width: rem(12px);
+  height: rem(12px);
+}

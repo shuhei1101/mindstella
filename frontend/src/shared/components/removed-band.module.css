@@ -1,0 +1,48 @@
+.section {
+  border-radius: var(--mantine-radius-sm);
+  border-style: solid;
+  border-width: rem(1px);
+  border-color: var(--mantine-color-border-soft);
+  background-color: var(--mantine-color-muted);
+  padding: rem(8px);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 500;
+}
+
+.count {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+  color: var(--mantine-color-dimmed);
+}
+
+.list {
+  margin-top: rem(4px);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: rem(12px);
+  row-gap: rem(4px);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.id {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / .75);
+}
+
+.itemTitle {
+  text-decoration-line: line-through;
+}

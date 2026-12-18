@@ -7,6 +7,8 @@ import { FAVORITE_COLUMN_KEY, FAVORITE_ORDER } from "@/shared/core/favorites";
 import { formatItemDateTime } from "@/shared/core/format";
 import { tagNames, type Tag } from "@/shared/core/records";
 
+import classes from "./list-columns.module.css";
+
 const textOf = (row: Row, key: string): string | undefined => {
   const value = row[key];
   return typeof value === "string" ? value : undefined;
@@ -29,7 +31,7 @@ const dateColumn = (key: "created" | "updated", label: string) =>
     cell: (row: Row) => {
       const value = textOf(row, key);
       return value === undefined || formatItemDateTime(value) === "" ? null : (
-        <time dateTime={value} className="whitespace-nowrap">
+        <time dateTime={value} className={classes.time}>
           {formatItemDateTime(value)}
         </time>
       );
@@ -38,9 +40,9 @@ const dateColumn = (key: "created" | "updated", label: string) =>
 
 /** ID の並びを押せるタイトルに並べる */
 export const IdLinks = ({ ids, titleOf, onOpen }: { ids: readonly string[]; titleOf: (id: string) => string; onOpen: (id: string) => void }) => (
-  <span className="flex flex-col gap-0.5">
+  <span className={classes.idLinks}>
     {ids.map((id) => (
-      <button key={id} type="button" data-id={id} title={titleOf(id)} className="cursor-pointer text-left font-mono text-xs underline-offset-2 hover:underline" onClick={() => { onOpen(id); }}>
+      <button key={id} type="button" data-id={id} title={titleOf(id)} className={classes.idLink} onClick={() => { onOpen(id); }}>
         {id}
       </button>
     ))}
@@ -48,7 +50,7 @@ export const IdLinks = ({ ids, titleOf, onOpen }: { ids: readonly string[]; titl
 );
 
 export const commonColumns = () => ({
-  id: { key: "id", label: "ID", get: (row: Row) => row.id, cell: (row: Row) => <span className="font-mono text-xs">{row.id}</span> } satisfies TableColumn,
+  id: { key: "id", label: "ID", get: (row: Row) => row.id, cell: (row: Row) => <span className={classes.id}>{row.id}</span> } satisfies TableColumn,
   title: (label = "タイトル"): TableColumn => ({ key: "title", label, fixed: true, get: (row) => textOf(row, "title") }),
   status: (order: readonly string[]): TableColumn => ({
     key: "status",
@@ -59,7 +61,7 @@ export const commonColumns = () => ({
     cell: (row) => {
       const status = textOf(row, "status");
       return status === undefined ? null : (
-        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+        <span className={classes.status}>
           <StatusMark status={status} />
           {status}
         </span>

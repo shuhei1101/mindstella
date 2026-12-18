@@ -75,7 +75,7 @@ const isNewKey = (row: Element): boolean => {
   if (was === null) return false;
   // 読み上げだけに残した「前の値: 」は除く
   const text = [...was.childNodes]
-    .filter((node) => !(node instanceof Element && node.classList.contains("sr-only")))
+    .filter((node) => !(node instanceof Element && node.matches(".sr-only, .mantine-VisuallyHidden-root")))
     .map((node) => node.textContent ?? "")
     .join("")
     .trim();
