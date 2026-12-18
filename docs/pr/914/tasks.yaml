@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T15:16:56.523987+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: preview-shell.test.tsx の偽の時間の進め方と afterEach の後片付け（#910）
+    updated_by: planner
+    updated_at: '2026-12-18T15:27:59.173788+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成
