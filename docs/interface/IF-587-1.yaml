@@ -3,7 +3,7 @@ title: ワークスペースのファイルの配信
 lead: '`preview_url` が立てた配信が、ワークスペースの直下のファイルのフォルダ `files/` のファイルを `/w/{workspace}/files/` の下で返す。画面は資料の本文の `../files/{名前}` をこのパスへ解決して、動画・音声を再生し、画像を表示する。'
 entry:
   kind: endpoint
-  value: GET /w/{workspace}/files/{path}
+  value: GET・HEAD /w/{workspace}/files/{path}
 flows:
   - name: 正常系
     summary: ファイルのフォルダのファイルを、拡張子に合う Content-Type で返す
@@ -121,6 +121,92 @@ flows:
     expected:
       - ステータスが 403 で、本文にファイルの中身が無い
     test: test_error_when_host_mismatch
+  - name: 正常系（検証の値と 304）
+    summary: 応答に `ETag`・`Last-Modified` を付け、`If-None-Match`（優先）か `If-Modified-Since` が今のファイルと合えば本文の無い 304 を返す
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 1000 バイトのファイル `files/clip.mp4`
+        notes: 1 回目の応答の `ETag`・`Last-Modified` を、2 回目以降の要求の `If-None-Match`・`If-Modified-Since` に付ける。最後に中身と大きさの違うファイルで上書きする
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/files/{path}
+
+        クライアント->>IF: GET /w/{workspace}/files/clip.mp4
+        IF-->>クライアント: 200、ETag・Last-Modified
+        クライアント->>IF: GET（If-None-Match: その ETag）
+        IF-->>クライアント: 304
+        クライアント->>IF: GET（If-Modified-Since: その Last-Modified）
+        IF-->>クライアント: 304
+        クライアント->>IF: 上書きした後に GET（If-None-Match: 前の ETag）
+        IF-->>クライアント: 200、別の ETag と上書きした後の中身
+      ```
+    expected:
+      - 1 回目はステータスが 200 で、`ETag` と `Last-Modified` を持つ
+      - '`If-None-Match` が今の `ETag` と合う要求はステータスが 304 で、本文が空、`ETag` が 1 回目と同じ'
+      - '`If-None-Match` を持たず `If-Modified-Since` が今の `Last-Modified` と合う要求もステータスが 304'
+      - '`If-None-Match` と `If-Modified-Since` の両方を持ち、`If-None-Match` が合わない要求は 200（`If-None-Match` を優先する）'
+      - 上書きした後に前の `ETag` を付けた要求はステータスが 200 で、`ETag` が前と違い、本文が上書きした後の中身
+    test: test_normal_when_conditional
+  - name: 正常系（If-Range の範囲の要求）
+    summary: '`If-Range` が今のファイルと合う場合のみ `Range` を適用し、合わなければ全体を 200 で返す'
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 1000 バイトのファイル `files/clip.mp4`
+        notes: '`Range: bytes=100-199` に、今の `ETag`・今の `Last-Modified`・違う `ETag` のどれかを `If-Range` として付けて GET する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/files/{path}
+
+        クライアント->>IF: GET（Range: bytes=100-199、If-Range: 今の ETag）
+        IF-->>クライアント: 206、100〜199 バイト目
+        クライアント->>IF: GET（Range: bytes=100-199、If-Range: 違う ETag）
+        IF-->>クライアント: 200、全体
+      ```
+    expected:
+      - '`If-Range` が今の `ETag` か今の `Last-Modified` の要求はステータスが 206 で、`Content-Range` が `bytes 100-199/1000`'
+      - '`If-Range` が今のファイルと合わない要求はステータスが 200 で、本文がファイルの全体'
+    test: test_normal_when_if_range
+  - name: 正常系（バージョンのクエリと HEAD）
+    summary: '`HEAD` でファイルの `ETag` を返し、`?v=` が今の `ETag` と合う要求には長期のキャッシュを、合わない要求と `?v=` の無い要求には `no-cache` を指定する'
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 1000 バイトのファイル `files/clip.mp4`
+        notes: '`HEAD` で取得した `ETag` をパーセントエンコードして `?v=` に付ける。合わないバージョンとして `?v=%22old%22` も要求する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET・HEAD /w/{workspace}/files/{path}
+
+        クライアント->>IF: HEAD /w/{workspace}/files/clip.mp4
+        IF-->>クライアント: 200、ETag（本文なし）
+        クライアント->>IF: GET clip.mp4?v={ETag}
+        IF-->>クライアント: 200、長期のキャッシュ
+        クライアント->>IF: GET clip.mp4?v="old"
+        IF-->>クライアント: 200、no-cache
+      ```
+    expected:
+      - '`HEAD` はステータスが 200 で、`ETag`・`Last-Modified`・`Content-Length`（ファイルの大きさ）を持ち、本文が空'
+      - '`?v=` が今の `ETag` と合う `GET` は `Cache-Control` が `public, max-age=31536000, immutable`'
+      - '`?v=` が今の `ETag` と合わない `GET` と、`?v=` を持たない `GET` は `Cache-Control` が `no-cache`'
+      - どの `GET` も本文がファイルの中身と同じ（`?v=` は返すファイルを変えない）
+    test: test_normal_when_version_query
 idempotent: true
 side_effects: なし（読むだけ）
 callers:
@@ -145,6 +231,34 @@ request:
     location: header
     description: ブラウザが付ける接続先
     constraints: 『プレビューの配信』の制約「接続先の確認」と同じ
+  - name: v
+    type: str
+    required: false
+    default: 'なし（`Cache-Control: no-cache`）'
+    location: query
+    description: 画面が付けるファイルのバージョン。`HEAD` で受けた `ETag` の値（引用符を含む）をパーセントエンコードしたもの
+    constraints: 返すファイルは変えず、`Cache-Control` のみを決める。今の `ETag` と合えば長期のキャッシュ、合わなければ `no-cache`
+  - name: If-None-Match
+    type: str
+    required: false
+    default: なし
+    location: header
+    description: 前の応答の `ETag`
+    constraints: 今の `ETag` と合えば本文の無い 304 を返す。`If-Modified-Since` より優先する
+  - name: If-Modified-Since
+    type: str
+    required: false
+    default: なし
+    location: header
+    description: 前の応答の `Last-Modified`
+    constraints: '`If-None-Match` が無い場合のみ比べ、今の `Last-Modified` と合えば 304 を返す'
+  - name: If-Range
+    type: str
+    required: false
+    default: なし
+    location: header
+    description: '`Range` を適用してよいファイルの `ETag` か `Last-Modified`'
+    constraints: 今のファイルと合う場合のみ `Range` を適用し、合わなければ `Range` を無視して全体を 200 で返す
 response:
   - name: 本文
     type: bytes
@@ -160,13 +274,19 @@ response:
     description: 206 のとき `bytes {始め}-{終わり}/{大きさ}`、416 のとき `bytes */{大きさ}`
   - name: Cache-Control
     type: str
-    description: '`no-cache`（差し替えたファイルを古いまま見せない）'
+    description: '`?v=` が今の `ETag` と合う要求は `public, max-age=31536000, immutable`。`?v=` が無い・合わない要求と 304・404・416 は `no-cache`（差し替えたファイルを古いまま見せない）'
   - name: X-Content-Type-Options
     type: str
     description: '`nosniff`'
   - name: Content-Security-Policy
     type: str
     description: '`sandbox`（全ての応答に付ける。SVG などを直接開いても、スクリプトを動かさず、プレビューとオリジンを分ける。`img`・`video`・`audio` での読み込みには効かない）'
+  - name: ETag
+    type: str
+    description: ファイルの更新日時（ナノ秒）と大きさから作る強い検証の値（`"{更新日時の 16 進}-{大きさの 16 進}"`）。200・206・304・416 と `HEAD` の応答に付ける
+  - name: Last-Modified
+    type: str
+    description: ファイルの更新日時の HTTP の日付。`ETag` と同じ応答に付ける
 status_codes:
   - code: '200'
     condition: ファイルの全体を返せた
@@ -179,6 +299,9 @@ status_codes:
     condition: ファイルが無い、フォルダを指す、ファイルのフォルダの外を指す
   - code: '416'
     condition: '`Range` の始めがファイルの大きさ以上'
+  - code: '304'
+    condition: '`If-None-Match`（無ければ `If-Modified-Since`）が今のファイルと合う'
+    notes: 本文は返さない。`ETag`・`Last-Modified`・`Cache-Control` を付ける
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、ワークスペースの絶対パスを含めない
 constraints:
   - item: 待ち受け
@@ -196,6 +319,8 @@ constraints:
     constraint: 配信は外へ通信しない
   - item: 直接開いたファイルのスクリプト
     constraint: '`/w/{workspace}/files/` の全ての応答に `Content-Security-Policy: sandbox` を付け、配置した SVG・HTML をブラウザで直接開いても、プレビューのオリジンでスクリプトを動かさない'
+  - item: バージョンのクエリとキャッシュ
+    constraint: 画面は `files/` のファイルを `?v={ETag}` を付けた URL で要求し、ファイルを上書きすると別の URL になって古い中身を描かない。`?v=` が今の `ETag` と合う応答のみを長期のキャッシュにし、合わない `?v=` で古い URL に上書き後の中身を長期のキャッシュとして残さない
 refs:
   - IF-489-18#
   - IF-489-17#
