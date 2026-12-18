@@ -85,13 +85,9 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-18T10:48:57.489871+00:00'
-  - page: project-index.yaml
-    new: false
-    change: rule の行に、規約のページで項目の名前と本文を表示する変換を指定する（#887）
-    status: todo
 scope_out:
   - item: claude-balancer の開発ドキュメントの画面の規約のページで、項目の本文が描かれない事象（#887 の経緯で同じと記載）
-    reason: 別のリポジトリ（claude-balancer）の配信の設定で、この作業 PR の変更では修正できない。#887 の対応方法を決定した後に同じ方法で対応する
+    reason: '別のリポジトリ（claude-balancer）の配信の設定で、この作業 PR の変更では修正できない。#887 は knowledge の規約のスキーマに描き方を追加する案 C に決まり（shuhei1101/knowledge#706）、claude-balancer も #706 の対応後に規約の行の参照を上げる'
     plan: to_file
   - item: docs/mock/styles/ のデザインスタイルの候補のサンプル画面にある「4/5」の記載
     reason: デザインスタイル選定の候補のサンプルで、プレビューのパネルの幅の上限ではない
@@ -102,3 +98,6 @@ scope_out:
   - item: プレビューのトップバーのタブの並び順を、よく使用する画面を先頭にし、利用者が並べ替えられるようにする
     reason: モック作成の確認事項でユーザーから依頼を受けた。#869 の要望の外で、ユーザーが新規の Issue とするよう指示した
     plan: '#907'
+  - item: 規約のページで項目の名前と本文を表示すること（#887）。project-index.yaml の rule の行の schema.ref を、knowledge が項目の描き方を追加したタグへ上げる
+    reason: 確認事項で案 C（knowledge の規約のスキーマに描き方を持たせる）に決まり、knowledge の対応を待つ。#887 は開いたまま残し、shuhei1101/knowledge#706 の対応後に別に参照を上げる
+    plan: '#887'

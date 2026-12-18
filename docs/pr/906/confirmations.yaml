@@ -35,3 +35,9 @@ confirmations:
     approver: shuhei1101
     commit: ab60d7d2
     thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975492210
+  - topic: 規約のページで本文を描く方法（#887）
+    decision: 'knowledge の規約のスキーマに項目の描き方（x-shape: sections）を追加する Issue（shuhei1101/knowledge#706）を起票し、追加されたタグへ rule の行の参照を上げる（推奨案 C）。この PR では #887 を完了しない'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 0219f5fe
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4976399259
