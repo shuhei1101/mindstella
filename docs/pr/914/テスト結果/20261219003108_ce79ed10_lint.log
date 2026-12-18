@@ -1,0 +1,46 @@
+# lint（実装の後）: commit ce79ed10
+
+残る basedpyright の 2 件は tests/integration/server/test_preview_serve.py の既存の違反（origin/develop 821a2b28 でも同じ 2 件が出る。この作業 PR の結合テスト作成で修正する）。ほかの検査は違反なし。basedpyright は Python 3.14 の仮想環境 /tmp/lint914 を --pythonpath で指定した
+
+$ (rc=0; ruff check plugins tests tools || rc=1; basedpyright --pythonpath /tmp/lint914/bin/python || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
+All checks passed!
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-type-check-and-fake-timers/tests/integration/server/test_preview_serve.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-type-check-and-fake-timers/tests/integration/server/test_preview_serve.py:333:33 - error: Argument type is partially unknown
+    Argument corresponds to parameter "fn" in function "map"
+    Argument type is "(_index: Unknown) -> HttpResult" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-type-check-and-fake-timers/tests/integration/server/test_preview_serve.py:333:40 - error: Type of parameter "_index" is unknown (reportUnknownLambdaType)
+2 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 62 files, 301 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit=1
