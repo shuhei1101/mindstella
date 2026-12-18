@@ -17,3 +17,21 @@ confirmations:
     approver: shuhei1101
     commit: 8cee50c8
     thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975024991
+  - topic: 外部の資料が 0 件の「外部」タブの出し方と文言（#869）
+    decision: 常に出し、無い理由と登録の方法の文言を出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ab60d7d2
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975489781
+  - topic: 圧縮の後に注入する文書の欄の置き場所と作り（#886）
+    decision: まとまり「会話の圧縮」を新規に追加し、パスの入力欄・上へ移動・下へ移動・削除のボタンを持つ表にする（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ab60d7d2
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975490921
+  - topic: 狭い幅でタブのバーに収まらないタブの出し方（#869）
+    decision: '今の横スクロールのまま、開いている画面のタブを見える位置へ移す（別案 A。推奨の B 「その他」は採用しない）。タブの並び順の変更は #907 に切り出し'
+    decided_by: reply
+    approver: shuhei1101
+    commit: ab60d7d2
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975492210
