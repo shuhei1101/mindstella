@@ -35,6 +35,7 @@ import { useAddComment, useRemoveComment, useUpdateComment } from "@/shared/hook
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import { tabOfItem } from "@/shared/core/preview-search";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
@@ -398,15 +399,16 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const referrers = index.referencedBy.get(id) ?? [];
   const change = ({ op, key, value }: EditChange): void => { add.mutate({ op, target: id, key, value }); };
   const selectTab = (next: DetailTab): void => { onSelectTab({ id, tab: next }); };
-  // 一覧で場所を表示する。詳細の全画面・編集の表示では出さない。表示しない種類と、同じ画面の絞り込みで一覧から除外されている項目では押せない
+  // 一覧で場所を表示する。開いている項目を並べる画面（外部の資料は「外部」タブ）へ移る。詳細の全画面・編集の表示では出さない。表示しない種類と、同じ画面の絞り込みで一覧から除外されている項目では押せない
+  const locateTab = tabOfItem({ item: entry.item, kind });
   const locate: HeaderLocate | null =
     full || editing
       ? null
       : {
-          disabled: !visibleKinds.has(kind) ? "hidden" : kind === search.tab && !orders.some((order) => order.includes(id)) ? "filtered" : null,
+          disabled: !visibleKinds.has(kind) ? "hidden" : locateTab === search.tab && !orders.some((order) => order.includes(id)) ? "filtered" : null,
           onLocate: () => {
-            locateItem(kind);
-            requestLocate(id, kind);
+            locateItem(locateTab);
+            requestLocate(id, locateTab);
           },
         };
   return (

@@ -76,6 +76,9 @@ BALANCER_CLIENT = "mindstella"
 # claude-balancer の exec が子プロセスを起動せずに終わるときの終了コード
 NO_ACCOUNT_EXIT = 125
 
+# シェルがシグナルで終わったコマンドの終了コードに足す値（終了コード = 128 + シグナルの番号）
+_SIGNAL_EXIT_BASE = 128
+
 # 準備ができた後にペインへ入力する 1 行
 FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
 
@@ -554,7 +557,7 @@ def create_session(
         if ctx.tmux.run(["has-session", "-t", f"={workspace_id}"])[0] == 0:
             ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
         try:
-            _launch(ctx.tmux, workspace_id, folder, env, command)
+            _launch(ctx.tmux, workspace_id, folder, env, command, _exit_file(ctx, workspace_id))
             _wait_ready(ctx, workspace_id)
             registered = state.update_session(
                 ctx.state_root,
@@ -1151,7 +1154,7 @@ def _launch_again(
         ),
     )
     try:
-        _launch(ctx.tmux, workspace_id, folder, env, command)
+        _launch(ctx.tmux, workspace_id, folder, env, command, _exit_file(ctx, workspace_id))
         _wait_ready(ctx, workspace_id)
     except ApiError:
         ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
@@ -1356,10 +1359,39 @@ def _write_mcp_config(root: Path, workspace_id: str, options: LaunchOptions | No
     return path
 
 
+def wrap_exit_record(command: list[str], exit_file: Path) -> list[str]:
+    """コマンドを、終わったら終了コード（シグナルで終わった場合は 128 + 番号）をファイルに書いてから同じ終了コードで終わるシェルで包む。"""
+    # ペインの端末はシェルが終わった後に閉じるため、ペインが終わったと分かった時点でファイルは書き終わっている
+    script = '"$@"; code=$?; printf "%s\\n" "$code" > "$0"; exit "$code"'
+    return ["sh", "-c", script, str(exit_file), *command]
+
+
+def _exit_file(ctx: ResidentContext, workspace_id: str) -> Path:
+    """ペインのコマンドの終了コードを書き出すファイルを返却する。"""
+    return state.workspace_dir(ctx.state_root, workspace_id) / state.PANE_EXIT_FILE
+
+
+def _read_exit_file(path: Path) -> int | None:
+    """書き出した終了コードを返却する。無い・数でなければ None。"""
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return int(text) if text.isdigit() else None
+
+
 def _launch(
-    tmux: TmuxCommandRunner, workspace_id: str, folder: Path, env: dict[str, str], command: list[str]
+    tmux: TmuxCommandRunner,
+    workspace_id: str,
+    folder: Path,
+    env: dict[str, str],
+    command: list[str],
+    exit_file: Path,
 ) -> None:
-    """コマンドの無いペインを作り、remain-on-exit を起動してからコマンドを動かす。"""
+    """コマンドの無いペインを作り、remain-on-exit を起動してから、終了コードを書き出すシェルで包んだコマンドを動かす。"""
+    # 前回の終了コードを今回のものと取り違えないよう、起動する前に削除する
+    exit_file.parent.mkdir(parents=True, exist_ok=True)
+    exit_file.unlink(missing_ok=True)
     target = _window(workspace_id)
     steps = [
         ["new-session", "-d", "-s", workspace_id, "-c", str(folder)],
@@ -1372,7 +1404,7 @@ def _launch(
             "-c",
             str(folder),
             *[part for key, value in env.items() for part in ("-e", f"{key}={value}")],
-            *command,
+            *wrap_exit_record(command, exit_file),
         ],
     ]
     for step in steps:
@@ -1415,6 +1447,11 @@ def _wait_ready(ctx: ResidentContext, workspace_id: str) -> None:
         if words[0] == "1":
             exit_code = int(words[1]) if words[1].lstrip("-").isdigit() else None
             signal = words[2] if words[2].isdigit() else None
+            # 包んだシェルが書き出した終了コードを tmux の値より優先する（tmux は負荷の下で終了コードを空のまま残すことがある）
+            recorded = _read_exit_file(_exit_file(ctx, workspace_id))
+            if recorded is not None:
+                # 128 を超える値: 128 を引いた番号のシグナルで終わった
+                exit_code, signal = (None, str(recorded - _SIGNAL_EXIT_BASE)) if recorded > _SIGNAL_EXIT_BASE else (recorded, None)
             # 終わったと分かった直後は終了コードもシグナルもまだ入っていないことがある: 上限までは入るのを待つ
             if exit_code is None and signal is None and time.monotonic() < deadline:
                 time.sleep(READY_POLL_SEC)

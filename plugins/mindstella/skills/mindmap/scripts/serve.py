@@ -75,6 +75,8 @@ from files_serve import (
     FILES_DIR,
     FILES_PATH,
     FilePlan,
+    FileRequest,
+    etag_matches,
     plan_file,
     resolve_file,
 )
@@ -777,6 +779,9 @@ class PreviewEndpoint:
             "PATCH": self._patch,
             "DELETE": self._delete,
         }
+        # HEAD を受けるのはファイルの配信のみ
+        if request.method == "HEAD" and path.startswith(FILES_PATH):
+            return await self._send_file(context, path.removeprefix(FILES_PATH), request)
         handler = handlers.get(request.method)
         if handler is None:
             return _to_starlette(problem_response(HTTPStatus.METHOD_NOT_ALLOWED, f"メソッドを受けません: {request.method}"))
@@ -795,7 +800,7 @@ class PreviewEndpoint:
         if path in OLD_PAGE_PATHS or path.startswith(f"{OLD_PAGE_PATHS[1]}/"):
             return _to_starlette(_redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         if path.startswith(FILES_PATH):
-            return await self._send_file(context, path.removeprefix(FILES_PATH), request.headers.get("range"))
+            return await self._send_file(context, path.removeprefix(FILES_PATH), request)
         if path.startswith(TEXT_PATH):
             return await self._send_text(context, path.removeprefix(TEXT_PATH))
         if path == _EVENTS_PATH:
@@ -947,8 +952,8 @@ class PreviewEndpoint:
             return await _call(lambda: edit_delete_response(context, origin=origin, edit_id=edit_id))
         return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
 
-    async def _send_file(self, context: ServeContext, sub_path: str, range_header: str | None) -> StarletteResponse:
-        """ワークスペースのファイルを解決し、200・206・416 で本文を分けて返却する。解決できなければ 404。"""
+    async def _send_file(self, context: ServeContext, sub_path: str, request: Request) -> StarletteResponse:
+        """ワークスペースのファイルを解決し、200・206・304・416 で本文を分けて返却する（HEAD は本文を付けない）。解決できなければ 404。"""
         path = resolve_file(context.root / FILES_DIR, sub_path)
         # フォルダの外部・無い・フォルダは、パスを含めずに 404 にする
         if path is None:
@@ -956,14 +961,29 @@ class PreviewEndpoint:
                 problem_response(HTTPStatus.NOT_FOUND, "ファイルがありません"), FILE_SECURITY_HEADERS
             )
         try:
-            plan = plan_file(path, range_header)
+            plan = plan_file(
+                path,
+                FileRequest(
+                    range=request.headers.get("range"),
+                    version=request.query_params.get("v"),
+                    if_none_match=request.headers.get("if-none-match"),
+                    if_modified_since=request.headers.get("if-modified-since"),
+                    if_range=request.headers.get("if-range"),
+                ),
+            )
         except OSError:
             # 解決した後に削除された
             return _to_starlette(
                 problem_response(HTTPStatus.NOT_FOUND, "ファイルがありません"), FILE_SECURITY_HEADERS
             )
+        # 304 は本文も Content-Length も持たない
+        if plan.status == HTTPStatus.NOT_MODIFIED:
+            return StarletteResponse(status_code=plan.status, headers={"Content-Type": plan.content_type, **dict(plan.headers)})
         headers = {"Content-Type": plan.content_type, "Content-Length": str(plan.length)}
         headers.update(dict(plan.headers))
+        # HEAD: 同じステータスとヘッダーで、本文を持たない
+        if request.method == "HEAD":
+            return StarletteResponse(status_code=plan.status, headers=headers)
         return StreamingResponse(iterate_in_threadpool(_file_chunks(plan)), status_code=plan.status, headers=headers)
 
     async def _send_text(self, context: ServeContext, sub_path: str) -> StarletteResponse:
@@ -1578,7 +1598,7 @@ def records_response(
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, str(error))
     headers = {"ETag": cached.etag, "Cache-Control": "no-cache", "Vary": "Accept-Encoding"}
     # 画面が持つ応答と同じ: 本文の無い 304
-    if if_none_match is not None and _etag_matches(if_none_match, cached.etag):
+    if if_none_match is not None and etag_matches(if_none_match, cached.etag):
         return Response(status=HTTPStatus.NOT_MODIFIED, content_type=_JSON_TYPE, body=b"", headers=headers)
     # gzip を受ける: 圧縮した本文を返却する
     if _accepts_gzip(accept_encoding):
@@ -1589,13 +1609,6 @@ def records_response(
             headers={**headers, "Content-Encoding": "gzip"},
         )
     return Response(status=HTTPStatus.OK, content_type=_JSON_TYPE, body=cached.body, headers=headers)
-
-
-def _etag_matches(if_none_match: str, etag: str) -> bool:
-    """`If-None-Match` のどれかが `ETag` と弱い比較（両方の `W/` を除いて比べる）で一致するかを返却する。"""
-    current = etag.removeprefix(_WEAK_ETAG_PREFIX)
-    candidates = [value.strip() for value in if_none_match.split(",")]
-    return any(value == "*" or value.removeprefix(_WEAK_ETAG_PREFIX) == current for value in candidates)
 
 
 def _accepts_gzip(accept_encoding: str | None) -> bool:

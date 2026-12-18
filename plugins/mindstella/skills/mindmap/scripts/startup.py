@@ -169,8 +169,8 @@ def reconcile_before_listen(ctx: ResidentContext) -> None:
     try:
         count = sessions.watch_crashes_once(ctx)
     except (yaml.YAMLError, ValueError) as error:
-        # ID の一覧が読み込めない: 照合を飛ばして 4 へ進む
-        logger.exception("mindstella.startup.ids_unreadable", extra={"reason": str(error)})
+        # ID の一覧が読み込めない: 照合を飛ばして 4 へ進む（ファイルの中身の誤りで、理由の文に位置があるため traceback を付けない）
+        logger.error("mindstella.startup.ids_unreadable", extra={"reason": str(error)})  # noqa: TRY400
     except Exception as error:
         # そのほかの失敗（workspaces.yaml を読み込めない など）: 照合を飛ばして 4 へ進む
         logger.exception(
@@ -293,7 +293,12 @@ def serve_registered(ctx: ResidentContext) -> int | None:
 def _serve_registered(ctx: ResidentContext) -> int | None:
     """serve_registered の 1〜5。"""
     # 1. 状態の ID の一覧
-    ids = state.read_ids(ctx.state_root)
+    try:
+        ids = state.read_ids(ctx.state_root)
+    except (yaml.YAMLError, ValueError) as error:
+        # ID の一覧を読めない: 配り始めずに終える（スレッドの外へ例外を送出しない）
+        logger.warning("mindstella.startup.serve_registered_skipped", extra={"reason": str(error)})
+        return None
     # 2. 端末の設定を 1 回問い合わせる
     try:
         settings = project_index.get_settings(ctx.pi_port)

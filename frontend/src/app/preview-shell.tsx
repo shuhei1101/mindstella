@@ -26,7 +26,7 @@ import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comme
 import { changedKinds } from "@/shared/core/diff";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
-import { normalizeSearch } from "@/shared/core/preview-search";
+import { normalizeSearch, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
@@ -425,9 +425,10 @@ export const PreviewShell = () => {
           query={search.q ?? ""}
           onQueryChange={(q) => { setSearch({ q: q === "" ? undefined : q }); }}
           onOpen={(id) => {
-            const kind = index.byId.get(id)?.kind;
-            if (kind === undefined) return;
-            openFromSearch(visible.has(kind) ? kind : undefined, id);
+            const entry = index.byId.get(id);
+            if (entry === undefined) return;
+            // 外部の資料は「外部」タブで開く。表示しない種類は概要で開く
+            openFromSearch(visible.has(entry.kind) ? tabOfItem(entry) : undefined, id);
           }}
           onClose={() => { setSearch({ search: undefined, q: undefined }); }}
           {...(applyCandidate === null ? {} : { filterCandidates, onApplyFilter: applyCandidate })}

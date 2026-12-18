@@ -21,7 +21,7 @@ const VIEWS = [
 const NO_VALUE_MARK = "—";
 
 /** 資料の画面に並べる範囲。`workspace` はワークスペースで作った資料、`external` は外部の資料 */
-export type DocsScope = "workspace" | "external";
+type DocsScope = "workspace" | "external";
 
 /** 範囲に並べる資料か */
 const inScope = (scope: DocsScope) => (item: Item): boolean => ("external" in item && item["external"] !== undefined) === (scope === "external");
@@ -80,6 +80,8 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: D
   return (
   <ListScreen
     kind="docs"
+    // 「外部」タブは絞り込みの条件・スクロール位置を資料のタブと分けて持つ
+    tab={scope === "external" ? "external" : "docs"}
     views={[...VIEWS]}
     columnsOf={docColumns(scope)}
     rowFilter={inScope(scope)}

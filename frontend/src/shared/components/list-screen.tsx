@@ -30,6 +30,7 @@ import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useFavorites } from "@/shared/hooks/use-favorites";
 import { useListScroll } from "@/shared/hooks/use-list-scroll";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import type { PreviewTab } from "@/shared/core/preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useScreenEdit } from "@/shared/hooks/use-screen-edit";
@@ -87,6 +88,8 @@ type ListScreenProps = {
   onCloseDrawer: () => void;
   /** 表の他の表示形式の中身 */
   content?: (context: ListContext) => ReactNode;
+  /** この一覧を描く画面（省くと種類の画面）。絞り込みの条件・スクロール位置・一覧で場所を表示するの依頼を画面ごとに分ける */
+  tab?: PreviewTab;
   /** 種類の項目のうち、この画面に並べる項目（省くと全て） */
   rowFilter?: (item: Item) => boolean;
   /** 項目の追加のボタンを出すか（省くと出す） */
@@ -148,17 +151,17 @@ const PublishOrders = ({ orders }: { orders: readonly (readonly string[])[] }) =
 };
 
 /** 詳細パネルの「一覧で場所を表示する」で依頼された項目の行・カードを、描いた後に画面に入る位置までスクロールして依頼を終える（項目が一覧に無ければ何もせずに終える） */
-const ScrollToLocated = ({ root, kind, id, signature }: { root: { current: HTMLElement | null }; kind: Kind; id: string | undefined; signature: string }) => {
+const ScrollToLocated = ({ root, tab, id, signature }: { root: { current: HTMLElement | null }; tab: PreviewTab; id: string | undefined; signature: string }) => {
   const locating = useListOrderStore((state) => state.locating);
   useEffect(() => {
     // 別の種類の画面へ移るとき、移る前の一覧が先に描き直されても依頼に触らない
-    if (locating?.tab !== kind || locating.id !== id) return;
+    if (locating?.tab !== tab || locating.id !== id) return;
     const key = CSS.escape(locating.id);
     // ボードは `<mdmark-view>` が選択中のカードに付ける `aria-current="true"`、ほかの表示形式はカードと行
     const target = root.current?.querySelector('mdmark-view [aria-current="true"]') ?? root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`);
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
     useListOrderStore.getState().finishLocate();
-  }, [locating, kind, id, signature, root]);
+  }, [locating, tab, id, signature, root]);
   return null;
 };
 
@@ -213,17 +216,17 @@ const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: Scr
     </ActionIcon>
   );
 
-export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter, addable = true, emptyContent }: ListScreenProps) => {
+export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onCloseDrawer, content, rowFilter, addable = true, emptyContent }: ListScreenProps) => {
   const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
   const { index } = useRecords();
   // 「変更」の条件に使用する未読のまとまり（配る書き出しでは条件を出さない）
   const unreadSets = useUnreadSetIds(workspaceIdOf(), index?.data.changes.sets.map((set) => set.id) ?? []);
   const record = useRecordLookup({ index, onOpenItem: openItem });
   const { point } = useDiffView();
-  const { filters, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(kind);
+  const { filters, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(tab);
   const view = search.view ?? views?.[0]?.key ?? "table";
   // 一覧のスクロール位置は画面と表示形式ごとに残し、記録を読み込み終えて行を描いたら戻す
-  const scrollRef = useListScroll(`${kind}:${view}`, index !== null);
+  const scrollRef = useListScroll(`${tab}:${view}`, index !== null);
   const listRef = useRef<HTMLDivElement>(null);
   useDropCardSort({ view, sort: search.sort, setSort });
   const onSelectTag = (name: string): void => {
@@ -355,7 +358,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
       {emptyOf(emptyContent, rows.length) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
       <PublishOrders orders={orders} />
-      <ScrollToLocated root={listRef} kind={kind} id={search.id} signature={`${view}:${JSON.stringify(orders)}`} />
+      <ScrollToLocated root={listRef} tab={tab} id={search.id} signature={`${view}:${JSON.stringify(orders)}`} />
       <PublishCandidates groups={groups} apply={applyCandidate} />
       {drawerOpen ? (
         <FilterDrawer
