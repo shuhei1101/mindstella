@@ -1,0 +1,6 @@
+develop の SHA: 5a09a0272c1ae2fc2738c83b963438da4aac304c
+配布物のバージョン表記: 0.15.0+develop.f303255 → npm のバージョン: 0.15.0-develop.f303255
+develop のツリー: 125849600 バイト
+develop の dist: 7372800 バイト
+A: npm pack の tarball: 1782556 バイト
+B: orphan ブランチの git archive: 7372800 バイト（SHA 370a610e4cde0f28070d509b0c91b70db44d75fb）

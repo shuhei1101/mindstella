@@ -1,0 +1,52 @@
+{
+  "A": {
+    "resolvedDist": "/npm/mdmark@0.15.0-develop.f303255/dist",
+    "indexJsStatus": 200,
+    "page": {
+      "heading": "見出し",
+      "customElements": [],
+      "tableCells": 4,
+      "svg": 22,
+      "version": "\"v0.15.0+develop.f303255\"",
+      "pageErrors": [],
+      "failedResponses": []
+    },
+    "export": {
+      "fetched": {
+        "index.js": 941484,
+        "index.css": 283925,
+        "map.js": 489685,
+        "view.js": 155806,
+        "comments.js": 29483
+      },
+      "exportBytes": 9510321,
+      "hasMdmark": true
+    },
+    "server4xx": []
+  },
+  "B": {
+    "resolvedDist": "/gh/shuhei1101/mdmark@370a610e4cde0f28070d509b0c91b70db44d75fb/dist",
+    "indexJsStatus": 200,
+    "page": {
+      "heading": "見出し",
+      "customElements": [],
+      "tableCells": 4,
+      "svg": 22,
+      "version": "\"v0.15.0+develop.f303255\"",
+      "pageErrors": [],
+      "failedResponses": []
+    },
+    "export": {
+      "fetched": {
+        "index.js": 941484,
+        "index.css": 283925,
+        "map.js": 489685,
+        "view.js": 155806,
+        "comments.js": 29483
+      },
+      "exportBytes": 9510321,
+      "hasMdmark": true
+    },
+    "server4xx": []
+  }
+}
