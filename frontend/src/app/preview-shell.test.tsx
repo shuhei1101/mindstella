@@ -45,6 +45,7 @@ afterEach(() => {
   removeFakeMedia();
   removeFakeWakeLock();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 /** 音声入力を使用できる状態にする */
@@ -343,7 +344,7 @@ describe("PreviewShell", () => {
     await user.click(await screen.findByRole("button", { name: "音声で入力" }));
     await screen.findByRole("button", { name: /^音声入力中（T-1 へのコメント）/ });
     // 実行: 断片が届かないまま待つ
-    await act(() => vi.advanceTimersByTimeAsync(VOICE_STALL_MS));
+    act(() => { vi.advanceTimersByTime(VOICE_STALL_MS); });
     // 検証
     const elapsed = readVoiceState().session?.elapsed ?? -1;
     const text = VOICE_TEXT.stalled("T-1 へのコメント", formatElapsed(elapsed));
@@ -360,7 +361,6 @@ describe("PreviewShell", () => {
     expect(new URLSearchParams(window.location.search).get("panel")).toBeNull();
     await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
     expect(screen.getByText(text)).toBeInTheDocument();
-    vi.useRealTimers();
   });
 
   // 録音中に行き先の項目が無くなったら録音を捨ててバーを出す（正常系）
@@ -616,7 +616,6 @@ describe("PreviewShell", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("お気に入りを変更できませんでした。書き込めません");
     act(() => { vi.advanceTimersByTime(6000); });
     await waitFor(() => { expect(screen.queryByText("お気に入りを変更できませんでした。書き込めません")).toBeNull(); });
-    vi.useRealTimers();
   });
 
   // 読み込み直した後に残っている録音の帯を出し、「入力欄を開く」でその入力欄を開く（正常系）
