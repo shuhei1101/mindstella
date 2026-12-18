@@ -549,14 +549,21 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
   const barRef = useRef<HTMLElement>(null);
   // 開いている画面が変わったとき: そのタブがバーの外にあれば、バーの中だけを横にスクロールして見える位置へ移す（ページは縦に動かさない）
   useLayoutEffect(() => {
-    const bar = barRef.current;
-    const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (bar === null || bar === undefined || tab === null || tab === undefined) return;
-    // バーは position: relative のため、タブの offsetLeft はバーの左端からの位置
-    const left = tab.offsetLeft;
-    const right = left + tab.offsetWidth;
-    if (left < bar.scrollLeft) bar.scrollLeft = left;
-    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
+    const align = (): void => {
+      const bar = barRef.current;
+      const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (bar === null || bar === undefined || tab === null || tab === undefined) return;
+      // バーは position: relative のため、タブの offsetLeft はバーの左端からの位置
+      const left = tab.offsetLeft;
+      const right = left + tab.offsetWidth;
+      if (left < bar.scrollLeft) bar.scrollLeft = left;
+      else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
+    };
+    align();
+    // Web フォントを読み終えるとタブの幅が変わるため、読み終えた後に合わせ直す
+    let active = true;
+    void document.fonts?.ready.then(() => { if (active) align(); });
+    return () => { active = false; };
   }, [current, tabs]);
   return (
     <nav ref={barRef} aria-label="項目の種類" className={classes.tabBar}>
