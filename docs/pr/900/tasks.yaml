@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の配信・配る書き出し・描画のライブラリの設計書が既にある
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: PoC 検証
+    status: done
+    note: A（npm）・B（配布物ブランチ）とも成立。取得元の確定はユーザーへの確認事項で決める
+    updated_by: planner
+    updated_at: '2026-12-18T05:15:46.947844+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 単一ユースケースの間の流れを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の構成・見た目を変えず、文言のみを変える
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無い
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-12（変更）・SC-489-20・SC-489-47（追従）。npm の公開名 @shuhei_nishikawa/mdmark へ追従（d2360611）
+    updated_by: planner
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の構成・見た目を変えず、文言のみを変える
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: データ設計
+    status: skipped
+    reason: ワークスペースの ID からフォルダを特定する情報は project-index の端末設定の配信元の行に既にあり、保存先を新規作成しない
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-18・IF-489-51・IF-489-57・IF-489-70・API-900-1・LIB-489-13・ARCH-489-1。npm の公開名 @shuhei_nishikawa/mdmark へ追従（d2360611）
+    updated_by: planner
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP ツール・エージェントを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の出力の精度を扱わない
+    updated_by: planner
+    updated_at: '2026-12-18T05:00:12.502308+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-8・CMP-489-34
+    updated_by: planner
+    updated_at: '2026-12-18T05:46:41.073227+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-18
+    updated_by: planner
+    updated_at: '2026-12-18T05:46:41.073227+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-591-1・MOD-489-152・MOD-489-169・MOD-605-1・MOD-489-177・MOD-489-58。npm の公開名 @shuhei_nishikawa/mdmark へ追従（d2360611）
+    updated_by: planner
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide/プレビューを見る.mark.md
+    updated_by: planner
+    updated_at: '2026-12-18T06:03:33.345681+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: test_mdmark_ref.py・test_builder.py・test_serve.py・test_startup.py・libraries.test.ts。公開名の期待値を修正（505bf4c1）
+    updated_by: planner
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
+  - process: 実装
+    status: done
+    note: mdmark_ref.py・builder.py・serve.py・startup.py・server.py・libraries.ts・.storybook-react/mdmark-ref.js・画面の文言。公開名を修正（2e9e73c4）
+    updated_by: planner
+    updated_at: '2026-12-18T13:32:55.208339+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: test_preview_serve.py（新規 2 件）・test_records.py・test_export.py・test_spa_open.py。mdmark は偽の配信元（tests/mdmark_cdn_fixtures.py）。公開名を修正（505bf4c1）
+    updated_by: planner
+    updated_at: '2026-12-18T13:32:55.208339+00:00'

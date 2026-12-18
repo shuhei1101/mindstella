@@ -1,0 +1,376 @@
+# 単体テストの Red（公開名 @shuhei_nishikawa/mdmark への修正の実装前）: pytest tests/unit/scripts/test_builder.py tests/unit/scripts/test_mdmark_ref.py -v / npx vitest run frontend/src/shared/adapters/libraries.test.ts
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/poc900-venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-restart-url-and-mdmark-source
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 80 items
+
+tests/unit/scripts/test_builder.py::test_read_records PASSED             [  1%]
+tests/unit/scripts/test_builder.py::test_read_records_when_schema_mismatch PASSED [  2%]
+tests/unit/scripts/test_builder.py::test_read_records_when_settings_invalid[with_last_settings] PASSED [  3%]
+tests/unit/scripts/test_builder.py::test_read_records_when_settings_invalid[without_last_settings] PASSED [  5%]
+tests/unit/scripts/test_builder.py::test_collect_preview_data PASSED     [  6%]
+tests/unit/scripts/test_builder.py::test_collect_preview_data_with_html_body PASSED [  7%]
+tests/unit/scripts/test_builder.py::test_collect_preview_data_with_changes PASSED [  8%]
+tests/unit/scripts/test_builder.py::test_collect_preview_data_turn_point[missing] PASSED [ 10%]
+tests/unit/scripts/test_builder.py::test_collect_preview_data_turn_point[recorded] PASSED [ 11%]
+tests/unit/scripts/test_builder.py::test_collect_preview_data_with_favorites[missing] PASSED [ 12%]
+tests/unit/scripts/test_builder.py::test_collect_preview_data_with_favorites[recorded] PASSED [ 13%]
+tests/unit/scripts/test_builder.py::test_escape_for_script PASSED        [ 15%]
+tests/unit/scripts/test_builder.py::test_derive_preview_values PASSED    [ 16%]
+tests/unit/scripts/test_builder.py::test_replace_file PASSED             [ 17%]
+tests/unit/scripts/test_builder.py::test_replace_file_when_parent_missing PASSED [ 18%]
+tests/unit/scripts/test_builder.py::test_plan_embedded_files PASSED      [ 20%]
+tests/unit/scripts/test_builder.py::test_plan_embedded_files_when_missing PASSED [ 21%]
+tests/unit/scripts/test_builder.py::test_copy_embedded_files PASSED      [ 22%]
+tests/unit/scripts/test_builder.py::test_copy_embedded_files_when_empty PASSED [ 23%]
+tests/unit/scripts/test_builder.py::test_add_file_paths PASSED           [ 25%]
+tests/unit/scripts/test_builder.py::test_collect_include_texts PASSED    [ 26%]
+tests/unit/scripts/test_builder.py::test_collect_include_texts_when_unavailable PASSED [ 27%]
+tests/unit/scripts/test_builder.py::test_export_preview PASSED           [ 28%]
+tests/unit/scripts/test_builder.py::test_export_preview_with_embedded_files PASSED [ 30%]
+tests/unit/scripts/test_builder.py::test_export_preview_when_schema_mismatch PASSED [ 31%]
+tests/unit/scripts/test_builder.py::test_export_preview_when_download_fails PASSED [ 32%]
+tests/unit/scripts/test_builder.py::test_export_preview_when_out_dir_missing PASSED [ 33%]
+tests/unit/scripts/test_builder.py::test_validate_export_out PASSED      [ 35%]
+tests/unit/scripts/test_builder.py::test_validate_export_out_when_invalid PASSED [ 36%]
+tests/unit/scripts/test_builder.py::test_fetch_url PASSED                [ 37%]
+tests/unit/scripts/test_builder.py::test_fetch_url_when_unreachable[closed_port] PASSED [ 38%]
+tests/unit/scripts/test_builder.py::test_fetch_url_when_unreachable[not_found] PASSED [ 40%]
+tests/unit/scripts/test_builder.py::test_fetch_url_when_unreachable[no_content] PASSED [ 41%]
+tests/unit/scripts/test_builder.py::test_fetch_url_when_transient_failure[forbidden] PASSED [ 42%]
+tests/unit/scripts/test_builder.py::test_fetch_url_when_transient_failure[too_many_requests] PASSED [ 43%]
+tests/unit/scripts/test_builder.py::test_fetch_url_when_transient_failure[service_unavailable] PASSED [ 45%]
+tests/unit/scripts/test_builder.py::test_fetch_url_when_retries_exhausted PASSED [ 46%]
+tests/unit/scripts/test_builder.py::test_format_licenses PASSED          [ 47%]
+tests/unit/scripts/test_builder.py::test_mdmark_dist_url[develop_build] FAILED [ 48%]
+tests/unit/scripts/test_builder.py::test_mdmark_dist_url[dist_tag] FAILED [ 50%]
+tests/unit/scripts/test_builder.py::test_mdmark_dist_url[release] FAILED [ 51%]
+tests/unit/scripts/test_builder.py::test_mdmark_package_url FAILED       [ 52%]
+tests/unit/scripts/test_builder.py::test_load_libraries PASSED           [ 53%]
+tests/unit/scripts/test_builder.py::test_load_libraries_when_invalid[missing] PASSED [ 55%]
+tests/unit/scripts/test_builder.py::test_load_libraries_when_invalid[not_list] PASSED [ 56%]
+tests/unit/scripts/test_builder.py::test_load_libraries_when_invalid[integrity_missing] PASSED [ 57%]
+tests/unit/scripts/test_builder.py::test_load_libraries_when_invalid[version_missing] PASSED [ 58%]
+tests/unit/scripts/test_builder.py::test_libraries_match_vendor_libraries PASSED [ 60%]
+tests/unit/scripts/test_builder.py::test_assemble_export_html PASSED     [ 61%]
+tests/unit/scripts/test_builder.py::test_assemble_export_html_when_invalid[body_missing] PASSED [ 62%]
+tests/unit/scripts/test_builder.py::test_assemble_export_html_when_invalid[integrity_mismatch] PASSED [ 63%]
+tests/unit/scripts/test_builder.py::test_assemble_export_html_when_invalid[closing_tag] PASSED [ 65%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_tag PASSED           [ 66%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_latest_held PASSED   [ 67%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_lookup_failed[no_previous_version] PASSED [ 68%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_lookup_failed[previous_version_expired] PASSED [ 70%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_retry_at PASSED      [ 71%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_dist_not_served[no_previous_version] PASSED [ 72%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_dist_not_served[previous_version_expired] PASSED [ 73%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_same_version_not_checked PASSED [ 75%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version FAILED [ 76%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_rate_limited PASSED [ 77%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[server_error] PASSED [ 78%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[not_found] PASSED [ 80%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[not_json] PASSED [ 81%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[no_develop_tag] PASSED [ 82%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[not_version] PASSED [ 83%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_when_unreachable PASSED [ 85%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version[v0.13.0-0.13.0] PASSED [ 86%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version[v0.1.0-0.1.0] PASSED [ 87%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version_invalid[0.13.0] PASSED [ 88%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version_invalid[vscode-v0.1.0] PASSED [ 90%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version_invalid[latest] PASSED [ 91%]
+tests/unit/scripts/test_mdmark_ref.py::test_source_ref[0.15.0-develop.f303255-f303255] PASSED [ 92%]
+tests/unit/scripts/test_mdmark_ref.py::test_source_ref[0.13.0-v0.13.0] PASSED [ 93%]
+tests/unit/scripts/test_mdmark_ref.py::test_source_ref[develop-develop] PASSED [ 95%]
+tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served[200] FAILED [ 96%]
+tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served[206] FAILED [ 97%]
+tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served_when_not_served PASSED [ 98%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_ref_shared PASSED    [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_mdmark_dist_url[develop_build] ______________________
+
+ref = '0.15.0-develop.f303255', path = 'index.js'
+expected = 'https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js'
+
+    @pytest.mark.parametrize(
+        ("ref", "path", "expected"),
+        [
+            pytest.param(
+                "0.15.0-develop.f303255",
+                "index.js",
+                f"{MDMARK_CDN}@0.15.0-develop.f303255/dist/index.js",
+                id="develop_build",
+            ),
+            pytest.param("develop", "index.css", f"{MDMARK_CDN}@develop/dist/index.css", id="dist_tag"),
+            pytest.param("0.13.0", "map.js", f"{MDMARK_CDN}@0.13.0/dist/map.js", id="release"),
+        ],
+    )
+    def test_mdmark_dist_url(ref: str, path: str, expected: str) -> None:
+        """ref をそのまま URL に入れる（正常系）。"""
+        # 実行・検証
+>       assert builder.mdmark_dist_url(ref, path) == expected
+E       AssertionError: assert 'https://cdn....dist/index.js' == 'https://cdn....dist/index.js'
+E         
+E         - https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js
+E         ?                             ------------------
+E         + https://cdn.jsdelivr.net/npm/mdmark@0.15.0-develop.f303255/dist/index.js
+
+tests/unit/scripts/test_builder.py:900: AssertionError
+________________________ test_mdmark_dist_url[dist_tag] ________________________
+
+ref = 'develop', path = 'index.css'
+expected = 'https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@develop/dist/index.css'
+
+    @pytest.mark.parametrize(
+        ("ref", "path", "expected"),
+        [
+            pytest.param(
+                "0.15.0-develop.f303255",
+                "index.js",
+                f"{MDMARK_CDN}@0.15.0-develop.f303255/dist/index.js",
+                id="develop_build",
+            ),
+            pytest.param("develop", "index.css", f"{MDMARK_CDN}@develop/dist/index.css", id="dist_tag"),
+            pytest.param("0.13.0", "map.js", f"{MDMARK_CDN}@0.13.0/dist/map.js", id="release"),
+        ],
+    )
+    def test_mdmark_dist_url(ref: str, path: str, expected: str) -> None:
+        """ref をそのまま URL に入れる（正常系）。"""
+        # 実行・検証
+>       assert builder.mdmark_dist_url(ref, path) == expected
+E       AssertionError: assert 'https://cdn....ist/index.css' == 'https://cdn....ist/index.css'
+E         
+E         - https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@develop/dist/index.css
+E         ?                             ------------------
+E         + https://cdn.jsdelivr.net/npm/mdmark@develop/dist/index.css
+
+tests/unit/scripts/test_builder.py:900: AssertionError
+________________________ test_mdmark_dist_url[release] _________________________
+
+ref = '0.13.0', path = 'map.js'
+expected = 'https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/map.js'
+
+    @pytest.mark.parametrize(
+        ("ref", "path", "expected"),
+        [
+            pytest.param(
+                "0.15.0-develop.f303255",
+                "index.js",
+                f"{MDMARK_CDN}@0.15.0-develop.f303255/dist/index.js",
+                id="develop_build",
+            ),
+            pytest.param("develop", "index.css", f"{MDMARK_CDN}@develop/dist/index.css", id="dist_tag"),
+            pytest.param("0.13.0", "map.js", f"{MDMARK_CDN}@0.13.0/dist/map.js", id="release"),
+        ],
+    )
+    def test_mdmark_dist_url(ref: str, path: str, expected: str) -> None:
+        """ref をそのまま URL に入れる（正常系）。"""
+        # 実行・検証
+>       assert builder.mdmark_dist_url(ref, path) == expected
+E       AssertionError: assert 'https://cdn....0/dist/map.js' == 'https://cdn....0/dist/map.js'
+E         
+E         - https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/map.js
+E         ?                              ------------------
+E         + https://cdn.jsdelivr.net/npm/mdmark@0.13.0/dist/map.js
+
+tests/unit/scripts/test_builder.py:900: AssertionError
+___________________________ test_mdmark_package_url ____________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76f012d9e690>
+
+    def test_mdmark_package_url(monkeypatch: pytest.MonkeyPatch) -> None:
+        """mdmark_ref.py の jsDelivr の基点を差し替えると、その基点の URL になる（正常系）。"""
+        # 準備
+        monkeypatch.setattr(mdmark_ref, "JSDELIVR_BASE_URL", "http://127.0.0.1:1")
+        # 実行
+        url = builder.mdmark_dist_url("0.13.0", "index.js")
+        # 検証
+>       assert url == "http://127.0.0.1:1/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js"
+E       AssertionError: assert 'http://127.0...dist/index.js' == 'http://127.0...dist/index.js'
+E         
+E         - http://127.0.0.1:1/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js
+E         ?                       ------------------
+E         + http://127.0.0.1:1/npm/mdmark@0.13.0/dist/index.js
+
+tests/unit/scripts/test_builder.py:910: AssertionError
+__________________________ test_fetch_develop_version __________________________
+
+start_fake_server = <function start_fake_server.<locals>._start at 0x76f012e30180>
+
+    def test_fetch_develop_version(start_fake_server: StartFakeServer) -> None:
+        """200 の本文の dist-tags.develop を返却し、Accept と User-Agent を付ける（正常系）。"""
+        # 準備
+        registry = start_fake_server(FakeResponse(200, DIST_TAGS_BODY))
+        # 実行
+        version = fetch_develop_version()
+        # 検証
+        assert version == VERSION_A
+>       assert registry.paths == ["/@shuhei_nishikawa/mdmark"]
+E       AssertionError: assert ['/mdmark'] == ['/@shuhei_nishikawa/mdmark']
+E         
+E         At index 0 diff: '/mdmark' != '/@shuhei_nishikawa/mdmark'
+E         
+E         Full diff:
+E           [
+E         -     '/@shuhei_nishikawa/mdmark',
+E         +     '/mdmark',
+E           ]
+
+tests/unit/scripts/test_mdmark_ref.py:303: AssertionError
+_________________________ test_check_dist_served[200] __________________________
+
+start_fake_server = <function start_fake_server.<locals>._start at 0x76f012e31800>
+status = 200
+
+    @pytest.mark.parametrize("status", [200, 206])
+    def test_check_dist_served(start_fake_server: StartFakeServer, status: int) -> None:
+        """200 と 206 なら例外を送信せず、バージョンの dist/index.js を Range: bytes=0-0 の GET で要求する（正常系）。"""
+        # 準備
+        jsdelivr = start_fake_server(FakeResponse(status, b"/"))
+        # 実行
+        check_dist_served(VERSION_A)
+        # 検証
+>       assert jsdelivr.paths == [f"/npm/@shuhei_nishikawa/mdmark@{VERSION_A}/dist/index.js"]
+E       AssertionError: assert ['/npm/mdmark...ist/index.js'] == ['/npm/@shuhe...ist/index.js']
+E         
+E         At index 0 diff: '/npm/mdmark@0.15.0-develop.f303255/dist/index.js' != '/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js'
+E         
+E         Full diff:
+E           [
+E         -     '/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js',
+E         ?          ------------------
+E         +     '/npm/mdmark@0.15.0-develop.f303255/dist/index.js',
+E           ]
+
+tests/unit/scripts/test_mdmark_ref.py:400: AssertionError
+_________________________ test_check_dist_served[206] __________________________
+
+start_fake_server = <function start_fake_server.<locals>._start at 0x76f012e32020>
+status = 206
+
+    @pytest.mark.parametrize("status", [200, 206])
+    def test_check_dist_served(start_fake_server: StartFakeServer, status: int) -> None:
+        """200 と 206 なら例外を送信せず、バージョンの dist/index.js を Range: bytes=0-0 の GET で要求する（正常系）。"""
+        # 準備
+        jsdelivr = start_fake_server(FakeResponse(status, b"/"))
+        # 実行
+        check_dist_served(VERSION_A)
+        # 検証
+>       assert jsdelivr.paths == [f"/npm/@shuhei_nishikawa/mdmark@{VERSION_A}/dist/index.js"]
+E       AssertionError: assert ['/npm/mdmark...ist/index.js'] == ['/npm/@shuhe...ist/index.js']
+E         
+E         At index 0 diff: '/npm/mdmark@0.15.0-develop.f303255/dist/index.js' != '/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js'
+E         
+E         Full diff:
+E           [
+E         -     '/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js',
+E         ?          ------------------
+E         +     '/npm/mdmark@0.15.0-develop.f303255/dist/index.js',
+E           ]
+
+tests/unit/scripts/test_mdmark_ref.py:400: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_builder.py::test_mdmark_dist_url[develop_build]
+FAILED tests/unit/scripts/test_builder.py::test_mdmark_dist_url[dist_tag] - A...
+FAILED tests/unit/scripts/test_builder.py::test_mdmark_dist_url[release] - As...
+FAILED tests/unit/scripts/test_builder.py::test_mdmark_package_url - Assertio...
+FAILED tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version - As...
+FAILED tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served[200] - A...
+FAILED tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served[206] - A...
+========================= 7 failed, 73 passed in 9.11s =========================
+exit=1
+## vitest
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-restart-url-and-mdmark-source
+
+ ❯ |jsdom| frontend/src/shared/adapters/libraries.test.ts (7 tests | 4 failed) 33ms
+   ❯ setMdmarkSettings (3)
+     × set_mdmark_settings (unset) 12ms
+     × set_mdmark_settings (latest) 1ms
+     × set_mdmark_settings (tag) 0ms
+   ❯ loadLibrary (mdmark) (2)
+     × load_library_when_mdmark 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > setMdmarkSettings > set_mdmark_settings (unset)
+AssertionError: expected 'https://cdn.jsdelivr.net/npm/mdmark@d…' to be 'https://cdn.jsdelivr.net/npm/@shuhei_…' // Object.is equality
+
+Expected: "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@develop/dist/index.js"
+Received: "https://cdn.jsdelivr.net/npm/mdmark@develop/dist/index.js"
+
+ ❯ frontend/src/shared/adapters/libraries.test.ts:77:29
+     75|     setMdmarkSettings(settings, given);
+     76|     // 検証
+     77|     expect(mdmarkUrls().js).toBe(`${MDMARK_CDN}@${ref}/dist/index.js`);
+       |                             ^
+     78|     expect(mdmarkMapConfig()).toEqual(map);
+     79|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > setMdmarkSettings > set_mdmark_settings (latest)
+AssertionError: expected 'https://cdn.jsdelivr.net/npm/mdmark@0…' to be 'https://cdn.jsdelivr.net/npm/@shuhei_…' // Object.is equality
+
+Expected: "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js"
+Received: "https://cdn.jsdelivr.net/npm/mdmark@0.15.0-develop.f303255/dist/index.js"
+
+ ❯ frontend/src/shared/adapters/libraries.test.ts:77:29
+     75|     setMdmarkSettings(settings, given);
+     76|     // 検証
+     77|     expect(mdmarkUrls().js).toBe(`${MDMARK_CDN}@${ref}/dist/index.js`);
+       |                             ^
+     78|     expect(mdmarkMapConfig()).toEqual(map);
+     79|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > setMdmarkSettings > set_mdmark_settings (tag)
+AssertionError: expected 'https://cdn.jsdelivr.net/npm/mdmark@0…' to be 'https://cdn.jsdelivr.net/npm/@shuhei_…' // Object.is equality
+
+Expected: "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js"
+Received: "https://cdn.jsdelivr.net/npm/mdmark@0.13.0/dist/index.js"
+
+ ❯ frontend/src/shared/adapters/libraries.test.ts:77:29
+     75|     setMdmarkSettings(settings, given);
+     76|     // 検証
+     77|     expect(mdmarkUrls().js).toBe(`${MDMARK_CDN}@${ref}/dist/index.js`);
+       |                             ^
+     78|     expect(mdmarkMapConfig()).toEqual(map);
+     79|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (mdmark) > load_library_when_mdmark
+AssertionError: expected "vi.fn()" to be called with arguments: [ Array(1) ]
+
+Received:
+
+  1st vi.fn() call:
+
+  [
+-   "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js",
++   "https://cdn.jsdelivr.net/npm/mdmark@0.13.0/dist/index.js",
+  ]
+
+
+Number of calls: 1
+
+ ❯ frontend/src/shared/adapters/libraries.test.ts:93:26
+     91|     await loadLibrary("mdmark");
+     92|     // 検証
+     93|     expect(importModule).toHaveBeenCalledWith(`${MDMARK_CDN}@0.13.0/di…
+       |                          ^
+     94|     const link = append.mock.calls[0]?.[0] as HTMLLinkElement;
+     95|     expect(link.href).toBe(`${MDMARK_CDN}@0.13.0/dist/index.css`);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 passed (7)
+   Start at  22:06:24
+   Duration  2.74s (setup 48%, environment 45%, transform 5%, tests 1%)
+
+exit=1

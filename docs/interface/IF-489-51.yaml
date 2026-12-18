@@ -150,11 +150,11 @@ flows:
       - '`marked_bodies` の `A-2.html` の `<style>` に行のマーカーが無く、` data-line="{数}"`・` data-line-end="{数}"` を取り除くと `bodies` の `A-2.html` と同じ'
     test: test_normal_when_html_body
   - name: 正常系（mdmark の ref を返す）
-    summary: 設定の mdmark のバージョンが `latest` のとき、develop の先頭の commit の SHA を `mdmark_ref` に返す
+    summary: 設定の mdmark のバージョンが `latest` のとき、npm registry の `dist-tags.develop` が指す完全なバージョンを `mdmark_ref` に返す
     setup:
       - name: Mock
-        description: GitHub の API を、develop の先頭の commit の SHA を返す偽のサーバー（空きポート）に差し替えて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
-        notes: 偽のサーバーは `0123456789abcdef0123456789abcdef01234567` を返し、受けた要求の数を数える
+        description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバー（空きポート）に向けて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
+        notes: 偽の npm registry は mdmark の `dist-tags.develop` に `0.15.0-develop.f303255` を返して受けた要求の数を数え、偽の jsDelivr はそのバージョンの `dist/index.js` に 200 を返す
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
         notes: 続けて 2 回 GET する
@@ -163,23 +163,28 @@ flows:
       sequenceDiagram
         participant クライアント
         participant IF as GET /w/{workspace}/api/records
-        participant GH as GitHub の API
+        participant NPM as npm registry
+        participant JD as jsDelivr
 
         クライアント->>IF: GET /w/{workspace}/api/records
-        IF-->>GH: develop の先頭の commit の SHA
+        IF->>NPM: mdmark の dist-tags.develop
+        NPM-->>IF: 完全なバージョン
+        IF->>JD: そのバージョンの dist/index.js
+        JD-->>IF: 200
         IF-->>クライアント: 200、JSON
       ```
     expected:
       - ステータスが 200
-      - '`mdmark_ref` が `0123456789abcdef0123456789abcdef01234567`'
+      - '`mdmark_ref` が `0.15.0-develop.f303255`'
       - '`settings.mdmark.version` が `latest` のまま'
-      - 2 回とも `mdmark_ref` が同じで、偽のサーバーが受けた要求が 1 回
+      - 2 回とも `mdmark_ref` が同じで、偽の npm registry が受けた要求が 1 回
+      - 偽の npm registry が受けた要求の `Accept` が `application/vnd.npm.install-v1+json`
     test: test_normal_when_mdmark_ref
-  - name: 正常系（GitHub に届かない）
-    summary: develop の先頭の commit を問い合わせられないときは、`develop` を `mdmark_ref` に返す
+  - name: 正常系（npm registry に届かない）
+    summary: npm registry に問い合わせられないときは、`develop` を `mdmark_ref` に返す
     setup:
       - name: Mock
-        description: GitHub の API を、誰も待ち受けない空きポートに差し替えて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
+        description: 常駐サーバーの npm registry の基点の URL を、`sitecustomize` で誰も待ち受けない空きポートに向けて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
     flow: |-
@@ -187,22 +192,22 @@ flows:
       sequenceDiagram
         participant クライアント
         participant IF as GET /w/{workspace}/api/records
-        participant GH as GitHub の API
+        participant NPM as npm registry
 
         クライアント->>IF: GET /w/{workspace}/api/records
-        IF-->>GH: develop の先頭の commit の SHA（届かない）
+        IF-->>NPM: mdmark の dist-tags.develop（届かない）
         IF-->>クライアント: 200、mdmark_ref が develop の JSON
       ```
     expected:
       - ステータスが 200
       - '`mdmark_ref` が `develop`'
-      - 常駐サーバーの標準エラーに、mdmark の develop の commit を問い合わせられなかった旨の行が 1 行ある
-    test: test_normal_when_github_unreachable
+      - 常駐サーバーの標準エラーに、mdmark の develop のバージョンを問い合わせられなかった旨の行が 1 行ある
+    test: test_normal_when_npm_registry_unreachable
   - name: 正常系（タグを指定）
-    summary: 設定の mdmark のバージョンがタグのときは、GitHub に問い合わせずにタグを `mdmark_ref` に返す
+    summary: 設定の mdmark のバージョンがタグのときは、npm registry に問い合わせずにタグから `v` を除いたバージョンを `mdmark_ref` に返す
     setup:
       - name: Mock
-        description: GitHub の API を、受けた要求の数を数える偽のサーバー（空きポート）に差し替えて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
+        description: 常駐サーバーの npm registry の基点の URL を、`sitecustomize` で受けた要求の数を数える偽のサーバー（空きポート）に向けて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `v0.13.0` のワークスペース
     flow: |-
@@ -212,18 +217,18 @@ flows:
         participant IF as GET /w/{workspace}/api/records
 
         クライアント->>IF: GET /w/{workspace}/api/records
-        IF-->>クライアント: 200、mdmark_ref がタグの JSON
+        IF-->>クライアント: 200、mdmark_ref がタグのバージョンの JSON
       ```
     expected:
       - ステータスが 200
-      - '`mdmark_ref` が `v0.13.0`'
+      - '`mdmark_ref` が `0.13.0`'
       - 偽のサーバーが受けた要求が 0 回
     test: test_normal_when_mdmark_version_tag
-  - name: 正常系（jsDelivr がまだ配らない commit）
-    summary: 問い合わせた develop の先頭の commit を jsDelivr が配らないときは、`develop` を `mdmark_ref` に返す
+  - name: 正常系（jsDelivr がまだ配らないバージョン）
+    summary: npm registry が返した完全なバージョンを jsDelivr がまだ配らないときは、`develop` を `mdmark_ref` に返す
     setup:
       - name: Mock
-        description: 常駐サーバーの GitHub と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバーに向ける。偽の GitHub は SHA `0123456789abcdef0123456789abcdef01234567` を返し、偽の jsDelivr はその SHA の `dist/index.js` に 403 を返す
+        description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバーに向ける。偽の npm registry は `dist-tags.develop` に `0.15.0-develop.f303255` を返し、偽の jsDelivr はそのバージョンの `dist/index.js` に 403 を返す
       - name: make_workspace
         description: 設定の `mdmark` を持たないワークスペース
     flow: |-
@@ -231,13 +236,13 @@ flows:
       sequenceDiagram
         actor ユーザー
         participant IF as GET /w/{workspace}/api/records
-        participant GH as GitHub
+        participant NPM as npm registry
         participant JD as jsDelivr
 
         ユーザー->>IF: GET /w/{workspace}/api/records
-        IF->>GH: develop の先頭の commit を問い合わせる
-        GH-->>IF: SHA
-        IF->>JD: その SHA の dist/index.js
+        IF->>NPM: mdmark の dist-tags.develop
+        NPM-->>IF: 完全なバージョン
+        IF->>JD: そのバージョンの dist/index.js
         JD-->>IF: 403
         IF-->>ユーザー: mdmark_ref が develop の JSON
       ```
@@ -601,8 +606,8 @@ response:
     notes: マーカーの追加方法は制約「行のマーカー」
   - name: mdmark_ref
     type: str
-    description: 画面が読み込む mdmark の jsDelivr の ref（『プレビューの配信』の制約「mdmark の ref の解決」）。設定の `mdmark.version` がタグならタグ、`latest` か無ければ mdmark の develop の先頭の commit の SHA（問い合わせられないときは `develop`）。React の画面はこの ref で mdmark の URL を組み立てる
-    example: 0123456789abcdef0123456789abcdef01234567
+    description: 画面が読み込む mdmark の jsDelivr の npm のバージョン（『プレビューの配信』の制約「mdmark の ref の解決」）。設定の `mdmark.version` がタグならタグから `v` を除いたバージョン、`latest` か無ければ npm registry の `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは `develop`）。React の画面はこの値で mdmark の URL（`npm/@shuhei_nishikawa/mdmark@{mdmark_ref}/dist/`）を組み立てる
+    example: 0.15.0-develop.f303255
   - name: preset_counts
     type: dict[str, int]
     description: '設定の `presets` の名前 → そのプリセットに該当する項目の件数。プリセットが無ければ `{}`。配る書き出しにも載る。一覧に並べて 0 件の印を出すのは #361'

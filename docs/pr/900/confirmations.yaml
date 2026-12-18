@@ -1,0 +1,19 @@
+confirmations:
+  - topic: mdmark の配布物の取得元を npm と配布物ブランチのどちらにするか
+    decision: 配布物のみを npm のパッケージ mdmark として公開し、jsDelivr の npm から取得する。latest は registry の dist-tags.develop から完全なバージョンを求める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 8be2073e
+    thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4973223038
+  - topic: サーバーに届かないときの画面の文言
+    decision: 「起動スクリプトで再起動し、画面を再読み込みしてから追加（保存）してください。」の文言にする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 1fafb890
+    thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4973440969
+  - topic: マージの時期
+    decision: shuhei1101/mdmark#950 で mdmark が npm に公開されるのを待ってからマージする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 6d93df43
+    thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4974479917

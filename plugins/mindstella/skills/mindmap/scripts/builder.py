@@ -21,6 +21,7 @@ from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+import mdmark_ref
 import store
 from checker import IMAGE_PATH, embedded_paths, include_marker_paths
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
@@ -30,7 +31,7 @@ from graph import list_ready
 from history import load_changes, load_item_history, merge_item_history
 from html_body import mark_lines
 from kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
-from mdmark_ref import MDMARK_REPO, resolve_ref
+from mdmark_ref import MDMARK_NPM_PACKAGE, resolve_ref, source_ref
 from presets import preset_counts
 from read_point import load_turn_point
 from record_types import Settings
@@ -96,11 +97,8 @@ _FETCH_RETRY_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.REQUEST_TIME
 # サーバーのエラー（5xx）の範囲の上端（この値は含まない）
 _SERVER_ERROR_STATUS_END = 600
 
-# jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の構造（ライセンスの本文を取るのに使用する）
+# jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の構造（mdmark の配布物とライセンスの本文を取るのに使用する）
 CDN_PACKAGE_URL = "https://cdn.jsdelivr.net/npm/{package}@{version}/{path}"
-
-# jsDelivr の、タグを固定した GitHub のリポジトリの中のファイルの URL の構造（mdmark の配布物と同梱物のライセンスを取るのに使用する）
-_CDN_REPO_URL = "https://cdn.jsdelivr.net/gh/{package}@{version}/{path}"
 
 # 配る書き出しに配置する、ライセンスの表示を中身に持つ要素の開きタグ（画面には出ない）
 LICENSES_OPEN = '<script type="text/plain" id="mindmap-licenses">'
@@ -111,8 +109,8 @@ _MDMARK_OPEN = '<script type="text/plain" id="mindmap-mdmark">'
 # 配る書き出しに配置する、mdmark の CSS を中身に持つ要素の開きタグ（閉じタグは `</style>`）。画面の JavaScript が資料の HTML のエクスポートでこの中身を使用する
 _MDMARK_CSS_OPEN = '<style id="mindmap-mdmark-css">'
 
-# `_CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ
-MDMARK_PACKAGE = MDMARK_REPO
+# `CDN_PACKAGE_URL` の `package` に入れる mdmark の npm のパッケージ名
+MDMARK_PACKAGE = MDMARK_NPM_PACKAGE
 
 # `dist/index.js` が隣から `import()` する部品の配布ファイル
 MDMARK_PART_FILES = ("map.js", "view.js", "comments.js")
@@ -131,7 +129,7 @@ _STYLE_TAGS = ("</style",)
 class VendorLibrary:
     """描画のライブラリ 1 つの、ライセンスの表示に使用する値。"""
 
-    # libraries.json の package と mdmark のリポジトリと結ぶ（npm はパッケージ名、GitHub は `{owner}/{repo}`）
+    # mdmark と libraries.json の package に結ぶ npm のパッケージ名
     package: str
     # 表示する名前
     name: str
@@ -149,7 +147,7 @@ class VendorLibrary:
     bundled_license_file: str | None
     # ソースコードのリポジトリの URL
     repository: str
-    # バージョンのタグの構造（`{version}` に外部の読み込みのバージョンを入れる）
+    # バージョンのタグの構造（`{version}` に `LicenseBlock.source_version` を入れる）
     tag: str
 
 
@@ -171,6 +169,8 @@ class LicenseBlock:
     library: VendorLibrary
     # 外部の読み込みのバージョン
     version: str
+    # 入手先（`VendorLibrary.tag` の `{version}`）に入れる値。mdmark は GitHub に実在する ref、それ以外は `version` と同じ
+    source_version: str
     # 取ったか `license_file` から読み込んだライセンスの本文
     license_text: str
     # グループ化した依存のライセンス（`bundled_license_file` の中身か、`bundled_license_path` から取った本文）。無ければ None
@@ -180,7 +180,7 @@ class LicenseBlock:
 # 配る書き出しに入れるライブラリ（`package` で mdmark と libraries.json の行と結ぶ。バージョン・URL・integrity は設定と libraries.json が持つ）
 VENDOR_LIBRARIES = (
     VendorLibrary(
-        package="shuhei1101/mdmark",
+        package=MDMARK_PACKAGE,
         name="mdmark",
         notice="Copyright (c) 2026 shuhei1101",
         license="MIT",
@@ -389,9 +389,14 @@ def escape_for_script(json_text: str) -> str:
     return json_text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
 
 
+def mdmark_package_url() -> str:
+    """mdmark のパッケージの中のファイルの URL の構造（`CDN_PACKAGE_URL` と同じ構造で、基点は `mdmark_ref.JSDELIVR_BASE_URL`）を返却する。"""
+    return f"{mdmark_ref.JSDELIVR_BASE_URL}/npm/{{package}}@{{version}}/{{path}}"
+
+
 def mdmark_dist_url(ref: str, path: str) -> str:
     """解決した mdmark の ref の、jsDelivr の `dist/{path}` の URL を返却する。"""
-    return _CDN_REPO_URL.format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
+    return mdmark_package_url().format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
 
 
 def derive_preview_values(workspace: Workspace) -> dict[str, object]:
@@ -503,7 +508,7 @@ def format_licenses(blocks: list[LicenseBlock]) -> str:
     texts: list[str] = []
     for block in blocks:
         library = block.library
-        tag = library.tag.replace("{version}", block.version)
+        tag = library.tag.replace("{version}", block.source_version)
         lines = [
             f"{library.name} {block.version}",
             library.notice,
@@ -591,7 +596,16 @@ def assemble_export_html(
         # 取った中身が script 要素を閉じる・開くタグ（CSS は style 要素を閉じるタグ）を含むと、埋め込んだ要素が壊れる
         _reject_tags(source=url, text=text, tags=_STYLE_TAGS if name.endswith(".css") else _SCRIPT_TAGS)
         mdmark_files[name] = text
-    blocks = [_license_block(by_package[MDMARK_PACKAGE], _CDN_REPO_URL, mdmark_ref, preview_dir, fetch)]
+    blocks = [
+        _license_block(
+            by_package[MDMARK_PACKAGE],
+            mdmark_package_url(),
+            mdmark_ref,
+            preview_dir,
+            fetch,
+            source_version=source_ref(mdmark_ref),
+        )
+    ]
 
     script_elements: list[str] = []
     for script in scripts:
@@ -622,7 +636,13 @@ def assemble_export_html(
 
 
 def _license_block(
-    library: VendorLibrary, base_url: str, version: str, preview_dir: Path, fetch: FetchFn
+    library: VendorLibrary,
+    base_url: str,
+    version: str,
+    preview_dir: Path,
+    fetch: FetchFn,
+    *,
+    source_version: str | None = None,
 ) -> LicenseBlock:
     """ライブラリのライセンスの本文とグループ化した依存のライセンスを取るか読み込み、タグを含まないことを確認して返却する。"""
     license_text, license_source, bundled_text, bundled_source = _license_texts(
@@ -630,7 +650,13 @@ def _license_block(
     )
     for source, text in ((license_source, license_text), (bundled_source, bundled_text)):
         _reject_tags(source=source, text=text, tags=_SCRIPT_TAGS)
-    return LicenseBlock(library=library, version=version, license_text=license_text, bundled_text=bundled_text)
+    return LicenseBlock(
+        library=library,
+        version=version,
+        source_version=version if source_version is None else source_version,
+        license_text=license_text,
+        bundled_text=bundled_text,
+    )
 
 
 def export_preview(

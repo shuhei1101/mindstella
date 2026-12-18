@@ -335,7 +335,7 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
       <>
         <Icon name="alert" className={classes.icon2} />
         <span className={classes.failure}>
-          <span>レビューに追加できませんでした。サーバーが止まっています。起動スクリプトで再起動し、示された新しい URL で開いてから追加してください。</span>
+          <span>レビューに追加できませんでした。サーバーが止まっています。起動スクリプトで再起動し、画面を再読み込みしてから追加してください。</span>
           <ActionIcon variant="subtle" className={classes.copy} aria-label="本文をコピー" title="本文をコピー" onClick={onCopy}>
             <Icon name="copy" />
           </ActionIcon>

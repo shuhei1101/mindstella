@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import socket
 import threading
 from collections.abc import Callable
@@ -1052,3 +1053,158 @@ def test_serve_registered_when_releases_gate(
     # 検証
     assert result == expected
     assert [_is_waiting(ctx, ids[0]), _is_waiting(ctx, ids[1])] == [False, False]
+
+
+def test_resume_serving(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+) -> None:
+    """ID の一覧にあり配信元の行と記録の ID が合うワークスペースを配り始める（正常系）。"""
+    # 準備
+    folder = _stamp_current_version(make_workspace(make_item("D-1"), name="resumed"))
+    workspace_id = workspace_id_of(folder)
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    previews = _served_registry()
+    ctx = FakeContext(state_root=state_root, pi_port=1, previews=previews)
+    # 実行
+    try:
+        first = startup.resume_serving(ctx, workspace_id)
+        second = startup.resume_serving(ctx, workspace_id)
+        url = previews.url_of(folder)
+    finally:
+        previews.stop_all()
+    # 検証
+    assert (first, second) == (True, True)
+    assert url is not None
+    assert url in (folder / readme.README_FILE).read_text(encoding="utf-8")
+
+
+# 配信を再開できない場合を作る関数の引数（一時フォルダ・monkeypatch・ワークスペースのフォルダ・空きポート）
+type ResumeCase = Callable[
+    [Path, pytest.MonkeyPatch, Path, int], tuple[FakeContext, serve.PreviewRegistry]
+]
+
+
+def _resume_not_in_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """ID の一覧に無いワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [WORKSPACE_A])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+
+
+def _resume_no_source_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """配信元の行が無いワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of())
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+
+
+def _resume_no_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """配信元の行を残したままフォルダを削除したワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    shutil.rmtree(folder)
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+
+
+def _resume_id_mismatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """記録の ID を別の ID で置き換えたワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    config = folder / ".mindstella" / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + f"id: {WORKSPACE_C}\n", encoding="utf-8")
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+
+
+def _resume_broken_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """記録の設定が YAML として読めないワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    (folder / ".mindstella" / "config.yaml").write_text("id: [broken\n", encoding="utf-8")
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+
+
+def _resume_project_index_down(
+    tmp_path: Path, _monkeypatch: pytest.MonkeyPatch, folder: Path, free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """project-index に問い合わせられない文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, pi_port=free_port, previews=previews), previews
+
+
+def _resume_migration_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """移し替えに失敗しているワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    previews = _served_registry()
+    ctx = FakeContext(state_root=state_root, pi_port=1, previews=previews)
+    ctx.migration_gate.fail(workspace_id_of(folder), "手順に失敗した")
+    return ctx, previews
+
+
+@pytest.mark.parametrize(
+    "prepare",
+    [
+        pytest.param(_resume_not_in_ids, id="not_in_ids"),
+        pytest.param(_resume_no_source_row, id="no_source_row"),
+        pytest.param(_resume_no_folder, id="no_folder"),
+        pytest.param(_resume_id_mismatch, id="id_mismatch"),
+        pytest.param(_resume_broken_config, id="broken_config"),
+        pytest.param(_resume_project_index_down, id="project_index_down"),
+        pytest.param(_resume_migration_failed, id="migration_failed"),
+    ],
+)
+def test_resume_serving_not_resumable(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    free_port: int,
+    prepare: ResumeCase,
+) -> None:
+    """配信を再開できないワークスペースは配らずに偽を返却する（異常系）。"""
+    # 準備
+    folder = _stamp_current_version(make_workspace(make_item("D-1"), name="unresumable"))
+    workspace_id = workspace_id_of(folder)
+    ctx, previews = prepare(tmp_path, monkeypatch, folder, free_port)
+    caplog.set_level(logging.INFO)
+    # 実行
+    try:
+        result = startup.resume_serving(ctx, workspace_id)
+        served = previews.url_of(folder)
+    finally:
+        previews.stop_all()
+    # 検証
+    assert result is False
+    assert served is None
+    assert len(_events(caplog, logging.WARNING, "mindstella.preview.resume_skipped")) == 1

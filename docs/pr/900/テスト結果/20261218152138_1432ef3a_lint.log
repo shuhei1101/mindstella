@@ -1,0 +1,20 @@
+# lint
+## ruff check plugins tests
+All checks passed!
+## ruff format --check（作業 PR が変えた Python のファイル。develop とヘッドの指摘の行数。ヘッドで増えたファイルは無い）
+plugins/mindstella/skills/mindmap/scripts/builder.py develop=21 head=19
+plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py develop=3 head=3
+plugins/mindstella/skills/mindmap/scripts/serve.py develop=49 head=49
+plugins/mindstella/skills/mindmap/scripts/server.py develop=15 head=15
+plugins/mindstella/skills/mindmap/scripts/startup.py develop=5 head=5
+tests/integration/storybook_react/test_send_form_stories.py develop=22 head=22
+tests/integration/storybook_react/test_settings_confirm_stories.py develop=1 head=1
+tests/unit/scripts/conftest.py develop=0 head=0
+tests/unit/scripts/test_builder.py develop=12 head=12
+tests/unit/scripts/test_mdmark_ref.py develop=1 head=0
+tests/unit/scripts/test_serve.py develop=56 head=56
+tests/unit/scripts/test_startup.py develop=27 head=27
+## npm run lint
+exit=0
+## npm run typecheck
+exit=0
