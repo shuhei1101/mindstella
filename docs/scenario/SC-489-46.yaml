@@ -495,7 +495,7 @@ scenarios:
         U->>P: 詳細パネルの左端を左へドラッグする
         P-->>U: 詳細パネルが広がり、本文の寄せも広がった幅に合わせて変わる
         U->>P: 区切りにフォーカスして End を押す
-        P-->>U: 表示の幅の 4/5 まで広がった詳細パネル
+        P-->>U: 上限の幅まで広がった詳細パネル
         U->>P: 詳細パネルを閉じ、資料の画面で A-1 を押す
         P-->>U: 広げた幅の A-1 の詳細パネル
         U->>P: 同じタブでページを再読み込みし、A-1 を開く
@@ -507,7 +507,7 @@ scenarios:
       - 詳細パネルの左端の区切りの `aria-valuenow` が、ドラッグした後の幅を指す
       - 閉じて A-1 を再度開いたとき、種類が違っても広げた幅で開く
       - 同じタブで再読み込みした後も、広げた幅で開く
-      - 区切りで End を押すと、詳細パネルの幅が 1536px（表示の幅 1920px の 4/5）になる
+      - 区切りで End を押すと、詳細パネルの幅が上限の幅になり、その幅が 1728px（表示の幅 1920px の 9/10）以上である
     test: test_normal_when_resize_panel
   - name: 正常シナリオ（主題のタグを見分ける）
     setup:
@@ -1577,7 +1577,7 @@ scenarios:
         participant SV as サーバー
         participant PI as project-index
 
-        U->>P: 資料のカードで A-1 を押す
+        U->>P: 「外部」タブのカードで A-1 を押す
         P->>SV: A-1 の本文を取得する
         SV->>PI: ext の develop の文書を取得する
         PI-->>SV: 本文
@@ -1618,7 +1618,7 @@ scenarios:
         participant SV as サーバー
         participant PI as project-index
 
-        U->>P: 資料のカードで A-1 を押す
+        U->>P: 「外部」タブのカードで A-1 を押す
         P->>SV: A-1 の本文を取得する
         SV->>PI: ext の develop の文書を取得する
         PI-->>SV: 文書が無い
@@ -1652,7 +1652,7 @@ scenarios:
         participant SV as サーバー
         participant PI as project-index
 
-        U->>P: 資料のカードで A-1 を押す
+        U->>P: 「外部」タブのカードで A-1 を押す
         P->>SV: A-1 の本文を取得する
         SV-xPI: ext の develop の文書を取得する
         SV-->>P: 配信元につながらない

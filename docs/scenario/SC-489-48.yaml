@@ -264,6 +264,39 @@ scenarios:
       - 確定した後、入力欄が「保存先」で、URL の search params の `q` が「保存先」になり、結果に D-2 がある
       - 変換を使用せずに入れた文字は、今までどおり入れるたびに結果と URL に出る
     test: test_normal_when_ime_composition
+  - name: 正常シナリオ（外部の資料を開く）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に名前「台本 1」の文書 `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: タイトルに「台本」を含むワークスペースの資料 A-1 と、ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 概要で Ctrl+K を押し、「台本」を入れる
+        P-->>U: A-1・A-2 の結果
+        U->>P: A-2 の結果を押す
+        P-->>U: 「外部」タブと A-2 の詳細パネル
+        U->>P: Ctrl+K を押し、「台本」を入れて A-1 の結果を押す
+        P-->>U: 資料のタブと A-1 の詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-2 を押した後、検索が閉じ、「外部」タブと A-2 の詳細パネルが開き、URL の search params が「外部」タブと A-2 を指す
+      - A-1 を押した後、資料のタブと A-1 の詳細パネルが開き、URL の search params が資料のタブと A-1 を指す
+    test: test_normal_when_external_doc_opened
 lead: 利用者が、トップバーの全体の検索で全ての種類の項目を ID・タイトル・本文で探し、結果からその項目のタブと詳細を開き、検索の文字と一致した絞り込みの値の候補から、その画面の絞り込みをオンにする単一ユースケース。
 issue: 5
 primary_actor: 利用者
