@@ -75,8 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T09:51:09.477048+00:00'
   - process: 画面設計
-    status: todo
-    note: SCR-489-34 と外部タブの画面（#869）、SCR-489-28（#886・#898）、SCR-489-2・SCR-489-32（#875）
+    status: done
+    note: SCR-869-1（外部。新規）・SCR-489-34（#869）、SCR-489-28（#886・#898）、SCR-489-2・SCR-489-32（#875）。論点 2 は A で決定
+    updated_by: planner
+    updated_at: '2026-12-18T09:59:29.786385+00:00'
   - process: モジュール構成設計
     status: todo
     note: MOD-713-2・MOD-489-32・MOD-713-3（#875）、MOD-587-1 と serve.py（#874）、MOD-489-51・MOD-489-50（#886・#898）、MOD-489-2・MOD-489-88・MOD-489-120・MOD-853-2・MOD-489-36・MOD-489-35（#869）、MOD-605-1（#904）、MOD-531-4（#883）
