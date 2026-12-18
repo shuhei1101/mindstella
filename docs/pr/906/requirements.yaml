@@ -104,3 +104,6 @@ scope_out:
   - item: frontend/src/app/preview-shell.test.tsx の preview_shell_when_voice_stalled が 5000ms の時間切れになり、全件実行では後ろの 6 件もその状態を引き継いで fail する
     reason: origin/develop（5dbbdbaa）でも同じファイルの単独実行で 5047ms の時間切れになり、この作業 PR の変更によらない（#892 のログでは 1449ms）
     plan: to_file
+  - item: 詳細パネル（SCR-489-32）のストーリーで崩れの検出が出す、関係する項目の省略に全文を表示する手段が無い（clipped-text-without-full-text）ことと、Empty の空の見出し（empty-heading）
+    reason: この作業 PR は detail-panel.tsx の「一覧で場所を表示する」の移り先のみを変え、関係する項目と見出しの描画を変えていない。狭い幅でパネルを画面全体に重ねる fixed-area-height は画面設計の作り
+    plan: to_file
