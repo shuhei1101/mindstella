@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T08:22:38.482382+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     note: SC-489-40・SC-813-1・SC-489-48（#869）、SC-489-28（#886・#898）、SC-587-1（#874）、SC-489-5・SC-489-46（#875）
+    updated_by: planner
+    updated_at: '2026-12-18T08:28:42.238863+00:00'
   - process: モック作成
     status: todo
     note: 外部タブ（#869）と設定の画面の compact_docs の欄（#886）
