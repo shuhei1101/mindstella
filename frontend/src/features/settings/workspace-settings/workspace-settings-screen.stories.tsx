@@ -55,6 +55,14 @@ const respond = ({ session = RUNNING, restart = accepted, records = RECORDS }: R
   );
 };
 
+/** 関連する場所の表の 1 行目のセルに、表示名・URL の入力欄と削除のボタンがある */
+const expectLinkCells = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement);
+  await expect(await canvas.findByLabelText("1 行目の表示名")).toBeVisible();
+  await expect(canvas.getByLabelText("1 行目の URL")).toBeVisible();
+  await expect(canvas.getAllByRole("button", { name: "1 行目を削除" })[0]).toBeVisible();
+};
+
 /** 「アカウント切り替え」を開き、切り替え先のアカウントを入力する */
 const openAndType = async (canvasElement: HTMLElement, account: string) => {
   const canvas = within(canvasElement);
@@ -207,16 +215,23 @@ export const SwitchFailed: Story = {
 /** 長い: 使用中のアカウントと切り替え先の入力に、切れ目の無い長いパスを入れる */
 export const LongText: Story = {
   beforeEach: () => { respond({ session: { ...RUNNING, account: LONG_ACCOUNT, specified_account: LONG_ACCOUNT }, records: recordsWithLinks(3, "長い表示名の関連する場所", [LONG_PATH, "docs/M2.md"]) }); },
-  play: async ({ canvasElement }) => { await openAndType(canvasElement, LONG_ACCOUNT); },
+  play: async ({ canvasElement }) => {
+    await expectLinkCells(canvasElement);
+    await openAndType(canvasElement, LONG_ACCOUNT);
+  },
 };
 
 /** 多い: 関連する場所を 20 件と、圧縮の後に注入する文書を 20 件持つ */
-export const Many: Story = { beforeEach: () => { respond({ records: recordsWithLinks(20, "関連する場所", compactPaths(20)) }); } };
+export const Many: Story = {
+  beforeEach: () => { respond({ records: recordsWithLinks(20, "関連する場所", compactPaths(20)) }); },
+  play: async ({ canvasElement }) => { await expectLinkCells(canvasElement); },
+};
 
 /** 上限を超える: 使用中のアカウントと見つからない理由に、上限より長いパスを入れる */
 export const OverLimit: Story = {
   beforeEach: () => { respond({ session: { ...RUNNING, account: OVER_ACCOUNT }, records: recordsWithLinks(25, "関連する場所", [OVER_PATH, ...compactPaths(24)]), restart: notFound(OVER_ACCOUNT) }); },
   play: async ({ canvasElement }) => {
+    await expectLinkCells(canvasElement);
     const canvas = await openAndType(canvasElement, OVER_ACCOUNT);
     await userEvent.click(canvas.getByRole("button", { name: "再起動" }));
     await canvas.findByRole("alert");

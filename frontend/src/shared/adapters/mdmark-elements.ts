@@ -116,6 +116,8 @@ export type MdmarkTableColumn = {
   title: string;
   /** `false` で並べ替えない */
   sortable?: boolean | undefined;
+  /** 列の幅（`min`・`max` は px）。セルに入力欄やボタンを描く列は、中身が収まる幅を指定する */
+  width?: { mode?: "auto" | "wrap" | "nowrap"; min?: number; max?: number } | undefined;
   /** セルの中身を返却する関数。`cellRenderer` で作る */
   render?: MdmarkCellRender | undefined;
 };

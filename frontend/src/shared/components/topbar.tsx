@@ -585,7 +585,8 @@ const MoreTabs = ({ tabs, current, active, onNavigate }: { tabs: TopbarTab[]; cu
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" withinPortal shadow="lg">
       <Popover.Target>
-        <button type="button" className={classes.tabMore} data-active={active ? "" : undefined} aria-expanded={opened} onClick={() => { setOpened((value) => !value); }}>
+        {/* 開閉と aria-expanded は Popover.Target が持つ */}
+        <button type="button" className={classes.tabMore} data-active={active ? "" : undefined}>
           <Icon name="more" />
           その他
           <VisuallyHidden>{`の画面（${String(tabs.length)} 件）`}</VisuallyHidden>
