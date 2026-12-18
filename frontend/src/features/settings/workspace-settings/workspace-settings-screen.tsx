@@ -55,6 +55,12 @@ type Commit = (key: string, value: unknown) => void;
 /** 削除のボタンの列のキー */
 const REMOVE_COLUMN = "remove";
 
+/** 関連する場所の表の、表示名・URL の列の最小の幅（em）。狭い幅で 2 つの入力欄と操作の列が並んで収まる幅 */
+const LINK_COLUMN_MIN_WIDTH = 7;
+
+/** 関連する場所の表の、操作の列の最小の幅（em）。削除のボタンが収まる幅 */
+const LINK_ACTIONS_MIN_WIDTH = 4;
+
 /** 圧縮の後に注入する文書の表の、パスの列の最小の幅（em）。`docs/` から始まる 1 段のパスの入力欄が収まる幅 */
 const PATH_COLUMN_MIN_WIDTH = 16;
 
@@ -79,8 +85,8 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
     return host;
   };
   const tableColumns: MdmarkTableColumn[] = [
-    ...columns.map((column) => ({ key: column.key, title: column.title, render: cellRenderer((row) => hostOf(`${row.key}:${column.key}`)) })),
-    { key: REMOVE_COLUMN, title: "操作", sortable: false, render: cellRenderer((row) => hostOf(`${row.key}:${REMOVE_COLUMN}`)) },
+    ...columns.map((column) => ({ key: column.key, title: column.title, width: { min: LINK_COLUMN_MIN_WIDTH }, render: cellRenderer((row) => hostOf(`${row.key}:${column.key}`)) })),
+    { key: REMOVE_COLUMN, title: "操作", sortable: false, width: { mode: "nowrap", min: LINK_ACTIONS_MIN_WIDTH }, render: cellRenderer((row) => hostOf(`${row.key}:${REMOVE_COLUMN}`)) },
   ];
   const tableRows: MdmarkTableRow[] = rows.map((row, at) => ({ key: String(at), values: Object.fromEntries(columns.map((column) => [column.key, row[column.key] ?? ""])) }));
   if (status === "failed") return <p className={classes.text}>mdmark を読み込めないため、関連する場所を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
