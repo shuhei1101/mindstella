@@ -334,7 +334,7 @@ constraints:
   - item: エラーの返却方法
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 書き出し用のビルド
-    constraint: React の画面を JS・CSS を中に持つ 1 枚の HTML にした書き出し用のビルドの出力（プラグインの `preview/export/index.html`。React の画面のソースを変えたときにビルドして commit する）を元にする。元の HTML の Google Fonts の `<link>` を外し、最後の `</body>` の前に、mdmark の CSS（`<style id="mindmap-mdmark-css">`）・JavaScript（`<script type="text/plain" id="mindmap-mdmark">`）・部品（`map.js`・`view.js`・`comments.js` を `<script type="text/plain" id="mindmap-mdmark-{部品}">`）と、marked・mermaid・jsdiff の配布ファイルを中身に持つ `<script>`、記録（`<script type="application/json" id="mindmap-data">`）、ライセンスの表示を差し込む。mdmark は『プレビューの配信』の制約「mdmark の ref の解決」の ref の配布ファイルを取る。画面がこれらを読む振る舞いは『プレビューを開く』の制約「配る書き出しで開く」。元の HTML に `</body>` が無いときは同梱の誤りとしてエラーにする
+    constraint: React の画面を JS・CSS を中に持つ 1 枚の HTML にした書き出し用のビルドの出力（プラグインの `preview/export/index.html`。React の画面のソースを変えたときにビルドして commit する）を元にする。元の HTML の Google Fonts の `<link>` を外し、最後の `</body>` の前に、mdmark の CSS（`<style id="mindmap-mdmark-css">`）・JavaScript（`<script type="text/plain" id="mindmap-mdmark">`）・部品（`map.js`・`view.js`・`comments.js` を `<script type="text/plain" id="mindmap-mdmark-{部品}">`）と、marked・mermaid・jsdiff の配布ファイルを中身に持つ `<script>`、記録（`<script type="application/json" id="mindmap-data">`）、ライセンスの表示を差し込む。mdmark は『プレビューの配信』の制約「mdmark の ref の解決」の ref の配布ファイルを jsDelivr の npm（`npm/mdmark@{ref}/dist/`）から取る。画面がこれらを読む振る舞いは『プレビューを開く』の制約「配る書き出しで開く」。元の HTML に `</body>` が無いときは同梱の誤りとしてエラーにする
   - item: 埋め込みの安全
     constraint: 埋め込む JSON の `<`・`>`・`&` を、それぞれ JSON の Unicode エスケープ（バックスラッシュに続けて `u003c`・`u003e`・`u0026`）に置き換える。`JSON.parse` で元の文字に戻り、本文に `</script>` があっても要素を閉じさせない。差し込む CSS・JavaScript・ライブラリ・ライセンスの本文が `</style>`・`</script`・`<script` を含むときは、書き出さずにエラーにする（大文字・小文字を区別しない）
   - item: 読み込むファイル
@@ -342,12 +342,12 @@ constraints:
   - item: 閲覧のみ
     constraint: 画面は、サーバーが配るものと同じ React の画面のソースから作る。記録を埋め込みのデータから読み、書き込む操作と書き換えの通知の購読を出さない（『プレビューを開く』の制約「配る書き出しで開く」）
   - item: 通信
-    constraint: ツールは、描画のライブラリの配布ファイルの URL（プラグインの `preview/libraries.json` の URL。『プレビューを開く』の制約「描画のライブラリ」と同じ）と、『プレビューの配信』の制約「mdmark の ref の解決」の ref の mdmark の配布ファイル（`dist/index.css`・`dist/index.js`・部品）の URL と、ライブラリのライセンスの本文の URL（同じバージョン。mdmark は `dist/THIRD_PARTY_LICENSES.txt`。mdmark の MIT の本文はプラグインの `preview/licenses/mdmark-LICENSE.txt` から読む）を取るときと、その ref を解決するために GitHub の API へ問い合わせるときだけ通信する。mdmark 以外の取った配布ファイルは `preview/libraries.json` の `integrity`（sha384）と突き合わせ、合わなければ書き出さない。mdmark は突き合わせない。書き出した HTML は通信しない。ただし、HTML の本文が外の画像・CSS を指すときは、描くときにブラウザがその URL を読みに行き、ネットにつながらない端末では読めないまま描く（ツールは本文の中身を書き換えない）
+    constraint: ツールは、描画のライブラリの配布ファイルの URL（プラグインの `preview/libraries.json` の URL。『プレビューを開く』の制約「描画のライブラリ」と同じ）と、『プレビューの配信』の制約「mdmark の ref の解決」の ref の mdmark の配布ファイル（`dist/index.css`・`dist/index.js`・部品）の URL と、ライブラリのライセンスの本文の URL（同じバージョン。mdmark は `dist/THIRD_PARTY_LICENSES.txt`。mdmark の MIT の本文はプラグインの `preview/licenses/mdmark-LICENSE.txt` から読む）を取るときと、その ref を解決するために npm registry へ問い合わせて jsDelivr に配布物を確かめるときだけ通信する。mdmark 以外の取った配布ファイルは `preview/libraries.json` の `integrity`（sha384）と突き合わせ、合わなければ書き出さない。mdmark は突き合わせない。書き出した HTML は通信しない。ただし、HTML の本文が外の画像・CSS を指すときは、描くときにブラウザがその URL を読みに行き、ネットにつながらない端末では読めないまま描く（ツールは本文の中身を書き換えない）
   - item: 待ちの上限
     constraint: 1 回の要求で、接続と 1 回の読み取りをそれぞれ 30 秒まで待つ。届かなければ制約「取り直し」に従い、上限まで届かなければ `DownloadFailedError` で終える
     notes: jsDelivr から描画のライブラリの配布ファイル（最大 5.5MB）とライセンスの本文を取る時間の実測は 1 件あたり最大 0.65 秒（2026-10-03、手元の回線。mdmark の JavaScript・CSS・`THIRD_PARTY_LICENSES.txt` は 2026-10-25 に最大 0.05 秒）。待ちは読み取り 1 回ごとに効くので、遅い回線で全体が長くなっても途切れない限り止めない
   - item: 取り直し
-    constraint: 配布ファイル・ライセンスの本文の 1 つの URL について、届かない・待ちの上限を超えた・HTTP 403・408・429・5xx が返ったときだけ、間を空けて同じ URL を取り直す。要求の回数と間隔は非機能要件『配る書き出しの取り直し』の値にする。それ以外の 4xx（404 など）と `integrity` の不一致は取り直さずに `DownloadFailedError` で終える。GitHub の API への ref の問い合わせは取り直さない。エラーの本文には最後の要求の理由を出す
+    constraint: 配布ファイル・ライセンスの本文の 1 つの URL について、届かない・待ちの上限を超えた・HTTP 403・408・429・5xx が返ったときだけ、間を空けて同じ URL を取り直す。要求の回数と間隔は非機能要件『配る書き出しの取り直し』の値にする。それ以外の 4xx（404 など）と `integrity` の不一致は取り直さずに `DownloadFailedError` で終える。npm registry への ref の問い合わせは取り直さない。エラーの本文には最後の要求の理由を出す
     notes: jsDelivr は一時的に 403 を返し、間を置くと同じ URL が取れる（#672）。取り直すのはこの層だけで、利用者が `export` を再呼び出しすれば始めから取り直す
   - item: 埋め込んだファイル
     constraint: 資料の本文（Markdown）の画像の記法が `../files/{名前}` で指すファイルを集め、拡張子（大文字・小文字を区別しない）で分ける。`png`・`jpg`・`jpeg`・`gif`・`webp`・`svg` は画像として中身を `data:` URL（MIME は拡張子から決める）にして本文の参照を置き換える。それ以外は動画・音声として `out` と同じフォルダの `{out の拡張子を除いた名前}_files/{名前}` へコピーし、本文の参照を `./{out の拡張子を除いた名前}_files/{名前}` に置き換える。パスの解き方とファイルのフォルダの外を指すときの扱いは『ワークスペースのファイルの配信』と同じ。本文を HTML で持つ資料は置き換えない。ワークスペースの本文のファイルは書き換えず、埋め込みの記録だけを置き換える

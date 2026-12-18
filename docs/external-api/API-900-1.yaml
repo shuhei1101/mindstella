@@ -1,0 +1,36 @@
+title: npm registry
+lead: npm のパッケージのメタデータ（dist-tag・公開済みのバージョン）を返す npm の公開レジストリの API。
+version:
+  api_version: 'npm registry の公開 API（install 用の短いメタデータ。`Accept: application/vnd.npm.install-v1+json` のヘッダーで指定する）'
+  checked_on: '2026-12-18'
+auth:
+  method: なし（公開のパッケージを認証なしで読み取る）
+rate_limits:
+  - target: 接続元
+    limit: 公開されていない
+    notes: 上限を超えると 429 を返す
+endpoints:
+  - name: GET /{package}
+    method: GET
+    path: /{package}
+    summary: '`Accept: application/vnd.npm.install-v1+json` で、パッケージの `dist-tags`（`develop`・`latest` など）と公開済みのバージョンの一覧を JSON で返す'
+    status_codes:
+      - code: '200'
+        condition: 本文が JSON で、`dist-tags` に dist-tag ごとの完全なバージョンがある
+      - code: '404'
+        condition: パッケージが公開されていない
+      - code: '429'
+        condition: 要求が多すぎる
+used_in:
+  - plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+  - .storybook-react/mdmark-ref.js
+verification:
+  state: 未確認
+  detail: 'mdmark のパッケージは shuhei1101/mdmark#950 で公開する前のため、`GET /mdmark` は確認していない（#902 で確認する）。2026-12-18 に公開済みの `marked` で `GET /marked` を `Accept: application/vnd.npm.install-v1+json` で 1,000 回呼び、全て 200 で `dist-tags` を持ち、接続の p99.9 が 0.056 秒、読み取りの p99.9 が 0.091 秒であることを確認した'
+base_urls:
+  - env: 全て
+    url: https://registry.npmjs.org
+official_url: https://www.npmjs.com/
+docs_url: https://github.com/npm/registry/blob/main/docs/responses/package-metadata.md
+visibility: internal
+id: API-900-1
