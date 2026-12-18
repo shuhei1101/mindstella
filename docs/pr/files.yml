@@ -5183,3 +5183,21 @@ files:
   tags:
   - topic:pr
   - pr:914
+- path: 914/要件.mark.md
+  name: 'PR #914 要件'
+  description: 'PR #914「mdmark_ref.py・test_preview_serve.py の basedpyright 型違反を解消し、preview-shell 単体テストの時間切れと偽タイマーの引き継ぎを修正する」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:914
+- path: 914/プレビュー.mark.md
+  name: 'PR #914 プレビューの計画書'
+  description: 'PR #914「mdmark_ref.py・test_preview_serve.py の basedpyright 型違反を解消し、preview-shell 単体テストの時間切れと偽タイマーの引き継ぎを修正する」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:914
+- path: 914/サーバー.mark.md
+  name: 'PR #914 サーバーの計画書'
+  description: 'PR #914「mdmark_ref.py・test_preview_serve.py の basedpyright 型違反を解消し、preview-shell 単体テストの時間切れと偽タイマーの引き継ぎを修正する」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:914
