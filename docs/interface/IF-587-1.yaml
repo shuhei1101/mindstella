@@ -149,7 +149,7 @@ flows:
     expected:
       - 1 回目はステータスが 200 で、`ETag` と `Last-Modified` を持つ
       - '`If-None-Match` が今の `ETag` と合う要求はステータスが 304 で、本文が空、`ETag` が 1 回目と同じ'
-      - '`If-None-Match` を持たず `If-Modified-Since` が今の `Last-Modified` と合う要求もステータスが 304'
+      - '`If-None-Match` を持たず `If-Modified-Since` が今の `Last-Modified`（更新日時の秒の切り捨て）以後の日時の要求もステータスが 304'
       - '`If-None-Match` と `If-Modified-Since` の両方を持ち、`If-None-Match` が合わない要求は 200（`If-None-Match` を優先する）'
       - 上書きした後に前の `ETag` を付けた要求はステータスが 200 で、`ETag` が前と違い、本文が上書きした後の中身
     test: test_normal_when_conditional
@@ -198,6 +198,8 @@ flows:
         IF-->>クライアント: 200、ETag（本文なし）
         クライアント->>IF: GET clip.mp4?v={ETag}
         IF-->>クライアント: 200、長期のキャッシュ
+        クライアント->>IF: GET clip.mp4?v={ETag}（If-None-Match: その ETag）
+        IF-->>クライアント: 304、長期のキャッシュ
         クライアント->>IF: GET clip.mp4?v="old"
         IF-->>クライアント: 200、no-cache
       ```
@@ -206,6 +208,7 @@ flows:
       - '`?v=` が今の `ETag` と合う `GET` は `Cache-Control` が `public, max-age=31536000, immutable`'
       - '`?v=` が今の `ETag` と合わない `GET` と、`?v=` を持たない `GET` は `Cache-Control` が `no-cache`'
       - どの `GET` も本文がファイルの中身と同じ（`?v=` は返すファイルを変えない）
+      - '`?v=` が今の `ETag` と合う要求に `If-None-Match` を付けると、304 が `Cache-Control: public, max-age=31536000, immutable` を持つ'
     test: test_normal_when_version_query
 idempotent: true
 side_effects: なし（読むだけ）
@@ -251,7 +254,7 @@ request:
     default: なし
     location: header
     description: 前の応答の `Last-Modified`
-    constraints: '`If-None-Match` が無い場合のみ比べ、今の `Last-Modified` と合えば 304 を返す'
+    constraints: '`If-None-Match` が無い場合のみ比べ、ファイルの更新日時を秒に切り捨てた値が指定の日時以前なら 304 を返す（RFC 9110 13.1.3）。日付として読めない値は無いものとして扱う'
   - name: If-Range
     type: str
     required: false
@@ -274,7 +277,7 @@ response:
     description: 206 のとき `bytes {始め}-{終わり}/{大きさ}`、416 のとき `bytes */{大きさ}`
   - name: Cache-Control
     type: str
-    description: '`?v=` が今の `ETag` と合う要求は `public, max-age=31536000, immutable`。`?v=` が無い・合わない要求と 304・404・416 は `no-cache`（差し替えたファイルを古いまま見せない）'
+    description: '`?v=` が今の `ETag` と合う要求は `public, max-age=31536000, immutable`。`?v=` が無い・合わない要求と 404・416 は `no-cache`（差し替えたファイルを古いまま見せない）。304 は同じ要求への 200 と同じ値（RFC 9110 15.4.5）'
   - name: X-Content-Type-Options
     type: str
     description: '`nosniff`'
@@ -301,7 +304,7 @@ status_codes:
     condition: '`Range` の始めがファイルの大きさ以上'
   - code: '304'
     condition: '`If-None-Match`（無ければ `If-Modified-Since`）が今のファイルと合う'
-    notes: 本文は返さない。`ETag`・`Last-Modified`・`Cache-Control` を付ける
+    notes: 本文は返さない。`ETag`・`Last-Modified` と、同じ要求への 200 と同じ `Cache-Control`（`?v=` が今の `ETag` と合えば長期のキャッシュ、それ以外は `no-cache`）を付ける
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、ワークスペースの絶対パスを含めない
 constraints:
   - item: 待ち受け

@@ -552,7 +552,8 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
     const bar = barRef.current;
     const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
     if (bar === null || bar === undefined || tab === null || tab === undefined) return;
-    const left = tab.offsetLeft - bar.offsetLeft;
+    // バーは position: relative のため、タブの offsetLeft はバーの左端からの位置
+    const left = tab.offsetLeft;
     const right = left + tab.offsetWidth;
     if (left < bar.scrollLeft) bar.scrollLeft = left;
     else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
