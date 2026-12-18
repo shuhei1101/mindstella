@@ -1,0 +1,1 @@
+# PoC: mdmark の配布物を jsDelivr の上限に掛からない取得元から読み込む
