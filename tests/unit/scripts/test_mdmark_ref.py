@@ -27,7 +27,9 @@ VERSION_A = "0.15.0-develop.f303255"
 VERSION_B = "0.15.0-develop.a1b2c3d"
 
 # 偽の npm registry が返却する mdmark のメタデータ
-DIST_TAGS_BODY = b'{"name": "mdmark", "dist-tags": {"develop": "0.15.0-develop.f303255", "latest": "0.15.0"}}'
+DIST_TAGS_BODY = (
+    b'{"name": "mdmark", "dist-tags": {"develop": "0.15.0-develop.f303255", "latest": "0.15.0"}}'
+)
 
 
 @dataclass
@@ -174,7 +176,11 @@ def test_resolve_latest_held() -> None:
     ("results", "warmup_times", "fail_time", "expected"),
     [
         pytest.param(
-            [RefLookupError("届かない", retry_at=None)], [], 1000.0, "develop", id="no_previous_version"
+            [RefLookupError("届かない", retry_at=None)],
+            [],
+            1000.0,
+            "develop",
+            id="no_previous_version",
         ),
         pytest.param(
             [VERSION_A, RefLookupError("届かない", retry_at=None)],
@@ -236,7 +242,9 @@ def test_resolve_retry_at() -> None:
     ("results", "warmup_times", "fail_time", "expected"),
     [
         pytest.param([VERSION_B], [], 1000.0, "develop", id="no_previous_version"),
-        pytest.param([VERSION_A, VERSION_B], [1000.0], 1150.0, VERSION_A, id="previous_version_expired"),
+        pytest.param(
+            [VERSION_A, VERSION_B], [1000.0], 1150.0, VERSION_A, id="previous_version_expired"
+        ),
     ],
 )
 def test_resolve_dist_not_served(
@@ -303,7 +311,9 @@ def test_fetch_develop_version_rate_limited(
     """429 と Retry-After は retry_at を持つ例外にする（異常系）。"""
     # 準備
     start_fake_server(FakeResponse(429, b"", {"Retry-After": "60"}))
-    monkeypatch.setattr(mdmark_ref.time, "time", fake_like(mdmark_ref.time.time)(lambda: 1_700_000_000.0))
+    monkeypatch.setattr(
+        mdmark_ref.time, "time", fake_like(mdmark_ref.time.time)(lambda: 1_700_000_000.0)
+    )
     # 実行・検証
     with pytest.raises(
         RefLookupError, match="mdmark の develop のバージョンを問い合わせられません"
@@ -318,11 +328,15 @@ def test_fetch_develop_version_rate_limited(
         pytest.param(FakeResponse(500, b"error"), id="server_error"),
         pytest.param(FakeResponse(404, b'{"error": "Not found"}'), id="not_found"),
         pytest.param(FakeResponse(200, b"develop"), id="not_json"),
-        pytest.param(FakeResponse(200, b'{"dist-tags": {"latest": "0.15.0"}}'), id="no_develop_tag"),
+        pytest.param(
+            FakeResponse(200, b'{"dist-tags": {"latest": "0.15.0"}}'), id="no_develop_tag"
+        ),
         pytest.param(FakeResponse(200, b'{"dist-tags": {"develop": "develop"}}'), id="not_version"),
     ],
 )
-def test_fetch_develop_version_invalid(start_fake_server: StartFakeServer, response: FakeResponse) -> None:
+def test_fetch_develop_version_invalid(
+    start_fake_server: StartFakeServer, response: FakeResponse
+) -> None:
     """500・404・JSON でない本文・dist-tags.develop が無いか形式に合わない本文は retry_at の無い例外にする（異常系）。"""
     # 準備
     start_fake_server(response)

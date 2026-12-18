@@ -1084,10 +1084,14 @@ def test_resume_serving(
 
 
 # 配信を再開できない場合を作る関数の引数（一時フォルダ・monkeypatch・ワークスペースのフォルダ・空きポート）
-type ResumeCase = Callable[[Path, pytest.MonkeyPatch, Path, int], tuple[FakeContext, serve.PreviewRegistry]]
+type ResumeCase = Callable[
+    [Path, pytest.MonkeyPatch, Path, int], tuple[FakeContext, serve.PreviewRegistry]
+]
 
 
-def _resume_not_in_ids(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int) -> tuple[FakeContext, serve.PreviewRegistry]:
+def _resume_not_in_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
     """ID の一覧に無いワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [WORKSPACE_A])
@@ -1096,7 +1100,9 @@ def _resume_not_in_ids(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: 
     return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
 
 
-def _resume_no_source_row(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int) -> tuple[FakeContext, serve.PreviewRegistry]:
+def _resume_no_source_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
     """配信元の行が無いワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
@@ -1105,7 +1111,9 @@ def _resume_no_source_row(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folde
     return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
 
 
-def _resume_no_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int) -> tuple[FakeContext, serve.PreviewRegistry]:
+def _resume_no_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
     """配信元の行を残したままフォルダを削除したワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
@@ -1115,7 +1123,9 @@ def _resume_no_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: P
     return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
 
 
-def _resume_id_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int) -> tuple[FakeContext, serve.PreviewRegistry]:
+def _resume_id_mismatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
     """記録の ID を別の ID で置き換えたワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
@@ -1126,7 +1136,9 @@ def _resume_id_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder:
     return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
 
 
-def _resume_project_index_down(tmp_path: Path, _monkeypatch: pytest.MonkeyPatch, folder: Path, free_port: int) -> tuple[FakeContext, serve.PreviewRegistry]:
+def _resume_project_index_down(
+    tmp_path: Path, _monkeypatch: pytest.MonkeyPatch, folder: Path, free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
     """project-index に問い合わせられない文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
@@ -1134,7 +1146,9 @@ def _resume_project_index_down(tmp_path: Path, _monkeypatch: pytest.MonkeyPatch,
     return FakeContext(state_root=state_root, pi_port=free_port, previews=previews), previews
 
 
-def _resume_migration_failed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int) -> tuple[FakeContext, serve.PreviewRegistry]:
+def _resume_migration_failed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
     """移し替えに失敗しているワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
