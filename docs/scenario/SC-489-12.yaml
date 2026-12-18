@@ -260,7 +260,7 @@ scenarios:
   - name: 正常シナリオ（設定したバージョンの mdmark と map の種類で描く）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを立て、プレビューの URL を取得して実際のブラウザで開く（mdmark は jsDelivr から取る）
+        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを立て、プレビューの URL を取得して実際のブラウザで開く（mdmark は jsDelivr の npm から取る）
       - name: 作成済みのワークスペース
         description: 画面が読み込む mdmark のバージョンと、map の種類 `llm`（札とアイコン）を設定し、本文の Markdown に map の図（種類 `llm` のノード）を 1 つ持つ資料 A-1 を持つ
         notes: バージョンは map を持つタグ
@@ -278,29 +278,37 @@ scenarios:
         P-->>U: map の図を描いた本文
       ```
     expected:
-      - 画面が mdmark を、設定したバージョンのタグの jsDelivr の URL から参照する
+      - 画面が mdmark を、設定したバージョンのタグから `v` を除いた npm のバージョンの jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{バージョン}`）から参照する
       - A-1 の詳細パネルの本文に map の図が描かれ、ノードが種類 `llm` の札とアイコンを持つ
       - どの画面にも、読めなかったライブラリの知らせが出ない
     test: test_normal_when_mdmark_version_and_map_kinds_set
   - name: 正常シナリオ（mdmark のバージョンを設定しない）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを立て、プレビューの URL を取得して実際のブラウザで開く
+        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを立て、プレビューの URL を取得して実際のブラウザで開く。npm registry と jsDelivr の npm は、mdmark の配布物を配る偽のサーバーにする
       - name: 作成済みのワークスペース
         description: '`config.yaml` が mdmark の設定を持たず、検討事項 D-1 を持つ'
+      - name: npm registry
+        description: mdmark の `dist-tags.develop` が完全なバージョン（例 `0.15.0-develop.f303255`）を指す
     flow: |-
       ```mermaid
       sequenceDiagram
         actor U as 利用者
         participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant NPM as npm registry
         participant CDN as jsDelivr
 
         U->>P: プレビューの URL を開く
-        P->>CDN: mdmark の develop の最新を読む
+        P->>SV: 記録を読む
+        SV->>NPM: mdmark の dist-tags.develop
+        NPM-->>SV: 完全なバージョン
+        SV-->>P: 記録と mdmark の完全なバージョン
+        P->>CDN: そのバージョンの mdmark を読む
         P-->>U: 概要
       ```
     expected:
-      - 画面が mdmark を、jsDelivr の `gh/shuhei1101/mdmark@develop` の URL から参照する
+      - 画面が mdmark を、`dist-tags.develop` が指す完全なバージョンの jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{完全なバージョン}`）から参照し、`@develop` などの別名の URL を参照しない
       - 開いた画面に D-1 がある
       - どの画面にも、読めなかったライブラリの知らせが出ない
     test: test_normal_when_mdmark_version_unset
@@ -510,6 +518,86 @@ scenarios:
       - ページを再読み込みせずに、検討事項の表に D-2 が出る
       - 書き換えの通知への接続が 1 本だけ開いている
     test: test_normal_when_refreshed_while_connected
+  - name: 正常シナリオ（常駐サーバーが起動し直した後も同じ URL で開ける）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーを起動し、MCP のクライアントでプレビューの URL を取得した後、常駐サーバーを止め、project-index を問い合わせに応答しない状態にして同じポートで起動し直し（起動時の配り始めが飛ぶ）、起動した後に project-index を応答する状態に戻す。起動し直した後はプレビューの URL を取得せず、前に取得した URL を実際のブラウザで開く
+      - name: 作成済みのワークスペース
+        description: 検討事項 D-1 を持ち、project-index の配信元に登録済み
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as MindStella のセッション
+        participant SV as 常駐サーバー
+        participant P as プレビュー（ブラウザ）
+
+        CC->>SV: プレビューの URL
+        SV-->>CC: 常駐サーバーのポートの画面の URL
+        Note over SV: 常駐サーバーを起動し直す（起動時に project-index へ問い合わせられず、配っているワークスペースの一覧は空のまま）
+        U->>P: 前に示された URL を開く
+        P->>SV: 画面を読む
+        SV->>SV: ワークスペースの ID から配信元の行のフォルダを特定し、配信を再開する
+        SV-->>P: 画面
+        P->>SV: 記録を読む
+        P-->>U: 概要
+      ```
+    expected:
+      - 起動し直した後に前の URL を開くと、404 ではなく画面が返り、D-1 がある
+      - 配信を再開した後にプレビューの URL を取得すると、起動し直す前と同じ URL が返る
+      - 配信を再開したワークスペースの記録を書き換えると、開いている画面が再読み込みの操作なしで再描画される
+  - name: 異常シナリオ（起動し直した後に、配信を再開できないワークスペースの URL を開く）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーを起動し、MCP のクライアントで 3 つのワークスペースのプレビューの URL を取得した後、常駐サーバーを止め、project-index を問い合わせに応答しない状態にして同じポートで起動し直し（起動時の配り始めが飛ぶ）、起動した後に project-index を応答する状態に戻す。前に取得した URL を実際のブラウザで開く
+      - name: フォルダの無いワークスペース
+        description: 起動し直す前に、配信元の行を残したままフォルダを削除した
+      - name: 配信元の行の無いワークスペース
+        description: 起動し直す前に、project-index の配信元の行を削除した
+      - name: 記録の ID が違うワークスペース
+        description: 起動し直す前に、配信元の行が指すフォルダの記録（`.mindstella/config.yaml`）を、別の ID のワークスペースの記録で置き換えた
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant P as プレビュー（ブラウザ）
+
+        Note over SV: 常駐サーバーを起動し直す（起動時に project-index へ問い合わせられず、配っているワークスペースの一覧は空のまま）
+        U->>P: 前に示された URL を開く
+        P->>SV: 画面を読む
+        SV->>SV: 配信元の行・フォルダの記録と記録の ID を確認し、配信を再開しない
+        SV-->>P: 404「配っていないワークスペースです」
+      ```
+    expected:
+      - 3 つの URL のどれを開いても 404「配っていないワークスペースです」が返り、記録が出ない
+      - 3 つのワークスペースのどれも配っているワークスペースの一覧に入らない
+  - name: 異常シナリオ（npm registry に届かない）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを立て、プレビューの URL を取得して実際のブラウザで開く。npm registry は接続を受け付けず、jsDelivr の npm は mdmark の配布物を配る偽のサーバーにする
+      - name: 作成済みのワークスペース
+        description: '`config.yaml` が mdmark の設定を持たず、検討事項 D-1 を持つ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant NPM as npm registry
+        participant CDN as jsDelivr
+
+        U->>P: プレビューの URL を開く
+        P->>SV: 記録を読む
+        SV->>NPM: mdmark の dist-tags.develop
+        NPM--xSV: 届かない
+        SV-->>P: 記録と mdmark の ref（develop）
+        P->>CDN: mdmark の develop を読む
+        P-->>U: 概要
+      ```
+    expected:
+      - 画面が mdmark を jsDelivr の npm の `npm/@shuhei_nishikawa/mdmark@develop` の URL から参照し、開いた画面に D-1 がある
+      - どの画面にも、読めなかったライブラリの知らせが出ない
 lead: 'MindStella のセッションが、サーバーが配るプレビューの URL を示し、利用者がブラウザで開いて、記録を書き換えるたびに画面が再描画される単一ユースケース。記録を修正したときは、そのまとまりの差分を開くリンクを示す。'
 issue: 4
 primary_actor: 利用者
@@ -517,7 +605,7 @@ trigger: 利用者が記録を見たいと言う
 preconditions:
   - ワークスペースが作成済みである
   - mindstella の MCP のツールが使える
-success_guarantee: '応答にサーバーが配るプレビューの URL があり、開くと今の記録が出る。Claude Code を閉じても、常駐サーバーが止まるまで配信は続く。ワークスペースの YAML を書き換えると、開いている画面が再読み込みの操作なしで再描画される。入力欄にカーソルがある間と、音声入力の録音を始めてから文字起こしの結果が入るまでの間は再描画せずに「更新があります」を出し、カーソルが入力欄から離れ、音声入力もしていないときに 1 回だけ再描画する。トップバーの更新のボタンを押すと、接続中でもつながらない間でも、書き換えの通知へ接続し直して最新の記録を読み込み直し、開いている項目・絞り込み・入力中のコメントを保つ。接続が閉じたまま画面がもう一度表示されたときは、同じように自動で接続し直す。記録を修正したときは、応答にそのまとまりの差分を開くリンクがあり、開くとそのまとまりの差分の表示で開く。記録の本文とワークスペースの中のスレッドに変更したまとまりを書くときは、ホストとポートを含まないリンクで書き、常駐サーバーのポートが変わっても押すとそのまとまりの差分の表示に切り替わる。'
+success_guarantee: '応答にサーバーが配るプレビューの URL があり、開くと今の記録が出る。Claude Code を閉じても、常駐サーバーが止まるまで配信は続く。常駐サーバーが起動し直した後も、前に示した URL を開くと配信を再開して開ける（クローズ済みのワークスペースも起動し直す前と同じく開ける。削除済み・フォルダか記録が無い・記録の ID が違うワークスペースは開けない）。ワークスペースの YAML を書き換えると、開いている画面が再読み込みの操作なしで再描画される。入力欄にカーソルがある間と、音声入力の録音を始めてから文字起こしの結果が入るまでの間は再描画せずに「更新があります」を出し、カーソルが入力欄から離れ、音声入力もしていないときに 1 回だけ再描画する。トップバーの更新のボタンを押すと、接続中でもつながらない間でも、書き換えの通知へ接続し直して最新の記録を読み込み直し、開いている項目・絞り込み・入力中のコメントを保つ。接続が閉じたまま画面がもう一度表示されたときは、同じように自動で接続し直す。記録を修正したときは、応答にそのまとまりの差分を開くリンクがあり、開くとそのまとまりの差分の表示で開く。記録の本文とワークスペースの中のスレッドに変更したまとまりを書くときは、ホストとポートを含まないリンクで書き、常駐サーバーのポートが変わっても押すとそのまとまりの差分の表示に切り替わる。'
 frequency: 話し合いの中で数回
 priority: 中
 notes:

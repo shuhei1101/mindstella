@@ -2,11 +2,11 @@ id: LIB-489-13
 title: "mdmark"
 kind: "CDN の JS"
 version:
-  current: latest（ワークスペースの設定の `mdmark.version`。既定は develop の先頭の commit）
+  current: latest（ワークスペースの設定の `mdmark.version`。既定は npm の `dist-tags.develop` が指す完全なバージョン）
   latest: v0.15.0
   checked_on: '2026-12-12'
-  source: https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@{develop の先頭の commit の SHA}/dist/index.js
-  pinning: ワークスペースの設定の `mdmark.version`（`latest` かタグ）で jsDelivr の GitHub の URL（`gh/shuhei1101/mdmark@{ref}/dist/`。`latest` は常駐サーバーが GitHub に問い合わせた develop の先頭の commit の SHA のうち、jsDelivr が配ることを確認できたもの。問い合わせられないとき・jsDelivr が配らないときは、前に確認できた SHA か `develop`）を決めて読む。`integrity` は付けない（既定の `latest` は中身が変わるため。タグのときも付けない）。CSS は `crossorigin="anonymous"` の link 要素、JavaScript は `import()` で読む
+  source: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{dist-tags.develop が指す完全なバージョン}/dist/index.js
+  pinning: ワークスペースの設定の `mdmark.version`（`latest` かタグ）で jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`。タグは `v` を除いたバージョン。`latest` は常駐サーバーが npm registry に問い合わせた `dist-tags.develop` の完全なバージョンのうち、jsDelivr が配ることを確認できたもの。問い合わせられないとき・jsDelivr が配らないときは、前に確認できたバージョンか `develop`）を決めて読む。`integrity` は付けない（既定の `latest` は中身が変わるため。タグのときも付けない）。CSS は `crossorigin="anonymous"` の link 要素、JavaScript は `import()` で読む。配布物は mdmark が配布物のみを npm のパッケージ `@shuhei_nishikawa/mdmark` として公開したもの（shuhei1101/mdmark#950）で、jsDelivr の gh はリポジトリの大きさが 50 MB の上限を超えて 403 を返すため使用しない
 catalogs:
   - name: API
     version: v0.8.0
@@ -88,7 +88,7 @@ catalogs:
         description: 描いたブロックは `data-source-line`（0 始まりのブロックの開始行）を持つ。フェンスのコード・字下げのコードは `pre` に、図（`mermaid`）と `html` のコードブロックは描かずに `pre` の中の `code.language-{言語}` に原文のまま残す。行全体の `<!-- html -->` 〜 `<!-- /html -->` の範囲は、中の HTML を要素のまま `div.mdmark-html` に描き（`data-source-line` を持たない）、範囲の中の図・チャート・`<mdmark-param>` の部品を動かせる。生の HTML の `onerror` の属性・`script` 要素・`javascript:` のリンクを取り除いて描く。GitHub の Alert は `markdown-alert` の囲みに「補足」「ヒント」「重要」「警告」「注意」の見出しで描く
         params_example: |-
           ```ts
-          import { mount } from "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@{ref}/dist/index.js";
+          import { mount } from "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/index.js";
 
           const handle = mount({ el: root, markdown, config: { features } });
           handle.update({ markdown: next });
@@ -135,7 +135,7 @@ catalogs:
             description: 部品のモジュールを返却する関数
         params_example: |-
           ```ts
-          import { setPartModuleLoader } from "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@{ref}/dist/index.js";
+          import { setPartModuleLoader } from "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist/index.js";
 
           setPartModuleLoader({ name: "map", loader: () => import(mapUrl) });
           ```
@@ -161,11 +161,11 @@ selection:
   decision: 'Issue #339 で、プレビューの描画を mdmark に置き換えると決まっている。重なる機能（用語のツールチップ・コメント・差分・印刷ほか）は設定で止める（PR #342 の要件の案 A）'
 install: |-
   ```html
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@05a79a26b04f557433469db12794a274629f3079/dist/index.css" crossorigin="anonymous">
-  <script type="application/json" id="mindmap-mdmark-config">{"js": "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@05a79a26b04f557433469db12794a274629f3079/dist/index.js", "map": {}}</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.css" crossorigin="anonymous">
+  <script type="application/json" id="mindmap-mdmark-config">{"js": "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js", "map": {}}</script>
   ```
 
-  配信が `latest` を解決した commit の SHA（例は 2026-11-19 の develop）を URL に入れる。プレビューの画面が `import()` で `dist/index.js` を読む。グローバルには入らない
+  配信が `latest` を解決した完全なバージョン（例は 2026-12-18 の develop の配布物のバージョン）を URL に入れる。プレビューの画面が `import()` で `dist/index.js` を読む。グローバルには入らない
 limitations:
   - item: 図
     content: 埋め込んだ HTML の範囲の外の mermaid のコードブロックは描かないため、mermaid で描く。mermaid で描くのは mermaid のコードブロックから作った図の入れ物（`div.mermaid[data-source]`）だけで、mdmark が描いたファイルツリーなど `data-source` を持つほかの要素には触れない

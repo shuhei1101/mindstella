@@ -93,7 +93,7 @@
         ["確かめ（表示する種類を変える）", "今の既定と保存する値を並べる。最初のフォーカスは取り消すに置く。", { from: { shown: without("notes") }, to: { shown: new Set(ALL) } }],
         ["保存している途中", "閉じられないようにし、保存するボタンに待つマーカーを出す。", { from: { shown: new Set(ALL) }, to: { shown: without("logs") }, busy: true }],
         ["保存できなかった（フォルダに書き込めない）", "モーダルの中に理由と修正方法を出し、もう一度保存できる。config.yaml と画面の表示は保存の前のまま。", { from: { shown: new Set(ALL) }, to: { shown: without("logs") }, error: "保存できませんでした。ワークスペースのフォルダに書き込めません（読み取り専用）。フォルダに書き込めるようにしてから、もう一度保存してください。" }],
-        ["保存できなかった（サーバーが止まっている）", "コメントを送信できなかったときと同じ修正方法を出す。", { from: { shown: new Set(ALL) }, to: { shown: without("logs") }, error: "保存できませんでした。サーバーが止まっています。起動スクリプトで再起動し、示された新しい URL で開いてから保存してください。" }],
+        ["保存できなかった（サーバーが止まっている）", "コメントを送信できなかったときと同じ修正方法を出す。", { from: { shown: new Set(ALL) }, to: { shown: without("logs") }, error: "保存できませんでした。サーバーが止まっています。起動スクリプトで再起動し、画面を再読み込みしてから保存してください。" }],
         ["狭い幅（320px）・外した種類が多い", "値は折り返す。", { from: { shown: new Set(ALL) }, to: { shown: new Set(["logs"]) }, narrow: true }],
       ];
       const sec = (h, p, inner) => `<section class="cat-sec"><h2>${h}</h2><p>${p}</p><div class="stage">${inner}</div></section>`;

@@ -197,6 +197,57 @@ flows:
     expected:
       - ステータスが 200 で、画面の HTML が返る
     test: test_normal_when_public_url_host
+  - name: 正常系（起動したときに配れなかったワークスペースの配信を再開する）
+    summary: 起動したときに project-index へ問い合わせられず配り始めなかった ID の一覧のワークスペースを、`/w/{workspace}/` への要求を受けて配り始め、画面を返す
+    setup:
+      - name: Mock
+        description: project-index を偽のサーバーにする。MCP サーバーを立ててワークスペースを作成した後に止め、偽の project-index が端末の設定の問い合わせに 503 を返す間に同じポートで起動し直す。起動した後に偽の project-index を配信元の行を返す状態に戻し、HTTP のクライアントでつなぐ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース A（検討事項 D-1 を持つ）
+        notes: 起動し直す前に `preview_url` が返した URL を控えておき、起動し直した後は `preview_url` を呼ばない
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/
+        participant PI as project-index
+
+        クライアント->>IF: GET /w/{A の ID}/
+        IF->>PI: 端末の設定（配信元の行）
+        PI-->>IF: A の行
+        IF->>IF: 記録の ID を確かめ、移し替え待ちを待って配る前の検査を通して配り始める
+        IF-->>クライアント: 200、index.html
+      ```
+    expected:
+      - 起動し直した直後は `GET /workspaces` の A の `url` が `null` で、`GET /w/{A の ID}/` を受けた後は起動し直す前に控えた URL と同じになる
+      - '`GET /w/{A の ID}/` のステータスが 200 で、続けて `GET /w/{A の ID}/api/records` が 200 で D-1 を持つ'
+      - 同じ ID へ 2 つの要求を同時に送っても、配り始めたときのフックが 1 回だけ呼ばれる
+    test: test_normal_when_serving_resumed
+  - name: 異常系（配信を再開できない・404）
+    summary: ID の一覧にあるが配っていないワークスペースのうち、配信を再開できないものは画面も記録も返さない
+    setup:
+      - name: Mock
+        description: 正常系（起動したときに配れなかったワークスペースの配信を再開する）と同じ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース C・D・E
+        notes: 起動し直す前に、C はフォルダを削除し、D は記録（`.mindstella/config.yaml`）を別の ID の記録で置き換え、E は偽の project-index の配信元の行から除く
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/
+        participant PI as project-index
+
+        クライアント->>IF: GET /w/{C の ID}/
+        IF->>PI: 端末の設定（配信元の行）
+        IF->>IF: フォルダが無い
+        IF-->>クライアント: 404
+      ```
+    expected:
+      - '`GET /w/{C・D・E の ID}/` がどれもステータス 404 で、`Content-Type` が `application/problem+json`、`detail` が「配っていないワークスペースです」'
+      - D の要求に、置き換えた記録のワークスペースの画面も記録も返らない
+      - '`GET /workspaces` の C・D・E の `url` が `null` のままである'
+    test: test_error_when_serving_not_resumable
 lead: '常駐サーバーが、配っているワークスペース（制約「配るワークスペース」）のプレビューの画面（React の画面のビルドの出力の `index.html`）を `/w/{workspace}/` で、出力の静的なファイルを `/w/{workspace}/assets/` の下で返す。`/w/{workspace}`・`/w/{workspace}/mindstella.html`・`/w/{workspace}/spa`（`/w/{workspace}/spa/{path}` を含む）は search を残して `/w/{workspace}/` へ再送信する。記録は画面が『記録の取得』で読む。'
 idempotent: true
 side_effects: なし（読むだけ）
@@ -236,7 +287,7 @@ status_codes:
     condition: '`Host` が制約「接続先の確認」に合わない'
     notes: 本文は返さない
   - code: '404'
-    condition: '`{workspace}` が配っているワークスペースの ID でない（知らない ID・削除したワークスペース）。または `/w/{workspace}/`・`/w/{workspace}/mindstella.html`・`/w/{workspace}/spa`（`/w/{workspace}/spa/{path}` を含む）・`/w/{workspace}/assets/{path}`（出力のフォルダの中のファイル）・`/w/{workspace}/api/records`・`/w/{workspace}/api/events`・`/w/{workspace}/api/comments`（`/w/{workspace}/api/comments/{id}`・`/w/{workspace}/api/comments/send` を含む）・`/w/{workspace}/api/drafts`・`/w/{workspace}/api/config/display`・`/w/{workspace}/api/presets`・`/w/{workspace}/api/config/reload` 以外のパス'
+    condition: '`{workspace}` が配っているワークスペースの ID でなく、制約「配るワークスペース」の配信の再開もできない（知らない ID・削除したワークスペース・フォルダか記録が無い・記録の ID が一致しない）。または `/w/{workspace}/`・`/w/{workspace}/mindstella.html`・`/w/{workspace}/spa`（`/w/{workspace}/spa/{path}` を含む）・`/w/{workspace}/assets/{path}`（出力のフォルダの中のファイル）・`/w/{workspace}/api/records`・`/w/{workspace}/api/events`・`/w/{workspace}/api/comments`（`/w/{workspace}/api/comments/{id}`・`/w/{workspace}/api/comments/send` を含む）・`/w/{workspace}/api/drafts`・`/w/{workspace}/api/config/display`・`/w/{workspace}/api/presets`・`/w/{workspace}/api/config/reload` 以外のパス'
   - code: '500'
     condition: 出力のフォルダに `index.html` が無い（同梱の誤り）
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
@@ -249,16 +300,16 @@ constraints:
   - item: 読み込むファイル
     constraint: 返す HTML は、出力のフォルダの中のファイルと、Google Fonts の文字だけを読む。描画のライブラリは画面が『プレビューを開く』の制約「描画のライブラリ」のとおりに読む
   - item: 通信
-    constraint: 配信は、制約「mdmark の ref の解決」の GitHub の API への問い合わせと jsDelivr への配布物の確認のほかは外へ通信しない
+    constraint: 配信は、制約「mdmark の ref の解決」の npm registry への問い合わせと jsDelivr への配布物の確認のほかは外へ通信しない
   - item: 送信元の確認
     constraint: 書き込むエンドポイントは、`Origin` が付いていれば確かめ、合わなければ 403 を返す（別のサイトのページからの書き込みを防ぐ）。受けるのは `http://127.0.0.1:{常駐サーバーのポート}`・`http://localhost:{常駐サーバーのポート}` と、スキームが `https` か `http` で、ポートを外したホスト名の部分が許可するホスト名のどれかと同じもの。`Origin` が無い要求（HTTP のクライアントからの要求）は通す
   - item: mdmark の ref の解決
-    constraint: 'ワークスペースの設定の `mdmark.version` がタグのときはタグを、`latest` か無いときは mdmark の develop の先頭の commit の SHA（40 文字の 16 進）を mdmark の ref にする。SHA は外部 API『GitHub』で問い合わせ、常駐サーバーの中で 150 秒保持し、保持している間は問い合わせない。1 回の問い合わせは、接続を 11 秒、読み取りを 2 秒まで待ち、再取得しない。問い合わせた SHA が保持している SHA と違うときは、jsDelivr にその SHA の `dist/index.js` を画面と同じ GET に `Range: bytes=0-0` を付けて 1 回要求し（接続を 1 秒、読み取りを 2 秒まで待ち、本文は読まない）、200 か 206 のときだけその SHA を ref にする。200 も 206 でもないとき（新しい commit を jsDelivr がまだ配らず 403 を返す間など）は、問い合わせられないときと同じく扱う。問い合わせられないとき（届かない・200 以外・SHA の形式でない・jsDelivr が配らない）は、前に問い合わせた SHA があればそれを、無ければ `develop` を ref にし、標準エラーに 1 行記録して、問い合わせられなかったことも 150 秒保持する。develop に新しい commit が入った後の最初の 1 回は、画面を返すまでに問い合わせ（最大 13 秒）と確認（最大 3 秒）で最大 16 秒待つ。外部 API『GitHub』が上限を超えた応答を返したときは、その応答が示す時刻まで問い合わせない。問い合わせる基点の URL（既定は `https://api.github.com`）と配布物を確かめる jsDelivr の基点の URL（既定は `https://cdn.jsdelivr.net`）は常駐サーバーの定数に持ち、結合テストは文字起こしのテストと同じく、常駐サーバーを起動するときに `sitecustomize` で定数を差し替えて偽のサーバーへ向ける。『記録の取得』の `mdmark_ref` と『配る書き出し』も、同じ ref を使用する'
-    notes: '150 秒: GitHub の API の認証なしの上限 60 回/時 ÷ 同じ端末で問い合わせる数 2（常駐サーバー・Storybook）× 安全率 0.8 = 24 回/時。接続 11 秒・読み取り 2 秒: 2026-11-19 に認証つきで同じエンドポイントを 1,000 回呼んだ実測（200 が 999 回、30 秒でも接続できなかったのが 1 回）で、接続の p99.9 が 7.10 秒、読み取り（応答の終了まで − 接続）の p99.9 が 1.17 秒。それぞれに余裕 50% を加え、秒に切り上げた。認証のあり・なしで応答の時間は変わらない前提を置く。commit を指す jsDelivr の URL は `cache-control: immutable` で中身が変わらないため、ブラウザ・CDN のキャッシュが更新前の配布物を返さない。jsDelivr の確認: 2026-11-19 に mdmark の develop の先頭の commit（`aadba7dd`。push の約 15 分後）の `dist/index.js` が「Package size exceeded the configured limit of 50 MB」の 403 を返し、約 4 分後には同じ URL が 200 を返した。配らない commit を ref にすると画面が mdmark を読めず本文を描けないため、確かめてから切り替える。403 を見たのは画面と同じ GET なので、確認も GET で行い、`Range: bytes=0-0` で本文を減らす（jsDelivr は 1,000 回のうち 998 回を 200、2 回を 206 で返したため、どちらも配っていると判定する）。jsDelivr の接続 1 秒・読み取り 2 秒: 2026-11-19 に配っている commit（`05a79a26`）の `dist/index.js` を `Range: bytes=0-0` の GET で 1,000 回要求した実測（全て 200 か 206）で、接続の p99.9 が 0.038 秒、読み取り（応答の終了まで − 接続）の p99.9 が 1.30 秒。それぞれに余裕 50% を加え、秒に切り上げた'
+    constraint: 'ワークスペースの設定の `mdmark.version` がタグ（`v{X.Y.Z}`）のときは先頭の `v` を除いた npm のバージョン（`{X.Y.Z}`）を、`latest` か無いときは外部 API『npm registry』の mdmark の `dist-tags.develop` が指す完全なバージョン（例 `0.15.0-develop.f303255`）を mdmark の ref にする。ref は jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`）のバージョンに使用し、dist-tag などの別名を ref にしない（下の問い合わせられないときの `develop` を除く）。完全なバージョンは常駐サーバーの中で 150 秒保持し、保持している間は問い合わせない。1 回の問い合わせは、`GET {npm registry の基点}/@shuhei_nishikawa/mdmark` を `Accept: application/vnd.npm.install-v1+json` で要求し、接続を 1 秒、読み取りを 1 秒まで待ち、再取得しない。問い合わせたバージョンが保持しているバージョンと違うときは、jsDelivr にそのバージョンの `dist/index.js` を画面と同じ GET に `Range: bytes=0-0` を付けて 1 回要求し（接続を 1 秒、読み取りを 2 秒まで待ち、本文は読まない）、200 か 206 のときだけそのバージョンを ref にする。200 も 206 でもないときは、問い合わせられないときと同じく扱う。問い合わせられないとき（届かない・200 以外・`dist-tags.develop` が無い・バージョンの形式でない・jsDelivr が配らない）は、前に問い合わせたバージョンがあればそれを、無ければ `develop` を ref にし、標準エラーに 1 行記録して、問い合わせられなかったことも 150 秒保持する。develop のビルドが新規に公開された後の最初の 1 回は、画面を返すまでに問い合わせ（最大 2 秒）と確認（最大 3 秒）で最大 5 秒待つ。問い合わせる npm registry の基点の URL（既定は `https://registry.npmjs.org`）と配布物を確かめる jsDelivr の基点の URL（既定は `https://cdn.jsdelivr.net`）は常駐サーバーの定数に持ち、結合テストは文字起こしのテストと同じく、常駐サーバーを起動するときに `sitecustomize` で定数を差し替えて偽のサーバーへ向ける。『記録の取得』の `mdmark_ref` と『配る書き出し』も、同じ ref を使用する'
+    notes: 'npm の配布物: jsDelivr の gh は ref のツリー全体の大きさで 50 MB の上限を判定し、mdmark の develop（約 126 MB）は「Package size exceeded the configured limit of 50 MB」の 403 を返すため、配布物のみの npm のパッケージ（上限 150 MB。配布物は約 1.8 MB）から読む（#896、ユーザーの決定）。公開は shuhei1101/mdmark#950 が担い、設定が受け付ける全てのタグを npm のバージョンとして公開する。別名を使用しない理由: jsDelivr は完全なバージョンの URL を不変として扱うが、dist-tag などの別名の URL は最大 7 日キャッシュする（jsDelivr の README の Caching）ため、develop の新規のビルドを遅れずに読む（#591）には完全なバージョンを URL にする。150 秒: npm registry は認証なしの読み取りの上限を公開していないため、GitHub の API に問い合わせていたときの値を保ち、develop の新規のビルドを読むまでの遅れを変えない。接続 1 秒・読み取り 1 秒: 2026-12-18 に registry.npmjs.org の `marked` を `Accept: application/vnd.npm.install-v1+json` で 1,000 回 GET した実測（全て 200）で、接続の p99.9 が 0.056 秒、読み取り（応答の終了まで − 接続）の p99.9 が 0.091 秒。それぞれに余裕 50% を加え、秒に切り上げた。jsDelivr の確認: 公開した直後のバージョンを jsDelivr がまだ配らない間に ref にすると、画面が mdmark を読めず本文を描けないため、確かめてから切り替える。確認は画面と同じ GET で行い、`Range: bytes=0-0` で本文を減らす（200 と 206 のどちらも配っていると判定する）。jsDelivr の接続 1 秒・読み取り 2 秒: 2026-11-19 に配っている commit（`05a79a26`）の `dist/index.js` を `Range: bytes=0-0` の GET で 1,000 回要求した実測（全て 200 か 206）で、接続の p99.9 が 0.038 秒、読み取りの p99.9 が 1.30 秒。それぞれに余裕 50% を加え、秒に切り上げた（同じ CDN のため npm の URL にもこの値を使用する）'
   - item: ワークスペースの区別
     constraint: 画面と画面が呼ぶ全ての経路（この画面・『ワークスペースのファイルの配信』・`/api/*`）は `/w/{workspace}/` を先頭に持ち、`{workspace}`（『プレビューの URL』の制約「画面のパス」）で指したワークスペースだけを読み書きする。別のワークスペースの記録・ファイル・書き換えの通知を返さず、別のワークスペースへ書かない。`/w/` の外は、常駐サーバーの MCP（`/mcp`）と MindStella の API（`/workspaces`・`/_admin`）だけを持ち、画面を返さない
   - item: 配るワークスペース
-    constraint: 常駐サーバーの状態のワークスペースの ID の一覧（ER 図『常駐サーバーの状態』）にあるワークスペース（クローズしたものを含む）を、常駐サーバーが起動したときから配る（隔てた起動では、起動したときに配り始めない。『常駐サーバーの起動時の照合』の制約「隔てた起動」）。起動したときは、配り始める前に『記録の形式の移行』を適用し、移し替えに失敗したワークスペースは配らない（『常駐サーバーの起動時の照合』の制約「ID の一覧のワークスペースの移し替え」）。『ワークスペースの作成』で一覧に加わったワークスペースは作成の時点から配り、『ワークスペースの削除』で一覧から外れたら配るのをやめる。一覧に無いフォルダは、`preview_url` を呼んだときからそのプロセスが終わるまで配る。配り始める前に `config.yaml` をスキーマと突き合わせ（『プレビューの URL』の制約「起動時の検査」と同じ）、合わないワークスペースは配らずに標準エラーへ 1 行記録する（`preview_url` で検査に通った時点から配る）。配り始めたときに起動時のフックを 1 回呼び（『プレビューの URL』の制約「起動時のフック」）、直下の README を画面の URL で書き直す（同じく制約「README の更新」）
+    constraint: 常駐サーバーの状態のワークスペースの ID の一覧（ER 図『常駐サーバーの状態』）にあるワークスペース（クローズしたものを含む）を、常駐サーバーが起動したときから配る（隔てた起動では、起動したときに配り始めない。『常駐サーバーの起動時の照合』の制約「隔てた起動」）。起動したときは、配り始める前に『記録の形式の移行』を適用し、移し替えに失敗したワークスペースは配らない（『常駐サーバーの起動時の照合』の制約「ID の一覧のワークスペースの移し替え」）。『ワークスペースの作成』で一覧に加わったワークスペースは作成の時点から配り、『ワークスペースの削除』で一覧から外れたら配るのをやめる。一覧に無いフォルダは、`preview_url` を呼んだときからそのプロセスが終わるまで配る。配り始める前に `config.yaml` をスキーマと突き合わせ（『プレビューの URL』の制約「起動時の検査」と同じ）、合わないワークスペースは配らずに標準エラーへ 1 行記録する（`preview_url` で検査に通った時点から配る）。配り始めたときに起動時のフックを 1 回呼び（『プレビューの URL』の制約「起動時のフック」）、直下の README を画面の URL で書き直す（同じく制約「README の更新」）。起動したときに配り始められなかった ID の一覧のワークスペース（起動したときに project-index へ問い合わせられなかった・起動したときの配り始めがまだそのワークスペースに届いていない）は、`/w/{workspace}` と `/w/{workspace}/` の下への要求を受けたときに配り始める（配信の再開）。`{workspace}` が ID の一覧にあり、project-index の配信元の行があり、行が指すフォルダの記録の ID が `{workspace}` と一致するときに、その ID の移し替え待ちを待ってから、起動したときと同じく配る前の検査を通して配り始め、そのまま要求に応答する。ID の一覧に無い・配信元の行が無い・フォルダか記録が無い・記録の ID が一致しない・移し替えに失敗した・検査に通らない・project-index へ問い合わせられないときは配らずに 404 を返す。同じ ID への同時の要求では 1 回だけ配り始める。配信の再開でも、配り始めたときのフックと README の書き直しは起動したときと同じく行う
   - item: 出力フォルダの外部にあるファイル
     constraint: '`assets/` の下のパスを解決した後に出力のフォルダの配下にあることを確かめ、外を指すときは 404 を返す'
   - item: 公開 URL のホスト
@@ -266,6 +317,6 @@ constraints:
 refs:
   - IF-489-17#
   - IF-489-70#
-  - API-591-1#
+  - API-900-1#
 test_file: tests/integration/server/test_preview_serve.py
 visibility: internal

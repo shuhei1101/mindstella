@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 import yaml
 from json_values import as_list, as_str, is_dict
+from mdmark_cdn_fixtures import FakeMdmarkCdn
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from server_watchdog import spawn as spawn_watchdog
@@ -487,15 +488,17 @@ class McpServer:
 
 
 @pytest.fixture
-def start_server(tmp_path: Path) -> Iterator[StartServer]:
+def start_server(tmp_path: Path, fake_mdmark_cdn: FakeMdmarkCdn) -> Iterator[StartServer]:
     """常駐サーバーを空きポートで子プロセスとして起動する関数を返却し、テストの後で全て止める。"""
     with unreachable_port() as project_index_port:
         # 子プロセスの入出力を UTF-8 に統一する（既定の文字コードに左右されないため）
+        # mdmark の取得元は偽のサーバーへ向ける（extra_env の PYTHONPATH で別の sitecustomize に差し替えられる）
         base_env = {
             **os.environ,
             "PYTHONUTF8": "1",
             MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
             PROJECT_INDEX_PORT_ENV: project_index_port,
+            **fake_mdmark_cdn.override_env(tmp_path / "mdmark-cdn-hook"),
         }
         started: list[McpServer] = []
 
@@ -525,7 +528,9 @@ def start_server(tmp_path: Path) -> Iterator[StartServer]:
 
 
 @pytest.fixture(scope="module")
-def mcp_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[McpServer]:
+def mcp_server(
+    tmp_path_factory: pytest.TempPathFactory, fake_mdmark_cdn: FakeMdmarkCdn
+) -> Iterator[McpServer]:
     """テストのファイルごとに常駐サーバーを 1 つ起動して返却する（配信ごとの変更の検知が積み上がらないようにする）。"""
     with unreachable_port() as project_index_port:
         server = McpServer(
@@ -537,6 +542,10 @@ def mcp_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[McpServer]:
                 CONFIG_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-config-home")),
                 MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
                 PROJECT_INDEX_PORT_ENV: project_index_port,
+                # mdmark の取得元は偽のサーバーへ向ける
+                **fake_mdmark_cdn.override_env(
+                    tmp_path_factory.mktemp("mcp-server-mdmark-cdn-hook")
+                ),
             },
             cwd=tmp_path_factory.mktemp("mcp-server-cwd"),
         )

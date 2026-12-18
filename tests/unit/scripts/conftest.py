@@ -45,7 +45,7 @@ def isolate_config_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
 
 @pytest.fixture(autouse=True)
 def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
-    """mdmark の latest の解決で GitHub に問い合わせず、問い合わせられないときの ref（develop）にする。
+    """mdmark の latest の解決で npm registry に問い合わせず、問い合わせられないときの ref（develop）にする。
 
     解決器は常駐サーバーに 1 つで問い合わせの結果を保持するため、テストごとに作り直させる。
     """
@@ -57,7 +57,7 @@ def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
     def _unreachable() -> str:
         raise mdmark_ref.RefLookupError("単体テストでは問い合わせない", retry_at=None)
 
-    monkeypatch.setattr(mdmark_ref, "fetch_head_sha", _unreachable)
+    monkeypatch.setattr(mdmark_ref, "fetch_develop_version", _unreachable, raising=False)
     monkeypatch.setattr(mdmark_ref, "_resolver", None)
 
 

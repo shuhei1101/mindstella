@@ -84,7 +84,7 @@ def test_error_offline(open_story: OpenStory) -> None:
     # 検証
     assert page.inner_text(f"{DIALOG} [data-part=error]") == (
         "保存できませんでした。サーバーが止まっています。起動スクリプトで再起動し、"
-        "示された新しい URL で開いてから保存してください。"
+        "画面を再読み込みしてから保存してください。"
     )
 
 

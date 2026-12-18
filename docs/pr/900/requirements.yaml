@@ -1,0 +1,44 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: 常駐サーバーが起動し直した後も、前に示されたプレビューの URL をそのまま開ける。クローズ済み・削除済み・フォルダが無いワークスペースは開けない。画面が mdmark を jsDelivr の容量の上限に掛からず読み込む
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: following
+    detail: 起動し直した後に、配っていたワークスペースを開き直さなくても画面の URL を使用できる前提に追従する
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: following
+    detail: サーバーにつながらない場合の案内が、別の URL で開き直す手順から、起動し直して同じ URL を開き直す手順に変わる
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 「起動スクリプトで再起動して、示された新しい URL で開く」の記述（35・420・898・1095 行）を、起動し直した後も同じ URL で開ける作りに合わせて修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-18T06:03:24.926007+00:00'
+scope_out:
+  - item: 配る書き出しへの highlight.js の埋め込み
+    reason: 要望に含まれない。この作業で決める配布物の取得の仕組みを前提にして着手する
+    plan: '#895'
+  - item: 使用するリポジトリが mdmark を読み込む先を develop からタグへ移す変更（shuhei1101/mdmark#942）
+    reason: mdmark のリポジトリで shuhei1101/mdmark#942 が扱う。この作業では取得元を決める際にその件と整合させるのみ
+    plan: none
+  - item: URL に触れない「サーバーが止まっています。再起動してから…」の文言（スレッドの書き込み・返信の入力・送信）
+    reason: 起動し直した後も内容が成り立ち、修正が要らない
+    plan: none
+  - item: 本物の npm registry・jsDelivr の npm から mdmark を読み込めることの確認と、契約との食い違いの修正
+    reason: mdmark 側の公開（shuhei1101/mdmark#950）が終わった後にのみ確認できる。規約『複数リポジトリのAPI契約』のとおり、本物につなぐ作業を別の Issue にする
+    plan: '#902'
+  - item: 結合テスト test_startup_reconcile.py::test_error_when_ids_unreadable の失敗（常駐サーバーの出力保持の 200 行を、壊れた workspaces.yaml の解析の traceback が押し出し、mindstella.startup.ids_unreadable の行が残らない）
+    reason: develop（5dbbdbaa）でも同じく fail する既存の失敗で、この作業の変更と関係しない
+    plan: '#904'
+  - item: 設定 mdmark.version に mdmark#938 より前のタグ（v0.15.0 以前）を指定すると、画面が mount に渡す引数の構造が合わず本文を描けない
+    reason: '要件の #896 の 3（設定が受け付けるタグは読み込める）から外れるが、取得元に関係なく develop でも起きる既存の事象で、今回の要望（取得元の切り替え）に含まれない。reviewer の対象外の逸脱の報告'
+    plan: '#903'

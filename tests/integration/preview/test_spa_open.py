@@ -648,7 +648,7 @@ def test_error_when_library_unavailable(page: Page, write_preview: WritePreview,
         """mdmark の取得を止める。"""
         route.abort()
 
-    page.route("**/mdmark@*/**", _abort)
+    page.route("**/@shuhei_nishikawa/mdmark@*/**", _abort)
     open_spa(page, url, "?tab=decisions&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     expect(panel).to_contain_text("本文の原文")
@@ -1165,12 +1165,15 @@ LATEST_MDMARK_BODY = BODY_WITH_DIAGRAM + """
 # 読み込めなかったライブラリの通知の文言
 LIBRARY_NOTICE = "読み込めなかったライブラリ"
 
-# mdmark の配布物の JavaScript の URL（jsDelivr の GitHub の URL の ref を取り出す）
-MDMARK_JS_URL = re.compile(r"^https://cdn\.jsdelivr\.net/gh/shuhei1101/mdmark@([^/]+)/dist/index\.js$")
+# mdmark の配布物の JavaScript の URL（jsDelivr の npm の URL のバージョンを取り出す）
+MDMARK_JS_URL = re.compile(r"^https://cdn\.jsdelivr\.net/npm/@shuhei_nishikawa/mdmark@([^/]+)/dist/index\.js$")
+
+# dist-tags.develop が指す完全なバージョン
+DEVELOP_BUILD_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.[0-9a-f]+")
 
 
 def test_normal_when_mdmark_latest(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """mdmark のバージョンを設定しないワークスペースを開くと、develop の先頭の配布物で詳細パネルの本文を描く（正常系）。"""
+    """mdmark のバージョンを設定しないワークスペースを開くと、dist-tags.develop が指す配布物で詳細パネルの本文を描く（正常系）。"""
     # 準備
     url = write_preview(make_item("D-1", title="本文あり", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": LATEST_MDMARK_BODY})
     requested: list[str] = []
@@ -1182,7 +1185,7 @@ def test_normal_when_mdmark_latest(page: Page, write_preview: WritePreview, make
     expect(panel.get_by_role("heading", name="流れ")).to_be_visible(timeout=SPA_RENDER_TIMEOUT_MS)
     # 検証
     mdmark_ref: str = page.evaluate("async () => (await (await fetch('api/records')).json()).mdmark_ref")
-    assert re.fullmatch(r"[0-9a-f]{40}", mdmark_ref), mdmark_ref
+    assert DEVELOP_BUILD_VERSION.fullmatch(mdmark_ref), mdmark_ref
     refs = [match.group(1) for match in map(MDMARK_JS_URL.match, requested) if match is not None]
     assert refs == [mdmark_ref]
     expect(panel.get_by_role("cell", name="行の値")).to_be_visible()
@@ -1194,7 +1197,7 @@ def test_normal_when_mdmark_latest(page: Page, write_preview: WritePreview, make
 def test_normal_when_exported_with_mdmark_latest(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, tmp_path: Path
 ) -> None:
-    """mdmark のバージョンを設定しないワークスペースの配る書き出しを開くと、中に持つ develop の先頭の配布物で本文と map の図を描く（正常系）。"""
+    """mdmark のバージョンを設定しないワークスペースの配る書き出しを開くと、中に持つ dist-tags.develop が指す配布物で本文と map の図を描く（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", status="下書き", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": EXPORT_BODY})
     url = _export_url(call_tool, root, tmp_path / "配る.html")

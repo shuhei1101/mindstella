@@ -3,15 +3,27 @@
 from __future__ import annotations
 
 import re
+import shutil
+import sys
 import textwrap
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from json_values import as_dict, as_str
-from session_fixtures import SessionWorld
-from workspace_fixtures import SERVER_SCRIPT
+import yaml
+from external_access_helpers import read_settled_hook_lines, recording_hook
+from json_values import as_dict, as_dicts, as_list, as_str
+from session_fixtures import SessionWorld, wait_until
+from workspace_fixtures import (
+    KIND_FILES,
+    PORT_ENV,
+    RECORD_DIR,
+    SERVER_SCRIPT,
+    McpServer,
+    write_yaml,
+)
 
 from .fixture_types import MakeItem, MakeWorkspace, StartServer
 from .http_helpers import http_request
@@ -247,3 +259,125 @@ def test_normal_when_public_url_host(
     # 検証
     assert response.status == HTTPStatus.OK
     assert 'id="root"' in response.text
+
+
+# 配信の開始のフックを指定する環境変数
+START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
+
+# 起動したときの配り始めを project-index に問い合わせられずに飛ばしたことを示すイベント名
+SERVE_REGISTERED_SKIPPED_EVENT = "mindstella.startup.serve_registered_skipped"
+
+# 起動したときに project-index が端末の設定の問い合わせへ返却するステータス
+UNAVAILABLE_STATUS = 503
+
+# 配っていないワークスペースの 404 の detail
+NOT_SERVED_DETAIL = "配っていないワークスペースです"
+
+
+def _listed_urls(world: SessionWorld) -> dict[str, object]:
+    """`GET /workspaces` のワークスペースの ID と `url` の対応を返却する。"""
+    status, body = world.api("GET", "/workspaces")
+    assert status == HTTPStatus.OK, body
+    return {as_str(entry["id"]): entry.get("url") for entry in as_dicts(body["workspaces"])}
+
+
+def _restart_while_project_index_down(
+    world: SessionWorld, server: McpServer, extra_env: dict[str, str] | None = None
+) -> McpServer:
+    """project-index が端末の設定の問い合わせに 503 を返却する間に、同じポートで常駐サーバーを起動し直す。
+
+    起動したときの配り始めを飛ばしたことを確かめてから、project-index を配信元の行を返却する状態に戻す。
+    """
+    port = server.port
+    server.stop()
+    world.pi.settings_get_status = UNAVAILABLE_STATUS
+    env = world.server_env(extra_env)
+    env[PORT_ENV] = str(port)
+    restarted = McpServer(python=sys.executable, env=env, cwd=world.root)
+    world.servers.append(restarted)
+    world.port = port
+    wait_until(lambda: SERVE_REGISTERED_SKIPPED_EVENT in restarted.stderr_text())
+    world.pi.settings_get_status = None
+    return restarted
+
+
+def _workspace_folder(world: SessionWorld, workspace_id: str) -> Path:
+    """配信元の行の config からワークスペースのフォルダを返却する。"""
+    config = world.pi.rows[workspace_id]["config"]
+    return Path(str(as_list(config)[0])).parent.parent
+
+
+def test_normal_when_serving_resumed(
+    session_world: SessionWorld, tmp_path: Path, make_item: MakeItem
+) -> None:
+    """起動したときに配れなかった ID の一覧のワークスペースを、`/w/{workspace}/` への要求で配り始めて画面を返却する（正常系）。"""
+    # 準備
+    world = session_world
+    server = world.start()
+    workspace_id = str(world.create_workspace("話し合いA")["id"])
+    write_yaml(
+        _workspace_folder(world, workspace_id) / RECORD_DIR / KIND_FILES["D"],
+        {"items": [make_item("D-1")]},
+    )
+    before_url = _listed_urls(world)[workspace_id]
+    assert isinstance(before_url, str), before_url
+    record = tmp_path / "start-hook.txt"
+    restarted = _restart_while_project_index_down(
+        world, server, {START_HOOK_ENV: recording_hook(record)}
+    )
+    after_restart = _listed_urls(world)[workspace_id]
+    origin = f"http://127.0.0.1:{world.port}"
+    page = f"/w/{quote(workspace_id)}{PAGE_PATH}"
+    # 実行
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _index: http_request(origin, page), range(2)))
+    records = http_request(origin, f"/w/{quote(workspace_id)}/api/records")
+    # 検証
+    assert after_restart is None
+    assert [result.status for result in results] == [HTTPStatus.OK, HTTPStatus.OK], (
+        restarted.stderr_text()
+    )
+    assert all('id="root"' in result.text for result in results)
+    assert _listed_urls(world)[workspace_id] == before_url
+    assert records.status == HTTPStatus.OK
+    assert [item["id"] for item in as_dicts(records.json()["decisions"])] == ["D-1"]
+    assert len(read_settled_hook_lines(record, count=1)) == 1
+
+
+def test_error_when_serving_not_resumable(session_world: SessionWorld) -> None:
+    """ID の一覧にあるが配信を再開できないワークスペース（フォルダが無い・記録の ID が違う・配信元の行が無い）は 404 を返却する（異常系）。"""
+    # 準備
+    world = session_world
+    server = world.start()
+    removed_id, replaced_id, unregistered_id, other_id = (
+        str(world.create_workspace(name)["id"])
+        for name in ("話し合いC", "話し合いD", "話し合いE", "話し合いF")
+    )
+    other_config = _workspace_folder(world, other_id) / ".mindstella" / "config.yaml"
+    replaced_config = _workspace_folder(world, replaced_id) / ".mindstella" / "config.yaml"
+    other_settings = yaml.safe_load(other_config.read_text(encoding="utf-8"))
+    assert as_dict(other_settings)["id"] == other_id
+    shutil.rmtree(_workspace_folder(world, removed_id))
+    replaced_config.write_text(other_config.read_text(encoding="utf-8"), encoding="utf-8")
+    unregistered_row = world.pi.rows.pop(unregistered_id)
+    restarted = _restart_while_project_index_down(world, server)
+    origin = f"http://127.0.0.1:{world.port}"
+    # 実行
+    results = {
+        workspace_id: (
+            http_request(origin, f"/w/{quote(workspace_id)}{PAGE_PATH}"),
+            http_request(origin, f"/w/{quote(workspace_id)}/api/records"),
+        )
+        for workspace_id in (removed_id, replaced_id, unregistered_id)
+    }
+    # 検証
+    for page, records in results.values():
+        for result in (page, records):
+            assert result.status == HTTPStatus.NOT_FOUND, restarted.stderr_text()
+            assert result.headers["content-type"].startswith("application/problem+json")
+            assert as_dict(result.json())["detail"] == NOT_SERVED_DETAIL
+            assert '"decisions"' not in result.text
+    listed = _listed_urls(world)
+    assert [listed.get(workspace_id) for workspace_id in (removed_id, replaced_id)] == [None, None]
+    assert unregistered_id not in listed or listed[unregistered_id] is None
+    assert unregistered_row["id"] == unregistered_id

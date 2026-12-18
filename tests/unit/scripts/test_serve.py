@@ -343,6 +343,61 @@ def test_context_of(
     assert missing is None
 
 
+def test_resume(
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """配信の再開の関数で配り始めたワークスペースの文脈を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    workspace_id = workspace_id_of(root)
+    called: list[str] = []
+
+    def _resumer(requested: str) -> bool:
+        called.append(requested)
+        registry.start(root)
+        return True
+
+    registry.set_resumer(_resumer)
+    # 実行
+    found = registry.resume(workspace_id)
+    # 検証
+    assert found is not None
+    assert found.root == root.resolve()
+    assert called == [workspace_id]
+
+
+def _set_not_resumable(registry: serve.PreviewRegistry) -> None:
+    """偽を返却する配信の再開の関数を渡す。"""
+    registry.set_resumer(lambda _requested: False)
+
+
+def _set_nothing(_registry: serve.PreviewRegistry) -> None:
+    """配信の再開の関数を渡さない。"""
+
+
+@pytest.mark.parametrize(
+    "prepare",
+    [
+        pytest.param(_set_not_resumable, id="not_resumable"),
+        pytest.param(_set_nothing, id="without_resumer"),
+    ],
+)
+def test_resume_not_resumable(
+    registry: serve.PreviewRegistry,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    prepare: Callable[[serve.PreviewRegistry], None],
+) -> None:
+    """再開できない・関数を持たない場合は None を返却する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    prepare(registry)
+    # 実行
+    found = registry.resume(workspace_id_of(root))
+    # 検証
+    assert found is None
+
+
 def test_stop_all(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:

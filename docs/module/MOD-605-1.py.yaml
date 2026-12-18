@@ -669,6 +669,60 @@ functions:
         condition: '`parametrize`: 手順のスクリプトが失敗する記録（`StepFailedError`）/ プラグインより新しいバージョンの記録（`WorkspaceNewerError`）。`notify.notify_migration_failed` を引数を記録する関数に差し替える'
         mock: '`notify.notify_migration_failed`（monkeypatch）'
         expected: '`None` を返却し、記録が変わっていない。`wait(A)` が 409 の `ApiError`。通知が名前（`config.yaml` の `summary`）と例外のメッセージで 1 回呼ばれ、イベント名 `mindstella.startup.migration_failed` の `ERROR` の記録に元の例外の名前がある'
+  - name: resume_serving
+    title: 配っていないワークスペースの配信の再開
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: プレビューを開く
+    scope: public
+    summary: 配っていないワークスペースの ID を受け、`serve_registered` と同じく移し替えてから配り始めて直下の README を書き直す（インターフェース定義『プレビューの配信』の制約「配るワークスペース」の配信の再開）。配信の台帳の `resume` が呼ぶ。どれに失敗しても例外を送出しない
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`・`pi_port`・`previews`・`locks`・`migration_gate` を使用する）
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: 要求が指したワークスペースの ID
+    returns:
+      type: bool
+      description: 配り始めたか既に配っていれば真。配信を再開できなければ偽
+    process: |-
+      1. ワークスペースの ID の鍵（`ctx.locks.for_workspace`）を取る（同じ ID への同時の要求で配り始めるのを 1 回にする）
+      2. 状態の ID の一覧（`state.read_ids`）に無ければ偽を返す
+      3. 移し替え待ちを待つ（`ctx.migration_gate.wait(workspace_id)`。起動したときの配り始めが進んでいる間は、その ID の移し替えが終わるまで待つ）
+         - `ApiError`（移し替えに失敗している・待つ上限を超えた）の場合、偽を返す
+           - `[WARNING]` 配信を再開できない（イベント名 `mindstella.preview.resume_skipped`、ID、理由）
+      4. project-index の端末の設定を問い合わせ（`project_index.get_settings(ctx.pi_port)`）、ID の配信元の行を引く（`find_source_row`）
+         - `ProjectIndexError` の場合・行が無い場合、偽を返す（同じ `[WARNING]`）
+      5. 行のフォルダ（`project_index.workspace_folder`）に記録の設定（`.mindstella/config.yaml`）が無いか、記録の ID（`workspace_id.workspace_id_of`。`id` が無い記録はフォルダから振る ID）が `workspace_id` と一致しなければ偽を返す（同じ `[WARNING]`）
+               - 記録の設定を読めない（`yaml.YAMLError`・`OSError`）場合も偽を返す（同じ `[WARNING]`）
+      6. 既に配っていれば真を返す（`ctx.previews.url_of(フォルダ)` が `None` でない。先に取った要求が配り始めた場合）
+      7. 移し替えてから（`migrate_registered`）配信の台帳で配り始める（`PreviewRegistry.start`）
+         - 移し替えに失敗した（`None` を返却した）場合、偽を返す
+         - `MindmapError`・`OSError` の場合、偽を返す（同じ `[WARNING]`）
+         - 配り始めた場合、`serve_registered` と同じく直下の README をその URL で書き直し、移し替えた結果の `source_files` が 1 件以上あれば配信元を再読み込みさせる（失敗は `[WARNING]` に残して続ける）
+      8. 真を返す
+         - `[INFO]` 配信を再開した（イベント名 `mindstella.preview.resumed`、ID）
+    callees:
+      - MOD-489-169#classes[PreviewRegistry].methods[start]
+      - MOD-489-153#
+    unit_tests:
+      - name: test_resume_serving
+        case: 正常
+        summary: ID の一覧にあり配信元の行と記録の ID が合うワークスペースを配り始める
+        condition: 状態の ID の一覧と project-index の Mock の配信元の行に A を置き、A を配らずに `resume_serving(ctx, A の ID)` を 2 回呼ぶ
+        mock: project-index（端末の設定を返す偽のサーバー）
+        expected: 2 回とも真を返し、A を配る（`url_of`）。A の README のプレビューのセクションが `url_of` の URL になる
+      - name: test_resume_serving_not_resumable
+        case: 異常
+        summary: 配信を再開できないワークスペースは配らずに偽を返す
+        condition: '`parametrize`: ID の一覧に無い / 配信元の行が無い / フォルダが無い / 記録の ID が違う / 記録の設定が YAML として読めない / project-index に問い合わせられない / 移し替えに失敗している（`migration_gate.fail` 済み）'
+        mock: project-index（端末の設定を返す偽のサーバー。問い合わせられない場合は誰も待ち受けないポート）、`caplog`
+        expected: 偽を返し、配らず（`url_of` が `None`）、標準エラーに `mindstella.preview.resume_skipped` の `[WARNING]` の行がある
 refs:
   - IF-605-1#
   - SC-605-1#

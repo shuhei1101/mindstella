@@ -242,6 +242,10 @@ classes:
         type: int
         access: 内部 (_)
         description: project-index のポート（変更の検知と立てる配信の文脈へ渡す）
+      - name: _resumer
+        type: Callable[[str], bool] | None
+        access: 内部 (_)
+        description: 配っていないワークスペースの ID の配信を再開する関数（`set_resumer` で受ける。持たない間は `None`）。常駐サーバーは startup.py の `resume_serving` を渡す
     methods:
       - name: remember_session
         title: 宛先を書き換える
@@ -563,6 +567,52 @@ classes:
             condition: '`parametrize`: `ExternalAccess(start_hook=("pub",), skip_hooks=True)` で `start` / 同じ設定で `stop`（`stop_hook` が空） / `ExternalAccess(stop_hook=("rm",))` で `stop`'
             mock: なし
             expected: '`()` で `mindstella.preview.hook_skipped` の記録が種類 `start` とフォルダの名前を持って 1 件 / `()` で記録が無い / `("rm",)` で記録が無い'
+      - name: set_resumer
+        title: 配信の再開の関数を受ける
+        kind: メソッド
+        summary: 配っていない ID の配信を再開する関数を受ける（台帳は常駐サーバーの文脈より先に作るため、文脈を作った後に渡す）
+        args:
+          - name: resumer
+            type: Callable[[str], bool]
+            required: true
+            passing: positional
+            description: ワークスペースの ID を受け、配り始めたか既に配っていれば真を返す関数。例外を送出しない
+        returns:
+          type: None
+          description: なし
+        process: 1. `_guard` を取り、`_resumer` に入れる
+      - name: resume
+        title: 配信の再開
+        kind: メソッド
+        summary: 配っていないワークスペースの ID を受け、配信の再開の関数で配り始めて配信の文脈を返す（インターフェース定義『プレビューの配信』の制約「配るワークスペース」の配信の再開）。要求のハンドラーがスレッドで呼ぶ
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID（パーセントエンコードを戻したもの）
+        returns:
+          type: ServeContext | None
+          description: 配り始めた（か既に配っていた）ワークスペースの配信の文脈。再開できなければ `None`
+        process: |-
+          1. `_guard` を取って `_resumer` を引く（関数の呼び出しは鍵の外で行う。配り始める `start` が同じ鍵を取るため）
+             - `None` の場合、`None` を返す
+          2. `_resumer(workspace_id)` を呼ぶ
+             - 偽の場合、`None` を返す
+          3. `context_of(workspace_id)` を返す
+        unit_tests:
+          - name: test_resume
+            case: 正常
+            summary: 配信の再開の関数で配り始めたワークスペースの文脈を返す
+            condition: ワークスペース A を配らずに、`set_resumer` で A を `start` して真を返す関数を渡し、A の ID で `resume` を呼ぶ
+            mock: 配信の再開の関数
+            expected: '`root` が A の文脈が返り、関数は A の ID で 1 回呼ばれる'
+          - name: test_resume_not_resumable
+            case: 異常
+            summary: 再開できない・関数を持たない場合は `None` を返す
+            condition: '`parametrize`: 偽を返す関数を渡す / `set_resumer` を呼ばない'
+            mock: 配信の再開の関数
+            expected: '`None` が返る'
   - name: SettingsHolder
     title: 最後に検査に通った設定
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -663,7 +713,8 @@ classes:
           description: 応答
         process: |-
           1. `request.path_params["workspace"]` で配信の文脈を引く（`PreviewRegistry.context_of`。Starlette がパーセントエンコードを戻す）
-             - `None` の場合、404 を返す（`problem_response`。`detail` は「配っていないワークスペースです」）
+             - `None` の場合、スレッドで `PreviewRegistry.resume` を呼んで配信の再開を試み、返った文脈を使う
+               - `resume` も `None` の場合、404 を返す（`problem_response`。`detail` は「配っていないワークスペースです」）
           2. `Host` が合わなければ 403 を返す（`check_host`。文脈の `port` と `allowed_hosts` を渡す）
           3. `rest` の前に `/` を付けたパス（`rest` が無い経路は `""`）とメソッドで分ける（クエリは見ない）。パスごとの処理は前の待ち受けの振り分けと同じで、次だけが違う
              - パスが `""`（`/w/{workspace}`）の場合、`/w/{workspace}/` へ 302 で再送信する

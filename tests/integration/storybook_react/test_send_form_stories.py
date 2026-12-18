@@ -233,7 +233,7 @@ def test_empty(open_story: OpenStory) -> None:
 
 
 def test_failed_unreachable(open_story: OpenStory) -> None:
-    """サーバーに届かなかった。本文を残し、立ち上げ修正して新規の URL で開くよう出して、本文のコピーのボタンを添える（正常系）。"""
+    """サーバーに届かなかった。本文を残し、起動スクリプトで再起動して画面を再読み込みするよう出して、本文のコピーのボタンを添える（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--failed-unreachable")
     # 検証
@@ -241,7 +241,7 @@ def test_failed_unreachable(open_story: OpenStory) -> None:
     message = page.inner_text("form [role=status]")
     assert "レビューに追加できませんでした。サーバーが止まっています。" in message
     assert "起動スクリプトで再起動し" in message
-    assert "示された新しい URL で開いてから追加してください。" in message
+    assert "画面を再読み込みしてから追加してください。" in message
     copy = page.get_by_role("button", name="本文をコピー")
     assert copy.count() == 1
     assert copy.inner_text().strip() == ""

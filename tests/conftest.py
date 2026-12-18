@@ -18,6 +18,9 @@ from external_source_fixtures import make_external_world
 # 起動スクリプトを隔離して動かす fixture
 from launch_fixtures import ready_venv, resident_port, sandbox, serve_fake_status
 
+# mdmark の取得元（npm registry と jsDelivr の npm）の偽のサーバーの fixture
+from mdmark_cdn_fixtures import fake_mdmark_cdn, route_mdmark_to_fake
+
 # MindStella の API を project-index の Mock・偽の claude・専用の tmux で動かす fixture
 from session_fixtures import balancer_api, fake_systemctl, session_world
 
@@ -50,6 +53,7 @@ from workspace_fixtures import (
 __all__ = [
     "balancer_api",
     "call_tool",
+    "fake_mdmark_cdn",
     "fake_systemctl",
     "make_comment",
     "make_draft",
@@ -66,6 +70,7 @@ __all__ = [
     "mcp_server",
     "ready_venv",
     "resident_port",
+    "route_mdmark_to_fake",
     "sandbox",
     "serve_fake_status",
     "session_world",
