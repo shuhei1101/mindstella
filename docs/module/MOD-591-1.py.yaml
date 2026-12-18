@@ -111,7 +111,7 @@ data_models:
           - name: test_resolve_dist_not_served
             case: 異常
             summary: 問い合わせた別のバージョンを jsDelivr が配らなければ、前のバージョンか develop を返し、失敗も保持する
-            condition: '`parametrize`: 前に問い合わせたバージョンが無い / ある（期限切れ後に別の バージョン）。直後にもう一度呼ぶ'
+            condition: '`parametrize`: 前に問い合わせたバージョンが無い / ある（期限切れ後に別のバージョン）。直後にもう一度呼ぶ'
             mock: '`fetch`、`check`（別のバージョンに `RefLookupError` を送出する）、`monotonic`、`caplog`'
             expected: '`develop` / 前のバージョンが返り、警告の行が 1 行で、直後の呼び出しでは `fetch` を呼ばない'
           - name: test_resolve_same_version_not_checked
@@ -151,6 +151,12 @@ constants:
     usecase: プレビューを開く
     summary: 設定の `mdmark.version` のタグ（`v{X}.{Y}.{Z}`）から npm のバージョンを取り出す正規表現（`re.fullmatch`。1 つめのグループがバージョン）
     value: re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
+  - name: DEVELOP_BUILD_VERSION
+    title: develop のビルドのバージョンの形式
+    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+    usecase: 配る書き出し
+    summary: develop のビルドのプレリリースのバージョン（`{X}.{Y}.{Z}-develop.{短縮 SHA}`）から配布物の commit の短縮 SHA を取り出す正規表現（`re.fullmatch`。1 つめのグループが短縮 SHA）
+    value: re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.([0-9a-f]+)")
   - name: MDMARK_LATEST
     title: 設定の既定のバージョン
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
@@ -281,6 +287,33 @@ functions:
         condition: '`parametrize`: `0.13.0` / `vscode-v0.1.0` / `latest`'
         mock: なし
         expected: '`ValueError` を送出する'
+  - name: source_ref
+    title: 入手先の ref への変換
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+    usecase: 配る書き出し
+    scope: public
+    summary: mdmark の ref（npm のバージョンか `develop`）を、配る書き出しのライセンスの表示の入手先（`https://github.com/shuhei1101/mdmark/tree/{ref}`）に実在する GitHub の ref にする
+    args:
+      - name: version
+        type: str
+        required: true
+        passing: positional
+        description: '`resolve_ref` が返した ref'
+    returns:
+      type: str
+      description: develop のビルドは配布物の commit の短縮 SHA、タグのバージョン（`{X}.{Y}.{Z}`）は `v{X}.{Y}.{Z}`、それ以外（`develop`）はそのまま
+    process: |-
+      1. `DEVELOP_BUILD_VERSION` に `re.fullmatch` で合えば、1 つめのグループ（短縮 SHA）を返す
+      2. `NPM_VERSION` に合い、プレリリースを持たなければ（`-` を含まない）、`v` を付けて返す
+      3. それ以外は `version` をそのまま返す
+    unit_tests:
+      - name: test_source_ref
+        case: 正常
+        summary: ref の形ごとに GitHub に実在する ref にする
+        condition: '`parametrize`: `0.15.0-develop.f303255` / `0.13.0` / `develop`'
+        mock: なし
+        expected: '`f303255` / `v0.13.0` / `develop`'
   - name: resolve_ref
     title: 常駐サーバーの mdmark の ref の解決
     kind: 関数

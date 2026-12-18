@@ -57,7 +57,7 @@ data_models:
         example: https://github.com/markedjs/marked
       - name: tag
         type: str
-        description: バージョンのタグの形式（`{version}` に`LIBRARIES_FILE` のバージョンを入れる）。入手先は `{repository}/tree/{tag}`
+        description: バージョンのタグの形式（`{version}` に `LicenseBlock.source_version` を入れる）。入手先は `{repository}/tree/{tag}`
         example: v{version}
       - name: license_file
         type: str | None
@@ -102,6 +102,10 @@ data_models:
       - name: version
         type: str
         description: 外の読み込みのバージョン
+      - name: source_version
+        type: str
+        description: 入手先（`VendorLibrary.tag` の `{version}`）に入れる値。mdmark は `mdmark_ref.source_ref(version)`（develop のビルドは配布物の commit の短縮 SHA、タグのバージョンは `v{X.Y.Z}`、`develop` はそのまま）、それ以外のライブラリは `version` と同じ
+        example: f303255
       - name: license_text
         type: str
         description: 取ったか `license_file` から読んだライセンスの本文
@@ -120,7 +124,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 配る書き出し
     summary: 描画のライブラリ（mdmark（`MDMARK_PACKAGE`）と `LIBRARIES_FILE` の並び）ごとの、ライセンスの表示に使う `VendorLibrary`。`package` で mdmark と `LIBRARIES_FILE` の行に結ぶ（版・URL・integrity は `LIBRARIES_FILE` が持つ）
-    value: (VendorLibrary(package="mdmark", name="mdmark", notice="Copyright (c) 2026 shuhei1101", license="MIT", license_path=None, license_file="licenses/mdmark-LICENSE.txt", bundled_license_path="dist/THIRD_PARTY_LICENSES.txt", bundled_license_file=None, repository="https://github.com/shuhei1101/mdmark", tag="v{version}"), VendorLibrary(package="marked", name="marked", notice="Copyright (c) 2018+, MarkedJS / Copyright (c) 2011-2018, Christopher Jeffrey", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/markedjs/marked", tag="v{version}"), VendorLibrary(package="mermaid", name="mermaid", notice="Copyright (c) 2014 - 2022 Knut Sveidqvist", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file="licenses/mermaid-bundled.txt", repository="https://github.com/mermaid-js/mermaid", tag="mermaid@{version}"), VendorLibrary(package="diff", name="jsdiff", notice="Copyright (c) 2009-2015, Kevin Decker", license="BSD-3-Clause", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/kpdecker/jsdiff", tag="v{version}"))
+    value: (VendorLibrary(package="mdmark", name="mdmark", notice="Copyright (c) 2026 shuhei1101", license="MIT", license_path=None, license_file="licenses/mdmark-LICENSE.txt", bundled_license_path="dist/THIRD_PARTY_LICENSES.txt", bundled_license_file=None, repository="https://github.com/shuhei1101/mdmark", tag="{version}"), VendorLibrary(package="marked", name="marked", notice="Copyright (c) 2018+, MarkedJS / Copyright (c) 2011-2018, Christopher Jeffrey", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/markedjs/marked", tag="v{version}"), VendorLibrary(package="mermaid", name="mermaid", notice="Copyright (c) 2014 - 2022 Knut Sveidqvist", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file="licenses/mermaid-bundled.txt", repository="https://github.com/mermaid-js/mermaid", tag="mermaid@{version}"), VendorLibrary(package="diff", name="jsdiff", notice="Copyright (c) 2009-2015, Kevin Decker", license="BSD-3-Clause", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/kpdecker/jsdiff", tag="v{version}"))
   - name: FETCH_TIMEOUT_SEC
     title: 取るときの待ちの上限
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
@@ -640,7 +644,7 @@ functions:
          - 無い場合、`ValueError` を送出する
       3. mdmark の `index.css`・`index.js`・`MDMARK_PART_FILES`（`mdmark_dist_url` で `mdmark_ref` の URL）と、各ライブラリの配布ファイルを取り（`fetch`）、ライブラリだけ sha384 を Base64 にした `sha384-{値}` が `integrity` と同じことを確かめる
          - 違う場合、`DownloadFailedError` を送出する
-      4. ライブラリごとのライセンスの本文と束ねた依存のライセンスを、`license_path`・`bundled_license_path` があれば取り、無ければ `license_file`・`bundled_license_file` をプレビューのフォルダから読む。`FRONTEND_LICENSES_FILE` を読む
+      4. ライブラリごとのライセンスの本文と束ねた依存のライセンスを、`license_path`・`bundled_license_path` があれば取り、無ければ `license_file`・`bundled_license_file` をプレビューのフォルダから読む。`FRONTEND_LICENSES_FILE` を読む。`LicenseBlock` の `source_version` は、mdmark が `mdmark_ref.source_ref(mdmark_ref)`、ライブラリがそのバージョン
       5. 取った・読んだ中身が `</script`・`<script`（CSS は `</style`）を含まないことを確かめる（大文字・小文字を区別しない）
          - 含む場合、`ValueError` を送出する
       6. 最後の `BODY_CLOSE` の前に、`_MDMARK_CSS_OPEN` + CSS + `</style>`、`_MDMARK_OPEN` + JavaScript + `</script>`、部品ごとの `<script type="text/plain" id="mindmap-mdmark-{部品の名前}">` + 中身 + `</script>`、ライブラリごとの `<script>{配布ファイルの中身}</script>`、`DATA_OPEN` + `escape_for_script` した記録の JSON + `</script>`、`LICENSES_OPEN` + ライセンスの表示（mdmark・ライブラリの順の `format_licenses` の後に、空行と見出しの行 `React の画面が中に持つライブラリ` と `FRONTEND_LICENSES_FILE` の中身）+ `</script>` を差し込む
@@ -743,15 +747,15 @@ functions:
       type: str
       description: ライブラリごとの塊を空行で区切った文字列
     process: |-
-      1. 塊ごとに、`{name} {version}`・`notice`・`License: {license}`・`Source: {repository}/tree/{tag}`（`tag` の `{version}` にバージョンを入れる）の行と、`license_text`、`bundled_text` があればその見出しの行 `{name} が中に持つライブラリ` と本文をこの順に並べる
+      1. 塊ごとに、`{name} {version}`・`notice`・`License: {license}`・`Source: {repository}/tree/{tag}`（`tag` の `{version}` に `source_version` を入れる）の行と、`license_text`、`bundled_text` があればその見出しの行 `{name} が中に持つライブラリ` と本文をこの順に並べる
       2. 塊を並びの順に空行でつなぐ
     unit_tests:
       - name: test_format_licenses
         case: 正常
         summary: ライブラリごとに名前・バージョン・著作権・ライセンス・入手先・本文を並べる
-        condition: '2 つの `LicenseBlock`（`license_text` は `本文 A`・`本文 B`。2 つ目だけ `bundled_text` が `束ねた本文`。1 つ目の `tag` は `v{version}`・バージョン `1.2.3`）'
+        condition: '2 つの `LicenseBlock`（`license_text` は `本文 A`・`本文 B`。2 つ目だけ `bundled_text` が `束ねた本文`。1 つ目の `tag` は `v{version}`・バージョン `1.2.3`・`source_version` が `1.2.3`。2 つ目の `tag` は `{version}`・バージョン `0.15.0-develop.f303255`・`source_version` が `f303255`）'
         mock: なし
-        expected: '1 つ目の名前とバージョン・`notice`・`License:`・`Source: {repository}/tree/v1.2.3`・`本文 A` がこの順にあり、その後に 2 つ目の塊が空行を挟んで続き、2 つ目の `本文 B` の後に見出しの行と `束ねた本文` がある。1 つ目の塊には見出しの行が無い'
+        expected: '1 つ目の名前とバージョン・`notice`・`License:`・`Source: {repository}/tree/v1.2.3`・`本文 A` がこの順にあり、2 つ目は `0.15.0-develop.f303255` の名前とバージョンの行と `Source: {repository}/tree/f303255` を持ち、その後に 2 つ目の塊が空行を挟んで続き、2 つ目の `本文 B` の後に見出しの行と `束ねた本文` がある。1 つ目の塊には見出しの行が無い'
   - name: read_records
     title: 記録の読み出し
     kind: 関数
