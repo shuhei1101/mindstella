@@ -14,6 +14,7 @@ from typing import ClassVar
 
 import builder
 import errors
+import mdmark_ref
 import payload_helpers
 import pytest
 import read_point
@@ -897,6 +898,16 @@ def test_mdmark_dist_url(ref: str, path: str, expected: str) -> None:
     """ref をそのまま URL に入れる（正常系）。"""
     # 実行・検証
     assert builder.mdmark_dist_url(ref, path) == expected
+
+
+def test_mdmark_package_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    """mdmark_ref.py の jsDelivr の基点を差し替えると、その基点の URL になる（正常系）。"""
+    # 準備
+    monkeypatch.setattr(mdmark_ref, "JSDELIVR_BASE_URL", "http://127.0.0.1:1")
+    # 実行
+    url = builder.mdmark_dist_url("0.13.0", "index.js")
+    # 検証
+    assert url == "http://127.0.0.1:1/npm/mdmark@0.13.0/dist/index.js"
 
 
 def test_load_libraries(tmp_path: Path) -> None:
