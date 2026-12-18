@@ -37,4 +37,4 @@ constants:
     title: アイコンの線
     container: frontend/src/shared/components/icon.tsx
     usecase: 共通
-    summary: アイコンの名前 → 線の SVG の中身（並びの行を上へ・下へ移動するボタンの `up`・`down` は lucide の `arrow-up`・`arrow-down`）。キーが `IconName` になる。部品『kinds』の単体テストが、種類の定義のアイコンの名前がキーにあるかを確認するために import する
+    summary: アイコンの名前 → 線の SVG の中身（並びの行を上へ・下へ移動するボタンの `up`・`down` は lucide の `chevron-up`・`chevron-down`）。キーが `IconName` になる。部品『kinds』の単体テストが、種類の定義のアイコンの名前がキーにあるかを確認するために import する
