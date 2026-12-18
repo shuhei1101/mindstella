@@ -90,8 +90,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T06:03:33.345681+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: test_mdmark_ref.py・test_builder.py・test_serve.py・test_startup.py・libraries.test.ts
+    updated_by: planner
+    updated_at: '2026-12-18T06:22:47.548783+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: mdmark_ref.py・builder.py・serve.py・startup.py・server.py・libraries.ts・.storybook-react/mdmark-ref.js・画面の文言
+    updated_by: planner
+    updated_at: '2026-12-18T06:22:47.548783+00:00'
   - process: 結合テスト作成
     status: todo
