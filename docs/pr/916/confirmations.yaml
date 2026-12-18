@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 詳細パネルの関係する項目で省略したタイトルの全文の出し方と、タイトルが空の項目の見出しに出す値（#911）
+    decision: 関係する項目はブラウザの title で全文を出し、タイトルが空の項目は見出しに項目の ID を出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 895f674a
+    thread: https://github.com/shuhei1101/mindstella/pull/916#discussion_r4980131142

@@ -125,3 +125,6 @@ scope_out:
   - item: test_spa_detail_panel_screen.py 以外の結合テストの並列の全件実行での時間切れ
     reason: '#912 の要望は test_side_toc・test_term_touch_action の 2 つに限る。別のファイルで見つかった時間切れはその場で起票する'
     plan: none
+  - item: 詳細パネルの案のカードの中の省略した文字（LongText・Many・OverLimit のストーリーで clipped-text-without-full-text が出る `section > div > div > div > span > span`）
+    reason: この作業 PR で変えていない要素で、#911 の終了の条件（関係する項目の省略・空の見出し）に含まれない（reviewer も妥当と判断）
+    plan: to_file
