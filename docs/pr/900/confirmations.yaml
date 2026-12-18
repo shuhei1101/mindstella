@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit: 1fafb890
     thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4973440969
+  - topic: マージの時期
+    decision: shuhei1101/mdmark#950 で mdmark が npm に公開されるのを待ってからマージする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 6d93df43
+    thread: https://github.com/shuhei1101/mindstella/pull/900#discussion_r4974479917
