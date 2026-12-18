@@ -18,13 +18,13 @@ use_cases:
       - docs/scenario/SC-489-40.yaml
   - kind: single
     scenario: docs/scenario/SC-721-1.yaml
-    impact: run_only
-    detail: お気に入りに登録した外部の資料は、今のとおりお気に入りにも出る（#869）
+    impact: changed
+    detail: お気に入りに登録した外部の資料は、今のとおりお気に入りにも出る。外部の資料の星は「外部」タブのカードで押す（#869）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-28.yaml
     impact: changed
-    detail: 設定の画面で、圧縮の後に注入する文書の並びと関連する場所を編集して保存待ちに溜める（#886・#898）
+    detail: 設定の画面で、圧縮の後に注入する文書の並びと関連する場所を編集して保存待ちに溜める（#886・#898）。外部の資料は「外部」タブのカードから開く（#869）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-36.yaml
@@ -44,7 +44,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
     impact: changed
-    detail: 詳細パネルを画面の幅の 9/10 まで広げられる（#875）
+    detail: 詳細パネルを画面の幅の 9/10 まで広げられる（#875）。外部の資料は「外部」タブのカードから開く（#869）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-45.yaml
@@ -66,6 +66,12 @@ use_cases:
     impact: run_only
     detail: 再起動で貸し出せるアカウントが無い場合に、毎回同じ結果で落ちたものとして扱う（#883）
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: 外部の資料へのコメントは「外部」タブのカードから開いて書く（#869）
+    depends_on:
+      - docs/scenario/SC-489-40.yaml
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
