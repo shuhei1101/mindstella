@@ -249,15 +249,16 @@ describe("ListScreen scope", () => {
   test("list_screen_when_tab_state_separated", async () => {
     // 準備
     stubRecords({ docs: SCOPED_DOCS });
-    sessionStorage.setItem("mindmap-list-scroll", JSON.stringify({ "docs:table": { top: 120, left: 0 }, "external:table": { top: 240, left: 0 } }));
-    renderRoute("/?tab=docs&view=table&f.status=%E5%AE%8C%E6%88%90");
-    await screen.findByRole("cell", { name: "作った資料" });
+    sessionStorage.setItem("mindmap-list-scroll", JSON.stringify({ "docs:cards": { top: 120, left: 0 }, "external:cards": { top: 240, left: 0 } }));
+    renderRoute("/?tab=docs&f.status=%E5%AE%8C%E6%88%90");
+    const main = await screen.findByRole("main");
+    await within(main).findByRole("heading", { level: 2, name: /作った資料/ });
     const nav = screen.getByRole("navigation", { name: "項目の種類" });
     const scrolledTo = (top: number): boolean => [...document.querySelectorAll<HTMLElement>("main *")].some((element) => element.scrollTop === top);
     // 実行（「外部」タブへ移る）
     await userEvent.click(within(nav).getByRole("link", { name: /外部/ }));
     // 検証
-    await screen.findByRole("cell", { name: "外部の資料" });
+    expect(await within(screen.getByRole("main")).findByRole("heading", { level: 2, name: /外部の資料/ })).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get("f.status")).toBeNull();
     await waitFor(() => expect(scrolledTo(240)).toBe(true));
     // 実行（資料のタブへ戻る）
