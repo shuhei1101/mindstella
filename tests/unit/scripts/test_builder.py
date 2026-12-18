@@ -319,7 +319,7 @@ MARKED_SCRIPTS: list[Script] = [("marked", b"/* marked */")]
 MDMARK: Mdmark = (b"/* mdmark */", b".mdmark{}")
 
 # 組み立てのテストの mdmark の ref と中身（ライセンスはプレビューのフォルダのファイルから読み込み、グループ化した依存は取る）
-MDMARK_VERSION = "v0.13.0"
+MDMARK_VERSION = "0.13.0"
 MODULE: Mdmark = (b"/* m */", b".m{}")
 
 # 手元の HTTP サーバーが 200 で返却する本文
@@ -835,6 +835,7 @@ def test_format_licenses() -> None:
             tag="v{version}",
         ),
         version="1.2.3",
+        source_version="1.2.3",
         license_text="本文 A",
         bundled_text=None,
     )
@@ -847,7 +848,8 @@ def test_format_licenses() -> None:
             repository="https://example.com/b",
             tag="{version}",
         ),
-        version="4.5.6",
+        version="0.15.0-develop.f303255",
+        source_version="f303255",
         license_text="本文 B",
         bundled_text="束ねた本文",
     )
@@ -862,10 +864,10 @@ def test_format_licenses() -> None:
             "License: MIT",
             "Source: https://example.com/a/tree/v1.2.3",
             "本文 A",
-            "\n\nB 4.5.6",
+            "\n\nB 0.15.0-develop.f303255",
             "(c) B",
             "License: EPL-2.0",
-            "Source: https://example.com/b/tree/4.5.6",
+            "Source: https://example.com/b/tree/f303255",
             "本文 B",
             "B が中に持つライブラリ",
             "束ねた本文",
@@ -874,21 +876,21 @@ def test_format_licenses() -> None:
     assert "A が中に持つライブラリ" not in text
 
 
-# jsDelivr の mdmark の配布物の URL の頭
-MDMARK_CDN = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark"
+# jsDelivr の npm の mdmark の配布物の URL の頭
+MDMARK_CDN = "https://cdn.jsdelivr.net/npm/mdmark"
 
 
 @pytest.mark.parametrize(
     ("ref", "path", "expected"),
     [
         pytest.param(
-            "0123456789abcdef0123456789abcdef01234567",
+            "0.15.0-develop.f303255",
             "index.js",
-            f"{MDMARK_CDN}@0123456789abcdef0123456789abcdef01234567/dist/index.js",
-            id="commit",
+            f"{MDMARK_CDN}@0.15.0-develop.f303255/dist/index.js",
+            id="develop_build",
         ),
-        pytest.param("develop", "index.css", f"{MDMARK_CDN}@develop/dist/index.css", id="branch"),
-        pytest.param("v0.13.0", "map.js", f"{MDMARK_CDN}@v0.13.0/dist/map.js", id="tag"),
+        pytest.param("develop", "index.css", f"{MDMARK_CDN}@develop/dist/index.css", id="dist_tag"),
+        pytest.param("0.13.0", "map.js", f"{MDMARK_CDN}@0.13.0/dist/map.js", id="release"),
     ],
 )
 def test_mdmark_dist_url(ref: str, path: str, expected: str) -> None:
