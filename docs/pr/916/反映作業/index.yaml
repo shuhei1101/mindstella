@@ -1,0 +1,15 @@
+常駐サーバーの再起動:
+  説明: マージで入った起動時の移し替えの並行と、端末の設定の行の付け替えを稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にし、改名前の .mindstella/dev-docs.yaml を指したまま残る project-index の端末の設定の行を付け替えさせる
+  タグ: [再起動, 移し替え, 配信元]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: mindstella.service
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: project-index の端末の設定（~/.config/project-index/settings.yaml）の mindstella の配信元の行に、config が .mindstella/dev-docs.yaml を指す行が無く、引数なしの describe が「設定のファイルが無い」の警告を出さない。常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の previews に、状態のフォルダの ID の一覧の全てのワークスペースが載っている
+  状態: skipped

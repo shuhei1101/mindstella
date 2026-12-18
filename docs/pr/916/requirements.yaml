@@ -1,0 +1,127 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: changed
+    detail: 配る書き出しを、ネットにつながらない端末でもコードブロックを色分けして読める（色分けのライブラリを書き出しに含め、ライセンスの表示に加える）。設定で指定したバージョンの mdmark を npm の取得元から書き出しに含める（#895・#902・#903）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: 設定で指定した mdmark のバージョン（既定の latest・受け付けるタグ）で、プレビューの本文を描ける（#902・#903）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 関係する項目の省略した文字を全文で参照でき、タイトルが空の項目で空の見出しを出さない（#911）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: 時間のかかるワークスペースの移し替えが、ほかのワークスペースの移し替えと配り始めを止めない。配信の設定を改名したワークスペースは、端末の設定の行も新しい名前を指す（#891・#908）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 常駐サーバーの起動時に、ワークスペースごとの移し替えと配り始めが互いを待たない。改名前の配信の設定を指したまま残る行を付け替える。配信元の再読み込みに失敗した理由をログに出す（#891・#908）
+    depends_on:
+      - docs/scenario/SC-489-17.yaml
+docs:
+  - page: docs/external-api/API-900-1.yaml
+    new: false
+    change: 公開されたパッケージ名（@shuhei_nishikawa/mdmark）・develop ビルドのバージョン形式（-develop.g{短縮 SHA}）・既存タグの公開を、mdmark#950 の公開結果に合わせる（#902）
+    status: todo
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: 取得元の npm、設定が受け付けるタグの範囲と mount の引数の形、syntax が読み込む highlight.js の扱いを修正する（#895・#902・#903）
+    status: todo
+  - page: docs/library/LIB-916-1.yaml
+    new: true
+    change: 配る書き出しに埋め込む highlight.js の外部ライブラリの設計書を新規作成する（#895）
+    status: todo
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: jsDelivr から取得するライブラリに highlight.js を加え、mdmark の取得元を npm に合わせる（#895・#902）
+    status: todo
+  - page: docs/interface/IF-489-57.yaml
+    new: false
+    change: 配る書き出しが highlight.js と言語の定義を中に持ち、ライセンスの表示に加える。ライセンス表示の Source の ref を公開されたバージョン形式に合わせる（#895・#902）
+    status: todo
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 描画のライブラリの制約（mdmark の取得元・受け付けるバージョン・配る書き出しで開くときの highlight.js）を修正する（#895・#902・#903）
+    status: todo
+  - page: docs/interface/IF-489-51.yaml
+    new: false
+    change: mdmark_ref が返すバージョンと、受け付けないタグの扱いを修正する（#902・#903）
+    status: todo
+  - page: docs/interface/IF-489-55.yaml
+    new: false
+    change: 設定 mdmark.version が受け付けるタグの範囲を修正する（#903）
+    status: todo
+  - page: docs/er/ER-489-1.yaml
+    new: false
+    change: 設定 mdmark.version の値の制約を、受け付けるタグの範囲に合わせる（#903）
+    status: todo
+  - page: docs/interface/IF-489-52.yaml
+    new: false
+    change: 移し替えの前のコピーの範囲と、配信の設定を改名したときの端末の設定の行の付け替えを修正する（#891・#908）
+    status: todo
+  - page: docs/interface/IF-605-1.yaml
+    new: false
+    change: 起動時の移し替えと配り始めをワークスペースごとに互いを待たずに進め、改名前を指す行の付け替えと source_reload_failed の理由の出力を加える（#891・#908）
+    status: todo
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 関係する項目の省略した文字を全文で参照する手段と、タイトルが空の項目の見出しの扱いを決める（#911）
+    status: todo
+  - page: docs/module/MOD-591-1.py.yaml
+    new: false
+    change: DEVELOP_BUILD_VERSION と source_ref を公開された develop ビルドのバージョン形式に合わせ、受け付けないタグの扱いを加える（#902・#903）
+    status: todo
+  - page: docs/module/MOD-489-152.py.yaml
+    new: false
+    change: 配る書き出しに highlight.js と言語の定義を埋め込み、ライセンスの行を加える（#895）
+    status: todo
+  - page: docs/module/MOD-489-58.ts.yaml
+    new: false
+    change: 配る書き出しで highlight.js を中に持つ配布ファイルから読み込む場合の処理を加える（#895）
+    status: todo
+  - page: docs/module/MOD-489-102.ts.yaml
+    new: false
+    change: '#903 で決めた受け付けるタグの範囲に合わせて mount の呼び出しを修正する（#903）'
+    status: todo
+  - page: docs/module/MOD-489-30.tsx.yaml
+    new: false
+    change: 関係する項目の省略した文字に全文を表示する手段を加える（#911）
+    status: todo
+  - page: docs/module/MOD-605-1.py.yaml
+    new: false
+    change: _serve_registered の移し替えと配り始めをワークスペースごとに並行させ、source_reload_failed の理由を出す（#891）
+    status: todo
+  - page: docs/module/MOD-489-180.py.yaml
+    new: false
+    change: git の外のワークスペースのコピーの範囲を移し替えが書き換えるファイルに限る（#891）
+    status: todo
+  - page: docs/module/MOD-752-1.py.yaml
+    new: false
+    change: 配信の設定の改名と同じ処理で、端末の設定の行の config を付け替える（#908）
+    status: todo
+  - page: docs/module/MOD-531-2.py.yaml
+    new: false
+    change: 端末の設定の mindstella の行の config を付け替える関数を加える（#908）
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 設定 mdmark.version が受け付けるタグの範囲を修正する（#903）
+    status: todo
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 配る書き出しを開く端末がネットにつながらなくてよいことと、mdmark の取得先の npm を修正する（#895・#902）
+    status: todo
+scope_out:
+  - item: mdmark 側で mdmark#938 を含むタグを打つこと
+    reason: mdmark のリポジトリのリリースの作業で、このリポジトリの変更では行えない。#903 は受け付けるタグの範囲をこのリポジトリで決めて対応する
+    plan: none
+  - item: test_spa_detail_panel_screen.py 以外の結合テストの並列の全件実行での時間切れ
+    reason: '#912 の要望は test_side_toc・test_term_touch_action の 2 つに限る。別のファイルで見つかった時間切れはその場で起票する'
+    plan: none
