@@ -46,7 +46,7 @@ tasks:
     updated_at: '2026-12-18T09:38:21.511147+00:00'
   - process: データ設計
     status: skipped
-    reason: compact_docs のキーは ER-489-1 に既にあり、docs.yaml の行の持ち方も変えない
+    reason: compact_docs のキーは ER-489-1 に既にあり、docs.yaml の行の持ち方も変えない。ER-531-1 への `workspaces/{ID}/pane-exit` の追加（#883）は、モジュール構成設計の修正として行った
     updated_by: planner
     updated_at: '2026-12-18T08:04:44.046109+00:00'
   - process: インターフェース定義設計
