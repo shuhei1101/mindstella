@@ -14,6 +14,7 @@ import threading
 import time
 from collections.abc import Callable
 from http import HTTPStatus
+from typing import cast
 from urllib.parse import urlsplit
 
 _logger = logging.getLogger(__name__)
@@ -187,8 +188,15 @@ def _develop_version_of(body: str) -> str:
         loaded: object = json.loads(body)
     except json.JSONDecodeError as error:
         raise RefLookupError(f"JSON ではない本文: {body[:40]}", retry_at=None) from error
-    dist_tags = loaded.get("dist-tags") if isinstance(loaded, dict) else None
-    version = dist_tags.get(MDMARK_DEVELOP_TAG) if isinstance(dist_tags, dict) else None
+    # JSON のオブジェクトの値は検証の前の object のまま参照する
+    dist_tags = (
+        cast("dict[object, object]", loaded).get("dist-tags") if isinstance(loaded, dict) else None
+    )
+    version = (
+        cast("dict[object, object]", dist_tags).get(MDMARK_DEVELOP_TAG)
+        if isinstance(dist_tags, dict)
+        else None
+    )
     # dist-tags.develop が無いか完全なバージョンの形式でない: 問い合わせられないとする
     if not isinstance(version, str) or NPM_VERSION.fullmatch(version) is None:
         raise RefLookupError(

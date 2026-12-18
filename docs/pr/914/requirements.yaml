@@ -1,0 +1,9 @@
+use_cases: []
+docs: []
+scope_out:
+  - item: 型検査の設定を knowledge の規約にそろえ、既存の違反をベースラインに記録して lock する
+    reason: 要望に含まれない（この PR の後に、違反 0 件の develop で対応する）
+    plan: '#889'
+  - item: mdmark_ref.py の DEVELOP_BUILD_VERSION・source_ref の修正
+    reason: 要望に含まれない（同じファイルの別の箇所）
+    plan: '#902'

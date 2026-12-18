@@ -330,7 +330,9 @@ def test_normal_when_serving_resumed(
     page = f"/w/{quote(workspace_id)}{PAGE_PATH}"
     # 実行
     with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(lambda _index: http_request(origin, page), range(2)))
+        first = pool.submit(http_request, origin, page)
+        second = pool.submit(http_request, origin, page)
+        results = [first.result(), second.result()]
     records = http_request(origin, f"/w/{quote(workspace_id)}/api/records")
     # 検証
     assert after_restart is None

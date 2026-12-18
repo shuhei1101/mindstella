@@ -1,0 +1,41 @@
+# lint（結合テスト作成の後）: commit e5d600d3
+
+違反なし。basedpyright は Python 3.14 の仮想環境 /tmp/lint914 を --pythonpath で指定した
+
+$ (rc=0; ruff check plugins tests tools || rc=1; basedpyright --pythonpath /tmp/lint914/bin/python || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
+All checks passed!
+0 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 62 files, 301 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit=0

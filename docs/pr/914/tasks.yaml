@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書は既にある
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変えない（型とテストの修正）
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変えない（型とテストの修正）
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作を変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変えない（型とテストの修正）
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: インターフェースを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 精度評価の対象が無い
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 部品の振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: 関数の構成と振る舞いを変えない（型の絞り込みのみ）
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: 振る舞いを変えないため更新するドキュメントが無い
+    updated_by: planner
+    updated_at: '2026-12-18T15:16:56.523987+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: preview-shell.test.tsx の偽の時間の進め方と afterEach の後片付け（#910）
+    updated_by: planner
+    updated_at: '2026-12-18T15:27:59.173788+00:00'
+  - process: 実装
+    status: done
+    note: mdmark_ref.py の _develop_version_of の型の絞り込み（#909）
+    updated_by: planner
+    updated_at: '2026-12-18T15:31:11.371978+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: test_preview_serve.py の型の修正（#909）。実行範囲の TL-3・TL-4 を全 pass
+    updated_by: planner
+    updated_at: '2026-12-18T15:46:03.493209+00:00'
