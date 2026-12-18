@@ -2721,6 +2721,7 @@ notes:
     | 隔てた起動の判定 | 既存を使用する | 『startup.py』の `is_isolated` を`server.py` が呼び、`load_external_access` の `skip_hooks` で指定する（`serve.py` は `startup` を import しない） |
     | `ExternalAccess.skip_hooks`・`load_external_access` の `skip_hooks` | 既存を広げる | フックを呼ぶかは外から見る設定と同じ知識 |
     | `_hook_command` | 別に新規作成する | フックを呼ぶ 4 か所（`start` の 2 か所・`stop_workspace`・`stop_all`）の同じ判定と記録を 1 か所にまとめる。既存の `run_hook` は子プロセスを起動する関数で、呼ばない判定は持たない |
+  再利用と新規作成の判定（ファイルの検証の値）: 記録の取得の `If-None-Match` の比較（`_etag_matches`）は、ファイルの配信の条件付きの要求と同じ知識のため、『files_serve.py』の `etag_matches` に移し、このファイルはそれを import して使用する（`_etag_matches` は削除する）。振る舞いは変えない
 refs:
   - IF-652-1#
 visibility: internal

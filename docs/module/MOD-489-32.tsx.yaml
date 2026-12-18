@@ -63,13 +63,13 @@ components:
         summary: 上限は表示の幅から余白を引いた幅で、左のパネルの幅によらない
         condition: 表示の幅 1440。ストアの `leftWidth` が 960 で `id=D-1` を開き、幅の区切りで End を押す
         mock: MSW・`window.innerWidth`
-        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 1392（1440 から余白 48 を引いた幅）
+        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 1396（1440 から余白 44 を引いた幅）
       - name: test_detail_panel_when_viewport_resized
         case: 正常
         summary: 窓の幅を狭めると上限と幅が追従する
         condition: 表示の幅 1440。ストアの `detailWidth` が 1300 で `id=D-1` を開き、`window.innerWidth` を 1100 にして `resize` を送信する
         mock: MSW・`window.innerWidth`
-        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 1052（1100 から余白 48 を引いた幅）
+        expected: 幅の区切りの `aria-valuemax` と詳細パネルの幅が 1056（1100 から余白 44 を引いた幅）
       - name: test_detail_panel_when_choose_option
         case: 正常
         summary: 案を選ぶと案の選択を溜め、選び直すと書き換え、取り消すと削除する

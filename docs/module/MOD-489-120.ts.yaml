@@ -242,17 +242,17 @@ functions:
     container: frontend/src/shared/core/preview-search.ts
     usecase: 資料を読む
     scope: public
-    summary: '`tabOfItem(item, kind)`。資料（`kind` が `docs`）で `external` を持つ項目は `external`、それ以外は `kind` を返却する。全体の検索の結果を開く画面（『preview-shell』）・一覧で場所を表示するの移り先（『detail-panel』）・`normalizeSearch` の置き換えが使用する'
+    summary: '`tabOfItem({ item, kind })`。資料（`kind` が `docs`）で `external` を持つ項目は `external`、それ以外は `kind` を返却する。全体の検索の結果を開く画面（『preview-shell』）・一覧で場所を表示するの移り先（『detail-panel』）・`normalizeSearch` の置き換えが使用する'
     args:
       - name: item
         type: Item
         required: true
-        passing: positional
+        passing: keyword
         description: 記録の項目
       - name: kind
         type: Kind
         required: true
-        passing: positional
+        passing: keyword
         description: 項目の種類
     returns:
       type: PreviewTab
@@ -267,4 +267,8 @@ functions:
 notes:
   単体テスト: 同じフォルダの `preview-search.test.ts` に置く（knowledge の規約『フォルダ構成』）
   ローカルルールのペイン: '`PreviewSearchSchema` に `rule`（`"1"` だけ。ほかの値は無いものとして扱う）を足す。`normalizeSearch` は `id` が残るときに `rule` を外す（右のペインは詳細とローカルルールのどちらか 1 つ）。書き出しでは `rule` を外す。単体テスト `test_normalize_search_when_rule`（`id` と `rule` の両方があると `rule` が外れ、`rule` だけなら残る）を追加する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `tabOfItem` | tab・kind・種類・画面・of | 『kinds』の `kindOfId`（ID から種類）・このファイルの `KIND_OF_TAB`（画面から種類） | 別に新規作成する。`kindOfId` は種類を返し、外部の資料を見分けない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。「外部」タブが資料のうち `external` を持つ項目を並べる知識は `KIND_OF_TAB` と同じファイルに置き、1 か所にまとめる |
 visibility: internal

@@ -164,6 +164,12 @@ constants:
     usecase: 外部のアプリから起動する
     summary: '`workspaces/{ID}/` の下の、起動のたびに上書き保存する重ねたシステムプロンプト（ER 図『常駐サーバーの状態』の `system-prompt.md`）'
     value: '"system-prompt.md"'
+  - name: PANE_EXIT_FILE
+    title: ペインのコマンドの終了コードのファイル
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 外部のアプリから起動する
+    summary: '`workspaces/{ID}/` の下の、ペインのコマンドを包んだシェルが書き出す終了コード（ER 図『常駐サーバーの状態』の `pane-exit`）'
+    value: '"pane-exit"'
 functions:
   - name: state_root
     title: 状態のフォルダ

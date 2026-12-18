@@ -70,6 +70,12 @@ er:
         - type: number
           name: seq
           key: PK
+    - name: ペインのコマンドの終了コード
+      columns:
+        - type: string
+          name: workspace
+          key: FK
+          comment: '参照: ワークスペースの ID の一覧.ids'
   relations:
     - from: ワークスペースの ID の一覧
       to: MindStella のセッション
@@ -127,6 +133,13 @@ er:
       from_cardinality: '1'
       to_cardinality: 0..n
       label: プレビューが送信した記録
+    - from: ワークスペースの ID の一覧
+      to: ペインのコマンドの終了コード
+      from_column: ids
+      to_column: workspace
+      from_cardinality: '1'
+      to_cardinality: 0..1
+      label: 最後の起動でペインが終わった終了コード
 tables:
   - name: workspaces.yaml
     title: ワークスペースの ID の一覧
@@ -394,6 +407,18 @@ tables:
         not_null: true
         description: 出来事ごとの値（`persisted`・`visibilityState`・ナビゲーションの種類・接続の状態など）。値が無い出来事は `{}`
         example: '{"persisted": false}'
+  - name: workspaces/{ID}/pane-exit
+    title: ペインのコマンドの終了コード
+    datastore: テキスト
+    summary: MindStella のセッションのペインで動かしたコマンド（claude-balancer か Claude Code）が終わった際に、コマンドを包んだシェルが書き出す終了コード（モジュール構成『sessions.py』の `wrap_exit_record`）。起動のたびに前回のファイルを削除し、起動を待つ間にペインが終わった際の理由（アカウントを借りられない・起動の失敗）の判定にのみ使用する。手で書き換えない
+    scale: ワークスペースごとに 0〜1 件
+    access: キー（ワークスペースの ID）
+    columns:
+      - name: (本文)
+        title: 終了コード
+        type: string
+        not_null: true
+        description: 10 進数の終了コードと改行。シグナルで終わった場合は 128 + シグナルの番号
 notes:
   削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）。`reload-log.jsonl` は、追記で NFR-43 の上限を超えたら、上限に収まるまで先頭の行から削除する
   書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）

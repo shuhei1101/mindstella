@@ -416,6 +416,10 @@ notes:
     | --- | --- | --- | --- |
     | `findQuoteRange`（描いた文字から箇所の範囲を探す） | quote・prefix・Range・locate・findStart | mdmark の `<mdmark-comments>` の `locateComments`・`findStart` | 別途新規作成する。mdmark の関数は公開の API に無く、mindstella から呼べない |
   再利用と新規作成の判定（録音中の再生位置）: 新規作成するのはファイルの中の `blockOneMedia`（要素 1 つのバーの配置と戻す関数）。秒の `m:ss` は『voice』の `formatElapsed` と同じ役割のため、有限でない値を `0:00` にする分だけ広げて使用し、モックで作った `formatTime` は削除する。探した単語は `formatElapsed`・`m:ss`・`type=range`・`currentTime`。範囲の入力の部品は `frontend/src/shared/components/` に無く、描いた本文の DOM へ直接配置するため React の部品は使用できない
+  再利用と新規作成の判定（#874）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `versionFileSources` | version・ETag・HEAD・バージョン・files | このファイルの `resolveFileSources`（同じ要素と属性を扱う）・記録の取得の `ETag`（『records』） | 別に新規作成する。`resolveFileSources` は同期でパスを解決し、こちらは問い合わせを待って属性を戻す非同期の処理で、広げると同期・非同期の分岐が増える（q5 が YES）。対象の要素と属性は `FILE_SOURCE_SELECTORS` を使い回す。記録の `ETag` は記録の中身の値で、ファイルのバージョンと意味が違う |
 visibility: internal
 constants:
   - name: CONTEXT_CHARS

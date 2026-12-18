@@ -245,6 +245,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `mdmark-elements.ts`（mdmark の部品のカスタム要素の属性の型と JSX の要素の型） | IntrinsicElements・mdmark-view・mdmark-table・declare module・Mdmark | 『body-links』の `Mdmark`（`mount` の型）・『libraries』の `MdmarkMapConfig`・mdmark の `dist/index.d.ts` | 別途新規作成する。`body-links` の型は `mount` の呼び出しの型で JSX の要素を扱わず、mdmark の型定義は実行時に読み込むため取り込めない |
+    | `cellRenderer`・`MdmarkCellRender` | render・cell・セル・描く | 無し（各画面が `render` を直接記載している） | 別に新規作成する。mdmark の呼ばれ方の違いは mdmark の型の知識のため、型を持つこのファイルに 1 か所にまとめる |
   選んだ箇所のボタンの名前: '`selectionActions`・`mdmark-selection-action`・`MdmarkSelectionActionDetail` の名前と構造は、shuhei1101/mdmark#888 の案に合わせる。mdmark のインターフェース定義で決定した名前との食い違いは shuhei1101/mindstella#796 で修正する。mdmark が対応する前はボタンが出ず、イベントも送信されない'
 constants:
   - name: COMMENT_MATCH_IGNORE

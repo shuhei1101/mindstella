@@ -46,4 +46,10 @@ notes:
   単体テスト: 同じフォルダの `workspace-settings-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   関連する場所の表: '関連する場所の表は、`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-table>`（モジュール構成『mdmark-elements』）で描く。`columns` はタイトルと URL（`render` で入力欄を返却する。`width.min` は `LINK_COLUMN_MIN_WIDTH`（7em））と削除（`render` で削除のボタンを返却する。`sortable: false`、`width` は `nowrap` で `min` が `LINK_ACTIONS_MIN_WIDTH`（4em））。`render` は『mdmark-elements』の `cellRenderer` で作り、mdmark のどのバージョンの呼ばれ方でもセルに入力欄とボタンを描く（#898）。`rows` は行ごとの `key` と値、`features` は並べ替え以外を `enabled: false` にする。行の追加のボタンは表の下に配置する。入力欄の値と検証の誤りは今のとおり画面が持つ。単体テストに `test_workspace_settings_screen_when_links_table`（`<mdmark-table>` の `rows` が関連する場所の行で、削除のボタンで行が無くなる）を追加する'
   圧縮の後に注入する文書の表: '「会話の圧縮」の `fieldset` に、`compact_docs` を編集する `PathListField` を描く（関連する場所の表と同じく `useLibrary("mdmark")` が読み込み済みになってから `<mdmark-table>` で描く）。`columns` はパス（`width.min` が `PATH_COLUMN_MIN_WIDTH`（16em））と操作（`nowrap`・`min` が `PATH_ACTIONS_MIN_WIDTH`（8em））で、どちらも `sortable: false`（並びの順に注入するため）、`render` は `cellRenderer` で作る。追加した空の行の数は画面の状態（`drafts`）に持ち、保存待ちには溜めない。パスの入力欄を離れた際、値が変わっていれば前後の空白を除き空のパスを含めない並び全体を `setting`（`key: compact_docs`）で 1 件溜める。追加した行はパスを入れて離れた際に並びの末尾へ溜める。上へ移動・下へ移動は隣の行と入れ替えた並びを溜め、先頭・末尾と追加した行では押せない。削除は並びから除いた並びを溜める（追加した行は `drafts` を減らす）。単体テストに `test_workspace_settings_screen_when_compact_docs`（`compact_docs` が `[a.md, b.md]` の設定で、2 行目を上へ移動すると `[b.md, a.md]`、「文書を追加」で空の行を追加して離れても保存待ちが増えず、`c.md` を入れて離れると `[a.md, b.md, c.md]`、1 行目を削除すると `[b.md]` の `setting` が溜まる）を追加する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `PathListField` | list・path・並び・表・編集・Field | このファイルの `TableField`（関連する場所の表） | 別に新規作成する。どちらも `<mdmark-table>` のセルに入力欄を描くが、`TableField` はキーを持つ行の配列で並べ替えを持たず、`PathListField` は文字列の並びで順に意味があり移動・空の行の扱いを持つ。広げると値の形と移動の有無の分岐用の引数が増える（q3 が NO、q4 が NO）。セルの描き方は『mdmark-elements』の `cellRenderer` を使い回す |
+
+    列の最小幅（`LINK_COLUMN_MIN_WIDTH`・`LINK_ACTIONS_MIN_WIDTH`・`PATH_COLUMN_MIN_WIDTH`・`PATH_ACTIONS_MIN_WIDTH`）は、このファイルのみで使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』の q9）
 visibility: internal

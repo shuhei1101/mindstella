@@ -413,7 +413,7 @@ functions:
       type: bool
       description: 304 を返すなら True
     process: |-
-      1. `if_none_match` がある場合、`,` で分けて前後の空白と弱い印 `W/` を除いた値のどれかが `etag` か `*` なら True、それ以外は False（`If-Modified-Since` は見ない）
+      1. `if_none_match` がある場合、`etag_matches(if_none_match, etag)` の値を返却する（`If-Modified-Since` は参照しない）
       2. `if_modified_since` を `email.utils.parsedate_to_datetime` で読めた場合、`int(mtime)` がその日時以前なら True
          - 読めない値（`TypeError`・`ValueError`）は無いものとして扱う
       3. それ以外は False
@@ -424,6 +424,44 @@ functions:
         condition: '`parametrize`: `If-None-Match` が今の `etag` / `W/` 付きの今の `etag` / `*` / 別の値と今の `etag` の 2 つ / 別の値だけで `If-Modified-Since` が未来 / `If-Modified-Since` が更新日時の秒 / 更新日時の 1 秒前 / 読めない日付 / どちらも無い'
         mock: なし
         expected: True / True / True / True / False / True / False / False / False
+  - name: etag_matches
+    title: 検証の値の弱い比較
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/files_serve.py
+    usecase: 動画などのファイルを配置して資料に埋め込む
+    scope: public
+    summary: '`If-None-Match` の値を `,` で分け、前後の空白を除いたどれかが `*` か、両方の `W/` を除いて `etag` と一致するかを返却する（RFC 9110 13.1.2 の弱い比較）。ファイルの配信の `is_not_modified` と、配信（serve.py）の記録の取得の 304 の両方が使用する'
+    args:
+      - name: if_none_match
+        type: str
+        required: true
+        passing: positional
+        description: '`If-None-Match` の値'
+      - name: etag
+        type: str
+        required: true
+        passing: positional
+        description: 今の `ETag`
+    returns:
+      type: bool
+      description: 一致すれば True
+    unit_tests:
+      - name: test_etag_matches
+        case: 正常
+        summary: 弱い比較で一致を判定する
+        condition: '`etag` が `"a"`。`parametrize`: `"a"` / `W/"a"` / `*` / `"b", "a"` / `"b"`'
+        mock: なし
+        expected: True / True / True / True / False
 test_files:
   - tests/unit/scripts/test_files_serve.py
 visibility: internal
+notes:
+  再利用と新規作成の判定（#874）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `etag_matches`（`is_not_modified` の `If-None-Match` の比較） | If-None-Match・etag・304・検証の値 | 『serve.py』の `_etag_matches`（記録の取得の 304） | 既存を広げる（共通の配置先へ移す）。`If-None-Match` の弱い比較は同じ知識（q3 が YES）で、`serve.py` は `files_serve.py` を import するため、`files_serve.py` の公開関数 `etag_matches` に移して両方が使用する |
+    | `file_validators` | etag・last-modified・検証の値・stat | 『serve.py』の `_CachedRecords.etag`（記録の中身のダイジェスト） | 別に新規作成する。記録の `ETag` は組み立てた JSON の中身から作る弱い値、こちらはファイルの更新日時と大きさから作る強い値で、意味が違う（q3 が NO、q4 が NO） |
+    | `FileRequest` | request・条件・range・header | 無し（`plan_file` は `Range` の値のみを受けていた） | 別に新規作成する（q2 が NO） |
+    | `is_not_modified` | modified・304・If-Modified-Since | 無し（`If-Modified-Since` を扱う処理は無い） | 別に新規作成し、`If-None-Match` の比較は `etag_matches` を使用する |
+
+    `FILE_CACHE_IMMUTABLE`・`FILE_CACHE_REVALIDATE` は、ファイルの応答のみが使用する値で、このファイルの複数箇所（200・206・304・416 の計画）で使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』の q9。記録の応答の `no-cache` とは意味が違うため共有しない）
