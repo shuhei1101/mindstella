@@ -113,12 +113,12 @@ def test_external(open_story: OpenStory) -> None:
     expect(nav.locator("[data-tab='external']")).to_contain_text(re.compile(r"\d"))
 
 
-def test_tabs_scrolled_to_current(open_story: OpenStory) -> None:
+def test_tabs_scrolled_to_current(open_story: OpenStory, page: Page) -> None:
     """幅 390px でバーの右側の「会話ログ」を開くと、ページではなくバーの中のみを横にスクロールし、タブをバーの見える位置に出す（正常系）。"""
-    # 準備・実行
-    page = open_story("shared-topbar--tabs-scrolled-to-current")
+    # 準備（ストーリーを幅 390px で描く）
     page.set_viewport_size(NARROW_SIZE)
-    page.wait_for_function("innerWidth === 390")
+    # 実行
+    open_story("shared-topbar--tabs-scrolled-to-current")
     nav = page.get_by_role("navigation", name="項目の種類")
     tab = nav.get_by_role("link", name=re.compile("会話ログ"))
     # 検証
