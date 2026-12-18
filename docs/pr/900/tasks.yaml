@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T06:22:47.548783+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_preview_serve.py（新規 2 件）・test_records.py・test_export.py・test_spa_open.py。mdmark は偽の配信元（tests/mdmark_cdn_fixtures.py）
+    updated_by: planner
+    updated_at: '2026-12-18T07:41:27.158275+00:00'

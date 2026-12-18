@@ -36,3 +36,6 @@ scope_out:
   - item: 本物の npm registry・jsDelivr の npm から mdmark を読み込めることの確認と、契約との食い違いの修正
     reason: mdmark 側の公開（shuhei1101/mdmark#950）が終わった後にのみ確認できる。規約『複数リポジトリのAPI契約』のとおり、本物につなぐ作業を別の Issue にする
     plan: '#902'
+  - item: 結合テスト test_startup_reconcile.py::test_error_when_ids_unreadable の失敗（常駐サーバーの出力保持の 200 行を、壊れた workspaces.yaml の解析の traceback が押し出し、mindstella.startup.ids_unreadable の行が残らない）
+    reason: develop（5dbbdbaa）でも同じく fail する既存の失敗で、この作業の変更と関係しない
+    plan: 未定
