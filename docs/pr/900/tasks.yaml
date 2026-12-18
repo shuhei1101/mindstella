@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T05:00:12.502308+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-12（変更）・SC-489-20・SC-489-47（追従）
+    updated_by: planner
+    updated_at: '2026-12-18T05:22:50.519265+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の構成・見た目を変えず、文言のみを変える
