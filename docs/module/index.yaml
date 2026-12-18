@@ -534,3 +534,5 @@ items:
     summary: 単体テストで描く部品を、画面と同じテーマの MantineProvider で包む
   - page: MOD-892-4.css.yaml
     summary: 説明や誤りを指す入力欄（input・textarea・select）が共有する、Mantine の入力欄と統一した見た目の CSS Modules
+  - page: MOD-892-5.tsx.yaml
+    summary: ポータルの中にモーダルを開いている間、画面の本体に inert を付けて操作と読み上げの対象から除外する

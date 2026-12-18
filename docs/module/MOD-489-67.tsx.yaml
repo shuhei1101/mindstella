@@ -14,7 +14,7 @@ components:
     title: 詳細の見出しのエクスポート
     kind: コンポーネント
     usecase: 資料を書き出す
-    summary: メニューの開閉と書き出しの処理を持つ。「HTML でエクスポート」は `view` を `busy` にし、`mdmarkAssets` を取ってから『doc-export』の `buildDocExport`（`fetchFile` は `isEmbedded()` が真なら `null`、偽なら `fetchWorkspaceFile`）を呼ぶ。`ok` なら `downloadBlob` でダウンロードさせて閉じ、`missing` が返れば `missingFiles` に入れて `error` にする。mdmark を取れないときは `missingFiles` を空にして `error` にする。「再試行」は `missingFiles` を空にして組み立てをやり直す。組み立てている間に閉じたときは組み立て終えたファイルをダウンロードさせない（今の `generation` の扱い）
+    summary: メニューの開閉と書き出しの処理を持つ。メニューは Mantine の `Popover`（`withRoles={false}`。見出しで名前を持つ dialog は `DocExportMenu` が描くため、dropdown に dialog の role を付けさせない）で開き、入口のボタンに `aria-haspopup="dialog"` と `aria-expanded` を付ける。「HTML でエクスポート」は `view` を `busy` にし、`mdmarkAssets` を取ってから『doc-export』の `buildDocExport`（`fetchFile` は `isEmbedded()` が真なら `null`、偽なら `fetchWorkspaceFile`）を呼ぶ。`ok` なら `downloadBlob` でダウンロードさせて閉じ、`missing` が返れば `missingFiles` に入れて `error` にする。mdmark を取れないときは `missingFiles` を空にして `error` にする。「再試行」は `missingFiles` を空にして組み立てをやり直す。組み立てている間に閉じたときは組み立て終えたファイルをダウンロードさせない（今の `generation` の扱い）
     refs:
       - CMP-489-54#
       - IF-489-70#
