@@ -517,6 +517,8 @@ class PreviewRegistry:
         self._sessions = sessions
         # 台帳を触る間だけ取る鍵（フックの中から同じスレッドで呼び直されても戻れるよう、再入できる鍵）
         self._guard = threading.RLock()
+        # 配っていないワークスペースの ID の配信を再開する関数（`set_resumer` で受ける。受けるまでは None）
+        self._resumer: Callable[[str], bool] | None = None
 
     def start(self, root: Path) -> tuple[str, bool]:
         """そのワークスペースを配り始め、画面の URL と今配り始めたかを返却する。配っていればその URL を返却する。
@@ -610,6 +612,24 @@ class PreviewRegistry:
         with self._guard:
             root = self._by_id.get(workspace_id)
             return None if root is None else self._servers.get(root)
+
+    def set_resumer(self, resumer: Callable[[str], bool]) -> None:
+        """配っていない ID の配信を再開する関数を受ける（台帳は常駐サーバーの文脈より先に作るため、文脈を作った後に受ける）。"""
+        with self._guard:
+            self._resumer = resumer
+
+    def resume(self, workspace_id: str) -> ServeContext | None:
+        """配っていないワークスペースの ID の配信を再開する関数で配り始め、配信の文脈を返却する。再開できなければ None。"""
+        # 関数の呼び出しは鍵の外で行う（配り始める start が同じ鍵を取るため）
+        with self._guard:
+            resumer = self._resumer
+        # 再開する関数を持たない: 再開しない
+        if resumer is None:
+            return None
+        # 再開できない: 配らない
+        if not resumer(workspace_id):
+            return None
+        return self.context_of(workspace_id)
 
     def url_of(self, root: Path) -> str | None:
         """そのワークスペースを配っていれば画面の URL を、配っていなければ None を返却する（配り始めない）。"""
@@ -758,7 +778,10 @@ class PreviewEndpoint:
         """配信の文脈を引き、`Host` を確認し、メソッドとパスで処理の関数へ振り分ける。"""
         workspace = str(request.path_params["workspace"])
         context = self._registry.context_of(workspace)
-        # 配っていないワークスペース
+        # 配っていないワークスペース: 配信の再開を試みる
+        if context is None:
+            context = await run_in_threadpool(self._registry.resume, workspace)
+        # 再開できないワークスペース
         if context is None:
             return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, "配っていないワークスペースです"))
         # 接続先が合わない

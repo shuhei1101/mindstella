@@ -356,6 +356,8 @@ def main(
         ),
         migration_gate=MigrationGate(),
     )
+    # 配っていないワークスペースの ID への要求で、配信を再開する関数を台帳へ指定する
+    previews.set_resumer(lambda workspace_id: startup.resume_serving(context, workspace_id))
 
     def status() -> dict[str, object]:
         """今の常駐サーバーの状態を作る。"""

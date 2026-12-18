@@ -20,6 +20,8 @@ from errors import ApiError, MindmapError, WorkspaceNotFoundError, WriteFailedEr
 from project_index import ProjectIndexError, find_source_row, workspace_folder
 from readme import write_readme
 from server_context import ResidentContext
+from kinds import SETTINGS_FILE, records_root
+from workspace_id import workspace_id_of
 from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR, migrate_workspace
 from store import is_dict, is_list
 
@@ -390,6 +392,87 @@ def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> l
     # 4. 移し替え待ちを終える
     ctx.migration_gate.finish(workspace_id)
     return source_files
+
+
+def resume_serving(ctx: ResidentContext, workspace_id: str) -> bool:
+    """配っていないワークスペースの ID の配信を再開する。配り始めたか既に配っていれば真、再開できなければ偽を返却する。
+
+    `serve_registered` と同じく移し替えてから配り始め、直下の README を書き直す。どれに失敗しても例外を送出しない。
+    """
+    # 1. 同じ ID への同時の要求で配り始めるのを 1 回にする
+    with ctx.locks.for_workspace(workspace_id):
+        root = _resumable_folder(ctx, workspace_id)
+        # 2〜5 のどれかで再開できない
+        if root is None:
+            return False
+        # 6. 先に取った要求が配り始めた
+        if ctx.previews.url_of(root) is not None:
+            return True
+        # 7. 移し替えてから配り始める
+        source_files = migrate_registered(ctx, workspace_id, root)
+        if source_files is None:
+            _resume_skipped(workspace_id, "移し替えに失敗した")
+            return False
+        try:
+            url, _started = ctx.previews.start(root)
+        except (MindmapError, OSError) as error:
+            _resume_skipped(workspace_id, f"配り始められない: {error}")
+            return False
+        try:
+            write_readme(root, preview_url=url)
+        except WriteFailedError as error:
+            logger.warning("README を書けなかった: %s（%s）", root, error)
+        if source_files:
+            try:
+                project_index.reload_sources(ctx.pi_port)
+            except ProjectIndexError as error:
+                logger.warning(
+                    "mindstella.startup.source_reload_failed",
+                    extra={"status": error.status, "reason": error.detail},
+                )
+    # 8. 配信を再開した
+    logger.info("mindstella.preview.resumed workspace_id=%s", workspace_id, extra={"workspace_id": workspace_id})
+    return True
+
+
+def _resumable_folder(ctx: ResidentContext, workspace_id: str) -> Path | None:
+    """配信を再開できるワークスペースのフォルダを返却する（resume_serving の 2〜5）。再開できなければ記録して None。"""
+    # 2. 状態の ID の一覧に無い
+    if workspace_id not in state.read_ids(ctx.state_root):
+        _resume_skipped(workspace_id, "ID の一覧にありません")
+        return None
+    # 3. 起動したときの配り始めが進んでいる間は、その ID の移し替えが終わるまで待つ
+    try:
+        ctx.migration_gate.wait(workspace_id)
+    except ApiError as error:
+        _resume_skipped(workspace_id, error.detail)
+        return None
+    # 4. 端末の設定から配信元の行を引く
+    try:
+        settings = project_index.get_settings(ctx.pi_port)
+    except ProjectIndexError as error:
+        _resume_skipped(workspace_id, f"project-index に問い合わせられません: {error.detail}")
+        return None
+    row = find_source_row(settings, workspace_id)
+    if row is None:
+        _resume_skipped(workspace_id, "配信元の行がありません")
+        return None
+    # 5. フォルダか記録が無い・記録の ID（id が無い記録はフォルダから振る ID）が要求の ID と一致しない
+    root = workspace_folder(row)
+    if not (records_root(root) / SETTINGS_FILE).is_file() or workspace_id_of(root) != workspace_id:
+        _resume_skipped(workspace_id, f"記録の ID が一致しません: {root}")
+        return None
+    return root
+
+
+def _resume_skipped(workspace_id: str, reason: str) -> None:
+    """配信を再開できないことを `[WARNING]` で記録する。"""
+    logger.warning(
+        "mindstella.preview.resume_skipped workspace_id=%s reason=%s",
+        workspace_id,
+        reason,
+        extra={"workspace_id": workspace_id, "reason": reason},
+    )
 
 
 def start_serve_registered(ctx: ResidentContext) -> threading.Thread | None:

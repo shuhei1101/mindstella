@@ -1,12 +1,13 @@
-"""ワークスペースの設定の mdmark のバージョンを、画面が読み込む jsDelivr の ref に解決する。
+"""ワークスペースの設定の mdmark のバージョンを、画面が読み込む jsDelivr の npm のバージョン（ref）に解決する。
 
-`latest`（と未設定）は GitHub に mdmark の develop の先頭の commit の SHA を問い合わせ、jsDelivr がその配布物を配ることを
-確認してから、常駐サーバーの中で保持する。
+`latest`（と未設定）は npm registry に mdmark の `dist-tags.develop` が指す完全なバージョンを問い合わせ、
+jsDelivr がその配布物を配ることを確認してから、常駐サーバーの中で保持する。
 """
 
 from __future__ import annotations
 
 import http.client
+import json
 import logging
 import re
 import threading
@@ -17,31 +18,38 @@ from urllib.parse import urlsplit
 
 _logger = logging.getLogger(__name__)
 
-# 問い合わせる GitHub の API の基点（問い合わせるたびに読み込む。結合テストは偽のサーバーに差し替える）
-GITHUB_API_BASE_URL = "https://api.github.com"
+# 問い合わせる npm registry の基点（問い合わせるたびに読み込む。結合テストは偽のサーバーに差し替える）
+NPM_REGISTRY_BASE_URL = "https://registry.npmjs.org"
 
-# 問い合わせる mdmark のリポジトリ（`{owner}/{repo}`）
-MDMARK_REPO = "shuhei1101/mdmark"
+# 問い合わせ・取得する mdmark の npm のパッケージ名
+MDMARK_NPM_PACKAGE = "mdmark"
 
-# 設定の `mdmark.version` のうち、develop の先頭の commit に解決する値
+# 完全なバージョンを問い合わせる dist-tag。問い合わせられず、前に問い合わせたバージョンも無いときの ref にもする
+MDMARK_DEVELOP_TAG = "develop"
+
+# dist-tags.develop の値が完全なバージョン（{X}.{Y}.{Z} に任意のプレリリースの -{識別子}）かを確認する正規表現
+NPM_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?")
+
+# 設定の mdmark.version のタグ（v{X}.{Y}.{Z}）から npm のバージョンを取り出す正規表現
+MDMARK_TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
+
+# develop のビルドのバージョン（{X}.{Y}.{Z}-develop.{短縮 SHA}）から配布物の commit の短縮 SHA を取り出す正規表現
+DEVELOP_BUILD_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.([0-9a-f]+)")
+
+# 設定の `mdmark.version` のうち、dist-tags.develop が指す完全なバージョンに解決する値
 MDMARK_LATEST = "latest"
 
-# 先頭の commit を問い合わせるブランチ。問い合わせられず、前に問い合わせた SHA も無いときの ref にもする
-MDMARK_LATEST_BRANCH = "develop"
-
-# 問い合わせた SHA と、問い合わせられなかったことを保持し、その間は問い合わせない秒数（認証なしの上限 60 回/時 ÷ 2 × 0.8）
+# 問い合わせたバージョンと、問い合わせられなかったことを保持し、その間は問い合わせない秒数
+# （npm registry の上限が非公開のため、GitHub の API に問い合わせていたときの値を保ち、develop の新規ビルドを読み込むまでの遅れを変えない）
 REF_HOLD_SEC = 150
 
-# 1 回の問い合わせで接続を待つ秒数（1,000 回の実測の接続の p99.9 7.10 秒 + 余裕 50%）
-CONNECT_TIMEOUT_SEC = 11
+# 1 回の問い合わせで接続を待つ秒数（npm registry を 1,000 回測った接続の p99.9 0.056 秒 + 余裕 50% を秒に切り上げ）
+CONNECT_TIMEOUT_SEC = 1
 
-# 接続した後、応答を読み込み終えるまでの 1 回の読み取りを待つ秒数（実測の読み取りの p99.9 1.17 秒 + 余裕 50%）
-READ_TIMEOUT_SEC = 2
+# 接続した後、応答を読み込み終えるまでの 1 回の読み取りを待つ秒数（同じ実測の読み取りの p99.9 0.091 秒 + 余裕 50% を秒に切り上げ）
+READ_TIMEOUT_SEC = 1
 
-# 応答の本文が commit の SHA かを確認する正規表現
-COMMIT_SHA = re.compile(r"[0-9a-f]{40}")
-
-# 問い合わせた SHA の配布物を jsDelivr が配るかを確認する基点（確認するたびに読み込む。結合テストは偽のサーバーに差し替える）
+# 問い合わせたバージョンの配布物を jsDelivr が配るかを確認する基点（確認するたびに読み込む。結合テストは偽のサーバーに差し替える）
 JSDELIVR_BASE_URL = "https://cdn.jsdelivr.net"
 
 # jsDelivr の確認で接続を待つ秒数（Range の GET を 1,000 回測った接続の p99.9 0.038 秒 + 余裕 50% を秒に切り上げ）
@@ -53,21 +61,18 @@ DIST_READ_TIMEOUT_SEC = 2
 # jsDelivr が配布物を配っていることを示すステータス
 _SERVED_STATUSES = (HTTPStatus.OK, HTTPStatus.PARTIAL_CONTENT)
 
-# 上限を超えたことを示すステータス
-_RATE_LIMITED_STATUSES = (HTTPStatus.FORBIDDEN, HTTPStatus.TOO_MANY_REQUESTS)
-
 # 例外のメッセージの頭
-_LOOKUP_FAILED = "mdmark の develop の commit を問い合わせられません"
+_LOOKUP_FAILED = "mdmark の develop のバージョンを問い合わせられません"
 
 
 class RefLookupError(Exception):
-    """GitHub に develop の先頭の commit を問い合わせられなかった。"""
+    """npm registry に mdmark の develop のバージョンを問い合わせられなかった（jsDelivr が配らない場合を含む）。"""
 
     def __init__(self, reason: str, *, retry_at: float | None) -> None:
         super().__init__(f"{_LOOKUP_FAILED}: {reason}")
         # 問い合わせられなかった理由（標準エラーの 1 行に使用する）
         self.reason = reason
-        # 上限を超えた応答が示した、問い合わせ直せる時刻（UNIX 時刻の秒）。示さないときは None
+        # 上限を超えた応答（429）の Retry-After が示した、問い合わせ直せる時刻（UNIX 時刻の秒）。示さないときは None
         self.retry_at = retry_at
 
 
@@ -85,11 +90,11 @@ class MdmarkRefResolver:
         monotonic: Callable[[], float] = time.monotonic,
         wall: Callable[[], float] = time.time,
     ) -> None:
-        self._fetch = fetch_head_sha if fetch is None else fetch
+        self._fetch = fetch_develop_version if fetch is None else fetch
         self._check = check_dist_served if check is None else check
         self._monotonic = monotonic
         self._wall = wall
-        # 前に問い合わせた SHA
+        # 前に問い合わせた完全なバージョン
         self._held_ref: str | None = None
         # 保持の期限（monotonic の値）。この時刻より前は問い合わせない
         self._held_until = 0.0
@@ -97,34 +102,34 @@ class MdmarkRefResolver:
 
     def resolve(self, version: str | None) -> str:
         """設定の mdmark のバージョンを ref にする。"""
-        # タグを指定している: 問い合わせずにそのまま使用する
+        # タグを指定している: 問い合わせずに v を除いたバージョンにする
         if version is not None and version != MDMARK_LATEST:
-            return version
+            return tag_to_version(version)
         with self._lock:
             now = self._monotonic()
-            # 保持している間: 前の結果（問い合わせられなかったときは前の SHA か develop）を返却する
+            # 保持している間: 前の結果（問い合わせられなかったときは前のバージョンか develop）を返却する
             if now < self._held_until:
-                return self._held_ref or MDMARK_LATEST_BRANCH
+                return self._held_ref or MDMARK_DEVELOP_TAG
             try:
-                sha = self._fetch()
-                # 保持している SHA と違う: jsDelivr が配ることを確認してから切り替える
-                if sha != self._held_ref:
-                    self._check(sha)
+                fetched = self._fetch()
+                # 保持しているバージョンと違う: jsDelivr が配ることを確認してから切り替える
+                if fetched != self._held_ref:
+                    self._check(fetched)
             except RefLookupError as error:
                 # 問い合わせられない: 失敗も保持し、上限を超えた応答が示した時刻が遅ければその時刻まで問い合わせない
                 _logger.warning(
                     "mdmark の ref を問い合わせられないため %s を使います: %s",
-                    self._held_ref or MDMARK_LATEST_BRANCH,
+                    self._held_ref or MDMARK_DEVELOP_TAG,
                     error.reason,
                 )
                 held_until = now + REF_HOLD_SEC
                 if error.retry_at is not None:
                     held_until = max(held_until, now + (error.retry_at - self._wall()))
                 self._held_until = held_until
-                return self._held_ref or MDMARK_LATEST_BRANCH
-            self._held_ref = sha
+                return self._held_ref or MDMARK_DEVELOP_TAG
+            self._held_ref = fetched
             self._held_until = now + REF_HOLD_SEC
-            return sha
+            return fetched
 
 
 def _connect(base_url: str, connect_timeout: float, read_timeout: float) -> tuple[
@@ -146,32 +151,27 @@ def _connect(base_url: str, connect_timeout: float, read_timeout: float) -> tupl
     return connection, parts.path.rstrip("/")
 
 
-def fetch_head_sha() -> str:
-    """GitHub の `GET /repos/{MDMARK_REPO}/commits/{MDMARK_LATEST_BRANCH}` で develop の先頭の commit の SHA を返却する。"""
+def fetch_develop_version() -> str:
+    """npm registry の `GET /{MDMARK_NPM_PACKAGE}` で `dist-tags.{MDMARK_DEVELOP_TAG}` の完全なバージョンを返却する。"""
     connection: http.client.HTTPConnection | None = None
     try:
-        connection, base_path = _connect(GITHUB_API_BASE_URL, CONNECT_TIMEOUT_SEC, READ_TIMEOUT_SEC)
+        connection, base_path = _connect(NPM_REGISTRY_BASE_URL, CONNECT_TIMEOUT_SEC, READ_TIMEOUT_SEC)
         connection.request(
             "GET",
-            f"{base_path}/repos/{MDMARK_REPO}/commits/{MDMARK_LATEST_BRANCH}",
-            headers={"Accept": "application/vnd.github.sha", "User-Agent": "mindstella"},
+            f"{base_path}/{MDMARK_NPM_PACKAGE}",
+            headers={"Accept": "application/vnd.npm.install-v1+json", "User-Agent": "mindstella"},
         )
         response = connection.getresponse()
-        body = response.read().decode("utf-8", errors="replace").strip()
+        body = response.read().decode("utf-8", errors="replace")
         # 上限を超えた: 問い合わせ直せる時刻を添える
-        if response.status in _RATE_LIMITED_STATUSES:
+        if response.status == HTTPStatus.TOO_MANY_REQUESTS:
             raise RefLookupError(
-                f"HTTP {response.status}",
-                retry_at=_retry_at(
-                    response.getheader("Retry-After"), response.getheader("X-RateLimit-Reset")
-                ),
+                f"HTTP {response.status}", retry_at=_retry_at(response.getheader("Retry-After"))
             )
-        # 200 以外・SHA の構造でない本文: 問い合わせられないとする
+        # 200 以外: 問い合わせられないとする
         if response.status != HTTPStatus.OK:
             raise RefLookupError(f"HTTP {response.status}", retry_at=None)
-        if COMMIT_SHA.fullmatch(body) is None:
-            raise RefLookupError(f"SHA ではない本文: {body[:40]}", retry_at=None)
-        return body
+        return _develop_version_of(body)
     except (OSError, http.client.HTTPException) as error:
         raise RefLookupError(f"{type(error).__name__}: {error}", retry_at=None) from error
     finally:
@@ -179,10 +179,49 @@ def fetch_head_sha() -> str:
             connection.close()
 
 
+def _develop_version_of(body: str) -> str:
+    """npm registry の応答の本文から `dist-tags.{MDMARK_DEVELOP_TAG}` の完全なバージョンを取り出す。"""
+    try:
+        loaded: object = json.loads(body)
+    except json.JSONDecodeError as error:
+        raise RefLookupError(f"JSON ではない本文: {body[:40]}", retry_at=None) from error
+    dist_tags = loaded.get("dist-tags") if isinstance(loaded, dict) else None
+    version = dist_tags.get(MDMARK_DEVELOP_TAG) if isinstance(dist_tags, dict) else None
+    # dist-tags.develop が無いか完全なバージョンの形式でない: 問い合わせられないとする
+    if not isinstance(version, str) or NPM_VERSION.fullmatch(version) is None:
+        raise RefLookupError(
+            f"dist-tags.{MDMARK_DEVELOP_TAG} が完全なバージョンではありません: {version!r}",
+            retry_at=None,
+        )
+    return version
+
+
+def tag_to_version(tag: str) -> str:
+    """設定の `mdmark.version` のタグ（`v{X}.{Y}.{Z}`）を npm のバージョン（`{X}.{Y}.{Z}`）にする。"""
+    matched = MDMARK_TAG.fullmatch(tag)
+    # 形式に合わない: 設定のスキーマが検査済みのため、届くのは呼び出し側の誤り
+    if matched is None:
+        raise ValueError(f"mdmark のバージョンのタグの形式ではありません: {tag}")
+    return matched.group(1)
+
+
+def source_ref(version: str) -> str:
+    """mdmark の ref を、配る書き出しのライセンス表示の入手先に実在する GitHub の ref にする。"""
+    develop_build = DEVELOP_BUILD_VERSION.fullmatch(version)
+    # develop のビルド: 配布物の commit の短縮 SHA
+    if develop_build is not None:
+        return develop_build.group(1)
+    # プレリリースを持たないバージョン: タグ（v{X}.{Y}.{Z}）
+    if NPM_VERSION.fullmatch(version) is not None and "-" not in version:
+        return f"v{version}"
+    # それ以外（develop）: そのまま
+    return version
+
+
 def check_dist_served(ref: str) -> None:
     """jsDelivr が `ref` の mdmark の `dist/index.js` を配るかを、`Range: bytes=0-0` の GET で確認する。
 
-    200 か 206 でなければ `RefLookupError` を送信する。応答の頭だけを読み込み、本文は読み込まない。
+    200 か 206 でなければ `RefLookupError` を送出する。応答の頭だけを読み込み、本文は読み込まない。
     """
     connection: http.client.HTTPConnection | None = None
     try:
@@ -191,7 +230,7 @@ def check_dist_served(ref: str) -> None:
         )
         connection.request(
             "GET",
-            f"{base_path}/gh/{MDMARK_REPO}@{ref}/dist/index.js",
+            f"{base_path}/npm/{MDMARK_NPM_PACKAGE}@{ref}/dist/index.js",
             headers={"Range": "bytes=0-0", "User-Agent": "mindstella"},
         )
         status = connection.getresponse().status
@@ -205,14 +244,11 @@ def check_dist_served(ref: str) -> None:
             connection.close()
 
 
-def _retry_at(retry_after: str | None, rate_limit_reset: str | None) -> float | None:
-    """`Retry-After`（秒）か `X-RateLimit-Reset`（UNIX 時刻）から、問い合わせ直せる時刻を返却する。"""
+def _retry_at(retry_after: str | None) -> float | None:
+    """`Retry-After`（秒）から、問い合わせ直せる時刻を返却する。"""
     # Retry-After が秒: いまからその秒後
     if retry_after is not None and retry_after.strip().isdigit():
         return time.time() + int(retry_after.strip())
-    # X-RateLimit-Reset がある: その UNIX 時刻
-    if rate_limit_reset is not None and rate_limit_reset.strip().isdigit():
-        return float(rate_limit_reset.strip())
     return None
 
 
@@ -225,8 +261,8 @@ def resolve_ref(version: str | None) -> str:
     """常駐サーバーに 1 つの解決器で、設定の mdmark のバージョンを ref にする（配信と配る書き出しが同じ保持を使用する）。"""
     global _resolver
     with _resolver_lock:
-        # 解決器が無い: 作る時点のモジュールの fetch_head_sha・check_dist_served を指定して作る
+        # 解決器が無い: 作る時点のモジュールの fetch_develop_version・check_dist_served を指定して作る
         if _resolver is None:
-            _resolver = MdmarkRefResolver(fetch=fetch_head_sha, check=check_dist_served)
+            _resolver = MdmarkRefResolver(fetch=fetch_develop_version, check=check_dist_served)
         resolver = _resolver
     return resolver.resolve(version)
