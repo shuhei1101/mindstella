@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit: 78307d69
     thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4974795469
+  - topic: '#874: ページを再読み込みした後の動画の読み込み直しを今回の対象に含めるか'
+    decision: 同じページで開き直す場合と書き出し直した後の古い動画のみを解決し、再読み込み後の動画の取り直しは対象外にする（案 A。判断を任され、planner が選んだ）
+    decided_by: reply
+    approver: shuhei1101
+    commit: 8cee50c8
+    thread: https://github.com/shuhei1101/mindstella/pull/906#discussion_r4975024991
