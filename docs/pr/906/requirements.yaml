@@ -88,7 +88,7 @@ docs:
 scope_out:
   - item: claude-balancer の開発ドキュメントの画面の規約のページで、項目の本文が描かれない事象（#887 の経緯で同じと記載）
     reason: '別のリポジトリ（claude-balancer）の配信の設定で、この作業 PR の変更では修正できない。#887 は knowledge の規約のスキーマに描き方を追加する案 C に決まり（shuhei1101/knowledge#706）、claude-balancer も #706 の対応後に規約の行の参照を上げる'
-    plan: to_file
+    plan: shuhei1101/claude-balancer#420
   - item: docs/mock/styles/ のデザインスタイルの候補のサンプル画面にある「4/5」の記載
     reason: デザインスタイル選定の候補のサンプルで、プレビューのパネルの幅の上限ではない
     plan: none
@@ -103,13 +103,13 @@ scope_out:
     plan: '#887'
   - item: frontend/src/app/preview-shell.test.tsx の preview_shell_when_voice_stalled が 5000ms の時間切れになり、全件実行では後ろの 6 件もその状態を引き継いで fail する
     reason: origin/develop（5dbbdbaa）でも同じファイルの単独実行で 5047ms の時間切れになり、この作業 PR の変更によらない（#892 のログでは 1449ms）
-    plan: to_file
+    plan: '#910'
   - item: 詳細パネル（SCR-489-32）のストーリーで崩れの検出が出す、関係する項目の省略に全文を表示する手段が無い（clipped-text-without-full-text）ことと、Empty の空の見出し（empty-heading）
     reason: この作業 PR は detail-panel.tsx の「一覧で場所を表示する」の移り先のみを変え、関係する項目と見出しの描画を変えていない。狭い幅でパネルを画面全体に重ねる fixed-area-height は画面設計の作り
-    plan: to_file
+    plan: '#911'
   - item: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py（190・191 行）と tests/integration/server/test_preview_serve.py（333 行）の basedpyright の型の違反 6 件
     reason: 'develop の #900 で追加されたファイルで、この作業 PR は変更していない。origin/develop（e854b7fc）でも同じ 6 件が出る'
-    plan: to_file
+    plan: '#909'
   - item: TL-4 の並列の全件の実行で、詳細パネルの結合テスト（test_side_toc・test_term_touch_action）が時々クリック・タップの時間切れになる
     reason: この作業 PR は詳細パネルの右側の目次・用語のリンクを変えていない。3 回の全件の実行でそれぞれ 1 回のみ fail し、単独では 3 回とも pass する（docs/pr/906/テスト結果/20261218235402_6b7fbac9_結合テスト.log）
-    plan: to_file
+    plan: '#912'
