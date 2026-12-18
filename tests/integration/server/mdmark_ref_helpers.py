@@ -1,7 +1,8 @@
-"""mdmark の ref の解決が問い合わせる GitHub と jsDelivr の代わりの偽のサーバー（結合テストの共通の関数）。"""
+"""mdmark の ref の解決が問い合わせる npm registry と jsDelivr の代わりの偽のサーバー（結合テストの共通の関数）。"""
 
 from __future__ import annotations
 
+import json
 import threading
 from dataclasses import dataclass, field
 from http import HTTPStatus
@@ -10,16 +11,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"
 
-# 偽の GitHub が返却する mdmark の develop の先頭の commit の SHA
-FAKE_HEAD_SHA = "0123456789abcdef0123456789abcdef01234567"
-
-# 偽の GitHub が develop の先頭の commit を返却するパス
-HEAD_PATH = "/repos/shuhei1101/mdmark/commits/develop"
+# 偽の npm registry が mdmark の dist-tags.develop に返却する完全なバージョン
+FAKE_DEVELOP_VERSION = "0.15.0-develop.f303255"
 
 
 @dataclass
 class FakeMdmarkSource:
-    """GitHub か jsDelivr の代わりに、どの GET にも決めたステータスと本文を返却し、受けたパスを数える偽のサーバー。"""
+    """npm registry か jsDelivr の代わりに、どの GET にも決めたステータスと本文を返却し、受けたパスと Accept を記録する偽のサーバー。"""
 
     # 返却するステータス
     status: int
@@ -27,6 +25,8 @@ class FakeMdmarkSource:
     body: bytes = b""
     # 受けた GET のパス
     paths: list[str] = field(default_factory=list)
+    # 受けた GET の Accept（無ければ空の文字列）
+    accepts: list[str] = field(default_factory=list)
     # 待ち受けの基点の URL（start の後に入る）
     base_url: str = ""
     _server: ThreadingHTTPServer | None = None
@@ -41,6 +41,7 @@ class FakeMdmarkSource:
 
             def do_GET(self) -> None:
                 source.paths.append(self.path)
+                source.accepts.append(self.headers.get("Accept") or "")
                 self.send_response(source.status)
                 self.send_header("Content-Length", str(len(source.body)))
                 self.end_headers()
@@ -63,9 +64,10 @@ class FakeMdmarkSource:
             self._thread.join()
 
 
-def fake_github() -> FakeMdmarkSource:
-    """develop の先頭の commit として FAKE_HEAD_SHA を返却する偽の GitHub を返却する（start の前）。"""
-    return FakeMdmarkSource(status=HTTPStatus.OK, body=f"{FAKE_HEAD_SHA}\n".encode())
+def fake_npm_registry() -> FakeMdmarkSource:
+    """mdmark の dist-tags.develop として FAKE_DEVELOP_VERSION を返却する偽の npm registry を返却する（start の前）。"""
+    body = {"name": "mdmark", "dist-tags": {"develop": FAKE_DEVELOP_VERSION, "latest": "0.15.0"}}
+    return FakeMdmarkSource(status=HTTPStatus.OK, body=json.dumps(body).encode())
 
 
 def fake_jsdelivr(status: int = HTTPStatus.PARTIAL_CONTENT) -> FakeMdmarkSource:

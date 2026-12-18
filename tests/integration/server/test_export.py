@@ -49,8 +49,8 @@ EXPORT_ADDED_ELEMENTS = 9
 FRONTEND_LICENSES_HEADING = "React の画面が中に持つライブラリ"
 FRONTEND_LICENSE_EXAMPLE = "## react - "
 
-# 設定の mdmark のバージョンが無いとき（latest）に読み込む mdmark の ref（develop の先頭の commit の SHA。問い合わせられなければ develop）
-MDMARK_LATEST_REF = re.compile(r"mdmark (?:[0-9a-f]{40}|develop)\n")
+# 設定の mdmark のバージョンが無いとき（latest）に読み込む mdmark の ref（dist-tags.develop が指す完全なバージョン。問い合わせられなければ develop）
+MDMARK_LATEST_REF = re.compile(r"mdmark (?:[0-9]+\.[0-9]+\.[0-9]+-develop\.[0-9a-f]+|develop)\n")
 
 # 資料の本文（要素を閉じる文字列を含む）
 BODY_WITH_SCRIPT_TAG = "本文に </script> を含む\n"

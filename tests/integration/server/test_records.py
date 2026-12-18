@@ -27,7 +27,7 @@ from workspace_fixtures import (
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, StartMdmarkRefServer
 from .history_helpers import DECISION_ITEM, add_item, commit, read_history, read_items, update_item
 from .http_helpers import HTTP_TIMEOUT_SEC, EventStream, HttpResult, http_request, workspace_path
-from .mdmark_ref_helpers import FAKE_HEAD_SHA, fake_github, fake_jsdelivr
+from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_jsdelivr, fake_npm_registry
 from .preset_helpers import eq, ne, tags, with_presets
 from .transcriber_helpers import bind_closed_port
 
@@ -243,32 +243,37 @@ def test_normal_when_mdmark_ref(
     valid_settings: dict[str, object],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """設定が latest のとき、develop の先頭の commit の SHA を mdmark_ref に返却する（正常系）。"""
+    """設定が latest のとき、npm registry の dist-tags.develop が指す完全なバージョンを mdmark_ref に返却する（正常系）。"""
     # 準備
-    github = fake_github()
+    registry = fake_npm_registry()
     jsdelivr = fake_jsdelivr()
-    github.start()
+    registry.start()
     jsdelivr.start()
     try:
-        server = start_mdmark_ref_server(github.base_url, jsdelivr.base_url)
+        server = start_mdmark_ref_server(registry.base_url, jsdelivr.base_url)
         settings = {**valid_settings, "mdmark": {"version": "latest"}}
         served = server.call("preview_url", workspace=str(make_workspace(settings=settings)))
         assert served.is_error is False, served.text
         assert served.data is not None
         # 実行
         result = http_request(str(served.data["url"]), "/api/records")
+        again = http_request(str(served.data["url"]), "/api/records")
     finally:
-        github.stop()
+        registry.stop()
         jsdelivr.stop()
     # 検証
     assert result.status == HTTPStatus.OK
     records = result.json()
-    assert records["mdmark_ref"] == FAKE_HEAD_SHA
+    assert records["mdmark_ref"] == FAKE_DEVELOP_VERSION
     assert as_dict(as_dict(records["settings"])["mdmark"])["version"] == "latest"
+    assert again.json()["mdmark_ref"] == FAKE_DEVELOP_VERSION
+    assert registry.paths == ["/mdmark"]
+    assert registry.accepts == ["application/vnd.npm.install-v1+json"]
 
 
-# 設定の mdmark のバージョンに指すタグ
+# 設定の mdmark のバージョンに指すタグと、そのタグの npm のバージョン
 MDMARK_TAG = "v0.13.0"
+MDMARK_TAG_VERSION = "0.13.0"
 
 
 def _records(server: McpServer, root: Path) -> HttpResult:
@@ -279,12 +284,12 @@ def _records(server: McpServer, root: Path) -> HttpResult:
     return http_request(str(served.data["url"]), "/api/records")
 
 
-def test_normal_when_github_unreachable(
+def test_normal_when_npm_registry_unreachable(
     make_workspace: MakeWorkspace,
     valid_settings: dict[str, object],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """develop の先頭の commit を問い合わせられないときは、`develop` を mdmark_ref に返却する（正常系）。"""
+    """npm registry に問い合わせられないときは、`develop` を mdmark_ref に返却する（正常系）。"""
     # 準備
     held = bind_closed_port()
     jsdelivr = fake_jsdelivr()
@@ -309,43 +314,43 @@ def test_normal_when_mdmark_version_tag(
     valid_settings: dict[str, object],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """設定の mdmark のバージョンがタグのときは、GitHub に問い合わせずにタグを mdmark_ref に返却する（正常系）。"""
+    """設定の mdmark のバージョンがタグのときは、npm registry に問い合わせずにタグから v を除いたバージョンを mdmark_ref に返却する（正常系）。"""
     # 準備
-    github = fake_github()
+    registry = fake_npm_registry()
     jsdelivr = fake_jsdelivr()
-    github.start()
+    registry.start()
     jsdelivr.start()
     try:
-        server = start_mdmark_ref_server(github.base_url, jsdelivr.base_url)
+        server = start_mdmark_ref_server(registry.base_url, jsdelivr.base_url)
         root = make_workspace(settings={**valid_settings, "mdmark": {"version": MDMARK_TAG}})
         # 実行
         result = _records(server, root)
     finally:
-        github.stop()
+        registry.stop()
         jsdelivr.stop()
     # 検証
     assert result.status == HTTPStatus.OK
-    assert result.json()["mdmark_ref"] == MDMARK_TAG
-    assert github.paths == []
+    assert result.json()["mdmark_ref"] == MDMARK_TAG_VERSION
+    assert registry.paths == []
 
 
 def test_normal_when_dist_not_served(
     make_workspace: MakeWorkspace,
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """問い合わせた commit を jsDelivr が配らないときは、`develop` を mdmark_ref に返却する（正常系）。"""
+    """npm registry が返却した完全なバージョンを jsDelivr が配らないときは、`develop` を mdmark_ref に返却する（正常系）。"""
     # 準備
-    github = fake_github()
+    registry = fake_npm_registry()
     jsdelivr = fake_jsdelivr(HTTPStatus.FORBIDDEN)
-    github.start()
+    registry.start()
     jsdelivr.start()
     try:
-        server = start_mdmark_ref_server(github.base_url, jsdelivr.base_url)
+        server = start_mdmark_ref_server(registry.base_url, jsdelivr.base_url)
         root = make_workspace()
         # 実行
         result = _records(server, root)
     finally:
-        github.stop()
+        registry.stop()
         jsdelivr.stop()
     # 検証
     assert result.status == HTTPStatus.OK
