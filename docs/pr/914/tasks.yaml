@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T15:31:11.371978+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_preview_serve.py の型の修正（#909）。実行範囲の TL-3・TL-4 を全 pass
+    updated_by: planner
+    updated_at: '2026-12-18T15:46:03.493209+00:00'

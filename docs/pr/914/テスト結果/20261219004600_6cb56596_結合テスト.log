@@ -1,0 +1,203 @@
+# 結合テスト: commit 6cb56596
+
+実行範囲はサーバー.mark.md の ### 結合テストの実行範囲（TL-3・TL-4）。pytest は /tmp/pytest-of-{ユーザー} が別の所有者のため --basetemp を付けた（TL-4 は PYTEST_ADDOPTS で -v・--basetemp を指定した。並列数は 2）
+
+## TL-3
+$ pytest tests/integration/server/test_records.py tests/integration/server/test_preview_serve.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lint914/bin/python3
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-type-check-and-fake-timers
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 33 items
+
+tests/integration/server/test_records.py::test_normal PASSED             [  3%]
+tests/integration/server/test_records.py::test_normal_when_file_path PASSED [  6%]
+tests/integration/server/test_records.py::test_normal_when_history PASSED [  9%]
+tests/integration/server/test_records.py::test_normal_when_rewritten PASSED [ 12%]
+tests/integration/server/test_records.py::test_error_when_schema_mismatch PASSED [ 15%]
+tests/integration/server/test_records.py::test_normal_when_config_invalid PASSED [ 18%]
+tests/integration/server/test_records.py::test_normal_when_html_body PASSED [ 21%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_ref PASSED [ 24%]
+tests/integration/server/test_records.py::test_normal_when_npm_registry_unreachable PASSED [ 27%]
+tests/integration/server/test_records.py::test_normal_when_mdmark_version_tag PASSED [ 30%]
+tests/integration/server/test_records.py::test_normal_when_dist_not_served PASSED [ 33%]
+tests/integration/server/test_records.py::test_normal_when_revalidated PASSED [ 36%]
+tests/integration/server/test_records.py::test_normal_when_cache_invalidated PASSED [ 39%]
+tests/integration/server/test_records.py::test_normal_when_presets PASSED [ 42%]
+tests/integration/server/test_records.py::test_normal_when_turn_point PASSED [ 45%]
+tests/integration/server/test_records.py::test_normal_when_external_doc PASSED [ 48%]
+tests/integration/server/test_records.py::test_normal_when_converted_external_doc PASSED [ 51%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_without_body PASSED [ 54%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_missing PASSED [ 57%]
+tests/integration/server/test_records.py::test_normal_when_project_index_unreachable PASSED [ 60%]
+tests/integration/server/test_records.py::test_normal_when_external_doc_reused PASSED [ 63%]
+tests/integration/server/test_records.py::test_normal_when_unreachable_external_doc_retried PASSED [ 66%]
+tests/integration/server/test_preview_serve.py::test_normal PASSED       [ 69%]
+tests/integration/server/test_preview_serve.py::test_normal_when_asset PASSED [ 72%]
+tests/integration/server/test_preview_serve.py::test_normal_when_old_path PASSED [ 75%]
+tests/integration/server/test_preview_serve.py::test_error_when_host_mismatch PASSED [ 78%]
+tests/integration/server/test_preview_serve.py::test_error_when_path_unknown PASSED [ 81%]
+tests/integration/server/test_preview_serve.py::test_normal_when_host_allowed PASSED [ 84%]
+tests/integration/server/test_preview_serve.py::test_error_when_workspace_not_served PASSED [ 87%]
+tests/integration/server/test_preview_serve.py::test_error_when_index_missing PASSED [ 90%]
+tests/integration/server/test_preview_serve.py::test_normal_when_public_url_host PASSED [ 93%]
+tests/integration/server/test_preview_serve.py::test_normal_when_serving_resumed PASSED [ 96%]
+tests/integration/server/test_preview_serve.py::test_error_when_serving_not_resumable PASSED [100%]
+
+============================= 33 passed in 34.84s ==============================
+exit=0
+
+## TL-4
+$ (rc=0; pytest tests/integration/preview/test_spa_open.py -m "not serial_integration" -n 2 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_open.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lint914/bin/python3
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-type-check-and-fake-timers
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 2/2 workers
+2 workers [64 items]
+
+scheduling tests via LoadFileScheduling
+
+tests/integration/preview/test_spa_open.py::test_normal[chromium] 
+[gw0] [  1%] PASSED tests/integration/preview/test_spa_open.py::test_normal[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed[chromium] 
+[gw0] [  3%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_while_typing[chromium] 
+[gw0] [  4%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_while_typing[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_invalid[chromium] 
+[gw0] [  6%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_invalid[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_records_invalid[chromium] 
+[gw0] [  7%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_records_invalid[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_list_screen[chromium] 
+[gw0] [  9%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_list_screen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_tab[chromium] 
+[gw0] [ 10%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_tab[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item[chromium] 
+[gw0] [ 12%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_mismatched[chromium] 
+[gw0] [ 14%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_mismatched[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_filter[chromium] 
+[gw0] [ 15%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_filter[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_diff[chromium] 
+[gw0] [ 17%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_diff_missing[chromium] 
+[gw0] [ 18%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_diff_missing[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unread[chromium] 
+[gw0] [ 20%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unread[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] 
+[gw0] [ 21%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_option_chosen[chromium] 
+[gw0] [ 23%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_option_chosen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_with_item[chromium] 
+[gw0] [ 25%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_with_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search[chromium] 
+[gw0] [ 26%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_filter_candidate[chromium] 
+[gw0] [ 28%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_filter_candidate[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edits_saved[chromium] 
+[gw0] [ 29%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edits_saved[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_added_and_removed[chromium] 
+[gw0] [ 31%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_added_and_removed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_settings[chromium] 
+[gw0] [ 32%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_settings[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_library_unavailable[chromium] 
+[gw0] [ 34%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_library_unavailable[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_save_blocked[chromium] 
+[gw0] [ 35%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_save_blocked[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium] 
+[gw0] [ 37%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_replied_and_closed[chromium] 
+[gw0] [ 39%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_thread_replied_and_closed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_draft_restored[chromium] 
+[gw0] [ 40%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_draft_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_display_settings[chromium] 
+[gw0] [ 42%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_display_settings[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_search_mismatched[chromium] 
+[gw0] [ 43%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_search_mismatched[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_body_empty[chromium] 
+[gw0] [ 45%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_body_empty[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_server_unreachable[chromium] 
+[gw0] [ 46%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_server_unreachable[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_send_stale[chromium] 
+[gw0] [ 48%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_send_stale[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids[chromium] 
+[gw0] [ 50%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_files[chromium] 
+[gw0] [ 51%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_files[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_includes[chromium] 
+[gw0] [ 53%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_includes[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_include_unavailable[chromium] 
+[gw0] [ 54%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_include_unavailable[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium] 
+[gw0] [ 56%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium] 
+[gw0] [ 57%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_includes[chromium] 
+[gw0] [ 59%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_includes[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] 
+[gw0] [ 60%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_mdmark_latest[chromium] 
+[gw0] [ 62%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_mdmark_latest[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=overview] 
+[gw0] [ 64%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=overview] 
+tests/integration/preview/test_spa_open.py::test_normal_when_favorites[chromium] 
+[gw0] [ 65%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_favorites[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_favorites_migrated[chromium] 
+[gw0] [ 67%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_favorites_migrated[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_migration_failed[chromium] 
+[gw0] [ 68%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_migration_failed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_links[chromium] 
+[gw0] [ 70%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_links[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_code_blocks[chromium] 
+[gw0] [ 71%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_code_blocks[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_in_table_cell[chromium] 
+[gw0] [ 73%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_in_table_cell[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_locate_in_list[chromium] 
+[gw0] [ 75%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_locate_in_list[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_restored[chromium] 
+[gw0] [ 76%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_recording_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_recording_not_persisted[chromium] 
+[gw0] [ 78%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_recording_not_persisted[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_in_another_tab[chromium] 
+[gw0] [ 79%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_recording_in_another_tab[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium] 
+[gw0] [ 81%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_recording_stalled[chromium] 
+[gw0] [ 82%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_recording_stalled[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_width_reopened[chromium] 
+[gw0] [ 84%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_width_reopened[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_choice_in_diff[chromium] 
+[gw0] [ 85%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_choice_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_in_trail[chromium] 
+[gw0] [ 87%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_in_trail[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_comment[chromium] 
+[gw0] [ 89%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_comment[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] 
+[gw0] [ 90%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions] 
+[gw0] [ 92%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=tasks] 
+[gw0] [ 93%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=tasks] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs] 
+[gw0] [ 95%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=settings] 
+[gw0] [ 96%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions&id=D-1] 
+[gw0] [ 98%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions&id=D-1] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs&id=A-1] 
+[gw0] [100%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs&id=A-1] 
+
+======================== 64 passed in 115.10s (0:01:55) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/lint914/bin/python3
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-type-check-and-fake-timers
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 65 items / 64 deselected / 1 selected
+
+tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium] PASSED [100%]
+
+======================= 1 passed, 64 deselected in 7.08s =======================
+exit=0
