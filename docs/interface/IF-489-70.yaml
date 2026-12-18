@@ -508,11 +508,13 @@ flows:
         participant SV as 配信
 
         ユーザー->>IF: /w/{workspace}/ で A-1 の詳細パネルを開く
-        IF-->>SV: GET /w/{workspace}/files/clip.mp4・GET /w/{workspace}/files/shot.png
+        IF-->>SV: HEAD /w/{workspace}/files/clip.mp4・HEAD /w/{workspace}/files/shot.png
+        SV-->>IF: それぞれの ETag
+        IF-->>SV: GET /w/{workspace}/files/clip.mp4?v={ETag}・GET /w/{workspace}/files/shot.png?v={ETag}
         IF-->>ユーザー: 再生バーを持つ動画と画像を描いた本文
       ```
     expected:
-      - 本文の `video` の `src` が `/w/{workspace}/files/clip.mp4`、`img` の `src` が `/w/{workspace}/files/shot.png` で、動画は再生でき、画像は読み込みを終えている
+      - 本文の `video` の `src` が `/w/{workspace}/files/clip.mp4?v={ETag}`、`img` の `src` が `/w/{workspace}/files/shot.png?v={ETag}` で、動画は再生でき、画像は読み込みを終えている
     test: test_normal_when_embedded_files
   - name: 正常系（配る書き出しを通信なしで開く）
     summary: 『配る書き出し』の HTML を `file://` で開くと、外部への要求をせずに、中に持つ記録・描画のライブラリで概要と詳細の本文・図を描く
@@ -843,9 +845,11 @@ flows:
         participant SV as 配信
 
         ユーザー->>IF: /w/{workspace}/ で A-1 の詳細パネルを開く
+        IF->>SV: HEAD /w/{workspace}/files/se-now.m4a・HEAD /w/{workspace}/files/missing.m4a
+        SV-->>IF: se-now.m4a は ETag、missing.m4a は 404
         IF-->>ユーザー: 表のセルに再生のボタンを持つ本文
         ユーザー->>IF: 「今」の再生のボタンを押す
-        IF->>SV: GET /w/{workspace}/files/se-now.m4a
+        IF->>SV: GET /w/{workspace}/files/se-now.m4a?v={ETag}
         IF-->>ユーザー: 音声を再生する再生のダイアログ
         ユーザー->>IF: ダイアログを閉じ、「無い」の再生のボタンを押す
         IF->>SV: GET /w/{workspace}/files/missing.m4a
@@ -855,10 +859,10 @@ flows:
 
       <!-- /map -->
     expected:
-      - 本文の再生のボタンの `data-media-src` が `/w/{workspace}/files/se-now.m4a` と `/w/{workspace}/files/missing.m4a` に置き換わっている
-      - 「今」の再生のボタンで開いたダイアログの `audio` の `src` が `/w/{workspace}/files/se-now.m4a` で、再生できる
+      - 本文の再生のボタンの `data-media-src` が `/w/{workspace}/files/se-now.m4a?v={ETag}` と `/w/{workspace}/files/missing.m4a`（バージョンを取得できないため `?v=` 無し）に置き換わっている
+      - 「今」の再生のボタンで開いたダイアログの `audio` の `src` が `/w/{workspace}/files/se-now.m4a?v={ETag}` で、再生できる
       - 「無い」の再生のボタンを押した後、再生のボタンの後ろに読み込めないことと本文のパス（`../files/missing.m4a`）を持つ警告が出る
-      - 押す前は、どちらのファイルも要求していない
+      - 押す前は、どちらのファイルの中身も `GET` で要求していない（描いた時点でバージョンを取得する `HEAD` のみを送信する）
     test: test_normal_when_media_in_table_cell
   - name: 正常系（一覧で場所を表示する）
     summary: 詳細パネルで開いている項目の種類の画面へ、履歴に積まずに移り、その項目を強調してスクロールする
@@ -1520,7 +1524,7 @@ constraints:
   - item: 入力中の再読み込みの保留
     constraint: 文字を入力する欄（文字の `input`・`textarea`・`contenteditable`）にフォーカスがある間と、音声入力の録音を始めてから文字起こしの結果が入るまでの間（制約「音声の入力」の録音・文字起こし中）は、`changed` と再接続（`open`）を受けても画面に反映する再読み込みをせず、再読み込みを保留したことだけを持つ。音声入力の間に `changed` と再接続を受けたときは、録音の行き先が記録にあるかだけを確かめるために `GET /w/{workspace}/api/records`（行き先がスレッドなら `GET /w/{workspace}/api/threads`、レビュー中の書き込みの修正なら `GET /w/{workspace}/api/comments`）を読み、画面には反映しない。行き先が無ければ制約「音声の入力」のとおり録音を捨てる。保留していることは画面に出さない。フォーカスが入力する欄から外れ、音声入力もしていないときに、保留していた再読み込みを 1 回だけ行う。入力する欄から別の入力する欄へフォーカスを移したときは再読み込みしない。保留の間も、接続の状態と重なった ID（`duplicate_ids`）は受けて出す。自分の書き込み（編集・コメントの追加・下書き）の応答で再描画するものは保留しない
   - item: 本文のファイルのパス
-    constraint: Markdown の本文とスレッドの書き込みを mdmark で描いた直後に、描いた `img`・`video`・`audio`・`source` の `src` と `video` の `poster`、mdmark が表のセルの中の動画・音声に描く再生のボタンの `data-media-src` と `data-media-poster` の相対パスを、資料のフォルダを表す `/w/{workspace}/docs/` を基準に解決した配信のパスに置き換える（`../files/clip.mp4` は `/w/{workspace}/files/clip.mp4`。ファイルは『ワークスペースのファイルの配信』が返す）。絶対 URL・`data:`・`/` で始まるパスと、埋め込んだ HTML の範囲の中は置き換えない（コードブロックとインラインコードの中は要素にならないため触れない）。HTML の本文と配る書き出しは置き換えない。動画・音声の再生バーとキャプションは mdmark の部品『動画と音声』が描き、読み込めないときも本文のほかの部分は描く。再生のボタンは押すまでファイルを要求しないため、押して開いた再生のダイアログの動画・音声を読み込めなかったときに、再生のボタンの後ろへほかの埋め込みと同じ警告（読み込めないことと本文のパス）を配置する。React の画面は `/w/{workspace}/` で開くが、解決の基準は同じ `/w/{workspace}/docs/` にし、`/w/{workspace}/files/{名前}` を指す
+    constraint: Markdown の本文とスレッドの書き込みを mdmark で描いた直後に、描いた `img`・`video`・`audio`・`source` の `src` と `video` の `poster`、mdmark が表のセルの中の動画・音声に描く再生のボタンの `data-media-src` と `data-media-poster` の相対パスを、資料のフォルダを表す `/w/{workspace}/docs/` を基準に解決した配信のパスに置き換える（`../files/clip.mp4` は `/w/{workspace}/files/clip.mp4`。ファイルは『ワークスペースのファイルの配信』が返す）。絶対 URL・`data:`・`/` で始まるパスと、埋め込んだ HTML の範囲の中は置き換えない（コードブロックとインラインコードの中は要素にならないため触れない）。HTML の本文と配る書き出しは置き換えない。動画・音声の再生バーとキャプションは mdmark の部品『動画と音声』が描き、読み込めないときも本文のほかの部分は描く。置き換えたパスには、描いた時点でファイルごとに `HEAD` で取得した `ETag` を `?v=` に付ける（取得できない場合は付けない）。再生のボタンは押すまでファイルの中身を要求しない（バージョンを取得する `HEAD` のみを送信する）ため、押して開いた再生のダイアログの動画・音声を読み込めなかったときに、再生のボタンの後ろへほかの埋め込みと同じ警告（読み込めないことと本文のパス）を配置する。React の画面は `/w/{workspace}/` で開くが、解決の基準は同じ `/w/{workspace}/docs/` にし、`/w/{workspace}/files/{名前}` を指す
   - item: 「レビューに追加」の後のフォーカス
     constraint: 'コメントの入力（詳細パネル・詳細の全画面・コメントの一覧の新規スレッド）と返信の入力で、「レビューに追加」・入力欄の Ctrl+Enter（macOS は Cmd+Enter）・音声入力の確定（`review`・`send`）で溜めた・送信できた後のフォーカスを、個人の上書き `focus_after_add` で決める。`input` は入力欄へ戻してカーソルを末尾に置き、`none` はその入力の「レビューに追加」のボタン（音声入力の確定の後は ✓ の位置に戻した「レビューに追加」のボタン）に置く。上書きが無いとき（自動）は、`matchMedia("(pointer: coarse)")` に当たる端末では `none`、それ以外は `input` と同じにする。空白だけで溜めなかったとき・溜められなかった・送信できなかったときと、音声入力の `insert` の後は、設定によらず入力欄へ戻す。入力欄が画面に無い間に終わった音声入力はフォーカスを動かさない。表示の設定のパネルの区画「詳細に表示するもの」の下に区画「コメントの入力」を置き、ラジオのグループ「レビューに追加した後のフォーカス」（「自動」「入力欄へ戻す」「戻さない」）を並べる。自動の下に今の端末での振る舞い（「この端末では入力欄へ戻します」「この端末では戻しません」）を出し、区画の下の説明をグループの `aria-describedby` で指す。選んだらその場で端末の保存領域に書き（自動は上書きを外す）、サーバーへは送信しない。「この端末で変えている項目」には「レビューに追加した後のフォーカス」と出し、「既定に戻す」で外し、「ワークスペースの既定にする」の対象には含めない。配る書き出しはコメント・返信の入力を持たないため、この区画を出さない'
   - item: HTML の本文の中のリンク
