@@ -223,16 +223,16 @@ def _validators(path: Path) -> tuple[str, str]:
 
 
 @pytest.mark.parametrize(
-    ("make_request", "status", "length"),
+    ("condition", "status", "length"),
     [
-        pytest.param(lambda etag, _modified: files_serve.FileRequest(if_none_match=etag), 304, 0, id="if_none_match"),
-        pytest.param(lambda _etag, modified: files_serve.FileRequest(if_modified_since=modified), 304, 0, id="if_modified_since"),
-        pytest.param(lambda _etag, _modified: files_serve.FileRequest(if_none_match='"other"'), 200, FILE_SIZE, id="other_etag"),
+        pytest.param("etag", 304, 0, id="if_none_match"),
+        pytest.param("modified", 304, 0, id="if_modified_since"),
+        pytest.param("other", 200, FILE_SIZE, id="other_etag"),
     ],
 )
 def test_plan_file_when_conditional(
     files_dir: Path,
-    make_request: Callable[[str, str], files_serve.FileRequest],
+    condition: str,
     status: int,
     length: int,
 ) -> None:
@@ -240,8 +240,13 @@ def test_plan_file_when_conditional(
     # 準備
     path = (files_dir / "clip.mp4").resolve()
     etag, last_modified = _validators(path)
+    request = {
+        "etag": files_serve.FileRequest(if_none_match=etag),
+        "modified": files_serve.FileRequest(if_modified_since=last_modified),
+        "other": files_serve.FileRequest(if_none_match='"other"'),
+    }[condition]
     # 実行
-    plan = files_serve.plan_file(path, make_request(etag, last_modified))
+    plan = files_serve.plan_file(path, request)
     # 検証
     assert plan.status == status
     assert plan.length == length
@@ -250,20 +255,21 @@ def test_plan_file_when_conditional(
 
 
 @pytest.mark.parametrize(
-    ("pick", "status", "start", "length"),
+    ("condition", "status", "start", "length"),
     [
-        pytest.param(lambda etag, _modified: etag, 206, 100, 100, id="etag"),
-        pytest.param(lambda _etag, modified: modified, 206, 100, 100, id="last_modified"),
-        pytest.param(lambda _etag, _modified: '"other"', 200, 0, FILE_SIZE, id="other_etag"),
+        pytest.param("etag", 206, 100, 100, id="etag"),
+        pytest.param("modified", 206, 100, 100, id="last_modified"),
+        pytest.param("other", 200, 0, FILE_SIZE, id="other_etag"),
     ],
 )
-def test_plan_file_when_if_range(files_dir: Path, pick: Callable[[str, str], str], status: int, start: int, length: int) -> None:
+def test_plan_file_when_if_range(files_dir: Path, condition: str, status: int, start: int, length: int) -> None:
     """`If-Range` が合う場合のみ `Range` を適用する（正常系）。"""
     # 準備
     path = (files_dir / "clip.mp4").resolve()
     etag, last_modified = _validators(path)
+    if_range = {"etag": etag, "modified": last_modified, "other": '"other"'}[condition]
     # 実行
-    plan = files_serve.plan_file(path, files_serve.FileRequest(range="bytes=100-199", if_range=pick(etag, last_modified)))
+    plan = files_serve.plan_file(path, files_serve.FileRequest(range="bytes=100-199", if_range=if_range))
     # 検証
     assert plan.status == status
     assert plan.start == start
@@ -271,22 +277,28 @@ def test_plan_file_when_if_range(files_dir: Path, pick: Callable[[str, str], str
 
 
 @pytest.mark.parametrize(
-    ("make_request", "status", "cache"),
+    ("condition", "status", "cache"),
     [
-        pytest.param(lambda etag: files_serve.FileRequest(version=etag), 200, "immutable", id="current"),
-        pytest.param(lambda _etag: files_serve.FileRequest(version='"other"'), 200, "revalidate", id="other"),
-        pytest.param(lambda _etag: files_serve.FileRequest(), 200, "revalidate", id="none"),
-        pytest.param(lambda etag: files_serve.FileRequest(version=etag, if_none_match=etag), 304, "immutable", id="not_modified"),
+        pytest.param("current", 200, "immutable", id="current"),
+        pytest.param("other", 200, "revalidate", id="other"),
+        pytest.param("none", 200, "revalidate", id="none"),
+        pytest.param("not_modified", 304, "immutable", id="not_modified"),
     ],
 )
-def test_plan_file_when_version(files_dir: Path, make_request: Callable[[str], files_serve.FileRequest], status: int, cache: str) -> None:
+def test_plan_file_when_version(files_dir: Path, condition: str, status: int, cache: str) -> None:
     """バージョンが合う要求のみ長期のキャッシュにする（正常系）。"""
     # 準備
     path = (files_dir / "clip.mp4").resolve()
     etag, _last_modified = _validators(path)
+    request = {
+        "current": files_serve.FileRequest(version=etag),
+        "other": files_serve.FileRequest(version='"other"'),
+        "none": files_serve.FileRequest(),
+        "not_modified": files_serve.FileRequest(version=etag, if_none_match=etag),
+    }[condition]
     expected = {"immutable": files_serve.FILE_CACHE_IMMUTABLE, "revalidate": files_serve.FILE_CACHE_REVALIDATE}[cache]
     # 実行
-    plan = files_serve.plan_file(path, make_request(etag))
+    plan = files_serve.plan_file(path, request)
     # 検証
     assert plan.status == status
     assert dict(plan.headers)["Cache-Control"] == expected
