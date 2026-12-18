@@ -685,6 +685,7 @@ functions:
       4. project-index の端末の設定を問い合わせ（`project_index.get_settings(ctx.pi_port)`）、ID の配信元の行を引く（`find_source_row`）
          - `ProjectIndexError` の場合・行が無い場合、偽を返す（同じ `[WARNING]`）
       5. 行のフォルダ（`project_index.workspace_folder`）に記録の設定（`.mindstella/config.yaml`）が無いか、記録の ID（`workspace_id.workspace_id_of`。`id` が無い記録はフォルダから振る ID）が `workspace_id` と一致しなければ偽を返す（同じ `[WARNING]`）
+               - 記録の設定を読めない（`yaml.YAMLError`・`OSError`）場合も偽を返す（同じ `[WARNING]`）
       6. 既に配っていれば真を返す（`ctx.previews.url_of(フォルダ)` が `None` でない。先に取った要求が配り始めた場合）
       7. 移し替えてから（`migrate_registered`）配信の台帳で配り始める（`PreviewRegistry.start`）
          - 移し替えに失敗した（`None` を返却した）場合、偽を返す
@@ -705,7 +706,7 @@ functions:
       - name: test_resume_serving_not_resumable
         case: 異常
         summary: 配信を再開できないワークスペースは配らずに偽を返す
-        condition: '`parametrize`: ID の一覧に無い / 配信元の行が無い / フォルダが無い / 記録の ID が違う / project-index に問い合わせられない / 移し替えに失敗している（`migration_gate.fail` 済み）'
+        condition: '`parametrize`: ID の一覧に無い / 配信元の行が無い / フォルダが無い / 記録の ID が違う / 記録の設定が YAML として読めない / project-index に問い合わせられない / 移し替えに失敗している（`migration_gate.fail` 済み）'
         mock: project-index（端末の設定を返す偽のサーバー。問い合わせられない場合は誰も待ち受けないポート）、`caplog`
         expected: 偽を返し、配らず（`url_of` が `None`）、標準エラーに `mindstella.preview.resume_skipped` の `[WARNING]` の行がある
 refs:

@@ -463,7 +463,14 @@ def _resumable_folder(ctx: ResidentContext, workspace_id: str) -> Path | None:
         return None
     # 5. フォルダか記録が無い・記録の ID（id が無い記録はフォルダから振る ID）が要求の ID と一致しない
     root = workspace_folder(row)
-    if not (records_root(root) / SETTINGS_FILE).is_file() or workspace_id_of(root) != workspace_id:
+    try:
+        matched = (records_root(root) / SETTINGS_FILE).is_file() and (
+            workspace_id_of(root) == workspace_id
+        )
+    except (yaml.YAMLError, OSError) as error:
+        _resume_skipped(workspace_id, f"記録の設定が読めません: {root}（{error}）")
+        return None
+    if not matched:
         _resume_skipped(workspace_id, f"記録の ID が一致しません: {root}")
         return None
     return root
