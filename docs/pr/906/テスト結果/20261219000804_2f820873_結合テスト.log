@@ -1,0 +1,43 @@
+# 子 Issue の終了の条件の連続実行（#904: Python 3.12・3.14 で各 10 回、#883: 8 コアに CPU の負荷をかけて 3 件を 20 回）
+
+#904 py3.12 run1: 1 passed in 1.32s
+#904 py3.12 run2: 1 passed in 1.45s
+#904 py3.12 run3: 1 passed in 1.14s
+#904 py3.12 run4: 1 passed in 1.17s
+#904 py3.12 run5: 1 passed in 1.19s
+#904 py3.12 run6: 1 passed in 1.16s
+#904 py3.12 run7: 1 passed in 1.21s
+#904 py3.12 run8: 1 passed in 1.19s
+#904 py3.12 run9: 1 passed in 1.20s
+#904 py3.12 run10: 1 passed in 1.25s
+#904 py3.14 run1: 1 passed in 1.75s
+#904 py3.14 run2: 1 passed in 1.30s
+#904 py3.14 run3: 1 passed in 1.23s
+#904 py3.14 run4: 1 passed in 1.80s
+#904 py3.14 run5: 1 passed in 1.28s
+#904 py3.14 run6: 1 passed in 1.26s
+#904 py3.14 run7: 1 passed in 1.28s
+#904 py3.14 run8: 1 passed in 1.34s
+#904 py3.14 run9: 1 passed in 1.84s
+#904 py3.14 run10: 1 passed in 1.34s
+#883 load run1: 3 passed in 11.59s
+#883 load run2: 3 passed in 12.76s
+#883 load run3: 3 passed in 14.01s
+#883 load run4: 3 passed in 15.17s
+#883 load run5: 3 passed in 14.11s
+#883 load run6: 3 passed in 13.70s
+#883 load run7: 3 passed in 14.11s
+#883 load run8: 3 passed in 14.29s
+#883 load run9: 3 passed in 13.24s
+#883 load run10: 3 passed in 13.26s
+#883 load run11: 3 passed in 13.79s
+#883 load run12: 3 passed in 14.05s
+#883 load run13: 3 passed in 13.99s
+#883 load run14: 3 passed in 11.98s
+#883 load run15: 3 passed in 10.55s
+#883 load run16: 3 passed in 11.36s
+#883 load run17: 3 passed in 11.06s
+#883 load run18: 3 passed in 10.52s
+#883 load run19: 3 passed in 11.42s
+#883 load run20: 3 passed in 11.24s
+exit-done
