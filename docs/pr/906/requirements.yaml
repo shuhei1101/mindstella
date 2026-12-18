@@ -101,3 +101,6 @@ scope_out:
   - item: 規約のページで項目の名前と本文を表示すること（#887）。project-index.yaml の rule の行の schema.ref を、knowledge が項目の描き方を追加したタグへ上げる
     reason: 確認事項で案 C（knowledge の規約のスキーマに描き方を持たせる）に決まり、knowledge の対応を待つ。#887 は開いたまま残し、shuhei1101/knowledge#706 の対応後に別に参照を上げる
     plan: '#887'
+  - item: frontend/src/app/preview-shell.test.tsx の preview_shell_when_voice_stalled が 5000ms の時間切れになり、全件実行では後ろの 6 件もその状態を引き継いで fail する
+    reason: origin/develop（5dbbdbaa）でも同じファイルの単独実行で 5047ms の時間切れになり、この作業 PR の変更によらない（#892 のログでは 1449ms）
+    plan: to_file

@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T13:06:03.181766+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: d86a6356・cb49b5dc。#881（音声入力の結合テストの補助関数）は結合テスト作成で扱う
+    updated_by: planner
+    updated_at: '2026-12-18T13:26:11.130716+00:00'
   - process: 結合テスト作成
     status: todo
