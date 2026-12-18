@@ -1667,6 +1667,69 @@ scenarios:
     test: test_error_when_external_source_unreachable
     notes:
       文言と再試行の振る舞い: モック作成で決め、画面設計に記載する
+  - name: 正常シナリオ（関係する項目の長いタイトルを全文で読む）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 検討事項 D-1 が前提に D-2 を持ち、D-2 のタイトルは詳細パネルの関係する項目の行の幅に収まらない長さ
+        notes: D-2 のタイトルは 120 文字にする
+      - name: 配信
+        description: 記録を配っているサーバー。表示の幅は 1280px・高さは 800px
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 検討事項の表で D-1 を押す
+        P-->>U: 前提の D-2 のタイトルを省略して出す D-1 の詳細パネル
+        U->>P: 省略した D-2 の行にポインターを重ねる
+        P-->>U: D-2 のタイトルの全文
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 の詳細パネルの前提の D-2 の行が、行の幅に収まる長さでタイトルを省略して出す
+      - D-2 の行にポインターを重ねると、D-2 のタイトルの 120 文字が全て出る
+      - D-2 の行を押すと、今までどおり D-2 の詳細パネルが開く
+    test: test_normal_when_related_title_truncated
+    notes:
+      全文の出し方: 全文を出す手段（ブラウザの `title` かツールチップ）と、キーボードのフォーカスでも出すかはモック作成で決める
+  - name: 正常シナリオ（タイトルが空の項目を開く）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: タイトルが空の検討事項 D-1
+        notes: 'YAML を直接書いて `title: ""` にする'
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 検討事項の表で D-1 を押す
+        P-->>U: 空でない見出しを持つ D-1 の詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 の詳細パネルの見出しの要素が、空の文字列でない値を持つ
+      - 詳細パネルに、中身が空の見出しの要素（`h1`〜`h6`）が無い
+    test: test_normal_when_title_empty
+    notes:
+      見出しに出す値: タイトルが空の項目の見出しに出す値はモック作成で決める
 lead: 利用者が、詳細パネルで 1 件の項目の案・関係・本文を読み、関係する項目や本文の見出し・用語・項目の ID のリンクへ移り、全画面と図の拡大で読む単一ユースケース。
 issue: 5
 primary_actor: 利用者

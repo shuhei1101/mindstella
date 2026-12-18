@@ -343,6 +343,41 @@ scenarios:
       - フックが追記するファイルが無い
       - 常駐サーバーのログに、起動元のプロセスが止まったために止まったことが記録されている
     test: test_normal_when_isolated_parent_killed
+  - name: 正常シナリオ（改名前の配信の設定を指す行が残る）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: project-index
+        description: 正常シナリオと同じ。ただしワークスペース A の行の `config` は、A の `.mindstella/dev-docs.yaml`（ファイルは無い）を指す
+        notes: A は今のバージョンの全ての手順を適用済みで、`.mindstella/project-index.yaml` を持つ
+      - name: 状態
+        description: ID の一覧に A がある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as 常駐サーバー
+        participant PI as project-index
+
+        U->>SV: 起動のコマンドで常駐サーバーを再起動する
+        SV->>SV: 待ち受ける
+        SV->>PI: 配信元の行を参照する
+        PI-->>SV: A の行は改名前の設定を指し、そのファイルが無い
+        SV->>PI: A の行の config を .mindstella/project-index.yaml へ付け替え、配信元を読み直させる
+        U->>PI: describe
+        PI-->>U: A の配信していない旨の警告が無い一覧
+      ```
+
+      <!-- /map -->
+    expected:
+      - グローバルの設定のファイルの A の行の `config` が、A の `.mindstella/project-index.yaml` を指している
+      - A の行のほかのキーと、ほかの行が起動の前と同じ
+      - project-index の引数なしの `describe` が、A について設定のファイルが無い旨の警告を出さない
+    test: test_normal_when_stale_source_config_rows_retargeted
 refs:
   - SC-489-20#
   - SC-570-1#

@@ -529,6 +529,107 @@ scenarios:
       - エンドポイントが、A のワークスペースの ID と失敗したバージョン・手順を持つ要求を 1 件だけ受けている
       - B の `.mindstella/mindstella-version.ini` の 2 行目がそのバージョンの手順の数で、B のプレビューの URL が B の画面を返却する
     test: test_error_when_step_fails_at_startup
+  - name: 正常シナリオ（改名済みのワークスペースの行が改名前の設定を指す）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成と、project-index の `search_docs` を呼ぶ
+      - name: 改名済みのワークスペース
+        description: 今のバージョンの全ての手順を適用済みで、`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない、検討事項 D-1 を持つワークスペース
+      - name: 端末の設定
+        description: project-index のグローバルの設定のファイルに、そのワークスペースの `.mindstella/dev-docs.yaml` を `config` に持つ行がある
+        notes: 移し替えで改名した後に行が付け替わらなかった場合に該当する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant PI as project-index
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: バージョンのファイルを読む（適用する手順が無い）
+        SV->>PI: ワークスペースの行を参照する（config が改名前の設定を指す）
+        SV->>PI: 行の config を .mindstella/project-index.yaml へ付け替える
+        SV-->>CL: ワークスペースの ID と画面の URL
+        CL->>PI: search_docs（ワークスペースの ID、D-1）
+        PI-->>CL: D-1
+      ```
+
+      <!-- /map -->
+    expected:
+      - グローバルの設定のファイルのそのワークスペースの行の `config` が `.mindstella/project-index.yaml` を指し、ほかのキーとほかの行は呼ぶ前と同じ
+      - project-index の `search_docs` で D-1 がヒットする
+      - ワークスペースの全てのファイルの中身が、呼ぶ前と同じで、コピーが取られていない
+    test: test_normal_when_stale_source_config_row_retargeted
+  - name: 正常シナリオ（git の外のワークスペースのコピーを記録と本文に限る）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成を呼ぶ
+      - name: git の外の前のバージョンのワークスペース
+        description: git のリポジトリの外にあり、前のバージョンをバージョンのファイルに持ち、`.mindstella/`・`docs/`・`files/` のほかに、記録でないフォルダ `poc/` を持つワークスペース
+        notes: '`poc/` には 10 個のファイルを置く'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: 移し替えが書き換えるフォルダのコピーを取る
+        SV->>WS: 手順を適用し、バージョンのファイルを書き換える
+        SV-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - 移し替える前のコピーが `.mindstella/` と `docs/` を持ち、`poc/` と `files/` を持たない
+      - '`poc/` と `files/` の全てのファイルの中身と更新日時が、呼ぶ前と同じ'
+      - '`.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョンである'
+    test: test_normal_when_backup_limited_to_records
+    notes:
+      コピーの範囲: 移し替えの手順が書き換えるのは記録のフォルダ `.mindstella/` と本文の `docs/` に限る。`files/` を書き換える手順を追加するときは、コピーの範囲に加える
+  - name: 正常シナリオ（常駐サーバーの起動で 1 件の移し替えが遅い）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。project-index を起動し、常駐サーバーはまだ起動していない。ワークスペース A の移し替えの手順の 1 つを、合図のファイルが置かれるまで戻らない代わりの手順に差し替える
+      - name: 移し替えが遅いワークスペース A
+        description: 状態の ID の一覧と project-index の配信元の行に登録済みで、後から追加した手順を実行していないワークスペース
+      - name: 後から追加した手順を実行していないワークスペース B
+        description: 正常シナリオ（常駐サーバーの起動で後から追加した手順を実行する）の A と同じワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SD as systemd --user
+        participant SV as 常駐サーバー
+        participant A as ワークスペース A
+        participant B as ワークスペース B
+        participant CL as 外部のアプリ
+
+        SD->>SV: 起動する
+        SV->>SV: 待ち受ける
+        SV->>A: コピーを取り、残りの手順を適用し始める（合図まで戻らない）
+        SV->>B: コピーを取り、残りの手順を適用して、適用済みの数を書き換える
+        SV->>B: プレビューを配り始める
+        CL->>SV: B の資料の一覧を依頼する
+        SV-->>CL: B の資料
+        CL->>SV: A の資料の一覧を依頼する（移し替えを待つ）
+        SV->>A: 合図のファイルが置かれ、残りの手順を終えて配り始める
+        SV-->>CL: A の資料
+      ```
+
+      <!-- /map -->
+    expected:
+      - A の移し替えが終わる前に、B のプレビューの URL が B の画面を返却し、B の資料の一覧の取得が応答する
+      - A の資料の一覧の取得は、A の移し替えが終わるまで待ってから A の資料を返却し、移し替える前の記録を返却しない
+      - A と B の `.mindstella/mindstella-version.ini` の 2 行目が、そのバージョンの手順の数である
+    test: test_normal_when_one_migration_slow_at_startup
 lead: 常駐サーバーが、ワークスペースを読み込むときに記録のバージョンとプラグインのバージョンを比べ、古ければバージョンごとの手順を順に適用して移し替え、スキーマの複製をプラグインのスキーマにそろえてから配信する単一ユースケース。
 issue: 43
 primary_actor: 常駐サーバー
@@ -539,7 +640,7 @@ trigger: 常駐サーバーが、ワークスペースの作成（記録が残�
 preconditions:
   - 常駐サーバーが起動している
   - ワークスペースのフォルダが、許可するフォルダの下にある
-success_guarantee: 記録したバージョンより後でプラグインのバージョン以下のバージョンの手順がバージョンの順に適用され、全ての YAML が今のスキーマに合い、`.mindstella/mindstella-version.ini` がプラグインのバージョンになってから配信される。バージョンが同じで手順を適用しないときも含め、`.mindstella/schemas/` のスキーマの複製がプラグインのスキーマと同じ中身になってから配信される。削除するキーの値は記録から失われない。バージョンが同じでも、`.mindstella/mindstella-version.ini` の 2 行目（適用済みの手順の数）より後ろのそのバージョンの手順が適用され、2 行目がそのバージョンの手順の数になってから配信される。常駐サーバーを起動したときは、待ち受けを始めた後に、ID の一覧のワークスペースごとに移し替えを適用してからプレビューを配り始める。移し替えが終わるまでは、そのワークスペースを指す MCP のツールと MindStella の API の呼び出しは移し替えを待ってから処理され、移し替える前の記録を参照・書き換えない。
+success_guarantee: 記録したバージョンより後でプラグインのバージョン以下のバージョンの手順がバージョンの順に適用され、全ての YAML が今のスキーマに合い、`.mindstella/mindstella-version.ini` がプラグインのバージョンになってから配信される。バージョンが同じで手順を適用しないときも含め、`.mindstella/schemas/` のスキーマの複製がプラグインのスキーマと同じ中身になってから配信される。削除するキーの値は記録から失われない。バージョンが同じでも、`.mindstella/mindstella-version.ini` の 2 行目（適用済みの手順の数）より後ろのそのバージョンの手順が適用され、2 行目がそのバージョンの手順の数になってから配信される。常駐サーバーを起動したときは、待ち受けを始めた後に、ID の一覧のワークスペースごとに移し替えを適用してからプレビューを配り始め、1 つのワークスペースの移し替えが終わるのを待たずに、ほかのワークスペースの移し替えと配り始めを進める。配信の設定の改名を適用したワークスペースと、改名済みで project-index の配信元の行が改名前の `.mindstella/dev-docs.yaml` を指したまま残るワークスペースは、行の `config` を `.mindstella/project-index.yaml` へ付け替えてから配信される。移し替えが終わるまでは、そのワークスペースを指す MCP のツールと MindStella の API の呼び出しは移し替えを待ってから処理され、移し替える前の記録を参照・書き換えない。
 minimal_guarantee: 手順の途中で失敗したときは、ワークスペースが移し替える前の中身に戻り、配信せずに、どのバージョンのどの手順で何が失敗したかを応答に返す。ワークスペースのバージョンがプラグインより新しいときは、何も書かずに配信を断る。常駐サーバーの起動で 1 つのワークスペースの移し替えが失敗しても、そのワークスペースのプレビューを配り始めず（project-index の配信元の行は変えない）、ワークスペースの ID と失敗したバージョン・手順・理由を常駐サーバーのログに記録して Discord の Webhook へ通知し、ほかのワークスペースの移し替えと待ち受けを続ける。
 frequency: ワークスペースの形式を変えたバージョンへプラグインを上げた後か、同じバージョンへ手順を追加した後、ワークスペースごとに最初に読み込むとき（常駐サーバーの起動を含む）に 1 回。スキーマの複製の照合は、ワークスペースを読み込むたび
 priority: 高

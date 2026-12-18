@@ -289,7 +289,7 @@ scenarios:
       - name: 作成済みのワークスペース
         description: '`config.yaml` が mdmark の設定を持たず、検討事項 D-1 を持つ'
       - name: npm registry
-        description: mdmark の `dist-tags.develop` が完全なバージョン（例 `0.15.0-develop.f303255`）を指す
+        description: mdmark の `dist-tags.develop` が完全なバージョン（例 `0.15.0-develop.g1bfec6d`）を指す
     flow: |-
       ```mermaid
       sequenceDiagram
