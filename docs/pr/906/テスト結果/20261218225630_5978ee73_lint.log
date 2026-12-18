@@ -1,0 +1,72 @@
+# lint（develop の取り込みの後）: commit 5978ee73
+
+basedpyright の 6 件は、この作業 PR が変更していない plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py・tests/integration/server/test_preview_serve.py（develop の #900 で追加）の違反で、origin/develop（e854b7fc）で同じコマンドを回しても同じ 6 件が出る（末尾）。ほかの検査は違反なし
+
+$ (rc=0; ruff check plugins tests tools || rc=1; basedpyright --pythonpath {python} || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)
+All checks passed!
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:190:5 - error: Type of "dist_tags" is partially unknown
+    Type of "dist_tags" is "Unknown | None" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:190:17 - error: Type of "get" is partially unknown
+    Type of "get" is "Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]" (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:191:5 - error: Type of "version" is partially unknown
+    Type of "version" is "Unknown | None" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:191:15 - error: Type of "get" is partially unknown
+    Type of "get" is "Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]" (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/integration/server/test_preview_serve.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/integration/server/test_preview_serve.py:333:33 - error: Argument type is partially unknown
+    Argument corresponds to parameter "fn" in function "map"
+    Argument type is "(_index: Unknown) -> HttpResult" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/integration/server/test_preview_serve.py:333:40 - error: Type of parameter "_index" is unknown (reportUnknownLambdaType)
+6 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 62 files, 301 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit=1
+
+$ （origin/develop e854b7fc の一時 worktree）basedpyright --pythonpath {python} plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py tests/integration/server/test_preview_serve.py
+/tmp/ut906/devwt/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
+  /tmp/ut906/devwt/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:190:5 - error: Type of "dist_tags" is partially unknown
+    Type of "dist_tags" is "Unknown | None" (reportUnknownVariableType)
+  /tmp/ut906/devwt/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:190:17 - error: Type of "get" is partially unknown
+    Type of "get" is "Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]" (reportUnknownMemberType)
+  /tmp/ut906/devwt/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:191:5 - error: Type of "version" is partially unknown
+    Type of "version" is "Unknown | None" (reportUnknownVariableType)
+  /tmp/ut906/devwt/plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py:191:15 - error: Type of "get" is partially unknown
+    Type of "get" is "Overload[(key: Unknown, default: None = None, /) -> (Unknown | None), (key: Unknown, default: Unknown, /) -> Unknown, (key: Unknown, default: _T@get, /) -> (Unknown | _T@get)]" (reportUnknownMemberType)
+/tmp/ut906/devwt/tests/integration/server/test_preview_serve.py
+  /tmp/ut906/devwt/tests/integration/server/test_preview_serve.py:333:33 - error: Argument type is partially unknown
+    Argument corresponds to parameter "fn" in function "map"
+    Argument type is "(_index: Unknown) -> HttpResult" (reportUnknownArgumentType)
+  /tmp/ut906/devwt/tests/integration/server/test_preview_serve.py:333:40 - error: Type of parameter "_index" is unknown (reportUnknownLambdaType)
+6 errors, 0 warnings, 0 notes

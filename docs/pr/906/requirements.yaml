@@ -107,3 +107,6 @@ scope_out:
   - item: 詳細パネル（SCR-489-32）のストーリーで崩れの検出が出す、関係する項目の省略に全文を表示する手段が無い（clipped-text-without-full-text）ことと、Empty の空の見出し（empty-heading）
     reason: この作業 PR は detail-panel.tsx の「一覧で場所を表示する」の移り先のみを変え、関係する項目と見出しの描画を変えていない。狭い幅でパネルを画面全体に重ねる fixed-area-height は画面設計の作り
     plan: to_file
+  - item: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py（190・191 行）と tests/integration/server/test_preview_serve.py（333 行）の basedpyright の型の違反 6 件
+    reason: 'develop の #900 で追加されたファイルで、この作業 PR は変更していない。origin/develop（e854b7fc）でも同じ 6 件が出る'
+    plan: to_file
