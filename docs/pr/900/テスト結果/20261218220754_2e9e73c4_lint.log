@@ -1,0 +1,25 @@
+# lint（公開名 @shuhei_nishikawa/mdmark への修正後）
+## ruff check plugins tests
+All checks passed!
+exit=0
+## ruff format --check（今回変えた Python のファイル。develop とヘッドの指摘の行数）
+plugins/mindstella/skills/mindmap/scripts/builder.py develop=73 head=65
+plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py develop=6 head=6
+tests/integration/preview/preview_embed_helpers.py develop=4 head=4
+tests/integration/preview/test_spa_open.py develop=826 head=826
+tests/integration/server/test_records.py develop=117 head=117
+tests/mdmark_cdn_fixtures.py develop=0 head=0
+tests/unit/scripts/test_builder.py develop=50 head=50
+tests/unit/scripts/test_mdmark_ref.py develop=4 head=0
+## npm run lint
+exit=0
+
+> lint
+> eslint frontend/src
+
+## npm run typecheck
+exit=0
+
+> typecheck
+> tsc -p frontend
+
