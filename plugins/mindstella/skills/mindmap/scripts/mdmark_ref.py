@@ -155,7 +155,9 @@ def fetch_develop_version() -> str:
     """npm registry の `GET /{MDMARK_NPM_PACKAGE}` で `dist-tags.{MDMARK_DEVELOP_TAG}` の完全なバージョンを返却する。"""
     connection: http.client.HTTPConnection | None = None
     try:
-        connection, base_path = _connect(NPM_REGISTRY_BASE_URL, CONNECT_TIMEOUT_SEC, READ_TIMEOUT_SEC)
+        connection, base_path = _connect(
+            NPM_REGISTRY_BASE_URL, CONNECT_TIMEOUT_SEC, READ_TIMEOUT_SEC
+        )
         connection.request(
             "GET",
             f"{base_path}/{MDMARK_NPM_PACKAGE}",

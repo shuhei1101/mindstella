@@ -431,7 +431,11 @@ def resume_serving(ctx: ResidentContext, workspace_id: str) -> bool:
                     extra={"status": error.status, "reason": error.detail},
                 )
     # 8. 配信を再開した
-    logger.info("mindstella.preview.resumed workspace_id=%s", workspace_id, extra={"workspace_id": workspace_id})
+    logger.info(
+        "mindstella.preview.resumed workspace_id=%s",
+        workspace_id,
+        extra={"workspace_id": workspace_id},
+    )
     return True
 
 
