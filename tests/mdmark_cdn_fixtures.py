@@ -1,8 +1,8 @@
-"""mdmark の取得元（npm registry と jsDelivr の npm）の代わりに、mdmark の既存のタグの配布物を配る偽のサーバー（結合テストの共通の fixture）。
+"""mdmark の取得元（npm registry と jsDelivr の npm）の代わりに、mdmark の固定した commit の配布物を配る偽のサーバー（結合テストの共通の fixture）。
 
 常駐サーバーは `sitecustomize` で mdmark_ref.py の 2 つの基点をこのサーバーへ向け、ブラウザは
 `https://cdn.jsdelivr.net/npm/mdmark@*/` への要求を Playwright の `route` でこのサーバーの中身から返却する。
-配布物の中身は、GitHub の raw の `MDMARK_DIST_TAG` のファイルを初めて要求された時に取得して保持する。
+配布物の中身は、GitHub の raw の `MDMARK_DIST_COMMIT` のファイルを初めて要求された時に取得して保持する。
 """
 
 from __future__ import annotations
@@ -24,14 +24,16 @@ from playwright.sync_api import Route
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"
 
-# 偽の npm registry が mdmark の dist-tags.develop に返却する完全なバージョン
-FAKE_DEVELOP_VERSION = "0.15.0-develop.f303255"
+# 配る配布物を取得する mdmark の commit（画面が使用する mount のオプションに対応する develop の commit。画面が mdmark の新しい機能を使用したら進める）
+MDMARK_DIST_COMMIT = "5a09a0272c1ae2fc2738c83b963438da4aac304c"
 
-# 配る配布物を取得する mdmark の既存のタグ
-MDMARK_DIST_TAG = "v0.15.0"
+# 偽の npm registry が mdmark の dist-tags.develop に返却する完全なバージョン（MDMARK_DIST_COMMIT の develop のビルド）
+FAKE_DEVELOP_VERSION = "0.15.0-develop." + MDMARK_DIST_COMMIT[:7]
 
 # 配布物を取得する URL の構造（{path} はパッケージの中のパス。GitHub の raw は大きさの上限を持たない）
-UPSTREAM_URL = "https://raw.githubusercontent.com/shuhei1101/mdmark/" + MDMARK_DIST_TAG + "/{path}"
+UPSTREAM_URL = (
+    "https://raw.githubusercontent.com/shuhei1101/mdmark/" + MDMARK_DIST_COMMIT + "/{path}"
+)
 
 # 配布物を取得する 1 回の要求を待つ秒数
 UPSTREAM_TIMEOUT_SEC = 60
@@ -57,7 +59,7 @@ CONTENT_TYPES = {
 
 
 class FakeMdmarkCdn:
-    """mdmark の npm registry と jsDelivr の npm の代わりに、既存のタグの配布物を配る偽のサーバー。"""
+    """mdmark の npm registry と jsDelivr の npm の代わりに、固定した commit の配布物を配る偽のサーバー。"""
 
     def __init__(self) -> None:
         """127.0.0.1 の空きポートで待ち受けを始める。"""
@@ -77,7 +79,7 @@ class FakeMdmarkCdn:
                     ).encode()
                     self._send(HTTPStatus.OK, "application/json", body)
                     return
-                # mdmark のパッケージのファイル: バージョンを問わず既存のタグの中身を返却する（無いファイルは 404）
+                # mdmark のパッケージのファイル: バージョンを問わず固定した commit の中身を返却する（無いファイルは 404）
                 content = (
                     cdn.content_of(self.path) if self.path.startswith(PACKAGE_PREFIX) else None
                 )
@@ -106,7 +108,7 @@ class FakeMdmarkCdn:
         """`/npm/mdmark@{バージョン}/{パス}` の中身を返却する（バージョンは問わない）。無いファイルは None。"""
         package_path = path.removeprefix(PACKAGE_PREFIX).partition("/")[2].split("?", 1)[0]
         with self._lock:
-            # 初めて要求されたファイル: 既存のタグから取得して保持する
+            # 初めて要求されたファイル: 固定した commit から取得して保持する
             if package_path not in self._contents:
                 self._contents[package_path] = _fetch_upstream(package_path)
             return self._contents[package_path]
@@ -159,7 +161,7 @@ def content_type_of(path: str) -> str:
 
 
 def _fetch_upstream(package_path: str) -> bytes | None:
-    """GitHub の raw の MDMARK_DIST_TAG のファイルを取得する。404 は None。"""
+    """GitHub の raw の MDMARK_DIST_COMMIT のファイルを取得する。404 は None。"""
     url = UPSTREAM_URL.format(path=package_path)
     try:
         with urllib.request.urlopen(url, timeout=UPSTREAM_TIMEOUT_SEC) as response:
