@@ -47,7 +47,7 @@ EXPORT_MENU = "div.doc-export"
 CLIPBOARD_PERMISSIONS = ["clipboard-read", "clipboard-write"]
 
 # mdmark の CSS と JavaScript の配信元の URL
-MDMARK_URL_PATTERN = "https://cdn.jsdelivr.net/npm/mdmark@*/dist/index.*"
+MDMARK_URL_PATTERN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/dist/index.*"
 
 # 埋め込んだ HTML の範囲に配置するチャート（JSON の定義）
 CHART_DEFINITION: dict[str, object] = {

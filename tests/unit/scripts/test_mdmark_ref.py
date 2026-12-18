@@ -300,7 +300,7 @@ def test_fetch_develop_version(start_fake_server: StartFakeServer) -> None:
     version = fetch_develop_version()
     # 検証
     assert version == VERSION_A
-    assert registry.paths == ["/mdmark"]
+    assert registry.paths == ["/@shuhei_nishikawa/mdmark"]
     assert registry.accepts == ["application/vnd.npm.install-v1+json"]
     assert registry.user_agents == ["mindstella"]
 
@@ -397,7 +397,7 @@ def test_check_dist_served(start_fake_server: StartFakeServer, status: int) -> N
     # 実行
     check_dist_served(VERSION_A)
     # 検証
-    assert jsdelivr.paths == [f"/npm/mdmark@{VERSION_A}/dist/index.js"]
+    assert jsdelivr.paths == [f"/npm/@shuhei_nishikawa/mdmark@{VERSION_A}/dist/index.js"]
     assert jsdelivr.ranges == ["bytes=0-0"]
 
 

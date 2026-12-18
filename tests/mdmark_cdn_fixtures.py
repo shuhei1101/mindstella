@@ -1,7 +1,7 @@
 """mdmark の取得元（npm registry と jsDelivr の npm）の代わりに、mdmark の固定した commit の配布物を配る偽のサーバー（結合テストの共通の fixture）。
 
 常駐サーバーは `sitecustomize` で mdmark_ref.py の 2 つの基点をこのサーバーへ向け、ブラウザは
-`https://cdn.jsdelivr.net/npm/mdmark@*/` への要求を Playwright の `route` でこのサーバーの中身から返却する。
+`https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/` への要求を Playwright の `route` でこのサーバーの中身から返却する。
 配布物の中身は、GitHub の raw の `MDMARK_DIST_COMMIT` のファイルを初めて要求された時に取得して保持する。
 """
 
@@ -39,16 +39,16 @@ UPSTREAM_URL = (
 UPSTREAM_TIMEOUT_SEC = 60
 
 # 画面が読み込む mdmark の URL の構造（Playwright の route のパターン）
-BROWSER_MDMARK_PATTERN = "https://cdn.jsdelivr.net/npm/mdmark@*/**"
+BROWSER_MDMARK_PATTERN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/**"
 
 # 画面が読み込む mdmark の URL の頭（この後ろが `{バージョン}/{パス}`）
-BROWSER_MDMARK_PREFIX = "https://cdn.jsdelivr.net/npm/mdmark@"
+BROWSER_MDMARK_PREFIX = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@"
 
 # 常駐サーバーからの要求の、mdmark のパッケージのファイルの頭（この後ろが `{バージョン}/{パス}`）
-PACKAGE_PREFIX = "/npm/mdmark@"
+PACKAGE_PREFIX = "/npm/@shuhei_nishikawa/mdmark@"
 
 # npm registry の mdmark のパッケージの情報のパス
-REGISTRY_PATH = "/mdmark"
+REGISTRY_PATH = "/@shuhei_nishikawa/mdmark"
 
 # 拡張子ごとの Content-Type
 CONTENT_TYPES = {
@@ -105,7 +105,7 @@ class FakeMdmarkCdn:
         self.base_url = f"http://{FAKE_HOST}:{self._server.server_port}"
 
     def content_of(self, path: str) -> bytes | None:
-        """`/npm/mdmark@{バージョン}/{パス}` の中身を返却する（バージョンは問わない）。無いファイルは None。"""
+        """`/npm/@shuhei_nishikawa/mdmark@{バージョン}/{パス}` の中身を返却する（バージョンは問わない）。無いファイルは None。"""
         package_path = path.removeprefix(PACKAGE_PREFIX).partition("/")[2].split("?", 1)[0]
         with self._lock:
             # 初めて要求されたファイル: 固定した commit から取得して保持する

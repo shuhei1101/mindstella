@@ -267,7 +267,7 @@ def test_normal_when_mdmark_ref(
     assert records["mdmark_ref"] == FAKE_DEVELOP_VERSION
     assert as_dict(as_dict(records["settings"])["mdmark"])["version"] == "latest"
     assert again.json()["mdmark_ref"] == FAKE_DEVELOP_VERSION
-    assert registry.paths == ["/mdmark"]
+    assert registry.paths == ["/@shuhei_nishikawa/mdmark"]
     assert registry.accepts == ["application/vnd.npm.install-v1+json"]
 
 

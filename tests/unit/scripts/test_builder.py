@@ -878,7 +878,7 @@ def test_format_licenses() -> None:
 
 
 # jsDelivr の npm の mdmark の配布物の URL の頭
-MDMARK_CDN = "https://cdn.jsdelivr.net/npm/mdmark"
+MDMARK_CDN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark"
 
 
 @pytest.mark.parametrize(
@@ -907,7 +907,7 @@ def test_mdmark_package_url(monkeypatch: pytest.MonkeyPatch) -> None:
     # 実行
     url = builder.mdmark_dist_url("0.13.0", "index.js")
     # 検証
-    assert url == "http://127.0.0.1:1/npm/mdmark@0.13.0/dist/index.js"
+    assert url == "http://127.0.0.1:1/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js"
 
 
 def test_load_libraries(tmp_path: Path) -> None:

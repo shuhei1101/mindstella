@@ -648,7 +648,7 @@ def test_error_when_library_unavailable(page: Page, write_preview: WritePreview,
         """mdmark の取得を止める。"""
         route.abort()
 
-    page.route("**/mdmark@*/**", _abort)
+    page.route("**/@shuhei_nishikawa/mdmark@*/**", _abort)
     open_spa(page, url, "?tab=decisions&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     expect(panel).to_contain_text("本文の原文")
@@ -1166,7 +1166,7 @@ LATEST_MDMARK_BODY = BODY_WITH_DIAGRAM + """
 LIBRARY_NOTICE = "読み込めなかったライブラリ"
 
 # mdmark の配布物の JavaScript の URL（jsDelivr の npm の URL のバージョンを取り出す）
-MDMARK_JS_URL = re.compile(r"^https://cdn\.jsdelivr\.net/npm/mdmark@([^/]+)/dist/index\.js$")
+MDMARK_JS_URL = re.compile(r"^https://cdn\.jsdelivr\.net/npm/@shuhei_nishikawa/mdmark@([^/]+)/dist/index\.js$")
 
 # dist-tags.develop が指す完全なバージョン
 DEVELOP_BUILD_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.[0-9a-f]+")

@@ -9,7 +9,7 @@ import {
   setMdmarkSettings,
 } from "@/shared/adapters/libraries";
 
-const MDMARK_CDN = "https://cdn.jsdelivr.net/npm/mdmark";
+const MDMARK_CDN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark";
 
 const fireOn = (succeed: boolean) =>
   vi.spyOn(document.head, "appendChild").mockImplementation((node) => {
