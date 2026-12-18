@@ -1136,6 +1136,18 @@ def _resume_id_mismatch(
     return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
 
 
+def _resume_broken_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """記録の設定が YAML として読めないワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    (folder / ".mindstella" / "config.yaml").write_text("id: [broken\n", encoding="utf-8")
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+
+
 def _resume_project_index_down(
     tmp_path: Path, _monkeypatch: pytest.MonkeyPatch, folder: Path, free_port: int
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
@@ -1166,6 +1178,7 @@ def _resume_migration_failed(
         pytest.param(_resume_no_source_row, id="no_source_row"),
         pytest.param(_resume_no_folder, id="no_folder"),
         pytest.param(_resume_id_mismatch, id="id_mismatch"),
+        pytest.param(_resume_broken_config, id="broken_config"),
         pytest.param(_resume_project_index_down, id="project_index_down"),
         pytest.param(_resume_migration_failed, id="migration_failed"),
     ],
