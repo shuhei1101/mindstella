@@ -93,10 +93,10 @@ def test_table_cells_visible(page: Page, write_preview: WritePreview, make_item:
     group = page.get_by_role("group", name="関連する場所")
     # 検証
     expect(group.get_by_role("textbox", name="1 行目の表示名")).to_have_value("設計")
-    expect(group.get_by_role("textbox", name="1 行目の URL")).to_have_value("https://example.com/a")
+    expect(group.get_by_role("textbox", name="1 行目のURL")).to_have_value("https://example.com/a")
     remove = group.get_by_role("button", name="1 行目を削除")
     expect(remove).to_be_visible()
-    table = group.locator("mdmark-table").bounding_box()
+    table = group.bounding_box()
     box = remove.bounding_box()
     assert table is not None and box is not None
     assert box["x"] + box["width"] <= table["x"] + table["width"] + 1

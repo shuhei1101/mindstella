@@ -615,7 +615,7 @@ EXTERNAL_SAVED_SCROLL_JS = """(selector) => {
 def test_external_region_retained_state(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """画面の領域のスクロール位置を資料の画面と分けて残し、外部のタブを開き直した際に戻す（正常系）。"""
     # 準備
-    items = [{**external_item(f"A-{number}"), "title": f"外部 {number}"} for number in range(1, 61)]
+    items = [{**external_item(f"A-{number}", f"content/scripts/s{number}.mark.md"), "title": f"外部 {number}"} for number in range(1, 61)]
     url = write_preview(*items, make_item("A-61", title="作った資料"))
     page.set_viewport_size({"width": 1280, "height": 600})
     open_spa(page, url, "?tab=external&view=table")

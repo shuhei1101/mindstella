@@ -1000,8 +1000,9 @@ def test_normal_when_embedded_files(make_workspace: MakeWorkspace, make_item: Ma
     panel = page.get_by_role("complementary", name="詳細")
     video = panel.locator("video")
     image = panel.locator("img")
-    expect(video).to_have_attribute("src", f"{workspace_base}/files/clip.mp4", timeout=UPDATE_TIMEOUT_MS)
-    expect(image).to_have_attribute("src", f"{workspace_base}/files/shot.png")
+    # 本文のファイルは、HEAD で取得したバージョンを `?v=` に付けた URL で要求する
+    expect(video).to_have_attribute("src", re.compile(rf"^{re.escape(workspace_base)}/files/clip\.mp4\?v=.+"), timeout=UPDATE_TIMEOUT_MS)
+    expect(image).to_have_attribute("src", re.compile(rf"^{re.escape(workspace_base)}/files/shot\.png\?v=.+"))
     # 検証
     expect(video).to_have_js_property("error", None)
     page.wait_for_function("(v) => v.readyState >= 1", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
@@ -1587,12 +1588,13 @@ def test_normal_when_media_in_table_cell(make_workspace: MakeWorkspace, make_ite
     assert served.data is not None
     workspace_base = urlsplit(as_str(served.data["url"])).path.rsplit("/", 1)[0]
     requested: list[str] = []
-    page.on("request", lambda request: requested.append(urlsplit(request.url).path) if "/files/" in request.url else None)
+    # 本文のファイルの中身の要求（バージョンを取得する HEAD は数えない）
+    page.on("request", lambda request: requested.append(urlsplit(request.url).path) if "/files/" in request.url and request.method == "GET" else None)
     open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     now = panel.locator("td button.mdmark-media-open").nth(0)
     missing = panel.locator("td button.mdmark-media-open").nth(1)
-    expect(now).to_have_attribute("data-media-src", f"{workspace_base}/files/se-now.m4a", timeout=UPDATE_TIMEOUT_MS)
+    expect(now).to_have_attribute("data-media-src", re.compile(rf"^{re.escape(workspace_base)}/files/se-now\.m4a\?v=.+"), timeout=UPDATE_TIMEOUT_MS)
     expect(missing).to_have_attribute("data-media-src", f"{workspace_base}/files/missing.m4a")
     # 検証（押す前は要求しない）
     assert requested == []
@@ -1600,7 +1602,7 @@ def test_normal_when_media_in_table_cell(make_workspace: MakeWorkspace, make_ite
     now.click()
     # 検証
     audio = page.locator("dialog.mdmark-media-modal audio")
-    expect(audio).to_have_attribute("src", f"{workspace_base}/files/se-now.m4a")
+    expect(audio).to_have_attribute("src", re.compile(rf"^{re.escape(workspace_base)}/files/se-now\.m4a\?v=.+"))
     page.wait_for_function("(a) => a.readyState >= 1 && a.error === null", arg=audio.element_handle(), timeout=UPDATE_TIMEOUT_MS)
     expect(panel.locator(".embed-warning")).to_have_count(0)
     # 実行
