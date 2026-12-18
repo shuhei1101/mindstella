@@ -88,8 +88,9 @@ export const TabsOverflow: Story = {
     const canvas = within(canvasElement);
     const more = await canvas.findByRole("button", { name: /^その他の画面/ });
     await userEvent.click(more);
-    const menu = await screen.findByRole("menu");
-    await expect(within(menu).getByRole("menuitem", { name: /会話ログ/ })).toBeVisible();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    const list = await screen.findByRole("list", { name: "その他の画面" });
+    await expect(within(list).getByRole("link", { name: /会話ログ/ })).toBeVisible();
   },
 };
 

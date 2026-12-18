@@ -1,5 +1,5 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
-import { ActionIcon, Button, Menu, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Button, Popover, VisuallyHidden } from "@mantine/core";
 import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
@@ -576,6 +576,48 @@ export const splitTabs = <T extends { key: string }>(tabs: readonly T[], widths:
   return { shown, hidden };
 };
 
+/**
+ * タブのバーに収まらない画面へのリンクを並べる「その他」。
+ * 画面を移るリンクの並びのため、`menu` の役割を使わず、開閉のボタンとポップオーバーの中のリンクの一覧にする（Esc と外側の押下で閉じる）
+ */
+const MoreTabs = ({ tabs, current, active, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; active: boolean; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => {
+  const [opened, setOpened] = useState(false);
+  return (
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" withinPortal shadow="lg">
+      <Popover.Target>
+        <button type="button" className={classes.tabMore} data-active={active ? "" : undefined} aria-expanded={opened} onClick={() => { setOpened((value) => !value); }}>
+          <Icon name="more" />
+          その他
+          <VisuallyHidden>{`の画面（${String(tabs.length)} 件）`}</VisuallyHidden>
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown className={classes.moreDropdown}>
+        <ul aria-label="その他の画面" className={classes.moreList}>
+          {tabs.map((tab) => (
+            <li key={tab.key}>
+              <a
+                href={`?tab=${tab.key}`}
+                data-tab={tab.key}
+                aria-current={tab.key === current ? "page" : undefined}
+                className={classes.moreLink}
+                onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                  event.preventDefault();
+                  setOpened(false);
+                  onNavigate?.(tab.key);
+                }}
+              >
+                <Icon name={tab.icon} />
+                <span className={classes.moreLabel}>{tab.label}</span>
+                {tab.count === undefined ? null : <span className={classes.tabCount}>{tab.count}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Popover.Dropdown>
+    </Popover>
+  );
+};
+
 /** 画面を移るタブのバー。収まらないタブは末尾の「その他」のメニューにまとめる */
 const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => {
   const barRef = useRef<HTMLElement>(null);
@@ -607,35 +649,7 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
       {shown.map((tab) => (
         <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
       ))}
-      {hidden.length === 0 ? null : (
-        // メニューボタンのパターンはフォーカスの閉じ込めを求めない（Esc と外側の押下で閉じる）。閉じ込めの受け皿を menu の中に置かない
-        <Menu position="bottom-end" withinPortal trapFocus={false}>
-          <Menu.Target>
-            <button type="button" className={classes.tabMore} data-active={hiddenCurrent ? "" : undefined} aria-label={`その他の画面（${String(hidden.length)} 件）`}>
-              <Icon name="more" />
-              その他
-            </button>
-          </Menu.Target>
-          <Menu.Dropdown>
-            {hidden.map((tab) => (
-              <Menu.Item
-                key={tab.key}
-                component="a"
-                href={`?tab=${tab.key}`}
-                data-tab={tab.key}
-                leftSection={<Icon name={tab.icon} />}
-                rightSection={tab.count === undefined ? null : <span className={classes.tabCount}>{tab.count}</span>}
-                onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-                  event.preventDefault();
-                  onNavigate?.(tab.key);
-                }}
-              >
-                {tab.label}
-              </Menu.Item>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
-      )}
+      {hidden.length === 0 ? null : <MoreTabs tabs={hidden} current={current} active={hiddenCurrent} onNavigate={onNavigate} />}
       {/* タブごとの幅を測る見えない並び。読み上げとフォーカスの対象にしない */}
       <div ref={measureRef} aria-hidden="true" className={classes.tabMeasure}>
         {tabs.map((tab) => (
