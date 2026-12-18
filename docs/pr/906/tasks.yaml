@@ -70,8 +70,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T08:04:44.046109+00:00'
   - process: 部品設計
-    status: todo
-    note: CMP-713-1（#875）、CMP-489-20（#869）
+    status: done
+    note: CMP-489-20（#869）・CMP-713-1（#875）を修正。CMP-813-1 は「外部」タブのカード・表の配信元の列でも同じ札を出すため変えない
+    updated_by: planner
+    updated_at: '2026-12-18T09:51:09.477048+00:00'
   - process: 画面設計
     status: todo
     note: SCR-489-34 と外部タブの画面（#869）、SCR-489-28（#886・#898）、SCR-489-2・SCR-489-32（#875）
