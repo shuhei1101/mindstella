@@ -1,0 +1,193 @@
+# lint（単体テスト作成）: 型検査・ESLint の残りの違反は、実装が無いこと（FileRequest・file_validators・is_not_modified・etag_matches・FILE_CACHE_*・PANE_EXIT_FILE・wrap_exit_record・versionFileSources・tabOfItem・panelEdgeGap）によるもの。test_files_serve.py の pytest の解決の失敗は uv の一時環境を basedpyright が参照できないことによる
+
+$ ruff check {変更したテスト}; basedpyright --pythonpath {python} {変更したテスト}
+All checks passed!
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:156:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:156:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:156:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:164:5 - error: Type of "etag" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:164:11 - error: Type of "last_modified" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:164:27 - error: Type of "file_validators" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:164:39 - error: "file_validators" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:181:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:181:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:181:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:195:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:195:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:195:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:215:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:215:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:215:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:222:12 - error: Type of "file_validators" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:222:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:222:24 - error: "file_validators" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:228:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(etag: Unknown, _modified: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:228:29 - error: Type of parameter "etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:228:35 - error: Type of parameter "_modified" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:228:46 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:228:46 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:228:58 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:229:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(_etag: Unknown, modified: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:229:29 - error: Type of parameter "_etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:229:36 - error: Type of parameter "modified" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:229:46 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:229:46 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:229:58 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:230:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(_etag: Unknown, _modified: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:230:29 - error: Type of parameter "_etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:230:36 - error: Type of parameter "_modified" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:230:47 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:230:47 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:230:59 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:235:5 - error: Type of parameter "make_request" is partially unknown
+    Parameter type is "(str, str) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:235:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:235:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:244:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:255:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(etag: Unknown, _modified: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:255:29 - error: Type of parameter "etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:255:35 - error: Type of parameter "_modified" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:255:46 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:256:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(_etag: Unknown, modified: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:256:29 - error: Type of parameter "_etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:256:36 - error: Type of parameter "modified" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:256:46 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:257:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(_etag: Unknown, _modified: Unknown) -> Literal['"other"']" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:257:29 - error: Type of parameter "_etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:257:36 - error: Type of parameter "_modified" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:266:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:266:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:266:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:276:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(etag: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:276:29 - error: Type of parameter "etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:276:35 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:276:35 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:276:47 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:277:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(_etag: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:277:29 - error: Type of parameter "_etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:277:36 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:277:36 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:277:48 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:278:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(_etag: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:278:29 - error: Type of parameter "_etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:278:36 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:278:36 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:278:48 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:279:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(etag: Unknown) -> Unknown" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:279:29 - error: Type of parameter "etag" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:279:35 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:279:35 - error: Return type of lambda is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:279:47 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:282:50 - error: Type of parameter "make_request" is partially unknown
+    Parameter type is "(str) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:282:80 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:282:92 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:287:5 - error: Type of "expected" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:287:30 - error: Type of "FILE_CACHE_IMMUTABLE" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:287:42 - error: "FILE_CACHE_IMMUTABLE" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:287:78 - error: Type of "FILE_CACHE_REVALIDATE" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:287:90 - error: "FILE_CACHE_REVALIDATE" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:289:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:304:5 - error: Type of "etag" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:304:11 - error: Type of "last_modified" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:304:27 - error: Type of "file_validators" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:304:39 - error: "file_validators" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:305:5 - error: Type of "next_etag" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:305:16 - error: Type of "_next_modified" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:305:33 - error: Type of "file_validators" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:305:45 - error: "file_validators" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:338:12 - error: Type of "is_not_modified" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:338:24 - error: "is_not_modified" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:338:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:338:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:354:12 - error: Type of "etag_matches" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:354:24 - error: "etag_matches" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:364:41 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:364:41 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:364:53 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:365:40 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:365:40 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:365:52 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:380:70 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:380:70 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_files_serve.py:380:82 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_serve.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_serve.py:2622:34 - error: Type of "FileRequest" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_serve.py:2622:34 - error: Argument type is unknown
+    Argument corresponds to parameter "range_header" in function "plan_file" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_serve.py:2622:46 - error: "FileRequest" is not a known attribute of module "files_serve" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:661:5 - error: Type of "exit_file" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:661:69 - error: Type of "PANE_EXIT_FILE" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:661:75 - error: "PANE_EXIT_FILE" is not a known attribute of module "state" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:662:5 - error: Type of "parent" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:662:5 - error: Type of "mkdir" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:663:5 - error: Type of "write_text" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:671:30 - error: Argument type is partially unknown
+    Argument corresponds to parameter "object" in function "append"
+    Argument type is "tuple[list[str], Unknown]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:671:59 - error: Type of "exists" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:672:13 - error: Type of "write_text" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:3211:29 - error: Type of "wrap_exit_record" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:3211:29 - error: Argument type is unknown
+    Argument corresponds to parameter "args" in function "run" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_sessions.py:3211:38 - error: "wrap_exit_record" is not a known attribute of module "sessions" (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_startup.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/tests/unit/scripts/test_startup.py:547:78 - error: Return type of lambda, "dict[str, str | list[Unknown]]", is partially unknown (reportUnknownLambdaType)
+123 errors, 0 warnings, 0 notes
+exit=1
+
+$ npm run typecheck; npx eslint {変更したテスト}
+
+> typecheck
+> tsc -p frontend
+
+frontend/src/shared/adapters/mdmark-elements.test.ts(12,11): error TS2741: Property 'values' is missing in type '{ key: string; }' but required in type 'MdmarkTableRow'.
+frontend/src/shared/core/body-links.test.ts(3,189): error TS2305: Module '"@/shared/core/body-links"' has no exported member 'versionFileSources'.
+frontend/src/shared/core/preview-search.test.ts(3,106): error TS2305: Module '"@/shared/core/preview-search"' has no exported member 'tabOfItem'.
+frontend/src/shared/stores/panel-width-store.test.ts(3,78): error TS2305: Module '"@/shared/stores/panel-width-store"' has no exported member 'panelEdgeGap'.
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/frontend/src/shared/core/body-links.test.ts
+  342:11  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+  362:11  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/frontend/src/shared/core/preview-search.test.ts
+  201:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-external-tab-files-etag-and-test-fixes/frontend/src/shared/stores/panel-width-store.test.ts
+  63:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+✖ 4 problems (4 errors, 0 warnings)
+
+exit=1

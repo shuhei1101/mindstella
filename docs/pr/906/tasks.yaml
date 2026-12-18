@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T12:51:41.554409+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: Red のログ docs/pr/906/テスト結果/20261218220352_96d30f9c_単体テスト.log。モック作成で入った振る舞いのテストは実装の前から pass
+    updated_by: planner
+    updated_at: '2026-12-18T13:06:03.181766+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成
