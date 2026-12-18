@@ -9,7 +9,7 @@ describe("cellRenderer", () => {
     { name: "object", call: (render: ReturnType<typeof cellRenderer>, row: MdmarkTableRow) => render({ value: "a", row }) },
   ])("cell_renderer ($name)", ({ call }) => {
     // 準備
-    const row: MdmarkTableRow = { key: "r-1" };
+    const row: MdmarkTableRow = { key: "r-1", values: {} };
     const node = document.createElement("span");
     const draw = vi.fn(() => node);
     // 実行

@@ -544,7 +544,8 @@ def test_serve_registered_when_ids_unreadable(
     state_root = tmp_path / "state"
     state_root.mkdir()
     (state_root / state.IDS_FILE).write_text("ids: [a, b\n", encoding="utf-8")
-    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: {"version": "v1", "sources": []}))
+    settings: dict[str, object] = {"version": "v1", "sources": []}
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
     ctx = _gated_context(state_root)
     ctx.migration_gate.arm([WORKSPACE_A])
     caplog.set_level(logging.INFO)
