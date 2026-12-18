@@ -186,7 +186,7 @@ describe("DetailPanel", () => {
     rects.mockRestore();
   });
 
-  // 上限は表示の幅の 4/5 で、左のパネルの幅によらない（正常系）
+  // 上限は表示の幅から余白を引いた幅で、左のパネルの幅によらない（正常系）
   test("detail_panel_when_over_max", async () => {
     // 準備
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
@@ -198,8 +198,8 @@ describe("DetailPanel", () => {
     // 実行
     fireEvent.keyDown(separator, { key: "End" });
     // 検証
-    expect(separator).toHaveAttribute("aria-valuemax", "1152");
-    await waitFor(() => expect(panel.style.width).toBe("1152px"));
+    expect(separator).toHaveAttribute("aria-valuemax", "1396");
+    await waitFor(() => expect(panel.style.width).toBe("1396px"));
     usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
     sessionStorage.clear();
   });
@@ -209,19 +209,19 @@ describe("DetailPanel", () => {
     // 準備
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
     window.innerWidth = 1440;
-    usePanelWidthStore.setState({ detailWidth: 900 });
+    usePanelWidthStore.setState({ detailWidth: 1300 });
     renderRoute("/?tab=decisions&id=D-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const separator = within(panel).getByRole("separator", { name: "詳細パネルの幅" });
-    expect(panel.style.width).toBe("900px");
+    expect(panel.style.width).toBe("1300px");
     // 実行
     act(() => {
       window.innerWidth = 1100;
       window.dispatchEvent(new Event("resize"));
     });
     // 検証
-    await waitFor(() => expect(separator).toHaveAttribute("aria-valuemax", "880"));
-    expect(panel.style.width).toBe("880px");
+    await waitFor(() => expect(separator).toHaveAttribute("aria-valuemax", "1056"));
+    expect(panel.style.width).toBe("1056px");
     usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
     sessionStorage.clear();
   });
@@ -426,6 +426,23 @@ describe("DetailPanel", () => {
     requestLocate.mockRestore();
     if (title !== null && !moved) expect(button).toHaveAttribute("aria-disabled", "true");
     expect(window.history.length).toBe(before);
+  });
+
+  // 外部の資料の「一覧で場所を表示する」は「外部」タブへ移る（正常系）
+  test("detail_panel_when_locate_external", async () => {
+    // 準備
+    useListOrderStore.getState().finishLocate();
+    const requestLocate = vi.spyOn(useListOrderStore.getState(), "requestLocate");
+    stubRecords({ decisions: [decision], docs: [{ id: "A-1", title: "作った資料", status: "下書き" }, { id: "A-2", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] });
+    renderRoute("/?tab=decisions&id=A-2");
+    await screen.findAllByText("外部の資料");
+    Element.prototype.scrollIntoView = vi.fn();
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: "一覧で場所を表示する" }));
+    // 検証
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("external"));
+    expect(requestLocate).toHaveBeenCalledWith("A-2", "external");
+    requestLocate.mockRestore();
   });
 
   // 外部の資料を開く・配信元につながらない外部の資料で再試行する（正常系）

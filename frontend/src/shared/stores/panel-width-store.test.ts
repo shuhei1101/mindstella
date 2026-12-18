@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { currentDetailWidth, currentLeftWidth, detailPanelMax, leftPanelMax, readStoredWidth, usePanelWidthStore } from "@/shared/stores/panel-width-store";
+import { currentDetailWidth, currentLeftWidth, detailPanelMax, leftPanelMax, panelEdgeGap, readStoredWidth, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 
 afterEach(() => {
   sessionStorage.clear();
@@ -26,12 +26,12 @@ describe("readStoredWidth", () => {
 });
 
 describe("leftPanelMax", () => {
-  // 左のパネルの上限は表示の幅の 4/5（正常系）
+  // 左のパネルの上限は表示の幅から余白を引いた幅（正常系）
   test.each([
-    { name: "表示の幅 1440", viewport: 1440, expected: 1152 },
-    { name: "表示の幅 1000", viewport: 1000, expected: 800 },
-    { name: "表示の幅 901", viewport: 901, expected: 720 },
-    { name: "下限を下回らない", viewport: 450, expected: 360 },
+    { name: "表示の幅 1440", viewport: 1440, expected: 1396 },
+    { name: "表示の幅 1000", viewport: 1000, expected: 956 },
+    { name: "表示の幅 901", viewport: 901, expected: 857 },
+    { name: "下限を下回らない", viewport: 340, expected: 320 },
   ])("left_panel_max: $name", ({ viewport, expected }) => {
     // 実行・検証
     expect(leftPanelMax(viewport)).toBe(expected);
@@ -39,15 +39,28 @@ describe("leftPanelMax", () => {
 });
 
 describe("detailPanelMax", () => {
-  // 詳細パネルの上限は表示の幅の 4/5（正常系）
+  // 詳細パネルの上限は表示の幅から余白を引いた幅（正常系）
   test.each([
-    { name: "表示の幅 1440", viewport: 1440, expected: 1152 },
-    { name: "表示の幅 1100", viewport: 1100, expected: 880 },
-    { name: "表示の幅 1000", viewport: 1000, expected: 800 },
-    { name: "下限を下回る", viewport: 600, expected: 480 },
+    { name: "表示の幅 1440", viewport: 1440, expected: 1396 },
+    { name: "表示の幅 1100", viewport: 1100, expected: 1056 },
+    { name: "表示の幅 1000", viewport: 1000, expected: 956 },
+    { name: "下限を下回る", viewport: 500, expected: 480 },
   ])("detail_panel_max: $name", ({ viewport, expected }) => {
     // 実行・検証
     expect(detailPanelMax(viewport)).toBe(expected);
+  });
+});
+
+describe("panelEdgeGap", () => {
+  // 余白は 44px で、表示の幅の 1/10 を超えない（正常系）
+  test.each([
+    { name: "表示の幅 1920", viewport: 1920, expected: 44 },
+    { name: "表示の幅 440", viewport: 440, expected: 44 },
+    { name: "表示の幅 439", viewport: 439, expected: 43 },
+    { name: "表示の幅 300", viewport: 300, expected: 30 },
+  ])("panel_edge_gap: $name", ({ viewport, expected }) => {
+    // 実行・検証
+    expect(panelEdgeGap(viewport)).toBe(expected);
   });
 });
 

@@ -123,6 +123,23 @@ def test_reconcile_before_listen_when_ids_unreadable(
     assert ids_file.read_text(encoding="utf-8") == "ids: [a, b\n"
 
 
+def test_reconcile_before_listen_when_ids_unreadable_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """ID の一覧を読めない記録は traceback を付けずに 1 件（正常系）。"""
+    # 準備
+    (tmp_path / state.IDS_FILE).write_text("ids: [a, b\n", encoding="utf-8")
+    monkeypatch.setattr(startup.rules, "ensure_common_rules", ignoring_args(lambda: False))
+    caplog.set_level(logging.INFO)
+    # 実行
+    startup.reconcile_before_listen(_context(tmp_path))
+    # 検証
+    records = [r for r in _errors(caplog, logging.ERROR) if r.getMessage() == "mindstella.startup.ids_unreadable"]
+    assert len(records) == 1
+    assert records[0].exc_info is None
+    assert "line 1, column 6" in str(getattr(records[0], "reason", ""))
+
+
 def test_reconcile_before_listen_when_rebuild_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -517,6 +534,28 @@ def test_serve_registered_when_project_index_down(
     assert result is None
     assert served == []
     assert len(_errors(caplog, logging.WARNING)) == 1
+
+
+def test_serve_registered_when_ids_unreadable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """ID の一覧を読めなければ配らずに終え、例外を送出しない（異常系）。"""
+    # 準備
+    state_root = tmp_path / "state"
+    state_root.mkdir()
+    (state_root / state.IDS_FILE).write_text("ids: [a, b\n", encoding="utf-8")
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: {"version": "v1", "sources": []}))
+    ctx = _gated_context(state_root)
+    ctx.migration_gate.arm([WORKSPACE_A])
+    caplog.set_level(logging.INFO)
+    # 実行
+    result = startup.serve_registered(ctx)
+    # 検証
+    assert result is None
+    records = [r for r in _errors(caplog, logging.WARNING) if r.getMessage() == "mindstella.startup.serve_registered_skipped"]
+    assert len(records) == 1
+    assert records[0].exc_info is None
+    assert _is_waiting(ctx, WORKSPACE_A) is False
 
 
 def test_start_serve_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

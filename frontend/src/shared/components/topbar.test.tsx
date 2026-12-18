@@ -315,4 +315,25 @@ describe("Topbar", () => {
     rerender(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" />);
     expect(screen.queryByRole("button", { name: /ローカルルール/ })).toBeNull();
   });
+
+  // 開いている画面のタブがバーの外にあれば、バーの中のみをスクロールして見える位置へ移す（正常系）
+  test("topbar_when_tab_scrolled", () => {
+    // 準備
+    const keys = ["overview", "decisions", "tasks", "research", "docs", "external", "terms", "notes", "logs"] as const;
+    const tabs = keys.map((key) => ({ key, label: key === "logs" ? "会話ログ" : key, icon: "home" as const }));
+    const offsetLeft = vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
+      return keys.indexOf(this.getAttribute("data-tab") as (typeof keys)[number]) * 100;
+    });
+    const offsetWidth = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+    const clientWidth = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    const scrollY = window.scrollY;
+    // 実行
+    render(<Topbar title="話し合い" tabs={tabs} current="logs" theme="light" />);
+    // 検証
+    expect(screen.getByRole("navigation", { name: "項目の種類" }).scrollLeft).toBe(600);
+    expect(window.scrollY).toBe(scrollY);
+    offsetLeft.mockRestore();
+    offsetWidth.mockRestore();
+    clientWidth.mockRestore();
+  });
 });

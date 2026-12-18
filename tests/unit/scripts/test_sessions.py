@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import signal
+import subprocess
 import threading
 import time
 from collections.abc import Callable
@@ -642,6 +643,49 @@ def test_create_session_launch_signal(ctx: SessionsContext, clock: FakeClock) ->
     assert (caught.value.status, caught.value.stage) == (502, "launch")
     assert "シグナル 9" in caught.value.detail
     assert clock.now == 0
+
+
+@pytest.mark.parametrize(
+    ("code", "status", "stage", "detail"),
+    [
+        pytest.param("125", 503, "account", None, id="no_account"),
+        pytest.param("1", 502, "launch", "終了コード 1", id="exit"),
+        pytest.param("137", 502, "launch", "シグナル 9", id="signal"),
+    ],
+)
+def test_create_session_launch_exit_recorded(
+    ctx: SessionsContext, clock: FakeClock, code: str, status: int, stage: str, detail: str | None
+) -> None:
+    """tmux の終了コードが空のままでも、書き出した終了コードで分ける（異常系）。"""
+    # 準備（tmux は終わったペインの終了コードを空のまま返却し、ペインのシェルが終了コードを書き出す）
+    exit_file = state.workspace_dir(ctx.state_root, WORKSPACE_ID) / state.PANE_EXIT_FILE
+    exit_file.parent.mkdir(parents=True, exist_ok=True)
+    exit_file.write_text("0\n", encoding="utf-8")
+    ctx.tmux.pane_dead = "1::"
+    respawned: list[tuple[list[str], bool]] = []
+    run = ctx.tmux.run
+
+    def run_and_record(args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+        """respawn-pane の時点で前回のファイルが残っていないかを記録し、ペインのシェルの代わりに終了コードを書き出す。"""
+        if args[0] == "respawn-pane":
+            respawned.append(([str(arg) for arg in args], exit_file.exists()))
+            exit_file.write_text(f"{code}\n", encoding="utf-8")
+        return run(args, stdin)
+
+    ctx.tmux.run = run_and_record  # type: ignore[method-assign]
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (status, stage)
+    if detail is not None:
+        assert detail in caught.value.detail
+    assert clock.now == 0
+    assert len(respawned) == 1
+    args, existed = respawned[0]
+    assert existed is False
+    at = args.index("sh")
+    assert args[at + 1] == "-c"
 
 
 def test_create_session_not_ready(
@@ -3149,3 +3193,23 @@ def test_workspace_title_when_unreadable(tmp_path: Path, config_text: str | None
     title = sessions.workspace_title(folder)
     # 検証
     assert title == "kakeibo"
+
+
+@pytest.mark.parametrize(
+    ("command", "code", "output"),
+    [
+        pytest.param(["sh", "-c", "exit 125"], 125, "", id="exit"),
+        pytest.param(["sh", "-c", "kill -9 $$"], 137, "", id="signal"),
+        pytest.param(["printf", "%s", "a b"], 0, "a b", id="argument_with_space"),
+    ],
+)
+def test_wrap_exit_record(command: list[str], code: int, output: str, tmp_path: Path) -> None:
+    """包んだコマンドが終了コードを書き出し、同じ終了コードで終わる（正常系）。"""
+    # 準備
+    exit_file = tmp_path / "pane-exit"
+    # 実行
+    result = subprocess.run(sessions.wrap_exit_record(command, exit_file), capture_output=True, text=True, check=False)
+    # 検証
+    assert result.returncode == code
+    assert result.stdout == output
+    assert exit_file.read_text(encoding="utf-8") == f"{code}\n"

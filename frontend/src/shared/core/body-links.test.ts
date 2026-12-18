@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, watchEmbedFailures } from "@/shared/core/body-links";
+import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 
 // mdmark の代わりに、決定した HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
@@ -280,23 +280,23 @@ describe("resolveFileSources", () => {
     resolveFileSources(root);
     // 検証
     expect({
-      a: attr("a", "src"),
-      b: attr("b", "src"),
-      poster: attr("b", "poster"),
-      c: attr("c", "src"),
-      u: attr("u", "src"),
-      d: attr("d", "src"),
-      r: attr("r", "src"),
-      h: attr("h", "src"),
+      a: [attr("a", "src"), attr("a", "data-file-src")],
+      b: [attr("b", "src"), attr("b", "data-file-src")],
+      poster: [attr("b", "poster"), attr("b", "data-file-poster")],
+      c: [attr("c", "src"), attr("c", "data-file-src")],
+      u: [attr("u", "src"), attr("u", "data-file-src")],
+      d: [attr("d", "src"), attr("d", "data-file-src")],
+      r: [attr("r", "src"), attr("r", "data-file-src")],
+      h: [attr("h", "src"), attr("h", "data-file-src")],
     }).toEqual({
-      a: "/w/mindstella-x-1/files/a.png",
-      b: "/w/mindstella-x-1/files/b.mp4#t=2",
-      poster: "/w/mindstella-x-1/files/p.png",
-      c: "/w/mindstella-x-1/files/c.mp3",
-      u: "https://example.com/u.png",
-      d: "data:image/png;base64,AA",
-      r: "/r.png",
-      h: "../files/h.png",
+      a: [null, "/w/mindstella-x-1/files/a.png"],
+      b: [null, "/w/mindstella-x-1/files/b.mp4#t=2"],
+      poster: [null, "/w/mindstella-x-1/files/p.png"],
+      c: [null, "/w/mindstella-x-1/files/c.mp3"],
+      u: ["https://example.com/u.png", null],
+      d: ["data:image/png;base64,AA", null],
+      r: ["/r.png", null],
+      h: ["../files/h.png", null],
     });
   });
 
@@ -313,11 +313,55 @@ describe("resolveFileSources", () => {
     // 実行
     resolveFileSources(root);
     // 検証
-    expect({ src: attr("v", "data-media-src"), poster: attr("v", "data-media-poster"), u: attr("u", "data-media-src") }).toEqual({
-      src: "/w/mindstella-x-1/files/a.mp4",
-      poster: "/w/mindstella-x-1/files/a.png",
+    expect({ src: [attr("v", "data-media-src"), attr("v", "data-file-media-src")], poster: [attr("v", "data-media-poster"), attr("v", "data-file-media-poster")], u: attr("u", "data-media-src") }).toEqual({
+      src: [null, "/w/mindstella-x-1/files/a.mp4"],
+      poster: [null, "/w/mindstella-x-1/files/a.png"],
       u: "https://example.com/u.m4a",
     });
+  });
+});
+
+describe("versionFileSources", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // HEAD で取得した ETag をバージョンにした URL を設定する（正常系）
+  test("version_file_sources", async () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = [
+      '<video id="a" data-file-src="/w/mindstella-x-1/files/a.mp4"></video>',
+      '<video id="b" data-file-src="/w/mindstella-x-1/files/a.mp4"></video>',
+      '<button id="m" class="mdmark-media-open" type="button" data-file-media-src="/w/mindstella-x-1/files/a.mp4"></button>',
+    ].join("");
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 200, headers: { ETag: '"1a-3e8"' } })));
+    vi.stubGlobal("fetch", fetchMock);
+    const attr = (id: string, name: string) => root.querySelector(`#${id}`)?.getAttribute(name);
+    // 実行
+    await versionFileSources(root);
+    // 検証
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/w/mindstella-x-1/files/a.mp4", { method: "HEAD", cache: "no-store" });
+    const versioned = "/w/mindstella-x-1/files/a.mp4?v=%221a-3e8%22";
+    expect([attr("a", "src"), attr("b", "src"), attr("m", "data-media-src")]).toEqual([versioned, versioned, versioned]);
+    expect([attr("a", "data-file-src"), attr("b", "data-file-src"), attr("m", "data-file-media-src")]).toEqual([null, null, null]);
+  });
+
+  // バージョンを取得できなければパスのまま設定する（異常系）
+  test.each([
+    { name: "not_found", respond: () => Promise.resolve(new Response(null, { status: 404 })) },
+    { name: "no_etag", respond: () => Promise.resolve(new Response(null, { status: 200 })) },
+    { name: "network_error", respond: () => Promise.reject(new TypeError("failed")) },
+  ])("version_file_sources_when_failed ($name)", async ({ respond }) => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<video id="a" data-file-src="/w/mindstella-x-1/files/a.mp4"></video>';
+    vi.stubGlobal("fetch", vi.fn(respond));
+    // 実行
+    await versionFileSources(root);
+    // 検証
+    expect(root.querySelector("#a")?.getAttribute("src")).toBe("/w/mindstella-x-1/files/a.mp4");
   });
 });
 

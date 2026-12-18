@@ -2659,6 +2659,16 @@ files:
   related:
   - to: MOD-489-49
     type: implements
+- path: src/shared/adapters/mdmark-elements.test.ts
+  name: mdmark の部品の型の単体テスト
+  description: mdmark の表のセルの描き方（cellRenderer）が新旧どちらの呼ばれ方でも行を指定することを Vitest で確認する。mdmark の表のセルの描き方を変更するときに参照する。
+  tags:
+  - tool:vitest
+  - tool:mdmark
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/adapters/mdmark-elements.ts
+    type: tests
 - path: src/shared/adapters/reload-log.test.ts
   name: 読み込み直しの記録の単体テスト
   description: 読み込み直しの記録を溜めて送信する振る舞いを Vitest で確認し、テストの期待値や準備を確認・修正するときに参照する。

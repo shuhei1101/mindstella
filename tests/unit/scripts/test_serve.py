@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 
 import errors
 import external_docs
+import files_serve
 import httpx
 import pytest
 import serve
@@ -2576,6 +2577,35 @@ def test_send_file(
     assert part.headers["Content-Range"] == "bytes 100-199/1000"
     assert part.headers["Cache-Control"] == "no-cache"
     assert part.headers["Content-Security-Policy"] == "sandbox"
+    for response in (whole, part):
+        assert response.headers["ETag"].startswith('"')
+        assert "GMT" in response.headers["Last-Modified"]
+
+
+def test_send_file_when_conditional(
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """検証の値とバージョンを要求から取り出して応答する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    files = root / "files"
+    files.mkdir()
+    (files / "clip.mp4").write_bytes(b"\x00" * 1000)
+    url, _started = registry.start(root)
+    # 実行
+    with _client(registry) as client:
+        head = client.head(f"{_base_of(url)}/files/clip.mp4")
+        etag = head.headers["ETag"]
+        not_modified = client.get(f"{_base_of(url)}/files/clip.mp4", headers={"If-None-Match": etag})
+        versioned = client.get(f"{_base_of(url)}/files/clip.mp4", params={"v": etag})
+    # 検証
+    assert head.status_code == 200
+    assert head.content == b""
+    assert head.headers["Content-Length"] == "1000"
+    assert not_modified.status_code == 304
+    assert not_modified.content == b""
+    assert versioned.status_code == 200
+    assert versioned.headers["Cache-Control"] == "public, max-age=31536000, immutable"
 
 
 def test_send_file_when_large(
@@ -2589,7 +2619,7 @@ def test_send_file_when_large(
     files.mkdir()
     path = files / "clip.mp4"
     path.write_bytes(b"aaaabbbbcccc")
-    plan = serve.plan_file(path, None)
+    plan = serve.plan_file(path, files_serve.FileRequest())
     # 実行
     chunks = serve._file_chunks(plan)
     first = next(chunks)

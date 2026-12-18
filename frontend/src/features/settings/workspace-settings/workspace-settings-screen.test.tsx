@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -122,6 +122,39 @@ describe("WorkspaceSettingsScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "1 行目を削除" }));
     // 検証（削除）
     await waitFor(() => expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "links", value: [{ title: "議事録", url: "https://example.com/b" }] }));
+  });
+
+  // 圧縮の後に注入する文書を並べ替え・追加・削除して溜める（正常系）
+  test("workspace_settings_screen_when_compact_docs", async () => {
+    // 準備
+    stubRecords({ settings: { ...RECORDS.settings, compact_docs: ["a.md", "b.md"] } });
+    const posted = vi.fn<(body: unknown) => Response>(() => HttpResponse.json({ id: "E-1", target: "settings", count: 1 }, { status: 201 }));
+    server.use(http.post("/api/edits", async ({ request }) => posted(await request.json())));
+    renderRoute("/?tab=settings");
+    const group = await screen.findByRole("group", { name: "圧縮の後に注入する文書" });
+    const compactPosts = () => posted.mock.calls.map(([body]) => body).filter((body) => (body as { key?: string }).key === "compact_docs");
+    expect(await within(group).findByRole("textbox", { name: "1 行目のパス" })).toHaveValue("a.md");
+    // 実行（2 行目を上へ移動）
+    await userEvent.click(within(group).getByRole("button", { name: "2 行目を上へ移動" }));
+    // 検証
+    await waitFor(() => expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["b.md", "a.md"] }));
+    // 実行（空の行を追加して離れる）
+    const before = compactPosts().length;
+    await userEvent.click(screen.getByRole("button", { name: "文書を追加" }));
+    const added = await within(group).findByRole("textbox", { name: "3 行目のパス" });
+    await userEvent.click(added);
+    await userEvent.tab();
+    // 検証
+    expect(compactPosts()).toHaveLength(before);
+    // 実行（追加した行にパスを入れて離れる）
+    await userEvent.type(added, "c.md");
+    await userEvent.tab();
+    // 検証
+    await waitFor(() => expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["a.md", "b.md", "c.md"] }));
+    // 実行（1 行目を削除）
+    await userEvent.click(within(group).getByRole("button", { name: "1 行目を削除" }));
+    // 検証
+    await waitFor(() => expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["b.md"] }));
   });
 });
 

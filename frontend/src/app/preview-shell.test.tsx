@@ -280,6 +280,30 @@ describe("PreviewShell", () => {
     expect(window.history.length).toBe(before);
   });
 
+  // 「外部」タブに外部の資料を並べ、検索から外部の資料を開くと「外部」タブへ移る（正常系）
+  test("preview_shell_when_external_tab", async () => {
+    // 準備
+    sessionStorage.clear();
+    const docs = [{ id: "A-1", title: "作った資料", status: "下書き" }, { id: "A-2", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }];
+    stubRecords({ docs });
+    // 実行（「外部」タブを開く）
+    const { unmount } = renderRoute("/?tab=external&view=table");
+    // 検証
+    const main = await screen.findByRole("main");
+    expect(await within(main).findByRole("cell", { name: "外部の資料" })).toBeInTheDocument();
+    expect(within(main).queryByRole("cell", { name: "作った資料" })).toBeNull();
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent("外部");
+    const tabs = within(screen.getByRole("navigation", { name: "項目の種類" })).getAllByRole("link").map((link) => [link.getAttribute("data-tab"), link.textContent]);
+    const docsAt = tabs.findIndex(([key]) => key === "docs");
+    expect(tabs.slice(docsAt, docsAt + 2)).toEqual([["docs", "資料1"], ["external", "外部1"]]);
+    unmount();
+    // 実行（全体の検索から外部の資料を開く）
+    renderRoute("/?tab=decisions&search=1&q=%E5%A4%96%E9%83%A8%E3%81%AE%E8%B3%87%E6%96%99");
+    await userEvent.click(await screen.findByRole("option", { name: /外部の資料/ }));
+    // 検証
+    await waitFor(() => expect(window.location.search).toBe("?tab=external&id=A-2"));
+  });
+
   // 表示しない種類の項目は概要で開く（正常系）
   test("preview_shell_when_search_hidden_kind", async () => {
     // 準備

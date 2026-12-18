@@ -55,16 +55,38 @@ describe("DocsScreen", () => {
     expect((window.history.state as { fromList?: boolean }).fromList).toBe(true);
   });
 
-  // 表の形式を HTML で絞り込んでも、HTML の文書を指す外部の資料が残る（正常系）
-  test("docs_screen_when_external", async () => {
+  // 「外部」の範囲は外部の資料のみを配信元の列つきで並べる（正常系）
+  test.each([
+    { name: "workspace", url: "/?tab=docs&view=table", shown: "作った資料", hidden: "外部の資料", sourceColumn: false, addable: true },
+    { name: "external", url: "/?tab=external&view=table", shown: "外部の資料", hidden: "作った資料", sourceColumn: true, addable: false },
+  ])("docs_screen_when_external ($name)", async ({ url, shown, hidden, sourceColumn, addable }) => {
     // 準備
-    stubRecords({ docs: [...DOCS, { id: "A-4", title: "外部の資料", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "docs/s.html" } }] });
+    sessionStorage.clear();
+    stubRecords({ docs: [{ id: "A-1", title: "作った資料", status: "下書き" }, { id: "A-2", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] });
     // 実行
-    renderRoute("/?tab=external&view=table&f.body_format=HTML");
+    renderRoute(url);
     // 検証
-    const row = (await screen.findByRole("cell", { name: "外部の資料" })).closest("tr");
-    expect(row).toHaveTextContent("外部");
-    expect(screen.queryByRole("cell", { name: "後の資料" })).not.toBeInTheDocument();
+    const row = (await screen.findByRole("cell", { name: shown })).closest("tr");
+    expect(screen.queryByRole("cell", { name: hidden })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /配信元/ }) !== null).toBe(sourceColumn);
+    if (sourceColumn) expect(row).toHaveTextContent("ext / develop");
+    expect(screen.queryByRole("button", { name: "資料の項目を追加" }) !== null).toBe(addable);
+  });
+
+  // 外部の資料が 0 件なら無い理由と登録の方法を出す（正常系）
+  test.each([
+    { name: "cards", url: "/?tab=external" },
+    { name: "table", url: "/?tab=external&view=table" },
+  ])("docs_screen_when_external_empty ($name)", async ({ url }) => {
+    // 準備
+    sessionStorage.clear();
+    stubRecords({ docs: [{ id: "A-1", title: "作った資料", status: "下書き" }] });
+    // 実行
+    renderRoute(url);
+    // 検証
+    expect(await screen.findByText(/^外部の資料はありません。/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: /作った資料/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: "作った資料" })).not.toBeInTheDocument();
   });
 
   // 変換で表示する外部の資料は、表の形式の列が MD（正常系）
