@@ -1,5 +1,5 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
-import { ActionIcon, Button, Popover, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Button, VisuallyHidden } from "@mantine/core";
 import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
@@ -544,118 +544,24 @@ const ThemeButton = ({ theme, onChange }: { theme: Theme; onChange: ((theme: The
   );
 };
 
-/** 「その他」のボタンに取っておく幅（px）。アイコンと文字と余白の幅 */
-const MORE_BUTTON_WIDTH = 96;
-
-/**
- * バーの幅に収まるタブの数を求める。収まらないタブは「その他」のメニューへ回し、開いている画面のタブは必ずバーに残す
- * @returns バーに出すタブと、メニューへ回すタブ
- */
-export const splitTabs = <T extends { key: string }>(tabs: readonly T[], widths: readonly number[], available: number, current: string): { shown: T[]; hidden: T[] } => {
-  const total = widths.reduce((sum, width) => sum + width, 0);
-  // 全てのタブが収まる: メニューを出さない
-  if (total <= available) return { shown: [...tabs], hidden: [] };
-  const room = available - MORE_BUTTON_WIDTH;
-  let used = 0;
-  let count = 0;
-  for (const width of widths) {
-    if (used + width > room) break;
-    used += width;
-    count += 1;
-  }
-  const shown = tabs.slice(0, count);
-  const hidden = tabs.slice(count);
-  const currentIndex = hidden.findIndex((tab) => tab.key === current);
-  // 開いている画面のタブがメニュー側にある: バーの末尾のタブと入れ替えて、開いている画面のタブをバーに出す
-  if (currentIndex >= 0 && shown.length > 0) {
-    const [picked] = hidden.splice(currentIndex, 1);
-    const last = shown.pop();
-    if (picked !== undefined) shown.push(picked);
-    if (last !== undefined) hidden.unshift(last);
-  }
-  return { shown, hidden };
-};
-
-/**
- * タブのバーに収まらない画面へのリンクを並べる「その他」。
- * 画面を移るリンクの並びのため、`menu` の役割を使わず、開閉のボタンとポップオーバーの中のリンクの一覧にする（Esc と外側の押下で閉じる）。
- * 開閉と aria-expanded は Popover が持ち、画面を移ると使用する側が `key` を変えて閉じる
- */
-const MoreTabs = ({ tabs, current, active, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; active: boolean; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => (
-    <Popover position="bottom-end" withinPortal shadow="lg">
-      <Popover.Target>
-        <button type="button" className={classes.tabMore} data-active={active ? "" : undefined} aria-label={`その他の画面（${String(tabs.length)} 件）`}>
-          <Icon name="more" />
-          その他
-        </button>
-      </Popover.Target>
-      <Popover.Dropdown className={classes.moreDropdown}>
-        <ul aria-label="その他の画面" className={classes.moreList}>
-          {tabs.map((tab) => (
-            <li key={tab.key}>
-              <a
-                href={`?tab=${tab.key}`}
-                data-tab={tab.key}
-                aria-current={tab.key === current ? "page" : undefined}
-                className={classes.moreLink}
-                onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-                  event.preventDefault();
-                  onNavigate?.(tab.key);
-                }}
-              >
-                <Icon name={tab.icon} />
-                <span className={classes.moreLabel}>{tab.label}</span>
-                {tab.count === undefined ? null : <span className={classes.tabCount}>{tab.count}</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Popover.Dropdown>
-    </Popover>
-);
-
-/** 画面を移るタブのバー。収まらないタブは末尾の「その他」のメニューにまとめる */
+/** 画面を移るタブのバー。狭い幅ではバーの中で横にスクロールし、開いている画面のタブを見える位置へ寄せる */
 const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => {
   const barRef = useRef<HTMLElement>(null);
-  const measureRef = useRef<HTMLDivElement>(null);
-  const [available, setAvailable] = useState<number | null>(null);
-  const [widths, setWidths] = useState<number[]>([]);
-  // バーの幅と、タブごとの幅（測る用の見えない並び）を測る
+  // 開いている画面が変わったとき: そのタブがバーの外にあれば、バーの中だけを横にスクロールして見える位置へ移す（ページは縦に動かさない）
   useLayoutEffect(() => {
     const bar = barRef.current;
-    const measure = measureRef.current;
-    if (bar === null || measure === null) return undefined;
-    const read = (): void => {
-      const style = getComputedStyle(bar);
-      setAvailable(bar.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight));
-      const gap = Number.parseFloat(style.columnGap) || 0;
-      setWidths([...measure.children].map((child) => (child as HTMLElement).offsetWidth + gap));
-    };
-    read();
-    const observer = new ResizeObserver(read);
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-    };
-  }, [tabs]);
-  const { shown, hidden } = available === null || widths.length !== tabs.length ? { shown: tabs, hidden: [] } : splitTabs(tabs, widths, available, current);
-  const hiddenCurrent = hidden.some((tab) => tab.key === current);
+    const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (bar === null || bar === undefined || tab === null || tab === undefined) return;
+    const left = tab.offsetLeft - bar.offsetLeft;
+    const right = left + tab.offsetWidth;
+    if (left < bar.scrollLeft) bar.scrollLeft = left;
+    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
+  }, [current, tabs]);
   return (
     <nav ref={barRef} aria-label="項目の種類" className={classes.tabBar}>
-      {shown.map((tab) => (
+      {tabs.map((tab) => (
         <TabLink key={tab.key} tab={tab} current={current} onNavigate={onNavigate} />
       ))}
-      {hidden.length === 0 ? null : <MoreTabs key={current} tabs={hidden} current={current} active={hiddenCurrent} onNavigate={onNavigate} />}
-      {/* タブごとの幅を測る見えない並び。読み上げとフォーカスの対象にしない */}
-      <div ref={measureRef} aria-hidden="true" className={classes.tabMeasure}>
-        {tabs.map((tab) => (
-          <span key={tab.key} className={classes.tabLink}>
-            <Icon name={tab.icon} />
-            {tab.label}
-            {tab.count === undefined ? null : <span className={classes.tabCount}>{tab.count}</span>}
-          </span>
-        ))}
-      </div>
     </nav>
   );
 };

@@ -277,11 +277,6 @@ export const ICONS = {
   ),
   up: <path d="m6 15 6-6 6 6" />,
   down: <path d="m6 9 6 6 6-6" />,
-  more: (
-    <>
-      <circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>
-    </>
-  ),
   home: (
     <>
       <path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>

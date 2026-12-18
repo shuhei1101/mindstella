@@ -81,26 +81,19 @@ const NARROW = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 幅 390px でタブが収まらない。収まらないタブを末尾の「その他」のメニューにまとめ、メニューを開くと残りの画面と件数が並ぶ */
-export const TabsOverflow: Story = {
-  ...NARROW,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const more = await canvas.findByRole("button", { name: /^その他の画面/ });
-    await userEvent.click(more);
-    await expect(more).toHaveAttribute("aria-expanded", "true");
-    const list = await screen.findByRole("list", { name: "その他の画面" });
-    await expect(within(list).getByRole("link", { name: /会話ログ/ })).toBeVisible();
-  },
-};
-
-/** 幅 390px で、メニューに回るはずの「会話ログ」を開いている。開いている画面のタブはバーに残し、「その他」のボタンは選んだ見た目にしない */
-export const TabsOverflowCurrent: Story = {
+/** 幅 390px で、バーの右側にある「会話ログ」を開いている。バーの中を横にスクロールして、開いている画面のタブを見える位置に出す */
+export const TabsScrolledToCurrent: Story = {
   ...NARROW,
   args: { current: "logs" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("link", { name: /会話ログ/ })).toHaveAttribute("aria-current", "page");
+    const tab = canvas.getByRole("link", { name: /会話ログ/ });
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    const bar = canvas.getByRole("navigation", { name: "項目の種類" });
+    const barBox = bar.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    await expect(tabBox.right).toBeLessThanOrEqual(barBox.right + 1);
+    await expect(tabBox.left).toBeGreaterThanOrEqual(barBox.left - 1);
   },
 };
 
