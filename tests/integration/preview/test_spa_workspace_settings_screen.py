@@ -140,6 +140,7 @@ def test_compact_docs_action(page: Page, write_preview: WritePreview, make_item:
     # 実行・検証（2 行目を上へ移動する）
     group.get_by_role("button", name="2 行目を上へ移動").click()
     wait_saved_edit(page, "compact_docs", ["b.md", "a.md"], "setting")
+    expect(group.get_by_role("textbox", name="1 行目のパス")).to_have_value("b.md")
     # 実行・検証（空の行を追加して離れても溜めず、パスを入れて離れると末尾に溜める）
     page.get_by_role("button", name="文書を追加").click()
     added = group.get_by_role("textbox", name="3 行目のパス")
@@ -149,6 +150,8 @@ def test_compact_docs_action(page: Page, write_preview: WritePreview, make_item:
     added.fill(" c.md ")
     added.blur()
     wait_saved_edit(page, "compact_docs", ["b.md", "a.md", "c.md"], "setting")
+    expect(group.get_by_role("textbox", name="3 行目のパス")).to_have_value("c.md")
+    expect(group.get_by_role("button", name="3 行目を下へ移動")).to_be_disabled()
     # 実行・検証（1 行目を削除する）
     group.get_by_role("button", name="1 行目を削除").click()
     wait_saved_edit(page, "compact_docs", ["a.md", "c.md"], "setting")
