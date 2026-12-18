@@ -69,7 +69,7 @@ docs:
     status: todo
   - page: docs/interface/IF-489-52.yaml
     new: false
-    change: 移し替えの前のコピーの範囲と、配信の設定を改名したときの端末の設定の行の付け替えを修正する（#891・#908）
+    change: 移し替えの前のコピーの範囲と失敗時に戻す範囲、配信の設定を改名したときの端末の設定の行の付け替えを修正し、開発中のバージョンの手順に `v0.15.0` 以前の mdmark のタグを `latest` へ戻す手順を加える（#891・#903・#908）
     status: todo
   - page: docs/interface/IF-605-1.yaml
     new: false
@@ -122,6 +122,10 @@ docs:
   - page: docs/guide/動作環境.mark.md
     new: false
     change: 配る書き出しを開く端末がネットにつながらなくてよいことと、mdmark の取得先の npm を修正する（#895・#902）
+    status: todo
+  - page: docs/module/MOD-916-1.py.yaml
+    new: true
+    change: 開発中のバージョン（v0.14.0）の移し替えに加える、`v0.15.0` 以前の mdmark のタグを `latest` へ戻す変換のモジュール構成を新規作成する（#903）
     status: todo
 scope_out:
   - item: mdmark 側で mdmark#938 を含むタグを打つこと
