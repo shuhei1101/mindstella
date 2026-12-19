@@ -34,11 +34,15 @@ docs:
   - page: docs/external-api/API-900-1.yaml
     new: false
     change: 公開されたパッケージ名（@shuhei_nishikawa/mdmark）・develop ビルドのバージョン形式（-develop.g{短縮 SHA}）・既存タグの公開を、mdmark#950 の公開結果に合わせる（#902）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:16:34.526836+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: 取得元の npm、設定が受け付けるタグの範囲と mount の引数の形、syntax が読み込む highlight.js の扱いを修正する（#895・#902・#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:16:34.526836+00:00'
   - page: docs/library/LIB-916-1.yaml
     new: true
     change: 配る書き出しに埋め込む highlight.js の外部ライブラリの設計書を新規作成する（#895）
@@ -144,11 +148,15 @@ docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 設定 mdmark.version が受け付けるタグの範囲を修正する（#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:16:34.526836+00:00'
   - page: docs/guide/動作環境.mark.md
     new: false
     change: 配る書き出しを開く端末がネットにつながらなくてよいことと、mdmark の取得先の npm を修正する（#895・#902）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:16:34.526836+00:00'
   - page: docs/module/MOD-916-1.py.yaml
     new: true
     change: 開発中のバージョン（v0.14.0）の移し替えに加える、`v0.15.0` 以前の mdmark のタグを `latest` へ戻す変換のモジュール構成を新規作成する（#903）
