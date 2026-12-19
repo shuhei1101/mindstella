@@ -13,7 +13,7 @@ endpoints:
   - name: GET /{package}
     method: GET
     path: /{package}
-    summary: '`Accept: application/vnd.npm.install-v1+json` で、パッケージの `dist-tags`（`develop`・`latest` など）と公開済みのバージョンの一覧を JSON で返す'
+    summary: '`Accept: application/vnd.npm.install-v1+json` で、パッケージの `dist-tags`（`develop`・`latest` など）と公開済みのバージョンの一覧を JSON で返す。mdmark は `@shuhei_nishikawa/mdmark` で公開され、タグのバージョンは `{X}.{Y}.{Z}`（`0.1.0`〜`0.15.0`）、develop ビルドは `{X}.{Y}.{Z}-develop.g{短縮 SHA}`（`dist-tags.develop` が指す）'
     status_codes:
       - code: '200'
         condition: 本文が JSON で、`dist-tags` に dist-tag ごとの完全なバージョンがある
@@ -25,8 +25,9 @@ used_in:
   - plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
   - .storybook-react/mdmark-ref.js
 verification:
-  state: 未確認
-  detail: 'mdmark のパッケージ `@shuhei_nishikawa/mdmark` は、2026-12-18 に `GET /@shuhei_nishikawa/mdmark` を 1 回呼び、200 で `dist-tags` に `develop`・`latest` があることのみを確認した（繰り返しの計測は #902 で確認する）。2026-12-18 に公開済みの `marked` で `GET /marked` を `Accept: application/vnd.npm.install-v1+json` で 1,000 回呼び、全て 200 で `dist-tags` を持ち、接続の p99.9 が 0.056 秒、読み取りの p99.9 が 0.091 秒であることを確認した'
+  state: 済
+  detail: '2026-12-19 に `GET /@shuhei_nishikawa/mdmark` を `Accept: application/vnd.npm.install-v1+json` で 100 回呼び、全て 200 で、接続から読み終えるまでの p50 が 0.037 秒、p99 が 0.188 秒、最大が 0.639 秒だった。`dist-tags` は `latest: 0.15.0`・`develop: 0.15.0-develop.ge17d1e9`。プレリリースを持たないバージョンは `0.1.0`〜`0.15.0` の 15 件で、develop ビルドは `0.15.0-develop.g1bfec6d` のように `g` を持つ。公開済みの `marked` では、2026-12-18 に `GET /marked` を 1,000 回呼び、接続の p99.9 が 0.056 秒、読み取りの p99.9 が 0.091 秒だった'
+  date: '2026-12-19'
 base_urls:
   - env: 全て
     url: https://registry.npmjs.org
