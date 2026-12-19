@@ -520,6 +520,8 @@ items:
     summary: サーバー / 移行 / rename_type_keys.py
   - page: MOD-853-4.py.yaml
     summary: サーバー / 移行 / removed_kinds_to_plural.py
+  - page: MOD-916-1.py.yaml
+    summary: サーバー / 移行 / reset_unsupported_mdmark_version.py
   - page: MOD-813-1.py.yaml
     summary: サーバー / 外部の資料 / external_docs.py
   - page: MOD-813-2.tsx.yaml

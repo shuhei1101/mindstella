@@ -6,8 +6,15 @@ components:
     title: 関係する項目
     kind: コンポーネント
     usecase: 項目の詳細を読む
-    summary: 前提・後続・派生元・派生した項目・関連タスク・経緯・関連・参照元を、`related` の種類ごとの見出しに分けて並べる（記録の `relatedItems`）
+    summary: 前提・後続・派生元・派生した項目・関連タスク・経緯・関連・参照元を、`related` の種類ごとの見出しに分けて並べる（記録の `relatedItems`）。行のタイトル（`.meta`）は 1 行で省略し、タイトルが空でなければ `title` 属性に全文を指定する（空なら `title` を付けない。画面設計『詳細パネル』の要素「関係する項目」）
     container: frontend/src/features/detail/detail-panel/components/related-list.tsx
+    unit_tests:
+      - name: test_related_list_when_long_title
+        case: 正常
+        summary: 行のタイトルに全文の `title` を付け、空のタイトルには付けない
+        condition: '`parametrize`: 200 文字のタイトルの項目 / タイトルが空の項目を前提に持つ項目を描く'
+        mock: なし
+        expected: 行の `.meta` の `title` が 200 文字のタイトル / `title` 属性を持たない
 notes:
   単体テスト: 同じフォルダの `related-list.test.tsx` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

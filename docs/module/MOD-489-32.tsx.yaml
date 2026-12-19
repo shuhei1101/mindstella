@@ -6,7 +6,7 @@ components:
     title: 詳細パネル
     kind: 画面
     usecase: 項目の詳細を読む
-    summary: 画面設計『詳細パネル.tsx』の要素と操作を描く。「一覧で場所を表示する」は、開いている項目を並べる画面（`tabOfItem`。外部の資料は `external`）へ `locateItem` で移り、`requestLocate(id, その画面)` を依頼する。絞り込みで除外されているかは、その画面が今の画面と同じ場合に判定する。`DetailContent`（詳細の全画面も使う）は、部品『差分のミニマップ』の中（本文のスクロール領域）に `DetailSupplements` を描き、状態・タイトルから本文までを `main`、リンクと関係する項目を `supplements`、`DetailReviewComments` を `comments`（配る書き出しでは null）に渡す。選んでいるタブは props の `selection` から求める（『タブの選択』の注記）。関係する項目の `see_also` の見出しは「関連する項目」（会話ログは「更新した項目」）にする。読む表示の間は開いたときから `DetailHeader` の `tabSwitch` に今のタブ・タブを選ぶ関数・コメントのボタンを出すか（配る書き出しでは偽）・件数を指定し、編集の表示の間は `null` にする。タブの並びの要素を見張る `IntersectionObserver` は持たない。本文の部品『本文の描き分け』は右側の目次（`sideToc`）をオンにして描く。`DetailComments` を差分のミニマップの後（パネルの下端）に描き、`DetailComments` の `scroller` に本文のスクロール領域の要素を返す関数を渡す。差分の表示をしていないときはタグの行の部品『タグの並び』に `onSelect` を渡し、押したタグを後ろの画面の `useScreenFilters` の `addTag`（後ろの画面が概要のときは項目の種類を添える）へ渡す。幅は『panel-width-store』の `currentDetailWidth(state)` を `clampWidth(幅, DETAIL_PANEL_WIDTH.min, detailPanelMax(表示の幅))` で収めた値（表示の幅は『use-viewport-width』の `useViewportWidth()`。窓の幅が変わると上限と幅も追従する）にし、左端に部品『幅の区切り』（`side=left`）を描いて `onChange` で `setDetailWidth`、`onCommit` で `commitDetailWidth` を呼ぶ。`aside` の `onPointerDownCapture`・`onFocusCapture` と幅の区切りの `onChange` で『panel-front-store』の `bringToFront("detail")` を呼び、開いたときと項目の `id` が変わったときにも `useEffect`（依存は `id`）で呼ぶ（開く経路は左のパネルと同じく URL の search で、ハンドラが 1 つではないため）
+    summary: 画面設計『詳細パネル.tsx』の要素と操作を描く。「一覧で場所を表示する」は、開いている項目を並べる画面（`tabOfItem`。外部の資料は `external`）へ `locateItem` で移り、`requestLocate(id, その画面)` を依頼する。絞り込みで除外されているかは、その画面が今の画面と同じ場合に判定する。`DetailContent`（詳細の全画面も使う）は、部品『差分のミニマップ』の中（本文のスクロール領域）に `DetailSupplements` を描き、状態・タイトルから本文までを `main`、リンクと関係する項目を `supplements`、`DetailReviewComments` を `comments`（配る書き出しでは null）に渡す。選んでいるタブは props の `selection` から求める（『タブの選択』の注記）。関係する項目の `see_also` の見出しは「関連する項目」（会話ログは「更新した項目」）にする。タイトルの `h2` は、タイトルが空か空白のみ（`trim()` して空）なら項目の ID を出し、それ以外はタイトルを描く（画面設計『詳細パネル』の要素「タイトル」）。読む表示の間は開いたときから `DetailHeader` の `tabSwitch` に今のタブ・タブを選ぶ関数・コメントのボタンを出すか（配る書き出しでは偽）・件数を指定し、編集の表示の間は `null` にする。タブの並びの要素を見張る `IntersectionObserver` は持たない。本文の部品『本文の描き分け』は右側の目次（`sideToc`）をオンにして描く。`DetailComments` を差分のミニマップの後（パネルの下端）に描き、`DetailComments` の `scroller` に本文のスクロール領域の要素を返す関数を渡す。差分の表示をしていないときはタグの行の部品『タグの並び』に `onSelect` を渡し、押したタグを後ろの画面の `useScreenFilters` の `addTag`（後ろの画面が概要のときは項目の種類を添える）へ渡す。幅は『panel-width-store』の `currentDetailWidth(state)` を `clampWidth(幅, DETAIL_PANEL_WIDTH.min, detailPanelMax(表示の幅))` で収めた値（表示の幅は『use-viewport-width』の `useViewportWidth()`。窓の幅が変わると上限と幅も追従する）にし、左端に部品『幅の区切り』（`side=left`）を描いて `onChange` で `setDetailWidth`、`onCommit` で `commitDetailWidth` を呼ぶ。`aside` の `onPointerDownCapture`・`onFocusCapture` と幅の区切りの `onChange` で『panel-front-store』の `bringToFront("detail")` を呼び、開いたときと項目の `id` が変わったときにも `useEffect`（依存は `id`）で呼ぶ（開く経路は左のパネルと同じく URL の search で、ハンドラが 1 つではないため）
     refs:
       - SCR-489-32#
     unit_tests:
@@ -94,6 +94,12 @@ components:
         condition: '`external` を持つ A-2 を `tab=decisions&id=A-2` で開き、「一覧で場所を表示する」を押す'
         mock: MSW
         expected: 'URL の `tab` が `external`、`useListOrderStore` の `locating` が `{ id: "A-2", tab: "external" }`'
+      - name: test_detail_panel_when_title_empty
+        case: 正常
+        summary: タイトルが空の項目は見出しに ID を出す
+        condition: '`parametrize`: タイトルが `""` / `"  "` / `"決め方"` の検討事項 D-1 を開く'
+        mock: なし
+        expected: 本文のスクロール領域の `h2` の文字が `D-1` / `D-1` / `決め方`
     container: frontend/src/features/detail/detail-panel/detail-panel.tsx
 notes:
   単体テスト: 同じフォルダの `detail-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）

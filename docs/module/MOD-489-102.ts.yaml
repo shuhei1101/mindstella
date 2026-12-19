@@ -81,7 +81,7 @@ functions:
     title: 本文を描く
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: '本文の Markdown を mdmark で描いた要素にする（`mount` は 1 つのオブジェクトの引数で呼び、描く要素を `el` に指定する。コピーのボタンの文言は `mount` の設定 `labels.paramCopy` に指定し、描いた後に書き換えない）。（処理 6 のコードブロックの `pre` のフォーカスの属性と、`options.table` による表の機能の指定を含む）。`config.features` は `MDMARK_FEATURES` の値（`options.table` が偽でなければ `table` だけオン）、`config.map` は『libraries』の `mdmarkMapConfig()`。`MDMARK_FEATURES` は `print` をオンにする。`options.base` を指定すると mdmark の `baseMarkdown` に渡し、`options.diffSource` を指定すると、選んだ時点と今の 2 つのリビジョンを返す取り出し元と `diffMode: "open"`・`docId`（項目の ID）を渡す。`mediaAutoplay` には、描いた本文が `blockMedia` の要素の中にある間（録音中・一時停止中）は `false`、それ以外は `true` を返却する関数を指定する'
+    summary: '本文の Markdown を mdmark で描いた要素にする（`mount` は 1 つのオブジェクトの引数で呼び、描く要素を `el` に指定する。コピーのボタンの文言は `mount` の設定 `labels.paramCopy` に指定し、描いた後に書き換えない）。（処理 6 のコードブロックの `pre` のフォーカスの属性と、`options.table` による表の機能の指定を含む）。`config.features` は `MDMARK_FEATURES` の値（`options.table` が偽でなければ `table` だけオン）、`config.map` は『libraries』の `mdmarkMapConfig()`、`config.syntax.url` は『libraries』の `syntaxUrl()`。`MDMARK_FEATURES` は `print` をオンにする。`options.base` を指定すると mdmark の `baseMarkdown` に渡し、`options.diffSource` を指定すると、選んだ時点と今の 2 つのリビジョンを返す取り出し元と `diffMode: "open"`・`docId`（項目の ID）を渡す。`mediaAutoplay` には、描いた本文が `blockMedia` の要素の中にある間（録音中・一時停止中）は `false`、それ以外は `true` を返却する関数を指定する'
     args:
       - name: source
         type: string
@@ -132,6 +132,12 @@ functions:
         condition: 文書に入れた `host`（子に前の要素を持つ）を指定する
         mock: 描画のライブラリ（`@/shared/adapters/libraries`。`mount` の中で描く要素の `isConnected` と親を記録する）
         expected: '`mount` の時点で描く要素が `isConnected` で親が `host`。`host` の前の要素は残る'
+      - name: test_render_markdown_when_syntax_url
+        case: 正常
+        summary: '`mount` の `config.syntax.url` に『libraries』の `syntaxUrl()` を指定する'
+        condition: '`syntaxUrl` を `./highlightjs/` を返却する関数に差し替え、言語指定 `python` のコードブロックを持つ本文を描く'
+        mock: 描画のライブラリ（`@/shared/adapters/libraries`。`mount` が受けた引数を記録する）
+        expected: '`mount` の `config.syntax` が `{ url: "./highlightjs/" }`'
     container: frontend/src/shared/core/body-links.ts
   - name: resolveFileSources
     title: 本文のファイルのパスの解決

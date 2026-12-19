@@ -581,7 +581,7 @@ functions:
       3. バージョンを書く（`record_version`）
          - `SchemaMismatchError`・`WriteFailedError` の場合、コピーから戻し（`restore_backup`）てそのまま送出する
       4. スキーマの複製と配信の設定をそろえ（`sync_source_schemas`・`add_write_dates`）、書き直したパスを `source_files` にする（`WriteFailedError` はそのまま送出する。バージョンは書いた後なのでコピーから戻さない）
-      5. `reports` の行を `not_carried` にする。`{項目の ID}: {キー}: {値}` の行は 3 つに分け、それ以外の行は `item`・`key` を空にして行を `value` にする
+      5. `reports` の行を `not_carried` にする。`{項目の ID}: {キー}: {値}` の行と `config.yaml: {キー}: {値}` の行（設定の値。v0.14.0 の `reset_unsupported_mdmark_version` の報告）は 3 つに分け、それ以外の行は `item`・`key` を空にして行を `value` にする
       6. 結果を返す
     exceptions:
       - name: WorkspaceNotFoundError
@@ -642,6 +642,12 @@ functions:
         condition: プラグインと同じバージョンで、スキーマの複製がプラグインと同じで、`project-index.yaml` の行が `write_dates` を持たないワークスペース
         mock: '`read_plugin_version`'
         expected: '`source_files` が `[.mindstella/project-index.yaml]`。バージョンのファイルと記録の YAML が呼ぶ前と同じ'
+      - name: test_migrate_when_settings_value_not_carried
+        case: 正常
+        summary: 設定の値の報告の行を `config.yaml` を項目にした `not_carried` にする
+        condition: '`mdmark.version` が `v0.15.0` で、v0.14.0 の手順を 11 個当て終えたワークスペース'
+        mock: なし
+        expected: '`not_carried` が `[{item: config.yaml, key: mdmark.version, value: v0.15.0}]` で、`config.yaml` の `mdmark.version` が `latest`'
   - name: count_steps
     title: バージョンの手順の数
     kind: 関数

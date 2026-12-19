@@ -112,6 +112,25 @@ data_models:
       - name: bundled_text
         type: str | None
         description: 束ねた依存のライセンス（`bundled_license_file` の中身か、`bundled_license_path` から取った本文）。無ければ `None`
+  - name: SyntaxLibrary
+    title: 色分けのライブラリ
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    role: DTO
+    summary: '`LIBRARIES_FILE` の `files` を持つ行。`@dataclass(frozen=True, slots=True, kw_only=True)`'
+    properties:
+      - name: package
+        type: str
+        description: npm のパッケージ名（`@highlightjs/cdn-assets`）
+      - name: version
+        type: str
+        description: バージョン
+      - name: url
+        type: str
+        description: 本体と言語定義を置くフォルダの URL（末尾が `/`）
+      - name: files
+        type: dict[str, str]
+        description: フォルダからのパス（`core.min.js`・`languages/{言語}.min.js`）から integrity（`sha384-{値}`）への対応
 constants:
   - name: PREVIEW_DIR
     title: プレビューのフォルダ
@@ -124,7 +143,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 配る書き出し
     summary: 描画のライブラリ（mdmark（`MDMARK_PACKAGE`）と `LIBRARIES_FILE` の並び）ごとの、ライセンスの表示に使う `VendorLibrary`。`package` で mdmark と `LIBRARIES_FILE` の行に結ぶ（版・URL・integrity は `LIBRARIES_FILE` が持つ）
-    value: (VendorLibrary(package=MDMARK_PACKAGE, name="mdmark", notice="Copyright (c) 2026 shuhei1101", license="MIT", license_path=None, license_file="licenses/mdmark-LICENSE.txt", bundled_license_path="dist/THIRD_PARTY_LICENSES.txt", bundled_license_file=None, repository="https://github.com/shuhei1101/mdmark", tag="{version}"), VendorLibrary(package="marked", name="marked", notice="Copyright (c) 2018+, MarkedJS / Copyright (c) 2011-2018, Christopher Jeffrey", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/markedjs/marked", tag="v{version}"), VendorLibrary(package="mermaid", name="mermaid", notice="Copyright (c) 2014 - 2022 Knut Sveidqvist", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file="licenses/mermaid-bundled.txt", repository="https://github.com/mermaid-js/mermaid", tag="mermaid@{version}"), VendorLibrary(package="diff", name="jsdiff", notice="Copyright (c) 2009-2015, Kevin Decker", license="BSD-3-Clause", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/kpdecker/jsdiff", tag="v{version}"))
+    value: (VendorLibrary(package=MDMARK_PACKAGE, name="mdmark", notice="Copyright (c) 2026 shuhei1101", license="MIT", license_path=None, license_file="licenses/mdmark-LICENSE.txt", bundled_license_path="dist/THIRD_PARTY_LICENSES.txt", bundled_license_file=None, repository="https://github.com/shuhei1101/mdmark", tag="{version}"), VendorLibrary(package="marked", name="marked", notice="Copyright (c) 2018+, MarkedJS / Copyright (c) 2011-2018, Christopher Jeffrey", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/markedjs/marked", tag="v{version}"), VendorLibrary(package="mermaid", name="mermaid", notice="Copyright (c) 2014 - 2022 Knut Sveidqvist", license="MIT", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file="licenses/mermaid-bundled.txt", repository="https://github.com/mermaid-js/mermaid", tag="mermaid@{version}"), VendorLibrary(package="diff", name="jsdiff", notice="Copyright (c) 2009-2015, Kevin Decker", license="BSD-3-Clause", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/kpdecker/jsdiff", tag="v{version}"), VendorLibrary(package="@highlightjs/cdn-assets", name="highlight.js", notice="Copyright (c) 2006, Ivan Sagalaev", license="BSD-3-Clause", license_path="LICENSE", license_file=None, bundled_license_path=None, bundled_license_file=None, repository="https://github.com/highlightjs/highlight.js", tag="{version}"))
   - name: FETCH_TIMEOUT_SEC
     title: 取るときの待ちの上限
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
@@ -177,7 +196,7 @@ constants:
     value: '"export/index.html"'
   - container: plugins/mindstella/skills/mindmap/scripts/builder.py
     name: LIBRARIES_FILE
-    summary: '`PREVIEW_DIR` からの相対パス。描画のライブラリごとの `package`・`version`・`url`・`integrity`・`global` を並べた JSON の配列（並びの順に `<script>` を差し込む）'
+    summary: '`PREVIEW_DIR` からの相対パス。描画のライブラリごとの `package`・`version`・`url`・`integrity`・`global` を並べた JSON の配列（並びの順に `<script>` を差し込む）。`global` の代わりに `files`（フォルダからのパス → integrity）を持つ行は、mdmark が `syntax.url` から読み込む色分けのライブラリ（`@highlightjs/cdn-assets`。`url` は `es/` のフォルダ）'
     title: 描画のライブラリの一覧
     usecase: 配る書き出し
     value: '"libraries.json"'
@@ -229,6 +248,25 @@ constants:
     usecase: 配る書き出し
     summary: 拡張子（小文字、`.` を含む）から `data:` URL の MIME への対応。ここに無い拡張子は動画・音声として `{out の拡張子を除いた名前}_files/` へコピーする（プレビューの『doc-export』の `EMBED_IMAGE_TYPES` と同じ対応）
     value: '{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml"}'
+  - name: SYNTAX_LANGUAGES
+    title: 色分けの言語の対応表
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    summary: コードブロックの情報文字列の最初の単語（小文字）から highlight.js の言語名への対応。mdmark の commit `d5105cc9` の `src/code-block/code-block.syntax.ts` の `SYNTAX_LANGUAGES` の複製
+    value: '{"typescript": "typescript", "ts": "typescript", "tsx": "typescript", "javascript": "javascript", "js": "javascript", "jsx": "javascript", "mjs": "javascript", "cjs": "javascript", "json": "json", "yaml": "yaml", "yml": "yaml", "python": "python", "py": "python", "bash": "bash", "sh": "bash", "shell": "bash", "zsh": "bash", "html": "xml", "xml": "xml", "css": "css", "markdown": "markdown", "md": "markdown", "sql": "sql", "dockerfile": "dockerfile", "docker": "dockerfile", "diff": "diff", "patch": "diff"}'
+    reason: インターフェース定義『配る書き出し』の制約「埋める色分け」。mdmark が言語を追加した場合は再度複製し、対応する言語定義の integrity を `LIBRARIES_FILE` に追加する
+  - name: FENCE_OPEN
+    title: コードブロックの開始行
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    summary: Markdown のコードブロックの開始行（行頭から 3 個までの空白・3 個以上の `` ` `` か `~`・情報文字列）の情報文字列を取り出す正規表現（`re.MULTILINE`）
+    value: re.compile(r"^ {0,3}(?:`{3,}|~{3,})[ \t]*([^\s`]*)", re.MULTILINE)
+  - name: SYNTAX_EXPORT_URL
+    title: 配る書き出しの色分けの読み込み先
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    summary: import map のキーの頭。画面が `config.syntax.url` に指定する値（『libraries』の `SYNTAX_EXPORT_URL`）と同じ
+    value: '"./highlightjs/"'
 functions:
   - name: collect_preview_data
     title: プレビューのデータの収集
@@ -474,7 +512,7 @@ functions:
          - 問題がある場合、`SchemaMismatchError` を送出する（取らず、書かない）
       2. 埋め込んだファイルを振り分ける（`plan_embedded_files`）
          - `missing` が 1 件でもある場合、`EmbeddedFileMissingError` を送出する（取らず、書き込まない）
-      3. データを集め、`bodies`・`marked_bodies` の本文の画像の記法のパスを `replacements` で置き換えてから（ワークスペースの本文のファイルは書き換えない）、ワークスペースの設定の `mdmark` と合わせて書き出す HTML を組み立てる（`collect_preview_data`、`assemble_export_html`）
+      3. データを集め、`bodies`・`marked_bodies` の本文の画像の記法のパスを `replacements` で置き換えてから（ワークスペースの本文のファイルは書き換えない）、ワークスペースの設定の `mdmark` と、色分けする言語（`used_syntax_languages(data["bodies"], data["include_texts"])`）と合わせて書き出す HTML を組み立てる（`collect_preview_data`、`assemble_export_html`）
          - 取れない場合、`DownloadFailedError` がそのまま上がる（書かない）
       4. 動画・音声をコピーする（`copy_embedded_files`。失敗したら `WriteFailedError` で `out` を書き換えない）
       5. `out` を置き換える（`replace_file`）
@@ -514,6 +552,12 @@ functions:
         mock: '`fetch`（URL ごとに決めた中身を返す関数）'
         expected: '`WriteFailedError`。`無い/` が無い'
         exception: 親のフォルダが無いか OSError
+      - name: test_export_preview_when_source_ref
+        case: 正常
+        summary: mdmark のライセンスの入手先が develop ビルドの `g` を除いた短縮 SHA を指す
+        condition: '`resolve` が `0.15.0-develop.g1bfec6d` を返却する'
+        mock: '`fetch`・`resolve`'
+        expected: '書き出した HTML のライセンスの表示に `Source: https://github.com/shuhei1101/mdmark/tree/1bfec6d` がある'
   - name: validate_export_out
     title: 書き出す先の確かめ
     kind: 関数
@@ -568,7 +612,7 @@ functions:
     name: load_libraries
     process: |-
       1. `preview_dir / LIBRARIES_FILE` を JSON として読む
-      2. 行ごとに `package`・`version`・`url`・`integrity` を `ExternalScript` にする。`url` が `https://cdn.jsdelivr.net/npm/{package}@{version}/` で始まることを確かめる
+      2. `files` を持たない行ごとに `package`・`version`・`url`・`integrity` を `ExternalScript` にする（`files` を持つ行は `load_syntax_library` が読む）。`url` が `https://cdn.jsdelivr.net/npm/{package}@{version}/` で始まることを確かめる
          - 読めないか形式が違う場合、`ValueError` を送出する（同梱の誤り）
     returns:
       description: 並びの順の描画のライブラリ
@@ -627,6 +671,12 @@ functions:
         passing: keyword
         required: true
         type: str
+      - name: syntax_languages
+        type: list[str]
+        required: false
+        passing: keyword
+        default: '[]'
+        description: 埋める highlight.js の言語名（`used_syntax_languages` の戻り値）
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     exceptions:
       - condition: 書き出し用のビルドに `BODY_CLOSE` が無い、`LIBRARIES_FILE` か mdmark の `package` に `VendorLibrary` が無い、取った・読んだ中身が `</script`・`<script`（CSS は `</style`）を含む
@@ -647,7 +697,8 @@ functions:
       4. ライブラリごとのライセンスの本文と束ねた依存のライセンスを、`license_path`・`bundled_license_path` があれば取り、無ければ `license_file`・`bundled_license_file` をプレビューのフォルダから読む。`FRONTEND_LICENSES_FILE` を読む。mdmark のライセンスの本文は `mdmark_package_url()`、ライブラリは `CDN_PACKAGE_URL` から取る。`LicenseBlock` の `source_version` は、mdmark が `mdmark_ref.source_ref(mdmark_ref)`、ライブラリがそのバージョン
       5. 取った・読んだ中身が `</script`・`<script`（CSS は `</style`）を含まないことを確かめる（大文字・小文字を区別しない）
          - 含む場合、`ValueError` を送出する
-      6. 最後の `BODY_CLOSE` の前に、`_MDMARK_CSS_OPEN` + CSS + `</style>`、`_MDMARK_OPEN` + JavaScript + `</script>`、部品ごとの `<script type="text/plain" id="mindmap-mdmark-{部品の名前}">` + 中身 + `</script>`、ライブラリごとの `<script>{配布ファイルの中身}</script>`、`DATA_OPEN` + `escape_for_script` した記録の JSON + `</script>`、`LICENSES_OPEN` + ライセンスの表示（mdmark・ライブラリの順の `format_licenses` の後に、空行と見出しの行 `React の画面が中に持つライブラリ` と `FRONTEND_LICENSES_FILE` の中身）+ `</script>` を差し込む
+      6. `syntax_languages` が 1 つ以上あれば、`build_syntax_import_map` の import map を元の HTML の最初の `<script` の前に差し込み、highlight.js のライセンスの本文（`CDN_PACKAGE_URL` の `LICENSE`）を取って、ライセンスの表示のライブラリの後ろに加える（0 個なら highlight.js を取らず、import map とライセンスを加えない）
+      7. 最後の `BODY_CLOSE` の前に、`_MDMARK_CSS_OPEN` + CSS + `</style>`、`_MDMARK_OPEN` + JavaScript + `</script>`、部品ごとの `<script type="text/plain" id="mindmap-mdmark-{部品の名前}">` + 中身 + `</script>`、ライブラリごとの `<script>{配布ファイルの中身}</script>`、`DATA_OPEN` + `escape_for_script` した記録の JSON + `</script>`、`LICENSES_OPEN` + ライセンスの表示（mdmark・ライブラリの順の `format_licenses` の後に、空行と見出しの行 `React の画面が中に持つライブラリ` と `FRONTEND_LICENSES_FILE` の中身）+ `</script>` を差し込む
     returns:
       description: 外部のファイルも URL も指さない HTML
       type: str
@@ -670,6 +721,12 @@ functions:
         mock: '`fetch`'
         name: test_assemble_export_html_when_invalid
         summary: ビルド・配布ファイルが違う
+      - name: test_assemble_export_html_when_syntax
+        case: 正常
+        summary: 色分けする言語があれば import map と highlight.js のライセンスを加え、無ければ加えない
+        condition: '`parametrize`: `syntax_languages=["python"]` / `[]`。`fetch` は各 URL の固定の中身を返却し、`libraries.json` の highlight.js の行の integrity をその中身の値にしたプレビューのフォルダ'
+        mock: '`fetch`（取った URL を記録する）'
+        expected: 前者は最初の `<script` より前に `<script type="importmap">` が 1 つあり、`imports` のキーが `./highlightjs/core.min.js`・`./highlightjs/languages/python.min.js` の 2 つで値が `data:text/javascript;base64,` で始まり、ライセンスの表示に `highlight.js` がある。後者は import map が無く、highlight.js の URL を取っていない
   - name: fetch_url
     title: URL の中身を取る
     kind: 関数
@@ -921,6 +978,115 @@ functions:
         condition: '`mdmark_ref.JSDELIVR_BASE_URL` を `monkeypatch` で `http://127.0.0.1:1` にして、`mdmark_dist_url("0.13.0", "index.js")` を呼ぶ'
         mock: なし
         expected: '`http://127.0.0.1:1/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js`'
+  - name: used_syntax_languages
+    title: 色分けする言語の収集
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    scope: public
+    summary: Markdown の本文と取り込み先のコードブロックから、埋める highlight.js の言語名を集める
+    args:
+      - name: bodies
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 記録の取得の `bodies`（本文のファイル名 → 本文）
+      - name: include_texts
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 取り込み先のワークスペースの直下からのパス → 本文
+    returns:
+      type: list[str]
+      description: 重なりを除いて名前の順に並べた highlight.js の言語名
+    process: |-
+      1. ファイル名・パスが `.md` で終わる本文のみを対象にする（HTML の本文は除く）
+      2. `FENCE_OPEN` に当たる行の情報文字列を、最初の `:` より前に切って小文字にし、`SYNTAX_LANGUAGES` で引く（無ければ使用しない）
+      3. 重なりを除いて名前の順に返却する
+    unit_tests:
+      - name: test_used_syntax_languages
+        case: 正常
+        summary: 本文と取り込み先のコードブロックの言語を対応表で変えて集める
+        condition: '`bodies` が `A-1.mark.md`（```` ```py ````・```` ~~~TS:app.ts ````・```` ```mermaid ````・言語の無い ```` ``` ````）と `A-2.html`（```` ```css ```` を含む文字）、`include_texts` が `docs/parts/a.mark.md`（```` ```yml ````）と `files/b.txt`（```` ```sql ````）'
+        mock: なし
+        expected: '`["python", "typescript", "yaml"]`'
+  - name: load_syntax_library
+    title: 色分けのライブラリの読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    scope: public
+    summary: '`LIBRARIES_FILE` の `files` を持つ行を `SyntaxLibrary` にして返却する'
+    args:
+      - name: preview_dir
+        type: Path
+        required: false
+        passing: keyword
+        default: PREVIEW_DIR
+        description: プレビューのフォルダ
+    returns:
+      type: SyntaxLibrary
+      description: 色分けのライブラリの行
+    exceptions:
+      - name: ValueError
+        condition: '`files` を持つ行が 1 つでない、`url` が `https://cdn.jsdelivr.net/npm/{package}@{version}/` で始まらない、または `files` が `core.min.js` と `SYNTAX_LANGUAGES` の全ての言語の `languages/{言語}.min.js` を持たない（同梱の誤り）'
+    unit_tests:
+      - name: test_load_syntax_library
+        case: 正常
+        summary: 同梱の `libraries.json` の色分けの行を読む
+        condition: プラグインの `preview/`
+        mock: なし
+        expected: '`package` が `@highlightjs/cdn-assets`、`files` が `core.min.js` と `SYNTAX_LANGUAGES` の全ての言語を持つ'
+      - name: test_load_syntax_library_when_invalid
+        case: 異常
+        summary: 形式が違う行は同梱の誤りにする
+        condition: '`parametrize`: `files` を持つ行が無い / `files` が `languages/python.min.js` を持たない'
+        mock: なし（`tmp_path` の `libraries.json`）
+        expected: '`ValueError`'
+  - name: build_syntax_import_map
+    title: 色分けの import map の組み立て
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    scope: public
+    summary: 本体と言語定義を取って integrity を確認し、`data:` の URL に割り当てた `<script type="importmap">` を返却する
+    args:
+      - name: languages
+        type: list[str]
+        required: true
+        passing: positional
+        description: 埋める言語名（1 つ以上）
+      - name: syntax
+        type: SyntaxLibrary
+        required: true
+        passing: positional
+        description: 色分けのライブラリの行
+      - name: fetch
+        type: FetchFn
+        required: true
+        passing: keyword
+        description: URL を取る関数
+    returns:
+      type: str
+      description: '`<script type="importmap">{JSON}</script>`。JSON の `imports` は `{SYNTAX_EXPORT_URL}core.min.js`・`{SYNTAX_EXPORT_URL}languages/{言語}.min.js` から `data:text/javascript;base64,{中身}` への対応'
+    process: |-
+      1. `core.min.js` と言語ごとの `languages/{言語}.min.js` を `syntax.url` から取る（`fetch`）
+      2. それぞれの sha384 を Base64 にした `sha384-{値}` が `syntax.files` の値と同じことを確かめる
+         - 違う場合、`DownloadFailedError` を送出する
+      3. 中身を Base64 にした `data:` の URL を値にした JSON を `<script type="importmap">` で包んで返却する
+    unit_tests:
+      - name: test_build_syntax_import_map
+        case: 正常
+        summary: '本体と言語定義を data: の URL に割り当てる'
+        condition: '`languages=["python", "yaml"]`。`fetch` は各 URL の固定の中身を返却し、`syntax.files` はその中身の integrity'
+        mock: '`fetch`'
+        expected: '`imports` のキーが `./highlightjs/core.min.js`・`./highlightjs/languages/python.min.js`・`./highlightjs/languages/yaml.min.js` の 3 つで、値を Base64 で戻すとそれぞれの中身'
+      - name: test_build_syntax_import_map_when_integrity_mismatch
+        case: 異常
+        summary: integrity が合わなければ書き出さない
+        condition: '`fetch` が `languages/python.min.js` に別の中身を返却する'
+        mock: '`fetch`'
+        expected: '`DownloadFailedError`（メッセージに `python.min.js` の URL）'
 function_types:
   - name: FetchFn
     title: URL の中身を取る関数
@@ -938,3 +1104,9 @@ visibility: internal
 notes:
   項目のファイルのパス: '関数 `add_file_paths(data: dict[str, object], root: Path) -> None`（公開）を加える。`collect_preview_data` の結果の種類ごとの項目に `file_path` を入れる（引数の `data` を書き換える）。本文を持つ項目は `os.path.normpath(root / ".mindstella" / body)`、持たない項目は `root / ".mindstella" / {種類のファイル}`（`KINDS` の `file`）。`root` は resolve しない（インターフェース定義『記録の取得』の `file_path`。#825）。`collect_preview_data` からは呼ばないため、配る書き出しの記録は `file_path` を持たない。単体テスト `test_add_file_paths`（本文 `../docs/A-1.mark.md` の資料と本文の無い検討事項。`/w/docs/A-1.mark.md` / `/w/.mindstella/decisions.yaml`）を追加する'
   取り込み先の本文: '関数 `collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]`（公開）を加え、`export_preview` が `data["include_texts"]` に入れる。`bodies` のうち Markdown の本文ごとに、本文のファイルのワークスペースの直下からのパス（`.mindstella/{body}` を正規化。外部なら飛ばす）を起点に、`include_marker_paths`（『checker.py』）のパスをその文書のフォルダから直下からのパスへ解決し、`text_serve` の `resolve_text`・`read_text` で `ok` のものだけを入れる。取り込み先が Markdown（`.md`・`.markdown`）ならその本文のマーカーも同じくたどり、たどったパスは 2 回参照しない。ワークスペースの外部と `TEXT_DIRS` の外部は入れない（『includes』の `loadIncludes` と同じ規則。#830）。単体テスト `test_collect_include_texts`（資料が `../files/prompt.txt`・`parts/a.mark.md` を取り込み、`docs/parts/a.mark.md` が `../../files/prompt.txt` と自分自身を取り込む。`files/prompt.txt`・`docs/parts/a.mark.md` の 2 件）と `test_collect_include_texts_when_unavailable`（取り込み先が無い・`../../outside.txt`・`.mindstella/decisions.yaml`。空）を追加し、`test_export_preview` の期待値に記録の `include_texts` を加える'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `used_syntax_languages`・`SYNTAX_LANGUAGES`・`FENCE_OPEN`（色分けする言語の収集） | fence・code block・language・syntax・コードブロック | `plan_embedded_files`（本文の画像の記法を集める）・取り込みのマーカーの収集・mdmark の `usedSyntaxLanguages` | 別途新規作成する。既存の収集は画像・マーカーの記法で、コードブロックを扱わない。mdmark の `usedSyntaxLanguages` は配布物の公開関数ではなく Python から呼べないため、対応表を複製する |
+    | `load_syntax_library`・`SyntaxLibrary`（色分けのライブラリの行） | libraries・load・ExternalScript・integrity | `load_libraries`・`ExternalScript` | 既存を広げる。同じ `LIBRARIES_FILE` に行を追加し、`load_libraries` は `files` を持つ行を除く。ファイルごとの integrity を持つため型は分ける |
+    | `build_syntax_import_map`・`SYNTAX_EXPORT_URL`（import map の組み立て） | import map・data:・base64・integrity | `assemble_export_html` の配布ファイルの取得と integrity の確認、`EMBED_IMAGE_TYPES` の `data:` URL | 別途新規作成する。取得と integrity の確認は `fetch` と同じ計算を使い回し、import map の組み立てのみを追加する |
