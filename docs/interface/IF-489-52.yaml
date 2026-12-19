@@ -977,7 +977,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: '`.mindstella/mindstella-version.ini` がプラグインの前のバージョンで、`.mindstella/`・`docs/`・`files/` と記録でないフォルダ `poc/`（10 個のファイル）を持つ、git の作業ツリーではないワークスペース'
+        description: '`.mindstella/mindstella-version.ini` が `v0.14.0` で 2 行目が 11（手順 12 が残る）で、`.mindstella/`・`docs/`・`files/` と記録でないフォルダ `poc/`（10 個のファイル）を持つ、git の作業ツリーではないワークスペース'
         notes: YAML を直接記載して作る
     flow: |-
       ```mermaid
@@ -1003,7 +1003,7 @@ flows:
       - name: Mock
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
-        description: 正常系（git の外のコピーを手順が書き換える範囲に限る）と同じワークスペースで、`.mindstella/decisions.yaml` が YAML として読めない中身
+        description: 正常系（git の外のコピーを手順が書き換える範囲に限る）と同じワークスペースで、`.mindstella/config.yaml` が YAML として読めない中身
         notes: '`decisions.yaml` には閉じていない括弧（`items: [`）を記載する'
     flow: |-
       ```mermaid
@@ -1019,7 +1019,7 @@ flows:
         IF-->>クライアント: StepFailedError
       ```
     expected:
-      - StepFailedError になり、メッセージに失敗したバージョン・手順の番号・`decisions.yaml` を読めない理由がある
+      - StepFailedError になり、メッセージに失敗したバージョン・手順の番号・`config.yaml` を読めない理由がある
       - '`.mindstella/`・`docs/` の全てのファイルの中身が呼ぶ前と同じ'
       - '`files/`・`poc/` の全てのファイルが削除されず、中身と更新日時が呼ぶ前と同じ'
     test: test_error_when_backup_limited_step_fails
