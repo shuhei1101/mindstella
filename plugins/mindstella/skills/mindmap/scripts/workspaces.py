@@ -788,6 +788,12 @@ def _register_source(
             )
         source_row = _source_row(workspace_id, folder)
         changes = {"config": source_row["config"], "scope": source_row["scope"]}
+    else:
+        # 行が今回のフォルダの改名前の配信の設定を指す: 重なりを確認せずに今の設定へ付け替える
+        config = existing.get("config")
+        if isinstance(config, str) and config.endswith(_LEGACY_SOURCE_CONFIG_SUFFIX):
+            source_row = _source_row(workspace_id, folder)
+            changes = {"config": source_row["config"], "scope": source_row["scope"]}
     # クローズ済みの行: outside_read を戻してクローズ待ちを解く
     if is_closed(existing):
         project_index.patch_source(ctx.pi_port, workspace_id, {**changes, "outside_read": True})
@@ -800,6 +806,10 @@ def _register_source(
     if recorded or workspace_id not in state.read_ids(ctx.state_root):
         return "opened", False
     return "already_open", False
+
+
+# 改名前の配信の設定（.mindstella/dev-docs.yaml）を指す行の config の末尾
+_LEGACY_SOURCE_CONFIG_SUFFIX = "/.mindstella/dev-docs.yaml"
 
 
 def _source_row(workspace_id: str, folder: Path) -> dict[str, object]:

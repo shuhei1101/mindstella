@@ -287,12 +287,12 @@ def _sync_source_files(root: Path) -> list[str]:
 
 
 def _not_carried_of(line: str) -> dict[str, str]:
-    """手順の報告の 1 行を `{item, key, value}` にする（`{ID}: {キー}: {値}` でない行は値だけにする）。"""
+    """手順の報告の 1 行を `{item, key, value}` にする（`{ID}: {キー}: {値}`・`config.yaml: {キー}: {値}` でない行は値だけにする）。"""
     # 手順のバージョンと番号の頭（`v0.14.0 #1: `）を除外する
     body = _REPORT_PREFIX.sub("", line, count=1)
     parts = body.split(": ", _REPORT_FIELDS - 1)
-    # 項目の ID・キー・値の 3 つに分かれる
-    if len(parts) == _REPORT_FIELDS and ID_PATTERN.match(parts[0]):
+    # 項目の ID か設定のファイル・キー・値の 3 つに分かれる
+    if len(parts) == _REPORT_FIELDS and (ID_PATTERN.match(parts[0]) or parts[0] == SETTINGS_FILE):
         return {"item": parts[0], "key": parts[1], "value": parts[2]}
     return {"item": "", "key": "", "value": body}
 

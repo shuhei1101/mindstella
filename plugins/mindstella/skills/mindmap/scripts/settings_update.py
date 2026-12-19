@@ -5,10 +5,12 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from typing import cast
 from pathlib import Path
 
 from errors import ArgumentError, SchemaMismatchError, SettingsInvalidError
 from kinds import RECORD_DIR, SETTINGS_FILE, records_root
+from mdmark_ref import MDMARK_LATEST, is_supported_tag
 from record_types import Settings
 from store import (
     WHOLE_PATH,
@@ -109,6 +111,12 @@ def save_settings(workspace: Workspace, settings: Settings) -> list[str]:
     problems = validate_workspace(changed)
     if problems:
         raise build_mismatch_error(problems, changed)
+    # mdmark のバージョンを受け付けないタグへ変える: 書き込まない（変えない書き込みは残ったタグを拒まない）
+    version = _mdmark_version(settings)
+    if version != _mdmark_version(workspace.settings) and version is not None and version != MDMARK_LATEST and not is_supported_tag(version):
+        raise SchemaMismatchError(
+            [f"{SETTINGS_FILE}: mdmark.version: {version} は受け付けません。v0.15.0 より後のタグか latest を指定してください"]
+        )
     path = records_root(workspace.root) / SETTINGS_FILE
     try:
         temp = write_temp(path, dump_yaml(settings))
@@ -121,6 +129,15 @@ def save_settings(workspace: Workspace, settings: Settings) -> list[str]:
         remove_files([temp])
         raise write_failed(path, error) from error
     return [f"{RECORD_DIR}/{SETTINGS_FILE}"]
+
+
+def _mdmark_version(settings: Mapping[str, object]) -> str | None:
+    """設定の `mdmark.version` を返却する（無ければ None）。"""
+    mdmark = settings.get("mdmark")
+    if not isinstance(mdmark, Mapping):
+        return None
+    version = cast("Mapping[str, object]", mdmark).get("version")
+    return version if isinstance(version, str) else None
 
 
 def stage_settings(workspace: Workspace, settings: Mapping[str, object]) -> SettingsStage:

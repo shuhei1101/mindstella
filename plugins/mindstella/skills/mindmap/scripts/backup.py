@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,40 @@ from versions import Version
 # git のコピーのコミットのメッセージ（`{version}` は移し替える先のバージョン）
 BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前の写し"
 
+# 複製のコピーの範囲（移し替えの手順が書き換える直下の名前。.mindstella・docs と、v0.6.0 の手順が改名・移動・削除する直下のファイル・フォルダ）
+# 直下の files/ を書き換える手順を追加する場合は、ここに files を加える
+BACKUP_TARGETS = (
+    ".mindstella",
+    "docs",
+    "mindmap.yaml",
+    "config.yaml",
+    "decisions.yaml",
+    "tasks.yaml",
+    "research.yaml",
+    "docs.yaml",
+    "terms.yaml",
+    "notes.yaml",
+    "logs.yaml",
+    "changes.yaml",
+    "comments.yaml",
+    "drafts.yaml",
+    "submissions.yaml",
+    "mindstella-version.ini",
+    ".mindstella-opened",
+    "release",
+    "preview.html",
+    ".mindstella.lock",
+)
+
+# コピーを取った時点で無ければ、戻す際に削除する直下のフォルダ（v0.14.0 の手順 move_bodies_to_root が .mindstella/ から移す先）
+CREATED_BY_STEPS = ("docs", "files")
+
+# git リポジトリの最上位フォルダごとの鍵（同じリポジトリの別のワークスペースの git 操作と .git/index.lock を取り合わない）
+_REPOSITORY_LOCKS: dict[Path, threading.Lock] = {}
+
+# _REPOSITORY_LOCKS を守る鍵
+_REPOSITORY_LOCKS_GUARD = threading.Lock()
+
 # 同じ名前のコピーがあるときに、複製のフォルダ名の末尾へ追加する日時の構造
 _COPY_SUFFIX_FORMAT = "%Y%m%d%H%M%S"
 
@@ -25,6 +60,8 @@ class Backup:
 
     kind: Literal["git", "copy"]
     ref: str
+    # 複製のコピーを取った時点で無かった CREATED_BY_STEPS の名前（戻す際に削除する。git のコピーは空）
+    absent: tuple[str, ...] = ()
 
 
 def take_backup(root: Path, version: Version) -> Backup:
@@ -38,15 +75,17 @@ def take_backup(root: Path, version: Version) -> Backup:
 def restore_backup(root: Path, backup: Backup) -> None:
     """ワークスペースをコピーの中身に戻す。戻せなければ OSError を送信する。"""
     if backup.kind == "git":
-        # コミットの中身に戻し、コミットに無いファイルを削除する
-        _run_git(root, "checkout", backup.ref, "--", ".")
-        _run_git(root, "clean", "-fdq", "--", ".")
+        # コミットの中身に戻し、コミットに無いファイルを削除する（同じリポジトリの git 操作と直列にする）
+        with _repository_lock(Path(_run_git(root, "rev-parse", "--show-toplevel").strip()).resolve()):
+            _run_git(root, "checkout", backup.ref, "--", ".")
+            _run_git(root, "clean", "-fdq", "--", ".")
         return
-    # 中身を全て削除してから、複製の中身を書き戻す
-    for child in root.iterdir():
-        if child.is_dir():
+    # 複製の範囲と手順が作った直下のフォルダのみを削除してから、複製の中身を書き戻す
+    for name in (*BACKUP_TARGETS, *backup.absent):
+        child = root / name
+        if child.is_dir() and not child.is_symlink():
             shutil.rmtree(child)
-        else:
+        elif child.exists() or child.is_symlink():
             child.unlink()
     shutil.copytree(backup.ref, root, dirs_exist_ok=True)
 
@@ -54,9 +93,16 @@ def restore_backup(root: Path, backup: Backup) -> None:
 def _commit_workspace(root: Path, version: Version) -> str | None:
     """ワークスペースのパスだけをコミットし、そのコミットの ID を返却する。コミットできない条件のときは None。"""
     # git の作業ツリーの外（git が無い場合も含む）
-    inside = _git(root, "rev-parse", "--is-inside-work-tree")
-    if inside is None or inside.returncode != 0:
+    toplevel = _git(root, "rev-parse", "--show-toplevel")
+    if toplevel is None or toplevel.returncode != 0:
         return None
+    # 同じリポジトリの別のワークスペースの git 操作と直列にする
+    with _repository_lock(Path(toplevel.stdout.strip()).resolve()):
+        return _commit_inside(root, version)
+
+
+def _commit_inside(root: Path, version: Version) -> str | None:
+    """リポジトリの鍵を取った中で、ワークスペースのパスだけをコミットする。コミットできない条件のときは None。"""
     # ignore されたファイルがあると、コミットではコピーできない
     ignored = _git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "--", ".")
     if ignored is None or ignored.returncode != 0 or ignored.stdout.strip():
@@ -86,12 +132,30 @@ def _copy_workspace(root: Path, version: Version) -> Backup:
         stamp = datetime.now(UTC).strftime(_COPY_SUFFIX_FORMAT)
         destination = root.parent / f"{root.name}.before-{version}-{stamp}"
     try:
-        shutil.copytree(root, destination)
+        destination.mkdir()
+        # 手順が書き換える範囲のみを複製する（直下の files/ と記録でないファイル・フォルダは複製しない）
+        for name in BACKUP_TARGETS:
+            source = root / name
+            if source.is_dir():
+                shutil.copytree(source, destination / name, symlinks=True)
+            elif source.exists():
+                shutil.copy2(source, destination / name)
     except OSError as error:
         # 作りかけの複製は残さない
         shutil.rmtree(destination, ignore_errors=True)
         raise write_failed(destination, error) from error
-    return Backup(kind="copy", ref=str(destination.absolute()))
+    absent = tuple(name for name in CREATED_BY_STEPS if not (root / name).exists())
+    return Backup(kind="copy", ref=str(destination.absolute()), absent=absent)
+
+
+def _repository_lock(toplevel: Path) -> threading.Lock:
+    """git リポジトリの最上位フォルダごとに 1 つの鍵を返却する（初めて参照した際に作る）。"""
+    with _REPOSITORY_LOCKS_GUARD:
+        lock = _REPOSITORY_LOCKS.get(toplevel)
+        if lock is None:
+            lock = threading.Lock()
+            _REPOSITORY_LOCKS[toplevel] = lock
+        return lock
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
