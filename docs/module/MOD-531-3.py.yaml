@@ -276,7 +276,7 @@ functions:
       - name: test_create_workspace_legacy_config_retargeted
         case: 正常
         summary: 配信元の行が同じフォルダの改名前の設定を指せば、409 にせずに行を今の設定へ付け替える
-        condition: 今のバージョンの記録（`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない）のフォルダと、`config` がそのフォルダの `.mindstella/dev-docs.yaml` の配信元の行
+        condition: '今のバージョンの記録（`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない）のフォルダと、`config` がそのフォルダの `.mindstella/dev-docs.yaml` の配信元の行。`parametrize`: `config` が並び（project-index が保存する構造）/ 文字列'
         mock: '`project_index.get_settings`・`patch_source`・配信の URL'
         expected: '`(200, {id: 設定の id, result: opened})`、`patch_source` が 1 回だけ今回のフォルダの `config`（`.mindstella/project-index.yaml`）・`scope` で呼ばれ、`add_source` が呼ばれず、`ApiError` を送出しない'
   - name: close_workspace

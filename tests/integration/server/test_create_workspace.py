@@ -237,7 +237,7 @@ def test_normal_when_stale_source_config_retargeted(session_world: SessionWorld)
     created = world.create_workspace()
     folder = world.folder()
     resolved = folder.resolve()
-    world.pi.rows[as_str(created["id"])]["config"] = f"{resolved}/.mindstella/dev-docs.yaml"
+    world.pi.rows[as_str(created["id"])]["config"] = [f"{resolved}/.mindstella/dev-docs.yaml"]
     files_before = _files_of(folder)
     siblings_before = sorted(path.name for path in folder.parent.iterdir())
     world.pi.requests.clear()

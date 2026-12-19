@@ -1004,7 +1004,7 @@ flows:
         description: なし（関数 `migrate` を直接呼ぶ）
       - name: make_workspace
         description: 正常系（git の外のコピーを手順が書き換える範囲に限る）と同じワークスペースで、`.mindstella/config.yaml` が YAML として読めない中身
-        notes: '`decisions.yaml` には閉じていない括弧（`items: [`）を記載する'
+        notes: '`config.yaml` には閉じていない括弧（`field: [`）を記載する'
     flow: |-
       ```mermaid
       sequenceDiagram
