@@ -18,7 +18,6 @@ from mdmark_ref import (
     RefLookupError,
     check_dist_served,
     fetch_develop_version,
-    is_supported_tag,
     source_ref,
     tag_to_version,
 )
@@ -465,4 +464,4 @@ def test_resolve_ref_shared(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_is_supported_tag(tag: str, expected: bool) -> None:
     """`v0.15.0` より後のタグのみを受け付ける（正常系）。"""
     # 実行・検証
-    assert is_supported_tag(tag) is expected
+    assert mdmark_ref.is_supported_tag(tag) is expected
