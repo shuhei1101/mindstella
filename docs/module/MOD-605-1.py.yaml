@@ -388,7 +388,7 @@ functions:
         summary: 途中で終わっても移し替え待ちを解く
         condition: '`parametrize`: project-index のポートを誰も待ち受けない空きポートにする / `migrate_registered` が想定していない `RuntimeError` を送出する。どちらも先に `ctx.migration_gate.arm([A, B])` を呼ぶ'
         mock: '`migrate_registered`（monkeypatch。2 つ目だけ）'
-        expected: '`None` を返す / `RuntimeError` が伝わる。どちらも終えた後に `wait(A)`・`wait(B)` がすぐ戻る'
+        expected: '`None` を返す / `RuntimeError` を送出せずに `0` を返却する（`_serve_one` が `[ERROR]` に残す）。どちらも終えた後に `wait(A)`・`wait(B)` がすぐ戻る'
       - name: test_serve_registered_when_ids_unreadable
         case: 異常
         summary: ID の一覧を読めなければ配らずに終え、例外を送出しない

@@ -1214,7 +1214,7 @@ def _outcome(call: Callable[[], object]) -> object:
     ("reachable", "migrate", "expected"),
     [
         pytest.param(False, ignoring_args(lambda: []), None, id="project-index-down"),
-        pytest.param(True, _raise_unexpected, "RuntimeError", id="unexpected-error"),
+        pytest.param(True, _raise_unexpected, 0, id="unexpected-error"),
     ],
 )
 def test_serve_registered_when_releases_gate(
