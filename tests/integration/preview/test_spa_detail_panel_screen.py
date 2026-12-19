@@ -442,13 +442,12 @@ def test_related_visible(page: Page, write_sample_preview: WriteSamplePreview) -
 @pytest.mark.parametrize(
     ("title", "expected"),
     [
-        pytest.param("", "D-1", id="empty"),
         pytest.param("   ", "D-1", id="blank"),
         pytest.param("保存先", "保存先", id="titled"),
     ],
 )
 def test_title_when_empty(page: Page, write_preview: WritePreview, make_item: MakeItem, title: str, expected: str) -> None:
-    """タイトルが空（空白のみを含む）の項目は、見出しに項目の ID を出す（正常系）。"""
+    """タイトルが空白のみの項目は、見出しに項目の ID を出す（正常系。空の文字列は記録のスキーマが受け付けない）。"""
     # 準備
     url = write_preview(make_item("D-1", title=title, status="未決定"))
     # 実行
@@ -465,19 +464,17 @@ IS_CLIPPED_SCRIPT = "(element) => element.scrollWidth > element.clientWidth"
 
 
 def test_related_overflow(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """行の幅に収まらない関係する項目のタイトルは 1 行で省略して title に全文を持ち、タイトルが空の行は title を持たない（正常系）。"""
+    """行の幅に収まらない関係する項目のタイトルは 1 行で省略し、title に全文を持つ（正常系）。"""
     # 準備
     url = write_preview(
         make_item("D-1", title=LONG_RELATED_TITLE, status="未決定"),
-        make_item("D-2", title="", status="未決定"),
-        make_item("D-3", title="関係する項目を持つ検討事項", status="未決定", related=[{"to": "D-1", "type": "depends_on"}, {"to": "D-2", "type": "see_also"}]),
+        make_item("D-3", title="関係する項目を持つ検討事項", status="未決定", related=[{"to": "D-1", "type": "depends_on"}]),
     )
     open_spa(page, url, "?tab=decisions&id=D-3")
     # 実行
     _header_tab(_panel(page), "関連").click()
     # 検証
     long_row = _panel(page).locator("li", has=page.locator("button[data-id='D-1']"))
-    empty_row = _panel(page).locator("li", has=page.locator("button[data-id='D-2']"))
     long_title = long_row.locator("span[title]")
     expect(long_title).to_have_attribute("title", LONG_RELATED_TITLE)
     assert long_title.evaluate(IS_CLIPPED_SCRIPT) is True
@@ -486,7 +483,6 @@ def test_related_overflow(page: Page, write_preview: WritePreview, make_item: Ma
     assert box is not None
     assert button is not None
     assert box["height"] < button["height"] * 2
-    expect(empty_row.locator("span[title]")).to_have_count(0)
 
 
 # 詳細のコメントのテストの本文（3 行目と 5 行目の段落）
