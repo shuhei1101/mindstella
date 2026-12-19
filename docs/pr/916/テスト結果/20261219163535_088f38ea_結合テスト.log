@@ -1,4 +1,4 @@
-# 結合テスト（全 pass）: commit 088f38ea
+# 結合テスト: commit 088f38ea（TL-3 は全 pass。TL-4 の全件 3 回のうち 1・2 回目は全 pass、3 回目の 2 件の fail は個別実行で 3 回とも pass）
 # TL-3 は d91d2ba6 で実行した（その後の 088f38ea は tests/integration/preview/ のみを変え、TL-3 の範囲のファイルは同じ）
 # 並列数は要件 #912 の TL-4 の並列（-n 4）。空きのメモリ 15GB・論理コア 8
 
