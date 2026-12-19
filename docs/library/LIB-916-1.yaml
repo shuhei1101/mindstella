@@ -11,8 +11,9 @@ used_in:
   - plugins/mindstella/skills/mindmap/scripts/builder.py
   - frontend/src/shared/adapters/libraries.ts
 verification:
-  state: 未確認
-  detail: 配る書き出しの import map で `data:` の URL に割り当てた本体と言語定義を、mdmark が `file://` で読み込んで色分けすることは、結合テストと E2E で確認する
+  state: 済
+  detail: jsDelivr の 11.12.0 の `es/core.min.js` と 12 の言語定義を取得し、sha384 が `preview/libraries.json` の integrity と一致することと、Node で `core.min.js`・`languages/python.min.js` を `import()` して `registerLanguage` の後に `highlight` が `hljs-keyword` の要素を返却することを確認した。配る書き出しの import map で `data:` の URL に割り当てた本体を mdmark が `file://` で読み込んで色分けすることは、結合テストで確認する
+  date: '2026-12-19'
 version:
   current: 11.12.0
   latest: 11.13.0
