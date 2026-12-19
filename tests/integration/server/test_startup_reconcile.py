@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import http.client
+import json
 import os
 import signal
 import subprocess
@@ -654,3 +656,169 @@ def test_normal_when_tool_waits_for_migration(session_world: SessionWorld) -> No
     assert lines_at_response == expected_lines
     assert elapsed >= MIN_WAIT_SEC
     assert [line for line in _event_lines(log_at_response, MIGRATED_EVENT) if first_id in line], log_at_response
+
+
+# 移し替えの遅いワークスペースで、合図のファイルが配置されるまで migrate を戻さない sitecustomize の中身（{settings} は JSON）
+SLOW_MIGRATION_TEMPLATE = """\
+import importlib.abc
+import importlib.machinery
+import json
+import sys
+import time
+from pathlib import Path
+
+_SETTINGS = json.loads({settings!r})
+
+
+class _SlowMigrationFinder(importlib.abc.MetaPathFinder):
+    def find_spec(self, name, path, target=None):
+        if name != "migrator":
+            return None
+        spec = importlib.machinery.PathFinder.find_spec(name, path)
+        if spec is None or spec.loader is None:
+            return spec
+        execute = spec.loader.exec_module
+
+        def _exec_module(module):
+            execute(module)
+            original = module.migrate
+
+            def migrate(root, *args, **kwargs):
+                if Path(root).resolve() == Path(_SETTINGS["slow_root"]).resolve():
+                    deadline = time.monotonic() + _SETTINGS["limit_sec"]
+                    while not Path(_SETTINGS["signal"]).exists() and time.monotonic() < deadline:
+                        time.sleep(0.05)
+                return original(root, *args, **kwargs)
+
+            module.migrate = migrate
+
+        spec.loader.exec_module = _exec_module
+        return spec
+
+
+sys.meta_path.insert(0, _SlowMigrationFinder())
+"""
+
+# 遅い移し替えが合図のファイルを待つ上限の秒数（テストが合図を配置しなかった場合に常駐サーバーを止めたままにしない）
+SLOW_MIGRATION_LIMIT_SEC = 60.0
+
+
+def _slow_migration_env(world: SessionWorld, slow_root: Path, signal_file: Path) -> dict[str, str]:
+    """slow_root の移し替えを、signal_file が配置されるまで戻さない sitecustomize を通す環境変数を返却する。"""
+    hook_dir = world.root / "slow-migration"
+    hook_dir.mkdir(exist_ok=True)
+    settings = {"slow_root": str(slow_root), "signal": str(signal_file), "limit_sec": SLOW_MIGRATION_LIMIT_SEC}
+    (hook_dir / "sitecustomize.py").write_text(
+        SLOW_MIGRATION_TEMPLATE.format(settings=json.dumps(settings, ensure_ascii=False)), encoding="utf-8"
+    )
+    return {"PYTHONPATH": os.pathsep.join(path for path in (str(hook_dir), os.environ.get("PYTHONPATH", "")) if path)}
+
+
+# 移し替え待ちのワークスペースの画面を問い合わせて、応答を待つ秒数（移し替え待ちの間は応答しない）
+PENDING_PREVIEW_TIMEOUT_SEC = 2.0
+
+
+def _preview_status_or_none(world: SessionWorld, workspace_id: str) -> int | None:
+    """ワークスペースの画面の状態コードを返却する。PENDING_PREVIEW_TIMEOUT_SEC 秒で応答が無ければ None。"""
+    connection = http.client.HTTPConnection(LISTEN_HOST, world.port, timeout=PENDING_PREVIEW_TIMEOUT_SEC)
+    try:
+        connection.request("GET", f"/w/{workspace_id}/")
+        return connection.getresponse().status
+    except TimeoutError:
+        return None
+    finally:
+        connection.close()
+
+
+def test_normal_when_one_migration_slow(session_world: SessionWorld) -> None:
+    """移し替えが遅いワークスペースを待たずに、ほかのワークスペースを配り始める（正常系）。"""
+    # 準備
+    world = session_world
+    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first = _workspace_folder(world, first_id)
+    second = _workspace_folder(world, second_id)
+    expected_lines = _version_lines(first)
+    _set_applied_steps(first, APPLIED_STEPS)
+    _set_applied_steps(second, APPLIED_STEPS)
+    signal_file = world.root / "slow-migration-release"
+    # 実行
+    world.start(_slow_migration_env(world, first, signal_file))
+    # 検証
+    wait_until(lambda: _preview_status(world, second_id) == 200)
+    assert _preview_status_or_none(world, first_id) != 200
+    signal_file.write_text("", encoding="utf-8")
+    wait_until(lambda: _preview_status(world, first_id) == 200)
+    assert _version_lines(first) == expected_lines
+    assert _version_lines(second) == expected_lines
+
+
+def test_normal_when_stale_source_config_retargeted(session_world: SessionWorld) -> None:
+    """改名前の dev-docs.yaml を指す行のみを今の配信の設定へ付け替え、どちらも配り始める（正常系）。"""
+    # 準備
+    world = session_world
+    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first = _workspace_folder(world, first_id)
+    second = _workspace_folder(world, second_id)
+    world.pi.rows[first_id]["config"] = [str(first / ".mindstella" / "dev-docs.yaml")]
+    # 直下の README は配り始めるたびにその URL で書き直されるため、比べない
+    before = {folder: _snapshot(folder, skip=("README.md",)) for folder in (first, second)}
+    # 実行
+    world.start()
+    # 検証
+    wait_until(lambda: _preview_status(world, first_id) == 200)
+    wait_until(lambda: _preview_status(world, second_id) == 200)
+    patches = _requests(world, "PATCH")
+    assert [request[1] for request in patches] == [f"/settings/sources/{first_id}"]
+    body = as_dict(patches[0][2])
+    assert sorted(body) == ["expectedVersion", "source"]
+    assert body["source"] == {"config": str(first / ".mindstella" / "project-index.yaml")}
+    assert {folder: _snapshot(folder, skip=("README.md",)) for folder in (first, second)} == before
+
+
+def _git(cwd: Path, *args: str) -> str:
+    """cwd で git を呼び、標準出力を返却する。失敗したら例外にする。"""
+    return subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout
+
+
+def _commit_paths(repo: Path) -> list[list[str]]:
+    """リポジトリの全てのコミットが持つパスの並びを、コミットごとに返却する。"""
+    commits = _git(repo, "log", "--format=%H").split()
+    return [
+        _git(repo, "show", "--name-only", "--format=", commit).split()
+        for commit in commits
+    ]
+
+
+def test_normal_when_same_repository_migrations_parallel(session_world: SessionWorld) -> None:
+    """同じ git リポジトリの 2 つのワークスペースを並行で移し替えても、どちらも git のコミットのコピーを取る（正常系）。"""
+    # 準備
+    world = session_world
+    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first = _workspace_folder(world, first_id)
+    second = _workspace_folder(world, second_id)
+    repo = first.parent
+    assert second.parent == repo
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.name", "テスト")
+    _git(repo, "config", "user.email", "test@example.com")
+    _git(repo, "config", "commit.gpgsign", "false")
+    _set_applied_steps(first, APPLIED_STEPS)
+    _set_applied_steps(second, APPLIED_STEPS)
+    # 実行
+    server = world.start()
+    # 検証
+    wait_until(lambda: _preview_status(world, first_id) == 200)
+    wait_until(lambda: _preview_status(world, second_id) == 200)
+    log = server.stderr_text()
+    migrated = _event_lines(log, MIGRATED_EVENT)
+    assert [len([line for line in migrated if workspace_id in line]) for workspace_id in (first_id, second_id)] == [1, 1], log
+    assert _event_lines(log, MIGRATION_FAILED_EVENT) == []
+    owners = [
+        {path.split("/", 1)[0] for path in paths}
+        for paths in _commit_paths(repo)
+    ]
+    assert sorted(sorted(owner) for owner in owners) == [[first.name], [second.name]]
+    assert sorted(path.name for path in repo.iterdir() if ".before-" in path.name) == []
+    assert _git(repo, "diff", "--cached", "--name-only").strip() == ""

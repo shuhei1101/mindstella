@@ -224,6 +224,43 @@ def test_normal_when_folder_moved(session_world: SessionWorld) -> None:
     assert _launch_json(world, as_str(created["id"])) == launch_before
 
 
+def _files_of(folder: Path) -> dict[str, bytes]:
+    """フォルダの下の全てのファイルの中身を、相対パス → 中身で返却する。"""
+    return {path.relative_to(folder).as_posix(): path.read_bytes() for path in sorted(folder.rglob("*")) if path.is_file()}
+
+
+def test_normal_when_stale_source_config_retargeted(session_world: SessionWorld) -> None:
+    """配信元の行が同じフォルダの改名前の dev-docs.yaml を指していれば、409 にせずに行の config・scope を変える（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    created = world.create_workspace()
+    folder = world.folder()
+    resolved = folder.resolve()
+    world.pi.rows[as_str(created["id"])]["config"] = [f"{resolved}/.mindstella/dev-docs.yaml"]
+    files_before = _files_of(folder)
+    siblings_before = sorted(path.name for path in folder.parent.iterdir())
+    world.pi.requests.clear()
+    # 実行
+    status, body = world.api("POST", "/workspaces", {"folder": str(folder)})
+    # 検証
+    assert (status, body["id"], body["result"]) == (200, created["id"], "opened"), body
+    assert [(request[0], as_dict(request[2])["source"]) for request in world.pi.changes()] == [
+        (
+            "PATCH",
+            {
+                "config": f"{resolved}/.mindstella/project-index.yaml",
+                "scope": {
+                    "read": [str(resolved), f"{resolved}/**"],
+                    "write": [str(resolved), f"{resolved}/**"],
+                },
+            },
+        )
+    ]
+    assert _files_of(folder) == files_before
+    assert sorted(path.name for path in folder.parent.iterdir()) == siblings_before
+
+
 def test_error_when_duplicate_id(session_world: SessionWorld) -> None:
     """配信元の行が指す別のフォルダに同じ ID の記録が残っていれば 409 を返却し、行を変えない（異常系）。"""
     # 準備

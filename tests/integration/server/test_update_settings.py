@@ -226,13 +226,13 @@ def test_normal_when_mdmark_version(
     root = make_workspace(settings={**valid_settings, "mdmark": {"map": mdmark_map}})
     before = _read_yaml(root, "config.yaml")
     # 実行
-    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"version": "v0.13.0"}})
+    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"version": "v0.16.0"}})
     # 検証
     assert result.is_error is False, result.text
     assert result.data is not None
     assert result.data["changed"] == ["mdmark"]
     after = _read_yaml(root, "config.yaml")
-    assert as_dict(after)["mdmark"] == {"map": mdmark_map, "version": "v0.13.0"}
+    assert as_dict(after)["mdmark"] == {"map": mdmark_map, "version": "v0.16.0"}
     assert {key: value for key, value in as_dict(after).items() if key != "mdmark"} == {
         key: value for key, value in as_dict(before).items() if key != "mdmark"
     }
@@ -253,6 +253,23 @@ def test_error_when_mdmark_version_invalid(
     assert snapshot_tree(root) == before
 
 
+def test_error_when_mdmark_version_before_supported_tag(
+    make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
+) -> None:
+    """v0.15.0 以前のタグを引き渡すと、何も書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    before = snapshot_tree(root)
+    # 実行
+    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"version": "v0.15.0"}})
+    # 検証
+    assert result.is_error is True
+    lines = [line for line in result.text.splitlines() if line.startswith("config.yaml: mdmark.version: ")]
+    assert len(lines) == 1, result.text
+    assert "v0.15.0 より後のタグか latest を指定してください" in lines[0]
+    assert snapshot_tree(root) == before
+
+
 def test_normal_when_mdmark_map(
     make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
@@ -263,7 +280,7 @@ def test_normal_when_mdmark_map(
             **valid_settings,
             "display": DISPLAY,
             "transcription": {"action": "insert"},
-            "mdmark": {"version": "v0.13.0", "map": {"kinds": {"llm": {"label": "LLM"}}}},
+            "mdmark": {"version": "v0.16.0", "map": {"kinds": {"llm": {"label": "LLM"}}}},
         }
     )
     before = _read_yaml(root, "config.yaml")
@@ -284,7 +301,7 @@ def test_normal_when_mdmark_map(
     assert result.data is not None
     assert result.data["changed"] == ["mdmark"]
     after = _read_yaml(root, "config.yaml")
-    assert as_dict(after)["mdmark"] == {"version": "v0.13.0", "map": new_map}
+    assert as_dict(after)["mdmark"] == {"version": "v0.16.0", "map": new_map}
     for key in ("summary", "display", "transcription"):
         assert as_dict(after)[key] == as_dict(before)[key]
 

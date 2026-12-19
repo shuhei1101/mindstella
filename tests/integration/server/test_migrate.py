@@ -1110,6 +1110,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 9, "call", True),
         ("v0.14.0", 10, "call", True),
         ("v0.14.0", 11, "call", True),
+        ("v0.14.0", 12, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1498,6 +1499,9 @@ RENAME_TYPE_KEYS_INDEX = 10
 # v0.14.0 の steps.yaml の removed_kinds_to_plural の番号（1 始まり）
 REMOVED_KINDS_TO_PLURAL_INDEX = 11
 
+# v0.14.0 の steps.yaml の reset_unsupported_mdmark_version の番号（1 始まり）
+RESET_UNSUPPORTED_MDMARK_VERSION_INDEX = 12
+
 
 def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> Path:
     """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
@@ -1523,13 +1527,14 @@ def test_normal_when_source_config_renamed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜11 つ目の手順を当てる
+    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜12 つ目の手順を当てる
     assert [(step["version"], step["index"], step["op"]) for step in as_dicts(result.data["steps"])] == [
         (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
         (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call"),
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
+        (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
     ]
     assert (records / "project-index.yaml").read_bytes() == before_config
     assert not (records / "dev-docs.yaml").exists()
@@ -1614,6 +1619,7 @@ def test_normal_when_choice_notes_moved_to_threads(
         (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call"),
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
+        (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
     ]
     decisions = {item["id"]: item for item in _read_decisions(root)}
     assert decisions["D-1"]["user_choice"] == {"key": "B", "at": noted_at}
@@ -1707,6 +1713,7 @@ def test_normal_when_type_keys_renamed(
     ] == [
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call", True),
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
+        (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
     ]
     [saved_task] = _read_items(root, "tasks.yaml")
     [saved_doc] = _read_docs(root)
@@ -1783,7 +1790,10 @@ def test_normal_when_removed_kinds_plural(
     assert [
         (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"], as_dict(step)["destructive"])
         for step in as_list(result.data["steps"])
-    ] == [(PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True)]
+    ] == [
+        (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
+        (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
+    ]
     changes = yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))
     removed = [*changes["pending"]["removed"], *changes["sets"][0]["removed"]]
     assert [(row["id"], row["kind"]) for row in removed] == [
@@ -1796,3 +1806,98 @@ def test_normal_when_removed_kinds_plural(
         "problems": [],
         "warnings": [],
     }
+
+
+def _make_outside_records_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> Path:
+    """v0.14.0 の手順を 11 個当て終え、files/ と記録でないフォルダ poc/（10 個のファイル）を持つ、git の外のワークスペースを作る。"""
+    root = make_workspace(make_item("D-1"))
+    (root / "files").mkdir()
+    (root / "files" / "clip.mp4").write_bytes(b"\x00\x01\x02")
+    (root / "poc").mkdir()
+    for number in range(10):
+        (root / "poc" / f"note-{number}.txt").write_text(f"{number}\n", encoding="utf-8")
+    (root / RECORD_DIR / VERSION_FILE).write_text(
+        f"{PLUGIN_VERSION}\n{RESET_UNSUPPORTED_MDMARK_VERSION_INDEX - 1}\n", encoding="utf-8"
+    )
+    return root
+
+
+def _outside_records(root: Path, snapshot_tree: SnapshotTree) -> dict[str, object]:
+    """files/・poc/ の中身と更新日時を返却する。"""
+    return {
+        name: (snapshot_tree(root / name), _mtimes(root / name)) for name in ("files", "poc")
+    }
+
+
+def test_normal_when_backup_limited_to_records(
+    make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
+) -> None:
+    """git の外のワークスペースは、.mindstella/ と docs/ のみを隣のフォルダへ複製する（正常系）。"""
+    # 準備
+    root = _make_outside_records_workspace(make_workspace, make_item)
+    outside_before = _outside_records(root, snapshot_tree)
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    backup = as_dict(result.data["backup"])
+    copied = Path(as_str(backup["ref"]))
+    assert backup["kind"] == "copy"
+    assert sorted(path.name for path in copied.iterdir()) == [".mindstella", "docs"]
+    assert _outside_records(root, snapshot_tree) == outside_before
+    assert _read_version(root) == PLUGIN_VERSION
+
+
+def test_error_when_backup_limited_step_fails(
+    make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
+) -> None:
+    """git の外のワークスペースの手順が失敗すると、複製した範囲のみを戻し、files/ と poc/ を削除しない（異常系）。"""
+    # 準備
+    root = _make_outside_records_workspace(make_workspace, make_item)
+    (root / RECORD_DIR / SETTINGS).write_text(BROKEN_SETTINGS, encoding="utf-8")
+    records_before = {name: snapshot_tree(root / name) for name in (RECORD_DIR, "docs")}
+    outside_before = _outside_records(root, snapshot_tree)
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error == "StepFailedError"
+    assert result.text.startswith(f"{PLUGIN_VERSION} の手順 {RESET_UNSUPPORTED_MDMARK_VERSION_INDEX}（call）: ")
+    assert SETTINGS in result.text
+    assert {name: snapshot_tree(root / name) for name in (RECORD_DIR, "docs")} == records_before
+    assert _outside_records(root, snapshot_tree) == outside_before
+
+
+def test_normal_when_unsupported_mdmark_tag_reset(
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
+) -> None:
+    """v0.14.0 の手順で、v0.15.0 以前の mdmark のタグを latest へ書き換え、書き換える前のタグを not_carried に返却する（正常系）。"""
+    # 準備
+    mdmark_map = {"kinds": {"llm": {"label": "LLM"}}}
+    root = make_workspace(make_item("D-1"), settings={**valid_settings, "mdmark": {"version": "v0.15.0", "map": mdmark_map}})
+    records = root / RECORD_DIR
+    (records / VERSION_FILE).write_text(
+        f"v0.14.0\n{RESET_UNSUPPORTED_MDMARK_VERSION_INDEX - 1}\n", encoding="utf-8"
+    )
+    before = as_dict(yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
+    # 実行
+    result = _migrate(root, "v0.14.0")
+    again = _migrate(root, "v0.14.0")
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    assert [
+        (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"])
+        for step in as_list(result.data["steps"])
+    ] == [("v0.14.0", RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call")]
+    after = as_dict(yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
+    assert after["mdmark"] == {"version": "latest", "map": mdmark_map}
+    assert {key: value for key, value in after.items() if key != "mdmark"} == {
+        key: value for key, value in before.items() if key != "mdmark"
+    }
+    assert result.data["not_carried"] == [{"item": "config.yaml", "key": "mdmark.version", "value": "v0.15.0"}]
+    assert again.error is None, again.text
+    assert again.data is not None
+    assert again.data["not_carried"] == []
+    assert as_dict(yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))) == after
+

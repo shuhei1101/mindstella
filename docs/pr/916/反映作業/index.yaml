@@ -1,0 +1,15 @@
+常駐サーバーの再起動:
+  説明: マージで入った起動時の移し替えの並行と、端末の設定の行の付け替えを稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にし、改名前の .mindstella/dev-docs.yaml を指したまま残る project-index の端末の設定の行を付け替えさせる。実行は起動し直す前に動いていたプラグインのフォルダを状態のフォルダ（mindstella/reflection/pr916-常駐サーバーの再起動.json）へ退避し、切り戻しはそのプラグインで起動し直す。前のコードは手順 12 まで当てたワークスペースを残りの手順が無いものとして配り、付け替えた行（project-index.yaml）も同じ名前を前提にするため、移し替えと付け替えは戻さない
+  タグ: [再起動, 移し替え, 配信元]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  起動し直す対象: mindstella.service
+  可逆: true
+  疎通確認: 常駐サーバーの再起動/疎通確認.py
+  実行: 常駐サーバーの再起動/実行.py
+  確認: 常駐サーバーの再起動/確認.py
+  切り戻し: 常駐サーバーの再起動/切り戻し.py
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py を持ち、状態のフォルダの ID の一覧の全ての ID のうち、project-index の配信元の行（GET http://127.0.0.1:8786/settings/sources）からフォルダを引けて記録を持つ全てのワークスペースの .mindstella/mindstella-version.ini が 1 行目 v0.14.0・2 行目 12 で、状態の previews に載り、その行の config（並びの先頭）が在るファイルを指す。ワークスペースごとの状態が変わり続ける間は待ち、60 秒変わらなければ失敗にする
+  状態: skipped

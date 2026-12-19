@@ -4895,6 +4895,14 @@ files:
   related:
   - to: MOD-892-2
     type: implements
+- path: src/features/detail/detail-panel/components/related-list.test.tsx
+  name: 関係する項目の一覧の単体テスト
+  description: 関係する項目の行にタイトルの全文を title 属性で付ける処理を確認する単体テスト。テストを追加・修正する場合に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-30
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

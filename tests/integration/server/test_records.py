@@ -272,8 +272,11 @@ def test_normal_when_mdmark_ref(
 
 
 # 設定の mdmark のバージョンに指すタグと、そのタグの npm のバージョン
-MDMARK_TAG = "v0.13.0"
-MDMARK_TAG_VERSION = "0.13.0"
+MDMARK_TAG = "v0.16.0"
+MDMARK_TAG_VERSION = "0.16.0"
+
+# 設定の mdmark のバージョンに指す、受け付けない最後のタグ
+UNSUPPORTED_TAG = "v0.15.0"
 
 
 def _records(server: McpServer, root: Path) -> HttpResult:
@@ -332,6 +335,34 @@ def test_normal_when_mdmark_version_tag(
     assert result.status == HTTPStatus.OK
     assert result.json()["mdmark_ref"] == MDMARK_TAG_VERSION
     assert registry.paths == []
+
+
+def test_normal_when_mdmark_version_unsupported(
+    make_workspace: MakeWorkspace,
+    valid_settings: dict[str, object],
+    start_mdmark_ref_server: StartMdmarkRefServer,
+) -> None:
+    """設定の mdmark のバージョンが受け付けないタグのときは、latest と同じく dist-tags.develop が指すバージョンを返却する（正常系）。"""
+    # 準備
+    registry = fake_npm_registry()
+    jsdelivr = fake_jsdelivr()
+    registry.start()
+    jsdelivr.start()
+    try:
+        server = start_mdmark_ref_server(registry.base_url, jsdelivr.base_url)
+        root = make_workspace(settings={**valid_settings, "mdmark": {"version": UNSUPPORTED_TAG}})
+        # 実行
+        result = _records(server, root)
+    finally:
+        registry.stop()
+        jsdelivr.stop()
+    # 検証
+    assert result.status == HTTPStatus.OK
+    records = result.json()
+    assert records["mdmark_ref"] == FAKE_DEVELOP_VERSION
+    assert as_dict(as_dict(records["settings"])["mdmark"])["version"] == UNSUPPORTED_TAG
+    warnings = [line for line in server.stderr_text().splitlines() if f"{UNSUPPORTED_TAG} は受け付けないタグ" in line]
+    assert len(warnings) == 1, server.stderr_text()
 
 
 def test_normal_when_dist_not_served(

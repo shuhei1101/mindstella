@@ -47,6 +47,12 @@ constants:
     value: '1.0'
     refs:
       - IF-605-1#constraints[起動元の監視]
+  - name: _RETARGET_LOCK
+    title: 行の付け替えの鍵
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    summary: ワークスペースごとのスレッドから送信する行の付け替えの `PATCH` を 1 件ずつにする鍵（`expectedVersion` の取り合いで 409 が続かないようにする）
+    value: threading.Lock()
 functions:
   - name: reconcile_before_listen
     title: 待ち受けの前の照合
@@ -332,14 +338,14 @@ functions:
          - 問い合わせられない場合、`None` を返す
            - `[WARNING]` 登録済みのワークスペースを配り始められない（理由。`preview_url` で配れる案内）
          - 行が無い ID は、移し替え待ちを解く（`ctx.migration_gate.finish`）
-      3. 求めたフォルダを ID の一覧の順に、移し替えてから（`migrate_registered`）配信の台帳で配り始める（`PreviewRegistry.start`）
+      3. 求めたフォルダごとに `_serve_one` を 1 本の `daemon` のスレッドで始め、全てのスレッドの終わりを待つ（`join`。ワークスペースどうしは互いの移し替えと配り始めを待たない。同じ git リポジトリの git の区間は『backup.py』の鍵で直列になる）。`_serve_one` は、移し替えてから（`migrate_registered`）、改名前の配信の設定を指す行を付け替え（`_retarget_legacy_source`）、配信の台帳で配り始める（`PreviewRegistry.start`）
          - 移し替えに失敗した（`migrate_registered` が `None` を返却した）場合、そのワークスペースを配らず、直下の README も書き換えずに続ける
          - `MindmapError`（`WorkspaceNotFoundError`・`SchemaMismatchError`・`WorkspaceIdConflictError`）の場合、そのワークスペースを飛ばして続ける
            - `[WARNING]` ワークスペースを配れない（ワークスペース、理由）
          - 配り始めた（`start` が真を返した）場合、直下の README をその URL で書き直す（`readme.write_readme(root, preview_url=url)`。`run_preview_url` と同じ。`WriteFailedError` は `[WARNING]` に残して続ける）
       4. 移し替えた結果の `source_files` が 1 件以上のワークスペースがあれば、全てのワークスペースの配り始めの後に 1 回だけ、全ての配信元を再読み込みさせる（`project_index.reload_sources(ctx.pi_port)`）
          - `ProjectIndexError` を捕まえた場合、続ける
-           - `[WARNING]` 移し替えの後に配信元を再読み込みさせられない（イベント名 `mindstella.startup.source_reload_failed`、理由）
+           - `[WARNING]` 移し替えの後に配信元を再読み込みさせられない（イベント名 `mindstella.startup.source_reload_failed`、理由は `ProjectIndexError` のステータスと本文（つながらない場合は例外の名前とメッセージ）をメッセージに含める）
       5. 配り始めた数を返す
          - `[INFO]` 登録済みのワークスペースを配り始めた（数）
       6. 1〜5 のどこで終わっても（例外を含む）、残りの移し替え待ちを解く（`ctx.migration_gate.release_all`。`try` / `finally`）
@@ -382,13 +388,25 @@ functions:
         summary: 途中で終わっても移し替え待ちを解く
         condition: '`parametrize`: project-index のポートを誰も待ち受けない空きポートにする / `migrate_registered` が想定していない `RuntimeError` を送出する。どちらも先に `ctx.migration_gate.arm([A, B])` を呼ぶ'
         mock: '`migrate_registered`（monkeypatch。2 つ目だけ）'
-        expected: '`None` を返す / `RuntimeError` が伝わる。どちらも終えた後に `wait(A)`・`wait(B)` がすぐ戻る'
+        expected: '`None` を返す / `RuntimeError` を送出せずに `0` を返却する（`_serve_one` が `[ERROR]` に残す）。どちらも終えた後に `wait(A)`・`wait(B)` がすぐ戻る'
       - name: test_serve_registered_when_ids_unreadable
         case: 異常
         summary: ID の一覧を読めなければ配らずに終え、例外を送出しない
         condition: '状態のフォルダの `workspaces.yaml` を `ids: [a, b` にする'
         mock: project-index（端末の設定を返す偽のサーバー）
         expected: '`None` を返し、例外を送出しない。イベント名 `mindstella.startup.serve_registered_skipped` の `WARNING` の記録が 1 件で `exc_info` を持たない。終えた後に移し替え待ちが解けている'
+      - name: test_serve_registered_when_one_slow
+        case: 正常
+        summary: 1 つのワークスペースの移し替えが終わるのを待たずにほかを配り始める
+        condition: ID の一覧に A・B、配信元の行に A・B。`migrate_registered` を、A では `threading.Event` が立つまで戻らず、B ではすぐ `[]` を返却する関数に差し替え、`serve_registered` を別のスレッドで呼ぶ
+        mock: project-index（偽のサーバー）・`migrate_registered`（monkeypatch）
+        expected: Event を立てる前に B が配られ（`url_of(B)` が URL）、A が配られていない。Event を立てた後に 2 を返し、A も配られる
+      - name: test_serve_registered_when_reload_fails_reason
+        case: 正常
+        summary: 配信元の再読み込みの失敗の記録が理由を持つ
+        condition: '`project_index.reload_sources` が `ProjectIndexError(409, "バージョンが古い")` を送出し、`migrate_registered` が A で `["glossary.yaml"]` を返却する'
+        mock: project-index（偽のサーバー）・`migrate_registered`・`project_index.reload_sources`（monkeypatch）
+        expected: イベント名 `mindstella.startup.source_reload_failed` の `WARNING` の記録のメッセージが `409` と `バージョンが古い` を含む
   - name: start_serve_registered
     title: ID の一覧のワークスペースの配り始めを始める
     kind: 関数
@@ -723,6 +741,91 @@ functions:
         condition: '`parametrize`: ID の一覧に無い / 配信元の行が無い / フォルダが無い / 記録の ID が違う / 記録の設定が YAML として読めない / project-index に問い合わせられない / 移し替えに失敗している（`migration_gate.fail` 済み）'
         mock: project-index（端末の設定を返す偽のサーバー。問い合わせられない場合は誰も待ち受けないポート）、`caplog`
         expected: 偽を返し、配らず（`url_of` が `None`）、標準エラーに `mindstella.preview.resume_skipped` の `[WARNING]` の行がある
+  - name: _serve_one
+    title: 1 つのワークスペースの移し替えと配り始め
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: internal
+    summary: '`serve_registered` がワークスペースごとのスレッドで呼ぶ。移し替え、改名前の配信の設定を指す行を付け替え、配り始めて直下の README を書き直す'
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: row
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 配り始めの `GET /settings/sources` で取得したそのワークスペースの行
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 行から求めたワークスペースのフォルダ
+      - name: results
+        type: ServeResults
+        required: true
+        passing: positional
+        description: 配り始めた数と `source_files` を集める入れ物（鍵で守る）
+    returns:
+      type: None
+      description: なし（結果は `results` に追加する）
+    process: |-
+      1. 移し替える（`migrate_registered`）。`None` なら配り始めずに戻る
+      2. 行の `config` が `LEGACY_WORKSPACE_CONFIG_SUFFIX` で終われば `_retarget_legacy_source` を呼ぶ
+      3. 配信の台帳で配り始め、配り始めた場合は直下の README を書き直す（今の `serve_registered` の 3 と同じ扱い。`MindmapError` は `[WARNING]` に残して戻る）
+      4. 配り始めた数と `source_files` を `results` に追加する
+      5. 想定していない例外は `[ERROR]`（`logger.exception`）に残してスレッドの外へ送出しない。どこで終わっても、そのワークスペースの移し替え待ちを解く（`ctx.migration_gate.finish`）
+  - name: _retarget_legacy_source
+    title: 改名前の配信の設定を指す行の付け替え
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: internal
+    summary: フォルダに `.mindstella/project-index.yaml` があり `.mindstella/dev-docs.yaml` が無ければ、`_RETARGET_LOCK` の中で `project_index.patch_source` に `config` のみを渡して付け替える
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`pi_port`）
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `.mindstella/project-index.yaml` が無いか `.mindstella/dev-docs.yaml` があれば何もしない
+      2. `_RETARGET_LOCK` を取り、`project_index.patch_source(ctx.pi_port, workspace_id, {"config": "{root}/.mindstella/project-index.yaml"})` を呼ぶ（409 の 1 回の再取得は `patch_source` が行う）
+         - `ProjectIndexError` の場合、`[WARNING]` に残して戻る（イベント名 `mindstella.startup.source_retarget_failed`、ワークスペースの ID・理由。配り始めは続ける）
+    unit_tests:
+      - name: test_retarget_legacy_source
+        case: 正常
+        summary: 改名済みのフォルダの行のみを付け替える
+        condition: '`parametrize`: `project-index.yaml` のみを持つ / `dev-docs.yaml` のみを持つ / どちらも持つ / どちらも持たないフォルダ'
+        mock: '`project_index.patch_source`（呼ばれた引数を記録する）'
+        expected: '前者のみ `patch_source` が `{config: {root}/.mindstella/project-index.yaml}` で 1 回呼ばれ、ほかは呼ばれない'
+      - name: test_retarget_legacy_source_when_patch_fails
+        case: 異常
+        summary: 付け替えに失敗しても例外を送出せずに記録する
+        condition: '`project-index.yaml` のみを持つフォルダで、`patch_source` が `ProjectIndexError` を送出する'
+        mock: '`project_index.patch_source`'
+        expected: 例外を送出せず、イベント名 `mindstella.startup.source_retarget_failed` の `WARNING` の記録が 1 件ある
 refs:
   - IF-605-1#
   - SC-605-1#
@@ -747,6 +850,8 @@ notes:
     | 移し替えの失敗の通知の名前 | 既存を拡張する | 『セッションの管理』の `describe_workspace` の中の名前の求め方を `workspace_title` に切り出して使用する |
     | 移し替えの失敗の通知（`notify_migration_failed`） | 別に新規作成する | 本文が違う。送信のスレッドは『作業の完了の通知』の既存の内部の関数を共有する |
     | 移し替えの後の配信元の再読み込み | 既存を使用する | 『project-index』の `reload_sources` が同じ役割 |
+    | `_serve_one`・`ServeResults`（ワークスペースごとのスレッド。探した単語: thread・daemon・join） | 既存を拡張する | `serve_registered` の 1 つのワークスペースの処理を `_serve_one` へ移し、`start_serve_registered`・`start_agent_flows_check` と同じ `daemon` のスレッドの起動の仕方に合わせる |
+    | `_retarget_legacy_source`・`_RETARGET_LOCK`（改名前の行の付け替え。探した単語: patch_source・retarget・LEGACY） | 既存を使用する | 送信は『project-index』の `patch_source`、判定は `LEGACY_WORKSPACE_CONFIG_SUFFIX` を使用する。フォルダのファイルの有無の確認と鍵は起動時のみのためこのファイルに持つ |
 data_models:
   - name: ParentTarget
     title: 監視する起動元
@@ -762,6 +867,25 @@ data_models:
         description: '`env` は `PARENT_PID_ENV` の値、`ppid` は起動したときの親プロセス'
     refs:
       - IF-605-1#constraints[起動元の監視]
+  - name: ServeResults
+    title: 配り始めの結果の入れ物
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    role: DTO
+    summary: ワークスペースごとのスレッドが配り始めた数と移し替えた結果の `source_files` を追加する。`serve_registered` が全てのスレッドの終了を待ってから参照する
+    properties:
+      - name: served
+        type: int
+        default: '0'
+        description: 配り始めたワークスペースの数
+      - name: source_files
+        type: list[str]
+        default: '[]'
+        description: 移し替えた結果の `source_files` をつなげた並び
+      - name: lock
+        type: threading.Lock
+        default: threading.Lock()
+        description: '`served`・`source_files` への追加を守る鍵'
 classes:
   - name: InvalidParentPidError
     title: 起動元のプロセスの ID の誤り

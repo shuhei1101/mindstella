@@ -8,7 +8,7 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 記録
-        description: 検討事項 D-1 と、D-1 を前提に持つ D-2。資料 A-1（本文の Markdown に表と mermaid の図を 1 つずつ持つ）
+        description: 検討事項 D-1 と、D-1 を前提に持つ D-2。資料 A-1（本文の Markdown に表と mermaid の図と言語 `python` のコードブロックを 1 つずつ持つ）
       - name: ワークスペースの既定
         description: '`config.yaml` の表示する種類の既定から用語集を外す'
       - name: 書き出す先
@@ -32,7 +32,7 @@ scenarios:
         U->>SV: スレッドへ書き出す先のパスを送信する
         CC->>SV: 配る書き出し
         SV->>WS: 全ての YAML と docs/ を読む
-        SV->>CDN: 描画のライブラリとライセンスの本文を取る
+        SV->>CDN: 描画のライブラリ（本文のコードブロックの言語の highlight.js を含む）とライセンスの本文を取る
         SV->>SV: データ・画面・描画のライブラリを 1 枚の HTML にまとめる
         SV-->>CC: 書き出したファイルのパス
         CC->>SV: スレッドへ返信する（書き出したファイルの絶対パス）
@@ -40,7 +40,7 @@ scenarios:
         U->>P: 書き出したファイルを開く
         P-->>U: 概要
         U->>P: A-1 の詳細パネルを開く
-        P-->>U: 表と図を描いた本文
+        P-->>U: 表と図と色分けしたコードブロックを描いた本文
       ```
     expected:
       - 配る書き出しのツールが成功を返し、出力に書き出す先のファイルの絶対パスがある
@@ -51,9 +51,11 @@ scenarios:
       - トップバーに用語集のタブが無い
       - トップバーの表示の設定でパネルが開き、「ワークスペースの既定にする」が無い
       - 画面に、項目の追加・編集・削除、回答・コメントの送信、設定の保存のボタンが無い
-      - 書き出した HTML の中に、mdmark・marked・mermaid・jsdiff のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前がある
+      - 書き出した HTML の中に、mdmark・marked・mermaid・jsdiff・highlight.js のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前がある
       - 書き出した HTML の中に、mdmark が同梱するライブラリのライセンスの本文（mdmark の `dist/THIRD_PARTY_LICENSES.txt`）と、React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文がある
       - 書き出した HTML の埋め込みの記録に、プリセット「画面の設計」と、当たる件数 1 がある
+      - A-1 の本文にある `python` のコードブロックの `code` の中に class が `hljs-` で始まる `span` があり、`code` の `textContent` が本文のコードと同じ
+      - 書き出した HTML の mdmark のライセンスの表示の入手先（Source）が、GitHub に実在する mdmark の ref（タグ `v{X.Y.Z}` か、develop ビルドのバージョン `{X.Y.Z}-develop.g{短縮 SHA}` の `g` を除いた短縮 SHA）を指す
     test: test_normal
   - name: 異常シナリオ（YAML がスキーマに合わない）
     setup:
@@ -118,10 +120,10 @@ scenarios:
   - name: 正常シナリオ（設定したバージョンの mdmark で map の図を配る）
     setup:
       - name: Mock
-        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（mdmark は、npm registry と jsDelivr の npm を mdmark の develop の配布物を設定したタグのバージョンで配る偽のサーバーから取る。ほかの描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
       - name: make_workspace
         description: 作成を済ませ、画面が読み込む mdmark のバージョンと、map の種類 `llm`（札とアイコン）を設定したワークスペース
-        notes: バージョンは map を持つタグ
+        notes: バージョンは受け付けるタグ（`v0.15.0` より後）の `v0.16.0`
       - name: 記録
         description: 本文の Markdown に map の図（種類 `llm` のノード）を 1 つ持つ資料 A-1
       - name: 書き出す先

@@ -7,6 +7,7 @@ import {
   resetLibrariesForTest,
   setMdmarkImportForTest,
   setMdmarkSettings,
+  syntaxUrl,
 } from "@/shared/adapters/libraries";
 
 const MDMARK_CDN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark";
@@ -128,3 +129,23 @@ describe("loadLibrary (mdmark)", () => {
     document.body.replaceChildren();
   });
 });
+
+describe("syntaxUrl", () => {
+  // 配る書き出しとサーバーの配信で読み込み先を切り替える（正常系）
+  test.each([
+    { name: "export", embedded: true, expected: "./highlightjs/" },
+    { name: "served", embedded: false, expected: "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/" },
+  ])("syntax_url ($name)", ({ embedded, expected }) => {
+    // 準備
+    const element = document.createElement("script");
+    element.type = "text/plain";
+    element.id = embedded ? "mindmap-mdmark" : "other";
+    document.body.append(element);
+    // 実行
+    const url = syntaxUrl();
+    // 検証
+    expect(url).toBe(expected);
+    document.body.replaceChildren();
+  });
+});
+

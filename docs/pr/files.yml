@@ -5201,3 +5201,27 @@ files:
   tags:
   - topic:pr
   - pr:914
+- path: 916/README.md
+  name: 'PR #916 目次と概要'
+  description: 'PR #916「次の Sprint の 7 件の束（mdmark の古いタグ・npm の取得元・highlight.js の埋め込み・配信設定の改名・起動時の移し替え・詳細パネルの省略と空の見出し・結合テストの時間切れ）」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:916
+- path: 916/サーバー.mark.md
+  name: 'PR #916 サーバーの計画書'
+  description: 'PR #916「次の Sprint の 7 件の束（mdmark の旧タグ・npm の取得元・highlight.js の埋め込み・配信設定の改名・起動時の移し替え・詳細パネルの省略と空の見出し・結合テストの時間切れ）」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:916
+- path: 916/プレビュー.mark.md
+  name: 'PR #916 プレビューの計画書'
+  description: 'PR #916「次の Sprint の 7 件の束（mdmark の旧タグ・npm の取得元・highlight.js の埋め込み・配信設定の改名・起動時の移し替え・詳細パネルの省略と空の見出し・結合テストの時間切れ）」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:916
+- path: 916/要件.mark.md
+  name: 'PR #916 要件と変更箇所の由来'
+  description: 'PR #916「次の Sprint の 7 件の束（mdmark の旧タグ・npm の取得元・highlight.js の埋め込み・配信設定の改名・起動時の移し替え・詳細パネルの省略と空の見出し・結合テストの時間切れ）」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:916

@@ -4,16 +4,16 @@ kind: "CDN の JS"
 version:
   current: latest（ワークスペースの設定の `mdmark.version`。既定は npm の `dist-tags.develop` が指す完全なバージョン）
   latest: v0.15.0
-  checked_on: '2026-12-12'
+  checked_on: '2026-12-19'
   source: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{dist-tags.develop が指す完全なバージョン}/dist/index.js
-  pinning: ワークスペースの設定の `mdmark.version`（`latest` かタグ）で jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`。タグは `v` を除いたバージョン。`latest` は常駐サーバーが npm registry に問い合わせた `dist-tags.develop` の完全なバージョンのうち、jsDelivr が配ることを確認できたもの。問い合わせられないとき・jsDelivr が配らないときは、前に確認できたバージョンか `develop`）を決めて読む。`integrity` は付けない（既定の `latest` は中身が変わるため。タグのときも付けない）。CSS は `crossorigin="anonymous"` の link 要素、JavaScript は `import()` で読む。配布物は mdmark が配布物のみを npm のパッケージ `@shuhei_nishikawa/mdmark` として公開したもの（shuhei1101/mdmark#950）で、jsDelivr の gh はリポジトリの大きさが 50 MB の上限を超えて 403 を返すため使用しない
+  pinning: ワークスペースの設定の `mdmark.version`（`latest` か `v0.15.0` より後のタグ。`v0.15.0` 以前のタグは `mount` の 1 つのオブジェクトの引数を受けないため受け付けず、残った場合は `latest` と同じく扱う）で jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`。タグは `v` を除いたバージョン。`latest` は常駐サーバーが npm registry に問い合わせた `dist-tags.develop` の完全なバージョンのうち、jsDelivr が配ることを確認できたもの。問い合わせられないとき・jsDelivr が配らないときは、前に確認できたバージョンか `develop`）を決めて読む。`integrity` は付けない（既定の `latest` は中身が変わるため。タグのときも付けない）。CSS は `crossorigin="anonymous"` の link 要素、JavaScript は `import()` で読む。配布物は mdmark が配布物のみを npm のパッケージ `@shuhei_nishikawa/mdmark` として公開したもの（shuhei1101/mdmark#950）で、jsDelivr の gh はリポジトリの大きさが 50 MB の上限を超えて 403 を返すため使用しない
 catalogs:
   - name: API
     version: v0.8.0
     entries:
       - name: mount
         kind: 関数
-        purpose: 要素の中に Markdown を描き、再描画と片付けの関数を返す。引数は 1 つのオブジェクト（shuhei1101/mdmark#938 より前の commit と v0.15.0 までのタグは `mount(el, opts)` の 2 つの引数）
+        purpose: 要素の中に Markdown を描き、再描画と片付けの関数を返す。引数は 1 つのオブジェクト（shuhei1101/mdmark#938 より前の commit と v0.15.0 までのタグは `mount(el, opts)` の 2 つの引数で、プレビューはこれらを読み込まない）
         params:
           - name: el
             type: HTMLElement
@@ -78,6 +78,12 @@ catalogs:
             required: false
             description: '取り込みのマーカー（`<!-- include: {"path": ...} -->`）が指す取り込み先の本文。キーは描く文書のフォルダからの正規化したパス（`#` 以降を含めない。入れ子の取り込み先も同じ表に並べる）。プレビューは、資料の本文のマーカーが指す `docs/`・`files/` のテキストをインターフェース定義『ワークスペースのテキストの取得』で取得して指定する'
             notes: キーに無い取り込み先と循環した取り込みは、マーカーの場所に記載の警告を出して本文のほかの部分を描く（mdmark の `src/render/includes.ts`）
+          - name: config.syntax.url
+            type: string
+            required: false
+            default: mdmark のバージョンごとの jsDelivr の `@highlightjs/cdn-assets` の `es/`
+            description: 色分けのライブラリ（highlight.js）の本体 `core.min.js` と言語定義 `languages/{言語}.min.js` を `import()` で読み込むフォルダの URL（末尾が `/`。`document.baseURI` で解決する）。プレビューは、サーバーの配信では `preview/libraries.json` の highlight.js の行の URL、配る書き出しでは import map が割り当てる `./highlightjs/` を指定する
+            notes: 言語名は mdmark の `SYNTAX_LANGUAGES`（`src/code-block/code-block.syntax.ts`）で決まる。読み込めない言語のコードブロックは色分けせずに描き、`console.error` に URL を出す
         returns:
           - name: update
             type: '(options: {markdown: string}) => void'
@@ -141,7 +147,7 @@ catalogs:
           ```
         description: '`name` が部品の名前でないときと `loader` が関数でないときは `TypeError` を同期で投げる。`loader` が reject したときは投げず、`mount` が部品の名前と元のエラーを `console.error` に出してほかの描画を続ける。shuhei1101/mdmark#938 より前の commit と v0.15.0 のタグは `setPartModuleLoader(name, loader)` の 2 つの引数で受け、v0.14.0 までのタグはこの関数を持たない'
 lead: Markdown を共通のスタイルで HTML に描き、描いた HTML を無害化する JavaScript のライブラリ（ES モジュール）と CSS。
-purl: pkg:github/shuhei1101/mdmark@v0.8.0
+purl: pkg:npm/@shuhei_nishikawa/mdmark
 dependency_scope: 必須
 adoption: 採用
 used_in:

@@ -1,0 +1,18 @@
+# lint: commit 088f38ea
+$ ruff check plugins tests tools
+All checks passed!
+exit=0
+$ basedpyright --pythonpath /tmp/pr916/venv/bin/python
+0 errors, 0 warnings, 0 notes
+exit=0
+$ python tools/lint_imports.py
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+exit=0
+$ npm run typecheck
+exit=0
+$ npm run lint
+exit=0
+$ npm run lint:css
+exit=0

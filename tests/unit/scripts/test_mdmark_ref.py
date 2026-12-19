@@ -145,10 +145,27 @@ def test_resolve_tag() -> None:
     fetch = CountingFetch([VERSION_A])
     resolver = MdmarkRefResolver(fetch=fetch, check=CountingCheck())
     # 実行
-    ref = resolver.resolve("v0.13.0")
+    ref = resolver.resolve("v0.16.0")
     # 検証
-    assert ref == "0.13.0"
+    assert ref == "0.16.0"
     assert fetch.calls == 0
+
+
+@pytest.mark.parametrize("tag", [pytest.param("v0.15.0", id="last"), pytest.param("v0.13.0", id="older")])
+def test_resolve_unsupported_tag(caplog: pytest.LogCaptureFixture, tag: str) -> None:
+    """`v0.15.0` 以前のタグは latest と同じく完全なバージョンにし、警告を 1 行記録する（正常系）。"""
+    # 準備
+    fetch = CountingFetch(["0.15.0-develop.g1bfec6d"])
+    resolver = MdmarkRefResolver(fetch=fetch, check=CountingCheck())
+    caplog.set_level(logging.WARNING)
+    # 実行
+    ref = resolver.resolve(tag)
+    # 検証
+    assert ref == "0.15.0-develop.g1bfec6d"
+    assert fetch.calls == 1
+    warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert tag in warnings[0]
 
 
 def test_resolve_latest_held() -> None:
@@ -381,7 +398,12 @@ def test_tag_to_version_invalid(tag: str) -> None:
 
 @pytest.mark.parametrize(
     ("version", "expected"),
-    [("0.15.0-develop.f303255", "f303255"), ("0.13.0", "v0.13.0"), ("develop", "develop")],
+    [
+        ("0.15.0-develop.g1bfec6d", "1bfec6d"),
+        ("0.15.0-develop.f303255", "f303255"),
+        ("0.16.0", "v0.16.0"),
+        ("develop", "develop"),
+    ],
 )
 def test_source_ref(version: str, expected: str) -> None:
     """ref の形ごとに GitHub に実在する ref にする（正常系）。"""
@@ -424,3 +446,22 @@ def test_resolve_ref_shared(monkeypatch: pytest.MonkeyPatch) -> None:
     # 検証
     assert (first, second) == (VERSION_A, VERSION_A)
     assert fetch.calls == 1
+
+
+@pytest.mark.parametrize(
+    ("tag", "expected"),
+    [
+        pytest.param("v0.16.0", True, id="next-minor"),
+        pytest.param("v0.15.1", True, id="next-patch"),
+        pytest.param("v1.0.0", True, id="major"),
+        pytest.param("v0.15.0", False, id="last-unsupported"),
+        pytest.param("v0.13.0", False, id="older"),
+        pytest.param("v0.9.10", False, id="numeric-not-string"),
+        pytest.param("latest", False, id="latest"),
+        pytest.param("0.16.0", False, id="without-v"),
+    ],
+)
+def test_is_supported_tag(tag: str, expected: bool) -> None:
+    """`v0.15.0` より後のタグのみを受け付ける（正常系）。"""
+    # 実行・検証
+    assert mdmark_ref.is_supported_tag(tag) is expected

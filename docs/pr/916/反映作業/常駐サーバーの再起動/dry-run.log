@@ -1,0 +1,2 @@
+前提確認: failed
+インストールしたプラグイン 1d5b5b08b1d6 が修正を含みません（skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py が無い）。プラグインを取り直してから実行してください

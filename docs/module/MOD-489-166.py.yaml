@@ -172,6 +172,7 @@ functions:
       1. `settings` が `workspace.settings` と同じなら何も書かずに空を返す
       2. `raw` の設定を差し替えたワークスペースを作り、検証する（`validate_workspace`）
          - 問題がある場合、`SchemaMismatchError` を送出する（何も書かない）
+         - `mdmark.version` が `workspace.settings` から変わり、`latest` でなく『mdmark_ref.py』の `is_supported_tag` が偽の場合、`config.yaml: mdmark.version: {値} は受け付けません。v0.15.0 より後のタグか latest を指定してください` の行で `SchemaMismatchError` を送出する（何も書かない。`mdmark.version` を変えない書き込みは、残ったタグを拒まない）
       3. 一時ファイルに書き（`dump_yaml`、`write_temp`）、`os.replace` で置き換える
          - `OSError` が起きた場合、一時ファイルを削除して `WriteFailedError` を送出する
     exceptions:
@@ -215,6 +216,19 @@ functions:
         mock: なし
         expected: '`SchemaMismatchError`（`lines` に `config.yaml: compact_docs` で始まる行）。`config.yaml` が呼ぶ前と同じ'
         exception: スキーマに合わない
+      - name: test_save_settings_when_mdmark_tag_unsupported
+        case: 異常
+        summary: 受け付けるタグより前の mdmark のバージョンに変える設定は記載しない
+        condition: '`parametrize`: `mdmark.version` を `v0.15.0` / `v0.13.0` に変えた設定'
+        mock: なし
+        exception: 受け付けないタグ
+        expected: '`SchemaMismatchError`（`lines` に `config.yaml: mdmark.version: ` で始まり `v0.15.0 より後のタグか latest` を含む行）。`config.yaml` が呼ぶ前と同じ'
+      - name: test_save_settings_when_unsupported_tag_kept
+        case: 正常
+        summary: '`mdmark.version` を変えない書き込みは、残った受け付けないタグを拒まない'
+        condition: '`mdmark.version` が `v0.15.0` のワークスペースで、`summary` のみを変えた設定'
+        mock: なし
+        expected: 戻り値が `[.mindstella/config.yaml]`。`summary` が変わり、`mdmark.version` が `v0.15.0` のまま
   - name: update_settings
     title: 設定の更新
     kind: 関数

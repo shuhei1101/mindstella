@@ -16,6 +16,10 @@ data_models:
       - name: ref
         type: str
         description: コミットの ID か、複製したフォルダの絶対パス
+      - name: absent
+        type: tuple[str, ...]
+        default: ()
+        description: 複製のコピーを取った時点で無かった `CREATED_BY_STEPS` の名前。戻す際に削除する。git のコピーは空
 constants:
   - name: BACKUP_COMMIT_MESSAGE
     title: コピーのコミットのメッセージ
@@ -23,6 +27,19 @@ constants:
     usecase: 記録の形式の移行
     summary: git のコピーのコミットのメッセージ（`{version}` は `--to`）
     value: '"mindstella: {version} へ移し替える前のコピー"'
+  - name: BACKUP_TARGETS
+    title: 複製のコピーの範囲
+    container: plugins/mindstella/skills/mindmap/scripts/backup.py
+    usecase: 記録の形式の移行
+    summary: 移し替えの手順が書き換える直下の名前（`.mindstella`・`docs` と、v0.6.0 の手順が改名・移動・削除する直下のファイル・フォルダ）
+    value: (".mindstella", "docs", "mindmap.yaml", "config.yaml", "decisions.yaml", "tasks.yaml", "research.yaml", "docs.yaml", "terms.yaml", "notes.yaml", "logs.yaml", "changes.yaml", "comments.yaml", "drafts.yaml", "submissions.yaml", "mindstella-version.ini", ".mindstella-opened", "release", "preview.html", ".mindstella.lock")
+    reason: インターフェース定義『記録の形式の移行』の制約「コピー」。直下の `files/` を書き換える手順を追加する場合は、ここに `files` を加える
+  - name: CREATED_BY_STEPS
+    title: 手順が直下に作るフォルダ
+    container: plugins/mindstella/skills/mindmap/scripts/backup.py
+    usecase: 記録の形式の移行
+    summary: コピーを取った時点で無ければ、戻す際に削除する直下のフォルダ（v0.14.0 の手順 `move_bodies_to_root` が `.mindstella/` から移す先）
+    value: ("docs", "files")
 functions:
   - name: take_backup
     title: コピーを取る
@@ -47,13 +64,14 @@ functions:
       type: Backup
       description: 取ったコピー
     process: |-
-      1. `root` を cwd にして `git rev-parse --is-inside-work-tree` を呼ぶ
+      1. `root` を cwd にして `git rev-parse --show-toplevel` を呼ぶ
          - git が無いか終了コードが 0 でない場合、4 へ進む
+         - 返却された最上位フォルダの `_repository_lock` を取り、2・3 をその中で行う（同じリポジトリの別のワークスペースの git 操作と `.git/index.lock` を取り合わない）
       2. `git ls-files --others --ignored --exclude-standard -- .` が 1 行でも返せば、4 へ進む
       3. `git add -A -- .` の後、`git commit -m {BACKUP_COMMIT_MESSAGE} -- .` を呼び、`git rev-parse HEAD` の ID で `Backup(kind="git")` を返す
          - 変更が無くてコミットしなかった場合、今の `HEAD` をコピーにする
          - コミットが失敗した場合（作者の名前が無い等）、`git reset -q -- .` でステージを戻して 4 へ進む
-      4. `root` の隣の `{root.name}.before-{version}`（既にあれば末尾に `-{YYYYmmddHHMMSS}`）へ `shutil.copytree` で複製し、絶対パスで `Backup(kind="copy")` を返す
+      4. `root` の隣の `{root.name}.before-{version}`（既にあれば末尾に `-{YYYYmmddHHMMSS}`）の同じ相対パスへ、`BACKUP_TARGETS` のうちあるもののみを複製する（フォルダは `shutil.copytree`、ファイルは `shutil.copy2`。直下の `files/` と記録でないファイル・フォルダは複製しない）。絶対パスと、`CREATED_BY_STEPS` のうちこの時点で無いものを `absent` にして `Backup(kind="copy")` を返す
          - `OSError` の場合、作りかけの複製を削除して `WriteFailedError` を送出する
     exceptions:
       - name: WriteFailedError
@@ -64,7 +82,7 @@ functions:
         summary: git の外ではフォルダを複製する
         condition: git の作業ツリーの外のワークスペース
         mock: なし
-        expected: '`kind: copy`、`ref` の `{名前}.before-v0.3.0` に同じ中身がある'
+        expected: '`kind: copy`、`ref` の `{名前}.before-v0.3.0` に `.mindstella/` と `docs/` の同じ中身がある'
       - name: test_take_backup_when_git
         case: 正常
         summary: ワークスペースのパスだけをコミットする
@@ -83,6 +101,12 @@ functions:
         condition: '`{名前}.before-v0.3.0` が既にある'
         mock: なし
         expected: '`ref` が `{名前}.before-v0.3.0-` で始まる別のフォルダ'
+      - name: test_take_backup_when_not_git_limited
+        case: 正常
+        summary: 複製のコピーは手順が書き換える範囲のみを持つ
+        condition: git の作業ツリーの外の、`.mindstella/`・`docs/`・`files/`・`poc/` を持つワークスペース
+        mock: なし
+        expected: '`ref` が `.mindstella/`・`docs/` を持ち `files/`・`poc/` を持たず、`absent` が空'
   - name: restore_backup
     title: コピーから戻す
     kind: 関数
@@ -106,20 +130,58 @@ functions:
       type: None
       description: なし
     process: |-
-      1. `git` なら、`root` を cwd にして `git checkout {ref} -- .` と `git clean -fdq -- .` を呼ぶ
-      2. `copy` なら、`root` の中身を削除してから `ref` の中身を `root` へ複製する（`shutil.copytree(dirs_exist_ok=True)`）
+      1. `git` なら、`git rev-parse --show-toplevel` の最上位フォルダの `_repository_lock` を取って、`root` を cwd にして `git checkout {ref} -- .` と `git clean -fdq -- .` を呼ぶ
+      2. `copy` なら、`root` の `BACKUP_TARGETS` のうち今あるものと、`backup.absent` のうち今あるもの（手順が作った直下の `files/`）を削除してから、`ref` の中身を `root` へ複製する（`shutil.copytree(dirs_exist_ok=True)`）。そのほかのファイル・フォルダは削除しない
     unit_tests:
       - name: test_restore_backup_when_copy
         case: 正常
         summary: 複製から書き戻し、増えたファイルを削除する
-        condition: 複製を取った後に `docs.yaml` を書き換え、`new.yaml` を追加したワークスペース
+        condition: 複製を取った後に `docs.yaml` を書き換え、`.mindstella/new.yaml` を追加したワークスペース（複製の範囲の中）
         mock: なし
-        expected: '`docs.yaml` がコピーの中身で、`new.yaml` が無い'
+        expected: '`docs.yaml` がコピーの中身で、`.mindstella/new.yaml` が無い'
       - name: test_restore_backup_when_git
         case: 正常
         summary: コミットの中身に戻し、増えたファイルを削除する
         condition: git のコピーを取った後に `docs.yaml` を書き換え、`new.yaml` を追加したワークスペース
         mock: なし
         expected: '`docs.yaml` がコミットの中身で、`new.yaml` が無い'
+      - name: test_restore_backup_when_copy_limited
+        case: 正常
+        summary: 複製から戻す際に範囲の外を削除せず、手順が作った直下の `files/` を削除する
+        condition: '`parametrize`: `files/`・`poc/` を持つワークスペースで複製を取り `.mindstella/decisions.yaml` を書き換える / `.mindstella/files/` を持ち直下の `files/` を持たないワークスペースで複製を取り、`.mindstella/files/` を直下へ移す'
+        mock: なし
+        expected: '`.mindstella/` がコピーの中身。前者は `files/`・`poc/` が呼ぶ前と同じ、後者は直下の `files/` が無く `.mindstella/files/` が戻る'
+  - name: _repository_lock
+    title: リポジトリの鍵
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/backup.py
+    usecase: 記録の形式の移行
+    scope: internal
+    summary: git リポジトリの最上位フォルダごとに 1 つの `threading.Lock` を返却する。git のコピーを取る区間と戻す区間を、同じプロセスの中で直列にする
+    args:
+      - name: toplevel
+        type: Path
+        required: true
+        passing: positional
+        description: '`git rev-parse --show-toplevel` が返却した最上位フォルダ（`resolve()` したパス）'
+    returns:
+      type: threading.Lock
+      description: そのフォルダの鍵（初めて参照した際に作る）
+    process: |-
+      1. モジュールの辞書を守る鍵を取り、`toplevel` の鍵が無ければ作って登録する
+      2. その鍵を返却する
+    unit_tests:
+      - name: test_take_backup_when_same_repository_parallel
+        case: 正常
+        summary: 同じリポジトリの 2 つのワークスペースのコピーを並行で取っても、どちらも git のコミットになる
+        condition: '`git init` した一時フォルダの `a/`・`b/` に変更を持つワークスペースを配置し、2 本のスレッドで `take_backup` を 20 回ずつ呼ぶ（呼ぶたびにファイルを書き換える）'
+        mock: なし（実際の git）
+        expected: '全ての戻り値が `kind: git` で、隣に複製のフォルダが無く、`git diff --cached --name-only` が空'
 visibility: internal
 lead: 移行の前にワークスペースのコピーを取り、失敗したらコピーから戻す。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_repository_lock`（リポジトリごとの鍵） | lock・Lock・鍵・排他・repository | ワークスペースごとの鍵・`.mindstella.lock` の排他ロック | 別途新規作成する。既存の鍵はワークスペースごとで、同じリポジトリの別のワークスペースを排他しない。鍵を持つのは git を呼ぶこのファイルのみ |
+    | `BACKUP_TARGETS`・`CREATED_BY_STEPS`・`Backup.absent`（複製の範囲） | backup・copy・records_root・RECORD_DIR・LEGACY | 『kinds.py』の `RECORD_DIR`・`LEGACY_SETTINGS_FILE` | 別途新規作成する。範囲は過去のバージョンの手順が触る名前の並びで、今の記録の形式を表す `kinds.py` の定数とは意味が違う |

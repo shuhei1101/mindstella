@@ -439,6 +439,52 @@ def test_related_visible(page: Page, write_sample_preview: WriteSamplePreview) -
     expect(_panel(page).get_by_role("heading", name="後続の項目", exact=True)).to_be_visible()
 
 
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        pytest.param("   ", "D-1", id="blank"),
+        pytest.param("保存先", "保存先", id="titled"),
+    ],
+)
+def test_title_when_empty(page: Page, write_preview: WritePreview, make_item: MakeItem, title: str, expected: str) -> None:
+    """タイトルが空白のみの項目は、見出しに項目の ID を出す（正常系。空の文字列は記録のスキーマが受け付けない）。"""
+    # 準備
+    url = write_preview(make_item("D-1", title=title, status="未決定"))
+    # 実行
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    # 検証
+    expect(_panel(page).locator("h2[data-key='title']")).to_have_text(expected)
+
+
+# 行の幅に収まらない関係する項目のタイトル
+LONG_RELATED_TITLE = "話し合いの記録を端末の外へ持ち出すときの保存先と、持ち出した記録を別の端末で読み込み直すときの手順の決め方" * 3
+
+# 要素の中身が横にはみ出しているか（省略されているか）
+IS_CLIPPED_SCRIPT = "(element) => element.scrollWidth > element.clientWidth"
+
+
+def test_related_overflow(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """行の幅に収まらない関係する項目のタイトルは 1 行で省略し、title に全文を持つ（正常系）。"""
+    # 準備
+    url = write_preview(
+        make_item("D-1", title=LONG_RELATED_TITLE, status="未決定"),
+        make_item("D-3", title="関係する項目を持つ検討事項", status="未決定", related=[{"to": "D-1", "type": "depends_on"}]),
+    )
+    open_spa(page, url, "?tab=decisions&id=D-3")
+    # 実行
+    _header_tab(_panel(page), "関連").click()
+    # 検証
+    long_row = _panel(page).locator("li", has=page.locator("button[data-id='D-1']"))
+    long_title = long_row.locator("span[title]")
+    expect(long_title).to_have_attribute("title", LONG_RELATED_TITLE)
+    assert long_title.evaluate(IS_CLIPPED_SCRIPT) is True
+    box = long_row.bounding_box()
+    button = long_row.locator("button[data-id='D-1']").bounding_box()
+    assert box is not None
+    assert button is not None
+    assert box["height"] < button["height"] * 2
+
+
 # 詳細のコメントのテストの本文（3 行目と 5 行目の段落）
 COMMENT_BODY = "## 見出し\n\n一つ目の段落\n\n二つ目の段落\n"
 
@@ -2278,13 +2324,19 @@ def test_side_toc(write_preview: WritePreview, make_item: MakeItem, page: Page) 
     panel = page.get_by_role("complementary", name="詳細")
     expect(panel.locator("aside.mdmark-side-toc")).to_have_count(1)
     expect(panel.get_by_role("button", name="本文の目次")).to_have_count(0)
+    show = panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示")
+    # 並列の全件実行の負荷でも、ボタンが表示されて操作できるまで待ってから押す
+    expect(show).to_be_visible()
+    expect(show).to_be_enabled()
     # 実行
-    panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示").click()
+    show.click()
     nav = panel.get_by_role("navigation", name="右側の目次")
     # 検証
     expect(nav.locator("a[data-heading-id]")).to_have_text(["目的", "保存先", "決め方"])
+    link = nav.get_by_role("link", name="保存先")
+    expect(link).to_be_visible()
     # 実行
-    nav.get_by_role("link", name="保存先").click()
+    link.click()
     # 検証
     expect(panel.get_by_role("heading", name="保存先")).to_be_in_viewport()
 
@@ -2571,11 +2623,15 @@ def test_term_touch_action(browser: Browser, write_preview: WritePreview, make_i
     panel = _linked(page, write_preview, make_item)
     mark = panel.locator(".md a.term", has_text="保存先").first
     tip = page.locator("[popover]:popover-open")
+    # 並列の全件実行の負荷でも、マーカーが表示されて操作できるまで待ってから押す
+    expect(mark).to_be_visible()
+    expect(mark).to_be_enabled()
     # 実行（1 回目）
     mark.tap()
     # 検証（1 回目）
     expect(tip).to_contain_text("記録を置く場所")
     expect(page).to_have_url(re.compile(r"id=A-1"))
+    expect(tip).to_be_visible()
     # 実行（2 回目）
     mark.tap()
     # 検証（2 回目）

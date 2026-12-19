@@ -342,7 +342,7 @@ tables:
       - name: mdmark
         title: 画面が読み込む mdmark
         type: object
-        description: 任意。`version`（画面・Storybook・配る書き出しが読み込む mdmark のバージョン。`latest` か `v{数字}.{数字}.{数字}` のタグ。無ければ `latest`。`latest` は jsDelivr の `gh/shuhei1101/mdmark@develop` を指す）と `map`（map の図の種類。mdmark の設定の `map` と同じ形式の `kinds`・`lines`。画面が `mount` の `config.map` に指定する）を持つ。`version` と `map` は `update_settings` が書き、`map` は移し替えの変換も追記する。`update_settings` は `map` を mdmark の設定のスキーマの `map` と突き合わせてから書き、`version` と `map` のうち渡さなかった方を残す。『設定の再読み込み』の後に開いた画面から効く
+        description: 任意。`version`（画面・Storybook・配る書き出しが読み込む mdmark のバージョン。`latest` か、`v0.15.0` より後の `v{数字}.{数字}.{数字}` のタグ（画面が呼ぶ `mount` の 1 つのオブジェクトの引数を持つタグ）。無ければ `latest`。`latest` は npm registry の `@shuhei_nishikawa/mdmark` の `dist-tags.develop` が指す完全なバージョン、タグは `v` を除いた npm のバージョンを指す。`update_settings` は `v0.15.0` 以前のタグを拒否し、`v0.15.0` 以前のタグを持つワークスペースは移し替えの手順が `latest` へ書き換えて移し替えの報告で通知する）と `map`（map の図の種類。mdmark の設定の `map` と同じ形式の `kinds`・`lines`。画面が `mount` の `config.map` に指定する）を持つ。`version` と `map` は `update_settings` が書き、`map` は移し替えの変換も追記する。`update_settings` は `map` を mdmark の設定のスキーマの `map` と突き合わせてから書き、`version` と `map` のうち渡さなかった方を残す。『設定の再読み込み』の後に開いた画面から効く
         example: '{version: latest, map: {kinds: {llm: {label: LLM, icon: bot, shape: rounded, color: purple}}}}'
       - name: presets
         title: 絞り込みのプリセット

@@ -5,7 +5,7 @@ constants:
   - name: LIBRARIES
     title: 描画のライブラリの一覧
     usecase: プレビューを開く
-    summary: 名前ごとの URL・integrity・グローバルの名前。プラグインの `preview/libraries.json` を JSON の import で読み、名前（`package` の `diff` は `jsdiff`）で引ける形にする
+    summary: 名前ごとの URL・integrity・グローバルの名前。プラグインの `preview/libraries.json` を JSON の import で読み、`global` を持つ行のみを、名前（`package` の `diff` は `jsdiff`）で引ける形にする
     container: frontend/src/shared/adapters/libraries.ts
   - name: MDMARK_CDN_BASE
     title: mdmark の配信元の URL
@@ -13,6 +13,12 @@ constants:
     summary: 'jsDelivr の npm の mdmark の `dist/` の URL の形式（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`）'
     value: '"https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist"'
     container: frontend/src/shared/adapters/libraries.ts
+  - name: SYNTAX_EXPORT_URL
+    title: 配る書き出しの色分けの読み込み先
+    container: frontend/src/shared/adapters/libraries.ts
+    usecase: 配る書き出し
+    summary: 配る書き出しで `mount` の `config.syntax.url` に指定する相対の URL（HTML の import map がこの下の本体と言語定義を `data:` の URL に割り当てる。『配る書き出し』の制約「埋める色分け」）
+    value: '"./highlightjs/"'
 functions:
   - name: setMdmarkSettings
     title: mdmark の設定の受け取り
@@ -112,6 +118,24 @@ functions:
       type: LibraryState
       description: 状態
     container: frontend/src/shared/adapters/libraries.ts
+  - name: syntaxUrl
+    title: 色分けのライブラリの読み込み先
+    kind: 関数
+    container: frontend/src/shared/adapters/libraries.ts
+    usecase: プレビューを開く
+    scope: public
+    summary: '`mount` の `config.syntax.url` に指定する色分けのライブラリのフォルダの URL を返却する。配る書き出し（`mindmap-mdmark` の要素がある）は `SYNTAX_EXPORT_URL`、サーバーの配信は `preview/libraries.json` の `package` が `@highlightjs/cdn-assets` の行の `url`'
+    args: []
+    returns:
+      type: string
+      description: 末尾が `/` の URL
+    unit_tests:
+      - name: test_syntax_url
+        case: 正常
+        summary: 配る書き出しとサーバーの配信で読み込み先を切り替える
+        condition: '`parametrize`: `id="mindmap-mdmark"` の要素を持つ文書 / 持たない文書'
+        mock: なし
+        expected: '`./highlightjs/` / `https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/`'
 notes:
   単体テスト: 同じフォルダの `libraries.test.ts` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

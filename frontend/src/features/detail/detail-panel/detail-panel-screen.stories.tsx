@@ -53,6 +53,7 @@ const VOLUME_DECISIONS = [
   { id: "D-21", title: "案の多い検討事項", status: "未決定", options: optionsOf(8) },
   { id: "D-22", title: "案が上限を超える検討事項", status: "未決定", options: optionsOf(30) },
   { id: "D-23", title: "", status: "未決定", options: [] },
+  { id: "D-24", title: "関係する項目のタイトルが長い検討事項", status: "未決定", options: [], related: [{ to: "D-20", type: "depends_on" }, { to: "D-23", type: "see_also" }] },
 ];
 
 /** 本文に見出しを持ち、関連・リンク・参照元を持つ資料 */
@@ -250,8 +251,11 @@ export const Many: Story = { args: { path: "/?tab=decisions&id=D-21", screen: pa
 /** 上限を超える（データの量の場面）。案が 30 件。本文のスクロール領域の中で縦にスクロールする */
 export const OverLimit: Story = { args: { path: "/?tab=decisions&id=D-22", screen: panelOf("D-22") } };
 
-/** 空（データの量の場面）。タイトルも案も無い検討事項 */
+/** 空（データの量の場面）。タイトルも案も無い検討事項。見出しに項目の ID を出す */
 export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: panelOf("D-23") } };
+
+/** 関係する項目のタイトルが長い。前提の D-20 のタイトルを行の幅で省略し、ポインターを重ねると全文を出す。関連のタイトルが空の D-23 は ID のみを出す */
+export const RelatedLongTitle: Story = { args: { path: "/?tab=decisions&id=D-24", screen: panelOf("D-24") } };
 
 /** 一覧で場所を表示するボタンを持つ詳細パネル（一覧から開いた項目と、本文のリンクで開いた項目のどちらでも出す） */
 const locatePanelOf = (id: string, sibling?: { position: number; total: number }) => {

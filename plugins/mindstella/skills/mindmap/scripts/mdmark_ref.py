@@ -34,8 +34,11 @@ NPM_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?")
 # 設定の mdmark.version のタグ（v{X}.{Y}.{Z}）から npm のバージョンを取り出す正規表現
 MDMARK_TAG = re.compile(r"v([0-9]+\.[0-9]+\.[0-9]+)")
 
-# develop のビルドのバージョン（{X}.{Y}.{Z}-develop.{短縮 SHA}）から配布物の commit の短縮 SHA を取り出す正規表現
-DEVELOP_BUILD_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.([0-9a-f]+)")
+# develop のビルドのバージョン（{X}.{Y}.{Z}-develop.g{短縮 SHA}。g を持たない形式も受け付ける）から配布物の commit の短縮 SHA を取り出す正規表現
+DEVELOP_BUILD_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+-develop\.g?([0-9a-f]+)")
+
+# 設定の mdmark.version のタグのうち、このバージョンより後のもののみを受け付ける（画面が呼ぶ mount の 1 つのオブジェクトの引数を持たない最後のタグ）
+SUPPORTED_TAG_AFTER = (0, 15, 0)
 
 # 設定の `mdmark.version` のうち、dist-tags.develop が指す完全なバージョンに解決する値
 MDMARK_LATEST = "latest"
@@ -103,9 +106,12 @@ class MdmarkRefResolver:
 
     def resolve(self, version: str | None) -> str:
         """設定の mdmark のバージョンを ref にする。"""
-        # タグを指定している: 問い合わせずに v を除いたバージョンにする
+        # 受け付けるタグを指定している: 問い合わせずに v を除いたバージョンにする
         if version is not None and version != MDMARK_LATEST:
-            return tag_to_version(version)
+            if is_supported_tag(version):
+                return tag_to_version(version)
+            # 受け付けないタグ: latest と同じく develop のバージョンにする
+            _logger.warning("mdmark の %s は受け付けないタグのため、develop のバージョンを使います", version)
         with self._lock:
             now = self._monotonic()
             # 保持している間: 前の結果（問い合わせられなかったときは前のバージョンか develop）を返却する
@@ -213,6 +219,15 @@ def tag_to_version(tag: str) -> str:
     if matched is None:
         raise ValueError(f"mdmark のバージョンのタグの形式ではありません: {tag}")
     return matched.group(1)
+
+
+def is_supported_tag(tag: str) -> bool:
+    """設定の `mdmark.version` のタグが `SUPPORTED_TAG_AFTER` より後かを返却する。"""
+    matched = MDMARK_TAG.fullmatch(tag)
+    if matched is None:
+        return False
+    major, minor, patch = (int(part) for part in matched.group(1).split("."))
+    return (major, minor, patch) > SUPPORTED_TAG_AFTER
 
 
 def source_ref(version: str) -> str:

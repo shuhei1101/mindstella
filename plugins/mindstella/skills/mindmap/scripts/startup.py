@@ -6,7 +6,7 @@ import logging
 import os
 import threading
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -57,6 +57,25 @@ _PARENT_WATCH_THREAD_NAME = "mindstella-parent-watch"
 
 # 親プロセスが終わって引き取られた先（init）のプロセスの ID
 _INIT_PID = 1
+
+
+# ワークスペースごとのスレッドが送信する行の付け替えの PATCH を 1 件ずつにする鍵（expectedVersion の取り合いで 409 が続かないようにする）
+_RETARGET_LOCK = threading.Lock()
+
+# ワークスペースごとに移し替えて配り始めるスレッドの名前の頭
+_SERVE_ONE_THREAD_NAME = "mindstella-serve-one"
+
+
+@dataclass(slots=True)
+class ServeResults:
+    """ワークスペースごとのスレッドが配り始めた数と移し替えた結果の source_files を追加する入れ物。"""
+
+    # 配り始めたワークスペースの数
+    served: int = 0
+    # 移し替えた結果の source_files をつなげた並び
+    source_files: list[str] = field(default_factory=list[str])
+    # served・source_files への追加を守る鍵
+    lock: threading.Lock = field(default_factory=threading.Lock)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -310,48 +329,94 @@ def _serve_registered(ctx: ResidentContext) -> int | None:
             extra={"status": error.status, "reason": f"{error.detail}（preview_url で配れる）"},
         )
         return None
-    started_count = 0
-    reload_needed = False
-    # 3. ID の一覧の順に、移し替えてから配り始める
+    results = ServeResults()
+    threads: list[threading.Thread] = []
+    # 3. ワークスペースごとのスレッドで、移し替えてから配り始める（互いの移し替えと配り始めを待たない）
     for workspace_id in ids:
         row = find_source_row(settings, workspace_id)
         # 配信元の行が無い ID は飛ばす（移し替えるフォルダが分からないので、移し替え待ちを解く）
         if row is None:
             ctx.migration_gate.finish(workspace_id)
             continue
-        root = workspace_folder(row)
+        thread = threading.Thread(
+            target=_serve_one,
+            args=(ctx, workspace_id, row, workspace_folder(row), results),
+            name=f"{_SERVE_ONE_THREAD_NAME}-{workspace_id}",
+            daemon=True,
+        )
+        thread.start()
+        threads.append(thread)
+    for thread in threads:
+        thread.join()
+    # 4. スキーマの複製・配信の設定を書き直したワークスペースがある: 全ての配信元を 1 回だけ再読み込みさせる
+    if results.source_files:
+        try:
+            project_index.reload_sources(ctx.pi_port)
+        except ProjectIndexError as error:
+            logger.warning(
+                "mindstella.startup.source_reload_failed status=%s reason=%s",
+                error.status,
+                error.detail,
+                extra={"status": error.status, "reason": error.detail},
+            )
+    # 5. 配り始めた数
+    logger.info("mindstella.startup.serve_registered", extra={"count": results.served})
+    return results.served
+
+
+def _serve_one(ctx: ResidentContext, workspace_id: str, row: dict[str, object], root: Path, results: ServeResults) -> None:
+    """1 つのワークスペースを移し替え、改名前の配信の設定を指す行を付け替え、配り始めて直下の README を書き直す。"""
+    try:
         source_files = migrate_registered(ctx, workspace_id, root)
         # 移し替えに失敗した: 配らず、README も書き換えない
         if source_files is None:
-            continue
-        reload_needed = reload_needed or bool(source_files)
+            return
+        with results.lock:
+            results.source_files.extend(source_files)
+        # 行が改名前の配信の設定を指す: 今の設定へ付け替える
+        config = _row_config(row)
+        if config is not None and config.endswith(LEGACY_WORKSPACE_CONFIG_SUFFIX):
+            _retarget_legacy_source(ctx, workspace_id, root)
         try:
             url, started = ctx.previews.start(root)
         except (MindmapError, OSError) as error:
-            logger.warning(
-                "ワークスペースを配れない: %s %s（%s）", workspace_id, root, error
-            )
-            continue
+            logger.warning("ワークスペースを配れない: %s %s（%s）", workspace_id, root, error)
+            return
         if not started:
-            continue
-        started_count += 1
+            return
+        with results.lock:
+            results.served += 1
         # 配り始めたときは、run_preview_url と同じく README のプレビューのセクションをその URL にする
         try:
             write_readme(root, preview_url=url)
         except WriteFailedError as error:
             logger.warning("README を書けなかった: %s（%s）", root, error)
-    # 4. スキーマの複製・配信の設定を書き直したワークスペースがある: 全ての配信元を 1 回だけ再読み込みさせる
-    if reload_needed:
-        try:
-            project_index.reload_sources(ctx.pi_port)
-        except ProjectIndexError as error:
-            logger.warning(
-                "mindstella.startup.source_reload_failed",
-                extra={"status": error.status, "reason": error.detail},
+    except Exception:
+        # 想定していない例外: 記録してスレッドの外へ送出しない
+        logger.exception("mindstella.startup.serve_one_failed workspace_id=%s folder=%s", workspace_id, root)
+    finally:
+        # どこで終わっても、そのワークスペースの移し替え待ちを解く
+        ctx.migration_gate.finish(workspace_id)
+
+
+def _retarget_legacy_source(ctx: ResidentContext, workspace_id: str, root: Path) -> None:
+    """フォルダが改名済み（project-index.yaml があり dev-docs.yaml が無い）なら、行の config を今の設定へ付け替える。"""
+    records = root / ".mindstella"
+    if not (records / "project-index.yaml").is_file() or (records / "dev-docs.yaml").exists():
+        return
+    try:
+        with _RETARGET_LOCK:
+            project_index.patch_source(
+                ctx.pi_port, workspace_id, {"config": f"{root}{WORKSPACE_CONFIG_SUFFIX}"}
             )
-    # 5. 配り始めた数
-    logger.info("mindstella.startup.serve_registered", extra={"count": started_count})
-    return started_count
+    except ProjectIndexError as error:
+        logger.warning(
+            "mindstella.startup.source_retarget_failed workspace_id=%s status=%s reason=%s",
+            workspace_id,
+            error.status,
+            error.detail,
+            extra={"workspace_id": workspace_id, "status": error.status, "reason": error.detail},
+        )
 
 
 def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> list[str] | None:

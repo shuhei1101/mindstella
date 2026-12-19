@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 詳細パネルの関係する項目で省略したタイトルの全文の出し方と、タイトルが空の項目の見出しに出す値（#911）
+    decision: 関係する項目はブラウザの title で全文を出し、タイトルが空の項目は見出しに項目の ID を出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 895f674a
+    thread: https://github.com/shuhei1101/mindstella/pull/916#discussion_r4980131142
+  - topic: 設定 mdmark.version が受け付けるタグ（#903）
+    decision: 受け付けるタグを v0.15.0 より後に限り、設定の更新で v0.15.0 以前を拒否し、設定済みのワークスペースは移し替えで latest へ戻して報告する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 5200888b
+    thread: https://github.com/shuhei1101/mindstella/pull/916#discussion_r4983024523

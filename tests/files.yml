@@ -2365,6 +2365,15 @@ files:
   related:
   - to: MOD-853-4
     type: see_also
+- path: unit/scripts/test_reset_unsupported_mdmark_version.py
+  name: 受け付けない mdmark のタグを latest へ戻す手順の単体テスト
+  description: migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py（受け付けない mdmark のタグを latest へ戻す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-916-1
+    type: see_also
 - path: unit/scripts/test_rename_source_config.py
   name: 配信の設定を改名する手順の単体テスト
   description: migrations/v0.14.0/scripts/rename_source_config.py（配信の設定を改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

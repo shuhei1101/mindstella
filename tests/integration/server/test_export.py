@@ -15,8 +15,9 @@ import yaml
 from json_values import as_dict
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, free_port
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartServer
+from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartMdmarkRefServer, StartServer
 from .http_helpers import http_request
+from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_npm_registry
 
 # このファイルから確認したリポジトリの直下（tests/integration/server の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
@@ -45,12 +46,25 @@ MDMARK_PARTS = ("map", "view", "comments")
 # 配る書き出しが書き出し用のビルドに追加する `</script>` を持つ要素の数（mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示）
 EXPORT_ADDED_ELEMENTS = 9
 
+# 色分けする言語を持つ本文を書き出すときに追加する import map の要素の数
+IMPORT_MAP_ELEMENTS = 1
+
+# 書き出した HTML の import map の要素の開きタグ
+IMPORT_MAP_OPEN = '<script type="importmap">'
+
+# 言語 python のコードブロックを持つ本文
+PYTHON_CODE_BLOCK = "```python\nprint(1)\n```\n"
+
+# 書き出しが配布ファイルを取る jsDelivr の基点（本物）
+JSDELIVR_BASE_URL = "https://cdn.jsdelivr.net"
+
+# 偽の npm registry が返却する develop のバージョンから g を除いた短縮 SHA の GitHub の tree
+FAKE_DEVELOP_SOURCE = "Source: https://github.com/shuhei1101/mdmark/tree/1bfec6d"
+
 # ライセンスの表示の、React の画面が中に持つライブラリの見出しと、その中にあるライブラリの例
 FRONTEND_LICENSES_HEADING = "React の画面が中に持つライブラリ"
 FRONTEND_LICENSE_EXAMPLE = "## react - "
 
-# 設定の mdmark のバージョンが無いとき（latest）に読み込む mdmark の ref（dist-tags.develop が指す完全なバージョン。問い合わせられなければ develop）
-MDMARK_LATEST_REF = re.compile(r"mdmark (?:[0-9]+\.[0-9]+\.[0-9]+-develop\.[0-9a-f]+|develop)\n")
 
 # 資料の本文（要素を閉じる文字列を含む）
 BODY_WITH_SCRIPT_TAG = "本文に </script> を含む\n"
@@ -74,6 +88,7 @@ EXPECTED_LICENSES = {
     "marked": ("marked", "MIT", "Copyright (c) 2018+, MarkedJS"),
     "mermaid": ("mermaid", "MIT", "Copyright (c) 2014 - 2022 Knut Sveidqvist"),
     "diff": ("jsdiff", "BSD-3-Clause", "Copyright (c) 2009-2015, Kevin Decker"),
+    "@highlightjs/cdn-assets": ("highlight.js", "BSD-3-Clause", "Copyright (c) 2006, Ivan Sagalaev"),
 }
 
 # 書き換えのまとまりを 1 つ持つ `changes.yaml`
@@ -133,13 +148,15 @@ def _build_closes() -> int:
 def test_normal(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    call_tool: CallTool,
+    start_mdmark_ref_server: StartMdmarkRefServer,
     snapshot_tree: SnapshotTree,
     tmp_path: Path,
     valid_settings: dict[str, object],
 ) -> None:
-    """記録・画面・描画のライブラリ・ライセンスの表示を中に持つ 1 枚の HTML を `out` へ書き出す（正常系）。"""
+    """記録・画面・描画のライブラリ・色分け・ライセンスの表示を中に持つ 1 枚の HTML を `out` へ書き出す（正常系）。"""
     # 準備
+    registry = fake_npm_registry()
+    registry.start()
     root = make_workspace(
         make_item("D-1"),
         make_item("T-1"),
@@ -148,13 +165,18 @@ def test_normal(
         make_item("G-1"),
         make_item("N-1"),
         make_item("L-1"),
-        bodies={"A-1.mark.md": BODY_WITH_SCRIPT_TAG},
+        bodies={"A-1.mark.md": BODY_WITH_SCRIPT_TAG + PYTHON_CODE_BLOCK},
         raw_files={"changes.yaml": COMMITTED_CHANGES},
     )
     before = snapshot_tree(root)
     out = tmp_path / "配る.html"
     # 実行
-    result = call_tool("export", workspace=str(root), out=str(out))
+    try:
+        # 書き出しは解決した版の配布ファイルを jsDelivr から取るため、jsDelivr の基点は本物のままにする
+        server = start_mdmark_ref_server(registry.base_url, JSDELIVR_BASE_URL)
+        result = server.call("export", workspace=str(root), out=str(out))
+    finally:
+        registry.stop()
     # 検証
     assert result.is_error is False, result.text
     assert result.data == {"path": str(out)}
@@ -168,17 +190,21 @@ def test_normal(
     assert data["terms"] == [_stamped(make_item("G-1"))]
     assert data["notes"] == [_stamped(make_item("N-1"))]
     assert data["logs"] == [_stamped(make_item("L-1"))]
-    assert data["bodies"] == {"../docs/A-1.mark.md": BODY_WITH_SCRIPT_TAG}
+    assert data["bodies"] == {"../docs/A-1.mark.md": BODY_WITH_SCRIPT_TAG + PYTHON_CODE_BLOCK}
     assert [entry["id"] for entry in data["changes"]["sets"]] == ["V-1"]
-    # script・link・img が外部のファイルや URL を指さず、import map も無い
+    # script・link・img が外部のファイルや URL を指さない
     references = _ExternalReferences()
     references.feed(html)
     assert references.found == []
     # ファビコンの link は data:image/svg+xml を指す
     assert re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,', html) is not None
-    assert references.import_maps == 0
-    # 本文の </script> で要素が閉じていない（書き出し用のビルドの閉じタグの数に、追加した要素の 9 つを追加した数）
-    assert html.count("</script>") == _build_closes() + EXPORT_ADDED_ELEMENTS
+    # import map は 1 つで、highlight.js の本体と python の言語定義のみを data: の URL に割り当てる
+    assert references.import_maps == 1
+    imports = as_dict(json.loads(_read_element(html, IMPORT_MAP_OPEN))["imports"])
+    assert sorted(imports) == ["./highlightjs/core.min.js", "./highlightjs/languages/python.min.js"]
+    assert [value for value in imports.values() if not str(value).startswith("data:text/javascript")] == []
+    # 本文の </script> で要素が閉じていない（書き出し用のビルドの閉じタグの数に、追加した要素の 10 個を追加した数）
+    assert html.count("</script>") == _build_closes() + EXPORT_ADDED_ELEMENTS + IMPORT_MAP_ELEMENTS
     # mdmark の JavaScript と部品の要素が中身を持つ
     assert _read_element(html, MDMARK_ELEMENT_OPEN) != ""
     for part in MDMARK_PARTS:
@@ -194,8 +220,9 @@ def test_normal(
         assert f"License: {license_name}" in licenses
     # mdmark は、名前・バージョン・著作権の表示・ライセンスの名前と、配布物が中にグループ化した依存のライセンスの本文を持つ
     _, mdmark_license, mdmark_notice = EXPECTED_MDMARK_LICENSE
-    # 設定のバージョンが無いワークスペースは develop の最新（先頭の commit）を書き出す
-    assert MDMARK_LATEST_REF.search(licenses) is not None, licenses[:500]
+    # 設定のバージョンが無いワークスペースは dist-tags.develop のバージョンを書き出し、入手先は g を除いた短縮 SHA の tree を指す
+    assert f"mdmark {FAKE_DEVELOP_VERSION}\n" in licenses, licenses[:500]
+    assert FAKE_DEVELOP_SOURCE in licenses
     assert mdmark_notice in licenses
     assert f"License: {mdmark_license}" in licenses
     assert MDMARK_BUNDLED_LICENSES_HEAD in licenses
@@ -231,6 +258,10 @@ def test_normal_when_html_body(
     assert data["marked_bodies"]["../docs/A-1.html"] == as_dict(records["marked_bodies"])["../docs/A-1.html"]
     # 本文の `</script>` で埋め込みの要素が閉じていない
     assert html.count("</script>") == _build_closes() + EXPORT_ADDED_ELEMENTS
+    # 色分けの対象のコードブロックが無いため、import map が無い
+    references = _ExternalReferences()
+    references.feed(html)
+    assert references.import_maps == 0
 
 
 def test_normal_when_includes_embedded(

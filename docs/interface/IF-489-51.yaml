@@ -154,7 +154,7 @@ flows:
     setup:
       - name: Mock
         description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバー（空きポート）に向けて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
-        notes: 偽の npm registry は mdmark の `dist-tags.develop` に `0.15.0-develop.f303255` を返して受けた要求の数を数え、偽の jsDelivr はそのバージョンの `dist/index.js` に 200 を返す
+        notes: 偽の npm registry は mdmark の `dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返して受けた要求の数を数え、偽の jsDelivr はそのバージョンの `dist/index.js` に 200 を返す
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark.version` が `latest` のワークスペース
         notes: 続けて 2 回 GET する
@@ -175,7 +175,7 @@ flows:
       ```
     expected:
       - ステータスが 200
-      - '`mdmark_ref` が `0.15.0-develop.f303255`'
+      - '`mdmark_ref` が `0.15.0-develop.g1bfec6d`'
       - '`settings.mdmark.version` が `latest` のまま'
       - 2 回とも `mdmark_ref` が同じで、偽の npm registry が受けた要求が 1 回
       - 偽の npm registry が受けた要求の `Accept` が `application/vnd.npm.install-v1+json`
@@ -209,7 +209,7 @@ flows:
       - name: Mock
         description: 常駐サーバーの npm registry の基点の URL を、`sitecustomize` で受けた要求の数を数える偽のサーバー（空きポート）に向けて MCP サーバーを立て、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
       - name: make_workspace
-        description: 作成を済ませ、`config.yaml` の `mdmark.version` が `v0.13.0` のワークスペース
+        description: 作成を済ませ、`config.yaml` の `mdmark.version` が `v0.16.0` のワークスペース
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -221,14 +221,14 @@ flows:
       ```
     expected:
       - ステータスが 200
-      - '`mdmark_ref` が `0.13.0`'
+      - '`mdmark_ref` が `0.16.0`'
       - 偽のサーバーが受けた要求が 0 回
     test: test_normal_when_mdmark_version_tag
   - name: 正常系（jsDelivr がまだ配らないバージョン）
     summary: npm registry が返した完全なバージョンを jsDelivr がまだ配らないときは、`develop` を `mdmark_ref` に返す
     setup:
       - name: Mock
-        description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバーに向ける。偽の npm registry は `dist-tags.develop` に `0.15.0-develop.f303255` を返し、偽の jsDelivr はそのバージョンの `dist/index.js` に 403 を返す
+        description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバーに向ける。偽の npm registry は `dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返し、偽の jsDelivr はそのバージョンの `dist/index.js` に 403 を返す
       - name: make_workspace
         description: 設定の `mdmark` を持たないワークスペース
     flow: |-
@@ -555,6 +555,32 @@ flows:
       - ステータスが 200
       - '`external_docs` の A-1 が `status: no_body`・`body: null`・`body_format: null`・`uncommittable: null` で、`conversion_error` が文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列と同じ'
     test: test_normal_when_external_doc_without_body
+  - name: 正常系（受け付けないタグ）
+    summary: 設定の mdmark のバージョンが `v0.15.0` 以前のタグの場合は、`latest` と同じく npm registry の `dist-tags.develop` が指す完全なバージョンを `mdmark_ref` に返却する
+    setup:
+      - name: Mock
+        description: 常駐サーバーの npm registry と jsDelivr の基点の URL を、`sitecustomize` で偽のサーバー（空きポート）に向けて MCP サーバーを起動し、`preview_url` を呼び、返却された URL へ HTTP のクライアントでつなぐ
+        notes: 偽の npm registry は mdmark の `dist-tags.develop` に `0.15.0-develop.g1bfec6d` を返却し、偽の jsDelivr はそのバージョンの `dist/index.js` に 200 を返却する
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` の `mdmark.version` を `v0.15.0` に直接書き換えたワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant NPM as npm registry
+
+        クライアント->>IF: GET /w/{workspace}/api/records
+        IF->>NPM: mdmark の dist-tags.develop
+        NPM-->>IF: 完全なバージョン
+        IF-->>クライアント: 200、mdmark_ref が完全なバージョンの JSON
+      ```
+    expected:
+      - ステータスが 200
+      - '`mdmark_ref` が `0.15.0-develop.g1bfec6d`'
+      - '`settings.mdmark.version` が `v0.15.0` のまま'
+      - 常駐サーバーの標準エラーに、`v0.15.0` を受け付けないタグとして develop のバージョンを使用する旨の行が 1 行ある
+    test: test_normal_when_mdmark_version_unsupported
 lead: 配信しているワークスペースの全ての YAML と本文を、その場で読んで 1 つの JSON にまとめて返す。プレビューの画面が開いたときと、書き換えの通知を受けたときに読む。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -606,8 +632,8 @@ response:
     notes: マーカーの追加方法は制約「行のマーカー」
   - name: mdmark_ref
     type: str
-    description: 画面が読み込む mdmark の jsDelivr の npm のバージョン（『プレビューの配信』の制約「mdmark の ref の解決」）。設定の `mdmark.version` がタグならタグから `v` を除いたバージョン、`latest` か無ければ npm registry の `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは `develop`）。React の画面はこの値で mdmark の URL（`npm/@shuhei_nishikawa/mdmark@{mdmark_ref}/dist/`）を組み立てる
-    example: 0.15.0-develop.f303255
+    description: 画面が読み込む mdmark の jsDelivr の npm のバージョン（『プレビューの配信』の制約「mdmark の ref の解決」）。設定の `mdmark.version` が `v0.15.0` より後のタグならタグから `v` を除いたバージョン、`latest` か無いか `v0.15.0` 以前のタグなら npm registry の `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは `develop`）。React の画面はこの値で mdmark の URL（`npm/@shuhei_nishikawa/mdmark@{mdmark_ref}/dist/`）を組み立てる
+    example: 0.15.0-develop.g1bfec6d
   - name: preset_counts
     type: dict[str, int]
     description: '設定の `presets` の名前 → そのプリセットに該当する項目の件数。プリセットが無ければ `{}`。配る書き出しにも載る。一覧に並べて 0 件の印を出すのは #361'

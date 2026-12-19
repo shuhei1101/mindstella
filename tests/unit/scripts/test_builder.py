@@ -27,10 +27,12 @@ from export_helpers import (
     dist_url,
     export_html,
     integrity_of,
+    license_url,
     make_fetch,
     make_library,
     make_responses,
     mdmark_url,
+    package_url,
     write_export_preview_dir,
 )
 from fakes import fake_like
@@ -956,8 +958,9 @@ def test_libraries_match_vendor_libraries() -> None:
     libraries = builder.VENDOR_LIBRARIES
     # 実行
     scripts = builder.load_libraries()
+    syntax = builder.load_syntax_library()
     # 検証
-    assert [builder.MDMARK_PACKAGE, *(script.package for script in scripts)] == [
+    assert [builder.MDMARK_PACKAGE, *(script.package for script in scripts), syntax.package] == [
         library.package for library in libraries
     ]
     # ライセンスの本文は、取る（license_path）か読み込む（license_file）かのちょうど一方
@@ -1089,3 +1092,206 @@ def test_assemble_export_html_when_invalid(
         builder.assemble_export_html(
             {}, preview_dir=folder, libraries=libraries, fetch=fetch, mdmark_ref=MDMARK_VERSION
         )
+
+
+# 色分けのライブラリのパッケージ（テストの libraries.json の行と、ライセンスの表示に使用するライブラリ）
+SYNTAX_PACKAGE = "@highlightjs/cdn-assets"
+
+
+def _syntax_files() -> dict[str, bytes]:
+    """色分けのライブラリのフォルダからのパス → 中身（本体と、対応表の全ての言語定義）を返却する。"""
+    names = ["core.min.js", *(f"languages/{name}.min.js" for name in sorted(set(builder.SYNTAX_LANGUAGES.values())))]
+    return {name: f"/* {name} */".encode() for name in names}
+
+
+def _write_syntax_row(folder: Path, files: dict[str, bytes], *, omit: str | None = None) -> None:
+    """プレビューのフォルダの libraries.json に、色分けのライブラリの行（omit のパスを除いた files の integrity）を追加する。"""
+    path = folder / builder.LIBRARIES_FILE
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    rows.append(
+        {
+            "package": SYNTAX_PACKAGE,
+            "version": "1.0.0",
+            "url": package_url(SYNTAX_PACKAGE, "es/"),
+            "files": {name: integrity_of(content) for name, content in files.items() if name != omit},
+        }
+    )
+    path.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+
+
+def test_used_syntax_languages() -> None:
+    """本文と取り込み先のコードブロックの言語を対応表で変えて集める（正常系）。"""
+    # 準備
+    bodies = {
+        "../docs/A-1.mark.md": "```py\nprint(1)\n```\n\n~~~TS:app.ts\nconst a = 1;\n~~~\n\n```mermaid\nflowchart LR\n```\n\n```\nplain\n```\n",
+        "../docs/A-2.html": "<pre>```css\na{}\n```</pre>",
+    }
+    include_texts = {"docs/parts/a.mark.md": "```yml\na: 1\n```\n", "files/b.txt": "```sql\nselect 1;\n```\n"}
+    # 実行
+    languages = builder.used_syntax_languages(bodies, include_texts)
+    # 検証
+    assert languages == ["python", "typescript", "yaml"]
+
+
+def test_load_syntax_library() -> None:
+    """同梱の libraries.json の色分けの行を読み込む（正常系）。"""
+    # 実行
+    syntax = builder.load_syntax_library()
+    # 検証
+    assert syntax.package == SYNTAX_PACKAGE
+    assert set(syntax.files) == set(_syntax_files())
+
+
+@pytest.mark.parametrize(
+    "omit",
+    [pytest.param(None, id="row_missing"), pytest.param("languages/python.min.js", id="language_missing")],
+)
+def test_load_syntax_library_when_invalid(tmp_path: Path, omit: str | None) -> None:
+    """形式が違う行は同梱の誤りにする（異常系）。"""
+    # 準備
+    write_export_preview_dir(tmp_path, MARKED_SCRIPTS)
+    if omit is not None:
+        _write_syntax_row(tmp_path, _syntax_files(), omit=omit)
+    # 実行・検証
+    with pytest.raises(ValueError, match="描画のライブラリの一覧が読めません"):
+        builder.load_syntax_library(preview_dir=tmp_path)
+
+
+def _syntax_library(files: dict[str, bytes]) -> builder.SyntaxLibrary:
+    """files の integrity を持つ色分けのライブラリの行を作る。"""
+    return builder.SyntaxLibrary(
+        package=SYNTAX_PACKAGE,
+        version="1.0.0",
+        url=package_url(SYNTAX_PACKAGE, "es/"),
+        files={name: integrity_of(content) for name, content in files.items()},
+    )
+
+
+def _syntax_responses(files: dict[str, bytes]) -> dict[str, bytes]:
+    """色分けのライブラリの URL → 中身を返却する。"""
+    return {package_url(SYNTAX_PACKAGE, f"es/{name}"): content for name, content in files.items()}
+
+
+def _import_map_of(html: str) -> dict[str, str]:
+    """HTML の import map の imports を返却する。"""
+    text = html.split('<script type="importmap">', 1)[1].split("</script>", 1)[0]
+    return json.loads(text)["imports"]
+
+
+def test_build_syntax_import_map() -> None:
+    """本体と言語定義を data: の URL に割り当てる（正常系）。"""
+    # 準備
+    files = _syntax_files()
+    fetch, _calls = make_fetch(_syntax_responses(files))
+    # 実行
+    html = builder.build_syntax_import_map(["python", "yaml"], _syntax_library(files), fetch=fetch)
+    # 検証
+    imports = _import_map_of(html)
+    assert sorted(imports) == [
+        "./highlightjs/core.min.js",
+        "./highlightjs/languages/python.min.js",
+        "./highlightjs/languages/yaml.min.js",
+    ]
+    assert imports["./highlightjs/core.min.js"] == "data:text/javascript;base64,LyogY29yZS5taW4uanMgKi8="
+    assert html.startswith('<script type="importmap">')
+    assert html.endswith("</script>")
+
+
+def test_build_syntax_import_map_when_integrity_mismatch() -> None:
+    """integrity が合わなければ書き出さない（異常系）。"""
+    # 準備
+    files = _syntax_files()
+    responses = _syntax_responses(files)
+    responses[package_url(SYNTAX_PACKAGE, "es/languages/python.min.js")] = b"/* other */"
+    fetch, _calls = make_fetch(responses)
+    # 実行・検証
+    with pytest.raises(errors.DownloadFailedError, match=r"python\.min\.js"):
+        builder.build_syntax_import_map(["python"], _syntax_library(files), fetch=fetch)
+
+
+@pytest.mark.parametrize(
+    ("languages", "embedded"),
+    [pytest.param(["python"], True, id="with_code_block"), pytest.param([], False, id="without_code_block")],
+)
+def test_assemble_export_html_when_syntax(tmp_path: Path, languages: list[str], embedded: bool) -> None:
+    """色分けする言語があれば import map と highlight.js のライセンスを加え、無ければ加えない（正常系）。"""
+    # 準備
+    folder = _assemble_preview_dir(tmp_path, export_html())
+    files = _syntax_files()
+    _write_syntax_row(folder, files)
+    responses = {**_assemble_responses(ASSEMBLE_SCRIPTS), **_syntax_responses(files)}
+    responses[license_url(SYNTAX_PACKAGE)] = "BSD-3-Clause の本文".encode()
+    fetch, calls = make_fetch(responses)
+    libraries = (
+        _assemble_mdmark_library(),
+        make_library("a"),
+        make_library("b"),
+        make_library(SYNTAX_PACKAGE, name="highlight.js"),
+    )
+    # 実行
+    html = builder.assemble_export_html(
+        {"bodies": {}},
+        preview_dir=folder,
+        libraries=libraries,
+        fetch=fetch,
+        mdmark_ref=MDMARK_VERSION,
+        syntax_languages=languages,
+    )
+    # 検証
+    licenses = html.split(builder.LICENSES_OPEN, 1)[1].split("</script>", 1)[0]
+    assert ('<script type="importmap">' in html) is embedded
+    assert ("highlight.js" in licenses) is embedded
+    assert any(SYNTAX_PACKAGE in url for url in calls) is embedded
+
+
+def test_assemble_export_html_when_syntax_order(tmp_path: Path) -> None:
+    """import map を最初の <script より前に 1 つだけ差し込み、python の本体と言語定義のみを割り当てる（正常系）。"""
+    # 準備
+    folder = _assemble_preview_dir(tmp_path, export_html())
+    files = _syntax_files()
+    _write_syntax_row(folder, files)
+    responses = {**_assemble_responses(ASSEMBLE_SCRIPTS), **_syntax_responses(files)}
+    responses[license_url(SYNTAX_PACKAGE)] = "BSD-3-Clause の本文".encode()
+    fetch, _calls = make_fetch(responses)
+    libraries = (
+        _assemble_mdmark_library(),
+        make_library("a"),
+        make_library("b"),
+        make_library(SYNTAX_PACKAGE, name="highlight.js"),
+    )
+    # 実行
+    html = builder.assemble_export_html(
+        {"bodies": {}},
+        preview_dir=folder,
+        libraries=libraries,
+        fetch=fetch,
+        mdmark_ref=MDMARK_VERSION,
+        syntax_languages=["python"],
+    )
+    # 検証
+    assert html.count('<script type="importmap">') == 1
+    assert html.index('<script type="importmap">') == html.index("<script")
+    assert sorted(_import_map_of(html)) == ["./highlightjs/core.min.js", "./highlightjs/languages/python.min.js"]
+    assert all(value.startswith("data:text/javascript;base64,") for value in _import_map_of(html).values())
+
+
+def test_export_preview_when_source_ref(
+    make_workspace: MakeWorkspace, make_item: MakeItem, export_preview_dir: Path, tmp_path: Path
+) -> None:
+    """mdmark のライセンスの入手先が develop ビルドの `g` を除いた短縮 SHA を指す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    workspace = store.load_workspace(root)
+    out = tmp_path / "配る.html"
+    ref = "0.15.0-develop.g1bfec6d"
+    responses = make_responses(MARKED_SCRIPTS, mdmark=MDMARK, mdmark_ref=ref)
+    responses[mdmark_url("THIRD_PARTY_LICENSES.txt", ref)] = "束ねた本文".encode()
+    fetch, _calls = make_fetch(responses)
+    # 実行
+    builder.export_preview(
+        workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch, resolve=lambda _v: ref
+    )
+    # 検証
+    html = out.read_text(encoding="utf-8")
+    assert "Source: https://github.com/shuhei1101/mdmark/tree/1bfec6d" in html
+

@@ -19,5 +19,25 @@
     "url": "https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js",
     "integrity": "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1",
     "global": "Diff"
+  },
+  {
+    "package": "@highlightjs/cdn-assets",
+    "version": "11.12.0",
+    "url": "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/",
+    "files": {
+      "core.min.js": "sha384-2f7fURQL4kJaQ73YY8MVgq6LBaed5Dz6Pv9SdsbeAKurWj/0OLDSfrDCdIB18Dsm",
+      "languages/bash.min.js": "sha384-8FqiBkFvhBoCq7xHJ8pB0H0/hBH2FJ0IHl2CcZWpINYY6uyw38RJgZNe5fddwEaa",
+      "languages/css.min.js": "sha384-rLeEizUP6J+98gF7EZ4ngav3h+slU5SqCVDahqOoYBEdjzhWQ3g6XldnqR9BSlBR",
+      "languages/diff.min.js": "sha384-/phJKlZdq/5z9S9Vt/0FmVNJo+BL+l//pybsa2JDkdOqAgadem2/HjHddt/T0kfm",
+      "languages/dockerfile.min.js": "sha384-kbkyUe6C+7Rb+UHlnDueefZESgm3YEG737vAbnSDnao1ovpiHTZAGhs0bvCyDXS8",
+      "languages/javascript.min.js": "sha384-r8C5XKdITWu1xHcHMIfmqgbWZTa0w/MPyAykL+WctwUoeTsEHBo5+jSSoHQ+qFy6",
+      "languages/json.min.js": "sha384-UJwfLbfKiYs+crNOV1xJL6wDet7JiH/Kav6qZ9c+cOjar4piP1X0VQqwVE3RJt+z",
+      "languages/markdown.min.js": "sha384-atzUeXgldTnp0Vvir5hFSZ4MRX0FWOpxp7UdXca7uje0uL5S6swwfRhq5SB5Ag0m",
+      "languages/python.min.js": "sha384-1SN2ySEZrgpb2XQB4PRJli/u1Jj5sm1j+Be77jnSNNmKzhUZK8OBkGFFexuOPSHu",
+      "languages/sql.min.js": "sha384-e1St/oZyx5GxD71Zry3asHLIZmg/b20NgNJLUwvput4g+SZj8Rjuq+aP7pdWC2qh",
+      "languages/typescript.min.js": "sha384-h0Era/sa5FCAtyCMoAbbbX9lB98KRHNuiO6RNIuiyOP8uOQ7YU9vNT7iVm9SP47K",
+      "languages/xml.min.js": "sha384-7lgbaoMNJXxrndTFyw0ll0hq1MZzDLFkFmLhYLibSJNXgcW6xOSU9e+OS2QaAKDP",
+      "languages/yaml.min.js": "sha384-nw7e1KnZnvc0mX9u7q45N8KXp4CIDO3+GsbJgpVp4Ye3b1taSPCD2+dtUlqqjTYC"
+    }
   }
 ]

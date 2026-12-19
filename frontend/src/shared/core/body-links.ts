@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
 // 描いた本文の加工（行のマーカー・図と HTML の入れ物・見出しと本文のマーカー・選んだ範囲の箇所・図の描画）
-import { getLibrary, libraryState, mdmarkMapConfig } from "@/shared/adapters/libraries";
+import { getLibrary, libraryState, mdmarkMapConfig, syntaxUrl } from "@/shared/adapters/libraries";
 import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
 import { h, markupIcon } from "@/shared/core/dom-parts";
 import { KIND_KEYS, KIND_SPECS, type Kind, type KindMark } from "@/shared/core/kinds";
@@ -24,7 +24,7 @@ type MountOptions = {
   /** 描く先の要素 */
   el: HTMLElement;
   markdown: string;
-  config: { features: Record<string, boolean>; labels?: { paramCopy?: string }; map?: Record<string, unknown> };
+  config: { features: Record<string, boolean>; labels?: { paramCopy?: string }; map?: Record<string, unknown>; syntax?: { url: string } };
   baseMarkdown?: string;
   docId?: string;
   diffMode?: "open";
@@ -438,7 +438,7 @@ const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, d
   const map = mdmarkMapConfig();
   const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
-  mdmarkOf().mount({ el: root, markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), mediaAutoplay: () => !isMediaBlocked(root) });
+  mdmarkOf().mount({ el: root, markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, syntax: { url: syntaxUrl() }, ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), mediaAutoplay: () => !isMediaBlocked(root) });
   markExternalLinks(root);
   watchEmbedFailures(root);
   resolveFileSources(root);

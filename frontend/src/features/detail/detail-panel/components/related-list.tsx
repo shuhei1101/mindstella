@@ -23,13 +23,15 @@ export const RelatedList = ({ label, ids, index, lookup, onOpen }: RelatedListPr
       <ul className={classes.section}>
         {ids.map((id) => {
           const status = index.byId.get(id)?.item.status;
+          const title = titleOf(index, id);
           return (
             <li key={id} className={classes.item}>
               <button type="button" data-id={id} className={classes.button} onClick={() => { onOpen(id); }}>
                 {id}
               </button>
-              <span className={classes.meta}>
-                <RecordText text={titleOf(index, id)} mode="link" lookup={lookup} onOpen={onOpen} />
+              {/* 行の幅で省略したタイトルの全文を、見出しのタイトルと同じくポインターを重ねて出す */}
+              <span className={classes.meta} title={title === "" ? undefined : title}>
+                <RecordText text={title} mode="link" lookup={lookup} onOpen={onOpen} />
               </span>
               {status === undefined ? null : (
                 <span className={classes.kind}>

@@ -19,6 +19,7 @@ const mermaidCalls = vi.hoisted(() => [] as string[]);
 vi.mock("@/shared/adapters/libraries", () => ({
   libraryState: () => "ready",
   mdmarkMapConfig: () => undefined,
+  syntaxUrl: () => "./highlightjs/",
   getLibrary: () => ({
     mount: (options: Record<string, unknown> & { el: HTMLElement }) => {
       mount.options.push(options);
@@ -181,6 +182,17 @@ describe("renderMarkdown", () => {
     // 検証
     const { features } = (mount.options.at(-1) as { config: { features: Record<string, boolean> } }).config;
     expect(features["side-toc"]).toBe(expected);
+  });
+
+  // mount の config.syntax.url に『libraries』の syntaxUrl() を指定する（正常系）
+  test("render_markdown_when_syntax_url", () => {
+    // 準備
+    mount.options.length = 0;
+    // 実行
+    renderMarkdown("```python\nprint(1)\n```");
+    // 検証
+    const { config } = mount.options.at(-1) as { config: { syntax?: { url: string } } };
+    expect(config.syntax).toEqual({ url: "./highlightjs/" });
   });
 
   // 取り込み先の本文を渡す（正常系）

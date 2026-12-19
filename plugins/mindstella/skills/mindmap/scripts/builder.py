@@ -109,6 +109,47 @@ _MDMARK_OPEN = '<script type="text/plain" id="mindmap-mdmark">'
 # 配る書き出しに配置する、mdmark の CSS を中身に持つ要素の開きタグ（閉じタグは `</style>`）。画面の JavaScript が資料の HTML のエクスポートでこの中身を使用する
 _MDMARK_CSS_OPEN = '<style id="mindmap-mdmark-css">'
 
+# コードブロックの情報文字列の最初の単語（小文字）から highlight.js の言語名への対応（mdmark の commit d5105cc9 の
+# src/code-block/code-block.syntax.ts の SYNTAX_LANGUAGES の複製。mdmark が言語を追加した場合は再度複製し、言語定義の integrity を LIBRARIES_FILE に追加する）
+SYNTAX_LANGUAGES = {
+    "typescript": "typescript",
+    "ts": "typescript",
+    "tsx": "typescript",
+    "javascript": "javascript",
+    "js": "javascript",
+    "jsx": "javascript",
+    "mjs": "javascript",
+    "cjs": "javascript",
+    "json": "json",
+    "yaml": "yaml",
+    "yml": "yaml",
+    "python": "python",
+    "py": "python",
+    "bash": "bash",
+    "sh": "bash",
+    "shell": "bash",
+    "zsh": "bash",
+    "html": "xml",
+    "xml": "xml",
+    "css": "css",
+    "markdown": "markdown",
+    "md": "markdown",
+    "sql": "sql",
+    "dockerfile": "dockerfile",
+    "docker": "dockerfile",
+    "diff": "diff",
+    "patch": "diff",
+}
+
+# Markdown のコードブロックの開始行の情報文字列を取り出す正規表現
+FENCE_OPEN = re.compile(r"^ {0,3}(?:`{3,}|~{3,})[ \t]*([^\s`]*)", re.MULTILINE)
+
+# 配る書き出しの import map のキーの頭（画面が config.syntax.url に指定する値と同じ）
+SYNTAX_EXPORT_URL = "./highlightjs/"
+
+# 色分けのライブラリの本体のファイル（LIBRARIES_FILE の files のキー）
+_SYNTAX_CORE_FILE = "core.min.js"
+
 # `CDN_PACKAGE_URL` の `package` に入れる mdmark の npm のパッケージ名
 MDMARK_PACKAGE = MDMARK_NPM_PACKAGE
 
@@ -160,6 +201,18 @@ class ExternalScript:
     integrity: str
     package: str
     version: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SyntaxLibrary:
+    """libraries.json の files を持つ行（mdmark が syntax.url から読み込む色分けのライブラリ）。"""
+
+    package: str
+    version: str
+    # 本体と言語定義を置くフォルダの URL（末尾が /）
+    url: str
+    # フォルダからのパス → integrity（sha384-{Base64}）
+    files: dict[str, str]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -226,6 +279,18 @@ VENDOR_LIBRARIES = (
         bundled_license_file=None,
         repository="https://github.com/kpdecker/jsdiff",
         tag="v{version}",
+    ),
+    VendorLibrary(
+        package="@highlightjs/cdn-assets",
+        name="highlight.js",
+        notice="Copyright (c) 2006, Ivan Sagalaev",
+        license="BSD-3-Clause",
+        license_path="LICENSE",
+        license_file=None,
+        bundled_license_path=None,
+        bundled_license_file=None,
+        repository="https://github.com/highlightjs/highlight.js",
+        tag="{version}",
     ),
 )
 
@@ -542,6 +607,9 @@ def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
     scripts: list[ExternalScript] = []
     for row in rows:
         record: dict[str, object] = row if store.is_dict(row) else {}
+        # files を持つ行は色分けのライブラリ（load_syntax_library が読む）
+        if "files" in record:
+            continue
         package = record.get("package")
         version = record.get("version")
         url = record.get("url")
@@ -567,6 +635,54 @@ def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
     return scripts
 
 
+def used_syntax_languages(bodies: Mapping[str, str], include_texts: Mapping[str, str]) -> list[str]:
+    """Markdown の本文と取り込み先のコードブロックから、埋める highlight.js の言語名を集める。"""
+    languages: set[str] = set()
+    for name, text in (*bodies.items(), *include_texts.items()):
+        # HTML の本文と Markdown でない取り込み先は対象にしない
+        if not name.endswith(".md"):
+            continue
+        for matched in FENCE_OPEN.finditer(text):
+            language = SYNTAX_LANGUAGES.get(matched.group(1).split(":", 1)[0].lower())
+            if language is not None:
+                languages.add(language)
+    return sorted(languages)
+
+
+def load_syntax_library(*, preview_dir: Path = PREVIEW_DIR) -> SyntaxLibrary:
+    """`LIBRARIES_FILE` の `files` を持つ行を `SyntaxLibrary` にして返却する。"""
+    path = preview_dir / LIBRARIES_FILE
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"描画のライブラリの一覧が読めません: {error}") from error
+    records = [row for row in rows if store.is_dict(row) and "files" in row] if store.is_list(rows) else []
+    # 同梱の一覧の誤り: 色分けの行がちょうど 1 つでない
+    if len(records) != 1:
+        raise ValueError(f"描画のライブラリの一覧が読めません: files を持つ行が {len(records)} 個あります")
+    record: dict[str, object] = records[0]
+    package, version, url, files = (record.get(key) for key in ("package", "version", "url", "files"))
+    if not (isinstance(package, str) and isinstance(version, str) and isinstance(url, str) and store.is_dict(files)):
+        raise ValueError(f"描画のライブラリの一覧が読めません: 色分けの行の形式が違います（{record}）")
+    if not url.startswith(CDN_PACKAGE_URL.format(package=package, version=version, path="")):
+        raise ValueError(f"描画のライブラリの一覧が読めません: バージョンを固定した URL ではありません（{url}）")
+    integrities = {str(key): value for key, value in files.items() if isinstance(value, str)}
+    required = [_SYNTAX_CORE_FILE, *(f"languages/{name}.min.js" for name in sorted(set(SYNTAX_LANGUAGES.values())))]
+    missing = [name for name in required if name not in integrities]
+    if missing:
+        raise ValueError(f"描画のライブラリの一覧が読めません: {', '.join(missing)} がありません（{url}）")
+    return SyntaxLibrary(package=package, version=version, url=url, files=integrities)
+
+
+def build_syntax_import_map(languages: list[str], syntax: SyntaxLibrary, *, fetch: FetchFn) -> str:
+    """本体と言語定義を取って integrity を確認し、`data:` の URL に割り当てた `<script type="importmap">` を返却する。"""
+    imports: dict[str, str] = {}
+    for name in (_SYNTAX_CORE_FILE, *(f"languages/{language}.min.js" for language in languages)):
+        content = _fetch_checked(fetch=fetch, url=f"{syntax.url}{name}", integrity=syntax.files[name])
+        imports[f"{SYNTAX_EXPORT_URL}{name}"] = f"data:text/javascript;base64,{base64.b64encode(content).decode('ascii')}"
+    return f'<script type="importmap">{json.dumps({"imports": imports})}{_CLOSE_TAG}'
+
+
 def assemble_export_html(
     data: Mapping[str, object],
     *,
@@ -574,6 +690,7 @@ def assemble_export_html(
     libraries: tuple[VendorLibrary, ...] = VENDOR_LIBRARIES,
     fetch: FetchFn = fetch_url,
     mdmark_ref: str,
+    syntax_languages: Sequence[str] = (),
 ) -> str:
     """書き出し用のビルドに、取った mdmark・描画のライブラリ・記録・ライセンスの表示を差し込んだ HTML を返却する。"""
     html = FONT_LINK.sub("", (preview_dir / EXPORT_HTML_FILE).read_text(encoding="utf-8"))
@@ -613,6 +730,19 @@ def assemble_export_html(
         _reject_tags(source=script.url, text=dist_text, tags=_SCRIPT_TAGS)
         script_elements.append(f"<script>{dist_text}{_CLOSE_TAG}")
         blocks.append(_license_block(by_package[script.package], CDN_PACKAGE_URL, script.version, preview_dir, fetch))
+
+    # 色分けする言語がある: import map を元の HTML の最初の <script の前に差し込み、highlight.js のライセンスを加える
+    if syntax_languages:
+        syntax = load_syntax_library(preview_dir=preview_dir)
+        if syntax.package not in by_package:
+            raise ValueError(f"ライセンスの表示が無い描画のライブラリ: {syntax.package}")
+        import_map = build_syntax_import_map(list(syntax_languages), syntax, fetch=fetch)
+        blocks.append(_license_block(by_package[syntax.package], CDN_PACKAGE_URL, syntax.version, preview_dir, fetch))
+        first_script = html.find("<script")
+        if first_script < 0 or first_script > position:
+            first_script = position
+        html = html[:first_script] + import_map + html[first_script:]
+        position += len(import_map)
 
     frontend_licenses = (preview_dir / FRONTEND_LICENSES_FILE).read_text(encoding="utf-8")
     _reject_tags(source=FRONTEND_LICENSES_FILE, text=frontend_licenses, tags=_SCRIPT_TAGS)
@@ -686,13 +816,21 @@ def export_preview(
     # 埋め込みの記録の本文だけを置き換える（ワークスペースの本文のファイルは書き換えない）
     bodies = data["bodies"]
     texts: dict[str, object] = bodies if store.is_dict(bodies) else {}
-    data["bodies"] = {
+    replaced = {
         name: _replace_embedded(text, plan.replacements)
         for name, text in texts.items()
         if isinstance(text, str)
     }
-    data["include_texts"] = collect_include_texts(workspace.root, data["bodies"])
-    html = assemble_export_html(data, preview_dir=preview_dir, fetch=fetch, mdmark_ref=ref)
+    include_texts = collect_include_texts(workspace.root, replaced)
+    data["bodies"] = replaced
+    data["include_texts"] = include_texts
+    html = assemble_export_html(
+        data,
+        preview_dir=preview_dir,
+        fetch=fetch,
+        mdmark_ref=ref,
+        syntax_languages=used_syntax_languages(replaced, include_texts),
+    )
     # 動画・音声を先にコピーし、失敗したら out を書き換えない
     copy_embedded_files(plan.copies, out=out)
     replace_file(out, html)
