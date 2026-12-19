@@ -791,7 +791,9 @@ def _register_source(
     else:
         # 行が今回のフォルダの改名前の配信の設定を指す: 重なりを確認せずに今の設定へ付け替える
         config = existing.get("config")
-        if isinstance(config, str) and config.endswith(_LEGACY_SOURCE_CONFIG_SUFFIX):
+        # project-index は config を並びで保存する: 先頭の要素を行の config とする
+        first = (config[0] if config else None) if is_list(config) else config
+        if isinstance(first, str) and first.endswith(_LEGACY_SOURCE_CONFIG_SUFFIX):
             source_row = _source_row(workspace_id, folder)
             changes = {"config": source_row["config"], "scope": source_row["scope"]}
     # クローズ済みの行: outside_read を戻してクローズ待ちを解く
