@@ -136,9 +136,9 @@ functions:
       - name: test_restore_backup_when_copy
         case: 正常
         summary: 複製から書き戻し、増えたファイルを削除する
-        condition: 複製を取った後に `docs.yaml` を書き換え、`new.yaml` を追加したワークスペース
+        condition: 複製を取った後に `docs.yaml` を書き換え、`.mindstella/new.yaml` を追加したワークスペース（複製の範囲の中）
         mock: なし
-        expected: '`docs.yaml` がコピーの中身で、`new.yaml` が無い'
+        expected: '`docs.yaml` がコピーの中身で、`.mindstella/new.yaml` が無い'
       - name: test_restore_backup_when_git
         case: 正常
         summary: コミットの中身に戻し、増えたファイルを削除する

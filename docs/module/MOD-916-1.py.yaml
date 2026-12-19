@@ -80,3 +80,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `reset_unsupported_mdmark_version.migrate`（受け付けないタグを latest へ戻す変換） | migrate・mdmark・version・set_default・map_values・移し替え | `map_values`・`set_default` の操作、『mdmark_ref.py』の `is_supported_tag` | 別途新規作成する。`map_values` は種類ごとの YAML の項目のキーを対応表で書き換え、範囲で比べるタグと報告を扱えない。移行の変換はそのバージョンの形式を自分で組み立て、プラグインのモジュールを import しない（『移行』の決まり）ため、`is_supported_tag` を使い回さずに値を持つ |
+test_files:
+  - tests/unit/scripts/test_reset_unsupported_mdmark_version.py

@@ -641,6 +641,26 @@ def test_migrate_when_not_carried(
     ]
 
 
+def test_migrate_when_settings_value_not_carried(
+    make_workspace: MakeWorkspace,
+    valid_settings: dict[str, object],
+    patch_plugin_version: PatchPluginVersion,
+) -> None:
+    """設定の値の報告の行を `config.yaml` を項目にした `not_carried` にする（正常系）。"""
+    # 準備
+    root = make_workspace(
+        settings={**valid_settings, "mdmark": {"version": "v0.15.0"}},
+        raw_files={VERSION_FILE: f"{V0140}\n11\n"},
+    )
+    patch_plugin_version(V0140)
+    # 実行
+    report = migrator.migrate(root)
+    # 検証
+    saved = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    assert report.not_carried == [{"item": "config.yaml", "key": "mdmark.version", "value": "v0.15.0"}]
+    assert saved["mdmark"] == {"version": "latest"}
+
+
 def _place_schema_copies(root: Path, stale: str | None) -> Path:
     """プラグインのスキーマを `.mindstella/schemas/` に複製し、stale のファイルがあればそれだけ別の中身にして、その場所を返却する。"""
     copies = root / RECORD_DIR / "schemas"

@@ -146,6 +146,45 @@ def test_save_settings_when_schema_mismatch(
     assert snapshot_tree(root) == before
 
 
+@pytest.mark.parametrize("tag", [pytest.param("v0.15.0", id="last"), pytest.param("v0.13.0", id="older")])
+def test_save_settings_when_mdmark_tag_unsupported(
+    make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, tag: str
+) -> None:
+    """受け付けるタグより前の mdmark のバージョンに変える設定は記載しない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = store.load_workspace(root)
+    before = snapshot_tree(root)
+    settings: dict[str, object] = {**workspace.settings, "mdmark": {"version": tag}}
+    # 実行・検証
+    with pytest.raises(SchemaMismatchError) as raised:
+        settings_update.save_settings(workspace, store.as_settings(settings))
+    assert any(
+        line.startswith("config.yaml: mdmark.version: ") and "v0.15.0 より後のタグか latest" in line
+        for line in raised.value.lines
+    )
+    assert snapshot_tree(root) == before
+
+
+def test_save_settings_when_unsupported_tag_kept(make_workspace: MakeWorkspace) -> None:
+    """`mdmark.version` を変えない書き込みは、残った受け付けないタグを拒まない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    config_path = root / RECORD_DIR / "config.yaml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    config["mdmark"] = {"version": "v0.15.0"}
+    config_path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    workspace = store.load_workspace(root)
+    settings: dict[str, object] = {**workspace.settings, "summary": "新しい題名"}
+    # 実行
+    files = settings_update.save_settings(workspace, store.as_settings(settings))
+    # 検証
+    assert files == [".mindstella/config.yaml"]
+    written = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    assert written["summary"] == "新しい題名"
+    assert written["mdmark"] == {"version": "v0.15.0"}
+
+
 def test_save_settings_when_replace_fails(
     make_workspace: MakeWorkspace,
     snapshot_tree: SnapshotTree,

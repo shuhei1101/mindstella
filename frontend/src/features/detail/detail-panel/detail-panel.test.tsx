@@ -46,6 +46,22 @@ describe("DetailPanel", () => {
     expect(panel).toHaveTextContent("D-2の題");
   });
 
+  // タイトルが空の項目は見出しに ID を出す（正常系）
+  test.each([
+    { name: "empty", title: "", expected: "D-1" },
+    { name: "blank", title: "  ", expected: "D-1" },
+    { name: "titled", title: "決め方", expected: "決め方" },
+  ])("detail_panel_when_title_empty ($name)", async ({ title, expected }) => {
+    // 準備
+    stubRecords({ decisions: [{ ...decision, title }], bodies: { "docs/D-1.md": "本文の文" } });
+    // 実行
+    renderRoute("/?tab=decisions&id=D-1");
+    // 検証
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    const heading = await within(panel).findByRole("heading", { level: 2 });
+    expect(heading.textContent?.trim()).toBe(expected);
+  });
+
   // 本文の差分（正常系）
   test("detail_panel_when_diff", async () => {
     // 準備

@@ -638,7 +638,7 @@ functions:
       - case: 正常
         condition: 本物の `PREVIEW_DIR` の `libraries.json` と `VENDOR_LIBRARIES`
         exception: '-'
-        expected: '`MDMARK_PACKAGE` の後に `load_libraries` の `package` を並べたものが、`VENDOR_LIBRARIES` の `package` の並びと一致する。各 `VendorLibrary` が `license_path` と `license_file` のちょうど一方を持ち、`license_file`・`bundled_license_file` が `None` 以外のものはファイルがある'
+        expected: '`MDMARK_PACKAGE` の後に `load_libraries` の `package` と `load_syntax_library` の `package` を並べたものが、`VENDOR_LIBRARIES` の `package` の並びと一致する。各 `VendorLibrary` が `license_path` と `license_file` のちょうど一方を持ち、`license_file`・`bundled_license_file` が `None` 以外のものはファイルがある'
         mock: なし
         name: test_libraries_match_vendor_libraries
         summary: 本物の一覧と VENDOR_LIBRARIES が 1 対 1 で結べる
@@ -727,6 +727,12 @@ functions:
         condition: '`parametrize`: `syntax_languages=["python"]` / `[]`。`fetch` は各 URL の固定の中身を返却し、`libraries.json` の highlight.js の行の integrity をその中身の値にしたプレビューのフォルダ'
         mock: '`fetch`（取った URL を記録する）'
         expected: 前者は最初の `<script` より前に `<script type="importmap">` が 1 つあり、`imports` のキーが `./highlightjs/core.min.js`・`./highlightjs/languages/python.min.js` の 2 つで値が `data:text/javascript;base64,` で始まり、ライセンスの表示に `highlight.js` がある。後者は import map が無く、highlight.js の URL を取っていない
+      - name: test_assemble_export_html_when_syntax_order
+        case: 正常
+        summary: import map を最初の <script より前に 1 つのみ差し込み、python の本体と言語定義のみを割り当てる
+        condition: '`syntax_languages=["python"]`。準備は `test_assemble_export_html_when_syntax` と同じ'
+        mock: '`fetch`'
+        expected: '`<script type="importmap">` が 1 つで、位置が最初の `<script` と同じ。`imports` のキーが `./highlightjs/core.min.js`・`./highlightjs/languages/python.min.js` の 2 つで、値が全て `data:text/javascript;base64,` で始まる'
   - name: fetch_url
     title: URL の中身を取る
     kind: 関数

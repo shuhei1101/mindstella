@@ -1032,6 +1032,158 @@ def test_serve_registered_when_reload_fails(
     assert len(_events(caplog, logging.WARNING, "mindstella.startup.source_reload_failed")) == 1
 
 
+def test_serve_registered_when_reload_fails_reason(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    make_workspace: MakeWorkspace,
+) -> None:
+    """配信元の再読み込みの失敗の記録が理由を持つ（正常系）。"""
+    # 準備
+    first = make_workspace(name="first")
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(first)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(first))
+    monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: None))
+    monkeypatch.setattr(startup, "migrate_registered", ignoring_args(lambda: ["glossary.yaml"]))
+
+    def _reload_conflicts(port: int) -> None:
+        """バージョンの食い違いを送出する。"""
+        raise ProjectIndexError(409, "バージョンが古い")
+
+    monkeypatch.setattr(project_index, "reload_sources", _reload_conflicts)
+    previews = _served_registry()
+    ctx = _gated_context(state_root, previews=previews)
+    caplog.set_level(logging.INFO)
+    # 実行
+    try:
+        startup.serve_registered(ctx)
+    finally:
+        previews.stop_all()
+    # 検証
+    messages = [r.getMessage() for r in _events(caplog, logging.WARNING, "mindstella.startup.source_reload_failed")]
+    assert len(messages) == 1
+    assert "409" in messages[0]
+    assert "バージョンが古い" in messages[0]
+
+
+class _SlowMigration:
+    """slow のフォルダでは合図が立つまで戻らず、ほかのフォルダはすぐ空の並びを返却する移し替えの代わり。"""
+
+    def __init__(self, slow: Path) -> None:
+        self.slow = slow
+        self.release = threading.Event()
+
+    def __call__(self, ctx: object, workspace_id: str, root: Path) -> list[str]:
+        if root == self.slow:
+            self.release.wait(timeout=30)
+        return []
+
+
+def _wait_served(previews: serve.PreviewRegistry, folder: Path) -> str | None:
+    """folder が配られるまで最大 10 秒待ち、配信の URL を返却する（配られなければ None）。"""
+    deadline = threading.Event()
+    for _ in range(200):
+        url = previews.url_of(folder)
+        if url is not None:
+            return url
+        deadline.wait(0.05)
+    return None
+
+
+def test_serve_registered_when_one_slow(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, make_workspace: MakeWorkspace
+) -> None:
+    """1 つのワークスペースの移し替えが終わるのを待たずにほかを配り始める（正常系）。"""
+    # 準備
+    first = make_workspace(name="first")
+    second = make_workspace(name="second")
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(first), workspace_id_of(second)])
+    monkeypatch.setattr(project_index, "get_settings", _sources_of(first, second))
+    monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: None))
+    migration = _SlowMigration(first)
+    monkeypatch.setattr(startup, "migrate_registered", fake_like(startup.migrate_registered)(migration))
+    previews = _served_registry()
+    ctx = _gated_context(state_root, previews=previews)
+    results: list[int | None] = []
+    worker = threading.Thread(target=lambda: results.append(startup.serve_registered(ctx)))
+    # 実行
+    try:
+        worker.start()
+        second_url = _wait_served(previews, second)
+        first_url_before = previews.url_of(first)
+        migration.release.set()
+        worker.join(timeout=30)
+        first_url_after = previews.url_of(first)
+    finally:
+        migration.release.set()
+        previews.stop_all()
+    # 検証
+    assert second_url is not None
+    assert first_url_before is None
+    assert results == [2]
+    assert first_url_after is not None
+
+
+def _folder_with(root: Path, names: list[str]) -> Path:
+    """記録のフォルダに names の配信の設定のファイルを配置したフォルダを作って返却する。"""
+    records = root / ".mindstella"
+    records.mkdir(parents=True)
+    for name in names:
+        (records / name).write_text("version: \"3\"\n", encoding="utf-8")
+    return root
+
+
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        pytest.param(["project-index.yaml"], 1, id="renamed"),
+        pytest.param(["dev-docs.yaml"], 0, id="not_renamed"),
+        pytest.param(["project-index.yaml", "dev-docs.yaml"], 0, id="both"),
+        pytest.param([], 0, id="neither"),
+    ],
+)
+def test_retarget_legacy_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, names: list[str], expected: int
+) -> None:
+    """改名済みのフォルダの行のみを付け替える（正常系）。"""
+    # 準備
+    root = _folder_with(tmp_path / "ws", names)
+    calls: list[tuple[int, str, dict[str, object]]] = []
+
+    def _record(port: int, source_id: str, changes: dict[str, object]) -> None:
+        """呼ばれた引数を記録する。"""
+        calls.append((port, source_id, changes))
+
+    monkeypatch.setattr(project_index, "patch_source", _record)
+    ctx = FakeContext(state_root=tmp_path / "state", pi_port=7)
+    # 実行
+    startup._retarget_legacy_source(ctx, WORKSPACE_A, root)  # pyright: ignore[reportPrivateUsage]
+    # 検証
+    assert calls == [(7, WORKSPACE_A, {"config": str(root / ".mindstella" / "project-index.yaml")})][:expected]
+
+
+def test_retarget_legacy_source_when_patch_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """付け替えに失敗しても例外を送出せずに記録する（異常系）。"""
+    # 準備
+    root = _folder_with(tmp_path / "ws", ["project-index.yaml"])
+
+    def _fails(port: int, source_id: str, changes: dict[str, object]) -> None:
+        """付け替えの失敗を送出する。"""
+        raise ProjectIndexError(502, "つながりません")
+
+    monkeypatch.setattr(project_index, "patch_source", _fails)
+    ctx = FakeContext(state_root=tmp_path / "state", pi_port=7)
+    caplog.set_level(logging.INFO)
+    # 実行
+    startup._retarget_legacy_source(ctx, WORKSPACE_A, root)  # pyright: ignore[reportPrivateUsage]
+    # 検証
+    assert len(_events(caplog, logging.WARNING, "mindstella.startup.source_retarget_failed")) == 1
+
+
 def _raise_unexpected(*_args: object, **_kwargs: object) -> list[str]:
     """想定していない例外を送出する。"""
     raise RuntimeError("想定していない失敗")

@@ -313,6 +313,25 @@ def test_create_workspace_moved(
     assert [row["id"] for row in fake_pi.added] == [workspace_id, workspaces.AGENT_FLOWS_SOURCE]
 
 
+def test_create_workspace_legacy_config_retargeted(
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
+) -> None:
+    """配信元の行が同じフォルダの改名前の設定を指せば、409 にせずに行を今の設定へ付け替える（正常系）。"""
+    # 準備
+    folder = allowed / "家計簿"
+    _status, created = workspaces.create_workspace(_request(folder), ctx)
+    workspace_id = as_str(created["id"])
+    resolved = folder.resolve()
+    fake_pi.rows[workspace_id]["config"] = f"{resolved}/.mindstella/dev-docs.yaml"
+    added_before = list(fake_pi.added)
+    # 実行
+    status, body = workspaces.create_workspace(_request(folder), ctx)
+    # 検証
+    assert (status, body["id"], body["result"]) == (200, workspace_id, "opened")
+    assert fake_pi.patched == [(workspace_id, _moved_changes(resolved))]
+    assert fake_pi.added == added_before
+
+
 def test_create_workspace_moved_closed(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:

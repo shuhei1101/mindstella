@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import backup
@@ -50,7 +52,8 @@ def test_take_backup_when_not_git(
     # 検証
     assert result.kind == "copy"
     assert Path(result.ref) == root.parent / "workspace.before-v0.3.0"
-    assert snapshot_tree(Path(result.ref)) == snapshot_tree(root)
+    assert snapshot_tree(Path(result.ref) / RECORD_DIR) == snapshot_tree(root / RECORD_DIR)
+    assert snapshot_tree(Path(result.ref) / "docs") == snapshot_tree(root / "docs")
 
 
 def test_take_backup_when_git(git_workspace: Path) -> None:
@@ -102,12 +105,12 @@ def test_restore_backup_when_copy(
     before = snapshot_tree(root)
     taken = backup.take_backup(root, TARGET_VERSION)
     (root / RECORD_DIR / "docs.yaml").write_text("items: []\n", encoding="utf-8")
-    (root / "new.yaml").write_text("items: []\n", encoding="utf-8")
+    (root / RECORD_DIR / "new.yaml").write_text("items: []\n", encoding="utf-8")
     # 実行
     backup.restore_backup(root, taken)
     # 検証
     assert snapshot_tree(root) == before
-    assert not (root / "new.yaml").exists()
+    assert not (root / RECORD_DIR / "new.yaml").exists()
 
 
 def test_restore_backup_when_git(git_workspace: Path, snapshot_tree: SnapshotTree) -> None:
@@ -122,3 +125,121 @@ def test_restore_backup_when_git(git_workspace: Path, snapshot_tree: SnapshotTre
     # 検証
     assert snapshot_tree(git_workspace) == before
     assert not (git_workspace / "new.yaml").exists()
+
+
+def _place_outside_records(root: Path) -> None:
+    """直下の files/ と、記録でないフォルダ poc/（10 個のファイル）を配置する。"""
+    (root / "files").mkdir(exist_ok=True)
+    (root / "files" / "clip.mp4").write_bytes(b"\x00\x01")
+    (root / "poc").mkdir()
+    for number in range(10):
+        (root / "poc" / f"note-{number}.txt").write_text(f"メモ {number}\n", encoding="utf-8")
+
+
+def test_take_backup_when_not_git_limited(
+    make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """複製のコピーは手順が書き換える範囲のみを持つ（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"))
+    _place_outside_records(root)
+    # 実行
+    result = backup.take_backup(root, TARGET_VERSION)
+    # 検証
+    copied = Path(result.ref)
+    assert (copied / RECORD_DIR).is_dir()
+    assert (copied / "docs").is_dir()
+    assert not (copied / "files").exists()
+    assert not (copied / "poc").exists()
+    assert result.absent == ()
+
+
+def _restore_after_record_change(root: Path, snapshot_tree: SnapshotTree) -> tuple[backup.Backup, dict[str, bytes]]:
+    """files/・poc/ を配置して複製を取り、.mindstella/decisions.yaml を書き換える。複製の時点の記録の中身も返却する。"""
+    _place_outside_records(root)
+    records = snapshot_tree(root / RECORD_DIR)
+    taken = backup.take_backup(root, TARGET_VERSION)
+    (root / RECORD_DIR / "decisions.yaml").write_text("items: []\n", encoding="utf-8")
+    return taken, records
+
+
+def _restore_after_files_moved(root: Path, snapshot_tree: SnapshotTree) -> tuple[backup.Backup, dict[str, bytes]]:
+    """.mindstella/files/ を持ち直下の files/ を持たない状態で複製を取り、.mindstella/files/ を直下へ移す。"""
+    (root / RECORD_DIR / "files").mkdir()
+    (root / RECORD_DIR / "files" / "clip.mp4").write_bytes(b"\x00\x01")
+    records = snapshot_tree(root / RECORD_DIR)
+    taken = backup.take_backup(root, TARGET_VERSION)
+    (root / RECORD_DIR / "files").rename(root / "files")
+    return taken, records
+
+
+# 複製を取って記録を書き換える準備（複製と、複製の時点の記録の中身を返却する）
+type PrepareRestore = Callable[[Path, SnapshotTree], tuple[backup.Backup, dict[str, bytes]]]
+
+
+@pytest.mark.parametrize(
+    ("prepare", "kept", "files_after"),
+    [
+        pytest.param(_restore_after_record_change, ["files", "poc"], True, id="record_changed"),
+        pytest.param(_restore_after_files_moved, [], False, id="files_moved_by_step"),
+    ],
+)
+def test_restore_backup_when_copy_limited(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+    prepare: PrepareRestore,
+    kept: list[str],
+    files_after: bool,
+) -> None:
+    """複製から戻す際に範囲の外を削除せず、手順が作った直下の files/ を削除する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"))
+    taken, records = prepare(root, snapshot_tree)
+    outside_before = {name: snapshot_tree(root / name) for name in kept}
+    # 実行
+    backup.restore_backup(root, taken)
+    # 検証
+    assert snapshot_tree(root / RECORD_DIR) == records
+    assert {name: snapshot_tree(root / name) for name in kept} == outside_before
+    assert (root / "files").exists() is files_after
+
+
+def _take_many(root: Path, results: list[backup.Backup], lock: threading.Lock) -> None:
+    """ファイルを書き換えてはコピーを取る処理を 20 回繰り返し、取ったコピーを results に追加する。"""
+    for number in range(20):
+        (root / RECORD_DIR / "note.txt").write_text(f"{number}\n", encoding="utf-8")
+        taken = backup.take_backup(root, TARGET_VERSION)
+        with lock:
+            results.append(taken)
+
+
+def _run_parallel(roots: list[Path]) -> list[backup.Backup]:
+    """ワークスペースごとのスレッドで `_take_many` を並行して動かし、全てのコピーを返却する。"""
+    results: list[backup.Backup] = []
+    lock = threading.Lock()
+    threads = [threading.Thread(target=_take_many, args=(root, results, lock)) for root in roots]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return results
+
+
+def test_take_backup_when_same_repository_parallel(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """同じリポジトリの 2 つのワークスペースのコピーを並行で取っても、どちらも git のコミットになる（正常系）。"""
+    # 準備
+    first = make_workspace(make_item("A-1"), name="repo/a")
+    second = make_workspace(make_item("A-1"), name="repo/b")
+    repo = tmp_path / "repo"
+    init_git_repo(repo)
+    # 実行
+    results = _run_parallel([first, second])
+    # 検証
+    assert len(results) == 40
+    assert {taken.kind for taken in results} == {"git"}
+    assert not list(repo.glob("*.before-*"))
+    assert run_git(repo, "diff", "--cached", "--name-only").strip() == ""
+
