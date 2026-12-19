@@ -102,35 +102,45 @@ docs:
   - page: docs/module/MOD-591-1.py.yaml
     new: false
     change: DEVELOP_BUILD_VERSION と source_ref を公開された develop ビルドのバージョン形式に合わせ、受け付けないタグの扱いを加える（#902・#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/module/MOD-489-152.py.yaml
     new: false
     change: 配る書き出しに highlight.js と言語の定義を埋め込み、ライセンスの行を加える（#895）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/module/MOD-489-58.ts.yaml
     new: false
-    change: 配る書き出しで highlight.js を中に持つ配布ファイルから読み込む場合の処理を加える（#895）
-    status: todo
+    change: '`mount` の `config.syntax.url` に指定する色分けのライブラリの読み込み先（配る書き出しは `./highlightjs/`）を加える（#895）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/module/MOD-489-102.ts.yaml
     new: false
-    change: '#903 で決めた受け付けるタグの範囲に合わせて mount の呼び出しを修正する（#903）'
-    status: todo
+    change: '`mount` の `config.syntax.url` に『libraries』の `syntaxUrl()` を指定する（呼び出しの形は #903 の決定で変えない。#895・#903）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/module/MOD-489-30.tsx.yaml
     new: false
     change: 関係する項目の省略した文字に全文を表示する手段を加える（#911）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/module/MOD-605-1.py.yaml
     new: false
     change: _serve_registered の移し替えと配り始めをワークスペースごとに並行させ、改名前の `dev-docs.yaml` を指す行を付け替え、source_reload_failed の理由を出す（#891・#908）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/module/MOD-489-180.py.yaml
     new: false
     change: git の外のワークスペースのコピーの範囲を移し替えが書き換えるファイルに限る（#891）
-    status: todo
-  - page: docs/module/MOD-531-2.py.yaml
-    new: false
-    change: 配信元の行が同じフォルダの改名前の `dev-docs.yaml` を指す場合に、重なりを確認せずに config を付け替える（#908）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 設定 mdmark.version が受け付けるタグの範囲を修正する（#903）
@@ -142,7 +152,9 @@ docs:
   - page: docs/module/MOD-916-1.py.yaml
     new: true
     change: 開発中のバージョン（v0.14.0）の移し替えに加える、`v0.15.0` 以前の mdmark のタグを `latest` へ戻す変換のモジュール構成を新規作成する（#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
   - page: docs/interface/IF-489-18.yaml
     new: false
     change: mdmark の ref の解決で、`v0.15.0` 以前のタグを `latest` と同じく扱い、develop ビルドのバージョンの例を公開された形式に合わせる（#902・#903）
@@ -155,6 +167,36 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-19T01:50:12.333816+00:00'
+  - page: docs/module/MOD-489-166.py.yaml
+    new: false
+    change: '`mdmark.version` を `v0.15.0` 以前のタグに変える設定を拒否する（#903）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
+  - page: docs/module/MOD-489-179.py.yaml
+    new: false
+    change: '`config.yaml: {キー}: {値}` の報告の行を `not_carried` にする（#903）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
+  - page: docs/module/MOD-531-3.py.yaml
+    new: false
+    change: 配信元の行が同じフォルダの改名前の `dev-docs.yaml` を指す場合に、重なりを確認せずに付け替える（#908）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
+  - page: docs/module/MOD-489-32.tsx.yaml
+    new: false
+    change: タイトルが空か空白のみの項目の見出しに ID を出す（#911）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
+  - page: docs/module/MOD-489-164.yaml
+    new: false
+    change: v0.14.0 の手順 12 の並べ方を記載する（#903）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T02:11:50.577503+00:00'
 scope_out:
   - item: mdmark 側で mdmark#938 を含むタグを打つこと
     reason: mdmark のリポジトリのリリースの作業で、このリポジトリの変更では行えない。#903 は受け付けるタグの範囲をこのリポジトリで決めて対応する
