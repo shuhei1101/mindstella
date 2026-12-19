@@ -440,7 +440,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
               {keys?.has("title") === true ? <KeyValue name="title" value={item.title} keys={keys} /> : (
                 <span>
                   {/* タイトルが空の項目は、空の見出しにせず項目の ID を出す */}
-                  {item.title === "" ? item.id : <RecordText text={item.title} mode="link" lookup={record.lookup} onOpen={record.onOpen} />}
+                  {item.title.trim() === "" ? item.id : <RecordText text={item.title} mode="link" lookup={record.lookup} onOpen={record.onOpen} />}
                 </span>
               )}
               {diff?.kind === "new" ? <DiffMark kind="new" labeled /> : null}

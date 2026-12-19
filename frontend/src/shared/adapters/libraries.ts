@@ -45,12 +45,15 @@ type ScriptLibraryName = "marked" | "mermaid" | "jsdiff";
 /** libraries.json の package と、画面が引くライブラリの名前の対応 */
 const PACKAGE_NAMES = { marked: "marked", mermaid: "mermaid", diff: "jsdiff" } as const satisfies Record<string, ScriptLibraryName>;
 
-/** libraries.json の 1 行 */
-type LibraryRow = { package: string; url: string; integrity: string; global: string };
+/** libraries.json の 1 行（global を持つ行は script 要素で読み込むライブラリ、files を持つ行は mdmark が読み込む色分けのライブラリ） */
+type LibraryRow = { package: string; url: string; integrity?: string; global?: string; files?: Record<string, string> };
 
-/** script 要素で読み込むライブラリの URL・integrity と、読み込めたときに配置されるグローバルの名前（プラグインの libraries.json を名前で引ける構造にしたもの） */
+/** script 要素で読み込むライブラリの行 */
+type ScriptLibraryRow = LibraryRow & { integrity: string; global: string };
+
+/** script 要素で読み込むライブラリの URL・integrity と、読み込めたときに配置されるグローバルの名前（プラグインの libraries.json の global を持つ行を名前で引ける構造にしたもの） */
 export const LIBRARIES = Object.fromEntries(
-  (libraryRows as LibraryRow[]).map((row) => [PACKAGE_NAMES[row.package as keyof typeof PACKAGE_NAMES], { url: row.url, integrity: row.integrity, global: row.global }]),
+  (libraryRows as LibraryRow[]).filter((row): row is ScriptLibraryRow => row.global !== undefined && row.integrity !== undefined).map((row) => [PACKAGE_NAMES[row.package as keyof typeof PACKAGE_NAMES], { url: row.url, integrity: row.integrity, global: row.global }]),
 ) as Record<ScriptLibraryName, { url: string; integrity: string; global: string }>;
 
 /** ライブラリの名前 */
@@ -95,6 +98,20 @@ const loadScript = (name: ScriptLibraryName): Promise<unknown> =>
 
 /** 配る書き出しが mdmark の本体と部品の中身を持つ要素の ID の頭（部品は `-{部品の名前}` を付ける） */
 const MDMARK_EMBEDDED_ID = "mindmap-mdmark";
+
+/** 配る書き出しで mount の config.syntax.url に指定する相対の URL（HTML の import map がこの下の本体と言語定義を data: の URL に割り当てる） */
+export const SYNTAX_EXPORT_URL = "./highlightjs/";
+
+/** libraries.json の色分けのライブラリのパッケージ */
+const SYNTAX_PACKAGE = "@highlightjs/cdn-assets";
+
+/** mount の config.syntax.url に指定する色分けのライブラリのフォルダの URL（配る書き出しは SYNTAX_EXPORT_URL、サーバーの配信は libraries.json の行の url） */
+export const syntaxUrl = (): string => {
+  if (document.getElementById(MDMARK_EMBEDDED_ID) !== null) return SYNTAX_EXPORT_URL;
+  const row = (libraryRows as LibraryRow[]).find((candidate) => candidate.package === SYNTAX_PACKAGE);
+  if (row === undefined) throw new Error(`libraries.json に ${SYNTAX_PACKAGE} の行がありません`);
+  return row.url;
+};
 
 /** mdmark の部品の名前 */
 const MDMARK_PART_NAMES = ["map", "view", "comments"] as const;
