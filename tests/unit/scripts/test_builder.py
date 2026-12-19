@@ -1153,7 +1153,7 @@ def test_load_syntax_library_when_invalid(tmp_path: Path, omit: str | None) -> N
     if omit is not None:
         _write_syntax_row(tmp_path, _syntax_files(), omit=omit)
     # 実行・検証
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="描画のライブラリの一覧が読めません"):
         builder.load_syntax_library(preview_dir=tmp_path)
 
 
