@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 FAKE_HOST = "127.0.0.1"
 
 # 偽の npm registry が mdmark の dist-tags.develop に返却する完全なバージョン
-FAKE_DEVELOP_VERSION = "0.15.0-develop.f303255"
+FAKE_DEVELOP_VERSION = "0.15.0-develop.g1bfec6d"
 
 
 @dataclass
