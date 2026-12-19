@@ -10,6 +10,7 @@ python3 docs/pr/916/反映作業/常駐サーバーの再起動/実行.py [--dry
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import urllib.request
@@ -28,6 +29,9 @@ PLUGIN_ID = "mindstella@mindstella"
 
 # 修正を取り込んだコードだけが持つファイル（プラグインのフォルダからの相対パス）
 FIXED_MARKER = "skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py"
+
+# 起動し直す前に動いていたプラグインのフォルダを退避するファイル（切り戻しが参照する。Git 管理外の状態のフォルダ）
+BACKUP_FILE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "mindstella" / "reflection" / "pr916-常駐サーバーの再起動.json"
 
 # 起動し直すコマンドを打ち切る秒数（起動の確認の上限 10 秒と systemd の停止・起動を含む）
 RESTART_TIMEOUT_SEC = 120
@@ -84,7 +88,12 @@ def main() -> int:
         print(f"実行するコマンド: {installed / 'bin' / 'mindstella'} server restart")
         print("常駐サーバーの再起動: changed")
         return 0
-    # 適用
+    # 適用（退避 → 起動し直し）
+    if not (running / "bin" / "mindstella").is_file():
+        return _fail("退避", f"動いているプラグインのフォルダ {running} に bin/mindstella が無く、切り戻しで起動できません")
+    BACKUP_FILE.parent.mkdir(parents=True, exist_ok=True)
+    BACKUP_FILE.write_text(json.dumps({"plugin_root": str(running)}, ensure_ascii=False), encoding="utf-8")
+    print(f"退避: changed（{BACKUP_FILE}）")
     command = [str(installed / "bin" / "mindstella"), "server", "restart"]
     restarted = subprocess.run(
         command, capture_output=True, text=True, check=False, timeout=RESTART_TIMEOUT_SEC
