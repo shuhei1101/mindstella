@@ -218,3 +218,9 @@ scope_out:
   - item: backup.py の BACKUP_COMMIT_MESSAGE が「前の写し」で、モジュール構成『backup.py』の値「前のコピー」と食い違う
     reason: develop の時点からの食い違いで、この作業 PR はコミットのメッセージを変えない（#915 の束の要件に含まれない）
     plan: to_file
+  - item: tests/integration/server/test_create_workspace.py の test_error_when_host_not_local が、403 の本文を参照する前に接続を切られて ConnectionResetError でときどき失敗する
+    reason: develop（1d5b5b08）でも 6 回中 1 回失敗し、この作業 PR は外部からの Host の判定とそのテストを変えない（#915 の束の要件に含まれない）
+    plan: to_file
+  - item: TL-4 の並列（-n 4）の全件実行で、test_spa_detail_panel_screen.py の test_html_body_action（新規ページを開く待ちが 30 秒で時間切れ）と test_term_tip_stories.py の test_many（位置が 446 で 443±2 と食い違う）が 3 回中 1 回失敗する
+    reason: どちらもこの作業 PR で変えていない画面とテストで、個別実行では 3 回とも pass する。#912 の要望は test_side_toc・test_term_touch_action の 2 つに限る
+    plan: to_file
