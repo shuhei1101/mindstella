@@ -96,7 +96,9 @@ docs:
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: 関係する項目の省略した文字を全文で参照する手段と、タイトルが空の項目の見出しの扱いを決める（#911）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:57:09.800782+00:00'
   - page: docs/module/MOD-591-1.py.yaml
     new: false
     change: DEVELOP_BUILD_VERSION と source_ref を公開された develop ビルドのバージョン形式に合わせ、受け付けないタグの扱いを加える（#902・#903）
