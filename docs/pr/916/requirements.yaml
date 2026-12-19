@@ -215,3 +215,6 @@ scope_out:
   - item: 詳細パネルの案のカードの中の省略した文字（LongText・Many・OverLimit のストーリーで clipped-text-without-full-text が出る `section > div > div > div > span > span`）
     reason: この作業 PR で変えていない要素で、#911 の終了の条件（関係する項目の省略・空の見出し）に含まれない（reviewer も妥当と判断）
     plan: to_file
+  - item: backup.py の BACKUP_COMMIT_MESSAGE が「前の写し」で、モジュール構成『backup.py』の値「前のコピー」と食い違う
+    reason: develop の時点からの食い違いで、この作業 PR はコミットのメッセージを変えない（#915 の束の要件に含まれない）
+    plan: to_file
