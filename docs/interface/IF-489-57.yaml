@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取る。mdmark の `mdmark_ref` の解決と配布物は、`sitecustomize` で npm registry と jsDelivr の基点を向けた偽のサーバーから取る）
       - name: make_workspace
-        description: 7 つの種類を 1 件ずつ持ち、資料 A-1 の本文に `</script>` を含むワークスペース
+        description: 7 つの種類を 1 件ずつ持ち、資料 A-1 の本文に `</script>` と言語 `python` のコードブロックを含むワークスペース
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの `配る.html`（まだ無い）
     flow: |-
@@ -25,8 +25,8 @@ flows:
         クライアント->>IF: export workspace out
         IF-->>WS: 全ての YAML と docs/ を読む
         IF->>IF: スキーマと突き合わせる
-        IF-->>CDN: 描画のライブラリと mdmark の配布ファイルとライセンスの本文を取る
-        IF->>IF: mdmark 以外の配布ファイルを integrity と突き合わせ、書き出し用のビルドに描画のライブラリ・ライセンスの表示・データを入れる
+        IF-->>CDN: 描画のライブラリと mdmark の配布ファイルと highlight.js の本体・python の言語定義とライセンスの本文を取る
+        IF->>IF: mdmark 以外の配布ファイルを integrity と突き合わせ、書き出し用のビルドに import map・描画のライブラリ・ライセンスの表示・データを入れる
         IF->>OUT: HTML を書く
         IF-->>クライアント: JSON（path）
       ```
@@ -34,10 +34,11 @@ flows:
       - ツールのエラーにならない
       - '`path` が `配る.html` の絶対パス'
       - '`配る.html` の `mindmap-data` の中身を JSON として読むと、`settings` と 7 つの種類の項目が YAML と同じで、`bodies` に `A-1.mark.md` の本文、`changes` に書き換えのまとまりがある'
-      - '`配る.html` の `script`・`link`・`img` に `data:` 以外を指す `src`・`href` を持つものが無く（ファビコンの `link` は `data:image/svg+xml` を指す）、import map も無い'
-      - '`配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示の要素の 9 つを追加した数（本文の `</script>` で要素が閉じていない）'
+      - '`配る.html` の `script`・`link`・`img` に `data:` 以外を指す `src`・`href` を持つものが無く（ファビコンの `link` は `data:image/svg+xml` を指す）、import map の `imports` が `./highlightjs/core.min.js` と `./highlightjs/languages/python.min.js` の 2 つのみを `data:text/javascript` で始まる URL に割り当てる'
+      - '`配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・import map・記録・ライセンスの表示の要素の 10 個を追加した数（本文の `</script>` で要素が閉じていない）'
       - '`mindmap-mdmark` と部品（`mindmap-mdmark-map`・`mindmap-mdmark-view`・`mindmap-mdmark-comments`）の要素が中身を持つ'
-      - '`mindmap-licenses` の中身に、mdmark・marked・mermaid・jsdiff のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前があり、mdmark の `THIRD_PARTY_LICENSES.txt` の本文がある。React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文もある'
+      - '`mindmap-licenses` の中身に、mdmark・marked・mermaid・jsdiff・highlight.js のそれぞれの名前・バージョン・著作権の表示・ライセンスの名前があり、mdmark の `THIRD_PARTY_LICENSES.txt` の本文がある。React の画面が中に束ねたライブラリごとの名前・バージョン・ライセンスの本文もある'
+      - '`mindmap-licenses` の mdmark の入手先（Source）が、`mdmark_ref`（偽の npm registry の `dist-tags.develop` の `0.15.0-develop.g1bfec6d`）から `g` を除いた短縮 SHA の GitHub の tree（`tree/1bfec6d`）を指す'
     test: test_normal
   - name: 異常系（out の末尾が .html でない・引数の誤り）
     summary: 書き出す先の末尾が .html でないと、何も書かずに終わる
@@ -190,6 +191,7 @@ flows:
       - ツールのエラーにならない
       - '`配る.html` の `mindmap-data` の中身を JSON として読むと、`bodies` の `A-1.html` が本文のファイルと同じで、`marked_bodies` の `A-1.html` が『記録の取得』と同じ'
       - '`配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示の要素の 9 つを追加した数（本文の `</script>` で要素が閉じていない）'
+      - '`配る.html` に import map が無い（色分けの対象のコードブロックが無い）'
     test: test_normal_when_html_body
   - name: 正常系（動画・音声・画像を埋め込んだ資料）
     summary: 画像は埋め込みの記録に `data:` URL で入れ、動画・音声は out の隣の `{名前}_files/` へコピーする
@@ -300,7 +302,7 @@ response:
     description: 『記録の取得』のレスポンスと同じ構造で、`<script type="application/json" id="mindmap-data">` の中身に入る
   - name: ライセンスの表示
     type: str
-    description: '`<script type="text/plain" id="mindmap-licenses">` の中身。中に持つライブラリごとに、名前・バージョン・著作権の表示・ライセンスの名前と本文を並べる。mermaid は、配布ファイルが中に束ねた依存ごとの名前・バージョンとライセンスの本文も続ける。mdmark は、`preview/licenses/mdmark-LICENSE.txt` の MIT の本文の後に、配布物の `dist/THIRD_PARTY_LICENSES.txt`（中に束ねた依存ごとのライセンスの本文）を続ける。React の画面が中に束ねたライブラリは、書き出し用のビルドの時に作るライセンスの一覧（プラグインの `preview/licenses/`）の名前・バージョン・ライセンスの本文を続ける。画面には出さない'
+    description: '`<script type="text/plain" id="mindmap-licenses">` の中身。中に持つライブラリごとに、名前・バージョン・著作権の表示・ライセンスの名前と本文を並べる。mermaid は、配布ファイルが中に束ねた依存ごとの名前・バージョンとライセンスの本文も続ける。mdmark は、`preview/licenses/mdmark-LICENSE.txt` の MIT の本文の後に、配布物の `dist/THIRD_PARTY_LICENSES.txt`（中に束ねた依存ごとのライセンスの本文）を続ける。highlight.js は、本体のライセンス（BSD-3-Clause）の本文を続ける。mdmark の入手先（Source）は、`mdmark_ref` がタグのバージョンなら `v{X.Y.Z}`、develop ビルドのバージョン（`{X.Y.Z}-develop.g{短縮 SHA}`）なら `g` を除いた短縮 SHA の GitHub の tree を指す。React の画面が中に束ねたライブラリは、書き出し用のビルドの時に作るライセンスの一覧（プラグインの `preview/licenses/`）の名前・バージョン・ライセンスの本文を続ける。画面には出さない'
   - name: 埋め込みのデータ.include_texts
     type: dict[str, str]
     description: 取り込み先のワークスペースの直下からのパス → 本文（制約「取り込み先」）。取り込み先が無ければ `{}`
@@ -334,15 +336,15 @@ constraints:
   - item: エラーの返却方法
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 書き出し用のビルド
-    constraint: React の画面を JS・CSS を中に持つ 1 枚の HTML にした書き出し用のビルドの出力（プラグインの `preview/export/index.html`。React の画面のソースを変えたときにビルドして commit する）を元にする。元の HTML の Google Fonts の `<link>` を外し、最後の `</body>` の前に、mdmark の CSS（`<style id="mindmap-mdmark-css">`）・JavaScript（`<script type="text/plain" id="mindmap-mdmark">`）・部品（`map.js`・`view.js`・`comments.js` を `<script type="text/plain" id="mindmap-mdmark-{部品}">`）と、marked・mermaid・jsdiff の配布ファイルを中身に持つ `<script>`、記録（`<script type="application/json" id="mindmap-data">`）、ライセンスの表示を差し込む。mdmark は『プレビューの配信』の制約「mdmark の ref の解決」の ref の配布ファイルを jsDelivr の npm（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`）から取る。画面がこれらを読む振る舞いは『プレビューを開く』の制約「配る書き出しで開く」。元の HTML に `</body>` が無いときは同梱の誤りとしてエラーにする
+    constraint: React の画面を JS・CSS を中に持つ 1 枚の HTML にした書き出し用のビルドの出力（プラグインの `preview/export/index.html`。React の画面のソースを変えたときにビルドして commit する）を元にする。元の HTML の Google Fonts の `<link>` を外し、最後の `</body>` の前に、mdmark の CSS（`<style id="mindmap-mdmark-css">`）・JavaScript（`<script type="text/plain" id="mindmap-mdmark">`）・部品（`map.js`・`view.js`・`comments.js` を `<script type="text/plain" id="mindmap-mdmark-{部品}">`）と、marked・mermaid・jsdiff の配布ファイルを中身に持つ `<script>`、記録（`<script type="application/json" id="mindmap-data">`）、ライセンスの表示を差し込む。本文に色分けの対象のコードブロックがある場合は、最初の `<script` より前に import map を差し込む（制約「埋める色分け」）。mdmark は『プレビューの配信』の制約「mdmark の ref の解決」の ref の配布ファイルを jsDelivr の npm（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`）から取る。画面がこれらを読む振る舞いは『プレビューを開く』の制約「配る書き出しで開く」。元の HTML に `</body>` が無いときは同梱の誤りとしてエラーにする
   - item: 埋め込みの安全
     constraint: 埋め込む JSON の `<`・`>`・`&` を、それぞれ JSON の Unicode エスケープ（バックスラッシュに続けて `u003c`・`u003e`・`u0026`）に置き換える。`JSON.parse` で元の文字に戻り、本文に `</script>` があっても要素を閉じさせない。差し込む CSS・JavaScript・ライブラリ・ライセンスの本文が `</style>`・`</script`・`<script` を含むときは、書き出さずにエラーにする（大文字・小文字を区別しない）
   - item: 読み込むファイル
-    constraint: 書き出した HTML は外のファイルも URL も指さない（`script`・`link`・`img` に `src`・`href` を持たない）。文字は端末の文字で描く
+    constraint: 書き出した HTML は外のファイルも URL も指さない（`script`・`link`・`img` に `src`・`href` を持たず、import map は `data:` の URL のみに割り当てる）。文字は端末の文字で描く
   - item: 閲覧のみ
     constraint: 画面は、サーバーが配るものと同じ React の画面のソースから作る。記録を埋め込みのデータから読み、書き込む操作と書き換えの通知の購読を出さない（『プレビューを開く』の制約「配る書き出しで開く」）
   - item: 通信
-    constraint: ツールは、描画のライブラリの配布ファイルの URL（プラグインの `preview/libraries.json` の URL。『プレビューを開く』の制約「描画のライブラリ」と同じ）と、『プレビューの配信』の制約「mdmark の ref の解決」の ref の mdmark の配布ファイル（`dist/index.css`・`dist/index.js`・部品）の URL と、ライブラリのライセンスの本文の URL（同じバージョン。mdmark は `dist/THIRD_PARTY_LICENSES.txt`。mdmark の MIT の本文はプラグインの `preview/licenses/mdmark-LICENSE.txt` から読む）を取るときと、その ref を解決するために npm registry へ問い合わせて jsDelivr に配布物を確かめるときだけ通信する。mdmark 以外の取った配布ファイルは `preview/libraries.json` の `integrity`（sha384）と突き合わせ、合わなければ書き出さない。mdmark は突き合わせない。書き出した HTML は通信しない。ただし、HTML の本文が外の画像・CSS を指すときは、描くときにブラウザがその URL を読みに行き、ネットにつながらない端末では読めないまま描く（ツールは本文の中身を書き換えない）
+    constraint: ツールは、描画のライブラリの配布ファイルの URL（プラグインの `preview/libraries.json` の URL。『プレビューを開く』の制約「描画のライブラリ」と同じ）と、『プレビューの配信』の制約「mdmark の ref の解決」の ref の mdmark の配布ファイル（`dist/index.css`・`dist/index.js`・部品）の URL と、highlight.js の本体と言語定義の URL（`preview/libraries.json` の highlight.js の行。制約「埋める色分け」）と、ライブラリのライセンスの本文の URL（同じバージョン。mdmark は `dist/THIRD_PARTY_LICENSES.txt`。mdmark の MIT の本文はプラグインの `preview/licenses/mdmark-LICENSE.txt` から読む）を取るときと、その ref を解決するために npm registry へ問い合わせて jsDelivr に配布物を確かめるときだけ通信する。mdmark 以外の取った配布ファイルは `preview/libraries.json` の `integrity`（sha384）と突き合わせ、合わなければ書き出さない。mdmark は突き合わせない。書き出した HTML は通信しない。ただし、HTML の本文が外の画像・CSS を指すときは、描くときにブラウザがその URL を読みに行き、ネットにつながらない端末では読めないまま描く（ツールは本文の中身を書き換えない）
   - item: 待ちの上限
     constraint: 1 回の要求で、接続と 1 回の読み取りをそれぞれ 30 秒まで待つ。届かなければ制約「取り直し」に従い、上限まで届かなければ `DownloadFailedError` で終える
     notes: jsDelivr から描画のライブラリの配布ファイル（最大 5.5MB）とライセンスの本文を取る時間の実測は 1 件あたり最大 0.65 秒（2026-10-03、手元の回線。mdmark の JavaScript・CSS・`THIRD_PARTY_LICENSES.txt` は 2026-10-25 に最大 0.05 秒）。待ちは読み取り 1 回ごとに効くので、遅い回線で全体が長くなっても途切れない限り止めない
@@ -358,6 +360,9 @@ constraints:
     constraint: 埋め込みの記録の項目に `file_path`（『記録の取得』の項目のファイルの絶対パス）を含めない
   - item: 取り込み先
     constraint: '本文（`body`）が Markdown の全ての項目の本文の取り込みのマーカー（`<!-- include: {"path": …} -->`）のパスを、マーカーを記載したファイルのフォルダからの相対パスとしてワークスペースの直下からのパスに解決し（解決の方法は『プレビューを開く』の正常系（取り込みのマーカーの取り込み先を描く）と同じ）、取り込み先の本文の中のマーカーも同じく解決して入れ子まで集める。『ワークスペースのテキストの取得』が 200 で返却するファイルの本文を、埋め込みの記録の `include_texts` に入れる。同じパスは 1 回だけ参照する。ワークスペースの外部を指すパスと、『ワークスペースのテキストの取得』が 200 を返却しないファイル（`docs/`・`files/` の外部・テキストでない・大きさの上限を超える・無い）は入れず、エラーにもしない（画面が記載の警告を出す）'
+  - item: 埋める色分け
+    constraint: 本文（`body`）が Markdown の項目の本文と、`include_texts` のうち拡張子が `.md` の本文のコードブロックから、情報文字列の最初の単語（最初の `:` より前。小文字にそろえる）を集め、mdmark の色分けの言語の対応表（mdmark の `src/code-block/code-block.syntax.ts` の `SYNTAX_LANGUAGES` の複製）で highlight.js の言語名に変える。対応表に無い単語は使用しない。言語が 1 つ以上あれば、highlight.js の本体 `core.min.js` と言語ごとの `languages/{言語}.min.js` を `preview/libraries.json` の highlight.js の行の URL から取得し、それぞれを `data:text/javascript;base64,` で始まる URL にする。書き出し用のビルドの最初の `<script` より前に `<script type="importmap">` を差し込み、`imports` で `./highlightjs/core.min.js`・`./highlightjs/languages/{言語}.min.js` をその URL に割り当てる。言語が 0 個なら highlight.js を取得せず、import map を差し込まない。画面は `mount` の `config.syntax.url` に `./highlightjs/` を指定する（『プレビューを開く』の制約「配る書き出しで開く」）
+    notes: '`syntax.url` は本体と言語定義を読み込むフォルダの URL で、1 つの `data:` の URL では表せない。mdmark の VS Code 拡張機能の HTML の書き出し（mdmark のインターフェース定義『HTMLに書き出す』の制約「埋める色分けのライブラリ」）と同じく import map で割り当てる。キーを相対の URL にし、書き出した HTML を移しても開いたページの場所から解決させる。対応表は mdmark の commit `d5105cc9` の時点の複製で、mdmark が言語を追加した場合は再度複製して commit を書き換える。対応表に無い言語は、mdmark が `./highlightjs/` から読み込めずに色分けせずに描く'
 refs:
   - IF-489-51#
   - IF-489-70#

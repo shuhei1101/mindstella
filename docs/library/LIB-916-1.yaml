@@ -1,0 +1,48 @@
+id: LIB-916-1
+title: highlight.js
+kind: CDN の JS
+lead: コードを言語ごとの文法で色分けする JavaScript のライブラリ（npm の `@highlightjs/cdn-assets` は、本体と言語定義を ES モジュールのファイルで配る）。
+purl: pkg:npm/@highlightjs/cdn-assets
+dependency_scope: 必須
+adoption: 採用
+upstream: highlightjs/highlight.js
+used_in:
+  - plugins/mindstella/skills/mindmap/preview/libraries.json
+  - plugins/mindstella/skills/mindmap/scripts/builder.py
+  - frontend/src/shared/adapters/libraries.ts
+verification:
+  state: 未確認
+  detail: 配る書き出しの import map で `data:` の URL に割り当てた本体と言語定義を、mdmark が `file://` で読み込んで色分けすることは、結合テストと E2E で確認する
+version:
+  current: 11.12.0
+  latest: 11.13.0
+  checked_on: '2026-12-19'
+  source: https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/
+  pinning: バージョンを固定し、本体と言語定義のファイルごとの integrity（sha384）を `preview/libraries.json` に持つ。mdmark の設定 `syntax.url` の既定と同じバージョンにする。上げる場合は integrity も書き換える
+license: BSD-3-Clause（商用利用可）。配る書き出しに入れる場合は、バージョン・著作権の表示（Copyright (c) 2006, Ivan Sagalaev）・BSD-3-Clause の本文（パッケージの `LICENSE`）を残す
+official_url: https://highlightjs.org/
+docs_url: https://highlightjs.readthedocs.io/
+install: |-
+  ```text
+  https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/core.min.js
+  https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/languages/{言語}.min.js
+  https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/LICENSE
+  ```
+
+  本体と言語定義は、mdmark が `mount` の `config.syntax.url` のフォルダから `import()` で読み込む。どのファイルもほかのモジュールを import せず、既定の export を持つ
+catalogs:
+  - name: ファイル
+    version: 11.12.0
+    entries:
+      - name: es/core.min.js
+        kind: ES モジュール
+        purpose: 色分けの本体。既定の export が `registerLanguage`・`highlightElement` を持つインスタンス
+      - name: es/languages/{言語}.min.js
+        kind: ES モジュール
+        purpose: 言語ごとの文法の定義。既定の export が言語の定義を返却する関数で、mdmark が本体に登録する
+      - name: LICENSE
+        kind: ファイル
+        purpose: BSD-3-Clause の本文。配る書き出しのライセンスの表示に入れる
+selection:
+  candidates: '配る書き出しが本体と言語定義を取得して import map で割り当てる案と、mdmark へ書き出しが色分けのモジュールを指定する公開関数の追加を依頼する案を比べた（要件 #895）'
+  decision: 取得して import map で割り当てる。mdmark の VS Code 拡張機能の HTML の書き出しも同じ方法で埋めており、mdmark の公開関数を増やさずに、他のリポジトリの公開を待たずに済む

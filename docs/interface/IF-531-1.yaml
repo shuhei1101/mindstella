@@ -113,7 +113,7 @@ constraints:
     constraint: project-index の `GET /settings/sources` が返す `settingsPath` のファイルを読み、最上位の `mindstella.allowed_dirs`（絶対パスの並び）を使う。キーが無いか空なら、どのフォルダも許可しない（403）
     notes: project-index は知らないキーを警告にして読み込みを続ける（shuhei1101/project-index#11）
   - item: 記録が既にあるフォルダ
-    constraint: '`.mindstella/config.yaml` があれば再作成せずに開く。進め方の文書は設定のまま使い、今回の `flow` は使わない（D-283）。追加の MCP・プラグイン・追加のシステムプロンプトは、状態のフォルダに記録が無いときだけ今回の指定を記録する（D-321）。配信元の行が無ければ追加し、`outside_read` が偽（クローズ済み）なら真に戻してクローズ待ちを解く（`reopened`）。`outside_read` を戻すときは、`GET /settings/sources` で `version` を引き、`PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: true` を送信する。409（バージョンが古い）なら 1 回だけ再取得して再送信する。配信元の行の `config` が今回のフォルダの `.mindstella/project-index.yaml` でない（フォルダを移したかコピーした）ときは、行の `config` が指すフォルダに同じ `id` の記録（`.mindstella/config.yaml`）があれば 409（`stage: duplicate`）。無ければ `PATCH /settings/sources/{id}` で `source.config`・`source.scope` を今回のフォルダの値（『配信元の行』と同じ形式）へ変更し、`result` を `opened` にする（`expectedVersion` を添え、409 なら 1 回だけ `version` を再取得して再送信する。それでも通らないときと project-index がそのほかの失敗を返したときは 502（`stage: source`）で、記録と状態のフォルダの記録は削除しない）。その行がクローズ済みなら、同じ依頼で `source.outside_read: true` も送信して `reopened` にする。記録の設定に `id` が無ければフォルダから振った ID を使用し、記録の設定は書き換えない（`id` の記録は v0.13.0 の移し替えが行う）'
+    constraint: '`.mindstella/config.yaml` があれば再作成せずに開く。進め方の文書は設定のまま使い、今回の `flow` は使わない（D-283）。追加の MCP・プラグイン・追加のシステムプロンプトは、状態のフォルダに記録が無いときだけ今回の指定を記録する（D-321）。配信元の行が無ければ追加し、`outside_read` が偽（クローズ済み）なら真に戻してクローズ待ちを解く（`reopened`）。`outside_read` を戻すときは、`GET /settings/sources` で `version` を引き、`PATCH /settings/sources/{id}` に `expectedVersion` と `source.outside_read: true` を送信する。409（バージョンが古い）なら 1 回だけ再取得して再送信する。配信元の行の `config` が今回のフォルダの `.mindstella/project-index.yaml` でない場合は、次のとおり付け替える。行の `config` が今回のフォルダの改名前の `.mindstella/dev-docs.yaml` を指す（v0.14.0 の手順 `rename_source_config` で改名した）場合は、重なりを確認せずに下の `PATCH` で付け替える。それ以外（フォルダを移したかコピーした）の場合は、行の `config` が指すフォルダに同じ `id` の記録（`.mindstella/config.yaml`）があれば 409（`stage: duplicate`）。無ければ `PATCH /settings/sources/{id}` で `source.config`・`source.scope` を今回のフォルダの値（『配信元の行』と同じ形式）へ変更し、`result` を `opened` にする（`expectedVersion` を添え、409 なら 1 回だけ `version` を再取得して再送信する。それでも通らないときと project-index がそのほかの失敗を返したときは 502（`stage: source`）で、記録と状態のフォルダの記録は削除しない）。その行がクローズ済みなら、同じ依頼で `source.outside_read: true` も送信して `reopened` にする。記録の設定に `id` が無ければフォルダから振った ID を使用し、記録の設定は書き換えない（`id` の記録は v0.13.0 の移し替えが行う）'
   - item: 配信元の行
     constraint: 'project-index の `POST /settings/sources` に `{"source": {"id": {ID}, "config": "{フォルダ}/.mindstella/project-index.yaml", "scope": {"read": ["{フォルダ}", "{フォルダ}/**"], "write": ["{フォルダ}", "{フォルダ}/**"]}, "outside_read": true}}` と、`GET /settings/sources` で取得した `version` を `expectedVersion` として送信する。409 のうち `result: exists` でないもの（内容のバージョンの不一致）は、1 回だけ `version` を再取得して再送信する。`scope` はワークスペースのフォルダと、その下の全てのフォルダを作業場所にしたセッションを対象にする。同じ `id` の行がある（409・`result: exists`）ときは、`same` が真なら追加済みとして続け、偽なら 502'
     notes: '本文の構造は project-index の『端末の設定の配信元の 1 行の追加』（IF-32）、`/**` の当たり方はコアコンセプト『scope による権限』'
@@ -649,6 +649,33 @@ flows:
       - '`write_docs` がエラーで、本文が `ValidationFailedError: ` で始まる'
       - '`.mindstella/` の YAML が呼ぶ前と同じ'
     test: test_error_when_real_project_index_rejects
+  - name: 正常系（改名済みのワークスペースの行が改名前の設定を指す）
+    summary: 配信元の行が同じフォルダの改名前の `.mindstella/dev-docs.yaml` を指していれば、409 にせずに行の config・scope を今回のフォルダへ変更する
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock。ただし `GET /settings/sources` は、そのワークスペースの行の `config` をフォルダの `.mindstella/dev-docs.yaml` にして返却する
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: フォルダ
+        description: 正常系で作ったワークスペースのフォルダ（`.mindstella/project-index.yaml` を持ち `.mindstella/dev-docs.yaml` を持たない。適用する手順が無い）
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+        participant PI as project-index（Mock）
+
+        クライアント->>API: 同じ folder
+        API->>PI: GET /settings/sources
+        PI-->>API: 同じフォルダの dev-docs.yaml を指す行と version
+        API->>PI: PATCH /settings/sources/{id}（expectedVersion・config・scope）
+        API-->>クライアント: 200 同じ id・opened
+      ```
+    expected:
+      - 応答が 200 で、`id` が同じで `result` が `opened`
+      - project-index の Mock が、`config` をフォルダの `.mindstella/project-index.yaml` にした行の変更を 1 件受け、行の追加を受けていない
+      - ワークスペースの全てのファイルの中身が呼ぶ前と同じで、コピーが取られていない
+    test: test_normal_when_stale_source_config_retargeted
 refs:
   - IF-489-1#
   - IF-489-17#

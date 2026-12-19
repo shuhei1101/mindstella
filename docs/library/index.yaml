@@ -28,6 +28,8 @@ items:
     summary: "常駐サーバーの状態の入口の JSON を返す"
   - page: LIB-489-8.yaml
     summary: "プレビューで本文と図の記法の前後を行ごとに比べる"
+  - page: LIB-916-1.yaml
+    summary: "配る書き出しで本文のコードブロックを色分けする"
   - page: LIB-489-2.yaml
     summary: "プレビューのテストでアクセシビリティの規則（WCAG）を画面に当てる（開発用）"
   - page: LIB-489-19.yaml
