@@ -254,6 +254,41 @@ scenarios:
       - 資料のタブを指す URL で外部の資料を開くと、「外部」タブを選んだ状態で A-2 の詳細パネルが開き、URL の search params の `tab` が「外部」タブに置き換わる
       - 「外部」タブを指す URL を別のページで開くと、「外部」タブで A-2 のカードが出て、A-1 のカードが出ない
     test: test_normal_when_external_doc_url_opened
+  - name: 正常シナリオ（詳細パネルで資料を開いたままタブを移る）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: 正常シナリオ（外部の資料）と同じ ext
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ワークスペースの資料 A-1 と、ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2
+      - name: 開いている画面
+        description: 資料のタブで A-1 の詳細パネルを開いた画面
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 「外部」タブを押す
+        P-->>U: 「外部」タブの A-2 のカードと、開いたままの A-1 の詳細パネル
+        U->>P: A-2 のカードを押す
+        P-->>U: A-2 の詳細パネル
+        U->>P: 資料のタブを押す
+        P-->>U: 資料のタブの A-1 のカードと、開いたままの A-2 の詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - 「外部」タブを押した後、「外部」タブが選ばれて A-2 のカードが出て、A-1 の詳細パネルが開いたままで、URL の search params の `tab` が「外部」タブ、`id` が A-1 を指す
+      - 資料のタブを押した後、資料のタブが選ばれて A-1 のカードが出て、A-2 の詳細パネルが開いたままで、URL の search params の `tab` が資料のタブ、`id` が A-2 を指す
+    test: test_normal_when_tab_switched_with_doc_open
+    notes:
+      開いた資料に合わせるタブの置き換え: 開く項目が変わった場合（URL を開いた直後・項目を開く操作）のみ、タブを開いた資料を並べるタブ（資料か「外部」）に置き換える。開いている項目のままタブを押した場合は、押したタブを残す。タブと開いている資料が食い違う URL を再読み込みすると、正常シナリオ（外部の資料を指す URL を開く）と同じく開いている資料を並べるタブになる
 lead: 利用者が、資料を更新の新しい順のカードで見て、状態の列のボードに切り替え、絞り込み、カードから本文を開く単一ユースケース。
 issue: 5
 primary_actor: 利用者
