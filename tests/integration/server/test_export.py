@@ -17,7 +17,7 @@ from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, free_port
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartMdmarkRefServer, StartServer
 from .http_helpers import http_request
-from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_jsdelivr, fake_npm_registry
+from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_npm_registry
 
 # このファイルから確認したリポジトリの直下（tests/integration/server の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
@@ -54,6 +54,9 @@ IMPORT_MAP_OPEN = '<script type="importmap">'
 
 # 言語 python のコードブロックを持つ本文
 PYTHON_CODE_BLOCK = "```python\nprint(1)\n```\n"
+
+# 書き出しが配布ファイルを取る jsDelivr の基点（本物）
+JSDELIVR_BASE_URL = "https://cdn.jsdelivr.net"
 
 # 偽の npm registry が返却する develop のバージョンから g を除いた短縮 SHA の GitHub の tree
 FAKE_DEVELOP_SOURCE = "Source: https://github.com/shuhei1101/mdmark/tree/1bfec6d"
@@ -153,9 +156,7 @@ def test_normal(
     """記録・画面・描画のライブラリ・色分け・ライセンスの表示を中に持つ 1 枚の HTML を `out` へ書き出す（正常系）。"""
     # 準備
     registry = fake_npm_registry()
-    jsdelivr = fake_jsdelivr()
     registry.start()
-    jsdelivr.start()
     root = make_workspace(
         make_item("D-1"),
         make_item("T-1"),
@@ -171,11 +172,11 @@ def test_normal(
     out = tmp_path / "配る.html"
     # 実行
     try:
-        server = start_mdmark_ref_server(registry.base_url, jsdelivr.base_url)
+        # 書き出しは解決した版の配布ファイルを jsDelivr から取るため、jsDelivr の基点は本物のままにする
+        server = start_mdmark_ref_server(registry.base_url, JSDELIVR_BASE_URL)
         result = server.call("export", workspace=str(root), out=str(out))
     finally:
         registry.stop()
-        jsdelivr.stop()
     # 検証
     assert result.is_error is False, result.text
     assert result.data == {"path": str(out)}

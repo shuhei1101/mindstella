@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import signal
@@ -713,6 +714,22 @@ def _slow_migration_env(world: SessionWorld, slow_root: Path, signal_file: Path)
     return {"PYTHONPATH": os.pathsep.join(path for path in (str(hook_dir), os.environ.get("PYTHONPATH", "")) if path)}
 
 
+# 移し替え待ちのワークスペースの画面を問い合わせて、応答を待つ秒数（移し替え待ちの間は応答しない）
+PENDING_PREVIEW_TIMEOUT_SEC = 2.0
+
+
+def _preview_status_or_none(world: SessionWorld, workspace_id: str) -> int | None:
+    """ワークスペースの画面の状態コードを返却する。PENDING_PREVIEW_TIMEOUT_SEC 秒で応答が無ければ None。"""
+    connection = http.client.HTTPConnection(LISTEN_HOST, world.port, timeout=PENDING_PREVIEW_TIMEOUT_SEC)
+    try:
+        connection.request("GET", f"/w/{workspace_id}/")
+        return connection.getresponse().status
+    except TimeoutError:
+        return None
+    finally:
+        connection.close()
+
+
 def test_normal_when_one_migration_slow(session_world: SessionWorld) -> None:
     """移し替えが遅いワークスペースを待たずに、ほかのワークスペースを配り始める（正常系）。"""
     # 準備
@@ -728,7 +745,7 @@ def test_normal_when_one_migration_slow(session_world: SessionWorld) -> None:
     world.start(_slow_migration_env(world, first, signal_file))
     # 検証
     wait_until(lambda: _preview_status(world, second_id) == 200)
-    assert _preview_status(world, first_id) != 200
+    assert _preview_status_or_none(world, first_id) != 200
     signal_file.write_text("", encoding="utf-8")
     wait_until(lambda: _preview_status(world, first_id) == 200)
     assert _version_lines(first) == expected_lines

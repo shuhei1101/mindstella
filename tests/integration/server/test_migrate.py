@@ -1110,6 +1110,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 9, "call", True),
         ("v0.14.0", 10, "call", True),
         ("v0.14.0", 11, "call", True),
+        ("v0.14.0", 12, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
