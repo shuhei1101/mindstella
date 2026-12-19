@@ -47,7 +47,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-18T20:33:34.844147+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:15.543312+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーの追加・変更が無いため対象外

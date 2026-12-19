@@ -42,39 +42,57 @@ docs:
   - page: docs/library/LIB-916-1.yaml
     new: true
     change: 配る書き出しに埋め込む highlight.js の外部ライブラリの設計書を新規作成する（#895）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
-    change: jsDelivr から取得するライブラリに highlight.js を加え、mdmark の取得元を npm に合わせる（#895・#902）
-    status: todo
+    change: jsDelivr から取得するライブラリに highlight.js を加え、mdmark の取得元の解決を受け付けるタグに合わせる（#895・#902・#903）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/interface/IF-489-57.yaml
     new: false
     change: 配る書き出しが highlight.js と言語の定義を中に持ち、ライセンスの表示に加える。ライセンス表示の Source の ref を公開されたバージョン形式に合わせる（#895・#902）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: 描画のライブラリの制約（mdmark の取得元・受け付けるバージョン・配る書き出しで開くときの highlight.js）を修正する（#895・#902・#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/interface/IF-489-51.yaml
     new: false
     change: mdmark_ref が返すバージョンと、受け付けないタグの扱いを修正する（#902・#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/interface/IF-489-55.yaml
     new: false
     change: 設定 mdmark.version が受け付けるタグの範囲を修正する（#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/er/ER-489-1.yaml
     new: false
     change: 設定 mdmark.version の値の制約を、受け付けるタグの範囲に合わせる（#903）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:12.333816+00:00'
   - page: docs/interface/IF-489-52.yaml
     new: false
     change: 移し替えの前のコピーの範囲と失敗時に戻す範囲、配信の設定を改名したときの端末の設定の行の付け替えを修正し、開発中のバージョンの手順に `v0.15.0` 以前の mdmark のタグを `latest` へ戻す手順を加える（#891・#903・#908）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/interface/IF-605-1.yaml
     new: false
     change: 起動時の移し替えと配り始めをワークスペースごとに互いを待たずに進め、改名前を指す行の付け替えと source_reload_failed の理由の出力を加える（#891・#908）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:01.117802+00:00'
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: 関係する項目の省略した文字を全文で参照する手段と、タイトルが空の項目の見出しの扱いを決める（#911）
@@ -101,19 +119,15 @@ docs:
     status: todo
   - page: docs/module/MOD-605-1.py.yaml
     new: false
-    change: _serve_registered の移し替えと配り始めをワークスペースごとに並行させ、source_reload_failed の理由を出す（#891）
+    change: _serve_registered の移し替えと配り始めをワークスペースごとに並行させ、改名前の `dev-docs.yaml` を指す行を付け替え、source_reload_failed の理由を出す（#891・#908）
     status: todo
   - page: docs/module/MOD-489-180.py.yaml
     new: false
     change: git の外のワークスペースのコピーの範囲を移し替えが書き換えるファイルに限る（#891）
     status: todo
-  - page: docs/module/MOD-752-1.py.yaml
-    new: false
-    change: 配信の設定の改名と同じ処理で、端末の設定の行の config を付け替える（#908）
-    status: todo
   - page: docs/module/MOD-531-2.py.yaml
     new: false
-    change: 端末の設定の mindstella の行の config を付け替える関数を加える（#908）
+    change: 配信元の行が同じフォルダの改名前の `dev-docs.yaml` を指す場合に、重なりを確認せずに config を付け替える（#908）
     status: todo
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
@@ -127,6 +141,18 @@ docs:
     new: true
     change: 開発中のバージョン（v0.14.0）の移し替えに加える、`v0.15.0` 以前の mdmark のタグを `latest` へ戻す変換のモジュール構成を新規作成する（#903）
     status: todo
+  - page: docs/interface/IF-489-18.yaml
+    new: false
+    change: mdmark の ref の解決で、`v0.15.0` 以前のタグを `latest` と同じく扱い、develop ビルドのバージョンの例を公開された形式に合わせる（#902・#903）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:12.333816+00:00'
+  - page: docs/interface/IF-531-1.yaml
+    new: false
+    change: 配信元の行が同じフォルダの改名前の `dev-docs.yaml` を指す場合に、409 にせずに付け替える（#908）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-19T01:50:12.333816+00:00'
 scope_out:
   - item: mdmark 側で mdmark#938 を含むタグを打つこと
     reason: mdmark のリポジトリのリリースの作業で、このリポジトリの変更では行えない。#903 は受け付けるタグの範囲をこのリポジトリで決めて対応する
