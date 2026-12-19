@@ -18,7 +18,7 @@ elements:
   - name: タイトル
     kind: heading
     position: 本文のスクロール領域 > 先頭
-    description: 項目の状態とタイトル。本文を送信するとスクロール領域と一緒に隠れ、代わりに見出しのタイトルが出る
+    description: 項目の状態とタイトル。タイトルが空（空白のみを含む）の項目は、空の見出しにせずに項目の ID を出す。本文を送信するとスクロール領域と一緒に隠れ、代わりに見出しのタイトルが出る
     io: output
     source: プレビューを開く.id の項目
     overflow:
@@ -113,7 +113,7 @@ elements:
     label: コピー
   - name: 関係する項目
     kind: list
-    description: 前提・後続の項目・派生元と派生した項目・関連タスク・経緯・関連・参照元。`related` の種類ごとに見出しを分けて並べる（種類 `see_also` の見出しは「関連する項目」。会話ログは「更新した項目」）。リンクと一緒に「関連」のタブに出す。押すとその項目へ移り、履歴に積む
+    description: 前提・後続の項目・派生元と派生した項目・関連タスク・経緯・関連・参照元。`related` の種類ごとに見出しを分けて並べる（種類 `see_also` の見出しは「関連する項目」。会話ログは「更新した項目」）。リンクと一緒に「関連」のタブに出す。押すとその項目へ移り、履歴に積む。行の幅に収まらないタイトルは 1 行で省略し、ポインターを重ねるとブラウザの `title` で全文を出す（見出しのタイトルと同じ出し方。タイトルが空の行は `title` を付けない）
     retained_state:
       - what: なし
         store: none
@@ -121,7 +121,7 @@ elements:
     io: output
     source: 記録の取得（`related` の種類 `depends_on`・`parent`・`for`・`see_also`・`sources` とその逆向き）
     overflow:
-      type: wrap
+      type: truncate
       unbounded: true
     visible_when: その種類の項目が 1 件以上
   - name: コメントの入力
