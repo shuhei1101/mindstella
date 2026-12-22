@@ -71,3 +71,6 @@ scope_out:
   - item: 生成されたファイル（*.gen.ts・*.json・配布する画面のビルドの出力）と、空の __init__.py の行の追加
     reason: 配信元の設定（project-index.yaml）の除外の対象か、索引の同期の検査で指摘されないファイルで、行が無いことは逸脱ではない
     plan: none
+  - item: 単語の一括置換の跡が残るコードのコメント・docstring（events-client.ts・duplicate-ids-store.ts・test_events.py など）の修正
+    reason: 要望に含まれない。規約『文章の書き方』の文体の 5 ルールから外れた、リポジトリ全体に及ぶ既存の逸脱である
+    plan: '#981'
