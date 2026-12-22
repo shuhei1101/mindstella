@@ -5543,3 +5543,9 @@ files:
   tags:
   - topic:pr
   - pr:984
+- path: 991/README.md
+  name: 'PR #991 目次と概要'
+  description: 'PR #991「プレビューのアイコンのみのボタンのツールチップを、画面設計と実装で一致させる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:991
