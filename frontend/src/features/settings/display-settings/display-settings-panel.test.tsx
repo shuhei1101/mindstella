@@ -1,8 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { stubRecords } from "@/testing/msw/fixtures";
+import { RECORDS } from "@/testing/msw/handlers";
+import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
 const PREFS_KEY = "mindmap-preview";
@@ -102,5 +105,36 @@ describe("DisplaySettingsPanel favorites", () => {
     expect(stored()["favoritesOnly"]).toBe(true);
     await userEvent.click(only);
     expect(stored()["favoritesOnly"] ?? null).toBeNull();
+  });
+});
+
+describe("DisplaySettingsPanel confirm", () => {
+  const SAVE_BUTTON = "ワークスペースの既定にする";
+
+  // 既定の保存の確認を閉じた後のフォーカス（正常系）
+  test.each([
+    { name: "cancel", operate: () => userEvent.click(screen.getByRole("button", { name: "取り消す" })), saved: false },
+    { name: "escape", operate: () => userEvent.keyboard("{Escape}"), saved: false },
+    { name: "outside", operate: () => userEvent.click(document.querySelector(".mantine-Modal-overlay") ?? document.body), saved: false },
+    { name: "save", operate: () => userEvent.click(screen.getByRole("button", { name: "保存する" })), saved: true },
+  ])("display_settings_panel_when_confirm_closed ($name)", async ({ operate, saved }) => {
+    // 準備
+    const kinds = ["decisions", "tasks"];
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ kinds }));
+    let stored = false;
+    server.use(
+      http.get("*/api/records", () => HttpResponse.json(stored ? { ...RECORDS, settings: { ...RECORDS.settings, display: { visible_kinds: kinds } } } : RECORDS)),
+      http.put("*/api/config/display", () => {
+        stored = true;
+        return HttpResponse.json({ display: { visible_kinds: kinds } });
+      }),
+    );
+    renderRoute("/?panel=display");
+    await userEvent.click(await screen.findByRole("button", { name: SAVE_BUTTON }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "取り消す" })).toHaveFocus());
+    // 実行
+    await operate();
+    // 検証
+    await waitFor(() => expect(saved ? screen.getByText("表示する種類は、ワークスペースの既定と同じです。") : screen.getByRole("button", { name: SAVE_BUTTON })).toHaveFocus());
   });
 });

@@ -11,6 +11,7 @@ import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { invalidatePreview } from "@/shared/hooks/preview-queries";
 import { writePrefs, type DetailTab } from "@/shared/stores/prefs-store";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
+import { showLocation } from "@/shared/stores/location-highlight-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { getLibrary } from "@/testing/libraries";
@@ -477,6 +478,70 @@ describe("DetailPanel", () => {
     requestLocate.mockRestore();
     if (title !== null && !moved) expect(button).toHaveAttribute("aria-disabled", "true");
     expect(window.history.length).toBe(before);
+  });
+
+  // 別の箇所を続けて示すと、前の箇所のマーカーを削除する（正常系）
+  test.each([
+    { name: "markdown", html: false, path: "docs/A-1.md" },
+    { name: "html", html: true, path: "docs/A-1.html" },
+  ])("detail_panel_when_locations_switched ($name)", async ({ html, path }) => {
+    // 準備
+    const text = '<p id="p1" data-line="1" data-line-end="1" data-source-line="0">1 つ目の文</p><p id="p2" data-line="2" data-line-end="2" data-source-line="1">2 つ目の文</p>';
+    Element.prototype.scrollIntoView = vi.fn();
+    onTestFinished(() => { act(() => { showLocation({ target: "A-1", loc: null }); }); });
+    stubRecords({ docs: [{ id: "A-1", title: "A-1の題", status: "下書き", body: path }], bodies: { [path]: text }, marked_bodies: html ? { [path]: text } : {} });
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    if (html) {
+      // jsdom は srcdoc を読み込まないため、枠の文書へ本文を入れる
+      const frame = await waitFor(() => {
+        const found = panel.querySelector("iframe");
+        expect(found?.hasAttribute("data-rendered")).toBe(true);
+        return found;
+      });
+      if (frame?.contentDocument?.body !== undefined) frame.contentDocument.body.innerHTML = text;
+    } else {
+      await within(panel).findByText("1 つ目の文");
+    }
+    const hits = (): string[] => {
+      const root: ParentNode | null | undefined = html ? panel.querySelector("iframe")?.contentDocument : panel;
+      return [...(root?.querySelectorAll(html ? "[data-loc-hit]" : ".loc-hit") ?? [])].map((element) => element.id);
+    };
+    const show = (quote: string): void => { act(() => { showLocation({ target: "A-1", loc: { kind: "body", quote, prefix: "", suffix: "" } }); }); };
+    // 実行・検証
+    show("1 つ目の文");
+    await waitFor(() => expect(hits()).toEqual(["p1"]));
+    show("2 つ目の文");
+    await waitFor(() => expect(hits()).toEqual(["p2"]));
+  });
+
+  // 一覧の行にフォーカスがある間の j は、移った先の行へフォーカスを移す（正常系）
+  test.each([
+    { name: "row", fromRow: true },
+    { name: "panel", fromRow: false },
+  ])("detail_panel_when_sibling_from_row ($name)", async ({ fromRow }) => {
+    // 準備
+    useListOrderStore.getState().finishLocate();
+    Element.prototype.scrollIntoView = vi.fn();
+    stubRecords({ decisions: ["D-1", "D-2", "D-3"].map((id) => ({ id, title: `${id}の題`, status: "未決定" })) });
+    renderRoute("/?tab=decisions&view=table");
+    const main = await screen.findByRole("main");
+    const rowButton = (id: string): HTMLElement | null => main.querySelector(`button[data-id="${id}"]`);
+    await waitFor(() => expect(rowButton("D-2")).not.toBeNull());
+    await userEvent.click(rowButton("D-2") ?? main);
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    act(() => { (fromRow ? rowButton("D-2") : within(panel).getByRole("button", { name: "全画面表示" }))?.focus(); });
+    // 実行
+    await userEvent.keyboard("j");
+    // 検証
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("D-3"));
+    if (fromRow) {
+      await waitFor(() => expect(rowButton("D-3")).toHaveFocus());
+    } else {
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+      expect(main).not.toContainElement(document.activeElement as HTMLElement);
+      expect(useListOrderStore.getState().locating).toBeNull();
+    }
   });
 
   // 外部の資料の「一覧で場所を表示する」は「外部」タブへ移る（正常系）

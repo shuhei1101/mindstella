@@ -5167,6 +5167,15 @@ files:
   related:
   - to: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
     type: tests
+- path: src/shared/core/frame-polling.browser.test.ts
+  name: 枠の参照の単体テスト
+  description: 親の画面の受け手が動かないブラウザーで枠のリンクと選択を扱う処理を、実ブラウザーで確認する単体テスト。枠のリンクの書き換えと枠の参照を変更する際に参照する。
+  tags:
+  - topic:単体テスト
+  - tool:vitest
+  related:
+  - to: frontend/src/shared/core/frame-polling.ts
+    type: tests
 - path: src/shared/core/html-frame.browser.test.ts
   name: HTML の本文の枠の単体テスト
   description: HTML の本文の枠を処理する時期とコメントの箇所の表示を、Vitest のブラウザーのプロジェクト（Chromium と WebKit）で確認する。テストの期待値や準備を確認・修正するときに参照する。

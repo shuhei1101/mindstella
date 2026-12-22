@@ -1,6 +1,9 @@
 // mdmark の部品のカスタム要素の差し替え。React がプロパティとして代入できるように要素を登録し、ビューはカードを描いて押下を `mdmark-item-click` で送信する
 import type { MdmarkComment, MdmarkMapOptions, MdmarkSelectionAction, MdmarkTableColumn, MdmarkTableRow, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 
+/** ビューのカードを、値を受け取った後の別のタスクで描くか（本物は読み込みを終えた後の描画で描く） */
+export const fakeViewTiming = { delayed: false };
+
 class FakeView extends HTMLElement {
   columns: string[] = [];
   group = "";
@@ -14,6 +17,7 @@ class FakeView extends HTMLElement {
   #items: MdmarkViewItem[] = [];
   #renderCard: ((item: MdmarkViewItem) => Node) | null = null;
   #cards = new Map<string, HTMLElement>();
+  #timer = 0;
 
   get selected(): string | undefined {
     return this.#selected;
@@ -21,7 +25,8 @@ class FakeView extends HTMLElement {
 
   set selected(value: string | undefined) {
     this.#selected = value;
-    this.#draw();
+    // 選択のみの変更では、カードを描き直さずに選択中の表示を書き換える
+    for (const [key, card] of this.#cards) this.#mark(card, key);
   }
 
   get items(): MdmarkViewItem[] {
@@ -42,8 +47,21 @@ class FakeView extends HTMLElement {
     this.#draw();
   }
 
-  /** 列ごとに見出し（状態と件数）とカードを並べ、押下で `mdmark-item-click` を送信する */
+  /** 描き直す（`fakeViewTiming.delayed` の間は、続けて受け取った値をまとめて別のタスクで描く） */
   #draw(): void {
+    window.clearTimeout(this.#timer);
+    if (fakeViewTiming.delayed) this.#timer = window.setTimeout(() => { this.#paint(); }, 20);
+    else this.#paint();
+  }
+
+  /** 選択中のカードに `aria-current` を付ける */
+  #mark(card: HTMLElement, key: string): void {
+    if (key === this.#selected) card.setAttribute("aria-current", "true");
+    else card.removeAttribute("aria-current");
+  }
+
+  /** 列ごとに見出し（状態と件数）とカードを並べ、押下で `mdmark-item-click` を送信する */
+  #paint(): void {
     const render = this.#renderCard;
     if (render === null) return;
     const board = document.createElement("div");
@@ -74,11 +92,17 @@ class FakeView extends HTMLElement {
       card.addEventListener("click", () => {
         this.dispatchEvent(new CustomEvent("mdmark-item-click", { detail: { key: item.key } }));
       });
+      // ↑・↓ は同じ列の前後のカードへフォーカスを移す
+      card.addEventListener("keydown", (event) => {
+        if (event.target !== card || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+        event.preventDefault();
+        const next = event.key === "ArrowDown" ? card?.nextElementSibling : card?.previousElementSibling;
+        if (next instanceof HTMLElement && next.classList.contains("mdmark-view-card")) next.focus();
+      });
       this.#cards.set(item.key, card);
     }
     card.replaceChildren(render(item));
-    if (item.key === this.#selected) card.setAttribute("aria-current", "true");
-    else card.removeAttribute("aria-current");
+    this.#mark(card, item.key);
     return card;
   }
 }
