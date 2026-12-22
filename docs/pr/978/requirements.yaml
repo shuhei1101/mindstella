@@ -22,22 +22,28 @@ docs:
   - page: docs/library/LIB-489-28.yaml
     new: false
     change: 停止の際に返却中の応答を待つ動作は、ストリームの応答では sse-starlette の設定が要ることを検証の記録に追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
   - page: docs/library/LIB-978-1.yaml
     new: true
     change: sse-starlette の設計書を新設する（停止の際にストリームを自動で閉じる動作の無効化と、下限 3.2.0 とその根拠）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
   - page: docs/library/index.yaml
     new: false
     change: sse-starlette の行を追加する（README.md も再生成する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
-    change: 再起動中に書き換えられたユニットの修復と、server check がユニットの指すプラグインも確認することを記載する
+    change: 再起動中に書き換えられたユニットの修復と、server check がユニットの指すプラグインも確認することを記載する。フックが再起動の終了を待つ上限を 45 秒から 285 秒に変更する
     status: todo
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: server restart・server check と ensure_server.py の --restart・--check の説明に、ユニットの再確認と判定を追加する。check_env.py の説明の依存の一覧に sse-starlette を追加する
+    change: server restart・server check と ensure_server.py の --restart・--check の説明に、ユニットの再確認と判定を追加する。--unit-watch を追加し、--lock-timeout の既定を 285 秒に変更する。check_env.py の説明の依存の一覧に sse-starlette を追加する
     status: todo
   - page: docs/guide/セットアップ手順-スクリプトの依存を入れる.md
     new: false
@@ -46,7 +52,9 @@ docs:
   - page: docs/interface/index.yaml
     new: false
     change: check_env.py の行のライブラリの一覧に sse-starlette を追加する（README.md も再生成する）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
   - page: plugins/mindstella/skills/mindmap/README.md
     new: false
     change: 常駐サーバーの依存の一覧に sse-starlette を追加する
@@ -55,6 +63,12 @@ docs:
     new: false
     change: check_env.py の行の概要文のライブラリの一覧に sse-starlette を追加する
     status: todo
+  - page: docs/library/LIB-531-2.yaml
+    new: false
+    change: 起動の回数の制限と reset-failed を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
 scope_out:
   - item: 再起動の後に待ち受けているプロセスが、ユニットのものかの確認
     reason: 要望に含まれない。ユニットを経由せずに起動した更新前のサーバーがポートを使用している場合の誤った成功の表示で、ユニットの書き換えとは原因が異なる
