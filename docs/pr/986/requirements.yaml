@@ -1,0 +1,35 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 本文の準備に時間がかかる間、読み込み中であることが分かるシナリオと、配信元が応答しない場合に、一定の時間で読み込めない旨の通知と原文が出るシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 差分の準備が遅れる間の期待値に、読み込み中の表示を追加する。配信元が応答しない場合に、差分を表示できない旨の通知と今の本文が出るシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: 書き込みの本文と図も同じライブラリの待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しも同じ読み込みの処理を使用するため、通信なしで本文と図が描かれることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールの本文も同じライブラリを待つため、回帰を確認する。読み込み中の表示を適用する場合は、単一ユースケース設計で変更へ見直す
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 描画ライブラリの説明に、読み込み中の表示と、応答が無い場合に一定の時間で読み込めない旨の通知と原文へ切り替わることを追加する
+    status: todo
+scope_out:
+  - item: 書き込みの本文（スレッド・コメント）への読み込み中の表示
+    reason: 読み込みの途中も本文を文字のまま出しており、空にならないため対応しない
+    plan: none
