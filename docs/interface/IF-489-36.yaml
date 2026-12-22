@@ -102,7 +102,7 @@ response:
     type: str
     description: 止める配信のワークスペースの絶対パス
   - name: previews[].url
-    type: int
+    type: str
     description: そのワークスペースの画面の URL（『プレビューの URL』の `url`）
 exceptions:
   - name: なし（正常終了）
