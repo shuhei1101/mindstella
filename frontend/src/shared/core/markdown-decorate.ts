@@ -24,7 +24,7 @@ const FOLD_LEVELS = 2;
 
 /** mdmark が描いた Alert の囲みの種類（クラス `markdown-alert-{種類}`）→ 見出しの頭に配置するアイコン */
 const CALLOUT_KINDS: Record<string, MarkupIconName> = {
-  note: "note",
+  note: "info",
   tip: "star",
   important: "flag",
   warning: "alert",

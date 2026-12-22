@@ -1233,6 +1233,8 @@ def test_html_body_action(page: Page, write_preview: WritePreview, make_item: Ma
     open_spa(page, url, "?tab=docs&id=A-1")
     frame = _panel(page).frame_locator("iframe.html-frame")
     page.context.route("https://example.com/**", lambda route: route.fulfill(status=200, body="ok"))
+    # リンクの押下を受けるのは枠を描き終えてからのため、描き終えるまで待つ
+    _panel(page).locator("iframe.html-frame[data-rendered]").wait_for()
     # 実行
     with page.context.expect_page() as opened:
         frame.locator("#out").click()
@@ -1257,6 +1259,8 @@ def test_html_code_block_action(page: Page, write_preview: WritePreview, make_it
     open_spa(page, url, "?tab=docs&id=A-1")
     frame = _panel(page).frame_locator(".md iframe.html-frame")
     before = page.url
+    # リンクの押下を受けるのは枠を描き終えてからのため、描き終えるまで待つ
+    _panel(page).locator(".md iframe.html-frame[data-rendered]").wait_for()
     # 実行
     frame.locator("#rel").click()
     page.wait_for_timeout(300)

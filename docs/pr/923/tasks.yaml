@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: lucide-react は knowledge の規約『採用するライブラリ』の既定で、未検証の技術機構に依存する要件が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、アイコンの置き換えとタブの並び順は見た目の方向を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外（判定フローチャート『モック要否』で変わる画面のみモックを作る）
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-12・SC-489-31・SC-489-40
+    updated_by: planner
+    updated_at: '2026-12-19T11:43:30.504806+00:00'
+  - process: モック作成
+    status: done
+    note: Storybook のストーリー（App/PreviewShell/DisplaySettingsPanel・Settings/SettingsPanel・Shared/Icon）
+    updated_by: planner
+    updated_at: '2026-12-22T01:07:58.199448+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 記録・ワークスペースのデータ構造を変えないため対象外（タブの並び順の保持は表示の設定の端末の上書きとして、インターフェース定義・画面設計で扱う）
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70
+    updated_by: planner
+    updated_at: '2026-12-22T01:13:20.639683+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを追加・変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-19T11:35:33.386446+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-923-1・CMP-489-50・CMP-489-20
+    updated_by: planner
+    updated_at: '2026-12-22T01:29:50.367709+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-24・SCR-489-22
+    updated_by: planner
+    updated_at: '2026-12-22T01:29:50.367709+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-923-1・MOD-923-2（新規）・MOD-489-2/46/47/74/88/106/108/120/129/140/170・MOD-853-2・LIB-923-1（新規）・LIB-892-1
+    updated_by: planner
+    updated_at: '2026-12-22T02:03:56.647943+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide/プレビューを見る.mark.md
+    updated_by: planner
+    updated_at: '2026-12-22T02:08:48.132525+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:14:46.006043+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:37:57.972036+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:48:27.588884+00:00'

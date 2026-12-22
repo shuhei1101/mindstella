@@ -19,6 +19,7 @@ describe("overrideNames", () => {
     // 準備
     const prefs = {
       kinds: ["decisions" as const],
+      tabOrder: ["docs" as const],
       minimap: false as const,
       reviewOrder: "oldest" as const,
       focusAfterAdd: "none" as const,
@@ -26,6 +27,7 @@ describe("overrideNames", () => {
     // 実行と検証
     expect(overrideNames({ prefs, theme: null })).toEqual([
       "表示する種類",
+      "タブの並び順",
       "差分のミニマップ",
       "コメントの並び",
       "レビューに追加した後のフォーカス",
@@ -40,6 +42,7 @@ describe("resetPrefs", () => {
     const prefs = {
       theme: "dark",
       kinds: ["decisions"],
+      tabOrder: ["docs"],
       focusAfterAdd: "none",
       diffSel: "V-1",
       commentsPinned: true,
@@ -53,6 +56,7 @@ describe("resetPrefs", () => {
     expect(result["unknownKey"]).toBe(1);
     expect(result["theme"] ?? null).toBeNull();
     expect(result["kinds"] ?? null).toBeNull();
+    expect(result["tabOrder"] ?? null).toBeNull();
     expect(result["focusAfterAdd"] ?? null).toBeNull();
   });
 });

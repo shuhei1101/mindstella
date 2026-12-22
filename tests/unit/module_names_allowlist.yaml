@@ -409,12 +409,6 @@ mismatches:
   - file: frontend/src/shared/core/doc-export.ts
     name: mdmarkAssets
     kind: missing_in_doc
-  - file: frontend/src/shared/core/dom-parts.ts
-    name: MarkupIconName
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/dom-parts.ts
-    name: markupIcon
-    kind: missing_in_doc
   - file: frontend/src/shared/core/edits.ts
     name: BlockedEdit
     kind: missing_in_doc
@@ -798,15 +792,6 @@ mismatches:
     kind: missing_in_doc
   - file: frontend/src/testing/gated-get.ts
     name: gateRefetch
-    kind: missing_in_doc
-  - file: frontend/src/testing/libraries.ts
-    name: getLibrary
-    kind: missing_in_doc
-  - file: frontend/src/testing/libraries.ts
-    name: libraryState
-    kind: missing_in_doc
-  - file: frontend/src/testing/libraries.ts
-    name: useLibrary
     kind: missing_in_doc
   - file: frontend/src/testing/mdmark-elements.ts
     name: defineFakeMdmarkElements

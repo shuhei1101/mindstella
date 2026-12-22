@@ -27,6 +27,9 @@ catalogs:
       - name: Button・ActionIcon・TextInput・Textarea・Checkbox・NativeSelect・Modal・Popover・Menu・Drawer・Tabs・Badge・Tooltip・Table
         kind: コンポーネント
         purpose: 画面の UI 部品。使用する部品は実装で確定し、この行を更新する
+      - name: useDrag
+        kind: フック
+        purpose: '`@mantine/hooks` のフック。要素のドラッグをポインターで追跡し、位置・終了・取り消し（`canceled`）と、追跡を停止する `cancel` を受け取る'
 purl: pkg:npm/%40mantine/core
 dependency_scope: 必須
 adoption: 採用

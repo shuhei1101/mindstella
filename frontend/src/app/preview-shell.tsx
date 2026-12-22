@@ -1,5 +1,6 @@
 // SPA の外枠（インターフェース定義『SPAを開く』）。`tab` の画面を描き、`id`・`full`・`panel` の詳細と保存待ちのパネル、`search` の全体の検索を重ねる。features の画面を組むのはここだけ
 import { useQuery } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { CommentsPanel } from "@/features/comments/comments-panel/comments-panel";
@@ -26,8 +27,9 @@ import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comme
 import { changedKinds } from "@/shared/core/diff";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
-import { normalizeSearch, tabOfItem } from "@/shared/core/preview-search";
+import { normalizeSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
+import { orderedTabs } from "@/shared/core/tab-order";
 import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
 import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
@@ -155,6 +157,27 @@ const useVoiceTopbar = ({ exists, restore, openVoiceInput }: { exists: ((destina
   };
 };
 
+type SearchNormalizerProps = Omit<SearchContext, "index" | "sortColumns" | "tabPicked"> & { index: SearchContext["index"] | null };
+
+/** 記録に合わない search の値を除外する（何も描かない）。移動のたびに変わるルーターの状態を購読するため、外枠を描き直さないように分ける */
+const SearchNormalizer = ({ index, pendingCount, visibleKinds, diffActive, threadIds, threadTags }: SearchNormalizerProps) => {
+  const { search, tabPicked, replaceSearch } = usePreviewSearch();
+  // 移動の途中は、マーカーが移った後の行、search が移る前の行の値になるため、移り終えてから確認する
+  const settled = useRouterState({ select: (state) => state.status === "idle" });
+  // 開いたときに確認し終えたか（開いている間に取り消して保存待ちが 0 件になっても、保存待ちのパネルは開いたまま空の状態を出す）
+  const opened = useRef(false);
+  // 並べ替えの列は一覧の画面が確認する
+  useEffect(() => {
+    if (index === null || !settled) return;
+    const threadContext = threadIds === undefined || threadTags === undefined ? {} : { threadIds, threadTags };
+    const next = normalizeSearch(search, { index, pendingCount: opened.current ? Math.max(pendingCount, 1) : pendingCount, visibleKinds, diffActive, sortColumns: search.sort === undefined ? [] : [search.sort.replace(/^-/, "")], tabPicked, ...threadContext });
+    opened.current = true;
+    if (JSON.stringify(next) !== JSON.stringify(search)) replaceSearch(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身か、タブを押して選んだマーカーが変わったときだけ確認する
+  }, [index, settled, JSON.stringify(search), tabPicked, pendingCount, diffActive, JSON.stringify([threadIds, threadTags]), visibleKinds.join(",")]);
+  return null;
+};
+
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const PreviewShell = () => {
   // 最初の描画の前に、端末の保存領域に残った絞り込みの条件と選んだ時点を 1 度だけ削除する
@@ -162,7 +185,7 @@ export const PreviewShell = () => {
     dropLegacyScreenState();
     return true;
   });
-  const { search, setTab, openItem, openList, setDiff, setPanel, setRule, replaceSearch, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
+  const { search, setTab, openItem, openList, setDiff, setPanel, setRule, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
   const records = useQuery(recordsQuery());
   const comments = useQuery(commentsQuery());
   const threads = useQuery(threadsQuery());
@@ -244,7 +267,8 @@ export const PreviewShell = () => {
   const [detailTab, setDetailTab] = useState<{ id: string; tab: DetailTab } | null>(null);
   if (search.id === undefined && detailTab !== null) setDetailTab(null);
   // 詳細パネルがグレーアウトの下にならない間（コメントの一覧から開いたか、コメントの一覧をピン止めしている）は、左のパネルと重なり順を競う
-  const commentsPinned = usePrefs().commentsPinned === true;
+  const prefs = usePrefs();
+  const commentsPinned = prefs.commentsPinned === true;
   const detailOverlapsLeft = detailRaised || (search.panel === "comments" && commentsPinned);
   const openItemFromComments = (id: string): void => {
     // ローカルルールへ向けたスレッド・コメントの向けた先は、ローカルルールのペインを開く
@@ -276,8 +300,6 @@ export const PreviewShell = () => {
   }, [rawIndex, embedded, workspaceId, setIds]);
   // 差分の表示の間、変更を持つ種類のタブに点を付ける
   const markedKinds = changedKinds(point);
-  // 開いたときに確認し終えたか（開いている間に取り消して保存待ちが 0 件になっても、保存待ちのパネルは開いたまま空の状態を出す）
-  const opened = useRef(false);
   const threadList = threads.data?.status === 200 ? (threads.data.data.threads as unknown as Thread[]) : null;
   const reviewItems = comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : null;
   // 録っている入力の向けた先があるか（記録・スレッド・レビュー中を再読み込みしたら作り直す）
@@ -292,23 +314,15 @@ export const PreviewShell = () => {
   useLayoutEffect(restoreAnchor, [stale]);
   // スレッドとレビュー中の書き込みを読み込む前は、`thread`・`ttag` を除外しない
   const threadContext = threadList === null || reviewItems === null ? {} : { threadIds: [...threadList.map((thread) => thread.id), ...reviewItems.filter((item) => item.thread === null).map((item) => item.id)], threadTags: [...new Set(threadList.flatMap((thread) => thread.tags))] };
-  // 記録に合わない値を除外する（並べ替えの列は一覧の画面が確認する）
-  useEffect(() => {
-    if (index === null) return;
-    const next = normalizeSearch(search, { index, pendingCount: opened.current ? Math.max(pendingCount, 1) : pendingCount, visibleKinds: [...visible], diffActive, sortColumns: search.sort === undefined ? [] : [search.sort.replace(/^-/, "")], ...threadContext });
-    opened.current = true;
-    if (JSON.stringify(next) !== JSON.stringify(search)) replaceSearch(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身が変わったときだけ確認する
-  }, [index, JSON.stringify(search), pendingCount, diffActive, JSON.stringify(threadContext), [...visible].join(",")]);
   // 資料のタブはワークスペースで作った資料、「外部」タブは外部の資料の件数を出す
   const externalCount = data === undefined ? undefined : data.docs.filter((item) => item.external !== undefined).length;
   const countOf = (kind: Kind): { count?: number } => (data === undefined ? {} : { count: kind === "docs" ? data.docs.length - (externalCount ?? 0) : data[kind].length });
   const tabs: TopbarTab[] = [
     { key: "overview", label: "概要", icon: OVERVIEW_ICON },
-    ...KIND_KEYS.filter((kind) => visible.has(kind)).flatMap((kind): TopbarTab[] => {
-      const tab: TopbarTab = { key: kind, label: KIND_SPECS[kind].label, icon: KIND_SPECS[kind].view.icon, ...countOf(kind), marked: markedKinds.has(kind) };
-      // 「外部」タブは資料のタブの右に並べ、資料を隠したときは一緒に隠す
-      return kind === "docs" ? [tab, { key: "external", label: "外部", icon: "link", ...(externalCount === undefined ? {} : { count: externalCount }) }] : [tab];
+    ...orderedTabs(prefs.tabOrder).flatMap((key): TopbarTab[] => {
+      // 「外部」タブは、資料を隠したときに一緒に隠す
+      if (key === "external") return visible.has("docs") ? [{ key, label: "外部", icon: "link", ...(externalCount === undefined ? {} : { count: externalCount }) }] : [];
+      return visible.has(key) ? [{ key, label: KIND_SPECS[key].label, icon: KIND_SPECS[key].view.icon, ...countOf(key), marked: markedKinds.has(key) }] : [];
     }),
   ];
   // 右のペインは詳細・項目追加・ローカルルールのうち 1 つだけ。ローカルルールを開くときは項目追加を閉じる
@@ -338,6 +352,7 @@ export const PreviewShell = () => {
   };
   return (
     <div className={classes.shell}>
+      <SearchNormalizer index={index} pendingCount={pendingCount} visibleKinds={[...visible]} diffActive={diffActive} {...threadContext} />
       <div ref={topbarFrame}>
         <Topbar
           title={data?.settings.summary ?? ""}

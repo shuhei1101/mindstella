@@ -57,6 +57,8 @@ export type SearchContext = {
   threadIds?: readonly string[];
   /** スレッドのタグ（スレッドを読み込む前は undefined にして `ttag` を除外しない） */
   threadTags?: readonly string[];
+  /** 今の履歴の行が、タブを押して選んだマーカーを持つか */
+  tabPicked: boolean;
 };
 
 /** `f.` で始まるキーを `f` に集める */
@@ -110,15 +112,15 @@ export const tabOfItem = ({ item, kind }: { item: Item; kind: Kind }): PreviewTa
 /** 記録・画面に合わない値を除外する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const normalizeSearch = (search: PreviewSearch, context: SearchContext): PreviewSearch => {
-  const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags } = context;
+  const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags, tabPicked } = context;
   const next: PreviewSearch = { ...search };
   const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
   if (hidden || (next.tab === "settings" && diffActive)) delete next.tab;
   if (next.view !== undefined && !(VIEWS_OF_TAB[next.tab ?? ""] ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
   if (entry === undefined) delete next.id;
-  // 資料のタブと「外部」タブ: 開く資料を並べる画面に置き換える（ほかの外し方と同じく履歴に追加しない）
-  if (entry !== undefined && entry.kind === "docs" && (next.tab === "docs" || next.tab === "external")) next.tab = tabOfItem(entry);
+  // 資料のタブと「外部」タブ: 開く資料を並べる画面に置き換える（ほかの外し方と同じく履歴に追加しない）。タブを押して選んだ画面は、押したタブのまま残す
+  if (!tabPicked && entry !== undefined && entry.kind === "docs" && (next.tab === "docs" || next.tab === "external")) next.tab = tabOfItem(entry);
   // 右のペインは詳細とローカルルールのどちらか 1 つ
   if (next.id !== undefined) delete next.rule;
   if (next.id === undefined) {

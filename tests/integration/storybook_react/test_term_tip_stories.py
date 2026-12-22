@@ -7,6 +7,7 @@ from typing import TypedDict
 import pytest
 from playwright.sync_api import Page, ViewportSize
 
+from .story_settle_helpers import wait_story_settled
 from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
@@ -109,7 +110,7 @@ def _open_tip(open_story: OpenStory, story_id: str) -> Page:
     """ストーリーを開き、ツールチップが開いて配置先が決定するのを待つ。"""
     page = open_story(story_id)
     page.wait_for_selector(TIP_OPEN)
-    page.wait_for_timeout(300)
+    wait_story_settled(page)
     return page
 
 

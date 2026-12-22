@@ -24,10 +24,10 @@ const meta = {
     tabs: [
       { key: "overview", label: "概要", icon: "home" },
       { key: "decisions", label: "検討事項", icon: "decision", count: 12 },
-      { key: "tasks", label: "タスク", icon: "task", count: 8 },
-      { key: "research", label: "調査", icon: "research", count: 3 },
       { key: "docs", label: "資料", icon: "doc", count: 5 },
       { key: "external", label: "外部", icon: "link", count: 2 },
+      { key: "tasks", label: "タスク", icon: "task", count: 8 },
+      { key: "research", label: "調査", icon: "research", count: 3 },
       { key: "terms", label: "用語集", icon: "term", count: 9 },
       { key: "notes", label: "メモ", icon: "note", count: 4 },
       { key: "logs", label: "会話ログ", icon: "log", count: 20 },

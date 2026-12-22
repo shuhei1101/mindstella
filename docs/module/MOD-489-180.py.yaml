@@ -88,7 +88,7 @@ functions:
         summary: ワークスペースのパスだけをコミットする
         condition: '`git init` した一時フォルダの `ws/` にワークスペース、外に `other.txt` と `git add` 済みの `staged.txt`'
         mock: なし
-        expected: '`kind: git`。コミットが `ws/` のファイルだけを持ち、`staged.txt` はステージされたまま'
+        expected: '`kind: git`。コミットが `ws/` のファイルだけを持ち、`staged.txt` はステージされたまま。コミットのメッセージが「mindstella: v0.3.0 へ移し替える前のコピー」'
       - name: test_take_backup_when_ignored
         case: 正常
         summary: ignore されたファイルがあれば複製する

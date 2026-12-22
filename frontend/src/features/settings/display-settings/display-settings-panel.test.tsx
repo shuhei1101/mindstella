@@ -1,7 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vitest";
 
+import { stubRecords } from "@/testing/msw/fixtures";
 import { renderRoute } from "@/testing/render";
 
 const PREFS_KEY = "mindmap-preview";
@@ -49,6 +50,38 @@ describe("DisplaySettingsPanel", () => {
     await userEvent.click(within(group).getByRole("radio", { name: /^自動/ }));
     // 検証
     expect(stored()["focusAfterAdd"] ?? null).toBeNull();
+  });
+});
+
+describe("DisplaySettingsPanel tab order", () => {
+  // 並べ替えを残し、既定の並びに戻した場合は上書きを除外する（正常系）
+  test("display_settings_panel_when_tab_order", async () => {
+    // 準備
+    renderRoute("/?panel=display");
+    (await screen.findByRole("button", { name: "資料の並び順を変更" })).focus();
+    // 実行
+    await userEvent.keyboard("{ArrowUp}");
+    // 検証
+    expect(stored()["tabOrder"]).toEqual(["docs", "decisions", "external", "tasks", "research", "terms", "notes", "logs"]);
+    expect((await screen.findByText("この端末で変えている項目")).parentElement).toHaveTextContent("タブの並び順");
+    // 実行（元の位置に戻す）
+    await userEvent.keyboard("{ArrowDown}");
+    // 検証
+    expect(stored()["tabOrder"]).toBeNull();
+    expect(screen.queryByText("この端末で変えている項目")).not.toBeInTheDocument();
+  });
+
+  // 外部の資料を資料の件数から除き、「外部」の行に出す（正常系）
+  test("display_settings_panel_when_external_count", async () => {
+    // 準備
+    const external = { source: "ext", ref: "develop", path: "docs/a.md" };
+    stubRecords({ docs: [{ id: "A-1", title: "作った資料" }, { id: "A-2", title: "外部 1", external }, { id: "A-3", title: "外部 2", external }] });
+    // 実行
+    renderRoute("/?panel=display");
+    // 検証
+    const rowOf = (tab: string): Element | null => document.querySelector(`[data-tab-row="${tab}"]`);
+    await waitFor(() => expect(rowOf("docs")).toHaveTextContent(/^資料1$/));
+    expect(rowOf("external")).toHaveTextContent(/^外部.*2$/);
   });
 });
 
