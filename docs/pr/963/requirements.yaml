@@ -7,7 +7,7 @@ docs:
     updated_at: '2026-12-22T14:20:07.162449+00:00'
   - page: frontend/files.yml
     new: false
-    change: 追加する `src/testing/wait-timeout.ts` の行を追加する
+    change: 追加する `src/testing/wait-timeout.ts` と `src/testing/wait-timeout.lint.test.ts` の行を追加する
     status: todo
 scope_out:
   - item: 結合テスト（TL-4）の test_open_latest と test_body_too_large_label の時間切れ
