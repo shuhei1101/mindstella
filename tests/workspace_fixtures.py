@@ -183,8 +183,8 @@ def free_port() -> int:
     """`127.0.0.1` の空きポートを、OS の一時ポートの範囲（プレビューの配信が使用する）の外部の、xdist のワーカーごとの範囲から 1 つ選んで返却する。"""
     worker = os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw")
     start = TEST_PORT_BASE + int(worker if worker.isdigit() else 0) * TEST_PORTS_PER_WORKER
-    for offset in range(TEST_PORTS_PER_WORKER):
-        port = start + (next(_port_counter) + offset) % TEST_PORTS_PER_WORKER
+    for _ in range(TEST_PORTS_PER_WORKER):
+        port = start + next(_port_counter) % TEST_PORTS_PER_WORKER
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             try:
                 probe.bind((LISTEN_HOST, port))
