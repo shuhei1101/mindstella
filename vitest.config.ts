@@ -10,6 +10,10 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": SRC_DIR } },
   test: {
+    // 1 つのテストの上限（ミリ秒）。負荷が高い間（1 コアあたりの負荷 10）に実測した最も重いテスト 9.8 秒の 10 倍を切り上げた値
+    testTimeout: 100_000,
+    // 全件実行のメモリを減らすための、同時に動かすワーカー数の上限。8 コアで 4 になる。実測は、7（既定）が 53 秒・2.8GB、4 が 84 秒・1.6GB、3 が 95 秒・1.3GB
+    maxWorkers: "50%",
     coverage: { include: ["frontend/src/**"], exclude: ["frontend/src/routes/**", "frontend/src/shared/api/generated/**"] },
     projects: [
       {

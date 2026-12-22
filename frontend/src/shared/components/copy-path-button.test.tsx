@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { COPIED_RESET_MS, CopyPathButton } from "@/shared/components/copy-path-button";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 const PATH = "/home/u/ws/docs/A-1.mark.md";
 
@@ -90,7 +91,7 @@ describe("CopyPathButton", () => {
     // 検証
     await vi.waitFor(() => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    });
+    }, WAIT_TIMEOUT_MS);
     expect(screen.getByRole("button", { name: "パスをコピー" })).toHaveFocus();
   });
 });

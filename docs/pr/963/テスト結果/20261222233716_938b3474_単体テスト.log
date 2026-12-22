@@ -1,0 +1,298 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout
+
+ ❯ |jsdom| frontend/src/shared/components/send-form.test.tsx (0 test)
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/stores/voice-store.test.ts (0 test)
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/components/copy-path-button.test.tsx (0 test)
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/core/body-links.test.ts (0 test)
+ ❯ |jsdom| frontend/src/shared/components/voice-cancel-dialog.test.tsx (0 test)
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx (0 test)
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/components/modal-frame.test.tsx (0 test)
+ ❯ |jsdom| frontend/src/shared/adapters/reload-log.test.ts (0 test)
+ ❯ |jsdom| frontend/src/shared/adapters/events-client.test.ts (0 test)
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/testing/wait-timeout.lint.test.ts (5 tests | 5 failed) 21ms
+   ❯ eslint.config.js の待ちの上限の指定漏れの検出 (5)
+     × wait_timeout_lint_error (vi.waitFor(f);) 5ms
+     × wait_timeout_lint_error (vi.waitUntil(f);) 1ms
+     × wait_timeout_lint_ok (vi.waitFor(f, WAIT_TIMEOUT_MS);) 0ms
+     × wait_timeout_lint_ok (waitFor(f);) 0ms
+     × wait_timeout_lint_keeps_enum 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/events-client.test.ts [ frontend/src/shared/adapters/events-client.test.ts ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/adapters/events-client.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/adapters/events-client.test.ts:17:0
+  19 |  const __vi_import_12__ = await import("@/testing/msw/fixtures");
+  20 |  const __vi_import_13__ = await import("@/testing/msw/server");
+  21 |  const __vi_import_14__ = await import("@/testing/wait-timeout");
+     |                                        ^
+  22 |  const __vi_import_15__ = await import("msw");
+  23 |  
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/reload-log.test.ts [ frontend/src/shared/adapters/reload-log.test.ts ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/adapters/reload-log.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/adapters/reload-log.test.ts:16:32
+  4  |  import { workspaceKey } from "@/shared/core/workspace-path";
+  5  |  import { server } from "@/testing/msw/server";
+  6  |  import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
+     |                                   ^
+  7  |  /** 配っているワークスペースのパス */
+  8  |  const WORKSPACE_PATH = "/w/mindstella-x-1";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/copy-path-button.test.tsx [ frontend/src/shared/components/copy-path-button.test.tsx ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/components/copy-path-button.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/components/copy-path-button.test.tsx:5:32
+  2  |  import { afterEach, describe, expect, test, vi } from "vitest";
+  3  |  import { COPIED_RESET_MS, CopyPathButton } from "@/shared/components/copy-path-button";
+  4  |  import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
+     |                                   ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/sha...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/modal-frame.test.tsx [ frontend/src/shared/components/modal-frame.test.tsx ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/components/modal-frame.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/components/modal-frame.test.tsx:6:32
+  3  |  import { describe, expect, test, vi } from "vitest";
+  4  |  import { ModalFrame } from "@/shared/components/modal-frame";
+  5  |  import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
+     |                                   ^
+  6  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/sha...
+  7  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/send-form.test.tsx [ frontend/src/shared/components/send-form.test.tsx ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/components/send-form.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/components/send-form.test.tsx:9:0
+  14 |  const __vi_import_4__ = await import("@/shared/core/voice");
+  15 |  const __vi_import_5__ = await import("@/testing/fake-canvas");
+  16 |  const __vi_import_6__ = await import("@/testing/wait-timeout");
+     |                                       ^
+  17 |  const __vi_import_7__ = await import("react/jsx-dev-runtime");
+  18 |  
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/voice-cancel-dialog.test.tsx [ frontend/src/shared/components/voice-cancel-dialog.test.tsx ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/components/voice-cancel-dialog.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/components/voice-cancel-dialog.test.tsx:6:32
+  3  |  import { describe, expect, test, vi } from "vitest";
+  4  |  import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
+  5  |  import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
+     |                                   ^
+  6  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/sha...
+  7  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts [ frontend/src/shared/core/body-links.test.ts ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/core/body-links.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/core/body-links.test.ts:7:0
+  35 |  const __vi_import_2__ = await import("@/shared/adapters/libraries");
+  36 |  const __vi_import_3__ = await import("@/testing/mdmark-render");
+  37 |  const __vi_import_4__ = await import("@/testing/wait-timeout");
+     |                                       ^
+  38 |  import { afterEach, describe, expect, test, vi } from "vitest";
+  39 |  
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts [ frontend/src/shared/stores/voice-store.test.ts ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/shared/stores/voice-store.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/shared/stores/voice-store.test.ts:33:0
+  16 |  const __vi_import_8__ = await import("@/testing/fake-wake-lock");
+  17 |  const __vi_import_9__ = await import("@/testing/msw/server");
+  18 |  const __vi_import_10__ = await import("@/testing/wait-timeout");
+     |                                        ^
+  19 |  
+  20 |  
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx [ frontend/src/features/detail/detail-panel/components/value-text.test.tsx ]
+Error: Failed to resolve import "@/testing/wait-timeout" from "frontend/src/features/detail/detail-panel/components/value-text.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-unit-test-timeout/frontend/src/features/detail/detail-panel/components/value-text.test.tsx:14:0
+  24 |  const __vi_import_8__ = await import("@/testing/msw/server");
+  25 |  const __vi_import_9__ = await import("@/testing/render");
+  26 |  const __vi_import_10__ = await import("@/testing/wait-timeout");
+     |                                        ^
+  27 |  const __vi_import_11__ = await import("react/jsx-dev-runtime");
+  28 |  
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/14]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/testing/wait-timeout.lint.test.ts > eslint.config.js の待ちの上限の指定漏れの検出 > wait_timeout_lint_error (vi.waitFor(f);)
+ FAIL  |jsdom| frontend/src/testing/wait-timeout.lint.test.ts > eslint.config.js の待ちの上限の指定漏れの検出 > wait_timeout_lint_error (vi.waitUntil(f);)
+Error: テストを対象にした no-restricted-syntax の設定がありません
+ ❯ restrictedSyntax frontend/src/testing/wait-timeout.lint.test.ts:13:34
+     11| const restrictedSyntax = (): Linter.RuleEntry => {
+     12|   const entry = config.find((item) => item.files?.includes(TEST_GLOB))…
+     13|   if (entry === undefined) throw new Error("テストを対象にした no-restricted-sy…
+       |                                  ^
+     14|   return entry;
+     15| };
+ ❯ errorsOf frontend/src/testing/wait-timeout.lint.test.ts:20:144
+ ❯ frontend/src/testing/wait-timeout.lint.test.ts:28:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/14]⎯
+
+ FAIL  |jsdom| frontend/src/testing/wait-timeout.lint.test.ts > eslint.config.js の待ちの上限の指定漏れの検出 > wait_timeout_lint_ok (vi.waitFor(f, WAIT_TIMEOUT_MS);)
+ FAIL  |jsdom| frontend/src/testing/wait-timeout.lint.test.ts > eslint.config.js の待ちの上限の指定漏れの検出 > wait_timeout_lint_ok (waitFor(f);)
+Error: テストを対象にした no-restricted-syntax の設定がありません
+ ❯ restrictedSyntax frontend/src/testing/wait-timeout.lint.test.ts:13:34
+     11| const restrictedSyntax = (): Linter.RuleEntry => {
+     12|   const entry = config.find((item) => item.files?.includes(TEST_GLOB))…
+     13|   if (entry === undefined) throw new Error("テストを対象にした no-restricted-sy…
+       |                                  ^
+     14|   return entry;
+     15| };
+ ❯ errorsOf frontend/src/testing/wait-timeout.lint.test.ts:20:144
+ ❯ frontend/src/testing/wait-timeout.lint.test.ts:34:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/14]⎯
+
+ FAIL  |jsdom| frontend/src/testing/wait-timeout.lint.test.ts > eslint.config.js の待ちの上限の指定漏れの検出 > wait_timeout_lint_keeps_enum
+Error: テストを対象にした no-restricted-syntax の設定がありません
+ ❯ restrictedSyntax frontend/src/testing/wait-timeout.lint.test.ts:13:34
+     11| const restrictedSyntax = (): Linter.RuleEntry => {
+     12|   const entry = config.find((item) => item.files?.includes(TEST_GLOB))…
+     13|   if (entry === undefined) throw new Error("テストを対象にした no-restricted-sy…
+       |                                  ^
+     14|   return entry;
+     15| };
+ ❯ errorsOf frontend/src/testing/wait-timeout.lint.test.ts:20:144
+ ❯ frontend/src/testing/wait-timeout.lint.test.ts:40:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/14]⎯
+
+
+ Test Files  10 failed | 147 passed (157)
+      Tests  5 failed | 1113 passed (1118)
+   Start at  23:37:17
+   Duration  49.29s (environment 30%, tests 28%, setup 25%, import 11%, transform 5%, worker 1%)
+
+exit=1

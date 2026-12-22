@@ -11,6 +11,7 @@ import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter } from "@/testing/render";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
@@ -79,7 +80,7 @@ describe("ValueText の録音中の再生", () => {
       if (phase === "transcribing") {
         server.use(http.post("/api/transcriptions", () => new Promise<Response>((resolve) => (pending.reply = resolve))));
         finishing = finishVoice({ body: "", start: 0, end: 0, action: "insert", mounted: () => true });
-        await vi.waitFor(() => expect(pending.reply).not.toBeNull());
+        await vi.waitFor(() => expect(pending.reply).not.toBeNull(), WAIT_TIMEOUT_MS);
       }
     }
     // 実行
