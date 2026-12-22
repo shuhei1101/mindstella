@@ -11,7 +11,7 @@ from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_library_helpers import FONT_URL, LIBRARY_DRAWN_MS, MDMARK_URL, MERMAID_URL, HeldLibrary, hold_library
+from preview_library_helpers import FONT_URL, LIBRARY_DRAWN_MS, MDMARK_URL, MERMAID_URL, HeldLibrary, hold_library, wait_tip_kept
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_tip
 from preview_spa_helpers import open_spa
@@ -509,6 +509,8 @@ def test_open_latest_when_libraries_late(
     mdmark.wait_requested()
     # 実行
     fonts.release()
+    # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+    page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
     mdmark.release()
     # 検証
     expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
@@ -563,6 +565,7 @@ def test_post_tip_when_diagram_library_late(
     held.release()
     # 検証
     expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
+    wait_tip_kept(page)
     assert_tip(page, "保存先の決め方")
     assert rows.evaluate("(list) => list.scrollTop") == before
 

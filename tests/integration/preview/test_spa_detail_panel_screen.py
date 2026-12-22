@@ -36,7 +36,7 @@ from preview_fixture_types import (
 )
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
-from preview_library_helpers import DIFF_URL, MERMAID_URL, HeldLibrary, hold_library
+from preview_library_helpers import DIFF_URL, MERMAID_URL, HeldLibrary, hold_library, wait_mdmark_drawn, wait_tip_kept
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 from preview_spa_helpers import (
@@ -987,6 +987,7 @@ def test_body_too_large_when_diff_library_late(page: Page, write_history_preview
     # 実行
     panel = _diff(page, url, "pending")
     held.wait_requested()
+    wait_mdmark_drawn(page)
     _header_tab(panel, "関連").click()
     # 検証（読み込みの途中）
     expect(_header_tab(panel, "関連")).to_have_attribute("aria-pressed", "true")
@@ -1029,8 +1030,9 @@ def test_library_note_visible_when_loading(page: Page, write_history_preview: Wr
     held = hold_library(page, DIFF_URL)
     # 実行
     panel = _diff(page, url, "V-2")
-    # 検証
     held.wait_requested()
+    wait_mdmark_drawn(page)
+    # 検証
     expect(panel.get_by_text("読み込めなかったライブラリ: jsdiff")).to_have_count(0)
 
 
@@ -2577,6 +2579,7 @@ def test_body_when_diagram_library_late(write_preview: WritePreview, make_item: 
     held.release()
     # 検証
     expect(panel.locator(".md div.mermaid svg")).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+    wait_tip_kept(page)
     expect(link).to_be_visible()
     expect(tip).to_contain_text("記録を置く場所")
 
