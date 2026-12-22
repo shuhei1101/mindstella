@@ -1,0 +1,60 @@
+# lint（実装の前）
+commit: ad10d08b
+
+basedpyright の違反 1 件は、stream_events の引数 duplicates が None を返却する関数を受けないことによる。
+
+$ ruff check plugins tests tools
+All checks passed!
+exit 0
+$ basedpyright --pythonpath /tmp/p980/venv314/bin/python
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-979/tests/unit/scripts/test_serve.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-979/tests/unit/scripts/test_serve.py:3345:20 - error: Argument of type "(root: Path) -> (tuple[()] | tuple[str] | None)" cannot be assigned to parameter "duplicates" of type "((Path) -> tuple[str, ...]) | None" in function "stream_events"
+    Type "(root: Path) -> (tuple[()] | tuple[str] | None)" is not assignable to type "((Path) -> tuple[str, ...]) | None"
+      Type "(root: Path) -> (tuple[()] | tuple[str] | None)" is not assignable to type "(Path) -> tuple[str, ...]"
+        Function return type "tuple[()] | tuple[str] | None" is incompatible with type "tuple[str, ...]"
+          Type "tuple[()] | tuple[str] | None" is not assignable to type "tuple[str, ...]"
+            "None" is not assignable to "tuple[str, ...]"
+      "FunctionType" is not assignable to "None" (reportArgumentType)
+1 error, 0 warnings, 0 notes
+exit 1
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 67 files, 323 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+exit 0
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+exit 0
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+exit 0
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit 0

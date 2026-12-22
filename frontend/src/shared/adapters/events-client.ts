@@ -59,11 +59,15 @@ export const EVENTS_REOPEN_MS = 3000;
 /** `connectEvents` でつないでいる間だけ持つ、EventSource を作り直す関数（配る書き出しでは null） */
 let recreate: (() => void) | null = null;
 
-/** `EVENTS_URL` へつなぎ、`changed` とつなぎ修正しで記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`duplicate_ids` で重なった ID を、接続の状態を書き換える。つなぎ修正は EventSource に任せ、閉じた接続は `EVENTS_REOPEN_MS` の後に、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときは閉じていた接続を作り直す。閉じる関数を返却する */
+/** `EVENTS_URL` へつなぎ、`changed` とつなぎ修正しで記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`open` と `session` でセッションの状態を保留せずに再取得し、`duplicate_ids` で重なった ID を、接続の状態を書き換える。つなぎ修正は EventSource に任せ、閉じた接続は `EVENTS_REOPEN_MS` の後に、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときは閉じていた接続を作り直す。閉じる関数を返却する */
 export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const { setConnection, setRefreshing } = useConnectionStore.getState();
   const refresh = (): void => {
     void invalidatePreview(queryClient);
+  };
+  // 入力中・音声入力中も保留せずに、MindStella のセッションの状態を再取得する
+  const refreshSession = (): void => {
+    void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
   };
   // 閉じた接続を作り直すタイマー（作り直す・閉じるときに取り消す）
   let reopenTimer: ReturnType<typeof setTimeout> | null = null;
@@ -79,16 +83,15 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
       setRefreshing(false);
       // 切れている間の書き換えを取得する
       requestRefresh(refresh);
+      // 切れている間のセッションの状態の変化は `session` で届かない
+      refreshSession();
     });
     created.addEventListener("changed", () => {
       requestRefresh(refresh);
       // 音声入力の間は画面に反映せず、録音の行き先の有無だけを確認する
       if (readVoiceState().session !== null) void checkVoiceDestination();
     });
-    created.addEventListener("session", () => {
-      // MindStella のセッションの状態が変わった: 入力中も保留せずに状態のバーを再取得する
-      void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
-    });
+    created.addEventListener("session", refreshSession);
     created.addEventListener("duplicate_ids", (event) => {
       const ids = parseDuplicateIds((event as MessageEvent<unknown>).data);
       // 読み込めない通知は捨てる（次の通知しで描き直す）

@@ -159,6 +159,47 @@ flows:
       - 'それぞれ書き換えてから 1 秒以内に `event: changed` が届く'
       - '両方を書き換えた後に `files/clip.mp4` を書き換えても、そこから 2 秒の間に `event: changed` が届かない'
     test: test_normal_when_include_target_rewritten
+  - name: 正常系（接続の時点で重なりが無い）
+    summary: 重なった ID が無くても、接続ごとに空の集まりを 1 回通知する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 検討事項 D-1 を 1 件のみ持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/events
+
+        クライアント->>IF: GET /w/{workspace}/api/events
+        IF-->>クライアント: event: duplicate_ids（空の配列）
+        IF->>IF: 重なった ID の集まりが変わらないため通知しない
+      ```
+    expected:
+      - 'つないでから 2 秒の間に届いた `event: duplicate_ids` が 1 回のみで、`data` が `[]`'
+    test: test_normal_when_no_duplicate_ids
+  - name: 正常系（接続の時点で重なっている）
+    summary: 既に重なっている ID を、接続ごとに 1 回通知する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ。続けて、2 本目の接続を同じ URL へつなぐ）
+      - name: make_workspace
+        description: ID が D-1 の検討事項を 2 件持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/events
+
+        クライアント->>IF: GET /w/{workspace}/api/events（1 本目）
+        IF-->>クライアント: event: duplicate_ids（D-1）
+        クライアント->>IF: GET /w/{workspace}/api/events（2 本目）
+        IF-->>クライアント: event: duplicate_ids（D-1）
+      ```
+    expected:
+      - 'どちらの接続でも、つないでから 2 秒の間に届いた `event: duplicate_ids` が 1 回のみで、`data` が `["D-1"]`'
+    test: test_normal_when_already_duplicated
 lead: 配信しているワークスペースのファイルが書き換わったら、開いている画面へ Server-Sent Events で知らせる。画面は知らせを受けて『記録の取得』を再読み込みする。
 idempotent: true
 side_effects: なし（読むだけ。接続ごとにワークスペースのファイルの更新日時を見続ける）
@@ -180,7 +221,7 @@ response:
     description: '`event: changed` と `data: {書き換えの印}`。書き換えのマーカーは、見ているファイルの名前・更新日時（ナノ秒）・大きさをつないだ文字列で、画面は中身を読まない'
   - name: event duplicate_ids
     type: Server-Sent Events のイベント
-    description: '`event: duplicate_ids` と `data: {重なった ID の JSON の配列}`。変更の検知が同じ ID の項目を 2 件以上見つけ、重なった ID の集まりが前と変わったときに送信する（『変更の検知』）。重なりが無くなったときは空の配列を送信する'
+    description: '`event: duplicate_ids` と `data: {重なった ID の JSON の配列}`。変更の検知が求めた重なった ID の集まり（『変更の検知』）を、接続ごとに 1 回送信し、以後は集まりが前と変わった場合に送信する。重なりが無い場合は空の配列を送信する（接続ごとの 1 回も同じ）'
   - name: 保つための行
     type: Server-Sent Events のコメント
     description: '`: keepalive`。15 秒知らせが無ければ送信する'
@@ -208,11 +249,11 @@ constraints:
   - item: 接続先の確認
     constraint: 『プレビューの配信』と同じ（`Host` が合わなければ 403 を返す。確かめは『プレビューの配信』の異常系が持つ）
   - item: セッションの状態の通知
-    constraint: '常駐サーバーがそのワークスペースの `session.json` を書き換えたとき（状態・`last_error` の変化）に `event: session` を送る。画面は受けたら『画面の MindStella のセッションの状態』を取得し直す'
+    constraint: '常駐サーバーがそのワークスペースの `session.json` を書き換えたとき（状態・`last_error` の変化）に `event: session` を送る。画面は受けたら『画面の MindStella のセッションの状態』を取得し直す。接続が切れている間の変化は通知しないため、画面は接続の時点と再接続の時点（`open`）でも再取得する'
   - item: 外部の資料の変化
     constraint: '『外部の資料の見回り』が外部の資料の配信元・ブランチの先頭の commit の変化を見つけたときも、ワークスペースのファイルが書き換わらなくても `event: changed` を送信する（確認は『外部の資料の見回り』のフローが持つ）'
   - item: 通知を開始する時点
-    constraint: '接続の応答（200 のヘッダー）を返却した時点。比較の起点（書き換えのマーカーと、セッションの状態のマーカー）を読み込み終えてから応答を返却するため、応答を受け取った後の書き換えは、読み込みの速さによらず `event: changed`・`event: session` で必ず通知する。起点を読み込む前の書き換えは通知しない。重なった ID は、接続の時点で既に重なっていても通知する。起点を読み込めない場合は 500 を返却し、通知を開始しない（起点の読み込みの遅れの確認は、モジュール構成『serve.py』の単体テストが持つ）'
+    constraint: '接続の応答（200 のヘッダー）を返却した時点。比較の起点（書き換えのマーカーと、セッションの状態のマーカー）を読み込み終えてから応答を返却するため、応答を受け取った後の書き換えは、読み込みの速さによらず `event: changed`・`event: session` で必ず通知する。起点を読み込む前の書き換えは通知しない。重なった ID は比較の起点を持たず、接続の時点の集まりを、重なりが無い場合も含めて必ず 1 回通知する（接続が切れている間に重なりが無くなったことを画面へ届けるため）。変更の検知が重なった ID をまだ求めていない間（常駐サーバーの起動の直後）は通知せず、求めた後に通知する。起点を読み込めない場合は 500 を返却し、通知を開始しない（起点の読み込みの遅れの確認は、モジュール構成『serve.py』の単体テストが持つ）'
 refs:
   - IF-489-51#
   - IF-540-2#

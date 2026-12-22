@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { checkVoiceDestination, connectEvents, EVENTS_REOPEN_MS, reconnectEvents } from "@/shared/adapters/events-client";
 import { installReloadLog, RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
 import { workspaceKey } from "@/shared/core/workspace-path";
+import { SESSION_QUERY_KEY } from "@/shared/hooks/use-session-status";
 import { useConnectionStore } from "@/shared/stores/connection-store";
 import { useDuplicateIdsStore } from "@/shared/stores/duplicate-ids-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
@@ -38,6 +39,10 @@ const startRecording = async (): Promise<void> => {
 /** 記録の query の再読み込みの回数 */
 const recordsInvalidations = (invalidate: { mock: { calls: readonly (readonly unknown[])[] } }): number =>
   invalidate.mock.calls.filter((args) => JSON.stringify((args[0] as { queryKey?: unknown } | undefined)?.queryKey) === JSON.stringify(["/api/records"])).length;
+
+/** セッションの状態の query の再読み込みの回数 */
+const sessionInvalidations = (invalidate: { mock: { calls: readonly (readonly unknown[])[] } }): number =>
+  invalidate.mock.calls.filter((args) => JSON.stringify((args[0] as { queryKey?: unknown } | undefined)?.queryKey) === JSON.stringify(SESSION_QUERY_KEY)).length;
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -173,6 +178,24 @@ describe("connectEvents", () => {
     expect(whileTyping).toEqual({ count: 0, pending: true });
     expect(recordsInvalidations(invalidate)).toBe(1);
     expect(useRefreshHoldStore.getState().pending).toBe(false);
+  });
+
+  // 入力中の open でも、セッションの状態は保留せずに再読み込みする（正常系）
+  test("connect_events_when_opened_while_typing", () => {
+    // 準備
+    const textarea = document.createElement("textarea");
+    document.body.append(textarea);
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const close = connectEvents(queryClient);
+    textarea.focus();
+    // 実行
+    FakeEventSource.last?.emit("error");
+    FakeEventSource.last?.emit("open");
+    const onOpen = { session: sessionInvalidations(invalidate), records: recordsInvalidations(invalidate), pending: useRefreshHoldStore.getState().pending };
+    close();
+    // 検証
+    expect(onOpen).toEqual({ session: 1, records: 0, pending: true });
   });
 
   // 音声入力中の changed で行き先が無ければ録音を捨てる（正常系）

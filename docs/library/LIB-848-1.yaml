@@ -78,3 +78,4 @@ verification:
   state: 済
   date: '2026-12-12'
   detail: Python 3.14.3 の仮想環境に basedpyright 1.40.2 と `requirements-dev.txt` の依存を入れ、`include = ["plugins", "tests"]`・`pythonVersion = "3.12"`・`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]` で `5949c369` の `plugins`・`tests` を検査した。違反 4095 件（うち `reportExplicitAny` 1707 件。`reportMissingImports` は 0 件）で終了コード 1、`--writebaseline` の後は 0 件で終了コード 0、`Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` だけが出て終了コード 1 になることを確認した
+visibility: internal

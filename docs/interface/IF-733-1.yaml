@@ -56,7 +56,7 @@ constraints:
   - item: 落ちたかの判定
     constraint: 『MindStella のセッションの一覧』の制約「落ちたかの判定」と同じ
   - item: 取得し直す契機
-    constraint: '画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたときに取得し直す'
+    constraint: '画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得し直す。`event: session` と `open` では、入力中・音声入力中も保留しない'
   - item: クローズの判定
     constraint: '『ワークスペースの再オープン』の制約「クローズ済みの判定」と同じ（project-index の配信元の行が `outside_read: false`）。project-index へつながらないか、行の参照がエラーを返したときは `closed` を偽にし、`warnings` に `source_unreachable` を入れる'
 flows:

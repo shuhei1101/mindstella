@@ -58,7 +58,7 @@ constraints:
   - item: スキーマの検査
     constraint: しない（書き込みの前に project-index の `write_docs` が検査する）
   - item: 重なった ID
-    constraint: '比べた後、見るファイルの全ての種類の YAML で同じ `id` を持つ項目が 2 件以上あれば、重なった ID とする。重なった ID の集まりが前回と変わったときだけ、開いている画面へ `event: duplicate_ids`（『書き換えの通知』）で知らせ、そのワークスペースの MindStella のセッションのペインへ 1 回貼り付ける（『ClaudeCodeへの貼り付け』と同じ貼り付け方）。重なった項目の記録は通常どおり行う'
+    constraint: '比べた後、見るファイルの全ての種類の YAML で同じ `id` を持つ項目が 2 件以上あれば、重なった ID とする。重なった ID の集まりが前回と変わったときだけ、開いている画面へ `event: duplicate_ids`（『書き換えの通知』）で知らせ、そのワークスペースの MindStella のセッションのペインへ 1 回貼り付ける（『ClaudeCodeへの貼り付け』と同じ貼り付け方）。画面へは、接続ごとに今の集まりも 1 回通知する（『書き換えの通知』の制約「通知を開始する時点」。ペインへは貼り付けない）。重なった項目の記録は通常どおり行う'
   - item: 貼り付ける文
     constraint: '`[mindstella] 同じ ID の項目が 2 件あります: {ID}（{ファイル名}）。片方の ID を next_id で再採番してください`。ID が複数あれば `、` でつなぐ'
   - item: MindStella のセッションが無いとき
@@ -242,7 +242,7 @@ flows:
         IF->>IF: 重なった ID の集まりが変わらないので知らせない
       ```
     expected:
-      - '`/w/{workspace}/api/events` に `event: duplicate_ids` が 1 回だけ届き、`data` が `["D-1"]`'
+      - '`/w/{workspace}/api/events` に、`data` が `["D-1"]` の `event: duplicate_ids` が 1 回だけ届く（接続ごとの 1 回が空の配列で先に届いた場合は、それを除いて数える）'
       - 'ペインに `[mindstella] 同じ ID の項目が 2 件あります: D-1` で始まる行が 1 回だけある'
     test: test_normal_when_duplicate_ids
   - name: 正常系（保持する回数を超える）

@@ -204,6 +204,16 @@ files:
   tags:
   - tool:react
   - topic:ダイアログ
+- path: src/shared/components/confirm-dialog.test.tsx
+  name: 確認ダイアログの単体テスト
+  description: 確認ダイアログが確定・取り消しの操作ごとに返却する答えを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/confirm-dialog.tsx
+    type: tests
 - path: src/shared/components/modal-background-inert.test.tsx
   name: モーダルの背面の inert の単体テスト
   description: モーダルを開いている間に背面へ inert を付ける部品の振る舞いを確認する単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -744,6 +754,16 @@ files:
     type: implements
   - to: MOD-758-1
     type: implements
+- path: src/features/settings/workspace-settings/components/session-account-field.test.tsx
+  name: アカウントを切り替える区画の単体テスト
+  description: 設定の画面でアカウントを切り替える区画の表示・入力の確認・再起動の依頼を Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx
+    type: tests
 - path: src/features/settings/workspace-settings/form.ts
   name: 設定の画面の入力の検証
   description: 設定の画面の入力の Zod スキーマ。設定の画面の入力の検証を変更するときに参照する。
@@ -760,6 +780,16 @@ files:
   related:
   - to: SC-797-1
     type: implements
+- path: src/features/settings/local-rule/local-rule-panel.test.tsx
+  name: ローカルルールのペインの単体テスト
+  description: ローカルルールのペインを開閉する操作・フォーカス・パスのコピーを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+    type: tests
 - path: src/features/settings/local-rule/components/local-rule-field.tsx
   name: ローカルルールのペインの中身
   description: ローカルルールのペインで、CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品。ローカルルールの表示や編集の操作を変更するときに参照する。
@@ -768,6 +798,16 @@ files:
   related:
   - to: SC-797-1
     type: implements
+- path: src/features/settings/local-rule/components/local-rule-field.test.tsx
+  name: ローカルルール本文の表示と編集の単体テスト
+  description: ローカルルールの本文を描く表示と、編集を保存待ちに溜める振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/local-rule/components/local-rule-field.tsx
+    type: tests
 - path: src/features/settings/local-rule/use-local-rule.ts
   name: ローカルルールの取得と保存待ちへの溜め
   description: ローカルルールのペインへ、CLAUDE.md の本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を指定する。ローカルルールの取得や溜める依頼を変更するときに参照する。
@@ -777,6 +817,16 @@ files:
   related:
   - to: SC-797-1
     type: implements
+- path: src/features/settings/local-rule/use-local-rule.test.tsx
+  name: ローカルルールを取得するフックの単体テスト
+  description: ローカルルールの本文と保存待ちの編集を取得し、編集を溜めるフックの振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/local-rule/use-local-rule.ts
+    type: tests
 - path: src/features/settings/workspace-settings/use-session-account.ts
   name: 設定の画面の MindStella のセッションのアカウントの取得と再起動
   description: 設定の画面の MindStella のセッションの区画へ、使用中のアカウントと切り替えの再起動の依頼を指定する。アカウントの取得や再起動の依頼を変更するときに参照する。
@@ -790,6 +840,16 @@ files:
     type: references
   - to: IF-733-2
     type: references
+- path: src/features/settings/workspace-settings/use-session-account.test.tsx
+  name: アカウントを取得するフックの単体テスト
+  description: 使用中のアカウントを取得し、切り替えの再起動を依頼するフックの振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/workspace-settings/use-session-account.ts
+    type: tests
 - path: src/app/preview-shell.stories.tsx
   name: 保存待ちのパネルのストーリー
   description: プレビューの外枠の上に保存待ちのパネルを開いたストーリー（ローカルルールの編集・書き込めない編集と、データの量の場面）。保存待ちのパネルの状態を追加・変更するときに読む。
@@ -1369,6 +1429,16 @@ files:
   related:
   - to: MOD-766-1
     type: implements
+- path: src/shared/components/voice-cancel-dialog.test.tsx
+  name: 録音の取り消しを確認するモーダルの単体テスト
+  description: 録音の取り消しを確認するモーダルが、確定した場合のみ録音を破棄することを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/voice-cancel-dialog.tsx
+    type: tests
 - path: src/shared/components/html-body-diff.stories.tsx
   name: HTML の本文の差分のストーリー
   description: HTML の本文の差分の状態ごとの Storybook のストーリー。HTML の本文の差分の状態やストーリーを追加・変更するときに参照する。
@@ -2306,11 +2376,31 @@ files:
   description: 1 行に省略・折りたたみした要素の中身が、見えている幅か高さを超えたかを測り、大きさが変わったら測り直す。省略した文の開閉のボタンを出す条件を変更するときに参照する。
   tags:
   - tool:react
+- path: src/shared/hooks/use-overflows.test.ts
+  name: はみ出しを測定するフックの単体テスト
+  description: 要素の中身が幅か高さを超えたかを測定するフックの振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-overflows.ts
+    type: tests
 - path: src/shared/components/band-fold.tsx
   name: 通知のバーの本文の折りたたみ
   description: トップバーの下の通知・警告のバーの本文を、狭い幅では 1 行に折りたたみ、収まらないときだけ本文の横の開閉のボタンで全文を開く。通知のバーの狭い幅の見せ方を変更するときに参照する。
   tags:
   - tool:react
+- path: src/shared/components/band-fold.test.tsx
+  name: 通知のバーを折りたたむ部品の単体テスト
+  description: 通知のバーの本文が収まらない場合に開閉のボタンを出す振る舞いを Vitest で確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/band-fold.tsx
+    type: tests
 - path: src/shared/components/band-fold.stories.tsx
   name: React の通知のバーの本文の折りたたみのストーリー
   description: 部品『通知のバーの本文の折りたたみ』の状態ごとの Storybook のストーリー。狭い幅の折りたたみ・開閉の表示を追加・変更するときに参照する。
@@ -2846,6 +2936,17 @@ files:
   related:
   - to: frontend/src/shared/adapters/mdmark-elements.ts
     type: tests
+- path: src/shared/adapters/mdmark-elements.ts
+  name: mdmark のカスタム要素の型
+  description: mdmark のビュー・コメント・図・表のカスタム要素に指定するプロパティとイベントの型を持ち、画面が mdmark の部品へ指定する値を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mdmark
+  - topic:部品
+  - topic:型
+  related:
+  - to: MOD-737-1
+    type: implements
 - path: src/shared/adapters/reload-log.test.ts
   name: 読み込み直しの記録の単体テスト
   description: 読み込み直しの記録を溜めて送信する振る舞いを Vitest で確認し、テストの期待値や準備を確認・修正するときに参照する。
@@ -3170,6 +3271,12 @@ files:
 - path: src/shared/api/generated/model/sessionRestartReplyStatus.ts
   name: API の生成した型 sessionRestartReplyStatus
   description: orval が OpenAPI の定義から生成した `sessionRestartReplyStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionRestartRequest.ts
+  name: API の生成した型 sessionRestartRequest
+  description: orval が OpenAPI の定義から生成した `sessionRestartRequest`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
   tags:
   - tool:orval
   - topic:api
@@ -5223,6 +5330,26 @@ files:
   related:
   - to: frontend/src/shared/core/html-frame.ts
     type: tests
+- path: src/features/detail/detail-panel/components/comment-scope.tsx
+  name: 選んだ箇所にコメントする範囲
+  description: 描いた本文と値を mdmark のコメント部品で包み、選んだ箇所をコメントの入力欄へ引き渡す部品で、コメントできる範囲と付いたコメントの表示を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mdmark
+  - topic:コメント
+  - topic:箇所
+- path: src/shared/api/generated/model/externalDocCommitCheckReply.ts
+  name: API の生成した型 externalDocCommitCheckReply
+  description: orval が OpenAPI の定義から生成した `externalDocCommitCheckReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/localRuleReply.ts
+  name: API の生成した型 localRuleReply
+  description: orval が OpenAPI の定義から生成した `localRuleReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

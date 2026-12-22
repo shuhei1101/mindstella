@@ -320,3 +320,4 @@ flows:
       - '`docs.yaml` が呼ぶ前と同じ'
     test: test_error_when_doc_without_body
 id: IF-813-1
+visibility: internal

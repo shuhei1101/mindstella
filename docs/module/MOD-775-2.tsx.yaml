@@ -40,3 +40,4 @@ components:
 notes:
   単体テスト: 同じフォルダの `band-fold.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
 id: MOD-775-2
+visibility: internal

@@ -1,0 +1,2 @@
+前提確認: failed
+インストールしたプラグイン bbf731ccb010 が修正を含みません（skills/mindmap/scripts/serve.py に last_duplicates: tuple[str, ...] | None = None が無い）。プラグインを更新してから実行してください

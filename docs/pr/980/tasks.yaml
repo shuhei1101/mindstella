@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の Server-Sent Events と query の再取得のみを使用し、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の要素・配置・文言・色が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の要素・配置・文言・色が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と手順を変えないため対象外。再接続の後の表示は、インターフェース定義『プレビューを開く』のフローに追加する
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の要素・配置・文言・色が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-44・IF-489-70・IF-733-1・IF-540-2
+    updated_by: planner
+    updated_at: '2026-12-22T19:51:53.386403+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:47:27.164069+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-20（sessionStatus の取得の契機の説明のみ）
+    updated_by: planner
+    updated_at: '2026-12-22T20:01:00.894632+00:00'
+  - process: 画面設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:01:00.894632+00:00'
+    note: SCR-489-28（セッションの状態の取得の契機の説明のみ。UI 項目と操作は変わらない）
+  - process: モジュール構成設計
+    status: done
+    note: MOD-489-57・MOD-733-2・MOD-489-169・MOD-540-2
+    updated_by: planner
+    updated_at: '2026-12-22T20:05:03.641912+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 管理用の YAML 4 件と、visibility の無い設計書 9 件（#935）
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:35.125754+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:19:59.164828+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:23:19.999429+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:58:20.239510+00:00'
