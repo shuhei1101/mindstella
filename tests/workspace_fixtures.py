@@ -9,7 +9,6 @@ import asyncio
 import contextlib
 import copy
 import hashlib
-import itertools
 import json
 import os
 import re
@@ -33,6 +32,7 @@ from json_values import as_list, as_str, is_dict
 from mdmark_cdn_fixtures import FakeMdmarkCdn
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+from port_helpers import LISTEN_HOST, free_port
 from server_watchdog import spawn as spawn_watchdog
 
 # このファイルから確認したリポジトリの直下（tests の 1 つ上）
@@ -50,17 +50,9 @@ COMMAND_TIMEOUT_SEC = 120
 # 常駐サーバーが project-index を呼ぶポートを読み込む環境変数
 PROJECT_INDEX_PORT_ENV = "PROJECT_INDEX_PORT"
 
-# 常駐サーバーが待ち受けるホストと、待ち受けのポートを読み込む環境変数の名前
-LISTEN_HOST = "127.0.0.1"
+# 常駐サーバーが待ち受けのポートを読み込む環境変数の名前
 PORT_ENV = "MINDSTELLA_PORT"
 
-
-# テストの常駐サーバーに引き渡すポートの範囲（OS の一時ポートの範囲より下）の始まりと、xdist のワーカー 1 つ分の個数
-TEST_PORT_BASE = 20000
-TEST_PORTS_PER_WORKER = 500
-
-# ワーカーの範囲の中で次に試す位置
-_port_counter = itertools.count()
 # 常駐サーバーの MCP の起点と、状態を返却する GET のパス
 MCP_PATH = "/mcp"
 STATUS_PATH = "/_admin/status"
@@ -179,21 +171,6 @@ type SnapshotTree = Callable[[Path], dict[str, bytes]]
 type MakeVenv = Callable[..., Path]
 
 
-def free_port() -> int:
-    """`127.0.0.1` の空きポートを、OS の一時ポートの範囲（プレビューの配信が使用する）の外部の、xdist のワーカーごとの範囲から 1 つ選んで返却する。"""
-    worker = os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw")
-    start = TEST_PORT_BASE + int(worker if worker.isdigit() else 0) * TEST_PORTS_PER_WORKER
-    for _ in range(TEST_PORTS_PER_WORKER):
-        port = start + next(_port_counter) % TEST_PORTS_PER_WORKER
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-            try:
-                probe.bind((LISTEN_HOST, port))
-            except OSError:
-                continue
-        return port
-    raise AssertionError(f"{start} からの {TEST_PORTS_PER_WORKER} 個のポートに空きが無い")
-
-
 @contextlib.contextmanager
 def unreachable_port() -> Generator[str]:
     """待ち受けるプロセスの無い `127.0.0.1` のポートを返却し、抜けるまでその番号を押さえる。
@@ -260,6 +237,8 @@ class McpClient:
                 ClientSession(read_stream, write_stream) as session,
             ):
                 initialized = await session.initialize()
+                # 出力のスキーマが無いと call_tool が結果の後に一覧を取得するため、停止を始めたサーバーへ送信しないよう先に取得する
+                await session.list_tools()
                 ready.set_result(initialized.server_info.name)
                 while (call := await self._requests.get()) is not None:
                     await call(session)
@@ -392,12 +371,16 @@ class McpServer:
             self._output_lines.append(line)
 
     def _wait_listening(self) -> None:
-        """`GET /_admin/status` が返るまで待つ。先に終わるか上限を過ぎたらテストを止める。"""
+        """起動したプロセスから `GET /_admin/status` が返るまで待つ。先に終わる・上限を過ぎる・別のサーバーが応答するときはテストを止める。"""
         deadline = time.monotonic() + SERVER_START_TIMEOUT_SEC
-        while read_server_status(self.port) is None:
+        while (status := read_server_status(self.port)) is None:
             assert self.process.poll() is None, f"常駐サーバーが終わりました: {self.stderr_text()}"
             assert time.monotonic() < deadline, f"常駐サーバーが待ち受けません: {self.stderr_text()}"
             time.sleep(START_POLL_SEC)
+        assert status.get("pid") == self.process.pid, (
+            f"ポート {self.port} で別の常駐サーバーが応答しました"
+            f"（起動した PID {self.process.pid}・応答した PID {status.get('pid')}）"
+        )
 
     def stderr_text(self) -> str:
         """サーバーが標準エラーへ書き込んだ直近の行を返却する（サーバーが終わっていれば読み切ってから）。"""

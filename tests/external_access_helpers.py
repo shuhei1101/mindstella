@@ -1,12 +1,11 @@
 """プレビューを外から確認する設定の結合テストの共通の部品。
 
-受け取った引数を記録するフックのコマンドと記録を読み込む関数、空きポート。
+受け取った引数を記録するフックのコマンドと記録を読み込む関数。
 """
 
 from __future__ import annotations
 
 import shlex
-import socket
 import sys
 import time
 from pathlib import Path
@@ -25,13 +24,6 @@ RECORD_CODE = (
     "import sys; "
     "open(sys.argv[1], 'a', encoding='utf-8').write(' '.join(sys.argv[2:]) + '\\n')"
 )
-
-
-def free_port() -> int:
-    """127.0.0.1 の空きポートを 1 つ取って閉じ、その番号を返却する。"""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
 
 
 def recording_hook(record: Path) -> str:

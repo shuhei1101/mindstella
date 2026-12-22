@@ -857,6 +857,15 @@ files:
   related:
   - to: NFR-489-1
     type: tests
+- path: port_helpers.py
+  name: テスト用のポートの確保と照合の補助
+  description: テスト用のサーバーが使用するポートを、同じ端末の全ての pytest のプロセスで重ならないように確保する関数と、待ち受けているプロセスを照合する関数。テストのサーバーのポートの選び方を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - topic:テスト
+  - topic:サーバー
+  - topic:ポート
+  - topic:ヘルパー
 - path: preview_clock_helpers.py
   name: ブラウザの時刻を止めるテストの補助
   description: プレビューのテストが共有する、ブラウザの時刻を止めるスクリプト。テストの準備や共有の操作を追加・変更するときに読む。
@@ -1337,6 +1346,15 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/settings_update.py
     type: tests
+- path: unit/scripts/test_stop_after_response.py
+  name: 応答の後に終了を始めるミドルウェアの単体テスト
+  description: stop_after_response.py（応答を送信し終えてから終了を始めるミドルウェアと、要求ごとの停止の記録）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-978-1
+    type: see_also
 - path: unit/scripts/test_store.py
   name: 読み込み・検証・採番・書き込みの単体テスト
   description: store.py（読み込み・検証・採番・書き込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1419,6 +1437,13 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:点検
+- path: unit/test_port_helpers.py
+  name: テスト用のポートの確保と照合の単体テスト
+  description: port_helpers.py（テスト用のサーバーのポートの確保と、待ち受けているプロセスの照合）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:ポート
+  - topic:単体テスト
 - path: unit/test_record_schemas.py
   name: 記録の型とスキーマの突き合わせの単体テスト
   description: 記録の型（record_types.py）の TypedDict のキーと必須のキーを、記録のスキーマの properties・required と突き合わせ、ずれと突き合わせの対象から漏れた TypedDict で fail する単体テスト。突き合わせる型とスキーマの位置を確認・修正するときに参照する。
