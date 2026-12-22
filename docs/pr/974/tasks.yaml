@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T18:57:04.805509+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: 詳細パネル・スレッドの画面の結合テストと、書き込みの部品の待つ条件の修正。フロントの全件を実行
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:45.256569+00:00'
