@@ -17,7 +17,7 @@ use_cases:
 docs:
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
-    change: TL-3・TL-4・TL-8 に、独立した実行を同時に行えることと、テスト用サーバーのポートの確保・照合の方法を記載する
+    change: TL-3・TL-4・TL-8 に、独立した実行を同時に行えることと、テスト用サーバーのポートの確保・照合の方法を記載する。TL-1・TL-3・TL-8 の前提の依存に sse-starlette 3.2.0 以上を追加する
     status: todo
   - page: docs/library/LIB-489-28.yaml
     new: false
@@ -25,7 +25,7 @@ docs:
     status: todo
   - page: docs/library/LIB-978-1.yaml
     new: true
-    change: sse-starlette の設計書を新設する（停止の際にストリームを自動で閉じる動作の無効化）
+    change: sse-starlette の設計書を新設する（停止の際にストリームを自動で閉じる動作の無効化と、下限 3.2.0 とその根拠）
     status: todo
   - page: docs/library/index.yaml
     new: false
@@ -37,7 +37,23 @@ docs:
     status: todo
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: server restart・server check と ensure_server.py の --restart・--check の説明に、ユニットの再確認と判定を追加する
+    change: server restart・server check と ensure_server.py の --restart・--check の説明に、ユニットの再確認と判定を追加する。check_env.py の説明の依存の一覧に sse-starlette を追加する
+    status: todo
+  - page: docs/guide/セットアップ手順-スクリプトの依存を入れる.md
+    new: false
+    change: 仮想環境に入れるライブラリの一覧に sse-starlette を追加する
+    status: todo
+  - page: docs/interface/index.yaml
+    new: false
+    change: check_env.py の行のライブラリの一覧に sse-starlette を追加する（README.md も再生成する）
+    status: todo
+  - page: plugins/mindstella/skills/mindmap/README.md
+    new: false
+    change: 常駐サーバーの依存の一覧に sse-starlette を追加する
+    status: todo
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: check_env.py の行の概要文のライブラリの一覧に sse-starlette を追加する
     status: todo
 scope_out:
   - item: 再起動の後に待ち受けているプロセスが、ユニットのものかの確認
