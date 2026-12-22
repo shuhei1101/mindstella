@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
 // 描いた本文の加工（行のマーカー・図と HTML の入れ物・見出しと本文のマーカー・選んだ範囲の箇所・図の描画）
-import { getLibrary, libraryState, mdmarkMapConfig, mdmarkMediaConfig, syntaxUrl } from "@/shared/adapters/libraries";
+import { getLibrary, libraryState, loadLibrary, mdmarkMapConfig, mdmarkMediaConfig, syntaxUrl } from "@/shared/adapters/libraries";
 import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
 import { h, markupIcon } from "@/shared/core/dom-parts";
 import { SECTION_OPEN_ATTR } from "@/shared/core/markdown-decorate";
@@ -1196,11 +1196,15 @@ export const renderDiagramSvg = async (source: string): Promise<SVGElement | nul
   }
 };
 
-/** 要素の中の図の入れ物を mermaid で SVG に描く。描けない図は原文を残し、ほかの図は続ける */
+/** 要素の中の図の入れ物を、mermaid の読み込みを待ってから SVG に描く。描けない図は原文を残し、ほかの図は続ける */
 export const renderDiagrams = async (root: HTMLElement): Promise<void> => {
   // mermaid のコードブロックから作った図の入れ物だけ（mdmark のファイルツリー・CSV の表も data-source を持つ）
   const containers = [...root.querySelectorAll<HTMLElement>(`div.mermaid[${DIAGRAM_SOURCE_ATTR}]`)];
-  // mermaid が読み込めていない: 各入れ物に通知と原文を入れる
+  if (containers.length === 0) return;
+  await loadLibrary("mermaid");
+  // 待つ間に本文が描き直されて文書から外れた: 描いても表示されないため終える
+  if (!root.isConnected) return;
+  // mermaid を読み込めなかった: 各入れ物に通知と原文を入れる
   if (missingLibraries(["mermaid"]).length > 0) {
     for (const container of containers) {
       container.replaceChildren(
