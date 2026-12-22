@@ -330,6 +330,7 @@ files:
   description: 状態ごとのマーカーの SVG の中身と、React の外で組む本文のツールチップに置く SVG の要素を返す関数。状態のマーカーの形状を変えるときに読む。
   tags:
   - tool:react
+  - topic:状態
   related:
   - to: MOD-988-2
     type: implements
@@ -2255,6 +2256,8 @@ files:
   description: 本文のスレッドの ID と書き込みの ID を記録にあるスレッドと書き込みに結び、本文と書き込みのリンクを付けるときに参照する。
   tags:
   - tool:react
+  - topic:スレッド
+  - topic:ID
   related:
   - to: MOD-988-3
     type: implements
@@ -3863,6 +3866,8 @@ files:
   description: 本文と書き込みのスレッドの ID のリンクに渡す、スレッドの引き方と開き方。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:スレッド
+  - topic:フック
   related:
   - to: MOD-988-4
     type: implements
