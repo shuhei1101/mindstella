@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TERM_TIP_ID } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
-import { applyHighlight, attachTermTips, hideTermTip } from "@/shared/core/term-tips";
+import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip } from "@/shared/core/term-tips";
 
 /** 検討事項 D-3 と用語 G-1 だけを持つ記録 */
 const DATA = {
@@ -125,6 +125,31 @@ describe("attachTermTips", () => {
     expect(describedWhileOpen).toBe(TERM_TIP_ID);
     expect(idref.hasAttribute("aria-describedby")).toBe(false);
     expect(document.getElementById(TERM_TIP_ID)).toBeNull();
+  });
+});
+
+describe("hasOpenTip", () => {
+  afterEach(() => {
+    hideTermTip(true);
+    document.body.replaceChildren();
+  });
+
+  // 開いているマーカーが中にあるときだけ真を返却する（正常系）
+  test.each([
+    { name: "before_open", open: false, close: false, inside: true, expected: false },
+    { name: "open", open: true, close: false, inside: true, expected: true },
+    { name: "open_outside", open: true, close: false, inside: false, expected: false },
+    { name: "closed", open: true, close: true, inside: true, expected: false },
+  ])("has_open_tip（$name）", ({ open, close, inside, expected }) => {
+    // 準備
+    const { root, idref } = setUp();
+    const other = document.createElement("div");
+    document.body.append(other);
+    pointerDown(other, "mouse");
+    if (open) idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
+    if (close) hideTermTip(true);
+    // 実行・検証
+    expect(hasOpenTip(inside ? root : other)).toBe(expected);
   });
 });
 

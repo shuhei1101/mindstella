@@ -11,6 +11,7 @@ from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+from preview_library_helpers import FONT_URL, LIBRARY_DRAWN_MS, MDMARK_URL, MERMAID_URL, HeldLibrary, hold_library, wait_tip_kept
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_tip
 from preview_spa_helpers import open_spa
@@ -459,6 +460,22 @@ def _long_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, obje
     return make_thread("TH-1", *posts, target="D-1", summary="長いスレッドのタイトル。" * 8)
 
 
+# ID と図を持つ最新の書き込み（図が描かれても ID の位置が動かないよう、図を後ろに配置する）
+DIAGRAM_POST = "D-1 を確認する\n\n```mermaid\nflowchart TB\n  A --> B --> C --> D\n```\n"
+
+
+def assert_at_latest(page: Page, latest: Locator) -> None:
+    """最新の書き込みの先頭が並びの上端に来るまで待つ。その位置が一番下を超えるときは、一番下までスクロールするのを待つ。"""
+    page.wait_for_function(
+        """(article) => {
+          const list = article.closest('ol');
+          const offset = article.getBoundingClientRect().top - list.getBoundingClientRect().top;
+          return offset < 40 || list.scrollTop >= list.scrollHeight - list.clientHeight - 1;
+        }""",
+        arg=latest.element_handle(),
+    )
+
+
 def test_open_latest(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
     """開くと最新の書き込みの先頭が並びの上端に来て、その書き込みにフォーカスがある。最新の書き込みは畳まない（正常系）。"""
     # 準備・実行
@@ -468,17 +485,89 @@ def test_open_latest(page: Page, write_review_preview: WriteReviewPreview, make_
     latest = _panel(page).locator("article[data-post-id='TH-1-7']")
     # 検証
     expect(latest).to_be_focused()
-    # 先頭を並びの上端に合わせる。その位置が一番下を超えるときは一番下までスクロールする（条件を満たすまで待つ）
-    page.wait_for_function(
-        """(article) => {
-          const list = article.closest('ol');
-          const offset = article.getBoundingClientRect().top - list.getBoundingClientRect().top;
-          return offset < 40 || list.scrollTop >= list.scrollHeight - list.clientHeight - 1;
-        }""",
-        arg=latest.element_handle(),
-    )
+    assert_at_latest(page, latest)
     expect(latest.locator("[data-folded]")).to_have_count(0)
     expect(latest.get_by_role("button", name=re.compile("続きを表示"))).to_have_count(0)
+
+
+@pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+def test_open_latest_when_libraries_late(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+) -> None:
+    """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+    # 準備
+    thread = _long_thread(make_post, make_thread)
+    if kept:
+        thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+    url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+    page.set_viewport_size({"width": 1280, "height": 700})
+    fonts = hold_library(page, FONT_URL)
+    mdmark = hold_library(page, MDMARK_URL)
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+    expect(latest).to_be_focused()
+    mdmark.wait_requested()
+    # 実行
+    fonts.release()
+    # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+    page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+    mdmark.release()
+    # 検証
+    expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+    assert_at_latest(page, latest)
+    expect(latest).to_be_focused()
+
+
+def _diagram_thread(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> tuple[Locator, HeldLibrary]:
+    """図のライブラリの読み込みを止めて、最新の書き込みが図を持つ長いスレッドを開き、最新の書き込みと留めた要求を返却する。"""
+    thread = _long_thread(make_post, make_thread)
+    as_dicts(thread["posts"])[-1]["body"] = DIAGRAM_POST
+    url, _ = write_review_preview(make_item("D-1", title="保存先の決め方"), threads=(thread,))
+    page.set_viewport_size({"width": 1280, "height": 700})
+    held = hold_library(page, MERMAID_URL)
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+    expect(latest.locator("div.mermaid")).to_have_count(1)
+    expect(latest).to_be_focused()
+    held.wait_requested()
+    return latest, held
+
+
+def test_open_latest_when_scrolled_before_diagram(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """利用者が並びをスクロールした後は、図が描かれて書き込みの高さが変わっても位置を動かさない（正常系）。"""
+    # 準備
+    latest, held = _diagram_thread(page, write_review_preview, make_item, make_post, make_thread)
+    rows = latest.locator("xpath=ancestor::ol")
+    rows.hover()
+    page.mouse.wheel(0, -5000)
+    page.wait_for_function("(list) => list.scrollTop === 0", arg=rows.element_handle())
+    # 実行
+    held.release()
+    # 検証
+    expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
+    assert rows.evaluate("(list) => list.scrollTop") == 0
+
+
+def test_post_tip_when_diagram_library_late(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """図のライブラリを読み込む間に開いた書き込みのツールチップは、図が描かれた後も開いたままにし、並びの位置も動かさない（正常系）。"""
+    # 準備
+    latest, held = _diagram_thread(page, write_review_preview, make_item, make_post, make_thread)
+    assert_at_latest(page, latest)
+    rows = latest.locator("xpath=ancestor::ol")
+    latest.get_by_role("button", name=re.compile("D-1")).first.hover()
+    assert_tip(page, "保存先の決め方")
+    before = rows.evaluate("(list) => list.scrollTop")
+    # 実行
+    held.release()
+    # 検証
+    expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
+    wait_tip_kept(page)
+    assert_tip(page, "保存先の決め方")
+    assert rows.evaluate("(list) => list.scrollTop") == before
 
 
 def test_older_posts_folded(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:

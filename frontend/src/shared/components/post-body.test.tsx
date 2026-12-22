@@ -27,4 +27,26 @@ describe("PostBody", () => {
     expect(table?.parentElement).toHaveClass("post-table-scroll");
     expect(container.querySelector("[data-part=body]")).toHaveClass(String(classes.rendered));
   });
+
+  // 図のライブラリを読み込み終えても、本文を描き直さない（正常系）
+  test("post_body_when_diagram_library_loaded", async () => {
+    // 準備
+    let mermaid = "loading";
+    useLibrary.mockImplementation((name: string) => ({ status: name === "mermaid" ? mermaid : "ready", library: {} }));
+    renderMarkdown.mockReset();
+    renderMarkdown.mockImplementation(() => {
+      const root = document.createElement("div");
+      root.innerHTML = "<p>段落</p>";
+      return root;
+    });
+    const { container, rerender } = render(<PostBody body="段落" />);
+    await waitFor(() => expect(container.querySelector("p")).not.toBeNull());
+    const paragraph = container.querySelector("p");
+    // 実行
+    mermaid = "ready";
+    rerender(<PostBody body="段落" className="again" />);
+    // 検証
+    expect(renderMarkdown).toHaveBeenCalledTimes(1);
+    expect(paragraph).toBeInTheDocument();
+  });
 });

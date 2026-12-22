@@ -36,6 +36,7 @@ from preview_fixture_types import (
 )
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
+from preview_library_helpers import DIFF_URL, MERMAID_URL, HeldLibrary, hold_library, wait_mdmark_drawn, wait_tip_kept
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_row
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
@@ -1059,19 +1060,52 @@ def test_body_unavailable_visible(page: Page, write_history_preview: WriteReview
     expect(panel.get_by_text("本文の差分を出せません。")).to_have_count(0)
 
 
-def test_body_too_large_label(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
-    """本文の行の差分を打ち切ったときは、計算しきれない旨を出す（正常系）。"""
-    # 準備（大きな本文をまとめ、全ての行が違う大きな本文へまとめる前に書き換える）
+# 本文の行の差分を計算しきれない旨の文言
+TOO_LARGE_NOTE = "本文の差分を出せません。書き換えが大きく、差分を計算しきれませんでした。今の本文を出しています。"
+
+
+def _large_rewrite(write_history_preview: WriteReviewPreview, call_tool: CallTool) -> tuple[str, Path]:
+    """D-1 の大きな本文をまとめた後に、全ての行が違う大きな本文へまとめずに書き換えたワークスペースを返却する。"""
     url, root = write_history_preview()
     before = "".join(f"前の行 {index}\n" for index in range(LARGE_LINE_COUNT))
     after = "".join(f"後の行 {index}\n" for index in range(LARGE_LINE_COUNT))
     assert write_tool(call_tool, "update", workspace=str(root), id="D-1", item={"body_markdown": before, "answer": "大きい前"}).is_error is False
     assert call_tool("commit", workspace=str(root), summary="大きな本文にする").is_error is False
     assert write_tool(call_tool, "update", workspace=str(root), id="D-1", item={"body_markdown": after, "answer": "大きい後"}).is_error is False
+    return url, root
+
+
+def test_body_too_large_label(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
+    """本文の行の差分を打ち切ったときは、計算しきれない旨を出す（正常系）。"""
+    # 準備
+    url, _ = _large_rewrite(write_history_preview, call_tool)
     # 実行
     panel = _diff(page, url, "pending")
     # 検証
-    expect(panel.get_by_text("本文の差分を出せません。書き換えが大きく、差分を計算しきれませんでした。今の本文を出しています。")).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+    expect(panel.get_by_text(TOO_LARGE_NOTE)).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+
+
+def test_body_too_large_when_diff_library_late(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
+    """差分のライブラリを読み込む間は大きな書き換えの本文を描かずに操作に応え、読み込みを終えると計算しきれない旨と今の本文を出す（正常系）。"""
+    # 準備
+    url, _ = _large_rewrite(write_history_preview, call_tool)
+    held = hold_library(page, DIFF_URL)
+    # 実行
+    panel = _diff(page, url, "pending")
+    held.wait_requested()
+    wait_mdmark_drawn(page)
+    _header_tab(panel, "関連").click()
+    # 検証（読み込みの途中）
+    expect(_header_tab(panel, "関連")).to_have_attribute("aria-pressed", "true")
+    _header_tab(panel, "本文").click()
+    expect(panel.locator("[data-body-view]")).to_have_count(1)
+    expect(panel.locator("[data-body-view] .md")).to_have_count(0)
+    # 実行
+    held.release()
+    # 検証
+    expect(panel.get_by_text(TOO_LARGE_NOTE)).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+    expect(panel.locator("[data-body-view] .md")).to_contain_text("後の行 0")
+    expect(panel.locator(".mdmark-diff-block")).to_have_count(0)
 
 
 def test_body_too_large_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -1093,6 +1127,19 @@ def test_library_note_label(page: Page, write_history_preview: WriteReviewPrevie
     panel = _diff(page, url, "V-2")
     # 検証
     expect(panel.get_by_role("alert").filter(has_text="jsdiff")).to_have_text("本文と図の差分を表示できません。読み込めなかったライブラリ: jsdiff通信を確認して、ページを再読み込みしてください。")
+
+
+def test_library_note_visible_when_loading(page: Page, write_history_preview: WriteReviewPreview) -> None:
+    """jsdiff を読み込む間は、差分のライブラリを読み込めない旨を出さない（正常系）。"""
+    # 準備
+    url, _ = write_history_preview()
+    held = hold_library(page, DIFF_URL)
+    # 実行
+    panel = _diff(page, url, "V-2")
+    held.wait_requested()
+    wait_mdmark_drawn(page)
+    # 検証
+    expect(panel.get_by_text("読み込めなかったライブラリ: jsdiff")).to_have_count(0)
 
 
 def test_library_note_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -2643,6 +2690,56 @@ def test_side_toc(write_preview: WritePreview, make_item: MakeItem, page: Page) 
     link.click()
     # 検証
     expect(panel.get_by_role("heading", name="保存先")).to_be_in_viewport()
+
+
+# 見出し・用語・図を持つ資料の本文（図が描かれても用語の位置が動かないよう、図を後ろに配置する）
+DIAGRAM_BODY = "# 目的\n\nワークスペースの説明\n\n## 保存先\n\n本文\n\n```mermaid\nflowchart LR\n  A --> B\n```\n"
+
+
+def _diagram_held(page: Page, write_preview: WritePreview, make_item: MakeItem) -> tuple[Locator, HeldLibrary]:
+    """図のライブラリの読み込みを止めて、見出し・用語・図を持つ資料を開いた詳細パネルを返却する。"""
+    url = write_preview(
+        make_item("A-1", title="図の資料", status="確認中", body="../docs/A-1.mark.md"),
+        make_item("G-1", title="ワークスペース", meaning="記録を置く場所"),
+        bodies={"A-1.mark.md": DIAGRAM_BODY},
+    )
+    held = hold_library(page, MERMAID_URL)
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = _panel(page)
+    expect(panel.locator(".md a.term")).to_have_count(1)
+    held.wait_requested()
+    return panel, held
+
+
+def test_body_when_diagram_library_loading(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """図のライブラリを読み込む間は、図の位置に読み込めない旨も原文も出さない（正常系）。"""
+    # 準備・実行
+    panel, _ = _diagram_held(page, write_preview, make_item)
+    # 検証
+    expect(panel.locator(".md div.mermaid")).to_have_count(1)
+    expect(panel.locator(".md div.mermaid")).to_be_empty()
+    expect(panel.locator(".md .dg-raw")).to_be_hidden()
+    expect(panel.get_by_text("この図は表示できませんでした。")).to_have_count(0)
+
+
+def test_body_when_diagram_library_late(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """図のライブラリを読み込む間に開いた目次とツールチップは、図が描かれた後も開いたままにする（正常系）。"""
+    # 準備
+    panel, held = _diagram_held(page, write_preview, make_item)
+    panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示").click()
+    link = panel.get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+    expect(link).to_be_visible()
+    # 目次が本文に重なる幅のため、カーソルではなくフォーカスで開く
+    panel.locator(".md a.term").focus()
+    tip = page.locator("[popover]:popover-open")
+    expect(tip).to_contain_text("記録を置く場所")
+    # 実行
+    held.release()
+    # 検証
+    expect(panel.locator(".md div.mermaid svg")).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+    wait_tip_kept(page)
+    expect(link).to_be_visible()
+    expect(tip).to_contain_text("記録を置く場所")
 
 
 @pytest.mark.parametrize(

@@ -19,7 +19,10 @@ const mdmark = {
 
 const LOADED: Partial<Record<LibraryName, unknown>> = { mdmark, jsdiff, marked };
 
-export const getLibrary = (name: LibraryName): unknown => LOADED[name] ?? null;
+/** `completeLibrary` で読み込みを終えたライブラリ */
+const completed = new Map<LibraryName, unknown>();
+
+export const getLibrary = (name: LibraryName): unknown => completed.get(name) ?? LOADED[name] ?? null;
 
 /** 読み込みの途中にしているライブラリ */
 const held = new Set<LibraryName>();
@@ -38,10 +41,18 @@ export const failLibraries = (names: LibraryName[]): void => {
   for (const name of names) failed.add(name);
 };
 
-/** 途中・失敗にしたライブラリの読み込みを全て終え、使用する部品に通知する */
+/** 途中にした 1 つのライブラリの読み込みを、指定したライブラリで終え、使用する部品に通知する。ほかのライブラリの途中・失敗は変えない */
+export const completeLibrary = ({ name, library }: { name: LibraryName; library: unknown }): void => {
+  held.delete(name);
+  completed.set(name, library);
+  for (const listener of listeners) listener();
+};
+
+/** 途中・失敗・読み込み済みにしたライブラリの指定を全て解除し、使用する部品に通知する */
 export const releaseLibraries = (): void => {
   held.clear();
   failed.clear();
+  completed.clear();
   for (const listener of listeners) listener();
 };
 
@@ -50,5 +61,20 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener);
 };
 
-export const libraryState = (name: LibraryName): LibraryState["status"] => (held.has(name) ? "loading" : name in LOADED && !failed.has(name) ? "ready" : "failed");
+export const libraryState = (name: LibraryName): LibraryState["status"] => {
+  if (held.has(name)) return "loading";
+  return !failed.has(name) && (name in LOADED || completed.has(name)) ? "ready" : "failed";
+};
 export const useLibrary = (name: LibraryName): LibraryState => ({ status: useSyncExternalStore(subscribe, () => libraryState(name)), library: getLibrary(name) });
+
+/** ライブラリの読み込みを待つ。途中にした名前は、読み込みを終えるまで解決しない */
+export const loadLibrary = (name: LibraryName): Promise<unknown> =>
+  new Promise((resolve) => {
+    const settle = (): void => {
+      if (held.has(name)) return;
+      listeners.delete(settle);
+      resolve(getLibrary(name));
+    };
+    listeners.add(settle);
+    settle();
+  });

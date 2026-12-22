@@ -19,12 +19,15 @@ const CODE_BLOCK_HTML = [
 const mount = vi.hoisted(() => ({ error: null as Error | null, options: [] as Record<string, unknown>[], connected: [] as { connected: boolean; parent: Element | null }[] }));
 // mermaid の代わりに、呼ばれた記法を記録して SVG を返却する
 const mermaidCalls = vi.hoisted(() => [] as string[]);
+// mermaid の読み込みの状態と、読み込みの終了を待つ Promise（既定は読み込み済み）
+const mermaidLoad = vi.hoisted(() => ({ state: "ready", promise: Promise.resolve<unknown>(null) }));
 // mdmark の `render`（テストが本物か見張りを配置する）
 const mdmarkRender = vi.hoisted(() => ({ current: undefined as ((options: { markdown: string }) => string) | undefined }));
 vi.mock("@/shared/adapters/libraries", async (original) => ({
   mdmarkMediaConfig: (await original<typeof import("@/shared/adapters/libraries")>()).mdmarkMediaConfig,
   setMdmarkSettings: (await original<typeof import("@/shared/adapters/libraries")>()).setMdmarkSettings,
-  libraryState: () => "ready",
+  libraryState: (name: string) => (name === "mermaid" ? mermaidLoad.state : "ready"),
+  loadLibrary: () => mermaidLoad.promise,
   mdmarkMapConfig: () => undefined,
   syntaxUrl: () => "./highlightjs/",
   getLibrary: () => ({
@@ -692,6 +695,85 @@ describe("blockMedia", () => {
 });
 
 describe("renderDiagrams", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    mermaidLoad.state = "ready";
+    mermaidLoad.promise = Promise.resolve(null);
+  });
+
+  /** mermaid を読み込みの途中にし、読み込みを終える関数を返却する */
+  const holdMermaid = (): ((state: "ready" | "failed") => void) => {
+    let resolve = (): void => undefined;
+    mermaidLoad.state = "loading";
+    mermaidLoad.promise = new Promise((settle) => {
+      resolve = () => { settle(null); };
+    });
+    return (state) => {
+      mermaidLoad.state = state;
+      resolve();
+    };
+  };
+
+  /** 段落と、指定した記法の図を持つ本文を文書に入れる */
+  const appendBody = (source: string): { root: HTMLElement; holder: Element | null; paragraph: Element | null } => {
+    const root = document.createElement("div");
+    root.innerHTML = `<p>段落</p><figure class="diagram"><div class="mermaid" data-source="${source}"></div></figure>`;
+    document.body.append(root);
+    return { root, holder: root.querySelector(".mermaid"), paragraph: root.querySelector("p") };
+  };
+
+  // 読み込みを待つ間は入れ物を空にし、終えたら図だけを描く（正常系）
+  test("render_diagrams_when_loading", async () => {
+    // 準備
+    mermaidCalls.length = 0;
+    const finish = holdMermaid();
+    const { root, holder, paragraph } = appendBody("flowchart RL");
+    // 実行
+    const drawn = renderDiagrams(root);
+    await Promise.resolve();
+    const waiting = { calls: [...mermaidCalls], html: holder?.innerHTML };
+    finish("ready");
+    await drawn;
+    // 検証
+    expect(waiting).toEqual({ calls: [], html: "" });
+    expect(mermaidCalls).toEqual(["flowchart RL"]);
+    expect(holder?.querySelector("svg")).not.toBeNull();
+    expect(root.querySelector("p")).toBe(paragraph);
+  });
+
+  // 読み込めなかったら通知と原文を入れる（異常系）
+  test("render_diagrams_when_load_failed", async () => {
+    // 準備
+    const finish = holdMermaid();
+    const { root, holder } = appendBody("flowchart BT");
+    // 実行
+    const drawn = renderDiagrams(root);
+    await Promise.resolve();
+    const waiting = holder?.innerHTML;
+    finish("failed");
+    await drawn;
+    // 検証
+    expect(waiting).toBe("");
+    expect(holder).toHaveTextContent("読み込めなかったライブラリ: mermaid");
+    expect(holder?.querySelector("pre.dg-raw")).toHaveTextContent("flowchart BT");
+  });
+
+  // 待つ間に文書から外れた本文は描かない（正常系）
+  test("render_diagrams_when_removed", async () => {
+    // 準備
+    mermaidCalls.length = 0;
+    const finish = holdMermaid();
+    const { root, holder } = appendBody("flowchart TD");
+    // 実行
+    const drawn = renderDiagrams(root);
+    root.remove();
+    finish("ready");
+    await drawn;
+    // 検証
+    expect(mermaidCalls).toEqual([]);
+    expect(holder?.innerHTML).toBe("");
+  });
+
   // ファイルツリーを図として描かない（正常系）
   test("render_diagrams_when_file_tree", async () => {
     // 準備
@@ -701,6 +783,7 @@ describe("renderDiagrams", () => {
       '<figure class="diagram"><div class="mermaid" data-source="flowchart LR"></div></figure>',
       '<div class="mdmark-tree" data-source="docs/\n└── A-1.mark.md"><ul class="mdmark-tree-list"><li>A-1.mark.md</li></ul></div>',
     ].join("");
+    document.body.append(root);
     const tree = root.querySelector(".mdmark-tree")?.outerHTML;
     // 実行
     await renderDiagrams(root);
