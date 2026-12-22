@@ -35,4 +35,6 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: Markdown の本文と値の検索のボタンは mdmark が対応するまで出ない、という記述を、今の動作（コメントのボタンの横に出る）に合わせる（#796）。幅 720px 以下では帯の下の領域ごとスクロールする、という記述を、幅によらず表・ボードの中でスクロールする動作に合わせる（#799）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:19:49.472283+00:00'
