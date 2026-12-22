@@ -9,6 +9,12 @@ constants:
     usecase: 記録の追加と更新
     summary: '`next_id` の `count` の上限（『ID の採番』）'
     value: '50'
+  - name: MAX_ITEMS
+    title: 1 回に指定できる件数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 共通
+    summary: '`adopt`・`reply`・`set_thread_status`・`update_thread` の `items` と `thread` の `ids` の上限（非機能要件『記録の更新とスレッドの操作の時間』）'
+    value: '100'
 functions:
   - name: run_init
     title: init の処理
@@ -46,23 +52,18 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: 採用する案の切り替え
     scope: public
-    summary: 検討事項の採用する案を切り替え、状態を `決定済み` にして利用者の選択を片付けて書き込む
+    summary: 検討事項ごとに採用する案を切り替え、状態を `決定済み` にして利用者の選択を片付け、1 回で書き込む
     args:
       - name: root
         type: Path
         required: true
         passing: positional
         description: '`workspace`（絶対パス）'
-      - name: item_id
-        type: str
+      - name: items
+        type: Sequence[AdoptItem]
         required: true
         passing: positional
-        description: 検討事項の ID
-      - name: key
-        type: str
-        required: true
-        passing: positional
-        description: 案の記号
+        description: 検討事項の ID と案の記号の並び
       - name: now
         type: Callable[[], str]
         required: false
@@ -71,23 +72,25 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, object]
-      description: '`{id, adopted, previous, status, previous_status, user_choice}`（`status` は `決定済み`、`previous_status` は切り替える前の状態、`user_choice` は片付けた利用者の選択。持たなかったときは `None`）'
+      description: '`{items: [{id, error, adopted, previous, status, previous_status, user_choice}]}`（渡した順。`error` が `None` でない件は `id` と `error` だけ。`status` は `決定済み`、`previous_status` は切り替える前の状態、`user_choice` は片付けた利用者の選択。持たなかったときは `None`）'
     process: |-
-      1. ワークスペース・まとまり・項目の履歴を読み、項目を引く（`load_workspace`、`load_changes`、`load_item_history`、`find_item`）
-         - 種類が `decisions` でない場合、`ItemNotFoundError` を送出する
-      2. 切り替える前の `user_choice` を控え、採用を切り替え（`switch_adopted`。`user_choice` も削除する）、履歴の行の `updated` を今の日時、`updated_by` を `EDITOR` にする
-      3. 変更履歴と連番を `stage_update` の 3. と同じく付ける（本文は変えないので `before_body` と `after_body` は同じ。`by` は `EDITOR`。`before` は削除する前の `user_choice` を含む）
-      4. 差し替えた並び・履歴・まとまりを書き込む（`save_change`。まとまりの `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`））
-         - `ConcurrentWriteError` の場合（project-index が間に書いた）、1. から再読み込みして 1 回だけ再適用する。2 回目も同じなら `ConcurrentWriteError` を送出する
-      5. 変更の検知の前回の中身を、書いたファイルとその中身で置き換える（『変更の検知』の `accept_own_write`）
-      6. 控えた `user_choice` を結果の `user_choice` に入れて返す
+      1. 件数を確かめる（`_check_count`）
+      2. ワークスペース・まとまり・項目の履歴を 1 回読む（`load_workspace`、`load_changes`、`load_item_history`）。まとまりの `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`）
+      3. 並びの順に、検討事項の並び・履歴・まとまりを引き継ぎながら切り替える
+         - 項目が無いか種類が `decisions` でなければ `ItemNotFoundError`、記号の案が無ければ `OptionNotFoundError`（`switch_adopted`）を、その件の `error` にして次へ進む（並び・履歴・まとまりは変えない）
+         - 採用を切り替え（`switch_adopted`。`user_choice` も削除する）、履歴の行の `updated` を今の日時（全ての件で同じ値）、`updated_by` を `EDITOR` にし、変更履歴と連番を付ける（`stack_changes`。`before` は削除する前の `user_choice` を含む）
+      4. 切り替えた件があれば、検討事項の並び・履歴・まとまりを 1 回で書き込む（`save_change`）。無ければ書き込まない
+         - `ConcurrentWriteError` の場合（project-index が間に書いた）、2. から再読み込みして全ての件を 1 回だけ再適用する。2 回目も同じなら `ConcurrentWriteError` を送出する
+      5. 変更の検知の前回の中身を、書いたファイルとその中身で置き換え（`accept_written`）、結果の行を返す（`_result_rows`）
     exceptions:
+      - name: ArgumentError
+        condition: 件数が 0 件か `MAX_ITEMS` を超える（`_check_count`）
+        message: '引数の誤り: items: {理由}'
       - name: ConcurrentWriteError
         condition: 再読み込みして再適用しても、置き換える直前に種類の YAML がほかから書き換えられた
         message: '記録がほかから書き換えられました: {ファイル名}'
-      - name: ItemNotFoundError
-        condition: ID が検討事項でない
-        message: '検討事項がありません: {item_id}'
+      - name: SchemaMismatchError
+        condition: 切り替えた後の YAML がスキーマに合わない（1 件も書き込まない）
     unit_tests:
       - name: test_run_adopt_when_concurrent_write
         case: 正常
@@ -105,34 +108,39 @@ functions:
       - name: test_run_adopt
         case: 正常
         summary: 切り替えて書き込む
-        condition: 案 A（採用）・B を持つ D-1 と `B`
+        condition: 案 A（採用）・B を持つ D-1 と `[D-1 の B]`
         mock: '`now`'
-        expected: '`{id: D-1, adopted: B, previous: A}`。`decisions.yaml` の D-1 の案 B が採用'
+        expected: '`items[0]` が `{id: D-1, error: None, adopted: B, previous: A, ...}`。`decisions.yaml` の D-1 の案 B が採用'
       - name: test_run_adopt_when_not_decision
-        case: 異常
-        summary: 検討事項でない ID は切り替えない
-        condition: T-1 を持つワークスペースで `T-1`
+        case: 正常
+        summary: 検討事項でない ID の件はエラーにする
+        condition: T-1 を持つワークスペースで `[T-1 の A]`
         mock: なし
-        expected: '`ItemNotFoundError`（メッセージに `T-1`）'
-        exception: ID が検討事項でない
+        expected: '`items[0]` が `id` と `error`（`T-1` を含む）だけを持ち、`decisions.yaml` の更新日時が呼ぶ前と同じ'
       - name: test_run_adopt_when_undecided
         case: 正常
         summary: 未決定の検討事項を採用で決定済みにし、前の状態を変更履歴に積む
         condition: '案 A・B を持つ未決定の D-1 を持つワークスペースに `key: B`'
         mock: なし
-        expected: '戻り値が `status: 決定済み`・`previous_status: 未決定`・`previous: None`。D-1 の `history` の 1 回分の `before` が `status: 未決定` と、どの案も採用でない `options` を持つ'
+        expected: '`items[0]`が `status: 決定済み`・`previous_status: 未決定`・`previous: None`。D-1 の `history` の 1 回分の `before` が `status: 未決定` と、どの案も採用でない `options` を持つ'
       - name: test_run_adopt_when_user_choice
         case: 正常
         summary: 利用者の選択を片付けて返し、削除する前の選択を変更履歴に残す
         condition: '案 A・B を持ち `user_choice: {key: B, at}` を持つ未決定の D-1 に `key: B`'
         mock: なし
-        expected: '戻り値の `user_choice` が `{key: B, at}`。D-1 が `user_choice` を持たず決定済み。D-1 の `history` の 1 回分の `before` が `user_choice` を持つ'
+        expected: '`items[0]`の `user_choice` が `{key: B, at}`。D-1 が `user_choice` を持たず決定済み。D-1 の `history` の 1 回分の `before` が `user_choice` を持つ'
       - name: test_run_adopt_when_no_user_choice
         case: 正常
         summary: 利用者の選択を持たなければ結果の user_choice は None
         condition: '案 A・B を持つ未決定の D-1 に `key: A`'
         mock: なし
-        expected: 戻り値の `user_choice` が `None`
+        expected: '`items[0]`の `user_choice` が `None`'
+      - name: test_run_adopt_when_multiple
+        case: 正常
+        summary: 複数件を 1 回で書き、案が無い件だけをエラーにする
+        condition: 案 A・B を持つ未決定の D-1・D-2・D-3 に `[D-1 の A, D-2 の Z, D-3 の B, D-1 の B]`
+        mock: '`now`・`save_change`（回数を数えて元の関数を呼ぶ）'
+        expected: '`items` が 4 件で、2 件目だけ `error` に `Z`・`A`・`B` がある。D-1 が B（4 件目の `previous` が `A`）・D-3 が B で決定済み、D-2 が未決定のまま。D-1 の変更履歴が 2 回分、D-3 が 1 回分で連番が重ならない。`save_change` が 1 回'
   - name: run_check
     title: check の処理
     kind: 関数
@@ -355,7 +363,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: 記録の追加と更新
     scope: public
-    summary: まだまとめていない変更を説明つきのまとまりにして書き込み、公開していない AI のスレッド・書き込み・状態の記録と要約を公開する
+    summary: まだまとめていない変更を説明つきのまとまりにして書き込み、公開していない AI のスレッド・書き込み・状態の記録・残す指定と要約を公開する
     args:
       - name: root
         type: Path
@@ -378,7 +386,7 @@ functions:
         required: false
         default: 'False'
         passing: keyword
-        description: 手番を利用者へ返す直前の `commit` か（真ならまとめる前にタスクの状態を検証し、資料の自動の完成を判定する）
+        description: 手番を利用者へ返す直前の `commit` か（真ならまとめる前にタスクとスレッドを検証し、資料の自動の完成を判定する）
       - name: complete_docs
         type: bool
         required: false
@@ -390,7 +398,7 @@ functions:
       description: '`{id, at, summary, added, changed, removed, published, completed_docs}`（`completed_docs` は完成にした資料の ID。判定しなかったとき・判定できなかったとき・対象が無いときは空。`published` は公開したものを持っていたスレッドの ID。まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
     process: |-
       1. 前後の空白を除いた `summary` が空か `SUMMARY_MAX_LENGTH` を超えれば `ArgumentError`（`summary`）を送出する
-      2. ワークスペースを確かめる（`require_workspace`）。`hand_back` が真なら、タスクの状態を検証する（`check_hand_back`。送出したら外部の変更もまとめずに終える）。資料の自動の完成を判定する場合（`hand_back` か `complete_docs` が真）、対象の資料を完成にする（『資料の自動の完成』の `complete_settled_docs`。書き込んだ中身は `accept_written` で変更の検知へ渡す）。その後にまとまりを読む（`load_changes`）
+      2. ワークスペースを確かめる（`require_workspace`）。`hand_back` が真なら、タスクの状態とスレッドの扱いを検証する（`check_hand_back`。送出したら外部の変更もまとめずに終える）。資料の自動の完成を判定する場合（`hand_back` か `complete_docs` が真）、対象の資料を完成にする（『資料の自動の完成』の `complete_settled_docs`。書き込んだ中身は `accept_written` で変更の検知へ渡す）。その後にまとまりを読む（`load_changes`）
       3. `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`）。その後にまとめる（`commit_pending`。`by` は `ai`）
          - 自分のまとまりが `None` の場合、外部の変更のまとまりだけを書いて（あれば）、公開して（`publish_threads`。`set_id` は `None`）、空の結果に `published` を添えて返す
       4. 新しい記録を `records_root(root) / CHANGES_FILE` に書く（一時ファイルから `os.replace`。`OSError` は一時ファイルを削除して `WriteFailedError`）
@@ -407,11 +415,11 @@ functions:
       - name: WriteFailedError
         condition: '`changes.yaml` を書けない'
         message: '書き込めませんでした: {パス}（{理由}）'
-      - name: OpenTasksRemainError
-        condition: '`hand_back` が真で、状態が `未着手`・`進行中` のタスクがある'
-        message: 未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）
+      - name: HandBackRejectedError
+        condition: '`hand_back` が真で、未着手・進行中のタスクか、扱いを決めていないスレッドがある'
+        message: '`check_hand_back` が送出するもの'
       - name: SchemaMismatchError
-        condition: '`hand_back` が真で、`tasks.yaml` が YAML として読めないかスキーマに合わない'
+        condition: '`hand_back` が真で、`tasks.yaml` か `threads.yaml` が YAML として読めないかスキーマに合わない'
         message: スキーマに合いません
     unit_tests:
       - name: test_run_commit
@@ -447,11 +455,11 @@ functions:
         exception: 空白だけ
       - name: test_run_commit_when_hand_back_open_tasks
         case: 異常
-        summary: 手番を返す commit は、未着手のタスクが残っていれば外部の変更もまとめずに拒む
-        condition: '`pending` が `by: external`。未着手の T-1 がある。`hand_back=True`'
+        summary: 手番を返す commit は、タスクかスレッドが残っていれば外部の変更もまとめずに拒む
+        condition: '`pending` が `by: external`。`hand_back=True`。`parametrize`: 未着手の T-1 がある / 利用者が既読の AI の返信で終わるオープンの TH-1 がある'
         mock: '`now`'
-        exception: OpenTasksRemainError
-        expected: '`OpenTasksRemainError` で、`changes.yaml` が呼ぶ前と同じ'
+        exception: HandBackRejectedError
+        expected: '`HandBackRejectedError` で、`changes.yaml`・`threads.yaml` が呼ぶ前と同じ'
       - name: test_run_commit_when_hand_back_summary_blank
         case: 異常
         summary: 説明が空白だけなら、未着手のタスクがあっても引数の誤り
@@ -484,6 +492,12 @@ functions:
         condition: 'D-1 を追加した直後で、TH-1 が `published: false` の書き込みを持つ。`threads.yaml` の置き換えが `OSError` を送出する'
         mock: '`now`・`os.replace`（`threads.yaml` のときだけ `OSError`）'
         expected: '`WriteFailedError`。`changes.yaml` の `sets` の先頭が追加したまとまりで、TH-1 の書き込みが `published: false` のまま'
+      - name: test_run_commit_when_threads_undecided_without_hand_back
+        case: 正常
+        summary: 作業の途中の commit はスレッドの扱いを問わない
+        condition: 利用者が既読の AI の返信で終わるオープンの TH-1 と、追加した直後の D-1。`hand_back=False`
+        mock: '`now`'
+        expected: '`id` が `V-1`'
   - name: run_pending
     title: pending の処理
     kind: 関数
@@ -707,11 +721,11 @@ functions:
         required: true
         passing: positional
         description: '`tag`'
-      - name: unread
+      - name: ai_unread
         type: bool
         required: true
         passing: positional
-        description: '`unread`'
+        description: '`ai_unread`'
       - name: awaiting
         type: bool
         required: true
@@ -751,7 +765,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: スレッドで話す
     scope: public
-    summary: スレッド 1 件を返し（`target` が外部の資料なら `target_external` を付ける）、返した未読の書き込みを既読にする。未読が無ければ鍵を取らない
+    summary: スレッドを 1 件ずつ返し（`target` が外部の資料なら `target_external` を付ける）、返した未読の書き込みを 1 回で既読にする。未読が無ければ鍵を取らない
     side_effects: 未読を返したときだけ `threads.yaml` を置き換える
     args:
       - name: root
@@ -759,11 +773,11 @@ functions:
         required: true
         passing: positional
         description: '`workspace`（絶対パス）'
-      - name: thread_id
-        type: str
+      - name: thread_ids
+        type: Sequence[str]
         required: true
         passing: positional
-        description: '`id`'
+        description: '`ids`'
       - name: unread_only
         type: bool
         required: true
@@ -782,17 +796,19 @@ functions:
         description: project-index のポート（`target_external` の取得に使用する）
     returns:
       type: dict[str, object]
-      description: '`{id, status, tags, summary, target, target_title, target_external, loc, posts, events}`'
+      description: '`{items: [{id, error, status, tags, summary, target, target_title, target_external, loc, posts, omitted_posts, events, published}]}`（渡した順。無いスレッドの件は `id` と `error` だけ）'
     process: |-
-      1. ワークスペースを確かめ、読む構造と未読の ID を作る（`require_workspace`、`view_thread`）。ワークスペース全体は読み込まない
-      2. 未読の ID があれば、`lock()` の中で既読にする（`mark_read`）
-      3. `target` の資料が `external` を持てば、鍵の外で `target_external` を追加する（『外部の資料』の `external_target(ExternalRef.of(item), port=port, cwd=root)`）。それ以外は `target_external: None`
-      4. 1 の読む構造を返す（`posts[].read` は読む前の値のまま）
+      1. 件数を確かめ（`_check_count`。引数の名前は `ids`）、ワークスペースを確かめる（`require_workspace`）。スレッドを 1 回読み（`load_threads`）、向けた項目のタイトルの対応を作る（`titles_in`）。ワークスペース全体は読み込まない
+      2. 並びの順に読む構造と未読の ID を作る（`view_thread`）。同じ ID が重なるときは、前の件で返した書き込みを既読として扱う。無い ID は `ThreadNotFoundError` をその件の `error` にする
+      3. 未読の ID があれば、`lock()` の中で 1 回で既読にする（`mark_read`）
+      4. 向けた資料が `external` を持つ件に、鍵の外で `target_external` を追加する（『外部の資料』の `external_target(ExternalRef.of(item), port=port, cwd=root)`）。資料の一覧は 1 回だけ読み、同じ資料への取得は 1 回にして同じ値を使用する。それ以外は `target_external: None`
+      5. 結果の行を返す（`posts[].read` は読む前の値のまま）
     exceptions:
+      - name: ArgumentError
+        condition: '件数が 0 件か `MAX_ITEMS` を超える'
+        message: '引数の誤り: ids: {理由}'
       - name: WorkspaceNotFoundError
         condition: '`config.yaml` が無い'
-      - name: ThreadNotFoundError
-        condition: その ID のスレッドが無い
       - name: SchemaMismatchError
         condition: '`threads.yaml` が崩れている'
       - name: WriteFailedError
@@ -803,19 +819,31 @@ functions:
         summary: 未読を返して既読にする
         condition: 既読の TH-1-1 と未読の TH-1-2 を持つ TH-1。`unread_only=True`
         mock: '`lock`（呼ばれた回数を数える文脈）'
-        expected: '`posts` が TH-1-2 だけで `read` が偽。`lock` が 1 回呼ばれ、`threads.yaml` の TH-1-2 の `read` が真で `taken` が `None` のまま'
+        expected: '`items[0].posts` が TH-1-2 だけで `read` が偽。`lock` が 1 回呼ばれ、`threads.yaml` の TH-1-2 の `read` が真で `taken` が `None` のまま'
       - name: test_run_thread_when_nothing_unread
         case: 正常
         summary: 未読が無ければ鍵を取らず書かない
         condition: '既読だけの TH-1。`parametrize`: `unread_only=True` / `False`'
         mock: '`lock`'
-        expected: '`posts` が空 / 全件。どちらも `lock` が呼ばれず、`threads.yaml` の更新日時が呼ぶ前と同じ'
+        expected: '`items[0].posts` が空 / 全件。どちらも `lock` が呼ばれず、`threads.yaml` の更新日時が呼ぶ前と同じ'
       - name: test_run_thread_with_external_target
         case: 正常
         summary: 外部の資料へのスレッドに target_external を付ける
         condition: '`parametrize`: 外部の資料 A-1 へのスレッド / ワークスペースの資料 A-2 へのスレッド'
         mock: '`external_target`（外部の資料の値を返却する偽）'
-        expected: 順に `target_external` が偽の値 / `None`。A-2 では偽を呼ばない
+        expected: 順に `items[0].target_external` が偽の値 / `None`。A-2 では偽を呼ばない
+      - name: test_run_thread_when_multiple
+        case: 正常
+        summary: 複数件を返し、既読を 1 回で書く
+        condition: 未読を 1 件ずつ持つ TH-1・TH-2。`[TH-2, TH-9, TH-1, TH-2]`
+        mock: '`lock`（回数を数える文脈）'
+        expected: '`items` が 4 件で渡した順。2 件目が `id` と `error`（`TH-9` を含む）だけ、4 件目の `posts` が空。`lock` が 1 回、TH-1・TH-2 の書き込みの `read` が真'
+      - name: test_run_thread_when_same_external_target
+        case: 正常
+        summary: 同じ外部の資料は 1 回だけ取得する
+        condition: どちらも外部の資料 A-1 へ向けた TH-1・TH-2
+        mock: '`external_target`（値を返却する偽）'
+        expected: '`external_target` が 1 回呼ばれ、2 件の `target_external` が同じ値'
   - name: run_new_thread
     title: new_thread の処理
     kind: 関数
@@ -867,33 +895,18 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: スレッドで話す
     scope: public
-    summary: スレッドへ AI の返信を追加し、出力の構造にする
+    summary: スレッドごとに AI の返信を追加し、1 回で書いて、出力の構造にする
     args:
       - name: root
         type: Path
         required: true
         passing: positional
         description: '`workspace`（絶対パス）'
-      - name: thread_id
-        type: str
+      - name: items
+        type: Sequence[ReplyItem]
         required: true
         passing: positional
-        description: '`id`'
-      - name: body
-        type: str
-        required: true
-        passing: positional
-        description: '`body`'
-      - name: summary
-        type: str
-        required: true
-        passing: positional
-        description: '`summary`'
-      - name: take
-        type: bool
-        required: true
-        passing: positional
-        description: '`take`'
+        description: 返信するスレッド・本文・要約・取り込みの並び
       - name: now
         type: Callable[[], str]
         required: false
@@ -902,36 +915,46 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, object]
-      description: '`{id, post, created, taken, published}`（`published` は常に偽）'
-    process: 1. ワークスペースを確かめ（`require_workspace`）、返信する（`reply_thread`。単体テストは `reply_thread` が持つ）
+      description: '`{items: [{id, error, post, created, taken, published}]}`（`published` は常に偽）'
+    process: |-
+      1. 件数を確かめ（`_check_count`）、ワークスペースを確かめる（`require_workspace`）
+      2. 今の日時を 1 回取り、件ごとに `reply_thread` を指定した書き換えを作って 1 回で適用する（`edit_threads`）
+      3. 結果の行を返す（`_result_rows`）
+    exceptions:
+      - name: ArgumentError
+        condition: 件数が 0 件か `MAX_ITEMS` を超える（`_check_count`）
+        message: '引数の誤り: items: {理由}'
+      - name: WorkspaceNotFoundError
+        condition: '`config.yaml` が無い'
+      - name: SchemaMismatchError
+        condition: '`threads.yaml` が崩れている'
+      - name: WriteFailedError
+        condition: '`threads.yaml` を書けない'
+    unit_tests:
+      - name: test_run_reply
+        case: 正常
+        summary: 件ごとの結果を渡した順に返す
+        condition: オープンの TH-1・クローズの TH-2 に返信する
+        mock: '`now`'
+        expected: '1 件目が `{id: TH-1, error: None, post, created, taken, published: false}`、2 件目が `id` と `error`（`set_thread_status` を含む）だけ'
   - name: run_set_thread_status
     title: set_thread_status の処理
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: スレッドで話す
     scope: public
-    summary: AI がスレッドの状態を変え、出力の構造にする
+    summary: スレッドごとに、書き手を AI にして状態か残す指定を変え、1 回で書いて、出力の構造にする
     args:
       - name: root
         type: Path
         required: true
         passing: positional
         description: '`workspace`（絶対パス）'
-      - name: thread_id
-        type: str
+      - name: items
+        type: Sequence[StatusItem]
         required: true
         passing: positional
-        description: '`id`'
-      - name: status
-        type: str
-        required: true
-        passing: positional
-        description: '`status`'
-      - name: reason
-        type: str | None
-        required: true
-        passing: positional
-        description: '`reason`'
+        description: スレッド・状態・理由・取り込みの並び
       - name: now
         type: Callable[[], str]
         required: false
@@ -940,48 +963,46 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, object]
-      description: '`{id, status, changed, published}`（`published` は `changed` の否定。状態を変えたときは公開していない記録を追加する）'
-    process: 1. ワークスペースを確かめ（`require_workspace`）、書き手を `ai` にして状態を変える（`set_thread_status`）
+      description: '`{items: [{id, error, status, changed, kept, taken, published}]}`（`status` は呼んだ後の状態で、`keep` を指定した件は `open`。`published` は `changed` の否定）'
+    process: |-
+      1. 件数を確かめ（`_check_count`）、ワークスペースを確かめる（`require_workspace`）
+      2. 今の日時を 1 回取り、件ごとに `set_thread_status`（`author="ai"`） を指定した書き換えを作って 1 回で適用する（`edit_threads`）
+      3. 結果の行を返す（`_result_rows`）
     unit_tests:
       - name: test_run_set_thread_status
         case: 正常
-        summary: 書き手を AI にして記録する
-        condition: 取り込み済みの利用者の書き込みと利用者の既読の AI の書き込みを持つオープンの TH-1。`status="closed"`・`reason="了解を受けた"`
+        summary: 書き手を AI にして記録し、件ごとの結果を返す
+        condition: 取り込み済みの利用者の書き込みと利用者の既読の AI の書き込みを持つオープンの TH-1・TH-2 と、利用者の未読を持つ TH-3。`[TH-1 closed, TH-2 keep（理由あり）, TH-3 closed]`
         mock: '`now`'
-        expected: '`{id: TH-1, status: closed, changed: true, published: false}`。`events` の末尾の `author` が `ai`'
+        expected: '`{id: TH-1, error: None, status: closed, changed: true, kept: false, taken: [], published: false}` / `status: open`・`kept: true` / `id` と、`TH-3` の書き込みの ID を含む複数行の `error` だけ。TH-1 の `events` の末尾の `author` が `ai`'
+    exceptions:
+      - name: ArgumentError
+        condition: 件数が 0 件か `MAX_ITEMS` を超える（`_check_count`）
+        message: '引数の誤り: items: {理由}'
+      - name: WorkspaceNotFoundError
+        condition: '`config.yaml` が無い'
+      - name: SchemaMismatchError
+        condition: '`threads.yaml` が崩れている'
+      - name: WriteFailedError
+        condition: '`threads.yaml` を書けない'
   - name: run_update_thread
     title: update_thread の処理
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: 送信の取り込み
     scope: public
-    summary: スレッドの要約・タグ・取り込み済みを書き換え、出力の構造にする
+    summary: スレッドごとに要約・タグ・取り込み済みを書き換え、1 回で書いて、出力の構造にする
     args:
       - name: root
         type: Path
         required: true
         passing: positional
         description: '`workspace`（絶対パス）'
-      - name: thread_id
-        type: str
+      - name: items
+        type: Sequence[UpdateItem]
         required: true
         passing: positional
-        description: '`id`'
-      - name: summary
-        type: str | None
-        required: true
-        passing: positional
-        description: '`summary`'
-      - name: tags
-        type: list[str] | None
-        required: true
-        passing: positional
-        description: '`tags`'
-      - name: take
-        type: bool
-        required: true
-        passing: positional
-        description: '`take`'
+        description: スレッド・要約・タグ・取り込みの並び
       - name: now
         type: Callable[[], str]
         required: false
@@ -990,10 +1011,28 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, object]
-      description: '`{id, taken}`'
+      description: '`{items: [{id, error, taken}]}`'
     process: |-
-      1. ワークスペースを確かめ（`require_workspace`）、書き換える（`update_thread`）
-    unit_tests: []
+      1. 件数を確かめ（`_check_count`）、ワークスペースを確かめる（`require_workspace`）
+      2. 今の日時を 1 回取り、件ごとに `update_thread` を指定した書き換えを作って 1 回で適用する（`edit_threads`）
+      3. 結果の行を返す（`_result_rows`）
+    unit_tests:
+      - name: test_run_update_thread
+        case: 正常
+        summary: 件ごとの結果を渡した順に返す
+        condition: 既読で取り込んでいない書き込みを持つ TH-1 に `take`、TH-2 に何も指定しない件
+        mock: '`now`'
+        expected: '1 件目の `taken` が 1 件、2 件目が `id` と `error`（`引数の誤り: summary:` で始まる）だけ'
+    exceptions:
+      - name: ArgumentError
+        condition: 件数が 0 件か `MAX_ITEMS` を超える（`_check_count`）
+        message: '引数の誤り: items: {理由}'
+      - name: WorkspaceNotFoundError
+        condition: '`config.yaml` が無い'
+      - name: SchemaMismatchError
+        condition: '`threads.yaml` が崩れている'
+      - name: WriteFailedError
+        condition: '`threads.yaml` を書けない'
   - name: run_next_id
     title: next_id の処理
     kind: 関数
@@ -1047,12 +1086,12 @@ functions:
         expected: '`ArgumentError`（引数の名前 `kind`）'
         exception: 決めた種類でない
   - name: check_hand_back
-    title: 手番を返す前のタスクの状態の検証
+    title: 手番を返す前の検証
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: 記録の追加と更新
     scope: public
-    summary: '`run_commit` が `hand_back` のときに呼ぶ。ワークスペースの `tasks.yaml` に状態が `未着手`・`進行中` のタスクがあれば `OpenTasksRemainError` を送出する'
+    summary: '`run_commit` が `hand_back` のときに呼ぶ。未着手・進行中のタスクか、扱いを決めていないスレッドが残っていれば `HandBackRejectedError` を送出する'
     args:
       - name: root
         type: Path
@@ -1061,40 +1100,38 @@ functions:
         description: '`workspace`（絶対パス）'
     returns:
       type: None
-      description: 残っているタスクが無ければ何も返却しない
+      description: どちらも残っていなければ何も返却しない
     process: |-
-      1. `records_root(root) / KINDS["tasks"].file` が無ければ、タスク 0 件として終える
-      2. YAML として読めなければ `SchemaMismatchError`（`tasks.yaml: (全体): YAML として読めません: {理由}`）を送出する
-      3. タスクのスキーマ（`load_validators()`）と突き合わせ、合わない箇所があれば `SchemaMismatchError`（箇所ごとの `tasks.yaml: {キーのパス}: {理由}`）を送出する
-      4. `status` が `statuses_with("tasks", "open")`（未着手・進行中）の項目を ID の番号の順に並べ、1 件以上あれば `OpenTasksRemainError`（`{ID}: {状態}: {タイトル}` の行）を送出する
+      1. 残っているタスクの行を作る（`open_task_lines`）
+      2. 残っているスレッド（『スレッド』の `undecided_threads`）の行を `{ID}: {要約}`（要約が無ければ、最初の書き込みの改行を空白にした先頭 `HEAD_CHARS` 文字）にする
+      3. どちらかが 1 件以上あれば、両方の行を渡して `HandBackRejectedError` を送出する
     exceptions:
       - name: SchemaMismatchError
-        condition: '`tasks.yaml` が YAML として読めないかスキーマに合わない'
+        condition: '`tasks.yaml` か `threads.yaml` が YAML として読めないかスキーマに合わない'
         message: スキーマに合いません
-      - name: OpenTasksRemainError
-        condition: 状態が `未着手`・`進行中` のタスクが 1 件以上ある
-        message: 未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）
+      - name: HandBackRejectedError
+        condition: タスクかスレッドが 1 件以上残っている
     unit_tests:
       - name: test_check_hand_back
         case: 正常
-        summary: 保留・完了・中止だけなら送出しない
-        condition: '`parametrize`: 保留の T-1・完了の T-2・中止の T-3 / `tasks.yaml` が無い / タスクが 0 件'
+        summary: タスクもスレッドも残っていなければ送出しない
+        condition: '`parametrize`: 保留の T-1・完了の T-2・中止の T-3 と、AI の返信が利用者の未読の TH-1 / `tasks.yaml` も `threads.yaml` も無い'
         mock: なし
         expected: 例外を送出しない
-      - name: test_check_hand_back_when_open_tasks
+      - name: test_check_hand_back_when_remaining
         case: 異常
-        summary: 未着手・進行中のタスクを並べて拒む
-        condition: 進行中の T-10・未着手の T-2・保留の T-3・完了の T-4
+        summary: 残っているタスクとスレッドを並べて拒む
+        condition: '`parametrize`: 進行中の T-10・未着手の T-2 / 利用者が既読の AI の返信で終わる TH-1（要約あり）・TH-2（要約なし） / 両方'
         mock: なし
-        exception: OpenTasksRemainError
-        expected: '`lines` が `["T-2: 未着手: {T-2 のタイトル}", "T-10: 進行中: {T-10 のタイトル}"]`'
-      - name: test_check_hand_back_when_tasks_invalid
+        exception: HandBackRejectedError
+        expected: 'メッセージがタスクの見出しで `lines` が `["T-2: 未着手: …", "T-10: 進行中: …"]` / メッセージがスレッドの見出しで `lines` が `["TH-1: {要約}", "TH-2: {最初の書き込みの先頭}"]` / タスクの見出し・タスクの行・`エラー: ` を付けたスレッドの見出し・スレッドの行の順'
+      - name: test_check_hand_back_when_invalid
         case: 異常
-        summary: 読めない・スキーマに合わない tasks.yaml はスキーマの誤り
-        condition: '`parametrize`: `tasks.yaml` が YAML として読めない / `status` が `済み` のタスクを持つ'
+        summary: 読めない・スキーマに合わないファイルはスキーマの誤り
+        condition: '`parametrize`: `tasks.yaml` が YAML として読めない / `status` が `済み` のタスクを持つ / `threads.yaml` が YAML として読めない'
         mock: なし
         exception: SchemaMismatchError
-        expected: '`lines` の先頭が `tasks.yaml: ` で始まる'
+        expected: '`lines` の先頭が `tasks.yaml: ` / `tasks.yaml: ` / `threads.yaml: ` で始まる'
   - name: run_user_choices
     title: user_choices の処理
     kind: 関数
@@ -1146,6 +1183,97 @@ functions:
         mock: なし
         exception: SchemaMismatchError
         expected: '`lines` に `decisions.yaml: items[0].user_choice:` で始まる行がある'
+  - name: open_task_lines
+    title: 残っているタスクの行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: '`tasks.yaml` の状態が `未着手`・`進行中` のタスクを、案内の行にする（`check_hand_back` と、応答を終えた後の資料の判定が使用する）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: '`workspace`（絶対パス）'
+    returns:
+      type: list[str]
+      description: '`{ID}: {状態}: {タイトル}` の行（ID の番号の順）。無ければ空'
+    process: |-
+      1. `records_root(root) / KINDS["tasks"].file` が無ければ、空を返す
+      2. YAML として読めなければ `SchemaMismatchError`（`tasks.yaml: (全体): YAML として読めません: {理由}`）を送出する
+      3. タスクのスキーマ（`load_validators()`）と突き合わせ、合わない箇所があれば `SchemaMismatchError`（箇所ごとの `tasks.yaml: {キーのパス}: {理由}`）を送出する
+      4. `status` が `statuses_with("tasks", "open")`（未着手・進行中）の項目を ID の番号の順に並べ、行にする
+    exceptions:
+      - name: SchemaMismatchError
+        condition: '`tasks.yaml` が YAML として読めないかスキーマに合わない'
+        message: スキーマに合いません
+    unit_tests:
+      - name: test_open_task_lines
+        case: 正常
+        summary: 未着手・進行中だけを番号の順に返す
+        condition: '`parametrize`: 進行中の T-10・未着手の T-2・保留の T-3・完了の T-4 / `tasks.yaml` が無い'
+        mock: なし
+        expected: '`["T-2: 未着手: …", "T-10: 進行中: …"]` / 空'
+  - name: _check_count
+    title: 件数の確かめ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 共通
+    scope: internal
+    summary: 1 件以上 `MAX_ITEMS` 件以下かを確かめる（単体テストは次の関数が持つ）
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 引数の名前
+      - name: values
+        type: Sized
+        required: true
+        passing: positional
+        description: 件の並び
+    returns:
+      type: None
+      description: 範囲の中なら何もしない
+    exceptions:
+      - name: ArgumentError
+        condition: 0 件か `MAX_ITEMS` を超える
+        message: '引数の誤り: {引数の名前}: 1〜100 件を指定してください'
+    unit_tests:
+      - name: test_items_count_limit
+        case: 異常
+        summary: 件数の誤りは、何も書かずに断る
+        condition: '`parametrize`: `run_adopt`・`run_reply`・`run_set_thread_status`・`run_update_thread`・`run_thread` に、0 件 / 101 件'
+        mock: なし
+        expected: '`ArgumentError`（`argument` が `items`、`run_thread` は `ids`）。ワークスペースのファイルの更新日時が呼ぶ前と同じ'
+        exception: 件数の誤り
+  - name: _result_rows
+    title: 件ごとの結果の行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/commands.py
+    usecase: 共通
+    scope: internal
+    summary: 件ごとの結果か例外を、ツールの結果の行にする（単体テストは `run_set_thread_status` が持つ）
+    args:
+      - name: ids
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 件の ID
+      - name: results
+        type: Sequence[ResultT | MindmapError]
+        required: true
+        passing: positional
+        description: 件ごとの結果か例外
+      - name: render
+        type: Callable[[ResultT], dict[str, object]]
+        required: true
+        passing: positional
+        description: 結果を行のキーにする関数
+    returns:
+      type: list[dict[str, object]]
+      description: '成功した件は `{id, error: None, ...render(結果)}`、例外の件は `{id, error}`（`error` はメッセージと `lines` を改行でつないだもの）'
 visibility: internal
 lead: MCP のツールと起動スクリプトの各コマンド（init・adopt・check など）の処理を、読み書きと検証の関数で組み立てる。
 notes:
@@ -1155,3 +1283,9 @@ notes:
     辞書から項目・案への絞り込みは `cast` せずに『読み込みと書き込みと検証』の `as_item`・`as_option` を呼ぶ。
     ツールの結果は、呼ぶ側がキーを参照せずに JSON にするため `dict[str, object]` で返却する（結果のキーはインターフェース定義のレスポンスが定める）。
     `run_preview_url`・`run_readme` が受ける配信の台帳の契約 `PreviewStarter`・`PreviewUrlSource` は、モジュール構成『[server_context.py](id:MOD-863-1)』から import する。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `open_task_lines` | タスク・未着手・残っている | `check_hand_back` の中の処理 | `check_hand_back` から分ける。応答を終えた後の資料の判定（『sessions.py』）はタスクだけで決め、スレッドの検査を含めないため |
+    | `_check_count`・`MAX_ITEMS` | 件数・上限・MAX・count | `NEXT_ID_MAX_COUNT`（`next_id` が 1 回に返す ID の数の上限） | 別に新規作成する。値が決まる理由が違う |
+    | `_result_rows` | 結果・行・rows | なし | 新規作成する。5 つのツールの結果が同じ構造になる |

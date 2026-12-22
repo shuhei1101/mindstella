@@ -22,6 +22,14 @@ components:
     usecase: スレッドで話す
     summary: 利用者の未読の書き込みを持つスレッドに出す札
     container: frontend/src/features/comments/shared/thread-state.tsx
+  - name: KeepMark
+    title: 保持中のマーカー
+    kind: コンポーネント
+    usecase: スレッドで話す
+    summary: 保持しているスレッドの行に出すマーカー。部品『枠線つきの札』を `shape="plain"`・`icon="keep"`・`label="保持中"` で描き、`data-part="keep"` を付ける
+    refs:
+      - CMP-489-14#
+    container: frontend/src/features/comments/shared/thread-state.tsx
 constants:
   - name: AUTHOR_LABELS
     title: 書き手の呼び名
@@ -35,4 +43,8 @@ constants:
     container: frontend/src/features/comments/shared/thread-state.tsx
 visibility: internal
 notes:
-  札の描き方: '`ThreadState`・`PendingMark` は部品『枠線つきの札』（`OutlineBadge`）で描く。高さ・余白・間・角の丸み・アイコンの大きさは CSS カスタムプロパティ、太さと色は横の CSS Modules で指定し、`data-state`・`data-part` は `dataAttributes` で札の要素に付ける。`UnseenMark` は枠線を持たないため、今のまま描く'
+  札の描き方: '`ThreadState`・`PendingMark`・`KeepMark` は部品『枠線つきの札』（`OutlineBadge`）で描く。高さ・余白・間・角の丸み・アイコンの大きさは CSS カスタムプロパティ、太さと色は横の CSS Modules で指定し、`data-state`・`data-part` は `dataAttributes` で札の要素に付ける。`UnseenMark` は枠線を持たないため、今のまま描く'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `KeepMark` | mark・badge・keep・保持・マーカー | `OutlineBadge`・`PendingMark`・『choice-mark』の `ChoiceMark` | 新規作成し、描画は `OutlineBadge` を使用する。種類ごとの文言・アイコン・色は、ほかのマーカーと同じく種類のコンポーネントが持つ |

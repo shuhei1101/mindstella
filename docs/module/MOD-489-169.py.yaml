@@ -1921,7 +1921,7 @@ functions:
          - `CommentInvalidError`・`SettingsInvalidError`・`ArgumentError`・`EditInvalidError` は 400
          - `ItemNotFoundError`・`CommentNotFoundError`・`ThreadNotFoundError`・`EditNotFoundError` は 404
          - `CommentConflictError` は 409（`stale` があれば本文に `stale: [{id, reason}]` を追加する）
-         - `EditConflictError` は 409、`EditsBlockedError` は 409（本文に `blocked: [{id, reason, detail, refs}]` を追加する）
+         - `EditConflictError`・`ThreadKeepRejectedError` は 409、`EditsBlockedError` は 409（本文に `blocked: [{id, reason, detail, refs}]` を追加する）
          - `WorkspaceNotFoundError`・`SchemaMismatchError` は 422（`detail` はメッセージに `lines` を改行でつないだもの）
          - `WriteFailedError` は 500
          - それ以外は 500
@@ -1931,9 +1931,9 @@ functions:
       - name: test_error_response
         case: 正常
         summary: 種類ごとのステータスコード
-        condition: '`parametrize`: `CommentInvalidError` / `SettingsInvalidError` / `ArgumentError` / `ItemNotFoundError` / `CommentNotFoundError` / `ThreadNotFoundError` / `CommentConflictError(stale=[(C-2, 理由)])` / `SchemaMismatchError(lines=[行])` / `WriteFailedError`'
+        condition: '`parametrize`: `CommentInvalidError` / `SettingsInvalidError` / `ArgumentError` / `ItemNotFoundError` / `CommentNotFoundError` / `ThreadNotFoundError` / `CommentConflictError(stale=[(C-2, 理由)])` / `SchemaMismatchError(lines=[行])` / `WriteFailedError` / `ThreadKeepRejectedError`'
         mock: なし
-        expected: '400 / 400 / 400 / 404 / 404 / 404 / 409（本文の `stale` が `[{id: C-2, reason: 理由}]`）/ 422（`detail` にその行）/ 500'
+        expected: '400 / 400 / 400 / 404 / 404 / 404 / 409（本文の `stale` が `[{id: C-2, reason: 理由}]`）/ 422（`detail` にその行）/ 500 / 409'
       - name: test_error_response_when_edits
         case: 正常
         summary: 保存待ちの編集のエラーのステータスコード
@@ -2115,8 +2115,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: スレッドで話す
     scope: public
-    summary: 画面からのクローズ・オープンへの戻しを、書き手を利用者にして書く（`write_response` が鍵を取った中で呼ぶ処理）
-    side_effects: '`threads.yaml` を置き換える（状態が変わるときだけ）'
+    summary: 画面からのクローズ・オープンへの戻し・残す指定の付与と解除を、書き手を利用者にして書く（`write_response` が鍵を取った中で呼ぶ処理）
+    side_effects: '`threads.yaml` を置き換える（状態か残す指定が変わるときだけ）'
     args:
       - name: root
         type: Path
@@ -2135,32 +2135,41 @@ functions:
         description: 要求の本文のオブジェクト（`status`・`reason`）
     returns:
       type: dict[str, object]
-      description: '`{id, status, changed}`'
+      description: '`{id, status, kept, changed}`'
     process: |-
-      1. ワークスペースを確かめ（`require_workspace`）、`data` の `status`（無ければ `None`）と `reason` を `author="user"` で渡す（`set_thread_status`。`status` が無い・決まった値でない・`reason` が長いは `ArgumentError` で 400 になる）
-      2. `{id, status, changed}` を返す（`status` は呼んだ後の状態）
+      1. ワークスペースを確かめ（`require_workspace`）、`data` の `status`（無ければ `None`）と `reason` を `author="user"` で指定した `set_thread_status` を、スレッド 1 件に適用する（`edit_threads`。`status` が無い・決まった値でない・`reason` が長い・`keep` に `reason` があるのは `ArgumentError` で 400 になる）
+      2. 結果が例外なら、その例外を送出する
+      3. `{id, status, kept, changed}` を返す（`status` は、`keep` のときは `open`、ほかは渡した値）
     exceptions:
       - name: ArgumentError
-        condition: '`status` が無いか `open`・`closed` でない、`reason` が上限を超える'
+        condition: '`status` が無いか `open`・`closed`・`keep` でない、`reason` が上限を超える、`keep` に `reason` がある'
       - name: ThreadNotFoundError
         condition: その ID のスレッドが無い
       - name: SchemaMismatchError
         condition: '`threads.yaml` が崩れている'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
+      - name: ThreadKeepRejectedError
+        condition: クローズのスレッドに `keep` を指定した
     unit_tests:
       - name: test_patch_thread_status
         case: 正常
         summary: 利用者のクローズを理由つきで書き、取り込み待ちを残す
         condition: '取り込んでいない利用者の書き込みを持つオープンの TH-1。`{status: closed, reason: 案 A で決着}`'
         mock: なし
-        expected: '`{id: TH-1, status: closed, changed: true}`。`events` の末尾の `author` が `user` で、書き込みの `taken` が `None` のまま'
+        expected: '`{id: TH-1, status: closed, kept: false, changed: true}`。`events` の末尾の `author` が `user` で、書き込みの `taken` が `None` のまま'
       - name: test_patch_thread_status_when_same_or_rejected
         case: 正常
         summary: 既にその状態なら変えず、構造の誤りと無い ID は断る
         condition: 'オープンの TH-1。`parametrize`: `{status: open}` / `{}` / `{status: closed, reason: 401 文字}` / `TH-9` に `{status: closed}`'
         mock: なし
         expected: '`changed: false` / `ArgumentError` / `ArgumentError` / `ThreadNotFoundError`。どれも `threads.yaml` が呼ぶ前と同じ'
+      - name: test_patch_thread_status_when_keep
+        case: 正常
+        summary: 残す指定を付け、オープンの指定で解除する
+        condition: '`parametrize`: オープンの TH-1 に `{status: keep}` / 利用者が残した TH-1 に `{status: open}` / クローズの TH-1 に `{status: keep}` / オープンの TH-1 に `{status: keep, reason: a}`'
+        mock: なし
+        expected: '`{status: open, kept: true, changed: true}` / `{status: open, kept: false, changed: true}` / `ThreadKeepRejectedError` / `ArgumentError`'
   - name: seen_response
     title: 利用者の既読の応答
     kind: 関数

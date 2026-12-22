@@ -33,6 +33,7 @@ components:
 notes:
   単体テスト: 絵を返すだけで分岐を持たないため置かない。使う側（トップバー・概要の画面）の単体テストとストーリーで描かれることを確かめる
   ローカルルールのアイコン: '名前 `rule` に lucide-react の `BookOpen` を割り当てる'
+  保持のアイコン: 名前 `keep` に lucide-react の `Bookmark` を割り当てる。塗りつぶしは使用する側の CSS Modules で指定する
 visibility: internal
 constants:
   - name: ICONS

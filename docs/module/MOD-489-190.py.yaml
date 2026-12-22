@@ -210,7 +210,7 @@ classes:
     title: クローズにできない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py
     usecase: 送信の取り込み
-    summary: AI が、取り込み待ちの利用者の書き込みか利用者が未読の AI の書き込みのあるスレッドをクローズにしようとした。メッセージは `スレッド {ID} はクローズにできません`、`lines` に当たった条件ごとの書き込みの ID と案内の行（`_check_ai_close`）
+    summary: AI が、取り込み待ちの利用者の書き込みか利用者が未読の AI の書き込みのあるスレッドをクローズにしようとした。メッセージは `スレッド {ID} はクローズにできません`、`lines` に当たった条件ごとの書き込みの ID と案内の行（『threads.py』の `_check_ai_close`）
     kind: クラス
     inherits: MindmapError
   - name: ApiError
@@ -261,11 +261,11 @@ classes:
     summary: '名前に該当するプリセットが無い。メッセージは `プリセットがありません: {名前}（あるプリセット: {名前の並び}）`'
     kind: クラス
     inherits: MindmapError
-  - name: OpenTasksRemainError
-    title: 未着手・進行中のタスクが残っている
+  - name: HandBackRejectedError
+    title: 手番を返せない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py
     usecase: 記録の追加と更新
-    summary: '手番を返す `commit`（`hand_back` が真）で、状態が `未着手`・`進行中` のタスクが残っている。メッセージは `未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）`、`lines` はタスクごとの `{ID}: {状態}: {タイトル}`（ID の番号の順）'
+    summary: '手番を返す `commit`（`hand_back` が真）で、未着手・進行中のタスクか、扱いを決めていないスレッドが残っている。タスクの行とスレッドの行を受け、メッセージと `lines` を次のとおり組み立てる。タスクだけなら、メッセージは `未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）`、`lines` はタスクの行。スレッドだけなら、メッセージは `利用者が既読で返信のないスレッドが残っています（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）`、`lines` はスレッドの行。両方なら、タスクのメッセージの後に、`lines` をタスクの行・`エラー: ` を付けたスレッドのメッセージ・スレッドの行の順にする'
     kind: クラス
     inherits: MindmapError
   - name: EmbeddedFileMissingError
@@ -312,6 +312,13 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/errors.py
     usecase: 外部の資料の登録を解除する
     summary: '登録の解除で指定した資料が `external` を持たない。配信は 400 にする。メッセージは `外部の資料ではありません: {ID}`'
+    kind: クラス
+    inherits: MindmapError
+  - name: ThreadKeepRejectedError
+    title: 残せない
+    container: plugins/mindstella/skills/mindmap/scripts/errors.py
+    usecase: スレッドで話す
+    summary: クローズのスレッドか、AI が取り込んでいない利用者の書き込みのあるスレッドを残そうとした。`lines` は取り込み待ちの案内の行。配信は 409 にする
     kind: クラス
     inherits: MindmapError
 visibility: internal

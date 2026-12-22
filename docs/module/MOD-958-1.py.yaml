@@ -1,0 +1,89 @@
+id: MOD-958-1
+title: サーバー / エントリーポイント / tool_inputs.py
+lead: 複数件を受ける MCP のツールの、件ごとの引数の型。ツールの登録（`server.py`）が入力のスキーマに、ツールの処理（`commands.py`）が引数の型に使用する。
+visibility: internal
+data_models:
+  - name: AdoptItem
+    title: 採用する案の指定
+    container: plugins/mindstella/skills/mindmap/scripts/tool_inputs.py
+    usecase: 採用する案の切り替え
+    role: DTO
+    summary: '`adopt` の `items` の 1 件。`pydantic.BaseModel`（`frozen`・`extra="forbid"`）'
+    properties:
+      - name: id
+        type: str
+        description: 検討事項の ID
+      - name: key
+        type: str
+        description: 採用する案の記号
+  - name: ReplyItem
+    title: 返信の指定
+    container: plugins/mindstella/skills/mindmap/scripts/tool_inputs.py
+    usecase: スレッドで話す
+    role: DTO
+    summary: '`reply` の `items` の 1 件。`pydantic.BaseModel`（`frozen`・`extra="forbid"`）'
+    properties:
+      - name: id
+        type: str
+        description: スレッドの ID
+      - name: body
+        type: str
+        description: 返信の本文（1〜10000 文字）
+      - name: summary
+        type: str
+        description: 書き直した要約（1〜400 文字）
+      - name: take
+        type: bool
+        default: 'True'
+        description: 真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする
+  - name: StatusItem
+    title: 状態の指定
+    container: plugins/mindstella/skills/mindmap/scripts/tool_inputs.py
+    usecase: スレッドで話す
+    role: DTO
+    summary: '`set_thread_status` の `items` の 1 件。`pydantic.BaseModel`（`frozen`・`extra="forbid"`）'
+    properties:
+      - name: id
+        type: str
+        description: スレッドの ID
+      - name: status
+        type: Literal['open', 'closed', 'keep']
+        description: '`open` オープンに戻す / `closed` クローズにする / `keep` オープンのまま残すと決める'
+      - name: reason
+        type: str | None
+        default: None
+        description: 理由（400 文字まで）。`keep` では必須
+      - name: take
+        type: bool
+        default: 'False'
+        description: 真なら、状態を変える前に、既読にした取り込んでいない利用者の書き込みを取り込み済みにする
+  - name: UpdateItem
+    title: 書き換えの指定
+    container: plugins/mindstella/skills/mindmap/scripts/tool_inputs.py
+    usecase: 送信の取り込み
+    role: DTO
+    summary: '`update_thread` の `items` の 1 件。`pydantic.BaseModel`（`frozen`・`extra="forbid"`）'
+    properties:
+      - name: id
+        type: str
+        description: スレッドの ID
+      - name: summary
+        type: str | None
+        default: None
+        description: 書き直した要約（1〜400 文字）
+      - name: tags
+        type: list[str] | None
+        default: None
+        description: 置き換えるタグ。空の一覧でタグを外す
+      - name: take
+        type: bool
+        default: 'False'
+        description: 真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする
+notes:
+  説明: '各フィールドの説明は `Field(description=...)` に記載し、ツールの入力のスキーマに出す。文字数・件数の検証はフィールドに付けない。文字数は件ごとのエラーに、件数は `引数の誤り: items:` のエラーにするため、`threads.py`・`commands.py` が確かめる'
+  単体テスト: 値を持つだけで分岐を持たないため、ファイルを作成しない。入力のスキーマに出ることは『server.py』の `test_build_server_when_items_schema` で確認する
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `AdoptItem`・`ReplyItem`・`StatusItem`・`UpdateItem` | Item・Input・指定・`BaseModel` | 『record_types.py』の `Item`（記録の項目の型）・『threads.py』の `UserPostInput`（送信された書き込みの DTO） | 別に新規作成する。ツールの入力のスキーマを作る外部境界の型で、既存は内部の値の型 |
+    | `tool_inputs.py` | tool・input・schema | `server.py`（ツールの引数を `Annotated` で持つ） | 別のファイルにする。`server.py` に置くと、`commands.py` が型を参照するときに import が循環する |
