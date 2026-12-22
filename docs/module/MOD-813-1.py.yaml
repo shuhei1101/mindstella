@@ -111,7 +111,7 @@ data_models:
       - name: to_record
         title: 記録の取得の値にする
         kind: メソッド
-        summary: '`status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`・`uncommittable` の辞書を返却する（`external_docs.{ID}` の値）'
+        summary: '`status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error` の辞書を返却する（`external_docs.{ID}` の値。直コミットの可否は含めない）'
         returns:
           type: dict[str, object]
           description: 記録の取得の `external_docs.{ID}`
@@ -119,9 +119,9 @@ data_models:
           - name: test_external_result_to_record
             case: 正常
             summary: 画面に返すキーだけを持つ
-            condition: '`doc_id`・`version`・`error` も持つ `ok` の結果'
+            condition: '`doc_id`・`version`・`error`・`uncommittable` も持つ `ok` の結果'
             mock: なし
-            expected: キーが `status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`・`uncommittable` の 7 つ
+            expected: キーが `status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error` の 6 つ
 classes:
   - name: ExternalResultCache
     title: 外部の資料の取得の結果の保持
@@ -129,12 +129,28 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 資料を読む
     role: 長期保持のランタイム状態
-    summary: 'ワークスペースのフォルダと `ExternalRef` の組ごとの取得の結果を常駐サーバーのメモリに持つ（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。配信の台帳が 1 つ作って全ての配信の文脈と共有する。要求・見回り・ツールのスレッドから触るため、触る間だけ鍵を取る'
+    summary: 'ワークスペースのフォルダと `ExternalRef` の組ごとの取得の結果と、直コミットの可否の確認の結果を常駐サーバーのメモリに持つ（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」・『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）。捨てるメソッドはどちらの結果も捨てる。配信の台帳が 1 つ作って全ての配信の文脈と共有する。要求・見回り・ツールのスレッドから触るため、触る間だけ鍵を取る'
     properties:
       - name: _results
         type: dict[tuple[Path, ExternalRef], ExternalResult]
         access: 内部 (_)
-        description: 保持した結果
+        description: 保持した取得の結果
+      - name: _checks
+        type: dict[tuple[Path, ExternalRef], ExternalResult]
+        access: 内部 (_)
+        description: 保持した可否の確認の結果（`ok` のみ）
+      - name: _generations
+        type: dict[tuple[str, str], int]
+        access: 内部 (_)
+        description: 配信元・ブランチごとの、結果を捨てた回数。取得・確認の間に捨てられた結果を保持しないために比べる
+      - name: _cleared
+        type: int
+        access: 内部 (_)
+        description: '`clear` を呼んだ回数'
+      - name: _flight
+        type: SingleFlight[tuple[Path, ExternalRef, tuple[int, int]], ExternalResult]
+        access: 内部 (_)
+        description: 実行中の可否の確認
       - name: _guard
         type: threading.Lock
         access: 内部 (_)
@@ -161,7 +177,7 @@ classes:
       - name: put
         title: 結果を保持する
         kind: メソッド
-        summary: 結果を保持する。`unreachable` の結果は保持しない
+        summary: 結果を保持する。`unreachable` の結果と、取得を始めた後に捨てられた結果は保持しない
         args:
           - name: root
             type: Path
@@ -178,6 +194,11 @@ classes:
             required: true
             passing: positional
             description: 取得の結果
+          - name: generation
+            type: tuple[int, int]
+            required: true
+            passing: keyword
+            description: 取得を始める前の `generation(ref)`
         returns:
           type: None
           description: '-'
@@ -188,10 +209,69 @@ classes:
             condition: W1 に ext/develop/a.md と ext/develop/b.md と ext/main/a.md を `ok` で、other/develop/a.md を `unreachable` で `put` し、W2 に ext/develop/a.md を W1 と違う `uncommittable` の `ok` で `put` する。W1 と W2 の ext/develop/a.md を `get` した後、`discard(W1, ext/develop/a.md)`・`discard_branch("ext", "develop")`・`clear()` の順に呼び、そのたびに 5 つを `get` する
             mock: なし
             expected: W1 と W2 の ext/develop/a.md はそれぞれ put した `uncommittable` を持つ。put の直後は other だけ `None` / W1 の ext/develop/a.md も `None` になり、W2 の ext/develop/a.md は残る / W1 と W2 の ext の develop の 3 つが `None` / 全て `None`
+          - name: test_external_result_cache_when_discarded_during_fetch
+            case: 正常
+            summary: 取得の間に捨てられた結果は保持しない
+            condition: '`parametrize`: `generation` を取った後に `discard` / `discard_branch` / `clear` / 別のブランチの `discard_branch` を呼び、`put` する'
+            mock: なし
+            expected: 3 つ目までは `get` が `None`、4 つ目は put した結果
+      - name: generation
+        title: 捨てた回数
+        kind: メソッド
+        summary: '`_cleared` と、その配信元・ブランチの結果を捨てた回数の組を返却する'
+        args:
+          - name: ref
+            type: ExternalRef
+            required: true
+            passing: positional
+            description: 外部の文書の指定
+        returns:
+          type: tuple[int, int]
+          description: 比べるための値
+      - name: check
+        title: 可否の確認の結果
+        kind: メソッド
+        thread_safe: true
+        summary: 保持した可否の確認の結果があれば返却し、無ければ `run` を 1 回だけ実行して返却する。`ok` の結果だけを保持する
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+          - name: ref
+            type: ExternalRef
+            required: true
+            passing: positional
+            description: 外部の文書の指定
+          - name: run
+            type: Callable[[], ExternalResult]
+            required: true
+            passing: positional
+            description: 可否を確認する処理
+        returns:
+          type: ExternalResult
+          description: 確認の結果
+        process: |-
+          1. 鍵の中で、保持した結果と今の `generation(ref)` を引く。結果があれば返却する
+          2. `(root, ref, generation)` をキーに `_flight.run` を呼ぶ。実行する処理は、保持した結果があればそれを返却し（直前の実行が終わった場合）、無ければ `run` を呼び、`ok` で `generation(ref)` が変わっていなければ保持する
+        unit_tests:
+          - name: test_external_result_cache_check
+            case: 正常
+            summary: ok だけを保持し、捨てると確認し直す
+            condition: '`parametrize`: `run` が `ok` を返却する `check` を 2 回呼ぶ / `unreachable` で 2 回 / `missing` で 2 回 / `ok` で 1 回呼び、`discard`・`discard_branch`・`clear` のどれかの後にもう 1 回呼ぶ'
+            mock: 呼ばれた回数を数える `run`
+            expected: '`run` が 1 回 / 2 回 / 2 回 / 2 回'
+          - name: test_external_result_cache_check_when_concurrent
+            case: 正常
+            summary: 重なった確認は 1 回にし、確認の間に捨てられたら後の要求で確認し直す
+            condition: '`parametrize`: 5 つのスレッドから重ねて呼ぶ / 1 つ目の `run` の間に `discard_branch` を呼び、その後に 2 つ目を呼ぶ'
+            mock: '`threading.Event` で止まり、呼ばれた回数を数える `run`'
+            expected: '`run` が 1 回で 5 つとも同じ結果 / `run` が 2 回で、保持した結果は 2 つ目'
       - name: discard
         title: 1 つの結果を捨てる
         kind: メソッド
-        summary: そのワークスペースのその `ExternalRef` の結果を捨てる（外部の資料の登録・登録の解除の後）
+        summary: そのワークスペースのその `ExternalRef` の取得と確認の結果を捨てる（外部の資料の登録・登録の解除の後）
         args:
           - name: root
             type: Path
@@ -209,7 +289,7 @@ classes:
       - name: discard_branch
         title: ブランチの結果を捨てる
         kind: メソッド
-        summary: 全てのワークスペースの、配信元・ブランチが同じ全ての結果を捨てる（見回りがブランチの先頭の commit の変化を見つけたとき）
+        summary: 全てのワークスペースの、配信元・ブランチが同じ全ての取得と確認の結果を捨てる（見回りがブランチの先頭の commit の変化を見つけたとき）
         args:
           - name: source
             type: str
@@ -227,7 +307,7 @@ classes:
       - name: clear
         title: 全ての結果を捨てる
         kind: メソッド
-        summary: 全ての結果を捨てる（設定の再読み込み）
+        summary: 全ての取得と確認の結果を捨てる（設定の再読み込み）
         returns:
           type: None
           description: '-'
@@ -361,13 +441,73 @@ classes:
             mock: '`_heads`・`_on_changed`・ログ'
             expected: 1 回目は `[(ext, develop)]`（最初の確認）。2・3 回目は `[]` で `_last` が a のまま。4 回目は `[(ext, develop)]`。届かなくなった WARN と届くようになった INFO が 1 件ずつ
 functions:
+  - name: fetch_external_body
+    title: 外部の資料の本文を取得する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 資料を読む
+    scope: public
+    summary: 文書の取得だけを呼び、本文と本文の形式の結果を返却する（インターフェース定義『記録の取得』の制約「外部の資料の本文」）。文書の一覧と直コミットの可否は確認せず、`doc_id`・`version`・`name`・`uncommittable` は `None` にする。取得できなくても送出しない
+    args:
+      - name: ref
+        type: ExternalRef
+        required: true
+        passing: positional
+        description: 外部の文書の指定
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+    returns:
+      type: ExternalResult
+      description: 取得の結果
+    process: |-
+      1. 文書を取得して本文の結果を組み立てる（`_read_doc`）。文書の辞書は捨てる
+    unit_tests:
+      - name: test_fetch_external_body
+        case: 正常
+        summary: 文書の取得だけで本文を返却する
+        condition: '`parametrize`: `get_doc` が本文 x / パスが `a.html` で本文が `<p>x</p>` / `body: None` で `markdown: "# x"` / 本文も変換の結果も持たない / `DocMissingError(missing="doc")` / `ProjectIndexError`'
+        mock: '`get_doc`・`list_docs`・`check_direct_commit`'
+        expected: '`ok`・`markdown` / `ok`・`html` で `marked_body` あり / `ok`・`converted` / `no_body` / `missing` / `unreachable`。どれも `list_docs`・`check_direct_commit` を呼ばない'
+  - name: _read_doc
+    title: 文書を取得して本文の結果を組み立てる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 資料を読む
+    scope: internal
+    summary: 文書の取得の応答と、本文・本文の形式・行のマーカーを持つ結果を返却する。`fetch_external_body` と `fetch_external` が使用する
+    args:
+      - name: ref
+        type: ExternalRef
+        required: true
+        passing: positional
+        description: 外部の文書の指定
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+    returns:
+      type: tuple[ExternalResult, dict[str, object]]
+      description: 本文の結果と、文書の取得の応答（取得できなければ空の辞書）
+    process: |-
+      1. 文書を取得する（『project_index.py』の `get_doc`）
+         - `DocMissingError` の場合、`missing` とその値の結果にする
+         - `ProjectIndexError` の場合、`unreachable` と理由の結果にする
+      2. 本文と本文の形式を決める（インターフェース定義『外部の資料の登録』の制約「本文の形式」）
+         - `body` が文字列の場合、`body` を本文にし、パスの形式（『読み込みと書き込みと検証』の `body_format`）が `html` なら `html`、それ以外は `markdown` にする
+         - `body` が文字列でなく `markdown` が文字列の場合、`markdown` を本文にし、`converted` にする
+         - どちらも文字列でない場合、`no_body` の結果にする。`conversion_error` は文書の `conversionError` から組み立てた変換の失敗の理由（同じ設計書の制約「変換の失敗の理由」）、`error` は `ExternalDocWithoutBodyError(path, conversion_error)` の本文にする
+      3. `html` なら行のマーカーを追加する（『HTMLの本文』の `mark_lines`）
   - name: fetch_external
     title: 外部の資料を取得する
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 資料を読む
     scope: public
-    summary: 文書の取得で本文と本文の形式を、文書の一覧で `id`・`version`・名前を取得し、直コミットの可否を確認した結果を返却する（インターフェース定義『外部の資料の登録』の制約「文書の確認」「直コミットの可否」）。取得できなくても送出しない
+    summary: 文書の取得で本文と本文の形式を、文書の一覧で `id`・`version`・名前を取得し、直コミットの可否を確認した結果を返却する（インターフェース定義『外部の資料の登録』の制約「文書の確認」「直コミットの可否」）。取得できなくても送出しない。可否の確認に時間がかかるため、本文だけが要る処理は `fetch_external_body` を使用する
     args:
       - name: ref
         type: ExternalRef
@@ -388,19 +528,14 @@ functions:
       type: ExternalResult
       description: 取得の結果（`doc_id`・`version`・`name` と、`ok` でなければ `error` を持つ）
     process: |-
-      1. 文書を取得する（『project_index.py』の `get_doc`）
-         - `DocMissingError` の場合、`missing` とその値の結果を返却する
+      1. 文書を取得して本文の結果を組み立てる（`_read_doc`）。`ok` でなければその結果を返却する
+      2. 文書の一覧から、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）。管理用の YAML で配信する文書は `path` が管理用の YAML を指す
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
-      2. 本文と本文の形式を決める（インターフェース定義『外部の資料の登録』の制約「本文の形式」）
-         - `body` が文字列の場合、`body` を本文にし、パスの形式（『読み込みと書き込みと検証』の `body_format`）が `html` なら `html`、それ以外は `markdown` にする
-         - `body` が文字列でなく `markdown` が文字列の場合、`markdown` を本文にし、`converted` にする
-         - どちらも文字列でない場合、`no_body` の結果を返却する。`conversion_error` は文書の `conversionError` から組み立てた変換の失敗の理由（インターフェース定義『外部の資料の登録』の制約「変換の失敗の理由」）、`error` は `ExternalDocWithoutBodyError(path, conversion_error)` の本文にする
-      3. 文書の一覧から、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）。管理用の YAML で配信する文書は `path` が管理用の YAML を指す
-         - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
-      4. 直コミットの可否を確認する（『project_index.py』の `check_direct_commit`）。`markdown`・`html` は本文を `body` に、`converted` は文書の `content` を `content` に指定する
+         - 同じ行が無い場合、`missing`（`missing: doc`）の結果を返却する
+      3. 直コミットの可否を確認する（『project_index.py』の `check_direct_commit`）。`markdown`・`html` は本文を `body` に、`converted` は文書の `content` を `content` に指定する
          - `converted` で `content` が文字列でない場合、呼ばずに `uncommittable` を `CONVERTED_UNCOMMITTABLE` にする
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
-      5. `html` なら行のマーカーを追加し（『HTMLの本文』の `mark_lines`）、`ok` の結果を返却する
+      4. 本文の結果に `doc_id`・`version`・`name`・`uncommittable` を加えて返却する
     unit_tests:
       - name: test_fetch_external
         case: 正常
@@ -444,7 +579,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 資料を読む
     scope: public
-    summary: 資料の並びの外部の資料ごとに、保持した結果か `fetch_external` の結果を集め、記録の取得の `external_docs` と、応答を保持してよいか（`unreachable` を含まないか）を返却する（インターフェース定義『記録の取得』の制約「外部の資料の本文」「外部の資料の取得の結果の保持」）
+    summary: 資料の並びの外部の資料ごとに、保持した結果か `fetch_external_body` の結果を集め、記録の取得の `external_docs` と、応答を保持してよいか（`unreachable` を含まないか）を返却する（インターフェース定義『記録の取得』の制約「外部の資料の本文」「外部の資料の取得の結果の保持」）
     args:
       - name: items
         type: Sequence[DocItem]
@@ -469,9 +604,9 @@ functions:
       - name: fetch
         type: Callable[..., ExternalResult]
         required: false
-        default: fetch_external
+        default: fetch_external_body
         passing: injected
-        description: 外部の資料を取得する関数
+        description: 外部の資料の本文を取得する関数
     returns:
       type: tuple[dict[str, dict[str, object]], bool]
       description: 資料の ID → `ExternalResult.to_record()` と、`unreachable` を 1 件も含まないか
@@ -479,7 +614,7 @@ functions:
       1. `external` を持つ行ごとに順に
          - `cwd` と `ExternalRef` の組で保持した結果がある場合、その結果にする
          - その配信元がこの呼び出しで `unreachable` になっていた場合、呼ばずに `unreachable` にする
-         - それ以外の場合、`fetch` を呼び、`cwd` と `ExternalRef` の組で `cache.put` する（`unreachable` は保持されない）
+         - それ以外の場合、`cache.generation` を取ってから `fetch` を呼び、`cwd` と `ExternalRef` の組で `cache.put` する（`unreachable` と、取得の間に捨てられた結果は保持されない）
       2. ID → `to_record()` の辞書と、`unreachable` を含まないかを返却する
     unit_tests:
       - name: test_resolve_external_docs
@@ -500,7 +635,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 選んだ箇所へコメントする
     scope: public
-    summary: コメントの箇所の確認に使用する本文を返却する。`cwd` と `ref` の組で保持した結果があればその本文を、無ければ `fetch_external` を呼んで保持した本文を返却する。`ok` でなければ `None`
+    summary: コメントの箇所の確認に使用する本文を返却する。`cwd` と `ref` の組で保持した結果があればその本文を、無ければ `fetch_external_body` を呼んで保持した本文を返却する（`put` に取得を始める前の `cache.generation` を指定する）。`ok` でなければ `None`
     args:
       - name: ref
         type: ExternalRef
@@ -529,9 +664,47 @@ functions:
       - name: test_external_body
         case: 正常
         summary: 保持した本文を返し、無ければ取得する
-        condition: '`parametrize`: 保持済み / 未保持で `fetch_external` が `ok` / 未保持で `missing`'
-        mock: '`fetch_external`'
+        condition: '`parametrize`: 保持済み / 未保持で `fetch_external_body` が `ok` / 未保持で `missing`'
+        mock: '`fetch_external_body`'
         expected: 保持した本文で取得しない / 取得した本文で保持される / `None`
+  - name: check_external_commit
+    title: 直コミットの可否を確認する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料を開く
+    scope: public
+    summary: インターフェース定義『外部の資料の直コミットの可否の読み取り』の確認の結果を、保持した結果か `fetch_external` の結果から返却する（`cache.check`）
+    args:
+      - name: ref
+        type: ExternalRef
+        required: true
+        passing: positional
+        description: 外部の文書の指定
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+      - name: cwd
+        type: Path
+        required: true
+        passing: keyword
+        description: ワークスペースのフォルダ
+      - name: cache
+        type: ExternalResultCache
+        required: true
+        passing: keyword
+        description: 結果の保持
+    returns:
+      type: ExternalResult
+      description: 確認の結果（`ok` のとき `uncommittable` が可否）
+    unit_tests:
+      - name: test_check_external_commit
+        case: 正常
+        summary: 1 回だけ確認し、本文の保持とは分ける
+        condition: 本文の結果を `put` 済みの `cache` で 2 回呼ぶ
+        mock: '`fetch_external`（`uncommittable` が r の `ok`）'
+        expected: '`fetch_external` が 1 回で、どちらも `uncommittable` が r'
   - name: external_target
     title: スレッドの外部の資料の値
     kind: 関数
@@ -815,6 +988,9 @@ notes:
     | `ExternalWatcher` | 別に新規作成する | 『利用枠の見回り』の `start_usage_watch` と見回る役割は似るが、相手（claude-balancer と project-index）と、変わったかの判定・依頼された 1 回分の実行が違い、同じ知識ではない |
     | `ExternalResultCache` | 別に新規作成する | 『配信』の `RecordsCache` はワークスペースごとの応答 1 つを持ち、こちらは外部の文書ごとの結果を全てのワークスペースで共有する。保持の単位と捨てる単位が違う |
     | `fetch_external` | 別に新規作成する | 『project_index.py』の `doc_exists` は文書の有無だけを返し、本文・バージョン・直コミットの可否を持たない |
+    | `fetch_external_body`・`_read_doc` | 既存を広げる | `fetch_external` の始めの 2 段と同じ知識のため、共通の `_read_doc` に移して両方から呼ぶ。引数で確認の有無を切り替えると、分岐用の引数が増える |
+    | `ExternalResultCache.check` | 既存を広げる | 保持の単位と捨てる契機が取得の結果と同じ。確認の 1 回化は『single_flight.py』を使用する |
+    | `check_external_commit` | 別に新規作成する | 『点検』用の `check_external` は全ての資料の問題と警告を組み立て、保持した結果を使用しない |
     | `unregister_external_doc` のお気に入りの削除 | 既存を使用する | 『お気に入り』の `set_favorite` の解除（`favorite: false`）と同じ |
     | `unregister_external_doc` の参照の確認 | 既存を使用する | 『点検』の `find_referrers` と同じ |
     | `register_external_doc` の ID の予約 | 既存を使用する | 『ID の採番』の `reserve_ids` と同じ |
@@ -823,6 +999,7 @@ notes:
     | `ExternalResult` の `body_format`・`conversion_error` | 既存を広げる | 取得の結果を別の型に分けると、保持・記録の取得・スレッドの取得・点検が 2 つの型を扱うことになる。同じ 1 つの文書の取得の結果の知識 |
     | `no_body` の `error` の文言 | 既存を使用する | 『エラー』の `ExternalDocWithoutBodyError` の本文と同じ理由で、登録とスレッドの取得で同じ文言を出す |
 refs:
+  - IF-938-1#
   - IF-813-1#
   - IF-813-2#
   - IF-813-3#

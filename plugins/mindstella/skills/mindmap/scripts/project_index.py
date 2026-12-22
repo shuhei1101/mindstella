@@ -204,14 +204,15 @@ def delete_source(port: int, source_id: str) -> bool:
 
 
 def reload_sources(port: int, *, log_failures: bool = True) -> None:
-    """端末の設定のファイルの行をそのまま `PUT /settings/sources` に送信し、全ての配信元を再読み込みさせる。
+    """端末の設定のファイルの行から `direct_commit.on_conflict` だけを除いて `PUT /settings/sources` に送信し、全ての配信元を再読み込みさせる。
 
     `GET /settings/sources` の応答の行は状態を含む camelCase の構造で `PUT` の要求の行と違うので、
     行は応答ではなく `settingsPath` のファイルから読み込む。バージョンが古ければ 1 回だけ引き直して再送信する。
+    `on_conflict` は、送信すると拒まれ、省くとファイルの値が保たれる。
     """
     for attempt in range(2):
         settings = get_settings(port, log_failures=log_failures)
-        rows = read_source_rows(Path(str(settings.get("settingsPath"))))
+        rows = [_without_on_conflict(row) for row in read_source_rows(Path(str(settings.get("settingsPath"))))]
         status, body = _request(
             port,
             "PUT",
@@ -228,6 +229,14 @@ def reload_sources(port: int, *, log_failures: bool = True) -> None:
                 logger.warning("mindstella.project_index.version_conflict", extra={"source_id": None})
             continue
         raise _failed("PUT", _SOURCES_PATH, status, body, log_failures=log_failures)
+
+
+def _without_on_conflict(row: object) -> object:
+    """配信元の行のコピーから `direct_commit.on_conflict` を除く。持たない行はそのまま返却する。"""
+    direct_commit = row.get("direct_commit") if is_dict(row) else None
+    if not is_dict(row) or not is_dict(direct_commit):
+        return row
+    return {**row, "direct_commit": {key: value for key, value in direct_commit.items() if key != "on_conflict"}}
 
 
 def settings_file(environ: Mapping[str, str]) -> Path:

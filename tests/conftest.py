@@ -21,6 +21,9 @@ from launch_fixtures import ready_venv, resident_port, sandbox, serve_fake_statu
 # mdmark の取得元（npm registry と jsDelivr の npm）の偽のサーバーの fixture
 from mdmark_cdn_fixtures import fake_mdmark_cdn, route_mdmark_to_fake
 
+# 要求を数えて待たせる project-index の代役の fixture
+from project_index_fixtures import start_slow_project_index
+
 # MindStella の API を project-index の Mock・偽の claude・専用の tmux で動かす fixture
 from session_fixtures import balancer_api, fake_systemctl, session_world
 
@@ -77,6 +80,7 @@ __all__ = [
     "snapshot_tree",
     "start_claude_pane",
     "start_server",
+    "start_slow_project_index",
     "valid_settings",
     "write_comments",
     "write_drafts",
@@ -93,13 +97,14 @@ CLAUDE_COMMAND_TIMEOUT_SEC = 180
 # このファイルから確認したリポジトリの直下（tests/conftest.py の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
 
-# 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフック・許可するホスト名・隔てた起動の環境変数
+# 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフック・許可するホスト名・隔てた起動・通知の Webhook の環境変数
 ISOLATED_ENV_NAMES = (
     "MINDSTELLA_PREVIEW_START_HOOK",
     "MINDSTELLA_PREVIEW_STOP_HOOK",
     "MINDSTELLA_PREVIEW_CHECK_HOOK",
     "MINDSTELLA_ALLOWED_HOSTS",
     "MINDSTELLA_ISOLATED",
+    "MINDSTELLA_DISCORD_WEBHOOK_FILE",
 )
 
 # 常駐サーバーが参照するグローバルの設定のファイル（project-index の端末の設定）の場所を指定する環境変数
@@ -108,7 +113,7 @@ SETTINGS_FILE_ENV = "PROJECT_INDEX_CONFIG"
 
 @pytest.fixture(scope="session", autouse=True)
 def isolate_preview_env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
-    """テスト全体の始まる前に手元のフック・許可するホスト名・隔てた起動の環境変数を削除し、グローバルの設定のファイルを無い場所へ向け、終わったら戻す。"""
+    """テスト全体の始まる前に手元のフック・許可するホスト名・隔てた起動・通知の Webhook の環境変数を削除し、グローバルの設定のファイルを無い場所へ向け、終わったら戻す。"""
     with pytest.MonkeyPatch.context() as patch:
         for name in ISOLATED_ENV_NAMES:
             patch.delenv(name, raising=False)

@@ -7,6 +7,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal, Protocol
@@ -38,6 +39,9 @@ LOGGER_NAME = "mindstella.external_docs"
 # 見回りのスレッドを待つ上限秒数と、確認する間隔
 WAIT_TIMEOUT_SEC = 5.0
 WAIT_POLL_SEC = 0.01
+
+# 重ねた確認が待ち始めるまで置く秒数
+OVERLAP_WAIT_SEC = 0.2
 
 
 class MakeWatcher(Protocol):
@@ -104,7 +108,7 @@ def _recording_fetch(
 ) -> Callable[..., ExternalResult]:
     """呼ばれた外部の文書の指定を記録し、results の結果を返却する fetch を作る。"""
 
-    def _fetch(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
+    def _fetch(ref: ExternalRef, *, port: int, cwd: Path | None = None) -> ExternalResult:
         calls.append(ref)
         return results(ref)
 
@@ -187,7 +191,7 @@ def test_external_result_to_record() -> None:
     """画面に返すキーだけを持つ（正常系）。"""
     # 準備
     result = ExternalResult(
-        status="ok", body="x", doc_id="D1", version="v1", error="記録しない", uncommittable=None
+        status="ok", body="x", doc_id="D1", version="v1", error="記録しない", uncommittable="記録しない"
     )
     # 実行
     record = result.to_record()
@@ -199,7 +203,6 @@ def test_external_result_to_record() -> None:
         "body_format": None,
         "marked_body": None,
         "conversion_error": None,
-        "uncommittable": None,
     }
 
 
@@ -213,11 +216,11 @@ def test_external_result_cache(tmp_path: Path) -> None:
     ext_main = ExternalRef(source="ext", ref="main", path="a.md")
     other = ExternalRef(source="other", ref="develop", path="a.md")
     cache = ExternalResultCache()
-    cache.put(w1, ext_a, _ok(uncommittable=None))
-    cache.put(w1, ext_b, _ok())
-    cache.put(w1, ext_main, _ok())
-    cache.put(w1, other, _unreachable())
-    cache.put(w2, ext_a, _ok(uncommittable="BranchNotAllowedError: w2"))
+    cache.put(w1, ext_a, _ok(uncommittable=None), generation=cache.generation(ext_a))
+    cache.put(w1, ext_b, _ok(), generation=cache.generation(ext_b))
+    cache.put(w1, ext_main, _ok(), generation=cache.generation(ext_main))
+    cache.put(w1, other, _unreachable(), generation=cache.generation(other))
+    cache.put(w2, ext_a, _ok(uncommittable="BranchNotAllowedError: w2"), generation=cache.generation(ext_a))
     keys = [(w1, ext_a), (w1, ext_b), (w1, ext_main), (w1, other), (w2, ext_a)]
     # 実行
     w1_ext_a = cache.get(w1, ext_a)
@@ -238,6 +241,156 @@ def test_external_result_cache(tmp_path: Path) -> None:
     assert after_discard == [False, True, True, False, True]
     assert after_branch == [False, False, True, False, False]
     assert after_clear == [False, False, False, False, False]
+
+
+def _discard_nothing(cache: ExternalResultCache, root: Path) -> None:
+    """結果を捨てない。"""
+
+
+def _discard_ref(cache: ExternalResultCache, root: Path) -> None:
+    """そのワークスペースの文書の結果を捨てる。"""
+    cache.discard(root, EXT_A)
+
+
+def _discard_branch(cache: ExternalResultCache, root: Path) -> None:
+    """文書のブランチの結果を捨てる。"""
+    cache.discard_branch("ext", "develop")
+
+
+def _discard_other_branch(cache: ExternalResultCache, root: Path) -> None:
+    """文書と違うブランチの結果を捨てる。"""
+    cache.discard_branch("ext", "main")
+
+
+def _discard_all(cache: ExternalResultCache, root: Path) -> None:
+    """全ての結果を捨てる。"""
+    cache.clear()
+
+
+@pytest.mark.parametrize(
+    ("discard", "expected"),
+    [
+        pytest.param(_discard_ref, None, id="discard"),
+        pytest.param(_discard_branch, None, id="discard_branch"),
+        pytest.param(_discard_all, None, id="clear"),
+        pytest.param(_discard_other_branch, _ok(), id="other_branch"),
+    ],
+)
+def test_external_result_cache_when_discarded_during_fetch(
+    tmp_path: Path,
+    discard: Callable[[ExternalResultCache, Path], None],
+    expected: ExternalResult | None,
+) -> None:
+    """取得の間に捨てられた結果は保持しない（正常系）。"""
+    # 準備
+    cache = ExternalResultCache()
+    generation = cache.generation(EXT_A)
+    # 実行
+    discard(cache, tmp_path)
+    cache.put(tmp_path, EXT_A, _ok(), generation=generation)
+    # 検証
+    assert cache.get(tmp_path, EXT_A) == expected
+
+
+@pytest.mark.parametrize(
+    ("result", "discard", "expected_calls"),
+    [
+        pytest.param(_ok(), _discard_nothing, 1, id="ok"),
+        pytest.param(_unreachable(), _discard_nothing, 2, id="unreachable"),
+        pytest.param(_missing(), _discard_nothing, 2, id="missing"),
+        pytest.param(_ok(), _discard_ref, 2, id="ok_discard"),
+        pytest.param(_ok(), _discard_branch, 2, id="ok_discard_branch"),
+        pytest.param(_ok(), _discard_all, 2, id="ok_clear"),
+    ],
+)
+def test_external_result_cache_check(
+    tmp_path: Path,
+    result: ExternalResult,
+    discard: Callable[[ExternalResultCache, Path], None],
+    expected_calls: int,
+) -> None:
+    """ok だけを保持し、捨てると確認し直す（正常系）。"""
+    # 準備
+    cache = ExternalResultCache()
+    calls: list[int] = []
+
+    def _run() -> ExternalResult:
+        """呼ばれた回数を数えて、決めた結果を返却する。"""
+        calls.append(1)
+        return result
+
+    # 実行
+    first = cache.check(tmp_path, EXT_A, _run)
+    discard(cache, tmp_path)
+    second = cache.check(tmp_path, EXT_A, _run)
+    # 検証
+    assert (first, second) == (result, result)
+    assert len(calls) == expected_calls
+
+
+class _GatedRun:
+    """1 回目だけ合図が来るまで止まり、呼ばれた順の理由を持つ結果を返却する確認。"""
+
+    def __init__(self) -> None:
+        """止まったことと、進めてよいことの合図を作る。"""
+        self.entered = threading.Event()
+        self.release = threading.Event()
+        self.count = 0
+
+    def __call__(self) -> ExternalResult:
+        """呼ばれた回数を数え、合図を待って結果を返却する。"""
+        self.count += 1
+        order = self.count
+        self.entered.set()
+        self.release.wait(WAIT_TIMEOUT_SEC)
+        return _ok(uncommittable=f"{order} 回目")
+
+
+def _overlapping_checks(cache: ExternalResultCache, root: Path, run: _GatedRun) -> list[str | None]:
+    """5 つのスレッドから重ねて確認し、それぞれの理由を返却する。"""
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        first = pool.submit(cache.check, root, EXT_A, run)
+        assert run.entered.wait(WAIT_TIMEOUT_SEC)
+        others = [pool.submit(cache.check, root, EXT_A, run) for _ in range(4)]
+        # 重ねた確認が待ち始めるまで置いてから進める
+        time.sleep(OVERLAP_WAIT_SEC)
+        run.release.set()
+        return [future.result(WAIT_TIMEOUT_SEC).uncommittable for future in [first, *others]]
+
+
+def _discarded_during_check(cache: ExternalResultCache, root: Path, run: _GatedRun) -> list[str | None]:
+    """1 つ目の確認の間にブランチの結果を捨て、その後に 2 回確認して、それぞれの理由を返却する。"""
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(cache.check, root, EXT_A, run)
+        assert run.entered.wait(WAIT_TIMEOUT_SEC)
+        cache.discard_branch("ext", "develop")
+        run.release.set()
+        results = [first.result(WAIT_TIMEOUT_SEC)]
+    results += [cache.check(root, EXT_A, run), cache.check(root, EXT_A, run)]
+    return [result.uncommittable for result in results]
+
+
+@pytest.mark.parametrize(
+    ("check_all", "expected_calls", "expected"),
+    [
+        pytest.param(_overlapping_checks, 1, ["1 回目"] * 5, id="concurrent"),
+        pytest.param(_discarded_during_check, 2, ["1 回目", "2 回目", "2 回目"], id="discarded"),
+    ],
+)
+def test_external_result_cache_check_when_concurrent(
+    tmp_path: Path,
+    check_all: Callable[[ExternalResultCache, Path, _GatedRun], list[str | None]],
+    expected_calls: int,
+    expected: list[str],
+) -> None:
+    """重なった確認は 1 回にし、確認の間に捨てられたら後の要求で確認し直す（正常系）。"""
+    # 準備
+    run = _GatedRun()
+    # 実行
+    reasons = check_all(ExternalResultCache(), tmp_path, run)
+    # 検証
+    assert run.count == expected_calls
+    assert reasons == expected
 
 
 def test_external_watcher_start(
@@ -644,6 +797,70 @@ def test_fetch_external_when_no_body(
     assert calls == []
 
 
+def _doc_reply(doc: dict[str, object]) -> Callable[..., dict[str, object]]:
+    """決めた文書を返却する get_doc を作る。"""
+    return ignoring_args(lambda: {"id": "D1", **doc})
+
+
+def _raise_missing_doc(*args: object, **kwargs: object) -> dict[str, object]:
+    """文書が無いとして DocMissingError を送出する。"""
+    raise DocMissingError(missing="doc", value="docs/a.md")
+
+
+@pytest.mark.parametrize(
+    ("path", "get_doc", "expected", "has_marked"),
+    [
+        pytest.param("docs/a.md", _doc_reply({"body": "x"}), ("ok", "markdown", "x"), False, id="markdown"),
+        pytest.param("a.html", _doc_reply({"body": "<p>x</p>"}), ("ok", "html", "<p>x</p>"), True, id="html"),
+        pytest.param(
+            "p.yaml", _doc_reply({"body": None, "markdown": "# x"}), ("ok", "converted", "# x"), False, id="converted"
+        ),
+        pytest.param(
+            "p.yaml", _doc_reply({"body": None, "markdown": None}), ("no_body", None, None), False, id="no_body"
+        ),
+        pytest.param("docs/a.md", _raise_missing_doc, ("missing", None, None), False, id="missing"),
+        pytest.param("docs/a.md", _raise_unreachable, ("unreachable", None, None), False, id="unreachable"),
+    ],
+)
+def test_fetch_external_body(
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    get_doc: Callable[..., object],
+    expected: tuple[str, str | None, str | None],
+    has_marked: bool,
+) -> None:
+    """文書の取得だけで本文を返却する（正常系）。"""
+    # 準備
+    called: list[str] = []
+    monkeypatch.setattr(project_index, "get_doc", get_doc)
+    monkeypatch.setattr(project_index, "list_docs", ignoring_args(lambda: called.append("list_docs")))
+    monkeypatch.setattr(project_index, "check_direct_commit", ignoring_args(lambda: called.append("check")))
+    # 実行
+    result = external_docs.fetch_external_body(ExternalRef(source="ext", ref="develop", path=path), port=PI_PORT)
+    # 検証
+    assert (result.status, result.body_format, result.body) == expected
+    assert (result.marked_body is not None) is has_marked
+    assert (result.doc_id, result.version, result.name, result.uncommittable) == (None, None, None, None)
+    assert called == []
+
+
+def test_check_external_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """1 回だけ確認し、本文の保持とは分ける（正常系）。"""
+    # 準備
+    cache = ExternalResultCache()
+    cache.put(tmp_path, EXT_A, _ok(body="保持した本文"), generation=cache.generation(EXT_A))
+    calls: list[ExternalRef] = []
+    monkeypatch.setattr(
+        external_docs, "fetch_external", _recording_fetch(calls, lambda ref: _ok(uncommittable="r"))
+    )
+    # 実行
+    first = external_docs.check_external_commit(EXT_A, port=PI_PORT, cwd=tmp_path, cache=cache)
+    second = external_docs.check_external_commit(EXT_A, port=PI_PORT, cwd=tmp_path, cache=cache)
+    # 検証
+    assert (first.uncommittable, second.uncommittable) == ("r", "r")
+    assert calls == [EXT_A]
+
+
 def test_resolve_external_docs(make_item: MakeItem, tmp_path: Path) -> None:
     """保持した結果を使い回し、無いものだけ取得する（正常系）。"""
     # 準備
@@ -654,7 +871,7 @@ def test_resolve_external_docs(make_item: MakeItem, tmp_path: Path) -> None:
     ]
     ext_b = ExternalRef(source="ext", ref="develop", path="docs/b.md")
     cache = ExternalResultCache()
-    cache.put(tmp_path, EXT_A, _ok(body="保持した本文"))
+    cache.put(tmp_path, EXT_A, _ok(body="保持した本文"), generation=cache.generation(EXT_A))
     calls: list[ExternalRef] = []
     fetch = _recording_fetch(calls, lambda ref: _ok(body="取得した本文"))
     # 実行
@@ -700,7 +917,7 @@ def test_resolve_external_docs_when_unreachable(make_item: MakeItem, tmp_path: P
 
 def _hold_body(cache: ExternalResultCache, root: Path) -> None:
     """本文を保持しておく。"""
-    cache.put(root, EXT_A, _ok(body="保持した本文"))
+    cache.put(root, EXT_A, _ok(body="保持した本文"), generation=cache.generation(EXT_A))
 
 
 def _hold_nothing(cache: ExternalResultCache, root: Path) -> None:
@@ -737,7 +954,7 @@ def test_external_body(
     # 保持済みの場合は結果を入れておく
     prepare(cache, tmp_path)
     calls: list[ExternalRef] = []
-    monkeypatch.setattr(external_docs, "fetch_external", _recording_fetch(calls, lambda ref: fetched))
+    monkeypatch.setattr(external_docs, "fetch_external_body", _recording_fetch(calls, lambda ref: fetched))
     # 実行
     body = external_docs.external_body(EXT_A, port=PI_PORT, cwd=tmp_path, cache=cache)
     # 検証

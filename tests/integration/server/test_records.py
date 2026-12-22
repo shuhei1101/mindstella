@@ -14,9 +14,11 @@ from urllib.parse import urlsplit
 import yaml
 from external_source_fixtures import EXT_BODY, EXT_PROMPT_PATH, MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_list, as_str
+from project_index_fixtures import FAKE_DOC_BODY, FAKE_DOC_PATH, StartSlowProjectIndex
 from record_write_helpers import write_tool
 from workspace_fixtures import (
     DEFAULT_TIMESTAMP,
+    PROJECT_INDEX_PORT_ENV,
     RECORD_DIR,
     STATE_SESSION_PATH,
     McpServer,
@@ -24,9 +26,22 @@ from workspace_fixtures import (
     write_yaml,
 )
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace, StartMdmarkRefServer
+from .fixture_types import (
+    CallTool,
+    MakeItem,
+    MakeWorkspace,
+    StartMdmarkRefServer,
+    StartServer,
+)
 from .history_helpers import DECISION_ITEM, add_item, commit, read_history, read_items, update_item
-from .http_helpers import HTTP_TIMEOUT_SEC, EventStream, HttpResult, http_request, workspace_path
+from .http_helpers import (
+    HTTP_TIMEOUT_SEC,
+    EventStream,
+    HttpResult,
+    http_request,
+    request_together,
+    workspace_path,
+)
 from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_jsdelivr, fake_npm_registry
 from .preset_helpers import eq, ne, tags, with_presets
 from .transcriber_helpers import bind_closed_port
@@ -547,7 +562,8 @@ def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_w
     assert result.status == 200
     records = result.json()
     external = as_dict(records["external_docs"])["A-1"]
-    assert (as_dict(external)["status"], as_dict(external)["missing"], as_dict(external)["uncommittable"], as_dict(external)["body"]) == ("ok", None, None, EXT_BODY)
+    assert (as_dict(external)["status"], as_dict(external)["missing"], as_dict(external)["body"]) == ("ok", None, EXT_BODY)
+    assert "uncommittable" not in as_dict(external)
     doc = next(item for item in as_dicts(records["docs"]) if item["id"] == "A-1")
     assert "external" in doc
     assert "body" not in doc
@@ -566,7 +582,7 @@ def test_normal_when_converted_external_doc(make_external_world: MakeExternalWor
     # 検証
     assert result.status == 200
     external = as_dict(as_dict(result.json()["external_docs"])["A-1"])
-    assert (external["status"], external["body_format"], external["marked_body"], external["uncommittable"]) == ("ok", "converted", None, None)
+    assert (external["status"], external["body_format"], external["marked_body"]) == ("ok", "converted", None)
     assert isinstance(markdown, str)
     assert external["body"] == markdown
 
@@ -583,7 +599,7 @@ def test_normal_when_external_doc_without_body(make_external_world: MakeExternal
     # 検証
     assert result.status == 200
     external = as_dict(as_dict(result.json()["external_docs"])["A-1"])
-    assert (external["status"], external["body"], external["body_format"], external["uncommittable"]) == ("no_body", None, None, None)
+    assert (external["status"], external["body"], external["body_format"]) == ("no_body", None, None)
     # 変換の失敗は位置を持たないため、変換の失敗の理由は detail そのもの
     assert conversion_error.get("file") is None
     assert external["conversion_error"] == as_str(conversion_error["detail"])
@@ -665,3 +681,21 @@ def test_normal_when_unreachable_external_doc_retried(
     assert second.status == 200
     assert as_dict(as_dict(second.json()["external_docs"])["A-1"])["status"] == "ok"
     assert second.headers["etag"] != first.headers["etag"]
+
+
+def test_normal_when_concurrent_requests(
+    start_slow_project_index: StartSlowProjectIndex, start_server: StartServer, make_workspace: MakeWorkspace
+) -> None:
+    """応答を保持していない間に同時に届いた要求は、1 回の組み立ての結果を分け合う（正常系）。"""
+    # 準備
+    fake = start_slow_project_index(doc_delay_sec=1)
+    server = start_server(extra_env={PROJECT_INDEX_PORT_ENV: str(fake.port)})
+    served = server.call("preview_url", workspace=str(make_workspace(external_item("A-1", FAKE_DOC_PATH))))
+    assert served.data is not None, served.text
+    # 実行
+    results = request_together(as_str(served.data["url"]), "/api/records", 5)
+    # 検証
+    assert [result.status for result in results] == [200] * 5
+    assert len({result.headers["etag"] for result in results}) == 1
+    assert as_dict(as_dict(results[0].json()["external_docs"])["A-1"])["body"] == FAKE_DOC_BODY
+    assert (fake.doc_requests, fake.write_docs_requests) == (1, 0)

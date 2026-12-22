@@ -139,7 +139,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/rule.schema.yaml
-      ref: v0.4.0
+      ref: design-schemas/v14.1.0
     metadata:
       tags: tags[].name
       main_tags: tags[main].name
@@ -231,7 +231,7 @@ documents:
     schema:
       source: knowledge
       path: schemas/prompt.schema.yaml
-      ref: v0.4.0
+      ref: design-schemas/v14.1.0
     converter: prompt-doc
     metadata:
       name: name

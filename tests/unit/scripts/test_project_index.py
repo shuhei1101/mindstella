@@ -343,7 +343,7 @@ def test_read_allowed_dirs(tmp_path: Path) -> None:
     assert project_index.read_allowed_dirs(tmp_path / "none.yaml") == []
 
 
-# 端末の設定のファイルの配信元の行（PUT へそのまま送信する）
+# 端末の設定のファイルの配信元の行
 SETTINGS_ROWS = [
     {"id": "a", "config": ["/a/dev-docs.yaml"], "scope": {"read": ["/a/**"]}},
     {"config": ["/b/project-index.yaml"], "outside_read": False},
@@ -359,7 +359,7 @@ def _write_settings(path: Path) -> None:
 
 
 def test_reload_sources(fake_pi: Callable[..., FakeProjectIndex], tmp_path: Path) -> None:
-    """ファイルの行をそのまま送信し、409 なら 1 回だけ引き直す（正常系）。"""
+    """ファイルの行を送信し、409 なら 1 回だけ再取得する（正常系）。"""
     # 準備
     settings_path = tmp_path / "settings.yaml"
     _write_settings(settings_path)
@@ -380,6 +380,47 @@ def test_reload_sources(fake_pi: Callable[..., FakeProjectIndex], tmp_path: Path
         {"expectedVersion": "v1", "sources": SETTINGS_ROWS},
         {"expectedVersion": "v2", "sources": SETTINGS_ROWS},
     ]
+
+
+@pytest.mark.parametrize(
+    ("direct_commit", "expected"),
+    [
+        pytest.param(
+            {"direct_commit": {"scope": ["/**"], "on_conflict": {"command": ["x.sh"]}}},
+            {"direct_commit": {"scope": ["/**"]}},
+            id="scope_and_on_conflict",
+        ),
+        pytest.param(
+            {"direct_commit": {"on_conflict": {"command": ["x.sh"]}}}, {"direct_commit": {}}, id="on_conflict_only"
+        ),
+        pytest.param({}, {}, id="no_direct_commit"),
+    ],
+)
+def test_reload_sources_when_on_conflict(
+    fake_pi: Callable[..., FakeProjectIndex],
+    tmp_path: Path,
+    direct_commit: dict[str, object],
+    expected: dict[str, object],
+) -> None:
+    """on_conflict だけを除いて送信する（正常系）。"""
+    # 準備
+    row: dict[str, object] = {"id": "a", "config": ["/a/project-index.yaml"], "outside_read": False}
+    settings_path = tmp_path / "settings.yaml"
+    settings_path.write_text(yaml.safe_dump({"sources": [{**row, **direct_commit}]}), encoding="utf-8")
+    before = settings_path.read_bytes()
+    server = fake_pi(
+        {
+            ("GET", "/settings/sources"): [(200, {"version": "v1", "settingsPath": str(settings_path)})],
+            ("PUT", "/settings/sources"): [(200, {"version": "v2"})],
+        }
+    )
+    # 実行
+    project_index.reload_sources(server.port)
+    # 検証
+    puts = [body for method, _path, body in server.requests if method == "PUT"]
+    assert puts == [{"expectedVersion": "v1", "sources": [{**row, **expected}]}]
+    assert settings_path.read_bytes() == before
+    assert project_index.read_source_rows(settings_path) == [{**row, **direct_commit}]
 
 
 def test_reload_sources_when_conflict_twice(

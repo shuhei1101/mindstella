@@ -14,6 +14,12 @@ import yaml
 from builder import export_preview, validate_export_out
 from change_detection import accept_written
 from checker import check_workspace
+from doc_completion import (
+    add_open_decisions,
+    complete_settled_docs,
+    log_completion_skipped,
+    save_open_decisions,
+)
 from errors import (
     ArgumentError,
     ConcurrentWriteError,
@@ -352,9 +358,17 @@ def check_hand_back(root: Path) -> None:
 
 
 def run_commit(
-    root: Path, summary: str, now: NowFn = now_utc, *, hand_back: bool = False
+    root: Path,
+    summary: str,
+    now: NowFn = now_utc,
+    *,
+    hand_back: bool = False,
+    complete_docs: bool = False,
 ) -> dict[str, object]:
-    """まだまとめていない変更を説明つきの 1 つのまとまりにして書き込み、公開していない AI のスレッドの書き込みを公開する。"""
+    """まだまとめていない変更を説明つきの 1 つのまとまりにして書き込み、公開していない AI のスレッドの書き込みを公開する。
+
+    `hand_back` か `complete_docs` が真なら、まとめる前に、検討事項が全て決まった確認中の資料を完成にする。
+    """
     text = summary.strip()
     # 説明が空白だけか、長すぎる
     if not text or len(text) > SUMMARY_MAX_LENGTH:
@@ -365,7 +379,24 @@ def run_commit(
     # 手番を返却する commit: まとめる前にタスクの状態を検証する（外部の変更もまとめない）
     if hand_back:
         check_hand_back(root)
-    at = now()
+    judges = hand_back or complete_docs
+    # まとまりを読み込む前に完成にし、完成にした資料を同じまとまりに入れる
+    completion = complete_settled_docs(root, now, on_written=accept_written) if judges else None
+    result = _commit_changes(root, text, now())
+    # 判定した: 判定した時点の決まっていない検討事項で置き換える（書き込めなくても、公開を済ませた commit は失敗にしない）
+    if completion is not None:
+        try:
+            save_open_decisions(root, completion.open_decisions)
+        except WriteFailedError as error:
+            log_completion_skipped(root, error)
+    # 判定しない呼び出し: 加えるだけにする（判定できなかったときは、次の判定まで残すため書き換えない）
+    elif not judges:
+        add_open_decisions(root)
+    return {**result, "completed_docs": [] if completion is None else list(completion.completed)}
+
+
+def _commit_changes(root: Path, text: str, at: str) -> dict[str, object]:
+    """まだまとめていない変更を 1 つのまとまりにして書き込み、公開していない書き込みを公開した結果を返却する。"""
     loaded = load_changes(root)
     # 外部の変更が入っていれば、先に外部の変更のまとまりにする
     flushed = flush_pending(loaded, "ai", at)

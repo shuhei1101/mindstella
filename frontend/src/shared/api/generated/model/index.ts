@@ -27,6 +27,7 @@ export * from './editInputOp';
 export * from './editReply';
 export * from './edits';
 export * from './editsItemsItem';
+export * from './externalDocCommitCheckReply';
 export * from './favoriteInput';
 export * from './favorites';
 export * from './item';

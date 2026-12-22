@@ -30,7 +30,7 @@ import { bodyTextOf, tagNames, type Item, type RecordIndex, refsOf, relatedItems
 import { applyHighlight } from "@/shared/core/term-tips";
 import { AppError } from "@/shared/core/app-error";
 import { choiceOf, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
-import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
+import { commentsQuery, externalCommitCheckQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useAddComment, useRemoveComment, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
@@ -152,11 +152,14 @@ export type DetailContentProps = {
 /** 案を選べる検討事項の状態 */
 const CHOOSABLE_STATUSES = new Set(statusesWith({ kind: "decisions", role: "choosable" }));
 
+/** 案を採用して決めた検討事項の状態 */
+const ADOPTED_STATUSES = new Set(statusesWith({ kind: "decisions", role: "adopted" }));
+
 /** 送信が届かないときの理由（コメントの入力の送信の失敗と同じ出し方） */
 const CHOICE_UNREACHABLE = "サーバーが止まっています。再起動してから選んでください。";
 
 /** 検討事項の案の一覧に、レビュー中の案の選択か記録の利用者の選択を出し、選ぶ・選び直す・取り消すを溜める。差分の表示の間は比べている時点の値を並べたまま、今の案（`current`）にある記号のカードでだけ選ばせる */
-const ChoosableOptions = ({ id, item, previous, current }: { id: string; item: Item; previous: Item["options"] | null; current: Item["options"] }) => {
+const ChoosableOptions = ({ id, item, previous, current, decided, previousDecided }: { id: string; item: Item; previous: Item["options"] | null; current: Item["options"]; decided: boolean; previousDecided: boolean }) => {
   const comments = useQuery(commentsQuery());
   const add = useAddComment();
   const update = useUpdateComment();
@@ -181,7 +184,7 @@ const ChoosableOptions = ({ id, item, previous, current }: { id: string; item: I
   };
   return (
     <>
-      <OptionList options={item.options ?? []} previous={previous ?? null} choice={choice} onChoose={choose} onCancelChoice={cancel} choosableKeys={new Set((current ?? []).map((option) => option.key))} />
+      <OptionList options={item.options ?? []} previous={previous ?? null} decided={decided} previousDecided={previousDecided} choice={choice} onChoose={choose} onCancelChoice={cancel} choosableKeys={new Set((current ?? []).map((option) => option.key))} />
       {error === null ? null : (
         <p role="alert" className={classes.error}>
           {error}
@@ -242,6 +245,10 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const queryClient = useQueryClient();
   // 記録を取得し直し、配信元につながらなかった外部の資料の本文を取り直す
   const retryExternal = (): void => { void queryClient.refetchQueries({ queryKey: recordsQuery().queryKey }); };
+  // 本文を取得できた外部の資料だけ、AI が修正できるかを確認する。取得し直している間は前の結果を出したままにする
+  const checksCommit = !isEmbedded() && index.byId.get(id)?.item.external !== undefined && index.data.external_docs?.[id]?.status === "ok";
+  const commitCheck = useQuery({ ...externalCommitCheckQuery(id), enabled: checksCommit });
+  const uncommittable = checksCommit && !commitCheck.isError && commitCheck.data?.status === 200 ? commitCheck.data.data.uncommittable : null;
   const [editing, setEditing] = useState(false);
   // 選んでいるタブ。項目を移ったら本文に戻す
   const currentTab = selection?.id === id ? selection.tab : "main";
@@ -306,6 +313,9 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const list = (label: string, name: string, values: readonly string[] | undefined) =>
     keys?.has(name) === true ? <Section label={label}><KeyDiff was={valueText(keys.left[name])} now={valueText(keys.right[name])} /></Section> : (values ?? []).length > 0 ? <Section label={label}><div className={classes.tags}><TagList values={values} /></div></Section> : null;
   const previous = keys?.has("options") === true ? (keys.left["options"] as Item["options"]) ?? [] : null;
+  // 「不採用」を出すかは、表示しているバージョンの状態で決める（差分の表示の間は今の検討事項の状態と違うことがある）
+  const decided = ADOPTED_STATUSES.has(String(item.status));
+  const previousDecided = keys !== null && ADOPTED_STATUSES.has(String(keys.left["status"]));
   const description = <Labelled label="説明" name="description" value={item.description} keys={keys} />;
   const byKind: Record<Kind, ReactNode> = {
     decisions: (
@@ -314,7 +324,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
         {(item.options ?? []).length > 0 || previous !== null ? (
           <Section label="案">
             {/* 選べるかは差分の表示に関わらず、今の検討事項の状態と今の案で決める */}
-            {!isEmbedded() && CHOOSABLE_STATUSES.has(String(entry.item.status)) ? <ChoosableOptions id={id} item={item} previous={previous} current={entry.item.options} /> : <OptionList options={item.options ?? []} previous={previous} />}
+            {!isEmbedded() && CHOOSABLE_STATUSES.has(String(entry.item.status)) ? <ChoosableOptions id={id} item={item} previous={previous} current={entry.item.options} decided={decided} previousDecided={previousDecided} /> : <OptionList options={item.options ?? []} previous={previous} decided={decided} previousDecided={previousDecided} />}
           </Section>
         ) : null}
         {item.answer !== undefined || item.reason !== undefined || keys?.has("answer") === true || keys?.has("reason") === true ? (
@@ -447,7 +457,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
               {item.withdrawn === true ? <WithdrawnBadge large /> : null}
             </h2>
             <Meta item={item} keys={keys} onSelectTag={point === null && !full ? selectTag : undefined} />
-            {entry.item.external === undefined ? null : <ExternalDocInfo external={entry.item.external} state={index.data.external_docs?.[id]} onRetry={retryExternal} />}
+            {entry.item.external === undefined ? null : <ExternalDocInfo external={entry.item.external} state={index.data.external_docs?.[id]} uncommittable={uncommittable} onRetry={retryExternal} />}
             {KIND_SPECS[kind].withdrawable ? <Labelled label="取り下げた理由" name="reason" value={item.reason} keys={keys} /> : null}
             {byKind[kind]}
                 </>

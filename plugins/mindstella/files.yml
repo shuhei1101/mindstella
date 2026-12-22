@@ -652,6 +652,15 @@ files:
   related:
   - to: MOD-489-147
     type: implements
+- path: skills/mindmap/scripts/doc_completion.py
+  name: 資料の自動の完成
+  description: 検討事項が全て決まった確認中の資料を選んで完成にし、決まっていない検討事項の記録（`open_decisions.json`）を読み書きする。資料が自動で完成になる条件と判定の扱いを変更するときに読む。
+  tags:
+  - topic:資料
+  - topic:状態
+  related:
+  - to: MOD-938-2
+    type: implements
 - path: skills/mindmap/scripts/edits.py
   name: 保存待ちの編集
   description: プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。画面で溜めた編集の読み書きと保存の当て方を変更するときに読む。
@@ -920,6 +929,15 @@ files:
   related:
   - to: MOD-489-177
     type: implements
+- path: skills/mindmap/scripts/server_log.py
+  name: 常駐サーバーのログの設定
+  description: 常駐サーバーの記録の出力先・上限・記録する範囲と、捕捉されない例外の記録を設定する。ログのファイルの上限や、記録に残す行を変更するときに読む。
+  tags:
+  - topic:サーバー
+  - topic:ログ
+  related:
+  - to: MOD-938-1
+    type: implements
 - path: skills/mindmap/scripts/server_context.py
   name: 常駐サーバーの文脈の契約
   description: ワークスペースの管理・セッションの管理・起動時の照合・利用枠の見回り・MindStella の API が受ける常駐サーバーの文脈と、文脈が持つ鍵・tmux・プロセス・配信・ホームの設定の契約（`typing.Protocol`）を持つ。文脈で受ける属性や契約のメソッドを変更するときに読む。
@@ -1100,6 +1118,15 @@ files:
   - topic:反映作業
   related:
   - to: MOD-876-1
+    type: implements
+- path: skills/mindmap/scripts/single_flight.py
+  name: 重なった処理の 1 回化
+  description: 同じキーの処理が実行中なら、新しく実行せずに終わるのを待って同じ結果を返却する。重なった要求の処理をまとめるときに読む。
+  tags:
+  - topic:サーバー
+  - topic:並行処理
+  related:
+  - to: MOD-938-3
     type: implements
 - path: skills/mindmap/scripts/staging.py
   name: 項目の書き換えの組み立て

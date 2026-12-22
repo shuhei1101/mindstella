@@ -13,7 +13,7 @@ export const KIND_VALUES = ["decisions", "tasks", "research", "docs", "terms", "
 export type Kind = (typeof KIND_VALUES)[number];
 
 /** 状態の役割の並び */
-const STATUS_ROLE_VALUES = ["initial", "settled", "adopted", "undecided", "needs_review", "choosable", "options_optional", "default_filter", "open", "in_progress", "in_review"] as const;
+const STATUS_ROLE_VALUES = ["initial", "settled", "adopted", "undecided", "needs_review", "choosable", "options_optional", "default_filter", "open", "in_progress", "in_review", "completed"] as const;
 
 /** 状態の役割 */
 export type StatusRole = (typeof STATUS_ROLE_VALUES)[number];

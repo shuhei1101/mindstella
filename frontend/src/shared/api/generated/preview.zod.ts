@@ -429,6 +429,18 @@ export const GetLocalRuleResponse = zod.object({
 
 
 /**
+ * @summary 外部の資料を AI が直コミットで修正できるかの確認
+ */
+export const GetExternalDocCommitCheckParams = zod.object({
+  "id": zod.string()
+})
+
+export const GetExternalDocCommitCheckResponse = zod.object({
+  "uncommittable": zod.string().nullable().describe('AI が直コミットで修正できない理由。修正できれば null')
+})
+
+
+/**
  * @summary 画面の状態のバーの「再起動」と設定の画面のアカウント切り替えから MindStella のセッションの再起動を依頼する
  */
 

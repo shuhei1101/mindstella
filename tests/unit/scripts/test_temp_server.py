@@ -118,12 +118,13 @@ def processes() -> Iterator[list[subprocess.Popen[bytes]]]:
 
 
 def test_build_temp_environ(tmp_path: Path) -> None:
-    """フックを除き、隔てる値を入れ、ほかの値を残す（正常系）。"""
+    """フックと記録のファイルを除き、隔てる値を入れ、ほかの値を残す（正常系）。"""
     # 準備
     environ = {
         "MINDSTELLA_PREVIEW_START_HOOK": "pub add",
         "MINDSTELLA_PREVIEW_STOP_HOOK": "pub rm",
         "MINDSTELLA_PREVIEW_CHECK_HOOK": "pub check",
+        "MINDSTELLA_LOG_FILE": "/h/.mindmap/server.log",
         "MINDSTELLA_PORT": "8784",
         "PATH": "/usr/bin",
         "PROJECT_INDEX_PORT": "8786",
