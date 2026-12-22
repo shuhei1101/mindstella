@@ -9,7 +9,7 @@ import yaml
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items, read_items_file
 from preview_fixture_types import WriteReviewPreview
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import assert_below_topbar, open_spa
 from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
@@ -184,12 +184,11 @@ def test_normal_when_pressed_again_while_saving(page: Page, write_edit_preview: 
     open_spa(page, url, "?tab=decisions&panel=pending")
     held = hold_requests(page, "**/api/edits/save", "POST")
     button = _panel(page).get_by_role("button", name="まとめて保存する")
-    box = button.bounding_box()
-    assert box is not None
+    width = settled_width(button)
     # 実行（再描画の前に 2 回押す）
     press_twice(button)
     # 検証
-    assert_waiting(page, button, held, box["width"])
+    assert_waiting(page, button, held, width)
     expect(button).to_have_text("まとめて保存する")
     held.release()
     expect(page.get_by_role("status").filter(has_text="件を保存しました。")).to_have_text("1 件を保存しました。")

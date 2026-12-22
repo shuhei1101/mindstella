@@ -8,7 +8,7 @@ from pathlib import Path
 import yaml
 from playwright.sync_api import Locator, Page, Route, expect
 from preview_fixture_types import WriteReviewPreview
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_spa_helpers import open_spa
 from workspace_fixtures import RECORD_DIR, MakeItem
 
@@ -111,12 +111,11 @@ def test_normal_when_pressed_again_while_saving(page: Page, write_review_preview
     root = _open(page, write_review_preview, make_item)
     held = hold_requests(page, "**/api/config/display", "PUT")
     button = _dialog(page).get_by_role("button", name="保存する")
-    box = button.bounding_box()
-    assert box is not None
+    width = settled_width(button)
     # 実行（再描画の前に 2 回押す）
     press_twice(button)
     # 検証
-    assert_waiting(page, button, held, box["width"])
+    assert_waiting(page, button, held, width)
     expect(button).to_have_text("保存する")
     held.release()
     expect(_dialog(page)).to_have_count(0)

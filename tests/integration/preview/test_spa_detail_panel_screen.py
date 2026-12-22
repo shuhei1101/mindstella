@@ -36,7 +36,7 @@ from preview_fixture_types import (
 )
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 from preview_spa_helpers import (
     SELECT_BETWEEN_JS,
@@ -774,12 +774,11 @@ def test_normal_when_pressed_again_while_adding(page: Page, write_review_preview
     _panel(page).get_by_role("textbox", name="D-1 へのコメント").fill("案 A にする")
     held = hold_requests(page, "**/api/comments", "POST")
     button = _panel(page).get_by_role("button", name="レビューに追加")
-    box = button.bounding_box()
-    assert box is not None
+    width = settled_width(button)
     # 実行（再描画の前に 2 回押す）
     press_twice(button)
     # 検証
-    assert_waiting(page, button, held, box["width"])
+    assert_waiting(page, button, held, width)
     held.release()
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_have_value("")
     items = yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))["items"]
