@@ -1,0 +1,56 @@
+# lint（違反なし）
+commit: ruff・basedpyright は 4098995f、import-linter は 0e0ded45、型検査・ESLint・Stylelint は c69fac9a で実行（以降の変更は tests/integration/ の Python のみ）
+
+## ruff check plugins tests tools
+All checks passed!
+exit 0
+
+## basedpyright
+0 errors, 0 warnings, 0 notes
+[1]+  Done                    ( timeout -k 30 280 pytest -v tests/integration/preview/test_spa_detail_panel_screen.py -k rejected_badge > $L/tl4b.log 2>&1 )
+exit 0
+
+## python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 66 files, 321 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+exit 0
+
+## npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+exit 0
+
+## npm run lint
+
+> lint
+> eslint frontend/src
+
+exit 0
+
+## npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit 0
