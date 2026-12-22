@@ -341,9 +341,6 @@ export const BodyLibraryLoading: Story = { args: { path: "/?tab=docs&id=A-9", sc
 /** mdmark を 10 秒以上待っている。同じ位置の文言を「本文の読み込みに時間がかかっています」に替える */
 export const BodyLibrarySlow: Story = { args: { path: "/?tab=docs&id=A-9", screen: loadingPanelOf("A-9", <BodyLoading slow />) }, beforeEach: stalled };
 
-/** 文言を出さない案。本文の見出しの下に、回るアイコンのみを出す */
-export const BodyLibraryLoadingIconOnly: Story = { args: { path: "/?tab=docs&id=A-9", screen: loadingPanelOf("A-9", <BodyLoading iconOnly />) }, beforeEach: stalled };
-
 /** 待ちの上限を超えたとき。今の読み込みの失敗と同じ通知と、本文の原文を出す */
 export const BodyLibraryFailed: Story = {
   args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },

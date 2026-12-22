@@ -19,9 +19,6 @@ export const Loading: Story = {};
 /** 待ちが 10 秒以上になったとき。同じ位置の文言を、時間がかかっていることを伝える文言に替える */
 export const Slow: Story = { args: { slow: true } };
 
-/** 文言を出さない案。回るアイコンのみを出し、読み上げの名前を付ける */
-export const IconOnly: Story = { args: { iconOnly: true } };
-
 /** ダーク。アイコンと文言は、ダークの補足の文字の色にする */
 export const Dark: Story = {
   beforeEach: () => {

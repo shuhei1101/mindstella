@@ -10,7 +10,17 @@ const clearLoaded = (name: LibraryName): void => {
   if (name !== "mdmark") Reflect.deleteProperty(window, LIBRARIES[name].global);
 };
 
-/** ライブラリの読み込みを終わらせない。戻り値を呼ぶと、読み込みの状態を削除して元に戻す */
+/** 回るアイコンを止める。角度が撮影のたびに変わり、基準の画像と比べられなくなるため。戻り値を呼ぶと元に戻す */
+const freezeLoaders = (): (() => void) => {
+  const style = document.createElement("style");
+  style.textContent = ".mantine-Loader-root, .mantine-Loader-root::after { animation: none !important; }";
+  document.head.append(style);
+  return () => {
+    style.remove();
+  };
+};
+
+/** ライブラリの読み込みを終わらせず、回るアイコンを止める。戻り値を呼ぶと、読み込みの状態を削除して元に戻す */
 export const stallLibrary = (name: LibraryName): (() => void) => {
   clearLoaded(name);
   if (name === "mdmark") setMdmarkImportForTest(() => new Promise(() => undefined));
@@ -20,7 +30,11 @@ export const stallLibrary = (name: LibraryName): (() => void) => {
         await delay("infinite");
       }),
     );
-  return resetLibrariesForTest;
+  const unfreeze = freezeLoaders();
+  return () => {
+    unfreeze();
+    resetLibrariesForTest();
+  };
 };
 
 /** ライブラリの読み込みを失敗にする。戻り値を呼ぶと、読み込みの状態を削除して元に戻す */

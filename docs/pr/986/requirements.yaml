@@ -21,8 +21,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-797-1.yaml
-    impact: run_only
-    detail: ローカルルールの本文も同じライブラリを待つため、回帰を確認する。モック作成で読み込み中の表示を適用すると決まった場合は、影響を changed にし、単一ユースケース設計を todo に戻してシナリオを追加する
+    impact: changed
+    detail: ローカルルールの本文の準備に時間がかかる間、読み込み中であることが分かるシナリオと、配信元が応答しない場合に、一定の時間で読み込めない旨の通知と原文が出るシナリオを追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-6.yaml
