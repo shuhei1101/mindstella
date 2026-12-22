@@ -32,7 +32,13 @@ from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
-from preview_spa_helpers import assert_bottom_aligned, open_spa, press_comment_add
+from preview_spa_helpers import (
+    SELECT_BETWEEN_JS,
+    assert_bottom_aligned,
+    open_spa,
+    press_comment_add,
+    press_selection_search,
+)
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
     RECORD_MS,
@@ -644,6 +650,53 @@ def test_selection_comment_when_value(page: Page, write_preview: WritePreview, m
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_be_focused()
     expect(form).to_contain_text("案 C のデメリット")
     expect(form.locator("blockquote")).to_have_text("密度が下がる")
+
+
+# 改行を含む段落を持つ検討事項の本文
+MULTILINE_BODY = "ここで保存先の\n決め方を定める\n"
+
+
+@pytest.mark.parametrize(
+    ("selector", "start", "end", "query"),
+    [
+        pytest.param("mdmark-comments p", "保存先の", "保存先の", "保存先の", id="body"),
+        pytest.param("mdmark-comments p", "保存先の", "決め方", "保存先の 決め方", id="body_multiline"),
+        pytest.param("[data-key='options[C].cons']", "密度が下がる", "密度が下がる", "密度が下がる", id="value"),
+    ],
+)
+def test_selection_search_action(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, selector: str, start: str, end: str, query: str
+) -> None:
+    """本文か項目の値の文字を選んで検索のボタンを押すと、選んだ文字列で全体の検索を開き、コメントの入力に箇所を添えない（正常系）。"""
+    # 準備
+    option = {"key": "C", "content": "表に寄せる", "cons": "表の密度が下がる"}
+    item = make_item("D-1", title="記録の形", status="未決定", options=[option], body="../docs/D-1.mark.md")
+    open_spa(page, write_preview(item, bodies={"D-1.mark.md": MULTILINE_BODY}), "?tab=decisions&id=D-1")
+    expect(_panel(page).locator(selector).filter(has_text=start)).to_be_visible()
+    # 実行
+    press_selection_search(_panel(page), lambda: page.evaluate(SELECT_BETWEEN_JS, [selector, start, end]))
+    # 検証
+    page.wait_for_function("(query) => new URL(location.href).searchParams.get('q') === query", arg=query)
+    assert page.evaluate("new URL(location.href).searchParams.get('search')") == "1"
+    expect(page.get_by_role("dialog").locator("input").first).to_have_value(query)
+    expect(_panel(page).locator("form[data-id='D-1'] blockquote")).to_have_count(0)
+
+
+def test_selection_search_label(page: Page, spa_preview: str) -> None:
+    """検索のボタンはアイコンのみで、読み上げの名前とツールチップが「選んだ文字列で検索」である（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    expect(_panel(page).locator("mdmark-comments p").filter(has_text="本文の段落")).to_be_visible()
+    button = _panel(page).locator("button.mdmark-selection-action").filter(visible=True)
+    # 検証（文字を選ぶ前は出ない）
+    expect(button).to_have_count(0)
+    # 実行
+    page.evaluate(SELECT_BETWEEN_JS, ["mdmark-comments p", "本文の段落", "本文の段落"])
+    # 検証
+    expect(button).to_have_accessible_name("選んだ文字列で検索")
+    expect(button).to_have_attribute("title", "選んだ文字列で検索")
+    expect(button).to_have_text("")
+    expect(button.locator("svg")).to_have_count(1)
 
 
 def test_location_highlight(page: Page, comment_preview: tuple[str, Path]) -> None:

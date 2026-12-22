@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 
-from playwright.sync_api import Page, expect
+import pytest
+from playwright.sync_api import Page, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_favorites_helpers import (
     assert_card_star_toggles,
@@ -14,6 +15,16 @@ from preview_favorites_helpers import (
     seed_prefs,
 )
 from preview_fixture_types import WritePreview, WriteReviewPreview
+from preview_list_scroll_helpers import (
+    BOARD_AREA,
+    BOARD_SIZE,
+    MANY_ITEMS,
+    STACKED_SIZE,
+    TABLE_AREA,
+    assert_not_scrollable_sideways,
+    assert_scrolls_sideways,
+    assert_scrolls_to_last,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeEdit, MakeItem
@@ -26,6 +37,14 @@ SAVED_SCROLL_JS = """(selector) => {
     const top = document.querySelector(selector)?.scrollTop;
     return top > 0 && Object.entries(sessionStorage).some(
         ([name, value]) => name.startsWith('mindmap-list-scroll') && JSON.parse(value)['tasks:table']?.top === top
+    );
+}"""
+
+# 保存領域のボードのスクロール位置が、ボードの今の位置と同じになったか
+SAVED_BOARD_SCROLL_JS = """(selector) => {
+    const top = document.querySelector(selector)?.scrollTop;
+    return top > 0 && Object.entries(sessionStorage).some(
+        ([name, value]) => name.startsWith('mindmap-list-scroll') && JSON.parse(value)['tasks:board']?.top === top
     );
 }"""
 
@@ -173,6 +192,90 @@ def test_region_visible(page: Page, spa_preview: str) -> None:
     # 検証
     expect(main).to_be_visible()
     expect(main.get_by_role("heading", level=1)).to_have_text("タスク")
+
+
+@pytest.mark.parametrize(
+    ("view", "size", "area", "last"),
+    [
+        pytest.param("board", BOARD_SIZE, BOARD_AREA, "[data-card='T-40']", id="board"),
+        pytest.param("board", STACKED_SIZE, BOARD_AREA, "[data-card='T-41']", id="board_stacked"),
+        pytest.param("table", BOARD_SIZE, TABLE_AREA, "tr[data-id='T-41']", id="table"),
+        pytest.param("table", STACKED_SIZE, TABLE_AREA, "tr[data-id='T-41']", id="table_narrow"),
+    ],
+)
+def test_region_action(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, size: ViewportSize, area: str, last: str
+) -> None:
+    """表・ボードの上でホイールを回すと、その中だけが縦に動いて最後まで届き、下端が画面の中にある（正常系）。"""
+    # 準備
+    items = [make_item(f"T-{number}", status="未着手") for number in range(1, MANY_ITEMS + 1)]
+    url = write_preview(*items, make_item("T-41", status="中止"))
+    page.set_viewport_size(size)
+    open_spa(page, url, f"?tab=tasks&view={view}")
+    # 実行・検証
+    assert_scrolls_to_last(page, area, last)
+
+
+@pytest.mark.parametrize(
+    ("view", "size", "area"),
+    [pytest.param("board", BOARD_SIZE, BOARD_AREA, id="board"), pytest.param("table", STACKED_SIZE, TABLE_AREA, id="table")],
+)
+def test_region_action_sideways(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, size: ViewportSize, area: str
+) -> None:
+    """幅に収まらない表・ボードの上で横にホイールを回すと、その中だけが横に動く（正常系）。"""
+    # 準備
+    url = write_preview(make_item("T-1", title="幅に収まらない列の並びを持つ一覧", status="未着手", tags=[{"name": "画面"}]))
+    page.set_viewport_size(size)
+    open_spa(page, url, f"?tab=tasks&view={view}")
+    # 実行・検証
+    assert_scrolls_sideways(page, area)
+
+
+def test_board_stacked(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """要素の幅が 720px 以下のボードは、列を縦に 1 列に並べて横にスクロールしない（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size(STACKED_SIZE)
+    open_spa(page, write_preview(make_item("T-1", status="未着手")), "?tab=tasks&view=board")
+    # 検証
+    expect(page.locator(BOARD_AREA)).to_have_class(re.compile(r"\bis-stacked\b"))
+    assert_not_scrollable_sideways(page, BOARD_AREA)
+
+
+@pytest.mark.parametrize("size", [pytest.param(BOARD_SIZE, id="wide"), pytest.param(STACKED_SIZE, id="stacked")])
+def test_board_scroll_restored(page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize) -> None:
+    """ボードをスクロールしてほかの画面へ移り、戻ると離れたときの位置へ戻す（正常系）。"""
+    # 準備
+    url = write_preview(*(make_item(f"T-{number}", status="未着手") for number in range(1, MANY_ITEMS + 1)))
+    page.set_viewport_size(size)
+    open_spa(page, url, "?tab=tasks&view=board")
+    expect(page.locator("[data-card='T-1']")).to_be_visible()
+    page.locator(BOARD_AREA).evaluate("(node) => { node.scrollTop = 300; }")
+    page.wait_for_function(SAVED_BOARD_SCROLL_JS, arg=BOARD_AREA)
+    # 実行
+    page.get_by_role("link", name="検討事項").click()
+    expect(page.locator("[data-card='T-1']")).to_have_count(0)
+    page.get_by_role("link", name="タスク").click()
+    # 検証
+    expect(page.locator("[data-card='T-1']")).to_be_attached()
+    page.wait_for_function("(selector) => document.querySelector(selector)?.scrollTop === 300", arg=BOARD_AREA)
+
+
+def test_board_background_drag(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ボードのカードの無い所を左へドラッグすると、ボードが横にスクロールする（正常系）。"""
+    # 準備
+    page.set_viewport_size(BOARD_SIZE)
+    open_spa(page, write_preview(*(make_item(f"T-{number}", status="未着手") for number in range(1, 11))), "?tab=tasks&view=board")
+    expect(page.locator("[data-card='T-1']")).to_be_visible()
+    box = page.locator(BOARD_AREA).bounding_box()
+    assert box is not None
+    # 実行（カードの無い 2 列目の下のほうを押して左へ動かす）
+    page.mouse.move(box["x"] + 450, box["y"] + 400)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 250, box["y"] + 400, steps=5)
+    page.mouse.up()
+    # 検証
+    page.wait_for_function("(selector) => document.querySelector(selector).scrollLeft > 0", arg=BOARD_AREA)
 
 
 def test_board_comment_mark_visible(page: Page, write_commented_preview: WriteReviewPreview) -> None:

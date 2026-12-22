@@ -114,9 +114,38 @@ COMMENT_ADD_ATTEMPTS = 3
 COMMENT_ADD_TIMEOUT_MS = 3_000
 
 
+# 要素の中で、始めの語から終わりの語までを、行をまたいで選ぶ
+SELECT_BETWEEN_JS = """([selector, from, to]) => {
+  const holder = [...document.querySelectorAll(selector)].find((element) => element.textContent.includes(from));
+  const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode() !== null) texts.push(walker.currentNode);
+  const first = texts.find((node) => node.data.includes(from));
+  const last = texts.find((node) => node.data.includes(to));
+  const range = document.createRange();
+  range.setStart(first, first.data.indexOf(from));
+  range.setEnd(last, last.data.indexOf(to) + to.length);
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  holder.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+}"""
+
+
 def press_comment_add(scope: Locator, select: Callable[[], None]) -> None:
-    """文字を選んで、scope の中の mdmark のコメントのボタンを押す。押す前に選択が外れたら選び直す。"""
-    button = scope.locator("button.mdmark-comment-add")
+    """文字を選んで、scope の中の mdmark のコメントのボタンを押す。"""
+    _press_selection_button(scope.locator("button.mdmark-comment-add"), select)
+
+
+def press_selection_search(scope: Locator, select: Callable[[], None]) -> None:
+    """文字を選んで、scope の中の、mdmark のコメントのボタンの右に並ぶ検索のボタンを押す。"""
+    _press_selection_button(scope.locator("button.mdmark-comment-add ~ * button.mdmark-selection-action"), select)
+
+
+def _press_selection_button(button: Locator, select: Callable[[], None]) -> None:
+    """文字を選んで、選んだ箇所に出るボタンを押す。押す前に選択が外れたら選び直す。"""
+    # 本文と値ごとにボタンの要素があるため、出ているものだけを押す
+    button = button.filter(visible=True)
     for _ in range(COMMENT_ADD_ATTEMPTS - 1):
         select()
         try:
