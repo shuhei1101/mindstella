@@ -129,3 +129,8 @@
   font-size: var(--mantine-font-size-md);
   font-weight: 500;
 }
+
+/* 並べ替えのつまみの無い行: つまみの幅と間隔の分を空け、件数の右端をそろえる */
+.noHandle {
+  padding-right: rem(40px);
+}

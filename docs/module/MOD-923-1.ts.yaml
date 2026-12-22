@@ -1,0 +1,143 @@
+id: MOD-923-1
+title: プレビュー / tab-order
+lead: タブの帯の並びの計算（DOM と保存領域に触らない）。
+enums:
+  - name: MovableTab
+    title: 並び順を変えられるタブ
+    container: frontend/src/shared/core/tab-order.ts
+    usecase: 表示の設定を変える
+    summary: 概要を除くタブのキー。`Kind | "external"` の union
+    values:
+      - value: decisions
+        title: 検討事項
+        description: 検討事項のタブ
+      - value: docs
+        title: 資料
+        description: ワークスペースの資料のタブ
+      - value: external
+        title: 外部
+        description: 外部の資料のタブ。資料を表示する場合のみ出す
+      - value: tasks
+        title: タスク
+        description: タスクのタブ
+      - value: research
+        title: 調査
+        description: 調査のタブ
+      - value: terms
+        title: 用語集
+        description: 用語集のタブ
+      - value: notes
+        title: メモ
+        description: メモのタブ
+      - value: logs
+        title: 会話ログ
+        description: 会話ログのタブ
+    refs:
+      - IF-489-70#constraints[タブの帯の並び]
+constants:
+  - name: DEFAULT_TAB_ORDER
+    title: タブの既定の並び
+    container: frontend/src/shared/core/tab-order.ts
+    usecase: 共通
+    summary: 概要を除くタブの既定の並び。`MovableTab` の全ての値を 1 回ずつ持つ
+    value: '["decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]'
+    refs:
+      - IF-489-70#constraints[タブの帯の並び]
+functions:
+  - name: orderedTabs
+    title: 上書きを適用したタブの並び
+    kind: 関数
+    container: frontend/src/shared/core/tab-order.ts
+    usecase: 共通
+    scope: public
+    summary: 端末に残した並び順から、概要を除く全てのタブの並びを返却する
+    args:
+      - name: saved
+        type: unknown
+        required: true
+        description: 個人の上書き `tabOrder`。保存領域の JSON の値のため、配列以外も受ける
+    returns:
+      type: MovableTab[]
+      description: '`MovableTab` の全ての値を 1 回ずつ持つ並び'
+    process: |-
+      1. `saved` が配列でなければ、上書きが無いものとして扱う
+      2. `saved` の値のうち、`DEFAULT_TAB_ORDER` にある値を、重複した 2 つ目以降を除いて並べる
+      3. `saved` に無いタブを、`DEFAULT_TAB_ORDER` の順で末尾に並べて返却する
+    unit_tests:
+      - name: test_ordered_tabs
+        case: 正常
+        summary: 上書きの順に並べ、上書きに無いタブを末尾に既定の順で並べる
+        condition: '`parametrize`: `null` / 会話ログを先頭にした 8 個の並び / `["terms", "docs"]`'
+        mock: なし
+        expected: 既定の並び / 指定した並び / `terms`・`docs` の後に、残りの 6 個が既定の順で続く
+      - name: test_ordered_tabs_when_invalid
+        case: 正常
+        summary: 決めた値以外・重複・配列以外を参照しない
+        condition: '`parametrize`: `["logs", "graph", "overview", "logs"]` / 文字列 `"logs"` / 数値 `5`'
+        mock: なし
+        expected: '`logs` の後に残りの 7 個が既定の順で続く / 既定の並び / 既定の並び'
+  - name: moveTab
+    title: タブを移した並び
+    kind: 関数
+    container: frontend/src/shared/core/tab-order.ts
+    usecase: 表示の設定を変える
+    scope: public
+    summary: 1 つのタブを指定した位置へ移した並びを返却する（指定した配列は変えない）
+    args:
+      - name: order
+        type: readonly MovableTab[]
+        required: true
+        passing: keyword
+        description: 今の並び
+      - name: tab
+        type: MovableTab
+        required: true
+        passing: keyword
+        description: 移すタブ
+      - name: to
+        type: number
+        required: true
+        passing: keyword
+        description: 移す先の位置（0 始まり）。範囲外の値は両端に収める
+    returns:
+      type: MovableTab[]
+      description: 移した後の並び
+    unit_tests:
+      - name: test_move_tab
+        case: 正常
+        summary: 前後へ移し、範囲外は両端に収める
+        condition: '既定の並びで、`parametrize`: `logs` を 0 / `decisions` を 1 / `docs` を -1 / `docs` を 99'
+        mock: なし
+        expected: '`logs` が先頭 / `docs`・`decisions` の順で始まる / `docs` が先頭 / `docs` が末尾。どれもほかのタブの順と、指定した配列は変わらない'
+  - name: isDefaultTabOrder
+    title: 既定の並びと同じか
+    kind: 関数
+    container: frontend/src/shared/core/tab-order.ts
+    usecase: 表示の設定を変える
+    scope: public
+    summary: 並びが `DEFAULT_TAB_ORDER` と同じかを返却する
+    args:
+      - name: order
+        type: readonly MovableTab[]
+        required: true
+        description: 比べる並び
+    returns:
+      type: boolean
+      description: 同じなら真
+    unit_tests:
+      - name: test_is_default_tab_order
+        case: 正常
+        summary: 既定の並びのみ真
+        condition: '`parametrize`: 既定の並びの複製 / 先頭の 2 個を入れ替えた並び'
+        mock: なし
+        expected: 真 / 偽
+notes:
+  単体テスト: 同じフォルダの `tab-order.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `MovableTab` | tab・Tab・Kind・external・タブ | 『kinds』の `Kind`（`external` を持たない）・『topbar』の `TabKey`（概要と `external` を含む値の union）・『preview-search』の `PreviewTab`（設定の画面を含む） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。`Kind` から導き、`TabKey` を `"overview" \| MovableTab` にしてタブの値を 1 か所にまとめる |
+    | `DEFAULT_TAB_ORDER` | order・ORDER・並び・`KIND_KEYS` | 『kinds』の `KIND_KEYS`（種類の定義の順） | 別に新規作成する。`KIND_KEYS` は一覧・記録の取得の並びで、タブの並びと意味が違う（q3 が NO、q4 が NO） |
+    | `orderedTabs`・`isDefaultTabOrder` | order・sort・saved・並び順・既定 | 『favorites』の `favoritesFirst`（指定した項目を先頭に並べる） | 別に新規作成する。`favoritesFirst` は並び順の適用と、上書きに無いタブの補完を持たない（q3 が NO、q4 が NO） |
+    | `moveTab` | move・splice・reorder・移動・並べ替え | 『workspace-settings-screen』の `PathListField` の中の `move`（上下の行と入れ替える） | 別に新規作成する。同じ見た目のコードの 2 か所目で、3 か所目に該当しない（q3 が NO、q4 が NO） |
+visibility: internal

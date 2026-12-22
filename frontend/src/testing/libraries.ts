@@ -2,6 +2,8 @@
 import * as jsdiff from "diff";
 import { marked } from "marked";
 
+import { useSyncExternalStore } from "react";
+
 import type { LibraryName, LibraryState } from "@/shared/adapters/libraries";
 import { defineFakeMdmarkElements } from "@/testing/mdmark-elements";
 
@@ -18,5 +20,26 @@ const mdmark = {
 const LOADED: Partial<Record<LibraryName, unknown>> = { mdmark, jsdiff, marked };
 
 export const getLibrary = (name: LibraryName): unknown => LOADED[name] ?? null;
-export const libraryState = (name: LibraryName): LibraryState["status"] => (name in LOADED ? "ready" : "failed");
-export const useLibrary = (name: LibraryName): LibraryState => ({ status: libraryState(name), library: getLibrary(name) });
+
+/** 読み込みの途中にしているライブラリ */
+const held = new Set<LibraryName>();
+const listeners = new Set<() => void>();
+
+/** ライブラリを読み込みの途中にする */
+export const holdLibraries = (names: LibraryName[]): void => {
+  for (const name of names) held.add(name);
+};
+
+/** 途中にしたライブラリの読み込みを全て終え、使用する部品に通知する */
+export const releaseLibraries = (): void => {
+  held.clear();
+  for (const listener of listeners) listener();
+};
+
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+export const libraryState = (name: LibraryName): LibraryState["status"] => (held.has(name) ? "loading" : name in LOADED ? "ready" : "failed");
+export const useLibrary = (name: LibraryName): LibraryState => ({ status: useSyncExternalStore(subscribe, () => libraryState(name)), library: getLibrary(name) });

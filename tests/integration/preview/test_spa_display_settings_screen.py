@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 
 import pytest
+from external_source_fixtures import external_item
 from json_values import as_list
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
+from preview_fixture_types import WritePreview
 from preview_spa_helpers import assert_below_topbar, open_spa
+from workspace_fixtures import MakeItem
 
 # パネルを画面いっぱいに出す幅（これ以下）と、画面の高さ
 NARROW_SIZE: ViewportSize = {"width": 800, "height": 700}
@@ -34,6 +37,12 @@ def _open(page: Page, url: str, search: str = "") -> Page:
 def _prefs(page: Page) -> dict[str, object]:
     """端末の保存領域の値を返却する。"""
     return json.loads(page.evaluate(f"localStorage.getItem('{PREFS_KEY}' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{{}}'"))
+
+
+def _tabs(page: Page) -> list[str]:
+    """トップバーのタブを左から順に返却する。"""
+    tabs: list[str] = page.eval_on_selector_all('nav[aria-label="項目の種類"] a[data-tab]', "links => links.map(a => a.dataset.tab)")
+    return tabs
 
 
 def test_heading(page: Page, spa_preview: str) -> None:
@@ -75,6 +84,85 @@ def test_kinds(page: Page, spa_preview: str) -> None:
     expect(page.get_by_role("navigation", name="項目の種類").get_by_role("link", name="検討事項")).to_have_count(0)
     assert "decisions" not in as_list(_prefs(page).get("kinds") or [])
     assert "tab=decisions" not in page.url
+
+
+def test_tab_order(page: Page, spa_preview: str) -> None:
+    """タブを並べ替えると上書きとして残してタブのバーを描き直し、既定の並びに戻すと上書きを除外する。履歴には追加しない（正常系）。"""
+    # 準備
+    _open(page, spa_preview)
+    before = page.evaluate("history.length")
+    handle = _panel(page).get_by_role("button", name="資料の並び順を変更")
+    # 実行
+    handle.press("ArrowUp")
+    # 検証
+    expect(_panel(page)).to_contain_text("タブの並び順")
+    assert _tabs(page) == ["overview", "docs", "decisions", "external", "tasks", "research", "terms", "notes", "logs"]
+    assert _prefs(page).get("tabOrder") == ["docs", "decisions", "external", "tasks", "research", "terms", "notes", "logs"]
+    # 実行（元の位置に戻す）
+    handle.press("ArrowDown")
+    # 検証
+    expect(_panel(page)).to_contain_text("ワークスペースの既定のまま表示しています。")
+    assert _tabs(page) == ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
+    assert _prefs(page).get("tabOrder") is None
+    assert page.evaluate("history.length") == before
+
+
+def test_tab_order_when_dragged(page: Page, spa_preview: str) -> None:
+    """つまみをドラッグして離すと、その位置へ並べ替える。Esc で取り消すと並びを変えず、パネルも閉じない（正常系）。"""
+    # 準備
+    _open(page, spa_preview)
+    source = _panel(page).get_by_role("button", name="会話ログの並び順を変更").bounding_box()
+    target = _panel(page).get_by_role("button", name="検討事項の並び順を変更").bounding_box()
+    assert source is not None
+    assert target is not None
+    x = source["x"] + source["width"] / 2
+    # 実行（取り消す）
+    page.mouse.move(x, source["y"] + source["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(x, target["y"] + target["height"] / 2, steps=5)
+    expect(page.locator("[data-tab-row=logs][data-dragging]")).to_have_count(1)
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    # 検証
+    expect(page.locator("[data-tab-row][data-dragging]")).to_have_count(0)
+    expect(_panel(page)).to_be_visible()
+    assert _prefs(page).get("tabOrder") is None
+    # 実行（離す）
+    page.mouse.move(x, source["y"] + source["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(x, target["y"] + target["height"] / 2, steps=5)
+    page.mouse.up()
+    # 検証
+    expect(_panel(page)).to_contain_text("タブの並び順")
+    assert _tabs(page) == ["overview", "logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+
+
+def test_tab_order_when_reopened(page: Page, spa_preview: str) -> None:
+    """並べ替えたタブの並び順は、再読み込みと別のタブで開き直した場合に戻る（正常系）。"""
+    # 準備
+    expected = ["overview", "logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+    _open(page, spa_preview)
+    # 実行
+    _panel(page).get_by_role("button", name="会話ログの並び順を変更").press("Home")
+    expect(_panel(page)).to_contain_text("タブの並び順")
+    page.reload()
+    # 検証
+    expect(_panel(page)).to_contain_text("タブの並び順")
+    assert _tabs(page) == expected
+    # 実行（別のタブで開き直す）
+    other = page.context.new_page()
+    open_spa(other, spa_preview)
+    # 検証
+    assert _tabs(other) == expected
+
+
+def test_kind_counts(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """資料の件数は外部の資料を除き、外部の行に外部の資料の件数を出す（正常系）。"""
+    # 準備・実行
+    _open(page, write_preview(make_item("A-1"), make_item("A-2"), external_item("A-3")))
+    # 検証
+    expect(page.locator("[data-tab-row=docs]")).to_contain_text("2")
+    expect(page.locator("[data-tab-row=external]")).to_contain_text("1")
 
 
 def test_minimap(page: Page, spa_preview: str) -> None:

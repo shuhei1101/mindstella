@@ -1,0 +1,76 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: トップバーのタブの既定の並びを「概要・検討事項・資料・外部・（そのほかの種類）」に変える（#907）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: changed
+    detail: 表示の設定で、利用者がこの端末のタブの並び順を変更し、既定に戻せる（#907。要件の案 B）
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 詳細パネルで資料を開いたままタブを移る操作と、案のカード・アイコンの描き方が変わるため、項目の詳細を読む流れを壊さないことを確認する（#917・#919・#893）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 移し替える前のコピーのコミットメッセージの文言のみ変わるため、移し替えの流れを壊さないことを確認する（#920）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: 画面の依存にアイコンのライブラリを追加するため、利用者の入れ方でプラグインを入れてプレビューを開けることを確認する（#893）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: changed
+    detail: 詳細パネルで資料を開いたまま、利用者が押した「資料」「外部」のタブへ移れる正常シナリオを追加する（#917）
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: タブのバーの並びを変更後の既定の順にし、表示の設定でタブの並び順を変更できる場合はその操作を追加する（#907）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:08:24.310408+00:00'
+  - page: docs/library/LIB-923-1.yaml
+    new: true
+    change: 画面のアイコンに採用する lucide-react の外部ライブラリの設計書を新設する。React の外で SVG を組み立てる `lucide` を採用した理由と、2 つのパッケージのバージョンを同時に上げる制約を含める（#893）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:03:36.454425+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: lucide-react の設計書の行を追加する（#893）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:03:36.454425+00:00'
+scope_out:
+  - item: 開発ドキュメントの画面の規約のページで、項目（items）の本文が描かれない不具合
+    reason: 'shuhei1101/knowledge#706 の対応待ちのため、束の親 #922 が束に含めていない'
+    plan: '#887'
+  - item: detect_screen_issues の検出側（ai-monitor の screen_audit.py の isClipped）で、見えない要素を検出の対象から除外する修正
+    reason: 別のリポジトリ（shuhei1101/ai-monitor）の変更。#919 の切り分けで誤検出と決定した
+    plan: shuhei1101/ai-monitor#3903
+  - item: プレビューの同じ構造の部品を 1 つの共通部品へまとめる
+    reason: 要望に含まれない（アイコンは Icon の呼び出し方を保ち、共通部品へのまとめとは独立に成り立つ）
+    plan: '#897'
+  - item: 外部タブと Mantine への置き換えの後のプレビューの操作の重さ
+    reason: 要望に含まれない
+    plan: '#918'
+  - item: 設定画面の「圧縮の後に注入する文書」の表（workspace-settings-screen.tsx）で、幅 1280px の操作列にある削除のボタンがセルから 2px はみ出し、アイコンの右端が切れる不具合
+    reason: 要望に含まれない（分岐点 e9601837 のビルドでも列幅が同じで、この PR より前からある）
+    plan: '#944'
+  - item: HTML の資料の本文（html-frame.ts）で、枠の load の前（本文の画像などの読み込みが終わる前）にリンクを押すと、新規のタブで開かずに枠の中でリンク先へ移る不具合
+    reason: 要望に含まれない（#921 の test_html_body_action の原因の調査で見つけた。この PR より前からあり、テストは枠を描き終えるのを待ってから押す）
+    plan: '#945'
+  - item: 詳細パネルの本文（body-view.tsx）のうち、図を持つ本文と取り込み先に図を持つ本文が、mermaid を読み込み終えた時点で全体を再描画し、その前に開いた右側の目次が閉じる不具合
+    reason: 要望に含まれない（この PR より前からある。図も差分も持たない本文はこの PR で修正した）。renderDiagrams で図の入れ物のみを描画する構造が修正の候補
+    plan: '#946'
+  - item: 書き込みの本文（post-body.tsx）が、図を持たない場合も mermaid を読み込み終えた時点で全体を再描画する不具合
+    reason: 要望に含まれない（この PR より前からある）。コードの確認のみで、開いたツールチップが閉じるかは未確認
+    plan: '#946'

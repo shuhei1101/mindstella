@@ -16,7 +16,7 @@ from .storybook_react_fixture_types import OpenStory
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # 題名が収まりきらなくなる幅（題名を隠す幅 900px より広い）
-MEDIUM_SIZE: ViewportSize = {"width": 1000, "height": 600}
+MEDIUM_SIZE: ViewportSize = {"width": 920, "height": 600}
 
 # サーバーにつながらないとき、接続の状態の全文が出る幅（幅 1440px 以下は短い文言になる）
 WIDE_SIZE: ViewportSize = {"width": 1441, "height": 600}
@@ -78,7 +78,7 @@ def test_long_title(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-topbar--long-title")
     page.set_viewport_size(MEDIUM_SIZE)
-    page.wait_for_function("innerWidth === 1000")
+    page.wait_for_function("innerWidth === 920")
     # 検証
     title = page.evaluate(
         "(() => { const t = document.querySelector('header > span[title]:not([role])'); return [t.scrollWidth > t.clientWidth, getComputedStyle(t).textOverflow, t.title.length > 40]; })()"

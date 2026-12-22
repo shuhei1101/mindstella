@@ -92,6 +92,8 @@ items:
     summary: "開いている項目のファイルか CLAUDE.md の絶対パスをクリップボードへコピーするアイコンだけのボタン"
   - page: CMP-813-1.tsx.yaml
     summary: "外部の資料に付ける、枠付きの「外部」と配信元 / ブランチの札"
+  - page: CMP-923-1.tsx.yaml
+    summary: "用途の名前ごとに lucide-react の絵を割り当てた線のアイコン"
   - page: CMP-943-1.tsx.yaml
     summary: マーカー・札の部品が共有する、アイコンと短い文字の枠線つきの札
   - page: CMP-943-2.tsx.yaml

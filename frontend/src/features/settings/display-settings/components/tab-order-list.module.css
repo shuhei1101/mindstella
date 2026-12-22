@@ -1,0 +1,77 @@
+.list {
+  margin: 0;
+  display: grid;
+  list-style-type: none;
+  gap: rem(4px);
+  padding: 0;
+}
+
+/* ドラッグ中は、つまみの外でもつかんだままのカーソルにする */
+.list[data-dragging] {
+  cursor: grabbing;
+}
+
+.row {
+  display: flex;
+  min-height: rem(40px);
+  align-items: center;
+  gap: rem(8px);
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* ドラッグ中の行: 面の色と枠線の全体で示す。枠線は行の外側に離し、チェックボックスとつまみに重ねない */
+.row[data-dragging] {
+  background-color: var(--mantine-color-muted);
+  outline: rem(2px) solid var(--mantine-primary-color-filled);
+  outline-offset: rem(4px);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: rem(40px);
+  align-items: center;
+  gap: rem(8px);
+}
+
+/* チェックボックスと同じ幅 */
+.mark {
+  display: flex;
+  flex: none;
+  width: rem(16px);
+}
+
+.label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.hint {
+  flex: none;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* 幅は、つまみの無い行の右端の余白（settings-panel.module.css の .noHandle）と合わせる */
+.handle {
+  flex: none;
+  width: rem(32px);
+  height: rem(40px);
+  color: var(--mantine-color-dimmed);
+  cursor: grab;
+
+  /* タッチのドラッグを、パネルのスクロールに渡さない */
+  touch-action: none;
+}
+
+.list[data-dragging] .handle {
+  cursor: grabbing;
+}

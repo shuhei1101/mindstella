@@ -156,10 +156,6 @@ const MEDIA_MODAL_SELECTOR = "dialog.mdmark-media-modal";
 /** 録音中の印の読み上げの名前 */
 const BLOCKED_LABEL = "録音中のため再生できません";
 
-/** 録音中の印に出すマイクのマーカー（Lucide の mic） */
-const MIC_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
-
 /** 再生位置のスライダーの読み上げの名前 */
 const SEEK_LABEL = "再生位置";
 
@@ -183,7 +179,7 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   mark.setAttribute("aria-label", BLOCKED_LABEL);
   mark.title = BLOCKED_LABEL;
   mark.className = "media-blocked-play";
-  mark.innerHTML = MIC_ICON;
+  mark.append(markupIcon("mic"));
   mark.addEventListener("click", onBlockedPlay);
   const seek = document.createElement("input");
   seek.type = "range";

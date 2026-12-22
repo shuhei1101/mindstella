@@ -11,7 +11,7 @@ import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shar
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 
-import { getLibrary } from "@/testing/libraries";
+import { getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
 
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
@@ -60,6 +60,7 @@ type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; 
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (options: MountOptions) => unknown }, "mount");
 
 afterEach(() => {
+  releaseLibraries();
   document.body.querySelector("#mindmap-data")?.remove();
   resetEmbeddedDataForTest();
   vi.unstubAllGlobals();
@@ -289,6 +290,42 @@ describe("BodyView", () => {
     // 検証
     await waitFor(() => expect(connected.length).toBeGreaterThan(0));
     expect(connected.at(-1)).toBe(true);
+    mount.mockRestore();
+  });
+
+  // 図も差分も持たない本文は、mermaid と jsdiff を読み込み終えても描き直さず、開いた目次などの状態を保つ（正常系）
+  test("body_view_when_unused_library_loaded", async () => {
+    // 準備
+    record();
+    const mount = spyMount();
+    holdLibraries(["mermaid", "jsdiff"]);
+    renderRoute("/?tab=decisions&id=D-1");
+    const heading = await screen.findByText("決め方");
+    const drawn = mount.mock.calls.length;
+    // 実行
+    act(() => { releaseLibraries(); });
+    // 検証
+    expect(mount).toHaveBeenCalledTimes(drawn);
+    expect(heading).toBeInTheDocument();
+    mount.mockRestore();
+  });
+
+  // 図を持つ本文は mermaid、差分の表示は jsdiff を読み込み終えたら描き直す（正常系）
+  test.each([
+    { name: "diagram", library: "mermaid" as const, prepare: () => { stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }], bodies: { "docs/D-1.md": "```mermaid\nflowchart LR\n```\n" } }); }, url: "/?tab=decisions&id=D-1" },
+    { name: "diff", library: "jsdiff" as const, prepare: () => { diffRecord(); }, url: "/?tab=decisions&id=D-1&diff=V-2" },
+  ])("body_view_when_used_library_loaded_$name", async ({ library, prepare, url }) => {
+    // 準備
+    prepare();
+    const mount = spyMount();
+    holdLibraries([library]);
+    renderRoute(url);
+    await waitFor(() => { expect(mount).toHaveBeenCalled(); });
+    const drawn = mount.mock.calls.length;
+    // 実行
+    act(() => { releaseLibraries(); });
+    // 検証
+    expect(mount.mock.calls.length).toBeGreaterThan(drawn);
     mount.mockRestore();
   });
 

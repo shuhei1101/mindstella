@@ -6,7 +6,7 @@ components:
     title: 表示の設定
     kind: コンポーネント
     usecase: 表示の設定を変える
-    summary: 部品設計『表示の設定.tsx』の props・イベント・状態を持つ。区画「コメントの入力」のラジオは `focusAfterAdd`・`pointerCoarse` を受け、選んだ値を `onFocusAfterAddChange` で知らせる
+    summary: 部品設計『表示の設定.tsx』の props・イベント・状態を持つ。区画「表示する種類と並び順」の「すべて」「概要」の行の下に `TabOrderList`（モジュール構成『tab-order-list』）を描き、`tabOrder`（無ければ `DEFAULT_TAB_ORDER`）を `order`、`onTabOrderChange` を `onOrderChange` に指定する。区画「コメントの入力」のラジオは `focusAfterAdd`・`pointerCoarse` を受け、選んだ値を `onFocusAfterAddChange` で知らせる
     refs:
       - CMP-489-50#
     unit_tests:
@@ -34,6 +34,12 @@ components:
         condition: '`singleKeyShortcuts: true` でチェックを外す'
         mock: なし
         expected: 凡例「キーボード」の中にチェックがあり、`aria-describedby` が説明を指し、`onSingleKeyShortcutsChange` が `false` で呼ばれる
+      - name: test_settings_panel_when_tab_order
+        case: 正常
+        summary: 指定した並びの行を出し、並べ替えを知らせる
+        condition: '`parametrize`: `tabOrder` を省略 / 資料・外部を先頭にした `tabOrder`。どちらも会話ログのつまみで Home を押す'
+        mock: なし
+        expected: 凡例「表示する種類と並び順」の中の行が、既定の順 / 指定した順。`onTabOrderChange` が会話ログを先頭に移した並びで 1 回呼ばれる
     container: frontend/src/features/settings/display-settings/components/settings-panel.tsx
 notes:
   単体テスト: 同じフォルダの `settings-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
