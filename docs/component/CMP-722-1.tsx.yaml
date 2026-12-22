@@ -85,3 +85,6 @@ accessibility:
     - 押す領域はどの幅でも縦横 24px 以上
 refs: []
 visibility: internal
+uses:
+  - component: CMP-943-1#
+    how: 推奨・採用・不採用のバッジ。高さを 24px、余白を 6px にする

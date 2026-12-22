@@ -1,0 +1,119 @@
+id: CMP-943-2
+title: 切り替えのボタンの組
+lead: 並べたボタンから 1 つを選ぶ切り替え。表示形式・本文の差分の見せ方・スレッドの状態の絞り込みが、組の構造と選んだ状態の伝え方を共有するために使用する。
+implementation: frontend/src/shared/components/segmented-buttons.tsx#SegmentedButtons
+story: Shared/SegmentedButtons
+test_file: tests/integration/storybook_react/test_segmented_buttons_stories.py
+args:
+  - name: label
+    type: string
+    required: true
+    description: 組の読み上げの名前
+  - name: items
+    type: array
+    required: true
+    description: 選択肢。並びがボタンの並び
+  - name: items[].value
+    type: string
+    required: true
+    description: 選択肢の値。ボタンの `data-view` にも持たせる
+  - name: items[].label
+    type: string
+    required: true
+    description: ボタンの文字
+  - name: items[].icon
+    type: enum
+    required: false
+    default: なし（アイコンを出さない）
+    choices: 部品『アイコン』の `IconName`
+    description: 文字の左に出すアイコン
+  - name: value
+    type: string
+    required: true
+    description: 選んでいる `items[].value`
+  - name: variant
+    type: enum
+    required: false
+    default: filled
+    choices: filled・outline
+    description: 見た目。`filled` は `--mantine-color-muted` の面に並べ、選んだボタンをタブの選択の面とマーカーの色の輪で示す。`outline` は `--mantine-color-default` の面に並べ、選んだボタンをマーカーの色の薄い面で示す
+  - name: className
+    type: string
+    required: false
+    default: なし
+    description: 使用する側が、CSS カスタムプロパティと組の配置を指定するクラス
+  - name: items[].count
+    type: integer
+    required: false
+    default: なし（件数を出さない）
+    choices: 0 以上
+    description: 文字の右に等幅の文字で出す件数
+events:
+  - name: 選ぶ
+    when: ボタンを押した場合（選んでいるボタンを押した場合も通知する）
+    value: '`onChange(value)`（引数は押したボタンの `items[].value`）'
+    description: 使用する側が表示を切り替える。選んでいる値を無視するかは使用する側が決める
+css_properties:
+  - name: --segmented-item-width
+    default: auto
+    description: ボタン 1 つの幅
+  - name: --segmented-item-height
+    syntax: <length>
+    default: 28px
+    description: ボタンの高さ
+  - name: --segmented-item-padding
+    syntax: <length>
+    default: 8px
+    description: ボタンの左右の余白
+states:
+  - name: Filled
+    description: アイコンつきの 3 つから先頭を選んでいる。幅 96px・高さ 24px
+    args:
+      - name: label
+        value: 表示形式
+      - name: items
+        value: '[{"value": "cards", "label": "カード", "icon": "cards"}, {"value": "board", "label": "ボード", "icon": "board"}, {"value": "table", "label": "表", "icon": "table"}]'
+      - name: value
+        value: cards
+  - name: Outline
+    description: 文字のみの 2 つから先頭を選んでいる `outline`
+    args:
+      - name: label
+        value: 本文の差分の見せ方
+      - name: items
+        value: '[{"value": "rendered", "label": "描いた結果"}, {"value": "source", "label": "原文の差分"}]'
+      - name: value
+        value: rendered
+      - name: variant
+        value: outline
+  - name: FocusOnOther
+    description: 選んでいないボタンにキーボードのフォーカスを配置した。マーカーの色の輪を出す
+    args:
+      - name: value
+        value: cards
+  - name: WithCount
+    description: 件数つきの 3 つから先頭を選んでいる。件数は 3 桁まで
+    args:
+      - name: label
+        value: スレッドの状態で絞る
+      - name: items
+        value: '[{"value": "open", "label": "オープン", "count": 128}, {"value": "closed", "label": "クローズ", "count": 12}, {"value": "all", "label": "すべて", "count": 140}]'
+      - name: value
+        value: open
+accessibility:
+  label_display:
+    - icon_and_text
+    - text_only
+  accessible_name_arg: label
+  keyboard: Tab で各ボタンに届き、Enter と Space で押す
+  rules:
+    - 全体を `role="group"` にし、`label` を読み上げの名前にする
+    - ボタンは `button` 要素にし、選んでいるボタンを `aria-pressed="true"` で伝える
+    - 選んでいるボタンは面の色に加えて太字で見分け、ホバーで色を変えない
+notes:
+  対象にしない切り替え: カードの並べ替えは同じボタンをもう一度押すと向きを変え、詳細の表示のタブはアイコンのみのボタンで中身の領域を切り替える。どちらも操作と構造が違うため使用しない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 切り替えのボタンの組 `SegmentedButtons` | 切り替え・セグメント・segmented・switch・aria-pressed・group | `ViewSwitch`・`BodyDiffViewSwitch`・コメントの一覧の状態の絞り込み・`segmented.module.css`、Mantine の `SegmentedControl` | 新規作成し、3 か所の組とボタンの構造をここへ移す。`segmented.module.css` のスタイルもこの部品へ移して廃止する。`SegmentedControl` はラジオボタンの組で、`aria-pressed` のボタンと読み上げ・キー操作が変わるため使用しない |
+visibility: internal

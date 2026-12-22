@@ -1,0 +1,164 @@
+id: CMP-943-1
+title: 枠線つきの札
+lead: 項目の種類・状態を伝える、アイコンと短い文字の小さな札。マーカー・札の部品が、枠・余白・文字の大きさ・アイコンの大きさ・読み上げの持ち方を共有するために使用する。
+implementation: frontend/src/shared/components/outline-badge.tsx#OutlineBadge
+story: Shared/OutlineBadge
+test_file: tests/integration/storybook_react/test_outline_badge_stories.py
+args:
+  - name: label
+    type: string
+    required: true
+    description: 札の意味を伝える文字。`text` と `iconOnly` を指定しない場合は画面にも出す
+  - name: icon
+    type: enum
+    required: false
+    default: なし（アイコンを出さない）
+    choices: 部品『アイコン』の `IconName`
+    description: 文字の左に出すアイコン
+  - name: text
+    type: string
+    required: false
+    default: なし（`label` を画面に出す）
+    description: 読み上げと違う文字を画面に出す場合の文字（件数の「99+」など）。指定すると `label` は読み上げと `title` にのみ残す
+  - name: iconOnly
+    type: boolean
+    required: false
+    default: 'false'
+    description: 真の場合、画面にはアイコンのみを出し、`label` は読み上げと `title` にのみ残す
+  - name: shape
+    type: enum
+    required: false
+    default: square
+    choices: square・pill・plain
+    description: 札の形状。`square` は角の小さい枠（`iconOnly` の場合は幅 20px・高さ 18px）、`pill` は高さ 18px の丸い枠、`plain` は枠と余白を持たない
+  - name: size
+    type: enum
+    required: false
+    default: sm
+    choices: sm・md
+    description: 文字の大きさ。`sm` は一覧、`md` は詳細パネルのタイトルの横の大きさ
+  - name: title
+    type: string
+    required: false
+    default: なし（`text` か `iconOnly` を指定した場合は `label`）
+    description: ツールチップの文字
+  - name: className
+    type: string
+    required: false
+    default: なし
+    description: 使用する側が、文字の色・面の色・書体と CSS カスタムプロパティを指定するクラス
+css_properties:
+  - name: --badge-border-color
+    syntax: <color>
+    default: currentcolor
+    description: 枠の色
+  - name: --badge-border-style
+    default: solid
+    description: 枠の線の種類（`solid`・`dashed`）
+  - name: --badge-height
+    default: 形状ごとの高さ
+    description: 札の高さ
+  - name: --badge-padding
+    syntax: <length>
+    default: square は 4px、pill は 6px
+    description: 左右の余白
+  - name: --badge-gap
+    syntax: <length>
+    default: 2px
+    description: アイコンと文字の間
+  - name: --badge-radius
+    syntax: <length>
+    default: 形状ごとの角の丸み
+    description: 角の丸み
+  - name: --badge-icon-size
+    syntax: <length>
+    default: 12px
+    description: アイコンの幅と高さ
+states:
+  - name: IconAndText
+    description: アイコンと文字。角の小さい枠
+    args:
+      - name: label
+        value: 取り下げ
+      - name: icon
+        value: x
+  - name: TextOnly
+    description: 文字のみ
+    args:
+      - name: label
+        value: 外部の変更
+  - name: IconOnly
+    description: アイコンのみの角の札。文字は読み上げと `title` に残す
+    args:
+      - name: label
+        value: 保存待ち
+      - name: icon
+        value: layers
+      - name: iconOnly
+        value: 'true'
+  - name: Pill
+    description: 画面の文字「99+」と読み上げの文字「コメント 128 件」が違う丸い札
+    args:
+      - name: label
+        value: コメント 128 件
+      - name: text
+        value: 99+
+      - name: icon
+        value: bubble
+      - name: shape
+        value: pill
+  - name: PillIconOnly
+    description: アイコンのみの丸い札。文字のある丸い札と高さがそろう
+    args:
+      - name: label
+        value: 案を選択済み
+      - name: icon
+        value: check
+      - name: iconOnly
+        value: 'true'
+      - name: shape
+        value: pill
+  - name: PlainIconOnly
+    description: 枠を持たないアイコン
+    args:
+      - name: label
+        value: 変更
+      - name: icon
+        value: changed
+      - name: iconOnly
+        value: 'true'
+      - name: shape
+        value: plain
+  - name: Medium
+    description: 詳細パネルのタイトルの横の大きさ
+    args:
+      - name: label
+        value: 取り下げ
+      - name: icon
+        value: x
+      - name: size
+        value: md
+  - name: CustomProperties
+    description: CSS カスタムプロパティで、枠を破線、高さを 20px、余白を 6px、アイコンを 11px にした札
+    args:
+      - name: label
+        value: レビュー中
+      - name: icon
+        value: edit
+accessibility:
+  label_display:
+    - icon_only
+    - icon_and_text
+    - text_only
+  accessible_name_arg: label
+  rules:
+    - アイコンと `text` は `aria-hidden` にし、`label` を画面の文字か読み上げにのみ残す文字で必ず持つ
+    - 押す操作を持たず、フォーカスも受けない
+    - 色の意味は使用する側が決め、アイコンか文字でも見分けられるようにする
+notes:
+  対象にしない札: 未読の札（`thread-state.tsx` の `UnseenMark`）は枠を持たず、アイコンの代わりに塗った点を出す。タグの並び・スレッドの行のタグは押す操作を持つ。どちらも構造が違うため使用しない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 枠線つきの札 `OutlineBadge` | 札・バッジ・マーカー・ピル・badge・mark・chip | `CommentMark`・`ChoiceMark`・`DiffMark`・`PendingMark`・`BodyFormatBadge`・`ExternalDocBadge`・`WithdrawnBadge`・`ThreadState`・案のバッジ・「外部の変更」の札、Mantine の `Badge` | 新規作成し、見つかった自前の部品の枠・余白・大きさをここへ移す。同じ見た目のコードが 3 か所以上あり、種類ごとの意味（文言・アイコン・色）は各部品に残すため、種類を切り替える引数は増えない。Mantine の `Badge` は高さ・余白・文字の省略の既定が今の札と違い、上書きする値のほうが多いため使用しない |
+visibility: internal

@@ -1,0 +1,90 @@
+id: CMP-943-3
+title: モーダルの土台
+lead: 画面に重ねるモーダルの幕・面・見出し。中身を持つモーダルが、読み上げの名前と見出しの構造を共有するために使用する。
+implementation: frontend/src/shared/components/modal-frame.tsx#ModalFrame
+story: Shared/ModalFrame
+test_file: tests/integration/storybook_react/test_modal_frame_stories.py
+args:
+  - name: title
+    type: string
+    required: true
+    description: モーダルの見出し。読み上げの名前にもなる
+  - name: opened
+    type: boolean
+    required: false
+    default: 'true'
+    description: 開いているか
+  - name: titleHidden
+    type: boolean
+    required: false
+    default: 'false'
+    description: 真の場合、見出しを読み上げにのみ残す（中身が自分の見出しを持つモーダル）
+  - name: closeLabel
+    type: string
+    required: false
+    default: なし（閉じるボタンを出さない）
+    enabled_when: '`titleHidden` が偽の場合'
+    description: 見出しの行の右端に出す、× の閉じるボタンの読み上げの名前。指定すると見出しの行の下に区切りの線を引く
+  - name: focusTitle
+    type: boolean
+    required: false
+    default: 'false'
+    description: 真の場合、開いたら見出しへフォーカスを移す（中身に最初のフォーカスの移り先が無いモーダル）
+  - name: contentClassName
+    type: string
+    required: false
+    default: なし
+    description: 使用する側が、面の大きさ・余白・中身の並びを指定するクラス
+  - name: modalProps
+    type: object
+    required: false
+    default: なし（テーマの既定）
+    description: Mantine の `Modal.Root` へそのまま指定する配置と閉じ方の値（`size`・`centered`・`xOffset`・`yOffset`・`returnFocus`）
+slots:
+  - name: default
+    description: 見出しの下に並べるモーダルの中身
+events:
+  - name: 閉じる
+    when: 閉じるボタン・Esc・モーダルの外を押した場合
+    value: '`onClose()`'
+    description: 使用する側がモーダルを閉じる。閉じてはいけない間は使用する側が無視する
+states:
+  - name: WithTitle
+    description: 見出しと中身。閉じるボタンを出さない
+    args:
+      - name: title
+        value: ワークスペースの既定を書き換えますか
+  - name: WithCloseButton
+    description: 見出しの行の右端に閉じるボタンを出し、行の下に区切りの線を引く
+    args:
+      - name: title
+        value: 変更履歴
+      - name: closeLabel
+        value: 変更履歴を閉じる
+  - name: TitleHidden
+    description: 見出しを読み上げにのみ残し、中身のみを出す
+    args:
+      - name: title
+        value: 図の拡大
+      - name: titleHidden
+        value: 'true'
+  - name: Narrow
+    description: 幅 390px。左右に画面の余白を保つ
+    viewport: mobile
+    args:
+      - name: title
+        value: 変更履歴
+      - name: closeLabel
+        value: 変更履歴を閉じる
+accessibility:
+  keyboard: Esc で閉じる。Tab はモーダルの中を巡る
+  rules:
+    - '`role="dialog"`・`aria-modal="true"` にし、`title` を `aria-labelledby` で指す（見出しを隠す場合も同じ）'
+    - 閉じたら、`returnFocus` が偽でなければ開いた元の要素へフォーカスを戻す
+notes:
+  対象にしないモーダル: 確認ダイアログ（`useConfirmDialog`）は `@mantine/modals` が枠を描くため使用しない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | モーダルの土台 `ModalFrame` | モーダル・ダイアログ・Modal・Dialog・見出し・閉じる | 変更履歴・既定の保存の確認・全体の検索・ローカルルールの全画面・詳細の全画面・図の拡大のモーダル、Mantine の `Modal` | 新規作成し、6 か所の `Modal.Root`・`Modal.Overlay`・`Modal.Content`・`Modal.Title` の組み立てと、見出しを読み上げにのみ残すスタイルをここへ移す。Mantine の `Modal` は中身を `Modal.Body` で包み、`aria-describedby` が中身の全てを指して読み上げが変わるため、直接は使用しない |
+visibility: internal
