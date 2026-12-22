@@ -62,6 +62,7 @@ tasks:
     updated_at: '2026-12-22T11:12:41.073965+00:00'
   - process: 部品設計
     status: todo
+    note: 『本文の折りたたみ』（CMP-489-42）の状態に、モックで追加したストーリー ExactLimit・OneLineOver を反映する
   - process: 画面設計
     status: todo
   - process: モジュール構成設計
@@ -74,3 +75,4 @@ tasks:
     status: todo
   - process: 結合テスト作成
     status: todo
+    note: 折りたたみの高さが変わる画面の test_spa_detail_panel_screen.py・test_spa_review_screen.py・test_spa_thread_screen.py を実行範囲に含める
