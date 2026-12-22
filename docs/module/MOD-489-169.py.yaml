@@ -164,6 +164,19 @@ data_models:
       - name: reopen
         type: Callable[[str], dict[str, object]]
         description: ワークスペースの ID を受けて開き直し、`{id, reopened, closed}` を返却する関数（`workspaces.reopen_workspace`。`ApiError` を送出する）
+  - name: EventBaseline
+    title: 書き換えの通知の比較の起点
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを開く
+    role: DTO
+    summary: 書き換えの通知が、最初の比較で前の値にするマーカーの組。`@dataclass(frozen=True, slots=True, kw_only=True)`。`_stream` が応答を返却する前に読み込み、`stream_events` へ指定する
+    properties:
+      - name: signature
+        type: str
+        description: 書き換えのマーカー
+      - name: session
+        type: str | None
+        description: MindStella のセッションの状態のマーカー（`session_signature` が無ければ `None`）
 classes:
   - name: PreviewRegistry
     title: 配信の台帳
@@ -983,7 +996,7 @@ classes:
         title: 書き換えの通知の応答
         kind: メソッド
         scope: internal
-        summary: '`200`・`text/event-stream`・`Cache-Control: no-store` の `StreamingResponse` で、画面が閉じるまで書き換えを知らせ続ける'
+        summary: '比較の起点を読み込み終えてから、`200`・`text/event-stream`・`Cache-Control: no-store` の `StreamingResponse` を返却し、画面が閉じるまで書き換えを知らせ続ける。起点を読み込めなければ 500'
         args:
           - name: request
             type: starlette.requests.Request
@@ -996,12 +1009,16 @@ classes:
             passing: positional
             description: 配信の文脈
         returns:
-          type: starlette.responses.StreamingResponse
-          description: 書き換えの通知
+          type: starlette.responses.Response
+          description: 書き換えの通知（`StreamingResponse`）か、500 の問題の応答
         process: |-
-          1. 別のスレッドで `stream_events` を動かし、書き出す片を `asyncio.Queue` へ渡す（`loop.call_soon_threadsafe`。書き換えのマーカーは `workspace_signature` の後ろに `|settings:{SettingsHolder.revision}|external:{context.external_revision.current()}` をつないだもの。`context.state_root` があれば、`session_signature` に状態のフォルダの `workspaces/{ID}/session.json` の更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する関数を指定する）
-          2. 応答のイテレーターはキューの片を順に返す
-          3. 画面が閉じた（`await request.is_disconnected()` が真、またはイテレーターが閉じられた）ら、切断の印を立てて終える。スレッドの書き出しは印を見て `BrokenPipeError` を送出し、`stream_events` を終える
+          1. 書き換えのマーカーを作る関数（`workspace_signature` の後ろに `|settings:{SettingsHolder.revision}|external:{context.external_revision.current()}` をつないだもの）と、セッションの状態のマーカーを作る関数（`context.state_root` があれば、状態のフォルダの `workspaces/{ID}/session.json` の更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する。無ければ `None`）を決める
+          2. 2 つの関数で `EventBaseline` を作る（ファイルを参照するため `run_in_threadpool` で実行し、終わるまで待つ）
+             - `OSError` の場合、見張りのスレッドを起動せずに 500 の問題の応答を返却する（`problem_response`。`detail` は `書き換えの通知を開始できません: {例外}`）
+               - `[ERROR]` 比較の起点を読み込めない（`mindstella.serve.events_baseline_failed`。ワークスペースの ID・例外）
+          3. 別のスレッドで `stream_events` を動かし、書き出す片を `asyncio.Queue` へ渡す（`loop.call_soon_threadsafe`。手順 1 の 2 つの関数と、手順 2 の `EventBaseline` を指定する）
+          4. 応答のイテレーターはキューの片を順に返す
+          5. 画面が閉じた（`await request.is_disconnected()` が真、またはイテレーターが閉じられた）ら、切断の印を立てて終える。スレッドの書き出しは印を見て `BrokenPipeError` を送出し、`stream_events` を終える
         unit_tests:
           - name: test_stream
             case: 正常
@@ -1009,6 +1026,25 @@ classes:
             condition: '`start` したワークスペースの `/w/{ID}/api/events` を `TestClient.stream` で開き、記録を書き換えてから閉じる'
             mock: '`POLL_INTERVAL_SEC` を短くする'
             expected: '`changed` の知らせを受け取り、閉じた後に `stream_events` のスレッドが終わる'
+          - name: test_stream_when_baseline_slow
+            case: 正常
+            summary: 起点の読み込みが遅れても、応答を受け取った直後の書き換えを通知する
+            condition: '状態のフォルダを持つ配信の台帳で `start` し、起点の 1 回目の読み込みを 0.3 秒遅らせて `/w/{ID}/api/events` を開き、応答のヘッダーを受け取った直後に書き換える。`parametrize`: `workspace_signature` を遅らせて記録を書き換える / `_session_signature` が返却する関数を遅らせて `session.json` を書き換える'
+            mock: '`POLL_INTERVAL_SEC` を短くする。`workspace_signature`・`_session_signature` は、1 回目に待ってから元の関数を呼ぶ関数に差し替える'
+            expected: '`event: changed` / `event: session` を受け取る'
+          - name: test_stream_when_baseline_pending
+            case: 正常
+            summary: 起点の読み込みの間も、ほかの要求に応答する
+            condition: '`workspace_signature` を合図まで待たせて `/w/{ID}/api/events` を別のスレッドで開き、待っている間に `/w/{ID}/api/comments` を GET してから、合図を出す'
+            mock: '`workspace_signature`（合図まで、上限 `HTTP_TIMEOUT_SEC` 秒待ってから元の関数を呼ぶ）'
+            expected: 合図を出す前に `/w/{ID}/api/comments` が 200 を返却し、その時点で `/w/{ID}/api/events` は応答を返却していない。合図を出した後に `/w/{ID}/api/events` が 200 を返却する
+          - name: test_stream_when_baseline_unreadable
+            case: 異常
+            summary: 起点を読み込めなければ 500 を返却し、通知を開始しない
+            condition: '`workspace_signature` が `OSError("読み込めない")` を送出する状態で `/w/{ID}/api/events` を GET する'
+            mock: '`workspace_signature`'
+            expected: 500 の `application/problem+json` で、`detail` に「読み込めない」を含む。`mindstella-events-` で始まる名前のスレッドが無く、ERROR のログ `mindstella.serve.events_baseline_failed` が 1 件ある
+        is_async: true
       - name: _transcribe
         title: 文字起こしの受け付け
         kind: メソッド
@@ -1687,6 +1723,11 @@ functions:
         required: true
         passing: positional
         description: 書いて送信す関数（`wfile.write` と `flush`）
+      - name: baseline
+        type: EventBaseline
+        required: true
+        passing: positional
+        description: 最初の比較で前の値にするマーカー。呼び出し元が読み込んで指定し、この関数は読み込まない
       - name: sleep
         type: Callable[[float], None]
         required: false
@@ -1705,6 +1746,18 @@ functions:
         default: workspace_signature
         passing: injected
         description: 書き換えのマーカーを作る関数
+      - name: duplicates
+        type: Callable[[Path], tuple[str, ...]] | None
+        required: false
+        default: None
+        passing: injected
+        description: 重なった ID の集まりを返却する関数。`None` なら変更の検知が最後に求めたもの
+      - name: on_changed
+        type: Callable[[], None] | None
+        required: false
+        default: None
+        passing: injected
+        description: '`changed` を書く前に呼ぶ関数'
       - name: session_signature
         type: Callable[[], str] | None
         required: false
@@ -1715,7 +1768,7 @@ functions:
       type: None
       description: '`write` が `BrokenPipeError`・`ConnectionResetError` を送出したら戻る'
     process: |-
-      1. 今のマーカーを控え、最後に書いた時刻を今にする
+      1. `baseline` のマーカーを前の値にし、最後に書いた時刻を今にする
       2. つながっている間、繰り返す
          - `POLL_INTERVAL_SEC` 待ち、マーカーを再作成する
          - マーカーが前と違う場合、`event: changed` と `data: {印}` の知らせを書き、控えと時刻を更める
@@ -1727,19 +1780,19 @@ functions:
       - name: test_stream_events
         case: 正常
         summary: マーカーが変わったときだけ changed を書く
-        condition: '`signature` が `a` → `a` → `b` → `b` → `c` を返し、2 回目の `write`（`c` への `changed`）が `BrokenPipeError` を送出する。`sleep` は待たない。`clock` は 0.25 ずつ進む'
+        condition: '`baseline` の `signature` が `a` で、`signature` が `a` → `b` → `b` → `c` を返し、2 回目の `write`（`c` への `changed`）が `BrokenPipeError` を送出する。`sleep` は待たない。`clock` は 0.25 ずつ進む'
         mock: '`signature`・`sleep`・`clock`・`write`'
         expected: '書いたものが `event: changed\ndata: b\n\n` の 1 つだけで、戻る'
       - name: test_stream_events_when_idle
         case: 正常
         summary: 変わらないまま 15 秒経つと保つための行を書く
-        condition: '`signature` は常に `a`。`clock` は 1 回ごとに 5 秒進む。2 回目の `write` が `ConnectionResetError` を送出する'
+        condition: '`baseline` の `signature` が `a` で、`signature` は常に `a`。`clock` は 1 回ごとに 5 秒進む。2 回目の `write` が `ConnectionResetError` を送出する'
         mock: '`signature`・`sleep`・`clock`・`write`'
         expected: '1 回目に書いたものが `: keepalive\n\n` で、戻る'
       - name: test_stream_events_when_session_changed
         case: 正常
         summary: セッションの状態の印が変わったら session を書く
-        condition: '`signature` は常に `a`、`session_signature` が `s1` → `s1` → `s2` を返し、2 回目の `write` が `BrokenPipeError` を送出する'
+        condition: '`baseline` が `a`・`s1` で、`signature` は常に `a`、`session_signature` が `s1` → `s2` → `s2` → `s3` を返し、2 回目の `write` が `BrokenPipeError` を送出する'
         mock: '`signature`・`session_signature`・`sleep`・`clock`・`write`'
         expected: '書いたものが `event: session\ndata: {}\n\n` の 1 つだけで、`changed` を書かない'
   - name: comments_response
@@ -2800,6 +2853,14 @@ notes:
     | `CHECK_HOOK_ENV`・`ExternalAccess.check_hook` | HOOK_ENV・ExternalAccess | `START_HOOK_ENV`・`STOP_HOOK_ENV`・`ExternalAccess` | 既存を広げる。外から見る設定と同じ知識 |
     | `url_of_id` | url_of・context_of | `url_of`（フォルダで引く）・`context_of`（配信の文脈を返す） | 別に新規作成する。文脈の契約（『server_context.py』）に、配信の文脈の型を持ち込まないため |
     | `ensure_registered`・`wait_start_hook`・`start_registration_watch` | ensure・watch | 無し | 別に新規作成する。台帳が持つ配信の文脈から対象を作って『preview_hooks.py』へ渡すだけにする |
+
+    <!-- /table -->
+  再利用と新規作成の判定（書き換えの通知の起点）: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `EventBaseline` | baseline・起点・snapshot・signature | 『変更の検知』の `Snapshot`（記録の中身と Git の先頭の commit を持つ） | 別に新規作成する。`Snapshot` は項目の差分を求めるための中身で、通知はマーカーの一致のみを比べる |
 
     <!-- /table -->
 refs:
