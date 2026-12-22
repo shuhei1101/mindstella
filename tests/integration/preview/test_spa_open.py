@@ -1574,7 +1574,7 @@ def _favorite_ids(root: Path) -> list[str]:
 
 
 def _seed_local(page: Page, prefs: dict[str, object]) -> None:
-    """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ修正しない）。"""
+    """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ直さない）。"""
     page.add_init_script(
         "try { if (!sessionStorage.getItem('favorites-seeded')) {"
         f" localStorage.setItem({_PREFS_KEY_JS}, {json.dumps(json.dumps(prefs))});"

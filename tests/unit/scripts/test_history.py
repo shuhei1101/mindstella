@@ -794,7 +794,7 @@ def test_flush_pending(
 
 
 def test_last_updated(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """最も新規の updated を返却し、行が無ければ None を返却する（正常系）。"""
+    """最も新しい updated を返却し、行が無ければ None を返却する（正常系）。"""
     # 準備
     with_rows = make_workspace(
         make_item("D-1", updated="2026-10-01T00:00:00+00:00"),

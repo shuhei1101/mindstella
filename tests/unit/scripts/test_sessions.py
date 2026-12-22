@@ -1010,7 +1010,7 @@ def test_record_event_when_stop(
     # 準備
     _write_session(ctx, responding=not responding)
     called: list[str] = []
-    # 応答の終わりに呼んでいた旧の通知も、呼ばれたら記録する
+    # 応答の終わりに呼んでいた以前の通知も、呼ばれたら記録する
     for name in ("notify_work_done", "notify_stopped", "notify_if_written"):
         monkeypatch.setattr(
             notify, name, ignoring_args(lambda _name=name: called.append(_name)), raising=False

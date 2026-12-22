@@ -198,7 +198,7 @@ def test_send_result_when_none_checked(page: Page, review_preview: tuple[str, Pa
 
 
 def test_send_result_when_unreachable(page: Page, review_preview: tuple[str, Path]) -> None:
-    """届かないとき、立ち上げ修正するよう出して行を残す（異常系）。"""
+    """届かないとき、再起動の案内を出して行を残す（異常系）。"""
     # 準備
     _open(page, review_preview)
     page.route("**/api/comments/send", lambda route: route.abort())

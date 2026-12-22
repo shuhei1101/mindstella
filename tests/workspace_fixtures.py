@@ -989,7 +989,7 @@ def _version_key(version: str) -> tuple[int, ...]:
 
 
 def step_versions_after(version: str | None) -> set[str]:
-    """`version` より新規に、プラグインのバージョンまでの移し替えの手順のバージョンの集まりを返却する。`None` は全てのバージョン。"""
+    """`version` より新しく、プラグインのバージョン以下の移し替えの手順のバージョンの集まりを返却する。`None` は全てのバージョン。"""
     migrations = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "migrations"
     plugin = _version_key(plugin_version())
     return {
