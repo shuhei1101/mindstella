@@ -29,12 +29,18 @@ catalogs:
       - name: expect
         kind: 関数
         purpose: 要素の文字・属性・表示を待ちながら確かめる
+      - name: Playwright.webkit
+        kind: 関数
+        purpose: WebKit を起動し、HTML の本文のリンクと選択を確認する
   - name: コマンド
     version: 1.63.0
     entries:
       - name: python -m playwright install --only-shell chromium
         kind: コマンド
         purpose: テストで使うヘッドレスの Chromium を入れる
+      - name: python -m playwright install webkit
+        kind: コマンド
+        purpose: テストで使用する WebKit を導入する
 lead: ブラウザ（Chromium ほか）を動かして画面を開き・操作し・確かめる Python のライブラリと、それを pytest から使うプラグイン（pytest-playwright）。
 purl: pkg:pypi/playwright
 dependency_scope: 開発のみ
@@ -45,7 +51,7 @@ upstream: microsoft/playwright-python
 verification:
   state: 済
   date: '2026-10-03'
-  detail: 'pytest-playwright 0.9.0・playwright 1.63.0 を仮想環境に入れ、`--only-shell chromium` でブラウザを入れて pytest で 3 件通した: `add_script_tag` で読んだ classic script の部品の関数を `evaluate` で呼び `aria-pressed` を確かめる単体、`page.route("https://cdn.jsdelivr.net/**", abort)` の下で file:// とハッシュの HTML を開き `onerror` の知らせとハッシュを確かめる結合、`storybook build` の出力を HTTP で配る fixture から `iframe.html?id=...` のストーリーを開き、押下で切り替わることを確かめる部品'
+  detail: 'pytest-playwright 0.9.0・playwright 1.63.0 を仮想環境に入れ、`--only-shell chromium` でブラウザを入れて pytest で 3 件通した: `add_script_tag` で読んだ classic script の部品の関数を `evaluate` で呼び `aria-pressed` を確かめる単体、`page.route("https://cdn.jsdelivr.net/**", abort)` の下で file:// とハッシュの HTML を開き `onerror` の知らせとハッシュを確かめる結合、`storybook build` の出力を HTTP で配る fixture から `iframe.html?id=...` のストーリーを開き、押下で切り替わることを確かめる部品。2026-12-23 に、`python -m playwright install webkit` で導入した WebKit 26.6 で、`sandbox` の枠の中のリンクの押下・新規のタブ・マウスのドラッグでの選択を確認した。Chromium では、`sandbox` の枠の中の文を `page.mouse.down()` の後の `page.mouse.move()` でドラッグすると応答が無く、`set_default_timeout` でも打ち切られずに停止する（原因は未確認）。枠の中の文は、`click(click_count=3)` か CDP の `Input.dispatchMouseEvent` で選ぶ'
 license: Apache-2.0（playwright・pytest-playwright。開発用だけで配る物に入らない）
 official_url: https://playwright.dev/python/
 docs_url: https://playwright.dev/python/docs/api/class-page
@@ -56,6 +62,7 @@ install: |-
   ```bash
   pip install -r requirements-dev.txt
   python -m playwright install --only-shell chromium
+  python -m playwright install webkit
   ```
 
   CI は `--with-deps` を付ける。

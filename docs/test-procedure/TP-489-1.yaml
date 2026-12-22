@@ -74,6 +74,7 @@ layers:
       - Node 20.19 以上で `npm ci` を済ませてある。実行はリポジトリの直下で行う
       - jsDelivr と Google Fonts へ HTTPS で届く（『プレビューを開く』の正常系は描画のライブラリを配信元から読む）
       - '部品のテスト（`tests/integration/storybook_react/`）: 先に `npm run build-storybook-react` を済ませておく。プレビューのテストは commit したビルドの出力（`preview/spa/`）を、配る書き出しのテストは commit した書き出し用のビルドの出力（`preview/export/`）を使う'
+      - HTML の本文のリンクと選択を WebKit で確認するテスト（インターフェース定義『プレビューを開く』）のために、`python -m playwright install webkit` で WebKit を入れてある（Linux で依存が足りなければ `--with-deps` を付ける）。フロントの単体テストの WebKit とは Playwright のバージョンが異なるため、別に入れる
     run_all: |-
       ```bash
       (rc=0; pytest tests/integration/preview tests/integration/storybook_react -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview tests/integration/storybook_react -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
@@ -128,6 +129,8 @@ layers:
     name: E2E テスト
     run_all: |-
       未確定
+    prerequisites:
+      - '`python -m playwright install --only-shell chromium` と `python -m playwright install webkit` でブラウザを入れてある（Linux で WebKit の依存が足りなければ `--with-deps` を付ける）。WebKit は、単一ユースケース『項目の詳細を読む』の HTML の本文のリンクの確認に使用する'
   - id: TL-6
     name: 外部疎通テスト
     run_all: 未確定

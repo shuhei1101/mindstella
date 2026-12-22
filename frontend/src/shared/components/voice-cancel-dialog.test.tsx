@@ -21,15 +21,11 @@ describe("VoiceCancelDialog", () => {
       if (operation === "confirm") await userEvent.click(within(dialog).getByRole("button", { name: "録音を取り消す" }));
       if (operation === "cancel") await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
       if (operation === "escape") await userEvent.keyboard("{Escape}");
-      if (operation === "outside") await userEvent.click(document.body);
+      if (operation === "outside") await userEvent.click(document.querySelector(".mantine-Modal-overlay") ?? document.body);
       // 検証
       if (operation === "confirm") expect(onConfirm).toHaveBeenCalledTimes(1);
-      if (operation === "cancel" || operation === "escape") {
-        expect(onOpenChange.mock.calls[0]?.[0]).toBe(false);
-        expect(onConfirm).not.toHaveBeenCalled();
-      }
-      if (operation === "outside") {
-        expect(onOpenChange).not.toHaveBeenCalled();
+      else {
+        expect(onOpenChange.mock.calls).toEqual([[false]]);
         expect(onConfirm).not.toHaveBeenCalled();
       }
       unmount();

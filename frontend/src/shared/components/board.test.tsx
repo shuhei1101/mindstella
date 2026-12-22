@@ -98,6 +98,27 @@ describe("Board", () => {
     expect(viewElement().items.map((entry) => entry.key)).toEqual(["T-2", "T-3", "T-1"]);
   });
 
+  // 開いている項目だけが変わった場合は、カードを描き直させない（正常系）
+  test.each([
+    { name: "selected", ids: ["T-1", "T-3"], selectedId: "T-3", expected: ["selected"] },
+    { name: "items", ids: ["T-1"], selectedId: "T-1", expected: ["items"] },
+  ])("board_when_only_selected_changed ($name)", ({ ids, selectedId, expected }) => {
+    // 準備
+    libraryStatus.current = "ready";
+    const board = (shown: string[], selected: string) => <Board columns={[{ status: "todo", items: shown.map((id) => item(id, "todo")), excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" selectedId={selected} onOpen={vi.fn()} onOpenAdded={vi.fn()} />;
+    const { rerender } = render(board(["T-1", "T-3"], "T-1"));
+    const view = viewElement() as unknown as Record<string, unknown>;
+    const assigned: string[] = [];
+    for (const name of ["columns", "order", "columnEmptyText", "items", "renderCard", "selected"]) {
+      const value = view[name];
+      Object.defineProperty(view, name, { configurable: true, get: () => value, set: () => { assigned.push(name); } });
+    }
+    // 実行
+    rerender(board(ids, selectedId));
+    // 検証
+    expect(assigned).toEqual(expected);
+  });
+
   // カードを押すとその列の並びが渡る（正常系）
   test("board_when_open_order", async () => {
     // 準備

@@ -1,0 +1,20 @@
+id: MOD-965-3
+title: プレビュー / testing-held-frames
+lead: 単体テストで `requestAnimationFrame` の処理を止め、描画を待つ間の操作を再現する。
+functions:
+  - name: holdFrames
+    title: 描画を待つ処理の停止
+    kind: 関数
+    container: frontend/src/testing/held-frames.ts
+    usecase: 共通
+    scope: public
+    summary: 呼んだ後に登録された `requestAnimationFrame` の処理を実行せずに溜める。`cancelAnimationFrame` で取り消された処理は除外する。テストを終えたら、溜めた処理を実行せずに元に戻す
+    returns:
+      type: '{ release: () => void }'
+      description: '`release` は差し替えを元に戻し、溜めた処理を登録した順に実行する'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `holdFrames` | requestAnimationFrame・stubGlobal・hold・release | `panel-resizer`・`use-overflows`・`use-list-scroll` の単体テストの中の差し替え（処理をすぐに実行する）、`gateRefetch`・`holdLibraries`（通信とライブラリの読み込みを止める） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q2 が YES、q3 が NO、q4 が NO）。すぐに実行する差し替えでは、描画を待つ間の操作を再現できない |
+visibility: internal

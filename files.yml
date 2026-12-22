@@ -68,6 +68,13 @@ files:
   - topic:バージョン
   - tool:ai-monitor
   visibility: internal
+- path: mdmark-version.ini
+  name: 追従している mdmark のバージョン
+  description: このリポジトリが追従している mdmark の配布物のバージョンを受け持ち、mdmark の配布物へ追従してバージョンを上げる際に参照する。
+  tags:
+  - topic:バージョン
+  - tool:mdmark
+  visibility: internal
 - path: docs/README.md
   name: ドキュメント全体の目次
   description: docs/ のフォルダの目次（index.yaml から生成した表）を受け持ち、GitHub でドキュメントの入口を開くときに参照する。

@@ -1,0 +1,113 @@
+$ node m.cjs（WebKit の mailto・判定・参照の負荷）、node p.cjs（判定のブラウザーごとの結果）
+
+webkit 27.2 load 23.9
+{ blankSyncDead: true, srcdocDead: true }
+{
+  target: '(なし)',
+  opened: 0,
+  frame: 'about:srcdoc',
+  link: true,
+  history: 2,
+  parent: '/'
+}
+{
+  target: '_blank',
+  opened: 1,
+  frame: 'about:srcdoc',
+  link: true,
+  history: 2,
+  parent: '/'
+}
+{
+  target: '_top',
+  opened: 1,
+  frame: 'about:srcdoc',
+  link: true,
+  history: 2,
+  parent: '/'
+}
+{"frames":1,"links":1000,"elements":20000,"p50":0,"p99":1,"max":1}
+{"frames":20,"links":0,"elements":20000,"p50":0,"p99":1,"max":1}
+{"frames":20,"links":1000,"elements":20000,"p50":0,"p99":1,"max":3}
+{"frames":50,"links":1000,"elements":20000,"p50":0,"p99":2,"max":5}
+chromium 159.0.8154.6 http: [true] max ms 15
+webkit 27.2 http: [false] max ms 15
+chromium 159.0.8154.6 file: [true] max ms 4
+webkit 27.2 file: [false] max ms 3
+
+===== m.cjs
+const { webkit } = require("/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964/node_modules/playwright");
+const http = require("http");
+(async () => {
+  const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end("<!doctype html><title>p</title><body>"); }).listen(0, "127.0.0.1");
+  await new Promise((r) => srv.once("listening", r));
+  const url = `http://127.0.0.1:${srv.address().port}/`;
+  const browser = await webkit.launch();
+  console.log("webkit", browser.version(), "load", require("os").loadavg()[0].toFixed(1));
+  const mail = async (target) => {
+    const ctx = await browser.newContext(); const page = await ctx.newPage(); await page.goto(url);
+    await page.evaluate((t) => { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); f.srcdoc = `<a id=m href="mailto:a@example.com" ${t ? `target=${t} rel="noopener noreferrer"` : ""}>mail</a>`; document.body.append(f); }, target);
+    await page.waitForTimeout(400); const h0 = await page.evaluate(() => history.length);
+    const b = await page.locator("iframe").boundingBox(); await page.mouse.click(b.x + 20, b.y + 20); await page.waitForTimeout(1200);
+    const s = await page.evaluate(() => { const f = document.querySelector("iframe"); return { frame: f.contentDocument?.URL ?? null, link: !!f.contentDocument?.getElementById("m"), h: history.length }; });
+    await ctx.close(); return { target: target || "(なし)", tabs: 0, ...s, h0 };
+  };
+  // タブの数はコンテキストを閉じる前に数える
+  const mail2 = async (target) => { const ctx = await browser.newContext(); let opened = 0; ctx.on("page", () => { opened += 1; }); ctx.close; const page = await ctx.newPage(); opened = 0; await page.goto(url);
+    await page.evaluate((t) => { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); f.srcdoc = `<a id=m href="mailto:a@example.com" ${t ? `target=${t} rel="noopener noreferrer"` : ""}>mail</a>`; document.body.append(f); }, target);
+    await page.waitForTimeout(400); const b = await page.locator("iframe").boundingBox(); await page.mouse.click(b.x + 20, b.y + 20); await page.waitForTimeout(1200);
+    const s = await page.evaluate(() => { const f = document.querySelector("iframe"); return { frame: f.contentDocument?.URL ?? null, link: !!f.contentDocument?.getElementById("m"), history: history.length, parent: location.pathname }; });
+    await ctx.close(); return { target: target || "(なし)", opened, ...s }; };
+  const probe = async () => { const page = await browser.newPage(); await page.goto(url); const r = await page.evaluate(async () => {
+    const dead = (d) => { let c = false; d.addEventListener("x", () => { c = true; }); d.dispatchEvent(new Event("x")); return !c; };
+    const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin"); document.body.append(f); const sync = f.contentDocument ? dead(f.contentDocument) : null;
+    const g = document.createElement("iframe"); g.setAttribute("sandbox", "allow-same-origin"); g.srcdoc = "<p>x"; document.body.append(g); await new Promise((r) => g.addEventListener("load", r, { once: true }));
+    return { blankSyncDead: sync, srcdocDead: dead(g.contentDocument) }; }); await page.close(); return r; };
+  const load = async (frames, links, elements) => { const page = await browser.newPage(); await page.goto(url); const r = await page.evaluate(async ({ frames, links, elements }) => {
+    const L = links / frames, P = elements / frames; const all = [];
+    for (let i = 0; i < frames; i++) { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin"); f.srcdoc = "<p>文</p>".repeat(P) + '<p><a><label>x<input type=checkbox style="display:none"></label><details style="position:absolute"><summary></summary></details></a></p>'.repeat(L); document.body.append(f); await new Promise((r) => f.addEventListener("load", r, { once: true })); const d = f.contentDocument; all.push({ d, boxes: [...d.querySelectorAll("input")], det: new Map([...d.querySelectorAll("details")].map((x) => [x, false])) }); }
+    const t = []; for (let n = 0; n < 300; n++) { await new Promise(requestAnimationFrame); const b = performance.now(); for (const { d, boxes, det } of all) { d.documentElement.matches(":active"); const s = d.getSelection(); s && s.rangeCount; for (const x of boxes) if (x.checked) x.checked = false; for (const [x, w] of det) if (x.open !== w) det.set(x, x.open); } t.push(performance.now() - b); }
+    t.sort((a, b) => a - b); return { p50: t[150], p99: t[296], max: t[299] }; }, { frames, links, elements }); await page.close(); return { frames, links, elements, ...r }; };
+  console.log(await probe());
+  for (const t of ["", "_blank", "_top"]) console.log(await mail2(t));
+  for (const a of [[1, 1000, 20000], [20, 0, 20000], [20, 1000, 20000], [50, 1000, 20000]]) console.log(JSON.stringify(await load(...a)));
+  await browser.close(); srv.close();
+})().catch((e) => { console.error(e); process.exit(1); });
+===== p.cjs
+const { webkit, chromium } = require("/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964/node_modules/playwright");
+const http = require("http");
+(async () => {
+  const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end("<!doctype html><title>p</title><body>"); }).listen(0, "127.0.0.1");
+  await new Promise((r) => srv.once("listening", r));
+  const file = "/tmp/965-measure/blank.html"; require("fs").writeFileSync(file, "<!doctype html><title>p</title><body>");
+  await Promise.all([webkit, chromium].map(async (type) => { const b = await type.launch(); for (const url of [`http://127.0.0.1:${srv.address().port}/`, `file://${file}`]) { const p = await b.newPage(); await p.goto(url); const out = [];
+    for (let i = 0; i < 10; i++) out.push(await p.evaluate(() => { const t = performance.now(); const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin"); document.body.append(f); const d = f.contentDocument; let c = false; d?.addEventListener("x", () => { c = true; }); d?.dispatchEvent(new Event("x")); f.remove(); return { works: d ? c : null, ms: Math.round(performance.now() - t) }; }));
+    console.log(type.name(), b.version(), url.slice(0, 5), JSON.stringify([...new Set(out.map((o) => o.works))]), "max ms", Math.max(...out.map((o) => o.ms))); } await b.close(); }));
+  srv.close();
+})().catch((e) => { console.error(e); process.exit(1); });
+
+===== 実装した処理の計測（4d4c0ddd の frame-polling.ts を組み込んだ枠。重ねる summary の位置合わせを含む）
+枠 1 / # のリンク 1000 / 重ねるリンク 0 / 要素 20000: {"p50":0,"p99":1,"max":1}
+枠 1 / # のリンク 900 / 重ねるリンク 100 / 要素 20000: {"p50":0,"p99":1,"max":3}
+枠 20 / # のリンク 1000 / 重ねるリンク 0 / 要素 20000: {"p50":0,"p99":1,"max":1}
+枠 20 / # のリンク 900 / 重ねるリンク 100 / 要素 20000: {"p50":0,"p99":1,"max":5}
+枠 20 / # のリンク 0 / 重ねるリンク 1000 / 要素 20000: {"p50":1,"p99":2,"max":3}
+枠 50 / # のリンク 900 / 重ねるリンク 100 / 要素 20000: {"p50":0,"p99":1,"max":1}
+webkit 27.2 負荷平均 8.3 15.4 19.0
+===== load.cjs
+// 参照の負荷: watchFrame を、枠の数・# のリンク・要素を変えて計測する（重ねた summary の位置の参照を含む）
+const pw=require('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964/node_modules/playwright');
+const http=require('http'),fs=require('fs');const js=fs.readFileSync('/tmp/watch965.js','utf8');
+(async()=>{const s=http.createServer((q,r)=>{if(q.url==='/w.js'){r.setHeader('content-type','text/javascript');return r.end(js)}r.setHeader('content-type','text/html; charset=utf-8');r.end('<!doctype html><body>')}).listen(0,'127.0.0.1');await new Promise(r=>s.on('listening',r));
+const b=await pw.webkit.launch();
+for(const [frames,links,overlays,elements] of [[1,1000,0,20000],[1,900,100,20000],[20,1000,0,20000],[20,900,100,20000],[20,0,1000,20000],[50,900,100,20000]]){const p=await b.newPage({viewport:{width:1280,height:800}});await p.goto(`http://127.0.0.1:${s.address().port}/`);
+const r=await p.evaluate(async([frames,links,overlays,elements])=>{const {watchFrame}=await import('/w.js');const per=n=>Math.ceil(n/frames);
+ const src='<!doctype html><body>'+Array.from({length:per(links)},(_,i)=>`<p><a data-frame-anchor="u">l${i}</a></p>`).join('')+(overlays?'<svg width="800" height="400">'+Array.from({length:per(overlays)},(_,i)=>`<a data-frame-anchor="u"><rect x="${i%40*20}" y="${(i/40|0)*10}" width="15" height="8"/></a>`).join('')+'</svg>':'')+'<p>x</p>'.repeat(per(elements));
+ const list=[];for(let i=0;i<frames;i++){const f=document.createElement('iframe');f.sandbox='allow-same-origin';f.srcdoc=src;const l=new Promise(r=>f.onload=r);document.body.append(f);await l;list.push(f)}
+ const raf=window.requestAnimationFrame.bind(window);let sum=0;const totals=[];let on=false;
+ window.requestAnimationFrame=cb=>raf(t=>{const a=performance.now();cb(t);sum+=performance.now()-a});
+ for(const f of list)watchFrame({frame:f,doc:f.contentDocument,onAnchor(){},onSelectionEnd(){}});
+ await new Promise(done=>{const m=()=>{if(on)totals.push(sum);sum=0;if(totals.length<300)raf(m);else done()};raf(()=>raf(()=>{on=true;sum=0;raf(m)}))});
+ totals.sort((a,b)=>a-b);return{p50:totals[150],p99:totals[297],max:totals[299]}},[frames,links,overlays,elements]);
+console.log(`枠 ${frames} / # のリンク ${links} / 重ねるリンク ${overlays} / 要素 ${elements}: ${JSON.stringify(r)}`);await p.close()}
+console.log('webkit '+b.version()+' 負荷平均 '+require('os').loadavg().map(x=>x.toFixed(1)).join(' '));await b.close();s.close()})();

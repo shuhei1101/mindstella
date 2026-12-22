@@ -1,0 +1,28 @@
+id: MOD-965-2
+title: プレビュー / testing-mdmark-elements
+lead: 単体テストで使用する、mdmark の部品のカスタム要素の差し替え。
+functions:
+  - name: defineFakeMdmarkElements
+    title: 差し替えの要素の登録
+    kind: 関数
+    container: frontend/src/testing/mdmark-elements.ts
+    usecase: 共通
+    scope: public
+    summary: '`<mdmark-view>`・`<mdmark-comments>`・`<mdmark-map>`・`<mdmark-table>` の差し替えの要素を登録する。登録済みの要素は登録しない'
+    returns:
+      type: void
+      description: なし
+constants:
+  - name: fakeViewTiming
+    title: 差し替えのビューが描く時期
+    container: frontend/src/testing/mdmark-elements.ts
+    usecase: 共通
+    summary: 差し替えの `<mdmark-view>` が、値を受け取った後の別のタスクでカードを描くか。テストが `delayed` を書き換え、終了時に偽へ戻す
+    value: '{ delayed: false }'
+notes:
+  差し替えのビューの動作: '`selected` のみの代入では、カードを描き直さずに `aria-current` を書き換える。ほかの値の代入ではカードを描き直し、カードのフォーカスが失われる。↑・↓ では同じ列の前後のカードへフォーカスを移す。どれも mdmark v0.16.0 の `<mdmark-view>` の動作（外部ライブラリ『mdmark』の動作確認）に合わせる'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `fakeViewTiming` | delayed・遅らせる・timing・holdLibraries | `holdLibraries`（『testing-libraries』。ライブラリの読み込みを途中にする） | 別に新規作成する。読み込みを終えた後に、カードが描かれるまでの間を再現する候補が無い |
+visibility: internal

@@ -59,6 +59,17 @@ elements:
     icon: x
     label_display: icon_only
     visible_when: 常時
+  - name: モーダル
+    kind: dialog
+    position: 画面の中央（幕の上）
+    description: 既読の操作・時点の一覧・閉じるを入れるモーダル。部品『変更履歴』が部品『モーダルの土台』で描く
+    modal: true
+    initial_focus: 今選んでいる時点の行
+    return_focus: トップバーの変更履歴のボタン（時点を選んで閉じた場合も同じ）
+    close:
+      outside_click: true
+      escape: close
+    visible_when: トップバーの「変更履歴」を押したとき
 lead: 差分の表示で比べる時点を選ぶモーダル。トップバーの「変更履歴」で開く。
 notes:
   削除した項目を含む件数のモック: 削除した項目を含む時点の件数の見本は `docs/mock/pages/decisions/179/b-band/index.html` の変更履歴のモーダル

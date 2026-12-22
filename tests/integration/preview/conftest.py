@@ -13,6 +13,8 @@ import pytest
 from external_source_fixtures import ExternalWorld, MakeExternalWorld
 from integration.browser_tab_helpers import link_target
 from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
+from mdmark_cdn_fixtures import BROWSER_MDMARK_PATTERN, FakeMdmarkCdn
+from playwright.sync_api import Page, Playwright
 from preview_body_layout_helpers import (
     build_body_layout_workspace,
     build_html_body_layout_workspace,
@@ -452,3 +454,13 @@ def unreachable_transcriber_url() -> Iterator[str]:
     held = bind_closed_port()
     yield f"http://127.0.0.1:{held.getsockname()[1]}"
     held.close()
+
+
+@pytest.fixture
+def webkit_page(playwright: Playwright, fake_mdmark_cdn: FakeMdmarkCdn) -> Iterator[Page]:
+    """WebKit を起動して新規のページを返却し、テストの後で閉じる。mdmark の要求は、ほかのテストと同じく偽のサーバーの中身で返却する。"""
+    browser = playwright.webkit.launch()
+    context = browser.new_context()
+    context.route(BROWSER_MDMARK_PATTERN, fake_mdmark_cdn.fulfill)
+    yield context.new_page()
+    browser.close()

@@ -126,7 +126,7 @@
       "properties": {
         "version": {
           "type": "string",
-          "description": "読み込む mdmark のバージョン。`latest`（jsDelivr の `gh/shuhei1101/mdmark@develop`）か `v{数字}.{数字}.{数字}` のタグ。無ければ `latest`",
+          "description": "読み込む mdmark のバージョン。`latest`（npm の `@shuhei_nishikawa/mdmark` の `dist-tags.develop` が指すバージョン）か `v{数字}.{数字}.{数字}` のタグ。無ければ `latest`",
           "pattern": "^(latest|v[0-9]+\\.[0-9]+\\.[0-9]+)$"
         },
         "media": {

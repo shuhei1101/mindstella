@@ -20,11 +20,12 @@ const Asker = () => {
 };
 
 describe("ConfirmDialogProvider", () => {
-  // 確定・取り消し・Esc で答えを返却する（正常系）
+  // 確定・取り消し・Esc・外側の押下で答えを返却する（正常系）
   test.each([
     { name: "confirm", operate: () => userEvent.click(screen.getByRole("button", { name: "破棄する" })), expected: "true" },
     { name: "cancel", operate: () => userEvent.click(screen.getByRole("button", { name: "キャンセル" })), expected: "false" },
     { name: "escape", operate: () => userEvent.keyboard("{Escape}"), expected: "false" },
+    { name: "outside", operate: () => userEvent.click(document.querySelector(".mantine-Modal-overlay") ?? document.body), expected: "false" },
   ])("confirm_dialog_provider ($name)", async ({ operate, expected }) => {
     // 準備
     render(

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 from playwright.sync_api import Page, expect
 from preview_fixture_types import WriteReviewPreview
@@ -163,3 +164,48 @@ def test_points_when_turn(page: Page, write_history_preview: WriteReviewPreview)
     # 検証
     expect(page.get_by_role("dialog", name="変更履歴")).to_have_count(0)
     expect(page).to_have_url(re.compile("diff=turn"))
+
+
+# 押すとモーダルを閉じる、モーダルの中の要素
+CLOSE_ACTIONS = [
+    pytest.param("[aria-label=変更履歴を閉じる]", id="button"),
+    pytest.param("button[data-sel='V-2']", id="point"),
+]
+
+
+@pytest.mark.parametrize("pressed", CLOSE_ACTIONS)
+def test_focus_returned_when_pressed(page: Page, write_history_preview: WriteReviewPreview, pressed: str) -> None:
+    """閉じるボタンか時点の行を押してモーダルを閉じると、トップバーの変更履歴のボタンへフォーカスを戻す（正常系）。"""
+    # 準備
+    url, _ = write_history_preview()
+    open_spa(page, url, "?tab=decisions")
+    page.locator(HISTORY_BUTTON).click()
+    dialog = page.get_by_role("dialog", name="変更履歴")
+    # 実行
+    dialog.locator(pressed).click()
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(page.locator(HISTORY_BUTTON)).to_be_focused()
+
+
+def test_focus_returned_when_dismissed(page: Page, write_history_preview: WriteReviewPreview) -> None:
+    """モーダルは開くと今選んでいる時点の行へフォーカスを移し、外側の押下と Esc で、時点を変えずに閉じて変更履歴のボタンへフォーカスを戻す（正常系）。"""
+    # 準備
+    url, _ = write_history_preview()
+    open_spa(page, url, "?tab=decisions")
+    page.locator(HISTORY_BUTTON).click()
+    dialog = page.get_by_role("dialog", name="変更履歴")
+    expect(dialog.locator("button[data-sel='']")).to_be_focused()
+    # 実行（外側の幕を押す）
+    page.mouse.click(5, 5)
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(page.locator(HISTORY_BUTTON)).to_be_focused()
+    # 実行（Enter で開き直して Esc を押す）
+    page.keyboard.press("Enter")
+    expect(dialog).to_be_visible()
+    page.keyboard.press("Escape")
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(page.locator(HISTORY_BUTTON)).to_be_focused()
+    expect(page).not_to_have_url(re.compile("diff="))

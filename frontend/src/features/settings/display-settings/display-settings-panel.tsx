@@ -47,6 +47,7 @@ export const DisplaySettingsPanel = () => {
   const message = useDisplayMessage();
   const [confirming, setConfirming] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   // 開いたときに見出しへフォーカスを移す（パネルが Esc を受ける）
   useEffect(() => {
     heading.current?.focus();
@@ -86,7 +87,7 @@ export const DisplaySettingsPanel = () => {
             <Icon name="x" />
           </ActionIcon>
         </div>
-        <div className={classes.body}>
+        <div ref={body} className={classes.body}>
           <SettingsPanel
             visibleKinds={visibleKinds}
             defaultKinds={defaults.kinds}
@@ -136,6 +137,8 @@ export const DisplaySettingsPanel = () => {
         from={{ visibleKinds: defaults.kinds }}
         to={{ visibleKinds }}
         onSaved={markDisplaySaved}
+        // 保存すると、ボタンの代わりに既定と同じ旨の文を描く
+        returnFocusTo={() => ["button", "p"].map((tag) => body.current?.querySelector<HTMLElement>(`[data-part="save"] ${tag}`) ?? null)}
       />
     </>
   );

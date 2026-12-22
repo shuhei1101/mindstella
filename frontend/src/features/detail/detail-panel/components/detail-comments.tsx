@@ -12,6 +12,7 @@ import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/
 import { AppError } from "@/shared/core/app-error";
 import { SEARCH_SELECTION_ACTION, type MdmarkCommentQuote, type MdmarkSelectionActionDetail } from "@/shared/adapters/mdmark-elements";
 import { selectionLocation, VALUE_KEY_ATTR } from "@/shared/core/body-links";
+import { FRAME_SELECTION_EVENT, type HtmlFrameSelection } from "@/shared/core/html-frame";
 import { isChoice, commentNumber, reviewLabel, type Draft, type ReviewItem } from "@/shared/core/comments";
 import { locationLabel, type Location, type RecordIndex } from "@/shared/core/records";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
@@ -57,6 +58,9 @@ const rectsOf = (range: Range): { first: DOMRect; last: DOMRect } => {
   const empty = new DOMRect();
   return { first: rects[0] ?? empty, last: rects.at(-1) ?? empty };
 };
+
+/** 選んだ箇所の起点を収める範囲（画面の大きさと、本文のスクロール領域の矩形） */
+const entryArea = (scroller: Element): Entry["area"] => ({ viewport: { width: window.innerWidth, height: window.innerHeight }, scroller: scroller.getBoundingClientRect() });
 
 const NO_ITEMS: readonly ReviewItem[] = [];
 
@@ -105,15 +109,24 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
         setEntry(null);
         return;
       }
-      setEntry({ anchor: rectsOf(range), area: { viewport: { width: window.innerWidth, height: window.innerHeight }, scroller: area.getBoundingClientRect() }, loc: location });
+      setEntry({ anchor: rectsOf(range), area: entryArea(area), loc: location });
     };
     // 起点を押した操作（click）を先に通すため、離した後の確認は次の順番に回す
     const later = (): void => {
       window.setTimeout(sync, 0);
     };
+    // HTML の本文の枠の中の選択は、親の画面の選択に現れないため、枠からの通知で受ける
+    const onFrameSelection = (event: Event): void => {
+      const area = scroller();
+      if (area === null || !(event.target instanceof Element) || !area.contains(event.target)) return;
+      const { detail } = event as CustomEvent<HtmlFrameSelection | null>;
+      setEntry(detail === null ? null : { anchor: detail.rects, area: entryArea(area), loc: detail.loc });
+    };
     document.addEventListener("pointerup", later);
     document.addEventListener("keyup", later);
+    document.addEventListener(FRAME_SELECTION_EVENT, onFrameSelection);
     return () => {
+      document.removeEventListener(FRAME_SELECTION_EVENT, onFrameSelection);
       document.removeEventListener("pointerup", later);
       document.removeEventListener("keyup", later);
     };

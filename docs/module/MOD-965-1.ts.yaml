@@ -1,0 +1,174 @@
+id: MOD-965-1
+title: プレビュー / frame-polling
+lead: 親の画面が追加した受け手を実行しないブラウザー（WebKit）で、スクリプトを動かさない枠のリンクと選択を扱う処理。
+functions:
+  - name: frameListenersWork
+    title: 枠の受け手が動くかの判定
+    kind: 関数
+    container: frontend/src/shared/core/frame-polling.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 親の画面が枠の文書に追加した受け手を、このブラウザーが実行するかを返却する。結果はモジュールの変数に持ち、ページを開いている間に 1 回のみ判定する
+    returns:
+      type: boolean
+      description: 実行するなら真
+    process: |-
+      1. 判定済みの場合、その結果を返却する
+      2. `sandbox="allow-same-origin"`・`display: none` の空の `iframe` を `document.body` に追加する
+      3. `contentDocument` に受け手を登録し、同じ文書へイベントを送信して、呼ばれたかを結果にする（枠の読み込みは待たない）
+         - `contentDocument` が `null` の場合、結果を真にする
+      4. `iframe` を削除し、結果を返却する
+    unit_tests:
+      - name: test_frame_listeners_work
+        case: 正常
+        summary: ブラウザーごとの結果を返却し、2 回目は枠を作らない
+        condition: 続けて 2 回呼び、`document.createElement` の呼び出しを数える
+        mock: なし（実ブラウザー。呼び出しは `vi.spyOn` で数える）
+        expected: Chromium は 2 回とも真、WebKit は 2 回とも偽。`iframe` の作成は 1 回以下で、呼んだ後の文書に `iframe` が残っていない
+  - name: rewriteFrameLinks
+    title: 描く前のリンクの書き換え
+    kind: 関数
+    container: frontend/src/shared/core/frame-polling.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 描く前の HTML を解析し、リンク（`a`・`area`。SVG の `xlink:href` を含む）を `htmlLinkAction`（モジュール構成『body-links』）の結果に従って書き換えた HTML を返却する
+    args:
+      - name: source
+        type: string
+        required: true
+        description: 描く HTML
+    returns:
+      type: string
+      description: 書き換えた HTML。リンクが無い場合は `source` のまま
+    process: |-
+      1. `DOMParser` で解析する
+         - `href` を持つリンクが無い場合、`source` をそのまま返却する
+      2. リンクごとに、`htmlLinkAction` の結果に従って書き換える
+         - `open` で `http:`・`https:` の場合、`href` を解決した URL にし、`target="_blank"` と `rel="noopener noreferrer"` を付ける
+         - `open` で `mailto:` の場合、`target="_self"` を付ける（本文が `<base target="_blank">` を持つ場合も、空のタブを残さない）
+         - `anchor` の場合、`href`・`target` を除去し、`data-frame-anchor` に移動先の `id` を持たせる
+         - `none` の場合、`href` を除去する
+         - `open` の場合、`download`・`ping` も除去する（受け手が動くブラウザーの `window.open` と同じ結果にする）
+      3. 改行で始まる `pre`・`textarea` の先頭に、改行を 1 つ追加する（解析と書き出しの往復で、先頭の改行が 1 つ失われる）
+      4. 文書型の宣言（元の本文にある場合のみ、内容を変えずに）と `documentElement` の HTML をつないで返却する
+    unit_tests:
+      - name: test_rewrite_frame_links
+        case: 正常
+        summary: リンクの種類ごとに属性を書き換える
+        condition: '`parametrize`: `https://example.com/a`（`target` なし・`download` と `ping` あり） / `mailto:a@example.com`（`target="_blank"`） / `#usage`（`target="_blank"`） / `#%E4%BD%BF` / `./a.html` / `javascript:alert(1)` / SVG の `a` の `xlink:href="#usage"` / `area` の `https://example.com/a`'
+        mock: なし（実ブラウザー）
+        expected: '`target="_blank"`・`rel="noopener noreferrer"` で `download`・`ping` が無い / `target="_self"` / `href`・`target` が無く `data-frame-anchor="usage"` / `data-frame-anchor="使"` / `href` が無い / `href` が無い / `xlink:href` が無く `data-frame-anchor="usage"` / 1 件目と同じ'
+      - name: test_rewrite_frame_links_when_kept
+        case: 正常
+        summary: 文書型の宣言と、リンク以外の中身を変えない
+        condition: '`parametrize`: リンクが無い本文 / リンクと `<!doctype html>` を持つ本文 / リンクと XHTML 1.0 Strict の宣言を持つ本文 / リンクを持ち宣言が無い本文 / リンクと、空行で始まる `pre` を持つ本文'
+        mock: なし（実ブラウザー）
+        expected: '`source` と同じ文字列 / 再度解析した文書の `doctype` が、元の本文を解析した文書の `doctype` と一致する（2〜4 件目。宣言が無ければ `null`） / 再度解析した `pre` の文字が、元の本文を解析した `pre` の文字と一致する'
+  - name: watchFrame
+    title: 枠の操作の参照
+    kind: 関数
+    container: frontend/src/shared/core/frame-polling.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 解析を終えた枠の文書を描画ごとに参照し、`#` で始まるリンクの操作と選択の変化を呼び出し側へ通知する
+    args:
+      - name: options
+        type: '{ frame: HTMLIFrameElement; doc: Document; onAnchor: (id: string) => void; onSelectionEnd: () => void }'
+        required: true
+        description: 枠・その文書・`#` のリンクが操作されたときの処理（移動先の `id`）・選択が変わってポインターを離したときの処理
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `data-frame-anchor` を持つリンクごとに、操作で状態が変わる要素を追加する（「追加する要素」の注記）
+      2. `requestAnimationFrame` ごとに、次を実行する
+         - 枠が文書から除外されたか、`contentDocument` が `doc` でない場合、参照を終える
+         - 重ねた `summary` の位置を、元のリンクの位置に合わせる（変わった場合のみ書き込む）
+         - 今の選択の両端（ノードと位置）を参照する。空の選択は `null` にする
+         - チェックされたチェックボックスのチェックを外し、開閉が変わった `details` の開閉を記録する。どちらかがあり、選択が空か、前に記録した選択と同じ場合、`onAnchor` を呼ぶ（リンクの文をなぞって選んだ直後は呼ばない）
+         - ルート要素が `:active` に該当せず、選択が前に記録した選択と異なる場合、記録を更新して `onSelectionEnd` を呼ぶ
+    unit_tests:
+      - name: test_watch_frame_when_anchor
+        case: 正常
+        summary: リンクの種類によらず、操作で移動先の id を通知する
+        condition: '`parametrize`: 段落の中の `a` の文を押す / 同じリンクの `summary` で Enter を押す / SVG の `a` に重ねた `summary` を押す / `area` に重ねた `summary` を押す。どれも移動先は `usage`'
+        mock: '`onAnchor`（`vi.fn`）'
+        expected: どれも `onAnchor` が `usage` で 1 回呼ばれる
+      - name: test_watch_frame_when_selection
+        case: 正常
+        summary: 選択が変わるたびに 1 回通知し、選んだ直後のリンクの押下では移動しない
+        condition: 枠の文書の `getSelection().setBaseAndExtent` で段落の文を選ぶ / 選択を空にする / リンクの文を選ぶのと同時に、そのリンクのチェックボックスをチェックする
+        mock: '`onAnchor`・`onSelectionEnd`（`vi.fn`）'
+        expected: '`onSelectionEnd` が 1 回 / さらに 1 回 / さらに 1 回呼ばれ、`onAnchor` は呼ばれない'
+      - name: test_watch_frame_when_layout
+        case: 正常
+        summary: 要素を追加しても、本文の配置と文字を変えない
+        condition: '`parametrize`: 段落の中のリンク / `* { display: block !important; margin: 10px !important }` を持つ本文の段落の中のリンク'
+        mock: なし（実ブラウザー）
+        expected: 追加する前と後で、リンクの矩形と `body` の `textContent` が一致する
+      - name: test_watch_frame_when_removed
+        case: 正常
+        summary: 枠を除外したら参照を終える
+        condition: 参照を始めた後に枠を文書から除外し、2 回描画した後に `requestAnimationFrame` の呼び出しを数える
+        mock: なし（呼び出しは `vi.spyOn` で数える）
+        expected: 除外した後の 1 回目の描画から、参照の `requestAnimationFrame` が増えない
+      - name: test_watch_frame_when_overlay
+        case: 正常
+        summary: 重ねた要素は、元のリンクの位置と読み上げの名前を持つ
+        condition: '`parametrize`: 位置 (10, 5)・大きさ 50×20 の図形を持つ SVG の `a` / 同じ範囲の `area`'
+        mock: なし（実ブラウザー）
+        expected: どちらも、重ねた `summary` の矩形が (10, 5)・50×20 で、`role` が `link`、`aria-label` がリンクの文言
+      - name: test_watch_frame_when_many_links
+        case: 正常
+        summary: 1 回の描画の参照は、リンクの数に比例した回数に収まり、何も変わらなければ文書を書き換えない
+        condition: '`parametrize`: 段落の中のリンク 90 件と SVG のリンク 10 件 / 900 件と 100 件。参照を始めた後、操作せずに 5 回描画する'
+        mock: なし（呼び出しは、枠の `getBoundingClientRect`・`getSelection`・`querySelectorAll` を `vi.spyOn` で数え、書き換えは `MutationObserver` で確認する）
+        expected: 1 回の描画につき、選択の参照が 1 回、位置の参照が SVG のリンクの件数と同じ回数で、要素の検索と文書の書き換えが無い
+constants:
+  - name: POLLED_FRAME_SANDBOX
+    title: 受け手が動かないブラウザーの sandbox
+    container: frontend/src/shared/core/frame-polling.ts
+    usecase: 項目の詳細を読む
+    summary: リンクを新規のタブで開くために許可を追加した、枠の `sandbox` の値。`allow-scripts` は付けない
+    value: '"allow-same-origin allow-popups allow-popups-to-escape-sandbox"'
+  - name: FRAME_ANCHOR_ATTR
+    title: 枠の中の移動先の属性
+    container: frontend/src/shared/core/frame-polling.ts
+    usecase: 項目の詳細を読む
+    summary: '`href` を除去した `#` のリンクが、移動先の `id` を持つ属性の名前'
+    value: '"data-frame-anchor"'
+notes:
+  単体テスト: 同じフォルダの `frame-polling.browser.test.ts` に配置する（実ブラウザーの Chromium と WebKit）。`rewriteFrameLinks`・`watchFrame` は判定の結果によらず動作するため、どちらのブラウザーでも同じ期待値で確認する。ポインターでの押下とドラッグは、インターフェース定義『プレビューを開く』の正常系（受け手が動かないブラウザーで HTML の本文を扱う）で、WebKit の実際のブラウザーで確認する
+  追加する要素: |-
+    PoC の案 C のとおり、押下と Enter を別の要素で受け取る。
+
+    | リンク | 押下 | Enter |
+    | --- | --- | --- |
+    | 行の中の `a` | 中身を包む `label` と、`display: none` のチェックボックス | `a` の中に配置した、見えない `details` の `summary` |
+    | SVG の `a`・`area` | `documentElement` の末尾に追加し、リンクの位置に重ねた `summary` | 同じ `summary` |
+
+    - `label` は `display: contents` にし、行の配置と文字の選択を変えない
+    - 追加する要素の大きさ・位置・表示は、`style` 属性の `!important` で指定する（本文の CSS が `*` を `!important` で指定しても崩れない）
+    - `summary` は `role="link"` と、リンクの文言（`area` は `alt`）の `aria-label` を持つ。文字の要素を追加しないため、箇所の検索と選択の文字は変わらない
+    - 本文の `head` の先頭に、`display: none !important` の `style` を追加する。`:where(a[data-frame-anchor])` に既定のリンクの色（`-webkit-link`）・下線・ポインターの形状を指定し（本文の CSS の `a` の指定を優先する）、`summary` が `:focus-visible` の間は元のリンクに輪郭を付ける
+  要素を追加する時期: 要素の追加は、文書の解析が終わった後に実行する。描く前の HTML に `details` を記載すると、`p` の中のリンクで段落が分割されるため、`rewriteFrameLinks` では属性の書き換えのみを実行する
+  参照の負荷: 上限は計画書 [プレビュー](../pr/965/プレビュー.mark.md) の変更方針「枠の文書の参照の負荷」。重ねた `summary` の位置の参照を含めて計測し、上限に収まることを確認した。時間は端末の負荷で変わるため、単体テスト `test_watch_frame_when_many_links` では、1 回の描画の参照の回数がリンクの数に比例する範囲に収まることを確認する
+  実測: 'WebKit 27.2（Playwright 1.65.1）で、次を確認した。`<base target="_blank">` を持つ本文の `mailto:` のリンクは、`target` が無いと空のタブが 1 つ残り、`target="_self"` では残らない。`display: contents` の `label` の文を押すと、チェックボックスがチェックされる。`:where` の指定で既定のリンクと同じ色と下線になり、本文の `.c a` の指定が優先される。`pre` の先頭の改行は、解析と書き出しの往復で 1 つ失われる。コードと出力は `docs/pr/965/計測/枠のリンクの書き換え.log` にある'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `frameListenersWork` | 判定・probe・受け手・listener・sandbox | なし | 別に新規作成する |
+    | `rewriteFrameLinks` | リンク・href・書き換え・DOMParser・target | `htmlLinkAction`（『body-links』。1 つの `href` の扱いを決める）、`markClosedSections`（同じファイル。`DOMParser` で見出しを探す） | `htmlLinkAction` を使用し、文書の全てのリンクへ適用する処理を別に新規作成する |
+    | `watchFrame` | 監視・watch・poll・requestAnimationFrame・selectionchange | `watchDocument`・`watchSelection`（『html-frame』。文書の取得を待つ処理と、受け手で選択を受ける処理） | 別に新規作成する。受け手が動く場合の `watchSelection` とは、変化を知る方法が異なる |
+    | `POLLED_FRAME_SANDBOX`・`FRAME_ANCHOR_ATTR` | sandbox・anchor・data- | なし | 別に新規作成する |
+
+    受け手が動くブラウザーで使用しない処理を分けるため、`html-frame.ts` には追加せず、ファイルを分ける。
+  定数の配置: |-
+    判定フローチャート『設定値の置き場所』で判定した。どの定数も秘匿値・環境ごとに変わる値・コードを変えずに調整する値・言語をまたぐ値ではない。
+
+    | 定数 | 使用する範囲 | 配置先 |
+    | --- | --- | --- |
+    | `POLLED_FRAME_SANDBOX` | このファイルの処理と組で使用する値で、『html-frame』も使用する | この処理を持つモジュールに配置し、`export` する |
+    | `FRAME_ANCHOR_ATTR` | このファイルの複数箇所 | ファイルの先頭 |
+    | `PROBE_EVENT`・`XLINK_NS`・`SVG_NS`・`HIDDEN_STYLE`・`ANCHOR_CSS`（公開しない） | このファイルのみ | 名前を付けて、このファイルに配置する |
+visibility: internal
