@@ -70,7 +70,7 @@ const BODY_VIEW_KEYS = ["fold"] as const satisfies readonly (keyof BodyView)[];
 const sameKinds = (a: readonly Kind[], b: readonly Kind[]): boolean => a.length === b.length && a.every((kind) => b.includes(kind));
 
 const AlwaysRow = ({ icon, label }: { icon: IconName; label: string }) => (
-  <li data-part="always" className={classes.always}>
+  <li data-part="always" className={`${classes.always} ${classes.noHandle}`}>
     <Icon name="check" />
     <Icon name={icon} />
     <span className={classes.label}>{label}</span>
@@ -101,7 +101,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
       <fieldset data-part="kinds" className={classes.kinds}>
         <legend className={classes.legend}>表示する種類と並び順</legend>
         <ul className={classes.list}>
-          <li data-part="all">
+          <li data-part="all" className={classes.noHandle}>
             <label className={classes.label3}>
               <Checkbox checked={allShown} indeterminate={shown.length > 0 && !allShown} onChange={() => onKindsChange(allShown ? [] : [...KIND_KEYS])} />
               <span className={classes.label}>すべて</span>

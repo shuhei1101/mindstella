@@ -9,7 +9,6 @@
 /* ドラッグ中は、つまみの外でもつかんだままのカーソルにする */
 .list[data-dragging] {
   cursor: grabbing;
-  user-select: none;
 }
 
 .row {
@@ -20,10 +19,11 @@
   border-radius: var(--mantine-radius-sm);
 }
 
-/* ドラッグ中の行: 面の色と枠線の全体で示す */
+/* ドラッグ中の行: 面の色と枠線の全体で示す。枠線は行の外側に離し、チェックボックスとつまみに重ねない */
 .row[data-dragging] {
   background-color: var(--mantine-color-muted);
   outline: rem(2px) solid var(--mantine-primary-color-filled);
+  outline-offset: rem(4px);
 }
 
 .main {
@@ -60,8 +60,10 @@
   font-size: var(--mantine-font-size-sm);
 }
 
+/* 幅は、つまみの無い行の右端の余白（settings-panel.module.css の .noHandle）と合わせる */
 .handle {
   flex: none;
+  width: rem(32px);
   height: rem(40px);
   color: var(--mantine-color-dimmed);
   cursor: grab;

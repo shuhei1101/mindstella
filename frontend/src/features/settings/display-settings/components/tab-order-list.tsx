@@ -1,6 +1,7 @@
 // 表示する種類と、タブの並び順の一覧。行の右端のつまみをドラッグするか、つまみで ↑・↓・Home・End を押して並べ替える
 import { ActionIcon, Checkbox, Tooltip, VisuallyHidden } from "@mantine/core";
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useDrag, type UseDragState } from "@mantine/hooks";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
@@ -15,6 +16,20 @@ type TabOrderListProps = {
   onToggleKind: (kind: Kind) => void;
   /** 並べ替えを確定したとき */
   onOrderChange: (order: MovableTab[]) => void;
+};
+
+type TabOrderRowProps = {
+  tab: MovableTab;
+  /** その種類を表示しているか（「外部」は資料を表示しているか） */
+  checked: boolean;
+  count: number | undefined;
+  /** この行をドラッグしているか */
+  dragging: boolean;
+  /** どれかの行をドラッグしているか */
+  tipHidden: boolean;
+  onToggle: () => void;
+  onDrag: (state: UseDragState) => void;
+  onHandleKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 };
 
 /** ドラッグ中のタブと、離したときに確定する並び */
@@ -34,8 +49,39 @@ const rowIndexAt = ({ list, clientY }: { list: HTMLElement; clientY: number }): 
   return distances.indexOf(Math.min(...distances));
 };
 
+/** 1 行。チェック・アイコン・名前・件数と、右端の並べ替えのつまみ */
+const TabOrderRow = ({ tab, checked, count, dragging, tipHidden, onToggle, onDrag, onHandleKeyDown }: TabOrderRowProps) => {
+  const { ref } = useDrag<HTMLButtonElement>(onDrag);
+  return (
+    <li data-part="kind" data-tab-row={tab} data-dragging={dragging ? true : undefined} className={classes.row}>
+      {tab === "external" ? (
+        <span className={classes.main}>
+          <span className={classes.mark}>{checked ? <Icon name="check" /> : null}</span>
+          <Icon name="link" />
+          <span className={classes.label}>{labelOf(tab)}</span>
+          <span className={classes.hint}>資料と一緒に表示</span>
+          <span className={classes.count}>{count ?? ""}</span>
+        </span>
+      ) : (
+        <label className={classes.main}>
+          <Checkbox value={tab} checked={checked} onChange={onToggle} />
+          <Icon name={KIND_SPECS[tab].view.icon} />
+          <span data-part="label" className={classes.label}>{labelOf(tab)}</span>
+          <span data-part="count" className={classes.count}>{count ?? ""}</span>
+        </label>
+      )}
+      <Tooltip label={HANDLE_TIP} position="top-end" disabled={tipHidden} events={{ hover: true, focus: true, touch: false }}>
+        <ActionIcon ref={ref} variant="subtle" aria-label={`${labelOf(tab)}の並び順を変更`} className={classes.handle} onKeyDown={onHandleKeyDown}>
+          <Icon name="grip" />
+        </ActionIcon>
+      </Tooltip>
+    </li>
+  );
+};
+
 export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrderChange }: TabOrderListProps) => {
   const list = useRef<HTMLUListElement>(null);
+  const cancelDrag = useRef<(() => void) | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [status, setStatus] = useState("");
   const shown = drag?.order ?? order;
@@ -46,30 +92,26 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
     setStatus(`${labelOf(tab)}を ${String(next.length)} 件中 ${String(next.indexOf(tab) + 1)} 番目に移動しました`);
   };
 
-  const startDrag = (event: PointerEvent<HTMLButtonElement>, tab: MovableTab): void => {
-    if (event.button !== 0) return;
-    // 並べ替えで行の要素が動いても受け続けるよう、動かない一覧がポインターを受ける
-    list.current?.setPointerCapture(event.pointerId);
-    setDrag({ tab, order });
-  };
-
-  const onPointerMove = (event: PointerEvent<HTMLUListElement>): void => {
-    if (drag === null) return;
-    const to = rowIndexAt({ list: event.currentTarget, clientY: event.clientY });
-    if (to !== drag.order.indexOf(drag.tab)) setDrag({ tab: drag.tab, order: moveTab({ order: drag.order, tab: drag.tab, to }) });
-  };
-
-  const onPointerUp = (): void => {
-    if (drag === null) return;
-    commit({ tab: drag.tab, next: drag.order });
-    setDrag(null);
+  const onDrag = (tab: MovableTab, { xy, last, canceled, cancel }: UseDragState): void => {
+    if (list.current === null) return;
+    cancelDrag.current = last ? null : cancel;
+    const next = moveTab({ order: shown, tab, to: rowIndexAt({ list: list.current, clientY: xy[1] }) });
+    if (last) {
+      if (!canceled) commit({ tab, next });
+      setDrag(null);
+      return;
+    }
+    setDrag({ tab, order: next });
   };
 
   const onHandleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tab: MovableTab): void => {
-    // ドラッグ中の Esc は、パネルを閉じずに並べ替えを取り消す
-    if (event.key === "Escape" && drag !== null) {
-      event.stopPropagation();
-      setDrag(null);
+    if (drag !== null) {
+      // ドラッグ中の Esc は、パネルを閉じずに並べ替えを取り消す。ほかのキーは受け付けない
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        cancelDrag.current?.();
+        setDrag(null);
+      }
       return;
     }
     const at = order.indexOf(tab);
@@ -81,31 +123,19 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
 
   return (
     <>
-      <ul ref={list} className={classes.list} data-part="tab-order" data-dragging={drag === null ? undefined : true} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { setDrag(null); }}>
+      <ul ref={list} className={classes.list} data-part="tab-order" data-dragging={drag === null ? undefined : true}>
         {shown.map((tab) => (
-          <li key={tab} data-part="kind" data-tab-row={tab} data-dragging={drag?.tab === tab ? true : undefined} className={classes.row}>
-            {tab === "external" ? (
-              <span className={classes.main}>
-                <span className={classes.mark}>{visibleKinds.includes("docs") ? <Icon name="check" /> : null}</span>
-                <Icon name="link" />
-                <span className={classes.label}>{labelOf(tab)}</span>
-                <span className={classes.hint}>資料と一緒に表示</span>
-                <span className={classes.count}>{counts[tab] ?? ""}</span>
-              </span>
-            ) : (
-              <label className={classes.main}>
-                <Checkbox value={tab} checked={visibleKinds.includes(tab)} onChange={() => { onToggleKind(tab); }} />
-                <Icon name={KIND_SPECS[tab].view.icon} />
-                <span data-part="label" className={classes.label}>{labelOf(tab)}</span>
-                <span data-part="count" className={classes.count}>{counts[tab] ?? ""}</span>
-              </label>
-            )}
-            <Tooltip label={HANDLE_TIP} position="top-end" disabled={drag !== null} events={{ hover: true, focus: true, touch: false }}>
-              <ActionIcon variant="subtle" aria-label={`${labelOf(tab)}の並び順を変更`} className={classes.handle} onPointerDown={(event) => { startDrag(event, tab); }} onKeyDown={(event) => { onHandleKeyDown(event, tab); }}>
-                <Icon name="grip" />
-              </ActionIcon>
-            </Tooltip>
-          </li>
+          <TabOrderRow
+            key={tab}
+            tab={tab}
+            checked={visibleKinds.includes(tab === "external" ? "docs" : tab)}
+            count={counts[tab]}
+            dragging={drag?.tab === tab}
+            tipHidden={drag !== null}
+            onToggle={() => { if (tab !== "external") onToggleKind(tab); }}
+            onDrag={(state) => { onDrag(tab, state); }}
+            onHandleKeyDown={(event) => { onHandleKeyDown(event, tab); }}
+          />
         ))}
       </ul>
       <VisuallyHidden role="status">{status}</VisuallyHidden>
