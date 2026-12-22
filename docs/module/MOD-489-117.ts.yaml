@@ -7,10 +7,28 @@ functions:
     kind: 関数
     usecase: 項目の詳細を読む
     summary: 描いた Markdown の本文の見せ方（セクションの折りたたみ・Alert の見出し。表とコードブロックは mdmark の機能のままで、見せ方を適用しない）
-    args: []
+    args:
+      - name: root
+        type: HTMLElement
+        required: true
+        description: '`renderMarkdown` が描いた本文の要素'
+      - name: display
+        type: BodyView
+        required: false
+        default: BODY_VIEW_DEFAULT
+        description: 表示の設定の値
+      - name: fold
+        type: boolean
+        required: false
+        default: 'true'
+        description: 開閉を配置できる本文か（「原文の差分」・値の欄・スレッドの書き込みでは偽）
+      - name: memory
+        type: SectionMemory
+        required: false
+        description: 変えた開閉の読み込みと書き込み。省くと保存せず、マーカーの指定の開閉で描く（差分を表示している間の本文・項目を持たない本文）
     returns:
-      type: unknown
-      description: 処理の結果
+      type: void
+      description: なし
     container: frontend/src/shared/core/markdown-decorate.ts
     unit_tests:
       - name: test_decorate_markdown_when_diff_blocks
@@ -25,8 +43,101 @@ functions:
         condition: '`fold: true` で、`div.mdmark-content`（見出し「目的」「保存先」を持つ）と、見出しを持つ `aside.mdmark-side-toc` を並べた本文'
         mock: なし（jsdom）
         expected: '`.mdmark-content` の 2 つの見出しに開閉のボタンがあり、右側の目次の中の見出しにはボタンが無い'
+      - name: test_decorate_markdown_when_section_closed
+        case: 正常
+        summary: 閉じる指定の見出しを、階層によらず閉じて描く
+        condition: h2「記録」・h3「経緯」・h4「詳細」（「記録」と「詳細」が `data-section-open="false"`）と、指定の無い h4「補足」の本文
+        mock: なし（jsdom）
+        expected: 「記録」「詳細」のボタンが `aria-expanded="false"` で中身が `hidden="until-found"`。「経緯」は `aria-expanded="true"`。「補足」にはボタンが無い
+      - name: test_decorate_markdown_when_included_section_closed
+        case: 正常
+        summary: 取り込み先の見出しは、閉じる指定のもののみを閉じる
+        condition: '`div.mdmark-include` の中に、`data-section-open="false"` の h2 と指定の無い h2 を持ち、後ろに本文の段落が続く本文'
+        mock: なし（jsdom）
+        expected: 閉じる指定の見出しのボタンが `aria-expanded="false"`。指定の無い見出しにはボタンが無い。取り込み先の後ろの段落は閉じた中身に入らない
+      - name: test_decorate_markdown_when_closed_section_changed
+        case: 正常
+        summary: 変更を含むセクションは、閉じる指定でも上の階層ごと開く
+        condition: '`parametrize`: 閉じる指定の h2 の中の閉じる指定の h3 が、`.mdmark-diff-block` / `data-df` を持つ要素を持つ。変更の無い閉じる指定の h2 を並べる'
+        mock: なし（jsdom）
+        expected: 変更を含む h2 と h3 が `aria-expanded="true"`、変更の無い h2 が `aria-expanded="false"`
+      - name: test_decorate_markdown_when_memory
+        case: 正常
+        summary: 記録の指定が今と同じ場合のみ、記録の開閉で描く
+        condition: '`parametrize`: 閉じる指定の見出しに記録 `{open: true, marker: "closed"}` / `{open: true, marker: "open"}` / 記録なし'
+        mock: なし（`memory` は `read`・`write` を記録する関数）
+        expected: '`aria-expanded` が `true` / `false` / `false`。描いただけでは `write` を呼ばない'
+      - name: test_decorate_markdown_when_toggled
+        case: 正常
+        summary: 開閉を変えると記録に書き込む
+        condition: '`parametrize`: 閉じる指定の見出し「記録」を、ボタンを押す / 中身へ `beforematch` を送信する / `revealHeading` で開く'
+        mock: なし（`memory` は `read`・`write` を記録する関数）
+        expected: '`write` が `{heading: "記録", state: {open: true, marker: "closed"}}` で 1 回呼ばれる'
+      - name: test_decorate_markdown_when_fold_off
+        case: 正常
+        summary: 折りたたみがオフの場合は、指定と記録によらず開く
+        condition: '`display: {fold: false}` で、閉じる指定の見出しと `open: false` の記録を持つ本文'
+        mock: なし（jsdom）
+        expected: 開閉のボタンが無く、中身が見える。`write` を呼ばない
+    process: |-
+      1. `fold` と `display.fold` がどちらも真の場合、見出しに開閉のボタンを配置する
+         - 入れ物は、本文の入れ物（`.mdmark-content`。無ければ `root`）と、その中の取り込み先の入れ物（`.mdmark-include`。埋め込んだ HTML の範囲の中を除く）。入れ物の直下の見出しのみを対象にし、上の階層からセクションの中身を包む
+         - 本文の入れ物では、使用している上位 `FOLD_LEVELS` 階層の見出しと、`SECTION_OPEN_ATTR` が `false` の見出しを対象にする
+         - 取り込み先の入れ物では、`SECTION_OPEN_ATTR` が `false` の見出しのみを対象にする
+      2. 見出しごとに、開いた直後の開閉を決める
+         - 中身が `CHANGED_BLOCK_SELECTOR` に該当する要素を持つ場合、開く
+         - `memory` の記録があり、記録の `marker` が今のマーカーの指定と同じ場合、記録の `open` にする
+         - それ以外の場合、マーカーの指定（`SECTION_OPEN_ATTR` が `false` なら閉じ、無ければ開く）にする
+      3. 開閉のボタン・`beforematch`・`revealHeading` で開閉が変わった場合、`memory` に見出しの名前（`data-heading`。無ければ見出しの文言）ごとに `{open, marker}` を書き込む。描いた直後の開閉は書き込まない
+      4. Alert の見出しにアイコンを配置する
 notes:
   コードブロック: '`decorateCodeBlocks`（言語の札・コピーのボタン・`md-code` の入れ物）を削除し、mdmark のコードブロックのバー・行の部品に任せる（#710。『プレビューを開く』の制約「本文の表とセクションの見せ方」）。`body.css` の `md-code`・`code-lang`・`code-copy` の規則も削除する'
   区切りの間: '見出しごとに包む `div.md-section-body` の直下のブロック同士の間は、`body.css` に `.mdmark .md-section-body > * + :where(:not(h1, h2, h3, h4, h5, h6)) { margin-block-start: var(--mdmark-space); }` を追加して付ける（#729。見出しの上の間は mdmark のままにする）。包む要素の class は変えない'
   単体テスト: 同じフォルダの `markdown-decorate.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SectionMemory`・`SectionState` | section・fold・開閉・memory・state・sessionStorage | 『prefs-store』の `readBodyScroll`・`writeBodyScroll`、mdmark の `documentKey` | 別に新規作成する。スクロール位置とは値の意味が違う。mdmark の `documentKey` が保存する開閉は `sections` の機能のもののみで、画面の折りたたみは対象にならない |
+    | `SECTION_OPEN_ATTR` | data-section・open・folded | 見出しの `data-folded`（今の開閉） | 別に新規作成する。`data-folded` は今の状態、この属性は本文の指定で、意味が違う |
+    | `CHANGED_BLOCK_SELECTOR` | diff-block・data-df・変更 | 『minimap』の `MDMARK_DIFF_BLOCK` とマーカーのセレクタ | 別に新規作成する。ミニマップの一覧は、値の欄と描画の後に付く図のマーカーを含み、開閉の判定の対象と範囲が違う |
 visibility: internal
+constants:
+  - name: SECTION_OPEN_ATTR
+    title: セクションの既定の開閉の属性
+    container: frontend/src/shared/core/markdown-decorate.ts
+    usecase: 項目の詳細を読む
+    summary: '`section` マーカーで閉じる指定の見出しが持つ属性。値は `false` のみで、指定が無い見出しと開く指定の見出しは持たない。『body-links』が付け、『body-render』の `lowerHeadings` が引き継ぐ'
+    value: '"data-section-open"'
+  - name: CHANGED_BLOCK_SELECTOR
+    title: 変更のブロックのセレクタ
+    container: frontend/src/shared/core/markdown-decorate.ts
+    usecase: 前回からの差分を見る
+    summary: 差分の表示で変更を含むセクションを開く判定に使用する。mdmark の差分のブロックと、埋め込んだ HTML の範囲の変更のマーカー
+    value: '".mdmark-diff-block, [data-df]"'
+data_models:
+  - name: SectionState
+    title: セクションの開閉の記録
+    container: frontend/src/shared/core/markdown-decorate.ts
+    usecase: 項目の詳細を読む
+    role: DTO
+    summary: 見出し 1 つの、利用者が変えた開閉
+    properties:
+      - name: open
+        type: boolean
+        description: 開いているか
+      - name: marker
+        type: '"open" | "closed"'
+        description: 記録した時点の `section` マーカーの指定（指定なしは `open`）
+  - name: SectionMemory
+    title: 開閉の記録の読み書き
+    container: frontend/src/shared/core/markdown-decorate.ts
+    usecase: 項目の詳細を読む
+    role: DTO
+    summary: 本文 1 つの開閉の記録を読み書きする関数の組。保存先を知らずに `decorateMarkdown` を使用できるよう、呼び出し側が引数で指定する（保存先は『prefs-store』の `bodySectionMemory`）
+    properties:
+      - name: read
+        type: () => Record<string, SectionState>
+        description: 見出しの名前ごとの記録を返却する
+      - name: write
+        type: '(entry: { heading: string; state: SectionState }) => void'
+        description: 見出し 1 つの記録を書き込む

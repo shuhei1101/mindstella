@@ -61,7 +61,7 @@ functions:
     process: |-
       1. 削除したキー（`REMOVED_KEYS`）を持てば、`ArgumentError`（引数 `settings`、理由 `削除したキーです: {キーを「・」でつないだもの}`）
       2. `settings` が空か、`EDITABLE_KEYS` に無いキーを持つか、`REMOVABLE_KEYS` に無いキーの値が `None` なら `SchemaMismatchError`（行は `config.yaml: {キー}: {理由}`）
-         - `mdmark` が `version`・`map` 以外のキーを持てば `SchemaMismatchError`（行は `config.yaml: mdmark.{キー}: 書き換えられないキー`）。`map` の値は、`save_settings` のワークスペースの検証が設定のスキーマの `mdmark.map` と突き合わせる
+         - `mdmark` が `version`・`map`・`media` 以外のキーを持てば `SchemaMismatchError`（行は `config.yaml: mdmark.{キー}: 書き換えられないキー`）。`map`・`media` の値は、`save_settings` のワークスペースの検証が設定のスキーマの `mdmark` と突き合わせる
     exceptions:
       - name: ArgumentError
         condition: 削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）を渡した
@@ -79,7 +79,7 @@ functions:
       - name: test_validate_settings_input_when_bad_key
         case: 異常
         summary: 書き換えられないキー・必須のキーの null を弾く
-        condition: '`parametrize`: `{}` / `{"field": "システム開発"}` / `{"summary": null}` / `{"tags": []}` / `{"mdmark": {"version": "v0.13.0", "theme": {}}}`（`version`・`map` 以外のキー） / `{"mdmark": null}`'
+        condition: '`parametrize`: `{}` / `{"field": "システム開発"}` / `{"summary": null}` / `{"tags": []}` / `{"mdmark": {"version": "v0.13.0", "theme": {}}}`（`version`・`map`・`media` 以外のキー） / `{"mdmark": null}`'
         mock: なし
         expected: '`SchemaMismatchError`'
         exception: 書き換えられないキー
@@ -94,6 +94,12 @@ functions:
         case: 正常
         summary: 図の種類を渡せる
         condition: '`{"mdmark": {"map": {"kinds": {"question": {"shape": "rect"}}, "lines": {}}}}`'
+        mock: なし
+        expected: 例外を送出しない
+      - name: test_validate_settings_input_when_mdmark_media
+        case: 正常
+        summary: 高さの上限を指定できる
+        condition: '`parametrize`: `{"mdmark": {"media": {"max-height": "60%"}}}` / `{"mdmark": {"media": {}}}`'
         mock: なし
         expected: 例外を送出しない
   - name: merge_settings
@@ -119,7 +125,7 @@ functions:
       description: 置き換えた設定（新しい辞書）と、値が変わった・消えたキーの名前（`settings` の並び）
     process: |-
       1. `current` をコピー、キーの並びを保つ
-      2. `settings` のキーごとに、値が `None` ならキーを削除し、それ以外は値ごと置き換える（無いキーは末尾に追加する）。`mdmark` だけは今の `mdmark` に渡した `version`・`map` を当て（`map` は丸ごと置き換える）、渡さなかった方を残す
+      2. `settings` のキーごとに、値が `None` ならキーを削除し、それ以外は値ごと置き換える（無いキーは末尾に追加する）。`mdmark` だけは今の `mdmark` に渡した `version`・`map`・`media` を当て（`map`・`media` は丸ごと置き換える）、渡さなかったキーを残す
       3. 前と値が違うキーだけを変わったキーに入れる
       4. 当てはめた辞書を設定にして返却する（『読み込みと書き込みと検証』の `as_settings`）
     unit_tests:
@@ -147,6 +153,12 @@ functions:
         condition: '`parametrize`: `compact_docs: [a.md]` を持つ設定に `{"compact_docs": ["b.md", "c.md"]}` / 同じ設定に `{"compact_docs": null}`'
         mock: なし
         expected: '`compact_docs` が `[b.md, c.md]` / `compact_docs` が無い。どちらも変わったキーが `[compact_docs]`'
+      - name: test_merge_settings_when_mdmark_media
+        case: 正常
+        summary: mdmark.media を丸ごと置き換え、version と map を残す
+        condition: '今の `mdmark` が `version: v0.16.0`・`map.kinds.llm`・`media.max-height: 60%` を持つ設定。`parametrize`: `{"mdmark": {"media": {"max-height": "30%"}}}` / `{"mdmark": {"media": {}}}`'
+        mock: なし
+        expected: '`media` が `{"max-height": "30%"}` / `{}`。どちらも `version` と `map` が前と同じで、変わったキーが `[mdmark]`'
   - name: save_settings
     title: 設定の書き込み
     kind: 関数
@@ -229,6 +241,13 @@ functions:
         condition: '`mdmark.version` が `v0.15.0` のワークスペースで、`summary` のみを変えた設定'
         mock: なし
         expected: 戻り値が `[.mindstella/config.yaml]`。`summary` が変わり、`mdmark.version` が `v0.15.0` のまま
+      - name: test_save_settings_when_mdmark_media_invalid
+        case: 異常
+        summary: 高さの上限がスキーマに合わなければ書き込まない
+        condition: '`parametrize`: `mdmark.media` が `{"max-height": "0%"}` / `{"max-height": "101%"}` / `{"max-height": "400px"}` / `{"max-height": 40}` / `{"width": "50%"}` の設定'
+        mock: なし
+        expected: '`SchemaMismatchError`（`lines` に `config.yaml: mdmark.media` で始まる行）。`config.yaml` が呼ぶ前と同じ'
+        exception: スキーマに合わない
   - name: update_settings
     title: 設定の更新
     kind: 関数

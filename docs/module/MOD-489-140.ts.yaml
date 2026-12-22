@@ -148,6 +148,41 @@ functions:
     container: frontend/src/shared/stores/prefs-store.ts
     refs:
       - IF-489-70#constraints[端末の保存領域]
+  - name: bodySectionMemory
+    title: 本文のセクションの開閉の記録
+    kind: 関数
+    container: frontend/src/shared/stores/prefs-store.ts
+    usecase: 項目の詳細を読む
+    summary: '項目 1 つの本文の開閉を、sessionStorage のキー `workspaceKey("mindmap-body-sections")`（サーバーの配信では末尾に `:{workspace}`）の `{項目の ID: {見出しの名前: {open, marker}}}` で読み書きする関数の組を返却する。キーはファイル先頭の定数 `BODY_SECTIONS_KEY` に持つ。JSON と値の構造が合わない記録は無いものとして扱い、書き込めない保存領域では何もしない。ほかの項目・見出しの記録は残す'
+    args:
+      - name: id
+        type: string
+        required: true
+        description: 項目の ID
+    returns:
+      type: SectionMemory
+      description: 『markdown-decorate』の `decorateMarkdown` に指定する `read`・`write`
+    unit_tests:
+      - name: test_body_section_memory
+        case: 正常
+        summary: 書き込んだ開閉を項目と見出しごとに取り出す
+        condition: 'A-1 の「記録」に `{open: true, marker: "closed"}`、「補足」に `{open: false, marker: "open"}`、A-2 の「記録」に `{open: false, marker: "open"}` を書き込む'
+        mock: なし
+        expected: A-1 の `read` が 2 件、A-2 の `read` が 1 件で、書き込んだ値と同じ
+      - name: test_body_section_memory_when_invalid
+        case: 異常
+        summary: 読み込めない記録は無いものとして扱う
+        condition: '`parametrize`: 保存領域に JSON でない文字列 / 配列 / A-1 の「記録」が `{open: "yes"}`'
+        mock: なし
+        expected: '`read` が空のオブジェクトを返却する'
+      - name: test_body_section_memory_when_storage_unavailable
+        case: 異常
+        summary: 書き込めない保存領域でも例外を送出しない
+        condition: '`sessionStorage.setItem` が例外を送出する'
+        mock: '`Storage.prototype.setItem`'
+        expected: '`write` が例外を送出しない'
+    refs:
+      - IF-489-70#constraints[端末の保存領域]
 stores:
   - name: usePrefsStore
     title: 端末の保存領域
@@ -201,6 +236,10 @@ notes:
     | --- | --- | --- | --- |
     | `DetailTab` | `DetailTab`・タブ・`main`・`related`・`comments` | `detail-supplements.tsx` の `DetailTab`（同じ値の union） | 既存を広げる（共通の配置先へ移す）。`shared/` は `features/` を import しないため、このファイルへ移し、詳細の部品はここから import する |
     | `readBodyScroll`・`writeBodyScroll` の項目とタブの組 | `BodyScroll`・`mindmap-body-scroll`・`sessionStorage` | このファイルの `readBodyScrolls`・`writeBodyScroll`（項目の ID ごと） | 既存を広げる（同じキーの同じ知識。引数を項目とタブの組にし、`readBodyScrolls` は呼ぶ側が無くなるため `readBodyScroll` に置き換える） |
+  再利用と新規作成の判定（#948）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `bodySectionMemory`・`BODY_SECTIONS_KEY` | section・開閉・sessionStorage・memory | このファイルの `readBodyScroll`・`writeBodyScroll`・`BODY_SCROLL_KEY` | 別に新規作成する。値の意味と構造が違う。sessionStorage の JSON を読み込む処理は、キーを引数にした内部の関数にまとめて両方で使用する |
 visibility: internal
 enums:
   - name: DetailTab
