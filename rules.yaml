@@ -8,6 +8,7 @@ rules:
     name: 部品設計のスキーマ
     paths:
       - "**/docs/component/*.yaml"
+      - '**/frontend/src/**/*.pr943-check'
     exclude:
       - "**/index.yaml"
   # React のプレビュー（frontend/）
