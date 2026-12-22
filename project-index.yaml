@@ -33,6 +33,7 @@ direct_commit:
     - files_plugin
     - files_frontend
     - files_tests
+    - rule_index
 documents:
   - id: architecture
     title: アーキテクチャ図
@@ -143,6 +144,17 @@ documents:
       tags: tags[].name
       main_tags: tags[main].name
       visibility: visibility
+  - id: rule_index
+    title: ルール索引のエントリ
+    paths: [rules.yaml]
+    schema:
+      source: rule-inject
+      path: src/rule_inject/features/index/check/index.schema.yaml
+      ref: v0.3.0
+    records: rules
+    validators: [rule_index_entry]
+    metadata:
+      name: rule
   - id: test_procedure
     title: テスト実行方法
     paths: ["docs/test-procedure/*.yaml"]
@@ -228,6 +240,9 @@ documents:
       description: description
       tags: tags
       related: x-related
+validators:
+  - id: rule_index_entry
+    run: [rule-inject-validate-entry, --index, rules.yaml]
 converters:
   - id: prompt-doc
     run: [project-index, prompt-doc]
@@ -285,6 +300,9 @@ nav:
     - title: 規約
       items:
         - auto: {document: rule, filter: {not: {field: kind, op: eq, values: [index]}}}
+        - group: ルール索引
+          items:
+            - auto: {document: rule_index}
     - title: コード
       items:
         - group: プラグイン
