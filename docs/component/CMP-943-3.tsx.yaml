@@ -84,6 +84,8 @@ states:
         value: 変更履歴
       - name: closeLabel
         value: 変更履歴を閉じる
+      - name: contentClassName
+        value: 幅を窓の 11/12 にするクラス
   - name: WithDescription
     description: 見出しの下に説明を出し、その下にボタンを並べる。読み上げの説明は `description` のみ
     args:

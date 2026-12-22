@@ -56,7 +56,7 @@ elements:
       - name: value
         value: プレビューを開く.tstatus（無ければ open）
       - name: className
-        value: '`--segmented-item-padding` を 10px、`--segmented-item-gap` を 6px にするクラス'
+        value: '`--segmented-item-padding` を 11px、`--segmented-item-gap` を 6px にするクラス'
   - name: タグの絞り込み
     kind: label
     position: 絞り込みの帯 > 状態の絞り込みの下

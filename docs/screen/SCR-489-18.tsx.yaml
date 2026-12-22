@@ -19,7 +19,6 @@ elements:
     description: 「保存する」で `PUT /w/{workspace}/api/config/display` へ `visible_kinds` を送信する。200 を受けて設定を読み直し終えたら（読み直し終えるまでは部品『既定の保存の確認』の `busy`）モーダルを閉じ、返った `display` を新しい既定にする。個人の上書きはそのまま残す。パネルに「ワークスペースの既定にしました（{MM/DD HH:mm}）。」を残す。失敗したらモーダルを開いたまま理由を出し、`config.yaml` と画面の表示は保存の前のままにする。「取り消す」と Esc で何も書かずに閉じる（保存している間は閉じない）
     io: input
     visible_when: 表示の設定で「ワークスペースの既定にする」を押したとき（サーバーの配信だけ）
-    status: planned
     position: モーダル > 見出しの下
     retained_state:
       - what: なし
