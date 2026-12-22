@@ -67,7 +67,7 @@ functions:
         expected: '`Version(0, 10, 2)`。`v0.9.9` より大きく、`str()` が `v0.10.2`'
       - name: test_parse_release_version_when_invalid
         case: 異常
-        summary: バージョンの形式でなければ送信する
+        summary: バージョンの形式でなければ例外を送出する
         condition: '`parametrize`: `0.3.0` / `v0.3` / `v0.3.0-rc1` / 空文字'
         mock: なし
         expected: '`ValueError`（`match` に `v{メジャー}`）'
@@ -139,7 +139,7 @@ functions:
         expected: '`None`'
       - name: test_read_workspace_version_when_invalid
         case: 異常
-        summary: バージョンの形式でなければ送信する
+        summary: バージョンの形式でなければ例外を送出する
         condition: 1 行目が `0.3` のバージョンのファイル
         mock: なし
         expected: '`SchemaMismatchError`（`lines` が `mindstella-version.ini: ` で始まる 1 行）'
@@ -218,7 +218,7 @@ functions:
         expected: '`mindstella-version.ini` の中身が `v0.3.0\n3\n`'
       - name: test_write_workspace_version_when_write_fails
         case: 異常
-        summary: 置き換えられなければ送信する
+        summary: 置き換えられなければ例外を送出する
         condition: '`os.replace` を `OSError` を送出する関数に差し替える'
         mock: '`os.replace`（`versions` モジュールの参照を monkeypatch）'
         expected: '`WriteFailedError`。`mindstella-version.ini` と `.tmp` のファイルが無い'

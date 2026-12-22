@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T22:23:57.886955+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 更新ドキュメントのページにある、意味が変わった記述の修正
+    updated_by: planner
+    updated_at: '2026-12-22T22:27:36.605308+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 動作を変更せず、追加するテストが無いため対象外。tests/unit のコメントの修正と全件の実行は、実装で対応する
