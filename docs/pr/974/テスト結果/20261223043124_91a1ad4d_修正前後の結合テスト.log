@@ -1,0 +1,2218 @@
+# 追加した結合テストの、修正前と修正後の画面のビルドでの実行
+テストコードは同じで、画面のビルド（preview/spa・preview/export）のみを origin/develop（修正前）と作業ブランチ（修正後）で変えた。並列数は指定していない（PYTEST_XDIST_WORKER=gw20）。
+1 の実行の後に、test_open_latest_when_libraries_late のフォントと mdmark の再開の順を固定した。2 は、固定した後の実行。
+
+## 1. 修正後（8 件）
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-972
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 254 items / 246 deselected / 8 selected
+
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium] PASSED [ 12%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium] PASSED [ 25%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium] PASSED [ 37%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium] PASSED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] PASSED [ 62%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium] PASSED [ 75%]
+tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium] PASSED [ 87%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] PASSED [100%]
+
+============================== slowest durations ===============================
+4.92s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+3.62s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+2.40s call     tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+1.94s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+1.77s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+1.69s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+1.07s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.86s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.82s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.80s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.57s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.39s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.08s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.05s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+0.04s setup    tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.04s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+0.04s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.03s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.02s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+====================== 8 passed, 246 deselected in 21.43s ======================
+
+## 1. 修正前（8 件）1 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/pr974/old
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 254 items / 246 deselected / 8 selected
+
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium] FAILED [ 12%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium] FAILED [ 25%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium] FAILED [ 37%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium] FAILED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] FAILED [ 62%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium] PASSED [ 75%]
+tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium] FAILED [ 87%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_body_too_large_when_diff_library_late[chromium] _____________
+
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-9b2a93/?tab=decisions&view=table&id=D-1&diff=pending'>
+write_history_preview = <function write_history_preview.<locals>._write at 0x70cd0fc0d170>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x70cd10140440>>
+
+    def test_body_too_large_when_diff_library_late(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
+        """差分のライブラリを読み込む間は大きな書き換えの本文を描かずに操作に応え、読み込みを終えると計算しきれない旨と今の本文を出す（正常系）。"""
+        # 準備
+        url, _ = _large_rewrite(write_history_preview, call_tool)
+        held = hold_library(page, DIFF_URL)
+        # 実行
+        panel = _diff(page, url, "pending")
+        held.wait_requested()
+        wait_mdmark_drawn(page)
+        _header_tab(panel, "関連").click()
+        # 検証（読み込みの途中）
+        expect(_header_tab(panel, "関連")).to_have_attribute("aria-pressed", "true")
+        _header_tab(panel, "本文").click()
+        expect(panel.locator("[data-body-view]")).to_have_count(1)
+>       expect(panel.locator("[data-body-view] .md")).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 1 
+E       Call log:
+E         - Expect "to_have_count" get_by_role("complementary", name="詳細").locator("[data-body-view] .md") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").locator("[data-body-view] .md")
+E           14 × locator resolved to 1 element
+E              - unexpected value "1"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:996: AssertionError
+_______________ test_library_note_visible_when_loading[chromium] _______________
+
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-50aab6/?tab=decisions&view=table&id=D-1&diff=V-2'>
+write_history_preview = <function write_history_preview.<locals>._write at 0x70cd0fd3e980>
+
+    def test_library_note_visible_when_loading(page: Page, write_history_preview: WriteReviewPreview) -> None:
+        """jsdiff を読み込む間は、差分のライブラリを読み込めない旨を出さない（正常系）。"""
+        # 準備
+        url, _ = write_history_preview()
+        held = hold_library(page, DIFF_URL)
+        # 実行
+        panel = _diff(page, url, "V-2")
+        held.wait_requested()
+        wait_mdmark_drawn(page)
+        # 検証
+>       expect(panel.get_by_text("読み込めなかったライブラリ: jsdiff")).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 1 
+E       Call log:
+E         - Expect "to_have_count" get_by_role("complementary", name="詳細").get_by_text("読み込めなかったライブラリ: jsdiff") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_text("読み込めなかったライブラリ: jsdiff")
+E           14 × locator resolved to 1 element
+E              - unexpected value "1"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1036: AssertionError
+_______________ test_body_when_diagram_library_loading[chromium] _______________
+
+write_preview = <function write_preview.<locals>._write at 0x70cd0fdfc930>
+make_item = <function make_item.<locals>._make at 0x70cd0fdfcf60>
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-61ce02/?tab=docs&id=A-1'>
+
+    def test_body_when_diagram_library_loading(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """図のライブラリを読み込む間は、図の位置に読み込めない旨も原文も出さない（正常系）。"""
+        # 準備・実行
+        panel, _ = _diagram_held(page, write_preview, make_item)
+        # 検証
+        expect(panel.locator(".md div.mermaid")).to_have_count(1)
+>       expect(panel.locator(".md div.mermaid")).to_be_empty()
+E       AssertionError: Locator expected to be empty
+E       Actual value: notEmpty 
+E       Call log:
+E         - Expect "to_be_empty" get_by_role("complementary", name="詳細").locator(".md div.mermaid") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").locator(".md div.mermaid")
+E           14 × locator resolved to <div class="mermaid" data-source="flowchart LR↵  A --> B">…</div>
+E              - unexpected value "notEmpty"
+E       
+E       Aria snapshot:
+E       - alert: "図を表示できません。読み込めなかったライブラリ: mermaid通信を確認して、ページを再読み込みしてください。"
+E       - text: flowchart LR A --> B
+
+tests/integration/preview/test_spa_detail_panel_screen.py:2562: AssertionError
+________________ test_body_when_diagram_library_late[chromium] _________________
+
+write_preview = <function write_preview.<locals>._write at 0x70cd0fdfdbc0>
+make_item = <function make_item.<locals>._make at 0x70cd0fdff480>
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-b669f5/?tab=docs&id=A-1'>
+
+    def test_body_when_diagram_library_late(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """図のライブラリを読み込む間に開いた目次とツールチップは、図が描かれた後も開いたままにする（正常系）。"""
+        # 準備
+        panel, held = _diagram_held(page, write_preview, make_item)
+        panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示").click()
+        link = panel.get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+        expect(link).to_be_visible()
+        # 目次が本文に重なる幅のため、カーソルではなくフォーカスで開く
+        panel.locator(".md a.term").focus()
+        tip = page.locator("[popover]:popover-open")
+        expect(tip).to_contain_text("記録を置く場所")
+        # 実行
+        held.release()
+        # 検証
+        expect(panel.locator(".md div.mermaid svg")).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+        wait_tip_kept(page)
+>       expect(link).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_role("complementary", name="詳細").get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "ローカルルール（CLAUDE.md）"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 0":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 1":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "図の資料をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "図の資料" [level=2]:
+E           - button "図の資料"
+E         - text: A-1 確認中 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1 図の資料
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "図の資料をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - button "次の項目へ進む" [disabled]: →
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 確認中
+E           - heading "図の資料" [level=2]
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - heading "目的を開閉 目的 見出し「目的」へのリンク" [level=4]:
+E             - button "目的を開閉" [expanded]
+E             - text: 目的
+E             - link "見出し「目的」へのリンク":
+E               - /url: "#h=%E7%9B%AE%E7%9A%84"
+E           - paragraph:
+E             - link "ワークスペース":
+E               - /url: "#id=G-1"
+E             - text: の説明
+E           - heading "保存先を開閉 保存先 見出し「保存先」へのリンク" [level=5]:
+E             - button "保存先を開閉" [expanded]
+E             - text: 保存先
+E             - link "見出し「保存先」へのリンク":
+E               - /url: "#h=%E4%BF%9D%E5%AD%98%E5%85%88"
+E           - paragraph: 本文
+E           - figure:
+E             - button "図を拡大表示"
+E             - button "Raw"
+E             - button "原文をコピー"
+E             - document:
+E               - paragraph: A
+E               - paragraph: B
+E           - complementary:
+E             - button "目次を表示"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:2583: AssertionError
+___________ test_open_latest_when_libraries_late[chromium-not_kept] ____________
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-b6699f/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x70cd0fd5f7f0>
+make_item = <function make_item.<locals>._make at 0x70cd0fd5fa00>
+make_post = <function make_post.<locals>._make at 0x70cd0fd5fc10>
+make_thread = <function make_thread.<locals>._make at 0x70cd0fd5fe20>
+kept = False
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:515: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x70cd0f8a9550>
+cb = <function Channel.send.<locals>.<lambda> at 0x70cd0cc4c460>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+______________ test_post_tip_when_diagram_library_late[chromium] _______________
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-c2cc38/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x70cd0fd39640>
+make_item = <function make_item.<locals>._make at 0x70cd0fd381a0>
+make_post = <function make_post.<locals>._make at 0x70cd0fd3b740>
+make_thread = <function make_thread.<locals>._make at 0x70cd0fd397a0>
+
+    def test_post_tip_when_diagram_library_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+    ) -> None:
+        """図のライブラリを読み込む間に開いた書き込みのツールチップは、図が描かれた後も開いたままにし、並びの位置も動かさない（正常系）。"""
+        # 準備
+        latest, held = _diagram_thread(page, write_review_preview, make_item, make_post, make_thread)
+        assert_at_latest(page, latest)
+        rows = latest.locator("xpath=ancestor::ol")
+        latest.get_by_role("button", name=re.compile("D-1")).first.hover()
+        assert_tip(page, "保存先の決め方")
+        before = rows.evaluate("(list) => list.scrollTop")
+        # 実行
+        held.release()
+        # 検証
+        expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
+        wait_tip_kept(page)
+>       assert_tip(page, "保存先の決め方")
+
+tests/integration/preview/test_spa_thread_screen.py:567: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-c2cc38/?tab=decisions&panel=comments&thread=TH-1'>
+title = '保存先の決め方'
+
+    def assert_tip(page: Page, title: str = TARGET_TITLE) -> None:
+        """ID の項目・スレッドのタイトルを持つツールチップが出ている。"""
+        tip = page.locator(".term-tip")
+>       expect(tip).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator(".term-tip") with timeout 5000ms
+E         - waiting for locator(".term-tip")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "ローカルルール（CLAUDE.md）"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）" [expanded]: "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 0":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 0":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "検討事項" [level=1]
+E         - group "表示形式":
+E           - button "ボード" [pressed]
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番" [pressed]
+E           - button "作成日時"
+E           - button "更新日時"
+E         - button "検討事項の項目を追加"
+E         - text: "状態: 要見直し"
+E         - 'button "状態: 要見直し の条件を解除"'
+E         - text: "状態: 未決定"
+E         - 'button "状態: 未決定 の条件を解除"'
+E         - text: "状態: 保留"
+E         - 'button "状態: 保留 の条件を解除"'
+E         - text: "状態: 未整理"
+E         - 'button "状態: 未整理 の条件を解除"'
+E         - button "すべて解除"
+E         - group "ボード":
+E           - paragraph: 要見直し 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 未決定 1
+E           - list "未決定":
+E             - listitem:
+E               - button "保存先の決め方をお気に入りに登録"
+E               - text: 保存先の決め方 D-1 作成
+E               - time: 10/01 09:00
+E               - text: 更新
+E               - time: 10/01 09:00
+E           - paragraph: 保留 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 未整理 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 決定済み 0
+E           - paragraph: 状態の条件で外しています。
+E           - paragraph: 対象外 0
+E           - paragraph: 状態の条件で外しています。
+E           - paragraph: 取り下げ 0
+E           - paragraph: 状態の条件で外しています。
+E       - dialog "コメント":
+E         - heading "コメント" [level=2]
+E         - button "レビュー中の書き込みを確かめる（0 件）": レビュー中 0
+E         - button "ピン止めする（外側を押しても閉じない）"
+E         - button "コメントの一覧を閉じる"
+E         - button "一覧へ戻る"
+E         - button "保持"
+E         - button "クローズにする"
+E         - heading "オープン 長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。 タイトルの続きを表示" [level=2]:
+E           - text: オープン 長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。
+E           - button "タイトルの続きを表示": 続きを表示
+E         - button "D-1 保存先の決め方"
+E         - list:
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/01 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-1 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/02 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-2 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/03 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-3 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/04 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-4 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/05 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-5 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/06 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-6 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/07 09:00
+E               - paragraph:
+E                 - button "D-1"
+E                 - text: を確認する
+E               - figure:
+E                 - button "図を拡大表示"
+E                 - button "Raw"
+E                 - button "原文をコピー"
+E                 - document:
+E                   - paragraph: A
+E                   - paragraph: B
+E                   - paragraph: C
+E                   - paragraph: D
+E         - text: 返信
+E         - textbox "返信"
+E         - button "音声で入力"
+E         - button "レビューに追加" [disabled]
+E         - separator "コメントの一覧の幅"
+
+tests/integration/preview/preview_record_id_helpers.py:19: AssertionError
+============================== slowest durations ===============================
+35.66s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+31.05s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+9.30s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+7.05s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+6.60s call     tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+6.00s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+1.43s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+1.35s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+1.10s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+1.09s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.58s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.38s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.05s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.05s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+0.04s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.04s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.03s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+0.02s setup    tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.02s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.02s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+=========== 6 failed, 2 passed, 246 deselected in 102.62s (0:01:42) ============
+
+## 1. 修正前（8 件）2 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/pr974/old
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 254 items / 246 deselected / 8 selected
+
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium] FAILED [ 12%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium] FAILED [ 25%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium] FAILED [ 37%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium] FAILED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] FAILED [ 62%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium] PASSED [ 75%]
+tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium] FAILED [ 87%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_body_too_large_when_diff_library_late[chromium] _____________
+
+page = <Page url='http://127.0.0.1:30000/w/mindstella-workspace-4077e3/?tab=decisions&view=table&id=D-1&diff=pending'>
+write_history_preview = <function write_history_preview.<locals>._write at 0x771c49b06c40>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x771c4c14b620>>
+
+    def test_body_too_large_when_diff_library_late(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
+        """差分のライブラリを読み込む間は大きな書き換えの本文を描かずに操作に応え、読み込みを終えると計算しきれない旨と今の本文を出す（正常系）。"""
+        # 準備
+        url, _ = _large_rewrite(write_history_preview, call_tool)
+        held = hold_library(page, DIFF_URL)
+        # 実行
+        panel = _diff(page, url, "pending")
+        held.wait_requested()
+        wait_mdmark_drawn(page)
+        _header_tab(panel, "関連").click()
+        # 検証（読み込みの途中）
+        expect(_header_tab(panel, "関連")).to_have_attribute("aria-pressed", "true")
+        _header_tab(panel, "本文").click()
+        expect(panel.locator("[data-body-view]")).to_have_count(1)
+>       expect(panel.locator("[data-body-view] .md")).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 1 
+E       Call log:
+E         - Expect "to_have_count" get_by_role("complementary", name="詳細").locator("[data-body-view] .md") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").locator("[data-body-view] .md")
+E           14 × locator resolved to 1 element
+E              - unexpected value "1"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:996: AssertionError
+_______________ test_library_note_visible_when_loading[chromium] _______________
+
+page = <Page url='http://127.0.0.1:30000/w/mindstella-workspace-b0baa4/?tab=decisions&view=table&id=D-1&diff=V-2'>
+write_history_preview = <function write_history_preview.<locals>._write at 0x771c49b96770>
+
+    def test_library_note_visible_when_loading(page: Page, write_history_preview: WriteReviewPreview) -> None:
+        """jsdiff を読み込む間は、差分のライブラリを読み込めない旨を出さない（正常系）。"""
+        # 準備
+        url, _ = write_history_preview()
+        held = hold_library(page, DIFF_URL)
+        # 実行
+        panel = _diff(page, url, "V-2")
+        held.wait_requested()
+        wait_mdmark_drawn(page)
+        # 検証
+>       expect(panel.get_by_text("読み込めなかったライブラリ: jsdiff")).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 1 
+E       Call log:
+E         - Expect "to_have_count" get_by_role("complementary", name="詳細").get_by_text("読み込めなかったライブラリ: jsdiff") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_text("読み込めなかったライブラリ: jsdiff")
+E           14 × locator resolved to 1 element
+E              - unexpected value "1"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1036: AssertionError
+_______________ test_body_when_diagram_library_loading[chromium] _______________
+
+write_preview = <function write_preview.<locals>._write at 0x771c4c07db10>
+make_item = <function make_item.<locals>._make at 0x771c4c07e140>
+page = <Page url='http://127.0.0.1:30000/w/mindstella-workspace-ec7318/?tab=docs&id=A-1'>
+
+    def test_body_when_diagram_library_loading(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """図のライブラリを読み込む間は、図の位置に読み込めない旨も原文も出さない（正常系）。"""
+        # 準備・実行
+        panel, _ = _diagram_held(page, write_preview, make_item)
+        # 検証
+        expect(panel.locator(".md div.mermaid")).to_have_count(1)
+>       expect(panel.locator(".md div.mermaid")).to_be_empty()
+E       AssertionError: Locator expected to be empty
+E       Actual value: notEmpty 
+E       Call log:
+E         - Expect "to_be_empty" get_by_role("complementary", name="詳細").locator(".md div.mermaid") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").locator(".md div.mermaid")
+E           14 × locator resolved to <div class="mermaid" data-source="flowchart LR↵  A --> B">…</div>
+E              - unexpected value "notEmpty"
+E       
+E       Aria snapshot:
+E       - alert: "図を表示できません。読み込めなかったライブラリ: mermaid通信を確認して、ページを再読み込みしてください。"
+E       - text: flowchart LR A --> B
+
+tests/integration/preview/test_spa_detail_panel_screen.py:2562: AssertionError
+________________ test_body_when_diagram_library_late[chromium] _________________
+
+write_preview = <function write_preview.<locals>._write at 0x771c4c098e00>
+make_item = <function make_item.<locals>._make at 0x771c4c098eb0>
+page = <Page url='http://127.0.0.1:30000/w/mindstella-workspace-ae60a4/?tab=docs&id=A-1'>
+
+    def test_body_when_diagram_library_late(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """図のライブラリを読み込む間に開いた目次とツールチップは、図が描かれた後も開いたままにする（正常系）。"""
+        # 準備
+        panel, held = _diagram_held(page, write_preview, make_item)
+        panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示").click()
+        link = panel.get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+        expect(link).to_be_visible()
+        # 目次が本文に重なる幅のため、カーソルではなくフォーカスで開く
+        panel.locator(".md a.term").focus()
+        tip = page.locator("[popover]:popover-open")
+        expect(tip).to_contain_text("記録を置く場所")
+        # 実行
+        held.release()
+        # 検証
+        expect(panel.locator(".md div.mermaid svg")).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+        wait_tip_kept(page)
+>       expect(link).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_role("complementary", name="詳細").get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "ローカルルール（CLAUDE.md）"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 0":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 1":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "図の資料をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "図の資料" [level=2]:
+E           - button "図の資料"
+E         - text: A-1 確認中 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1 図の資料
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "図の資料をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - button "次の項目へ進む" [disabled]: →
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 確認中
+E           - heading "図の資料" [level=2]
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - heading "目的を開閉 目的 見出し「目的」へのリンク" [level=4]:
+E             - button "目的を開閉" [expanded]
+E             - text: 目的
+E             - link "見出し「目的」へのリンク":
+E               - /url: "#h=%E7%9B%AE%E7%9A%84"
+E           - paragraph:
+E             - link "ワークスペース":
+E               - /url: "#id=G-1"
+E             - text: の説明
+E           - heading "保存先を開閉 保存先 見出し「保存先」へのリンク" [level=5]:
+E             - button "保存先を開閉" [expanded]
+E             - text: 保存先
+E             - link "見出し「保存先」へのリンク":
+E               - /url: "#h=%E4%BF%9D%E5%AD%98%E5%85%88"
+E           - paragraph: 本文
+E           - figure:
+E             - button "図を拡大表示"
+E             - button "Raw"
+E             - button "原文をコピー"
+E             - document:
+E               - paragraph: A
+E               - paragraph: B
+E           - complementary:
+E             - button "目次を表示"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:2583: AssertionError
+___________ test_open_latest_when_libraries_late[chromium-not_kept] ____________
+
+page = <Page url='http://127.0.0.1:30001/w/mindstella-workspace-1c1212/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x771c4c09ada0>
+make_item = <function make_item.<locals>._make at 0x771c4c09ab90>
+make_post = <function make_post.<locals>._make at 0x771c4928c1a0>
+make_thread = <function make_thread.<locals>._make at 0x771c4928c3b0>
+kept = False
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:515: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x771c4c148830>
+cb = <function Channel.send.<locals>.<lambda> at 0x771c48c731c0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+______________ test_post_tip_when_diagram_library_late[chromium] _______________
+
+page = <Page url='http://127.0.0.1:30001/w/mindstella-workspace-0827e9/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x771c48d71220>
+make_item = <function make_item.<locals>._make at 0x771c48d71430>
+make_post = <function make_post.<locals>._make at 0x771c48d71640>
+make_thread = <function make_thread.<locals>._make at 0x771c48d71850>
+
+    def test_post_tip_when_diagram_library_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+    ) -> None:
+        """図のライブラリを読み込む間に開いた書き込みのツールチップは、図が描かれた後も開いたままにし、並びの位置も動かさない（正常系）。"""
+        # 準備
+        latest, held = _diagram_thread(page, write_review_preview, make_item, make_post, make_thread)
+        assert_at_latest(page, latest)
+        rows = latest.locator("xpath=ancestor::ol")
+        latest.get_by_role("button", name=re.compile("D-1")).first.hover()
+        assert_tip(page, "保存先の決め方")
+        before = rows.evaluate("(list) => list.scrollTop")
+        # 実行
+        held.release()
+        # 検証
+        expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
+        wait_tip_kept(page)
+>       assert_tip(page, "保存先の決め方")
+
+tests/integration/preview/test_spa_thread_screen.py:567: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:30001/w/mindstella-workspace-0827e9/?tab=decisions&panel=comments&thread=TH-1'>
+title = '保存先の決め方'
+
+    def assert_tip(page: Page, title: str = TARGET_TITLE) -> None:
+        """ID の項目・スレッドのタイトルを持つツールチップが出ている。"""
+        tip = page.locator(".term-tip")
+>       expect(tip).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator(".term-tip") with timeout 5000ms
+E         - waiting for locator(".term-tip")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "ローカルルール（CLAUDE.md）"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）" [expanded]: "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 0":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 0":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "検討事項" [level=1]
+E         - group "表示形式":
+E           - button "ボード" [pressed]
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番" [pressed]
+E           - button "作成日時"
+E           - button "更新日時"
+E         - button "検討事項の項目を追加"
+E         - text: "状態: 要見直し"
+E         - 'button "状態: 要見直し の条件を解除"'
+E         - text: "状態: 未決定"
+E         - 'button "状態: 未決定 の条件を解除"'
+E         - text: "状態: 保留"
+E         - 'button "状態: 保留 の条件を解除"'
+E         - text: "状態: 未整理"
+E         - 'button "状態: 未整理 の条件を解除"'
+E         - button "すべて解除"
+E         - group "ボード":
+E           - paragraph: 要見直し 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 未決定 1
+E           - list "未決定":
+E             - listitem:
+E               - button "保存先の決め方をお気に入りに登録"
+E               - text: 保存先の決め方 D-1 作成
+E               - time: 10/01 09:00
+E               - text: 更新
+E               - time: 10/01 09:00
+E           - paragraph: 保留 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 未整理 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 決定済み 0
+E           - paragraph: 状態の条件で外しています。
+E           - paragraph: 対象外 0
+E           - paragraph: 状態の条件で外しています。
+E           - paragraph: 取り下げ 0
+E           - paragraph: 状態の条件で外しています。
+E       - dialog "コメント":
+E         - heading "コメント" [level=2]
+E         - button "レビュー中の書き込みを確かめる（0 件）": レビュー中 0
+E         - button "ピン止めする（外側を押しても閉じない）"
+E         - button "コメントの一覧を閉じる"
+E         - button "一覧へ戻る"
+E         - button "保持"
+E         - button "クローズにする"
+E         - heading "オープン 長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。 タイトルの続きを表示" [level=2]:
+E           - text: オープン 長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。
+E           - button "タイトルの続きを表示": 続きを表示
+E         - button "D-1 保存先の決め方"
+E         - list:
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/01 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-1 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/02 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-2 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/03 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-3 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/04 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-4 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/05 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-5 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/06 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-6 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/07 09:00
+E               - paragraph:
+E                 - button "D-1"
+E                 - text: を確認する
+E               - figure:
+E                 - button "図を拡大表示"
+E                 - button "Raw"
+E                 - button "原文をコピー"
+E                 - document:
+E                   - paragraph: A
+E                   - paragraph: B
+E                   - paragraph: C
+E                   - paragraph: D
+E         - text: 返信
+E         - textbox "返信"
+E         - button "音声で入力"
+E         - button "レビューに追加" [disabled]
+E         - separator "コメントの一覧の幅"
+
+tests/integration/preview/preview_record_id_helpers.py:19: AssertionError
+============================== slowest durations ===============================
+31.60s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+31.48s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+9.14s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+7.32s call     tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+7.16s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+6.12s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+1.88s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+1.83s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+1.25s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.79s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.77s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.45s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.08s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.05s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+0.05s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.03s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+0.03s setup    tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.03s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.02s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.01s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+=========== 6 failed, 2 passed, 246 deselected in 100.72s (0:01:40) ============
+
+## 1. 修正前（8 件）3 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/pr974/old
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 254 items / 246 deselected / 8 selected
+
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium] FAILED [ 12%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium] FAILED [ 25%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium] FAILED [ 37%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium] FAILED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] PASSED [ 62%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium] PASSED [ 75%]
+tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium] FAILED [ 87%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_body_too_large_when_diff_library_late[chromium] _____________
+
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-389e03/?tab=decisions&view=table&id=D-1&diff=pending'>
+write_history_preview = <function write_history_preview.<locals>._write at 0x7d6c06f0acf0>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x7d6c0d64b620>>
+
+    def test_body_too_large_when_diff_library_late(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
+        """差分のライブラリを読み込む間は大きな書き換えの本文を描かずに操作に応え、読み込みを終えると計算しきれない旨と今の本文を出す（正常系）。"""
+        # 準備
+        url, _ = _large_rewrite(write_history_preview, call_tool)
+        held = hold_library(page, DIFF_URL)
+        # 実行
+        panel = _diff(page, url, "pending")
+        held.wait_requested()
+        wait_mdmark_drawn(page)
+        _header_tab(panel, "関連").click()
+        # 検証（読み込みの途中）
+        expect(_header_tab(panel, "関連")).to_have_attribute("aria-pressed", "true")
+        _header_tab(panel, "本文").click()
+        expect(panel.locator("[data-body-view]")).to_have_count(1)
+>       expect(panel.locator("[data-body-view] .md")).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 1 
+E       Call log:
+E         - Expect "to_have_count" get_by_role("complementary", name="詳細").locator("[data-body-view] .md") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").locator("[data-body-view] .md")
+E           14 × locator resolved to 1 element
+E              - unexpected value "1"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:996: AssertionError
+_______________ test_library_note_visible_when_loading[chromium] _______________
+
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-94d5d1/?tab=decisions&view=table&id=D-1&diff=V-2'>
+write_history_preview = <function write_history_preview.<locals>._write at 0x7d6c06f6f270>
+
+    def test_library_note_visible_when_loading(page: Page, write_history_preview: WriteReviewPreview) -> None:
+        """jsdiff を読み込む間は、差分のライブラリを読み込めない旨を出さない（正常系）。"""
+        # 準備
+        url, _ = write_history_preview()
+        held = hold_library(page, DIFF_URL)
+        # 実行
+        panel = _diff(page, url, "V-2")
+        held.wait_requested()
+        wait_mdmark_drawn(page)
+        # 検証
+>       expect(panel.get_by_text("読み込めなかったライブラリ: jsdiff")).to_have_count(0)
+E       AssertionError: Locator expected to have count '0'
+E       Actual value: 1 
+E       Call log:
+E         - Expect "to_have_count" get_by_role("complementary", name="詳細").get_by_text("読み込めなかったライブラリ: jsdiff") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_text("読み込めなかったライブラリ: jsdiff")
+E           14 × locator resolved to 1 element
+E              - unexpected value "1"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1036: AssertionError
+_______________ test_body_when_diagram_library_loading[chromium] _______________
+
+write_preview = <function write_preview.<locals>._write at 0x7d6c0d57da60>
+make_item = <function make_item.<locals>._make at 0x7d6c0d57de80>
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-87c364/?tab=docs&id=A-1'>
+
+    def test_body_when_diagram_library_loading(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """図のライブラリを読み込む間は、図の位置に読み込めない旨も原文も出さない（正常系）。"""
+        # 準備・実行
+        panel, _ = _diagram_held(page, write_preview, make_item)
+        # 検証
+        expect(panel.locator(".md div.mermaid")).to_have_count(1)
+>       expect(panel.locator(".md div.mermaid")).to_be_empty()
+E       AssertionError: Locator expected to be empty
+E       Actual value: notEmpty 
+E       Call log:
+E         - Expect "to_be_empty" get_by_role("complementary", name="詳細").locator(".md div.mermaid") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").locator(".md div.mermaid")
+E           14 × locator resolved to <div class="mermaid" data-source="flowchart LR↵  A --> B">…</div>
+E              - unexpected value "notEmpty"
+E       
+E       Aria snapshot:
+E       - alert: "図を表示できません。読み込めなかったライブラリ: mermaid通信を確認して、ページを再読み込みしてください。"
+E       - text: flowchart LR A --> B
+
+tests/integration/preview/test_spa_detail_panel_screen.py:2562: AssertionError
+________________ test_body_when_diagram_library_late[chromium] _________________
+
+write_preview = <function write_preview.<locals>._write at 0x7d6c0d598eb0>
+make_item = <function make_item.<locals>._make at 0x7d6c0d598f60>
+page = <Page url='http://127.0.0.1:30002/w/mindstella-workspace-464127/?tab=docs&id=A-1'>
+
+    def test_body_when_diagram_library_late(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """図のライブラリを読み込む間に開いた目次とツールチップは、図が描かれた後も開いたままにする（正常系）。"""
+        # 準備
+        panel, held = _diagram_held(page, write_preview, make_item)
+        panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示").click()
+        link = panel.get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+        expect(link).to_be_visible()
+        # 目次が本文に重なる幅のため、カーソルではなくフォーカスで開く
+        panel.locator(".md a.term").focus()
+        tip = page.locator("[popover]:popover-open")
+        expect(tip).to_contain_text("記録を置く場所")
+        # 実行
+        held.release()
+        # 検証
+        expect(panel.locator(".md div.mermaid svg")).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+        wait_tip_kept(page)
+>       expect(link).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_role("complementary", name="詳細").get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "ローカルルール（CLAUDE.md）"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）": "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 0":
+E           - /url: "?tab=decisions"
+E         - link "資料 1":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 1":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "資料" [level=1]
+E         - group "表示形式":
+E           - button "カード" [pressed]
+E           - button "ボード"
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番"
+E           - button "作成日時"
+E           - button "更新日時" [pressed]
+E         - button "資料の項目を追加"
+E         - button "図の資料をお気に入りに登録"
+E         - text: 図 MD
+E         - heading "図の資料" [level=2]:
+E           - button "図の資料"
+E         - text: A-1 確認中 作成
+E         - time: 10/01 09:00
+E         - text: 更新
+E         - time: 10/01 09:00
+E       - complementary "詳細":
+E         - separator "詳細パネルの幅"
+E         - text: A-1 図の資料
+E         - group "詳細の表示":
+E           - button "本文" [pressed]
+E           - button "関連"
+E           - button "コメント"
+E         - button "一覧で場所を表示する"
+E         - button "図の資料をお気に入りに登録"
+E         - button "編集する"
+E         - button "エクスポート"
+E         - button "パスをコピー"
+E         - status
+E         - button "前の項目へ戻る" [disabled]: ←
+E         - button "次の項目へ進む" [disabled]: →
+E         - button "全画面表示"
+E         - button "詳細を閉じる"
+E         - region "詳細の本文":
+E           - text: 確認中
+E           - heading "図の資料" [level=2]
+E           - term: 種類
+E           - definition: 図
+E           - term: 更新日
+E           - definition: 2026-10-01T00:00:00+00:00
+E           - heading "本文" [level=3]
+E           - heading "目的を開閉 目的 見出し「目的」へのリンク" [level=4]:
+E             - button "目的を開閉" [expanded]
+E             - text: 目的
+E             - link "見出し「目的」へのリンク":
+E               - /url: "#h=%E7%9B%AE%E7%9A%84"
+E           - paragraph:
+E             - link "ワークスペース":
+E               - /url: "#id=G-1"
+E             - text: の説明
+E           - heading "保存先を開閉 保存先 見出し「保存先」へのリンク" [level=5]:
+E             - button "保存先を開閉" [expanded]
+E             - text: 保存先
+E             - link "見出し「保存先」へのリンク":
+E               - /url: "#h=%E4%BF%9D%E5%AD%98%E5%85%88"
+E           - paragraph: 本文
+E           - figure:
+E             - button "図を拡大表示"
+E             - button "Raw"
+E             - button "原文をコピー"
+E             - document:
+E               - paragraph: A
+E               - paragraph: B
+E           - complementary:
+E             - button "目次を表示"
+E         - text: A-1 へのコメント
+E         - button "コメントの入力を閉じる" [expanded]
+E         - textbox "A-1 へのコメント"
+E         - button "音声で入力"
+E         - button "レビューに追加"
+
+tests/integration/preview/test_spa_detail_panel_screen.py:2583: AssertionError
+______________ test_post_tip_when_diagram_library_late[chromium] _______________
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-5bc279/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x7d6c0d59aae0>
+make_item = <function make_item.<locals>._make at 0x7d6c0d5980f0>
+make_post = <function make_post.<locals>._make at 0x7d6c0ca47950>
+make_thread = <function make_thread.<locals>._make at 0x7d6c0604cb40>
+
+    def test_post_tip_when_diagram_library_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+    ) -> None:
+        """図のライブラリを読み込む間に開いた書き込みのツールチップは、図が描かれた後も開いたままにし、並びの位置も動かさない（正常系）。"""
+        # 準備
+        latest, held = _diagram_thread(page, write_review_preview, make_item, make_post, make_thread)
+        assert_at_latest(page, latest)
+        rows = latest.locator("xpath=ancestor::ol")
+        latest.get_by_role("button", name=re.compile("D-1")).first.hover()
+        assert_tip(page, "保存先の決め方")
+        before = rows.evaluate("(list) => list.scrollTop")
+        # 実行
+        held.release()
+        # 検証
+        expect(latest.locator("div.mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
+        wait_tip_kept(page)
+>       assert_tip(page, "保存先の決め方")
+
+tests/integration/preview/test_spa_thread_screen.py:567: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-5bc279/?tab=decisions&panel=comments&thread=TH-1'>
+title = '保存先の決め方'
+
+    def assert_tip(page: Page, title: str = TARGET_TITLE) -> None:
+        """ID の項目・スレッドのタイトルを持つツールチップが出ている。"""
+        tip = page.locator(".term-tip")
+>       expect(tip).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator(".term-tip") with timeout 5000ms
+E         - waiting for locator(".term-tip")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - text: mindstella 要件出しのスキル mindmap を設計する
+E         - button "最新の記録を読み込む"
+E         - button "すべての項目を検索": Ctrl+K
+E         - button "変更履歴"
+E         - button "ローカルルール（CLAUDE.md）"
+E         - button "表示の設定"
+E         - button "絞り込み"
+E         - button "コメント（レビュー中 0 件）" [expanded]: "0"
+E         - button "ダークに切り替え"
+E       - navigation "項目の種類":
+E         - link "概要":
+E           - /url: ./
+E         - link "検討事項 1":
+E           - /url: "?tab=decisions"
+E         - link "資料 0":
+E           - /url: "?tab=docs"
+E         - link "外部 0":
+E           - /url: "?tab=external"
+E         - link "タスク 0":
+E           - /url: "?tab=tasks"
+E         - link "調査 0":
+E           - /url: "?tab=research"
+E         - link "用語集 0":
+E           - /url: "?tab=terms"
+E         - link "メモ 0":
+E           - /url: "?tab=notes"
+E         - link "会話ログ 0":
+E           - /url: "?tab=logs"
+E       - main:
+E         - heading "検討事項" [level=1]
+E         - group "表示形式":
+E           - button "ボード" [pressed]
+E           - button "表"
+E         - group "並べ替え":
+E           - text: 並べ替え
+E           - button "連番" [pressed]
+E           - button "作成日時"
+E           - button "更新日時"
+E         - button "検討事項の項目を追加"
+E         - text: "状態: 要見直し"
+E         - 'button "状態: 要見直し の条件を解除"'
+E         - text: "状態: 未決定"
+E         - 'button "状態: 未決定 の条件を解除"'
+E         - text: "状態: 保留"
+E         - 'button "状態: 保留 の条件を解除"'
+E         - text: "状態: 未整理"
+E         - 'button "状態: 未整理 の条件を解除"'
+E         - button "すべて解除"
+E         - group "ボード":
+E           - paragraph: 要見直し 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 未決定 1
+E           - list "未決定":
+E             - listitem:
+E               - button "保存先の決め方をお気に入りに登録"
+E               - text: 保存先の決め方 D-1 作成
+E               - time: 10/01 09:00
+E               - text: 更新
+E               - time: 10/01 09:00
+E           - paragraph: 保留 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 未整理 0
+E           - paragraph: 検討事項はありません。
+E           - paragraph: 決定済み 0
+E           - paragraph: 状態の条件で外しています。
+E           - paragraph: 対象外 0
+E           - paragraph: 状態の条件で外しています。
+E           - paragraph: 取り下げ 0
+E           - paragraph: 状態の条件で外しています。
+E       - dialog "コメント":
+E         - heading "コメント" [level=2]
+E         - button "レビュー中の書き込みを確かめる（0 件）": レビュー中 0
+E         - button "ピン止めする（外側を押しても閉じない）"
+E         - button "コメントの一覧を閉じる"
+E         - button "一覧へ戻る"
+E         - button "保持"
+E         - button "クローズにする"
+E         - heading "オープン 長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。 タイトルの続きを表示" [level=2]:
+E           - text: オープン 長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。長いスレッドのタイトル。
+E           - button "タイトルの続きを表示": 続きを表示
+E         - button "D-1 保存先の決め方"
+E         - list:
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/01 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-1 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/02 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-2 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/03 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-3 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/04 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-4 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/05 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-5 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: AI
+E               - time: 11/06 09:00
+E               - paragraph: 1 行目 2 行目 3 行目 4 行目 5 行目 6 行目 7 行目 8 行目
+E               - button "TH-1-6 の書き込みの続きを表示": 続きを表示
+E           - listitem:
+E             - article:
+E               - text: あなた
+E               - time: 11/07 09:00
+E               - paragraph:
+E                 - button "D-1"
+E                 - text: を確認する
+E               - figure:
+E                 - button "図を拡大表示"
+E                 - button "Raw"
+E                 - button "原文をコピー"
+E                 - document:
+E                   - paragraph: A
+E                   - paragraph: B
+E                   - paragraph: C
+E                   - paragraph: D
+E         - text: 返信
+E         - textbox "返信"
+E         - button "音声で入力"
+E         - button "レビューに追加" [disabled]
+E         - separator "コメントの一覧の幅"
+
+tests/integration/preview/preview_record_id_helpers.py:19: AssertionError
+_____________ test_open_latest_when_libraries_late[chromium-kept] ______________
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-f4e013/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x7d6c05f35220>
+make_item = <function make_item.<locals>._make at 0x7d6c05f35430>
+make_post = <function make_post.<locals>._make at 0x7d6c05f35640>
+make_thread = <function make_thread.<locals>._make at 0x7d6c05f35850>
+kept = True
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:515: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7d6c0d648830>
+cb = <function Channel.send.<locals>.<lambda> at 0x7d6c061366c0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+---------------------------- Captured log teardown -----------------------------
+ERROR    asyncio:base_events.py:1875 Exception in callback Connection.dispatch.<locals>._done_callback() at /tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:542
+handle: <Handle Connection.dispatch.<locals>._done_callback() at /tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:542>
+Traceback (most recent call last):
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py", line 543, in _done_callback
+    exc = future.exception()
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_page.py", line 310, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_helper.py", line 484, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+ERROR    asyncio:base_events.py:1875 Exception in callback Connection.dispatch.<locals>._done_callback() at /tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:542
+handle: <Handle Connection.dispatch.<locals>._done_callback() at /tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:542>
+Traceback (most recent call last):
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py", line 543, in _done_callback
+    exc = future.exception()
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_page.py", line 310, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_helper.py", line 484, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+ERROR    asyncio:base_events.py:1875 Exception in callback Connection.dispatch.<locals>._done_callback() at /tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:542
+handle: <Handle Connection.dispatch.<locals>._done_callback() at /tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:542>
+Traceback (most recent call last):
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/asyncio/events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_connection.py", line 543, in _done_callback
+    exc = future.exception()
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_page.py", line 310, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pr974/venv/lib/python3.14/site-packages/playwright/_impl/_helper.py", line 484, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+============================== slowest durations ===============================
+31.23s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+28.22s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+8.95s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+8.48s call     tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+6.79s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+5.68s call     tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+2.13s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+1.35s call     tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+1.20s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+1.02s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.60s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.40s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.08s setup    tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.07s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+0.05s setup    tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+0.04s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.03s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_scrolled_before_diagram[chromium]
+0.03s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+0.02s setup    tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+0.02s teardown tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+0.02s teardown tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+0.01s teardown tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_too_large_when_diff_library_late[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_library_note_visible_when_loading[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_loading[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_body_when_diagram_library_late[chromium]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_post_tip_when_diagram_library_late[chromium]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+============ 6 failed, 2 passed, 246 deselected in 96.95s (0:01:36) ============
+
+## 2. 修正後（順を固定した 2 件）1 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-972
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 53 items / 51 deselected / 2 selected
+
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] PASSED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] PASSED [100%]
+
+======================= 2 passed, 51 deselected in 5.67s =======================
+
+## 2. 修正後（順を固定した 2 件）2 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-972
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 53 items / 51 deselected / 2 selected
+
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] PASSED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] PASSED [100%]
+
+======================= 2 passed, 51 deselected in 5.47s =======================
+
+## 2. 修正後（順を固定した 2 件）3 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-972
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 53 items / 51 deselected / 2 selected
+
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] PASSED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] PASSED [100%]
+
+======================= 2 passed, 51 deselected in 5.32s =======================
+
+## 2. 修正前（順を固定した 2 件）1 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/pr974/old
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 53 items / 51 deselected / 2 selected
+
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] FAILED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_open_latest_when_libraries_late[chromium-not_kept] ____________
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-81e9c1/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x7827c1c4c0f0>
+make_item = <function make_item.<locals>._make at 0x7827c1c4c300>
+make_post = <function make_post.<locals>._make at 0x7827c1c4c510>
+make_thread = <function make_thread.<locals>._make at 0x7827c1c4c720>
+kept = False
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+        page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7827c4112f90>
+cb = <function Channel.send.<locals>.<lambda> at 0x7827c1c4e820>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_____________ test_open_latest_when_libraries_late[chromium-kept] ______________
+
+page = <Page url='http://127.0.0.1:30003/w/mindstella-workspace-1917b9/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x7827c131eb90>
+make_item = <function make_item.<locals>._make at 0x7827c131e350>
+make_post = <function make_post.<locals>._make at 0x7827c131d2d0>
+make_thread = <function make_thread.<locals>._make at 0x7827c131cca0>
+kept = True
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+        page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7827c4112f90>
+cb = <function Channel.send.<locals>.<lambda> at 0x7827c12f1430>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+================= 2 failed, 51 deselected in 67.60s (0:01:07) ==================
+
+## 2. 修正前（順を固定した 2 件）2 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/pr974/old
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 53 items / 51 deselected / 2 selected
+
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] FAILED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_open_latest_when_libraries_late[chromium-not_kept] ____________
+
+page = <Page url='http://127.0.0.1:30000/w/mindstella-workspace-e92a54/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x79b68429ca90>
+make_item = <function make_item.<locals>._make at 0x79b68429cca0>
+make_post = <function make_post.<locals>._make at 0x79b68429ceb0>
+make_thread = <function make_thread.<locals>._make at 0x79b68429d0c0>
+kept = False
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+        page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x79b684f13380>
+cb = <function Channel.send.<locals>.<lambda> at 0x79b68419a140>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_____________ test_open_latest_when_libraries_late[chromium-kept] ______________
+
+page = <Page url='http://127.0.0.1:30000/w/mindstella-workspace-167ec8/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x79b684ff5bc0>
+make_item = <function make_item.<locals>._make at 0x79b684ff5850>
+make_post = <function make_post.<locals>._make at 0x79b684ff57a0>
+make_thread = <function make_thread.<locals>._make at 0x79b684ff5430>
+kept = True
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+        page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x79b684f13380>
+cb = <function Channel.send.<locals>.<lambda> at 0x79b684151b10>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+================= 2 failed, 51 deselected in 66.53s (0:01:06) ==================
+
+## 2. 修正前（順を固定した 2 件）3 回目
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/pr974/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/pr974/old
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 53 items / 51 deselected / 2 selected
+
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept] FAILED [ 50%]
+tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept] FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_open_latest_when_libraries_late[chromium-not_kept] ____________
+
+page = <Page url='http://127.0.0.1:30001/w/mindstella-workspace-8f852c/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x7233d59b8b40>
+make_item = <function make_item.<locals>._make at 0x7233d59b8d50>
+make_post = <function make_post.<locals>._make at 0x7233d59b8f60>
+make_thread = <function make_thread.<locals>._make at 0x7233d59b9170>
+kept = False
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+        page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7233d7e2b380>
+cb = <function Channel.send.<locals>.<lambda> at 0x7233d58af480>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+_____________ test_open_latest_when_libraries_late[chromium-kept] ______________
+
+page = <Page url='http://127.0.0.1:30001/w/mindstella-workspace-b0cc48/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x7233d7d0f110>
+make_item = <function make_item.<locals>._make at 0x7233d7d0eda0>
+make_post = <function make_post.<locals>._make at 0x7233d7d0ec40>
+make_thread = <function make_thread.<locals>._make at 0x7233d7d0e8d0>
+kept = True
+
+    @pytest.mark.parametrize("kept", [pytest.param(False, id="not_kept"), pytest.param(True, id="kept")])
+    def test_open_latest_when_libraries_late(
+        page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, *, kept: bool
+    ) -> None:
+        """フォントと mdmark が遅れて届いて書き込みの高さが変わっても、最新の書き込みに位置を合わせ、フォーカスを保つ（正常系）。"""
+        # 準備
+        thread = _long_thread(make_post, make_thread)
+        if kept:
+            thread["keep"] = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-11-08T00:00:00+00:00", "last_post": "TH-1-7"}
+        url, _ = write_review_preview(make_item("D-1"), threads=(thread,))
+        page.set_viewport_size({"width": 1280, "height": 700})
+        fonts = hold_library(page, FONT_URL)
+        mdmark = hold_library(page, MDMARK_URL)
+        open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+        latest = _panel(page).locator("article[data-post-id='TH-1-7']")
+        expect(latest).to_be_focused()
+        mdmark.wait_requested()
+        # 実行
+        fonts.release()
+        # フォントの後の位置の合わせ直しを終えてから、mdmark の本文で高さを変える
+        page.evaluate("() => document.fonts.ready.then(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
+        mdmark.release()
+        # 検証
+        expect(latest.locator("div[data-part=body] p")).not_to_have_count(0)
+>       assert_at_latest(page, latest)
+
+tests/integration/preview/test_spa_thread_screen.py:517: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/preview/test_spa_thread_screen.py:469: in assert_at_latest
+    page.wait_for_function(
+../venv/lib/python3.14/site-packages/playwright/sync_api/_generated.py:12809: in wait_for_function
+    self._sync(
+../venv/lib/python3.14/site-packages/playwright/_impl/_page.py:1153: in wait_for_function
+    return await self._main_frame.wait_for_function(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../venv/lib/python3.14/site-packages/playwright/_impl/_frame.py:941: in wait_for_function
+    await self._channel.send("waitForFunction", self._timeout, params)
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7233d7e2b380>
+cb = <function Channel.send.<locals>.<lambda> at 0x7233d7e60ca0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 30000ms exceeded.
+
+../venv/lib/python3.14/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-not_kept]
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest_when_libraries_late[chromium-kept]
+================= 2 failed, 51 deselected in 68.61s (0:01:08) ==================

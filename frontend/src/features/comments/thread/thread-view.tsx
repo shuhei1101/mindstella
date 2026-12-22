@@ -20,6 +20,7 @@ import { voiceEditingOf } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
+import { hasOpenTip } from "@/shared/core/term-tips";
 import { takeRequestedPost } from "@/shared/core/thread-ids";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { ThreadTitle } from "@/shared/components/thread-title";
@@ -151,36 +152,41 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
       const first = element.querySelector("article[data-post-id]") === article;
       element.scrollTop = first ? 0 : Math.min(article.offsetTop - element.offsetTop, element.scrollHeight - element.clientHeight);
     };
-    // 利用者が並びをスクロールする操作をしたか（した後は合わせ直さない）
-    let touched = false;
-    const touch = (): void => {
-      touched = true;
-    };
-    const touchEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-    for (const name of touchEvents) element.addEventListener(name, touch, { passive: true });
     let placed = false;
-    let cancelled = false;
-    let replaceFrame = 0;
+    // 監視を始めた後にカーソルを動かしたか
+    let pointerMoved = false;
+    const startedAt = performance.now();
+    const listening = new AbortController();
+    // フォント・本文・図の描画と折りたたみで書き込みの高さが変わったら、同じ位置へ合わせ直す（ResizeObserver を持たない環境では合わせ直さない）
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
+      if (!placed) return;
+      // カーソルを動かして開いたツールチップは、並びを動かすと閉じるため、合わせ直しを終える
+      if (pointerMoved && hasOpenTip(element)) observer?.disconnect();
+      else place();
+    }) : null;
+    // 合わせ直す間は、高さが変わったときのブラウザのスクロールの位置の調整を止める（調整は、上の通知より前に並びを動かす）
+    element.style.overflowAnchor = "none";
+    const stop = (): void => {
+      listening.abort();
+      observer?.disconnect();
+      element.style.overflowAnchor = "";
+    };
+    // 利用者が画面を操作した後は合わせ直さない。スレッドを開いた操作（監視を始める前のイベント）は数えない
+    const onOperate = (event: Event): void => {
+      if (event.timeStamp >= startedAt) stop();
+    };
+    for (const name of ["wheel", "touchstart", "pointerdown", "keydown"] as const) document.addEventListener(name, onOperate, { capture: true, passive: true, signal: listening.signal });
+    document.addEventListener("pointermove", () => { pointerMoved = true; }, { capture: true, passive: true, signal: listening.signal });
+    for (const row of element.children) observer?.observe(row);
     // 外枠が開いたときに見出しへ移すフォーカスの後に移す
     const frame = requestAnimationFrame(() => {
       place();
       placed = true;
       article.focus({ preventScroll: true });
     });
-    // フォントを読み終えると書き込みの高さが変わるため、最初に合わせた後で利用者がまだスクロールの操作をしていなければ合わせ直す（フォントの API を持たない環境では合わせ直さない）
-    if ("fonts" in document) {
-      void document.fonts.ready.then(() => {
-        if (cancelled) return;
-        replaceFrame = requestAnimationFrame(() => {
-          if (placed && !touched) place();
-        });
-      });
-    }
     return () => {
-      cancelled = true;
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(replaceFrame);
-      for (const name of touchEvents) element.removeEventListener(name, touch);
+      stop();
     };
   }, [latestPostId]);
   const closed = thread?.status === "closed";

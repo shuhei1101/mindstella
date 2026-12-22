@@ -264,6 +264,11 @@ const currentTip = (): HTMLElement | null => {
   return document.getElementById(TERM_TIP_ID);
 };
 
+/** `root` の中のマーカー・リンク・ボタンが、ツールチップを開いているか */
+export const hasOpenTip = (root: Element): boolean => {
+  return currentTip() !== null && tipState !== null && root.contains(tipState.mark);
+};
+
 /** 押して残しているか。ツールチップがまだ文書にあって開いているときに限る（詳細パネルの描き直しで除外されたものは残していないとみなす） */
 const isPinned = (): boolean => {
   return tipState?.pinned === true && currentTip()?.matches(":popover-open") === true;

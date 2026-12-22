@@ -363,7 +363,7 @@ functions:
     usecase: 項目の詳細を読む
     scope: public
     is_async: true
-    summary: 要素の中の mermaid の図の入れ物（`div.mermaid[data-source]`）を mermaid で SVG に描く。描けない図は原文を残し、ほかの図は続ける。mdmark が描いたファイルツリーなど、`data-source` を持つほかの要素は対象にしない
+    summary: 要素の中の mermaid の図の入れ物（`div.mermaid[data-source]`）を、mermaid の読み込みを待ってから SVG に描く。描けない図は原文を残し、ほかの図は続ける。mdmark が描いたファイルツリーなど、`data-source` を持つほかの要素は対象にしない
     args:
       - name: root
         type: HTMLElement
@@ -371,20 +371,41 @@ functions:
         description: 描いた本文
     returns:
       type: Promise<void>
-      description: 全ての図を描き終えたら解決する
+      description: 全ての図を描き終えるか、描かずに終えたら解決する
     process: |-
       1. `root` の中の `div.mermaid[data-source]`（`renderMarkdown` が mermaid のコードブロックから作った入れ物）を集める
-      2. mermaid が読み込めていない場合、入れ物ごとに知らせと原文を入れて終える
-      3. 入れ物ごとに SVG に描く
+         - 1 つも無い場合、mermaid の読み込みを待たずに終える
+      2. `loadLibrary("mermaid")` を待つ（待つ間、入れ物は空のままにする）
+      3. 待った後に `root` が文書に無い場合、描かずに終える（本文が再描画されて、入れ替えられている）
+      4. mermaid を読み込めなかった場合、入れ物ごとに知らせと原文を入れて終える
+      5. 入れ物ごとに SVG に描く
          - 直前の呼び出しで描いた同じ記法の図は、新規の ID に置き換えてコピーする
          - 描けない場合、その入れ物に「この図は表示できませんでした」と原文を入れて続ける
     unit_tests:
       - name: test_render_diagrams_when_file_tree
         case: 正常
         summary: ファイルツリーを図として描かない
-        condition: mermaid のコードブロックと、mdmark が描いたファイルツリー（`data-source` を持つ要素）を持つ本文
+        condition: mermaid のコードブロックと、mdmark が描いたファイルツリー（`data-source` を持つ要素）を持つ、文書に入った本文
         mock: 描画のライブラリ（`@/shared/adapters/libraries`。mermaid の `render` は呼ばれた記法を記録する）
         expected: '`render` は mermaid の記法だけで 1 回呼ばれ、ファイルツリーは描いたまま残り「この図は表示できませんでした」を持たない'
+      - name: test_render_diagrams_when_loading
+        case: 正常
+        summary: 読み込みを待つ間は入れ物を空にし、終えたら図だけを描く
+        condition: mermaid を読み込みの途中にして、段落と図を持つ文書に入った本文で呼び、読み込みを終える
+        mock: 描画のライブラリ（`@/shared/adapters/libraries`。`loadLibrary` の解決をテストから決める）
+        expected: 途中は図の入れ物が空で、`render` が呼ばれない。終えた後は図の入れ物が SVG を持ち、段落の要素が呼ぶ前と同じ要素のままである
+      - name: test_render_diagrams_when_load_failed
+        case: 異常
+        summary: 読み込めなかったら知らせと原文を入れる
+        condition: mermaid を読み込みの途中にして呼び、読み込みを失敗にする
+        mock: 描画のライブラリ（同上）
+        expected: 図の入れ物が、読み込めなかったライブラリの知らせと原文を持つ
+      - name: test_render_diagrams_when_removed
+        case: 正常
+        summary: 待つ間に文書から外れた本文は描かない
+        condition: mermaid を読み込みの途中にして呼び、本文を文書から外してから読み込みを終える
+        mock: 描画のライブラリ（同上）
+        expected: '`render` が呼ばれず、呼び出しが解決する'
   - name: versionFileSources
     title: 本文のファイルのバージョンの付加
     kind: 関数
