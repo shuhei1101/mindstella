@@ -25,6 +25,9 @@ STORY_PATH = "/home/user/ws/.mindstella/docs/A-1.mark.md"
 # 書き込めなかったときの文
 FAILED_MESSAGE = "パスをコピーできませんでした。下のパスを選んでコピーしてください。"
 
+# ポップオーバーの右端が画面の幅に収まっているか
+DIALOG_WITHIN_VIEWPORT_JS = "() => document.querySelector('[role=dialog]').getBoundingClientRect().right <= innerWidth"
+
 
 @pytest.mark.parametrize("state", STATES)
 def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str) -> None:
@@ -101,6 +104,8 @@ def test_failed_long_path(open_story: OpenStory, viewport: ViewportSize) -> None
     # 検証
     dialog = page.get_by_role("dialog", name=FAILED_MESSAGE)
     expect(dialog).to_be_visible()
+    # 幅を変えた直後は変える前の位置に残るため、位置を求め直すまで待ってから測る
+    page.wait_for_function(DIALOG_WITHIN_VIEWPORT_JS)
     box = dialog.bounding_box()
     assert box is not None
     assert box["x"] >= 0
