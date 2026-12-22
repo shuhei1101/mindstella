@@ -178,6 +178,24 @@ components:
         condition: 資料 A-1 と外部の資料 A-2 の記録で `?tab=external&id=A-2` を開き、「資料」のタブを押してから、一覧の A-1 のカードを押す
         mock: MSW
         expected: URL が `?tab=docs&id=A-1` になり、詳細パネルが A-1 を出す（`tab=external` への置き換えで移動を打ち消さない）
+      - name: test_preview_shell_when_escape
+        case: 正常
+        summary: Esc で開いているものを 1 つ閉じる
+        condition: 'フォーカスを `body` にして Esc を押す。`parametrize`: `?tab=tasks&id=T-1` / 項目の追加の入力 / `?tab=tasks&panel=display` / `?tab=tasks` でドロワーを開く / `?tab=tasks&id=T-1&full=1`'
+        mock: MSW
+        expected: 詳細パネル / 追加の入力 / 表示の設定 / ドロワーが閉じる / URL から `full` のみが外れ、詳細パネルが残る
+      - name: test_preview_shell_when_escape_both
+        case: 正常
+        summary: 左右を両方開いている場合は手前から閉じる
+        condition: '幅 1440 で、Esc を続けて押す。`parametrize`: `?tab=tasks&id=T-1&panel=display` / コメントの一覧をピン止めして `id=T-1` を開き、詳細パネルの入力欄にフォーカスする'
+        mock: MSW・`window.innerWidth`
+        expected: 1 回目で表示の設定、2 回目で詳細パネルが閉じる / 1 回目はフォーカスのみが外れ、2 回目で詳細パネル、3 回目でコメントの一覧が閉じる
+      - name: test_preview_shell_when_escape_local_rule
+        case: 正常
+        summary: ローカルルールのペインは Esc で閉じない
+        condition: 'Esc を押す。`parametrize`: `?tab=tasks&rule=1` / `?tab=tasks&rule=1&panel=display`'
+        mock: MSW
+        expected: ペインが残る / 表示の設定のみが閉じる
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -199,4 +217,5 @@ notes:
     記録に合わない search の値を除外する処理は、ファイルの中の部品 `SearchNormalizer`（何も描かない）が持つ。『use-preview-search』の `tabPicked` を `normalizeSearch` の `context` に指定し、`useEffect` の依存の配列にも加えて、search が同じままマーカーのみが変わった場合も確認し直す。
 
     確認するのはルーターの `status` が `idle` の場合のみにし、`idle` になった時点でも確認し直す。移動の途中（`pending`）は、`history.state` が移った後の行、search が移る前の行の値になり、その組み合わせで置き換えると移動を打ち消すため。`status` は移動のたびに変わるため外枠では購読せず、外枠とボードなどの再描画を回避する
+  Esc で閉じる: '`useEscapeClose({ raised: detailRaised, overlapsLeft: detailOverlapsLeft })`（モジュール構成『use-escape-close』）を 1 回呼ぶ。閉じる処理は各パネルとドロワーが `useEscapeLayer` で登録し、外枠からは渡さない。`ItemAddPanel` の `overlapsLeft` にも `detailOverlapsLeft` を指定する'
 visibility: internal

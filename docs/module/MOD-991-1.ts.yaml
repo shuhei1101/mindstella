@@ -1,0 +1,166 @@
+id: MOD-991-1
+title: プレビュー / use-escape-close
+lead: Esc を 1 回押すごとに、重なりの一番上にある 1 つのみを閉じる処理と、閉じる処理を登録するフック。
+enums:
+  - name: EscapeLayer
+    title: Esc で閉じるレイヤー
+    container: frontend/src/shared/hooks/use-escape-close.ts
+    usecase: 共通
+    summary: 外枠の Esc の処理が閉じるレイヤー
+    values:
+      - value: drawer
+        title: 絞り込みのドロワー
+        description: 『filter-drawer』
+      - value: left
+        title: 左のパネル
+        description: 『comments-panel』・『pending-edits-panel』・『display-settings-panel』
+      - value: right
+        title: 右のパネル
+        description: 『detail-panel』・『item-add-panel』。ローカルルールのペインは登録しない
+functions:
+  - name: useEscapeLayer
+    title: 閉じる処理の登録
+    kind: フック
+    usecase: 共通
+    container: frontend/src/shared/hooks/use-escape-close.ts
+    summary: 描いている間、`layer` を閉じる処理をモジュールの `Map<EscapeLayer, () => void>` に登録する。外れた際は、登録されている処理が自分のものである場合にのみ削除する。処理は `useEffectEvent` で包み、描き直しても登録し直さずに最新の処理を呼ぶ
+    args:
+      - name: layer
+        type: EscapeLayer
+        required: true
+        description: 登録するレイヤー
+      - name: onEscape
+        type: () => void
+        required: true
+        description: 閉じるボタンと同じ処理。コメントの一覧は、表示中の画面に応じて前の画面へ戻る
+    returns:
+      type: void
+      description: 無し
+    unit_tests:
+      - name: test_use_escape_layer
+        case: 正常
+        summary: 最新の処理を呼び、外れたら呼ばない
+        condition: '`useEscapeClose` と一緒に描き、処理を差し替えて描き直して Esc を押す。続けて外して Esc を押す'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: 差し替えた後の処理のみが 1 回呼ばれる。外した後は呼ばれない
+  - name: useEscapeClose
+    title: Esc で 1 つ閉じる
+    kind: フック
+    usecase: 共通
+    container: frontend/src/shared/hooks/use-escape-close.ts
+    summary: 外枠が 1 回のみ呼ぶ。画面設計『詳細パネル』の補足「Esc で閉じる順番」を、`window` のキャプチャと `document` のバブリングの 2 段階で判定する
+    args:
+      - name: stacking
+        type: '{ raised: boolean; overlapsLeft: boolean }'
+        required: true
+        description: 『preview-shell』の `detailRaised` と `detailOverlapsLeft`
+    returns:
+      type: void
+      description: 無し
+    unit_tests:
+      - name: test_use_escape_close_when_composing
+        case: 正常
+        summary: 変換中の Esc では何も閉じない
+        condition: '3 つのレイヤーを登録し、keydown のハンドラを持つ入力欄で Esc を押す。`parametrize`: `isComposing: true` / `keyCode: 229`'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: どの処理も入力欄のハンドラも呼ばれず、フォーカスが入力欄に残る
+      - name: test_use_escape_close_when_editing
+        case: 正常
+        summary: 書き換えの入力欄は部品に任せる
+        condition: '`data-mantine-stop-propagation="true"` を持ち、Esc の伝播を止める入力欄にフォーカスし、`data-selection-entry` の要素も配置して Esc を押す'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: 入力欄のハンドラが 1 回呼ばれ、どのレイヤーの処理も呼ばれない
+      - name: test_use_escape_close_when_layered
+        case: 正常
+        summary: 手前にポップオーバーかモーダルがある間はレイヤーを閉じない
+        condition: '3 つのレイヤーを登録して Esc を押す。`parametrize`: `data-mantine-escape-popover` の要素 / `.mdmark-copy-panel` / `aria-modal="true"` の要素 / `open` を持つ `dialog` / Esc を受けて自分を削除する `aria-modal="true"` の要素'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: どれもレイヤーの処理が呼ばれない
+      - name: test_use_escape_close_when_selection_entry
+        case: 正常
+        summary: 選んだ箇所の入口のみを閉じる
+        condition: '段落の文字を選択し、`aria-modal="true"` の要素も配置する。フォーカスは `body` で Esc を押す。`parametrize`: `data-selection-entry` の要素 / `.mdmark-comment-add` / `.mdmark-selection-actions`'
+        mock: '`onEscape`（`vi.fn`）・後から登録する `window` の keydown のハンドラ（`vi.fn`）'
+        expected: 選択が解除され、イベントの `defaultPrevented` が真で、後から登録したハンドラもレイヤーの処理も呼ばれない
+      - name: test_use_escape_close_when_selection_hidden
+        case: 正常
+        summary: 隠れた mdmark のボタンは入口とみなさない
+        condition: '`.mdmark-comment-add` があり、文字を選択していない。右のレイヤーのみを登録して Esc を押す'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: 右の処理が 1 回呼ばれる
+      - name: test_use_escape_close_when_prevented
+        case: 正常
+        summary: 先に部品が処理した Esc では閉じない
+        condition: 右のレイヤーを登録し、`preventDefault` を呼ぶ要素で Esc を押す
+        mock: '`onEscape`（`vi.fn`）'
+        expected: 右の処理が呼ばれない
+      - name: test_use_escape_close_when_drawer
+        case: 正常
+        summary: ドロワーを最初に閉じる
+        condition: '3 つのレイヤーを登録して Esc を押す。`parametrize`: フォーカスが `body` / ドロワーの入力欄'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: どちらもドロワーの処理のみが 1 回呼ばれる
+      - name: test_use_escape_close_when_text_entry
+        case: 正常
+        summary: 入力欄からフォーカスを外すのみにする
+        condition: '左と右のレイヤーを登録し、`overlapsLeft` を真にして Esc を 2 回押す。`parametrize`: 左のパネルの入力欄 / 右のパネルの入力欄 / パネルの外の入力欄にフォーカスする'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: 1 回目はフォーカスが外れ、どの処理も呼ばれない。2 回目は前に出ている側の処理が 1 回呼ばれる
+      - name: test_use_escape_close_when_both
+        case: 正常
+        summary: 左右を両方開いている場合は手前の側を閉じる
+        condition: '左と右のレイヤーを登録して Esc を押す。`parametrize`: 幅 1440・`overlapsLeft` が偽・`front` が `detail` / 幅 1440・`overlapsLeft` が真・`front` が `left` / 幅 1440・`overlapsLeft` が真・`front` が `detail` / 幅 900・`overlapsLeft` のみが真・`front` が `detail` / 幅 900・`raised` と `overlapsLeft` が真・`front` が `left`'
+        mock: '`window.innerWidth`・`onEscape`（`vi.fn`）'
+        expected: 左 / 左 / 右 / 左 / 右の処理のみが 1 回呼ばれる
+      - name: test_use_escape_close_when_single
+        case: 正常
+        summary: 片方のみの場合はフォーカスの位置によらず閉じる
+        condition: '`parametrize`: 左のみ / 右のみを登録し、フォーカスが `body` / パネルのボタンで Esc を押す'
+        mock: '`onEscape`（`vi.fn`）'
+        expected: どれも登録した処理が 1 回呼ばれる
+notes:
+  単体テスト: 同じフォルダの `use-escape-close.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  キャプチャでの判定: |-
+    `window` の keydown をキャプチャで受け、Esc の場合に上から順に判定する。
+
+    1. 変換中（`isComposing` か `keyCode` 229）は、`stopImmediatePropagation` を呼んで終える。各部品には変換中の判定を加えない
+    2. 押した要素が `data-mantine-stop-propagation="true"` を持つ場合（書き換えの入力欄）は、部品に任せて終える
+    3. ポップオーバー（`[data-mantine-escape-popover]`・`.mdmark-copy-panel`・`.mdmark-comment-popover`・mdmark の開いた注釈の `.is-open`）があれば、部品に任せると記録して終える
+    4. 入口（`[data-selection-entry]`、または文字を選択している間の `.mdmark-comment-add`・`.mdmark-selection-actions`）があれば、`getSelection()` の `removeAllRanges()` で選択を解除し、`preventDefault` と `stopImmediatePropagation` を呼んで終える
+    5. モーダル（`dialog[open]`・`[aria-modal="true"]:not([data-side-panel])`）があれば、部品に任せると記録する
+
+    押した時点で記録するのは、モーダルが先に閉じた場合に、バブリングで「モーダルが無い」と判定しないため。
+  バブリングでの判定: |-
+    `document` の keydown で受ける。
+    部品に任せると記録した場合と、`defaultPrevented` が真の場合は何もしない。
+    それ以外は上から順に判定し、最初に該当した 1 つのみを実行して `preventDefault` を呼ぶ。
+
+    1. `drawer` の登録があれば呼ぶ
+    2. `isTextEntry(document.activeElement)`（『refresh-hold-store』）が真なら `blur()` を呼ぶ
+    3. `left` と `right` の両方の登録があれば、手前の側を呼ぶ
+       - `overlapsLeft` が偽: `left`
+       - 表示の幅が `LEFT_PANEL_WIDTH.resizableFrom` 未満: `raised` が真なら `right`、偽なら `left`
+       - それ以外: `usePanelFrontStore.getState().front` の側
+    4. 片方のみの登録があれば呼ぶ
+
+    `front` は押した時点で参照し、外枠では購読しない（パネルを操作するたびに外枠を描き直さない）。
+  登録する時期: |-
+    2 つのハンドラは `useLayoutEffect` で登録する。
+    Mantine の `Modal` は `useEffect` で `window` のキャプチャに登録するため、`full=1` の URL を直接開いた場合も、このフックが先に受ける。
+    `stacking` は `useEffectEvent` で参照し、値が変わっても登録し直さない（登録し直すと Mantine より後になる）。
+  useShortcut を使用しない理由: |-
+    このフックは、1 つの操作へのキーの割り当てではなく、重なった部品どうしの Esc を調停する。
+    キャプチャとバブリングの 2 段階と、Mantine より先の登録が必要なため、`useShortcut` では実装できない。
+  実際のブラウザでの確認: |-
+    Chromium で次を確認した。
+
+    - 再生のダイアログは `dialog[open]` で検出でき、Esc のバブリングの時点でも開いている
+    - `preventDefault` を呼ぶと、再生のダイアログは Esc で閉じない
+    - 文字の選択を解除すると、mdmark の 2 つのボタンは隠れる（要素は残る）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useEscapeClose` | Escape・Esc・close・layer・stack | 『use-shortcut』の `useShortcut`、Mantine の `Modal.Stack` | 別に新規作成する。`useShortcut` は 1 つのキーを 1 つの操作に割り当てる。`Modal.Stack` は Mantine のモーダルのみを扱い、パネルと mdmark の部品を含められない |
+    | `useEscapeLayer`・`EscapeLayer` | 登録・register・PanelSide | 『panel-front-store』の `PanelSide`（重なり順を競う 2 つの側） | 別に新規作成する。ドロワーを含む点と、閉じる処理を持つ点が違う |
+    | 入力欄の判定 | input・textarea・contenteditable | 『refresh-hold-store』の `isTextEntry` | 既存を使用する |
+visibility: internal

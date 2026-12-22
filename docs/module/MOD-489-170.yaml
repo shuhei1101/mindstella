@@ -61,6 +61,7 @@ directory: |-
       use-preview-search.ts  search の読み書き
       use-diff-view.ts    差分の表示の時点と印
       use-edits.ts        保存待ちの編集の mutation
+      use-escape-close.ts 重なりの一番上にある 1 つを Esc で閉じる処理と、閉じる処理の登録
       use-comments.ts     レビュー中の書き込みの mutation と下書きの保存
       use-voice-input.ts  文字起こしの可否と、録音・文字起こし・すぐ送る
       use-screen-filters.ts  画面の絞り込みの条件

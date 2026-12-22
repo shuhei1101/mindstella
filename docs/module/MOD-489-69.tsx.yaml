@@ -20,7 +20,14 @@ components:
         condition: '`onClearFavoritesOnly` と状態の条件を指定し、× と「すべて解除」を押す'
         mock: なし
         expected: 「お気に入りのみ」のチップが先頭にあり、どちらでも `onClearFavoritesOnly` が 1 回呼ばれる
+      - name: test_filter_chips_when_remove_title
+        case: 正常
+        summary: × のツールチップ
+        condition: タグの条件の式・お気に入りのみ・状態の条件を指定する
+        mock: なし
+        expected: 全ての × の `title` が、読み上げの名前と同じ
     container: frontend/src/shared/components/filter-chips.tsx
 notes:
   お気に入りのみのチップ: '`onClearFavoritesOnly` を指定したときだけ、チップの先頭に `FAVORITES_ONLY_CHIP`（「お気に入りのみ」）のチップを配置し、× で `onClearFavoritesOnly` を呼ぶ。「すべて解除」も `onClearFavoritesOnly` を呼ぶ'
+  ツールチップ: 全ての × の `title` は `aria-label` と同じ文言にする
 visibility: internal

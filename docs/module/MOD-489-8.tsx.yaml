@@ -17,4 +17,12 @@ components:
         condition: '`parametrize`: `voice: idle` でマイクを押す / `voice: recording` で ✓ と一時停止を押す / `voice: paused` で再開を押し、「録音を取り消す」を押してモーダルで確定する / `voiceStatus: inserted` で描く / `voice` を渡さない'
         mock: '`onVoiceStart`・`onVoiceDone`・`onVoicePause`・`onVoiceResume`・`onVoiceCancel`（`vi.fn`）'
         expected: '`onVoiceStart` が 1 回 / 「キャンセル」「修正」の代わりに一時停止と ✓ があり（どちらも 32px）、`onVoiceDone`・`onVoicePause` が 1 回ずつ / `onVoiceResume`・`onVoiceCancel` が 1 回ずつ / 「文字起こしの結果を挿入しました。」が出る / マイクのボタンが無い'
+      - name: test_review_edit_form_when_escape_in_modal
+        case: 正常
+        summary: モーダルの中の Esc は書き換えのみを捨てる
+        condition: '`ModalFrame` の中に描き、入力欄にフォーカスして Esc を押す'
+        mock: '`onCancel`・モーダルの `onClose`（`vi.fn`）'
+        expected: '`onCancel` が 1 回呼ばれ、`onClose` が呼ばれない'
 visibility: internal
+notes:
+  全画面での Esc: 入力欄に `data-mantine-stop-propagation="true"` を付ける。Mantine の `Modal` は `window` のキャプチャで Esc を受けるため、入力欄の `stopPropagation` では、詳細の全画面が閉じることを防げない

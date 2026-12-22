@@ -34,6 +34,12 @@ components:
         condition: '`GET /api/transcription` が `{available: true, presets: [一般, 開発]}` で「送信」を選び、保存待ちの `transcription` を取り消して記録の `settings.transcription` が `{action: review}` に戻った後に、プリセットの「一般」を選ぶ'
         mock: MSW
         expected: '最後の `POST /api/edits` が `{op: setting, key: transcription, value: {action: review, preset: 一般}}` で呼ばれる'
+      - name: test_workspace_settings_screen_when_row_button_title
+        case: 正常
+        summary: 表の行のボタンのツールチップ
+        condition: 関連する場所が 1 行、`compact_docs` が 2 行の設定を描く
+        mock: MSW
+        expected: 行の削除・上へ移動・下へ移動のボタンの `title` が、読み上げの名前と同じ
     state:
       - name: transcriptionChoice
         title: 最後に選んだ文字起こしの設定
@@ -61,4 +67,5 @@ notes:
     | 関連する場所 | 1 つ | 58.2px（4.16em） | 57px（ボタンはセルに収まり、右の余白が 1.2px 不足する） | 4.5em（63px） |
 
     実測は Chromium の画面の幅 1280px・768px・390px で、どの幅でも同じ値だった。jsdom はレイアウトを持たないため、ボタンがセルに収まることは結合テスト（画面設計『設定の画面』）で 3 つの幅を確認する
+  ツールチップ: 2 つの表の行の削除・上へ移動・下へ移動のボタンの `title` は、`aria-label` と同じ文言にする
 visibility: internal

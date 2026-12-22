@@ -578,3 +578,5 @@ items:
     summary: スレッドの ID と書き込みの ID を、記録にあるスレッドと書き込みに結ぶ処理
   - page: MOD-988-4.ts.yaml
     summary: スレッドの ID のリンクへ指定する、スレッドの検索と開く処理を作るフック
+  - page: MOD-991-1.ts.yaml
+    summary: 重なりの一番上にある 1 つを Esc で閉じる処理と、閉じる処理を登録するフック

@@ -94,9 +94,16 @@ components:
         condition: '`query` が空の検索で、入力欄で `compositionstart` → `ほ`・`ほぞ` の `input`（`isComposing: true`）→ `compositionend`（値 `保存先`）を発生させる。変換中に親が `query` を空のまま再描画する'
         mock: '`onQueryChange`（呼ばれた引数を記録する関数）'
         expected: 変換中は `onQueryChange` が呼ばれず、入力欄の値は `ほぞ` のまま。`compositionend` の後に `保存先` で 1 回呼ばれる
+      - name: test_search_dialog_when_close_title
+        case: 正常
+        summary: 閉じるボタンのツールチップ
+        condition: 検索を開く
+        mock: なし
+        expected: 閉じるボタンの `title` が「閉じる（Esc）」
 notes:
   単体テスト: 同じフォルダの `search-dialog.test.tsx` に置く
   結果の一覧と案内の分け方: 結果の一覧（`#search-results` の `role="listbox"`）は、絞り込みの候補か結果が 1 件以上あるときだけ描く。空の案内と 0 件の文は一覧の外部の `role="status"`（`aria-live="polite"`）の領域に出し、この領域は開いている間は常に描いて文だけを入れ替える（一覧を描く間は空）。一覧を描かない間は、入力欄に `aria-controls`・`aria-activedescendant` を付けない（画面設計『全体の検索』の要素「検索の結果の案内」。#829）
+  ツールチップ: 閉じるボタンの `title` は「閉じる（Esc）」にする
 functions:
   - name: matchFilterCandidates
     title: 絞り込みの候補の照合

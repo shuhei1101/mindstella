@@ -22,7 +22,14 @@ components:
         condition: タグの入力欄に候補に無いタグを入れて Enter を押す
         mock: なし
         expected: '`onChange` が呼ばれず、入力欄の直下に「該当するタグはありません」が出る'
+      - name: test_tag_expr_editor_when_remove_title
+        case: 正常
+        summary: 削除のボタンのツールチップ
+        condition: 条件とグループを 1 つずつ持つ式を描く
+        mock: なし
+        expected: 条件削除とグループ削除のボタンの `title` が、読み上げの名前と同じ
     container: frontend/src/shared/components/tag-expr-editor.tsx
 notes:
   単体テスト: 同じフォルダの `tag-expr-editor.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  ツールチップ: 条件削除・グループ削除のボタンの `title` は `aria-label` と同じ文言にする
 visibility: internal

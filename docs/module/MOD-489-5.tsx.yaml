@@ -58,10 +58,24 @@ components:
         condition: 表示の幅 1440。ストアの `leftWidth` が 520 で、search を `panel=comments` / `panel=comments&thread=TH-1` / `panel=comments&review=1` にして描く
         mock: MSW・`window.innerWidth`
         expected: どの画面でもパネルの幅が 520px で、右端に読み上げの名前「コメントの一覧の幅」の `role=separator` が 1 つある
+      - name: test_comments_panel_when_close_title
+        case: 正常
+        summary: 閉じるボタンと × のツールチップ
+        condition: '`parametrize`: スレッドの一覧 / `thread=TH-1` / `review=1` / 新規スレッドの入力の × / タグの絞り込みの ×'
+        mock: MSW
+        expected: '`title` が「閉じる（Esc）」 / 「閉じる」 / 「閉じる」 / 「閉じる」 / 読み上げの名前と同じ'
+      - name: test_comments_panel_when_escape
+        case: 正常
+        summary: Esc で前の画面へ戻る
+        condition: '`useEscapeClose` を呼ぶ部品の中に描き、フォーカスを `body` にして Esc を押す。`parametrize`: スレッドの一覧 / `thread=TH-1` / `review=1`'
+        mock: MSW
+        expected: search から `panel` が外れる / `thread` のみが外れ、TH-1 の行にフォーカスがある / `review` のみが外れる
     container: frontend/src/features/comments/comments-panel/comments-panel.tsx
 notes:
   単体テスト: 同じフォルダの `comments-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   状態の絞り込みの見た目: 「オープン」「クローズ」「すべて」の組を、部品『切り替えのボタンの組』（`SegmentedButtons`）の `filled` で描く。件数は `count` に指定し、横の CSS Modules で余白を 11px・間を 6px にする
   詳細パネルを上に出した間: 'props に `detailRaised?: boolean`（既定は偽）を加える。パネルの `aria-modal` を `!pinned && !detailRaised` にし、グレーアウトは今のまま描いて押すと閉じる。詳細パネルはグレーアウトの上にあるため、詳細パネルの中の押下はグレーアウトに届かず、パネルを閉じない。単体テスト `test_comments_panel_when_detail_raised`（`detailRaised` が真のときパネルが `aria-modal` を持たず、グレーアウトを押すと search に `panel` が無い）を追加する'
   幅 900px 以下のパネル: '幅 900px 以下（`max-lg`）では、部品『左のパネル』の `className` のクラスで上端を 0、`z-index` を 35 にし、トップバー（`z-index: 30`）も覆う画面全体のパネルにする。グレーアウトは今のまま出さない。上端を `--topbar-height` にするのは幅 901px 以上だけにする（画面設計『コメントの一覧』。#823）'
+  ツールチップ: 見出しの閉じるボタンの `title` は、search に `thread` も `review` も無いときは「閉じる（Esc）」、どちらかがあるときは「閉じる」にする。新規スレッドの入力の × は「閉じる」、タグの絞り込みの × は `aria-label` と同じ文言にする
+  Esc で閉じる: パネルの `onKeyDown` を削除し、同じ処理（`review` があれば外す、`thread` があれば `backToList`、どちらも無ければ `close`）を `useEscapeLayer("left", …)`（モジュール構成『use-escape-close』）に指定する
 visibility: internal
