@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:09:29.071271+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: '#952。allow-scripts の無い枠で、親の画面からの受け手に依存せずにリンクの押下と選択を扱う方法が、WebKit と Chromium で成立するかを確認する'
+    updated_by: planner
+    updated_at: '2026-12-22T14:37:29.457236+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖（業務フロー）を変えないため対象外
