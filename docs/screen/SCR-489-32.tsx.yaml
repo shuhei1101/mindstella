@@ -85,18 +85,6 @@ elements:
         key: mindmap-body-scroll:{ワークスペース}
         save_on: スクロールが止まったとき（項目と選んでいるタブの組ごと）
         restore_on: 同じ項目を開き直したとき（本文のタブの位置）・見出しの切り替えのボタンでタブを切り替えたとき（そのタブの位置）・詳細の全画面と行き来したとき（選んでいるタブの位置）
-      - what: セクションの開閉
-        store: session_storage
-        key: mindmap-body-sections:{ワークスペース}
-        save_on: 見出しの開閉の矢印を押した時と、ページ内検索・見出しのリンク・`h` で閉じたセクションを開いた時（項目ごと。差分を表示している間は保存しない）
-        restore_on: 同じ項目を再度開いた時・再読み込みした時・詳細の全画面と行き来した時・表示の設定でセクションの折りたたみをオフからオンに戻した時
-        reset_when: 見出しの `section` マーカーの指定が、保存した時点から変わった場合
-      - what: 表の並べ替えと絞り込み・タブ・`details`・コードの行・ファイルツリー・map の図・動画の幅
-        store: session_storage
-        key: mdmark-document-state:["{URL のパス}","{項目の ID}"]
-        save_on: 状態を変えた時（mdmark が保存する。差分を表示している間は保存しない）
-        restore_on: 同じ項目を再度開いた時・再読み込みした時・詳細の全画面と行き来した時
-        reset_when: 部品の記載が変わったと mdmark が判定した場合と、保存した本文が mdmark の上限を超えて削除された場合（外部ライブラリ『mdmark』）
     io: output
     visible_when: 項目が `body` を持ち、本文が Markdown（`body` が `.md` で終わる）。外部の資料は `external_docs.{ID}.status` が `ok` で、`external.path` が `.md` で終わるとき
     source: 記録の取得.bodies[{項目の body}]

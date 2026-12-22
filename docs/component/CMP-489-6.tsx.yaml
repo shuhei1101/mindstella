@@ -216,7 +216,7 @@ args:
     type: string
     required: false
     default: なし（状態を保存しない）
-    description: 本文の状態を見分けるキー。指定すると、セクションの開閉（部品が保存する）と、mdmark の `mount` の `documentKey` に指定して mdmark が保存する状態（表・タブ・`details` など）を、ブラウザのタブごとに保存し、同じキーの本文を描く時に復元する。詳細パネル・詳細の全画面の本文では項目の ID を指定し、差分を表示している間の本文・スレッドの書き込み・項目を持たない本文では指定しない
+    description: 本文の状態を見分けるキー。指定すると、セクションの開閉（部品が保存する）と、mdmark の `mount` の `documentKey` に指定して mdmark が保存する状態（表・タブ・`details` など）を、ブラウザのタブごとに保存し、同じキーの本文を描く時に復元する。詳細パネル・詳細の全画面の本文では項目の ID を指定し、差分を表示している間の本文・値の欄・スレッドの書き込み・項目を持たない本文では指定しない
 accessibility:
   rules:
     - 表の入れ物・ピン止め・並べ替え・列の幅の変更のボタンの読み上げの名前とキーボードの操作は mdmark の表のままにし、上書きしない
@@ -248,3 +248,16 @@ events:
     when: '`mediaBlocked` が真の間に、録音中のマーカーのボタンを押したとき（キーボードの Enter・Space を含む）か、動画・音声の要素をクリックした・要素で Space・k を押したとき'
     value: '`onBlockedPlay()`'
     description: 使う側がトップバーの `voiceNotice` を playback-blocked にして出し直す。録音は止めない
+persisted_state:
+  - what: セクションの開閉
+    store: session_storage
+    key: mindmap-body-sections:{ワークスペース}（値の中で引数 `stateKey` ごとに分ける）
+    save_on: 見出しの開閉の矢印を押した時と、ページ内検索・見出しのリンク・URL の `h` で閉じたセクションを開いた時
+    restore_on: 同じ `stateKey` の本文を描く時（項目を再度開く・再読み込みする・詳細パネルと詳細の全画面を行き来する）と、`display.fold` を偽から真に戻した時
+    reset_when: 見出しの `section` マーカーの指定が、保存した時点から変わった場合
+  - what: mdmark が保存する本文の状態（表の並べ替えと絞り込み・組の名前を持たないタブ・`details`・コードの行・ファイルツリー・表の行の開閉・map の図・図の表示する枠の高さ・動画の幅）
+    store: session_storage
+    key: mdmark-document-state:["{URL のパス}","{引数 stateKey}"]
+    save_on: 状態を変えた時（`mount` の `documentKey` に `stateKey` を指定し、mdmark に保存させる）
+    restore_on: 同じ `stateKey` の本文を描く時（項目を再度開く・再読み込みする・詳細パネルと詳細の全画面を行き来する）
+    reset_when: 部品の記載が変わったと mdmark が判定した場合と、保存した本文が mdmark の上限を超えて削除された場合（外部ライブラリ『mdmark』）

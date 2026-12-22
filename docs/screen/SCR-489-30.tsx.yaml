@@ -30,18 +30,6 @@ elements:
         key: mindmap-body-scroll:{ワークスペース}
         save_on: スクロールが止まったとき（項目と選んでいるタブの組ごと。詳細パネルと共有する）
         restore_on: 同じ項目を開き直したとき（本文のタブの位置）・見出しの切り替えのボタンでタブを切り替えたとき（そのタブの位置）・詳細パネルと行き来したとき（選んでいるタブの位置）
-      - what: セクションの開閉
-        store: session_storage
-        key: mindmap-body-sections:{ワークスペース}
-        save_on: 詳細パネルの要素「本文」と同じ（詳細パネルと共有する）
-        restore_on: 同じ項目を再度開いた時・再読み込みした時・詳細パネルと行き来した時・表示の設定でセクションの折りたたみをオフからオンに戻した時
-        reset_when: 詳細パネルの要素「本文」と同じ
-      - what: 表の並べ替えと絞り込み・タブ・`details`・コードの行・ファイルツリー・map の図・動画の幅
-        store: session_storage
-        key: mdmark-document-state:["{URL のパス}","{項目の ID}"]
-        save_on: 詳細パネルの要素「本文」と同じ（詳細パネルと共有する）
-        restore_on: 同じ項目を再度開いた時・再読み込みした時・詳細パネルと行き来した時
-        reset_when: 詳細パネルの要素「本文」と同じ
     io: output
     source: 詳細パネルと同じ
     overflow:
