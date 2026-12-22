@@ -589,7 +589,6 @@ request:
     default: なし（登録を確認しない）
     location: argument
     description: '環境変数。外の入口の登録を確認するフック（『設定: サーバー』）。常駐サーバーを起動するときに、呼び出し元の環境のまま渡す'
-    status: planned
   - name: MINDSTELLA_TRANSCRIBER
     type: str
     required: false
