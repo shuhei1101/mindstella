@@ -11,7 +11,7 @@ import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shar
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 
-import { getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
+import { completeLibrary, failLibraries, getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
 
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
@@ -44,6 +44,13 @@ const includeRecord = () =>
   });
 
 const record = () => stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }], bodies: { "docs/D-1.md": "<h2>決め方</h2>" } });
+
+/** 見出しと図を持つ検討事項（mdmark の差し替えは本文をそのまま HTML として入れるため、mdmark が描いた結果で持つ） */
+const diagramRecord = () =>
+  stubRecords({
+    decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }],
+    bodies: { "docs/D-1.md": '<h2>決め方</h2><pre><code class="language-mermaid">flowchart LR</code></pre>\n<!-- ```mermaid -->' },
+  });
 
 /** 差分の表示で開く検討事項（選んだ時点の本文は「前の行」、今の本文は「今の行」） */
 const diffRecord = () =>
@@ -323,23 +330,58 @@ describe("BodyView", () => {
     mount.mockRestore();
   });
 
-  // 図を持つ本文は mermaid、差分の表示は jsdiff を読み込み終えたら描き直す（正常系）
-  test.each([
-    { name: "diagram", library: "mermaid" as const, prepare: () => { stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }], bodies: { "docs/D-1.md": "```mermaid\nflowchart LR\n```\n" } }); }, url: "/?tab=decisions&id=D-1" },
-    { name: "diff", library: "jsdiff" as const, prepare: () => { diffRecord(); }, url: "/?tab=decisions&id=D-1&diff=V-2" },
-  ])("body_view_when_used_library_loaded_$name", async ({ library, prepare, url }) => {
+  // 図のライブラリを読み込み終えても、本文を描き直さず図だけを描く（正常系）
+  test("body_view_when_diagram_library_loaded", async () => {
     // 準備
-    prepare();
+    diagramRecord();
     const mount = spyMount();
-    holdLibraries([library]);
-    renderRoute(url);
-    await waitFor(() => { expect(mount).toHaveBeenCalled(); });
+    holdLibraries(["mermaid"]);
+    const { container } = renderRoute("/?tab=decisions&id=D-1");
+    const heading = await screen.findByText("決め方");
     const drawn = mount.mock.calls.length;
+    const holder = container.querySelector("div.mermaid");
+    expect(holder).toBeEmptyDOMElement();
     // 実行
     act(() => { releaseLibraries(); });
     // 検証
-    expect(mount.mock.calls.length).toBeGreaterThan(drawn);
-    mount.mockRestore();
+    await waitFor(() => { expect(holder).not.toBeEmptyDOMElement(); });
+    expect(mount).toHaveBeenCalledTimes(drawn);
+    expect(heading).toBeInTheDocument();
+    expect(holder).toBeInTheDocument();
+  });
+
+  // 差分のライブラリの読み込みの結果が決まってから、本文を 1 回で描く（正常系）
+  test("body_view_when_diff_library_loading", async () => {
+    // 準備
+    diffRecord();
+    const mount = spyMount();
+    holdLibraries(["jsdiff"]);
+    const { container } = renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    await waitFor(() => { expect(container.querySelector("[data-body-view]")).toBeInTheDocument(); });
+    expect(mount).not.toHaveBeenCalled();
+    expect(screen.queryByText(/読み込めなかったライブラリ/)).not.toBeInTheDocument();
+    // 実行
+    act(() => { releaseLibraries(); });
+    // 検証
+    await waitFor(() => { expect(mount).toHaveBeenCalled(); });
+    expect(mount.mock.calls.filter(([options]) => options.baseMarkdown === "前の行\n")).toHaveLength(1);
+  });
+
+  // mdmark を読み込めない本文は、図のライブラリの読み込みの結果で通知の名前を変える（異常系）
+  test("body_view_when_mdmark_failed_with_diagram", async () => {
+    // 準備
+    diagramRecord();
+    failLibraries(["mdmark"]);
+    holdLibraries(["mermaid"]);
+    const { container } = renderRoute("/?tab=decisions&id=D-1");
+    const notice = () => container.querySelector("[data-body-view] [role=alert]");
+    await waitFor(() => { expect(notice()).toHaveTextContent("mdmark"); });
+    expect(notice()).toHaveTextContent("mermaid");
+    // 実行
+    act(() => { completeLibrary({ name: "mermaid", library: {} }); });
+    // 検証
+    await waitFor(() => { expect(notice()).not.toHaveTextContent("mermaid"); });
+    expect(notice()).toHaveTextContent("mdmark");
   });
 
   // 外部の資料の HTML の本文は、記録の取得の external_docs のマーカー付きの本文で描く（正常系）

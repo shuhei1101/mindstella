@@ -17,7 +17,7 @@ functions:
         description: ライブラリの名前
     returns:
       type: unknown
-      description: ライブラリ。差し替えに無い名前（`mermaid`）は null
+      description: ライブラリ。`completeLibrary` で終えた名前は、指定したライブラリ。差し替えに無い名前（`mermaid`）は null
   - name: libraryState
     title: 差し替えたライブラリの状態
     kind: 関数
@@ -112,14 +112,10 @@ functions:
     scope: public
     summary: 途中にした 1 つのライブラリの読み込みを、指定したライブラリで終え（`ready`）、`useLibrary` を使用する部品と `loadLibrary` を待つ処理に通知する。ほかのライブラリの途中・失敗は変えない
     args:
-      - name: name
-        type: LibraryName
+      - name: input
+        type: '{ name: LibraryName; library: unknown }'
         required: true
-        description: ライブラリの名前
-      - name: library
-        type: unknown
-        required: true
-        description: '`getLibrary` が返却するライブラリ'
+        description: ライブラリの名前と、`getLibrary` が返却するライブラリ
     returns:
       type: void
       description: なし
