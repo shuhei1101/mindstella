@@ -25,7 +25,9 @@ functions:
       4. 枠の文書の `readyState` が `loading` の場合は `DOMContentLoaded` の後、それ以外の場合はその場で、次を実行する
          - `data-rendered` を付け、高さの調整・差分のマーカー・選んだ範囲の通知を始める
          - 枠の要素へ `FRAME_READY_EVENT` を送信する
-      5. 枠の `load` を受けた場合、まだ処理していない文書であれば処理 3 から実行する（大きさを持たないまま読み込みを終えた枠と、別の場所へ移して再度読み込んだ枠を処理する）
+      5. 枠の `load` を受けた場合、処理 3 と処理 4 の実行済みを文書ごとに分けて判定し、残る処理を実行する。どちらも文書 1 つにつき 1 回のみ実行する
+         - 処理 3 を終えていない場合、処理 3 と処理 4 を実行する（大きさを持たないまま読み込みを終えた枠と、別の場所へ移して再度読み込んだ枠）
+         - 処理 4 のみを終えていない場合、処理 4 の内容をその場で実行する（`DOMContentLoaded` の受け手が呼ばれない WebKit で、`readyState` が `loading` の文書を取得した場合）
     unit_tests:
       - name: test_html_frame_element
         case: 正常
@@ -70,7 +72,7 @@ constants:
     value: '"mindmap-frame-ready"'
 notes:
   単体テスト: 同じフォルダの `html-frame.browser.test.ts` に配置する（実ブラウザーの Chromium と WebKit。jsdom は枠の配置と描画の時期を再現しない）。画像の応答を止めた状態でのリンクの押下は、結合テスト（部品設計『HTMLの本文の枠』の状態 `LinksWhileLoading` と、インターフェース定義『プレビューを開く』の正常系（読み込みの途中で HTML 本文のリンクを押す））で、Playwright の `page.route` が画像の要求に応答しない状態にして確認する
-  登録の時期の実測: 応答しない画像を持つ本文で、枠の大きさの通知から Chromium で約 15ms、WebKit で約 24ms の `requestAnimationFrame` で `about:srcdoc` の文書を取得できた（画像を待つ `load` は Chromium で 6 秒後）。Chromium では、`load` の前に押したリンクが枠の中で移らず、1 回のみ処理された。WebKit では、`load` の後に登録した受け手も呼ばれず、リンクが枠の中で移る。この変更の前からの動作で、shuhei1101/mindstella#952 で扱う
+  登録の時期の実測: 応答しない画像を持つ本文で、枠の大きさの通知から Chromium で約 15ms、WebKit で約 24ms の `requestAnimationFrame` で `about:srcdoc` の文書を取得できた（画像を待つ `load` は Chromium で 6 秒後）。Chromium では、`load` の前に押したリンクが枠の中で移らず、1 回のみ処理された。WebKit では、`load` の後に登録した受け手も呼ばれず、リンクが枠の中で移る。この変更の前からの動作で、shuhei1101/mindstella#952 で扱う。WebKit では `DOMContentLoaded` の受け手も呼ばれないが、`requestAnimationFrame` で取得した文書は全て `interactive` か `complete` だった（レビューの実測）。`loading` の時点での取得は再現できないため、処理 5 のその分岐は単体テストを持たない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

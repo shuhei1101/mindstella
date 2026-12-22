@@ -435,14 +435,14 @@ functions:
       type: void
       description: なし
     process: |-
-      1. `source` と `includes` の本文のどれも `section` マーカーの始まり（`<!-- section`）を含まない場合、何もしない（`render` を呼ばない）
+      1. `source` と `includes` の本文のどれも `section` マーカーの始まり（正規表現 `<!--\s*section\b`。mdmark と同じく `<!--` の後の空白の有無を問わない）に該当しない場合、何もしない（`render` を呼ばない）
       2. mdmark の `render` を、同じ本文・同じ `includes`・`MDMARK_FEATURES` の `sections` のみをオンにした機能で呼び、`DOMParser` で解析する
       3. `data-section` が `closed` の中身の直前の見出しの `id` ごとに、`root` の同じ `id` の見出し（削除した差分のブロックの中を除く）へ `SECTION_OPEN_ATTR` を `false` で付ける
     unit_tests:
       - name: test_mark_closed_sections
         case: 正常
         summary: 閉じる指定の見出しのみに付ける
-        condition: '本文に `open: false`・`open: true`・指定なしの見出しと、マーカーを記載したコードブロックを持ち、`open: false` の見出しを持つ取り込み先を指定する'
+        condition: '`parametrize`: マーカーの記載が `<!-- section: {...} -->` / 空白の無い `<!--section: {...}-->`。本文に `open: false`・`open: true`・指定なしの見出しと、マーカーを記載したコードブロックを持ち、`open: false` の見出しを持つ取り込み先を指定する'
         mock: なし（mdmark の配布物を読み込む）
         expected: '`open: false` の見出しと取り込み先の見出しのみが `data-section-open="false"` を持つ'
       - name: test_mark_closed_sections_when_no_marker
