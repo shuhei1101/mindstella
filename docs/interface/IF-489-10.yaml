@@ -342,7 +342,7 @@ flows:
 
       <!-- /map -->
     expected:
-      - 'ツールのエラーにならず、TH-1 の `error` に `引数の誤り: reason:`、TH-2 の `error` に `クローズ`、TH-3 の `error` に `TH-3-1` がある'
+      - 'ツールのエラーにならず、TH-1 の `error` に `引数の誤り: reason:`、TH-2 の `error` にオープンに戻してから残す案内、TH-3 の `error` に `TH-3-1` がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_keep_rejected
   - name: 異常系（件数が上限を超える・ArgumentError）
