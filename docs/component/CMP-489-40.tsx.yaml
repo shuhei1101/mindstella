@@ -34,3 +34,6 @@ notes:
 test_file: tests/integration/storybook_react/test_body_format_badge_stories.py
 refs: []
 visibility: internal
+uses:
+  - component: CMP-943-1#
+    how: '`label` を `MD`・`HTML`、`title` を本文の形式の説明にし、書体と面の色をクラスで指定する'

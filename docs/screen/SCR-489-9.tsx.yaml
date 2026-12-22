@@ -98,6 +98,16 @@ elements:
     description: 「新規スレッド」「返信」「案の選択」のどれかの札。札の文字は折り返さず、幅を縮めない（長い値は向けた項目・返信先のスレッドのタイトルの側で省く）
     io: output
     status: planned
+    component: CMP-943-1#
+    args:
+      - name: label
+        value: 新規スレッド・返信・案の選択
+      - name: size
+        value: md
+      - name: className
+        value: '`--badge-padding` を 6px にするクラス'
+      - name: dataAttributes
+        value: '`data-part` を kind'
   - name: 向けた項目
     kind: button
     position: 書き込みの行 > 頭

@@ -16,13 +16,9 @@
   gap: rem(4px);
 }
 
-.label {
-  border-radius: var(--mantine-radius-sm);
-  border-style: solid;
-  border-width: rem(1px);
-  border-color: var(--mantine-color-default-border);
-  padding-inline: rem(6px);
-  font-size: var(--mantine-font-size-sm);
+.unchanged {
+  --badge-padding: rem(6px);
+  --badge-border-color: var(--mantine-color-default-border);
 }
 
 .label2 {

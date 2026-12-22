@@ -9,6 +9,7 @@ import { useCommentData } from "@/features/comments/shared/use-comment-data";
 import { ThreadView } from "@/features/comments/thread/thread-view";
 import { LeftPanel } from "@/shared/components/left-panel";
 import { Icon } from "@/shared/components/icon";
+import { SegmentedButtons } from "@/shared/components/segmented-buttons";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";
 import { AppError } from "@/shared/core/app-error";
 import { pendingThreads, threadCounts, visibleThreads, type ThreadFilter } from "@/shared/core/comments";
@@ -17,7 +18,6 @@ import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
-import segmented from "@/shared/styles/segmented.module.css";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { readVoiceState } from "@/shared/stores/voice-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
@@ -213,14 +213,13 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
     return (
       <div className={classes.listView}>
         <div className={classes.filters}>
-          <div role="group" aria-label="スレッドの状態で絞る" className={segmented.group}>
-          {FILTERS.map((entry) => (
-            <Button key={entry.key} variant="subtle" aria-pressed={filter === entry.key} className={`${segmented.item} ${classes.filterButton}`} onClick={() => { setComments({ tstatus: entry.key === "open" ? undefined : entry.key }); }}>
-              {entry.label}
-              <span className={classes.filterCount}>{counts[entry.key]}</span>
-            </Button>
-          ))}
-          </div>
+          <SegmentedButtons
+            label="スレッドの状態で絞る"
+            items={FILTERS.map((entry) => ({ value: entry.key, label: entry.label, count: counts[entry.key] }))}
+            value={filter}
+            onChange={(next) => { setComments({ tstatus: next === "open" ? undefined : next }); }}
+            className={classes.filterGroup}
+          />
         </div>
         {tag === null ? null : (
           <div className={classes.tagFilter}>

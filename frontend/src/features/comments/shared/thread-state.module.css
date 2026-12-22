@@ -1,17 +1,12 @@
 /* 状態の札。色はオープンが状態の色、クローズが薄い文字、レビュー中が本文の色の破線 */
 .state {
-  display: inline-flex;
-  height: rem(20px);
-  flex-shrink: 0;
-  align-items: center;
-  gap: rem(4px);
-  border: rem(1px) solid currentcolor;
-  border-radius: rem(3px);
-  padding-inline: rem(6px);
-  font-size: var(--mantine-font-size-xs);
-  line-height: 1;
+  --badge-height: rem(20px);
+  --badge-gap: rem(4px);
+  --badge-padding: rem(6px);
+  --badge-radius: rem(3px);
+  --badge-icon-size: rem(11px);
+
   font-weight: 500;
-  white-space: nowrap;
 
   &[data-state="open"] {
     color: var(--mantine-color-st-open);
@@ -22,30 +17,21 @@
   }
 
   &[data-state="pending"] {
-    border-style: dashed;
+    --badge-border-style: dashed;
+
     color: var(--mantine-color-text);
   }
 }
 
-.icon {
-  width: rem(11px);
-  height: rem(11px);
-}
-
 .pending {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: rem(3px);
-  border-radius: rem(3px);
-  border-style: dashed;
-  border-width: rem(1px);
-  border-color: var(--mantine-color-dimmed);
-  padding-inline: rem(6px);
-  font-size: var(--mantine-font-size-xs);
-  line-height: calc(1 / .75);
+  --badge-gap: rem(3px);
+  --badge-padding: rem(6px);
+  --badge-radius: rem(3px);
+  --badge-icon-size: rem(11px);
+  --badge-border-style: dashed;
+  --badge-border-color: var(--mantine-color-dimmed);
+
   font-weight: 500;
-  white-space: nowrap;
   color: var(--mantine-color-text);
 }
 
@@ -74,17 +60,13 @@
 
 /* 保持中: 塗ったアイコンと文字 */
 .keep {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: rem(3px);
+  --badge-gap: rem(3px);
+  --badge-icon-size: rem(11px);
+
   font-weight: 500;
-  white-space: nowrap;
   color: var(--mantine-color-text);
 
   & svg {
-    width: rem(11px);
-    height: rem(11px);
     fill: var(--mantine-color-mark);
     color: var(--mantine-color-mark);
   }

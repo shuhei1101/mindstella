@@ -26,3 +26,6 @@ accessibility:
 test_file: tests/integration/storybook_react/test_withdrawn_badge_stories.py
 refs: []
 visibility: internal
+uses:
+  - component: CMP-943-1#
+    how: '`icon` を `x`、`label` を「取り下げ」にし、`large` のとき `size` を `md` にする'

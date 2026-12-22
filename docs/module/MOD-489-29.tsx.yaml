@@ -57,4 +57,5 @@ notes:
   採用の結果の札: 'props に `decided?: boolean`（既定は偽）と `previousDecided?: boolean`（既定は偽）を加える。札の文字を決める内部の `resultOf` は案と決定済みかを受け取り、`adopted` が真なら「採用」、偽で決定済みなら「不採用」、それ以外は `null` を返却する。差分の表示の前の値は `previousDecided`、今の値は `decided` で決める。推奨の札と「推奨理由」を隠す条件に使用する内部の変数（採用した案があるか）は `hasAdopted` にし、条件は変えない'
   単体テスト: 同じフォルダの `option-list.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   選べる案の記号: 'props に `choosableKeys?: ReadonlySet<string>` を加え、`onChoose` を受けたうえで記号が `choosableKeys` にある（省くと全て）カードにだけトグルを出す。差分の表示（`previous` あり）の間もトグルを出す'
+  札の描き方: 推奨・採用・不採用の札は部品『枠線つきの札』（`OutlineBadge`）で描き、横の CSS Modules で高さを 24px・余白を 6px にする。`data-tone` は `dataAttributes` で札の要素に付ける
 visibility: internal

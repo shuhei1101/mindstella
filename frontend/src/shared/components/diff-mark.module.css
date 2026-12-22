@@ -1,5 +1,4 @@
 /* 差分のマーカー: 追加は決定済みの緑、変更は差分の変更の色、削除は失敗の赤 */
-.badge,
 .mark {
   &[data-kind="new"] {
     color: var(--mantine-color-st-done);
@@ -12,24 +11,4 @@
   &[data-kind="removed"] {
     color: var(--mantine-color-error);
   }
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: rem(2px);
-  border: rem(1px) solid currentcolor;
-  border-radius: var(--mantine-radius-sm);
-  padding-inline: rem(4px);
-  font-size: var(--mantine-font-size-xs);
-  line-height: calc(1 / 0.75);
-}
-
-.mark {
-  display: inline-flex;
-}
-
-.icon {
-  width: rem(12px);
-  height: rem(12px);
 }

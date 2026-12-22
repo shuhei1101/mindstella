@@ -37,4 +37,5 @@ components:
     container: frontend/src/shared/components/history-dialog.tsx
 notes:
   単体テスト: 同じフォルダの `history-dialog.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  モーダルと札の描き方: モーダルは部品『モーダルの土台』（`ModalFrame`）の `closeLabel` を「変更履歴を閉じる」にして描く。「外部の変更」の札は部品『枠線つきの札』（`OutlineBadge`）で描く
 visibility: internal

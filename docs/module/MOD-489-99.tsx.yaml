@@ -19,5 +19,5 @@ components:
     container: frontend/src/shared/components/view-switch.tsx
 notes:
   単体テスト: 同じフォルダの `view-switch.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  見た目: 組を `SEGMENTED_GROUP_CLASS`、ボタンを `SEGMENTED_ITEM_CLASS` と幅 `w-24`・高さ `h-6`（選んでいる形式は `SEGMENTED_SELECTED_CLASS`）で描く（『segmented』）
+  見た目: 部品『切り替えのボタンの組』（`SegmentedButtons`）の `filled` で描き、横の CSS Modules で幅を 96px・高さを 24px にする
 visibility: internal
