@@ -3,3 +3,15 @@
   align-items: center;
   gap: rem(4px);
 }
+
+/* 表の高さに行が収まらない枠 */
+.short {
+  display: flex;
+  height: rem(240px);
+  flex-direction: column;
+}
+
+/* 表の幅が収まらない枠 */
+.narrow {
+  width: rem(360px);
+}
