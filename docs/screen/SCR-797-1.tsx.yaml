@@ -208,7 +208,7 @@ elements:
     accessible_name: 全画面表示 / 元の大きさに戻す
     icon: expand / shrink
     label_display: icon_only
-    visible_when: 画面の幅が 901px 以上のとき。幅 900px 以下ではペインが最初から画面いっぱいに出るため出さず、全画面は幕を押すか Esc で戻す
+    visible_when: 画面の幅が 901px 以上のとき。幅 900px 以下ではペインが最初から画面いっぱいに出るため出さない。全画面の中の「元の大きさに戻す」は、どの幅でも出す
   - name: 全画面
     kind: dialog
     position: 画面の中央（幕の上）
