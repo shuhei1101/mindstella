@@ -54,6 +54,11 @@ use_cases:
     impact: run_only
     detail: mdmark v0.16.0 への追従で、プレビューを開いて本文を表示する流れを壊さないことを確認する（#950）
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 新規の会話で再起動する前の確認も、外側のクリックで閉じるようになるため、再起動の流れを壊さないことを確認する（#947）
+    depends_on: []
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
@@ -70,6 +75,10 @@ docs:
   - page: files.yml
     new: false
     change: mdmark-version.ini の行を追加する（#950）
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: E2E テストの前提条件に、Python の Playwright の WebKit の導入を追加する（#952）
     status: todo
 scope_out:
   - item: mdmark.config.yaml の作成と map.kinds の記載
