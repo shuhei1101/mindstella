@@ -425,7 +425,7 @@ functions:
         case: 正常
         summary: --check は判定の行を標準出力に出して、その終了コードを返す
         condition: '`parametrize`: `["--check"]` で `fetch` が同じコードの状態 / `["--check", "--contains", "abc", "--repo", {tmp_path}]` で `git` が終了コード 1。`systemctl` は呼ばれたら記録する'
-        mock: '`fetch`・`git`・`systemctl`'
+        mock: '`fetch`・`git`・`systemctl`・`XDG_CONFIG_HOME` を一時フォルダ'
         expected: 0 で `stdout` に合格の行 / 1 で `stdout` に `abc` と `UPDATE_GUIDE`。どちらも `systemctl` が呼ばれず、`git` は `cwd` が `tmp_path` で呼ばれる
       - name: test_main_when_check_args_invalid
         case: 異常
@@ -1860,6 +1860,22 @@ functions:
         expected: 空 / 空 / 2 つの名前と `mindstella server restart` がある / 動いている名前と `不明` がある
     refs:
       - IF-489-38#constraints[ユニットの指すプラグインの判定]
+  - name: _server_root
+    title: ユニットの指すプラグインのフォルダ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: ユニットの行から、`ExecStart=` の最後の引数が指すプラグインのフォルダを返却する（単体テストは `read_unit` が持つ）
+    args:
+      - name: lines
+        type: list[str]
+        required: true
+        passing: positional
+        description: ユニットのファイルの行
+    returns:
+      type: Path | None
+      description: '`_SERVER_ENTRY` の前のフォルダ。`ExecStart=` の行が無いか、最後の引数が `_SERVER_ENTRY` で終わらなければ `None`'
 visibility: internal
 lead: 常駐サーバーが起動して応答するかと、古いコードで動いていないかを確かめる。
 notes:
@@ -1891,6 +1907,7 @@ notes:
     | `_env_line`・`_env_pair` | Environment・行・名前と値 | `unit_text` の中の組み立て | `unit_text` から分け、3 つの関数で使用する |
     | `_start_with_repair`・`_start_and_wait`・`_write_and_reload`・`_is_unit_current`・`_watch_unit` | repair・修復・watch・reload・ユニット | `launch_unit` の書き込みと起動の手順・`write_unit`（同じ中身かの比較を持つ） | `launch_unit` から分ける。最初の起動と修復で同じ手順を繰り返すため。比較のみをする関数は無い（`write_unit` は違えば書き込む） |
     | `unit_mismatch_lines` | mismatch・違い・outdated | `outdated_lines`・`is_outdated` | 別に新規作成する。比べる相手がインストールしたプラグインではなくユニットで、`main`・`launch_unit` では判定しない |
+    | `_server_root`・`_EXEC_PREFIX` | ExecStart・root・unquote・prefix | `_unit_unquote`（引数 1 つを戻す）・`_env_pair`・`_ENV_PREFIX` | `read_unit` から分ける。行から最後の引数を取り出す処理が無い。引数を元の文字列に戻す処理は `_unit_unquote` を使用する |
     | `UnitOverwrittenError`・`_OVERWRITTEN_GUIDE` | Error・GUIDE・overwritten | `ServerExitedError`・`SystemctlError` | 役割が違うため別に新規作成する |
     | `UNIT_WATCH_SEC`・`UNIT_WATCH_POLL_SEC`・`UNIT_REPAIR_LIMIT` | watch・poll・limit・間隔・上限 | `START_POLL_SEC`・`LOCK_POLL_SEC`（同じ 0.2 秒）・`UNIT_START_LIMIT` | 別に新規作成する。確認する対象が違い、値も別々に決まる |
     | `_FAILURE_GUIDES` | GUIDE・案内 | `_PORT_GUIDE`・`_SYSTEMD_GUIDE` | 新規作成し、値は既存の案内を使用する。`main` の `except` を種類ごとに並べないため |

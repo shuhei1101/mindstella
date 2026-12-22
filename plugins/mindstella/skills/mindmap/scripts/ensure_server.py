@@ -529,7 +529,7 @@ def launch_unit(
     restarts, rewrites = _start_with_repair(
         text,
         command="restart" if restart else "start",
-        # 更新前の起動フックは再起動の間に始まった会話から呼ばれるため、停止中の起動では確認を続けない
+        # 停止中の起動は、待ち受けた時点の 1 回の確認で終える
         watch=unit_watch if restart else 0,
         port=port,
         environ=environ,

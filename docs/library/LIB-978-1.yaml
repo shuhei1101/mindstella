@@ -1,9 +1,10 @@
 title: sse-starlette
 kind: ライブラリ
 version:
-  current: 3.2.0 以上（確認したのは 3.5.0）
+  current: 3.2.0 以上（確認したのは 3.5.0・4.0.1）
   checked_on: '2026-12-23'
   pinning: 下限だけを決める。`AppStatus.disable_automatic_graceful_drain` が 3.2.0 で追加されたため。mcp 2.3.0 の宣言（`sse-starlette>=3.0.0`）では保証されないので、依存の確認で下限を確認する
+  latest: 4.0.1
 catalogs:
   - name: API
     version: 3.5.0
@@ -23,7 +24,7 @@ upstream: sysid/sse-starlette
 verification:
   state: 済
   date: '2026-12-23'
-  detail: '3.1.2 の wheel に `disable_automatic_graceful_drain` が無く、3.2.0 にあることを確認した。3.5.0（uvicorn 0.54.0・mcp 2.3.0）で、この関数を呼んでから常駐サーバーを起動し、MCP のクライアントをつないだまま SIGTERM を送信すると、16 回とも 2.34〜2.61 秒で終了コード 0 で終わった（`timeout_graceful_shutdown` は 2 秒）。処理に 1.0 秒かかるツールの途中で SIGTERM を受けた最小の MCP のサーバーでは、この関数を呼ぶと 2 回とも結果が届き、呼ばないと `SSE stream ended without a response` になった（Issue #976 の受付判断の実測）'
+  detail: '3.1.2 の wheel に `disable_automatic_graceful_drain` が無く、3.2.0 にあることを確認した。3.5.0（uvicorn 0.54.0・mcp 2.3.0）で、この関数を呼んでから常駐サーバーを起動し、MCP のクライアントをつないだまま SIGTERM を送信すると、16 回とも 2.34〜2.61 秒で終了コード 0 で終わった（`timeout_graceful_shutdown` は 2 秒）。処理に 1.0 秒かかるツールの途中で SIGTERM を受けた最小の MCP のサーバーでは、この関数を呼ぶと 2 回とも結果が届き、呼ばないと `SSE stream ended without a response` になった（Issue #976 の受付判断の実測）。4.0.1（uvicorn 0.58.0・mcp 2.3.0）でも、`AppStatus` の関数と動作が同じことをコードで確認し、最小の MCP のサーバーで、結果の送信が 0.7 秒遅れるツールの結果が届いて終了コード 0 で終わった（1 回）'
 license: BSD-3-Clause（商用利用可）
 official_url: https://github.com/sysid/sse-starlette
 docs_url: https://github.com/sysid/sse-starlette

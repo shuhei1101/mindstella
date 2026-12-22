@@ -10,7 +10,7 @@ layers:
     description: pytest で、サーバーの関数を `tests/unit/scripts/` から直接呼んで確かめる。`conftest.py` が `plugins/mindstella/skills/mindmap/scripts` を `sys.path` に追加するので、各モジュールを `import store` のように同じ名前で読む。ファイルの読み書きは `tmp_path` の一時フォルダで行い、利用者の環境は触れない。MCP のツールは SDK の `MCPServer` を同じプロセスの中で呼び、配信は `127.0.0.1` の空きポートで本物の待ち受けを立てて止める。
     prerequisites:
       - Python 3.12 以上と pytest
-      - PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上が、テストを動かす Python に入っている
+      - PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上・sse-starlette 3.2.0 以上が、テストを動かす Python に入っている
       - 実行はリポジトリの直下で行う
       - 開発側の点検（`tests/unit/scripts/test_migration_coverage.py`）は `v*` のタグを読む。タグを取っていない clone では `git fetch --tags` を先に流す（タグが 1 つも無ければ skip する）。タグから中身が変わったスキーマが全て「手順の要らない変更の一覧」（`plugins/mindstella/skills/mindmap/migrations/no-steps.yaml`）に今の中身のハッシュで載っていれば、手順を求めない。消えたスキーマは一覧で通さない
       - git のコピーのテスト（`tests/unit/scripts/test_backup.py`）は git を使う。テストの中で一時フォルダに `git init` し、作者の名前とメールはそのリポジトリの設定に置く
@@ -51,7 +51,7 @@ layers:
     prerequisites:
       - Python 3.12 以上と pytest
       - 'プラグインのテスト（`tests/integration/plugin/`・`tests/integration/skill/`）: Claude Code 2.1.287 以上（`claude` が PATH にある）。サーバーのテスト（`tests/integration/server/`）は実際の `claude` を使わない'
-      - 'サーバーのテスト: PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上が、テストを動かす Python に入っている（`requirements-dev.txt`）。仮想環境はテストごとの一時フォルダに `--without-pip` で作り、ライブラリはテストを動かす Python のものを見せる（通信しない）'
+      - 'サーバーのテスト: PyYAML 5.1 以上・jsonschema 4.18.0 以上・mcp 2.3.0 以上・sse-starlette 3.2.0 以上が、テストを動かす Python に入っている（`requirements-dev.txt`）。仮想環境はテストごとの一時フォルダに `--without-pip` で作り、ライブラリはテストを動かす Python のものを見せる（通信しない）'
       - 'サーバーのテストは利用者の端末の 8784 に触れない。常駐サーバーを起動する全ての流れで空きポートを `MINDSTELLA_PORT` で渡し、テストの後に立てた常駐サーバーを止める'
       - '起動スクリプトのテスト（`tests/integration/server/test_launch.py`）: tmux が PATH にある。tmux は専用のソケットと一時フォルダで動かし、利用者の tmux のセッションに触れない（テストの後に、その専用のソケットのサーバーだけを `kill-server` で止める）'
       - '`export` のテスト（`tests/integration/server/test_export.py`）: jsDelivr へ HTTPS で届く（書き出すときに配布ファイルとライセンスの本文を取る）。`test_error_when_download_fails` は `HTTPS_PROXY` に接続をすぐ拒否する宛先を入れて起動し、取り直しの間隔だけ待つ'
@@ -59,6 +59,7 @@ layers:
       - 実行はリポジトリの直下で行う。設定のフォルダは conftest が `CLAUDE_CONFIG_DIR` にテストごとの空の一時フォルダを渡して差し替えるため、利用者の環境を汚さない
       - '`pytest tests/unit tests/integration` を 1 回で流せる。`tests/integration/` と `tests/integration/server/` と `tests/integration/skill/` は `__init__.py` を置いてパッケージにし、`server.py` など単体テストが読むモジュールの名前と、同じ名前のテストファイル（`test_check_env.py`）が衝突しないようにしている'
       - 'エージェントフローのテスト（`tests/integration/plugin/test_agent_flows.py`）: project-index のクローンに `uv sync` 済みの `.venv/bin/project-index` がある。クローンは `MINDSTELLA_TEST_PROJECT_INDEX_CLONE` で指し、無ければ利用者の端末の設定（`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `clone` を読む（どちらも無ければ skip する）。project-index はテストごとの一時フォルダの端末の設定と空きポートで起動し、利用者の端末の設定を書き換えない。常駐サーバーは git の外へ複製したプラグインのフォルダで動かす（git の作業ツリーの中の配信元は project-index が `develop` から読むため）'
+      - 独立した pytest を同時に実行できる（別の worktree の実行を含む）。テスト用のサーバーのポートは `tests/port_helpers.py` の `free_port` で確保する。20000 から OS の一時ポートの範囲の手前までの番号を、`/tmp/mindstella-test-ports-{利用者の ID}/` のロックファイルで全ての pytest のプロセスが分け合い、プロセスが終わるとロックが外れる。起動したサーバーと別のプロセスがポートで応答した場合は、2 つの PID を示して fail になる
     run_one:
       label: ファイル
       command: |-
@@ -75,6 +76,7 @@ layers:
       - jsDelivr と Google Fonts へ HTTPS で届く（『プレビューを開く』の正常系は描画のライブラリを配信元から読む）
       - '部品のテスト（`tests/integration/storybook_react/`）: 先に `npm run build-storybook-react` を済ませておく。プレビューのテストは commit したビルドの出力（`preview/spa/`）を、配る書き出しのテストは commit した書き出し用のビルドの出力（`preview/export/`）を使う'
       - HTML の本文のリンクと選択を WebKit で確認するテスト（インターフェース定義『プレビューを開く』）のために、`python -m playwright install webkit` で WebKit を入れてある（Linux で依存が足りなければ `--with-deps` を付ける）。フロントの単体テストの WebKit とは Playwright のバージョンが異なるため、別に入れる
+      - 独立した pytest を同時に実行できる。テスト用のサーバーのポートの確保と照合は、結合テスト（バック）と同じ
     run_all: |-
       ```bash
       (rc=0; pytest tests/integration/preview tests/integration/storybook_react -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview tests/integration/storybook_react -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
@@ -158,10 +160,11 @@ layers:
     name: 非機能要件テスト
     description: pytest で、非機能要件の決定値を測って確かめる（`tests/nfr/`）。結合テスト（バック）と同じく、実際の `server.py` を常駐サーバーとして空きポートで子プロセスに立て、MCP のクライアントでツールを呼んで時間を測る。記録は測る前に一時フォルダへ作る
     prerequisites:
-      - Python 3.12 以上と、`requirements-dev.txt` の開発用の依存（pytest・PyYAML・jsonschema・mcp）
+      - Python 3.12 以上と、`requirements-dev.txt` の開発用の依存（pytest・PyYAML・jsonschema・mcp・sse-starlette）
       - PyYAML が libyaml を持つ（`yaml.CSafeLoader` を読める）。持たない環境では測らずに skip する（非機能要件 NFR-26 の超過時の挙動）
       - 利用者の端末の 8784 に触れない。常駐サーバーには空きポートを `MINDSTELLA_PORT` で渡し、テストの後に止める
       - 時間を測るため、ほかの全件実行と重ねずに流す。実行はリポジトリの直下で行う
+      - テスト用のサーバーのポートの確保と照合は、結合テスト（バック）と同じ
     run_all: |-
       ```bash
       pytest tests/nfr
