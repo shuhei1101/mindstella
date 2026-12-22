@@ -187,3 +187,5 @@ notes:
     | --- | --- | --- | --- |
     | `StopAfterResponse`・`StopTicket`・`request_stop` | middleware・ミドルウェア・ticket・stop・should_exit・応答の後 | 『[server.py](id:MOD-489-177)』の `main` の中の `request_stop`（`should_exit` を真にする関数） | 別に新規作成する。応答の送信の終わりを待つ処理が無い。`main` の関数は、終了を始める関数としてこのミドルウェアへ指定する |
     | `STOP_TICKET_KEY` | key・scope・ticket | なし | 別に新規作成する |
+test_files:
+  - tests/unit/scripts/test_stop_after_response.py
