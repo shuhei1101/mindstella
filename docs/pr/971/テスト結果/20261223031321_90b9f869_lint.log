@@ -1,0 +1,65 @@
+# lint（実装の前）
+commit: 90b9f869
+
+basedpyright の違反 12 件は、全て serve.EventBaseline と stream_events の baseline がコードに無いことによる。
+
+$ ruff check plugins tests tools
+All checks passed!
+exit 0
+$ basedpyright --pythonpath /tmp/p971/venv314/bin/python
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1608:9 - error: Type of "EventBaseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1608:15 - error: "EventBaseline" is not a known attribute of module "serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1609:9 - error: Parameter "sleep" is already assigned (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1609:22 - error: Type of parameter "seconds" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1626:9 - error: Type of "EventBaseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1626:15 - error: "EventBaseline" is not a known attribute of module "serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1627:9 - error: Parameter "sleep" is already assigned (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:1627:22 - error: Type of parameter "seconds" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:3321:9 - error: Type of "EventBaseline" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:3321:15 - error: "EventBaseline" is not a known attribute of module "serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:3322:9 - error: Parameter "sleep" is already assigned (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-events-baseline-before-response/tests/unit/scripts/test_serve.py:3322:22 - error: Type of parameter "seconds" is unknown (reportUnknownLambdaType)
+12 errors, 0 warnings, 0 notes
+exit 1
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 67 files, 323 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+exit 0
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+exit 0
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+exit 0
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit 0

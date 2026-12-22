@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -18,9 +17,6 @@ CHANGED_WITHIN_SEC = 1
 
 # 書き換えが無いことを確認する間の秒数
 QUIET_SEC = 2
-
-# つないでから、サーバーが見張りの基準を取り終えるまで待つ秒数（直後の書き換えは基準に入って通知が無い）
-WATCH_START_SEC = 0.5
 
 # 追加する検討事項
 NEW_DECISION = {
@@ -98,7 +94,6 @@ def test_normal_when_html_body_rewritten(
         make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": "<p>一覧の画面</p>\n"}
     )
     stream = open_events(serve_preview(root))
-    time.sleep(WATCH_START_SEC)
     # 実行
     (root / "docs" / "A-1.html").write_text("<p>書き換えた画面</p>\n", encoding="utf-8")
     # 検証
@@ -121,7 +116,6 @@ def test_normal_when_include_target_rewritten(
     (root / "files" / "prompt.txt").write_text("指示\n", encoding="utf-8")
     (root / "files" / "clip.mp4").write_bytes(b"\x00" * 16)
     stream = open_events(serve_preview(root))
-    time.sleep(WATCH_START_SEC)
     # 実行・検証（docs/ の部品）
     (root / "docs" / "parts" / "overview.mark.md").write_text("# 書き換えた部品\n", encoding="utf-8")
     assert stream.wait_for_changed(CHANGED_WITHIN_SEC) is True
@@ -142,9 +136,8 @@ def test_normal_when_duplicate_ids(
     """同じ ID の項目が 2 件になったら duplicate_ids を通知する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    stream = open_events(serve_preview(root))
-    time.sleep(WATCH_START_SEC)
     items = [make_item("D-1"), make_item("D-1", title="もう 1 件")]
+    stream = open_events(serve_preview(root))
     # 実行
     (root / RECORD_DIR / "decisions.yaml").write_text(
         yaml.safe_dump({"items": items}, allow_unicode=True, sort_keys=False), encoding="utf-8"
@@ -164,13 +157,12 @@ def test_normal_when_session_changed(
     """session.json の書き換えで event: session を送信する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    stream = open_events(serve_preview(root))
-    stream.collect(WATCH_START_SEC)
     assert mcp_server.state_home is not None
     session_path = mcp_server.state_home.joinpath(
         *STATE_SESSION_PATH, workspace_id_of(root), "session.json"
     )
     session_path.parent.mkdir(parents=True, exist_ok=True)
+    stream = open_events(serve_preview(root))
     # 実行
     session_path.write_text('{"status": "restarting"}', encoding="utf-8")
     events = stream.collect(CHANGED_WITHIN_SEC)

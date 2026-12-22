@@ -74,6 +74,9 @@ HTTP_TIMEOUT_SEC = 10
 # 重ねた呼び出しが待ち始めるまで置く秒数
 OVERLAP_WAIT_SEC = 0.2
 
+# 書き換えの通知の比較の起点の読み込みを遅らせる秒数
+BASELINE_DELAY_SEC = 0.3
+
 # 前のバージョンの前回開いた日時のファイルに入れていた日時
 FIRST_OPENED = "2026-10-04T13:05:00+00:00"
 
@@ -1602,9 +1605,10 @@ def test_stream_events(tmp_path: Path) -> None:
     serve.stream_events(
         tmp_path,
         write,
+        serve.EventBaseline(signature="a", session=None),
         sleep=lambda seconds: None,
         clock=_SteppingClock(0.25),
-        signature=_ScriptedSignature("a", "a", "b", "b", "c"),
+        signature=_ScriptedSignature("a", "b", "b", "c"),
     )
     # 検証
     assert written == [b"event: changed\ndata: b\n\n"]
@@ -1619,6 +1623,7 @@ def test_stream_events_when_idle(tmp_path: Path) -> None:
     serve.stream_events(
         tmp_path,
         write,
+        serve.EventBaseline(signature="a", session=None),
         sleep=lambda seconds: None,
         clock=_SteppingClock(5),
         signature=lambda root: "a",
@@ -3088,6 +3093,176 @@ def test_stream(
     assert added == set()
 
 
+def _delay_first_call[**P, T](func: Callable[P, T]) -> Callable[P, T]:
+    """1 回目の呼び出しだけ、待ってから func を呼ぶ関数を作る。"""
+    delays = iter([BASELINE_DELAY_SEC])
+
+    def _call(*args: P.args, **kwargs: P.kwargs) -> T:
+        """1 回目なら待ち、func の戻り値を返却する。"""
+        time.sleep(next(delays, 0))
+        return func(*args, **kwargs)
+
+    return _call
+
+
+def _slow_workspace_signature(monkeypatch: pytest.MonkeyPatch) -> None:
+    """書き換えのマーカーの 1 回目の読み込みを遅らせる。"""
+    monkeypatch.setattr(serve, "workspace_signature", _delay_first_call(serve.workspace_signature))
+
+
+def _slow_session_signature(monkeypatch: pytest.MonkeyPatch) -> None:
+    """セッションの状態のマーカーの 1 回目の読み込みを遅らせる。"""
+    make_signature = serve._session_signature
+
+    def _make(context: serve.ServeContext) -> Callable[[], str]:
+        """元の関数が作るマーカーの関数を、1 回目だけ遅らせる。"""
+        signature = make_signature(context)
+        assert signature is not None
+        return _delay_first_call(signature)
+
+    monkeypatch.setattr(serve, "_session_signature", _make)
+
+
+def _rewrite_record(root: Path, _state_root: Path) -> None:
+    """検討事項 D-1 を書き換える。"""
+    ai_update(root, "D-1", {"title": "書き換えた問い"})
+
+
+def _rewrite_session(root: Path, state_root: Path) -> None:
+    """MindStella のセッションの状態のファイルを書き込む。"""
+    path = state.workspace_dir(state_root, workspace_id_of(root)) / state.SESSION_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"status": "restarting"}', encoding="utf-8")
+
+
+def _receive_until(stream: httpx.Response, word: str) -> str:
+    """word が届くまで受け取った本文を返却する（届かなければ読み取りの上限秒数で httpx.ReadTimeout になる）。"""
+    received = ""
+    for chunk in stream.iter_text():
+        received += chunk
+        if word in received:
+            break
+    return received
+
+
+@pytest.mark.parametrize(
+    ("slow_down", "rewrite", "event"),
+    [
+        pytest.param(_slow_workspace_signature, _rewrite_record, "event: changed", id="record"),
+        pytest.param(_slow_session_signature, _rewrite_session, "event: session", id="session"),
+    ],
+)
+def test_stream_when_baseline_slow(
+    detected_registry: serve.PreviewRegistry,
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    slow_down: Callable[[pytest.MonkeyPatch], None],
+    rewrite: Callable[[Path, Path], None],
+    event: str,
+) -> None:
+    """起点の読み込みが遅れても、応答を受け取った直後の書き換えを通知する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(serve, "POLL_INTERVAL_SEC", 0.05)
+    root = make_workspace(make_item("D-1"))
+    url, _started = detected_registry.start(root)
+    slow_down(monkeypatch)
+    # 実行
+    with (
+        _live_server(detected_registry) as base,
+        httpx.Client(timeout=HTTP_TIMEOUT_SEC) as client,
+        client.stream(
+            "GET", f"{base}{_base_of(url)}/api/events", headers={"Host": f"127.0.0.1:{PORT}"}
+        ) as stream,
+    ):
+        rewrite(root, tmp_path / "state")
+        received = _receive_until(stream, event)
+    # 検証
+    assert event in received
+
+
+def test_stream_when_baseline_pending(
+    registry: serve.PreviewRegistry,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """起点の読み込みの間も、ほかの要求に応答する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    url, _started = registry.start(root)
+    headers = {"Host": f"127.0.0.1:{PORT}"}
+    reading = threading.Event()
+    release = threading.Event()
+    read_signature = serve.workspace_signature
+
+    def _wait_signature(target: Path) -> str:
+        """読み込み始めたことを知らせ、合図まで（上限秒数まで）待ってから元の関数を呼ぶ。"""
+        reading.set()
+        release.wait(HTTP_TIMEOUT_SEC)
+        return read_signature(target)
+
+    monkeypatch.setattr(serve, "workspace_signature", _wait_signature)
+
+    def _open_events(base: str) -> int:
+        """書き換えの通知につなぎ、応答のステータスコードを返却する。"""
+        with httpx.stream(
+            "GET", f"{base}{_base_of(url)}/api/events", headers=headers, timeout=HTTP_TIMEOUT_SEC
+        ) as stream:
+            return stream.status_code
+
+    # 実行
+    with _live_server(registry) as base, ThreadPoolExecutor(max_workers=1) as executor:
+        events = executor.submit(_open_events, base)
+        started = reading.wait(HTTP_TIMEOUT_SEC)
+        comments = httpx.get(
+            f"{base}{_base_of(url)}/api/comments", headers=headers, timeout=HTTP_TIMEOUT_SEC
+        )
+        answered_early = events.done()
+        release.set()
+        events_status = events.result(timeout=HTTP_TIMEOUT_SEC)
+    # 検証
+    assert started is True
+    assert comments.status_code == 200
+    assert answered_early is False
+    assert events_status == 200
+
+
+def test_stream_when_baseline_unreadable(
+    registry: serve.PreviewRegistry,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """起点を読み込めなければ 500 を返却し、通知を開始しない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    url, _started = registry.start(root)
+
+    def _unreadable(_root: Path) -> str:
+        """ファイルを読み込めない例外を送出する。"""
+        raise OSError("読み込めない")
+
+    monkeypatch.setattr(serve, "workspace_signature", _unreadable)
+    # 実行
+    with _live_server(registry) as base:
+        response = httpx.get(
+            f"{base}{_base_of(url)}/api/events",
+            headers={"Host": f"127.0.0.1:{PORT}"},
+            timeout=HTTP_TIMEOUT_SEC,
+        )
+        threads = [thread.name for thread in threading.enumerate()]
+    # 検証
+    assert response.status_code == 500
+    assert response.headers["content-type"] == "application/problem+json; charset=utf-8"
+    assert "読み込めない" in response.json()["detail"]
+    assert f"mindstella-events-{workspace_id_of(root)}" not in threads
+    failed = [record for record in caplog.records if record.msg.startswith("mindstella.serve.events_baseline_failed")]
+    assert [record.levelname for record in failed] == ["ERROR"]
+
+
 def test_transcribe_when_too_large(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
@@ -3138,11 +3313,12 @@ def test_stream_events_when_session_changed(tmp_path: Path) -> None:
     # 準備
     written: list[bytes] = []
     write = _recording_write(written, fail_on_call=2, error=BrokenPipeError)
-    session_marks = iter(["s1", "s1", "s2", "s2", "s3"])
+    session_marks = iter(["s1", "s2", "s2", "s3"])
     # 実行
     serve.stream_events(
         tmp_path,
         write,
+        serve.EventBaseline(signature="a", session="s1"),
         sleep=lambda seconds: None,
         clock=_SteppingClock(0.25),
         signature=lambda root: "a",

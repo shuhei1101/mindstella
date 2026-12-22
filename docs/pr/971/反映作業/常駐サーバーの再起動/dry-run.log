@@ -1,0 +1,2 @@
+前提確認: failed
+インストールしたプラグイン 6a5ec80c6a23 が修正を含みません（skills/mindmap/scripts/serve.py に class EventBaseline: が無い）。プラグインを更新してから実行してください
