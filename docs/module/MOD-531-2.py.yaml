@@ -314,7 +314,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: 端末の設定のファイルの `sources` の行をそのまま `PUT /settings/sources` に送信し、全ての配信元を再読み込みさせる。409（バージョンが古い）なら 1 回だけ再取得して再送信する
+    summary: 端末の設定のファイルの `sources` の行から `direct_commit.on_conflict` だけを除いて `PUT /settings/sources` に送信し、全ての配信元を再読み込みさせる。409（バージョンが古い）なら 1 回だけ再取得して再送信する
     description: '`GET /settings/sources` の応答の行は状態を含む camelCase の構造で `PUT` の要求の行と違うので、行は応答ではなく `settingsPath` のファイルから読む'
     side_effects: project-index の端末の設定のファイルを同じ行で書き換えさせる（行の値は変わらない。project-index が行を組み再作成するので、`sources` の行の中のコメントや書き方は残らないことがある）
     args:
@@ -328,7 +328,7 @@ functions:
       description: なし
     process: |-
       1. `get_settings` で `version` と `settingsPath` を引く
-      2. `settingsPath` のファイルを YAML として読み、`sources` の並びを取る
+      2. `settingsPath` のファイルを YAML として読み、`sources` の並びを取る。各行のコピーから `direct_commit.on_conflict` を除く（project-index は送信された `on_conflict` を 422 で拒否し、省くとファイルの値を保つ。外部 API『project-index の端末の設定の API と読み取り API』）
       3. `PUT /settings/sources` に `expectedVersion` と `sources` を送信する
          - 200 の場合、戻る
          - 1 回目が 409 の場合、1 から再取得して再送信する
@@ -339,10 +339,16 @@ functions:
     unit_tests:
       - name: test_reload_sources
         case: 正常
-        summary: ファイルの行をそのまま送信し、409 なら 1 回だけ再取得する
+        summary: ファイルの行を送信し、409 なら 1 回だけ再取得する
         condition: '`settingsPath` の一時ファイルに `sources` の 2 行。1 回目の PUT が 409、2 回目が 200'
         mock: テストの HTTP のサーバー
         expected: PUT が 2 回で、どちらも `sources` がファイルの 2 行と同じ。2 回目の `expectedVersion` が再取得したバージョン
+      - name: test_reload_sources_when_on_conflict
+        case: 正常
+        summary: on_conflict だけを除いて送信する
+        condition: '`parametrize`: 行の `direct_commit` が `{branch: develop, on_conflict: x.sh}` / `{on_conflict: x.sh}` / `direct_commit` が無い。`read_source_rows` で読み直す'
+        mock: テストの HTTP のサーバー
+        expected: '送信した行の `direct_commit` が `{branch: develop}` / `{}` / 無い。ほかのキーがファイルの行と同じで、ファイルの中身と `read_source_rows` の結果が `on_conflict` を持ったまま'
       - name: test_reload_sources_when_conflict_twice
         case: 異常
         summary: 2 回続けて 409 なら ProjectIndexError
@@ -888,7 +894,7 @@ functions:
 notes:
   HTTP: 標準ライブラリの `urllib.request` で送信する。`Origin` を付けない（project-index はサーバーの側からの呼び出しとして受ける）
   ログ: |
-    `logging.getLogger("mindstella.{モジュール}")` で標準エラーへ書く（ユニットが `~/.mindmap/server.log` に追記する）。イベント名は固定の文字列にし、ワークスペースの ID・MindStella のセッションの ID・段階・理由は `extra` の属性に分ける。同じ例外は 1 回だけ書き、呼び出し元へ `ApiError` で返すだけの経路は、下の表に挙げたものだけを書く
+    `logging.getLogger("mindstella.{モジュール}")` で記録する（出力先は『server_log.py』が決め、ユニットで起動したときは `~/.mindmap/server.log`）。イベント名は固定の文字列にし、ワークスペースの ID・MindStella のセッションの ID・段階・理由は `extra` の属性に分ける。同じ例外は 1 回だけ書き、呼び出し元へ `ApiError` で返すだけの経路は、下の表に挙げたものだけを書く
 
     | イベント名 | 水準 | いつ | 属性 |
     | --- | --- | --- | --- |

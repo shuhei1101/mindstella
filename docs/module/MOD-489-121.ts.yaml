@@ -224,7 +224,7 @@ data_models:
     container: frontend/src/shared/core/records.ts
     usecase: 外部の資料を開く
     role: DTO
-    summary: '資料の `external`（データ『ワークスペースの記録の形式』）。`Item.external?: ExternalDoc` として持つ。モックで持たせた `uncommittable`・`error` は除き、`ExternalDocState` へ移す'
+    summary: '資料の `external`（データ『ワークスペースの記録の形式』）。`Item.external?: ExternalDoc` として持つ。モックで持たせた `error` は除き、`ExternalDocState` へ移す（`uncommittable` は『preview-queries』の `externalCommitCheckQuery` で取得する）'
     properties:
       - name: source
         type: string
@@ -254,9 +254,6 @@ data_models:
       - name: marked_body
         type: string | null
         description: HTML の本文に原文の行のマーカーを追加したもの（`body_format` が `html` の `ok` のときだけ）
-      - name: uncommittable
-        type: string | null
-        description: AI が直コミットで修正できない理由。修正できれば `null`
       - name: body_format
         type: "'markdown' | 'html' | 'converted' | null"
         description: 本文の形式（`ok` のときだけ）

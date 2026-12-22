@@ -1,0 +1,294 @@
+id: MOD-938-2
+title: サーバー / 書き換えのまとまり / doc_completion.py
+lead: 検討事項が全て決まった確認中の資料を選んで完成にし、決まっていない検討事項の記録（`open_decisions.json`）を読み書きする。
+visibility: internal
+constants:
+  - name: OPEN_DECISIONS_FILE
+    title: 決まっていない検討事項のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    summary: '`workspaces/{ID}/` の下の決まっていない検討事項の記録（`{"decisions": [ID]}`。ER 図『常駐サーバーの状態』）'
+    value: '"open_decisions.json"'
+  - name: REVIEWING_STATUS
+    title: 完成にする前の状態
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    summary: 完成にする対象の資料の状態
+    value: '"確認中"'
+  - name: COMPLETED_STATUS
+    title: 完成の状態
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    summary: 対象の資料に入れる状態
+    value: '"完成"'
+data_models:
+  - name: DocCompletion
+    title: 資料の判定の結果
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 判定で完成にした資料と、判定に使用した時点の決まっていない検討事項（変更できない dataclass）
+    properties:
+      - name: completed
+        type: tuple[str, ...]
+        description: 完成にした資料の ID（番号の順）
+      - name: open_decisions
+        type: tuple[str, ...]
+        description: 判定に使用した `decisions.yaml` の、`settled` でない検討事項の ID（番号の順）。まとまりを書いた後に `save_open_decisions` へ渡す
+        notes: まとまりを書いた後に読み直すと、判定の後に決まった検討事項を失うため、判定の時点の値を持つ
+functions:
+  - name: load_open_decisions
+    title: 決まっていない検討事項を読む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: ワークスペースの `open_decisions.json` の `decisions` を返却する。ファイルが無ければ `None`
+    args: &load_args
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: state_root
+        type: Path | None
+        required: false
+        default: None
+        passing: keyword
+        description: 状態のフォルダ。`None` は `state.state_root()`
+    returns:
+      type: list[str] | None
+      description: 検討事項の ID
+    exceptions:
+      - name: SchemaMismatchError
+        condition: JSON として読めないか、`decisions` が文字列の配列でない（`open_decisions.json` の `decisions` を指す行を持つ）
+    unit_tests:
+      - name: test_load_open_decisions
+        case: 正常
+        summary: 書いた ID を読み、無ければ None
+        condition: '`parametrize`: `save_open_decisions(root, ["D-1"])` の後 / ファイルが無い'
+        mock: なし（`state_root` は `tmp_path`）
+        expected: '`["D-1"]` / `None`'
+      - name: test_load_open_decisions_when_broken
+        case: 異常
+        summary: 壊れたファイルは読まない
+        condition: '`parametrize`: JSON でない / `decisions` が無い / `decisions` が文字列 / `decisions` に数値がある'
+        mock: なし
+        expected: '`SchemaMismatchError`（`lines` に `open_decisions.json: decisions`）'
+        exception: 壊れている
+  - name: save_open_decisions
+    title: 決まっていない検討事項を書く
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: '`open_decisions.json` を一時ファイルから置き換えて書く（『前回参照した時点』の `replace_json`）。今の中身と同じなら書かない'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: decisions
+        type: Sequence[str]
+        required: true
+        passing: positional
+        description: 書く検討事項の ID（番号の順）
+      - name: state_root
+        type: Path | None
+        required: false
+        default: None
+        passing: keyword
+        description: 状態のフォルダ
+    returns:
+      type: None
+      description: なし
+    exceptions:
+      - name: WriteFailedError
+        condition: 一時ファイルの書き込みか置き換えに失敗した（前の中身はそのまま）
+    unit_tests:
+      - name: test_save_open_decisions_when_write_fails
+        case: 異常
+        summary: 書けなければ前の中身を残す
+        condition: '`["D-1"]` を書いた後、`os.replace` が `OSError` で `["D-2"]` を書く'
+        mock: '`os.replace`'
+        expected: '`WriteFailedError`。`load_open_decisions` が `["D-1"]`'
+        exception: 書けない
+  - name: ensure_open_decisions
+    title: 決まっていない検討事項の記録を作る
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: '`open_decisions.json` が無ければ、今の `settled` でない検討事項の ID で作る。あれば読まずに戻る（インターフェース定義『変更の検知』の決まっていない検討事項の記録の制約）'
+    args: *load_args
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. ファイルがあれば戻る
+      2. ワークスペースを読み（`load_workspace`）、`decisions.yaml` に問題があれば作らずに戻る（次に検知を始めるときに作る）
+      3. `settled` でない検討事項の ID を書く（`save_open_decisions`）
+    exceptions:
+      - name: WriteFailedError
+        condition: 書けない
+    unit_tests:
+      - name: test_ensure_open_decisions
+        case: 正常
+        summary: 無ければ作り、あれば変えない
+        condition: '`parametrize`: 未決定の D-1・決定済みの D-2・要見直しの D-3 があり、記録が無い / 記録が `["D-9"]`'
+        mock: なし
+        expected: '`["D-1", "D-3"]` / `["D-9"]`'
+      - name: test_ensure_open_decisions_when_unreadable
+        case: 異常
+        summary: decisions.yaml が読めなければ作らない
+        condition: YAML として読めない `decisions.yaml`
+        mock: なし
+        expected: 例外を送出せず、ファイルが無いまま
+  - name: complete_settled_docs
+    title: 検討事項が決まった資料を完成にする
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 前回の判定の後に決まった検討事項が指す確認中の資料のうち、指す検討事項が全て決まったものを完成にして書き込み、結果を返却する。判定できなければ `None`
+    description: 呼ぶ側がワークスペースの書き換えの鍵とロックを取る。まとまりにするのは呼ぶ側（『コマンドの処理』の `run_commit`）
+    side_effects: 対象の資料があるときだけ、`docs.yaml`・`history.yaml`・`changes.yaml` の `pending` と `last_seq` を書き換える
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: now
+        type: NowFn
+        required: false
+        default: now_utc
+        passing: injected
+        description: 今の日時を返す関数
+      - name: on_written
+        type: Callable[[Path, dict[str, str | None]], None]
+        required: true
+        passing: injected
+        description: 書き込んだ中身を変更の検知へ渡す関数（『変更の検知』の `accept_written`。『変更の検知』がこのファイルを import するため、呼ぶ側が指定する）
+      - name: state_root
+        type: Path | None
+        required: false
+        default: None
+        passing: keyword
+        description: 状態のフォルダ
+    returns:
+      type: DocCompletion | None
+      description: 判定の結果。判定できなかったら `None`
+    process: |-
+      1. ワークスペース・変更履歴・まとまり・決まっていない検討事項の記録（`load_open_decisions`。無ければ空）を読む。`docs.yaml`・`decisions.yaml` に問題があれば判定できないものとする
+      2. 対象の資料を選ぶ（`_target_docs`）。無ければ、書かずに `completed` が空の結果を返却する
+      3. `pending.by` が `external` なら先に外部の変更のまとまりにし（`flush_pending`）、対象の資料ごとに `status` を `COMPLETED_STATUS` にして変更履歴を積み（『項目の書き換えの組み立て』の `stack_changes`。`by: ai`）、1 回で書き込む（`save_change`）
+         - `ConcurrentWriteError` を捕まえた場合、1. から 1 回だけやり直す
+      4. 書き込んだ中身を `on_written` へ渡し、結果を返却する
+      - `SchemaMismatchError`・`WriteFailedError`・`OSError`・2 回目の `ConcurrentWriteError` を捕まえた場合、`None` を返却する（まとまりの追加と公開を止めない）
+        - `[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）
+    unit_tests:
+      - name: test_complete_settled_docs
+        case: 正常
+        summary: 決まった検討事項が指す確認中の資料だけを完成にする
+        condition: '記録が `["D-1", "D-3"]`。D-1・D-2 が決定済み、D-3 が未決定。`parametrize`: 確認中の A-1 を D-1・D-2 が指す / D-1・D-3 が指す / D-2 だけが指す / 下書きの A-1 を D-1 が指す / 取り下げの A-1 を D-1 が指す / 完成の A-1 を D-1 が指す'
+        mock: '`now`（`state_root` は `tmp_path`）'
+        expected: '1 つ目だけ `completed` が `(A-1,)` で、A-1 の `status` が `完成`、変更履歴の先頭が `by: ai`・`before.status: 確認中`、`pending.changed` が `[A-1]`。ほかは `completed` が空で、`docs.yaml`・`changes.yaml` が呼ぶ前と同じ。どれも `open_decisions` が `(D-3,)`'
+      - name: test_complete_settled_docs_when_settled_roles
+        case: 正常
+        summary: 対象外・取り下げも決まった検討事項として扱う
+        condition: '`parametrize`: 記録にある D-1 の状態が `対象外` / `取り下げ` / `要見直し`'
+        mock: '`now`'
+        expected: '`完成` / `完成` / `確認中`'
+      - name: test_complete_settled_docs_when_no_record
+        case: 正常
+        summary: 記録が無ければ、決まっている検討事項があっても変えない
+        condition: '`open_decisions.json` が無く、決定済みの D-1 が確認中の A-1 を指す'
+        mock: '`now`'
+        expected: '`completed` が空'
+      - name: test_complete_settled_docs_when_concurrent_once
+        case: 正常
+        summary: 1 回重なったら読み直して完成にする
+        condition: '`save_change` が 1 回目だけ `ConcurrentWriteError` を送出する'
+        mock: '`save_change`・`now`'
+        expected: '`completed` が `(A-1,)` で、変更履歴が 1 回分だけ増える'
+      - name: test_complete_settled_docs_when_skipped
+        case: 異常
+        summary: 判定できなければ変えずに理由を記録する
+        condition: '`parametrize`: `docs.yaml` がスキーマに合わない / `decisions.yaml` が YAML として読めない / `open_decisions.json` が壊れている / `save_change` が 2 回とも `ConcurrentWriteError`'
+        mock: '`save_change`（4 つ目だけ）'
+        expected: '`None` を返却し、`mindstella.docs.completion_skipped` の記録が 1 件。`docs.yaml` と `open_decisions.json` が呼ぶ前と同じ'
+  - name: add_open_decisions
+    title: 決まっていない検討事項を加える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 判定しない呼び出しで、今の `settled` でない検討事項の ID のうち、まだ無いものを記録に加え、`decisions.yaml` に無い ID を除く
+    args: *load_args
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 記録と `decisions.yaml` を読み、記録の ID と今の `settled` でない ID を合わせ、今ある検討事項の ID だけを番号の順に残して書く（`save_open_decisions`）
+      - 読めない・スキーマに合わない・書けない場合、記録を変えずに戻る
+        - `[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）
+    unit_tests:
+      - name: test_add_open_decisions
+        case: 正常
+        summary: 決まった検討事項を残したまま加え、削除されたものを除く
+        condition: 記録が `["D-1", "D-9"]`。D-1 が決定済み、D-2 が未決定、D-9 は無い
+        mock: なし
+        expected: '`["D-1", "D-2"]`'
+      - name: test_add_open_decisions_when_broken
+        case: 異常
+        summary: 壊れた記録は変えない
+        condition: JSON でない `open_decisions.json`
+        mock: なし
+        expected: 例外を送出せず、ファイルが呼ぶ前と同じで、`mindstella.docs.completion_skipped` の記録が 1 件
+  - name: _target_docs
+    title: 完成にする資料を選ぶ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    scope: internal
+    summary: インターフェース定義『書き換えのまとまり』の制約「資料の自動の完成」の (1)・(2) に合う資料を選ぶ
+    args:
+      - name: decisions
+        type: Sequence[Item]
+        required: true
+        passing: positional
+        description: 検討事項
+      - name: docs
+        type: Sequence[Item]
+        required: true
+        passing: positional
+        description: 資料
+      - name: recorded
+        type: Collection[str]
+        required: true
+        passing: positional
+        description: 記録にある検討事項の ID
+    returns:
+      type: list[str]
+      description: 対象の資料の ID（番号の順）
+    process: |-
+      1. 決まった状態は種類の定義の役割 `settled`（`statuses_with("decisions", "settled")`）で引く
+      2. 検討事項の `related` の `to`（関連の種類は問わない）から、資料ごとに、指す検討事項の全てが決まっているかと、記録にある決まった検討事項が指すかを求める
+      3. どちらも満たし、`REVIEWING_STATUS` で `withdrawn` でない資料の ID を返却する
+refs:
+  - IF-489-43#constraints[資料の自動の完成]
+  - IF-489-43#constraints[決まっていない検討事項の記録]
+  - IF-489-43#constraints[資料の判定ができないとき]
+  - IF-531-6#constraints[応答を終えた後の資料の判定]
+notes:
+  依存: import-linter の層は『前回参照した時点』（`read_point`）と同じ段に加える
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `load_open_decisions`・`save_open_decisions` | json・状態のフォルダ・replace | 『前回参照した時点』の `_replace_json`・`_workspace_state_dir` | フォルダの検索と置き換えは候補を使用する（`replace_json`・`workspace_state_dir` に改名して公開する。3 つ目の使用になる）。持つ値の意味が違うため、読み書きの関数は別に新規作成する |
+    | `complete_settled_docs` | 完成・status・stage_update・stack_changes | 『項目の書き換えの組み立て』の `stage_update`・`stack_changes` | 変更履歴を積む処理は `stack_changes` を使用する。`stage_update` は AI・画面が渡した 1 件の入力の検証を持ち、状態だけを変えるこの処理では要らない |
+    | `_target_docs` | related・settled・指す | 『読み込みと書き込みと検証』の `related_ids`・『点検』の `find_referrers` | 新規作成する。`related_ids` は関連の種類を 1 つに絞り、`find_referrers` は 1 つの項目を指す項目を求めるため、関連の種類を問わない一括の集計と合わない |
+test_files:
+  - tests/unit/scripts/test_doc_completion.py

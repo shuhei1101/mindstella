@@ -1,0 +1,206 @@
+id: MOD-938-1
+title: サーバー / エントリーポイント / server_log.py
+lead: 常駐サーバーの記録の出力先・上限・記録する範囲と、捕捉されない例外の記録を設定する。
+visibility: internal
+constants:
+  - name: LOG_FILE_ENV
+    title: 記録のファイルの環境変数
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 記録を書くファイルのパスを受け取る環境変数の名前（『ensure_server.py』の同じ名前の定数と合わせる）
+    value: '"MINDSTELLA_LOG_FILE"'
+  - name: LOG_MAX_BYTES
+    title: 1 つのファイルの上限
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 記録のファイル 1 つの上限のバイト数（インターフェース定義『常駐サーバーの起動の確認』の制約「常駐サーバーのログ」）
+    value: 5 * 1024 * 1024
+  - name: LOG_BACKUP_COUNT
+    title: 古い世代の数
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 残す古い世代の数（`.1`〜`.3`）
+    value: '3'
+  - name: QUIET_LOGGERS
+    title: 要求ごとの行を出すロガー
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 水準を WARNING にするロガーの名前（制約「記録する範囲」）
+    value: '("httpx2", "httpx", "uvicorn.access")'
+classes:
+  - name: ByteLimitedFileHandler
+    title: バイト数で切り替える記録の出力先
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 次の 1 行を UTF-8 で書くと `maxBytes` を超えるときに世代を移す `RotatingFileHandler`。標準の判定は行の長さを文字数で数えるため、判定だけを置き換える
+    kind: クラス
+    inherits: logging.handlers.RotatingFileHandler
+    methods:
+      - name: shouldRollover
+        title: 世代を移すかの判定
+        kind: メソッド
+        summary: 今のファイルの大きさと、整形した行に改行を加えた UTF-8 のバイト数の合計が `maxBytes` を超えるかを返却する。今のファイルが空なら、行が上限より長くても移さない
+        args:
+          - name: record
+            type: logging.LogRecord
+            required: true
+            passing: positional
+            description: 次に書く記録
+        returns:
+          type: bool
+          description: 世代を移すか
+        unit_tests:
+          - name: test_should_rollover_when_multibyte
+            case: 正常
+            summary: 文字数では収まり、バイト数では超える行の前に世代を移す
+            condition: '`maxBytes` 100 で、20 文字の ASCII の行を書いた後に、日本語 30 文字の行を書く'
+            mock: なし（`tmp_path`）
+            expected: '`.1` が 1 行目だけ、今のファイルが 2 行目だけを持つ'
+          - name: test_should_rollover_when_backups_full
+            case: 正常
+            summary: 古い世代を 3 つまで残し、最も古いものを削除する
+            condition: '`backupCount` 3 で、1 行ごとに上限を超える行を 5 行書く'
+            mock: なし（`tmp_path`）
+            expected: 今のファイルが 5 行目、`.1`・`.2`・`.3` が 4・3・2 行目を持ち、`.4` が無い
+functions:
+  - name: configure_logging
+    title: 記録の設定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 記録の水準を INFO にし、`LOG_FILE_ENV` があればそのファイルへ、無ければ標準エラーへ書くようにして、要求ごとの行を出すロガーを抑える
+    side_effects: ルートのロガーの出力先を加える。上限を超える記録のファイルを切り詰める。`LOG_FILE_ENV` があるときは `sys.excepthook`・`threading.excepthook` を置き換える
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: '`LOG_FILE_ENV` を読む環境変数'
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `QUIET_LOGGERS` のロガーの水準を WARNING にする
+      2. `LOG_FILE_ENV` の値が無いか空なら、標準エラーへ書く設定（`logging.basicConfig`）をして戻る
+      3. ファイルのフォルダを作り、今のファイルと古い世代を切り詰め（`trim_log`）、`ByteLimitedFileHandler`（`LOG_MAX_BYTES`・`LOG_BACKUP_COUNT`・UTF-8）を出力先にする
+         - `OSError` を捕まえた場合、標準エラーへ書く設定をして、起動は続ける
+           - `[WARNING]` `mindstella.server.log_file_unavailable`（パス・理由）
+      4. 捕捉されない例外の記録を始める（`install_exception_hooks`）
+    unit_tests:
+      - name: test_configure_logging_when_file
+        case: 正常
+        summary: 指定したファイルへ書き、要求ごとの行を残さない
+        condition: '`LOG_FILE_ENV` が無いフォルダの下のファイル。`mindstella.x` の INFO と、`httpx2`・`httpx`・`uvicorn.access` の INFO を 1 行ずつ出す'
+        mock: なし（`tmp_path`。終えるときにロガーとフックを元に戻す）
+        expected: ファイルに `mindstella.x` の 1 行だけがある
+      - name: test_configure_logging_when_no_env
+        case: 正常
+        summary: 環境変数が無ければ標準エラーへ書く
+        condition: '`parametrize`: `LOG_FILE_ENV` が無い / 空'
+        mock: なし（`capsys`）
+        expected: 標準エラーに行があり、`sys.excepthook` が呼ぶ前と同じ
+      - name: test_configure_logging_when_unwritable
+        case: 異常
+        summary: 開けなければ標準エラーへ書いて続ける
+        condition: '`LOG_FILE_ENV` がフォルダを指す'
+        mock: なし（`capsys`）
+        expected: 例外を送出せず、標準エラーに `mindstella.server.log_file_unavailable` とその後の行がある
+      - name: test_configure_logging_when_oversized
+        case: 正常
+        summary: 上限を超えて残っていた今のファイルと古い世代を切り詰めてから書く
+        condition: 今のファイルと `.2` が上限を超え、`.1` が上限以内
+        mock: '`LOG_MAX_BYTES`（monkeypatch で 1,000）'
+        expected: 今のファイルと `.2` が 1,000 バイト以下で行の頭から始まり、`.1` が呼ぶ前と同じ
+  - name: trim_log
+    title: 記録のファイルの切り詰め
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 上限を超えるファイルを、行の途中で切れないように末尾の上限以内へ切り詰める
+    side_effects: ファイルを書き換えるか削除する
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: 記録のファイル
+      - name: limit
+        type: int
+        required: true
+        passing: positional
+        description: 上限のバイト数
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. ファイルが無いか、大きさが `limit` 以下なら何もしない
+      2. 末尾の `limit` バイトだけを読む（1.4 GB のファイルでも全体をメモリに読まない）。直前の 1 バイトが改行でなければ、最初の改行までを除く
+      3. 同じフォルダの一時ファイルへ書いて `os.replace` で置き換える
+         - `OSError` を捕まえた場合、一時ファイルと元のファイルを削除する。削除もできなければ `OSError` を送出する
+    exceptions:
+      - name: OSError
+        condition: 切り詰めも削除もできない
+    unit_tests:
+      - name: test_trim_log
+        case: 正常
+        summary: 末尾の行だけを残す
+        condition: '`parametrize`: 上限の境目が行の途中 / 行の頭 / 上限以内 / ファイルが無い'
+        mock: なし（`tmp_path`）
+        expected: 境目より後ろの完全な行だけ / 境目からの全ての行 / 呼ぶ前と同じ / ファイルを作らない
+      - name: test_trim_log_when_no_newline
+        case: 正常
+        summary: 上限の中に改行が無ければ空にする
+        condition: 上限より長い 1 行だけのファイル
+        mock: なし（`tmp_path`）
+        expected: 0 バイト
+      - name: test_trim_log_when_replace_fails
+        case: 異常
+        summary: 置き換えられなければ削除する
+        condition: 上限を超えるファイルで `os.replace` が `OSError` を送出する
+        mock: '`os.replace`'
+        expected: 元のファイルも一時ファイルも残らない
+  - name: install_exception_hooks
+    title: 捕捉されない例外の記録
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: メインのスレッドとほかのスレッドの捕捉されない例外を記録してから、置き換える前のフックを呼ぶ（終了コードと終わり方は変えない）
+    side_effects: '`sys.excepthook` と `threading.excepthook` を置き換える'
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 置き換える前の `sys.excepthook`・`threading.excepthook` を控える
+      2. 例外が `SystemExit`・`KeyboardInterrupt` なら記録せず、それ以外は記録してから、控えたフックを呼ぶ関数に置き換える
+         - `[CRITICAL]` `mindstella.server.uncaught_exception`（スレッドの名前。スタックトレースつき）
+    unit_tests:
+      - name: test_install_exception_hooks
+        case: 正常
+        summary: どちらのスレッドの例外もスタックトレースつきで 1 回記録し、元のフックを呼ぶ
+        condition: '`parametrize`: `sys.excepthook` を `RuntimeError` で呼ぶ / 別のスレッドで `RuntimeError` を送出する'
+        mock: 置き換える前のフック（呼ばれた回数を控える関数）
+        expected: '`mindstella.server.uncaught_exception` の記録が 1 件で `exc_info` を持ち、元のフックが 1 回呼ばれる'
+      - name: test_install_exception_hooks_when_exit
+        case: 正常
+        summary: 終了の例外は記録しない
+        condition: '`parametrize`: `SystemExit` / `KeyboardInterrupt` で `sys.excepthook` を呼ぶ'
+        mock: 置き換える前のフック
+        expected: 記録が 0 件で、元のフックが 1 回呼ばれる
+refs:
+  - IF-489-38#constraints[常駐サーバーのログ]
+  - IF-489-38#constraints[記録する範囲]
+  - IF-489-38#constraints[捕捉されない例外の記録]
+notes:
+  依存: 標準ライブラリだけを使用し、ほかのスクリプトを import しない。import-linter の層は `check_env`・`inject_session`・`files_serve` と同じ段に加え、『server.py』と『temp_server.py』から import する
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ByteLimitedFileHandler` | log・rotate・ローテーション・Handler | 標準ライブラリの `RotatingFileHandler` | 継承して使用する。世代の移動は同じで、上限をバイト数で数える判定だけを置き換える |
+    | `trim_log` | trim・切り詰め・limit | 『常駐サーバーの状態』の `_trim_reload_log` | 別に新規作成する。候補はファイルの全体をメモリに読み、書けないときに削除しない。こちらは 1 GB を超えるファイルの末尾だけを読む |
+    | `install_exception_hooks` | excepthook・捕捉されない・uncaught | なし | 新規作成する |
+    | `configure_logging` | basicConfig・logging | 『server.py』の `main` の 1 行 | `main` から移して広げる |
+test_files:
+  - tests/unit/scripts/test_server_log.py

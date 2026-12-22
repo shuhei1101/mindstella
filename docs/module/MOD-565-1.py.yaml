@@ -278,7 +278,7 @@ functions:
       type: tuple[int, str | None]
       description: 今回の差分の始まりの連番と、利用者の書き込みを受け付けた UTC の日時
     process: |-
-      1. `_workspace_state_dir(root, state_root) / TURN_POINT_FILE` を読む
+      1. `workspace_state_dir(root, state_root) / TURN_POINT_FILE` を読む
       2. ファイルが無ければ `(0, None)` を返す
       3. JSON として読めないか、`turn_seq` が 0 以上の整数でないか、`at` が文字列でない場合、`turn_point.json: {キー}: {理由}` の行を持った `SchemaMismatchError` を送出する
       4. `(turn_seq, at)` を返す
@@ -340,7 +340,7 @@ functions:
       description: なし
     process: |-
       1. `turn_seq` が 0 未満なら `ArgumentError` を送出する
-      2. `{"turn_seq": turn_seq, "at": at}` を `_replace_json` で書く（`save_read_seq` と同じく、書けなければ一時ファイルを削除して `WriteFailedError`）
+      2. `{"turn_seq": turn_seq, "at": at}` を `replace_json` で書く（`save_read_seq` と同じく、書けなければ一時ファイルを削除して `WriteFailedError`）
     exceptions:
       - name: ArgumentError
         condition: '`turn_seq` が 0 未満'
@@ -354,6 +354,51 @@ functions:
         mock: '`os.replace`'
         expected: '`WriteFailedError`。`load_turn_point` の `turn_seq` が 3 で、一時ファイルが残らない'
         exception: 書けない
+  - name: workspace_state_dir
+    title: ワークスペースの状態のフォルダ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/read_point.py
+    usecase: 共通
+    scope: public
+    summary: ワークスペースの ID を引き、`state.workspace_dir(state_root, ID)` を返却する。『資料の自動の完成』も使用する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: state_root
+        type: Path | None
+        required: true
+        passing: positional
+        description: 状態のフォルダ。`None` は `state.state_root()`
+    returns:
+      type: Path
+      description: '`workspaces/{ID}/`'
+  - name: replace_json
+    title: JSON を置き換えて書く
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/read_point.py
+    usecase: 共通
+    scope: public
+    summary: フォルダを作り、一時ファイルに JSON を書いて `os.replace` で置き換える。書けなければ一時ファイルを削除して `WriteFailedError` を送出する。『資料の自動の完成』も使用する
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: 書くファイル
+      - name: value
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 書く値
+    returns:
+      type: None
+      description: なし
+    exceptions:
+      - name: WriteFailedError
+        condition: 一時ファイルの書き込みか置き換えに失敗した（前のファイルはそのまま）
 refs:
   - IF-489-33#
   - IF-489-32#

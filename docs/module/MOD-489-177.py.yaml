@@ -221,7 +221,7 @@ functions:
     scope: public
     summary: 待ち受けのポートを取り、MCP サーバーを組み立てて `127.0.0.1` の HTTP で動かし、SIGTERM・SIGINT を受けるか `server_stop` が呼ばれたら、終了時のフックを呼んで配信を止めて終える。`ServerContext` を作り、待ち受けの前に起動時の照合（`startup.reconcile_before_listen`）をし、`sessions.start_crash_watch` で落ちたことの見回りを、`usage_watch.start_usage_watch` で利用枠の見回りを始め（終えるときに止める）、`InputTargets` に `_restarter`（`sessions.is_alive` で生きていれば偽、落ちていれば `sessions.request_restart` を `comment` で呼んで `sessions.wait_until_running` を待つ関数）を渡し、MindStella の API の経路（`api.build_routes`）を `/mcp`・`/_admin/status` と同じアプリに追加する
     description: 末尾で `sys.exit(main())`。
-    side_effects: '`127.0.0.1` の `MINDSTELLA_PORT` で待ち受け、記録を標準エラーに書く'
+    side_effects: '`127.0.0.1` の `MINDSTELLA_PORT` で待ち受け、記録を `MINDSTELLA_LOG_FILE` のファイルか標準エラーに書く'
     args:
       - name: build
         type: ServerBuilder
@@ -245,7 +245,7 @@ functions:
       type: int
       description: 終了コード（終わり方で終えたら 0、待ち受けられなければ 1）
     process: |-
-      1. `logging` の出力先を標準エラーにする
+      1. 記録の出力先・上限・記録する範囲と、捕捉されない例外の記録を設定する（『server_log.py』の `configure_logging(environ)`）
       2. 待ち受けのポートを読み（`read_port(environ)`）、そのポートのソケットを取る（`bind_socket`）
          - `InvalidPortError` を捕まえた場合、1 を返す
            - `[ERROR]` MINDSTELLA_PORT の値が誤り（値。1〜65535 の整数を渡す案内）
@@ -271,6 +271,12 @@ functions:
         condition: '`environ={"MINDSTELLA_PORT": "{空きポート}"}`。`build` を、受け取った `previews` を控えて偽のサーバーを返す関数に、`make_server` を `run` がすぐ戻る偽の HTTP のサーバーを返す関数に差し替える'
         mock: '`build`・`make_server`'
         expected: 0 を返し、`run` が 1 回、`127.0.0.1` のそのポートに bind したソケット 1 つで呼ばれ、控えた `previews.stop_all` が呼ばれている
+      - name: test_main_when_log_file
+        case: 正常
+        summary: 待ち受けられない場合も、指定した記録のファイルに理由を残す
+        condition: '`environ` に `MINDSTELLA_PORT` の `abc` と、`tmp_path` の下を指す `MINDSTELLA_LOG_FILE`'
+        mock: なし（終えるときにロガーとフックを元に戻す）
+        expected: 1 を返却し、記録のファイルに `abc` を含む `ERROR` の行がある
       - name: test_main_when_server_raises
         case: 正常
         summary: HTTP のサーバーが例外で戻っても配信を止める

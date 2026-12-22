@@ -378,17 +378,25 @@ functions:
         required: false
         default: 'False'
         passing: keyword
-        description: 手番を利用者へ返す直前の `commit` か（真ならまとめる前にタスクの状態を検証する）
+        description: 手番を利用者へ返す直前の `commit` か（真ならまとめる前にタスクの状態を検証し、資料の自動の完成を判定する）
+      - name: complete_docs
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: '`hand_back` が偽でも資料の自動の完成を判定するか（応答を終えた後のまとめが真にする）'
     returns:
       type: dict[str, object]
-      description: '`{id, at, summary, added, changed, removed, published}`（`published` は公開したものを持っていたスレッドの ID。まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
+      description: '`{id, at, summary, added, changed, removed, published, completed_docs}`（`completed_docs` は完成にした資料の ID。判定しなかったとき・判定できなかったとき・対象が無いときは空。`published` は公開したものを持っていたスレッドの ID。まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
     process: |-
       1. 前後の空白を除いた `summary` が空か `SUMMARY_MAX_LENGTH` を超えれば `ArgumentError`（`summary`）を送出する
-      2. ワークスペースを確かめる（`require_workspace`）。`hand_back` が真なら、タスクの状態を検証する（`check_hand_back`。送出したら外部の変更もまとめずに終える）。まとまりを読む（`load_changes`）
+      2. ワークスペースを確かめる（`require_workspace`）。`hand_back` が真なら、タスクの状態を検証する（`check_hand_back`。送出したら外部の変更もまとめずに終える）。資料の自動の完成を判定する場合（`hand_back` か `complete_docs` が真）、対象の資料を完成にする（『資料の自動の完成』の `complete_settled_docs`。書き込んだ中身は `accept_written` で変更の検知へ渡す）。その後にまとまりを読む（`load_changes`）
       3. `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`）。その後にまとめる（`commit_pending`。`by` は `ai`）
          - 自分のまとまりが `None` の場合、外部の変更のまとまりだけを書いて（あれば）、公開して（`publish_threads`。`set_id` は `None`）、空の結果に `published` を添えて返す
       4. 新しい記録を `records_root(root) / CHANGES_FILE` に書く（一時ファイルから `os.replace`。`OSError` は一時ファイルを削除して `WriteFailedError`）
       5. 公開する（『スレッド』の `publish_threads`。`set_id` は追加したまとまりの ID）。`changes.yaml` を書いた後に送出された `WriteFailedError` はそのまま送出し、公開していないものは次の呼び出しで公開する（インターフェース定義『書き換えのまとまり』の制約「書き込みの順番」）
+      6. 決まっていない検討事項の記録を書き換える（まとまりを追加しなかった場合も行う）。判定した場合は判定の結果の `open_decisions` で置き換え（`save_open_decisions`）、判定しない場合は加える（`add_open_decisions`）。判定できなかった場合は書き換えない
+         - `save_open_decisions` の `WriteFailedError` を捕まえた場合、送出せずに `[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）を出す（公開を済ませた `commit` を失敗にしない）
     exceptions:
       - name: ArgumentError
         condition: '`summary` が空白だけか 200 文字を超える'
@@ -412,6 +420,18 @@ functions:
         condition: D-1 を追加した直後。`summary` 「  足す 」
         mock: '`now`'
         expected: '`id` が `V-1`・`summary` が「足す」・`added` が `[D-1]`。`changes.yaml` の `pending` が空'
+      - name: test_run_commit_when_docs_completed
+        case: 正常
+        summary: 判定する呼び出しだけが、完成にした資料を同じまとまりに入れる
+        condition: '決定済みにした D-1 が確認中の A-1 を指し、`open_decisions.json` が `["D-1"]`。`parametrize`: `hand_back=True` / `complete_docs=True` / どちらも偽。`pending` が D-1 の変更を持つ場合と空の場合'
+        mock: '`now`'
+        expected: '1・2 つ目は `completed_docs` が `[A-1]`、`changed` に A-1 があり、`open_decisions.json` が空の配列。3 つ目は `completed_docs` が空で A-1 が確認中のまま、`open_decisions.json` が `["D-1"]`'
+      - name: test_run_commit_when_completion_skipped
+        case: 異常
+        summary: 判定できない・記録を書けないときも、まとまりの追加と公開を続ける
+        condition: '`parametrize`: `complete_settled_docs` が `None` を返却する / `save_open_decisions` が `WriteFailedError` を送出する。TH-1 が `published: false` の書き込みを持ち、`hand_back=True`'
+        mock: '`complete_settled_docs` / `save_open_decisions`'
+        expected: まとまりが追加され、TH-1 が公開される。1 つ目は `open_decisions.json` が呼ぶ前と同じ、2 つ目は `mindstella.docs.completion_skipped` の記録が 1 件
       - name: test_run_commit_when_external_pending
         case: 正常
         summary: 外部の変更を先に外部のまとまりにし、自分のまとまりは追加しない

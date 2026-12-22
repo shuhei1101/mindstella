@@ -121,6 +121,10 @@ classes:
         type: str | None
         access: 内部 (_)
         description: 最後に `glossary_rejected` でログに残したエラーの本文（書き込めたら `None` に戻す）
+      - name: _glossary_failed_logged
+        type: tuple[str, str] | None
+        access: 内部 (_)
+        description: 最後に `glossary_failed` でログに残した例外の種類と本文（書き込めたら `None` に戻す）
       - name: _glossary_generation
         type: int
         access: 内部 (_)
@@ -141,7 +145,10 @@ classes:
           1. 状態のフォルダの `snapshot/` を読む（`_load_snapshot`）
              - 無い場合、今の中身で前回の中身を作り（`take_snapshot`）、書いて（`_save_snapshot`）、比べない
              - ある場合、前回の中身にして `poll` を 1 回呼ぶ（書いた元は `external` として扱う。止まっていた間はどのセッションの応答の途中か分からないため）
-          2. デーモンのスレッドで、`_stop` が立つまで `POLL_INTERVAL_SEC` ごとに `poll` を呼ぶ
+          2. 決まっていない検討事項の記録が無ければ作る（『資料の自動の完成』の `ensure_open_decisions`）
+             - `WriteFailedError` を捕まえた場合、検知は続ける（次に始めるときに作る）
+               - `[ERROR]` `[change-detection] {ワークスペースの ID} write_failed: {パス}`
+          3. デーモンのスレッドで、`_stop` が立つまで `POLL_INTERVAL_SEC` ごとに `poll` を呼ぶ
         unit_tests:
           - name: test_start_when_no_snapshot
             case: 正常
@@ -149,6 +156,12 @@ classes:
             condition: D-1 を持ち `snapshot/` の無いワークスペース
             mock: '`threading.Thread`'
             expected: '`snapshot/decisions.yaml` が今の中身と同じで、`history.yaml`・`changes.yaml` が呼ぶ前と同じ'
+          - name: test_start_when_open_decisions
+            case: 正常
+            summary: 決まっていない検討事項の記録を作り、書けなくても検知を始める
+            condition: '`parametrize`: 記録が無い / `ensure_open_decisions` が `WriteFailedError` を送出する'
+            mock: '`threading.Thread`（2 つ目は `ensure_open_decisions` も）'
+            expected: 1 つ目は未決定の検討事項の ID を持つ `open_decisions.json` がある。どちらもスレッドを始める
           - name: test_start_when_changed_while_stopped
             case: 正常
             summary: snapshot と違えば外部の変更として記録する
@@ -175,7 +188,7 @@ classes:
              - 重なった ID を求め（`find_duplicate_ids`）、前に知らせたものと違えば `_duplicates` を置き換え、ペインへ貼り付ける（`paste_duplicates`）
           4. `_external_since` から `EXTERNAL_COMMIT_DELAY_SEC` が過ぎていれば、鍵とロックを取って外部の変更をまとめ（『変更履歴』の `flush_pending` を `ai` で呼ぶのと同じく、`pending.by` が `external` のときだけ `commit_pending` で説明 `EXTERNAL_SUMMARY`・`by: external`）、`_external_since` を `None` にする
           5. `_glossary_pending` が真で、`_glossary_retry_at` が `None` か過ぎていて、`.git/MERGE_HEAD`・`.git/index.lock` が無く、`_glossary_thread` が動いていなければ、鍵とロックを放した後に照合のデーモンのスレッドを始め、待たずに戻る（スレッドは `sync_glossary` を 1 回呼ぶ。project-index の `write_docs` は `.mindstella.lock` を取らず、待ちの間にツールの書き込みを止めないため。project-index に届かない・応答が遅い間も変更の検知を止めないため）
-             - `sync_glossary` が例外を送出した場合、ログに残して `_glossary_pending` を真のままにする（次の `poll` で照合し直す）
+             - `sync_glossary` が例外を送出した場合、例外の種類によらず `_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする（時刻を過ぎた後の `poll` で照合し直す）。例外の種類と本文が `_glossary_failed_logged` と違うときだけ、スタックトレースつきでログに残してその値にする
                - `[ERROR]` `[change-detection] {ワークスペースの ID} glossary_failed`
         unit_tests:
           - name: test_poll_when_external
@@ -184,6 +197,12 @@ classes:
             condition: D-1 を持つワークスペースで、D-1 の回答を書き換えてから `poll` を呼び、時計を `EXTERNAL_COMMIT_DELAY_SEC` 進めてもう一度呼ぶ
             mock: '`time.monotonic`・`classify_writer`（`external` を返す）'
             expected: '1 回目の後 `history.yaml` の D-1 の `updated_by` が `external` で `pending.by` が `external`。2 回目の後 `sets` の先頭が `by: external`・説明「ほかのセッションの書き込み」で `pending` が空。`decisions.yaml` は書き換えた後のまま'
+          - name: test_poll_when_glossary_keeps_failing
+            case: 異常
+            summary: 照合が失敗し続けても、待ってからやり直し、同じ失敗は 1 回だけログに残す
+            condition: '`sync_glossary` が同じ `ValueError` を送出し続ける。`poll` を 4 回呼び、2 回目の前は時計を進めず、3 回目の前に `GLOSSARY_RETRY_SEC` 進め、4 回目の前に同じだけ進めて本文の違う `ValueError` にする'
+            mock: '`sync_glossary`・`time.monotonic`・`threading.Thread`（その場で実行する）'
+            expected: '`sync_glossary` が 1・3・4 回目の 3 回呼ばれ、`glossary_failed` の記録が 2 件'
           - name: test_poll_when_session
             case: 正常
             summary: 応答の途中の書き換えは ai の変更としてまとめない
@@ -280,7 +299,7 @@ classes:
           2. 用語とバージョンを project-index から参照する（『project_index.py』の `list_terms`。配信元はワークスペースの ID、作業場所は `_root`）。前回の中身の `terms.yaml` は使用しない（参照した後に書き込んだ分をバージョンで検知するため）
           3. 操作を求める（`plan_glossary`。`new_ids` は『ID の採番』の `reserve_ids` を種類 `terms`・2. の用語・`changes.yaml` の削除した項目の ID で呼ぶ。`next_id` と同じ採番）
           4. 操作が空なら `_glossary_pending` を偽にする。あれば `write_docs` を呼ぶ
-             - `written` の場合、`_glossary_pending` を偽、`_glossary_retry_at` を `None`、`_glossary_unreachable_logged` を偽、`_glossary_rejected_logged` を `None` にする（書き込んだ用語は次の `poll` がほかの書き込みと同じく記録する）
+             - `written` の場合、`_glossary_pending` を偽、`_glossary_retry_at` を `None`、`_glossary_unreachable_logged` を偽、`_glossary_rejected_logged`・`_glossary_failed_logged` を `None` にする（書き込んだ用語は次の `poll` がほかの書き込みと同じく記録する）
              - `conflict` の場合、`_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にしてログに残す
                - `[WARNING]` `[change-detection] {ワークスペースの ID} glossary_conflict: terms.yaml`
              - `ProjectIndexError` の場合、`_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする。`status` が `None`（届かない）なら `_glossary_unreachable_logged` が偽のときだけログに残して真にする。それ以外（重なりでないエラー）は、エラーの本文が `_glossary_rejected_logged` と違うときだけログに残してその本文にする（待っても解消しないことが多く、同じ行を増やさないため）

@@ -516,7 +516,7 @@ classes:
       - name: discard_external
         title: 外部の資料の結果を捨てる
         kind: メソッド
-        summary: 外部の資料の登録・登録の解除の後にツールから呼ばれ、そのワークスペースのその文書の取得の結果を捨てる（記録の応答はツールの書き込みの後の `discard_records` が捨てる）
+        summary: 外部の資料の登録・登録の解除の後にツールから呼ばれ、そのワークスペースのその文書の取得の結果と直コミットの可否の確認の結果を捨てる（記録の応答はツールの書き込みの後の `discard_records` が捨てる）
         args:
           - name: root
             type: Path
@@ -725,6 +725,7 @@ classes:
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
              - `GET {LOCAL_RULE_PATH}` の場合、`local_rule_response` へ渡す
+             - `GET /api/external-docs/{ID}/commit-check` の場合、ID を `commit_check_response` へ指定する（内部の `_commit_check_id_of` がパスから ID を引く）
              - `POST {SESSION_RESTART_PATH}` の場合、`MAX_REQUEST_BYTES` までの本文を取得して `session_restart_response` へ指定する（`Origin` も指定する。`Content-Length` が 0 か無いときは空の本文）
              - `POST {REOPEN_PATH}` の場合、`reopen_response` へ指定する（`Origin` も指定する。本文は受信しない）
              - `POST /api/transcriptions` の場合、`_transcribe` へ渡す
@@ -959,7 +960,7 @@ classes:
         kind: メソッド
         container: plugins/mindstella/skills/mindmap/scripts/serve.py
         usecase: プレビューを開く
-        summary: 保持した応答があれば返し、無ければ `build` で記録を読んで本文・圧縮した本文・`ETag` を作り、保持して返す。`build` が保持しないと返した応答は保持しない
+        summary: 保持した応答があれば返し、無ければ `build` で記録を読んで本文・圧縮した本文・`ETag` を作り、保持して返す。`build` が保持しないと返した応答は保持しない。保持した応答が無い間に重なった呼び出しは、1 回の `build` の結果を分け合う
         args:
           - name: build
             type: Callable[[], tuple[dict[str, object], bool]]
@@ -968,7 +969,17 @@ classes:
         returns:
           type: _CachedRecords
           description: 本文・圧縮した本文・`ETag`
+        process: |-
+          1. 鍵の中で、保持した応答と、捨てた回数を引く。応答があれば返却する
+          2. 捨てた回数をキーに『single_flight.py』の `SingleFlight.run` を呼ぶ。実行する処理は、保持した応答があればそれを返却し（直前の実行が終わった場合）、無ければ `build` を呼んで応答を作り、保持してよく捨てた回数が変わっていなければ保持する
+             - `build` の例外は、待っていた呼び出しにも送出する
         unit_tests:
+          - name: test_records_cache_when_concurrent
+            case: 正常
+            summary: 重なった呼び出しは 1 回だけ組み立て、組み立ての間に捨てられたら後の呼び出しで組み立て直す
+            condition: '`parametrize`: 5 つのスレッドから重ねて呼ぶ / 1 つ目の `build` の間に `discard()` を呼び、その後に 2 つ目を呼ぶ'
+            mock: '`threading.Event` で止まり、呼ばれた回数を数える `build`'
+            expected: '`build` が 1 回で 5 つとも同じ `ETag` / `build` が 2 回で、次の呼び出しは 2 つ目の応答'
           - name: test_records_cache
             case: 正常
             summary: 保持した応答を返し、捨てると作り直す
@@ -1401,15 +1412,49 @@ functions:
       - name: test_records_response_with_external
         case: 正常
         summary: 外部の資料の結果を保持して使い回す
-        condition: 外部の資料 A-1 を持つワークスペース。1 回目の後に `records_cache.discard()` を呼び、`fetch_external` を `unreachable` を返す偽に替えて 2 回目を呼ぶ
-        mock: '`fetch_external`'
-        expected: どちらも 200 で `external_docs.A-1.status` が `ok`・同じ本文。`fetch_external` は 1 回目だけ呼ばれる
+        condition: 外部の資料 A-1 を持つワークスペース。1 回目の後に `records_cache.discard()` を呼び、`fetch_external_body` を `unreachable` を返す偽に替えて 2 回目を呼ぶ
+        mock: '`fetch_external_body`'
+        expected: どちらも 200 で `external_docs.A-1.status` が `ok`・同じ本文。`fetch_external_body` は 1 回目だけ呼ばれる
       - name: test_records_response_when_external_unreachable
         case: 正常
         summary: unreachable を含む応答は保持しない
-        condition: 外部の資料 A-1 を持つワークスペース。`fetch_external` が 1 回目 `unreachable`、2 回目 `ok` を返す。ワークスペースを書き換えずに 2 回呼ぶ
-        mock: '`fetch_external`'
+        condition: 外部の資料 A-1 を持つワークスペース。`fetch_external_body` が 1 回目 `unreachable`、2 回目 `ok` を返す。ワークスペースを書き換えずに 2 回呼ぶ
+        mock: '`fetch_external_body`'
         expected: 1 回目は `external_docs.A-1.status` が `unreachable`、2 回目は `ok`。`ETag` が違う
+  - name: commit_check_response
+    title: 外部の資料の直コミットの可否の応答
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: 外部の資料を開く
+    scope: public
+    summary: インターフェース定義『外部の資料の直コミットの可否の読み取り』の応答を返却する
+    args:
+      - name: context
+        type: ServeContext
+        required: true
+        passing: positional
+        description: 配信の文脈
+      - name: item_id
+        type: str
+        required: true
+        passing: positional
+        description: 資料の ID
+    returns:
+      type: Response
+      description: 200 の `{uncommittable}` か、404・502 の問題の応答
+    process: |-
+      1. `docs.yaml` の行から ID の資料を探し（『読み込みと書き込みと検証』の `read_kind_items`）、`ExternalRef.of` で外部の文書の指定にする。資料が無いか外部の資料でなければ 404 を返却する
+      2. 可否を確認する（『外部の資料』の `check_external_commit`。`port` は `context.project_index_port`、`cwd` は `context.root`、`cache` は `context.external_cache`）
+         - `ok` の場合、200 で `{uncommittable}` を返却する
+         - `missing`・`no_body` の場合、`error` を `detail` にした 404 を返却する
+         - `unreachable` の場合、`error` を `detail` にした 502 を返却する
+    unit_tests:
+      - name: test_commit_check_response
+        case: 正常
+        summary: 確認の結果ごとのステータス
+        condition: '外部の資料 A-1 と本文の資料 A-2 を持つワークスペース。`parametrize`: A-1 が `ok`（可否が r） / `missing` / `no_body` / `unreachable` / A-2 / 無い A-9'
+        mock: '`check_external_commit`'
+        expected: '200 で `{uncommittable: r}` / 404 / 404 / 502 / 404 / 404。4 つ目までの問題の応答は `detail` に `error`、5 つ目からは ID を持ち、`check_external_commit` を呼ばない'
   - name: workspace_signature
     title: 書き換えのマーカー
     kind: 関数
@@ -1777,7 +1822,7 @@ functions:
       2. `config.yaml` を検査する（`check_settings`。書き換えの鍵は取らない）
          - `WorkspaceNotFoundError` の場合、422 を返す（`error_response`）
          - 問題がある場合、問題ごとの `config.yaml: {キーのパス}: {理由}` を改行でつないだ `detail` の 422 を返す（最後に通った設定はそのまま）
-      3. 読んだ設定に差し替えて回数を進め（`SettingsHolder.reload`。書き換えのマーカーが変わり、書き換えの通知が届く）、外部の資料の取得の結果を全て捨て（`context.external_cache.clear()`）、200 で `{settings}` を返す
+      3. 読んだ設定に差し替えて回数を進め（`SettingsHolder.reload`。書き換えのマーカーが変わり、書き換えの通知が届く）、外部の資料の取得の結果と直コミットの可否の確認の結果を全て捨て（`context.external_cache.clear()`）、200 で `{settings}` を返す
     unit_tests:
       - name: test_reload_response
         case: 正常
@@ -2766,6 +2811,12 @@ notes:
     | `_typed_problem`（`type` を持つ問題の応答） | problem・type・about:blank | `problem_response`（`type` は常に `about:blank`）・api.py の問題の応答 | 別途新規作成する。`problem_response` の本文を作り、`type` だけを置き換える。`problem_response` に引数を足すと、呼ぶ側の全てに関わらない引数が増える |
     | `_TEXT_NOT_FOUND_TYPE`・`_TEXT_NOT_TEXT_TYPE`（404 の `type` の値） | type・urn・problem | 無し | 別途新規作成する。テキストの配信の 404 の理由を分ける値（`urn:mindstella:problem:file-not-found`・`urn:mindstella:problem:not-text`） |
   受け取ったフォルダのパス: '`ServeContext` に `given_root: Path | None = None`（`start` が受け取ったフォルダを `os.path.abspath` にしたパス。シンボリックリンクを解決しない）を加え、`start` が指定する。`records_response` の `_build` は読み込んだ後に `add_file_paths(data, context.given_root or context.root)`（『builder.py』）を呼ぶ。`local_rule_response` は `content` に加えて `path`（`str(local_rule_path(given_root))`、『local_rule.py』）を返却する（インターフェース定義『記録の取得』『ローカルルールの読み取り』。#825）。単体テスト `test_records_response_when_file_path`（シンボリックリンクのフォルダで配る。項目の `file_path` がリンクのパスで始まる）と `test_local_rule_response_when_path`（`path` が `{given_root}/CLAUDE.md`）を追加する'
+  再利用と新規作成の判定（直コミットの可否の応答）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `commit_check_response` | external・uncommittable・response | `records_response`・`local_rule_response` | 別に新規作成する。応答の中身と失敗のステータスが違う |
+    | `_commit_check_id_of` | `_id_of`・path | `_seen_thread_id_of`（既読のパスからスレッドの ID を引く） | 別に新規作成する。パスの形と ID の種類が違う。同じ見た目のコードは 2 か所目 |
+    | 重なった組み立ての 1 回化 | 同時・generation | `RecordsCache` の捨てた回数の比較 | 既存を広げる。実行の 1 回化は『single_flight.py』を使用する |
   再利用と新規作成の判定（隔てた起動のフック）: |-
     | 候補 | 判定 | 理由 |
     | --- | --- | --- |
