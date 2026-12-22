@@ -1143,8 +1143,7 @@ def test_normal_when_overwritten_unit_fails_to_start(
 ) -> None:
     """待ち受けなかった場合もユニットを確認し、書き直して再起動する（正常系）。"""
     # 準備
-    broken_venv = make_venv("broken-venv")
-    _write_sitecustomize(broken_venv, BLOCK_MCP)
+    broken_venv = make_venv("broken-venv", with_libraries=False)
     text = _old_hook_unit(home, broken_venv, PLUGIN_DIR, resident_port)
     fake_systemctl.overwrite_unit(text, code=code)
     # 実行
