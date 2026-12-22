@@ -70,7 +70,7 @@ class _Shape(TypedDict):
 
 
 class _Box(TypedDict):
-    """READ_BOX_SCRIPT が返却するツールチップとマーカーのブロック。"""
+    """READ_BOX_SCRIPT が返却するツールチップとマーカーの矩形。"""
 
     top: float
     bottom: float
@@ -93,7 +93,7 @@ class _Item(TypedDict):
     gaps: list[int]
 
 
-# ツールチップとマーカーのブロック（小数のまま）・ツールチップの中のスクロールを読み込む
+# ツールチップとマーカーの矩形（小数のまま）・ツールチップの中のスクロールを読み込む
 READ_BOX_SCRIPT = """() => {
   const tip = document.getElementById('term-tip');
   const box = tip.getBoundingClientRect();

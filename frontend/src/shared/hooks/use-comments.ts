@@ -40,7 +40,7 @@ export const useAddComment = () => {
   });
 };
 
-/** 書き込みの本文か案の選択の記号を書き換えるか箇所を除外し、再読み込みする */
+/** 書き込みの本文か案の選択の記号を書き換えるか箇所を解除し、再読み込みする */
 export const useUpdateComment = () => {
   const queryClient = useQueryClient();
   return useMutation({

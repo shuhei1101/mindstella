@@ -837,7 +837,7 @@ functions:
         required: false
         default: None
         passing: keyword
-        description: 配信が持つ最後に検査に通った設定（`SettingsHolder.current`）。`None` なら `config.yaml` の問題もほかと同じく送信する
+        description: 配信が持つ最後に検査に通った設定（`SettingsHolder.current`）。`None` なら `config.yaml` の問題もほかと同じく例外を送出する
       - name: now
         type: NowFn
         required: false

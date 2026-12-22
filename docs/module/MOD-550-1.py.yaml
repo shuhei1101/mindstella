@@ -66,7 +66,7 @@ functions:
         expected: 戻り値のファイルが `.mindstella/docs/A-1.md`・`.mindstella/config.yaml`、報告の行が 1 件。`config.yaml` の `mdmark.map.kinds.llm` があり `mdmark.version` が呼ぶ前と同じ。一時の設定と `.mdmark/` が無い
       - name: test_mdmark_documents_migrate_when_command_fails
         case: 異常
-        summary: CLI が失敗したら理由つきで送信し、一時のファイルを残さない
+        summary: CLI が失敗したら理由つきの例外を送出し、一時のファイルを残さない
         condition: 理由を出し終了コード 1 で終わる代わりのコマンド
         mock: mdmark の CLI（代わりのコマンド）
         expected: '`RuntimeError` のメッセージに理由がある。一時の設定と `.mdmark/` が無い'

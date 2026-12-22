@@ -1,4 +1,4 @@
-// 一覧の画面のブロック。表示形式の切り替え・項目の追加・削除した項目のバー・絞り込みのドロワーと、表の状態を持つ
+// 一覧の画面の外枠。表示形式の切り替え・項目の追加・削除した項目のバー・絞り込みのドロワーと、表の状態を持つ
 import { ActionIcon } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefCallback } from "react";
@@ -46,7 +46,7 @@ import { useUnreadSetIds } from "@/shared/stores/read-changes-store";
 
 import classes from "./list-screen.module.css";
 
-/** 画面のブロックが中身に引き渡す値 */
+/** 画面の外枠が中身に引き渡す値 */
 type ListContext = {
   index: RecordIndex;
   /** タイトルの中の ID から記録の項目・スレッドを検索する（部品『記録の文字』の `lookup`） */
@@ -235,7 +235,7 @@ const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { v
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      // 待つ間に一覧が除外された（別の種類の画面へ移った）
+      // 待つ間に一覧が画面から削除された（別の種類の画面へ移った）
       if (!list.isConnected && useListOrderStore.getState().locating === locating) finishLocate();
     };
   }, [locating, tab, view, id, listed, root]);
@@ -275,7 +275,7 @@ const listOrders = ({ kind, view, sort, filtered, sorted, favorites }: { kind: K
   const cardSort = cardSortFromParam(sort, initialCardSort);
   const cardRowSort = cardSortToRowSort(cardSort);
   const sortedCards = view === "table" ? [] : sortItems(filtered, cardRowSort);
-  // カードの一覧だけお気に入りを先頭に統一する（ボードは並びを変えない）
+  // カードの一覧だけお気に入りを先頭に並べる（ボードは並びを変えない）
   const cards = view === "cards" && favorites.first ? favoritesFirst(sortedCards, favorites.ids) : sortedCards;
   const orders = view === "table" ? [sorted.map((row) => row.id)] : view === "board" ? boardOrders(cards) : [cards.map((item) => item.id)];
   return { initialCardSort, cardSort, cardRowSort, cards, orders };

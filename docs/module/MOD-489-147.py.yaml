@@ -377,7 +377,7 @@ functions:
          - `WriteFailedError` の場合、`[WARNING]` 下書きを削除できなかった（パス・理由）を出して溜めたまま返す
     exceptions:
       - name: CommentInvalidError
-        condition: '`_parse_comment_input` が送信するもの'
+        condition: '`_parse_comment_input` が送出するもの'
       - name: ItemNotFoundError
         condition: '`target` の項目がワークスペースに無い'
         message: '項目がありません: {target}'
@@ -728,7 +728,7 @@ functions:
         condition: 向けた項目が消えたコメント、箇所が今の項目に合わないコメント、クローズか無いスレッドへの返信、検討事項が `未決定`・`要見直し` でないか選んだ案が無くなった案の選択がある
         message: 送信できない書き込みが {件数} 件あります
       - name: SchemaMismatchError
-        condition: '`load_comments`・`load_threads`・`load_workspace` が送信するもの'
+        condition: '`load_comments`・`load_threads`・`load_workspace` が送出するもの'
       - name: WriteFailedError
         condition: '`decisions.yaml`・`history.yaml`・`changes.yaml`・`threads.yaml`・`comments.yaml` のどれかを書けない（この送信で置き換えたファイルを前のままに戻した後）'
     unit_tests:
@@ -867,7 +867,7 @@ functions:
         condition: '`target` の項目が無い・`loc` が今の項目に合わない・`thread` がクローズか無い'
         message: '{理由}'
       - name: SchemaMismatchError
-        condition: '`load_threads`・`load_workspace` が送信するもの'
+        condition: '`load_threads`・`load_workspace` が送出するもの'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
     unit_tests:

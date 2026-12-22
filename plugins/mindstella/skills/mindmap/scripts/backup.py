@@ -50,7 +50,7 @@ _REPOSITORY_LOCKS: dict[Path, threading.Lock] = {}
 # _REPOSITORY_LOCKS を守る鍵
 _REPOSITORY_LOCKS_GUARD = threading.Lock()
 
-# 同じ名前のコピーがあるときに、複製のフォルダ名の末尾へ追加する日時の構造
+# 同じ名前のコピーがあるときに、複製のフォルダ名の末尾へ追加する日時の形式
 _COPY_SUFFIX_FORMAT = "%Y%m%d%H%M%S"
 
 
@@ -73,7 +73,7 @@ def take_backup(root: Path, version: Version) -> Backup:
 
 
 def restore_backup(root: Path, backup: Backup) -> None:
-    """ワークスペースをコピーの中身に戻す。戻せなければ OSError を送信する。"""
+    """ワークスペースをコピーの中身に戻す。戻せなければ OSError を送出する。"""
     if backup.kind == "git":
         # コミットの中身に戻し、コミットに無いファイルを削除する（同じリポジトリの git 操作と直列にする）
         with _repository_lock(Path(_run_git(root, "rev-parse", "--show-toplevel").strip()).resolve()):
@@ -174,7 +174,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
 
 
 def _run_git(root: Path, *args: str) -> str:
-    """root で git を呼び、標準出力を返却する。失敗したら OSError を送信する。"""
+    """root で git を呼び、標準出力を返却する。失敗したら OSError を送出する。"""
     result = _git(root, *args)
     if result is None:
         raise OSError("git を起動できません")

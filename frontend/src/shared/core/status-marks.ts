@@ -1,6 +1,6 @@
 // 状態のマーカーの形状。React の部品と、React の外で組む本文のツールチップが同じ形状を使用する
 
-/** 状態 → 10px のブロックに描くマーカーの SVG の中身（色に加えて構造でも区別する） */
+/** 状態 → 10px の枠に描くマーカーの SVG の中身（色に加えて形状でも区別する） */
 const STATUS_MARK_MARKUP: Record<string, string> = {
   決定済み: '<circle cx="5" cy="5" r="4.5" fill="var(--mantine-color-st-done)"/>',
   完了: '<circle cx="5" cy="5" r="4.5" fill="var(--mantine-color-st-done)"/><path d="m2.8 5.1 1.5 1.5 3-3" stroke="var(--mantine-color-default)" stroke-width="1.4" fill="none"/>',

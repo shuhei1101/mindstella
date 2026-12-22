@@ -98,7 +98,7 @@ def registry() -> Iterator[serve.PreviewRegistry]:
 
 @pytest.fixture
 def make_registry() -> Iterator[Callable[[serve.ExternalAccess], serve.PreviewRegistry]]:
-    """外から確認する設定つきの配信の台帳を作る関数を返却し、使用し終わったら作った台帳の配信を全て止める。"""
+    """外から閲覧する設定つきの配信の台帳を作る関数を返却し、使用し終わったら作った台帳の配信を全て止める。"""
     created: list[serve.PreviewRegistry] = []
 
     def _make(external: serve.ExternalAccess) -> serve.PreviewRegistry:
@@ -263,7 +263,7 @@ def test_listing(
 
 
 def _start_expecting_mismatch(registry: serve.PreviewRegistry, root: Path) -> list[str]:
-    """start が SchemaMismatchError を送信することを確認し、その lines を返却する。"""
+    """start が SchemaMismatchError を送出することを確認し、その lines を返却する。"""
     with pytest.raises(SchemaMismatchError) as raised:
         registry.start(root)
     return raised.value.lines
@@ -949,7 +949,7 @@ def test_load_external_access_when_empty() -> None:
 
 def test_load_external_access_when_hook_unparsable() -> None:
     """分けられないフックは空にする（異常系）。"""
-    # 実行（閉じない引用符は例外を送信せず、空にする）
+    # 実行（閉じない引用符は例外を送出せず、空にする）
     result = serve.load_external_access({"MINDSTELLA_PREVIEW_START_HOOK": 'pub "add'})
     # 検証
     assert result.start_hook == ()
@@ -1224,7 +1224,7 @@ def test_records_response_when_schema_mismatch(tmp_path: Path) -> None:
     """スキーマに合わなければ 422（正常系）。"""
 
     def _read(root: Path, **kwargs: object) -> dict[str, object]:
-        """スキーマに合わないエラーを送信する。"""
+        """スキーマに合わないエラーを送出する。"""
         raise SchemaMismatchError(lines=["decisions.yaml: items[0].status: 理由"])
 
     # 実行
@@ -1238,7 +1238,7 @@ def test_records_response_when_workspace_removed(tmp_path: Path) -> None:
     """config.yaml が無くなったら 422（正常系）。"""
 
     def _read(root: Path, **kwargs: object) -> dict[str, object]:
-        """ワークスペースが無いエラーを送信する。"""
+        """ワークスペースが無いエラーを送出する。"""
         raise WorkspaceNotFoundError("ワークスペースがありません")
 
     # 実行
@@ -1584,7 +1584,7 @@ class _SteppingClock:
 def _recording_write(
     written: list[bytes], *, fail_on_call: int, error: type[Exception]
 ) -> Callable[[bytes], None]:
-    """書き込んだものを記録し、fail_on_call 回目の呼び出しで error を送信する関数を作る。"""
+    """書き込んだものを記録し、fail_on_call 回目の呼び出しで error を送出する関数を作る。"""
 
     def _write(chunk: bytes) -> None:
         """fail_on_call 回目なら失敗し、それまでは書き込んだものを記録する。"""
@@ -1772,7 +1772,7 @@ def _handle_succeeding(root: Path, data: dict[str, object]) -> dict[str, object]
 
 
 def _handle_conflicting(root: Path, data: dict[str, object]) -> dict[str, object] | None:
-    """箇所が合わないとして、CommentConflictError を送信する。"""
+    """箇所が合わないとして、CommentConflictError を送出する。"""
     raise CommentConflictError("箇所が合いません")
 
 
@@ -1798,7 +1798,7 @@ def test_write_response_when_after(
     expected_after_bodies: list[dict[str, object]],
     expected_lock_free: list[bool],
 ) -> None:
-    """鍵を除外した後に after を呼び、その結果を返却する（正常系）。"""
+    """鍵を解除した後に after を呼び、その結果を返却する（正常系）。"""
     # 準備
     context = _context(make_workspace(make_item("D-1")))
     after_bodies: list[dict[str, object]] = []
@@ -1929,7 +1929,7 @@ def test_patch_thread_status(
 
 
 def _patch_outcome(root: Path, thread_id: str, data: dict[str, object]) -> str:
-    """patch_thread_status を呼び、結果の changed か、送信した例外の名前を文字列で返却する。"""
+    """patch_thread_status を呼び、結果の changed か、送出した例外の名前を文字列で返却する。"""
     try:
         return f"changed={serve.patch_thread_status(root, thread_id, data)['changed']}"
     except MindmapError as error:
@@ -2488,13 +2488,13 @@ class _FakeTranscriber:
         self.transcribe_calls: list[tuple[bytes, str, str | None]] = []
 
     def presets(self) -> list[str]:
-        """決めた例外があれば送信し、無ければ決めた一覧を返却する。"""
+        """決めた例外があれば送出し、無ければ決めた一覧を返却する。"""
         if self._presets_error is not None:
             raise self._presets_error
         return self._presets
 
     def transcribe(self, audio: bytes, content_type: str, *, preset: str | None) -> str:
-        """受けた引数を記録し、決めた例外があれば送信し、無ければ決めた文字を返却する。"""
+        """受けた引数を記録し、決めた例外があれば送出し、無ければ決めた文字を返却する。"""
         self.transcribe_calls.append((audio, content_type, preset))
         if self._transcribe_error is not None:
             raise self._transcribe_error
@@ -2911,7 +2911,7 @@ def test_endpoint_when_redirect(
     make_item: MakeItem,
     name: str,
 ) -> None:
-    """ワークスペースの先頭と前の画面の URL を、search を残して再送信する（正常系）。"""
+    """ワークスペースの先頭と前の画面の URL を、search を残してリダイレクトする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), name=name)
     url, _started = registry.start(root)

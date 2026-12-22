@@ -59,7 +59,7 @@ export const LongTitle: Story = {
 /** ダーク */
 export const Dark: Story = { args: { theme: "dark" } };
 
-/** 幅 390px。検索の起点を虫眼鏡だけにし、題名を隠す。タブはバーの中で横に送信する */
+/** 幅 390px。検索の起点を虫眼鏡だけにし、題名を隠す。タブはバーの中で横にスクロールする */
 export const Narrow: Story = {
   parameters: {
     viewport: {
@@ -161,16 +161,16 @@ export const DiffOnNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** コメントのボタンを右端に配置し、全体の検索の起点を中央へ統一する。件数を塗りで出す */
+/** コメントのボタンを右端に配置し、全体の検索の起点を中央へ配置する。件数を塗りで出す */
 export const Comments: Story = { args: { comments: true, commentCount: 3 } };
 
-/** レビュー中のコメントが 0 件。押せるまま、件数の塗りを除外して目立たせない */
+/** レビュー中のコメントが 0 件。押せるまま、件数の塗りを削除して目立たせない */
 export const CommentsZero: Story = { args: { comments: true, commentCount: 0 } };
 
 /** 100 件以上。件数を 99+ にし、読み上げの名前には実際の件数を持つ */
 export const CommentsMany: Story = { args: { comments: true, commentCount: 120 } };
 
-/** コメントの一覧を開いている。ボタンを枠と面で選んだ確認した目にする */
+/** コメントの一覧を開いている。ボタンを枠と面で選んだ見た目にする */
 export const CommentsOpen: Story = { args: { comments: true, commentCount: 3, commentsOpen: true } };
 
 /** 幅 390px。コメントのボタンの文字を隠し、マーカーと件数だけにする */
@@ -187,10 +187,10 @@ export const CommentsNarrow: Story = {
 /** オープンのスレッドに未読がある。吹き出しのマーカーの右上に点を重ね、レビュー中の件数はそのまま出す。ボタンの幅は `Comments` と同じ */
 export const CommentsUnread: Story = { args: { comments: true, commentCount: 3, commentsUnread: true } };
 
-/** 未読があり、レビュー中は 0 件。点を出し、件数は塗りを除外した 0 のまま */
+/** 未読があり、レビュー中は 0 件。点を出し、件数は塗りを削除した 0 のまま */
 export const CommentsUnreadZero: Story = { args: { comments: true, commentCount: 0, commentsUnread: true } };
 
-/** 未読があり、コメントの一覧を開いている。選んだ確認した目のブロックと面に点を重ねる */
+/** 未読があり、コメントの一覧を開いている。選んだ見た目の枠線と面に点を重ねる */
 export const CommentsUnreadOpen: Story = { args: { comments: true, commentCount: 3, commentsUnread: true, commentsOpen: true } };
 
 /** 幅 390px で未読がある。コメントのボタンはマーカーと件数だけで、点を重ねてもボタンと × を押し出さず 390px の中に収める */
@@ -204,7 +204,7 @@ export const CommentsUnreadNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま */
+/** 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま */
 export const SettingsOpen: Story = { args: { comments: true, commentCount: 3, settingsOpen: true } };
 
 /** ローカルルールのボタンを出す。押すと右のペインに CLAUDE.md を開く */
@@ -251,7 +251,7 @@ export const FilterOn: Story = {
   args: { filter: true, filterCount: 2, onToggleFilter: fn(), comments: true, commentCount: 3 },
 };
 
-/** 絞り込みのドロワーを開いている。ボタンを枠と面で選んだ確認した目にする */
+/** 絞り込みのドロワーを開いている。ボタンを枠と面で選んだ見た目にする */
 export const FilterOpen: Story = {
   args: { filter: true, filterCount: 2, filterOpen: true, onToggleFilter: fn(), comments: true, commentCount: 3 },
 };
@@ -544,7 +544,7 @@ export const Pending: Story = {
   args: { pending: true, pendingCount: 5, onTogglePending: fn(), filter: true, onToggleFilter: fn(), comments: true, commentCount: 3 },
 };
 
-/** 保存待ちのパネルを開いている。保存待ちのボタンを枠と面で選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま */
+/** 保存待ちのパネルを開いている。保存待ちのボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま */
 export const PendingOpen: Story = {
   args: { pending: true, pendingCount: 5, pendingOpen: true, onTogglePending: fn(), comments: true, commentCount: 3 },
 };
@@ -596,7 +596,7 @@ export const PendingFitNarrowest: Story = {
   ...fitViewport,
 };
 
-/** 録音中。コメントのボタンの左隣に、失敗の色のブロック・マイクのアイコン・「音声入力中」・経過の時間のボタンを出す */
+/** 録音中。コメントのボタンの左隣に、失敗の色の枠線・マイクのアイコン・「音声入力中」・経過の時間のボタンを出す */
 export const VoiceRecording: Story = { args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 12 }, onOpenVoice: fn() } };
 
 /** 一時停止中。枠をトップバーの線の色に戻し、マイクのアイコンを一時停止のアイコンに替えて、止まった経過の時間を出す */

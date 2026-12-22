@@ -1,4 +1,4 @@
-"""部品設計『削除した項目のバー.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『削除した項目の帯.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def test_many_long_titles(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px。見出しの下に項目を折り返し、ページを横に送信しない（正常系）。"""
+    """幅 390px。見出しの下に項目を折り返し、ページを横にスクロールしない（正常系）。"""
     # 準備
     page = open_story("shared-removedband--narrow")
     # 実行

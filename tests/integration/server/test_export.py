@@ -19,7 +19,7 @@ from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, Star
 from .http_helpers import http_request
 from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_npm_registry
 
-# このファイルから確認したリポジトリの直下（tests/integration/server の 3 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/integration/server の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 PREVIEW_DIR = (
     Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
@@ -100,7 +100,7 @@ COMMITTED_CHANGES = (
 # mdmark の表示に出るライセンスの名前と著作権の表示
 EXPECTED_MDMARK_LICENSE = ("mdmark", "MIT", "Copyright (c) 2026 shuhei1101")
 
-# mdmark の配布物が中にグループ化した依存のライセンスの本文の先頭の行（`THIRD_PARTY_LICENSES.txt` の最初の依存）
+# mdmark の配布物が中に同梱した依存のライセンスの本文の先頭の行（`THIRD_PARTY_LICENSES.txt` の最初の依存）
 MDMARK_BUNDLED_LICENSES_HEAD = "dayjs 1.11.23 (MIT)"
 
 
@@ -218,7 +218,7 @@ def test_normal(
         assert f"{name} {versions[package]}" in licenses
         assert notice in licenses
         assert f"License: {license_name}" in licenses
-    # mdmark は、名前・バージョン・著作権の表示・ライセンスの名前と、配布物が中にグループ化した依存のライセンスの本文を持つ
+    # mdmark は、名前・バージョン・著作権の表示・ライセンスの名前と、配布物が中に同梱した依存のライセンスの本文を持つ
     _, mdmark_license, mdmark_notice = EXPECTED_MDMARK_LICENSE
     # 設定のバージョンが無いワークスペースは dist-tags.develop のバージョンを書き出し、入手先は g を除いた短縮 SHA の tree を指す
     assert f"mdmark {FAKE_DEVELOP_VERSION}\n" in licenses, licenses[:500]
@@ -226,7 +226,7 @@ def test_normal(
     assert mdmark_notice in licenses
     assert f"License: {mdmark_license}" in licenses
     assert MDMARK_BUNDLED_LICENSES_HEAD in licenses
-    # React の画面が中にグループ化したライブラリのライセンスが、見出しの後に続く
+    # React の画面が中に同梱したライブラリのライセンスが、見出しの後に続く
     assert FRONTEND_LICENSES_HEADING in licenses
     assert FRONTEND_LICENSE_EXAMPLE in licenses.split(FRONTEND_LICENSES_HEADING, 1)[1]
     # ワークスペースは書き換えない

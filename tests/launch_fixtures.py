@@ -138,7 +138,7 @@ class LaunchSandbox:
         extra_env: dict[str, str] | None = None,
         with_config: bool = True,
     ) -> subprocess.CompletedProcess[str]:
-        """起動スクリプトを標準出力が端末でない構造で動かす。終了コードが 0 以外でも例外にしない。"""
+        """起動スクリプトを標準出力が端末でない状態で動かす。終了コードが 0 以外でも例外にしない。"""
         return subprocess.run(
             [str(script), *args],
             env=self.env(venv, extra_env, with_config=with_config),

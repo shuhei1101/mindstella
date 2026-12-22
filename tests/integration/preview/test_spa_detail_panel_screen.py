@@ -75,13 +75,13 @@ from workspace_fixtures import (
 )
 from workspace_fixtures import MakeItem as _MakeItem
 
-# 送信する本文のスクロールの位置（px）
+# スクロールする本文のスクロールの位置（px）
 SCROLLED_TOP = 600
 
 # 本文の高さの変化でブラウザが補正する位置のずれ（px）
 SCROLL_TOLERANCE = 10
 
-# 矢印でコードブロックを再送信する回数と、1 回ごとに待つ時間（ms）
+# 矢印でコードブロックをスクロールし直す回数と、1 回ごとに待つ時間（ms）
 ARROW_SCROLL_ATTEMPTS = 5
 ARROW_SCROLL_WAIT_MS = 2000
 
@@ -118,7 +118,7 @@ def test_remove_can_be_cancelled(page: Page, spa_preview: str) -> None:
 
 
 def test_back_keeps_trail_over_reload(page: Page, spa_preview: str) -> None:
-    """確認してきた項目の位置は履歴に持つので、再読み込みしても戻る・進むを押せる（正常系）。"""
+    """閲覧した項目の位置は履歴に持つので、再読み込みしても戻る・進むを押せる（正常系）。"""
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     back = panel.get_by_role("button", name="前の項目へ戻る")
@@ -136,7 +136,7 @@ def test_back_keeps_trail_over_reload(page: Page, spa_preview: str) -> None:
 
 
 def test_back_keeps_trail_over_filter(page: Page, spa_preview: str) -> None:
-    """絞り込みを変えても、確認してきた項目の位置を保つ（正常系）。"""
+    """絞り込みを変えても、閲覧した項目の位置を保つ（正常系）。"""
     open_spa(page, spa_preview, "?tab=decisions&view=table&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     _header_tab(panel, "関連").click()
@@ -147,7 +147,7 @@ def test_back_keeps_trail_over_filter(page: Page, spa_preview: str) -> None:
 
 
 def test_restores_body_scroll(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """本文を送信した項目を開き直すと、その位置へ戻る（正常系）。"""
+    """本文をスクロールした項目を開き直すと、その位置へ戻る（正常系）。"""
     long_body = "\n\n".join(f"段落 {number}" for number in range(200))
     url = write_preview(make_item("D-1", title="長い本文", status="未決定", body="../docs/D-1.mark.md"), make_item("D-2", title="別の項目", status="未決定"), bodies={"D-1.mark.md": long_body})
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -238,7 +238,7 @@ def test_back_forward_label(page: Page, spa_preview: str) -> None:
 
 
 def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
-    """戻る・進むは、その向きに確認してきた項目があるときだけ押せる。押せないときは aria-disabled と理由のツールチップを持ち、押しても移らない（正常系）。"""
+    """戻る・進むは、その向きに閲覧した項目があるときだけ押せる。押せないときは aria-disabled と理由のツールチップを持ち、押しても移らない（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     panel = _panel(page)
@@ -414,7 +414,7 @@ def test_options_visible(page: Page, spa_preview: str) -> None:
 
 
 def _scroll_by_arrow(page: Page, code: Locator) -> None:
-    """コードブロックへフォーカスを移して矢印で送信し、フォーカスしたまま横に送信できたかを待つ。読み込みで本文が描き直されて送信した位置が消えたときは再送信する。"""
+    """コードブロックへフォーカスを移して矢印でスクロールし、フォーカスしたまま横にスクロールできたかを待つ。読み込みで本文が描き直されてスクロールした位置が消えたときはスクロールし直す。"""
     for _ in range(ARROW_SCROLL_ATTEMPTS):
         code.focus()
         page.keyboard.press("ArrowRight")
@@ -427,7 +427,7 @@ def _scroll_by_arrow(page: Page, code: Locator) -> None:
 
 
 def test_code_block_when_long_line(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """本文のコードブロックは、長い行を折り返さずコードブロックの中だけで横に送信し、フォーカスで止まって矢印で送信でき、axe の `scrollable-region-focusable` に該当しない（正常系）。"""
+    """本文のコードブロックは、長い行を折り返さずコードブロックの中だけで横にスクロールし、フォーカスで止まって矢印でスクロールでき、axe の `scrollable-region-focusable` に該当しない（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": LONG_LINES_BODY})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -592,7 +592,7 @@ def test_comment_input(page: Page, comment_preview: tuple[str, Path]) -> None:
 
 
 def test_comment_input_when_toggle_open(page: Page, comment_preview: tuple[str, Path]) -> None:
-    """開閉のボタンで閉じると端末に残し、項目を移っても開き直しても閉じた構造で出す。コメントのボタンを押すと開いて箇所を添えた入力欄へ移る（正常系）。"""
+    """開閉のボタンで閉じると端末に残し、項目を移っても開き直しても閉じた状態で出す。コメントのボタンを押すと開いて箇所を添えた入力欄へ移る（正常系）。"""
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -1187,7 +1187,7 @@ def test_library_note_visible(page: Page, write_history_preview: WriteReviewPrev
 
 
 def test_scroll_region_visible(page: Page, spa_preview: str) -> None:
-    """本文のスクロール領域を常に出し、読み上げの名前は「詳細の本文」で、キーボードで送信できる（正常系）。"""
+    """本文のスクロール領域を常に出し、読み上げの名前は「詳細の本文」で、キーボードでスクロールできる（正常系）。"""
     # 準備・実行
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     region = _panel(page).get_by_role("region", name="詳細の本文")
@@ -1634,7 +1634,7 @@ def test_html_code_block_visible(page: Page, write_preview: WritePreview, make_i
 
 
 def test_html_code_block_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """`html` のコードブロックのブロックの中の相対の URL のリンクは、押しても移らない（正常系）。"""
+    """`html` のコードブロックの枠の中の相対の URL のリンクは、押しても移らない（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": '```html\n<p><a id="rel" href="other.html">相対</a></p>\n```\n'})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -1660,7 +1660,7 @@ def test_html_body_diff_visible(page: Page, write_html_body_layout_preview: Writ
 
 
 def test_html_body_diff_action(page: Page, write_html_body_layout_preview: WriteReviewPreview) -> None:
-    """HTML の本文の差分の描いた結果のブロックの中のリンク以外の文も、本文と同じ枠で描く（正常系）。"""
+    """HTML の本文の差分の描いた結果の枠の中のリンク以外の文も、本文と同じ枠で描く（正常系）。"""
     # 準備・実行
     url, _ = write_html_body_layout_preview()
     panel = _diff(page, url, "V-2", item="A-1", tab="docs")
@@ -1703,7 +1703,7 @@ def test_id_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_head_title_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """見出しのタイトルは本文の先頭のタイトルが除外されている間だけ出す（正常系）。"""
+    """見出しのタイトルは本文の先頭のタイトルが隠れている間だけ出す（正常系）。"""
     # 準備
     long_body = "\n\n".join(f"{number} 番目の段落" for number in range(1, 121)) + "\n"
     url = write_preview(make_item("A-1", title="長い本文の資料"), bodies={"A-1.mark.md": long_body})
@@ -2446,7 +2446,7 @@ def test_header_tab_switch_when_editing(page: Page, write_preview: WritePreview,
 # タブごとのスクロール位置を確認する、関連のタブがスクロールする件数の関係する項目の ID
 RELATED_IDS = tuple(f"D-{number}" for number in range(1, 61))
 
-# 関連のタブで送信するスクロールの位置（px）。本文の位置（SCROLLED_TOP）と別の値にする
+# 関連のタブでスクロールする位置（px）。本文の位置（SCROLLED_TOP）と別の値にする
 RELATED_SCROLLED_TOP = 300
 
 
@@ -2972,7 +2972,7 @@ def test_sibling_nav_keys(page: Page, write_preview: WritePreview, make_item: Ma
 
 
 def test_sibling_nav_off_by_setting(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """表示の設定で「1 文字のショートカットを使用する」を除外すると、`j`・`k` で移らずボタンはキーを持たない（正常系）。"""
+    """表示の設定で「1 文字のショートカットを使用する」をオフにすると、`j`・`k` で移らずボタンはキーを持たない（正常系）。"""
     # 準備
     url = write_preview(*_ordered_tasks(make_item))
     open_spa(page, url, "?tab=tasks&panel=display")
@@ -3339,7 +3339,7 @@ def test_locate_focus_kept_when_narrow(page: Page, write_preview: WritePreview, 
 
 
 def test_row_keys_not_affected_by_setting(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """表示の設定で「1 文字のショートカットを使用する」を除外しても、一覧の行にフォーカスがある間の ↓ で次の項目へ移る（正常系）。"""
+    """表示の設定で「1 文字のショートカットを使用する」をオフにしても、一覧の行にフォーカスがある間の ↓ で次の項目へ移る（正常系）。"""
     # 準備
     page.set_viewport_size(WIDE_SIZE)
     url = write_preview(make_item("D-1"), make_item("D-2"))

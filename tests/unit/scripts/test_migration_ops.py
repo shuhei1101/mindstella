@@ -91,7 +91,7 @@ def test_apply_step_when_rename_key_missing(
 def test_apply_step_when_rename_key_conflict(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """from と to の両方を持つ項目は送信する（異常系）。"""
+    """from と to の両方を持つ項目は例外を送出する（異常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", done=True), top=True)
     # 実行・検証
@@ -219,7 +219,7 @@ def test_apply_step_when_rename_file(
     expected_a_exists: bool,
     expected_b_text: str,
 ) -> None:
-    """ファイルを動かし、動かす先があれば送信する（正常系・異常系）。"""
+    """ファイルを動かし、動かす先があれば例外を送出する（正常系・異常系）。"""
     # 準備
     root = make_workspace(raw_files=files, top=True)
     step = make_step("rename_file", {"from": "a.yaml", "to": "b.yaml"})
@@ -315,7 +315,7 @@ def test_apply_step_when_call_reports(make_workspace: MakeWorkspace, tmp_path: P
 
 
 def test_apply_step_when_unreadable(make_workspace: MakeWorkspace) -> None:
-    """YAML として読み込めなければ送信する（異常系）。"""
+    """YAML として読み込めなければ例外を送出する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs.yaml": "items: [\n"}, top=True)
     # 実行・検証

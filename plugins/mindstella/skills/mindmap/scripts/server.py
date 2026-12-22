@@ -406,7 +406,7 @@ def main(
         version,
         os.getpid(),
     )
-    # uvicorn は終わり終えてから受けたシグナルを元のエンドポイントへ再送信するので、SIGTERM を SystemExit にして finally まで進める
+    # uvicorn は終わり終えてから受けたシグナルを元のハンドラーへ再送信するので、SIGTERM を SystemExit にして finally まで進める
     previous_sigterm = signal.signal(signal.SIGTERM, _exit_on_sigterm)
     try:
         # 走っている間の SIGTERM・SIGINT のエンドポイントは uvicorn が配置し、受けると should_exit を真にする
@@ -1352,7 +1352,7 @@ def require_mindstella_session(
     context: ResidentContext, root: Path, session: Session | None, tool: str
 
 ) -> None:
-    """呼んだセッションが、そのワークスペースの MindStella のセッションかを確認し、違えば送信する。"""
+    """呼んだセッションが、そのワークスペースの MindStella のセッションかを確認し、違えば例外を送出する。"""
     recorded = state.read_session(context.state_root, workspace_id_of(root))
     # MindStella のセッションが無い・ID を持たない・呼んだセッションが無い・ID が違う
     if (

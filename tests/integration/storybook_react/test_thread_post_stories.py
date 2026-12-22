@@ -30,7 +30,7 @@ def open_story(open_story: OpenStory) -> OpenStory:
     """ストーリーを開き、本文を mdmark で描き終えるまで待つ関数を返却する。"""
 
     def _open(story_id: str) -> Page:
-        """ストーリーを開いて、本文の描き終了を待つ。"""
+        """ストーリーを開いて、本文の描画の終了を待つ。"""
         page = open_story(story_id)
         page.wait_for_function(BODY_RENDERED_JS)
         return page
@@ -39,7 +39,7 @@ def open_story(open_story: OpenStory) -> OpenStory:
 
 
 def test_user_post(open_story: OpenStory) -> None:
-    """利用者の書き込み。右に統一し、左に線を引き、頭に「あなた」と日時を出し、カードの確認した目を重ねない（正常系）。"""
+    """利用者の書き込み。右寄せにし、左に線を引き、頭に「あなた」と日時を出し、カードの見た目を重ねない（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--user-post")
     # 検証
@@ -58,7 +58,7 @@ def test_user_post(open_story: OpenStory) -> None:
 
 
 def test_ai_post(open_story: OpenStory) -> None:
-    """AI の書き込み。左に統一し、頭に「AI」と日時を出し、記録にある項目の ID はその項目を開くボタン、段落の中の改行は改行（`br`）として出す（正常系）。"""
+    """AI の書き込み。左寄せにし、頭に「AI」と日時を出し、記録にある項目の ID はその項目を開くボタン、段落の中の改行は改行（`br`）として出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--ai-post")
     # 検証
@@ -184,7 +184,7 @@ def test_ai_reopened_event(open_story: OpenStory) -> None:
 
 
 def test_pending(open_story: OpenStory) -> None:
-    """レビュー中の返信。利用者の書き込みと同じく右に統一し、破線の左の線と頭に「レビュー中」のマーカー、右上に「修正」「削除」を出し、日時は出さない（正常系）。"""
+    """レビュー中の返信。利用者の書き込みと同じく右寄せにし、破線の左の線と頭に「レビュー中」のマーカー、右上に「修正」「削除」を出し、日時は出さない（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending")
     # 検証
@@ -230,7 +230,7 @@ def test_pending_edit_failed(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px。AI の書き込みは左に統一したまま、書き込みの幅を部品の幅の 9 割以上に広げる（正常系）。"""
+    """幅 390px。AI の書き込みは左寄せのまま、書き込みの幅を部品の幅の 9 割以上に広げる（正常系）。"""
     # 準備
     page = open_story("comments-threadpost--narrow")
     page.set_viewport_size(NARROW_SIZE)
@@ -286,7 +286,7 @@ def test_change_set_link(open_story: OpenStory) -> None:
     assert page.get_by_role("link", name="A-14 の手引きの書き直し").count() == 1
     assert page.locator(f"{SET_LINK} button").count() == 0
     _assert_link_looks_like_body_link(page, SET_LINK)
-    # 検証（外部の A-14・D-12 は項目を開くボタンで、記録に無いまとまりを指す記載方法はリンクにせず文言だけを出す）
+    # 検証（リンクの外の A-14・D-12 は項目を開くボタンで、記録に無いまとまりを指す記載方法はリンクにせず文言だけを出す）
     assert page.eval_on_selector_all(
         f"{POST} button.idlink", "buttons => buttons.map(b => b.textContent)"
     ) == ["A-14", "D-12"]
@@ -323,7 +323,7 @@ def test_change_set_link_not_linked(open_story: OpenStory) -> None:
 
 
 def test_pending_change_set_link(open_story: OpenStory) -> None:
-    """レビュー中の返信の中でも、破線の左の線の中に同じ確認した目のまとまりのリンクを出し、外部の項目の ID はボタンにする（正常系）。"""
+    """レビュー中の返信の中でも、破線の左の線の中に同じ見た目のまとまりのリンクを出し、リンクの外の項目の ID はボタンにする（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-change-set-link")
     # 検証
@@ -474,7 +474,7 @@ def test_pending_editing_inserted(open_story: OpenStory) -> None:
 
 
 def test_pending_editing_voice_disabled(open_story: OpenStory) -> None:
-    """ほかの入力欄で音声入力中。修正の入力のマイクを押せない確認した目にし、理由をツールチップに出す。入力と「修正」はできる（正常系）。"""
+    """ほかの入力欄で音声入力中。修正の入力のマイクを押せない見た目にし、理由をツールチップに出す。入力と「修正」はできる（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-voice-disabled")
     # 検証

@@ -211,7 +211,7 @@ def load_threads(root: Path) -> list[Thread]:
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        # YAML として読み込めない: 全体の問題として送信する
+        # YAML として読み込めない: 全体の問題として例外を送出する
         reason = " ".join(str(error).split())
         raise SchemaMismatchError(
             [f"{THREADS_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
@@ -222,7 +222,7 @@ def load_threads(root: Path) -> list[Thread]:
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
-    # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+    # スキーマに合わない: 合わない箇所ごとの行を持って例外を送出する
     if errors:
         raise SchemaMismatchError(
             [
@@ -363,7 +363,7 @@ def titles_in(root: Path, targets: Collection[str]) -> dict[str, str | None]:
         titles[LOCAL_RULE_TARGET] = LOCAL_RULE_FILE
     kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target != LOCAL_RULE_TARGET}
     for kind in kinds:
-        # ID の構造が種類に該当しない
+        # ID の形式が種類に該当しない
         if kind is None:
             continue
         for item in read_kind_items(root, kind):
@@ -665,7 +665,7 @@ def append_user_posts(
             sent = now()
         added = True
         if item.thread is None:
-            # 返信先を持たない: オープンのスレッドを起動して、その最初の書き込みにする
+            # 返信先を持たない: オープンのスレッドを作成して、その最初の書き込みにする
             number += 1
             thread_id = f"{THREAD_ID_PREFIX}-{number}"
             post = _user_post(f"{thread_id}-1", item, sent)

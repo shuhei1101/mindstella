@@ -49,7 +49,7 @@ def test_normal_when_remove_location(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """箇所を除外して項目へのコメントにする（正常系）。"""
+    """箇所を解除して項目へのコメントにする（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1"), bodies={"A-1.mark.md": "1 行目\n2 行目\n3 行目\n4 行目\n5 行目"}

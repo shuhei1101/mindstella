@@ -760,7 +760,7 @@ def test_send_comments(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """チェックしたものだけを溜めた順に送信し、新規スレッドを起動する（正常系）。"""
+    """チェックしたものだけを溜めた順に送信し、新規スレッドを作成する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     no_target = make_comment("C-3")
@@ -973,7 +973,7 @@ def test_send_comments_when_comments_write_fails(
     ],
 )
 def test_parse_comment_input_when_invalid(data: dict[str, object], expected_key: str) -> None:
-    """構造の誤りを取得する（異常系）。"""
+    """構造の誤りを検出する（異常系）。"""
     # 実行・検証
     with pytest.raises(CommentInvalidError) as exc_info:
         comments._parse_comment_input(data)
@@ -997,7 +997,7 @@ def test_send_now(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """新規スレッドを起動して最初の書き込みにし、レビュー中の書き込みは残す（正常系）。"""
+    """新規スレッドを作成して最初の書き込みにし、レビュー中の書き込みは残す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))

@@ -1,4 +1,4 @@
-// 差分のマーカー（部品設計『差分のマーカー.tsx』）。色だけでなく構造（+ と ● と −）でも新規と変更と削除したを分け、名前は読み上げに残す
+// 差分のマーカー（部品設計『差分のマーカー.tsx』）。色だけでなく形状（+ と ● と −）でも新規と変更と削除したを分け、名前は読み上げに残す
 import type { IconName } from "@/shared/components/icon";
 import { OutlineBadge } from "@/shared/components/outline-badge";
 

@@ -61,7 +61,7 @@ from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry
 from tag_text import duplicate_tag_indexes
 from workspace_id import workspace_id_for
 
-# このファイルから確認した `skills/mindmap/schemas/`
+# このファイルを基準にした `skills/mindmap/schemas/`
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
 
 # Registry に登録し、各種類のスキーマが `$ref` で指す共通のスキーマの名前
@@ -168,7 +168,7 @@ class Problem:
     file: str
     # 問題のある項目の ID
     id: str | None
-    # `items[0].status` の構造のキーのパス
+    # `items[0].status` の形式のキーのパス
     key: str | None
     # 中身（参照先の ID・スキーマの理由など）
     detail: str
@@ -293,7 +293,7 @@ def load_workspace(root: Path) -> Workspace:
 
 
 def require_workspace(root: Path) -> None:
-    """`.mindstella/config.yaml` があるかを確認し、無ければ送信する。直下に前のバージョンの設定ファイルだけがあれば移し替えを案内する。"""
+    """`.mindstella/config.yaml` があるかを確認し、無ければ例外を送出する。直下に前のバージョンの設定ファイルだけがあれば移し替えを案内する。"""
     # .mindstella/config.yaml がある: ワークスペース
     if (records_root(root) / SETTINGS_FILE).is_file():
         return
@@ -381,7 +381,7 @@ def workspace_lock(
                 finally:
                     fcntl.flock(stream, fcntl.LOCK_UN)
         except BaseException:
-            # この鍵で作った記録のフォルダに、ロックのファイルしか無いまま失敗したときは、何も作らなかった構造に戻す
+            # この鍵で作った記録のフォルダに、ロックのファイルしか無いまま失敗したときは、何も作らなかった状態に戻す
             if records_created and [path.name for path in records.iterdir()] == [LOCK_FILE]:
                 (records / LOCK_FILE).unlink()
                 records.rmdir()
@@ -530,13 +530,13 @@ def check_decision_rules(decisions: object) -> list[Problem]:
 
 def _decision_rule_hits(decisions: object) -> list[tuple[int, str, Problem]]:
     """案と状態の決まりに合わない問題を、項目の位置・問題のキー（`options` か `status`）つきで返却する。"""
-    # 一番上が辞書で `items` が配列のときだけ確認する（構造の誤りはスキーマの検証が取得する）
+    # 一番上が辞書で `items` が配列のときだけ確認する（構造の誤りはスキーマの検証が検出する）
     items = decisions.get("items") if is_dict(decisions) else None
     if not is_list(items):
         return []
     problems: list[tuple[int, str, Problem]] = []
     for index, item in enumerate(items):
-        # 辞書でない要素と、状態・案の型がスキーマに合わない要素は、スキーマの検証が取得する
+        # 辞書でない要素と、状態・案の型がスキーマに合わない要素は、スキーマの検証が検出する
         if not is_dict(item):
             continue
         status = item.get("status")
@@ -608,7 +608,7 @@ def _user_choice_problems(
 ) -> list[Problem]:
     """利用者の選択が案と状態の決まりに合わない問題を返却する（持たなければ空）。"""
     user_choice = item.get("user_choice")
-    # 利用者の選択を持たないか、構造がスキーマに合わない（スキーマの検証が取得する）
+    # 利用者の選択を持たないか、構造がスキーマに合わない（スキーマの検証が検出する）
     if not is_dict(user_choice) or not isinstance(user_choice.get("key"), str):
         return []
     where = f"items[{index}].user_choice"
@@ -648,7 +648,7 @@ def _load_registry() -> SchemaRegistry:
 
 
 def load_display_validator() -> Draft202012Validator:
-    """設定のスキーマの `display` の部分だけを検証する検証器を作る（選べる確認した目と種類の名前はスキーマだけが持つ）。"""
+    """設定のスキーマの `display` の部分だけを検証する検証器を作る（選べる見た目と種類の名前はスキーマだけが持つ）。"""
     schema = json.loads((SCHEMA_DIR / SETTINGS_SCHEMA).read_text(encoding="utf-8"))
     return Draft202012Validator(schema["properties"]["display"], registry=_load_registry())
 
@@ -1035,7 +1035,7 @@ def _body_path_of(records: Path, name: str) -> Path:
 
 
 def _require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
-    """種類の YAML の今の中身が読み込んだときと同じかを確認し、違えば ConcurrentWriteError を送信する。"""
+    """種類の YAML の今の中身が読み込んだときと同じかを確認し、違えば ConcurrentWriteError を送出する。"""
     records = records_root(workspace.root)
     for file_name in file_names:
         expected = workspace.digests.get(file_name)
@@ -1236,7 +1236,7 @@ def create_workspace(
         (records / SETTINGS_FILE).write_text(dump_yaml(settings), encoding="utf-8")
         files.append(f"{RECORD_DIR}/{SETTINGS_FILE}")
     except WriteFailedError:
-        # README を書き込めなかった: 作ったものを削除してそのまま送信する
+        # README を書き込めなかった: 作ったものを削除してそのまま例外を送出する
         _remove_created(created)
         raise
     except OSError as error:
@@ -1413,7 +1413,7 @@ def read_kind_items(root: Path, kind: Kind) -> list[Item]:
     try:
         value, _ = _read_yaml(path)
     except yaml.YAMLError:
-        # YAML として読み込めない: 項目 0 件として扱う（問題は点検が取得する）
+        # YAML として読み込めない: 項目 0 件として扱う（問題は点検が検出する）
         return []
     return _extract_items(value)
 
@@ -1475,7 +1475,7 @@ def _path_order(path: list[str | int]) -> tuple[tuple[int, object], ...]:
 
 
 def _format_path(path: Iterable[str | int]) -> str:
-    """`absolute_path` を `items[0].status` の構造の文字列にする。"""
+    """`absolute_path` を `items[0].status` の形式の文字列にする。"""
     text = ""
     for part in path:
         # 添字は直前に `[n]` をつなぐ
@@ -1488,7 +1488,7 @@ def _format_path(path: Iterable[str | int]) -> str:
 
 
 def format_path(path: Iterable[str | int]) -> str:
-    """`absolute_path` を `items[0].status` の構造の文字列にする。"""
+    """`absolute_path` を `items[0].status` の形式の文字列にする。"""
     return _format_path(path)
 
 
@@ -1503,13 +1503,13 @@ def write_temp(target: Path, text: str) -> Path:
 
 
 def _write_temp(target: Path, text: str) -> Path:
-    """置き換え先と同じフォルダに一時ファイルを書き込み、置き換え先の権限に統一してそのパスを返却する。"""
+    """置き換え先と同じフォルダに一時ファイルを書き込み、置き換え先の権限に合わせてそのパスを返却する。"""
     fd, name = tempfile.mkstemp(dir=target.parent, suffix=TEMP_SUFFIX)
     temp = Path(name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(text)
-        # mkstemp は 0600 で作るので、置き換えた後に権限が変わらないよう統一する
+        # mkstemp は 0600 で作るので、置き換えた後に権限が変わらないよう合わせる
         if target.exists():
             # 置き換え先がある: その権限をコピーする
             shutil.copymode(target, temp)

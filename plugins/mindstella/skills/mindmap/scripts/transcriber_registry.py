@@ -28,7 +28,7 @@ TRANSCRIBER_FACTORIES: dict[str, Callable[[str], Transcriber]] = {
     "voice-paste": lambda base_url: VoicePasteTranscriber(base_url=base_url),
 }
 
-# MINDSTELLA_TRANSCRIBER_URL に許可する構造（127.0.0.1 か localhost の http。末尾の / は許可する）
+# MINDSTELLA_TRANSCRIBER_URL に許可する形式（127.0.0.1 か localhost の http。末尾の / は許可する）
 URL_PATTERN = re.compile(r"\Ahttp://(?:127\.0\.0\.1|localhost):(\d{1,5})/?\Z")
 
 # ポートの範囲
@@ -37,7 +37,7 @@ _MAX_PORT = 65535
 
 
 class InvalidTranscriberError(ValueError):
-    """MINDSTELLA_TRANSCRIBER が実装の一覧に無いか、MINDSTELLA_TRANSCRIBER_URL が許可する構造でない。"""
+    """MINDSTELLA_TRANSCRIBER が実装の一覧に無いか、MINDSTELLA_TRANSCRIBER_URL が許可する形式でない。"""
 
     def __init__(self, key: str, value: str) -> None:
         super().__init__(f"{key} の値が誤りです: {value}")

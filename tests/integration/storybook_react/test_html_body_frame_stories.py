@@ -1,4 +1,4 @@
-"""部品設計『HTMLの本文のブロック.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『HTMLの本文の枠.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -32,10 +32,10 @@ def _open_ready(open_story: OpenStory, story_id: str) -> Page:
     return page
 
 
-# 描く前のブロックの高さ
+# 描く前の枠の高さ
 LOADING_HEIGHT = "120px"
 
-# 描く前のブロックの高さ（px の数値）
+# 描く前の枠の高さ（px の数値）
 LOADING_HEIGHT_PX = 120
 
 # 幅の狭い画面の幅と高さ
@@ -122,7 +122,7 @@ def test_style_isolated(open_story: OpenStory) -> None:
 
 
 def test_loading(open_story: OpenStory) -> None:
-    """描く前のブロックは 120px の高さを取り、まだ描き終えていない（正常系）。"""
+    """描く前の枠は 120px の高さを取り、まだ描き終えていない（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodyframe--loading")
     # 検証
@@ -264,7 +264,7 @@ def test_links(open_story: OpenStory) -> None:
 
 
 def test_anchor_links(open_story: OpenStory) -> None:
-    """`#usage` のリンクを押すと、領域が見出しの位置まで送信され、新規のタブは開かない。`#none` のリンクは、押しても何も起きない（正常系）。"""
+    """`#usage` のリンクを押すと、領域が見出しの位置までスクロールされ、新規のタブは開かない。`#none` のリンクは、押しても何も起きない（正常系）。"""
     # 準備
     page = _open_ready(open_story, "shared-htmlbodyframe--anchor-links")
     wait_frame_rendered(page)
@@ -277,7 +277,7 @@ def test_anchor_links(open_story: OpenStory) -> None:
     # 検証
     assert page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER) > 0
     assert opened_tabs(page) == tabs
-    # 実行（#none のリンク。クリックが要素を見える位置へ送信しないよう、先頭へ戻してから押す）
+    # 実行（#none のリンク。クリックが要素を見える位置へスクロールしないよう、先頭へ戻してから押す）
     page.evaluate(
         "(selector) => { document.querySelector(selector).scrollTop = 0; }", STORY_SCROLLER
     )

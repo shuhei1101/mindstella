@@ -52,7 +52,7 @@ BODY_DIR = "docs"
 # 項目の `body` の値の頭（記録のフォルダから直下の本文のフォルダを指す）
 BODY_REF_PREFIX = f"../{BODY_DIR}/"
 
-# `{英大文字}-{正の整数}` の構造の ID
+# `{英大文字}-{正の整数}` の形式の ID
 ID_PATTERN = re.compile(r"^([A-Z])-([1-9][0-9]*)$")
 
 
@@ -147,7 +147,7 @@ def status_with(kind: Kind, role: StatusRole) -> str:
 
 def kind_of_id(item_id: str) -> Kind | None:
     """ID の頭の文字から種類を引く。構造が合わない・頭の文字が無ければ None を返却する。"""
-    # `{英大文字}-{数字}` の構造かを確認する
+    # `{英大文字}-{数字}` の形式かを確認する
     matched = ID_PATTERN.match(item_id)
     # 構造が合わない: どの種類にも該当しない
     if matched is None:

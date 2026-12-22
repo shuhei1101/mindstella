@@ -99,7 +99,7 @@ RECONNECTED_QUIET_MS = 2_000
 # 本文の区画のスクロールの位置を読み込む
 SCROLL_TOP_SCRIPT = "document.querySelector('main#main').scrollTop"
 
-# 本文の区画をスクロールの範囲の中ほどへ送信し、送信した後の位置を返却する
+# 本文の区画をスクロールの範囲の中ほどへスクロールし、スクロールした後の位置を返却する
 SCROLL_TO_MIDDLE_SCRIPT = """() => {
     const main = document.querySelector('main#main');
     main.scrollTop = Math.floor((main.scrollHeight - main.clientHeight) / 2);
@@ -224,7 +224,7 @@ def test_normal_when_records_changed_while_typing(
     call_tool: CallTool,
     page: Page,
 ) -> None:
-    """入力する欄にフォーカスがある間は再読み込みせず、保留を画面に出さない。フォーカスが除外されたら 1 回だけ再読み込みする（正常系）。"""
+    """入力する欄にフォーカスがある間は再読み込みせず、保留を画面に出さない。フォーカスが離れたら 1 回だけ再読み込みする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
@@ -1024,7 +1024,7 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
 
 
 def test_normal_when_tab_order_changed(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """表示の設定のパネルでタブを並べ替えると、個人の上書きに残してタブのバーに適用し、既定に戻すと上書きを除外する（正常系）。"""
+    """表示の設定のパネルでタブを並べ替えると、個人の上書きに残してタブのバーに適用し、既定に戻すと上書きを削除する（正常系）。"""
     # 準備
     default = ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
     changed = ["overview", "logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]

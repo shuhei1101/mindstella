@@ -9,7 +9,7 @@ from .storybook_react_fixture_types import OpenStory
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
-# 畳んだときに出す、折り返した後の確認した目の行の数
+# 畳んだときに出す、折り返した後の見た目の行の数
 FOLD_LINES = 5
 
 # 開閉のボタンを出さない本文で、測る間の描き直しを待つミリ秒
@@ -18,7 +18,7 @@ MEASURE_WAIT_MS = 500
 BODY = "[id^=review-body-]"
 MORE = "button[data-part=more]"
 
-# 本文の確認した目の行の数（高さ ÷ 行の高さ）を返却する
+# 本文の見た目の行の数（高さ ÷ 行の高さ）を返却する
 BODY_LINES_SCRIPT = """() => {
     const body = document.querySelector('[id^=review-body-]');
     return Math.round(body.getBoundingClientRect().height / parseFloat(getComputedStyle(body).lineHeight));
@@ -53,7 +53,7 @@ def _wait_measured(page: Page, hidden: bool) -> None:
 
 
 def _lines(page: Page) -> int:
-    """本文の確認した目の行の数を返却する。"""
+    """本文の見た目の行の数を返却する。"""
     return int(page.evaluate(BODY_LINES_SCRIPT))
 
 
@@ -89,7 +89,7 @@ def test_folded_lines(open_story: OpenStory) -> None:
 
 
 def test_folded_wrap(open_story: OpenStory) -> None:
-    """改行の無い長文。折り返した後の確認した目の行で 5 行を超えるので畳まれ、「続きを表示」を出す（正常系）。"""
+    """改行の無い長文。折り返した後の見た目の行で 5 行を超えるので畳まれ、「続きを表示」を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-reviewbodyfold--folded-wrap")
     _wait_measured(page, hidden=False)
@@ -116,7 +116,7 @@ def test_opened(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """台の幅 390px。幅が狭くても確認した目の 5 行で畳み、「続きを表示」の文字をボタンの中で折り返さない（正常系）。"""
+    """台の幅 390px。幅が狭くても見た目の 5 行で畳み、「続きを表示」の文字をボタンの中で折り返さない（正常系）。"""
     # 準備
     page = open_story("shared-reviewbodyfold--narrow")
     page.set_viewport_size(NARROW_SIZE)

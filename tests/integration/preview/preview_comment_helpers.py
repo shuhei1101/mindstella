@@ -86,7 +86,7 @@ PILL = "button.selection-comment"
 PILL_GAP_PX = 6
 PILL_SIZE_PX = 32
 
-# 今の選択の始まりの行・終了の行の矩形と起点のブロックの位置関係を返却する（above_gap は始まりの上端と起点の下端の差、below_gap は起点の上端と終了の下端の差）
+# 今の選択の始まりの行・末尾の行の矩形と起点の矩形の位置関係を返却する（above_gap は始まりの上端と起点の下端の差、below_gap は起点の上端と末尾の下端の差）
 PILL_OFFSET_JS = """() => {
     const rects = getSelection().getRangeAt(0).getClientRects();
     const first = rects[0];
@@ -132,7 +132,7 @@ CHECK_ALL = f"{COMMENTS_PANEL} .send-band label.legend-all-check input"
 BAND_COUNT = f"{COMMENTS_PANEL} .send-band .send-count"
 BAND_RESULT = f"{COMMENTS_PANEL} .send-band .send-msg"
 
-# 選んだ後に起点が出るまで待つ 1 回のミリ秒と、選び直す回数の上限（描き直しで選択が除外されても選び直す）
+# 選んだ後に起点が出るまで待つ 1 回のミリ秒と、選び直す回数の上限（描き直しで選択が解除されても選び直す）
 PILL_WAIT_MS = 2_000
 PILL_SELECT_ATTEMPTS = 5
 
@@ -165,7 +165,7 @@ def select_text(page: Page, selector: str, text: str) -> None:
 
 
 def select_text_for_pill(page: Page, selector: str, text: str) -> None:
-    """要素の中の文を選び、選んだ箇所のコメントの起点が出るまで待つ。画面の描き直しで選択が除外されたときは選び直す。"""
+    """要素の中の文を選び、選んだ箇所のコメントの起点が出るまで待つ。画面の描き直しで選択が解除されたときは選び直す。"""
     for _ in range(PILL_SELECT_ATTEMPTS):
         select_text(page, selector, text)
         try:

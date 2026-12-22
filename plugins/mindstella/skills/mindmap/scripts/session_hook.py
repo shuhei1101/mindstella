@@ -1,6 +1,6 @@
 """MindStella のセッションのフックで、出来事を常駐サーバーへ送信し、SessionStart では再開の状況を注入する。
 
-依存が統一される前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
+依存が全て入る前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
 環境変数 `MINDSTELLA_SESSION` が無い通常のセッションでは何もしない。
 使用方法（Claude Code がフックの入力の JSON を標準入力へ引き渡す）:
 python3 session_hook.py {session-start | session-end | prompt-submit | stop | stop-failure}

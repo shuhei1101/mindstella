@@ -96,7 +96,7 @@ functions:
         case: 正常
         summary: 1 回目の書き込みでほかが書いていれば、再読み込みして再適用する
         condition: '1 回目の `save_change` だけ `ConcurrentWriteError` を送出し、その間に D-1 の `answer` を書き換えておく'
-        mock: '`save_change`（1 回目だけ送信する）'
+        mock: '`save_change`（1 回目だけ例外を送出する）'
         expected: 2 回目で書き、書き換えた `answer` が残る
       - name: test_run_adopt_when_concurrent_write_twice
         case: 異常
@@ -586,7 +586,7 @@ functions:
         case: 正常
         summary: 1 回目の書き込みでほかが書いていれば、再読み込みして再適用する
         condition: '1 回目の `save_batch` だけ `ConcurrentWriteError` を送出し、その間に D-1 の `answer` を書き換えておく'
-        mock: '`save_batch`（1 回目だけ送信する）'
+        mock: '`save_batch`（1 回目だけ例外を送出する）'
         expected: 2 回目で書き、書き換えた `answer` が残る
       - name: test_run_edit_option_when_concurrent_write_twice
         case: 異常

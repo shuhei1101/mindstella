@@ -238,7 +238,7 @@ describe("watchFrame", () => {
     observer.disconnect();
   });
 
-  // 枠を除外したら参照を終える（正常系）
+  // 枠を削除したら参照を終える（正常系）
   test("watch_frame_when_removed", async () => {
     // 準備
     const { frame, doc } = await mountFrame(LINK);

@@ -35,7 +35,7 @@ MARK_MIN_PX = 12
 # 位置の比べで許可する差（px）
 TOLERANCE_PX = 1
 
-# マーカーごとに、種類のクラス・読み上げの名前・構造（枠の太さ・縞か）・位置と大きさを返却する
+# マーカーごとに、種類のクラス・読み上げの名前・形状（枠の太さ・縞か）・位置と大きさを返却する
 _MARKS_JS = """() => [...document.querySelectorAll('.df-map .df-map-m')].map((mark) => {
     const shape = getComputedStyle(mark.querySelector('i'));
     const rect = mark.getBoundingClientRect();
@@ -57,7 +57,7 @@ _MAP_JS = """() => {
     return { top: rect.top, bottom: rect.bottom, width: rect.width };
 }"""
 
-# 見えている範囲の面の背景色を、ドラッグの確認した目を付けたときと除外したときで返却する
+# 見えている範囲の面の背景色を、ドラッグの見た目を付けたときと解除したときで返却する
 _VIEW_FILL_JS = """() => {
     const map = document.querySelector('.df-map');
     const view = document.querySelector('.df-map-view');
@@ -77,7 +77,7 @@ def _open(open_story: OpenStory, state: str) -> Page:
 
 
 class _Mark(TypedDict):
-    """バーのマーカー 1 つの種類・読み上げの名前・構造・位置と大きさ。"""
+    """バーのマーカー 1 つの種類・読み上げの名前・形状・位置と大きさ。"""
 
     kind: str | None
     label: str | None
@@ -90,12 +90,12 @@ class _Mark(TypedDict):
 
 
 def _marks(page: Page) -> list[_Mark]:
-    """バーのマーカーを上から、種類・読み上げの名前・構造・位置と大きさで返却する。"""
+    """バーのマーカーを上から、種類・読み上げの名前・形状・位置と大きさで返却する。"""
     return page.evaluate(_MARKS_JS)
 
 
 def _alpha(color: str) -> float:
-    """`color(srgb r g b / a)` の構造の色から、不透明度を返却する（無ければ 1）。"""
+    """`color(srgb r g b / a)` の形式の色から、不透明度を返却する（無ければ 1）。"""
     matched = re.search(r"/\s*([\d.]+)\)", color)
     return float(matched.group(1)) if matched else 1.0
 
@@ -119,7 +119,7 @@ def test_kinds(open_story: OpenStory) -> None:
         "削除した箇所（4 / 5）",
         "変わった箇所（5 / 5）",
     ]
-    # 色だけでなく構造で分ける
+    # 色だけでなく形状で分ける
     by_kind = {mark["kind"]: mark for mark in marks}
     assert by_kind["df-add"]["border"] == "0px"
     assert by_kind["df-add"]["stripes"] is False

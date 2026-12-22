@@ -9,7 +9,7 @@ states:
       - name: current
         value: （空文字列）
   - name: ChangeSetSelected
-    description: 未読のまとまり「通知の方法の検討事項を足す」を選んで既読にした後。その行にチェックを付け、未読のマーカーを除外して「未読 1 件」にする
+    description: 未読のまとまり「通知の方法の検討事項を足す」を選んで既読にした後。その行にチェックを付け、未読のマーカーを削除して「未読 1 件」にする
     args:
       - name: current
         value: V-3

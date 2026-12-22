@@ -115,7 +115,7 @@ def check_flow(pi_port: int, flow: Mapping[str, object], folder: Path) -> None:
 
 
 def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[int, dict[str, object]]:
-    """記録を作るか開き、配信元の行と ID の一覧を統一して、ワークスペースの ID と画面の URL を返却する。"""
+    """記録を作るか開き、配信元の行と ID の一覧を登録して、ワークスペースの ID と画面の URL を返却する。"""
     folder, flow, mcp_config, plugin_dirs, system_prompt_files, claude_md_imports = _parse_request(request)
     # 許可するフォルダの下か（何も書き込む前に確認する）
     settings = _settings(ctx.pi_port)

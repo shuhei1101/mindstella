@@ -17,7 +17,7 @@ from playwright.sync_api import Page
 from .story_settle_helpers import wait_story_settled
 from .storybook_react_fixture_types import OpenStory
 
-# このファイルから確認したリポジトリの直下（tests/integration/storybook_react の 3 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/integration/storybook_react の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
@@ -61,7 +61,7 @@ def page_errors(page: Page) -> list[str]:
 
 @pytest.fixture
 def open_story(page: Page, page_errors: list[str], storybook_react_url: str) -> OpenStory:
-    """ストーリーの id（`shared-topbar--overview` の構造）を開き、部品が描かれるまで待つ関数を返却する。"""
+    """ストーリーの id（`shared-topbar--overview` の形式）を開き、部品が描かれるまで待つ関数を返却する。"""
 
     def _open(story_id: str) -> Page:
         """ストーリーの画面を開いて、ストーリーの根に中身（MantineProvider が描く style を除く）が入り、書体を読み込み終えるのを待つ。"""

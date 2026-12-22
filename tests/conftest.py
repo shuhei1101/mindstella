@@ -94,7 +94,7 @@ type RunClaude = Callable[..., subprocess.CompletedProcess[str]]
 # claude の 1 コマンドを待つ上限秒数（マーケットプレイスの取り込みを含む）
 CLAUDE_COMMAND_TIMEOUT_SEC = 180
 
-# このファイルから確認したリポジトリの直下（tests/conftest.py の 1 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/conftest.py の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
 
 # 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフック・許可するホスト名・隔てた起動・通知の Webhook の環境変数

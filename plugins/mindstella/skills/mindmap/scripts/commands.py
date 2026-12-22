@@ -670,7 +670,7 @@ def run_new_thread(
     target: str | None,
     now: NowFn = now_utc,
 ) -> dict[str, object]:
-    """AI の書き込みを最初の 1 件にしたスレッドを起動し、出力の構造にする。"""
+    """AI の書き込みを最初の 1 件にしたスレッドを作成し、出力の構造にする。"""
     thread_id, post_id, created = create_thread(
         load_workspace(root), body=body, summary=summary, tags=tags, target=target, now=now
     )

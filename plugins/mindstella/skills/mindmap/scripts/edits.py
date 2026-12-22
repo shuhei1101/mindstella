@@ -144,7 +144,7 @@ _TAGS_KEY = "tags"
 # 検討事項の種類
 _DECISION_KIND: Kind = "decisions"
 
-# 採用を除外したときに決定済みから戻す状態
+# 採用を解除したときに決定済みから戻す状態
 _UNDECIDED_STATUS = status_with("decisions", "undecided")
 _DECIDED_STATUS = status_with("decisions", "adopted")
 
@@ -849,7 +849,7 @@ def _apply_item_edits(
 
 
 def _adopt(item: dict[str, object], key: str | None) -> dict[str, object]:
-    """採用する案を切り替える。`None` は採用を除外し、決定済みなら未決定に戻す。"""
+    """採用する案を切り替える。`None` は採用を解除し、決定済みなら未決定に戻す。"""
     if key is not None:
         switched, _ = switch_adopted(as_item(item, "decisions"), key)
         return dict(switched)
@@ -1049,7 +1049,7 @@ def _invalid(edit: PendingEdit, error: MindmapError) -> BlockedEdit:
 
 
 def _number_of(identifier: str) -> int:
-    """`E-3`・`new-2` の構造の ID の連番を返却する。"""
+    """`E-3`・`new-2` の形式の ID の連番を返却する。"""
     return int(identifier.rsplit("-", 1)[1])
 
 

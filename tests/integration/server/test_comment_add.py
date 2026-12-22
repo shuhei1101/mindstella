@@ -101,7 +101,7 @@ def test_normal_when_html_body_location(
     # 検証
     assert created.status == 201
     assert as_dicts(_read_comments(root)["items"])[0]["loc"] == loc
-    # `<style>` の中身は適用しない
+    # `<style>` の中身は照合しない
     assert in_style.status == 409
 
 
@@ -275,7 +275,7 @@ def test_error_when_not_json(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """フォームの構造の本文は溜めない（異常系）。"""
+    """フォームの形式の本文は溜めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)

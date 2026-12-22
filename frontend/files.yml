@@ -1877,7 +1877,7 @@ files:
     type: implements
 - path: src/shared/core/term-tips.ts
   name: '本文のマーカーのツールチップの組み立て'
-  description: '本文のマーカーのツールチップと、見出しへの送り・示す箇所。本文のマーカーのツールチップの組み立てを変更するときに参照する。'
+  description: '本文のマーカーのツールチップと、見出しへのスクロール・示す箇所。本文のマーカーのツールチップの組み立てを変更するときに参照する。'
   tags:
   - tool:react
   related:

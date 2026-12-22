@@ -50,7 +50,7 @@ def mdmark_part_body(name: str) -> bytes:
 
 
 def integrity_of(content: bytes) -> str:
-    """配布ファイルの中身の sha384 を `sha384-{Base64}` の構造にして返却する。"""
+    """配布ファイルの中身の sha384 を `sha384-{Base64}` の形式にして返却する。"""
     digest = base64.b64encode(hashlib.sha384(content).digest()).decode("ascii")
     return f"sha384-{digest}"
 

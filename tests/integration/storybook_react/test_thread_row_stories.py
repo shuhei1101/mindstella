@@ -64,7 +64,7 @@ def test_replied(open_story: OpenStory) -> None:
 
 
 def test_pending_reply(open_story: OpenStory) -> None:
-    """レビュー中の返信を持つ。2 行目の末尾に破線のブロック・鉛筆のマーカー・「レビュー中」のマーカーを出す（正常系）。"""
+    """レビュー中の返信を持つ。2 行目の末尾に破線の枠線・鉛筆のマーカー・「レビュー中」のマーカーを出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--pending-reply")
     # 検証
@@ -195,13 +195,13 @@ def test_unread(open_story: OpenStory) -> None:
 
 
 def test_unread_pending_reply(open_story: OpenStory) -> None:
-    """未読で、レビュー中の返信も持つ。先頭に「未読」、末尾に破線のブロックの「レビュー中」を出し、構造で見分ける（正常系）。"""
+    """未読で、レビュー中の返信も持つ。先頭に「未読」、末尾に破線の枠線の「レビュー中」を出し、形状で見分ける（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--unread-pending-reply")
     # 検証
     assert page.inner_text(UNREAD) == "未読"
     assert page.inner_text(f"{LINE2} [data-part=pending]") == "レビュー中"
-    # 未読の札は枠を持たない（塗りつぶしの構造）
+    # 未読の札は枠を持たない（塗りつぶしの形状）
     assert page.eval_on_selector(UNREAD, "e => getComputedStyle(e).borderTopWidth") == "0px"
     assert page.eval_on_selector(f"{LINE2} [data-part=pending]", BORDER_STYLE_SCRIPT) == "dashed"
     # 未読の札が先頭、レビュー中のマーカーが末尾

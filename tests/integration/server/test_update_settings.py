@@ -165,7 +165,7 @@ def test_normal_when_links_and_history_limit(
 def test_normal_when_display(
     make_workspace: MakeWorkspace, call_tool: CallTool, valid_settings: dict[str, object]
 ) -> None:
-    """確認した目の既定と表示する種類の既定を書き換え、ほかのキーを変えない（正常系）。"""
+    """見た目の既定と表示する種類の既定を書き換え、ほかのキーを変えない（正常系）。"""
     # 準備
     root = make_workspace()
     before = _read_yaml(root, "config.yaml")

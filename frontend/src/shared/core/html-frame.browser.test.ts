@@ -93,7 +93,7 @@ describe("htmlFrameElement", () => {
     expect(events.filter((name) => name.startsWith("ready"))).toHaveLength(1);
   });
 
-  // どのブラウザーでも、# のリンクで本文のスクロール領域を移動先まで送る（正常系）
+  // どのブラウザーでも、# のリンクで本文のスクロール領域を移動先までスクロールする（正常系）
   test("html_frame_element_when_anchor", async () => {
     // 準備
     const frame = htmlFrameElement({ source: '<!doctype html><html><body style="margin:0"><p><a href="#usage">使い方へ</a></p><div style="height:900px"></div><h2 id="usage">使い方</h2><div style="height:600px"></div></body></html>' });

@@ -29,7 +29,7 @@ RC_BLOCK = [
 # 登録のスクリプトが読み込む Python の最も古いバージョン（構文を確認するバージョン）
 OLDEST_PYTHON = (3, 8)
 
-# root は権限を除外しても書き込めるため、書き込めない流れを飛ばす
+# root は権限を解除しても書き込めるため、書き込めない流れを飛ばす
 RUNNING_AS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
 
 

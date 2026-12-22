@@ -49,7 +49,7 @@ functions:
         expected: 戻り値が空、中身と更新日時が呼ぶ前と同じ
       - name: test_migrate_when_both
         case: 異常
-        summary: field と playbooks を両方持つ設定は送信し、何も書かない
+        summary: field と playbooks を両方持つ設定は例外を送出し、何も書かない
         condition: '`field` と `playbooks` を両方持つ `mindmap.yaml`'
         mock: なし
         expected: '`ValueError`、中身が呼ぶ前と同じ'

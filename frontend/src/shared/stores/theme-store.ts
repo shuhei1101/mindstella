@@ -36,7 +36,7 @@ type ThemeState = {
   theme: Theme;
   /** テーマを書き換え、保存領域の `theme` だけを書き換えて残す */
   setTheme: (theme: Theme) => void;
-  /** 保存領域の `theme` を除外し、OS の設定のテーマに戻す */
+  /** 保存領域の `theme` を削除し、OS の設定のテーマに戻す */
   clearTheme: () => void;
 };
 

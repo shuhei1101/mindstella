@@ -135,7 +135,7 @@ def test_normal_when_options_and_status_mismatch(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """案を持たない・採用した案を持たない決定済み・採用した案を持つ未決定を取得し、案が要らない状態は取得しない（正常系）。"""
+    """案を持たない・採用した案を持たない決定済み・採用した案を持つ未決定を検出し、案が要らない状態は検出しない（正常系）。"""
     # 準備
     option_a = {"key": "A", "content": "案 A"}
     option_b = {"key": "B", "content": "案 B"}
@@ -225,7 +225,7 @@ def test_normal_when_string_tags(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """前のバージョンの形式の文字列のタグを schema の問題として取得し、移し替えを案内する（正常系）。"""
+    """前のバージョンの形式の文字列のタグを schema の問題として検出し、移し替えを案内する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=["通知"]),
@@ -339,7 +339,7 @@ def test_normal_when_user_choice_mismatch(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """案に無い記号を選んだ利用者の選択と、決定済みなのに持つ利用者の選択を取得する（正常系）。"""
+    """案に無い記号を選んだ利用者の選択と、決定済みなのに持つ利用者の選択を検出する（正常系）。"""
     # 準備
     option_a = {"key": "A", "content": "案 A"}
     option_b = {"key": "B", "content": "案 B"}

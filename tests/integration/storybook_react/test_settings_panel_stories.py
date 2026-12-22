@@ -159,10 +159,10 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_minimap_hidden(open_story: OpenStory) -> None:
-    """差分のミニマップだけを表示しないにした。「詳細に表示するもの」のチェックを除外し、変えている項目に「差分のミニマップ」と「既定に戻す」を出す。表示する種類は既定のままなので、「ワークスペースの既定にする」の代わりに「表示する種類は、ワークスペースの既定と同じです。」を出す（正常系）。"""
+    """差分のミニマップだけを表示しないにした。「詳細に表示するもの」のチェックを解除し、変えている項目に「差分のミニマップ」と「既定に戻す」を出す。表示する種類は既定のままなので、「ワークスペースの既定にする」の代わりに「表示する種類は、ワークスペースの既定と同じです。」を出す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "minimap-hidden")
-    # 検証（区画「詳細に表示するもの」の中の「差分のミニマップ」のチェックが除外されている）
+    # 検証（区画「詳細に表示するもの」の中の「差分のミニマップ」のチェックが解除されている）
     section = page.locator(f"{PANEL} fieldset", has_text="詳細に表示するもの")
     assert section.locator("legend").inner_text() == "詳細に表示するもの"
     checkbox = section.get_by_role("checkbox", name="差分のミニマップ")

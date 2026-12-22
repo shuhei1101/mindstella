@@ -147,7 +147,7 @@ def test_status_filter_look(page: Page, spa_comments_preview: tuple[str, Path]) 
 
 
 def test_tag_filter(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """行のタグを押すとそのタグで絞り、チップに件数を出し、× で除外する（正常系）。"""
+    """行のタグを押すとそのタグで絞り、チップに件数を出し、× で解除する（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
     # 実行
@@ -278,7 +278,7 @@ def test_new_thread_close(page: Page, spa_comments_preview: tuple[str, Path]) ->
 
 
 def test_pin(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """ピン止めを押すと `aria-pressed` を切り替えてグレーアウトを除外し、開き直しても適用する（正常系）。"""
+    """ピン止めを押すと `aria-pressed` を切り替えてグレーアウトを解除し、開き直しても適用する（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
     pin = _panel(page).get_by_role("button", name="ピン止めする（外側を押しても閉じない）")

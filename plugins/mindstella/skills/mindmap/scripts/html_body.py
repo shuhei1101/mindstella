@@ -10,7 +10,7 @@ LINE_ATTR = "data-line"
 # 開きタグに追加する、要素が閉じる原文の行のマーカーの属性
 LINE_END_ATTR = "data-line-end"
 
-# 閉じタグを持たない要素（終了の行は始まりの行と同じ）
+# 閉じタグを持たない要素（末尾の行は始まりの行と同じ）
 VOID_TAGS = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 )
@@ -46,7 +46,7 @@ class _Collector(HTMLParser):
         self._open_elements: list[tuple[str, int | None]] = []
 
     def collect(self, source: str) -> None:
-        """原文の各行の先頭の位置を記録してから最後まで読み込み、閉じなかった要素の終了を原文の最後の行にする。"""
+        """原文の各行の先頭の位置を記録してから最後まで読み込み、閉じなかった要素の末尾を原文の最後の行にする。"""
         self._line_starts = [0]
         for index, char in enumerate(source):
             if char == "\n":
@@ -69,7 +69,7 @@ class _Collector(HTMLParser):
         # 文書の外枠と描いた文を持たない要素にはマーカーを付けない
         if tag not in UNMARKED_TAGS:
             offset = self._line_starts[line - 1] + column
-            # 複数行にまたがる開きタグは、閉じた行から中身が始まる。終了の行は閉じタグまで始まりの行にしておく
+            # 複数行にまたがる開きタグは、閉じた行から中身が始まる。末尾の行は閉じタグまで始まりの行にしておく
             self.marks.append((offset + 1 + len(tag), start_line))
             self.end_lines.append(start_line)
             mark_index = len(self.marks) - 1

@@ -198,7 +198,7 @@ type WatchFrameOptions = {
   onSelectionEnd: () => void;
 };
 
-/** 枠の文書を描画ごとに参照し、`#` のリンクの操作と選択の変化を通知する。枠を除外するか、枠の文書が置き換わったら終える */
+/** 枠の文書を描画ごとに参照し、`#` のリンクの操作と選択の変化を通知する。枠を削除するか、枠の文書が置き換わったら終える */
 export const watchFrame = ({ frame, doc, onAnchor, onSelectionEnd }: WatchFrameOptions): void => {
   const triggers: Trigger[] = [];
   const places: (() => void)[] = [];

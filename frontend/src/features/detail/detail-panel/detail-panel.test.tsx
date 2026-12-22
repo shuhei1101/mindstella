@@ -215,7 +215,7 @@ describe("DetailPanel", () => {
   ])("detail_panel_when_tab_scroll_restored ($name)", async ({ path, main }) => {
     // 準備
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "<h2>保存先</h2>" } });
-    // 見出しへ送信できるように、見出しを画面に描いたものとして扱う
+    // 見出しへスクロールできるように、見出しを画面に描いたものとして扱う
     Element.prototype.scrollIntoView = vi.fn();
     const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
     sessionStorage.setItem("mindmap-body-scroll", '{"D-1":{"main":300,"related":120}}');

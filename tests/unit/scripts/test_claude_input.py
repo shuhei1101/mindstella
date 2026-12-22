@@ -223,7 +223,7 @@ class _Runner:
         return self._result_of(command)
 
     def _result_of(self, command: list[str]) -> tuple[int, str]:
-        """コマンドの終了コードと標準出力を決める（tmux の決めた例外は送信する）。"""
+        """コマンドの終了コードと標準出力を決める（tmux の決めた例外は送出する）。"""
         # 応答を決めたコマンド: その値
         if tuple(command) in self._responses:
             return self._responses[tuple(command)]

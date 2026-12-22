@@ -1,4 +1,4 @@
-// HTML の本文のブロック。枠の文書に手を入れる
+// HTML の本文の枠。枠の文書に手を入れる
 import { findQuoteRange, highlightBlockOf, HTML_LINE_ATTR, htmlLinkAction, htmlSelectionLocation } from "@/shared/core/body-links";
 import { frameListenersWork, POLLED_FRAME_SANDBOX, rewriteFrameLinks, watchFrame } from "@/shared/core/frame-polling";
 import type { Location } from "@/shared/core/records";
@@ -12,7 +12,7 @@ export type HtmlFrameSelection = {
   rects: { first: DOMRect; last: DOMRect };
 };
 
-/** HTML の本文のブロックの引数 */
+/** HTML の本文の枠の引数 */
 export type HtmlBodyFrameProps = {
   /** 描く HTML。資料の本文は記録の `marked_bodies`（行のマーカーつき）、`html` のコードブロックはその中身をそのまま引き渡す */
   source: string;
@@ -20,13 +20,13 @@ export type HtmlBodyFrameProps = {
   selectable?: boolean;
   /** 枠の読み上げの名前（iframe の `title`） */
   label?: string;
-  /** 差分のマーカーを付ける原文の行。行を含む最も内側の行のマーカーを持つ要素に、追加したは実線、変わったは破線のブロックと背景の色を付ける */
+  /** 差分のマーカーを付ける原文の行。行を含む最も内側の行のマーカーを持つ要素に、追加したは実線、変わったは破線の枠線と背景の色を付ける */
   marks?: { added: number[]; changed: number[] };
-  /** 選び終えた・選びを除外した */
+  /** 選び終えた・選択を解除した */
   on?: { select?: (selection: HtmlFrameSelection) => void; clear?: () => void };
 };
 
-/** 描く前のブロックの高さ（px）。描いた後に中身の高さへ伸びる */
+/** 描く前の枠の高さ（px）。描いた後に中身の高さへ伸びる */
 const FRAME_INITIAL_HEIGHT = 120;
 
 /** 描き終えた枠が持つ属性（描き終えたかを呼び出し側が確認する） */
@@ -44,7 +44,7 @@ const MARK_ATTR = "data-df";
 /** 要素が閉じる元の HTML の行（1 始まり）の属性。サーバーが追加する */
 const HTML_LINE_END_ATTR = "data-line-end";
 
-/** 枠の文書の中で、行を含む最も内側の行のマーカーを持つ要素（無ければ null）。要素の範囲は、始まりの行（`data-line`）から終了の行（`data-line-end`）まで。範囲に行を含む要素のうち、文書の順で最後のもの */
+/** 枠の文書の中で、行を含む最も内側の行のマーカーを持つ要素（無ければ null）。要素の範囲は、始まりの行（`data-line`）から末尾の行（`data-line-end`）まで。範囲に行を含む要素のうち、文書の順で最後のもの */
 const innermostAt = ({ doc, line }: { doc: Document; line: number }): Element | null => {
   let found: Element | null = null;
   for (const element of doc.body.querySelectorAll(`[${HTML_LINE_ATTR}]`)) {
@@ -56,7 +56,7 @@ const innermostAt = ({ doc, line }: { doc: Document; line: number }): Element | 
   return found;
 };
 
-/** コメントの一覧から開いたとき、枠の文書の body の中で箇所の範囲の始まりを含む最も内側のブロックをマーカーの色の背景で示し、その要素が見える位置まで本文のスクロール領域を送信する。範囲が決まらなければ示さない。戻り値は、示した箇所を元に戻す関数 */
+/** コメントの一覧から開いたとき、枠の文書の body の中で箇所の範囲の始まりを含む最も内側のブロックをマーカーの色の背景で示し、その要素が見える位置まで本文のスクロール領域をスクロールする。範囲が決まらなければ示さない。戻り値は、示した箇所を元に戻す関数 */
 export const highlightFrameQuote = ({ frame, loc }: { frame: HTMLIFrameElement; loc: Location }): (() => void) => {
   let restore = (): void => undefined;
   const show = (): void => {
@@ -69,7 +69,7 @@ export const highlightFrameQuote = ({ frame, loc }: { frame: HTMLIFrameElement; 
     style.textContent = `[data-loc-hit]{background-color:${color} !important;border-radius:2px;box-shadow:0 0 0 2px ${color}}`;
     doc.head.append(style);
     hit.setAttribute("data-loc-hit", "");
-    // 要素が本文の領域の中央に来るまで送信する（枠の位置に枠の中の要素の位置を追加する）。ルーターは画面を移った描画の後に領域の位置を移る前へ戻すため、その後の描画で送信する
+    // 要素が本文の領域の中央に来るまでスクロールする（枠の位置に枠の中の要素の位置を追加する）。ルーターは画面を移った描画の後に領域の位置を移る前へ戻すため、その後の描画でスクロールする
     const scroll = requestAnimationFrame(() => {
       const scroller = verticalScroller(frame);
       if (scroller === null) return;
@@ -134,7 +134,7 @@ const verticalScroller = (frame: HTMLIFrameElement): HTMLElement | null => {
   return null;
 };
 
-/** 本文のスクロール領域を、枠の中の `id` の要素の上端が領域の上端に来る位置まで送信する（要素か領域が無ければ送信しない） */
+/** 本文のスクロール領域を、枠の中の `id` の要素の上端が領域の上端に来る位置までスクロールする（要素か領域が無ければスクロールしない） */
 const scrollToAnchor = ({ frame, id }: { frame: HTMLIFrameElement; id: string }): void => {
   const target = frame.contentDocument?.getElementById(id) ?? null;
   const scroller = verticalScroller(frame);
@@ -144,7 +144,7 @@ const scrollToAnchor = ({ frame, id }: { frame: HTMLIFrameElement; id: string })
   scroller.scrollTop += offset;
 };
 
-/** 枠の文書の `click`・`auxclick`（中ボタン）を受け、リンクの押下を枠の中で移らせず、`htmlLinkAction` の決めたとおりに開く・送信する */
+/** 枠の文書の `click`・`auxclick`（中ボタン）を受け、リンクの押下を枠の中で移らせず、`htmlLinkAction` の決めたとおりに開く・スクロールする */
 const bindLinks = ({ frame, doc }: { frame: HTMLIFrameElement; doc: Document }): void => {
   const view = doc.defaultView;
   if (view === null) return;
@@ -169,7 +169,7 @@ const bindLinks = ({ frame, doc }: { frame: HTMLIFrameElement; doc: Document }):
     if (link === null) return;
     // 枠の中では移らない
     event.preventDefault();
-    // 選んだ直後は開かず送信しない。キーボードからの `click`（`detail` が 0）は選択の有無によらず扱う
+    // 選んだ直後は開かずスクロールしない。キーボードからの `click`（`detail` が 0）は選択の有無によらず扱う
     const selection = view.getSelection();
     if (selectionChanged && event.detail > 0 && selection !== null && !selection.isCollapsed) return;
     const action = htmlLinkAction(link.getAttribute("href") ?? "");
@@ -196,7 +196,7 @@ const watchDocument = ({ frame, isDone, onDocument }: { frame: HTMLIFrameElement
   /** 今の文書を処理したか（空の文書の間は偽） */
   const settled = (): boolean => frame.contentDocument !== null && isDone(frame.contentDocument);
   const poll = (): void => {
-    // 枠を除外したか、`load` が先に処理した
+    // 枠を削除したか、`load` が先に処理した
     if (!frame.isConnected || settled()) {
       polling = false;
       return;
@@ -217,7 +217,7 @@ const watchDocument = ({ frame, isDone, onDocument }: { frame: HTMLIFrameElement
   }).observe(frame);
 };
 
-/** HTML の本文のブロック。スクリプトを動かさず（sandbox に `allow-scripts` を付けない）、高さを描いた中身に合わせる。画像などの応答を待たずに枠の文書を処理する */
+/** HTML の本文の枠。スクリプトを動かさず（sandbox に `allow-scripts` を付けない）、高さを描いた中身に合わせる。画像などの応答を待たずに枠の文書を処理する */
 export const htmlFrameElement = ({ source, selectable = true, label = "本文（HTML）", marks, on }: HtmlBodyFrameProps): HTMLIFrameElement => {
   // 親の画面の受け手が動かないブラウザーでは、リンクの属性を書き換えて描き、枠の文書を描画ごとに参照する
   const listening = frameListenersWork();
@@ -233,7 +233,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
   // リンクの受け手を登録した文書と、残る処理を終えた文書（どちらも文書 1 つに 1 回だけ実行する）
   const linked = new WeakSet<Document>();
   const finished = new WeakSet<Document>();
-  // 選び終えた（空でない選択）・選びを除外した（空になった）を通知する
+  // 選び終えた（空でない選択）・選択を解除した（空になった）を通知する
   let selected = false;
   const report = (): void => {
     if (!selectable) return;

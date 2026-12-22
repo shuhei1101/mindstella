@@ -110,7 +110,7 @@ def test_reset_workspace_when_invalid(make_workspace: MakeWorkspace, make_item: 
     assert reason is not None
     assert "threads.yaml: " in reason
     assert (root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8") == BROKEN_THREADS
-    # ロックが除外されている（別の記述子から取り直せる）
+    # ロックが解除されている（別の記述子から取り直せる）
     with (root / RECORD_DIR / LOCK_FILE_NAME).open("a", encoding="utf-8") as probe:
         fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
 

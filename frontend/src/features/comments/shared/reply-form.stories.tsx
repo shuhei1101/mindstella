@@ -54,7 +54,7 @@ export const SentNotEntered: Story = { args: { thread: "TH-1", status: "sent", e
 /** 入力欄へ挿入した（既定）。カーソルは挿入した文字の後ろで、「文字起こしの結果を挿入しました。」。「レビューに追加」で返信をレビュー中に溜める */
 export const Inserted: Story = { args: { thread: "TH-1", status: "inserted", body: "案 A にする" } };
 
-/** 文字起こしのサービスが起動していない。マイクのボタンを押せない確認した目にし、ホバーとフォーカスで理由のツールチップを出す。「レビューに追加」は押せるまま */
+/** 文字起こしのサービスが起動していない。マイクのボタンを押せない見た目にし、ホバーとフォーカスで理由のツールチップを出す。「レビューに追加」は押せるまま */
 export const VoiceDisabled: Story = { args: { thread: "TH-1", voice: "disabled", voiceReason: "文字起こしのサービスが起動していないため、音声で入力できません。" } };
 
 /** 文字起こしに失敗した。入力欄の中身を残し、元のボタンに戻して理由を結果の行に出す */
@@ -69,7 +69,7 @@ export const VoiceReviewed: Story = { args: { thread: "TH-1", status: "reviewed"
 /** 文字起こしはできたが、レビュー中に追加できなかった。挿入した全文を入力欄に残す */
 export const VoiceReviewFailed: Story = { args: { thread: "TH-1", status: "voice-failed", detail: "レビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。", body: "確認: 案 A にする" } };
 
-/** ほかの入力欄で録音中・文字起こし中。マイクのボタンを押せない確認した目にし、キーボードの入力と「レビューに追加」はできる */
+/** ほかの入力欄で録音中・文字起こし中。マイクのボタンを押せない見た目にし、キーボードの入力と「レビューに追加」はできる */
 export const VoiceBusy: Story = { args: { thread: "TH-1", voice: "disabled", voiceReason: "ほかの入力欄で音声入力中のため、音声で入力できません。", body: "D-2 も確認" } };
 
 /** 一時停止中。コメントの入力と同じく、「録音を取り消す」「再開」「文字起こし」を並べる */

@@ -24,7 +24,7 @@ export type DiffPoint = {
   changed: Set<string>;
   /** この時点の変更履歴の始まりの `seq`（これより大きい `seq` を戻す） */
   fromSeq: number;
-  /** この時点の終了の `seq`。null は今まで（`pending`） */
+  /** この時点の末尾の `seq`。null は今まで（`pending`） */
   untilSeq: number | null;
   /** 削除した項目（ID → 削除した項目）。まとまり・`pending` の `removed` を合わせたもの */
   removed: Map<string, RemovedItem>;
@@ -87,7 +87,7 @@ const WORD_PAIR_MIN_SAME_RATIO = 0.5;
 /** `Diff.diffArrays`（sequenceDiagram のメッセージの並び）に引き渡す `timeout`（ミリ秒） */
 const ARRAY_DIFF_TIMEOUT_MS = 20;
 
-/** ノード・辺に色を付ける mermaid の図の種類（記法の 1 行目の単語）。それ以外は図のブロックに色を付ける */
+/** ノード・辺に色を付ける mermaid の図の種類（記法の 1 行目の単語）。それ以外は図の枠に色を付ける */
 export const COLORED_DIAGRAM_TYPES: readonly string[] = [
   "flowchart",
   "graph",
@@ -344,7 +344,7 @@ export const diffInline = (before: string, after: string, deadline: number, jsdi
     before: parts.filter((part) => !part.added).map((part) => ({ kind: part.removed ? "removed" : "same", text: part.value })),
     after: parts.filter((part) => !part.removed).map((part) => ({ kind: part.added ? "added" : "same", text: part.value })),
   };
-  // 同じ部分の文字が空白の違いで片側の文字とずれたとき、範囲を元の文字に適用されない
+  // 同じ部分の文字が空白の違いで片側の文字とずれたとき、範囲を元の文字に適用できない
   if (joinText(inline.before) !== before || joinText(inline.after) !== after) return null;
   return inline;
 };
@@ -386,7 +386,7 @@ const nodeKey = (element: Element, prefix: string): string => {
   return id.replace(/-\d+$/, "");
 };
 
-/** ノードの要素の、図の座標でのブロック */
+/** ノードの要素の、図の座標での矩形 */
 const boxOf = (element: SVGGraphicsElement): DOMRect => {
   const box = element.getBBox();
   const matrix = element.transform.baseVal.consolidate()?.matrix;
@@ -515,7 +515,7 @@ const compareDiagrams = ({
     if (!current.nodes.has(key)) result.removed.push((node.name ?? node.text) !== "" ? (node.name ?? node.text) : key);
   }
   if (flavor === "sequence") {
-    // メッセージは並び順で番号が振られるため、端点と文字の並びを行の差分と同じ要領で統一する
+    // メッセージは並び順で番号が振られるため、端点と文字の並びを行の差分と同じ要領で対応させる
     const signature = (edge: { key: string; text: string }): string => `${edge.key.replace(/#\d+$/, "")}:${edge.text}`;
     const parts = (getLibrary("jsdiff") as JsDiff).diffArrays(previous.edges.map(signature), current.edges.map(signature), { timeout: ARRAY_DIFF_TIMEOUT_MS });
     // 並びの突き合わせを打ち切った
