@@ -68,6 +68,3 @@ scope_out:
   - item: HTML の資料の本文（html-frame.ts）で、枠の load の前（本文の画像などの読み込みが終わる前）にリンクを押すと、新規のタブで開かずに枠の中でリンク先へ移る不具合
     reason: 要望に含まれない（#921 の test_html_body_action の原因の調査で見つけた。この PR より前からあり、テストは枠を描き終えるのを待ってから押す）
     plan: to_file
-  - item: 詳細パネルの本文（body-view.tsx）が、mermaid・jsdiff を読み込み終えた時点で描き直され、その前に開いた右側の目次が閉じる不具合（図も差分も持たない本文でも描き直す）
-    reason: 要望に含まれない（TL-4 の全件実行で test_side_toc_when_long_body が fail した原因の調査で見つけた。この PR は body-view.tsx を変えていない。テストは描き直し終えるのを待ってから操作する）
-    plan: to_file
