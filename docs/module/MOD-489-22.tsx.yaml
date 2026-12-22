@@ -6,7 +6,7 @@ components:
     title: 詳細のコメント
     kind: コンポーネント
     usecase: 項目へコメントする
-    summary: '詳細パネル・詳細の全画面の下端のコメントの入力と、本文の選択から出す選んだ箇所のコメントの入口を描く。本文のスクロール領域の外（パネルの下端）に置かれるので、選択を判定する本文のスクロール領域の要素は props の `scroller`（要素を返す関数）から取る。コメントの入力の `open` は `usePrefsStore` の `commentFormClosed` から渡し、`onToggleOpen` で書き換える。コメントを溜めたら、`SendForm` に渡した `formRef` の form で `focusAfterAdded` を呼び、`useFocusAfterAddTarget` が `submit` なら入力の「レビューに追加」へ、`input` なら入力欄へフォーカスを移す。閉じている間に選んだ箇所の入口を押したら `commentFormClosed` を `null` にしてから入力欄へフォーカスを移す。本文のスクロール領域で `<mdmark-comments>` の `mdmark-comment-quote` を受けたら、`detail` の `quote`・`prefix`・`suffix` と、送信元の要素に最も近い `[data-key]` のキー（あれば `kind: value` の `key`、無ければ `kind: body`）で箇所を作って入力に添え、入口を押したときと同じく入力欄へフォーカスを移す。本文の選択から出す入口は `<mdmark-comments>` の外（差分の表示・HTML の本文の枠の中）の選択だけで出し、箇所は `selectionLocation`・`htmlSelectionLocation`（モジュール構成『body-links』）で作る。入口には `onSearch` も指定し、検索のボタンを押したら入口を閉じて、選んだ箇所の `quote` を `usePreviewSearch` の `setSearch({ search: "1", q: quote })` で全体の検索のモーダルの検索の言葉にして開く。本文のスクロール領域で `<mdmark-comments>` の `mdmark-selection-action` を受信し、`detail.id` が `SEARCH_SELECTION_ACTION.id`（モジュール構成『mdmark-elements』）なら、`detail.quote` を同じく `setSearch({ search: "1", q: quote })` で検索の言葉にして開く（コメントの入力に箇所を添えない）'
+    summary: '詳細パネル・詳細の全画面の下端のコメントの入力と、本文の選択から出す選んだ箇所のコメントの入口を描く。本文のスクロール領域の外（パネルの下端）に置かれるので、選択を判定する本文のスクロール領域の要素は props の `scroller`（要素を返す関数）から取る。コメントの入力の `open` は `usePrefsStore` の `commentFormClosed` から渡し、`onToggleOpen` で書き換える。コメントを溜めたら、`SendForm` に渡した `formRef` の form で `focusAfterAdded` を呼び、`useFocusAfterAddTarget` が `submit` なら入力の「レビューに追加」へ、`input` なら入力欄へフォーカスを移す。閉じている間に選んだ箇所の入口を押したら `commentFormClosed` を `null` にしてから入力欄へフォーカスを移す。本文のスクロール領域で `<mdmark-comments>` の `mdmark-comment-quote` を受けたら、`detail` の `quote`・`prefix`・`suffix` と、送信元の要素に最も近い `[data-key]` のキー（あれば `kind: value` の `key`、無ければ `kind: body`）で箇所を作って入力に添え、入口を押したときと同じく入力欄へフォーカスを移す。本文の選択から出す入口は `<mdmark-comments>` の外（差分の表示・HTML の本文の枠の中）の選択だけで出し、箇所は `selectionLocation`・`htmlSelectionLocation`（モジュール構成『body-links』）で作る。入口には `onSearch` も指定し、検索のボタンを押したら入口を閉じて、選んだ箇所の `quote` を、改行を含む連続する空白を空白 1 つにして前後の空白を除いた文字列（インターフェース定義『プレビューを開く』の制約「選んだ箇所の対応づけ」）にし、`usePreviewSearch` の `setSearch({ search: "1", q })` で全体の検索のモーダルの検索の言葉にして開く。本文のスクロール領域で `<mdmark-comments>` の `mdmark-selection-action` を受信し、`detail.id` が `SEARCH_SELECTION_ACTION.id`（モジュール構成『mdmark-elements』）なら、`detail.quote` から同じく検索の言葉を作って開く（コメントの入力に箇所を添えない）'
     refs:
       - SCR-489-32#
       - SCR-489-30#
@@ -68,15 +68,15 @@ components:
       - name: test_detail_comments_when_search
         case: 正常
         summary: 選んだ文字列で全体の検索を開く
-        condition: 差分の表示の本文で「案 A」を選び、入口の「選んだ文字列で検索」を押す
+        condition: '`parametrize`: 差分の表示の本文で「案 A」を選び、入口の「選んだ文字列で検索」を押す / 改行を含む「保存先の」から次の行の「決め方」までを選んで押す'
         mock: なし
-        expected: 入口が消え、URL の search が `search=1`・`q=案 A`。コメントの入力に箇所が添えられていない
+        expected: 入口が消え、URL の search が `search=1` で、`q` が「案 A」 / 「保存先の 決め方」。コメントの入力に箇所が添えられていない
       - name: test_detail_comments_when_mdmark_search
         case: 正常
         summary: Markdown の本文の検索のボタンで全体の検索を開く
-        condition: '`parametrize`: `<mdmark-comments>` から `mdmark-selection-action`（`{id: search, quote: 案 A, prefix: "", suffix: ""}`）を送信する / `{id: other, quote: 案 A, prefix: "", suffix: ""}` を送信する'
+        condition: '`parametrize`: `<mdmark-comments>` から `mdmark-selection-action`（`{id: search, quote: 案 A, prefix: "", suffix: ""}`）を送信する / `quote` が前後に空白を持ち途中に改行を含む `" 保存先の\n決め方 "` の `{id: search}` を送信する / `{id: other, quote: 案 A, prefix: "", suffix: ""}` を送信する'
         mock: MSW と mdmark の差し替え
-        expected: URL の search が `search=1`・`q=案 A` で、コメントの入力に箇所が添えられていない / URL の search が変わらない
+        expected: URL の search が `search=1`・`q=案 A` で、コメントの入力に箇所が添えられていない / `q` が「保存先の 決め方」 / URL の search が変わらない
     container: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
   - name: DetailReviewComments
     title: 詳細のレビュー中のコメント
@@ -105,4 +105,5 @@ notes:
   修正の入力の音声入力: '書き換えている行（`{id, body, error}`）の初めの値は `voiceEditingOf("panel")`（詳細の全画面は `full`）の ID にする。書き換えている行に `useVoiceInput`（`key` は `review:{ID}`、向けた先は `{review: ID, thread: null, target: 開いている項目}`、開く画面は `panel` か `full`、名前は「{ID} へのコメントの修正」）を使い、`ReviewEditForm` へ `body`・`onBodyChange` と音声の props（`onVoicePause`・`onVoiceResume` を含む）を渡す。`useVoiceInput` の `onEdited` で、「修正」で閉じたときと同じく `focusAfter` で書き換えている行を閉じ、`[data-focus="edit:{ID}"]` へフォーカスを移す。コメントの入力の `useVoiceInput` とは別の `key`。単体テストに `test_detail_comments_when_edit_voice` を追加し、設定の挙動が `review` で ✓ を押すと `PATCH /api/comments/{ID}` が挿入した全文で 1 回呼ばれ、書き換えている行が閉じてその行の修正のボタンにフォーカスがあることを確かめる'
   案の選択: レビュー中のコメントの一覧と件数から `choice` を持つ書き込みを除く（案の選択は案のカードに出す。画面設計『詳細パネル』の要素「レビュー中のコメント」）
   ローカルルールの向け先: コメントの入力の読み上げの名前は `targetLabel(id)`（モジュール構成『edits』）で作り、`LOCAL_RULE_TARGET` は「CLAUDE.md へのコメント」「CLAUDE.md へのコメントの修正」にする。単体テスト `test_detail_comments_when_local_rule`（`id` が `local-rule` で描く。入力の読み上げの名前が「CLAUDE.md へのコメント」）を追加する
+  再利用と新規作成の判定: 新規作成するものは無い。空白を 1 つにして前後を除く処理は、`diff.ts` の `normalized`（図の文字の比較のための非公開の関数）と同じ見た目だが、意味が異なり 2 か所目のため、共通化せずに検索を開く処理の中に記載する
 visibility: internal
