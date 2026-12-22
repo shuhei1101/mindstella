@@ -1724,6 +1724,14 @@ files:
   related:
   - to: MOD-489-111
     type: implements
+- path: src/shared/core/frame-polling.ts
+  name: 枠の参照
+  description: 親の画面の受け手が動かないブラウザーで、HTML の本文の枠のリンクの書き換えと、リンクの操作と選択の参照を受け持ち、WebKit での本文の動作を変更する際に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-965-1
+    type: implements
 - path: src/shared/core/html-body-diff.ts
   name: 'HTML の本文の差分の組み立て'
   description: 'HTML の本文の差分の組み立て。HTML の本文の差分の組み立てを変更するときに参照する。'
@@ -3859,6 +3867,25 @@ files:
   related:
   - to: MOD-489-170
     type: tests
+- path: src/testing/held-frames.ts
+  name: 描画を待つ処理の停止
+  description: 単体テストで requestAnimationFrame の処理を止め、release で登録した順に実行する。描画を待つ間の操作を再現するテストを追加する際に参照する。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-965-3
+    type: implements
+- path: src/testing/mdmark-elements.ts
+  name: mdmark の要素の差し替え
+  description: 単体テストで mdmark のカスタム要素を差し替え、ビュー・表・コメント・マップを使用する画面を実ブラウザーなしで描く。mdmark の要素の差し替えを変更する際に参照する。
+  tags:
+  - tool:mdmark
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-965-2
+    type: implements
 - path: src/testing/gated-get.ts
   name: release を呼ぶまで止める MSW の handl
   description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。
@@ -5177,6 +5204,15 @@ files:
   - topic:単体テスト
   related:
   - to: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
+    type: tests
+- path: src/shared/core/frame-polling.browser.test.ts
+  name: 枠の参照の単体テスト
+  description: 親の画面の受け手が動かないブラウザーで枠のリンクと選択を扱う処理を、実ブラウザーで確認する単体テスト。枠のリンクの書き換えと枠の参照を変更する際に参照する。
+  tags:
+  - topic:単体テスト
+  - tool:vitest
+  related:
+  - to: frontend/src/shared/core/frame-polling.ts
     type: tests
 - path: src/shared/core/html-frame.browser.test.ts
   name: HTML の本文の枠の単体テスト

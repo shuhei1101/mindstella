@@ -193,10 +193,13 @@ describe("usePreviewSearch", () => {
     // 準備
     const { result, history } = await renderPreviewHook(url, usePreviewSearch);
     const before = history.length;
+    const fromList = result.current.fromList;
     // 実行
     act(() => result.current.locateItem("docs"));
     // 検証
     await waitFor(() => expect(result.current.search.tab).toBe("docs"));
+    await waitFor(() => expect(result.current.fromList).toBe(true));
+    expect(fromList).toBe(false);
     expect({ tab: result.current.search.tab, id: result.current.search.id, view: result.current.search.view, f: result.current.search.f }).toEqual(expected);
     expect(history.length).toBe(before);
   });

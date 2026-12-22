@@ -18,3 +18,5 @@ constants:
     container: frontend/src/shared/core/shortcuts.ts
 id: MOD-695-7
 visibility: internal
+notes:
+  定義に含めないキー: 一覧の行・カードにフォーカスがある間の ↑・↓ は、画面全体で受けるショートカットでなく一覧の中の移動のため、この定義に含めない（モジュール構成『list-screen』）

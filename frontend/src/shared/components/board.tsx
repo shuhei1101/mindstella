@@ -1,5 +1,5 @@
 // 状態ごとの列にカードを並べたボードと、項目のカード
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefCallback } from "react";
 import { createPortal } from "react-dom";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -67,6 +67,15 @@ const EXCLUDED_TEXT = "状態の条件で外しています。";
 
 /** 列を縦の 1 列に並べる要素の幅（px） */
 const STACK_MAX_WIDTH = 720;
+
+/** `<mdmark-view>` の列（まとめる列のみ） */
+const GROUP_COLUMNS = [STATUS_COLUMN];
+
+/** 中身の文字列が同じ間は、前と同じ参照を返却する */
+const useSameWhileEqual = <T,>(value: T): T => {
+  const text = JSON.stringify(value);
+  return useMemo(() => JSON.parse(text) as T, [text]);
+};
 
 /** `<mdmark-view>` の 1 項目と、その中身 */
 type Entry = { key: string; status: string; node: ReactNode };
@@ -136,25 +145,28 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
       scrollRef(null);
     };
   }, [status, scrollRef]);
+  // `selected` 以外を代入するとカードを描き直してフォーカスが失われるため、中身が同じ間は同じ参照を指定する
+  const order = useSameWhileEqual(columns.map((column) => column.status));
+  const items = useSameWhileEqual(entries.map(({ key, status: entryStatus }) => ({ key, values: { [STATUS_COLUMN]: entryStatus } })));
+  const columnEmptyText = useSameWhileEqual(Object.fromEntries(columns.map(({ status: columnStatus, excluded }) => [columnStatus, excluded ? EXCLUDED_TEXT : emptyText])));
   if (status === "failed") {
     return <p className={classes.unavailable}>mdmark を読み込めないため、ボードを表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
   }
   if (status !== "ready") return null;
-  const columnEmptyText = Object.fromEntries(columns.map(({ status: columnStatus, excluded }) => [columnStatus, excluded ? EXCLUDED_TEXT : emptyText]));
   return (
     <>
       <mdmark-view
         ref={view}
         className={classes.view}
-        columns={[STATUS_COLUMN]}
+        columns={GROUP_COLUMNS}
         group={STATUS_COLUMN}
-        order={columns.map((column) => column.status)}
+        order={order}
         columnEmptyText={columnEmptyText}
         viewSwitch={false}
         filterDrawer={false}
         stackMaxWidth={STACK_MAX_WIDTH}
         dragScroll
-        items={entries.map(({ key, status: entryStatus }) => ({ key, values: { [STATUS_COLUMN]: entryStatus } }))}
+        items={items}
         renderCard={renderCard}
         selected={selectedId ?? undefined}
         onmdmark-item-click={onItemClick}

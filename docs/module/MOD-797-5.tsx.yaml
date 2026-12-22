@@ -38,14 +38,14 @@ function_types:
         description: 確認の内容
     returns:
       type: Promise<boolean>
-      description: 確定なら true、取り消しのボタン・Esc なら false
+      description: 確定なら true、取り消しのボタン・Esc・外側の押下なら false
 components:
   - name: ConfirmDialogProvider
     title: 確認ダイアログの Provider
     kind: コンポーネント
     container: frontend/src/shared/components/confirm-dialog.tsx
     usecase: 共通
-    summary: '`@mantine/modals` の `ModalsProvider` を包み、`Confirm` を Context で配下へ配る。`Confirm` を呼ぶと `modals.openConfirmModal`（`title`・説明を `children`・確定と取り消しの文言を `labels`・`closeOnClickOutside: false`・取り消しのボタンに `cancelProps` の `data-autofocus`・`variant` が `destructive` のとき `confirmProps: { color: "red" }`・幅は窓の 11/12 で上限 24rem）で開き、`onConfirm` で true、`onCancel`・`onClose`（Esc を含む）で false にして Promise を解決する。モーダルは Mantine が付ける `role="dialog"`・`aria-modal="true"` で、`openConfirmModal` は説明とボタンを `Modal.Body` に並べるため、`aria-describedby` は説明とボタンの文言を指す。`App`・テストの描画・Storybook の decorator が包む'
+    summary: '`@mantine/modals` の `ModalsProvider` を包み、`Confirm` を Context で配下へ配る。`Confirm` を呼ぶと `modals.openConfirmModal`（`title`・説明を `children`・確定と取り消しの文言を `labels`・取り消しのボタンに `cancelProps` の `data-autofocus`・`variant` が `destructive` のとき `confirmProps: { color: "red" }`・幅は窓の 11/12 で上限 24rem）で開き、`onConfirm` で true、`onCancel`・`onClose`（Esc と外側の押下を含む）で false にして Promise を解決する。モーダルは Mantine が付ける `role="dialog"`・`aria-modal="true"` で、`openConfirmModal` は説明とボタンを `Modal.Body` に並べるため、`aria-describedby` は説明とボタンの文言を指す。`App`・テストの描画・Storybook の decorator が包む'
     props:
       - name: children
         type: ReactNode
@@ -54,10 +54,10 @@ components:
     unit_tests:
       - name: test_confirm_dialog_provider
         case: 正常
-        summary: 確定・取り消し・Esc で回答を返却する
-        condition: '`parametrize`: 確定のボタンを押す / キャンセルを押す / Esc を押す'
+        summary: 確定・取り消し・Esc・外側の押下で回答を返却する
+        condition: '`parametrize`: 確定のボタンを押す / キャンセルを押す / Esc を押す / 外側の幕を押す'
         mock: なし
-        expected: '`true` / `false` / `false` で解決し、ダイアログが閉じる'
+        expected: '`true` / `false` / `false` / `false` で解決し、ダイアログが閉じる'
 functions:
   - name: useConfirmDialog
     title: 確認ダイアログの使用

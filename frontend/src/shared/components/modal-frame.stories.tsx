@@ -1,11 +1,39 @@
 // モーダルの土台のストーリー（部品設計『モーダルの土台.tsx』の状態）
 import { Button } from "@mantine/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { useRef, useState } from "react";
+import { fn, screen, userEvent, within } from "storybook/test";
 
 import { ModalFrame } from "@/shared/components/modal-frame";
 
 import classes from "./modal-frame.stories.module.css";
+
+/** 「開く」のボタンで、開いた状態で描き始めるモーダルを出す台。`redraw` は開いている間に「開く」を描かず、`remove` は開くと「開く」を削除する */
+const OpenerHost = ({ redraw = false, remove = false }: { redraw?: boolean; remove?: boolean }) => {
+  const [opened, setOpened] = useState(false);
+  const [removed, setRemoved] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const open = (): void => {
+    setOpened(true);
+    setRemoved(remove);
+  };
+  return (
+    <main>
+      {removed || (redraw && opened) ? null : <Button ref={opener} onClick={open}>開く</Button>}
+      {opened ? (
+        <ModalFrame title="変更履歴" closeLabel="変更履歴を閉じる" onClose={() => { setOpened(false); }} {...(redraw ? { returnFocusTo: () => [opener.current] } : {})}>
+          <p>モーダルの中身</p>
+        </ModalFrame>
+      ) : null}
+    </main>
+  );
+};
+
+/** 「開く」のボタンを押してモーダルを開く */
+const pressOpen = async ({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> => {
+  await userEvent.click(within(canvasElement).getByRole("button", { name: "開く" }));
+  await screen.findByRole("dialog", { name: "変更履歴" });
+};
 
 const meta = {
   title: "Shared/ModalFrame",
@@ -49,3 +77,12 @@ export const Narrow: Story = {
 export const WithDescription: Story = {
   args: { title: "録音を取り消しますか", description: "話した内容は文字起こしせずに破棄します。", children: <Button color="red">録音を取り消す</Button> },
 };
+
+/** 閉じるボタン・Esc・外側の押下のどれで閉じても、フォーカスが「開く」に戻る */
+export const ReturnFocus: Story = { render: () => <OpenerHost />, play: pressOpen };
+
+/** 開いている間は「開く」のボタンを描かない。閉じると、描き直した「開く」へフォーカスが移る */
+export const ReturnFocusTo: Story = { render: () => <OpenerHost redraw />, play: pressOpen };
+
+/** 開いている間に「開く」のボタンが無くなる。閉じると、フォーカスが画面の `main` へ移る */
+export const ReturnFocusMissing: Story = { render: () => <OpenerHost remove />, play: pressOpen };

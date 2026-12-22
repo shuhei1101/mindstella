@@ -1,0 +1,107 @@
+$ node t.cjs（WebKit の mailto の target・label の display・リンクの見た目・pre の改行）
+
+webkit 27.2
+mailto { base: '', target: '', opened: 0, frame: 'about:srcdoc', link: true }
+mailto {
+  base: '_blank',
+  target: '',
+  opened: 1,
+  frame: 'about:srcdoc',
+  link: true
+}
+mailto {
+  base: '_blank',
+  target: '_self',
+  opened: 0,
+  frame: 'about:srcdoc',
+  link: true
+}
+mailto {
+  base: '',
+  target: '_self',
+  opened: 0,
+  frame: 'about:srcdoc',
+  link: true
+}
+contents { before: [ 520, 21, 40, 99 ], after: [ 520, 21, 40, 166 ] } {
+  checked: true,
+  foc: { active: 'body', outline: 'none' },
+  o: { open: true, outline: 'solid' }
+}
+inline { before: [ 520, 21, 40, 99 ], after: [ 520, 21, 40, 166 ] } {
+  checked: true,
+  foc: { active: 'body', outline: 'none' },
+  o: { open: true, outline: 'solid' }
+}
+style {
+  n: [ 'rgb(0, 0, 238)', 'underline', 'auto' ],
+  k: [ 'rgb(0, 0, 238)', 'underline', 'pointer' ],
+  g: [ 'rgb(0, 128, 0)', 'none', 'pointer' ]
+}
+pre {
+  dt: '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">',
+  first: '"\\nx"',
+  second: '"x"'
+}
+ 01:29:07 up 2 days,  2:39,  0 user,  load average: 22.80, 28.28, 24.90
+
+===== t.cjs
+const { webkit, chromium } = require("/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964/node_modules/playwright");
+const http = require("http");
+(async () => {
+  const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end("<!doctype html><title>p</title><body style='margin:0'>"); }).listen(0, "127.0.0.1");
+  await new Promise((r) => srv.once("listening", r));
+  const url = `http://127.0.0.1:${srv.address().port}/`;
+  const br = await webkit.launch();
+  console.log("webkit", br.version());
+  // 1. mailto: base target の有無と target
+  for (const [base, t] of [["", ""], ["_blank", ""], ["_blank", "_self"], ["", "_self"]]) {
+    const ctx = await br.newContext(); const page = await ctx.newPage(); let opened = 0; ctx.on("page", () => { opened++; }); await page.goto(url);
+    await page.evaluate(([b, t]) => { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); f.srcdoc = `<!doctype html>${b ? `<base target=${b}>` : ""}<a id=m href="mailto:a@example.com" ${t ? `target=${t}` : ""}>mail</a>`; document.body.append(f); }, [base, t]);
+    await page.waitForTimeout(400); const b = await page.locator("iframe").boundingBox(); await page.mouse.click(b.x + 20, b.y + 16); await page.waitForTimeout(1000);
+    const s = await page.evaluate(() => { const f = document.querySelector("iframe"); return { frame: f.contentDocument?.URL ?? null, link: !!f.contentDocument?.getElementById("m") }; });
+    console.log("mailto", { base, target: t, opened, ...s }); await ctx.close();
+  }
+  // 2. 著者 CSS が * を !important で塗る場合の、label の表示方法と選択・Enter・フォーカス
+  for (const disp of ["contents", "inline"]) {
+    const ctx = await br.newContext(); const page = await ctx.newPage(); await page.goto(url);
+    await page.evaluate((disp) => {
+      const f = document.createElement("iframe"); f.style.cssText = "width:600px;height:300px;border:0"; f.setAttribute("sandbox", "allow-same-origin");
+      f.srcdoc = `<!doctype html><head><style>*{display:block!important;margin:10px!important;color:red!important}</style></head><body><p>前の文<a id=l href="#x">リンクの文</a>後の文</p></body>`;
+      document.body.append(f);
+      f.addEventListener("load", () => {
+        const d = f.contentDocument, a = d.getElementById("l"); const before = a.getBoundingClientRect();
+        const imp = (el, o) => { for (const [k, v] of Object.entries(o)) el.style.setProperty(k, v, "important"); };
+        a.removeAttribute("href");
+        const label = d.createElement("label"), input = d.createElement("input"), details = d.createElement("details"), summary = d.createElement("summary");
+        input.type = "checkbox"; imp(input, { display: "none" });
+        imp(label, disp === "contents" ? { display: "contents" } : { display: "inline", margin: "0", padding: "0", border: "0" }); label.append(...a.childNodes, input);
+        imp(details, { display: "block", position: "absolute", width: "1px", height: "1px", margin: "0", overflow: "hidden", "clip-path": "inset(50%)" });
+        summary.setAttribute("role", "link"); summary.setAttribute("aria-label", "リンクの文"); details.append(summary); a.append(label, details);
+        const st = d.createElement("style"); st.textContent = `:where(a[data-k]){color:-webkit-link;text-decoration:underline;cursor:pointer} a[data-k]:has(summary:focus-visible){outline:2px solid blue}`; a.setAttribute("data-k", ""); d.head.prepend(st);
+        const after = a.getBoundingClientRect();
+        Object.assign(window, { R: { before: [before.width, before.height, before.x, before.y], after: [after.width, after.height, after.x, after.y] }, I: input, D: details, A: a, DOC: d });
+      });
+    }, disp);
+    await page.waitForTimeout(400);
+    const pos = await page.evaluate(() => { const r = A.getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2, r.y]; });
+    await page.mouse.click(pos[0], pos[1]); const c1 = await page.evaluate(() => I.checked);
+    await page.keyboard.press("Tab"); await page.keyboard.press("Tab");
+    const foc = await page.evaluate(() => ({ active: DOC.activeElement?.localName, outline: A.ownerDocument.defaultView.getComputedStyle(A).outlineStyle }));
+    await page.evaluate(() => D.querySelector("summary").focus()); await page.keyboard.press("Enter");
+    const o = await page.evaluate(() => ({ open: D.open, outline: DOC.defaultView.getComputedStyle(A).outlineStyle }));
+    // なぞって選ぶ（前の文から後の文まで）
+    const sel = await page.evaluate(() => { const r = DOC.querySelector("p").getBoundingClientRect(); return [r.x, r.y, r.height]; });
+    console.log(disp, await page.evaluate(() => R), { checked: c1, foc, o });
+    await ctx.close();
+  }
+  // 3. 既定の見た目: a:link の指定が無い本文での色・下線・カーソルと、著者の a{color} の優先
+  {
+    const ctx = await br.newContext(); const page = await ctx.newPage(); await page.goto(url);
+    const r = await page.evaluate(async () => { const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin"); f.srcdoc = `<!doctype html><head><style>.c a{color:green;text-decoration:none}</style></head><body><a id=n href="https://example.com/z">通常</a><a id=k data-k>置換</a><span class=c><a id=g data-k>著者</a></span></body>`; document.body.append(f); await new Promise((s) => f.onload = s); const d = f.contentDocument, st = d.createElement("style"); st.textContent = `:where(a[data-k]){color:-webkit-link;text-decoration:underline;cursor:pointer}`; d.head.prepend(st); const g = (i) => { const s = d.defaultView.getComputedStyle(d.getElementById(i)); return [s.color, s.textDecorationLine, s.cursor]; }; return { n: g("n"), k: g("k"), g: g("g") }; });
+    console.log("style", r); await ctx.close();
+  }
+  // 4. DOMParser と outerHTML の往復で失われる pre の先頭の改行
+  { const page = await br.newPage(); await page.goto(url); console.log("pre", await page.evaluate(() => { const p = new DOMParser().parseFromString("<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\"><pre>\n\nx</pre>", "text/html"); const out = p.documentElement.outerHTML; return { dt: new XMLSerializer().serializeToString(p.doctype), first: JSON.stringify(p.querySelector("pre").textContent), second: JSON.stringify(new DOMParser().parseFromString(out, "text/html").querySelector("pre").textContent) }; })); }
+  await br.close(); srv.close();
+})();

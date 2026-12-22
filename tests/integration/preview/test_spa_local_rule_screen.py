@@ -347,7 +347,7 @@ def test_cancel(page: Page, write_edit_preview: WriteReviewPreview, make_item: M
 def test_close_with_unapplied_input_dismissed(
     page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem
 ) -> None:
-    """適用していない入力があるまま閉じると破棄してよいかを確認し、断ればペインと入力を残す（正常系）。"""
+    """適用していない入力があるまま閉じると破棄してよいかを確認し、「キャンセル」か外側の押下で断ればペインと入力を残す（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集する").click()
@@ -356,6 +356,14 @@ def test_close_with_unapplied_input_dismissed(
     dialog = page.get_by_role("dialog", name="適用していない入力を破棄しますか")
     # 実行
     dialog.get_by_role("button", name="キャンセル").click()
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
+    expect(page).to_have_url(re.compile(r"rule=1"))
+    # 実行（外側の幕を押す）
+    _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    expect(dialog).to_be_visible()
+    page.mouse.click(5, 5)
     # 検証
     expect(dialog).to_have_count(0)
     expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
@@ -513,3 +521,18 @@ def test_tab_reset_on_close(page: Page, write_edit_preview: WriteReviewPreview, 
     # 検証
     expect(_pane(page).get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible()
+
+
+def test_full_screen_focus_returned_when_narrowed(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """全画面を開いている間に「全画面表示」を出さない幅へ狭めて閉じると、ペインの見出しへフォーカスを移す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="全画面表示").click()
+    expect(_full(page)).to_be_visible()
+    # 実行
+    page.set_viewport_size({"width": 700, "height": 800})
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_full(page)).to_have_count(0)
+    expect(_pane(page).get_by_role("heading", name="CLAUDE.md")).to_be_focused()

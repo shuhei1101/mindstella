@@ -5,6 +5,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
+import { failLibraries, holdLibraries, releaseLibraries } from "@/testing/libraries";
+import { holdFrames } from "@/testing/held-frames";
+import { fakeViewTiming } from "@/testing/mdmark-elements";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
@@ -153,52 +156,92 @@ describe("ListScreen chosen", () => {
   });
 });
 
+/** 資料 A-1・A-3 の記録 */
+const LOCATED_DOCS = [
+  { id: "A-1", title: "資料 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
+  { id: "A-3", title: "資料 3", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00" },
+];
+
+/** 一覧で場所を表示するを依頼する */
+const requestLocate = (id: string, tab: "docs" | "decisions"): void => {
+  act(() => {
+    useListOrderStore.getState().requestLocate(id, tab);
+  });
+};
+
+/** スクロールした要素を記録する */
+const recordScrolls = () => {
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  return scrolled;
+};
+
+/** 依頼と、差し替えの設定を元に戻す */
+const resetLocate = (): void => {
+  useListOrderStore.getState().finishLocate();
+  fakeViewTiming.delayed = false;
+  releaseLibraries();
+  window.innerWidth = 1024;
+};
+
 describe("ListScreen locate", () => {
-  // 一覧で場所を表示すると、開いている項目の行・カードを画面に入れて依頼を終える（正常系）
+  afterEach(resetLocate);
+
+  // 一覧で場所を表示すると、開いている項目の行・カードを画面に入れ、フォーカスを移して依頼を終える（正常系）
   test.each([
-    { view: "table", selector: 'tr[data-id="A-3"]', selected: (element: Element | null) => element?.hasAttribute("data-selected") },
-    { view: "cards", selector: '[data-card="A-3"]', selected: (element: Element | null) => element?.hasAttribute("data-selected") },
-    { view: "board", selector: 'mdmark-view [data-key="A-3"]', selected: (element: Element | null) => element?.getAttribute("aria-current") === "true" },
-  ])("list_screen_when_locate ($view)", async ({ view, selector, selected }) => {
+    { view: "table", width: 1024, row: 'tr[data-id="A-3"]', target: 'button[data-id="A-3"]', selected: (element: Element | null) => element?.hasAttribute("data-selected") },
+    { view: "cards", width: 1024, row: '[data-card="A-3"]', target: 'button[data-id="A-3"]', selected: (element: Element | null) => element?.hasAttribute("data-selected") },
+    { view: "board", width: 1024, row: 'mdmark-view [data-key="A-3"]', target: 'mdmark-view [data-key="A-3"]', selected: (element: Element | null) => element?.getAttribute("aria-current") === "true" },
+    { view: "table", width: 900, row: 'tr[data-id="A-3"]', target: null, selected: (element: Element | null) => element?.hasAttribute("data-selected") },
+  ])("list_screen_when_locate ($view, $width)", async ({ view, width, row, target, selected }) => {
     // 準備
-    stubRecords({
-      docs: [
-        { id: "A-1", title: "資料 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
-        { id: "A-3", title: "資料 3", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00" },
-      ],
-    });
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled;
-    const { container } = renderRoute(`/?tab=docs&view=${view}&id=A-3`);
+    window.innerWidth = width;
+    stubRecords({ docs: LOCATED_DOCS });
+    const scrolled = recordScrolls();
+    renderRoute(`/?tab=docs&view=${view}&id=A-3`);
     await screen.findAllByText("資料 3");
+    const main = screen.getByRole("main");
+    await waitFor(() => expect(main.querySelector(row)).not.toBeNull());
     // 実行
-    act(() => {
-      useListOrderStore.getState().requestLocate("A-3", "docs");
-    });
+    requestLocate("A-3", "docs");
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
-    const target = container.querySelector(selector);
-    expect(scrolled.mock.contexts).toContain(target);
-    expect(selected(target)).toBe(true);
+    expect(scrolled.mock.contexts).toContain(main.querySelector(row));
+    expect(selected(main.querySelector(row))).toBe(true);
+    if (target === null) expect(main).not.toContainElement(document.activeElement as HTMLElement);
+    else expect(main.querySelector(target)).toHaveFocus();
   });
 
-  // 別の種類の画面の一覧は依頼に触らず、移った先の一覧がスクロールして依頼を終える（正常系）
-  test("list_screen_when_locate_other_tab", async () => {
+  // ほかの行の「前提」にある ID のボタンではなく、項目の行へ移る（正常系）
+  test("list_screen_when_locate (prerequisite)", async () => {
     // 準備
-    stubRecords({
-      docs: [
-        { id: "A-1", title: "資料 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
-        { id: "A-3", title: "資料 3", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00" },
-      ],
-    });
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled;
-    const { container } = renderRoute("/?tab=decisions&id=A-3");
+    stubRecords({ decisions: [{ id: "D-1", title: "決め方 1", status: "未決定", related: [{ to: "D-3", type: "depends_on" }] }, { id: "D-3", title: "決め方 3", status: "未決定" }] });
+    const scrolled = recordScrolls();
+    renderRoute("/?tab=decisions&view=table&id=D-3");
+    await screen.findAllByText("決め方 3");
+    const main = screen.getByRole("main");
+    await waitFor(() => expect(main.querySelectorAll('button[data-id="D-3"]')).toHaveLength(2));
+    // 実行
+    requestLocate("D-3", "decisions");
+    // 検証
+    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    expect(scrolled.mock.contexts).toEqual([main.querySelector('tr[data-id="D-3"]')]);
+    expect(main.querySelector('tr[data-id="D-3"] button[data-id="D-3"]')).toHaveFocus();
+  });
+
+  // 別の種類の画面の一覧は依頼に触らず、移った先の一覧が描かれてから移す（正常系）
+  test.each([
+    { view: "cards", row: '[data-card="A-3"]', target: 'button[data-id="A-3"]' },
+    { view: "board", row: 'mdmark-view [data-key="A-3"]', target: 'mdmark-view [data-key="A-3"]' },
+  ])("list_screen_when_locate_other_tab ($view)", async ({ view, row, target }) => {
+    // 準備
+    fakeViewTiming.delayed = true;
+    stubRecords({ docs: LOCATED_DOCS });
+    const scrolled = recordScrolls();
+    renderRoute("/?tab=decisions&id=A-3");
     await screen.findAllByText("資料 3");
     // 実行
-    act(() => {
-      useListOrderStore.getState().requestLocate("A-3", "docs");
-    });
+    requestLocate("A-3", "docs");
     // 検証
     await new Promise((resolve) => window.setTimeout(resolve, 100));
     expect(useListOrderStore.getState().locating).toEqual({ id: "A-3", tab: "docs" });
@@ -206,12 +249,167 @@ describe("ListScreen locate", () => {
     // 実行
     act(() => {
       const state: unknown = window.history.state;
-      window.history.replaceState(state, "", "/?tab=docs&id=A-3");
+      window.history.replaceState(state, "", `/?tab=docs&view=${view}&id=A-3`);
       window.dispatchEvent(new PopStateEvent("popstate", { state }));
     });
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
-    expect(scrolled.mock.contexts).toContain(container.querySelector('[data-card="A-3"]'));
+    const main = screen.getByRole("main");
+    expect(scrolled.mock.contexts).toContain(main.querySelector(row));
+    expect(main.querySelector(target)).toHaveFocus();
+  });
+
+  // 並びに無い項目の依頼は、何もせずに終える（正常系）
+  test("list_screen_when_locate_filtered", async () => {
+    // 準備
+    stubRecords({ docs: [LOCATED_DOCS[0], { ...LOCATED_DOCS[1], status: "完成" }] });
+    const scrolled = recordScrolls();
+    renderRoute(`/?tab=docs&view=table&f.status=${encodeURIComponent("下書き")}&id=A-3`);
+    await screen.findAllByText("資料 1");
+    // 実行
+    requestLocate("A-3", "docs");
+    // 検証
+    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    expect(scrolled).not.toHaveBeenCalled();
+    expect(screen.getByRole("main")).not.toContainElement(document.activeElement as HTMLElement);
+  });
+
+  // 移動先が描かれないまま終わる場合は、フォーカスを移さずに依頼を終える（異常系）
+  test.each([
+    { name: "failed", status: "failed" as const },
+    { name: "view_switched", status: "loading" as const },
+  ])("list_screen_when_locate_not_drawn ($name)", async ({ status }) => {
+    // 準備
+    if (status === "failed") failLibraries(["mdmark"]);
+    else holdLibraries(["mdmark"]);
+    stubRecords({ docs: LOCATED_DOCS });
+    const scrolled = recordScrolls();
+    renderRoute("/?tab=docs&view=board&id=A-3");
+    await screen.findAllByText("資料 3");
+    // 実行
+    requestLocate("A-3", "docs");
+    if (status === "loading") {
+      expect(useListOrderStore.getState().locating).not.toBeNull();
+      await userEvent.click(within(screen.getByRole("group", { name: "表示形式" })).getByRole("button", { name: "表" }));
+      await waitFor(() => expect(screen.getByRole("main").querySelector('tr[data-id="A-3"]')).not.toBeNull());
+    }
+    // 検証
+    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    expect(scrolled).not.toHaveBeenCalled();
+    expect(screen.getByRole("main").querySelector('button[data-id="A-3"]') ?? document.createElement("i")).not.toHaveFocus();
+  });
+});
+
+describe("ListScreen arrow keys", () => {
+  afterEach(resetLocate);
+
+  const ROW = (id: string): string => `tr[data-id="${id}"] button[data-id="${id}"]`;
+  const CARD = (id: string): string => `mdmark-view [data-key="${id}"]`;
+
+  // 開いている項目の行・カードから ↑・↓ で前後の項目を開く（正常系）
+  test.each([
+    { name: "table_down", view: "table", open: "D-2", from: ROW("D-2"), keys: "{ArrowDown}", expected: "D-3", focused: ROW("D-3"), pushed: 1 },
+    { name: "table_up", view: "table", open: "D-2", from: ROW("D-2"), keys: "{ArrowUp}", expected: "D-1", focused: ROW("D-1"), pushed: 1 },
+    { name: "board_down", view: "board", open: "D-2", from: CARD("D-2"), keys: "{ArrowDown}", expected: "D-3", focused: CARD("D-3"), pushed: 1 },
+    { name: "last", view: "table", open: "D-3", from: ROW("D-3"), keys: "{ArrowDown}", expected: "D-3", focused: null, pushed: 0 },
+    { name: "modifier", view: "table", open: "D-2", from: ROW("D-2"), keys: "{Shift>}{ArrowDown}{/Shift}", expected: "D-2", focused: null, pushed: 0 },
+    { name: "tag", view: "table", open: "D-2", from: 'tr[data-id="D-2"] button:not([data-id])', keys: "{ArrowDown}", expected: "D-2", focused: null, pushed: 0 },
+    { name: "other_row", view: "table", open: "D-2", from: ROW("D-1"), keys: "{ArrowDown}", expected: "D-2", focused: null, pushed: 0 },
+    { name: "not_from_list", view: "table", open: null, from: ROW("D-2"), keys: "{ArrowDown}", expected: "D-2", focused: null, pushed: 0 },
+  ])("list_screen_when_arrow_key ($name)", async ({ view, open, from, keys, expected, focused, pushed }) => {
+    // 準備
+    stubRecords({ decisions: ["D-1", "D-2", "D-3"].map((id) => ({ id, title: `${id}の題`, status: "未決定", tags: [`札${id}`] })) });
+    recordScrolls();
+    renderRoute(`/?tab=decisions&view=${view}${open === null ? "&id=D-2" : ""}`);
+    const main = await screen.findByRole("main");
+    const pick = (selector: string): HTMLElement => {
+      const element = main.querySelector<HTMLElement>(selector);
+      if (element === null) throw new Error(`${selector} が無い`);
+      return element;
+    };
+    const opened = (): string | null => new URLSearchParams(window.location.search).get("id");
+    await waitFor(() => pick(from));
+    if (open !== null) await userEvent.click(pick(view === "board" ? CARD(open) : ROW(open)));
+    await waitFor(() => expect(opened()).toBe(open ?? "D-2"));
+    await waitFor(() => expect(main.querySelector('[aria-current="true"]')).not.toBeNull());
+    act(() => { pick(from).focus(); });
+    const before = window.history.length;
+    // 実行
+    await userEvent.keyboard(keys);
+    // 検証
+    if (pushed === 0) await new Promise((resolve) => window.setTimeout(resolve, 100));
+    await waitFor(() => expect(opened()).toBe(expected));
+    if (focused !== null) await waitFor(() => expect(pick(focused)).toHaveFocus());
+    expect(window.history.length).toBe(before + pushed);
+  });
+
+  // 移動を描き終える前に続けて押しても、同じ項目を 2 回追加しない（正常系）
+  test("list_screen_when_arrow_key (twice)", async () => {
+    // 準備
+    stubRecords({ decisions: ["D-1", "D-2", "D-3"].map((id) => ({ id, title: `${id}の題`, status: "未決定" })) });
+    recordScrolls();
+    renderRoute("/?tab=decisions&view=table");
+    const main = await screen.findByRole("main");
+    await waitFor(() => expect(main.querySelector(ROW("D-2"))).not.toBeNull());
+    await userEvent.click(main.querySelector(ROW("D-2")) ?? main);
+    await waitFor(() => expect(main.querySelector('[aria-current="true"]')).not.toBeNull());
+    const row = main.querySelector<HTMLElement>(ROW("D-2"));
+    act(() => { row?.focus(); });
+    const before = window.history.length;
+    // 実行
+    act(() => {
+      for (let count = 0; count < 2; count += 1) row?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    });
+    // 検証
+    await waitFor(() => expect(main.querySelector(ROW("D-3"))).toHaveFocus());
+    expect(new URLSearchParams(window.location.search).get("id")).toBe("D-3");
+    expect(window.history.length).toBe(before + 1);
+  });
+
+  // フォーカスを移し終える前に別の項目・画面へ移ったら依頼を終え、その後の ↑・↓ を受ける（正常系）
+  test.each([
+    { name: "closed", request: "D-2" },
+    { name: "back", request: "D-2" },
+    { name: "tab", request: "D-2" },
+    { name: "clicked", request: "D-3" },
+  ])("list_screen_when_locate_left ($name)", async ({ name, request }) => {
+    // 準備（D-1 の後に D-2 を開き、描画を待つ処理を止めたまま依頼する）
+    stubRecords({ decisions: ["D-1", "D-2", "D-3"].map((id) => ({ id, title: `${id}の題`, status: "未決定" })) });
+    recordScrolls();
+    renderRoute("/?tab=decisions&view=table");
+    const row = (id: string): HTMLElement => {
+      const element = screen.getByRole("main").querySelector<HTMLElement>(ROW(id));
+      if (element === null) throw new Error(`${id} の行が無い`);
+      return element;
+    };
+    const open = async (id: string): Promise<void> => {
+      await userEvent.click(row(id));
+      await waitFor(() => expect(row(id)).toHaveAttribute("aria-current", "true"));
+    };
+    await waitFor(() => row("D-1"));
+    await open("D-1");
+    await open("D-2");
+    const frames = holdFrames();
+    requestLocate(request, "decisions");
+    expect(useListOrderStore.getState().locating).not.toBeNull();
+    // 実行
+    if (name === "closed") await userEvent.click(within(screen.getByRole("complementary", { name: /詳細/ })).getByRole("button", { name: "詳細を閉じる" }));
+    if (name === "back") act(() => { window.history.back(); });
+    if (name === "tab") await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /タスク/ }));
+    if (name === "clicked") await userEvent.click(row("D-1"));
+    // 検証
+    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    frames.release();
+    // 実行（別の項目を開いて ↓ を押す）
+    if (name === "tab") await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /検討事項/ }));
+    if (name === "tab") await userEvent.click(await screen.findByRole("button", { name: "表" }));
+    await waitFor(() => row("D-1"));
+    await open("D-1");
+    act(() => { row("D-1").focus(); });
+    await userEvent.keyboard("{ArrowDown}");
+    // 検証
+    await waitFor(() => expect(row("D-2")).toHaveFocus());
+    expect(new URLSearchParams(window.location.search).get("id")).toBe("D-2");
   });
 });
 

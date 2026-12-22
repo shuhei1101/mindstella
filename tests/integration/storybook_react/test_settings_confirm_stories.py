@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from playwright.sync_api import Page, ViewportSize
+from playwright.sync_api import Page, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -26,13 +26,8 @@ def _rows(page: Page) -> list[str]:
     return page.locator(f"{DIALOG} [data-part=row]").all_inner_texts()
 
 
-def _focused(page: Page) -> str:
-    """フォーカスのある要素の文字を返却する。"""
-    return page.evaluate("document.activeElement?.textContent?.trim() ?? ''")
-
-
 def test_kinds_changed(open_story: OpenStory) -> None:
-    """表示する種類を変える。今の既定と保存する値を矢印で並べる。最初のフォーカスは取り消す（正常系）。"""
+    """表示する種類を変える。今の既定と保存する値を矢印で並べる。最初のフォーカスの指定は「取り消す」が持つ（正常系）。"""
     # 準備・実行
     page = _open(open_story, "kinds-changed")
     # 検証
@@ -47,7 +42,8 @@ def test_kinds_changed(open_story: OpenStory) -> None:
         "今の既定 ",
         "保存する値 ",
     ]
-    assert _focused(page) == "取り消す"
+    # 最初のフォーカスは、使用する側のモーダルが `data-autofocus` の要素へ移す
+    expect(page.locator(f"{DIALOG} [data-autofocus]")).to_have_text("取り消す")
 
 
 def test_busy(open_story: OpenStory) -> None:

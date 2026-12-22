@@ -30,9 +30,18 @@ export const holdLibraries = (names: LibraryName[]): void => {
   for (const name of names) held.add(name);
 };
 
-/** 途中にしたライブラリの読み込みを全て終え、使用する部品に通知する */
+/** 読み込みに失敗したことにしているライブラリ */
+const failed = new Set<LibraryName>();
+
+/** ライブラリの読み込みを失敗にする */
+export const failLibraries = (names: LibraryName[]): void => {
+  for (const name of names) failed.add(name);
+};
+
+/** 途中・失敗にしたライブラリの読み込みを全て終え、使用する部品に通知する */
 export const releaseLibraries = (): void => {
   held.clear();
+  failed.clear();
   for (const listener of listeners) listener();
 };
 
@@ -41,5 +50,5 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener);
 };
 
-export const libraryState = (name: LibraryName): LibraryState["status"] => (held.has(name) ? "loading" : name in LOADED ? "ready" : "failed");
+export const libraryState = (name: LibraryName): LibraryState["status"] => (held.has(name) ? "loading" : name in LOADED && !failed.has(name) ? "ready" : "failed");
 export const useLibrary = (name: LibraryName): LibraryState => ({ status: useSyncExternalStore(subscribe, () => libraryState(name)), library: getLibrary(name) });

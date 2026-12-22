@@ -1,0 +1,233 @@
+# mdmark v0.16.0 の配布物の確認（2026-12-23）
+
+対象: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist/（npm のパッケージ @shuhei_nishikawa/mdmark@0.16.0 と、GitHub のタグ v0.16.0）
+
+## 1. 実ブラウザーでの動作（Playwright 1.65.1）
+
+chromium 159.0.8154.6 {
+ "version": "v0.16.0",
+ "h1": "T",
+ "table": true,
+ "updated": "U",
+ "destroyed": 0,
+ "two": "TypeError",
+ "one": "ok",
+ "funcs": "mount:function version:function collectMatches:function setPartModuleLoader:function render:function",
+ "sync": 0,
+ "afterAppend": 0,
+ "card": "LI tabindex=0 current=true",
+ "focused": true,
+ "afterDown": "T-2",
+ "sel": [
+  "T-2",
+  "true"
+ ],
+ "items": "BODY"
+} errors []
+webkit 27.2 {
+ "version": "v0.16.0",
+ "h1": "T",
+ "table": true,
+ "updated": "U",
+ "destroyed": 0,
+ "two": "TypeError",
+ "one": "ok",
+ "funcs": "mount:function version:function collectMatches:function setPartModuleLoader:function render:function",
+ "sync": 0,
+ "afterAppend": 0,
+ "card": "LI tabindex=0 current=true",
+ "focused": true,
+ "afterDown": "T-2",
+ "sel": [
+  "T-2",
+  "true"
+ ],
+ "items": "BODY"
+} errors []
+
+sel は、selected のみを代入した後のフォーカスと aria-current。items は、items を代入し直した後のフォーカスの要素。
+
+### スクリプト
+
+const path='/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964/node_modules/playwright';
+const pw=require(path); const http=require('http');
+const BASE='https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.16.0/dist';
+const html=`<!doctype html><meta charset=utf-8><link rel=stylesheet href="${BASE}/index.css" crossorigin=anonymous><div id=a></div><div id=b></div>`;
+(async()=>{const s=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(html)}).listen(0,'127.0.0.1');await new Promise(r=>s.on('listening',r));
+const url=`http://127.0.0.1:${s.address().port}/`;
+for(const n of [process.argv[2]]){const b=await pw[n].launch();const p=await b.newPage({viewport:{width:1280,height:1000}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await p.goto(url);
+const r=await p.evaluate(async(BASE)=>{const m=await import(BASE+'/index.js');const o={version:m.version()};
+const h=m.mount({el:document.querySelector('#a'),markdown:'# T\n\n- x\n\n> [!NOTE]\n> n\n\n| a | b |\n| - | - |\n| 1 | 2 |\n',config:{features:{table:true}}});
+o.h1=document.querySelector('#a h1')?.textContent;o.table=!!document.querySelector('#a table');h.update({markdown:'## U\n'});o.updated=document.querySelector('#a h2')?.textContent;h.destroy();o.destroyed=document.querySelector('#a').childElementCount;
+try{m.setPartModuleLoader('map',()=>null);o.two='no throw'}catch(e){o.two=e.constructor.name}
+try{m.setPartModuleLoader({name:'comments',loader:()=>import(BASE+'/comments.js')});o.one='ok'}catch(e){o.one=String(e)}
+o.funcs=['mount','version','collectMatches','setPartModuleLoader','render'].map(k=>k+':'+typeof m[k]).join(' ');
+const v=document.createElement('mdmark-view');Object.assign(v,{columns:['s'],group:'s',order:['x','y'],viewSwitch:false,filterDrawer:false,items:[{key:'T-1',values:{s:'x'}},{key:'T-2',values:{s:'x'}},{key:'T-3',values:{s:'y'}}],renderCard:i=>document.createTextNode(i.key),selected:'T-1'});
+o.sync=v.querySelectorAll('[data-key]').length;document.querySelector('#b').append(v);o.afterAppend=v.querySelectorAll('[data-key]').length;
+await new Promise(r=>{const f=()=>v.querySelector('[data-key]')?r():requestAnimationFrame(f);f()});
+const c=v.querySelector('[data-key="T-1"]');o.card=c.tagName+' tabindex='+c.getAttribute('tabindex')+' current='+c.getAttribute('aria-current');c.focus();o.focused=document.activeElement===c;return o},BASE);
+await p.keyboard.press('ArrowDown');r.afterDown=await p.evaluate(()=>document.activeElement.getAttribute('data-key'));
+r.sel=await p.evaluate(async()=>{const v=document.querySelector("mdmark-view");v.selected="T-2";await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return [document.activeElement.getAttribute('data-key'),document.activeElement.getAttribute('aria-current')]});
+r.items=await p.evaluate(async()=>{const v=document.querySelector("mdmark-view");v.items=[...v.items];await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return document.activeElement.tagName});
+console.log(n,b.version(),JSON.stringify(r,null,1),'errors',errs);await b.close()}s.close()})();
+
+## 2. 画面が使用する CSS 変数（v0.15.0 のタグと v0.16.0 の dist/index.css の比較）
+
+--mdmark-callout-color same used-in-new= 3 def-in-new= 5
+--mdmark-color-bg same used-in-new= 118 def-in-new= 16
+--mdmark-color-bg-opaque DIFF old=['var(--mdmark-color-bg)', 'var(--mdmark-color-bg)'] new=['rgb( var(--mdmark-color-bg-base-r) var(--mdmark-color-bg-base-g) var(--mdmark-color-bg-base-b) )', 'rgb( from var(--mdmark-color-bg) calc(r * alpha + var(--mdmark-color-bg-base-r) * (1 - alpha)) calc(g * alpha + var(--mdmark-color-bg-base-g) * (1 - alpha)) calc(b * alpha + var(--mdmark-color-bg-base-b) * (1 - alpha)) / 1 )'] used-in-new= 85 def-in-new= 2
+--mdmark-color-border same used-in-new= 163 def-in-new= 16
+--mdmark-color-callout-caution same used-in-new= 6 def-in-new= 16
+--mdmark-color-callout-important same used-in-new= 1 def-in-new= 16
+--mdmark-color-callout-note same used-in-new= 1 def-in-new= 16
+--mdmark-color-callout-tip same used-in-new= 4 def-in-new= 16
+--mdmark-color-callout-warning same used-in-new= 6 def-in-new= 16
+--mdmark-color-heading same used-in-new= 27 def-in-new= 16
+--mdmark-color-link same used-in-new= 168 def-in-new= 16
+--mdmark-color-muted same used-in-new= 163 def-in-new= 16
+--mdmark-color-surface same used-in-new= 79 def-in-new= 16
+--mdmark-color-table-head same used-in-new= 12 def-in-new= 16
+--mdmark-color-text same used-in-new= 133 def-in-new= 16
+--mdmark-content-width same used-in-new= 2 def-in-new= 1
+--mdmark-font-mono same used-in-new= 20 def-in-new= 1
+--mdmark-line-height same used-in-new= 3 def-in-new= 1
+--mdmark-padding same used-in-new= 1 def-in-new= 1
+--mdmark-space same used-in-new= 72 def-in-new= 1
+--mdmark-view-column-width same used-in-new= 1 def-in-new= 1
+
+--mdmark-color-bg-opaque は frontend/src/shared/styles/body.css が値を上書きするため、既定値の変化は画面に影響しない。
+
+## 3. 文書の点検（mdmark check --text -。CLI は github:shuhei1101/mdmark#v0.16.0）
+
+docs/pr/ と docs/mock/ を除く Markdown 43 件
+
+## CLAUDE.md
+ずれ 0 件
+exit 0
+## README.md
+ずれ 0 件
+exit 0
+## docs/README.md
+ずれ 0 件
+exit 0
+## docs/architecture/README.md
+ずれ 0 件
+exit 0
+## docs/component/README.md
+ずれ 0 件
+exit 0
+## docs/config/README.md
+ずれ 0 件
+exit 0
+## docs/design-policy.mark.md
+ずれ 0 件
+exit 0
+## docs/er/README.md
+ずれ 0 件
+exit 0
+## docs/external-api/README.md
+ずれ 0 件
+exit 0
+## docs/guide/README.md
+ずれ 0 件
+exit 0
+## docs/guide/はじめに.md
+ずれ 0 件
+exit 0
+## docs/guide/エージェントフロー.md
+ずれ 0 件
+exit 0
+## docs/guide/コアコンセプト-ワークスペース.md
+ずれ 0 件
+exit 0
+## docs/guide/コアコンセプト-話し合いの進め方.md
+ずれ 0 件
+exit 0
+## docs/guide/コマンド.mark.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-Discordに通知する.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-スクリプトの依存を入れる.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-プラグインをインストールする.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-プレビューを外から見る.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-常駐サーバーを起動する.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+ずれ 0 件
+exit 0
+## docs/guide/セットアップ手順-起動スクリプトを登録する.md
+ずれ 0 件
+exit 0
+## docs/guide/プレビューを見る.mark.md
+ずれ 0 件
+exit 0
+## docs/guide/リファレンス.md
+ずれ 0 件
+exit 0
+## docs/guide/ワークスペースの書式.mark.md
+ずれ 0 件
+exit 0
+## docs/guide/使い方.md
+ずれ 0 件
+exit 0
+## docs/guide/動作環境.mark.md
+ずれ 0 件
+exit 0
+## docs/guide/変更履歴.mark.md
+ずれ 0 件
+exit 0
+## docs/guide/話し合い-セットアップから始める.md
+ずれ 0 件
+exit 0
+## docs/guide/話し合い-続きを再開する.md
+ずれ 0 件
+exit 0
+## docs/index.md
+ずれ 0 件
+exit 0
+## docs/interface/README.md
+ずれ 0 件
+exit 0
+## docs/library/README.md
+ずれ 0 件
+exit 0
+## docs/module/README.md
+ずれ 0 件
+exit 0
+## docs/nonfunctional/README.md
+ずれ 0 件
+exit 0
+## docs/scenario/README.md
+ずれ 0 件
+exit 0
+## docs/screen/README.md
+ずれ 0 件
+exit 0
+## docs/test-procedure/README.md
+ずれ 0 件
+exit 0
+## plugins/mindstella/skills/mindmap/README.md
+ずれ 0 件
+exit 0
+## plugins/mindstella/skills/mindmap/preview/export/licenses.md
+ずれ 0 件
+exit 0
+## plugins/mindstella/skills/mindmap/preview/licenses/README.md
+ずれ 0 件
+exit 0

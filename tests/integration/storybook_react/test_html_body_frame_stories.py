@@ -322,6 +322,39 @@ def test_links_while_loading(page: Page, storybook_react_url: str) -> None:
     assert frame.evaluate("document.querySelector('#slow-image').complete") is False
 
 
+# スクロールした後に返却する画像（幅 8px・高さ 400px）
+LATE_IMAGE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="400"></svg>'
+
+# 枠の中の画像を読み込み終え、枠の高さが中身の高さに合ったか
+LATE_IMAGE_FITS_JS = """() => {
+    const frame = document.querySelector('iframe.html-frame');
+    const image = frame.contentDocument.getElementById('late-image');
+    const height = frame.contentDocument.documentElement.getBoundingClientRect().height;
+    return image.naturalHeight === 400 && Math.abs(frame.clientHeight - height) <= 1;
+}"""
+
+
+def test_keep_scroll_position(page: Page, storybook_react_url: str) -> None:
+    """下までスクロールした後に画像の応答が届いて枠の高さが変わっても、領域のスクロール位置は変わらない（正常系）。"""
+    # 準備（画像の要求は、スクロールした後に返却する）
+    held: list[Route] = []
+    page.context.route("**/files/late.png", lambda route: held.append(route))
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-htmlbodyframe--keep-scroll-position&viewMode=story", wait_until="commit")
+    wait_frame_rendered(page)
+    before_height = frame_fit(page)["height"]
+    page.evaluate("(selector) => { const area = document.querySelector(selector); area.scrollTop = area.scrollHeight; }", STORY_SCROLLER)
+    before = page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER)
+    assert before > 0
+    assert len(held) == 1
+    # 実行
+    held[0].fulfill(status=200, content_type="image/svg+xml", body=LATE_IMAGE_SVG)
+    page.wait_for_function(LATE_IMAGE_FITS_JS)
+    page.wait_for_timeout(FRAME_SETTLE_MS)
+    # 検証
+    assert frame_fit(page)["height"] > before_height
+    assert page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER) == before
+
+
 # 部品設計の状態
 STATES = (
     "shared-htmlbodyframe--rendered",
@@ -335,6 +368,7 @@ STATES = (
     "shared-htmlbodyframe--anchor-links",
     "shared-htmlbodyframe--narrow",
     "shared-htmlbodyframe--links-while-loading",
+    "shared-htmlbodyframe--keep-scroll-position",
 )
 
 

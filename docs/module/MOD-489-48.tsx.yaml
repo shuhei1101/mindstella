@@ -22,8 +22,15 @@ components:
         condition: '403'
         mock: MSW
         expected: 理由が出て開いたまま
+      - name: test_settings_confirm_dialog_when_opened
+        case: 正常
+        summary: 開いたら「取り消す」へフォーカスを移す
+        condition: ボタンで開く
+        mock: MSW
+        expected: 「取り消す」にフォーカスがある
     container: frontend/src/features/settings/display-settings/settings-confirm-dialog.tsx
 notes:
   単体テスト: 同じフォルダの `settings-confirm-dialog.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   モーダルの描き方: 部品『モーダルの土台』（`ModalFrame`）の `opened` に `open` を指定し、保存している間の `onClose` は無視する
+  閉じた後のフォーカス: props に `returnFocusTo`（`ModalFrame` の同じ引数へそのまま指定する）を加える。値は使用する側（『display-settings-panel』）が指定する
 visibility: internal
