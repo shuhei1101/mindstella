@@ -245,6 +245,7 @@ flows:
       - ツールのエラーにならず、`items` が TH-2・TH-9・TH-1 の順の 3 件である
       - TH-1・TH-2 の件がそれぞれの書き込みを持ち、`threads.yaml` で `read` が真になる
       - TH-9 の `error` に `TH-9` がある
+    test: test_normal_when_multiple_ids
   - name: 異常系（件数が上限を超える・ArgumentError）
     summary: 101 件を指定すると、何も書き込まずにエラーで終わる
     setup:
@@ -269,6 +270,7 @@ flows:
     expected:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: ids:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_too_many_ids
 lead: 指定したスレッドの書き込みと状態の記録を返し、返した書き込みを AI の既読にする。取り込み済みにはしない。
 idempotent: false
 side_effects: '`threads.yaml` の返した書き込みの `read` を `true` にする（未読を返したときだけ書く）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'

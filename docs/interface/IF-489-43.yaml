@@ -336,6 +336,7 @@ flows:
       - '本文に `TH-1: ` と要約、`TH-2: ` と最初の書き込みの先頭、`TH-7: ` で始まる行がこの順にあり、TH-3・TH-4・TH-5・TH-6 の行が無い'
       - '`changes.yaml`・`threads.yaml` の中身が呼ぶ前と同じ'
       - エンドポイントが要求を受けていない
+    test: test_error_when_undecided_threads_remain
   - name: 異常系（タスクとスレッドの両方が残っている・HandBackRejectedError）
     summary: 残っているタスクとスレッドを 1 回のエラーで返却する
     setup:
@@ -360,6 +361,7 @@ flows:
       <!-- /map -->
     expected:
       - 'ツールのエラーになり、本文に `T-1: 進行中` で始まる行と、その後に `TH-1: ` で始まる行がある'
+    test: test_error_when_tasks_and_threads_remain
   - name: 正常系（作業の途中はスレッドの状態を問わない）
     summary: hand_back が偽では、決めていないスレッドが残っていてもまとめる
     setup:
@@ -384,6 +386,7 @@ flows:
       <!-- /map -->
     expected:
       - ツールのエラーにならず、`id` が空でない
+    test: test_normal_when_undecided_threads_during_work
   - name: 正常系（残す指定を公開する）
     summary: AI の残す指定を公開し、残したスレッドがあっても手番を返せる
     setup:
@@ -411,6 +414,7 @@ flows:
     expected:
       - ツールのエラーにならず、`published` に TH-1 がある
       - TH-1 の `keep` が `published` のキーを持たず、`author`・`reason`・`created`・`last_post` が呼ぶ前と同じである
+    test: test_normal_when_publishing_keep
   - name: 正常系（作業の途中はタスクの状態を問わない）
     summary: hand_back を渡さない commit は、未着手・進行中のタスクが残っていてもまとめる
     setup:

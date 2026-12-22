@@ -228,6 +228,7 @@ flows:
       - '1 回目の後、TH-1 の `keep` が `author: user`・`reason: null`・`last_post: TH-1-2` と日時を持ち、`published` のキーを持たない'
       - 2 回目の後、TH-1 が `keep` を持たない
       - どちらの後も `status` が `open` で、`events` が呼ぶ前と同じである
+    test: test_normal_when_kept_and_released
   - name: 正常系（AI が残したスレッドを解除する）
     summary: AI の公開済みの残す指定も、利用者が解除できる
     setup:
@@ -253,6 +254,7 @@ flows:
       <!-- /map -->
     expected:
       - ステータスが 200 で、TH-1 が `keep` を持たない
+    test: test_normal_when_ai_keep_released
   - name: 異常系（クローズのスレッドを残す・409）
     summary: クローズのスレッドは残せない
     setup:
@@ -276,6 +278,7 @@ flows:
       <!-- /map -->
     expected:
       - ステータスが 409 で、`threads.yaml` の中身が送信する前と同じ
+    test: test_error_when_closed_kept
   - name: 異常系（残す指定に理由がある・400）
     summary: 利用者の残す指定は理由を受けない
     setup:
@@ -300,6 +303,7 @@ flows:
     expected:
       - ステータスが 400 で、`detail` に `reason` がある
       - '`threads.yaml` の中身が送信する前と同じ'
+    test: test_error_when_keep_has_reason
 lead: 利用者が画面でスレッドをクローズにするか、オープンに戻すか、オープンのまま残すと決め、書き手（利用者）・任意の理由・日時をスレッドに残す。
 idempotent: true
 side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に 1 件追加する（既にその状態なら書かない）。残す指定の付与と解除は `keep` だけを書き換える。一時ファイルから `os.replace` で置き換える'

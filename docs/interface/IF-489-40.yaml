@@ -233,6 +233,7 @@ flows:
       - D-1 が案 A、D-3 が案 B で決定済みになり、それぞれ変更履歴を 1 回分持つ
       - D-2 の `error` に `Z`・`A`・`B` があり、D-2 が呼ぶ前と同じ未決定である
       - '`changes.yaml` の `pending.changed` に D-1・D-3 があり、D-2 が無い'
+    test: test_normal_when_multiple_items
   - name: 異常系（件数が上限を超える・ArgumentError）
     summary: 101 件を指定すると、何も書き込まずにエラーで終わる
     setup:
@@ -257,6 +258,7 @@ flows:
     expected:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_too_many_items
 lead: 検討事項の案のうち、指定した記号の案だけを採用にし、ほかの案の採用を外して、状態を `決定済み` にする。
 idempotent: true
 side_effects: '`decisions.yaml` のその検討事項の `options[].adopted`・`status` と、`history.yaml` のその項目の行の `updated`・`updated_by`（`ai`）を書き換える。採用か状態が変わったときは、`history.yaml` の `history` に 1 回分を積み、`changes.yaml` の `last_seq` と `pending.changed` を書き換える（『変更の検知』と同じ積み方）。利用者の選択（`user_choice`）を持つときは削除する。回答（`answer`）・推奨のマーカー（`options[].recommended`）は変えない'

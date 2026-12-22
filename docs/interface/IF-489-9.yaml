@@ -203,6 +203,7 @@ flows:
       - ツールのエラーにならず、`items` が TH-1・TH-9・TH-2 の順の 3 件である
       - TH-1・TH-2 の書き込みの `taken` に日時が入り、TH-2 の要約が指定した文である
       - TH-9 の `error` に `TH-9` がある
+    test: test_normal_when_multiple_items
   - name: 異常系（件数が上限を超える・ArgumentError）
     summary: 101 件を指定すると、何も書き込まずにエラーで終わる
     setup:
@@ -227,6 +228,7 @@ flows:
     expected:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_too_many_items
 lead: スレッドの要約とタグを書き換え、AI が読んだ利用者の書き込みを取り込み済みにする。返信せずに取り込むとき（クローズにしたとき・クローズのまま取り込むとき）に使う。
 idempotent: true
 side_effects: '`threads.yaml` のそのスレッドの `summary`・`tags` と利用者の書き込みの `taken` を書く。公開済みのスレッドの要約・タグを書き換えたときは、書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。一時ファイルから `os.replace` で置き換える'

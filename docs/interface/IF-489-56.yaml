@@ -202,6 +202,7 @@ flows:
       <!-- /map -->
     expected:
       - 終了コードが 0 で、`GET /_admin/status` の `plugin_root` が前のバージョンのフォルダである
+    test: test_normal_when_plugin_dir_given
   - name: 異常系（指定したフォルダがプラグインでない・ServerRestartError）
     summary: プラグインでないフォルダを指定すると、常駐サーバーを止めずに終わる
     setup:
@@ -229,6 +230,7 @@ flows:
       - 終了コードが 1 で、標準エラーに指定したフォルダのパスがある
       - 常駐サーバーが待ち受けたままである
       - '`server status`・`server stop` に `--plugin-dir` を付けると、終了コード 2 で使い方を出す'
+    test: test_error_when_plugin_dir_invalid
   - name: 異常系（依存が足りない・DependencyMissingError）
     summary: ライブラリを入れていない仮想環境では、そろえるコマンドを示して何も立てない
     setup:

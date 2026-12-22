@@ -481,6 +481,7 @@ flows:
       - '`--hook` の終了コードが 0 で、標準出力に何も書かない'
       - Mock の `systemctl` が受けた `restart` が 1 回、`start` が 0 回である
       - ユニットの `MINDSTELLA_ALLOWED_HOSTS` が `preview.example.com` のままである
+    test: test_normal_when_called_during_restart
   - name: 異常系（再起動が終わらない・ServerLockTimeoutError）
     summary: 待つ上限を過ぎたら、ユニットを書き込まずに再起動の途中であることを示す
     setup:
@@ -508,6 +509,7 @@ flows:
       - 終了コードが 0 で、標準出力に、再起動の途中であることと `/mcp` がある
       - ユニットのファイルが書かれておらず、Mock の `systemctl` が `start`・`restart` を受けていない
       - '`--hook` を付けずに同じ状態で呼ぶと終了コード 1 で、標準エラーに同じ内容がある。`--restart` も同じ'
+    test: test_error_when_restart_not_finished
   - name: 正常系（既存のユニットの設定を引き継ぐ）
     summary: 停止中の起動は、既存のユニットの環境変数を維持し、ポートだけを呼び出し元に合わせる
     setup:
@@ -537,6 +539,7 @@ flows:
       - ユニットと常駐サーバーのプロセスの `MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK` が、起動する前のユニットの値と同じである
       - '`MINDSTELLA_PORT` が呼び出し元の値で、`MINDSTELLA_TRANSCRIBER` を持たない'
       - '`--hook` を付けずに呼んだときも同じである'
+    test: test_normal_when_unit_settings_inherited
   - name: 正常系（再起動で設定を作り直す）
     summary: '`--restart` は、呼び出し元の環境変数だけでユニットを作り直す'
     setup:
@@ -564,6 +567,7 @@ flows:
       <!-- /map -->
     expected:
       - ユニットと常駐サーバーのプロセスが `MINDSTELLA_ALLOWED_HOSTS` を持たない
+    test: test_normal_when_restart_rebuilds_settings
   - name: 正常系（フォルダを指定して再起動する）
     summary: 指定したフォルダで起動し、指定しない再起動まで維持する
     setup:
@@ -594,6 +598,7 @@ flows:
       - 1 回目と `--hook` の後、`GET /_admin/status` の `plugin_root` が前のフォルダで、ユニットの `[X-MindStella]` の `PluginDir` が前のフォルダの絶対パスである
       - 起動中に `--hook` を呼ぶと、標準出力に、フォルダを指定して起動していることと `mindstella server restart` がある
       - 指定しない `--restart` の後、`plugin_root` がこのスクリプトのプラグインのフォルダで、ユニットに `PluginDir` が無い
+    test: test_normal_when_plugin_dir_given
   - name: 正常系（指定したフォルダが無くなっている）
     summary: 記録したフォルダが無ければ、このスクリプトのプラグインのフォルダで起動する
     setup:
@@ -620,6 +625,7 @@ flows:
     expected:
       - '`plugin_root` がこのスクリプトのプラグインのフォルダで、ユニットに `PluginDir` が無い'
       - 標準出力に、記録していたフォルダのパスがある
+    test: test_normal_when_recorded_plugin_dir_missing
   - name: 異常系（指定したフォルダがプラグインでない・PluginFolderInvalidError）
     summary: 常駐サーバーのコードを持たないフォルダを指定すると、止めずにエラーで終わる
     setup:
@@ -645,6 +651,7 @@ flows:
       - どちらのフォルダでも終了コードが 1 で、標準エラーに指定したフォルダの絶対パスがある
       - 常駐サーバーが待ち受けたままで、ユニットの内容が呼ぶ前と同じで、Mock の `systemctl` が `restart` を受けていない
       - '`--plugin-dir` を `--restart` 無しで指定すると、終了コード 2 である'
+    test: test_error_when_plugin_dir_invalid
   - name: 異常系（既存のユニットを読み込めない・ServerFileError）
     summary: 読み込めないユニットは作り直さず、パスと理由を示す
     setup:
@@ -669,6 +676,7 @@ flows:
     expected:
       - 終了コードが 0 で、標準出力にユニットのパスがある
       - ユニットの内容が呼ぶ前と同じで、Mock の `systemctl` が `start` を受けていない
+    test: test_error_when_unit_unreadable
 lead: Claude Code が会話を始めるたびと起動スクリプトが Claude Code を立ち上げる前に、mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば起動する。`--check` では起動せず、常駐サーバーが前提の変更を含むコードで動いているかを終了コードで返却する。
 idempotent: true
 side_effects: 常駐サーバーが落ちていれば、起動のロックを取り、ユニットのファイル `mindstella.service` を書いて（内容が同じなら書かない）`systemctl --user daemon-reload` と `systemctl --user start mindstella.service` を呼ぶ。常駐サーバーは記録を `~/.mindmap/server.log` へ書き（制約「常駐サーバーのログ」）、ユニットは標準出力と標準エラーを `~/.mindmap/server-start.log` へ書く。systemd --user が使えない端末では起動しない。ワークスペースは書かない。ロックのファイル `~/.mindmap/server.lock` を作成する（中身は空のままで、削除しない）

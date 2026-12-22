@@ -289,6 +289,7 @@ flows:
       - 'TH-1 の件が `error: null`・`changed: true`・`taken: ["TH-1-1"]` で、TH-1 がクローズで `TH-1-1` の `taken` に日時が入る'
       - TH-2 の `error` に `TH-2-2`、TH-3 の `error` に `TH-3-1` と `thread`、TH-9 の `error` に `TH-9` がある
       - TH-2・TH-3 が呼ぶ前と同じで、`TH-3-1` の `read` が偽、`taken` が `null` のままである
+    test: test_normal_when_multiple_items
   - name: 正常系（残すと決める）
     summary: オープンのスレッドを理由つきで残し、同じ呼び出しで別のスレッドをクローズにする
     setup:
@@ -318,6 +319,7 @@ flows:
       - '1 回目の結果で、TH-1 が `status: closed`・`kept: false`、TH-2 が `status: open`・`changed: true`・`kept: true`・`published: false` である'
       - 'TH-2 の `keep` が `author: ai`・理由・日時・`last_post`（最後の書き込みの ID）・`published: false` を持ち、`status` が `open` で、`events` が呼ぶ前と同じである'
       - 2 回目の結果の `changed` が偽で、`threads.yaml` の中身が 1 回目の後と同じである
+    test: test_normal_when_kept
   - name: 異常系（残せない・ThreadKeepRejectedError・ArgumentError）
     summary: 理由が無い・クローズ・取り込み待ちのスレッドは残さない
     setup:
@@ -342,6 +344,7 @@ flows:
     expected:
       - 'ツールのエラーにならず、TH-1 の `error` に `引数の誤り: reason:`、TH-2 の `error` に `クローズ`、TH-3 の `error` に `TH-3-1` がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
+    test: test_error_when_keep_rejected
   - name: 異常系（件数が上限を超える・ArgumentError）
     summary: 101 件を指定すると、何も書き込まずにエラーで終わる
     setup:
@@ -366,6 +369,7 @@ flows:
     expected:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_too_many_items
 lead: AI がスレッドをクローズにするか、オープンに戻すか、オープンのまま残すと決め、書き手（AI）・理由・日時をスレッドに残す。1 回の呼び出しで複数件を指定できる。利用者の書き換えは『画面からのスレッドの状態の書き換え』。
 idempotent: true
 side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に `published: false` の記録を 1 件追加する（既にその状態なら書かない）。`status` が `keep` の件は `keep` を `published: false` で書く。`take` が真の件は、利用者の書き込みの `taken` を書く。一時ファイルから `os.replace` で置き換える'

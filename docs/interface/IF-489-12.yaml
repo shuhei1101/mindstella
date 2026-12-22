@@ -228,6 +228,7 @@ flows:
       - ツールのエラーにならず、`items` が TH-1・TH-2・TH-3 の順の 3 件である
       - TH-1・TH-3 の末尾に指定した AI の返信があり、利用者の質問が取り込み済みである
       - TH-2 の `error` に `set_thread_status` があり、TH-2 が呼ぶ前と同じである
+    test: test_normal_when_multiple_items
   - name: 異常系（件数が上限を超える・ArgumentError）
     summary: 101 件を指定すると、何も書き込まずにエラーで終わる
     setup:
@@ -252,6 +253,7 @@ flows:
     expected:
       - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_too_many_items
 lead: オープンのスレッドの末尾に AI の返信を追加し、同じ呼び出しで要約を書き直して、AI が読んだ利用者の書き込みを取り込み済みにする。
 idempotent: false
 side_effects: '`threads.yaml` の件ごとに、指定したスレッドへ書き込みを 1 件追加し、`summary` と利用者の書き込みの `taken` を書く。一時ファイルから `os.replace` で置き換える。追加した書き込みは `published: false` で書き、公開済みのスレッドの要約を書き換えたときは書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。ほかのファイルは書き換えない'

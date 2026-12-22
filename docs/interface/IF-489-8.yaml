@@ -161,6 +161,7 @@ flows:
     expected:
       - '`seen` が、TH-1 では偽、TH-2・TH-3・TH-4 では真である'
       - '`keep` が、TH-3 では `author: ai` と理由・日時を持ち、TH-1・TH-2・TH-4 では `null` である'
+    test: test_normal_when_seen_and_kept
 lead: スレッドを状態・タグ・未読・取り込み待ちで絞り、書き込みの本文を含めないキーだけを返す。読むだけで、既読にも取り込み済みにもしない。
 idempotent: true
 side_effects: なし（読むだけ）

@@ -115,6 +115,7 @@ flows:
       - 'TH-1 の `keep` が `author: ai` と理由・日時を持つ'
       - 'TH-4 の `keep` が `author: user`・`reason: null` を持つ'
       - TH-2・TH-3 の `keep` が `null` である
+    test: test_normal_when_kept
 lead: スレッドを全て、書き込みと状態の記録ごとその場で読んで返す。プレビューの画面がスレッドの一覧とスレッド 1 件を描くときと、書き換えの通知を受けたときに読む。AI の既読は変えない。
 idempotent: true
 side_effects: なし（読むだけ）

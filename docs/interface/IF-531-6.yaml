@@ -336,6 +336,7 @@ flows:
       - TH-1 の `keep` が `published` のキーを持たず、`author`・`reason`・`created`・`last_post` が呼ぶ前と同じである
       - '`changes.yaml` の `sets` が呼ぶ前と同じである'
       - 『作業の完了の通知』を呼ばない
+    test: test_normal_when_only_keep_unpublished
   - name: 正常系（決めていないスレッドが残っている応答）
     summary: 利用者が既読で返信のないスレッドが残っていても、応答を終えた後に資料を完成にする
     setup:
@@ -366,6 +367,7 @@ flows:
     expected:
       - A-1 の `status` が `完成`
       - TH-1 がオープンのままで、残す指定を持たない
+    test: test_normal_when_undecided_thread_remains
 refs:
   - IF-531-7#
   - IF-568-1#

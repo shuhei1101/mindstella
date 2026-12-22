@@ -1663,6 +1663,7 @@ flows:
       - '1 回目に押した後、ボタンが押された状態（`aria-pressed` が `true`）で、並びの末尾に利用者が保持した記録があり、`threads.yaml` の TH-1 が `keep.author: user` を持つ'
       - 一覧の TH-1 の行に「保持中」がある
       - 2 回目に押した後、並びの末尾の記録が無く、`threads.yaml` の TH-1 が `keep` を持たない
+    test: test_normal_when_thread_kept_and_released
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く。書き換えの通知を受けると記録を再読み込みして再描画する。
 callers:
   - SC-489-12#
