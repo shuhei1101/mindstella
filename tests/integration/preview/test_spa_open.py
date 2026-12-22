@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from external_source_fixtures import external_item
+from external_source_fixtures import MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_list, as_str
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_embedded_files_helpers import (
@@ -57,6 +57,7 @@ from workspace_fixtures import (
     StartServer,
     WriteThreads,
     free_port,
+    write_yaml,
 )
 
 # 書き換えの通知し・接続の状態を待つ上限ミリ秒
@@ -2276,3 +2277,60 @@ def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item
     expect(pane).to_be_visible()
     expect(page).to_have_url(re.compile(r"rule=1"))
     assert _history_length(page) == before + 1
+
+
+# 外部の資料を AI が修正できないときの文言と、差し替えた応答の理由
+UNCOMMITTABLE_TEXT = "AI はこの資料を修正できません。"
+UNCOMMITTABLE_REASON = "develop への直コミットは許可されていません"
+
+# 見回りの通知を出さない長さの間隔（通知は検討事項の書き換えだけにする）
+NO_WATCH_ENV = {"MINDSTELLA_EXTERNAL_WATCH_INTERVAL": "3600"}
+
+# 2 回目の可否の確認を待たせる時間（ms）
+COMMIT_CHECK_HOLD_MS = 1_000
+
+
+def test_normal_when_external_commit_check(
+    page: Page, make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """外部の資料を開くと修正できない理由を表示し、開いたまま配信元のブランチが変わると確認し直して表示を置き換える（正常系）。"""
+    # 準備
+    decision = make_item("D-1", title="記録の形")
+    root = make_workspace(decision, external_item("A-1"))
+    url = make_external_world(extra_env=NO_WATCH_ENV).preview_url(root)
+    calls: list[str] = []
+    held: list[Route] = []
+
+    def _check(route: Route) -> None:
+        """1 回目は理由つきで返却し、2 回目はテストが返却するまで待たせ、その後は修正できるものとして返却する。"""
+        calls.append(route.request.url)
+        if len(calls) == 2:
+            held.append(route)
+            return
+        route.fulfill(json={"uncommittable": UNCOMMITTABLE_REASON if len(calls) == 1 else None})
+
+    page.route("**/api/external-docs/*/commit-check", _check)
+    note = page.get_by_role("complementary", name="詳細").get_by_role("note")
+    # 実行（外部の資料を開く）
+    open_spa(page, url, "?tab=external&id=A-1")
+    # 検証
+    expect(note).to_have_text(re.compile(f"{UNCOMMITTABLE_TEXT}.*{UNCOMMITTABLE_REASON}"), timeout=UPDATE_TIMEOUT_MS)
+    assert [urlsplit(call).path.endswith("/api/external-docs/A-1/commit-check") for call in calls] == [True]
+    # 実行（検討事項を書き換えて changed を送信させる）
+    with page.expect_request("**/api/external-docs/A-1/commit-check"):
+        write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [{**decision, "title": "書き換えた題"}]})
+    page.wait_for_timeout(COMMIT_CHECK_HOLD_MS)
+    # 検証（2 回目の応答までの間は、前の理由を表示したまま）
+    assert len(held) == 1
+    expect(note).to_contain_text(UNCOMMITTABLE_REASON)
+    # 実行
+    held[0].fulfill(json={"uncommittable": None})
+    # 検証
+    expect(note).to_have_count(0, timeout=UPDATE_TIMEOUT_MS)
+    # 実行（外部の資料でない項目を開く）
+    before = len(calls)
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    expect(page.get_by_role("complementary", name="詳細")).to_contain_text("書き換えた題")
+    page.wait_for_timeout(COMMIT_CHECK_HOLD_MS)
+    # 検証
+    assert len(calls) == before

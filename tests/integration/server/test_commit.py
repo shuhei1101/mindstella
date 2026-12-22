@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -14,8 +15,11 @@ from workspace_fixtures import (
     MDMARK_COMMAND_ENV,
     NOOP_MDMARK_COMMAND,
     RECORD_DIR,
+    STATE_SESSION_PATH,
     TEST_SESSION_ID,
     mindstella_session,
+    workspace_id_of,
+    write_yaml,
 )
 
 from .fixture_types import (
@@ -27,6 +31,7 @@ from .fixture_types import (
     MakeWorkspace,
     McpServer,
     SnapshotTree,
+    StartServer,
     WriteThreads,
 )
 from .history_helpers import (
@@ -35,6 +40,7 @@ from .history_helpers import (
     commit,
     read_changes,
     read_history,
+    read_items,
     remove_item,
     update_item,
 )
@@ -508,3 +514,143 @@ def test_normal_when_external_doc_committed(
     assert result.is_error is False, result.text
     assert changed is True
     assert as_dict(as_dict(records["external_docs"])["A-1"])["body"] == COMMITTED_BODY
+
+
+# 決まっていない検討事項の記録のファイル（状態のフォルダのワークスペースごとのフォルダに配置する）
+OPEN_DECISIONS_FILE = "open_decisions.json"
+
+# 案 A を採用した案の並び
+DECIDED_OPTIONS = [{"key": "A", "content": "案 A", "adopted": True}]
+
+
+@pytest.fixture
+def quiet_server(start_server: StartServer) -> McpServer:
+    """作業の完了の通知を送信しない（Webhook の設定のファイルを指定しない）常駐サーバーを起動する。"""
+    return start_server(extra_env={WEBHOOK_FILE_ENV: ""})
+
+
+def _open_decisions_path(server: McpServer, root: Path) -> Path:
+    """ワークスペースの `open_decisions.json` のパスを返却する。"""
+    assert server.state_home is not None
+    return server.state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), OPEN_DECISIONS_FILE)
+
+
+def _write_open_decisions(server: McpServer, root: Path, *decisions: str) -> None:
+    """`open_decisions.json` を引き渡した検討事項の ID で書き込む。"""
+    path = _open_decisions_path(server, root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"decisions": list(decisions)}), encoding="utf-8")
+
+
+def _read_open_decisions(server: McpServer, root: Path) -> object:
+    """`open_decisions.json` の中身を返却する。"""
+    return json.loads(_open_decisions_path(server, root).read_text(encoding="utf-8"))
+
+
+def _reviewing_doc(make_item: MakeItem, item_id: str) -> dict[str, object]:
+    """状態が `確認中` の資料を作る。"""
+    return make_item(item_id, status="確認中")
+
+
+def _pointing(*doc_ids: str) -> list[dict[str, str]]:
+    """資料を指す検討事項の `related` を作る。"""
+    return [{"to": doc_id, "type": "see_also"} for doc_id in doc_ids]
+
+
+def _adopt(server: McpServer, root: Path, decision_id: str) -> None:
+    """検討事項の案 A を採用する。エラーならテストを止める。"""
+    result = server.call("adopt", workspace=str(root), id=decision_id, key="A")
+    assert result.is_error is False, result.text
+
+
+def _doc_statuses(root: Path) -> dict[str, object]:
+    """資料の ID → 状態を返却する。"""
+    return {str(item["id"]): item["status"] for item in read_items(root, "docs.yaml")}
+
+
+def test_normal_when_docs_completed(quiet_server: McpServer, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """手番を返す commit で、決まった検討事項が指す確認中の資料を完成にする（正常系）。"""
+    # 準備
+    server = quiet_server
+    root = make_workspace(
+        make_item("D-1", related=_pointing("A-1", "A-4")),
+        make_item("D-2", related=_pointing("A-2")),
+        make_item("D-3", status="保留", related=_pointing("A-2")),
+        make_item("D-4", status="決定済み", options=DECIDED_OPTIONS, related=_pointing("A-3")),
+        make_item("D-5", related=_pointing("A-4")),
+        *[_reviewing_doc(make_item, item_id) for item_id in ("A-1", "A-2", "A-3", "A-4")],
+        bodies={f"{item_id}.mark.md": "本文\n" for item_id in ("A-1", "A-2", "A-3", "A-4")},
+    )
+    _write_open_decisions(server, root, "D-1", "D-2", "D-3", "D-5")
+    _adopt(server, root, "D-1")
+    _adopt(server, root, "D-2")
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="D-1・D-2 を決めた", hand_back=True)
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["completed_docs"] == ["A-1"]
+    assert set(as_list(result.data["changed"])) == {"D-1", "D-2", "A-1"}
+    assert _doc_statuses(root) == {"A-1": "完成", "A-2": "確認中", "A-3": "確認中", "A-4": "確認中"}
+    entry = as_dicts(read_history(root)["A-1"]["history"])[0]
+    assert (entry["by"], as_dict(entry["before"])["status"]) == ("ai", "確認中")
+    assert _read_open_decisions(server, root) == {"decisions": ["D-3", "D-5"]}
+
+
+def test_normal_when_docs_completed_after_commit_during_work(
+    quiet_server: McpServer, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """作業の途中の commit では資料を変えず、手番を返す commit で完成にする（正常系）。"""
+    # 準備
+    server = quiet_server
+    root = make_workspace(
+        make_item("D-1", related=_pointing("A-1")),
+        _reviewing_doc(make_item, "A-1"),
+        bodies={"A-1.mark.md": "本文\n"},
+    )
+    _write_open_decisions(server, root, "D-1")
+    _adopt(server, root, "D-1")
+    # 実行
+    first = server.call("commit", workspace=str(root), summary="D-1 を決めた")
+    statuses_after_first = _doc_statuses(root)
+    open_after_first = _read_open_decisions(server, root)
+    second = server.call("commit", workspace=str(root), summary="手番を返す", hand_back=True)
+    # 検証
+    assert first.is_error is False, first.text
+    assert first.data is not None
+    assert first.data["completed_docs"] == []
+    assert statuses_after_first == {"A-1": "確認中"}
+    assert open_after_first == {"decisions": ["D-1"]}
+    assert second.is_error is False, second.text
+    assert second.data is not None
+    assert second.data["id"] is not None
+    assert (second.data["changed"], second.data["completed_docs"]) == (["A-1"], ["A-1"])
+    assert _doc_statuses(root) == {"A-1": "完成"}
+
+
+def test_normal_when_docs_completion_skipped(
+    quiet_server: McpServer,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """資料の YAML がスキーマに合わなくても、まとまりの追加と公開を続ける（正常系）。"""
+    # 準備
+    server = quiet_server
+    doc = _reviewing_doc(make_item, "A-1")
+    root = make_workspace(make_item("D-1", related=_pointing("A-1")), doc, bodies={"A-1.mark.md": "本文\n"})
+    _write_open_decisions(server, root, "D-1")
+    _adopt(server, root, "D-1")
+    write_yaml(root / RECORD_DIR / "docs.yaml", {"items": [{**doc, "status": "スキーマに無い状態"}]})
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)))
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="D-1 を決めた", hand_back=True)
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert (result.data["changed"], result.data["published"], result.data["completed_docs"]) == (["D-1"], ["TH-1"], [])
+    assert _read_open_decisions(server, root) == {"decisions": ["D-1"]}
+    wait_until(lambda: "mindstella.docs.completion_skipped" in server.stderr_text())
+    assert server.stderr_text().count("mindstella.docs.completion_skipped") == 1

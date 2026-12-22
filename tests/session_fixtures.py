@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from json_values import as_dict, as_int, as_str
+from json_values import as_dict, as_int, as_list, as_str
 from workspace_fixtures import (
     LISTEN_HOST,
     PORT_ENV,
@@ -314,7 +314,10 @@ class FakeProjectIndex:
         return 200, {"version": str(self.version)}
 
     def put(self, body: object) -> tuple[int, object]:
-        """行を丸ごと受ける（行は変えない）。バージョンが古ければ 409。"""
+        """行を丸ごと受ける（行は変えない）。`direct_commit.on_conflict` を持つ行があれば 422、バージョンが古ければ 409。"""
+        rows = [as_dict(row) for row in as_list(as_dict(body)["sources"])]
+        if any("on_conflict" in as_dict(row.get("direct_commit") or {}) for row in rows):
+            return 422, {"detail": "direct_commit.on_conflict は変えられません"}
         with self._lock:
             if as_dict(body).get("expectedVersion") != str(self.version):
                 return 409, {"current": str(self.version)}
@@ -329,6 +332,8 @@ class FakeProjectIndex:
                 "config": row["config"],
                 "scope": row["scope"],
                 "outside_read": row["outsideRead"],
+                # 直コミットの設定は、持つ行だけに書き込む
+                **({"direct_commit": row["directCommit"]} if "directCommit" in row else {}),
             }
             for row in self.rows.values()
         ]
@@ -731,7 +736,7 @@ def stop():
             time.sleep(0.1)
 
 def start():
-    command, env, log = None, {{}}, None
+    command, env, log, log_mode = None, {{}}, None, "ab"
     for line in open(unit_path()).read().splitlines():
         key, _, value = line.partition("=")
         if key == "ExecStart":
@@ -740,12 +745,13 @@ def start():
             name, _, item = shlex.split(value)[0].partition("=")
             env[name] = item
         elif key == "StandardOutput":
-            log = value.split(":", 1)[1]
+            kind, _, log = value.partition(":")
+            log_mode = "wb" if kind == "truncate" else "ab"
     env.setdefault("PATH", "/usr/bin:/bin")
     env.setdefault("PROJECT_INDEX_PORT", {project_index_port!r})
     env["HOME"] = os.environ["HOME"]
     os.makedirs(os.path.dirname(log), exist_ok=True)
-    process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=open(log, "ab"), stderr=subprocess.STDOUT, start_new_session=True, cwd=os.environ["HOME"])
+    process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=open(log, log_mode), stderr=subprocess.STDOUT, start_new_session=True, cwd=os.environ["HOME"])
     open(pid_file, "w").write(str(process.pid))
     subprocess.Popen([sys.executable, {watchdog!r}, str({pytest_pid}), str(process.pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 

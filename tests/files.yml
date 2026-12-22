@@ -426,6 +426,12 @@ files:
   tags:
   - tool:pytest
   - topic:結合テスト
+- path: integration/server/test_external_doc_commit_check.py
+  name: 外部の資料の直コミットの可否の読み取りの結合テスト
+  description: 外部の資料の直コミットの可否の読み取り（GET /api/external-docs/{id}/commit-check）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
 - path: integration/server/test_external_doc_watch.py
   name: 外部の資料の見回りの結合テスト
   description: 外部の資料の見回り（配信元のブランチの先頭の commit の変化を画面へ通知する）の結合テスト。テストの期待値や準備を確認・修正するときに読む。

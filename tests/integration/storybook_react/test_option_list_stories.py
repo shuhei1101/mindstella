@@ -19,6 +19,8 @@ STATES = (
     "features-detail-optionlist--in-diff",
     "features-detail-optionlist--in-diff-removed-later",
     "features-detail-optionlist--decided",
+    "features-detail-optionlist--not-decided-rejected",
+    "features-detail-optionlist--in-diff-decided",
     "features-detail-optionlist--narrow",
 )
 
@@ -154,6 +156,28 @@ def test_decided(open_story: OpenStory) -> None:
     # 検証
     expect(_card(page, "B").get_by_text("採用", exact=True)).to_be_visible()
     expect(_card(page, "A").get_by_text("不採用", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("^案 [AB] を選"))).to_have_count(0)
+
+
+def test_not_decided_rejected(open_story: OpenStory) -> None:
+    """未決定で、どの案の `adopted` も偽。どの案のカードにも「不採用」の札を出さず、「選択」のトグルを出す（正常系）。"""
+    # 準備・実行
+    page = open_story("features-detail-optionlist--not-decided-rejected")
+    # 検証
+    for key in ("A", "B"):
+        expect(page.get_by_role("button", name=f"案 {key} を選ぶ")).to_be_visible()
+    expect(page.get_by_text("不採用", exact=True)).to_have_count(0)
+
+
+def test_in_diff_decided(open_story: OpenStory) -> None:
+    """差分の表示の間で、未決定から決定済みに変わり、案 B を採用した。案ごとに、前の値の値なしと今の値「不採用」「採用」を並べ、「選択」のトグルを出さない（正常系）。"""
+    # 準備・実行
+    page = open_story("features-detail-optionlist--in-diff-decided")
+    # 検証
+    for key, result in (("A", "不採用"), ("B", "採用")):
+        badge = _card(page, key).locator(".df-kv").filter(has=page.locator("ins.df-now", has_text=re.compile(f"^今の値: {result}$")))
+        expect(badge).to_have_count(1)
+        expect(badge.locator("del.df-was")).not_to_contain_text("採用")
     expect(page.get_by_role("button", name=re.compile("^案 [AB] を選"))).to_have_count(0)
 
 

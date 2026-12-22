@@ -21,6 +21,9 @@ from launch_fixtures import ready_venv, resident_port, sandbox, serve_fake_statu
 # mdmark の取得元（npm registry と jsDelivr の npm）の偽のサーバーの fixture
 from mdmark_cdn_fixtures import fake_mdmark_cdn, route_mdmark_to_fake
 
+# 要求を数えて待たせる project-index の代役の fixture
+from project_index_fixtures import start_slow_project_index
+
 # MindStella の API を project-index の Mock・偽の claude・専用の tmux で動かす fixture
 from session_fixtures import balancer_api, fake_systemctl, session_world
 
@@ -77,6 +80,7 @@ __all__ = [
     "snapshot_tree",
     "start_claude_pane",
     "start_server",
+    "start_slow_project_index",
     "valid_settings",
     "write_comments",
     "write_drafts",

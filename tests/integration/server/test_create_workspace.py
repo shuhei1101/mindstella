@@ -433,16 +433,25 @@ def test_error_when_host_not_local(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
-    """今のバージョンの記録のスキーマの複製を書き直し、端末の設定の行をそのまま送信する PUT で project-index に配信元を再読み込みさせる（正常系）。"""
-    # 準備
+    """今のバージョンの記録のスキーマの複製を書き直し、端末の設定の行を送信する PUT で project-index に配信元を再読み込みさせる（正常系）。"""
+    # 準備（直コミットの重なりの扱い on_conflict を持つほかの配信元を登録しておく）
     world = session_world
+    other: dict[str, object] = {"id": "other", "config": ["/other/project-index.yaml"], "scope": {"read": ["/other/**"]}}
+    world.pi.rows["other"] = {
+        **other,
+        "outsideRead": True,
+        "directCommit": {"kinds": ["scripts"], "on_conflict": {"command": ["true"]}},
+        "status": "not_served",
+    }
+    world.pi.save()
     world.start()
     world.create_workspace()
     (world.folder() / ".mindstella" / "schemas" / "docs.schema.json").write_text(
         "{}\n", encoding="utf-8"
     )
     plugin_schema = PLUGIN_DIR / "skills" / "mindmap" / "schemas" / "docs.schema.json"
-    settings_rows = yaml.safe_load(world.pi.settings_path.read_text(encoding="utf-8"))["sources"]
+    settings_before = world.pi.settings_path.read_bytes()
+    own_row = next(row for row in yaml.safe_load(settings_before)["sources"] if row["id"] != "other")
     world.pi.requests.clear()
     # 実行
     status, body = world.api("POST", "/workspaces", {"folder": str(world.folder())})
@@ -453,10 +462,11 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
     ).read_bytes() == plugin_schema.read_bytes()
     puts = [request for request in world.pi.requests if request[0] == "PUT"]
     assert [(path, as_dict(request)["sources"]) for _method, path, request in puts] == [
-        ("/settings/sources", settings_rows)
+        ("/settings/sources", [{**other, "outside_read": True, "direct_commit": {"kinds": ["scripts"]}}, own_row])
     ]
     assert "expectedVersion" in as_dict(puts[0][2])
     assert world.pi.changes() == []
+    assert world.pi.settings_path.read_bytes() == settings_before
 
 
 def _call(world: AgentFlowWorld, folder: Path, tool: str, **arguments: object) -> dict[str, object]:

@@ -7,7 +7,8 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -468,6 +469,12 @@ def test_normal_when_files_folder_written(
 GLOSSARY_RETRY_ENV = "MINDSTELLA_GLOSSARY_RETRY_SEC"
 GLOSSARY_RETRY_SEC = 0.5
 
+# 照合が失敗し続けるテストの、照合をやり直すまでの秒数・外部の変更を commit しない長さ・要求を数える秒数と、その間の要求の上限
+FAILING_RETRY_SEC = 0.2
+NO_EXTERNAL_COMMIT_SEC = 3600
+FAILING_WATCH_SEC = 2
+FAILING_MAX_REQUESTS = 11
+
 # 用語集の表を持つ資料の ID・ワークスペースのフォルダの名前（project-index の配信元の ID の検査に合う英数字）
 GLOSSARY_DOC_ID = "A-1"
 GLOSSARY_FOLDER = "glossary"
@@ -550,9 +557,12 @@ class GlossaryWorld:
         assert result.is_error is False, result.text
 
 
-@pytest.fixture
-def glossary_world(tmp_path: Path) -> Iterator[GlossaryWorld]:
-    """実際の project-index・中継・常駐サーバーを起動し、許可するフォルダにワークスペースを作って配信する。"""
+@contextmanager
+def _running_glossary_world(tmp_path: Path, *, external_delay_sec: float, retry_sec: float) -> Generator[GlossaryWorld]:
+    """実際の project-index・中継・常駐サーバーを起動し、許可するフォルダにワークスペースを作って配信する。
+
+    external_delay_sec は外部の変更を自動で commit するまで、retry_sec は照合をやり直すまでの秒数。
+    """
     allowed = tmp_path / "allowed"
     allowed.mkdir()
     with running_project_index(tmp_path, allowed) as pi:
@@ -567,8 +577,8 @@ def glossary_world(tmp_path: Path) -> Iterator[GlossaryWorld]:
                     STATE_HOME_ENV: str(tmp_path / "state"),
                     MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
                     PROJECT_INDEX_PORT_ENV: str(relay.port),
-                    EXTERNAL_DELAY_ENV: str(EXTERNAL_DELAY_SEC),
-                    GLOSSARY_RETRY_ENV: str(GLOSSARY_RETRY_SEC),
+                    EXTERNAL_DELAY_ENV: str(external_delay_sec),
+                    GLOSSARY_RETRY_ENV: str(retry_sec),
                 },
                 cwd=tmp_path,
             )
@@ -581,6 +591,20 @@ def glossary_world(tmp_path: Path) -> Iterator[GlossaryWorld]:
             if server is not None:
                 server.stop()
             relay.close()
+
+
+@pytest.fixture
+def glossary_world(tmp_path: Path) -> Iterator[GlossaryWorld]:
+    """外部の変更の自動の commit と照合のやり直しの間隔を縮めたワールドを起動する。"""
+    with _running_glossary_world(tmp_path, external_delay_sec=EXTERNAL_DELAY_SEC, retry_sec=GLOSSARY_RETRY_SEC) as world:
+        yield world
+
+
+@pytest.fixture
+def failing_glossary_world(tmp_path: Path) -> Iterator[GlossaryWorld]:
+    """照合を 0.2 秒ごとにやり直し、記録が壊れている間に外部の変更を commit しないワールドを起動する。"""
+    with _running_glossary_world(tmp_path, external_delay_sec=NO_EXTERNAL_COMMIT_SEC, retry_sec=FAILING_RETRY_SEC) as world:
+        yield world
 
 
 def _befores(root: Path, item_id: str) -> list[dict[str, object]]:
@@ -731,3 +755,68 @@ def test_normal_when_glossary_create_id_conflicts(glossary_world: GlossaryWorld)
     assert "source_doc" not in terms["G-1"]
     assert (terms["G-2"]["title"], terms["G-2"]["meaning"], terms["G-2"]["source_doc"]) == (*SLEEPY, GLOSSARY_DOC_ID)
     assert _log_count(world, f"[change-detection] {world.source} glossary_conflict: terms.yaml") == 1
+
+
+def _set_last_seq(root: Path, value: object) -> object:
+    """`changes.yaml` の `last_seq` を直接書き換え、書き換える前の値を返却する。"""
+    path = root / RECORD_DIR / "changes.yaml"
+    changes = as_dict(yaml.safe_load(path.read_text(encoding="utf-8")))
+    before = changes["last_seq"]
+    _replace(path, yaml.safe_dump({**changes, "last_seq": value}, allow_unicode=True, sort_keys=False))
+    return before
+
+
+def test_normal_when_glossary_keeps_failing(failing_glossary_world: GlossaryWorld) -> None:
+    """同じ理由で失敗する照合を間隔ごとにやり直し、スタックトレースは 1 回だけ残す（正常系）。"""
+    # 準備（資料を記録した後、最初の照合が用語の一覧を求めたところで last_seq を文字列にする）
+    world = failing_glossary_world
+    before: list[object] = []
+    world.relay.before_next_call("search_docs", lambda: before.append(_set_last_seq(world.root, "壊れた値")))
+    # 実行
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY])
+    _wait(lambda: _log_count(world, "glossary_failed") == 1)
+    first_requests = world.relay.tool_calls["search_docs"]
+    time.sleep(FAILING_WATCH_SEC)
+    requests = world.relay.tool_calls["search_docs"] - first_requests
+    failed_lines = _log_count(world, "glossary_failed")
+    tracebacks = _log_count(world, "Traceback (most recent call last):")
+    terms_while_failing = world.terms()
+    _set_last_seq(world.root, before[0])
+    _wait(lambda: bool(world.terms()))
+    # 検証
+    assert 1 <= requests <= FAILING_MAX_REQUESTS
+    assert (failed_lines, tracebacks) == (1, 1)
+    assert terms_while_failing == {}
+    assert [(term["title"], term["meaning"]) for term in world.terms().values()] == [SLEEPY]
+
+
+def _open_decisions_path(state_home: Path, root: Path) -> Path:
+    """状態のフォルダの、ワークスペースの `open_decisions.json` のパスを返却する。"""
+    return state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), "open_decisions.json")
+
+
+def test_normal_when_open_decisions_created(
+    make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
+) -> None:
+    """検知を始めるときに、記録が無いワークスペースだけに作る（正常系）。"""
+    # 準備
+    decisions = (
+        make_item("D-1"),
+        make_item("D-2", status="決定済み", options=[{"key": "A", "content": "案 A", "adopted": True}]),
+        make_item("D-3", status="保留"),
+    )
+    without_record = make_workspace(*decisions, name="a")
+    with_record = make_workspace(*decisions, name="b")
+    server = _start(start_server)
+    assert server.state_home is not None
+    created = _open_decisions_path(server.state_home, without_record)
+    existing = _open_decisions_path(server.state_home, with_record)
+    existing.parent.mkdir(parents=True, exist_ok=True)
+    existing.write_text('{"decisions": ["D-2"]}', encoding="utf-8")
+    # 実行
+    _serve(server, with_record)
+    _serve(server, without_record)
+    _wait(created.is_file)
+    # 検証
+    assert json.loads(created.read_text(encoding="utf-8")) == {"decisions": ["D-1", "D-3"]}
+    assert existing.read_text(encoding="utf-8") == '{"decisions": ["D-2"]}'
