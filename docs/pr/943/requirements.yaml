@@ -49,6 +49,11 @@ use_cases:
     impact: run_only
     detail: スレッドの状態の札と状態の絞り込みの切り替えが、今と同じ見た目と操作で動くことを確認する
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索のモーダルが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
 scope_out:
   - item: write_docs の create によるルール索引のエントリの追加
     reason: project-index 側の不具合（shuhei1101/project-index#402）の対応後に使用できる。終了の条件は書き換え（update）で、このリポジトリの設定では解消できない
