@@ -193,7 +193,7 @@ const ChoosableOptions = ({ id, item, previous, current, decided, previousDecide
 
 /** 項目へ向けた利用者のレビュー中の書き込みの件数。配る書き出しでは 0 */
 const useItemThreadCount = (id: string, embedded: boolean): number => {
-  // スレッドは外枠が読み込む。ここでは読み込みを作成せず、読み込んだ分を使用する
+  // スレッドは外枠が読み込む。ここでは読み込みを開始せず、読み込んだ分を使用する
   const threads = useQuery({ ...threadsQuery(), enabled: false });
   const comments = useQuery({ ...commentsQuery(), enabled: !embedded });
   if (embedded) return 0;

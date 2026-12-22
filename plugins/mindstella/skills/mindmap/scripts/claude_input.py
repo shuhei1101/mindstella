@@ -144,7 +144,7 @@ class InputTargets:
         self._paste_lock = threading.Lock()
 
     def remember(self, root: Path, session: Session) -> None:
-        """そのワークスペースの宛先を、引き渡したセッションの宛先にする（tmux の外なら宛先を除外する）。"""
+        """そのワークスペースの宛先を、引き渡したセッションの宛先にする（tmux の外なら宛先を削除する）。"""
         target = input_target(session)
         with self._guard:
             self._targets[root.resolve()] = target
@@ -551,7 +551,7 @@ def enter_to_claude(
         if reason is not None:
             logger.warning("Claude Code へ入力できません（%s）", reason)
             return False
-        # 貼り終えてから上限まで、追記された行を再読み込みする（新規の会話のフォルダが貼った後に作られても取得するため、毎回引き直す）
+        # 貼り終えてから上限まで、追記された行を再読み込みする（新規の会話のフォルダが貼った後に作られても検出するため、毎回引き直す）
         # 待った秒の合計も上限を越えないよう、待った秒を誤差なく合計して残りを出す
         confirm_deadline = clock() + CONFIRM_DEADLINE_SEC
         waited: list[float] = []

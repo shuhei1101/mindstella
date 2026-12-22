@@ -99,7 +99,7 @@ class RegistrationHooks:
     def start_hook(
         self, *, delay_sec: float = 0.0, fail_from: int | None = None, wait_release: bool = False
     ) -> str:
-        """起動時のフックのコマンドを、環境変数に入れる構造で返却する。fail_from 回目の呼び出しからは登録せずに失敗する。"""
+        """起動時のフックのコマンドを、環境変数に入れる形式で返却する。fail_from 回目の呼び出しからは登録せずに失敗する。"""
         return _command(
             START_HOOK_CODE,
             {
@@ -115,7 +115,7 @@ class RegistrationHooks:
         )
 
     def check_hook(self) -> str:
-        """確認用のフックのコマンドを、環境変数に入れる構造で返却する。"""
+        """確認用のフックのコマンドを、環境変数に入れる形式で返却する。"""
         return _command(
             CHECK_HOOK_CODE,
             {
@@ -153,7 +153,7 @@ class RegistrationHooks:
 
 
 def _command(code: str, settings: dict[str, object]) -> str:
-    """Python のコードに設定の JSON を渡すコマンドを、環境変数に入れる構造で返却する。"""
+    """Python のコードに設定の JSON を渡すコマンドを、環境変数に入れる形式で返却する。"""
     return " ".join(shlex.quote(part) for part in (sys.executable, "-c", code, json.dumps(settings)))
 
 

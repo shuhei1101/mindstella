@@ -54,7 +54,7 @@ EMBED_IMAGE_TYPES = {
     ".svg": "image/svg+xml",
 }
 
-# このファイルから確認した `skills/mindmap/preview/`
+# このファイルを基準にした `skills/mindmap/preview/`
 PREVIEW_DIR = Path(__file__).resolve().parent.parent / "preview"
 
 # プレビューのフォルダからの相対パス。React の画面の JS・CSS を中に持つ 1 枚の HTML
@@ -97,7 +97,7 @@ _FETCH_RETRY_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.REQUEST_TIME
 # サーバーのエラー（5xx）の範囲の上端（この値は含まない）
 _SERVER_ERROR_STATUS_END = 600
 
-# jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の構造（mdmark の配布物とライセンスの本文を取るのに使用する）
+# jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の形式（mdmark の配布物とライセンスの本文を取るのに使用する）
 CDN_PACKAGE_URL = "https://cdn.jsdelivr.net/npm/{package}@{version}/{path}"
 
 # 配る書き出しに配置する、ライセンスの表示を中身に持つ要素の開きタグ（画面には出ない）
@@ -182,13 +182,13 @@ class VendorLibrary:
     license_path: str | None
     # ライセンスの本文を取らずに読み込む、プレビューのフォルダからの相対パス。`license_path` が None のライブラリだけが持つ
     license_file: str | None
-    # 配布物が中にグループ化した依存のライセンスを並べた、パッケージの中のファイル（取る）。`bundled_license_file` と両方は持たない。無ければ None
+    # 配布物が中に同梱した依存のライセンスを並べた、パッケージの中のファイル（取る）。`bundled_license_file` と両方は持たない。無ければ None
     bundled_license_path: str | None
-    # 配布ファイルが中にグループ化した依存のライセンスを並べたファイル（プレビューのフォルダからの相対パス）。無ければ None
+    # 配布ファイルが中に同梱した依存のライセンスを並べたファイル（プレビューのフォルダからの相対パス）。無ければ None
     bundled_license_file: str | None
     # ソースコードのリポジトリの URL
     repository: str
-    # バージョンのタグの構造（`{version}` に `LicenseBlock.source_version` を入れる）
+    # バージョンのタグの形式（`{version}` に `LicenseBlock.source_version` を入れる）
     tag: str
 
 
@@ -226,7 +226,7 @@ class LicenseBlock:
     source_version: str
     # 取ったか `license_file` から読み込んだライセンスの本文
     license_text: str
-    # グループ化した依存のライセンス（`bundled_license_file` の中身か、`bundled_license_path` から取った本文）。無ければ None
+    # 同梱した依存のライセンス（`bundled_license_file` の中身か、`bundled_license_path` から取った本文）。無ければ None
     bundled_text: str | None
 
 
@@ -294,7 +294,7 @@ VENDOR_LIBRARIES = (
     ),
 )
 
-# URL を受けて本文のバイト列を返却する関数（取れなければ DownloadFailedError を送信する）
+# URL を受けて本文のバイト列を返却する関数（取れなければ DownloadFailedError を送出する）
 type FetchFn = Callable[[str], bytes]
 
 
@@ -455,7 +455,7 @@ def escape_for_script(json_text: str) -> str:
 
 
 def mdmark_package_url() -> str:
-    """mdmark のパッケージの中のファイルの URL の構造（`CDN_PACKAGE_URL` と同じ構造で、基点は `mdmark_ref.JSDELIVR_BASE_URL`）を返却する。"""
+    """mdmark のパッケージの中のファイルの URL の形式（`CDN_PACKAGE_URL` と同じ構造で、基点は `mdmark_ref.JSDELIVR_BASE_URL`）を返却する。"""
     return f"{mdmark_ref.JSDELIVR_BASE_URL}/npm/{{package}}@{{version}}/{{path}}"
 
 
@@ -533,7 +533,7 @@ def _fetch_checked(*, fetch: FetchFn, url: str, integrity: str) -> bytes:
 def _license_texts(
     *, library: VendorLibrary, base_url: str, version: str, preview_dir: Path, fetch: FetchFn
 ) -> tuple[str, str, str | None, str | None]:
-    """ライブラリのライセンスの本文とグループ化した依存のライセンスを、取るかプレビューのフォルダから読み込んで返却する（本文・本文の出典・グループ化した依存・その出典）。
+    """ライブラリのライセンスの本文と同梱した依存のライセンスを、取るかプレビューのフォルダから読み込んで返却する（本文・本文の出典・同梱した依存・その出典）。
 
     出典は、取ったなら URL、読み込んだならプレビューのフォルダからの相対パス（無害化の確認のメッセージに使用する）。
     """
@@ -544,7 +544,7 @@ def _license_texts(
     else:
         license_source = library.license_file or ""
         license_text = (preview_dir / license_source).read_text(encoding="utf-8")
-    # グループ化した依存のライセンス: 取る（bundled_license_path）か、プレビューのフォルダから読み込む（bundled_license_file）か
+    # 同梱した依存のライセンス: 取る（bundled_license_path）か、プレビューのフォルダから読み込む（bundled_license_file）か
     bundled_source: str | None
     if library.bundled_license_path is not None:
         bundled_source = base_url.format(package=library.package, version=version, path=library.bundled_license_path)
@@ -569,7 +569,7 @@ def _reject_tags(*, source: str | None, text: str | None, tags: tuple[str, ...])
 
 
 def format_licenses(blocks: list[LicenseBlock]) -> str:
-    """ライブラリごとの名前・バージョン・著作権・ライセンス・入手先・本文・グループ化した依存のライセンスを並べた文字列を返却する。"""
+    """ライブラリごとの名前・バージョン・著作権・ライセンス・入手先・本文・同梱した依存のライセンスを並べた文字列を返却する。"""
     texts: list[str] = []
     for block in blocks:
         library = block.library
@@ -582,7 +582,7 @@ def format_licenses(blocks: list[LicenseBlock]) -> str:
             "",
             block.license_text.rstrip("\n"),
         ]
-        # グループ化した依存のライセンスを持つライブラリは、本文の後に見出しと一緒に続ける
+        # 同梱した依存のライセンスを持つライブラリは、本文の後に見出しと一緒に続ける
         if block.bundled_text is not None:
             lines += [
                 "",
@@ -774,7 +774,7 @@ def _license_block(
     *,
     source_version: str | None = None,
 ) -> LicenseBlock:
-    """ライブラリのライセンスの本文とグループ化した依存のライセンスを取るか読み込み、タグを含まないことを確認して返却する。"""
+    """ライブラリのライセンスの本文と同梱した依存のライセンスを取るか読み込み、タグを含まないことを確認して返却する。"""
     license_text, license_source, bundled_text, bundled_source = _license_texts(
         library=library, base_url=base_url, version=version, preview_dir=preview_dir, fetch=fetch
     )

@@ -1,4 +1,4 @@
-"""migrations/v0.14.0/scripts/remove_network_look.py（ネットワークの確認した目の既定を削除する変換）の単体テスト。"""
+"""migrations/v0.14.0/scripts/remove_network_look.py（ネットワークの見た目の既定を削除する変換）の単体テスト。"""
 
 from __future__ import annotations
 

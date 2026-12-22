@@ -29,7 +29,7 @@ SETTLE_ANIMATIONS_JS = """async (element) => {
 
 @contextmanager
 def wait_transcription_status(page: Page) -> Generator[None]:
-    """ブロックの中で開いた画面が、文字起こしの可否を取得し終えるまで待つ。"""
+    """with のブロックの中で開いた画面が、文字起こしの可否を取得し終えるまで待つ。"""
     with page.expect_response(
         lambda response: response.url.split("?")[0].endswith(TRANSCRIPTION_PATH), timeout=STATUS_TIMEOUT_MS
     ):
@@ -37,7 +37,7 @@ def wait_transcription_status(page: Page) -> Generator[None]:
 
 
 def assert_mic_blocked_after_click(form: Locator, message: str) -> None:
-    """マイクのボタンを押せない確認した目にして理由をツールチップに出し、押すと結果の行に理由を出す。"""
+    """マイクのボタンを押せない見た目にして理由をツールチップに出し、押すと結果の行に理由を出す。"""
     mic = form.get_by_role("button", name="音声で入力")
     expect(mic).to_have_attribute("aria-disabled", "true", timeout=STATUS_TIMEOUT_MS)
     expect(mic).to_have_attribute("title", STOPPED_REASON)
@@ -58,7 +58,7 @@ def assert_mic_ready(form: Locator) -> None:
     expect(mic).to_have_attribute("title", "音声で入力")
 
 
-# 偽のマイク: getUserMedia を、Web Audio の発振器の音を実行するトラックに差し替える（MediaRecorder と AnalyserNode は本物のまま動く）
+# 偽のマイク: getUserMedia を、Web Audio の発振器の音を出力するトラックに差し替える（MediaRecorder と AnalyserNode は本物のまま動く）
 FAKE_MIC_SCRIPT = """
 (() => {
   const devices = navigator.mediaDevices;

@@ -22,7 +22,7 @@ type Favorites = {
   disabled: boolean;
   /** 項目をお気に入りに登録・解除する */
   toggle: (id: string) => void;
-  /** 「お気に入りだけを表示する」の上書きを除外する */
+  /** 「お気に入りだけを表示する」の上書きを削除する */
   clearOnly: () => void;
 };
 

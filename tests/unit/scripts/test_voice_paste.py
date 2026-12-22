@@ -46,7 +46,7 @@ class _FakeResponse:
 
 
 class _FakeOpener:
-    """決めた順に応答を返却するか例外を送信し、受けた要求と引数を記録する偽の opener。"""
+    """決めた順に応答を返却するか例外を送出し、受けた要求と引数を記録する偽の opener。"""
 
     def __init__(self, *outcomes: tuple[int, object] | BaseException) -> None:
         self._outcomes = list(outcomes)
@@ -54,17 +54,17 @@ class _FakeOpener:
         self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
 
     def __call__(self, *args: object, **kwargs: object) -> _FakeResponse:
-        """次の結果を取り出し、例外なら送信し、4xx・5xx なら HTTPError を送信し、それ以外は応答を返却する。"""
+        """次の結果を取り出し、例外なら送出し、4xx・5xx なら HTTPError を送出し、それ以外は応答を返却する。"""
         self.calls.append((args, kwargs))
         request = args[0]
         assert isinstance(request, urllib.request.Request)
         self.requests.append(request)
         outcome = self._outcomes.pop(0)
-        # 例外を決めた回: そのまま送信する
+        # 例外を決めた回: そのまま例外を送出する
         if isinstance(outcome, BaseException):
             raise outcome
         status, payload = outcome
-        # 4xx・5xx: urllib と同じく HTTPError を送信する
+        # 4xx・5xx: urllib と同じく HTTPError を送出する
         if status >= 400:
             raise urllib.error.HTTPError(
                 request.full_url,

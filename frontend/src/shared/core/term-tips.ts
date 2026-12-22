@@ -29,7 +29,7 @@ export type TermTipProps = {
   on: {
     /** 中の項目のリンクを押した（項目の ID）。使用する側がツールチップを閉じ、その項目へ移る */
     open: (id: string) => void;
-    /** 閉じる操作があった（Esc・押して残した状態での外部の押下・中からフォーカスが外へ出た） */
+    /** 閉じる操作があった（Esc・押して残した状態での外側の押下・中からフォーカスが外へ出た） */
     close: () => void;
   };
 };
@@ -173,7 +173,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     on.close();
   };
 
-  // 開いたとき（と、開いた直後の描画の前）に配置先を決める。押して残した状態なら外部の押下も確認する
+  // 開いたとき（と、開いた直後の描画の前）に配置先を決める。押して残した状態なら外側の押下も確認する
   tip.addEventListener("toggle", (event) => {
     if ((event).newState === "open") {
       place();
@@ -234,9 +234,9 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
 };
 
 
-/** 本文の見出しを、本文のスクロール領域の中で画面に入れる（見えている見出しが本文に無ければ false。左右に並べるときは同じ見出しが 3 か所にあるので、矩形を持つ最初のものへ送信する） */
+/** 本文の見出しを、本文のスクロール領域の中で画面に入れる（見えている見出しが本文に無ければ false。左右に並べるときは同じ見出しが 3 か所にあるので、矩形を持つ最初のものへスクロールする） */
 export const scrollToHeading = ({ root, slug }: { root: ParentNode; slug: string }): boolean => {
-  // 畳んだセクションの中の見出しは、包む入れ物を開いてから送信する
+  // 畳んだセクションの中の見出しは、包む入れ物を開いてからスクロールする
   revealHeading({ root, slug });
   const target = [...root.querySelectorAll(`[data-heading="${CSS.escape(slug)}"]`)].find(isRendered);
   if (target === undefined) return false;
@@ -269,7 +269,7 @@ export const hasOpenTip = (root: Element): boolean => {
   return currentTip() !== null && tipState !== null && root.contains(tipState.mark);
 };
 
-/** 押して残しているか。ツールチップがまだ文書にあって開いているときに限る（詳細パネルの描き直しで除外されたものは残していないとみなす） */
+/** 押して残しているか。ツールチップがまだ文書にあって開いているときに限る（詳細パネルの描き直しで削除されたものは残していないとみなす） */
 const isPinned = (): boolean => {
   return tipState?.pinned === true && currentTip()?.matches(":popover-open") === true;
 };
@@ -327,7 +327,7 @@ const showTermTip = ({
       close: () => hideTermTip(true),
     },
   });
-  // ツールチップに乗せている間は削除しない。押して残した間は、除外されても削除しない
+  // ツールチップに乗せている間は削除しない。押して残した間は、ポインターが離れても削除しない
   tip.addEventListener("mouseenter", () => window.clearTimeout(tipTimer));
   tip.addEventListener("mouseleave", () => {
     if (!pinned) hideTermTip(false);
@@ -338,7 +338,7 @@ const showTermTip = ({
   tipState = { mark, pinned };
 };
 
-/** Esc でツールチップを隠す。中にフォーカスがあればマーカーへ戻し、全画面の Esc（元の大きさに戻す）を作成しない */
+/** Esc でツールチップを隠す。中にフォーカスがあればマーカーへ戻し、全画面の Esc（元の大きさに戻す）を発生させない */
 document.addEventListener(
   "keydown",
   (event) => {
@@ -356,7 +356,7 @@ document.addEventListener(
   true,
 );
 
-/** 本文のマーカーに乗せる・フォーカスするとツールチップを出し、除外されると隠す（本文の要素に委ねて付ける）。用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残し、Tab で中へ移れる */
+/** 本文のマーカーに乗せる・フォーカスするとツールチップを出し、ポインターかフォーカスが離れると隠す（本文の要素に委ねて付ける）。用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残し、Tab で中へ移れる */
 export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: HTMLElement; index: RecordIndex; onOpen: (id: string) => void; threads?: LookupThread | null }): void => {
   /** イベントの先のマーカーと、一致した項目（用語 → 資料 → 調査の順）。用語 2 件以上か、資料・調査を含むか */
   const markOf = (event: Event): { mark: HTMLElement; entries: TermTipEntry[]; multi: boolean } | null => {

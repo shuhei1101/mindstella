@@ -39,7 +39,7 @@ def _request(headers: dict[str, str]) -> Request:
 
 
 def test_build_routes() -> None:
-    """経路とメソッドが統一される。"""
+    """経路とメソッドが全てある。"""
     routes = api.build_routes(FakeContext(state_root=Path("/nonexistent/state"), port=PORT))
     pairs = {
         (route.path, method)

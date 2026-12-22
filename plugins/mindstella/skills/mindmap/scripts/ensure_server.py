@@ -1,6 +1,6 @@
 """mindstella の常駐サーバーが待ち受けているかを確認し、落ちていれば systemd --user のユニットを書き込んで起動する。
 
-依存が統一される前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
+依存が全て入る前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
 使用方法:
 # SessionStart のフックから呼ぶ（案内を標準出力に出し、どの結末も終了コード 0）
 python3 ensure_server.py --hook
@@ -1096,7 +1096,7 @@ def wait_until_ready(
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
 ) -> dict[str, object]:
-    """起動した常駐サーバーが状態の GET に応答するまで待ち、落ちたか上限を過ぎたら理由の例外を送信する。"""
+    """起動した常駐サーバーが状態の GET に応答するまで待ち、落ちたか上限を過ぎたら理由の例外を送出する。"""
     read_status = fetch_status if fetch is None else fetch
     read_state = read_unit_state if unit_state is None else unit_state
     now = time.monotonic if clock is None else clock

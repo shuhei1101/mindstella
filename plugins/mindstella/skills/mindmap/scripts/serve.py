@@ -243,7 +243,7 @@ REOPEN_PATH = "/api/reopen"
 # 配信が画面を返却するパス（ワークスペースのパスの頭より後ろ）。画面の URL はこのパスで終わる
 PAGE_PATH = "/"
 
-# 前の画面の URL のパス（`/w/{workspace}` より後ろ）。このパスと、`/spa/` で始まるパスは search を残して `PAGE_PATH` へ再送信する
+# 前の画面の URL のパス（`/w/{workspace}` より後ろ）。このパスと、`/spa/` で始まるパスは search を残して `PAGE_PATH` へリダイレクトする
 OLD_PAGE_PATHS = ("/mindstella.html", "/spa")
 
 # 画面のビルドの出力の資産を返却するパスの頭
@@ -409,9 +409,9 @@ class SessionAccess:
 
     # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返却する
     status: Callable[[str], dict[str, object]]
-    # ワークスペースの ID・切り替え先のアカウント・会話を引き継ぐかから、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送信する）
+    # ワークスペースの ID・切り替え先のアカウント・会話を引き継ぐかから、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送出する）
     restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]]
-    # ワークスペースの ID から、開き直して `{id, reopened, closed}` を返却する（ApiError を送信する）
+    # ワークスペースの ID から、開き直して `{id, reopened, closed}` を返却する（ApiError を送出する）
     reopen: Callable[[str], dict[str, object]]
 
 
@@ -477,7 +477,7 @@ class Response:
     status: int
     content_type: str
     body: bytes
-    # 再送信の宛先（再送信する応答だけが持つ）
+    # リダイレクトの宛先（リダイレクトの応答だけが持つ）
     location: str | None = None
     # 既定（`Content-Type`・`Cache-Control: no-store`）に加える・上書きするヘッダー
     headers: dict[str, str] = field(default_factory=dict)
@@ -509,7 +509,7 @@ class PreviewRegistry:
         sessions: SessionAccess | None = None,
         project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
     ) -> None:
-        """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から確認する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
+        """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から閲覧する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
 
         状態のフォルダを引き渡すと、配り始めるたびにそのワークスペースの変更の検知を始める。
         """
@@ -867,7 +867,7 @@ class PreviewEndpoint:
             return _to_starlette(problem_response(HTTPStatus.FORBIDDEN, "接続先が合いません"))
         base = f"{PREVIEW_PREFIX}/{quote(workspace, safe='')}"
         rest = request.path_params.get("rest")
-        # `/w/{workspace}`: 末尾に `/` を付けて再送信する
+        # `/w/{workspace}`: 末尾に `/` を付けてリダイレクトする
         if rest is None:
             return _to_starlette(_redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         path = f"/{rest}"
@@ -895,7 +895,7 @@ class PreviewEndpoint:
         origin = request.headers.get("origin")
         if path == PAGE_PATH or path.startswith(f"{ASSETS_PATH}/"):
             return await _call(lambda: spa_response(context.preview_dir / SPA_DIR, path))
-        # 前の画面の URL: search を残して画面へ再送信する
+        # 前の画面の URL: search を残して画面へリダイレクトする
         if path in OLD_PAGE_PATHS or path.startswith(f"{OLD_PAGE_PATHS[1]}/"):
             return _to_starlette(_redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         if path.startswith(FILES_PATH):
@@ -964,7 +964,7 @@ class PreviewEndpoint:
                 HTTPStatus.CREATED,
             )
         if path == SEND_PATH:
-            # 書き換えの鍵を除外した後に、追加した書き込みを Claude Code へ入力する
+            # 書き換えの鍵を解除した後に、追加した書き込みを Claude Code へ入力する
             return await _write(
                 request,
                 context,
@@ -975,7 +975,7 @@ class PreviewEndpoint:
                 after=lambda body: _entered_body(context, body),
             )
         if path == SEND_NOW_PATH:
-            # まとめて送信するのと同じく、鍵を除外した後に Claude Code へ入力する（件数は 1）
+            # まとめて送信するのと同じく、鍵を解除した後に Claude Code へ入力する（件数は 1）
             return await _write(
                 request,
                 context,
@@ -1268,7 +1268,7 @@ async def _write(
     *,
     after: Callable[[dict[str, object]], dict[str, object]] | None = None,
 ) -> StarletteResponse:
-    """本文の長さを確認して読み込み、書き込む受け付けの関数へ引き渡して応答にする。after は鍵を除外した後に呼ぶ処理。"""
+    """本文の長さを確認して読み込み、書き込む受け付けの関数へ引き渡して応答にする。after は鍵を解除した後に呼ぶ処理。"""
     length = _content_length(request)
     # 長さが無いか、上限を超える: 本文を読み込まずに断る
     if length is None or length > MAX_REQUEST_BYTES:
@@ -1294,7 +1294,7 @@ def _to_starlette(response: Response, extra_headers: tuple[tuple[str, str], ...]
     headers = {"Content-Type": response.content_type, "Cache-Control": "no-store"}
     headers.update(response.headers)
     headers.update(dict(extra_headers))
-    # 再送信する応答は宛先を持つ
+    # リダイレクトの応答は宛先を持つ
     if response.location is not None:
         headers["Location"] = response.location
     # 204・304 は本文を持たない
@@ -1574,7 +1574,7 @@ def _with_search(location: str, request: Request) -> str:
 
 
 def _redirect_response(location: str) -> Response:
-    """本文を持たない 302 で、location へ再送信する応答を作る。"""
+    """本文を持たない 302 で、location へリダイレクトする応答を作る。"""
     return Response(status=HTTPStatus.FOUND, content_type=_HTML_TYPE, body=b"", location=location)
 
 
@@ -2070,7 +2070,7 @@ def write_response(
     status: int,
     after: Callable[[dict[str, object]], dict[str, object]] | None = None,
 ) -> Response:
-    """本文の構造と送信元を確認し、書き換えの鍵を取って引き渡した処理を呼び、結果の応答を返却する。after があれば、鍵を除外した後に結果を引き渡して呼び、返った値を応答の本文にする。"""
+    """本文の構造と送信元を確認し、書き換えの鍵を取って引き渡した処理を呼び、結果の応答を返却する。after があれば、鍵を解除した後に結果を引き渡して呼び、返った値を応答の本文にする。"""
     media_type = (content_type or "").split(";")[0].strip().lower()
     # JSON でない
     if media_type != _REQUEST_JSON_TYPE:
@@ -2097,7 +2097,7 @@ def write_response(
     # 結果で成功のステータスコードが変わる処理は、本文とステータスコードの組を返却する
     if isinstance(result, tuple):
         result, status = result
-    # 鍵を除外した後の処理がある: 結果を引き渡して、返った値を応答の本文にする
+    # 鍵を解除した後の処理がある: 結果を引き渡して、返った値を応答の本文にする
     if after is not None and result is not None:
         result = after(result)
     return Response(
@@ -2311,7 +2311,7 @@ def transcribe_response(
 ) -> Response:
     """受けた音声を文字起こしのインターフェースへ引き渡し、作成した文字を返却する（ワークスペースを書き換えないので鍵を取らない）。"""
     media_type = (content_type or "").split(";")[0].strip().lower()
-    # 音声でない（別のサイトのフォームから送信できる構造を受けない）
+    # 音声でない（別のサイトのフォームから送信できる形式を受けない）
     if not media_type.startswith(_AUDIO_TYPE_PREFIX):
         return problem_response(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "録音した音声で送ってください")
     # 別のサイトからの送信

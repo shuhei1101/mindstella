@@ -74,7 +74,7 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
       event.preventDefault();
       trySave();
     }
-    // Esc は入力から除外されるだけにする（使用する側の「一覧へ戻る」へ伝えない）
+    // Esc は入力のフォーカスを解除するだけにする（使用する側の「一覧へ戻る」へ伝えない）
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();

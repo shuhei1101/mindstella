@@ -740,7 +740,7 @@ def test_post_id_touch_action(browser: Browser, write_review_preview: WriteRevie
 
 
 def test_removed_style(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """削除した書き込みの行は左の線だけで示し、カードの確認した目（枠線・角丸・背景色の組）を重ねない（正常系）。"""
+    """削除した書き込みの行は左の線だけで示し、カードの見た目（枠線・角丸・背景色の組）を重ねない（正常系）。"""
     # 準備
     _open(page, spa_comments_preview, "TH-1")
     # 実行

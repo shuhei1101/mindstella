@@ -22,7 +22,7 @@ import yaml
 from json_values import as_list, is_dict, is_list
 from versions import Version
 
-# このファイルから確認したリポジトリの直下（tests/unit/scripts の 3 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/unit/scripts の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
@@ -61,7 +61,7 @@ def _latest_tag() -> Version | None:
     """`v{メジャー}.{マイナー}.{パッチ}` のタグのうち、バージョンが最も新しいものを返却する。タグが無ければ None。"""
     tags: list[Version] = []
     for name in _git("tag", "--list", "v*").stdout.split():
-        # バージョンの構造でないタグは、バージョンの順に並べないので飛ばす
+        # バージョンの形式でないタグは、バージョンの順に並べないので飛ばす
         try:
             tags.append(versions.parse_release_version(name))
         except ValueError:

@@ -18,7 +18,7 @@ EMPTY_HINT = "ID・タイトル・本文で、すべての項目を検索しま�
 # 該当しないときの文
 NO_HIT_TEXT = "該当する項目はありません。別の条件を試してください。"
 
-# 検索の中を横に送信させない幅（幅 389px 以下で入力欄を縮める）
+# 検索の中を横にスクロールさせない幅（幅 389px 以下で入力欄を縮める）
 NARROW: ViewportSize = {"width": 320, "height": 640}
 
 # 検索のモーダルの中が横にはみ出す量を返却する
@@ -179,7 +179,7 @@ def test_result_hint_when_hits(page: Page, spa_preview: str) -> None:
 
 
 def test_query_when_html_body(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """HTML の本文は描いた文で適用し、タグ・属性の値では適用しない（正常系）。"""
+    """HTML の本文は描いた文でヒットし、タグ・属性の値ではヒットしない（正常系）。"""
     # 準備
     url = write_preview(
         make_item("A-1", title="画面の資料", body="../docs/A-1.html"),
@@ -239,7 +239,7 @@ def test_close_when_escape(page: Page, spa_preview: str) -> None:
 
 
 def test_narrow(page: Page, spa_preview: str) -> None:
-    """幅 389px 以下では、閉じるボタンを入力欄と同じ行の窓の中に配置し、検索の中を横に送信させない（正常系）。"""
+    """幅 389px 以下では、閉じるボタンを入力欄と同じ行の窓の中に配置し、検索の中を横にスクロールさせない（正常系）。"""
     # 準備
     page.set_viewport_size(NARROW)
     # 実行

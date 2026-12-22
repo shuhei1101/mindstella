@@ -76,7 +76,7 @@ describe("useSaveEdits", () => {
     await waitFor(() => expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([["/api/records"], ["/api/comments"], ["/api/edits"], ["/api/threads"], ["/api/local-rule"], ["includes"], ["external-commit-check"]]));
   });
 
-  // 保存した件数と書き込めない編集を、呼んだ部品が除外されても残す（正常系）
+  // 保存した件数と書き込めない編集を、呼んだ部品が削除されても残す（正常系）
   test("use_save_edits_when_unmounted", async () => {
     // 準備
     useEditSessionStore.setState({ saved: null, blocked: [{ id: "E-1", reason: "changed", detail: "", refs: [] }] });

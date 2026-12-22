@@ -506,7 +506,7 @@ def test_apply_option_edit_when_recommended(
     option: dict[str, object],
     expected: list[dict[str, object]],
 ) -> None:
-    """推奨のマーカーを 1 つに付け替え、除外した案はキーを持たない（正常系）。"""
+    """推奨のマーカーを 1 つに付け替え、マーカーを取り消した案はキーを持たない（正常系）。"""
     # 準備
     item = make_item(
         "D-1",

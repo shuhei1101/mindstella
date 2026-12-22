@@ -112,7 +112,7 @@ def _convert_lint_layer(kind, doc):
             continue
         refs = category.get("refs")
         if refs is None:
-            # `commands` の直後（無ければ末尾）に配置して、Schema の項目の並びに統一する
+            # `commands` の直後（無ければ末尾）に配置して、Schema の項目の並びに合わせる
             position = (
                 list(category.keys()).index("commands") + 1
                 if "commands" in category
@@ -589,7 +589,7 @@ def _container_title(title, container):
 
 
 def _rewrite_links(docs, *, moved_from, targets):
-    """分けた設計書を指すリンクと、移した中身の相対リンクを、分けた先の配置先から確認したパスへ書き直す。"""
+    """分けた設計書を指すリンクと、移した中身の相対リンクを、分けた先の配置先を基準にしたパスへ書き直す。"""
     changed = {}
     for doc_path in sorted(docs):
         old_path = moved_from.get(doc_path, doc_path)

@@ -94,7 +94,7 @@ def list_needed_values(root: Path, step: MigrationStep) -> list[NeededValue]:
 
 
 def _move(root: Path, source: str, destination: str) -> list[str]:
-    """ファイル・フォルダを動かす。動かす元が無ければ飛ばし、動かす先があれば送信する。"""
+    """ファイル・フォルダを動かす。動かす元が無ければ飛ばし、動かす先があれば例外を送出する。"""
     source_path = _resolve(root, source)
     destination_path = _resolve(root, destination)
     # 動かす元が無い: 既に動かした後として飛ばす
@@ -137,7 +137,7 @@ def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     if spec is None or spec.loader is None or not path.exists():
         raise StepError(f"変換のスクリプトを読み込めません: {path}")
     module = importlib.util.module_from_spec(spec)
-    # 変換のスクリプトが送信するどの例外も、手順の失敗として扱う
+    # 変換のスクリプトが送出するどの例外も、手順の失敗として扱う
     try:
         spec.loader.exec_module(module)
         result: object = getattr(module, _CALL_FUNCTION)(root)
@@ -179,7 +179,7 @@ def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
 
 
 def _rename_key(target: dict[str, object], old: str, new: str, label: str) -> bool:
-    """キーの位置を保ったまま名前を変える。`old` が無ければ飛ばし、`new` も持つときは送信する。"""
+    """キーの位置を保ったまま名前を変える。`old` が無ければ飛ばし、`new` も持つときは例外を送出する。"""
     if old not in target:
         return False
     # 名前を変える先のキーを既に持つ
@@ -241,7 +241,7 @@ def _label(target: dict[str, object], position: int) -> str:
 
 
 def _read_yaml(root: Path, file_name: str) -> object:
-    """ワークスペースの YAML を読み込む。読み込めなければ送信する。"""
+    """ワークスペースの YAML を読み込む。読み込めなければ例外を送出する。"""
     path = _resolve(root, file_name)
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))

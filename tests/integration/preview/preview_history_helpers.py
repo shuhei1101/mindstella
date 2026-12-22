@@ -202,7 +202,7 @@ def preselect_diff(page: Page, sel: str | None) -> None:
 
 
 def assert_topbar_history(page: Page) -> None:
-    """トップバーに「変更履歴」のボタンがあり、差分の表示の間は選んだ時点の札と除外する × が右に並ぶ。"""
+    """トップバーに「変更履歴」のボタンがあり、差分の表示の間は選んだ時点の札と解除する × が右に並ぶ。"""
     history = page.get_by_role("button", name="変更履歴")
     assert history.get_attribute("aria-haspopup") == "dialog"
     chip = page.locator(".df-chip")

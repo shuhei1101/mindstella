@@ -35,7 +35,7 @@ HEAD_TITLE_HIDDEN_JS = """(root) => {
     return !title.classList.contains('is-shown') && getComputedStyle(title).visibility === 'hidden';
 }"""
 
-# 本文のスクロール領域を下端まで送信する・先頭へ戻す
+# 本文のスクロール領域を下端までスクロールする・先頭へ戻す
 SCROLL_BODY_TO_END_JS = """(root) => {
     const body = document.querySelector(`${root} .panel-body`);
     body.scrollTop = body.scrollHeight;

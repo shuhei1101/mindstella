@@ -143,7 +143,7 @@ def test_load_steps_when_v0_5_0() -> None:
 
 
 def test_load_steps_when_invalid(tmp_path: Path) -> None:
-    """決定していない操作は送信する（異常系）。"""
+    """定義の無い操作は例外を送出する（異常系）。"""
     # 準備
     folder = tmp_path / "v0.3.0"
     folder.mkdir()
@@ -210,7 +210,7 @@ def test_plan_migration_when_newer(
 
 
 def test_plan_migration_when_workspace_missing(tmp_path: Path) -> None:
-    """設定ファイルがどこにも無ければ送信する（異常系）。"""
+    """設定ファイルがどこにも無ければ例外を送出する（異常系）。"""
     # 実行・検証
     with pytest.raises(WorkspaceNotFoundError):
         migrator.plan_migration(tmp_path)
@@ -287,7 +287,7 @@ def test_apply_migration_when_already_current(
 def test_apply_migration_when_newer(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """バージョンが新しければコピーも取らずに送信する（異常系）。"""
+    """バージョンが新しければコピーも取らずに例外を送出する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v99.0.0\n"})
     patch_plugin_version("v0.3.0")
@@ -408,7 +408,7 @@ def test_set_values_when_write_fails(
     failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """置き換えられなければ送信する（異常系）。"""
+    """置き換えられなければ例外を送出する（異常系）。"""
     # 準備
     root = make_legacy_workspace(without_summary=True)
     before = snapshot_tree(root)
@@ -476,7 +476,7 @@ def test_record_version_when_decision_state(
 def test_require_migratable(
     tmp_path: Path, files: list[str], expectation: AbstractContextManager[object]
 ) -> None:
-    """どれかの設定ファイルがあれば通し、無ければ送信する（正常系）。"""
+    """どれかの設定ファイルがあれば通し、無ければ例外を送出する（正常系）。"""
     # 準備
     for file_name in files:
         (tmp_path / file_name).parent.mkdir(parents=True, exist_ok=True)

@@ -37,7 +37,7 @@ ENV_KEYS = (
 # 既定のアカウントで立ち上げる alias の名前（アカウントごとの alias は `{ALIAS_NAME}-{名前}`）
 ALIAS_NAME = "mindstella"
 
-# アカウントの名前の構造
+# アカウントの名前の形式
 ACCOUNT_NAME_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
 
 # ログインシェルの設定ファイルに追加する範囲の頭と尾の行
@@ -128,7 +128,7 @@ def rc_file_path(environ: Mapping[str, str], *, system: str) -> Path:
 
 
 def read_registration(directory: Path) -> Registration | None:
-    """登録の配置先の `registration.json` を読み込む。無ければ `None`（読み込めない JSON はそのまま送信する）。"""
+    """登録の配置先の `registration.json` を読み込む。無ければ `None`（読み込めない JSON はそのまま例外を送出する）。"""
     path = directory / _REGISTRATION_FILE
     if not path.exists():
         return None
@@ -352,7 +352,7 @@ def _check_args(args: argparse.Namespace) -> str | None:
 
 
 def _absolute_dir(text: str, environ: Mapping[str, str]) -> Path:
-    """`~` をホームに修正した絶対パスにする。"""
+    """`~` をホームに展開した絶対パスにする。"""
     if text == "~" or text.startswith("~/"):
         text = environ["HOME"] + text[1:]
     return Path(os.path.abspath(text))

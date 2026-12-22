@@ -132,7 +132,7 @@ def test_back_from_warn(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """画面の幅 390px。メニューは画面の幅から左右 8px を引いた幅を超えず、画面を横に送信しない（正常系）。"""
+    """画面の幅 390px。メニューは画面の幅から左右 8px を引いた幅を超えず、画面を横にスクロールしない（正常系）。"""
     # 準備
     page = open_story("shared-docexportmenu--narrow")
     # 実行
@@ -147,7 +147,7 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_warn_narrow(open_story: OpenStory) -> None:
-    """画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に統一する（正常系）。"""
+    """画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に合わせる（正常系）。"""
     # 準備
     page = open_story("shared-docexportmenu--warn-narrow")
     # 実行

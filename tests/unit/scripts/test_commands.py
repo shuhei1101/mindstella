@@ -411,7 +411,7 @@ def _patch_export_offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
     real_export = builder.export_preview
     scripts = [("marked", b"/* marked */")]
     preview_dir = tmp_path / "preview"
-    # mdmark のライセンスはプレビューのフォルダのファイルから読み込み、グループ化した依存のライセンスは取る
+    # mdmark のライセンスはプレビューのフォルダのファイルから読み込み、同梱した依存のライセンスは取る
     write_export_preview_dir(preview_dir, scripts)
     responses = make_responses(scripts, mdmark=(b"/* mdmark */", b".mdmark{}"))
     responses[mdmark_url("THIRD_PARTY_LICENSES.txt")] = "束ねた本文".encode()
@@ -778,13 +778,13 @@ def test_run_set_thread_status(
 def _concurrent_once(
     real: Callable[..., object], root: Path, item: dict[str, object]
 ) -> Callable[..., object]:
-    """1 回目だけ decisions.yaml を item で書き換えて ConcurrentWriteError を送信し、2 回目からは本物を呼ぶ関数を返却する。"""
+    """1 回目だけ decisions.yaml を item で書き換えて ConcurrentWriteError を送出し、2 回目からは本物を呼ぶ関数を返却する。"""
     calls: list[int] = []
 
     def _save(*args: object, **kwargs: object) -> object:
-        """呼ばれた回数で、書き換えて送信するか本物へ引き渡すかを分ける。"""
+        """呼ばれた回数で、書き換えて例外を送出するか本物へ引き渡すかを分ける。"""
         calls.append(1)
-        # 1 回目: project-index が間に書き込んだ構造にする
+        # 1 回目: project-index が間に書き込んだ状態にする
         if len(calls) == 1:
             write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [item]})
             raise errors.ConcurrentWriteError("decisions.yaml")
@@ -794,7 +794,7 @@ def _concurrent_once(
 
 
 def _always_concurrent(*args: object, **kwargs: object) -> None:
-    """いつも ConcurrentWriteError を送信する。"""
+    """いつも ConcurrentWriteError を送出する。"""
     raise errors.ConcurrentWriteError("decisions.yaml")
 
 
@@ -823,7 +823,7 @@ def test_run_adopt_when_concurrent_write(
 def test_run_adopt_when_concurrent_write_twice(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """2 回目も書き換えられていれば送信する（異常系）。"""
+    """2 回目も書き換えられていれば例外を送出する（異常系）。"""
     # 準備
     options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
     root = make_workspace(make_item("D-1", options=options))
@@ -858,7 +858,7 @@ def test_run_edit_option_when_concurrent_write(
 def test_run_edit_option_when_concurrent_write_twice(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """2 回目も書き換えられていれば送信する（異常系）。"""
+    """2 回目も書き換えられていれば例外を送出する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[{"key": "A", "content": "案 A"}]))
     monkeypatch.setattr(commands, "save_batch", _always_concurrent)

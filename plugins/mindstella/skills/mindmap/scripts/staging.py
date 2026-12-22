@@ -225,13 +225,13 @@ def apply_option_edit(
 def _apply_recommended(
     options: list[dict[str, object]], key: str, option: dict[str, object]
 ) -> list[dict[str, object]]:
-    """`option` が推奨のマーカーを持つとき、マーカーを起動する（ほかの案のマーカーは除外する）か、除外した案のキーを削除する。"""
+    """`option` が推奨のマーカーを持つとき、マーカーを付ける（ほかの案のマーカーは削除する）か、マーカーを取り消した案のキーを削除する。"""
     # 推奨のマーカーを引き渡していない
     if "recommended" not in option:
         return options
     marked = option["recommended"] is True
     for entry in options:
-        # マーカーを起動するときは指した案以外の、除外するときは指した案の、マーカーのキーを削除する
+        # マーカーを付けるときは指した案以外の、取り消すときは指した案の、マーカーのキーを削除する
         if marked != (entry.get("key") == key):
             entry.pop("recommended", None)
     return options

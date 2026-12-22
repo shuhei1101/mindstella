@@ -215,7 +215,7 @@ def _read_changes_file(path: Path) -> Changes:
     try:
         value: object = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        # YAML として読み込めない: 全体の問題として送信する
+        # YAML として読み込めない: 全体の問題として例外を送出する
         reason = " ".join(str(error).split())
         raise SchemaMismatchError(
             [f"{CHANGES_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
@@ -225,7 +225,7 @@ def _read_changes_file(path: Path) -> Changes:
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
-    # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+    # スキーマに合わない: 合わない箇所ごとの行を持って例外を送出する
     if errors:
         raise SchemaMismatchError(
             [

@@ -15,7 +15,7 @@ import port_helpers
 import pytest
 from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
 
-# このファイルから確認したリポジトリの直下（tests/unit/scripts の 3 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/unit/scripts の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 SCRIPTS_DIR = (
     Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]

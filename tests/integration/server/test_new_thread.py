@@ -1,4 +1,4 @@
-"""new_thread（スレッドを起動する）の結合テスト。"""
+"""new_thread（スレッドを作成する）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def test_normal(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """AI の質問を最初の書き込みにしてオープンのスレッドを起動する（正常系）。"""
+    """AI の質問を最初の書き込みにしてオープンのスレッドを作成する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     existing = make_thread("TH-1")
@@ -61,7 +61,7 @@ def test_normal(
 def test_error_when_body_empty(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """空白だけの本文では起動しない（異常系）。"""
+    """空白だけの本文では作成しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -75,7 +75,7 @@ def test_error_when_body_empty(
 def test_error_when_target_not_found(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """無い項目へは起動しない（異常系）。"""
+    """無い項目へは作成しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行

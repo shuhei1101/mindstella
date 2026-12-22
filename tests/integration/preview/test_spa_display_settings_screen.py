@@ -87,7 +87,7 @@ def test_kinds(page: Page, spa_preview: str) -> None:
 
 
 def test_tab_order(page: Page, spa_preview: str) -> None:
-    """タブを並べ替えると上書きとして残してタブのバーを描き直し、既定の並びに戻すと上書きを除外する。履歴には追加しない（正常系）。"""
+    """タブを並べ替えると上書きとして残してタブのバーを描き直し、既定の並びに戻すと上書きを削除する。履歴には追加しない（正常系）。"""
     # 準備
     _open(page, spa_preview)
     before = page.evaluate("history.length")
@@ -166,7 +166,7 @@ def test_kind_counts(page: Page, write_preview: WritePreview, make_item: MakeIte
 
 
 def test_minimap(page: Page, spa_preview: str) -> None:
-    """差分のミニマップを表示しないにすると上書きとして残し、表示するに戻すと上書きを除外する（正常系）。"""
+    """差分のミニマップを表示しないにすると上書きとして残し、表示するに戻すと上書きを削除する（正常系）。"""
     # 準備
     _open(page, spa_preview)
     box = _panel(page).get_by_role("checkbox", name="差分のミニマップ")
@@ -182,7 +182,7 @@ def test_minimap(page: Page, spa_preview: str) -> None:
 
 
 def test_reset(page: Page, spa_preview: str) -> None:
-    """「既定に戻す」で個人の上書きを全て除外する（正常系）。"""
+    """「既定に戻す」で個人の上書きを全て削除する（正常系）。"""
     # 準備
     _open(page, spa_preview)
     _panel(page).get_by_role("checkbox", name="タスク").click()
@@ -291,7 +291,7 @@ def test_scrim_below_topbar(page: Page, spa_preview: str) -> None:
 
 
 def test_single_key_shortcuts(page: Page, spa_preview: str) -> None:
-    """区画「キーボード」の「1 文字のショートカットを使用する」は既定で付き、除外すると保存領域に上書きを残し、変えている項目に「1 文字のショートカット」を出す（正常系）。"""
+    """区画「キーボード」の「1 文字のショートカットを使用する」は既定で付き、オフにすると保存領域に上書きを残し、変えている項目に「1 文字のショートカット」を出す（正常系）。"""
     # 準備
     _open(page, spa_preview)
     checkbox = _panel(page).get_by_role("group", name="キーボード").get_by_role("checkbox", name="1 文字のショートカットを使用する")
@@ -328,7 +328,7 @@ def test_favorites_section(page: Page, spa_preview: str) -> None:
 
 
 def test_favorites_reset_keeps_registration(page: Page, spa_preview: str) -> None:
-    """「既定に戻す」はお気に入りの 2 つの上書きを除外し、お気に入りの登録は残す（正常系）。"""
+    """「既定に戻す」はお気に入りの 2 つの上書きを削除し、お気に入りの登録は残す（正常系）。"""
     # 準備
     seed_favorites(spa_preview, ["D-1"])
     seed_prefs(page, {"favoritesFirst": False, "favoritesOnly": True})

@@ -116,7 +116,7 @@ def test_error_when_write_fails(
 def test_error_when_removed_key_sent(
     make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
 ) -> None:
-    """削除したネットワークの確認した目の既定を送信すると、書き込まずに知らないキーを返却する（異常系）。"""
+    """削除したネットワークの見た目の既定を送信すると、書き込まずに知らないキーを返却する（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)

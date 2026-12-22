@@ -119,10 +119,10 @@ def _patch_check_env(monkeypatch: pytest.MonkeyPatch, run: Callable[..., dict[st
 
 
 def _raising(error: Exception) -> Callable[..., dict[str, object]]:
-    """呼ばれると error を送信する関数を作る。"""
+    """呼ばれると error を送出する関数を作る。"""
 
     def _raise(*args: object, **kwargs: object) -> dict[str, object]:
-        """何もせずに決めた例外を送信する。"""
+        """何もせずに決めた例外を送出する。"""
         raise error
 
     return _raise

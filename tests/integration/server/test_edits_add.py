@@ -301,7 +301,7 @@ def test_error_when_not_json(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """フォームの構造の本文は溜めない（異常系）。"""
+    """フォームの形式の本文は溜めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)

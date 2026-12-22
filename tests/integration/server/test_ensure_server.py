@@ -685,7 +685,7 @@ def test_normal_when_uncaught_exception_logged(
     assert "確認用の例外" not in start_log.read_text(encoding="utf-8")
 
 
-# 外から確認する設定の環境変数と、ユニットに書き込んだ値
+# 外から閲覧する設定の環境変数と、ユニットに書き込んだ値
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 ALLOWED_HOST = "preview.example.com"
 

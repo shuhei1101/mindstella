@@ -97,7 +97,7 @@ DRAFTS_SCHEMA = "drafts.schema.json"
 # コメントの ID の頭の文字（項目の種類とスレッドの頭の文字と重ならない）
 COMMENT_ID_PREFIX = "C"
 
-# コメントの ID の構造（`C-{連番}`）
+# コメントの ID の形式（`C-{連番}`）
 _COMMENT_ID_PATTERN = re.compile(rf"^{COMMENT_ID_PREFIX}-(\d+)$")
 
 # まとめて送信した案の選択を 1 つにしたまとまりの説明
@@ -380,7 +380,7 @@ def update_comment(root: Path, comment_id: str, data: dict[str, object]) -> Revi
         if data["body"] is None:
             raise CommentInvalidError("body: null は受けません")
         body = _validate_body(data["body"])
-    # 箇所は除外すること（null）だけを受ける
+    # 箇所は解除すること（null）だけを受ける
     if has_loc and data["loc"] is not None:
         raise CommentInvalidError("loc: null だけを受けます")
     choice = _parse_choice(data["choice"]) if has_choice else None
@@ -630,7 +630,7 @@ def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
             raise CommentInvalidError(f"choice: {LOCAL_RULE_TARGET} には案を選べません")
     comment_id, created = data.get("id"), data.get("created")
     if comment_id is not None:
-        # `C-{数字}` の構造でない
+        # `C-{数字}` の形式でない
         if not isinstance(comment_id, str) or _COMMENT_ID_PATTERN.match(comment_id) is None:
             raise CommentInvalidError(f"id: {COMMENT_ID_PREFIX}-{{連番}} の形で渡してください")
         # 元に戻す日時が無い
@@ -895,7 +895,7 @@ def read_validated(path: Path, schema_name: str) -> object | None:
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        # YAML として読み込めない: 全体の問題として送信する
+        # YAML として読み込めない: 全体の問題として例外を送出する
         reason = " ".join(str(error).split())
         raise SchemaMismatchError(
             [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
@@ -905,7 +905,7 @@ def read_validated(path: Path, schema_name: str) -> object | None:
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
-    # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+    # スキーマに合わない: 合わない箇所ごとの行を持って例外を送出する
     if errors:
         raise SchemaMismatchError(
             [

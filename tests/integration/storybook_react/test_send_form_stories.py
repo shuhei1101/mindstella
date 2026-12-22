@@ -23,7 +23,7 @@ SAVING_NOTICE_TIMEOUT_MS = 3_000
 # 入力欄の始めの高さの行数
 MIN_ROWS = 1
 
-# 入力欄の最大の高さの行数（これを超えたら入力欄の中を送信する）
+# 入力欄の最大の高さの行数（これを超えたら入力欄の中をスクロールする）
 MAX_ROWS = 8
 
 # 選んだ文を出す行数の上限（超えたら末尾を省く）
@@ -42,7 +42,7 @@ TEXTAREA_SIZES_SCRIPT = """e => ({
   scrollHeight: e.scrollHeight,
 })"""
 
-# 入力欄のブロックを含む高さと、1 行の入力の高さ（`--mantine-size-control`）の実際の値を読み込む
+# 入力欄の枠線を含む高さと、1 行の入力の高さ（`--mantine-size-control`）の実際の値を読み込む
 BORDER_BOX_HEIGHT_SCRIPT = "e => e.getBoundingClientRect().height"
 CONTROL_HEIGHT_SCRIPT = """(() => {
   const probe = document.createElement('i');
@@ -213,7 +213,7 @@ def test_saved(open_story: OpenStory) -> None:
 
 
 def test_empty(open_story: OpenStory) -> None:
-    """本文が空で溜めようとした。入力欄のブロックとマーカーを要見直しの赤にし、入れてから追加するよう出す。ボタンは押せるまま（正常系）。"""
+    """本文が空で溜めようとした。入力欄の枠線とマーカーを要見直しの赤にし、入れてから追加するよう出す。ボタンは押せるまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--empty")
     # 検証
@@ -263,7 +263,7 @@ def test_failed_detail(open_story: OpenStory) -> None:
 
 
 def test_long(open_story: OpenStory) -> None:
-    """長文。8 行を超えたら、入力欄の中を送信する。「レビューに追加」は入力欄の下端に合わせる（正常系）。"""
+    """長文。8 行を超えたら、入力欄の中をスクロールする。「レビューに追加」は入力欄の下端に合わせる（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--long")
     # 検証
@@ -309,7 +309,7 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_no_target_collapsed(open_story: OpenStory) -> None:
-    """項目を指さないコメントを畳んだ構造。読み上げのラベルと 1 行の入力欄だけを出し、結果とボタンを出さない（正常系）。"""
+    """項目を指さないコメントを畳んだ状態。読み上げのラベルと 1 行の入力欄だけを出し、結果とボタンを出さない（正常系）。"""
     # 準備
     page = open_story("shared-sendform--no-target-collapsed")
     page.set_viewport_size(NARROW_SIZE)
@@ -326,7 +326,7 @@ def test_no_target_collapsed(open_story: OpenStory) -> None:
 
 
 def test_no_target_expanded(open_story: OpenStory) -> None:
-    """項目を指さないコメントを狭い幅で広げた構造。入力欄と「レビューに追加」を出す（正常系）。"""
+    """項目を指さないコメントを狭い幅で広げた状態。入力欄と「レビューに追加」を出す（正常系）。"""
     # 準備
     page = open_story("shared-sendform--no-target-expanded")
     page.set_viewport_size(NARROW_SIZE)
@@ -414,7 +414,7 @@ def assert_recording_buttons(page: Page) -> None:
 
 
 def assert_mic_blocked(page: Page, reason: str) -> None:
-    """マイクのボタンを押せない確認した目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。「レビューに追加」は押せるまま。"""
+    """マイクのボタンを押せない見た目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。「レビューに追加」は押せるまま。"""
     mic = page.get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") == "true"
     assert mic.get_attribute("disabled") is None
@@ -496,7 +496,7 @@ def test_inserted(open_story: OpenStory) -> None:
 
 
 def test_voice_disabled(open_story: OpenStory) -> None:
-    """文字起こしのサービスが起動していない。マイクのボタンを押せない確認した目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
+    """文字起こしのサービスが起動していない。マイクのボタンを押せない見た目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--voice-disabled")
     # 検証
@@ -587,7 +587,7 @@ def test_voice_review_failed(open_story: OpenStory) -> None:
 
 
 def test_voice_busy(open_story: OpenStory) -> None:
-    """ほかの入力欄で音声入力中。マイクのボタンを押せない確認した目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
+    """ほかの入力欄で音声入力中。マイクのボタンを押せない見た目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
     # 準備
     page = open_story("shared-sendform--voice-busy")
     # 実行・検証

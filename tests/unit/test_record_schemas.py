@@ -8,7 +8,7 @@ from typing import cast, is_typeddict
 
 import pytest
 
-# このファイルから確認したリポジトリの直下（tests/unit の 2 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/unit の 2 つ上）
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_DIR = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap"
 RECORD_TYPES_PATH = SKILL_DIR / "scripts" / "record_types.py"

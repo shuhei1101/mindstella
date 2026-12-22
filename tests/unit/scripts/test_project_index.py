@@ -157,7 +157,7 @@ def test_add_source_version_conflict_twice(fake_pi: Callable[..., FakeProjectInd
 
 
 def test_add_source_error(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """422・500 と、待ち受けていないポートは ProjectIndexError を送信する。"""
+    """422・500 と、待ち受けていないポートは ProjectIndexError を送出する。"""
     for status in (422, 500):
         server = fake_pi(
             {
@@ -190,7 +190,7 @@ def test_patch_source(fake_pi: Callable[..., FakeProjectIndex]) -> None:
 
 
 def test_patch_source_conflict_twice(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """2 回続けて 409 なら status が 409 の ProjectIndexError を送信する。"""
+    """2 回続けて 409 なら status が 409 の ProjectIndexError を送出する。"""
     server = fake_pi(
         {
             ("GET", "/settings/sources"): [(200, {"version": "v1"})],
@@ -280,7 +280,7 @@ def test_delete_source_missing(fake_pi: Callable[..., FakeProjectIndex]) -> None
 def test_delete_source_error(
     replies: list[Reply], expected: int, fake_pi: Callable[..., FakeProjectIndex]
 ) -> None:
-    """409 が 2 回・500 は ProjectIndexError を送信する（異常系）。"""
+    """409 が 2 回・500 は ProjectIndexError を送出する（異常系）。"""
     # 準備
     server = fake_pi(
         {("GET", "/settings/sources"): [(200, {"version": "v1"})], ("DELETE", "/settings/sources/w"): replies}

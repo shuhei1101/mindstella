@@ -50,7 +50,7 @@ type SendFormProps = VoiceProps & {
   count?: number | null;
   /** サーバーが返却した溜められなかった理由。`failed` で null なら届かなかった */
   detail?: string | null;
-  /** 畳んだ構造（`target` が null のときだけ使用する） */
+  /** 畳んだ状態（`target` が null のときだけ使用する） */
   collapsed?: boolean;
   /** `target` が null のときの入力欄の読み上げの名前 */
   label?: string;
@@ -117,7 +117,7 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
 /** 録音中・一時停止中・文字起こし中の結果の行。どれでもなければ null */
 export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: number }) => {
   if (voice === "recording") {
-    // 丸と経過の時間は確認した目だけにし、読み上げは「録音中」だけにする
+    // 丸と経過の時間は見た目だけにし、読み上げは「録音中」だけにする
     return (
       <>
         <span aria-hidden="true" className={classes.recordingDot} />
@@ -207,7 +207,7 @@ export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => savi
 /** 入力欄を波形と入れ替えて隠すか（録音中・一時停止中） */
 export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
 
-/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで除外しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
+/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで削除しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
 export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaElement | null>, done: RefObject<HTMLButtonElement | null>, submit: RefObject<HTMLButtonElement | null>, status: string): void => {
   const previous = useRef<VoicePhase>("idle");
   const target = useFocusAfterAddTarget();
@@ -353,7 +353,7 @@ const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinn
   return <ResultMessage status={status} count={count} detail={detail} showSpinner={showSpinner} onCopy={onCopy} />;
 };
 
-/** 入力欄の `aria-describedby`（畳んだ構造は結果を出さないので指さない。添えた箇所があれば箇所も指す） */
+/** 入力欄の `aria-describedby`（畳んだ状態は結果を出さないので指さない。添えた箇所があれば箇所も指す） */
 const describedByOf = (folded: boolean, locId: string | null, messageId: string): string | undefined => {
   if (folded) return undefined;
   return locId === null ? messageId : `${locId} ${messageId}`;
@@ -389,7 +389,7 @@ const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { t
   );
 };
 
-/** 添えた箇所（名前・選んだ文・除外する ×） */
+/** 添えた箇所（名前・選んだ文・解除する ×） */
 const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onClearLoc?: () => void }) => (
   <div id={id} className={classes.location}>
     <div className={classes.locationHead}>
@@ -463,7 +463,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
       name="body"
       rows={1}
       value={body}
-      // 畳んだ構造は 1 行のまま伸ばさない
+      // 畳んだ状態は 1 行のまま伸ばさない
       data-folded={folded || undefined}
       className={`${fieldStyles.field} ${classes.field}`}
       aria-label={target === null ? label : undefined}
@@ -471,7 +471,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
       aria-keyshortcuts="Control+Enter"
       aria-invalid={shown === "empty" ? true : undefined}
       readOnly={fieldLocked(status === "saving", voice)}
-      // 録音中は波形と入れ替えて隠す（除外しないので中身と選んだ範囲が残る）
+      // 録音中は波形と入れ替えて隠す（削除しないので中身と選んだ範囲が残る）
       hidden={fieldHidden(voice)}
       onChange={(event) => {
         setEmpty(false);

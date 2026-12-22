@@ -118,10 +118,10 @@ export const MDMARK_PARAM_COPY_LABEL = "今の値をコピー";
 /** 本文のブロックの要素が持つ、元の Markdown の先頭の行（1 始まり）の属性 */
 export const LINE_ATTR = "data-line-start";
 
-/** Markdown の中の `html` のコードブロックを置き換えた、HTML の本文のブロックの入れ物の class */
+/** Markdown の中の `html` のコードブロックを置き換えた、HTML の本文の枠の入れ物の class */
 export const HTML_BLOCK_CLASS = "html-block";
 
-/** mdmark が属性を付けないコードブロックの `pre` を、キーボードのフォーカスで止まり横に送信できる要素にする属性（mdmark がフェンスのコードブロックに付ける値と同じ） */
+/** mdmark が属性を付けないコードブロックの `pre` を、キーボードのフォーカスで止まり横にスクロールできる要素にする属性（mdmark がフェンスのコードブロックに付ける値と同じ） */
 export const CODE_BLOCK_ATTRS: Readonly<Record<string, string>> = { tabindex: "0", "aria-label": "コード" };
 
 /** HTML の本文の開きタグが持つ、中身が始まる元の HTML の行（1 始まり）の属性。サーバーが追加する */
@@ -166,10 +166,10 @@ const SEEK_LABEL = "再生位置";
 /** 要素へ届かせない再生のキー */
 const PLAY_KEYS: ReadonlySet<string> = new Set([" ", "k"]);
 
-/** 1 つの動画・音声の再生バーを除外し、録音中のマーカーと再生位置のスライダーのバーを配置する。戻す関数を返却する */
+/** 1 つの動画・音声の再生バーを削除し、録音中のマーカーと再生位置のスライダーのバーを配置する。戻す関数を返却する */
 const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBlockedPlay: () => void }): (() => void) => {
   const audio = media instanceof HTMLAudioElement;
-  // 音声は再生バーを除外すると幅を失うため、除外する前の幅をバーに持たせる
+  // 音声は再生バーを削除すると幅を失うため、削除する前の幅をバーに持たせる
   const width = media.getBoundingClientRect().width;
   const hadControls = media.hasAttribute("controls");
   media.removeAttribute("controls");
@@ -222,7 +222,7 @@ const blockedRoots = new Set<HTMLElement>();
 /** 描いた本文の要素が `blockMedia` で再生させない要素の中にあるか */
 const isMediaBlocked = (el: HTMLElement): boolean => [...blockedRoots].some((root) => root.contains(el));
 
-/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生バーを除外し、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。再生のダイアログは再生を始めずに開かせる。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生バーを削除し、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。再生のダイアログは再生を始めずに開かせる。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
 export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
   blockedRoots.add(root);
   const restores = new Map<HTMLMediaElement, () => void>();
@@ -788,7 +788,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; sideT
     });
     codeBlockOf(code).replaceWith(figure);
   }
-  // html のコードブロックを、原文と元の行のマーカーを持つ HTML の本文のブロックの入れ物に置き換える（枠を描くのは詳細の画面。埋め込んだ HTML の範囲の外だけ）
+  // html のコードブロックを、原文と元の行のマーカーを持つ HTML の本文の枠の入れ物に置き換える（枠を描くのは詳細の画面。埋め込んだ HTML の範囲の外だけ）
   for (const code of root.querySelectorAll("code.language-html")) {
     if (code.closest(`.${EMBEDDED_HTML_CLASS}`) !== null) continue;
     const target = codeBlockOf(code);
@@ -894,7 +894,7 @@ const REMOVED_DIFF_BLOCK = '.mdmark-diff-block[data-kind="del"]';
 /** マーカーを適用しない祖先（`pre`・インラインコード・図・リンク・ボタン・見出しの中。インラインコードは中身がちょうど単語のときだけ `code` ごと適用する） */
 const UNMARKED_ANCESTORS = `pre, code, figure, a, button, svg, .mermaid, h1, h2, h3, h4, h5, h6, ${REMOVED_DIFF_BLOCK}`;
 
-/** 本文の中の、用語のマーカーに適用される文字のノード（祖先が `UNMARKED_ANCESTORS` でなく、本文のブロック `block` 自身の行を持つもの）を文書の順に返却する */
+/** 本文の中の、用語のマーカーの対象になる文字のノード（祖先が `UNMARKED_ANCESTORS` でなく、本文のブロック `block` 自身の行を持つもの）を文書の順に返却する */
 const markableTextNodes = (block: Element): Text[] => {
   const own = block.classList.contains(EMBEDDED_HTML_CLASS);
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
@@ -930,7 +930,7 @@ export const linkBody = ({
   onOpenThread?: OpenThread;
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 }): void => {
-  // 単語 → 一致した項目の ID（用語 → 資料 → 調査の順）。項目自身・取り下げた資料と調査・空の単語は適用しない
+  // 単語 → 一致した項目の ID（用語 → 資料 → 調査の順）。項目自身・取り下げた資料と調査・空の単語は対象にしない
   const byWord = new Map<string, string[]>();
   for (const { kind, mark } of MARK_KINDS) {
     for (const item of index.data[kind]) {
@@ -998,7 +998,7 @@ export const linkBody = ({
     });
     const terms = words.map((word, order) => ({ id: `W-${order}`, term: word, meaning: word }));
     const { byDocument } = mdmarkOf().collectMatches({ index: { docs, terms }, documents });
-    // 正規化の後に同じになる単語は、まとまる先の用語に項目の ID を統一する（用語 → 資料 → 調査の順）
+    // 正規化の後に同じになる単語は、まとまる先の用語に項目の ID をまとめる（用語 → 資料 → 調査の順）
     const merged = new Map<string, string[]>();
     words.forEach((word, order) => {
       const hit = byDocument[`w${order}`]?.find((match) => match.line === 1 && match.start === 0 && match.end === word.length);
@@ -1028,7 +1028,7 @@ export const linkBody = ({
       }
       return found;
     };
-    // ブロックごとの、マーカーに適用される文字のノードと、前の一致の後ろの位置
+    // ブロックごとの、マーカーの対象になる文字のノードと、前の一致の後ろの位置
     const cursors = new Map<Element, { nodes: Text[]; at: number; offset: number }>();
     const planned = new Map<Text, { start: number; end: number; mark: HTMLElement }[]>();
     const matches = [...(byDocument["self"] ?? [])].sort((a, b) => a.line - b.line || a.start - b.start);

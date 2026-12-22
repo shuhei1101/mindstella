@@ -120,7 +120,7 @@ def test_error_when_not_found_or_outside(
     readme = b"readme-secret"
     (root / "README.md").write_bytes(readme)
     url = serve_preview(root)
-    # 実行（`..` は正規化せずにそのまま送信する）
+    # 実行（`..` は正規化せずにそのまま例外を送出する）
     result = _get(url, path)
     # 検証
     assert result.status == 404

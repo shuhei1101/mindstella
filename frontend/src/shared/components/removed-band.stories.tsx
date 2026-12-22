@@ -1,4 +1,4 @@
-// 削除した項目のバーのストーリー（部品設計『削除した項目のバー.tsx』の状態）
+// 削除した項目のバーのストーリー（部品設計『削除した項目の帯.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { RemovedBand } from "@/shared/components/removed-band";

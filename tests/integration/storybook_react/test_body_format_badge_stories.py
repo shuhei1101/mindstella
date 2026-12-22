@@ -25,7 +25,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-# 札のブロックの太さ・背景の色・書体を返却する
+# 札の枠線の太さ・背景の色・書体を返却する
 _BADGE_JS = """(element) => {
     const style = getComputedStyle(element);
     return { border: style.borderTopWidth, background: style.backgroundColor, font: style.fontFamily };

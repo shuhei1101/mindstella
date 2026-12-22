@@ -69,7 +69,7 @@ REF_RULES: dict[tuple[str, str], frozenset[str]] = {
 
 
 def check_workspace(workspace: Workspace) -> list[Problem]:
-    """全ての問題をファイル名の順、同じファイルの中は取得した順に返却する。"""
+    """全ての問題をファイル名の順、同じファイルの中は検出した順に返却する。"""
     problems = [
         *validate_workspace(workspace),
         *_check_duplicate_ids(workspace),
@@ -81,7 +81,7 @@ def check_workspace(workspace: Workspace) -> list[Problem]:
         *_check_history(workspace),
         *_check_glossary_tables(workspace),
     ]
-    # ワークスペースからの相対パスにしてから、その順に並べる（sorted は安定なので、同じファイルの中は取得した順を保つ）
+    # ワークスペースからの相対パスにしてから、その順に並べる（sorted は安定なので、同じファイルの中は検出した順を保つ）
     relative = [replace(problem, file=workspace_path(problem.file)) for problem in problems]
     return sorted(relative, key=lambda problem: problem.file)
 
@@ -89,7 +89,7 @@ def check_workspace(workspace: Workspace) -> list[Problem]:
 def find_referrers(workspace: Workspace, item_id: str) -> list[str]:
     """1 項目を指している記録を `{ファイル名}: {指している側の ID かキーのパス}: {キー}` の行で返却する（読み込むだけ）。"""
     lines: list[str] = []
-    # 種類の順に、ほかの項目の参照のキーが指しているものを取得する
+    # 種類の順に、ほかの項目の参照のキーが指しているものを検出する
     for kind, spec in KINDS.items():
         for item in workspace.items[kind]:
             # 自分自身の参照は、消えるので指しているうちに入れない
@@ -202,7 +202,7 @@ def _check_refs(workspace: Workspace) -> list[Problem]:
 
 
 def _check_bodies(workspace: Workspace) -> list[Problem]:
-    """指す本文が無い項目と、どこからも指されない `docs/*.md`・`docs/*.html` を取得する。"""
+    """指す本文が無い項目と、どこからも指されない `docs/*.md`・`docs/*.html` を検出する。"""
     problems: list[Problem] = []
     referenced: set[str] = set()
     for kind, spec in KINDS.items():
@@ -210,7 +210,7 @@ def _check_bodies(workspace: Workspace) -> list[Problem]:
             body = item.get("body")
             if not isinstance(body, str):
                 continue
-            # 前のバージョンの構造（docs/ の無いファイル名）はスキーマの問題として取得するので、本文の有無は見ない
+            # 前のバージョンの形式（docs/ の無いファイル名）はスキーマの問題として検出するので、本文の有無は見ない
             if "/" not in body:
                 referenced.add(f"{BODY_REF_PREFIX}{body}")
                 continue
@@ -244,7 +244,7 @@ def _check_bodies(workspace: Workspace) -> list[Problem]:
 
 
 def _check_glossary_tables(workspace: Workspace) -> list[Problem]:
-    """資料の用語集の表のうち、変更の検知が用語を登録しない表・行を取得する。"""
+    """資料の用語集の表のうち、変更の検知が用語を登録しない表・行を検出する。"""
     docs = [as_item(item, "docs") for item in workspace.items["docs"]]
     bodies: dict[str, str] = {}
     for item in docs:
@@ -306,7 +306,7 @@ def _check_embedded_files(workspace: Workspace) -> list[Problem]:
     for kind in KINDS:
         for item in workspace.items[kind]:
             body = item.get("body")
-            # Markdown の本文だけを確認する（前のバージョンの構造の body はスキーマの問題として取得する）
+            # Markdown の本文だけを確認する（前のバージョンの形式の body はスキーマの問題として検出する）
             if not isinstance(body, str) or not body.endswith(".md") or "/" not in body:
                 continue
             markdown = read_body(workspace, body)
@@ -397,7 +397,7 @@ def _check_threads(workspace: Workspace) -> list[Problem]:
     try:
         threads = load_threads(workspace.root)
     except SchemaMismatchError as error:
-        # 読み込めない・合わない: `{ファイル名}: {キーのパス}: {理由}` の行を、パスと理由に分けて `schema` にし、読み込める範囲のスレッドの参照切れも取得する
+        # 読み込めない・合わない: `{ファイル名}: {キーのパス}: {理由}` の行を、パスと理由に分けて `schema` にし、読み込める範囲のスレッドの参照切れも検出する
         return [
             Problem(
                 kind="schema",
@@ -449,7 +449,7 @@ def _check_thread_targets(
 
 
 def _check_history(workspace: Workspace) -> list[Problem]:
-    """`changes.yaml` のスキーマ違反・参照切れと、今の本文に該当しない変更履歴を取得する。"""
+    """`changes.yaml` のスキーマ違反・参照切れと、今の本文に該当しない変更履歴を検出する。"""
     problems: list[Problem] = []
     try:
         changes = load_changes(workspace.root)

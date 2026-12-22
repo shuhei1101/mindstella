@@ -46,7 +46,7 @@ def test_check_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> 
 def test_check_workspace_when_decision_state(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """案と状態の合わない検討事項を取得し、必須でない状態は取得しない（正常系）。"""
+    """案と状態の合わない検討事項を検出し、必須でない状態は検出しない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", options=[]),
@@ -100,7 +100,7 @@ def test_check_duplicate_ids(make_workspace: MakeWorkspace, make_item: MakeItem)
 
 
 def test_check_refs_when_missing(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """存在しない ID を指す参照を取得する（正常系）。"""
+    """存在しない ID を指す参照を検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", related=[{"to": "D-9", "type": "depends_on"}]),
@@ -119,7 +119,7 @@ def test_check_refs_when_missing(make_workspace: MakeWorkspace, make_item: MakeI
 
 
 def test_check_refs_when_wrong_kind(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """決めた種類でない ID を指す参照を取得する（正常系）。"""
+    """決めた種類でない ID を指す参照を検出する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", related=[{"to": "T-1", "type": "parent"}]), make_item("T-1"))
     workspace = store.load_workspace(root)
@@ -151,7 +151,7 @@ def test_check_refs_when_related_any_kind(
 
 
 def test_check_bodies(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """本文が無い項目と指されない本文を取得する（正常系）。"""
+    """本文が無い項目と指されない本文を検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("R-1", body="../docs/R-1.mark.md"),
@@ -192,7 +192,7 @@ def test_check_threads(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """無い項目へのスレッドを取得し、項目に紐づかないスレッドは取得しない（正常系）。"""
+    """無い項目へのスレッドを検出し、項目に紐づかないスレッドは検出しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -232,7 +232,7 @@ def test_check_threads_when_invalid(make_workspace: MakeWorkspace, make_item: Ma
 def test_check_threads_when_invalid_and_target_missing(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """スキーマに合わないファイルでも、読み込める範囲のスレッドの無い項目への参照切れを取得する（正常系）。"""
+    """スキーマに合わないファイルでも、読み込める範囲のスレッドの無い項目への参照切れを検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -280,7 +280,7 @@ def test_check_threads_when_target_removed(
     status: str,
     expected_keys: set[tuple[str, str, str | None, str | None]],
 ) -> None:
-    """取り込み待ちでないスレッドが削除した項目を指しても取得せず、取り込み待ちは取得する（正常系）。"""
+    """取り込み待ちでないスレッドが削除した項目を指しても検出せず、取り込み待ちは検出する（正常系）。"""
     # 準備
     changes: dict[str, object] = {
         "last_seq": 2,
@@ -310,7 +310,7 @@ def test_check_threads_when_target_removed(
 def test_check_history_when_body_rewritten(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """手で書き換えた本文に該当しない変更履歴を取得する（正常系）。"""
+    """手で書き換えた本文に該当しない変更履歴を検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": "元の 1 行目\n元の 2 行目\n"}
@@ -329,7 +329,7 @@ def test_check_history_when_body_rewritten(
 
 
 def test_check_history_when_broken_ref(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """まとまりが指す無い ID を取得する（正常系）。"""
+    """まとまりが指す無い ID を検出する（正常系）。"""
     # 準備
     changes: dict[str, object] = {
         "last_seq": 1,
@@ -402,7 +402,7 @@ def test_find_referrers(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """項目・コメントが指すのを取得する（正常系）。"""
+    """項目・コメントが指すのを検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -427,7 +427,7 @@ def test_find_referrers_with_threads(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """取り込み待ちのスレッドだけを取得する（正常系）。"""
+    """取り込み待ちのスレッドだけを検出する（正常系）。"""
     # 準備
     root = make_workspace(make_item("N-1"))
     write_threads(
@@ -488,7 +488,7 @@ def test_check_comments(
 
 
 def test_check_embedded_files(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """無いファイルだけを取得する（正常系）。"""
+    """無いファイルだけを検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", body="../docs/A-1.mark.md"),
@@ -578,7 +578,7 @@ def test_include_marker_paths() -> None:
 
 
 def test_include_marker_paths_when_code() -> None:
-    """コードの中のマーカーと JSON として読めないマーカーは取得しない（正常系）。"""
+    """コードの中のマーカーと JSON として読めないマーカーは検出しない（正常系）。"""
     # 準備
     markdown = (
         '```\n<!-- include: {"path": "../files/fence.txt"} -->\n```\n\n'
