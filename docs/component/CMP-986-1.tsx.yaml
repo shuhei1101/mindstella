@@ -8,7 +8,7 @@ args:
   - name: startedAt
     type: number
     required: true
-    description: 待っているライブラリの読み込みを始めた時刻（`performance.now()` の値）。2 つ以上のライブラリを待つ場合は、最も早い時刻を使用する側が指定する。部品を配置した時刻からは数えない
+    description: 待ち始めた時点で読み込み終えていなかったライブラリの、読み込みを始めた時刻（`performance.now()` の値）。2 つ以上のライブラリを待つ場合は、最も早い時刻を使用する側が指定し、一部が先に届いても、残りを待つ間は変えない。部品を配置した時刻からは数えない
 states:
   - name: Waiting
     description: 読み込みを始めてから 1 秒以下。アイコンも文言も出さず、1 行分の高さのみを確保する。`role="status"` の要素は、この時点から空のまま配置する
@@ -21,17 +21,17 @@ states:
     description: 読み込みを始めてから 1 秒を超えた。左に回るアイコン、右に「本文を読み込んでいます」を、補足の文字の色で 1 行に並べる
     args:
       - name: startedAt
-        value: ストーリーを描いた時刻の 1 秒前
+        value: ストーリーを描いた時刻の 2 秒前
   - name: Slow
     description: 読み込みを始めてから 10 秒以上。アイコンの位置と高さを変えずに、文言を「本文の読み込みに時間がかかっています」に替える
     args:
       - name: startedAt
-        value: ストーリーを描いた時刻の 10 秒前
+        value: ストーリーを描いた時刻の 11 秒前
   - name: Dark
     description: Loading のダークの配色。アイコンと文言を、ダークの補足の文字の色にする
     args:
       - name: startedAt
-        value: ストーリーを描いた時刻の 1 秒前
+        value: ストーリーを描いた時刻の 2 秒前
 accessibility:
   label_display:
     - icon_and_text
