@@ -562,3 +562,5 @@ items:
     summary: 単体テストで条件を満たすまで待つ時間の上限
   - page: MOD-965-1.ts.yaml
     summary: 親の画面の受け手を実行しないブラウザーで、HTML の本文の枠のリンクと選択を扱う処理
+  - page: MOD-965-2.ts.yaml
+    summary: 単体テストで使用する、mdmark の部品のカスタム要素の差し替え

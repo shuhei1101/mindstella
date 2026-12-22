@@ -112,6 +112,12 @@ functions:
         condition: 参照を始めた後に枠を文書から除外し、2 回描画した後に `requestAnimationFrame` の呼び出しを数える
         mock: なし（呼び出しは `vi.spyOn` で数える）
         expected: 除外した後の 1 回目の描画から、参照の `requestAnimationFrame` が増えない
+      - name: test_watch_frame_when_overlay
+        case: 正常
+        summary: 重ねた要素は、元のリンクの位置と読み上げの名前を持つ
+        condition: '`parametrize`: 位置 (10, 5)・大きさ 50×20 の図形を持つ SVG の `a` / 同じ範囲の `area`'
+        mock: なし（実ブラウザー）
+        expected: どちらも、重ねた `summary` の矩形が (10, 5)・50×20 で、`role` が `link`、`aria-label` がリンクの文言
 constants:
   - name: POLLED_FRAME_SANDBOX
     title: 受け手が動かないブラウザーの sandbox

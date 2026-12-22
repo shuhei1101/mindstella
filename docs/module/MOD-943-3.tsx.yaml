@@ -115,3 +115,12 @@ notes:
 
     `Modal.Root` には `returnFocus={false}` を指定する。Mantine の `returnFocus` は、`opened` が偽から真へ変わった時の要素を覚えるため、開いた状態で描き始めるモーダルでは働かず、閉じる間に描き直したボタンへも戻せない（規約『部品・表・フォーカスのキー操作』の `mantine-02` の例外）
 visibility: internal
+function_types:
+  - name: ReturnFocusTo
+    title: フォーカスを移す候補の取得
+    container: frontend/src/shared/components/modal-frame.tsx
+    usecase: 共通
+    summary: 閉じた後にフォーカスを移す候補を、優先する順に返却する関数
+    returns:
+      type: readonly (HTMLElement | null)[]
+      description: 候補の並び。画面に無い候補は `null`
