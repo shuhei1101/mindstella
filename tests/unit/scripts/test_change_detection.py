@@ -223,7 +223,7 @@ def test_start_when_open_decisions(
     root = make_workspace(make_item("D-1"))
     arrange(monkeypatch)
     started: list[str] = []
-    monkeypatch.setattr(_IdleThread, "start", lambda self: started.append("start"))
+    monkeypatch.setattr(_IdleThread, "start", ignoring_args(lambda: started.append("start")))
     # 実行
     _started(root, tmp_path / "state", monkeypatch)
     # 検証
