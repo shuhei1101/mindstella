@@ -58,7 +58,7 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _latest_tag() -> Version | None:
-    """`v{メジャー}.{マイナー}.{パッチ}` のタグのうち、バージョンが最も新規のものを返却する。タグが無ければ None。"""
+    """`v{メジャー}.{マイナー}.{パッチ}` のタグのうち、バージョンが最も新しいものを返却する。タグが無ければ None。"""
     tags: list[Version] = []
     for name in _git("tag", "--list", "v*").stdout.split():
         # バージョンの構造でないタグは、バージョンの順に並べないので飛ばす
@@ -149,7 +149,7 @@ def _unlisted_schemas(changed: list[str]) -> list[str]:
 
 
 def test_schema_changes_have_migration() -> None:
-    """最新のタグからスキーマが任意のキーの追加より大きく変わったら、手順の要らない変更の一覧に今の中身で載るか、タグより新規にプラグインの版以下の手順がある（正常系）。"""
+    """最新のタグからスキーマが任意のキーの追加より大きく変わったら、手順の要らない変更の一覧に今の中身で載るか、タグより新しく、プラグインのバージョン以下の手順がある（正常系）。"""
     # 準備
     latest = _latest_tag()
     if latest is None:

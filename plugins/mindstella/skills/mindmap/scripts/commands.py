@@ -311,7 +311,7 @@ def _edit_option_once(
 def run_user_choices(root: Path) -> dict[str, object]:
     """利用者がプレビューで案を選んで送信した検討事項を、送信した日時の古い順に返却する（何も書き込まない）。"""
     workspace = load_workspace(root)
-    # decisions.yaml がスキーマか案と状態の決定しに合わなければ返却しない
+    # decisions.yaml がスキーマか案と状態の決まりに合わなければ返却しない
     problems = [
         problem for problem in validate_workspace(workspace) if problem.file == KINDS["decisions"].file
     ]

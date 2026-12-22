@@ -30,6 +30,8 @@ components:
         type: string | undefined
         required: true
         description: 項目の状態
+    refs:
+      - MOD-988-2#functions[statusMarkMarkup]
 notes:
   単体テスト: 絵を返すだけで分岐を持たないため置かない。使う側（トップバー・概要の画面）の単体テストとストーリーで描かれることを確かめる
   ローカルルールのアイコン: '名前 `rule` に lucide-react の `BookOpen` を割り当てる'

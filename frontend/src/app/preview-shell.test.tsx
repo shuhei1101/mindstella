@@ -482,7 +482,7 @@ describe("PreviewShell", () => {
     close();
   });
 
-  // 再読み込みしで入力欄を作り直さない（正常系）
+  // 再読み込みで入力欄を作り直さない（正常系）
   test("preview_shell_when_records_changed", async () => {
     // 準備
     const view = renderRoute("/?tab=tasks&id=T-1");

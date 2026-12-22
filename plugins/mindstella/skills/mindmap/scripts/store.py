@@ -426,7 +426,7 @@ def _cached_file_problems(workspace: Workspace, file_name: str, *, reuse: bool) 
 
 
 def _file_problems(file_name: str, value: object) -> list[Problem]:
-    """1 つのファイルの値を、スキーマと、タグの重なりと、検討事項の案と状態の決定と突き合わせる。"""
+    """1 つのファイルの値を、スキーマと、タグの重なりと、検討事項の案と状態の決まりと突き合わせる。"""
     schema_by_file = {SETTINGS_FILE: SETTINGS_SCHEMA}
     schema_by_file.update({spec.file: spec.schema for spec in KINDS.values()})
     # キーのパスの順に並べるための (パスの順, 問題)
@@ -467,7 +467,7 @@ def _file_problems(file_name: str, value: object) -> list[Problem]:
     if file_name == KINDS["docs"].file:
         for index, problem in _duplicate_external_hits(value):
             entries.append((_path_order(["items", index, "external"]), problem))
-    # 検討事項の案と状態の決定は、スキーマでは見られないのでここで追加する
+    # 検討事項の案と状態の決まりは、スキーマでは見られないのでここで追加する
     if file_name == KINDS["decisions"].file:
         for index, name, problem in _decision_rule_hits(value):
             entries.append((_path_order(["items", index, name]), problem))
@@ -524,12 +524,12 @@ def _duplicate_external_hits(value: object) -> list[tuple[int, Problem]]:
 
 
 def check_decision_rules(decisions: object) -> list[Problem]:
-    """検討事項の並びを案と状態の決定と突き合わせ、合わない決定しごとに問題にする。"""
+    """検討事項の並びを案と状態の決まりと突き合わせ、合わない決まりごとに問題にする。"""
     return [problem for _, _, problem in _decision_rule_hits(decisions)]
 
 
 def _decision_rule_hits(decisions: object) -> list[tuple[int, str, Problem]]:
-    """案と状態の決定しに合わない問題を、項目の位置・問題のキー（`options` か `status`）つきで返却する。"""
+    """案と状態の決まりに合わない問題を、項目の位置・問題のキー（`options` か `status`）つきで返却する。"""
     # 一番上が辞書で `items` が配列のときだけ確認する（構造の誤りはスキーマの検証が取得する）
     items = decisions.get("items") if is_dict(decisions) else None
     if not is_list(items):
@@ -606,7 +606,7 @@ def _user_choice_problems(
     status: str,
     options: list[object],
 ) -> list[Problem]:
-    """利用者の選択が案と状態の決定しに合わない問題を返却する（持たなければ空）。"""
+    """利用者の選択が案と状態の決まりに合わない問題を返却する（持たなければ空）。"""
     user_choice = item.get("user_choice")
     # 利用者の選択を持たないか、構造がスキーマに合わない（スキーマの検証が取得する）
     if not is_dict(user_choice) or not isinstance(user_choice.get("key"), str):
@@ -634,7 +634,7 @@ def _user_choice_problems(
 
 
 def _decision_problem(item_id: str | None, key: str, detail: str) -> Problem:
-    """案と状態の決定しに合わない問題 1 件を作る。"""
+    """案と状態の決まりに合わない問題 1 件を作る。"""
     return Problem(
         kind="decision_state", file=KINDS["decisions"].file, id=item_id, key=key, detail=detail
     )
@@ -977,7 +977,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
         _remove_files(temps)
         raise
 
-    # 順に置き換え、失敗したら置き換えたファイルを記録しに戻す（前に無ければ削除する）
+    # 順に置き換え、失敗したら置き換えたファイルを元の内容に戻す（前に無ければ削除する）
     replaced: list[Path] = []
     for (path, _), temp in zip(targets, temps, strict=True):
         try:
@@ -989,7 +989,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
             raise write_failed(path, error) from error
         replaced.append(path)
 
-    # 最後に削除する本文を削除する: 失敗したら、置き換えたファイルと削除した本文を記録しに戻す
+    # 最後に削除する本文を削除する: 失敗したら、置き換えたファイルと削除した本文を元の内容に戻す
     removed_done: list[Path] = []
     for path in removed_paths:
         # 削除する本文が無い: 飛ばす

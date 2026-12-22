@@ -35,7 +35,7 @@ def test_undo_row(page: Page, write_edit_preview: WriteReviewPreview, make_item:
 
 
 def test_blocked_list_moves_focus(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """書き込めない編集の通知しへフォーカスを移し、一覧から行の取り消すボタンへ移る（異常系）。"""
+    """書き込めない編集の通知へフォーカスを移し、一覧から行の取り消すボタンへ移る（異常系）。"""
     _open(page, write_edit_preview, make_item, make_edit)
     panel = page.get_by_role("complementary", name="保存待ちの編集")
     edit_id = panel.locator("li[id^='pe-row-']").first.get_attribute("id")

@@ -1,4 +1,4 @@
-"""claude_input.py（まとめて送信した後の Claude Code への入力：送信先・tmux への貼り付け・会話の記録での確認し）の単体テスト。"""
+"""claude_input.py（まとめて送信した後の Claude Code への入力：送信先・tmux への貼り付け・会話の記録での確認）の単体テスト。"""
 
 from __future__ import annotations
 

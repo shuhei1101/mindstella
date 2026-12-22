@@ -1,4 +1,4 @@
-"""settings_update.py（設定の更新の引数の確認し・設定の置き換え・書き込み）の単体テスト。"""
+"""settings_update.py（設定の更新の引数の確認・設定の置き換え・書き込み）の単体テスト。"""
 
 from __future__ import annotations
 

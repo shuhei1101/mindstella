@@ -77,6 +77,8 @@ functions:
         mock: なし
         expected: 追加した行の D-1 がリンクで用語にマーカーが付き、削除した行の D-2 はリンクにならない
     container: frontend/src/shared/core/body-links.ts
+    refs:
+      - MOD-988-3#
   - name: renderMarkdown
     title: 本文を描く
     kind: 関数

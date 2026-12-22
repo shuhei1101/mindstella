@@ -9,6 +9,7 @@ components:
     summary: 部品設計『スレッドの書き込み.tsx』の props・イベント・状態を持つ
     refs:
       - CMP-489-12#
+      - MOD-988-3#
     unit_tests:
       - name: test_thread_post
         case: 正常

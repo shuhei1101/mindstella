@@ -330,8 +330,9 @@ files:
   description: 状態ごとのマーカーの SVG の中身と、React の外で組む本文のツールチップに置く SVG の要素を返す関数。状態のマーカーの形状を変えるときに読む。
   tags:
   - tool:react
+  - topic:状態
   related:
-  - to: MOD-489-170
+  - to: MOD-988-2
     type: implements
 - path: src/shared/stores/connection-store.test.ts
   name: 接続の状態のストアの単体テスト
@@ -2255,6 +2256,11 @@ files:
   description: 本文のスレッドの ID と書き込みの ID を記録にあるスレッドと書き込みに結び、本文と書き込みのリンクを付けるときに参照する。
   tags:
   - tool:react
+  - topic:スレッド
+  - topic:ID
+  related:
+  - to: MOD-988-3
+    type: implements
 - path: src/shared/hooks/use-preset-save.ts
   name: プリセットの保存のフック
   description: 画面から今のタグの条件の式をプリセットとして保存し、失敗の理由を返す。画面からのプリセットの保存を変更するときに読む。
@@ -3860,6 +3866,10 @@ files:
   description: 本文と書き込みのスレッドの ID のリンクに渡す、スレッドの引き方と開き方。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:スレッド
+  related:
+  - to: MOD-988-4
+    type: implements
 - path: src/shared/hooks/use-voice-input.test.ts
   name: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの単体テスト
   description: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -5338,6 +5348,9 @@ files:
   - tool:mdmark
   - topic:コメント
   - topic:箇所
+  related:
+  - to: MOD-988-1
+    type: implements
 - path: src/shared/api/generated/model/externalDocCommitCheckReply.ts
   name: API の生成した型 externalDocCommitCheckReply
   description: orval が OpenAPI の定義から生成した `externalDocCommitCheckReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
@@ -5350,6 +5363,52 @@ files:
   tags:
   - tool:orval
   - topic:api
+- path: src/features/detail/detail-panel/components/comment-scope.test.tsx
+  name: 選んだ箇所にコメントする範囲の単体テスト
+  description: 指定した箇所のコメントとスレッドのみを部品へ指定することと、描画のライブラリを読み込み終えるまで包まないことを確認し、テストの期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:コメント
+  - topic:箇所
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/comment-scope.tsx
+    type: tests
+- path: src/shared/core/status-marks.test.ts
+  name: 状態のマーカーの形状の単体テスト
+  description: 状態ごとの形状の有無と、React の外で組む SVG の要素を確認し、テストの期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:状態
+  related:
+  - to: frontend/src/shared/core/status-marks.ts
+    type: tests
+- path: src/shared/core/thread-ids.test.ts
+  name: スレッドの ID の解決の単体テスト
+  description: スレッドと書き込みの ID を記録に結ぶことと、書き込みへの移動を確認し、テストの期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:スレッド
+  - topic:ID
+  related:
+  - to: frontend/src/shared/core/thread-ids.ts
+    type: tests
+- path: src/shared/hooks/use-thread-links.test.ts
+  name: スレッドの引き方と開き方の単体テスト
+  description: 読み込んだスレッドの検索と、リンクからスレッド・書き込みを開く動作を確認し、テストの期待値や準備を修正する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:スレッド
+  related:
+  - to: frontend/src/shared/hooks/use-thread-links.ts
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

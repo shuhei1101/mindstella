@@ -279,6 +279,8 @@ functions:
         condition: '`schemas/tasks.schema.json` の `task_type` の enum'
         mock: なし
         expected: '`TASK_TYPES` と同じ並び'
+    refs:
+      - MOD-988-2#
   - name: kindOfId
     title: ID の種類
     kind: 関数

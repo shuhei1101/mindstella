@@ -10,9 +10,6 @@ mismatches:
   - file: frontend/src/features/comments/shared/use-comment-data.ts
     name: CommentData
     kind: missing_in_doc
-  - file: frontend/src/features/detail/detail-panel/components/comment-scope.tsx
-    name: CommentScope
-    kind: missing_in_doc
   - file: frontend/src/features/detail/detail-panel/components/detail-editor.tsx
     name: EditChange
     kind: missing_in_doc
@@ -583,12 +580,6 @@ mismatches:
   - file: frontend/src/shared/core/shortcuts.ts
     name: ShortcutId
     kind: missing_in_doc
-  - file: frontend/src/shared/core/status-marks.ts
-    name: statusMarkElement
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/status-marks.ts
-    name: statusMarkMarkup
-    kind: missing_in_doc
   - file: frontend/src/shared/core/term-tips.ts
     name: TermTipEntry
     kind: missing_in_doc
@@ -603,27 +594,6 @@ mismatches:
     kind: missing_in_doc
   - file: frontend/src/shared/core/term-tips.ts
     name: termTip
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/thread-ids.ts
-    name: LookupThread
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/thread-ids.ts
-    name: OpenThread
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/thread-ids.ts
-    name: requestPost
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/thread-ids.ts
-    name: resolveThreadId
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/thread-ids.ts
-    name: revealPost
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/thread-ids.ts
-    name: takeRequestedPost
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/thread-ids.ts
-    name: threadLookupOf
     kind: missing_in_doc
   - file: frontend/src/shared/core/voice.ts
     name: Recording
@@ -654,9 +624,6 @@ mismatches:
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/use-preview-search.ts
     name: VoiceTarget
-    kind: missing_in_doc
-  - file: frontend/src/shared/hooks/use-thread-links.ts
-    name: useThreadLinks
     kind: missing_in_doc
   - file: frontend/src/shared/hooks/use-voice-input.ts
     name: VoiceStatus

@@ -1010,7 +1010,7 @@ def test_record_event_when_stop(
     # 準備
     _write_session(ctx, responding=not responding)
     called: list[str] = []
-    # 応答の終わりに呼んでいた旧の通知も、呼ばれたら記録する
+    # 応答の終わりに呼んでいた以前の通知も、呼ばれたら記録する
     for name in ("notify_work_done", "notify_stopped", "notify_if_written"):
         monkeypatch.setattr(
             notify, name, ignoring_args(lambda _name=name: called.append(_name)), raising=False
@@ -1455,7 +1455,7 @@ def test_record_event_when_rate_limit(
     ctx: SessionsContext,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """stop_failure の rate_limit で再起動しを始める（正常系）。"""
+    """stop_failure の rate_limit で再起動を始める（正常系）。"""
     # 準備
     _write_session(ctx)
     reasons: list[str] = []
@@ -1474,7 +1474,7 @@ def test_record_event_when_rate_limit(
 def test_record_event_when_restarting(
     ctx: SessionsContext, stopped_notices: list[tuple[str, str]]
 ) -> None:
-    """再起動しの途中の session_end は状態を変えず通知しない（正常系）。"""
+    """再起動の途中の session_end は状態を変えず通知しない（正常系）。"""
     # 準備
     _write_session(ctx, status="restarting", responding=True)
     # 実行
@@ -1512,7 +1512,7 @@ class RestartTmux(FakeTmux):
 def restart_ctx(
     ctx: SessionsContext, log: list[tuple[object, ...]], monkeypatch: pytest.MonkeyPatch
 ) -> SessionsContext:
-    """再起動しの tmux の偽を持ち、別のスレッドを同じスレッドで走らせる ctx。"""
+    """再起動の tmux の偽を持ち、別のスレッドを同じスレッドで走らせる ctx。"""
     ctx.tmux = RestartTmux(log)
     ctx.proc = FakeProc(ctx.tmux)
     monkeypatch.setattr(sessions, "_start_thread", _run_now)
@@ -1583,7 +1583,7 @@ def test_restart_session(
     ],
 )
 def test_restart_session_when_rejected(case: str, stage: str, restart_ctx: SessionsContext) -> None:
-    """クローズ済み・停止の途中・再起動しの途中は 409（異常系）。"""
+    """クローズ済み・停止の途中・再起動の途中は 409（異常系）。"""
     # 準備
     ctx = restart_ctx
     _write_session(ctx, status="running" if case == "closed" else case)
