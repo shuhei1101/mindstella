@@ -4,6 +4,7 @@ import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBo
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { setMdmarkSettings } from "@/shared/adapters/libraries";
 import { renderedMdmark } from "@/testing/mdmark-render";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 // mdmark の代わりに、決定した HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
 const CODE_BLOCK_HTML = [
@@ -487,7 +488,7 @@ describe("watchEmbedFailures", () => {
     video?.dispatchEvent(new Event("error"));
     image?.dispatchEvent(new Event("error"));
     image?.dispatchEvent(new Event("error"));
-    await vi.waitFor(() => expect(root.querySelectorAll(".embed-warning")).toHaveLength(2));
+    await vi.waitFor(() => expect(root.querySelectorAll(".embed-warning")).toHaveLength(2), WAIT_TIMEOUT_MS);
     // 検証
     expect(video?.nextElementSibling?.textContent).toBe("ファイルが見つかりません。本文のパス: files/a.mp4");
     expect(image?.nextElementSibling?.textContent).toBe("このファイルはブラウザで再生・表示できない形式です。本文のパス: files/b.png");
@@ -510,7 +511,7 @@ describe("watchEmbedFailures", () => {
     // 実行
     video?.dispatchEvent(new Event("error"));
     video?.dispatchEvent(new Event("error"));
-    await vi.waitFor(() => expect(root.querySelectorAll(".embed-warning")).toHaveLength(1));
+    await vi.waitFor(() => expect(root.querySelectorAll(".embed-warning")).toHaveLength(1), WAIT_TIMEOUT_MS);
     // 検証
     expect(button?.nextElementSibling?.textContent).toBe("ファイルが見つかりません。本文のパス: files/a.mp4");
     vi.unstubAllGlobals();

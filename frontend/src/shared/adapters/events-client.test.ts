@@ -14,6 +14,7 @@ import { fakePersistHandle } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 import { http, HttpResponse } from "msw";
 
 // 録音を端末に残すモジュール（端末に残せる状態にする）
@@ -186,7 +187,7 @@ describe("connectEvents", () => {
     FakeEventSource.last?.emit("changed");
     const onChanged = recordsInvalidations(invalidate);
     // 検証
-    await vi.waitFor(() => expect(readVoiceState().notice?.kind).toBe("discarded"));
+    await vi.waitFor(() => expect(readVoiceState().notice?.kind).toBe("discarded"), WAIT_TIMEOUT_MS);
     close();
     expect(onChanged).toBe(0);
     expect(readVoiceState().session).toBeNull();

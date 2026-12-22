@@ -1,0 +1,18 @@
+id: MOD-963-1
+title: プレビュー / testing-wait-timeout
+lead: 単体テストで条件を満たすまで待つ時間の上限。
+visibility: internal
+constants:
+  - name: WAIT_TIMEOUT_MS
+    title: 待ちの上限
+    container: frontend/src/testing/wait-timeout.ts
+    usecase: 共通
+    summary: Testing Library の `waitFor`・`findBy` と、`vi.waitFor` の待ちの上限（ミリ秒）
+    value: '50_000'
+    reason: 端末の負荷が高い間に実測した最も長い待ち 4.7 秒の 10 倍（規約『資源値の決め方』）。テストの上限（`vitest.config.ts` の `testTimeout`）より短くする
+notes:
+  使用方法: '`frontend/src/testing/setup-tests.ts` で Testing Library の `asyncUtilTimeout` に指定する。`vi.waitFor` は既定の上限を設定で変更できないため、呼ぶテストで第 2 引数に指定する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `WAIT_TIMEOUT_MS` | `WAIT_TIMEOUT`・`TIMEOUT_MS`・`asyncUtilTimeout`・待ちの上限 | 無し（該当した設計書とコードは、画面の処理とサーバーの待ちのみ） | 別に新規作成する。単体テストの待ちの上限を持つ既存が無いため |

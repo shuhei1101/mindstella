@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { SendForm, VoiceWave, type VoicePhase } from "@/shared/components/send-form";
 import { drawWave } from "@/shared/core/voice";
 import { createRecordingContext } from "@/testing/fake-canvas";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 // 「レビューに追加」の後のフォーカスの移動先（テストごとに書き換える）
 const focusTarget = vi.hoisted((): { current: "input" | "submit" } => ({ current: "input" }));
@@ -120,7 +121,7 @@ describe("SendForm", () => {
     // 検証
     expect(onVoiceCancel).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "録音を取り消す" })).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "録音を取り消す" })).toHaveFocus(), WAIT_TIMEOUT_MS);
     // 実行: 確認のモーダルで「録音を取り消す」
     await userEvent.click(screen.getByRole("button", { name: "録音を取り消す" }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "録音を取り消す" }));

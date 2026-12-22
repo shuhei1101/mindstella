@@ -558,3 +558,5 @@ items:
     summary: 中身を持つモーダルが共有する、幕・面・見出し
   - page: MOD-949-1.ts.yaml
     summary: 単体テストで、mdmark の配布物の `render` を使用して本文を描く差し替え
+  - page: MOD-963-1.ts.yaml
+    summary: 単体テストで条件を満たすまで待つ時間の上限
