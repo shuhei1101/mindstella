@@ -1664,17 +1664,17 @@ def _resume_id_conflicts(
 
 
 @pytest.mark.parametrize(
-    ("prepare", "status", "stage"),
+    ("prepare", "status", "stage", "message"),
     [
-        pytest.param(_resume_not_in_ids, 404, "workspace", id="not_in_ids"),
-        pytest.param(_resume_no_source_row, 404, "workspace", id="no_source_row"),
-        pytest.param(_resume_no_folder, 404, "workspace", id="no_folder"),
-        pytest.param(_resume_id_mismatch, 404, "workspace", id="id_mismatch"),
-        pytest.param(_resume_broken_config, 422, "settings", id="broken_config"),
-        pytest.param(_resume_config_invalid, 422, "settings", id="config_invalid"),
-        pytest.param(_resume_settings_unreadable, 500, "source", id="settings_unreadable"),
-        pytest.param(_resume_migration_failed, 409, "migration", id="migration_failed"),
-        pytest.param(_resume_id_conflicts, 409, "duplicate", id="id_conflicts"),
+        pytest.param(_resume_not_in_ids, 404, "workspace", "ID の一覧にありません", id="not_in_ids"),
+        pytest.param(_resume_no_source_row, 404, "workspace", "配信元の行がありません", id="no_source_row"),
+        pytest.param(_resume_no_folder, 404, "workspace", "フォルダか記録が無い", id="no_folder"),
+        pytest.param(_resume_id_mismatch, 404, "workspace", "記録の ID が一致しません", id="id_mismatch"),
+        pytest.param(_resume_broken_config, 422, "settings", "記録の設定が読めません", id="broken_config"),
+        pytest.param(_resume_config_invalid, 422, "settings", "display.visible_kinds", id="config_invalid"),
+        pytest.param(_resume_settings_unreadable, 500, "source", "端末の設定のファイルを読めません", id="settings_unreadable"),
+        pytest.param(_resume_migration_failed, 409, "migration", "記録の移し替えに失敗しています", id="migration_failed"),
+        pytest.param(_resume_id_conflicts, 409, "duplicate", "別のフォルダと重なります", id="id_conflicts"),
     ],
 )
 def test_resume_when_error(
@@ -1684,6 +1684,7 @@ def test_resume_when_error(
     prepare: ResumeCase,
     status: int,
     stage: str,
+    message: str,
 ) -> None:
     """再開できない理由ごとの ApiError を送出する（異常系）。"""
     # 準備
@@ -1691,7 +1692,7 @@ def test_resume_when_error(
     workspace_id = workspace_id_of(folder)
     ctx, previews = prepare(tmp_path, folder)
     # 実行・検証
-    with pytest.raises(ApiError) as raised:
+    with pytest.raises(ApiError, match=message) as raised:
         startup._resume(ctx, workspace_id)  # pyright: ignore[reportPrivateUsage]
     assert (raised.value.status, raised.value.stage) == (status, stage)
     assert previews.url_of(folder) is None
@@ -1815,7 +1816,7 @@ def test_restore_preview_when_unknown(
     # 準備
     ctx = FakeContext(state_root=tmp_path, previews=registration_previews)
     # 実行・検証
-    with pytest.raises(ApiError) as raised:
+    with pytest.raises(ApiError, match="ワークスペースがありません") as raised:
         startup.restore_preview(ctx, WORKSPACE_A)
     assert (raised.value.status, raised.value.stage) == (404, "workspace")
     assert registration_previews.called == []

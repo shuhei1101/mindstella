@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import preview_hooks
@@ -265,6 +267,10 @@ def _start_and_wait(hooks: preview_hooks.PreviewHooks) -> None:
     hooks.run_start(WORKSPACE_A, _hook_target()).join(timeout=HTTP_TIMEOUT_SEC)
 
 
+def _start_nothing(_hooks_without_start: preview_hooks.PreviewHooks) -> None:
+    """起動時のフックが無いので、何も呼ばない。"""
+
+
 def _ensure(hooks: preview_hooks.PreviewHooks) -> str | tuple[int, str, str]:
     """登録を確認し、登録の状態か、送出した ApiError のステータス・段階・理由を返却する。"""
     try:
@@ -366,21 +372,49 @@ def test_run_start_when_failed_before(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(
-    ("start", "expected"),
-    [pytest.param(("start",), "registered", id="succeeded"), pytest.param((), "unchecked", id="no_hook")],
+    ("start", "begin", "expected", "called"),
+    [
+        pytest.param(("start",), _start_and_wait, "registered", ["start"], id="succeeded"),
+        pytest.param((), _start_nothing, "unchecked", [], id="no_hook"),
+    ],
 )
 def test_wait_start(
-    monkeypatch: pytest.MonkeyPatch, start: tuple[str, ...], expected: str
+    monkeypatch: pytest.MonkeyPatch,
+    start: tuple[str, ...],
+    begin: Callable[[preview_hooks.PreviewHooks], None],
+    expected: str,
+    called: list[str],
 ) -> None:
     """配り始めたときのフックの結果を返却する（正常系）。"""
     # 準備
-    _install(monkeypatch, start=[0], check=[0])
-    _start_and_wait(_hooks())
+    fake = _install(monkeypatch, start=[0], check=[0])
     hooks = _hooks(start)
+    begin(hooks)
     # 実行
     result = hooks.wait_start(WORKSPACE_A)
     # 検証
     assert result == expected
+    assert fake.names() == called
+
+
+def test_wait_start_when_running(tmp_path: Path) -> None:
+    """フックが動いている間は戻らず、終わった後に結果を返却する（正常系）。"""
+    # 準備
+    signal = tmp_path / "signal"
+    hooks = _hooks(start=_signal_hook(signal))
+    hooks.acquire(WORKSPACE_A)
+    hooks.run_start(WORKSPACE_A, _hook_target())
+    results: list[str] = []
+    waiting = threading.Thread(target=lambda: results.append(hooks.wait_start(WORKSPACE_A)))
+    # 実行
+    waiting.start()
+    waiting.join(timeout=0.3)
+    results_while_running = list(results)
+    signal.touch()
+    waiting.join(timeout=HTTP_TIMEOUT_SEC)
+    # 検証
+    assert results_while_running == []
+    assert results == ["registered"]
 
 
 def test_wait_start_when_failed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -516,6 +550,24 @@ def _run_start_until_timeout(
     return hooks, signal, checked
 
 
+def _record_processes(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[bytes]]:
+    """run_hook が起動した子プロセスを、起動した順に記録する入れ物を返却する。"""
+    processes: list[subprocess.Popen[bytes]] = []
+    original = preview_hooks.run_hook
+
+    def _run_hook(
+        command: tuple[str, ...], port: int, name: str, path: str
+    ) -> subprocess.Popen[bytes] | None:
+        """本物のフックを起動し、子プロセスを記録する。"""
+        process = original(command, port, name, path)
+        assert process is not None
+        processes.append(process)
+        return process
+
+    monkeypatch.setattr(preview_hooks, "run_hook", _run_hook)
+    return processes
+
+
 def _ensure_until_present(hooks: preview_hooks.PreviewHooks) -> str | tuple[int, str, str]:
     """起動時のフックのプロセスが終わるまで、登録の確認を繰り返す。"""
     deadline = time.monotonic() + HTTP_TIMEOUT_SEC
@@ -551,16 +603,19 @@ def test_ensure_registered_when_hold_expires(
     """保持の上限を過ぎたら、フックが動いていても確認を再開する（正常系）。"""
     # 準備
     _record_reports(monkeypatch)
+    processes = _record_processes(monkeypatch)
     hooks, signal, checked = _run_start_until_timeout(monkeypatch, tmp_path)
     monkeypatch.setattr(preview_hooks, "START_HOOK_HOLD_SEC", 0.0)
     # 実行
     result = _ensure(hooks)
-    running = signal.exists() is False
+    start_code = processes[0].poll()
     signal.touch()
-    # 検証
+    ended_code = processes[0].wait(timeout=HTTP_TIMEOUT_SEC)
+    # 検証（起動時のフックは止められず、合図の後に自分で終わる）
     assert result == "present"
     assert checked.exists() is True
-    assert running is True
+    assert start_code is None
+    assert ended_code == 0
 
 
 @pytest.mark.parametrize(
@@ -583,7 +638,7 @@ def test_ensure_registered_when_not_served(
         return _hook_target() if next(answers) else None
 
     # 実行・検証
-    with pytest.raises(ApiError) as raised:
+    with pytest.raises(ApiError, match="ワークスペースを配っていません") as raised:
         _hooks().ensure_registered(WORKSPACE_A, _target_of)
     assert (raised.value.status, raised.value.stage) == (404, "workspace")
     assert fake.names() == called

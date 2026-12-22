@@ -218,7 +218,7 @@ def test_patch_source_when_log_failures_disabled(
     )
     caplog.set_level("INFO")
     # 実行・検証
-    with pytest.raises(ProjectIndexError) as caught:
+    with pytest.raises(ProjectIndexError, match="を返しました（PATCH ") as caught:
         project_index.patch_source(server.port, "w", {"outside_read": False}, log_failures=False)
     assert caught.value.status == status
     assert caplog.records == []
@@ -438,7 +438,7 @@ def test_reload_sources_when_log_failures_disabled(
     )
     caplog.set_level("INFO")
     # 実行・検証
-    with pytest.raises(ProjectIndexError) as caught:
+    with pytest.raises(ProjectIndexError, match="を返しました（PUT ") as caught:
         project_index.reload_sources(server.port, log_failures=False)
     assert caught.value.status == status
     assert caplog.records == []

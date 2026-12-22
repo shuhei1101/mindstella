@@ -362,7 +362,7 @@ def test_start_when_hook_lock_held(
 
     def _start() -> None:
         """鍵を取れない start のエラーを記録する。"""
-        with pytest.raises(errors.ApiError) as raised:
+        with pytest.raises(errors.ApiError, match="前のフックが終わっていません") as raised:
             registry.start(root)
         failures.append(raised.value)
 
