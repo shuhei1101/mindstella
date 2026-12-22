@@ -14,7 +14,7 @@ from store import write_failed
 from versions import Version
 
 # git のコピーのコミットのメッセージ（`{version}` は移し替える先のバージョン）
-BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前の写し"
+BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前のコピー"
 
 # 複製のコピーの範囲（移し替えの手順が書き換える直下の名前。.mindstella・docs と、v0.6.0 の手順が改名・移動・削除する直下のファイル・フォルダ）
 # 直下の files/ を書き換える手順を追加する場合は、ここに files を加える
