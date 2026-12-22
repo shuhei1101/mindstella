@@ -5399,3 +5399,9 @@ files:
   tags:
   - topic:pr
   - pr:963
+- path: 974/README.md
+  name: 'PR #974 目次と概要'
+  description: 'PR #974「次の Sprint の 4 件の束（並列の全件実行で時間切れになる結合テスト 2 件・mermaid の読み込み後の本文の再描画・返信したスレッドのクローズのシナリオ・外部 API の設計書のリンク切れ）」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:974
