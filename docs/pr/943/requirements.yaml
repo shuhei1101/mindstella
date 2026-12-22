@@ -70,19 +70,28 @@ scope_out:
   - item: 確認ダイアログを外側のクリックで閉じる変更
     reason: 規約『表示の安定』の閉じ方の表から外れているが、今回の要望は動作を変えない共通化で、閉じ方の変更を含まない
     plan: '#947'
+  - item: ルール索引のエントリのページで、** を 2 つ含む glob が太字として表示される不具合
+    reason: dev-docs の Markdown への変換の不具合で、このリポジトリの設定では解消できない。shuhei1101/dev-docs#478 で起票した
+    plan: none
 docs:
   - page: project-index.yaml
     new: false
     change: ルール索引を配信する行 rule_index とエントリの検査 rule_index_entry を追加し、direct_commit.kinds に rule_index を追加し、nav の規約のタブにルール索引を並べる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:47:46.104490+00:00'
   - page: docs/rules.yaml
     new: false
     change: エントリの無い索引を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:47:46.104490+00:00'
   - page: files.yml
     new: false
     change: docs/rules.yaml の行を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:47:46.104490+00:00'
   - page: frontend/files.yml
     new: false
     change: 追加・削除した部品とスタイルの行を修正する
@@ -97,3 +106,9 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T06:32:12.404354+00:00'
+  - page: rules.yaml
+    new: false
+    change: 開発ドキュメントのサイドバーで区別できるように、7 エントリへ name を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:50:46.090915+00:00'

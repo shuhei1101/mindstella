@@ -82,8 +82,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T07:20:58.588080+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: project-index.yaml・files.yml・docs/rules.yaml（削除）・frontend/files.yml・tests/files.yml・docs/pr/files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T07:47:48.152133+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
