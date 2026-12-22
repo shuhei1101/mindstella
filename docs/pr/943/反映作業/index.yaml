@@ -11,7 +11,7 @@ AI Monitor の設定のルール索引の行の削除:
   切り戻し: AI Monitor の設定のルール索引の行の削除/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: ~/.config/ai-monitor/settings.yaml の mindstella の rule_indexes が /home/shuhei2441/repo/mindstella/.claude/worktrees/develop/rules.yaml の 1 行だけ
-  状態: todo
+  状態: done
 端末の設定の直コミットの許可の登録:
   説明: project-index の端末の設定（~/.config/project-index/settings.yaml）の配信元 mindstella の direct_commit.write_api_kinds に rule_index を追加し、メタデータの画面からルール索引のエントリを直コミットできるようにする。マージした変更が develop の worktree の project-index.yaml に入っていることを前提にし、端末の設定の API（PATCH /settings/sources/mindstella）で送信して配信元を再読み込みさせる。切り戻しは rule_index を除いた並びを送信する
   タグ: [端末の設定, 直コミット, ルール索引]
