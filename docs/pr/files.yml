@@ -5381,3 +5381,9 @@ files:
   tags:
   - topic:pr
   - pr:965
+- path: 966/README.md
+  name: 'PR #966 目次と概要'
+  description: 'PR #966「PoC: allow-scripts の無い枠で、WebKit のリンクと選択を扱う方法」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:966

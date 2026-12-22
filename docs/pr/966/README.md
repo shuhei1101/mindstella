@@ -1,0 +1,1 @@
+# PoC: allow-scripts の無い枠で、WebKit のリンクと選択を扱う方法
