@@ -49,7 +49,10 @@ export const handlers = [
   http.delete("*/api/comments/:id", ({ params }) => HttpResponse.json({ id: params["id"], target: null, loc: null, thread: null, body: "", created: "2026-11-04T02:21:00+00:00", count: 1 })),
   http.post("*/api/comments/send", () => HttpResponse.json({ sent: "2026-11-04T02:21:00+00:00", items: [], entered: true }, { status: 201 })),
   http.put("*/api/drafts", () => new HttpResponse(null, { status: 204 })),
-  http.patch("*/api/threads/:id", async ({ params, request }) => HttpResponse.json({ id: params["id"], status: ((await request.json()) as { status: string }).status, changed: true })),
+  http.patch("*/api/threads/:id", async ({ params, request }) => {
+    const { status } = (await request.json()) as { status: string };
+    return HttpResponse.json({ id: params["id"], status: status === "keep" ? "open" : status, kept: status === "keep", changed: true });
+  }),
   http.post("*/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
   http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),

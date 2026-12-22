@@ -22,8 +22,8 @@ export type Thread = {
   loc: Location | null;
   posts: ThreadPostData[];
   events: ThreadEvent[];
-  /** 保持の記録（保持していなければ null か、キーを持たない） */
-  keep?: ThreadKeep | null;
+  /** 有効な保持の記録（保持していなければ null） */
+  keep: ThreadKeep | null;
 };
 
 /** レビュー中の書き込み 1 件（`GET /api/comments` の `items[]`。新規スレッドの最初の書き込みか、スレッドへの返信） */

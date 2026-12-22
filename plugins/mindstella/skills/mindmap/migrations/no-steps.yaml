@@ -13,3 +13,6 @@
 - schema: settings.schema.json
   sha256: fdc8033db92a0ff588066259b06f87fa40827f64c38e227de9c10671a48c99a8
   reason: 任意のキー compact_docs（圧縮の後に注入する文書のパスの並び。無ければ文書を入れない）と mdmark.media（動画と画像の高さの上限。無ければ 40%）を追加した。今の設定はそのまま読める
+- schema: threads.schema.json
+  sha256: f8028ef520941cf0e96772e1103649652916c19a66dd1558e0643b516635eb17
+  reason: 任意のキー keep（オープンのまま残すと決めた指定）を追加した。今のスレッドはそのまま読める

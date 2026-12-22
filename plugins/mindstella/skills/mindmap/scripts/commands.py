@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence, Sized
 from contextlib import AbstractContextManager
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -23,9 +23,12 @@ from doc_completion import (
 from errors import (
     ArgumentError,
     ConcurrentWriteError,
+    HandBackRejectedError,
     ItemNotFoundError,
-    OpenTasksRemainError,
+    MindmapError,
+    OptionNotFoundError,
     SchemaMismatchError,
+    ThreadNotFoundError,
     WriteFailedError,
 )
 from external_docs import ExternalRef, check_external, external_target
@@ -56,7 +59,7 @@ from ports import PROJECT_INDEX_DEFAULT_PORT
 from presets import PRESETS_KEY, preset_counts
 from read_point import save_read_seq
 from readme import README_FILE, write_readme
-from record_types import DecisionOption, UserChoice
+from record_types import DecisionOption
 from server_context import PreviewStarter, PreviewUrlSource
 from settings_update import update_settings
 from staging import (
@@ -100,17 +103,26 @@ from store import (
     write_temp,
 )
 from threads import (
+    HEAD_CHARS,
+    StatusChange,
+    Thread,
+    ThreadReply,
     create_thread,
+    edit_threads,
     list_threads,
+    load_threads,
     publish_threads,
     reply_thread,
     set_thread_status,
+    titles_in,
+    undecided_threads,
     update_thread,
     view_thread,
 )
 from threads import (
     mark_read as mark_thread_read,
 )
+from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from versions import read_plugin_version
 
 logger = logging.getLogger(__name__)
@@ -124,6 +136,9 @@ _OPEN_TASK_STATUSES = statuses_with("tasks", "open")
 
 # `next_id` の `count` の上限
 NEXT_ID_MAX_COUNT = 50
+
+# 複数件を受けるツールが 1 回に受ける件数の上限（非機能要件の「記録の更新とスレッドの操作の時間」）
+MAX_ITEMS = 100
 
 # 検討事項の ID の頭（`edit_option` が受ける ID）
 _DECISION_PREFIX = "D-"
@@ -143,65 +158,103 @@ def run_update_settings(root: Path, settings: dict[str, object]) -> dict[str, ob
     return update_settings(root, settings)
 
 
-def run_adopt(root: Path, item_id: str, key: str, now: NowFn = now_utc) -> dict[str, object]:
-    """検討事項の採用する案を切り替えて書き込む。ほかが間に書き込んだら 1 回だけ再読み込みして当て直す。"""
+def run_adopt(root: Path, items: Sequence[AdoptItem], now: NowFn = now_utc) -> dict[str, object]:
+    """検討事項ごとに採用する案を切り替えて 1 回で書き込む。ほかが間に書き込んだら 1 回だけ再読み込みして全ての件を当て直す。"""
+    _check_count("items", items)
     try:
-        previous, previous_status, user_choice = _adopt_once(root, item_id, key, now)
+        results = _adopt_once(root, items, now)
     except ConcurrentWriteError:
-        previous, previous_status, user_choice = _adopt_once(root, item_id, key, now)
-    return {
-        "id": item_id,
-        "adopted": key,
-        "previous": previous,
-        "status": DECIDED_STATUS,
-        "previous_status": previous_status,
-        "user_choice": user_choice,
-    }
+        results = _adopt_once(root, items, now)
+    return {"items": _result_rows([item.id for item in items], results, dict)}
 
 
 def _adopt_once(
-    root: Path, item_id: str, key: str, now: NowFn
-) -> tuple[str | None, str, UserChoice | None]:
-    """読み込んで採用を切り替えて書き込み、それまで採用していた案の記号と前の状態と片付けた利用者の選択を返却する。"""
+    root: Path, items: Sequence[AdoptItem], now: NowFn
+) -> list[dict[str, object] | MindmapError]:
+    """読み込んで並びの順に採用を切り替え、切り替えた件があれば 1 回で書き込み、件ごとの結果か例外を返却する。"""
     workspace = load_workspace(root)
     timestamp = now()
     loaded = load_changes(root)
     # 外部の変更が入っていれば、先に外部の変更のまとまりにする
     record = flush_pending(loaded, "ai", timestamp)
     rows = load_item_history(root)
+    decisions = list(workspace.items["decisions"])
+    results: list[dict[str, object] | MindmapError] = []
+    for item in items:
+        try:
+            index = _decision_index(workspace, item.id)
+            before = decisions[index]
+            decision = as_item(before, "decisions")
+            switched, previous = switch_adopted(decision, item.key)
+        except (ItemNotFoundError, OptionNotFoundError) as error:
+            # 検討事項か案が無い: この件だけをエラーにし、並び・履歴・まとまりを変えない
+            results.append(error)
+            continue
+        row: ItemHistory = {**rows.get(item.id, {}), "updated": timestamp, "updated_by": EDITOR}
+        # 本文は変えないので、前後の本文は同じ（読み込まない）
+        row, record = stack_changes(
+            workspace,
+            record,
+            row=row,
+            before_item=before,
+            after_item=switched,
+            before_body=None,
+            after_body=None,
+            at=timestamp,
+        )
+        decisions[index] = switched
+        rows = {**rows, item.id: row}
+        results.append(
+            {
+                "adopted": item.key,
+                "previous": previous,
+                "status": DECIDED_STATUS,
+                "previous_status": decision["status"],
+                "user_choice": decision.get("user_choice"),
+            }
+        )
+    # 切り替えた件がある: 検討事項・履歴・まとまりを 1 回で書き込む
+    if any(not isinstance(result, MindmapError) for result in results):
+        written = save_change(
+            workspace,
+            Change(
+                kind="decisions",
+                items=decisions,
+                history=rows,
+                changes=dict(record) if record != loaded else None,
+            ),
+        )
+        accept_written(workspace.root, written)
+    return results
+
+
+def _decision_index(workspace: Workspace, item_id: str) -> int:
+    """検討事項の並びの中の位置を返却する。項目が無いか検討事項でなければ ItemNotFoundError。"""
     ref = find_item(workspace, item_id)
     # 検討事項以外の項目は案を持たない
     if ref.kind != "decisions":
         raise ItemNotFoundError(f"検討事項がありません: {item_id}")
-    decision = as_item(ref.item, "decisions")
-    user_choice = decision.get("user_choice")
-    switched, previous = switch_adopted(decision, key)
-    previous_status = decision["status"]
-    row: ItemHistory = {**rows.get(item_id, {}), "updated": timestamp, "updated_by": EDITOR}
-    # 本文は変えないので、前後の本文は同じ（読み込まない）
-    row, noted = stack_changes(
-        workspace,
-        record,
-        row=row,
-        before_item=ref.item,
-        after_item=switched,
-        before_body=None,
-        after_body=None,
-        at=timestamp,
-    )
-    items = list(workspace.items["decisions"])
-    items[ref.index] = switched
-    written = save_change(
-        workspace,
-        Change(
-            kind="decisions",
-            items=items,
-            history={**rows, item_id: row},
-            changes=dict(noted) if noted != loaded else None,
-        ),
-    )
-    accept_written(workspace.root, written)
-    return previous, previous_status, user_choice
+    return ref.index
+
+
+def _check_count(name: str, values: Sized) -> None:
+    """件数が 1 件以上 `MAX_ITEMS` 件以下かを確認する。"""
+    if not 1 <= len(values) <= MAX_ITEMS:
+        raise ArgumentError(name, f"1〜{MAX_ITEMS} 件を指定してください")
+
+
+def _result_rows[T](
+    ids: Sequence[str],
+    results: Sequence[T | MindmapError],
+    render: Callable[[T], dict[str, object]],
+) -> list[dict[str, object]]:
+    """件ごとの結果か例外を、ツールの結果の行にする。例外の件は ID と理由だけを持つ。"""
+    return [
+        {"id": item_id, "error": "\n".join([str(result), *result.lines])}
+        if isinstance(result, MindmapError)
+        else {"id": item_id, "error": None, **render(result)}
+        for item_id, result in zip(ids, results, strict=True)
+    ]
 
 
 def run_edit_option(
@@ -319,12 +372,25 @@ def run_changes_since_read(root: Path) -> dict[str, object]:
 
 
 def check_hand_back(root: Path) -> None:
-    """`tasks.yaml` に状態が未着手・進行中のタスクがあれば OpenTasksRemainError を送出する。"""
+    """未着手・進行中のタスクか、扱いを決めていないスレッドが残っていれば HandBackRejectedError を送出する。"""
+    task_lines = open_task_lines(root)
+    thread_lines = [f"{thread.id}: {_thread_heading(thread)}" for thread in undecided_threads(root)]
+    if task_lines or thread_lines:
+        raise HandBackRejectedError(task_lines, thread_lines)
+
+
+def _thread_heading(thread: Thread) -> str:
+    """スレッドの要約（無ければ最初の書き込みの先頭を 1 行にしたもの）を返却する。"""
+    return thread.summary or " ".join(thread.posts[0].body.splitlines())[:HEAD_CHARS]
+
+
+def open_task_lines(root: Path) -> list[str]:
+    """`tasks.yaml` の未着手・進行中のタスクを、ID の番号の順の `{ID}: {状態}: {タイトル}` の行にする。"""
     spec = KINDS["tasks"]
     path = records_root(root) / spec.file
     # tasks.yaml が無い: タスク 0 件
     if not path.is_file():
-        return
+        return []
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
@@ -350,11 +416,7 @@ def check_hand_back(root: Path) -> None:
         (item for item in items if is_dict(item) and item.get("status") in _OPEN_TASK_STATUSES),
         key=lambda item: id_number(str(item["id"])),
     )
-    # 未着手・進行中のタスクが残っている: ID の番号の順に並べて拒む
-    if open_tasks:
-        raise OpenTasksRemainError(
-            [f"{item['id']}: {item['status']}: {item['title']}" for item in open_tasks]
-        )
+    return [f"{item['id']}: {item['status']}: {item['title']}" for item in open_tasks]
 
 
 def run_commit(
@@ -376,7 +438,7 @@ def run_commit(
             "summary", f"前後の空白を除いて 1〜{SUMMARY_MAX_LENGTH} 文字で渡してください"
         )
     require_workspace(root)
-    # 手番を返却する commit: まとめる前にタスクの状態を検証する（外部の変更もまとめない）
+    # 手番を返却する commit: まとめる前にタスクの状態とスレッドの扱いを検証する（外部の変更もまとめない）
     if hand_back:
         check_hand_back(root)
     judges = hand_back or complete_docs
@@ -521,7 +583,7 @@ def run_readme(root: Path, previews: PreviewUrlSource) -> dict[str, object]:
 
 
 def run_threads(
-    root: Path, status: str | None, tag: str | None, unread: bool, awaiting: bool
+    root: Path, status: str | None, tag: str | None, ai_unread: bool, awaiting: bool
 ) -> dict[str, object]:
     """スレッドを絞ったキーだけの一覧を出力の構造にする。"""
     # 決定した値でない状態
@@ -531,7 +593,7 @@ def run_threads(
         load_workspace(root),
         status=status,
         tag=tag,
-        unread=unread,
+        ai_unread=ai_unread,
         awaiting=awaiting,
     )
     return {"items": rows}
@@ -539,25 +601,61 @@ def run_threads(
 
 def run_thread(
     root: Path,
-    thread_id: str,
+    thread_ids: Sequence[str],
     unread_only: bool,
     *,
     lock: Callable[[], AbstractContextManager[None]],
     port: int = PROJECT_INDEX_DEFAULT_PORT,
 ) -> dict[str, object]:
-    """スレッド 1 件を返却し（向けた資料が外部の資料なら `target_external` を付ける）、返却した未読の書き込みを既読にする。未読が無ければ鍵を取らない。"""
+    """スレッドごとに返却し（向けた資料が外部の資料なら `target_external` を付ける）、返却した未読の書き込みを 1 回で既読にする。未読が無ければ鍵を取らない。"""
+    _check_count("ids", thread_ids)
     require_workspace(root)
-    view, unread_ids = view_thread(root, thread_id, unread_only=unread_only)
-    # 未読を返却した: 鍵の中で既読にする
-    if unread_ids:
+    by_id = {thread.id: thread for thread in load_threads(root)}
+    titles = titles_in(
+        root,
+        {
+            by_id[thread_id].target or ""
+            for thread_id in thread_ids
+            if thread_id in by_id and by_id[thread_id].target is not None
+        },
+    )
+    unread: dict[str, list[str]] = {}
+    results: list[dict[str, object] | MindmapError] = []
+    for thread_id in thread_ids:
+        thread = by_id.get(thread_id)
+        # 無いスレッド: この件だけをエラーにする
+        if thread is None:
+            results.append(ThreadNotFoundError(f"スレッドがありません: {thread_id}"))
+            continue
+        view, unread_ids = view_thread(thread, titles, unread_only=unread_only)
+        results.append(view)
+        if unread_ids:
+            unread[thread_id] = unread_ids
+            # 同じ ID が続くときは、今返却した書き込みを既読として扱う
+            by_id[thread_id] = replace(
+                thread, posts=[replace(post, read=True) for post in thread.posts]
+            )
+    # 未読を返却した: 鍵の中で 1 回で既読にする
+    if unread:
         with lock():
-            mark_thread_read(root, thread_id, unread_ids)
-    # 向けた資料が外部の資料: 直コミットに使用する今の値を鍵の外で取得する
-    target = view.get("target")
-    item = next((row for row in read_kind_items(root, "docs") if row.get("id") == target), None)
-    ref = None if item is None else ExternalRef.of(as_item(item, "docs"))
-    view["target_external"] = None if ref is None else external_target(ref, port=port, cwd=root)
-    return view
+            mark_thread_read(root, unread)
+    _attach_external_targets(root, results, port=port)
+    return {"items": _result_rows(thread_ids, results, dict)}
+
+
+def _attach_external_targets(
+    root: Path, results: Sequence[dict[str, object] | MindmapError], *, port: int
+) -> None:
+    """向けた資料が外部の資料の件に、直コミットに使用する今の値を付ける。資料の一覧と、同じ資料の取得は 1 回にする。"""
+    views = [result for result in results if not isinstance(result, MindmapError)]
+    targets = {view["target"] for view in views if view["target"] is not None}
+    fetched: dict[object, dict[str, object]] = {}
+    for row in read_kind_items(root, "docs") if targets else []:
+        ref = ExternalRef.of(as_item(row, "docs")) if row.get("id") in targets else None
+        if ref is not None:
+            fetched[row.get("id")] = external_target(ref, port=port, cwd=root)
+    for view in views:
+        view["target_external"] = fetched.get(view["target"])
 
 
 def run_new_thread(
@@ -575,49 +673,83 @@ def run_new_thread(
     return {"id": thread_id, "post": post_id, "created": created, "published": False}
 
 
-def run_reply(
-    root: Path,
-    thread_id: str,
-    body: str,
-    summary: str,
-    take: bool,
-    now: NowFn = now_utc,
-) -> dict[str, object]:
-    """スレッドへ返信し、出力の構造にする。"""
+def run_reply(root: Path, items: Sequence[ReplyItem], now: NowFn = now_utc) -> dict[str, object]:
+    """スレッドごとに返信を追加し、1 回で書き込んで、出力の構造にする。"""
+    _check_count("items", items)
     require_workspace(root)
-    post_id, created, taken = reply_thread(
-        root, thread_id, body=body, summary=summary, take=take, now=now
+    at = now()
+
+    def _edit(item: ReplyItem) -> Callable[[Thread], tuple[Thread, ThreadReply]]:
+        """1 件の返信を追加する書き換えを作る。"""
+        return lambda thread: reply_thread(
+            thread, body=item.body, summary=item.summary, take=item.take, at=at
+        )
+
+    results = edit_threads(root, [(item.id, _edit(item)) for item in items])
+    rows = _result_rows(
+        [item.id for item in items],
+        results,
+        lambda reply: {
+            "post": reply.post,
+            "created": reply.created,
+            "taken": reply.taken,
+            "published": False,
+        },
     )
-    return {
-        "id": thread_id,
-        "post": post_id,
-        "created": created,
-        "taken": taken,
-        "published": False,
-    }
+    return {"items": rows}
 
 
 def run_set_thread_status(
-    root: Path, thread_id: str, status: str, reason: str | None, now: NowFn = now_utc
+    root: Path, items: Sequence[StatusItem], now: NowFn = now_utc
 ) -> dict[str, object]:
-    """作成者を AI にしてスレッドの状態を変え、出力の構造にする。"""
+    """書き手を AI にして、スレッドごとに状態か残す指定を変え、1 回で書き込んで、出力の構造にする。"""
+    _check_count("items", items)
     require_workspace(root)
-    changed = set_thread_status(root, thread_id, status=status, reason=reason, author="ai", now=now)
-    return {"id": thread_id, "status": status, "changed": changed, "published": not changed}
+    at = now()
+
+    def _edit(item: StatusItem) -> Callable[[Thread], tuple[Thread, tuple[str, StatusChange]]]:
+        """1 件の状態を変え、呼んだ後の状態を添える書き換えを作る。"""
+
+        def _apply(thread: Thread) -> tuple[Thread, tuple[str, StatusChange]]:
+            """状態か残す指定を変える。"""
+            updated, change = set_thread_status(
+                thread, status=item.status, reason=item.reason, author="ai", take=item.take, at=at
+            )
+            return updated, (updated.status, change)
+
+        return _apply
+
+    results = edit_threads(root, [(item.id, _edit(item)) for item in items])
+    rows = _result_rows(
+        [item.id for item in items],
+        results,
+        lambda result: {
+            "status": result[0],
+            "changed": result[1].changed,
+            "kept": result[1].kept,
+            "taken": result[1].taken,
+            "published": not result[1].changed,
+        },
+    )
+    return {"items": rows}
 
 
 def run_update_thread(
-    root: Path,
-    thread_id: str,
-    summary: str | None,
-    tags: list[str] | None,
-    take: bool,
-    now: NowFn = now_utc,
+    root: Path, items: Sequence[UpdateItem], now: NowFn = now_utc
 ) -> dict[str, object]:
-    """スレッドの要約とタグを書き換え、出力の構造にする。"""
+    """スレッドごとに要約とタグを書き換え、1 回で書き込んで、出力の構造にする。"""
+    _check_count("items", items)
     require_workspace(root)
-    taken = update_thread(root, thread_id, summary=summary, tags=tags, take=take, now=now)
-    return {"id": thread_id, "taken": taken}
+    at = now()
+
+    def _edit(item: UpdateItem) -> Callable[[Thread], tuple[Thread, list[str]]]:
+        """1 件の要約・タグ・取り込みを書き換える処理を作る。"""
+        return lambda thread: update_thread(
+            thread, summary=item.summary, tags=item.tags, take=item.take, at=at
+        )
+
+    results = edit_threads(root, [(item.id, _edit(item)) for item in items])
+    return {"items": _result_rows([item.id for item in items], results, lambda taken: {"taken": taken})}
 
 
 def _start_staged(root: Path, now: NowFn = now_utc) -> Staged:

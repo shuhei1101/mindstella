@@ -7,7 +7,7 @@ import { ReplyForm, type ReplyStatus } from "@/features/comments/shared/reply-fo
 import { ThreadPost } from "@/features/comments/shared/thread-post";
 import { ThreadState } from "@/features/comments/shared/thread-state";
 import type { CommentData } from "@/features/comments/shared/use-comment-data";
-import { useMarkThreadSeen, useSetThreadKeep, useSetThreadStatus } from "@/features/comments/shared/use-threads";
+import { useMarkThreadSeen, useSetThreadStatus } from "@/features/comments/shared/use-threads";
 import { Icon } from "@/shared/components/icon";
 import { focusAfterAdded } from "@/shared/components/send-form";
 import { AppError } from "@/shared/core/app-error";
@@ -51,7 +51,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   const threadLinks = useThreadLinks();
   const record = useRecordLookup({ index, onOpenItem });
   const setStatus = useSetThreadStatus();
-  const setKeep = useSetThreadKeep();
+  // 「保持」の付与と解除（待つ間の表示を「状態を変える」と分けるため、別に持つ）
+  const setKeep = useSetThreadStatus();
   const addComment = useAddComment();
   const focusTarget = useFocusAfterAddTarget();
   // 溜めた後にフォーカスを移す、返信の入力の form
@@ -195,7 +196,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     focusKeepButton.current = false;
     keepButton.current?.focus();
   }, [setKeep.isPending]);
-  const kept = thread?.status === "open" ? (thread.keep ?? null) : null;
+  const kept = thread?.keep ?? null;
   const nextStatus = closed ? "open" : "closed";
   const actionLabel = closed ? "オープンに戻す" : "クローズにする";
   const submitStatus = (): void => {
@@ -222,7 +223,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     setStatusError(null);
     focusKeepButton.current = true;
     flight.run(() => setKeep.mutateAsync(
-      { id: thread.id, keep: kept === null },
+      { id: thread.id, status: kept === null ? "keep" : "open", reason: null },
       {
         onError: (error) => {
           setStatusError({ summary: kept === null ? "保持できませんでした。" : "保持を解除できませんでした。", detail: detailOf(error) });

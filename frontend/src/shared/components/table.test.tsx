@@ -148,7 +148,7 @@ describe("Table", () => {
       { key: "status", label: "状態" },
       { key: "tags", label: "タグ" },
     ];
-    const watched = (): string[] => observers.flatMap((observer) => [...observer.targets]).filter((target) => target instanceof HTMLTableCellElement).map((cell) => cell.getAttribute("data-key") ?? "");
+    const watched = (): string[] => observers.flatMap((observer) => [...observer.targets]).filter((target) => target instanceof HTMLTableCellElement).map((cell) => cell.querySelector("[data-sort]")?.getAttribute("data-sort") ?? "");
     const { rerender } = render(<Table {...props({ columns, pinTo: "status", hiddenColumns: ["tags", "id"] })} />);
     const before = watched();
     // 実行

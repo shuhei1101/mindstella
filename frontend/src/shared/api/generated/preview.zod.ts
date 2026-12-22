@@ -278,20 +278,21 @@ export const SaveDraftResponse = zod.void()
 
 
 /**
- * @summary 利用者がスレッドをクローズにするかオープンに戻す
+ * @summary 利用者がスレッドをクローズにする・オープンに戻す・オープンのまま残すと決める
  */
 export const SetThreadStatusParams = zod.object({
   "id": zod.string()
 })
 
 export const SetThreadStatusBody = zod.object({
-  "status": zod.enum(['open', 'closed']),
+  "status": zod.enum(['open', 'closed', 'keep']),
   "reason": zod.string().nullish()
 })
 
 export const SetThreadStatusResponse = zod.object({
   "id": zod.string(),
   "status": zod.enum(['open', 'closed']),
+  "kept": zod.boolean(),
   "changed": zod.boolean()
 })
 

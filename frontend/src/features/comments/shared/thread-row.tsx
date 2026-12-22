@@ -34,7 +34,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   // 行を開くボタンの aria-describedby が指す、タイトルの中の ID の説明
   const titleIdsId = `thread-row-ids-${id}`;
   const summarized = sent && thread.summary !== null && thread.summary !== "";
-  const kept = sent && thread.status === "open" && (thread.keep ?? null) !== null;
+  const kept = sent && thread.keep !== null;
   const status: ThreadStateKind = sent ? thread.status : "pending";
   const unseen = sent && hasUnseen(thread);
   // 未読の行は、読み上げの名前が状態の次に「未読」を読み込む

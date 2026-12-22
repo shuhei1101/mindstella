@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Literal
@@ -14,13 +14,15 @@ import yaml
 from errors import (
     ArgumentError,
     ItemNotFoundError,
+    MindmapError,
     SchemaMismatchError,
     ThreadClosedError,
     ThreadCloseRejectedError,
+    ThreadKeepRejectedError,
     ThreadNotFoundError,
 )
 from jsonschema import Draft202012Validator
-from kinds import kind_of_id, records_root
+from kinds import Kind, kind_of_id, records_root
 from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
 from record_types import LocationRecord
 from store import (
@@ -116,6 +118,43 @@ class PublishedValues:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Keep:
+    """スレッドをオープンのまま残すと決めた指定。"""
+
+    author: Literal["user", "ai"]
+    # 理由（利用者の指定では None で、`null` と書き込む）
+    reason: str | None
+    created: str
+    # 決めた時点の最後の書き込みの ID（AI は公開していないものを含めた最後、利用者は公開したものの最後）
+    last_post: str
+    # 利用者の画面に公開したか（AI の指定は偽で追加し、commit で真にする。真はキーを書き込まない）
+    published: bool = True
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class StatusChange:
+    """`set_thread_status` の結果。"""
+
+    # 状態か残す指定を変えたか
+    changed: bool
+    # 呼んだ後に有効な残す指定を持つか（利用者には公開した範囲で決める）
+    kept: bool
+    # 取り込み済みにした書き込みの ID
+    taken: list[str]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ThreadReply:
+    """`reply_thread` の結果。"""
+
+    # 追加した書き込みの ID
+    post: str
+    created: str
+    # 取り込み済みにした書き込みの ID
+    taken: list[str]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Thread:
     """`threads.yaml` の 1 件。"""
 
@@ -134,6 +173,8 @@ class Thread:
     published: bool = True
     # 公開済みのスレッドの要約・タグを AI が書き換えたときの、書き換える前の値（利用者の画面はこれを出す）
     published_values: PublishedValues | None = None
+    # 残す指定（無効になったものも持つ。有効かは valid_keep で決める。持たなければ None で、キーを書き込まない）
+    keep: Keep | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -230,6 +271,27 @@ def awaiting_posts(thread: Thread) -> list[Post]:
     return [post for post in thread.posts if post.author == "user" and post.taken is None]
 
 
+def valid_keep(thread: Thread) -> Keep | None:
+    """有効な残す指定（オープンで、決めた後に書き込みが無い）を返却する。無ければ None。"""
+    keep = thread.keep
+    if keep is None or thread.status != "open" or keep.last_post != thread.posts[-1].id:
+        return None
+    return keep
+
+
+def undecided_threads(root: Path) -> list[Thread]:
+    """利用者が既読で返信のないオープンのスレッドのうち、残すと決めていないものを ID の番号の順に返却する。"""
+    found = [
+        thread
+        for thread in load_threads(root)
+        if thread.status == "open"
+        and thread.posts[-1].author == "ai"
+        and _all_seen(thread)
+        and valid_keep(thread) is None
+    ]
+    return sorted(found, key=_number_of)
+
+
 def status_counts(root: Path) -> tuple[int, int, str | None]:
     """利用者が読み込んでいない AI の書き込みの数・取り込み待ちの利用者の書き込みの数・最後の書き込みの日時を返却する。何も書き込まない。"""
     loaded = load_threads(root)
@@ -247,7 +309,7 @@ def list_threads(
     *,
     status: Literal["open", "closed", "all"] | None = None,
     tag: str | None = None,
-    unread: bool = False,
+    ai_unread: bool = False,
     awaiting: bool = False,
 ) -> list[dict[str, object]]:
     """スレッドを状態・タグ・未読・取り込み待ちで絞り、本文を含めないキーだけの行にする。"""
@@ -262,7 +324,7 @@ def list_threads(
             continue
         if tag is not None and tag not in thread.tags:
             continue
-        if unread and unread_count == 0:
+        if ai_unread and unread_count == 0:
             continue
         if awaiting and not waiting:
             continue
@@ -280,19 +342,38 @@ def list_threads(
             "last_author": thread.posts[-1].author,
             "last_at": thread.posts[-1].created,
             "posts": len(thread.posts),
-            "unread": unread_count,
+            "ai_unread": unread_count,
             "awaiting": len(waiting),
+            "seen": _all_seen(thread),
+            "keep": _keep_dict(valid_keep(thread)),
             "published": _fully_published(thread),
         }
         for thread, waiting, unread_count in rows
     ]
 
 
+def titles_in(root: Path, targets: Collection[str]) -> dict[str, str | None]:
+    """向けた項目の ID からタイトルへの対応を、必要な種類の YAML だけを 1 回ずつ読み込んで作る。"""
+    # 種類が決まらない ID と、消えた項目はタイトルを持たない
+    titles: dict[str, str | None] = dict.fromkeys(targets)
+    if LOCAL_RULE_TARGET in titles:
+        titles[LOCAL_RULE_TARGET] = LOCAL_RULE_FILE
+    kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target != LOCAL_RULE_TARGET}
+    for kind in kinds:
+        # ID の構造が種類に該当しない
+        if kind is None:
+            continue
+        for item in read_kind_items(root, kind):
+            item_id = as_str_or_none(item.get("id"))
+            if item_id is not None and item_id in titles:
+                titles[item_id] = as_str_or_none(item.get("title"))
+    return titles
+
+
 def view_thread(
-    root: Path, thread_id: str, *, unread_only: bool = True
+    thread: Thread, titles: Mapping[str, str | None], *, unread_only: bool = True
 ) -> tuple[dict[str, object], list[str]]:
-    """スレッド 1 件を読み込む構造にし、返却した書き込みのうち未読の ID を添える。ワークスペース全体は読み込まない。"""
-    thread = _find_thread(load_threads(root), thread_id)
+    """スレッド 1 件を読み込む構造にし、返却した書き込みのうち未読の ID を添える。"""
     shown = [post for post in thread.posts if not (unread_only and post.read)]
     view: dict[str, object] = {
         "id": thread.id,
@@ -300,7 +381,7 @@ def view_thread(
         "tags": thread.tags,
         "summary": thread.summary,
         "target": thread.target,
-        "target_title": _title_in(root, thread.target),
+        "target_title": None if thread.target is None else titles.get(thread.target),
         "loc": thread.loc,
         "published": thread.published,
         "posts": [
@@ -315,23 +396,60 @@ def view_thread(
             }
             for post in shown
         ],
+        "omitted_posts": len(thread.posts) - len(shown),
         "events": [{**_event_dict(event), "published": event.published} for event in thread.events],
     }
     return view, [post.id for post in shown if not post.read]
 
 
-def mark_read(root: Path, thread_id: str, post_ids: list[str]) -> None:
-    """スレッドの引き渡した書き込みの `read` を真にする。変わるものが無ければ書き込まない。"""
+def mark_read(root: Path, post_ids: Mapping[str, Collection[str]]) -> None:
+    """スレッドごとに、引き渡した書き込みの `read` を真にし、1 回で書き込む。変わるものが無ければ書き込まない。"""
     current = load_threads(root)
-    thread = _find_thread(current, thread_id)
-    ids = set(post_ids)
-    # 引き渡した書き込みのうち、まだ未読のもの（鍵を取るまでに追加された書き込みは変えない）
-    unread = [post for post in thread.posts if post.id in ids and not post.read]
-    # 変わるものが無い: 書き込まない
-    if not unread:
-        return
-    posts = [replace(post, read=True) if post.id in ids else post for post in thread.posts]
-    _replace_thread(root, current, replace(thread, posts=posts))
+    updated: list[Thread] = []
+    changed = False
+    for thread in current:
+        ids = set(post_ids.get(thread.id, ()))
+        # 引き渡した書き込みのうち、まだ未読のもの（鍵を取るまでに追加された書き込みは変えない）
+        unread = {post.id for post in thread.posts if post.id in ids and not post.read}
+        if not unread:
+            updated.append(thread)
+            continue
+        changed = True
+        posts = [replace(post, read=True) if post.id in unread else post for post in thread.posts]
+        updated.append(replace(thread, posts=posts))
+    if changed:
+        _write_threads(root, updated)
+
+
+def edit_threads[T](
+    root: Path, edits: Sequence[tuple[str, Callable[[Thread], tuple[Thread, T]]]]
+) -> list[T | MindmapError]:
+    """スレッドの ID と書き換えの並びを順に適用し、変わったスレッドを 1 回で書き込む。適用できない件は例外を結果に入れる。"""
+    current = load_threads(root)
+    by_id = {thread.id: thread for thread in current}
+    results: list[T | MindmapError] = []
+    changed: list[str] = []
+    rejected = 0
+    for thread_id, edit in edits:
+        thread = by_id.get(thread_id)
+        try:
+            # ID のスレッドが無い: この件だけをエラーにする
+            if thread is None:
+                raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+            updated, result = edit(thread)
+        except MindmapError as error:
+            results.append(error)
+            rejected += 1
+            continue
+        results.append(result)
+        if updated is not thread:
+            by_id[thread_id] = updated
+            changed.append(thread_id)
+    # 変わったスレッドがある: 並びを保って 1 回で書き込む
+    if changed:
+        _write_threads(root, [by_id[thread.id] for thread in current])
+        logger.info("スレッドを書き換えた: %s（適用できなかった件数 %d）", "、".join(changed), rejected)
+    return results
 
 
 def mark_seen(root: Path, thread_id: str) -> list[str]:
@@ -345,7 +463,8 @@ def mark_seen(root: Path, thread_id: str) -> list[str]:
         return []
     ids = set(unseen)
     posts = [replace(post, seen=True) if post.id in ids else post for post in thread.posts]
-    _replace_thread(root, current, replace(thread, posts=posts))
+    updated = replace(thread, posts=posts)
+    _write_threads(root, [updated if one.id == thread_id else one for one in current])
     logger.info("利用者の既読にした: %s %d", thread_id, len(unseen))
     return unseen
 
@@ -398,127 +517,114 @@ def create_thread(
 
 
 def reply_thread(
-    root: Path,
-    thread_id: str,
-    *,
-    body: str,
-    summary: str,
-    take: bool = True,
-    now: NowFn = now_utc,
-) -> tuple[str, str, list[str]]:
+    thread: Thread, *, body: str, summary: str, take: bool = True, at: str
+) -> tuple[Thread, ThreadReply]:
     """オープンのスレッドの末尾に AI の書き込みを追加し、要約を書き直し、既読の利用者の書き込みを取り込み済みにする。"""
     text = _check_text("body", body, MAX_BODY_CHARS)
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
-    current = load_threads(root)
-    thread = _find_thread(current, thread_id)
     # クローズのスレッド: 返信せず、オープンに戻す手段を案内する
     if thread.status == "closed":
         raise ThreadClosedError(
-            f"スレッド {thread_id} はクローズです。set_thread_status でオープンに戻してから返信してください"
+            f"スレッド {thread.id} はクローズです。set_thread_status でオープンに戻してから返信してください"
         )
-
-    created = now()
-    taken: list[str] = []
     # 既読にした利用者の書き込みを取り込み済みにする（追加する書き込みと同じ日時）
-    if take:
-        thread, taken = _take_read(thread, created)
-    post_id = f"{thread_id}-{len(thread.posts) + 1}"
+    base, taken = _take_read(thread, at) if take else (thread, [])
+    post_id = f"{thread.id}-{len(thread.posts) + 1}"
     post = Post(
-        id=post_id, author="ai", body=text, created=created, read=True, seen=False, published=False
+        id=post_id, author="ai", body=text, created=at, read=True, seen=False, published=False
     )
     updated = replace(
-        _keep_published_values(thread), summary=summary_text, posts=[*thread.posts, post]
+        _keep_published_values(base), summary=summary_text, posts=[*base.posts, post]
     )
-    _replace_thread(root, current, updated)
-    logger.info("返信した: %s %s %d", thread_id, post_id, len(taken))
-    return post_id, created, taken
+    return updated, ThreadReply(post=post_id, created=at, taken=taken)
 
 
 def set_thread_status(
-    root: Path,
-    thread_id: str,
+    thread: Thread,
     *,
     status: str,
     reason: str | None = None,
     author: Literal["user", "ai"],
-    now: NowFn = now_utc,
-) -> bool:
-    """スレッドをクローズにするかオープンに戻し、作成者・理由・日時を状態の記録に追加する。既にその状態なら書き込まない。
+    take: bool = False,
+    at: str,
+) -> tuple[Thread, StatusChange]:
+    """スレッドをクローズにする・オープンに戻す・オープンのまま残すと決める。変えるものが無ければ引き渡したスレッドを返却する。
 
-    AI がクローズにするときは、取り込み待ちの書き込みと利用者が未読の AI の書き込みが無いことを確認する。
+    AI がクローズにするか残すときは、取り込み待ちの書き込みが無いことを確認する（クローズでは利用者の未読も確認する）。
     """
-    # 状態は open・closed のどちらか
-    if status not in _EVENT_KINDS:
-        raise ArgumentError("status", "open か closed を渡してください")
-    note = _check_reason(reason)
-    current = load_threads(root)
-    thread = _find_thread(current, thread_id)
-    dropped = False
+    note = _check_status(status, reason, author)
+    base = thread
     if author == "user":
         # 利用者からは公開していないスレッドが見えない
         if not thread.published:
-            raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+            raise ThreadNotFoundError(f"スレッドがありません: {thread.id}")
         # 公開していない AI の記録を削除して、利用者が見ている状態から変える
-        kept = _drop_unpublished_events(thread)
-        dropped = kept is not thread
-        thread = kept
-    # 既にその状態: 書き込まずに偽を返却する（記録を削除したときは削除したスレッドを書き込む）
-    if thread.status == status:
-        if dropped:
-            _replace_thread(root, current, thread)
-        return False
+        base = _drop_unpublished_events(thread)
+    base, taken = _take_read(base, at) if take else (base, [])
+
+    # 今の残す指定が有効かを、書き手が見ている範囲で決める
+    current = _seen_keep(base, author)
+    if status == "keep":
+        # 同じ書き手が同じ理由で残している: 変えない
+        if current is not None and (current.author, current.reason) == (author, note):
+            return base, StatusChange(changed=False, kept=True, taken=taken)
+        _check_keep(base, author=author)
+        updated = _with_keep(base, author=author, reason=note, at=at)
+        logger.info("スレッドを残すと決めた: %s %s", thread.id, author)
+        return updated, StatusChange(changed=True, kept=True, taken=taken)
+
+    # 利用者がオープンのスレッドの「保持」を解除する
+    releases = author == "user" and status == "open" and current is not None
+    if base.status == status:
+        # 既にその状態: 状態の記録を追加せず、解除のときだけ残す指定を削除する
+        updated = replace(base, keep=None) if releases else base
+        kept = _seen_keep(updated, author) is not None
+        return updated, StatusChange(changed=releases, kept=kept, taken=taken)
     # AI のクローズ: 取り込み待ちと利用者の未読が無いスレッドだけ
     if author == "ai" and status == "closed":
-        _check_ai_close(thread)
-
+        _check_ai_close(base)
     event = ThreadEvent(
         kind=_EVENT_KINDS[status],
         author=author,
         reason=note,
-        created=now(),
+        created=at,
         published=author != "ai",
     )
     updated = replace(
-        thread,
+        base,
         status="closed" if status == "closed" else "open",
-        events=[*thread.events, event],
+        events=[*base.events, event],
+        # オープンに戻したら、クローズの前の残す指定を無効のまま残さない
+        keep=base.keep if status == "closed" else None,
     )
-    _replace_thread(root, current, updated)
-    logger.info("スレッドの状態を変えた: %s %s %s", thread_id, status, author)
-    return True
+    logger.info("スレッドの状態を変えた: %s %s %s", thread.id, status, author)
+    return updated, StatusChange(changed=True, kept=False, taken=taken)
 
 
 def update_thread(
-    root: Path,
-    thread_id: str,
+    thread: Thread,
     *,
     summary: str | None = None,
     tags: list[str] | None = None,
     take: bool = False,
-    now: NowFn = now_utc,
-) -> list[str]:
+    at: str,
+) -> tuple[Thread, list[str]]:
     """スレッドの要約とタグを置き換え、既読の利用者の書き込みを取り込み済みにする。クローズのスレッドも書き換える。"""
     # 変えるものを何も引き渡していない
     if summary is None and tags is None and not take:
         raise ArgumentError("summary", "summary・tags・take のどれかを渡してください")
     summary_text = None if summary is None else _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = None if tags is None else _check_tags(tags)
-    current = load_threads(root)
-    thread = _find_thread(current, thread_id)
-
-    taken: list[str] = []
-    if take:
-        thread, taken = _take_read(thread, now())
+    base, taken = _take_read(thread, at) if take else (thread, [])
     # 要約かタグを書き換える: 公開済みのスレッドなら書き換える前の値を残す
     if summary_text is not None or checked_tags is not None:
-        thread = _keep_published_values(thread)
+        base = _keep_published_values(base)
     updated = replace(
-        thread,
-        summary=thread.summary if summary_text is None else summary_text,
-        tags=thread.tags if checked_tags is None else checked_tags,
+        base,
+        summary=base.summary if summary_text is None else summary_text,
+        tags=base.tags if checked_tags is None else checked_tags,
     )
-    _replace_thread(root, current, updated)
-    return taken
+    return updated, taken
 
 
 def append_user_posts(
@@ -612,6 +718,7 @@ def threads_for_preview(workspace: Workspace) -> dict[str, object]:
                     for post in thread.posts
                 ],
                 "events": [_event_dict(event) for event in thread.events],
+                "keep": _keep_dict(valid_keep(thread)),
             }
             for thread in threads
         ]
@@ -629,11 +736,12 @@ def public_view(thread: Thread) -> Thread | None:
         posts=[post for post in thread.posts if post.published],
         summary=shown.summary if values is None else values.summary,
         tags=shown.tags if values is None else list(values.tags),
+        keep=thread.keep if thread.keep is not None and thread.keep.published else None,
     )
 
 
 def publish_threads(root: Path, *, set_id: str | None) -> list[str]:
-    """公開していないスレッド・書き込み・状態の記録と書き換える前の要約とタグを公開し、そのスレッドの ID を返却する。"""
+    """公開していないスレッド・書き込み・状態の記録・残す指定と書き換える前の要約とタグを公開し、そのスレッドの ID を返却する。"""
     current = load_threads(root)
     chosen = [thread.id for thread in current if not _fully_published(thread)]
     # 公開するものが無い: 書き込まずに空を返却する
@@ -649,7 +757,7 @@ def publish_threads(root: Path, *, set_id: str | None) -> list[str]:
 
 
 def has_unpublished(root: Path) -> bool:
-    """公開するもの（公開していないスレッド・書き込み・状態の記録か、書き換える前の要約とタグ）があるかを返却する。"""
+    """公開するもの（公開していないスレッド・書き込み・状態の記録・残す指定か、書き換える前の要約とタグ）があるかを返却する。"""
     return any(not _fully_published(thread) for thread in load_threads(root))
 
 
@@ -680,21 +788,23 @@ def _take_read(thread: Thread, at: str) -> tuple[Thread, list[str]]:
             taken.append(post.id)
         else:
             posts.append(post)
-    return replace(thread, posts=posts), taken
+    # 取り込むものが無い: 書き換えたと扱わないよう、引き渡したスレッドを返却する
+    return (replace(thread, posts=posts), taken) if taken else (thread, taken)
 
 
 def _fully_published(thread: Thread) -> bool:
-    """スレッド・全ての書き込み・状態の記録を公開し、書き換える前の要約とタグを持たないかを返却する。"""
+    """スレッド・全ての書き込み・状態の記録・残す指定を公開し、書き換える前の要約とタグを持たないかを返却する。"""
     return (
         thread.published
         and thread.published_values is None
         and all(post.published for post in thread.posts)
         and all(event.published for event in thread.events)
+        and (thread.keep is None or thread.keep.published)
     )
 
 
 def _published(thread: Thread, set_id: str | None) -> Thread:
-    """スレッド・書き込み・状態の記録を公開し、公開する書き込みの次のまとまりの差分のリンクをまとまりの ID にする。"""
+    """スレッド・書き込み・状態の記録・残す指定を公開し、公開する書き込みの次のまとまりの差分のリンクをまとまりの ID にする。"""
     posts = [
         post
         if post.published
@@ -708,7 +818,10 @@ def _published(thread: Thread, set_id: str | None) -> Thread:
         for post in thread.posts
     ]
     events = [event if event.published else replace(event, published=True) for event in thread.events]
-    return replace(thread, published=True, published_values=None, posts=posts, events=events)
+    keep = None if thread.keep is None else replace(thread.keep, published=True)
+    return replace(
+        thread, published=True, published_values=None, posts=posts, events=events, keep=keep
+    )
 
 
 def _keep_published_values(thread: Thread) -> Thread:
@@ -734,21 +847,81 @@ def _drop_unpublished_events(thread: Thread) -> Thread:
     )
 
 
+def _all_seen(thread: Thread) -> bool:
+    """利用者が AI の書き込みを全て既読にしたかを返却する（AI の書き込みが無ければ真）。"""
+    return all(post.seen for post in thread.posts if post.author == "ai")
+
+
+def _seen_keep(thread: Thread, author: Literal["user", "ai"]) -> Keep | None:
+    """書き手が見ている範囲（利用者は公開したものだけ）で有効な残す指定を返却する。"""
+    shown = public_view(thread) if author == "user" else thread
+    return None if shown is None else valid_keep(shown)
+
+
+def _with_keep(
+    thread: Thread, *, author: Literal["user", "ai"], reason: str | None, at: str
+) -> Thread:
+    """書き手が見ている最後の書き込みまでを対象に、残す指定を置き換えたスレッドを返却する。"""
+    # 利用者は公開していない AI の書き込みを見ていない
+    posts = [post for post in thread.posts if author == "ai" or post.published]
+    keep = Keep(
+        author=author,
+        reason=reason,
+        created=at,
+        last_post=posts[-1].id,
+        published=author != "ai",
+    )
+    return replace(thread, keep=keep)
+
+
+def _awaiting_lines(thread: Thread) -> list[str]:
+    """取り込み待ちの利用者の書き込みを、AI が既読のものと未読のものに分けた案内の行にする。"""
+    waiting = awaiting_posts(thread)
+    read = [post.id for post in waiting if post.read]
+    unread = [post.id for post in waiting if not post.read]
+    lines: list[str] = []
+    if read:
+        lines.append(
+            f"取り込み待ち: {'、'.join(read)}: take: true を指定して取り込み済みにしてください"
+        )
+    if unread:
+        lines.append(f"AI が未読: {'、'.join(unread)}: thread で読み込んでから指定し直してください")
+    return lines
+
+
 def _check_ai_close(thread: Thread) -> None:
     """取り込み待ちの利用者の書き込みか、利用者が未読の AI の書き込みがあれば、AI のクローズを拒む。"""
-    awaiting = [post.id for post in awaiting_posts(thread)]
+    lines = _awaiting_lines(thread)
     unseen = [post.id for post in thread.posts if post.author == "ai" and not post.seen]
-    if not awaiting and not unseen:
-        return
-    lines: list[str] = []
-    if awaiting:
-        lines.append(
-            f"取り込み待ち: {'、'.join(awaiting)}: "
-            "update_thread（take: true）で取り込み済みにしてからクローズにしてください"
-        )
     if unseen:
         lines.append(f"利用者が未読: {'、'.join(unseen)}: 利用者が読むまでオープンのまま待ってください")
-    raise ThreadCloseRejectedError(f"スレッド {thread.id} はクローズにできません", lines)
+    if lines:
+        raise ThreadCloseRejectedError(f"スレッド {thread.id} はクローズにできません", lines)
+
+
+def _check_keep(thread: Thread, *, author: Literal["user", "ai"]) -> None:
+    """クローズか、AI が取り込んでいない利用者の書き込みがあれば、残す指定を拒む。"""
+    # クローズのスレッドは、書き手によらず残せない
+    if thread.status == "closed":
+        raise ThreadKeepRejectedError(
+            f"スレッド {thread.id} は残せません。オープンに戻してから指定してください"
+        )
+    lines = _awaiting_lines(thread) if author == "ai" else []
+    if lines:
+        raise ThreadKeepRejectedError(f"スレッド {thread.id} は残せません", lines)
+
+
+def _check_status(status: str, reason: object, author: Literal["user", "ai"]) -> str | None:
+    """状態と理由の組み合わせを確認し、空白だけを `None` にした理由を返却する。"""
+    if status != "keep" and status not in _EVENT_KINDS:
+        raise ArgumentError("status", "open・closed・keep のどれかを渡してください")
+    note = _check_reason(reason)
+    # AI が残すときは、利用者に理由を示す
+    if status == "keep" and author == "ai" and note is None:
+        raise ArgumentError("reason", "keep では残す理由を渡してください")
+    if status == "keep" and author == "user" and note is not None:
+        raise ArgumentError("reason", "keep では渡せません")
+    return note
 
 
 def _check_text(argument: str, value: object, max_chars: int) -> str:
@@ -839,24 +1012,6 @@ def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
         return None
 
 
-def _title_in(root: Path, item_id: str | None) -> str | None:
-    """項目のタイトルを、その ID の種類の YAML だけから返却する（項目に紐づかないか、項目が無ければ None）。"""
-    # 項目に紐づかない
-    if item_id is None:
-        return None
-    if item_id == LOCAL_RULE_TARGET:
-        return LOCAL_RULE_FILE
-    kind = kind_of_id(item_id)
-    # ID の構造が種類に該当しない: タイトルは持たない
-    if kind is None:
-        return None
-    for item in read_kind_items(root, kind):
-        if item.get("id") == item_id:
-            return item.get("title")
-    # 向けた項目が消えている: タイトルは持たない
-    return None
-
-
 def _user_post(post_id: str, item: UserPostInput, created: str) -> Post:
     """まとめて送信するコメントから、AI が読み込んでいない、取り込んでいない利用者の既読の書き込みを作る。"""
     return Post(
@@ -869,11 +1024,6 @@ def _user_post(post_id: str, item: UserPostInput, created: str) -> Post:
         taken=None,
         comment=item.comment,
     )
-
-
-def _replace_thread(root: Path, current: list[Thread], updated: Thread) -> None:
-    """並びの中の同じ ID のスレッドを置き換えて書き込む。"""
-    _write_threads(root, [updated if thread.id == updated.id else thread for thread in current])
 
 
 def _write_threads(root: Path, threads: list[Thread]) -> None:
@@ -896,6 +1046,7 @@ def _thread_of(item: dict[str, object]) -> Thread:
     """`threads.yaml` の 1 要素をスレッドにする。"""
     # スキーマの検証を通った値（キーと値の型はスキーマが確認した）
     published_values = item.get("published_values")
+    keep = item.get("keep")
     return Thread(
         id=as_str(item["id"]),
         status=_as_choice(item["status"], ("open", "closed")),
@@ -934,6 +1085,18 @@ def _thread_of(item: dict[str, object]) -> Thread:
             summary=as_str_or_none(as_dict(published_values)["summary"]),
             tags=[as_str(tag) for tag in as_list(as_dict(published_values)["tags"])],
         ),
+        keep=None if keep is None else _keep_of(as_dict(keep)),
+    )
+
+
+def _keep_of(value: dict[str, object]) -> Keep:
+    """検証を通った `keep` を残す指定にする。"""
+    return Keep(
+        author=_as_choice(value["author"], ("user", "ai")),
+        reason=as_str_or_none(value["reason"]),
+        created=as_str(value["created"]),
+        last_post=as_str(value["last_post"]),
+        published=_as_bool(value.get("published", True)),
     )
 
 
@@ -977,6 +1140,13 @@ def _thread_dict(thread: Thread) -> dict[str, object]:
         result["published_values"] = asdict(thread.published_values)
     result["posts"] = [_post_dict(post) for post in thread.posts]
     result["events"] = [_event_yaml(event) for event in thread.events]
+    if thread.keep is not None:
+        # 公開済みはキーを書き込まない
+        result["keep"] = {
+            name: value
+            for name, value in asdict(thread.keep).items()
+            if name != "published" or not value
+        }
     return result
 
 
@@ -1002,3 +1172,10 @@ def _event_yaml(event: ThreadEvent) -> dict[str, object]:
     if not event.published:
         result["published"] = False
     return result
+
+
+def _keep_dict(keep: Keep | None) -> dict[str, object] | None:
+    """残す指定を一覧と画面の辞書にする（公開したかと最後の書き込みの ID は含めない）。"""
+    if keep is None:
+        return None
+    return {"author": keep.author, "reason": keep.reason, "created": keep.created}

@@ -9,23 +9,11 @@ import { threadsQuery } from "@/shared/hooks/preview-queries";
 /** スレッドの query に入る値（orval の応答） */
 type ThreadsResponse = { data: Threads; status: number };
 
-/** スレッドをクローズにするかオープンに戻し、スレッドを再読み込みする */
+/** スレッドをクローズにする・オープンに戻す・保持する（解除は `open`）、のどれかを送信し、スレッドを再読み込みする */
 export const useSetThreadStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, status, reason }: { id: string; status: "open" | "closed"; reason: string | null }) => (await setThreadStatus(id, { status, reason })).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: threadsQuery().queryKey }),
-  });
-};
-
-/** オープンのスレッドを保持するか、保持を解除し、スレッドを再読み込みする */
-export const useSetThreadKeep = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, keep }: { id: string; keep: boolean }) => {
-      const input = { status: "open" as const, reason: null, keep };
-      return (await setThreadStatus(id, input)).data;
-    },
+    mutationFn: async ({ id, status, reason }: { id: string; status: "open" | "closed" | "keep"; reason: string | null }) => (await setThreadStatus(id, { status, reason })).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: threadsQuery().queryKey }),
   });
 };

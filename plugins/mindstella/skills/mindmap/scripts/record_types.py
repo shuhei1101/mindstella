@@ -287,6 +287,16 @@ class ThreadEventRecord(TypedDict):
     published: NotRequired[bool]
 
 
+class ThreadKeepRecord(TypedDict):
+    """スレッドの keep（オープンのまま残すと決めた指定）。"""
+
+    author: Literal["user", "ai"]
+    reason: str | None
+    created: str
+    last_post: str
+    published: NotRequired[bool]
+
+
 class ThreadRecord(TypedDict):
     """threads.yaml の items[] の 1 件。"""
 
@@ -300,6 +310,7 @@ class ThreadRecord(TypedDict):
     published_values: NotRequired[PublishedValuesRecord]
     posts: list[ThreadPostRecord]
     events: list[ThreadEventRecord]
+    keep: NotRequired[ThreadKeepRecord]
 
 
 # --- 保存待ちの編集（edits.schema.json） ---
