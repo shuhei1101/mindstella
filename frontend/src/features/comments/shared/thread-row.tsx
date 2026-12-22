@@ -1,5 +1,5 @@
 // スレッドの行（部品設計『スレッドの行.tsx』）。状態の札・タイトル・向けた項目・最後の作成者と日時・レビュー中のマーカー・タグを出し、押すとそのスレッドを開く
-import { AUTHOR_LABELS, PendingMark, STATE_LABELS, ThreadState, UnseenMark, type ThreadStateKind } from "@/features/comments/shared/thread-state";
+import { AUTHOR_LABELS, KeepMark, PendingMark, STATE_LABELS, ThreadState, UnseenMark, type ThreadStateKind } from "@/features/comments/shared/thread-state";
 import { Icon } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
 import { hasUnseen, threadTitle, type ReviewItem, type Thread } from "@/shared/core/comments";
@@ -34,10 +34,11 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   // 行を開くボタンの aria-describedby が指す、タイトルの中の ID の説明
   const titleIdsId = `thread-row-ids-${id}`;
   const summarized = sent && thread.summary !== null && thread.summary !== "";
+  const kept = sent && thread.status === "open" && (thread.keep ?? null) !== null;
   const status: ThreadStateKind = sent ? thread.status : "pending";
   const unseen = sent && hasUnseen(thread);
   // 未読の行は、読み上げの名前が状態の次に「未読」を読み込む
-  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
+  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), kept ? "残す" : null, hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
   return (
     <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={classes.row}>
       <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} data-with-tags={(sent && thread.tags.length > 0) || undefined} className={classes.open} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => onOpen(id)}>
@@ -54,6 +55,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
           <time dateTime={created} className={classes.created}>
             {created === "" ? "" : formatJst(created)}
           </time>
+          {kept ? <KeepMark /> : null}
           {hasPendingReply ? <PendingMark /> : null}
         </span>
       </button>

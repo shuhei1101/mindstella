@@ -1,4 +1,5 @@
 .view {
+  container-type: inline-size;
   display: flex;
   min-height: 0;
   flex: 1;
@@ -14,6 +15,32 @@
   border-color: var(--mantine-color-default-border);
   padding-inline: rem(12px);
   padding-block: rem(8px);
+}
+
+.back {
+  flex-shrink: 0;
+}
+
+/* 3 つのボタンが 1 行に収まらない幅では、一覧へ戻るをアイコンだけにする */
+.backLabel {
+  @container (width < 22rem) {
+    display: none;
+  }
+}
+
+/* 「残す」: 残している間はマーカーの色の薄い面と枠にし、アイコンを塗る */
+.keep {
+  flex-shrink: 0;
+
+  &[aria-pressed="true"] {
+    border-color: var(--mantine-color-mark);
+    background-color: var(--mantine-color-mark-weak);
+
+    & svg {
+      fill: var(--mantine-color-mark);
+      color: var(--mantine-color-mark);
+    }
+  }
 }
 
 .label {

@@ -33,6 +33,14 @@ export const PendingMark = () => (
   </span>
 );
 
+/** 「残す」のマーカー */
+export const KeepMark = () => (
+  <span data-part="keep" className={classes.keep}>
+    <Icon name="keep" className={classes.icon} />
+    残す
+  </span>
+);
+
 /** 未読の札 */
 export const UnseenMark = () => (
   <span data-part="unread" className={classes.unread}>

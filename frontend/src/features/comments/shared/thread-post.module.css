@@ -14,6 +14,8 @@
 
 .reason {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding-left: rem(20px);
 }
 

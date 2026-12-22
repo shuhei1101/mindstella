@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
 import { AUTHOR_LABELS, PendingMark } from "@/features/comments/shared/thread-state";
-import { Icon } from "@/shared/components/icon";
+import { Icon, type IconName } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import type { VoiceProps } from "@/shared/components/send-form";
@@ -18,9 +18,19 @@ import { PendingButton } from "@/shared/components/pending-button";
 
 import classes from "./thread-post.module.css";
 
+/** 状態の記録と「残す」の記録の、マーカーと文言 */
+const EVENT_LABELS = {
+  closed: { icon: "check", label: "クローズにしました" },
+  reopened: { icon: "undo", label: "オープンに戻しました" },
+  keep: { icon: "keep", label: "残しました" },
+} as const satisfies Record<ThreadEvent["kind"] | "keep", { icon: IconName; label: string }>;
+
+/** 並びに出す記録 1 件（状態の記録か「残す」の記録） */
+type TimelineRecord = Omit<ThreadEvent, "kind"> & { kind: keyof typeof EVENT_LABELS };
+
 type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels"> & {
   post?: ThreadPostData | null;
-  event?: ThreadEvent | null;
+  event?: TimelineRecord | null;
   pending?: ReviewItem | null;
   titles?: LookupTitle;
   changeSets?: LookupTitle;
@@ -60,13 +70,13 @@ type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "l
 const noop = (): void => undefined;
 
 /** 状態の記録（枠の無い 1 行に、作成者・したこと・日時と、あれば理由） */
-const EventItem = ({ event }: { event: ThreadEvent }) => {
-  const closed = event.kind === "closed";
+const EventItem = ({ event }: { event: TimelineRecord }) => {
+  const { icon, label } = EVENT_LABELS[event.kind];
   return (
     <article data-event={event.kind} data-author={event.author} className={classes.event}>
       <div data-part="event-line" className={classes.eventLine}>
-        <Icon name={closed ? "check" : "undo"} />
-        <span>{`${event.author === "ai" ? "AI が" : "あなたが"}${closed ? "クローズにしました" : "オープンに戻しました"}`}</span>
+        <Icon name={icon} />
+        <span>{`${event.author === "ai" ? "AI が" : "あなたが"}${label}`}</span>
         <time dateTime={event.created}>{formatJst(event.created)}</time>
       </div>
       {event.reason === null ? null : <p data-part="reason" className={classes.reason}>{event.reason}</p>}

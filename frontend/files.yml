@@ -4921,6 +4921,16 @@ files:
   related:
   - to: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
     type: see_also
+- path: src/app/preview-shell-thread.stories.tsx
+  name: スレッドのパネルのストーリー
+  description: プレビューの外枠の上にスレッドとコメントの一覧のパネルを開いたストーリー（「残す」の状態と、データの量の場面）。スレッドの画面の状態を追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/features/comments/thread/thread-view.tsx
+    type: tests
 - path: src/app/preview-shell-display-settings.stories.tsx
   name: 表示の設定のパネルのストーリー
   description: プレビューの外枠の上に表示の設定のパネルを開いたストーリー（タブの並び順の状態と、データの量の場面）。パネルの状態を追加・変更するときに参照する。

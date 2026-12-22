@@ -18,6 +18,18 @@ export const useSetThreadStatus = () => {
   });
 };
 
+/** オープンのスレッドを「残す」にするか解除し、スレッドを再読み込みする */
+export const useSetThreadKeep = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, keep }: { id: string; keep: boolean }) => {
+      const input = { status: "open" as const, reason: null, keep };
+      return (await setThreadStatus(id, input)).data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: threadsQuery().queryKey }),
+  });
+};
+
 /** スレッドを既読にする。応答を待たずにスレッドの query の値を既読にし、失敗したらスレッドを再読み込みしてサーバーの値に戻す（失敗は画面に出さない） */
 export const useMarkThreadSeen = () => {
   const queryClient = useQueryClient();
