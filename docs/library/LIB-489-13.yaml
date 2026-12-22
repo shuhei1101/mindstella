@@ -146,6 +146,47 @@ catalogs:
           setPartModuleLoader({ name: "map", loader: () => import(mapUrl) });
           ```
         description: '`name` が部品の名前でないときと `loader` が関数でないときは `TypeError` を同期で投げる。`loader` が reject したときは投げず、`mount` が部品の名前と元のエラーを `console.error` に出してほかの描画を続ける。shuhei1101/mdmark#938 より前の commit と v0.15.0 のタグは `setPartModuleLoader(name, loader)` の 2 つの引数で受け、v0.14.0 までのタグはこの関数を持たない'
+      - name: mdmark-comments
+        kind: コンポーネント
+        purpose: 中に描いた本文で文字を選んだ箇所に、コメントのボタンと利用側のボタンを出すカスタム要素
+        description: 文字を選ぶとコメントのボタンを出し、`externalForm` が真なら押したときに入力欄を開かず `mdmark-comment-quote` を送信する。`selectionActions` のボタンはコメントのボタンの右に 4px 空けて並び、押すと `mdmark-selection-action` を 1 回送信してボタンを隠す（選択は解除しない）。`detail` の `quote` は前後の空白を除いた文字列で、途中の改行を残す
+        params:
+          - name: comments
+            type: MdmarkComment[]
+            required: false
+            description: マーカーと吹き出しを描くコメント
+          - name: externalForm
+            type: boolean
+            required: false
+            default: 'false'
+            description: コメントの入力欄を利用側が持つか
+          - name: matchIgnore
+            type: string
+            required: false
+            description: 箇所を探す前に、本文とコメントの箇所の両方から除外する文字
+          - name: selectionActions
+            type: 'Array<{id: string, label: string, icon: string}>'
+            required: false
+            default: なし（コメントのボタンのみを出す）
+            description: コメントのボタンの直後に並べる、アイコンのみのボタン。`label` は読み上げの名前と `title`、`icon` はアイコンの名前
+            constraints: '`id`・`label`・`icon` は空でない文字列で、`id` は重ならない'
+            notes: shuhei1101/mdmark#888。v0.16.0 で入った
+        returns:
+          - name: mdmark-comment-quote
+            type: 'CustomEvent<{quote: string, prefix: string, suffix: string}>'
+            description: コメントのボタンを押した箇所
+          - name: mdmark-selection-action
+            type: 'CustomEvent<{id: string, quote: string, prefix: string, suffix: string}>'
+            description: 押した利用側のボタンの `id` と、選んだ箇所
+        params_example: |-
+          ```ts
+          const comments = document.createElement("mdmark-comments");
+          comments.externalForm = true;
+          comments.selectionActions = [{ id: "search", label: "選んだ文字列で検索", icon: "search" }];
+          comments.addEventListener("mdmark-selection-action", (event) => {
+            console.log(event.detail.id, event.detail.quote);
+          });
+          ```
 lead: Markdown を共通のスタイルで HTML に描き、描いた HTML を無害化する JavaScript のライブラリ（ES モジュール）と CSS。
 purl: pkg:npm/@shuhei_nishikawa/mdmark
 dependency_scope: 必須
@@ -189,4 +230,6 @@ limitations:
     content: '`features.table` をオンにして、document に取り付ける前の要素へ `mount` で描いた表の列の幅のつまみ（`span.mdmark-col-resize`、`role="separator"`）は、取り付けた後も `aria-valuemin="NaN"`・`aria-valuenow="0"`・`aria-valuemax="0"` のまま残り、axe-core の `aria-valid-attr-value`（critical）に該当する。つまみにフォーカス・ホバーした列だけが正しい値になる（2026-11-28 に develop `a40a8fed` で確認。shuhei1101/mdmark#827）。mindstella は本文を document の外部の要素に描いてから配置するため全ての表で該当する。mindstella は mdmark の部品を上書きせず、この検出を mdmark 由来として残す'
   - item: 表のピン止めの列の配置
     content: ピン止めした列（`td.is-pinned-col.is-pinned-edge`）は表のスクロールの区画（`div.mdmark-table-scroll`）の左端に 1px の隙間で寄り、Impeccable の `edge-flush-cards` に該当する。mdmark のピン止めの配置そのもので、mindstella はこの検出を mdmark 由来として残す
+  - item: ボードの高さ
+    content: '`<mdmark-view>` の高さを制限しても、中の `.mdmark`・`.mdmark-view`・`.mdmark-view-board` が中身の高さまで伸び、ボードを要素の高さに収める指定が無い（2026-12-22 に develop `ce1ffcf` で確認）。mindstella は、中の class 名に依存する CSS で高さを引き継がせる。指定は shuhei1101/mdmark#993 で追加し、入ったら CSS を指定へ付け替える'
 visibility: internal

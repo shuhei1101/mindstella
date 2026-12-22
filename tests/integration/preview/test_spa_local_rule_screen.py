@@ -9,7 +9,7 @@ from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_fixture_types import WriteReviewPreview
-from preview_spa_helpers import open_spa
+from preview_spa_helpers import SELECT_BETWEEN_JS, open_spa, press_selection_search
 from workspace_fixtures import MakeEdit, MakeItem
 
 # ペインを開く search
@@ -439,6 +439,22 @@ def test_comment_form_label(page: Page, write_edit_preview: WriteReviewPreview, 
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 検証
     expect(_pane(page).get_by_role("textbox", name="CLAUDE.md へのコメント")).to_be_visible()
+
+
+def test_selection_search_action(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """本文の文字を選んで検索のボタンを押すと、選んだ文字列で全体の検索を開き、コメントの入力に箇所を添えない（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, "資料には出典を書く\n")
+    paragraph = "mdmark-comments p"
+    expect(_pane(page).locator(paragraph)).to_have_text("資料には出典を書く")
+    # 検証（文字を選ぶ前は出ない）
+    expect(_pane(page).locator("button.mdmark-selection-action").filter(visible=True)).to_have_count(0)
+    # 実行
+    press_selection_search(_pane(page), lambda: page.evaluate(SELECT_BETWEEN_JS, [paragraph, "出典を書く", "出典を書く"]))
+    # 検証
+    page.wait_for_function("(query) => new URL(location.href).searchParams.get('q') === query", arg="出典を書く")
+    assert page.evaluate("new URL(location.href).searchParams.get('search')") == "1"
+    expect(_pane(page).locator("form blockquote")).to_have_count(0)
 
 
 def test_history_buttons(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:

@@ -1,0 +1,9 @@
+# 単体テスト（フロント。全件 pass）
+# commit: 565efda7
+$ npx vitest run
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-801
+ Test Files  151 passed (151)
+      Tests  1211 passed (1211)
+   Start at  18:30:33
+   Duration  113.86s (tests 33%, environment 28%, setup 25%, import 10%, transform 4%, worker 1%)
+exit=0

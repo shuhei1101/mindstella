@@ -206,7 +206,9 @@
   }
 }
 
+/* セルの中身の重なり順をセルの中に閉じ込め、固定した列をほかのセルより手前にする */
 .cell {
+  isolation: isolate;
   vertical-align: top;
 
   &[data-nowrap] {
@@ -214,6 +216,7 @@
   }
 
   &[data-pinned] {
+    z-index: 1;
     background-color: var(--mantine-color-default);
 
     [data-selected] > & {

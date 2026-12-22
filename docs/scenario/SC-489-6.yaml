@@ -180,6 +180,38 @@ scenarios:
     test: test_normal_when_sorted_by_datetime
     notes:
       向き: カード・ボードの並べ替えで項目を初めて選ぶと新しい順（降順）にする。カードの既定の並び「更新の新しい順」と向きをそろえる
+  - name: 正常シナリオ（狭い幅で列を縦に並べる）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 未着手のタスク 40 件（T-1〜T-40）と、中止のタスク T-41
+        notes: 縦に並べた列が画面の高さに収まらず、最後の列にカードがある状態にする
+      - name: 配信
+        description: 記録を配っているサーバー。表示の幅は 600px
+        notes: 列を縦に並べる幅（720px 以下）にする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: タスクのタブを開く
+        P-->>U: 状態の列を縦に 1 列に並べたボード
+        U->>P: ボードの上でホイールを回し、最後まで下へスクロールする
+        P-->>U: 中止の列の T-41 のカード
+      ```
+
+      <!-- /map -->
+    expected:
+      - 状態の列が縦に 1 列に並び、横にスクロールしない
+      - 最後まで下へスクロールすると、T-41 のカードが画面に入る
+      - スクロールした後も、トップバーとタブの帯が画面の上に見えたままで、ページ全体の縦のスクロールの位置は 0 のまま
+    test: test_normal_when_stacked
 lead: 利用者が、タスクを状態ごとの列のボードで見て、絞り込みのボタンのドロワーで絞り、カードから詳細を開く単一ユースケース。表への切り替えを含む。
 issue: 5
 primary_actor: 利用者

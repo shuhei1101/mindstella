@@ -175,6 +175,15 @@ files:
   - topic:履歴
   - topic:差分
   - topic:結合テスト
+- path: integration/preview/preview_list_scroll_helpers.py
+  name: 一覧のスクロールの結合テストの補助
+  description: カード・ボード・表を一覧の中でスクロールする動作の結合テストが使用する場面と検証。テストの準備や共有の操作を追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
 - path: integration/preview/preview_minimap_helpers.py
   name: 差分のミニマップの結合テストの補助
   description: 差分のミニマップの結合テストが共有する、ワークスペースの作り方と値、操作・読み取りの関数。テストの準備や共有の操作を追加・変更するときに読む。

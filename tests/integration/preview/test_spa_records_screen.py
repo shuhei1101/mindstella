@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_favorites_helpers import (
     assert_favorites_only_chip,
@@ -14,6 +14,14 @@ from preview_favorites_helpers import (
     seed_prefs,
 )
 from preview_fixture_types import WritePreview, WriteReviewPreview
+from preview_list_scroll_helpers import (
+    BOARD_SIZE,
+    MANY_ITEMS,
+    STACKED_SIZE,
+    TABLE_AREA,
+    assert_scrolls_sideways,
+    assert_scrolls_to_last,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeEdit, MakeItem
@@ -96,6 +104,30 @@ def test_region_visible(page: Page, write_preview: WritePreview, make_item: Make
     open_spa(page, write_preview(make_item(f"{prefix}-1")), f"?tab={tab}")
     # 検証
     expect(page.get_by_role("main").get_by_role("heading", level=1)).to_have_text(label)
+
+
+@pytest.mark.parametrize("size", [pytest.param(BOARD_SIZE, id="wide"), pytest.param(STACKED_SIZE, id="narrow")])
+@pytest.mark.parametrize(("tab", "_label", "prefix"), RECORD_TABS)
+def test_region_action(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, tab: str, _label: str, prefix: str, size: ViewportSize
+) -> None:
+    """表の上でホイールを回すと、表の中だけが縦に動いて最後の行まで届き、下端が画面の中にある（正常系）。"""
+    # 準備
+    url = write_preview(*(make_item(f"{prefix}-{number}") for number in range(1, MANY_ITEMS + 1)))
+    page.set_viewport_size(size)
+    open_spa(page, url, f"?tab={tab}&sort=id")
+    # 実行・検証
+    assert_scrolls_to_last(page, TABLE_AREA, f"tr[data-id='{prefix}-40'] td:first-child")
+
+
+def test_region_action_sideways(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """幅に収まらない表の上で横にホイールを回すと、表の中だけが横に動く（正常系）。"""
+    # 準備
+    url = write_preview(make_item("G-1", title="幅に収まらない列の並びを持つ用語", tags=[{"name": "画面"}]))
+    page.set_viewport_size(STACKED_SIZE)
+    open_spa(page, url, "?tab=terms")
+    # 実行・検証
+    assert_scrolls_sideways(page, TABLE_AREA)
 
 
 @pytest.mark.parametrize(("tab", "label", "prefix"), RECORD_TABS)

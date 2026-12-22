@@ -144,27 +144,31 @@ describe("DetailComments", () => {
   });
 
   // 選んだ文字列で全体の検索を開く（正常系）
-  test("detail_comments_when_search", async () => {
+  test.each([
+    { name: "one_line", title: "案 A", q: "案 A" },
+    { name: "multiline", title: "保存先の\n決め方", q: "保存先の 決め方" },
+  ])("detail_comments_when_search: $name", async ({ title, q }) => {
     // 準備
-    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": "<p>一行目</p>" } });
+    stubRecords({ docs: [{ ...doc, title }], bodies: { "docs/A-1.md": "<p>一行目</p>" } });
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
     renderRoute("/?tab=docs&id=A-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     await within(panel).findByRole("textbox", { name: /A-1 へのコメント/ });
-    select(within(panel).getByRole("heading", { name: "A-1の題" }));
+    select(within(panel).getByRole("heading", { name: title }));
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "選んだ文字列で検索" }));
     // 検証
-    await waitFor(() => expect(searchParams()).toEqual({ search: "1", q: "A-1の題" }));
+    await waitFor(() => expect(searchParams()).toEqual({ search: "1", q }));
     expect(screen.queryByRole("group", { name: "選んだ箇所の操作" })).toBeNull();
     expect(panel.querySelector("blockquote")).toBeNull();
   });
 
   // Markdown の本文の検索のボタンで全体の検索を開く（正常系）
   test.each([
-    { name: "search", id: "search", expected: { search: "1", q: "二行目" } },
-    { name: "other", id: "other", expected: { search: null, q: null } },
-  ])("detail_comments_when_mdmark_search: $name", async ({ id, expected }) => {
+    { name: "search", id: "search", selected: "案 A", expected: { search: "1", q: "案 A" } },
+    { name: "multiline", id: "search", selected: " 保存先の\n決め方 ", expected: { search: "1", q: "保存先の 決め方" } },
+    { name: "other", id: "other", selected: "案 A", expected: { search: null, q: null } },
+  ])("detail_comments_when_mdmark_search: $name", async ({ id, selected, expected }) => {
     // 準備
     stubRecords({ docs: [doc], bodies: { "docs/A-1.md": "<p>一行目</p><p>二行目</p>" } });
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
@@ -172,7 +176,7 @@ describe("DetailComments", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const line = await within(panel).findByText("二行目");
     // 実行
-    selectionAction(line, { id, quote: "二行目", prefix: "", suffix: "" });
+    selectionAction(line, { id, quote: selected, prefix: "", suffix: "" });
     // 検証
     await waitFor(() => expect(searchParams()).toEqual(expected));
     expect(panel.querySelector("blockquote")).toBeNull();
