@@ -22,7 +22,67 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-797-1.yaml
     impact: run_only
-    detail: ローカルルールの本文も同じライブラリを待つため、回帰を確認する。読み込み中の表示を適用する場合は、単一ユースケース設計で変更へ見直す
+    detail: ローカルルールの本文も同じライブラリを待つため、回帰を確認する。モック作成で読み込み中の表示を適用すると決まった場合は、影響を changed にし、単一ユースケース設計を todo に戻してシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: タスクのボードは、読み込みが失敗すると、読み込めない理由の文に替わる。待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料のボードと、カードから開く本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面の表は、読み込みが失敗すると編集できない。検討事項のボードと合わせて待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 本文の箇所を選んでコメントする操作は、読み込みが失敗すると使用できない。待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 追加したタスクをボードで確認する。ボードが待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 絞り込んだ条件のままボードに切り替える。ボードが待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: ボードのカードの星で、お気に入りを切り替える。ボードが待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: 検討事項のボードのカードのマーカーと、レビュー中のコメントの本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 検討事項のボードのカードのマーカーと、レビュー中の書き込みの本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: run_only
+    detail: 本文に埋め込んだ動画・音声・画像は、本文を描けた場合のみ出る。本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定（セクションの折りたたみなど）は、描いた本文に適用される。本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中に本文の動画を再生させない動作は、描いた本文に適用される。本文が待ちの上限を受けるため、回帰を確認する
     depends_on: []
 docs:
   - page: docs/guide/プレビューを見る.mark.md
@@ -33,3 +93,9 @@ scope_out:
   - item: 書き込みの本文（スレッド・コメント）への読み込み中の表示
     reason: 読み込みの途中も本文を文字のまま出しており、空にならないため対応しない
     plan: none
+  - item: mermaid を読み込む間の、図の位置への読み込み中の表示
+    reason: 起点 Issue の範囲は、本文の表示を止める mdmark と jsdiff の待ち。図の位置が空でも本文は読める。待ちの上限により、応答が無い場合も空のまま残らないため対応しない
+    plan: none
+  - item: mdmark を読み込む間の、設定の画面の表（関連する場所・圧縮の後に注入する文書）への読み込み中の表示
+    reason: 起点 Issue の範囲は、プレビューの本文。この作業 PR で作る共通の表示を前提にする変更のため、後続で対応する
+    plan: to_file
