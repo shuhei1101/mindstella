@@ -1560,6 +1560,9 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  related:
+  - to: CMP-923-1
+    type: see_also
 - path: integration/storybook_react/test_term_tip_stories.py
   name: 部品設計『本文のマーカーのツールチップ.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『本文のマーカーのツールチップ.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。

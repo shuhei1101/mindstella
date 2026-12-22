@@ -299,6 +299,8 @@ def test_dragging(open_story: OpenStory) -> None:
     assert _tab_rows(page) == ["logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
     assert page.locator("[data-tab-row][data-dragging]").count() == 1
     assert row.evaluate("e => getComputedStyle(e).outlineStyle") == "solid"
+    # 枠線を行の外側へ離し、チェックボックスとつまみに重ねない
+    assert row.evaluate("e => getComputedStyle(e).outlineOffset") == "4px"
 
 
 def test_moved_by_key(open_story: OpenStory) -> None:
