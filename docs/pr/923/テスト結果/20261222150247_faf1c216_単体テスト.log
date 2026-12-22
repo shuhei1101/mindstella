@@ -1,0 +1,123 @@
+# 修正前の body-view.tsx（faf1c216 の親）と、今の body-view.test.tsx
+$ npx vitest run --reporter=verbose body-view -t library_loaded
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-922
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_missing
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source_pressed_again
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_comments
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_without_comments
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_embedded_include
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diagram
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded 690ms
+   → expected "mount" to be called 1 times, but got 2 times
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diff
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diagram 157ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diff 204ms
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_external
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_converted_external
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded
+AssertionError: expected "mount" to be called 1 times, but got 2 times
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:308:19
+    306|     act(() => { releaseLibraries(); });
+    307|     // 検証
+    308|     expect(mount).toHaveBeenCalledTimes(drawn);
+       |                   ^
+    309|     expect(heading).toBeInTheDocument();
+    310|     mount.mockRestore();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed | 15 skipped (18)
+   Start at  15:01:40
+   Duration  9.26s (setup 29%, environment 23%, transform 20%, import 17%, tests 12%)
+
+
+# 修正後の body-view.tsx（c2cb1790）
+$ npx vitest run --reporter=verbose body-view -t library_loaded
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-922
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_missing
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source_pressed_again
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_comments
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_without_comments
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_embedded_include
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diagram
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded 527ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diff
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diagram 151ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_used_library_loaded_diff 171ms
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_external
+ ↓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_converted_external
+
+ Test Files  1 passed (1)
+      Tests  3 passed | 15 skipped (18)
+   Start at  15:01:53
+   Duration  6.79s (environment 27%, setup 24%, transform 18%, import 17%, tests 13%)
+
