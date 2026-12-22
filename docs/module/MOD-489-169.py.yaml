@@ -2167,9 +2167,16 @@ functions:
       - name: test_patch_thread_status_when_keep
         case: 正常
         summary: 残す指定を付け、オープンの指定で解除する
-        condition: '`parametrize`: オープンの TH-1 に `{status: keep}` / 利用者が残した TH-1 に `{status: open}` / クローズの TH-1 に `{status: keep}` / オープンの TH-1 に `{status: keep, reason: a}`'
+        condition: '`parametrize`: オープンの TH-1 に `{status: keep}` / 利用者が残した TH-1 に `{status: open}`'
         mock: なし
-        expected: '`{status: open, kept: true, changed: true}` / `{status: open, kept: false, changed: true}` / `ThreadKeepRejectedError` / `ArgumentError`'
+        expected: '`{status: open, kept: true, changed: true}` / `{status: open, kept: false, changed: true}`'
+      - name: test_patch_thread_status_when_keep_rejected
+        case: 異常
+        summary: クローズのスレッドと、理由を持つ指定は断る
+        condition: '`parametrize`: クローズの TH-1 に `{status: keep}` / オープンの TH-1 に `{status: keep, reason: a}`'
+        mock: なし
+        expected: '`ThreadKeepRejectedError` / `ArgumentError`。`threads.yaml` が呼ぶ前と同じ'
+        exception: 残せない・理由がある
   - name: seen_response
     title: 利用者の既読の応答
     kind: 関数

@@ -219,6 +219,11 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: プラグインのフォルダから `server.py` への相対パス。`unit_text` の `ExecStart` と `PLUGIN_FILES` が使用する
     value: Path("skills") / "mindmap" / "scripts" / "server.py"
+  - name: _FAILURE_GUIDES
+    title: 失敗ごとの案内
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 例外の種類 → 理由の行の後に出す案内の行。決まった案内だけを出す失敗（`PluginFolderInvalidError`・`ServerFileError`・`PortInUseError`・`SystemdUnavailableError`）を持つ
 functions:
   - name: main
     title: 常駐サーバーの起動の確認の入口
@@ -1027,7 +1032,7 @@ functions:
          - `restart` が真: `plugin_dir`、無ければ `PLUGIN_ROOT`
          - 既存のユニットに記録したフォルダがある: プラグインのままなら（`missing_plugin_files` が空）そのフォルダ、無くなっていれば `PLUGIN_ROOT` にして、維持できなかったフォルダの行を加える
          - それ以外: `PLUGIN_ROOT`
-      4. 仮想環境を決めて依存を確かめる（`run_check_env`。既存のユニットがあればその `env` の `MINDSTELLA_VENV`、無ければ呼び出し元の `MINDSTELLA_VENV`。どちらも無ければ `default_venv_dir()`）
+      4. 仮想環境を決めて依存を確かめる（`run_check_env`。既存のユニットを引き継ぐときはその `env` の `MINDSTELLA_VENV`、作り直すときは呼び出し元の `MINDSTELLA_VENV`。その値が無ければ `default_venv_dir()` で、もう片方の値は使用しない）
       5. `systemctl(["show-environment"])` が 0 でなければ `SystemdUnavailableError` を送出する
       6. `Environment=` の行を決める（既存のユニットがあれば `inherited_env_lines`、無ければ `caller_env_lines`）
       7. 記録のファイルの今の大きさを取得し、ユニットを書き（`write_unit(unit_text(...))`。記録したフォルダを使用するときと `plugin_dir` を指定したときは `pinned` を真にする）、`daemon-reload` と `restart` か `start` を呼ぶ
@@ -1087,6 +1092,12 @@ functions:
         mock: '`fetch`・`systemctl`・`run_check_env`・`log_file`（一時フォルダ）'
         expected: '`SystemctlError`。メッセージに引数と終了コードがあり、`fetch` が再確認の 1 回のみ呼ばれる'
         exception: systemctl が失敗した
+      - name: test_launch_unit_when_unit_without_venv
+        case: 正常
+        summary: 既存のユニットに仮想環境の行が無ければ、既定のフォルダで確認する
+        condition: 既存のユニットが `MINDSTELLA_PORT` だけを持ち、呼び出し元が `MINDSTELLA_VENV=/w` を持つ
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: '`run_check_env` が `default_venv_dir()` で呼ばれる'
   - name: read_unit
     title: 既存のユニットの読み込み
     kind: 関数
@@ -1117,12 +1128,18 @@ functions:
         condition: 空白・二重引用符・`%`・`\` を含む値の環境変数と `MINDSTELLA_VENV=/a b`、`pinned=True` で `unit_text` を作って書く
         mock: '`XDG_CONFIG_HOME` を一時フォルダ'
         expected: '`env_lines` がファイルの `Environment=` の行と同じ並び、`env` が元の名前と値（`MINDSTELLA_VENV` が `/a b`）、`plugin_dir` が指定したフォルダ'
-      - name: test_read_unit_when_missing_or_invalid
-        case: 異常
-        summary: 無ければ None、読み込めなければ断る
-        condition: '`parametrize`: ファイルが無い / UTF-8 でないバイト列'
+      - name: test_read_unit_when_missing
+        case: 正常
+        summary: ファイルが無ければ None
+        condition: 'ファイルが無い'
         mock: '`XDG_CONFIG_HOME` を一時フォルダ'
-        expected: '`None` / `ServerFileError`'
+        expected: '`None`'
+      - name: test_read_unit_when_invalid
+        case: 異常
+        summary: 読み込めなければ断る
+        condition: UTF-8 でないバイト列
+        mock: '`XDG_CONFIG_HOME` を一時フォルダ'
+        expected: '`ServerFileError`（メッセージにパス）'
         exception: ファイルを読み込めない
   - name: unit_path
     title: ユニットのファイルの場所
@@ -1348,6 +1365,101 @@ functions:
     returns:
       type: str
       description: 元の文字列
+  - name: _try_lock
+    title: ロックの試行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 排他ロックを待たずに試み、取れたかを返却する（単体テストは `server_lock` が持つ）
+    args:
+      - name: stream
+        type: TextIO
+        required: true
+        passing: positional
+        description: ロックのファイル
+    returns:
+      type: bool
+      description: 取れたか
+  - name: _launch_root
+    title: 起動するフォルダの決定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`plugin_dir`・既存のユニットの記録・`PLUGIN_ROOT` の順に、起動するフォルダを決める（単体テストは `launch_unit` が持つ）'
+    args:
+      - name: unit
+        type: UnitSettings | None
+        required: true
+        passing: positional
+        description: 引き継ぐユニットの設定
+      - name: plugin_dir
+        type: Path | None
+        required: true
+        passing: positional
+        description: 指定したフォルダ
+    returns:
+      type: tuple[Path, bool, list[str]]
+      description: フォルダ・ユニットに記録するか・維持できなかった指定の案内の行
+  - name: _runs_pinned
+    title: 指定したフォルダで動いているか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 待ち受けている常駐サーバーの `plugin_root` が、ユニットに記録したフォルダと同じかを返却する。ユニットを読み込めなければ偽（単体テストは `outdated_lines` が持つ）
+    args:
+      - name: status
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 常駐サーバーの状態
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 呼び出し元の環境変数
+    returns:
+      type: bool
+      description: 指定したフォルダで動いているか
+  - name: _env_line
+    title: 環境変数の行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 名前と値を `Environment=` の行にする（単体テストは `caller_env_lines` が持つ）
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 名前
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: 値
+    returns:
+      type: str
+      description: 行
+  - name: _env_pair
+    title: 環境変数の行の読み戻し
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`Environment=` の行を名前と値に戻す（単体テストは `read_unit` が持つ）'
+    args:
+      - name: line
+        type: str
+        required: true
+        passing: positional
+        description: '`Environment=` の行'
+    returns:
+      type: tuple[str, str]
+      description: 名前と値
 visibility: internal
 lead: 常駐サーバーが起動して応答するかと、古いコードで動いていないかを確かめる。
 notes:
@@ -1375,6 +1487,9 @@ notes:
     | `LOCK_POLL_SEC` | poll・間隔 | `START_POLL_SEC`（状態の確認の間隔。同じ 0.2 秒）・『reset_unread.py』の `LOCK_POLL_SEC`（ワークスペースのロック。0.05 秒）・『sessions.py』の `TRUST_LOCK_POLL_SEC` | 別に新規作成する。待つ対象が違い、`reset_unread.py`・`sessions.py` は依存を持つため import できない |
     | `PIN_SECTION`・`PIN_KEY` | X-・section・PluginDir | `UNIT_NAME`・`unit_text` の中のセクション名 | 別に新規作成する。フォルダを記録するセクションが無い |
     | `PLUGIN_FILES` | version.ini・server.py・フォルダ | `_SERVER_ENTRY`（`server.py` のパス）・`read_installed_version`（`version.ini` を読み込む） | 新規作成し、`server.py` のパスは `_SERVER_ENTRY` を使用する |
+    | `_try_lock`・`_launch_root`・`_runs_pinned` | lock・root・pinned | `server_lock`・`launch_unit`・`outdated_lines` の中の処理 | 分岐をそれぞれの関数から分ける。同じ役割の既存は無い |
+    | `_env_line`・`_env_pair` | Environment・行・名前と値 | `unit_text` の中の組み立て | `unit_text` から分け、3 つの関数で使用する |
+    | `_FAILURE_GUIDES` | GUIDE・案内 | `_PORT_GUIDE`・`_SYSTEMD_GUIDE` | 新規作成し、値は既存の案内を使用する。`main` の `except` を種類ごとに並べないため |
   反映作業の切り戻しからの使用方法: |-
     切り戻しのスクリプトは、このフォルダを `sys.path` に追加して import し、`with server_lock(~/.mindmap/server.lock):` の中で次の順に呼ぶ
 

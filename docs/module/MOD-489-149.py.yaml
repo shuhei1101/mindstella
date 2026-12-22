@@ -759,12 +759,12 @@ functions:
       type: tuple[Thread, StatusChange]
       description: 書き換えたスレッド（変えるものが無ければ渡したスレッド）と結果
     process: |-
-      1. `status` が `open`・`closed`・`keep` のどれかで、`reason` が `None` か文字列で前後の空白を除いて `MAX_SUMMARY_CHARS` 文字以下かを確かめる（空白だけは `None` にする）。`keep` は、`ai` で理由が無いか、`user` で理由があれば `ArgumentError`（`reason`）を送出する
+      1. `status` が `open`・`closed`・`keep` のどれかで、`reason` が `None` か文字列で前後の空白を除いて `MAX_SUMMARY_CHARS` 文字以下かを確かめる（空白だけは `None` にする）。`keep` は、`ai` で理由が無いか、`user` で理由があれば `ArgumentError`（`reason`）を送出する（`_check_status`）
       2. `author` が `user` の場合、スレッドの `published` が偽なら `ThreadNotFoundError` を送出し、公開していない状態の記録を削除して状態を戻す（`_drop_unpublished_events`）
       3. `take` が真なら取り込み済みにする（`_take_read`）
       4. 既にその状態かを決める
          - `closed` でクローズ、`open` でオープン（`user` で、公開した範囲に有効な残す指定があるときを除く）: 状態を変えず `changed` を偽にする
-         - `keep` で、同じ書き手・同じ理由の有効な残す指定がある: 変えず `changed` を偽にする
+         - `keep` で、同じ書き手・同じ理由の有効な残す指定がある（有効かは、`user` は公開した範囲、`ai` は全ての書き込みで決める。`_seen_keep`）: 変えず `changed` を偽にする
       5. 変える
          - `closed`: `ai` ならクローズにできるかを確かめる（`_check_ai_close`）。`status` を置き換え、`events` に `closed` の記録を加える（`keep` は残す）
          - `open`: クローズなら `status` を置き換えて `events` に `reopened` の記録を加える。どちらの場合も `keep` を `None` にする
@@ -882,6 +882,12 @@ functions:
         condition: 'オープンの TH-1 に `status="open"`。`parametrize`: AI の公開した指定に `user` / AI の公開していない指定に `user` / 利用者の指定に `ai` / クローズで古い指定を持つ TH-1 に `ai`'
         mock: なし
         expected: '`changed` が真で `keep` が `None` / 偽で `keep` が残る / 偽で `keep` が残る / 真で `keep` が `None`'
+      - name: test_set_thread_status_when_user_keep_same
+        case: 正常
+        summary: 利用者の指定が有効かは公開した範囲で決める
+        condition: 利用者が残した後に、公開していない AI の書き込みがある TH-1 に `status="keep"`・`author="user"`
+        mock: なし
+        expected: '`changed` が偽・`kept` が真で同じオブジェクト'
   - name: update_thread
     title: スレッドを書き換える
     kind: 関数
@@ -1622,12 +1628,18 @@ functions:
         condition: TH-10・TH-2（どちらも既読の AI の返信で終わる）・TH-3（AI の返信が未読）・TH-4（利用者の書き込みで終わる）・TH-5（残す指定が有効）・TH-6（クローズ）・TH-7（残した後に既読の AI の返信）
         mock: なし
         expected: '`[TH-2, TH-7, TH-10]`'
-      - name: test_undecided_threads_when_missing_or_invalid
-        case: 異常
-        summary: 無ければ空、崩れていれば断る
-        condition: '`parametrize`: `threads.yaml` が無い / `items: [`'
+      - name: test_undecided_threads_when_missing
+        case: 正常
+        summary: ファイルが無ければ空
+        condition: '`threads.yaml` が無い'
         mock: なし
-        expected: 空 / `SchemaMismatchError`
+        expected: 空
+      - name: test_undecided_threads_when_invalid
+        case: 異常
+        summary: 崩れたファイルは断る
+        condition: '`threads.yaml` が `items: [`'
+        mock: なし
+        expected: '`SchemaMismatchError`'
         exception: スキーマに合わない
   - name: titles_in
     title: 向けた項目のタイトル
@@ -1704,6 +1716,132 @@ functions:
       - name: ThreadKeepRejectedError
         condition: クローズか、取り込み待ちがある（`lines` は `_awaiting_lines`）
         message: スレッド {ID} は残せません（クローズのときは「。オープンに戻してから指定してください」を続ける）
+  - name: _all_seen
+    title: 利用者が既読か
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: internal
+    summary: AI の書き込みの `seen` が全て真かを返却する。AI の書き込みが無ければ真（単体テストは `list_threads`・`undecided_threads` が持つ）
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+    returns:
+      type: bool
+      description: 全て既読か
+  - name: _seen_keep
+    title: 書き手から見た有効な残す指定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: internal
+    summary: '`user` は `public_view`、`ai` は渡したスレッドに `valid_keep` を適用する（単体テストは `set_thread_status` が持つ）'
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+      - name: author
+        type: Literal['user', 'ai']
+        required: true
+        passing: positional
+        description: 書き手
+    returns:
+      type: Keep | None
+      description: 有効な残す指定。無ければ `None`
+  - name: _with_keep
+    title: 残す指定の置き換え
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: internal
+    summary: 書き手が見ている最後の書き込みを `last_post` にして `keep` を置き換える（単体テストは `set_thread_status` が持つ）
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+      - name: author
+        type: Literal['user', 'ai']
+        required: true
+        passing: keyword
+        description: 書き手
+      - name: reason
+        type: str | None
+        required: true
+        passing: keyword
+        description: 理由
+      - name: at
+        type: str
+        required: true
+        passing: keyword
+        description: 決めた日時
+    returns:
+      type: Thread
+      description: 置き換えたスレッド
+  - name: _check_status
+    title: 状態と理由の確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: internal
+    summary: '`status` の値と、`keep` と `reason` の組み合わせを確認し、空白だけを `None` にした理由を返却する（単体テストは `set_thread_status` が持つ）'
+    args:
+      - name: status
+        type: str
+        required: true
+        passing: positional
+        description: 変えた後の状態
+      - name: reason
+        type: object
+        required: true
+        passing: positional
+        description: 理由
+      - name: author
+        type: Literal['user', 'ai']
+        required: true
+        passing: positional
+        description: 書き手
+    returns:
+      type: str | None
+      description: 理由
+  - name: _keep_of
+    title: 残す指定の読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 共通
+    scope: internal
+    summary: スキーマの検証を通った `keep` の辞書を `Keep` にする（単体テストは `_write_threads` が持つ）
+    args:
+      - name: value
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: '`keep` の値'
+    returns:
+      type: Keep
+      description: 残す指定
+  - name: _keep_dict
+    title: 残す指定の辞書
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: 共通
+    scope: internal
+    summary: 一覧と画面へ返却する `{author, reason, created}` にする（単体テストは `list_threads`・`threads_for_preview` が持つ）
+    args:
+      - name: keep
+        type: Keep | None
+        required: true
+        passing: positional
+        description: 残す指定
+    returns:
+      type: dict[str, object] | None
+      description: 辞書。`None` は `None`
 visibility: internal
 notes:
   再利用と新規作成の判定: |-
@@ -1721,6 +1859,10 @@ notes:
     | `undecided_threads` | 手番・既読・未読・status_counts | `status_counts`（件数だけを返す）・`list_threads`（ワークスペース全体を読む） | 別に新規作成する。条件が違い、手番を返す検査でワークスペース全体を読まないため |
     | `titles_in` | title・タイトル | `_title_in`（1 件ごとに種類の YAML を読む）・`_title_of`（読み込み済みのワークスペースから引く） | `_title_in` を置き換える。複数件で同じ YAML を読み直さないため |
     | `_awaiting_lines`・`_check_keep` | 取り込み待ち・確かめ | `_check_ai_close` の中の組み立て | 取り込み待ちの行を 2 か所で使用するため `_check_ai_close` から分ける |
+    | `_all_seen` | seen・既読・all | `_check_ai_close`（未読の ID の並びを作る）・画面の `hasUnseen` | 別に新規作成する。一覧と手番を返す検査の 2 か所で、真偽値だけが要る |
+    | `_seen_keep`・`_with_keep` | keep・public_view | `valid_keep`・`public_view` | 2 つを組み合わせる処理を分ける。書き手による範囲の違いを 1 か所にまとめる |
+    | `_check_status` | check・reason・status | `_check_reason`（理由の構造だけを確認する） | `_check_reason` を使用し、状態との組み合わせの確認を加える |
+    | `_keep_of`・`_keep_dict` | _of・_dict | `_thread_of`・`_event_dict` | 別に新規作成する。残す指定の型の変換が無い |
   ローカルルールへ向けたスレッド: '`target` が `LOCAL_RULE_TARGET`（モジュール構成『local_rule.py』）のスレッドは、`_title_of`・`titles_in` が `LOCAL_RULE_FILE`（`CLAUDE.md`）を返却し、`new_thread` は項目の有無を確認しない（`find_item` を呼ばない）。単体テストを追加する。`test_new_thread_when_local_rule`（`target` が `local-rule`。スレッドの `target` が `local-rule`）、`test_list_threads_when_local_rule`・`test_view_thread_when_local_rule`・`test_threads_for_preview_when_local_rule`（`target` が `local-rule` の TH-7。`target_title` が `CLAUDE.md`）'
   書き換えの分担: '`set_thread_status`・`reply_thread`・`update_thread` はスレッド 1 件を受けて返すだけで、読み書きと、適用できない件の扱いは `edit_threads` が持つ。`_replace_thread`・`_find_thread` は、使用する箇所が無くなれば削除する'
   スキーマの変更: '`schemas/threads.schema.json` のスレッドに、任意のキー `keep`（ER 図『ワークスペース』の `threads.yaml` の `keep`）を追加する。キーの無い今の `threads.yaml` はそのまま読めるため、移し替えの手順は作らず、`migrations/no-steps.yaml` に `threads.schema.json` の行を追加する'
