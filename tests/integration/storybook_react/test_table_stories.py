@@ -35,6 +35,8 @@ STATES = (
     "shared-table--chosen",
     "shared-table--selected",
     "shared-table--selected-pinned",
+    "shared-table--scrolled-rows",
+    "shared-table--scrolled-columns",
 )
 
 # 位置の比べで許可する差（px）
@@ -44,6 +46,29 @@ TOLERANCE_PX = 2
 _ROW_IDS_JS = (
     """() => [...document.querySelectorAll('tbody tr[data-id]')].map((row) => row.dataset.id)"""
 )
+
+
+# 行の中のボタン（タグ・星・タイトル）を中心の位置で分け、隠れる位置にある数と、そのうち手前に出ている数、隠れない位置で手前に無い数を返却する
+_OVERLAP_JS = """() => {
+  const head = document.querySelector('#storybook-root thead').getBoundingClientRect();
+  const area = document.querySelector('#storybook-root table').parentElement.getBoundingClientRect();
+  const counts = { hidden: 0, over: 0, blocked: 0 };
+  for (const button of document.querySelectorAll('#storybook-root tbody td button')) {
+    const box = button.getBoundingClientRect();
+    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+    if (y < area.top || y > Math.min(area.bottom, innerHeight) || x < area.left || x > area.right) continue;
+    const pinned = button.closest('td').hasAttribute('data-pinned') ? [] : [...button.closest('tr').querySelectorAll('td[data-pinned]')];
+    const covered = y < head.bottom || pinned.some((cell) => {
+      const { left, right } = cell.getBoundingClientRect();
+      return x > left && x < right;
+    });
+    const front = button.contains(document.elementFromPoint(x, y));
+    if (covered) counts.hidden += 1;
+    if (covered && front) counts.over += 1;
+    if (!covered && !front) counts.blocked += 1;
+  }
+  return counts;
+}"""
 
 
 def _title_marks(page: Page, row_id: str) -> list[str]:
@@ -382,3 +407,30 @@ def test_selected(open_story: OpenStory, state: str) -> None:
     assert cell_color in (row_color, "rgba(0, 0, 0, 0)")
     assert row_color != other.evaluate(background)
 
+
+def test_scrolled_rows(open_story: OpenStory) -> None:
+    """縦にスクロールした表。後ろへ隠れた行のタグと星は見出し行の上に出ず、見出し行の下のタグと星は押せる（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-table--scrolled-rows")
+    page.wait_for_function("document.querySelector('#storybook-root table').parentElement.scrollTop > 0")
+    head = page.locator("#storybook-root thead").bounding_box()
+    area = page.locator("#storybook-root div:has(> table)").bounding_box()
+    counts = page.evaluate(_OVERLAP_JS)
+    # 検証（見出し行が上端に留まる）
+    assert head is not None
+    assert area is not None
+    assert abs(head["y"] - area["y"]) <= TOLERANCE_PX
+    # 検証（見出し行の後ろに、隠れるボタンがある）
+    assert counts["hidden"] > 0
+    assert (counts["over"], counts["blocked"]) == (0, 0)
+
+
+def test_scrolled_columns(open_story: OpenStory) -> None:
+    """タイトルの列まで固定して横にスクロールした表。後ろへ隠れたタグは固定した列の上に出ず、固定した列の星は押せる（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-table--scrolled-columns")
+    page.wait_for_function("document.querySelector('#storybook-root table').parentElement.scrollLeft > 0")
+    counts = page.evaluate(_OVERLAP_JS)
+    # 検証（固定した列の後ろに、隠れるタグがある）
+    assert counts["hidden"] > 0
+    assert (counts["over"], counts["blocked"]) == (0, 0)

@@ -1,0 +1,406 @@
+# 単体テスト（Red。detail-comments）
+# commit: f5b2e91a
+# 実行日時: 2026-12-22 18:27:09 JST
+# fail した 2 件（detail_comments_when_search: multiline・detail_comments_when_mdmark_search: multiline）は、検索の言葉の改行と前後の空白をまとめる処理の実装が無いことによる
+# 変更したテストのうち実装の前から pass した 3 件（one_line・search・other）の振る舞いは、detail-comments.tsx の searchQuote と onAction（3239889f で追加済み）が持つ
+$ npx vitest run frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-801
+
+stderr | frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_search: multiline
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_mdmark_search: multiline
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx (20 tests | 2 failed) 6070ms
+   ❯ DetailComments (15)
+     × detail_comments_when_search: multiline 1238ms
+     × detail_comments_when_mdmark_search: multiline 1127ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_search: multiline
+AssertionError: expected { search: '1', q: '保存先の\n決め方' } to deeply equal { search: '1', q: '保存先の 決め方' }
+
+Ignored nodes: comments, script, style
+<html
+  data-mantine-color-scheme="light"
+  data-theme="light"
+  style="--topbar-height: 0px;"
+>
+  <head />
+  <body
+    data-scroll-locked="1"
+  >
+    <div>
+      <div>
+        <div
+          class="m_9df02822 mantine-Modal-root"
+          data-centered="true"
+          id="mantine-dlyyt1sjs"
+          style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+        />
+      </div>
+      <div
+        class="_shell_7a6685"
+      >
+        <div>
+          <div>
+            <header
+              class="_header_a01cc3"
+              data-comments="true"
+              data-crowded="true"
+            >
+              <span
+                class="_brand_a01cc3"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="_brandMark_a01cc3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.2"
+                  viewBox="0 0 32 32"
+                >
+                  <circle
+                    cx="8"
+                    cy="16"
+                    r="4"
+                  />
+                  <path
+                    d="M12 16h5M17 16V7h5M17 16v9h5"
+                  />
+                  <circle
+                    cx="25"
+                    cy="7"
+                    r="2.6"
+                  />
+                  <circle
+                    cx="25"
+                    cy="25"
+                    r="2.6"
+                  />
+                </svg>
+                <span
+                  class="_brandName_a01cc3"
+                >
+                  mindstella
+                </span>
+              </span>
+              <span
+                class="_title_a01cc3"
+                title="要件出しのスキル mindmap を設計する"
+              >
+                要件出しのスキル mindmap を設計する
+              </span>
+              <span
+                class="_spacer_a01cc3"
+              />
+              <span
+                class="_withTip_a01cc3 "
+              >
+                <button
+                  aria-busy="false"
+                  aria-label="最新の記録を読み込む"
+                  class="_iconButton_a01cc3 _iconFit_a01cc3"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-rotate-cw _icon_d02e65"
+                    fill="none"
+                    height="16"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.75"
+                    viewBox="0 0 24 24"
+                    width="16"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"
+                    />
+                    <path
+                      d="M21 3v5h-5"
+                    />
+                  </svg>
+                </button>
+                <span
+                  aria-hidden="true"
+                  class="_tip_a01cc3"
+                  data-align="start"
+                >
+                  <span
+                    class="_tipText_a01cc3"
+                  >
+                    最新の記録を読み込む
+                  </span>
+                </span>
+              </span>
+              <span
+                class="_withTip_a01cc3 "
+              >
+                <button
+                  aria-keyshortcuts="Control+K Meta+K"
+                  aria-label="すべての項目を検索"
+                  class="_searchButton_a01cc3 _iconFit_a01cc3"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-search _icon_d02e65"
+                    fill="none"
+                    height="16"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.75"
+                    viewBox="0 0 24 24"
+                    width="16"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="m21 21-4.34-4.34"
+                    />
+                    <circle
+                      cx="11"
+                      cy="11"
+                      r="8"
+                    />
+                  </svg>
+                  <kbd
+                    class="_searchKey_a01cc3"
+                  >
+                    Ctrl+K
+                  </kbd>...
+
+- Expected
++ Received
+
+  {
+-   "q": "保存先の 決め方",
++   "q": "保存先の
++ 決め方",
+    "search": "1",
+  }
+
+ ❯ frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx:161:48
+    159|     await userEvent.click(await screen.findByRole("button", { name: "選…
+    160|     // 検証
+    161|     await waitFor(() => expect(searchParams()).toEqual({ search: "1", …
+       |                                                ^
+    162|     expect(screen.queryByRole("group", { name: "選んだ箇所の操作" })).toBeNull…
+    163|     expect(panel.querySelector("blockquote")).toBeNull();
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_mdmark_search: multiline
+AssertionError: expected { search: '1', q: ' 保存先の\n決め方 ' } to deeply equal { search: '1', q: '保存先の 決め方' }
+
+Ignored nodes: comments, script, style
+<html
+  data-mantine-color-scheme="light"
+  data-theme="light"
+  style="--topbar-height: 0px;"
+>
+  <head />
+  <body
+    data-scroll-locked="1"
+  >
+    <div>
+      <div>
+        <div
+          class="m_9df02822 mantine-Modal-root"
+          data-centered="true"
+          id="mantine-zeysekkhb"
+          style="--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"
+        />
+      </div>
+      <div
+        class="_shell_7a6685"
+      >
+        <div>
+          <div>
+            <header
+              class="_header_a01cc3"
+              data-comments="true"
+              data-crowded="true"
+            >
+              <span
+                class="_brand_a01cc3"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="_brandMark_a01cc3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.2"
+                  viewBox="0 0 32 32"
+                >
+                  <circle
+                    cx="8"
+                    cy="16"
+                    r="4"
+                  />
+                  <path
+                    d="M12 16h5M17 16V7h5M17 16v9h5"
+                  />
+                  <circle
+                    cx="25"
+                    cy="7"
+                    r="2.6"
+                  />
+                  <circle
+                    cx="25"
+                    cy="25"
+                    r="2.6"
+                  />
+                </svg>
+                <span
+                  class="_brandName_a01cc3"
+                >
+                  mindstella
+                </span>
+              </span>
+              <span
+                class="_title_a01cc3"
+                title="要件出しのスキル mindmap を設計する"
+              >
+                要件出しのスキル mindmap を設計する
+              </span>
+              <span
+                class="_spacer_a01cc3"
+              />
+              <span
+                class="_withTip_a01cc3 "
+              >
+                <button
+                  aria-busy="false"
+                  aria-label="最新の記録を読み込む"
+                  class="_iconButton_a01cc3 _iconFit_a01cc3"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-rotate-cw _icon_d02e65"
+                    fill="none"
+                    height="16"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.75"
+                    viewBox="0 0 24 24"
+                    width="16"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"
+                    />
+                    <path
+                      d="M21 3v5h-5"
+                    />
+                  </svg>
+                </button>
+                <span
+                  aria-hidden="true"
+                  class="_tip_a01cc3"
+                  data-align="start"
+                >
+                  <span
+                    class="_tipText_a01cc3"
+                  >
+                    最新の記録を読み込む
+                  </span>
+                </span>
+              </span>
+              <span
+                class="_withTip_a01cc3 "
+              >
+                <button
+                  aria-keyshortcuts="Control+K Meta+K"
+                  aria-label="すべての項目を検索"
+                  class="_searchButton_a01cc3 _iconFit_a01cc3"
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-search _icon_d02e65"
+                    fill="none"
+                    height="16"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.75"
+                    viewBox="0 0 24 24"
+                    width="16"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="m21 21-4.34-4.34"
+                    />
+                    <circle
+                      cx="11"
+                      cy="11"
+                      r="8"
+                    />
+                  </svg>
+                  <kbd
+                    class="_searchKey_a01cc3"
+                  >
+                    Ctrl+K
+                  </kbd>...
+
+- Expected
++ Received
+
+  {
+-   "q": "保存先の 決め方",
++   "q": " 保存先の
++ 決め方 ",
+    "search": "1",
+  }
+
+ ❯ frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx:181:48
+    179|     selectionAction(line, { id, quote: selected, prefix: "", suffix: "…
+    180|     // 検証
+    181|     await waitFor(() => expect(searchParams()).toEqual(expected));
+       |                                                ^
+    182|     expect(panel.querySelector("blockquote")).toBeNull();
+    183|   });
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 18 passed (20)
+   Start at  18:25:54
+   Duration  9.06s (tests 68%, transform 10%, environment 9%, import 6%, setup 6%)
+
