@@ -4191,3 +4191,57 @@ tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_h
 tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_hidden_when_not_decided[chromium-\u53d6\u308a\u4e0b\u3052] PASSED [100%]
 
 ====================== 7 passed, 181 deselected in 12.87s ======================
+
+## [提案の反映の後の再実行] commit 30ad0890: pytest -v tests/integration/server/test_create_workspace.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 23 items
+
+tests/integration/server/test_create_workspace.py::test_normal PASSED    [  4%]
+tests/integration/server/test_create_workspace.py::test_normal_when_records_exist PASSED [  8%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open PASSED [ 13%]
+tests/integration/server/test_create_workspace.py::test_normal_when_closed PASSED [ 17%]
+tests/integration/server/test_create_workspace.py::test_normal_when_folder_moved PASSED [ 21%]
+tests/integration/server/test_create_workspace.py::test_normal_when_stale_source_config_retargeted PASSED [ 26%]
+tests/integration/server/test_create_workspace.py::test_error_when_duplicate_id PASSED [ 30%]
+tests/integration/server/test_create_workspace.py::test_error_when_folder_not_allowed PASSED [ 34%]
+tests/integration/server/test_create_workspace.py::test_error_when_root_docs_exists PASSED [ 39%]
+tests/integration/server/test_create_workspace.py::test_normal_when_system_prompt_files_given PASSED [ 43%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[relative_path] PASSED [ 47%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[not_list] PASSED [ 52%]
+tests/integration/server/test_create_workspace.py::test_error_when_options_invalid PASSED [ 56%]
+tests/integration/server/test_create_workspace.py::test_error_when_source_registration_fails PASSED [ 60%]
+tests/integration/server/test_create_workspace.py::test_error_when_host_not_local PASSED [ 65%]
+tests/integration/server/test_create_workspace.py::test_normal_when_schema_copy_rewritten PASSED [ 69%]
+tests/integration/server/test_create_workspace.py::test_normal_when_real_project_index PASSED [ 73%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[decided_without_adopted] PASSED [ 78%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[related_type_not_allowed] PASSED [ 82%]
+tests/integration/server/test_create_workspace.py::test_normal_when_claude_md_imports_given PASSED [ 86%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open_with_claude_md_imports PASSED [ 91%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[relative] PASSED [ 95%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[missing-file] PASSED [100%]
+
+============================= 23 passed in 49.50s ==============================
+
+## [提案の反映の後の再実行] commit 30ad0890: pytest -v tests/integration/preview/test_spa_detail_panel_screen.py -k rejected_badge
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 188 items / 181 deselected / 7 selected
+
+tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_hidden_when_not_decided[chromium-\u672a\u6c7a\u5b9a-False-0] PASSED [ 14%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_visible_when_diff[chromium] PASSED [ 28%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_hidden_when_not_decided[chromium-\u8981\u898b\u76f4\u3057-True-1] PASSED [ 42%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_hidden_when_not_decided[chromium-\u4fdd\u7559-True-1] PASSED [ 57%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_hidden_when_not_decided[chromium-\u672a\u6574\u7406-True-1] PASSED [ 71%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_hidden_when_not_decided[chromium-\u5bfe\u8c61\u5916-True-1] PASSED [ 85%]
+tests/integration/preview/test_spa_detail_panel_screen.py::test_rejected_badge_hidden_when_not_decided[chromium-\u53d6\u308a\u4e0b\u3052-True-1] PASSED [100%]
+
+====================== 7 passed, 181 deselected in 18.21s ======================

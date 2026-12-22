@@ -7,7 +7,6 @@ exit 0
 
 ## basedpyright
 0 errors, 0 warnings, 0 notes
-[1]+  Done                    ( timeout -k 30 280 pytest -v tests/integration/preview/test_spa_detail_panel_screen.py -k rejected_badge > $L/tl4b.log 2>&1 )
 exit 0
 
 ## python tools/lint_imports.py
@@ -54,3 +53,7 @@ exit 0
 > node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
 
 exit 0
+
+## 提案の反映の後の再実行（commit 30ad0890: ruff check plugins tests tools・basedpyright）
+All checks passed!
+0 errors, 0 warnings, 0 notes
