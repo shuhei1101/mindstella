@@ -1,0 +1,7 @@
+confirmations:
+  - topic: プレビューのトップバーのタブを利用者が並べ替えられるようにするか（#907）
+    decision: 既定の並びの変更に加え、表示の設定でタブを並べ替え、既定に戻せるようにする。概要は先頭に固定し、後から追加された種類のタブは末尾に出す（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: a88e62d48c3b99667aacd89846bb2360b568610e
+    thread: https://github.com/shuhei1101/mindstella/pull/923#discussion_r5009807063
