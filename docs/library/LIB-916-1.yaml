@@ -47,3 +47,4 @@ catalogs:
 selection:
   candidates: '配る書き出しが本体と言語定義を取得して import map で割り当てる案と、mdmark へ書き出しが色分けのモジュールを指定する公開関数の追加を依頼する案を比べた（要件 #895）'
   decision: 取得して import map で割り当てる。mdmark の VS Code 拡張機能の HTML の書き出しも同じ方法で埋めており、mdmark の公開関数を増やさずに、他のリポジトリの公開を待たずに済む
+visibility: internal

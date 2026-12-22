@@ -61,3 +61,4 @@ refs:
   - to: IF-797-1
     type: references
     when: ローカルルールの `path` を確認するとき
+visibility: internal

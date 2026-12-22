@@ -51,3 +51,4 @@ notes:
   単体テスト: 同じフォルダの `use-overflows.test.ts` に配置する（knowledge の規約『フォルダ構成』）
   使う部品: '部品『通知のバーの本文の折りたたみ』（モジュール構成『band-fold』、`axis: block`）と部品『スレッドの見出しのタイトル』（モジュール構成『thread-title』、`axis: inline`）。再利用と新規作成の判定は部品設計『通知のバーの本文の折りたたみ』の補足に記載する'
 id: MOD-775-3
+visibility: internal
