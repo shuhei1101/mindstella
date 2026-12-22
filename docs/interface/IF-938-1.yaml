@@ -84,6 +84,30 @@ flows:
     expected:
       - 1 回目のステータスが 200、2 回目のステータスが 404
     test: test_normal_when_branch_moved
+  - name: 正常系（同時の要求）
+    summary: 同じ資料への要求が重なったら、1 回の確認の結果を分け合う
+    setup:
+      - name: Mock
+        description: project-index の代わりに、`write_docs` の要求を数え、1 秒待ってから成功を返却するテストの HTTP のサーバーを起動する。`preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する
+      - name: make_workspace
+        description: テストの HTTP のサーバーの配信元の文書を指す資料 A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/external-docs/{id}/commit-check
+        participant PI as project-index
+
+        par 5 件を同時に送信する
+          クライアント->>IF: GET（A-1）
+        end
+        IF->>PI: write_docs（1 回だけ）
+        IF-->>クライアント: 5 件とも 200
+      ```
+    expected:
+      - 5 件ともステータスが 200 で、`uncommittable` が `null`
+      - '`write_docs` の要求が 1 回'
+    test: test_normal_when_concurrent_requests
   - name: 異常系（外部の資料でない・404）
     summary: 無い ID と、外部の資料でない資料は 404 を返却する
     setup:
@@ -163,6 +187,9 @@ constraints:
     constraint: 『外部の資料の登録』の制約「本文の形式」「直コミットの可否」と同じ
   - item: 確認の結果の保持
     constraint: 200 の結果を、ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、次の要求では project-index へ問い合わせずに返却する。捨てる契機は『記録の取得』の制約「外部の資料の取得の結果の保持」と同じ。確認している間に捨てる契機が起きた結果は保持しない
+  - item: 同時の要求
+    constraint: 同じワークスペースと `external` の組への確認が実行中なら、新しく確認せず、終わるのを待って同じ結果を返却する。確認に失敗した場合は、待っていた要求にも同じエラー（404・502）を返却し、次に届いた要求で確認し直す。確認している間に捨てる契機が起きた場合、起きた後に届いた要求は新しく確認する
+    notes: 同じ資料を複数のタブで開いた状態でブランチが進むと、タブの数だけ予行が重なるため（#918）
   - item: 記録の取得との分離
     constraint: この確認を『記録の取得』の応答の組み立てに含めない
     notes: '`write_docs` の予行は、#918 の計測で文書 1 件に 3.2〜18.6 秒かかった（6 件。負荷の高い端末）。外部の資料が 17 件のワークスペースの『記録の取得』は、保持した結果が無いと応答まで 72.7 秒かかっていた'

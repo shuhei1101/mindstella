@@ -91,7 +91,7 @@ constraints:
     constraint: 'project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、文書の一覧の `id`・`version` を `expected_version` にした操作 1 件で呼ぶ。操作は本文の形式で決める。`markdown`・`html` の文書は、取得した本文のまま `set: {"@body": 本文}` で書き換える `update`。`converted` の文書は、文書の取得の `content`（ファイルの本文の文字列）のまま置き換える `replace`（`content` に指定する）で、`content` が文字列でない文書（管理用の YAML の行の文書）は呼ばずに直コミットできないとし、`uncommittable` に `変換で表示する文書のうち、1 ファイル 1 文書の YAML でない文書は直コミットできません` を入れる。`isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する'
     notes: 『外部の資料の直コミットの可否の読み取り』・『スレッドの取得』・『ワークスペースの点検』も同じ確認方法を使用する
   - item: 書き換えの通知
-    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果を捨てる
+    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
   - item: 変更履歴
     constraint: 『変更の検知』が `docs.yaml` の追加として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
   - item: 本文の形式

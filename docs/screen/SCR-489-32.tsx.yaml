@@ -1170,13 +1170,13 @@ elements:
   - name: AI が修正できない理由
     kind: label
     position: 外部の資料のパスの下
-    description: 「AI はこの資料を修正できません。」に続けて、直コミットできない理由を出す（`role="note"`）。確認は、`external_docs.{ID}.status` が `ok` の外部の資料を開いたときに呼び、本文の表示を待たせない。コメント・お気に入りはこのときも使用できる
+    description: 「AI はこの資料を修正できません。」に続けて、直コミットできない理由を出す（`role="note"`）。確認は、`external_docs.{ID}.status` が `ok` の外部の資料を開いたときと、開いている間に『書き換えの通知』の `changed` を受けて記録を取得し直したときに呼び、本文の表示を待たせない。確認し直している間は前の結果を表示し、終わったら置き換える（確認できなかったときは消す）。コメント・お気に入りはこのときも使用できる
     io: output
     source: 外部の資料の直コミットの可否の読み取り.uncommittable
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 『外部の資料の直コミットの可否の読み取り』の応答の `uncommittable` が `null` でないとき。確認を終えるまでと、確認できなかったとき（404・502）は出さない。配る書き出しでは出さない
+    visible_when: 『外部の資料の直コミットの可否の読み取り』の応答の `uncommittable` が `null` でないとき。最初の確認を終えるまでと、確認できなかったとき（404・502）は出さない。配る書き出しでは出さない
   - name: 外部の資料の本文を取得できない旨
     kind: alert
     position: AI が修正できない理由の下（本文の代わり）
