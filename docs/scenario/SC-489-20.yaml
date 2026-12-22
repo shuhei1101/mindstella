@@ -455,6 +455,10 @@ scenarios:
     setup:
       - name: Mock
         description: 正常シナリオ（再起動の途中に会話が始まる）と同じ。ただし `restart` は、フックが終わるまで起動しない
+      - name: 待ち受けている常駐サーバー
+        description: 正常シナリオ（再起動の途中に会話が始まる）と同じ
+      - name: 再起動する環境
+        description: 正常シナリオ（再起動の途中に会話が始まる）と同じ
       - name: 会話を始める環境
         description: 正常シナリオ（再起動の途中に会話が始まる）と同じ
     flow: |-
