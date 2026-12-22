@@ -67,7 +67,7 @@ flows:
         IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - 'ツールのエラーにならず、`items[0].error` に `エラー: 引数の誤り:` がある'
+      - 'ツールのエラーにならず、`items[0].error` に `引数の誤り: summary:` がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_nothing_to_update
   - name: 異常系（スレッドが無い・ThreadNotFoundError）
@@ -311,7 +311,7 @@ exceptions:
     notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: ArgumentError
     condition: '`items` が空か 100 件を超える。または、件の `summary`・`tags`・`take` のどれも渡さない（`take` が偽）、`summary` が空か上限を超える、`tags` に重なりか空の文字列がある'
-    notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。件の中の誤りは件ごとのエラー（`引数の誤り: {引数の名前}: {理由}`）で、その件は何も書き換えない'
+    notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。件の中の誤りは件ごとのエラー（`引数の誤り: {引数の名前}: {理由}`）で、その件は何も書き換えない。`summary`・`tags`・`take` のどれも渡さないときの引数の名前は `summary` で、理由に 3 つのどれかを渡す案内を入れる'
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 呼べるセッション
