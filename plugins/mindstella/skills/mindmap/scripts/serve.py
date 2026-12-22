@@ -483,6 +483,16 @@ class Response:
     headers: dict[str, str] = field(default_factory=dict)
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EventBaseline:
+    """書き換えの通知が、最初の比較で前の値にするマーカーの組。"""
+
+    # 書き換えのマーカー
+    signature: str
+    # MindStella のセッションの状態のマーカー（状態のフォルダが無ければ None）
+    session: str | None
+
+
 class PreviewRegistry:
     """このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たない。"""
 
@@ -893,7 +903,7 @@ class PreviewEndpoint:
         if path.startswith(TEXT_PATH):
             return await self._send_text(context, path.removeprefix(TEXT_PATH))
         if path == _EVENTS_PATH:
-            return self._stream(request, context)
+            return await self._stream(request, context)
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
         if path == LOCAL_RULE_PATH:
@@ -1106,8 +1116,37 @@ class PreviewEndpoint:
         headers = {"Content-Type": "text/plain; charset=utf-8", **dict(TEXT_HEADERS)}
         return StarletteResponse(content=result.text.encode("utf-8"), status_code=HTTPStatus.OK, headers=headers)
 
-    def _stream(self, request: Request, context: ServeContext) -> StreamingResponse:
-        """`text/event-stream` で、画面が閉じるまで書き換えを通知し続ける。通知の見張りは別のスレッドで動かす。"""
+    async def _stream(self, request: Request, context: ServeContext) -> StarletteResponse:
+        """比較の起点を読み込んでから、`text/event-stream` で画面が閉じるまで書き換えを通知し続ける。起点を読み込めなければ 500。"""
+        session_signature = _session_signature(context)
+
+        def _signature(root: Path) -> str:
+            """書き換えのマーカー。再読み込みはファイルが変わらなくても通知するため、回数をマーカーに混ぜる。"""
+            return (
+                f"{workspace_signature(root)}|settings:{context.settings.revision()}"
+                f"|external:{context.external_revision.current()}"
+            )
+
+        def _read_baseline() -> EventBaseline:
+            """今のマーカーを比較の起点にする。"""
+            return EventBaseline(
+                signature=_signature(context.root),
+                session=None if session_signature is None else session_signature(),
+            )
+
+        # 応答を返却した後の書き換えが起点に含まれないよう、読み込み終えるまで応答を返却しない
+        try:
+            baseline = await run_in_threadpool(_read_baseline)
+        except OSError as error:
+            # 起点を読み込めない: 見張りを起動せずに 500 を返却する
+            logger.exception(
+                "mindstella.serve.events_baseline_failed workspace=%s",
+                context.workspace_id,
+                extra={"workspace": context.workspace_id, "reason": str(error)},
+            )
+            return _to_starlette(
+                problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, f"書き換えの通知を開始できません: {error}")
+            )
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue[bytes] = asyncio.Queue()
         closed = threading.Event()
@@ -1129,14 +1168,11 @@ class PreviewEndpoint:
                 stream_events(
                     context.root,
                     _write,
+                    baseline,
                     sleep=_sleep,
-                    # 再読み込みはファイルが変わらなくても通知するため、回数をマーカーに混ぜる
-                    signature=lambda root: (
-                        f"{workspace_signature(root)}|settings:{context.settings.revision()}"
-                        f"|external:{context.external_revision.current()}"
-                    ),
+                    signature=_signature,
                     on_changed=context.records_cache.discard,
-                    session_signature=_session_signature(context),
+                    session_signature=session_signature,
                 )
             except (BrokenPipeError, ConnectionResetError):
                 return
@@ -1868,6 +1904,7 @@ def workspace_signature(root: Path) -> str:
 def stream_events(
     root: Path,
     write: Callable[[bytes], None],
+    baseline: EventBaseline,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     signature: Callable[[Path], str] = workspace_signature,
@@ -1876,10 +1913,10 @@ def stream_events(
     session_signature: Callable[[], str] | None = None,
 ) -> None:
     """書き換えのマーカーが変わったら（通知する前に on_changed を呼び） `changed` を、重なった ID の集まりが変わったら `duplicate_ids` を、通知が無いまま一定時間過ぎたら保つ行を書き込み続ける。"""
-    last_signature = signature(root)
+    last_signature = baseline.signature
     last_written = clock()
     last_duplicates: tuple[str, ...] = ()
-    last_session = None if session_signature is None else session_signature()
+    last_session = baseline.session
     read_duplicates = duplicates or _detected_duplicates
     while True:
         sleep(POLL_INTERVAL_SEC)
