@@ -59,7 +59,7 @@ layers:
       - 実行はリポジトリの直下で行う。設定のフォルダは conftest が `CLAUDE_CONFIG_DIR` にテストごとの空の一時フォルダを渡して差し替えるため、利用者の環境を汚さない
       - '`pytest tests/unit tests/integration` を 1 回で流せる。`tests/integration/` と `tests/integration/server/` と `tests/integration/skill/` は `__init__.py` を置いてパッケージにし、`server.py` など単体テストが読むモジュールの名前と、同じ名前のテストファイル（`test_check_env.py`）が衝突しないようにしている'
       - 'エージェントフローのテスト（`tests/integration/plugin/test_agent_flows.py`）: project-index のクローンに `uv sync` 済みの `.venv/bin/project-index` がある。クローンは `MINDSTELLA_TEST_PROJECT_INDEX_CLONE` で指し、無ければ利用者の端末の設定（`${XDG_CONFIG_HOME:-~/.config}/project-index/settings.yaml`）の `clone` を読む（どちらも無ければ skip する）。project-index はテストごとの一時フォルダの端末の設定と空きポートで起動し、利用者の端末の設定を書き換えない。常駐サーバーは git の外へ複製したプラグインのフォルダで動かす（git の作業ツリーの中の配信元は project-index が `develop` から読むため）'
-      - 独立した pytest を同時に実行できる（別の worktree の実行を含む）。テスト用のサーバーのポートは `tests/port_helpers.py` の `free_port` で確保する。20000 から OS の一時ポートの範囲の手前までの番号を、`/tmp/mindstella-test-ports-{利用者の ID}/` のロックファイルで全ての pytest のプロセスが分け合い、プロセスが終わるとロックが外れる。起動したサーバーと別のプロセスがポートで応答した場合は、2 つの PID を示して fail になる
+      - 独立した pytest を同時に実行できる（別の worktree の実行を含む）。テスト用のサーバーのポートは `tests/port_helpers.py` の `free_port` で確保する。20000 から OS の一時ポートの範囲の手前までの番号を、`/tmp/mindstella-test-ports-{利用者の ID}/` のロックファイルで全ての pytest のプロセスが分け合い、プロセスが終わるとロックが解放される。起動したサーバーと別のプロセスがポートで応答した場合は、2 つの PID を示して fail になる
     run_one:
       label: ファイル
       command: |-
