@@ -11,7 +11,7 @@ from json_values import as_dict, as_dicts, as_list
 from playwright.sync_api import Locator, Page, Route, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
@@ -176,12 +176,11 @@ def test_normal_when_pressed_again_while_sending(page: Page, review_preview: tup
     _open(page, review_preview)
     held = hold_requests(page, "**/api/comments/send", "POST")
     button = _panel(page).get_by_role("button", name="まとめて送信（3 件）")
-    box = button.bounding_box()
-    assert box is not None
+    width = settled_width(button)
     # 実行（再描画の前に 2 回押す）
     press_twice(button)
     # 検証
-    assert_waiting(page, button, held, box["width"])
+    assert_waiting(page, button, held, width)
     held.release()
     expect(_panel(page).get_by_role("status").filter(has_text="3 件を送信し")).to_be_visible()
     assert [item["id"] for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])] == ["C-44"]

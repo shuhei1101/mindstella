@@ -186,11 +186,16 @@ class TranscriptionSettings(TypedDict):
     preset: NotRequired[str | None]
 
 
+# 設定の mdmark の、本文の動画と画像の設定（キーが Python の識別子でないため、関数の構文で定義する）
+MdmarkMediaSettings = TypedDict("MdmarkMediaSettings", {"max-height": NotRequired[str]})
+
+
 class MdmarkSettings(TypedDict):
     """設定の mdmark。"""
 
     version: NotRequired[str]
     map: NotRequired[dict[str, object]]
+    media: NotRequired[MdmarkMediaSettings]
 
 
 class PresetCondition(TypedDict):

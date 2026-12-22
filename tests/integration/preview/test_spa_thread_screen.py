@@ -11,7 +11,7 @@ from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_tip
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
@@ -166,12 +166,11 @@ def test_normal_when_pressed_again_while_closing(page: Page, spa_comments_previe
     button = _panel(page).get_by_role("button", name="クローズにする")
     # 幅は文字のフォントを読み込み終えてから測る（読み込み終える前の幅と比べない）
     page.evaluate("document.fonts.ready")
-    box = button.bounding_box()
-    assert box is not None
+    width = settled_width(button)
     # 実行（再描画の前に 2 回押す）
     press_twice(button)
     # 検証
-    assert_waiting(page, button, held, box["width"])
+    assert_waiting(page, button, held, width)
     held.release()
     expect(_panel(page).get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
     threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}

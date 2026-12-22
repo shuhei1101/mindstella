@@ -323,6 +323,80 @@ def test_error_when_mdmark_map_invalid(
     assert snapshot_tree(root) == before
 
 
+def test_normal_when_media_max_height(
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
+) -> None:
+    """動画と画像の高さの上限（`mdmark.media`）を置き換え、mdmark のバージョン・図の種類とほかのキーを残す（正常系）。"""
+    # 準備
+    mdmark_map = {"kinds": {"llm": {"label": "LLM"}}}
+    root = make_workspace(
+        settings={
+            **valid_settings,
+            "display": DISPLAY,
+            "transcription": {"action": "insert"},
+            "mdmark": {"version": "v0.16.0", "map": mdmark_map},
+        }
+    )
+    before = _read_yaml(root, "config.yaml")
+    # 実行
+    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"media": {"max-height": "60%"}}})
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["changed"] == ["mdmark"]
+    after = _read_yaml(root, "config.yaml")
+    assert as_dict(after)["mdmark"] == {"version": "v0.16.0", "map": mdmark_map, "media": {"max-height": "60%"}}
+    assert (as_dict(after)["summary"], as_dict(after)["display"], as_dict(after)["transcription"]) == (
+        as_dict(before)["summary"],
+        as_dict(before)["display"],
+        as_dict(before)["transcription"],
+    )
+
+
+@pytest.mark.parametrize(
+    "media",
+    [
+        pytest.param({"max-height": "0%"}, id="zero"),
+        pytest.param({"max-height": "101%"}, id="over_100"),
+        pytest.param({"max-height": "400px"}, id="px"),
+        pytest.param({"width": "50%"}, id="unknown_key"),
+    ],
+)
+def test_error_when_media_max_height_invalid(
+    make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree, media: dict[str, str]
+) -> None:
+    """`1%` 〜 `100%` の整数の % でない値と、`max-height` のほかのキーを指定すると、何も書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    before = snapshot_tree(root)
+    # 実行
+    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"media": media}})
+    # 検証
+    assert result.is_error is True
+    assert any(line.startswith("config.yaml: mdmark.media") for line in result.text.splitlines()), result.text
+    assert snapshot_tree(root) == before
+
+
+def test_normal_when_media_max_height_cleared(
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
+) -> None:
+    """`mdmark.media` に空のオブジェクトを指定すると `max-height` を削除し、mdmark のバージョン・図の種類を残す（正常系）。"""
+    # 準備
+    mdmark_map = {"kinds": {"llm": {"label": "LLM"}}}
+    root = make_workspace(
+        settings={**valid_settings, "mdmark": {"version": "v0.16.0", "map": mdmark_map, "media": {"max-height": "60%"}}}
+    )
+    # 実行
+    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"media": {}}})
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["changed"] == ["mdmark"]
+    mdmark = as_dict(as_dict(_read_yaml(root, "config.yaml"))["mdmark"])
+    assert "max-height" not in as_dict(mdmark.get("media", {}))
+    assert (mdmark["version"], mdmark["map"]) == ("v0.16.0", mdmark_map)
+
+
 def test_normal_when_compact_docs_changed(
     make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:

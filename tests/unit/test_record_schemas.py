@@ -34,6 +34,7 @@ SCHEMA_LOCATIONS: dict[str, tuple[str, str]] = {
     "DisplaySettings": ("settings.schema.json", "/properties/display"),
     "TranscriptionSettings": ("settings.schema.json", "/properties/transcription"),
     "MdmarkSettings": ("settings.schema.json", "/properties/mdmark"),
+    "MdmarkMediaSettings": ("settings.schema.json", "/properties/mdmark/properties/media"),
     "PresetCondition": ("settings.schema.json", "/$defs/preset_condition"),
     "PresetAnd": ("settings.schema.json", "/$defs/preset_filter/oneOf/1"),
     "PresetOr": ("settings.schema.json", "/$defs/preset_filter/oneOf/2"),

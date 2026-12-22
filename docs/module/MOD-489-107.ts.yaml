@@ -30,6 +30,12 @@ functions:
         condition: 本文とダミーの CSS・JavaScript
         mock: なし
         expected: HTML に本文と両方が入る。起動のスクリプトは `library.mount` を 1 つのオブジェクトの引数で呼び、`el` が `#doc` の要素で `markdown` が本文
+      - name: test_build_doc_html_when_media_max_height
+        case: 正常
+        summary: 高さの上限を書き出す
+        condition: '`parametrize`: `setMdmarkSettings` に `media: {"max-height": "30%"}` / `media` なし'
+        mock: なし
+        expected: 'HTML の記録の JSON の `media` が `{"max-height": "30%"}` / `{"max-height": "40%"}` で、起動のスクリプトの `mount` の `config` に `media: data.media` がある'
     container: frontend/src/shared/core/doc-export.ts
   - name: stripEmbeddedHtml
     title: 埋め込んだ HTML を除く
@@ -191,6 +197,7 @@ notes:
   色分け: '`MDMARK_EXPORT_FEATURES` から `syntax: false` を削除し、書き出した HTML でもコードブロックを色分けする（#710。プレビューと同じ範囲にそろえる）'
   外部のリンク: 書き出した HTML に埋め込むスクリプトは、`library.mount` の直後に『body-links』の `markExternalLinks` と同じ判定（`href` が `#` で始まらず、`new URL(href, location.href)` のスキームが `http:`・`https:` で、`origin` が `location.origin` と異なる）で `target="_blank"`・`rel="noopener noreferrer"` を付ける（#708。『プレビューを開く』の制約「外部のリンク」の「配る書き出しでも同じ」）。`file:` で開いたときは `location.origin` が `null` になるため、`http:`・`https:` のリンクは全て別のオリジンとして扱い、それ以外のスキームは変えない。単体テスト `test_build_doc_html_external_links`（書き出した HTML を jsdom で開き、`mount` の代わりのものが描いた `https:` のリンクに `target` と `rel` が付き、`#id=D-1` のリンクには付かない）を追加する
   取り込み先の本文: '`buildDocHtml` と `buildDocExport` の引数に `includes: Record<string, string>`（mdmark の `includes`）を加え、書き出す HTML の記録に入れて、起動のスクリプト（`DOC_BOOT_SCRIPT`）の `library.mount` に `includes: data.includes` を指定する（#830）。単体テスト `test_build_doc_html_when_includes`（`includes` に `../files/prompt.txt` の本文を指定する。記録の JSON に `includes` が入り、起動のスクリプトの `mount` に `includes` が渡る）を追加する'
+  高さの上限: '`buildDocHtml` は、書き出す HTML の記録に『libraries』の `mdmarkMediaConfig()` の値を `media` として入れ、起動のスクリプト（`DOC_BOOT_SCRIPT`）の `library.mount` の `config` に指定する（#924）。書き出した HTML は mdmark の `sections` がオンのため、既定の開閉は mdmark が処理する。`documentKey` は指定しない'
 visibility: internal
 constants:
   - name: EMBED_IMAGE_TYPES

@@ -100,6 +100,18 @@ components:
         condition: '`parametrize`: タイトルが `""` / `"  "` / `"決め方"` の検討事項 D-1 を開く'
         mock: なし
         expected: 本文のスクロール領域の `h2` の文字が `D-1` / `D-1` / `決め方`
+      - name: test_detail_panel_when_unchanged_in_diff
+        case: 正常
+        summary: 変更の無い資料でも、差分の時点を選んでいることを本文へ伝える
+        condition: '`parametrize`: `diff` なし / その資料を変えていないまとまりを指す `diff=V-2`。閉じる指定の見出しに、開いた記録を持つ資料を開く'
+        mock: MSW
+        expected: 見出しのボタンの `aria-expanded` が `true` / `false`
+      - name: test_detail_panel_when_section_fold_changed
+        case: 正常
+        summary: 開いたまま折りたたみの設定を変えると本文を再描画する
+        condition: 見出し「記録」を持つ資料 A-1 を開き、`writePrefs` で `sectionFold` を `false` にした後、`null` に戻す
+        mock: MSW・『testing-mdmark-render』の `renderedMdmark`
+        expected: '`false` の間は開閉のボタンが無く段落が残り、`null` に戻すとボタンがある'
     container: frontend/src/features/detail/detail-panel/detail-panel.tsx
 notes:
   単体テスト: 同じフォルダの `detail-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -117,4 +129,6 @@ notes:
   案の採用の結果: '`OptionList`（`ChoosableOptions` を通す場合を含む）に `decided`・`previousDecided` を指定する。`decided` は表示しているバージョン（`item`。差分の表示の間は比べた時点の後のバージョンで、`entry.item` ではない）の `status`、`previousDecided` は差分の前のバージョンの状態（`keys.left["status"]`。差分の表示でなければ偽）が、種類の定義の役割 `adopted` を持つ状態（`statusesWith({kind: "decisions", role: "adopted"})`）かで決める。単体テスト `test_detail_panel_when_rejected_option`（`adopted` が偽の案を持つ検討事項を開く。`parametrize`: `未決定` / `決定済み` / 差分で `未決定` から `決定済み` に変わった項目 / 今は `要見直し` で、差分の後のバージョンが `決定済み` の項目）で、「不採用」が無い / ある / 前の値なしと今の「不採用」 / 「不採用」がある、を確認する'
   外部の資料を修正できるかの確認: '開いた項目が `external` を持ち、`external_docs` の状態が `ok` で、配る書き出しでないときだけ `useQuery` で `externalCommitCheckQuery(id)`（『preview-queries』）を取得し、`ExternalDocInfo` の `uncommittable` に応答の値を指定する。取得し直している間は前の応答の値のまま、最初の応答の前と、失敗したとき（`isError`）は `null` にする。単体テスト `test_detail_panel_when_external_commit_check`（MSW。`parametrize`: 理由 r / 404 / 理由 r の後に `invalidatePreview` を呼び、待っている間と `null` の応答の後 / 状態が `missing` / 本文の資料 / 配る書き出し）で、理由が出る / 出ない / 待っている間は出たままで応答の後に消える / 残りの 3 つは要求が 0 回、を確認する'
   外部の資料: '資料が `external` を持つとき、状態・タイトルの下に『external-doc-info』の `ExternalDocInfo`（`state` は `data.external_docs?.[id]`、`onRetry` は記録のクエリの `refetch`）を描き、「編集する」のトグルを出さない（`DetailHeader` の `editable` を偽にする）。本文は `bodyTextOf`・`markedBodyOf`（『records』）で取得し、`status` が `ok` でなければ本文の区画を描かない。`DetailContent` に記載するため、詳細の全画面でも同じ要素を出す（画面設計『詳細パネル』『詳細の全画面』）。「パスをコピー」は既存の表示条件のままで、外部の資料は `file_path`（`docs.yaml` の絶対パス）をコピーする（配信元の文書はワークスペースの外にあり、記録の取得はその絶対パスを返却しないため）。単体テスト `test_detail_panel_when_external`（`parametrize`: `ok` の外部の資料 A-1 を開く / `unreachable` の A-1 で「再試行」を押す。順に「外部」の札と `external_docs` の本文があり「編集する」が無い / `GET /api/records` がもう 1 回呼ばれる。MSW）を追加する'
+  本文の状態の保持: '`DetailContent` は、『body-view』の `BodyView` の `diffShown` に、差分の時点（`point`）が `null` でないかを指定する。`resolveDiff` の戻り値は変更の無い資料で `null` になるため使用しない（#933）'
+  本文の見せ方: '`DetailContent` は、本文に指定する `display` を `usePrefs()` の `sectionFold` から描画のたびに求め、開いている間の設定の変更に追従する。`false` の場合はモジュールの定数 `{fold: false}`、それ以外は『markdown-decorate』の `BODY_VIEW_DEFAULT` を指定し、設定が変わらない再描画では同じ値を保って本文を再描画しない'
 visibility: internal

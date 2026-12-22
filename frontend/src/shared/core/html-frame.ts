@@ -31,6 +31,9 @@ const FRAME_INITIAL_HEIGHT = 120;
 /** 描き終えた枠が持つ属性（描き終えたかを呼び出し側が確認する） */
 const RENDERED_ATTR = "data-rendered";
 
+/** 枠の文書の高さの調整と差分のマーカーを終えたときに、枠の要素へ送信するイベントの名前 */
+export const FRAME_READY_EVENT = "mindmap-frame-ready";
+
 /** 差分のマーカーを付けた要素が持つ属性 */
 const MARK_ATTR = "data-df";
 
@@ -68,7 +71,7 @@ export const highlightFrameQuote = ({ frame, loc, scroller }: { frame: HTMLIFram
   };
   // 描き終わっていれば今、そうでなければ描き終えてから
   if (frame.hasAttribute(RENDERED_ATTR)) show();
-  else frame.addEventListener("load", show, { once: true });
+  else frame.addEventListener(FRAME_READY_EVENT, show, { once: true });
 };
 
 /** 描いた結果の上で、追加した行・変わった行を含む要素に枠と背景の色のマーカーを付ける（色は画面の差分の色を枠の文書へコピーする） */
@@ -163,7 +166,41 @@ const bindLinks = ({ frame, doc }: { frame: HTMLIFrameElement; doc: Document }):
   });
 };
 
-/** HTML の本文のブロック。スクリプトを動かさず（sandbox に `allow-scripts` を付けない）、高さを描いた中身に合わせる */
+/** `srcdoc` を指定した枠の文書の URL（作成した直後の空の文書は `about:blank`） */
+const SRCDOC_URL = "about:srcdoc";
+
+/** 枠が大きさを持った後、画像などの応答を待たずに `srcdoc` の文書を取得して 1 回だけ `onDocument` に指定する。`isDone` は処理した文書か */
+const watchDocument = ({ frame, isDone, onDocument }: { frame: HTMLIFrameElement; isDone: (doc: Document) => boolean; onDocument: (doc: Document) => void }): void => {
+  let polling = false;
+  const pending = (): Document | null => {
+    const doc = frame.contentDocument;
+    return doc !== null && doc.URL === SRCDOC_URL && !isDone(doc) ? doc : null;
+  };
+  /** 今の文書を処理したか（空の文書の間は偽） */
+  const settled = (): boolean => frame.contentDocument !== null && isDone(frame.contentDocument);
+  const poll = (): void => {
+    // 枠を除外したか、`load` が先に処理した
+    if (!frame.isConnected || settled()) {
+      polling = false;
+      return;
+    }
+    const doc = pending();
+    if (doc === null) {
+      requestAnimationFrame(poll);
+      return;
+    }
+    polling = false;
+    onDocument(doc);
+  };
+  new ResizeObserver((entries) => {
+    const sized = entries.some(({ contentRect }) => contentRect.width > 0 && contentRect.height > 0);
+    if (!sized || polling || settled()) return;
+    polling = true;
+    requestAnimationFrame(poll);
+  }).observe(frame);
+};
+
+/** HTML の本文のブロック。スクリプトを動かさず（sandbox に `allow-scripts` を付けない）、高さを描いた中身に合わせる。画像などの応答を待たずに枠の文書を処理する */
 export const htmlFrameElement = ({ source, selectable = true, label = "本文（HTML）", marks, on }: HtmlBodyFrameProps): HTMLIFrameElement => {
   const frame = h({
     tag: "iframe",
@@ -174,20 +211,11 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
       style: `height:${FRAME_INITIAL_HEIGHT}px`,
     },
   }) as HTMLIFrameElement;
-  frame.addEventListener("load", () => {
-    const doc = frame.contentDocument;
-    if (doc === null) return;
-    frame.setAttribute(RENDERED_ATTR, "");
-    // 高さを描いた中身に合わせる（中身が変わっても追う）。測る間だけ枠の高さを 0 にし（本文が `100%`・`vh` で枠の高さを基準にしても、枠が伸び続けない）、ルート要素の `scrollHeight` に枠の線の分を追加する。枠の中に縦のスクロールのバーを出さない
-    const root = doc.documentElement;
-    root.style.overflowY = "hidden";
-    new ResizeObserver(() => {
-      frame.style.height = "0px";
-      frame.style.height = `${root.scrollHeight + frame.offsetHeight - frame.clientHeight}px`;
-    }).observe(root);
-    if (marks !== undefined) paintMarks({ doc, marks });
-    bindLinks({ frame, doc });
-    if (!selectable) return;
+  // リンクの受け手を登録した文書と、残る処理を終えた文書（どちらも文書 1 つに 1 回だけ実行する）
+  const linked = new WeakSet<Document>();
+  const finished = new WeakSet<Document>();
+  /** 選び終えた・選びを除外したを通知する */
+  const watchSelection = (doc: Document): void => {
     // 選び終えた（空でない選択）・選びを除外した（空になった）を通知する
     let selected = false;
     const report = (): void => {
@@ -212,6 +240,38 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     doc.addEventListener("selectionchange", () => {
       if (!held) report();
     });
+  };
+  const finish = (doc: Document): void => {
+    if (finished.has(doc)) return;
+    finished.add(doc);
+    frame.setAttribute(RENDERED_ATTR, "");
+    // 高さを描いた中身に合わせる（中身が変わっても追う）。測る間だけ枠の高さを 0 にし（本文が `100%`・`vh` で枠の高さを基準にしても、枠が伸び続けない）、ルート要素の `scrollHeight` に枠の線の分を追加する。枠の中に縦のスクロールのバーを出さない
+    const root = doc.documentElement;
+    root.style.overflowY = "hidden";
+    const fit = (): void => {
+      frame.style.height = "0px";
+      frame.style.height = `${root.scrollHeight + frame.offsetHeight - frame.clientHeight}px`;
+    };
+    if (marks !== undefined) paintMarks({ doc, marks });
+    // `ResizeObserver` の通知は後から届くため、`FRAME_READY_EVENT` の前に 1 回合わせる
+    fit();
+    new ResizeObserver(fit).observe(root);
+    if (selectable) watchSelection(doc);
+    frame.dispatchEvent(new Event(FRAME_READY_EVENT));
+  };
+  /** 文書にリンクの受け手を登録し、残る処理を実行する。`loaded` が偽で文書を読み込んでいる間は、読み込みを終えてから実行する */
+  const process = ({ doc, loaded }: { doc: Document; loaded: boolean }): void => {
+    if (!linked.has(doc)) {
+      linked.add(doc);
+      bindLinks({ frame, doc });
+    }
+    if (loaded || doc.readyState !== "loading") finish(doc);
+    else doc.addEventListener("DOMContentLoaded", () => finish(doc), { once: true });
+  };
+  watchDocument({ frame, isDone: (doc) => linked.has(doc), onDocument: (doc) => process({ doc, loaded: false }) });
+  // 大きさを持たないまま読み込みを終えた枠・移して再度読み込んだ枠と、WebKit で `DOMContentLoaded` を受けられなかった文書の、残る処理を実行する
+  frame.addEventListener("load", () => {
+    if (frame.contentDocument !== null) process({ doc: frame.contentDocument, loaded: true });
   });
   frame.srcdoc = source;
   return frame;

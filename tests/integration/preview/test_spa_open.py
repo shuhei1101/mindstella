@@ -14,13 +14,24 @@ from urllib.parse import urlsplit
 import pytest
 import yaml
 from external_source_fixtures import MakeExternalWorld, external_item
+from integration.browser_tab_helpers import new_tab_after, opened_tabs
 from json_values import as_dict, as_dicts, as_list, as_str
-from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
+from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
+from preview_body_state_helpers import (
+    CLOSED_MARKER,
+    assert_changed_state,
+    assert_initial_state,
+    change_state,
+    fold_button,
+    stateful_body,
+)
 from preview_embedded_files_helpers import (
     CLIP_4S_MP4,
     CLIP_MP4,
     EMBEDDED_FILES_BODY,
+    SHOT_PNG,
     put_embedded_files,
+    put_tall_files,
 )
 from preview_fixture_types import (
     BODY_WITH_DIAGRAM,
@@ -32,6 +43,7 @@ from preview_fixture_types import (
 from preview_spa_helpers import (
     SPA_CONTENT_SELECTOR,
     SPA_RENDER_TIMEOUT_MS,
+    open_doc_loaded,
     open_spa,
     press_comment_add,
     spa_url,
@@ -2338,3 +2350,434 @@ def test_normal_when_external_commit_check(
     page.wait_for_timeout(COMMIT_CHECK_HOLD_MS)
     # 検証
     assert len(calls) == before
+
+
+# ─── 動画と画像の高さの上限（制約「動画と画像の高さの上限」） ───
+
+# 高さの上限を px で確認する画面の大きさ（1% が 10px になる高さ）
+MEDIA_SIZE: ViewportSize = {"width": 1280, "height": 1000}
+
+# 縦長の動画と画像を埋め込んだ本文
+TALL_MEDIA_BODY = "![縦長の動画](../files/tall.webm)\n\n![縦長の画像](../files/tall.png)\n"
+
+# 動画のメタデータと画像を読み込み終えて、どちらも大きさを持ったか
+TALL_MEDIA_READY_JS = """() => {
+    const video = document.querySelector('aside[aria-label="詳細"] .md video');
+    const image = document.querySelector('aside[aria-label="詳細"] .md img');
+    return video !== null && image !== null && video.videoHeight > 0 && image.naturalHeight > 0
+        && video.getBoundingClientRect().height > 0 && image.getBoundingClientRect().height > 0;
+}"""
+
+# 要素の表示の高さと、縦横比（幅 ÷ 高さ）を返却する
+MEDIA_SIZE_JS = "(e) => { const r = e.getBoundingClientRect(); return { height: r.height, ratio: r.width / r.height }; }"
+
+
+def _tall_media_sizes(page: Page) -> tuple[dict[str, float], dict[str, float]]:
+    """詳細パネルの本文の動画と画像を読み込み終えるのを待ち、それぞれの高さと縦横比を返却する。"""
+    page.wait_for_function(TALL_MEDIA_READY_JS, timeout=SPA_RENDER_TIMEOUT_MS)
+    panel = page.get_by_role("complementary", name="詳細")
+    video: dict[str, float] = panel.locator(".md video").evaluate(MEDIA_SIZE_JS)
+    image: dict[str, float] = panel.locator(".md img").evaluate(MEDIA_SIZE_JS)
+    return video, image
+
+
+def test_normal_when_media_max_height(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """本文の動画と画像を、設定（無ければ 40%）の上限の高さに収め、資料に `page` マーカーがあればその値を優先する（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        make_item("A-2"),
+        bodies={
+            "A-1.mark.md": TALL_MEDIA_BODY,
+            "A-2.mark.md": '<!-- page: {"media": {"max-height": "20%"}} -->\n\n' + TALL_MEDIA_BODY,
+        },
+    )
+    put_tall_files(root)
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    url = as_str(served.data["url"])
+    page.set_viewport_size(MEDIA_SIZE)
+    # 実行（設定が無いまま A-1 を開く）
+    open_spa(page, url, "?tab=docs&id=A-1")
+    video, image = _tall_media_sizes(page)
+    # 検証
+    assert video["height"] <= 400
+    assert image["height"] <= 400
+    assert video["ratio"] == pytest.approx(0.25, rel=0.02)
+    assert image["ratio"] == pytest.approx(0.375, rel=0.02)
+    # 実行（`page` マーカーを持つ A-2 を開く）
+    open_spa(page, url, "?tab=docs&id=A-2")
+    video, image = _tall_media_sizes(page)
+    # 検証
+    assert video["height"] <= 200
+    assert image["height"] <= 200
+    # 実行（設定を 60% にして A-1 を開く）
+    updated = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"media": {"max-height": "60%"}}})
+    assert updated.is_error is False, updated.text
+    open_spa(page, url, "?tab=docs&id=A-1")
+    video, image = _tall_media_sizes(page)
+    # 検証
+    assert 400 < video["height"] <= 600
+    assert 400 < image["height"] <= 600
+
+
+def test_normal_when_doc_exported_with_media_max_height(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    valid_settings: dict[str, object],
+    call_tool: CallTool,
+    page: Page,
+    browser: Browser,
+    tmp_path: Path,
+) -> None:
+    """「HTML でエクスポート」で組み立てた HTML にも、設定した高さの上限を適用する（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1"),
+        settings={**valid_settings, "mdmark": {"media": {"max-height": "30%"}}},
+        bodies={"A-1.mark.md": "![縦長の画像](../files/tall.png)\n"},
+    )
+    put_tall_files(root)
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
+    page.get_by_role("complementary", name="詳細").get_by_role("button", name="エクスポート", exact=True).click()
+    # 実行（HTML でエクスポートする）
+    with page.expect_download() as download:
+        page.get_by_role("button", name=re.compile("^HTML でエクスポート")).click()
+    exported = tmp_path / "A-1.html"
+    download.value.save_as(exported)
+    # 実行（通信を止めたブラウザで開く）
+    context = browser.new_context(offline=True, viewport=MEDIA_SIZE)
+    offline = context.new_page()
+    offline.goto(exported.as_uri())
+    image = offline.locator("img")
+    # 検証
+    expect(image).to_have_js_property("naturalHeight", 1600, timeout=SPA_RENDER_TIMEOUT_MS)
+    size: dict[str, float] = image.evaluate(MEDIA_SIZE_JS)
+    assert 0 < size["height"] <= 300
+    context.close()
+
+
+# ─── 既定で閉じるセクションと、本文の状態の保持（制約「本文セクションの開閉」） ───
+
+# 既定で閉じる「記録」「補足」と、コードブロックの中のマーカー、取り込みのマーカーを持つ本文
+CLOSED_SECTIONS_BODY = f"""## 概要
+
+概要の段落。
+
+```
+{CLOSED_MARKER}
+```
+
+<!-- include: {{"path": "../files/part.mark.md"}} -->
+
+## 記録
+{CLOSED_MARKER}
+
+記録の段落。
+
+### 台本
+
+台本の段落。
+
+#### 補足
+{CLOSED_MARKER}
+
+補足の段落。
+"""
+
+# 取り込み先の、既定で閉じる「付録」
+CLOSED_SECTIONS_PART = f"## 付録\n{CLOSED_MARKER}\n\n付録の段落。\n"
+
+
+def _toggle_section_fold(page: Page) -> None:
+    """表示の設定を開いて「セクションの折りたたみ」を切り替え、パネルを閉じる。"""
+    page.get_by_role("button", name="表示の設定", exact=True).click()
+    settings = page.get_by_role("dialog", name="表示の設定")
+    settings.get_by_role("checkbox", name="セクションの折りたたみ").click()
+    settings.get_by_role("button", name="表示の設定を閉じる").click()
+    expect(settings).to_have_count(0)
+
+
+def _add_doc(call_tool: CallTool, workspace: str, title: str, body: str) -> None:
+    """本文が Markdown の資料を追加する。"""
+    call_or_write(call_tool, "add", workspace=workspace, kind="docs", item={"title": title, "doc_type": "図", "status": "下書き", "body_markdown": body})
+
+
+def test_normal_when_section_closed_by_default(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """`section` マーカーで `open: false` を指定した見出しのセクションを、開いた直後に閉じる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": CLOSED_SECTIONS_BODY})
+    (root / "files").mkdir()
+    (root / "files" / "part.mark.md").write_text(CLOSED_SECTIONS_PART, encoding="utf-8")
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    # 実行
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 検証
+    expect(fold_button(panel, "付録")).to_have_attribute("aria-expanded", "false", timeout=UPDATE_TIMEOUT_MS)
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "false")
+    expect(fold_button(panel, "概要")).to_have_attribute("aria-expanded", "true")
+    expect(panel.get_by_text("付録の段落。")).to_be_hidden()
+    expect(panel.get_by_text("記録の段落。")).to_be_hidden()
+    expect(panel.get_by_text("概要の段落。")).to_be_visible()
+    # 実行（「記録」を開く）
+    fold_button(panel, "記録").click()
+    # 検証
+    expect(panel.get_by_text("台本の段落。")).to_be_visible()
+    expect(fold_button(panel, "補足")).to_have_attribute("aria-expanded", "false")
+    expect(panel.get_by_text("補足の段落。")).to_be_hidden()
+    # 実行（折りたたみをオフにする）
+    _toggle_section_fold(page)
+    # 検証
+    expect(panel.locator(".md button.md-fold")).to_have_count(0)
+    expect(panel.get_by_text("概要の段落。")).to_be_visible()
+    expect(panel.get_by_text("記録の段落。")).to_be_visible()
+    expect(panel.get_by_text("台本の段落。")).to_be_visible()
+    expect(panel.get_by_text("補足の段落。")).to_be_visible()
+    expect(panel.get_by_text("付録の段落。")).to_be_visible()
+
+
+def test_normal_when_closed_section_in_diff(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:
+    """本文の差分の「描いた結果」では、変更を含むセクションを既定で閉じる指定によらずに開き、変えた開閉を保存しない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = str(root)
+    _add_doc(call_tool, workspace, "閉じる資料", f"## 目的\n{CLOSED_MARKER}\n\n前の段落。\n\n## 保存先\n{CLOSED_MARKER}\n\n保存先の段落。\n")
+    call_or_write(call_tool, "commit", workspace=workspace, summary="足す")
+    call_or_write(
+        call_tool, "update", workspace=workspace, id="A-1",
+        item={"body_markdown": f"## 目的\n{CLOSED_MARKER}\n\n後の段落。\n\n## 保存先\n{CLOSED_MARKER}\n\n保存先の段落。\n"},
+    )
+    call_or_write(call_tool, "commit", workspace=workspace, summary="書き換える")
+    served = call_tool("preview_url", workspace=workspace)
+    assert served.data is not None
+    url = as_str(served.data["url"])
+    # 実行（書き換えた時点の差分を開く）
+    open_spa(page, url, "?tab=docs&id=A-1&diff=V-2")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 検証
+    expect(fold_button(panel, "目的")).to_have_attribute("aria-expanded", "true", timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.locator(".md .mdmark-diff-block").first).to_be_visible()
+    expect(fold_button(panel, "保存先")).to_have_attribute("aria-expanded", "false")
+    # 実行（「保存先」を開いてから、差分を表示せずに開く）
+    fold_button(panel, "保存先").click()
+    expect(fold_button(panel, "保存先")).to_have_attribute("aria-expanded", "true")
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(fold_button(panel, "目的")).to_have_attribute("aria-expanded", "false", timeout=UPDATE_TIMEOUT_MS)
+    expect(fold_button(panel, "保存先")).to_have_attribute("aria-expanded", "false")
+
+
+def test_normal_when_body_state_restored(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """利用者が変えた表・タブ・`details`・セクションの状態を、同じブラウザのタブで項目を開き直した時と再読み込みした時に復元する（正常系）。"""
+    # 準備
+    url = write_preview(
+        make_item("A-1"), make_item("A-2"), bodies={"A-1.mark.md": stateful_body("A-2"), "A-2.mark.md": stateful_body("A-1")}
+    )
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    assert_initial_state(panel)
+    # 実行（A-1 の状態を変えて A-2 を開く）
+    change_state(panel)
+    assert_changed_state(panel)
+    panel.locator('.md a[data-id="A-2"]').click()
+    page.wait_for_url(re.compile(r"id=A-2"))
+    expect(panel.get_by_role("heading", level=2, name="A-2の題")).to_be_visible()
+    # 検証
+    assert_initial_state(panel)
+    # 実行（A-1 を開き直す）
+    panel.locator('.md a[data-id="A-1"]').click()
+    page.wait_for_url(re.compile(r"id=A-1"))
+    # 検証
+    assert_changed_state(panel)
+    # 実行（再読み込みする）
+    page.reload()
+    # 検証
+    assert_changed_state(panel)
+    # 実行（折りたたみをオフにする）
+    _toggle_section_fold(page)
+    expect(panel.locator(".md button.md-fold")).to_have_count(0)
+    # 実行（オンに戻す）
+    _toggle_section_fold(page)
+    # 検証
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "true")
+
+
+def test_normal_when_section_marker_changed(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """保存した時点からマーカー指定が変わったセクションは、保存した開閉を使用せずに今の指定で開閉する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": f"## 記録\n{CLOSED_MARKER}\n\n記録の段落。\n"})
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    url = as_str(served.data["url"])
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 実行（「記録」を開き、閉じる）
+    fold_button(panel, "記録").click()
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "true")
+    fold_button(panel, "記録").click()
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "false")
+    panel.get_by_role("button", name="詳細を閉じる").click()
+    # 実行（マーカーを `open: true` に書き換えて開く）
+    call_or_write(
+        call_tool, "update", workspace=str(root), id="A-1",
+        item={"body_markdown": '## 記録\n<!-- section: {"open": true} -->\n\n記録の段落。\n'},
+    )
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "true", timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.get_by_text("記録の段落。")).to_be_visible()
+
+
+# ─── 読み込みの途中の HTML の本文（制約「HTML 本文の枠を処理する時期」） ───
+
+
+class SlowImageSite:
+    """指示するまで画像 `/slow.png` を返却せず、ほかのパスには外部のページを返却する、別のポートのサーバー。"""
+
+    def __init__(self) -> None:
+        """空きポートで待ち受けを始める。"""
+        self.image_requested = threading.Event()
+        self.release_image = threading.Event()
+        site = self
+
+        class _Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                # 画像: 要求が届いたことを記録し、テストが指示するまで返却しない
+                if self.path == "/slow.png":
+                    site.image_requested.set()
+                    site.release_image.wait()
+                    self._send("image/png", SHOT_PNG)
+                    return
+                self._send("text/html; charset=utf-8", b"<!doctype html><title>outside</title><p>outside</p>")
+
+            def _send(self, content_type: str, body: bytes) -> None:
+                self.send_response(200)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *args: object) -> None:
+                return
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self._server.server_port}"
+
+    def stop(self) -> None:
+        """待たせている画像を返却してから、待ち受けを止める。"""
+        self.release_image.set()
+        self._server.shutdown()
+        self._server.server_close()
+
+
+@pytest.fixture
+def slow_image_site() -> Iterator[SlowImageSite]:
+    """画像を待たせるサーバーを起動して返却し、テストの後に止める。"""
+    site = SlowImageSite()
+    yield site
+    site.stop()
+
+
+# HTML の本文の枠
+HTML_FRAME = "iframe.html-frame"
+
+# 枠の高さが、枠の中の文書の中身の高さと同じか（小数の丸めの 1px まで許可する）を返却する
+FRAME_FITS_JS = """() => {
+    const frame = document.querySelector('iframe.html-frame');
+    const root = frame?.contentDocument?.documentElement;
+    return root !== undefined && root !== null && Math.abs(frame.clientHeight - root.getBoundingClientRect().height) <= 1;
+}"""
+
+# 枠の中の `#usage` の見出しが、本文のスクロール領域（枠から最も近い、縦にスクロールする祖先）の見える範囲にあるかを返却する
+USAGE_IN_VIEW_JS = """() => {
+    const frame = document.querySelector('iframe.html-frame');
+    let area = frame.parentElement;
+    while (!['auto', 'scroll'].includes(getComputedStyle(area).overflowY)) area = area.parentElement;
+    const box = area.getBoundingClientRect();
+    const heading = frame.contentDocument.getElementById('usage').getBoundingClientRect();
+    const top = frame.getBoundingClientRect().top + frame.clientTop + heading.top;
+    return top >= box.top - 1 && top + heading.height <= box.bottom + 1;
+}"""
+
+
+def test_normal_when_html_link_pressed_while_loading(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, slow_image_site: SlowImageSite
+) -> None:
+    """本文の画像の応答を待っている間も、リンクを枠の中で移らせず、枠の高さを中身に合わせる（正常系）。"""
+    # 準備
+    outside = f"{slow_image_site.url}/outside"
+    body = (
+        f'<p><img id="slow" src="{slow_image_site.url}/slow.png" alt="待つ画像" width="40" height="40"></p>\n'
+        f'<p><a id="out" href="{outside}">外のページ</a> <a id="rel" href="other.html">相対</a> <a id="to-usage" href="#usage">使い方へ</a></p>\n'
+        + "<p>先頭の段落</p>\n" * 60
+        + '<h2 id="usage">使い方</h2>\n<p>使い方の段落</p>\n'
+    )
+    url = write_preview(make_item("A-1", body="../docs/A-1.html"), make_item("A-2"), bodies={"A-1.html": body, "A-2.mark.md": "別の資料の段落\n"})
+    # 画面の読み込みの完了を画像が待たせず、読み込みの途中で本文が描き直されないよう、別の資料 A-2 を開いてから A-1 を開く
+    open_doc_loaded(page, url, "A-2", "別の資料の段落")
+    # 実行（A-1 の詳細パネルを開く）
+    page.locator("[data-card='A-1'] button[data-id]").click()
+    panel = page.get_by_role("complementary", name="詳細")
+    element = panel.locator(HTML_FRAME)
+    frame = panel.frame_locator(HTML_FRAME)
+    # 検証（画像の応答を待っている）
+    expect(panel.locator(f"{HTML_FRAME}[data-rendered]")).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
+    assert slow_image_site.image_requested.wait(UPDATE_TIMEOUT_MS / 1000)
+    expect(frame.locator("#slow")).to_have_js_property("complete", value=False)
+    page.wait_for_function(FRAME_FITS_JS, timeout=UPDATE_TIMEOUT_MS)
+    tabs = opened_tabs(page)
+    # 実行・検証（外部のページへのリンク）
+    assert new_tab_after(page, lambda: frame.locator("#out").click()).url == outside
+    assert opened_tabs(page) == tabs + 1
+    # 実行（相対 URL のリンクと `#usage` のリンク）
+    frame.locator("#rel").click()
+    assert page.evaluate(USAGE_IN_VIEW_JS) is False
+    frame.locator("#to-usage").click()
+    # 検証
+    page.wait_for_function(USAGE_IN_VIEW_JS, timeout=UPDATE_TIMEOUT_MS)
+    assert opened_tabs(page) == tabs + 1
+    expect(frame.locator("#slow")).to_have_js_property("complete", value=False)
+    # 実行（画像を返却させてから、外部のページへのリンクを押す）
+    slow_image_site.release_image.set()
+    expect(frame.locator("#slow")).to_have_js_property("naturalWidth", 8, timeout=UPDATE_TIMEOUT_MS)
+    assert new_tab_after(page, lambda: frame.locator("#out").click()).url == outside
+    # 検証
+    assert opened_tabs(page) == tabs + 2
+    assert element.evaluate("(frame) => frame.contentDocument.URL") == "about:srcdoc"
+    expect(frame.locator("#usage")).to_have_text("使い方")
+
+
+def test_normal_when_unchanged_body_in_diff(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:
+    """差分を表示している間は、選んだ時点から本文が変わっていない資料でも、保存した開閉を参照せず、変えた開閉を保存しない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = str(root)
+    _add_doc(call_tool, workspace, "変わらない資料", f"## 記録\n{CLOSED_MARKER}\n\n記録の段落。\n\n## 補足\n{CLOSED_MARKER}\n\n補足の段落。\n")
+    _add_doc(call_tool, workspace, "変わる資料", "前の段落。\n")
+    call_or_write(call_tool, "commit", workspace=workspace, summary="足す")
+    call_or_write(call_tool, "update", workspace=workspace, id="A-2", item={"body_markdown": "後の段落。\n"})
+    call_or_write(call_tool, "commit", workspace=workspace, summary="書き換える")
+    served = call_tool("preview_url", workspace=workspace)
+    assert served.data is not None
+    url = as_str(served.data["url"])
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    fold_button(panel, "記録").click()
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "true")
+    # 実行（A-2 を書き換えた時点の差分で A-1 を開く）
+    open_spa(page, url, "?tab=docs&id=A-1&diff=V-2")
+    # 検証
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "false", timeout=UPDATE_TIMEOUT_MS)
+    expect(fold_button(panel, "補足")).to_have_attribute("aria-expanded", "false")
+    # 実行（「補足」を開いてから、差分を表示せずに開く）
+    fold_button(panel, "補足").click()
+    expect(fold_button(panel, "補足")).to_have_attribute("aria-expanded", "true")
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "true", timeout=UPDATE_TIMEOUT_MS)
+    expect(fold_button(panel, "補足")).to_have_attribute("aria-expanded", "false")

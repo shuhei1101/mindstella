@@ -10,11 +10,17 @@ import yaml
 from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
 from integration.voice_wave_helpers import WAVE_SELECTOR
 from json_values import as_dict, as_str
-from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect
+from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from preview_a11y_checks import axe_rule_results
 from preview_body_link_helpers import build_body_link_workspace
 from preview_body_scroll_helpers import LONG_LINES_BODY, SCROLLABLE_REGION_RULE
+from preview_body_state_helpers import (
+    assert_changed_state,
+    assert_initial_state,
+    change_state,
+    stateful_body,
+)
 from preview_edit_helpers import edit_edits, edit_items
 from preview_embed_helpers import (
     CLIPBOARD_PERMISSIONS,
@@ -30,11 +36,12 @@ from preview_fixture_types import (
 )
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 from preview_spa_helpers import (
     SELECT_BETWEEN_JS,
     assert_bottom_aligned,
+    open_doc_loaded,
     open_spa,
     press_comment_add,
     press_selection_search,
@@ -767,12 +774,11 @@ def test_normal_when_pressed_again_while_adding(page: Page, write_review_preview
     _panel(page).get_by_role("textbox", name="D-1 へのコメント").fill("案 A にする")
     held = hold_requests(page, "**/api/comments", "POST")
     button = _panel(page).get_by_role("button", name="レビューに追加")
-    box = button.bounding_box()
-    assert box is not None
+    width = settled_width(button)
     # 実行（再描画の前に 2 回押す）
     press_twice(button)
     # 検証
-    assert_waiting(page, button, held, box["width"])
+    assert_waiting(page, button, held, width)
     held.release()
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_have_value("")
     items = yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))["items"]
@@ -1354,6 +1360,29 @@ def test_html_body_action(page: Page, write_preview: WritePreview, make_item: Ma
     # 検証
     assert opened.value.url == "https://example.com/"
     expect(frame.locator("#out")).to_be_visible()
+
+
+def test_html_body_action_when_loading(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """HTML の本文の画像を読み込んでいる間に押した外部のページへのリンクも、枠の中では移らず新規のタブで開く（正常系）。"""
+    # 準備（画像の要求には応答しない）
+    body = '<p><img src="https://example.com/slow.png" alt="待つ画像" width="40" height="40"></p>\n<p><a id="out" href="https://example.com/">外のページ</a></p>\n'
+    url = write_preview(make_item("A-1", body="../docs/A-1.html"), make_item("A-2"), bodies={"A-1.html": body, "A-2.mark.md": "別の資料の段落\n"})
+    held: list[Route] = []
+    page.context.route("https://example.com/**", lambda route: route.fulfill(status=200, body="ok"))
+    page.context.route("https://example.com/slow.png", lambda route: held.append(route))
+    # 画面の読み込みの完了を画像が待たせず、読み込みの途中で本文が描き直されないよう、別の資料 A-2 を開いてから A-1 を開く
+    open_doc_loaded(page, url, "A-2", "別の資料の段落")
+    page.locator("[data-card='A-1'] button[data-id]").click()
+    frame = _panel(page).frame_locator("iframe.html-frame")
+    _panel(page).locator("iframe.html-frame[data-rendered]").wait_for()
+    # 実行
+    with page.context.expect_page() as opened:
+        frame.locator("#out").click()
+    # 検証
+    assert opened.value.url == "https://example.com/"
+    expect(frame.locator("#out")).to_be_visible()
+    assert held
+    expect(frame.locator("img")).to_have_js_property("complete", value=False)
 
 
 def test_html_code_block_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -2560,6 +2589,43 @@ def test_body_diff_rendered_fold(make_workspace: MakeWorkspace, call_tool: CallT
     # 検証
     expect(panel.locator(".mdmark-diff-line").first).to_be_visible()
     expect(panel.locator(".md button.md-fold")).to_have_count(0)
+
+
+# ─── 本文の状態の保持 ───
+
+
+@pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
+def test_body_state_when_reloaded(page: Page, write_preview: WritePreview, make_item: MakeItem, width: int) -> None:
+    """本文の表・タブ・`details`・セクションの変えた状態を、画面の幅によらず再読み込みの後も保つ（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": width, "height": 844})
+    url = write_preview(make_item("A-1"), make_item("A-2"), bodies={"A-1.mark.md": stateful_body("A-2")})
+    open_spa(page, url, "?tab=docs&id=A-1")
+    assert_initial_state(_panel(page))
+    # 実行
+    change_state(_panel(page))
+    assert_changed_state(_panel(page))
+    page.reload()
+    # 検証
+    assert_changed_state(_panel(page))
+
+
+def test_body_state_when_fullscreen(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """本文の変えた状態を、詳細の全画面と行き来しても保つ（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1"), make_item("A-2"), bodies={"A-1.mark.md": stateful_body("A-2")})
+    open_spa(page, url, "?tab=docs&id=A-1")
+    assert_initial_state(_panel(page))
+    change_state(_panel(page))
+    # 実行（全画面にする）
+    _panel(page).get_by_role("button", name="全画面表示").click()
+    dialog = page.get_by_role("dialog", name="A-1の題")
+    # 検証
+    assert_changed_state(dialog)
+    # 実行（元の大きさに戻す）
+    dialog.get_by_role("button", name="元の大きさに戻す").click()
+    # 検証
+    assert_changed_state(_panel(page))
 
 
 # ─── 一覧の並びの前後・詳細の履歴・値の欄のリンク（#148・#364・#688） ───

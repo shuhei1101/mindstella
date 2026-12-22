@@ -124,7 +124,7 @@ states:
   - name: FileTree
     description: 本文に言語 `tree` のコードブロックと言語 `mermaid` のコードブロックを持つ。ツリーは mdmark のファイルツリー（`.mdmark-tree`）のまま描き、「この図は表示できませんでした」を出さない。Mermaid で描くのは部品が作る図の入れ物だけで、mermaid の図は今までどおり SVG で描く
   - name: DiffRenderedFolded
-    description: 差分の表示で「描いた結果」の本文。見出し「目的」の下の段落だけを書き換えている。全ての見出しに開閉の矢印を置き、変更を含む「目的」は開いた状態、含まない「保存先」「決め方」は `display.fold` の既定の開閉で描く。「保存先」を畳んだ後も「目的」の変更の色は残る
+    description: '差分の表示で「描いた結果」の本文。見出し「目的」の下の段落だけを書き換えている。「目的」と「決め方」は直後に `<!-- section: {"open": false} -->` を持つ。全ての見出しに開閉の矢印を置き、変更を含む「目的」は開き、含まない「保存先」は開き、「決め方」は閉じて描く。「保存先」を畳んだ後も「目的」の変更の色は残る'
     args:
       - name: base
         value: 「目的」の段落を書き換える前の本文
@@ -137,6 +137,24 @@ states:
         value: 'true'
     notes:
       見せ方: ストーリーの入れ物に下端のボタンを置き、play で中ほどまでスクロールしてボタンを押す
+  - name: SectionClosedByDefault
+    description: '上位 2 つの階層の見出しと 3 階層目の見出しが、直後に `<!-- section: {"open": false} -->` を持つ。どちらも閉じて描き、3 階層目の見出しにも開閉の矢印を配置する。マーカーの無い見出しは開き、3 階層目には矢印を配置しない。コードブロックの中のマーカーは適用しない'
+  - name: SectionClosedFoldOff
+    description: SectionClosedByDefault と同じ本文で、表示の設定でセクションの折りたたみをオフにした。開閉の矢印を配置せず、全て開く
+    args:
+      - name: display
+        value: '{"fold": false}'
+  - name: StateRestored
+    description: 既定で閉じる見出し・表・組の名前を持たないタブ・`details` を持つ本文を、同じ `stateKey` で再描画した。再描画の前に開いた見出しと `details`、並べ替えた表、選んだタブのまま描く
+    args:
+      - name: stateKey
+        value: A-1
+    notes:
+      見せ方: ストーリーの play で状態を変え、部品をアンマウントして同じ引数で再マウントする。play の始めに `sessionStorage` の保存した状態を削除する
+  - name: MediaMaxHeight
+    description: 縦長の画像と動画。設定が無い場合、高さが画面の高さの 40% に収まり、縦横の比を保つ
+  - name: MediaMaxHeightByPage
+    description: '先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を持つ本文の縦長の画像 2 つ。指定の無い画像は画面の高さの 20%、`{max-height=10%}` を持つ画像は 10% に収まる'
 lead: Markdown の本文を mdmark の `mount` で描き、mdmark の共通のスタイルに重ねるスタイルを当てる。表は mdmark の表の機能のまま描き、コードブロックは mdmark のバー・行の部品・色分けのまま描き、GitHub の Alert の見出しのアイコンを常に当て、セクションの折りたたみを表示の設定の値で当てる。差分の表示の間は、選んだ時点の本文と比べて mdmark の差分で描く（「描いた結果」は比較元の Markdown の色分け、「原文の差分」は取り出し元の行の差分）。mdmark の印刷の機能をオンにして描く。詳細パネル・詳細の全画面・本文の差分の本文で使う。
 args:
   - name: source
@@ -152,7 +170,7 @@ args:
     type: boolean
     required: false
     default: 'true'
-    description: セクションの開閉を置ける本文か。「描いた結果」の差分（`base` を指定し `diffView` が `rendered`）でも開閉を置き、変更の色で塗ったブロックを含むセクション（子のセクションを含む）は開いた状態、含まないセクションは `display.fold` の既定の開閉で描く。「原文の差分」（`diffView` が `source`）とスレッドの書き込みでは false にし、`display.fold` が true でも開閉を置かない
+    description: セクションの開閉を置ける本文か。「描いた結果」の差分（`base` を指定し `diffView` が `rendered`）でも開閉を置き、変更の色で塗ったブロックを含むセクション（子のセクションを含む）は開いた状態、含まないセクションは `section` マーカーの指定（無ければ開く）で描く。「原文の差分」（`diffView` が `source`）とスレッドの書き込みでは false にし、`display.fold` が true でも開閉を置かない
   - name: tables
     type: boolean
     required: false
@@ -194,6 +212,11 @@ args:
     required: true
     description: ワークスペースの直下からのパスを受け、本文の文字列を返却する関数（Promise）。取得できないときは null を返却する。使う側はインターフェース定義『ワークスペースのテキストの取得』を呼ぶ関数を指定する
     enabled_when: '`includes` を指定したとき'
+  - name: stateKey
+    type: string
+    required: false
+    default: なし（状態を保存しない）
+    description: 本文の状態を見分けるキー。指定すると、セクションの開閉（部品が保存する）と、mdmark の `mount` の `documentKey` に指定して mdmark が保存する状態（表・タブ・`details` など）を、ブラウザのタブごとに保存し、同じキーの本文を描く時に復元する。詳細パネル・詳細の全画面の本文では項目の ID を指定し、差分を表示している間の本文・値の欄・スレッドの書き込み・項目を持たない本文では指定しない
 accessibility:
   rules:
     - 表の入れ物・ピン止め・並べ替え・列の幅の変更のボタンの読み上げの名前とキーボードの操作は mdmark の表のままにし、上書きしない
@@ -215,7 +238,7 @@ refs:
     when: 『mdmark』の仕様を確かめるとき
 notes:
   モック: '`docs/mock/components/markdown-body/`'
-  当て方: 開閉の境目の値と振る舞い、表を mdmark の表の機能のまま描くことは、インターフェース定義『プレビューを開く』の制約「本文の表とセクションの見せ方」のとおりにする。畳んだ状態は残さず、再描画すると初めの状態に戻る。表の見出し行の固定は外部ライブラリ『mdmark』の制限「表の見出し行の固定」のため、この部品の状態に持たない
+  当て方: 開閉の境目の値と振る舞い、表を mdmark の表の機能のまま描くことは、インターフェース定義『プレビューを開く』の制約「本文の表とセクションの見せ方」のとおりにする。開いた直後の開閉と、変えた開閉の保存は、同じ設計書の制約「本文セクションの開閉」のとおりにする。`stateKey` を指定しない本文は、再描画すると初めの状態に戻る。表の見出し行の固定は外部ライブラリ『mdmark』の制限「表の見出し行の固定」のため、この部品の状態に持たない
   描き方: mdmark の `mount` は部品が持つ要素へ `useEffect` の中で呼び、本文と `display` が変わったときと部品を外すときに前の描画を片付ける。mdmark を読めないときは原文を出し、読めなかったことを使う側へ渡す（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」）
   横幅: '横幅の共通の決まりはモジュール構成『React』の補足「横幅」。この部品の状態 `WideTableInNarrowPane` で確認する'
 test_file: tests/integration/storybook_react/test_markdown_body_stories.py
@@ -225,3 +248,16 @@ events:
     when: '`mediaBlocked` が真の間に、録音中のマーカーのボタンを押したとき（キーボードの Enter・Space を含む）か、動画・音声の要素をクリックした・要素で Space・k を押したとき'
     value: '`onBlockedPlay()`'
     description: 使う側がトップバーの `voiceNotice` を playback-blocked にして出し直す。録音は止めない
+persisted_state:
+  - what: セクションの開閉
+    store: session_storage
+    key: mindmap-body-sections:{ワークスペース}（値の中で引数 `stateKey` ごとに分ける）
+    save_on: 見出しの開閉の矢印を押した時と、ページ内検索・見出しのリンク・URL の `h` で閉じたセクションを開いた時
+    restore_on: 同じ `stateKey` の本文を描く時（項目を再度開く・再読み込みする・詳細パネルと詳細の全画面を行き来する）と、`display.fold` を偽から真に戻した時
+    reset_when: 見出しの `section` マーカーの指定が、保存した時点から変わった場合
+  - what: mdmark が保存する本文の状態（表の並べ替えと絞り込み・組の名前を持たないタブ・`details`・コードの行・ファイルツリー・表の行の開閉・map の図・図の表示する枠の高さ・動画の幅）
+    store: session_storage
+    key: mdmark-document-state:["{URL のパス}","{引数 stateKey}"]
+    save_on: 状態を変えた時（`mount` の `documentKey` に `stateKey` を指定し、mdmark に保存させる）
+    restore_on: 同じ `stateKey` の本文を描く時（項目を再度開く・再読み込みする・詳細パネルと詳細の全画面を行き来する）
+    reset_when: 部品の記載が変わったと mdmark が判定した場合と、保存した本文が mdmark の上限を超えて削除された場合（外部ライブラリ『mdmark』）

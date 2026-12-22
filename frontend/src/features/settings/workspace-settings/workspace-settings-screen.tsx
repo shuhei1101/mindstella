@@ -59,13 +59,13 @@ const REMOVE_COLUMN = "remove";
 const LINK_COLUMN_MIN_WIDTH = 7;
 
 /** 関連する場所の表の、操作の列の最小の幅（em）。削除のボタンが収まる幅 */
-const LINK_ACTIONS_MIN_WIDTH = 4;
+const LINK_ACTIONS_MIN_WIDTH = 4.5;
 
 /** 圧縮の後に注入する文書の表の、パスの列の最小の幅（em）。`docs/` から始まる 1 段のパスの入力欄が収まる幅 */
 const PATH_COLUMN_MIN_WIDTH = 16;
 
 /** 圧縮の後に注入する文書の表の、操作の列の最小の幅（em）。上へ移動・下へ移動・削除の 3 つのボタンが 1 行に収まる幅 */
-const PATH_ACTIONS_MIN_WIDTH = 8;
+const PATH_ACTIONS_MIN_WIDTH = 9.5;
 
 /** mdmark の表で、並べ替えのほかに除外する機能（`<mdmark-table>` が受け付ける機能の名前だけを指定する） */
 const TABLE_FEATURES_OFF = ["pin", "filter", "resize", "count", "columns", "reorder"] as const;

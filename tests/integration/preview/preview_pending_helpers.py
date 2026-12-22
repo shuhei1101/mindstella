@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from integration.storybook_react.story_settle_helpers import wait_story_settled
 from playwright.sync_api import Locator, Page, Route, expect
 
-__all__ = ["HeldRequests", "assert_waiting", "hold_requests", "press_twice"]
+__all__ = ["HeldRequests", "assert_waiting", "hold_requests", "press_twice", "settled_width"]
 
 # 回るマーカーを出すまでの待ち（1 秒）を超えるミリ秒
 SPINNER_SHOWN_MS = 1200
@@ -51,6 +52,16 @@ def hold_requests(page: Page, pattern: str, method: str) -> HeldRequests:
 def press_twice(button: Locator) -> None:
     """再描画の前に同じボタンを 2 回押す（1 回目の後の state の更新を待たない）。"""
     button.evaluate("button => { button.click(); button.click(); }")
+
+
+def settled_width(button: Locator) -> float:
+    """書体の読み込みを終えてから、押す前のボタンの幅を測って返却する（読み込みの途中は、文字の幅が後から変わる）。"""
+    # ボタンを描いた後に、その文字の書体の読み込みが始まる
+    expect(button).to_be_visible()
+    wait_story_settled(button.page)
+    box = button.bounding_box()
+    assert box is not None
+    return box["width"]
 
 
 def assert_waiting(page: Page, button: Locator, held: HeldRequests, width: float) -> None:

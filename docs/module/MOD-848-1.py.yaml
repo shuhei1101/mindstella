@@ -400,6 +400,9 @@ data_models:
       - name: map
         type: NotRequired[dict[str, object]]
         description: map の図の設定。サーバーは中身を参照せずに画面へ返却するため、キーごとの型を持たない（中身はスキーマが検証する）
+      - name: media
+        type: NotRequired[MdmarkMediaSettings]
+        description: 本文の動画と画像の設定
   - name: PresetCondition
     title: プリセットの条件
     container: plugins/mindstella/skills/mindmap/scripts/record_types.py
@@ -700,6 +703,17 @@ data_models:
       - name: items
         type: list[EditRecord]
         description: 保存待ちの編集
+  - name: MdmarkMediaSettings
+    title: mdmark の動画と画像の設定
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 設定の `mdmark.media`
+    description: '`TypedDict`。キー `max-height` が Python の識別子でないため、関数の構文（`TypedDict("MdmarkMediaSettings", {...})`）で定義する。'
+    properties:
+      - name: max-height
+        type: NotRequired[str]
+        description: 動画と画像の高さの上限（画面の高さに対する `1%`〜`100%` の整数の %。書式はスキーマが検証する）
 notes:
   スキーマとのずれの確認: |-
     各 `TypedDict` のキーと、`NotRequired` でないキーの組は、スキーマの `properties` と `required` に一致させる。

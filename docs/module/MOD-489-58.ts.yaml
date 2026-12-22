@@ -19,15 +19,21 @@ constants:
     usecase: 配る書き出し
     summary: 配る書き出しで `mount` の `config.syntax.url` に指定する相対の URL（HTML の import map がこの下の本体と言語定義を `data:` の URL に割り当てる。『配る書き出し』の制約「埋める色分け」）
     value: '"./highlightjs/"'
+  - name: MEDIA_MAX_HEIGHT_DEFAULT
+    title: 動画と画像の高さの上限の既定
+    container: frontend/src/shared/adapters/libraries.ts
+    usecase: プレビューを開く
+    summary: '`settings.mdmark.media` が `max-height` を持たない場合に mdmark へ指定する、画面の高さに対する上限（ER 図『ワークスペース』の設定の `mdmark`）'
+    value: '"40%"'
 functions:
   - name: setMdmarkSettings
     title: mdmark の設定の受け取り
     kind: 関数
     usecase: プレビューを開く
-    summary: 『記録の取得』の `settings.mdmark` と `mdmark_ref` を受け取り、mdmark を読む URL（`mdmark_ref`。無ければ `develop`）と `mount` に指定する `map` を決める。読み始めた後に違う ref を受けたら、次に開いた画面から使う
+    summary: 『記録の取得』の `settings.mdmark` と `mdmark_ref` を受け取り、mdmark を読む URL（`mdmark_ref`。無ければ `develop`）と `mount` に指定する `map`・`media` を決める。読み始めた後に違う ref を受けたら、次に開いた画面から使う
     args:
       - name: settings
-        type: '{version?: string, map?: MdmarkMapConfig} | undefined'
+        type: '{version?: string, map?: MdmarkMapConfig, media?: {"max-height"?: string}} | undefined'
         required: true
         description: '`settings.mdmark`'
       - name: ref
@@ -136,6 +142,28 @@ functions:
         condition: '`parametrize`: `id="mindmap-mdmark"` の要素を持つ文書 / 持たない文書'
         mock: なし
         expected: '`./highlightjs/` / `https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/`'
+  - name: mdmarkMediaConfig
+    title: mdmark の動画と画像の指定
+    kind: 関数
+    container: frontend/src/shared/adapters/libraries.ts
+    usecase: 項目の詳細を読む
+    summary: '`mount` の `config.media` に指定する値を返却する。`setMdmarkSettings` で受けた `media` の `max-height`。無ければ `MEDIA_MAX_HEIGHT_DEFAULT`。『body-links』と『doc-export』が使用する'
+    args: []
+    returns:
+      type: '{ "max-height": string }'
+      description: 高さの上限
+    unit_tests:
+      - name: test_mdmark_media_config
+        case: 正常
+        summary: 設定の値を返却し、無ければ既定にする
+        condition: '`parametrize`: `setMdmarkSettings` に `{media: {"max-height": "60%"}}` / `{media: {}}` / `{version: "latest"}` / `undefined`'
+        mock: なし
+        expected: '`max-height` が `60%` / `40%` / `40%` / `40%`'
 notes:
   単体テスト: 同じフォルダの `libraries.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `mdmarkMediaConfig` | media・max-height・高さ・config | `mdmarkMapConfig`（`map` を返却する） | 別に新規作成する。役割が似ているが、値の意味が違い、既定を適用する |
+    | `MEDIA_MAX_HEIGHT_DEFAULT` | 40%・max-height・既定 | mdmark の `DEFAULT_MEDIA_MAX_HEIGHT`（`80%`。公開されていない） | 別に新規作成する。MindStella の既定で、このファイルのみで使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』） |
 visibility: internal

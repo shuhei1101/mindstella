@@ -9,10 +9,11 @@ import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { invalidatePreview } from "@/shared/hooks/preview-queries";
-import type { DetailTab } from "@/shared/stores/prefs-store";
+import { writePrefs, type DetailTab } from "@/shared/stores/prefs-store";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
+import { getLibrary } from "@/testing/libraries";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
@@ -31,6 +32,18 @@ const decision = {
 // 見出しの切り替えのボタン
 const headerTab = (panel: HTMLElement, name: string | RegExp): HTMLElement => within(within(panel).getByRole("group", { name: "詳細の表示" })).getByRole("button", { name });
 const changes = { last_seq: 2, sets: [{ id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 2, added: [], changed: ["D-1"] }, { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: [] }], pending: { added: [], changed: [] } };
+
+/** 本文を mdmark の配布物の `render` で描き、テストの後に戻す（配布物は大きいため、使用するテストの中で読み込む） */
+const stubMdmarkRender = async (): Promise<void> => {
+  const { renderedMdmark } = await import("@/testing/mdmark-render");
+  const library = getLibrary("mdmark") as { mount: unknown; render?: unknown };
+  library.render = renderedMdmark.render;
+  const mount = vi.spyOn(library as { mount: typeof renderedMdmark.mount }, "mount").mockImplementation(renderedMdmark.mount);
+  onTestFinished(() => {
+    mount.mockRestore();
+    sessionStorage.clear();
+  });
+};
 
 describe("DetailPanel", () => {
   // 項目を描く（正常系）
@@ -73,6 +86,26 @@ describe("DetailPanel", () => {
     // 検証
     expect(await screen.findByRole("group", { name: "本文の差分の見せ方" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "描いた結果" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  // 変更の無い資料でも、差分の時点を選んでいることを本文へ伝える（正常系）
+  test.each([
+    { name: "no_diff", url: "/?tab=docs&id=A-1", expanded: "true" },
+    { name: "unchanged_in_diff", url: "/?tab=docs&id=A-1&diff=V-2", expanded: "false" },
+  ])("detail_panel_when_unchanged_in_diff ($name)", async ({ url, expanded }) => {
+    // 準備（V-2 は D-1 のみを変えたまとまり）
+    await stubMdmarkRender();
+    sessionStorage.setItem("mindmap-body-sections", JSON.stringify({ "A-1": { 記録: { open: true, marker: "closed" } } }));
+    stubRecords({
+      decisions: [decision],
+      docs: [{ id: "A-1", title: "A-1の題", body: "../docs/A-1.mark.md" }],
+      bodies: { "docs/D-1.md": "今の行\n", "../docs/A-1.mark.md": '## 記録\n<!-- section: {"open": false} -->\n\n記録の段落\n' },
+      changes,
+    });
+    // 実行
+    renderRoute(url);
+    // 検証
+    expect(await screen.findByRole("button", { name: "記録を開閉" })).toHaveAttribute("aria-expanded", expanded);
   });
 
   // 本文のスクロール位置へ戻す（正常系）
@@ -559,6 +592,25 @@ describe("DetailPanel", () => {
     await waitFor(() => { expect(requests.length > 0).toBe(requested); });
     await waitFor(() => { expect(within(panel).queryByRole("note")?.textContent ?? null).toBe(note); });
     expect(requests.every((id) => id === "A-1")).toBe(true);
+  });
+
+  // 開いたまま表示の設定のセクションの折りたたみを変えると、本文を描き直す（正常系）
+  test("detail_panel_when_section_fold_changed", async () => {
+    // 準備
+    await stubMdmarkRender();
+    stubRecords({ docs: [{ id: "A-1", title: "A-1の題", doc_type: "図", status: "下書き", body: "docs/A-1.md" }], bodies: { "docs/A-1.md": "## 記録\n\n記録の段落\n" } });
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    await within(panel).findByRole("button", { name: "記録を開閉" });
+    // 実行（オフにする）
+    act(() => { writePrefs({ sectionFold: false }); });
+    // 検証
+    await waitFor(() => { expect(within(panel).queryByRole("button", { name: "記録を開閉" })).not.toBeInTheDocument(); });
+    expect(within(panel).getByText("記録の段落")).toBeInTheDocument();
+    // 実行（オンに戻す）
+    act(() => { writePrefs({ sectionFold: null }); });
+    // 検証
+    expect(await within(panel).findByRole("button", { name: "記録を開閉" })).toBeInTheDocument();
   });
 
   // 取得し直している間は前の理由を出したままにし、応答の後に消す（正常系）

@@ -138,6 +138,18 @@ functions:
         condition: '`syntaxUrl` を `./highlightjs/` を返却する関数に差し替え、言語指定 `python` のコードブロックを持つ本文を描く'
         mock: 描画のライブラリ（`@/shared/adapters/libraries`。`mount` が受けた引数を記録する）
         expected: '`mount` の `config.syntax` が `{ url: "./highlightjs/" }`'
+      - name: test_render_markdown_when_state_key
+        case: 正常
+        summary: 本文の状態のキーを mdmark に指定する
+        condition: '`parametrize`: `options.stateKey` が `A-1` / 指定なし'
+        mock: mdmark の `mount`
+        expected: '`mount` の引数の `documentKey` が `A-1` / `documentKey` を持たない'
+      - name: test_render_markdown_when_media_max_height
+        case: 正常
+        summary: 高さの上限を mdmark に指定する
+        condition: '`parametrize`: `setMdmarkSettings` に `media: {"max-height": "60%"}` / `media` なし。`table` が真 / 偽'
+        mock: mdmark の `mount`
+        expected: '`mount` の `config.media` が `{"max-height": "60%"}` / `{"max-height": "40%"}`。`table` の値によらない'
     container: frontend/src/shared/core/body-links.ts
   - name: resolveFileSources
     title: 本文のファイルのパスの解決
@@ -408,6 +420,37 @@ functions:
         condition: '`parametrize`: `fetch` が 404 / `ETag` の無い 200 / `TypeError` を送出する'
         mock: '`vi.stubGlobal` の `fetch`'
         expected: どれも `src` が `/w/mindstella-x-1/files/a.mp4`（`?v=` 無し）
+  - name: markClosedSections
+    title: 閉じる指定の見出しのマーカー
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 項目の詳細を読む
+    summary: '`section` マーカーで `open: false` を指定した見出しに、『markdown-decorate』の `SECTION_OPEN_ATTR` を付ける。mdmark は `sections` がオフの場合にマーカーを出力に残さず、取り込み先の見出しは行番号でも区別できないため、`sections` をオンにした `render` の結果から判定する'
+    args:
+      - name: target
+        type: '{ root: HTMLElement; source: string; includes?: Record<string, string> }'
+        required: true
+        description: '`mount` で描いた要素と、同じ描画に指定した本文・取り込み先'
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `source` と `includes` の本文のどれも `section` マーカーの始まり（正規表現 `<!--\s*section\b`。mdmark と同じく `<!--` の後の空白の有無を問わない）に該当しない場合、何もしない（`render` を呼ばない）
+      2. mdmark の `render` を、同じ本文・同じ `includes`・`MDMARK_FEATURES` の `sections` のみをオンにした機能で呼び、`DOMParser` で解析する
+      3. `data-section` が `closed` の中身の直前の見出しの `id` ごとに、`root` の同じ `id` の見出し（削除した差分のブロックの中を除く）へ `SECTION_OPEN_ATTR` を `false` で付ける
+    unit_tests:
+      - name: test_mark_closed_sections
+        case: 正常
+        summary: 閉じる指定の見出しのみに付ける
+        condition: '`parametrize`: マーカーの記載が `<!-- section: {...} -->` / 空白の無い `<!--section: {...}-->`。本文に `open: false`・`open: true`・指定なしの見出しと、マーカーを記載したコードブロックを持ち、`open: false` の見出しを持つ取り込み先を指定する'
+        mock: なし（mdmark の配布物の `render` を使用し、`mount` で描いた要素の代わりに `sections` がオフの `render` の結果を配置する。`frontend/src/testing/mdmark-render.ts`）
+        expected: '`open: false` の見出しと取り込み先の見出しのみが `data-section-open="false"` を持つ'
+      - name: test_mark_closed_sections_when_no_marker
+        case: 正常
+        summary: マーカーが無い本文では描画を追加しない
+        condition: '`section` マーカーを持たない本文と取り込み先'
+        mock: mdmark の `render`
+        expected: '`render` が呼ばれず、属性を持つ見出しが無い'
 notes:
   単体テスト: 同じフォルダの `body-links.test.ts` に置く（knowledge の規約『フォルダ構成』）
   原文の差分の指定: '`renderMarkdown` が取り出し元（`diffSource`）を渡して描くとき（「原文の差分」）は、`mount` の引数に `diffMode: "open"` に加えて `diffControls: false` を渡し、mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（『プレビューを開く』の制約「描画のライブラリ」）。`RenderOptions` の型に `diffControls?: false` を加える。単体テストは `renderMarkdown` に `test_render_markdown_when_diff_source`（取り出し元を渡すと `mount` の引数に `diffMode: open` と `diffControls: false` がある）を追加する'
@@ -426,6 +469,12 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `versionFileSources` | version・ETag・HEAD・バージョン・files | このファイルの `resolveFileSources`（同じ要素と属性を扱う）・記録の取得の `ETag`（『records』） | 別に新規作成する。`resolveFileSources` は同期でパスを解決し、こちらは問い合わせを待って属性を戻す非同期の処理で、広げると同期・非同期の分岐が増える（q5 が YES）。対象の要素と属性は `FILE_SOURCE_SELECTORS` を使い回す。記録の `ETag` は記録の中身の値で、ファイルのバージョンと意味が違う |
+  本文の状態と既定の開閉: '`renderMarkdown` の `options` に `stateKey?: string` を追加し、指定された場合のみ `mount` の `documentKey` に指定する。値の欄（『value-text』の 2 つの経路）とスレッドの書き込み（『post-body』）は指定しない。`mountMarkdown` は `config.media` に『libraries』の `mdmarkMediaConfig()` を常に指定し、`mount` の直後に `markClosedSections` を呼ぶ（#924・#925・#933）'
+  再利用と新規作成の判定（#948）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SECTION_MARKER`（内部の定数） | section・マーカー・正規表現 | `EMBEDDED_HTML_OPEN_LINE`（`html` マーカーの行） | 別に新規作成する。対象のマーカーが異なる |
+    | `markClosedSections` | section・マーカー・open・DOMParser・render | `embeddedHtmlRanges`（本文の行からマーカーの範囲を求める） | 別に新規作成する。行の解析では、取り込み先・コードブロックの中・見出しの直後の判定を mdmark と別に持つことになる。mdmark の `render` を使用し、同じ解釈にする |
 visibility: internal
 constants:
   - name: CONTEXT_CHARS

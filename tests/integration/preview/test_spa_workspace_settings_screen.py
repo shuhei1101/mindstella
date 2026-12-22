@@ -102,6 +102,36 @@ def test_table_cells_visible(page: Page, write_preview: WritePreview, make_item:
     assert box["x"] + box["width"] <= table["x"] + table["width"] + 1
 
 
+# 操作列のボタンのうち、ボタンかその中のアイコンがセルの左右の余白を除いた範囲からはみ出したものの読み上げの名前を返却する（小数の丸めの 0.5px まで許可する）
+ACTION_OVERFLOWS_JS = """(group) => [...group.querySelectorAll('tbody tr > td:last-child')].flatMap((cell) => {
+    const box = cell.getBoundingClientRect();
+    const style = getComputedStyle(cell);
+    const left = box.left + parseFloat(style.paddingLeft);
+    const right = box.right - parseFloat(style.paddingRight);
+    return [...cell.querySelectorAll('button')].filter((button) => [button, ...button.querySelectorAll('svg')].some((part) => {
+        const rect = part.getBoundingClientRect();
+        return rect.width === 0 || rect.left < left - 0.5 || rect.right > right + 0.5;
+    })).map((button) => button.getAttribute('aria-label') ?? button.textContent);
+})"""
+
+# 操作列の幅を確認する画面の幅
+ACTION_WIDTHS = [pytest.param(1280, id="w1280"), pytest.param(768, id="w768"), pytest.param(390, id="w390")]
+
+
+@pytest.mark.parametrize("width", ACTION_WIDTHS)
+def test_table_action_column_width(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object], width: int) -> None:
+    """関連する場所の表の操作列は、削除のボタンとアイコンを、どの画面の幅でもセルの左右の余白の内側に収める（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1"), settings={**valid_settings, "links": [{"title": "設計", "url": "https://example.com/a"}]})
+    page.set_viewport_size({"width": width, "height": 844})
+    # 実行
+    open_spa(page, url, "?tab=settings")
+    group = page.get_by_role("group", name="関連する場所")
+    # 検証
+    expect(group.get_by_role("button", name="1 行目を削除")).to_be_visible()
+    assert group.evaluate(ACTION_OVERFLOWS_JS) == []
+
+
 # 「会話の圧縮」の表の下に出す説明
 COMPACT_DOCS_HINT = "会話を圧縮した後に、Claude Code へ読み込ませる Markdown の文書です。ワークスペースの直下からのパスで記載し、上から順に注入します。"
 
@@ -109,6 +139,20 @@ COMPACT_DOCS_HINT = "会話を圧縮した後に、Claude Code へ読み込ま�
 def _compact_docs_preview(write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> str:
     """`compact_docs` が `a.md`・`b.md` の設定のワークスペースを配る。"""
     return write_preview(make_item("D-1"), settings={**valid_settings, "compact_docs": ["a.md", "b.md"]})
+
+
+@pytest.mark.parametrize("width", ACTION_WIDTHS)
+def test_compact_docs_action_column_width(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object], width: int) -> None:
+    """圧縮の後に注入する文書の表の操作列は、移動と削除のボタンとアイコンを、どの画面の幅でもセルの左右の余白の内側に収める（正常系）。"""
+    # 準備
+    url = _compact_docs_preview(write_preview, make_item, valid_settings)
+    page.set_viewport_size({"width": width, "height": 844})
+    # 実行
+    open_spa(page, url, "?tab=settings")
+    group = page.get_by_role("group", name="圧縮の後に注入する文書")
+    # 検証
+    expect(group.get_by_role("button", name=re.compile("^[12] 行目を(上へ移動|下へ移動|削除)$"))).to_have_count(6)
+    assert group.evaluate(ACTION_OVERFLOWS_JS) == []
 
 
 def test_compact_docs_label(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
