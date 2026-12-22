@@ -29,6 +29,13 @@ functions:
       description: アイコンの要素
     refs:
       - LIB-923-1#
+    unit_tests:
+      - name: test_markup_icon
+        case: 正常
+        summary: 本文の中のアイコンの大きさ・線の太さを画面のアイコンと同じにし、読み上げから除外する
+        condition: "`markupIcon('copy')`"
+        mock: なし
+        expected: '`svg` の要素で、`width`・`height` が 16、`stroke-width` が 1.75、`aria-hidden` が `true`、クラスが `icon`'
 visibility: internal
 enums:
   - name: MarkupIconName
@@ -67,3 +74,5 @@ enums:
       - value: mic
         title: Mic
         description: 録音中のため再生できない音声・動画のマーカー
+notes:
+  単体テスト: 同じフォルダの `dom-parts.test.ts` に配置する（knowledge の規約『フォルダ構成』）

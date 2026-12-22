@@ -103,9 +103,9 @@ verification:
   state: 済
   date: '2026-12-22'
   detail: Storybook で全てのアイコンを 16px・32px で描けること、本文の中のアイコンを `createElement` で描けること、画面と書き出し用のビルドが成功することを確認した
-license: ISC（商用利用できる）
+license: ISC（Feather 由来のアイコンは MIT。どちらも商用利用できる）
 official_url: https://lucide.dev/
-docs_url: https://lucide.dev/guide/packages/lucide-react
+docs_url: https://lucide.dev/guide/react
 install: |-
   ```bash
   npm install --save-exact lucide-react@1.94.0 lucide@1.94.0
