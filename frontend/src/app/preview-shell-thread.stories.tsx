@@ -31,6 +31,7 @@ const THREAD: Thread = {
   posts: [post({ at: 1, author: "user", body: "これまでに出た題材を一覧にしてほしい" }), post({ at: 2, author: "ai", body: "これまでに出た題材は次の 3 件です。\n\n- 自己紹介\n- 雑談\n- 作業の配信" })],
   events: [],
   keep: null,
+  keep: null,
 };
 
 const KEPT_BY_USER: ThreadKeep = { author: "user", created: "2026-10-12T02:10:00+00:00", reason: null };

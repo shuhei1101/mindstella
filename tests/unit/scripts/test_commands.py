@@ -22,7 +22,6 @@ import store
 import yaml
 from errors import (
     ArgumentError,
-    ItemNotFoundError,
     SchemaMismatchError,
     WorkspaceNotFoundError,
 )
@@ -45,6 +44,7 @@ from fixture_types import (
     WriteThreads,
 )
 from json_values import as_dict, as_dicts, as_list
+from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from versions import parse_release_version
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_of
@@ -241,10 +241,11 @@ def test_run_adopt(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
         )
     )
     # 実行
-    payload = commands.run_adopt(root, "D-1", "B", now=_fixed_now)
+    payload = commands.run_adopt(root, [AdoptItem(id="D-1", key="B")], now=_fixed_now)
     # 検証
-    assert payload == {
+    assert payload_helpers.rows(payload["items"])[0] == {
         "id": "D-1",
+        "error": None,
         "adopted": "B",
         "previous": "A",
         "status": "決定済み",
@@ -258,12 +259,19 @@ def test_run_adopt(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
 
 
 def test_run_adopt_when_not_decision(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """検討事項でない ID は切り替えない（異常系）。"""
+    """検討事項でない ID の件はエラーにする（正常系）。"""
     # 準備
-    root = make_workspace(make_item("T-1"))
-    # 実行・検証
-    with pytest.raises(ItemNotFoundError, match="T-1"):
-        commands.run_adopt(root, "T-1", "A", now=_fixed_now)
+    root = make_workspace(make_item("D-1"), make_item("T-1"))
+    path = root / RECORD_DIR / "decisions.yaml"
+    os.utime(path, (OLD_MTIME_SEC, OLD_MTIME_SEC))
+    mtime_before = path.stat().st_mtime_ns
+    # 実行
+    payload = commands.run_adopt(root, [AdoptItem(id="T-1", key="A")], now=_fixed_now)
+    # 検証
+    row = payload_helpers.rows(payload["items"])[0]
+    assert (sorted(row), row["id"]) == (["error", "id"], "T-1")
+    assert "T-1" in str(row["error"])
+    assert path.stat().st_mtime_ns == mtime_before
 
 
 def test_run_adopt_when_undecided(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -276,10 +284,11 @@ def test_run_adopt_when_undecided(make_workspace: MakeWorkspace, make_item: Make
         )
     )
     # 実行
-    payload = commands.run_adopt(root, "D-1", "B", now=_fixed_now)
+    payload = commands.run_adopt(root, [AdoptItem(id="D-1", key="B")], now=_fixed_now)
     # 検証
-    assert payload == {
+    assert payload_helpers.rows(payload["items"])[0] == {
         "id": "D-1",
+        "error": None,
         "adopted": "B",
         "previous": None,
         "status": "決定済み",
@@ -679,9 +688,9 @@ def test_run_thread(
     )
     calls: list[int] = []
     # 実行
-    payload = commands.run_thread(root, "TH-1", True, lock=_counting_lock(calls))
+    payload = commands.run_thread(root, ["TH-1"], True, lock=_counting_lock(calls))
     # 検証
-    assert [(post["id"], post["read"]) for post in payload_helpers.rows(payload["posts"])] == [
+    assert [(post["id"], post["read"]) for post in payload_helpers.rows(payload_helpers.rows(payload["items"])[0]["posts"])] == [
         ("TH-1-2", False)
     ]
     assert len(calls) == 1
@@ -714,9 +723,9 @@ def test_run_thread_when_nothing_unread(
     mtime_before = path.stat().st_mtime_ns
     calls: list[int] = []
     # 実行
-    payload = commands.run_thread(root, "TH-1", unread_only, lock=_counting_lock(calls))
+    payload = commands.run_thread(root, ["TH-1"], unread_only, lock=_counting_lock(calls))
     # 検証
-    assert [post["id"] for post in payload_helpers.rows(payload["posts"])] == expected_post_ids
+    assert [post["id"] for post in payload_helpers.rows(payload_helpers.rows(payload["items"])[0]["posts"])] == expected_post_ids
     assert calls == []
     assert path.stat().st_mtime_ns == mtime_before
 
@@ -728,21 +737,41 @@ def test_run_set_thread_status(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """書き手を AI にして記録する（正常系）。"""
+    """書き手を AI にして記録し、件ごとの結果を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
+    taken = "2026-10-12T01:00:00+00:00"
     write_threads(
         root,
         make_thread(
             "TH-1",
-            make_post("TH-1-1", read=True, taken="2026-10-12T01:00:00+00:00"),
+            make_post("TH-1-1", read=True, taken=taken),
             make_post("TH-1-2", author="ai", seen=True),
         ),
+        make_thread(
+            "TH-2",
+            make_post("TH-2-1", read=True, taken=taken),
+            make_post("TH-2-2", author="ai", seen=True),
+        ),
+        make_thread("TH-3", make_post("TH-3-1", author="ai", seen=False)),
     )
     # 実行
-    payload = commands.run_set_thread_status(root, "TH-1", "closed", "了解を受けた", now=_thread_now)
+    payload = commands.run_set_thread_status(
+        root,
+        [
+            StatusItem(id="TH-1", status="closed", reason="了解を受けた"),
+            StatusItem(id="TH-2", status="keep", reason="一覧"),
+            StatusItem(id="TH-3", status="closed"),
+        ],
+        now=_thread_now,
+    )
     # 検証
-    assert payload == {"id": "TH-1", "status": "closed", "changed": True, "published": False}
+    closed, kept, rejected = payload_helpers.rows(payload["items"])
+    common = {"error": None, "changed": True, "taken": [], "published": False}
+    assert closed == {"id": "TH-1", "status": "closed", "kept": False, **common}
+    assert kept == {"id": "TH-2", "status": "open", "kept": True, **common}
+    assert (sorted(rejected), rejected["id"]) == (["error", "id"], "TH-3")
+    assert "TH-3-1" in str(rejected["error"]).splitlines()[1]
     assert as_dicts(_read_threads(root)[0]["events"])[-1]["author"] == "ai"
 
 
@@ -784,7 +813,7 @@ def test_run_adopt_when_concurrent_write(
         ),
     )
     # 実行
-    commands.run_adopt(root, "D-1", "B", now=_fixed_now)
+    commands.run_adopt(root, [AdoptItem(id="D-1", key="B")], now=_fixed_now)
     # 検証
     saved = _read_items(root, "decisions.yaml")[0]
     assert saved["answer"] == "ほかで書いた答え"
@@ -801,7 +830,7 @@ def test_run_adopt_when_concurrent_write_twice(
     monkeypatch.setattr(commands, "save_change", _always_concurrent)
     # 実行・検証
     with pytest.raises(errors.ConcurrentWriteError, match=r"decisions\.yaml"):
-        commands.run_adopt(root, "D-1", "B", now=_fixed_now)
+        commands.run_adopt(root, [AdoptItem(id="D-1", key="B")], now=_fixed_now)
 
 
 def test_run_edit_option_when_concurrent_write(
@@ -879,84 +908,135 @@ def test_run_next_id_when_kind_unknown(make_workspace: MakeWorkspace) -> None:
 
 
 @pytest.mark.parametrize(
-    "tasks",
-    [
-        pytest.param(
-            [
-                {"status": "保留", "reason": "利用者が素材を置いたら"},
-                {"status": "完了"},
-                {"status": "中止", "reason": "やめた"},
-            ],
-            id="settled",
-        ),
-        pytest.param(None, id="no_tasks_file"),
-        pytest.param([], id="no_tasks"),
-    ],
+    "with_records", [pytest.param(True, id="settled"), pytest.param(False, id="no_files")]
 )
 def test_check_hand_back(
-    make_workspace: MakeWorkspace, make_item: MakeItem, tasks: list[dict[str, object]] | None
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    with_records: bool,
 ) -> None:
-    """保留・完了・中止だけなら送出しない（正常系）。"""
+    """タスクもスレッドも残っていなければ送出しない（正常系）。"""
     # 準備
-    if tasks is None:
-        root = make_workspace()
-    elif tasks:
-        root = make_workspace(*(make_item(f"T-{n}", **task) for n, task in enumerate(tasks, start=1)))
-    else:
-        root = make_workspace(raw_files={"tasks.yaml": "items: []\n"})
+    items = [
+        make_item("T-1", status="保留", reason="利用者が素材を置いたら"),
+        make_item("T-2", status="完了"),
+        make_item("T-3", status="中止", reason="やめた"),
+    ]
+    root = make_workspace(*(items if with_records else []))
+    if with_records:
+        write_threads(root, make_thread("TH-1", make_post("TH-1-1", author="ai", seen=False)))
     # 実行・検証（例外を送出しない）
     commands.check_hand_back(root)
 
 
-def test_check_hand_back_when_open_tasks(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """未着手・進行中のタスクを ID の番号の順に並べて拒む（異常系）。"""
-    # 準備
-    root = make_workspace(
-        make_item("T-10", status="進行中"),
-        make_item("T-2"),
-        make_item("T-3", status="保留", reason="利用者が素材を置いたら"),
-        make_item("T-4", status="完了"),
-    )
-    # 実行・検証
-    with pytest.raises(errors.OpenTasksRemainError) as exc_info:
-        commands.check_hand_back(root)
-    assert exc_info.value.lines == ["T-2: 未着手: T-2の題", "T-10: 進行中: T-10の題"]
+TASK_HEADING = "未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）"
+THREAD_HEADING = (
+    "利用者が既読で返信のないスレッドが残っています"
+    "（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）"
+)
+TASK_LINES = ["T-2: 未着手: T-2の題", "T-10: 進行中: T-10の題"]
+THREAD_LINES = ["TH-1: 案の相談", "TH-2: 1 行目 2 行目"]
 
 
 @pytest.mark.parametrize(
-    "tasks_yaml",
+    ("task_ids", "thread_ids", "expected_message", "expected_lines"),
     [
-        pytest.param("items: [\n", id="not_yaml"),
+        pytest.param(["T-10", "T-2"], [], TASK_HEADING, TASK_LINES, id="tasks"),
+        pytest.param([], ["TH-1", "TH-2"], THREAD_HEADING, THREAD_LINES, id="threads"),
         pytest.param(
-            "items:\n  - id: T-1\n    title: T-1の題\n    kind: 作業\n    status: 済み\n", id="schema_mismatch"
+            ["T-10", "T-2"],
+            ["TH-1", "TH-2"],
+            TASK_HEADING,
+            [*TASK_LINES, f"エラー: {THREAD_HEADING}", *THREAD_LINES],
+            id="both",
         ),
     ],
 )
-def test_check_hand_back_when_tasks_invalid(make_workspace: MakeWorkspace, tasks_yaml: str) -> None:
-    """読み込めない・スキーマに合わない tasks.yaml はスキーマの誤り（異常系）。"""
+def test_check_hand_back_when_remaining(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    task_ids: list[str],
+    thread_ids: list[str],
+    expected_message: str,
+    expected_lines: list[str],
+) -> None:
+    """残っているタスクとスレッドを並べて拒む（異常系）。"""
     # 準備
-    root = make_workspace(raw_files={"tasks.yaml": tasks_yaml})
+    tasks = {"T-10": make_item("T-10", status="進行中"), "T-2": make_item("T-2")}
+    seen_threads = {
+        "TH-1": make_thread("TH-1", make_post("TH-1-1", author="ai", seen=True), summary="案の相談"),
+        "TH-2": make_thread("TH-2", make_post("TH-2-1", author="ai", seen=True, body="1 行目\n2 行目")),
+    }
+    root = make_workspace(*(tasks[task_id] for task_id in task_ids))
+    write_threads(root, *(seen_threads[thread_id] for thread_id in thread_ids))
+    # 実行・検証
+    with pytest.raises(errors.HandBackRejectedError) as exc_info:
+        commands.check_hand_back(root)
+    assert exc_info.value.args[0] == expected_message
+    assert exc_info.value.lines == expected_lines
+
+
+@pytest.mark.parametrize(
+    ("file_name", "text"),
+    [
+        pytest.param("tasks.yaml", "items: [\n", id="tasks_not_yaml"),
+        pytest.param(
+            "tasks.yaml",
+            "items:\n  - id: T-1\n    title: T-1の題\n    kind: 作業\n    status: 済み\n",
+            id="tasks_schema_mismatch",
+        ),
+        pytest.param("threads.yaml", "items: [\n", id="threads_not_yaml"),
+    ],
+)
+def test_check_hand_back_when_invalid(make_workspace: MakeWorkspace, file_name: str, text: str) -> None:
+    """読み込めない・スキーマに合わないファイルはスキーマの誤り（異常系）。"""
+    # 準備
+    root = make_workspace(raw_files={file_name: text})
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
         commands.check_hand_back(root)
     assert exc_info.value.lines
-    assert exc_info.value.lines[0].startswith("tasks.yaml: ")
+    assert exc_info.value.lines[0].startswith(f"{file_name}: ")
 
 
-def test_run_commit_when_hand_back_open_tasks(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """手番を返却する commit は、未着手のタスクが残っていれば外部の変更もまとめずに拒む（異常系）。"""
+@pytest.mark.parametrize(
+    ("task_status", "reason", "seen"),
+    [
+        pytest.param("未着手", None, False, id="open_task"),
+        pytest.param("保留", "利用者が素材を置いたら", True, id="undecided_thread"),
+    ],
+)
+def test_run_commit_when_hand_back_open_tasks(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    task_status: str,
+    reason: str | None,
+    seen: bool,
+) -> None:
+    """手番を返却する commit は、タスクかスレッドが残っていれば外部の変更もまとめずに拒む（異常系）。"""
     # 準備
     root = make_workspace(
-        make_item("T-1"),
+        make_item("T-1", status=task_status, **({} if reason is None else {"reason": reason})),
         raw_files={
             "changes.yaml": "last_seq: 2\nsets: []\npending: {added: [], changed: [T-1], by: external}\n"
         },
     )
-    before = (root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8")
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", author="ai", seen=seen)))
+    names = ("changes.yaml", "threads.yaml")
+    before = [(root / RECORD_DIR / name).read_bytes() for name in names]
     # 実行・検証
-    with pytest.raises(errors.OpenTasksRemainError):
+    with pytest.raises(errors.HandBackRejectedError):
         commands.run_commit(root, "a", now=_fixed_now, hand_back=True)
-    assert (root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8") == before
+    assert [(root / RECORD_DIR / name).read_bytes() for name in names] == before
 
 
 def test_run_commit_when_hand_back_summary_blank(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -992,9 +1072,9 @@ def test_run_adopt_when_user_choice(make_workspace: MakeWorkspace, make_item: Ma
     chosen = {"key": "B", "at": DEFAULT_TIMESTAMP}
     root = make_workspace(make_item("D-1", options=CHOICE_OPTIONS, user_choice=chosen))
     # 実行
-    payload = commands.run_adopt(root, "D-1", "B", now=_fixed_now)
+    payload = commands.run_adopt(root, [AdoptItem(id="D-1", key="B")], now=_fixed_now)
     # 検証
-    assert payload["user_choice"] == chosen
+    assert payload_helpers.rows(payload["items"])[0]["user_choice"] == chosen
     decision = _read_items(root, "decisions.yaml")[0]
     assert "user_choice" not in decision
     assert decision["status"] == "決定済み"
@@ -1006,10 +1086,11 @@ def test_run_adopt_when_no_user_choice(make_workspace: MakeWorkspace, make_item:
     # 準備
     root = make_workspace(make_item("D-1", options=CHOICE_OPTIONS))
     # 実行
-    payload = commands.run_adopt(root, "D-1", "A", now=_fixed_now)
+    payload = commands.run_adopt(root, [AdoptItem(id="D-1", key="A")], now=_fixed_now)
     # 検証
-    assert "user_choice" in payload
-    assert payload["user_choice"] is None
+    row = payload_helpers.rows(payload["items"])[0]
+    assert "user_choice" in row
+    assert row["user_choice"] is None
 
 
 @pytest.mark.parametrize(
@@ -1408,8 +1489,270 @@ def test_run_thread_with_external_target(
 
     monkeypatch.setattr(commands, "external_target", _external_target)
     # 実行
-    payload = commands.run_thread(root, "TH-1", False, lock=_counting_lock([]))
+    payload = commands.run_thread(root, ["TH-1"], False, lock=_counting_lock([]))
     # 検証
-    assert payload["target_external"] == expected_target_external
+    assert payload_helpers.rows(payload["items"])[0]["target_external"] == expected_target_external
     assert len(calls) == expected_calls
 
+
+def test_run_adopt_when_multiple(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """複数件を 1 回で書き、案が無い件だけをエラーにする（正常系）。"""
+    # 準備
+    options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
+    root = make_workspace(*(make_item(f"D-{number}", options=options) for number in (1, 2, 3)))
+    calls: list[int] = []
+    original = commands.save_change
+
+    def _save(*args: object, **kwargs: object) -> object:
+        """呼び出しを記録して、元の関数で書き込む。"""
+        calls.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(commands, "save_change", _save)
+    # 実行
+    payload = commands.run_adopt(
+        root,
+        [
+            AdoptItem(id="D-1", key="A"),
+            AdoptItem(id="D-2", key="Z"),
+            AdoptItem(id="D-3", key="B"),
+            AdoptItem(id="D-1", key="B"),
+        ],
+        now=_fixed_now,
+    )
+    # 検証
+    rows = payload_helpers.rows(payload["items"])
+    assert [row["id"] for row in rows] == ["D-1", "D-2", "D-3", "D-1"]
+    assert [row["error"] is None for row in rows] == [True, False, True, True]
+    assert all(word in str(rows[1]["error"]) for word in ("Z", "A", "B"))
+    assert rows[3]["previous"] == "A"
+    saved = _read_items(root, "decisions.yaml")
+    assert [item["status"] for item in saved] == ["決定済み", "未決定", "決定済み"]
+    assert [option.get("adopted", False) for option in as_dicts(saved[0]["options"])] == [False, True]
+    history = _read_history(root)
+    first = as_dicts(as_dict(history["D-1"])["history"])
+    third = as_dicts(as_dict(history["D-3"])["history"])
+    assert (len(first), len(third)) == (2, 1)
+    assert len({entry["seq"] for entry in [*first, *third]}) == 3
+    assert len(calls) == 1
+
+
+def test_run_thread_when_multiple(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """複数件を返却し、既読を 1 回で書く（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root, make_thread("TH-1", make_post("TH-1-1")), make_thread("TH-2", make_post("TH-2-1"))
+    )
+    calls: list[int] = []
+    # 実行
+    payload = commands.run_thread(
+        root, ["TH-2", "TH-9", "TH-1", "TH-2"], True, lock=_counting_lock(calls)
+    )
+    # 検証
+    rows = payload_helpers.rows(payload["items"])
+    assert [row["id"] for row in rows] == ["TH-2", "TH-9", "TH-1", "TH-2"]
+    assert (sorted(rows[1]), "TH-9" in str(rows[1]["error"])) == (["error", "id"], True)
+    assert [len(payload_helpers.rows(rows[index]["posts"])) for index in (0, 2, 3)] == [1, 1, 0]
+    assert len(calls) == 1
+    assert [as_dicts(thread["posts"])[0]["read"] for thread in _read_threads(root)] == [True, True]
+
+
+def test_run_thread_when_same_external_target(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """同じ外部の資料は 1 回だけ取得する（正常系）。"""
+    # 準備
+    root = make_workspace(_external_doc(make_item, "A-1"))
+    write_threads(root, make_thread("TH-1", target="A-1"), make_thread("TH-2", target="A-1"))
+    calls: list[object] = []
+
+    def _external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, object]:
+        """呼ばれた外部の文書の指定を記録して、決めた値を返却する。"""
+        calls.append(ref)
+        return {"doc_id": "D1"}
+
+    monkeypatch.setattr(commands, "external_target", _external_target)
+    # 実行
+    payload = commands.run_thread(root, ["TH-1", "TH-2"], False, lock=_counting_lock([]))
+    # 検証
+    assert [row["target_external"] for row in payload_helpers.rows(payload["items"])] == [
+        {"doc_id": "D1"},
+        {"doc_id": "D1"},
+    ]
+    assert len(calls) == 1
+
+
+def test_run_reply(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """件ごとの結果を渡した順に返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1"), make_thread("TH-2", status="closed"))
+    # 実行
+    payload = commands.run_reply(
+        root,
+        [
+            ReplyItem(id="TH-1", body="返信です", summary="要約"),
+            ReplyItem(id="TH-2", body="返信です", summary="要約"),
+        ],
+        now=_thread_now,
+    )
+    # 検証
+    replied, rejected = payload_helpers.rows(payload["items"])
+    assert replied == {
+        "id": "TH-1",
+        "error": None,
+        "post": "TH-1-2",
+        "created": THREAD_NOW,
+        "taken": [],
+        "published": False,
+    }
+    assert (sorted(rejected), rejected["id"]) == (["error", "id"], "TH-2")
+    assert "set_thread_status" in str(rejected["error"])
+
+
+def test_run_update_thread(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """件ごとの結果を渡した順に返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)), make_thread("TH-2"))
+    # 実行
+    payload = commands.run_update_thread(
+        root, [UpdateItem(id="TH-1", take=True), UpdateItem(id="TH-2")], now=_thread_now
+    )
+    # 検証
+    updated, rejected = payload_helpers.rows(payload["items"])
+    assert updated == {"id": "TH-1", "error": None, "taken": ["TH-1-1"]}
+    assert (sorted(rejected), rejected["id"]) == (["error", "id"], "TH-2")
+    assert str(rejected["error"]).startswith("引数の誤り: summary:")
+
+
+@pytest.mark.parametrize("count", [pytest.param(0, id="empty"), pytest.param(101, id="over_limit")])
+@pytest.mark.parametrize(
+    ("call", "expected_argument"),
+    [
+        pytest.param(
+            lambda root, count: commands.run_adopt(root, [AdoptItem(id="D-1", key="A")] * count),
+            "items",
+            id="adopt",
+        ),
+        pytest.param(
+            lambda root, count: commands.run_reply(
+                root, [ReplyItem(id="TH-1", body="a", summary="b")] * count
+            ),
+            "items",
+            id="reply",
+        ),
+        pytest.param(
+            lambda root, count: commands.run_set_thread_status(
+                root, [StatusItem(id="TH-1", status="closed")] * count
+            ),
+            "items",
+            id="set_thread_status",
+        ),
+        pytest.param(
+            lambda root, count: commands.run_update_thread(
+                root, [UpdateItem(id="TH-1", summary="a")] * count
+            ),
+            "items",
+            id="update_thread",
+        ),
+        pytest.param(
+            lambda root, count: commands.run_thread(
+                root, ["TH-1"] * count, True, lock=_counting_lock([])
+            ),
+            "ids",
+            id="thread",
+        ),
+    ],
+)
+def test_items_count_limit(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    snapshot_tree: SnapshotTree,
+    call: Callable[[Path, int], dict[str, object]],
+    expected_argument: str,
+    count: int,
+) -> None:
+    """件数の誤りは、何も書かずに断る（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", options=[OPTION_A]))
+    write_threads(root, make_thread("TH-1"))
+    before = snapshot_tree(root)
+    # 実行・検証
+    with pytest.raises(ArgumentError) as exc_info:
+        call(root, count)
+    assert exc_info.value.argument == expected_argument
+    assert snapshot_tree(root) == before
+
+
+@pytest.mark.parametrize(
+    ("task_ids", "expected"),
+    [
+        pytest.param(
+            ["T-10", "T-2", "T-3", "T-4"], ["T-2: 未着手: T-2の題", "T-10: 進行中: T-10の題"], id="open"
+        ),
+        pytest.param([], [], id="no_file"),
+    ],
+)
+def test_open_task_lines(
+    make_workspace: MakeWorkspace, make_item: MakeItem, task_ids: list[str], expected: list[str]
+) -> None:
+    """未着手・進行中だけを番号の順に返却する（正常系）。"""
+    # 準備
+    tasks = {
+        "T-10": make_item("T-10", status="進行中"),
+        "T-2": make_item("T-2"),
+        "T-3": make_item("T-3", status="保留", reason="利用者が素材を置いたら"),
+        "T-4": make_item("T-4", status="完了"),
+    }
+    root = make_workspace(*(tasks[task_id] for task_id in task_ids))
+    # 実行
+    result = commands.open_task_lines(root)
+    # 検証
+    assert result == expected
+
+
+def test_run_commit_when_threads_undecided_without_hand_back(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """作業の途中の commit はスレッドの扱いを問わない（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        raw_files={"changes.yaml": "last_seq: 1\nsets: []\npending: {added: [D-1], changed: []}\n"},
+    )
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", author="ai", seen=True)))
+    # 実行
+    payload = commands.run_commit(root, "途中", now=_fixed_now)
+    # 検証
+    assert payload["id"] == "V-1"

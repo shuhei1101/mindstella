@@ -327,7 +327,7 @@ describe("PreviewShell", () => {
     window.innerWidth = 1440;
     sessionStorage.clear();
     stubRecords({ docs: [{ id: "A-1", title: "作った資料", status: "下書き" }, { id: "A-2", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] });
-    const thread = { id: "TH-1", status: "open", summary: "外部の資料の相談", tags: [], target: "A-2", target_title: "外部の資料", loc: null, events: [], posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+    const thread = { id: "TH-1", status: "open", summary: "外部の資料の相談", tags: [], target: "A-2", target_title: "外部の資料", loc: null, events: [], keep: null, posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
     server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [thread] })));
     renderRoute("/?tab=external&id=A-2&panel=comments&thread=TH-1");
     const params = (): (string | null)[] => ["tab", "id"].map((key) => new URLSearchParams(window.location.search).get(key));
@@ -529,7 +529,7 @@ describe("PreviewShell", () => {
     // 準備
     window.innerWidth = 1440;
     stubRecords({ tasks: [{ id: "T-1", title: "T-1の題", status: "未着手" }] });
-    const thread = { id: "TH-1", status: "open", summary: "T-1 の相談", tags: [], target: "T-1", target_title: "T-1の題", loc: null, events: [], posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+    const thread = { id: "TH-1", status: "open", summary: "T-1 の相談", tags: [], target: "T-1", target_title: "T-1の題", loc: null, events: [], keep: null, posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
     server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [thread] })));
     renderRoute("/?tab=tasks&panel=comments&thread=TH-1");
     const comments = await screen.findByRole("dialog", { name: "コメント" });
@@ -721,7 +721,7 @@ describe("PreviewShell", () => {
     // 準備
     const threads = {
       threads: [
-        { id: "TH-7", status: "open", summary: "表の列", tags: [], target: "local-rule", target_title: "CLAUDE.md", loc: null, events: [], posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] },
+        { id: "TH-7", status: "open", summary: "表の列", tags: [], target: "local-rule", target_title: "CLAUDE.md", loc: null, events: [], keep: null, posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] },
       ],
     };
     server.use(http.get("/api/threads", () => HttpResponse.json(threads)), http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })));

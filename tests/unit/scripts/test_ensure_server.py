@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import ast
+import fcntl
 import io
 import json
+import re
 import subprocess
 import threading
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -179,7 +182,8 @@ def test_main(
 ) -> None:
     """落ちていればユニットを書き込んで起動し、つなぎ修正する案内を出す（正常系）。"""
     # 準備
-    fetch = _Recorder(None, running_status)
+    # ロックの前とロックの後の 2 回は落ちていて、起動の後に応答する
+    fetch = _Recorder(None, None, running_status)
     systemctl = _Systemctl()
     _patch_check_env(monkeypatch, ignoring_args(lambda: GOOD_REPORT))
     monkeypatch.setattr("time.sleep", ignoring_args(lambda: None))
@@ -529,36 +533,31 @@ def test_is_outdated(
     assert result == expected
 
 
-def test_unit_text(tmp_path: Path) -> None:
-    """ExecStart・引き渡す環境変数・記録の出力先を持つユニットを返却する（正常系）。"""
+@pytest.mark.parametrize(
+    ("pinned", "expected_tail"),
+    [
+        pytest.param(False, [], id="installed"),
+        pytest.param(True, ["", "[X-MindStella]", "PluginDir=/p/c938"], id="pinned"),
+    ],
+)
+def test_unit_text(tmp_path: Path, pinned: bool, expected_tail: list[str]) -> None:
+    """ExecStart・環境変数の行・記録の出力先・指定したフォルダを持つユニットを返却する（正常系）。"""
     # 準備
     log_file = tmp_path / "server.log"
-    plugin_root = tmp_path / "plugin"
+    env_lines = ["Environment=MINDSTELLA_PORT=9000", "Environment=PATH=/h/.local/bin:/usr/bin"]
     # 実行
     text = ensure_server.unit_text(
-        "/v/bin/python",
-        plugin_root,
-        {
-            "MINDSTELLA_PORT": "9000",
-            "PROJECT_INDEX_PORT": "8786",
-            "PATH": "/h/.local/bin:/usr/bin",
-            "HOME": "/h",
-            "MINDSTELLA_LOG_FILE": "/other",
-        },
-        log_file,
+        "/v/bin/python", Path("/p/c938"), env_lines, log_file, pinned=pinned
     )
     # 検証
     lines = text.splitlines()
-    assert f"ExecStart=/v/bin/python {plugin_root}/skills/mindmap/scripts/server.py" in lines
-    assert "Environment=MINDSTELLA_PORT=9000" in lines
-    assert "Environment=PROJECT_INDEX_PORT=8786" in lines
-    assert "Environment=PATH=/h/.local/bin:/usr/bin" in lines
-    assert not any("HOME=" in line for line in lines)
-    assert [line for line in lines if "MINDSTELLA_LOG_FILE" in line] == [f"Environment=MINDSTELLA_LOG_FILE={log_file}"]
+    assert "ExecStart=/v/bin/python /p/c938/skills/mindmap/scripts/server.py" in lines
+    assert [line for line in lines if line.startswith("Environment=")] == env_lines
     assert f"StandardOutput=truncate:{tmp_path / 'server-start.log'}" in lines
     assert "StandardError=inherit" in lines
     assert "Type=exec" in lines
     assert "Restart=on-failure" in lines
+    assert lines[lines.index("WantedBy=default.target") + 1 :] == expected_tail
 
 
 def test_write_unit(tmp_path: Path) -> None:
@@ -736,6 +735,7 @@ def _check(
         repo=repo,
         fetch=fetch,
         git=git,
+        environ={"XDG_CONFIG_HOME": str(repo / "config")},
     )
 
 
@@ -944,6 +944,9 @@ def test_main_when_check(
         pytest.param(["--check", "--restart"], id="check-restart"),
         pytest.param(["--contains", "abc"], id="contains-without-check"),
         pytest.param(["--check", "--repo", "d"], id="repo-without-contains"),
+        pytest.param(["--plugin-dir", "d"], id="plugin-dir-without-restart"),
+        pytest.param(["--check", "--lock-timeout", "1"], id="lock-timeout-with-check"),
+        pytest.param(["--lock-timeout", "-1"], id="lock-timeout-negative"),
     ],
 )
 def test_main_when_check_args_invalid(
@@ -968,3 +971,555 @@ def test_main_when_check_args_invalid(
     assert fetch.calls == []
     # 知らない引数ではなく、組み合わせの誤りとして止める
     assert "unrecognized arguments" not in capsys.readouterr().err
+
+
+@contextmanager
+def _held_lock(path: Path) -> Iterator[int]:
+    """別のファイル記述子で起動のロックを持ち、そのファイル記述子を返却する。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield stream.fileno()
+
+
+def _write_plugin(folder: Path) -> Path:
+    """version.ini と server.py を持つプラグインのフォルダを作り、そのパスを返却する。"""
+    (folder / "skills" / "mindmap" / "scripts").mkdir(parents=True, exist_ok=True)
+    (folder / "version.ini").write_text(f"{CURRENT_VERSION}\n", encoding="utf-8")
+    (folder / "skills" / "mindmap" / "scripts" / "server.py").write_text("", encoding="utf-8")
+    return folder
+
+
+def _write_unit_file(config_home: Path, *env: str, plugin_dir: Path | None = None) -> None:
+    """env の Environment= の行（と PluginDir の記録）を持つ既存のユニットを書き込む。"""
+    pinned = [] if plugin_dir is None else ["", "[X-MindStella]", f"PluginDir={plugin_dir}"]
+    lines = ["[Service]", "Type=exec", *(f"Environment={row}" for row in env), *pinned, ""]
+    path = _unit_path(config_home)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected_code", "stream", "expected_guides"),
+    [
+        pytest.param(["--hook"], 0, "stdout", 1, id="hook"),
+        pytest.param([], 1, "stderr", 0, id="launcher"),
+        pytest.param(["--restart"], 1, "stderr", 0, id="restart"),
+    ],
+)
+def test_main_when_lock_timeout(
+    tmp_path: Path,
+    installed_version: str,
+    argv: list[str],
+    expected_code: int,
+    stream: str,
+    expected_guides: int,
+) -> None:
+    """ロックを取れなければ、ユニットを書かずに再起動の途中であることを示す（異常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    # 実行
+    with _held_lock(tmp_path / ensure_server.LOCK_FILE_NAME):
+        code, output = _run_main(
+            [*argv, "--lock-timeout", "0"],
+            fetch=_Recorder(None),
+            systemctl=systemctl,
+            log_file=tmp_path / "server.log",
+        )
+    # 検証
+    assert code == expected_code
+    assert "再起動の途中" in output[stream]
+    assert output[stream].count("/mcp") == expected_guides
+    assert not _unit_path(tmp_path / "config").exists()
+    assert systemctl.calls == []
+
+
+def test_main_when_running_after_lock(tmp_path: Path, running_status: dict[str, object]) -> None:
+    """ロックを待つ間に待ち受けたら、起動せずに終える（正常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    # 実行
+    code, output = _run_main(
+        ["--hook"],
+        fetch=_Recorder(None, running_status),
+        systemctl=systemctl,
+        log_file=tmp_path / "server.log",
+    )
+    # 検証
+    assert (code, output["stdout"]) == (0, "")
+    assert not _unit_path(tmp_path / "config").exists()
+    assert systemctl.calls == []
+
+
+def test_main_when_plugin_dir_invalid(tmp_path: Path, installed_version: str) -> None:
+    """プラグインでないフォルダは、ロックを取る前に断る（異常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    folder = tmp_path / "empty"
+    folder.mkdir()
+    # 実行
+    code, output = _run_main(
+        ["--restart", "--plugin-dir", str(folder)],
+        fetch=_Recorder(None),
+        systemctl=systemctl,
+        log_file=tmp_path / "server.log",
+    )
+    # 検証
+    assert code == 1
+    assert str(folder) in output["stderr"]
+    assert "version.ini" in output["stderr"]
+    assert not (tmp_path / ensure_server.LOCK_FILE_NAME).exists()
+    assert systemctl.calls == []
+
+
+def test_main_when_unit_unreadable(tmp_path: Path, installed_version: str) -> None:
+    """読み込めないユニットは作り直さない（異常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    path = _unit_path(tmp_path / "config")
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"\xff\xfe")
+    # 実行
+    code, output = _run_main(
+        ["--hook"], fetch=_Recorder(None), systemctl=systemctl, log_file=tmp_path / "server.log"
+    )
+    # 検証
+    assert code == 0
+    assert str(path) in output["stdout"]
+    assert path.read_bytes() == b"\xff\xfe"
+    assert not any(call[0] == "start" for call in systemctl.calls)
+
+
+def _raise_in_lock(path: Path) -> None:
+    """ロックを持つ間に例外を送出する。"""
+    with ensure_server.server_lock(path, timeout=0):
+        raise RuntimeError("途中の失敗")
+
+
+def test_server_lock(tmp_path: Path) -> None:
+    """取って解放し、次に取れる（正常系）。"""
+    # 準備
+    path = tmp_path / "state" / "server.lock"
+    # 実行・検証
+    with pytest.raises(RuntimeError, match="途中の失敗"):
+        _raise_in_lock(path)
+    with ensure_server.server_lock(path, timeout=0):
+        assert path.read_bytes() == b""
+    assert path.exists()
+
+
+def test_server_lock_when_held(tmp_path: Path) -> None:
+    """持つ側が解放したら取れる（正常系）。"""
+    # 準備
+    path = tmp_path / "server.lock"
+    fake = _FakeTime()
+    with _held_lock(path) as descriptor:
+
+        def sleep(seconds: float) -> None:
+            """2 回目に待つときに、持つ側のロックを解放する。"""
+            fake.sleep(seconds)
+            fcntl.flock(descriptor, [fcntl.LOCK_EX, fcntl.LOCK_UN][len(fake.sleeps) - 1])
+
+        # 実行
+        with ensure_server.server_lock(path, timeout=10, clock=fake.clock, sleep=sleep):
+            waits = list(fake.sleeps)
+    # 検証
+    assert waits == [ensure_server.LOCK_POLL_SEC, ensure_server.LOCK_POLL_SEC]
+
+
+def test_server_lock_when_timeout(tmp_path: Path) -> None:
+    """上限を過ぎたら断る（異常系）。"""
+    # 準備
+    path = tmp_path / "server.lock"
+    fake = _FakeTime()
+    # 実行・検証
+    with (
+        _held_lock(path),
+        pytest.raises(ensure_server.ServerLockTimeoutError, match="再起動の途中"),
+        ensure_server.server_lock(path, timeout=1, clock=fake.clock, sleep=fake.sleep),
+    ):
+        pass
+    assert sum(fake.sleeps) == pytest.approx(1, abs=ensure_server.LOCK_POLL_SEC)
+
+
+def test_server_lock_when_not_openable(tmp_path: Path) -> None:
+    """開けないファイルはパスと理由を示す（異常系）。"""
+    # 準備
+    path = tmp_path / "server.lock"
+    path.mkdir()
+    # 実行・検証
+    with (
+        pytest.raises(ensure_server.ServerFileError, match=re.escape(str(path))),
+        ensure_server.server_lock(path, timeout=0),
+    ):
+        pass
+
+
+@pytest.fixture
+def launch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, object]
+) -> Callable[..., tuple[bool, list[str]]]:
+    """依存の確認と待ちを差し替え、落ちている状態から起動する launch_unit を呼ぶ関数を返却する。"""
+    monkeypatch.setattr("time.sleep", ignoring_args(lambda: None))
+
+    def _launch(
+        *,
+        systemctl: _Systemctl | None = None,
+        fetch: Callable[[int], dict[str, object] | str | None] | None = None,
+        environ: dict[str, str] | None = None,
+        **kwargs: object,
+    ) -> tuple[bool, list[str]]:
+        """ポート 8784 と一時フォルダの設定・記録で launch_unit を呼ぶ。"""
+        return ensure_server.launch_unit(
+            8784,
+            environ={"XDG_CONFIG_HOME": str(tmp_path / "config"), **(environ or {})},
+            log_file=tmp_path / "server.log",
+            fetch=_Recorder(None, running_status) if fetch is None else fetch,
+            systemctl=_Systemctl() if systemctl is None else systemctl,
+            **kwargs,
+        )
+
+    return _launch
+
+
+def _patch_report(monkeypatch: pytest.MonkeyPatch) -> _Recorder[dict[str, object]]:
+    """依存がそろっている結果を返却し、確認した仮想環境を記録する偽の関数に差し替える。"""
+    recorder = _Recorder(GOOD_REPORT)
+    _patch_check_env(monkeypatch, recorder)
+    return recorder
+
+
+def _unit_lines(config_home: Path) -> list[str]:
+    """ユニットのファイルの行。"""
+    return _unit_path(config_home).read_text(encoding="utf-8").splitlines()
+
+
+def test_launch_unit_when_unit_exists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]]
+) -> None:
+    """停止中の起動は、既存のユニットの環境変数を維持し、ポートだけを合わせる（正常系）。"""
+    # 準備
+    check = _patch_report(monkeypatch)
+    _write_unit_file(
+        tmp_path / "config",
+        "MINDSTELLA_ALLOWED_HOSTS=a.example",
+        "MINDSTELLA_PORT=9000",
+        "MINDSTELLA_VENV=/v",
+    )
+    # 実行
+    started, _lines = launch(environ={"MINDSTELLA_TRANSCRIBER": "x", "MINDSTELLA_VENV": "/w"})
+    # 検証
+    assert started is True
+    assert [line for line in _unit_lines(tmp_path / "config") if line.startswith("Environment=")] == [
+        "Environment=MINDSTELLA_ALLOWED_HOSTS=a.example",
+        "Environment=MINDSTELLA_VENV=/v",
+        "Environment=MINDSTELLA_PORT=8784",
+        f"Environment=MINDSTELLA_LOG_FILE={tmp_path / 'server.log'}",
+    ]
+    assert [args for args, _kwargs in check.calls] == [(Path("/v"),)]
+
+
+def test_launch_unit_when_unit_without_venv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]]
+) -> None:
+    """既存のユニットに仮想環境の行が無ければ、呼び出し元の値ではなく既定のフォルダで確認する（正常系）。"""
+    # 準備
+    check = _patch_report(monkeypatch)
+    _write_unit_file(tmp_path / "config", "MINDSTELLA_PORT=8784")
+    # 実行
+    launch(environ={"MINDSTELLA_VENV": "/w"})
+    # 検証
+    assert [args for args, _kwargs in check.calls] == [(check_env.default_venv_dir(),)]
+
+
+def test_launch_unit_when_restart(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    launch: Callable[..., tuple[bool, list[str]]],
+) -> None:
+    """再起動は、呼び出し元の環境変数で作り直し、記録したフォルダを削除する（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    pinned = _write_plugin(tmp_path / "old")
+    _write_unit_file(tmp_path / "config", "MINDSTELLA_ALLOWED_HOSTS=a.example", plugin_dir=pinned)
+    systemctl = _Systemctl()
+    # 実行
+    launch(restart=True, fetch=_Recorder(running_status), systemctl=systemctl)
+    # 検証
+    text = _unit_path(tmp_path / "config").read_text(encoding="utf-8")
+    assert ("MINDSTELLA_ALLOWED_HOSTS" in text, "PluginDir" in text) == (False, False)
+    assert f"{ensure_server.PLUGIN_ROOT}/skills/mindmap/scripts/server.py" in text
+    assert systemctl.commands()[-1] == f"restart {ensure_server.UNIT_NAME}"
+
+
+def test_launch_unit_when_plugin_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]]
+) -> None:
+    """指定したフォルダで起動し、停止中の起動でも維持する（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    pinned = _write_plugin(tmp_path / "old")
+    expected = [
+        f"ExecStart=/v/bin/python {pinned}/skills/mindmap/scripts/server.py",
+        f"PluginDir={pinned}",
+    ]
+    # 実行
+    launch(restart=True, plugin_dir=pinned)
+    after_restart = _unit_lines(tmp_path / "config")
+    launch()
+    after_start = _unit_lines(tmp_path / "config")
+    # 検証
+    assert [line for line in after_restart if line.startswith(("ExecStart=", "PluginDir="))] == expected
+    assert [line for line in after_start if line.startswith(("ExecStart=", "PluginDir="))] == expected
+
+
+def test_launch_unit_when_pinned_dir_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]]
+) -> None:
+    """記録したフォルダが無ければ、このプラグインで起動する（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    gone = tmp_path / "gone"
+    _write_unit_file(tmp_path / "config", "MINDSTELLA_PORT=8784", plugin_dir=gone)
+    # 実行
+    _started, lines = launch()
+    # 検証
+    text = _unit_path(tmp_path / "config").read_text(encoding="utf-8")
+    assert f"{ensure_server.PLUGIN_ROOT}/skills/mindmap/scripts/server.py" in text
+    assert "PluginDir" not in text
+    assert str(gone) in "\n".join(lines)
+
+
+@pytest.mark.parametrize("restart", [pytest.param(True, id="restart"), pytest.param(False, id="start")])
+def test_launch_unit_when_port_in_use(
+    tmp_path: Path, launch: Callable[..., tuple[bool, list[str]]], restart: bool
+) -> None:
+    """別のプロセスがポートを使用していれば書かない（異常系）。"""
+    # 実行・検証
+    with pytest.raises(ensure_server.PortInUseError, match="8784"):
+        launch(restart=restart, fetch=_Recorder(ensure_server.PORT_IN_USE))
+    assert not _unit_path(tmp_path / "config").exists()
+
+
+class _FailingSystemctl(_Systemctl):
+    """決めたサブコマンドだけ終了コード 1 を返却する偽の関数。"""
+
+    def __init__(self, failing: str) -> None:
+        """失敗させるサブコマンドを受け取る。"""
+        super().__init__()
+        self._failing = failing
+
+    def __call__(self, args: list[str]) -> int:
+        """引数を記録し、決めたサブコマンドなら 1 を返却する。"""
+        super().__call__(args)
+        return int(args[0] == self._failing)
+
+
+@pytest.mark.parametrize(
+    "failing", [pytest.param("daemon-reload", id="daemon-reload"), pytest.param("restart", id="restart")]
+)
+def test_launch_unit_when_systemctl_failed(
+    monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]], failing: str
+) -> None:
+    """systemctl の失敗は、待ち受けを待たずに送出する（異常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    fetch = _Recorder(None)
+    # 実行・検証
+    with pytest.raises(ensure_server.SystemctlError, match=rf"{failing}.*終了コード 1"):
+        launch(restart=True, fetch=fetch, systemctl=_FailingSystemctl(failing))
+    assert len(fetch.calls) == 1
+
+
+def test_write_unit_when_not_writable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """記載できなければ、前のユニットを残して送出する（異常系）。"""
+    # 準備
+    environ = {"XDG_CONFIG_HOME": str(tmp_path)}
+    ensure_server.write_unit("前のユニット\n", environ)
+
+    def _replace(src: str, dst: str) -> None:
+        """置き換えに失敗させる。"""
+        raise PermissionError("書き込めません")
+
+    monkeypatch.setattr(ensure_server.os, "replace", _replace)
+    # 実行・検証
+    with pytest.raises(ensure_server.ServerFileError, match=re.escape(str(_unit_path(tmp_path)))):
+        ensure_server.write_unit("新規のユニット\n", environ)
+    assert _unit_path(tmp_path).read_text(encoding="utf-8") == "前のユニット\n"
+
+
+def test_read_unit(tmp_path: Path) -> None:
+    """unit_text が書いた値を読み戻す（正常系）。"""
+    # 準備
+    environ = {
+        "XDG_CONFIG_HOME": str(tmp_path),
+        "MINDSTELLA_PREVIEW_START_HOOK": 'my "gate" 100% \\ add',
+        "MINDSTELLA_VENV": "/a b",
+    }
+    log_file = tmp_path / "server.log"
+    env_lines = ensure_server.caller_env_lines(environ, log_file)
+    plugin_root = tmp_path / "plug in"
+    text = ensure_server.unit_text("/v/bin/python", plugin_root, env_lines, log_file, pinned=True)
+    ensure_server.write_unit(text, environ)
+    # 実行
+    result = ensure_server.read_unit(environ)
+    # 検証
+    assert result is not None
+    assert list(result.env_lines) == env_lines
+    assert result.env == {
+        "MINDSTELLA_PREVIEW_START_HOOK": 'my "gate" 100% \\ add',
+        "MINDSTELLA_VENV": "/a b",
+        "MINDSTELLA_LOG_FILE": str(log_file),
+    }
+    assert result.plugin_dir == plugin_root
+
+
+def test_read_unit_when_missing(tmp_path: Path) -> None:
+    """ファイルが無ければ None（正常系）。"""
+    # 実行
+    result = ensure_server.read_unit({"XDG_CONFIG_HOME": str(tmp_path)})
+    # 検証
+    assert result is None
+
+
+def test_read_unit_when_invalid(tmp_path: Path) -> None:
+    """読み込めなければ断る（異常系）。"""
+    # 準備
+    path = _unit_path(tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"\xff\xfe")
+    # 実行・検証
+    with pytest.raises(ensure_server.ServerFileError, match=re.escape(str(path))):
+        ensure_server.read_unit({"XDG_CONFIG_HOME": str(tmp_path)})
+
+
+def test_caller_env_lines() -> None:
+    """引き継ぐ名前だけを行にする（正常系）。"""
+    # 準備
+    environ = {
+        "PROJECT_INDEX_PORT": "8786",
+        "MINDSTELLA_PORT": "9000",
+        "HOME": "/h",
+        "MINDSTELLA_LOG_FILE": "/other",
+        "MINDSTELLA_TRANSCRIBER": "",
+    }
+    # 実行
+    result = ensure_server.caller_env_lines(environ, Path("/l/server.log"))
+    # 検証
+    assert result == [
+        "Environment=MINDSTELLA_PORT=9000",
+        "Environment=PROJECT_INDEX_PORT=8786",
+        "Environment=MINDSTELLA_LOG_FILE=/l/server.log",
+    ]
+
+
+def _settings(*rows: tuple[str, str]) -> ensure_server.UnitSettings:
+    """名前と値の並びから、行と対応を持つ既存のユニットの設定を作る。"""
+    lines = tuple(f"Environment={ensure_server._unit_quote(f'{name}={value}')}" for name, value in rows)
+    return ensure_server.UnitSettings(env_lines=lines, env=dict(rows), plugin_dir=None)
+
+
+@pytest.mark.parametrize(
+    "port_rows",
+    [pytest.param([("MINDSTELLA_PORT", "9000")], id="with_port"), pytest.param([], id="without_port")],
+)
+def test_inherited_env_lines(port_rows: list[tuple[str, str]]) -> None:
+    """ポートと記録のファイル以外の行を変えない（正常系）。"""
+    # 準備
+    unit = _settings(
+        ("PATH", "/a b"), *port_rows, ("MINDSTELLA_LOG_FILE", "/old"), ("MINDSTELLA_VENV", "/v")
+    )
+    # 実行
+    result = ensure_server.inherited_env_lines(unit, 8784, Path("/l/server.log"))
+    # 検証
+    assert result == [
+        'Environment="PATH=/a b"',
+        "Environment=MINDSTELLA_VENV=/v",
+        "Environment=MINDSTELLA_PORT=8784",
+        "Environment=MINDSTELLA_LOG_FILE=/l/server.log",
+    ]
+
+
+def test_restart_environ() -> None:
+    """ユニットの値に置き換え、ユニットに記載しない名前は残す（正常系）。"""
+    # 準備
+    unit = _settings(
+        ("MINDSTELLA_ALLOWED_HOSTS", "a.example"), ("PATH", "/u"), ("MINDSTELLA_LOG_FILE", "/l")
+    )
+    environ = {"MINDSTELLA_TRANSCRIBER": "x", "PATH": "/e", "XDG_CONFIG_HOME": "/c"}
+    # 実行
+    result = ensure_server.restart_environ(unit, environ)
+    # 検証
+    assert result == {"MINDSTELLA_ALLOWED_HOSTS": "a.example", "PATH": "/u", "XDG_CONFIG_HOME": "/c"}
+
+
+def _write_folder(folder: Path, files: list[str] | None) -> Path:
+    """空のファイルを持つフォルダを作り（files が None なら作らない）、そのパスを返却する。"""
+    if files is not None:
+        folder.mkdir()
+        for name in files:
+            (folder / name).write_text("", encoding="utf-8")
+    return folder
+
+
+def test_require_plugin_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """相対パスを絶対パスにする（正常系）。"""
+    # 準備
+    _write_plugin(tmp_path / "old")
+    monkeypatch.chdir(tmp_path)
+    # 実行
+    result = ensure_server.require_plugin_dir("old")
+    # 検証
+    assert result == tmp_path / "old"
+
+
+@pytest.mark.parametrize(
+    ("files", "expected_words"),
+    [
+        pytest.param(None, ["version.ini", "server.py"], id="missing_folder"),
+        pytest.param([], ["version.ini", "server.py"], id="empty_folder"),
+        pytest.param(["version.ini"], ["server.py"], id="without_server"),
+    ],
+)
+def test_require_plugin_dir_when_invalid(
+    tmp_path: Path, files: list[str] | None, expected_words: list[str]
+) -> None:
+    """無いファイルを示す（異常系）。"""
+    # 準備
+    folder = _write_folder(tmp_path / "old", files)
+    # 実行・検証
+    with pytest.raises(ensure_server.PluginFolderInvalidError) as caught:
+        ensure_server.require_plugin_dir(str(folder))
+    assert all(word in str(caught.value) for word in [str(folder), *expected_words])
+
+
+@pytest.mark.parametrize(
+    ("running_root", "pinned_root", "expected_lines", "expected_pinned"),
+    [
+        pytest.param(None, None, 0, False, id="same"),
+        pytest.param("/p/0fd2", None, 3, False, id="outdated"),
+        pytest.param("/p/0fd2", "/p/0fd2", 4, True, id="pinned"),
+        pytest.param("/p/0fd2", "/p/other", 3, False, id="pinned_elsewhere"),
+    ],
+)
+def test_outdated_lines(
+    tmp_path: Path,
+    running_status: dict[str, object],
+    running_root: str | None,
+    pinned_root: str | None,
+    expected_lines: int,
+    expected_pinned: bool,
+) -> None:
+    """指定したフォルダで動いているときだけ、そのことを添える（正常系）。"""
+    # 準備
+    status = running_status if running_root is None else {**running_status, "plugin_root": running_root}
+    _write_unit_file(tmp_path, plugin_dir=None if pinned_root is None else Path(pinned_root))
+    # 実行
+    lines = ensure_server.outdated_lines(
+        status, ensure_server.PLUGIN_ROOT, {"XDG_CONFIG_HOME": str(tmp_path)}
+    )
+    # 検証
+    assert len(lines) == expected_lines
+    assert any("フォルダを指定して" in line for line in lines) is expected_pinned
+    assert all("mindstella server restart" in line for line in lines[-1:])

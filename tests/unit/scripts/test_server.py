@@ -1368,7 +1368,10 @@ def test_build_server_when_not_hand_back(
     cases: dict[str, dict[str, object]] = {
         "commit": {"workspace": str(root), "summary": "途中"},
         "commit-hand-back": {"workspace": str(root), "summary": "返す", "hand_back": True},
-        "reply": {"workspace": str(root), "id": "TH-1", "body": "答えます", "summary": "質問"},
+        "reply": {
+            "workspace": str(root),
+            "items": [{"id": "TH-1", "body": "答えます", "summary": "質問"}],
+        },
     }
     arguments = cases[tool]
     # 実行
@@ -1664,3 +1667,60 @@ def test_build_server_when_migration_failed(
     assert result.is_error is True
     assert _text_of(result) == "エラー: 記録の移し替えに失敗しています: 手順 9 に失敗しました"
     assert snapshot_tree(root) == before
+
+
+def test_build_server_when_items_schema() -> None:
+    """複数件を受けるツールの入力のスキーマが、件ごとのキーと説明を持つ（正常系）。"""
+    # 準備
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    schemas = {tool.name: tool.input_schema for tool in _run_async(mcp_server.list_tools())}
+    # 検証
+    names = ("adopt", "reply", "set_thread_status", "update_thread")
+    assert [("items" in schemas[name]["required"], "id" in schemas[name]["properties"]) for name in names] == [
+        (True, False)
+    ] * 4
+    rows = [as_dict(row) for name in names for row in as_dict(schemas[name]["$defs"]).values()]
+    assert len(rows) == 4
+    assert all("description" in as_dict(key) for row in rows for key in as_dict(row["properties"]).values())
+    assert "ids" in schemas["thread"]["required"]
+    assert "ai_unread" in schemas["threads"]["properties"]
+
+
+def test_build_server_when_items_partially_rejected(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """件ごとのエラーがあっても、ツールのエラーにしない（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        name="ws",
+        raw_files={
+            "threads.yaml": (
+                "items:\n"
+                "  - {id: TH-1, status: open, tags: [], summary: null, events: [],\n"
+                "     posts: [{id: TH-1-1, author: ai, body: 本文, created: '2026-10-12T01:00:00+00:00', read: true, seen: true}]}\n"
+            )
+        },
+    )
+    state_root = tmp_path / "state"
+    _write_mindstella_session(state_root, root, "abc")
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784), state_root=state_root)
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool(
+            "set_thread_status",
+            {
+                "workspace": str(root),
+                "items": [{"id": "TH-1", "status": "closed"}, {"id": "TH-9", "status": "closed"}],
+                "session": {**_session_of(tmp_path), "claude_session_id": "abc"},
+            },
+        )
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert result.structured_content is not None
+    first, second = as_dicts(result.structured_content["items"])
+    assert (first["id"], first["changed"]) == ("TH-1", True)
+    assert (sorted(second), second["id"]) == (["error", "id"], "TH-9")
