@@ -19,9 +19,9 @@ flows:
         participant IF as update_thread（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: update_thread workspace id TH-1 summary take true
+        クライアント->>IF: update_thread workspace items [TH-1 summary take true]
         IF->>WS: 要約を書き、既読の利用者の書き込みを取り込み済みにする
-        IF-->>クライアント: JSON（taken [TH-1-3]）
+        IF-->>クライアント: JSON（items: taken [TH-1-3]）
       ```
     expected:
       - ツールのエラーにならない
@@ -44,7 +44,7 @@ flows:
         participant クライアント
         participant IF as update_thread（MCP のツール）
 
-        クライアント->>IF: update_thread workspace id TH-1 tags
+        クライアント->>IF: update_thread workspace items [TH-1 tags]
         IF-->>クライアント: JSON
       ```
     expected:
@@ -63,11 +63,11 @@ flows:
         participant クライアント
         participant IF as update_thread（MCP のツール）
 
-        クライアント->>IF: update_thread workspace id TH-1
-        IF-->>クライアント: ツールのエラー
+        クライアント->>IF: update_thread workspace items [TH-1]
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - 'ツールのエラーになり、本文に `エラー: 引数の誤り:` がある'
+      - 'ツールのエラーにならず、`items[0].error` に `エラー: 引数の誤り:` がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_nothing_to_update
   - name: 異常系（スレッドが無い・ThreadNotFoundError）
@@ -83,11 +83,11 @@ flows:
         participant クライアント
         participant IF as update_thread（MCP のツール）
 
-        クライアント->>IF: update_thread workspace id TH-9 take true
-        IF-->>クライアント: ツールのエラー
+        クライアント->>IF: update_thread workspace items [TH-9 take true]
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - ツールのエラーになり、本文に `TH-9` がある
+      - ツールのエラーにならず、`items[0].error` に `TH-9` がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_thread_not_found
   - name: 異常系（ワークスペースが無い・WorkspaceNotFoundError）
@@ -103,7 +103,7 @@ flows:
         participant クライアント
         participant IF as update_thread（MCP のツール）
 
-        クライアント->>IF: update_thread workspace id TH-1 take true
+        クライアント->>IF: update_thread workspace items [TH-1 take true]
         IF-->>クライアント: ツールのエラー
       ```
     expected:
@@ -125,7 +125,7 @@ flows:
         participant IF as update_thread（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: update_thread workspace id TH-1 summary
+        クライアント->>IF: update_thread workspace items [TH-1 summary]
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
@@ -146,7 +146,7 @@ flows:
         participant クライアント
         participant IF as update_thread（MCP のツール）
 
-        クライアント->>IF: update_thread workspace id TH-1 summary
+        クライアント->>IF: update_thread workspace items [TH-1 summary]
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
@@ -176,6 +176,57 @@ flows:
       - 'ツールのエラーになり、本文が `エラー: MindStella のセッションだけが呼べます: update_thread`'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_not_mindstella_session
+  - name: 正常系（複数件を指定する）
+    summary: 複数のスレッドを 1 回で取り込み済みにし、無いスレッドの件だけをエラーにする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 利用者の `了解`（AI の既読で、取り込んでいない）だけを持つスレッド TH-1・TH-2 を持つワークスペース
+        notes: '`items` は TH-1（`take`）・TH-9（`take`）・TH-2（`take` と `summary`）の順'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as update_thread（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: update_thread workspace items [TH-1・TH-9・TH-2]
+        IF->>WS: TH-1・TH-2 を 1 回で書き込む
+        IF-->>クライアント: JSON（items 3 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`items` が TH-1・TH-9・TH-2 の順の 3 件である
+      - TH-1・TH-2 の書き込みの `taken` に日時が入り、TH-2 の要約が指定した文である
+      - TH-9 の `error` に `TH-9` がある
+  - name: 異常系（件数が上限を超える・ArgumentError）
+    summary: 101 件を指定すると、何も書き込まずにエラーで終わる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: スレッド TH-1 を持つワークスペース
+        notes: '`items` に同じ指定を 101 件並べる'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as update_thread（MCP のツール）
+
+        クライアント->>IF: update_thread workspace items（101 件）
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
+      - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
 lead: スレッドの要約とタグを書き換え、AI が読んだ利用者の書き込みを取り込み済みにする。返信せずに取り込むとき（クローズにしたとき・クローズのまま取り込むとき）に使う。
 idempotent: true
 side_effects: '`threads.yaml` のそのスレッドの `summary`・`tags` と利用者の書き込みの `taken` を書く。公開済みのスレッドの要約・タグを書き換えたときは、書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。一時ファイルから `os.replace` で置き換える'
@@ -188,27 +239,33 @@ request:
     location: argument
     description: ワークスペースのフォルダのパス
     constraints: '`.mindstella/config.yaml` があるフォルダ'
-  - name: id
+  - name: items
+    type: list[dict]
+    required: true
+    location: argument
+    description: 書き換えるスレッドの指定
+    constraints: 1〜100 件
+  - name: items[].id
     type: str
     required: true
     location: argument
     description: スレッドの ID
     example: TH-1
-  - name: summary
+  - name: items[].summary
     type: str | None
     required: false
     default: なし（要約を変えない）
     location: argument
     description: 書き直した要約
     constraints: 前後の空白を除いて 1〜400 文字
-  - name: tags
+  - name: items[].tags
     type: list[str] | None
     required: false
     default: なし（タグを変えない）
     location: argument
     description: 置き換えるタグの一覧。空の一覧でタグを外す
     constraints: 重なりを持たない。空の文字列を含まない
-  - name: take
+  - name: items[].take
     type: bool
     required: false
     default: 'false'
@@ -221,22 +278,28 @@ request:
     description: 呼んだ Claude Code の `session_id`（『セッションの値の注入』が入れる）
     constraints: そのワークスペースの MindStella のセッションの `claude_session_id`（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）
 response:
-  - name: id
+  - name: items
+    type: list[dict]
+    description: 件ごとの結果。指定した順
+  - name: items[].id
     type: str
     description: スレッドの ID
-  - name: taken
+  - name: items[].error
+    type: str | None
+    description: 処理できなかった理由。処理できたときは `null`。`null` でない件は、`id` と `error` だけを持つ
+  - name: items[].taken
     type: list[str]
     description: 取り込み済みにした利用者の書き込みの ID。無ければ空
 exceptions:
   - name: なし（正常終了）
-    condition: 書き換えた
+    condition: 全ての件を処理した（処理できなかった件があるときも含む）
     notes: 結果を返す
   - name: NotMindStellaSessionError
     condition: '`session.claude_session_id` が、そのワークスペースの MindStella のセッションでない'
     notes: ツールのエラー。何も書き込まない
   - name: ThreadNotFoundError
-    condition: '`id` のスレッドが無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: '`items[].id` のスレッドが無い'
+    notes: 件ごとのエラー（`items[].error`）。その件は何も書き換えない
   - name: WorkspaceNotFoundError
     condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
     notes: ツールのエラー。何も書き込まない
@@ -247,8 +310,8 @@ exceptions:
     condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
     notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: ArgumentError
-    condition: '`summary`・`tags`・`take` のどれも渡さない（`take` が偽）、`summary` が空か上限を超える、`tags` に重なりか空の文字列がある'
-    notes: 'ツールのエラー（`エラー: 引数の誤り: {引数の名前}: {理由}`）。何も書き込まない'
+    condition: '`items` が空か 100 件を超える。または、件の `summary`・`tags`・`take` のどれも渡さない（`take` が偽）、`summary` が空か上限を超える、`tags` に重なりか空の文字列がある'
+    notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。件の中の誤りは件ごとのエラー（`引数の誤り: {引数の名前}: {理由}`）で、その件は何も書き換えない'
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 呼べるセッション
@@ -256,7 +319,7 @@ constraints:
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文。日本語はエスケープしない）
   - item: エラーの返却方法
-    constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
+    constraint: 全ての件に共通する実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）。件ごとのエラーは、制約「複数件の指定」のとおり結果に入れる
   - item: 取り込み済みにする範囲
     constraint: 『スレッドへの返信』と同じく、AI が既読にした利用者の書き込みだけ。クローズのスレッドも書き換える
   - item: 要約の上限
@@ -268,6 +331,14 @@ constraints:
     constraint: 『スレッドの作成』と同じ
   - item: 公開
     constraint: 書き換えた要約・タグは『書き換えのまとまり』が公開するまで利用者の画面に出さない（ER 図『ワークスペース』の `threads.yaml` の `published_values`）。取り込み済み（`taken`）は利用者の画面に出さないため、公開の対象にしない
+  - item: 複数件の指定
+    constraint: '`items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
+  - item: 書き込みの回数
+    constraint: 1 回の呼び出しで、読み込み・スキーマの検証・書き込みを 1 回ずつにする。どの件も書き換えないときは書き込まない
+  - item: 件数の上限
+    constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
+    notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
+    decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#

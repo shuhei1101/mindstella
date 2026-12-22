@@ -91,6 +91,30 @@ flows:
       - TH-1 の `status` が `open`、`summary` が `案の相談`
       - TH-1 の `posts` が公開していない AI の書き込みを含まず、`events` が公開していない状態の記録を含まない
     test: test_normal_when_unpublished
+  - name: 正常系（残す指定がある）
+    summary: 公開済みで有効な残す指定だけを返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: オープンのスレッド TH-1〜TH-4 を持つワークスペース。TH-1 は AI が理由つきで残して公開済み、TH-2 は AI が残して公開していない（`keep.published` が `false`）、TH-3 は利用者が残した後に AI が返信して公開済み、TH-4 は利用者が残した後に AI が返信して、返信を公開していない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/threads
+
+        クライアント->>IF: GET
+        IF-->>クライアント: 200、JSON（threads 4 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'TH-1 の `keep` が `author: ai` と理由・日時を持つ'
+      - 'TH-4 の `keep` が `author: user`・`reason: null` を持つ'
+      - TH-2・TH-3 の `keep` が `null` である
 lead: スレッドを全て、書き込みと状態の記録ごとその場で読んで返す。プレビューの画面がスレッドの一覧とスレッド 1 件を描くときと、書き換えの通知を受けたときに読む。AI の既読は変えない。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -152,6 +176,10 @@ response:
   - name: threads[].posts[].seen
     type: bool
     description: 利用者の既読。画面は `false` の書き込みを持つスレッドの行と、それを持つオープンのスレッドがあるときのトップバーに未読のマーカーを出す
+  - name: threads[].keep
+    type: dict | None
+    description: 有効な残す指定（`author`・`reason`・`created`）。無いか、次の書き込みかクローズで無効になったときは `null`
+    notes: 利用者の指定では `reason` が `null`
 response_notes: AI の既読（`read`）と取り込み済み（`taken`）は画面に出さないため返さない。
 status_codes:
   - code: '200'
@@ -170,7 +198,7 @@ constraints:
   - item: 件数
     constraint: 制限なし（クローズも含めて全て返し、絞り込みは画面が持つ。ER 図の `threads.yaml` の規模 ~1000 件）
   - item: 公開していないもの
-    constraint: '`published: false` のスレッド・書き込み・状態の記録を返さない。`published_values` を持つスレッドは、その `summary`・`tags` を返す。`status` は公開していない最初の状態の記録の前の状態（その記録が最初の記録ならオープン）を返す。並びに使用する最後の書き込みの日時も、公開した書き込みで決める（ER 図『ワークスペース』の `threads.yaml`）'
+    constraint: '`published: false` のスレッド・書き込み・状態の記録を返さない。`published_values` を持つスレッドは、その `summary`・`tags` を返す。`status` は公開していない最初の状態の記録の前の状態（その記録が最初の記録ならオープン）を返す。並びに使用する最後の書き込みの日時も、公開した書き込みで決める。`keep` は、`keep.published` が `false` のときは `null` を返却し、有効かは公開した書き込みと状態で決める（ER 図『ワークスペース』の `threads.yaml`）'
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-5#

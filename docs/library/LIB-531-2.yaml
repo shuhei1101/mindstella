@@ -32,7 +32,7 @@ catalogs:
     entries:
       - name: ${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service
         kind: ファイル
-        purpose: 常駐サーバーのユニット（`Type=exec`・`ExecStart`・`StandardOutput=truncate:`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`）。『常駐サーバーの起動の確認』が起動と再起動のたびに書く
+        purpose: 常駐サーバーのユニット（`Type=exec`・`ExecStart`・`StandardOutput=truncate:`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`・`[X-MindStella]` の `PluginDir=`）。『常駐サーバーの起動の確認』が起動と再起動のたびに書く
 lead: Linux のサービスの管理。利用者ごとの systemd --user で、ログインの間に常駐するプロセスを動かす。
 supplier: systemd プロジェクト
 dependency_scope: 必須
@@ -54,4 +54,6 @@ limitations:
     content: ユニットとして起動したプロセスの出力と終了コードは、`systemctl --user start` を呼んだ側に返らない（`Type=simple`・`exec` は起動した時点で成功を返す）。ポートが使われているかは起動の前に判定する
   - item: 無い端末
     content: macOS と systemd を有効にしていない WSL では使えない。『常駐サーバーの起動の確認』は起動せず、systemd --user が要ることを示す（動作環境の外）
+  - item: X- で始まるセクション
+    content: '`X-` で始まるセクションとキーは、systemd が無視し、アプリの値の記録に使用できる（`systemd.unit(5)`）。systemd 255 の `systemd-analyze --user verify` で、`[X-MindStella]` を持つユニットに警告が出ないことを確かめた（2026-12-22）'
 visibility: internal

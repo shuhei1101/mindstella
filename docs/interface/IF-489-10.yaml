@@ -19,15 +19,15 @@ flows:
         participant IF as set_thread_status（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed reason
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed reason]
         IF->>WS: 状態を closed にし、記録を追加する
-        IF-->>クライアント: JSON（status closed・changed true）
+        IF-->>クライアント: JSON（items: status closed・changed true）
       ```
     expected:
       - ツールのエラーにならない
       - 'TH-1 の `status` が `closed` で、`events` の末尾が `kind: closed`・`author: ai`・`reason: 了解を受けた`・日時'
       - 書き込みは呼ぶ前と同じ（返信を追加しない）
-      - '`events` の末尾の記録が `published: false` で、結果の `published` が偽'
+      - '`events` の末尾の記録が `published: false` で、結果の `items[0].published` が偽'
     test: test_normal
   - name: 正常系（オープンに戻す）
     summary: クローズのスレッドを AI が理由つきでオープンに戻す
@@ -43,8 +43,8 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status open reason
-        IF-->>クライアント: JSON（status open・changed true）
+        クライアント->>IF: set_thread_status workspace items [TH-1 status open reason]
+        IF-->>クライアント: JSON（items: status open・changed true）
       ```
     expected:
       - 'TH-1 の `status` が `open` で、`events` の末尾が `kind: reopened`・`author: ai`・`reason: 質問に答える`'
@@ -63,11 +63,11 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed
-        IF-->>クライアント: JSON（changed false）
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed]
+        IF-->>クライアント: JSON（items: changed false）
       ```
     expected:
-      - ツールのエラーにならず、`changed` が `false`
+      - ツールのエラーにならず、`items[0].changed` が `false`
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_normal_when_unchanged
   - name: 異常系（理由が長すぎる・ArgumentError）
@@ -84,11 +84,11 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed reason 401 文字
-        IF-->>クライアント: ツールのエラー
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed reason 401 文字]
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - 'ツールのエラーになり、本文に `エラー: 引数の誤り: reason:` がある'
+      - 'ツールのエラーにならず、`items[0].error` に `引数の誤り: reason:` がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_reason_too_long
   - name: 異常系（スレッドが無い・ThreadNotFoundError）
@@ -104,11 +104,11 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-9 status closed
-        IF-->>クライアント: ツールのエラー
+        クライアント->>IF: set_thread_status workspace items [TH-9 status closed]
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - ツールのエラーになり、本文に `TH-9` がある
+      - ツールのエラーにならず、`items[0].error` に `TH-9` がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_thread_not_found
   - name: 異常系（ワークスペースが無い・WorkspaceNotFoundError）
@@ -124,7 +124,7 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed]
         IF-->>クライアント: ツールのエラー
       ```
     expected:
@@ -146,7 +146,7 @@ flows:
         participant IF as set_thread_status（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed]
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
@@ -167,7 +167,7 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed]
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
@@ -181,19 +181,19 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 利用者の `了解`（TH-1-1。取り込んでいない）だけを持つオープンのスレッド TH-1 を持つワークスペース
+        description: 利用者の `了解`（TH-1-1。AI の既読で、取り込んでいない）だけを持つオープンのスレッド TH-1 を持つワークスペース
     flow: |-
       ```mermaid
       sequenceDiagram
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed reason
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed reason]
         IF->>IF: 取り込み待ちの書き込みがある
-        IF-->>クライアント: ツールのエラー
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - ツールのエラーになり、本文に `TH-1-1` と `update_thread` がある
+      - 'ツールのエラーにならず、`items[0].error` に `TH-1-1` と `take: true` がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_awaiting_posts
   - name: 異常系（利用者が未読の AI の書き込みがある・ThreadCloseRejectedError）
@@ -209,12 +209,12 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status closed reason
+        クライアント->>IF: set_thread_status workspace items [TH-1 status closed reason]
         IF->>IF: 利用者が未読の AI の書き込みがある
-        IF-->>クライアント: ツールのエラー
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - ツールのエラーになり、本文に `TH-1-2` がある
+      - ツールのエラーにならず、`items[0].error` に `TH-1-2` がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_ai_post_unseen
   - name: 正常系（AI の書き込みが未読でもオープンに戻す）
@@ -231,8 +231,8 @@ flows:
         participant クライアント
         participant IF as set_thread_status（MCP のツール）
 
-        クライアント->>IF: set_thread_status workspace id TH-1 status open reason
-        IF-->>クライアント: JSON（status open・changed true）
+        クライアント->>IF: set_thread_status workspace items [TH-1 status open reason]
+        IF-->>クライアント: JSON（items: status open・changed true）
       ```
     expected:
       - ツールのエラーにならず、TH-1 の `status` が `open`
@@ -259,9 +259,116 @@ flows:
       - 'ツールのエラーになり、本文が `エラー: MindStella のセッションだけが呼べます: set_thread_status`'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_not_mindstella_session
-lead: AI がスレッドをクローズにするかオープンに戻し、書き手（AI）・任意の理由・日時をスレッドに残す。利用者の書き換えは『画面からのスレッドの状態の書き換え』。
+  - name: 正常系（複数件を取り込んでクローズにする）
+    summary: 件ごとに取り込みとクローズをまとめて実行し、処理できない件は理由を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: オープンのスレッド 3 件を持つワークスペース。TH-1 は利用者の `了解`（TH-1-1。AI の既読で、取り込んでいない）、TH-2 は利用者の書き込み（取り込み済み）と利用者が未読の AI の返信 TH-2-2、TH-3 は利用者の書き込み TH-3-1（AI の未読で、取り込んでいない）だけを持つ
+        notes: '`items` は TH-1・TH-2・TH-3・TH-9 の順で、どれも `status` が `closed`・`take` が `true`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as set_thread_status（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: set_thread_status workspace items [TH-1・TH-2・TH-3・TH-9]
+        IF-->>WS: threads.yaml を読み込む
+        IF->>IF: 件ごとに取り込みとクローズの条件を判定する
+        IF->>WS: TH-1 の取り込みとクローズを 1 回で書き込む
+        IF-->>クライアント: JSON（items 4 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`items` が TH-1・TH-2・TH-3・TH-9 の順の 4 件である
+      - 'TH-1 の件が `error: null`・`changed: true`・`taken: ["TH-1-1"]` で、TH-1 がクローズで `TH-1-1` の `taken` に日時が入る'
+      - TH-2 の `error` に `TH-2-2`、TH-3 の `error` に `TH-3-1` と `thread`、TH-9 の `error` に `TH-9` がある
+      - TH-2・TH-3 が呼ぶ前と同じで、`TH-3-1` の `read` が偽、`taken` が `null` のままである
+  - name: 正常系（残すと決める）
+    summary: オープンのスレッドを理由つきで残し、同じ呼び出しで別のスレッドをクローズにする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 利用者の書き込み（取り込み済み）と、利用者が既読の AI の返信を持つオープンのスレッド TH-1・TH-2 を持つワークスペース
+        notes: '`items` は TH-1 が `closed`・理由 `報告だけ`、TH-2 が `keep`・理由 `利用者が後で参照する一覧`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as set_thread_status（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: set_thread_status workspace items [TH-1 closed・TH-2 keep]
+        IF->>WS: TH-1 をクローズにし、TH-2 に keep を書き込む
+        IF-->>クライアント: JSON（items 2 件）
+        クライアント->>IF: 同じ TH-2 の指定で再度呼ぶ
+        IF-->>クライアント: JSON（items: changed false）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目の結果で、TH-1 が `status: closed`・`kept: false`、TH-2 が `status: open`・`changed: true`・`kept: true`・`published: false` である'
+      - 'TH-2 の `keep` が `author: ai`・理由・日時・`last_post`（最後の書き込みの ID）・`published: false` を持ち、`status` が `open` で、`events` が呼ぶ前と同じである'
+      - 2 回目の結果の `changed` が偽で、`threads.yaml` の中身が 1 回目の後と同じである
+  - name: 異常系（残せない・ThreadKeepRejectedError・ArgumentError）
+    summary: 理由が無い・クローズ・取り込み待ちのスレッドは残さない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: オープンのスレッド TH-1、クローズのスレッド TH-2、取り込んでいない利用者の書き込み TH-3-1 を持つオープンのスレッド TH-3 を持つワークスペース
+        notes: どれも `status` が `keep` で、TH-1 だけ `reason` を指定しない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as set_thread_status（MCP のツール）
+
+        クライアント->>IF: set_thread_status workspace items [TH-1・TH-2・TH-3 keep]
+        IF-->>クライアント: JSON（items: error 3 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーにならず、TH-1 の `error` に `引数の誤り: reason:`、TH-2 の `error` に `クローズ`、TH-3 の `error` に `TH-3-1` がある'
+      - '`threads.yaml` の中身が呼ぶ前と同じ'
+  - name: 異常系（件数が上限を超える・ArgumentError）
+    summary: 101 件を指定すると、何も書き込まずにエラーで終わる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: スレッド TH-1 を持つワークスペース
+        notes: '`items` に同じ指定を 101 件並べる'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as set_thread_status（MCP のツール）
+
+        クライアント->>IF: set_thread_status workspace items（101 件）
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
+      - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+lead: AI がスレッドをクローズにするか、オープンに戻すか、オープンのまま残すと決め、書き手（AI）・理由・日時をスレッドに残す。1 回の呼び出しで複数件を指定できる。利用者の書き換えは『画面からのスレッドの状態の書き換え』。
 idempotent: true
-side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に `published: false` の記録を 1 件追加する（既にその状態なら書かない）。一時ファイルから `os.replace` で置き換える'
+side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に `published: false` の記録を 1 件追加する（既にその状態なら書かない）。`status` が `keep` の件は `keep` を `published: false` で書く。`take` が真の件は、利用者の書き込みの `taken` を書く。一時ファイルから `os.replace` で置き換える'
 callers:
   - IF-565-1#
 request:
@@ -271,24 +378,36 @@ request:
     location: argument
     description: ワークスペースのフォルダのパス
     constraints: '`.mindstella/config.yaml` があるフォルダ'
-  - name: id
+  - name: items
+    type: list[dict]
+    required: true
+    location: argument
+    description: 状態を変えるスレッドの指定
+    constraints: 1〜100 件
+  - name: items[].id
     type: str
     required: true
     location: argument
     description: スレッドの ID
     example: TH-1
-  - name: status
-    type: Literal['open', 'closed']
+  - name: items[].status
+    type: Literal['open', 'closed', 'keep']
     required: true
     location: argument
-    description: 変えた後の状態
-  - name: reason
+    description: '`open` オープンに戻す / `closed` クローズにする / `keep` オープンのまま残すと決める（制約「残す指定」）'
+  - name: items[].reason
     type: str | None
     required: false
     default: なし（理由を持たない）
     location: argument
-    description: 状態を変える理由
-    constraints: 前後の空白を除いて 400 文字まで。空白だけは理由なしとして扱う
+    description: 状態を変えるか、残すと決めた理由
+    constraints: 前後の空白を除いて 400 文字まで。空白だけは理由なしとして扱う。`status` が `keep` のときは必須
+  - name: items[].take
+    type: bool
+    required: false
+    default: 'false'
+    location: argument
+    description: 真なら、そのスレッドの AI が既読にした取り込んでいない利用者の書き込みを、状態を変える前に取り込み済みにする
   - name: session.claude_session_id
     type: str
     required: true
@@ -296,28 +415,40 @@ request:
     description: 呼んだ Claude Code の `session_id`（『セッションの値の注入』が入れる）
     constraints: そのワークスペースの MindStella のセッションの `claude_session_id`（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）
 response:
-  - name: id
+  - name: items
+    type: list[dict]
+    description: 件ごとの結果。指定した順
+  - name: items[].id
     type: str
     description: スレッドの ID
-  - name: status
+  - name: items[].error
+    type: str | None
+    description: 処理できなかった理由。処理できたときは `null`。`null` でない件は、`id` と `error` だけを持つ
+  - name: items[].status
     type: Literal['open', 'closed']
     description: 呼んだ後の状態
-  - name: changed
+  - name: items[].changed
     type: bool
-    description: 状態を変えたか。既にその状態なら `false`
-  - name: published
+    description: 状態を変えたか、残す指定を書いたか。既にその状態なら `false`
+  - name: items[].kept
     type: bool
-    description: 状態を変えたとき偽（『書き換えのまとまり』（`commit`）を呼ぶまで利用者の画面に出ない）。既にその状態で変えなかったとき真
+    description: 呼んだ後に、有効な残す指定を持つか
+  - name: items[].taken
+    type: list[str]
+    description: 取り込み済みにした利用者の書き込みの ID。無ければ空
+  - name: items[].published
+    type: bool
+    description: 状態を変えたか、残す指定を書いたとき偽（『書き換えのまとまり』（`commit`）を呼ぶまで利用者の画面に出ない）。既にその状態で変えなかったとき真
 exceptions:
   - name: なし（正常終了）
-    condition: 状態を変えたか、既にその状態だった
+    condition: 全ての件を処理した（処理できなかった件があるときも、既にその状態だった件があるときも含む）
     notes: 結果を返す
   - name: NotMindStellaSessionError
     condition: '`session.claude_session_id` が、そのワークスペースの MindStella のセッションでない'
     notes: ツールのエラー。何も書き込まない
   - name: ThreadNotFoundError
-    condition: '`id` のスレッドが無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: '`items[].id` のスレッドが無い'
+    notes: 件ごとのエラー（`items[].error`）。その件は何も書き換えない
   - name: WorkspaceNotFoundError
     condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
     notes: ツールのエラー。何も書き込まない
@@ -328,11 +459,14 @@ exceptions:
     condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
     notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: ArgumentError
-    condition: '`reason` が上限を超える'
-    notes: 'ツールのエラー（`エラー: 引数の誤り: reason: {理由}`）。何も書き込まない'
+    condition: '`items` が空か 100 件を超える。または、`items[].reason` が上限を超えるか、`status` が `keep` で `reason` が無い'
+    notes: '`items` の件数の誤りはツールのエラー（`エラー: 引数の誤り: items: {理由}`）で、何も書き込まない。`reason` の誤りは件ごとのエラー（`引数の誤り: reason: {理由}`）で、その件は何も書き換えない'
   - name: ThreadCloseRejectedError
-    condition: '`status` が `closed` で、取り込んでいない利用者の書き込み（`author: user` で `taken` が無い）か、利用者が未読の AI の書き込み（`author: ai` で `seen` が偽）がある'
-    notes: 'ツールのエラー。何も書き込まない。本文に当たった条件ごとの行（取り込み待ちは書き込みの ID と `update_thread`（`take: true`）で取り込み済みにする案内、未読は書き込みの ID と利用者が読むまで開いたまま待つ案内）。既にクローズのスレッドは確かめず `changed: false` を返す'
+    condition: '`status` が `closed` で、取り込んでいない利用者の書き込み（`author: user` で `taken` が無い）か、利用者が未読の AI の書き込み（`author: ai` で `seen` が偽）がある（`take` が真のときは、取り込み済みにした後の値で決める）'
+    notes: '件ごとのエラー。その件は `take` も含めて何も書き換えない。`error` に当たった条件ごとの行（取り込み待ちのうち AI が既読のものは、書き込みの ID と `take: true` を指定する案内。AI が未読のものは、書き込みの ID と `thread` で読み込む案内。利用者の未読は、書き込みの ID と利用者が読むまで開いたまま待つ案内）。既にクローズのスレッドは確かめず `changed: false` を返す'
+  - name: ThreadKeepRejectedError
+    condition: '`status` が `keep` で、スレッドがクローズか、取り込んでいない利用者の書き込みがある（`take` が真のときは、取り込み済みにした後の値で決める）'
+    notes: 件ごとのエラー。その件は `take` も含めて何も書き換えない。`error` に、クローズならオープンに戻してから残す案内、取り込み待ちなら ThreadCloseRejectedError と同じ行
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 呼べるセッション
@@ -340,22 +474,40 @@ constraints:
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文。日本語はエスケープしない）
   - item: エラーの返却方法
-    constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
+    constraint: 全ての件に共通する実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）。件ごとのエラーは、制約「複数件の指定」のとおり結果に入れる
   - item: 理由の上限
     constraint: 400 文字
     decided_by: NFR-489-1#requirements[スレッドの要約と理由の長さ]
   - item: 取り込み待ち
-    constraint: 状態を変えても利用者の書き込みの `taken` は書かない。クローズにしたスレッドも、取り込んでいない利用者の書き込みがあれば取り込み待ちに残る（取り込み済みにするのは『スレッドの書き換え』）
+    constraint: '`take` が偽のときは、状態を変えても利用者の書き込みの `taken` は書かない。真のときは、AI が既読にした利用者の書き込みだけを取り込み済みにしてから、クローズ・残すの条件を判定する。既にその状態で変えない件も取り込み済みにする。AI が未読の書き込みは取り込み待ちに残る'
   - item: 同時の呼び出し
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。画面からの書き換えと重なっても、後から書いた側が前の状態を読んでから判断する
   - item: AI のクローズの条件
     constraint: クローズにできるのは、利用者の書き込みが全て取り込み済みで、AI の書き込みが全て利用者の既読のスレッドだけ。最後の書き込みが AI のものかは確かめない。オープンに戻すときは確かめない。利用者の書き換え（『画面からのスレッドの状態の書き換え』）には当てない
-    notes: '#424。質問にほかの場所で回答済みのスレッドを閉じられるように、最後の書き手は条件にしない'
+    notes: '#424。質問にほかの場所で回答済みのスレッドを閉じられるように、最後の書き手は条件にしない。`take` を真にすると、取り込みとクローズを 1 回の呼び出しで終える'
   - item: 公開
     constraint: 追加した記録は『書き換えのまとまり』が公開するまで利用者の画面に出さず、画面はその記録の前の状態を出す（ER 図『ワークスペース』の `threads.yaml` の `events[].published`）。既にその状態かは、公開していない記録を含めた `status` で決める
+  - item: 残す指定
+    constraint: '`status` が `keep` のとき、状態をオープンのまま変えず、`events` に記録を追加せずに、`keep`（`author: ai`・理由・日時・最後の書き込みの ID・`published: false`）を書く（ER 図『ワークスペース』の `threads.yaml` の `keep`）。既に同じ理由の AI の有効な残す指定があれば書かず `changed: false` を返却する。利用者の指定か、違う理由の指定があれば、全てのキーを置き換える。利用者が未読の AI の書き込みがあっても残せる。次の書き込みで無効になる。`status` が `open` の件は、オープンのスレッドの残す指定を変えない'
+  - item: 複数件の指定
+    constraint: '`items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
+  - item: 書き込みの回数
+    constraint: 1 回の呼び出しで、読み込み・スキーマの検証・書き込みを 1 回ずつにする。どの件も書き換えないときは書き込まない
+  - item: 件数の上限
+    constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
+    notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
+    decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#
   - IF-489-43#
 test_file: tests/integration/server/test_set_thread_status.py
 visibility: internal
+request_example: |-
+  ```json
+  {"workspace": "/home/user/talk", "items": [{"id": "TH-1", "status": "closed", "reason": "D-1 で回答済み", "take": true}, {"id": "TH-2", "status": "keep", "reason": "利用者が後で参照する一覧"}]}
+  ```
+response_example: |-
+  ```json
+  {"items": [{"id": "TH-1", "error": null, "status": "closed", "changed": true, "kept": false, "taken": ["TH-1-1"], "published": false}, {"id": "TH-9", "error": "スレッドがありません: TH-9"}]}
+  ```

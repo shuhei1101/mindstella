@@ -198,9 +198,111 @@ flows:
       - 'TH-1 の `events` が AI の記録を持たず、末尾が `kind: closed`・`author: user`・`reason: 案 A で決着`'
       - TH-1 の `status` が `closed`
     test: test_normal_when_ai_event_unpublished
-lead: 利用者が画面でスレッドをクローズにするかオープンに戻し、書き手（利用者）・任意の理由・日時をスレッドに残す。
+  - name: 正常系（残すと決めて解除する）
+    summary: オープンのスレッドを残し、もう一度オープンを送信して解除する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 利用者の書き込みと AI の返信（TH-1-2。公開済み）を持つオープンのスレッド TH-1 を持つワークスペース
+        notes: '本文は 1 回目が `{"status": "keep"}`、2 回目が `{"status": "open"}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as PATCH /w/{workspace}/api/threads/TH-1
+        participant WS as ワークスペース
+
+        クライアント->>IF: PATCH {status: keep}
+        IF->>WS: keep を書き込む
+        IF-->>クライアント: 200、JSON（status open・kept true・changed true）
+        クライアント->>IF: PATCH {status: open}
+        IF->>WS: keep を削除する
+        IF-->>クライアント: 200、JSON（status open・kept false・changed true）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '1 回目の後、TH-1 の `keep` が `author: user`・`reason: null`・`last_post: TH-1-2` と日時を持ち、`published` のキーを持たない'
+      - 2 回目の後、TH-1 が `keep` を持たない
+      - どちらの後も `status` が `open` で、`events` が呼ぶ前と同じである
+  - name: 正常系（AI が残したスレッドを解除する）
+    summary: AI の公開済みの残す指定も、利用者が解除できる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: AI が理由つきで残して公開済みのオープンのスレッド TH-1 を持つワークスペース
+        notes: '本文は `{"status": "open"}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as PATCH /w/{workspace}/api/threads/TH-1
+        participant WS as ワークスペース
+
+        クライアント->>IF: PATCH {status: open}
+        IF->>WS: keep を削除する
+        IF-->>クライアント: 200、JSON（kept false・changed true）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、TH-1 が `keep` を持たない
+  - name: 異常系（クローズのスレッドを残す・409）
+    summary: クローズのスレッドは残せない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: クローズのスレッド TH-1 を持つワークスペース
+        notes: '本文は `{"status": "keep"}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as PATCH /w/{workspace}/api/threads/TH-1
+
+        クライアント->>IF: PATCH {status: keep}
+        IF-->>クライアント: 409
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 409 で、`threads.yaml` の中身が送信する前と同じ
+  - name: 異常系（残す指定に理由がある・400）
+    summary: 利用者の残す指定は理由を受けない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: オープンのスレッド TH-1 を持つワークスペース
+        notes: '本文は `{"status": "keep", "reason": "一覧"}`'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as PATCH /w/{workspace}/api/threads/TH-1
+
+        クライアント->>IF: PATCH {status: keep, reason}
+        IF-->>クライアント: 400
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 400 で、`detail` に `reason` がある
+      - '`threads.yaml` の中身が送信する前と同じ'
+lead: 利用者が画面でスレッドをクローズにするか、オープンに戻すか、オープンのまま残すと決め、書き手（利用者）・任意の理由・日時をスレッドに残す。
 idempotent: true
-side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に 1 件追加する（既にその状態なら書かない）。一時ファイルから `os.replace` で置き換える'
+side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に 1 件追加する（既にその状態なら書かない）。残す指定の付与と解除は `keep` だけを書き換える。一時ファイルから `os.replace` で置き換える'
 callers:
   - IF-489-70#
 request:
@@ -230,17 +332,17 @@ request:
     description: スレッドの ID
     example: TH-1
   - name: status
-    type: Literal['open', 'closed']
+    type: Literal['open', 'closed', 'keep']
     required: true
     location: body
-    description: 変えた後の状態
+    description: '`open` オープンに戻すか、残す指定を解除する / `closed` クローズにする / `keep` オープンのまま残すと決める（制約「残す指定」）'
   - name: reason
     type: str | None
     required: false
     default: なし（理由を持たない）
     location: body
     description: 状態を変える理由
-    constraints: 前後の空白を除いて 400 文字まで。空白だけは理由なしとして扱う
+    constraints: 前後の空白を除いて 400 文字まで。空白だけは理由なしとして扱う。`status` が `keep` のときは渡せない
 request_example: |-
   ```json
   {"status": "closed", "reason": "案 A で決着"}
@@ -252,14 +354,17 @@ response:
   - name: status
     type: Literal['open', 'closed']
     description: 書き換えた後の状態
+  - name: kept
+    type: bool
+    description: 書き換えた後に、有効な残す指定を持つか
   - name: changed
     type: bool
-    description: 状態を変えたか。既にその状態なら `false`
+    description: 状態か残す指定を変えたか。既にその状態なら `false`
 status_codes:
   - code: '200'
     condition: 書き換えたか、既にその状態だった
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`status` が無いか `open`・`closed` でない・`reason` が 400 文字を超える
+    condition: 本文が JSON のオブジェクトでない・`status` が無いか `open`・`closed`・`keep` でない・`reason` が 400 文字を超える・`status` が `keep` で `reason` がある
     notes: 何も書かない
   - code: '403'
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
@@ -267,12 +372,15 @@ status_codes:
   - code: '404'
     condition: '`id` のスレッドが無い'
     notes: 何も書かない
+  - code: '409'
+    condition: '`status` が `keep` で、利用者の画面に出ているスレッドの状態がクローズ'
+    notes: 何も書かない。`detail` に、オープンに戻してから残す案内
   - code: '415'
     condition: '`Content-Type` が `application/json` でない'
     notes: 何も書かない
   - code: '422'
     condition: '`threads.yaml` がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった'
-    notes: 何も書かない。`detail` は『記録の取得』の 422 と同じ構造
+    notes: '何も書かない。`detail` は『記録の取得』の 422 と同じ構造'
   - code: '500'
     condition: '`threads.yaml` を書けない'
     notes: '`detail` に書けなかったパスと理由。前の `threads.yaml` を残す'
@@ -294,6 +402,9 @@ constraints:
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 公開していない AI の状態の記録
     constraint: 'そのスレッドに `published: false` の AI の状態の記録があれば、それを削除して状態を公開した状態に戻してから、既にその状態かを決め、利用者の記録を追加する。`published: false` のスレッドは無いものとして 404 にする（ER 図『ワークスペース』の `threads.yaml`）'
+  - item: 残す指定
+    constraint: '`status` が `keep` のとき、状態を変えず `events` に記録を追加せずに、`keep`（`author: user`・`reason: null`・日時・公開済みの最後の書き込みの ID）を書く（ER 図『ワークスペース』の `threads.yaml` の `keep`）。AI の指定があれば全てのキーを置き換え、既に利用者の有効な指定があれば書かず `changed: false` を返却する。`status` が `open` で、既にオープンのスレッドに画面へ出ている有効な残す指定があれば、書き手によらず `keep` を削除して `changed: true` を返却する。画面に出ていない AI の指定（`keep.published` が `false`）は、`open` では削除しない'
+    notes: オープンに戻したときも `keep` を削除する
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-5#
