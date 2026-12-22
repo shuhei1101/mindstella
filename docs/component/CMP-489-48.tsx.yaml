@@ -327,3 +327,8 @@ uses:
   - component: CMP-756-1#
     how: 行のタイトルの右の案の選択のマーカー
 visibility: internal
+tags:
+  - name: topic:テーブル
+    main: true
+  - name: topic:部品
+  - name: tool:react
