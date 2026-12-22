@@ -9,6 +9,7 @@ components:
     summary: 部品設計『本文の折りたたみ.tsx』の props・イベント・状態を持つ
     refs:
       - CMP-489-42#
+      - MOD-988-3#
     unit_tests:
       - name: test_review_body_fold
         case: 正常

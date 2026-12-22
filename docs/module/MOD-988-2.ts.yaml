@@ -7,7 +7,39 @@ constants:
     title: 状態ごとのマーカーの形状
     container: frontend/src/shared/core/status-marks.ts
     usecase: 共通
-    summary: 状態の名前 → 10px のブロックに描く SVG の中身。色に加えて形状でも状態を区別する。公開しない
+    summary: 状態の名前 → 10px のブロックに描く SVG の中身。形状と色の組み合わせで表し、意味の近い状態は同じ組み合わせを使用する。公開しない
+    entries:
+      - key: 決定済み
+        value: 塗りつぶしの円（`st-done`）
+      - key: 完了
+        value: 塗りつぶしの円（`st-done`）と、中のチェック（`--mantine-color-default`）
+      - key: 未決定
+        value: 円の枠線（`st-open`）
+      - key: 未着手
+        value: 円の枠線（`st-off`）
+      - key: 進行中
+        value: 円の枠線と、右半分の塗りつぶし（`st-open`）
+      - key: 要見直し
+        value: 塗りつぶしのひし形（`st-review`）
+      - key: 保留
+        value: 縦の 2 本線（`st-hold`）
+      - key: 未整理
+        value: 破線の円の枠線（`st-loose`）
+      - key: 取り下げ
+        value: ×（`st-off`）
+      - key: 対象外
+        value: 横線（`st-off`）
+      - key: 中止
+        value: ×（`st-off`）
+        notes: '`取り下げ` と同じ'
+      - key: 下書き
+        value: 破線の円の枠線（`st-off`）
+      - key: 確認中
+        value: 円の枠線と、右半分の塗りつぶし（`st-open`）
+        notes: '`進行中` と同じ'
+      - key: 完成
+        value: 塗りつぶしの円（`st-done`）
+        notes: '`決定済み` と同じ'
 functions:
   - name: statusMarkMarkup
     title: 状態のマーカーの SVG の中身
