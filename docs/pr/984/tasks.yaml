@@ -70,10 +70,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T20:26:19.467513+00:00'
   - process: 部品設計
-    status: skipped
-    reason: 共通の部品の引数・状態・見た目を変えないため対象外
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-22T20:26:19.467513+00:00'
+    updated_at: '2026-12-22T20:27:17.413088+00:00'
+    note: CMP-489-20（録音のバーのボタンを折り返す幅）
   - process: 画面設計
     status: todo
     note: SCR-489-32・SCR-797-1
