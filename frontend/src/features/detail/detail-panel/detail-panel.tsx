@@ -24,7 +24,7 @@ import { LINE_ATTR, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { HTML_BODY_ATTR } from "@/shared/core/body-render";
 import { buildVersions, type DiffPoint, type VersionPair } from "@/shared/core/diff";
 import { pendingMarkOf, type BlockedEdit, type PendingMarkKind } from "@/shared/core/edits";
-import type { BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
+import { BODY_VIEW_DEFAULT, type BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
 import { KIND_SPECS, kindOfId, statusesWith, type Kind } from "@/shared/core/kinds";
 import { bodyTextOf, tagNames, type Item, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
 import { applyHighlight } from "@/shared/core/term-tips";
@@ -44,7 +44,7 @@ import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { useLocationHighlight } from "@/shared/stores/location-highlight-store";
-import { readBodyScroll, readPrefs, usePrefs, writeBodyScroll, type DetailTab } from "@/shared/stores/prefs-store";
+import { readBodyScroll, usePrefs, writeBodyScroll, type DetailTab } from "@/shared/stores/prefs-store";
 import { isEmbedded } from "@/shared/core/embedded";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
@@ -131,11 +131,8 @@ const Meta = ({ item, keys, onSelectTag }: { item: Item; keys: KeyDiffs | null; 
   );
 };
 
-/** 本文の見せ方（端末の上書き） */
-const bodyDisplayOf = (): BodyDisplay => {
-  const prefs = readPrefs();
-  return { fold: prefs.sectionFold !== false };
-};
+/** セクションの折りたたみをオフにした本文の見せ方。描くたびに同じ値を指定し、設定が変わったときのみ本文を描き直す */
+const BODY_VIEW_FOLD_OFF: BodyDisplay = { fold: false };
 
 export type DetailContentProps = {
   id: string;
@@ -260,8 +257,9 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   // 単語の差分の打ち切りの時刻は、描き直す項目と時点ごとに 1 つ
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 項目と時点が変わるたびに決め修正する
   const deadline = useMemo(() => nextDiffDeadline(), [id, point?.sel]);
-  const [display] = useState(bodyDisplayOf);
   const prefs = usePrefs();
+  // 本文の見せ方（端末の上書き）
+  const display = prefs.sectionFold === false ? BODY_VIEW_FOLD_OFF : BODY_VIEW_DEFAULT;
   // 本文の先頭のタイトルが、本文のスクロール領域の上へ除外されているか
   const [titleElement, setTitleElement] = useState<HTMLElement | null>(null);
   // 本文のスクロール領域（下端のコメントの入力が、選んだ箇所の起点を出すかを確認する）
