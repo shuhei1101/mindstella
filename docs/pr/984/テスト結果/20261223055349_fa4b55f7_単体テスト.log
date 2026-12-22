@@ -1,0 +1,82 @@
+$ npx vitest run --reporter=verbose frontend/src/features/detail/detail-panel/components/detail-header.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-fullscreen-button-width
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_tab_switch (with_comments) 183ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_tab_switch (without_comments) 74ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_tab_switch (null) 62ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_removed_items 66ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_copy_path (with_file_path) 71ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_copy_path (without_file_path) 61ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_edit_toggle (reading) 59ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_edit_toggle (editing) 58ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_sibling (expected: true) 60ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_sibling (expected: false) 60ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_history_edge (head) 71ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_history_edge (tail) 67ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_history_edge (middle) 66ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_key: j 62ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_key: k 58ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_key: 入力欄の j 59ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_key: Ctrl+j 60ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_key: isComposing の j 59ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_favorite 77ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_locate (enabled) 68ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_locate (hidden) 71ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_locate (filtered) 68ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_locate (null) 58ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_full (panel) 67ms
+ × |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_full (full) 69ms
+   → expect(element).not.toContainElement(element)
+
+<div
+  class="_actions_d0691a"
+/> contains: <button
+  aria-label="元の大きさに戻す"
+  class="mantine-focus-auto _actionIcon_639f28 _fullToggle_d0691a m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+  data-full="true"
+  data-variant="subtle"
+  style="--ai-bg: transparent; --ai-hover: var(--mantine-color-default-hover); --ai-hover-color: var(--mantine-color-text); --ai-color: currentcolor; --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --ai-size: var(--mantine-size-control); --ai-radius: var(--mantine-radius-sm);"
+  title="元の大きさに戻す"
+  type="button"
+/>
+        
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_not_editable 59ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_converted_external 60ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_full (full)
+Error: expect(element).not.toContainElement(element)
+
+<div
+  class="_actions_d0691a"
+/> contains: <button
+  aria-label="元の大きさに戻す"
+  class="mantine-focus-auto _actionIcon_639f28 _fullToggle_d0691a m_8d3f4000 mantine-ActionIcon-root m_87cf2631 mantine-UnstyledButton-root"
+  data-full="true"
+  data-variant="subtle"
+  style="--ai-bg: transparent; --ai-hover: var(--mantine-color-default-hover); --ai-hover-color: var(--mantine-color-text); --ai-color: currentcolor; --ai-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --ai-size: var(--mantine-size-control); --ai-radius: var(--mantine-radius-sm);"
+  title="元の大きさに戻す"
+  type="button"
+/>
+        
+ ❯ frontend/src/features/detail/detail-panel/components/detail-header.test.tsx:252:21
+    250|     expect(onToggleFull).toHaveBeenCalledTimes(1);
+    251|     if (inRow !== null) expect(row).toContainElement(screen.getByRole(…
+    252|     expect(row).not.toContainElement(screen.getByRole("button", { name…
+       |                     ^
+    253|     for (const name of absent) expect(screen.queryByRole("button", { n…
+    254|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 26 passed (27)
+   Start at  05:53:24
+   Duration  3.54s (tests 54%, transform 17%, environment 11%, import 10%, setup 9%)
+
+
+追加した 2 ケースのうち、実装の前から pass したテスト: detail_header_when_full (panel)。「全画面表示」が並びの中、「詳細を閉じる」が並びの外にある構造は、develop の bbf731cc の detail-header.tsx に既にある。
+ほかの 25 件は既存のテスト。fail した detail_header_when_full (full) は、「元の大きさに戻す」が並びの中にあるため（実装が無いことによる）。

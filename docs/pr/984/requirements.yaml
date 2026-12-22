@@ -1,0 +1,37 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 詳細パネルから全画面へ切り替える流れは変わらない。ボタンを表示する幅が変わるため、実行して確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールのペインと全画面を行き来する流れは変わらない。ボタンを表示する幅が変わるため、実行して確認する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 「全画面表示」を表示する幅の 2 か所を 901px 以上、ローカルルールのペインを重ねる幅を 900px 以下、詳細パネルを本文と並べる幅を 901px 以上に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:29:30.020328+00:00'
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 詳細パネルの分だけ本文を寄せる幅を 901px 以上に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:29:30.020328+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 動作環境の根拠にある、詳細パネルの分だけ本文を寄せる幅を 901px 以上に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:29:30.020328+00:00'
+scope_out:
+  - item: 公開ドキュメントの本文の段落を敬体にする
+    reason: 要望に含まれない。幅の値のみを修正し、文体は変えない
+    plan: '#939'
+  - item: 見出しの「元の大きさに戻す」「閉じる」のツールチップを、画面設計と実装で一致させる
+    reason: 画面設計の tooltip と実装の title の不一致で、変更前から同じ。ボタンを表示する幅の要望に含まれない
+    plan: '#985'

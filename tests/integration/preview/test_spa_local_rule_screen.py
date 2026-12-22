@@ -5,11 +5,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_fixture_types import WriteReviewPreview
-from preview_spa_helpers import SELECT_BETWEEN_JS, open_spa, press_selection_search
+from preview_spa_helpers import SELECT_BETWEEN_JS, assert_beside, open_spa, press_selection_search
 from workspace_fixtures import MakeEdit, MakeItem
 
 # ペインを開く search
@@ -500,14 +501,66 @@ def test_full_screen(page: Page, write_edit_preview: WriteReviewPreview, make_it
     expect(page).to_have_url(re.compile(r"rule=1"))
 
 
-def test_full_screen_hidden_when_narrow(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """幅 767px 以下では全画面表示を出さない（正常系）。"""
+@pytest.mark.parametrize("width", [pytest.param(700, id="narrow"), pytest.param(900, id="boundary")])
+def test_full_screen_hidden_when_narrow(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, width: int
+) -> None:
+    """幅 900px 以下では全画面表示を出さない（正常系）。"""
     # 準備・実行
-    page.set_viewport_size({"width": 700, "height": 800})
+    page.set_viewport_size({"width": width, "height": 800})
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 検証
     expect(_pane(page).get_by_role("button", name="ローカルルールを閉じる")).to_be_visible()
     expect(_pane(page).get_by_role("button", name="全画面表示")).to_have_count(0)
+
+
+def test_full_screen_visible_when_wide(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """幅 901px では全画面表示を出す（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size({"width": 901, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    expect(_pane(page).get_by_role("button", name="全画面表示")).to_be_in_viewport(ratio=1)
+
+
+@pytest.mark.parametrize("width", [pytest.param(320, id="narrowest"), pytest.param(390, id="phone"), pytest.param(900, id="boundary")])
+def test_full_screen_restore_when_narrowed(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, width: int
+) -> None:
+    """全画面を開いたまま幅 900px 以下へ狭めても、「元の大きさに戻す」の全体をスクロールせずに出し、押すとペインに戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="全画面表示").click()
+    expect(_full(page)).to_be_visible()
+    # 実行
+    page.set_viewport_size({"width": width, "height": 800})
+    # 検証
+    restore = _full(page).get_by_role("button", name="元の大きさに戻す")
+    expect(restore).to_be_in_viewport(ratio=1)
+    # 実行
+    restore.click()
+    # 検証
+    expect(_full(page)).to_have_count(0)
+    expect(_pane(page)).to_be_visible()
+
+
+def test_pane_covers_when_narrow(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """幅 900px では、ペインを画面いっぱいに重ねる（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size({"width": 900, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    assert _pane(page).bounding_box() == {"x": 0, "y": 0, "width": 900, "height": 800}
+
+
+def test_pane_beside_when_wide(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """幅 901px では、ペインを詳細パネルと同じ既定の幅で本文の右に並べる（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size({"width": 901, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    assert_beside(page.locator("main#main"), _pane(page), width=640)
 
 
 def test_tab_reset_on_close(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
