@@ -716,6 +716,7 @@ with open(os.path.join(record, "systemctl.jsonl"), "a") as stream:
     stream.write(json.dumps(args) + "\\n")
 pid_file = os.path.join(record, "unit.pid")
 hold_file = os.path.join(record, "hold-restart")
+overwrite_file = os.path.join(record, "overwrite.json")
 
 def unit_path():
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.environ["HOME"], ".config")
@@ -756,23 +757,39 @@ def start():
     open(pid_file, "w").write(str(process.pid))
     subprocess.Popen([sys.executable, {watchdog!r}, str({pytest_pid}), str(process.pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
+def overwrite():
+    # 更新前の起動フックの代わりに、決めた回数だけ起動の前にユニットを書き換え、起動の終了コードを返却する
+    if not os.path.exists(overwrite_file):
+        return 0
+    plan = json.load(open(overwrite_file))
+    if plan["times"] <= 0:
+        return 0
+    plan["times"] -= 1
+    with open(overwrite_file, "w") as stream:
+        json.dump(plan, stream)
+    with open(unit_path(), "w") as stream:
+        stream.write(plan["text"])
+    return plan["code"]
+
 name = args[0] if args else ""
 if name == "show-environment":
     sys.exit(0)
-if name == "daemon-reload":
+if name in ("daemon-reload", "reset-failed"):
     sys.exit(0)
 if name == "start":
+    code = overwrite()
     if not alive():
         start()
-    sys.exit(0)
+    sys.exit(code)
 if name == "restart":
     stop()
     # テストが合図するまで、止めたまま起動を待つ
     deadline = time.time() + 30
     while os.path.exists(hold_file) and time.time() < deadline:
         time.sleep(0.05)
+    code = overwrite()
     start()
-    sys.exit(0)
+    sys.exit(code)
 if name == "stop":
     stop()
     sys.exit(0)
@@ -809,6 +826,11 @@ class FakeSystemctl:
     def release_restart(self) -> None:
         """待たせた `restart` に、起動へ進むよう合図する。"""
         (self.record_dir / "hold-restart").unlink(missing_ok=True)
+
+    def overwrite_unit(self, text: str, *, times: int = 1, code: int = 0) -> None:
+        """次の `start`・`restart` を times 回、ユニットを text に書き換えてから起動し、終了コード code で終わらせる。"""
+        plan = {"text": text, "times": times, "code": code}
+        (self.record_dir / "overwrite.json").write_text(json.dumps(plan), encoding="utf-8")
 
     def stop(self) -> None:
         """起動した常駐サーバーが動いていれば止める。"""

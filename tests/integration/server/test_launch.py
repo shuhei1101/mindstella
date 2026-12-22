@@ -317,7 +317,8 @@ def test_error_when_dependency_missing(world: LaunchWorld, make_venv: MakeVenv) 
     result = world.launch(FOLDER, venv=bare_venv)
     # 検証
     assert result.returncode == 1
-    assert all(package in result.stderr for package in ("PyYAML", "jsonschema", "mcp"))
+    packages = ("PyYAML", "jsonschema", "mcp", "sse-starlette", "Jinja2")
+    assert all(package in result.stderr for package in packages)
     assert "-m pip install" in result.stderr
     assert world.sandbox.sessions() == []
     assert world.claude_records() == []
