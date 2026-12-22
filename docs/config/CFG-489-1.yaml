@@ -122,7 +122,6 @@ settings:
     reload: restart
     allowed: '`MINDSTELLA_PREVIEW_START_HOOK` と同じ'
     reason: 登録先は利用者が選ぶため、確認の方法も登録・削除と同じくコマンドで受ける。`config.yaml` に置かない理由は `MINDSTELLA_PREVIEW_START_HOOK` と同じ
-    status: planned
     visibility: user
     refs:
       - IF-937-1#
@@ -359,7 +358,6 @@ settings:
     description: 外の入口の登録を見回る間隔の秒数を上書きする
     env_var: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
     reload: restart
-    status: planned
     visibility: developer
     refs:
       - IF-937-2#

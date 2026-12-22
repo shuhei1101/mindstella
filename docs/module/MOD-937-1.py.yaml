@@ -405,6 +405,28 @@ classes:
             condition: '`parametrize`: `target_of` が 1 回目から `None` / 1 回目は対象、2 回目は `None`（確認用のフックは終了コード 3）'
             mock: '`run_hook`（コマンドごとに決めた子プロセスを返し、受け取った引数を記録する）・`report_hook_failure`（受け取った引数を記録する）'
             expected: '`ApiError`（404・`workspace`）で、起動時のフックが呼ばれない'
+      - name: _ensure_locked
+        title: 登録の確認と呼び直しの本体
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+        usecase: プレビューを外から見る
+        scope: internal
+        summary: '`ensure_registered` の手順 3 以降を行う（鍵を取って呼ぶ）'
+        args:
+          - name: state
+            type: HookState
+            required: true
+            passing: positional
+            description: ワークスペースの状態
+          - name: target_of
+            type: Callable[[], HookTarget | None]
+            required: true
+            passing: positional
+            description: '`ensure_registered` が受けた関数'
+        returns:
+          type: Registration
+          description: 登録の状態
+        process: 1. `ensure_registered` の手順 3〜10 を行う
       - name: _state_of
         title: ワークスペースの状態を引く
         kind: メソッド
@@ -422,95 +444,6 @@ classes:
           type: HookState
           description: 状態
         process: 1. `_guard` を取り、`_states` に無ければ `HookState()` を入れて返す
-      - name: _is_start_running
-        title: 起動時のフックが動いているか
-        kind: メソッド
-        container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
-        usecase: プレビューを外から見る
-        scope: internal
-        summary: 上限まで終わらなかった起動時のフックが、まだ動いていて保持の上限を過ぎていなければ真を返す（鍵を取って呼ぶ）
-        args:
-          - name: state
-            type: HookState
-            required: true
-            passing: positional
-            description: ワークスペースの状態
-        returns:
-          type: bool
-          description: 動いていれば真
-        process: |-
-          1. `running` が `None` の場合、偽を返す
-          2. `poll()` が `None` で、`running_since` から `START_HOOK_HOLD_SEC` 秒を過ぎていない場合、真を返す
-          3. `running` を `None` にして偽を返す（プロセスは止めない）
-        refs:
-          - IF-937-2#constraints[終わらない起動時のフック]
-      - name: _finish_start
-        title: 起動時のフックの終わりを待つ
-        kind: メソッド
-        container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
-        usecase: プレビューを外から見る
-        scope: internal
-        summary: 起動時のフックの終わりを上限まで待ち、結果を状態に入れ、失敗し始めた 1 回だけ報告する（鍵を取って呼ぶ）
-        args:
-          - name: state
-            type: HookState
-            required: true
-            passing: positional
-            description: ワークスペースの状態
-          - name: target
-            type: HookTarget
-            required: true
-            passing: positional
-            description: 起動時のフックの対象
-          - name: process
-            type: subprocess.Popen[bytes] | None
-            required: true
-            passing: positional
-            description: '`run_hook` が返した子プロセス'
-        returns:
-          type: tuple[notify.HookFailure, str] | None
-          description: 失敗の理由と詳細。成功なら `None`
-        process: |-
-          1. 起動した時刻を控え、`_hook_failure(process, HOOK_TIMEOUT_SEC, HOOK_TIMEOUT_SEC)` で終わりを待つ（呼ぶたびに定数を参照する。既定の引数にすると、テストが差し替えた値が使用されない）
-          2. 理由が `timeout` の場合、`running` に子プロセス、`running_since` に控えた時刻を入れる
-          3. 失敗していて、それまでの `failure` が `None` の場合、`report_hook_failure(target, 理由, 詳細)` を呼ぶ
-          4. `failure` に結果を入れて返す
-        refs:
-          - IF-652-1#constraints[呼び直しの失敗が続くとき]
-      - name: _record_check
-        title: 確認の結果の記録
-        kind: メソッド
-        container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
-        usecase: プレビューを外から見る
-        scope: internal
-        summary: 登録の有無を確認できなくなったときと、確認できる状態に戻ったときだけ記録する（鍵を取って呼ぶ）
-        args:
-          - name: state
-            type: HookState
-            required: true
-            passing: positional
-            description: ワークスペースの状態
-          - name: target
-            type: HookTarget
-            required: true
-            passing: positional
-            description: 確認した対象
-          - name: failure
-            type: tuple[notify.HookFailure, str] | None
-            required: true
-            passing: positional
-            description: 確認できなかった理由と詳細。登録の有無が分かれば `None`
-        returns:
-          type: None
-          description: なし
-        process: |-
-          1. `failure` があり `is_check_failing` が偽の場合、記録する
-             - `[WARNING]` `mindstella.preview.registration_check_failed`（ワークスペースのフォルダの名前・画面のパス・理由。`exit_code` のときだけ終了コード）
-          2. `failure` が `None` で `is_check_failing` が真の場合、記録する
-             - `[INFO]` `mindstella.preview.registration_check_recovered`（ワークスペースのフォルダの名前・画面のパス）
-          3. `is_check_failing` を、`failure` があるかにする
-        refs:
-          - IF-937-2#constraints[ログ]
 constants:
   - name: HOOK_TIMEOUT_SEC
     title: フックの終了を待つ上限
@@ -559,6 +492,18 @@ constants:
     value: '"MINDSTELLA_REGISTRATION_WATCH_INTERVAL"'
     refs:
       - CFG-489-1#settings[MINDSTELLA_REGISTRATION_WATCH_INTERVAL]
+  - name: Registration
+    title: 登録の状態の型
+    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    usecase: プレビューを外から見る
+    summary: 外の入口の登録の状態。登録があった・この呼び出しで起動時のフックを呼んで登録した・確認していない（『画面を開ける状態に戻す』の応答の `registration`）
+    value: Literal["present", "registered", "unchecked"]
+  - name: logger
+    title: 記録を出すロガー
+    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    usecase: プレビューを外から見る
+    summary: このモジュールの記録を標準エラーへ書くロガー
+    value: logging.getLogger("mindstella.preview_hooks")
 functions:
   - name: run_hook
     title: フックの呼び出し
@@ -854,8 +799,129 @@ functions:
     process: 1. 『作業の完了の通知』の `HOOK_FAILURE_TEXTS` で理由の文言を作り、`ApiError` を返す
     refs:
       - IF-937-1#status_codes[502]
+  - name: _is_start_running
+    title: 起動時のフックが動いているか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    usecase: プレビューを外から見る
+    scope: internal
+    summary: 上限まで終わらなかった起動時のフックが、まだ動いていて保持の上限を過ぎていなければ真を返す（鍵を取って呼ぶ）
+    args:
+      - name: state
+        type: HookState
+        required: true
+        passing: positional
+        description: ワークスペースの状態
+    returns:
+      type: bool
+      description: 動いていれば真
+    process: |-
+      1. `running` が `None` の場合、偽を返す
+      2. `poll()` が `None` で、`running_since` から `START_HOOK_HOLD_SEC` 秒を過ぎていない場合、真を返す
+      3. `running` を `None` にして偽を返す（プロセスは止めない）
+    refs:
+      - IF-937-2#constraints[終わらない起動時のフック]
+  - name: _finish_start
+    title: 起動時のフックの終わりを待つ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    usecase: プレビューを外から見る
+    scope: internal
+    summary: 起動時のフックの終わりを上限まで待ち、結果を状態に入れ、失敗し始めた 1 回だけ報告する（鍵を取って呼ぶ）
+    args:
+      - name: state
+        type: HookState
+        required: true
+        passing: positional
+        description: ワークスペースの状態
+      - name: target
+        type: HookTarget
+        required: true
+        passing: positional
+        description: 起動時のフックの対象
+      - name: process
+        type: subprocess.Popen[bytes] | None
+        required: true
+        passing: positional
+        description: '`run_hook` が返した子プロセス'
+      - name: started_at
+        type: float
+        required: true
+        passing: positional
+        description: 子プロセスを起動した時刻（`time.monotonic`）
+    returns:
+      type: tuple[notify.HookFailure, str] | None
+      description: 失敗の理由と詳細。成功なら `None`
+    process: |-
+      1. `_hook_failure(process, HOOK_TIMEOUT_SEC, HOOK_TIMEOUT_SEC)` で終わりを待つ（呼ぶたびに定数を参照する。既定の引数にすると、テストが差し替えた値が使用されない）
+      2. 理由が `timeout` の場合、`running` に子プロセス、`running_since` に `started_at` を入れる
+      3. 失敗していて、それまでの `failure` が `None` の場合、`report_hook_failure(target, 理由, 詳細)` を呼ぶ
+      4. `failure` に結果を入れて返す
+    refs:
+      - IF-652-1#constraints[呼び直しの失敗が続くとき]
+  - name: _record_check
+    title: 確認の結果の記録
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    usecase: プレビューを外から見る
+    scope: internal
+    summary: 登録の有無を確認できなくなったときと、確認できる状態に戻ったときだけ記録する（鍵を取って呼ぶ）
+    args:
+      - name: state
+        type: HookState
+        required: true
+        passing: positional
+        description: ワークスペースの状態
+      - name: target
+        type: HookTarget
+        required: true
+        passing: positional
+        description: 確認した対象
+      - name: failure
+        type: tuple[notify.HookFailure, str] | None
+        required: true
+        passing: positional
+        description: 確認できなかった理由と詳細。登録の有無が分かれば `None`
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `failure` があり `is_check_failing` が偽の場合、記録する
+         - `[WARNING]` `mindstella.preview.registration_check_failed`（ワークスペースのフォルダの名前・画面のパス・理由。`exit_code` のときだけ終了コード）
+      2. `failure` が `None` で `is_check_failing` が真の場合、記録する
+         - `[INFO]` `mindstella.preview.registration_check_recovered`（ワークスペースのフォルダの名前・画面のパス）
+      3. `is_check_failing` を、`failure` があるかにする
+    refs:
+      - IF-937-2#constraints[ログ]
+  - name: _require_target
+    title: 配っているワークスペースの対象
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    usecase: プレビューを外から見る
+    scope: internal
+    summary: フックの対象を返す。配るのをやめていれば `ApiError(404, "workspace", ...)` を送出する
+    args:
+      - name: target_of
+        type: Callable[[], HookTarget | None]
+        required: true
+        passing: positional
+        description: '`ensure_registered` が受けた関数'
+    returns:
+      type: HookTarget
+      description: フックの対象
+    process: 1. `target_of()` を返す。`None` の場合、404 を送出する
+  - name: _hook_running_error
+    title: 前のフックが終わっていないエラー
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    usecase: プレビューを外から見る
+    scope: internal
+    summary: 同じワークスペースの前のフックが終わっていないエラーを作る。鍵を取れないときと、上限まで終わらない起動時のフックが動いているときが共有する
+    returns:
+      type: ApiError
+      description: '`ApiError(503, "registration", ...)`。時間を空けて呼び直す案内を持つ'
+    process: 1. `ApiError` を返す
 notes:
-  登録の状態の型: '`type Registration = Literal["present", "registered", "unchecked"]` を持つ（『画面を開ける状態に戻す』の応答の `registration`）'
   鍵を取る順番: ワークスペースの ID の鍵（`ctx.locks`）→ 確認とフックの鍵（`HookState.lock`）→ 配信の台帳の `_guard` の順に取る。`_guard` を持ったまま確認とフックの鍵を待たない（見回りが鍵を持ったまま、まだ配っているかを `_guard` で確認するため、逆の順で待つと互いに止まる）
   ログ: |-
     `logging.getLogger("mindstella.preview_hooks")` で標準エラーへ書く。
@@ -880,6 +946,7 @@ notes:
     | `PreviewHooks`・`HookState` | registration・登録・lock・鍵 | 『ワークスペースの管理』の `WorkspaceLocks`（依頼の順番の鍵）・『移し替え待ち』の `MigrationGate` | 別に新規作成する。`WorkspaceLocks` は依頼の処理の間だけ持つ鍵で、フックの終わりまで持つと、その間のワークスペースの操作が全て待つ |
     | `start_registration_watch` | watch・見回り・interval | 『利用枠の見回り』の `start_usage_watch`・『セッションの管理』の `start_crash_watch`・『startup.py』の `start_parent_watch` | 別に新規作成する。周期のスレッドの見た目は同じだが、終わり方と失敗の扱いが違い、共通化すると分岐用の引数が増える |
     | `_hook_failure` | failure・timeout・exit_code | 『serve.py』の `_hook_failure` | 既存を使用する（移す）。確認用のフックの判定も同じ関数で行う |
+    | `_require_target`・`_hook_running_error` | target・running・503 | 『移し替え待ち』の `wait` が送出する 503 | 別に新規作成する。段階と案内の文言が違い、このファイルの 2 か所ずつが共有する |
     | `_hook_error` | ApiError・HOOK_FAILURE_TEXTS | 『作業の完了の通知』の `build_hook_failed_content` | 別に新規作成する。既存は名前と URL を含む通知の本文を作る。理由の文言は `HOOK_FAILURE_TEXTS` を共有する |
     | `REGISTRATION_WAIT_SEC`・`START_HOOK_HOLD_SEC`・`REGISTRATION_WATCH_INTERVAL_SEC`・`REGISTRATION_MISSING_EXIT_CODE` | 90・300・60・exit | 『移し替え待ち』の `MIGRATION_WAIT_SEC`・『利用枠の見回り』の `USAGE_WATCH_INTERVAL_SEC` | 別に新規作成する。値が同じでも意味が違う |
 

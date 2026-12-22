@@ -1064,6 +1064,67 @@ functions:
         condition: '`project-index.yaml` のみを持つフォルダで、`patch_source` がステータス 404 の `ProjectIndexError` を送出する'
         mock: '`project_index.patch_source`'
         expected: 例外を送出せず、イベント名 `mindstella.startup.source_retarget_failed` の `WARNING` の記録が 1 件ある
+  - name: _is_retryable
+    title: 再試行できる失敗か
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: internal
+    summary: project-index が応答すれば通る見込みのある失敗なら真を返す
+    args:
+      - name: error
+        type: ProjectIndexError
+        required: true
+        passing: positional
+        description: 書き込みの失敗
+    returns:
+      type: bool
+      description: 再試行するか
+    process: 1. `ProjectIndexUnreachableError` か、ステータスが 409 か 5xx なら真を返す
+  - name: _find_row
+    title: 配信元の行を引く
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: internal
+    summary: グローバルの設定のファイルから、ID の配信元の行を返す。参照できなければ `ProjectIndexError` をそのまま送出する
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: source_id
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+    returns:
+      type: dict[str, object] | None
+      description: 行。無ければ `None`
+    process: 1. `project_index.read_source_rows(ctx.settings_file)` の行を `find_source_row` で引く
+  - name: _start_preview
+    title: 配り始めの失敗を ApiError にする
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: internal
+    summary: 配信の台帳で配り始め、配れない理由を `_resume` の手順 7 の `ApiError` にする
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: tuple[str, bool]
+      description: '`PreviewRegistry.start` と同じ'
+    process: 1. `ctx.previews.start(root)` を返す。例外は `_resume` の手順 7 のとおりに変える
 refs:
   - IF-605-1#
   - SC-605-1#

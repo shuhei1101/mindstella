@@ -325,6 +325,31 @@ classes:
             condition: '`external=ExternalAccess(start_hook=("hook",))` の台帳で、`display.visible_kinds` を `[rainbow]` にしたワークスペースを `start` し、`[decisions]` に変更してもう 1 回 `start` する'
             mock: '`run_hook`（`preview_hooks` モジュールの参照を monkeypatch し、受け取った引数を記録する）'
             expected: 1 回目は `SchemaMismatchError`、2 回目は待たずに `(url, True)`
+      - name: _start_new
+        title: 配り始めの本体
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/serve.py
+        usecase: プレビューを開く
+        scope: internal
+        summary: '`start` の手順 2 の `_guard` を取り直した後から 7 までを行う。起動時のフックがあれば、確認とフックの鍵を取った状態で呼ぶ'
+        args:
+          - name: key
+            type: Path
+            required: true
+            passing: positional
+            description: シンボリックリンクを解決したワークスペースの絶対パス
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: '`start` が受け取ったフォルダ'
+        returns:
+          type: tuple[str, bool]
+          description: '`start` と同じ'
+        process: |-
+          1. 同じ ID の別のフォルダを移していれば台帳から除外し、`_guard` の外で終了時のフックを呼ぶ
+          2. `_guard` を取り、待っている間にほかの呼び出しが配り始めていれば、その URL と `False` を返す
+          3. `start` の手順 2 の ID の重なりの判定から 7 までを行う
       - name: context_of
         title: 配信の文脈を引く
         kind: メソッド
