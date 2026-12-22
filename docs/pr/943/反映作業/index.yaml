@@ -5,10 +5,10 @@ AI Monitor の設定のルール索引の行の削除:
   時期: マージの前
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: AI Monitor の設定のルール索引の行の削除/疎通確認.py
+  実行: AI Monitor の設定のルール索引の行の削除/実行.py
+  確認: AI Monitor の設定のルール索引の行の削除/確認.py
+  切り戻し: AI Monitor の設定のルール索引の行の削除/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: ~/.config/ai-monitor/settings.yaml の mindstella の rule_indexes が /home/shuhei2441/repo/mindstella/.claude/worktrees/develop/rules.yaml の 1 行だけ
   状態: todo
@@ -19,10 +19,10 @@ AI Monitor の設定のルール索引の行の削除:
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
+  疎通確認: 端末の設定の直コミットの許可の登録/疎通確認.py
+  実行: 端末の設定の直コミットの許可の登録/実行.py
+  確認: 端末の設定の直コミットの許可の登録/確認.py
+  切り戻し: 端末の設定の直コミットの許可の登録/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
   確認方法: 端末の設定の API（GET /settings/sources）の mindstella の行の directCommit.writeApiKinds に rule_index があり、行の状態が serving である
   状態: skipped
@@ -33,10 +33,10 @@ AI Monitor の設定のルール索引の行の削除:
   時期: マージの後
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
-  切り戻し: null
-  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  疎通確認: ルール索引の直コミットの確認/疎通確認.py
+  実行: ルール索引の直コミットの確認/実行.py
+  確認: ルール索引の直コミットの確認/確認.py
+  切り戻し: ルール索引の直コミットの確認/切り戻し.py
+  失敗時: スクリプトの中で、適用済みかを判定し直しながら 3 回まで試行する。追加（1 件目）か削除（2 件目）で止まったら、実行を 1 回やり直す（適用済みの直コミットは skipped になる）。再び止まったら、切り戻しを 1 回実行して確認用の glob を残さず、依頼元へ返す
   確認方法: origin/develop の rules.yaml を変更した直コミットが 2 件あり、rules.yaml の中身が確認の前と同じ
   状態: skipped
