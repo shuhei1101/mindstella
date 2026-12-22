@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LocalRulePanel } from "@/features/settings/local-rule/local-rule-panel";
 import { BodyLoading } from "@/shared/components/body-loading";
 import { BodyLoadingSlot } from "@/testing/body-loading-slot";
-import { stallMdmark } from "@/testing/stalled-libraries";
+import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 import classes from "./local-rule-panel-screen.stories.module.css";
@@ -38,4 +38,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /** mdmark を待つ間（1 秒を超えたとき）。説明の下に、詳細パネルの本文と同じ読み込み中の表示を出す */
-export const BodyLibraryLoading: Story = { args: { screen: LoadingPanel }, beforeEach: stallMdmark };
+export const BodyLibraryLoading: Story = { args: { screen: LoadingPanel }, beforeEach: () => stallLibrary("mdmark") };

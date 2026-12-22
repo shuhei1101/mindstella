@@ -11,22 +11,25 @@ type BodyLoadingSlotProps = {
 };
 
 export const BodyLoadingSlot = ({ into, loading, children }: BodyLoadingSlotProps) => {
-  const [slot, setSlot] = useState<Element | null>(null);
+  const [slot] = useState(() => document.createElement("div"));
   useEffect(() => {
-    const find = (): void => {
-      setSlot(document.querySelector(into));
+    // 画面が後から要素を追加しても、差し込んだ表示を末尾（本文を描く位置）に保つ
+    const place = (): void => {
+      const target = document.querySelector(into);
+      if (target !== null && target.lastElementChild !== slot) target.append(slot);
     };
-    const observer = new MutationObserver(find);
+    const observer = new MutationObserver(place);
     observer.observe(document.body, { childList: true, subtree: true });
-    find();
+    place();
     return () => {
       observer.disconnect();
+      slot.remove();
     };
-  }, [into]);
+  }, [into, slot]);
   return (
     <>
       {children}
-      {slot === null ? null : createPortal(loading, slot)}
+      {createPortal(loading, slot)}
     </>
   );
 };
