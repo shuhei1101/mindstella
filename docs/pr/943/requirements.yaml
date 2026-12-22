@@ -1,0 +1,91 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 表のマーカー・札と表示形式の切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 変更履歴のモーダル・差分のマーカー・本文の差分の見せ方の切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: タスクのボードのマーカーと表示形式の切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料のカードの本文の形式・外部の資料・取り下げの札が、今と同じ見た目で出ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 詳細パネルの札と案のバッジが、今と同じ見た目で出ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 保存待ちのマーカーが、今と同じ見た目で出ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音の取り消しの確認が、今と同じ文言・フォーカス・閉じ方で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールのペインの確認ダイアログが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: run_only
+    detail: 既定の保存の確認のモーダルが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの状態の札と状態の絞り込みの切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+scope_out:
+  - item: write_docs の create によるルール索引のエントリの追加
+    reason: project-index 側の不具合（shuhei1101/project-index#402）の対応後に使用できる。終了の条件は書き換え（update）で、このリポジトリの設定では解消できない
+    plan: none
+  - item: rules.yaml の knowledge の文書を指すエントリへの read_tool の記載とパスの変更
+    reason: エントリの中身の変更で、配信と直コミットの設定に含まれない
+    plan: '#595'
+  - item: 切り替え・マーカー・札の色や大きさの統一
+    reason: 要望は構造の重複の解消で、見た目の変更を求めていない。今の見た目の差は共通部品の引数で保つ
+    plan: none
+  - item: 自前の線のアイコンの lucide-react への置き換え
+    reason: '別の Issue の要望で、作業 PR #923 が対応している'
+    plan: '#893'
+docs:
+  - page: project-index.yaml
+    new: false
+    change: ルール索引を配信する行 rule_index とエントリの検査 rule_index_entry を追加し、direct_commit.kinds に rule_index を追加し、nav の規約のタブにルール索引を並べる
+    status: todo
+  - page: docs/rules.yaml
+    new: false
+    change: エントリの無い索引を削除する
+    status: todo
+  - page: files.yml
+    new: false
+    change: docs/rules.yaml の行を削除する
+    status: todo
+  - page: frontend/files.yml
+    new: false
+    change: 追加・削除した部品とスタイルの行を修正する
+    status: todo
+  - page: tests/files.yml
+    new: false
+    change: 追加・削除した部品の結合テストの行を修正する
+    status: todo
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #943 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:32:12.404354+00:00'
