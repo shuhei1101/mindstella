@@ -67,6 +67,7 @@ def test_take_backup_when_git(git_workspace: Path) -> None:
     committed = run_git(repo, "show", "--name-only", "--pretty=format:", result.ref).split()
     assert committed != []
     assert all(name.startswith("ws/") for name in committed)
+    assert run_git(repo, "log", "-1", "--pretty=%s").strip() == "mindstella: v0.3.0 へ移し替える前のコピー"
     # ワークスペースの外部のステージは、ステージされたまま残る
     assert run_git(repo, "diff", "--cached", "--name-only").split() == ["staged.txt"]
 
