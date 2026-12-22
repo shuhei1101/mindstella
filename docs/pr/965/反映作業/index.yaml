@@ -39,4 +39,4 @@ mdmark のプラグインと常駐サーバーの確認:
   切り戻し: null
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: 確認スクリプトが、mdmark プラグイン・mdmark-style プラグイン・mdmark-mcp.service の 3 つを ok と出力する
-  状態: todo
+  状態: done
