@@ -32,6 +32,12 @@ const RECORD_TEXT_SELECTORS = [
   message: "記録の文字は RecordText で描く。記録の文字でない title は理由を記載した eslint-disable-next-line で除外する",
 }));
 
+/** 待ちの上限を省いた `vi.waitFor`・`vi.waitUntil`。既定の上限（1 秒）は設定で変更できず、負荷が高い間に時間切れになる */
+const WAIT_WITHOUT_TIMEOUT = {
+  selector: 'CallExpression[callee.object.name="vi"][callee.property.name=/^(waitFor|waitUntil)$/][arguments.length=1]',
+  message: "vi.waitFor・vi.waitUntil の第 2 引数に WAIT_TIMEOUT_MS（@/testing/wait-timeout）を指定する",
+};
+
 export default tseslint.config(
   { ignores: ["frontend/src/shared/api/generated/**", "frontend/src/route-tree.gen.ts", "plugins/**", "tests/**", "docs/mock/**", "node_modules/**", "storybook-react-static/**", ".storybook-react/public/**"] },
   {
@@ -79,6 +85,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // テストで、待ちの上限の指定漏れを誤りにする
+    files: ["frontend/src/**/*.test.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", NO_ENUM, ...NO_HARDCODED_STYLE, WAIT_WITHOUT_TIMEOUT] },
   },
   {
     // 記録の文字を描く部品そのもの・ストーリー・テストを除き、記録の文字を JSX の子に直接描く記載を誤りにする
