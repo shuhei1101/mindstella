@@ -114,6 +114,21 @@ def _started(
     return detector
 
 
+def _failing_once(record: Callable[..., None]) -> Callable[..., None]:
+    """1 回目のみ書き込めないとし、2 回目からは元の記録を呼ぶ関数を作る。"""
+    calls: list[str] = []
+
+    def _record(*args: object, **kwargs: object) -> None:
+        """1 回目は WriteFailedError を送出し、以後は記録する。"""
+        calls.append("record")
+        # 1 回目: 書き込めない
+        if len(calls) == 1:
+            raise WriteFailedError("書き込めませんでした: history.yaml（置き換えできません）")
+        record(*args, **kwargs)
+
+    return _record
+
+
 def _write_items(root: Path, name: str, *items: dict[str, object]) -> None:
     """種類の YAML を引き渡した項目で書き換える。"""
     write_yaml(_records(root) / name, {"items": list(items)})
@@ -361,6 +376,30 @@ def test_poll_when_duplicate(
     # 検証
     assert pasted == [("D-1",)]
     assert detector.duplicate_ids() == ("D-1",)
+
+
+def test_duplicate_ids_when_not_detected(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """重なった ID を求めるまで None を返却し、重なりが無いと分かった後は空を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", answer="今の答え"))
+    state_dir = tmp_path / "state"
+    snapshot_dir = _snapshot_dir(state_dir, root)
+    snapshot_dir.mkdir(parents=True)
+    write_yaml(snapshot_dir / "decisions.yaml", {"items": [make_item("D-1", answer="前の答え")]})
+    monkeypatch.setattr(change_detection, "record_diff", _failing_once(change_detection.record_diff))
+    # 実行
+    detector = _started(root, state_dir, monkeypatch)
+    before = detector.duplicate_ids()
+    detector.poll()
+    after = detector.duplicate_ids()
+    # 検証
+    assert before is None
+    assert after == ()
 
 
 def test_accept_own_write(
