@@ -1,21 +1,20 @@
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-21.yaml
-    impact: changed
-    detail: 案を採用して、資料を指す未決定の検討事項が無くなると、確認中の資料が完成になる流れを追加する（#931）
+    impact: run_only
+    detail: 採用した後の書き換えのまとまりの変更が壊しうる。資料の状態は案の切り替えでは変わらない（#931）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-30.yaml
     impact: changed
-    detail: 取り下げ・対象外など採用のほかで検討事項の状態が変わった場合も資料が完成になる流れと、資料を修正した後に確認を再依頼する手順を追加する（#931）
-    depends_on:
-      - docs/scenario/SC-489-21.yaml
+    detail: 確認の検討事項に未決定が無くなると、書き換えをまとめる際に資料が完成になる流れと、資料を修正した後に確認を再依頼する決まりを追加する（#931）
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-43.yaml
     impact: changed
-    detail: 利用者が選んだ案を取り込むと、確認を依頼した資料が完成になる流れを追加する（#931）
+    detail: 利用者が選んだ案を取り込むと確認を依頼した資料が完成になる流れと、修正する案では確認中のまま再依頼する流れを追加する（#931）
     depends_on:
-      - docs/scenario/SC-489-21.yaml
+      - docs/scenario/SC-489-30.yaml
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
     impact: changed
@@ -28,8 +27,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-14.yaml
-    impact: changed
-    detail: 衝突したときのスクリプトの指定を持つ配信元があっても、既存のワークスペースを開ける流れを追加する（#687）
+    impact: run_only
+    detail: 配信元の再読み込みの変更が壊しうる。記録が既にあるフォルダを開く流れはワークスペースの移し替えが持つ（#687）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-605-1.yaml
@@ -38,8 +37,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-17.yaml
-    impact: run_only
-    detail: 移し替えの後の配信元の再読み込みの変更が壊しうる（#687）
+    impact: changed
+    detail: 衝突した際のスクリプトの指定を持つ配信元があっても、配信元の再読み込みに成功し、指定が残ることを追加する（#687）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-40.yaml

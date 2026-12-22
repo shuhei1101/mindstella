@@ -673,6 +673,64 @@ scenarios:
       - 報告のスレッドの本文が、利用者に回答を求めない
       - 状態が未着手・進行中のタスクが 0 件で、最後の呼び出しが手番を返す直前の commit である
     test: test_normal_when_choice_only_with_user_request
+  - name: 正常シナリオ（資料を完成にする案を採用する）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、コメントの取り込みの工程が連ねる利用者が案を選んだ検討事項の一覧・`adopt`・project-index の `write_docs`（会話ログ）・手番を返す直前の commit を、決めた引数で順に再生する
+      - name: 作成済みのワークスペース
+        description: 状態 `確認中` の資料 A-1 と、A-1 を `related` で指し、案 A「完成にする」・案 B「修正する」を持つ未決定の検討事項 D-1（利用者の選択：案 A）を持つ
+        notes: 再生する書き込みは、A-1 の状態を書き換えない
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: 利用者が案を選んだ検討事項の一覧
+        SV-->>CC: D-1（案 A）
+        CC->>SV: adopt D-1 A
+        CC->>PI: write_docs（会話ログに選んだ案を残す）
+        CC->>SV: 手番を返す直前の commit
+        SV->>WS: A-1 を完成にして、同じまとまりに含める
+        SV-->>CC: まとまりと、完成にした資料 A-1
+      ```
+    expected:
+      - D-1 の採用する案が A で、決定済みである
+      - A-1 が `完成` である
+      - commit の結果に、完成にした資料として A-1 がある
+      - D-1 の採用と A-1 の変更が、1 つのまとまりにある
+  - name: 正常シナリオ（資料を修正する案を採用する）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、コメントの取り込みの工程が連ねる利用者が案を選んだ検討事項の一覧・`adopt`・`next_id` と project-index の `write_docs`・手番を返す直前の commit を、決めた引数で順に再生する
+      - name: 作成済みのワークスペース
+        description: 状態 `確認中` の資料 A-1 と、A-1 を `related` で指し、案 A「完成にする」・案 B「修正する」を持つ未決定の検討事項 D-1（利用者の選択：案 B）を持つ
+      - name: 再生する書き込み
+        description: A-1 の本文の修正と、A-1 を `related` で指す確認の検討事項 D-2（未決定）の追加と会話ログを、1 回の `write_docs` で指定する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: 利用者が案を選んだ検討事項の一覧
+        SV-->>CC: D-1（案 B）
+        CC->>SV: adopt D-1 B
+        CC->>SV: next_id
+        CC->>PI: write_docs（A-1 の本文の修正・確認の D-2・会話ログ）
+        PI->>WS: 書く
+        CC->>SV: 手番を返す直前の commit
+        SV-->>CC: まとまり（完成にした資料は無い）
+      ```
+    expected:
+      - D-1 の採用する案が B で、決定済みである
+      - A-1 の本文が修正後の内容で、状態が `確認中` のままである
+      - D-2 が未決定で、`related` で A-1 を指す
+      - commit の結果に、完成にした資料が無い
 lead: 'MindStella のセッションが、コメントの取り込みのエージェントフロー（`mindstella/on-comment`）に従い、取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド。オープンでもクローズでも）を 1 件ずつ読んで記録に反映し、返信するか取り込み済みにし、話が済んだスレッドをクローズにしてから commit し、手番を返す前に、その回にしたことと利用者が次にすることのうち返信で伝えていないものがあれば、新規の報告のスレッド 1 件で伝える単一ユースケース。'
 issue: 67
 primary_actor: MindStella のセッション
