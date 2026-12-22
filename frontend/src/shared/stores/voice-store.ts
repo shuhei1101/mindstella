@@ -256,7 +256,7 @@ const abandon = (): void => {
   useVoiceStore.setState({ session: null });
 };
 
-// 画面が見えたとき、録音中なら抑止を求め修正する（ブラウザは画面が隠れると抑止を解く）
+// 画面が見えたとき、録音中なら抑止を再要求する（ブラウザは画面が隠れると抑止を解く）
 document.addEventListener("visibilitychange", () => {
   const { session } = useVoiceStore.getState();
   if (document.visibilityState !== "visible" || (session?.phase !== "recording" && session?.phase !== "paused")) return;
@@ -284,7 +284,7 @@ export const blockVoicePlayback = (): void => {
   useVoiceStore.setState({ notice: { kind: "playback-blocked", text: VOICE_TEXT.playbackBlocked, key: null } });
 };
 
-/** トップバーの下の通知し */
+/** トップバーの下の通知 */
 export const useVoiceNotice = (): VoiceNotice | null => useVoiceStore((state) => state.notice);
 
 /** session が無いときだけ録音を始め、画面の消灯の抑止を求める。始められなかった理由を返却する */

@@ -40,7 +40,7 @@ const signMarks = (op: keyof typeof SIGNS): Node[] => {
 
 
 
-/** 前後を組み立てられない旨・本文の差分を出せない旨の通知し */
+/** 前後を組み立てられない旨・本文の差分を出せない旨の通知 */
 export const noteBox = (text: string): HTMLElement => {
   return h({
     tag: "p",

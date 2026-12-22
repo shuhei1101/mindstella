@@ -225,7 +225,7 @@ const undoEntry = (version: Version, entry: HistoryEntry): Version => {
   return { item: item as Item, body };
 };
 
-/** 今の項目と本文に `history` を新規のものから適用し、選んだ時点の前後のバージョンを作る */
+/** 今の項目と本文に `history` を新しい順に適用し、選んだ時点の前後のバージョンを作る */
 export const buildVersions = (item: Item, body: string, point: DiffPoint): VersionPair => {
   const history = [...(item.history ?? [])].sort((a, b) => b.seq - a.seq);
   let after: Version = { item, body };

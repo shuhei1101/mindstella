@@ -34,7 +34,7 @@ export type TopbarTab = {
 /** 音声入力中の入力欄 */
 type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
 
-/** トップバーの下の音声入力の通知し */
+/** トップバーの下の音声入力の通知 */
 /** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音（`orphan-transcribing` はその文字起こし中、`orphan-failed` はその文字起こしの失敗）、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない、`playback-blocked` は録音中に動画・音声の再生を押した、`stalled` は録音中に音声が届かなくなった */
 type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved" | "playback-blocked" | "stalled"; text: string; result?: string };
 

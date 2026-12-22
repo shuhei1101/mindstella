@@ -1,7 +1,7 @@
 // お気に入りを変更できなかったときに画面の下に出す通知
 import { create } from "zustand";
 
-/** 画面の下の通知し */
+/** 画面の下の通知 */
 type FavoriteNotice = { text: string; at: number };
 
 const useFavoriteNoticeStore = create<{ notice: FavoriteNotice | null }>()(() => ({ notice: null }));

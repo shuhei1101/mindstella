@@ -743,7 +743,7 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         # 再起動の途中の終了: 状態を変えない（再起動のスレッドが書き換える）
         if kind == "session_end" and current.status == "restarting":
             return current.replace(responding=False)
-        # 起動・clear・compact・fork: Claude Code の session_id とプロセスを入れ修正する
+        # 起動・clear・compact・fork: Claude Code の session_id とプロセスを新しい値に更新する
         if kind == "session_start":
             return current.replace(
                 claude_session_id=str(event.get("claude_session_id") or "")

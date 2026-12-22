@@ -268,9 +268,9 @@ def as_item_history(value: object) -> dict[str, ItemHistory]:
 
 
 def last_updated(root: Path) -> str | None:
-    """`history.yaml` の行のうち最も新規の `updated` を返却する。行が無ければ `None`。何も書き込まない。"""
+    """`history.yaml` の行のうち最も新しい `updated` を返却する。行が無ければ `None`。何も書き込まない。"""
     stamps = [row["updated"] for row in load_item_history(root).values() if "updated" in row]
-    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新規の方を選ぶ
+    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新しい方を選ぶ
     return max(stamps, default=None)
 
 
