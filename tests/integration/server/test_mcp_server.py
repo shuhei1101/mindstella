@@ -8,7 +8,9 @@ import signal
 import socket
 import subprocess
 import sys
+import textwrap
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -16,6 +18,7 @@ import pytest
 import yaml
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_list, as_str
+from session_fixtures import wait_until
 from workspace_fixtures import (
     LISTEN_HOST,
     PORT_ENV,
@@ -34,6 +37,33 @@ from .http_helpers import http_request
 
 # サーバーが名乗る名前
 SERVER_NAME = "mindstella"
+
+# `server_status` の結果を作ってから合図のファイルを作り、返すまでに 1 秒待つ常駐サーバー
+# （1 秒は、MCP の応答のストリームが終了の合図を確認する間隔の 0.5 秒より長く、処理中のツールを待つ上限の 2 秒より短い値）
+SLOW_TOOL_SCRIPT = textwrap.dedent(
+    """\
+    import sys
+    import time
+    from pathlib import Path
+
+    sys.path.insert(0, {scripts_dir!r})
+    import server
+
+    call_tool = server.call_tool
+
+
+    def call_tool_slowly(handler, **options):
+        result = call_tool(handler, **options)
+        if (result.structured_content or {{}}).get("name") == server.SERVER_NAME:
+            Path({called!r}).touch()
+            time.sleep(1)
+        return result
+
+
+    server.call_tool = call_tool_slowly
+    sys.exit(server.main())
+    """
+)
 
 # 登録するツールの名前（インターフェース定義『MCP サーバーの起動』）
 TOOL_NAMES = [
@@ -294,6 +324,25 @@ def test_normal_when_sigterm(
         http_request(url)
     assert read_settled_hook_lines(record) == [f"{parts.port} 家計簿 {parts.path}"]
     assert read_hook_lines(record) == [f"{parts.port} 家計簿 {parts.path}"]
+
+
+def test_normal_when_sigterm_during_tool(tmp_path: Path, start_server: StartServer) -> None:
+    """処理中のツールの結果を返してから終わる（正常系）。"""
+    # 準備
+    script, called = tmp_path / "slow_tool_server.py", tmp_path / "tool-called"
+    text = SLOW_TOOL_SCRIPT.format(scripts_dir=str(SERVER_SCRIPT.parent), called=str(called))
+    script.write_text(text, encoding="utf-8")
+    server = start_server(script=script)
+    # 実行
+    with ThreadPoolExecutor() as pool:
+        calling = pool.submit(server.call, "server_status")
+        wait_until(called.exists)
+        server.process.send_signal(signal.SIGTERM)
+        exit_code = server.wait_exit()
+        result = calling.result()
+    # 検証
+    assert as_dict(result.data)["name"] == SERVER_NAME
+    assert exit_code == 0
 
 
 def test_normal_when_client_disconnects(

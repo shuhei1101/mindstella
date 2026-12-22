@@ -29,6 +29,7 @@ import server_log
 import sessions
 import startup
 import state
+import stop_after_response
 import usage_watch
 import uvicorn
 import workspaces
@@ -42,7 +43,7 @@ from errors import (
 )
 from home_settings import HomeSettings, InvalidSettingsError, home_settings_path, load_home_settings
 from kinds import KINDS
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import CallToolResult, TextContent
 from migration_gate import MigrationGate
 from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
@@ -56,6 +57,7 @@ from serve import (
     load_external_access,
 )
 from server_context import ResidentContext
+from sse_starlette.sse import AppStatus
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -207,7 +209,6 @@ class ServerBuilder(Protocol):
         previews: PreviewRegistry,
         write_lock: threading.Lock,
         status: Callable[[], dict[str, object]],
-        request_stop: Callable[[], None],
         context: ToolContext,
     ) -> HttpAppSource:
         """ツールを登録した MCP サーバーを作る。"""
@@ -375,10 +376,11 @@ def main(
         previews=previews,
         write_lock=write_lock,
         status=status,
-        request_stop=request_stop,
         context=context,
     )
     app = mcp_server.streamable_http_app(streamable_http_path=MCP_PATH, host=LISTEN_HOST)
+    # server_stop の結果を送信し終えてから終わり始める
+    app.add_middleware(stop_after_response.StopAfterResponse, begin_stop=request_stop)
     http_server = (make_server or _make_http_server)(app)
     # 待ち受けの前に、ID の一覧を作り直し、前の常駐サーバーの間に落ちた MindStella のセッションを照合する
     startup.reconcile_before_listen(context)
@@ -443,6 +445,8 @@ def _exit_on_sigterm(signum: int, frame: object) -> None:
 
 def _make_http_server(app: Starlette) -> uvicorn.Server:
     """アプリを動かす uvicorn の HTTP のサーバーを作る（記録の設定は `logging` のものを使用する）。"""
+    # 終了の合図で MCP の応答のストリームが送信の前に閉じるのを防ぎ、SHUTDOWN_GRACE_SEC まで待たせる
+    AppStatus.disable_automatic_graceful_drain()
     return uvicorn.Server(
         uvicorn.Config(app, log_config=None, timeout_graceful_shutdown=SHUTDOWN_GRACE_SEC)
     )
@@ -492,10 +496,10 @@ def build_status(
 def run_server_stop(
     previews: PreviewRegistry, *, request_stop: Callable[[], None]
 ) -> dict[str, object]:
-    """止める配信を結果にし、HTTP のサーバーに終わり始めるよう頼む（このレスポンスは返却し終えてから閉じる）。"""
+    """止める配信を結果にし、この応答を送信し終えたら終わり始めるよう頼む。"""
     stopping = previews.listing()
     request_stop()
-    logger.info("server_stop で終わり始めた")
+    logger.info("server_stop を受けた（応答を返した後に終わり始める）")
     return {"stopping": True, "previews": stopping}
 
 
@@ -504,7 +508,6 @@ def build_server(
     previews: PreviewRegistry,
     write_lock: threading.Lock,
     status: Callable[[], dict[str, object]],
-    request_stop: Callable[[], None],
     context: ToolContext,
 ) -> MCPServer:
     """`TOOL_NAMES` のツールを登録した MCP サーバーを作る。"""
@@ -1265,7 +1268,15 @@ def build_server(
         name="server_stop",
         description="常駐サーバーを止める。配っているワークスペースごとに終了時のフックを呼び、プロセスを終える",
     )
-    def server_stop(session: _SessionArg = None) -> CallToolResult:
+    def server_stop(ctx: Context, session: _SessionArg = None) -> CallToolResult:
+        def request_stop() -> None:
+            """このツールの呼び出しを受けた HTTP の要求の応答の後に、停止を依頼する。"""
+            request = ctx.request_context.request
+            # HTTP の要求を通らない呼び出しは、応答の後に止められない
+            if request is None:
+                raise RuntimeError("server_stop は HTTP の要求からだけ呼べます")
+            stop_after_response.request_stop(request.scope)
+
         return call_tool(
             lambda: run_server_stop(previews, request_stop=request_stop), write_lock=write_lock
         )

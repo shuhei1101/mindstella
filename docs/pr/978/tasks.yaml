@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '停止時の応答の方法は #976 の受付判断で最小のサーバーで実測済み。ほかは標準ライブラリの flock と既存の systemd の操作のみを使用するため対象外'
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-20
+    updated_by: planner
+    updated_at: '2026-12-22T19:15:47.650255+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-38・IF-489-56・IF-489-36・IF-489-1・IF-489-27
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:50.745407+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: 既存の MCP のツールと CLI の引数・結果を変えず、機能を呼ぶインターフェースを追加しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』の対象が無い）
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントに指定する手順と LLM の呼び出しを追加・変更しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』の対象が無い）
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードではないため対象外（判定フローチャート『精度評価をするか』の Q1 が NO）
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T19:12:30.532486+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-489-192・MOD-489-177・MOD-876-1・MOD-489-191・MOD-978-1・MOD-489-156
+    updated_by: planner
+    updated_at: '2026-12-22T20:04:31.166159+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 更新ドキュメントの表のページ
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:40.981803+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:23:04.447762+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:34:00.588348+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T21:02:54.454695+00:00'

@@ -86,3 +86,5 @@ items:
     summary: プレビュー（React）の確認ダイアログを関数の呼び出しで開く
   - page: LIB-923-1.yaml
     summary: プレビュー（React）の線のアイコンを描く
+  - page: LIB-978-1.yaml
+    summary: 常駐サーバーを止めるときに、処理中の MCP の応答を送信し終えるまでストリームを閉じないようにする

@@ -18,13 +18,25 @@ from json_values import as_dict, as_dicts, as_str
 # 仮想環境の Python が返却する、統一されているときのバージョンの一覧
 GOOD_PROBE_RESULT: dict[str, object] = {
     "python": "3.12.3",
-    "packages": {"PyYAML": "6.0.3", "jsonschema": "4.26.0", "mcp": "2.3.0", "Jinja2": "3.1.6"},
+    "packages": {
+        "PyYAML": "6.0.3",
+        "jsonschema": "4.26.0",
+        "mcp": "2.3.0",
+        "sse-starlette": "3.5.0",
+        "Jinja2": "3.1.6",
+    },
 }
 
 # 仮想環境の Python が古いときのバージョンの一覧
 OLD_PYTHON_PROBE_RESULT: dict[str, object] = {
     "python": "3.9.6",
-    "packages": {"PyYAML": "6.0.3", "jsonschema": "4.26.0", "mcp": "2.3.0", "Jinja2": "3.1.6"},
+    "packages": {
+        "PyYAML": "6.0.3",
+        "jsonschema": "4.26.0",
+        "mcp": "2.3.0",
+        "sse-starlette": "3.5.0",
+        "Jinja2": "3.1.6",
+    },
 }
 
 
@@ -87,6 +99,7 @@ def test_run_check_env(fake_venv: dict[str, Path]) -> None:
     assert packages["PyYAML"]["ok"] is True
     assert packages["jsonschema"]["ok"] is True
     assert packages["mcp"]["ok"] is True
+    assert packages["sse-starlette"]["ok"] is True
     assert packages["Jinja2"]["ok"] is True
     assert str(report["python_path"]) == str(python_path)
     assert report["install"] is None
@@ -107,6 +120,8 @@ def test_run_check_env_when_venv_missing(fake_venv: dict[str, Path]) -> None:
     assert packages["PyYAML"]["installed"] is None
     assert packages["jsonschema"]["installed"] is None
     assert packages["mcp"]["installed"] is None
+    assert packages["sse-starlette"]["installed"] is None
+    assert packages["Jinja2"]["installed"] is None
     assert "-m venv" in as_str(report["install"])
     assert calls == []
 
@@ -141,7 +156,13 @@ def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
     probe, _ = _make_probe(
         {
             "python": "3.12.3",
-            "packages": {"PyYAML": None, "jsonschema": "4.17.3", "mcp": None, "Jinja2": "3.1.6"},
+            "packages": {
+                "PyYAML": None,
+                "jsonschema": "4.17.3",
+                "mcp": None,
+                "sse-starlette": "3.1.2",
+                "Jinja2": "3.1.6",
+            },
         }
     )
     # 実行・検証
@@ -154,9 +175,11 @@ def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
     assert packages["mcp"]["installed"] is None
     assert packages["mcp"]["ok"] is False
     assert packages["jsonschema"]["ok"] is False
+    assert packages["sse-starlette"]["ok"] is False
     assert "PyYAML>=5.1" in as_str(report["install"])
     assert "jsonschema>=4.18.0" in as_str(report["install"])
     assert "mcp>=2.3.0" in as_str(report["install"])
+    assert "sse-starlette>=3.2.0" in as_str(report["install"])
     assert "Jinja2>=3.1" not in as_str(report["install"])
     assert "-m venv" not in as_str(report["install"])
 
@@ -227,16 +250,16 @@ def test_parse_version(text: str, expected: tuple[int, ...]) -> None:
     [
         pytest.param(
             "create",
-            ["PyYAML", "jsonschema", "mcp", "Jinja2"],
+            ["PyYAML", "jsonschema", "mcp", "sse-starlette", "Jinja2"],
             '"/usr/bin/python3" -m venv "/v" && "/v/bin/python" -m pip install '
-            '"PyYAML>=5.1" "jsonschema>=4.18.0" "mcp>=2.3.0" "Jinja2>=3.1"',
+            '"PyYAML>=5.1" "jsonschema>=4.18.0" "mcp>=2.3.0" "sse-starlette>=3.2.0" "Jinja2>=3.1"',
             id="create",
         ),
         pytest.param(
             "recreate",
-            ["PyYAML", "jsonschema", "mcp", "Jinja2"],
+            ["PyYAML", "jsonschema", "mcp", "sse-starlette", "Jinja2"],
             '"/usr/bin/python3" -m venv --clear "/v" && "/v/bin/python" -m pip install '
-            '"PyYAML>=5.1" "jsonschema>=4.18.0" "mcp>=2.3.0" "Jinja2>=3.1"',
+            '"PyYAML>=5.1" "jsonschema>=4.18.0" "mcp>=2.3.0" "sse-starlette>=3.2.0" "Jinja2>=3.1"',
             id="recreate",
         ),
         pytest.param(
@@ -310,6 +333,7 @@ def test_probe_venv() -> None:
     assert "PyYAML" in as_dict(result["packages"])
     assert "jsonschema" in as_dict(result["packages"])
     assert "mcp" in as_dict(result["packages"])
+    assert "sse-starlette" in as_dict(result["packages"])
     assert "Jinja2" in as_dict(result["packages"])
 
 

@@ -94,6 +94,7 @@ root_packages = [
     "staging",
     "startup",
     "state",
+    "stop_after_response",
     "store",
     "tag_text",
     "tool_inputs",
@@ -124,6 +125,6 @@ layers = [
     "store",
     "kinds : errors : record_types : server_context : tag_text : local_rule : readme : workspace_id : tool_inputs",
     "register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body",
-    "check_env | inject_session | files_serve | server_log | single_flight",
+    "check_env | inject_session | files_serve | server_log | single_flight | stop_after_response",
     "ports",
 ]

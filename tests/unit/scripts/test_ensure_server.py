@@ -10,7 +10,7 @@ import re
 import subprocess
 import threading
 from collections.abc import Callable, Generator, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -804,6 +804,35 @@ def test_check_running_when_outdated(tmp_path: Path, running_status: dict[str, o
     assert git.calls == []
 
 
+def test_check_running_when_unit_mismatched(tmp_path: Path, running_status: dict[str, object]) -> None:
+    """ユニットが別のプラグインを指していれば、違う組と再起動の手順を返却する（異常系）。"""
+    # 準備
+    git = _Git()
+    _write_unit_file(tmp_path / "config", server_root=Path("/p/mindstella/0fd2"))
+    # 実行
+    code, lines = _check(_Recorder(running_status), git, contains=REQUIRED_COMMIT, repo=tmp_path)
+    # 検証
+    assert code == 1
+    text = "\n".join(lines)
+    assert "0fd2" in text
+    assert PLUGIN_TAIL in text
+    assert "mindstella server restart" in text
+    assert git.calls == []
+
+
+def test_check_running_when_unit_unreadable(tmp_path: Path, running_status: dict[str, object]) -> None:
+    """ユニットを読み込めなければ、パスと理由を返却する（異常系）。"""
+    # 準備
+    path = _unit_path(tmp_path / "config")
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"\xff\xfe")
+    # 実行
+    code, lines = _check(_Recorder(running_status), _Git(), contains=None, repo=tmp_path)
+    # 検証
+    assert code == 1
+    assert str(path) in "\n".join(lines)
+
+
 def test_check_running_when_commit_not_contained(
     tmp_path: Path, running_status: dict[str, object]
 ) -> None:
@@ -919,7 +948,7 @@ def test_main_when_check(
     # 実行
     code = ensure_server.main(
         argv,
-        environ={},
+        environ={"XDG_CONFIG_HOME": str(tmp_path / "config")},
         stdout=stdout,
         stderr=io.StringIO(),
         fetch=_Recorder({**running_status, **status_changes}),
@@ -947,6 +976,9 @@ def test_main_when_check(
         pytest.param(["--plugin-dir", "d"], id="plugin-dir-without-restart"),
         pytest.param(["--check", "--lock-timeout", "1"], id="lock-timeout-with-check"),
         pytest.param(["--lock-timeout", "-1"], id="lock-timeout-negative"),
+        pytest.param(["--unit-watch", "1"], id="unit-watch-without-restart"),
+        pytest.param(["--check", "--unit-watch", "1"], id="unit-watch-with-check"),
+        pytest.param(["--restart", "--unit-watch", "-1"], id="unit-watch-negative"),
     ],
 )
 def test_main_when_check_args_invalid(
@@ -982,6 +1014,16 @@ def _held_lock(path: Path) -> Generator[int]:
         yield stream.fileno()
 
 
+def _is_lock_free(path: Path) -> bool:
+    """別のファイル記述子で起動のロックを試み、取れるかを返却する（取れたらすぐに解放する）。"""
+    with path.open("a") as stream:
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+    return True
+
+
 def _write_plugin(folder: Path) -> Path:
     """version.ini と server.py を持つプラグインのフォルダを作り、そのパスを返却する。"""
     (folder / "skills" / "mindmap" / "scripts").mkdir(parents=True, exist_ok=True)
@@ -990,10 +1032,15 @@ def _write_plugin(folder: Path) -> Path:
     return folder
 
 
-def _write_unit_file(config_home: Path, *env: str, plugin_dir: Path | None = None) -> None:
-    """env の Environment= の行（と PluginDir の記録）を持つ既存のユニットを書き込む。"""
+def _write_unit_file(
+    config_home: Path, *env: str, plugin_dir: Path | None = None, server_root: Path | None = None
+) -> None:
+    """env の Environment= の行（と、PluginDir の記録・server_root の server.py を起動する ExecStart）を持つ既存のユニットを書き込む。"""
+    exec_start = (
+        [] if server_root is None else [f"ExecStart=/v/bin/python {server_root}/skills/mindmap/scripts/server.py"]
+    )
     pinned = [] if plugin_dir is None else ["", "[X-MindStella]", f"PluginDir={plugin_dir}"]
-    lines = ["[Service]", "Type=exec", *(f"Environment={row}" for row in env), *pinned, ""]
+    lines = ["[Service]", "Type=exec", *exec_start, *(f"Environment={row}" for row in env), *pinned, ""]
     path = _unit_path(config_home)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
@@ -1051,6 +1098,91 @@ def test_main_when_running_after_lock(tmp_path: Path, running_status: dict[str, 
     assert systemctl.calls == []
 
 
+@pytest.mark.parametrize(
+    ("changes", "expected_texts"),
+    [
+        pytest.param({}, [], id="same"),
+        pytest.param({"version": "v0.0.1"}, ["v0.0.1", CURRENT_VERSION, "mindstella server restart"], id="outdated"),
+    ],
+)
+def test_main_when_ready_while_locked(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    changes: dict[str, str],
+    expected_texts: list[str],
+) -> None:
+    """ロックを待つ間に mindstella が応答したら、ロックを取らずに終える（正常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    _patch_report(monkeypatch)
+    monkeypatch.setattr("time.sleep", ignoring_args(lambda: None))
+    # 実行
+    with _held_lock(tmp_path / ensure_server.LOCK_FILE_NAME):
+        code, output = _run_main(
+            ["--hook", "--lock-timeout", "0"],
+            fetch=_Recorder(None, {**running_status, **changes}),
+            systemctl=systemctl,
+            log_file=tmp_path / "server.log",
+        )
+    # 検証
+    assert code == 0
+    assert bool(output["stdout"]) is bool(expected_texts)
+    assert all(text in output["stdout"] for text in expected_texts)
+    assert systemctl.calls == []
+    assert not _unit_path(tmp_path / "config").exists()
+
+
+def test_main_when_restart_while_locked(tmp_path: Path, running_status: dict[str, object]) -> None:
+    """再起動は、ロックを待つ間に mindstella が応答しても待ち続ける（異常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    # 実行
+    with _held_lock(tmp_path / ensure_server.LOCK_FILE_NAME):
+        code, output = _run_main(
+            ["--restart", "--lock-timeout", "0"],
+            fetch=_Recorder(running_status),
+            systemctl=systemctl,
+            log_file=tmp_path / "server.log",
+        )
+    # 検証
+    assert code == 1
+    assert "再起動の途中" in output["stderr"]
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected_code", "stream"),
+    [
+        pytest.param(["--hook"], 0, "stdout", id="hook"),
+        pytest.param(["--restart"], 1, "stderr", id="restart"),
+    ],
+)
+def test_main_when_unit_overwritten(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    installed_version: str,
+    argv: list[str],
+    expected_code: int,
+    stream: str,
+) -> None:
+    """ユニットが書き換えられ続けたら、成功と示さずに手順を示す（異常系）。"""
+    # 準備
+    path = _unit_path(tmp_path / "config")
+    monkeypatch.setattr(
+        ensure_server, "launch_unit", _raising(ensure_server.UnitOverwrittenError(path, 2))
+    )
+    # 実行
+    code, output = _run_main(
+        argv, fetch=_Recorder(None), systemctl=_Systemctl(), log_file=tmp_path / "server.log"
+    )
+    # 検証
+    assert code == expected_code
+    assert str(path) in output[stream]
+    assert "mindstella server restart" in output[stream]
+    assert "起動しました" not in output[stream]
+    assert "起動し直しました" not in output[stream]
+
+
 def test_main_when_plugin_dir_invalid(tmp_path: Path, installed_version: str) -> None:
     """プラグインでないフォルダは、ロックを取る前に断る（異常系）。"""
     # 準備
@@ -1103,8 +1235,9 @@ def test_server_lock(tmp_path: Path) -> None:
     # 実行・検証
     with pytest.raises(RuntimeError, match="途中の失敗"):
         _raise_in_lock(path)
-    with ensure_server.server_lock(path, timeout=0):
+    with ensure_server.server_lock(path, timeout=0) as locked:
         assert path.read_bytes() == b""
+        assert locked is True
     assert path.exists()
 
 
@@ -1142,6 +1275,26 @@ def test_server_lock_when_timeout(tmp_path: Path) -> None:
     assert sum(fake.sleeps) == pytest.approx(1, abs=ensure_server.LOCK_POLL_SEC)
 
 
+def test_server_lock_when_waiting_stopped(tmp_path: Path) -> None:
+    """待つ間に stop_waiting が真になったら、ロックを取らずに戻る（正常系）。"""
+    # 準備
+    path = tmp_path / "server.lock"
+    fake = _FakeTime()
+    stop_waiting = _Recorder(False, True)
+    # 実行
+    with (
+        _held_lock(path),
+        ensure_server.server_lock(
+            path, timeout=10, clock=fake.clock, sleep=fake.sleep, stop_waiting=stop_waiting
+        ) as locked,
+    ):
+        lock_free = _is_lock_free(path)
+    # 検証
+    assert locked is False
+    assert len(fake.sleeps) == 1
+    assert lock_free is False
+
+
 def test_server_lock_when_not_openable(tmp_path: Path) -> None:
     """開けないファイルはパスと理由を示す（異常系）。"""
     # 準備
@@ -1169,6 +1322,7 @@ def launch(
         environ: dict[str, str] | None = None,
         restart: bool = False,
         plugin_dir: Path | None = None,
+        unit_watch: float = 0,
     ) -> tuple[bool, list[str]]:
         """ポート 8784 と一時フォルダの設定・記録で launch_unit を呼ぶ。"""
         return ensure_server.launch_unit(
@@ -1179,6 +1333,7 @@ def launch(
             systemctl=_Systemctl() if systemctl is None else systemctl,
             restart=restart,
             plugin_dir=plugin_dir,
+            unit_watch=unit_watch,
         )
 
     return _launch
@@ -1324,7 +1479,7 @@ class _FailingSystemctl(_Systemctl):
 def test_launch_unit_when_systemctl_failed(
     monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]], failing: str
 ) -> None:
-    """systemctl の失敗は、待ち受けを待たずに送出する（異常系）。"""
+    """ユニットが書き換えられていなければ、systemctl の失敗は、待ち受けを待たずに送出する（異常系）。"""
     # 準備
     _patch_report(monkeypatch)
     fetch = _Recorder(None)
@@ -1332,6 +1487,246 @@ def test_launch_unit_when_systemctl_failed(
     with pytest.raises(ensure_server.SystemctlError, match=rf"{failing}.*終了コード 1"):
         launch(restart=True, fetch=fetch, systemctl=_FailingSystemctl(failing))
     assert len(fetch.calls) == 1
+
+
+# ユニットを書き換えた、更新前の起動フックが書き込む内容
+OVERWRITTEN_UNIT = "[Service]\nExecStart=/v/bin/python /p/old/skills/mindmap/scripts/server.py\n"
+
+
+class _OverwritingSystemctl(_Systemctl):
+    """決めた回数の起動・再起動で、ユニットを書き換える偽の関数。"""
+
+    def __init__(self, unit: Path, *, times: int = 1, content: str | None = OVERWRITTEN_UNIT, code: int = 0) -> None:
+        """書き換えるユニットと回数・内容（None なら削除する）、書き換えた起動が返却する終了コードを受け取る。"""
+        super().__init__()
+        self._unit = unit
+        self._times = times
+        self._content = content
+        self._code = code
+        self.starts = 0
+
+    def __call__(self, args: list[str]) -> int:
+        """引数を記録し、起動か再起動なら、決めた回数までユニットを書き換える。"""
+        code = super().__call__(args)
+        if args[0] not in ("start", "restart"):
+            return code
+        self.starts += 1
+        # 決めた回数を過ぎた: 書き換えずに起動する
+        if self.starts > self._times:
+            return code
+        if self._content is None:
+            self._unit.unlink()
+        else:
+            self._unit.write_text(self._content, encoding="utf-8")
+        return self._code
+
+
+def _expected_unit(tmp_path: Path) -> str:
+    """launch の既定の引数で launch_unit が書き込むユニットの内容。"""
+    log_file = tmp_path / "server.log"
+    env_lines = [f"Environment=MINDSTELLA_LOG_FILE={log_file}"]
+    return ensure_server.unit_text("/v/bin/python", ensure_server.PLUGIN_ROOT, env_lines, log_file)
+
+
+@pytest.mark.parametrize("restart", [pytest.param(True, id="restart"), pytest.param(False, id="start")])
+@pytest.mark.parametrize(
+    ("ready", "content", "code"),
+    [
+        pytest.param(True, OVERWRITTEN_UNIT, 0, id="ready"),
+        pytest.param(False, OVERWRITTEN_UNIT, 0, id="failed"),
+        pytest.param(False, OVERWRITTEN_UNIT, 1, id="command_failed"),
+        pytest.param(True, None, 0, id="deleted"),
+    ],
+)
+def test_launch_unit_when_overwritten_while_starting(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    launch: Callable[..., tuple[bool, list[str]]],
+    restart: bool,
+    ready: bool,
+    content: str | None,
+    code: int,
+) -> None:
+    """起動の途中に書き換えられたら、待ち受けたかによらず書き直して再起動する（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    monkeypatch.setattr(ensure_server, "read_unit_state", lambda: "failed")
+    unit = _unit_path(tmp_path / "config")
+    systemctl = _OverwritingSystemctl(unit, content=content, code=code)
+
+    def fetch(port: int) -> dict[str, object] | None:
+        """書き直した後の再起動（と、ready なら最初の起動）で待ち受ける。"""
+        return running_status if systemctl.starts > (0 if ready else 1) else None
+
+    # 実行
+    started, lines = launch(restart=restart, fetch=fetch, systemctl=systemctl)
+    # 検証
+    assert started is True
+    assert unit.read_text(encoding="utf-8") == _expected_unit(tmp_path)
+    assert systemctl.commands()[3:] == [
+        "daemon-reload",
+        "reset-failed mindstella.service",
+        "restart mindstella.service",
+    ]
+    assert "[mindstella] 書き換えられたユニットを書き直して、1 回起動し直しました" in lines
+
+
+def test_launch_unit_when_overwritten_repeatedly(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    launch: Callable[..., tuple[bool, list[str]]],
+) -> None:
+    """修復の上限を超えたら断る（異常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    unit = _unit_path(tmp_path / "config")
+    systemctl = _OverwritingSystemctl(unit, times=10)
+    # 実行・検証
+    with pytest.raises(ensure_server.UnitOverwrittenError, match=re.escape(str(unit))):
+        launch(restart=True, fetch=_Recorder(running_status), systemctl=systemctl)
+    assert systemctl.commands().count("restart mindstella.service") == 3
+
+
+def test_launch_unit_when_not_ready(
+    monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]]
+) -> None:
+    """ユニットが書き換えられていなければ、待ち受けなかった理由をそのまま送出する（異常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    monkeypatch.setattr(ensure_server, "read_unit_state", lambda: "failed")
+    systemctl = _Systemctl()
+    # 実行・検証
+    with pytest.raises(ensure_server.ServerExitedError, match="failed"):
+        launch(fetch=_Recorder(None), systemctl=systemctl)
+    assert not any(call[0] == "reset-failed" for call in systemctl.calls)
+
+
+def _overwrite_on_second_sleep(monkeypatch: pytest.MonkeyPatch, unit: Path) -> list[float]:
+    """待つ関数を、2 回目に呼ばれたときにユニットを書き換えるものに差し替え、待った秒の記録を返却する。"""
+    sleeps: list[float] = []
+
+    def _sleep(seconds: float) -> None:
+        """待たずに記録し、2 回目ならユニットを書き換える。"""
+        sleeps.append(seconds)
+        if len(sleeps) == 2:
+            unit.write_text(OVERWRITTEN_UNIT, encoding="utf-8")
+
+    monkeypatch.setattr("time.sleep", _sleep)
+    return sleeps
+
+
+def test_launch_unit_when_overwritten_after_ready(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    launch: Callable[..., tuple[bool, list[str]]],
+) -> None:
+    """待ち受けた後の書き換えは、同じプロセスなら再起動せずに書き直す（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    unit = _unit_path(tmp_path / "config")
+    sleeps = _overwrite_on_second_sleep(monkeypatch, unit)
+    systemctl = _Systemctl()
+    # 実行
+    _started, lines = launch(
+        restart=True, unit_watch=1.0, fetch=_Recorder({**running_status, "pid": 10}), systemctl=systemctl
+    )
+    # 検証
+    assert unit.read_text(encoding="utf-8") == _expected_unit(tmp_path)
+    assert systemctl.commands().count("restart mindstella.service") == 1
+    assert systemctl.commands()[-1] == "daemon-reload"
+    assert len(sleeps) == 5
+    assert "[mindstella] 書き換えられたユニットを書き直しました" in lines
+
+
+@pytest.mark.parametrize(
+    "replaced", [pytest.param({"pid": 11}, id="other_pid"), pytest.param(None, id="not_running")]
+)
+def test_launch_unit_when_process_replaced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    launch: Callable[..., tuple[bool, list[str]]],
+    replaced: dict[str, object] | None,
+) -> None:
+    """書き換えられた後にプロセスが替わっていれば、再起動して修復する（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    unit = _unit_path(tmp_path / "config")
+    _overwrite_on_second_sleep(monkeypatch, unit)
+    systemctl = _Systemctl()
+    first = {**running_status, "pid": 10}
+    fetch = _Recorder(
+        first, first, None if replaced is None else {**running_status, **replaced}, {**running_status, "pid": 12}
+    )
+    # 実行
+    launch(restart=True, unit_watch=1.0, fetch=fetch, systemctl=systemctl)
+    # 検証
+    assert systemctl.commands().count("restart mindstella.service") == 2
+    assert unit.read_text(encoding="utf-8") == _expected_unit(tmp_path)
+
+
+class _FailingRepairSystemctl(_OverwritingSystemctl):
+    """最初の起動でユニットを書き換え、その後の決めたサブコマンドだけ終了コード 1 を返却する偽の関数。"""
+
+    def __init__(self, unit: Path, failing: str) -> None:
+        """書き換えるユニットと、失敗させるサブコマンドを受け取る。"""
+        super().__init__(unit)
+        self._failing = failing
+
+    def __call__(self, args: list[str]) -> int:
+        """引数を記録し、最初の起動の後の決めたサブコマンドなら 1 を返却する。"""
+        repairing = self.starts > 0
+        code = super().__call__(args)
+        return 1 if repairing and args[0] == self._failing else code
+
+
+@pytest.mark.parametrize(
+    ("failing", "expectation", "expected_starts"),
+    [
+        pytest.param("reset-failed", nullcontext(), 2, id="reset-failed"),
+        pytest.param(
+            "daemon-reload",
+            pytest.raises(ensure_server.SystemctlError, match="daemon-reload"),
+            1,
+            id="daemon-reload",
+        ),
+    ],
+)
+def test_launch_unit_when_repair_command_failed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    running_status: dict[str, object],
+    launch: Callable[..., tuple[bool, list[str]]],
+    failing: str,
+    expectation: AbstractContextManager[object],
+    expected_starts: int,
+) -> None:
+    """修復の reset-failed の失敗は無視し、daemon-reload の失敗は送出する（異常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    systemctl = _FailingRepairSystemctl(_unit_path(tmp_path / "config"), failing)
+    # 実行・検証
+    with expectation:
+        launch(restart=True, fetch=_Recorder(running_status), systemctl=systemctl)
+    assert systemctl.starts == expected_starts
+
+
+def test_launch_unit_when_start_not_watched(
+    monkeypatch: pytest.MonkeyPatch, launch: Callable[..., tuple[bool, list[str]]]
+) -> None:
+    """再起動でない起動は、1 回のみ確認して終える（正常系）。"""
+    # 準備
+    _patch_report(monkeypatch)
+    sleeps: list[float] = []
+    monkeypatch.setattr("time.sleep", sleeps.append)
+    # 実行
+    started, _lines = launch(restart=False, unit_watch=1.0)
+    # 検証
+    assert started is True
+    assert sleeps == []
 
 
 def test_write_unit_when_not_writable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1351,7 +1746,10 @@ def test_write_unit_when_not_writable(tmp_path: Path, monkeypatch: pytest.Monkey
     assert _unit_path(tmp_path).read_text(encoding="utf-8") == "前のユニット\n"
 
 
-def test_read_unit(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "folder_name", [pytest.param("plug in", id="with_space"), pytest.param("plugin", id="without_space")]
+)
+def test_read_unit(tmp_path: Path, folder_name: str) -> None:
     """unit_text が書いた値を読み戻す（正常系）。"""
     # 準備
     environ = {
@@ -1361,7 +1759,7 @@ def test_read_unit(tmp_path: Path) -> None:
     }
     log_file = tmp_path / "server.log"
     env_lines = ensure_server.caller_env_lines(environ, log_file)
-    plugin_root = tmp_path / "plug in"
+    plugin_root = tmp_path / folder_name
     text = ensure_server.unit_text("/v/bin/python", plugin_root, env_lines, log_file, pinned=True)
     ensure_server.write_unit(text, environ)
     # 実行
@@ -1375,6 +1773,27 @@ def test_read_unit(tmp_path: Path) -> None:
         "MINDSTELLA_LOG_FILE": str(log_file),
     }
     assert result.plugin_dir == plugin_root
+    assert result.server_root == plugin_root
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        pytest.param([], id="no_exec_start"),
+        pytest.param(["ExecStart=/usr/bin/python3 /tmp/other.py"], id="other_script"),
+    ],
+)
+def test_read_unit_when_exec_start_unknown(tmp_path: Path, rows: list[str]) -> None:
+    """ExecStart からプラグインのフォルダを取得できなければ None（正常系）。"""
+    # 準備
+    path = _unit_path(tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_text("\n".join(["[Service]", *rows, ""]), encoding="utf-8")
+    # 実行
+    result = ensure_server.read_unit({"XDG_CONFIG_HOME": str(tmp_path)})
+    # 検証
+    assert result is not None
+    assert result.server_root is None
 
 
 def test_read_unit_when_missing(tmp_path: Path) -> None:
@@ -1525,3 +1944,30 @@ def test_outdated_lines(
     assert len(lines) == expected_lines
     assert any("フォルダを指定して" in line for line in lines) is expected_pinned
     assert all("mindstella server restart" in line for line in lines[-1:])
+
+
+@pytest.mark.parametrize(
+    ("server_root", "has_unit", "expected_texts"),
+    [
+        pytest.param(None, False, [], id="no_unit"),
+        pytest.param(Path("/other") / PLUGIN_TAIL, True, [], id="other_profile"),
+        pytest.param(Path("/p/0fd2"), True, [PLUGIN_TAIL, "0fd2", "mindstella server restart"], id="mismatched"),
+        pytest.param(None, True, [PLUGIN_TAIL, "不明"], id="no_exec_start"),
+    ],
+)
+def test_unit_mismatch_lines(
+    tmp_path: Path,
+    running_status: dict[str, object],
+    server_root: Path | None,
+    has_unit: bool,
+    expected_texts: list[str],
+) -> None:
+    """末尾の名前が違う場合のみ行を返却する（正常系）。"""
+    # 準備
+    _write_unit_file(tmp_path / ("config" if has_unit else "unused"), server_root=server_root)
+    # 実行
+    lines = ensure_server.unit_mismatch_lines(running_status, {"XDG_CONFIG_HOME": str(tmp_path / "config")})
+    # 検証
+    text = "\n".join(lines)
+    assert bool(lines) is bool(expected_texts)
+    assert all(expected in text for expected in expected_texts)

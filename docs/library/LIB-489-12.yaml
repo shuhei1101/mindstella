@@ -27,6 +27,9 @@ catalogs:
       - name: mcp.client.streamable_http.streamable_http_client
         kind: 関数
         purpose: テストで常駐サーバーの `/mcp` へ、変更の検知で project-index の `/mcp` へ HTTP でつなぐ
+      - name: mcp.server.mcpserver.Context
+        kind: クラス
+        purpose: ツールの呼び出しを受けた HTTP の要求を `request_context.request` で参照する。引数の型に指定すると SDK が値を入れ、入力のスキーマには載らない
 lead: Model Context Protocol の公式の Python SDK。MCP のサーバーとクライアントを作る。
 purl: pkg:pypi/mcp
 supplier: Model Context Protocol

@@ -7,6 +7,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -19,6 +20,9 @@ ENV_DUMP_ENV = "TEMP_SERVER_TEST_ENV_DUMP"
 
 # 自分のプロセスの ID を書き込むファイルのパスを、テストのスクリプトへ指定する環境変数の名前
 PID_FILE_ENV = "TEMP_SERVER_TEST_PID_FILE"
+
+# 先に待ち受けさせるテストのスクリプトが応答するまで待つ上限の秒数
+STATUS_WAIT_SEC = 10.0
 
 # MINDSTELLA_PORT で待ち受け、状態の GET に mindstella の状態を返却し、受けた環境変数を書き込むテストのスクリプト
 FAKE_SERVER_SCRIPT = f"""
@@ -34,7 +38,7 @@ if dump:
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        body = json.dumps({{"name": "mindstella"}}).encode("utf-8")
+        body = json.dumps({{"name": "mindstella", "pid": os.getpid()}}).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -46,6 +50,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 http.server.HTTPServer(("127.0.0.1", int(os.environ["MINDSTELLA_PORT"])), Handler).serve_forever()
+"""
+
+# MINDSTELLA_PORT を bind できずに終了コード 1 で終わるテストのスクリプト
+BINDING_SCRIPT = """
+import os
+import socket
+
+socket.socket().bind(("127.0.0.1", int(os.environ["MINDSTELLA_PORT"])))
 """
 
 # 標準エラーに 1 行書き込んで終了コード 1 で終わるテストのスクリプト
@@ -94,6 +106,14 @@ def _run_temp_server(
     with temp_server.temp_server(state_dir, environ={"PATH": os.environ["PATH"]}) as server:
         started.append(server.process)
         body()
+
+
+def _wait_status(port: int) -> None:
+    """そのポートの状態の GET が応答するまで待つ。上限を過ぎたらテストを止める。"""
+    deadline = time.monotonic() + STATUS_WAIT_SEC
+    while ensure_server.fetch_status(port) is None:
+        assert time.monotonic() < deadline, f"ポート {port} の状態の GET が応答しません"
+        time.sleep(ensure_server.START_POLL_SEC)
 
 
 def _raise_runtime_error() -> None:
@@ -191,6 +211,32 @@ def test_start_temp_server_when_timeout(tmp_path: Path, monkeypatch: pytest.Monk
     pid = int(pid_file.read_text(encoding="utf-8"))
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
+
+
+def test_start_temp_server_when_other_server_responds(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    free_port: int,
+    processes: list[subprocess.Popen[bytes]],
+) -> None:
+    """同じポートで別の常駐サーバーが応答しても、待ち受けたとみなさない（異常系）。"""
+    # 準備（先に待ち受けた側は、起動したプロセスと異なる pid を返却する）
+    other_script = _write_script(tmp_path / "scripts", "other.py", FAKE_SERVER_SCRIPT)
+    script = _write_script(tmp_path / "scripts", "server.py", BINDING_SCRIPT)
+    other = subprocess.Popen(
+        [sys.executable, str(other_script)],
+        env={"PATH": os.environ["PATH"], "MINDSTELLA_PORT": str(free_port)},
+    )
+    processes.append(other)
+    _wait_status(free_port)
+    monkeypatch.setattr(temp_server, "_free_port", lambda: free_port)
+    # 実行・検証
+    with pytest.raises(temp_server.TempServerExitedError) as raised:
+        temp_server.start_temp_server(tmp_path / "temp", environ={"PATH": os.environ["PATH"]}, script=script)
+    assert raised.value.returncode == 1
+    status = ensure_server.fetch_status(free_port)
+    assert isinstance(status, dict)
+    assert status["pid"] == other.pid
 
 
 @pytest.mark.parametrize(

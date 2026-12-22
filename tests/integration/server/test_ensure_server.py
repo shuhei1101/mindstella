@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -25,7 +26,7 @@ type RunEnsure = Callable[..., subprocess.CompletedProcess[str]]
 # 常駐サーバーの起動の確認のスクリプト
 ENSURE_SCRIPT = PLUGIN_DIR / "skills" / "mindmap" / "scripts" / "ensure_server.py"
 
-# 起動の確認 1 回を待つ上限秒数（ほかの再起動を待つ上限 45 秒を含む）
+# 起動の確認 1 回を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 60
 
 # 旧バージョンの常駐サーバーの代わりが返却する状態
@@ -43,6 +44,9 @@ RESTART_COMMAND = "mindstella server restart"
 
 # 判定に合格したときの行の一部
 CHECK_PASSED = "常駐サーバーはインストールしたプラグインと同じコード"
+
+# 待ち受けた後の再確認を続けない再起動の引数
+RESTART_ONCE = ("--restart", "--unit-watch", "0")
 
 # 判定する commit の代わりに、commit でない名前のプラグインのフォルダ
 NOT_COMMIT_NAME = "0.12.1"
@@ -273,7 +277,7 @@ def test_normal_when_restarted(
     assert first.returncode == 0, first.stderr
     assert str(old_plugin) in _exec_start(home)
     # 実行
-    completed = run_ensure(ready_venv, hook=False, args=("--restart",))
+    completed = run_ensure(ready_venv, hook=False, args=RESTART_ONCE)
     # 検証
     assert completed.returncode == 0, completed.stderr
     assert (
@@ -323,11 +327,8 @@ def test_error_when_dependency_missing(
     completed = run_ensure(bare_venv, stdin=_hook_input(tmp_path))
     # 検証
     assert completed.returncode == 0
-    assert [package in completed.stdout for package in ("PyYAML", "jsonschema", "mcp")] == [
-        True,
-        True,
-        True,
-    ]
+    packages = ("PyYAML", "jsonschema", "mcp", "sse-starlette", "Jinja2")
+    assert [package in completed.stdout for package in packages] == [True] * 5
     assert "-m pip install" in completed.stdout
     assert is_listening(resident_port) is False
 
@@ -736,7 +737,7 @@ def test_normal_when_called_during_restart(
     run_ensure: RunEnsure,
     fake_systemctl: FakeSystemctl,
 ) -> None:
-    """再起動の途中に呼ばれると、終わるまで待ち、待ち受けていれば何も書き込まずに終える（正常系）。"""
+    """再起動した常駐サーバーが待ち受けるまで待ち、何も書き込まずに終える（正常系）。"""
     # 準備
     fake_systemctl.hold_restart()
     with ThreadPoolExecutor() as pool:
@@ -744,7 +745,7 @@ def test_normal_when_called_during_restart(
             run_ensure,
             ready_venv,
             hook=False,
-            args=("--restart",),
+            args=("--restart", "--unit-watch", "5"),
             extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST},
         )
         wait_until(lambda: _count(fake_systemctl, "restart") == 1)
@@ -753,8 +754,11 @@ def test_normal_when_called_during_restart(
         with pytest.raises(TimeoutError):
             hooked.result(timeout=STILL_WAITING_SEC)
         fake_systemctl.release_restart()
-        restarted, completed = restarting.result(), hooked.result()
+        completed = hooked.result()
+        restart_finished = restarting.done()
+        restarted = restarting.result()
     # 検証
+    assert restart_finished is False
     assert restarted.returncode == 0, restarted.stderr
     assert (completed.returncode, completed.stdout) == (0, ""), completed.stderr
     assert (_count(fake_systemctl, "restart"), _count(fake_systemctl, "start")) == (1, 0)
@@ -836,7 +840,7 @@ def test_normal_when_restart_rebuilds_settings(
     assert first.returncode == 0, first.stderr
     assert _server_env(fake_systemctl)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
     # 実行
-    completed = run_ensure(ready_venv, hook=False, args=("--restart",))
+    completed = run_ensure(ready_venv, hook=False, args=RESTART_ONCE)
     # 検証
     assert completed.returncode == 0, completed.stderr
     assert ALLOWED_HOSTS_ENV not in _unit_env(home)
@@ -857,7 +861,7 @@ def test_normal_when_plugin_dir_given(
     recorded = f"[X-MindStella]\nPluginDir={previous}\n"
     # 実行・検証（フォルダを指定した再起動）
     given = run_ensure(
-        ready_venv, hook=False, args=("--restart", "--plugin-dir", str(previous))
+        ready_venv, hook=False, args=(*RESTART_ONCE, "--plugin-dir", str(previous))
     )
     assert given.returncode == 0, given.stderr
     assert _plugin_root(resident_port) == str(previous)
@@ -874,7 +878,7 @@ def test_normal_when_plugin_dir_given(
     assert _plugin_root(resident_port) == str(previous)
     assert recorded in _unit(home).read_text(encoding="utf-8")
     # 実行・検証（指定しない再起動）
-    released = run_ensure(ready_venv, hook=False, args=("--restart",))
+    released = run_ensure(ready_venv, hook=False, args=RESTART_ONCE)
     assert released.returncode == 0, released.stderr
     assert _plugin_root(resident_port) == str(PLUGIN_DIR)
     assert "PluginDir" not in _unit(home).read_text(encoding="utf-8")
@@ -957,3 +961,196 @@ def test_error_when_unit_unreadable(
     assert str(_unit(home)) in completed.stdout
     assert _unit(home).read_bytes() == BROKEN_UNIT
     assert _count(fake_systemctl, "start") == 0
+
+
+# 書き換えられたユニットを修復したことの行の一部
+REPAIRED_WITH_RESTART = "書き換えられたユニットを書き直して、1 回起動し直しました"
+REPAIRED_WITHOUT_RESTART = "書き換えられたユニットを書き直しました"
+
+# 再起動した常駐サーバーが待ち受けてから、ユニットを書き換えるまで待つ秒数（1 回目の確認が終わる長さ）
+OVERWRITE_DELAY_SEC = 1
+
+
+def _old_hook_unit(home: Path, venv: Path, plugin: Path, port: int) -> str:
+    """更新前の起動フックが書き込む、venv の Python で plugin のコードを起動するユニットの内容（許可するホスト名を持たない）。"""
+    log_dir = home / ".mindmap"
+    return "\n".join(
+        [
+            "[Service]",
+            "Type=exec",
+            f"ExecStart={venv}/bin/python {plugin}/skills/mindmap/scripts/server.py",
+            f"Environment={PORT_ENV}={port}",
+            f"Environment=MINDSTELLA_LOG_FILE={log_dir / 'server.log'}",
+            f"StandardOutput=truncate:{log_dir / 'server-start.log'}",
+            "",
+        ]
+    )
+
+
+def test_normal_when_unit_overwritten_while_stopped(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """書き換えられたユニットを書き直して再起動し、指定したコードと環境変数で動かす（正常系）。"""
+    # 準備
+    first = run_ensure(ready_venv, hook=False)
+    assert first.returncode == 0, first.stderr
+    previous = copy_plugin(tmp_path / "previous-plugin")
+    fake_systemctl.overwrite_unit(_old_hook_unit(home, ready_venv, previous, resident_port))
+    # 実行
+    completed = run_ensure(
+        ready_venv, hook=False, args=RESTART_ONCE, extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST}
+    )
+    # 検証
+    assert completed.returncode == 0, completed.stderr
+    assert REPAIRED_WITH_RESTART in completed.stderr
+    assert _plugin_root(resident_port) == str(PLUGIN_DIR)
+    assert _server_env(fake_systemctl)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    assert _exec_start(home) == f"{ready_venv}/bin/python {PLUGIN_DIR}/skills/mindmap/scripts/server.py"
+    assert _unit_env(home)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    assert _changes(fake_systemctl)[-4:] == [
+        ["restart", "mindstella.service"],
+        ["daemon-reload"],
+        ["reset-failed", "mindstella.service"],
+        ["restart", "mindstella.service"],
+    ]
+
+
+def test_normal_when_unit_overwritten_after_ready(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """再確認を続けている間の書き換えは、再起動せずにユニットのみを書き直す（正常系）。"""
+    # 準備
+    previous = copy_plugin(tmp_path / "previous-plugin")
+    with ThreadPoolExecutor() as pool:
+        restarting = pool.submit(
+            run_ensure, ready_venv, hook=False, args=("--restart", "--unit-watch", "3")
+        )
+        wait_until(lambda: read_server_status(resident_port) is not None)
+        pids = _server_pids(resident_port)
+        time.sleep(OVERWRITE_DELAY_SEC)
+        before = _unit(home).read_text(encoding="utf-8")
+        # 実行
+        _unit(home).write_text(
+            _old_hook_unit(home, ready_venv, previous, resident_port), encoding="utf-8"
+        )
+        completed = restarting.result()
+    # 検証
+    assert completed.returncode == 0, completed.stderr
+    assert REPAIRED_WITHOUT_RESTART in completed.stderr
+    assert _unit(home).read_text(encoding="utf-8") == before
+    assert _count(fake_systemctl, "restart") == 1
+    assert fake_systemctl.calls()[-1] == ["daemon-reload"]
+    assert _server_pids(resident_port) == pids
+
+
+def test_normal_when_unit_overwritten_during_start(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """起動フックによる起動でも、書き換えられたユニットを書き直して再起動する（正常系）。"""
+    # 準備
+    previous = copy_plugin(tmp_path / "previous-plugin")
+    fake_systemctl.overwrite_unit(_old_hook_unit(home, ready_venv, previous, resident_port))
+    # 実行
+    completed = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
+    # 検証
+    assert completed.returncode == 0
+    assert REPAIRED_WITH_RESTART in completed.stdout
+    assert "/mcp で mindstella につなぎ直してください" in completed.stdout
+    assert _plugin_root(resident_port) == str(PLUGIN_DIR)
+    assert _exec_start(home) == f"{ready_venv}/bin/python {PLUGIN_DIR}/skills/mindmap/scripts/server.py"
+
+
+def test_error_when_unit_keeps_overwritten(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """修復の上限に届いたら、成功と示さずに終わる（異常系）。"""
+    # 準備
+    previous = copy_plugin(tmp_path / "previous-plugin")
+    text = _old_hook_unit(home, ready_venv, previous, resident_port)
+    fake_systemctl.overwrite_unit(text, times=10)
+    # 実行
+    completed = run_ensure(ready_venv, hook=False, args=RESTART_ONCE)
+    # 検証
+    assert completed.returncode == 1
+    assert str(_unit(home)) in completed.stderr
+    assert RESTART_COMMAND in completed.stderr
+    assert "常駐サーバーを起動し直しました" not in completed.stderr
+    assert _count(fake_systemctl, "restart") == 3
+
+
+def test_error_when_checked_unit_mismatched(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    serve_fake_status: ServeFakeStatus,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """`--check` は、動いているコードが同じでも、ユニットが別のプラグインを指していれば終了コード 1 で終わる（異常系）。"""
+    # 準備
+    script = _plugin_named(tmp_path, "running-plugin")
+    serve_fake_status(resident_port, 200, _running_status("running-plugin"))
+    _unit(home).parent.mkdir(parents=True)
+    other = _old_hook_unit(home, ready_venv, Path("/plugins/unit-plugin"), resident_port)
+    same = _old_hook_unit(home, ready_venv, Path("/plugins/running-plugin"), resident_port)
+    # 実行
+    _unit(home).write_text(other, encoding="utf-8")
+    mismatched = run_ensure(ready_venv, hook=False, args=("--check",), script=script)
+    after_mismatched = _unit(home).read_text(encoding="utf-8")
+    _unit(home).write_text(same, encoding="utf-8")
+    matched = run_ensure(ready_venv, hook=False, args=("--check",), script=script)
+    # 検証
+    assert mismatched.returncode == 1
+    assert "動いている running-plugin / ユニット unit-plugin" in mismatched.stdout
+    assert RESTART_COMMAND in mismatched.stdout
+    assert after_mismatched == other
+    assert fake_systemctl.calls() == []
+    assert matched.returncode == 0, matched.stdout
+
+
+@pytest.mark.parametrize(
+    "code", [pytest.param(0, id="restart_succeeds"), pytest.param(1, id="restart_fails")]
+)
+def test_normal_when_overwritten_unit_fails_to_start(
+    home: Path,
+    ready_venv: Path,
+    make_venv: MakeVenv,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+    code: int,
+) -> None:
+    """待ち受けなかった場合もユニットを確認し、書き直して再起動する（正常系）。"""
+    # 準備
+    broken_venv = make_venv("broken-venv", with_libraries=False)
+    text = _old_hook_unit(home, broken_venv, PLUGIN_DIR, resident_port)
+    fake_systemctl.overwrite_unit(text, code=code)
+    # 実行
+    completed = run_ensure(ready_venv, hook=False, args=RESTART_ONCE)
+    # 検証
+    assert completed.returncode == 0, completed.stderr
+    assert REPAIRED_WITH_RESTART in completed.stderr
+    assert _plugin_root(resident_port) == str(PLUGIN_DIR)
+    assert _exec_start(home).startswith(f"{ready_venv}/bin/python ")
+    assert _count(fake_systemctl, "restart") == 2
