@@ -133,10 +133,10 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
     }, "textarea[name=body]");
   };
   const attach = useRef(attachLoc);
-  // 選んだ文字列を全体の検索のモーダルの検索の言葉にして開く
+  // 選んだ文字列の改行と連続する空白を空白 1 つにし、全体の検索のモーダルの検索の言葉にして開く
   const searchQuote = (quote: string): void => {
     setEntry(null);
-    setSearch({ search: "1", q: quote });
+    setSearch({ search: "1", q: quote.replace(/\s+/g, " ").trim() });
   };
   const search = useRef(searchQuote);
   useEffect(() => {

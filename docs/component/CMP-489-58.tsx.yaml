@@ -61,7 +61,7 @@ events:
   - name: 検索
     when: 検索のボタンを押したときと、フォーカスして Enter・Space を押したとき
     value: '`onSearch()`'
-    description: 使う側がこのイベントを受けるときだけ、コメントのボタンの右に 4px 空けて虫眼鏡のアイコンだけの丸いボタンを並べる。押すと使う側が起点を閉じ、選んだ文字列を検索の言葉に入れて全体の検索のモーダルを開く（URL の `search`・`q` も選んだ文字列にする）
+    description: 使う側がこのイベントを受けるときだけ、コメントのボタンの右に 4px 空けて虫眼鏡のアイコンだけの丸いボタンを並べる。押すと使う側が起点を閉じ、選んだ文字列を検索の言葉に入れて全体の検索のモーダルを開く（URL の `search`・`q` も変える。検索の言葉の決め方は『プレビューを開く』の制約「選んだ箇所の対応づけ」）
 accessibility:
   keyboard: Tab で開いている詳細の本文の次に届き、Enter / Space で入力欄を開く。Esc で閉じる
   rules:
@@ -75,4 +75,4 @@ test_file: tests/integration/storybook_react/test_selection_comment_stories.py
 refs: []
 visibility: internal
 notes:
-  Markdown の本文の検索のボタン: 差分の表示をしていない Markdown の本文と項目の値の検索のボタンは、mdmark の `<mdmark-comments>` に選んだ箇所のボタンの横へ利用側のボタンを追加する指定（[shuhei1101/mdmark#888](https://github.com/shuhei1101/mdmark/issues/888)）で出す。指定が入るまではこの部品を出さず、付け替えは [#796](https://github.com/shuhei1101/mindstella/issues/796) で扱う
+  Markdown の本文の検索のボタン: 差分の表示をしていない Markdown の本文と項目の値の検索のボタンは、mdmark の `<mdmark-comments>` の `selectionActions` で出し、この部品を出さない

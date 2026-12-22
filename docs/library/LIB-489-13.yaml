@@ -188,6 +188,47 @@ catalogs:
           - name: '-'
             type: string
             description: 無害化した HTML。`features.sections` が真の場合、最上位の h1〜h4 の後ろに中身の `div.mdmark-section-body` を配置し、`section` マーカーの指定を `data-section`（`open`・`closed`。指定なしは `open`）に持つ。取り込み先の見出しも含む。見出しの `id` は同じ本文の `mount` と同じ
+      - name: mdmark-comments
+        kind: コンポーネント
+        purpose: 中に描いた本文で文字を選んだ箇所に、コメントのボタンと利用側のボタンを出すカスタム要素
+        description: 文字を選ぶとコメントのボタンを出し、`externalForm` が真なら押したときに入力欄を開かず `mdmark-comment-quote` を送信する。`selectionActions` のボタンはコメントのボタンの右に 4px 空けて並び、押すと `mdmark-selection-action` を 1 回送信してボタンを隠す（選択は解除しない）。`detail` の `quote` は前後の空白を除いた文字列で、途中の改行を残す
+        params:
+          - name: comments
+            type: MdmarkComment[]
+            required: false
+            description: マーカーと吹き出しを描くコメント
+          - name: externalForm
+            type: boolean
+            required: false
+            default: 'false'
+            description: コメントの入力欄を利用側が持つか
+          - name: matchIgnore
+            type: string
+            required: false
+            description: 箇所を探す前に、本文とコメントの箇所の両方から除外する文字
+          - name: selectionActions
+            type: 'Array<{id: string, label: string, icon: string}>'
+            required: false
+            default: なし（コメントのボタンのみを出す）
+            description: コメントのボタンの直後に並べる、アイコンのみのボタン。`label` は読み上げの名前と `title`、`icon` はアイコンの名前
+            constraints: '`id`・`label`・`icon` は空でない文字列で、`id` は重ならない'
+            notes: shuhei1101/mdmark#888。v0.16.0 で入った
+        returns:
+          - name: mdmark-comment-quote
+            type: 'CustomEvent<{quote: string, prefix: string, suffix: string}>'
+            description: コメントのボタンを押した箇所
+          - name: mdmark-selection-action
+            type: 'CustomEvent<{id: string, quote: string, prefix: string, suffix: string}>'
+            description: 押した利用側のボタンの `id` と、選んだ箇所
+        params_example: |-
+          ```ts
+          const comments = document.createElement("mdmark-comments");
+          comments.externalForm = true;
+          comments.selectionActions = [{ id: "search", label: "選んだ文字列で検索", icon: "search" }];
+          comments.addEventListener("mdmark-selection-action", (event) => {
+            console.log(event.detail.id, event.detail.quote);
+          });
+          ```
 lead: Markdown を共通のスタイルで HTML に描き、描いた HTML を無害化する JavaScript のライブラリ（ES モジュール）と CSS。
 purl: pkg:npm/@shuhei_nishikawa/mdmark
 dependency_scope: 必須
@@ -234,4 +275,6 @@ limitations:
     content: ピン止めした列（`td.is-pinned-col.is-pinned-edge`）は表のスクロールの区画（`div.mdmark-table-scroll`）の左端に 1px の隙間で寄り、Impeccable の `edge-flush-cards` に該当する。mdmark のピン止めの配置そのもので、mindstella はこの検出を mdmark 由来として残す
   - item: セクションのマーカー
     content: '`features.sections` が偽の場合、`section` マーカーは描いた HTML に残らない。取り込み先のブロックは全て取り込みのマーカーの行の `data-source-line` を持つため、行番号から取り込み先の見出しのマーカーを判定できない'
+  - item: ボードの高さ
+    content: '`<mdmark-view>` の高さを制限しても、中の `.mdmark`・`.mdmark-view`・`.mdmark-view-board` が中身の高さまで伸び、ボードを要素の高さに収める指定が無い（2026-12-22 に develop `ce1ffcf` で確認）。mindstella は、中の class 名に依存する CSS で高さを引き継がせる。指定は shuhei1101/mdmark#993 で追加し、入ったら CSS を指定へ付け替える'
 visibility: internal

@@ -265,6 +265,30 @@ states:
         value: D-2
       - name: pinTo
         value: id
+  - name: ScrolledRows
+    description: タグの列と星の列を持つ表を縦にスクロールした。見出し行が上端に留まり、後ろへ隠れた行のタグと星は見出し行の上に出ない。見出し行の下に出ているタグと星は押せる
+    args:
+      - name: columns
+        value: 星の列（`favoriteColumn`）・検討事項の列・タグの列
+      - name: rows
+        value: 表の高さに収まらない件数の、タグを持つ行
+      - name: onSelectTag
+        value: 受け取りの関数（タグをボタンにする）
+    notes:
+      見せ方: 高さを決めた枠に入れ、`play` で表のスクロール領域を行の途中まで縦にスクロールする
+  - name: ScrolledColumns
+    description: タイトルの列まで固定した表を横にスクロールした。固定した列の後ろへ隠れたタグは、固定した列の上に出ない。固定した列の中の星は押せる
+    args:
+      - name: columns
+        value: ScrolledRows と同じ
+      - name: pinTo
+        value: title
+      - name: rows
+        value: ScrolledRows と同じ
+      - name: onSelectTag
+        value: ScrolledRows と同じ
+    notes:
+      見せ方: 表の幅より狭い枠に入れ、`play` で表のスクロール領域を、タグが固定した列に重なる位置まで横にスクロールする
 accessibility:
   rules:
     - 並べ替え中の列の見出しに `aria-sort`（ascending・descending）を付け、ほかは `none`
@@ -282,6 +306,7 @@ refs:
     when: 『プレビューを開く』の仕様を確かめるとき
 notes:
   組み方: TanStack Table の `useReactTable` に列と行を渡し、Mantine の `Table`（`Table.Thead`・`Table.Tr`・`Table.Th`・`Table.Td`）に、並べ替え・絞り込み・列の表示・列のピン留めの状態を適用して組む。並べ替えと絞り込みの状態は使う側が URL の search params から渡し、表は受け取った状態で行を並べて絞る（インターフェース定義『プレビューを開く』の `sort`・`f.{列}`）
+  重なり順: 手前から、見出し行の固定した列・見出し行・固定した列のセル・固定しないセルの順に重ねる。セルの中身（タグ・お気に入りの星）が持つ重なり順はそのセルの中のみで適用し、ほかのセルと見出し行の重なりに影響させない
 uses:
   - component: CMP-649-2#
     how: 表の上の絞り込みの条件のチップ

@@ -12,6 +12,9 @@ import classes from "./table.stories.module.css";
 /** 確信度の並び（並べ替え・絞り込みの値の順） */
 const CONFIDENCE_ORDER = ["高", "中", "低"];
 
+/** 縦にスクロールした表の位置（px）。行の途中で見出し行に重ねる */
+const SCROLLED_ROWS_TOP = 44;
+
 /** 表の列の定義 */
 const columns: TableColumn[] = [
   { key: "id", label: "ID" },
@@ -182,3 +185,39 @@ export const Selected: Story = { args: { selectedId: rows[1]?.id } };
 
 /** 留めた列のセルも、開いている項目の行は選択中の面にする */
 export const SelectedPinned: Story = { args: { selectedId: rows[1]?.id, pinTo: "id" } };
+
+/** 星の列・検討事項の列・タグの列 */
+const scrolledColumns: TableColumn[] = [favoriteColumn(new Set(["D-2"]), () => undefined), ...taggedColumns];
+
+/** 表の高さに収まらない件数の、タグを持つ行 */
+const manyTaggedRows: Row[] = Array.from({ length: 20 }, (_, position) => ({
+  id: `D-${String(position + 1)}`,
+  title: `検討事項 ${String(position + 1)}`,
+  conf: "高",
+  status: "未決定",
+  tags: ["画面", "保存"],
+}));
+
+/** 表のスクロール領域を動かす */
+const scrollTable = (canvasElement: HTMLElement, position: ScrollToOptions): void => {
+  within(canvasElement).getByRole("table").parentElement?.scrollTo(position);
+};
+
+/** 縦にスクロールした表。見出し行が上端に留まり、後ろへ隠れた行のタグと星は見出し行の上に出ない */
+export const ScrolledRows: Story = {
+  args: { columns: scrolledColumns, rows: manyTaggedRows, onSelectTag: fn() },
+  decorators: [(StoryView) => <div className={classes.short}><StoryView /></div>],
+  play: ({ canvasElement }) => {
+    scrollTable(canvasElement, { top: SCROLLED_ROWS_TOP });
+  },
+};
+
+/** タイトルの列まで固定して横にスクロールした表。固定した列の後ろへ隠れたタグは、固定した列の上に出ない */
+export const ScrolledColumns: Story = {
+  args: { columns: scrolledColumns, rows: manyTaggedRows, pinTo: "title", onSelectTag: fn() },
+  decorators: [(StoryView) => <div className={classes.narrow}><StoryView /></div>],
+  play: ({ canvasElement }) => {
+    const table = within(canvasElement).getByRole("table");
+    scrollTable(canvasElement, { left: table.scrollWidth });
+  },
+};

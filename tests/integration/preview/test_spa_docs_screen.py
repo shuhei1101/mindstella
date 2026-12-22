@@ -6,7 +6,7 @@ import re
 
 import pytest
 from external_source_fixtures import EXT_HTML_NAME, EXT_HTML_PATH, external_item
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_favorites_helpers import (
     assert_card_star_toggles,
@@ -16,6 +16,17 @@ from preview_favorites_helpers import (
     seed_prefs,
 )
 from preview_fixture_types import WritePreview, WriteReviewPreview
+from preview_list_scroll_helpers import (
+    BOARD_AREA,
+    BOARD_SIZE,
+    CARDS_AREA,
+    MANY_ITEMS,
+    STACKED_SIZE,
+    TABLE_AREA,
+    assert_not_scrollable_sideways,
+    assert_scrolls_sideways,
+    assert_scrolls_to_last,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeEdit, MakeItem
@@ -142,6 +153,56 @@ def test_region_visible(page: Page, write_preview: WritePreview, make_item: Make
     open_spa(page, write_preview(make_item("A-1")), "?tab=docs")
     # 検証
     expect(page.get_by_role("main").get_by_role("heading", level=1)).to_have_text("資料")
+
+
+@pytest.mark.parametrize(
+    ("view", "size", "area", "last"),
+    [
+        pytest.param("cards", BOARD_SIZE, CARDS_AREA, "[data-card='A-41']", id="cards"),
+        pytest.param("cards", STACKED_SIZE, CARDS_AREA, "[data-card='A-41']", id="cards_narrow"),
+        pytest.param("board", BOARD_SIZE, BOARD_AREA, "[data-card='A-40']", id="board"),
+        pytest.param("board", STACKED_SIZE, BOARD_AREA, "[data-card='A-41']", id="board_stacked"),
+        pytest.param("table", BOARD_SIZE, TABLE_AREA, "tr[data-id='A-41'] td:first-child", id="table"),
+        pytest.param("table", STACKED_SIZE, TABLE_AREA, "tr[data-id='A-41'] td:first-child", id="table_narrow"),
+    ],
+)
+def test_region_action(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, size: ViewportSize, area: str, last: str
+) -> None:
+    """カード・表・ボードの上でホイールを回すと、その中だけが縦に動いて最後まで届き、下端が画面の中にある（正常系）。"""
+    # 準備
+    items = [make_item(f"A-{number}", status="下書き") for number in range(1, MANY_ITEMS + 1)]
+    url = write_preview(*items, make_item("A-41", status="完成"))
+    page.set_viewport_size(size)
+    open_spa(page, url, f"?tab=docs&view={view}&sort=id")
+    # 実行・検証
+    assert_scrolls_to_last(page, area, last)
+
+
+@pytest.mark.parametrize(
+    ("view", "size", "area"),
+    [pytest.param("board", BOARD_SIZE, BOARD_AREA, id="board"), pytest.param("table", STACKED_SIZE, TABLE_AREA, id="table")],
+)
+def test_region_action_sideways(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, size: ViewportSize, area: str
+) -> None:
+    """幅に収まらない表・ボードの上で横にホイールを回すと、その中だけが横に動く（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1", title="幅に収まらない列の並びを持つ一覧", status="下書き", tags=[{"name": "画面"}]))
+    page.set_viewport_size(size)
+    open_spa(page, url, f"?tab=docs&view={view}")
+    # 実行・検証
+    assert_scrolls_sideways(page, area)
+
+
+def test_board_stacked(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """要素の幅が 720px 以下のボードは、列を縦に 1 列に並べて横にスクロールしない（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size(STACKED_SIZE)
+    open_spa(page, write_preview(make_item("A-1", status="下書き")), "?tab=docs&view=board")
+    # 検証
+    expect(page.locator(BOARD_AREA)).to_have_class(re.compile(r"\bis-stacked\b"))
+    assert_not_scrollable_sideways(page, BOARD_AREA)
 
 
 @pytest.mark.parametrize("view", ["cards", "board"])
