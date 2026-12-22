@@ -40,7 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:19:25.896288+00:00'
   - process: モック作成
-    status: todo
+    status: done
+    note: ストーリー App/PreviewShell/ThreadPanel・Shared/ReviewBodyFold
+    updated_by: planner
+    updated_at: '2026-12-22T13:16:47.762982+00:00'
   - process: データ設計
     status: todo
   - process: インターフェース定義設計
