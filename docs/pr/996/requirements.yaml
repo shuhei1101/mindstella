@@ -46,3 +46,19 @@ scope_out:
   - item: docs/pr/ と docs/mock/ に残る同じ型の記述の修正
     reason: 過去の作業 PR の記録と、確定済みのモックのため対応しない
     plan: none
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: none
+    detail: 本文のスクロールの文言のみを修正し、操作と期待結果は変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: none
+    detail: 表のスクロールの文言のみを修正し、操作と期待結果は変えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: none
+    detail: 表の横スクロールの文言のみを修正し、操作と期待結果は変えない
+    depends_on: []
