@@ -73,6 +73,12 @@ scope_out:
   - item: ルール索引のエントリのページで、** を 2 つ含む glob が太字として表示される不具合
     reason: dev-docs の Markdown への変換の不具合で、このリポジトリの設定では解消できない。shuhei1101/dev-docs#478 で起票した
     plan: none
+  - item: 詳細の全画面・変更履歴・既定の保存の確認を閉じた後に、開いた元のボタンへフォーカスを戻す修正
+    reason: 画面設計 SCR-489-30・SCR-489-18 の return_focus と一致しない不具合だが、分岐点でも同じ動作で、今回の要望はフォーカスの動作を変えない共通化のため含まれない
+    plan: '#953'
+  - item: レビュー中の書き込みで、タイトルが長いと「修正」「削除」のボタンがつぶれる不具合の修正
+    reason: 規約 ui-operation-accessibility（押す部品は 24 x 24 CSS px 以上）に合わないが、分岐点でも同じ表示で、今回の要望に含まれない
+    plan: '#955'
 docs:
   - page: project-index.yaml
     new: false

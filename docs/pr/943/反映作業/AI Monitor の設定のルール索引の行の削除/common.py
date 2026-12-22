@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import shutil
 import sys
 import tempfile
@@ -23,10 +24,13 @@ KEPT = "/home/shuhei2441/repo/mindstella/.claude/worktrees/develop/rules.yaml"
 REMOVED = "/home/shuhei2441/repo/mindstella/.claude/worktrees/develop/docs/rules.yaml"
 KEPT_LINE = f"    - {KEPT}\n"
 REMOVED_LINE = f"    - {REMOVED}\n"
-# 要求 1 回の上限（秒）。外側のコマンドの待ちの上限 300 秒から余裕 50% を除いた 200 秒を、試行の回数 3 で割る
-TIMEOUT_SEC = 60
+# 実行の全体の期限。要求 1 回の上限は、この期限までの残り時間にする（ハングの検知だけに使用する）
+# 外側のコマンドの待ちの上限 300 秒から余裕 50% を除いた 300 ÷ 1.5 = 200 秒（規約『資源値の決め方』の入れ子の待ち）
+DEADLINE_SEC = 200
+STARTED = time.monotonic()
+# 一時的なエラーの試行の回数と、指数バックオフの 1 回目の間隔の上限（1 秒・2 秒。0 からのジッター）
 ATTEMPTS = 3
-RETRY_INTERVAL_SEC = 2
+BACKOFF_BASE_SEC = 1
 HTTP_SERVER_ERROR = 500
 
 
@@ -54,17 +58,32 @@ def rule_indexes(text: str) -> list[str]:
     raise RuntimeError(message)
 
 
+def _remaining() -> float:
+    """実行の全体の期限までの残り時間（秒）を返却する。期限を過ぎていれば `RuntimeError`。"""
+    remaining = DEADLINE_SEC - (time.monotonic() - STARTED)
+    if remaining <= 0:
+        message = f"実行の全体の期限 {DEADLINE_SEC} 秒を過ぎました"
+        raise RuntimeError(message)
+    return remaining
+
+
+def _wait(attempt: int) -> None:
+    """次の試行の前に、指数バックオフ + ジッターで待つ（最後の試行の後は待たない）。"""
+    if attempt < ATTEMPTS - 1:
+        # ジッターは暗号の用途ではない
+        backoff = random.uniform(0, BACKOFF_BASE_SEC * (1 << attempt))
+        time.sleep(min(backoff, _remaining()))
+
+
 def request(method: str, path: str) -> object:
     """稼働中のモニターの API を呼び、JSON を返却する。一時的なエラーは上限つきで再試行する。"""
     last = ""
     for attempt in range(ATTEMPTS):
-        if attempt > 0:
-            time.sleep(RETRY_INTERVAL_SEC)
         try:
             port = PORT_FILE.read_text(encoding="utf-8").strip()
             url = f"http://127.0.0.1:{port}{path}"
             with urllib.request.urlopen(
-                urllib.request.Request(url, method=method), timeout=TIMEOUT_SEC
+                urllib.request.Request(url, method=method), timeout=_remaining()
             ) as response:
                 return cast("object", json.loads(response.read() or b"null"))
         except urllib.error.HTTPError as error:
@@ -74,6 +93,7 @@ def request(method: str, path: str) -> object:
                 break
         except (OSError, json.JSONDecodeError) as error:
             last = f"{method} {path}: {error!r}"
+        _wait(attempt)
     raise RuntimeError(last)
 
 
