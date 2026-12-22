@@ -13,6 +13,7 @@ import {
 } from "@/shared/adapters/reload-log";
 import { workspaceKey } from "@/shared/core/workspace-path";
 import { server } from "@/testing/msw/server";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 /** 配っているワークスペースのパス */
 const WORKSPACE_PATH = "/w/mindstella-x-1";
@@ -312,7 +313,7 @@ describe("reload-log", () => {
       // 準備
       const api = stubGatedReloadLog();
       install(IDLE);
-      await vi.waitFor(() => expect(api.gate.release).not.toBeNull());
+      await vi.waitFor(() => expect(api.gate.release).not.toBeNull(), WAIT_TIMEOUT_MS);
       // 実行
       logReload("freeze");
       api.gate.release?.(200);
@@ -329,7 +330,7 @@ describe("reload-log", () => {
       // 実行
       const first = flushReloadLog();
       const second = flushReloadLog();
-      await vi.waitFor(() => expect(api.gate.release).not.toBeNull());
+      await vi.waitFor(() => expect(api.gate.release).not.toBeNull(), WAIT_TIMEOUT_MS);
       api.gate.release?.(200);
       await first;
       // 検証

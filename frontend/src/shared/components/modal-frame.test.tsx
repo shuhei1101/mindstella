@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { ModalFrame } from "@/shared/components/modal-frame";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 describe("ModalFrame", () => {
   // 見出しをモーダルの名前にし、閉じるボタンと見出しのフォーカスを引数で分ける（正常系）
@@ -16,7 +17,7 @@ describe("ModalFrame", () => {
     // 検証
     const dialog = await screen.findByRole("dialog", { name: "変更履歴" });
     expect(within(dialog).queryAllByRole("button", { name: "変更履歴を閉じる" })).toHaveLength(closes);
-    if (focused) await vi.waitFor(() => { expect(within(dialog).getByText("変更履歴")).toHaveFocus(); });
+    if (focused) await vi.waitFor(() => { expect(within(dialog).getByText("変更履歴")).toHaveFocus(); }, WAIT_TIMEOUT_MS);
     else expect(within(dialog).getByText("変更履歴")).not.toHaveFocus();
   });
 
