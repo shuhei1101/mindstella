@@ -363,7 +363,7 @@ def test_hidden_kinds_keep_tiles(
         pytest.param(
             None,
             ["tasks", "research", "docs", "terms", "notes", "logs"],
-            ["overview", "tasks", "research", "docs", "external", "terms", "notes", "logs"],
+            ["overview", "docs", "external", "tasks", "research", "terms", "notes", "logs"],
             0,
             id="override_hides",
         ),
