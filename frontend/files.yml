@@ -3836,6 +3836,27 @@ files:
   - tool:mdmark
   - tool:vitest
   - topic:単体テスト
+- path: src/testing/wait-timeout.ts
+  name: 単体テストの待ちの上限
+  description: 単体テストで条件を満たすまで待つ時間の上限を受け持ち、待ちの上限を変更するときと、テストで vi.waitFor を使用するときに参照する。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  - topic:タイムアウト
+  related:
+  - to: MOD-963-1
+    type: implements
+- path: src/testing/wait-timeout.lint.test.ts
+  name: 待ちの上限の指定漏れの検出の lint の単体テスト
+  description: eslint.config.js の no-restricted-syntax が、待ちの上限を省いた vi.waitFor・vi.waitUntil を誤りにするかを確認する単体テストで、指定漏れの検出の規則を修正するときに参照する。
+  tags:
+  - tool:vitest
+  - tool:eslint
+  - topic:単体テスト
+  - topic:タイムアウト
+  related:
+  - to: MOD-489-170
+    type: tests
 - path: src/testing/gated-get.ts
   name: release を呼ぶまで止める MSW の handl
   description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。

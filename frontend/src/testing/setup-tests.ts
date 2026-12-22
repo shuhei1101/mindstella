@@ -1,10 +1,12 @@
 // 単体テストの共通の準備: jest-dom の matcher・MSW のサーバー・端末の保存領域の後始末
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 
 import { server } from "@/testing/msw/server";
 import { TestProviders } from "@/testing/test-providers";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 // Testing Library の render・renderHook が描く部品を、テストが指定した wrapper の外側から MantineProvider で包む
 vi.mock("@testing-library/react", async (importOriginal) => {
@@ -20,6 +22,9 @@ vi.mock("@testing-library/react", async (importOriginal) => {
     renderHook: ((callback: Parameters<typeof actual.renderHook>[0], options?: Parameters<typeof actual.renderHook>[1]) => actual.renderHook(callback, { ...options, wrapper: withProviders(options?.wrapper) })) as typeof actual.renderHook,
   };
 });
+
+// Testing Library の waitFor・findBy の待ちの上限
+configure({ asyncUtilTimeout: WAIT_TIMEOUT_MS });
 
 // jsdom は ResizeObserver を持たないため、大きさを通知しない空の実装を配置する
 class NoopResizeObserver {

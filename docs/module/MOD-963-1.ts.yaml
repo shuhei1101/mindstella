@@ -10,7 +10,6 @@ constants:
     summary: Testing Library の `waitFor`・`findBy` と、`vi.waitFor` の待ちの上限（ミリ秒）
     value: '50_000'
     reason: 端末の負荷が高い間に実測した最も長い待ち 4.7 秒の 10 倍（規約『資源値の決め方』）。テストの上限（`vitest.config.ts` の `testTimeout`）より短くする
-    status: planned
 notes:
   使用方法: '`frontend/src/testing/setup-tests.ts` で Testing Library の `asyncUtilTimeout` に指定する。`vi.waitFor` は既定の上限を設定で変更できないため、呼ぶテストで第 2 引数に指定する'
   再利用と新規作成の判定: |-
