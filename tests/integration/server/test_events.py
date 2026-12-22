@@ -147,6 +147,38 @@ def test_normal_when_duplicate_ids(
     assert ("duplicate_ids", '["D-1"]') in events
 
 
+def test_normal_when_no_duplicate_ids(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    serve_preview: Callable[[Path], str],
+    open_events: Callable[[str], EventStream],
+) -> None:
+    """重なった ID が無くても、接続ごとに空の集まりを 1 回通知する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    # 実行
+    events = open_events(serve_preview(root)).collect(QUIET_SEC)
+    # 検証
+    assert [entry for entry in events if entry[0] == "duplicate_ids"] == [("duplicate_ids", "[]")]
+
+
+def test_normal_when_already_duplicated(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    serve_preview: Callable[[Path], str],
+    open_events: Callable[[str], EventStream],
+) -> None:
+    """既に重なっている ID を、接続ごとに 1 回通知する（正常系）。"""
+    # 準備
+    url = serve_preview(make_workspace(make_item("D-1"), make_item("D-1", title="もう 1 件")))
+    # 実行（1 本目をつないだまま、2 本目をつなぐ）
+    first = open_events(url).collect(QUIET_SEC)
+    second = open_events(url).collect(QUIET_SEC)
+    # 検証
+    assert [entry for entry in first if entry[0] == "duplicate_ids"] == [("duplicate_ids", '["D-1"]')]
+    assert [entry for entry in second if entry[0] == "duplicate_ids"] == [("duplicate_ids", '["D-1"]')]
+
+
 def test_normal_when_session_changed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,

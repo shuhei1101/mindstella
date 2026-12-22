@@ -394,9 +394,9 @@ class SessionWorld:
         return {**env, **(extra or {})}
 
     def start(self, extra_env: dict[str, str] | None = None) -> McpServer:
-        """常駐サーバーを子プロセスで起動する。"""
+        """常駐サーバーを子プロセスで起動する。extra_env にポートが無ければ、空きポートで待ち受ける。"""
         env = self.server_env(extra_env)
-        env[PORT_ENV] = str(free_port())
+        env.setdefault(PORT_ENV, str(free_port()))
         server = McpServer(python=sys.executable, env=env, cwd=self.root)
         self.servers.append(server)
         self.port = server.port

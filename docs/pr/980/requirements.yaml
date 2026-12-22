@@ -1,0 +1,105 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 接続が切れた後に画面が最新の内容へ戻る流れを、再接続の時点で再取得する対象の追加が壊しうる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: MindStella のセッションの状態の変化が開いている画面に届く流れを、再取得の契機の追加が壊しうる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 重なった ID の通知が開いている画面に届く流れを、接続ごとに今の集まりを通知する変更が壊しうる。シナリオの記述は変わらない
+    depends_on: []
+docs:
+  - page: frontend/files.yml
+    new: false
+    change: 行の無いファイル 14 件の行を追加する。`mdmark-elements.ts` の行は MOD-737-1 を `implements` で指す（#935）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: 行の無いファイル 5 件の行を追加する。`local_rule.py` の行は MOD-797-1 を `implements` で指す（#935）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: tests/files.yml
+    new: false
+    change: 行の無いファイル 7 件の行を追加する（#935）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #870 の PR ドキュメント 3 件の行を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/interface/IF-813-1.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/interface/IF-813-2.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/interface/IF-813-3.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/module/MOD-775-2.tsx.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/module/MOD-775-3.ts.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/module/MOD-813-1.py.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/component/CMP-825-1.tsx.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/library/LIB-848-1.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+  - page: docs/library/LIB-916-1.yaml
+    new: false
+    change: '`visibility` を追加する（#935）'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:12:34.326058+00:00'
+scope_out:
+  - item: 生成されたファイル（*.gen.ts・*.json・配布する画面のビルドの出力）と、空の __init__.py の行の追加
+    reason: 配信元の設定（project-index.yaml）の除外の対象か、索引の同期の検査で指摘されないファイルで、行が無いことは逸脱ではない
+    plan: none
+  - item: 単語の一括置換の跡が残るコードのコメント・docstring（events-client.ts・duplicate-ids-store.ts・test_events.py など）の修正
+    reason: 要望に含まれない。規約『文章の書き方』の文体の 5 ルールから外れた、リポジトリ全体に及ぶ既存の逸脱である
+    plan: '#981'
+  - item: comment-scope.tsx の CommentScope に対応するモジュール構成の設計書の作成
+    reason: 要望に含まれない。規約『V字モデル』の設計書とテストの対応表から外れた、既存の逸脱である
+    plan: '#983'

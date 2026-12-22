@@ -290,7 +290,9 @@ def test_normal_when_duplicate_ids(
     second = stream.collect(QUIET_SEC)
     # 検証
     events = [entry for entry in [*first, *second] if entry[0] == "duplicate_ids"]
-    assert events == [("duplicate_ids", '["D-1"]')]
+    # 接続の時点の 1 回は、書き換えの前に求め終えた場合のみ空の配列で先に届く
+    notified = ("duplicate_ids", '["D-1"]')
+    assert events in ([notified], [("duplicate_ids", "[]"), notified])
     # ペインは貼り付けの文字列を折り返して見せるので、行をつないで数える
     pasted = "".join(pane.capture().splitlines()).count("[mindstella] 同じ ID の項目が 2 件あります: D-1")
     assert pasted == 1, pane.capture()
