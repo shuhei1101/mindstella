@@ -350,7 +350,7 @@ elements:
     description: 押すとそのタスクをお気に入りに登録・解除し（『プレビューを開く』の制約「お気に入り」）、カードの星を描き替える。列の中の並びは変えず、カードの詳細は開かない
     toggle_state: pressed
     confirm: none
-    tooltip: お気に入り
+    tooltip: お気に入りに登録 / お気に入りを解除
     accessible_name: お気に入り
     icon: star
     label_display: icon_only
@@ -368,7 +368,7 @@ elements:
     description: 表の一番左に見出し「お気に入り」の列を配置し（`favoriteColumn`。列の表示で外せない）、行ごとに星を出す。押すとその行のタスクをお気に入りに登録・解除し、行の詳細は開かない。見出しを押すとほかの列と同じく昇順 → 降順 → 解除で並べ替え（`sort` の `favorite`）、昇順でお気に入りが先頭になる
     toggle_state: pressed
     confirm: none
-    tooltip: お気に入り
+    tooltip: お気に入りに登録 / お気に入りを解除
     accessible_name: お気に入り
     icon: star
     label_display: icon_only
