@@ -251,7 +251,7 @@ describe("DetailHeader", () => {
       ...DATA,
       decisions: [],
       docs: [doc],
-      external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } },
+      external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, body_format: "converted", conversion_error: null } },
     } as unknown as MindmapData;
     // 実行
     await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);

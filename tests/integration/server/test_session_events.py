@@ -2,15 +2,30 @@
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 import yaml
 from json_values import as_dict, as_list
 from session_fixtures import SessionWorld, wait_until
-from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
+from workspace_fixtures import (
+    MDMARK_COMMAND_ENV,
+    NOOP_MDMARK_COMMAND,
+    RECORD_DIR,
+    TEST_CLAUDE_SESSION_ID,
+    TEST_SESSION_ID,
+    MakeEdit,
+    MakePost,
+    MakeThread,
+    McpServer,
+    WriteEdits,
+    WriteThreads,
+)
 
+from .history_helpers import add_item, commit, read_history, read_items
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
 # 状態に書き込む MindStella のセッションの ID
@@ -160,3 +175,121 @@ def test_normal_when_stopped_without_commit(
     )
     assert "published" not in threads["items"][0]["posts"][1]
     assert webhook.requests == []
+
+
+# 案 A だけを持つ、資料 A-1 の確認の検討事項
+REVIEW_DECISION: dict[str, object] = {
+    "title": "この資料で完成でよいか",
+    "status": "未決定",
+    "options": [{"key": "A", "content": "完成にする"}],
+    "related": [{"to": "A-1", "type": "see_also"}],
+}
+
+
+def _start_reviewing(
+    world: SessionWorld, webhook: FakeWebhook, *tasks: dict[str, object]
+) -> tuple[McpServer, str]:
+    """状態が `確認中` の資料 A-1 と、A-1 を指す未決定の検討事項 D-1 とタスクを commit したワークスペースを作り、常駐サーバーとワークスペースの ID を返却する。"""
+    path = world.root / "webhook.ini"
+    path.write_text(f"{webhook.url}\n", encoding="utf-8")
+    server = world.start({MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND, WEBHOOK_FILE_ENV: str(path)})
+    workspace_id = str(world.create_workspace()["id"])
+    root = world.folder()
+    add_item(server.call, root, "docs", {"title": "手引き", "doc_type": "文書", "status": "確認中", "body_markdown": "本文\n"})
+    add_item(server.call, root, "decisions", REVIEW_DECISION)
+    for task in tasks:
+        add_item(server.call, root, "tasks", task)
+    commit(server.call, root, "資料の確認を依頼する")
+    assert _open_decisions(world, workspace_id) == ["D-1"]
+    return server, workspace_id
+
+
+def _decide_during_work(server: McpServer, root: Path) -> None:
+    """D-1 の案 A を採用し、作業の途中の commit でまとめる（資料の状態は変わらない）。"""
+    adopted = server.call("adopt", workspace=str(root), id="D-1", key="A")
+    assert adopted.is_error is False, adopted.text
+    commit(server.call, root, "D-1 を決めた")
+    assert _doc_status(root) == "確認中"
+
+
+def _open_decisions(world: SessionWorld, workspace_id: str) -> object:
+    """状態のフォルダの `open_decisions.json` の `decisions` を返却する。"""
+    path = world.session_file(workspace_id).with_name("open_decisions.json")
+    return json.loads(path.read_text(encoding="utf-8"))["decisions"]
+
+
+def _doc_status(root: Path) -> object:
+    """資料 A-1 の状態を返却する。"""
+    return read_items(root, "docs.yaml")[0]["status"]
+
+
+def _respond(world: SessionWorld, end: dict[str, object]) -> tuple[int, dict[str, object]]:
+    """応答の始まりと終わりの出来事を、テストが状態に登録したセッションで続けて送信し、終わりの応答を返却する。"""
+    session = {"claude_session_id": TEST_CLAUDE_SESSION_ID}
+    _send(world, {"event": "prompt_submit", **session}, TEST_SESSION_ID)
+    return _send(world, {**end, **session}, TEST_SESSION_ID)
+
+
+def test_normal_when_docs_completed_after_stop(session_world: SessionWorld, webhook: FakeWebhook) -> None:
+    """途中の commit だけで終えた応答の後に、決まった検討事項が指す資料を完成にする（正常系）。"""
+    # 準備
+    world = session_world
+    server, workspace_id = _start_reviewing(world, webhook)
+    root = world.folder()
+    _decide_during_work(server, root)
+    # 実行
+    result = _respond(world, {"event": "stop"})
+    wait_until(lambda: _open_decisions(world, workspace_id) == [])
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert result == (200, {"recorded": True})
+    assert _doc_status(root) == "完成"
+    first = as_dict(as_list(_read_changes(world)["sets"])[0])
+    assert (first["summary"], first["by"], first["changed"]) == ("commit を呼ばずに終えた応答の書き換え", "ai", ["A-1"])
+    assert webhook.requests == []
+
+
+@pytest.mark.parametrize(
+    ("tasks", "end"),
+    [
+        pytest.param([{"title": "資料を直す", "task_type": "作業", "status": "進行中"}], {"event": "stop"}, id="open_task"),
+        pytest.param([], {"event": "stop_failure", "error": "server_error"}, id="stop_failure"),
+    ],
+)
+def test_normal_when_stopped_during_work(
+    session_world: SessionWorld, webhook: FakeWebhook, tasks: list[dict[str, object]], end: dict[str, object]
+) -> None:
+    """修正の途中でありうる応答の後は、資料の状態を変えない（正常系）。"""
+    # 準備
+    world = session_world
+    server, workspace_id = _start_reviewing(world, webhook, *tasks)
+    root = world.folder()
+    _decide_during_work(server, root)
+    # 実行
+    result = _respond(world, end)
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert result == (200, {"recorded": True})
+    assert _doc_status(root) == "確認中"
+    assert _open_decisions(world, workspace_id) == ["D-1"]
+
+
+def test_normal_when_docs_completed_after_screen_save(
+    session_world: SessionWorld, webhook: FakeWebhook, make_edit: MakeEdit, write_edits: WriteEdits
+) -> None:
+    """画面の保存では資料を変えず、次の応答を終えた後に完成にする（正常系）。"""
+    # 準備
+    world = session_world
+    _server, workspace_id = _start_reviewing(world, webhook)
+    root = world.folder()
+    write_edits(root, make_edit("E-1", op="adopt", key="A", value="A", base=read_history(root)["D-1"]["updated"]))
+    # 実行
+    saved, body = world.api("POST", f"/w/{workspace_id}/api/edits/save", {})
+    decision_after_save = read_items(root, "decisions.yaml")[0]["status"]
+    doc_after_save = _doc_status(root)
+    _respond(world, {"event": "stop"})
+    wait_until(lambda: _open_decisions(world, workspace_id) == [])
+    # 検証
+    assert saved == 200, body
+    assert (decision_after_save, doc_after_save) == ("決定済み", "確認中")
+    assert _doc_status(root) == "完成"

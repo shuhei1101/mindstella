@@ -111,8 +111,6 @@ export type ExternalDocState = {
   body: string | null;
   /** HTML の本文に原文の行のマーカーを追加したもの（`body_format` が `html` の `ok` のときだけ） */
   marked_body: string | null;
-  /** AI が直コミットで修正できない理由。修正できれば null */
-  uncommittable: string | null;
   /** 本文の形式（`ok` のときだけ） */
   body_format: "markdown" | "html" | "converted" | null;
   /** `no_body` のときの配信元の変換の失敗の理由。ほかは null */

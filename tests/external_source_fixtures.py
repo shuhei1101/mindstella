@@ -194,6 +194,16 @@ class ExternalSource:
         _git(self.develop_worktree, "push", "-q", "origin", DEVELOP)
         return self.head(DEVELOP)
 
+    def remove_doc(self) -> str:
+        """develop のワークツリーで外部の文書のファイルと管理用の YAML の行を削除してコミット・プッシュし、commit を返却する。"""
+        rows = [row for row in EXT_FILES["files"] if f"content/{row['path']}" != EXT_DOC_PATH]
+        files = self.develop_worktree / "content" / "files.yml"
+        files.write_text(yaml.safe_dump({"files": rows}, allow_unicode=True), encoding="utf-8")
+        (self.develop_worktree / EXT_DOC_PATH).unlink()
+        _git(self.develop_worktree, "commit", "-qam", "台本を削除する")
+        _git(self.develop_worktree, "push", "-q", "origin", DEVELOP)
+        return self.head(DEVELOP)
+
 
 def create_external_source(base: Path, *, converter_fails: bool = False) -> ExternalSource:
     """base の下に、develop（直コミットを許可し、ワークツリーがある）と feature（許可していない）を持つ配信元 ext を作る。
@@ -299,6 +309,24 @@ class ExternalWorld:
         finally:
             client.close()
         assert result.is_error is False, result.text
+
+    def dry_run_error(self, cwd: Path, ref: str) -> str:
+        """project-index の write_docs を、同じ本文・ref への直コミット・dry_run で呼び、断ったエラーの本文を返却する。"""
+        row = self.doc_row(ref)
+        client = McpClient(f"http://{LISTEN_HOST}:{self.pi_port}/mcp")
+        try:
+            result = client.call(
+                "write_docs",
+                source=EXT_SOURCE,
+                cwd=str(cwd),
+                dry_run=True,
+                operations=[{"op": "update", "id": row["id"], "expected_version": row["version"], "set": {"@body": EXT_BODY}}],
+                commit={"message": "台本を書き換える", "branch": ref},
+            )
+        finally:
+            client.close()
+        assert result.is_error is True, result.text
+        return result.text
 
 
 # ワールドを作る関数（常駐サーバーへ足す環境変数・project-index を起動するか）

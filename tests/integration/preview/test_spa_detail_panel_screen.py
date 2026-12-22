@@ -1094,6 +1094,53 @@ def test_option_cards_visible(page: Page, write_preview: WritePreview, make_item
     assert badges == ["採用", "不採用"]
 
 
+@pytest.mark.parametrize(
+    ("status", "adopted", "adopted_count"),
+    [
+        # `未決定` は採用した案を持てない
+        ("未決定", False, 0),
+        ("要見直し", True, 1),
+        ("保留", True, 1),
+        ("未整理", True, 1),
+        ("対象外", True, 1),
+        ("取り下げ", True, 1),
+    ],
+)
+def test_rejected_badge_hidden_when_not_decided(page: Page, write_preview: WritePreview, make_item: MakeItem, status: str, adopted: bool, adopted_count: int) -> None:
+    """`決定済み` でない検討事項では、`adopted` が偽の案に「不採用」のバッジを出さず、`adopted` が真の案があれば「採用」のバッジを出す（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", status=status, options=[{"key": "A", "content": "案 A", "adopted": adopted}, {"key": "B", "content": "案 B", "adopted": False}]))
+    # 実行
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    # 検証
+    panel = _panel(page)
+    expect(panel.locator("[data-key='options[B].content']")).to_be_visible()
+    expect(panel.get_by_text("採用", exact=True)).to_have_count(adopted_count)
+    expect(panel.get_by_text("不採用", exact=True)).to_have_count(0)
+
+
+def test_rejected_badge_visible_when_diff(page: Page, make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool) -> None:
+    """差分の表示の間は、今の状態でなく、表示しているバージョンの状態で「不採用」のバッジを出すかを決める（正常系）。"""
+    # 準備（未決定から V-1 で決定済みになり、今は要見直しの D-1）
+    rejected = [{"key": "A", "content": "分ける", "adopted": False}, {"key": "B", "content": "まとめる", "adopted": False}]
+    adopted = [{**rejected[0], "adopted": True}, rejected[1]]
+    root = make_workspace(make_item("D-1", status="未決定", options=rejected))
+    call_or_write(call_tool, "update", workspace=str(root), id="D-1", item={"status": "決定済み", "options": adopted})
+    call_or_write(call_tool, "commit", workspace=str(root), summary="決める")
+    call_or_write(call_tool, "update", workspace=str(root), id="D-1", item={"status": "要見直し"})
+    url = as_str(call_or_write(call_tool, "preview_url", workspace=str(root))["url"])
+    # 実行（今の状態で開く）
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    # 検証
+    expect(_panel(page).locator("[data-key='options[B].content']")).to_be_visible()
+    expect(_panel(page).get_by_text("不採用", exact=True)).to_have_count(0)
+    # 実行（決定済みにした V-1 の差分を開く）
+    panel = _diff(page, url, "V-1")
+    # 検証
+    expect(panel.locator("ins.df-now").filter(has_text=re.compile("^今の値: 不採用$"))).to_have_count(1)
+    expect(panel.locator("del.df-was").filter(has_text="不採用")).to_have_count(0)
+
+
 def test_recommended_reason_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """未決定の検討事項では、推奨の案の `reason` をそのカードの一番下の「推奨理由」の欄に出し、一覧の下には出さない。推奨のバッジは 1 か所だけ（正常系）。"""
     # 準備
@@ -2895,13 +2942,15 @@ def test_uncommittable_reason_visible(page: Page, write_external_preview: WriteE
     """直コミットできない外部の資料にだけ、AI が修正できない理由を出す（正常系）。"""
     # 準備
     url, _world = write_external_preview(external_item("A-1", ref=FEATURE), external_item("A-2", EXT_HTML_PATH))
-    # 実行
-    open_spa(page, url, "?tab=docs&id=A-1")
+    # 実行（可否の確認は本文の表示の後に終わる）
+    with page.expect_response("**/api/external-docs/A-1/commit-check"):
+        open_spa(page, url, "?tab=docs&id=A-1")
     note = _panel(page).get_by_role("note")
     # 検証
     expect(note).to_contain_text("AI はこの資料を修正できません。")
     expect(note).to_contain_text(FEATURE)
-    open_spa(page, url, "?tab=docs&id=A-2")
+    with page.expect_response("**/api/external-docs/A-2/commit-check"):
+        open_spa(page, url, "?tab=docs&id=A-2")
     expect(_panel(page).get_by_role("note")).to_have_count(0)
 
 

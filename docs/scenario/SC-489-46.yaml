@@ -1730,6 +1730,33 @@ scenarios:
     test: test_normal_when_title_empty
     notes:
       見出しに出す値: タイトルが空の項目の見出しに出す値はモック作成で決める
+  - name: 正常シナリオ（案の採否を検討事項の状態で見分ける）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 案 A・B の `adopted` がどちらも偽の未決定の検討事項 D-8、案 A を採用して案 B の `adopted` が偽の要見直しの検討事項 D-9、案 A を採用して案 B の `adopted` が偽の決定済みの検討事項 D-10
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 検討事項の表で D-8 を押す
+        P-->>U: D-8 の詳細パネル
+        U->>P: 検討事項の表で D-9 を押す
+        P-->>U: D-9 の詳細パネル
+        U->>P: 検討事項の表で D-10 を押す
+        P-->>U: D-10 の詳細パネル
+      ```
+    expected:
+      - D-8 の案 A・B のカードが、どちらも採用・不採用の表示を持たない
+      - D-9 の案 A のカードに「採用」が出て、案 B のカードは採用・不採用の表示を持たない
+      - D-10 の案 A のカードに「採用」が、案 B のカードに「不採用」が出る
 lead: 利用者が、詳細パネルで 1 件の項目の案・関係・本文を読み、関係する項目や本文の見出し・用語・項目の ID のリンクへ移り、全画面と図の拡大で読む単一ユースケース。
 issue: 5
 primary_actor: 利用者

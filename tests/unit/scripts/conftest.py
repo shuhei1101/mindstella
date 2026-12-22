@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 import socket
 import sys
+import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -22,6 +24,9 @@ SCRIPTS_DIR = (
     / "mindmap"
     / "scripts"
 )
+
+# 端末で動く project-index の既定のポート
+LIVE_PROJECT_INDEX_PORT = 8786
 
 # スクリプトはパッケージとして入れず、同じフォルダの名前（import store など）で読み込む
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -44,6 +49,20 @@ def isolate_config_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
 
 
 @pytest.fixture(autouse=True)
+def block_live_project_index(monkeypatch: pytest.MonkeyPatch) -> None:
+    """端末で動く project-index の既定のポートへの接続を、テストの失敗にする（全ての配信元の再読み込みなどを本物に実行させない）。"""
+    connect = socket.socket.connect
+
+    def _connect(self: socket.socket, address: tuple[str, int] | str | bytes) -> None:
+        """既定のポートへの接続だけを断り、ほかは本物の接続を呼ぶ。"""
+        if isinstance(address, tuple) and address[1] == LIVE_PROJECT_INDEX_PORT:
+            raise AssertionError(f"端末の project-index へつなごうとしました: {address}")
+        connect(self, address)
+
+    monkeypatch.setattr(socket.socket, "connect", _connect)
+
+
+@pytest.fixture(autouse=True)
 def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
     """mdmark の latest の解決で npm registry に問い合わせず、問い合わせられないときの ref（develop）にする。
 
@@ -59,6 +78,23 @@ def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(mdmark_ref, "fetch_develop_version", _unreachable, raising=False)
     monkeypatch.setattr(mdmark_ref, "_resolver", None)
+
+
+@pytest.fixture
+def restore_logging() -> Iterator[None]:
+    """ロガーの出力先・水準と捕捉されない例外のフックを、テストの後に元へ戻す。"""
+    root = logging.getLogger()
+    handlers = list(root.handlers)
+    loggers = [root, *(logging.getLogger(name) for name in ("httpx2", "httpx", "uvicorn.access"))]
+    levels = [logger.level for logger in loggers]
+    hooks = (sys.excepthook, threading.excepthook)
+    yield
+    for handler in [handler for handler in root.handlers if handler not in handlers]:
+        root.removeHandler(handler)
+        handler.close()
+    for logger, level in zip(loggers, levels, strict=True):
+        logger.setLevel(level)
+    sys.excepthook, threading.excepthook = hooks
 
 
 @pytest.fixture

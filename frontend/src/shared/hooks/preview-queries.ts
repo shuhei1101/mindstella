@@ -4,6 +4,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import {
   getGetCommentsQueryOptions,
   getGetEditsQueryOptions,
+  getGetExternalDocCommitCheckQueryOptions,
   getGetLocalRuleQueryOptions,
   getGetRecordsQueryOptions,
   getGetThreadsQueryOptions,
@@ -25,6 +26,13 @@ export const threadsQuery = () => getGetThreadsQueryOptions();
 /** ワークスペースの直下の CLAUDE.md（ローカルルール）の query。ペインを開いたときだけ取得する */
 export const localRuleQuery = () => getGetLocalRuleQueryOptions();
 
+/** 外部の資料の直コミットの可否の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
+const EXTERNAL_COMMIT_CHECK_QUERY_KEY = ["external-commit-check"] as const;
+
+/** 外部の資料を AI が直コミットで修正できるかの query。外部の資料を開いたときだけ取得する */
+export const externalCommitCheckQuery = (id: string) =>
+  getGetExternalDocCommitCheckQueryOptions(id, { query: { queryKey: [...EXTERNAL_COMMIT_CHECK_QUERY_KEY, id] } });
+
 /** 取り込み先の query の queryKey の頭（書き換えの通知でまとめて再読み込みする） */
 const INCLUDES_QUERY_KEY = ["includes"] as const;
 
@@ -38,11 +46,12 @@ export const includesQuery = ({ markdown, docPath, load }: { markdown: string; d
 /** ルートの loader で先読みする query */
 export const previewQueries = () => [recordsQuery(), commentsQuery(), editsQuery(), threadsQuery()] as const;
 
-/** 書き換えの通知と編集の後に 4 つの query とローカルルールと取り込み先を再読み込みする */
+/** 書き換えの通知と編集の後に 4 つの query とローカルルールと取り込み先と直コミットの可否を再読み込みする */
 export const invalidatePreview = async (queryClient: QueryClient): Promise<void> => {
   await Promise.all([
     ...[...previewQueries(), localRuleQuery()].map((query) => queryClient.invalidateQueries({ queryKey: query.queryKey })),
     // 本文が変わらず取り込み先のファイルだけが書き換わったときも取り直す
     queryClient.invalidateQueries({ queryKey: INCLUDES_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: EXTERNAL_COMMIT_CHECK_QUERY_KEY }),
   ]);
 };

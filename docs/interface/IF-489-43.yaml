@@ -468,9 +468,105 @@ flows:
       - '`commit` の結果が返る前に `event: changed` が届く'
       - 続けて呼んだ『記録の取得』の `external_docs` の A-1 の `body` が直コミットした後の本文
     test: test_normal_when_external_doc_committed
+  - name: 正常系（資料を完成にする）
+    summary: 手番を返す commit で、決まった検討事項が指す確認中の資料を完成にする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 状態 `確認中` の資料 A-1〜A-4 を持つワークスペース。A-1 は検討事項 D-1、A-2 は D-2 と保留の D-3、A-3 は D-4、A-4 は D-1 と D-5 が `related` で指す。D-1・D-2 は `adopt` で決定済みにし、D-5 は未決定、D-4 は前から決定済みである
+        notes: D-1 の採用は、まだまとめていない変更に入っている
+      - name: 状態のフォルダ
+        description: '`open_decisions.json` が D-1・D-2・D-3・D-5 を持ち、D-4 を持たない'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+        participant ST as 状態のフォルダ
+
+        クライアント->>IF: commit workspace summary hand_back true
+        IF-->>ST: open_decisions.json を読む
+        IF->>IF: D-1・D-2 が決まり、指す検討事項の全てが決まった A-1 を選ぶ
+        IF->>WS: A-1 を完成にし、D-1・D-2 と同じまとまりにする
+        IF->>ST: D-3・D-5 に置き換える
+        IF-->>クライアント: JSON（completed_docs: [A-1]）
+      ```
+    expected:
+      - '`completed_docs` が `[A-1]` で、`changed` に D-1・D-2・A-1 がある'
+      - 'A-1 の `status` が `完成` で、変更履歴の先頭が `by: ai` と `before.status: 確認中` を持つ'
+      - A-2（保留の D-3 が指す）・A-3（前から決まっていた D-4 だけが指す）・A-4（未決定の D-5 も指す）が `確認中` のまま
+      - '`open_decisions.json` が D-3・D-5 だけを持つ'
+    test: test_normal_when_docs_completed
+  - name: 正常系（作業の途中の commit の後に資料を完成にする）
+    summary: 作業の途中の commit では資料を変えず、手番を返す commit で完成にする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 状態 `確認中` の資料 A-1 と、A-1 を指す未決定の検討事項 D-1 を持つワークスペース
+      - name: 状態のフォルダ
+        description: '`open_decisions.json` が D-1 を持つ'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+        participant ST as 状態のフォルダ
+
+        クライアント->>IF: adopt D-1 A
+        クライアント->>IF: commit（hand_back なし）
+        IF->>WS: D-1 をまとめる
+        IF->>ST: D-1 を残す
+        IF-->>クライアント: JSON（completed_docs: []）
+        クライアント->>IF: commit hand_back true
+        IF->>WS: A-1 を完成にして、まとまりを追加する
+        IF-->>クライアント: JSON（completed_docs: [A-1]）
+      ```
+    expected:
+      - 1 回目の結果の `completed_docs` が空で、A-1 が `確認中` のまま
+      - 1 回目の後も `open_decisions.json` が D-1 を持つ
+      - 2 回目の結果の `id` が `null` でなく、`changed` が `[A-1]`、`completed_docs` が `[A-1]`
+      - 2 回目の後、A-1 の `status` が `完成`
+    test: test_normal_when_docs_completed_after_commit_during_work
+  - name: 正常系（資料の判定ができない）
+    summary: 資料の YAML がスキーマに合わなくても、まとまりの追加と公開を続ける
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: A-1 を指す検討事項 D-1 を決定済みにし、`docs.yaml` の A-1 の `status` をスキーマに無い値に直接書き換えたワークスペース。公開していない AI の書き込みを持つスレッド TH-1 がある
+      - name: 状態のフォルダ
+        description: '`open_decisions.json` が D-1 を持つ'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+        participant ST as 状態のフォルダ
+
+        クライアント->>IF: commit hand_back true
+        IF-->>WS: docs.yaml がスキーマに合わない
+        IF->>WS: D-1 をまとめ、TH-1 を公開する
+        IF-->>クライアント: JSON（completed_docs: []）
+      ```
+    expected:
+      - ツールのエラーにならず、`published` が `[TH-1]`、`completed_docs` が空
+      - '`open_decisions.json` が D-1 を持ったまま'
+      - 常駐サーバーのログに `mindstella.docs.completion_skipped` の行が 1 行ある
+    test: test_normal_when_docs_completion_skipped
 lead: まだまとめていない書き換え（最後のまとまりより後に `pending` に入った書き換え）を、日時と一言の説明を付けた 1 つのまとまりにする。プレビューの変更履歴は、このまとまりを並べる。
 idempotent: false
-side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録と `published_values` を公開する（`published`・`published_values` のキーを削除する）。項目の YAML と本文は書き換えない'
+side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録と `published_values` を公開する（`published`・`published_values` のキーを削除する）。`hand_back` が真のとき、制約「資料の自動の完成」に合う資料の状態（`docs.yaml` の `status`）を `完成` に書き換え、`history.yaml` に変更履歴を積む。ほかの項目の YAML と本文は書き換えない。状態のフォルダの `workspaces/{ID}/open_decisions.json` を書き換える'
 callers:
   - IF-565-1#
 request:
@@ -524,6 +620,10 @@ response:
     type: list[str]
     description: この呼び出しで公開した AI の書き込み・スレッド・状態の記録・要約とタグを持つスレッドの ID。公開するものが無ければ空
     example: '["TH-1"]'
+  - name: completed_docs
+    type: list[str]
+    description: この呼び出しで `完成` にした資料の ID（ID の番号の順）。`changed` にも含める。`hand_back` が偽のときと、対象の資料が無いときは空
+    example: '["A-1"]'
 exceptions:
   - name: なし（正常終了）
     condition: まとめた（まだまとめていない書き換えが無く、何も追加しなかったときも含む）
@@ -585,6 +685,15 @@ constraints:
   - item: 外部の資料の見回り
     constraint: 成功したら、結果を返却する前に、そのワークスペースの外部の資料の配信元・ブランチを『外部の資料の見回り』へ 1 回分依頼し、終わるのを待つ（『外部の資料の見回り』の制約「書き換えのまとまりの直後」）。見回りの失敗は結果に含めず、エラーにもしない。外部の資料が無ければ依頼しない
     notes: AI が外部の資料へ直コミットした後の `commit` で、見回りの間隔を待たずに画面へ反映するため
+  - item: 資料の自動の完成
+    constraint: '`hand_back` が真で「手番を返す条件」を満たしたとき、まとめる前に次のとおり判定する。(1) 『ER 図: 常駐サーバーの状態』の `open_decisions.json` にある検討事項のうち、今の状態が種類の定義の役割 `settled`（`決定済み`・`対象外`・`取り下げ`）であるものを選ぶ。(2) 選んだ検討事項のどれかが `related` で指す資料（関連の種類は問わない）のうち、状態が `確認中` で取り下げ（`withdrawn`）でなく、指す検討事項の全てが `settled` であるものを対象にする。(3) 対象の資料の `status` を `完成` にし、変更履歴を `by: ai` で 1 回分積み、`pending.changed` に加えてからまとめる'
+    notes: まとめる書き換えが無くても判定し、対象の資料があればまとまりを追加する。(1) で前回の判定の後に決まった検討事項に絞るため、この機能を入れる前から残っている資料は変えない（#938 の確認ログ）。`docs.yaml` を書き込む間にほかの書き込みと重なったときは、1 回だけ読み直して判定し直す
+  - item: 決まっていない検討事項の記録
+    constraint: '`open_decisions.json` は、判定した呼び出しでは、書き込みを終えた後に今の `settled` でない検討事項の ID で置き換える。判定しない呼び出し（`hand_back` が偽）では、今の `settled` でない検討事項の ID のうち、まだ無いものを加えるだけにする。記録から削除された検討事項の ID は除く'
+    notes: 作業の途中の `commit` の前に決まった検討事項を、次の判定まで残すため。`settled` でない状態で一度も記録されなかった検討事項（決定済みで追加したもの）は、判定のきっかけにしない
+  - item: 資料の判定ができないとき
+    constraint: '`docs.yaml`・`decisions.yaml`・`open_decisions.json` のどれか（応答を終えた後の判定では `tasks.yaml` も）がスキーマに合わないか読めないときと、`docs.yaml` を書き込む間にほかの書き込みと 2 回続けて重なったときは、資料の状態を変えず、`open_decisions.json` も書き換えずに、常駐サーバーのログへイベント名 `mindstella.docs.completion_skipped` で理由を 1 行記録し、まとまりの追加と公開は続ける'
+    notes: 資料の状態の変更のために、AI の返信の公開を止めないため
 exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
   - ER-489-1#

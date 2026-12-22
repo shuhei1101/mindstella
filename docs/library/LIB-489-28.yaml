@@ -21,6 +21,9 @@ catalogs:
       - name: Server.should_exit
         kind: 属性
         purpose: 真にすると、返している途中のレスポンスを待ってから終わり始める（`server_stop` が使う）
+      - name: uvicorn.access
+        kind: ロガー
+        purpose: 受けた要求ごとに INFO の 1 行を出す。`log_config=None` ではレベルが設定されないため、常駐サーバーが WARNING にする
 lead: Python の ASGI のサーバー。
 purl: pkg:pypi/uvicorn
 supplier: Encode

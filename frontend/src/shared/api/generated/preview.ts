@@ -33,6 +33,7 @@ import type {
   EditInput,
   EditReply,
   Edits,
+  ExternalDocCommitCheckReply,
   FavoriteInput,
   Favorites,
   LocalRuleReply,
@@ -2960,6 +2961,131 @@ export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetLocalRuleQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getExternalDocCommitCheckResponse200 = {
+  data: ExternalDocCommitCheckReply
+  status: 200
+}
+
+export type getExternalDocCommitCheckResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getExternalDocCommitCheckResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type getExternalDocCommitCheckResponseSuccess = (getExternalDocCommitCheckResponse200) & {
+  headers: Headers;
+};
+export type getExternalDocCommitCheckResponseError = (getExternalDocCommitCheckResponse404 | getExternalDocCommitCheckResponse502) & {
+  headers: Headers;
+};
+
+export type getExternalDocCommitCheckResponse = (getExternalDocCommitCheckResponseSuccess | getExternalDocCommitCheckResponseError)
+
+export const getGetExternalDocCommitCheckUrl = (id: string,) => {
+
+
+
+
+  return `/api/external-docs/${id}/commit-check`
+}
+
+/**
+ * @summary 外部の資料を AI が直コミットで修正できるかの確認
+ */
+export const getExternalDocCommitCheck = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<getExternalDocCommitCheckResponse> => {
+
+  return apiClient<getExternalDocCommitCheckResponse>(getGetExternalDocCommitCheckUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetExternalDocCommitCheckQueryKey = (id: string,) => {
+    return [
+    `/api/external-docs/${id}/commit-check`
+    ] as const;
+    }
+
+
+export const getGetExternalDocCommitCheckQueryOptions = <TData = Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError = Problem>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetExternalDocCommitCheckQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExternalDocCommitCheck>>> = ({ signal }) => getExternalDocCommitCheck(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetExternalDocCommitCheckQueryResult = NonNullable<Awaited<ReturnType<typeof getExternalDocCommitCheck>>>
+export type GetExternalDocCommitCheckQueryError = Problem
+
+
+export function useGetExternalDocCommitCheck<TData = Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError = Problem>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExternalDocCommitCheck>>,
+          TError,
+          Awaited<ReturnType<typeof getExternalDocCommitCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExternalDocCommitCheck<TData = Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError = Problem>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExternalDocCommitCheck>>,
+          TError,
+          Awaited<ReturnType<typeof getExternalDocCommitCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExternalDocCommitCheck<TData = Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError = Problem>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 外部の資料を AI が直コミットで修正できるかの確認
+ */
+
+export function useGetExternalDocCommitCheck<TData = Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError = Problem>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalDocCommitCheck>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetExternalDocCommitCheckQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

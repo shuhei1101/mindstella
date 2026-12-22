@@ -45,7 +45,17 @@ elements:
     label_display: icon_only
   - name: 案
     kind: list
-    description: 背景の後に、検討事項の案をカードの縦並びで出す。カードの左上に記号の丸いアイコン（読み上げは「案 {記号}」）、その右に内容を縦の中央を揃えて出し、その下にメリット・デメリット・備考・理由をラベルと値のベースラインを揃えて出し、値は文字列の値の描画で描く。採用した案にマーカーの色の「採用」、`adopted` が偽の案に枠線だけの「不採用」のバッジをカードの右上に出し、どちらでもない案には何も出さない。不採用のカードも文字を薄くしない。採用した案が無い間は、推奨の案の `reason` を「理由」ではなく「推奨理由」の欄としてそのカードの一番下に出し、案の一覧の下には出さない
+    component: CMP-722-1#
+    args:
+      - name: options
+        value: 表示しているバージョンの検討事項の options（差分の表示の間は比べた後のバージョン、それ以外は記録の取得.decisions[].options）
+      - name: previous
+        value: 差分の表示で案の値が変わったときは選んだ時点の options、それ以外は指定しない
+      - name: decided
+        value: 表示しているバージョンの status が、種類の定義の役割 adopted を持つか（今の検討事項の status では決めない）
+      - name: previousDecided
+        value: 選んだ時点の status が、種類の定義の役割 adopted を持つか。previous を指定するときだけ指定する
+    description: 背景の後に、検討事項の案をカードの縦並びで出す。カードの左上に記号の丸いアイコン（読み上げは「案 {記号}」）、その右に内容を縦の中央を揃えて出し、その下にメリット・デメリット・備考・理由をラベルと値のベースラインを揃えて出し、値は文字列の値の描画で描く。採用した案にマーカーの色の「採用」のバッジをカードの右上に出す。状態が `決定済み` の検討事項では、`adopted` が偽の案に枠線だけの「不採用」のバッジを同じ場所に出し、ほかの状態（未決定・要見直し・保留・未整理・対象外・取り下げ）では `adopted` が偽でも出さない。どちらでもない案には何も出さない。差分の表示では、バッジの前の値は選んだ時点の状態、今の値は表示しているバージョンの状態で決め、違うときだけ並べる。案の値が変わらず状態だけが変わったときは、今の値だけを出す。不採用のカードも文字を薄くしない。採用した案が無い間は、推奨の案の `reason` を「理由」ではなく「推奨理由」の欄としてそのカードの一番下に出し、案の一覧の下には出さない
     retained_state:
       - what: なし
         store: none
@@ -1038,10 +1048,10 @@ elements:
     args:
       - name: options
         value: 記録の取得.decisions[].options
-      - name: previous
-        value: 差分の表示の間は選んだ時点の options、それ以外は指定しない
       - name: choice
         value: レビュー中のコメントの読み取り.items[] のうち target がその検討事項で choice を持つ 1 件（key。sent は偽）、無ければ記録の取得.decisions[].user_choice（key。sent は真）
+      - name: choosableKeys
+        value: 今の検討事項の options の key（差分の表示の間も、今の検討事項で決める）
     position: 案
     description: 案のカードの右上に「選択」のトグルを出し、押すとレビュー中の案の選択として溜める。同じ検討事項にレビュー中の案の選択があれば書き換え、選んだ案のトグルをもう一度押すと削除する（『プレビューを開く』の制約「案の選択」）。溜めた後はトップバーのコメントのボタンの件数に加わる。選んだ案のカードは枠線で囲み、送信前は破線、送信した選択は実線で出し、AI が採用するまで残る。トグルは推奨・採用・不採用の札と同じ高さ（24px）。押す領域はどの幅でも縦横 24px 以上
     retained_state:
@@ -1160,13 +1170,13 @@ elements:
   - name: AI が修正できない理由
     kind: label
     position: 外部の資料のパスの下
-    description: 「AI はこの資料を修正できません。」に続けて、直コミットできない理由を出す（`role="note"`）。コメント・お気に入りはこのときも使用できる
+    description: 「AI はこの資料を修正できません。」に続けて、直コミットできない理由を出す（`role="note"`）。確認は、`external_docs.{ID}.status` が `ok` の外部の資料を開いたときと、開いている間に『書き換えの通知』の `changed` を受けて記録を取得し直したときに呼び、本文の表示を待たせない。確認し直している間は前の結果を表示し、終わったら置き換える（確認できなかったときは消す）。コメント・お気に入りはこのときも使用できる
     io: output
-    source: 記録の取得.external_docs.{ID}.uncommittable
+    source: 外部の資料の直コミットの可否の読み取り.uncommittable
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 開いた資料の `external_docs.{ID}.uncommittable` が `null` でないとき
+    visible_when: 『外部の資料の直コミットの可否の読み取り』の応答の `uncommittable` が `null` でないとき。最初の確認を終えるまでと、確認できなかったとき（404・502）は出さない。配る書き出しでは出さない
   - name: 外部の資料の本文を取得できない旨
     kind: alert
     position: AI が修正できない理由の下（本文の代わり）
@@ -1213,6 +1223,9 @@ notes:
   画面の検出: '画面の検出のうち次は、この画面の作りのため修正の対象にしない。`fixed-area-height` が指す、幅 1100px 未満で本文に重ねる高さいっぱいのパネル（中身はパネルの中でスクロールする）。`clipped-text-without-full-text` が指す、案のカードのスクリーンリーダー向けの文字（読み上げだけに出す文字）。Impeccable の `nested-cards` が指す、強調のブロックの中のバッジ。axe の `skip-link` が指す、本文の用語・項目の ID のリンク（`href="#id=..."`）と見出しの # のリンク（`href="#h=..."`）。これらは URL の hash に画面の状態を持つリンクで、axe は同じページを指すタブのリンク（`./`）を最初のリンクと数えないため、画面の外にある hash のリンクをスキップリンクとみなし、指す先の要素が無いと判定する'
 test_file: tests/integration/preview/test_spa_detail_panel_screen.py
 refs:
+  - to: IF-938-1
+    type: references
+    when: 外部の資料を AI が修正できるかの確認の仕様を確かめるとき
   - to: IF-489-70
     type: references
     when: 『プレビューを開く』の仕様を確かめるとき

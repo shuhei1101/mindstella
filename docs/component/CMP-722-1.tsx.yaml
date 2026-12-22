@@ -14,6 +14,17 @@ args:
     required: false
     default: なし（差分を出さない）
     description: 差分の表示の間の、選んだ時点の案の並び。指定すると前の値と今の値を並べ、削除した案を取り消し線で出す。指定している間も、`onChoose` を指定したときは今の案のカードに「選択」のトグルを重ねる
+  - name: decided
+    type: boolean
+    required: false
+    default: 偽（不採用を出さない）
+    description: 並べる案の検討事項が決定済みか。真のときだけ、`adopted` が偽の案に「不採用」の札を出す。`adopted` が真の案の「採用」の札は、この値によらず出す
+  - name: previousDecided
+    type: boolean
+    required: false
+    default: 偽（前の値に不採用を出さない）
+    enabled_when: '`previous` を指定したとき'
+    description: 選んだ時点の検討事項が決定済みか。差分の表示の、札の前の値を同じ条件で決める
   - name: choice
     type: object
     required: false
@@ -62,6 +73,14 @@ states:
         value: '{"key": "C"}'
   - name: Decided
     description: 決定済み（AI が案 B を採用した）。採用・不採用の札を出し、「選択」のトグルを出さない
+    args:
+      - name: decided
+        value: 'true'
+  - name: NotDecidedRejected
+    description: 未決定で、どの案の `adopted` も偽。どの案のカードにも「不採用」の札を出さず、「選択」のトグルを出す
+    args:
+      - name: decided
+        value: 'false'
   - name: Narrow
     description: 幅 390px。カードを幅に収め、「選択」のトグルの押す領域を縦横 24px 以上に保つ
     viewport: mobile
@@ -77,6 +96,13 @@ states:
     args:
       - name: choosableKeys
         value: '["A"]'
+  - name: InDiffDecided
+    description: 差分の表示の間で、未決定から決定済みに変わり、案 B を採用した。選んだ時点の案の `adopted` はどれも偽。案 A の札は前の値の値なし（キーの差分と同じ文言）と今の値「不採用」、案 B の札は前の値の値なしと今の値「採用」を並べる。「選択」のトグルを出さない
+    args:
+      - name: decided
+        value: 'true'
+      - name: previousDecided
+        value: 'false'
 accessibility:
   rules:
     - 「選択」のトグルはボタンにし、`aria-pressed` で選んでいるかを伝える。読み上げ名に案の記号を含め、選んでいないときは「案 B を選ぶ」、選んだときは「案 B を選んでいます（未送信）」「…（送信済み）」にする

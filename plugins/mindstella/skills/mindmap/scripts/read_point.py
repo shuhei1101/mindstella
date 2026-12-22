@@ -23,7 +23,7 @@ MIGRATION_REPORT_FILE = "migration.json"
 
 def load_read_seq(root: Path, *, state_root: Path | None = None) -> int | None:
     """ワークスペースの `read_point.json` の `read_seq` を返却する。ファイルが無ければ `None`。"""
-    path = _workspace_state_dir(root, state_root) / READ_POINT_FILE
+    path = workspace_state_dir(root, state_root) / READ_POINT_FILE
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -43,12 +43,12 @@ def load_read_seq(root: Path, *, state_root: Path | None = None) -> int | None:
 
 def save_read_seq(root: Path, read_seq: int, *, state_root: Path | None = None) -> None:
     """`read_point.json` を一時ファイルから置き換えて書き込む（フォルダが無ければ作る）。"""
-    _replace_json(_workspace_state_dir(root, state_root) / READ_POINT_FILE, {"read_seq": read_seq})
+    replace_json(workspace_state_dir(root, state_root) / READ_POINT_FILE, {"read_seq": read_seq})
 
 
 def load_turn_point(root: Path, *, state_root: Path | None = None) -> tuple[int, str | None]:
     """ワークスペースの `turn_point.json` の `turn_seq` と `at` を返却する。ファイルが無ければ `(0, None)`。"""
-    path = _workspace_state_dir(root, state_root) / TURN_POINT_FILE
+    path = workspace_state_dir(root, state_root) / TURN_POINT_FILE
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -77,8 +77,8 @@ def save_turn_point(
     """`turn_point.json` を一時ファイルから置き換えて書き込む（フォルダが無ければ作る）。"""
     if turn_seq < 0:
         raise ArgumentError("turn_seq", "0 以上の整数で渡してください")
-    _replace_json(
-        _workspace_state_dir(root, state_root) / TURN_POINT_FILE, {"turn_seq": turn_seq, "at": at}
+    replace_json(
+        workspace_state_dir(root, state_root) / TURN_POINT_FILE, {"turn_seq": turn_seq, "at": at}
     )
 
 
@@ -102,7 +102,7 @@ def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = No
 
 def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict[str, object] | None:
     """`migration.json` を返却する。無ければ `None`。"""
-    path = _workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE
+    path = workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -121,21 +121,21 @@ def save_migration_report(
         key: [*as_list(current.get(key, [])), *as_list(report.get(key, []))]
         for key in ("not_carried", "provisional")
     }
-    _replace_json(_workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE, merged)
+    replace_json(workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE, merged)
 
 
 def clear_migration_report(root: Path, *, state_root: Path | None = None) -> None:
     """`migration.json` を削除する（無ければ何もしない）。"""
-    (_workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE).unlink(missing_ok=True)
+    (workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE).unlink(missing_ok=True)
 
 
-def _workspace_state_dir(root: Path, state_root: Path | None) -> Path:
+def workspace_state_dir(root: Path, state_root: Path | None) -> Path:
     """ワークスペースの状態を配置するフォルダ（`workspaces/{ID}/`）を返却する。"""
     base = state_root if state_root is not None else state.state_root(os.environ)
     return state.workspace_dir(base, workspace_id_of(root))
 
 
-def _replace_json(path: Path, value: dict[str, object]) -> None:
+def replace_json(path: Path, value: dict[str, object]) -> None:
     """同じフォルダの一時ファイルに書き込んでから置き換える。書き込めなければ一時ファイルを削除して送信する。"""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
