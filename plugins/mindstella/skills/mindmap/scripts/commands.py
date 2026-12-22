@@ -388,7 +388,7 @@ def run_commit(
         try:
             save_open_decisions(root, completion.open_decisions)
         except WriteFailedError as error:
-            log_completion_skipped(root, str(error))
+            log_completion_skipped(root, error)
     # 判定しない呼び出し: 加えるだけにする（判定できなかったときは、次の判定まで残すため書き換えない）
     elif not judges:
         add_open_decisions(root)

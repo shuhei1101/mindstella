@@ -260,11 +260,11 @@ functions:
         required: true
         passing: positional
         description: ワークスペースのフォルダ
-      - name: reason
-        type: str
+      - name: error
+        type: Exception
         required: true
         passing: positional
-        description: 判定か記録ができなかった理由
+        description: 判定か記録ができなかった理由の例外。`SchemaMismatchError` は、合わない箇所の行を始めの 5 件まで理由に加える
     returns:
       type: None
       description: なし

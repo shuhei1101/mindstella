@@ -40,6 +40,9 @@ COMPLETED_STATUS = status_with("docs", "completed")
 # ほかの書き込みと重なったときに読み直す分を含む、判定する回数
 _COMPLETE_ATTEMPTS = 2
 
+# 判定できなかった理由に添える、スキーマに合わない箇所の数の上限
+_MAX_REASON_LINES = 5
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DocCompletion:
@@ -106,17 +109,18 @@ def complete_settled_docs(
 
     呼ぶ側がワークスペースの書き換えの鍵とロックを取る。判定できなければ理由を記録し、`None` を返却する。
     """
-    reason = ""
+    failure: Exception | None = None
     for _ in range(_COMPLETE_ATTEMPTS):
         try:
             return _complete_once(root, now, on_written=on_written, state_root=state_root)
         except ConcurrentWriteError as error:
             # ほかの書き込みと重なった: 読み直して判定し直す
-            reason = str(error)
+            failure = error
         except (SchemaMismatchError, WriteFailedError, OSError) as error:
-            reason = str(error)
+            failure = error
             break
-    log_completion_skipped(root, reason)
+    if failure is not None:
+        log_completion_skipped(root, failure)
     return None
 
 
@@ -134,12 +138,15 @@ def add_open_decisions(root: Path, *, state_root: Path | None = None) -> None:
         merged = {*recorded, *_open_ids(items)} & existing
         save_open_decisions(root, sorted(merged, key=id_number), state_root=state_root)
     except (SchemaMismatchError, WriteFailedError, OSError) as error:
-        log_completion_skipped(root, str(error))
+        log_completion_skipped(root, error)
 
 
-def log_completion_skipped(root: Path, reason: str) -> None:
+def log_completion_skipped(root: Path, error: Exception) -> None:
     """資料の自動の完成の判定か記録ができなかったことを、理由つきで記録する。"""
     workspace_id = workspace_id_of(root)
+    # スキーマに合わない: どこが合わないかを、始めの数か所だけ添える
+    details = error.lines[:_MAX_REASON_LINES] if isinstance(error, SchemaMismatchError) else []
+    reason = " / ".join([str(error), *details])
     # 記録のファイルの書式は extra を出力しないため、値をメッセージにも入れる。理由は改行を除いて 1 行にする
     _logger.warning(
         "mindstella.docs.completion_skipped workspace_id=%s reason=%s",

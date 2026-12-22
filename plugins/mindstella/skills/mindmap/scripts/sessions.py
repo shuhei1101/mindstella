@@ -1634,7 +1634,7 @@ def _all_tasks_closed(folder: Path) -> bool:
         # 作業の途中で応答が終わった
         return False
     except SchemaMismatchError as error:
-        log_completion_skipped(folder, str(error))
+        log_completion_skipped(folder, error)
         return False
     return True
 
