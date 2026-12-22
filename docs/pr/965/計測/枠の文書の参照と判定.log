@@ -85,3 +85,29 @@ const http = require("http");
     console.log(type.name(), b.version(), url.slice(0, 5), JSON.stringify([...new Set(out.map((o) => o.works))]), "max ms", Math.max(...out.map((o) => o.ms))); } await b.close(); }));
   srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
+
+===== 実装した処理の計測（4d4c0ddd の frame-polling.ts を組み込んだ枠。重ねる summary の位置合わせを含む）
+枠 1 / # のリンク 1000 / 重ねるリンク 0 / 要素 20000: {"p50":0,"p99":1,"max":1}
+枠 1 / # のリンク 900 / 重ねるリンク 100 / 要素 20000: {"p50":0,"p99":1,"max":3}
+枠 20 / # のリンク 1000 / 重ねるリンク 0 / 要素 20000: {"p50":0,"p99":1,"max":1}
+枠 20 / # のリンク 900 / 重ねるリンク 100 / 要素 20000: {"p50":0,"p99":1,"max":5}
+枠 20 / # のリンク 0 / 重ねるリンク 1000 / 要素 20000: {"p50":1,"p99":2,"max":3}
+枠 50 / # のリンク 900 / 重ねるリンク 100 / 要素 20000: {"p50":0,"p99":1,"max":1}
+webkit 27.2 負荷平均 8.3 15.4 19.0
+===== load.cjs
+// 参照の負荷: watchFrame を、枠の数・# のリンク・要素を変えて計測する（重ねた summary の位置の参照を含む）
+const pw=require('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964/node_modules/playwright');
+const http=require('http'),fs=require('fs');const js=fs.readFileSync('/tmp/watch965.js','utf8');
+(async()=>{const s=http.createServer((q,r)=>{if(q.url==='/w.js'){r.setHeader('content-type','text/javascript');return r.end(js)}r.setHeader('content-type','text/html; charset=utf-8');r.end('<!doctype html><body>')}).listen(0,'127.0.0.1');await new Promise(r=>s.on('listening',r));
+const b=await pw.webkit.launch();
+for(const [frames,links,overlays,elements] of [[1,1000,0,20000],[1,900,100,20000],[20,1000,0,20000],[20,900,100,20000],[20,0,1000,20000],[50,900,100,20000]]){const p=await b.newPage({viewport:{width:1280,height:800}});await p.goto(`http://127.0.0.1:${s.address().port}/`);
+const r=await p.evaluate(async([frames,links,overlays,elements])=>{const {watchFrame}=await import('/w.js');const per=n=>Math.ceil(n/frames);
+ const src='<!doctype html><body>'+Array.from({length:per(links)},(_,i)=>`<p><a data-frame-anchor="u">l${i}</a></p>`).join('')+(overlays?'<svg width="800" height="400">'+Array.from({length:per(overlays)},(_,i)=>`<a data-frame-anchor="u"><rect x="${i%40*20}" y="${(i/40|0)*10}" width="15" height="8"/></a>`).join('')+'</svg>':'')+'<p>x</p>'.repeat(per(elements));
+ const list=[];for(let i=0;i<frames;i++){const f=document.createElement('iframe');f.sandbox='allow-same-origin';f.srcdoc=src;const l=new Promise(r=>f.onload=r);document.body.append(f);await l;list.push(f)}
+ const raf=window.requestAnimationFrame.bind(window);let sum=0;const totals=[];let on=false;
+ window.requestAnimationFrame=cb=>raf(t=>{const a=performance.now();cb(t);sum+=performance.now()-a});
+ for(const f of list)watchFrame({frame:f,doc:f.contentDocument,onAnchor(){},onSelectionEnd(){}});
+ await new Promise(done=>{const m=()=>{if(on)totals.push(sum);sum=0;if(totals.length<300)raf(m);else done()};raf(()=>raf(()=>{on=true;sum=0;raf(m)}))});
+ totals.sort((a,b)=>a-b);return{p50:totals[150],p99:totals[297],max:totals[299]}},[frames,links,overlays,elements]);
+console.log(`枠 ${frames} / # のリンク ${links} / 重ねるリンク ${overlays} / 要素 ${elements}: ${JSON.stringify(r)}`);await p.close()}
+console.log('webkit '+b.version()+' 負荷平均 '+require('os').loadavg().map(x=>x.toFixed(1)).join(' '));await b.close();s.close()})();
