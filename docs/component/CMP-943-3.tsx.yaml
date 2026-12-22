@@ -77,13 +77,13 @@ states:
       - name: focusTitle
         value: 'true'
   - name: Narrow
-    description: 幅 390px。左右に画面の余白を保つ
+    description: 幅 390px。`contentClassName` で幅を指定すると、左右に余白を保つ
     viewport: mobile
     args:
       - name: title
-        value: 変更履歴
-      - name: closeLabel
-        value: 変更履歴を閉じる
+        value: 録音を取り消しますか
+      - name: description
+        value: 話した内容は文字起こしせずに破棄します。
       - name: contentClassName
         value: 幅を窓の 11/12 にするクラス
   - name: WithDescription
@@ -97,7 +97,7 @@ accessibility:
   keyboard: Esc で閉じる。Tab はモーダルの中を巡る
   rules:
     - '`role="dialog"`・`aria-modal="true"` にし、`title` を `aria-labelledby` で指す（見出しを隠す場合も同じ）'
-    - 閉じたら、`returnFocus` が偽でなければ開いた元の要素へフォーカスを戻す
+    - 閉じた後に、開いた元の要素へフォーカスを戻す処理は使用する側が持つ。`returnFocus` は Mantine へ指定するのみで、開いた状態で描き始めるモーダルでは働かない
     - '`description` を指定した場合は、`aria-describedby` で説明のみを指し、中身のボタンの文言を含めない'
 notes:
   対象にしないモーダル: 確認ダイアログ（`useConfirmDialog`）は `@mantine/modals` が土台を描くため使用しない。録音の取り消しの確認は、説明のみを読み上げの説明にするため、`useConfirmDialog` ではなくこの部品で組む

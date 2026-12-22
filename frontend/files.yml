@@ -1198,6 +1198,9 @@ files:
   description: マーカー・札の部品が共有する、アイコンと短い文字の枠線つきの札。札の枠線・余白・読み上げの持ち方を変更するときに参照する。
   tags:
   - tool:react
+  - tool:mantine
+  - topic:部品
+  - topic:バッジ
   related:
   - to: MOD-943-1
     type: implements
@@ -1206,6 +1209,9 @@ files:
   description: 枠線つきの札の振る舞いを確認する単体テスト。枠線つきの札の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:バッジ
   related:
   - to: frontend/src/shared/components/outline-badge.tsx
     type: tests
@@ -1216,6 +1222,7 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:バッジ
   related:
   - to: MOD-489-170
     type: implements
@@ -1226,6 +1233,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:バッジ
   related:
   - to: frontend/src/shared/components/outline-badge.tsx
     type: see_also
@@ -1236,6 +1244,8 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ストーリー
+  - topic:バッジ
   related:
   - to: frontend/src/shared/components/outline-badge.stories.tsx
     type: see_also
@@ -1244,6 +1254,8 @@ files:
   description: 並べたボタンから 1 つを選ぶ切り替え。切り替えの組の構造と見た目を変更するときに参照する。
   tags:
   - tool:react
+  - topic:部品
+  - topic:切り替え
   related:
   - to: MOD-943-2
     type: implements
@@ -1252,6 +1264,9 @@ files:
   description: 切り替えのボタンの組の振る舞いを確認する単体テスト。切り替えのボタンの組の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:切り替え
   related:
   - to: frontend/src/shared/components/segmented-buttons.tsx
     type: tests
@@ -1262,6 +1277,7 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:切り替え
   related:
   - to: MOD-489-170
     type: implements
@@ -1272,6 +1288,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:切り替え
   related:
   - to: frontend/src/shared/components/segmented-buttons.tsx
     type: see_also
@@ -1282,6 +1299,8 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ストーリー
+  - topic:切り替え
   related:
   - to: frontend/src/shared/components/segmented-buttons.stories.tsx
     type: see_also
@@ -1290,6 +1309,9 @@ files:
   description: 中身を持つモーダルが共有する、幕・面・見出し。モーダルの組み立てと見出しを変更するときに参照する。
   tags:
   - tool:react
+  - tool:mantine
+  - topic:部品
+  - topic:モーダル
   related:
   - to: MOD-943-3
     type: implements
@@ -1298,6 +1320,9 @@ files:
   description: モーダルの土台の振る舞いを確認する単体テスト。モーダルの土台の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  - topic:モーダル
   related:
   - to: frontend/src/shared/components/modal-frame.tsx
     type: tests
@@ -1308,6 +1333,8 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - tool:mantine
+  - topic:モーダル
   related:
   - to: MOD-489-170
     type: implements
@@ -1318,6 +1345,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:モーダル
   related:
   - to: frontend/src/shared/components/modal-frame.tsx
     type: see_also
@@ -1328,6 +1356,8 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ストーリー
+  - topic:モーダル
   related:
   - to: frontend/src/shared/components/modal-frame.stories.tsx
     type: see_also

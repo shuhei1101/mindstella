@@ -34,9 +34,9 @@ export const WithCloseButton: Story = { args: { closeLabel: "変更履歴を閉�
 /** 見出しを読み上げにのみ残し、開いたら見出しへフォーカスを移す */
 export const TitleHidden: Story = { args: { title: "図の拡大", titleHidden: true, focusTitle: true } };
 
-/** 幅 390px。左右に画面の余白を保つ */
+/** 幅 390px。contentClassName で幅を指定すると、左右に余白を保つ */
 export const Narrow: Story = {
-  args: { closeLabel: "変更履歴を閉じる", contentClassName: classes.narrow ?? "" },
+  args: { title: "録音を取り消しますか", description: "話した内容は文字起こしせずに破棄します。", contentClassName: classes.narrow ?? "", children: <Button color="red">録音を取り消す</Button> },
   parameters: {
     viewport: {
       options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } },
