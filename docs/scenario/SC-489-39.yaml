@@ -236,6 +236,8 @@ scenarios:
         notes: '`files/tall.png` を配置する。元の高さを画面の高さより大きくする'
       - name: 配信
         description: 記録を配っているサーバー。表示の高さは 1000px
+      - name: 書き出した HTML を開くブラウザ
+        description: 通信を止めたブラウザ。表示の高さは 1000px
     flow: |-
       <!-- map -->
 
