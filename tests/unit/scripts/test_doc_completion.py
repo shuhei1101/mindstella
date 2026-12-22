@@ -85,7 +85,7 @@ def _decision(make_item: MakeItem, item_id: str, status: str, *targets: str) -> 
 
 def _skipped(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     """判定を飛ばした記録を返却する。"""
-    return [record for record in caplog.records if record.getMessage() == SKIPPED_EVENT]
+    return [record for record in caplog.records if record.getMessage().startswith(SKIPPED_EVENT)]
 
 
 def _complete(root: Path, state_root: Path) -> DocCompletion | None:
@@ -356,12 +356,12 @@ def _always_conflict(root: Path, state_root: Path, monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.parametrize(
-    "break_it",
+    ("break_it", "reason"),
     [
-        pytest.param(_break_docs, id="docs_schema"),
-        pytest.param(_break_decisions, id="decisions_yaml"),
-        pytest.param(_break_record, id="record"),
-        pytest.param(_always_conflict, id="concurrent_twice"),
+        pytest.param(_break_docs, "docs.yaml: items[0]", id="docs_schema"),
+        pytest.param(_break_decisions, "decisions.yaml: ", id="decisions_yaml"),
+        pytest.param(_break_record, "open_decisions.json: decisions", id="record"),
+        pytest.param(_always_conflict, "docs.yaml", id="concurrent_twice"),
     ],
 )
 def test_complete_settled_docs_when_skipped(
@@ -371,6 +371,7 @@ def test_complete_settled_docs_when_skipped(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     break_it: Callable[[Path, Path, pytest.MonkeyPatch], None],
+    reason: str,
 ) -> None:
     """判定できなければ変えずに理由を記録する（異常系）。"""
     # 準備
@@ -384,7 +385,11 @@ def test_complete_settled_docs_when_skipped(
         result = _complete(root, state_root)
     # 検証
     assert result is None
-    assert len(_skipped(caplog)) == 1
+    skipped = _skipped(caplog)
+    assert len(skipped) == 1
+    assert f"workspace_id={workspace_id_of(root)} reason=" in skipped[0].getMessage()
+    assert reason in skipped[0].getMessage()
+    assert "\n" not in skipped[0].getMessage()
     assert [path.read_bytes() for path in paths] == before
 
 

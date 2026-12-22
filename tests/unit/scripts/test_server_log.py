@@ -132,7 +132,9 @@ def test_configure_logging_when_unwritable(tmp_path: Path, capsys: pytest.Captur
     logging.getLogger("mindstella.x").info("その後の行")
     # 検証
     err = capsys.readouterr().err
-    assert "mindstella.server.log_file_unavailable" in err
+    first = next(line for line in err.splitlines() if "mindstella.server.log_file_unavailable" in line)
+    assert f"path={folder}" in first
+    assert "reason=[Errno" in first
     assert "その後の行" in err
 
 
@@ -232,11 +234,17 @@ def _raise_in_thread(error: BaseException) -> None:
 
 
 @pytest.mark.parametrize(
-    "fail",
-    [pytest.param(_call_main_hook, id="main"), pytest.param(_raise_in_thread, id="thread")],
+    ("fail", "thread_name"),
+    [
+        pytest.param(_call_main_hook, "MainThread", id="main"),
+        pytest.param(_raise_in_thread, "worker", id="thread"),
+    ],
 )
 def test_install_exception_hooks(
-    fail: Callable[[BaseException], None], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    fail: Callable[[BaseException], None],
+    thread_name: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """どちらのスレッドの例外もスタックトレースつきで 1 回記録し、元のフックを呼ぶ（正常系）。"""
     # 準備
@@ -247,9 +255,10 @@ def test_install_exception_hooks(
     server_log.install_exception_hooks()
     fail(RuntimeError("落ちました"))
     # 検証
-    records = [record for record in caplog.records if record.getMessage() == UNCAUGHT_EVENT]
+    records = [record for record in caplog.records if record.getMessage().startswith(UNCAUGHT_EVENT)]
     assert len(records) == 1
     assert records[0].levelno == logging.CRITICAL
+    assert f"thread={thread_name}" in records[0].getMessage()
     assert records[0].exc_info is not None
     assert records[0].exc_info[0] is RuntimeError
     assert called == ["元のフック"]
@@ -270,5 +279,5 @@ def test_install_exception_hooks_when_exit(
     server_log.install_exception_hooks()
     _call_main_hook(error)
     # 検証
-    assert [record for record in caplog.records if record.getMessage() == UNCAUGHT_EVENT] == []
+    assert [record for record in caplog.records if record.getMessage().startswith(UNCAUGHT_EVENT)] == []
     assert called == ["元のフック"]

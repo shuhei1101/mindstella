@@ -1329,7 +1329,7 @@ def test_run_commit_when_completion_skipped(
     # 検証
     assert (payload["id"], payload["published"]) == ("V-1", ["TH-1"])
     assert _open_decisions_path(root).read_bytes() == before
-    skipped = [record for record in caplog.records if record.getMessage() == "mindstella.docs.completion_skipped"]
+    skipped = [record for record in caplog.records if record.getMessage().startswith("mindstella.docs.completion_skipped")]
     assert len(skipped) == expected_skipped
 
 

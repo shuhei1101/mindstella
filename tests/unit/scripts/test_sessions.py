@@ -2604,7 +2604,7 @@ def test_commit_pending_when_complete_docs(
         sessions._commit_pending(ctx, WORKSPACE_ID, "response_end", complete_docs=True)
     # 検証
     assert judged == [expected_complete_docs]
-    skipped = [record for record in caplog.records if record.getMessage() == "mindstella.docs.completion_skipped"]
+    skipped = [record for record in caplog.records if record.getMessage().startswith("mindstella.docs.completion_skipped")]
     assert len(skipped) == expected_skipped
 
 
