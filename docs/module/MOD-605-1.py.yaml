@@ -873,10 +873,16 @@ functions:
     unit_tests:
       - name: test_restore_preview
         case: 正常
-        summary: 配っていれば登録を確認し、配っていなければ配り始めたときのフックの結果を返す
-        condition: '`parametrize`: A を配っている（グローバルの設定のファイルは無い） / A を配っていない'
-        mock: '`ctx.previews` の `ensure_registered`（`present` を返す）・`wait_start_hook`（`registered` を返す）（monkeypatch。呼ばれた回数を数える）'
-        expected: '`started` が偽で `registration` が `present` / 真で `registered`。どちらも `url` が `url_of_id` と同じで、もう片方の関数は呼ばれない'
+        summary: 配っていれば、グローバルの設定のファイルを参照せずに登録を確認する
+        condition: A を配っていて、グローバルの設定のファイルが無い
+        mock: '`ctx.previews` の `ensure_registered`（`present` を返す）・`wait_start_hook`（`registered` を返す）（呼ばれたことを記録する台帳）'
+        expected: '`started` が偽、`registration` が `present`、`url` が配信の URL。`ensure_registered` だけが呼ばれる'
+      - name: test_restore_preview_when_not_serving
+        case: 正常
+        summary: 配っていなければ、配り始めたときのフックの結果を返却する
+        condition: A を配っていない
+        mock: '`test_restore_preview` と同じ'
+        expected: '`started` が真、`registration` が `registered`、`url` が配信の URL。`wait_start_hook` だけが呼ばれる'
       - name: test_restore_preview_when_started_by_other
         case: 正常
         summary: ほかの要求が先に配り始めていれば、登録を確認する

@@ -190,9 +190,15 @@ functions:
       - name: test_patch_source_when_log_failures_disabled
         case: 異常
         summary: 記録しない指定では、失敗しても記録せずに送出する
-        condition: '`log_failures=False`。`parametrize`: 誰も待ち受けない空きポート / PATCH が 2 回とも 409 / PATCH が 503'
+        condition: '`log_failures=False`。`parametrize`: PATCH が 2 回とも 409 / PATCH が 503'
         mock: テストの HTTP のサーバー・`caplog`
-        expected: '`ProjectIndexUnreachableError` / ステータス 409 / ステータス 503 の `ProjectIndexError`。`mindstella.project_index.request_failed` と `mindstella.project_index.version_conflict` の記録が無い'
+        expected: ステータス 409 / ステータス 503 の `ProjectIndexError`。`mindstella.project_index.request_failed` と `mindstella.project_index.version_conflict` の記録が無い
+      - name: test_patch_source_when_unreachable
+        case: 異常
+        summary: つながらなければ ProjectIndexUnreachableError で、記録しない指定では記録しない
+        condition: '`log_failures=False` で、誰も待ち受けない空きポートを指定する'
+        mock: '`caplog`'
+        expected: '`ProjectIndexUnreachableError` で、記録が無い'
   - name: find_doc_path
     title: 文書の ID からパスを引く
     kind: 関数
@@ -377,9 +383,15 @@ functions:
       - name: test_reload_sources_when_log_failures_disabled
         case: 異常
         summary: 記録しない指定では、失敗しても記録せずに送出する
-        condition: '`log_failures=False`。`parametrize`: 誰も待ち受けない空きポート / PUT が 2 回とも 409 / PUT が 503'
+        condition: '`log_failures=False`。`parametrize`: PUT が 2 回とも 409 / PUT が 503'
         mock: テストの HTTP のサーバー・`caplog`
-        expected: '`ProjectIndexUnreachableError` / ステータス 409 / ステータス 503 の `ProjectIndexError`。`mindstella.project_index.request_failed` と `mindstella.project_index.version_conflict` の記録が無い'
+        expected: ステータス 409 / ステータス 503 の `ProjectIndexError`。`mindstella.project_index.request_failed` と `mindstella.project_index.version_conflict` の記録が無い
+      - name: test_reload_sources_when_unreachable
+        case: 異常
+        summary: つながらなければ ProjectIndexUnreachableError で、記録しない指定では記録しない
+        condition: '`log_failures=False` で、誰も待ち受けない空きポートを指定する'
+        mock: '`caplog`'
+        expected: '`ProjectIndexUnreachableError` で、記録が無い'
   - name: settings_file
     title: グローバルの設定のファイルの場所
     kind: 関数
