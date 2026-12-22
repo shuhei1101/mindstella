@@ -1,14 +1,17 @@
 // 詳細パネルの画面のストーリー。検討事項の案のカード（記号のアイコン・推奨と採用のバッジ・一覧の下の推奨の理由）と、本文と補足の欄の見分け方・本文の目次・外部の資料を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { waitFor } from "storybook/test";
 
 import { DetailFullscreen } from "@/features/detail/detail-fullscreen/detail-fullscreen";
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
+import { BodyLoading } from "@/shared/components/body-loading";
 import { buildIndex, type ExternalDocState, type MindmapData } from "@/shared/core/records";
+import { BodyLoadingSlot } from "@/testing/body-loading-slot";
 import { RECORDS } from "@/testing/msw/handlers";
 import { worker } from "@/testing/msw/browser";
+import { stallMdmark, failMdmark } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 import classes from "./detail-panel-screen.stories.module.css";
@@ -315,3 +318,37 @@ export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", 
 
 /** 外部の資料の長い値の全画面。配信元・ブランチ・パスと理由を切らずに折り返す */
 export const ExternalDocLongTextFullscreen: Story = { args: { path: "/?tab=docs&id=A-16&full=1", screen: fullscreenOf("A-16") } };
+
+/** 本文の位置に読み込み中の表示を差し込んだ、mdmark を読み込む途中の詳細パネル */
+const loadingPanelOf = (id: string, loading: ReactNode) => {
+  const Panel = fullHeightOf(id);
+  const Loading = () => (
+    <BodyLoadingSlot into="[data-body-view]" loading={loading}>
+      <Panel />
+    </BodyLoadingSlot>
+  );
+  return Loading;
+};
+
+const stalled = () => {
+  respond();
+  return stallMdmark();
+};
+
+/** mdmark を待つ間（1 秒を超えたとき）。本文の見出しの下に、回るアイコンと「本文を読み込んでいます」を出す。見出し・タブ・コメントの入力はそのまま使用できる */
+export const BodyLibraryLoading: Story = { args: { path: "/?tab=docs&id=A-9", screen: loadingPanelOf("A-9", <BodyLoading />) }, beforeEach: stalled };
+
+/** mdmark を 10 秒以上待っている。同じ位置の文言を「本文の読み込みに時間がかかっています」に替える */
+export const BodyLibrarySlow: Story = { args: { path: "/?tab=docs&id=A-9", screen: loadingPanelOf("A-9", <BodyLoading slow />) }, beforeEach: stalled };
+
+/** 文言を出さない案。本文の見出しの下に、回るアイコンのみを出す */
+export const BodyLibraryLoadingIconOnly: Story = { args: { path: "/?tab=docs&id=A-9", screen: loadingPanelOf("A-9", <BodyLoading iconOnly />) }, beforeEach: stalled };
+
+/** 待ちの上限を超えたとき。今の読み込みの失敗と同じ通知と、本文の原文を出す */
+export const BodyLibraryFailed: Story = {
+  args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
+  beforeEach: () => {
+    respond();
+    return failMdmark();
+  },
+};

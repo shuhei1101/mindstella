@@ -790,6 +790,26 @@ files:
   related:
   - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
     type: tests
+- path: src/features/settings/local-rule/local-rule-panel-screen.stories.tsx
+  name: ローカルルールのペインの画面のストーリー
+  description: ローカルルールのペインの本文と、ライブラリを読み込む途中の表示を描き、ペインの見た目を確認・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+    type: see_also
+- path: src/features/settings/local-rule/local-rule-panel-screen.stories.module.css
+  name: ローカルルールのペインの画面のストーリーのスタイル
+  description: ローカルルールのペインのストーリーを画面の高さに収める CSS Modules で、ストーリーの配置を変更する際に参照する。
+  tags:
+  - tool:css
+  - topic:スタイル
+  - topic:ストーリー
+  related:
+  - to: frontend/src/features/settings/local-rule/local-rule-panel-screen.stories.tsx
+    type: see_also
 - path: src/features/settings/local-rule/components/local-rule-field.tsx
   name: ローカルルールのペインの中身
   description: ローカルルールのペインで、CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品。ローカルルールの表示や編集の操作を変更するときに参照する。
@@ -1535,6 +1555,22 @@ files:
   related:
   - to: MOD-489-78
     type: implements
+- path: src/shared/components/body-loading.tsx
+  name: 本文の読み込み中の表示
+  description: 描画のライブラリを待つ間に本文の位置へ出す表示を受け持ち、読み込み中の表示の文言や見た目を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+- path: src/shared/components/body-loading.stories.tsx
+  name: 本文の読み込み中の表示のストーリー
+  description: 本文の読み込み中の表示の状態ごとの Storybook のストーリーを持ち、状態やストーリーを追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/shared/components/body-loading.tsx
+    type: see_also
 - path: src/shared/components/record-text.stories.tsx
   name: 記録の文字のストーリー
   description: 記録の文字の部品の、リンクとマーカーの見せ方のストーリーで、ID をリンクにする場所の見せ方を確認するときに参照する。
@@ -2229,6 +2265,26 @@ files:
   description: 画面のストーリーを URL の search を持つメモリの履歴のルーターで描く。画面のストーリーの開き方を変更するときに参照する。
   tags:
   - tool:react
+- path: src/testing/stalled-libraries.ts
+  name: ストーリーの読み込みの途中と失敗
+  description: ストーリーで mdmark の読み込みを途中か失敗のままにし、読み込み中や失敗の表示のストーリーを作る際に参照する。
+  tags:
+  - tool:storybook
+  - tool:mdmark
+  - topic:ストーリー
+  related:
+  - to: frontend/src/shared/adapters/libraries.ts
+    type: see_also
+- path: src/testing/body-loading-slot.tsx
+  name: ストーリーの読み込み中の表示の差し込み
+  description: モックのストーリーで画面の本文の位置へ読み込み中の表示を差し込み、画面へつなぐ前の見た目を確認する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/shared/components/body-loading.tsx
+    type: see_also
 - path: src/shared/components/tag-expr-editor.tsx
   name: タグの式の編集
   description: 条件（含む・含まない）と束（すべて満たす・どれかを満たす・満たさない）を入れ子で組み、タグの式を編集する部品。タグの式の編集の見た目や操作を変更するときに参照する。
@@ -4516,6 +4572,16 @@ files:
   - topic:スタイル
   related:
   - to: frontend/src/shared/components/pending-mark.tsx
+    type: see_also
+- path: src/shared/components/body-loading.module.css
+  name: 本文の読み込み中の表示のスタイル
+  description: 本文の読み込み中の表示の見た目を CSS Modules で持ち、見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/body-loading.tsx
     type: see_also
 - path: src/shared/components/pending-mark.stories.module.css
   name: 保存待ちのマーカーのストーリーのスタイル
