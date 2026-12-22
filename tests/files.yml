@@ -1354,7 +1354,7 @@ files:
   - topic:単体テスト
   related:
   - to: MOD-978-1
-    type: see_also
+    type: tests
 - path: unit/scripts/test_store.py
   name: 読み込み・検証・採番・書き込みの単体テスト
   description: store.py（読み込み・検証・採番・書き込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
