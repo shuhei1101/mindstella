@@ -34,7 +34,7 @@ from errors import (
 )
 from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
-from json_values import as_dict, as_list
+from json_values import as_dict, as_dicts, as_list
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
 from ports import PROJECT_INDEX_DEFAULT_PORT
