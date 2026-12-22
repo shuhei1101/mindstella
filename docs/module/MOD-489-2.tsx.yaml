@@ -172,6 +172,12 @@ components:
         condition: 資料 A-1 と外部の資料 A-2 の記録と、A-2 へ向けたスレッド TH-1 で `?tab=external&id=A-2&panel=comments&thread=TH-1` を開き、「資料」のタブを押す。続けてスレッドの向けた先の A-2 を押す
         mock: MSW
         expected: タブを押した後の URL が `tab=docs`・`id=A-2` のままで、A-1 の一覧と A-2 の詳細パネルが並ぶ。向けた先を押した後の URL が `tab=external`・`id=A-2`
+      - name: test_preview_shell_when_item_opened_after_tab_picked
+        case: 正常
+        summary: 外部の資料を開いたまま「資料」のタブを押した後に一覧の資料を開くと、開いた資料の詳細へ移る
+        condition: 資料 A-1 と外部の資料 A-2 の記録で `?tab=external&id=A-2` を開き、「資料」のタブを押してから、一覧の A-1 のカードを押す
+        mock: MSW
+        expected: URL が `?tab=docs&id=A-1` になり、詳細パネルが A-1 を出す（`tab=external` への置き換えで移動を打ち消さない）
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -189,5 +195,8 @@ notes:
     | --- | --- | --- | --- |
     | `detailTab` の状態 | `DetailTab`・`tab`・`selection`・`detailFromComments` | モジュール構成『detail-panel』の `DetailContent` の `{id, tab}` の `useState`、このファイルの `detailFromComments`（描画中に戻す状態） | 既存を広げる（`DetailContent` の状態を詳細パネルと詳細の全画面の共通の親のここへ引き上げる。戻し方は `detailFromComments` と同じ描画中の比較にする） |
   ローカルルールへ向けたコメントの向けた先: 'コメントの一覧・スレッド・レビュー中の書き込みの向けた先を押したときの `openItemFromComments` は、ID が `LOCAL_RULE_TARGET` なら `openRule(true)` でローカルルールのペインを開く（履歴に追加する）。単体テスト `test_preview_shell_when_local_rule_target`（`target: local-rule` のスレッド TH-7 を開き、向けた先の「CLAUDE.md」を押す。ペインが開き、URL に `rule=1` があり `id` が無い）を追加する'
-  タブを押して選んだマーカー: 『use-preview-search』の `tabPicked` を `normalizeSearch` の `context` に指定する。記録に合わない値を除外する `useEffect` の依存の配列に `tabPicked` を加え、search が同じままマーカーのみが変わった場合も確認し直す
+  タブを押して選んだマーカー: |-
+    記録に合わない search の値を除外する処理は、ファイルの中の部品 `SearchNormalizer`（何も描かない）が持つ。『use-preview-search』の `tabPicked` を `normalizeSearch` の `context` に指定し、`useEffect` の依存の配列にも加えて、search が同じままマーカーのみが変わった場合も確認し直す。
+
+    確認するのはルーターの `status` が `idle` の場合のみにし、`idle` になった時点でも確認し直す。移動の途中（`pending`）は、`history.state` が移った後の行、search が移る前の行の値になり、その組み合わせで置き換えると移動を打ち消すため。`status` は移動のたびに変わるため外枠では購読せず、外枠とボードなどの再描画を回避する
 visibility: internal
