@@ -1,6 +1,6 @@
 # #956 の 2 件の繰り返し（各 30 回。commit していない一時のテストから、test_open_latest と test_body_too_large_label を呼ぶ）
 
-## 条件 A・修正前: CPU の制限なし（5548bd37 と同じビルド）
+## 条件 A・修正前: CPU の制限なし（画面のビルドは origin/develop 6a5ec80c と同じ）
 $ pytest -v {一時のテスト} -n 6 --dist load --durations=0
 ================== 12 failed, 48 passed in 208.71s (0:03:28) ===================
 open_latest pass 20 fail 10
