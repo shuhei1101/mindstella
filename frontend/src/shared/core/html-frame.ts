@@ -5,7 +5,7 @@ import type { Location } from "@/shared/core/records";
 import { h } from "@/shared/core/dom-parts";
 
 /** 枠の中で選んだ範囲 */
-type HtmlFrameSelection = {
+export type HtmlFrameSelection = {
   /** 選んだ箇所 */
   loc: Location;
   /** 選択の最初と最後の矩形に枠の位置を追加した、親の画面の座標 */
@@ -34,6 +34,9 @@ const RENDERED_ATTR = "data-rendered";
 
 /** 枠の文書の高さの調整と差分のマーカーを終えたときに、枠の要素へ送信するイベントの名前 */
 export const FRAME_READY_EVENT = "mindmap-frame-ready";
+
+/** 本文の枠の中の選択が変わったときに、枠の要素から親の画面の文書へ泡立たせるイベントの名前。`detail` は選んだ範囲（選択を空にしたときは null） */
+export const FRAME_SELECTION_EVENT = "mindmap-frame-selection";
 
 /** 差分のマーカーを付けた要素が持つ属性 */
 const MARK_ATTR = "data-df";
@@ -66,15 +69,18 @@ export const highlightFrameQuote = ({ frame, loc }: { frame: HTMLIFrameElement; 
     style.textContent = `[data-loc-hit]{background-color:${color} !important;border-radius:2px;box-shadow:0 0 0 2px ${color}}`;
     doc.head.append(style);
     hit.setAttribute("data-loc-hit", "");
+    // 要素が本文の領域の中央に来るまで送信する（枠の位置に枠の中の要素の位置を追加する）。ルーターは画面を移った描画の後に領域の位置を移る前へ戻すため、その後の描画で送信する
+    const scroll = requestAnimationFrame(() => {
+      const scroller = verticalScroller(frame);
+      if (scroller === null) return;
+      const offset = frame.getBoundingClientRect().top + hit.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop += offset - scroller.clientHeight / 2;
+    });
     restore = () => {
+      cancelAnimationFrame(scroll);
       style.remove();
       hit.removeAttribute("data-loc-hit");
     };
-    // 要素が本文の領域の中央に来るまで送信する（枠の位置に枠の中の要素の位置を追加する）
-    const scroller = verticalScroller(frame);
-    if (scroller === null) return;
-    const offset = frame.getBoundingClientRect().top + hit.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    scroller.scrollTop += offset - scroller.clientHeight / 2;
   };
   // 描き終わっていれば今、そうでなければ描き終えてから
   if (frame.hasAttribute(RENDERED_ATTR)) show();

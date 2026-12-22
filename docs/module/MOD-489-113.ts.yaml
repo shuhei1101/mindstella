@@ -69,7 +69,7 @@ functions:
     kind: 関数
     usecase: 項目の詳細を読む
     container: frontend/src/shared/core/html-frame.ts
-    summary: コメントの一覧から開いた際に、枠の文書の中で箇所を含むブロックをマーカーの色で示し、枠を含む本文のスクロール領域（`verticalScroller`。`#` のリンクと同じ求め方）を、そのブロックが中央に来る位置までスクロールする。枠が `data-rendered` を持てばその場で、持たなければ `FRAME_READY_EVENT` を受けてから示す
+    summary: コメントの一覧から開いた際に、枠の文書の中で箇所を含むブロックをマーカーの色で示し、枠を含む本文のスクロール領域（`verticalScroller`。`#` のリンクと同じ求め方）を、次の描画（`requestAnimationFrame`）で、そのブロックが中央に来る位置までスクロールする（ルーターの `scrollRestoration` が、画面を移った描画の後に領域の位置を移る前へ戻すため、その場でスクロールすると、同じ資料の別の箇所を続けて示す場合に箇所が画面の外に残る）。枠が `data-rendered` を持てばその場で、持たなければ `FRAME_READY_EVENT` を受けてから示す
     args:
       - name: target
         type: '{ frame: HTMLIFrameElement; loc: Location }'
@@ -77,7 +77,7 @@ functions:
         description: 枠・箇所
     returns:
       type: () => void
-      description: 示した箇所を元に戻す関数。`data-loc-hit` とマーカーの `style` を除去し、まだ示していない場合は `FRAME_READY_EVENT` を待つのをやめる
+      description: 示した箇所を元に戻す関数。`data-loc-hit` とマーカーの `style` を除去し、まだ実行していないスクロールを取り消し、まだ示していない場合は `FRAME_READY_EVENT` を待つのをやめる
     unit_tests:
       - name: test_highlight_frame_quote_when_not_rendered
         case: 正常
@@ -97,6 +97,12 @@ functions:
         condition: '`parametrize`: 1 つ目の段落を示した後に戻り値の関数を呼び、2 つ目の段落を示す / 枠を処理する前に呼び、すぐに戻り値の関数を呼ぶ'
         mock: なし（実ブラウザー）
         expected: 2 つ目の段落のみが `data-loc-hit` を持つ / `FRAME_READY_EVENT` の後も `data-loc-hit` を持つ要素が無い
+      - name: test_highlight_frame_quote_when_scroll_restored
+        case: 正常
+        summary: 呼んだ直後に領域の位置が前へ戻されても、箇所を表示範囲に入れる
+        condition: '`test_highlight_frame_quote_when_out_of_view` と同じ領域で、枠を処理した後に呼び、すぐに領域の `scrollTop` を 0 にする'
+        mock: なし（実ブラウザー）
+        expected: 段落の矩形が領域の表示範囲に入る
 visibility: internal
 constants:
   - name: FRAME_READY_EVENT
@@ -105,6 +111,12 @@ constants:
     usecase: 項目の詳細を読む
     summary: 枠の要素へ送信するイベントの名前。枠の文書の高さの調整と差分のマーカーを終えたことを、同じファイルの `highlightFrameQuote` へ伝える
     value: '"mindmap-frame-ready"'
+  - name: FRAME_SELECTION_EVENT
+    title: 枠の中の選択のイベント
+    container: frontend/src/shared/core/html-frame.ts
+    usecase: 項目へコメントする
+    summary: 本文の枠の中の選択が変わった時に、『body-view』が枠の要素から泡立たせるイベントの名前。`detail` は選んだ範囲（`HtmlFrameSelection`）で、選択を空にした場合は `null`。『detail-comments』が受ける
+    value: '"mindmap-frame-selection"'
 notes:
   単体テスト: 同じフォルダの `html-frame.browser.test.ts` に配置する（実ブラウザーの Chromium と WebKit。jsdom は枠の配置と描画の時期を再現しない）。画像の応答を止めた状態でのリンクの押下は、結合テスト（部品設計『HTMLの本文の枠』の状態 `LinksWhileLoading` と、インターフェース定義『プレビューを開く』の正常系（読み込みの途中で HTML 本文のリンクを押す））で、Playwright の `page.route` が画像の要求に応答しない状態にして確認する
   登録の時期の実測: 応答しない画像を持つ本文で、枠の大きさの通知から Chromium で約 15ms、WebKit で約 24ms の `requestAnimationFrame` で `about:srcdoc` の文書を取得できた（画像を待つ `load` は Chromium で 6 秒後）。Chromium では、`load` の前に押したリンクが枠の中で移らず、1 回のみ処理された。WebKit では、枠の文書に登録した受け手が `load` の前と後のどちらでも呼ばれないため、モジュール構成『frame-polling』の処理で扱う。`requestAnimationFrame` で取得した WebKit の文書は、全て `interactive` か `complete` だった（レビューの実測）。`loading` の時点での取得は再現できないため、処理 4 と処理 5 のその分岐は単体テストを持たない
@@ -113,3 +125,4 @@ notes:
     | --- | --- | --- | --- |
     | `watchDocument`・`SRCDOC_URL`（内部の関数・定数） | srcdoc・contentDocument・requestAnimationFrame・poll | なし（`load` の後に文書を取得する処理のみ） | 別に新規作成する |
     | `FRAME_READY_EVENT` | ready・rendered・Event・CustomEvent | `RENDERED_ATTR`（`data-rendered`。同じファイル） | 別に新規作成する。属性は状態、イベントは時点を伝え、属性の変化を待つと `MutationObserver` が要る |
+    | `FRAME_SELECTION_EVENT` | selection・select・CustomEvent・mdmark-comment-quote | `mdmark-comment-quote`（mdmark が送信するイベント。ボタンを押した後の箇所のみを持つ）、`FRAME_READY_EVENT`（処理を終えた時点を伝える） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q2 が YES、q3 が NO、q4 が NO）。起点の位置を決める矩形と、選択を空にしたことを伝える候補が無い |

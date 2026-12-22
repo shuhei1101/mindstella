@@ -77,6 +77,12 @@ components:
         condition: '`parametrize`: `<mdmark-comments>` から `mdmark-selection-action`（`{id: search, quote: 案 A, prefix: "", suffix: ""}`）を送信する / `quote` が前後に空白を持ち途中に改行を含む `" 保存先の\n決め方 "` の `{id: search}` を送信する / `{id: other, quote: 案 A, prefix: "", suffix: ""}` を送信する'
         mock: MSW と mdmark の差し替え
         expected: URL の search が `search=1`・`q=案 A` で、コメントの入力に箇所が添えられていない / `q` が「保存先の 決め方」 / URL の search が変わらない
+      - name: test_detail_comments_when_frame_selection
+        case: 正常
+        summary: HTML の本文の枠からの通知で入口を出し、押すと箇所を添える
+        condition: HTML の本文を持つ A-1 を開き、`FRAME_SELECTION_EVENT` を送信する。本文のスクロール領域の外の要素から / 枠から / 続けて枠から `detail` が `null` で / 枠から送信して入口を押す
+        mock: MSW
+        expected: 入口が出ない / 出る / 消える / 入口が消え、コメントの入力に箇所が添えられて入力欄にフォーカスがある
     container: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
   - name: DetailReviewComments
     title: 詳細のレビュー中のコメント
@@ -112,4 +118,5 @@ notes:
     | --- | --- | --- |
     | 空白・改行・`replace(/\s+/g, " ")` | `diff.ts` の `normalized`（図の文字の比較のための非公開の関数。空白を 1 つにして前後を除く）・`pending-edits-panel.tsx` の `flat`（保存待ちの値を表示する 1 行にする関数。前後の空白を除かない） | 共通化せずに、検索を開く処理の中に記載する。同じ処理は `normalized` のみで、`flat` は前後の空白を残すため同じ見た目と数えない。比較・表示・検索で意味も異なり、検索の言葉の決め方はインターフェース定義『プレビューを開く』の制約で別に変わりうる |
   修正と削除のボタンの大きさ: '箇所の名前が長い行でも縮まないよう、「削除」の `.iconButton` に `flex-shrink: 0` を指定する（「修正」はテーマの `ActionIcon` が持つ）'
+  HTML の本文の枠の中の選択: 枠の中の選択は親の画面の選択（`window.getSelection()`）に現れないため、文書で `FRAME_SELECTION_EVENT`（モジュール構成『html-frame』）を受ける。送信元が本文のスクロール領域の中にある場合のみ、`detail` の `rects` と `loc` で入口を出し、`detail` が `null` の場合は入口を消す
 visibility: internal
