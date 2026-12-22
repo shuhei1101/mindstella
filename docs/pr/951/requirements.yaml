@@ -1,0 +1,23 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: ボードに収まらない状態の列とカードを縦・横にスクロールする流れを、記載済みのシナリオのとおりに修正する（#799）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 表をスクロールしても、タグとお気に入りの星が見出し行と固定した列の上に出ないことを期待値に追加する（#800）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 本文・項目の値で選んだ文字列から検索を開く流れが、mdmark の実際のボタンで動くことを確認する（#796）
+    depends_on: []
+scope_out:
+  - item: mdmark v0.16.0 の配布物への追従（準拠バージョンの記録・読み込み先の固定・設定の説明の修正）
+    reason: 要望に含まれない。検索のボタンは今の既定（latest）で読み込む mdmark で動作しており、追従を待たずに確認できる
+    plan: '#950'
+  - item: 本文の表の見出し行を、本文の区画のスクロールで上端に留める
+    reason: 要望に含まれない（対象は詳細パネルの本文の表で、一覧の表とは別の部品）
+    plan: '#614'
