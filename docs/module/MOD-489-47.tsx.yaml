@@ -40,10 +40,17 @@ components:
         condition: ワークスペースの資料 1 件と外部の資料 2 件の記録
         mock: MSW
         expected: 「資料」の行の件数が 1、「外部」の行の件数が 2
+      - name: test_display_settings_panel_when_confirm_closed
+        case: 正常
+        summary: 既定の保存の確認を閉じた後のフォーカス
+        condition: '種類を外して「ワークスペースの既定にする」を押す。`parametrize`: 「取り消す」を押す / Esc を押す / 外側の幕を押す / 「保存する」を押す（保存した値が記録に反映される）'
+        mock: MSW
+        expected: 「ワークスペースの既定にする」のボタン / 同じ / 同じ / 「表示する種類は、ワークスペースの既定と同じです。」の文にフォーカスがある
     container: frontend/src/features/settings/display-settings/display-settings-panel.tsx
 notes:
   単体テスト: 同じフォルダの `display-settings-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   お気に入り: '`favoritesFirst` に `prefs.favoritesFirst !== false`、`favoritesOnly` に `prefs.favoritesOnly === true` を指定する。切り替えは既定の値（先頭に並べる・全てを表示する）を `null`、それ以外（`false`・`true`）を上書きとして `writePrefs` で書き込む。単体テスト `test_display_settings_panel_when_favorites`（チェックを切り替えると保存領域が `false` / `null`・`true` / `null` になる）を追加する'
   幅 900px 以下の余白: 幅 900px 以下（`max-lg`）では、本文の領域の左右の余白を 24px にする（#715）。上下の余白は今の 12px のまま
   タブの並び順: '`tabOrder` に `orderedTabs(prefs.tabOrder)` を指定する。`onTabOrderChange` は、`isDefaultTabOrder` が真なら `null`、それ以外は受けた並びを `writePrefs` の `tabOrder` に書き込む（モジュール構成『tab-order』）。`counts` は `external` に外部の資料の件数、`docs` に外部の資料を除いた件数を指定する'
+  既定の保存の確認を閉じた後のフォーカス: '`SettingsConfirmDialog` の `returnFocusTo` に、パネルの中の `[data-part="save"]` の `button`、`p` の順で返却する関数を指定する（パネルの本文の要素を `useRef` で持つ）。保存すると `SettingsPanel` がボタンの代わりに文（`p`）を描くため、保存した後は文へ移る'
 visibility: internal

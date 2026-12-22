@@ -50,13 +50,17 @@ components:
         required: false
         description: 面の大きさ・余白・中身の並びを指定するクラス
       - name: modalProps
-        type: Pick<ModalRootProps, 'size' | 'centered' | 'xOffset' | 'yOffset' | 'returnFocus' | 'closeOnClickOutside'>
+        type: Pick<ModalRootProps, 'size' | 'centered' | 'xOffset' | 'yOffset'>
         required: false
-        description: '`Modal.Root` へそのまま指定する配置と閉じ方の値'
+        description: '`Modal.Root` へそのまま指定する配置の値'
       - name: children
         type: ReactNode
         required: true
         description: モーダルの中身
+      - name: returnFocusTo
+        type: () => readonly (HTMLElement | null)[]
+        required: false
+        description: 閉じた後にフォーカスを移す候補を、優先する順に返却する関数。閉じた後の画面を描き終えてから呼ぶ。省くと、開く前にフォーカスがあった要素へ移す
     refs:
       - CMP-943-3#
     unit_tests:
@@ -69,15 +73,27 @@ components:
       - name: test_modal_frame_when_close
         case: 正常
         summary: 閉じる操作を通知する
-        condition: '`closeLabel` ありで、`parametrize`: 閉じるボタンを押す / Esc を押す / 外側の幕を押す / `closeOnClickOutside` を偽にして外側の幕を押す'
+        condition: '`closeLabel` ありで、`parametrize`: 閉じるボタンを押す / Esc を押す / 外側の幕を押す'
         mock: '`onClose`（`vi.fn`）'
-        expected: '`onClose` が 1 回 / 1 回 / 1 回 / 0 回呼ばれる'
+        expected: 'どれも `onClose` が 1 回呼ばれる'
       - name: test_modal_frame_when_description
         case: 正常
         summary: 説明のみを読み上げの説明にする
         condition: '`parametrize`: `description` とボタンの `children` を指定する / `description` を指定しない'
         mock: なし
         expected: '`dialog` の説明が `description` のみで、ボタンの文言を含まない / `dialog` が `aria-describedby` を持たない'
+      - name: test_modal_frame_when_focus_return
+        case: 正常
+        summary: 閉じた後に、開く前の要素か指定した候補へフォーカスを移す
+        condition: '「開く」のボタンにフォーカスして開き、閉じる。`parametrize`: 開いた状態で描き始める / `opened` を切り替える / 開いている間に「開く」を描き直し、`returnFocusTo` が描き直したボタンを返却する / `returnFocusTo` が `null` と 2 つ目のボタンを返却する / 開いている間に「開く」を削除する（`main` は `tabindex` を持たない）'
+        mock: なし
+        expected: 「開く」 / 「開く」 / 描き直した「開く」 / 2 つ目のボタン / `main` にフォーカスがあり、`main` が `tabindex="-1"` を持つ
+      - name: test_modal_frame_when_focus_kept
+        case: 正常
+        summary: 使用する側が移したフォーカスと、フォーカスが無かった状態を変えない
+        condition: '`parametrize`: `onClose` の中で別の入力欄へフォーカスを移す / どの要素にもフォーカスが無い状態で開いて閉じる'
+        mock: なし
+        expected: 入力欄にフォーカスがある / `document.activeElement` が `body`
 notes:
   単体テスト: 同じフォルダの `modal-frame.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   スタイル: 横の `modal-frame.module.css` に、見出しの行・見出し・説明・読み上げのみの見出しのクラスを持たせる。`confirm-dialog` は `@mantine/modals` が土台を描くため、このファイルの見出しの行・見出し・説明のクラスを指定して見た目を共有する
@@ -86,4 +102,16 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `ModalFrame` | Modal・Dialog・モーダル・見出し・閉じる | 使用する側の 7 ファイルが `Modal.Root` から組む土台、Mantine の `Modal` | 新規作成し、7 ファイルの組み立てをここへ移す（判定フローチャート『再利用と新規作成の選び方』の q4 が YES、q5 が NO）。Mantine の `Modal` を使用しない理由は部品設計『モーダルの土台』に記載した |
+    | `useFocusReturn`（内部のフック） | フォーカスを戻す・戻し先・returnTo・returnFocus・activeElement | `diagram-viewer`・`search-dialog`・`local-rule-panel` が個別に持つ処理、Mantine の `useFocusReturn` | 3 か所の処理は役割が同じため、`ModalFrame` へ移して個別の処理を削除する。Mantine のフックは「閉じた後のフォーカス」の注記の理由で使用しない |
+  閉じた後のフォーカス: |-
+    開く前のフォーカスを覚えて閉じた後に移す処理は、同じファイルの内部のフック `useFocusReturn` が持つ。
+
+    1. `opened` が真になった描画の間に、`document.activeElement` を開く前の要素として state に記録する（開いた状態で描き始めた場合は最初の描画。中身が `autofocus` や `ref` でフォーカスを移す前に記録する）
+    2. `opened` が偽になったか、部品が除外された後の次のタスクで、次を実行する（背面の `inert` は、閉じた後の DOM の変化で外れる）
+       - `document.activeElement` が `body` でない場合、移さない（使用する側が別の要素へ移した場合と、開発時の再実行で `useEffect` の片付けが呼ばれた場合）
+       - `returnFocusTo` があればその戻り値の並び、無ければ開く前の要素を候補にし、先頭から順に `focus()` を呼んで、フォーカスを受けた要素で終える（`document.activeElement` で判定する。画面に無い要素と、`display: none` の要素は受けない）
+       - `returnFocusTo` が無く、開く前の要素が `body` の場合、移さない
+       - どの候補も受けなかった場合、画面の `main` に `tabindex` が無ければ `tabindex="-1"` を付け、`focus({ preventScroll: true })` を呼ぶ
+
+    `Modal.Root` には `returnFocus={false}` を指定する。Mantine の `returnFocus` は、`opened` が偽から真へ変わった時の要素を覚えるため、開いた状態で描き始めるモーダルでは働かず、閉じる間に描き直したボタンへも戻せない（規約『部品・表・フォーカスのキー操作』の `mantine-02` の例外）
 visibility: internal

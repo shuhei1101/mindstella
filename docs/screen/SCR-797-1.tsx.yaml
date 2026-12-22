@@ -229,7 +229,7 @@ elements:
       - name: modalProps
         value: '`size` を 90%'
       - name: returnFocusTo
-        value: 閉じた後に描き直したペインの「全画面表示」のボタン、表示していなければペインの見出しを返却する関数
+        value: 閉じた後に描き直したペインの「全画面表示」のボタン、ペインの見出しの順で返却する関数
   - name: レビュー中のコメント
     kind: list
     position: ペイン > 本文（「コメント」のタブを選んだとき）

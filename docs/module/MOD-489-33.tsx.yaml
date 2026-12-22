@@ -6,7 +6,7 @@ components:
     title: 図の拡大
     kind: 画面
     usecase: 項目の詳細を読む
-    summary: '画面設計『図の拡大.tsx』の要素と操作を描く。Mermaid の `source` を持つ図は、`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-map>`（モジュール構成『mdmark-elements』）に `source` と `options: {wheelZoom: true, fill: true, unsupported: "mermaid", before: 変更前の source}` を指定して描く。`source` を持たない図は拡大・移動の `svg` で描く。Raw のボタンは今のとおり持つ。開いた状態で描き始めるため `Modal` の `returnFocus` は働かず、開く前にフォーカスがあった要素（図を拡大表示のボタン）を覚え、閉じた後の次のタスク（背面の `inert` が除外された後）でその要素へ戻す'
+    summary: '画面設計『図の拡大.tsx』の要素と操作を描く。Mermaid の `source` を持つ図は、`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-map>`（モジュール構成『mdmark-elements』）に `source` と `options: {wheelZoom: true, fill: true, unsupported: "mermaid", before: 変更前の source}` を指定して描く。`source` を持たない図は拡大・移動の `svg` で描く。Raw のボタンは今のとおり持つ。閉じた後は `ModalFrame` が、開く前にフォーカスがあった要素（図を拡大表示のボタン）へフォーカスを戻す'
     refs:
       - SCR-489-14#
     unit_tests:
