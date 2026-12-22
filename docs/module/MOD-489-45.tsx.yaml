@@ -25,4 +25,5 @@ components:
     container: frontend/src/features/settings/display-settings/components/settings-confirm.tsx
 notes:
   単体テスト: 同じフォルダの `settings-confirm.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  札の描き方: 「変えない」の札は部品『枠線つきの札』（`OutlineBadge`）の `size` を `md` にして描く
 visibility: internal

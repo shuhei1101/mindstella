@@ -5,7 +5,7 @@ components:
     title: 案の選択のマーカー
     kind: コンポーネント
     usecase: 項目を表で絞り込む
-    summary: 部品設計『案の選択のマーカー.tsx』の props・イベント・状態を持つ。props を持たず、部品『アイコン』の `check` と、読み上げだけに出す（Mantine の `VisuallyHidden`）「案を選択済み」を、高さ 18px・マーカーの色の線の縁・マーカーの色の薄い面を部品『コメントのマーカー』と同じにしたピルで描き、`title` にも同じ文言を持たせる
+    summary: 部品設計『案の選択のマーカー.tsx』の props・イベント・状態を持つ。props を持たず、部品『枠線つきの札』（`OutlineBadge`）の `shape` を `pill`、`icon` を `check`、`iconOnly` を真、`label` を「案を選択済み」にして描く。縁と面の色は部品『コメントのマーカー』と同じにする
     refs:
       - CMP-756-1#
     unit_tests:
@@ -21,6 +21,6 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `ChoiceMark`（案を選んだ検討事項のマーカー） | mark・choice・check・マーカー・印・選択 | `CommentMark`（件数のピル）・`DiffMark`・`PendingMark` | 別途新規作成する。`CommentMark` は件数を持ち意味が違い、広げると種類を切り替える引数が増えるため、高さ・縁・面のクラスだけをそろえる |
+    | `ChoiceMark`（案を選んだ検討事項のマーカー） | mark・choice・check・マーカー・印・選択 | `CommentMark`（件数のピル）・`DiffMark`・`PendingMark` | 別途新規作成する。`CommentMark` は件数を持ち意味が違い、広げると種類を切り替える引数が増えるため、共通の構造を部品『枠線つきの札』に持たせる |
 visibility: internal
 id: MOD-756-1

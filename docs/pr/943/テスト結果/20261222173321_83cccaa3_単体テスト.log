@@ -1,0 +1,922 @@
+# 単体テストの Red（テストコードの commit: 83cccaa3）
+# 実装の前から fail した新規の 3 ファイルは、対象の部品（modal-frame・outline-badge・segmented-buttons）が無いことによる
+# history-dialog.test.tsx の 3 件は、端末の負荷（load average 40 前後）による時間切れ。ファイル単体の再実行で全 pass（末尾の出力）
+# canvas の未実装の警告の行は除いた
+
+$ npx vitest run
+Tue Dec 22 17:28:42 JST 2026
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942
+
+ ❯ |jsdom| frontend/src/features/history/history/history-dialog.test.tsx (5 tests | 3 failed) 11210ms
+   ❯ HistoryScreen (5)
+     × history_screen 5822ms
+     × history_screen_when_external_set 1326ms
+     × history_screen_when_unread 1328ms
+ ❯ |jsdom| frontend/src/shared/components/modal-frame.test.tsx (0 test)
+ ❯ |jsdom| frontend/src/shared/components/outline-badge.test.tsx (0 test)
+ ❯ |jsdom| frontend/src/shared/components/segmented-buttons.test.tsx (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/modal-frame.test.tsx [ frontend/src/shared/components/modal-frame.test.tsx ]
+Error: Failed to resolve import "@/shared/components/modal-frame" from "frontend/src/shared/components/modal-frame.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942/frontend/src/shared/components/modal-frame.test.tsx:5:27
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { describe, expect, test, vi } from "vitest";
+  4  |  import { ModalFrame } from "@/shared/components/modal-frame";
+     |                              ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942/frontend/sr...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/outline-badge.test.tsx [ frontend/src/shared/components/outline-badge.test.tsx ]
+Error: Failed to resolve import "@/shared/components/outline-badge" from "frontend/src/shared/components/outline-badge.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942/frontend/src/shared/components/outline-badge.test.tsx:4:29
+  1  |  import { render, screen } from "@testing-library/react";
+  2  |  import { describe, expect, test } from "vitest";
+  3  |  import { OutlineBadge } from "@/shared/components/outline-badge";
+     |                                ^
+  4  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942/frontend/sr...
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/segmented-buttons.test.tsx [ frontend/src/shared/components/segmented-buttons.test.tsx ]
+Error: Failed to resolve import "@/shared/components/segmented-buttons" from "frontend/src/shared/components/segmented-buttons.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942/frontend/src/shared/components/segmented-buttons.test.tsx:5:33
+  2  |  import userEvent from "@testing-library/user-event";
+  3  |  import { describe, expect, test, vi } from "vitest";
+  4  |  import { SegmentedButtons } from "@/shared/components/segmented-buttons";
+     |                                    ^
+  5  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942/frontend/sr...
+  6  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/features/history/history/history-dialog.test.tsx > HistoryScreen > history_screen
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ frontend/src/features/history/history/history-dialog.test.tsx:26:3
+     24| describe("HistoryScreen", () => {
+     25|   // 時点を選ぶ（正常系）
+     26|   test("history_screen", async () => {
+       |   ^
+     27|     // 準備
+     28|     stubRecords({ changes: { last_seq: 1, sets: [{ id: "V-1", at: "202…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |jsdom| frontend/src/features/history/history/history-dialog.test.tsx > HistoryScreen > history_screen_when_external_set
+TestingLibraryElementError: Unable to find role="button" and name "変更履歴（過去の差分を表示中）"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"m_9df02822 mantine-Modal-root"[39m
+        [33mdata-centered[39m=[32m"true"[39m
+        [33mid[39m=[32m"mantine-ijsmdvfgs"[39m
+        [33mstyle[39m=[32m"--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"[39m
+      [36m/>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"_shell_7a6685"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<header[39m
+            [33mclass[39m=[32m"_header_a01cc3"[39m
+            [33mdata-comments[39m=[32m"true"[39m
+            [33mdata-crowded[39m=[32m"true"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_brand_a01cc3"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_brandMark_a01cc3"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2.2"[39m
+                [33mviewBox[39m=[32m"0 0 32 32"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"8"[39m
+                  [33mcy[39m=[32m"16"[39m
+                  [33mr[39m=[32m"4"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"25"[39m
+                  [33mcy[39m=[32m"7"[39m
+                  [33mr[39m=[32m"2.6"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"25"[39m
+                  [33mcy[39m=[32m"25"[39m
+                  [33mr[39m=[32m"2.6"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_brandName_a01cc3"[39m
+              [36m>[39m
+                [0mmindstella[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_title_a01cc3"[39m
+              [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+            [36m>[39m
+              [0m要件出しのスキル mindmap を設計する[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_spacer_a01cc3"[39m
+            [36m/>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-busy[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                [33mclass[39m=[32m"_iconButton_a01cc3 _iconFit_a01cc3"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-rotate-cw _icon_d02e65"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 3v5h-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_tip_a01cc3"[39m
+                [33mdata-align[39m=[32m"start"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                [36m>[39m
+                  [0m最新の記録を読み込む[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                [33maria-label[39m=[32m"すべての項目を検索"[39m
+                [33mclass[39m=[32m"_searchButton_a01cc3 _iconFit_a01cc3"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-search _icon_d02e65"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m21 21-4.34-4.34"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"8"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<kbd[39m
+                  [33mclass[39m=[32m"_searchKey_a01cc3"[39m
+                [36m>[39m
+                  [0mCtrl+K[0m
+                [36m</kbd>[39m
+              [36m</button>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_tip_a01cc3"[39m
+                [33mdata-align[39m=[32m"start"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                [36m>[39m
+                  [0mすべての項目を検索[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+    ...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"m_9df02822 mantine-Modal-root"[39m
+        [33mdata-centered[39m=[32m"true"[39m
+        [33mid[39m=[32m"mantine-ijsmdvfgs"[39m
+        [33mstyle[39m=[32m"--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"[39m
+      [36m/>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"_shell_7a6685"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<header[39m
+            [33mclass[39m=[32m"_header_a01cc3"[39m
+            [33mdata-comments[39m=[32m"true"[39m
+            [33mdata-crowded[39m=[32m"true"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_brand_a01cc3"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_brandMark_a01cc3"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2.2"[39m
+                [33mviewBox[39m=[32m"0 0 32 32"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"8"[39m
+                  [33mcy[39m=[32m"16"[39m
+                  [33mr[39m=[32m"4"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"25"[39m
+                  [33mcy[39m=[32m"7"[39m
+                  [33mr[39m=[32m"2.6"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"25"[39m
+                  [33mcy[39m=[32m"25"[39m
+                  [33mr[39m=[32m"2.6"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_brandName_a01cc3"[39m
+              [36m>[39m
+                [0mmindstella[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_title_a01cc3"[39m
+              [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+            [36m>[39m
+              [0m要件出しのスキル mindmap を設計する[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_spacer_a01cc3"[39m
+            [36m/>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-busy[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                [33mclass[39m=[32m"_iconButton_a01cc3 _iconFit_a01cc3"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-rotate-cw _icon_d02e65"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 3v5h-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_tip_a01cc3"[39m
+                [33mdata-align[39m=[32m"start"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                [36m>[39m
+                  [0m最新の記録を読み込む[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                [33maria-label[39m=[32m"すべての項目を検索"[39m
+                [33mclass[39m=[32m"_searchButton_a01cc3 _iconFit_a01cc3"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-search _icon_d02e65"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m21 21-4.34-4.34"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"8"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<kbd[39m
+                  [33mclass[39m=[32m"_searchKey_a01cc3"[39m
+                [36m>[39m
+                  [0mCtrl+K[0m
+                [36m</kbd>[39m
+              [36m</button>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_tip_a01cc3"[39m
+                [33mdata-align[39m=[32m"start"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                [36m>[39m
+                  [0mすべての項目を検索[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+    ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/features/history/history/history-dialog.test.tsx:43:40
+     41|     renderRoute("/?tab=decisions");
+     42|     // 実行
+     43|     await userEvent.click(await screen.findByRole("button", { name: "変…
+       |                                        ^
+     44|     // 検証
+     45|     expect(await screen.findByRole("button", { name: /ほかのセッションの書き込み/ }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |jsdom| frontend/src/features/history/history/history-dialog.test.tsx > HistoryScreen > history_screen_when_unread
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name `/2 回目/`
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  [36m<header[39m
+    [33mclass[39m=[32m"_header_a01cc3"[39m
+    [33mdata-comments[39m=[32m"true"[39m
+    [33mdata-crowded[39m=[32m"true"[39m
+    [33mdata-diff[39m=[32m"true"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "最新の記録を読み込む":
+  [36m<button[39m
+    [33maria-busy[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+    [33mclass[39m=[32m"_iconButton_a01cc3 _iconFit_a01cc3"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "すべての項目を検索":
+  [36m<button[39m
+    [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+    [33maria-label[39m=[32m"すべての項目を検索"[39m
+    [33mclass[39m=[32m"_searchButton_a01cc3 _iconFit_a01cc3"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "変更履歴（過去の差分を表示中）（未読 1 件）":
+  [36m<button[39m
+    [33maria-haspopup[39m=[32m"dialog"[39m
+    [33maria-label[39m=[32m"変更履歴（過去の差分を表示中）（未読 1 件）"[39m
+    [33mclass[39m=[32m"_historyButton_a01cc3 _iconFit_a01cc3"[39m
+    [33mdata-active[39m=[32m"true"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "ローカルルール（CLAUDE.md）":
+  [36m<button[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"ローカルルール（CLAUDE.md）"[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 _panelButton_a01cc3 _ruleButton_a01cc3 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"subtle"[39m
+    [33mstyle[39m=[32m"--button-bg: transparent; --button-hover: var(--mantine-color-default-hover); --button-color: currentcolor; --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-hover-color: var(--mantine-color-text); --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "表示の設定":
+  [36m<button[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"表示の設定"[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 _panelButton_a01cc3 _settingsButton_a01cc3 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"subtle"[39m
+    [33mstyle[39m=[32m"--button-bg: transparent; --button-hover: var(--mantine-color-default-hover); --button-color: currentcolor; --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-hover-color: var(--mantine-color-text); --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "絞り込み":
+  [36m<button[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"絞り込み"[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 _panelButton_a01cc3 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"subtle"[39m
+    [33mstyle[39m=[32m"--button-bg: transparent; --button-hover: var(--mantine-color-default-hover); --button-color: currentcolor; --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-hover-color: var(--mantine-color-text); --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "コメント（レビュー中 2 件）":
+  [36m<button[39m
+    [33maria-expanded[39m=[32m"false"[39m
+    [33maria-label[39m=[32m"コメント（レビュー中 2 件）"[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 _panelButton_a01cc3 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"subtle"[39m
+    [33mstyle[39m=[32m"--button-bg: transparent; --button-hover: var(--mantine-color-default-hover); --button-color: currentcolor; --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-hover-color: var(--mantine-color-text); --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "ダークに切り替え":
+  [36m<button[39m
+    [33maria-label[39m=[32m"ダークに切り替え"[39m
+    [33mclass[39m=[32m"_themeButton_a01cc3 _iconFit_a01cc3"[39m
+    [33mdata-theme[39m=[32m"dark"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "ボード":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"true"[39m
+    [33mclass[39m=[32m"_item_06822c _item_138e7d"[39m
+    [33mdata-view[39m=[32m"board"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "表":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"false"[39m
+    [33mclass[39m=[32m"_item_06822c _item_138e7d"[39m
+    [33mdata-view[39m=[32m"table"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "連番":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"true"[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"light"[39m
+    [33mstyle[39m=[32m"--button-bg: var(--mantine-color-muted); --button-hover: var(--mantine-color-default-hover); --button-color: var(--mantine-color-text); --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtitle[39m=[32m"連番"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "作成日時":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"false"[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"subtle"[39m
+    [33mstyle[39m=[32m"--button-bg: transparent; --button-hover: var(--mantine-color-default-hover); --button-color: currentcolor; --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-hover-color: var(--mantine-color-text); --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtitle[39m=[32m"作成日時"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "更新日時":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"false"[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"subtle"[39m
+    [33mstyle[39m=[32m"--button-bg: transparent; --button-hover: var(--mantine-color-default-hover); --button-color: currentcolor; --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-hover-color: var(--mantine-color-text); --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtitle[39m=[32m"更新日時"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "状態: 要見直し の条件を解除":
+  [36m<button[39m
+    [33maria-label[39m=[32m"状態: 要見直し の条件を解除"[39m
+    [33mclass[39m=[32m"_clear_406d08"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "状態: 未決定 の条件を解除":
+  [36m<button[39m
+    [33maria-label[39m=[32m"状態: 未決定 の条件を解除"[39m
+    [33mclass[39m=[32m"_clear_406d08"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "状態: 保留 の条件を解除":
+  [36m<button[39m
+    [33maria-label[39m=[32m"状態: 保留 の条件を解除"[39m
+    [33mclass[39m=[32m"_clear_406d08"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "状態: 未整理 の条件を解除":
+  [36m<button[39m
+    [33maria-label[39m=[32m"状態: 未整理 の条件を解除"[39m
+    [33mclass[39m=[32m"_clear_406d08"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "すべて解除":
+  [36m<button[39m
+    [33mclass[39m=[32m"mantine-focus-auto _button_639f28 m_77c9d27d mantine-Button-root m_87cf2631 mantine-UnstyledButton-root"[39m
+    [33mdata-variant[39m=[32m"subtle"[39m
+    [33mstyle[39m=[32m"--button-bg: transparent; --button-hover: var(--mantine-color-default-hover); --button-color: currentcolor; --button-bd: calc(0.0625rem * var(--mantine-scale)) solid transparent; --button-hover-color: var(--mantine-color-text); --button-height: var(--mantine-size-control); --button-padding-x: calc(0.625rem * var(--mantine-scale)); --button-fz: var(--mantine-font-size-sm); --button-radius: var(--mantine-radius-sm);"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  navigation:
+
+  Name "項目の種類":
+  [36m<nav[39m
+    [33maria-label[39m=[32m"項目の種類"[39m
+    [33mclass[39m=[32m"_tabBar_a01cc3"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  link:
+
+  Name "概要":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"overview"[39m
+    [33mhref[39m=[32m"./"[39m
+  [36m/>[39m
+
+  Name "検討事項2新規・変更・削除した項目があります":
+  [36m<a[39m
+    [33maria-current[39m=[32m"page"[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"decisions"[39m
+    [33mhref[39m=[32m"?tab=decisions"[39m
+  [36m/>[39m
+
+  Name "資料1":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"docs"[39m
+    [33mhref[39m=[32m"?tab=docs"[39m
+  [36m/>[39m
+
+  Name "外部0":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"external"[39m
+    [33mhref[39m=[32m"?tab=external"[39m
+  [36m/>[39m
+
+  Name "タスク1":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"tasks"[39m
+    [33mhref[39m=[32m"?tab=tasks"[39m
+  [36m/>[39m
+
+  Name "調査0":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"research"[39m
+    [33mhref[39m=[32m"?tab=research"[39m
+  [36m/>[39m
+
+  Name "用語集0":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"terms"[39m
+    [33mhref[39m=[32m"?tab=terms"[39m
+  [36m/>[39m
+
+  Name "メモ0":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"notes"[39m
+    [33mhref[39m=[32m"?tab=notes"[39m
+  [36m/>[39m
+
+  Name "会話ログ0":
+  [36m<a[39m
+    [33mclass[39m=[32m"_tabLink_a01cc3"[39m
+    [33mdata-tab[39m=[32m"logs"[39m
+    [33mhref[39m=[32m"?tab=logs"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  [36m<main[39m
+    [33mclass[39m=[32m"_main_7a6685"[39m
+    [33mid[39m=[32m"main"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "検討事項":
+  [36m<h1[39m
+    [33mclass[39m=[32m"_heading_7a6685"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "表示形式":
+  [36m<div[39m
+    [33maria-label[39m=[32m"表示形式"[39m
+    [33mclass[39m=[32m"_group_06822c"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  Name "並べ替え":
+  [36m<div[39m
+    [33maria-label[39m=[32m"並べ替え"[39m
+    [33mclass[39m=[32m"_group_cba75a"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"_unavailable_6ce5be"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"m_9df02822 mantine-Modal-root"[39m
+        [33mdata-centered[39m=[32m"true"[39m
+        [33mid[39m=[32m"mantine-s0p60hga4"[39m
+        [33mstyle[39m=[32m"--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"[39m
+      [36m/>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"_shell_7a6685"[39m
+    [36m>[39m
+      [36m<div>[39m
+        [36m<div>[39m
+          [36m<header[39m
+            [33mclass[39m=[32m"_header_a01cc3"[39m
+            [33mdata-comments[39m=[32m"true"[39m
+            [33mdata-crowded[39m=[32m"true"[39m
+            [33mdata-diff[39m=[32m"true"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_brand_a01cc3"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_brandMark_a01cc3"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2.2"[39m
+                [33mviewBox[39m=[32m"0 0 32 32"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"8"[39m
+                  [33mcy[39m=[32m"16"[39m
+                  [33mr[39m=[32m"4"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"25"[39m
+                  [33mcy[39m=[32m"7"[39m
+                  [33mr[39m=[32m"2.6"[39m
+                [36m/>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"25"[39m
+                  [33mcy[39m=[32m"25"[39m
+                  [33mr[39m=[32m"2.6"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_brandName_a01cc3"[39m
+              [36m>[39m
+                [0mmindstella[0m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_title_a01cc3"[39m
+              [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+            [36m>[39m
+              [0m要件出しのスキル mindmap を設計する[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_spacer_a01cc3"[39m
+            [36m/>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-busy[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                [33mclass[39m=[32m"_iconButton_a01cc3 _iconFit_a01cc3"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-rotate-cw _icon_d02e65"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M21 3v5h-5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_tip_a01cc3"[39m
+                [33mdata-align[39m=[32m"start"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                [36m>[39m
+                  [0m最新の記録を読み込む[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                [33maria-label[39m=[32m"すべての項目を検索"[39m
+                [33mclass[39m=[32m"_searchButton_a01cc3 _iconFit_a01cc3"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-search _icon_d02e65"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m21 21-4.34-4.34"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"11"[39m
+                    [33mcy[39m=[32m"11"[39m
+                    [33mr[39m=[32m"8"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<kbd[39m
+                  [33mclass[39m=[32m"_searchKey_a01cc3"[39m
+                [36m>[39m
+                  [0mCtrl+K[0m
+                [36m</kbd>[39m
+              [36m</button>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"_tip_a01cc3"[39m
+                [33mdata-align[39m=[32m"start"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                [36m>[39m
+                  [0mすべての項目を検索[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            ...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/history/history/history-dialog.test.tsx:58:27
+     56|     // 検証
+     57|     const latest = await within(await screen.findByRole("dialog", { na…
+     58|     const second = screen.getByRole("button", { name: /2 回目/ });
+       |                           ^
+     59|     const first = screen.getByRole("button", { name: /1 回目/ });
+     60|     expect(latest.compareDocumentPosition(second) & Node.DOCUMENT_POSI…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  4 failed | 150 passed (154)
+      Tests  3 failed | 1206 passed (1209)
+   Start at  17:28:47
+   Duration  245.36s (environment 28%, tests 26%, setup 24%, import 12%, transform 10%, worker 1%)
+
+exit=1
+Tue Dec 22 17:32:40 JST 2026
+
+$ npx vitest run frontend/src/features/history/history/history-dialog.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  17:33:01
+   Duration  11.56s (tests 43%, transform 17%, import 17%, environment 15%, setup 8%)
+
+exit=0

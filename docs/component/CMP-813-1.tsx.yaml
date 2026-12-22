@@ -78,3 +78,6 @@ refs:
     type: references
     when: 資料の `external` のキーを確認するとき
 visibility: internal
+uses:
+  - component: CMP-943-1#
+    how: 枠つきの「外部」を、`icon` を `link` にして描く。`large` のとき `size` を `md` にする

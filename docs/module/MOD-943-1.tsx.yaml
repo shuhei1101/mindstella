@@ -1,0 +1,85 @@
+id: MOD-943-1
+title: プレビュー / outline-badge
+lead: マーカー・札の部品が共有する、アイコンと短い文字の枠線つきの札。
+components:
+  - name: OutlineBadge
+    title: 枠線つきの札
+    kind: コンポーネント
+    container: frontend/src/shared/components/outline-badge.tsx
+    usecase: 共通
+    summary: 部品設計『枠線つきの札』の props を持つ。`span` 1 つに、アイコン・画面の文字・読み上げのみの文字（Mantine の `VisuallyHidden`）を並べる
+    description: |-
+      - `text` と `iconOnly` のどちらも指定しない場合は、`label` を画面の文字にする
+      - `text` を指定した場合は、`text` を `aria-hidden` の `span` で出し、`label` を `VisuallyHidden` で残す。`iconOnly` の場合は `label` の `VisuallyHidden` のみを残す
+      - `title` 属性は、`title` の指定が無く `text` か `iconOnly` を指定した場合に `label` にする
+      - 形状・大きさ・`iconOnly` は `data-shape`・`data-size`・`data-icon-only` で CSS に伝える
+    props:
+      - name: label
+        type: string
+        required: true
+        description: 札の意味を伝える文字
+      - name: icon
+        type: IconName
+        required: false
+        description: 文字の左に出すアイコン。省くと出さない
+      - name: text
+        type: string
+        required: false
+        description: 読み上げと違う画面の文字
+      - name: iconOnly
+        type: boolean
+        required: false
+        default: 'false'
+        description: 画面にアイコンのみを出すか
+      - name: shape
+        type: "'square' | 'pill' | 'plain'"
+        required: false
+        default: square
+        description: 札の形状
+      - name: size
+        type: "'sm' | 'md'"
+        required: false
+        default: sm
+        description: 文字の大きさ
+      - name: title
+        type: string
+        required: false
+        description: ツールチップの文字
+      - name: className
+        type: string
+        required: false
+        description: 色・太さ・書体と CSS カスタムプロパティを指定するクラス
+      - name: dataAttributes
+        type: Readonly<Record<`data-${string}`, string | undefined>>
+        required: false
+        description: 札の要素へそのまま付ける `data-*` 属性。値が undefined の属性は付けない
+    refs:
+      - CMP-943-1#
+    unit_tests:
+      - name: test_outline_badge
+        case: 正常
+        summary: 画面の文字と読み上げの文字を引数で分ける
+        condition: '`parametrize`: `label` のみ / `label` と `text` / `label` と `icon` と `iconOnly`'
+        mock: なし
+        expected: '`label` が画面に出て `title` が無い / `text` が `aria-hidden` で画面に出て、`label` が読み上げのみの文字と `title` にある / 画面の文字が無くアイコンがあり、`label` が読み上げのみの文字と `title` にある'
+      - name: test_outline_badge_when_title
+        case: 正常
+        summary: 指定した title を優先する
+        condition: '`label` が `MD`、`title` が「本文は Markdown」'
+        mock: なし
+        expected: 札の `title` が「本文は Markdown」
+      - name: test_outline_badge_when_data_attributes
+        case: 正常
+        summary: data-* 属性を札の要素に付ける
+        condition: '`dataAttributes` が `{"data-state": "open", "data-compact": undefined}`、`className` が `x`'
+        mock: なし
+        expected: 札の要素が `data-state="open"` とクラス `x` を持ち、`data-compact` を持たない
+notes:
+  単体テスト: 同じフォルダの `outline-badge.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  スタイル: '横の `outline-badge.module.css` に、枠線・高さ・余白・間・角の丸み・文字とアイコンの大きさ・`white-space: nowrap`・`flex-shrink: 0` を持たせる。値は部品設計の CSS カスタムプロパティを `var(--badge-…, 既定値)` で参照する。文字の色・太さ・書体・面の色は宣言せず、使用する側のクラスと競合させない'
+  使用する側: '`comment-mark`・`choice-mark`・`diff-mark`・`pending-mark`・`body-format-badge`・`external-doc-badge`・`withdrawn-badge`・`history-dialog`・`thread-state`・`review-view`・`option-list`・`settings-confirm`。種類ごとの文言・アイコン・色はそれぞれのファイルが持ち、公開する名前と props を変えない'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `OutlineBadge` | badge・mark・chip・札・バッジ・マーカー | 使用する側の 12 ファイルが自前で描く札、Mantine の `Badge` | 新規作成し、12 ファイルの枠線と余白の実装をここへ移す（判定フローチャート『再利用と新規作成の選び方』の q4 が YES、q5 が NO）。Mantine の `Badge` を使用しない理由は部品設計『枠線つきの札』に記載した |
+visibility: internal

@@ -1,0 +1,127 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 表のマーカー・札と表示形式の切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 変更履歴のモーダル・差分のマーカー・本文の差分の見せ方の切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: タスクのボードのマーカーと表示形式の切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料のカードの本文の形式・外部の資料・取り下げの札が、今と同じ見た目で出ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 詳細パネルの札と案のバッジが今と同じ見た目で出て、詳細の全画面と図の拡大が今と同じ開き方・閉じ方（外側の押下・Esc）・余白で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 保存待ちのマーカーが、今と同じ見た目で出ることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音の取り消しの確認が、今と同じ文言・フォーカス・閉じ方で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールのペインの確認ダイアログと全画面のモーダルが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: run_only
+    detail: 既定の保存の確認のモーダルが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの状態の札と状態の絞り込みの切り替えが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索のモーダルが、今と同じ見た目と操作で動くことを確認する
+    depends_on: []
+scope_out:
+  - item: write_docs の create によるルール索引のエントリの追加
+    reason: project-index 側の不具合（shuhei1101/project-index#402）の対応後に使用できる。終了の条件は書き換え（update）で、このリポジトリの設定では解消できない
+    plan: none
+  - item: rules.yaml の knowledge の文書を指すエントリへの read_tool の記載とパスの変更
+    reason: エントリの中身の変更で、配信と直コミットの設定に含まれない
+    plan: '#595'
+  - item: 切り替え・マーカー・札の色や大きさの統一
+    reason: 要望は構造の重複の解消で、見た目の変更を求めていない。今の見た目の差は共通部品の引数で保つ
+    plan: none
+  - item: 自前の線のアイコンの lucide-react への置き換え
+    reason: '別の Issue の要望で、作業 PR #923 が対応している'
+    plan: '#893'
+  - item: 確認ダイアログを外側のクリックで閉じる変更
+    reason: 規約『表示の安定』の閉じ方の表から外れているが、今回の要望は動作を変えない共通化で、閉じ方の変更を含まない
+    plan: '#947'
+  - item: ルール索引のエントリのページで、** を 2 つ含む glob が太字として表示される不具合
+    reason: dev-docs の Markdown への変換の不具合で、このリポジトリの設定では解消できない。shuhei1101/dev-docs#478 で起票した
+    plan: none
+  - item: 詳細の全画面・変更履歴・既定の保存の確認を閉じた後に、開いた元のボタンへフォーカスを戻す修正
+    reason: 画面設計 SCR-489-30・SCR-489-18 の return_focus と一致しない不具合だが、分岐点でも同じ動作で、今回の要望はフォーカスの動作を変えない共通化のため含まれない
+    plan: '#953'
+  - item: レビュー中の書き込みで、タイトルが長いと「修正」「削除」のボタンがつぶれる不具合の修正
+    reason: 規約 ui-operation-accessibility（押す部品は 24 x 24 CSS px 以上）に合わないが、分岐点でも同じ表示で、今回の要望に含まれない
+    plan: '#955'
+  - item: 端末の負荷が高い間、フロントの単体テストが上限 5 秒の時間切れで fail する不具合の修正
+    reason: vitest.config.ts と TP-489-1 の並列数・上限の問題で、develop と本 PR で所要時間に差は無く、今回の要望に含まれない
+    plan: '#961'
+docs:
+  - page: project-index.yaml
+    new: false
+    change: ルール索引を配信する行 rule_index とエントリの検査 rule_index_entry を追加し、direct_commit.kinds に rule_index を追加し、nav の規約のタブにルール索引を並べる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:47:46.104490+00:00'
+  - page: docs/rules.yaml
+    new: false
+    change: エントリの無い索引を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:47:46.104490+00:00'
+  - page: files.yml
+    new: false
+    change: docs/rules.yaml の行を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:47:46.104490+00:00'
+  - page: frontend/files.yml
+    new: false
+    change: 追加・削除した部品とスタイルの行を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:03:30.078600+00:00'
+  - page: tests/files.yml
+    new: false
+    change: 追加・削除した部品の結合テストの行を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:06:39.764547+00:00'
+  - page: docs/pr/files.yml
+    new: false
+    change: 'PR #943 の PR ドキュメントの行を追加する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T06:32:12.404354+00:00'
+  - page: rules.yaml
+    new: false
+    change: 開発ドキュメントのサイドバーで区別できるように、7 エントリへ name を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T07:50:46.090915+00:00'

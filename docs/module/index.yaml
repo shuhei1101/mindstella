@@ -538,8 +538,6 @@ items:
     summary: プレビュー / external-doc-info
   - page: MOD-892-1.ts.yaml
     summary: デザイン方針の値を Mantine のテーマ 1 つに集約し、テーマに無い値を `--mantine-` で始まる CSS 変数として追加する
-  - page: MOD-892-2.css.yaml
-    summary: 切り替えボタン（表示形式の切り替え・スレッドの状態の絞り込み）が共有する見た目の CSS Modules
   - page: MOD-892-3.tsx.yaml
     summary: 単体テストで描く部品を、画面と同じテーマの MantineProvider で包む
   - page: MOD-892-4.css.yaml
@@ -552,5 +550,11 @@ items:
     summary: 表示する種類の切り替えと、タブの並べ替えをまとめた一覧
   - page: MOD-923-3.ts.yaml
     summary: 単体テストで描画のライブラリの読み込みを差し替え、読み込みの状態を操作する
+  - page: MOD-943-1.tsx.yaml
+    summary: マーカー・札の部品が共有する、アイコンと短い文字の枠線つきの札
+  - page: MOD-943-2.tsx.yaml
+    summary: 並べたボタンから 1 つを選ぶ切り替え
+  - page: MOD-943-3.tsx.yaml
+    summary: 中身を持つモーダルが共有する、幕・面・見出し
   - page: MOD-949-1.ts.yaml
     summary: 単体テストで、mdmark の配布物の `render` を使用して本文を描く差し替え

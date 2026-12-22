@@ -1,0 +1,89 @@
+id: MOD-943-3
+title: プレビュー / modal-frame
+lead: 中身を持つモーダルが共有する、幕・面・見出し。
+components:
+  - name: ModalFrame
+    title: モーダルの土台
+    kind: コンポーネント
+    container: frontend/src/shared/components/modal-frame.tsx
+    usecase: 共通
+    summary: 部品設計『モーダルの土台』の props・スロット・イベントを持つ。Mantine の `Modal.Root`・`Modal.Overlay`・`Modal.Content`・`Modal.Title` を組み立て、`children` を見出しの下に並べる
+    description: |-
+      - `titleHidden` が偽の場合は `Modal.Header` の中に `Modal.Title` を配置する。`closeLabel` があれば、その右に × の `ActionIcon` を並べる
+      - `titleHidden` が真の場合は `Modal.Header` を描かず、`Modal.Title` を読み上げのみに残すスタイルで `Modal.Content` の直下に配置する
+      - `focusTitle` が真の場合は、`Modal.Title` に `tabIndex={-1}` と `data-autofocus` を付ける
+      - `description` がある場合のみ `Modal.Body` を描き、説明のみを入れる。Mantine の `aria-describedby` は `Modal.Body` を指すため、`children` は `Modal.Body` の外に配置する
+    props:
+      - name: title
+        type: string
+        required: true
+        description: 見出し。読み上げの名前にもなる
+      - name: opened
+        type: boolean
+        required: false
+        default: 'true'
+        description: 開いているか
+      - name: onClose
+        type: () => void
+        required: true
+        description: 閉じるボタン・Esc・外側の押下で呼ぶ
+      - name: titleHidden
+        type: boolean
+        required: false
+        default: 'false'
+        description: 見出しを読み上げにのみ残すか
+      - name: closeLabel
+        type: string
+        required: false
+        description: 閉じるボタンの読み上げの名前。省くとボタンを出さない
+      - name: focusTitle
+        type: boolean
+        required: false
+        default: 'false'
+        description: 開いたら見出しへフォーカスを移すか
+      - name: description
+        type: string
+        required: false
+        description: 見出しの下に出す説明
+      - name: contentClassName
+        type: string
+        required: false
+        description: 面の大きさ・余白・中身の並びを指定するクラス
+      - name: modalProps
+        type: Pick<ModalRootProps, 'size' | 'centered' | 'xOffset' | 'yOffset' | 'returnFocus' | 'closeOnClickOutside'>
+        required: false
+        description: '`Modal.Root` へそのまま指定する配置と閉じ方の値'
+      - name: children
+        type: ReactNode
+        required: true
+        description: モーダルの中身
+    refs:
+      - CMP-943-3#
+    unit_tests:
+      - name: test_modal_frame
+        case: 正常
+        summary: 見出しをモーダルの名前にする
+        condition: '`parametrize`: `title` のみ / `closeLabel` あり / `titleHidden` と `focusTitle` あり'
+        mock: なし
+        expected: どれも `title` を名前に持つ `dialog` がある。閉じるボタンが無い / `closeLabel` を名前に持つボタンがある / 閉じるボタンが無く、見出しにフォーカスがある
+      - name: test_modal_frame_when_close
+        case: 正常
+        summary: 閉じる操作を通知する
+        condition: '`closeLabel` ありで、`parametrize`: 閉じるボタンを押す / Esc を押す / 外側の幕を押す / `closeOnClickOutside` を偽にして外側の幕を押す'
+        mock: '`onClose`（`vi.fn`）'
+        expected: '`onClose` が 1 回 / 1 回 / 1 回 / 0 回呼ばれる'
+      - name: test_modal_frame_when_description
+        case: 正常
+        summary: 説明のみを読み上げの説明にする
+        condition: '`parametrize`: `description` とボタンの `children` を指定する / `description` を指定しない'
+        mock: なし
+        expected: '`dialog` の説明が `description` のみで、ボタンの文言を含まない / `dialog` が `aria-describedby` を持たない'
+notes:
+  単体テスト: 同じフォルダの `modal-frame.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  スタイル: 横の `modal-frame.module.css` に、見出しの行・見出し・説明・読み上げのみの見出しのクラスを持たせる。`confirm-dialog` は `@mantine/modals` が土台を描くため、このファイルの見出しの行・見出し・説明のクラスを指定して見た目を共有する
+  使用する側: '`history-dialog`・`settings-confirm-dialog`・`voice-cancel-dialog`・`search-dialog`・`local-rule-panel`・`detail-fullscreen`・`diagram-viewer`。それぞれの CSS Modules から、見出しと読み上げのみの見出しのクラスを削除する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ModalFrame` | Modal・Dialog・モーダル・見出し・閉じる | 使用する側の 7 ファイルが `Modal.Root` から組む土台、Mantine の `Modal` | 新規作成し、7 ファイルの組み立てをここへ移す（判定フローチャート『再利用と新規作成の選び方』の q4 が YES、q5 が NO）。Mantine の `Modal` を使用しない理由は部品設計『モーダルの土台』に記載した |
+visibility: internal

@@ -69,3 +69,6 @@ accessibility:
 test_file: tests/integration/storybook_react/test_settings_confirm_stories.py
 refs: []
 visibility: internal
+uses:
+  - component: CMP-943-1#
+    how: 値が変わらない項目の「変えない」の札。`size` を `md`、余白を 6px にする

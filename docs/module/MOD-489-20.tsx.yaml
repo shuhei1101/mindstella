@@ -32,6 +32,6 @@ components:
 notes:
   単体テスト: 同じフォルダの `detail-fullscreen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   案の選択: 詳細パネルと同じく、案の一覧に `choice`・`onChoose`・`onCancelChoice` を指定する（モジュール構成『detail-panel』の注記「案の選択」）
-  モーダルの大きさ: 'Mantine の `Modal` を `size="90%"`・`centered` にし、本体の高さを窓の 90% にする（#728。上下左右に窓の 5% の間が空いて中央に出る）。単体テスト `test_detail_fullscreen_size`（モーダルの本体の幅と高さが窓の 90%）を追加する'
+  モーダルの大きさ: '部品『モーダルの土台』（`ModalFrame`）の `modalProps` を `size: "90%"` にし（`centered` はテーマの既定）、本体の高さを窓の 90% にする（#728。上下左右に窓の 5% の間が空いて中央に出る）。単体テスト `test_detail_fullscreen_size`（モーダルの本体の幅と高さが窓の 90%）を追加する'
   タブの選択: 'props に `selection: {id: string; tab: DetailTab} | null` と `onSelectTab` を加え、そのまま `DetailContent` へ指定する（モジュール構成『detail-panel』の注記「タブの選択」。持ち主は『preview-shell』）。単体テスト `test_detail_fullscreen_when_tab`（`selection` が `{id: D-1, tab: related}` で `id=D-1&full=1` を開き、見出しの「コメント」を押す。開いた直後は見出しの「関連」が `aria-pressed` でモーダルに「関連する項目」の見出しがあり、押した後に `onSelectTab` が `{id: D-1, tab: comments}` で呼ばれる）を追加する'
 visibility: internal

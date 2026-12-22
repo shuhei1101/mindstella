@@ -1,15 +1,13 @@
 .badge {
-  border: rem(1px) solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
-  padding-inline: rem(4px);
+  --badge-border-color: var(--mantine-color-default-border);
+
   font-family: var(--mantine-font-family-monospace);
-  font-size: var(--mantine-font-size-xs);
-  line-height: calc(1 / 0.75);
   color: var(--mantine-color-dimmed);
 
   /* HTML の本文は面と濃い枠線で目立たせる */
   &[data-format="html"] {
-    border-color: var(--mantine-color-dimmed);
+    --badge-border-color: var(--mantine-color-dimmed);
+
     background-color: var(--mantine-color-muted);
     color: var(--mantine-color-text);
   }

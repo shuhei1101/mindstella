@@ -1,0 +1,4 @@
+.fixed {
+  --segmented-item-width: rem(96px);
+  --segmented-item-height: rem(24px);
+}

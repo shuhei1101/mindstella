@@ -1,0 +1,9 @@
+前提確認: ok
+--- /home/shuhei2441/.config/ai-monitor/settings.yaml
++++ /home/shuhei2441/.config/ai-monitor/settings.yaml
+@@ -260,3 +260,2 @@
+     - /home/shuhei2441/repo/mindstella/.claude/worktrees/develop/rules.yaml
+-    - /home/shuhei2441/repo/mindstella/.claude/worktrees/develop/docs/rules.yaml
+ # - name: github-extends
+rule_indexes の行の削除: changed
+設定の再読み込み: changed

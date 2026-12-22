@@ -238,13 +238,6 @@ files:
   - topic:目次
   - topic:使い方
   visibility: public
-- path: docs/rules.yaml
-  name: docs/ のルール索引
-  description: docs/ の文書に当てる rule-inject のルールの索引を受け持ち、docs/ の文書に当てるルールを追加・変更するときに参照する。
-  tags:
-  - topic:ルール
-  - tool:rule-inject
-  visibility: internal
 - path: eslint.config.d.ts
   name: ESLint の設定の型
   description: 単体テストが ESLint の設定を読み込むための型を受け持ち、ESLint の設定の書き出し方を変えるときに参照する。

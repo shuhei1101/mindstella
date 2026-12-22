@@ -547,7 +547,10 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | 録音の取り消しの確認のモーダル（`VoiceCancelDialog`、`frontend/src/shared/components/voice-cancel-dialog.tsx`） | 確認・confirm・Dialog・alertdialog・取り消し | 既定の保存の確認（`settings-confirm-dialog.tsx`）、Mantine の `Modal` | 確認の中身（既定の値の比較と保存）が違うため、既定の保存の確認とは別に新規作成する。モーダルの土台は Mantine の `Modal` の複合の API（`Modal.Root`・`Modal.Content`・`Modal.Header`・`Modal.Body`）を使用し、`Modal.Body` に説明だけを入れる |
+    | 録音の取り消しの確認のモーダル（`VoiceCancelDialog`、`frontend/src/shared/components/voice-cancel-dialog.tsx`） | 確認・confirm・Dialog・alertdialog・取り消し | 既定の保存の確認（`settings-confirm-dialog.tsx`）、Mantine の `Modal` | 確認の中身（既定の値の比較と保存）が違うため、既定の保存の確認とは別に新規作成する。モーダルは部品『モーダルの土台』で組み、`description` に説明のみを指定する |
     | 残っている録音の破棄の確認のモーダル | 確認・破棄・discard・alertdialog・取り消し | 録音の取り消しの確認のモーダル（`VoiceCancelDialog`） | 振る舞い（フォーカス・外側の押下で閉じない）が同じで文言だけが違うため、既存を広げる。`VoiceCancelDialog` に `variant`（`cancel`・`discard`）を加え、文言を切り替える |
     | 残っている録音の入力欄の状態（`voice` の `restored`） | 残っている・restored・復元・録音 | 音声入力の状態（`VoicePhase`） | 同じボタンの位置と結果の行を使うため、既存を広げて値を加える |
     | 残っている録音の帯（トップバーの `voiceNotice` の restorable・orphan など） | 通知・notice・帯・banner・残っている | 音声入力の知らせの帯（`VoiceNoticeBand`）、MindStella のセッションの状態のバー（`SessionStatusBanner`）、重なった ID の通知（`DuplicateIdNotice`） | 同じ音声入力の知らせで置き場所も同じため、`VoiceNoticeBand` を広げて `kind` を加える。ほかの 2 つは音声入力と関係しない |
+uses:
+  - component: CMP-943-3#
+    how: 録音の取り消しの確認と、残っている録音の破棄の確認。`description` に説明、`modalProps` に `closeOnClickOutside` の false を指定する

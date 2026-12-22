@@ -46,3 +46,6 @@ notes:
   文言: HTML の本文の差分（部品設計『HTMLの本文の差分』）の切り替えと同じ「描いた結果」「原文の差分」
 test_file: tests/integration/storybook_react/test_body_diff_view_switch_stories.py
 visibility: internal
+uses:
+  - component: CMP-943-2#
+    how: '`label` を「本文の差分の見せ方」、`variant` を `outline` にする。選んでいる方を押した通知も使用する側へ伝える'

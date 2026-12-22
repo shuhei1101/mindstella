@@ -1,0 +1,48 @@
+/* 枠線つきの札。文字の色・太さ・書体と面の色は、使用する側のクラスが決める */
+.badge {
+  display: inline-flex;
+  height: var(--badge-height, auto);
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--badge-gap, rem(2px));
+  border: rem(1px) var(--badge-border-style, solid) var(--badge-border-color, currentcolor);
+  border-radius: var(--badge-radius, var(--mantine-radius-sm));
+  padding-inline: var(--badge-padding, rem(4px));
+  font-size: var(--mantine-font-size-xs);
+  line-height: calc(1 / 0.75);
+  white-space: nowrap;
+
+  &[data-size="md"] {
+    font-size: var(--mantine-font-size-sm);
+    line-height: inherit;
+  }
+
+  /* アイコンのみの角の札 */
+  &[data-icon-only] {
+    width: rem(20px);
+    height: var(--badge-height, rem(18px));
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  /* 丸い札 */
+  &[data-shape="pill"] {
+    width: auto;
+    height: var(--badge-height, rem(18px));
+    border-radius: var(--badge-radius, calc(infinity * 1rem));
+    padding-inline: var(--badge-padding, rem(6px));
+  }
+
+  /* 枠と余白を持たない札 */
+  &[data-shape="plain"] {
+    width: auto;
+    height: var(--badge-height, auto);
+    border: 0;
+    padding-inline: 0;
+  }
+}
+
+.icon {
+  width: var(--badge-icon-size, rem(12px));
+  height: var(--badge-icon-size, rem(12px));
+}

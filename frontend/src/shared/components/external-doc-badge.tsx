@@ -1,5 +1,5 @@
 // 外部の資料の札。色だけに頼らず「外部」の文字と、配信元・ブランチの文字で伝える
-import { Icon } from "@/shared/components/icon";
+import { OutlineBadge } from "@/shared/components/outline-badge";
 import type { ExternalDoc } from "@/shared/core/records";
 
 import classes from "./external-doc-badge.module.css";
@@ -17,10 +17,7 @@ export const externalSourceText = (external: ExternalDoc): string => `${external
 
 export const ExternalDocBadge = ({ external, large = false, wrap = false }: ExternalDocBadgeProps) => (
   <span title={`外部の資料: ${externalSourceText(external)} / ${external.path}`} data-wrap={wrap || undefined} data-large={large || undefined} className={classes.badge}>
-    <span className={classes.label}>
-      <Icon name="link" className={classes.icon} />
-      外部
-    </span>
+    <OutlineBadge label="外部" icon="link" size={large ? "md" : "sm"} className={classes.label} />
     <span className={classes.source}>{externalSourceText(external)}</span>
   </span>
 );

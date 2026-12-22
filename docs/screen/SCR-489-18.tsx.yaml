@@ -5,7 +5,7 @@ screen_type: other
 leave_guard: none
 elements:
   - name: 確かめの中身
-    kind: dialog
+    kind: pane
     component: CMP-489-34#
     args:
       - name: from
@@ -17,14 +17,29 @@ elements:
       - name: error
         value: 設定の既定の書き換えが失敗したときの理由。届かないときは「保存できませんでした。サーバーが止まっています。起動スクリプトで再起動し、画面を再読み込みしてから保存してください。」、500 は「保存できませんでした。{detail}」、そのほかのエラーも「保存できませんでした。{detail}」
     description: 「保存する」で `PUT /w/{workspace}/api/config/display` へ `visible_kinds` を送信する。200 を受けて設定を読み直し終えたら（読み直し終えるまでは部品『既定の保存の確認』の `busy`）モーダルを閉じ、返った `display` を新しい既定にする。個人の上書きはそのまま残す。パネルに「ワークスペースの既定にしました（{MM/DD HH:mm}）。」を残す。失敗したらモーダルを開いたまま理由を出し、`config.yaml` と画面の表示は保存の前のままにする。「取り消す」と Esc で何も書かずに閉じる（保存している間は閉じない）
-    return_focus: 表示の設定のワークスペースの既定にする
+    io: input
+    visible_when: 表示の設定で「ワークスペースの既定にする」を押したとき（サーバーの配信だけ）
+    position: モーダル > 見出しの下
+    retained_state:
+      - what: なし
+        store: none
+        reason: 確認する値を出すのみで、利用者が変える状態を持たない
+  - name: モーダル
+    kind: dialog
+    component: CMP-943-3#
+    args:
+      - name: title
+        value: ワークスペースの既定を書き換えますか
+      - name: opened
+        value: 表示の設定で「ワークスペースの既定にする」を押して開いている間 true
+    description: 確かめの中身を入れるモーダル。保存している間は、Esc でも外側の押下でも閉じない
+    modal: true
     initial_focus: 取り消す
+    return_focus: 表示の設定のワークスペースの既定にする
     close:
       outside_click: true
       escape: close
-    io: input
     visible_when: 表示の設定で「ワークスペースの既定にする」を押したとき（サーバーの配信だけ）
-    status: planned
 lead: ワークスペースの既定として保存する前に、今の既定と保存する値を並べて確かめるモーダル。表示の設定の「ワークスペースの既定にする」で開き、閉じると表示の設定に戻る。配る書き出しには無い。
 test_file: tests/integration/preview/test_spa_settings_confirm_screen.py
 refs:

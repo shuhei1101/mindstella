@@ -40,12 +40,22 @@ elements:
     kind: dialog
     description: 窓の端から全周 24px の余白を空けて重ねる枠。上部のバーに Raw、その下に図か記法を出す。図は枠の内側に余白 16px で収める。幅 390px でも余白は同じ 24px で、外側の幕を押せる。外側の外側の幕は、図の拡大の外側のグレーアウト。押すと図の拡大を閉じ、開いた元（詳細パネルか詳細の全画面の本文）へ戻して、図の拡大を開いた要素へフォーカスを戻す。Esc でも同じく閉じる。「本文へ戻る」のボタンは配置しない
     return_focus: 図の拡大を開いた要素
-    initial_focus: Raw
+    initial_focus: 読み上げのみの見出し「図の拡大」
     close:
       outside_click: true
       escape: close
     io: output
     visible_when: 常時
+    component: CMP-943-3#
+    args:
+      - name: title
+        value: 図の拡大
+      - name: titleHidden
+        value: 'true'
+      - name: focusTitle
+        value: 'true'
+      - name: modalProps
+        value: '`xOffset`・`yOffset` を 24px'
 lead: 本文の図を大きく見る。詳細パネルからはモーダルで開き、詳細の全画面からは全画面の中身を切り替える。
 test_file: tests/integration/preview/test_spa_diagram_viewer_screen.py
 refs:

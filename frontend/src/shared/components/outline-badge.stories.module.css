@@ -1,0 +1,6 @@
+.custom {
+  --badge-border-style: dashed;
+  --badge-height: rem(20px);
+  --badge-padding: rem(6px);
+  --badge-icon-size: rem(11px);
+}

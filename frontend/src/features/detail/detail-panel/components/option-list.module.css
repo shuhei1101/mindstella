@@ -53,30 +53,25 @@
 
 /* 採用・推奨・不採用の札 */
 .badge {
-  display: inline-flex;
-  height: rem(24px);
-  flex: none;
-  align-items: center;
-  gap: rem(2px);
-  border: rem(1px) solid;
-  border-radius: var(--mantine-radius-sm);
-  padding-inline: rem(6px);
-  font-size: var(--mantine-font-size-xs);
-  line-height: calc(1 / 0.75);
+  --badge-height: rem(24px);
+  --badge-padding: rem(6px);
 
   &[data-tone="adopted"] {
-    border-color: var(--mantine-color-mark-line);
+    --badge-border-color: var(--mantine-color-mark-line);
+
     color: var(--mantine-color-mark);
   }
 
   &[data-tone="result"] {
-    border-color: var(--mantine-color-mark-line);
+    --badge-border-color: var(--mantine-color-mark-line);
+
     background-color: var(--mantine-color-mark-weak);
     color: var(--mantine-color-mark);
   }
 
   &[data-tone="rejected"] {
-    border-color: var(--mantine-color-default-border);
+    --badge-border-color: var(--mantine-color-default-border);
+
     color: var(--mantine-color-dimmed);
   }
 }

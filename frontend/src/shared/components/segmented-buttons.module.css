@@ -1,0 +1,72 @@
+/* ボタンを 1 つの枠線と面の中につなげて並べる組 */
+.group {
+  display: inline-flex;
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  padding: rem(2px);
+
+  &[data-variant="filled"] {
+    background-color: var(--mantine-color-muted);
+  }
+
+  &[data-variant="outline"] {
+    background-color: var(--mantine-color-default);
+  }
+}
+
+.item {
+  display: inline-flex;
+  width: var(--segmented-item-width, auto);
+  height: var(--segmented-item-height, rem(28px));
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: var(--segmented-item-gap, rem(4px));
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: var(--segmented-item-padding, rem(8px));
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+
+  &[aria-pressed="true"] {
+    font-weight: 500;
+  }
+
+  [data-variant="filled"] > & {
+    color: var(--mantine-color-dimmed);
+
+    @mixin hover {
+      background-color: var(--mantine-color-default);
+      color: var(--mantine-color-text);
+    }
+  }
+
+  /* 選んだボタン: タブの選択の面・内側のマーカーの色の細い輪。hover で色を変えない */
+  [data-variant="filled"] > &[aria-pressed="true"] {
+    background-color: var(--mantine-color-tab-selected);
+    color: var(--mantine-color-text);
+    box-shadow: inset 0 0 0 rem(1px) color-mix(in oklab, var(--mantine-color-mark) 50%, transparent);
+
+    @mixin hover {
+      background-color: var(--mantine-color-tab-selected);
+    }
+  }
+
+  [data-variant="outline"] > & {
+    @mixin hover {
+      background-color: var(--mantine-color-default-hover);
+    }
+  }
+
+  /* 選んだボタン: マーカーの色の薄い面。hover で色を変えない */
+  [data-variant="outline"] > &[aria-pressed="true"] {
+    background-color: var(--mantine-color-mark-weak);
+
+    @mixin hover {
+      background-color: var(--mantine-color-mark-weak);
+    }
+  }
+}
+
+.count {
+  font-family: var(--mantine-font-family-monospace);
+}

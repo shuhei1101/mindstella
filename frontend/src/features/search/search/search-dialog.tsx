@@ -1,10 +1,11 @@
 // 全体の検索（画面設計『全体の検索.tsx』）。ID・タイトル・本文で、全種類の項目を探すモーダル
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
-import { Modal, rem, TextInput } from "@mantine/core";
+import { rem, TextInput } from "@mantine/core";
 import { useEffect, useState, type KeyboardEvent } from "react";
 
 import { Icon, StatusMark } from "@/shared/components/icon";
+import { ModalFrame } from "@/shared/components/modal-frame";
 import { KIND_SPECS } from "@/shared/core/kinds";
 import { searchItems, type Item, type RecordIndex, type SearchHit, type SearchTier } from "@/shared/core/records";
 
@@ -107,120 +108,116 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
   const tiers = ([1, 2, 3] as const).map((tier) => ({ tier, hits: hits.filter((hit) => hit.tier === tier) })).filter((group) => group.hits.length > 0);
   return (
     // 窓の上から 64px の位置に出す
-    <Modal.Root opened centered={false} yOffset={rem(64)} returnFocus={false} onClose={onClose}>
-      <Modal.Overlay />
-      <Modal.Content classNames={{ content: classes.content }}>
-        <Modal.Title className={classes.srOnly}>すべての項目を検索</Modal.Title>
-        <div className={classes.searchRow}>
-          <Icon name="search" className={classes.searchIcon} />
-          <TextInput
-            ref={attachInput}
-            data-autofocus
-            type="text"
-            aria-label="検索キーワード"
-            placeholder="ID・タイトル・本文で検索"
-            autoComplete="off"
-            aria-controls={total === 0 ? undefined : "search-results"}
-            aria-activedescendant={selectedFilter !== undefined ? filterOptionId(selectedFilter) : selected === undefined ? undefined : optionId(selected)}
-            className={classes.field}
-            value={draft}
-            onCompositionStart={() => {
-              setComposing(true);
-            }}
-            onCompositionEnd={(event) => {
-              setComposing(false);
-              changeQuery(event.currentTarget.value);
-            }}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              // 変換中: 確定するまで通知しない
-              if (composing || (event.nativeEvent as InputEvent).isComposing) return;
-              changeQuery(event.target.value);
-            }}
-            onKeyDown={onKeyDown}
-          />
-          <button type="button" aria-label="検索を閉じる" className={classes.close} onClick={onClose}>
-            <Icon name="x" />
-          </button>
-        </div>
-        {/* 結果の案内は開いている間ずっと配置し、文だけを入れ替えて読み上げさせる（一覧を描く間は空） */}
-        <p role="status" aria-live="polite" className={classes.status}>
-          {query.trim() === "" ? "ID・タイトル・本文で、すべての項目を検索します。" : total === 0 ? "該当する項目はありません。別の条件を試してください。" : ""}
-        </p>
-        {total === 0 ? null : (
-          <div id="search-results" role="listbox" aria-label="検索の結果" className={classes.results}>
-            {filters.length === 0 ? null : (
-              <div role="group" aria-label="絞り込みをオンにする">
-                <div role="presentation" aria-hidden="true" className={classes.groupLabel}>
-                  絞り込みをオンにする
+    <ModalFrame title="すべての項目を検索" titleHidden contentClassName={classes.content} modalProps={{ centered: false, yOffset: rem(64), returnFocus: false }} onClose={onClose}>
+      <div className={classes.searchRow}>
+        <Icon name="search" className={classes.searchIcon} />
+        <TextInput
+          ref={attachInput}
+          data-autofocus
+          type="text"
+          aria-label="検索キーワード"
+          placeholder="ID・タイトル・本文で検索"
+          autoComplete="off"
+          aria-controls={total === 0 ? undefined : "search-results"}
+          aria-activedescendant={selectedFilter !== undefined ? filterOptionId(selectedFilter) : selected === undefined ? undefined : optionId(selected)}
+          className={classes.field}
+          value={draft}
+          onCompositionStart={() => {
+            setComposing(true);
+          }}
+          onCompositionEnd={(event) => {
+            setComposing(false);
+            changeQuery(event.currentTarget.value);
+          }}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            // 変換中: 確定するまで通知しない
+            if (composing || (event.nativeEvent as InputEvent).isComposing) return;
+            changeQuery(event.target.value);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <button type="button" aria-label="検索を閉じる" className={classes.close} onClick={onClose}>
+          <Icon name="x" />
+        </button>
+      </div>
+      {/* 結果の案内は開いている間ずっと配置し、文だけを入れ替えて読み上げさせる（一覧を描く間は空） */}
+      <p role="status" aria-live="polite" className={classes.status}>
+        {query.trim() === "" ? "ID・タイトル・本文で、すべての項目を検索します。" : total === 0 ? "該当する項目はありません。別の条件を試してください。" : ""}
+      </p>
+      {total === 0 ? null : (
+        <div id="search-results" role="listbox" aria-label="検索の結果" className={classes.results}>
+          {filters.length === 0 ? null : (
+            <div role="group" aria-label="絞り込みをオンにする">
+              <div role="presentation" aria-hidden="true" className={classes.groupLabel}>
+                絞り込みをオンにする
+              </div>
+              {filters.map((candidate) => (
+                <div
+                  key={`${candidate.key}:${candidate.value}`}
+                  id={filterOptionId(candidate)}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={candidate === selectedFilter}
+                  data-selected={candidate === selectedFilter || undefined} className={classes.filterOption}
+                  onClick={() => {
+                    applyFilter(candidate);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") applyFilter(candidate);
+                  }}
+                >
+                  <Icon name="filter" className={classes.filterIcon} />
+                  <span className={classes.filterText}>
+                    {candidate.label} = <span className={classes.filterValue}>{candidate.value}</span>
+                  </span>
+                  <span className={classes.filterCount}>
+                    <span className={classes.count}>{candidate.count}</span> 件
+                  </span>
                 </div>
-                {filters.map((candidate) => (
+              ))}
+            </div>
+          )}
+          {tiers.map((group) => (
+            <div key={group.tier} role="group" aria-label={TIER_LABEL[group.tier]}>
+              <div role="presentation" aria-hidden="true" className={classes.groupLabel}>
+                {TIER_LABEL[group.tier]}
+              </div>
+              {group.hits.map((hit) => {
+                const item = index.byId.get(hit.id)?.item;
+                return (
                   <div
-                    key={`${candidate.key}:${candidate.value}`}
-                    id={filterOptionId(candidate)}
+                    key={hit.id}
+                    id={optionId(hit)}
                     role="option"
                     tabIndex={-1}
-                    aria-selected={candidate === selectedFilter}
-                    data-selected={candidate === selectedFilter || undefined} className={classes.filterOption}
+                    aria-selected={hit === selected}
+                    aria-describedby={`${optionId(hit)}-ids`}
+                    data-selected={hit === selected || undefined} className={classes.hit}
                     onClick={() => {
-                      applyFilter(candidate);
+                      onOpen(hit.id);
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") applyFilter(candidate);
+                      if (event.key === "Enter") onOpen(hit.id);
                     }}
                   >
-                    <Icon name="filter" className={classes.filterIcon} />
-                    <span className={classes.filterText}>
-                      {candidate.label} = <span className={classes.filterValue}>{candidate.value}</span>
-                    </span>
-                    <span className={classes.filterCount}>
-                      <span className={classes.count}>{candidate.count}</span> 件
+                    <span className={classes.hitId}>{hit.id}</span>
+                    <span className={classes.hitBody}>
+                      <span className={classes.hitHead}>
+                        <StatusMark status={item?.status} />
+                        <RecordText text={hit.title} mode="marker" lookup={lookup} descriptionId={`${optionId(hit)}-ids`} />
+                        <span className={classes.kind}>{KIND_SPECS[hit.kind].label}</span>
+                      </span>
+                      <br />
+                      <span className={classes.summary}>{summaryOf(item)}</span>
                     </span>
                   </div>
-                ))}
-              </div>
-            )}
-            {tiers.map((group) => (
-              <div key={group.tier} role="group" aria-label={TIER_LABEL[group.tier]}>
-                <div role="presentation" aria-hidden="true" className={classes.groupLabel}>
-                  {TIER_LABEL[group.tier]}
-                </div>
-                {group.hits.map((hit) => {
-                  const item = index.byId.get(hit.id)?.item;
-                  return (
-                    <div
-                      key={hit.id}
-                      id={optionId(hit)}
-                      role="option"
-                      tabIndex={-1}
-                      aria-selected={hit === selected}
-                      aria-describedby={`${optionId(hit)}-ids`}
-                      data-selected={hit === selected || undefined} className={classes.hit}
-                      onClick={() => {
-                        onOpen(hit.id);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") onOpen(hit.id);
-                      }}
-                    >
-                      <span className={classes.hitId}>{hit.id}</span>
-                      <span className={classes.hitBody}>
-                        <span className={classes.hitHead}>
-                          <StatusMark status={item?.status} />
-                          <RecordText text={hit.title} mode="marker" lookup={lookup} descriptionId={`${optionId(hit)}-ids`} />
-                          <span className={classes.kind}>{KIND_SPECS[hit.kind].label}</span>
-                        </span>
-                        <br />
-                        <span className={classes.summary}>{summaryOf(item)}</span>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        )}
-      </Modal.Content>
-    </Modal.Root>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </ModalFrame>
   );
 };

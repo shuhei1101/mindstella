@@ -152,4 +152,6 @@ test_file: tests/integration/storybook_react/test_thread_row_stories.py
 uses:
   - component: CMP-701-1#
     how: タイトルを `mode` を `marker`、`tooltip` を false にして描き、`descriptionId` を行を開くボタンの `aria-describedby` に指定する
+  - component: CMP-943-1#
+    how: 状態の札とレビュー中のマーカー（`thread-state.tsx`）。高さ・余白・角の丸みは CSS カスタムプロパティで変える
 visibility: internal

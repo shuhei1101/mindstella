@@ -1,17 +1,4 @@
-/* 変更履歴: 見出しの行・未読の行・時点の一覧 */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: rem(1px) solid var(--mantine-color-border-soft);
-  padding: rem(12px);
-}
-
-.title {
-  font-size: var(--mantine-font-size-lg);
-  font-weight: 500;
-}
-
+/* 変更履歴: 未読の行・時点の一覧 */
 .name {
   display: block;
   font-size: var(--mantine-font-size-sm);
@@ -82,18 +69,12 @@
 }
 
 .external {
+  --badge-height: rem(20px);
+  --badge-padding: rem(6px);
+  --badge-border-color: var(--mantine-color-default-border);
+
   margin-left: rem(4px);
-  display: inline-flex;
-  height: rem(20px);
-  align-items: center;
-  border-radius: .25rem;
-  border-style: solid;
-  border-width: rem(1px);
-  border-color: var(--mantine-color-default-border);
-  padding-inline: rem(6px);
   vertical-align: middle;
-  font-size: var(--mantine-font-size-xs);
-  line-height: calc(1 / .75);
   font-weight: 500;
   color: var(--mantine-color-dimmed);
 }

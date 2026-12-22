@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { KeyDiff } from "@/features/detail/detail-panel/components/key-diff";
 import { ValueText } from "@/features/detail/detail-panel/components/value-text";
 import { Icon } from "@/shared/components/icon";
+import { OutlineBadge } from "@/shared/components/outline-badge";
 import type { Option } from "@/shared/core/records";
 
 import classes from "./option-list.module.css";
@@ -94,10 +95,7 @@ const OptionCard = ({ option, before, compare, hasAdopted, decided, previousDeci
           {compare && before?.content !== option.content ? <KeyDiff was={before?.content ?? null} now={option.content} /> : <ValueText value={option.content} commentKey={`options[${option.key}].content`} />}
         </div>
         {recommended ? (
-          <span data-tone="adopted" className={classes.badge}>
-            <Icon name="star" className={classes.icon} />
-            推奨
-          </span>
+          <OutlineBadge label="推奨" icon="star" className={classes.badge} dataAttributes={{ "data-tone": "adopted" }} />
         ) : null}
         <ResultBadge before={before} option={option} compare={compare} decided={decided} previousDecided={previousDecided} />
         {choose === undefined ? null : <ChooseToggle optionKey={option.key} chosen={chosen} sent={sent} onChoose={choose.onChoose} onCancel={choose.onCancel} />}
@@ -123,7 +121,7 @@ const ResultBadge = ({ before, option, compare, decided, previousDecided }: { be
   const previousResult = resultOf({ option: before, decided: previousDecided });
   if (compare && previousResult !== result) return <KeyDiff was={previousResult} now={result} plain />;
   if (result === null) return null;
-  return <span data-tone={option.adopted === true ? "result" : "rejected"} className={classes.badge}>{result}</span>;
+  return <OutlineBadge label={result} className={classes.badge} dataAttributes={{ "data-tone": option.adopted === true ? "result" : "rejected" }} />;
 };
 
 export const OptionList = ({ options, previous, decided = false, previousDecided = false, marks = {}, choice = null, onChoose, onCancelChoice, choosableKeys }: OptionListProps) => {
