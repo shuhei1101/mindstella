@@ -153,8 +153,6 @@ documents:
       ref: v0.3.0
     records: rules
     validators: [rule_index_entry]
-    metadata:
-      name: rule
   - id: test_procedure
     title: テスト実行方法
     paths: ["docs/test-procedure/*.yaml"]
