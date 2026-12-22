@@ -57,14 +57,15 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-26.yaml
-    impact: run_only
-    detail: 再開の後にスレッドを取り込む流れを、ツールの指定の形式の変更が壊しうる（#929）
+    impact: changed
+    detail: 注入文の手番を返す条件に、利用者が既読で返信のないスレッドをクローズにするか残すかの決定を追加する（#930）。再開の後にスレッドを取り込む流れを、ツールの指定の形式の変更が壊しうる（#929）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-568-1.yaml
-    impact: run_only
-    detail: 手番を返す際の通知は、検査に合格した場合のみ送信する。検査の追加が壊しうる（#930）
-    depends_on: []
+    impact: following
+    detail: 手番を返す commit が拒まれ、通知が届かない条件に、スレッドの扱いを決めていない場合を追加する（#930）
+    depends_on:
+      - docs/scenario/SC-489-43.yaml
   - kind: single
     scenario: docs/scenario/SC-489-17.yaml
     impact: run_only
@@ -124,3 +125,6 @@ scope_out:
   - item: 手番を返す際に、話が済んだスレッドを自動でクローズにする
     reason: 残しておくスレッドもあるため、話し合い（D-96）で見送りと決まっている
     plan: none
+  - item: 複合ユースケース SC-489-52 が、返信したスレッドを同じ回にクローズにする流れと期待値を持つ食い違いの修正
+    reason: 要望に含まれない。この PR の変更前から、サーバーのクローズの条件と SC-489-43 の補足「返信とクローズ」に一致していない
+    plan: '#960'
