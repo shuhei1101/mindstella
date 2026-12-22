@@ -274,6 +274,7 @@ def awaiting_posts(thread: Thread) -> list[Post]:
 def valid_keep(thread: Thread) -> Keep | None:
     """有効な残す指定（オープンで、決めた後に書き込みが無い）を返却する。無ければ None。"""
     keep = thread.keep
+    # 指定が無い・クローズ済み・決めた後に書き込みがある: 無効
     if keep is None or thread.status != "open" or keep.last_post != thread.posts[-1].id:
         return None
     return keep
@@ -324,6 +325,7 @@ def list_threads(
             continue
         if tag is not None and tag not in thread.tags:
             continue
+        # AI が未読のスレッドだけを求められた: 未読が無ければ除く
         if ai_unread and unread_count == 0:
             continue
         if awaiting and not waiting:
@@ -356,6 +358,7 @@ def titles_in(root: Path, targets: Collection[str]) -> dict[str, str | None]:
     """向けた項目の ID からタイトルへの対応を、必要な種類の YAML だけを 1 回ずつ読み込んで作る。"""
     # 種類が決まらない ID と、消えた項目はタイトルを持たない
     titles: dict[str, str | None] = dict.fromkeys(targets)
+    # ローカルルールは記録の項目でないため、ファイルの名前をタイトルにする
     if LOCAL_RULE_TARGET in titles:
         titles[LOCAL_RULE_TARGET] = LOCAL_RULE_FILE
     kinds: set[Kind | None] = {kind_of_id(target) for target in titles if target != LOCAL_RULE_TARGET}
@@ -365,6 +368,7 @@ def titles_in(root: Path, targets: Collection[str]) -> dict[str, str | None]:
             continue
         for item in read_kind_items(root, kind):
             item_id = as_str_or_none(item.get("id"))
+            # 向けた項目: タイトルを入れる
             if item_id is not None and item_id in titles:
                 titles[item_id] = as_str_or_none(item.get("title"))
     return titles
@@ -411,12 +415,14 @@ def mark_read(root: Path, post_ids: Mapping[str, Collection[str]]) -> None:
         ids = set(post_ids.get(thread.id, ()))
         # 引き渡した書き込みのうち、まだ未読のもの（鍵を取るまでに追加された書き込みは変えない）
         unread = {post.id for post in thread.posts if post.id in ids and not post.read}
+        # 既読にする書き込みが無い: そのまま残す
         if not unread:
             updated.append(thread)
             continue
         changed = True
         posts = [replace(post, read=True) if post.id in unread else post for post in thread.posts]
         updated.append(replace(thread, posts=posts))
+    # 変わったスレッドがある: 1 回で書き込む
     if changed:
         _write_threads(root, updated)
 
@@ -442,6 +448,7 @@ def edit_threads[T](
             rejected += 1
             continue
         results.append(result)
+        # 書き換えた: 同じ ID の次の件が続きから書き換えられるようにする
         if updated is not thread:
             by_id[thread_id] = updated
             changed.append(thread_id)
@@ -880,10 +887,12 @@ def _awaiting_lines(thread: Thread) -> list[str]:
     read = [post.id for post in waiting if post.read]
     unread = [post.id for post in waiting if not post.read]
     lines: list[str] = []
+    # AI が既読: 取り込み済みにすれば進められる
     if read:
         lines.append(
             f"取り込み待ち: {'、'.join(read)}: take: true を指定して取り込み済みにしてください"
         )
+    # AI が未読: 先に読み込む
     if unread:
         lines.append(f"AI が未読: {'、'.join(unread)}: thread で読み込んでから指定し直してください")
     return lines
@@ -895,6 +904,7 @@ def _check_ai_close(thread: Thread) -> None:
     unseen = [post.id for post in thread.posts if post.author == "ai" and not post.seen]
     if unseen:
         lines.append(f"利用者が未読: {'、'.join(unseen)}: 利用者が読むまでオープンのまま待ってください")
+    # どちらかが残っている: 理由を並べて断る
     if lines:
         raise ThreadCloseRejectedError(f"スレッド {thread.id} はクローズにできません", lines)
 
@@ -907,18 +917,21 @@ def _check_keep(thread: Thread, *, author: Literal["user", "ai"]) -> None:
             f"スレッド {thread.id} は残せません。オープンに戻してから指定してください"
         )
     lines = _awaiting_lines(thread) if author == "ai" else []
+    # 取り込み待ちが残っている: 理由を並べて断る
     if lines:
         raise ThreadKeepRejectedError(f"スレッド {thread.id} は残せません", lines)
 
 
 def _check_status(status: str, reason: object, author: Literal["user", "ai"]) -> str | None:
     """状態と理由の組み合わせを確認し、空白だけを `None` にした理由を返却する。"""
+    # 受け付けない状態
     if status != "keep" and status not in _EVENT_KINDS:
         raise ArgumentError("status", "open・closed・keep のどれかを渡してください")
     note = _check_reason(reason)
     # AI が残すときは、利用者に理由を示す
     if status == "keep" and author == "ai" and note is None:
         raise ArgumentError("reason", "keep では残す理由を渡してください")
+    # 利用者の指定は理由を持たない
     if status == "keep" and author == "user" and note is not None:
         raise ArgumentError("reason", "keep では渡せません")
     return note

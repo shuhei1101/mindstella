@@ -239,6 +239,7 @@ def _decision_index(workspace: Workspace, item_id: str) -> int:
 
 def _check_count(name: str, values: Sized) -> None:
     """件数が 1 件以上 `MAX_ITEMS` 件以下かを確認する。"""
+    # 空か、1 回で処理する上限を超えた: 1 件も処理せずに断る
     if not 1 <= len(values) <= MAX_ITEMS:
         raise ArgumentError(name, f"1〜{MAX_ITEMS} 件を指定してください")
 
@@ -375,6 +376,7 @@ def check_hand_back(root: Path) -> None:
     """未着手・進行中のタスクか、扱いを決めていないスレッドが残っていれば HandBackRejectedError を送出する。"""
     task_lines = open_task_lines(root)
     thread_lines = [f"{thread.id}: {_thread_heading(thread)}" for thread in undecided_threads(root)]
+    # どちらかが残っている: 両方をまとめて示して断る
     if task_lines or thread_lines:
         raise HandBackRejectedError(task_lines, thread_lines)
 
@@ -629,6 +631,7 @@ def run_thread(
             continue
         view, unread_ids = view_thread(thread, titles, unread_only=unread_only)
         results.append(view)
+        # 未読を返却する: 既読にする対象へ加える
         if unread_ids:
             unread[thread_id] = unread_ids
             # 同じ ID が続くときは、今返却した書き込みを既読として扱う
@@ -652,6 +655,7 @@ def _attach_external_targets(
     fetched: dict[object, dict[str, object]] = {}
     for row in read_kind_items(root, "docs") if targets else []:
         ref = ExternalRef.of(as_item(row, "docs")) if row.get("id") in targets else None
+        # 外部の資料: 今の値を取得する
         if ref is not None:
             fetched[row.get("id")] = external_target(ref, port=port, cwd=root)
     for view in views:

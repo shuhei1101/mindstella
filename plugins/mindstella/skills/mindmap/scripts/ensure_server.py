@@ -464,12 +464,14 @@ def launch_unit(
     )
     for command in (["daemon-reload"], ["restart" if restart else "start", UNIT_NAME]):
         code = run(command)
+        # systemctl が失敗した: 次のコマンドへ進まない
         if code != 0:
             raise SystemctlError(command, code)
     wait_until_ready(port, log_file=log_file, log_offset=offset, fetch=read_status)
     lines.append(
         f"{_MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if restart else '起動しました'}（ポート {port}）"
     )
+    # フォルダを指定して起動した: 指定が続くことを示す
     if pinned:
         lines.append(f"  フォルダの指定: {root}")
     return True, lines
@@ -496,6 +498,7 @@ def require_plugin_dir(value: str) -> Path:
     """指定を絶対パスにし、プラグインのフォルダでなければ PluginFolderInvalidError。"""
     folder = Path(os.path.abspath(Path(value).expanduser()))
     missing = missing_plugin_files(folder)
+    # プラグインのファイルが足りない
     if missing:
         raise PluginFolderInvalidError(folder, missing)
     return folder
@@ -650,6 +653,7 @@ def check_running(
     if isinstance(status, str):
         return 1, [f"{_ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", _PORT_GUIDE]
     outdated = outdated_lines(status, plugin_root, environ)
+    # 旧コードで動いている: 違いと手順を示す
     if outdated:
         return 1, outdated
     if contains is not None:
@@ -811,6 +815,7 @@ def write_unit(text: str, environ: Mapping[str, str]) -> bool:
     """ユニットのファイルを書き込む。中身が同じなら書き込まずに False を返却する。書き込めなければ ServerFileError。"""
     path = unit_path(environ)
     try:
+        # 中身が同じ: 書き込まない
         if path.exists() and path.read_text(encoding="utf-8") == text:
             return False
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -889,6 +894,7 @@ def _unit_quote(value: str) -> str:
 
 def _unit_unquote(value: str) -> str:
     """`_unit_quote` の逆。囲んだ二重引用符と書き換えた文字を戻す。"""
+    # 二重引用符で囲んだ値: 囲みを外し、書き換えた文字を戻す
     if len(value) > 1 and value.startswith('"') and value.endswith('"'):
         value = value[1:-1].replace('\\"', '"').replace("\\\\", "\\")
     return value.replace("%%", "%")
