@@ -5441,3 +5441,9 @@ files:
   tags:
   - topic:pr
   - pr:971
+- path: 980/README.md
+  name: 'PR #980 目次と概要'
+  description: 'PR #980「次の Sprint の 2 件の束（書き換えの通知の再接続後の状態のバー・テストの関連が指すコードの管理用の YAML の行）」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:980
