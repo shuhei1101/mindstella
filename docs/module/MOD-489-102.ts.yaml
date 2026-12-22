@@ -443,7 +443,7 @@ functions:
         case: 正常
         summary: 閉じる指定の見出しのみに付ける
         condition: '`parametrize`: マーカーの記載が `<!-- section: {...} -->` / 空白の無い `<!--section: {...}-->`。本文に `open: false`・`open: true`・指定なしの見出しと、マーカーを記載したコードブロックを持ち、`open: false` の見出しを持つ取り込み先を指定する'
-        mock: なし（mdmark の配布物を読み込む）
+        mock: なし（mdmark の配布物の `render` を使用し、`mount` で描いた要素の代わりに `sections` がオフの `render` の結果を配置する。`frontend/src/testing/mdmark-render.ts`）
         expected: '`open: false` の見出しと取り込み先の見出しのみが `data-section-open="false"` を持つ'
       - name: test_mark_closed_sections_when_no_marker
         case: 正常

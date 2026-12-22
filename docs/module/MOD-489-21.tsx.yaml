@@ -85,7 +85,7 @@ components:
         case: 正常
         summary: 閉じる指定の見出しを閉じて描き、`h` の見出しは開く
         condition: '`## 記録`・`## 補足` の直後に `<!-- section: {"open": false} -->` を持つ本文を、`h=補足` で開く'
-        mock: なし（mdmark の配布物を読み込む）
+        mock: mdmark の `mount`（配布物の `render` の結果を配置する。jsdom は本物の `mount` が要る API を持たない。`frontend/src/testing/mdmark-render.ts`）
         expected: 「記録」のボタンが `aria-expanded="false"`、「補足」のボタンが `aria-expanded="true"`
       - name: test_body_view_when_state_kept
         case: 正常
