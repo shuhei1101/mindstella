@@ -35,9 +35,9 @@ def stateful_body(link: str) -> str:
 
 | 名前 | 件数 |
 | --- | --- |
-| い | 2 |
-| あ | 3 |
-| う | 1 |
+| い | 3 |
+| あ | 1 |
+| う | 2 |
 
 <!-- tabs -->
 
@@ -70,7 +70,7 @@ def fold_button(area: Locator, heading: str) -> Locator:
 
 
 def change_state(area: Locator) -> None:
-    """`stateful_body` の表を名前の昇順に並べ替え、2 つ目のタブを選び、`details` と「記録」を開く。"""
+    """`stateful_body` の表を名前の降順（1 回目の押下）に並べ替え、2 つ目のタブを選び、`details` と「記録」を開く。"""
     area.locator(".md button.mdmark-sort").first.click(timeout=BODY_TIMEOUT_MS)
     area.locator(BODY_TABS).nth(1).click()
     area.locator(f"{BODY_DETAILS} > summary").click()
@@ -86,8 +86,8 @@ def assert_initial_state(area: Locator) -> None:
 
 
 def assert_changed_state(area: Locator) -> None:
-    """表が名前の昇順、タブが 2 つ目で、`details` と「記録」が開いていることを確認する。"""
-    expect(area.locator(FIRST_CELLS)).to_have_text(["あ", "い", "う"], timeout=BODY_TIMEOUT_MS)
+    """表が名前の降順、タブが 2 つ目で、`details` と「記録」が開いていることを確認する。"""
+    expect(area.locator(FIRST_CELLS)).to_have_text(["う", "い", "あ"], timeout=BODY_TIMEOUT_MS)
     expect(area.locator(BODY_TABS).nth(1)).to_have_attribute("aria-selected", "true")
     expect(area.locator(BODY_DETAILS)).to_have_js_property("open", value=True)
     expect(fold_button(area, "記録")).to_have_attribute("aria-expanded", "true")

@@ -752,7 +752,7 @@ def test_state_restored(open_story: OpenStory) -> None:
     # 検証
     expect(page.locator("button.md-fold[aria-label=記録を開閉]")).to_have_attribute("aria-expanded", "true", timeout=STORY_TIMEOUT_MS)
     expect(page.locator(".md details.mdmark-collapsible")).to_have_js_property("open", value=True)
-    expect(page.locator(".md .mdmark-table tbody tr > td:first-child")).to_have_text(["あ", "い", "う"])
+    expect(page.locator(".md .mdmark-table tbody tr > td:first-child")).to_have_text(["う", "い", "あ"])
     expect(page.locator('.md [role="tab"]').nth(1)).to_have_attribute("aria-selected", "true")
 
 

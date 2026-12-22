@@ -68,10 +68,11 @@ TALL_WEBM = base64.b64decode(
     "AKOZgQH0AIYAQJIcAFpAAAUmrCjYAGcOta1f4BxTu2uRu4+zgQC3iveBAfGCAabwgQM="
 )
 
-# 縦長（600×1600）の svg の画像（高さの上限の確認に使用する）
-TALL_SVG = (
-    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1600" viewBox="0 0 600 1600">'
-    '<rect width="600" height="1600" fill="#dbeafe"/></svg>'
+# 縦長（600×1600）の png の画像（高さの上限の確認に使用する）
+TALL_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAlgAAAZAAQAAAACN1wGUAAAAjUlEQVR42u3BMQEAAADCoPVPbQlPoAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIC3AdsPAAGZCo+NAAAAAElFTkSuQmCC"
 )
 
 # 動画・画像と、インラインコードの中のパスを埋め込んだ資料の本文
@@ -104,8 +105,8 @@ def put_embedded_files(root: Path) -> None:
 
 
 def put_tall_files(root: Path) -> None:
-    """ワークスペースのファイルのフォルダに、縦長の動画 `tall.webm` と画像 `tall.svg` を配置する。"""
+    """ワークスペースのファイルのフォルダに、縦長の動画 `tall.webm` と画像 `tall.png` を配置する。"""
     files = root / "files"
     files.mkdir(parents=True, exist_ok=True)
     (files / "tall.webm").write_bytes(TALL_WEBM)
-    (files / "tall.svg").write_text(TALL_SVG, encoding="utf-8")
+    (files / "tall.png").write_bytes(TALL_PNG)

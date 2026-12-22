@@ -2357,7 +2357,7 @@ def test_normal_when_external_commit_check(
 MEDIA_SIZE: ViewportSize = {"width": 1280, "height": 1000}
 
 # 縦長の動画と画像を埋め込んだ本文
-TALL_MEDIA_BODY = "![縦長の動画](../files/tall.webm)\n\n![縦長の画像](../files/tall.svg)\n"
+TALL_MEDIA_BODY = "![縦長の動画](../files/tall.webm)\n\n![縦長の画像](../files/tall.png)\n"
 
 # 動画のメタデータと画像を読み込み終えて、どちらも大きさを持ったか
 TALL_MEDIA_READY_JS = """() => {
@@ -2434,7 +2434,7 @@ def test_normal_when_doc_exported_with_media_max_height(
     root = make_workspace(
         make_item("A-1"),
         settings={**valid_settings, "mdmark": {"media": {"max-height": "30%"}}},
-        bodies={"A-1.mark.md": "![縦長の画像](../files/tall.svg)\n"},
+        bodies={"A-1.mark.md": "![縦長の画像](../files/tall.png)\n"},
     )
     put_tall_files(root)
     served = call_tool("preview_url", workspace=str(root))
@@ -2469,6 +2469,8 @@ CLOSED_SECTIONS_BODY = f"""## 概要
 {CLOSED_MARKER}
 ```
 
+<!-- include: {{"path": "../files/part.mark.md"}} -->
+
 ## 記録
 {CLOSED_MARKER}
 
@@ -2482,8 +2484,6 @@ CLOSED_SECTIONS_BODY = f"""## 概要
 {CLOSED_MARKER}
 
 補足の段落。
-
-<!-- include: {{"path": "../files/part.mark.md"}} -->
 """
 
 # 取り込み先の、既定で閉じる「付録」
@@ -2713,8 +2713,9 @@ def test_normal_when_html_link_pressed_while_loading(
         + '<h2 id="usage">使い方</h2>\n<p>使い方の段落</p>\n'
     )
     url = write_preview(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": body})
-    # 画面の読み込みの完了を画像が待たせないよう、一覧を開いてから A-1 を開く
-    open_spa(page, url, "?tab=docs")
+    # 画面の読み込みの完了を画像が待たせないよう、一覧を開いてから A-1 を開く（スレッドを読み込み終えると本文を描き直すため、応答も待つ）
+    with page.expect_response("**/api/threads"):
+        open_spa(page, url, "?tab=docs")
     # 実行（A-1 の詳細パネルを開く）
     page.locator("[data-card='A-1'] button[data-id]").click()
     panel = page.get_by_role("complementary", name="詳細")

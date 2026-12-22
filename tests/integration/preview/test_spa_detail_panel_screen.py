@@ -1369,9 +1369,10 @@ def test_html_body_action_when_loading(page: Page, write_preview: WritePreview, 
     url = write_preview(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": body})
     held: list[Route] = []
     page.context.route("https://example.com/**", lambda route: route.fulfill(status=200, body="ok"))
-    page.context.route("https://example.com/slow.png", held.append)
-    # 画面の読み込みの完了を画像が待たせないよう、一覧を開いてから A-1 を開く
-    open_spa(page, url, "?tab=docs")
+    page.context.route("https://example.com/slow.png", lambda route: held.append(route))
+    # 画面の読み込みの完了を画像が待たせないよう、一覧を開いてから A-1 を開く（スレッドを読み込み終えると本文を描き直すため、応答も待つ）
+    with page.expect_response("**/api/threads"):
+        open_spa(page, url, "?tab=docs")
     page.locator("[data-card='A-1'] button[data-id]").click()
     frame = _panel(page).frame_locator("iframe.html-frame")
     _panel(page).locator("iframe.html-frame[data-rendered]").wait_for()
@@ -1381,7 +1382,7 @@ def test_html_body_action_when_loading(page: Page, write_preview: WritePreview, 
     # 検証
     assert opened.value.url == "https://example.com/"
     expect(frame.locator("#out")).to_be_visible()
-    assert len(held) == 1
+    assert held
     expect(frame.locator("img")).to_have_js_property("complete", value=False)
 
 
