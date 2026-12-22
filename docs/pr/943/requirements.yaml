@@ -67,6 +67,9 @@ scope_out:
   - item: 自前の線のアイコンの lucide-react への置き換え
     reason: '別の Issue の要望で、作業 PR #923 が対応している'
     plan: '#893'
+  - item: 確認ダイアログを外側のクリックで閉じる変更
+    reason: 規約『表示の安定』の閉じ方の表から外れているが、今回の要望は動作を変えない共通化で、閉じ方の変更を含まない
+    plan: '#947'
 docs:
   - page: project-index.yaml
     new: false
