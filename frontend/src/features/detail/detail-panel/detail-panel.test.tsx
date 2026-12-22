@@ -564,14 +564,15 @@ describe("DetailPanel", () => {
   // 取得し直している間は前の理由を出したままにし、応答の後に消す（正常系）
   test("detail_panel_when_external_commit_check (refetch)", async () => {
     // 準備（2 回目の応答を合図まで待たせる）
-    const second = Promise.withResolvers<undefined>();
+    let releaseSecond: () => void = () => undefined;
+    const second = new Promise<void>((resolve) => { releaseSecond = resolve; });
     let requests = 0;
     stubRecords({ docs: [externalDoc], external_docs: { "A-1": externalState } });
     server.use(
       http.get("*/api/external-docs/:id/commit-check", async () => {
         requests += 1;
         if (requests === 1) return HttpResponse.json({ uncommittable: "r" });
-        await second.promise;
+        await second;
         return HttpResponse.json({ uncommittable: null });
       }),
     );
@@ -583,7 +584,7 @@ describe("DetailPanel", () => {
     await waitFor(() => { expect(requests).toBe(2); });
     // 検証
     expect(within(panel).getByRole("note")).toHaveTextContent("AI はこの資料を修正できません。r");
-    second.resolve(undefined);
+    releaseSecond();
     await refetched;
     await waitFor(() => { expect(within(panel).queryByRole("note")).not.toBeInTheDocument(); });
   });
