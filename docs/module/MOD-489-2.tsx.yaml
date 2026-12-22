@@ -168,10 +168,10 @@ components:
         expected: タブのバーが、概要・検討事項・資料・外部・タスク・調査・用語集・メモ・会話ログの順 / 概要・会話ログ・外部・検討事項・資料・タスク・調査・用語集・メモの順 / 概要・会話ログ・検討事項・タスク・調査・用語集・メモの順
       - name: test_preview_shell_when_tab_picked
         case: 正常
-        summary: 外部の資料を開いたまま「資料」のタブへ移れ、同じ資料をリンクで開き直すと「外部」のタブに戻る
-        condition: 資料 A-1 と、本文に A-2 へのリンクを持つ外部の資料 A-2 の記録で `?tab=external&id=A-2` を開き、「資料」のタブを押す。続けて詳細パネルの本文の A-2 へのリンクを押す
+        summary: 外部の資料を開いたまま「資料」のタブへ移れ、同じ資料をコメントの向けた先から開き直すと「外部」のタブに戻る
+        condition: 資料 A-1 と外部の資料 A-2 の記録と、A-2 へ向けたスレッド TH-1 で `?tab=external&id=A-2&panel=comments&thread=TH-1` を開き、「資料」のタブを押す。続けてスレッドの向けた先の A-2 を押す
         mock: MSW
-        expected: タブを押した後の URL が `tab=docs&id=A-2` のままで、A-1 の一覧と A-2 の詳細パネルが並ぶ。リンクを押した後の URL が `tab=external&id=A-2`
+        expected: タブを押した後の URL が `tab=docs`・`id=A-2` のままで、A-1 の一覧と A-2 の詳細パネルが並ぶ。向けた先を押した後の URL が `tab=external`・`id=A-2`
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
