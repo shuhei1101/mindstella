@@ -90,7 +90,7 @@ notes:
     | 4 | `workspaces` | - |
     | 5 | `sessions` | - |
     | 6 | `commands` | - |
-    | 7 | `backup`・`builder`・`change_detection`・`checker`・`claude_input`・`comments`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`locations`・`migration_ops`・`migrator`・`presets`・`project_index`・`read_point`・`reset_unread`・`resume`・`rules`・`serve`・`settings_update`・`staging`・`state`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
+    | 7 | `backup`・`builder`・`change_detection`・`checker`・`claude_input`・`comments`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`locations`・`migration_ops`・`migrator`・`presets`・`preview_hooks`・`project_index`・`read_point`・`reset_unread`・`resume`・`rules`・`serve`・`settings_update`・`staging`・`state`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
     | 8 | `store` | - |
     | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`local_rule`・`readme`・`workspace_id` | import してよい |
     | 10 | `register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body` | 互いに import しない |

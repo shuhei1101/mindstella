@@ -259,7 +259,7 @@ functions:
            - `[ERROR]` 文字起こしの環境変数の値が誤り（環境変数の名前と値。設定『サーバー』の許す値の案内）
       4. 起動した日時（UTC）・プラグインのフォルダ（`PLUGIN_VERSION_FILE.parent`）・プラグインのバージョン（`str(read_plugin_version())`）を控え、それらと台帳から状態を作る関数（`build_status`）を作る
       5. サーバーを組み立て（`build`。`status` に 4 の関数、`request_stop` に HTTP のサーバーの `should_exit` を真にする関数を渡す）、`streamable_http_app(streamable_http_path=MCP_PATH, host=LISTEN_HOST)` のアプリを `make_server` に渡す
-      6. 待ち受けの前の照合をし（`startup.reconcile_before_listen(context)`）、落ちたことの見回り（`sessions.start_crash_watch`）と利用枠の見回り（`usage_watch.start_usage_watch`）とエージェントフローの配信元の確認のスレッド（`startup.start_agent_flows_check(context)`）と ID の一覧のワークスペースを配り始めるスレッド（`startup.start_serve_registered(context)`）と、起動元を決めた場合は起動元の監視（`startup.start_parent_watch(起動元, stop_watch, request_stop)`。起動元が止まると『常駐サーバーの停止』と同じ終わり方になる）と外部の資料の見回り（`context.external_watch.start(stop_watch)`。終えるときに `stop_watch.set()` を呼ぶ）を始めてから、2 のソケットで動かす（`run(sockets=[ソケット])`）。SIGTERM・SIGINT のハンドラーは uvicorn が置き、受けると `should_exit` を真にする。uvicorn は終わり終えてから受けたシグナルを元のハンドラーへ再送信するので、動かす前に SIGTERM のハンドラーを `SystemExit(0)` を投げる関数にし、7 の後で元に戻す
+      6. 待ち受けの前の照合をし（`startup.reconcile_before_listen(context)`）、落ちたことの見回り（`sessions.start_crash_watch`）と利用枠の見回り（`usage_watch.start_usage_watch`）とエージェントフローの配信元の確認のスレッド（`startup.start_agent_flows_check(context, stop_watch)`）と ID の一覧のワークスペースを配り始めるスレッド（`startup.start_serve_registered(context, stop_watch)`）と外の入口の登録の見回り（`previews.start_registration_watch(stop_watch)`。確認用のフックが無いときと隔てた起動では始まらない）と、起動元を決めた場合は起動元の監視（`startup.start_parent_watch(起動元, stop_watch, request_stop)`。起動元が止まると『常駐サーバーの停止』と同じ終わり方になる）と外部の資料の見回り（`context.external_watch.start(stop_watch)`。終えるときに `stop_watch.set()` を呼ぶ）を始めてから、2 のソケットで動かす（`run(sockets=[ソケット])`）。SIGTERM・SIGINT のハンドラーは uvicorn が置き、受けると `should_exit` を真にする。uvicorn は終わり終えてから受けたシグナルを元のハンドラーへ再送信するので、動かす前に SIGTERM のハンドラーを `SystemExit(0)` を投げる関数にし、7 の後で元に戻す
          - `[INFO]` 常駐サーバーが待ち受けを始めた（ポート、バージョン、PID）
       7. `run` が戻ったら（例外で戻ったときも）、全てのワークスペースを配るのをやめる（`PreviewRegistry.stop_all`。終了時のフックもここで呼ぶ）
          - `[INFO]` 常駐サーバーを終えた
@@ -341,6 +341,12 @@ functions:
         condition: '`environ` に `MINDSTELLA_PORT` の空きポート・`"MINDSTELLA_ISOLATED": "1"`・`"MINDSTELLA_PARENT_PID": "{自分の PID}"`・`"MINDSTELLA_PREVIEW_STOP_HOOK": "hook"`。`test_main` と同じ差し替え。`startup.start_parent_watch` を受けた引数を記録する関数に差し替える'
         mock: '`build`・`make_server`・`startup.start_parent_watch`（monkeypatch）'
         expected: 0 を返却し、控えた `previews` の外から見る設定の `skip_hooks` が真。`start_parent_watch` が `ParentTarget(pid=自分の PID, source="env")` と `request_stop` で 1 回呼ばれている
+      - name: test_main_when_background_started
+        case: 正常
+        summary: 書き込みの再試行と登録の見回りに、停止で立つマーカーを渡す
+        condition: '`test_main` と同じ差し替え。`run` の中で、渡されたマーカーが立っていないことを記録する'
+        mock: '`build`・`make_server`・`startup.start_agent_flows_check`・`startup.start_serve_registered`・`PreviewRegistry.start_registration_watch`（受け取った引数を記録する）'
+        expected: 3 つとも 1 回呼ばれ、同じマーカーを受け取る。`run` の間は立っておらず、`main` が戻った後は立っている
   - name: read_port
     title: 待ち受けのポートの読み込み
     kind: 関数
