@@ -71,9 +71,11 @@ const serve = (initial: Thread[]) => () => {
     http.get("*/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
     http.get("*/api/threads", () => HttpResponse.json({ threads })),
     http.patch("*/api/threads/:id", async ({ params, request }) => {
-      const input = (await request.json()) as { status: Thread["status"]; keep?: boolean };
-      threads = threads.map((one) => (one.id === params["id"] ? { ...one, status: input.status, keep: input.keep === true ? KEPT_BY_USER : null } : one));
-      return HttpResponse.json({ id: params["id"], status: input.status, changed: true });
+      const input = (await request.json()) as { status: Thread["status"] | "keep" };
+      const kept = input.status === "keep";
+      const status = input.status === "keep" ? "open" : input.status;
+      threads = threads.map((one) => (one.id === params["id"] ? { ...one, status, keep: kept ? KEPT_BY_USER : null } : one));
+      return HttpResponse.json({ id: params["id"], status, kept, changed: true });
     }),
   );
 };

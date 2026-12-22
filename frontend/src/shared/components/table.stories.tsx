@@ -223,15 +223,15 @@ export const ScrolledColumns: Story = {
 };
 
 /** 表の幅に収まらない、数の列 */
-const wideColumns: TableColumn[] = [...taggedColumns, ...Array.from({ length: 10 }, (_, position) => ({ key: `n${String(position + 1)}`, label: `数 ${String(position + 1)}`, num: true }))];
+const wideColumns: TableColumn[] = [...taggedColumns, ...Array.from({ length: 8 }, (_, position) => ({ key: `n${String(position + 1)}`, label: `数 ${String(position + 1)}`, num: true }))];
 
-/** タイトルの列まで固定した後に表の幅が広がり、列の幅が変わった表。横にスクロールしても、固定した列どうしが重ならず隙間もできない */
+/** タイトルの列まで固定した後に表の幅が狭まり、列の幅が変わった表。横にスクロールしても、固定した列どうしが重ならず隙間もできない */
 export const PinnedResized: Story = {
   args: { columns: wideColumns, rows: manyTaggedRows, pinTo: "title" },
   decorators: [(StoryView) => <div data-part="resizable" className={classes.resizable}><StoryView /></div>],
   play: async ({ canvasElement }) => {
     const frame = canvasElement.querySelector<HTMLElement>('[data-part="resizable"]');
-    if (frame !== null) frame.style.width = "1100px";
+    if (frame !== null) frame.style.width = "800px";
     // 幅の変化の通知で固定する位置を合わせ直した後に、横にスクロールする
     await new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); });
     scrollTable(canvasElement, { left: 300 });

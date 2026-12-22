@@ -16,7 +16,7 @@
   width: rem(340px);
 }
 
-/* 幅を広げる前の、表を入れる枠 */
+/* 幅を狭める前の、表を入れる枠 */
 .resizable {
-  width: rem(800px);
+  width: rem(1200px);
 }
