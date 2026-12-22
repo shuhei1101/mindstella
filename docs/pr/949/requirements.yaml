@@ -1,0 +1,66 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 資料の本文で、既定で閉じる指定の見出しが閉じた状態で開き（#925）、読者が変えた表・開閉・タブの状態が開き直しても残り（#933）、HTML の本文のリンクが画像の読み込みの途中でも新規のタブで開く（#945）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 変更のマーカーつきの本文で、変更を含まないセクションは既定で閉じる指定に従い、変更を含むセクションは開いた状態で表示する（#925）
+    depends_on:
+      - docs/scenario/SC-489-46.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: changed
+    detail: 動画と画像の高さの上限を、ワークスペースの設定で変更できる（#924）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: changed
+    detail: 資料に埋め込んだ動画と画像が、設定か資料ごとの指定の高さの上限（既定は画面の高さの 40%）に収まる（#924）
+    depends_on:
+      - docs/scenario/SC-489-36.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: changed
+    detail: 1 枚の HTML で書き出した資料でも、動画と画像の高さの上限がプレビューと同じになる（#924）
+    depends_on:
+      - docs/scenario/SC-489-36.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しも同じ画面で本文を表示するため、ネットにつながらない端末で読む流れを壊さないことを確認する（#924・#925・#933・#945）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面の「圧縮の後に注入する文書」の操作列の幅が変わるため、設定を編集して保存する流れを壊さないことを確認する（#944）
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 動画と画像の高さの上限と設定方法・資料ごとの上書き（#924）、既定で閉じるセクション（#925）、開き直しても残る本文の状態（#933）を追加する
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: config.yaml の mdmark に、動画と画像の高さの上限のキーを追加する（#924）
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: update_settings で書き換えられる mdmark のキーに、動画と画像の高さの上限を追加する（#924）
+    status: todo
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: mount の config.media と documentKey の仕様（保存する状態と 9 件の上限）を追加する（#924・#933）
+    status: todo
+scope_out:
+  - item: 表の列の幅の保存と復元
+    reason: mdmark が列の幅を documentKey の状態に保存しないため、この PR では復元できない。documentKey を指定すれば、mdmark 側の対応の後に MindStella の変更なしで復元される
+    plan: shuhei1101/mdmark#974
+  - item: 図を持つ本文が、mermaid を読み込み終えた時点で全体を再描画する不具合
+    reason: 要望に含まれない（本文の状態の保持とは原因が別）
+    plan: '#946'
+  - item: 設定の画面への、動画と画像の高さの上限の入力欄の追加
+    reason: mdmark のほかの設定（version・map）と同じく、update_settings と config.yaml で変更できれば要望を満たす
+    plan: none
