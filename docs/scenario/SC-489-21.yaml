@@ -65,8 +65,8 @@ scenarios:
         SV-->>CC: 案が無いエラー
       ```
     expected:
-      - 切り替えのツールがエラーを返す
-      - エラーの本文に、渡した案のキー `Z` と、D-1 が持つ案のキー `A`・`B` がある
+      - 切り替えの結果の D-1 の件がエラーである
+      - エラーの理由に、渡した案のキー `Z` と、D-1 が持つ案のキー `A`・`B` がある
       - ワークスペースの全てのファイルの中身が、切り替えを呼ぶ前と同じである
     test: test_error_when_option_not_found
   - name: 正常シナリオ（未決定の検討事項の案を採用する）
@@ -137,6 +137,63 @@ scenarios:
       - 切り替えた後の一覧が 0 件を返却する
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_user_chosen_option_adopted
+  - name: 正常シナリオ（複数の検討事項をまとめて採用する）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 検討事項 D-1〜D-3
+        description: どれも案 A・B を持つ未決定の検討事項
+        notes: 1 回の呼び出しで、D-1 を A、D-2 を B、D-3 を A にする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: D-1 を A、D-2 を B、D-3 を A にする（1 回の呼び出し）
+        SV->>SV: 案の採用を切り替えて決定済みにし、スキーマと突き合わせる
+        SV->>WS: decisions.yaml に書く
+        SV-->>CC: 検討事項ごとの、切り替えた案と変えた状態
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1・D-3 は案 A だけが、D-2 は案 B だけが採用で、どれも決定済みである
+      - 結果に、D-1・D-2・D-3 の切り替えた案と前の状態が、指定した順にある
+      - D-1・D-2・D-3 が、それぞれ変更履歴を 1 回分持つ
+  - name: 異常シナリオ（まとめて指定した一部の案が無い）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 検討事項 D-1〜D-3
+        description: どれも案 A・B を持つ未決定の検討事項
+        notes: 1 回の呼び出しで、D-1 を A、D-2 を存在しない案 Z、D-3 を B にする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant WS as ワークスペース
+
+        CC->>SV: D-1 を A、D-2 を Z、D-3 を B にする（1 回の呼び出し）
+        SV->>WS: D-1 と D-3 を decisions.yaml に書く
+        SV-->>CC: D-1・D-3 の切り替えた案と、D-2 の案が無いエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - D-1 が案 A、D-3 が案 B で決定済みである
+      - D-2 が呼ぶ前と同じ未決定のままである
+      - 結果の D-2 の件がエラーで、理由に、指定した案のキー `Z` と、D-2 が持つ案のキー `A`・`B` がある
 lead: MindStella のセッションが、利用者の回答で検討事項の採用する案を MindStella の MCP で切り替え、project-index で関連をたどって影響を受ける項目を洗い出す単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション
@@ -147,7 +204,7 @@ trigger: 利用者が、決めた検討事項の別の案を採ると言う
 preconditions:
   - ワークスペースに、案を 2 つ以上持つ検討事項がある
 success_guarantee: 採用する案がちょうど 1 つになり、その検討事項に直接・間接に依存する項目と、それを進めるタスクが洗い出される。採用した検討事項は決定済みになる。
-minimal_guarantee: 存在しない案を指したときは、どのファイルも書き換えない。
+minimal_guarantee: 存在しない案を指した検討事項は書き換えない。まとめて指定したほかの検討事項は切り替える。
 test_file: tests/e2e/単一ユースケース/test_option_adopt.py
 notes:
   切り替えを MindStella に残す理由: 採用する案を 1 つにして状態を決定済みにする切り替えは、project-index の汎用の書き込みでは 1 回で当てられないため、MindStella の MCP に残す。MindStella の MCP の書き込みは、自分で変更履歴を記録し、変更の検知は二重に記録しない（単一ユースケース『書き込みを履歴に残す』）

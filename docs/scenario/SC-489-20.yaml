@@ -413,6 +413,188 @@ scenarios:
       - 再試行の間隔を 3 回以上過ぎた後も、ログにある照合の失敗のスタックトレースが 1 つだけである
       - 照合の失敗の行に、ワークスペースの ID がある
       - 常駐サーバーが待ち受けを続け、ワークスペース B の画面の URL が 200 で応答する
+  - name: 正常シナリオ（再起動の途中に会話が始まる）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。`systemctl --user` の `restart` は、常駐サーバーのプロセスを止めた後、テストが合図するまで起動を待つコマンドに置き換える
+      - name: 待ち受けている常駐サーバー
+        description: '`MINDSTELLA_ALLOWED_HOSTS` を持たないユニットで起動した常駐サーバー'
+      - name: 再起動する環境
+        description: '`MINDSTELLA_ALLOWED_HOSTS` に `preview.example.com` を指定した環境'
+      - name: 会話を始める環境
+        description: '`MINDSTELLA_ALLOWED_HOSTS` を持たない環境'
+        notes: 設定を変更する前から動作しているプロセスが会話を始めた場合に該当する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CMD as 起動のコマンド
+        participant CC as 別の Claude Code
+        participant HK as SessionStart のフック
+        participant SV as 常駐サーバー
+
+        U->>CMD: 新しい設定の環境で常駐サーバーを再起動する
+        CMD->>SV: 設定を書き込んで、止める
+        CC->>HK: SessionStart（古い設定の環境）
+        HK->>HK: 再起動の途中のため、終わるまで待つ
+        CMD->>SV: 起動し、待ち受けを確認する
+        HK->>SV: 待ち受けているかを再確認する
+        SV-->>HK: 同じコードで待ち受けている
+        HK-->>CC: 何も変更せずに終わる
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再起動した常駐サーバーのプロセスが、`MINDSTELLA_ALLOWED_HOSTS` に `preview.example.com` を持つ
+      - フックが終わった後も、ユニットの `MINDSTELLA_ALLOWED_HOSTS` が `preview.example.com` である
+      - Mock の `systemctl --user` が受けた `restart` が 1 回で、`start` が 0 回である
+      - フックが 0 の終了コードで終わる
+  - name: 異常シナリオ（再起動が待つ上限までに終わらない）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（再起動の途中に会話が始まる）と同じ。ただし `restart` は、フックが終わるまで起動しない
+      - name: 会話を始める環境
+        description: 正常シナリオ（再起動の途中に会話が始まる）と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CMD as 起動のコマンド
+        participant CC as 別の Claude Code
+        participant HK as SessionStart のフック
+        participant SV as 常駐サーバー
+
+        U->>CMD: 常駐サーバーを再起動する
+        CMD->>SV: 設定を書き込んで、止める
+        CC->>HK: SessionStart（古い設定の環境）
+        HK->>HK: 待つ上限まで待つ
+        HK-->>CC: 再起動の途中であることを示し、立ち上げを止めない
+      ```
+
+      <!-- /map -->
+    expected:
+      - フックが 0 の終了コードで終わり、出力に、常駐サーバーが再起動の途中であることと、`/mcp` で mindstella に再接続する案内がある
+      - ユニットの内容が、起動のコマンドが書き込んだ内容と同じである
+      - Mock の `systemctl --user` が `start` を受けていない
+  - name: 正常シナリオ（止まった後に古い設定の環境で会話が始まる）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 止まっている常駐サーバー
+        description: '`MINDSTELLA_ALLOWED_HOSTS` に `preview.example.com` を持つユニットがあり、待ち受けているプロセスが無い'
+      - name: 会話を始める環境
+        description: '`MINDSTELLA_ALLOWED_HOSTS` を持たない環境'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as Claude Code
+        participant HK as SessionStart のフック
+        participant SV as 常駐サーバー
+
+        CC->>HK: SessionStart（古い設定の環境）
+        HK->>SV: 待ち受けているか
+        HK->>HK: 既存のユニットの設定を引き継ぐ
+        HK->>SV: ユニットを起動する
+        CC->>SV: ツールの一覧
+        SV-->>CC: mindstella のツール
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動した常駐サーバーのプロセスが、`MINDSTELLA_ALLOWED_HOSTS` に `preview.example.com` を持つ
+      - ユニットの `MINDSTELLA_ALLOWED_HOSTS` が `preview.example.com` のままである
+      - フックが 0 の終了コードで終わる
+  - name: 正常シナリオ（設定を削除して再起動する）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 待ち受けている常駐サーバー
+        description: '`MINDSTELLA_ALLOWED_HOSTS` に `preview.example.com` を持つユニットで起動した常駐サーバー'
+      - name: 再起動する環境
+        description: '`MINDSTELLA_ALLOWED_HOSTS` を持たない環境'
+        notes: 起動スクリプトの登録で環境変数を解除した後の、新しいシェルに該当する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CMD as 起動のコマンド
+        participant SV as 常駐サーバー
+
+        U->>CMD: 設定を削除した環境で常駐サーバーを再起動する
+        CMD->>SV: 今の環境の設定でユニットを書き直し、再起動する
+        SV-->>CMD: 待ち受けている
+        CMD-->>U: 再起動したこと
+      ```
+
+      <!-- /map -->
+    expected:
+      - ユニットと、再起動した常駐サーバーのプロセスが `MINDSTELLA_ALLOWED_HOSTS` を持たない
+  - name: 正常シナリオ（前のプラグインのフォルダを指定して再起動する）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ。`claude plugin list --json` は、`installPath` に新しいバージョンのフォルダを返却する
+      - name: プラグインのフォルダ
+        description: 前のバージョンと新しいバージョンの 2 つのフォルダ
+      - name: 待ち受けている常駐サーバー
+        description: 新しいバージョンのフォルダで起動した常駐サーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor W as 反映作業の実行者
+        participant CMD as 起動のコマンド
+        participant CC as Claude Code（新しいバージョン）
+        participant HK as SessionStart のフック
+        participant SV as 常駐サーバー
+
+        W->>CMD: 前のバージョンのフォルダを指定して再起動する
+        CMD->>SV: 前のバージョンのコードで再起動する
+        W->>SV: 常駐サーバーを止める
+        CC->>HK: SessionStart
+        HK->>SV: 指定したフォルダを維持して起動する
+        W->>CMD: フォルダを指定せずに再起動する
+        CMD->>SV: 新しいバージョンのコードで再起動する
+      ```
+
+      <!-- /map -->
+    expected:
+      - フォルダを指定して再起動した後、常駐サーバーの状態のプラグインのフォルダが、前のバージョンのフォルダである
+      - 止めた後にフックが起動しても、常駐サーバーの状態のプラグインのフォルダが、前のバージョンのフォルダのままである
+      - フォルダを指定せずに再起動した後、常駐サーバーの状態のプラグインのフォルダが、新しいバージョンのフォルダである
+  - name: 異常シナリオ（指定したフォルダがプラグインでない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: 待ち受けている常駐サーバー
+        description: 正常シナリオで起動した常駐サーバー
+      - name: 指定するフォルダ
+        description: 常駐サーバーのコードを持たない空のフォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor W as 反映作業の実行者
+        participant CMD as 起動のコマンド
+
+        W->>CMD: 空のフォルダを指定して再起動する
+        CMD->>CMD: 常駐サーバーのコードが無い
+        CMD-->>W: 指定したフォルダと理由、0 以外の終了コード
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動のコマンドが 0 以外の終了コードで終わり、出力に指定したフォルダのパスがある
+      - 常駐サーバーが止まらずに待ち受けており、ユニットの内容が呼ぶ前と同じである
 lead: Claude Code を立ち上げたときに、落ちていた端末に 1 つの mindstella の常駐サーバーが systemd --user で起動し、並行する複数のセッションが 1 つの常駐サーバーを共有する単一ユースケース。プラグインのコードが更新されたのに常駐サーバーが古いコードで動いているときは、利用者が気づいて再起動できる。利用者は起動のコマンドで常駐サーバーの状態を確かめ、止められる。反映作業の疎通確認は、起動のコマンドの確認で常駐サーバーが前提の変更を含むコードで動いているかを判定し、違えば止まる。
 issue: 338
 primary_actor: 利用者
@@ -421,12 +603,12 @@ stakeholders:
     interest: 起動を意識せずに mindstella のツールを使え、セッションを並べても常駐サーバーは 1 つで済む。セッションを閉じてもプレビューの配信が止まらない。プラグインを更新した後に、古いコードの常駐サーバーが残っていることに気づける
   - name: 反映作業の実行者
     interest: 前提の変更を含まないコードの常駐サーバーのまま反映作業を進めず、疎通確認の時点で止まって再起動の手順を知れる。一時の常駐サーバーが本番のゲートウェイに登録せず、作業が途中で止まっても残らない
-trigger: 利用者が Claude Code を立ち上げる。または起動のコマンドで常駐サーバーの状態を確かめる・止める・再起動する。または反映作業の疎通確認が、常駐サーバーが前提の変更を含むコードで動いているかを確認する。または反映作業・検証のスクリプトが、一時の常駐サーバーを起動・停止する
+trigger: 利用者が Claude Code を立ち上げる。または起動のコマンドで常駐サーバーの状態を確かめる・止める・再起動する（起動するプラグインのフォルダを指定できる）。または反映作業の疎通確認が、常駐サーバーが前提の変更を含むコードで動いているかを確認する。または反映作業・検証のスクリプトが、一時の常駐サーバーを起動・停止する
 preconditions:
   - プラグイン mindstella がインストールされている
   - systemd --user が使える
-success_guarantee: 常駐サーバーが systemd --user のユニットとして、`127.0.0.1` の `MINDSTELLA_PORT`（無ければ 8784）で `/mcp` と MindStella の API を待ち受け、並行するセッションがそれぞれ自分の作業フォルダを基準にワークスペースを扱える。止めたときは、全ての配信を止めて配信ごとに終了時のフックを呼ぶ。反映作業・検証のスクリプトが使用する一時の常駐サーバーは、本番の常駐サーバーと別のポート・状態のフォルダ・設定のフォルダで待ち受け、スクリプトが終わると止まる。ログのファイルは、稼働を続けても決めた上限の容量に収まり、起動・停止・通知・失敗の行を残す。
-minimal_guarantee: 待ち受けのポートが使われているときは、使われているポートを示して終わり、Claude Code の立ち上げは止めない。古いコードの常駐サーバーは、並行するほかのセッションが使っているため、フックも反映作業の疎通確認も再起動しない。
+success_guarantee: 常駐サーバーが systemd --user のユニットとして、`127.0.0.1` の `MINDSTELLA_PORT`（無ければ 8784）で `/mcp` と MindStella の API を待ち受け、並行するセッションがそれぞれ自分の作業フォルダを基準にワークスペースを扱える。再起動で指定した設定は、再起動の途中や止まった後に、古い設定の環境から会話が始まっても失われない。止めたときは、全ての配信を止めて配信ごとに終了時のフックを呼ぶ。反映作業・検証のスクリプトが使用する一時の常駐サーバーは、本番の常駐サーバーと別のポート・状態のフォルダ・設定のフォルダで待ち受け、スクリプトが終わると止まる。ログのファイルは、稼働を続けても決めた上限の容量に収まり、起動・停止・通知・失敗の行を残す。
+minimal_guarantee: 待ち受けのポートが使われているときは、使われているポートを示して終わり、Claude Code の立ち上げは止めない。再起動が終わらないときも、フックはユニットを書き換えず、Claude Code の立ち上げを止めない。古いコードの常駐サーバーは、並行するほかのセッションが使っているため、フックも反映作業の疎通確認も再起動しない。
 frequency: 端末を起動して最初に Claude Code を立ち上げるときに 1 回。常駐サーバーに依存する反映作業の疎通確認のたびに 1 回。反映作業・検証のスクリプトが一時の常駐サーバーを使用するたびに 1 回
 priority: 高
 refs:
@@ -445,5 +627,7 @@ notes:
   一時の常駐サーバー: 反映作業・検証のスクリプトは、一時の常駐サーバーを起動・停止の手段で起動し、常駐サーバーのプロセスを自分で起動しない。手段は、一時の状態のフォルダ・設定のフォルダ・空きポートと `MINDSTELLA_ISOLATED=1` で起動し、配信の開始・終了のフックの環境変数を引き継がず、スクリプトの終了・例外・シグナルのどれでも常駐サーバーを止める。手段の置き場所と呼び方はモジュール構成設計で決める。強制終了で手段が止められないときは、単一ユースケース『常駐サーバーの起動』のとおり常駐サーバーが自分で止まる
   起動し直した後の配信: 起動し直した直後は配っているワークスペースが無く、前に示した画面の URL へアクセスを受けたワークスペースから配信を再開する。再開の条件と再開しないワークスペースは、単一ユースケース『プレビューを開く』が持つ
   ログ: 要求ごとの記録（受けた要求と、project-index へ送信した要求）は残さず、同じ失敗が続く間のスタックトレースは 1 回だけ残す。ログのファイルは上限の容量でローテーションする。上限の容量・世代の数・方法はインターフェース定義で決める
+  設定の引き継ぎ: 常駐サーバーの設定は、ユニットの環境変数で持つ。停止中の常駐サーバーを起動フックが起動するときは、既存のユニットの設定を引き継ぐ。`server restart` は、実行した環境の設定でユニットを作成し直すため、設定の変更と削除に使用する。起動スクリプトが停止中の常駐サーバーを起動するときの扱いは、インターフェース定義で決める
+  起動するフォルダの指定: 反映作業の切り戻しのために、起動するプラグインのフォルダを指定できる。指定したフォルダは、指定せずに `server restart` を実行するまで維持する。指定したフォルダが無くなっていれば、起動フックは自分のプラグインのフォルダで起動する
 test_file: tests/e2e/単一ユースケース/test_resident_server.py
 visibility: internal
