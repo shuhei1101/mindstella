@@ -1934,6 +1934,7 @@ scenarios:
         description: 作成を済ませたワークスペース
       - name: 記録
         description: 資料 A-1（本文の Markdown に見出し「目的」「保存先」・用語「保存先」を含む段落・mermaid の図 1 つ）と、用語 G-1（タイトル「保存先」）
+        notes: 図は、カーソルを合わせる「保存先」の段落より後ろに配置する（図が描かれても、段落の位置が動かない）
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
