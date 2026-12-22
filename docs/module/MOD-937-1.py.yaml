@@ -283,9 +283,15 @@ classes:
           - name: test_wait_start
             case: 正常
             summary: フックの結果を返す
-            condition: '`parametrize`: 終了コード 0 で終わるフック / 起動時のフックが無い。1 つ目は `acquire`・`run_start` の後に呼ぶ'
+            condition: '`parametrize`: 終了コード 0 で終わるフック / 起動時のフックが無い。1 つ目は同じ `PreviewHooks` で `acquire`・`run_start` の後に呼ぶ'
             mock: '`run_hook`（コマンドごとに決めた子プロセスを返し、受け取った引数を記録する）・`report_hook_failure`（受け取った引数を記録する）'
             expected: '`registered` / `unchecked`'
+          - name: test_wait_start_when_running
+            case: 正常
+            summary: フックが動いている間は戻らず、終わった後に結果を返却する
+            condition: 合図のファイルができるまで待つ本物の子プロセスで `acquire`・`run_start` を呼び、別のスレッドで `wait_start` を呼ぶ。0.3 秒待ってから合図のファイルを作る
+            mock: なし
+            expected: 合図の前は戻らず、合図の後に `registered` を返却する
           - name: test_wait_start_when_failed
             case: 異常
             summary: フックが失敗していれば 502
@@ -396,9 +402,9 @@ classes:
           - name: test_ensure_registered_when_hold_expires
             case: 正常
             summary: 保持の上限を過ぎたら、フックが動いていても確認を再開する
-            condition: 1 つ上と同じ状態で、`START_HOOK_HOLD_SEC` を 0 に差し替えて呼ぶ。確認用のフックは終了コード 0。後で子プロセスを `kill` する
+            condition: '`test_ensure_registered_when_start_running` の 1 回目と同じ状態で、`START_HOOK_HOLD_SEC` を 0 に差し替えて呼ぶ。確認用のフックは終了コード 0。その後に合図のファイルを作る'
             mock: '`report_hook_failure`（受け取った引数を記録する）'
-            expected: '`present` を返し、その時点で起動時のフックの `poll()` が `None`'
+            expected: '`present` を返し、その時点で起動時のフックの `poll()` が `None`。合図の後に、起動時のフックが終了コード 0 で終わる'
           - name: test_ensure_registered_when_not_served
             case: 異常
             summary: 配るのをやめていれば呼び直さない
