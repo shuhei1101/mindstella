@@ -523,12 +523,6 @@ OPEN_DECISIONS_FILE = "open_decisions.json"
 DECIDED_OPTIONS = [{"key": "A", "content": "案 A", "adopted": True}]
 
 
-@pytest.fixture
-def quiet_server(start_server: StartServer) -> McpServer:
-    """作業の完了の通知を送信しない（Webhook の設定のファイルを指定しない）常駐サーバーを起動する。"""
-    return start_server(extra_env={WEBHOOK_FILE_ENV: ""})
-
-
 def _open_decisions_path(server: McpServer, root: Path) -> Path:
     """ワークスペースの `open_decisions.json` のパスを返却する。"""
     assert server.state_home is not None
@@ -568,10 +562,10 @@ def _doc_statuses(root: Path) -> dict[str, object]:
     return {str(item["id"]): item["status"] for item in read_items(root, "docs.yaml")}
 
 
-def test_normal_when_docs_completed(quiet_server: McpServer, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+def test_normal_when_docs_completed(start_server: StartServer, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """手番を返す commit で、決まった検討事項が指す確認中の資料を完成にする（正常系）。"""
     # 準備
-    server = quiet_server
+    server = start_server()
     root = make_workspace(
         make_item("D-1", related=_pointing("A-1", "A-4")),
         make_item("D-2", related=_pointing("A-2")),
@@ -598,11 +592,11 @@ def test_normal_when_docs_completed(quiet_server: McpServer, make_workspace: Mak
 
 
 def test_normal_when_docs_completed_after_commit_during_work(
-    quiet_server: McpServer, make_workspace: MakeWorkspace, make_item: MakeItem
+    start_server: StartServer, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """作業の途中の commit では資料を変えず、手番を返す commit で完成にする（正常系）。"""
     # 準備
-    server = quiet_server
+    server = start_server()
     root = make_workspace(
         make_item("D-1", related=_pointing("A-1")),
         _reviewing_doc(make_item, "A-1"),
@@ -629,7 +623,7 @@ def test_normal_when_docs_completed_after_commit_during_work(
 
 
 def test_normal_when_docs_completion_skipped(
-    quiet_server: McpServer,
+    start_server: StartServer,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_post: MakePost,
@@ -638,7 +632,7 @@ def test_normal_when_docs_completion_skipped(
 ) -> None:
     """資料の YAML がスキーマに合わなくても、まとまりの追加と公開を続ける（正常系）。"""
     # 準備
-    server = quiet_server
+    server = start_server()
     doc = _reviewing_doc(make_item, "A-1")
     root = make_workspace(make_item("D-1", related=_pointing("A-1")), doc, bodies={"A-1.mark.md": "本文\n"})
     _write_open_decisions(server, root, "D-1")

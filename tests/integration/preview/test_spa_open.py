@@ -2286,7 +2286,7 @@ UNCOMMITTABLE_REASON = "develop への直コミットは許可されていませ
 # 見回りの通知を出さない長さの間隔（通知は検討事項の書き換えだけにする）
 NO_WATCH_ENV = {"MINDSTELLA_EXTERNAL_WATCH_INTERVAL": "3600"}
 
-# 2 回目の可否の確認を待たせる時間（ms）
+# 確認し直しの応答を待たせる時間（ms）。1 回の書き換えで changed が 2 回届く間隔（約 250ms）より長くする
 COMMIT_CHECK_HOLD_MS = 1_000
 
 
@@ -2300,14 +2300,17 @@ def test_normal_when_external_commit_check(
     url = make_external_world(extra_env=NO_WATCH_ENV).preview_url(root)
     calls: list[str] = []
     held: list[Route] = []
+    released = threading.Event()
 
     def _check(route: Route) -> None:
-        """1 回目は理由つきで返却し、2 回目はテストが返却するまで待たせ、その後は修正できるものとして返却する。"""
+        """1 回目は理由つきで返却し、確認し直しは、テストが許可するまで全て待たせ、許可した後は修正できるものとして返却する。"""
         calls.append(route.request.url)
-        if len(calls) == 2:
+        if len(calls) == 1:
+            route.fulfill(json={"uncommittable": UNCOMMITTABLE_REASON})
+        elif released.is_set():
+            route.fulfill(json={"uncommittable": None})
+        else:
             held.append(route)
-            return
-        route.fulfill(json={"uncommittable": UNCOMMITTABLE_REASON if len(calls) == 1 else None})
 
     page.route("**/api/external-docs/*/commit-check", _check)
     note = page.get_by_role("complementary", name="詳細").get_by_role("note")
@@ -2320,11 +2323,12 @@ def test_normal_when_external_commit_check(
     with page.expect_request("**/api/external-docs/A-1/commit-check"):
         write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [{**decision, "title": "書き換えた題"}]})
     page.wait_for_timeout(COMMIT_CHECK_HOLD_MS)
-    # 検証（2 回目の応答までの間は、前の理由を表示したまま）
-    assert len(held) == 1
+    # 検証（確認し直しの応答までの間は、前の理由を表示したまま）
+    assert held
     expect(note).to_contain_text(UNCOMMITTABLE_REASON)
-    # 実行
-    held[0].fulfill(json={"uncommittable": None})
+    # 実行（画面は前の要求を取り消して取得し直すため、最後に届いた要求へ返却する）
+    released.set()
+    held[-1].fulfill(json={"uncommittable": None})
     # 検証
     expect(note).to_have_count(0, timeout=UPDATE_TIMEOUT_MS)
     # 実行（外部の資料でない項目を開く）

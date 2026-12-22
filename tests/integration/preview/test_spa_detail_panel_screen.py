@@ -1094,7 +1094,7 @@ def test_option_cards_visible(page: Page, write_preview: WritePreview, make_item
     assert badges == ["採用", "不採用"]
 
 
-@pytest.mark.parametrize("status", ["未決定", "要見直し", "保留", "未整理"])
+@pytest.mark.parametrize("status", ["未決定", "要見直し", "保留", "未整理", "対象外", "取り下げ"])
 def test_rejected_badge_hidden_when_not_decided(page: Page, write_preview: WritePreview, make_item: MakeItem, status: str) -> None:
     """`決定済み` でない検討事項では、`adopted` が偽の案に「不採用」のバッジを出さず、`adopted` が真の案の「採用」のバッジは出す（正常系）。"""
     # 準備

@@ -571,7 +571,7 @@ def _last_line(path: Path) -> str:
     return path.read_text(encoding="utf-8").splitlines()[-1].rstrip()
 
 
-def _get_status_times(port: int, count: int) -> list[bool]:
+def _status_answers(port: int, count: int) -> list[bool]:
     """状態の取得を count 回呼び、それぞれ応答したかを返却する。"""
     return [read_server_status(port) is not None for _ in range(count)]
 
@@ -608,7 +608,7 @@ def test_normal_when_log_rotated(
     logs = [folder / name for name in ("server.log", "server.log.1", "server.log.2", "server.log.3")]
     # 実行
     completed = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
-    answered = _get_status_times(resident_port, 20)
+    answered = _status_answers(resident_port, 20)
     fake_systemctl.stop()
     wait_until(lambda: STOPPED_LINE in logs[0].read_text(encoding="utf-8"))
     # 検証

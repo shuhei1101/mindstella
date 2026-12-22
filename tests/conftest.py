@@ -97,13 +97,14 @@ CLAUDE_COMMAND_TIMEOUT_SEC = 180
 # このファイルから確認したリポジトリの直下（tests/conftest.py の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
 
-# 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフック・許可するホスト名・隔てた起動の環境変数
+# 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフック・許可するホスト名・隔てた起動・通知の Webhook の環境変数
 ISOLATED_ENV_NAMES = (
     "MINDSTELLA_PREVIEW_START_HOOK",
     "MINDSTELLA_PREVIEW_STOP_HOOK",
     "MINDSTELLA_PREVIEW_CHECK_HOOK",
     "MINDSTELLA_ALLOWED_HOSTS",
     "MINDSTELLA_ISOLATED",
+    "MINDSTELLA_DISCORD_WEBHOOK_FILE",
 )
 
 # 常駐サーバーが参照するグローバルの設定のファイル（project-index の端末の設定）の場所を指定する環境変数
@@ -112,7 +113,7 @@ SETTINGS_FILE_ENV = "PROJECT_INDEX_CONFIG"
 
 @pytest.fixture(scope="session", autouse=True)
 def isolate_preview_env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
-    """テスト全体の始まる前に手元のフック・許可するホスト名・隔てた起動の環境変数を削除し、グローバルの設定のファイルを無い場所へ向け、終わったら戻す。"""
+    """テスト全体の始まる前に手元のフック・許可するホスト名・隔てた起動・通知の Webhook の環境変数を削除し、グローバルの設定のファイルを無い場所へ向け、終わったら戻す。"""
     with pytest.MonkeyPatch.context() as patch:
         for name in ISOLATED_ENV_NAMES:
             patch.delenv(name, raising=False)
