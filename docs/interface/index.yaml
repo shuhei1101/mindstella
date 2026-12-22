@@ -127,7 +127,7 @@ items:
   - page: IF-489-12.yaml
     summary: "reply: スレッドへ返信し、要約を書き直して読んだ書き込みを取り込み済みにする"
   - page: IF-489-10.yaml
-    summary: "set_thread_status: AI がスレッドをクローズにするかオープンに戻す"
+    summary: "set_thread_status: AI がスレッドをクローズにする・オープンに戻す・オープンのまま残すと決める"
   - page: IF-489-9.yaml
     summary: "update_thread: 要約とタグを書き換え、読んだ書き込みを取り込み済みにする"
   - page: IF-489-11.yaml
