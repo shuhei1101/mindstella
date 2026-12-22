@@ -272,6 +272,14 @@ files:
   tags:
   - tool:pytest
   - topic:結合テスト
+- path: integration/server/registration_helpers.py
+  name: 外の入口の登録の結合テストの補助
+  description: 外の入口の登録の結合テストが共有する、ファイルを登録先に見立てた起動時・確認用のフックと、ワークスペースの用意。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:プレビュー
+  - topic:結合テスト
 - path: integration/server/test_adopt.py
   name: 採用する案の切り替えの結合テスト
   description: adopt（採用する案の切り替え）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -533,6 +541,16 @@ files:
   - tool:pytest
   - topic:プレビュー
   - topic:結合テスト
+- path: integration/server/test_preview_restore.py
+  name: 画面を開ける状態に戻すの結合テスト
+  description: 画面を開ける状態に戻す（POST /workspaces/{id}/preview）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: IF-937-1
+    type: see_also
 - path: integration/server/test_preview_url.py
   name: プレビューの URLの結合テスト
   description: preview_url（プレビューの URL）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -579,6 +597,17 @@ files:
   - tool:pytest
   - topic:スレッド
   - topic:結合テスト
+- path: integration/server/test_registration_watch.py
+  name: 外の入口の登録の見回りの結合テスト
+  description: 外の入口の登録の見回り（登録が消えたワークスペースの起動時のフックを呼び直す）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:プレビュー
+  - topic:監視
+  - topic:結合テスト
+  related:
+  - to: IF-937-2
+    type: see_also
 - path: integration/server/test_reset_unread.py
   name: スレッドを未読へ戻すスクリプトの結合テスト
   description: reset_unread.py（SessionStart のフックが呼ぶ、スレッドの書き込みを未読へ戻すスクリプト）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1324,7 +1353,7 @@ files:
     type: tests
 - path: unit/test_isolated_environment.py
   name: テストの環境変数の隔離の単体テスト
-  description: tests/conftest.py が手元のフックと許可するホスト名の環境変数を削除して走らせることの単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  description: tests/conftest.py が手元のフックと許可するホスト名の環境変数を削除し、グローバルの設定のファイルを隔離して走らせることの単体テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:フック

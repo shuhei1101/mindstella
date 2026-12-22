@@ -1,8 +1,9 @@
-"""tests/conftest.py が手元の配信のフック・許可するホスト名・隔てた起動の環境変数を削除して走らせることの単体テスト。"""
+"""tests/conftest.py が手元の配信のフック・許可するホスト名・隔てた起動の環境変数を削除し、グローバルの設定のファイルを隔離して走らせることの単体テスト。"""
 
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 
@@ -24,3 +25,13 @@ def test_isolated_environment_when_set_in_shell(name: str) -> None:
 
     # 検証
     assert value is None
+
+
+def test_isolated_environment_settings_file(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """グローバルの設定のファイルの場所は、テストの一時フォルダの下の無いファイルを指す（正常系）。"""
+    # 実行
+    settings = Path(os.environ["PROJECT_INDEX_CONFIG"])
+
+    # 検証
+    assert settings.is_relative_to(tmp_path_factory.getbasetemp())
+    assert not settings.exists()
