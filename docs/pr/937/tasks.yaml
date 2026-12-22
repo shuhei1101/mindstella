@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T03:24:34.730644+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-937-1（新規）・MOD-605-1・MOD-489-169・MOD-489-177・MOD-531-2・MOD-531-5・MOD-863-1・MOD-489-163・MOD-876-1・MOD-489-156
+    updated_by: planner
+    updated_at: '2026-12-22T04:27:24.064132+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
