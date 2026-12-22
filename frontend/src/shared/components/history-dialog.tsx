@@ -1,7 +1,9 @@
 // 変更履歴のモーダル（部品設計『変更履歴.tsx』）。差分の表示で比べる時点を、日時・説明・変わった項目の数つきで新しい順に並べ、1 つ選ばせる
-import { ActionIcon, Button, Modal, VisuallyHidden } from "@mantine/core";
+import { Button, VisuallyHidden } from "@mantine/core";
 
 import { Icon } from "@/shared/components/icon";
+import { ModalFrame } from "@/shared/components/modal-frame";
+import { OutlineBadge } from "@/shared/components/outline-badge";
 
 import classes from "./history-dialog.module.css";
 
@@ -23,15 +25,7 @@ type HistoryDialogProps = {
 export const HistoryDialog = ({ points, current, onSelect, onClose, onMarkAllRead }: HistoryDialogProps) => {
   const unreadCount = points.filter((point) => point.unread === true).length;
   return (
-  <Modal.Root opened onClose={onClose}>
-    <Modal.Overlay />
-    <Modal.Content>
-      <Modal.Header className={classes.header}>
-        <Modal.Title className={classes.title}>変更履歴</Modal.Title>
-        <ActionIcon variant="subtle" aria-label="変更履歴を閉じる" onClick={onClose}>
-          <Icon name="x" />
-        </ActionIcon>
-      </Modal.Header>
+    <ModalFrame title="変更履歴" closeLabel="変更履歴を閉じる" onClose={onClose}>
       {onMarkAllRead === undefined ? null : (
         <div className={classes.unreadBar}>
           <span className={classes.unreadCount}>{unreadCount === 0 ? "未読はありません" : `未読 ${String(unreadCount)} 件`}</span>
@@ -72,7 +66,7 @@ export const HistoryDialog = ({ points, current, onSelect, onClose, onMarkAllRea
                     {point.external === true ? (
                       <>
                         {" "}
-                        <span className={classes.external}>{EXTERNAL_TAG}</span>
+                        <OutlineBadge label={EXTERNAL_TAG} className={classes.external} />
                       </>
                     ) : null}
                   </span>
@@ -84,7 +78,6 @@ export const HistoryDialog = ({ points, current, onSelect, onClose, onMarkAllRea
           );
         })}
       </ul>
-    </Modal.Content>
-  </Modal.Root>
-);
+    </ModalFrame>
+  );
 };

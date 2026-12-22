@@ -33,3 +33,6 @@ accessibility:
 test_file: tests/integration/storybook_react/test_comment_mark_stories.py
 refs: []
 visibility: internal
+uses:
+  - component: CMP-943-1#
+    how: '`shape` を `pill`、`icon` を `bubble`、`text` を画面の件数、`label` を「コメント {件数} 件」にして描く'

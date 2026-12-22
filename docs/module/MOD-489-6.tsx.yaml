@@ -35,4 +35,5 @@ notes:
   長い値: '行の種類の札・向けた項目の ID・返信先のスレッドの状態の札・「スレッドを開く」「続きを表示」のボタンを縮めず折り返さず（`flex-shrink: 0`・`white-space: nowrap`）、向けた項目・返信先のスレッドのタイトルは 1 行で省略して（`min-width: 0`・`text-overflow: ellipsis`）`title` に全文を持たせる（#690）。結合テストで最大の長さの値を入れたストーリーを撮って確認する'
   案の選択の行: '`choice` を持つ行は、行の種類を「案の選択」、行の頭を向けた項目にし、本文の代わりに「案 {記号}」と記録のその検討事項の案の `content`（案が無ければ記号だけ）を出す。修正のボタン・「スレッドを開く」・箇所は出さない。読み上げの名前は `reviewLabel` で作る。削除した案の選択の「元に戻す」は、`useAddComment` に削除の応答の `choice` も指定する'
   ローカルルールの向け先: '向けた先の文字とチェックの読み上げの名前は `targetLabel(item.target)`（モジュール構成『edits』）で出し、`local-rule` は「CLAUDE.md」にする。タイトルを参照できなくても `local-rule` の行の向けた先は押せるようにする。単体テスト `test_review_view_when_local_rule`（`target: local-rule` の C-1。チェックの読み上げの名前が「CLAUDE.md へのコメントを送信する」で、向けた先を押すと `onOpenItem` が `local-rule` で呼ばれる）を追加する'
+  行の種類の札: 部品『枠線つきの札』（`OutlineBadge`）の `size` を `md` にして描き、`data-part` に `kind` を指定する
 visibility: internal

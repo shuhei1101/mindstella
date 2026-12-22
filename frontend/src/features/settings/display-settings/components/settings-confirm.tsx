@@ -2,6 +2,7 @@
 import { Button, VisuallyHidden } from "@mantine/core";
 
 import { Icon } from "@/shared/components/icon";
+import { OutlineBadge } from "@/shared/components/outline-badge";
 import { kindsText } from "@/shared/core/display";
 import type { Kind } from "@/shared/core/kinds";
 import { PendingButton } from "@/shared/components/pending-button";
@@ -28,7 +29,7 @@ const ConfirmRow = ({ label, from, to }: { label: string; from: string; to: stri
       {from === to ? (
         <>
           <span>{to}</span>
-          <span className={classes.label}>変えない</span>
+          <OutlineBadge label="変えない" size="md" className={classes.unchanged} />
         </>
       ) : (
         <>

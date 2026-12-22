@@ -1,0 +1,42 @@
+AI Monitor の設定のルール索引の行の削除:
+  説明: AI Monitor の設定 ~/.config/ai-monitor/settings.yaml の mindstella の rule_indexes から /home/shuhei2441/repo/mindstella/.claude/worktrees/develop/docs/rules.yaml の行を削除し、稼働中のモニターの POST /reload で反映する。書き換える前に同じフォルダへ settings.yaml.bak-{日時} でバックアップする。マージで docs/rules.yaml が無くなる前に実行する。索引にエントリが無いため、先に削除しても案内は変わらない
+  タグ: [設定の書き換え, 設定の反映, ルール索引]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: AI Monitor の設定のルール索引の行の削除/疎通確認.py
+  実行: AI Monitor の設定のルール索引の行の削除/実行.py
+  確認: AI Monitor の設定のルール索引の行の削除/確認.py
+  切り戻し: AI Monitor の設定のルール索引の行の削除/切り戻し.py
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: ~/.config/ai-monitor/settings.yaml の mindstella の rule_indexes が /home/shuhei2441/repo/mindstella/.claude/worktrees/develop/rules.yaml の 1 行だけ
+  状態: done
+端末の設定の直コミットの許可の登録:
+  説明: project-index の端末の設定（~/.config/project-index/settings.yaml）の配信元 mindstella の direct_commit.write_api_kinds に rule_index を追加し、メタデータの画面からルール索引のエントリを直コミットできるようにする。マージした変更が develop の worktree の project-index.yaml に入っていることを前提にし、端末の設定の API（PATCH /settings/sources/mindstella）で送信して配信元を再読み込みさせる。切り戻しは rule_index を除いた並びを送信する
+  タグ: [端末の設定, 直コミット, ルール索引]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: 端末の設定の直コミットの許可の登録/疎通確認.py
+  実行: 端末の設定の直コミットの許可の登録/実行.py
+  確認: 端末の設定の直コミットの許可の登録/確認.py
+  切り戻し: 端末の設定の直コミットの許可の登録/切り戻し.py
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: 端末の設定の API（GET /settings/sources）の mindstella の行の directCommit.writeApiKinds に rule_index があり、行の状態が serving である
+  状態: skipped
+ルール索引の直コミットの確認:
+  説明: project-index の MCP の write_docs の update に commit を指定し、rules.yaml の 1 エントリの paths へどのファイルにも該当しない glob を追加して develop へ直コミットし、続けて同じ方法で元の値に戻す。終了の条件（write_docs の update で索引を develop へ直コミットできる）を実物で確認する。切り戻しは、追加した glob が残っているときに元の値へ戻す
+  タグ: [直コミット, ルール索引]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: ルール索引の直コミットの確認/疎通確認.py
+  実行: ルール索引の直コミットの確認/実行.py
+  確認: ルール索引の直コミットの確認/確認.py
+  切り戻し: ルール索引の直コミットの確認/切り戻し.py
+  失敗時: スクリプトの中で、適用済みかを判定し直しながら 3 回まで試行する。追加（1 件目）か削除（2 件目）で止まったら、実行を 1 回やり直す（適用済みの直コミットは skipped になる）。再び止まったら、切り戻しを 1 回実行して確認用の glob を残さず、依頼元へ返す
+  確認方法: origin/develop の rules.yaml を変更した直コミットが 2 件あり、rules.yaml の中身が確認の前と同じ
+  状態: skipped

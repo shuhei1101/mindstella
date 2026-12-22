@@ -86,7 +86,6 @@ directory: |-
       theme.module.css      テーマの部品の既定が参照するクラス
       field.module.css      説明や誤りを指すブラウザの入力欄の見た目
       breakpoints.json      画面幅の区切り（theme.ts と postcss.config.js が参照する）
-      segmented.module.css  切り替えボタンの組の見た目
       index.css             画面全体の要素のスタイルと body.css の読み込み
       body.css              mdmark が描いた本文と差分に適用するスタイル
     features/overview/overview/

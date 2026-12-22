@@ -1656,6 +1656,39 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+- path: integration/storybook_react/test_modal_frame_stories.py
+  name: 部品設計『モーダルの土台.tsx』の状態（React の Storybook のストーリー）の結合テスト
+  description: 部品設計『モーダルの土台.tsx』の状態ごとの表示・操作・読み上げを Storybook のストーリーで確認し、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-943-3
+    type: tests
+- path: integration/storybook_react/test_outline_badge_stories.py
+  name: 部品設計『枠線つきの札.tsx』の状態（React の Storybook のストーリー）の結合テスト
+  description: 部品設計『枠線つきの札.tsx』の状態ごとの表示・操作・読み上げを Storybook のストーリーで確認し、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-943-1
+    type: tests
+- path: integration/storybook_react/test_segmented_buttons_stories.py
+  name: 部品設計『切り替えのボタンの組.tsx』の状態（React の Storybook のストーリー）の結合テスト
+  description: 部品設計『切り替えのボタンの組.tsx』の状態ごとの表示・操作・読み上げを Storybook のストーリーで確認し、テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-943-2
+    type: tests
 - path: integration/storybook_react/test_withdrawn_badge_stories.py
   name: 部品設計『取り下げの札.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『取り下げの札.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。

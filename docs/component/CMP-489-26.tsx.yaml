@@ -116,3 +116,8 @@ accessibility:
 test_file: tests/integration/storybook_react/test_history_dialog_stories.py
 refs: []
 visibility: internal
+uses:
+  - component: CMP-943-3#
+    how: '`title` を「変更履歴」、`closeLabel` を「変更履歴を閉じる」にする'
+  - component: CMP-943-1#
+    how: 「外部の変更」の札。高さを 20px、余白を 6px にする

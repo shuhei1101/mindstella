@@ -87,6 +87,25 @@ elements:
     position: 検索の言葉の下（検索の結果と同じ場所）
     description: 検索の言葉が空のときは「ID・タイトル・本文で、すべての項目を検索します。」、当たった項目も絞り込みの候補も無いときは「該当する項目はありません。別の条件を試してください。」を、listbox の外側の文として出す。`role="status"`（`aria-live="polite"`）の領域にして検索を開いている間は常に DOM に配置し、文だけを入れ替えて、文が変わるたびに入力欄にフォーカスがあるまま読み上げる。listbox を描く間は文を空にする
     visible_when: 文を出すのは、検索の結果の listbox を描かないとき（領域は常に DOM に配置する）
+  - name: モーダル
+    kind: dialog
+    position: 窓の上から 64px（幕の上）
+    component: CMP-943-3#
+    args:
+      - name: title
+        value: すべての項目を検索
+      - name: titleHidden
+        value: 'true'
+      - name: modalProps
+        value: '`centered` を false、`yOffset` を 64px、`returnFocus` を false（フォーカスは画面が自分で戻す）'
+    description: 検索の言葉・検索の結果・閉じるを入れるモーダル
+    modal: true
+    initial_focus: 検索の言葉
+    return_focus: 開く前にフォーカスがあった要素
+    close:
+      outside_click: true
+      escape: close
+    visible_when: 検索を開いている間
 lead: 全体の検索のモーダル。全種類の項目を ID・タイトル・本文で検索し、開いているかと検索の言葉を URL の search params の `search`・`q` に持つ（インターフェース定義『プレビューを開く』）。
 mock: docs/mock/pages/search/216/a-by-tier/index.html
 test_file: tests/integration/preview/test_spa_search_screen.py

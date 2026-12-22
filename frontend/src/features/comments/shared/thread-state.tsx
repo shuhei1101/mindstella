@@ -1,5 +1,6 @@
 // スレッドの状態の札・レビュー中のマーカー・未読の札（スレッドの行・スレッド・レビュー中の書き込みの画面が使用する）
-import { Icon, type IconName } from "@/shared/components/icon";
+import type { IconName } from "@/shared/components/icon";
+import { OutlineBadge } from "@/shared/components/outline-badge";
 import type { Thread } from "@/shared/core/comments";
 
 import classes from "./thread-state.module.css";
@@ -19,19 +20,11 @@ export const STATE_LABELS = {
 
 /** 状態の札（色に加えてマーカーと文字で区別する） */
 export const ThreadState = ({ status }: { status: ThreadStateKind }) => (
-  <span data-state={status} className={classes.state}>
-    <Icon name={STATE_LABELS[status].icon} className={classes.icon} />
-    {STATE_LABELS[status].label}
-  </span>
+  <OutlineBadge label={STATE_LABELS[status].label} icon={STATE_LABELS[status].icon} className={classes.state} dataAttributes={{ "data-state": status }} />
 );
 
 /** レビュー中のマーカー */
-export const PendingMark = () => (
-  <span data-part="pending" className={classes.pending}>
-    <Icon name="edit" className={classes.icon} />
-    レビュー中
-  </span>
-);
+export const PendingMark = () => <OutlineBadge label="レビュー中" icon="edit" className={classes.pending} dataAttributes={{ "data-part": "pending" }} />;
 
 /** 未読の札 */
 export const UnseenMark = () => (
