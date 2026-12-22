@@ -704,11 +704,9 @@ def test_selection_search_hidden_when_diff(page: Page, write_history_preview: Wr
     # 準備
     url, _ = write_history_preview()
     panel = _diff(page, url, "V-2")
-    paragraph = panel.locator(".md p").filter(has_text="最初の段落です。").first
-    expect(paragraph).to_be_visible()
+    expect(panel.locator(".md p").filter(has_text="最初の段落です。").first).to_be_visible()
     # 実行
-    paragraph.select_text()
-    paragraph.dispatch_event("pointerup")
+    page.evaluate(SELECT_BETWEEN_JS, [".md p", "最初の段落です。", "最初の段落です。"])
     # 検証（文字を選べていて、ボタンの要素も無い）
     assert "最初の段落です。" in page.evaluate("getSelection().toString()")
     expect(panel.locator("button.mdmark-selection-action")).to_have_count(0)
