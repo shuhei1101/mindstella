@@ -24,7 +24,8 @@ from urllib.parse import unquote, urlsplit
 import pytest
 import yaml
 from json_values import as_dict, as_str, is_dict
-from workspace_fixtures import LISTEN_HOST, McpClient, free_port
+from port_helpers import LISTEN_HOST, free_port, listener_pids
+from workspace_fixtures import McpClient
 
 # project-index のクローンを指す環境変数（無ければ利用者の端末の設定の `clone` を読み込む）
 CLONE_ENV = "MINDSTELLA_TEST_PROJECT_INDEX_CLONE"
@@ -73,17 +74,22 @@ def project_index_command() -> Path:
 
 
 def wait_project_index(port: int, process: subprocess.Popen[str]) -> None:
-    """project-index の `GET /settings/sources` が返るまで待つ。"""
+    """起動した project-index の `GET /settings/sources` が返るまで待つ。別のプロセスが応答したときはテストを止める。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     deadline = time.monotonic() + PI_START_TIMEOUT_SEC
     while True:
         assert process.poll() is None, "project-index が終わりました"
         try:
             with opener.open(f"http://{LISTEN_HOST}:{port}/settings/sources", timeout=PI_POLL_SEC):
-                return
+                break
         except OSError:
             assert time.monotonic() < deadline, "project-index が待ち受けません"
             time.sleep(PI_POLL_SEC)
+    # 応答に PID が無いため、待ち受けているソケットを持つプロセスで照合する
+    owners = listener_pids(port)
+    assert process.pid in owners, (
+        f"ポート {port} で別のプロセスが応答しました（起動した PID {process.pid}・待ち受けている PID {sorted(owners)}）"
+    )
 
 
 @contextmanager

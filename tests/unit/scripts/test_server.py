@@ -18,12 +18,14 @@ from urllib.parse import urlparse
 import claude_input
 import commands
 import external_docs
+import httpx2
 import migrator
 import notify
 import pytest
 import serve
 import server
 import startup
+import stop_after_response
 import store
 from context_fixtures import FakeContext
 from errors import (
@@ -38,7 +40,11 @@ from json_values import as_dict, as_dicts, as_list
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, Tool
 from ports import PROJECT_INDEX_DEFAULT_PORT
+from sse_starlette.sse import AppStatus
 from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
 from starlette.testclient import TestClient
 from state import SessionState, update_session
 from transcriber import Transcriber
@@ -175,7 +181,6 @@ class _MainSpy:
         self.http_server = http_server
         self.mcp_server = _FakeMcpServer()
         self.previews: serve.PreviewRegistry | None = None
-        self.request_stop: Callable[[], None] | None = None
         self.build_calls = 0
         self.make_server_calls = 0
 
@@ -185,13 +190,11 @@ class _MainSpy:
         previews: serve.PreviewRegistry,
         write_lock: threading.Lock,
         status: Callable[[], dict[str, object]],
-        request_stop: Callable[[], None],
         context: server.ToolContext,
     ) -> _FakeMcpServer:
-        """引き渡された previews・request_stop を記録して、偽の MCP サーバーを返却する。"""
+        """引き渡された previews を記録して、偽の MCP サーバーを返却する。"""
         self.build_calls += 1
         self.previews = previews
-        self.request_stop = request_stop
         return self.mcp_server
 
     def make_server(self, app: Starlette) -> _FakeHttpServer:
@@ -312,12 +315,11 @@ def _build(
     external_watch: server.ExternalWatchTrigger | None = None,
     context: _ToolContext | None = None,
 ) -> MCPServer:
-    """status と request_stop を何もしない関数にしてサーバーを組み立てる。外部の資料の見回りは、引き渡さなければ何もしない。"""
+    """status を何もしない関数にしてサーバーを組み立てる。外部の資料の見回りは、引き渡さなければ何もしない。"""
     return server.build_server(
         previews=previews,
         write_lock=threading.Lock(),
         status=(lambda: {}) if status is None else status,
-        request_stop=lambda: None,
         context=context
         or _ToolContext(
             state_root=Path("/nonexistent/state") if state_root is None else state_root,
@@ -524,22 +526,26 @@ def test_main_when_home_settings_invalid(
 
 
 def test_main_when_stop_requested(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
-    """request_stop で HTTP のサーバーを終わらせる（正常系）。"""
-    # 準備（run の中で、build が受け取った request_stop を呼ぶ）
+    """応答を送信し終えたら HTTP のサーバーを終わらせる（正常系）。"""
+    # 準備（run の中で、停止を依頼する経路を呼ぶ）
     _spy_stop_all(monkeypatch)
-    spy = _MainSpy(_FakeHttpServer())
+    bodies: list[str] = []
 
-    def _request_stop() -> None:
-        """build が受け取った request_stop を呼ぶ。"""
-        assert spy.request_stop is not None
-        spy.request_stop()
+    async def _stop(request: Request) -> PlainTextResponse:
+        """停止を依頼し、その時点の終わり始めのマーカーを返却する。"""
+        stop_after_response.request_stop(request.scope)
+        return PlainTextResponse(str(spy.http_server.should_exit))
 
-    spy.http_server = _FakeHttpServer(on_run=_request_stop)
+    spy = _MainSpy(
+        _FakeHttpServer(on_run=lambda: bodies.append(TestClient(spy.mcp_server.app).get("/stop").text))
+    )
+    spy.mcp_server.app = Starlette(routes=[Route("/stop", _stop)])
     # 実行
     result = server.main(
         build=spy.build, make_server=spy.make_server, environ={"MINDSTELLA_PORT": str(free_port)}
     )
     # 検証
+    assert bodies == ["False"]
     assert spy.http_server.should_exit is True
     assert result == 0
 
@@ -1595,7 +1601,10 @@ def test_main_when_isolated(monkeypatch: pytest.MonkeyPatch, free_port: int) -> 
     assert isinstance(previews, _RecordingRegistry)
     assert previews.received_external is not None
     assert previews.received_external.skip_hooks is True
-    assert watched == [(startup.ParentTarget(pid=os.getpid(), source="env"), spy.request_stop)]
+    assert [target for target, _on_exit in watched] == [startup.ParentTarget(pid=os.getpid(), source="env")]
+    assert spy.http_server.should_exit is False
+    watched[0][1]()
+    assert spy.http_server.should_exit is True
 
 
 # 別のスレッドで移し替えを終えるまでの秒数
@@ -1727,3 +1736,77 @@ def test_build_server_when_items_partially_rejected(
     first, second = as_dicts(result.structured_content["items"])
     assert (first["id"], first["changed"]) == ("TH-1", True)
     assert (sorted(second), second["id"]) == (["error", "id"], "TH-9")
+
+
+class _Counter:
+    """終了を始める関数の代わりに、呼ばれた回数を数える。"""
+
+    def __init__(self) -> None:
+        """回数を 0 から始める。"""
+        self.calls = 0
+
+    def __call__(self) -> None:
+        """回数を 1 増やす。"""
+        self.calls += 1
+
+
+def _post_mcp(client: TestClient, message: dict[str, object], session_id: str | None = None) -> httpx2.Response:
+    """MCP の要求を 1 つ送信し、応答を返却する。"""
+    headers = {"Accept": "application/json, text/event-stream"}
+    if session_id is not None:
+        headers["mcp-session-id"] = session_id
+    response = client.post("/mcp", json={"jsonrpc": "2.0", **message}, headers=headers)
+    assert response.is_success, response.text
+    return response
+
+
+def _event_data(response: httpx2.Response) -> dict[str, object]:
+    """応答のストリームの、最後の data の行の JSON を返却する。"""
+    rows = [line.removeprefix("data:") for line in response.text.splitlines() if line.startswith("data:")]
+    return as_dict(json.loads(rows[-1]))
+
+
+def test_build_server_when_server_stop() -> None:
+    """server_stop は、応答を返した後の停止を依頼する（正常系）。"""
+    # 準備
+    begin_stop = _Counter()
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    app = mcp_server.streamable_http_app(streamable_http_path="/mcp", host="127.0.0.1")
+    app.add_middleware(stop_after_response.StopAfterResponse, begin_stop=begin_stop)
+    initialize: dict[str, object] = {
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "test", "version": "0"},
+        },
+    }
+    # 実行
+    with TestClient(app, base_url="http://127.0.0.1:8784") as client:
+        session_id = _post_mcp(client, initialize).headers["mcp-session-id"]
+        _post_mcp(client, {"method": "notifications/initialized"}, session_id)
+        call: dict[str, object] = {
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "server_stop", "arguments": {}},
+        }
+        response = _post_mcp(client, call, session_id)
+        calls_after_response = begin_stop.calls
+    schemas = {tool.name: tool.input_schema for tool in _run_async(mcp_server.list_tools())}
+    # 検証
+    result = as_dict(_event_data(response)["result"])
+    assert as_dict(result["structuredContent"])["stopping"] is True
+    assert calls_after_response == 1
+    assert "ctx" not in schemas["server_stop"]["properties"]
+
+
+def test_make_http_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    """処理中の応答を待つ設定で作る（正常系）。"""
+    # 準備
+    monkeypatch.setattr(AppStatus, "enable_automatic_graceful_drain", True)
+    # 実行
+    http_server = server._make_http_server(Starlette())
+    # 検証
+    assert AppStatus.enable_automatic_graceful_drain is False
+    assert http_server.config.timeout_graceful_shutdown == server.SHUTDOWN_GRACE_SEC

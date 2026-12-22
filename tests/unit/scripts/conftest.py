@@ -11,6 +11,7 @@ import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import port_helpers
 import pytest
 from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
 
@@ -200,10 +201,8 @@ def failing_unlink(monkeypatch: pytest.MonkeyPatch) -> FailingUnlink:
 
 @pytest.fixture
 def free_port() -> int:
-    """127.0.0.1 の空きポートを 1 つ取って閉じ、その番号を返却する。"""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return int(probe.getsockname()[1])
+    """127.0.0.1 の空きポートを、同じ端末のほかの pytest のプロセスと重ならないように 1 つ選んで返却する。"""
+    return port_helpers.free_port()
 
 
 @pytest.fixture

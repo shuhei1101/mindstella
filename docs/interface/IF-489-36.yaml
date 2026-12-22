@@ -32,6 +32,58 @@ flows:
       - 常駐サーバーのプロセスが 5 秒以内に終わり、`MINDSTELLA_PORT` で待ち受けていない
       - フックの追記するファイルに 2 行あり、それぞれに常駐サーバーのポート・ワークスペースのフォルダの名前・画面のパスが並ぶ
     test: test_normal
+  - name: 正常系（結果の送信が遅れる）
+    summary: 結果の送信が遅れても、呼び出し側が結果を受け取ってから終わる
+    setup:
+      - name: Mock
+        description: 常駐サーバーのスクリプトを読み込み、停止を依頼してから結果を返すまでに 0.7 秒待つように差し替えて起動するテストのスクリプト
+        notes: 0.7 秒は、MCP の応答のストリームが終了の合図を確認する間隔（0.5 秒）より長い値
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as server_stop
+
+        クライアント->>IF: server_stop
+        IF->>IF: 停止の要求を記録する
+        IF->>IF: 結果の送信が 0.7 秒遅れる
+        IF-->>クライアント: stopping・previews
+        IF->>IF: 要求の処理が終わったので、終わり始める
+      ```
+
+      <!-- /map -->
+    expected:
+      - 呼び出しが例外にならず、結果の `stopping` が真である
+      - 結果を受け取った後、常駐サーバーのプロセスが 5 秒以内に終了コード 0 で終わる
+    test: test_normal_when_response_delayed
+  - name: 正常系（結果を受け取る前に切断する）
+    summary: 停止の要求を記録した後に、呼び出し側が結果を待たずに切断しても、常駐サーバーが終わる
+    setup:
+      - name: Mock
+        description: 正常系（結果の送信が遅れる）と同じ。加えて、停止の要求を記録した時点で、テストの一時フォルダに合図のファイルを作る
+      - name: 切断の時期
+        description: テストが合図のファイルを確認した直後に、`server_stop` の HTTP の接続を閉じる
+        notes: 結果の送信は 0.7 秒遅れるため、記録の後、結果を返す前の切断になる
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as server_stop
+
+        クライアント->>IF: server_stop
+        IF->>IF: 停止の要求を記録する
+        クライアント->>IF: 結果を待たずに切断する
+        IF->>IF: 要求の処理が終わったので、終わり始める
+      ```
+
+      <!-- /map -->
+    expected:
+      - 常駐サーバーのプロセスが 5 秒以内に終了コード 0 で終わり、`MINDSTELLA_PORT` で待ち受けていない
+    test: test_normal_when_client_disconnected
 lead: 常駐サーバーを止める。配っているワークスペースごとに終了時のフックを呼び、待ち受けを止めて、プロセスを終える。
 idempotent: false
 side_effects: 結果を返した後に、『MCP サーバーの起動』の終わり方で終わる（終了時のフックを呼び、待ち受けを止め、プロセスを終える。隔てた起動では終了時のフックを呼ばない）。並行する全てのセッションから mindstella のツールが使えなくなる
@@ -50,7 +102,7 @@ response:
     type: str
     description: 止める配信のワークスペースの絶対パス
   - name: previews[].url
-    type: int
+    type: str
     description: そのワークスペースの画面の URL（『プレビューの URL』の `url`）
 exceptions:
   - name: なし（正常終了）
@@ -58,7 +110,8 @@ exceptions:
     notes: 結果を返してから終わる
 constraints:
   - item: 止める時
-    constraint: 結果のレスポンスを返し終えてから、SIGTERM を受けたときと同じ終わり方を始める（結果を返す前に待ち受けを閉じない）
+    constraint: 結果のレスポンスを返し終えてから、SIGTERM を受けたときと同じ終わり方を始める（結果を返す前に待ち受けを閉じない）。返し終えたことは、`server_stop` を受けた HTTP の要求の処理が終わったことで判定し、固定の待ち時間を使用しない。結果を受け取る前に呼び出し側が切断した場合も、要求の処理が終わった時点で始める。停止の要求を記録した時点で、その HTTP の要求の処理が既に終わっていれば、直ちに始める
+    notes: ツールは HTTP の要求の処理と別に進むため、記録の前に切断されると、要求の処理が先に終わることがある。記録の前の切断は、時期を結合テストで確実に作れないため、モジュール構成の単体テストで確認する
   - item: 再起動
     constraint: 再起動するツールは持たない。止めた後は、次に Claude Code を立ち上げたときの『常駐サーバーの起動の確認』か起動のコマンドが、そのときにインストールされているバージョンのプラグインで起動する。起動のコマンドの `mindstella server restart` は、止めてから起動の確認を呼ぶ
     notes: 常駐サーバーが自分を再起動すると、止めたときのバージョンのフォルダの `server.py` を起動してしまい、上げたプラグインに替わらない

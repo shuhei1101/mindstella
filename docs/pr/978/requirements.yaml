@@ -1,0 +1,111 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: 再起動の途中に設定が書き換えられても、正しいコードと設定で動く状態に戻る流れと、反映作業の疎通確認が、次の起動で更新前のコードに戻る状態を検出する流れを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 落ちている常駐サーバーを端末から起動する流れを、起動の後の再確認の追加が壊しうる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: 常駐サーバーの起動と停止の流れを、停止の開始の時点の変更が壊しうる。シナリオの記述は変わらない
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: TL-3・TL-4・TL-8 に、独立した実行を同時に行えることと、テスト用サーバーのポートの確保・照合の方法を記載する。TL-1・TL-3・TL-8 の前提の依存に sse-starlette 3.2.0 以上を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:26:51.983407+00:00'
+  - page: docs/library/LIB-489-28.yaml
+    new: false
+    change: 停止の際に返却中の応答を待つ動作は、ストリームの応答では sse-starlette の設定が要ることを検証の記録に追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
+  - page: docs/library/LIB-978-1.yaml
+    new: true
+    change: sse-starlette の設計書を新設する（停止の際にストリームを自動で閉じる動作の無効化と、下限 3.2.0 とその根拠）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: sse-starlette の行を追加する（README.md も再生成する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: 再起動中に書き換えられたユニットの修復と、server check がユニットの指すプラグインも確認することを記載する。フックが再起動の終了を待つ上限を 45 秒から 285 秒に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: server restart・server check と ensure_server.py の --restart・--check の説明に、ユニットの再確認と判定を追加する。--unit-watch を追加し、--lock-timeout の既定を 285 秒に変更する。check_env.py の説明の依存の一覧に sse-starlette を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
+  - page: docs/guide/セットアップ手順-スクリプトの依存を入れる.md
+    new: false
+    change: 仮想環境に入れるライブラリの一覧に sse-starlette を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
+  - page: docs/interface/index.yaml
+    new: false
+    change: check_env.py の行のライブラリの一覧に sse-starlette を追加する（README.md も再生成する）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
+  - page: plugins/mindstella/skills/mindmap/README.md
+    new: false
+    change: 常駐サーバーの依存の一覧に sse-starlette を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: check_env.py の行の概要文のライブラリの一覧に sse-starlette を追加し、stop_after_response.py の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:26:51.983407+00:00'
+  - page: docs/library/LIB-531-2.yaml
+    new: false
+    change: 起動の回数の制限と reset-failed を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:34:59.156549+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: stop_after_response.py の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:04:30.016502+00:00'
+  - page: docs/library/LIB-489-20.yaml
+    new: false
+    change: ミドルウェアの追加（add_middleware）を API の一覧に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:04:30.016502+00:00'
+  - page: docs/library/LIB-489-12.yaml
+    new: false
+    change: ツールが HTTP の要求を参照する Context を API の一覧に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:04:30.016502+00:00'
+scope_out:
+  - item: 再起動の後に待ち受けているプロセスが、ユニットのものかの確認
+    reason: 要望に含まれない。ユニットを経由せずに起動した更新前のサーバーがポートを使用している場合の誤った成功の表示で、ユニットの書き換えとは原因が異なる
+    plan: '#546'
+  - item: 結合テスト test_error_when_host_not_local の間欠的な ConnectionResetError
+    reason: 要望に含まれない。単独の実行でも発生した記録があり、ポートの重なりのみでは説明できない
+    plan: '#575'
+  - item: 'PR #958 の反映作業の 確認.py への ExecStart の確認の追加'
+    reason: 完了した作業のスクリプトで、再実行しない。確認は --check に配置する
+    plan: none

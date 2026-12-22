@@ -54,6 +54,9 @@ RESIDENT_STOP_WAIT_SEC = 10
 # 常駐サーバーの名前（状態の `name`）
 SERVER_NAME = "mindstella"
 
+# ユニットが常駐サーバーへ記録のファイルを引き渡す環境変数の名前
+LOG_FILE_ENV = "MINDSTELLA_LOG_FILE"
+
 # 偽の `claude`（`plugin list --json` には一覧を返却し、それ以外では受け取ったものを記録して待ち続ける）
 FAKE_CLAUDE = """#!/bin/sh
 if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then
@@ -217,23 +220,27 @@ def process_env(pid: int) -> dict[str, str]:
     return dict(entry.split("=", 1) for entry in raw.split("\0") if "=" in entry)
 
 
-def stop_resident_server(port: int) -> None:
-    """そのポートで待ち受けている mindstella の常駐サーバーを SIGTERM で止め、待ち受けをやめるまで待つ。"""
+def stop_resident_server(port: int, home: Path) -> None:
+    """そのポートで待ち受けている、home の下のファイルに記録する mindstella の常駐サーバーを SIGTERM で止め、待ち受けをやめるまで待つ。"""
     status = read_server_status(port)
     if status is None or status.get("name") != SERVER_NAME:
         return
-    os.kill(int(as_int(status["pid"])), signal.SIGTERM)
+    pid = int(as_int(status["pid"]))
+    # 記録のファイルがテストの一時フォルダの外: 別の実行が起動したサーバーのため、止めずに知らせる
+    log_file = Path(process_env(pid).get(LOG_FILE_ENV, ""))
+    assert log_file.is_relative_to(home), f"ポート {port} で別の実行の常駐サーバーが応答しました（PID {pid}・記録 {log_file}）"
+    os.kill(pid, signal.SIGTERM)
     deadline = time.monotonic() + RESIDENT_STOP_WAIT_SEC
     while read_server_status(port) is not None and time.monotonic() < deadline:
         time.sleep(POLL_INTERVAL_SEC)
 
 
 @pytest.fixture
-def resident_port() -> Iterator[int]:
+def resident_port(tmp_path: Path) -> Iterator[int]:
     """スクリプトが起動する常駐サーバーに引き渡す空きポートを返却し、テストの後でそのポートの常駐サーバーを止める。"""
     port = free_port()
     yield port
-    stop_resident_server(port)
+    stop_resident_server(port, tmp_path)
 
 
 type ServeFakeStatus = Callable[[int, int, Mapping[str, object] | None], None]

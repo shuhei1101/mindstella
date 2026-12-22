@@ -14,6 +14,7 @@ directory: |-
     state.py           常駐サーバーの状態（`${XDG_STATE_HOME}/mindstella/` の読み書き）
     project_index.py   project-index の端末の設定の API と読み取り API の呼び出し
     server_context.py  常駐サーバーの文脈と、文脈が持つものの契約（`typing.Protocol`）
+    stop_after_response.py  応答を送信し終えてから終了を始めるミドルウェア
   ```
 diagrams:
   - name: 全体
@@ -95,7 +96,7 @@ notes:
     | 8 | `store` | - |
     | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`local_rule`・`readme`・`workspace_id`・`tool_inputs` | import してよい |
     | 10 | `register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body` | 互いに import しない |
-    | 11 | `check_env`・`inject_session`・`files_serve`・`server_log`・`single_flight` | 互いに import しない |
+    | 11 | `check_env`・`inject_session`・`files_serve`・`server_log`・`single_flight`・`stop_after_response` | 互いに import しない |
     | 12 | `ports` | - |
 
     <!-- /table -->

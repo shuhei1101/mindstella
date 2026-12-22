@@ -79,10 +79,12 @@ def test_normal(make_venv: MakeVenv) -> None:
     assert packages["PyYAML"]["ok"] is True
     assert packages["jsonschema"]["ok"] is True
     assert packages["mcp"]["ok"] is True
+    assert packages["sse-starlette"]["ok"] is True
+    assert packages["Jinja2"]["ok"] is True
     assert payload["install"] is None
-    # 返却された python_path で、3 つのライブラリを読み込める
+    # 返却された python_path で、全てのライブラリを読み込める
     imported = subprocess.run(
-        [payload["python_path"], "-c", "import yaml, jsonschema, mcp"],
+        [payload["python_path"], "-c", "import yaml, jsonschema, mcp, sse_starlette, jinja2"],
         capture_output=True,
         text=True,
         check=False,
@@ -105,11 +107,15 @@ def test_error_when_venv_missing(tmp_path: Path) -> None:
     assert packages["PyYAML"]["installed"] is None
     assert packages["jsonschema"]["installed"] is None
     assert packages["mcp"]["installed"] is None
+    assert packages["sse-starlette"]["installed"] is None
+    assert packages["Jinja2"]["installed"] is None
     assert "-m venv" in payload["install"]
     assert str(venv_dir) in payload["install"]
     assert "PyYAML>=5.1" in payload["install"]
     assert "jsonschema>=4.18.0" in payload["install"]
     assert "mcp>=2.3.0" in payload["install"]
+    assert "sse-starlette>=3.2.0" in payload["install"]
+    assert "Jinja2>=3.1" in payload["install"]
     # そろえるコマンドをそのまま実行すると仮想環境ができ、もう一度確かめると全てそろっている
     _skip_without_network()
     _run_install_command(payload["install"])
@@ -149,10 +155,16 @@ def test_error_when_dependency_missing(make_venv: MakeVenv) -> None:
     assert packages["jsonschema"]["ok"] is False
     assert packages["mcp"]["installed"] is None
     assert packages["mcp"]["ok"] is False
+    assert packages["sse-starlette"]["installed"] is None
+    assert packages["sse-starlette"]["ok"] is False
+    assert packages["Jinja2"]["installed"] is None
+    assert packages["Jinja2"]["ok"] is False
     assert f'"{payload["python_path"]}" -m pip install' in payload["install"]
     assert "PyYAML>=5.1" in payload["install"]
     assert "jsonschema>=4.18.0" in payload["install"]
     assert "mcp>=2.3.0" in payload["install"]
+    assert "sse-starlette>=3.2.0" in payload["install"]
+    assert "Jinja2>=3.1" in payload["install"]
     assert "-m venv" not in payload["install"]
 
 
