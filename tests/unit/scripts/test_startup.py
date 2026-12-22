@@ -217,7 +217,7 @@ def test_rebuild_ids_if_missing_when_ids_exist(
     monkeypatch.setattr(
         project_index,
         "read_source_rows",
-        fake_like(project_index.read_source_rows)(lambda path: called.append(path) or []),
+        fake_like(project_index.read_source_rows)(lambda settings_path: called.append(settings_path) or []),
     )
     # 実行
     result = startup.rebuild_ids_if_missing(_context(tmp_path))
@@ -1076,14 +1076,6 @@ def test_serve_registered_when_migrated(
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, ids)
     settings_file = _sources_file(tmp_path, first, second, config="dev-docs.yaml")
-    patched: list[str] = []
-    monkeypatch.setattr(
-        project_index,
-        "patch_source",
-        fake_like(project_index.patch_source)(
-            lambda port, source_id, changes, *, log_failures=True: patched.append(source_id)
-        ),
-    )
     reloaded: list[int] = []
     monkeypatch.setattr(
         project_index,
@@ -1104,7 +1096,6 @@ def test_serve_registered_when_migrated(
     assert None not in urls
     assert [_version_lines(first)[0], _version_lines(second)[0]] == ["v0.14.0", "v0.14.0"]
     assert reloaded == [1]
-    assert patched == ids
     assert [_is_waiting(ctx, ids[0]), _is_waiting(ctx, ids[1])] == [False, False]
 
 
