@@ -1,0 +1,34 @@
+title: sse-starlette
+kind: ライブラリ
+version:
+  current: 3.2.0 以上（確認したのは 3.5.0）
+  checked_on: '2026-12-23'
+  pinning: 下限だけを決める。`AppStatus.disable_automatic_graceful_drain` が 3.2.0 で追加されたため。mcp 2.3.0 の宣言（`sse-starlette>=3.0.0`）では保証されないので、依存の確認で下限を確認する
+catalogs:
+  - name: API
+    version: 3.5.0
+    entries:
+      - name: sse_starlette.sse.AppStatus.disable_automatic_graceful_drain
+        kind: 関数
+        purpose: サーバーの終了の合図を受けたときに、送信を待たずに SSE のストリームを閉じる動作を無効にする
+        description: プロセス全体の設定で、引数と戻り値は無い。無効にすると、開いたままのストリームは、サーバーの終了を待つ上限（uvicorn の `timeout_graceful_shutdown`）まで閉じない。上限を設定していないと、終了しない
+lead: Starlette・FastAPI で Server-Sent Events の応答を返すライブラリ。
+purl: pkg:pypi/sse-starlette
+supplier: sysid
+dependency_scope: 必須
+adoption: 採用
+used_in:
+  - plugins/mindstella/skills/mindmap/scripts/server.py
+upstream: sysid/sse-starlette
+verification:
+  state: 済
+  date: '2026-12-23'
+  detail: '3.1.2 の wheel に `disable_automatic_graceful_drain` が無く、3.2.0 にあることを確認した。3.5.0（uvicorn 0.54.0・mcp 2.3.0）で、この関数を呼んでから常駐サーバーを起動し、MCP のクライアントをつないだまま SIGTERM を送信すると、16 回とも 2.34〜2.61 秒で終了コード 0 で終わった（`timeout_graceful_shutdown` は 2 秒）。処理に 1.0 秒かかるツールの途中で SIGTERM を受けた最小の MCP のサーバーでは、この関数を呼ぶと 2 回とも結果が届き、呼ばないと `SSE stream ended without a response` になった（Issue #976 の受付判断の実測）'
+license: BSD-3-Clause（商用利用可）
+official_url: https://github.com/sysid/sse-starlette
+docs_url: https://github.com/sysid/sse-starlette
+limitations:
+  - item: 既定の動作
+    content: 終了の合図（uvicorn の `should_exit`）を 0.5 秒ごとに確認し、真になると、応答の送信を待たずに全てのストリームを閉じる
+visibility: internal
+id: LIB-978-1

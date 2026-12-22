@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: '`PATH` の先頭に偽の `claude` を置く。`plugin list --json` には `installPath` にテストのプラグインのフォルダを返す。常駐サーバーは『MindStella のセッションの作成』の正常系と同じ偽の `claude-balancer`・偽の `claude`（SessionStart のフックを叩く）で MindStella のセッションを起動する。`PATH` の先頭に、`start` で常駐サーバーを起動する偽の `systemctl` を置く'
       - name: 仮想環境
-        description: PyYAML・jsonschema・mcp・Jinja2 を見せた仮想環境を `MINDSTELLA_VENV` で渡す
+        description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を見せた仮想環境を `MINDSTELLA_VENV` で渡す
       - name: tmux
         description: テストごとの短い一時フォルダ（`/tmp` の直下）を `TMUX_TMPDIR` にし、`TMUX` を削除した環境で動かす tmux のサーバー
         notes: 利用者の tmux のセッションに触れない。`TMUX` があると tmux は `TMUX_TMPDIR` よりそのソケットを使い、ソケットのパスが長いとつながらない（tmux 3.4 で確かめた）
@@ -237,7 +237,7 @@ flows:
       - name: Mock
         description: 正常系と同じ偽の `claude`
       - name: 仮想環境
-        description: PyYAML・jsonschema・mcp・Jinja2 を入れていない仮想環境を `MINDSTELLA_VENV` で渡す
+        description: PyYAML・jsonschema・mcp・sse-starlette・Jinja2 を入れていない仮想環境を `MINDSTELLA_VENV` で渡す
       - name: tmux
         description: 正常系と同じ
     flow: |-
@@ -254,7 +254,7 @@ flows:
       ```
     expected:
       - 終了コードが 1
-      - 標準エラーに `PyYAML`・`jsonschema`・`mcp`・`Jinja2` と、`-m pip install` を含むそろえるコマンドがある
+      - 標準エラーに `PyYAML`・`jsonschema`・`mcp`・`sse-starlette`・`Jinja2` と、`-m pip install` を含むそろえるコマンドがある
       - tmux にセッションが無い
       - 偽の `claude` が起動されていない
     test: test_error_when_dependency_missing
@@ -686,10 +686,10 @@ exceptions:
     condition: '`claude plugin list --json` に `mindstella@mindstella` が無い'
     notes: 終了コード 1。プラグインのインストールの手順を案内する行を標準エラーに出す
   - name: ServerStartError
-    condition: 『常駐サーバーの起動の確認』が終了コード 1 を返した（ポートが使われている・起動を待つ上限か、ほかの再起動を待つ上限を超えた）
+    condition: 『常駐サーバーの起動の確認』が終了コード 1 を返した（ポートが使われている・起動を待つ上限か、ほかの再起動を待つ上限を超えた・ユニットが書き換えられ続けた）
     notes: 終了コード 1。『常駐サーバーの起動の確認』の標準エラーをそのまま出す。ワークスペースと MindStella のセッションを作らない
   - name: ServerRestartError
-    condition: '`server restart` で、『常駐サーバーの起動の確認』の `--restart` が 0 以外を返した（`--plugin-dir` のフォルダがプラグインでない・ほかの再起動を待つ上限を超えた・待ち受けなかった など）'
+    condition: '`server restart` で、『常駐サーバーの起動の確認』の `--restart` が 0 以外を返した（`--plugin-dir` のフォルダがプラグインでない・ほかの再起動を待つ上限を超えた・待ち受けなかった・ユニットが書き換えられ続けた など）'
     notes: その終了コードと標準エラーをそのまま返却する
   - name: WorkspaceRejectedError
     condition: 『ワークスペースの作成』が 4xx・5xx を返した
@@ -698,7 +698,7 @@ exceptions:
     condition: 『MindStella のセッションの作成』が 409（`closed`）・503・504 を返した
     notes: 終了コード 1。応答の `detail` と画面の URL を標準エラーに出す
   - name: ServerCheckFailedError
-    condition: '`server check` で、『常駐サーバーの起動の確認』の `--check` が 0 以外を返した（1: 待ち受けていない・ポートが使われている・古いコード・前提の commit を含まない・判定できない、2: `--repo` だけを渡したなどの引数の誤り）'
+    condition: '`server check` で、『常駐サーバーの起動の確認』の `--check` が 0 以外を返した（1: 待ち受けていない・ポートが使われている・古いコード・ユニットが別のプラグインを指す・前提の commit を含まない・判定できない、2: `--repo` だけを渡したなどの引数の誤り）'
     notes: '`--check` の終了コード（1 か 2）をそのまま返却し、『常駐サーバーの起動の確認』の標準出力・標準エラーをそのまま出す'
 error_format: '標準エラーに `[mindstella] エラー: {内容}` の行を出し、そろえるコマンドがあれば次の行に出す。'
 constraints:
