@@ -48,7 +48,7 @@ scope_out:
     reason: 'shuhei1101/knowledge#706 の対応待ちのため、束の親 #922 が束に含めていない'
     plan: '#887'
   - item: detect_screen_issues の検出側（ai-monitor の screen_audit.py の isClipped）で、見えない要素を検出の対象から除外する修正
-    reason: 別のリポジトリ（shuhei1101/ai-monitor）の変更で、#919 の切り分けで誤検出と確定した場合のみ要る
+    reason: 別のリポジトリ（shuhei1101/ai-monitor）の変更。#919 の切り分けで誤検出と決定した
     plan: to_file
   - item: プレビューの同じ構造の部品を 1 つの共通部品へまとめる
     reason: 要望に含まれない（アイコンは Icon の呼び出し方を保ち、共通部品へのまとめとは独立に成り立つ）
