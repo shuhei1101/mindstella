@@ -124,7 +124,7 @@ classes:
       - name: _glossary_failed_logged
         type: tuple[str, str] | None
         access: 内部 (_)
-        description: 最後に `glossary_failed` でログに残した例外の種類と本文（書き込めたら `None` に戻す）
+        description: 最後に `glossary_failed` でログに残した例外の種類と本文（照合に成功したら `None` に戻す）
       - name: _glossary_generation
         type: int
         access: 内部 (_)
@@ -295,10 +295,10 @@ classes:
           description: 何も返却しない
         process: |-
           1. 前回の中身の `docs.yaml` の `items` と直下の `docs/` の本文から、照合する表を集める（『用語集の表』の `collect_glossary_tables`）
-             - 照合する表も照合しない資料も無く、前回の中身の `terms.yaml` に `source_doc` を持つ用語も無い場合、照合で変わるものが無いため project-index を呼ばずに `_glossary_pending` を偽にする（用語集の表を使用しないワークスペースで、届かない project-index を待って検知を止めないため）
+             - 照合する表も照合しない資料も無く、前回の中身の `terms.yaml` に `source_doc` を持つ用語も無い場合、照合で変わるものが無いため project-index を呼ばずに `_glossary_pending` を偽、`_glossary_failed_logged` を `None` にする（用語集の表を使用しないワークスペースで、届かない project-index を待って検知を止めないため）
           2. 用語とバージョンを project-index から参照する（『project_index.py』の `list_terms`。配信元はワークスペースの ID、作業場所は `_root`）。前回の中身の `terms.yaml` は使用しない（参照した後に書き込んだ分をバージョンで検知するため）
           3. 操作を求める（`plan_glossary`。`new_ids` は『ID の採番』の `reserve_ids` を種類 `terms`・2. の用語・`changes.yaml` の削除した項目の ID で呼ぶ。`next_id` と同じ採番）
-          4. 操作が空なら `_glossary_pending` を偽にする。あれば `write_docs` を呼ぶ
+          4. 操作が空なら `_glossary_pending` を偽、`_glossary_failed_logged` を `None` にする。あれば `write_docs` を呼ぶ
              - `written` の場合、`_glossary_pending` を偽、`_glossary_retry_at` を `None`、`_glossary_unreachable_logged` を偽、`_glossary_rejected_logged`・`_glossary_failed_logged` を `None` にする（書き込んだ用語は次の `poll` がほかの書き込みと同じく記録する）
              - `conflict` の場合、`_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にしてログに残す
                - `[WARNING]` `[change-detection] {ワークスペースの ID} glossary_conflict: terms.yaml`
@@ -343,6 +343,12 @@ classes:
             condition: 資料も用語も無いワークスペースで `_glossary_pending` が真
             mock: '`list_terms`'
             expected: '`list_terms` が呼ばれず、`_glossary_pending` が偽'
+          - name: test_sync_glossary_resets_failed
+            case: 正常
+            summary: 照合に成功したら、同じ失敗を再びログに残せるようにする
+            condition: '`_glossary_failed_logged` に値がある。`parametrize`: 照合する表が無い / 変わる用語が無い / `write_docs` が `written` / `write_docs` が `conflict`'
+            mock: '`list_terms`・`write_docs`'
+            expected: 3 つ目までは `_glossary_failed_logged` が `None`、4 つ目は前の値のまま
           - name: test_sync_glossary_when_changed_during
             case: 正常
             summary: 照合の途中に照合が要る書き換えがあれば、書き込んでも次の回で照合し直す

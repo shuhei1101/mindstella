@@ -156,6 +156,9 @@ enums:
       - value: in_review
         title: 確認中
         description: 概要の確認中の一覧の状態
+      - value: completed
+        title: 完成
+        description: 確認を終えた状態（資料の `完成`）。資料の自動の完成が、対象の資料に入れる状態にする
   - name: FormInput
     title: 詳細の編集の入力
     container: frontend/src/shared/core/kinds.ts

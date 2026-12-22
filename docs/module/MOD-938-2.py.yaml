@@ -13,14 +13,14 @@ constants:
     title: 完成にする前の状態
     container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
     usecase: 記録の追加と更新
-    summary: 完成にする対象の資料の状態
-    value: '"確認中"'
+    summary: 完成にする対象の資料の状態。種類の定義の役割 `in_review` から取得する
+    value: status_with("docs", "in_review")
   - name: COMPLETED_STATUS
     title: 完成の状態
     container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
     usecase: 記録の追加と更新
-    summary: 対象の資料に入れる状態
-    value: '"完成"'
+    summary: 対象の資料に入れる状態。種類の定義の役割 `completed` から取得する
+    value: status_with("docs", "completed")
 data_models:
   - name: DocCompletion
     title: 資料の判定の結果
@@ -289,6 +289,8 @@ notes:
     | --- | --- | --- | --- |
     | `load_open_decisions`・`save_open_decisions` | json・状態のフォルダ・replace | 『前回参照した時点』の `_replace_json`・`_workspace_state_dir` | フォルダの検索と置き換えは候補を使用する（`replace_json`・`workspace_state_dir` に改名して公開する。3 つ目の使用になる）。持つ値の意味が違うため、読み書きの関数は別に新規作成する |
     | `complete_settled_docs` | 完成・status・stage_update・stack_changes | 『項目の書き換えの組み立て』の `stage_update`・`stack_changes` | 変更履歴を積む処理は `stack_changes` を使用する。`stage_update` は AI・画面が渡した 1 件の入力の検証を持ち、状態だけを変えるこの処理では要らない |
+    | `REVIEWING_STATUS` | 確認中・in_review・status_with | 種類の定義の役割 `in_review`・『外部の資料』の `_REGISTERED_STATUS`（`status_with("docs", "initial")`） | 既存を使用する。状態の名前は記載せず、`status_with` で役割から取得する |
+    | `COMPLETED_STATUS` | 完成・completed・done・status_with | 種類の定義の役割（`完成` は役割を持たない） | 既存を広げる。種類の定義の `完成` に役割 `completed` を加え、`status_with` で取得する |
     | `_target_docs` | related・settled・指す | 『読み込みと書き込みと検証』の `related_ids`・『点検』の `find_referrers` | 新規作成する。`related_ids` は関連の種類を 1 つに絞り、`find_referrers` は 1 つの項目を指す項目を求めるため、関連の種類を問わない一括の集計と合わない |
 test_files:
   - tests/unit/scripts/test_doc_completion.py

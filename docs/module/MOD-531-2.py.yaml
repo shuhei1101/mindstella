@@ -346,9 +346,9 @@ functions:
       - name: test_reload_sources_when_on_conflict
         case: 正常
         summary: on_conflict だけを除いて送信する
-        condition: '`parametrize`: 行の `direct_commit` が `{branch: develop, on_conflict: x.sh}` / `{on_conflict: x.sh}` / `direct_commit` が無い。`read_source_rows` で読み直す'
+        condition: '`parametrize`: 行の `direct_commit` が `{scope: [/**], on_conflict: {command: [x.sh]}}` / `{on_conflict: {command: [x.sh]}}` / `direct_commit` が無い。`read_source_rows` で読み直す'
         mock: テストの HTTP のサーバー
-        expected: '送信した行の `direct_commit` が `{branch: develop}` / `{}` / 無い。ほかのキーがファイルの行と同じで、ファイルの中身と `read_source_rows` の結果が `on_conflict` を持ったまま'
+        expected: '送信した行の `direct_commit` が `{scope: [/**]}` / `{}` / 無い。ほかのキーがファイルの行と同じで、ファイルの中身と `read_source_rows` の結果が `on_conflict` を持ったまま'
       - name: test_reload_sources_when_conflict_twice
         case: 異常
         summary: 2 回続けて 409 なら ProjectIndexError
