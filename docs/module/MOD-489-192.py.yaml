@@ -211,8 +211,14 @@ constants:
     title: プラグインのフォルダが持つファイル
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
-    summary: 指定したフォルダがプラグインかを判定するファイル（フォルダからの相対パス）
-    value: ("version.ini", "skills/mindmap/scripts/server.py")
+    summary: 指定したフォルダがプラグインかを判定するファイル（フォルダからの相対パス）。2 つ目は `ExecStart` と同じ `_SERVER_ENTRY` を使用する
+    value: ("version.ini", _SERVER_ENTRY.as_posix())
+  - name: _SERVER_ENTRY
+    title: 常駐サーバーの起点
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: プラグインのフォルダから `server.py` への相対パス。`unit_text` の `ExecStart` と `PLUGIN_FILES` が使用する
+    value: Path("skills") / "mindmap" / "scripts" / "server.py"
 functions:
   - name: main
     title: 常駐サーバーの起動の確認の入口
@@ -571,6 +577,13 @@ functions:
         condition: 1 回目に書き、同じ中身でもう 1 回呼ぶ
         mock: '`XDG_CONFIG_HOME` を一時フォルダ'
         expected: 1 回目は真、2 回目は偽でファイルの更新時刻が変わらない
+      - name: test_write_unit_when_not_writable
+        case: 異常
+        summary: 記載できなければ、前のユニットを残して送出する
+        condition: 前のユニットがある状態で、`os.replace` が `OSError`
+        mock: '`XDG_CONFIG_HOME` を一時フォルダ・`os.replace`'
+        expected: '`ServerFileError`（メッセージにユニットのパス）。前のユニットの内容が変わらない'
+        exception: ユニットのファイルを書けない
     exceptions:
       - name: ServerFileError
         condition: ユニットのファイルを書けない
@@ -1014,7 +1027,7 @@ functions:
          - `restart` が真: `plugin_dir`、無ければ `PLUGIN_ROOT`
          - 既存のユニットに記録したフォルダがある: プラグインのままなら（`missing_plugin_files` が空）そのフォルダ、無くなっていれば `PLUGIN_ROOT` にして、維持できなかったフォルダの行を加える
          - それ以外: `PLUGIN_ROOT`
-      4. 仮想環境を決めて依存を確かめる（`run_check_env`。既存のユニットがあればその `venv`、無ければ呼び出し元の `MINDSTELLA_VENV`。どちらも無ければ `default_venv_dir()`）
+      4. 仮想環境を決めて依存を確かめる（`run_check_env`。既存のユニットがあればその `env` の `MINDSTELLA_VENV`、無ければ呼び出し元の `MINDSTELLA_VENV`。どちらも無ければ `default_venv_dir()`）
       5. `systemctl(["show-environment"])` が 0 でなければ `SystemdUnavailableError` を送出する
       6. `Environment=` の行を決める（既存のユニットがあれば `inherited_env_lines`、無ければ `caller_env_lines`）
       7. 記録のファイルの今の大きさを取得し、ユニットを書き（`write_unit(unit_text(...))`。記録したフォルダを使用するときと `plugin_dir` を指定したときは `pinned` を真にする）、`daemon-reload` と `restart` か `start` を呼ぶ
@@ -1067,13 +1080,20 @@ functions:
         mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
         expected: '`PortInUseError`。ユニットが書かれない'
         exception: ポートが使われている
+      - name: test_launch_unit_when_systemctl_failed
+        case: 異常
+        summary: systemctl の失敗は、待ち受けを待たずに送出する
+        condition: '`restart=True`。`parametrize`: `systemctl` が `daemon-reload` / `restart` に 1 を返却する'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`log_file`（一時フォルダ）'
+        expected: '`SystemctlError`。メッセージに引数と終了コードがあり、`fetch` が再確認の 1 回のみ呼ばれる'
+        exception: systemctl が失敗した
   - name: read_unit
     title: 既存のユニットの読み込み
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: 既存のユニットから、引き継ぐ `Environment=` の行・`MINDSTELLA_VENV`・記録したフォルダを読む
+    summary: 既存のユニットから、引き継ぐ `Environment=` の行・その名前と値・記録したフォルダを取得する
     args:
       - name: environ
         type: Mapping[str, str]
@@ -1086,7 +1106,7 @@ functions:
     process: |-
       1. ユニットのファイル（`unit_path`）が無ければ `None` を返す。読み込めなければ（`OSError`・`UnicodeDecodeError`）`ServerFileError` を送出する
       2. `[Service]` の `Environment=` の行をそのまま集め、`[X-MindStella]` の `PluginDir=` の値を読む
-      3. `Environment=` の行のうち `MINDSTELLA_VENV` の値を、`_unit_quote` の逆（二重引用符・`\\`・`%%`）で戻す
+      3. `Environment=` の行ごとに、値を元の文字列に戻し（`_unit_unquote`）、最初の `=` で名前と値に分けて `env` にする
     exceptions:
       - name: ServerFileError
         condition: ファイルを読み込めない
@@ -1096,7 +1116,7 @@ functions:
         summary: '`unit_text` が書いた値を読み戻す'
         condition: 空白・二重引用符・`%`・`\` を含む値の環境変数と `MINDSTELLA_VENV=/a b`、`pinned=True` で `unit_text` を作って書く
         mock: '`XDG_CONFIG_HOME` を一時フォルダ'
-        expected: '`env_lines` がファイルの `Environment=` の行と同じ並び、`venv` が `/a b`、`plugin_dir` が渡したフォルダ'
+        expected: '`env_lines` がファイルの `Environment=` の行と同じ並び、`env` が元の名前と値（`MINDSTELLA_VENV` が `/a b`）、`plugin_dir` が指定したフォルダ'
       - name: test_read_unit_when_missing_or_invalid
         case: 異常
         summary: 無ければ None、読み込めなければ断る
@@ -1126,7 +1146,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: 呼び出し元の環境変数のうち `PASS_ENV_PREFIXES`・`PASS_ENV_NAMES` に当てはまる値を、名前の順の `Environment=` の行にする（`LOG_FILE_ENV` は除き、`log_file` の行を末尾に加える）
+    summary: 呼び出し元の環境変数のうち `_is_passed_name` が真の値を、名前の順の `Environment=` の行にする（`LOG_FILE_ENV` は除き、`log_file` の行を末尾に加える）
     args:
       - name: environ
         type: Mapping[str, str]
@@ -1268,6 +1288,66 @@ functions:
         condition: '`parametrize`: 同じコード / 違うフォルダで記録なし / 違うフォルダで、記録がそのフォルダ / 違うフォルダで、記録が別のフォルダ'
         mock: '`XDG_CONFIG_HOME` を一時フォルダ'
         expected: 空 / 指定の行が無い / 指定の行がある / 指定の行が無い。2 つ目以降は `mindstella server restart` がある
+  - name: restart_environ
+    title: 再起動に指定する環境変数
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 再起動でユニットの設定を維持するために `launch_unit(restart=True)` か `server restart` へ指定する環境変数を作る。`environ` から `_is_passed_name` が真の名前を除外し、停止する前のユニットの `env`（`LOG_FILE_ENV` を除く）を追加する。`XDG_CONFIG_HOME` などユニットに記載しない名前は `environ` の値が残る。反映作業の実行と切り戻しのスクリプトが使用する
+    args:
+      - name: unit
+        type: UnitSettings
+        required: true
+        passing: positional
+        description: 停止する前のユニットの設定
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: スクリプトの環境変数
+    returns:
+      type: dict[str, str]
+      description: 環境変数
+    unit_tests:
+      - name: test_restart_environ
+        case: 正常
+        summary: ユニットの値に置き換え、ユニットに記載しない名前は残す
+        condition: ユニットが `MINDSTELLA_ALLOWED_HOSTS=a.example`・`PATH=/u`・`MINDSTELLA_LOG_FILE=/l`、`environ` が `MINDSTELLA_TRANSCRIBER=x`・`PATH=/e`・`XDG_CONFIG_HOME=/c`
+        mock: なし
+        expected: '`MINDSTELLA_ALLOWED_HOSTS=a.example`・`PATH=/u`・`XDG_CONFIG_HOME=/c` のみ'
+  - name: _is_passed_name
+    title: ユニットに記載する名前か
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 環境変数の名前が `PASS_ENV_PREFIXES` で始まるか、`PASS_ENV_NAMES` にあるかを判定する（単体テストは `caller_env_lines`・`restart_environ` が持つ）
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 環境変数の名前
+    returns:
+      type: bool
+      description: ユニットに記載する名前か
+  - name: _unit_unquote
+    title: ユニットの値の復元
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`_unit_quote` の逆。二重引用符で囲まれていれば外して `\"`・`\\` を戻し、`%%` を `%` に戻す（単体テストは `read_unit` が持つ）'
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: ユニットの値
+    returns:
+      type: str
+      description: 元の文字列
 visibility: internal
 lead: 常駐サーバーが起動して応答するかと、古いコードで動いていないかを確かめる。
 notes:
@@ -1287,7 +1367,23 @@ notes:
     | `missing_plugin_files`・`require_plugin_dir` | plugin・version.ini・フォルダ | 『launch.py』の `--find-plugin`（`installPath` を引く）・`read_installed_version` | 別に新規作成する。フォルダの中身を確かめる処理が無い |
     | `outdated_lines` | outdated・古いコード | `is_outdated`・`main` と `check_running` の同じ行の組み立て | 同じ行の組み立てが 3 か所目になるため、1 つの関数にまとめる |
     | `ServerLockTimeoutError`・`PluginFolderInvalidError`・`ServerFileError`・`PortInUseError`・`SystemdUnavailableError`・`SystemctlError` | Error | `ServerExitedError`・`ServerStartTimeoutError`、『server.py』の `PortInUseError` | 役割が違うため別に新規作成する。『server.py』は import できない |
-  反映作業の切り戻しからの使用方法: 切り戻しのスクリプトは、このフォルダを `sys.path` に加えて import し、`with server_lock(~/.mindmap/server.lock):` の中で、`run_systemctl(["stop", UNIT_NAME])`・記録の書き換え・`launch_unit(port, restart=True, plugin_dir=require_plugin_dir({前のプラグインのフォルダ}), environ=…, log_file=…)` を順に呼ぶ。`environ` には、停止する前のユニットの `Environment=` の値を指定する（`restart=True` は呼び出し元の環境変数で作り直すため）
+    | `restart_environ` | environ・env・環境変数・引き継ぐ | `inherited_env_lines`（ユニットの行をそのまま引き継ぐ）・`caller_env_lines` | 別に新規作成する。出力が行ではなく環境変数の対応で、使用する側が反映作業のスクリプトになる |
+    | `_is_passed_name` | PASS_ENV・名前・判定 | `unit_text` の中の条件式 | 条件式を関数に分ける。`caller_env_lines` と `restart_environ` の両方で使用する |
+    | `_unit_unquote` | quote・unquote・shlex・引用符 | `_unit_quote`（逆の変換）、標準ライブラリの `shlex` | 別に新規作成する。`shlex` は `%%` を戻さず、systemd の引用符の規則とも異なる |
+    | `LOCK_FILE_NAME` | lock・ロック・FILE_NAME | 『store.py』の `LOCK_FILE`（ワークスペースのロック）・『state.py』の `_LOCK_SUFFIX`・`START_LOG_NAME` | 別に新規作成する。対象が端末の起動のロックで、意味が違う |
+    | `LOCK_TIMEOUT_SEC` | timeout・待つ上限 | `START_TIMEOUT_SEC`（起動した後の待ち受けを待つ上限）・`STATUS_TIMEOUT_SEC` | 別に新規作成する。待つ対象が違い、値も別々に決まる |
+    | `LOCK_POLL_SEC` | poll・間隔 | `START_POLL_SEC`（状態の確認の間隔。同じ 0.2 秒）・『reset_unread.py』の `LOCK_POLL_SEC`（ワークスペースのロック。0.05 秒）・『sessions.py』の `TRUST_LOCK_POLL_SEC` | 別に新規作成する。待つ対象が違い、`reset_unread.py`・`sessions.py` は依存を持つため import できない |
+    | `PIN_SECTION`・`PIN_KEY` | X-・section・PluginDir | `UNIT_NAME`・`unit_text` の中のセクション名 | 別に新規作成する。フォルダを記録するセクションが無い |
+    | `PLUGIN_FILES` | version.ini・server.py・フォルダ | `_SERVER_ENTRY`（`server.py` のパス）・`read_installed_version`（`version.ini` を読み込む） | 新規作成し、`server.py` のパスは `_SERVER_ENTRY` を使用する |
+  反映作業の切り戻しからの使用方法: |-
+    切り戻しのスクリプトは、このフォルダを `sys.path` に追加して import し、`with server_lock(~/.mindmap/server.lock):` の中で次の順に呼ぶ
+
+    1. `unit = read_unit(os.environ)`（停止する前のユニットの設定）
+    2. `run_systemctl(["stop", UNIT_NAME])`
+    3. 記録の書き換え
+    4. `launch_unit(port, restart=True, plugin_dir=require_plugin_dir({前のプラグインのフォルダ}), environ=restart_environ(unit, os.environ), log_file=…)`
+
+    `server restart` を呼ぶ実行のスクリプトも、`restart_environ` の戻り値を子プロセスの環境変数に指定する
 data_models:
   - name: UnitSettings
     title: 既存のユニットの設定
@@ -1299,9 +1395,9 @@ data_models:
       - name: env_lines
         type: tuple[str, ...]
         description: '`Environment=` の行（書かれているままの文字列。並びを保つ）'
-      - name: venv
-        type: str | None
-        description: '`MINDSTELLA_VENV` の値。行が無ければ `None`'
+      - name: env
+        type: Mapping[str, str]
+        description: '`env_lines` を名前と値に戻した対応（`_unit_unquote`）。`MINDSTELLA_VENV` もここから取得する'
       - name: plugin_dir
         type: Path | None
         description: '`[X-MindStella]` の `PluginDir` の値。無ければ `None`'

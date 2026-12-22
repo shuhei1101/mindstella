@@ -344,3 +344,8 @@ data_models:
         type: list[str]
         default: '[]'
         description: '`referenced` のとき、削除する項目を指している項目の ID'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ThreadKeepRejectedError` | keep・残す・Rejected・Thread | `ThreadCloseRejectedError`（クローズにできない）・`ThreadClosedError`（クローズのスレッドへ返信できない） | 別に新規作成する。拒む操作と条件（クローズのスレッドも拒み、利用者の未読では拒まない）が違い、メッセージの案内も異なる。`ThreadCloseRejectedError` を広げると、操作を切り替える引数が増える |
