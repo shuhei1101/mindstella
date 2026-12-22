@@ -249,3 +249,19 @@ def test_focus_returned_when_narrow(page: Page, spa_preview: str) -> None:
     page.keyboard.press("Escape")
     # 検証
     expect(page.get_by_role("complementary", name="詳細").get_by_role("region", name="詳細の本文")).to_be_focused()
+
+
+@pytest.mark.parametrize("width", [pytest.param(320, id="narrowest"), pytest.param(390, id="phone"), pytest.param(900, id="boundary")])
+def test_restore_when_narrow(page: Page, spa_preview: str, width: int) -> None:
+    """幅 900px 以下でも、「元の大きさに戻す」の全体をスクロールせずに出し、押すと詳細パネルに戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": width, "height": 844})
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
+    dialog = page.get_by_role("dialog", name="記録の形")
+    restore = dialog.get_by_role("button", name="元の大きさに戻す")
+    expect(restore).to_be_in_viewport(ratio=1)
+    # 実行
+    restore.click()
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("complementary", name="詳細")).to_be_visible()

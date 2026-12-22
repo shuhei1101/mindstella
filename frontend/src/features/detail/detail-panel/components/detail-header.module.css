@@ -107,10 +107,11 @@
   flex: none;
 }
 
+/* 全画面表示のボタン: パネルが窓いっぱいに出る幅では隠す */
 .fullToggle {
   flex: none;
 
-  @mixin smaller-than $mantine-breakpoint-md {
+  @mixin smaller-than $mantine-breakpoint-lg {
     display: none;
   }
 }

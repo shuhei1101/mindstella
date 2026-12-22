@@ -6,7 +6,7 @@ leave_guard: none
 elements:
   - name: 元の大きさに戻す
     kind: button
-    position: 見出し
+    position: 見出し > 右端（横にスクロールするボタンの並びの外）
     description: 全画面の間の全画面表示のボタン。縮小（矢印が内向き）のアイコンにし、ボタンの色は詳細パネルと同じで変えない。押された状態（`aria-pressed`）は持たない。押すと詳細パネルに戻す。全てを閉じるボタンは置かない
     confirm: none
     tooltip: 元の大きさに戻す（Esc）

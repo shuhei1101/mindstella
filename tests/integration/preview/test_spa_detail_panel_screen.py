@@ -42,6 +42,7 @@ from preview_pending_helpers import assert_waiting, hold_requests, press_twice, 
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 from preview_spa_helpers import (
     SELECT_BETWEEN_JS,
+    assert_beside,
     assert_bottom_aligned,
     open_doc_loaded,
     open_spa,
@@ -357,15 +358,48 @@ def test_full_label(page: Page, spa_preview: str) -> None:
     expect(_panel(page).get_by_role("button", name="全画面表示")).to_be_visible()
 
 
-def test_full_hidden_when_narrow(page: Page, spa_preview: str) -> None:
-    """幅 768px 未満では、全画面表示のボタンを出さない（正常系）。"""
+@pytest.mark.parametrize("width", [pytest.param(390, id="phone"), pytest.param(900, id="boundary")])
+def test_full_hidden_when_narrow(page: Page, spa_preview: str, width: int) -> None:
+    """幅 900px 以下では、全画面表示のボタンを出さない（正常系）。"""
     # 準備
-    page.set_viewport_size({"width": 390, "height": 844})
+    page.set_viewport_size({"width": width, "height": 844})
     # 実行
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     # 検証
     expect(_panel(page).get_by_role("button", name="詳細を閉じる")).to_be_visible()
     expect(_panel(page).get_by_role("button", name="全画面表示")).to_be_hidden()
+
+
+def test_full_visible_when_wide(page: Page, spa_preview: str) -> None:
+    """幅 901px では、全画面表示のボタンを出す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 901, "height": 844})
+    # 実行
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    # 検証
+    expect(_panel(page).get_by_role("button", name="全画面表示")).to_be_in_viewport(ratio=1)
+
+
+def test_panel_covers_when_narrow(page: Page, spa_preview: str) -> None:
+    """幅 900px では、詳細パネルを画面いっぱいに重ねる（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 900, "height": 844})
+    # 実行
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    # 検証
+    expect(_panel(page)).to_be_visible()
+    assert _panel(page).bounding_box() == {"x": 0, "y": 0, "width": 900, "height": 844}
+
+
+def test_panel_beside_when_wide(page: Page, spa_preview: str) -> None:
+    """幅 901px では、本文を寄せて、詳細パネルを既定の幅で本文の右に並べる（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 901, "height": 844})
+    # 実行
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    # 検証
+    expect(_panel(page)).to_be_visible()
+    assert_beside(page.locator("main#main"), _panel(page), width=640)
 
 
 def test_options_visible(page: Page, spa_preview: str) -> None:

@@ -105,6 +105,16 @@ def assert_below_topbar(page: Page, element: Locator) -> None:
     assert abs(box["y"] + box["height"] - viewport["height"]) <= BOX_TOLERANCE
 
 
+def assert_beside(main: Locator, panel: Locator, *, width: int) -> None:
+    """パネルが width の幅で、左端を本文の右端に接して並ぶことを確認する。"""
+    main_box = main.bounding_box()
+    panel_box = panel.bounding_box()
+    assert main_box is not None
+    assert panel_box is not None
+    assert abs(panel_box["width"] - width) <= BOX_TOLERANCE
+    assert abs((main_box["x"] + main_box["width"]) - panel_box["x"]) <= BOX_TOLERANCE
+
+
 def assert_bottom_aligned(inner: Locator, outer: Locator) -> None:
     """内側の要素の下端が外側の要素の下端と一致することを確認する。"""
     inner_box = inner.bounding_box()
