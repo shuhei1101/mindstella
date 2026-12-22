@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T17:51:12.631658+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-489-169
+    updated_by: planner
+    updated_at: '2026-12-22T18:04:45.634824+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 設計書のほかに更新するドキュメントが無いため対象外
