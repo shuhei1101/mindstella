@@ -164,10 +164,13 @@ def test_id_link(open_story: OpenStory) -> None:
 LINE_OVERFLOWS_SCRIPT = """() => {
     const body = document.querySelector('[id^=review-body-]');
     const bottom = body.getBoundingClientRect().bottom;
-    const range = document.createRange();
-    range.selectNodeContents(body);
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
     const rows = new Map();
-    for (const rect of range.getClientRects()) if (rect.width > 0) rows.set(Math.round(rect.top), rect.bottom);
+    while (walker.nextNode() !== null) {
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        for (const rect of range.getClientRects()) if (rect.width > 0) rows.set(Math.round(rect.top), rect.bottom);
+    }
     return [...rows].sort((a, b) => a[0] - b[0]).map(([, rowBottom]) => Math.max(0, rowBottom - bottom));
 }"""
 

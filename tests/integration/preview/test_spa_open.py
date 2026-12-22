@@ -2848,7 +2848,7 @@ def test_normal_when_fonts_loaded_after_pinned(page: Page, write_preview: WriteP
     open_spa(page, url, "?tab=tasks&view=table")
     page.get_by_role("button", name="タイトルまで固定").click()
     # 実行（書体のファイルの応答を待たせて再読み込みする）
-    page.route(FONT_FILES_PATTERN, held.append)
+    page.route(FONT_FILES_PATTERN, lambda route: held.append(route))
     page.reload()
     # 検証（再読み込みの後もタイトルの列まで固定され、代わりの書体で描いている）
     expect(page.get_by_role("button", name="タイトルまで固定")).to_have_attribute("aria-pressed", "true", timeout=SPA_RENDER_TIMEOUT_MS)

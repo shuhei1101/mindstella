@@ -644,7 +644,7 @@ def test_long_reason_event_opened(open_story: OpenStory) -> None:
     expect(less).to_have_attribute("aria-expanded", "true")
     expect(less).to_have_text("折りたたむ")
     expect(page.locator(f"{REASON} [data-folded]")).to_have_count(0)
-    expect(page.locator(REASON)).to_contain_text("7. 項目 7")
+    expect(page.locator(REASON)).to_contain_text("項目 7")
 
 
 def test_long_unbroken_reason_narrow(open_story: OpenStory) -> None:

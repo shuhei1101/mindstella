@@ -780,7 +780,7 @@ def test_normal_when_docs_completion_skipped(
     _write_open_decisions(server, root, "D-1")
     _adopt(server, root, "D-1")
     write_yaml(root / RECORD_DIR / "docs.yaml", {"items": [{**doc, "status": "スキーマに無い状態"}]})
-    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", seen=False, published=False)))
     # 実行
     result = server.call("commit", workspace=str(root), summary="D-1 を決めた", hand_back=True)
     # 検証

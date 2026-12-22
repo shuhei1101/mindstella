@@ -491,7 +491,7 @@ def test_error_when_keep_rejected(
     # 検証
     no_reason, closed, awaiting = [as_str(item["error"]) for item in result_items(result)]
     assert "引数の誤り: reason:" in no_reason
-    assert "クローズ" in closed
+    assert "TH-2 は残せません。オープンに戻して" in closed
     assert "TH-3-1" in awaiting
     assert threads_path(root).read_bytes() == before
 

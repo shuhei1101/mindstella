@@ -696,9 +696,10 @@ BROKEN_UNIT = b"[Service]\nEnvironment=\xff\xfe\n"
 
 
 def _stop_server(fake_systemctl: FakeSystemctl, port: int) -> None:
-    """起動した常駐サーバーを止め、待ち受けをやめるまで待つ。"""
+    """起動した常駐サーバーを止め、プロセスが終わるまで待つ（終わる前は、systemctl の Mock が起動中とみなして起動しない）。"""
+    pid = fake_systemctl.pid()
     fake_systemctl.stop()
-    wait_until(lambda: not is_listening(port))
+    wait_until(lambda: not is_listening(port) and not Path(f"/proc/{pid}").exists())
 
 
 def _plugin_root(port: int) -> object:
@@ -817,6 +818,7 @@ def test_normal_when_unit_settings_inherited(
     )
     # 検証
     assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "常駐サーバーを起動しました" in completed.stdout + completed.stderr
     unit_env, server_env = _unit_env(home), _server_env(fake_systemctl)
     assert {name: unit_env[name] for name in kept} == kept
     assert {name: server_env[name] for name in kept} == kept
