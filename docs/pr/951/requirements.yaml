@@ -1,8 +1,8 @@
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-6.yaml
-    impact: run_only
-    detail: ボードに収まらない状態の列とカードを縦・横にスクロールする流れを、記載済みのシナリオのとおりに修正する（#799）
+    impact: changed
+    detail: 狭い幅で列を縦に並べたボードを、最後の列まで下へスクロールできる正常シナリオを追加する。広い幅の縦・横のスクロールは、記載済みのシナリオのとおりに修正する（#799）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-49.yaml
@@ -12,7 +12,17 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-48.yaml
     impact: run_only
-    detail: 本文・項目の値で選んだ文字列から検索を開く流れが、mdmark の実際のボタンで動くことを確認する（#796）
+    detail: 本文で選んだ文字列から検索を開く流れが、mdmark の実際のボタンで動くことを確認する。項目の値は結合テストで確認する（#796）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: ボードでスクロールする範囲が変わるため、開いている項目の元の場所へ移る流れが、表とボードでその項目までスクロールすることを確認する（#799）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: 表の中の重なり順が変わるため、表の行の星を押して登録でき、詳細が開かないことを確認する（#800）
     depends_on: []
 scope_out:
   - item: mdmark v0.16.0 の配布物への追従（準拠バージョンの記録・読み込み先の固定・設定の説明の修正）
@@ -21,3 +31,8 @@ scope_out:
   - item: 本文の表の見出し行を、本文の区画のスクロールで上端に留める
     reason: 要望に含まれない（対象は詳細パネルの本文の表で、一覧の表とは別の部品）
     plan: '#614'
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: Markdown の本文と値の検索のボタンは mdmark が対応するまで出ない、という記述を、今の動作（コメントのボタンの横に出る）に合わせる（#796）
+    status: todo

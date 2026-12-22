@@ -36,7 +36,7 @@ tasks:
     updated_at: '2026-12-22T07:37:41.662933+00:00'
   - process: 単一ユースケース設計
     status: done
-    note: SC-489-49
+    note: SC-489-49・SC-489-6
     updated_by: planner
     updated_at: '2026-12-22T07:47:56.591339+00:00'
   - process: モック作成
@@ -73,10 +73,10 @@ tasks:
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
-    status: skipped
-    reason: 使い方『プレビューを見る』がボードの縦・横のスクロールと検索のボタンを既に記載しており、修正するページが無いため対象外
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-22T07:37:41.662933+00:00'
+    updated_at: '2026-12-22T07:57:20.980678+00:00'
+    note: docs/guide/プレビューを見る.mark.md
   - process: 単体テスト作成
     status: todo
   - process: 実装
