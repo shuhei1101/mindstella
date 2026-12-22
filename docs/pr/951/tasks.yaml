@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T08:55:09.765422+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-489-60・MOD-489-85・MOD-489-22・MOD-737-1・LIB-489-13
+    updated_by: planner
+    updated_at: '2026-12-22T09:14:51.523605+00:00'
   - process: ドキュメント修正
     status: todo
     updated_by: planner
