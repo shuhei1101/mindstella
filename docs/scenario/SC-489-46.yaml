@@ -1926,6 +1926,40 @@ scenarios:
     expected:
       - 書き換えの後に開いた A-1 の「記録」は、利用者が閉じた後でも、マーカーの指定に従って開いている
     test: test_normal_when_section_marker_changed
+  - name: 正常シナリオ（読み込みの途中で本文の目次とツールチップを開く）
+    setup:
+      - name: Mock
+        description: 図のライブラリ（mermaid）の応答を、目次とツールチップを開き終えるまで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ほかの描画のライブラリは CDN から参照する
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 資料 A-1（本文の Markdown に見出し「目的」「保存先」・用語「保存先」を含む段落・mermaid の図 1 つ）と、用語 G-1（タイトル「保存先」）
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant CDN as 図のライブラリの配信元
+
+        U->>P: 資料の表で A-1 を押す
+        P->>CDN: 図のライブラリを要求する
+        P-->>U: 図の無い本文を持つ A-1 の詳細パネル
+        U->>P: 本文の右側の目次を開き、段落の「保存先」にカーソルを合わせる
+        P-->>U: 開いた目次と、G-1 のツールチップ
+        CDN-->>P: 図のライブラリ
+        P-->>U: 目次とツールチップを開いたまま、図を描いた本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 図のライブラリを読み込む間、図の位置に、図を表示できない旨の通知が出ない
+      - 図のライブラリを読み込み終えると、図が SVG で描かれる
+      - 図が描かれた後も、本文の右側の目次と G-1 のツールチップが開いたままである
+    test: test_normal_when_toc_and_tip_opened_while_loading
 lead: 利用者が、詳細パネルで 1 件の項目の案・関係・本文を読み、関係する項目や本文の見出し・用語・項目の ID のリンクへ移り、全画面と図の拡大で読む単一ユースケース。
 issue: 5
 primary_actor: 利用者
