@@ -1,6 +1,6 @@
 id: CMP-943-1
 title: 枠線つきの札
-lead: 項目の種類・状態を伝える、アイコンと短い文字の小さな札。マーカー・札の部品が、枠・余白・文字の大きさ・アイコンの大きさ・読み上げの持ち方を共有するために使用する。
+lead: 項目の種類・状態を伝える、アイコンと短い文字の小さな札。マーカー・札の部品が、枠・余白・文字の大きさ・アイコンの大きさ・読み上げの持ち方を共有するために使用する。文字は折り返さず、札の幅を縮めない。
 implementation: frontend/src/shared/components/outline-badge.tsx#OutlineBadge
 story: Shared/OutlineBadge
 test_file: tests/integration/storybook_react/test_outline_badge_stories.py
@@ -46,7 +46,12 @@ args:
     type: string
     required: false
     default: なし
-    description: 使用する側が、文字の色・面の色・書体と CSS カスタムプロパティを指定するクラス
+    description: 使用する側が、文字の色・太さ・書体と面の色、CSS カスタムプロパティを指定するクラス。太さの既定は周りの文字と同じ
+  - name: dataAttributes
+    type: object
+    required: false
+    default: なし
+    description: 札の要素（枠線を持つ `span`）へそのまま付ける `data-*` 属性の名前と値（`data-state`・`data-part`・`data-kind`・`data-format` など）
 css_properties:
   - name: --badge-border-color
     syntax: <color>
@@ -156,9 +161,9 @@ accessibility:
     - 押す操作を持たず、フォーカスも受けない
     - 色の意味は使用する側が決め、アイコンか文字でも見分けられるようにする
 notes:
-  対象にしない札: 未読の札（`thread-state.tsx` の `UnseenMark`）は枠を持たず、アイコンの代わりに塗った点を出す。タグの並び・スレッドの行のタグは押す操作を持つ。どちらも構造が違うため使用しない
+  対象にしない札: 未読の札（`thread-state.tsx` の `UnseenMark`）は枠線を持たず、アイコンの代わりに塗った点を出す。タグの並び（`tag-list.tsx`）は、押せない `span` と押せる `button` が同じスタイルを共有して見た目をそろえるため、`span` のみをこの部品に替えると同じ値を 2 か所で持つことになる。スレッドの行のタグは押す操作を持つ。トップバーの検索のキーの案内は `kbd` 要素で、項目の種類・状態を伝える札ではない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | 枠線つきの札 `OutlineBadge` | 札・バッジ・マーカー・ピル・badge・mark・chip | `CommentMark`・`ChoiceMark`・`DiffMark`・`PendingMark`・`BodyFormatBadge`・`ExternalDocBadge`・`WithdrawnBadge`・`ThreadState`・案のバッジ・「外部の変更」の札、Mantine の `Badge` | 新規作成し、見つかった自前の部品の枠・余白・大きさをここへ移す。同じ見た目のコードが 3 か所以上あり、種類ごとの意味（文言・アイコン・色）は各部品に残すため、種類を切り替える引数は増えない。Mantine の `Badge` は高さ・余白・文字の省略の既定が今の札と違い、上書きする値のほうが多いため使用しない |
+    | 枠線つきの札 `OutlineBadge` | 札・バッジ・マーカー・ピル・badge・mark・chip | `CommentMark`・`ChoiceMark`・`DiffMark`・`PendingMark`・`BodyFormatBadge`・`ExternalDocBadge`・`WithdrawnBadge`・`ThreadState`・案のバッジ・「外部の変更」の札・レビュー中の書き込みの種類の札・既定の保存の確認の「変えない」の札、Mantine の `Badge` | 新規作成し、見つかった自前の部品の枠・余白・大きさをここへ移す。同じ見た目のコードが 3 か所以上あり、種類ごとの意味（文言・アイコン・色）は各部品に残すため、種類を切り替える引数は増えない。Mantine の `Badge` は高さ・余白・文字の省略の既定が今の札と違い、上書きする値のほうが多いため使用しない |
 visibility: internal

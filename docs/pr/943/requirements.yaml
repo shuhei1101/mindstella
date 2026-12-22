@@ -22,7 +22,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
     impact: run_only
-    detail: 詳細パネルの札と案のバッジが、今と同じ見た目で出ることを確認する
+    detail: 詳細パネルの札と案のバッジが今と同じ見た目で出て、詳細の全画面と図の拡大が今と同じ開き方・閉じ方（外側の押下・Esc）・余白で動くことを確認する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-28.yaml
@@ -37,7 +37,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-797-1.yaml
     impact: run_only
-    detail: ローカルルールのペインの確認ダイアログが、今と同じ見た目と操作で動くことを確認する
+    detail: ローカルルールのペインの確認ダイアログと全画面のモーダルが、今と同じ見た目と操作で動くことを確認する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-15.yaml

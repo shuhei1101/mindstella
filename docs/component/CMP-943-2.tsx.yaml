@@ -65,6 +65,10 @@ css_properties:
     syntax: <length>
     default: 8px
     description: ボタンの左右の余白
+  - name: --segmented-item-gap
+    syntax: <length>
+    default: 4px
+    description: ボタンの中の、アイコン・文字・件数の間
 states:
   - name: Filled
     description: アイコンつきの 3 つから先頭を選んでいる。幅 96px・高さ 24px
@@ -111,9 +115,9 @@ accessibility:
     - ボタンは `button` 要素にし、選んでいるボタンを `aria-pressed="true"` で伝える
     - 選んでいるボタンは面の色に加えて太字で見分け、ホバーで色を変えない
 notes:
-  対象にしない切り替え: カードの並べ替えは同じボタンをもう一度押すと向きを変え、詳細の表示のタブはアイコンのみのボタンで中身の領域を切り替える。どちらも操作と構造が違うため使用しない
+  対象にしない切り替え: カードの並べ替えは同じボタンをもう一度押すと向きを変え、詳細の表示のタブはアイコンのみのボタンで中身の領域を切り替える。どちらも操作と構造が違うため使用しない。絞り込みのドロワーの「タグの組み合わせ方」「タグの条件の指定方法」（`filter-drawer.tsx`）は見た目が `outline` とほぼ同じだが、`fieldset` とラジオボタンで組まれ、`aria-pressed` のボタンに替えると読み上げとキー操作が変わるため使用しない
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | 切り替えのボタンの組 `SegmentedButtons` | 切り替え・セグメント・segmented・switch・aria-pressed・group | `ViewSwitch`・`BodyDiffViewSwitch`・コメントの一覧の状態の絞り込み・`segmented.module.css`、Mantine の `SegmentedControl` | 新規作成し、3 か所の組とボタンの構造をここへ移す。`segmented.module.css` のスタイルもこの部品へ移して廃止する。`SegmentedControl` はラジオボタンの組で、`aria-pressed` のボタンと読み上げ・キー操作が変わるため使用しない |
+    | 切り替えのボタンの組 `SegmentedButtons` | 切り替え・セグメント・segmented・switch・aria-pressed・group | `ViewSwitch`・`BodyDiffViewSwitch`・コメントの一覧の状態の絞り込み・絞り込みのドロワーの切り替え 2 つ・`segmented.module.css`、Mantine の `SegmentedControl` | 新規作成し、`ViewSwitch`・`BodyDiffViewSwitch`・状態の絞り込みの組とボタンの構造をここへ移す。`segmented.module.css` のスタイルもこの部品へ移して廃止する。`SegmentedControl` はラジオボタンの組で、`aria-pressed` のボタンと読み上げ・キー操作が変わるため使用しない |
 visibility: internal

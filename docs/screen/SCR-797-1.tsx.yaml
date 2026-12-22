@@ -220,6 +220,14 @@ elements:
     modal: true
     initial_focus: 中身の最初のフォーカスできる要素
     return_focus: ペインの全画面表示のボタン
+    component: CMP-943-3#
+    args:
+      - name: title
+        value: CLAUDE.md
+      - name: titleHidden
+        value: 'true'
+      - name: modalProps
+        value: '`size` を 90%、`returnFocus` を false（フォーカスはペインが自分で戻す）'
   - name: レビュー中のコメント
     kind: list
     position: ペイン > 本文（「コメント」のタブを選んだとき）

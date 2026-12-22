@@ -24,7 +24,7 @@ args:
     required: false
     default: なし（閉じるボタンを出さない）
     enabled_when: '`titleHidden` が偽の場合'
-    description: 見出しの行の右端に出す、× の閉じるボタンの読み上げの名前。指定すると見出しの行の下に区切りの線を引く
+    description: 見出しの行の右端に出す、× の閉じるボタンの読み上げの名前。指定すると、見出しの太さを 500、見出しの行の余白を 12px にして行の下に区切りの線を引く。指定しない場合は、見出しの太さを 600 にし、行の余白を持たずに下を 8px 空ける
   - name: focusTitle
     type: boolean
     required: false
@@ -50,23 +50,25 @@ events:
     description: 使用する側がモーダルを閉じる。閉じてはいけない間は使用する側が無視する
 states:
   - name: WithTitle
-    description: 見出しと中身。閉じるボタンを出さない
+    description: 見出しと中身。閉じるボタンを出さない。見出しの太さは 600 で、行の下を 8px 空ける
     args:
       - name: title
         value: ワークスペースの既定を書き換えますか
   - name: WithCloseButton
-    description: 見出しの行の右端に閉じるボタンを出し、行の下に区切りの線を引く
+    description: 見出しの行の右端に閉じるボタンを出し、行の下に区切りの線を引く。見出しの太さは 500 で、行の余白は 12px
     args:
       - name: title
         value: 変更履歴
       - name: closeLabel
         value: 変更履歴を閉じる
   - name: TitleHidden
-    description: 見出しを読み上げにのみ残し、中身のみを出す
+    description: 見出しを読み上げにのみ残し、中身のみを出す。開いたら見出しへフォーカスを移す
     args:
       - name: title
         value: 図の拡大
       - name: titleHidden
+        value: 'true'
+      - name: focusTitle
         value: 'true'
   - name: Narrow
     description: 幅 390px。左右に画面の余白を保つ
