@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:00:58.755751+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-489-170。テストを分割するか描画の範囲を変更する場合は MOD-489-21 も
+    status: done
+    note: MOD-489-170
+    updated_by: planner
+    updated_at: '2026-12-22T14:20:08.273963+00:00'
   - process: ドキュメント修正
     status: todo
     note: LIB-489-30
