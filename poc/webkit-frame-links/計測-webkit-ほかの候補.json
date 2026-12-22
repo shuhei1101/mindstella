@@ -1,0 +1,1905 @@
+{
+ "versions": {
+  "webkit": "27.2",
+  "chromium": "159.0.8154.6"
+ },
+ "referers": [],
+ "results": [
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # svghash fast",
+   "sec": 1.111,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "4 # svghash fast",
+   "sec": 0.752,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "4 # svghash fast",
+   "sec": 0.784,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "4 # svghash fast",
+   "sec": 0.805,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "4 # svghash fast",
+   "sec": 1.063,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "4 # svghash fast",
+   "sec": 0.776,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # svghash fast",
+   "sec": 0.868,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "4 # svghash fast",
+   "sec": 0.865,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "4 # svghash fast",
+   "sec": 0.773,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "4 # svghash fast",
+   "sec": 0.716,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "4 # svghash fast",
+   "sec": 0.715,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "4 # svghash fast",
+   "sec": 0.691,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # svghash enter",
+   "sec": 1.135,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "4 # svghash enter",
+   "sec": 0.816,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "4 # svghash enter",
+   "sec": 0.953,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "4 # svghash enter",
+   "sec": 0.753,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "4 # svghash enter",
+   "sec": 0.791,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "4 # svghash enter",
+   "sec": 0.877,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # svghash enter",
+   "sec": 0.836,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "4 # svghash enter",
+   "sec": 0.923,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "4 # svghash enter",
+   "sec": 0.888,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "4 # svghash enter",
+   "sec": 0.743,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "4 # svghash enter",
+   "sec": 0.777,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "4 # svghash enter",
+   "sec": 0.741,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # svghash tap",
+   "sec": 1.158,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "4 # svghash tap",
+   "sec": 0.757,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "4 # svghash tap",
+   "sec": -1.372,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "4 # svghash tap",
+   "sec": 0.759,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "4 # svghash tap",
+   "sec": 0.799,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "4 # svghash tap",
+   "sec": 1.051,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # svghash tap",
+   "sec": 0.771,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "4 # svghash tap",
+   "sec": 0.776,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "4 # svghash tap",
+   "sec": 0.825,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "4 # svghash tap",
+   "sec": 0.721,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "4 # svghash tap",
+   "sec": 0.709,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "4 # svghash tap",
+   "sec": 0.72,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # areahash fast",
+   "sec": 0.981,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "4 # areahash fast",
+   "sec": 0.862,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "4 # areahash fast",
+   "sec": -1.212,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "4 # areahash fast",
+   "sec": 0.734,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "4 # areahash fast",
+   "sec": 0.814,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "4 # areahash fast",
+   "sec": 1.186,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # areahash fast",
+   "sec": 0.886,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "4 # areahash fast",
+   "sec": 0.854,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "4 # areahash fast",
+   "sec": 0.733,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "4 # areahash fast",
+   "sec": 0.733,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "4 # areahash fast",
+   "sec": 0.709,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "4 # areahash fast",
+   "sec": 0.717,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # areahash enter",
+   "sec": 1.031,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "4 # areahash enter",
+   "sec": 0.814,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "4 # areahash enter",
+   "sec": -0.452,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "4 # areahash enter",
+   "sec": 0.767,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "4 # areahash enter",
+   "sec": 0.823,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "4 # areahash enter",
+   "sec": 1.177,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # areahash enter",
+   "sec": 0.925,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "4 # areahash enter",
+   "sec": 0.877,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "4 # areahash enter",
+   "sec": 0.962,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "4 # areahash enter",
+   "sec": 0.792,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "4 # areahash enter",
+   "sec": 0.746,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "4 # areahash enter",
+   "sec": 0.747,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # areahash tap",
+   "sec": 0.959,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "4 # areahash tap",
+   "sec": 0.697,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "4 # areahash tap",
+   "sec": 0.708,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "4 # areahash tap",
+   "sec": 0.684,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "4 # areahash tap",
+   "sec": 0.77,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "4 # areahash tap",
+   "sec": 0.847,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # areahash tap",
+   "sec": 0.795,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "4 # areahash tap",
+   "sec": 0.965,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3・位置 undefined",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "4 # areahash tap",
+   "sec": 0.877,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "4 # areahash tap",
+   "sec": 0.706,
+   "ok": false,
+   "detail": "位置 1270",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "4 # areahash tap",
+   "sec": 0.693,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "4 # areahash tap",
+   "sec": 0.687,
+   "ok": false,
+   "detail": "位置 1398",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash middle",
+   "sec": 0.865,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # svghash middle",
+   "sec": 0.857,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # svghash middle",
+   "sec": 0.856,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # svghash middle",
+   "sec": 0.788,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # svghash middle",
+   "sec": 0.838,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # svghash middle",
+   "sec": 0.958,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash middle",
+   "sec": 0.859,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # svghash middle",
+   "sec": 1.031,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # svghash middle",
+   "sec": 1,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # svghash middle",
+   "sec": 0.823,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # svghash middle",
+   "sec": 0.79,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # svghash middle",
+   "sec": 0.774,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash ctrl",
+   "sec": 1.028,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # svghash ctrl",
+   "sec": 0.897,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # svghash ctrl",
+   "sec": 0.855,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # svghash ctrl",
+   "sec": 0.807,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # svghash ctrl",
+   "sec": 0.848,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # svghash ctrl",
+   "sec": 0.916,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash ctrl",
+   "sec": 0.892,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # svghash ctrl",
+   "sec": 0.891,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # svghash ctrl",
+   "sec": 0.788,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # svghash ctrl",
+   "sec": 0.851,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # svghash ctrl",
+   "sec": 0.828,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # svghash ctrl",
+   "sec": 0.774,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash shift",
+   "sec": 0.985,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # svghash shift",
+   "sec": 0.861,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # svghash shift",
+   "sec": 0.917,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # svghash shift",
+   "sec": 0.928,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # svghash shift",
+   "sec": 0.864,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # svghash shift",
+   "sec": 0.966,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash shift",
+   "sec": 0.879,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # svghash shift",
+   "sec": -1.225,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # svghash shift",
+   "sec": 0.778,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # svghash shift",
+   "sec": 0.775,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # svghash shift",
+   "sec": 0.814,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # svghash shift",
+   "sec": 0.78,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash meta",
+   "sec": 0.988,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # svghash meta",
+   "sec": 0.863,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # svghash meta",
+   "sec": 0.901,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # svghash meta",
+   "sec": 0.812,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # svghash meta",
+   "sec": 0.825,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # svghash meta",
+   "sec": 0.792,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash meta",
+   "sec": 0.814,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # svghash meta",
+   "sec": -1.278,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # svghash meta",
+   "sec": 0.882,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # svghash meta",
+   "sec": 0.78,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # svghash meta",
+   "sec": 0.796,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # svghash meta",
+   "sec": 0.816,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash middle",
+   "sec": 0.882,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # areahash middle",
+   "sec": 0.802,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # areahash middle",
+   "sec": 0.898,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # areahash middle",
+   "sec": 0.787,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # areahash middle",
+   "sec": 0.819,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # areahash middle",
+   "sec": 0.816,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash middle",
+   "sec": 0.802,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # areahash middle",
+   "sec": -1.307,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # areahash middle",
+   "sec": 0.825,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # areahash middle",
+   "sec": 0.75,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # areahash middle",
+   "sec": 0.779,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # areahash middle",
+   "sec": 0.791,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash ctrl",
+   "sec": 0.99,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # areahash ctrl",
+   "sec": 0.778,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # areahash ctrl",
+   "sec": 0.963,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # areahash ctrl",
+   "sec": 0.851,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # areahash ctrl",
+   "sec": 0.885,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # areahash ctrl",
+   "sec": 0.95,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash ctrl",
+   "sec": 0.84,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # areahash ctrl",
+   "sec": 0.869,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # areahash ctrl",
+   "sec": 0.828,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # areahash ctrl",
+   "sec": 0.784,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # areahash ctrl",
+   "sec": 0.799,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # areahash ctrl",
+   "sec": 0.759,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash shift",
+   "sec": 0.986,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # areahash shift",
+   "sec": 0.815,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # areahash shift",
+   "sec": 0.953,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # areahash shift",
+   "sec": 0.835,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # areahash shift",
+   "sec": 0.933,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # areahash shift",
+   "sec": 0.873,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash shift",
+   "sec": 0.872,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # areahash shift",
+   "sec": 0.832,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # areahash shift",
+   "sec": 0.826,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # areahash shift",
+   "sec": 0.773,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # areahash shift",
+   "sec": 0.782,
+   "ok": false,
+   "detail": "タブ 1",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # areahash shift",
+   "sec": 0.776,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash meta",
+   "sec": 0.927,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "6 # areahash meta",
+   "sec": 0.863,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "6 # areahash meta",
+   "sec": 0.914,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "6 # areahash meta",
+   "sec": 0.806,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "6 # areahash meta",
+   "sec": 0.913,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "6 # areahash meta",
+   "sec": 0.849,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash meta",
+   "sec": 0.985,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "6 # areahash meta",
+   "sec": 0.807,
+   "ok": false,
+   "detail": "枠の文書が移った・履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "6 # areahash meta",
+   "sec": 0.789,
+   "ok": false,
+   "detail": "履歴 2→3",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "6 # areahash meta",
+   "sec": 0.767,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "6 # areahash meta",
+   "sec": 0.803,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "6 # areahash meta",
+   "sec": 0.797,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "11 # を含む",
+   "sec": 2.357,
+   "ok": false,
+   "detail": "離した後の通知 0・文字「」・解除 0"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "11 # を含む",
+   "sec": 1.659,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 27ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "11 # を含む",
+   "sec": 2.472,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 6ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "11 # を含む",
+   "sec": 2.432,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 11ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "11 # を含む",
+   "sec": 2.401,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 17ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "11 # を含む",
+   "sec": 2.604,
+   "ok": false,
+   "detail": "離した後の通知 0・文字「」・解除 0"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "11 # を含む",
+   "sec": 2.532,
+   "ok": false,
+   "detail": "離した後の通知 0・文字「」・解除 0"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "11 # を含む",
+   "sec": 2.455,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 4ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "11 # を含む",
+   "sec": 2.33,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 17ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "11 # を含む",
+   "sec": 2.276,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 15ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "11 # を含む",
+   "sec": 2.294,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 14ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "11 # を含む",
+   "sec": 2.288,
+   "ok": false,
+   "detail": "離した後の通知 0・文字「」・解除 0"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "参照の負荷 100",
+   "sec": 1.87,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C keep",
+   "check": "参照の負荷 100",
+   "sec": 1.892,
+   "ok": true,
+   "detail": "1 回 0.022ms（93 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C srcdoc",
+   "check": "参照の負荷 100",
+   "sec": 1.994,
+   "ok": true,
+   "detail": "1 回 0.043ms（94 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C active",
+   "check": "参照の負荷 100",
+   "sec": 2.255,
+   "ok": true,
+   "detail": "1 回 0.557ms（97 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C nested",
+   "check": "参照の負荷 100",
+   "sec": 2.046,
+   "ok": true,
+   "detail": "1 回 0.046ms（87 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C summary",
+   "check": "参照の負荷 100",
+   "sec": 2.192,
+   "ok": true,
+   "detail": "1 回 0.085ms（94 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "参照の負荷 100",
+   "sec": 2.037,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C keep",
+   "check": "参照の負荷 100",
+   "sec": 1.884,
+   "ok": true,
+   "detail": "1 回 0.087ms（92 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C srcdoc",
+   "check": "参照の負荷 100",
+   "sec": 1.83,
+   "ok": true,
+   "detail": "1 回 0.000ms（95 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C active",
+   "check": "参照の負荷 100",
+   "sec": 1.819,
+   "ok": true,
+   "detail": "1 回 0.351ms（94 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C nested",
+   "check": "参照の負荷 100",
+   "sec": 1.84,
+   "ok": true,
+   "detail": "1 回 0.031ms（96 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C summary",
+   "check": "参照の負荷 100",
+   "sec": 1.821,
+   "ok": true,
+   "detail": "1 回 0.021ms（96 回・要素 約 20,000・# のリンク 100）"
+  }
+ ]
+}

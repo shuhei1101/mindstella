@@ -1,0 +1,2267 @@
+{
+ "versions": {
+  "webkit": "27.2",
+  "chromium": "159.0.8154.6"
+ },
+ "referers": [
+  null
+ ],
+ "results": [
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 click",
+   "sec": 1.031,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 click",
+   "sec": 0.767,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 click",
+   "sec": 0.737,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 click",
+   "sec": 0.736,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 fast",
+   "sec": 0.889,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 fast",
+   "sec": 0.691,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 fast",
+   "sec": 0.66,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 fast",
+   "sec": 0.654,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 middle",
+   "sec": 1.085,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 middle",
+   "sec": 0.764,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 middle",
+   "sec": 0.779,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 middle",
+   "sec": 0.74,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 enter",
+   "sec": 0.963,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 enter",
+   "sec": 0.724,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 enter",
+   "sec": 0.723,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 enter",
+   "sec": 0.688,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 ctrl",
+   "sec": 1.057,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 ctrl",
+   "sec": 0.75,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 ctrl",
+   "sec": 0.737,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 ctrl",
+   "sec": 0.724,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 shift",
+   "sec": 1.089,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 shift",
+   "sec": 0.74,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 shift",
+   "sec": 0.75,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 shift",
+   "sec": 0.732,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 meta",
+   "sec": 0.809,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 meta",
+   "sec": 0.758,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 meta",
+   "sec": 0.788,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 meta",
+   "sec": 0.763,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "1 外部 tap",
+   "sec": 0.765,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "1 外部 tap",
+   "sec": 0.671,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "1 外部 tap",
+   "sec": 0.755,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "1 外部 tap",
+   "sec": 0.673,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "2 svg",
+   "sec": 0.856,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "2 svg",
+   "sec": 0.77,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "2 svg",
+   "sec": 0.772,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "2 svg",
+   "sec": 0.757,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "2 area",
+   "sec": 0.888,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "2 area",
+   "sec": 0.761,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "2 area",
+   "sec": 0.751,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "2 area",
+   "sec": 0.73,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "2 tself",
+   "sec": 0.913,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "2 tself",
+   "sec": 0.736,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "2 tself",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "2 tself",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "2 ttop",
+   "sec": 0.93,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "2 ttop",
+   "sec": 0.767,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "2 ttop",
+   "sec": 0.741,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "2 ttop",
+   "sec": 0.725,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "2 mailto",
+   "sec": 0.833,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "2 mailto",
+   "sec": 0.748,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "2 mailto",
+   "sec": 0.721,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "2 mailto",
+   "sec": 0.723,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4・5 # click",
+   "sec": 0.797,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4・5 # click",
+   "sec": 0.763,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4・5 # click",
+   "sec": 0.722,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4・5 # click",
+   "sec": 0.707,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4・5 # fast",
+   "sec": 0.797,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4・5 # fast",
+   "sec": 0.688,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4・5 # fast",
+   "sec": 0.652,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4・5 # fast",
+   "sec": 0.639,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4・5 # enter",
+   "sec": 0.833,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4・5 # enter",
+   "sec": 0.713,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4・5 # enter",
+   "sec": 0.688,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4・5 # enter",
+   "sec": 0.694,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4・5 # tap",
+   "sec": 0.72,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4・5 # tap",
+   "sec": 0.66,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4・5 # tap",
+   "sec": 0.682,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4・5 # tap",
+   "sec": 0.63,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # 2 回",
+   "sec": 1.524,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # 2 回",
+   "sec": 1.356,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # 2 回",
+   "sec": 1.317,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # 2 回",
+   "sec": 1.316,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # 日本語",
+   "sec": 0.946,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # 日本語",
+   "sec": 0.751,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # 日本語",
+   "sec": 0.71,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # 日本語",
+   "sec": 0.713,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # svg",
+   "sec": 0.944,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # svg",
+   "sec": 0.733,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # svg",
+   "sec": 0.724,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # svg",
+   "sec": 0.722,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # svghash fast",
+   "sec": 0.918,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # svghash fast",
+   "sec": 0.656,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # svghash fast",
+   "sec": 0.632,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # svghash fast",
+   "sec": 0.652,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # svghash enter",
+   "sec": 1.005,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # svghash enter",
+   "sec": 0.714,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # svghash enter",
+   "sec": 0.7,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # svghash enter",
+   "sec": 0.684,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # svghash tap",
+   "sec": 0.989,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # svghash tap",
+   "sec": 0.658,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # svghash tap",
+   "sec": 0.647,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # svghash tap",
+   "sec": 0.638,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # areahash fast",
+   "sec": 0.895,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # areahash fast",
+   "sec": 0.648,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # areahash fast",
+   "sec": 0.648,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # areahash fast",
+   "sec": 0.702,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # areahash enter",
+   "sec": 0.915,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # areahash enter",
+   "sec": 0.695,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # areahash enter",
+   "sec": 0.704,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # areahash enter",
+   "sec": 0.707,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # areahash tap",
+   "sec": 0.133,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # areahash tap",
+   "sec": 0.656,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # areahash tap",
+   "sec": 0.646,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # areahash tap",
+   "sec": 0.673,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash middle",
+   "sec": 0.147,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # svghash middle",
+   "sec": 0.746,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash middle",
+   "sec": 0.728,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # svghash middle",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash ctrl",
+   "sec": 0.106,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # svghash ctrl",
+   "sec": 0.755,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash ctrl",
+   "sec": 0.732,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # svghash ctrl",
+   "sec": 0.74,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash shift",
+   "sec": 0.062,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # svghash shift",
+   "sec": 0.738,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash shift",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # svghash shift",
+   "sec": 0.728,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # svghash meta",
+   "sec": -1.208,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # svghash meta",
+   "sec": 0.737,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # svghash meta",
+   "sec": 0.728,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # svghash meta",
+   "sec": 0.755,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash middle",
+   "sec": -1.174,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # areahash middle",
+   "sec": 0.764,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash middle",
+   "sec": 0.709,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # areahash middle",
+   "sec": 0.746,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash ctrl",
+   "sec": -0.393,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # areahash ctrl",
+   "sec": 0.742,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash ctrl",
+   "sec": 0.716,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # areahash ctrl",
+   "sec": 0.728,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash shift",
+   "sec": -0.477,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # areahash shift",
+   "sec": 0.769,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash shift",
+   "sec": 0.735,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # areahash shift",
+   "sec": 0.713,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # areahash meta",
+   "sec": -0.473,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # areahash meta",
+   "sec": 0.77,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # areahash meta",
+   "sec": 0.715,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # areahash meta",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "4 # area",
+   "sec": -0.52,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "4 # area",
+   "sec": 0.744,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "4 # area",
+   "sec": 0.719,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "4 # area",
+   "sec": 0.717,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # middle",
+   "sec": 0.969,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # middle",
+   "sec": 0.742,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # middle",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # middle",
+   "sec": 0.751,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # ctrl",
+   "sec": 0.893,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # ctrl",
+   "sec": 0.736,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # ctrl",
+   "sec": 0.736,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # ctrl",
+   "sec": 0.744,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # shift",
+   "sec": 0.941,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # shift",
+   "sec": 0.718,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # shift",
+   "sec": 0.749,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # shift",
+   "sec": 0.74,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "6 # meta",
+   "sec": 0.936,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "6 # meta",
+   "sec": 0.751,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "6 # meta",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "6 # meta",
+   "sec": 0.719,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "7 # target click",
+   "sec": 0.985,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "7 # target click",
+   "sec": 0.744,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "7 # target click",
+   "sec": 0.755,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "7 # target click",
+   "sec": 0.718,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "7 # target enter",
+   "sec": 0.943,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "7 # target enter",
+   "sec": 0.697,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "7 # target enter",
+   "sec": 0.699,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "7 # target enter",
+   "sec": 0.685,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "7 # target ctrl",
+   "sec": 0.929,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "7 # target ctrl",
+   "sec": 0.733,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "7 # target ctrl",
+   "sec": 0.733,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "7 # target ctrl",
+   "sec": 0.755,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "7 # base click",
+   "sec": 0.939,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "7 # base click",
+   "sec": 0.735,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "7 # base click",
+   "sec": 0.736,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "7 # base click",
+   "sec": 0.731,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "7 # base enter",
+   "sec": 0.907,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "7 # base enter",
+   "sec": 0.7,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "7 # base enter",
+   "sec": 0.694,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "7 # base enter",
+   "sec": 0.717,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "7 # base middle",
+   "sec": 0.929,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "7 # base middle",
+   "sec": 0.751,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "7 # base middle",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "7 # base middle",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "7 # 要素なし",
+   "sec": 0.914,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "7 # 要素なし",
+   "sec": 0.733,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "7 # 要素なし",
+   "sec": 0.745,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "7 # 要素なし",
+   "sec": 0.719,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "8 rel",
+   "sec": 0.903,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "8 rel",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "8 rel",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "8 rel",
+   "sec": 0.729,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "8 js",
+   "sec": 0.821,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "8 js",
+   "sec": 0.734,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "8 js",
+   "sec": 0.732,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "8 js",
+   "sec": 0.729,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "8 data",
+   "sec": 0.859,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "8 data",
+   "sec": 0.731,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "8 data",
+   "sec": 0.731,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "8 data",
+   "sec": 0.75,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "8 file",
+   "sec": 0.869,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "8 file",
+   "sec": 0.716,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "8 file",
+   "sec": 0.728,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "8 file",
+   "sec": 0.735,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "9・10 ドラッグ",
+   "sec": 2.461,
+   "ok": true,
+   "detail": "「最初の段落の文を」 離してから 1ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "9・10 ドラッグ",
+   "sec": 2.374,
+   "ok": true,
+   "detail": "「最初の段落の文を」 離してから 2ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "9・10 ドラッグ",
+   "sec": 2.35,
+   "ok": true,
+   "detail": "「最初の段落の文を」 離してから 1ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "9・10 ドラッグ",
+   "sec": 1.521,
+   "ok": true,
+   "detail": "「最初の段落の文を」 離してから 2ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "10 キーボード",
+   "sec": 1.25,
+   "ok": true,
+   "detail": "通知 1 回・「最初の段落」"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "10 キーボード",
+   "sec": 1.079,
+   "ok": true,
+   "detail": "通知 1 回・「最初の段落」"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "10 キーボード",
+   "sec": 1.102,
+   "ok": true,
+   "detail": "通知 1 回・「最初の段落」"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "10 キーボード",
+   "sec": 1.055,
+   "ok": true,
+   "detail": "通知 1 回・「最初の段落」"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "11 リンクを含む",
+   "sec": 2.443,
+   "ok": true,
+   "detail": "「最初の段落の文をなぞって選ぶ。外部のリン」 離してから 1ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "11 リンクを含む",
+   "sec": 2.356,
+   "ok": true,
+   "detail": "「最初の段落の文をなぞって選ぶ。外部のリン」 離してから 2ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "11 リンクを含む",
+   "sec": 2.347,
+   "ok": true,
+   "detail": "「最初の段落の文をなぞって選ぶ。外部のリン」 離してから 2ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "11 リンクを含む",
+   "sec": 0.198,
+   "ok": true,
+   "detail": "「最初の段落の文をなぞって選ぶ。外部のリン」 離してから 1ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "11 # を含む",
+   "sec": 2.397,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出し」 離してから 4ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "11 # を含む",
+   "sec": 2.373,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出し」 離してから 2ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "11 # を含む",
+   "sec": 2.351,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出し」 離してから 1ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "11 # を含む",
+   "sec": 0.199,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出し」 離してから 1ms"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "参照の負荷 100",
+   "sec": 1.923,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "参照の負荷 100",
+   "sec": 1.787,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "参照の負荷 100",
+   "sec": 1.804,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "参照の負荷 100",
+   "sec": 0.958,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "参照の負荷 5000",
+   "sec": 1.977,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "参照の負荷 5000",
+   "sec": 1.801,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "参照の負荷 5000",
+   "sec": 1.818,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "参照の負荷 5000",
+   "sec": 0.935,
+   "ok": true,
+   "detail": "参照なし"
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "今の方法",
+   "check": "12・13 既存の処理",
+   "sec": 1.194,
+   "ok": true,
+   "detail": "{\"height\":3167,\"rendered\":true,\"fitted\":true,\"add\":\"intro\",\"chg\":1,\"hit\":\"usage\",\"scroll\":991,\"ran\":null}",
+   "ms": 1189
+  },
+  {
+   "browser": "chromium",
+   "proto": "http",
+   "config": "C",
+   "check": "12・13 既存の処理",
+   "sec": 1.155,
+   "ok": true,
+   "detail": "{\"height\":3167,\"rendered\":true,\"fitted\":true,\"add\":\"intro\",\"chg\":1,\"hit\":\"usage\",\"scroll\":991,\"ran\":null}",
+   "ms": 1148
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "今の方法",
+   "check": "12・13 既存の処理",
+   "sec": 1.152,
+   "ok": true,
+   "detail": "{\"height\":3167,\"rendered\":true,\"fitted\":true,\"add\":\"intro\",\"chg\":1,\"hit\":\"usage\",\"scroll\":991,\"ran\":null}",
+   "ms": 1145
+  },
+  {
+   "browser": "chromium",
+   "proto": "file",
+   "config": "C",
+   "check": "12・13 既存の処理",
+   "sec": 0.303,
+   "ok": true,
+   "detail": "{\"height\":3167,\"rendered\":true,\"fitted\":true,\"add\":\"intro\",\"chg\":1,\"hit\":\"usage\",\"scroll\":991,\"ran\":null}",
+   "ms": 298
+  }
+ ]
+}

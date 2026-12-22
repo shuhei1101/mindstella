@@ -1,0 +1,1139 @@
+{
+ "versions": {
+  "webkit": "27.2",
+  "chromium": "159.0.8154.6"
+ },
+ "referers": [
+  null
+ ],
+ "results": [
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 click",
+   "sec": 1.105,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 click",
+   "sec": 1.097,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 fast",
+   "sec": 0.982,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 fast",
+   "sec": 0.826,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 middle",
+   "sec": 1.07,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 middle",
+   "sec": 0.931,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 enter",
+   "sec": 1.029,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 enter",
+   "sec": 1.021,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 ctrl",
+   "sec": 1.102,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 ctrl",
+   "sec": 1.028,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 shift",
+   "sec": 1.003,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 shift",
+   "sec": 1.011,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 meta",
+   "sec": 0.943,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 meta",
+   "sec": 0.955,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "1 外部 tap",
+   "sec": 0.851,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "1 外部 tap",
+   "sec": 0.838,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "2 svg",
+   "sec": 0.976,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "2 svg",
+   "sec": 1.06,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "2 area",
+   "sec": 0.969,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "2 area",
+   "sec": 0.957,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "2 tself",
+   "sec": 1.089,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "2 tself",
+   "sec": 0.974,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "2 ttop",
+   "sec": 1.271,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "2 ttop",
+   "sec": 0.943,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "2 mailto",
+   "sec": 1.427,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "2 mailto",
+   "sec": 1.177,
+   "ok": true,
+   "detail": "",
+   "popups": 1
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4・5 # click",
+   "sec": 1.24,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4・5 # click",
+   "sec": 0.947,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4・5 # fast",
+   "sec": 1.048,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4・5 # fast",
+   "sec": 1.03,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4・5 # enter",
+   "sec": 1.109,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4・5 # enter",
+   "sec": 0.944,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4・5 # tap",
+   "sec": 1.029,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4・5 # tap",
+   "sec": 0.971,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # 2 回",
+   "sec": 1.68,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # 2 回",
+   "sec": -0.609,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # 日本語",
+   "sec": 1.033,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # 日本語",
+   "sec": -1.101,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # svg",
+   "sec": 0.982,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # svg",
+   "sec": -1.119,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # svghash fast",
+   "sec": 0.862,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # svghash fast",
+   "sec": -1.234,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # svghash enter",
+   "sec": 0.887,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # svghash enter",
+   "sec": -1.125,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # svghash tap",
+   "sec": 0.826,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # svghash tap",
+   "sec": 0.926,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # areahash fast",
+   "sec": 0.841,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # areahash fast",
+   "sec": 0.953,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # areahash enter",
+   "sec": 0.956,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # areahash enter",
+   "sec": 0.99,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # areahash tap",
+   "sec": 0.924,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # areahash tap",
+   "sec": 0.881,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # svghash middle",
+   "sec": 1.071,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # svghash middle",
+   "sec": 0.94,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # svghash ctrl",
+   "sec": 1.059,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # svghash ctrl",
+   "sec": 0.845,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # svghash shift",
+   "sec": 1.049,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # svghash shift",
+   "sec": 0.935,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # svghash meta",
+   "sec": 0.964,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # svghash meta",
+   "sec": 0.988,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # areahash middle",
+   "sec": 0.865,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # areahash middle",
+   "sec": 1,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # areahash ctrl",
+   "sec": 1.008,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # areahash ctrl",
+   "sec": 1.007,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # areahash shift",
+   "sec": 1.073,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # areahash shift",
+   "sec": 0.766,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # areahash meta",
+   "sec": 1.11,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # areahash meta",
+   "sec": 0.915,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "4 # area",
+   "sec": 0.896,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "4 # area",
+   "sec": 0.934,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # middle",
+   "sec": 0.891,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # middle",
+   "sec": 0.919,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # ctrl",
+   "sec": 0.933,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # ctrl",
+   "sec": 0.978,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # shift",
+   "sec": 0.913,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # shift",
+   "sec": 0.785,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "6 # meta",
+   "sec": 0.851,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "6 # meta",
+   "sec": 0.989,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "7 # target click",
+   "sec": 0.827,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "7 # target click",
+   "sec": 1.109,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "7 # target enter",
+   "sec": 0.8,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "7 # target enter",
+   "sec": 1.02,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "7 # target ctrl",
+   "sec": 0.827,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "7 # target ctrl",
+   "sec": 0.97,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "7 # base click",
+   "sec": 0.868,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "7 # base click",
+   "sec": 0.885,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "7 # base enter",
+   "sec": 0.814,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "7 # base enter",
+   "sec": 0.807,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "7 # base middle",
+   "sec": 0.891,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "7 # base middle",
+   "sec": 0.9,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "7 # 要素なし",
+   "sec": 0.879,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "7 # 要素なし",
+   "sec": 0.906,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "8 rel",
+   "sec": 0.976,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "8 rel",
+   "sec": 0.928,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "8 js",
+   "sec": 0.853,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "8 js",
+   "sec": 0.843,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "8 data",
+   "sec": 0.827,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "8 data",
+   "sec": 0.807,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "8 file",
+   "sec": 0.858,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "8 file",
+   "sec": 0.902,
+   "ok": true,
+   "detail": "",
+   "popups": 0
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "9・10 ドラッグ",
+   "sec": 2.381,
+   "ok": true,
+   "detail": "「最初の段落の文を」 離してから 11ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "9・10 ドラッグ",
+   "sec": 2.357,
+   "ok": true,
+   "detail": "「最初の段落の文を」 離してから 7ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "10 キーボード",
+   "sec": 1.173,
+   "ok": true,
+   "detail": "通知 1 回・「最初の段落」"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "10 キーボード",
+   "sec": 1.106,
+   "ok": true,
+   "detail": "通知 1 回・「最初の段落」"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "11 リンクを含む",
+   "sec": 2.448,
+   "ok": true,
+   "detail": "「最初の段落の文をなぞって選ぶ。外部のリン」 離してから 11ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "11 リンクを含む",
+   "sec": 2.361,
+   "ok": true,
+   "detail": "「最初の段落の文をなぞって選ぶ。外部のリン」 離してから 17ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "11 # を含む",
+   "sec": 2.524,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 3ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "11 # を含む",
+   "sec": 2.347,
+   "ok": true,
+   "detail": "「次の段落の文を選ぶ。本文の中の見出しへ」 離してから 12ms"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "参照の負荷 100",
+   "sec": 1.884,
+   "ok": true,
+   "detail": "1 回 0.807ms（88 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "参照の負荷 100",
+   "sec": 1.876,
+   "ok": true,
+   "detail": "1 回 0.531ms（96 回・要素 約 20,000・# のリンク 100）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "参照の負荷 5000",
+   "sec": 2.695,
+   "ok": true,
+   "detail": "1 回 8.132ms（91 回・要素 約 20,000・# のリンク 5000）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "参照の負荷 5000",
+   "sec": 2.396,
+   "ok": true,
+   "detail": "1 回 5.063ms（95 回・要素 約 20,000・# のリンク 5000）"
+  },
+  {
+   "browser": "webkit",
+   "proto": "http",
+   "config": "C label",
+   "check": "12・13 既存の処理",
+   "sec": 1.487,
+   "ok": true,
+   "detail": "{\"height\":3166,\"rendered\":true,\"fitted\":true,\"add\":\"intro\",\"chg\":1,\"hit\":\"usage\",\"scroll\":990,\"ran\":null} 参照 1 回 0.194ms",
+   "ms": 1457
+  },
+  {
+   "browser": "webkit",
+   "proto": "file",
+   "config": "C label",
+   "check": "12・13 既存の処理",
+   "sec": 1.197,
+   "ok": true,
+   "detail": "{\"height\":3166,\"rendered\":true,\"fitted\":true,\"add\":\"intro\",\"chg\":1,\"hit\":\"usage\",\"scroll\":990,\"ran\":null} 参照 1 回 0.203ms",
+   "ms": 1191
+  }
+ ]
+}
