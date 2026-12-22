@@ -2361,8 +2361,8 @@ TALL_MEDIA_BODY = "![縦長の動画](../files/tall.webm)\n\n![縦長の画像](
 
 # 動画のメタデータと画像を読み込み終えて、どちらも大きさを持ったか
 TALL_MEDIA_READY_JS = """() => {
-    const video = document.querySelector('aside.panel .md video');
-    const image = document.querySelector('aside.panel .md img');
+    const video = document.querySelector('aside[aria-label="詳細"] .md video');
+    const image = document.querySelector('aside[aria-label="詳細"] .md img');
     return video !== null && image !== null && video.videoHeight > 0 && image.naturalHeight > 0
         && video.getBoundingClientRect().height > 0 && image.getBoundingClientRect().height > 0;
 }"""
