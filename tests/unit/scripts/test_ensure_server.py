@@ -948,7 +948,7 @@ def test_main_when_check(
     # 実行
     code = ensure_server.main(
         argv,
-        environ={},
+        environ={"XDG_CONFIG_HOME": str(tmp_path / "config")},
         stdout=stdout,
         stderr=io.StringIO(),
         fetch=_Recorder({**running_status, **status_changes}),
