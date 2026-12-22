@@ -9,7 +9,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Literal, cast
 
@@ -30,6 +30,7 @@ from ids import reserve_ids
 from kinds import KINDS, RECORD_DIR, records_root, status_with
 from project_index import DocMissingError, ProjectIndexError
 from record_types import DocItem
+from single_flight import SingleFlight
 from store import (
     Change,
     Problem,
@@ -70,7 +71,7 @@ type _BodyFormat = Literal["markdown", "html", "converted"]
 # 見つからないもの（配信元・ブランチ・文書）
 type _MissingKind = Literal["source", "ref", "doc"]
 
-# 外部の資料を取得する関数（`fetch_external` と同じ呼び方）
+# 外部の資料を取得する関数（`fetch_external` か `fetch_external_body` と同じ呼び方）
 type _FetchFn = Callable[..., ExternalResult]
 
 
@@ -124,45 +125,93 @@ class ExternalResult:
             "body_format": self.body_format,
             "marked_body": self.marked_body,
             "conversion_error": self.conversion_error,
-            "uncommittable": self.uncommittable,
         }
 
 
 class ExternalResultCache:
-    """ワークスペースのフォルダと外部の文書の指定の組ごとに、取得の結果をメモリに持つ。"""
+    """ワークスペースのフォルダと外部の文書の指定の組ごとに、取得の結果と直コミットの可否の確認の結果をメモリに持つ。"""
 
     def __init__(self) -> None:
         """空の保持と、触る間だけ取る鍵を作る。"""
         self._results: dict[tuple[Path, ExternalRef], ExternalResult] = {}
+        # 直コミットの可否の確認の結果（`ok` のみ）
+        self._checks: dict[tuple[Path, ExternalRef], ExternalResult] = {}
+        # 配信元・ブランチごとの結果を捨てた回数と、全て捨てた回数。取得・確認の間に捨てられた結果を保持しないために比べる
+        self._generations: dict[tuple[str, str], int] = {}
+        self._cleared = 0
+        self._flight = SingleFlight[tuple[Path, ExternalRef, tuple[int, int]], ExternalResult]()
         self._guard = threading.Lock()
 
     def get(self, root: Path, ref: ExternalRef) -> ExternalResult | None:
-        """保持した結果を返却する。無ければ None。"""
+        """保持した取得の結果を返却する。無ければ None。"""
         with self._guard:
             return self._results.get((root, ref))
 
-    def put(self, root: Path, ref: ExternalRef, result: ExternalResult) -> None:
-        """結果を保持する。配信元につながらなかった結果は、次に取り直すため保持しない。"""
+    def generation(self, ref: ExternalRef) -> tuple[int, int]:
+        """全て捨てた回数と、その配信元・ブランチの結果を捨てた回数の組を返却する。"""
+        with self._guard:
+            return self._generation_of(ref)
+
+    def put(self, root: Path, ref: ExternalRef, result: ExternalResult, *, generation: tuple[int, int]) -> None:
+        """結果を保持する。配信元につながらなかった結果と、取得を始めた後（`generation` の後）に捨てられた結果は保持しない。"""
         if result.status == "unreachable":
             return
         with self._guard:
-            self._results[(root, ref)] = result
+            if self._generation_of(ref) == generation:
+                self._results[(root, ref)] = result
+
+    def check(self, root: Path, ref: ExternalRef, run: Callable[[], ExternalResult]) -> ExternalResult:
+        """保持した可否の確認の結果があれば返却し、無ければ重なった呼び出しの間で `run` を 1 回だけ実行して返却する。"""
+        key = (root, ref)
+        with self._guard:
+            held = self._checks.get(key)
+            generation = self._generation_of(ref)
+        if held is not None:
+            return held
+
+        def _check() -> ExternalResult:
+            """直前の実行が保持した結果があれば使い回し、無ければ確認して `ok` だけを保持する。"""
+            with self._guard:
+                current = self._checks.get(key)
+            if current is not None:
+                return current
+            result = run()
+            with self._guard:
+                if result.status == "ok" and self._generation_of(ref) == generation:
+                    self._checks[key] = result
+            return result
+
+        return self._flight.run((root, ref, generation), _check)
 
     def discard(self, root: Path, ref: ExternalRef) -> None:
-        """そのワークスペースのその外部の文書の結果を捨てる。"""
+        """そのワークスペースのその外部の文書の取得と確認の結果を捨てる。"""
         with self._guard:
+            self._advance(ref.source, ref.ref)
             self._results.pop((root, ref), None)
+            self._checks.pop((root, ref), None)
 
     def discard_branch(self, source: str, ref: str) -> None:
-        """全てのワークスペースの、配信元・ブランチが同じ結果を捨てる。"""
+        """全てのワークスペースの、配信元・ブランチが同じ取得と確認の結果を捨てる。"""
         with self._guard:
-            for key in [key for key in self._results if (key[1].source, key[1].ref) == (source, ref)]:
-                del self._results[key]
+            self._advance(source, ref)
+            for held in (self._results, self._checks):
+                for key in [key for key in held if (key[1].source, key[1].ref) == (source, ref)]:
+                    del held[key]
 
     def clear(self) -> None:
-        """全ての結果を捨てる。"""
+        """全ての取得と確認の結果を捨てる。"""
         with self._guard:
+            self._cleared += 1
             self._results.clear()
+            self._checks.clear()
+
+    def _generation_of(self, ref: ExternalRef) -> tuple[int, int]:
+        """捨てた回数の組を返却する（鍵は呼ぶ側が取る）。"""
+        return self._cleared, self._generations.get((ref.source, ref.ref), 0)
+
+    def _advance(self, source: str, ref: str) -> None:
+        """配信元・ブランチの捨てた回数を 1 進める（鍵は呼ぶ側が取る）。"""
+        self._generations[(source, ref)] = self._generations.get((source, ref), 0) + 1
 
 
 class ExternalWatcher:
@@ -273,15 +322,20 @@ def watch_interval() -> float:
     return float(value) if value else EXTERNAL_WATCH_INTERVAL_SEC
 
 
-def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
-    """本文と、文書の一覧の ID・バージョン・名前を取得し、直コミットの可否を確認した結果を返却する。取得できなくても送出しない。"""
-    # 文書の本文
+def fetch_external_body(ref: ExternalRef, *, port: int) -> ExternalResult:
+    """文書の取得だけを呼び、本文と本文の形式の結果を返却する。文書の一覧と直コミットの可否は確認せず、取得できなくても送出しない。"""
+    result, _ = _read_doc(ref, port)
+    return result
+
+
+def _read_doc(ref: ExternalRef, port: int) -> tuple[ExternalResult, dict[str, object]]:
+    """文書を取得し、本文・本文の形式・行のマーカーを持つ結果と、取得の応答（取得できなければ空の辞書）を返却する。"""
     try:
         doc = project_index.get_doc(port, ref.source, ref.path, ref=ref.ref)
     except DocMissingError as error:
-        return ExternalResult(status="missing", missing=error.missing, error=str(error))
+        return ExternalResult(status="missing", missing=error.missing, error=str(error)), {}
     except ProjectIndexError as error:
-        return ExternalResult(status="unreachable", error=error.detail)
+        return ExternalResult(status="unreachable", error=error.detail), {}
     # 本文と本文の形式（本文が無ければ配信元の変換の結果）
     raw_body = doc.get("body")
     converted = doc.get("markdown")
@@ -294,11 +348,22 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
     else:
         # 本文も変換の結果も持たない
         conversion_error = _conversion_reason(doc.get("conversionError"))
-        return ExternalResult(
+        result = ExternalResult(
             status="no_body",
             conversion_error=conversion_error,
             error=str(ExternalDocWithoutBodyError(ref.path, conversion_error)),
         )
+        return result, doc
+    marked_body = mark_lines(body) if body_format == "html" else None
+    return ExternalResult(status="ok", body=body, body_format=body_format, marked_body=marked_body), doc
+
+
+def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
+    """本文と、文書の一覧の ID・バージョン・名前を取得し、直コミットの可否を確認した結果を返却する。取得できなくても送出しない。"""
+    read, doc = _read_doc(ref, port)
+    # 本文を取得できない: 一覧と可否を確認しない
+    if read.body is None:
+        return read
     # 文書の一覧の行（直コミットに使用するバージョンは一覧だけが持つ）
     try:
         rows = project_index.list_docs(port, ref.source, ref=ref.ref)
@@ -316,9 +381,9 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
     # 直コミットの可否（変換の文書はファイルの中身の置き換えで確認する）
     content = doc.get("content")
     try:
-        if body_format != "converted":
+        if read.body_format != "converted":
             uncommittable = project_index.check_direct_commit(
-                port, ref.source, cwd, ref=ref.ref, doc_id=doc_id or "", version=version or "", body=body
+                port, ref.source, cwd, ref=ref.ref, doc_id=doc_id or "", version=version or "", body=read.body
             )
         elif isinstance(content, str):
             uncommittable = project_index.check_direct_commit(
@@ -329,15 +394,8 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
             uncommittable = CONVERTED_UNCOMMITTABLE
     except ProjectIndexError as error:
         return ExternalResult(status="unreachable", error=error.detail)
-    return ExternalResult(
-        status="ok",
-        body=body,
-        body_format=body_format,
-        marked_body=mark_lines(body) if body_format == "html" else None,
-        uncommittable=uncommittable,
-        doc_id=doc_id,
-        version=version,
-        name=_str_or_none(row.get("name")),
+    return replace(
+        read, uncommittable=uncommittable, doc_id=doc_id, version=version, name=_str_or_none(row.get("name"))
     )
 
 
@@ -347,7 +405,7 @@ def resolve_external_docs(
     port: int,
     cwd: Path,
     cache: ExternalResultCache,
-    fetch: _FetchFn = fetch_external,
+    fetch: _FetchFn = fetch_external_body,
 ) -> tuple[dict[str, dict[str, object]], bool]:
     """外部の資料ごとの記録の取得の値と、応答を保持してよいか（unreachable を含まないか）を返却する。"""
     records: dict[str, dict[str, object]] = {}
@@ -364,8 +422,9 @@ def resolve_external_docs(
             # この呼び出しで届かなかった配信元: 呼ばずに届かないものとする
             result = unreachable[ref.source]
         else:
-            result = fetch(ref, port=port, cwd=cwd)
-            cache.put(cwd, ref, result)
+            generation = cache.generation(ref)
+            result = fetch(ref, port=port)
+            cache.put(cwd, ref, result, generation=generation)
             if result.status == "unreachable":
                 unreachable[ref.source] = result
         records[str(item["id"])] = result.to_record()
@@ -378,9 +437,15 @@ def external_body(ref: ExternalRef, *, port: int, cwd: Path, cache: ExternalResu
     result = cache.get(cwd, ref)
     # 保持していない: 取得して保持する
     if result is None:
-        result = fetch_external(ref, port=port, cwd=cwd)
-        cache.put(cwd, ref, result)
+        generation = cache.generation(ref)
+        result = fetch_external_body(ref, port=port)
+        cache.put(cwd, ref, result, generation=generation)
     return result.body if result.status == "ok" else None
+
+
+def check_external_commit(ref: ExternalRef, *, port: int, cwd: Path, cache: ExternalResultCache) -> ExternalResult:
+    """直コミットの可否を、保持した確認の結果か、確認し直した結果で返却する。"""
+    return cache.check(cwd, ref, lambda: fetch_external(ref, port=port, cwd=cwd))
 
 
 def external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, object]:

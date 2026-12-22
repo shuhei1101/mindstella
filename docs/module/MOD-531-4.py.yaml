@@ -598,7 +598,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: IF-531-6 の「記録する中身」で `session.json` を書き換える。`restarting` のときの `session_end` は `status` を変えず通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ偽（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ
+    summary: IF-531-6 の「記録する中身」で `session.json` を書き換える。`restarting` のときの `session_end` は `status` を変えず通知もしない。`running` のとき、`stop_failure` の `error` が `rate_limit` なら `request_restart` を `rate_limit` で、応答を返した後の別のスレッドで呼ぶ。`session` が状態に無ければ偽（`session_start` は `socket`・`claude_config_dir`・`balancer_account`（本文に無ければ `None`）も入れる）。どの出来事でも作業の完了は通知しない（『エントリーポイント』が `hand_back` が真の `commit` で通知する）。`stop`・`stop_failure` は、応答を返した後の別のスレッドで `_commit_pending` を理由 `response_end` で呼ぶ。`complete_docs` は、`stop` では真、`stop_failure` では偽にする（インターフェース定義 IF-531-6 の制約「commit を呼ばずに終えた応答」「応答を終えた後の資料の判定」）。`session_end` が書き換える前の `running` から `stopped` にしたときだけ `notify_stopped` を `session_ended` で呼ぶ
     side_effects: '`session.json` を書く。`session_end` では停止の通知のスレッドを起動することがある'
     args:
       - name: session_id
@@ -673,7 +673,7 @@ functions:
         summary: stop・stop_failure の後に応答の終わりのまとめを始める
         condition: '`parametrize`: `running` に `stop` / `running` に `stop_failure`（`error: server_error`） / `running` に `prompt_submit`'
         mock: '`_start_thread`・`_commit_pending`'
-        expected: '`_commit_pending` が `(ctx, ワークスペースの ID, response_end)` で 1 回 / 1 回 / 呼ばれない'
+        expected: '`_commit_pending` が `(ctx, ワークスペースの ID, response_end)` で 1 回（`complete_docs` が真） / 1 回（偽） / 呼ばれない'
   - name: notify_stopped
     title: 停止を通知する
     kind: 関数
@@ -1294,13 +1294,21 @@ functions:
         required: true
         passing: positional
         description: '`_COMMIT_SUMMARIES` のキー。`response_end` の説明は「commit を呼ばずに終えた応答の書き換え」'
+      - name: complete_docs
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 資料の自動の完成を判定するか（`stop` の後だけ真）
     returns:
       type: None
       description: '-'
     process: |-
       1. 配信元の行を引く（`project_index.find_workspace_row`）。無ければ何もしない
-      2. まとめていない変更（`commands.run_pending` の `added`・`changed`・`removed`）が空で、公開していないものも無ければ（『スレッド』の `has_unpublished`）何もしない
-      3. ワークスペースのロックの中で、説明を `_COMMIT_SUMMARIES[reason]`・`hand_back` を偽にしてまとめる（`commands.run_commit`。まとめる変更が無ければ公開だけをする）
+      2. まとめていない変更（`commands.run_pending` の `added`・`changed`・`removed`）が空で、公開していないものも無く（『スレッド』の `has_unpublished`）、`complete_docs` が偽なら何もしない
+      3. ワークスペースのロックの中で、説明を `_COMMIT_SUMMARIES[reason]`・`hand_back` を偽にしてまとめる（`commands.run_commit`。まとめる変更が無ければ公開だけをする）。`complete_docs` が真なら、先に同じロックの中でタスクの状態を確認し（`commands.check_hand_back`）、`run_commit` の `complete_docs` に指定する
+         - `OpenTasksRemainError` を捕まえた場合、判定せずにまとめる（`complete_docs` を偽にする）
+         - `SchemaMismatchError` を捕まえた場合、`[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）を出し、判定せずにまとめる
          - `reason` が `response_end` で例外が出た場合、送出せずに `[WARNING]` 応答の後のまとめに失敗した（`workspace_id`・理由）を出す
     unit_tests:
       - name: test_commit_pending_when_unpublished_only
@@ -1321,6 +1329,12 @@ functions:
         condition: '`parametrize`: `pending` が空で全て公開済み / 配信元の行が無い'
         mock: '`project_index.find_workspace_row`・`commands.run_commit`'
         expected: '`run_commit` を呼ばない'
+      - name: test_commit_pending_when_complete_docs
+        case: 正常
+        summary: 判定する場合は、まとめる変更が無くても run_commit を呼び、残るタスクがあれば判定しない
+        condition: '`pending` が空で全て公開済み。`complete_docs=True`。`parametrize`: タスクが無い / 進行中の T-1 がある / `tasks.yaml` が YAML として読めない'
+        mock: '`project_index.find_workspace_row`・`commands.run_commit`'
+        expected: '`run_commit` が 1 回ずつ呼ばれ、`complete_docs` が真 / 偽 / 偽。3 つ目は `mindstella.docs.completion_skipped` の記録が 1 件'
       - name: test_commit_pending_when_response_end_fails
         case: 異常
         summary: 応答の後のまとめの失敗は警告だけにする
@@ -1622,7 +1636,7 @@ classes:
         summary: PID の起動時刻の文字列を返す。プロセスが無ければ `None`
 notes:
   ログ: |
-    `logging.getLogger("mindstella.{モジュール}")` で標準エラーへ書く（ユニットが `~/.mindmap/server.log` に追記する）。イベント名は固定の文字列にし、ワークスペースの ID・MindStella のセッションの ID・段階・理由は `extra` の属性に分ける。同じ例外は 1 回だけ書き、呼び出し元へ `ApiError` で返すだけの経路は、下の表に挙げたものだけを書く
+    `logging.getLogger("mindstella.{モジュール}")` で記録する（出力先は『server_log.py』が決め、ユニットで起動したときは `~/.mindmap/server.log`）。イベント名は固定の文字列にし、ワークスペースの ID・MindStella のセッションの ID・段階・理由は `extra` の属性に分ける。同じ例外は 1 回だけ書き、呼び出し元へ `ApiError` で返すだけの経路は、下の表に挙げたものだけを書く
 
     | イベント名 | 水準 | いつ | 属性 |
     | --- | --- | --- | --- |

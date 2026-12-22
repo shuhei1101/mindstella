@@ -94,10 +94,13 @@ constraints:
     constraint: '`config.yaml` だけを読んでスキーマと突き合わせる。種類ごとの YAML は読まない'
   - item: 書き換えの通知
     constraint: 検査に通ったときだけ、開いている画面へ『書き換えの通知』を送信する
+  - item: 外部の資料の結果
+    constraint: 検査に通ったときだけ、『書き換えの通知』を送信する前に、『記録の取得』の保持した応答と、全てのワークスペースの外部の資料の取得の結果・直コミットの可否の確認の結果（『外部の資料の直コミットの可否の読み取り』の制約「確認の結果の保持」）を捨てる
   - item: 本文
     constraint: 要求の本文は読まない（空でよい）
 refs:
   - IF-489-51#
+  - IF-938-1#
   - IF-489-17#
 test_file: tests/integration/server/test_config_reload.py
 visibility: internal

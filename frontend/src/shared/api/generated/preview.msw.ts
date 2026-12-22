@@ -35,6 +35,7 @@ import type {
   EditInput,
   EditReply,
   Edits,
+  ExternalDocCommitCheckReply,
   FavoriteInput,
   Favorites,
   Loc,
@@ -110,6 +111,8 @@ export const getSendNowResponseMock = (overrideResponse: Partial<Extract<SendNow
 export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), closed: faker.datatype.boolean(), ...overrideResponse})
 
 export const getGetLocalRuleResponseMock = (overrideResponse: Partial<Extract<LocalRuleReply, object>> = {}): LocalRuleReply => ({content: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), path: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getGetExternalDocCommitCheckResponseMock = (overrideResponse: Partial<Extract<ExternalDocCommitCheckReply, object>> = {}): ExternalDocCommitCheckReply => ({uncommittable: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
 
 export const getPostSessionRestartResponseMock = (overrideResponse: Partial<Extract<SessionRestartReply, object>> = {}): SessionRestartReply => ({status: faker.helpers.arrayElement(['restarting'] as const), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
 
@@ -378,6 +381,18 @@ export const getGetLocalRuleMockHandler = (overrideResponse?: LocalRuleReply | (
   }, options)
 }
 
+export const getGetExternalDocCommitCheckMockHandler = (overrideResponse?: ExternalDocCommitCheckReply | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<ExternalDocCommitCheckReply> | ExternalDocCommitCheckReply), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/api/external-docs/:id/commit-check', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetExternalDocCommitCheckResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getPostSessionRestartMockHandler = (overrideResponse?: SessionRestartReply | ((info: Parameters<HttpResponseResolver<PathParams, SessionRestartRequest>>[0]) => Promise<SessionRestartReply> | SessionRestartReply), options?: RequestHandlerOptions) => {
   return http.post<PathParams, SessionRestartRequest>('*/api/session/restart', async (info: Parameters<HttpResponseResolver<PathParams, SessionRestartRequest>>[0]) => {
 
@@ -424,6 +439,7 @@ export const getMindstellaPreviewMock = () => [
   getSendNowMockHandler(),
   getGetSessionMockHandler(),
   getGetLocalRuleMockHandler(),
+  getGetExternalDocCommitCheckMockHandler(),
   getPostSessionRestartMockHandler(),
   getPostReopenMockHandler()
 ]

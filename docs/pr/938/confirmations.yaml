@@ -1,0 +1,12 @@
+confirmations:
+  - topic: 既に確認中で残っている資料を、まとめて完成に変えるか（#931）
+    decision: 残っている資料は変えず、これから検討事項が決定した資料のみを完成にする（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/938#discussion_r5011523147
+  - topic: 開発ドキュメントの規約のページの表示を、見出しと文章の表示で進めるか（#887）
+    decision: この画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/938#discussion_r5014559090

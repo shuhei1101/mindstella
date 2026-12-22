@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from json_values import as_int
 from launch_fixtures import PLUGIN_DIR, ServeFakeStatus, copy_plugin
-from session_fixtures import FakeSystemctl
+from session_fixtures import FakeSystemctl, wait_until
 from workspace_fixtures import PORT_ENV, free_port, is_listening, plugin_version, read_server_status
 
 from .fixture_types import MakeVenv
@@ -69,6 +69,7 @@ def run_ensure(home: Path, resident_port: int, fake_systemctl: FakeSystemctl) ->
         port: int | None = None,
         script: Path = ENSURE_SCRIPT,
         path: str | None = None,
+        extra_env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         """フックの入力（hook のときだけ）を標準入力に引き渡して起動の確認を呼び、終わるまで待つ。"""
         env = {
@@ -81,6 +82,7 @@ def run_ensure(home: Path, resident_port: int, fake_systemctl: FakeSystemctl) ->
                 "PYTHONUTF8": "1",
                 PORT_ENV: str(resident_port if port is None else port),
                 "MINDSTELLA_VENV": str(venv),
+                **(extra_env or {}),
             }
         )
         return subprocess.run(
@@ -495,3 +497,186 @@ def test_error_when_checked_commit_unresolved(
     )
     assert "fatal:" in completed.stdout
     assert "git fetch" in completed.stdout
+
+
+# 常駐サーバーのログの上限（1 ファイルと、今のファイルと古い世代 3 つの合計）のバイト数と、用意するログの 1 行のバイト数
+LOG_MAX_BYTES = 5_242_880
+LOG_TOTAL_BYTES = 20_971_520
+LOG_LINE_BYTES = 64
+
+# 常駐サーバーのログの起動と停止の行の一部と、残さないロガーの行の頭
+STARTED_LINE = "常駐サーバーが待ち受けを始めた"
+STOPPED_LINE = "常駐サーバーを終えた"
+QUIET_LINE_HEADS = ("INFO:uvicorn.access:", "INFO:httpx2:")
+
+# mcp の読み込みだけを失敗させる sitecustomize（依存の確認はパッケージの情報だけを参照するため通る）
+BLOCK_MCP = """\
+import sys
+
+
+class _BlockMcp:
+    def find_spec(self, name, path=None, target=None):
+        if name == "mcp":
+            raise ModuleNotFoundError("No module named 'mcp'", name="mcp")
+        return None
+
+
+sys.meta_path.insert(0, _BlockMcp())
+"""
+
+# ユニットが起動した最初の常駐サーバーだけで、待ち受けた後に文言「確認用の例外」の例外をスレッドから送出する sitecustomize
+RAISE_IN_THREAD = """\
+import os
+import socket
+import threading
+import time
+from pathlib import Path
+
+_marker = Path(__file__).with_name("raised")
+
+
+def _raise_after_listening():
+    port = int(os.environ["MINDSTELLA_PORT"])
+    while True:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
+            break
+        except OSError:
+            time.sleep(0.05)
+    raise RuntimeError("確認用の例外")
+
+
+if os.environ.get("MINDSTELLA_LOG_FILE") and not _marker.exists():
+    _marker.touch()
+    threading.Thread(target=_raise_after_listening, name="test-raise", daemon=True).start()
+"""
+
+
+def _write_sitecustomize(venv: Path, text: str) -> None:
+    """仮想環境のライブラリのフォルダに sitecustomize.py を書き込む。"""
+    folder = next(venv.glob("lib/python*/site-packages"))
+    (folder / "sitecustomize.py").write_text(text, encoding="utf-8")
+
+
+def _fill_logs(folder: Path, sizes: dict[str, int]) -> None:
+    """ログのファイルごとに、世代の名前と 1 から始まる行の番号を含む行を、決めた大きさまで書き込む。"""
+    folder.mkdir()
+    for name, size in sizes.items():
+        rows = (f"[{name}] {number:08d}" for number in range(1, size // LOG_LINE_BYTES + 1))
+        (folder / name).write_text("".join(f"{row:<{LOG_LINE_BYTES - 1}}\n" for row in rows), encoding="utf-8")
+
+
+def _last_line(path: Path) -> str:
+    """ファイルの最後の行を、行末の空白を除いて返却する。"""
+    return path.read_text(encoding="utf-8").splitlines()[-1].rstrip()
+
+
+def _status_answers(port: int, count: int) -> list[bool]:
+    """状態の取得を count 回呼び、それぞれ応答したかを返却する。"""
+    return [read_server_status(port) is not None for _ in range(count)]
+
+
+@pytest.mark.parametrize(
+    ("sizes", "last_lines"),
+    [
+        pytest.param(
+            {"server.log": 5_242_880, "server.log.1": 5_242_880, "server.log.2": 5_242_880, "server.log.3": 5_242_880},
+            ["[server.log] 00081920", "[server.log.1] 00081920", "[server.log.2] 00081920"],
+            id="at_limit",
+        ),
+        pytest.param(
+            {"server.log": 20_971_520, "server.log.1": 5_242_880, "server.log.2": 20_971_520, "server.log.3": 5_242_880},
+            ["[server.log] 00327680", "[server.log.1] 00081920", "[server.log.2] 00327680"],
+            id="over_limit",
+        ),
+    ],
+)
+def test_normal_when_log_rotated(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+    sizes: dict[str, int],
+    last_lines: list[str],
+) -> None:
+    """上限に届いたログの最も古い世代を削除して起動し、要求ごとの行を残さない（正常系）。"""
+    # 準備
+    folder = home / ".mindmap"
+    _fill_logs(folder, sizes)
+    logs = [folder / name for name in ("server.log", "server.log.1", "server.log.2", "server.log.3")]
+    # 実行
+    completed = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
+    answered = _status_answers(resident_port, 20)
+    fake_systemctl.stop()
+    wait_until(lambda: STOPPED_LINE in logs[0].read_text(encoding="utf-8"))
+    # 検証
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert answered == [True] * 20
+    lines = logs[0].read_text(encoding="utf-8").splitlines()
+    assert any(STARTED_LINE in line for line in lines)
+    assert [line for line in lines if line.startswith(QUIET_LINE_HEADS)] == []
+    assert [_last_line(log) for log in logs[1:]] == last_lines
+    assert [log.name for log in logs if "[server.log.3]" in log.read_text(encoding="utf-8")] == []
+    log_sizes = [log.stat().st_size for log in logs]
+    assert max(log_sizes) <= LOG_MAX_BYTES
+    assert sum(log_sizes) <= LOG_TOTAL_BYTES
+    assert not (folder / "server.log.4").exists()
+
+
+@pytest.mark.parametrize(
+    ("sitecustomize", "extra_env", "reason"),
+    [
+        pytest.param(BLOCK_MCP, {}, "ModuleNotFoundError", id="before_logging"),
+        pytest.param("", {"MINDSTELLA_TRANSCRIBER": "unknown"}, "常駐サーバーを待ち受けられません", id="after_logging"),
+    ],
+)
+def test_error_when_server_exits(
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    sitecustomize: str,
+    extra_env: dict[str, str],
+    reason: str,
+) -> None:
+    """待ち受ける前に終わった常駐サーバーの理由を、記録の設定の前と後のどちらの失敗でも示す（異常系）。"""
+    # 準備
+    _write_sitecustomize(ready_venv, sitecustomize)
+    # 実行
+    completed = run_ensure(ready_venv, hook=False, extra_env=extra_env)
+    # 検証
+    assert completed.returncode == 1, completed.stderr
+    assert any(reason in line for line in completed.stderr.splitlines()), completed.stderr
+    assert is_listening(resident_port) is False
+
+
+def test_normal_when_uncaught_exception_logged(
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """スレッドの捕捉されない例外が、再起動の後もログに残る（正常系）。"""
+    # 準備
+    _write_sitecustomize(ready_venv, RAISE_IN_THREAD)
+    log = home / ".mindmap" / "server.log"
+    start_log = home / ".mindmap" / "server-start.log"
+    # 実行
+    started = run_ensure(ready_venv, hook=False)
+    assert started.returncode == 0, started.stderr
+    wait_until(lambda: "RuntimeError: 確認用の例外" in log.read_text(encoding="utf-8"))
+    wait_until(lambda: "RuntimeError: 確認用の例外" in start_log.read_text(encoding="utf-8"))
+    pids_after_exception = _server_pids(resident_port)
+    first_pid = fake_systemctl.pid()
+    restarted = run_ensure(ready_venv, hook=False, args=("--restart",))
+    # 検証
+    assert pids_after_exception == [first_pid]
+    assert restarted.returncode == 0, restarted.stderr
+    assert _server_pids(resident_port) != [first_pid]
+    text = log.read_text(encoding="utf-8")
+    assert text.count("mindstella.server.uncaught_exception") == 1
+    assert "Traceback (most recent call last):" in text
+    assert text.count("RuntimeError: 確認用の例外") == 1
+    assert "確認用の例外" not in start_log.read_text(encoding="utf-8")

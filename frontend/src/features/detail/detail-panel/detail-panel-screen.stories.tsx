@@ -109,16 +109,22 @@ const LONG_CONVERSION_ERROR = [
 ].join("\n");
 
 /** 記録の取得が返却する外部の資料の状態（資料の ID → 状態） */
-const externalOk = (body: string, uncommittable: string | null = null): ExternalDocState => ({ status: "ok", missing: null, body, marked_body: null, uncommittable, body_format: "markdown", conversion_error: null });
+const externalOk = (body: string): ExternalDocState => ({ status: "ok", missing: null, body, marked_body: null, body_format: "markdown", conversion_error: null });
 const EXTERNAL_DOCS: Record<string, ExternalDocState> = {
   "A-12": externalOk(BODY_EXTERNAL_DEVELOP),
-  "A-13": externalOk(BODY_EXTERNAL_FEATURE, "ブランチ feature は、配信元の設定で直コミットを許可していません。"),
-  "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: null },
-  "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: null },
-  "A-17": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: "scripts/convert_prompt.py が終了コード 1 で終わりました: KeyError: 'parts'" },
-  "A-18": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: LONG_CONVERSION_ERROR },
-  "A-19": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: null },
-  "A-16": externalOk(BODY_EXTERNAL_DEVELOP, "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。"),
+  "A-13": externalOk(BODY_EXTERNAL_FEATURE),
+  "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, body_format: null, conversion_error: null },
+  "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, body_format: null, conversion_error: null },
+  "A-17": { status: "no_body", missing: null, body: null, marked_body: null, body_format: null, conversion_error: "scripts/convert_prompt.py が終了コード 1 で終わりました: KeyError: 'parts'" },
+  "A-18": { status: "no_body", missing: null, body: null, marked_body: null, body_format: null, conversion_error: LONG_CONVERSION_ERROR },
+  "A-19": { status: "no_body", missing: null, body: null, marked_body: null, body_format: null, conversion_error: null },
+  "A-16": externalOk(BODY_EXTERNAL_DEVELOP),
+};
+
+/** 外部の資料を AI が直コミットできない理由（資料の ID → 理由。無い資料は修正できる） */
+const UNCOMMITTABLE: Record<string, string> = {
+  "A-13": "ブランチ feature は、配信元の設定で直コミットを許可していません。",
+  "A-16": "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。",
 };
 
 /** 音声を埋め込んだ本文（`files/sample.wav` は Storybook の静的なファイル） */
@@ -139,7 +145,11 @@ const TabbedPanel = (props: Omit<ComponentProps<typeof DetailPanel>, "selection"
   return <DetailPanel {...props} selection={selection} onSelectTab={setSelection} />;
 };
 
-const respond = () => worker.use(http.get("*/api/records", () => HttpResponse.json(DATA)));
+const respond = () =>
+  worker.use(
+    http.get("*/api/records", () => HttpResponse.json(DATA)),
+    http.get("*/api/external-docs/:id/commit-check", ({ params }) => HttpResponse.json({ uncommittable: UNCOMMITTABLE[String(params["id"])] ?? null })),
+  );
 
 const panelOf = (id: string, sibling?: { position: number; total: number }) => {
   const Panel = () => <TabbedPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;

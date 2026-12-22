@@ -74,6 +74,8 @@ items:
     summary: "GET /w/{workspace}/: プレビューの画面（React の画面の index.html）と出力の静的なファイルを返す（前の画面の URL はここへリダイレクトする）"
   - page: IF-489-51.yaml
     summary: "GET /w/{workspace}/api/records: ワークスペースの記録をその場で読んで返す"
+  - page: IF-938-1.yaml
+    summary: "GET /w/{workspace}/api/external-docs/{id}/commit-check: AI が外部の資料を直コミットで修正できるかを確認して返却する"
   - page: IF-489-44.yaml
     summary: "GET /w/{workspace}/api/events: 書き換えを Server-Sent Events で知らせる"
   - page: IF-540-1.yaml

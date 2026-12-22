@@ -63,6 +63,12 @@ UNIT_NAME = "mindstella.service"
 # 常駐サーバーが落ちたときに再起動するまでの秒数
 UNIT_RESTART_SEC = 5
 
+# ユニットが常駐サーバーへ記録のファイルを引き渡す環境変数の名前（server_log.py の同じ名前の定数と合わせる）
+LOG_FILE_ENV = "MINDSTELLA_LOG_FILE"
+
+# ユニットが標準出力と標準エラーを書き込む、記録のファイルと同じフォルダのファイルの名前（起動のたびに空にする）
+START_LOG_NAME = "server-start.log"
+
 # 再起動しの上限（この秒数の間にこの回数を超えて落ちたら諦める）
 UNIT_START_LIMIT = (60, 3)
 
@@ -468,7 +474,9 @@ def unit_text(
     passed = sorted(
         (name, value)
         for name, value in environ.items()
-        if (name.startswith(PASS_ENV_PREFIXES) or name in PASS_ENV_NAMES) and value
+        if (name.startswith(PASS_ENV_PREFIXES) or name in PASS_ENV_NAMES)
+        and name != LOG_FILE_ENV
+        and value
     )
     lines = [
         "[Unit]",
@@ -480,8 +488,10 @@ def unit_text(
         "Type=exec",
         f"ExecStart={_unit_quote(python_path)} {_unit_quote(str(plugin_root / _SERVER_ENTRY))}",
         *[f"Environment={_unit_quote(f'{name}={value}')}" for name, value in passed],
-        f"StandardOutput=append:{log_file}",
-        f"StandardError=append:{log_file}",
+        # 記録のファイルは常駐サーバーが自分で書き込み、起動の際の出力だけを別のファイルに残す
+        f"Environment={_unit_quote(f'{LOG_FILE_ENV}={log_file}')}",
+        f"StandardOutput=truncate:{log_file.with_name(START_LOG_NAME)}",
+        "StandardError=inherit",
         "Restart=on-failure",
         f"RestartSec={UNIT_RESTART_SEC}",
         # 常駐サーバーが起動した tmux のサーバー（MindStella のセッション）を、再起動しで止めない
@@ -553,7 +563,7 @@ def wait_until_ready(
         if isinstance(status, dict):
             return status
         state = read_state()
-        # 待ち受ける前に落ちた: 追記された記録の末尾を添える
+        # 待ち受ける前に落ちた: 起動の際の出力と追記された記録の末尾を添える
         if state in _EXITED_UNIT_STATES:
             raise ServerExitedError(state, _read_log_tail(log_file, log_offset))
         # 上限に届いた: これ以上待たない
@@ -573,13 +583,20 @@ def _unit_quote(value: str) -> str:
 
 
 def _read_log_tail(log_file: Path, offset: int) -> list[str]:
-    """記録のファイルの offset より後ろに追記された行の末尾 `LOG_TAIL_LINES` 行を返却する。"""
-    if not log_file.exists():
+    """起動の際の出力の行の後に、記録のファイルの offset より後ろに追記された行を並べた、末尾 `LOG_TAIL_LINES` 行を返却する。"""
+    # 今の大きさが起動する前より小さい（世代を移したか切り詰めた）: 先頭から読み込む
+    start = offset if log_file.exists() and log_file.stat().st_size >= offset else 0
+    lines = [*_read_lines(log_file.with_name(START_LOG_NAME), 0), *_read_lines(log_file, start)]
+    return lines[-LOG_TAIL_LINES:]
+
+
+def _read_lines(path: Path, offset: int) -> list[str]:
+    """ファイルの offset より後ろの行を返却する。ファイルが無ければ空。"""
+    if not path.exists():
         return []
-    with log_file.open("rb") as log:
+    with path.open("rb") as log:
         log.seek(offset)
-        appended = log.read().decode("utf-8", errors="replace")
-    return appended.splitlines()[-LOG_TAIL_LINES:]
+        return log.read().decode("utf-8", errors="replace").splitlines()
 
 
 if __name__ == "__main__":

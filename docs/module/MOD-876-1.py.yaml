@@ -74,7 +74,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: 呼ぶ側の環境変数からフックの環境変数を除き、ポート・一時の状態と設定のフォルダ・隔てた起動・起動元を指定した環境変数を返却する（`environ` は書き換えない）
+    summary: 呼ぶ側の環境変数からフックと記録のファイルの環境変数を除き、ポート・一時の状態と設定のフォルダ・隔てた起動・起動元を指定した環境変数を返却する（`environ` は書き換えない）
     args:
       - name: environ
         type: Mapping[str, str]
@@ -100,7 +100,7 @@ functions:
       type: dict[str, str]
       description: 一時の常駐サーバーを起動する環境変数
     process: |-
-      1. `environ` を複製し、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV`・`CHECK_HOOK_ENV` を除く
+      1. `environ` を複製し、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV`・`CHECK_HOOK_ENV` と『server_log.py』の `LOG_FILE_ENV` を除く（一時の常駐サーバーが本番の記録のファイルへ書かないようにする）
       2. 『server.py』の `PORT_ENV` に `port`、`XDG_STATE_HOME` に `state_dir / "state"`、`XDG_CONFIG_HOME` に `state_dir / "config"`、『startup.py』の `ISOLATED_ENV` に `1`、`PARENT_PID_ENV` に `parent_pid` を文字列で入れて返却する
     refs:
       - IF-605-1#constraints[隔てた起動]
@@ -108,10 +108,10 @@ functions:
     unit_tests:
       - name: test_build_temp_environ
         case: 正常
-        summary: フックを除き、隔てる値を入れ、ほかの値を残す
-        condition: '`environ` が `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`・`MINDSTELLA_PORT=8784`・`PATH`・`PROJECT_INDEX_PORT` を持つ。`state_dir` が `tmp_path`、`port` 12345、`parent_pid` 99'
+        summary: フックと記録のファイルを除き、隔てる値を入れ、ほかの値を残す
+        condition: '`environ` が `MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`・`MINDSTELLA_LOG_FILE`・`MINDSTELLA_PORT=8784`・`PATH`・`PROJECT_INDEX_PORT` を持つ。`state_dir` が `tmp_path`、`port` 12345、`parent_pid` 99'
         mock: なし
-        expected: フックの 3 つが無く、`MINDSTELLA_PORT` が `12345`、`XDG_STATE_HOME`・`XDG_CONFIG_HOME` が `tmp_path` の `state`・`config`、`MINDSTELLA_ISOLATED` が `1`、`MINDSTELLA_PARENT_PID` が `99`、`PATH`・`PROJECT_INDEX_PORT` が元の値。`environ` が呼ぶ前と同じ
+        expected: フックの 3 つと `MINDSTELLA_LOG_FILE` が無く、`MINDSTELLA_PORT` が `12345`、`XDG_STATE_HOME`・`XDG_CONFIG_HOME` が `tmp_path` の `state`・`config`、`MINDSTELLA_ISOLATED` が `1`、`MINDSTELLA_PARENT_PID` が `99`、`PATH`・`PROJECT_INDEX_PORT` が元の値。`environ` が呼ぶ前と同じ
   - name: start_temp_server
     title: 一時の常駐サーバーの起動
     kind: 関数
@@ -277,7 +277,7 @@ notes:
     | 候補 | 判定 | 理由 |
     | --- | --- | --- |
     | 待ち受けているかの確認 | 既存を使用する | 『ensure_server.py』の `fetch_status`・`START_TIMEOUT_SEC`・`START_POLL_SEC` が同じ役割 |
-    | 環境変数の名前 | 既存を使用する | 『server.py』の `PORT_ENV`、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV`・`CHECK_HOOK_ENV`、『startup.py』の `ISOLATED_ENV`・`PARENT_PID_ENV` |
+    | 環境変数の名前 | 既存を使用する | 『server.py』の `PORT_ENV`、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV`・`CHECK_HOOK_ENV`、『server_log.py』の `LOG_FILE_ENV`、『startup.py』の `ISOLATED_ENV`・`PARENT_PID_ENV` |
     | `TempServerExitedError`・`TempServerStartTimeoutError` | 別に新規作成する | 『ensure_server.py』の起動の例外は systemd --user のユニットの状態を持ち、子プロセスの終了コードと記録のファイルを持つ意味と違う |
     | `start_temp_server`・`stop_temp_server`・`temp_server`・`build_temp_environ`・`_free_port` | 別に新規作成する | PR #837 の反映作業の `common.py` に同じ役割の `start_server`・`stop_server`・`free_port` があり、これが 2 か所目。作業 PR ごとのフォルダは再利用できないため、プラグインのスクリプトのフォルダへ移す |
 test_files:

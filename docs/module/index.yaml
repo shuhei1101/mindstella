@@ -354,6 +354,10 @@ items:
     summary: "サーバー / 起動 / ensure_server.py"
   - page: MOD-876-1.py.yaml
     summary: "サーバー / 起動 / temp_server.py"
+  - page: MOD-938-1.py.yaml
+    summary: "サーバー / エントリーポイント / server_log.py"
+  - page: MOD-938-3.py.yaml
+    summary: "サーバー / 共通 / single_flight.py"
   - page: MOD-531-1.py.yaml
     summary: "サーバー / 常駐サーバーの状態 / state.py"
   - page: MOD-531-2.py.yaml
@@ -374,6 +378,8 @@ items:
     summary: "開発の検査 / 依存の向きの検査 / lint_imports.py"
   - page: MOD-565-1.py.yaml
     summary: "サーバー / 前回参照した時点 / read_point.py"
+  - page: MOD-938-2.py.yaml
+    summary: "サーバー / 書き換えのまとまり / doc_completion.py"
   - page: MOD-565-2.py.yaml
     summary: "サーバー / 再開の状況 / resume.py"
   - page: MOD-489-190.py.yaml

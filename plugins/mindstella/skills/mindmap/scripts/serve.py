@@ -68,7 +68,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from external_docs import ExternalRef, ExternalResultCache, resolve_external_docs
+from external_docs import ExternalRef, ExternalResultCache, check_external_commit, resolve_external_docs
 from favorites import FAVORITES_FILE, set_favorite_from_preview
 from files_serve import (
     FILE_SECURITY_HEADERS,
@@ -89,6 +89,7 @@ from preview_hooks import HookTarget, PreviewHooks, Registration
 from presets import create_preset_from_preview
 from record_types import Item, Settings, TranscriptionSettings
 from settings_update import update_display
+from single_flight import SingleFlight
 from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import Response as StarletteResponse
@@ -229,6 +230,9 @@ _EVENTS_PATH = "/api/events"
 SESSION_PATH = "/api/session"
 # ワークスペースの直下の CLAUDE.md（ローカルルール）の読み取り
 LOCAL_RULE_PATH = "/api/local-rule"
+# 外部の資料の直コミットの可否の読み取りのパスの、資料の ID の前と後ろ
+_EXTERNAL_DOCS_PREFIX = "/api/external-docs/"
+_COMMIT_CHECK_SUFFIX = "/commit-check"
 SESSION_RESTART_PATH = "/api/session/restart"
 # 画面からのワークスペースの再オープン
 REOPEN_PATH = "/api/reopen"
@@ -304,13 +308,23 @@ class RecordsCache:
         self._generation = 0
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
+        # 重なった要求の組み立てを 1 回にまとめる（キーは捨てた回数）
+        self._flight = SingleFlight[int, _CachedRecords]()
 
     def get_or_build(self, build: Callable[[], tuple[dict[str, object], bool]]) -> _CachedRecords:
-        """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。"""
+        """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。重なった呼び出しは 1 回の `build` の結果を分け合う。"""
         with self._guard:
             cached = self._cached
             generation = self._generation
         # 保持した応答がある: 読み込まずに返却する
+        if cached is not None:
+            return cached
+        return self._flight.run(generation, lambda: self._build(build, generation))
+
+    def _build(self, build: Callable[[], tuple[dict[str, object], bool]], generation: int) -> _CachedRecords:
+        """直前の実行が保持した応答があれば返却し、無ければ組み立てて、保持してよければ保持する。"""
+        with self._guard:
+            cached = self._cached
         if cached is not None:
             return cached
         data, cacheable = build()
@@ -892,6 +906,9 @@ class PreviewEndpoint:
             EDITS_PATH: lambda: edits_response(context.root),
             TRANSCRIPTION_PATH: lambda: transcription_response(context, origin=origin),
         }
+        checked_id = _commit_check_id_of(path)
+        if checked_id is not None:
+            return await _call(lambda: commit_check_response(context, checked_id))
         call = simple.get(path)
         if call is None:
             return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
@@ -1382,6 +1399,29 @@ def local_rule_response(root: Path, *, given_root: Path | None = None) -> Respon
     )
 
 
+def commit_check_response(context: ServeContext, item_id: str) -> Response:
+    """外部の資料を AI が直コミットできない理由（できれば null）を返却する。書き換えの鍵は取らない。"""
+    item = next((item for item in read_kind_items(context.root, "docs") if item.get("id") == item_id), None)
+    ref = None if item is None else ExternalRef.of(as_item(item, "docs"))
+    # 資料が無いか、外部の資料でない
+    if ref is None:
+        return problem_response(HTTPStatus.NOT_FOUND, f"外部の資料がありません: {item_id}")
+    result = check_external_commit(
+        ref, port=context.project_index_port, cwd=context.root, cache=context.external_cache
+    )
+    match result.status:
+        case "ok":
+            return Response(
+                status=HTTPStatus.OK,
+                content_type=_JSON_TYPE,
+                body=json.dumps({"uncommittable": result.uncommittable}, ensure_ascii=False).encode("utf-8"),
+            )
+        case "missing" | "no_body":
+            return problem_response(HTTPStatus.NOT_FOUND, result.error or "")
+        case "unreachable":
+            return problem_response(HTTPStatus.BAD_GATEWAY, result.error or "")
+
+
 def session_restart_response(context: ServeContext, *, origin: str | None, body: bytes) -> Response:
     """送信元を確認し、本文の account・resume を指定して画面からの MindStella のセッションの再起動を受け付ける。"""
     # 別のサイトからの依頼
@@ -1555,7 +1595,7 @@ def records_response(
             port=context.project_index_port,
             cwd=context.root,
             cache=context.external_cache,
-            fetch=external_docs.fetch_external,
+            fetch=external_docs.fetch_external_body,
         )
         return data, cacheable
 
@@ -2160,6 +2200,15 @@ def _edit_id_of(path: str | None) -> str | None:
         return None
     edit_id = unquote(path.removeprefix(prefix))
     return edit_id if edit_id and "/" not in edit_id else None
+
+
+def _commit_check_id_of(path: str) -> str | None:
+    """`/api/external-docs/{id}/commit-check` のパスから資料の ID を取り出す（`id` は `/` を含まない）。"""
+    # 別のパス
+    if not path.startswith(_EXTERNAL_DOCS_PREFIX) or not path.endswith(_COMMIT_CHECK_SUFFIX):
+        return None
+    item_id = unquote(path.removeprefix(_EXTERNAL_DOCS_PREFIX).removesuffix(_COMMIT_CHECK_SUFFIX))
+    return item_id if item_id and "/" not in item_id else None
 
 
 def _seen_thread_id_of(path: str | None) -> str | None:

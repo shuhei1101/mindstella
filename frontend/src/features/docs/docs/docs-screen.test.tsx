@@ -95,7 +95,7 @@ describe("DocsScreen", () => {
     sessionStorage.clear();
     stubRecords({
       docs: [...DOCS, { id: "A-4", title: "プロンプト 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } }],
-      external_docs: { "A-4": { status: "ok", missing: null, body: "# プロンプト 1", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } },
+      external_docs: { "A-4": { status: "ok", missing: null, body: "# プロンプト 1", marked_body: null, body_format: "converted", conversion_error: null } },
     });
     // 実行
     renderRoute("/?tab=external&view=table");

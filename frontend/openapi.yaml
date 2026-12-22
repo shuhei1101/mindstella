@@ -577,6 +577,35 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/external-docs/{id}/commit-check:
+    get:
+      operationId: getExternalDocCommitCheck
+      summary: 外部の資料を AI が直コミットで修正できるかの確認
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 直コミットできない理由（できれば null）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalDocCommitCheckReply"
+        "404":
+          description: 外部の資料か、配信元の文書・本文が無い
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: 配信元につながらない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/session/restart:
     post:
       operationId: postSessionRestart
@@ -940,6 +969,13 @@ components:
             blocked:
               type: array
               items: { $ref: "#/components/schemas/BlockedEdit" }
+    ExternalDocCommitCheckReply:
+      type: object
+      required: [uncommittable]
+      properties:
+        uncommittable:
+          type: [string, "null"]
+          description: AI が直コミットで修正できない理由。修正できれば null
     LocalRuleReply:
       type: object
       required: [content, path]

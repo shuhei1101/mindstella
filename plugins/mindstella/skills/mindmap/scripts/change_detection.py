@@ -21,6 +21,7 @@ from typing import Literal
 
 import yaml
 from claude_input import PASTE_DEADLINE_SEC, InputTarget, InputTargets, paste_to_pane
+from doc_completion import ensure_open_decisions
 from errors import WriteFailedError
 from glossary_tables import TermRecord, collect_glossary_tables, plan_glossary
 from history import (
@@ -197,6 +198,8 @@ class ChangeDetector:
         self._glossary_retry_sec = float(os.environ.get(_GLOSSARY_RETRY_ENV, GLOSSARY_RETRY_SEC))
         self._glossary_unreachable_logged = False
         self._glossary_rejected_logged: str | None = None
+        # 最後にログに残した、照合を止めた例外の種類と本文（照合に成功したら None に戻す）
+        self._glossary_failed_logged: tuple[str, str] | None = None
 
     def start(self) -> None:
         """前回の中身と今の中身を比べて止まっていた間の変更を記録し、一定の間隔で確認するスレッドを始める。"""
@@ -212,6 +215,11 @@ class ChangeDetector:
                 # 止まっていた間の変更は、どのセッションの応答の途中か分からないため外部の変更にする
                 self._snapshot = previous
                 self._check(writer=Writer.EXTERNAL)
+            try:
+                ensure_open_decisions(self._root, state_root=self._state_dir)
+            except WriteFailedError as error:
+                # 書き込めない: 検知は続け、次に始めるときに作る
+                logger.error("%s %s write_failed: %s", _LOG_PREFIX, self._workspace_id(), error)  # noqa: TRY400
         with _DETECTORS_GUARD:
             _DETECTORS[self._root] = self
         self._thread = threading.Thread(target=self._run, name="change-detection", daemon=True)
@@ -244,8 +252,13 @@ class ChangeDetector:
         """照合のスレッドで 1 回照合する（失敗しても次の回で照合し直す）。"""
         try:
             self.sync_glossary()
-        except Exception:
-            logger.exception("%s %s glossary_failed", _LOG_PREFIX, self._workspace_id())
+        except Exception as error:
+            self._glossary_retry_at = time.monotonic() + self._glossary_retry_sec
+            failure = (type(error).__name__, str(error))
+            # 同じ失敗: 照合に成功するまで 1 回だけログに残す
+            if failure != self._glossary_failed_logged:
+                logger.exception("%s %s glossary_failed", _LOG_PREFIX, self._workspace_id())
+                self._glossary_failed_logged = failure
 
     def sync_glossary(self) -> None:
         """資料の本文の用語集の表と用語集を照合し、変わる用語を project-index の write_docs で 1 回にまとめて書き込む。"""
@@ -293,6 +306,7 @@ class ChangeDetector:
     def _finish_glossary(self, generation: int) -> None:
         """照合を済ませる。照合の途中に照合が要る書き換えがあれば、済ませずに次の回で照合し直す。"""
         self._glossary_retry_at = None
+        self._glossary_failed_logged = None
         if self._glossary_generation == generation:
             self._glossary_pending = False
 

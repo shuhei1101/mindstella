@@ -25,6 +25,7 @@ type StatusRole = Literal[
     "open",
     "in_progress",
     "in_review",
+    "completed",
 ]
 
 # 種類の性質の原本の JSON（画面も同じファイルを import する）

@@ -7,13 +7,13 @@ classes:
     title: 常駐サーバーが起動直後に終わった
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
-    summary: 起動した常駐サーバーが待ち受ける前に落ちた（`systemctl --user is-active` が `failed`・`activating`）。ユニットの状態（`state`）と、`server.log` の追記された末尾（`log_tail`）を持ち、`main` が出す
+    summary: 起動した常駐サーバーが待ち受ける前に落ちた（`systemctl --user is-active` が `failed`・`activating`）。ユニットの状態（`state`）と、`server-start.log` と `server.log` の追記された分の末尾（`log_tail`）を持ち、`main` が出す
     kind: クラス
     inherits: Exception
     properties:
       - name: log_tail
         type: list[str]
-        description: 起動してから `server.log` に追記された行の末尾（`LOG_TAIL_LINES` 行まで）
+        description: '`server-start.log` の行の後に、起動してから `server.log` に追記された行を並べた末尾（`LOG_TAIL_LINES` 行まで）'
   - name: ServerStartTimeoutError
     title: 常駐サーバーが応答しない
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -67,8 +67,20 @@ constants:
     title: 示す記録の行数
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
-    summary: 常駐サーバーが起動直後に終わったときに示す、`server.log` の末尾の行数
+    summary: 常駐サーバーが起動直後に終わったときに示す、`server-start.log` と `server.log` を合わせた末尾の行数
     value: '20'
+  - name: LOG_FILE_ENV
+    title: 記録のファイルの環境変数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: ユニットが常駐サーバーへ記録のファイルを渡す環境変数の名前（『server_log.py』の同じ名前の定数と合わせる）
+    value: '"MINDSTELLA_LOG_FILE"'
+  - name: START_LOG_NAME
+    title: 起動の際の出力のファイルの名前
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: ユニットが標準出力と標準エラーを書く、`server.log` と同じフォルダのファイルの名前（起動のたびに空にする）
+    value: '"server-start.log"'
   - name: PLUGIN_ROOT
     title: プラグインのフォルダ
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -181,7 +193,7 @@ functions:
         required: false
         default: Path.home() / ".mindmap" / "server.log"
         passing: keyword
-        description: 常駐サーバーの標準出力と標準エラーを追記するファイル
+        description: 常駐サーバーが記録を書くファイル（標準出力と標準エラーは、同じフォルダの `START_LOG_NAME`）
       - name: git
         type: Callable[[list[str], Path], subprocess.CompletedProcess[str]]
         required: false
@@ -382,7 +394,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: '`mindstella.service` の中身（`Type=exec`・`ExecStart`・`StandardOutput=append:`・`StandardError=append:`・`Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`・`KillMode=process`（常駐サーバーが立てた tmux のサーバーを、再起動と停止で止めない））を返す'
+    summary: '`mindstella.service` の中身（`Type=exec`・`ExecStart`・`StandardOutput=truncate:{同じフォルダの START_LOG_NAME}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`（`PASS_ENV_PREFIXES`・`PASS_ENV_NAMES` に当てはまる環境変数と、`LOG_FILE_ENV` に `log_file`。`LOG_FILE_ENV` は呼び出し元の環境変数より優先する）・`KillMode=process`（常駐サーバーが立てた tmux のサーバーを、再起動と停止で止めない））を返す'
     args:
       - name: python_path
         type: str
@@ -411,9 +423,9 @@ functions:
       - name: test_unit_text
         case: 正常
         summary: キーと Environment=
-        condition: '`MINDSTELLA_PORT=9000`・`PROJECT_INDEX_PORT=8786`・`HOME=/h` の環境'
+        condition: '`MINDSTELLA_PORT=9000`・`PROJECT_INDEX_PORT=8786`・`HOME=/h`・`MINDSTELLA_LOG_FILE=/other` の環境。`log_file` が `/h/.mindmap/server.log`'
         mock: なし
-        expected: '`ExecStart` が仮想環境の Python とこのフォルダの `server.py`、`MINDSTELLA_PORT`・`PROJECT_INDEX_PORT`・`PATH` の `Environment=` があり `HOME` が無い、`StandardOutput=append:{log}`'
+        expected: '`ExecStart` が仮想環境の Python とこのフォルダの `server.py`、`MINDSTELLA_PORT`・`PROJECT_INDEX_PORT`・`PATH` の `Environment=` があり `HOME` が無い、`MINDSTELLA_LOG_FILE` の `Environment=` が `/h/.mindmap/server.log` の 1 つだけ、`StandardOutput=truncate:/h/.mindmap/server-start.log`・`StandardError=inherit`'
   - name: write_unit
     title: ユニットを書く
     kind: 関数
@@ -499,7 +511,7 @@ functions:
         type: int
         required: true
         passing: keyword
-        description: 起動する前の記録のファイルの大きさ
+        description: 起動する前の記録のファイルの大きさ。今の大きさがこれより小さければ（ローテーションか切り詰めが起きた）、先頭から読む
       - name: fetch
         type: Callable[[int], dict | None]
         required: false
@@ -529,7 +541,7 @@ functions:
       description: 待ち受けた常駐サーバーの状態
     process: |-
       1. 上限を `clock() + START_TIMEOUT_SEC` にし、上限まで次を繰り返す
-         - `process.poll()` が終了コードを返した場合、`fetch(port)` をもう 1 回呼び、状態が返ればそれを返す（同時に起動した別の `ensure_server.py` の常駐サーバーが先に待ち受けた）。状態が返らず、`127.0.0.1` のそのポートへつながれば `PortInUseError(port)`、つながらなければ記録のファイルの `log_offset` より後ろの末尾 `LOG_TAIL_LINES` 行を持った `ServerExitedError` を送出する
+         - `process.poll()` が終了コードを返した場合、`fetch(port)` をもう 1 回呼び、状態が返ればそれを返す（同時に起動した別の `ensure_server.py` の常駐サーバーが先に待ち受けた）。状態が返らず、`127.0.0.1` のそのポートへつながれば `PortInUseError(port)`、つながらなければ `START_LOG_NAME` のファイルの行の後に記録のファイルの `log_offset` より後ろの行を並べ、末尾 `LOG_TAIL_LINES` 行を持った `ServerExitedError` を送出する
          - `fetch(port)` が状態を返せば、それを返す
          - `START_POLL_SEC` 待つ
       2. 上限を過ぎたら `ServerStartTimeoutError` を送出する
@@ -553,6 +565,13 @@ functions:
         condition: '`unit_state` が `parametrize`: `failed` / `activating`。`fetch` は常に `None`。`log_file` の `log_offset` より後ろに 30 行'
         mock: '`fetch`・`unit_state`'
         expected: '`ServerExitedError`（`state` がその状態、`log_tail` が追記した末尾の 20 行）'
+        exception: プロセスが終わった
+      - name: test_wait_until_ready_when_exited_log
+        case: 異常
+        summary: 起動の際の出力と追記された記録を合わせて示す
+        condition: '`unit_state` が `failed`、`fetch` が常に `None`。`parametrize`: `server-start.log` に 2 行・`log_offset` より後ろに 3 行 / `server-start.log` に 2 行だけで `log_file` が無い / `log_file` が `log_offset` より小さく 3 行を持つ'
+        mock: '`fetch`・`unit_state`'
+        expected: '`log_tail` が `server-start.log` の 2 行の後に 3 行 / 2 行 / `server-start.log` の行の後に `log_file` の全ての行'
         exception: プロセスが終わった
       - name: test_wait_until_ready_when_timeout
         case: 異常
@@ -745,5 +764,6 @@ notes:
     | `check_running`（判定だけをする） | check・判定・is_outdated・server status | `is_outdated`（同じファイル）・`launch.py --server-status` | `is_outdated` を使用する。`--server-status` は状態を出すだけで判定と終了コードを持たないため別に新規作成する |
     | `is_contained`（commit を含むか） | is-ancestor・merge-base・contains | なし | 別に新規作成する |
     | `run_git`（git の呼び出し） | git・_git・subprocess | `backup.py` の `_git`・`change_detection.py` の `_git_output` | 別に新規作成する。`ensure_server.py` は標準ライブラリと `check_env` だけを読む（『サーバー / 起動』の補足『構文』）ため、ほかのスクリプトを import できない |
+    | `LOG_FILE_ENV` | LOG・環境変数 | 『server_log.py』の `LOG_FILE_ENV` | 同じ値を別に持つ。このスクリプトはシステムの Python 3.8 で動き、ほかのスクリプトを import できない（`SERVER_NAME`・`STATUS_PATH` と同じ） |
     | `CommitCheckError` | Error・git | `ServerExitedError`・`ServerStartTimeoutError` | 役割が違うため別に新規作成する |
     | `FETCH_GUIDE`・`UPDATE_GUIDE` | GUIDE | `_RESTART_GUIDE`・`_PORT_GUIDE` | 案内の中身が違うため別に新規作成する。`_RESTART_GUIDE`・`_PORT_GUIDE` は `check_running` で使用する |

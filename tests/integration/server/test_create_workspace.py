@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import json
 import shutil
+import socket
 import urllib.request
 from collections.abc import Callable
+from http.client import HTTPResponse
 from pathlib import Path
 
 import pytest
 import yaml
 from json_values import as_dict, as_dicts, as_str
 from launch_fixtures import PLUGIN_DIR
-from session_fixtures import SessionWorld
+from session_fixtures import HTTP_TIMEOUT_SEC, SessionWorld, wait_until
+from workspace_fixtures import LISTEN_HOST
 
 from ..plugin.test_agent_flows import AgentFlowWorld, agent_flow_world
 
@@ -58,6 +61,29 @@ def _ids(world: SessionWorld) -> list[str]:
     """状態のフォルダの ID の一覧。"""
     path = world.state_root / "workspaces.yaml"
     return list(yaml.safe_load(path.read_text(encoding="utf-8"))["ids"]) if path.exists() else []
+
+
+def _post_at_once(world: SessionWorld, path: str, body: object, *, host: str) -> tuple[int, dict[str, object]]:
+    """ヘッダーと本文を 1 回で送信する POST を呼び、ステータスと JSON の本文を返却する。
+
+    本文を参照せずに拒否する応答では、本文が応答の後に届くと接続がリセットされるため、分けて送信しない。
+    """
+    payload = json.dumps(body).encode("utf-8")
+    head = (
+        f"POST {path} HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\n"
+        f"Content-Length: {len(payload)}\r\nConnection: close\r\n\r\n"
+    )
+    with socket.create_connection((LISTEN_HOST, world.port), timeout=HTTP_TIMEOUT_SEC) as connection:
+        connection.sendall(head.encode("ascii") + payload)
+        with HTTPResponse(connection, method="POST") as response:
+            response.begin()
+            return response.status, as_dict(json.loads(response.read()))
+
+
+def _wait_until_recorded(records: Path, item_id: str) -> None:
+    """変更の検知が、項目の追加を changes.yaml と history.yaml に記録するまで待つ。"""
+    paths = [records / "changes.yaml", records / "history.yaml"]
+    wait_until(lambda: all(path.is_file() and item_id in path.read_text(encoding="utf-8") for path in paths))
 
 
 def test_normal(session_world: SessionWorld) -> None:
@@ -423,9 +449,7 @@ def test_error_when_host_not_local(session_world: SessionWorld) -> None:
     world.start({"MINDSTELLA_ALLOWED_HOSTS": "example.test"})
     world.pi.requests.clear()
     # 実行
-    status, body = world.api(
-        "POST", "/workspaces", {"folder": str(world.folder())}, host="example.test"
-    )
+    status, body = _post_at_once(world, "/workspaces", {"folder": str(world.folder())}, host="example.test")
     # 検証
     assert (status, body["stage"]) == (403, "host"), body
     assert not world.folder().exists()
@@ -433,16 +457,25 @@ def test_error_when_host_not_local(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
-    """今のバージョンの記録のスキーマの複製を書き直し、端末の設定の行をそのまま送信する PUT で project-index に配信元を再読み込みさせる（正常系）。"""
-    # 準備
+    """今のバージョンの記録のスキーマの複製を書き直し、端末の設定の行を送信する PUT で project-index に配信元を再読み込みさせる（正常系）。"""
+    # 準備（直コミットの重なりの扱い on_conflict を持つほかの配信元を登録しておく）
     world = session_world
+    other: dict[str, object] = {"id": "other", "config": ["/other/project-index.yaml"], "scope": {"read": ["/other/**"]}}
+    world.pi.rows["other"] = {
+        **other,
+        "outsideRead": True,
+        "directCommit": {"kinds": ["scripts"], "on_conflict": {"command": ["true"]}},
+        "status": "not_served",
+    }
+    world.pi.save()
     world.start()
     world.create_workspace()
     (world.folder() / ".mindstella" / "schemas" / "docs.schema.json").write_text(
         "{}\n", encoding="utf-8"
     )
     plugin_schema = PLUGIN_DIR / "skills" / "mindmap" / "schemas" / "docs.schema.json"
-    settings_rows = yaml.safe_load(world.pi.settings_path.read_text(encoding="utf-8"))["sources"]
+    settings_before = world.pi.settings_path.read_bytes()
+    mindstella_rows = [row for row in yaml.safe_load(settings_before)["sources"] if row["id"] != "other"]
     world.pi.requests.clear()
     # 実行
     status, body = world.api("POST", "/workspaces", {"folder": str(world.folder())})
@@ -453,10 +486,11 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
     ).read_bytes() == plugin_schema.read_bytes()
     puts = [request for request in world.pi.requests if request[0] == "PUT"]
     assert [(path, as_dict(request)["sources"]) for _method, path, request in puts] == [
-        ("/settings/sources", settings_rows)
+        ("/settings/sources", [{**other, "outside_read": True, "direct_commit": {"kinds": ["scripts"]}}, *mindstella_rows])
     ]
     assert "expectedVersion" in as_dict(puts[0][2])
     assert world.pi.changes() == []
+    assert world.pi.settings_path.read_bytes() == settings_before
 
 
 def _call(world: AgentFlowWorld, folder: Path, tool: str, **arguments: object) -> dict[str, object]:
@@ -674,6 +708,7 @@ def test_error_when_real_project_index_rejects(agent_flow_world: AgentFlowWorld,
         ],
     )
     records = folder / ".mindstella"
+    _wait_until_recorded(records, "A-1")
     before = {path.name: path.read_bytes() for path in records.glob("*.yaml")}
     # 実行
     client = world.pi_client()

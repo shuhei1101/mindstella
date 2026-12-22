@@ -1,0 +1,144 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-21.yaml
+    impact: run_only
+    detail: 採用した後の書き換えのまとまりの変更が壊しうる。資料の状態は案の切り替えでは変わらない（#931）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: changed
+    detail: 資料を指す検討事項の全てが決定済み・取り下げ・対象外になると、手番を返す際に資料が完成になる流れと、資料を修正した後に確認を再依頼する決まりを追加する（#931）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: 利用者が選んだ案を取り込むと確認を依頼した資料が完成になる流れと、修正する案では確認中のまま再依頼する流れを追加する（#931）
+    depends_on:
+      - docs/scenario/SC-489-30.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 採用しない値を持つ未決定の案にも不採用を表示せず、決定済みでのみ表示する（#926）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: 常駐サーバーのログが上限の容量に収まり、起動・停止・失敗の行が残ることを追加する（#934）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: run_only
+    detail: 配信元の再読み込みの変更が壊しうる。記録が既にあるフォルダを開く流れはワークスペースの移し替えが持つ（#687）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: 起動時の配信元の再読み込みとログの変更が壊しうる（#687・#934）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: 衝突した際のスクリプトの指定を持つ配信元があっても、配信元の再読み込みに成功し、指定が残ることを追加する（#687）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料の画面の重さの修正が壊しうる（#918）
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: run_only
+    detail: プレビューの重さの修正と、差分の表示の採用・不採用の変更が壊しうる（#918・#926）
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 検討事項の採用と記録のまとまりの変更が壊しうる（#931）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 画面で決めた検討事項が指す資料は、保存の際には変えず、次の判定で完成になる。保存の流れは変わらない（#931）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: run_only
+    detail: 直コミットの可否を確認する処理の変更が壊しうる（#918）
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 採用する案の切り替えと commit の説明・結果に、資料が完成になる動作を追加する（#931）。常駐サーバーの出力先とログの上限を合わせる（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:42:35.072583+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: 資料の確認と、利用者が選んだ案を採用する工程の説明を合わせる（#931）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:42:35.072583+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 資料の status の説明に、自動で完成になる条件を追加する（#931）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:42:35.072583+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 「不採用」が付く条件を、決定済みの検討事項に限る（#926）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:42:35.072583+00:00'
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: ログのファイルの説明を、上限の容量とローテーションに合わせ、起動の際の出力の server-start.log を追加する（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:42:35.072583+00:00'
+  - page: docs/external-api/API-531-1.yaml
+    new: false
+    change: PUT /settings/sources が on_conflict を拒否し、省くとファイルの値を保つことを追加する（#687）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:16:48.563905+00:00'
+  - page: docs/library/LIB-489-28.yaml
+    new: false
+    change: 要求ごとのログ（uvicorn.access）のレベルの指定を追加する（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:16:48.563905+00:00'
+  - page: docs/library/LIB-531-2.yaml
+    new: false
+    change: ユニットの出力先の指定を、決めたローテーションの方法に合わせる（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:16:48.563905+00:00'
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 常駐サーバーの条件に、systemd のバージョンの下限（248）を追加する（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:23:56.712498+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 動作環境の決定値に、systemd のバージョンの下限（248）を追加する（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:23:56.712498+00:00'
+scope_out:
+  - item: 詳細パネルで資料を開いている間、資料と外部のタブの片方へ移れない不具合（TH-61 のもう 1 件の報告）
+    reason: '束の親 #936 の要望に含まれず、PR #923 で対応中'
+    plan: '#917'
+  - item: project-index の 422 の違反の中身がエラーの文に出ない不具合
+    reason: 要望に含まれない
+    plan: '#545'
+  - item: 常駐サーバーの起動時に project-index が応答しない場合の配信の再試行
+    reason: '要望に含まれず、PR #937 で対応中'
+    plan: '#928'
+  - item: 同じ配信の設定を持つ claude-balancer の規約のページの表示
+    reason: 別のリポジトリの配信の設定で、#887 の要望はこのリポジトリの規約のページに限る
+    plan: none
+  - item: 常駐サーバーのログの行に、時刻と `extra` の属性（ワークスペースの ID・理由など）が出力されない不具合
+    reason: 'この作業の前からの動作で、既存のログの行の書式は #934 の要望（運用の行の維持・容量の上限）に含まれない'
+    plan: none
