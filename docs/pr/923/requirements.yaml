@@ -37,7 +37,7 @@ docs:
     status: todo
   - page: docs/library/LIB-923-1.yaml
     new: true
-    change: 画面のアイコンに採用する lucide-react の外部ライブラリの設計書を新設する（#893）
+    change: 画面のアイコンに採用する lucide-react の外部ライブラリの設計書を新設する。React の外で SVG を組み立てる `lucide` を採用した理由と、2 つのパッケージのバージョンを同時に上げる制約を含める（#893）
     status: todo
   - page: docs/library/index.yaml
     new: false
