@@ -2266,6 +2266,8 @@ files:
   - tool:mdmark
   - topic:ストーリー
   related:
+  - to: MOD-986-2
+    type: implements
   - to: frontend/src/shared/adapters/libraries.ts
     type: see_also
 - path: src/shared/components/tag-expr-editor.tsx
