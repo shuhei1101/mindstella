@@ -255,7 +255,7 @@ files:
     type: implements
 - path: src/shared/components/icon.tsx
   name: React のアイコンと状態のマーカー
-  description: 24px の枠に描いた線のアイコンと、状態の 10px のマーカー。アイコンや状態のマーカーの絵を追加・変更するときに読む。
+  description: 用途の名前ごとに lucide-react の絵を割り当てた線のアイコンと、状態の 10px のマーカー。アイコンや状態のマーカーの絵を追加・変更するときに読む。
   tags:
   - tool:react
   - tool:svg
@@ -4903,6 +4903,63 @@ files:
   related:
   - to: MOD-489-30
     type: tests
+- path: src/features/settings/display-settings/components/tab-order-list.tsx
+  name: 表示する種類と並び順の一覧
+  description: 表示する種類の切り替えと、つまみのドラッグ・キー操作によるタブの並べ替えを持つ一覧。並べ替えの操作や行の表示を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-46
+    type: implements
+- path: src/features/settings/display-settings/components/tab-order-list.module.css
+  name: 表示する種類と並び順の一覧のスタイル
+  description: 表示する種類と並び順の一覧の見た目を CSS Modules で持つ。行・つまみ・ドラッグ中の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
+    type: see_also
+- path: src/app/preview-shell-display-settings.stories.tsx
+  name: 表示の設定のパネルのストーリー
+  description: プレビューの外枠の上に表示の設定のパネルを開いたストーリー（タブの並び順の状態と、データの量の場面）。パネルの状態を追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/features/settings/display-settings/display-settings-panel.tsx
+    type: tests
+- path: src/shared/components/icon.stories.tsx
+  name: アイコンの一覧のストーリー
+  description: 全てのアイコンを 16px と 32px で並べたストーリー。アイコンの絵を追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:アイコン
+  - topic:ストーリー
+  related:
+  - to: frontend/src/shared/components/icon.tsx
+    type: see_also
+- path: src/shared/components/icon.stories.module.css
+  name: アイコンの一覧のストーリーのスタイル
+  description: アイコンの一覧のストーリーの見た目を CSS Modules で持つ。ストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/icon.stories.tsx
+    type: see_also
+- path: src/shared/core/tab-order.ts
+  name: タブの並び順の計算
+  description: タブの既定の並び・端末に残した並びの補完・並べ替えの計算。タブの並び順の決まりを変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-106
+    type: see_also
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
