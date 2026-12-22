@@ -1,0 +1,48 @@
+docs:
+  - page: docs/component/CMP-489-30.tsx.yaml
+    new: false
+    change: スクロールの意味の「送信」を修正する
+    status: todo
+  - page: docs/design-policy.mark.md
+    new: false
+    change: 詳細の見出しのタイトルの行の、スクロールの意味の「送信」を修正する
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 本文・差分のミニマップの説明の、スクロールの意味の「送信」を修正する
+    status: todo
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 見出し・コメントの箇所へのスクロールの意味の「送信」を修正する
+    status: todo
+  - page: docs/module/MOD-489-117.ts.yaml
+    new: false
+    change: スクロールの意味の「送信」を修正する
+    status: todo
+  - page: docs/module/MOD-557-1.ts.yaml
+    new: false
+    change: スクロールの意味の「送信」を修正する
+    status: todo
+  - page: docs/scenario/SC-489-46.yaml
+    new: false
+    change: 本文のスクロールの意味の「送信」を修正する。操作と期待結果は変えない
+    status: todo
+  - page: docs/scenario/SC-489-49.yaml
+    new: false
+    change: 表のスクロールの意味の「送信」を修正する。操作と期待結果は変えない
+    status: todo
+  - page: docs/scenario/SC-489-6.yaml
+    new: false
+    change: 表の横スクロールの意味の「送信」を修正する。操作と期待結果は変えない
+    status: todo
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 本文のスクロールの意味の「送信」を修正する
+    status: todo
+scope_out:
+  - item: plugins/mindstella/skills/mindmap/migrations/ のスクリプトに残る、意味が変わったコメント・docstring の修正
+    reason: 規約『移し替えの手順の追加』の existing-steps-01 が、既存の手順が呼ぶスクリプトの書き換えを禁止している。コメントのみの変更でも、単体テスト test_released_steps_unchanged が fail になる。受付判断はコメントと docstring の修正を対象にしているが、規約を優先して対応しない
+    plan: none
+  - item: docs/pr/ と docs/mock/ に残る同じ型の記述の修正
+    reason: 過去の作業 PR の記録と、確定済みのモックのため対応しない
+    plan: none
