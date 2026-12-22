@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 開発ドキュメントのタブ「規約」にグループ「ルール索引」を追加した画面で進めるか（#940）
+    decision: この画面で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/943#discussion_r5013632923
