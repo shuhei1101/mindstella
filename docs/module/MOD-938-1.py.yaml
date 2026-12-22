@@ -85,7 +85,7 @@ functions:
       2. `LOG_FILE_ENV` の値が無いか空なら、標準エラーへ書く設定（`logging.basicConfig`）をして戻る
       3. ファイルのフォルダを作り、今のファイルと古い世代を切り詰め（`trim_log`）、`ByteLimitedFileHandler`（`LOG_MAX_BYTES`・`LOG_BACKUP_COUNT`・UTF-8）を出力先にする
          - `OSError` を捕まえた場合、標準エラーへ書く設定をして、起動は続ける
-           - `[WARNING]` `mindstella.server.log_file_unavailable`（パス・理由）
+           - `[WARNING]` `mindstella.server.log_file_unavailable`（パス・理由。メッセージに `path=`・`reason=` で入れる）
       4. 捕捉されない例外の記録を始める（`install_exception_hooks`）
     unit_tests:
       - name: test_configure_logging_when_file
@@ -105,7 +105,7 @@ functions:
         summary: 開けなければ標準エラーへ書いて続ける
         condition: '`LOG_FILE_ENV` がフォルダを指す'
         mock: なし（`capsys`）
-        expected: 例外を送出せず、標準エラーに `mindstella.server.log_file_unavailable` とその後の行がある
+        expected: 例外を送出せず、標準エラーに、パスと理由を持つ `mindstella.server.log_file_unavailable` の行と、その後の行がある
       - name: test_configure_logging_when_oversized
         case: 正常
         summary: 上限を超えて残っていた今のファイルと古い世代を切り詰めてから書く
@@ -175,14 +175,14 @@ functions:
     process: |-
       1. 置き換える前の `sys.excepthook`・`threading.excepthook` を控える
       2. 例外が `SystemExit`・`KeyboardInterrupt` なら記録せず、それ以外は記録してから、控えたフックを呼ぶ関数に置き換える
-         - `[CRITICAL]` `mindstella.server.uncaught_exception`（スレッドの名前。スタックトレースつき）
+         - `[CRITICAL]` `mindstella.server.uncaught_exception`（スレッドの名前。メッセージに `thread=` で入れる。スタックトレースつき）
     unit_tests:
       - name: test_install_exception_hooks
         case: 正常
         summary: どちらのスレッドの例外もスタックトレースつきで 1 回記録し、元のフックを呼ぶ
         condition: '`parametrize`: `sys.excepthook` を `RuntimeError` で呼ぶ / 別のスレッドで `RuntimeError` を送出する'
         mock: 置き換える前のフック（呼ばれた回数を控える関数）
-        expected: '`mindstella.server.uncaught_exception` の記録が 1 件で `exc_info` を持ち、元のフックが 1 回呼ばれる'
+        expected: '`mindstella.server.uncaught_exception` の記録が 1 件で、スレッドの名前と `exc_info` を持ち、元のフックが 1 回呼ばれる'
       - name: test_install_exception_hooks_when_exit
         case: 正常
         summary: 終了の例外は記録しない

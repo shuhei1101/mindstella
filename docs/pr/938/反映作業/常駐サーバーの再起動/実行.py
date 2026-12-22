@@ -131,8 +131,8 @@ def main() -> int:
         print("常駐サーバーの再起動: changed")
         return 0
     # 適用（退避 → 起動し直し）
-    if not (running / "bin" / "mindstella").is_file():
-        return _fail("退避", f"動いているプラグインのフォルダ {running} に bin/mindstella が無く、切り戻しで起動できません")
+    if not (running / "skills" / "mindmap" / "scripts" / "ensure_server.py").is_file():
+        return _fail("退避", f"動いているプラグインのフォルダ {running} に ensure_server.py が無く、切り戻しで起動できません")
     BACKUP_FILE.parent.mkdir(parents=True, exist_ok=True)
     BACKUP_FILE.write_text(json.dumps({"plugin_root": str(running)}, ensure_ascii=False), encoding="utf-8")
     print(f"退避: changed（{BACKUP_FILE}）")

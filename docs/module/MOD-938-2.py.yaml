@@ -218,7 +218,7 @@ functions:
         summary: 判定できなければ変えずに理由を記録する
         condition: '`parametrize`: `docs.yaml` がスキーマに合わない / `decisions.yaml` が YAML として読めない / `open_decisions.json` が壊れている / `save_change` が 2 回とも `ConcurrentWriteError`'
         mock: '`save_change`（4 つ目だけ）'
-        expected: '`None` を返却し、`mindstella.docs.completion_skipped` の記録が 1 件。`docs.yaml` と `open_decisions.json` が呼ぶ前と同じ'
+        expected: '`None` を返却し、ワークスペースの ID と理由を持つ `mindstella.docs.completion_skipped` の記録が 1 件。`docs.yaml` と `open_decisions.json` が呼ぶ前と同じ'
   - name: add_open_decisions
     title: 決まっていない検討事項を加える
     kind: 関数
@@ -253,7 +253,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
     usecase: 記録の追加と更新
     scope: public
-    summary: 資料の自動の完成の判定か記録ができなかったことを、`[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）で記録する。『コマンドの処理』と『MindStella のセッションの操作』も使用する
+    summary: 資料の自動の完成の判定か記録ができなかったことを、`[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）で記録する。記録のファイルの書式は `extra` を出力しないため、値をメッセージに `workspace_id=`・`reason=` で入れ、理由は改行を除いて 1 行にする。『コマンドの処理』と『MindStella のセッションの操作』も使用する
     args:
       - name: root
         type: Path

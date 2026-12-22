@@ -94,14 +94,15 @@ def main() -> int:
     if not BACKUP_FILE.is_file():
         return _fail("退避したファイル", f"{BACKUP_FILE} がありません")
     previous = Path(str(json.loads(BACKUP_FILE.read_text(encoding="utf-8")).get("plugin_root")))
-    launcher = previous / "bin" / "mindstella"
+    # bin/mindstella server restart は、呼んだフォルダによらずインストール済みの最新のプラグインで起動するため、前のフォルダの ensure_server.py を直接呼ぶ
+    launcher = previous / "skills" / "mindmap" / "scripts" / "ensure_server.py"
     if not launcher.is_file():
         return _fail("退避したプラグイン", f"{launcher} がありません")
     print(f"退避したプラグイン: ok（{previous}）")
     if _plugin_root() == str(previous):
         print("常駐サーバーの切り戻し: skipped")
         return 0
-    command = [str(launcher), "server", "restart"]
+    command = ["python3", str(launcher), "--restart"]
     restarted = subprocess.run(command, capture_output=True, text=True, check=False, timeout=RESTART_TIMEOUT_SEC, env=_restart_env())
     print(restarted.stdout, end="")
     if restarted.returncode != 0:
