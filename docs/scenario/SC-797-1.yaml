@@ -287,6 +287,38 @@ scenarios:
       - どちらのペインにも CLAUDE.md の本文（R1 の表）が出る
       - 再読み込みした後のペインは「本文」のタブを選んでおり（選んだタブは初期に戻る）、コメントの入力に再読み込みの前に入力した下書きが戻る
     test: test_normal_when_rule_url_restored
+  - name: 正常シナリオ（適用していない入力の破棄を取りやめる）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: CLAUDE.md に決まり R1 の 1 行の表
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: ローカルルールのペインで「編集する」を押し、決まり R2 の行を追加する
+        P-->>U: 適用していない入力を持つ本文の入力
+        U->>P: ペインの閉じるボタンを押す
+        P-->>U: 入力を破棄するかの確認のモーダル
+        U->>P: モーダルの外側を押す
+        P-->>U: R2 の行を残したままの本文の入力
+      ```
+
+      <!-- /map -->
+    expected:
+      - モーダルの外側を押すとモーダルが閉じ、ペインが開いたままで、本文の入力に R2 の行が残る
+      - 「キャンセル」・Esc で閉じた場合も、モーダルの外側を押した場合と同じ結果になる
+      - 保存待ちの編集が 0 件のままで、CLAUDE.md の中身が操作の前と同じである
+    test: test_normal_when_discard_not_confirmed
 test_file: tests/e2e/単一ユースケース/test_local_rule_edit.py
 notes:
   E2E の範囲: MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで操作し、CLAUDE.md を読み込んで確認する。MindStella のセッションが CLAUDE.md を読み込むことは Claude Code の仕組みで、確認しない
