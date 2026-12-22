@@ -239,6 +239,7 @@ notes:
   再利用と新規作成の判定（#948）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `readSessionObject`・`isPlainObject`・`isSectionState`（内部の関数） | sessionStorage・JSON.parse・オブジェクトかの判定 | `readBodyScrollsRaw`・`parsePrefs`（localStorage の文字列を受ける） | `readBodyScrollsRaw` の処理を `readSessionObject` にまとめ、両方で使用する。`isSectionState` は別に新規作成する |
     | `bodySectionMemory`・`BODY_SECTIONS_KEY` | section・開閉・sessionStorage・memory | このファイルの `readBodyScroll`・`writeBodyScroll`・`BODY_SCROLL_KEY` | 別に新規作成する。値の意味と構造が違う。sessionStorage の JSON を読み込む処理は、キーを引数にした内部の関数にまとめて両方で使用する |
 visibility: internal
 enums:

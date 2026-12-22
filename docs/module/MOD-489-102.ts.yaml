@@ -473,6 +473,7 @@ notes:
   再利用と新規作成の判定（#948）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `SECTION_MARKER`（内部の定数） | section・マーカー・正規表現 | `EMBEDDED_HTML_OPEN_LINE`（`html` マーカーの行） | 別に新規作成する。対象のマーカーが異なる |
     | `markClosedSections` | section・マーカー・open・DOMParser・render | `embeddedHtmlRanges`（本文の行からマーカーの範囲を求める） | 別に新規作成する。行の解析では、取り込み先・コードブロックの中・見出しの直後の判定を mdmark と別に持つことになる。mdmark の `render` を使用し、同じ解釈にする |
 visibility: internal
 constants:

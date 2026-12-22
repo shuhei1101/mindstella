@@ -96,7 +96,7 @@ const wrapSection = (heading: HTMLElement): HTMLElement | null => {
   return body;
 };
 
-/** 見出しを開く・畳む。畳んだ中身は `hidden="until-found"` にし、ページ内の検索の対象に残す */
+/** 見出しと中身の開閉の属性を設定する。畳んだ中身は `hidden="until-found"` にし、ページ内の検索の対象に残す */
 const setFolded = ({ heading, folded }: { heading: HTMLElement; folded: boolean }): void => {
   const body = heading.nextElementSibling;
   if (body === null || !body.classList.contains(SECTION_BODY_CLASS)) return;
@@ -104,8 +104,6 @@ const setFolded = ({ heading, folded }: { heading: HTMLElement; folded: boolean 
   heading.querySelector(".md-fold")?.setAttribute("aria-expanded", String(!folded));
   if (folded) body.setAttribute("hidden", "until-found");
   else body.removeAttribute("hidden");
-  // 本文の高さが変わったので、表の見出しの固定の位置を修正する
-  heading.closest(".panel-body")?.dispatchEvent(new Event("scroll"));
 };
 
 /** 本文の見出しの文言（# のリンクと開閉のボタンを除く） */
@@ -131,6 +129,8 @@ const addFoldButton = ({ heading, stored, memory }: { heading: HTMLElement; stor
   /** 開閉を変えて記録に書き込む */
   const toggle = (folded: boolean): void => {
     setFolded({ heading, folded });
+    // 本文の高さが変わったので、表の見出しの固定の位置を修正する（描いた直後の開閉では、見出しの数だけレイアウトを計算し直すため送信しない）
+    heading.closest(".panel-body")?.dispatchEvent(new Event("scroll"));
     memory?.write({ heading: name, state: { open: !folded, marker } });
   };
   sectionToggles.set(heading, toggle);

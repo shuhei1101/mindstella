@@ -23,7 +23,7 @@ functions:
          - 枠が文書から除外された場合、確認を終える
       3. リンクの押下の受け手を登録する（`bindLinks`）
       4. 枠の文書の `readyState` が `loading` の場合は `DOMContentLoaded` の後、それ以外の場合はその場で、次を実行する
-         - `data-rendered` を付け、高さの調整・差分のマーカー・選んだ範囲の通知を始める
+         - `data-rendered` と差分のマーカーを付け、枠の高さを中身に 1 回合わせてから、`ResizeObserver` での高さの調整と選んだ範囲の通知を始める（`ResizeObserver` の通知は後から届くため、次の送信の時点で高さが合わない）
          - 枠の要素へ `FRAME_READY_EVENT` を送信する
       5. 枠の `load` を受けた場合、処理 3 と処理 4 の実行済みを文書ごとに分けて判定し、残る処理を実行する。どちらも文書 1 つにつき 1 回のみ実行する
          - 処理 3 を終えていない場合、処理 3 と処理 4 を実行する（大きさを持たないまま読み込みを終えた枠と、別の場所へ移して再度読み込んだ枠）
@@ -76,4 +76,5 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `watchDocument`・`SRCDOC_URL`（内部の関数・定数） | srcdoc・contentDocument・requestAnimationFrame・poll | なし（`load` の後に文書を取得する処理のみ） | 別に新規作成する |
     | `FRAME_READY_EVENT` | ready・rendered・Event・CustomEvent | `RENDERED_ATTR`（`data-rendered`。同じファイル） | 別に新規作成する。属性は状態、イベントは時点を伝え、属性の変化を待つと `MutationObserver` が要る |

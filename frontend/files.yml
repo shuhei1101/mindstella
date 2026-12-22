@@ -3667,6 +3667,7 @@ files:
   tags:
   - tool:mdmark
   - tool:vitest
+  - topic:単体テスト
 - path: src/testing/gated-get.ts
   name: release を呼ぶまで止める MSW の handl
   description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。

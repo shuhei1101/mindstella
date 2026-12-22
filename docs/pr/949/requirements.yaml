@@ -80,3 +80,6 @@ scope_out:
   - item: WebKit（Safari）で、HTML の本文のリンクが枠の中で移る不具合
     reason: 枠の load の後でも起きる別の不具合で、要望（登録の時期）に含まれない
     plan: '#952'
+  - item: コメントの一覧から HTML の本文のコメントを開いても、箇所までスクロールしない不具合
+    reason: 要望に含まれない。変更前からの不具合で、原因は applyHighlight のスクロール領域の取得方法にある（MOD-489-113 の highlightFrameQuote の記載に反する）
+    plan: '#959'

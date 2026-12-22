@@ -248,11 +248,14 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     // 高さを描いた中身に合わせる（中身が変わっても追う）。測る間だけ枠の高さを 0 にし（本文が `100%`・`vh` で枠の高さを基準にしても、枠が伸び続けない）、ルート要素の `scrollHeight` に枠の線の分を追加する。枠の中に縦のスクロールのバーを出さない
     const root = doc.documentElement;
     root.style.overflowY = "hidden";
-    new ResizeObserver(() => {
+    const fit = (): void => {
       frame.style.height = "0px";
       frame.style.height = `${root.scrollHeight + frame.offsetHeight - frame.clientHeight}px`;
-    }).observe(root);
+    };
     if (marks !== undefined) paintMarks({ doc, marks });
+    // `ResizeObserver` の通知は後から届くため、`FRAME_READY_EVENT` の前に 1 回合わせる
+    fit();
+    new ResizeObserver(fit).observe(root);
     if (selectable) watchSelection(doc);
     frame.dispatchEvent(new Event(FRAME_READY_EVENT));
   };
