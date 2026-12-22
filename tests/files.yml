@@ -692,6 +692,7 @@ files:
   - tool:pytest
   - tool:storybook
   - topic:ストーリー
+  - topic:ヘルパー
   - topic:結合テスト
 - path: integration/storybook_react/storybook_frame_helpers.py
   name: HTML の本文の枠を描く部品のストーリーの結合テストの補助
