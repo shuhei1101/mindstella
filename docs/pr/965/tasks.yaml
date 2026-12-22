@@ -1,0 +1,78 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: PoC 検証
+    status: todo
+    note: '#952。allow-scripts の無い枠で、親の画面からの受け手に依存せずにリンクの押下と選択を扱う方法が、WebKit と Chromium で成立するかを確認する'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: skipped
+    reason: 見た目の結果（32px の正方形のボタン・既存の選択中の強調）が依頼と画面設計で決定しており、作る人が決める余地が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 記録と設定のデータの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP のツールを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードが無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T14:09:29.071271+00:00'
+  - process: 部品設計
+    status: todo
+  - process: 画面設計
+    status: todo
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: docs/guide/プレビューを見る.mark.md・docs/library/LIB-489-13.yaml・mdmark-version.ini・files.yml
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

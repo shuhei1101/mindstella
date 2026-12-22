@@ -1,0 +1,6 @@
+前提確認: ok（/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964・v0.16.0）
+--- /dev/null
++++ mdmark-version.ini
+@@ -0,0 +1 @@
++v0.16.0
+読み込み先の固定: changed（1 ファイル）

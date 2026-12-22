@@ -1,0 +1,83 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: changed
+    detail: レビュー中の書き込みから HTML の本文のコメントを開くと、箇所が本文の表示範囲に入る（#959）。長いタイトルの書き込みでも、修正と削除のボタンが正しい大きさで表示される（#955）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: スレッドの向けた項目から HTML の本文のコメントを開くと、箇所が本文の表示範囲に入る（#959）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 「一覧で場所を表示する」の後にキーで前後の項目へ移動でき（#932）、WebKit でも HTML の本文のリンクが新規のタブで開き（#952）、全画面を閉じると開いた元のボタンへフォーカスが戻る（#953）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 録音の取り消しの確認を、外側のクリックでもキャンセルと同じ結果で閉じる（#947。ユーザーの確認で今の動作を残すと決めた場合は変更しない）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: changed
+    detail: 編集の破棄の確認を、外側のクリックでもキャンセルと同じ結果で閉じる（#947）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: changed
+    detail: 既定の保存の確認を閉じると、開いた元のボタンへフォーカスが戻る（#953）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 変更履歴を閉じると、開いた元のボタンへフォーカスが戻る（#953）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: HTML の本文で選んだ範囲を扱う方法が変わるため、選んだ箇所へコメントする流れを壊さないことを確認する（#952）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しも同じ画面で HTML の本文を表示するため、参照する流れとリンクの動作を壊さないことを確認する（#952・#959）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索を閉じた後にフォーカスを戻す処理を共通化するため、検索して項目を開く流れを壊さないことを確認する（#953）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: mdmark v0.16.0 への追従で、プレビューを開いて本文を表示する流れを壊さないことを確認する（#950）
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 「一覧で場所を表示する」の後に前後の項目へ移動できること（#932）と、録音の取り消しの確認の閉じ方（#947。規約に合わせる場合）を追加する
+    status: todo
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: mdmark v0.16.0 の配布物で確認した結果を検証の記録に追加し、決めた読み込み先の既定に固定方法を合わせる（#950）
+    status: todo
+  - page: mdmark-version.ini
+    new: true
+    change: 追従している mdmark のバージョン v0.16.0 を 1 行目に記載する（#950）
+    status: todo
+  - page: files.yml
+    new: false
+    change: mdmark-version.ini の行を追加する（#950）
+    status: todo
+scope_out:
+  - item: mdmark.config.yaml の作成と map.kinds の記載
+    reason: 要望の終了の条件に含まれず、AI Monitor v0.5.0 への追従で同じファイルを作る計画がある
+    plan: '#552'
+  - item: docs/mock/ の過去のモックが読み込む mdmark の更新
+    reason: 作成時の表示を残す記録で、integrity の値を持つタグに固定しているため変更しない
+    plan: none
+  - item: SVG の画像を持つ資料を「HTML でエクスポート」すると、画像の代わりに Markdown の記法が表示される不具合
+    reason: 要望に含まれない。HTML の本文の枠とは原因が別である
+    plan: '#962'
