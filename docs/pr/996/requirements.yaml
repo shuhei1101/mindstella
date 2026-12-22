@@ -242,7 +242,9 @@ docs:
   - page: docs/module/README.md
     new: false
     change: MOD-489-123 の行の「送り」を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T22:49:57.643235+00:00'
 scope_out:
   - item: plugins/mindstella/skills/mindmap/migrations/ のスクリプトに残る、意味が変わったコメント・docstring の修正
     reason: 規約『移し替えの手順の追加』の existing-steps-01 が、既存の手順が呼ぶスクリプトの書き換えを禁止している。コメントのみの変更でも、単体テスト test_released_steps_unchanged が fail になる。受付判断はコメントと docstring の修正を対象にしているが、規約を優先して対応しない
