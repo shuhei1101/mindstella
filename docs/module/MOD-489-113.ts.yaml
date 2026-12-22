@@ -6,10 +6,75 @@ functions:
     title: HTML の本文の枠
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: スクリプトを動かさない HTML の本文の枠の組み立て
-    args: []
-    returns:
-      type: unknown
-      description: 処理の結果
     container: frontend/src/shared/core/html-frame.ts
+    summary: スクリプトを動かさない HTML の本文の枠を組み立て、画像などの応答を待たずに枠の文書を処理する（インターフェース定義『プレビューを開く』の制約「HTML 本文の枠を処理する時期」）
+    args:
+      - name: props
+        type: HtmlBodyFrameProps
+        required: true
+        description: '`source`・`selectable`・`label`・`marks`・`on`（部品設計『HTMLの本文の枠』の引数とイベント）'
+    returns:
+      type: HTMLIFrameElement
+      description: 枠の要素。呼び出し側が文書に配置する
+    process: |-
+      1. `sandbox="allow-same-origin"` の `iframe` を作り、`ResizeObserver` で枠を監視してから `srcdoc` を指定する
+      2. 枠が文書に配置されて大きさを持った場合、`requestAnimationFrame` ごとに枠の文書を確認する
+         - `contentDocument` の `URL` が `about:srcdoc` で、まだ処理していない文書の場合、処理 3 へ進んで確認を終える（作成直後の空の文書は `about:blank` のため該当しない）
+         - 枠が文書から除外された場合、確認を終える
+      3. リンクの押下の受け手を登録する（`bindLinks`）
+      4. 枠の文書の `readyState` が `loading` の場合は `DOMContentLoaded` の後、それ以外の場合はその場で、次を実行する
+         - `data-rendered` と差分のマーカーを付け、枠の高さを中身に 1 回合わせてから、`ResizeObserver` での高さの調整と選んだ範囲の通知を始める（`ResizeObserver` の通知は後から届くため、次の送信の時点で高さが合わない）
+         - 枠の要素へ `FRAME_READY_EVENT` を送信する
+      5. 枠の `load` を受けた場合、処理 3 と処理 4 の実行済みを文書ごとに分けて判定し、残る処理を実行する。どちらも文書 1 つにつき 1 回のみ実行する
+         - 処理 3 を終えていない場合、処理 3 と処理 4 を実行する（大きさを持たないまま読み込みを終えた枠と、別の場所へ移して再度読み込んだ枠）
+         - 処理 4 のみを終えていない場合、処理 4 の内容をその場で実行する（`DOMContentLoaded` の受け手が呼ばれない WebKit で、`readyState` が `loading` の文書を取得した場合）
+    unit_tests:
+      - name: test_html_frame_element
+        case: 正常
+        summary: 枠の読み込みを終える前に、文書を 1 回のみ処理する
+        condition: 段落と `data:` の画像を持つ本文の枠を文書に配置し、枠の `FRAME_READY_EVENT` と `load` の順を記録する
+        mock: なし（実ブラウザー）
+        expected: '`FRAME_READY_EVENT`・`load` の順で 1 回ずつ。`FRAME_READY_EVENT` の時点で `data-rendered` を持ち、枠の高さが中身の高さに合う'
+      - name: test_html_frame_element_when_hidden
+        case: 正常
+        summary: 大きさを持たない枠は読み込みを終えた時に処理する
+        condition: '`display: none` の要素の中に枠を配置する'
+        mock: なし（実ブラウザー）
+        expected: '`load` の後に `data-rendered` を持ち、`FRAME_READY_EVENT` が 1 回'
+  - name: highlightFrameQuote
+    title: 枠の中のコメントの箇所の表示
+    kind: 関数
+    usecase: 項目の詳細を読む
+    container: frontend/src/shared/core/html-frame.ts
+    summary: コメントの一覧から開いた際に、枠の文書の中で箇所を含むブロックをマーカーの色で示し、見える位置までスクロールする。枠が `data-rendered` を持てばその場で、持たなければ `FRAME_READY_EVENT` を受けてから示す
+    args:
+      - name: target
+        type: '{ frame: HTMLIFrameElement; loc: Location; scroller: HTMLElement | null }'
+        required: true
+        description: 枠・箇所・本文のスクロール領域
+    returns:
+      type: void
+      description: なし
+    unit_tests:
+      - name: test_highlight_frame_quote_when_not_rendered
+        case: 正常
+        summary: 処理の前に呼ばれた場合は、処理を終えてから示す
+        condition: 枠を文書に配置した直後に、段落の文字を指す箇所で呼ぶ
+        mock: なし（実ブラウザー）
+        expected: '`FRAME_READY_EVENT` の後に、段落が `data-loc-hit` を持つ'
 visibility: internal
+constants:
+  - name: FRAME_READY_EVENT
+    title: 枠の処理を終えたイベント
+    container: frontend/src/shared/core/html-frame.ts
+    usecase: 項目の詳細を読む
+    summary: 枠の要素へ送信するイベントの名前。枠の文書の高さの調整と差分のマーカーを終えたことを、同じファイルの `highlightFrameQuote` へ伝える
+    value: '"mindmap-frame-ready"'
+notes:
+  単体テスト: 同じフォルダの `html-frame.browser.test.ts` に配置する（実ブラウザーの Chromium と WebKit。jsdom は枠の配置と描画の時期を再現しない）。画像の応答を止めた状態でのリンクの押下は、結合テスト（部品設計『HTMLの本文の枠』の状態 `LinksWhileLoading` と、インターフェース定義『プレビューを開く』の正常系（読み込みの途中で HTML 本文のリンクを押す））で、Playwright の `page.route` が画像の要求に応答しない状態にして確認する
+  登録の時期の実測: 応答しない画像を持つ本文で、枠の大きさの通知から Chromium で約 15ms、WebKit で約 24ms の `requestAnimationFrame` で `about:srcdoc` の文書を取得できた（画像を待つ `load` は Chromium で 6 秒後）。Chromium では、`load` の前に押したリンクが枠の中で移らず、1 回のみ処理された。WebKit では、`load` の後に登録した受け手も呼ばれず、リンクが枠の中で移る。この変更の前からの動作で、shuhei1101/mindstella#952 で扱う。WebKit では `DOMContentLoaded` の受け手も呼ばれないが、`requestAnimationFrame` で取得した文書は全て `interactive` か `complete` だった（レビューの実測）。`loading` の時点での取得は再現できないため、処理 5 のその分岐は単体テストを持たない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `watchDocument`・`SRCDOC_URL`（内部の関数・定数） | srcdoc・contentDocument・requestAnimationFrame・poll | なし（`load` の後に文書を取得する処理のみ） | 別に新規作成する |
+    | `FRAME_READY_EVENT` | ready・rendered・Event・CustomEvent | `RENDERED_ATTR`（`data-rendered`。同じファイル） | 別に新規作成する。属性は状態、イベントは時点を伝え、属性の変化を待つと `MutationObserver` が要る |

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import Page, ViewportSize
+from playwright.sync_api import Page, Route, ViewportSize
 
 from integration.browser_tab_helpers import WINDOW_OPEN_RECORDER_JS, new_tab_after, opened_tabs
 from integration.storybook_react.storybook_frame_helpers import (
@@ -289,6 +289,39 @@ def test_anchor_links(open_story: OpenStory) -> None:
     assert frame.evaluate("location.href") == "about:srcdoc"
 
 
+def test_links_while_loading(page: Page, storybook_react_url: str) -> None:
+    """画像の応答を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つのみ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまでスクロールする（正常系）。"""
+    # 準備（画像の要求には応答しない。Storybook の Service Worker を通した要求も受けるため、context に付ける）
+    held: list[Route] = []
+    serve_external_pages(page)
+    page.context.route("**/files/slow.png", lambda route: held.append(route))
+    # 画像が画面の読み込みの完了を待たせることがあるため、完了を待たずに枠が描き終わるのを待つ
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-htmlbodyframe--links-while-loading&viewMode=story", wait_until="commit")
+    wait_frame_rendered(page)
+    frame = frame_of(page)
+    tabs = opened_tabs(page)
+    # 検証
+    fit = frame_fit(page)
+    assert fit["height"] > LOADING_HEIGHT_PX
+    assert fit["bottom"] <= fit["height"]
+    assert fit["later_height"] == fit["height"]
+    # 実行（外部のページへのリンク）
+    tab = new_tab_after(page, lambda: frame.click("#link-https"))
+    # 検証
+    assert tab.url == "https://example.com/"
+    assert opened_tabs(page) == tabs + 1
+    assert frame.evaluate("location.href") == "about:srcdoc"
+    # 実行（#usage のリンク）
+    assert page.evaluate(ANCHOR_VISIBLE_SCRIPT, [STORY_SCROLLER, "usage"]) is False
+    frame.click("#link-usage")
+    # 検証
+    page.wait_for_function(ANCHOR_VISIBLE_SCRIPT, arg=[STORY_SCROLLER, "usage"])
+    assert opened_tabs(page) == tabs + 1
+    # 検証（ここまでの間、画像の応答は終わっていない）
+    assert len(held) == 1
+    assert frame.evaluate("document.querySelector('#slow-image').complete") is False
+
+
 # 部品設計の状態
 STATES = (
     "shared-htmlbodyframe--rendered",
@@ -301,6 +334,7 @@ STATES = (
     "shared-htmlbodyframe--links",
     "shared-htmlbodyframe--anchor-links",
     "shared-htmlbodyframe--narrow",
+    "shared-htmlbodyframe--links-while-loading",
 )
 
 

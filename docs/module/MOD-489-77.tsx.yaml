@@ -40,6 +40,12 @@ components:
         condition: '`includes` に `docPath` `docs/A-1.mark.md` と `load`（`files/prompt.txt` に本文を返却する）を指定し、本文に `../files/prompt.txt` の取り込みのマーカーを持つ'
         mock: mdmark の `mount`
         expected: '`load` が `files/prompt.txt` で呼ばれ、取得した後の `mount` の `includes` が `{"../files/prompt.txt": 本文}`。`includes` を指定しなければ `load` を呼ばず、`mount` は `includes` を持たない'
+      - name: test_markdown_body_when_state_key
+        case: 正常
+        summary: 状態のキーを指定した本文のみ、変えた開閉を再マウントの後に復元する
+        condition: '`parametrize`: `stateKey` が `A-1` / 指定なし。閉じる指定の見出しを開き、アンマウントして同じ引数で再マウントする'
+        mock: mdmark の `mount`
+        expected: '`mount` の `documentKey` が `A-1` / 無い。見出しのボタンの `aria-expanded` が `true` / `false`'
     container: frontend/src/shared/components/markdown-body.tsx
 notes:
   単体テスト: 同じフォルダの `markdown-body.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -47,4 +53,5 @@ notes:
   右側の目次: 引数 `sideToc`（既定 `false`）を `renderMarkdown` の `sideToc` へ引き渡し、真のときだけ mdmark の右側の目次（`features.side-toc`）をオンにして描く（部品設計『Markdownの本文』の引数 `sideToc`・状態 `SideToc`）
   録音中の再生: '`mediaBlocked` が真の間は、描いた本文と開いている再生のダイアログ（`MEDIA_MODAL_SELECTOR`）の `video`・`audio` から `controls` を除外し、要素ごとに録音中のマーカーと再生位置のスライダーのバーを配置し、要素・マーカー・再生のキーで `onBlockedPlay` を呼ぶ。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`、モジュール構成『body-links』）は今と同じく再生のダイアログを開き、後から追加されたダイアログの中の `video`・`audio` も同じバーにする。偽に戻ったらバーを除外して `controls` を戻す。当て方は `blockMedia`（モジュール構成『body-links』）で、詳細パネルの本文（モジュール構成『body-view』）と値の欄（モジュール構成『value-text』）も同じ関数を使用する。`play` を受けてから `pause()` で止める作りは使用しない（部品設計『Markdownの本文』の引数 `mediaBlocked`・`onBlockedPlay`・状態 `MediaBlocked`）'
   取り込み: '引数 `includes`（`{docPath, load}`）を指定されたときは、`includesQuery({markdown: source, docPath, load})`（モジュール構成『preview-queries』）を `useQuery` で取得し（書き換えの通知の `invalidatePreview` で取り直す）、結果を `renderMarkdown` の `includes` に指定する。取得の間・失敗したとき・取得の結果が空（取り込みのマーカーが無い）ときは `includes` を指定せずに描き、描き直さない。`useQuery` は `includes` を指定されたときだけ呼ぶため、取得する部品（内部の `IncludedMarkdownBody`）と描く部品（内部の `RenderedMarkdownBody`）に分け、引数の型を `MarkdownIncludes` として公開する（`QueryClientProvider` を持たない値の欄・ローカルルールの使用先を変えない）（部品設計『Markdownの本文』の引数 `includes`・状態 `Includes`・`IncludeUnavailable`）'
+  本文の状態の保持: 引数 `stateKey` を、`renderMarkdown` の `stateKey` と、`decorateMarkdown` の `memory`（`bodySectionMemory(stateKey)`。モジュール構成『prefs-store』）に指定する。省いた場合はどちらも指定しない。開閉の記録と復元は `decorateMarkdown` が持ち、同じ関数を使用する『body-view』と動作を統一する（部品設計『Markdownの本文』の引数 `stateKey`・状態 `StateRestored`）
 visibility: internal

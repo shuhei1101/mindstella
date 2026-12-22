@@ -12,7 +12,7 @@ from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_comment_helpers import read_workspace_yaml
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_fixture_types import WriteReviewPreview
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_described
 from preview_spa_helpers import assert_below_topbar, open_spa
 from preview_voice_helpers import (
@@ -250,12 +250,11 @@ def test_new_thread_when_pressed_again_while_adding(page: Page, spa_comments_pre
     _panel(page).get_by_role("textbox", name="新規スレッド").fill("全体を見直したい")
     held = hold_requests(page, "**/api/comments", "POST")
     button = _panel(page).get_by_role("button", name="レビューに追加")
-    box = button.bounding_box()
-    assert box is not None
+    width = settled_width(button)
     # 実行（再描画の前に 2 回押す）
     press_twice(button)
     # 検証
-    assert_waiting(page, button, held, box["width"])
+    assert_waiting(page, button, held, width)
     message = _panel(page).get_by_role("status").filter(has_text="レビューに追加しています")
     expect(message).to_be_visible()
     expect(message.locator(".mantine-Loader-root")).to_have_count(0)

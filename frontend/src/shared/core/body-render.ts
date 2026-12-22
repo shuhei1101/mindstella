@@ -5,6 +5,7 @@ import { childMarks, COLORED_DIAGRAM_TYPES, diffDiagram, diffDiagramFromSource, 
 import { h, markupIcon } from "@/shared/core/dom-parts";
 import { htmlBodyDiff } from "@/shared/core/html-body-diff";
 import { htmlFrameElement } from "@/shared/core/html-frame";
+import { SECTION_OPEN_ATTR } from "@/shared/core/markdown-decorate";
 
 const jsdiffOf = (): JsDiff => getLibrary("jsdiff") as JsDiff;
 const linePartsOf = (before: string, after: string): LinePart[] | null => diffLineParts(before, after, jsdiffOf());
@@ -302,6 +303,8 @@ export const lowerHeadings = ({ root, shift }: { root: HTMLElement; shift: numbe
         "data-md-level": level,
         // 元の Markdown の行のマーカーを引き継ぐ
         [LINE_ATTR]: heading.getAttribute(LINE_ATTR),
+        // 閉じる指定を引き継ぐ
+        [SECTION_OPEN_ATTR]: heading.getAttribute(SECTION_OPEN_ATTR),
         // h6 を超える段階は、読み上げの段階で伝える
         "aria-level": level + shift > LOWEST_HEADING_LEVEL ? level + shift : null,
       },

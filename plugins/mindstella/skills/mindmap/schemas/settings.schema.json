@@ -121,13 +121,25 @@
     },
     "mdmark": {
       "type": "object",
-      "description": "画面・Storybook・配る書き出しが読み込む mdmark。`version`・`map` は `update_settings` と移し替えの手順が書く。設定の再読み込みの後に開いた画面から効く",
+      "description": "画面・Storybook・配る書き出しが読み込む mdmark。`version`・`map` は `update_settings` と移し替えの手順、`media` は `update_settings` が書く。設定の再読み込みの後に開いた画面から効く",
       "additionalProperties": false,
       "properties": {
         "version": {
           "type": "string",
           "description": "読み込む mdmark のバージョン。`latest`（jsDelivr の `gh/shuhei1101/mdmark@develop`）か `v{数字}.{数字}.{数字}` のタグ。無ければ `latest`",
           "pattern": "^(latest|v[0-9]+\\.[0-9]+\\.[0-9]+)$"
+        },
+        "media": {
+          "type": "object",
+          "description": "本文の動画と画像の設定。画面と資料のエクスポートが `mount` の `config.media` に指定する",
+          "additionalProperties": false,
+          "properties": {
+            "max-height": {
+              "type": "string",
+              "description": "動画と画像の高さの上限。画面の高さに対する `1%`〜`100%` の整数の %。無ければ `40%`。書式は mdmark の設定のスキーマの `media.max-height` と同じ",
+              "pattern": "^(?:100|[1-9][0-9]?)%$"
+            }
+          }
         },
         "map": {
           "title": "map の設定",

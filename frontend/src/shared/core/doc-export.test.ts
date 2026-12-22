@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
+import { setMdmarkSettings } from "@/shared/adapters/libraries";
 import { buildDocExport, buildDocHtml, embeddedFileRefs, fetchWorkspaceFile, stripEmbeddedHtml } from "@/shared/core/doc-export";
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
 import { buildStoredZip, type ZipEntry } from "@/shared/core/zip-store";
@@ -81,6 +82,24 @@ describe("buildDocHtml", () => {
     created.mockRestore();
     revoked.mockRestore();
     document.body.replaceChildren();
+  });
+
+  // 高さの上限を書き出す（正常系）
+  test.each([
+    { name: "specified", settings: { media: { "max-height": "30%" } }, expected: "30%" },
+    { name: "default", settings: {}, expected: "40%" },
+  ])("build_doc_html_when_media_max_height ($name)", ({ settings, expected }) => {
+    // 準備
+    setMdmarkSettings(settings, undefined);
+    onTestFinished(() => setMdmarkSettings(undefined, undefined));
+    // 実行
+    const html = buildDocHtml({ item: exportArgs.item, source: "本文", index: emptyIndex(), assets: { css: "", js: "" } });
+    // 検証
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const data = JSON.parse(parsed.getElementById("doc-data")?.textContent ?? "null") as { media: unknown };
+    const boot = [...parsed.querySelectorAll("script:not([type])")].map((script) => script.textContent).join("\n");
+    expect(data.media).toEqual({ "max-height": expected });
+    expect(boot).toContain("media: data.media");
   });
 
   // 書き出した HTML は外部のリンクを新規タブで開く（正常系）

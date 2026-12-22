@@ -39,3 +39,5 @@ functions:
       description: 行の要素
     container: frontend/src/shared/core/body-render.ts
 visibility: internal
+notes:
+  見出しの階層を下げる: '`lowerHeadings` は、見出しの要素を作り直す際に、元の行のマーカーと同じく『markdown-decorate』の `SECTION_OPEN_ATTR` を引き継ぐ（#925）。引き継がないと、詳細パネルの本文で閉じる指定が失われる。確認は『body-view』の単体テスト `test_body_view_when_section_closed`'

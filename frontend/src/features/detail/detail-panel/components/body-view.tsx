@@ -19,6 +19,7 @@ import { bodyFormatOf, bodyTextOf, docFormatOf, markedBodyOf, type Item, type Re
 import { attachTermTips, scrollToHeading } from "@/shared/core/term-tips";
 import { includesQuery } from "@/shared/hooks/preview-queries";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
+import { bodySectionMemory } from "@/shared/stores/prefs-store";
 import { blockVoicePlayback, useVoiceMediaBlocked } from "@/shared/stores/voice-store";
 
 import classes from "./body-view.module.css";
@@ -34,6 +35,8 @@ type BodyViewProps = {
   index: RecordIndex;
   source: string;
   versions: VersionPair | null;
+  /** 差分の時点を選んでいるか（変更の無い資料では `versions` が null になるため別に受ける）。真の間は本文の状態を保存も復元もしない */
+  diffShown: boolean;
   /** Markdown の本文の差分の見せ方 */
   view: BodyDiffView;
   /** 見せ方を選んだ回数。押している方を押し直したときも変わり、描き直す */
@@ -47,7 +50,7 @@ type BodyViewProps = {
   onDiagram: (figure: { svg: SVGElement; source: string | null; beforeSource: string | null; notes: string | null; framed: boolean }) => void;
 };
 
-export const BodyView = ({ label, item, id, index, source, versions, view, viewNonce, display, heading, onOpen, onHeading, onChangeSet, onView, onDiagram }: BodyViewProps) => {
+export const BodyView = ({ label, item, id, index, source, versions, diffShown, view, viewNonce, display, heading, onOpen, onHeading, onChangeSet, onView, onDiagram }: BodyViewProps) => {
   const mdmark = useLibrary("mdmark").status;
   const jsdiffStatus = useLibrary("jsdiff").status;
   const mermaidStatus = useLibrary("mermaid").status;
@@ -96,7 +99,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     const options = base === null || tooLarge ? {} : view === "source" ? { diffSource: { docId: item.id, before: base, after: source } } : { base };
     // 資料の本文の見出しは mdmark の右側の目次で並べる
     // 本文の区画（文書に入った入れ物）に配置してから描き、mdmark の右側の目次が区画のスクロールに合わせて位置を決めるようにする
-    const root = renderMarkdown(source, { ...options, sideToc: true, host, ...(included === undefined ? {} : { includes: included }) });
+    const root = renderMarkdown(source, { ...options, sideToc: true, host, ...(included === undefined ? {} : { includes: included }), ...(diffShown ? {} : { stateKey: id }) });
     lowerHeadings({ root, shift: headingShift({ roots: [root] }) });
     if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") replaceChangedRanges({ root, before: base, after: source });
     if (source !== current) withoutLineMarks(root);
@@ -114,8 +117,8 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
       drawHtmlBlocks(target);
     };
     link(root, source);
-    // 「原文の差分」だけは畳めない。描いた結果の差分は畳め、セクションは開いた状態で描く
-    decorateMarkdown({ root, display, fold: !(base !== null && !tooLarge && view === "source") });
+    // 「原文の差分」だけは畳めない。描いた結果の差分は畳め、変更を含むセクションは開いた状態で描く
+    decorateMarkdown({ root, display, fold: !(base !== null && !tooLarge && view === "source"), ...(diffShown ? {} : { memory: bodySectionMemory(id) }) });
     attachTermTips({ root, index, onOpen, threads });
     const drawn = renderDiagrams(root);
     if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") void drawn.then(() => { decorateDiagrams({ root, before: base }); });
@@ -152,7 +155,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     };
     // heading の変更では描き直さない（見出しのリンクが送信する）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread, included]);
+  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, diffShown, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread, included]);
   // 録音中は本文の動画・音声を再生させない（`DomHost` が描き直したら当て直す）
   const mediaBlocked = useVoiceMediaBlocked();
   const section = useRef<HTMLElement>(null);

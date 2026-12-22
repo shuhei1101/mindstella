@@ -1,0 +1,102 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: mdmark の media.max-height と documentKey は mdmark の develop に実装済みで、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-46・SC-489-18・SC-489-36・SC-587-1・SC-489-39
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:57.008732+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 見た目の結果（ボタンが収まる幅・高さの上限 40%・閉じたセクション）が依頼で決まっており、作る人が決める余地が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: データ設計
+    status: done
+    note: ER-489-1
+    updated_by: planner
+    updated_at: '2026-12-22T07:46:33.456595+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70・IF-489-55・IF-489-51
+    updated_by: planner
+    updated_at: '2026-12-22T08:04:23.685833+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを追加しないため対象外（update_settings の引数の変更はインターフェース定義で扱う）
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T06:53:52.027186+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-6・CMP-489-4
+    updated_by: planner
+    updated_at: '2026-12-22T09:04:11.670100+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-32・SCR-489-28
+    updated_by: planner
+    updated_at: '2026-12-22T09:04:11.670100+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-489-102・MOD-489-117・MOD-489-113・MOD-489-103・MOD-489-58・MOD-489-140・MOD-489-21・MOD-489-32・MOD-489-77・MOD-489-107・MOD-489-51・MOD-489-166・MOD-848-1
+    updated_by: planner
+    updated_at: '2026-12-22T09:35:10.894088+00:00'
+  - process: ドキュメント修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:00:01.301327+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:18:04.836856+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T10:52:31.540960+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:11:11.326013+00:00'

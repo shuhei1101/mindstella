@@ -312,6 +312,50 @@ scenarios:
       - 上書きした後は、前の `ETag` を添えた `If-Range` の範囲の要求と `If-None-Match` の要求のどちらにも、200 と上書きした後の全体を、前と違う `ETag` で返却する
       - 'バージョンのクエリ（`?v=`）が今の `ETag` と合う要求の応答が、`max-age` と `immutable` を持つ `Cache-Control` を持ち、バージョンが合わない要求とバージョンの無い要求の応答が `Cache-Control: no-cache` を持つ'
     test: test_normal_when_conditional_request
+  - name: 正常シナリオ（動画と画像を高さの上限に収める）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` が動画と画像の高さの上限を持たないワークスペース
+      - name: ファイル
+        description: 縦長の mp4 の動画と縦長の png の画像
+        notes: '`files/tall.mp4`・`files/tall.png` に配置する。どちらも元の高さを画面の高さより大きくする'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1 と資料 A-2
+        notes: 'どちらの本文も `![動画](../files/tall.mp4)`・`![画像](../files/tall.png)` を持つ。A-2 の本文の先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を記載する'
+      - name: 配信
+        description: 記録を配っているサーバー。表示の高さは 1000px
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as MindStella のセッション
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 資料のカードで A-1 を押す
+        P-->>U: 動画と画像を画面の高さの 40% に収めた本文
+        U->>P: A-2 を開く
+        P-->>U: 動画と画像を画面の高さの 20% に収めた本文
+        U->>CC: 高さの上限を 60% にするように依頼する
+        CC->>CC: 設定を更新する
+        U->>P: ページを再読み込みし、A-1 を開く
+        P-->>U: 動画と画像を画面の高さの 60% に収めた本文
+        U->>P: 「全画面表示」を押す
+        P-->>U: 動画と画像を画面の高さの 60% に収めた A-1 の全画面
+        U->>P: モーダルの外側を押し、A-2 を開く
+        P-->>U: 動画と画像を画面の高さの 20% に収めた本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 設定が無い場合、A-1 の動画と画像の高さがどちらも 400px 以下で、縦横の比が元のファイルと同じである
+      - A-2 の動画と画像の高さは、設定によらず 200px 以下である
+      - 設定を `60%` にした後、A-1 の動画と画像の高さが 400px より大きく 600px 以下である。A-2 は 200px 以下のままである
+      - 設定を `60%` にした後の詳細の全画面でも、A-1 の動画と画像の高さが 400px より大きく 600px 以下である
+    test: test_normal_when_media_height_limited
 notes:
   パスの書き方: 資料（ワークスペースの直下の `docs/`）からの相対パス `../files/{名前}` で記載し、mdmark の書き出し・点検と画面で同じパスが通るようにする。ファイルのフォルダの下にフォルダを作ってよい
   E2E の範囲: React の画面で確認する

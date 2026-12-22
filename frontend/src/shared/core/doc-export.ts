@@ -1,5 +1,5 @@
 // 資料のエクスポート。mdmark の CSS と JavaScript・用語の索引・本文を 1 枚の HTML にまとめる組み立てと、埋め込んだ HTML を除いた Markdown の組み立てと、ブラウザへのダウンロード
-import { mdmarkUrls } from "@/shared/adapters/libraries";
+import { mdmarkMediaConfig, mdmarkUrls } from "@/shared/adapters/libraries";
 import { MDMARK_PARAM_COPY_LABEL, embeddedHtmlRanges } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
 import type { Item, RecordIndex } from "@/shared/core/records";
@@ -76,7 +76,7 @@ const DOC_BOOT_SCRIPT = [
   "    URL.revokeObjectURL(url);",
   "  }",
   '  const root = document.getElementById("doc");',
-  "  library.mount({ el: root, markdown: data.source, includes: data.includes, config: { features: data.features, labels: { paramCopy: data.copyLabel } }, index: data.index });",
+  "  library.mount({ el: root, markdown: data.source, includes: data.includes, config: { features: data.features, labels: { paramCopy: data.copyLabel }, media: data.media }, index: data.index });",
   // 別のオリジンの http(s) のリンクを新規タブで開く（file: で開くと origin が null になり、http(s) のリンクは全て別のオリジン）
   '  for (const anchor of root.querySelectorAll("a[href]")) {',
   '    const href = anchor.getAttribute("href");',
@@ -137,6 +137,7 @@ export const buildDocHtml = ({
     index: { docs: documents, terms },
     features: MDMARK_EXPORT_FEATURES,
     copyLabel: MDMARK_PARAM_COPY_LABEL,
+    media: mdmarkMediaConfig(),
   }).replace(/</g, "\\u003c");
   const title = escapeHtml(item.title);
   return [

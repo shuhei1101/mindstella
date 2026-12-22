@@ -150,4 +150,28 @@ describe("MarkdownBody", () => {
     expect(renderMarkdown.mock.calls.every(([, options]) => !("includes" in (options as object)))).toBe(true);
     expect(calls).toEqual(["files/prompt.txt"]);
   });
+
+  // 状態のキーを指定した本文のみ、変えた開閉を再マウントの後に復元する（正常系）
+  test.each([
+    { name: "specified", stateKey: { stateKey: "A-1" }, options: { stateKey: "A-1" }, expected: "true" },
+    { name: "omitted", stateKey: {}, options: {}, expected: "false" },
+  ])("markdown_body_when_state_key ($name)", async ({ stateKey, options, expected }) => {
+    // 準備
+    sessionStorage.clear();
+    useLibrary.mockReturnValue({ status: "ready", library: {} });
+    renderMarkdown.mockImplementation(() => {
+      const root = document.createElement("div");
+      root.innerHTML = '<h2 data-section-open="false">記録</h2><p>記録の段落</p>';
+      return root;
+    });
+    const user = userEvent.setup();
+    const first = render(<MarkdownBody source="## 記録" {...stateKey} />);
+    await user.click(await screen.findByRole("button", { name: "記録を開閉" }));
+    first.unmount();
+    // 実行
+    render(<MarkdownBody source="## 記録" {...stateKey} />);
+    // 検証
+    expect(await screen.findByRole("button", { name: "記録を開閉" })).toHaveAttribute("aria-expanded", expected);
+    expect(renderMarkdown).toHaveBeenLastCalledWith("## 記録", { table: true, sideToc: false, ...options });
+  });
 });

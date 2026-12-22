@@ -62,6 +62,21 @@ def test_validate_settings_input_when_mdmark_map() -> None:
     settings_update.validate_settings_input(settings)
 
 
+@pytest.mark.parametrize(
+    "media",
+    [
+        pytest.param({"max-height": "60%"}, id="max_height"),
+        pytest.param({}, id="empty"),
+    ],
+)
+def test_validate_settings_input_when_mdmark_media(media: dict[str, object]) -> None:
+    """動画と画像の高さの上限を引き渡せる（正常系）。"""
+    # 準備
+    settings: dict[str, object] = {"mdmark": {"media": media}}
+    # 実行・検証
+    settings_update.validate_settings_input(settings)
+
+
 def test_merge_settings() -> None:
     """引き渡したキーだけを置き換え、null で削除し、並びを保つ（正常系）。"""
     # 準備
@@ -99,6 +114,25 @@ def test_merge_settings_when_mdmark_map() -> None:
     merged, changed = settings_update.merge_settings(store.as_settings(current), {"mdmark": {"map": new_map}})
     # 検証
     assert merged.get("mdmark") == {"version": "v0.13.0", "map": new_map}
+    assert changed == ["mdmark"]
+
+
+@pytest.mark.parametrize(
+    "media",
+    [
+        pytest.param({"max-height": "30%"}, id="max_height"),
+        pytest.param({}, id="empty"),
+    ],
+)
+def test_merge_settings_when_mdmark_media(media: dict[str, object]) -> None:
+    """mdmark.media を丸ごと置き換え、version と map を残す（正常系）。"""
+    # 準備
+    kept: dict[str, object] = {"version": "v0.16.0", "map": {"kinds": {"llm": {}}}}
+    current: dict[str, object] = {"summary": "題名", "mdmark": {**kept, "media": {"max-height": "60%"}}}
+    # 実行
+    merged, changed = settings_update.merge_settings(store.as_settings(current), {"mdmark": {"media": media}})
+    # 検証
+    assert merged.get("mdmark") == {**kept, "media": media}
     assert changed == ["mdmark"]
 
 
@@ -163,6 +197,32 @@ def test_save_settings_when_mdmark_tag_unsupported(
         line.startswith("config.yaml: mdmark.version: ") and "v0.15.0 より後のタグか latest" in line
         for line in raised.value.lines
     )
+    assert snapshot_tree(root) == before
+
+
+@pytest.mark.parametrize(
+    "media",
+    [
+        pytest.param({"max-height": "0%"}, id="zero"),
+        pytest.param({"max-height": "101%"}, id="over"),
+        pytest.param({"max-height": "400px"}, id="px"),
+        pytest.param({"max-height": 40}, id="number"),
+        pytest.param({"width": "50%"}, id="unknown_key"),
+    ],
+)
+def test_save_settings_when_mdmark_media_invalid(
+    make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, media: dict[str, object]
+) -> None:
+    """高さの上限がスキーマに合わない設定は記載しない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = store.load_workspace(root)
+    before = snapshot_tree(root)
+    settings: dict[str, object] = {**workspace.settings, "mdmark": {"media": media}}
+    # 実行・検証
+    with pytest.raises(SchemaMismatchError) as raised:
+        settings_update.save_settings(workspace, store.as_settings(settings))
+    assert any(line.startswith("config.yaml: mdmark.media") for line in raised.value.lines)
     assert snapshot_tree(root) == before
 
 
