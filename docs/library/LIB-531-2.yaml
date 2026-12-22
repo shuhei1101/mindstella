@@ -27,6 +27,9 @@ catalogs:
       - name: systemctl --user is-active mindstella.service
         kind: コマンド
         purpose: 起動を待つ間に、常駐サーバーのプロセスが終わった（`failed`・`activating`）かを見分ける
+      - name: systemctl --user reset-failed mindstella.service
+        kind: コマンド
+        purpose: ユニットの起動の回数の制限（`StartLimitBurst`）のカウンターを 0 に戻す
   - name: ファイル
     version: '255'
     entries:
@@ -56,4 +59,6 @@ limitations:
     content: macOS と systemd を有効にしていない WSL では使えない。『常駐サーバーの起動の確認』は起動せず、systemd --user が要ることを示す（動作環境の外）
   - item: X- で始まるセクション
     content: '`X-` で始まるセクションとキーは、systemd が無視し、アプリの値の記録に使用できる（`systemd.unit(5)`）。systemd 255 の `systemd-analyze --user verify` で、`[X-MindStella]` を持つユニットに警告が出ないことを確かめた（2026-12-22）'
+  - item: 起動の回数の制限
+    content: '`StartLimitIntervalSec` の間の起動は、自動の再起動だけでなく `start`・`restart` による手動の起動も数え、`StartLimitBurst` を超えると起動を拒む（`systemd.unit(5)`）。`reset-failed` は、このカウンターを 0 に戻す（`systemctl(1)`）'
 visibility: internal

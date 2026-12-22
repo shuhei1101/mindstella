@@ -43,5 +43,6 @@
 | [systemd](./LIB-531-2.yaml) | 常駐サーバーを systemd --user のユニットとして起動・停止する |
 | [Jinja2](./LIB-565-1.yaml) | SessionStart の注入文のプロンプトファイルを常駐サーバーで描く |
 | [vite-plugin-singlefile](./LIB-644-1.yaml) | 書き出し用のビルドで、React の画面を JS・CSS を中に持つ 1 枚の HTML にする（開発用） |
+| [sse-starlette](./LIB-978-1.yaml) | 常駐サーバーを止めるときに、処理中の MCP の応答を送信し終えるまでストリームを閉じないようにする |
 
 <!-- /table -->

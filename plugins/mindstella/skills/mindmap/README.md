@@ -38,7 +38,7 @@ claude plugin install mindstella@mindstella
 ```
 
 起動中の Claude Code では `/reload-plugins` を実行する。
-常駐サーバーの依存（PyYAML・jsonschema・mcp・Jinja2）は、常駐サーバーを起動する前に確かめ、足りなければそろえるコマンドを示して止まる。
+常駐サーバーの依存（PyYAML・jsonschema・mcp・sse-starlette・Jinja2）は、常駐サーバーを起動する前に確かめ、足りなければそろえるコマンドを示して止まる。
 
 ## 使い方
 

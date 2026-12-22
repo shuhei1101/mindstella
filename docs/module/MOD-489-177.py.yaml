@@ -142,11 +142,6 @@ classes:
             required: true
             passing: keyword
             description: 常駐サーバーの状態を作る関数
-          - name: request_stop
-            type: Callable[[], None]
-            required: true
-            passing: keyword
-            description: HTTP のサーバーに終わり始めるよう頼む関数
           - name: context
             type: ToolContext
             required: true
@@ -192,7 +187,7 @@ constants:
     title: 終わるときに待つ上限
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 常駐サーバーの起動と停止
-    summary: 終わり始めてから、返している途中のレスポンスとつながったままの MCP の通り道を待つ秒数（uvicorn の `timeout_graceful_shutdown`）。『常駐サーバーの停止』の結果を返し終え、5 秒以内に終わる長さ
+    summary: 終わり始めてから、返している途中のレスポンスとつながったままの MCP の通り道を待つ秒数（uvicorn の `timeout_graceful_shutdown`）。処理中のツールの結果を返し終え、5 秒以内に終わる長さ。MCP の応答のストリームにも有効にするため、`_make_http_server` が sse-starlette の動作を無効にする
     value: '2'
   - name: UNEXPECTED_ERROR
     title: 予期しないエラーの文言
@@ -232,7 +227,7 @@ functions:
       - name: make_server
         type: Callable[[Starlette], HttpRunner]
         required: false
-        default: 'lambda app: uvicorn.Server(uvicorn.Config(app, log_config=None, timeout_graceful_shutdown=SHUTDOWN_GRACE_SEC))'
+        default: '_make_http_server'
         passing: injected
         description: HTTP の待ち受けを動かすサーバーを作る関数
       - name: environ
@@ -258,7 +253,7 @@ functions:
          - `InvalidTranscriberError` を捕まえた場合、取ったソケットを閉じて 1 を返す
            - `[ERROR]` 文字起こしの環境変数の値が誤り（環境変数の名前と値。設定『サーバー』の許す値の案内）
       4. 起動した日時（UTC）・プラグインのフォルダ（`PLUGIN_VERSION_FILE.parent`）・プラグインのバージョン（`str(read_plugin_version())`）を控え、それらと台帳から状態を作る関数（`build_status`）を作る
-      5. サーバーを組み立て（`build`。`status` に 4 の関数、`request_stop` に HTTP のサーバーの `should_exit` を真にする関数を渡す）、`streamable_http_app(streamable_http_path=MCP_PATH, host=LISTEN_HOST)` のアプリを `make_server` に渡す
+      5. サーバーを組み立て（`build`。`status` に 4 の関数を渡す）、`streamable_http_app(streamable_http_path=MCP_PATH, host=LISTEN_HOST)` のアプリに、HTTP のサーバーの `should_exit` を真にする関数（以下 `request_stop`）を `begin_stop` に指定したミドルウェアを加え（`add_middleware(StopAfterResponse, begin_stop=request_stop)`。『stop_after_response.py』）、`make_server` に渡す
       6. 待ち受けの前の照合をし（`startup.reconcile_before_listen(context)`）、落ちたことの見回り（`sessions.start_crash_watch`）と利用枠の見回り（`usage_watch.start_usage_watch`）とエージェントフローの配信元の確認のスレッド（`startup.start_agent_flows_check(context, stop_watch)`）と ID の一覧のワークスペースを配り始めるスレッド（`startup.start_serve_registered(context, stop_watch)`）と外の入口の登録の見回り（`previews.start_registration_watch(stop_watch)`。確認用のフックが無いときと隔てた起動では始まらない）と、起動元を決めた場合は起動元の監視（`startup.start_parent_watch(起動元, stop_watch, request_stop)`。起動元が止まると『常駐サーバーの停止』と同じ終わり方になる）と外部の資料の見回り（`context.external_watch.start(stop_watch)`。終えるときに `stop_watch.set()` を呼ぶ）を始めてから、2 のソケットで動かす（`run(sockets=[ソケット])`）。SIGTERM・SIGINT のハンドラーは uvicorn が置き、受けると `should_exit` を真にする。uvicorn は終わり終えてから受けたシグナルを元のハンドラーへ再送信するので、動かす前に SIGTERM のハンドラーを `SystemExit(0)` を投げる関数にし、7 の後で元に戻す
          - `[INFO]` 常駐サーバーが待ち受けを始めた（ポート、バージョン、PID）
       7. `run` が戻ったら（例外で戻ったときも）、全てのワークスペースを配るのをやめる（`PreviewRegistry.stop_all`。終了時のフックもここで呼ぶ）
@@ -291,10 +286,10 @@ functions:
         expected: 控えた `previews` の外から見る設定の `allowed_hosts` が `{"preview.example.test"}`
       - name: test_main_when_stop_requested
         case: 正常
-        summary: request_stop で HTTP のサーバーを終わらせる
-        condition: '`test_main` と同じ差し替え。`build` が受け取った `request_stop` を控え、`run` の中で呼ぶ'
+        summary: 応答を送信し終えたら HTTP のサーバーを終わらせる
+        condition: '`test_main` と同じ差し替え。偽のサーバーのアプリに、`stop_after_response.request_stop(request.scope)` を呼んでから、その時点の `should_exit` を本文で返却する経路を加え、`run` の中で `TestClient` からその経路を呼ぶ'
         mock: '`build`・`make_server`'
-        expected: 偽の HTTP のサーバーの `should_exit` が真になり、0 を返す
+        expected: 応答の本文の `should_exit` が偽で、応答を受け取った後の偽の HTTP のサーバーの `should_exit` が真になり、0 を返す
       - name: test_main_when_port_invalid
         case: 異常
         summary: ポートの値が誤りなら待ち受けずに 1
@@ -346,7 +341,7 @@ functions:
         summary: 隔てた起動ではフックを呼ばない設定で台帳を作り、起動元の監視を始める
         condition: '`environ` に `MINDSTELLA_PORT` の空きポート・`"MINDSTELLA_ISOLATED": "1"`・`"MINDSTELLA_PARENT_PID": "{自分の PID}"`・`"MINDSTELLA_PREVIEW_STOP_HOOK": "hook"`。`test_main` と同じ差し替え。`startup.start_parent_watch` を受けた引数を記録する関数に差し替える'
         mock: '`build`・`make_server`・`startup.start_parent_watch`（monkeypatch）'
-        expected: 0 を返却し、控えた `previews` の外から見る設定の `skip_hooks` が真。`start_parent_watch` が `ParentTarget(pid=自分の PID, source="env")` と `request_stop` で 1 回呼ばれている
+        expected: 0 を返却し、控えた `previews` の外から見る設定の `skip_hooks` が真。`start_parent_watch` が `ParentTarget(pid=自分の PID, source="env")` で 1 回呼ばれ、受け取った停止の関数を呼ぶと、偽の HTTP のサーバーの `should_exit` が真になる
       - name: test_main_when_background_started
         case: 正常
         summary: 書き込みの再試行と登録の見回りに、停止で立つマーカーを渡す
@@ -485,8 +480,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: 止める配信を結果にし、HTTP のサーバーに終わり始めるよう頼む
-    description: 頼んだ後も、返している途中のこのレスポンスは uvicorn が返し終えてから待ち受けを閉じる（インターフェース定義『常駐サーバーの停止』の止める時）。
+    summary: 止める配信を結果にし、この応答を送信し終えたら終わり始めるよう頼む
+    description: 終わり始めるのは、このツールの呼び出しを受けた HTTP の要求の処理が終わった時点（インターフェース定義『常駐サーバーの停止』の止める時）。
     args:
       - name: previews
         type: PreviewRegistry
@@ -497,14 +492,14 @@ functions:
         type: Callable[[], None]
         required: true
         passing: keyword
-        description: HTTP のサーバーの `should_exit` を真にする関数
+        description: 応答の後の停止を依頼する関数（『stop_after_response.py』の `request_stop` に要求の `scope` を指定したもの）
     returns:
       type: dict[str, object]
       description: '`{stopping: true, previews}`（`previews` は `previews.listing()`）'
     process: |-
       1. `previews.listing()` を控える
       2. `request_stop()` を呼ぶ
-         - `[INFO]` server_stop で終わり始めた
+         - `[INFO]` server_stop を受けた（応答を返した後に終わり始める）
       3. `{stopping: true, previews: 控えた配信}` を返す
     unit_tests:
       - name: test_run_server_stop
@@ -536,11 +531,6 @@ functions:
         required: true
         passing: keyword
         description: 常駐サーバーの状態を作る関数（`server_status` と `GET /_admin/status` が使う）
-      - name: request_stop
-        type: Callable[[], None]
-        required: true
-        passing: keyword
-        description: HTTP のサーバーに終わり始めるよう頼む関数（`server_stop` が使う）
       - name: context
         type: ToolContext
         required: true
@@ -555,7 +545,7 @@ functions:
          - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`HandBackRejectedError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
          - `workspace` を受ける関数は、`session` を読み（`parse_session`）、`workspace` を絶対パスにし（`resolve_workspace`）、セッションがあればそのワークスペースの宛先を書き換え（`previews.remember_session`）、そのフォルダの記録の ID（`workspace_id.workspace_id_of`）の移し替えが済むまで待ってから（`context.migration_gate.wait(ID, folder=root)`）、ツールの処理を呼ぶ。`resolve_workspace` が `ArgumentError` を、移し替え待ちが `ApiError` を送出した場合、ツールの処理を呼ばずにエラーの結果を返す（`error_result`）。`out` も同じセッションで絶対パスにする（`argument="out"`）
          - `workspace_id` を受ける関数（`workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`）は、`call_tool` に渡す処理の先頭で `context.migration_gate.wait(workspace_id)` を呼ぶ（`ApiError` は `call_tool` がツールのエラーにする）。`create_workspace` はワークスペースの管理の側で待ち、`workspaces`・`server_status`・`server_stop` は待たない（インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）
-         - `server_status` は `call_tool(status)`、`server_stop` は `call_tool(lambda: run_server_stop(previews, request_stop=request_stop))` にする（`session` は受けても使わない）
+         - `server_status` は `call_tool(status)`、`server_stop` は、MCP の SDK の `Context` を `ctx` で受け（入力のスキーマには載らない）、`call_tool(lambda: run_server_stop(previews, request_stop=lambda: stop_after_response.request_stop(ctx.request_context.request.scope)))` にする（`session` は受けても使わない）
          - 各関数は `workspace` を絶対パスにし（`resolve_workspace`）、ツールの処理を呼んで結果にする（`call_tool`、`run_{ツール}`）
          - ワークスペースを書き換えるツール（`init`・`update_settings`・`adopt`・`edit_option`・`changes_since_read`・`commit`・`new_thread`・`reply`・`set_thread_status`・`update_thread`）は、`call_tool` に `lock_root` を渡す。`init` だけ `lock_create=True` も渡す。直下の README だけを書く `readme`・`preview_url` には `lock_root` を渡さない（インターフェース定義『README の書き出し』の排他）
          - 複数件を受けるツールは、件の並びを `items`（`adopt` は `list[AdoptItem]`、`reply` は `list[ReplyItem]`、`set_thread_status` は `list[StatusItem]`、`update_thread` は `list[UpdateItem]`。『tool_inputs.py』）、`thread` は `ids: list[str]` で受け、`run_{ツール}` にそのまま渡す。件数はここで確かめず、`run_{ツール}` に任せる。`threads` は `unread` の代わりに `ai_unread` を受ける
@@ -732,6 +722,12 @@ functions:
         condition: MindStella のセッションで、TH-1（クローズにできる）と TH-9（無い）を `set_thread_status` に渡す
         mock: なし
         expected: '`is_error` が偽で、`structured_content` の `items` が 2 件。2 件目が `id` と `error` だけ'
+      - name: test_build_server_when_server_stop
+        case: 正常
+        summary: server_stop は、応答を返した後の停止を依頼する
+        condition: 組み立てたサーバーのアプリに `StopAfterResponse` を加え、`TestClient` で MCP の初期化の後に `server_stop` を呼ぶ。`list_tools()` も呼ぶ
+        mock: '`begin_stop`（呼ばれた回数を数える関数）'
+        expected: 結果の `stopping` が真で、応答を受け取った後の `begin_stop` が 1 回。`server_stop` の入力のスキーマの `properties` に `ctx` が無い
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数
@@ -995,6 +991,35 @@ functions:
         condition: '`claude_session_id` `abc` の `session.json` を置き、`abc` と `xyz` で呼ぶ'
         mock: なし
         expected: '`abc` は何も送出せず、`xyz` は `NotMindStellaSessionError`（本文に `commit`）'
+  - name: _make_http_server
+    title: HTTP のサーバーの作成
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: アプリを動かす uvicorn の HTTP のサーバーを作る。終わる際に、処理中の MCP の応答を `SHUTDOWN_GRACE_SEC` まで待つようにする
+    side_effects: sse-starlette のプロセス全体の設定を変える
+    args:
+      - name: app
+        type: Starlette
+        required: true
+        passing: positional
+        description: 待ち受けるアプリ
+    returns:
+      type: uvicorn.Server
+      description: HTTP のサーバー
+    process: |-
+      1. 終了の合図でストリームを自動で閉じる動作を無効にする（`AppStatus.disable_automatic_graceful_drain()`）
+      2. `uvicorn.Server(uvicorn.Config(app, log_config=None, timeout_graceful_shutdown=SHUTDOWN_GRACE_SEC))` を返却する
+    refs:
+      - LIB-978-1#
+    unit_tests:
+      - name: test_make_http_server
+        case: 正常
+        summary: 処理中の応答を待つ設定で作る
+        condition: '`AppStatus.enable_automatic_graceful_drain` を真にしてから、空のアプリで呼ぶ'
+        mock: '`AppStatus.enable_automatic_graceful_drain`（monkeypatch。テストの後で元に戻す）'
+        expected: '`enable_automatic_graceful_drain` が偽で、`config.timeout_graceful_shutdown` が `SHUTDOWN_GRACE_SEC`'
 data_models:
   - name: ServerContext
     title: 入口が渡す値

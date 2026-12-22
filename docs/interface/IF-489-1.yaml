@@ -243,6 +243,32 @@ flows:
       - '`restart_session` の入力のスキーマが `resume`（真偽）を持ち、必須にしない'
       - '`create_workspace`・`update_workspace` の入力のスキーマが `system_prompt_files` を持ち、必須にしない'
     test: test_normal_when_launch_arguments
+  - name: 正常系（ツールの処理中に SIGTERM を受ける）
+    summary: 処理中のツールの結果を返してから終わる
+    setup:
+      - name: Mock
+        description: 常駐サーバーのスクリプトを読み込み、`server_status` の結果を返すまでに 1 秒待つように差し替えて起動するテストのスクリプト
+        notes: 1 秒は、MCP の応答のストリームが終了の合図を確認する間隔（0.5 秒）より長く、処理中のツールを待つ上限（2 秒）より短い値
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバー（mindstella）
+
+        クライアント->>IF: server_status
+        クライアント->>IF: SIGTERM（処理中）
+        IF->>IF: 処理中のツールの終了を待つ
+        IF-->>クライアント: server_status の結果
+        IF->>IF: 接続を閉じて終わる
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`server_status` の呼び出しが例外にならず、結果の `name` が `mindstella` である'
+      - 常駐サーバーのプロセスが、SIGTERM から 5 秒以内に終了コード 0 で終わる
+    test: test_normal_when_sigterm_during_tool
 lead: 常駐する mindstella の MCP サーバー。並行する複数の Claude Code のセッションが、プラグインの `.mcp.json` から `/mcp` へつなぎ、1 つのプロセスを共有する。ワークスペースを読み書きするツールと、プレビューの配信と、管理のツールを 1 つのプロセスで持つ。
 idempotent: true
 side_effects: 起動したときは、待ち受けの前に『常駐サーバーの起動時の照合』の分だけを書き込む。プレビューの配信は『プレビューの URL』が呼ばれたときに立てる。SIGTERM・SIGINT を受けるか『常駐サーバーの停止』が呼ばれると、終了時のフックを呼び、配信を止めてプロセスを終える
@@ -354,6 +380,9 @@ constraints:
     constraint: 状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` に、ワークスペースの ID の一覧と、ワークスペースごとの MindStella のセッション・追加の MCP・プラグイン・追加のシステムプロンプトと、重ねたシステムプロンプトを書く（ER 図『常駐サーバーの状態』）。Git の外に置き、設定と記録には入れない
   - item: 移し替え待ち
     constraint: 常駐サーバーが起動してから ID の一覧のワークスペースの移し替えを終えるまで、`workspace` を受けるツールと MindStella の API は、『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」のとおり、そのワークスペースの移し替えが終わるまで待ってから処理する
+  - item: 終わるときの処理中のツール
+    constraint: SIGTERM・SIGINT を受けるか『常駐サーバーの停止』が呼ばれると、新規の接続の受け付けを止め、処理中のツールと開いたままの MCP のストリームの終了を 2 秒まで待ってから、残った接続を閉じる。2 秒までに終わったツールの結果は、呼び出し側に届く。2 秒を超えたツールの呼び出し側は、結果を受け取れない
+    notes: MCP の応答のストリームに使用するライブラリは、既定では終了の合図を受けると送信を待たずにストリームを閉じるため、この動作を無効にする（外部ライブラリ『sse-starlette』）。MCP のクライアントは開いたままのストリームを持つため、つながっている間の停止は 2 秒待つ。変更後のコードの常駐サーバーを 8 個ずつ並行して停止した 16 回の実測は、2.34〜2.61 秒だった（2026-12-23、CPU 8 個・ロードアベレージ 約 28）
 refs:
   - LIB-489-12#
   - IF-540-1#
@@ -367,6 +396,7 @@ refs:
   - IF-531-5#
   - IF-531-6#
   - IF-605-1#
+  - LIB-978-1#
 notes:
   1 つのプロセスに持つ理由: ツールの書き換えと配信の書き換えの通知を同じプロセスで持つと、止めたときに配信も一緒に止まり、残ったプロセスを片付けずに済む（確認ログの「サブシステムの組み替え」）
   systemd --user: 端末に 1 つの常駐サーバーを、セッションを閉じても残る方法で持つため、systemd --user のユニットとして動かす（A-119・D-285）。systemd --user が使えない端末は動作環境の外（非機能要件『OS』）

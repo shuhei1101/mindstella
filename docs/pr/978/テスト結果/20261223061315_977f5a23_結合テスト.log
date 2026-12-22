@@ -1,0 +1,237 @@
+# 結合テスト（全 pass。develop（PR #980）の取り込みの後）
+commit: 977f5a23
+
+環境: uv が管理する Python 3.12.13。所要時間を短くするため、独立した 5 つの pytest を同時に起動した。
+test_spa_open.py の 83 件は、テストの ID を収集した順に 3 つに分けた。serial_integration のマーカーを持つテストも、ほかの pytest と同時に実行した。
+
+## spa0
+
+$ pytest -p portcount -p no:cacheprovider -v {test_spa_open.py のテストの ID（0 番目の組）}
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p978/venv312m/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 30 items
+
+tests/integration/preview/test_spa_open.py::test_normal[chromium] PASSED [  3%]
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed[chromium] PASSED [  6%]
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_while_typing[chromium] PASSED [ 10%]
+tests/integration/preview/test_spa_open.py::test_normal_when_search_invalid[chromium] PASSED [ 13%]
+tests/integration/preview/test_spa_open.py::test_error_when_records_invalid[chromium] PASSED [ 16%]
+tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium] PASSED [ 20%]
+tests/integration/preview/test_spa_open.py::test_normal_when_session_changed_while_disconnected[chromium] PASSED [ 23%]
+tests/integration/preview/test_spa_open.py::test_normal_when_list_screen[chromium] PASSED [ 26%]
+tests/integration/preview/test_spa_open.py::test_normal_when_external_tab[chromium] PASSED [ 30%]
+tests/integration/preview/test_spa_open.py::test_normal_when_tab_picked_with_doc_open[chromium] PASSED [ 33%]
+tests/integration/preview/test_spa_open.py::test_normal_when_item[chromium] PASSED [ 36%]
+tests/integration/preview/test_spa_open.py::test_normal_when_search_mismatched[chromium] PASSED [ 40%]
+tests/integration/preview/test_spa_open.py::test_normal_when_filter[chromium] PASSED [ 43%]
+tests/integration/preview/test_spa_open.py::test_normal_when_diff[chromium] PASSED [ 46%]
+tests/integration/preview/test_spa_open.py::test_normal_when_diff_missing[chromium] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_unread[chromium] PASSED [ 53%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 56%]
+tests/integration/preview/test_spa_open.py::test_normal_when_option_chosen[chromium] PASSED [ 60%]
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_with_item[chromium] PASSED [ 63%]
+tests/integration/preview/test_spa_open.py::test_normal_when_search[chromium] PASSED [ 66%]
+tests/integration/preview/test_spa_open.py::test_normal_when_search_filter_candidate[chromium] PASSED [ 70%]
+tests/integration/preview/test_spa_open.py::test_normal_when_edits_saved[chromium] PASSED [ 73%]
+tests/integration/preview/test_spa_open.py::test_normal_when_item_added_and_removed[chromium] PASSED [ 76%]
+tests/integration/preview/test_spa_open.py::test_normal_when_settings[chromium] PASSED [ 80%]
+tests/integration/preview/test_spa_open.py::test_error_when_library_unavailable[chromium] PASSED [ 83%]
+tests/integration/preview/test_spa_open.py::test_error_when_save_blocked[chromium] PASSED [ 86%]
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium] PASSED [ 90%]
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_replied_and_closed[chromium] PASSED [ 93%]
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_kept_and_released[chromium] PASSED [ 96%]
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_draft_restored[chromium] PASSED [100%]
+
+============================= 30 passed in 48.01s ==============================
+rc 0
+
+## spa1
+
+$ pytest -p portcount -p no:cacheprovider -v {test_spa_open.py のテストの ID（1 番目の組）}
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p978/venv312m/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 28 items
+
+tests/integration/preview/test_spa_open.py::test_normal_when_display_settings[chromium] PASSED [  3%]
+tests/integration/preview/test_spa_open.py::test_normal_when_tab_order_changed[chromium] PASSED [  7%]
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_search_mismatched[chromium] PASSED [ 10%]
+tests/integration/preview/test_spa_open.py::test_error_when_comment_body_empty[chromium] PASSED [ 14%]
+tests/integration/preview/test_spa_open.py::test_error_when_comment_server_unreachable[chromium] PASSED [ 17%]
+tests/integration/preview/test_spa_open.py::test_error_when_comment_send_stale[chromium] PASSED [ 21%]
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids[chromium] PASSED [ 25%]
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids_resolved_while_disconnected[chromium] PASSED [ 28%]
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids_closed_before_disconnected[chromium] PASSED [ 32%]
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_files[chromium] PASSED [ 35%]
+tests/integration/preview/test_spa_open.py::test_normal_when_includes[chromium] PASSED [ 39%]
+tests/integration/preview/test_spa_open.py::test_error_when_include_unavailable[chromium] PASSED [ 42%]
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium] PASSED [ 46%]
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_includes[chromium] PASSED [ 53%]
+tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] PASSED [ 57%]
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_mdmark_latest[chromium] PASSED [ 60%]
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=overview] PASSED [ 64%]
+tests/integration/preview/test_spa_open.py::test_normal_when_favorites[chromium] PASSED [ 67%]
+tests/integration/preview/test_spa_open.py::test_normal_when_local_favorites_migrated[chromium] PASSED [ 71%]
+tests/integration/preview/test_spa_open.py::test_normal_when_migration_failed[chromium] PASSED [ 75%]
+tests/integration/preview/test_spa_open.py::test_normal_when_external_links[chromium] PASSED [ 78%]
+tests/integration/preview/test_spa_open.py::test_normal_when_code_blocks[chromium] PASSED [ 82%]
+tests/integration/preview/test_spa_open.py::test_normal_when_media_in_table_cell[chromium] PASSED [ 85%]
+tests/integration/preview/test_spa_open.py::test_normal_when_locate_in_list[chromium] PASSED [ 89%]
+tests/integration/preview/test_spa_open.py::test_normal_when_sibling_keys_after_locate[chromium] PASSED [ 92%]
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_restored[chromium] PASSED [ 96%]
+tests/integration/preview/test_spa_open.py::test_error_when_recording_not_persisted[chromium] PASSED [100%]
+
+============================= 28 passed in 58.79s ==============================
+rc 0
+
+## spa2
+
+$ pytest -p portcount -p no:cacheprovider -v {test_spa_open.py のテストの ID（2 番目の組）}
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p978/venv312m/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 25 items
+
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_in_another_tab[chromium] PASSED [  4%]
+tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium] PASSED [  8%]
+tests/integration/preview/test_spa_open.py::test_error_when_recording_stalled[chromium] PASSED [ 12%]
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_width_reopened[chromium] PASSED [ 16%]
+tests/integration/preview/test_spa_open.py::test_normal_when_choice_in_diff[chromium] PASSED [ 20%]
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_in_trail[chromium] PASSED [ 24%]
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_comment[chromium] PASSED [ 28%]
+tests/integration/preview/test_spa_open.py::test_normal_when_external_commit_check[chromium] PASSED [ 32%]
+tests/integration/preview/test_spa_open.py::test_normal_when_media_max_height[chromium] PASSED [ 36%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_exported_with_media_max_height[chromium] PASSED [ 40%]
+tests/integration/preview/test_spa_open.py::test_normal_when_section_closed_by_default[chromium] PASSED [ 44%]
+tests/integration/preview/test_spa_open.py::test_normal_when_closed_section_in_diff[chromium] PASSED [ 48%]
+tests/integration/preview/test_spa_open.py::test_normal_when_body_state_restored[chromium] PASSED [ 52%]
+tests/integration/preview/test_spa_open.py::test_normal_when_section_marker_changed[chromium] PASSED [ 56%]
+tests/integration/preview/test_spa_open.py::test_normal_when_html_link_pressed_while_loading[chromium] PASSED [ 60%]
+tests/integration/preview/test_spa_open.py::test_normal_when_unchanged_body_in_diff[chromium] PASSED [ 64%]
+tests/integration/preview/test_spa_open.py::test_normal_when_fonts_loaded_after_pinned[chromium] PASSED [ 68%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [ 72%]
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions] PASSED [ 76%]
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=tasks] PASSED [ 80%]
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs] PASSED [ 84%]
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=settings] PASSED [ 88%]
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions&id=D-1] PASSED [ 92%]
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs&id=A-1] PASSED [ 96%]
+tests/integration/preview/test_spa_open.py::test_normal_when_html_body_in_webkit PASSED [100%]
+
+======================== 25 passed in 66.42s (0:01:06) =========================
+rc 0
+
+## m1
+
+$ pytest -p portcount -p no:cacheprovider -v tests/integration/server/test_ensure_server.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p978/venv312m/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 35 items
+
+tests/integration/server/test_ensure_server.py::test_normal PASSED       [  2%]
+tests/integration/server/test_ensure_server.py::test_normal_when_running PASSED [  5%]
+tests/integration/server/test_ensure_server.py::test_normal_when_outdated PASSED [  8%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_by_launcher PASSED [ 11%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restarted PASSED [ 14%]
+tests/integration/server/test_ensure_server.py::test_error_when_port_in_use PASSED [ 17%]
+tests/integration/server/test_ensure_server.py::test_error_when_dependency_missing PASSED [ 20%]
+tests/integration/server/test_ensure_server.py::test_error_when_systemd_unavailable PASSED [ 22%]
+tests/integration/server/test_ensure_server.py::test_normal_when_checked PASSED [ 25%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_not_running PASSED [ 28%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_port_in_use PASSED [ 31%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_outdated PASSED [ 34%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_not_contained PASSED [ 37%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_unresolved PASSED [ 40%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[at_limit] PASSED [ 42%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[over_limit] PASSED [ 45%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[before_logging] PASSED [ 48%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[after_logging] PASSED [ 51%]
+tests/integration/server/test_ensure_server.py::test_normal_when_uncaught_exception_logged PASSED [ 54%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_during_restart PASSED [ 57%]
+tests/integration/server/test_ensure_server.py::test_error_when_restart_not_finished PASSED [ 60%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[hook] PASSED [ 62%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[launcher] PASSED [ 65%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restart_rebuilds_settings PASSED [ 68%]
+tests/integration/server/test_ensure_server.py::test_normal_when_plugin_dir_given PASSED [ 71%]
+tests/integration/server/test_ensure_server.py::test_normal_when_recorded_plugin_dir_missing PASSED [ 74%]
+tests/integration/server/test_ensure_server.py::test_error_when_plugin_dir_invalid PASSED [ 77%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_unreadable PASSED [ 80%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_while_stopped PASSED [ 82%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_after_ready PASSED [ 85%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_during_start PASSED [ 88%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_keeps_overwritten PASSED [ 91%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_unit_mismatched PASSED [ 94%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_succeeds] PASSED [ 97%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_fails] PASSED [100%]
+
+======================== 35 passed in 76.85s (0:01:16) =========================
+rc 0
+
+## m2
+
+$ pytest -p portcount -p no:cacheprovider -v tests/integration/server/test_events.py tests/integration/server/test_change_detection.py tests/integration/server/test_server_stop.py tests/integration/server/test_mcp_server.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p978/venv312m/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 44 items
+
+tests/integration/server/test_events.py::test_normal PASSED              [  2%]
+tests/integration/server/test_events.py::test_normal_when_other_process_writes PASSED [  4%]
+tests/integration/server/test_events.py::test_normal_when_unchanged PASSED [  6%]
+tests/integration/server/test_events.py::test_normal_when_html_body_rewritten PASSED [  9%]
+tests/integration/server/test_events.py::test_normal_when_include_target_rewritten PASSED [ 11%]
+tests/integration/server/test_events.py::test_normal_when_duplicate_ids PASSED [ 13%]
+tests/integration/server/test_events.py::test_normal_when_no_duplicate_ids PASSED [ 15%]
+tests/integration/server/test_events.py::test_normal_when_already_duplicated PASSED [ 18%]
+tests/integration/server/test_events.py::test_normal_when_session_changed PASSED [ 20%]
+tests/integration/server/test_change_detection.py::test_normal PASSED    [ 22%]
+tests/integration/server/test_change_detection.py::test_normal_when_responding PASSED [ 25%]
+tests/integration/server/test_change_detection.py::test_normal_when_session_crashed PASSED [ 27%]
+tests/integration/server/test_change_detection.py::test_normal_when_screen_save PASSED [ 29%]
+tests/integration/server/test_change_detection.py::test_normal_when_git_checkout PASSED [ 31%]
+tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids PASSED [ 34%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_exceeded PASSED [ 36%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_zero PASSED [ 38%]
+tests/integration/server/test_change_detection.py::test_normal_when_unread PASSED [ 40%]
+tests/integration/server/test_change_detection.py::test_normal_when_server_was_stopped PASSED [ 43%]
+tests/integration/server/test_change_detection.py::test_normal_when_partial_write PASSED [ 45%]
+tests/integration/server/test_change_detection.py::test_normal_when_files_folder_written PASSED [ 47%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered PASSED [ 50%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_removed PASSED [ 52%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_renamed PASSED [ 54%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_write_conflicts PASSED [ 56%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_column_missing PASSED [ 59%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_create_id_conflicts PASSED [ 61%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_keeps_failing PASSED [ 63%]
+tests/integration/server/test_change_detection.py::test_normal_when_open_decisions_created PASSED [ 65%]
+tests/integration/server/test_server_stop.py::test_normal PASSED         [ 68%]
+tests/integration/server/test_server_stop.py::test_normal_when_response_delayed PASSED [ 70%]
+tests/integration/server/test_server_stop.py::test_normal_when_client_disconnected PASSED [ 72%]
+tests/integration/server/test_mcp_server.py::test_normal PASSED          [ 75%]
+tests/integration/server/test_mcp_server.py::test_normal_when_launch_arguments PASSED [ 77%]
+tests/integration/server/test_mcp_server.py::test_normal_when_tool_fails PASSED [ 79%]
+tests/integration/server/test_mcp_server.py::test_normal_when_argument_missing PASSED [ 81%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_with_session PASSED [ 84%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_without_session PASSED [ 86%]
+tests/integration/server/test_mcp_server.py::test_normal_when_two_processes_write PASSED [ 88%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm PASSED [ 90%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm_during_tool PASSED [ 93%]
+tests/integration/server/test_mcp_server.py::test_normal_when_client_disconnects PASSED [ 95%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_in_use PASSED [ 97%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_invalid PASSED [100%]
+
+======================== 44 passed in 220.46s (0:03:40) ========================
+rc 0

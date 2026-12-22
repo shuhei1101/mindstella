@@ -1,0 +1,155 @@
+# lint（単体テスト作成。Python のみ）
+commit: 5cccac8a
+
+型検査の違反は、全て実装が無いことによる（未実装のモジュール・関数・引数・属性）。
+
+$ ruff check plugins tests tools; basedpyright; python tools/lint_imports.py
+All checks passed!
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1172:48 - error: Type of "UnitOverwrittenError" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1172:48 - error: Argument type is unknown
+    Argument corresponds to parameter "error" in function "_raising" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1172:62 - error: "UnitOverwrittenError" is not a known attribute of module "ensure_server" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1288:67 - error: No parameter named "stop_waiting" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1289:14 - error: Type of "locked" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1328:16 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1336:13 - error: No parameter named "unit_watch" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1587:24 - error: Type of "UnitOverwrittenError" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1587:24 - error: Argument type is unknown
+    Argument corresponds to parameter "expected_exception" in function "raises" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1587:38 - error: "UnitOverwrittenError" is not a known attribute of module "ensure_server" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1776:12 - error: Type of "server_root" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1776:19 - error: Cannot access attribute "server_root" for class "UnitSettings"
+    Attribute "server_root" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1796:12 - error: Type of "server_root" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1796:19 - error: Cannot access attribute "server_root" for class "UnitSettings"
+    Attribute "server_root" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1969:5 - error: Type of "lines" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1969:13 - error: Type of "unit_mismatch_lines" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1969:27 - error: "unit_mismatch_lines" is not a known attribute of module "ensure_server" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1971:22 - error: Argument type is unknown
+    Argument corresponds to parameter "iterable" in function "join" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_ensure_server.py:1972:17 - error: Argument type is unknown
+    Argument corresponds to parameter "o" in function "__new__" (reportUnknownArgumentType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:28:8 - error: Import "stop_after_response" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:319:12 - error: Argument missing for parameter "request_stop" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:319:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:364:15 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:402:15 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:429:15 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:446:19 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:464:23 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:483:23 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:498:32 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:519:32 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:536:9 - error: Type of "request_stop" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:545:15 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:568:15 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:585:15 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:1559:32 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:1597:32 - error: Argument of type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" cannot be assigned to parameter "build" of type "ServerBuilder | None" in function "main"
+    Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "ServerBuilder | None"
+      Type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], context: ToolContext) -> _FakeMcpServer" is not assignable to type "(*, previews: PreviewRegistry, write_lock: Lock, status: () -> dict[str, object], request_stop: () -> None, context: ToolContext) -> HttpAppSource"
+        Missing keyword parameter "request_stop"
+      "MethodType" is not assignable to "None" (reportArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:1775:24 - error: Type of "StopAfterResponse" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_server.py:1775:24 - error: Argument type is unknown
+    Argument corresponds to parameter "middleware_class" in function "add_middleware" (reportUnknownArgumentType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:9:8 - error: Import "stop_after_response" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:36:5 - error: Type of "middleware" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:36:18 - error: Type of "StopAfterResponse" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:54:5 - error: Type of "ticket" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:54:14 - error: Type of "StopTicket" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:56:5 - error: Type of "request" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:65:5 - error: Type of "ticket" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:65:14 - error: Type of "StopTicket" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:66:5 - error: Type of "finish" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:68:5 - error: Type of "request" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:70:5 - error: Type of "request" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:84:5 - error: Type of "ticket" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:84:14 - error: Type of "StopTicket" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:85:20 - error: Argument type is unknown
+    Argument corresponds to parameter "ticket" in function "_request_times" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:87:5 - error: Type of "finish" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:92:20 - error: Type of parameter "ticket" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:92:28 - error: Type of "StopTicket" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:95:9 - error: Type of "request" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:106:9 - error: Type of "request_stop" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:136:29 - error: Type of "STOP_TICKET_KEY" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:136:67 - error: Type of "StopTicket" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:137:18 - error: Type of "STOP_TICKET_KEY" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:137:69 - error: Type of "STOP_TICKET_KEY" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:147:9 - error: Type of "request_stop" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977/tests/unit/scripts/test_stop_after_response.py:171:12 - error: Type of "STOP_TICKET_KEY" is unknown (reportUnknownMemberType)
+63 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 67 files, 323 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.

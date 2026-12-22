@@ -159,13 +159,14 @@ def temp_server(
 
 
 def _wait_until_listening(process: subprocess.Popen[bytes], port: int, log_file: Path) -> None:
-    """START_POLL_SEC ごとに状態の GET を送信し、mindstella の状態が返るまで待つ。"""
+    """START_POLL_SEC ごとに状態の GET を送信し、起動したプロセスの mindstella の状態が返るまで待つ。"""
     # 上限は呼ぶたびにモジュールの属性を参照する（テストが差し替える）
     timeout = ensure_server.START_TIMEOUT_SEC
     deadline = time.monotonic() + timeout
     while True:
-        # mindstella の状態が返った: 待ち受けている
-        if isinstance(ensure_server.fetch_status(port), dict):
+        status = ensure_server.fetch_status(port)
+        # 起動したプロセスの状態が返った: 待ち受けている（同じポートの別の常駐サーバーの応答では待ち続ける）
+        if isinstance(status, dict) and status.get("pid") == process.pid:
             return
         returncode = process.poll()
         # 待ち受ける前に終わった: 記録のファイルを添えて送出する
