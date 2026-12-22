@@ -146,7 +146,7 @@ def merge_changes(
 
 
 def switch_adopted(item: DecisionItem, key: str) -> tuple[DecisionItem, str | None]:
-    """指定した記号の案だけを採用にし、状態を決定済みにして利用者の選択を除外した新規の項目と、それまで採用していた案の記号を返却する。"""
+    """指定した記号の案だけを採用にし、状態を決定済みにして利用者の選択を削除した新規の項目と、それまで採用していた案の記号を返却する。"""
     # 読み込んだ案は検証の前の値なので、辞書でない要素を飛ばす
     entries: list[object] = [*(item.get("options") or ())]
     options = [as_option(entry) for entry in entries if is_dict(entry)]

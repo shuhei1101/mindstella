@@ -198,7 +198,7 @@ def test_plan_migration_when_same(
 def test_plan_migration_when_newer(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """バージョンが新しくても送信せずに newer を返却する（正常系）。"""
+    """バージョンが新しくても例外を送出せずに newer を返却する（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v99.0.0\n"})
     patch_plugin_version("v0.3.0")

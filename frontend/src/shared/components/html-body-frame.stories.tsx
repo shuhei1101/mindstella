@@ -140,7 +140,7 @@ const WITH_SLOW_IMAGE = [
   WITH_ANCHORS,
 ].join("\n");
 
-/** 画像の応答を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つだけ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまで送信する */
+/** 画像の応答を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つだけ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまでスクロールする */
 export const LinksWhileLoading: Story = {
   args: { source: WITH_SLOW_IMAGE },
   render: (args) => (

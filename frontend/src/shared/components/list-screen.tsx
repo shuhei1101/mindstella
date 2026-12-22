@@ -235,7 +235,7 @@ const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { v
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      // 待つ間に一覧が除外された（別の種類の画面へ移った）
+      // 待つ間に一覧が画面から削除された（別の種類の画面へ移った）
       if (!list.isConnected && useListOrderStore.getState().locating === locating) finishLocate();
     };
   }, [locating, tab, view, id, listed, root]);

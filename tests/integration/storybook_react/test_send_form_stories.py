@@ -140,7 +140,7 @@ def test_typing(open_story: OpenStory) -> None:
 
 
 def test_with_body_location(open_story: OpenStory) -> None:
-    """本文の箇所を添えた。入力欄の上に「本文」と選んだ文を出し、× で除外できる（正常系）。"""
+    """本文の箇所を添えた。入力欄の上に「本文」と選んだ文を出し、× で解除できる（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--with-body-location")
     # 検証

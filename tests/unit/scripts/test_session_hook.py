@@ -329,7 +329,7 @@ def test_fallback_context(
 
 
 def test_main_when_rate_limit() -> None:
-    """stop-failure で error を送出する（正常系）。"""
+    """stop-failure で error を送信する（正常系）。"""
     # 準備
     sent: list[dict[str, object]] = []
     stdout = io.StringIO()

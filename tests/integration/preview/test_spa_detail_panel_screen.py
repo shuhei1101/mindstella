@@ -2446,7 +2446,7 @@ def test_header_tab_switch_when_editing(page: Page, write_preview: WritePreview,
 # タブごとのスクロール位置を確認する、関連のタブがスクロールする件数の関係する項目の ID
 RELATED_IDS = tuple(f"D-{number}" for number in range(1, 61))
 
-# 関連のタブで送信するスクロールの位置（px）。本文の位置（SCROLLED_TOP）と別の値にする
+# 関連のタブでスクロールする位置（px）。本文の位置（SCROLLED_TOP）と別の値にする
 RELATED_SCROLLED_TOP = 300
 
 

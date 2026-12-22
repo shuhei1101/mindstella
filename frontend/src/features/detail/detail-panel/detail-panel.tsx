@@ -268,7 +268,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const prefs = usePrefs();
   // 本文の見せ方（端末の上書き）
   const display = prefs.sectionFold === false ? BODY_VIEW_FOLD_OFF : BODY_VIEW_DEFAULT;
-  // 本文の先頭のタイトルが、本文のスクロール領域の上へ除外されているか
+  // 本文の先頭のタイトルが、本文のスクロール領域の上へ隠れているか
   const [titleElement, setTitleElement] = useState<HTMLElement | null>(null);
   // 本文のスクロール領域（下端のコメントの入力が、選んだ箇所の起点を出すかを確認する）
   const bodyScroller = useCallback(() => titleElement?.closest(".panel-body") ?? null, [titleElement]);
