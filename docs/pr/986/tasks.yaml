@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T21:13:13.752416+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-489-70 の制約「描画のライブラリ」。モック作成の前に導いた上限の値と導出元を記載し、上限を超えた後の扱いと、配る書き出しへの適用を決める
+    status: done
+    note: IF-489-70 の制約「描画のライブラリの待ちの上限」と、値を持つ NFR-489-1 の NFR-47
+    updated_by: planner
+    updated_at: '2026-12-22T22:58:24.858985+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーを追加・変更しないため対象外
@@ -72,7 +74,7 @@ tasks:
     note: 共通の読み込み中の表示と、CMP-489-6（ローカルルールの本文に適用する）
   - process: 画面設計
     status: todo
-    note: SCR-489-32・SCR-797-1
+    note: SCR-489-32・SCR-797-1。jsdiff を待つ間の切り替えと、本文の入力から戻った場合に 1 秒と 10 秒を数え直すかを決める
   - process: モジュール構成設計
     status: todo
     note: MOD-489-58・MOD-489-21 と、未確定の論点の結論に応じて MOD-489-77・MOD-489-102
