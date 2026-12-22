@@ -1,0 +1,18 @@
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+exit 0
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+exit 0
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit 0
