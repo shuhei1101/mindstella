@@ -45,4 +45,10 @@ scope_out:
   - item: thread-ids.ts の revealPost の既定値（frames = 60）と、resolveThreadId・OpenThread・revealPost の引数の受け方の修正
     reason: 要望に含まれない。規約『コーディング全般における規約』の constant-01 と、規約『TypeScript のスタイル』の function-args-02 から外れた、既存の逸脱である
     plan: '#990'
+  - item: 単語の一括置換で意味が変わったが、日本語としては読めるコメント・docstring の修正（スクロールの意味の「送信」など）
+    reason: '#981 の要望は、日本語として読めない記述の修正である。規約『文章の書き方』から外れた、既存の逸脱である'
+    plan: '#992'
+  - item: migrations/v0.7.0/scripts/answer_to_adopted_option.py の docstring とコメントに残る置換の跡（3 行）の修正
+    reason: 規約『移し替えの手順の追加』の existing-steps-01 が、既存の手順が呼ぶスクリプトの書き換えを禁止している。コメントのみの変更でも、単体テスト test_released_steps_unchanged がファイルの中身を比べて fail にするため対応しない
+    plan: none
 use_cases: []
