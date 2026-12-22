@@ -1218,6 +1218,7 @@ files:
   tags:
   - tool:pytest
   - topic:フック
+  - topic:監視
   - topic:プレビュー
   - topic:単体テスト
   related:
