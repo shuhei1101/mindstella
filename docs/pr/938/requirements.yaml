@@ -60,6 +60,11 @@ use_cases:
     impact: run_only
     detail: 画面で決めた検討事項が指す資料は、保存の際には変えず、次の判定で完成になる。保存の流れは変わらない（#931）
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: run_only
+    detail: 直コミットの可否を確認する処理の変更が壊しうる（#918）
+    depends_on: []
 docs:
   - page: docs/guide/コマンド.mark.md
     new: false

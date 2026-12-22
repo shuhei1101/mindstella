@@ -51,7 +51,7 @@ tasks:
     updated_at: '2026-12-22T03:31:56.951527+00:00'
   - process: インターフェース定義設計
     status: done
-    note: IF-489-38・IF-489-43・IF-531-1・IF-531-6・IF-540-2・IF-605-1。合わせて ER-531-1・CFG-489-1・NFR-489-1 を修正
+    note: IF-489-38・IF-489-43・IF-531-1・IF-531-6・IF-540-2・IF-605-1。合わせて ER-531-1・CFG-489-1・NFR-489-1 を修正。#918 の計測後に IF-938-1 を追加し、IF-489-51・IF-813-1・IF-813-3 を修正
     updated_by: planner
     updated_at: '2026-12-22T04:16:50.776741+00:00'
   - process: エージェント・MCP サーバー設計
@@ -76,7 +76,7 @@ tasks:
     updated_at: '2026-12-22T04:29:35.585189+00:00'
   - process: 画面設計
     status: done
-    note: SCR-489-32
+    note: SCR-489-32（#926。#918 の計測後に、AI が修正できない理由の取得元を変更）
     updated_by: planner
     updated_at: '2026-12-22T04:29:35.585189+00:00'
   - process: モジュール構成設計
