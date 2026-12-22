@@ -163,7 +163,7 @@ export const PreviewShell = () => {
     dropLegacyScreenState();
     return true;
   });
-  const { search, setTab, openItem, openList, setDiff, setPanel, setRule, replaceSearch, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
+  const { search, tabPicked, setTab, openItem, openList, setDiff, setPanel, setRule, replaceSearch, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
   const records = useQuery(recordsQuery());
   const comments = useQuery(commentsQuery());
   const threads = useQuery(threadsQuery());
@@ -297,11 +297,11 @@ export const PreviewShell = () => {
   // 記録に合わない値を除外する（並べ替えの列は一覧の画面が確認する）
   useEffect(() => {
     if (index === null) return;
-    const next = normalizeSearch(search, { index, pendingCount: opened.current ? Math.max(pendingCount, 1) : pendingCount, visibleKinds: [...visible], diffActive, sortColumns: search.sort === undefined ? [] : [search.sort.replace(/^-/, "")], ...threadContext });
+    const next = normalizeSearch(search, { index, pendingCount: opened.current ? Math.max(pendingCount, 1) : pendingCount, visibleKinds: [...visible], diffActive, sortColumns: search.sort === undefined ? [] : [search.sort.replace(/^-/, "")], tabPicked, ...threadContext });
     opened.current = true;
     if (JSON.stringify(next) !== JSON.stringify(search)) replaceSearch(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身が変わったときだけ確認する
-  }, [index, JSON.stringify(search), pendingCount, diffActive, JSON.stringify(threadContext), [...visible].join(",")]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身か、タブを押して選んだマーカーが変わったときだけ確認する
+  }, [index, JSON.stringify(search), tabPicked, pendingCount, diffActive, JSON.stringify(threadContext), [...visible].join(",")]);
   // 資料のタブはワークスペースで作った資料、「外部」タブは外部の資料の件数を出す
   const externalCount = data === undefined ? undefined : data.docs.filter((item) => item.external !== undefined).length;
   const countOf = (kind: Kind): { count?: number } => (data === undefined ? {} : { count: kind === "docs" ? data.docs.length - (externalCount ?? 0) : data[kind].length });

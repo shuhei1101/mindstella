@@ -7,9 +7,9 @@ export type MovableTab = Kind | "external";
 /** 既定の並び */
 export const DEFAULT_TAB_ORDER: readonly MovableTab[] = ["decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"];
 
-/** 端末に残した並び順を当てた並び（知らない値と重複を除外し、並び順に無いタブは末尾に既定の並びの順で出す） */
-export const orderedTabs = (saved: readonly string[] | null | undefined): MovableTab[] => {
-  const known = [...new Set(saved ?? [])].flatMap((key) => DEFAULT_TAB_ORDER.filter((tab) => tab === key));
+/** 端末に残した並び順を当てた並び（知らない値と重複を除外し、並び順に無いタブは末尾に既定の並びの順で出す）。配列でない値は、並び順が無いものとして扱う */
+export const orderedTabs = (saved: unknown): MovableTab[] => {
+  const known = [...new Set<unknown>(Array.isArray(saved) ? saved : [])].flatMap((key) => DEFAULT_TAB_ORDER.filter((tab) => tab === key));
   return [...known, ...DEFAULT_TAB_ORDER.filter((tab) => !known.includes(tab))];
 };
 
