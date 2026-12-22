@@ -83,7 +83,7 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
     <>
       <ul ref={list} className={classes.list} data-part="tab-order" data-dragging={drag === null ? undefined : true} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { setDrag(null); }}>
         {shown.map((tab) => (
-          <li key={tab} data-part="kind" data-tab={tab} data-dragging={drag?.tab === tab ? true : undefined} className={classes.row}>
+          <li key={tab} data-part="kind" data-tab-row={tab} data-dragging={drag?.tab === tab ? true : undefined} className={classes.row}>
             {tab === "external" ? (
               <span className={classes.main}>
                 <span className={classes.mark}>{visibleKinds.includes("docs") ? <Icon name="check" /> : null}</span>
