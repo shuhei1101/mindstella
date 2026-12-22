@@ -5231,3 +5231,21 @@ files:
   tags:
   - topic:pr
   - pr:923
+- path: 923/サーバー.mark.md
+  name: 'PR #923 サーバーの計画書'
+  description: 'PR #923「次の Sprint の 6 件の束（資料と外部のタブの移動・backup.py の定数・案のカードの省略の検出・並列の全件実行の 2 テスト・lucide-react のアイコン・タブの並び順）」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:923
+- path: 923/プレビュー.mark.md
+  name: 'PR #923 プレビューの計画書'
+  description: 'PR #923「次の Sprint の 6 件の束（資料と外部のタブの移動・backup.py の定数・案のカードの省略の検出・並列の全件実行の 2 テスト・lucide-react のアイコン・タブの並び順）」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:923
+- path: 923/要件.mark.md
+  name: 'PR #923 要件と変更箇所の由来'
+  description: 'PR #923「次の Sprint の 6 件の束（資料と外部のタブの移動・backup.py の定数・案のカードの省略の検出・並列の全件実行の 2 テスト・lucide-react のアイコン・タブの並び順）」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:923
