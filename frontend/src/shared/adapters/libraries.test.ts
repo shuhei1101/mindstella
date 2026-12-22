@@ -1,6 +1,10 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
+  getLibrary,
+  LIBRARIES,
+  libraryState,
   loadLibrary,
   mdmarkMapConfig,
   mdmarkMediaConfig,
@@ -9,6 +13,7 @@ import {
   setMdmarkImportForTest,
   setMdmarkSettings,
   syntaxUrl,
+  useLibraryWait,
 } from "@/shared/adapters/libraries";
 
 const MDMARK_CDN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark";
@@ -20,7 +25,24 @@ const fireOn = (succeed: boolean) =>
     return node;
   });
 
+/** 文書に要素を追加せず、読み込みの要求を終わらせない */
+const stallAppend = () => vi.spyOn(document.head, "appendChild").mockImplementation((node) => node);
+
+/** `import()` の読み込みを終える関数 */
+type DeferredImport = { resolve: (library: unknown) => void; reject: (error: Error) => void };
+
+/** `import()` を、テストが終える Promise に差し替える */
+const deferImport = (): DeferredImport => {
+  const deferred: DeferredImport = { resolve: () => undefined, reject: () => undefined };
+  const promise = new Promise((resolve, reject) => {
+    Object.assign(deferred, { resolve, reject });
+  });
+  setMdmarkImportForTest(() => promise);
+  return deferred;
+};
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   resetLibrariesForTest();
   vi.unstubAllGlobals();
@@ -51,6 +73,127 @@ describe("loadLibrary", () => {
     fireOn(false);
     // 実行・検証
     await expect(loadLibrary("marked")).resolves.toBeNull();
+  });
+});
+
+describe("loadLibrary (待ちの上限)", () => {
+  // 上限を過ぎたら失敗にする（異常系）
+  test.each([{ name: "marked" }, { name: "mdmark" }] as const)("load_library_when_timed_out ($name)", async ({ name }) => {
+    // 準備
+    vi.useFakeTimers();
+    stallAppend();
+    deferImport();
+    const result = loadLibrary(name);
+    // 実行（19999ms）
+    await vi.advanceTimersByTimeAsync(19_999);
+    // 検証
+    expect(libraryState(name)).toBe("loading");
+    // 実行（20000ms）
+    await vi.advanceTimersByTimeAsync(1);
+    // 検証
+    expect(libraryState(name)).toBe("failed");
+    await expect(result).resolves.toBeNull();
+  });
+
+  // 上限を過ぎた後に届いても、失敗のまま維持する（異常系）
+  test.each([
+    { name: "succeeded", settle: (deferred: DeferredImport) => { deferred.resolve({ version: () => "v" }); } },
+    { name: "failed", settle: (deferred: DeferredImport) => { deferred.reject(new Error("mdmark")); } },
+  ])("load_library_when_late ($name)", async ({ settle }) => {
+    // 準備
+    vi.useFakeTimers();
+    stallAppend();
+    const deferred = deferImport();
+    void loadLibrary("mdmark");
+    await vi.advanceTimersByTimeAsync(20_000);
+    // 実行
+    settle(deferred);
+    await vi.advanceTimersByTimeAsync(0);
+    // 検証（未処理の拒否は Vitest が失敗にする）
+    expect(libraryState("mdmark")).toBe("failed");
+    expect(getLibrary("mdmark")).toBeNull();
+  });
+
+  // 上限の前に終えたら、上限を過ぎても失敗にしない（正常系）
+  test("load_library_when_loaded_before_timeout", async () => {
+    // 準備
+    vi.useFakeTimers();
+    stallAppend();
+    const deferred = deferImport();
+    void loadLibrary("mdmark");
+    await vi.advanceTimersByTimeAsync(19_999);
+    // 実行
+    deferred.resolve({ version: () => "v" });
+    await vi.advanceTimersByTimeAsync(1000);
+    // 検証
+    expect(libraryState("mdmark")).toBe("ready");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // 配る書き出しでは上限を適用しない（正常系）
+  test("load_library_when_embedded_without_timeout", async () => {
+    // 準備
+    vi.useFakeTimers();
+    const element = document.createElement("script");
+    element.type = "text/plain";
+    element.id = "mindmap-mdmark";
+    document.body.append(element);
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:mdmark"), revokeObjectURL: vi.fn() });
+    deferImport();
+    void loadLibrary("mdmark");
+    // 実行
+    await vi.advanceTimersByTimeAsync(20_000);
+    // 検証
+    expect(libraryState("mdmark")).toBe("loading");
+    document.body.replaceChildren();
+  });
+});
+
+describe("useLibraryWait", () => {
+  // 待っているライブラリの最も早い開始時刻を返却し、終えたら null にする（正常系）
+  test("use_library_wait", async () => {
+    // 準備
+    vi.useFakeTimers();
+    const append = stallAppend();
+    const deferred = deferImport();
+    void loadLibrary("jsdiff");
+    const script = append.mock.calls[0]?.[0] as HTMLScriptElement;
+    const jsdiffAt = performance.now();
+    await vi.advanceTimersByTimeAsync(5000);
+    const mdmarkAt = performance.now();
+    // 実行
+    const { result } = renderHook(() => useLibraryWait(["mdmark", "jsdiff"]));
+    // 検証
+    expect(result.current).toBe(jsdiffAt);
+    // 実行（jsdiff を終える）
+    vi.stubGlobal(LIBRARIES.jsdiff.global, {});
+    await act(async () => {
+      script.dispatchEvent(new Event("load"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    // 検証
+    expect(result.current).toBe(mdmarkAt);
+    // 実行（mdmark を終える）
+    await act(async () => {
+      deferred.resolve({});
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    // 検証
+    expect(result.current).toBeNull();
+  });
+
+  // 待つライブラリが無ければ読み込まない（正常系）
+  test("use_library_wait_when_empty", () => {
+    // 準備
+    const append = stallAppend();
+    const importModule = vi.fn();
+    setMdmarkImportForTest(importModule);
+    // 実行
+    const { result } = renderHook(() => useLibraryWait([]));
+    // 検証
+    expect(result.current).toBeNull();
+    expect(importModule).not.toHaveBeenCalled();
+    expect(append.mock.calls.filter(([node]) => node instanceof HTMLScriptElement)).toHaveLength(0);
   });
 });
 

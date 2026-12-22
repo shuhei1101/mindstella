@@ -1542,6 +1542,15 @@ files:
   tags:
   - tool:react
   - tool:mantine
+- path: src/shared/components/body-loading.test.tsx
+  name: 本文の読み込み中の表示のテスト
+  description: 本文の読み込み中の表示の、経過時間に応じた文言と起点の保持を検証し、表示の時間や文言を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  related:
+  - to: frontend/src/shared/components/body-loading.tsx
+    type: tests
 - path: src/shared/components/body-loading.stories.tsx
   name: 本文の読み込み中の表示のストーリー
   description: 本文の読み込み中の表示の状態ごとの Storybook のストーリーを持ち、状態やストーリーを追加・変更する際に参照する。

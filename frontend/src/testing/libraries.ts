@@ -24,13 +24,13 @@ const completed = new Map<LibraryName, unknown>();
 
 export const getLibrary = (name: LibraryName): unknown => completed.get(name) ?? LOADED[name] ?? null;
 
-/** 読み込みの途中にしているライブラリ */
-const held = new Set<LibraryName>();
+/** 読み込みの途中にしているライブラリと、途中にした時刻 */
+const held = new Map<LibraryName, number>();
 const listeners = new Set<() => void>();
 
 /** ライブラリを読み込みの途中にする */
 export const holdLibraries = (names: LibraryName[]): void => {
-  for (const name of names) held.add(name);
+  for (const name of names) held.set(name, performance.now());
 };
 
 /** 読み込みに失敗したことにしているライブラリ */
@@ -66,6 +66,13 @@ export const libraryState = (name: LibraryName): LibraryState["status"] => {
   return !failed.has(name) && (name in LOADED || completed.has(name)) ? "ready" : "failed";
 };
 export const useLibrary = (name: LibraryName): LibraryState => ({ status: useSyncExternalStore(subscribe, () => libraryState(name)), library: getLibrary(name) });
+
+/** 途中にしたライブラリのうち、最も早く途中にした時刻を返却する。途中のものが無ければ null */
+export const useLibraryWait = (names: LibraryName[]): number | null =>
+  useSyncExternalStore(subscribe, () => {
+    const starts = names.flatMap((name) => held.get(name) ?? []);
+    return starts.length === 0 ? null : Math.min(...starts);
+  });
 
 /** ライブラリの読み込みを待つ。途中にした名前は、読み込みを終えるまで解決しない */
 export const loadLibrary = (name: LibraryName): Promise<unknown> =>

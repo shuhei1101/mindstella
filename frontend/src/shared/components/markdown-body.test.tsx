@@ -1,17 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { MarkdownBody } from "@/shared/components/markdown-body";
+import * as fakeLibraries from "@/testing/libraries";
 
-const { useLibrary, renderMarkdown } = vi.hoisted(() => ({ useLibrary: vi.fn(), renderMarkdown: vi.fn() }));
-vi.mock("@/shared/adapters/libraries", () => ({ useLibrary }));
+const { useLibrary, useLibraryWait, renderMarkdown } = vi.hoisted(() => ({ useLibrary: vi.fn(), useLibraryWait: vi.fn(), renderMarkdown: vi.fn() }));
+vi.mock("@/shared/adapters/libraries", () => ({ useLibrary, useLibraryWait }));
 vi.mock("@/shared/core/body-links", async (importOriginal) => ({ ...(await importOriginal<object>()), renderMarkdown }));
 
 describe("MarkdownBody", () => {
   beforeEach(() => {
     useLibrary.mockReset();
+    useLibraryWait.mockReset().mockReturnValue(null);
     renderMarkdown.mockReset();
   });
 
@@ -149,6 +151,29 @@ describe("MarkdownBody", () => {
     await waitFor(() => expect(renderMarkdown).toHaveBeenCalled());
     expect(renderMarkdown.mock.calls.every(([, options]) => !("includes" in (options as object)))).toBe(true);
     expect(calls).toEqual(["files/prompt.txt"]);
+  });
+
+  // 指定した場合のみ、mdmark を待つ間に読み込み中の表示を出す（正常系）
+  test.each([
+    { name: "specified", showLoading: { showLoading: true }, shown: true },
+    { name: "omitted", showLoading: {}, shown: false },
+  ])("markdown_body_when_library_loading ($name)", async ({ showLoading, shown }) => {
+    // 準備
+    useLibrary.mockImplementation(fakeLibraries.useLibrary);
+    useLibraryWait.mockImplementation(fakeLibraries.useLibraryWait);
+    renderMarkdown.mockImplementation(() => document.createElement("div"));
+    fakeLibraries.holdLibraries(["mdmark"]);
+    // 実行
+    render(<MarkdownBody source="# 見出し" {...showLoading} />);
+    // 検証
+    expect(screen.queryByRole("status") !== null).toBe(shown);
+    expect(renderMarkdown).not.toHaveBeenCalled();
+    expect(screen.queryByText("# 見出し")).toBeNull();
+    // 実行
+    act(() => { fakeLibraries.releaseLibraries(); });
+    // 検証
+    await waitFor(() => { expect(renderMarkdown).toHaveBeenCalledTimes(1); });
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   // 状態のキーを指定した本文のみ、変えた開閉を再マウントの後に復元する（正常系）
