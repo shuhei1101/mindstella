@@ -16,7 +16,7 @@ requirements:
     category: 動作環境
     external_constraint: Claude Code が動く OS（macOS・Linux・Windows）
     source_kind: 実行基盤の制限
-    value: Linux・Windows の WSL（どちらも systemd --user が使えること）
+    value: Linux・Windows の WSL（どちらも systemd 248 以降で、systemd --user が使えること）
     rationale: 'スクリプトは標準ライブラリのファイル操作と PyYAML・jsonschema だけを使い、OS ごとの分岐を持たない。常駐サーバーは systemd --user のユニットとして動かすため、systemd --user が使えない端末（macOS・systemd を有効にしていない WSL）は外した（PR #531 の確認ログ。利用者が「今の環境で動けば ok」と決めた）。テストは Linux（WSL2 の Ubuntu 24.04）で流す'
     source: https://github.com/shuhei1101/mindmap/pull/12
     measurement: '実機での確認: Windows の WSL の端末で `check-env`・`init`・`add`・`build` を流す'

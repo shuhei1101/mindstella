@@ -368,7 +368,8 @@ flows:
       - name: ホームのフォルダ
         description: '`HOME` をテストごとの一時フォルダにする'
       - name: 上限に届くログ
-        description: '`~/.mindmap/` の `server.log`・`server.log.1`・`server.log.2`・`server.log.3` を、それぞれ世代の名前を含む行で 5,242,880 バイトまで書いて用意する'
+        description: '`~/.mindmap/` の `server.log`・`server.log.1`・`server.log.2`・`server.log.3` を、それぞれ世代の名前と行の番号を含む行で用意する'
+        notes: '`parametrize`: 4 つとも 5,242,880 バイト / `server.log` と `server.log.2` だけ 20,971,520 バイト（上限を超えて残っていたファイル）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -379,7 +380,7 @@ flows:
 
         CC->>IF: SessionStart の入力
         IF->>SV: systemctl --user start mindstella.service
-        SV->>LG: server.log.3 を削除し、世代を 1 つずつ移して、起動の行を書く
+        SV->>LG: 上限を超えるファイルを切り詰め、server.log.3 を削除し、世代を 1 つずつ移して、起動の行を書く
         CC->>SV: GET /_admin/status を 20 回
         SV-->>CC: 200
         CC->>SV: SIGTERM
@@ -387,8 +388,8 @@ flows:
       ```
     expected:
       - '`server.log` に起動と停止の行があり、`uvicorn.access`・`httpx2` の行が無い'
-      - 用意した `server.log`・`server.log.1`・`server.log.2` の行が、それぞれ `server.log.1`・`server.log.2`・`server.log.3` にあり、用意した `server.log.3` の行がどのファイルにも無い
-      - 4 つのファイルの合計が 20,971,520 バイト以下
+      - 用意した `server.log`・`server.log.1`・`server.log.2` の最後の行が、それぞれ `server.log.1`・`server.log.2`・`server.log.3` にあり、用意した `server.log.3` の行がどのファイルにも無い
+      - 4 つのファイルがそれぞれ 5,242,880 バイト以下で、合計が 20,971,520 バイト以下
     test: test_normal_when_log_rotated
   - name: 異常系（起動の途中で終わった・ServerExitedError）
     summary: 待ち受ける前に終わった常駐サーバーの理由を、記録の設定の前と後のどちらの失敗でも示す
@@ -418,6 +419,33 @@ flows:
       - 1 つ目は標準エラーに `ModuleNotFoundError` の行がある
       - 2 つ目は標準エラーに「常駐サーバーを待ち受けられません」の行がある
     test: test_error_when_server_exits
+  - name: 正常系（稼働中の捕捉されない例外）
+    summary: スレッドの捕捉されない例外が、再起動の後もログに残る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: systemctl
+        description: 正常系（ログをローテーションする）と同じ Mock。`restart` で、プロセスを止めて同じユニットで再起動する
+      - name: ホームのフォルダ
+        description: '`HOME` をテストごとの一時フォルダにする'
+      - name: 例外を出す環境
+        description: 待ち受けを始めた後に、文言「確認用の例外」の `RuntimeError` をスレッドから送出する `sitecustomize.py` を持つ仮想環境を `MINDSTELLA_VENV` で渡す
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant IF as ensure_server.py
+        participant SV as 常駐サーバー
+        participant LG as ~/.mindmap/
+
+        IF->>SV: systemctl --user start mindstella.service
+        SV->>LG: 捕捉されない例外を server.log に書く
+        IF->>SV: --restart で再起動する
+        SV->>LG: server-start.log を空にする
+      ```
+    expected:
+      - 再起動の後の `server.log` に、`mindstella.server.uncaught_exception` の行と「確認用の例外」を含むスタックトレースがある
+      - 例外の後も `GET /_admin/status` が 200 を返却する（スレッドの例外ではプロセスが終わらない）
+    test: test_normal_when_uncaught_exception_logged
 lead: Claude Code が会話を始めるたびと起動スクリプトが Claude Code を立ち上げる前に、mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば起動する。`--check` では起動せず、常駐サーバーが前提の変更を含むコードで動いているかを終了コードで返却する。
 idempotent: true
 side_effects: 常駐サーバーが落ちていれば、ユニットのファイル `mindstella.service` を書いて（内容が同じなら書かない）`systemctl --user daemon-reload` と `systemctl --user start mindstella.service` を呼ぶ。常駐サーバーは記録を `~/.mindmap/server.log` へ書き（制約「常駐サーバーのログ」）、ユニットは標準出力と標準エラーを `~/.mindmap/server-start.log` へ書く。systemd --user が使えない端末では起動しない。ワークスペースは書かない
@@ -516,7 +544,7 @@ constraints:
     notes: Claude Code のプロファイル（`~/.claude`・`~/.claude-sub5` など）ごとにプラグインのフォルダのパスが違うので、パスの全体ではなく末尾のフォルダ名（コミットの SHA かバージョン）で比べる。プロファイルごとに別のコミットを入れているときは、そのプロファイルのセッションで案内が出て、どちらのコードで動かすかは利用者が再起動で選ぶ
   - item: 起動の仕方
     constraint: 依存を確かめ（『依存の確認』と同じ確かめ方）、`systemctl --user show-environment` が終了コード 0 であることを確かめてから、systemd --user で起動する（0 でなければ SystemdUnavailableError）。起動するたびに、このスクリプトのプラグインのフォルダでユニットのファイル `${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` を書き（内容が同じなら書かない）、`daemon-reload` してから `start` する。ユニットは `Type=exec`・`ExecStart={python_path} {このスクリプトのプラグインのフォルダ}/skills/mindmap/scripts/server.py`・`StandardOutput=truncate:{~/.mindmap/server-start.log}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec=5`・`StartLimitIntervalSec=60`・`StartLimitBurst=3`、呼び出し元の環境の `MINDSTELLA_*`・`PATH`・`TMUX_TMPDIR`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME` と、このスクリプトが決めた `MINDSTELLA_LOG_FILE={~/.mindmap/server.log}`（呼び出し元の環境の値より優先する）を並べた `Environment=` を持つ
-    notes: 起動のたびにファイルを空にする `truncate:` のため、`server-start.log` には最後の起動の、記録の設定より前の失敗（ライブラリの読み込みの失敗など）だけが残る。`StandardError=inherit` は標準出力と同じファイルへ書く。`RestartSec=5` は起動を待つ上限（10 秒）の間に再起動が 1 回までになる値
+    notes: 起動のたびにファイルを空にする `truncate:` のため、`server-start.log` には最後の起動の、記録の設定より前の失敗（ライブラリの読み込みの失敗など）と、Python の外の出力だけが残る。記録の設定の後の失敗は、捕捉されない例外も含めて `server.log` に残る。`StandardError=inherit` は標準出力と同じファイルへ書く。`RestartSec=5` は起動を待つ上限（10 秒）の間に再起動が 1 回までになる値
   - item: 起動を待つ上限
     constraint: '`GET /_admin/status` を 0.2 秒ごとに送信し、10 秒まで待つ。その間に `systemctl --user is-active mindstella.service` が `failed` か `activating`（`Restart=on-failure` の再起動を待っている）を返したら、常駐サーバーのプロセスが終わったとみなし、`server-start.log` の中身と、起動を依頼した後に `server.log` に追記された分を続けた末尾の 20 行を理由として示す。`server.log` の大きさが依頼の前より小さいときは、ローテーションしたとみなして先頭から読む'
     notes: 'mcp の SDK と PyYAML を読み込んで待ち受けるまでの時間（`MCPServer` の起動。WSL で 1 秒前後）に余裕を持たせた値。会話の始まりを待たせるのは起動したときだけ'
@@ -534,11 +562,14 @@ constraints:
     constraint: 動いているコードの commit は、`GET /_admin/status` の `plugin_root` の末尾のフォルダ名とする。`git -C {--repo} merge-base --is-ancestor {--contains} {動いているコードの commit}` の終了コードが 0 なら含む、1 なら含まない、それ以外は CommitCheckError にする
     notes: マーケットプレースから入れたプラグインのフォルダは commit の SHA の名前になる。ローカルのフォルダから入れたプラグインはバージョンの名前になり、CommitCheckError で判定できないことを示す
   - item: 常駐サーバーのログ
-    constraint: '`MINDSTELLA_LOG_FILE` があるとき、記録をそのファイルへ書く。次の 1 行で上限を超えるときは、ファイルを `.1`、`.1` を `.2`、`.2` を `.3` へ移し、`.3` は削除してから新規のファイルへ書く。上限は 1 つのファイルが 5 MiB（5,242,880 バイト）、古い世代が 3 つで、合計は 20 MiB まで。`MINDSTELLA_LOG_FILE` が無いときは標準エラーへ書き、ローテーションしない（一時の常駐サーバー・テスト。一時の常駐サーバーを起動する側は、この環境変数を引き継がせない）。ファイルを開けないときは標準エラーへ書いて起動を続ける。起動の前から残っている `server.log` は、同じ上限で扱う'
-    notes: '値の導出: #934 の内訳では、要求ごとの行とスタックトレースを除く行は 166 MB のうち 2 MB（約 1.2%）だった。1.4 GB まで増えた期間の全てで約 17 MB に当たるため、20 MiB あれば、その期間（v0.12.0 の頃から 2026-12-21 まで）の運用の行が残る。1 つのファイルの上限は、端末の記録のログの上限（非機能要件 NFR-43 の `reload-log.jsonl`）と同じ値にする'
+    constraint: '`MINDSTELLA_LOG_FILE` があるとき、記録をそのファイルへ書く。次の 1 行で上限を超えるときは、ファイルを `.1`、`.1` を `.2`、`.2` を `.3` へ移し、`.3` は削除してから新規のファイルへ書く。上限は 1 つのファイルが 5 MiB（5,242,880 バイト）、古い世代が 3 つで、合計は 20 MiB まで。`MINDSTELLA_LOG_FILE` が無いときは標準エラーへ書き、ローテーションしない（一時の常駐サーバー・テスト。一時の常駐サーバーを起動する側は、この環境変数を引き継がせない）。ファイルを開けないときは標準エラーへ書いて起動を続ける。起動して最初に開く前に、今のファイルと古い世代のうち上限を超えるものを、行の途中で切れないように末尾の 5 MiB 以内へ切り詰める（切り詰められなければ削除する）。上限は UTF-8 のバイト数で数える'
+    notes: '値の導出: #934 の内訳では、要求ごとの行とスタックトレースを除く行は 166 MB のうち 2 MB（約 1.2%）だった。1.4 GB まで増えた期間の全てで約 17 MB に当たるため、20 MiB あれば、その期間（v0.12.0 の頃から 2026-12-21 まで）の運用の行が残る。1 つのファイルの上限は、端末の記録のログの上限（非機能要件 NFR-43 の `reload-log.jsonl`）と同じ値にする。標準の `RotatingFileHandler` は、今のファイルを大きさによらずそのまま次の世代にし、行の長さを文字数で数えるため、切り詰めとバイト数の計算を加える'
   - item: 記録する範囲
     constraint: 記録のレベルは INFO。ただし、要求ごとに 1 行を出す `httpx2`・`httpx` と `uvicorn.access` のロガーは WARNING にする。常駐サーバーの起動・停止・通知・失敗の行は、各インターフェース定義のとおり残す
     notes: 受けた要求の失敗は、各エンドポイントが返す状態コードと、処理の側のログで調べる。要求の一覧が要る調査では、その間だけブラウザか呼び出し側で記録する
+  - item: 捕捉されない例外の記録
+    constraint: '`MINDSTELLA_LOG_FILE` があるとき、記録の設定の後に、メインのスレッドとほかのスレッドの捕捉されない例外を、イベント名 `mindstella.server.uncaught_exception` とスタックトレースつきで記録する。終了コードとプロセスの終わり方は変えない（`SystemExit`・`KeyboardInterrupt` は記録しない）'
+    notes: 落ちた原因は、`Restart=on-failure` の再起動で `server-start.log` が空になった後も `server.log` に残る。SIGKILL などの Python の外で終わった場合は、`journalctl --user -u mindstella.service` の終了の記録で調べる
 refs:
   - IF-489-1#
   - IF-489-37#

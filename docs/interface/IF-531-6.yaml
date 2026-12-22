@@ -113,7 +113,7 @@ constraints:
     notes: '`commit` を呼ぶ前に応答が止まっても、AI の返信が利用者に届かないまま残らないようにする（要件『AI の返信と修正を同時に出す』）'
   - item: 応答を終えた後の資料の判定
     constraint: '`stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。未着手・進行中のタスクが残っているとき・`stop_failure` のとき・セッションが落ちた後と止める前のまとめでは、判定せずに `open_decisions.json` へ ID を加えるだけにする'
-    notes: '`hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない'
+    notes: '`hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない。利用者が画面の編集で決めた検討事項は、保存の時点では判定せず、次に手番を返すか応答を終えたときに判定する（「修正する」の案を採用した場合に、AI が資料を修正する機会を残すため）'
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -278,6 +278,35 @@ flows:
       - どちらも、A-1 の `status` が `確認中` のまま
       - どちらも、`open_decisions.json` が D-1 を持ったまま
     test: test_normal_when_stopped_during_work
+  - name: 正常系（画面で決めた検討事項）
+    summary: 画面の保存では資料を変えず、次の応答を終えた後に完成にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す未決定の検討事項 D-1 を持つ。D-1 の案 A を採用する保存待ちの編集を持つ
+      - name: 状態のフォルダ
+        description: '`open_decisions.json` が D-1 を持つ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant SAVE as POST /w/{workspace}/api/edits/save
+        participant API as POST /_admin/sessions/{session}/events
+        participant WS as ワークスペース
+
+        クライアント->>SAVE: 保存する
+        SAVE->>WS: D-1 を決定済みにする
+        クライアント->>API: prompt_submit
+        クライアント->>API: stop
+        API->>WS: A-1 を完成にして、まとまりを追加する
+      ```
+    expected:
+      - 保存の後、D-1 が決定済みで、A-1 の `status` が `確認中` のまま
+      - '`stop` の後、A-1 の `status` が `完成` で、`open_decisions.json` が D-1 を持たない'
+    test: test_normal_when_docs_completed_after_screen_save
 refs:
   - IF-531-7#
   - IF-568-1#

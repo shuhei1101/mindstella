@@ -57,10 +57,9 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-28.yaml
-    impact: changed
-    detail: 画面で検討事項を決めて保存すると、確認を依頼した資料が同じ保存で完成になる流れを追加する（#931）
-    depends_on:
-      - docs/scenario/SC-489-30.yaml
+    impact: run_only
+    detail: 画面で決めた検討事項が指す資料は、保存の際には変えず、次の判定で完成になる。保存の流れは変わらない（#931）
+    depends_on: []
 docs:
   - page: docs/guide/コマンド.mark.md
     new: false
@@ -100,6 +99,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T04:16:48.563905+00:00'
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 常駐サーバーの条件に、systemd のバージョンの下限（248）を追加する（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:23:56.712498+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 動作環境の決定値に、systemd のバージョンの下限（248）を追加する（#934）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:23:56.712498+00:00'
 scope_out:
   - item: 詳細パネルで資料を開いている間、資料と外部のタブの片方へ移れない不具合（TH-61 のもう 1 件の報告）
     reason: '束の親 #936 の要望に含まれず、PR #923 で対応中'

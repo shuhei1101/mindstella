@@ -692,7 +692,7 @@ constraints:
     constraint: '`open_decisions.json` は、判定した呼び出しでは、書き込みを終えた後に今の `settled` でない検討事項の ID で置き換える。判定しない呼び出し（`hand_back` が偽）では、今の `settled` でない検討事項の ID のうち、まだ無いものを加えるだけにする。記録から削除された検討事項の ID は除く'
     notes: 作業の途中の `commit` の前に決まった検討事項を、次の判定まで残すため。`settled` でない状態で一度も記録されなかった検討事項（決定済みで追加したもの）は、判定のきっかけにしない
   - item: 資料の判定ができないとき
-    constraint: '`docs.yaml`・`decisions.yaml`・`open_decisions.json` のどれかがスキーマに合わないか読めないときは、資料の状態を変えず、`open_decisions.json` も書き換えずに、常駐サーバーのログへイベント名 `mindstella.docs.completion_skipped` で理由を 1 行記録し、まとまりの追加と公開は続ける'
+    constraint: '`docs.yaml`・`decisions.yaml`・`open_decisions.json` のどれか（応答を終えた後の判定では `tasks.yaml` も）がスキーマに合わないか読めないときと、`docs.yaml` を書き込む間にほかの書き込みと 2 回続けて重なったときは、資料の状態を変えず、`open_decisions.json` も書き換えずに、常駐サーバーのログへイベント名 `mindstella.docs.completion_skipped` で理由を 1 行記録し、まとまりの追加と公開は続ける'
     notes: 資料の状態の変更のために、AI の返信の公開を止めないため
 exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
