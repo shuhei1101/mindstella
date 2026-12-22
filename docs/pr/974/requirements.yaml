@@ -1,0 +1,35 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: changed
+    detail: AI が返信したスレッドを、オープンのまま取り込み済みにする流れと期待値に修正する。返信しないスレッドは、クローズで取り込み済みにする（#960）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: none
+    detail: 返信したスレッドをオープンのままにすると定めており、変更しない。複合ユースケースの修正の基準にする（#960）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 図や差分を持つ本文で、画面の準備が終わる前に開いた右側の目次とツールチップが開いたまま残り、図が表示される正常シナリオを追加する（#946）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: 書き込みの本文で開いたツールチップが、図の準備が終わっても開いたまま残ることを追加する（#946）。スレッドを開いた直後の位置は、最新の書き込みに合う期待値を保ち、開いた後に書き込みの高さが変わる場合の扱いを計測の結果で決める（#956）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 差分の表示を開く流れが、本文を描く時点の変更の後も同じ結果になることを確認する（#946・#956）
+    depends_on: []
+docs:
+  - page: docs/external-api/API-531-1.yaml
+    new: false
+    change: docs_url を、project-index の develop にある docs/architecture/ARCH-1.yaml へ修正する（#969）
+    status: todo
+  - page: docs/external-api/API-489-2.yaml
+    new: false
+    change: docs_url を、voice-paste の develop にある docs/interface へ修正する（#969）
+    status: todo
