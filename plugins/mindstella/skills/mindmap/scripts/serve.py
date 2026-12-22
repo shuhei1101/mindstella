@@ -63,6 +63,7 @@ from errors import (
     PresetNameTakenError,
     SchemaMismatchError,
     SettingsInvalidError,
+    ThreadKeepRejectedError,
     ThreadNotFoundError,
     WorkspaceIdConflictError,
     WorkspaceNotFoundError,
@@ -108,6 +109,7 @@ from store import (
     is_dict,
     is_list,
     load_workspace,
+    now_utc,
     read_kind_items,
     require_workspace,
     workspace_lock,
@@ -115,6 +117,7 @@ from store import (
 from text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
 from threads import (
     THREADS_FILE,
+    edit_threads,
     SentPost,
     load_threads,
     mark_seen,
@@ -1990,16 +1993,33 @@ def edits_save_response(context: ServeContext, *, origin: str | None) -> Respons
 
 
 def patch_thread_status(root: Path, thread_id: str, data: dict[str, object]) -> dict[str, object]:
-    """画面からのクローズ・オープンへの戻しを、作成者を利用者にして書き込む。"""
+    """画面からのクローズ・オープンへの戻し・残す指定の付与と解除を、作成者を利用者にして書き込む。"""
     require_workspace(root)
     status = data.get("status")
     reason = data.get("reason")
     if reason is not None and not isinstance(reason, str):
         raise ArgumentError("reason", "文字列を渡してください")
-    changed = set_thread_status(
-        root, thread_id, status=cast("str", status), reason=reason, author="user"
-    )
-    return {"id": thread_id, "status": status, "changed": changed}
+    at = now_utc()
+    result = edit_threads(
+        root,
+        [
+            (
+                thread_id,
+                lambda thread: set_thread_status(
+                    thread, status=cast("str", status), reason=reason, author="user", at=at
+                ),
+            )
+        ],
+    )[0]
+    # 1 件だけの書き換え: 適用できなければ、その理由の応答にする
+    if isinstance(result, MindmapError):
+        raise result
+    return {
+        "id": thread_id,
+        "status": "open" if status == "keep" else status,
+        "kept": result.kept,
+        "changed": result.changed,
+    }
 
 
 def write_response(
@@ -2101,7 +2121,10 @@ def error_response(error: MindmapError) -> Response:
                 body=json.dumps(problem, ensure_ascii=False).encode("utf-8"),
             )
         return response
-    if isinstance(error, (EditConflictError, ConcurrentWriteError, PresetNameTakenError)):
+    if isinstance(
+        error,
+        (EditConflictError, ConcurrentWriteError, PresetNameTakenError, ThreadKeepRejectedError),
+    ):
         return problem_response(HTTPStatus.CONFLICT, detail)
     # 書き込めない編集は、全てを返却する
     if isinstance(error, EditsBlockedError):

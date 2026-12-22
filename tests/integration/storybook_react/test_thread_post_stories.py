@@ -7,6 +7,7 @@ from playwright.sync_api import Page, ViewportSize, expect
 
 from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
 
+from .color_helpers import resolve_color
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
@@ -584,3 +585,77 @@ def test_pending_editing_voice_edit_failed(open_story: OpenStory) -> None:
     assert "修正できませんでした。文字起こしの結果は入力欄に残しています。" in form.inner_text()
     assert form.get_by_role("button", name="修正", exact=True).is_enabled()
     assert form.locator("button").evaluate_all(BUTTON_HEIGHTS_JS) == [EDIT_BUTTON_HEIGHT_PX] * 3
+
+
+# 記録の行の文と、理由・開閉のボタン
+EVENT_TEXT = f"{POST} [data-part=event-line] span"
+REASON = f"{POST} [data-part=reason]"
+MORE = f"{REASON} [data-part=more-row] button"
+
+# 理由を畳んだときに出す行の数
+FOLD_LINES = 5
+
+# 畳む枠の高さが行の高さの何行分か
+FOLDED_LINES_JS = "(e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)"
+
+
+def test_keep_event(open_story: OpenStory) -> None:
+    """AI が理由つきで保持した記録。枠の無い 1 行にマーカーの色で塗ったアイコン・「AI が保持しました」・日時、次の行に理由を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--keep-event")
+    icon = page.locator(f"{POST} [data-part=event-line] svg")
+    # 検証
+    assert page.get_attribute(POST, "data-event") == "keep"
+    assert page.inner_text(EVENT_TEXT) == "AI が保持しました"
+    assert page.get_attribute(f"{POST} time", "datetime") == "2026-12-20T04:36:00+00:00"
+    assert icon.evaluate("e => getComputedStyle(e).fill") == resolve_color(page, "--mantine-color-mark")
+    assert page.inner_text(REASON) == "利用者が後で参照する一覧"
+    assert page.eval_on_selector(POST, "e => getComputedStyle(e).borderTopWidth") == "0px"
+
+
+def test_user_keep_event(open_story: OpenStory) -> None:
+    """利用者が保持した記録。「あなたが保持しました」と日時の 1 行だけを出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--user-keep-event")
+    # 検証
+    assert page.inner_text(EVENT_TEXT) == "あなたが保持しました"
+    assert page.locator(f"{POST} time").count() == 1
+    assert page.locator(REASON).count() == 0
+
+
+def test_long_reason_event(open_story: OpenStory) -> None:
+    """改行で 8 行の理由を持つ記録。行の高さの 5 行分までを出し、理由の下の行に「続きを表示」を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--long-reason-event")
+    more = page.get_by_role("button", name="保持した理由の続きを表示")
+    # 検証
+    expect(more).to_have_attribute("aria-expanded", "false")
+    expect(more).to_have_text("続きを表示")
+    lines = page.locator(f"{REASON} [data-folded]").evaluate(FOLDED_LINES_JS)
+    assert lines == pytest.approx(FOLD_LINES, abs=0.1)
+
+
+def test_long_reason_event_opened(open_story: OpenStory) -> None:
+    """開いた理由。全文を出し、理由の下の行に「折りたたむ」を `aria-expanded="true"` で出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--long-reason-event-opened")
+    less = page.get_by_role("button", name="保持した理由の本文を折りたたむ")
+    # 検証
+    expect(less).to_have_attribute("aria-expanded", "true")
+    expect(less).to_have_text("折りたたむ")
+    expect(page.locator(f"{REASON} [data-folded]")).to_have_count(0)
+    expect(page.locator(REASON)).to_contain_text("項目 7")
+
+
+def test_long_unbroken_reason_narrow(open_story: OpenStory) -> None:
+    """幅 390px で、改行も空白も無い 400 文字の理由。行の幅で折り返して 5 行までに畳み、横にはみ出さない（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--long-unbroken-reason-narrow")
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    # 検証
+    expect(page.locator(MORE)).to_have_text("続きを表示")
+    lines = page.locator(f"{REASON} [data-folded]").evaluate(FOLDED_LINES_JS)
+    assert lines == pytest.approx(FOLD_LINES, abs=0.1)
+    assert page.locator(REASON).evaluate(FITS_JS)
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")

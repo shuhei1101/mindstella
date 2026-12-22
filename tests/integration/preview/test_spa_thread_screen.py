@@ -30,7 +30,7 @@ from preview_width_helpers import (
     assert_no_horizontal_scroll,
     narrow_left_panel,
 )
-from workspace_fixtures import MakeComment, MakeItem, MakePost, MakeThread, WriteComments
+from workspace_fixtures import CallTool, MakeComment, MakeItem, MakePost, MakeThread, WriteComments
 from workspace_fixtures import MakeItem as _MakeItem
 from workspace_fixtures import MakePost as _MakePost
 from workspace_fixtures import MakeThread as _MakeThread
@@ -171,6 +171,7 @@ def test_normal_when_pressed_again_while_closing(page: Page, spa_comments_previe
     press_twice(button)
     # 検証
     assert_waiting(page, button, held, width)
+    expect(_panel(page).get_by_role("button", name="保持", exact=True)).to_be_disabled()
     held.release()
     expect(_panel(page).get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
     threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
@@ -705,3 +706,239 @@ def test_target_when_local_rule(page: Page, write_review_preview: WriteReviewPre
     page.wait_for_url("**rule=1**")
     expect(page.get_by_role("complementary", name="ローカルルール")).to_be_visible()
     expect(_panel(page)).to_be_visible()
+
+
+# ─── スレッドの保持（#930） ───
+
+# 見出しの幅が、「一覧へ戻る」の文字を隠す境目の直前と境目のときの px
+BACK_LABEL_HIDDEN_PX = 367
+BACK_LABEL_SHOWN_PX = 368
+
+# 見出しを持つスレッドの画面の幅を、引数の px に固定する
+SET_HEADER_WIDTH_JS = """(button, width) => {
+  const view = button.parentElement.parentElement;
+  view.style.alignSelf = "flex-start";
+  view.style.width = `${width}px`;
+}"""
+
+# 見出しの上の行のボタンが、どれも縦の中心をそろえ、文字の端を切らず、見出しの中に収まっているか
+HEADER_FITS_JS = """(button) => {
+  const header = button.parentElement;
+  const frame = header.getBoundingClientRect();
+  const buttons = [...header.querySelectorAll("button")];
+  const boxes = buttons.map((one) => one.getBoundingClientRect());
+  const centers = boxes.map((box) => box.top + box.height / 2);
+  return {
+    oneRow: Math.max(...centers) - Math.min(...centers) <= 1,
+    notClipped: buttons.every((one) => [one, ...one.querySelectorAll("*")].every((e) => e.scrollWidth <= e.clientWidth + 1 || e.clientWidth === 0)),
+    inside: boxes.every((box) => box.left >= frame.left && box.right <= frame.right),
+  };
+}"""
+
+
+def _keep_button(page: Page) -> Locator:
+    """「保持」のボタンを返却する。"""
+    return _panel(page).get_by_role("button", name="保持", exact=True)
+
+
+def _kept_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, object]:
+    """AI が理由つきで保持した、オープンの TH-1 を返却する。"""
+    return make_thread(
+        "TH-1",
+        make_post("TH-1-1", body="一覧がほしい", created="2026-10-12T01:00:00+00:00"),
+        make_post("TH-1-2", author="ai", body="一覧にしました", created="2026-10-12T02:00:00+00:00"),
+        summary="一覧の相談",
+        keep={"author": "ai", "reason": "後で参照する一覧", "created": "2026-10-12T03:00:00+00:00", "last_post": "TH-1-2"},
+    )
+
+
+def test_keep(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """「保持」は理由と確認を挟まずに書き込んでこの画面に留まり、押した状態と記録を出してフォーカスを戻す。もう一度押すと解除する（正常系）。"""
+    # 準備
+    _, root = spa_comments_preview
+    _open(page, spa_comments_preview, "TH-2")
+    keep = _keep_button(page)
+    record = _panel(page).locator("article[data-event=keep]")
+    expect(keep).to_have_attribute("aria-pressed", "false")
+    # 実行（保持する）
+    with page.expect_request(lambda request: request.method == "PATCH") as sent:
+        keep.click()
+    # 検証
+    assert sent.value.post_data_json == {"status": "keep", "reason": None}
+    expect(keep).to_have_attribute("aria-pressed", "true")
+    expect(keep).to_be_focused()
+    expect(record).to_contain_text("あなたが保持しました")
+    assert "thread=TH-2" in page.url
+    threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
+    assert as_dict(as_dict(threads["TH-2"])["keep"])["author"] == "user"
+    # 実行（解除する）
+    with page.expect_request(lambda request: request.method == "PATCH") as released:
+        keep.click()
+    # 検証
+    assert released.value.post_data_json == {"status": "open", "reason": None}
+    expect(keep).to_have_attribute("aria-pressed", "false")
+    expect(keep).to_be_focused()
+    expect(record).to_have_count(0)
+    threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
+    assert "keep" not in as_dict(threads["TH-2"])
+
+
+def test_keep_when_kept_by_ai(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """AI が保持したスレッドも押した状態にし、書き込みの後ろ、レビュー中の返信の前に、理由つきの記録を出す（正常系）。"""
+    # 準備
+    url, _ = write_review_preview(
+        make_item("D-1"),
+        threads=(_kept_thread(make_post, make_thread),),
+        comments=(free_comment(make_comment("C-43", body="了解", thread="TH-1")),),
+    )
+    # 実行
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    # 検証
+    expect(_keep_button(page)).to_have_attribute("aria-pressed", "true")
+    rows = _panel(page).locator("ol > li > article")
+    expect(rows).to_have_count(4)
+    assert rows.evaluate_all("items => items.map(e => e.dataset.comment ?? e.dataset.postId ?? e.dataset.event)") == ["TH-1-1", "TH-1-2", "keep", "C-43"]
+    expect(rows.nth(2)).to_contain_text("AI が保持しました")
+    expect(rows.nth(2)).to_contain_text("後で参照する一覧")
+
+
+def test_keep_invalidated_by_reply(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, call_tool: CallTool
+) -> None:
+    """次の書き込みがあると、書き換えの通知での再描画で「保持」を押していない状態に戻す（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1"), threads=(_kept_thread(make_post, make_thread),))
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    expect(_keep_button(page)).to_have_attribute("aria-pressed", "true")
+    # 実行
+    replied = call_tool("reply", workspace=str(root), items=[{"id": "TH-1", "body": "追記しました", "summary": "一覧の相談"}])
+    committed = call_tool("commit", workspace=str(root), summary="返信した")
+    # 検証
+    assert replied.is_error is False, replied.text
+    assert committed.is_error is False, committed.text
+    expect(_panel(page).locator("ol")).to_contain_text("追記しました", timeout=UPDATE_TIMEOUT_MS)
+    expect(_keep_button(page)).to_have_attribute("aria-pressed", "false")
+    expect(_panel(page).locator("article[data-event=keep]")).to_have_count(0)
+
+
+def test_keep_when_closed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """クローズのスレッドには「保持」を出さない（正常系）。"""
+    # 準備・実行
+    _open(page, spa_comments_preview, "TH-5")
+    # 検証
+    expect(_panel(page).get_by_role("button", name="オープンに戻す")).to_be_visible()
+    expect(_keep_button(page)).to_have_count(0)
+
+
+def test_keep_when_pressed_again_while_keeping(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """保持を待つ間は「保持」と「クローズにする」を押せず、もう一度押しても要求は 1 回で、1 秒を超えると回るマーカーを出す（正常系）。"""
+    # 準備
+    _open(page, spa_comments_preview, "TH-2")
+    held = hold_requests(page, "**/api/threads/*", "PATCH")
+    keep = _keep_button(page)
+    width = settled_width(keep)
+    # 実行
+    press_twice(keep)
+    # 検証
+    assert_waiting(page, keep, held, width)
+    expect(_panel(page).get_by_role("button", name="クローズにする")).to_be_disabled()
+    held.release()
+    expect(keep).to_have_attribute("aria-pressed", "true")
+    expect(keep).to_be_enabled()
+
+
+@pytest.mark.parametrize(
+    ("pressed", "message"),
+    [
+        pytest.param("false", "保持できませんでした。サーバーが止まっています。再起動してから押してください。", id="keep"),
+        pytest.param("true", "保持を解除できませんでした。サーバーが止まっています。再起動してから押してください。", id="release"),
+    ],
+)
+def test_keep_failed(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread, pressed: str, message: str
+) -> None:
+    """保持か解除を書き込めなかったとき、理由を `role="alert"` で出し、ボタンの状態は変えない（異常系）。"""
+    # 準備
+    kept = _kept_thread(make_post, make_thread)
+    threads = {"true": kept, "false": {key: value for key, value in kept.items() if key != "keep"}}
+    url, _ = write_review_preview(make_item("D-1"), threads=(threads[pressed],))
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    expect(_keep_button(page)).to_have_attribute("aria-pressed", pressed)
+    page.route("**/api/threads/TH-1", lambda route: route.abort())
+    # 実行
+    _keep_button(page).click()
+    # 検証
+    expect(_panel(page).get_by_role("alert")).to_have_text(message)
+    expect(_keep_button(page)).to_have_attribute("aria-pressed", pressed)
+
+
+def test_header_row_when_narrowest(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """最も狭めたパネル（幅 320px）でも、一覧へ戻る・保持・クローズにするを 1 行に並べ、文字を切らず、一覧へ戻るはアイコンだけにする（正常系）。"""
+    # 準備
+    url, _ = write_review_preview(make_item("D-1"), threads=(_kept_thread(make_post, make_thread),))
+    page.set_viewport_size(WIDE_SIZE)
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    # 実行
+    narrow_left_panel(page)
+    back = _panel(page).get_by_role("button", name="一覧へ戻る")
+    expect(back).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    # 検証
+    expect(back.get_by_text("一覧へ戻る")).to_be_hidden()
+    expect(back).to_have_attribute("title", "一覧へ戻る")
+    names = _panel(page).locator("button", has=page.locator("svg")).filter(has_text=re.compile("一覧へ戻る|保持|クローズにする"))
+    assert names.evaluate_all("buttons => buttons.map(b => b.textContent.trim())") == ["一覧へ戻る", "保持", "クローズにする"]
+    assert back.evaluate(HEADER_FITS_JS) == {"oneRow": True, "notClipped": True, "inside": True}
+    assert_no_horizontal_scroll(page, _panel(page))
+
+
+@pytest.mark.parametrize(
+    ("width", "label_visible"),
+    [pytest.param(BACK_LABEL_HIDDEN_PX, False, id="below"), pytest.param(BACK_LABEL_SHOWN_PX, True, id="at")],
+)
+def test_header_row_at_label_boundary(
+    page: Page,
+    write_review_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    width: int,
+    label_visible: bool,
+) -> None:
+    """見出しの幅 368px 未満で「一覧へ戻る」の文字を隠し、境目の前後のどちらでもボタンの文字を切らない（正常系）。"""
+    # 準備
+    url, _ = write_review_preview(make_item("D-1"), threads=(_kept_thread(make_post, make_thread),))
+    page.set_viewport_size(WIDE_SIZE)
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    back = _panel(page).get_by_role("button", name="一覧へ戻る")
+    page.evaluate("document.fonts.ready")
+    # 実行
+    back.evaluate(SET_HEADER_WIDTH_JS, width)
+    # 検証
+    expect(back.get_by_text("一覧へ戻る")).to_be_visible(visible=label_visible)
+    assert back.evaluate(HEADER_FITS_JS) == {"oneRow": True, "notClipped": True, "inside": True}
+
+
+def test_event_reason_folded(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """5 行を超える記録の理由は畳み、「続きを表示」で全文、「折りたたむ」で畳み直す（正常系）。"""
+    # 準備
+    closed = {"kind": "closed", "author": "ai", "reason": EIGHT_LINES, "created": "2026-10-12T03:00:00+00:00"}
+    url, _ = write_review_preview(
+        make_item("D-1"), threads=(make_thread("TH-1", make_post("TH-1-1"), status="closed", events=[closed]),)
+    )
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    more = _panel(page).get_by_role("button", name="クローズにした理由の続きを表示")
+    expect(more).to_have_attribute("aria-expanded", "false")
+    # 実行
+    more.click()
+    # 検証
+    less = _panel(page).get_by_role("button", name="クローズにした理由の本文を折りたたむ")
+    expect(less).to_have_attribute("aria-expanded", "true")
+    # 実行
+    less.click()
+    # 検証
+    expect(more).to_be_visible()

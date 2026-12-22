@@ -5,7 +5,7 @@ entry:
   value: POST `/_admin/sessions/{session}/events`
 lead: MindStella のセッションのフックが送信する出来事（起動・終了・応答の始まりと終わり）を受け、状態のフォルダの MindStella のセッションに記録する。
 idempotent: true
-side_effects: '`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する'
+side_effects: '`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・残す指定・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する'
 request:
   - name: session
     type: str
@@ -109,11 +109,11 @@ constraints:
   - item: 再起動の途中の終了
     constraint: '`status` が `restarting` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにし、『停止の通知』を呼ばない'
   - item: commit を呼ばずに終えた応答
-    constraint: '`stop`・`stop_failure` を記録して応答を返した後に、そのワークスペースにまだまとめていない書き換えか、`threads.yaml` に公開していないものがあれば、『書き換えのまとまり』の処理を説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`hand_back` を偽で呼ぶ（書き換えと公開を一緒にまとめる）。どちらも無ければ、次の「応答を終えた後の資料の判定」の対象が無い限り呼ばない。失敗しても応答に含めず、ログに記録する'
+    constraint: '`stop`・`stop_failure` を記録して応答を返した後に、そのワークスペースにまだまとめていない書き換えか、`threads.yaml` に公開していないもの（AI の書き込み・スレッド・状態の記録・残す指定・要約とタグ）があれば、『書き換えのまとまり』の処理を説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`hand_back` を偽で呼ぶ（書き換えと公開を一緒にまとめる）。どちらも無ければ、次の「応答を終えた後の資料の判定」の対象が無い限り呼ばない。失敗しても応答に含めず、ログに記録する'
     notes: '`commit` を呼ぶ前に応答が止まっても、AI の返信が利用者に届かないまま残らないようにする（要件『AI の返信と修正を同時に出す』）'
   - item: 応答を終えた後の資料の判定
-    constraint: '`stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。未着手・進行中のタスクが残っているとき・`stop_failure` のとき・セッションが落ちた後と止める前のまとめでは、判定せずに `open_decisions.json` へ ID を加えるだけにする'
-    notes: '`hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない。利用者が画面の編集で決めた検討事項は、保存の時点では判定せず、次に手番を返すか応答を終えたときに判定する（「修正する」の案を採用した場合に、AI が資料を修正する機会を残すため）'
+    constraint: '`stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。未着手・進行中のタスクが残っているとき・`stop_failure` のとき・セッションが落ちた後と止める前のまとめでは、判定せずに `open_decisions.json` へ ID を加えるだけにする。判定の条件にするのはタスクだけで、クローズにするか残すかを決めていないスレッド（『書き換えのまとまり』の制約「手番を返す条件」）が残っていても判定する'
+    notes: '`hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない。利用者が画面の編集で決めた検討事項は、保存の時点では判定せず、次に手番を返すか応答を終えたときに判定する（「修正する」の案を採用した場合に、AI が資料を修正する機会を残すため）。スレッドの検査は、手番を返す前に AI に扱いを決めさせるためのもので、資料が決まったかには関係しない。応答の終わりには拒む相手がいないため、条件に加えると資料が確認中のまま残る'
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -307,6 +307,67 @@ flows:
       - 保存の後、D-1 が決定済みで、A-1 の `status` が `確認中` のまま
       - '`stop` の後、A-1 の `status` が `完成` で、`open_decisions.json` が D-1 を持たない'
     test: test_normal_when_docs_completed_after_screen_save
+  - name: 正常系（残す指定だけが公開されていない応答）
+    summary: stop で、公開していないものが AI の残す指定だけのときも公開する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: MindStella のセッションを状態に登録し、AI が理由つきで残したオープンのスレッド TH-1（`keep.published` が `false`）を持つ。まだまとめていない書き換えも、ほかの公開していないものも無い
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant WS as ワークスペース
+
+        クライアント->>API: prompt_submit
+        クライアント->>API: stop
+        API-->>クライアント: recorded: true
+        API->>WS: TH-1 の残す指定を公開する
+      ```
+
+      <!-- /map -->
+    expected:
+      - TH-1 の `keep` が `published` のキーを持たず、`author`・`reason`・`created`・`last_post` が呼ぶ前と同じである
+      - '`changes.yaml` の `sets` が呼ぶ前と同じである'
+      - 『作業の完了の通知』を呼ばない
+    test: test_normal_when_only_keep_unpublished
+  - name: 正常系（決めていないスレッドが残っている応答）
+    summary: 利用者が既読で返信のないスレッドが残っていても、応答を終えた後に資料を完成にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: 正常系（応答を終えた後に資料を完成にする）と同じ。加えて、利用者が既読の AI の返信で終わるオープンのスレッド TH-1 を持つ
+      - name: 状態のフォルダ
+        description: '`open_decisions.json` が D-1 を持つ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant WS as ワークスペース
+
+        クライアント->>API: prompt_submit
+        クライアント->>API: stop
+        API-->>クライアント: recorded: true
+        API->>WS: A-1 を完成にして、まとまりを追加する
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-1 の `status` が `完成`
+      - TH-1 がオープンのままで、残す指定を持たない
+    test: test_normal_when_undecided_thread_remains
 refs:
   - IF-531-7#
   - IF-568-1#

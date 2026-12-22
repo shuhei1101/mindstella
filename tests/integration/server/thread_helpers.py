@@ -5,7 +5,31 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
-from workspace_fixtures import RECORD_DIR
+from json_values import as_dicts
+from workspace_fixtures import RECORD_DIR, ToolResult
+
+# 1 回の呼び出しで指定できる件数の上限を 1 件超えた件数
+OVER_LIMIT_COUNT = 101
+
+
+def result_items(result: ToolResult) -> list[dict[str, object]]:
+    """複数件を受けるツールの結果から、件ごとの結果の並びを返却する。"""
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    return as_dicts(result.data["items"])
+
+
+def only_item(result: ToolResult) -> dict[str, object]:
+    """1 件だけを指定したツールの結果から、その件の結果を返却する。"""
+    (item,) = result_items(result)
+    return item
+
+
+def only_error(result: ToolResult) -> str:
+    """1 件だけを指定したツールの結果から、その件を処理できなかった理由を返却する。"""
+    error = only_item(result)["error"]
+    assert isinstance(error, str)
+    return error
 
 
 def threads_path(root: Path) -> Path:

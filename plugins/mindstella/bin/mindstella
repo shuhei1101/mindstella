@@ -2,7 +2,7 @@
 # mindstella の常駐サーバーが落ちていれば起動してから、ワークスペースと MindStella のセッションを作り、そのペインへつなぐ。
 # 使い方:
 #   {プラグインのフォルダ}/bin/mindstella {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...
-#   {プラグインのフォルダ}/bin/mindstella server {status|stop|restart}
+#   {プラグインのフォルダ}/bin/mindstella server {status|stop|restart [--plugin-dir {フォルダ}]}
 #   {プラグインのフォルダ}/bin/mindstella server check [--contains {commit}] [--repo {フォルダ}]
 #   {プラグインのフォルダ}/bin/mindstella register {show|set|add-account|remove-account|remove} [オプション]
 # 環境変数:
@@ -27,7 +27,7 @@ UNIT_NAME="mindstella.service"
 # 使い方を標準エラーに出して、終了コード 2 で終わる
 usage() {
   echo "使い方: $0 {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]..." >&2
-  echo "        $0 server {status|stop|restart}" >&2
+  echo "        $0 server {status|stop|restart [--plugin-dir {フォルダ}]}" >&2
   echo "        $0 server check [--contains {commit}] [--repo {フォルダ}]" >&2
   echo "        $0 register {show|set|add-account|remove-account|remove} [オプション]" >&2
   exit 2
@@ -79,12 +79,19 @@ if [ "$1" = "register" ]; then
 fi
 SERVER_COMMAND=""
 CHECK_ARGS=()
+RESTART_ARGS=()
 if [ "$1" = "server" ]; then
   [ "$#" -ge 2 ] || usage
   case "$2" in
-    status | stop | restart)
+    status | stop)
       [ "$#" -eq 2 ] || usage
       SERVER_COMMAND="$2"
+      ;;
+    restart)
+      # 起動するプラグインのフォルダの指定だけを受け、ensure_server.py --restart に渡す
+      [ "$#" -eq 2 ] || { [ "$#" -eq 4 ] && [ "$3" = "--plugin-dir" ]; } || usage
+      SERVER_COMMAND="restart"
+      RESTART_ARGS=("${@:3}")
       ;;
     check)
       # 判定の引数（--contains・--repo）は、そのまま ensure_server.py --check に渡す
@@ -143,9 +150,9 @@ LISTING="$(claude plugin list --json)" || fail "claude plugin list --json を実
 PLUGIN_DIR="$("$PYTHON_PATH" "$SCRIPTS_DIR/launch.py" --find-plugin <<<"$LISTING")" || exit 1
 echo "[mindstella] プラグイン: $PLUGIN_DIR" >&2
 
-# 起動し直し: インストールした今の版のフォルダでユニットを書き直して起動し直す
+# 起動し直し: インストールした今の版（--plugin-dir があればそのフォルダ）と今の環境変数でユニットを作り直して起動し直す
 if [ "$SERVER_COMMAND" = "restart" ]; then
-  exec python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" --restart
+  exec python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" --restart ${RESTART_ARGS[@]+"${RESTART_ARGS[@]}"}
 fi
 
 # 判定: インストールした今の版のコードで常駐サーバーが動いているかを判定し、終了コードをそのまま返す

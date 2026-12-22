@@ -2980,7 +2980,6 @@ def test_update_folder_trust_symlinked_folder(tmp_path: Path, account: Path) -> 
     assert projects == {str(real / "w"): TRUSTED}
 
 
-
 def _base_prompt_file(tmp_path: Path) -> Path:
     """本文が `B` の 1 部品だけを持つ土台のプロンプトファイルを作る。"""
     path = tmp_path / "base.yaml"
@@ -3262,3 +3261,63 @@ def test_wrap_exit_record(command: list[str], code: int, output: str, tmp_path: 
     assert result.returncode == code
     assert result.stdout == output
     assert exit_file.read_text(encoding="utf-8") == f"{code}\n"
+
+
+def test_commit_pending_when_threads_undecided(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """扱いを決めていないスレッドが残っていても、資料を判定する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", author="ai", seen=True)))
+    _point_row(ctx, root, monkeypatch)
+    judged: list[object] = []
+
+    def _commit(*_args: object, **kwargs: object) -> dict[str, object]:
+        """資料の自動の完成を判定するかを記録する。"""
+        judged.append(kwargs.get("complete_docs"))
+        return {}
+
+    monkeypatch.setattr(commands, "run_commit", _commit)
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end", complete_docs=True)
+    # 検証
+    assert judged == [True]
+
+
+def test_commit_pending_when_keep_unpublished(
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """残す指定だけが公開していないときも公開する（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        raw_files={"changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: []}\n"},
+    )
+    keep = {
+        "author": "ai",
+        "reason": "一覧",
+        "created": "2026-10-12T01:00:00+00:00",
+        "last_post": "TH-1-1",
+        "published": False,
+    }
+    write_threads(root, make_thread("TH-1", keep=keep))
+    _point_row(ctx, root, monkeypatch)
+    changes_before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    thread = as_dicts(as_dict(_read_record(root, "threads.yaml"))["items"])[0]
+    assert "published" not in as_dict(thread["keep"])
+    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before

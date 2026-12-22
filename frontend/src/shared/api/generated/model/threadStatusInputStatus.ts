@@ -11,4 +11,5 @@ export type ThreadStatusInputStatus = typeof ThreadStatusInputStatus[keyof typeo
 export const ThreadStatusInputStatus = {
   open: 'open',
   closed: 'closed',
+  keep: 'keep',
 } as const;

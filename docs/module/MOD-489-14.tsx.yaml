@@ -82,6 +82,30 @@ components:
         condition: '`parametrize`: 3 件の書き込みを持つ TH-1 を開いて並びの `scrollTop` を 100 にし、操作なし / `wheel` を送った後で `document.fonts.ready` を解決する'
         mock: MSW・要素の大きさの差し替え・`document.fonts.ready`
         expected: 並びの `scrollTop` が 400（3 件目の先頭の位置）/ 100 のまま
+      - name: test_thread_view_when_keep
+        case: 正常
+        summary: 保持の付与と解除を送信し、押した状態と記録に反映する
+        condition: オープンの TH-1 で「保持」を押し、再読み込みの後にもう一度押す
+        mock: MSW
+        expected: '`PATCH /api/threads/TH-1` が `{status: keep, reason: null}`、`{status: open, reason: null}` の順で呼ばれる。1 回目の後は `aria-pressed` が true で並びの末尾に「あなたが保持しました」、2 回目の後は false で記録が無い。どちらの後も「保持」にフォーカスがあり、`onClosed` が呼ばれない'
+      - name: test_thread_view_when_keep_hidden
+        case: 正常
+        summary: クローズのスレッドには保持を出さない
+        condition: '`parametrize`: オープン / クローズの TH-1'
+        mock: MSW
+        expected: 「保持」がある / 無い
+      - name: test_thread_view_when_keep_failed
+        case: 異常
+        summary: 保持を変えられなかったら理由を出す
+        condition: '`PATCH /api/threads/TH-1` が 409（`detail` あり）。`parametrize`: 保持していない / 保持している TH-1 で「保持」を押す'
+        mock: MSW
+        expected: '`role="alert"` に「保持できませんでした。{detail}」 / 「保持を解除できませんでした。{detail}」が出て、`aria-pressed` が押す前と同じ'
+      - name: test_thread_view_when_status_pending
+        case: 正常
+        summary: 片方の応答を待つ間は、もう片方を押せない
+        condition: '`PATCH` の応答を遅らせる。`parametrize`: 「保持」/「クローズにする」を押す'
+        mock: MSW
+        expected: 応答までもう片方が押せず、もう片方の送信が無い
     container: frontend/src/features/comments/thread/thread-view.tsx
 notes:
   単体テスト: 同じフォルダの `thread-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -92,4 +116,11 @@ notes:
   カードを重ねない: 削除した後の行（「コメントを削除しました。」と「元に戻す」）も、`rounded-card` と全周の枠線と背景色の組を持たせず、レビュー中の書き込みと同じ破線の左の線で示す（画面設計『スレッド』）
   向けた項目の行: '見出しの向けた項目のボタンを `min-width: 0`・`max-width: 100%` にしてパネルの幅を超えないようにし、ID の `span` は縮めず折り返さず（`flex-shrink: 0`・`white-space: nowrap`）、タイトルの `span` は 1 行で省略する（`min-width: 0`・`text-overflow: ellipsis`）（画面設計『スレッド』の要素「向けた項目」。#764）。単体テスト `test_thread_view_when_long_target`（長いタイトルの D-9 を向けた TH-1 を開くと、ボタン・ID の `span`・タイトルの `span` が、それぞれ CSS Modules の `target`・`targetId`・`targetTitle` のクラスを持つ）を追加する'
   ローカルルールの向け先: 向けた項目の行の ID の文字は `targetLabel(thread.target)`（モジュール構成『edits』）で出し、`local-rule` は「CLAUDE.md」にする。タイトルを参照できなくても `local-rule` のときは押せるようにし、押したら `onOpenItem("local-rule")` を呼ぶ（外枠がローカルルールのペインを開く）。単体テスト `test_thread_view_when_local_rule`（`target` が `local-rule` の TH-7 で向けた先を押す。「CLAUDE.md」が出て押せ、`onOpenItem` が `local-rule` で呼ばれる）を追加する
+  保持: |-
+    - 「保持」は `useSetThreadStatus` を「状態を変える」とは別に 1 つ呼んで持ち、待つ間の表示（`isPending`）をボタンごとに分ける。片方の応答を待つ間は、もう片方を `disabled` にする
+    - 保持しているかは `thread.keep` だけで決め、画面の状態を持たない。押した後の表示は、再読み込みした値で変わる
+    - 保持の記録は、並びの送信した書き込みと状態の記録の後、レビュー中の返信の前に `ThreadPost`（`event` に `{...keep, kind: "keep"}`）で描く
+    - 失敗の文言と理由は「状態を変える」と同じ 1 か所に出し、次にどちらかを押したときに削除する
+    - 応答を受け終えたら「保持」へフォーカスを戻す
+  狭い幅の見出し: '見出しをコンテナにし、幅が 23rem（368px）未満のとき「一覧へ戻る」の文字を隠してアイコンだけにする（`aria-label` と `title` は常に付ける）。「保持」と「状態を変える」は `flex-shrink: 0` にして文字を切らない（画面設計『スレッド』）'
 visibility: internal

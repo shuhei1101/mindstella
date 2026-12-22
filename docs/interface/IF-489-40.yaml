@@ -18,15 +18,15 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: adopt workspace id D-1 key B
+        クライアント->>IF: adopt workspace items [D-1 B]
         IF-->>WS: 全ての YAML を読む
         IF->>IF: 案 B だけを採用にし、状態を決定済みにしてスキーマと突き合わせる
         IF->>WS: decisions.yaml を書く
-        IF-->>クライアント: JSON（adopted: B、previous: A、status: 決定済み、previous_status: 決定済み）
+        IF-->>クライアント: JSON（items: adopted: B、previous: A、status: 決定済み、previous_status: 決定済み）
       ```
     expected:
       - ツールのエラーにならない
-      - '`adopted` が `B`、`previous` が `A`、`status` と `previous_status` が `決定済み`'
+      - '`items[0]` の `adopted` が `B`、`previous` が `A`、`status` と `previous_status` が `決定済み`'
       - D-1 の案 B の `adopted` が真、案 A の `adopted` が偽
       - D-1 の `status` が `決定済み` のままで、`answer` が呼ぶ前と同じ
       - D-1 が `history` を 1 回分持ち、`before.options` で案 A の `adopted` が真、案 B の `adopted` が偽で、`before` が `status` を持たない
@@ -46,7 +46,7 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as フォルダ
 
-        クライアント->>IF: adopt workspace id D-1 key B
+        クライアント->>IF: adopt workspace items [D-1 B]
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
@@ -68,13 +68,12 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: adopt workspace id D-9 key A
+        クライアント->>IF: adopt workspace items [D-9 A]
         IF-->>WS: D-9 が無い
-        IF-->>クライアント: ツールのエラー
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - ツールのエラーになる
-      - エラーの本文に `D-9` がある
+      - ツールのエラーにならず、`items[0].error` に `D-9` がある
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_id_not_found
   - name: 異常系（案が無い・OptionNotFoundError）
@@ -91,13 +90,12 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: adopt workspace id D-1 key Z
+        クライアント->>IF: adopt workspace items [D-1 Z]
         IF-->>WS: D-1 に案 Z が無い
-        IF-->>クライアント: ツールのエラー（持っている記号 A・B）
+        IF-->>クライアント: JSON（items: error。持っている記号 A・B）
       ```
     expected:
-      - ツールのエラーになる
-      - エラーの本文に `Z`、`A`、`B` がある
+      - ツールのエラーにならず、`items[0].error` に `Z`、`A`、`B` がある
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_option_not_found
   - name: 異常系（スキーマに合わない・SchemaMismatchError）
@@ -114,7 +112,7 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: adopt workspace id D-1 key B
+        クライアント->>IF: adopt workspace items [D-1 B]
         IF-->>WS: 全ての YAML を読む
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
@@ -139,7 +137,7 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: adopt workspace id D-1 key B
+        クライアント->>IF: adopt workspace items [D-1 B]
         IF-->>WS: 全ての YAML を読む
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
@@ -163,14 +161,14 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: adopt workspace id D-1 key B
+        クライアント->>IF: adopt workspace items [D-1 B]
         IF->>IF: 案 B を採用にし、状態を決定済みにする
         IF->>WS: decisions.yaml を書く
-        IF-->>クライアント: JSON（adopted: B、previous: null、status: 決定済み、previous_status: 未決定）
-        クライアント->>IF: adopt workspace id D-2 key A
+        IF-->>クライアント: JSON（items: adopted: B、previous: null、status: 決定済み、previous_status: 未決定）
+        クライアント->>IF: adopt workspace items [D-2 A]
         IF->>IF: 案 A を採用にしたまま、状態を決定済みにする
         IF->>WS: decisions.yaml を書く
-        IF-->>クライアント: JSON（adopted: A、previous: A、status: 決定済み、previous_status: 要見直し）
+        IF-->>クライアント: JSON（items: adopted: A、previous: A、status: 決定済み、previous_status: 要見直し）
       ```
     expected:
       - どちらの呼び出しもツールのエラーにならない
@@ -195,18 +193,72 @@ flows:
         participant IF as adopt（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: adopt workspace id D-1 key B
+        クライアント->>IF: adopt workspace items [D-1 B]
         IF->>IF: 案 B を採用にし、状態を決定済みにして、利用者の選択を削除する
         IF->>WS: decisions.yaml を書く
-        IF-->>クライアント: JSON（adopted: B、user_choice: key B）
+        IF-->>クライアント: JSON（items: adopted: B、user_choice: key B）
       ```
     expected:
       - ツールのエラーにならない
       - D-1 が `決定済み` で案 B だけが採用で、`user_choice` を持たない
-      - 結果の `user_choice` が片付けた選択（`key` が `B`）
+      - 結果の `items[0].user_choice` が片付けた選択（`key` が `B`）
       - D-1 の `history` の 1 回分の `before` が `user_choice` を持つ
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_user_choice_cleared
+  - name: 正常系（複数件を指定する）
+    summary: 複数の検討事項を 1 回で切り替え、案が無い件だけをエラーにする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 案 A・B を持つ未決定の検討事項 D-1・D-2・D-3 を追加して `commit` したワークスペース
+        notes: '`items` は D-1 の A、D-2 の Z、D-3 の B の順'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as adopt（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: adopt workspace items [D-1 A・D-2 Z・D-3 B]
+        IF->>WS: D-1・D-3 を 1 回で書き込む
+        IF-->>クライアント: JSON（items 3 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`items` が D-1・D-2・D-3 の順の 3 件である
+      - D-1 が案 A、D-3 が案 B で決定済みになり、それぞれ変更履歴を 1 回分持つ
+      - D-2 の `error` に `Z`・`A`・`B` があり、D-2 が呼ぶ前と同じ未決定である
+      - '`changes.yaml` の `pending.changed` に D-1・D-3 があり、D-2 が無い'
+    test: test_normal_when_multiple_items
+  - name: 異常系（件数が上限を超える・ArgumentError）
+    summary: 101 件を指定すると、何も書き込まずにエラーで終わる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 案 A・B を持つ検討事項 D-1 を持つワークスペース
+        notes: '`items` に同じ指定を 101 件並べる'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as adopt（MCP のツール）
+
+        クライアント->>IF: adopt workspace items（101 件）
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、本文に `エラー: 引数の誤り: items:` と `100` がある'
+      - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_too_many_items
 lead: 検討事項の案のうち、指定した記号の案だけを採用にし、ほかの案の採用を外して、状態を `決定済み` にする。
 idempotent: true
 side_effects: '`decisions.yaml` のその検討事項の `options[].adopted`・`status` と、`history.yaml` のその項目の行の `updated`・`updated_by`（`ai`）を書き換える。採用か状態が変わったときは、`history.yaml` の `history` に 1 回分を積み、`changes.yaml` の `last_seq` と `pending.changed` を書き換える（『変更の検知』と同じ積み方）。利用者の選択（`user_choice`）を持つときは削除する。回答（`answer`）・推奨のマーカー（`options[].recommended`）は変えない'
@@ -217,57 +269,72 @@ request:
     location: argument
     description: ワークスペースのフォルダのパス
     constraints: '`.mindstella/config.yaml` があるフォルダ'
-  - name: id
+  - name: items
+    type: list[dict]
+    required: true
+    location: argument
+    description: 切り替える検討事項と案の指定
+    constraints: 1〜100 件
+  - name: items[].id
     type: str
     required: true
     location: argument
     description: 検討事項の ID
     constraints: '`D-` で始まる'
     example: D-1
-  - name: key
+  - name: items[].key
     type: str
     required: true
     location: argument
     description: 採用する案の記号（`options[].key`）
     example: B
 response:
-  - name: id
+  - name: items
+    type: list[dict]
+    description: 件ごとの結果。指定した順
+  - name: items[].id
     type: str
     description: 検討事項の ID
-  - name: adopted
+  - name: items[].error
+    type: str | None
+    description: 処理できなかった理由。処理できたときは `null`。`null` でない件は、`id` と `error` だけを持つ
+  - name: items[].adopted
     type: str
     description: 採用した案の記号
-  - name: previous
+  - name: items[].previous
     type: str | None
     description: それまで採用していた案の記号。無ければ `null`
-  - name: status
+  - name: items[].status
     type: Literal['決定済み']
     description: 切り替えた後の状態
-  - name: previous_status
+  - name: items[].previous_status
     type: str
     description: 切り替える前の状態
-  - name: user_choice
+  - name: items[].user_choice
     type: dict | None
     description: 片付けた利用者の選択（`key`・`at`）。持たなかったときは `null`。選んだ案と採用した案が違うときも片付ける
 exceptions:
   - name: なし（正常終了）
-    condition: 切り替えた（既にその案が採用で決定済みのときも含む）
+    condition: 全ての件を処理した（処理できなかった件があるときも、既にその案が採用で決定済みの件があるときも含む）
     notes: 結果を返す
   - name: WorkspaceNotFoundError
     condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
     notes: ツールのエラー。何も書き込まない
   - name: ItemNotFoundError
     condition: 渡した ID の検討事項が無い（`D-` 以外の ID も含む）
-    notes: ツールのエラー。エラーの本文に渡した ID。何も書き込まない
+    notes: 件ごとのエラー（`items[].error`）。指定した ID を含める。その検討事項は書き換えない
   - name: OptionNotFoundError
     condition: 検討事項が渡した記号の案を持たない
-    notes: ツールのエラー。エラーの本文に渡した記号と、その検討事項が持つ案の記号の一覧。何も書き込まない
+    notes: 件ごとのエラー（`items[].error`）。指定した記号と、その検討事項が持つ案の記号の一覧を含める。その検討事項は書き換えない
   - name: SchemaMismatchError
     condition: 切り替えた後のワークスペースのどれかの YAML がスキーマに合わない（YAML として読めないときも含む）
     notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: WriteFailedError
     condition: 一時ファイルの書き込みか置き換えに失敗した
     notes: ツールのエラー。エラーの本文に書けなかったパスと理由。何も書き換えない
+  - name: ArgumentError
+    condition: '`items` が空か、100 件を超える'
+    notes: 'ツールのエラー（`エラー: 引数の誤り: items: {理由}`）。何も書き込まない'
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。合わない箇所に前のバージョンの形式（資料の `done`・`config.yaml` の `summary` が無い・`config.yaml` の `field`・`config.yaml` の `tags`・切り替える検討事項以外の案と状態の合わない検討事項・文字列のタグ）があるときは、最後に `ヒント: 前の版の形式の記録は /mindstella:upgrade で今の形式に移せます` の 1 行を続ける。'
 constraints:
   - item: 変更の検知との分担
@@ -275,17 +342,25 @@ constraints:
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文。日本語はエスケープしない）
   - item: エラーの返却方法
-    constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
+    constraint: 全ての件に共通する実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）。件ごとのエラーは、制約「複数件の指定」のとおり結果に入れる
   - item: 採用の数
     constraint: 切り替えた後、`adopted` が真の案はちょうど 1 つ
   - item: 影響の洗い出し
     constraint: しない（影響は project-index の `trace_related`、要見直しにするかはエージェントフローが決める）
   - item: 変更履歴
-    constraint: 『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ（`by` は `ai`）。積んだとき `changes.yaml` の `pending.changed` に ID を追加し、`pending.by` が `external` なら先に外部の変更のまとまりにする（『変更の検知』の「まだまとめていない変更の書き込み元」）。`before` は値が変わったキー（`options` は切り替える前の案の並びの全体、`status` は切り替える前の状態）。既にその案が採用で決定済みのときは積まない
+    constraint: 『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ（`by` は `ai`）。積んだとき `changes.yaml` の `pending.changed` に ID を追加し、`pending.by` が `external` なら先に外部の変更のまとまりにする（『変更の検知』の「まだまとめていない変更の書き込み元」）。`before` は値が変わったキー（`options` は切り替える前の案の並びの全体、`status` は切り替える前の状態）。既にその案が採用で決定済みのときは積まない。複数件を指定したときは、件ごとに 1 回分を積む
   - item: 採用と状態
     constraint: 切り替えた後の状態は、切り替える前の状態によらず `決定済み`（未決定・要見直し・保留から決定済みにする）。`answer` は書き換えない（回答はエージェントフローが project-index の `write_docs` で書く）
   - item: 利用者の選択
     constraint: 採用した案が利用者の選んだ案と同じかどうかによらず、`user_choice` を削除する（ER 図の案と状態の決まり「`決定済み` は `user_choice` を持たない」）。`user_choice` が変わったときは変更履歴の `before` に削除する前の `user_choice` を含める。既にその案が採用で決定済みでも、`user_choice` を持てば削除して変更履歴を積む
+  - item: 複数件の指定
+    constraint: '`items` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スキーマの不一致・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
+  - item: 書き込みの回数
+    constraint: 1 回の呼び出しで、読み込み・スキーマの検証・書き込みを 1 回ずつにする。ほかの書き込みと重なったときは、再読み込みして全ての件を 1 回だけ再適用する（『MCP サーバーの起動』の同時の呼び出し）。どの件も書き換えないときは書き込まない
+  - item: 件数の上限
+    constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
+    notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
+    decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
 exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取り、別のプロセスとも排他する）
 refs:
   - IF-540-2#

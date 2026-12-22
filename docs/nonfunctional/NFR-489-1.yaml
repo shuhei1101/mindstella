@@ -215,7 +215,7 @@ requirements:
     external_constraint: 制限なし
     source_kind: 制限なし
     value: '400'
-    unit: 文字（前後の空白を除いたスレッドの要約と、クローズ・オープンへの戻しの理由のそれぞれ）
+    unit: 文字（前後の空白を除いたスレッドの要約と、クローズ・オープンへの戻し・残す指定の理由のそれぞれ）
     rationale: 要約は一覧で本文を読まずに引くための数文（何の話でどう決着したか）で、理由は 1 行を想定する。上限が無いと、キーだけを返す一覧が書き込みの本文と同じくらい太る。リクエストの本文の上限 128KiB には十分に収まる
     measurement: 400 文字と 401 文字の要約・理由をそれぞれ渡し、前者が書かれ、後者が引数の誤り（MCP のツール）か 400（状態の書き換え）になることを確かめる
     overflow: MCP のツールは引数の誤りのエラー、状態の書き換えは 400 を返して何も書かない。画面は理由の入力の近くに理由（`detail`）を出し、入力を残す
@@ -295,21 +295,29 @@ requirements:
     source_kind: ユーザー要望
     source: https://github.com/shuhei1101/mindstella/issues/485
     value: '1'
-    unit: 秒以下（記録が数百件のワークスペースでの、検討事項 1 件の `adopt`・スレッド 1 件の `thread`・`update_thread`・`set_thread_status` の 1 回の時間）
+    unit: 秒以下（記録が数百件のワークスペースでの、検討事項 1 件の `adopt`・スレッド 1 件の `thread`・`update_thread`・`set_thread_status`・`reply` の 1 回の時間）。1 回の呼び出しで複数件を指定できるツールは 100 件までで、100 件の 1 回の時間は 2 秒以下
     rationale: |-
       利用者が、記録が数百件のワークスペースで 1 件の操作を 1 秒程度で終えることを求めた。
       資料 136 件・検討事項 392 件・用語 162 件・スレッド 787 件の実例のコピーで、修正する前は `update` 2.9〜3.3 秒・`thread` 4.3〜4.9 秒・`set_thread_status` 1.4〜1.5 秒かかり（Linux の領域で 2 回、`/mnt/c` で 1 回測った幅）、時間の大半は Python の実装の YAML の読み込みと書き出しだった。
       記録のフォルダを Windows のドライブ（`/mnt/c`）に置いても、Linux の領域と比べた差は 0.1 秒以内だった
-    measurement: 実例と同じ件数（資料 136 件・検討事項 392 件・用語 162 件・スレッド 787 件で、項目ごとに変更履歴を 3 回分持つ）のワークスペースを作り、常駐サーバーのプロセスの中で 1 回の `adopt`・`thread`・`update_thread`・`set_thread_status` を呼んだ時間を測る。読み込みと検証を 1 回済ませた後の時間とする
-    overflow: 時間で打ち切らず、最後まで読み書きする。PyYAML が libyaml を持たない環境では、Python の実装で読み書きするため上限を超える
+      複数件の値は、スレッド 787 件（本文 2 件ずつ、300 文字と 2000 文字）のワークスペースで、読み込み・検証・書き出しを 1 回にまとめて 100 件へ返信と取り込みを適用した試作の実測 0.53〜0.70 秒（CPU 8 個・ロードアベレージ 約 18）から決めた。最大の 0.70 秒に余裕 50% と、MCP の呼び出しと検討事項の変更履歴の追加の分を加えて 2 秒にする。1 件ずつ 20 回呼ぶと 9.0〜10.2 秒かかった。
+      件数の 100 件は、実際のワークスペースで利用者が既読で返信のないオープンのスレッドが最も多かった 59 件を、1 回で処理できる値にした
+    measurement: 実例と同じ件数（資料 136 件・検討事項 392 件・用語 162 件・スレッド 787 件で、項目ごとに変更履歴を 3 回分持つ）のワークスペースを作り、常駐サーバーのプロセスの中で 1 件と 100 件を指定した `adopt`・`thread`・`update_thread`・`set_thread_status`・`reply` を 1 回ずつ呼んだ時間を測る。読み込みと検証を 1 回済ませた後の時間とする
+    overflow: 時間で打ち切らず、最後まで読み書きする。PyYAML が libyaml を持たない環境では、Python の実装で読み書きするため上限を超える。100 件を超える指定は、何も書き込まずに引数の誤りのエラーにする
     test_file: tests/nfr/test_record_operation_time.py
     tests:
       - name: test_record_operation_time
         summary: 記録が数百件のワークスペースで、1 件の操作を 1 秒以下で終える
-        condition: '`parametrize`: `adopt`（検討事項 1 件の採用する案の切り替え）/ `thread`（スレッド 1 件の読み取り。返した書き込みを AI の既読にする）/ `update_thread`（スレッド 1 件の書き込みの書き換え）/ `set_thread_status`（スレッド 1 件のクローズ）。資料 136 件・検討事項 392 件・用語 162 件・スレッド 787 件で、項目ごとに変更履歴を 3 回分持つワークスペース。同じツールを 1 回呼んで読み込みと検証を済ませた後の 1 回を測る'
+        condition: '`parametrize`: `adopt`（検討事項 1 件の採用する案の切り替え）/ `thread`（スレッド 1 件の読み取り。返した書き込みを AI の既読にする）/ `update_thread`（スレッド 1 件の書き込みの書き換え）/ `set_thread_status`（スレッド 1 件のクローズ）/ `reply`（スレッド 1 件への返信）。資料 136 件・検討事項 392 件・用語 162 件・スレッド 787 件で、項目ごとに変更履歴を 3 回分持つワークスペース。スレッドは、取り込んでいない利用者の書き込みを 1 件ずつ持ち、`thread` では AI の未読、ほかのツールでは AI の既読にする。`update_thread`・`set_thread_status`・`reply` は、取り込みを同時に指定する。同じツールを 1 回呼んで読み込みと検証を済ませた後の 1 回を測る'
         measurement: 常駐サーバーへ MCP のクライアントでツールを呼んでから結果を受け取るまでの時間（`time.perf_counter`）
-        expected: どのツールも 1.0 秒以下で、結果がエラーでない
+        expected: どのツールも 1.0 秒以下で、結果がエラーでない。`thread` は未読の書き込みを返却し、`update_thread`・`set_thread_status`・`reply` は書き込みを取り込み済みにする
         notes: PyYAML が libyaml を持たない環境では skip する。スレッドのツールは、結合テストと同じく引数に `session` を入れて呼ぶ
+      - name: test_record_operation_time_when_multiple_items
+        summary: 記録が数百件のワークスペースで、100 件を指定した 1 回の操作を 2 秒以下で終える
+        condition: '`parametrize`: `adopt`・`thread`・`update_thread`・`set_thread_status`・`reply` に、上限の 100 件を指定する。ワークスペースと、取り込みの指定と、測る前の 1 回の呼び出しは `test_record_operation_time` と同じ'
+        measurement: '`test_record_operation_time` と同じ'
+        expected: どのツールも 2.0 秒以下で、結果の `items` が 100 件で、`error` が全て `null`。どの件も、`test_record_operation_time` と同じく既読か取り込みを処理する
+        notes: '`test_record_operation_time` と同じ条件で skip する'
   - id: NFR-27
     name: MindStella のセッションの準備を待つ上限
     english_name: session_ready_timeout

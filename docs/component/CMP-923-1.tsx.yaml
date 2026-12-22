@@ -7,7 +7,7 @@ args:
   - name: name
     type: enum
     required: true
-    choices: spin・board・back・hash・star・code・graph・cards・table・plus・minus・changed・bubble・main・mainOff・trash・check・edit・expand・shrink・copy・download・cols・updown・pin・pin-off・lock・unlock・save・undo・arrow・chain・link・search・sun・moon・x・locate・chev・filter・layers・rule・history・refresh・comment・mic・sliders・offline・alert・pause・up・down・grip・home・decision・task・research・doc・term・note・log
+    choices: spin・board・back・hash・star・code・graph・cards・table・plus・minus・changed・bubble・main・mainOff・trash・check・edit・expand・shrink・copy・download・cols・updown・pin・pin-off・lock・unlock・save・undo・arrow・chain・link・search・sun・moon・x・locate・chev・filter・layers・rule・history・refresh・comment・mic・sliders・offline・alert・pause・up・down・grip・home・decision・task・research・doc・term・note・log・keep
     description: アイコンの用途の名前。補足「絵の割り当て」の lucide-react の絵を決める
   - name: className
     type: string
@@ -35,6 +35,7 @@ notes:
     | task | タスクのタブとタイル | ListTodo |
     | term | 用語集のタブとタイル | BookA |
     | log | 会話ログのタブとタイル | MessagesSquare |
+    | keep | スレッドの保持のボタン・マーカー・記録（保持している間は塗る） | Bookmark |
   lucide-react に置き換えない絵: |
     | 絵 | 理由 |
     | --- | --- |

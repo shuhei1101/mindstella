@@ -896,6 +896,40 @@ def test_normal_when_thread_replied_and_closed(
     assert as_dicts(as_dict(thread)["events"])[-1].get("reason") is None
 
 
+def test_normal_when_thread_kept_and_released(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """オープンのスレッドを残し、書き込みの並びの末尾と一覧に表示し、もう一度押して解除する（正常系）。"""
+    # 準備
+    url, root = write_review_preview(
+        make_item("D-1"),
+        threads=(make_thread("TH-1", make_post("TH-1-1", body="質問"), make_post("TH-1-2", author="ai", body="答え"), summary="相談"),),
+    )
+    open_spa(page, url, "?panel=comments&thread=TH-1")
+    panel = page.get_by_role("dialog", name="コメント")
+    keep = panel.get_by_role("button", name="保持", exact=True)
+    # 実行（保持する）
+    keep.click()
+    # 検証
+    expect(keep).to_have_attribute("aria-pressed", "true")
+    expect(panel.locator("ol > li > article").last).to_contain_text("あなたが保持しました")
+    kept = as_dict(as_list(as_dict(_workspace_yaml(root, "threads.yaml"))["items"])[0])
+    assert as_dict(kept["keep"])["author"] == "user"
+    # 実行（一覧へ戻る）
+    panel.get_by_role("button", name="一覧へ戻る").click()
+    # 検証
+    row = panel.locator("li[data-thread='TH-1']")
+    expect(row).to_contain_text("保持中")
+    # 実行（もう一度開いて解除する）
+    row.locator("> button").click()
+    keep.click()
+    # 検証
+    expect(keep).to_have_attribute("aria-pressed", "false")
+    expect(panel.locator("article[data-event=keep]")).to_have_count(0)
+    released = as_dict(as_list(as_dict(_workspace_yaml(root, "threads.yaml"))["items"])[0])
+    assert "keep" not in released
+
+
 def test_normal_when_comment_draft_restored(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
     """コメントの入力欄の下書きをサーバーに保ち、読み込み直すと同じ入力欄に戻す（正常系）。"""
     # 準備
@@ -2781,3 +2815,55 @@ def test_normal_when_unchanged_body_in_diff(make_workspace: MakeWorkspace, call_
     # 検証
     expect(fold_button(panel, "記録")).to_have_attribute("aria-expanded", "true", timeout=UPDATE_TIMEOUT_MS)
     expect(fold_button(panel, "補足")).to_have_attribute("aria-expanded", "false")
+
+
+# 書体のファイルの配信元と、固定した列の左端の位置の差として許可する上限（px）
+FONT_FILES_PATTERN = "https://fonts.gstatic.com/**"
+PIN_TOLERANCE_PX = 1
+
+# 固定した列の見出しのセルごとに、列の幅と、左端の位置の指定と左にある列の幅の合計との差、左隣のセルの右端との隙間を返却する
+PINNED_CELLS_JS = """() => {
+  const cells = [...document.querySelectorAll('main#main thead th[data-pinned]')];
+  const boxes = cells.map((cell) => cell.getBoundingClientRect());
+  return cells.map((cell, position) => ({
+    width: boxes[position].width,
+    left: Math.abs(parseFloat(cell.style.left) - boxes.slice(0, position).reduce((sum, box) => sum + box.width, 0)),
+    gap: position === 0 ? 0 : Math.abs(boxes[position].left - boxes[position - 1].right),
+  }));
+}"""
+
+# 固定した列の幅が、書体を読み込む前に測った幅から変わったか
+PINNED_WIDTHS_CHANGED_JS = """(before) => {
+  const widths = [...document.querySelectorAll('main#main thead th[data-pinned]')].map((cell) => cell.getBoundingClientRect().width);
+  return widths.some((width, position) => Math.abs(width - before[position]) >= 1);
+}"""
+
+
+def test_normal_when_fonts_loaded_after_pinned(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """列を固定した表を再読み込みし、書体を読み込み終えて列の幅が変わった後も、固定した列の位置を合わせ直す（正常系）。"""
+    # 準備
+    held: list[Route] = []
+    page.route(FONT_FILES_PATTERN, lambda route: route.continue_())
+    url = write_preview(*(make_item(f"T-{n}", title="書体の幅で変わる題" * (n % 5 + 1)) for n in range(1, 30)))
+    open_spa(page, url, "?tab=tasks&view=table")
+    page.get_by_role("button", name="タイトルまで固定").click()
+    # 実行（書体のファイルの応答を待たせて再読み込みする）
+    page.route(FONT_FILES_PATTERN, lambda route: held.append(route))
+    page.reload()
+    # 検証（再読み込みの後もタイトルの列まで固定され、代わりの書体で描いている）
+    expect(page.get_by_role("button", name="タイトルまで固定")).to_have_attribute("aria-pressed", "true", timeout=SPA_RENDER_TIMEOUT_MS)
+    page.wait_for_function("document.fonts.status === 'loading'")
+    before = [cell["width"] for cell in page.evaluate(PINNED_CELLS_JS)]
+    # 実行（応答を再開する）
+    page.route(FONT_FILES_PATTERN, lambda route: route.continue_())
+    for route in held:
+        route.continue_()
+    page.evaluate("document.fonts.ready")
+    # 検証（列の幅が変わり、固定した列の位置が左にある列の幅の合計と一致する）
+    page.wait_for_function(PINNED_WIDTHS_CHANGED_JS, arg=before)
+    # 幅の変化の通知での再描画を待つ
+    page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    cells = page.evaluate(PINNED_CELLS_JS)
+    assert len(cells) >= 2
+    assert all(cell["left"] < PIN_TOLERANCE_PX for cell in cells), cells
+    assert all(cell["gap"] < PIN_TOLERANCE_PX for cell in cells), cells

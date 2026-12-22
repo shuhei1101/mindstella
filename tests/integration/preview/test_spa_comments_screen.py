@@ -703,3 +703,23 @@ def test_detail_before_panel_under_scrim(page: Page, spa_comments_preview: tuple
     # 検証
     expect(_panel(page)).to_have_attribute("aria-modal", "true")
     expect(detail).not_to_have_attribute("data-raised", "")
+
+
+def test_thread_rows_kept(page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """有効な保持を持つオープンのスレッドの行だけに「保持中」を出す（正常系）。"""
+    # 準備
+    keep = {"author": "ai", "reason": "後で参照する一覧", "created": "2026-10-12T03:00:00+00:00"}
+    url, _ = write_review_preview(
+        make_item("D-1"),
+        threads=(
+            make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai"), summary="残した", keep={**keep, "last_post": "TH-1-2"}),
+            make_thread("TH-2", make_post("TH-2-1"), make_post("TH-2-2", author="ai"), summary="残していない"),
+            make_thread("TH-3", make_post("TH-3-1"), make_post("TH-3-2", author="ai"), summary="書き込みで無効", keep={**keep, "last_post": "TH-3-1"}),
+        ),
+    )
+    # 実行
+    open_spa(page, url, "?tab=decisions&panel=comments")
+    # 検証
+    expect(_rows(page)).to_have_count(3)
+    expect(_panel(page).locator("li[data-thread='TH-1'] [data-part=keep]")).to_have_text("保持中")
+    expect(_panel(page).locator("[data-part=keep]")).to_have_count(1)

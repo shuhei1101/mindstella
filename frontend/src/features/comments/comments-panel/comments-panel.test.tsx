@@ -27,6 +27,7 @@ const thread = (id: string, status: "open" | "closed", summary: string) => ({
   target_title: null,
   loc: null,
   events: [],
+  keep: null,
   posts: [{ id: `${id}-1`, author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }],
 });
 

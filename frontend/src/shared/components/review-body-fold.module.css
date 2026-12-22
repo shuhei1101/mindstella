@@ -1,4 +1,7 @@
+/* 本文（`PostBody` の `.md`）と同じ文字の大きさと行の高さにし、`1lh` を本文の 1 行にそろえる */
 .body {
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.8;
   overflow: hidden;
 }
 

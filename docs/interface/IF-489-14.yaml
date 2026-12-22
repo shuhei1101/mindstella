@@ -18,17 +18,18 @@ flows:
         participant IF as thread（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: thread workspace id TH-1
+        クライアント->>IF: thread workspace ids [TH-1]
         IF-->>WS: threads.yaml を読む
         IF->>WS: 返した書き込みを既読にする
-        IF-->>クライアント: JSON（posts は了解の 1 件・events は 2 件）
+        IF-->>クライアント: JSON（items: posts は了解の 1 件・events は 2 件）
       ```
     expected:
       - ツールのエラーにならない
-      - '`posts` が利用者の `了解` の 1 件で、`read` が `false`（読む前の値）・`taken` が `null`'
-      - '`events` が 2 件（クローズと戻し）で、書き手・日時を持つ'
+      - '`items[0].posts` が利用者の `了解` の 1 件で、`read` が `false`（読む前の値）・`taken` が `null`'
+      - '`items[0].events` が 2 件（クローズと戻し）で、書き手・日時を持つ'
       - '`threads.yaml` の `了解` の `read` が `true` で、`taken` は `null` のまま'
-      - 続けて呼ぶと `posts` が 0 件
+      - 続けて呼ぶと `items[0].posts` が 0 件
+      - '`items[0].omitted_posts` が、1 回目は 2、続けて呼んだときは 3 である'
     test: test_normal
   - name: 正常系（全部を読む）
     summary: 未読だけに絞らなければ既読の書き込みも返す
@@ -43,11 +44,11 @@ flows:
         participant クライアント
         participant IF as thread（MCP のツール）
 
-        クライアント->>IF: thread workspace id TH-1 unread_only false
-        IF-->>クライアント: JSON（posts は 3 件）
+        クライアント->>IF: thread workspace ids [TH-1] unread_only false
+        IF-->>クライアント: JSON（items: posts は 3 件）
       ```
     expected:
-      - '`posts` が書いた順の 3 件'
+      - '`items[0].posts` が書いた順の 3 件で、`items[0].omitted_posts` が 0'
       - 3 件とも `threads.yaml` で `read` が `true`
     test: test_normal_when_all_posts
   - name: 異常系（スレッドが無い・ThreadNotFoundError）
@@ -63,12 +64,11 @@ flows:
         participant クライアント
         participant IF as thread（MCP のツール）
 
-        クライアント->>IF: thread workspace id TH-9
-        IF-->>クライアント: ツールのエラー
+        クライアント->>IF: thread workspace ids [TH-9]
+        IF-->>クライアント: JSON（items: error）
       ```
     expected:
-      - ツールのエラーになる
-      - エラーの本文に `TH-9` がある
+      - ツールのエラーにならず、`items[0].error` に `TH-9` がある
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_thread_not_found
   - name: 異常系（ワークスペースが無い・WorkspaceNotFoundError）
@@ -85,7 +85,7 @@ flows:
         participant IF as thread（MCP のツール）
         participant WS as フォルダ
 
-        クライアント->>IF: thread workspace id TH-1
+        クライアント->>IF: thread workspace ids [TH-1]
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```
@@ -108,7 +108,7 @@ flows:
         participant IF as thread（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: thread workspace id TH-1
+        クライアント->>IF: thread workspace ids [TH-1]
         IF->>WS: 一時ファイルを書けない
         IF-->>クライアント: ツールのエラー
       ```
@@ -130,7 +130,7 @@ flows:
         participant クライアント
         participant IF as thread（MCP のツール）
 
-        クライアント->>IF: thread workspace id TH-1
+        クライアント->>IF: thread workspace ids [TH-1]
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
@@ -161,9 +161,9 @@ flows:
         IF-->>クライアント: target_external
       ```
     expected:
-      - '`target_external` が `source: ext`・`ref: develop`・`path: content/scripts/s1.mark.md` を持つ'
-      - '`target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`body` が ext の develop の本文と同じ'
-      - '`target_external.uncommittable`・`error` が `null`'
+      - '`items[0].target_external` が `source: ext`・`ref: develop`・`path: content/scripts/s1.mark.md` を持つ'
+      - '`items[0].target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`body` が ext の develop の本文と同じ'
+      - '`items[0].target_external.uncommittable`・`error` が `null`'
     test: test_normal_when_external_target
   - name: 正常系（変換で表示する外部の資料へのスレッド）
     summary: '変換で表示する外部の資料に向けたスレッドは、変換の結果を本文にして `body_format: converted` を返却する'
@@ -189,11 +189,11 @@ flows:
         IF-->>クライアント: target_external
       ```
     expected:
-      - '`target_external` が `path: content/prompts/p1.yaml`・`body_format: converted` を持ち、`body` が文書の取得の `markdown` と同じ'
-      - '`target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`uncommittable`・`error` が `null`'
+      - '`items[0].target_external` が `path: content/prompts/p1.yaml`・`body_format: converted` を持ち、`body` が文書の取得の `markdown` と同じ'
+      - '`items[0].target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`uncommittable`・`error` が `null`'
     test: test_normal_when_converted_external_target
   - name: 正常系（本文を持たない外部の資料へのスレッド）
-    summary: 配信元の変換が失敗する外部の資料に向けたスレッドは、`target_external.error` に変換の失敗の理由を入れて返却する
+    summary: 配信元の変換が失敗する外部の資料に向けたスレッドは、`items[0].target_external.error` に変換の失敗の理由を入れて返却する
     setup:
       - name: Mock
         description: 正常系（外部の資料へのスレッド）と同じ
@@ -215,10 +215,63 @@ flows:
         IF-->>クライアント: target_external
       ```
     expected:
-      - '`target_external` が `path: content/prompts/p1.yaml` を持ち、`body`・`body_format`・`uncommittable` が `null`'
-      - '`target_external.error` が文書の取得の `conversionError` の `detail` を含む'
+      - '`items[0].target_external` が `path: content/prompts/p1.yaml` を持ち、`body`・`body_format`・`uncommittable` が `null`'
+      - '`items[0].target_external.error` が文書の取得の `conversionError` の `detail` を含む'
     test: test_normal_when_external_target_without_body
-lead: スレッド 1 件の書き込みと状態の記録を返し、返した書き込みを AI の既読にする。取り込み済みにはしない。
+  - name: 正常系（複数件を指定する）
+    summary: 複数のスレッドを 1 回で読み込み、無いスレッドの件だけをエラーにする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: AI が未読の利用者の書き込みを 1 件ずつ持つスレッド TH-1・TH-2 を持つワークスペース
+        notes: '`ids` は TH-2・TH-9・TH-1 の順'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as thread（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: thread workspace ids [TH-2・TH-9・TH-1]
+        IF->>WS: TH-1・TH-2 の書き込みを 1 回で既読にする
+        IF-->>クライアント: JSON（items 3 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`items` が TH-2・TH-9・TH-1 の順の 3 件である
+      - TH-1・TH-2 の件がそれぞれの書き込みを持ち、`threads.yaml` で `read` が真になる
+      - TH-9 の `error` に `TH-9` がある
+    test: test_normal_when_multiple_ids
+  - name: 異常系（件数が上限を超える・ArgumentError）
+    summary: 101 件を指定すると、何も書き込まずにエラーで終わる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: スレッド TH-1 を持つワークスペース
+        notes: '`ids` に同じ指定を 101 件並べる'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as thread（MCP のツール）
+
+        クライアント->>IF: thread workspace ids（101 件）
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、本文に `エラー: 引数の誤り: ids:` と `100` がある'
+      - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+    test: test_error_when_too_many_ids
+lead: 指定したスレッドの書き込みと状態の記録を返し、返した書き込みを AI の既読にする。取り込み済みにはしない。
 idempotent: false
 side_effects: '`threads.yaml` の返した書き込みの `read` を `true` にする（未読を返したときだけ書く）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
 callers:
@@ -230,136 +283,159 @@ request:
     location: argument
     description: ワークスペースのフォルダのパス
     constraints: '`.mindstella/config.yaml` があるフォルダ'
-  - name: id
-    type: str
+  - name: ids
+    type: list[str]
     required: true
     location: argument
-    description: 読むスレッドの ID
-    example: TH-1
+    description: 読み込むスレッドの ID の並び
+    example: '["TH-1", "TH-2"]'
+    constraints: 1〜100 件
   - name: unread_only
     type: bool
     required: false
     default: 'true'
     location: argument
-    description: 真なら AI の未読の書き込みだけを返す。偽なら全ての書き込みを返す
+    description: 真なら AI の未読の書き込みだけを返す。偽なら全ての書き込みを返す。全ての `ids` に適用する
 response:
-  - name: id
+  - name: items
+    type: list[dict]
+    description: 件ごとの結果。指定した順
+  - name: items[].id
     type: str
     description: スレッドの ID
-  - name: status
+  - name: items[].error
+    type: str | None
+    description: 処理できなかった理由。処理できたときは `null`。`null` でない件は、`id` と `error` だけを持つ
+  - name: items[].status
     type: Literal['open', 'closed']
     description: 状態
-  - name: tags
+  - name: items[].tags
     type: list[str]
     description: タグ
-  - name: summary
+  - name: items[].summary
     type: str | None
     description: 要約
-  - name: target
+  - name: items[].target
     type: str | None
     description: 向けた項目の ID
-  - name: target_title
+  - name: items[].target_title
     type: str | None
     description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.md`。項目が消えていれば `null`
-  - name: loc
+  - name: items[].loc
     type: dict | None
     description: 最初の書き込みに添えた箇所。構造は ER 図『ワークスペース』の `threads.yaml`
-  - name: posts[].id
+  - name: items[].posts[].id
     type: str
     description: 書き込みの ID
     example: TH-1-3
-  - name: posts[].author
+  - name: items[].posts[].author
     type: Literal['user', 'ai']
     description: 書き手
-  - name: posts[].body
+  - name: items[].posts[].body
     type: str
     description: 本文
-  - name: posts[].created
+  - name: items[].posts[].created
     type: str
     description: 書いた日時（UTC のタイムゾーン付き ISO 8601）
-  - name: posts[].read
+  - name: items[].posts[].read
     type: bool
     description: 読む前の AI の既読
-  - name: posts[].taken
+  - name: items[].posts[].taken
     type: str | None
     description: 利用者の書き込みの取り込んだ日時。取り込んでいなければ `null`。AI の書き込みは `null`
-  - name: events[].kind
+  - name: items[].omitted_posts
+    type: int
+    description: '`unread_only` が真のために返却しなかった既読の書き込みの件数（AI の返信を含む）。偽のときは 0'
+    notes: 0 でないときは、`unread_only` を偽にして呼ぶと全ての書き込みを取得できる
+  - name: items[].events[].kind
     type: Literal['closed', 'reopened']
     description: 状態の記録の種類（全ての記録を返す）
-  - name: events[].author
+  - name: items[].events[].author
     type: Literal['user', 'ai']
     description: 状態を変えた書き手
-  - name: events[].reason
+  - name: items[].events[].reason
     type: str | None
     description: 理由
-  - name: events[].created
+  - name: items[].events[].created
     type: str
     description: 変えた日時
-  - name: published
+  - name: items[].published
     type: bool
     description: スレッドを利用者の画面に公開したか。AI が作成して『書き換えのまとまり』をまだ呼んでいなければ偽
-  - name: posts[].published
+  - name: items[].posts[].published
     type: bool
     description: 書き込みを利用者の画面に公開したか。利用者の書き込みは常に真
-  - name: events[].published
+  - name: items[].events[].published
     type: bool
     description: 状態の記録を利用者の画面に公開したか
-  - name: target_external
+  - name: items[].target_external
     type: dict | None
     description: '`target` が外部の資料（`external` を持つ資料）のとき、AI が project-index の `write_docs` で直コミットするための値。ほかは `null`'
-  - name: target_external.source / ref / path
+  - name: items[].target_external.source / ref / path
     type: str
     description: 資料の `external` の `source`・`ref`・`path`。`write_docs` の `source` と `commit.branch` に指定する
-  - name: target_external.doc_id
+  - name: items[].target_external.doc_id
     type: str | None
     description: 配信元の文書の ID（文書の一覧の `id`）。`write_docs` の `id`。取得できなければ `null`
-  - name: target_external.version
+  - name: items[].target_external.version
     type: str | None
     description: 文書の一覧の `version`。`write_docs` の `expected_version`。取得できなければ `null`
-  - name: target_external.body
+  - name: items[].target_external.body
     type: str | None
     description: '`ref` のブランチの今の本文。`body_format` が `converted` のときは配信元の変換の結果の Markdown（利用者のコメントが指す行はこの Markdown の行）。取得できなければ `null`'
-  - name: target_external.uncommittable
+  - name: items[].target_external.uncommittable
     type: str | None
     description: 直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」）。直コミットできるときと、取得できなかったときは `null`
-  - name: target_external.error
+  - name: items[].target_external.error
     type: str | None
     description: 取得できなかった理由（404 の `missing` と値か、届かない理由か、文書が本文も変換の結果も持たないことと、文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列）。取得できたときは `null`
-  - name: target_external.body_format
+  - name: items[].target_external.body_format
     type: Literal['markdown', 'html', 'converted'] | None
     description: 本文の形式（『外部の資料の登録』の制約「本文の形式」）。`markdown`・`html` は AI が `write_docs` の `@body` を書き換えて修正する。`converted` は変換の結果を `@body` に指定せず、AI が変換の結果の行に対応する YAML の項目を `write_docs` の `set`・`text_edits` で書き換えて修正する。取得できなければ `null`
 exceptions:
   - name: なし（正常終了）
-    condition: 返した（返す書き込みが 0 件のときも含む）
+    condition: 返した（返す書き込みが 0 件のときも、無いスレッドの件があるときも含む）
     notes: 結果を返す
   - name: WorkspaceNotFoundError
     condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
     notes: ツールのエラー。何も書き込まない
   - name: ThreadNotFoundError
-    condition: '`id` のスレッドが無い'
-    notes: ツールのエラー。何も書き込まない
+    condition: '`ids` のスレッドが無い'
+    notes: 件ごとのエラー（`items[].error`）。ほかの件は返却し、既読にする
   - name: SchemaMismatchError
     condition: '`threads.yaml` がスキーマに合わないか、YAML として読めない'
     notes: ツールのエラー。何も書き込まない
   - name: WriteFailedError
     condition: '`threads.yaml` の書き込みか置き換えに失敗した'
     notes: ツールのエラー。エラーの本文に書けなかったパスと理由。前の `threads.yaml` を残す
+  - name: ArgumentError
+    condition: '`ids` が空か、100 件を超える'
+    notes: 'ツールのエラー（`エラー: 引数の誤り: ids: {理由}`）。何も書き込まない'
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
 constraints:
   - item: 結果の構造
     constraint: ツールの結果に JSON のオブジェクトを 1 個（構造化の結果と、同じ JSON の文字列の本文。日本語はエスケープしない）
   - item: エラーの返却方法
-    constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
+    constraint: 全ての件に共通する実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）。件ごとのエラーは、制約「複数件の指定」のとおり結果に入れる
   - item: 既読にする範囲
     constraint: 返した書き込みだけを既読にする。取り込み済み（`taken`）は書かない（取り込み済みにするのは記録した後の『スレッドの書き換え』か『スレッドへの返信』）
   - item: 並び
     constraint: '`posts`・`events` とも書いた順'
   - item: 同時の呼び出し
-    constraint: 既読を書くときは、書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。未読が無いときはロックを取らない
+    constraint: 既読を書くときは、書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。返却する書き込みに未読が 1 件も無いときはロックを取らない
   - item: 公開していないもの
     constraint: 公開していないスレッド・書き込み・状態の記録も返し、`status`・`summary`・`tags` は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
   - item: 外部の資料
-    constraint: '`target` が外部の資料のときだけ、『外部の資料の登録』の制約「文書の確認」「本文の形式」「直コミットの可否」と同じ方法で `target_external` を組み立てる。取得できなくてもツールのエラーにせず、`target_external.error` に理由を入れて返す'
+    constraint: '`target` が外部の資料のときだけ、『外部の資料の登録』の制約「文書の確認」「本文の形式」「直コミットの可否」と同じ方法で `target_external` を組み立てる。取得できなくてもツールのエラーにせず、`target_external.error` に理由を入れて返す。複数のスレッドが同じ外部の資料を指すときは、配信元からの取得を 1 回にして、同じ値を返却する'
+    notes: 配信元からの取得は資料ごとに繰り返す。取得の時間は非機能要件『記録の更新とスレッドの操作の時間』の対象にしない
+  - item: 複数件の指定
+    constraint: '`ids` を並びの順に適用し、結果の `items` を同じ順で返却する。同じ ID が重なるときは、前の件を適用した後の値に次の件を適用する。処理できない件があっても、ほかの件は適用する。処理できない件は何も書き換えず、`id` と `error`（理由）だけを返却する。スレッドの構造の崩れ・書き込みの失敗・ワークスペースが無いなど全ての件に共通する失敗は、ツールのエラーにして何も書き込まない'
+  - item: 書き込みの回数
+    constraint: 1 回の呼び出しで、読み込み・スキーマの検証・書き込みを 1 回ずつにする。どの件も書き換えないときは書き込まない
+  - item: 件数の上限
+    constraint: 1 回の呼び出しで 100 件まで。超えたら何も書き込まずに ArgumentError にする
+    notes: 最も件数の多いワークスペースで、利用者が既読で返信のないオープンのスレッドが 59 件だったため、1 回で処理できる値にする
+    decided_by: NFR-489-1#requirements[記録の更新とスレッドの操作の時間]
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#

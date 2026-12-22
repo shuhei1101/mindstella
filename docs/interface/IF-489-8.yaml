@@ -63,7 +63,7 @@ flows:
         participant クライアント
         participant IF as threads（MCP のツール）
 
-        クライアント->>IF: threads workspace tag 画面 unread true
+        クライアント->>IF: threads workspace tag 画面 ai_unread true
         IF-->>クライアント: JSON（TH-1）
         クライアント->>IF: threads workspace tag 画面 status all
         IF-->>クライアント: JSON（TH-1・TH-2・TH-3）
@@ -138,6 +138,30 @@ flows:
       - ツールのエラーになる
       - 'エラーの本文に `threads.yaml: items[0]` で始まる行がある'
     test: test_error_when_schema_mismatch
+  - name: 正常系（利用者の既読と残す指定）
+    summary: AI の書き込みを利用者が既読にしたかと、有効な残す指定を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: どれも利用者の書き込みと AI の返信を持つオープンのスレッド TH-1〜TH-4 を持つワークスペース。AI の返信は、TH-1 では利用者の未読、ほかは既読。TH-3 は AI が理由 `後で参照する一覧` で残した。TH-4 は残した後に利用者が書き込んだ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as threads（MCP のツール）
+
+        クライアント->>IF: threads workspace
+        IF-->>クライアント: JSON（items 4 件）
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`seen` が、TH-1 では偽、TH-2・TH-3・TH-4 では真である'
+      - '`keep` が、TH-3 では `author: ai` と理由・日時を持ち、TH-1・TH-2・TH-4 では `null` である'
+    test: test_normal_when_seen_and_kept
 lead: スレッドを状態・タグ・未読・取り込み待ちで絞り、書き込みの本文を含めないキーだけを返す。読むだけで、既読にも取り込み済みにもしない。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -163,7 +187,7 @@ request:
     location: argument
     description: このタグを持つスレッドだけを返す
     example: 起票
-  - name: unread
+  - name: ai_unread
     type: bool
     required: false
     default: 'false'
@@ -212,18 +236,25 @@ response:
   - name: items[].posts
     type: int
     description: 書き込みの件数
-  - name: items[].unread
+  - name: items[].ai_unread
     type: int
     description: AI の未読の書き込みの件数
   - name: items[].awaiting
     type: int
     description: AI が取り込んでいない利用者の書き込みの件数
+  - name: items[].seen
+    type: bool
+    description: 利用者が AI の書き込みを全て既読にしたか。AI の書き込みが無ければ真
+    notes: 公開していない AI の書き込みがあるときは偽
+  - name: items[].keep
+    type: dict | None
+    description: 有効な残す指定（`author`・`reason`・`created`）。無いか、次の書き込みかクローズで無効になったときは `null`
   - name: items[].published
     type: bool
     description: スレッドと、その書き込み・状態の記録・要約とタグを全て利用者の画面に公開したか。公開していないものが 1 つでもあれば偽
 response_example: |-
   ```json
-  {"items": [{"id": "TH-3", "status": "open", "tags": ["起票"], "summary": null, "head": "案 A にする", "target": "D-1", "target_title": "コピーの取り方", "last_author": "user", "last_at": "2026-10-12T03:00:00+00:00", "posts": 1, "unread": 1, "awaiting": 1}]}
+  {"items": [{"id": "TH-3", "status": "open", "tags": ["起票"], "summary": null, "head": "案 A にする", "target": "D-1", "target_title": "コピーの取り方", "last_author": "user", "last_at": "2026-10-12T03:00:00+00:00", "posts": 1, "ai_unread": 1, "awaiting": 1, "seen": true, "keep": null, "published": true}]}
   ```
 exceptions:
   - name: なし（正常終了）
@@ -252,7 +283,10 @@ constraints:
   - item: 同時の呼び出し
     constraint: 読むだけでロックを取らない（『MCP サーバーの起動』の同時の呼び出し）
   - item: 公開していないもの
-    constraint: 公開していないスレッドも返し、`status`・`summary`・`tags`・件数は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
+    constraint: 公開していないスレッドも返し、`status`・`summary`・`tags`・`keep`・件数は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
+  - item: 手番を返すときに残っているスレッド
+    constraint: 『書き換えのまとまり』の制約「手番を返す条件」に該当するスレッドは、`status` が `open`・`last_author` が `ai`・`seen` が真・`keep` が `null` の行である。この条件だけで絞る引数は持たない
+    notes: 該当するスレッドは、手番を返す直前の `commit` がエラーで返却する
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#

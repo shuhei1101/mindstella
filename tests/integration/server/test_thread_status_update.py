@@ -47,7 +47,7 @@ def test_normal(
     )
     # 検証
     assert result.status == 200
-    assert result.json() == {"id": "TH-1", "status": "closed", "changed": True}
+    assert result.json() == {"id": "TH-1", "status": "closed", "kept": False, "changed": True}
     thread = find_thread(root, "TH-1")
     last = as_list(thread["events"])[-1]
     assert (thread["status"], as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == (
@@ -256,3 +256,108 @@ def test_normal_when_ai_event_unpublished(
     last = as_list(thread["events"])[-1]
     assert (as_dict(last)["kind"], as_dict(last)["reason"]) == ("closed", "案 A で決着")
     assert thread["status"] == "closed"
+
+
+def test_normal_when_kept_and_released(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """オープンのスレッドを残し、もう一度オープンを送信して解除する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai"))
+    )
+    url = serve_preview(root)
+    # 実行
+    kept = send_json(url, "PATCH", "/api/threads/TH-1", {"status": "keep"})
+    after_keep = find_thread(root, "TH-1")
+    released = send_json(url, "PATCH", "/api/threads/TH-1", {"status": "open"})
+    after_release = find_thread(root, "TH-1")
+    # 検証
+    assert kept.status == 200
+    assert kept.json() == {"id": "TH-1", "status": "open", "kept": True, "changed": True}
+    keep = as_dict(after_keep["keep"])
+    assert (keep["author"], keep["reason"], keep["last_post"]) == ("user", None, "TH-1-2")
+    assert keep["created"]
+    assert "published" not in keep
+    assert (after_keep["status"], after_keep["events"]) == ("open", [])
+    assert released.status == 200
+    assert released.json() == {"id": "TH-1", "status": "open", "kept": False, "changed": True}
+    assert "keep" not in after_release
+    assert (after_release["status"], after_release["events"]) == ("open", [])
+
+
+def test_normal_when_ai_keep_released(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """AI の公開済みの残す指定も、利用者が解除できる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    keep = {
+        "author": "ai",
+        "reason": "後で参照する一覧",
+        "created": "2026-10-12T03:00:00+00:00",
+        "last_post": "TH-1-2",
+    }
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai"), keep=keep),
+    )
+    url = serve_preview(root)
+    # 実行
+    result = send_json(url, "PATCH", "/api/threads/TH-1", {"status": "open"})
+    # 検証
+    assert result.status == 200
+    assert (result.json()["kept"], result.json()["changed"]) == (False, True)
+    assert "keep" not in find_thread(root, "TH-1")
+
+
+def test_error_when_closed_kept(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """クローズのスレッドは残せない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", status="closed", events=[AI_CLOSED]))
+    url = serve_preview(root)
+    before = threads_path(root).read_bytes()
+    # 実行
+    result = send_json(url, "PATCH", "/api/threads/TH-1", {"status": "keep"})
+    # 検証
+    assert result.status == 409
+    assert threads_path(root).read_bytes() == before
+
+
+def test_error_when_keep_has_reason(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """利用者の残す指定は理由を受けない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1"))
+    url = serve_preview(root)
+    before = threads_path(root).read_bytes()
+    # 実行
+    result = send_json(url, "PATCH", "/api/threads/TH-1", {"status": "keep", "reason": "一覧"})
+    # 検証
+    assert result.status == 400
+    assert "reason" in as_str(result.json()["detail"])
+    assert threads_path(root).read_bytes() == before

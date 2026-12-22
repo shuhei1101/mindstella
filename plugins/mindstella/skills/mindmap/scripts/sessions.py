@@ -28,7 +28,7 @@ import state
 import threads
 import yaml
 from doc_completion import log_completion_skipped
-from errors import ApiError, ArgumentError, OpenTasksRemainError, SchemaMismatchError
+from errors import ApiError, ArgumentError, SchemaMismatchError
 from inject_session import process_started_at
 from kinds import SETTINGS_FILE, records_root
 from project_index import ProjectIndexError
@@ -1629,14 +1629,11 @@ def _commit_pending(
 def _all_tasks_closed(folder: Path) -> bool:
     """未着手・進行中のタスクが残っていないかを返却する。タスクを読み込めなければ理由を記録し、残っているものとする。"""
     try:
-        commands.check_hand_back(folder)
-    except OpenTasksRemainError:
-        # 作業の途中で応答が終わった
-        return False
+        # 残っていれば、作業の途中で応答が終わった
+        return not commands.open_task_lines(folder)
     except SchemaMismatchError as error:
         log_completion_skipped(folder, error)
         return False
-    return True
 
 
 def _mark_stopped(ctx: ResidentContext, workspace_id: str, session_id: str) -> str | None:

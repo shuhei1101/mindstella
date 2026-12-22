@@ -13,19 +13,38 @@ import { gateRefetch } from "@/testing/gated-get";
 const queryKeys = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map(([filters]) => (filters as { queryKey?: unknown } | undefined)?.queryKey);
 
 const unseenThreads = {
-  threads: [{ id: "TH-1", status: "open", summary: "", tags: [], target: null, loc: null, events: [], posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: false }] }],
+  threads: [{ id: "TH-1", status: "open", summary: "", tags: [], target: null, loc: null, events: [], keep: null, posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: false }] }],
 };
 
 describe("useSetThreadStatus", () => {
   // 再読み込みする（正常系）
   test("use_set_thread_status", async () => {
     // 準備
-    server.use(http.patch("/api/threads/:id", () => HttpResponse.json({ id: "TH-1", status: "closed", changed: true })));
+    server.use(http.patch("/api/threads/:id", () => HttpResponse.json({ id: "TH-1", status: "closed", kept: false, changed: true })));
     const { result, queryClient } = await renderPreviewHook("/", useSetThreadStatus);
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     // 実行
     await act(() => result.current.mutateAsync({ id: "TH-1", status: "closed", reason: "決まった" }));
     // 検証
+    expect(queryKeys(invalidate)).toContainEqual(["/api/threads"]);
+  });
+
+  // 保持の付与と解除を送信する（正常系）
+  test.each([{ status: "keep" as const }, { status: "open" as const }])("use_set_thread_status_when_keep (status: $status)", async ({ status }) => {
+    // 準備
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch("/api/threads/:id", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ id: "TH-1", status: "open", kept: status === "keep", changed: true });
+      }),
+    );
+    const { result, queryClient } = await renderPreviewHook("/", useSetThreadStatus);
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    // 実行
+    await act(() => result.current.mutateAsync({ id: "TH-1", status, reason: null }));
+    // 検証
+    expect(bodies).toEqual([{ status, reason: null }]);
     expect(queryKeys(invalidate)).toContainEqual(["/api/threads"]);
   });
 
@@ -48,7 +67,7 @@ describe("useSetThreadStatus", () => {
   // 再読み込みが終わるまで pending（正常系）
   test("use_set_thread_status_pending_until_refetched", async () => {
     // 準備
-    server.use(http.patch("/api/threads/:id", () => HttpResponse.json({ id: "TH-1", status: "closed", changed: true })));
+    server.use(http.patch("/api/threads/:id", () => HttpResponse.json({ id: "TH-1", status: "closed", kept: false, changed: true })));
     const gate = gateRefetch("*/api/threads", { threads: [] });
     const { result } = await renderPreviewHook("/", () => ({ query: useQuery(threadsQuery()), set: useSetThreadStatus() }));
     await waitFor(() => { expect(result.current.query.isSuccess).toBe(true); });

@@ -6,8 +6,10 @@
 python3 ensure_server.py --hook
 # 起動スクリプトから呼ぶ（案内を標準エラーに出し、起動できなければ終了コード 1）
 python3 ensure_server.py
-# このスクリプトのプラグインのフォルダでユニットを書き直し、待ち受けていても再起動する
+# このスクリプトのプラグインのフォルダと実行した環境の環境変数でユニットを作成し直し、待ち受けていても再起動する
 python3 ensure_server.py --restart
+# 指定したプラグインのフォルダで再起動し、停止した後の起動でもそのフォルダを使用する
+python3 ensure_server.py --restart --plugin-dir {フォルダ}
 # 起動も再起動もせず、同じコードで（前提の commit を含むコードで）動いているかを判定する
 python3 ensure_server.py --check [--contains {commit} [--repo {フォルダ}]]
 """
@@ -15,6 +17,8 @@ python3 ensure_server.py --check [--contains {commit} [--repo {フォルダ}]]
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import subprocess
@@ -22,7 +26,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Generator, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO
 
@@ -43,10 +48,19 @@ STATUS_PATH = "/_admin/status"
 STATUS_TIMEOUT_SEC = 1.0
 
 # 起動してから待ち受けるまで待つ秒数
-START_TIMEOUT_SEC = 10.0
+START_TIMEOUT_SEC = 30.0
 
 # 起動を待つ間に状態を確認する間隔の秒数
 START_POLL_SEC = 0.2
+
+# 起動のロックのファイルの名前（記録のファイルと同じフォルダに配置する）
+LOCK_FILE_NAME = "server.lock"
+
+# ほかの起動・再起動が終わるのを待つ秒数
+LOCK_TIMEOUT_SEC = 45.0
+
+# 起動のロックを試みる間隔の秒数
+LOCK_POLL_SEC = 0.2
 
 # 常駐サーバーが起動直後に終わったときに示す、記録の末尾の行数
 LOG_TAIL_LINES = 20
@@ -56,6 +70,16 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[3]
 
 # プラグインのフォルダから常駐サーバーの起点へのパス
 _SERVER_ENTRY = Path("skills") / "mindmap" / "scripts" / "server.py"
+
+# プラグインのフォルダかを判定するファイル（フォルダからの相対パス）
+PLUGIN_FILES = ("version.ini", _SERVER_ENTRY.as_posix())
+
+# 指定したプラグインのフォルダをユニットに記録するセクションとキー（X- で始まるセクションは systemd が無視する）
+PIN_SECTION = "X-MindStella"
+PIN_KEY = "PluginDir"
+
+# ユニットの環境変数の行の頭
+_ENV_PREFIX = "Environment="
 
 # systemd --user のユニットの名前
 UNIT_NAME = "mindstella.service"
@@ -106,6 +130,12 @@ _RESTART_GUIDE = (
     "{プラグインのフォルダ}/bin/mindstella server restart で常駐サーバーを起動し直してください"
 )
 
+# 指定したフォルダで動いているときの案内
+_PINNED_GUIDE = "フォルダを指定して起動しています。{プラグインのフォルダ}/bin/mindstella server restart で指定を解除できます"
+
+# ほかの再起動が終わらないときの、終わってから実行し直す案内
+_LOCKED_GUIDE = "再起動が終わってから実行し直してください"
+
 # 待ち受けのポートが使用されているときの案内
 _PORT_GUIDE = "環境変数 MINDSTELLA_PORT で別のポートを渡してください"
 
@@ -153,6 +183,68 @@ class ServerStartTimeoutError(Exception):
         super().__init__(f"常駐サーバーが {START_TIMEOUT_SEC:g} 秒以内に応答しません")
 
 
+class ServerLockTimeoutError(Exception):
+    """ほかの起動・再起動がロックを持ったまま、待つ上限を過ぎた。"""
+
+    def __init__(self, timeout: float) -> None:
+        """待った秒数の上限をメッセージにする。"""
+        super().__init__(f"常駐サーバーは再起動の途中です（{timeout:g} 秒待ちました）")
+
+
+class PluginFolderInvalidError(Exception):
+    """指定したフォルダが、プラグインのファイルのどれかを持たない。"""
+
+    def __init__(self, folder: Path, missing: list[str]) -> None:
+        """フォルダの絶対パスと、無いファイルをメッセージにする。"""
+        super().__init__(
+            f"プラグインのフォルダではありません: {folder}（{'・'.join(missing)} がありません）"
+        )
+
+
+class ServerFileError(Exception):
+    """起動に使用するファイル（ロックかユニット）を開けない・読み込めない・書き込めない。"""
+
+    def __init__(self, path: Path, error: Exception) -> None:
+        """ファイルのパスと理由をメッセージにする。"""
+        super().__init__(f"{path} を使用できません（{error}）")
+
+
+class PortInUseError(Exception):
+    """待ち受けのポートを mindstella でないプロセスが使用している。"""
+
+    def __init__(self, port: int) -> None:
+        """ポートをメッセージにする。"""
+        super().__init__(f"ポート {port} は mindstella でないプロセスが使っています")
+
+
+class SystemdUnavailableError(Exception):
+    """systemd --user を使用できない。"""
+
+    def __init__(self) -> None:
+        """メッセージを持つ。"""
+        super().__init__("systemd --user を使えません")
+
+
+class SystemctlError(Exception):
+    """`systemctl --user` のサブコマンドが 0 以外で終わった。"""
+
+    def __init__(self, command: list[str], code: int) -> None:
+        """引数と終了コードをメッセージにする。"""
+        super().__init__(f"systemctl --user {' '.join(command)} が終了コード {code} で終わりました")
+
+
+@dataclass(frozen=True)
+class UnitSettings:
+    """既存のユニットから引き継ぐ設定。"""
+
+    # `Environment=` の行（書かれているままの文字列。並びを保つ）
+    env_lines: tuple[str, ...]
+    # `env_lines` を名前と値に戻した対応
+    env: Mapping[str, str]
+    # 指定して起動したプラグインのフォルダ（指定が無ければ None）
+    plugin_dir: Path | None
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -177,12 +269,20 @@ def main(
     )
     parser.add_argument("--contains", help="--check で、動いているコードが含むべき commit")
     parser.add_argument("--repo", help="--contains を判定するリポジトリのフォルダ")
+    parser.add_argument("--plugin-dir", help="--restart で、起動するプラグインのフォルダ")
+    parser.add_argument(
+        "--lock-timeout", type=float, help="ほかの起動・再起動が終わるのを待つ秒数"
+    )
     args = parser.parse_args(argv)
     # 組み合わせの誤り: --contains は --check と、--repo は --contains と一緒にだけ受ける
     if args.contains is not None and not args.check:
         parser.error("--contains は --check と一緒に指定してください")
     if args.repo is not None and args.contains is None:
         parser.error("--repo は --contains と一緒に指定してください")
+    if args.plugin_dir is not None and not args.restart:
+        parser.error("--plugin-dir は --restart と一緒に指定してください")
+    if args.lock_timeout is not None and (args.check or args.lock_timeout < 0):
+        parser.error("--lock-timeout は 0 以上の秒数で、--check と一緒には指定できません")
     env = os.environ if environ is None else environ
     read_status = fetch_status if fetch is None else fetch
     run = run_systemctl if systemctl is None else systemctl
@@ -224,37 +324,33 @@ def main(
             repo=Path(args.repo) if args.repo else Path.cwd(),
             fetch=read_status,
             git=run_git if git is None else git,
+            environ=env,
         )
         say(*lines)
         return code
 
-    status = read_status(port)
-    # ポートを別のプロセスが使用している: 起動しても待ち受けられないので起動しない
-    if status == PORT_IN_USE:
-        say(f"{_ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", _PORT_GUIDE)
-        return failure
-    # 待ち受けている（再起動しでない）: バージョンとプラグインのフォルダを比べる
-    if isinstance(status, dict) and not args.restart:
-        differences = is_outdated(status, PLUGIN_ROOT)
-        # 同じコード: 何もしない
-        if differences is None:
-            return 0
-        # 旧コード: 並行する別のセッションが使用しているため再起動せず、違いと手順を示す
-        say(
-            f"{_MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
-            *[
-                f"  {name}: 動いている {running} / インストールした {installed}"
-                for name, running, installed in differences
-            ],
-            _RESTART_GUIDE,
-        )
-        return 0
-
-    # 落ちているか再起動する: 依存を確認してからユニットを書き込んで起動する
-    venv = env.get("MINDSTELLA_VENV") or ""
-    venv_dir = Path(venv).expanduser() if venv else check_env.default_venv_dir()
     try:
-        report = check_env.run_check_env(venv_dir)
+        # 指定したフォルダを、ロックを取る前に確認する
+        plugin_dir = require_plugin_dir(args.plugin_dir) if args.plugin_dir else None
+        status = None if args.restart else read_status(port)
+        # 待ち受けている: ロックを取らずに、旧コードなら違いと手順だけを示す
+        if isinstance(status, dict):
+            say(*outdated_lines(status, PLUGIN_ROOT, env))
+            return 0
+        timeout = LOCK_TIMEOUT_SEC if args.lock_timeout is None else args.lock_timeout
+        with server_lock(log_path.with_name(LOCK_FILE_NAME), timeout=timeout):
+            started, lines = launch_unit(
+                port,
+                restart=args.restart,
+                plugin_dir=plugin_dir,
+                environ=env,
+                log_file=log_path,
+                fetch=read_status,
+                systemctl=run,
+            )
+    except ServerLockTimeoutError as error:
+        say(f"{_ERROR_PREFIX}{error}", _RECONNECT_GUIDE if args.hook else _LOCKED_GUIDE)
+        return failure
     except (
         check_env.VenvNotFoundError,
         check_env.PythonVersionError,
@@ -262,39 +358,187 @@ def main(
     ) as error:
         say(*_dependency_lines(error.report))
         return failure
-
-    # systemd --user が使用できない: ユニットを書き込まずに止める
-    if run(["show-environment"]) != 0:
-        say(f"{_ERROR_PREFIX}systemd --user を使えません", _SYSTEMD_GUIDE)
+    except tuple(_FAILURE_GUIDES) as error:
+        say(f"{_ERROR_PREFIX}{error}", *_FAILURE_GUIDES[type(error)])
         return failure
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    offset = log_path.stat().st_size if log_path.exists() else 0
-    write_unit(unit_text(str(report["python_path"]), PLUGIN_ROOT, env, log_path), env)
-    action = "restart" if args.restart else "start"
-    for command in (["daemon-reload"], [action, UNIT_NAME]):
-        code = run(command)
-        if code != 0:
-            say(
-                f"{_ERROR_PREFIX}systemctl --user {' '.join(command)} が終了コード {code} で終わりました",
-                f"記録: {log_path}",
-            )
-            return failure
-    try:
-        wait_until_ready(port, log_file=log_path, log_offset=offset, fetch=read_status)
+    except SystemctlError as error:
+        say(f"{_ERROR_PREFIX}{error}", f"記録: {log_path}")
+        return failure
     except ServerExitedError as error:
         say(f"{_ERROR_PREFIX}{error}", *error.log_tail, f"記録: {log_path}")
         return failure
     except ServerStartTimeoutError as error:
         say(f"{_ERROR_PREFIX}{error}", f"記録を確かめてください: {log_path}")
         return failure
-
-    started = f"{_MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if args.restart else '起動しました'}（ポート {port}）"
-    # フックからの呼び出しだけ、つなぎ修正する案内を添える
-    if args.hook:
-        say(started, _RECONNECT_GUIDE)
-    else:
-        say(started)
+    say(*lines)
+    # フックが起動した: 会話の始まりにつなげなかったツールを、つなぎ直す案内を添える
+    if args.hook and started:
+        say(_RECONNECT_GUIDE)
     return 0
+
+
+# 理由の後に決まった案内だけを示す失敗と、その案内
+_FAILURE_GUIDES: dict[type[Exception], tuple[str, ...]] = {
+    PluginFolderInvalidError: (),
+    ServerFileError: (),
+    PortInUseError: (_PORT_GUIDE,),
+    SystemdUnavailableError: (_SYSTEMD_GUIDE,),
+}
+
+
+@contextlib.contextmanager
+def server_lock(
+    path: Path,
+    *,
+    timeout: float = LOCK_TIMEOUT_SEC,
+    clock: Callable[[], float] | None = None,
+    sleep: Callable[[float], None] | None = None,
+) -> Generator[None]:
+    """端末に 1 つの起動のロックを取り、抜けるときに解放する。上限までに取れなければ ServerLockTimeoutError。"""
+    now = time.monotonic if clock is None else clock
+    pause = time.sleep if sleep is None else sleep
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        stream = path.open("a", encoding="utf-8")
+    except OSError as error:
+        raise ServerFileError(path, error) from error
+    # 閉じるとロックも解放される
+    with stream:
+        deadline = now() + timeout
+        while not _try_lock(stream):
+            # 上限に届いた: これ以上待たない
+            if now() >= deadline:
+                raise ServerLockTimeoutError(timeout)
+            pause(LOCK_POLL_SEC)
+        yield
+
+
+def _try_lock(stream: TextIO) -> bool:
+    """排他ロックを待たずに試み、取れたかを返却する。"""
+    try:
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
+def launch_unit(
+    port: int,
+    *,
+    restart: bool = False,
+    plugin_dir: Path | None = None,
+    environ: Mapping[str, str],
+    log_file: Path,
+    fetch: Callable[[int], dict[str, object] | str | None] | None = None,
+    systemctl: Callable[[list[str]], int] | None = None,
+) -> tuple[bool, list[str]]:
+    """状態を再確認し、ユニットを書き込んで起動し、待ち受けるまで待つ。起動のロックを持って呼ぶ。起動したかと案内の行を返却する。"""
+    read_status = fetch_status if fetch is None else fetch
+    run = run_systemctl if systemctl is None else systemctl
+    status = read_status(port)
+    # ポートを別のプロセスが使用している: 起動しても待ち受けられない
+    if status == PORT_IN_USE:
+        raise PortInUseError(port)
+    # ロックを待つ間に待ち受けた: 何も書き込まない
+    if isinstance(status, dict) and not restart:
+        return False, outdated_lines(status, PLUGIN_ROOT, environ)
+
+    # 再起動は呼び出し元の環境で作り直し、停止中の起動は既存のユニットの設定を引き継ぐ
+    unit = None if restart else read_unit(environ)
+    root, pinned, lines = _launch_root(unit, plugin_dir)
+    venv = (environ if unit is None else unit.env).get("MINDSTELLA_VENV")
+    venv_dir = Path(venv).expanduser() if venv else check_env.default_venv_dir()
+    report = check_env.run_check_env(venv_dir)
+    # systemd --user が使用できない: ユニットを書き込まずに止める
+    if run(["show-environment"]) != 0:
+        raise SystemdUnavailableError()
+    env_lines = (
+        caller_env_lines(environ, log_file)
+        if unit is None
+        else inherited_env_lines(unit, port, log_file)
+    )
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    offset = log_file.stat().st_size if log_file.exists() else 0
+    write_unit(
+        unit_text(str(report["python_path"]), root, env_lines, log_file, pinned=pinned), environ
+    )
+    for command in (["daemon-reload"], ["restart" if restart else "start", UNIT_NAME]):
+        code = run(command)
+        # systemctl が失敗した: 次のコマンドへ進まない
+        if code != 0:
+            raise SystemctlError(command, code)
+    wait_until_ready(port, log_file=log_file, log_offset=offset, fetch=read_status)
+    lines.append(
+        f"{_MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if restart else '起動しました'}（ポート {port}）"
+    )
+    # フォルダを指定して起動した: 指定が続くことを示す
+    if pinned:
+        lines.append(f"  フォルダの指定: {root}")
+    return True, lines
+
+
+def _launch_root(unit: UnitSettings | None, plugin_dir: Path | None) -> tuple[Path, bool, list[str]]:
+    """起動するプラグインのフォルダと、指定としてユニットに記録するかと、維持できなかった指定の案内の行を返却する。"""
+    if plugin_dir is not None:
+        return plugin_dir, True, []
+    recorded = None if unit is None else unit.plugin_dir
+    if recorded is None:
+        return PLUGIN_ROOT, False, []
+    # 記録したフォルダがプラグインのまま残っている
+    if not missing_plugin_files(recorded):
+        return recorded, True, []
+    return (
+        PLUGIN_ROOT,
+        False,
+        [f"{_MESSAGE_PREFIX}指定したフォルダが無いため、インストールしたプラグインで起動します: {recorded}"],
+    )
+
+
+def require_plugin_dir(value: str) -> Path:
+    """指定を絶対パスにし、プラグインのフォルダでなければ PluginFolderInvalidError。"""
+    folder = Path(os.path.abspath(Path(value).expanduser()))
+    missing = missing_plugin_files(folder)
+    # プラグインのファイルが足りない
+    if missing:
+        raise PluginFolderInvalidError(folder, missing)
+    return folder
+
+
+def missing_plugin_files(folder: Path) -> list[str]:
+    """プラグインのフォルダが持つべきファイルのうち、無いものを返却する。"""
+    return [name for name in PLUGIN_FILES if not (folder / name).is_file()]
+
+
+def outdated_lines(
+    status: dict[str, object], plugin_root: Path, environ: Mapping[str, str]
+) -> list[str]:
+    """待ち受けている常駐サーバーが旧コードなら、違う組と再起動の手順の行を返却する。同じコードなら空。"""
+    differences = is_outdated(status, plugin_root)
+    if differences is None:
+        return []
+    return [
+        f"{_MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
+        *[
+            f"  {name}: 動いている {running} / インストールした {installed}"
+            for name, running, installed in differences
+        ],
+        *([_PINNED_GUIDE] if _runs_pinned(status, environ) else []),
+        _RESTART_GUIDE,
+    ]
+
+
+def _runs_pinned(status: dict[str, object], environ: Mapping[str, str]) -> bool:
+    """待ち受けている常駐サーバーが、ユニットに記録したフォルダで動いているか。ユニットを読み込めなければ偽。"""
+    try:
+        unit = read_unit(environ)
+    except ServerFileError:
+        # 案内を添えるだけなので、読み込めなくても判定を止めない
+        return False
+    return (
+        unit is not None
+        and unit.plugin_dir is not None
+        and str(unit.plugin_dir) == status.get("plugin_root")
+    )
 
 
 def _parse_port(value: str) -> int | None:
@@ -400,6 +644,7 @@ def check_running(
     repo: Path,
     fetch: Callable[[int], dict[str, object] | str | None],
     git: Callable[[list[str], Path], subprocess.CompletedProcess[str]],
+    environ: Mapping[str, str],
 ) -> tuple[int, list[str]]:
     """起動も再起動もせず、待ち受けているか・同じコードか・指定した commit を含むかを判定し、終了コードと出す行を返却する。"""
     status = fetch(port)
@@ -407,16 +652,10 @@ def check_running(
         return 1, [f"{_ERROR_PREFIX}ポート {port} で常駐サーバーが待ち受けていません", _RESTART_GUIDE]
     if isinstance(status, str):
         return 1, [f"{_ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", _PORT_GUIDE]
-    differences = is_outdated(status, plugin_root)
-    if differences is not None:
-        return 1, [
-            f"{_MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
-            *[
-                f"  {name}: 動いている {running} / インストールした {installed}"
-                for name, running, installed in differences
-            ],
-            _RESTART_GUIDE,
-        ]
+    outdated = outdated_lines(status, plugin_root, environ)
+    # 旧コードで動いている: 違いと手順を示す
+    if outdated:
+        return 1, outdated
     if contains is not None:
         # 動いているコードの commit は、読み込んだプラグインのフォルダの末尾の名前
         running = Path(str(status.get("plugin_root") or "")).name
@@ -467,17 +706,15 @@ def run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 
 
 def unit_text(
-    python_path: str, plugin_root: Path, environ: Mapping[str, str], log_file: Path
+    python_path: str,
+    plugin_root: Path,
+    env_lines: Sequence[str],
+    log_file: Path,
+    *,
+    pinned: bool = False,
 ) -> str:
-    """`mindstella.service` の中身を返却する。"""
+    """`mindstella.service` の中身を返却する。`pinned` が真なら、起動するフォルダを指定として記録する。"""
     interval, burst = UNIT_START_LIMIT
-    passed = sorted(
-        (name, value)
-        for name, value in environ.items()
-        if (name.startswith(PASS_ENV_PREFIXES) or name in PASS_ENV_NAMES)
-        and name != LOG_FILE_ENV
-        and value
-    )
     lines = [
         "[Unit]",
         "Description=MindStella の常駐サーバー",
@@ -487,9 +724,8 @@ def unit_text(
         "[Service]",
         "Type=exec",
         f"ExecStart={_unit_quote(python_path)} {_unit_quote(str(plugin_root / _SERVER_ENTRY))}",
-        *[f"Environment={_unit_quote(f'{name}={value}')}" for name, value in passed],
+        *env_lines,
         # 記録のファイルは常駐サーバーが自分で書き込み、起動の際の出力だけを別のファイルに残す
-        f"Environment={_unit_quote(f'{LOG_FILE_ENV}={log_file}')}",
         f"StandardOutput=truncate:{log_file.with_name(START_LOG_NAME)}",
         "StandardError=inherit",
         "Restart=on-failure",
@@ -499,21 +735,95 @@ def unit_text(
         "",
         "[Install]",
         "WantedBy=default.target",
+        *(["", f"[{PIN_SECTION}]", f"{PIN_KEY}={plugin_root}"] if pinned else []),
         "",
     ]
     return "\n".join(lines)
 
 
-def write_unit(text: str, environ: Mapping[str, str]) -> bool:
-    """ユニットのファイルを書き込む。中身が同じなら書き込まずに False を返却する。"""
+def _is_passed_name(name: str) -> bool:
+    """ユニットの Environment= に書き込む環境変数の名前か。"""
+    return name.startswith(PASS_ENV_PREFIXES) or name in PASS_ENV_NAMES
+
+
+def _env_line(name: str, value: str) -> str:
+    """環境変数 1 つの `Environment=` の行を作る。"""
+    return f"{_ENV_PREFIX}{_unit_quote(f'{name}={value}')}"
+
+
+def caller_env_lines(environ: Mapping[str, str], log_file: Path) -> list[str]:
+    """呼び出し元の環境変数のうち引き渡す名前の値を、名前の順の `Environment=` の行にする。"""
+    passed = sorted(
+        (name, value)
+        for name, value in environ.items()
+        if _is_passed_name(name) and name != LOG_FILE_ENV and value
+    )
+    return [
+        *(_env_line(name, value) for name, value in passed),
+        _env_line(LOG_FILE_ENV, str(log_file)),
+    ]
+
+
+def inherited_env_lines(unit: UnitSettings, port: int, log_file: Path) -> list[str]:
+    """既存のユニットの `Environment=` の行から、ポートと記録のファイルの行だけを入れ替える。"""
+    replaced = ("MINDSTELLA_PORT", LOG_FILE_ENV)
+    kept = [line for line in unit.env_lines if _env_pair(line)[0] not in replaced]
+    return [
+        *kept,
+        _env_line("MINDSTELLA_PORT", str(port)),
+        _env_line(LOG_FILE_ENV, str(log_file)),
+    ]
+
+
+def restart_environ(unit: UnitSettings, environ: Mapping[str, str]) -> dict[str, str]:
+    """再起動でユニットの設定を維持するために指定する環境変数を作る。ユニットに書き込まない名前は `environ` の値を残す。"""
+    kept = {name: value for name, value in environ.items() if not _is_passed_name(name)}
+    return {**kept, **{name: value for name, value in unit.env.items() if name != LOG_FILE_ENV}}
+
+
+def unit_path(environ: Mapping[str, str]) -> Path:
+    """ユニットのファイルの場所を返却する。"""
     base = environ.get("XDG_CONFIG_HOME") or ""
-    path = (Path(base) if base else Path.home() / ".config") / "systemd" / "user" / UNIT_NAME
-    if path.exists() and path.read_text(encoding="utf-8") == text:
-        return False
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(f".{UNIT_NAME}.tmp")
-    temp.write_text(text, encoding="utf-8")
-    os.replace(str(temp), str(path))
+    return (Path(base) if base else Path.home() / ".config") / "systemd" / "user" / UNIT_NAME
+
+
+def read_unit(environ: Mapping[str, str]) -> UnitSettings | None:
+    """既存のユニットから、環境変数の行とその値・指定したフォルダを取得する。ファイルが無ければ None。"""
+    path = unit_path(environ)
+    if not path.exists():
+        return None
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as error:
+        raise ServerFileError(path, error) from error
+    env_lines = tuple(line for line in lines if line.startswith(_ENV_PREFIX))
+    pinned = [line[len(PIN_KEY) + 1 :] for line in lines if line.startswith(f"{PIN_KEY}=")]
+    return UnitSettings(
+        env_lines=env_lines,
+        env=dict(map(_env_pair, env_lines)),
+        plugin_dir=Path(pinned[0]) if pinned else None,
+    )
+
+
+def _env_pair(line: str) -> tuple[str, str]:
+    """`Environment=` の行を名前と値に戻す。"""
+    name, _separator, value = _unit_unquote(line[len(_ENV_PREFIX) :]).partition("=")
+    return name, value
+
+
+def write_unit(text: str, environ: Mapping[str, str]) -> bool:
+    """ユニットのファイルを書き込む。中身が同じなら書き込まずに False を返却する。書き込めなければ ServerFileError。"""
+    path = unit_path(environ)
+    try:
+        # 中身が同じ: 書き込まない
+        if path.exists() and path.read_text(encoding="utf-8") == text:
+            return False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temp = path.with_name(f".{UNIT_NAME}.tmp")
+        temp.write_text(text, encoding="utf-8")
+        os.replace(str(temp), str(path))
+    except (OSError, UnicodeDecodeError) as error:
+        raise ServerFileError(path, error) from error
     return True
 
 
@@ -580,6 +890,14 @@ def _unit_quote(value: str) -> str:
         return value
     escaped = value.replace("\\", "\\\\").replace('"', '\\"')
     return f'"{escaped}"'
+
+
+def _unit_unquote(value: str) -> str:
+    """`_unit_quote` の逆。囲んだ二重引用符と書き換えた文字を戻す。"""
+    # 二重引用符で囲んだ値: 囲みを外し、書き換えた文字を戻す
+    if len(value) > 1 and value.startswith('"') and value.endswith('"'):
+        value = value[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+    return value.replace("%%", "%")
 
 
 def _read_log_tail(log_file: Path, offset: int) -> list[str]:

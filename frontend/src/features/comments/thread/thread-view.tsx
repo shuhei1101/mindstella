@@ -51,6 +51,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   const threadLinks = useThreadLinks();
   const record = useRecordLookup({ index, onOpenItem });
   const setStatus = useSetThreadStatus();
+  // 「保持」の付与と解除（待つ間の表示を「状態を変える」と分けるため、別に持つ）
+  const setKeep = useSetThreadStatus();
   const addComment = useAddComment();
   const focusTarget = useFocusAfterAddTarget();
   // 溜めた後にフォーカスを移す、返信の入力の form
@@ -84,8 +86,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
       return { start: field?.selectionStart ?? reply.body.length, end: field?.selectionEnd ?? reply.body.length };
     },
   });
-  // 状態を変えられなかった理由（次に「状態を変える」を押すと削除する）
-  const [statusError, setStatusError] = useState<{ detail: string | null } | null>(null);
+  // 状態か「保持」を変えられなかったことと理由（次に「状態を変える」か「保持」を押すと削除する）
+  const [statusError, setStatusError] = useState<{ summary: string; detail: string | null } | null>(null);
   // 書き換えている行。録音中か結果待ちの修正の入力があれば、その行を書き換えている状態で開く
   const [editing, setEditing] = useState<{ id: string; body: string; error: string | null } | null>(() => {
     const voiced = voiceEditingOf("thread");
@@ -124,6 +126,9 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   // オープンに戻した後、再描画した「状態を変える」へフォーカスを戻すか
   const focusStatusButton = useRef(false);
   const statusButton = useRef<HTMLButtonElement>(null);
+  // 「保持」を変えた後、押せるようになった「保持」へフォーカスを戻すか
+  const focusKeepButton = useRef(false);
+  const keepButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // 開いたときに見出しへフォーカスを移す（パネルが Esc を受ける）。書き込みがあれば、描いた後に最新の書き込みへ移す
   useEffect(() => {
@@ -185,6 +190,13 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     focusStatusButton.current = false;
     statusButton.current?.focus();
   }, [closed, setStatus.isPending]);
+  // 「保持」の応答を受け終え、押せるようになった「保持」へフォーカスを戻す
+  useEffect(() => {
+    if (!focusKeepButton.current || setKeep.isPending) return;
+    focusKeepButton.current = false;
+    keepButton.current?.focus();
+  }, [setKeep.isPending]);
+  const kept = thread?.keep ?? null;
   const nextStatus = closed ? "open" : "closed";
   const actionLabel = closed ? "オープンに戻す" : "クローズにする";
   const submitStatus = (): void => {
@@ -201,7 +213,20 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           focusStatusButton.current = true;
         },
         onError: (error) => {
-          setStatusError({ detail: detailOf(error) });
+          setStatusError({ summary: closed ? "オープンに戻せませんでした。" : "クローズにできませんでした。", detail: detailOf(error) });
+        },
+      },
+    ));
+  };
+  const submitKeep = (): void => {
+    if (thread === null) return;
+    setStatusError(null);
+    focusKeepButton.current = true;
+    flight.run(() => setKeep.mutateAsync(
+      { id: thread.id, status: kept === null ? "keep" : "open", reason: null },
+      {
+        onError: (error) => {
+          setStatusError({ summary: kept === null ? "保持できませんでした。" : "保持を解除できませんでした。", detail: detailOf(error) });
         },
       },
     ));
@@ -283,13 +308,19 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   return (
     <div className={classes.view}>
       <div className={classes.header}>
-        <Button variant="subtle" onClick={onBack}>
+        <Button variant="subtle" aria-label="一覧へ戻る" title="一覧へ戻る" className={classes.back} onClick={onBack}>
           <Icon name="back" />
-          一覧へ戻る
+          <span className={classes.backLabel}>一覧へ戻る</span>
         </Button>
         <span className={classes.label} />
+        {thread === null || closed ? null : (
+          <PendingButton ref={keepButton} variant="default" aria-pressed={kept !== null} className={classes.keep} pending={setKeep.isPending} disabled={setStatus.isPending} onClick={submitKeep}>
+            <Icon name="keep" />
+            保持
+          </PendingButton>
+        )}
         {thread === null ? null : (
-          <PendingButton ref={statusButton} variant="default" pending={setStatus.isPending} onClick={submitStatus}>
+          <PendingButton ref={statusButton} variant="default" className={classes.status} pending={setStatus.isPending} disabled={setKeep.isPending} onClick={submitStatus}>
             <Icon name={closed ? "undo" : "check"} />
             {actionLabel}
           </PendingButton>
@@ -298,7 +329,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
       {statusError !== null && thread !== null ? (
         <p role="alert" className={classes.error}>
           <Icon name="alert" />
-          <span>{`${closed ? "オープンに戻せませんでした。" : "クローズにできませんでした。"}${statusError.detail ?? "サーバーが止まっています。再起動してから押してください。"}`}</span>
+          <span>{`${statusError.summary}${statusError.detail ?? "サーバーが止まっています。再起動してから押してください。"}`}</span>
         </p>
       ) : null}
       <div className={classes.headingRow}>
@@ -331,9 +362,14 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
             </li>
           ) : (
             <li key={`${entry.event.kind}-${entry.event.created}`}>
-              <ThreadPost event={entry.event} />
+              <ThreadPost event={entry.event} titles={titles} index={index} changeSets={changeSets} threadTitles={threadLinks.threads} onOpenThread={threadLinks.onOpenThread} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet} />
             </li>
           )))}
+        {kept === null ? null : (
+          <li>
+            <ThreadPost event={{ ...kept, kind: "keep" }} titles={titles} index={index} changeSets={changeSets} threadTitles={threadLinks.threads} onOpenThread={threadLinks.onOpenThread} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet} />
+          </li>
+        )}
         {[...replies, ...removed.filter((one) => one.thread === id && !replies.some((reply) => reply.id === one.id))]
           .sort((a, b) => commentNumber(a.id) - commentNumber(b.id))
           .map((item) =>

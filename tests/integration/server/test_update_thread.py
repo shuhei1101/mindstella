@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from json_values import as_dicts, as_list
+from json_values import as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR, mindstella_session
 
 from .fixture_types import (
@@ -15,9 +15,18 @@ from .fixture_types import (
     MakeThread,
     MakeWorkspace,
     McpServer,
+    SnapshotTree,
     WriteThreads,
 )
-from .thread_helpers import drop_thread_key, find_thread, threads_path
+from .thread_helpers import (
+    OVER_LIMIT_COUNT,
+    drop_thread_key,
+    find_thread,
+    only_error,
+    only_item,
+    result_items,
+    threads_path,
+)
 
 # 利用者がクローズにした記録
 USER_CLOSED = {
@@ -49,13 +58,10 @@ def test_normal(
     result = call_tool(
         "update_thread",
         workspace=str(root),
-        id="TH-1",
-        summary="D-6 の確認を出す操作の質問。了解を受けた",
-        take=True,
+        items=[{"id": "TH-1", "summary": "D-6 の確認を出す操作の質問。了解を受けた", "take": True}],
     )
     # 検証
-    assert result.is_error is False
-    assert result.data == {"id": "TH-1", "taken": ["TH-1-1"]}
+    assert only_item(result) == {"id": "TH-1", "error": None, "taken": ["TH-1-1"]}
     thread = find_thread(root, "TH-1")
     assert thread["summary"] == "D-6 の確認を出す操作の質問。了解を受けた"
     assert as_dicts(thread["posts"])[0]["taken"] is not None
@@ -80,11 +86,9 @@ def test_normal_when_tags(
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", tags=["画面"], summary="相談"))
     # 実行
-    result = call_tool(
-        "update_thread", workspace=str(root), id="TH-1", tags=["画面", "調査"]
-    )
+    result = call_tool("update_thread", workspace=str(root), items=[{"id": "TH-1", "tags": ["画面", "調査"]}])
     # 検証
-    assert result.is_error is False
+    assert only_item(result)["error"] is None
     thread = find_thread(root, "TH-1")
     assert (thread["tags"], thread["summary"]) == (["画面", "調査"], "相談")
 
@@ -102,10 +106,9 @@ def test_error_when_nothing_to_update(
     write_threads(root, make_thread("TH-1"))
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("update_thread", workspace=str(root), id="TH-1")
+    result = call_tool("update_thread", workspace=str(root), items=[{"id": "TH-1"}])
     # 検証
-    assert result.is_error is True
-    assert "エラー: 引数の誤り: summary:" in result.text
+    assert "引数の誤り: summary:" in only_error(result)
     assert threads_path(root).read_bytes() == before
 
 
@@ -122,10 +125,9 @@ def test_error_when_thread_not_found(
     write_threads(root, make_thread("TH-1"))
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("update_thread", workspace=str(root), id="TH-9", take=True)
+    result = call_tool("update_thread", workspace=str(root), items=[{"id": "TH-9", "take": True}])
     # 検証
-    assert result.is_error is True
-    assert "TH-9" in result.text
+    assert "TH-9" in only_error(result)
     assert threads_path(root).read_bytes() == before
 
 
@@ -135,7 +137,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
     root = tmp_path / "empty"
     root.mkdir()
     # 実行
-    result = call_tool("update_thread", workspace=str(root), id="TH-1", take=True)
+    result = call_tool("update_thread", workspace=str(root), items=[{"id": "TH-1", "take": True}])
     # 検証
     assert result.is_error is True
     assert str(root) in result.text
@@ -156,7 +158,7 @@ def test_error_when_write_fails(
     before = threads_path(root).read_bytes()
     lock_dirs(root / RECORD_DIR)
     # 実行
-    result = call_tool("update_thread", workspace=str(root), id="TH-1", summary="相談")
+    result = call_tool("update_thread", workspace=str(root), items=[{"id": "TH-1", "summary": "相談"}])
     # 検証
     assert result.is_error is True
     assert result.text.startswith("エラー: ")
@@ -178,7 +180,7 @@ def test_error_when_schema_mismatch(
     drop_thread_key(root, "status")
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("update_thread", workspace=str(root), id="TH-1", summary="相談")
+    result = call_tool("update_thread", workspace=str(root), items=[{"id": "TH-1", "summary": "相談"}])
     # 検証
     assert result.is_error is True
     assert any(line.startswith("threads.yaml: items[0]") for line in result.text.splitlines())
@@ -201,8 +203,73 @@ def test_error_when_not_mindstella_session(
     before = threads_path(root).read_bytes()
     other = {"cwd": str(root), "claude_session_id": "c-other"}
     # 実行
-    result = mcp_server.call("update_thread", workspace=str(root), id="TH-1", summary="要約", session=other)
+    result = mcp_server.call(
+        "update_thread",
+        workspace=str(root),
+        items=[{"id": "TH-1", "summary": "要約"}],
+        session=other,
+    )
     # 検証
     assert result.is_error is True
     assert result.text.startswith("エラー: MindStella のセッションだけが呼べます: update_thread")
     assert threads_path(root).read_bytes() == before
+
+
+def test_normal_when_multiple_items(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """複数のスレッドを 1 回で取り込み済みにし、無いスレッドの件だけをエラーにする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", body="了解", read=True)),
+        make_thread("TH-2", make_post("TH-2-1", body="了解", read=True)),
+    )
+    # 実行
+    result = call_tool(
+        "update_thread",
+        workspace=str(root),
+        items=[
+            {"id": "TH-1", "take": True},
+            {"id": "TH-9", "take": True},
+            {"id": "TH-2", "take": True, "summary": "了解を受けた"},
+        ],
+    )
+    # 検証
+    items = result_items(result)
+    assert [item["id"] for item in items] == ["TH-1", "TH-9", "TH-2"]
+    assert (items[0]["taken"], items[2]["taken"]) == (["TH-1-1"], ["TH-2-1"])
+    assert "TH-9" in as_str(items[1]["error"])
+    first, second = find_thread(root, "TH-1"), find_thread(root, "TH-2")
+    assert as_dicts(first["posts"])[0]["taken"] is not None
+    assert as_dicts(second["posts"])[0]["taken"] is not None
+    assert second["summary"] == "了解を受けた"
+
+
+def test_error_when_too_many_items(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """101 件を指定すると、何も書き込まずにエラーで終わる（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1"))
+    before = snapshot_tree(root)
+    items = [{"id": "TH-1", "take": True}] * OVER_LIMIT_COUNT
+    # 実行
+    result = call_tool("update_thread", workspace=str(root), items=items)
+    # 検証
+    assert result.is_error is True
+    assert "エラー: 引数の誤り: items:" in result.text
+    assert "100" in result.text
+    assert snapshot_tree(root) == before

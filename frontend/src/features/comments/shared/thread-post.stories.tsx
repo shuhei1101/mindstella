@@ -14,6 +14,12 @@ const lookup =
   (id: string): string | null =>
     names[id] ?? null;
 
+/** 保持の記録の日時 */
+const KEPT_AT = "2026-12-20T04:36:00+00:00";
+
+/** 改行で 8 行の理由 */
+const LONG_REASON = "利用者が後で参照する一覧。\n1. 項目 1\n2. 項目 2\n3. 項目 3\n4. 項目 4\n5. 項目 5\n6. 項目 6\n7. 項目 7";
+
 /** レビュー中の返信の開閉を押した結果を自分の状態に持つ台 */
 const PostStage = (props: ComponentProps<typeof ThreadPost>) => {
   const [open, setOpen] = useState(props.open ?? false);
@@ -69,6 +75,29 @@ export const AiClosedEvent: Story = { args: { event: {"kind": "closed", "author"
 
 /** AI がオープンに戻した記録。「AI がオープンに戻しました」と理由 */
 export const AiReopenedEvent: Story = { args: { event: {"kind": "reopened", "author": "ai", "reason": "質問に答えるため", "created": "2026-10-12T02:50:00+00:00"} } };
+
+/** AI が理由つきで保持した記録。枠の無い 1 行に塗ったブックマークのアイコン・「AI が保持しました」・日時、次の行に理由 */
+export const KeepEvent: Story = { args: { event: { kind: "keep", author: "ai", reason: "利用者が後で参照する一覧", created: KEPT_AT } } };
+
+/** 利用者が保持した記録。「あなたが保持しました」と日時の 1 行だけ */
+export const UserKeepEvent: Story = { args: { event: { kind: "keep", author: "user", reason: null, created: KEPT_AT } } };
+
+/** 改行で 8 行の理由を持つ記録。5 行分までを出し、理由の下の行に下向きのアイコンと「続きを表示」を出す */
+export const LongReasonEvent: Story = { args: { event: { kind: "keep", author: "ai", reason: LONG_REASON, created: KEPT_AT } } };
+
+/** 開いた理由。全文を出し、理由の下の行に上向きのアイコンと「折りたたむ」を出す */
+export const LongReasonEventOpened: Story = { args: { event: { kind: "keep", author: "ai", reason: LONG_REASON, created: KEPT_AT }, open: true } };
+
+/** 幅 390px で、改行も空白も無い 400 文字の理由を持つ記録。行の幅で折り返して 5 行までに畳み、横にはみ出さない */
+export const LongUnbrokenReasonNarrow: Story = {
+  args: { event: { kind: "keep", author: "ai", reason: `https://example.com/${"a".repeat(380)}`, created: KEPT_AT } },
+  parameters: {
+    viewport: {
+      options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } },
+    },
+  },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
 
 /** レビュー中の返信。利用者の書き込みと同じく右に統一し、破線のブロックと頭に「レビュー中」のマーカー、右上に「修正」「削除」を出す。日時は出さない */
 export const Pending: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "了解。T-14 は今週中に書いてほしい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, titles: lookup({"T-14": "移し替えの失敗の扱いを書く"}) } };

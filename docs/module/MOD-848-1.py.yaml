@@ -654,6 +654,9 @@ data_models:
       - name: events
         type: list[ThreadEventRecord]
         description: 出来事
+      - name: keep
+        type: NotRequired[ThreadKeepRecord]
+        description: 残す指定
   - name: EditRecord
     title: 保存待ちの編集の記録
     container: plugins/mindstella/skills/mindmap/scripts/record_types.py
@@ -714,6 +717,29 @@ data_models:
       - name: max-height
         type: NotRequired[str]
         description: 動画と画像の高さの上限（画面の高さに対する `1%`〜`100%` の整数の %。書式はスキーマが検証する）
+  - name: ThreadKeepRecord
+    title: 残す指定
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの keep（オープンのまま残すと決めた指定）
+    description: '`TypedDict`。'
+    properties:
+      - name: author
+        type: Literal['user', 'ai']
+        description: 残すと決めた書き手
+      - name: reason
+        type: str | None
+        description: 理由。利用者の指定では `null`
+      - name: created
+        type: str
+        description: 決めた日時
+      - name: last_post
+        type: str
+        description: 決めた時点の最後の書き込みの ID
+      - name: published
+        type: NotRequired[bool]
+        description: 公開したか。公開していないときだけ偽を持つ
 notes:
   スキーマとのずれの確認: |-
     各 `TypedDict` のキーと、`NotRequired` でないキーの組は、スキーマの `properties` と `required` に一致させる。

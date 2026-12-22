@@ -19,7 +19,7 @@ import {
 } from "@/shared/core/comments";
 
 const post = (patch: Partial<Thread["posts"][number]> = {}): Thread["posts"][number] => ({ id: "TH-1-1", author: "ai", created: "2026-11-01T00:00:00+00:00", body: "最初の行\n二行目", seen: true, ...patch });
-const thread = (patch: Partial<Thread> = {}): Thread => ({ id: "TH-1", status: "open", summary: "", tags: [], target: null, loc: null, posts: [post()], events: [], ...patch });
+const thread = (patch: Partial<Thread> = {}): Thread => ({ id: "TH-1", status: "open", summary: "", tags: [], target: null, loc: null, posts: [post()], events: [], keep: null, ...patch });
 const item = (patch: Partial<ReviewItem> = {}): ReviewItem => ({ id: "C-1", target: "D-1", loc: null, thread: null, body: "本文", created: "2026-11-01T00:00:00+00:00", ...patch });
 
 describe("commentNumber", () => {

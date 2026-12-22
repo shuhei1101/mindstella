@@ -9,5 +9,6 @@ import type { ThreadStatusReplyStatus } from './threadStatusReplyStatus';
 export interface ThreadStatusReply {
   id: string;
   status: ThreadStatusReplyStatus;
+  kept: boolean;
   changed: boolean;
 }

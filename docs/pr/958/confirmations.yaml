@@ -1,0 +1,21 @@
+confirmations:
+  - topic: スレッドを残す操作をどのように行うか（#930）
+    decision: 「クローズにする」の左の切り替えボタンですぐに反映し、理由は入力しない。もう一度押すと解除する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/958#discussion_r5017554702
+  - topic: 残したスレッドであることをコメントの一覧にも表示するか（#930）
+    decision: 行の 2 行目に、ブックマークのアイコンとマーカーの文字を表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/958#discussion_r5017555501
+  - topic: 残した人・日時・理由をスレッドの画面のどこに表示するか（#930）
+    decision: 書き込みの並びの末尾に、クローズの記録と同じ書式で表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/958#discussion_r5017556789
+  - topic: 「残す」の画面の文言をどれにするか（#930）
+    decision: ボタンは「保持」、一覧のマーカーは「保持中」、並びの記録は「保持しました」（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/958#discussion_r5017557993

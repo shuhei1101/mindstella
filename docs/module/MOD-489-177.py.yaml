@@ -552,12 +552,13 @@ functions:
     process: |-
       1. `MCPServer(SERVER_NAME)` を作る
       2. ツールごとに、インターフェース定義のリクエストと同じ名前・型の引数と、全てのツールに共通の `session: dict[str, object] | None = None` を持つ関数を `@server.tool(name=...)` で登録する（ツールの説明はインターフェース定義の冒頭リード）。`MCPServer` の `instructions` に `INSTRUCTIONS` を渡す
-         - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`OpenTasksRemainError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
+         - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`HandBackRejectedError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
          - `workspace` を受ける関数は、`session` を読み（`parse_session`）、`workspace` を絶対パスにし（`resolve_workspace`）、セッションがあればそのワークスペースの宛先を書き換え（`previews.remember_session`）、そのフォルダの記録の ID（`workspace_id.workspace_id_of`）の移し替えが済むまで待ってから（`context.migration_gate.wait(ID, folder=root)`）、ツールの処理を呼ぶ。`resolve_workspace` が `ArgumentError` を、移し替え待ちが `ApiError` を送出した場合、ツールの処理を呼ばずにエラーの結果を返す（`error_result`）。`out` も同じセッションで絶対パスにする（`argument="out"`）
          - `workspace_id` を受ける関数（`workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`）は、`call_tool` に渡す処理の先頭で `context.migration_gate.wait(workspace_id)` を呼ぶ（`ApiError` は `call_tool` がツールのエラーにする）。`create_workspace` はワークスペースの管理の側で待ち、`workspaces`・`server_status`・`server_stop` は待たない（インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）
          - `server_status` は `call_tool(status)`、`server_stop` は `call_tool(lambda: run_server_stop(previews, request_stop=request_stop))` にする（`session` は受けても使わない）
          - 各関数は `workspace` を絶対パスにし（`resolve_workspace`）、ツールの処理を呼んで結果にする（`call_tool`、`run_{ツール}`）
          - ワークスペースを書き換えるツール（`init`・`update_settings`・`adopt`・`edit_option`・`changes_since_read`・`commit`・`new_thread`・`reply`・`set_thread_status`・`update_thread`）は、`call_tool` に `lock_root` を渡す。`init` だけ `lock_create=True` も渡す。直下の README だけを書く `readme`・`preview_url` には `lock_root` を渡さない（インターフェース定義『README の書き出し』の排他）
+         - 複数件を受けるツールは、件の並びを `items`（`adopt` は `list[AdoptItem]`、`reply` は `list[ReplyItem]`、`set_thread_status` は `list[StatusItem]`、`update_thread` は `list[UpdateItem]`。『tool_inputs.py』）、`thread` は `ids: list[str]` で受け、`run_{ツール}` にそのまま渡す。件数はここで確かめず、`run_{ツール}` に任せる。`threads` は `unread` の代わりに `ai_unread` を受ける
          - `user_choices` は参照するだけなので `lock_root` を渡さず、`call_tool(lambda: commands.run_user_choices(root))` にする（インターフェース定義『利用者が案を選んだ検討事項の一覧』の排他）
          - `register_external_doc`（`workspace`・`source`・`ref`・`path`）は `lock_root` を指定せず、`external_docs.register_external_doc(root, source=..., ref=..., path=..., port=context.pi_port, lock=lambda: workspace_lock(root, write_lock))` を呼ぶ（project-index への問い合わせを鍵の外で済ませるため）。`unregister_external_doc`（`workspace`・`id`）は `lock_root` を指定して `external_docs.unregister_external_doc(root, item_id=id)` を呼ぶ。どちらも MindStella のセッションに限らず、成功した後に `previews.discard_external(root, ExternalRef)` と `previews.discard_records(root)` を呼ぶ
          - `commit` が成功したら、鍵を放した後に `context.external_watch.run_now(root)` を呼ぶ（インターフェース定義『外部の資料の見回り』の制約「書き換えのまとまりの直後」）
@@ -651,7 +652,7 @@ functions:
         summary: 未着手・進行中のタスクが残っていれば手番を返す commit を拒む
         condition: '`claude_session_id` `abc` の `session.json` を持ち、未着手の T-1 を追加してまだ `commit` していないワークスペースで、`commit` を `hand_back: true` で呼ぶ'
         mock: '`notify.notify_work_done`'
-        exception: OpenTasksRemainError
+        exception: HandBackRejectedError
         expected: '`is_error` が真で、本文の 1 行目が `エラー: 未着手・進行中のタスクが残っています` で始まり、2 行目が `T-1: 未着手: ` で始まる。`changes.yaml` が呼ぶ前と同じで、`notify_work_done` が呼ばれない'
       - name: test_build_server_when_not_hand_back_open_tasks
         case: 正常
@@ -719,6 +720,18 @@ functions:
         condition: A の ID を `arm` した後に `fail(ID, "手順 9 に失敗しました")` を呼び、`check`（`workspace` に A）を呼ぶ
         mock: なし（一時フォルダ）
         expected: '本文が `エラー: 記録の移し替えに失敗しています: 手順 9 に失敗しました` のツールのエラー。記録のファイルが変わっていない'
+      - name: test_build_server_when_items_schema
+        case: 正常
+        summary: 複数件を受けるツールの入力のスキーマが、件ごとのキーと説明を持つ
+        condition: '`list_tools()` の `adopt`・`reply`・`set_thread_status`・`update_thread`・`thread`・`threads`'
+        mock: なし
+        expected: 4 つのツールの `required` に `items` があり、`id` を引数に持たず、件のスキーマの全てのキーに `description` がある。`thread` が `ids` を、`threads` が `ai_unread` を持つ
+      - name: test_build_server_when_items_partially_rejected
+        case: 正常
+        summary: 件ごとのエラーがあっても、ツールのエラーにしない
+        condition: MindStella のセッションで、TH-1（クローズにできる）と TH-9（無い）を `set_thread_status` に渡す
+        mock: なし
+        expected: '`is_error` が偽で、`structured_content` の `items` が 2 件。2 件目が `id` と `error` だけ'
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数
