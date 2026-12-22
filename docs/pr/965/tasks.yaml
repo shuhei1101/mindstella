@@ -81,12 +81,12 @@ tasks:
     updated_at: '2026-12-22T16:12:14.533026+00:00'
   - process: モジュール構成設計
     status: done
-    note: MOD-965-1（新規）・MOD-965-2（新規）・MOD-965-3（新規）・MOD-489-113・MOD-489-123・MOD-489-32・MOD-489-129・MOD-489-76・MOD-489-60・MOD-695-5・MOD-695-7・MOD-943-3・MOD-797-5・MOD-766-1・MOD-489-20・MOD-489-71・MOD-489-45・MOD-489-46・MOD-489-47・MOD-489-48・MOD-489-33・MOD-489-251・MOD-797-2・MOD-892-1・MOD-489-6・MOD-489-9・MOD-489-22・MOD-923-3
+    note: MOD-965-1（新規）・MOD-965-2（新規）・MOD-965-3（新規）・MOD-489-113・MOD-489-123・MOD-489-32・MOD-489-129・MOD-489-76・MOD-489-60・MOD-695-5・MOD-695-7・MOD-943-3・MOD-797-5・MOD-766-1・MOD-489-20・MOD-489-21・MOD-489-71・MOD-489-45・MOD-489-46・MOD-489-47・MOD-489-48・MOD-489-33・MOD-489-251・MOD-797-2・MOD-892-1・MOD-489-6・MOD-489-9・MOD-489-22・MOD-923-3
     updated_by: planner
     updated_at: '2026-12-22T16:32:33.106002+00:00'
   - process: ドキュメント修正
     status: done
-    note: docs/guide/プレビューを見る.mark.md・docs/library/LIB-489-13.yaml・docs/test-procedure/TP-489-1.yaml・mdmark-version.ini・files.yml
+    note: docs/guide/プレビューを見る.mark.md・docs/library/LIB-489-13.yaml・docs/library/LIB-489-17.yaml・docs/test-procedure/TP-489-1.yaml・mdmark-version.ini・files.yml
     updated_by: planner
     updated_at: '2026-12-22T16:47:07.695471+00:00'
   - process: 単体テスト作成
@@ -98,4 +98,6 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T17:39:58.208718+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T19:24:23.882803+00:00'
