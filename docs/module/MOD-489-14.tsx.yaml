@@ -79,9 +79,9 @@ components:
       - name: test_thread_view_when_height_changed
         case: 正常
         summary: 書き込みの高さが変わったら、利用者が操作するまで最新の書き込みへ合わせ直す
-        condition: '3 件の書き込みを持つ TH-1 を開いて並びの `scrollTop` を 100 にし、`parametrize`: 操作なし / `document` へ `wheel` / 返信の入力欄へ `keydown` / 監視を始める前の `timeStamp` を持つ `keydown` / `pointermove` の後にツールチップを開く / `pointermove` なしでツールチップを開く。その後に `li` の大きさの変化を通知する'
+        condition: '3 件の書き込みを持つ TH-1 を開いて並びの `scrollTop` を 100 にし、`parametrize`: 操作なし / `document` へ `wheel` / 返信の入力欄へ `keydown` / 監視を始める前の `timeStamp` を持つ `keydown` / `pointermove` の後にツールチップを開く / `pointermove` なしでツールチップを開く / `pointermove` の後にツールチップを開いて閉じる。その後に `li` の大きさの変化を通知する'
         mock: MSW・要素の大きさの差し替え・`ResizeObserver`（通知をテストから送信する）・`hasOpenTip`
-        expected: 並びの `scrollTop` が 400（3 件目の先頭の位置）/ 100 / 100 / 400 / 100 / 400
+        expected: 並びの `scrollTop` が 400（3 件目の先頭の位置）/ 100 / 100 / 400 / 100 / 400 / 400
       - name: test_thread_view_when_keep
         case: 正常
         summary: 保持の付与と解除を送信し、押した状態と記録に反映する
@@ -128,6 +128,6 @@ notes:
     - 最初に合わせる前に届いた通知では、何もしない
     - 次のどちらかの後は監視を終え、合わせ直さない
       - 利用者の操作: `document` の `wheel`・`touchstart`・`pointerdown`・`keydown`（キャプチャの段階で受ける。返信の入力など、並びの外の操作を含む）。スレッドを開いた操作そのものを数えないよう、`event.timeStamp` が監視を始めた時刻（`performance.now()`）より前のイベントは無視する
-      - 並びの中のツールチップ: 監視を始めた後に `document` の `pointermove` を受けていて、大きさの変化の通知を受けた時点で `hasOpenTip`（モジュール構成『term-tips』）が真。カーソルを動かしていない間に、並びが動いてカーソルの下に来たマーカーのツールチップは数えない（一覧の行を押した後にカーソルが残る場合に、合わせ直しを止めないため）
+      - 並びの中のツールチップ: 監視を始めた後に `document` の `pointermove` を受けていて、大きさの変化の通知を受けた時点で `hasOpenTip`（モジュール構成『term-tips』）が真。カーソルを動かしていない間に、並びが動いてカーソルの下に来たマーカーのツールチップは数えない（一覧の行を押した後にカーソルが残る場合に、合わせ直しを止めないため）。通知を受ける前に閉じたツールチップも数えない
     - 最新の書き込みが変わったときと、画面を閉じたときは、監視とイベントの受け取りを解除する
 visibility: internal

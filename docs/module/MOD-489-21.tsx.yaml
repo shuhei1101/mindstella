@@ -99,6 +99,12 @@ components:
         condition: 差分の表示で `jsdiff` を読み込みの途中にして開き、読み込みを終える
         mock: mdmark の `mount`、描画のライブラリ（`jsdiff` を読み込みの途中にする。『testing-libraries』）
         expected: 途中は `mount` が呼ばれず、差分のライブラリを読み込めない旨の知らせも無い。終えた後に、選んだ時点の本文の `baseMarkdown` を持つ `mount` が 1 回呼ばれる
+      - name: test_body_view_when_mdmark_failed_with_diagram
+        case: 異常
+        summary: mdmark を読み込めない本文は、図のライブラリの読み込みの結果で通知の名前を変える
+        condition: '`mdmark` を失敗、`mermaid` を読み込みの途中にして図を持つ本文を開き、`mermaid` の読み込みを終える'
+        mock: 描画のライブラリ（『testing-libraries』の `failLibraries`・`holdLibraries`・`completeLibrary`）
+        expected: 原文の頭の通知が、途中は mdmark と mermaid の両方を、終えた後は mdmark のみを挙げる
 notes:
   単体テスト: 同じフォルダの `body-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   右側の目次: 'Markdown の本文は `renderMarkdown` に `sideToc: true` を指定して描き、mdmark の右側の目次を付ける（見出しの目次のボタンの代わり。要件 9）。HTML の本文には付けない'
