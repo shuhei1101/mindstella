@@ -87,7 +87,9 @@ docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: threads.yaml のキーの一覧に「残す」の記録を追加する（#930）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:19:28.227667+00:00'
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
     change: 再起動中の会話の開始・停止中の起動での設定の維持と、前のプラグインのフォルダを指定して起動し直す手順を追加する（#941）
