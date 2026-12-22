@@ -64,7 +64,6 @@ type HeaderProps = Pick<ContentProps, "full" | "tab" | "onTab" | "editing" | "on
 /** 見出し。詳細パネルの見出しと同じ並び（タイトル・本文とコメントの切り替え・編集する・パスのコピー・← →・全画面表示・閉じる） */
 const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFull, onClose, headingRef, pending, commentCount, path }: HeaderProps) => {
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
-  const fullLabel = full ? "元の大きさに戻す" : "全画面表示";
   return (
     <div className={classes.header}>
       <div className={classes.headerRow}>
@@ -96,11 +95,18 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
           <HistoryButton label="次の項目へ進む" disabledTitle="次の項目はありません" enabled={canForward} onMove={forwardItem}>
             →
           </HistoryButton>
-          <ActionIcon variant="subtle" aria-label={fullLabel} title={fullLabel} data-full={full || undefined} className={classes.fullToggle} onClick={onToggleFull}>
-            <Icon name={full ? "shrink" : "expand"} />
-          </ActionIcon>
+          {full ? null : (
+            <ActionIcon variant="subtle" aria-label="全画面表示" title="全画面表示" className={classes.fullToggle} onClick={onToggleFull}>
+              <Icon name="expand" />
+            </ActionIcon>
+          )}
         </div>
-        {full ? null : (
+        {/* 右端のボタンは、狭い幅でも隠れないよう横にスクロールする並びの外に置く */}
+        {full ? (
+          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" title="元の大きさに戻す" onClick={onToggleFull}>
+            <Icon name="shrink" />
+          </ActionIcon>
+        ) : (
           <ActionIcon variant="subtle" className={classes.close} aria-label="ローカルルールを閉じる" onClick={onClose}>
             <Icon name="x" />
           </ActionIcon>

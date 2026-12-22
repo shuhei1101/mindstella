@@ -145,7 +145,6 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
   const favorites = useFavorites();
   const format = docFormatOf(item, index.data.external_docs?.[item.id]);
   const source = KIND_SPECS[kind].view.exportable && format === "md" && !editing ? bodyTextOf(index.data, item) : undefined;
-  const fullLabel = full ? "元の大きさに戻す" : "全画面表示";
   return (
     <div className={classes.header}>
       <div className={classes.headerRow}>
@@ -174,11 +173,18 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
           <HistoryButton label="次の項目へ進む" disabledTitle="次の項目はありません" enabled={canForward} onMove={forwardItem}>
             →
           </HistoryButton>
-          <ActionIcon variant="subtle" aria-label={fullLabel} title={fullLabel} data-full={full || undefined} className={classes.fullToggle} onClick={onToggleFull}>
-            <Icon name={full ? "shrink" : "expand"} />
-          </ActionIcon>
+          {full ? null : (
+            <ActionIcon variant="subtle" aria-label="全画面表示" title="全画面表示" className={classes.fullToggle} onClick={onToggleFull}>
+              <Icon name="expand" />
+            </ActionIcon>
+          )}
         </div>
-        {full ? null : (
+        {/* 右端のボタンは、狭い幅でも隠れないよう横にスクロールする並びの外に置く */}
+        {full ? (
+          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" title="元の大きさに戻す" onClick={onToggleFull}>
+            <Icon name="shrink" />
+          </ActionIcon>
+        ) : (
           <ActionIcon variant="subtle" className={classes.close} aria-label="詳細を閉じる" onClick={onClose}>
             <Icon name="x" />
           </ActionIcon>

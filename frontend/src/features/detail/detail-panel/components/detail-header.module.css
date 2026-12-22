@@ -107,14 +107,12 @@
   flex: none;
 }
 
-/* 全画面表示のボタン: パネルが窓いっぱいに出る幅では隠す。全画面の間の「元の大きさに戻す」はどの幅でも出す */
+/* 全画面表示のボタン: パネルが窓いっぱいに出る幅では隠す */
 .fullToggle {
   flex: none;
 
-  &:not([data-full]) {
-    @mixin smaller-than $mantine-breakpoint-lg {
-      display: none;
-    }
+  @mixin smaller-than $mantine-breakpoint-lg {
+    display: none;
   }
 }
 
