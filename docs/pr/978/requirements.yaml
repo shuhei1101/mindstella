@@ -40,15 +40,21 @@ docs:
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
     change: 再起動中に書き換えられたユニットの修復と、server check がユニットの指すプラグインも確認することを記載する。フックが再起動の終了を待つ上限を 45 秒から 285 秒に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: server restart・server check と ensure_server.py の --restart・--check の説明に、ユニットの再確認と判定を追加する。--unit-watch を追加し、--lock-timeout の既定を 285 秒に変更する。check_env.py の説明の依存の一覧に sse-starlette を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
   - page: docs/guide/セットアップ手順-スクリプトの依存を入れる.md
     new: false
     change: 仮想環境に入れるライブラリの一覧に sse-starlette を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
   - page: docs/interface/index.yaml
     new: false
     change: check_env.py の行のライブラリの一覧に sse-starlette を追加する（README.md も再生成する）
@@ -58,7 +64,9 @@ docs:
   - page: plugins/mindstella/skills/mindmap/README.md
     new: false
     change: 常駐サーバーの依存の一覧に sse-starlette を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:11:37.180879+00:00'
   - page: plugins/mindstella/files.yml
     new: false
     change: check_env.py の行の概要文のライブラリの一覧に sse-starlette を追加し、stop_after_response.py の行を追加する
