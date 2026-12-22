@@ -36,6 +36,7 @@ from preview_fixture_types import (
 )
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
+from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_row
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 from preview_spa_helpers import (
@@ -730,6 +731,111 @@ def test_location_highlight(page: Page, comment_preview: tuple[str, Path]) -> No
     expect(_panel(page).locator(".loc-hit")).to_have_text("二つ目の段落")
 
 
+# HTML の本文の、開いた直後は画面の外にある 2 つの箇所
+FIRST_SPOT = "一つ目の箇所の段落"
+SECOND_SPOT = "二つ目の箇所の段落"
+
+# 箇所の前に画像と 80 段落を持つ HTML の本文（画像はテストが返却する）
+SPOTS_HTML_BODY = (
+    '<p><img id="late" src="https://example.com/late.svg" alt="後から届く画像"></p>\n'
+    + "<p>前の段落</p>\n" * 80
+    + f"<p>{FIRST_SPOT}</p>\n"
+    + "<p>間の段落</p>\n" * 80
+    + f"<p>{SECOND_SPOT}</p>\n"
+)
+
+# 画像の応答の後に、枠の高さが合い終わるまで待つ時間（ms）
+HTML_FIT_MS = 400
+
+# 枠の中のマーカーが付いた要素のうち、本文のスクロール領域の見える範囲に入っているものの文字を返却する
+VISIBLE_SPOTS_JS = """() => {
+  const frame = document.querySelector('iframe.html-frame');
+  const area = document.querySelector('[role=region][aria-label="詳細の本文"]').getBoundingClientRect();
+  const offset = frame.getBoundingClientRect().top + frame.clientTop;
+  return [...frame.contentDocument.querySelectorAll('[data-loc-hit]')]
+    .filter((hit) => { const box = hit.getBoundingClientRect(); return offset + box.top >= area.top - 1 && offset + box.bottom <= area.bottom + 1; })
+    .map((hit) => hit.textContent);
+}"""
+
+# 本文のスクロール領域のスクロール位置を返却する
+BODY_SCROLL_TOP_JS = "() => document.querySelector('[role=region][aria-label=\"詳細の本文\"]').scrollTop"
+
+
+@pytest.fixture
+def html_spots_preview(write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> str:
+    """HTML の本文の 2 つの箇所へのレビュー中のコメント C-1・C-2 を持つワークスペースの配信の URL を返却する。"""
+    url, _ = write_review_preview(
+        make_item("A-1", title="画面のモック", body="../docs/A-1.html"),
+        comments=(
+            make_comment("C-1", target="A-1", loc={"kind": "body", "quote": FIRST_SPOT, "prefix": "", "suffix": ""}),
+            make_comment("C-2", target="A-1", loc={"kind": "body", "quote": SECOND_SPOT, "prefix": "", "suffix": ""}),
+        ),
+        bodies={"A-1.html": SPOTS_HTML_BODY},
+    )
+    return url
+
+
+def _press_review_row(page: Page, comment_id: str) -> None:
+    """レビュー中の書き込みの行の項目を押し、詳細パネルでその箇所を開く。"""
+    page.get_by_role("dialog", name="コメント").locator(f"li[data-comment='{comment_id}']").get_by_role("button", name="A-1 画面のモック").click()
+
+
+def test_location_highlight_in_html_body(page: Page, html_spots_preview: str) -> None:
+    """HTML の本文の箇所は、画像の応答を待たずに見える位置までスクロールしてマーカーを付け、画像の応答が届いて高さが変わってもスクロール位置を変えない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1440, "height": 800})
+    held: list[Route] = []
+    page.context.route("https://example.com/late.svg", lambda route: held.append(route))
+    open_spa(page, html_spots_preview, "?tab=overview&panel=comments&review=1")
+    # 実行
+    _press_review_row(page, "C-1")
+    # 検証
+    page.wait_for_function(f"() => ({VISIBLE_SPOTS_JS})().length === 1")
+    assert page.evaluate(VISIBLE_SPOTS_JS) == [FIRST_SPOT]
+    before = page.evaluate(BODY_SCROLL_TOP_JS)
+    assert before > 0
+    # 実行（画像の応答を返却する）
+    held[0].fulfill(status=200, content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="8" height="60"></svg>')
+    image = _panel(page).frame_locator("iframe.html-frame").locator("#late")
+    expect(image).to_have_js_property("naturalHeight", 60)
+    page.wait_for_timeout(HTML_FIT_MS)
+    # 検証
+    assert page.evaluate(BODY_SCROLL_TOP_JS) == before
+
+
+def test_location_highlight_switched_in_html_body(page: Page, html_spots_preview: str) -> None:
+    """同じ HTML の本文の別の箇所を続けて開くと、前の箇所のマーカーを削除し、新しい箇所が見える位置までスクロールする（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1440, "height": 800})
+    page.context.route("https://example.com/late.svg", lambda route: route.abort())
+    open_spa(page, html_spots_preview, "?tab=overview&panel=comments&review=1")
+    _press_review_row(page, "C-1")
+    marked = _panel(page).frame_locator("iframe.html-frame").locator("[data-loc-hit]")
+    expect(marked).to_have_text([FIRST_SPOT])
+    # 実行
+    _press_review_row(page, "C-2")
+    # 検証
+    expect(marked).to_have_text([SECOND_SPOT])
+    page.wait_for_function(f"() => ({VISIBLE_SPOTS_JS})().length === 1")
+
+
+def test_row_buttons_not_shrunk(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
+    """選んだ文が長くても、レビュー中のコメントの行の「修正」「削除」は 32px の正方形のままである（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 390, "height": 844})
+    long_quote = "W" * 160
+    comment = make_comment("C-1", loc={"kind": "body", "quote": long_quote, "prefix": "", "suffix": ""})
+    url, _ = write_review_preview(make_item("D-1", body="../docs/D-1.mark.md"), comments=(comment,), bodies={"D-1.mark.md": f"{long_quote}\n"})
+    # 実行
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    _header_tab(_panel(page), "コメント").click()
+    buttons = _comments(page).get_by_role("button", name=re.compile("^D-1 へのコメントを(修正|削除)$"))
+    expect(buttons).to_have_count(2)
+    # 検証
+    boxes = buttons.evaluate_all("(buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })")
+    assert boxes == [[32, 32], [32, 32]]
+
+
 def test_row_edit(page: Page, comment_preview: tuple[str, Path]) -> None:
     """行の修正で本文を入力欄に切り替え、Ctrl+Enter で書き換えて本文に戻し、「行の修正」へフォーカスを戻す（正常系）。"""
     # 準備
@@ -1360,6 +1466,26 @@ def test_html_body_action(page: Page, write_preview: WritePreview, make_item: Ma
     # 検証
     assert opened.value.url == "https://example.com/"
     expect(frame.locator("#out")).to_be_visible()
+
+
+def test_html_body_selection_comment(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """HTML の本文の文をなぞって選ぶと、離した後にコメントの起点を出し、押すと選んだ箇所をコメントの入力に添えてフォーカスを移す（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": '<p id="picked">なぞって選ぶ段落</p>\n'})
+    open_spa(page, url, "?tab=docs&id=A-1")
+    _panel(page).locator("iframe.html-frame[data-rendered]").wait_for()
+    picked = _panel(page).frame_locator("iframe.html-frame").locator("#picked")
+    pill = page.get_by_role("button", name="選んだ箇所にコメント")
+    # 実行（3 回続けて押して段落を選ぶ）
+    picked.click(click_count=3)
+    # 検証
+    expect(pill).to_be_visible()
+    # 実行
+    pill.click()
+    # 検証
+    expect(pill).to_have_count(0)
+    expect(_panel(page).get_by_role("textbox", name="A-1 へのコメント")).to_be_focused()
+    expect(_panel(page).locator("form blockquote")).to_contain_text("なぞって選ぶ段落")
 
 
 def test_html_body_action_when_loading(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -2981,10 +3107,6 @@ def test_favorite_star(page: Page, write_preview: WritePreview, make_item: MakeI
     expect(star).to_have_attribute("aria-pressed", "false")
 
 
-# 見出しの「一覧で場所を表示する」の読み上げの名前
-LOCATE_NAME = "一覧で場所を表示する"
-
-
 @pytest.mark.parametrize(
     ("search", "settings", "title"),
     [
@@ -3037,6 +3159,41 @@ def test_locate_button_hidden_when_full_or_editing(page: Page, write_preview: Wr
     open_spa(page, url, "?tab=decisions&id=D-1&full=1")
     # 検証
     expect(page.get_by_role("button", name=LOCATE_NAME)).to_have_count(0)
+
+
+def test_locate_focus_kept_when_narrow(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """詳細パネルが一覧を覆う幅では、「一覧で場所を表示する」を押してもフォーカスをボタンに残し、一覧の並びの前後を出す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 800, "height": 844})
+    url = write_preview(make_item("D-1"), make_item("D-2"))
+    open_spa(page, url, "?tab=decisions&view=table&id=D-2")
+    button = _panel(page).get_by_role("button", name=LOCATE_NAME)
+    # 実行
+    button.click()
+    # 検証
+    expect(_panel(page).get_by_role("group", name="一覧の並び")).to_have_text("2 / 2")
+    expect(button).to_be_focused()
+
+
+def test_row_keys_not_affected_by_setting(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """表示の設定で「1 文字のショートカットを使用する」を除外しても、一覧の行にフォーカスがある間の ↓ で次の項目へ移る（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(make_item("D-1"), make_item("D-2"))
+    open_spa(page, url, "?tab=decisions&view=table&panel=display")
+    page.get_by_role("checkbox", name="1 文字のショートカットを使用する").uncheck()
+    open_spa(page, url, "?tab=decisions&view=table&id=D-1")
+    _panel(page).get_by_role("button", name=LOCATE_NAME).click()
+    expect(located_row(page, "D-1")).to_be_focused()
+    # 実行（`j` では移らない）
+    page.keyboard.press("j")
+    # 検証
+    expect(page).to_have_url(re.compile(r"id=D-1"))
+    # 実行
+    page.keyboard.press("ArrowDown")
+    # 検証
+    expect(page).to_have_url(re.compile(r"id=D-2"))
+    expect(located_row(page, "D-2")).to_be_focused()
 
 
 # ─── 外部の資料 ───

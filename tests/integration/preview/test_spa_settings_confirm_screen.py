@@ -37,7 +37,7 @@ def _config(root: Path) -> dict[str, object]:
 
 
 def test_save(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """「保存する」で既定を書き込んでモーダルを閉じ、表示の設定に保存した旨を残す（正常系）。"""
+    """「保存する」で既定を書き込んでモーダルを閉じ、表示の設定に保存した旨を残し、ボタンに替わって出る文へフォーカスを移す（正常系）。"""
     # 準備
     root = _open(page, write_review_preview, make_item)
     expect(_dialog(page)).to_contain_text("タスクを表示しない")
@@ -46,27 +46,38 @@ def test_save(page: Page, write_review_preview: WriteReviewPreview, make_item: M
     _dialog(page).get_by_role("button", name="保存する").click()
     # 検証
     expect(_dialog(page)).to_have_count(0)
-    expect(page.get_by_role("dialog", name="表示の設定").locator("[data-part=message]")).to_contain_text("ワークスペースの既定にしました（")
+    settings = page.get_by_role("dialog", name="表示の設定")
+    expect(settings.locator("[data-part=message]")).to_contain_text("ワークスペースの既定にしました（")
+    expect(settings.get_by_text("表示する種類は、ワークスペースの既定と同じです。", exact=True)).to_be_focused()
     display = _config(root)["display"]
     assert isinstance(display, dict)
     assert "tasks" not in display["visible_kinds"]
 
 
 def test_cancel(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """「取り消す」と Esc は何も書き込まずに閉じて表示の設定に戻る（正常系）。"""
+    """「取り消す」・Esc・外側の押下は何も書き込まずに閉じ、「ワークスペースの既定にする」へフォーカスを戻す（正常系）。"""
     # 準備
     root = _open(page, write_review_preview, make_item)
     before = _config(root)
-    # 実行
+    save_default = page.get_by_role("dialog", name="表示の設定").get_by_role("button", name="ワークスペースの既定にする")
+    # 実行（Esc）
     page.keyboard.press("Escape")
     # 検証
     expect(_dialog(page)).to_have_count(0)
-    expect(page.get_by_role("dialog", name="表示の設定")).to_be_visible()
-    # 実行
-    page.get_by_role("dialog", name="表示の設定").get_by_role("button", name="ワークスペースの既定にする").click()
+    expect(save_default).to_be_focused()
+    # 実行（外側の幕を押す）
+    save_default.click()
+    expect(_dialog(page)).to_be_visible()
+    page.mouse.click(5, 5)
+    # 検証
+    expect(_dialog(page)).to_have_count(0)
+    expect(save_default).to_be_focused()
+    # 実行（「取り消す」）
+    save_default.click()
     _dialog(page).get_by_role("button", name="取り消す").click()
     # 検証
     expect(_dialog(page)).to_have_count(0)
+    expect(save_default).to_be_focused()
     assert _config(root) == before
 
 

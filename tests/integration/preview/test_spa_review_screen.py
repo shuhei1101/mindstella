@@ -592,3 +592,39 @@ def test_row_target_when_local_rule(page: Page, write_review_preview: WriteRevie
     page.wait_for_url("**rule=1**")
     expect(page.get_by_role("complementary", name="ローカルルール")).to_be_visible()
     expect(_panel(page).get_by_role("heading", level=2, name="レビュー中の書き込み（1）")).to_be_visible()
+
+
+# 1 行に収まらない長いタイトル（途中で折り返せない）
+UNBROKEN_TITLE = "W" * 160
+
+# 行の「修正」「削除」のボタンの大きさ（px）
+ROW_BUTTON_PX = 32
+
+
+@pytest.mark.parametrize("width", [1280, 390])
+def test_row_buttons_not_shrunk(
+    page: Page,
+    write_review_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    make_thread: MakeThread,
+    width: int,
+) -> None:
+    """向けた項目とスレッドのタイトルが長くても、行の「修正」「削除」は 32px の正方形のままで、行の頭と 1 行に並び、横にスクロールしない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": width, "height": 844})
+    url, _ = write_review_preview(
+        make_item("D-1", title=UNBROKEN_TITLE),
+        threads=(make_thread("TH-1", summary=UNBROKEN_TITLE),),
+        comments=(make_comment("C-1"), free_comment(make_comment("C-2", thread="TH-1"))),
+    )
+    # 実行
+    open_spa(page, url, "?tab=decisions&panel=comments&review=1")
+    buttons = _panel(page).locator("li[data-comment]").get_by_role("button", name=re.compile("を(修正|削除)$"))
+    expect(buttons).to_have_count(4)
+    # 検証
+    boxes = buttons.evaluate_all("(buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })")
+    assert boxes == [[ROW_BUTTON_PX, ROW_BUTTON_PX]] * 4
+    tops = buttons.evaluate_all("(buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top))")
+    assert (tops[0], tops[2]) == (tops[1], tops[3])
+    assert_no_horizontal_scroll(page, _panel(page))

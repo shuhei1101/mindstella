@@ -198,3 +198,54 @@ def test_external_unavailable_visible(page: Page, write_external_preview: WriteE
     # 検証
     expect(dialog.get_by_role("alert")).to_contain_text("配信元につながらないため、本文を表示できません。")
     expect(dialog.get_by_role("button", name="再試行")).to_be_visible()
+
+
+def test_focus_returned(page: Page, spa_preview: str) -> None:
+    """詳細パネルから開いた全画面を「元の大きさに戻す」・Esc・外側の押下で閉じると、「全画面表示」へフォーカスを戻す（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    opener = page.get_by_role("complementary", name="詳細").get_by_role("button", name="全画面表示")
+    dialog = page.get_by_role("dialog", name="記録の形")
+    # 実行（「元の大きさに戻す」）
+    opener.click()
+    dialog.get_by_role("button", name="元の大きさに戻す").click()
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(opener).to_be_focused()
+    # 実行（Esc）
+    opener.click()
+    expect(dialog).to_be_visible()
+    page.keyboard.press("Escape")
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(opener).to_be_focused()
+    # 実行（外側の幕を押す）
+    opener.click()
+    expect(dialog).to_be_visible()
+    page.mouse.click(5, 5)
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(opener).to_be_focused()
+
+
+def test_focus_returned_when_opened_by_url(page: Page, spa_preview: str) -> None:
+    """URL で直接開いた全画面を閉じても、詳細パネルの「全画面表示」へフォーカスを移す（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
+    expect(page.get_by_role("dialog", name="記録の形")).to_be_visible()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(page.get_by_role("complementary", name="詳細").get_by_role("button", name="全画面表示")).to_be_focused()
+
+
+def test_focus_returned_when_narrow(page: Page, spa_preview: str) -> None:
+    """「全画面表示」を出さない幅で全画面を閉じると、詳細パネルの本文のスクロール領域へフォーカスを移す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 600, "height": 844})
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
+    expect(page.get_by_role("dialog", name="記録の形")).to_be_visible()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(page.get_by_role("complementary", name="詳細").get_by_role("region", name="詳細の本文")).to_be_focused()

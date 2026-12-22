@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
-from playwright.sync_api import Page, ViewportSize, expect
+from playwright.sync_api import Locator, Page, ViewportSize, expect
 
 from .color_helpers import resolve_color
 from .storybook_react_fixture_types import OpenStory
@@ -15,6 +17,9 @@ STATES = (
     "shared-modalframe--title-hidden",
     "shared-modalframe--narrow",
     "shared-modalframe--with-description",
+    "shared-modalframe--return-focus",
+    "shared-modalframe--return-focus-to",
+    "shared-modalframe--return-focus-missing",
 )
 
 # 幅 390px の画面の大きさ
@@ -126,3 +131,55 @@ def test_with_description(open_story: OpenStory) -> None:
     assert description_box is not None
     assert button_box is not None
     assert button_box["y"] >= description_box["y"] + description_box["height"]
+
+
+# 閉じた後のフォーカスのストーリーと、閉じた後にフォーカスを持つ要素
+FOCUS_STORIES = [
+    pytest.param("shared-modalframe--return-focus", "role=button[name='開く']", id="opener"),
+    pytest.param("shared-modalframe--return-focus-to", "role=button[name='開く']", id="redrawn"),
+    pytest.param("shared-modalframe--return-focus-missing", "main", id="missing"),
+]
+
+
+def _open_dialog(open_story: OpenStory, story: str) -> tuple[Page, Locator]:
+    """ストーリーの `play` が開いたモーダルを、フォーカスが中へ移るまで待って返却する。"""
+    page = open_story(story)
+    dialog = page.get_by_role("dialog")
+    expect(dialog.locator(":focus")).to_have_count(1)
+    return page, dialog
+
+
+@pytest.mark.parametrize(("story", "focused"), FOCUS_STORIES)
+def test_return_focus_when_button(open_story: OpenStory, story: str, focused: str) -> None:
+    """閉じるボタンで閉じると、開いたボタン・描き直したボタン・ボタンが無ければ `main` へフォーカスを移す（正常系）。"""
+    # 準備
+    page, dialog = _open_dialog(open_story, story)
+    # 実行
+    dialog.get_by_role("button", name=re.compile("閉じる$")).click()
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(page.locator(focused)).to_be_focused()
+
+
+@pytest.mark.parametrize(("story", "focused"), FOCUS_STORIES)
+def test_return_focus_when_escape(open_story: OpenStory, story: str, focused: str) -> None:
+    """Esc で閉じても、閉じるボタンと同じ要素へフォーカスを移す（正常系）。"""
+    # 準備
+    page, dialog = _open_dialog(open_story, story)
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(page.locator(focused)).to_be_focused()
+
+
+@pytest.mark.parametrize(("story", "focused"), FOCUS_STORIES)
+def test_return_focus_when_outside(open_story: OpenStory, story: str, focused: str) -> None:
+    """外側の幕を押して閉じても、閉じるボタンと同じ要素へフォーカスを移す（正常系）。"""
+    # 準備
+    page, dialog = _open_dialog(open_story, story)
+    # 実行
+    page.mouse.click(5, 5)
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(page.locator(focused)).to_be_focused()
