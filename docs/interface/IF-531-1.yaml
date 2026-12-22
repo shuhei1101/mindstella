@@ -96,6 +96,9 @@ status_codes:
   - code: '502'
     condition: project-index へつながらない、または配信元の行の追加・変更がエラーを返した
     notes: この依頼で作った記録と状態のフォルダの記録を削除する（記録が既にあって開いたときは記録を削除しない）。`stage` は `source`
+  - code: '503'
+    condition: まだ配っていないワークスペースで、同じワークスペースの前の確認・フックが、『プレビューの URL』の制約「前の確認とフックの順番待ち」の上限までに終わらない
+    notes: '`stage` は `registration`。配信だけを立てない。作った記録・配信元の行・ID の一覧・CLAUDE.md の取り込みの行は残す。時間を空けて、同じ指定でもう一度作成を呼ぶ（`result` は `already_open`）か、『画面を開ける状態に戻す』を呼べば配り始める'
   - code: '500'
     condition: CLAUDE.md への取り込みの行の書き込み（一時ファイルへの記載・差し替え）が失敗した
     notes: 作った記録・配信元の行・ID の一覧は残す。`stage` は `claude_md_imports`。`detail` に CLAUDE.md のパスと理由と、同じ指定でもう一度作成を呼べば取り込みの行を追加できる案内
@@ -105,7 +108,7 @@ constraints:
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 確認する順
-    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `system_prompt_files` → `claude_md_imports` の指すファイルと直下の `CLAUDE.md` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.md への取り込みの行。どこかで止まったら、それより後は何もしない'
+    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `system_prompt_files` → `claude_md_imports` の指すファイルと直下の `CLAUDE.md` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.md への取り込みの行 → プレビューの配信。どこかで止まったら、それより後は何もしない'
   - item: 既定の設定
     constraint: '記録が無いフォルダの `config.yaml` は、`id`（ワークスペースの ID）・`flow`（渡したときだけ）・`summary`（フォルダ名）にする。題名・概要は、作った後に『設定の更新』で書く（ER 図『ワークスペース』の `config.yaml`）'
     notes: 設定のスキーマが `summary` に 1 文字以上を求めるため、空にできない

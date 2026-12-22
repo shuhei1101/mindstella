@@ -51,8 +51,8 @@ status_codes:
     condition: MindStella のセッションが既にある（起動中・停止の途中・再起動の途中）、またはワークスペースがクローズ済み
     notes: '`stage` は `exists` か `closed`。`exists` のときは拡張のメンバー `session`・`pane` に起動中の MindStella のセッションを入れる'
   - code: '503'
-    condition: ペインのコマンドが SessionStart の登録の前に終了コード 125 で終わった（claude-balancer が借りられない・指定したアカウントを貸せないか claude-balancer の設定に無い・`--client mindstella` が claude-balancer の `clients` に無い・claude-balancer のバックエンドへつながらない）
-    notes: ペインを閉じる。ほかのアカウントで再起動しない。`stage` は `account`。`detail` にペインの最後の 20 行（claude-balancer の標準エラー）を入れる
+    condition: ペインのコマンドが SessionStart の登録の前に終了コード 125 で終わった（claude-balancer が借りられない・指定したアカウントを貸せないか claude-balancer の設定に無い・`--client mindstella` が claude-balancer の `clients` に無い・claude-balancer のバックエンドへつながらない）、または MindStella のセッションが起動した後に、まだ配っていないワークスペースの配信を始めようとして、同じワークスペースの前の確認・フックが『プレビューの URL』の制約「前の確認とフックの順番待ち」の上限までに終わらない
+    notes: ペインを閉じる。ほかのアカウントで再起動しない。`stage` は `account`。`detail` にペインの最後の 20 行（claude-balancer の標準エラー）を入れる。配信を始められないときは `stage` が `registration` で、起動した MindStella のセッションは残す（ペインを閉じない。もう一度作成を呼ぶと 409・`exists`）。画面は、時間を空けて『画面を開ける状態に戻す』を呼べば開ける
   - code: '502'
     condition: ペインのコマンドが SessionStart の登録の前に 125 以外の終了コードで終わった（Claude Code が起動直後に終わった・`claude` が見つからない（127）など）、claude-balancer が無い端末で `.claude.json` へ書き込めない、または重ねたシステムプロンプトを状態のフォルダの `system-prompt.md` へ保存できない
     notes: ペインを閉じる。`stage` は `launch`。`detail` に終了コードとペインの最後の 20 行。`.claude.json` へ書き込めないときはペインを作らず、`stage` が `trust` で、`detail` にファイルのパスと理由（ファイルが無いときは初期設定を済ませる案内）。`system-prompt.md` へ保存できないときはペインを作らず、`session.json` を作る前に戻し、`stage` が `system_prompt` で、`detail` にファイルのパスと理由
