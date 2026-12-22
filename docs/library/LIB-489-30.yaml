@@ -29,6 +29,9 @@ catalogs:
       - name: configure({ asyncUtilTimeout })
         kind: 関数
         purpose: Testing Library の `waitFor`・`findBy` の待ちの上限（ミリ秒）を指定する。既定は 1000
+      - name: vi.waitFor
+        kind: 関数
+        purpose: 条件を満たすまで待つ。第 2 引数に上限（ミリ秒）を指定し、省くと 1000。偽タイマーの使用中は時刻を進める
 lead: Vite の設定で動くテストランナー。
 purl: pkg:npm/vitest
 dependency_scope: 開発のみ
