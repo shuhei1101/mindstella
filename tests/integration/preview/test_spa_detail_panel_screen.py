@@ -168,13 +168,6 @@ LINKED_BODY = (
 # HTML の本文
 HTML_BODY = "<style>p { color: rgb(51, 51, 51); }</style>\n\n<h1>画面のモック</h1>\n<p>言い換えたい文</p>\n"
 
-# mermaid と jsdiff を読み込み終えて本文を描き直し、その後の描画まで終えるのを待つ（描き直すと、開いた目次は閉じ、HTML の本文の枠は新規の枠に置き換わる）
-WAIT_BODY_SETTLED_SCRIPT = """async () => {
-  while (window.mermaid === undefined || window.Diff === undefined) await new Promise((resolve) => setTimeout(resolve, 50));
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-}"""
-
-
 def _panel(page: Page) -> Locator:
     """詳細パネルを返却する。"""
     return page.get_by_role("complementary", name="詳細")
@@ -1240,8 +1233,7 @@ def test_html_body_action(page: Page, write_preview: WritePreview, make_item: Ma
     open_spa(page, url, "?tab=docs&id=A-1")
     frame = _panel(page).frame_locator("iframe.html-frame")
     page.context.route("https://example.com/**", lambda route: route.fulfill(status=200, body="ok"))
-    # リンクの押下を受けるのは枠を描き終えてからのため、本文を描き直し終えて、枠を描き終えるまで待つ
-    page.evaluate(WAIT_BODY_SETTLED_SCRIPT)
+    # リンクの押下を受けるのは枠を描き終えてからのため、描き終えるまで待つ
     _panel(page).locator("iframe.html-frame[data-rendered]").wait_for()
     # 実行
     with page.context.expect_page() as opened:
@@ -1267,8 +1259,7 @@ def test_html_code_block_action(page: Page, write_preview: WritePreview, make_it
     open_spa(page, url, "?tab=docs&id=A-1")
     frame = _panel(page).frame_locator(".md iframe.html-frame")
     before = page.url
-    # リンクの押下を受けるのは枠を描き終えてからのため、本文を描き直し終えて、枠を描き終えるまで待つ
-    page.evaluate(WAIT_BODY_SETTLED_SCRIPT)
+    # リンクの押下を受けるのは枠を描き終えてからのため、描き終えるまで待つ
     _panel(page).locator(".md iframe.html-frame[data-rendered]").wait_for()
     # 実行
     frame.locator("#rel").click()
@@ -2338,8 +2329,7 @@ def test_side_toc(write_preview: WritePreview, make_item: MakeItem, page: Page) 
     expect(panel.locator("aside.mdmark-side-toc")).to_have_count(1)
     expect(panel.get_by_role("button", name="本文の目次")).to_have_count(0)
     show = panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示")
-    # 並列の全件実行の負荷でも、本文を描き直し終えて、ボタンが表示されて操作できるまで待ってから押す
-    page.evaluate(WAIT_BODY_SETTLED_SCRIPT)
+    # 並列の全件実行の負荷でも、ボタンが表示されて操作できるまで待ってから押す
     expect(show).to_be_visible()
     expect(show).to_be_enabled()
     # 実行
@@ -2411,9 +2401,6 @@ def test_side_toc_when_long_body(write_preview: WritePreview, make_item: MakeIte
     open_spa(page, url, "?tab=docs&id=A-1")
     panel = _panel(page)
     toc = panel.locator("aside.mdmark-side-toc")
-    expect(toc).to_have_count(1)
-    # 本文を描き直すと目次が閉じるため、描き直し終えるまで待ってから押す
-    page.evaluate(WAIT_BODY_SETTLED_SCRIPT)
     toc.get_by_role("button", name="目次を表示").click()
     # 実行
     page.evaluate(SCROLL_MAIN_TO_MIDDLE)
