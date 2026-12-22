@@ -53,7 +53,7 @@ status_codes:
     condition: 起動時のフックが失敗した（『配信のフックの失敗の通知』の制約「失敗の判定」）
     notes: '`stage` は `hook`。`detail` に失敗の理由。配信は続ける'
   - code: '503'
-    condition: 起動時の移し替えが終わらない、または同じワークスペースの確認・フックが制約「順番を待つ上限」までに終わらない
+    condition: 起動時の移し替えが終わらない、同じワークスペースの確認・フックが制約「順番を待つ上限」までに終わらない、または上限まで終わらなかった起動時のフックがまだ動いている（『外の入口の登録の見回り』の制約「終わらない起動時のフック」）
     notes: '`stage` は `migration_pending` か `registration`。時間を空けて再び呼べる'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
