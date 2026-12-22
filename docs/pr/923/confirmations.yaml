@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit: a88e62d48c3b99667aacd89846bb2360b568610e
     thread: https://github.com/shuhei1101/mindstella/pull/923#discussion_r5009807063
+  - topic: タブの並び順を変える操作を、表示の設定のどこに配置するか（#907）
+    decision: 「表示する種類」の一覧を「表示する種類と並び順」にし、1 つの一覧で表示の切り替えと並べ替えをする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 32ea02794bfbb3bb1821103638fece5511b85e37
+    thread: https://github.com/shuhei1101/mindstella/pull/923#discussion_r5010185074

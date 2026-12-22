@@ -56,3 +56,6 @@ scope_out:
   - item: 外部タブと Mantine への置き換えの後のプレビューの操作の重さ
     reason: 要望に含まれない
     plan: '#918'
+  - item: 設定画面の「圧縮の後に注入する文書」の表（workspace-settings-screen.tsx）で、幅 1280px の操作列にある削除のボタンがセルから 2px はみ出し、アイコンの右端が切れる不具合
+    reason: 要望に含まれない（分岐点 e9601837 のビルドでも列幅が同じで、この PR より前からある）
+    plan: to_file
