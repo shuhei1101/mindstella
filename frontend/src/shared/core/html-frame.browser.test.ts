@@ -32,6 +32,11 @@ const rendered = async (frame: HTMLIFrameElement): Promise<void> => {
   await vi.waitFor(() => { expect(frame.hasAttribute("data-rendered")).toBe(true); }, WAIT_TIMEOUT_MS);
 };
 
+/** スクロールを実行する次の描画を待つ */
+const scrolled = async (): Promise<void> => {
+  for (let count = 0; count < 2; count += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+};
+
 /** 高さ 240px の縦にスクロールする領域に、枠とその後ろの段落を配置する */
 const mountInScroller = (frame: HTMLIFrameElement): HTMLElement => {
   const scroller = document.createElement("div");
@@ -175,6 +180,23 @@ describe("highlightFrameQuote", () => {
     // 実行
     highlightFrameQuote({ frame, loc: quoteOf("2 つ目の文") });
     await rendered(frame);
+    await scrolled();
+    // 検証
+    const top = offsetIn({ scroller, frame, selector: "#p2" });
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top).toBeLessThan(scroller.clientHeight);
+  });
+
+  // 呼んだ直後にルーターが領域の位置を前へ戻しても、箇所を表示範囲に入れる（正常系）
+  test("highlight_frame_quote_when_scroll_restored", async () => {
+    // 準備
+    const frame = htmlFrameElement({ source: FAR });
+    const scroller = mountInScroller(frame);
+    await rendered(frame);
+    // 実行
+    highlightFrameQuote({ frame, loc: quoteOf("2 つ目の文") });
+    scroller.scrollTop = 0;
+    await scrolled();
     // 検証
     const top = offsetIn({ scroller, frame, selector: "#p2" });
     expect(top).toBeGreaterThanOrEqual(0);
