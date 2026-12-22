@@ -22,20 +22,22 @@ type ExternalDocInfoProps = {
   external: ExternalDoc;
   /** 記録の取得の external_docs のこの資料の状態（無ければ札とパスだけを出す） */
   state?: ExternalDocState;
+  /** AI が直コミットできない理由。確認を終えるまで・確認できなかったとき・修正できるときは null */
+  uncommittable: string | null;
   /** 記録を取得し直す（配信元につながらなかったとき） */
   onRetry: () => void;
 };
 
-export const ExternalDocInfo = ({ external, state, onRetry }: ExternalDocInfoProps) => {
+export const ExternalDocInfo = ({ external, state, uncommittable, onRetry }: ExternalDocInfoProps) => {
   const failed = state === undefined || state.status === "ok" ? null : state;
   const conversionError = failed?.status === "no_body" ? (failed.conversion_error ?? null) : null;
   return (
     <div data-key="external" className={classes.info}>
       <ExternalDocBadge external={external} large wrap />
       <span className={classes.path}>{external.path}</span>
-      {state?.uncommittable == null ? null : (
+      {uncommittable === null ? null : (
         <p role="note" className={classes.note}>
-          AI はこの資料を修正できません。{state.uncommittable}
+          AI はこの資料を修正できません。{uncommittable}
         </p>
       )}
       {failed === null ? null : (

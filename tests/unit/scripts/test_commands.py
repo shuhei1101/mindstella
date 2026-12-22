@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from collections.abc import Callable, Generator
@@ -16,6 +17,7 @@ import payload_helpers
 import pytest
 import read_point
 import readme
+import state
 import store
 import yaml
 from errors import (
@@ -31,6 +33,7 @@ from export_helpers import (
     write_export_preview_dir,
 )
 from external_docs import ExternalRef
+from fakes import ignoring_args
 from fixture_types import (
     FailingReplace,
     MakeItem,
@@ -44,6 +47,7 @@ from fixture_types import (
 from json_values import as_dict, as_dicts, as_list
 from versions import parse_release_version
 from workspace_fixtures import RECORD_DIR, write_yaml
+from workspace_id import workspace_id_of
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"
@@ -310,6 +314,7 @@ def test_run_commit(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
         "changed": [],
         "removed": [],
         "published": [],
+        "completed_docs": [],
     }
     assert _read_changes(root)["pending"] == {"added": [], "changed": []}
 
@@ -1205,6 +1210,127 @@ def test_run_commit_when_publish_fails(
         commands.run_commit(root, "足す", now=_fixed_now)
     assert as_dicts(_read_changes(root)["sets"])[0]["added"] == ["D-1"]
     assert as_dicts(_read_threads(root)[0]["posts"])[1]["published"] is False
+
+
+def _open_decisions_path(root: Path) -> Path:
+    """決まっていない検討事項の記録のパスを返却する。"""
+    return state.workspace_dir(state.state_root(os.environ), workspace_id_of(root)) / "open_decisions.json"
+
+
+def _write_open_decisions(root: Path, *decisions: str) -> None:
+    """決まっていない検討事項の記録を書き込む。"""
+    path = _open_decisions_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"decisions": list(decisions)}), encoding="utf-8")
+
+
+def _settled_items(make_item: MakeItem) -> list[dict[str, object]]:
+    """決定済みの D-1 と、D-1 が指す確認中の A-1 を作る。"""
+    return [
+        make_item(
+            "D-1",
+            status="決定済み",
+            options=[{"key": "A", "content": "案 A", "adopted": True}],
+            related=[{"to": "A-1", "type": "see_also"}],
+        ),
+        make_item("A-1", status="確認中"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "pending",
+    [pytest.param("[D-1]", id="pending"), pytest.param("[]", id="no_pending")],
+)
+@pytest.mark.parametrize(
+    ("flags", "completed", "doc_status", "doc_in_set", "open_decisions"),
+    [
+        pytest.param({"hand_back": True}, ["A-1"], "完成", True, [], id="hand_back"),
+        pytest.param({"complete_docs": True}, ["A-1"], "完成", True, [], id="complete_docs"),
+        pytest.param({}, [], "確認中", False, ["D-1"], id="neither"),
+    ],
+)
+def test_run_commit_when_docs_completed(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    pending: str,
+    flags: dict[str, bool],
+    completed: list[str],
+    doc_status: str,
+    doc_in_set: bool,
+    open_decisions: list[str],
+) -> None:
+    """判定する呼び出しだけが、完成にした資料を同じまとまりに入れる（正常系）。"""
+    # 準備
+    root = make_workspace(
+        *_settled_items(make_item),
+        raw_files={"changes.yaml": f"last_seq: 1\nsets: []\npending: {{added: [], changed: {pending}}}\n"},
+        bodies={"A-1.mark.md": "本文\n"},
+    )
+    _write_open_decisions(root, "D-1")
+    # 実行
+    payload = commands.run_commit(root, "D-1 を決める", now=_fixed_now, **flags)
+    # 検証
+    assert payload["completed_docs"] == completed
+    assert ("A-1" in as_list(payload["changed"])) is doc_in_set
+    assert _read_items(root, "docs.yaml")[0]["status"] == doc_status
+    assert json.loads(_open_decisions_path(root).read_text(encoding="utf-8")) == {"decisions": open_decisions}
+
+
+def _skip_completion(monkeypatch: pytest.MonkeyPatch) -> None:
+    """資料の判定ができないとする。"""
+    monkeypatch.setattr(commands, "complete_settled_docs", ignoring_args(lambda: None))
+
+
+def _fail_open_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
+    """決まっていない検討事項の記録を書けないとする。"""
+
+    def _save(*_args: object, **_kwargs: object) -> None:
+        """書き込めないとして WriteFailedError を送出する。"""
+        raise errors.WriteFailedError("書き込めませんでした: open_decisions.json（置き換えできません）")
+
+    monkeypatch.setattr(commands, "save_open_decisions", _save)
+
+
+@pytest.mark.parametrize(
+    ("fail", "expected_skipped"),
+    [
+        pytest.param(_skip_completion, 0, id="not_judged"),
+        pytest.param(_fail_open_decisions, 1, id="save_failed"),
+    ],
+)
+def test_run_commit_when_completion_skipped(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    fail: Callable[[pytest.MonkeyPatch], None],
+    expected_skipped: int,
+) -> None:
+    """判定できない・記録を書けないときも、まとまりの追加と公開を続ける（異常系）。"""
+    # 準備
+    root = make_workspace(
+        *_settled_items(make_item),
+        raw_files={"changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: [D-1]}\n"},
+        bodies={"A-1.mark.md": "本文\n"},
+    )
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)),
+    )
+    _write_open_decisions(root, "D-1")
+    before = _open_decisions_path(root).read_bytes()
+    fail(monkeypatch)
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        payload = commands.run_commit(root, "D-1 を決める", now=_fixed_now, hand_back=True)
+    # 検証
+    assert (payload["id"], payload["published"]) == ("V-1", ["TH-1"])
+    assert _open_decisions_path(root).read_bytes() == before
+    skipped = [record for record in caplog.records if record.getMessage().startswith("mindstella.docs.completion_skipped")]
+    assert len(skipped) == expected_skipped
 
 
 def _external_doc(make_item: MakeItem, item_id: str) -> dict[str, object]:

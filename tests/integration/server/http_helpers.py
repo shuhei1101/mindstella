@@ -8,6 +8,7 @@ import queue
 import socket
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -79,6 +80,13 @@ def http_request(
         )
     finally:
         connection.close()
+
+
+def request_together(base_url: str, path: str, count: int) -> list[HttpResult]:
+    """同じパスへの GET を count 件同時に送信し、全ての応答を返却する。"""
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        futures = [pool.submit(http_request, base_url, path) for _ in range(count)]
+        return [future.result() for future in futures]
 
 
 def post_json(

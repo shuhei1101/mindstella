@@ -438,6 +438,22 @@ settings:
     visibility: user
     refs:
       - SC-489-26#
+  - key: MINDSTELLA_LOG_FILE
+    title: ログのファイル
+    file: 環境変数
+    type: str
+    required: false
+    default: なし（標準エラーへ書き、ローテーションしない）
+    description: 常駐サーバーが記録を書くファイルのパス。上限の容量でローテーションする。『常駐サーバーの起動の確認』がユニットの `Environment=` に `~/.mindmap/server.log` で書き、利用者は指定しない。一時の常駐サーバーには引き継がせない。常駐サーバーが起動時に読む
+    missing: 標準エラーへ書く
+    env_var: MINDSTELLA_LOG_FILE
+    reload: restart
+    reason: ログの置き場所を決めるのはユニットを書く側で、テストと一時の常駐サーバーが利用者のログへ書かないようにするため
+    visibility: developer
+    refs:
+      - IF-489-38#
+    introduced:
+      pr: 938
   - key: MINDSTELLA_ISOLATED
     title: 隔てた起動
     file: 環境変数

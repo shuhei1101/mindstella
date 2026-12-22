@@ -1,0 +1,73 @@
+id: MOD-938-3
+title: サーバー / 共通 / single_flight.py
+lead: 同じキーの処理が実行中なら、新しく実行せずに終わるのを待って同じ結果を返却する。
+visibility: internal
+classes:
+  - name: SingleFlight
+    title: 同じ処理の 1 回化
+    kind: クラス
+    container: plugins/mindstella/skills/mindmap/scripts/single_flight.py
+    usecase: 共通
+    role: 長期保持のランタイム状態
+    summary: キーごとに実行中の処理を 1 つ持つ総称のクラス（`SingleFlight[K, V]`）。結果は保持せず、終わった処理は取り除く
+    properties:
+      - name: _running
+        type: dict[K, Future[V]]
+        access: 内部 (_)
+        description: 実行中の処理（`concurrent.futures.Future`）
+      - name: _guard
+        type: threading.Lock
+        access: 内部 (_)
+        description: '`_running` を触る間だけ取る鍵（処理の実行中は取らない）'
+    methods:
+      - name: run
+        title: 1 回だけ実行する
+        kind: メソッド
+        thread_safe: true
+        summary: 同じキーの処理が実行中ならその結果を待って返却し、無ければ `call` を呼び出し元のスレッドで実行して返却する
+        args:
+          - name: key
+            type: K
+            required: true
+            passing: positional
+            description: 同じ処理とみなすキー
+          - name: call
+            type: Callable[[], V]
+            required: true
+            passing: positional
+            description: 実行する処理
+        returns:
+          type: V
+          description: 処理の結果
+        process: |-
+          1. 鍵の中で、キーの `Future` を引く。無ければ作って `_running` に入れる
+          2. 作った呼び出しは `call` を実行し、結果か例外を `Future` に入れる。結果を入れる前に `_running` から取り除く（終わった後に届いた呼び出しは新しく実行する）
+          3. 待つ呼び出しは `Future.result()` を返却する。例外なら同じ例外を送出する
+        unit_tests:
+          - name: test_single_flight_when_concurrent
+            case: 正常
+            summary: 重なった呼び出しは 1 回の結果を分け合う
+            condition: 同じキーで 5 つのスレッドから呼び、1 つ目の `call` を `threading.Event` で止めてから進める
+            mock: 呼ばれた回数を数える `call`
+            expected: '`call` が 1 回で、5 つとも同じ結果'
+          - name: test_single_flight_when_different_key
+            case: 正常
+            summary: キーが違えば別に実行し、終わった後は実行し直す
+            condition: '`parametrize`: 重なった 2 つの呼び出しのキーが違う / 同じキーで 1 つ目が終わった後に 2 つ目を呼ぶ'
+            mock: 呼ばれた回数を数える `call`
+            expected: どちらも `call` が 2 回
+          - name: test_single_flight_when_raises
+            case: 異常
+            summary: 失敗は待っていた呼び出しにも伝え、次の呼び出しで実行し直す
+            condition: 重なった 2 つの呼び出しで `call` が `ValueError` を送出し、その後に成功する `call` で呼ぶ
+            mock: 1 回目だけ `ValueError` を送出する `call`
+            expected: 重なった 2 つが `ValueError`、3 つ目が結果を返却する
+            exception: ValueError
+notes:
+  依存: 標準ライブラリだけを使用し、ほかのスクリプトを import しない。import-linter の層は `check_env`・`inject_session`・`files_serve` と同じ段に加える
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SingleFlight` | single・flight・同時・in progress・Future・待つ | 画面の `useSingleFlight`（TypeScript）・『workspaces.py』の `WorkspaceLocks` | 別に新規作成する。`useSingleFlight` は言語が違い、`WorkspaceLocks` は順番に実行させる鍵で、結果を分け合わない。使用する箇所は `RecordsCache` と `ExternalResultCache` の 2 か所 |
+test_files:
+  - tests/unit/scripts/test_single_flight.py

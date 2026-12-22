@@ -6,7 +6,7 @@ entry:
 lead: 常駐サーバーが、ワークスペースの記録の書き換えを前回の中身と比べて項目の追加・変更・削除を見つけ、作成日・更新日・編集した人・変更履歴・連番を記録する。MindStella のセッションの応答の途中でない間の変更は、外部の変更のまとまりとして自動で commit する。
 test_file: tests/integration/server/test_change_detection.py
 idempotent: true
-side_effects: '`history.yaml` の項目の行（`created`・`updated`・`updated_by`・`history`・`history_dropped_seq`・`seq`・`added_seq`）と、`changes.yaml` の `last_seq`・`pending`・`sets` を書き換える。見るファイル（種類ごとの YAML と本文）は書かない。状態のフォルダの `workspaces/{ID}/snapshot/` に前回の中身を書く。資料の本文の用語集の表から登録する用語を、project-index の `write_docs` で `terms.yaml` に追加・更新・取り下げする（「用語集の表からの登録」）。重なった ID を見つけたら、開いている画面へ知らせ、MindStella のセッションのペインへ貼り付ける'
+side_effects: '`history.yaml` の項目の行（`created`・`updated`・`updated_by`・`history`・`history_dropped_seq`・`seq`・`added_seq`）と、`changes.yaml` の `last_seq`・`pending`・`sets` を書き換える。見るファイル（種類ごとの YAML と本文）は書かない。状態のフォルダの `workspaces/{ID}/snapshot/` に前回の中身を書く。`workspaces/{ID}/open_decisions.json` が無ければ作る。資料の本文の用語集の表から登録する用語を、project-index の `write_docs` で `terms.yaml` に追加・更新・取り下げする（「用語集の表からの登録」）。重なった ID を見つけたら、開いている画面へ知らせ、MindStella のセッションのペインへ貼り付ける'
 callers:
   - IF-489-1#
 constraints:
@@ -89,10 +89,13 @@ constraints:
   - item: 用語集の変更の記録
     constraint: 照合で書き込んだ用語の追加・変更・取り下げは、書き込みで `terms.yaml` が書き換わったのを次の回に見つけたとき、ほかの書き込みと同じく「書き込み元の判別方法」のとおり記録する
   - item: 用語集のログ
-    constraint: 「用語集の書き込み」で書かなかったとき、「ログ」の書式で理由 `glossary_conflict`（バージョンが合わない・ID が重なる・更新する用語が無いことで断られた）・`glossary_unreachable`（project-index に届かない。届くまで 1 回だけ）・`glossary_rejected`（重なりでない理由で断られた。ファイルの代わりにエラーの本文。同じ本文は書き込めるまで 1 回だけ）の 1 行を残す。どれも照合をやり直すまで 5 秒待つ
+    constraint: 「用語集の書き込み」で書かなかったとき、「ログ」の書式で理由 `glossary_conflict`（バージョンが合わない・ID が重なる・更新する用語が無いことで断られた）・`glossary_unreachable`（project-index に届かない。届くまで 1 回だけ）・`glossary_rejected`（重なりでない理由で断られた。ファイルの代わりにエラーの本文。同じ本文は書き込めるまで 1 回だけ）の 1 行を残す。照合の途中でほかの例外が出たとき（`changes.yaml` がスキーマに合わず、用語の ID を採番できないなど）は、理由 `glossary_failed` の行を例外の本文とスタックトレースつきで残し、例外の種類と本文が同じ間は、照合に成功するまで 1 回だけにする。どれも照合をやり直すまで 5 秒待つ
   - item: 用語集の照合と検知の分離
     constraint: 照合と `write_docs` の呼び出しは、変更の検知とは別の 1 本の処理で実行し、検知は照合の終了を待たない。照合の途中は次の照合を始めない。照合の途中に照合が要る書き換えを見つけたときは、その照合で書き込めても次の回に照合し直す
     notes: project-index に届かない・応答が遅い間も、書き換えの記録・外部の変更の自動の commit・画面への通知を止めないため。照合は遅れても次の回で追いつける。閉じたポートを指定した照合の呼び出しは 0.02〜0.06 秒で失敗を返却した（実測）が、応答しない project-index には接続の上限（`project_index.py` の `REQUEST_TIMEOUT_SEC`）まで待つ
+  - item: 決まっていない検討事項の記録の作成
+    constraint: ワークスペースの検知を始めるときに `open_decisions.json` が無ければ、今の `decisions.yaml` の、種類の定義の役割 `settled` でない検討事項の ID で作る。あれば書き換えない。`decisions.yaml` が読めないときは作らず、次に検知を始めるときに作る
+    notes: 『書き換えのまとまり』の「資料の自動の完成」が、この機能を入れる前から決まっていた検討事項を対象にしないための始まりの時点になる
 exclusivity: ワークスペースごとに 1 つの検知だけが動く（常駐サーバーのプロセスの中のワークスペースごとの鍵を、MindStella の MCP のツール・画面の保存と共有する）
 flows:
   - name: 正常系
@@ -545,6 +548,55 @@ flows:
       - G-1 の名前と意味はクライアントが記載した値のまま
       - '常駐サーバーのログに `[change-detection] {ワークスペースの ID} glossary_conflict: terms.yaml` の行が 1 行ある'
     test: test_normal_when_glossary_create_id_conflicts
+  - name: 正常系（用語集の照合が失敗し続ける）
+    summary: 同じ理由で失敗する照合を 5 秒ごとにやり直し、スタックトレースは 1 回だけ残す
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を起動してワークスペースを配信元として配信する）
+        notes: 照合の再試行の間隔は `MINDSTELLA_GLOSSARY_RETRY_SEC` で 0.2 秒にする
+      - name: make_workspace
+        description: 用語集の表を持つ資料 A-1 を追加し、`changes.yaml` の `last_seq` を文字列に直接書き換えたワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+        participant LG as 常駐サーバーのログ
+
+        IF-->>WS: 用語集の表と changes.yaml を読む
+        IF->>LG: glossary_failed をスタックトレースつきで残す
+        IF->>IF: 再試行の間隔だけ待つ
+        IF-->>WS: 照合をやり直して、同じ理由で失敗する
+      ```
+    expected:
+      - 2 秒待つ間に、ログの `glossary_failed` の行とスタックトレースが 1 つずつだけある
+      - 2 秒の間に project-index が受けた用語の一覧の要求が、間隔から決まる 11 回以下である
+      - '`changes.yaml` の `last_seq` を元の整数に戻すと、`terms.yaml` に表の行の用語が追加される'
+    test: test_normal_when_glossary_keeps_failing
+  - name: 正常系（決まっていない検討事項の記録を作る）
+    summary: 検知を始めるときに、記録が無いワークスペースだけに作る
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動してワークスペースを配信する）
+      - name: make_workspace
+        description: 未決定の D-1・決定済みの D-2・保留の D-3 を持つワークスペース A と B
+      - name: 状態のフォルダ
+        description: A の `open_decisions.json` は無く、B の `open_decisions.json` は D-2 を持つ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant IF as 変更の検知
+        participant WS as ワークスペース
+        participant ST as 状態のフォルダ
+
+        IF-->>WS: decisions.yaml を読む
+        IF->>ST: A の open_decisions.json を作る
+        IF-->>ST: B の open_decisions.json がある
+      ```
+    expected:
+      - A の `open_decisions.json` が D-1・D-3 を持つ
+      - B の `open_decisions.json` の中身が起動の前と同じ
+    test: test_normal_when_open_decisions_created
 refs:
   - ER-489-1#
   - ER-531-1#

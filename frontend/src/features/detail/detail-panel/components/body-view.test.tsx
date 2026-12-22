@@ -334,7 +334,7 @@ describe("BodyView", () => {
     // 準備
     stubRecords({
       docs: [{ id: "A-1", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/s.html" } }],
-      external_docs: { "A-1": { status: "ok", missing: null, body: "<p>配信元の本文</p>", marked_body: '<p data-line="1" data-line-end="1">配信元の本文</p>', uncommittable: null } },
+      external_docs: { "A-1": { status: "ok", missing: null, body: "<p>配信元の本文</p>", marked_body: '<p data-line="1" data-line-end="1">配信元の本文</p>' } },
     });
     // 実行
     const { container } = renderRoute("/?tab=docs&id=A-1");
@@ -348,7 +348,7 @@ describe("BodyView", () => {
     const mount = spyMount();
     stubRecords({
       docs: [{ id: "A-1", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } }],
-      external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, uncommittable: null, body_format: "converted", conversion_error: null } },
+      external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, body_format: "converted", conversion_error: null } },
     });
     // 実行
     const { container } = renderRoute("/?tab=docs&id=A-1");

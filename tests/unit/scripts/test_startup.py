@@ -591,6 +591,18 @@ def _stamp_current_version(folder: Path) -> Path:
     return folder
 
 
+@pytest.fixture
+def reloaded_ports(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """配信元の再読み込みを差し替え、呼ばれたポートを記録する。"""
+    ports: list[int] = []
+    monkeypatch.setattr(
+        project_index,
+        "reload_sources",
+        fake_like(project_index.reload_sources)(lambda port, *, log_failures=True: ports.append(port)),
+    )
+    return ports
+
+
 def _served_registry() -> serve.PreviewRegistry:
     """常駐サーバーのポートを 8784 にした配信の台帳を作る。"""
     return serve.PreviewRegistry(threading.Lock(), port=8784)
@@ -602,6 +614,7 @@ def test_serve_registered(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     valid_settings: dict[str, object],
+    reloaded_ports: list[int],
 ) -> None:
     """ID の一覧のうち配信元の行があるワークスペースを配り、配れないものを飛ばして README を書き直す（正常系）。"""
     # 準備
@@ -1479,6 +1492,7 @@ def test_resume_serving(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
+    reloaded_ports: list[int],
 ) -> None:
     """ID の一覧にあり配信元の行と記録の ID が合うワークスペースを配り始める（正常系）。"""
     # 準備
@@ -1767,6 +1781,7 @@ def test_restore_preview_when_not_serving(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     registration_previews: _RegistrationRegistry,
+    reloaded_ports: list[int],
 ) -> None:
     """配っていなければ、配り始めたときのフックの結果を返却する（正常系）。"""
     # 準備

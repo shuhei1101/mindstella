@@ -367,6 +367,20 @@ def test_main(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
     assert stopped == [spy.previews]
 
 
+def test_main_when_log_file(tmp_path: Path, restore_logging: None) -> None:
+    """待ち受けられない場合も、指定した記録のファイルに理由を残す（正常系）。"""
+    # 準備
+    log_file = tmp_path / "logs" / "server.log"
+    environ = {"MINDSTELLA_PORT": "abc", "MINDSTELLA_LOG_FILE": str(log_file)}
+    # 実行
+    result = server.main(environ=environ)
+    # 検証
+    assert result == 1
+    lines = [line for line in log_file.read_text(encoding="utf-8").splitlines() if "abc" in line]
+    assert len(lines) == 1
+    assert "ERROR" in lines[0]
+
+
 def test_main_when_reconciled(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
     """待ち受けの前に照合し、エージェントフローの配信元の確認を始める（正常系）。"""
     # 準備

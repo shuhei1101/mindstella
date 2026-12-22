@@ -490,6 +490,37 @@ flows:
       - 入力欄の外を押してから 2 秒以内に、表に追加した行が出て、`GET /w/{workspace}/api/records` を呼んだのが 1 回である
       - 再描画した後も、コメントの入力の値が「途中まで」で、URL が変わらない
     test: test_normal_when_records_changed_while_typing
+  - name: 正常系（外部の資料を修正できるかの確認）
+    summary: 外部の資料を開くと修正できない理由を表示し、開いたまま配信元のブランチが変わると確認し直して表示を置き換える
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` が返却した URL を実際のブラウザで開く。`GET /w/{workspace}/api/external-docs/{id}/commit-check` の応答だけをブラウザの要求の差し替えで返却し、1 回目は理由つき、2 回目は 1 秒待ってから `null` にする）
+      - name: make_workspace
+        description: '`status` が `ok` になる外部の資料 A-1 と、検討事項 D-1 を持つワークスペース'
+        notes: '`/w/{workspace}/?tab=external&id=A-1` で開き、理由が表示された後に D-1 の `title` を書き換えて `changed` を送信させる'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as サーバーの配信
+
+        ユーザー->>IF: 外部の資料 A-1 を開く
+        IF-->>ユーザー: 本文
+        IF->>SV: GET /w/{workspace}/api/external-docs/A-1/commit-check
+        SV-->>IF: uncommittable
+        IF-->>ユーザー: AI が修正できない理由
+        SV-->>IF: changed の知らせ
+        IF->>SV: GET /w/{workspace}/api/external-docs/A-1/commit-check
+        SV-->>IF: uncommittable null
+        IF-->>ユーザー: 理由の無い詳細
+      ```
+    expected:
+      - 1 回目の応答の後に、詳細パネルに「AI はこの資料を修正できません。」と理由がある
+      - '`changed` を受けてから 2 回目の応答までの間も、理由が表示されたままである'
+      - 2 回目の応答の後に、理由が無い
+      - 外部の資料でない項目を開いたときは `commit-check` を呼ばない
+    test: test_normal_when_external_commit_check
   - name: 正常系（埋め込んだ動画を再生する）
     summary: 本文の ../files/{名前} を配信の /w/{workspace}/files/{名前} に解決して、動画・画像を描く
     setup:
