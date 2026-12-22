@@ -1195,7 +1195,7 @@ files:
     type: implements
 - path: src/shared/components/outline-badge.tsx
   name: 枠線つきの札
-  description: マーカー・札の部品が共有する、アイコンと短い文字の枠線つきの札。札の枠線・余白・読み上げの持ち方を変更するときに参照する。
+  description: マーカー・札の部品が共有する、アイコンと短い文字の枠線つきの札を描き、札の枠線・余白・読み上げの持ち方を変更する際に参照する。
   tags:
   - tool:react
   - tool:mantine
@@ -1206,7 +1206,7 @@ files:
     type: implements
 - path: src/shared/components/outline-badge.test.tsx
   name: 枠線つきの札の単体テスト
-  description: 枠線つきの札の振る舞いを確認する単体テスト。枠線つきの札の振る舞いや期待値を変更するときに参照する。
+  description: 枠線つきの札の表示・操作・読み上げを確認し、枠線つきの札の振る舞いや単体テストの期待値を変更する際に参照する。
   tags:
   - tool:react
   - tool:vitest
@@ -1217,7 +1217,7 @@ files:
     type: tests
 - path: src/shared/components/outline-badge.stories.tsx
   name: 枠線つきの札のストーリー
-  description: 枠線つきの札の状態ごとの Storybook のストーリー。枠線つきの札の状態やストーリーを追加・変更するときに参照する。
+  description: 枠線つきの札の状態ごとの Storybook ストーリーを持ち、枠線つきの札の状態やストーリーを追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -1228,7 +1228,7 @@ files:
     type: implements
 - path: src/shared/components/outline-badge.module.css
   name: 枠線つきの札のスタイル
-  description: 枠線つきの札の見た目を CSS Modules で持つ。枠線つきの札の見た目を変更するときに参照する。
+  description: 枠線つきの札の見た目を CSS Modules で持ち、枠線つきの札の余白・枠線・色などのスタイルを変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -1239,7 +1239,7 @@ files:
     type: see_also
 - path: src/shared/components/outline-badge.stories.module.css
   name: 枠線つきの札のストーリーのスタイル
-  description: 枠線つきの札のストーリーの見た目を CSS Modules で持つ。枠線つきの札のストーリーの見た目を変更するときに参照する。
+  description: 枠線つきの札のストーリーで使用する見た目を CSS Modules で持ち、ストーリーの大きさや配置を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -1251,7 +1251,7 @@ files:
     type: see_also
 - path: src/shared/components/segmented-buttons.tsx
   name: 切り替えのボタンの組
-  description: 並べたボタンから 1 つを選ぶ切り替え。切り替えの組の構造と見た目を変更するときに参照する。
+  description: 並べたボタンから 1 つを選ぶ切り替えを描き、切り替えの組の構造・見た目・選択の通知を変更する際に参照する。
   tags:
   - tool:react
   - topic:部品
@@ -1261,7 +1261,7 @@ files:
     type: implements
 - path: src/shared/components/segmented-buttons.test.tsx
   name: 切り替えのボタンの組の単体テスト
-  description: 切り替えのボタンの組の振る舞いを確認する単体テスト。切り替えのボタンの組の振る舞いや期待値を変更するときに参照する。
+  description: 切り替えのボタンの組の表示・操作・読み上げを確認し、切り替えのボタンの組の振る舞いや単体テストの期待値を変更する際に参照する。
   tags:
   - tool:react
   - tool:vitest
@@ -1272,7 +1272,7 @@ files:
     type: tests
 - path: src/shared/components/segmented-buttons.stories.tsx
   name: 切り替えのボタンの組のストーリー
-  description: 切り替えのボタンの組の状態ごとの Storybook のストーリー。切り替えのボタンの組の状態やストーリーを追加・変更するときに参照する。
+  description: 切り替えのボタンの組の状態ごとの Storybook ストーリーを持ち、切り替えのボタンの組の状態やストーリーを追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -1283,7 +1283,7 @@ files:
     type: implements
 - path: src/shared/components/segmented-buttons.module.css
   name: 切り替えのボタンの組のスタイル
-  description: 切り替えのボタンの組の見た目を CSS Modules で持つ。切り替えのボタンの組の見た目を変更するときに参照する。
+  description: 切り替えのボタンの組の見た目を CSS Modules で持ち、切り替えのボタンの組の余白・枠線・色などのスタイルを変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -1294,7 +1294,7 @@ files:
     type: see_also
 - path: src/shared/components/segmented-buttons.stories.module.css
   name: 切り替えのボタンの組のストーリーのスタイル
-  description: 切り替えのボタンの組のストーリーの見た目を CSS Modules で持つ。切り替えのボタンの組のストーリーの見た目を変更するときに参照する。
+  description: 切り替えのボタンの組のストーリーで使用する見た目を CSS Modules で持ち、ストーリーの大きさや配置を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -1306,7 +1306,7 @@ files:
     type: see_also
 - path: src/shared/components/modal-frame.tsx
   name: モーダルの土台
-  description: 中身を持つモーダルが共有する、幕・面・見出し。モーダルの組み立てと見出しを変更するときに参照する。
+  description: 中身を持つモーダルが共有する幕・面・見出しを組み立て、モーダルの構造・見出し・読み上げの説明を変更する際に参照する。
   tags:
   - tool:react
   - tool:mantine
@@ -1317,7 +1317,7 @@ files:
     type: implements
 - path: src/shared/components/modal-frame.test.tsx
   name: モーダルの土台の単体テスト
-  description: モーダルの土台の振る舞いを確認する単体テスト。モーダルの土台の振る舞いや期待値を変更するときに参照する。
+  description: モーダルの土台の表示・操作・読み上げを確認し、モーダルの土台の振る舞いや単体テストの期待値を変更する際に参照する。
   tags:
   - tool:react
   - tool:vitest
@@ -1328,7 +1328,7 @@ files:
     type: tests
 - path: src/shared/components/modal-frame.stories.tsx
   name: モーダルの土台のストーリー
-  description: モーダルの土台の状態ごとの Storybook のストーリー。モーダルの土台の状態やストーリーを追加・変更するときに参照する。
+  description: モーダルの土台の状態ごとの Storybook ストーリーを持ち、モーダルの土台の状態やストーリーを追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -1340,7 +1340,7 @@ files:
     type: implements
 - path: src/shared/components/modal-frame.module.css
   name: モーダルの土台のスタイル
-  description: モーダルの土台の見た目を CSS Modules で持つ。モーダルの土台の見た目を変更するときに参照する。
+  description: モーダルの土台の見た目を CSS Modules で持ち、モーダルの土台の余白・枠線・色などのスタイルを変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
@@ -1351,7 +1351,7 @@ files:
     type: see_also
 - path: src/shared/components/modal-frame.stories.module.css
   name: モーダルの土台のストーリーのスタイル
-  description: モーダルの土台のストーリーの見た目を CSS Modules で持つ。モーダルの土台のストーリーの見た目を変更するときに参照する。
+  description: モーダルの土台のストーリーで使用する見た目を CSS Modules で持ち、ストーリーの大きさや配置を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
