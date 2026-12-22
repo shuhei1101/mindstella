@@ -34,6 +34,9 @@ scope_out:
   - item: 一覧の表で固定した列の位置を、列の幅が変わった後に測り直す（`table.tsx` の `pinLefts`）
     reason: 要望に含まれない。重なり順ではなく位置の計算の不具合で、この PR の変更の前から起きている
     plan: '#954'
+  - item: 並列の全件実行で間欠的に時間切れになる結合テスト 2 件（`test_open_latest`・`test_body_too_large_label`）の修正
+    reason: 要望に含まれない。この PR が変更していないスレッドの画面・本文の差分の計算のテストで、以前の PR の全件実行でも fail している
+    plan: '#956'
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
