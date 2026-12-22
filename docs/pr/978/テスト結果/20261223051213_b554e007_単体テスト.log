@@ -1,0 +1,16 @@
+# 単体テスト（バック。ドキュメント修正で変更したスキルの README.md を参照するテストのみ）
+commit: b554e007
+
+$ pytest -v -p no:cacheprovider tests/unit/scripts/test_server.py -k test_read_port_default_matches_plugin_files
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-977
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 81 items / 78 deselected / 3 selected
+
+tests/unit/scripts/test_server.py::test_read_port_default_matches_plugin_files[mcp_json] PASSED [ 33%]
+tests/unit/scripts/test_server.py::test_read_port_default_matches_plugin_files[launcher] PASSED [ 66%]
+tests/unit/scripts/test_server.py::test_read_port_default_matches_plugin_files[readme] PASSED [100%]
+
+======================= 3 passed, 78 deselected in 0.34s =======================
