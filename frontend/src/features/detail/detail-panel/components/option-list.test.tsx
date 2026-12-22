@@ -101,9 +101,9 @@ describe("OptionList", () => {
 
   // 差分の表示では、前の値を前の状態、今の値を今の状態で決める（正常系）
   test.each([
-    { name: "became_decided", previousDecided: false, decided: true, badges: ["なし → 不採用"] },
+    { name: "became_decided", previousDecided: false, decided: true, badges: ["（なし） → 不採用"] },
     { name: "both_decided", previousDecided: true, decided: true, badges: ["不採用"] },
-    { name: "became_open", previousDecided: true, decided: false, badges: ["不採用 → なし"] },
+    { name: "became_open", previousDecided: true, decided: false, badges: ["不採用 → （なし）"] },
     { name: "both_open", previousDecided: false, decided: false, badges: [] as string[] },
   ])("option_list_when_decided_in_diff ($name)", ({ previousDecided, decided, badges }) => {
     // 準備

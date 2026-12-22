@@ -952,6 +952,15 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/comments.py
     type: tests
+- path: unit/scripts/test_doc_completion.py
+  name: 資料の自動の完成の単体テスト
+  description: doc_completion.py（資料の自動の完成）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    type: tests
 - path: unit/scripts/test_edits.py
   name: 保存待ちの編集の読み書き・取り消し・まとめて保存の単体テスト
   description: edits.py（保存待ちの編集の読み書き・取り消し・まとめて保存）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2437,6 +2446,15 @@ files:
   related:
   - to: MOD-531-6
     type: see_also
+- path: unit/scripts/test_server_log.py
+  name: 常駐サーバーのログの設定の単体テスト
+  description: server_log.py（常駐サーバーのログの設定）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/server_log.py
+    type: tests
 - path: unit/scripts/test_sessions.py
   name: MindStella のセッションの管理の単体テスト
   description: sessions.py（MindStella のセッションの作成・一覧・停止と出来事の記録）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2518,6 +2536,15 @@ files:
   related:
   - to: MOD-531-3
     type: see_also
+- path: unit/scripts/test_single_flight.py
+  name: 重なった処理の 1 回化の単体テスト
+  description: single_flight.py（重なった処理の 1 回化）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/single_flight.py
+    type: tests
 - path: unit/scripts/test_staging.py
   name: 項目の書き換えの組み立ての単体テスト
   description: staging.py（書き込む前の項目の追加・更新・案の書き換えと変更履歴の積み上げ）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。

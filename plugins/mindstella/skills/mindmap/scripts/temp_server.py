@@ -24,6 +24,7 @@ from types import FrameType
 import ensure_server
 import serve
 import server
+import server_log
 import startup
 
 # 一時の常駐サーバーとして起動する、このファイルと同じフォルダの server.py
@@ -78,12 +79,12 @@ class TempServerStartTimeoutError(Exception):
 def build_temp_environ(
     environ: Mapping[str, str], state_dir: Path, port: int, parent_pid: int
 ) -> dict[str, str]:
-    """呼ぶ側の環境変数からフックを除き、ポート・一時のフォルダ・隔てた起動・起動元を指定した環境変数を返却する。"""
-    # 本番のゲートウェイへ届かないよう、フックの環境変数を受け継がない
+    """呼ぶ側の環境変数からフックと記録のファイルを除き、ポート・一時のフォルダ・隔てた起動・起動元を指定した環境変数を返却する。"""
+    # 本番のゲートウェイへ届かず、本番の記録のファイルへ書き込まないよう、フックと記録のファイルの環境変数を受け継がない
     result = {
         key: value
         for key, value in environ.items()
-        if key not in (serve.START_HOOK_ENV, serve.STOP_HOOK_ENV)
+        if key not in (serve.START_HOOK_ENV, serve.STOP_HOOK_ENV, server_log.LOG_FILE_ENV)
     }
     result[server.PORT_ENV] = str(port)
     # 本物のワークスペースの台帳・設定を参照しない一時のフォルダ

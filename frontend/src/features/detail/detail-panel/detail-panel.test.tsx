@@ -493,8 +493,8 @@ describe("DetailPanel", () => {
   test.each([
     { name: "open", status: "未決定", history: [], url: "/?tab=decisions&id=D-3", shown: false, was: null },
     { name: "decided", status: "決定済み", history: [], url: "/?tab=decisions&id=D-3", shown: true, was: null },
-    { name: "diff", status: "決定済み", history: [{ seq: 2, status: "未決定" }], url: "/?tab=decisions&id=D-3&diff=V-2", shown: true, was: "なし" },
-    { name: "diff_now_review", status: "要見直し", history: [{ seq: 3, status: "決定済み" }, { seq: 2, status: "未決定" }], url: "/?tab=decisions&id=D-3&diff=V-2", shown: true, was: "なし" },
+    { name: "diff", status: "決定済み", history: [{ seq: 2, status: "未決定" }], url: "/?tab=decisions&id=D-3&diff=V-2", shown: true, was: "（なし）" },
+    { name: "diff_now_review", status: "要見直し", history: [{ seq: 3, status: "決定済み" }, { seq: 2, status: "未決定" }], url: "/?tab=decisions&id=D-3&diff=V-2", shown: true, was: "（なし）" },
   ])("detail_panel_when_rejected_option ($name)", async ({ status, history, url, shown, was }) => {
     // 準備（V-2 で案 A を採用した検討事項）
     const before = [{ key: "A", content: "案 A" }, { key: "B", content: "案 B", adopted: false }];

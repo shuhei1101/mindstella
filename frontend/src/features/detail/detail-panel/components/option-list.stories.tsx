@@ -65,7 +65,19 @@ export const InDiffRemovedLater: Story = {
 export const Decided: Story = {
   render: () => (
     <div className={classes.box}>
-      <OptionList options={[{ ...OPTION_A, adopted: false }, { ...OPTION_B, adopted: true }]} previous={null} />
+      <OptionList options={[{ ...OPTION_A, adopted: false }, { ...OPTION_B, adopted: true }]} previous={null} decided />
+    </div>
+  ),
+};
+
+/** 未決定で、どの案の採用も偽。「不採用」のバッジを出さず、「選択」のトグルを出す */
+export const NotDecidedRejected: Story = { render: () => <Interactive initial={null} options={OPTIONS.map((option) => ({ ...option, adopted: false }))} /> };
+
+/** 差分の表示の間で、未決定から決定済みに変わり、案 B を採用した。前の値はバッジなし、今の値は案 A が「不採用」・案 B が「採用」 */
+export const InDiffDecided: Story = {
+  render: () => (
+    <div className={classes.box}>
+      <OptionList options={[{ ...OPTION_A, adopted: false }, { ...OPTION_B, adopted: true }]} previous={OPTIONS.map((option) => ({ ...option, adopted: false }))} decided previousDecided={false} />
     </div>
   ),
 };

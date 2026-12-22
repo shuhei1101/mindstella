@@ -27,7 +27,8 @@ import resume
 import state
 import threads
 import yaml
-from errors import ApiError, ArgumentError, SchemaMismatchError
+from doc_completion import log_completion_skipped
+from errors import ApiError, ArgumentError, OpenTasksRemainError, SchemaMismatchError
 from inject_session import process_started_at
 from kinds import SETTINGS_FILE, records_root
 from project_index import ProjectIndexError
@@ -777,7 +778,9 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         _start_thread(lambda: request_restart(workspace_id, reason, ctx))
     # 応答の終わり: commit を呼ばずに終えた応答の書き換えをまとめて公開する
     if kind in ("stop", "stop_failure"):
-        _start_thread(lambda: _commit_pending(ctx, workspace_id, "response_end"))
+        # 失敗で終わった応答は作業の途中のため、資料の自動の完成を判定しない
+        judges = kind == "stop"
+        _start_thread(lambda: _commit_pending(ctx, workspace_id, "response_end", complete_docs=judges))
     return True
 
 
@@ -1593,20 +1596,26 @@ def _terminate(ctx: ResidentContext, workspace_id: str) -> None:
         os.kill(current.pid, signal.SIGTERM)
 
 
-def _commit_pending(ctx: ResidentContext, workspace_id: str, reason: str) -> None:
-    """まとめていない変更か公開していないスレッドの書き込みがあれば、理由を説明に入れてまとめて公開する。"""
+def _commit_pending(
+    ctx: ResidentContext, workspace_id: str, reason: str, *, complete_docs: bool = False
+) -> None:
+    """まとめていない変更か公開していないスレッドの書き込みがあるか、資料の自動の完成を判定するなら、理由を説明に入れてまとめて公開する。"""
     row = _find_workspace_row(ctx, workspace_id)
     if row is None:
         return
     folder = project_index.workspace_folder(row)
     pending = commands.run_pending(folder)
     changed = any(pending.get(key) for key in ("added", "changed", "removed"))
-    # まとめる変更も公開するものも無い
-    if not changed and not threads.has_unpublished(folder):
+    # まとめる変更も公開するものも無く、資料の判定もしない
+    if not changed and not complete_docs and not threads.has_unpublished(folder):
         return
     try:
         with workspace_lock(folder, ctx.write_lock):
-            commands.run_commit(folder, _COMMIT_SUMMARIES[reason])
+            commands.run_commit(
+                folder,
+                _COMMIT_SUMMARIES[reason],
+                complete_docs=complete_docs and _all_tasks_closed(folder),
+            )
     except Exception as error:
         # 応答の後のまとめは、失敗しても応答の終わりの記録を止めない
         if reason != "response_end":
@@ -1615,6 +1624,19 @@ def _commit_pending(ctx: ResidentContext, workspace_id: str, reason: str) -> Non
             "mindstella.session.response_commit_failed",
             extra={"workspace_id": workspace_id, "reason": str(error)},
         )
+
+
+def _all_tasks_closed(folder: Path) -> bool:
+    """未着手・進行中のタスクが残っていないかを返却する。タスクを読み込めなければ理由を記録し、残っているものとする。"""
+    try:
+        commands.check_hand_back(folder)
+    except OpenTasksRemainError:
+        # 作業の途中で応答が終わった
+        return False
+    except SchemaMismatchError as error:
+        log_completion_skipped(folder, str(error))
+        return False
+    return True
 
 
 def _mark_stopped(ctx: ResidentContext, workspace_id: str, session_id: str) -> str | None:

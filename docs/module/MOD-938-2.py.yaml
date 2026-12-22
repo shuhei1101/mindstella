@@ -247,6 +247,27 @@ functions:
         condition: JSON でない `open_decisions.json`
         mock: なし
         expected: 例外を送出せず、ファイルが呼ぶ前と同じで、`mindstella.docs.completion_skipped` の記録が 1 件
+  - name: log_completion_skipped
+    title: 判定できなかったことの記録
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/doc_completion.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 資料の自動の完成の判定か記録ができなかったことを、`[WARNING]` `mindstella.docs.completion_skipped`（ワークスペースの ID・理由）で記録する。『コマンドの処理』と『MindStella のセッションの操作』も使用する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: reason
+        type: str
+        required: true
+        passing: positional
+        description: 判定か記録ができなかった理由
+    returns:
+      type: None
+      description: なし
   - name: _target_docs
     title: 完成にする資料を選ぶ
     kind: 関数
@@ -291,6 +312,7 @@ notes:
     | `complete_settled_docs` | 完成・status・stage_update・stack_changes | 『項目の書き換えの組み立て』の `stage_update`・`stack_changes` | 変更履歴を積む処理は `stack_changes` を使用する。`stage_update` は AI・画面が渡した 1 件の入力の検証を持ち、状態だけを変えるこの処理では要らない |
     | `REVIEWING_STATUS` | 確認中・in_review・status_with | 種類の定義の役割 `in_review`・『外部の資料』の `_REGISTERED_STATUS`（`status_with("docs", "initial")`） | 既存を使用する。状態の名前は記載せず、`status_with` で役割から取得する |
     | `COMPLETED_STATUS` | 完成・completed・done・status_with | 種類の定義の役割（`完成` は役割を持たない） | 既存を広げる。種類の定義の `完成` に役割 `completed` を加え、`status_with` で取得する |
+    | `log_completion_skipped` | completion_skipped・skipped・logger.warning | なし（『変更の検知』と『MindStella のセッションの操作』の記録は、イベント名と属性が違う） | 新規作成する。同じイベントを 3 つのファイルの 5 か所で記録するため、イベント名と属性を 1 か所で持つ |
     | `_target_docs` | related・settled・指す | 『読み込みと書き込みと検証』の `related_ids`・『点検』の `find_referrers` | 新規作成する。`related_ids` は関連の種類を 1 つに絞り、`find_referrers` は 1 つの項目を指す項目を求めるため、関連の種類を問わない一括の集計と合わない |
 test_files:
   - tests/unit/scripts/test_doc_completion.py

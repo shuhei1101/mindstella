@@ -25,6 +25,7 @@ import favorites
 import notify
 import presets
 import project_index
+import server_log
 import sessions
 import startup
 import state
@@ -262,8 +263,8 @@ def main(
     environ: Mapping[str, str] | None = None,
 ) -> int:
     """待ち受けのポートを取り、MCP サーバーを HTTP で動かし、終わり方を受けたら終了時のフックを呼んで配信を止めて終える。"""
-    logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     source = os.environ if environ is None else environ
+    server_log.configure_logging(source)
     # 待ち受けを始める前にポートを取り、使用されていれば止まる
     try:
         port = read_port(source)

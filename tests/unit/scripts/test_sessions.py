@@ -34,6 +34,7 @@ from json_values import as_dict, as_dicts, as_list, as_str
 from migration_gate import MigrationGate
 from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
+from store import now_utc
 from workspace_fixtures import RECORD_DIR
 from workspaces import WorkspaceLocks
 
@@ -819,7 +820,7 @@ def _record_commits(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         ignoring_args(lambda: {"added": [{"id": "Q-1", "title": "t"}], "changed": [], "removed": []}),
     )
     monkeypatch.setattr(
-        commands, "run_commit", fake_like(commands.run_commit)(lambda root, summary, now=None, *, hand_back=False: summaries.append(summary) or {})
+        commands, "run_commit", fake_like(commands.run_commit)(lambda root, summary, now=now_utc, *, hand_back=False, complete_docs=False: summaries.append(summary) or {})
     )
     return summaries
 

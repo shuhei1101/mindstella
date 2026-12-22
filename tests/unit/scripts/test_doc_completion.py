@@ -28,6 +28,12 @@ SKIPPED_EVENT = "mindstella.docs.completion_skipped"
 # YAML として読めない中身
 BROKEN_YAML = "items: [\n"
 
+# 変更履歴の回が無い
+NO_ENTRIES: list[tuple[object, object]] = []
+
+# まとめていない変更が無い
+NO_CHANGED: list[str] = []
+
 # 採用した案（決定済みの検討事項が持つ）
 ADOPTED_OPTIONS = [{"key": "A", "content": "案 A", "adopted": True}]
 
@@ -198,26 +204,35 @@ def _doc_state(root: Path) -> tuple[object, list[tuple[object, object]], object]
 
 
 @pytest.mark.parametrize(
-    ("d1_targets", "d2_targets", "d3_targets", "doc_status", "completed", "expected_state", "written"),
+    ("d1_targets", "d2_targets", "d3_targets", "doc", "completed", "expected_state", "written"),
     [
         pytest.param(
-            ["A-1"], ["A-1"], [], "確認中", ("A-1",), ("完成", [("ai", "確認中")], ["A-1"]), True, id="settled"
+            ("A-1",), ("A-1",), (), {"status": "確認中"}, ("A-1",), ("完成", [("ai", "確認中")], ["A-1"]), True, id="settled"
         ),
-        pytest.param(["A-1"], [], ["A-1"], "確認中", (), ("確認中", [], []), False, id="open_decision_left"),
-        pytest.param([], ["A-1"], [], "確認中", (), ("確認中", [], []), False, id="not_recorded"),
-        pytest.param(["A-1"], [], [], "下書き", (), ("下書き", [], []), False, id="draft"),
-        pytest.param(["A-1"], [], [], "取り下げ", (), ("取り下げ", [], []), False, id="withdrawn"),
-        pytest.param(["A-1"], [], [], "完成", (), ("完成", [], []), False, id="completed"),
+        pytest.param(("A-1",), (), ("A-1",), {"status": "確認中"}, (), ("確認中", NO_ENTRIES, NO_CHANGED), False, id="open_decision_left"),
+        pytest.param((), ("A-1",), (), {"status": "確認中"}, (), ("確認中", NO_ENTRIES, NO_CHANGED), False, id="not_recorded"),
+        pytest.param(("A-1",), (), (), {"status": "下書き"}, (), ("下書き", NO_ENTRIES, NO_CHANGED), False, id="draft"),
+        pytest.param(
+            ("A-1",),
+            (),
+            (),
+            {"status": "確認中", "withdrawn": True, "reason": "使わない"},
+            (),
+            ("確認中", NO_ENTRIES, NO_CHANGED),
+            False,
+            id="withdrawn",
+        ),
+        pytest.param(("A-1",), (), (), {"status": "完成"}, (), ("完成", NO_ENTRIES, NO_CHANGED), False, id="completed"),
     ],
 )
 def test_complete_settled_docs(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     state_root: Path,
-    d1_targets: list[str],
-    d2_targets: list[str],
-    d3_targets: list[str],
-    doc_status: str,
+    d1_targets: tuple[str, ...],
+    d2_targets: tuple[str, ...],
+    d3_targets: tuple[str, ...],
+    doc: dict[str, object],
     completed: tuple[str, ...],
     expected_state: tuple[object, list[tuple[object, object]], object],
     written: bool,
@@ -228,7 +243,7 @@ def test_complete_settled_docs(
         _decision(make_item, "D-1", "決定済み", *d1_targets),
         _decision(make_item, "D-2", "決定済み", *d2_targets),
         _decision(make_item, "D-3", "未決定", *d3_targets),
-        make_item("A-1", status=doc_status),
+        make_item("A-1", **doc),
         bodies={"A-1.mark.md": "本文\n"},
         raw_files={"changes.yaml": "last_seq: 0\nsets: []\npending: {added: [], changed: []}\n"},
     )
