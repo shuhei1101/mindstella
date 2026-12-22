@@ -1,0 +1,12 @@
+docs:
+  - page: docs/library/LIB-489-30.yaml
+    new: false
+    change: 使用する設定の一覧に testTimeout と maxWorkers を追加する
+    status: todo
+scope_out:
+  - item: 結合テスト（TL-4）の test_open_latest と test_body_too_large_label の時間切れ
+    reason: 要望に含まれない。対象のテストの層と待ちの仕組みが別
+    plan: '#956'
+  - item: テスト実行方法の層ごとの実行場所の指定と、GitHub Actions への移行
+    reason: 要望に含まれない。端末の負荷そのものを下げる別の対応
+    plan: '#530'
