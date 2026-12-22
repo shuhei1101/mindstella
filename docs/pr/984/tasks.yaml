@@ -76,7 +76,7 @@ tasks:
     note: CMP-489-20（録音のバーのボタンを折り返す幅）
   - process: 画面設計
     status: done
-    note: SCR-489-32・SCR-489-30・SCR-797-1
+    note: SCR-489-32・SCR-797-1
     updated_by: planner
     updated_at: '2026-12-22T20:29:31.296248+00:00'
   - process: モジュール構成設計
@@ -89,12 +89,12 @@ tasks:
     updated_at: '2026-12-22T20:29:31.296248+00:00'
   - process: 単体テスト作成
     status: skipped
-    reason: CSS の幅の区切りのみの変更で、jsdom の単体テストでは確認できないため対象外（境目は結合テストで確認する）
+    reason: 幅によるボタンの表示は CSS が決め、jsdom の単体テストでは確認できないため対象外（TSX の変更は CSS が参照する属性の追加のみ。境目は結合テストで確認する）
     updated_by: planner
     updated_at: '2026-12-22T20:26:19.467513+00:00'
   - process: 実装
     status: todo
-    note: detail-header.module.css・local-rule-panel.module.css の .fullToggle
+    note: detail-header・local-rule-panel の TSX と CSS（.fullToggle）
   - process: 結合テスト作成
     status: todo
-    note: 詳細パネル・ローカルルールのペインの 900px と 901px の境目
+    note: 詳細パネル・ローカルルールのペインの 900px と 901px の境目と、900px 以下の「元の大きさに戻す」
