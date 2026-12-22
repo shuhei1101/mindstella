@@ -181,7 +181,8 @@ class ChangeDetector:
         self._on_changed = on_changed
         self._snapshot = Snapshot(files={}, git_head=None, git_ref=None)
         self._signature = ""
-        self._duplicates: tuple[str, ...] = ()
+        # 前回通知した重なった ID（まだ求めていなければ None）
+        self._duplicates: tuple[str, ...] | None = None
         self._external_since: float | None = None
         self._unreadable: set[str] = set()
         self._stop = threading.Event()
@@ -333,8 +334,8 @@ class ChangeDetector:
         self._signature = _signature_of(self._root)
         _save_snapshot(self._snapshot_dir(), snapshot)
 
-    def duplicate_ids(self) -> tuple[str, ...]:
-        """最後に求めた重なった ID を返却する。"""
+    def duplicate_ids(self) -> tuple[str, ...] | None:
+        """最後に求めた重なった ID を返却する（まだ求めていなければ None）。"""
         return self._duplicates
 
     def stop(self) -> None:
@@ -407,7 +408,9 @@ class ChangeDetector:
         if duplicates == self._duplicates:
             return
         self._duplicates = duplicates
-        paste_duplicates(self._root, duplicates, self._targets)
+        # 重なりがある: ペインへ貼り付ける
+        if duplicates:
+            paste_duplicates(self._root, duplicates, self._targets)
 
     def _log_unreadable(self, unreadable: list[str]) -> None:
         """読み込めないファイルを、読み込めるようになるまで 1 回だけログに残す。"""

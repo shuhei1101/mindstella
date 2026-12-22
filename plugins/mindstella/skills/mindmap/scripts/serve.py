@@ -1908,14 +1908,15 @@ def stream_events(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
     signature: Callable[[Path], str] = workspace_signature,
-    duplicates: Callable[[Path], tuple[str, ...]] | None = None,
+    duplicates: Callable[[Path], tuple[str, ...] | None] | None = None,
     on_changed: Callable[[], None] | None = None,
     session_signature: Callable[[], str] | None = None,
 ) -> None:
-    """書き換えのマーカーが変わったら（通知する前に on_changed を呼び） `changed` を、重なった ID の集まりが変わったら `duplicate_ids` を、通知が無いまま一定時間過ぎたら保つ行を書き込み続ける。"""
+    """書き換えのマーカーが変わったら（通知する前に on_changed を呼び） `changed` を、重なった ID の集まりは接続ごとの 1 回と変わった場合に `duplicate_ids` を、通知が無いまま一定時間過ぎたら保つ行を書き込み続ける。"""
     last_signature = baseline.signature
     last_written = clock()
-    last_duplicates: tuple[str, ...] = ()
+    # まだ書き込んでいない（重なりが無いことも、接続ごとに 1 回は通知する）
+    last_duplicates: tuple[str, ...] | None = None
     last_session = baseline.session
     read_duplicates = duplicates or _detected_duplicates
     while True:
@@ -1923,8 +1924,8 @@ def stream_events(
         current = signature(root)
         found = read_duplicates(root)
         try:
-            # 重なった ID の集まりが前に書き込んだものと違う: その集まりを通知する
-            if found != last_duplicates:
+            # 重なった ID を求めていて、集まりが前に書き込んだものと違う: その集まりを通知する
+            if found is not None and found != last_duplicates:
                 write(f"event: duplicate_ids\ndata: {json.dumps(list(found))}\n\n".encode())
                 last_duplicates = found
                 last_written = clock()
@@ -1950,10 +1951,10 @@ def stream_events(
             return
 
 
-def _detected_duplicates(root: Path) -> tuple[str, ...]:
-    """そのワークスペースの変更の検知が最後に求めた重なった ID を返却する（検知が動いていなければ空）。"""
+def _detected_duplicates(root: Path) -> tuple[str, ...] | None:
+    """そのワークスペースの変更の検知が最後に求めた重なった ID を返却する（検知が動いていないか、まだ求めていなければ None）。"""
     detector = detector_of(root)
-    return () if detector is None else detector.duplicate_ids()
+    return None if detector is None else detector.duplicate_ids()
 
 
 def comments_response(root: Path) -> Response:
