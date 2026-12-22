@@ -5399,3 +5399,9 @@ files:
   tags:
   - topic:pr
   - pr:963
+- path: 971/README.md
+  name: 'PR #971 目次と概要'
+  description: 'PR #971「プレビューの画面が接続した直後の書き換えを、必ず通知する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:971
