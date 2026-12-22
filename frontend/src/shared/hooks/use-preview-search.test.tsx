@@ -280,10 +280,10 @@ describe("usePreviewSearch", () => {
 
   // 詳細の戻る・進むは、移る前か移った先の行のマーカーを持つ（正常系）
   test.each<{ name: string; steps: Step[]; id: string; expected: boolean }>([
-    { name: "移る前の行が持つ", steps: [open("A-1"), open("A-2"), pick("docs"), back("A-1")], id: "A-1", expected: true },
-    { name: "移った先の行が持つ", steps: [open("A-1"), pick("external"), open("A-2"), back("A-1")], id: "A-1", expected: true },
-    { name: "戻った後に進む", steps: [open("A-1"), open("A-2"), pick("docs"), back("A-1"), forward("A-2")], id: "A-2", expected: true },
-    { name: "どちらも持たない", steps: [open("A-1"), open("A-2"), back("A-1")], id: "A-1", expected: false },
+    { name: "before_move", steps: [open("A-1"), open("A-2"), pick("docs"), back("A-1")], id: "A-1", expected: true },
+    { name: "after_move", steps: [open("A-1"), pick("external"), open("A-2"), back("A-1")], id: "A-1", expected: true },
+    { name: "back_and_forward", steps: [open("A-1"), open("A-2"), pick("docs"), back("A-1"), forward("A-2")], id: "A-2", expected: true },
+    { name: "none", steps: [open("A-1"), open("A-2"), back("A-1")], id: "A-1", expected: false },
   ])("use_preview_search_when_back_item_keeps_tab_picked ($name)", async ({ steps, id, expected }) => {
     // 準備
     const { result } = await renderPreviewHook("/?tab=decisions", usePreviewSearch);
