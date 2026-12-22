@@ -5357,3 +5357,9 @@ files:
   tags:
   - topic:pr
   - pr:951
+- path: 963/README.md
+  name: 'PR #963 目次と概要'
+  description: 'PR #963「端末の負荷が高い間も、フロントの単体テストの全件実行を時間切れで fail させない」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:963
