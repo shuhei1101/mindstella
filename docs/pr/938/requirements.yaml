@@ -7,7 +7,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-30.yaml
     impact: changed
-    detail: 確認の検討事項に未決定が無くなると、書き換えをまとめる際に資料が完成になる流れと、資料を修正した後に確認を再依頼する決まりを追加する（#931）
+    detail: 資料を指す検討事項の全てが決定済み・取り下げ・対象外になると、手番を返す際に資料が完成になる流れと、資料を修正した後に確認を再依頼する決まりを追加する（#931）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-43.yaml
@@ -55,6 +55,12 @@ use_cases:
     impact: run_only
     detail: 検討事項の採用と記録のまとまりの変更が壊しうる（#931）
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 画面で検討事項を決めて保存すると、確認を依頼した資料が同じ保存で完成になる流れを追加する（#931）
+    depends_on:
+      - docs/scenario/SC-489-30.yaml
 docs:
   - page: docs/guide/コマンド.mark.md
     new: false
