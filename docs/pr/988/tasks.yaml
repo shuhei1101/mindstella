@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T21:25:27.969888+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: 設計書の無い 4 ファイル（comment-scope.tsx・status-marks.ts・thread-ids.ts・use-thread-links.ts）の新規作成（#983）
+    status: done
+    note: MOD-988-1（comment-scope）・MOD-988-2（status-marks）・MOD-988-3（thread-ids）・MOD-988-4（use-thread-links）の新規作成（#983）
+    updated_by: planner
+    updated_at: '2026-12-22T21:31:22.102201+00:00'
   - process: ドキュメント修正
     status: todo
     note: frontend/files.yml の implements（#983）
