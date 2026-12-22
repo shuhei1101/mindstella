@@ -20,7 +20,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:12:41.073965+00:00'
   - process: 複合ユースケース設計
-    status: todo
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外。手番を返す前のスレッドの確認は、利用者が既読にした状態を用意すれば単一ユースケース『コメントの取り込み』のみで再現できる（判定フローチャート『シナリオ』）
+    updated_by: planner
+    updated_at: '2026-12-22T11:16:03.678836+00:00'
   - process: デザインスタイル選定
     status: skipped
     reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えないため対象外
@@ -32,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:12:41.073965+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-20・SC-489-21・SC-489-30・SC-489-43・SC-489-49・SC-489-5
+    updated_by: planner
+    updated_at: '2026-12-22T11:19:25.896288+00:00'
   - process: モック作成
     status: todo
   - process: データ設計

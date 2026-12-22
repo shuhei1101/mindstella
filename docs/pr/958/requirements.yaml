@@ -1,15 +1,14 @@
 use_cases:
   - kind: composite
     scenario: docs/scenario/SC-489-52.yaml
-    impact: changed
-    detail: 手番を返す前に、利用者が既読にして返信のないスレッドを、クローズにするか残すかを決める流れを追加する（#930）
+    impact: run_only
+    detail: コメントの取り込みと手番を返す検査の変更が壊しうる。ユースケースの連鎖は変わらない（#929・#930）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-43.yaml
     impact: changed
     detail: スレッドの参照・取り込み・クローズ・返信と案の採用を、複数件まとめて実行する流れに変更する（#929）。手番を返す直前に、利用者が既読にして返信のないスレッドが残っていると拒まれ、クローズにするか理由つきで残すかを決めてから返す流れを追加する（#930）
-    depends_on:
-      - docs/scenario/SC-489-52.yaml
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-21.yaml
     impact: changed
@@ -19,8 +18,7 @@ use_cases:
     scenario: docs/scenario/SC-489-5.yaml
     impact: changed
     detail: 利用者がスレッドに「残す」を付ける・外す流れと、次の書き込みで無効になることを追加する（#930）
-    depends_on:
-      - docs/scenario/SC-489-52.yaml
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-20.yaml
     impact: changed
