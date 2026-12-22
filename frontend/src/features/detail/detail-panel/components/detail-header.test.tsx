@@ -234,6 +234,25 @@ describe("DetailHeader", () => {
     expect(screen.queryByRole("button", { name: "一覧で場所を表示する" })).not.toBeInTheDocument();
   });
 
+  // 全画面かどうかで、横にスクロールする並びの中と右端のボタンを切り替える（正常系）
+  test.each([
+    { name: "panel", full: false, inRow: "全画面表示", atEnd: "詳細を閉じる", toggle: "全画面表示", absent: ["元の大きさに戻す"] },
+    { name: "full", full: true, inRow: null, atEnd: "元の大きさに戻す", toggle: "元の大きさに戻す", absent: ["全画面表示", "詳細を閉じる"] },
+  ])("detail_header_when_full ($name)", async ({ full, inRow, atEnd, toggle, absent }) => {
+    // 準備
+    const user = userEvent.setup();
+    const onToggleFull = vi.fn();
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ full, onToggleFull })} />);
+    const row = (await screen.findByRole("button", { name: "次の項目へ進む" })).parentElement;
+    // 実行
+    await user.click(screen.getByRole("button", { name: toggle }));
+    // 検証
+    expect(onToggleFull).toHaveBeenCalledTimes(1);
+    if (inRow !== null) expect(row).toContainElement(screen.getByRole("button", { name: inRow }));
+    expect(row).not.toContainElement(screen.getByRole("button", { name: atEnd }));
+    for (const name of absent) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+
   // 編集できない指定では「編集する」のボタンを描かない（正常系）
   test("detail_header_when_not_editable", async () => {
     // 実行
