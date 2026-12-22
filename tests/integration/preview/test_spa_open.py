@@ -75,7 +75,7 @@ from workspace_fixtures import (
     write_yaml,
 )
 
-# 書き換えの通知し・接続の状態を待つ上限ミリ秒
+# 書き換えの通知・接続の状態を待つ上限ミリ秒
 UPDATE_TIMEOUT_MS = 10_000
 
 # 書き換えてから画面に出るまでの上限秒数（非機能要件『画面への反映の時間』）
@@ -317,7 +317,7 @@ def test_error_when_server_stopped(
     start_server: StartServer,
     page: Page,
 ) -> None:
-    """書き換えの通知が切れたら、トップバーに接続が切れたことを出し、立ち上がり直すとつなぎ修正する（異常系）。"""
+    """書き換えの通知が切れたら、トップバーに接続が切れたことを出し、立ち上がり直すと再接続する（異常系）。"""
     # 準備（再起動も同じポートで待ち受けるよう、常駐サーバーのポートを決めて引き渡す）
     port_env = {PORT_ENV: str(free_port())}
     server = start_server(extra_env=port_env)
@@ -651,7 +651,7 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
 
 
 def test_normal_when_records_changed_with_item(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """書き換えの通知しで、開いている項目を保ったまま描き直す（正常系）。"""
+    """書き換えの通知で、開いている項目を保ったまま描き直す（正常系）。"""
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
@@ -1574,7 +1574,7 @@ def _favorite_ids(root: Path) -> list[str]:
 
 
 def _seed_local(page: Page, prefs: dict[str, object]) -> None:
-    """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ修正しない）。"""
+    """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ直さない）。"""
     page.add_init_script(
         "try { if (!sessionStorage.getItem('favorites-seeded')) {"
         f" localStorage.setItem({_PREFS_KEY_JS}, {json.dumps(json.dumps(prefs))});"

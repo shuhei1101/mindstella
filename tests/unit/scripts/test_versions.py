@@ -52,7 +52,7 @@ def test_parse_release_version_when_invalid(text: str) -> None:
     ],
 )
 def test_compare_versions(workspace: Version | None, plugin: Version, expected: str) -> None:
-    """古い・同じ・新規のを返却する（正常系）。"""
+    """古い・同じ・新しいのどれかを返却する（正常系）。"""
     # 実行
     result = versions.compare_versions(workspace, plugin)
     # 検証

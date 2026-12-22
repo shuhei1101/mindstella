@@ -667,7 +667,7 @@ def _records_status(folder: Path, warnings: list[dict[str, str]]) -> dict[str, o
         return collected
     collected["unseen_ai_posts"] = unseen_ai
     collected["awaiting_user_posts"] = awaiting
-    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新規の方を選ぶ
+    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新しい方を選ぶ
     collected["updated"] = max(
         (stamp for stamp in (last_item, last_post) if stamp is not None), default=None
     )

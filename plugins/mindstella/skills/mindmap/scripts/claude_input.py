@@ -107,7 +107,7 @@ class InputTarget:
     config_dir: Path
     # セッションの作業フォルダ（会話の記録のフォルダ名と、行の `cwd` に使用する）
     cwd: Path
-    # Claude Code のプロセスの PID（終わったか・再利用されたかの確認しに使用する）
+    # Claude Code のプロセスの PID（終わったか・再利用されたかの確認に使用する）
     claude_pid: int
     # そのプロセスの起動時刻
     claude_started_at: str
@@ -195,7 +195,7 @@ class InputTargets:
         # MindStella のセッションが無い: 再起動せずに入力する
         if current is None:
             return self.enter(root, count, choices=choices), False
-        # 再起動しの途中: 準備ができるのを待ってから入力する（待てなければスレッドに残す）
+        # 再起動の途中: 準備ができるのを待ってから入力する（待てなければスレッドに残す）
         if current.status == "restarting":
             if self._waiter is None or not self._waiter(root):
                 return False, False
@@ -426,12 +426,12 @@ def snapshot_sizes(folders: list[Path]) -> dict[Path, int]:
 
 
 def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, text: str) -> bool:
-    """記録しより後ろへ追記された行に、入力が会話か待ち行列に入ったマーカーがあるかを返却する。"""
+    """記録した位置より後ろへ追記された行に、入力が会話か待ち行列に入ったマーカーがあるかを返却する。"""
     for folder in folders:
         if not folder.is_dir():
             continue
         for path in folder.glob("*.jsonl"):
-            # 記録の後ろから読み込む（記録しに無いファイルは大きさ 0 から）。書き込みかけの行（最後の改行より後ろ）は読み込まない
+            # 記録した位置の後ろから読み込む（記録に無いファイルは先頭から）。書き込みかけの行（最後の改行より後ろ）は読み込まない
             with path.open("rb") as stream:
                 stream.seek(sizes.get(path, 0))
                 appended = stream.read()

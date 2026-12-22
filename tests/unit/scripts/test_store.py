@@ -1461,7 +1461,7 @@ def test_check_settings_when_invalid(
     ],
 )
 def test_check_decision_rules(items: list[dict[str, object]]) -> None:
-    """決定しに合う検討事項は問題 0 件（正常系）。"""
+    """決まりに合う検討事項は問題 0 件（正常系）。"""
     # 実行
     problems = store.check_decision_rules({"items": items})
     # 検証
@@ -1593,7 +1593,7 @@ def test_written_ids(make_item: MakeItem) -> None:
 def test_validate_workspace_when_decision_state(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """案と状態の決定しに合わない検討事項も問題に含める（正常系）。"""
+    """案と状態の決まりに合わない検討事項も問題に含める（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1", options=[])))
     # 実行

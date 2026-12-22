@@ -114,7 +114,7 @@ def test_saved(open_story: OpenStory) -> None:
 
 
 def test_failed_unreachable(open_story: OpenStory) -> None:
-    """サーバーに届かなかった。本文を残し、マーカーのアイコンと立ち上げ修正の案内を出す（異常系）。"""
+    """サーバーに届かなかった。本文を残し、マーカーのアイコンと再起動の案内を出す（異常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--failed-unreachable")
     # 検証
@@ -316,7 +316,7 @@ def test_recording_narrow(open_story: OpenStory) -> None:
     page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
     # 検証
     assert_recording_buttons(page)
-    # 80 本の棒は波形のブロックを超え、旧棒を左で切っても、棒を縮めない
+    # 80 本の棒は波形のブロックを超え、古い棒を左で切っても、棒を縮めない
     assert_wave_bars(page.locator(WAVE_SELECTOR), count=None, overflows=True)
     form = page.locator("form").bounding_box()
     assert form is not None

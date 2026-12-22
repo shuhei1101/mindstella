@@ -1,4 +1,4 @@
-"""MindStella のセッションの再起動し（POST /workspaces/{id}/sessions/{session}/restart）の結合テスト。"""
+"""MindStella のセッションの再起動（POST /workspaces/{id}/sessions/{session}/restart）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
 
-# 再起動しが終わるまで待つ秒数
+# 再起動が終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
 
 # 状態に書き込む MindStella のセッションの ID（落ちていることにする）
@@ -60,7 +60,7 @@ def _transcript(config_dir: Path, folder: Path, claude_session_id: str) -> Path:
 def _restart(
     world: SessionWorld, workspace_id: str, session_id: str, body: dict[str, object] | None = None
 ) -> tuple[int, dict[str, object]]:
-    """再起動しの API を呼ぶ。body があれば本文に入れる。"""
+    """再起動の API を呼ぶ。body があれば本文に入れる。"""
     path = f"/workspaces/{workspace_id}/sessions/{session_id}/restart"
     if body is None:
         return world.api("POST", path)

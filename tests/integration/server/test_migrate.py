@@ -355,7 +355,7 @@ def test_normal_when_apply(make_legacy_workspace: MakeLegacyWorkspace) -> None:
 
 
 def test_normal_when_backup_git(tmp_path: Path, make_legacy_workspace: MakeLegacyWorkspace) -> None:
-    """git の作業ツリーの中のワークスペースでは、ワークスペースのパスだけをコミットしてコピーしにする（正常系）。"""
+    """git の作業ツリーの中のワークスペースでは、ワークスペースのパスだけをコミットしてコピーにする（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True}, without_summary=True, settings_file=LEGACY_SETTINGS, top=True
@@ -528,7 +528,7 @@ def test_error_when_newer(
 def test_error_when_step_fails(
     make_legacy_workspace: MakeLegacyWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """手順 1・2 が docs.yaml を書き換えた後に手順 3 が失敗すると、コピーしから戻して終わる（異常系）。"""
+    """手順 1・2 が docs.yaml を書き換えた後に手順 3 が失敗すると、コピーから戻して終わる（異常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True, "A-2": False}, settings_file=LEGACY_SETTINGS, top=True
@@ -549,7 +549,7 @@ def test_error_when_step_fails(
 def test_error_when_schema_mismatch(
     make_workspace: MakeWorkspace, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
-    """手順を適用した後にスキーマに合わなければコピーしから戻し、バージョンを書き込まない（異常系）。"""
+    """手順を適用した後にスキーマに合わなければコピーから戻し、バージョンを書き込まない（異常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "summary": 123}, legacy_bodies=True)
     (root / RECORD_DIR / VERSION_FILE).write_text("v0.13.0\n", encoding="utf-8")
@@ -583,7 +583,7 @@ def _read_decisions(root: Path) -> list[dict[str, object]]:
 
 
 def test_normal_when_answer_to_option(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """v0.7.0 の手順で、案を持たない決定済みの検討事項にだけ回答しから採用した案を作る（正常系）。"""
+    """v0.7.0 の手順で、案を持たない決定済みの検討事項にだけ回答から採用した案を作る（正常系）。"""
     # 準備
     adopted_option = {"key": "A", "content": "案 A", "adopted": True}
     decided = make_item("D-1", status="決定済み", answer="種類ごとに分ける", reason="探しやすい")
@@ -895,7 +895,7 @@ def test_normal_when_mdmark_documents(
 def test_error_when_mdmark_documents_fail(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree, tmp_path: Path
 ) -> None:
-    """mdmark の CLI が終了コード 0 以外で終わると、コピーしから戻してエラーを返却する（異常系）。"""
+    """mdmark の CLI が終了コード 0 以外で終わると、コピーから戻してエラーを返却する（異常系）。"""
     # 準備
     root = _make_mdmark_workspace(make_workspace, make_item)
     fake = tmp_path / "fake_mdmark.py"
@@ -1218,7 +1218,7 @@ def test_normal_when_loc_to_quote(
 def test_error_when_mark_md_exists(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """改名先が既にあるとき、手順が失敗してコピーしから戻す（異常系）。"""
+    """改名先が既にあるとき、手順が失敗してコピーから戻す（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="docs/D-1.md"),
@@ -1342,7 +1342,7 @@ def test_error_when_root_docs_exists(
     file_name: str,
     with_files: bool,
 ) -> None:
-    """直下に利用者の docs/ か files/ があるとき、手順が失敗してコピーしから戻す（異常系）。"""
+    """直下に利用者の docs/ か files/ があるとき、手順が失敗してコピーから戻す（異常系）。"""
     # 準備
     root = _make_root_move_workspace(make_workspace, make_item, with_files=with_files)
     (root / folder).mkdir()

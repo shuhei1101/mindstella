@@ -113,7 +113,7 @@ def test_heading(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_select_all(page: Page, review_preview: tuple[str, Path]) -> None:
-    """「すべて選ぶ」は送信できる書き込みをまとめてチェックし・除外し、一部だけのときは横棒にする（正常系）。"""
+    """「すべて選ぶ」は送信できる書き込みをまとめてチェックするか、チェックを外し、一部だけのときは横棒にする（正常系）。"""
     # 準備
     _open(page, review_preview)
     select_all = _panel(page).get_by_role("checkbox", name="すべて選ぶ")
@@ -198,7 +198,7 @@ def test_send_result_when_none_checked(page: Page, review_preview: tuple[str, Pa
 
 
 def test_send_result_when_unreachable(page: Page, review_preview: tuple[str, Path]) -> None:
-    """届かないとき、立ち上げ修正するよう出して行を残す（異常系）。"""
+    """届かないとき、再起動の案内を出して行を残す（異常系）。"""
     # 準備
     _open(page, review_preview)
     page.route("**/api/comments/send", lambda route: route.abort())

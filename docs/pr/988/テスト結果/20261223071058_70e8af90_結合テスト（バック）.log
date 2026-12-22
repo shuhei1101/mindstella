@@ -1,0 +1,153 @@
+# 結合テスト（バック）（TL-3。実行範囲の表の 6 ファイル。全 pass）
+commit: 70e8af90
+
+独立した 3 つの pytest に分けて、同時に実行した。Python は uv の 3.12.13。
+初めにシステムの Python 3.12.3 の仮想環境で実行し、テストが配置する sitecustomize.py が読み込まれないために、test_ensure_server.py の 2 件（test_error_when_server_exits[before_logging]・test_normal_when_uncaught_exception_logged）が fail した。変更の無い develop（fb0cd3c6）でも、同じ仮想環境で同じ 2 件が fail した。
+
+$ timeout -k 30 900 pytest tests/integration/server/test_ensure_server.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p988uv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 35 items
+
+tests/integration/server/test_ensure_server.py::test_normal PASSED       [  2%]
+tests/integration/server/test_ensure_server.py::test_normal_when_running PASSED [  5%]
+tests/integration/server/test_ensure_server.py::test_normal_when_outdated PASSED [  8%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_by_launcher PASSED [ 11%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restarted PASSED [ 14%]
+tests/integration/server/test_ensure_server.py::test_error_when_port_in_use PASSED [ 17%]
+tests/integration/server/test_ensure_server.py::test_error_when_dependency_missing PASSED [ 20%]
+tests/integration/server/test_ensure_server.py::test_error_when_systemd_unavailable PASSED [ 22%]
+tests/integration/server/test_ensure_server.py::test_normal_when_checked PASSED [ 25%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_not_running PASSED [ 28%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_port_in_use PASSED [ 31%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_outdated PASSED [ 34%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_not_contained PASSED [ 37%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_unresolved PASSED [ 40%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[at_limit] PASSED [ 42%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[over_limit] PASSED [ 45%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[before_logging] PASSED [ 48%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[after_logging] PASSED [ 51%]
+tests/integration/server/test_ensure_server.py::test_normal_when_uncaught_exception_logged PASSED [ 54%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_during_restart PASSED [ 57%]
+tests/integration/server/test_ensure_server.py::test_error_when_restart_not_finished PASSED [ 60%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[hook] PASSED [ 62%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[launcher] PASSED [ 65%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restart_rebuilds_settings PASSED [ 68%]
+tests/integration/server/test_ensure_server.py::test_normal_when_plugin_dir_given PASSED [ 71%]
+tests/integration/server/test_ensure_server.py::test_normal_when_recorded_plugin_dir_missing PASSED [ 74%]
+tests/integration/server/test_ensure_server.py::test_error_when_plugin_dir_invalid PASSED [ 77%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_unreadable PASSED [ 80%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_while_stopped PASSED [ 82%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_after_ready PASSED [ 85%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_during_start PASSED [ 88%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_keeps_overwritten PASSED [ 91%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_unit_mismatched PASSED [ 94%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_succeeds] PASSED [ 97%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_fails] PASSED [100%]
+
+======================== 35 passed in 70.33s (0:01:10) =========================
+exit 0
+
+$ timeout -k 30 900 pytest tests/integration/server/test_events.py tests/integration/server/test_migrate.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p988uv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 49 items
+
+tests/integration/server/test_events.py::test_normal PASSED              [  2%]
+tests/integration/server/test_events.py::test_normal_when_other_process_writes PASSED [  4%]
+tests/integration/server/test_events.py::test_normal_when_unchanged PASSED [  6%]
+tests/integration/server/test_events.py::test_normal_when_html_body_rewritten PASSED [  8%]
+tests/integration/server/test_events.py::test_normal_when_include_target_rewritten PASSED [ 10%]
+tests/integration/server/test_events.py::test_normal_when_duplicate_ids PASSED [ 12%]
+tests/integration/server/test_events.py::test_normal_when_no_duplicate_ids PASSED [ 14%]
+tests/integration/server/test_events.py::test_normal_when_already_duplicated PASSED [ 16%]
+tests/integration/server/test_events.py::test_normal_when_session_changed PASSED [ 18%]
+tests/integration/server/test_migrate.py::test_normal_when_apply PASSED  [ 20%]
+tests/integration/server/test_migrate.py::test_normal_when_backup_git PASSED [ 22%]
+tests/integration/server/test_migrate.py::test_normal_when_same PASSED   [ 24%]
+tests/integration/server/test_migrate.py::test_normal_when_backup_ignored PASSED [ 26%]
+tests/integration/server/test_migrate.py::test_normal_when_already_current PASSED [ 28%]
+tests/integration/server/test_migrate.py::test_normal_when_field_to_playbooks PASSED [ 30%]
+tests/integration/server/test_migrate.py::test_normal_when_rename_settings_file PASSED [ 32%]
+tests/integration/server/test_migrate.py::test_error_when_newer PASSED   [ 34%]
+tests/integration/server/test_migrate.py::test_error_when_step_fails PASSED [ 36%]
+tests/integration/server/test_migrate.py::test_error_when_schema_mismatch PASSED [ 38%]
+tests/integration/server/test_migrate.py::test_error_when_workspace_not_found PASSED [ 40%]
+tests/integration/server/test_migrate.py::test_normal_when_answer_to_option PASSED [ 42%]
+tests/integration/server/test_migrate.py::test_normal_when_submissions_to_threads PASSED [ 44%]
+tests/integration/server/test_migrate.py::test_normal_when_tags_to_vocabulary PASSED [ 46%]
+tests/integration/server/test_migrate.py::test_normal_when_tag_vocabulary_removed PASSED [ 48%]
+tests/integration/server/test_migrate.py::test_normal_when_tags_to_objects PASSED [ 51%]
+tests/integration/server/test_migrate.py::test_normal_when_project_index_layout PASSED [ 53%]
+tests/integration/server/test_migrate.py::test_normal_when_mdmark_documents PASSED [ 55%]
+tests/integration/server/test_migrate.py::test_error_when_mdmark_documents_fail PASSED [ 57%]
+tests/integration/server/test_migrate.py::test_normal_when_discussion_keys_removed PASSED [ 59%]
+tests/integration/server/test_migrate.py::test_normal_when_schema_copy_stale PASSED [ 61%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config_without_write_dates PASSED [ 63%]
+tests/integration/server/test_migrate.py::test_normal_when_markdown_bodies_renamed PASSED [ 65%]
+tests/integration/server/test_migrate.py::test_normal_when_loc_to_quote PASSED [ 67%]
+tests/integration/server/test_migrate.py::test_error_when_mark_md_exists PASSED [ 69%]
+tests/integration/server/test_migrate.py::test_normal_when_bodies_moved_to_root PASSED [ 71%]
+tests/integration/server/test_migrate.py::test_error_when_root_docs_exists[root-docs] PASSED [ 73%]
+tests/integration/server/test_migrate.py::test_error_when_root_docs_exists[root-files-without-records-files] PASSED [ 75%]
+tests/integration/server/test_migrate.py::test_normal_when_network_look_removed[display_emptied] PASSED [ 77%]
+tests/integration/server/test_migrate.py::test_normal_when_network_look_removed[kinds_kept] PASSED [ 79%]
+tests/integration/server/test_migrate.py::test_normal_when_preview_port_removed PASSED [ 81%]
+tests/integration/server/test_migrate.py::test_normal_when_confirmed_removed PASSED [ 83%]
+tests/integration/server/test_migrate.py::test_normal_when_source_config_renamed PASSED [ 85%]
+tests/integration/server/test_migrate.py::test_error_when_both_source_configs_exist PASSED [ 87%]
+tests/integration/server/test_migrate.py::test_normal_when_choice_notes_moved_to_threads PASSED [ 89%]
+tests/integration/server/test_migrate.py::test_normal_when_type_keys_renamed PASSED [ 91%]
+tests/integration/server/test_migrate.py::test_normal_when_removed_kinds_plural PASSED [ 93%]
+tests/integration/server/test_migrate.py::test_normal_when_backup_limited_to_records PASSED [ 95%]
+tests/integration/server/test_migrate.py::test_error_when_backup_limited_step_fails PASSED [ 97%]
+tests/integration/server/test_migrate.py::test_normal_when_unsupported_mdmark_tag_reset PASSED [100%]
+
+======================== 49 passed in 97.14s (0:01:37) =========================
+exit 0
+
+$ timeout -k 30 900 pytest tests/integration/server/test_preview_session_restart.py tests/integration/server/test_restart_session.py tests/integration/server/test_usage_watch.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p988uv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 28 items
+
+tests/integration/server/test_preview_session_restart.py::test_normal PASSED [  3%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_restarting PASSED [  7%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_origin_rejected PASSED [ 10%]
+tests/integration/server/test_preview_session_restart.py::test_normal_when_account_switched PASSED [ 14%]
+tests/integration/server/test_preview_session_restart.py::test_error_when_account_missing PASSED [ 17%]
+tests/integration/server/test_restart_session.py::test_normal PASSED     [ 21%]
+tests/integration/server/test_restart_session.py::test_normal_when_responding PASSED [ 25%]
+tests/integration/server/test_restart_session.py::test_normal_when_transcript_missing PASSED [ 28%]
+tests/integration/server/test_restart_session.py::test_error_when_plugin_dir_missing PASSED [ 32%]
+tests/integration/server/test_restart_session.py::test_error_when_no_account PASSED [ 35%]
+tests/integration/server/test_restart_session.py::test_error_when_closed PASSED [ 39%]
+tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold PASSED [ 42%]
+tests/integration/server/test_restart_session.py::test_normal_with_specified_account PASSED [ 46%]
+tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable PASSED [ 50%]
+tests/integration/server/test_restart_session.py::test_error_when_rate_limited_with_release_off PASSED [ 53%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched PASSED [ 57%]
+tests/integration/server/test_restart_session.py::test_normal_when_account_switched_with_resume PASSED [ 60%]
+tests/integration/server/test_restart_session.py::test_error_when_account_missing PASSED [ 64%]
+tests/integration/server/test_restart_session.py::test_error_when_switch_account_unavailable PASSED [ 67%]
+tests/integration/server/test_restart_session.py::test_normal_when_no_balancer PASSED [ 71%]
+tests/integration/server/test_restart_session.py::test_error_when_claude_json_missing PASSED [ 75%]
+tests/integration/server/test_restart_session.py::test_normal_when_new_conversation PASSED [ 78%]
+tests/integration/server/test_restart_session.py::test_normal_when_system_prompt_changed PASSED [ 82%]
+tests/integration/server/test_restart_session.py::test_error_when_system_prompt_unreadable PASSED [ 85%]
+tests/integration/server/test_usage_watch.py::test_normal PASSED         [ 89%]
+tests/integration/server/test_usage_watch.py::test_normal_when_no_other_account PASSED [ 92%]
+tests/integration/server/test_usage_watch.py::test_normal_when_release_off PASSED [ 96%]
+tests/integration/server/test_usage_watch.py::test_normal_when_balancer_unreachable PASSED [100%]
+
+======================== 28 passed in 77.95s (0:01:17) =========================
+exit 0

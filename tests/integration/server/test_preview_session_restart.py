@@ -5,7 +5,7 @@ from __future__ import annotations
 from json_values import as_dict
 from session_fixtures import SessionWorld, wait_until
 
-# 再起動しが終わるまで待つ秒数
+# 再起動が終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
 
 # 状態に書き込む MindStella のセッションの ID（落ちていることにする）

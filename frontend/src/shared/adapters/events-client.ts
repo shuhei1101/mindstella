@@ -1,4 +1,4 @@
-// 書き換えの通知し（インターフェース定義『書き換えの通知し』）へつなぎ、記録の query を再読み込みする
+// 書き換えの通知（インターフェース定義『書き換えの通知』）へつなぎ、記録の query を再読み込みする
 import type { QueryClient } from "@tanstack/react-query";
 
 import { logReload } from "@/shared/adapters/reload-log";
@@ -25,7 +25,7 @@ export const checkVoiceDestination = async (): Promise<void> => {
   try {
     responses = await Promise.all([getRecords(), getThreads(), getComments()]);
   } catch (error) {
-    // 読み込めなければ何もしない（次の書き換えか、保留の解除の再読み込みしで確認する）
+    // 読み込めなければ何もしない（次の書き換えか、保留の解除の再読み込みで確認する）
     if (error instanceof AppError) return;
     throw error;
   }
@@ -59,7 +59,7 @@ export const EVENTS_REOPEN_MS = 3000;
 /** `connectEvents` でつないでいる間だけ持つ、EventSource を作り直す関数（配る書き出しでは null） */
 let recreate: (() => void) | null = null;
 
-/** `EVENTS_URL` へつなぎ、`changed` とつなぎ修正しで記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`open` と `session` でセッションの状態を保留せずに再取得し、`duplicate_ids` で重なった ID を、接続の状態を書き換える。つなぎ修正は EventSource に任せ、閉じた接続は `EVENTS_REOPEN_MS` の後に、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときは閉じていた接続を作り直す。閉じる関数を返却する */
+/** `EVENTS_URL` へつなぎ、`changed` と再接続で記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`open` と `session` でセッションの状態を保留せずに再取得し、`duplicate_ids` で重なった ID を、接続の状態を書き換える。再接続は EventSource に任せ、閉じた接続は `EVENTS_REOPEN_MS` の後に、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときは閉じていた接続を作り直す。閉じる関数を返却する */
 export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const { setConnection, setRefreshing } = useConnectionStore.getState();
   const refresh = (): void => {
@@ -94,7 +94,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
     created.addEventListener("session", refreshSession);
     created.addEventListener("duplicate_ids", (event) => {
       const ids = parseDuplicateIds((event as MessageEvent<unknown>).data);
-      // 読み込めない通知は捨てる（次の通知しで描き直す）
+      // 読み込めない通知は捨てる（次の通知で描き直す）
       if (ids !== null) useDuplicateIdsStore.getState().setIds(ids);
     });
     created.addEventListener("error", () => {

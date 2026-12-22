@@ -37,6 +37,9 @@ functions:
         condition: '`pointerType` が `mouse` の `pointerdown` の後、D-3 の `a.idref` へ `mouseover` を送信し、続けて `mouseout` を送信して閉じるまで待つ'
         mock: なし
         expected: 開いている間は `a.idref` の `aria-describedby` が `term-tip` で、閉じた後は `aria-describedby` を持たず、ツールチップの要素（`#term-tip`）も文書に無い
+    refs:
+      - MOD-988-2#functions[statusMarkElement]
+      - MOD-988-3#
   - name: applyHighlight
     title: 示す箇所
     kind: 関数

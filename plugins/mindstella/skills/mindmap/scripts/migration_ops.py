@@ -30,7 +30,7 @@ _CALL_FUNCTION = "migrate"
 
 
 class StepError(Exception):
-    """1 つの手順が失敗した理由。`apply_migration` がコピーしから戻してバージョンと番号を添えた `StepFailedError` にする。"""
+    """1 つの手順が失敗した理由。`apply_migration` がコピーから戻してバージョンと番号を添えた `StepFailedError` にする。"""
 
 
 def apply_step(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:

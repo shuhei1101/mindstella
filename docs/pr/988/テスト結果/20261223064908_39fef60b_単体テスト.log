@@ -1,0 +1,71 @@
+# 単体テスト（実装の前。追加したテストの全てが、実装の前から pass）
+commit: 39fef60b
+
+実装の工程の変更は、コードのコメント・docstring の修正（#981）のみで、動作を変更しない。
+そのため Red にならない。追加したテストが確認する振る舞いは、次の箇所に既にある。
+
+| テストファイル | 振る舞いを持つ箇所 | 振る舞いを入れた commit |
+| --- | --- | --- |
+| comment-scope.test.tsx | comment-scope.tsx の CommentScope | b7424148・3239889f |
+| status-marks.test.ts | status-marks.ts の statusMarkMarkup・statusMarkElement | 23ca62fa・5dbbdbaa |
+| thread-ids.test.ts | thread-ids.ts の resolveThreadId・threadLookupOf・requestPost・takeRequestedPost・revealPost | 04998dc2・4fe2d1b8 |
+| use-thread-links.test.ts | use-thread-links.ts の useThreadLinks | 04998dc2・4fe2d1b8 |
+| tests/unit/test_module_names.py | 設計書 MOD-988-1〜MOD-988-4 と許可リスト | 46001649・39fef60b |
+
+$ npx vitest run --reporter=verbose frontend/src/shared/core/status-marks.test.ts frontend/src/shared/core/thread-ids.test.ts frontend/src/shared/hooks/use-thread-links.test.ts frontend/src/features/detail/detail-panel/components/comment-scope.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987
+
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > resolveThreadId > resolve_thread_id TH-1 2ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > resolveThreadId > resolve_thread_id TH-1-2 1ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > resolveThreadId > resolve_thread_id TH-1-9 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > resolveThreadId > resolve_thread_id TH-9 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > resolveThreadId > resolve_thread_id D-1 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > resolveThreadId > resolve_thread_id TH-1-2-3 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > threadLookupOf > thread_lookup_of TH-1 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > threadLookupOf > thread_lookup_of TH-2 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > threadLookupOf > thread_lookup_of TH-9 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > takeRequestedPost > take_requested_post TH-1-2 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > takeRequestedPost > take_requested_post TH-10-1 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > takeRequestedPost > take_requested_post TH-2-1 0ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > revealPost > reveal_post TH-1-1 7ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > revealPost > reveal_post TH-1-2 2ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > revealPost > reveal_post_when_late 2ms
+ ✓ |jsdom| frontend/src/shared/core/thread-ids.test.ts > revealPost > reveal_post_when_missing 1ms
+ ✓ |jsdom| frontend/src/shared/core/status-marks.test.ts > statusMarkMarkup > status_mark_markup 決定済み 1ms
+ ✓ |jsdom| frontend/src/shared/core/status-marks.test.ts > statusMarkMarkup > status_mark_markup 無い状態 0ms
+ ✓ |jsdom| frontend/src/shared/core/status-marks.test.ts > statusMarkMarkup > status_mark_markup undefined 0ms
+ ✓ |jsdom| frontend/src/shared/core/status-marks.test.ts > statusMarkElement > status_mark_element 7ms
+ ✓ |jsdom| frontend/src/shared/core/status-marks.test.ts > statusMarkElement > status_mark_element_when_unknown 無い状態 0ms
+ ✓ |jsdom| frontend/src/shared/core/status-marks.test.ts > statusMarkElement > status_mark_element_when_unknown undefined 0ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/comment-scope.test.tsx > CommentScope > comment_scope null 103ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/comment-scope.test.tsx > CommentScope > comment_scope lead 64ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/comment-scope.test.tsx > CommentScope > comment_scope_when_threads_not_loaded 56ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/comment-scope.test.tsx > CommentScope > comment_scope_when_library_not_ready loading 56ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/comment-scope.test.tsx > CommentScope > comment_scope_when_library_not_ready failed 54ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-thread-links.test.ts > useThreadLinks > use_thread_links loaded=false 84ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-thread-links.test.ts > useThreadLinks > use_thread_links loaded=true 133ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-thread-links.test.ts > useThreadLinks > use_thread_links_when_open null 93ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-thread-links.test.ts > useThreadLinks > use_thread_links_when_open TH-1-2 93ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-thread-links.test.ts > useThreadLinks > use_thread_links_when_rerendered 60ms
+
+ Test Files  4 passed (4)
+      Tests  32 passed (32)
+   Start at  06:49:09
+   Duration  2.03s (environment 34%, setup 31%, tests 17%, transform 10%, import 7%, worker 1%)
+
+exit 0
+
+$ pytest tests/unit/test_module_names.py -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p988venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 2 items
+
+tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist PASSED [ 50%]
+tests/unit/test_module_names.py::test_module_names_when_in_allowlist PASSED [100%]
+
+============================== 2 passed in 2.57s ===============================
+exit 0

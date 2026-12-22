@@ -1,4 +1,4 @@
-"""transcriber.py（文字起こしのインターフェース・失敗の種類・使用できるかの確認し）の単体テスト。"""
+"""transcriber.py（文字起こしのインターフェース・失敗の種類・使用できるかの確認）の単体テスト。"""
 
 from __future__ import annotations
 

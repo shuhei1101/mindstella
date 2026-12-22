@@ -86,7 +86,7 @@ def serve_preview(call_tool: CallTool) -> Callable[[Path], str]:
 
 @pytest.fixture
 def open_events() -> Iterator[Callable[[str], EventStream]]:
-    """書き換えの通知しにつなぐ関数を返却し、テストの後でつないだものを全て閉じる。"""
+    """書き換えの通知につなぐ関数を返却し、テストの後でつないだものを全て閉じる。"""
     opened: list[EventStream] = []
 
     def _open(base_url: str) -> EventStream:

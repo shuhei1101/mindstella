@@ -1,4 +1,4 @@
-// 既定の保存の確認の中身（部品設計『既定の保存の確認し.tsx』）。今の既定と保存する値を並べ、「取り消す」「保存する」を配置する
+// 既定の保存の確認の中身（部品設計『既定の保存の確認』）。今の既定と保存する値を並べ、「取り消す」「保存する」を配置する
 import { Button, VisuallyHidden } from "@mantine/core";
 
 import { Icon } from "@/shared/components/icon";

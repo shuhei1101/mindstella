@@ -127,7 +127,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
   useEffect(() => {
     heading.current?.focus();
   }, []);
-  // 書き込めない編集の通知を出したら、通知しへフォーカスを移す
+  // 書き込めない編集の通知を出したら、通知へフォーカスを移す
   useEffect(() => {
     if (blocked.length > 0) alert.current?.focus();
   }, [blocked]);

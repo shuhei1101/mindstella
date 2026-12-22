@@ -80,11 +80,11 @@ class SessionState:
     last_error: str | None = None
     # Claude Code が使用する設定のフォルダの絶対パス（SessionStart のフックが入れる）
     claude_config_dir: str | None = None
-    # restarting の間の契機（api・rate_limit・compact・comment・usage_threshold）。再起動しが終わったら None
+    # restarting の間の契機（api・rate_limit・compact・comment・usage_threshold）。再起動が終わったら None
     restart_reason: str | None = None
     # claude-balancer が貸したアカウント名（SessionStart のフックが入れる。claude-balancer を通さなければ None）
     balancer_account: str | None = None
-    # 作成の依頼で指定したアカウントの設定のフォルダ。再起動しで --account に引き渡し、解除したら None
+    # 作成の依頼で指定したアカウントの設定のフォルダ。再起動で --account に引き渡し、解除したら None
     specified_account: str | None = None
     # 準備ができた起動で指定した重ねたシステムプロンプトの SHA-256 の 16 進。起動に失敗したときは変えない
     system_prompt_hash: str | None = None

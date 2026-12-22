@@ -139,7 +139,7 @@ describe("renderMarkdown", () => {
     expect([...root.querySelectorAll(".mdmark-code-bar .mdmark-code-lang")].map((lang) => lang.textContent)).toEqual(["json"]);
   });
 
-  // mount が例外を投げても投げ返却せず、mdmark の通知と原文を返却する（異常系）
+  // mount が例外を送出しても再送出せず、mdmark の通知と原文を返却する（異常系）
   test("render_markdown_when_mount_failed", () => {
     // 準備
     mount.error = new TypeError("Failed to construct 'URL': Invalid URL");

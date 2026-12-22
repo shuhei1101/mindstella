@@ -1,4 +1,4 @@
-// 既定の保存の確認のストーリー（部品設計『既定の保存の確認し.tsx』の状態）
+// 既定の保存の確認のストーリー（部品設計『既定の保存の確認』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 

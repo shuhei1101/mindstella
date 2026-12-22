@@ -268,9 +268,9 @@ def as_item_history(value: object) -> dict[str, ItemHistory]:
 
 
 def last_updated(root: Path) -> str | None:
-    """`history.yaml` の行のうち最も新規の `updated` を返却する。行が無ければ `None`。何も書き込まない。"""
+    """`history.yaml` の行のうち最も新しい `updated` を返却する。行が無ければ `None`。何も書き込まない。"""
     stamps = [row["updated"] for row in load_item_history(root).values() if "updated" in row]
-    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新規の方を選ぶ
+    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新しい方を選ぶ
     return max(stamps, default=None)
 
 
@@ -516,7 +516,7 @@ def values_at_read(
     # 読み込んだ時点より後の回（新しい順）
     entries = [entry for entry in history if entry["seq"] > read_seq]
     before: dict[str, object] = {}
-    # 新規の回から重ね、同じキーは旧回の値で上書きする（最も旧回の値が読み込んだ時点の値）
+    # 新しい回から重ね、同じキーは古い回の値で上書きする（最も古い回の値が読み込んだ時点の値）
     for entry in entries:
         before.update(entry["before"])
     # 今の項目と同じ値に戻っているキーは、変わっていないので返却しない

@@ -1478,7 +1478,7 @@ def test_create_workspace_schema_rewritten_row_added(
 def test_create_workspace_schema_reload_failed(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
-    """再読み込みしに失敗したら 502（異常系）。"""
+    """再読み込みに失敗したら 502（異常系）。"""
     # 準備
     folder = allowed / "家計簿"
     workspaces.create_workspace(_request(folder), ctx)

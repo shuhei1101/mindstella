@@ -11,7 +11,7 @@ import { DEFAULT_TAB_ORDER, type MovableTab } from "@/shared/core/tab-order";
 
 import classes from "./settings-panel.module.css";
 
-/** パネルの下端に残す通知し（`ok` は既定にした、`info` は既定が変わった） */
+/** パネルの下端に残す通知（`ok` は既定にした、`info` は既定が変わった） */
 type SettingsMessage = { kind: "ok" | "info"; text: string };
 
 /** 「レビューに追加」の後のフォーカスの選び（`auto` は端末の主な入力で決める） */
