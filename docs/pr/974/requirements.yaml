@@ -12,17 +12,17 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
     impact: changed
-    detail: 図や差分を持つ本文で、画面の準備が終わる前に開いた右側の目次とツールチップが開いたまま残り、図が表示される正常シナリオを追加する（#946）
+    detail: 図を持つ本文で、図の準備が終わる前に開いた右側の目次とツールチップが開いたまま残り、図が表示される正常シナリオを追加する（#946）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-5.yaml
     impact: changed
-    detail: 書き込みの本文で開いたツールチップが、図の準備が終わっても開いたまま残ることを追加する（#946）。スレッドを開いた直後の位置は、最新の書き込みに合う期待値を保ち、開いた後に書き込みの高さが変わる場合の扱いを計測の結果で決める（#956）
+    detail: 書き込みの本文で開いたツールチップが、図の準備が終わっても開いたまま残る正常シナリオ（#946）と、スレッドを開いた後に書き込みの高さが変わっても、利用者が操作するまで最新の書き込みに位置が合う正常シナリオ（#956）を追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-18.yaml
-    impact: run_only
-    detail: 差分の表示を開く流れが、本文を描く時点の変更の後も同じ結果になることを確認する（#946・#956）
+    impact: changed
+    detail: 差分の準備が遅れる間に大きな書き換えを開いても、画面が止まらず、準備が終わると差分を計算しきれない旨と今の本文が出る正常シナリオを追加する（#946・#956）
     depends_on: []
 docs:
   - page: docs/external-api/API-531-1.yaml
