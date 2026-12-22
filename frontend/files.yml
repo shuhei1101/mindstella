@@ -3661,6 +3661,12 @@ files:
   description: 'テスト用のマイクと録音: getUserMedia・MediaRecorder・AudioContext を差し替え、止めたトラックと閉じた音声の処理の数を数える。この部品・処理を変更するときに読む。'
   tags:
   - tool:react
+- path: src/testing/mdmark-render.ts
+  name: mdmark の配布物の描画で本文を描く差し替え
+  description: 'テスト用の mdmark: 配布物の `render` の結果を、`mount` が描く要素に入れる。mdmark の解釈に依存する本文の単体テストを追加・変更するときに参照する。'
+  tags:
+  - tool:mdmark
+  - tool:vitest
 - path: src/testing/gated-get.ts
   name: release を呼ぶまで止める MSW の handl
   description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。
@@ -4989,6 +4995,15 @@ files:
   - topic:単体テスト
   related:
   - to: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
+    type: tests
+- path: src/shared/core/html-frame.browser.test.ts
+  name: HTML の本文の枠の単体テスト
+  description: HTML の本文の枠を処理する時期とコメントの箇所の表示を、Vitest のブラウザーのプロジェクト（Chromium と WebKit）で確認する。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/html-frame.ts
     type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b

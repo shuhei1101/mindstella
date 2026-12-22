@@ -12,6 +12,7 @@ import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 
 import { getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
+import { renderedMdmark } from "@/testing/mdmark-render";
 
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
@@ -54,12 +55,24 @@ const diffRecord = () =>
   });
 
 /** mdmark の `mount` に渡った指定 */
-type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> }; includes?: Record<string, string> };
+type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> }; includes?: Record<string, string>; documentKey?: string };
 
 /** mdmark の `mount` を見張る */
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (options: MountOptions) => unknown }, "mount");
 
+/** mdmark の配布物の `render` で本文を描く（図と右側の目次は描かない） */
+const useRenderedMdmark = () => {
+  const library = getLibrary("mdmark") as { mount: (options: MountOptions) => unknown; render?: unknown };
+  library.render = renderedMdmark.render;
+  return vi.spyOn(library, "mount").mockImplementation(renderedMdmark.mount);
+};
+
+/** 閉じる指定の見出しと段落を並べた本文 */
+const closedBody = (...headings: string[]): string => headings.map((heading) => `## ${heading}\n<!-- section: {"open": false} -->\n\n${heading}の段落\n`).join("\n");
+
 afterEach(() => {
+  vi.restoreAllMocks();
+  sessionStorage.clear();
   releaseLibraries();
   document.body.querySelector("#mindmap-data")?.remove();
   resetEmbeddedDataForTest();
@@ -356,5 +369,37 @@ describe("BodyView", () => {
     await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].markdown).toBe("# プロンプト 1\n"));
     expect(container.querySelector("[data-body-view] iframe")).toBeNull();
     mount.mockRestore();
+  });
+
+  // 閉じる指定の見出しを閉じて描き、`h` の見出しは開く（正常系）
+  test("body_view_when_section_closed", async () => {
+    // 準備
+    useRenderedMdmark();
+    stubRecords({ docs: [{ id: "A-1", title: "A-1の題", body: "../docs/A-1.mark.md" }], bodies: { "../docs/A-1.mark.md": closedBody("記録", "補足") } });
+    // 実行
+    renderRoute(`/?tab=docs&id=A-1&h=${encodeURIComponent("補足")}`);
+    // 検証
+    expect(await screen.findByRole("button", { name: "記録を開閉" })).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(screen.getByRole("button", { name: "補足を開閉" })).toHaveAttribute("aria-expanded", "true"));
+  });
+
+  // 差分を表示していない本文のみ、状態のキーと開閉の記録を使用する（正常系）
+  test.each([
+    { name: "no_diff", url: "/?tab=docs&id=A-1", documentKey: "A-1", expanded: "true" },
+    { name: "unchanged_in_diff", url: "/?tab=docs&id=A-1&diff=V-2", documentKey: undefined, expanded: "false" },
+  ])("body_view_when_state_kept ($name)", async ({ url, documentKey, expanded }) => {
+    // 準備
+    const mount = useRenderedMdmark();
+    sessionStorage.setItem("mindmap-body-sections", JSON.stringify({ "A-1": { 記録: { open: true, marker: "closed" } } }));
+    stubRecords({
+      docs: [{ id: "A-1", title: "A-1の題", body: "../docs/A-1.mark.md" }],
+      bodies: { "../docs/A-1.mark.md": closedBody("記録") },
+      changes: { last_seq: 2, sets: [{ id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 2, added: [], changed: [] }, { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: [] }], pending: { added: [], changed: [] } },
+    });
+    // 実行
+    renderRoute(url);
+    // 検証
+    expect(await screen.findByRole("button", { name: "記録を開閉" })).toHaveAttribute("aria-expanded", expanded);
+    expect(mount.mock.lastCall?.[0].documentKey).toBe(documentKey);
   });
 });

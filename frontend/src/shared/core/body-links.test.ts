@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
+import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markClosedSections, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { setMdmarkSettings } from "@/shared/adapters/libraries";
+import { renderedMdmark } from "@/testing/mdmark-render";
 
 // mdmark の代わりに、決定した HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
 const CODE_BLOCK_HTML = [
@@ -16,7 +18,11 @@ const CODE_BLOCK_HTML = [
 const mount = vi.hoisted(() => ({ error: null as Error | null, options: [] as Record<string, unknown>[], connected: [] as { connected: boolean; parent: Element | null }[] }));
 // mermaid の代わりに、呼ばれた記法を記録して SVG を返却する
 const mermaidCalls = vi.hoisted(() => [] as string[]);
-vi.mock("@/shared/adapters/libraries", () => ({
+// mdmark の `render`（テストが本物か見張りを配置する）
+const mdmarkRender = vi.hoisted(() => ({ current: undefined as ((options: { markdown: string }) => string) | undefined }));
+vi.mock("@/shared/adapters/libraries", async (original) => ({
+  mdmarkMediaConfig: (await original<typeof import("@/shared/adapters/libraries")>()).mdmarkMediaConfig,
+  setMdmarkSettings: (await original<typeof import("@/shared/adapters/libraries")>()).setMdmarkSettings,
   libraryState: () => "ready",
   mdmarkMapConfig: () => undefined,
   syntaxUrl: () => "./highlightjs/",
@@ -28,9 +34,11 @@ vi.mock("@/shared/adapters/libraries", () => ({
       options.el.innerHTML = CODE_BLOCK_HTML;
     },
     initialize: () => undefined,
-    render: (id: string, source: string) => {
+    // mermaid の `render(id, 記法)` と mdmark の `render({ markdown, ... })` を引数で分ける
+    render: (target: string | { markdown: string }, source: string) => {
+      if (typeof target !== "string") return mdmarkRender.current?.(target);
       mermaidCalls.push(source);
-      return Promise.resolve({ svg: `<svg id="${id}"></svg>` });
+      return Promise.resolve({ svg: `<svg id="${target}"></svg>` });
     },
   }),
 }));
@@ -245,6 +253,79 @@ describe("renderMarkdown", () => {
     expect(revisions).toHaveLength(2);
     const contents = await Promise.all(revisions.map(({ id }) => options.diffSource.content({ docId: "D-1", revisionId: id })));
     expect([...contents].sort()).toEqual(["今の段落", "前の段落"].sort());
+  });
+});
+
+describe("renderMarkdown の状態のキーと高さの上限", () => {
+  afterEach(() => setMdmarkSettings(undefined, undefined));
+
+  // 本文の状態のキーを mdmark に指定する（正常系）
+  test.each([
+    { name: "specified", options: { stateKey: "A-1" }, expected: { documentKey: "A-1" } },
+    { name: "omitted", options: {}, expected: {} },
+  ])("render_markdown_when_state_key ($name)", ({ options, expected }) => {
+    // 準備
+    mount.options.length = 0;
+    // 実行
+    renderMarkdown("本文", options);
+    // 検証
+    const given = mount.options[0] ?? {};
+    expect("documentKey" in given ? { documentKey: given["documentKey"] } : {}).toEqual(expected);
+  });
+
+  // 高さの上限を、表の機能の有無によらず mdmark に指定する（正常系）
+  test.each([
+    { name: "specified_table", settings: { media: { "max-height": "60%" } }, table: true, expected: "60%" },
+    { name: "specified_no_table", settings: { media: { "max-height": "60%" } }, table: false, expected: "60%" },
+    { name: "default_table", settings: {}, table: true, expected: "40%" },
+    { name: "default_no_table", settings: {}, table: false, expected: "40%" },
+  ])("render_markdown_when_media_max_height ($name)", ({ settings, table, expected }) => {
+    // 準備
+    mount.options.length = 0;
+    setMdmarkSettings(settings, undefined);
+    // 実行
+    renderMarkdown("本文", { table });
+    // 検証
+    expect(mount.options[0]).toMatchObject({ config: { media: { "max-height": expected } } });
+  });
+});
+
+describe("markClosedSections", () => {
+  afterEach(() => {
+    mdmarkRender.current = undefined;
+  });
+
+  // 閉じる指定の見出しのみに付ける（正常系）
+  test.each([
+    { name: "spaced", open: "<!-- section: " },
+    { name: "no_space", open: "<!--section: " },
+  ])("mark_closed_sections ($name)", ({ open }) => {
+    // 準備
+    mdmarkRender.current = renderedMdmark.render;
+    const closed = `${open}{"open": false} -->`;
+    const source = ["## 概要", "", "```", closed, "```", "", "## 記録", closed, "", "記録の段落", "", "## 開く", `${open}{"open": true} -->`, "", "開くの段落", "", '<!-- include: {"path": "../files/part.mark.md"} -->', ""].join("\n");
+    const includes = { "../files/part.mark.md": ["## 付録", closed, "", "付録の段落", "", "## 参考", "", "参考の段落", ""].join("\n") };
+    const root = document.createElement("div");
+    renderedMdmark.mount({ el: root, markdown: source, config: { features: { sections: false } }, includes });
+    // 実行
+    markClosedSections({ root, source, includes });
+    // 検証
+    const headings = [...root.querySelectorAll<HTMLElement>("h2")].map((heading) => [heading.id, heading.getAttribute("data-section-open")]);
+    expect(headings).toEqual([["概要", null], ["記録", "false"], ["開く", null], ["付録", "false"], ["参考", null]]);
+  });
+
+  // マーカーが無い本文では描画を追加しない（正常系）
+  test("mark_closed_sections_when_no_marker", () => {
+    // 準備
+    const render = vi.fn(() => "");
+    mdmarkRender.current = render;
+    const root = document.createElement("div");
+    root.innerHTML = '<h2 id="概要">概要</h2><p>段落</p>';
+    // 実行
+    markClosedSections({ root, source: "## 概要\n\n段落\n", includes: { "../files/part.txt": "取り込み先の本文" } });
+    // 検証
+    expect(render).not.toHaveBeenCalled();
+    expect(root.querySelector("[data-section-open]")).toBeNull();
   });
 });
 

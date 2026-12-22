@@ -13,6 +13,8 @@ import type { DetailTab } from "@/shared/stores/prefs-store";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
+import { getLibrary } from "@/testing/libraries";
+import { renderedMdmark } from "@/testing/mdmark-render";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
@@ -73,6 +75,32 @@ describe("DetailPanel", () => {
     // 検証
     expect(await screen.findByRole("group", { name: "本文の差分の見せ方" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "描いた結果" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  // 変更の無い資料でも、差分の時点を選んでいることを本文へ伝える（正常系）
+  test.each([
+    { name: "no_diff", url: "/?tab=docs&id=A-1", expanded: "true" },
+    { name: "unchanged_in_diff", url: "/?tab=docs&id=A-1&diff=V-2", expanded: "false" },
+  ])("detail_panel_when_unchanged_in_diff ($name)", async ({ url, expanded }) => {
+    // 準備（V-2 は D-1 のみを変えたまとまり）
+    const library = getLibrary("mdmark") as { mount: unknown; render?: unknown };
+    library.render = renderedMdmark.render;
+    const mount = vi.spyOn(library as { mount: typeof renderedMdmark.mount }, "mount").mockImplementation(renderedMdmark.mount);
+    onTestFinished(() => {
+      mount.mockRestore();
+      sessionStorage.clear();
+    });
+    sessionStorage.setItem("mindmap-body-sections", JSON.stringify({ "A-1": { 記録: { open: true, marker: "closed" } } }));
+    stubRecords({
+      decisions: [decision],
+      docs: [{ id: "A-1", title: "A-1の題", body: "../docs/A-1.mark.md" }],
+      bodies: { "docs/D-1.md": "今の行\n", "../docs/A-1.mark.md": '## 記録\n<!-- section: {"open": false} -->\n\n記録の段落\n' },
+      changes,
+    });
+    // 実行
+    renderRoute(url);
+    // 検証
+    expect(await screen.findByRole("button", { name: "記録を開閉" })).toHaveAttribute("aria-expanded", expanded);
   });
 
   // 本文のスクロール位置へ戻す（正常系）

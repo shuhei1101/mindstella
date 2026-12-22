@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { readBodyScroll, readPrefs, useFocusAfterAddTarget, writeBodyScroll, writePrefs } from "@/shared/stores/prefs-store";
+import { bodySectionMemory, readBodyScroll, readPrefs, useFocusAfterAddTarget, writeBodyScroll, writePrefs } from "@/shared/stores/prefs-store";
 import { PREFS_KEY } from "@/shared/stores/theme-store";
 
 describe("readPrefs", () => {
@@ -160,5 +160,43 @@ describe("writePrefs favorites", () => {
     writePrefs({ favorites: ["D-1"], favoritesFirst: false, favoritesOnly: true });
     // 検証
     expect(readPrefs()).toMatchObject({ favorites: ["D-1"], favoritesFirst: false, favoritesOnly: true, minimap: false });
+  });
+});
+
+describe("bodySectionMemory", () => {
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
+
+  // 書き込んだ開閉を項目と見出しごとに取り出す（正常系）
+  test("body_section_memory", () => {
+    // 実行
+    bodySectionMemory("A-1").write({ heading: "記録", state: { open: true, marker: "closed" } });
+    bodySectionMemory("A-1").write({ heading: "補足", state: { open: false, marker: "open" } });
+    bodySectionMemory("A-2").write({ heading: "記録", state: { open: false, marker: "open" } });
+    // 検証
+    expect(bodySectionMemory("A-1").read()).toEqual({ 記録: { open: true, marker: "closed" }, 補足: { open: false, marker: "open" } });
+    expect(bodySectionMemory("A-2").read()).toEqual({ 記録: { open: false, marker: "open" } });
+  });
+
+  // 読み込めない記録は無いものとして扱う（異常系）
+  test.each([
+    ["読み込めない JSON", "not json"],
+    ["配列", "[1]"],
+    ["開閉が真偽値でない", '{"A-1":{"記録":{"open":"yes"}}}'],
+  ])("body_section_memory_when_invalid（%s）", (_label, stored) => {
+    // 準備
+    sessionStorage.setItem("mindmap-body-sections", stored);
+    // 実行・検証
+    expect(bodySectionMemory("A-1").read()).toEqual({});
+  });
+
+  // 書き込めない保存領域でも例外を送出しない（異常系）
+  test("body_section_memory_when_storage_unavailable", () => {
+    // 準備
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError");
+    });
+    // 実行・検証
+    expect(() => bodySectionMemory("A-1").write({ heading: "記録", state: { open: true, marker: "closed" } })).not.toThrow();
   });
 });

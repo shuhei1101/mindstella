@@ -1,6 +1,26 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
-import { decorateMarkdown } from "@/shared/core/markdown-decorate";
+import { decorateMarkdown, revealHeading, type SectionMemory, type SectionState } from "@/shared/core/markdown-decorate";
+
+/** HTML から本文の要素を作る */
+const bodyOf = (...html: string[]): HTMLElement => {
+  const root = document.createElement("div");
+  root.innerHTML = html.join("");
+  return root;
+};
+
+/** 見出しの文言ごとの開閉のボタンの `aria-expanded`（ボタンが無ければ null） */
+const expandedOf = (root: HTMLElement): Record<string, string | null> =>
+  Object.fromEntries([...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4")].map((heading) => [heading.textContent?.trim() ?? "", heading.querySelector(":scope > button.md-fold")?.getAttribute("aria-expanded") ?? null]));
+
+/** 記録の読み書きを記録する `memory` */
+const fakeMemory = (stored: Record<string, SectionState>) => {
+  const write = vi.fn<SectionMemory["write"]>();
+  return { memory: { read: () => stored, write } satisfies SectionMemory, write };
+};
+
+/** 閉じる指定の見出しが持つ属性 */
+const CLOSED = 'data-section-open="false"';
 
 describe("decorateMarkdown", () => {
   // 差分のブロックを持つ本文も開いた状態で畳めるようにする（正常系）
@@ -38,5 +58,88 @@ describe("decorateMarkdown", () => {
     // 検証
     expect(root.querySelectorAll(".mdmark-content > h2 > button.md-fold")).toHaveLength(2);
     expect(root.querySelector(".mdmark-side-toc button.md-fold")).toBeNull();
+  });
+
+  // 閉じる指定の見出しを、階層によらず閉じて描く（正常系）
+  test("decorate_markdown_when_section_closed", () => {
+    // 準備
+    const root = bodyOf(`<h2 ${CLOSED}>記録</h2><p>記録の段落</p>`, "<h3>経緯</h3><p>経緯の段落</p>", `<h4 ${CLOSED}>詳細</h4><p>詳細の段落</p>`, "<h4>補足</h4><p>補足の段落</p>");
+    // 実行
+    decorateMarkdown({ root });
+    // 検証
+    expect(expandedOf(root)).toEqual({ 記録: "false", 経緯: "true", 詳細: "false", 補足: null });
+    expect(root.querySelector("h2")?.nextElementSibling?.getAttribute("hidden")).toBe("until-found");
+    expect(root.querySelector(`h4[${CLOSED}]`)?.nextElementSibling?.getAttribute("hidden")).toBe("until-found");
+    expect(root.querySelector("h3")?.nextElementSibling?.hasAttribute("hidden")).toBe(false);
+  });
+
+  // 取り込み先の見出しは、閉じる指定のもののみを閉じる（正常系）
+  test("decorate_markdown_when_included_section_closed", () => {
+    // 準備
+    const root = bodyOf('<div class="mdmark-include">', `<h2 ${CLOSED}>付録</h2><p>付録の段落</p>`, "<h2>参考</h2><p>参考の段落</p>", `<h2 ${CLOSED}>末尾</h2><p>末尾の段落</p>`, "</div>", '<p id="after">後ろの段落</p>');
+    // 実行
+    decorateMarkdown({ root });
+    // 検証
+    expect(expandedOf(root)).toEqual({ 付録: "false", 参考: null, 末尾: "false" });
+    expect(root.querySelector("#after")?.parentElement).toBe(root);
+  });
+
+  // 変更を含むセクションは、閉じる指定でも上の階層ごと開く（正常系）
+  test.each([
+    { name: "mdmark_diff_block", changed: '<div class="mdmark-diff-block" data-diff="added"><p>追加した段落</p></div>' },
+    { name: "html_mark", changed: '<div class="mdmark-html"><p data-df="add">追加した段落</p></div>' },
+  ])("decorate_markdown_when_closed_section_changed ($name)", ({ changed }) => {
+    // 準備
+    const root = bodyOf(`<h2 ${CLOSED}>変更あり</h2>`, `<h3 ${CLOSED}>内側</h3>${changed}`, `<h2 ${CLOSED}>変更なし</h2><p>段落</p>`);
+    // 実行
+    decorateMarkdown({ root });
+    // 検証
+    expect(expandedOf(root)).toEqual({ 変更あり: "true", 内側: "true", 変更なし: "false" });
+  });
+
+  // 記録の指定が今と同じ場合のみ、記録の開閉で描く（正常系）
+  test.each([
+    { name: "same_marker", stored: { 記録: { open: true, marker: "closed" } } satisfies Record<string, SectionState>, expected: "true" },
+    { name: "marker_changed", stored: { 記録: { open: true, marker: "open" } } satisfies Record<string, SectionState>, expected: "false" },
+    { name: "no_record", stored: {}, expected: "false" },
+  ])("decorate_markdown_when_memory ($name)", ({ stored, expected }) => {
+    // 準備
+    const root = bodyOf(`<h2 data-heading="記録" ${CLOSED}>記録</h2><p>記録の段落</p>`);
+    const { memory, write } = fakeMemory(stored);
+    // 実行
+    decorateMarkdown({ root, memory });
+    // 検証
+    expect(expandedOf(root)).toEqual({ 記録: expected });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  // 開閉を変えると記録に書き込む（正常系）
+  test.each([
+    { name: "button", open: (root: HTMLElement) => root.querySelector<HTMLButtonElement>("button.md-fold")?.click() },
+    { name: "beforematch", open: (root: HTMLElement) => root.querySelector("h2")?.nextElementSibling?.dispatchEvent(new Event("beforematch")) },
+    { name: "reveal_heading", open: (root: HTMLElement) => revealHeading({ root, slug: "台本" }) },
+  ])("decorate_markdown_when_toggled ($name)", ({ open }) => {
+    // 準備
+    const root = bodyOf(`<h2 data-heading="記録" ${CLOSED}>記録</h2>`, '<h3 data-heading="台本">台本</h3><p>台本の段落</p>');
+    const { memory, write } = fakeMemory({});
+    decorateMarkdown({ root, memory });
+    // 実行
+    open(root);
+    // 検証
+    expect(write.mock.calls).toEqual([[{ heading: "記録", state: { open: true, marker: "closed" } }]]);
+    expect(expandedOf(root)["記録"]).toBe("true");
+  });
+
+  // 折りたたみがオフの場合は、指定と記録によらず開く（正常系）
+  test("decorate_markdown_when_fold_off", () => {
+    // 準備
+    const root = bodyOf(`<h2 data-heading="記録" ${CLOSED}>記録</h2><p>記録の段落</p>`);
+    const { memory, write } = fakeMemory({ 記録: { open: false, marker: "closed" } });
+    // 実行
+    decorateMarkdown({ root, display: { fold: false }, memory });
+    // 検証
+    expect(root.querySelector("button.md-fold")).toBeNull();
+    expect(root.querySelector("p")?.closest("[hidden]")).toBeNull();
+    expect(write).not.toHaveBeenCalled();
   });
 });

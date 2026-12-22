@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   loadLibrary,
   mdmarkMapConfig,
+  mdmarkMediaConfig,
   mdmarkUrls,
   resetLibrariesForTest,
   setMdmarkImportForTest,
@@ -149,3 +150,17 @@ describe("syntaxUrl", () => {
   });
 });
 
+describe("mdmarkMediaConfig", () => {
+  // 設定の値を返却し、無ければ既定にする（正常系）
+  test.each([
+    { name: "specified", settings: { media: { "max-height": "60%" } }, expected: "60%" },
+    { name: "empty_media", settings: { media: {} }, expected: "40%" },
+    { name: "no_media", settings: { version: "latest" }, expected: "40%" },
+    { name: "unset", settings: undefined, expected: "40%" },
+  ])("mdmark_media_config ($name)", ({ settings, expected }) => {
+    // 準備
+    setMdmarkSettings(settings, undefined);
+    // 実行・検証
+    expect(mdmarkMediaConfig()).toEqual({ "max-height": expected });
+  });
+});
