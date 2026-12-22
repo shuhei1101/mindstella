@@ -1,4 +1,4 @@
-// 表示の設定（画面設計『表示の設定.tsx』）。表示する種類と差分のミニマップと本文の表とセクションの見せ方を、この端末だけの個人の上書きとして変える左のパネル
+// 表示の設定（画面設計『表示の設定.tsx』）。表示する種類とタブの並び順と差分のミニマップと本文の表とセクションの見せ方を、この端末だけの個人の上書きとして変える左のパネル
 import { ActionIcon } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,6 +10,7 @@ import { displayDefaults, overrideNames, resetPrefs } from "@/shared/core/displa
 import { isEmbedded } from "@/shared/core/embedded";
 import type { BodyView } from "@/shared/core/markdown-decorate";
 import { KIND_KEYS, type Kind } from "@/shared/core/kinds";
+import { isDefaultTabOrder, orderedTabs, type MovableTab } from "@/shared/core/tab-order";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
@@ -53,7 +54,10 @@ export const DisplaySettingsPanel = () => {
   const defaults = displayDefaults(rawIndex?.data.settings.display);
   const visibleKinds = KIND_KEYS.filter((kind) => visible.has(kind));
   const themeOverride = (readPrefs() as Record<string, unknown>)["theme"];
-  const counts = Object.fromEntries(KIND_KEYS.map((kind) => [kind, rawIndex?.data[kind].length ?? 0])) as Record<Kind, number>;
+  // 資料の件数はタブと同じく外部の資料を除き、外部の資料は「外部」の行に出す
+  const external = rawIndex?.data.docs.filter((item) => item.external !== undefined).length ?? 0;
+  const kindCounts = Object.fromEntries(KIND_KEYS.map((kind) => [kind, rawIndex?.data[kind].length ?? 0])) as Record<Kind, number>;
+  const counts: Record<MovableTab, number> = { ...kindCounts, docs: kindCounts.docs - external, external };
   const bodyView: BodyView = { fold: prefs.sectionFold !== false };
   const close = (): void => {
     setPanel(undefined);
@@ -87,6 +91,9 @@ export const DisplaySettingsPanel = () => {
             visibleKinds={visibleKinds}
             defaultKinds={defaults.kinds}
             counts={counts}
+            tabOrder={orderedTabs(prefs.tabOrder)}
+            // 既定の並びに戻したときは上書きを除外する
+            onTabOrderChange={(order) => { writePrefs({ tabOrder: isDefaultTabOrder(order) ? null : order }); }}
             overrides={overrideNames({ prefs, theme: themeOverride === "light" || themeOverride === "dark" ? themeOverride : null })}
             canSave={!embedded}
             message={message}

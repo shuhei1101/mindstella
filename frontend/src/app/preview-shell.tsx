@@ -28,6 +28,7 @@ import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
 import { normalizeSearch, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
+import { orderedTabs } from "@/shared/core/tab-order";
 import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
 import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
@@ -244,7 +245,8 @@ export const PreviewShell = () => {
   const [detailTab, setDetailTab] = useState<{ id: string; tab: DetailTab } | null>(null);
   if (search.id === undefined && detailTab !== null) setDetailTab(null);
   // 詳細パネルがグレーアウトの下にならない間（コメントの一覧から開いたか、コメントの一覧をピン止めしている）は、左のパネルと重なり順を競う
-  const commentsPinned = usePrefs().commentsPinned === true;
+  const prefs = usePrefs();
+  const commentsPinned = prefs.commentsPinned === true;
   const detailOverlapsLeft = detailRaised || (search.panel === "comments" && commentsPinned);
   const openItemFromComments = (id: string): void => {
     // ローカルルールへ向けたスレッド・コメントの向けた先は、ローカルルールのペインを開く
@@ -305,10 +307,10 @@ export const PreviewShell = () => {
   const countOf = (kind: Kind): { count?: number } => (data === undefined ? {} : { count: kind === "docs" ? data.docs.length - (externalCount ?? 0) : data[kind].length });
   const tabs: TopbarTab[] = [
     { key: "overview", label: "概要", icon: OVERVIEW_ICON },
-    ...KIND_KEYS.filter((kind) => visible.has(kind)).flatMap((kind): TopbarTab[] => {
-      const tab: TopbarTab = { key: kind, label: KIND_SPECS[kind].label, icon: KIND_SPECS[kind].view.icon, ...countOf(kind), marked: markedKinds.has(kind) };
-      // 「外部」タブは資料のタブの右に並べ、資料を隠したときは一緒に隠す
-      return kind === "docs" ? [tab, { key: "external", label: "外部", icon: "link", ...(externalCount === undefined ? {} : { count: externalCount }) }] : [tab];
+    ...orderedTabs(prefs.tabOrder).flatMap((key): TopbarTab[] => {
+      // 「外部」タブは、資料を隠したときに一緒に隠す
+      if (key === "external") return visible.has("docs") ? [{ key, label: "外部", icon: "link", ...(externalCount === undefined ? {} : { count: externalCount }) }] : [];
+      return visible.has(key) ? [{ key, label: KIND_SPECS[key].label, icon: KIND_SPECS[key].view.icon, ...countOf(key), marked: markedKinds.has(key) }] : [];
     }),
   ];
   // 右のペインは詳細・項目追加・ローカルルールのうち 1 つだけ。ローカルルールを開くときは項目追加を閉じる

@@ -1,11 +1,13 @@
-// 表示の設定の中身（部品設計『表示の設定.tsx』）。表示する種類と差分のミニマップと本文の表とセクションの見せ方と「レビューに追加」の後のフォーカスを選び、この端末で変えている項目・既定に戻す・ワークスペースの既定にするを出す
+// 表示の設定の中身（部品設計『表示の設定.tsx』）。表示する種類とタブの並び順と差分のミニマップと本文の表とセクションの見せ方と「レビューに追加」の後のフォーカスを選び、この端末で変えている項目・既定に戻す・ワークスペースの既定にするを出す
 import { Button, Checkbox } from "@mantine/core";
 import { useId } from "react";
 
+import { TabOrderList } from "@/features/settings/display-settings/components/tab-order-list";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { BODY_VIEW_LABELS, FAVORITES_FIRST_LABEL, FAVORITES_ONLY_LABEL, FOCUS_AFTER_ADD_LABEL, MINIMAP_LABEL } from "@/shared/core/display";
-import { KIND_KEYS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { KIND_KEYS, type Kind } from "@/shared/core/kinds";
 import type { BodyView } from "@/shared/core/markdown-decorate";
+import { DEFAULT_TAB_ORDER, type MovableTab } from "@/shared/core/tab-order";
 
 import classes from "./settings-panel.module.css";
 
@@ -25,7 +27,10 @@ const FOCUS_AFTER_ADD_OPTIONS = [
 type SettingsPanelProps = {
   visibleKinds: readonly Kind[];
   defaultKinds: readonly Kind[];
-  counts: Partial<Record<Kind, number>>;
+  counts: Partial<Record<MovableTab, number>>;
+  /** 概要を除くタブの並び（表示しない種類を含む） */
+  tabOrder?: readonly MovableTab[];
+  onTabOrderChange?: (order: MovableTab[]) => void;
   overrides: readonly string[];
   canSave: boolean;
   message: SettingsMessage | null;
@@ -74,7 +79,7 @@ const AlwaysRow = ({ icon, label }: { icon: IconName; label: string }) => (
 );
 
 export const SettingsPanel = (props: SettingsPanelProps) => {
-  const { visibleKinds, defaultKinds, counts, overrides, canSave, message, storageAvailable, minimap, bodyView, focusAfterAdd, pointerCoarse, singleKeyShortcuts, onSingleKeyShortcutsChange, favoritesFirst = true, onFavoritesFirstChange, favoritesOnly = false, onFavoritesOnlyChange, onKindsChange, onReset, onSaveDefault, onMinimapChange, onBodyViewChange, onFocusAfterAddChange, onWorkspace } = props;
+  const { visibleKinds, defaultKinds, counts, tabOrder = DEFAULT_TAB_ORDER, onTabOrderChange, overrides, canSave, message, storageAvailable, minimap, bodyView, focusAfterAdd, pointerCoarse, singleKeyShortcuts, onSingleKeyShortcutsChange, favoritesFirst = true, onFavoritesFirstChange, favoritesOnly = false, onFavoritesOnlyChange, onKindsChange, onReset, onSaveDefault, onMinimapChange, onBodyViewChange, onFocusAfterAddChange, onWorkspace } = props;
   const focusHintId = useId();
   const keyHintId = useId();
   const firstHintId = useId();
@@ -94,7 +99,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
         </p>
       )}
       <fieldset data-part="kinds" className={classes.kinds}>
-        <legend className={classes.legend}>表示する種類</legend>
+        <legend className={classes.legend}>表示する種類と並び順</legend>
         <ul className={classes.list}>
           <li data-part="all">
             <label className={classes.label3}>
@@ -104,17 +109,8 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
             </label>
           </li>
           <AlwaysRow icon="home" label="概要" />
-          {KIND_KEYS.map((kind) => (
-            <li key={kind} data-part="kind">
-              <label className={classes.label3}>
-                <Checkbox value={kind} checked={visibleKinds.includes(kind)} onChange={() => toggleKind(kind)} />
-                <Icon name={KIND_SPECS[kind].view.icon} />
-                <span data-part="label" className={classes.label}>{KIND_SPECS[kind].label}</span>
-                <span data-part="count" className={classes.count}>{counts[kind] ?? ""}</span>
-              </label>
-            </li>
-          ))}
         </ul>
+        <TabOrderList order={tabOrder} visibleKinds={visibleKinds} counts={counts} onToggleKind={toggleKind} onOrderChange={(order) => { onTabOrderChange?.(order); }} />
       </fieldset>
       <fieldset className={classes.kinds}>
         <legend className={classes.legend}>詳細に表示するもの</legend>
