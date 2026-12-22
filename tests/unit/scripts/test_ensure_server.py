@@ -9,7 +9,7 @@ import json
 import re
 import subprocess
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -974,7 +974,7 @@ def test_main_when_check_args_invalid(
 
 
 @contextmanager
-def _held_lock(path: Path) -> Iterator[int]:
+def _held_lock(path: Path) -> Generator[int]:
     """別のファイル記述子で起動のロックを持ち、そのファイル記述子を返却する。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as stream:
@@ -1167,7 +1167,8 @@ def launch(
         systemctl: _Systemctl | None = None,
         fetch: Callable[[int], dict[str, object] | str | None] | None = None,
         environ: dict[str, str] | None = None,
-        **kwargs: object,
+        restart: bool = False,
+        plugin_dir: Path | None = None,
     ) -> tuple[bool, list[str]]:
         """ポート 8784 と一時フォルダの設定・記録で launch_unit を呼ぶ。"""
         return ensure_server.launch_unit(
@@ -1176,7 +1177,8 @@ def launch(
             log_file=tmp_path / "server.log",
             fetch=_Recorder(None, running_status) if fetch is None else fetch,
             systemctl=_Systemctl() if systemctl is None else systemctl,
-            **kwargs,
+            restart=restart,
+            plugin_dir=plugin_dir,
         )
 
     return _launch

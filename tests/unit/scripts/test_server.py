@@ -1680,8 +1680,11 @@ def test_build_server_when_items_schema() -> None:
     assert [("items" in schemas[name]["required"], "id" in schemas[name]["properties"]) for name in names] == [
         (True, False)
     ] * 4
-    rows = [as_dict(row) for name in names for row in as_dict(schemas[name]["$defs"]).values()]
-    assert len(rows) == 4
+    item_types = ("AdoptItem", "ReplyItem", "StatusItem", "UpdateItem")
+    rows = [
+        as_dict(as_dict(schemas[name]["$defs"])[item_type])
+        for name, item_type in zip(names, item_types, strict=True)
+    ]
     assert all("description" in as_dict(key) for row in rows for key in as_dict(row["properties"]).values())
     assert "ids" in schemas["thread"]["required"]
     assert "ai_unread" in schemas["threads"]["properties"]

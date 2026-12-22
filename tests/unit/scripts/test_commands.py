@@ -767,7 +767,7 @@ def test_run_set_thread_status(
     )
     # 検証
     closed, kept, rejected = payload_helpers.rows(payload["items"])
-    common = {"error": None, "changed": True, "taken": [], "published": False}
+    common: dict[str, object] = {"error": None, "changed": True, "taken": [], "published": False}
     assert closed == {"id": "TH-1", "status": "closed", "kept": False, **common}
     assert kept == {"id": "TH-2", "status": "open", "kept": True, **common}
     assert (sorted(rejected), rejected["id"]) == (["error", "id"], "TH-3")
@@ -1399,7 +1399,7 @@ def test_run_commit_when_completion_skipped(
     )
     write_threads(
         root,
-        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)),
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", seen=False, published=False)),
     )
     _write_open_decisions(root, "D-1")
     before = _open_decisions_path(root).read_bytes()
@@ -1505,10 +1505,10 @@ def test_run_adopt_when_multiple(
     calls: list[int] = []
     original = commands.save_change
 
-    def _save(*args: object, **kwargs: object) -> object:
+    def _save(workspace: store.Workspace, change: store.Change) -> object:
         """呼び出しを記録して、元の関数で書き込む。"""
         calls.append(1)
-        return original(*args, **kwargs)
+        return original(workspace, change)
 
     monkeypatch.setattr(commands, "save_change", _save)
     # 実行
@@ -1650,43 +1650,40 @@ def test_run_update_thread(
     assert str(rejected["error"]).startswith("引数の誤り: summary:")
 
 
+def _adopt_many(root: Path, count: int) -> dict[str, object]:
+    """採用を count 件指定して呼ぶ。"""
+    return commands.run_adopt(root, [AdoptItem(id="D-1", key="A")] * count)
+
+
+def _reply_many(root: Path, count: int) -> dict[str, object]:
+    """返信を count 件指定して呼ぶ。"""
+    return commands.run_reply(root, [ReplyItem(id="TH-1", body="a", summary="b")] * count)
+
+
+def _set_status_many(root: Path, count: int) -> dict[str, object]:
+    """状態の書き換えを count 件指定して呼ぶ。"""
+    return commands.run_set_thread_status(root, [StatusItem(id="TH-1", status="closed")] * count)
+
+
+def _update_many(root: Path, count: int) -> dict[str, object]:
+    """要約の書き換えを count 件指定して呼ぶ。"""
+    return commands.run_update_thread(root, [UpdateItem(id="TH-1", summary="a")] * count)
+
+
+def _thread_many(root: Path, count: int) -> dict[str, object]:
+    """取得を count 件指定して呼ぶ。"""
+    return commands.run_thread(root, ["TH-1"] * count, True, lock=_counting_lock([]))
+
+
 @pytest.mark.parametrize("count", [pytest.param(0, id="empty"), pytest.param(101, id="over_limit")])
 @pytest.mark.parametrize(
     ("call", "expected_argument"),
     [
-        pytest.param(
-            lambda root, count: commands.run_adopt(root, [AdoptItem(id="D-1", key="A")] * count),
-            "items",
-            id="adopt",
-        ),
-        pytest.param(
-            lambda root, count: commands.run_reply(
-                root, [ReplyItem(id="TH-1", body="a", summary="b")] * count
-            ),
-            "items",
-            id="reply",
-        ),
-        pytest.param(
-            lambda root, count: commands.run_set_thread_status(
-                root, [StatusItem(id="TH-1", status="closed")] * count
-            ),
-            "items",
-            id="set_thread_status",
-        ),
-        pytest.param(
-            lambda root, count: commands.run_update_thread(
-                root, [UpdateItem(id="TH-1", summary="a")] * count
-            ),
-            "items",
-            id="update_thread",
-        ),
-        pytest.param(
-            lambda root, count: commands.run_thread(
-                root, ["TH-1"] * count, True, lock=_counting_lock([])
-            ),
-            "ids",
-            id="thread",
-        ),
+        pytest.param(_adopt_many, "items", id="adopt"),
+        pytest.param(_reply_many, "items", id="reply"),
+        pytest.param(_set_status_many, "items", id="set_thread_status"),
+        pytest.param(_update_many, "items", id="update_thread"),
+        pytest.param(_thread_many, "ids", id="thread"),
     ],
 )
 def test_items_count_limit(

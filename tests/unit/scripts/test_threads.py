@@ -32,6 +32,7 @@ from fixture_types import (
     WriteThreads,
 )
 from json_values import as_dict, as_dicts, as_list, as_str
+from kinds import Kind
 from workspace_fixtures import RECORD_DIR
 
 # now の代わりに返却する日時
@@ -2309,7 +2310,7 @@ def test_titles_in(
     calls: list[object] = []
     original = threads.read_kind_items
 
-    def _read_kind_items(folder: Path, kind: str) -> object:
+    def _read_kind_items(folder: Path, kind: Kind) -> object:
         """読み込んだ種類を記録して、元の関数を呼ぶ。"""
         calls.append(kind)
         return original(folder, kind)
