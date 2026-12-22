@@ -1801,11 +1801,11 @@ files:
     type: implements
 - path: src/testing/libraries.ts
   name: 描画のライブラリの差し替え
-  description: 画面のテストで、mdmark を Markdown をそのまま入れる差し替えにし、marked と jsdiff は本物を渡す。描画のライブラリの差し替えを変更するときに参照する。
+  description: 画面のテストで、mdmark を Markdown をそのまま入れる差し替えにし、marked と jsdiff は本物を渡す。読み込みの途中の状態も作る。描画のライブラリの差し替えを変更するときに参照する。
   tags:
   - tool:react
   related:
-  - to: MOD-489-170
+  - to: MOD-923-3
     type: implements
 - path: src/testing/msw/fixtures.ts
   name: 画面のテストが使う記録の差し替え

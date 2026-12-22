@@ -1,0 +1,77 @@
+id: MOD-923-3
+title: プレビュー / testing-libraries
+lead: 単体テストで描画のライブラリの読み込みを差し替え、読み込みの状態を操作する。
+visibility: internal
+functions:
+  - name: getLibrary
+    title: 差し替えたライブラリの取得
+    kind: 関数
+    container: frontend/src/testing/libraries.ts
+    usecase: 共通
+    scope: public
+    summary: 差し替えたライブラリを返却する。`mdmark` は Markdown をそのまま HTML として入れる差し替え、`jsdiff`・`marked` は本物
+    args:
+      - name: name
+        type: LibraryName
+        required: true
+        description: ライブラリの名前
+    returns:
+      type: unknown
+      description: ライブラリ。差し替えに無い名前（`mermaid`）は null
+  - name: libraryState
+    title: 差し替えたライブラリの状態
+    kind: 関数
+    container: frontend/src/testing/libraries.ts
+    usecase: 共通
+    scope: public
+    summary: 読み込みの状態を返却する
+    args:
+      - name: name
+        type: LibraryName
+        required: true
+        description: ライブラリの名前
+    returns:
+      type: '"loading" | "ready" | "failed"'
+      description: '`holdLibraries` で途中にした名前は `loading`、差し替えにある名前は `ready`、無い名前は `failed`'
+  - name: useLibrary
+    title: 差し替えたライブラリの状態の購読
+    kind: フック
+    container: frontend/src/testing/libraries.ts
+    usecase: 共通
+    scope: public
+    summary: 読み込みの状態とライブラリを返却し、`releaseLibraries` の通知で部品を再描画する
+    args:
+      - name: name
+        type: LibraryName
+        required: true
+        description: ライブラリの名前
+    returns:
+      type: LibraryState
+      description: '`libraryState` の状態と `getLibrary` のライブラリ'
+  - name: holdLibraries
+    title: 読み込みの途中にする
+    kind: 関数
+    container: frontend/src/testing/libraries.ts
+    usecase: 共通
+    scope: public
+    summary: 指定したライブラリを読み込みの途中（`loading`）にする。部品を描く前に呼ぶ
+    args:
+      - name: names
+        type: LibraryName[]
+        required: true
+        description: 途中にするライブラリの名前
+    returns:
+      type: void
+      description: なし
+  - name: releaseLibraries
+    title: 読み込みを終える
+    kind: 関数
+    container: frontend/src/testing/libraries.ts
+    usecase: 共通
+    scope: public
+    summary: 途中にした全てのライブラリの読み込みを終え、`useLibrary` を使用する部品に通知する
+    returns:
+      type: void
+      description: なし
+notes:
+  使用方法: テストのファイルで `vi.mock` を使用し、`@/shared/adapters/libraries` の同じ名前の関数を、このファイルの関数に差し替える。`holdLibraries` を呼んだテストは、終了時に `releaseLibraries` を呼んで状態を戻す
