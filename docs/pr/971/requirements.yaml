@@ -1,0 +1,22 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 記録を書き換えると、開いている画面が再描画される流れを、通知を開始する順序の変更が壊しうる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: MindStella のセッションの状態の変化を、開いている画面へ通知する流れを、通知を開始する順序の変更が壊しうる。シナリオの記述は変わらない
+    depends_on: []
+scope_out:
+  - item: 書き換えの通知の再接続の後に、画面がセッションの状態を再取得しない不具合
+    reason: 要望に含まれない。切断の間の変化を画面が補う処理の不足で、サーバーの起点の読み込みの順序とは原因が異なる
+    plan: '#973'
+  - item: 結合テストを独立した pytest で同時に実行すると、別のプロセスのテスト用サーバーへ接続する不具合
+    reason: 要望に含まれない。テストの土台のポートの選び方の不具合で、書き換えの通知とは関係しない
+    plan: '#975'
+  - item: server_stop が、応答を返却し終える前に接続を閉じることがある不具合
+    reason: 要望に含まれない。MCP の server_stop の応答で発生する既存の不具合で、変更した処理は応答の経路に含まれない
+    plan: '#976'
+docs: []
