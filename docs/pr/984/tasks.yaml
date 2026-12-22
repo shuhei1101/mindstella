@@ -70,19 +70,23 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T20:26:19.467513+00:00'
   - process: 部品設計
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-22T20:27:17.413088+00:00'
+    updated_at: '2026-12-22T20:29:31.296248+00:00'
     note: CMP-489-20（録音のバーのボタンを折り返す幅）
   - process: 画面設計
-    status: todo
-    note: SCR-489-32・SCR-797-1
+    status: done
+    note: SCR-489-32・SCR-489-30・SCR-797-1
+    updated_by: planner
+    updated_at: '2026-12-22T20:29:31.296248+00:00'
   - process: モジュール構成設計
     status: todo
     note: MOD-489-24・MOD-797-2
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 公開ドキュメント『プレビューを見る』『動作環境』と NFR-489-1
+    updated_by: planner
+    updated_at: '2026-12-22T20:29:31.296248+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: CSS の幅の区切りのみの変更で、jsdom の単体テストでは確認できないため対象外（境目は結合テストで確認する）
