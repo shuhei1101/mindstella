@@ -105,6 +105,7 @@ files:
   - topic:セットアップ手順
   - topic:プレビュー
   - topic:ポート
+  - topic:フック
 - path: セットアップ手順-Discordに通知する.md
   name: Discord に通知する手順
   description: MindStella のセッションに依頼した作業が完了したことと、MindStella のセッションが停止したことを、Discord のチャンネルで受け取りたいときに実行する。作業の完了と停止と移し替えの失敗の通知の設定と、届かないときの確認方法を調べるときに参照する。

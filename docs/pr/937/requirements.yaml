@@ -34,19 +34,27 @@ docs:
   - page: docs/guide/セットアップ手順-プレビューを外から見る.md
     new: false
     change: 外部公開の登録が消えた場合の再作成と、登録を確認する設定の指定方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
   - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
     new: false
     change: 登録できる環境変数に、外部公開の登録を確認する設定を追加する（設定を追加する場合）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 登録のサブコマンドの引数と、配信のやり直しを依頼する手段を、確定した設計に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
   - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
     new: false
     change: 普段の起動で渡せる環境変数に、外部公開の登録を確認する設定を追加する（設定を追加する場合）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
 scope_out:
   - item: aituber の「制作を開く」で、セッションと画面の状態を確認してから URL を返却する変更
     reason: aituber のリポジトリで shuhei1101/aituber#661 が扱う。この作業は MindStella の側の手段のみを扱う
