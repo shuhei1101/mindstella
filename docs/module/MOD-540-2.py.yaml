@@ -82,9 +82,9 @@ classes:
         access: 内部 (_)
         description: 前回の書き換えのマーカー（『配信』の `workspace_signature` と同じ作り方で、見るファイルだけ）
       - name: _duplicates
-        type: tuple[str, ...]
+        type: tuple[str, ...] | None
         access: 内部 (_)
-        description: 前回知らせた重なった ID
+        description: 前回通知した重なった ID。まだ求めていなければ `None`
       - name: _external_since
         type: float | None
         access: 内部 (_)
@@ -261,9 +261,16 @@ classes:
         kind: メソッド
         summary: 最後に求めた重なった ID を返す（『配信』の `stream_events` が読む）
         returns:
-          type: tuple[str, ...]
-          description: 重なった ID（ID の順）
+          type: tuple[str, ...] | None
+          description: 重なった ID（ID の順）。まだ求めていなければ `None`（検知を始めた際の記録が `WriteFailedError` で終わり、次の `poll` を待つ間）
         process: 1. `_duplicates` を返す
+        unit_tests:
+          - name: test_duplicate_ids_when_not_detected
+            case: 正常
+            summary: 重なった ID を求めるまで None を返却し、重なりが無いと分かった後は空を返却する
+            condition: D-1 の回答が違う `snapshot/decisions.yaml` を持つワークスペースで、`record_diff` が 1 回目のみ `WriteFailedError` を送出する。`start` の後に `poll` を呼ぶ
+            mock: '`threading.Thread`・`record_diff`'
+            expected: '`start` の後は `None`、`poll` の後は `()`'
       - name: stop
         title: 検知を止める
         kind: メソッド
