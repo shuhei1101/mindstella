@@ -83,3 +83,6 @@ scope_out:
   - item: コメントの一覧から HTML の本文のコメントを開いても、箇所までスクロールしない不具合
     reason: 要望に含まれない。変更前からの不具合で、原因は applyHighlight のスクロール領域の取得方法にある（MOD-489-113 の highlightFrameQuote の記載に反する）
     plan: '#959'
+  - item: SVG の画像を持つ資料を「HTML でエクスポート」すると、画像の代わりに Markdown の記法が表示される不具合
+    reason: 要望に含まれない。変更前からの不具合で、原因は mdmark のリンクの検証が data:image/svg+xml を拒否することにある
+    plan: '#962'
