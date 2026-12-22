@@ -84,6 +84,28 @@ catalogs:
             default: mdmark のバージョンごとの jsDelivr の `@highlightjs/cdn-assets` の `es/`
             description: 色分けのライブラリ（highlight.js）の本体 `core.min.js` と言語定義 `languages/{言語}.min.js` を `import()` で読み込むフォルダの URL（末尾が `/`。`document.baseURI` で解決する）。プレビューは、サーバーの配信では `preview/libraries.json` の highlight.js の行の URL、配る書き出しでは import map が割り当てる `./highlightjs/` を指定する
             notes: 言語名は mdmark の `SYNTAX_LANGUAGES`（`src/code-block/code-block.syntax.ts`）で決まる。読み込めない言語のコードブロックは色分けせずに描き、`console.error` に URL を出す
+          - name: config.media
+            type: "{width?: string, 'max-height'?: string}"
+            required: false
+            default: '`max-height` は `80%`、`width` は `100%`'
+            description: 再生バーを持つ動画と本文の画像の大きさ。`max-height` は高さの上限（画面の高さに対する %）、`width` は動画の幅（本文の幅に対する %）で、どちらも `1%`〜`100%` の整数の %。プレビューと資料のエクスポートは `max-height` のみを指定する
+            notes: |-
+              - 書式に合わない値は無視し、既定にする
+              - `max-height` の優先順位は、読者がリサイズハンドルで変えた動画の大きさ、動画と画像ごとの `{max-height=…}`、文書の先頭の `page` マーカーの `media.max-height`、`config.media` の順
+              - 幅は縦横の比に従って縮む
+              - 音声・表のセルの中・ギャラリーの画像・再生のボタンと、印刷には適用しない
+              - `v0.16.0` 以降のタグが持つ（mdmark の `docs/guide/設定.mark.md`）
+          - name: documentKey
+            type: string
+            required: false
+            description: 描く文書を見分けるキー。空でない文字列を指定すると、読者が変えた部品の状態を `sessionStorage` に保存し、同じページ（`location.pathname`）の同じキーで描く時に復元する。省くか空の文字列の場合は、`mount` をまたいで保存しない
+            notes: |-
+              - 保存する状態は、セクションと `details` の開閉・組の名前を持たないタブの選択・コードの行の開閉・ファイルツリーの開閉・表の並べ替えと絞り込み・行の詳細と表のツリーの開閉・map の図の状態・図の表示する枠の高さ・動画の幅。表の列の幅は保存しない（shuhei1101/mdmark#974）
+              - 保存先のキーは、`mdmark-document-state:` に `location.pathname` と `documentKey` の配列の JSON を続けた文字列。書き込んだ順は `mdmark-document-state-order` に持つ
+              - 上限は `sessionStorage` ごと（同じオリジンの同じブラウザのタブ）に 9 件。超えると、最後の書き込みが最も前のキーから削除する。復元のみでは順序は変わらない
+              - タブ名の並び・表の列・開閉のマーカーが変わった部品は、復元せずに文書の記載どおりに描く
+              - `sessionStorage` を使用できない場合は `console.warn` に出し、保存せずに描く
+              - `v0.16.0` 以降のタグが持つ（mdmark の `docs/guide/API.mark.md`・`src/shared/document-state.logic.ts`）
         returns:
           - name: update
             type: '(options: {markdown: string}) => void'
@@ -159,8 +181,8 @@ used_in:
 upstream: shuhei1101/mdmark
 verification:
   state: 済
-  date: '2026-12-12'
-  detail: 'PR #855 で、develop `2ba33daa`（`version()` は `v0.15.0+develop.af115b2`）の `dist/index.js` を Chromium（Playwright）で `import` し、`mount({ el, markdown })` で描けて `update({ markdown })` で再描画されること、`setPartModuleLoader({ name, loader })` が投げず、2 つの引数の `setPartModuleLoader("map", loader)` は `TypeError` を投げることを確認した。同じコードを v0.15.0 のタグで動かすと、`mount` が 1 つのオブジェクトを受けず `TypeError`（`Cannot destructure property ''diffSource''`）になる。以前の確認: PR #827 で、develop `307b7049` の `dist/index.js` を Chromium（Playwright）で `import` し、`mount` の `includes` に取り込み先を指定して、文書の全体・入れ子（部品の中の `../../files/prompt.txt` を同じ表の `../files/prompt.txt` で解く）・テキストの行の範囲（拡張子を言語にしたコードブロック）が描かれ、表に無い取り込み先は「記載の警告」と「…の取り込み先 ../files/missing.txt が見つかりません。パスを修正してください。」が出て本文のほかの部分は描かれることを確認した。PR #550 の PoC（PoC PR #551）で、jsDelivr の `@develop`（develop 95238122。`dist/` は 2026-11-14 の 73ca2603）を `integrity` なしで読み、`mount`・`collectMatches`・`version` が残ること、map の図、`config.map` の有無で種類の札とアイコンが変わること、`upgrade` の v0.11.0・v0.13.0 の変換を確かめた。配る書き出しの部品（`map.js`）の読み込みは shuhei1101/mdmark#624 を待つ。以前の確認: PR #348 の PoC（PoC PR #349）で、v0.8.0 のタグの commit `580fae8a` と `src` が同じ `a8c3d80` を読み、Chromium で埋め込んだ HTML の範囲・チャートの拡大と移動・操作できる部品と今の値のコピー・`collectMatches` の一致と正規化・`mount` の `index` の用語のツールチップを確かめた。JavaScript を `text/plain` で持たせ Blob の URL から `import()` した 1 枚の HTML が、通信を止めた `file://` で動くこと（`syntax` を止めたとき）も確かめた'
+  date: '2026-12-22'
+  detail: 'PR #949 で、develop の配布物 `0.16.0-develop.gadb8f4c` を Chromium（Playwright。画面の高さ 1000px）で `import` し、縦長の画像の高さが、`config.media` を省くと 800px、`max-height` が `40%` で 400px、書式に合わない `0%`・`400px` で 800px になること、`page` マーカーの `20%`（200px）が `config.media` より、画像ごとの `10%`（100px）が `page` マーカーより優先されることを確認した。`documentKey` は、開いた `details` が同じキーの `mount` と再読み込みの後に復元され、別のキー・キーなし・別のパスでは閉じたまま描かれること、10 件目の書き込みで最初のキーが削除されて 9 件が残ることを確認した。動画の高さと `details` 以外の状態の復元は未確認で、実装の工程の結合テストで確認する。以前の確認: PR #855 で、develop `2ba33daa`（`version()` は `v0.15.0+develop.af115b2`）の `dist/index.js` を Chromium（Playwright）で `import` し、`mount({ el, markdown })` で描けて `update({ markdown })` で再描画されること、`setPartModuleLoader({ name, loader })` が投げず、2 つの引数の `setPartModuleLoader("map", loader)` は `TypeError` を投げることを確認した。同じコードを v0.15.0 のタグで動かすと、`mount` が 1 つのオブジェクトを受けず `TypeError`（`Cannot destructure property ''diffSource''`）になる。以前の確認: PR #827 で、develop `307b7049` の `dist/index.js` を Chromium（Playwright）で `import` し、`mount` の `includes` に取り込み先を指定して、文書の全体・入れ子（部品の中の `../../files/prompt.txt` を同じ表の `../files/prompt.txt` で解く）・テキストの行の範囲（拡張子を言語にしたコードブロック）が描かれ、表に無い取り込み先は「記載の警告」と「…の取り込み先 ../files/missing.txt が見つかりません。パスを修正してください。」が出て本文のほかの部分は描かれることを確認した。PR #550 の PoC（PoC PR #551）で、jsDelivr の `@develop`（develop 95238122。`dist/` は 2026-11-14 の 73ca2603）を `integrity` なしで読み、`mount`・`collectMatches`・`version` が残ること、map の図、`config.map` の有無で種類の札とアイコンが変わること、`upgrade` の v0.11.0・v0.13.0 の変換を確かめた。配る書き出しの部品（`map.js`）の読み込みは shuhei1101/mdmark#624 を待つ。以前の確認: PR #348 の PoC（PoC PR #349）で、v0.8.0 のタグの commit `580fae8a` と `src` が同じ `a8c3d80` を読み、Chromium で埋め込んだ HTML の範囲・チャートの拡大と移動・操作できる部品と今の値のコピー・`collectMatches` の一致と正規化・`mount` の `index` の用語のツールチップを確かめた。JavaScript を `text/plain` で持たせ Blob の URL から `import()` した 1 枚の HTML が、通信を止めた `file://` で動くこと（`syntax` を止めたとき）も確かめた'
 license: MIT（develop のリポジトリの直下に LICENSE がある。v0.8.0 のリポジトリには LICENSE と `package.json` の `license` が無く、[shuhei1101/mdmark#140](https://github.com/shuhei1101/mdmark/issues/140) で追加する。追加されるまでは、MIT の本文を `plugins/mindstella/skills/mindmap/preview/licenses/mdmark-LICENSE.txt` に置き、バージョンを上げたら見直す）。同梱する依存（markdown-it・sanitize-html ほか）のライセンスは `dist/THIRD_PARTY_LICENSES.txt` に並ぶ。配る書き出しに入れるときは、名前・バージョン・著作権の表示・ライセンスの本文と、`THIRD_PARTY_LICENSES.txt` の本文を残す
 official_url: https://github.com/shuhei1101/mdmark
 selection:
