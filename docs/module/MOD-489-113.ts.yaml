@@ -126,3 +126,16 @@ notes:
     | `watchDocument`・`SRCDOC_URL`（内部の関数・定数） | srcdoc・contentDocument・requestAnimationFrame・poll | なし（`load` の後に文書を取得する処理のみ） | 別に新規作成する |
     | `FRAME_READY_EVENT` | ready・rendered・Event・CustomEvent | `RENDERED_ATTR`（`data-rendered`。同じファイル） | 別に新規作成する。属性は状態、イベントは時点を伝え、属性の変化を待つと `MutationObserver` が要る |
     | `FRAME_SELECTION_EVENT` | selection・select・CustomEvent・mdmark-comment-quote | `mdmark-comment-quote`（mdmark が送信するイベント。ボタンを押した後の箇所のみを持つ）、`FRAME_READY_EVENT`（処理を終えた時点を伝える） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q2 が YES、q3 が NO、q4 が NO）。起点の位置を決める矩形と、選択を空にしたことを伝える候補が無い |
+data_models:
+  - name: HtmlFrameSelection
+    title: ブロックの中で選んだ範囲
+    container: frontend/src/shared/core/html-frame.ts
+    usecase: 項目へコメントする
+    summary: '`on.select` と `FRAME_SELECTION_EVENT` の `detail` が持つ、選んだ箇所と位置'
+    properties:
+      - name: loc
+        type: Location
+        description: 選んだ箇所（選んだ文字とその前後の文字）
+      - name: rects
+        type: '{ first: DOMRect; last: DOMRect }'
+        description: 選択の最初と最後の矩形。`iframe` の位置を追加した、親の画面の座標
