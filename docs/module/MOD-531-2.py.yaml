@@ -17,6 +17,13 @@ classes:
       - name: detail
         type: str
         description: 理由
+  - name: ProjectIndexUnreachableError
+    title: project-index へつながらない
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 常駐サーバーの起動
+    summary: 要求がつながらないか、打ち切る秒数までに応答が無い。`status` は `None`。グローバルの設定のファイルを参照できない失敗（同じく `status` が `None`）と分けて、起動時の照合が再試行するかを決める
+    kind: クラス
+    inherits: ProjectIndexError
   - name: DocMissingError
     title: 外部の文書が無い
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
@@ -57,19 +64,19 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`GET /settings/sources` の応答（`settingsPath`・`sources[]`・`version`）を返す。打ち切る秒数を `timeout` で渡せる（省くと `REQUEST_TIMEOUT_SEC`）'
+    summary: '`GET /settings/sources` の応答（`settingsPath`・`sources[]`・`version`）を返す'
     args:
       - name: port
         type: int
         required: true
         passing: positional
         description: project-index のポート
-      - name: timeout
-        type: float
+      - name: log_failures
+        type: bool
         required: false
-        default: REQUEST_TIMEOUT_SEC
+        default: 'True'
         passing: keyword
-        description: 1 回の HTTP を打ち切る秒数。常駐サーバーの起動時の照合が待ち受けの前に短い値を渡す
+        description: 偽なら、失敗とバージョンの不一致を記録しない。再試行する呼び出し元が、試行ごとの記録を出さないために渡す
     returns:
       type: dict
       description: 応答の JSON
@@ -83,12 +90,6 @@ functions:
         condition: テストが空きポートで立てた HTTP のサーバーが JSON を返す
         mock: なし
         expected: 同じ辞書
-      - name: test_get_settings_when_timeout_given
-        case: 正常
-        summary: 渡した秒数で打ち切る
-        condition: テストが空きポートで立てた、応答を 1 秒遅らせる HTTP のサーバーに `timeout=0.2` で呼ぶ
-        mock: なし
-        expected: '`ProjectIndexError` が約 0.2 秒で送出される'
   - name: add_source
     title: 配信元の行を追加する
     kind: 関数
@@ -161,6 +162,12 @@ functions:
         required: true
         passing: positional
         description: 変えるキー（`outside_read` など）
+      - name: log_failures
+        type: bool
+        required: false
+        default: 'True'
+        passing: keyword
+        description: 偽なら、失敗とバージョンの不一致を記録しない。再試行する呼び出し元が、試行ごとの記録を出さないために渡す
     returns:
       type: None
       description: なし
@@ -180,6 +187,18 @@ functions:
         condition: PATCH が 2 回とも 409
         mock: テストの HTTP のサーバー
         expected: '`ProjectIndexError`（`status` が 409）'
+      - name: test_patch_source_when_log_failures_disabled
+        case: 異常
+        summary: 記録しない指定では、失敗しても記録せずに送出する
+        condition: '`log_failures=False`。`parametrize`: PATCH が 2 回とも 409 / PATCH が 503'
+        mock: テストの HTTP のサーバー・`caplog`
+        expected: ステータス 409 / ステータス 503 の `ProjectIndexError`。`mindstella.project_index.request_failed` と `mindstella.project_index.version_conflict` の記録が無い
+      - name: test_patch_source_when_unreachable
+        case: 異常
+        summary: つながらなければ ProjectIndexUnreachableError で、記録しない指定では記録しない
+        condition: '`log_failures=False` で、誰も待ち受けない空きポートを指定する'
+        mock: '`caplog`'
+        expected: '`ProjectIndexUnreachableError` で、記録が無い'
   - name: find_doc_path
     title: 文書の ID からパスを引く
     kind: 関数
@@ -323,6 +342,12 @@ functions:
         required: true
         passing: positional
         description: project-index のポート
+      - name: log_failures
+        type: bool
+        required: false
+        default: 'True'
+        passing: keyword
+        description: 偽なら、失敗とバージョンの不一致を記録しない。再試行する呼び出し元が、試行ごとの記録を出さないために渡す
     returns:
       type: None
       description: なし
@@ -355,6 +380,18 @@ functions:
         condition: '`settingsPath` が無いファイルを指す'
         mock: テストの HTTP のサーバー
         expected: '`ProjectIndexError`。PUT を受けていない'
+      - name: test_reload_sources_when_log_failures_disabled
+        case: 異常
+        summary: 記録しない指定では、失敗しても記録せずに送出する
+        condition: '`log_failures=False`。`parametrize`: PUT が 2 回とも 409 / PUT が 503'
+        mock: テストの HTTP のサーバー・`caplog`
+        expected: ステータス 409 / ステータス 503 の `ProjectIndexError`。`mindstella.project_index.request_failed` と `mindstella.project_index.version_conflict` の記録が無い
+      - name: test_reload_sources_when_unreachable
+        case: 異常
+        summary: つながらなければ ProjectIndexUnreachableError で、記録しない指定では記録しない
+        condition: '`log_failures=False` で、誰も待ち受けない空きポートを指定する'
+        mock: '`caplog`'
+        expected: '`ProjectIndexUnreachableError` で、記録が無い'
   - name: settings_file
     title: グローバルの設定のファイルの場所
     kind: 関数
@@ -892,7 +929,16 @@ notes:
 
     | イベント名 | 水準 | いつ | 属性 |
     | --- | --- | --- | --- |
-    | `mindstella.project_index.version_conflict` | WARN | `add_source`・`patch_source` が内容のバージョンの不一致の 409 を受けて `version` を再取得した | 配信元の ID |
-    | `mindstella.project_index.request_failed` | WARN | `ProjectIndexError` を送出する（呼び出し元が 502 にするときは呼び出し元が ERROR を書くので、ここでは段階を残すだけ） | メソッド・パス・ステータス・理由 |
+    | `mindstella.project_index.version_conflict` | WARN | `add_source`・`patch_source` が内容のバージョンの不一致の 409 を受けて `version` を再取得した。`log_failures=False` の呼び出しでは書かない | 配信元の ID |
+    | `mindstella.project_index.request_failed` | WARN | `ProjectIndexError` を送出する（呼び出し元が 502 にするときは呼び出し元が ERROR を書くので、ここでは段階を残すだけ）。`log_failures=False` の呼び出しでは書かない | メソッド・パス・ステータス・理由 |
+  再利用と新規作成の判定（書き込みの再試行）: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ProjectIndexUnreachableError` | unreachable・status・None | `ProjectIndexError`（`status` が `None`）・`BalancerUnavailableError`（『利用枠の見回り』） | 別に新規作成する。`ProjectIndexError` の下位にして、既存の捕まえ方を変えない |
+    | `log_failures` | log・quiet・request_failed | 無し | 既存を広げる。`get_settings`・`patch_source`・`reload_sources` と、内部の `_request`・`_failed` に渡す |
+
+    <!-- /table -->
 visibility: internal
 lead: project-index の端末の設定の配信元の行の追加・変更と、文書の ID からパスの引き当て。

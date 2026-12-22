@@ -1,0 +1,46 @@
+# lint（違反 0）
+# commit: 941ece6f
+# 実行日時: 2026-12-22 14:16:10 JST
+$ ruff check plugins tests tools
+All checks passed!
+$ basedpyright
+0 errors, 0 warnings, 0 notes
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 63 files, 306 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+rc=0
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+rc=0

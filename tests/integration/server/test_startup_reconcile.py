@@ -8,14 +8,16 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Iterator
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 import yaml
 from claude_pane_fixtures import started_at
-from external_access_helpers import recording_hook
+from external_access_helpers import read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
 from server_watchdog import spawn as spawn_watchdog
 from session_fixtures import SessionWorld, wait_until
@@ -40,6 +42,7 @@ from workspace_fixtures import (
 
 from .fixture_types import MakeWorkspace, StartServer
 from .http_helpers import http_request
+from .registration_helpers import prepare_workspaces, screen_path
 from .test_work_done_notify import FakeWebhook
 
 # Webhook の設定のファイルの場所を受ける環境変数
@@ -67,6 +70,21 @@ ISOLATED_SKIPPED_COUNT = 3
 
 # 別のフォルダのプラグインの配信の設定
 OTHER_AGENT_FLOWS_CONFIG = "/other/plugin/agent-flows/project-index.yaml"
+
+# project-index への書き込みを再試行し始めた・再試行して通った・要求が失敗したときのログのイベント名
+PROJECT_INDEX_WAITING_EVENT = "mindstella.startup.project_index_waiting"
+PROJECT_INDEX_RESPONDED_EVENT = "mindstella.startup.project_index_responded"
+PROJECT_INDEX_REQUEST_FAILED_EVENT = "mindstella.project_index.request_failed"
+
+# 配り始め・エージェントフローの配信元の確認を飛ばしたときのログのイベント名
+SERVE_REGISTERED_SKIPPED_EVENT = "mindstella.startup.serve_registered_skipped"
+AGENT_FLOWS_SKIPPED_EVENT = "mindstella.startup.agent_flows_skipped"
+
+# 最初の失敗の後に、書き込みを 2 回以上再試行する（1 秒後と、その 2 秒後）まで待つ秒数
+PROJECT_INDEX_RETRY_WAIT_SEC = 4.0
+
+# 移し替え待ちが解けていれば、ツールが応答する秒数
+RELEASED_RESPONSE_SEC = 30.0
 
 # 配信の開始・終了のフックと、隔てた起動で監視する起動元のプロセスの ID を受ける環境変数
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
@@ -114,18 +132,6 @@ def webhook() -> Iterator[FakeWebhook]:
     fake.close()
 
 
-def _prepare_workspaces(world: SessionWorld, *names: str) -> list[str]:
-    """常駐サーバーを 1 度起動してワークスペースを作り、常駐サーバーを止めて ID を返却する。"""
-    server = world.start()
-    # ID の一覧が無いので、待ち受けの前の作り直しと待ち受けの後の確認の GET が 2 件届いてから作る
-    # （後から届く要求を次の起動の分と混ぜない）
-    wait_until(lambda: len(_requests(world, "GET")) >= 2)
-    ids = [str(world.create_workspace(name)["id"]) for name in names]
-    server.stop()
-    world.pi.requests.clear()
-    return ids
-
-
 def _webhook_env(world: SessionWorld, webhook: FakeWebhook) -> dict[str, str]:
     """Webhook の URL を記載した設定のファイルを配置し、常駐サーバーへ指定する環境変数を返却する。"""
     path = world.root / "webhook.ini"
@@ -153,7 +159,7 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     """ID の一覧がある状態で、同じ tmux のサーバーにほかのセッションがあっても、ペインが無い running の MindStella のセッションを crashed にし、通知を 1 件送信する（正常系）。"""
     # 準備
     world = session_world
-    alive_id, dead_id = _prepare_workspaces(world, "a", "b")
+    alive_id, dead_id = prepare_workspaces(world, "a", "b")
     ids_before = _ids_file(world).read_text(encoding="utf-8")
     # A は同じ tmux のサーバーで動き続けている（ペインとその子プロセスがある）
     started = world.tmux("new-session", "-d", "-s", alive_id, "sleep", "600")
@@ -167,13 +173,12 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     assert _status(world, dead_id) == "crashed", server.stderr_text()
     assert _status(world, alive_id) == "running"
     wait_until(lambda: webhook.requests)
-    wait_until(lambda: len(_requests(world, "GET")) >= 3)
+    wait_until(lambda: _preview_status(world, alive_id) == 200)
     time.sleep(SETTLE_SEC)
     assert len(webhook.requests) == 1
     assert "異常終了" in str(as_dict(webhook.requests[0]["body"])["content"])
-    # 停止の通知が B の行を引く 1 件と、待ち受けの後の確認の 1 件と、配り始めの 1 件（作り直しの GET は無い）
-    assert len(_requests(world, "GET")) == 3
-    assert _requests(world, "PATCH") == []
+    # 停止の通知が B の行を引く 1 件だけ（配信元の行の確認と配り始めは project-index を呼ばない）
+    assert world.pi.requests == [("GET", "/settings/sources", None)]
     assert _ids_file(world).read_text(encoding="utf-8") == ids_before
 
 
@@ -181,7 +186,7 @@ def test_normal_when_ids_missing(session_world: SessionWorld) -> None:
     """ワークスペースの行の ID で workspaces.yaml を作り、作った ID の一覧で照合する（正常系）。"""
     # 準備
     world = session_world
-    first_id, dead_id, closed_id = _prepare_workspaces(world, "a", "b", "c")
+    first_id, dead_id, closed_id = prepare_workspaces(world, "a", "b", "c")
     world.pi.rows[closed_id]["outsideRead"] = False
     world.pi.rows["knowledge"] = {
         "id": "knowledge",
@@ -203,17 +208,16 @@ def test_normal_when_ids_missing(session_world: SessionWorld) -> None:
     status, body = world.api("GET", "/workspaces")
     assert status == 200
     assert [entry["id"] for entry in as_dicts(body["workspaces"])] == [first_id, dead_id]
-    # 待ち受けの前の作り直しと、待ち受けの後の確認と、配り始めの 3 件
-    wait_until(lambda: len(_requests(world, "GET")) >= 3)
+    wait_until(lambda: _preview_status(world, first_id) == 200)
     time.sleep(SETTLE_SEC)
-    assert len(_requests(world, "GET")) == 3
+    assert world.pi.requests == []
 
 
 def test_normal_when_plugin_updated(session_world: SessionWorld) -> None:
     """mindstella-agent-flows の行の config を今のプラグインのパスへ書き換える（正常系）。"""
     # 準備
     world = session_world
-    _prepare_workspaces(world, "a")
+    prepare_workspaces(world, "a")
     world.pi.rows[AGENT_FLOWS_SOURCE]["config"] = [OLD_AGENT_FLOWS_CONFIG]
     world.pi.save()
     original_patch = world.pi.patch
@@ -245,32 +249,109 @@ def test_normal_when_agent_flows_missing(session_world: SessionWorld) -> None:
     """mindstella-agent-flows の行が無ければ追加しない（正常系）。"""
     # 準備
     world = session_world
-    _prepare_workspaces(world, "a")
+    (workspace_id,) = prepare_workspaces(world, "a")
     del world.pi.rows[AGENT_FLOWS_SOURCE]
     world.pi.save()
     # 実行
     world.start()
     # 検証
-    wait_until(lambda: _requests(world, "GET"))
+    wait_until(lambda: _preview_status(world, workspace_id) == 200)
     time.sleep(SETTLE_SEC)
     assert _requests(world, "POST") == []
     assert _requests(world, "PATCH") == []
 
 
 def test_error_when_project_index_down(session_world: SessionWorld) -> None:
-    """ID の一覧の作り直しとエージェントフローの配信元の確認を飛ばし、照合だけをして待ち受ける（異常系）。"""
+    """project-index がつながらなくても、ID の一覧を再作成して配り始め、書き込みは再試行を続ける（異常系）。"""
     # 準備
     world = session_world
+    first_id, second_id = prepare_workspaces(world, "a", "b")
+    world.pi.rows[AGENT_FLOWS_SOURCE]["config"] = [OTHER_AGENT_FLOWS_CONFIG]
+    world.pi.save()
+    _ids_file(world).unlink()
     with unreachable_port() as project_index_port:
         # 実行
-        server = world.start({"PROJECT_INDEX_PORT": project_index_port})
-        # 検証
-        assert world.api("GET", "/_admin/status")[0] == 200
-        assert not _ids_file(world).exists()
-        wait_until(lambda: "mindstella.startup.agent_flows_skipped" in server.stderr_text())
-        log = server.stderr_text()
-        assert log.count("mindstella.startup.rebuild_skipped") == 1
-        assert log.count("mindstella.startup.agent_flows_skipped") == 1
+        server = world.start({PROJECT_INDEX_PORT_ENV: project_index_port})
+        wait_until(lambda: _preview_status(world, first_id) == 200)
+        wait_until(lambda: _preview_status(world, second_id) == 200)
+        wait_until(lambda: PROJECT_INDEX_WAITING_EVENT in server.stderr_text())
+        time.sleep(PROJECT_INDEX_RETRY_WAIT_SEC)
+        server.process.send_signal(signal.SIGTERM)
+        server.wait_exit(timeout=STOP_WAIT_SEC)
+    # 検証
+    assert _ids_file(world).read_text(encoding="utf-8") == f"ids:\n- {first_id}\n- {second_id}\n"
+    log = server.stderr_text()
+    assert len(_event_lines(log, PROJECT_INDEX_WAITING_EVENT)) == 1, log
+    assert _event_lines(log, PROJECT_INDEX_REQUEST_FAILED_EVENT) == []
+    assert not is_listening(server.port)
+
+
+def _close_project_index(world: SessionWorld) -> ThreadingHTTPServer:
+    """project-index の Mock の待ち受けを閉じ、同じポートを押さえた、まだ待ち受けていない Mock を返却する。"""
+    handler = world.pi.server.RequestHandlerClass
+    world.pi.close()
+    # bind だけして listen しない間は、接続が即座に拒否される
+    pending = ThreadingHTTPServer((LISTEN_HOST, world.pi.port), handler, bind_and_activate=False)
+    pending.server_bind()
+    return pending
+
+
+def _open_project_index(world: SessionWorld, pending: ThreadingHTTPServer) -> None:
+    """_close_project_index が返却した Mock で待ち受けを始める。"""
+    pending.server_activate()
+    threading.Thread(target=pending.serve_forever, daemon=True).start()
+    world.pi.server = pending
+
+
+def test_normal_when_project_index_responds_later(session_world: SessionWorld, tmp_path: Path) -> None:
+    """配り始めは project-index を待たず、project-index が応答した後にエージェントフローの配信元の行を書き換える（正常系）。"""
+    # 準備
+    world = session_world
+    record = tmp_path / "start-hook.txt"
+    (workspace_id,) = prepare_workspaces(world, "a")
+    world.pi.rows[AGENT_FLOWS_SOURCE]["config"] = [OLD_AGENT_FLOWS_CONFIG]
+    world.pi.save()
+    pending = _close_project_index(world)
+    # 実行
+    server = world.start({START_HOOK_ENV: recording_hook(record)})
+    wait_until(lambda: _preview_status(world, workspace_id) == 200)
+    wait_until(lambda: PROJECT_INDEX_WAITING_EVENT in server.stderr_text())
+    _open_project_index(world, pending)
+    wait_until(lambda: PROJECT_INDEX_RESPONDED_EVENT in server.stderr_text())
+    time.sleep(SETTLE_SEC)
+    # 検証
+    assert [request[1] for request in _requests(world, "PATCH")] == [f"/settings/sources/{AGENT_FLOWS_SOURCE}"]
+    assert world.pi.rows[AGENT_FLOWS_SOURCE]["config"] == [CURRENT_AGENT_FLOWS_CONFIG]
+    assert read_settled_hook_lines(record) == [f"{server.port} a {screen_path(workspace_id)}"]
+    log = server.stderr_text()
+    assert len(_event_lines(log, PROJECT_INDEX_WAITING_EVENT)) == 1, log
+    assert len(_event_lines(log, PROJECT_INDEX_RESPONDED_EVENT)) == 1, log
+
+
+def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
+    """グローバルの設定のファイルを参照できなければ、配り始めとエージェントフローの配信元の確認を飛ばして待ち受ける（異常系）。"""
+    # 準備
+    world = session_world
+    (workspace_id,) = prepare_workspaces(world, "a")
+    ids_before = _ids_file(world).read_text(encoding="utf-8")
+    broken = world.root / "broken-settings.yaml"
+    broken.write_text("sources: [a, b\n", encoding="utf-8")
+    # 実行
+    server = world.start({"PROJECT_INDEX_CONFIG": str(broken)})
+    wait_until(lambda: SERVE_REGISTERED_SKIPPED_EVENT in server.stderr_text())
+    wait_until(lambda: AGENT_FLOWS_SKIPPED_EVENT in server.stderr_text())
+    started = time.monotonic()
+    result = server.call("workspace", workspace_id=workspace_id)
+    elapsed = time.monotonic() - started
+    # 検証
+    assert world.api("GET", "/_admin/status")[0] == 200
+    assert _ids_file(world).read_text(encoding="utf-8") == ids_before
+    log = server.stderr_text()
+    assert len(_event_lines(log, SERVE_REGISTERED_SKIPPED_EVENT)) == 1, log
+    assert len(_event_lines(log, AGENT_FLOWS_SKIPPED_EVENT)) == 1, log
+    assert result.is_error is False, result.text
+    # 移し替え待ちが解けていなければ、上限（300 秒）まで応答しない
+    assert elapsed < RELEASED_RESPONSE_SEC
 
 
 def test_error_when_ids_unreadable(session_world: SessionWorld) -> None:
@@ -330,7 +411,7 @@ def test_normal_when_isolated(session_world: SessionWorld) -> None:
     """ID の一覧が無くても再作成せず、project-index を呼ばずに待ち受ける（正常系）。"""
     # 準備
     world = session_world
-    _prepare_workspaces(world, "a")
+    prepare_workspaces(world, "a")
     world.pi.rows[AGENT_FLOWS_SOURCE]["config"] = [OTHER_AGENT_FLOWS_CONFIG]
     world.pi.save()
     _ids_file(world).unlink()
@@ -352,7 +433,7 @@ def test_normal_when_isolated_with_ids(session_world: SessionWorld) -> None:
     """ID の一覧のワークスペースを配り始めず、README を書き換えない（正常系）。"""
     # 準備
     world = session_world
-    _prepare_workspaces(world, "a", "b")
+    prepare_workspaces(world, "a", "b")
     ids_before = _ids_file(world).read_text(encoding="utf-8")
     readmes = [world.folder(name) / "README.md" for name in ("a", "b")]
     before = [(path.read_bytes(), path.stat().st_mtime_ns) for path in readmes]
@@ -524,8 +605,8 @@ MIGRATION_FAILED_EVENT = "mindstella.startup.migration_failed"
 # 起動時に残りの手順を当てるワークスペースの、当て終えた手順の数（v0.14.0 の手順の数より少ない）
 APPLIED_STEPS = 3
 
-# 待ち受けの後の配信元の行の問い合わせを遅らせる秒数（待ち受けからツールを呼ぶまでの間を見込んで、確かめる秒数より長くする）
-SOURCES_DELAY_SEC = 3.0
+# 移し替えの手順の 1 つを遅らせる秒数（待ち受けからツールを呼ぶまでの間を見込んで、確かめる秒数より長くする）
+STEP_DELAY_SEC = 3.0
 
 # ツールを呼んでから応答を受けるまでに少なくともかかる秒数
 MIN_WAIT_SEC = 2.0
@@ -566,25 +647,11 @@ def _preview_status(world: SessionWorld, workspace_id: str) -> int:
     return http_request(f"http://{LISTEN_HOST}:{world.port}/w/{workspace_id}/", PAGE_PATH).status
 
 
-def _delay_sources(world: SessionWorld, delay_sec: float) -> None:
-    """project-index の Mock の GET /settings/sources の応答を delay_sec 秒遅らせる。"""
-    original_get = world.pi.get
-
-    def delayed_get(path: str) -> tuple[int, object]:
-        """配信元の行の問い合わせだけを遅らせてから、Mock の処理に任せる。"""
-        # 配信元の行の問い合わせ: 遅らせる
-        if path.startswith("/settings/sources"):
-            time.sleep(delay_sec)
-        return original_get(path)
-
-    world.pi.get = delayed_get  # type: ignore[method-assign]
-
-
 def test_normal_when_steps_added(session_world: SessionWorld) -> None:
     """当て終えた手順の数がそのバージョンの手順の数より少ないワークスペースに残りの手順を適用してから配り始める（正常系）。"""
     # 準備
     world = session_world
-    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first_id, second_id = prepare_workspaces(world, "a", "b")
     first = _workspace_folder(world, first_id)
     second = _workspace_folder(world, second_id)
     expected_lines = _version_lines(second)
@@ -607,7 +674,7 @@ def test_error_when_migration_fails(session_world: SessionWorld, webhook: FakeWe
     """移し替えに失敗したワークスペースを配り始めずに通知し、ほかのワークスペースは配り始める（異常系）。"""
     # 準備
     world = session_world
-    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first_id, second_id = prepare_workspaces(world, "a", "b")
     first = _workspace_folder(world, first_id)
     _set_applied_steps(first, APPLIED_STEPS)
     (first / ".mindstella" / "docs.yaml").write_text("items: [壊れた\n", encoding="utf-8")
@@ -635,16 +702,64 @@ def test_error_when_migration_fails(session_world: SessionWorld, webhook: FakeWe
     assert result.text.startswith("エラー: 記録の移し替えに失敗しています: "), result.text
 
 
+# 最初に適用する移し替えの手順だけを、決めた秒数待ってから適用する sitecustomize の中身（{delay_sec} は秒数）
+SLOW_STEP_TEMPLATE = """\
+import importlib.abc
+import importlib.machinery
+import sys
+import time
+
+_DELAY_SEC = {delay_sec!r}
+
+
+class _SlowStepFinder(importlib.abc.MetaPathFinder):
+    def find_spec(self, name, path, target=None):
+        if name != "migrator":
+            return None
+        spec = importlib.machinery.PathFinder.find_spec(name, path)
+        if spec is None or spec.loader is None:
+            return spec
+        execute = spec.loader.exec_module
+
+        def _exec_module(module):
+            execute(module)
+            original = module.apply_step
+            delays = [_DELAY_SEC]
+
+            def apply_step(*args, **kwargs):
+                if delays:
+                    time.sleep(delays.pop())
+                return original(*args, **kwargs)
+
+            module.apply_step = apply_step
+
+        spec.loader.exec_module = _exec_module
+        return spec
+
+
+sys.meta_path.insert(0, _SlowStepFinder())
+"""
+
+
+def _slow_step_env(world: SessionWorld, delay_sec: float) -> dict[str, str]:
+    """最初に適用する移し替えの手順を delay_sec 秒遅らせる sitecustomize を通す環境変数を返却する。"""
+    hook_dir = world.root / "slow-step"
+    hook_dir.mkdir()
+    (hook_dir / "sitecustomize.py").write_text(
+        SLOW_STEP_TEMPLATE.format(delay_sec=delay_sec), encoding="utf-8"
+    )
+    return {"PYTHONPATH": os.pathsep.join(path for path in (str(hook_dir), os.environ.get("PYTHONPATH", "")) if path)}
+
+
 def test_normal_when_tool_waits_for_migration(session_world: SessionWorld) -> None:
     """待ち受けを始めた直後に移し替え待ちのワークスペースを指すツールは、移し替えた後の記録で処理する（正常系）。"""
     # 準備
     world = session_world
-    (first_id,) = _prepare_workspaces(world, "a")
+    (first_id,) = prepare_workspaces(world, "a")
     first = _workspace_folder(world, first_id)
     expected_lines = _version_lines(first)
     _set_applied_steps(first, APPLIED_STEPS)
-    _delay_sources(world, SOURCES_DELAY_SEC)
-    server = world.start()
+    server = world.start(_slow_step_env(world, STEP_DELAY_SEC))
     started = time.monotonic()
     # 実行
     result = server.call("workspace", workspace_id=first_id)
@@ -734,7 +849,7 @@ def test_normal_when_one_migration_slow(session_world: SessionWorld) -> None:
     """移し替えが遅いワークスペースを待たずに、ほかのワークスペースを配り始める（正常系）。"""
     # 準備
     world = session_world
-    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first_id, second_id = prepare_workspaces(world, "a", "b")
     first = _workspace_folder(world, first_id)
     second = _workspace_folder(world, second_id)
     expected_lines = _version_lines(first)
@@ -753,13 +868,14 @@ def test_normal_when_one_migration_slow(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_stale_source_config_retargeted(session_world: SessionWorld) -> None:
-    """改名前の dev-docs.yaml を指す行のみを今の配信の設定へ付け替え、どちらも配り始める（正常系）。"""
+    """改名前の dev-docs.yaml を指す行のみを今の配信の設定へ書き換え、どちらも配り始める（正常系）。"""
     # 準備
     world = session_world
-    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first_id, second_id = prepare_workspaces(world, "a", "b")
     first = _workspace_folder(world, first_id)
     second = _workspace_folder(world, second_id)
     world.pi.rows[first_id]["config"] = [str(first / ".mindstella" / "dev-docs.yaml")]
+    world.pi.save()
     # 直下の README は配り始めるたびにその URL で書き直されるため、比べない
     before = {folder: _snapshot(folder, skip=("README.md",)) for folder in (first, second)}
     # 実行
@@ -767,6 +883,8 @@ def test_normal_when_stale_source_config_retargeted(session_world: SessionWorld)
     # 検証
     wait_until(lambda: _preview_status(world, first_id) == 200)
     wait_until(lambda: _preview_status(world, second_id) == 200)
+    # 行の書き換えは配り始めた後に行う
+    wait_until(lambda: _requests(world, "PATCH"))
     patches = _requests(world, "PATCH")
     assert [request[1] for request in patches] == [f"/settings/sources/{first_id}"]
     body = as_dict(patches[0][2])
@@ -795,7 +913,7 @@ def test_normal_when_same_repository_migrations_parallel(session_world: SessionW
     """同じ git リポジトリの 2 つのワークスペースを並行で移し替えても、どちらも git のコミットのコピーを取る（正常系）。"""
     # 準備
     world = session_world
-    first_id, second_id = _prepare_workspaces(world, "a", "b")
+    first_id, second_id = prepare_workspaces(world, "a", "b")
     first = _workspace_folder(world, first_id)
     second = _workspace_folder(world, second_id)
     repo = first.parent

@@ -214,6 +214,7 @@
 | [サーバー / 作業の完了の通知 / notify.py](./MOD-568-1.py.yaml) | サーバー / 作業の完了の通知 / notify.py |
 | [サーバー / ホームの設定 / home_settings.py](./MOD-616-1.py.yaml) | サーバー / ホームの設定 / home_settings.py |
 | [サーバー / 利用枠の見回り / usage_watch.py](./MOD-616-2.py.yaml) | サーバー / 利用枠の見回り / usage_watch.py |
+| [サーバー / 配信 / preview_hooks.py](./MOD-937-1.py.yaml) | サーバー / 配信 / preview_hooks.py |
 | [サーバー / 配信 / files_serve.py](./MOD-587-1.py.yaml) | サーバー / 配信 / files_serve.py |
 | [サーバー / エントリーポイント / startup.py](./MOD-605-1.py.yaml) | サーバー / 入口 / startup.py |
 | [サーバー / ビルド / mdmark_ref.py](./MOD-591-1.py.yaml) | サーバー / ビルド / mdmark_ref.py |

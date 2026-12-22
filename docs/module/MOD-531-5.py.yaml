@@ -9,7 +9,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/api.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: 'IF-531-1〜6・IF-597-1（`GET /workspaces/{id}` を `workspaces.workspace_status` で）・IF-597-2（`GET /workspaces` を `workspaces.list_workspaces` で。`include_closed` はクエリで `true`・`false` 以外は 400、`stage: request`）・IF-582-1（`POST /workspaces/{id}/sessions/{session}/restart` を `sessions.restart_session` の契機 `api` で呼ぶ。`force` はクエリ。本文は `_json_body`（`required` 偽）で読み、`account` が空でない文字列か `null`・`resume` が真偽か `null` でなければ 422、`stage: request`。`account`・`resume` をそのまま `sessions.restart_session` へ指定する）・IF-601-1（`POST /workspaces/{id}/reopen` を `workspaces.reopen_workspace` で）・IF-601-2（`DELETE /workspaces/{id}` を `workspaces.delete_workspace` で）・IF-604-1（`PATCH /workspaces/{id}` を `workspaces.update_workspace` で。本文は `_json_body` で必須の JSON のオブジェクトとして読む）・IF-489-32・IF-565-2 の経路を starlette の `Route` で返す。どの経路も `check_host` を通してから、ワークスペースの管理・セッションの管理を呼ぶ。経路に `{id}` を持つ経路は、`check_host` の後に `ctx.migration_gate.wait(id)` をスレッドプールで呼び、移し替えが済むまで待つ（`ApiError` の 503・409 は problem+json にする。インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）'
+    summary: 'IF-531-1〜6・IF-597-1（`GET /workspaces/{id}` を `workspaces.workspace_status` で）・IF-597-2（`GET /workspaces` を `workspaces.list_workspaces` で。`include_closed` はクエリで `true`・`false` 以外は 400、`stage: request`）・IF-582-1（`POST /workspaces/{id}/sessions/{session}/restart` を `sessions.restart_session` の契機 `api` で呼ぶ。`force` はクエリ。本文は `_json_body`（`required` 偽）で読み、`account` が空でない文字列か `null`・`resume` が真偽か `null` でなければ 422、`stage: request`。`account`・`resume` をそのまま `sessions.restart_session` へ指定する）・IF-601-1（`POST /workspaces/{id}/reopen` を `workspaces.reopen_workspace` で）・IF-601-2（`DELETE /workspaces/{id}` を `workspaces.delete_workspace` で）・IF-604-1（`PATCH /workspaces/{id}` を `workspaces.update_workspace` で。本文は `_json_body` で必須の JSON のオブジェクトとして読む）・IF-937-1（`POST /workspaces/{id}/preview` を `startup.restore_preview` で。スレッドプールで呼び、200 で返り値を返す）・IF-489-32・IF-565-2 の経路を starlette の `Route` で返す。どの経路も `check_host` を通してから、ワークスペースの管理・セッションの管理を呼ぶ。経路に `{id}` を持つ経路は、`check_host` の後に `ctx.migration_gate.wait(id)` をスレッドプールで呼び、移し替えが済むまで待つ（`ApiError` の 503・409 は problem+json にする。インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）'
     args:
       - name: ctx
         type: ResidentContext
@@ -25,7 +25,7 @@ functions:
         summary: 経路とメソッドが揃う
         condition: '`build_routes` の結果'
         mock: なし
-        expected: '`POST /workspaces`・`GET /workspaces`・`GET /workspaces/{id}`・`POST /workspaces/{id}/sessions`・`GET /workspaces/{id}/sessions`・`DELETE /workspaces/{id}/sessions/{session}`・`POST /workspaces/{id}/sessions/{session}/restart`・`POST /workspaces/{id}/close`・`POST /workspaces/{id}/reopen`・`DELETE /workspaces/{id}`・`PATCH /workspaces/{id}`・`POST /_admin/sessions/{session}/events`・`POST /_admin/sessions/{session}/resume`・`POST /_admin/sessions/{session}/read_point` がある'
+        expected: '`POST /workspaces`・`GET /workspaces`・`GET /workspaces/{id}`・`POST /workspaces/{id}/sessions`・`GET /workspaces/{id}/sessions`・`DELETE /workspaces/{id}/sessions/{session}`・`POST /workspaces/{id}/sessions/{session}/restart`・`POST /workspaces/{id}/close`・`POST /workspaces/{id}/reopen`・`POST /workspaces/{id}/preview`・`DELETE /workspaces/{id}`・`PATCH /workspaces/{id}`・`POST /_admin/sessions/{session}/events`・`POST /_admin/sessions/{session}/resume`・`POST /_admin/sessions/{session}/read_point` がある'
       - name: test_build_routes_when_migration_failed
         case: 正常
         summary: 移し替えに失敗したワークスペースの経路は 409
@@ -38,6 +38,18 @@ functions:
         condition: '`ctx.migration_gate` で A を `arm` し、`GET /workspaces` を送信する'
         mock: '`workspaces.list_workspaces`（monkeypatch）'
         expected: 200 をすぐ返却する
+      - name: test_build_routes_when_preview_restored
+        case: 正常
+        summary: 画面を開ける状態に戻す結果を、指定された ID で呼んで返却する
+        condition: '`POST /workspaces/A/preview` を送信する。`restore_preview` が `{id, url, started, registration}` を返す'
+        mock: '`startup.restore_preview`（monkeypatch。受け取った ID を記録する）'
+        expected: 200 で同じ本文。ID が `A`
+      - name: test_build_routes_when_preview_restore_fails
+        case: 異常
+        summary: 画面を開ける状態に戻せなければ、段階を持つ problem+json にする
+        condition: '`POST /workspaces/A/preview` を送信する。`restore_preview` が `ApiError(502, "hook", ...)` を送出する'
+        mock: '`startup.restore_preview`（monkeypatch）'
+        expected: 502 の problem+json で、`stage` が `hook`
   - name: check_host
     title: Host と Origin を確かめる
     kind: 関数

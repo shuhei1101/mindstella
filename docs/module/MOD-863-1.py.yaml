@@ -216,7 +216,7 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/server_context.py
     usecase: 共通
     role: インターフェース
-    summary: 常駐サーバーの文脈が持つ配信の台帳の契約。配り始める・URL を参照するに、ワークスペースの配信を止めるを加える
+    summary: 常駐サーバーの文脈が持つ配信の台帳の契約。配り始める・URL を参照するに、ワークスペースの配信を止める・ID で URL を参照する・外の入口の登録を確認するを加える
     inherits: PreviewStarter, PreviewUrlSource
     methods:
       - name: stop_workspace
@@ -232,6 +232,45 @@ classes:
         returns:
           type: None
           description: なし
+      - name: url_of_id
+        title: ID で URL を参照する
+        kind: メソッド
+        summary: ワークスペースの ID で、配っていれば画面の URL を、配っていなければ `None` を返却する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: str | None
+          description: 画面の URL
+      - name: ensure_registered
+        title: 登録の確認と呼び直し
+        kind: メソッド
+        summary: 外の入口の登録を確認し、無ければ起動時のフックを呼び直す（`ApiError` を送出することがある）
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: Literal["present", "registered", "unchecked"]
+          description: 登録の状態
+      - name: wait_start_hook
+        title: 配り始めたときのフックの結果を待つ
+        kind: メソッド
+        summary: 配り始めたときの起動時のフックの終わりを待つ（`ApiError` を送出することがある）
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: Literal["present", "registered", "unchecked"]
+          description: 登録の状態
     implementations:
       - target: '[配信の台帳](id:MOD-489-169#classes[PreviewRegistry])'
   - name: HomeView

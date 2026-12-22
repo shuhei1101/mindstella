@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from home_settings import HomeSettings
 from migration_gate import MigrationGate
@@ -26,6 +27,18 @@ class UnusedPreviews:
     def stop_workspace(self, workspace_id: str) -> None:
         """呼ばれない。"""
         raise AssertionError(f"配信を止めないテストです: {workspace_id}")
+
+    def url_of_id(self, workspace_id: str) -> str | None:
+        """呼ばれない。"""
+        raise AssertionError(f"配信の URL を参照しないテストです: {workspace_id}")
+
+    def ensure_registered(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
+        """呼ばれない。"""
+        raise AssertionError(f"外の入口の登録を確認しないテストです: {workspace_id}")
+
+    def wait_start_hook(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
+        """呼ばれない。"""
+        raise AssertionError(f"起動時のフックを待たないテストです: {workspace_id}")
 
 
 class UnusedTmux:

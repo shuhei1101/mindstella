@@ -583,6 +583,12 @@ request:
     default: なし（常駐サーバーへ渡さない）
     description: '環境変数。ワークスペースを配るのをやめるときのフック（『設定: サーバー』）。常駐サーバーを起動するときに、呼び出し元の環境のまま渡す'
     status: implemented
+  - name: MINDSTELLA_PREVIEW_CHECK_HOOK
+    type: str
+    required: false
+    default: なし（登録を確認しない）
+    location: argument
+    description: '環境変数。外の入口の登録を確認するフック（『設定: サーバー』）。常駐サーバーを起動するときに、呼び出し元の環境のまま渡す'
   - name: MINDSTELLA_TRANSCRIBER
     type: str
     required: false
@@ -655,7 +661,7 @@ constraints:
     constraint: tmux の `-t` には頭に `=` を付けた名前（`-t ={ワークスペースの ID}`）を渡し、完全に一致するセッションだけを指す
     notes: '`=` が無いと tmux は名前の前方一致でも当て、別のワークスペースのセッションを指す（tmux 3.4 で確かめた）'
   - item: 常駐サーバーへ指定する環境変数
-    constraint: '`MINDSTELLA_PORT`・`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_TRANSCRIBER`・`MINDSTELLA_TRANSCRIBER_URL`・`PROJECT_INDEX_PORT` を、常駐サーバーを起動するときに呼び出し元の環境のまま渡す（systemd --user ではユニットの `Environment=` に書く）。常駐サーバーが既に待ち受けているときは、新しい値は効かない（`mindstella server restart` で効く）'
+    constraint: '`MINDSTELLA_PORT`・`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`・`MINDSTELLA_TRANSCRIBER`・`MINDSTELLA_TRANSCRIBER_URL`・`PROJECT_INDEX_PORT` を、常駐サーバーを起動するときに呼び出し元の環境のまま渡す（systemd --user ではユニットの `Environment=` に書く）。常駐サーバーが既に待ち受けているときは、新しい値は効かない（`mindstella server restart` で効く）'
     notes: テストは常駐サーバーを起動する全てのフローで、空きポートを `MINDSTELLA_PORT` で渡す（利用者の端末の 8784 に触れない）
   - item: MindStella の API の呼び方
     constraint: 仮想環境の Python の標準ライブラリ（`urllib.request`）で `http://127.0.0.1:{MINDSTELLA_PORT}` へ JSON を送信する。`Host` は `127.0.0.1:{ポート}`。準備を待つ上限（『MindStella のセッションの作成』）より長く待つため、打ち切りは準備を待つ上限に 10 秒を追加する

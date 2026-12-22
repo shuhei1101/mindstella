@@ -452,6 +452,8 @@ items:
     summary: "サーバー / ホームの設定 / home_settings.py"
   - page: MOD-616-2.py.yaml
     summary: "サーバー / 利用枠の見回り / usage_watch.py"
+  - page: MOD-937-1.py.yaml
+    summary: サーバー / 配信 / preview_hooks.py
   - page: MOD-587-1.py.yaml
     summary: サーバー / 配信 / files_serve.py
   - page: MOD-605-1.py.yaml

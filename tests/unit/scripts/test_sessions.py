@@ -12,6 +12,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from context_fixtures import UnusedPreviews
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -116,7 +117,7 @@ class FakeProc:
         return PID_STARTED_AT if self.tmux.pane_alive else None
 
 
-class FakePreviews:
+class FakePreviews(UnusedPreviews):
     """配り始めたことにする配信の台帳。URL は url の値を返却する。"""
 
     def __init__(self) -> None:

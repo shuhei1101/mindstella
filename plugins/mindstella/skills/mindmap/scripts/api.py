@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 from http import HTTPStatus
 
 import sessions
+import startup
 import workspaces
 from errors import ApiError
 from server_context import ResidentContext
@@ -122,6 +123,11 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         result = await run_in_threadpool(workspaces.reopen_workspace, request.path_params["id"], ctx)
         return JSONResponse(result)
 
+    async def restore_preview(request: Request) -> Response:
+        """画面を開ける状態に戻す（フックの終わりを待つので、スレッドで呼ぶ）。"""
+        result = await run_in_threadpool(startup.restore_preview, ctx, request.path_params["id"])
+        return JSONResponse(result)
+
     async def delete_workspace(request: Request) -> Response:
         """ワークスペースを削除する。"""
         result = await run_in_threadpool(workspaces.delete_workspace, request.path_params["id"], ctx)
@@ -204,6 +210,7 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         ),
         Route("/workspaces/{id}/close", guarded(close_workspace), methods=["POST"]),
         Route("/workspaces/{id}/reopen", guarded(reopen_workspace), methods=["POST"]),
+        Route("/workspaces/{id}/preview", guarded(restore_preview), methods=["POST"]),
         Route("/workspaces/{id}", guarded(delete_workspace), methods=["DELETE"]),
         Route("/workspaces/{id}", guarded(update_workspace), methods=["PATCH"]),
         Route("/_admin/sessions/{session}/events", guarded(record_event), methods=["POST"]),
