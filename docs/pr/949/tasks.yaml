@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T09:04:11.670100+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-489-102・MOD-489-117・MOD-489-113・MOD-489-103・MOD-489-58・MOD-489-140・MOD-489-21・MOD-489-32・MOD-489-77・MOD-489-107・MOD-489-51・MOD-489-166・MOD-848-1
+    updated_by: planner
+    updated_at: '2026-12-22T09:35:10.894088+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
