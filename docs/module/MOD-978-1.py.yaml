@@ -1,0 +1,189 @@
+id: MOD-978-1
+title: サーバー / エントリーポイント / stop_after_response.py
+lead: '`server_stop` の応答を送信し終えてから、常駐サーバーの終了を始めるための ASGI のミドルウェアと、HTTP の要求ごとの停止の記録を持つ。'
+visibility: internal
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    stop_after_response.py   応答を送信し終えてから終了を始めるミドルウェアと、要求ごとの停止の記録
+  ```
+constants:
+  - name: STOP_TICKET_KEY
+    title: 停止の記録のキー
+    container: plugins/mindstella/skills/mindmap/scripts/stop_after_response.py
+    usecase: 常駐サーバーの起動と停止
+    summary: ASGI の `scope` に、その要求の `StopTicket` を入れるキー
+    value: '"mindstella.stop_ticket"'
+classes:
+  - name: StopTicket
+    title: 要求ごとの停止の記録
+    kind: クラス
+    container: plugins/mindstella/skills/mindmap/scripts/stop_after_response.py
+    usecase: 常駐サーバーの起動と停止
+    summary: HTTP の要求 1 つの、停止の要求の有無と処理の終わりを持ち、両方がそろった時点で終了を 1 回のみ始める
+    description: ツールは作業スレッドで、要求の処理はイベントループで進むため、2 つの記録と判定をロックの中で行う。どちらが先でも、後に記録した側が終了を始める。
+    methods:
+      - name: __init__
+        title: 作成
+        kind: メソッド
+        summary: 終了を始める関数を持つ。停止の要求も処理の終わりも無い状態で始める
+        args:
+          - name: begin_stop
+            type: Callable[[], None]
+            required: true
+            passing: positional
+            description: HTTP のサーバーに終わり始めるよう頼む関数
+        returns:
+          type: None
+          description: なし
+      - name: request
+        title: 停止の要求の記録
+        kind: メソッド
+        thread_safe: true
+        summary: 停止の要求を記録し、要求の処理が既に終わっていれば、直ちに終了を始める
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. ロックの中で、既に記録していれば戻り、無ければ停止の要求を記録して、処理が終わっているかを取得する
+          2. 処理が終わっている場合、`begin_stop()` を呼ぶ
+        unit_tests:
+          - name: test_request
+            case: 正常
+            summary: 処理の途中の要求では、終了を始めない
+            condition: '`request` のみを呼ぶ'
+            mock: '`begin_stop`（呼ばれた回数を数える関数）'
+            expected: '`begin_stop` が呼ばれない'
+          - name: test_request_when_finished
+            case: 正常
+            summary: 呼び出し側が先に切断して処理が終わっていれば、記録した時点で始める
+            condition: '`finish` の後に `request` を 2 回呼ぶ'
+            mock: '`begin_stop`（呼ばれた回数を数える関数）'
+            expected: 1 回目の `request` で `begin_stop` が 1 回呼ばれ、2 回目では増えない
+      - name: finish
+        title: 処理の終わりの記録
+        kind: メソッド
+        thread_safe: true
+        summary: 要求の処理の終わりを記録し、停止の要求があれば終了を始める
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. ロックの中で、処理の終わりを記録し、停止の要求があるかを取得する
+          2. 停止の要求がある場合、`begin_stop()` を呼ぶ
+        unit_tests:
+          - name: test_finish
+            case: 正常
+            summary: 停止の要求がある場合のみ始める
+            condition: '`parametrize`: `request` の後に `finish` / `finish` のみ'
+            mock: '`begin_stop`（呼ばれた回数を数える関数）'
+            expected: 1 回 / 0 回
+  - name: StopAfterResponse
+    title: 応答の後に終了を始めるミドルウェア
+    kind: クラス
+    role: ミドルウェア
+    container: plugins/mindstella/skills/mindmap/scripts/stop_after_response.py
+    usecase: 常駐サーバーの起動と停止
+    summary: HTTP の要求ごとに `StopTicket` を作って `scope` に入れ、アプリの処理が終わったら記録する ASGI のミドルウェア。『server.py』の `main` が `Starlette.add_middleware` で加える
+    methods:
+      - name: __init__
+        title: 作成
+        kind: メソッド
+        summary: 包むアプリと、終了を始める関数を持つ
+        args:
+          - name: app
+            type: ASGIApp
+            required: true
+            passing: positional
+            description: 包むアプリ
+          - name: begin_stop
+            type: Callable[[], None]
+            required: true
+            passing: keyword
+            description: HTTP のサーバーに終わり始めるよう頼む関数
+        returns:
+          type: None
+          description: なし
+      - name: __call__
+        title: 要求の処理
+        kind: メソッド
+        is_async: true
+        summary: アプリの処理が、応答の送信・切断・例外のどれで終わっても、処理の終わりを記録する
+        args:
+          - name: scope
+            type: Scope
+            required: true
+            passing: positional
+            description: ASGI の接続の情報
+          - name: receive
+            type: Receive
+            required: true
+            passing: positional
+            description: 受信する関数
+          - name: send
+            type: Send
+            required: true
+            passing: positional
+            description: 送信する関数
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. `scope["type"]` が `http` でない場合（起動と終了の通知）、そのままアプリを呼んで戻る
+          2. `StopTicket(begin_stop)` を作り、`scope[STOP_TICKET_KEY]` に入れる
+          3. アプリを呼び、`finally` で `finish()` を呼ぶ（例外はそのまま伝える）
+        unit_tests:
+          - name: test_call
+            case: 正常
+            summary: 応答の最後を送信し終えてから始める
+            condition: 応答の本文を 2 回に分けて送信し、1 回目の前に `request_stop(scope)` を呼ぶアプリを包む。`send` は、呼ばれた時点の `begin_stop` の回数を記録する
+            mock: '`begin_stop`・`receive`・`send`'
+            expected: どの `send` の時点でも `begin_stop` は 0 回で、`__call__` が戻った後は 1 回
+          - name: test_call_when_not_requested
+            case: 正常
+            summary: 停止の要求が無い要求では始めない
+            condition: '`request_stop` を呼ばないアプリを包み、2 つの要求を続けて処理する'
+            mock: '`begin_stop`・`receive`・`send`'
+            expected: '`begin_stop` が呼ばれず、2 つの `scope` の `StopTicket` が別のもの'
+          - name: test_call_when_app_raises
+            case: 異常
+            summary: 例外で終わっても始め、例外を伝える
+            condition: '`request_stop(scope)` を呼んだ後に `RuntimeError` を送出するアプリを包む'
+            mock: '`begin_stop`・`receive`・`send`'
+            expected: '`RuntimeError` が伝わり、`begin_stop` が 1 回呼ばれている'
+          - name: test_call_when_lifespan
+            case: 正常
+            summary: HTTP でない接続には記録を入れない
+            condition: '`scope` の `type` が `lifespan`'
+            mock: '`begin_stop`・`receive`・`send`'
+            expected: アプリが 1 回呼ばれ、`scope` に `STOP_TICKET_KEY` が無い
+functions:
+  - name: request_stop
+    title: 応答の後の停止の依頼
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/stop_after_response.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    thread_safe: true
+    summary: 要求の `scope` にある `StopTicket` へ停止の要求を記録する（単体テストは `StopAfterResponse` が持つ）
+    args:
+      - name: scope
+        type: Scope
+        required: true
+        passing: positional
+        description: '`server_stop` を受けた HTTP の要求の `scope`'
+    returns:
+      type: None
+      description: なし
+    process: 1. `scope[STOP_TICKET_KEY].request()` を呼ぶ（ミドルウェアを通っていない要求では `KeyError` のまま伝える）
+refs:
+  - IF-489-36#constraints[止める時]
+  - LIB-978-1#
+notes:
+  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 11 に配置し、ほかのスクリプトを import しない（標準ライブラリと、型の `starlette.types` のみを使用する）。`pyproject.toml` の `[tool.importlinter]` の `root_packages` と layers の層 11 に加える
+  確認した動作: mcp 2.3.0 と uvicorn の最小のサーバーで、ツールの `ctx.request_context.request.scope` が、ミドルウェアの入れた値を持つことを確認した（2026-12-23）。結果の送信が 0.7 秒遅れる場合は結果が届き、記録の後の切断と記録の前の切断のどちらでも、終了コード 0 で終わった
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `StopAfterResponse`・`StopTicket`・`request_stop` | middleware・ミドルウェア・ticket・stop・should_exit・応答の後 | 『[server.py](id:MOD-489-177)』の `main` の中の `request_stop`（`should_exit` を真にする関数） | 別に新規作成する。応答の送信の終わりを待つ処理が無い。`main` の関数は、終了を始める関数としてこのミドルウェアへ指定する |
+    | `STOP_TICKET_KEY` | key・scope・ticket | なし | 別に新規作成する |

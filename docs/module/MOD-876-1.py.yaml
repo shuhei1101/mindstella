@@ -149,7 +149,7 @@ functions:
     process: |-
       1. `state_dir` を作り、空きポートを取る（`_free_port`）
       2. `[python, script]` を環境変数 `build_temp_environ(environ, state_dir, ポート, os.getpid())` で起動する（標準入力は `DEVNULL`、標準出力と標準エラーは `state_dir / LOG_FILE_NAME` へ追記）
-      3. `ensure_server.START_POLL_SEC` ごとに状態の GET を送信し（`fetch_status`）、mindstella の状態が返却されたら `TempServer` を返却する
+      3. 起動したプロセスが待ち受けるまで待ち（`_wait_until_listening`）、`TempServer` を返却する
          - プロセスが先に終わった場合、`TempServerExitedError` を送出する
          - `ensure_server.START_TIMEOUT_SEC`（呼ぶたびにモジュールの属性を参照する）を超えた場合、プロセスを止めて（`stop_temp_server`）`TempServerStartTimeoutError` を送出する
     exceptions:
@@ -161,13 +161,14 @@ functions:
       - MOD-876-1#functions[build_temp_environ]
       - MOD-876-1#functions[stop_temp_server]
       - MOD-489-192#functions[fetch_status]
+      - MOD-876-1#functions[_wait_until_listening]
     refs:
       - IF-605-1#constraints[隔てた起動]
     unit_tests:
       - name: test_start_temp_server
         case: 正常
         summary: 状態の GET に応答するまで待ち、隔てた環境変数で起動する
-        condition: '`script` に、`MINDSTELLA_PORT` で待ち受けて状態のパスに mindstella の状態を返却し、受けた環境変数を `tmp_path` のファイルへ書き込むテストのスクリプトを指定する。`environ` に `MINDSTELLA_PREVIEW_START_HOOK`'
+        condition: '`script` に、`MINDSTELLA_PORT` で待ち受けて状態のパスに mindstella の状態（`pid` は自分のプロセスの ID）を返却し、受けた環境変数を `tmp_path` のファイルへ書き込むテストのスクリプトを指定する。`environ` に `MINDSTELLA_PREVIEW_START_HOOK`'
         mock: なし（子プロセスと一時フォルダ）
         expected: 返却された `port` で状態の GET が応答し、書き込まれた環境変数が `MINDSTELLA_ISOLATED=1`・`MINDSTELLA_PARENT_PID={テストの PID}` を持ち、`MINDSTELLA_PREVIEW_START_HOOK` を持たない。後片付けで `stop_temp_server` を呼ぶ
       - name: test_start_temp_server_when_exited
@@ -184,6 +185,13 @@ functions:
         mock: '`ensure_server.START_TIMEOUT_SEC`（monkeypatch。`temp_server` は名前を取り込まず、`ensure_server` の属性を参照する）'
         expected: '`TempServerStartTimeoutError` で、起動した子プロセスが終わっている'
         exception: '`START_TIMEOUT_SEC` までに状態の GET へ応答しない'
+      - name: test_start_temp_server_when_other_server_responds
+        case: 異常
+        summary: 同じポートで別の常駐サーバーが応答しても、待ち受けたとみなさない
+        condition: テストが先に待ち受けたポートで、`pid` が起動したプロセスと異なる mindstella の状態を返却する。`_free_port` はそのポートを返却し、`script` に、そのポートを bind できずに終了コード 1 で終わるテストのスクリプトを指定する
+        mock: '`_free_port`（monkeypatch）'
+        expected: '`TempServerExitedError`（`returncode` が 1）で、先に待ち受けていた側がそのまま応答する'
+        exception: 起動したプロセスが待ち受ける前に終わった
   - name: stop_temp_server
     title: 一時の常駐サーバーの停止
     kind: 関数
@@ -269,6 +277,43 @@ functions:
     returns:
       type: int
       description: 空きポート
+  - name: _wait_until_listening
+    title: 起動したプロセスの待ち受けを待つ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/temp_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`ensure_server.START_POLL_SEC` ごとに状態の GET を送信し、起動したプロセスが応答するまで待つ（単体テストは `start_temp_server` が持つ）'
+    args:
+      - name: process
+        type: subprocess.Popen[bytes]
+        required: true
+        passing: positional
+        description: 起動したプロセス
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: 待ち受けるポート
+      - name: log_file
+        type: Path
+        required: true
+        passing: positional
+        description: 記録のファイル
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. 状態の GET を送信し（`fetch_status`）、mindstella の状態の `pid` が `process.pid` と同じなら戻る。`pid` が異なる場合は、同じポートで別の常駐サーバーが応答しているため、待ちを続ける
+      2. プロセスが終わっていれば `TempServerExitedError`、`ensure_server.START_TIMEOUT_SEC` を超えていれば `TempServerStartTimeoutError` を送出する
+      3. `ensure_server.START_POLL_SEC` 待って 1 へ戻る
+    exceptions:
+      - name: TempServerExitedError
+        condition: 起動したプロセスが待ち受ける前に終わった
+      - name: TempServerStartTimeoutError
+        condition: '`START_TIMEOUT_SEC` までに、起動したプロセスが応答しない'
+    callees:
+      - MOD-489-192#functions[fetch_status]
 refs:
   - IF-605-1#
 notes:

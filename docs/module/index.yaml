@@ -416,6 +416,8 @@ items:
     summary: "サーバー / 入口 / server.py"
   - page: MOD-863-1.py.yaml
     summary: "サーバー / エントリーポイント / server_context.py"
+  - page: MOD-978-1.py.yaml
+    summary: 応答を送信し終えてから、常駐サーバーの終了を始めるミドルウェア
   - page: MOD-489-166.py.yaml
     summary: "`update_settings` の引数を確かめ、設定のキーを置き換えて `config.yaml` を書く。削除したキー（ゴール・フェーズ・プレイブック・対象・カテゴリー）を渡すと、何も書かずに引数の誤りにする。読み書きと検証だけに依存する。"
   - page: MOD-489-189.py.yaml

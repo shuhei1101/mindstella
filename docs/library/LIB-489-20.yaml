@@ -33,6 +33,9 @@ catalogs:
       - name: Request.stream / Request.is_disconnected
         kind: メソッド
         purpose: 音声の本文を数えながら読む・画面が閉じたかを確かめる
+      - name: Starlette.add_middleware
+        kind: メソッド
+        purpose: 組み立てたアプリの外側に ASGI のミドルウェアを加え、応答を送信し終えた時点を検出する。アプリが要求を受け始める前に呼ぶ
 lead: Python の ASGI のウェブフレームワーク。
 purl: pkg:pypi/starlette
 supplier: Encode
@@ -40,6 +43,7 @@ dependency_scope: 必須
 adoption: 採用
 used_in:
   - plugins/mindstella/skills/mindmap/scripts/server.py
+  - plugins/mindstella/skills/mindmap/scripts/stop_after_response.py
 upstream: Kludex/starlette
 verification:
   state: 済
