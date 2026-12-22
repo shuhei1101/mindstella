@@ -452,6 +452,11 @@ STATES = (
     "side-toc",
     "media-blocked",
     "media-blocked-narrow",
+    "section-closed-by-default",
+    "section-closed-fold-off",
+    "state-restored",
+    "media-max-height",
+    "media-max-height-by-page",
 )
 
 
@@ -675,14 +680,14 @@ def test_file_tree(open_story: OpenStory) -> None:
 
 
 def test_diff_rendered_folded(open_story: OpenStory) -> None:
-    """「描いた結果」の差分は全ての見出しに開閉の矢印を開いた状態で置き、畳んだ後も変更の色は残る（正常系）。"""
+    """「描いた結果」の差分は全ての見出しに開閉の矢印を配置する。変更を含む「目的」は閉じる指定でも開き、変更の無い「保存先」は開き、閉じる指定の「決め方」は閉じて描く。畳んだ後も変更の色は残る（正常系）。"""
     # 準備
     page = _open(open_story, "diff-rendered-folded")
     folds = page.locator(".md button.md-fold")
     expect(folds).to_have_count(3)
     expect(folds.nth(0)).to_have_attribute("aria-expanded", "true")
     expect(folds.nth(1)).to_have_attribute("aria-expanded", "true")
-    expect(folds.nth(2)).to_have_attribute("aria-expanded", "true")
+    expect(folds.nth(2)).to_have_attribute("aria-expanded", "false")
     # 実行
     folds.nth(1).click()
     # 検証
@@ -708,3 +713,87 @@ def test_side_toc_long_body(open_story: OpenStory) -> None:
     assert toc is not None
     assert toc["x"] + toc["width"] <= scroll["x"] + scroll["width"] + TOLERANCE_PX
     assert page.locator("[data-part='bottom-button']").evaluate(_HIT_SELF_JS) is True
+
+
+def test_section_closed_by_default(open_story: OpenStory) -> None:
+    """閉じる指定の見出しを上位 2 つの階層でも 3 階層目でも閉じて描き、3 階層目にも開閉の矢印を配置する。指定の無い見出しは開き、3 階層目には矢印を配置しない。コードブロックの中のマーカーは適用しない（正常系）。"""
+    # 準備
+    page = _open(open_story, "section-closed-by-default")
+    folds = page.locator(".md button.md-fold")
+    labels: list[str] = folds.evaluate_all("(buttons) => buttons.map((b) => b.getAttribute('aria-label'))")
+    expanded: list[str] = folds.evaluate_all("(buttons) => buttons.map((b) => b.getAttribute('aria-expanded'))")
+    # 検証
+    assert labels == ["概要を開閉", "作成の記録を開閉", "台本を開閉", "補足を開閉"]
+    assert expanded == ["true", "false", "true", "false"]
+    expect(page.get_by_text("概要の段落です。")).to_be_visible()
+    expect(page.get_by_text("作成の記録の段落です。")).to_be_hidden()
+    # 実行
+    page.locator("button.md-fold[aria-label=作成の記録を開閉]").click()
+    # 検証（中の「補足」は閉じたまま）
+    expect(page.get_by_text("台本の段落です。")).to_be_visible()
+    expect(page.get_by_text("補足の段落です。")).to_be_hidden()
+    expect(page.get_by_text("参考の段落です。")).to_be_visible()
+
+
+def test_section_closed_fold_off(open_story: OpenStory) -> None:
+    """セクションの折りたたみをオフにすると、閉じる指定の見出しにも開閉の矢印を配置せず、全て開く（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "section-closed-fold-off")
+    # 検証
+    expect(page.locator(".md button.md-fold")).to_have_count(0)
+    expect(page.get_by_text("作成の記録の段落です。")).to_be_visible()
+    expect(page.get_by_text("補足の段落です。")).to_be_visible()
+
+
+def test_state_restored(open_story: OpenStory) -> None:
+    """同じ `stateKey` で再描画すると、再描画の前に開いた見出しと `details`・並べ替えた表・選んだタブのまま描く（正常系）。"""
+    # 準備・実行（ストーリーの play が、状態を変えて部品を再マウントする）
+    page = _open(open_story, "state-restored")
+    # 検証
+    expect(page.locator("button.md-fold[aria-label=記録を開閉]")).to_have_attribute("aria-expanded", "true", timeout=STORY_TIMEOUT_MS)
+    expect(page.locator(".md details.mdmark-collapsible")).to_have_js_property("open", value=True)
+    expect(page.locator(".md .mdmark-table tbody tr > td:first-child")).to_have_text(["あ", "い", "う"])
+    expect(page.locator('.md [role="tab"]').nth(1)).to_have_attribute("aria-selected", "true")
+
+
+# 高さの上限を px で確認する画面の大きさ（1% が 10px になる高さ）
+MEDIA_SIZE: ViewportSize = {"width": 1280, "height": 1000}
+
+# 動画と画像を全て読み込み終えて、大きさを持ったか
+MEDIA_READY_JS = """() => {
+    const media = [...document.querySelectorAll('.md img, .md video')];
+    return media.length === 2 && media.every((e) => (e.naturalHeight ?? e.videoHeight) > 0 && e.getBoundingClientRect().height > 0);
+}"""
+
+# 要素の表示の高さと、縦横比（幅 ÷ 高さ）を返却する
+MEDIA_SIZE_JS = "(e) => { const r = e.getBoundingClientRect(); return { height: r.height, ratio: r.width / r.height }; }"
+
+
+def test_media_max_height(page: Page, open_story: OpenStory) -> None:
+    """設定が無い場合、縦長の画像と動画の高さを画面の高さの 40% に収め、縦横の比を保つ（正常系）。"""
+    # 準備
+    page.set_viewport_size(MEDIA_SIZE)
+    # 実行
+    _open(open_story, "media-max-height")
+    page.wait_for_function(MEDIA_READY_JS, timeout=STORY_TIMEOUT_MS)
+    image: dict[str, float] = page.locator(".md img").evaluate(MEDIA_SIZE_JS)
+    video: dict[str, float] = page.locator(".md video").evaluate(MEDIA_SIZE_JS)
+    # 検証
+    assert image["height"] == pytest.approx(400, abs=TOLERANCE_PX)
+    assert video["height"] == pytest.approx(400, abs=TOLERANCE_PX)
+    assert image["ratio"] == pytest.approx(0.375, rel=0.02)
+    assert video["ratio"] == pytest.approx(0.375, rel=0.02)
+
+
+def test_media_max_height_by_page(page: Page, open_story: OpenStory) -> None:
+    """`page` マーカーの上限を指定の無い画像に、画像ごとの指定をその画像に適用する（正常系）。"""
+    # 準備
+    page.set_viewport_size(MEDIA_SIZE)
+    # 実行
+    _open(open_story, "media-max-height-by-page")
+    page.wait_for_function(MEDIA_READY_JS, timeout=STORY_TIMEOUT_MS)
+    by_page: dict[str, float] = page.locator(".md img").nth(0).evaluate(MEDIA_SIZE_JS)
+    by_image: dict[str, float] = page.locator(".md img").nth(1).evaluate(MEDIA_SIZE_JS)
+    # 検証
+    assert by_page["height"] == pytest.approx(200, abs=TOLERANCE_PX)
+    assert by_image["height"] == pytest.approx(100, abs=TOLERANCE_PX)

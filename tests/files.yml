@@ -139,6 +139,15 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:資料
+- path: integration/preview/preview_body_state_helpers.py
+  name: 本文の状態の保持の結合テストの補助
+  description: 本文の状態（セクションの開閉・表の並べ替え・タブ・`details`）の結合テストが共有する、本文と、状態を変える・確認する関数。テストの準備や共有の操作を追加・変更する際に読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:資料
 - path: integration/preview/preview_embedded_files_helpers.py
   name: 資料に埋め込んだファイルの結合テストの補助
   description: 資料に埋め込んだ動画・画像を画面で描く結合テストが共有する、ファイルの中身・本文と配置の関数。テストの準備や共有の操作を追加・変更するときに読む。

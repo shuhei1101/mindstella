@@ -55,6 +55,25 @@ SHOT_PNG = base64.b64decode(
     "y8CAFWEXHbQSAPZwP0G2GkFNAAAAAElFTkSuQmCC"
 )
 
+# 縦長（300×1200）・1 秒の VP9 の動画（webm の入れ物。高さの上限の確認に使用する）
+TALL_WEBM = base64.b64decode(
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAIqEU2bdLpNu4tTq4QVSalmU6yBoU27"
+    "i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEgTbuMU6uEHFO7a1OsggIU7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECPQAAAAAAAFlSua8OuAQAAAAAA"
+    "ADrXgQFzxYitQf9x6un9kZyBACK1nIN1bmSIgQCGhVZfVlA5g4EBI+ODhB3NZQDgi7CCASy6ggSwmoECElTDZ0CAc3Og"
+    "Y8CAZ8iaRaOHRU5DT0RFUkSHjUxhdmY2MC4xNi4xMDBzc9pjwItjxYitQf9x6un9kWfIpUWjh0VOQ09ERVJEh5hMYXZj"
+    "NjAuMzEuMTAyIGxpYnZweC12cDlnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMAAfQ7Z16eeBAKPJgQAA"
+    "gIJJg0IAErBK9gA4JBwY0gAAUGD6L9AAfL2//+ckZ///wAIP68yuJ3wjfkR48OPHjx4cePHjw48ePHhx48ePDjx48eHG"
+    "AKOZgQH0AIYAQJIcAFpAAAUmrCjYAGcOta1f4BxTu2uRu4+zgQC3iveBAfGCAabwgQM="
+)
+
+# 縦長（600×1600）の svg の画像（高さの上限の確認に使用する）
+TALL_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1600" viewBox="0 0 600 1600">'
+    '<rect width="600" height="1600" fill="#dbeafe"/></svg>'
+)
+
 # 動画・画像と、インラインコードの中のパスを埋め込んだ資料の本文
 EMBEDDED_FILES_BODY = (
     "![動画](../files/clip.mp4)\n\n"
@@ -82,3 +101,11 @@ def put_embedded_files(root: Path) -> None:
     files.mkdir(parents=True, exist_ok=True)
     (files / "clip.mp4").write_bytes(CLIP_MP4)
     (files / "shot.png").write_bytes(SHOT_PNG)
+
+
+def put_tall_files(root: Path) -> None:
+    """ワークスペースのファイルのフォルダに、縦長の動画 `tall.webm` と画像 `tall.svg` を配置する。"""
+    files = root / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    (files / "tall.webm").write_bytes(TALL_WEBM)
+    (files / "tall.svg").write_text(TALL_SVG, encoding="utf-8")
