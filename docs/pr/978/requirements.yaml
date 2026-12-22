@@ -61,7 +61,7 @@ docs:
     status: todo
   - page: plugins/mindstella/files.yml
     new: false
-    change: check_env.py の行の概要文のライブラリの一覧に sse-starlette を追加する
+    change: check_env.py の行の概要文のライブラリの一覧に sse-starlette を追加し、stop_after_response.py の行を追加する
     status: todo
   - page: docs/library/LIB-531-2.yaml
     new: false
@@ -69,6 +69,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-22T19:34:59.156549+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: stop_after_response.py の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:04:30.016502+00:00'
+  - page: docs/library/LIB-489-20.yaml
+    new: false
+    change: ミドルウェアの追加（add_middleware）を API の一覧に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:04:30.016502+00:00'
+  - page: docs/library/LIB-489-12.yaml
+    new: false
+    change: ツールが HTTP の要求を参照する Context を API の一覧に追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T20:04:30.016502+00:00'
 scope_out:
   - item: 再起動の後に待ち受けているプロセスが、ユニットのものかの確認
     reason: 要望に含まれない。ユニットを経由せずに起動した更新前のサーバーがポートを使用している場合の誤った成功の表示で、ユニットの書き換えとは原因が異なる
