@@ -6,8 +6,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-5.yaml
-    impact: changed
-    detail: スレッドの向けた項目から HTML の本文のコメントを開くと、箇所が本文の表示範囲に入る（#959）
+    impact: run_only
+    detail: スレッドの向けた項目から HTML の本文のコメントを開く動作は、単一ユースケース『コメントを選んで送信する』の期待値で確認する。スレッドを開いて返信する流れを壊さないことを確認する（#959）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
