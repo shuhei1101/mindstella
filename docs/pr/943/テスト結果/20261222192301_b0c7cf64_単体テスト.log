@@ -1,0 +1,13 @@
+# canvas の未実装の警告の行は除いた
+# commit b0c7cf64
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-942
+
+
+ Test Files  154 passed (154)
+      Tests  1245 passed (1245)
+   Start at  19:20:02
+   Duration  181.93s (environment 30%, setup 27%, tests 23%, import 13%, transform 6%, worker 1%)
+
+exit 0
