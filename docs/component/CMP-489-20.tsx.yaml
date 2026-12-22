@@ -12,7 +12,7 @@ args:
   - name: tabs
     type: array
     required: true
-    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・タスク・調査・資料・外部・用語集・メモ・会話ログ）。表示しない種類は使う側が外して渡す。概要は常に含める。外部は資料を表示する場合に含め、外部の資料が 0 件でも含める
+    description: タブの帯に並べる画面（概要と、表示する種類の検討事項・資料・外部・タスク・調査・用語集・メモ・会話ログ）。渡した順に並べ、並び順（既定の順か個人の上書き `tab_order`）は使う側が当てる。表示しない種類は使う側が外して渡す。概要は常に含める。外部は資料を表示する場合に含め、外部の資料が 0 件でも含める
   - name: tabs[].key
     type: enum
     required: true
@@ -184,7 +184,7 @@ events:
   - name: 画面を移る
     when: タブを押したとき
     value: '`onNavigate(key)`（引数は key）'
-    description: 使う側がその画面を開き、URL の search params の `tab` を変えて履歴に積む。開いている詳細パネルは閉じない
+    description: 使う側がその画面を開き、URL の search params の `tab` を置き換える（履歴に積まない）。開いている詳細パネルは閉じない
   - name: 検索を開く
     when: 検索の入口を押したとき（`Ctrl+K`・macOS の `Cmd+K` は使う側が受ける）
     description: 使う側が全体の検索を開く

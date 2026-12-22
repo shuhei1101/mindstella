@@ -13,7 +13,7 @@ elements:
       - name: title
         value: 記録の取得.settings.summary
       - name: tabs
-        value: 概要と、表示する種類（個人の上書きか、無ければ記録の取得.settings.display.visible_kinds、それも無ければ全ての種類）の検討事項・タスク・調査・資料・用語集・メモ・会話ログ（件数は記録の取得.{種類} の件数）
+        value: 概要と、表示する種類（個人の上書きか、無ければ記録の取得.settings.display.visible_kinds、それも無ければ全ての種類）の検討事項・資料・外部・タスク・調査・用語集・メモ・会話ログを、プレビューを開く.個人の上書き.tab_order の順（無ければこの既定の順）に並べた値（件数は記録の取得.{種類} の件数。資料は外部の資料を除き、外部は外部の資料の件数。外部は資料を表示する場合に含める）
       - name: current
         value: overview
       - name: theme
