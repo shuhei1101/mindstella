@@ -1,0 +1,82 @@
+# 図のライブラリ（mermaid）を遅らせたときの、コメントの箇所と見出しの位置の計測
+本文は、箇所と見出しより上に mermaid の図を 3 つ持つ。値は [ブラウザ, 対象, overflow-anchor の条件, 図を描く前, 図を描いた後]。位置は [スクロール領域の上端からの距離, 領域の高さ, scrollTop]（px）。noanchor は overflow-anchor: none
+## この PR（72e8703a）
+RESULT ["chromium", "loc", "anchor", [228, 478, 1106], [228, 478, 2114]]
+RESULT ["chromium", "loc", "noanchor", [228, 478, 1106], [1236, 478, 1106]]
+RESULT ["chromium", "heading", "anchor", [12, 478, 1271], [12, 478, 2279]]
+RESULT ["chromium", "heading", "noanchor", [12, 478, 1271], [1020, 478, 1271]]
+======================= 4 passed, 4 deselected in 14.53s =======================
+RESULT ["webkit", "loc", "anchor", [227, 478, 1106], [227, 478, 2114]]
+RESULT ["webkit", "loc", "noanchor", [227, 478, 1106], [1235, 478, 1106]]
+RESULT ["webkit", "heading", "anchor", [12, 478, 1270], [12, 478, 2278]]
+RESULT ["webkit", "heading", "noanchor", [12, 478, 1270], [1020, 478, 1270]]
+======================= 4 passed, 4 deselected in 15.28s =======================
+## 修正前（develop 2fa25e84）
+RESULT ["chromium", "loc", "anchor", [227, 478, 1529], [228, 478, 2114]]
+RESULT ["chromium", "loc", "noanchor", [227, 478, 1529], [1236, 478, 1106]]
+RESULT ["chromium", "heading", "anchor", [12, 478, 1693], [12, 478, 2279]]
+RESULT ["chromium", "heading", "noanchor", [12, 478, 1693], [1020, 478, 1271]]
+======================= 4 passed, 4 deselected in 14.37s =======================
+RESULT ["webkit", "loc", "anchor", [227, 478, 1529], [227, 478, 2114]]
+RESULT ["webkit", "loc", "noanchor", [227, 478, 1529], [1235, 478, 1106]]
+RESULT ["webkit", "heading", "anchor", [12, 478, 1693], [12, 478, 2278]]
+RESULT ["webkit", "heading", "noanchor", [12, 478, 1693], [1020, 478, 1270]]
+======================= 4 passed, 4 deselected in 16.36s =======================
+## 計測に使用したテスト
+"""一時の計測。図が遅れて描かれたときの、箇所と見出しの位置。"""
+import json
+import pytest
+from playwright.sync_api import Page
+from preview_library_helpers import MERMAID_URL, hold_library
+from preview_spa_helpers import SPA_CONTENT_SELECTOR, spa_url
+
+G = "```mermaid\nflowchart TB\n  A --> B\n  B --> C\n  C --> D\n```\n\n"
+BODY = "# 目的\n\n" + "前の段落\n\n" * 15 + G * 3 + "前の段落\n\n" * 5 + "## 保存先\n\n箇所の段落です\n\n" + "後の段落\n\n" * 40
+POS = """(sel) => { const a = document.querySelector('[role=region][aria-label="詳細の本文"]'); const t = [...a.querySelectorAll('.md [data-heading], .md p')].find((e) => e.textContent.includes(sel)); const r = a.getBoundingClientRect(), b = t.getBoundingClientRect(); return [Math.round(b.top - r.top), Math.round(r.height), Math.round(a.scrollTop)]; }"""
+
+def open_spa(page, url, search):
+    page.goto(spa_url(url, search), wait_until="commit")
+    page.wait_for_selector(SPA_CONTENT_SELECTOR, state="attached", timeout=15000)
+
+
+def run(page, engine, write_review_preview, make_item, make_comment, anchor, kind):
+    url, _ = write_review_preview(
+        make_item("A-1", title="図の資料", status="確認中", body="../docs/A-1.mark.md"),
+        comments=(make_comment("C-1", target="A-1", loc={"kind": "body", "quote": "箇所の段落です", "prefix": "", "suffix": ""}, body="x"),),
+        bodies={"A-1.mark.md": BODY},
+    )
+    held = hold_library(page, MERMAID_URL)
+    if anchor == "noanchor":
+        page.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='*{overflow-anchor:none!important}';document.head.append(s)})")
+    if kind == "loc":
+        open_spa(page, url, "?tab=overview&panel=comments&review=1")
+        page.get_by_role("dialog", name="コメント").locator("li[data-comment='C-1']").get_by_role("button", name="A-1 図の資料").click()
+        page.locator(".loc-hit").wait_for(state="attached", timeout=12000)
+        sel = "箇所の段落です"
+    else:
+        open_spa(page, url, "?tab=docs&id=A-1&h=保存先")
+        sel = "保存先"
+    try:
+        page.wait_for_function("(s) => [...document.querySelectorAll('[data-body-view] .md [data-heading],[data-body-view] .md p')].some((e) => e.textContent.includes(s))", arg=sel, timeout=12000)
+    except Exception:
+        print("DEBUG", page.evaluate("() => [document.querySelector('[data-body-view]')?.outerHTML.slice(0, 700), [...document.querySelectorAll('.loc-hit')].length]"))
+        raise
+    held.wait_requested()
+    page.wait_for_timeout(800)
+    before = page.evaluate(POS, sel)
+    held.release()
+    page.wait_for_function("() => document.querySelectorAll('[data-body-view] .mermaid svg').length === 3", timeout=20000)
+    page.wait_for_timeout(1000)
+    after = page.evaluate(POS, sel)
+    print("RESULT", json.dumps([engine, kind, anchor, before, after]))
+
+
+@pytest.mark.parametrize("anchor", ["anchor", "noanchor"])
+@pytest.mark.parametrize("kind", ["loc", "heading"])
+def test_chromium(page: Page, write_review_preview, make_item, make_comment, anchor, kind):
+    run(page, "chromium", write_review_preview, make_item, make_comment, anchor, kind)
+
+@pytest.mark.parametrize("anchor", ["anchor", "noanchor"])
+@pytest.mark.parametrize("kind", ["loc", "heading"])
+def test_webkit(webkit_page: Page, write_review_preview, make_item, make_comment, anchor, kind):
+    run(webkit_page, "webkit", write_review_preview, make_item, make_comment, anchor, kind)
