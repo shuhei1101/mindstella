@@ -11,10 +11,9 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-42.yaml
-    impact: following
-    detail: 外部公開の登録を確認する設定を追加する場合に、登録できる設定の一覧へ加える
-    depends_on:
-      - docs/scenario/SC-489-10.yaml
+    impact: run_only
+    detail: 登録できる設定が増えても、シナリオの記述（指定した環境変数を登録する）は変わらない。登録の処理が壊れないことを確認する
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-12.yaml
     impact: run_only
