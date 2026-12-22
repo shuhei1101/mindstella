@@ -90,7 +90,7 @@ tasks:
     note: 全件の実行で、body_view_when_heading_missing の fail が再発しないことを確認する
   - process: 実装
     status: todo
-    note: 反映作業『常駐サーバーの再起動』の切り戻しのスクリプトは、起動のロックを持ったまま停止・keep の削除・前のプラグインの起動を実行し、keep を持つ threads.yaml でのテストを含めて作成する。実行のスクリプトは、server restart が呼び出し元の環境変数でユニットを作り直すため、今のユニットの Environment= の値を引き渡す。画面の use-threads.ts の仮の送信形式（status open と keep）を、IF-489-50 の status keep に合わせる
+    note: 反映作業『常駐サーバーの再起動』の切り戻しのスクリプトは、起動のロックを持ったまま停止・keep の削除・前のプラグインの起動を実行し、keep を持つ threads.yaml でのテストを含めて作成する。実行のスクリプトは、server restart が呼び出し元の環境変数でユニットを作り直すため、今のユニットの Environment= の値を引き渡す。画面の use-threads.ts の仮の送信形式（status open と keep）を、IF-489-50 の status keep に合わせる。未作成のストーリー KeepEvent・UserKeepEvent・LongReasonEvent・LongReasonEventOpened・LongUnbrokenReasonNarrow・Kept・KeptUnreadPendingReplyNarrow・PinnedResized を作成する
   - process: 結合テスト作成
     status: todo
     note: 折りたたみの高さが変わる画面の test_spa_detail_panel_screen.py・test_spa_review_screen.py・test_spa_thread_screen.py を実行範囲に含める
