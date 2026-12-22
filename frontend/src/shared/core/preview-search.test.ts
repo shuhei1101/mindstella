@@ -22,6 +22,7 @@ const context = (patch: Partial<SearchContext> = {}): SearchContext => ({
   sortColumns: ["id", "title"],
   threadIds: ["TH-1", "C-1"],
   threadTags: ["画面"],
+  tabPicked: false,
   ...patch,
 });
 
@@ -187,6 +188,21 @@ describe("normalizeSearch", () => {
     const result = normalizeSearch(search(patch), context({ index: buildIndex(withExternal), ...(visibleKinds === undefined ? {} : { visibleKinds: [...visibleKinds] }) }));
     // 検証
     expect(result.tab).toBe(expected);
+  });
+
+  // タブを押して選んだ行では `tab` を置き換えず、資料を表示しない場合の `external` は除外する（正常系）
+  test.each([
+    { name: "docs_with_external", patch: { tab: "docs", id: "A-2" }, visibleKinds: undefined, expected: "docs" },
+    { name: "external_with_workspace_doc", patch: { tab: "external", id: "A-1" }, visibleKinds: undefined, expected: "external" },
+    { name: "docs_hidden", patch: { tab: "external", id: "A-2" }, visibleKinds: ["decisions"], expected: undefined },
+  ] as const)("normalize_search_when_tab_picked ($name)", ({ patch, visibleKinds, expected }) => {
+    // 準備
+    const withExternal = { ...data, docs: [{ id: "A-1", title: "A-1の題" }, { id: "A-2", title: "A-2の題", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] } as unknown as MindmapData;
+    // 実行
+    const result = normalizeSearch(search(patch), context({ index: buildIndex(withExternal), tabPicked: true, ...(visibleKinds === undefined ? {} : { visibleKinds: [...visibleKinds] }) }));
+    // 検証
+    expect(result.tab).toBe(expected);
+    expect(result.id).toBe(patch.id);
   });
 });
 

@@ -20,6 +20,8 @@ declare module "@tanstack/react-router" {
     fromList?: boolean;
     /** 履歴の行の連番。追加するたびに 1 増やし、置き換えでは変えない */
     seq?: number;
+    /** タブの帯でタブを押して選んだ画面か（開いた資料に合わせてタブを置き換えない） */
+    tabPicked?: boolean;
   }
 }
 
@@ -37,6 +39,8 @@ type PreviewSearchApi = {
   canForward: boolean;
   /** 今の履歴の行が一覧から開いた項目か */
   fromList: boolean;
+  /** 今の履歴の行が、タブを押して選んだマーカーを持つか */
+  tabPicked: boolean;
   /** 項目を開く・移る（履歴に追加する）。一覧から開くときは `fromList` を引き渡す */
   openItem: (id: string, options?: { fromList: boolean }) => void;
   /** 一覧の並びの前後の項目を開く（履歴に追加する） */
@@ -46,7 +50,7 @@ type PreviewSearchApi = {
   forwardItem: () => void;
   /** 右のペインの詳細とローカルルールを閉じる（置き換える） */
   closeItem: () => void;
-  /** 画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を除外する */
+  /** タブを押して画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を除外し、タブを押して選んだマーカーを付ける */
   setTab: (tab: PreviewTab) => void;
   /** 一覧で場所を表示する。画面が今と違えば `setTab` と同じく移り（置き換える）、同じなら search を変えない */
   locateItem: (tab: PreviewTab) => void;
@@ -99,7 +103,8 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   // 詳細の履歴を持たない行（URL を直接開いた）は、開いている項目かローカルルールだけの履歴にする
   const opened = search.id ?? (search.rule === undefined ? undefined : LOCAL_RULE_TARGET);
   const trail: DetailTrail = location.trail ?? (opened === undefined ? EMPTY_TRAIL : { items: [opened], position: 0, seqs: [seq] });
-  // 項目を変えない移動では、確認してきた項目の履歴と一覧から開いたマーカーを引き継ぎ、追加するときは連番を 1 増やす
+  const tabPicked = location.tabPicked === true;
+  // 項目を変えない移動では、確認してきた項目の履歴と、一覧から開いたマーカー・タブを押して選んだマーカーを引き継ぎ、追加するときは連番を 1 増やす
   const keepTrail =
     (replace: boolean) =>
     (previous: HistoryState | undefined): HistoryState => ({
@@ -110,7 +115,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   const apply = (patch: Patch, replace: boolean): void => {
     void navigate({ search: (previous) => ({ ...previous, ...patch }), replace, state: keepTrail(replace) });
   };
-  // 詳細の履歴の位置を `delta` だけ動かし、移った後に今の画面と絞り込み・並べ替えで置き換える
+  // 詳細の履歴の位置を `delta` だけ動かし、移った後に今の画面と絞り込み・並べ替えで置き換える。タブを押して選んだ画面を残すため、今の行のマーカーも引き渡す
   const goItem = (position: number): void => {
     const target = trail.seqs?.[position];
     if (target === undefined) return;
@@ -119,7 +124,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     const keep: Patch = { tab: search.tab, view: search.view, f: search.f, tagmatch: search.tagmatch, tx: search.tx, sort: search.sort };
     const unsubscribe = router.history.subscribe(() => {
       unsubscribe();
-      void navigate({ search: (previous) => ({ ...previous, ...keep }), replace: true, state: keepTrail(true) });
+      void navigate({ search: (previous) => ({ ...previous, ...keep }), replace: true, state: (previous) => ({ ...keepTrail(true)(previous), tabPicked: tabPicked || previous.tabPicked === true }) });
     });
     router.history.go(delta);
   };
@@ -133,7 +138,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     const current = router.history.location;
     router.history.replace(current.href, { ...current.state, trail: { items, position: trail.position, seqs } }, { ignoreBlocker: true });
     router.history.flush();
-    void navigate({ search: (previous) => ({ ...previous, ...patch }), state: (previous) => ({ ...previous, trail: next, fromList, seq: nextSeq }) });
+    void navigate({ search: (previous) => ({ ...previous, ...patch }), state: (previous) => ({ ...previous, trail: next, fromList, tabPicked: false, seq: nextSeq }) });
   };
   const openItem = (id: string, options?: { fromList: boolean }): void => {
     pushTrail(id, { id, full: search.full, h: undefined, rule: undefined }, options?.fromList === true);
@@ -143,6 +148,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     canBack: trail.position > 0,
     canForward: trail.position < trail.items.length - 1,
     fromList: location.fromList === true,
+    tabPicked,
     openItem,
     openSibling: (id) => {
       openItem(id, { fromList: true });
@@ -157,7 +163,11 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       void navigate({ search: (previous) => ({ ...previous, id: undefined, full: undefined, h: undefined, rule: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
     },
     setTab: (tab) => {
-      apply({ tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined }, true);
+      void navigate({
+        search: (previous) => ({ ...previous, tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined }),
+        replace: true,
+        state: (previous) => ({ ...keepTrail(true)(previous), tabPicked: true }),
+      });
     },
     locateItem: (tab) => {
       if (tab === (search.tab ?? "overview")) return;
@@ -215,7 +225,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     },
     openList: (tab, patch) => {
       const next = patch.id === undefined ? EMPTY_TRAIL : { items: [patch.id], position: 0, seqs: [seq + 1] };
-      void navigate({ search: { f: {}, tab, ...patch }, state: (previous) => ({ ...previous, trail: next, fromList: false, seq: seq + 1 }) });
+      void navigate({ search: { f: {}, tab, ...patch }, state: (previous) => ({ ...previous, trail: next, fromList: false, tabPicked: false, seq: seq + 1 }) });
     },
     replaceSearch: (next) => {
       void navigate({ search: next, replace: true, state: keepTrail(true) });
@@ -242,14 +252,14 @@ export const usePreviewSearch = (): PreviewSearchApi => {
         return;
       }
       const items = [...trail.items.slice(0, trail.position + 1), target.item];
-      void navigate({ search: (previous) => ({ ...previous, id: target.item, full, h: undefined, panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }), state: (previous) => ({ ...previous, trail: { items, position: trail.position + 1, seqs: [...(trail.seqs ?? []).slice(0, trail.position + 1), seq + 1] }, fromList: false, seq: seq + 1 }) });
+      void navigate({ search: (previous) => ({ ...previous, id: target.item, full, h: undefined, panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }), state: (previous) => ({ ...previous, trail: { items, position: trail.position + 1, seqs: [...(trail.seqs ?? []).slice(0, trail.position + 1), seq + 1] }, fromList: false, tabPicked: false, seq: seq + 1 }) });
     },
     openFromSearch: (tab, id) => {
       const { diff, panel, thread, review, tstatus, ttag } = search;
       const next: PreviewSearch = { f: {}, tab, id, diff, panel, thread, review, tstatus, ttag };
       const same = (tab ?? "overview") === (search.tab ?? "overview");
       const nextSeq = same ? seq : seq + 1;
-      void navigate({ search: next, replace: same, state: (previous) => ({ ...previous, trail: { items: [id], position: 0, seqs: [nextSeq] }, fromList: false, seq: nextSeq }) });
+      void navigate({ search: next, replace: same, state: (previous) => ({ ...previous, trail: { items: [id], position: 0, seqs: [nextSeq] }, fromList: false, tabPicked: false, seq: nextSeq }) });
     },
   };
 };

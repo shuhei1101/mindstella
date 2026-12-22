@@ -202,7 +202,7 @@ constants:
     title: 種類の並び
     container: frontend/src/shared/core/kinds.ts
     usecase: 共通
-    summary: '`KIND_VALUES` の並び（一覧・タブ・記録の取得の並び）。今の `records.ts` の `KIND_KEYS` を移す'
+    summary: '`KIND_VALUES` の並び（一覧・記録の取得の並び。タブの並びはモジュール構成『tab-order』の `DEFAULT_TAB_ORDER` が持つ）。今の `records.ts` の `KIND_KEYS` を移す'
   - name: KIND_FORMS
     title: 種類ごとの入力
     container: frontend/src/shared/core/kinds.ts

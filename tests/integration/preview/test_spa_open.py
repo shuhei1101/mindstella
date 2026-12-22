@@ -349,6 +349,64 @@ def test_normal_when_external_tab(page: Page, write_preview: WritePreview, make_
     page.wait_for_url("about:blank")
 
 
+def _wait_doc_opened(page: Page, *, tab: str, doc: str, title: str) -> None:
+    """URL が `tab`・`id` になり、そのタブが選ばれ、詳細パネルがその資料を出すまで待つ。"""
+    page.wait_for_function("([tab, id]) => { const p = new URLSearchParams(location.search); return p.get('tab') === tab && p.get('id') === id; }", arg=[tab, doc])
+    expect(page.locator(f"[data-tab='{tab}']")).to_have_attribute("aria-current", "page")
+    expect(page.get_by_role("complementary", name="詳細")).to_contain_text(title)
+
+
+def test_normal_when_tab_picked_with_doc_open(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """資料の詳細パネルを開いたまま「外部」のタブを押すと、`tab` を置き換えずに押したタブへ移り、戻る・進む・再読み込みでも保つ（正常系）。"""
+    # 準備
+    workspace_doc, external_doc = "作った資料", str(external_item("A-2")["title"])
+    url = write_preview(make_item("A-1", title=workspace_doc), external_item("A-2"))
+    open_spa(page, url, "?tab=docs&id=A-1")
+    detail = page.get_by_role("complementary", name="詳細")
+    expect(detail).to_contain_text(workspace_doc)
+    before = page.evaluate("history.length")
+    # 実行（「外部」のタブを押す）
+    page.locator("[data-tab='external']").click()
+    # 検証
+    _wait_doc_opened(page, tab="external", doc="A-1", title=workspace_doc)
+    expect(page.locator("[data-card='A-2']")).to_be_visible()
+    expect(page.locator("[data-card='A-1']")).to_have_count(0)
+    assert page.evaluate("history.length") == before
+    # 実行（一覧の A-2 を押す）
+    page.locator("[data-card='A-2'] button[data-id]").click()
+    # 検証
+    _wait_doc_opened(page, tab="external", doc="A-2", title=external_doc)
+    assert page.evaluate("history.length") == before + 1
+    # 実行・検証（詳細の「前の項目へ戻る」「次の項目へ進む」）
+    detail.get_by_role("button", name="前の項目へ戻る").click()
+    _wait_doc_opened(page, tab="external", doc="A-1", title=workspace_doc)
+    detail.get_by_role("button", name="次の項目へ進む").click()
+    _wait_doc_opened(page, tab="external", doc="A-2", title=external_doc)
+    # 実行・検証（ブラウザの戻る・再読み込み）
+    page.go_back()
+    _wait_doc_opened(page, tab="external", doc="A-1", title=workspace_doc)
+    page.reload()
+    _wait_doc_opened(page, tab="external", doc="A-1", title=workspace_doc)
+    # 実行（進んでから資料のタブを押す）
+    page.go_forward()
+    _wait_doc_opened(page, tab="external", doc="A-2", title=external_doc)
+    page.locator("[data-tab='docs']").click()
+    # 検証
+    _wait_doc_opened(page, tab="docs", doc="A-2", title=external_doc)
+    expect(page.locator("[data-card='A-1']")).to_be_visible()
+    expect(page.locator("[data-card='A-2']")).to_have_count(0)
+    # 実行・検証（詳細の「前の項目へ戻る」「次の項目へ進む」）
+    detail.get_by_role("button", name="前の項目へ戻る").click()
+    _wait_doc_opened(page, tab="docs", doc="A-1", title=workspace_doc)
+    detail.get_by_role("button", name="次の項目へ進む").click()
+    _wait_doc_opened(page, tab="docs", doc="A-2", title=external_doc)
+    # 実行（最後の URL を新規のページで開く）
+    other = page.context.new_page()
+    open_spa(other, url, "?tab=docs&id=A-2")
+    # 検証
+    _wait_doc_opened(other, tab="external", doc="A-2", title=external_doc)
+
+
 def test_normal_when_item(page: Page, spa_preview: str) -> None:
     """`id` の項目を詳細パネルで開く（正常系）。"""
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
@@ -875,6 +933,40 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
     # 検証
     page.wait_for_url("**tab=settings**")
     expect(panel).to_have_count(0)
+
+
+def test_normal_when_tab_order_changed(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """表示の設定のパネルでタブを並べ替えると、個人の上書きに残してタブのバーに適用し、既定に戻すと上書きを除外する（正常系）。"""
+    # 準備
+    default = ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
+    changed = ["overview", "logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+    url, root = write_review_preview(make_item("D-1"), make_item("L-1"))
+    config_before = (root / RECORD_DIR / "config.yaml").read_bytes()
+    prefs_script = f"JSON.parse(localStorage.getItem('{PREFS_KEY}:' + decodeURIComponent(location.pathname.split('/')[2])) ?? '{{}}')"
+    tabs_script = """() => [...document.querySelectorAll('nav[aria-label="項目の種類"] a[data-tab]')].map((a) => a.dataset.tab)"""
+    open_spa(page, url, "?panel=display")
+    panel = page.get_by_role("dialog", name="表示の設定")
+    expect(panel).to_be_visible()
+    # 検証（開いた直後）
+    assert page.evaluate(tabs_script) == default
+    # 実行（会話ログを先頭へ移す）
+    panel.get_by_role("button", name="会話ログの並び順を変更").press("Home")
+    # 検証
+    expect(panel.locator("[data-part=over]")).to_contain_text("タブの並び順")
+    assert page.evaluate(tabs_script) == changed
+    assert page.evaluate(prefs_script)["tabOrder"] == changed[1:]
+    assert (root / RECORD_DIR / "config.yaml").read_bytes() == config_before
+    # 実行（再読み込みする）
+    page.reload()
+    # 検証
+    expect(panel.locator("[data-part=over]")).to_contain_text("タブの並び順")
+    assert page.evaluate(tabs_script) == changed
+    # 実行（既定に戻す）
+    panel.get_by_role("button", name="既定に戻す").click()
+    # 検証
+    expect(panel).to_contain_text("ワークスペースの既定のまま表示しています。")
+    assert page.evaluate(tabs_script) == default
+    assert page.evaluate(prefs_script).get("tabOrder") is None
 
 
 def test_normal_when_comment_search_mismatched(

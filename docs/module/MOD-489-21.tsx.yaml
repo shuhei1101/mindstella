@@ -69,6 +69,18 @@ components:
         condition: '`test_body_view_when_includes` と同じ本文を描いた後、本文を変えずに `fetchWorkspaceText` の返却を新しい本文にして `invalidatePreview` を呼ぶ'
         mock: mdmark の `mount`、`fetchWorkspaceText`
         expected: '`fetchWorkspaceText` がもう一度呼ばれ、最後の `mount` の `includes` が新しい本文'
+      - name: test_body_view_when_unused_library_loaded
+        case: 正常
+        summary: 使用しないライブラリの読み込みでは描き直さない
+        condition: 図も差分も持たない本文を描いた後に、`mermaid` と `jsdiff` の読み込みを終える
+        mock: mdmark の `mount`、`useLibrary`（`mermaid`・`jsdiff` を読み込みの途中にする）
+        expected: '`mount` の回数が増えず、描いた見出しの要素が文書に残る'
+      - name: test_body_view_when_used_library_loaded
+        case: 正常
+        summary: 使用するライブラリを読み込み終えたら描き直す
+        condition: '`parametrize`: 図を持つ本文で `mermaid` / 差分の表示で `jsdiff` の読み込みを終える'
+        mock: mdmark の `mount`、`useLibrary`（対象のライブラリを読み込みの途中にする）
+        expected: '`mount` がもう一度呼ばれる'
 notes:
   単体テスト: 同じフォルダの `body-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   右側の目次: 'Markdown の本文は `renderMarkdown` に `sideToc: true` を指定して描き、mdmark の右側の目次を付ける（見出しの目次のボタンの代わり。要件 9）。HTML の本文には付けない'
@@ -79,4 +91,5 @@ notes:
   右側の目次の位置: '`DomHost`（モジュール構成『dom-host』）の `create` が受け取る入れ物を `renderMarkdown` の `host` に指定し、mdmark の右側の目次が本文の区画のスクロールの入れ物に合わせて位置を決めるようにする（部品設計『Markdownの本文』の状態 `SideTocLongBody`）。実装の前に詳細パネルで再現し、原因が mdmark の側にあるときはスコープ外の行の Issue へ回す'
   配る書き出しの取り込み: '`docPath` を求める条件から `|| isEmbedded()` を除き、配る書き出しでも `includesQuery` で取り込み先を集める（取得は『includes』の `fetchWorkspaceText` が埋め込みの記録から返す。#830）。単体テスト `test_body_view_when_embedded_include`（配る書き出しで、`include_texts` に取り込み先の本文を持つ資料を描く。取り込み先の本文が描かれ、`fetch` を呼ばない）を追加する'
   外部の資料: '本文の形式は `docFormatOf(item, index.data.external_docs?.[item.id])`、本文は `bodyTextOf`・HTML の行のマーカー付きの本文は `markedBodyOf`（『records』）で取得する。外部の資料は変更履歴を持たないため、差分の表示と「原文の差分」は出さない。単体テスト `test_body_view_when_external`（`external.path` が `.html` で `ok` の外部の資料で、`external_docs` の `marked_body` を描く）と `test_body_view_when_converted_external`（`external.path` が `content/prompts/p1.yaml` で `body_format: converted` の `ok` の外部の資料で、`external_docs` の `body` を Markdown として描く）を追加する'
+  ライブラリの読み込み: 本文を描き直す条件には、使用するライブラリの状態のみを含める。`jsdiff` は差分の表示の場合、`mermaid` は Markdown の本文・比較元の本文・取り込み先の本文のどれかが `mermaid` の文字を含む場合に含める。使用しないライブラリの読み込みで描き直すと、開いた右側の目次とツールチップが閉じる
 visibility: internal

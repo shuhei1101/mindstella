@@ -14,11 +14,11 @@ NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 # 表示の設定の中身（ストーリーはパネルの見出しの下に配置する）
 PANEL = "#storybook-root [data-part=wrap]"
 
-# 区画「表示する種類」（先頭の区画）
+# 区画「表示する種類と並び順」（先頭の区画）
 KINDS_SECTION = "fieldset[data-part=kinds]"
 
 # 種類の行（チェックのボックスを持つ行）の名前・チェック・件数を読み込む
-_KINDS_SCRIPT = """() => [...document.querySelectorAll('fieldset[data-part=kinds] li[data-part=kind]')].map((row) => ({
+_KINDS_SCRIPT = """() => [...document.querySelectorAll('fieldset[data-part=kinds] li[data-part=kind]:not([data-tab-row=external])')].map((row) => ({
     name: row.querySelector('[data-part=label]').textContent,
     checked: row.querySelector('input').checked,
     count: row.querySelector('[data-part=count]').textContent,
@@ -31,8 +31,14 @@ def _open(open_story: OpenStory, state: str) -> Page:
 
 
 def _buttons(page: Page) -> list[str]:
-    """パネルの本文のボタンの文字を返却する。"""
-    return page.locator(f"{PANEL} button").all_inner_texts()
+    """パネルの本文のボタンの文字を返却する（並べ替えのつまみは除く）。"""
+    return page.locator(f"{PANEL} button:not([data-tab-row] button)").all_inner_texts()
+
+
+def _tab_rows(page: Page) -> list[str]:
+    """並び順の一覧の行のタブを、上から順に返却する。"""
+    rows: list[str] = page.eval_on_selector_all("[data-tab-row]", "rows => rows.map(row => row.dataset.tabRow)")
+    return rows
 
 
 def test_default(open_story: OpenStory) -> None:
@@ -80,7 +86,7 @@ def test_some_kinds_hidden(open_story: OpenStory) -> None:
     assert [kind["checked"] for kind in kinds] == [True, True, True, True, False, True, False]
     assert page.locator("li[data-part=all] input").evaluate("box => box.indeterminate") is True
     assert page.inner_text("li[data-part=all] [data-part=count]") == "5/7"
-    assert [kind["count"] for kind in kinds] == ["12", "8", "3", "5", "9", "4", "20"]
+    assert [kind["count"] for kind in kinds] == ["12", "5", "8", "3", "9", "4", "20"]
 
 
 def test_saved(open_story: OpenStory) -> None:
@@ -257,3 +263,50 @@ def test_favorites_overridden(open_story: OpenStory) -> None:
     assert "お気に入りを一番上にする" in over
     assert "お気に入りだけを表示する" in over
     assert "既定に戻す" in _buttons(page)
+
+
+def test_tab_order_overridden(open_story: OpenStory) -> None:
+    """タブの並び順を変えた。資料と外部を先頭に並べ、変えている項目に「タブの並び順」と「既定に戻す」を出す（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "tab-order-overridden")
+    # 検証
+    assert _tab_rows(page) == ["docs", "external", "decisions", "tasks", "research", "terms", "notes", "logs"]
+    assert page.inner_text(f"{PANEL} [data-part=over] > span:last-child") == "タブの並び順"
+    assert _buttons(page) == ["既定に戻す"]
+
+
+def test_docs_hidden(open_story: OpenStory) -> None:
+    """資料を表示しない。「外部」の行のチェックのマーカーも出さず、並びは変えない（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "docs-hidden")
+    # 検証
+    external = page.locator("[data-tab-row=external]")
+    assert _tab_rows(page) == ["decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
+    assert page.locator("[data-tab-row=docs] input").is_checked() is False
+    assert external.locator("input").count() == 0
+    assert "資料と一緒に表示" in external.inner_text()
+    # 行のアイコンとつまみの 2 つのみで、チェックのマーカーが無い
+    assert external.locator("svg").count() == 2
+
+
+def test_dragging(open_story: OpenStory) -> None:
+    """会話ログのつまみを先頭へドラッグしている途中。ドラッグしている行を移る先の位置に出し、枠線で示す（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "dragging")
+    page.wait_for_selector("[data-tab-row=logs][data-dragging]")
+    # 検証
+    row = page.locator("[data-tab-row=logs]")
+    assert _tab_rows(page) == ["logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
+    assert page.locator("[data-tab-row][data-dragging]").count() == 1
+    assert row.evaluate("e => getComputedStyle(e).outlineStyle") == "solid"
+    # 枠線を行の外側へ離し、チェックボックスとつまみに重ねない
+    assert row.evaluate("e => getComputedStyle(e).outlineOffset") == "4px"
+
+
+def test_moved_by_key(open_story: OpenStory) -> None:
+    """資料のつまみで ↑ を押した。検討事項の前へ移したことを読み上げ、フォーカスはつまみに残る（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "moved-by-key")
+    # 検証（並びは引数で受けるため、ストーリーの一覧の順は変わらない）
+    page.wait_for_function("() => [...document.querySelectorAll('[role=status]')].some((e) => e.textContent === '資料を 8 件中 1 番目に移動しました')")
+    assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "資料の並び順を変更"

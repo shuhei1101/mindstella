@@ -6,7 +6,7 @@ components:
     title: プレビューの外枠
     kind: コンポーネント
     usecase: プレビューを開く
-    summary: search の `tab` の画面を描き（`external` は『docs-screen』を `scope="external"` で描き、見出しを「外部」にする）、トップバーのタブは資料の右に「外部」（アイコン `link`。資料を表示する場合のみ、外部の資料が 0 件でも出す）を並べ、資料の件数は `external` を持たない資料、「外部」の件数は `external` を持つ資料で数える。全体の検索の結果は `tabOfItem({ item, kind })` の画面で開く。『セッションの状態』の `useSessionStatus` の `status`・`restart`・`reopen`・`closeWarning` をトップバーの `sessionStatus`・`onRestartSession`・`onReopenWorkspace`・`onCloseSessionWarning` に渡し（配る書き出しでは渡さない）、`id`・`full`・`panel` の詳細と、保存待ちのパネル・コメントの一覧・表示の設定を重ねる。トップバーのコメントのボタンと表示の設定のボタンで `panel` を開閉する。トップバーに `useVoiceStore` の `session`・`notice` を `voice`・`voiceNotice` で渡し、「音声入力中の入力欄へ移る」「音声入力の入力欄を開く」で `session.destination`（`notice.key`）の画面を、その画面を今開くときと同じ search の書き換えで開く。記録を再読み込みしたら `discardVoice` を呼ぶ（行き先の有無は `voiceDestinationExists` で作る）。反映の保留（`useStale`）をトップバーの `stale` に、接続し直しの状態（`useConnectionStore` の `refreshing`）を `refreshing` に渡し、「更新する」で `reconnectEvents` を呼ぶ（配る書き出しでは `onRefresh` を渡さない）。保留が下りて描いた後に入力欄の位置を戻す（`restoreAnchor`）。記録を再読み込みしても、開いている入力欄を再作成せず、入力中の値とカーソルの位置を書き換えない。`search` で全体の検索を重ねる（トップバーの検索の入口と `useSearchShortcut` で開き、結果の項目を『プレビューを開く』の制約「画面の移動と項目」「履歴」のとおりに開く）。再読み込みした記録の `settings.display` が前と違えば `displayChanged` を呼び、画面の下の「ワークスペースの既定が変わりました。」を 6 秒出す。変更履歴で選んだ時点は `writeScreenState` の `diffSel` に書き、最初の描画の前に `dropLegacyScreenState` を 1 度呼ぶ。トップバーを包む要素の高さを `ResizeObserver` で測り、`document.documentElement` の CSS 変数 `--topbar-height`（px）に書く（外したときは変数を削除する）。左のパネル（コメントの一覧・保存待ちのパネル・表示の設定）・絞り込みのドロワー・それらのグレーアウトは、この変数を上端に使う。差分の表示の間はトップバーの各タブの `marked` を `changedKinds(point)` にその種類があるかで決め（概要・設定のタブは偽）、`historyUnread` に『既読のまとまり』の `useUnreadSetIds` の件数を指定する（配る書き出しでは 0）。記録を参照するたびに `prune` で記録に無いまとまりを既読から削除する。外枠の高さをビューポートの高さ（`h-dvh`）にして外枠では縦にスクロールさせず、本文の区画・一覧のスクロール領域・パネルとモーダルの中だけをスクロールさせる（インターフェース定義『プレビューを開く』の制約「画面の高さ」）
+    summary: search の `tab` の画面を描き（`external` は『docs-screen』を `scope="external"` で描き、見出しを「外部」にする）、トップバーのタブは概要の後に `orderedTabs(usePrefs().tabOrder)`（モジュール構成『tab-order』）の順で並べ、表示しない種類を除く。「外部」（アイコン `link`）は資料を表示する場合のみ、外部の資料が 0 件でも出し、資料の件数は `external` を持たない資料、「外部」の件数は `external` を持つ資料で数える。全体の検索の結果は `tabOfItem({ item, kind })` の画面で開く。『セッションの状態』の `useSessionStatus` の `status`・`restart`・`reopen`・`closeWarning` をトップバーの `sessionStatus`・`onRestartSession`・`onReopenWorkspace`・`onCloseSessionWarning` に渡し（配る書き出しでは渡さない）、`id`・`full`・`panel` の詳細と、保存待ちのパネル・コメントの一覧・表示の設定を重ねる。トップバーのコメントのボタンと表示の設定のボタンで `panel` を開閉する。トップバーに `useVoiceStore` の `session`・`notice` を `voice`・`voiceNotice` で渡し、「音声入力中の入力欄へ移る」「音声入力の入力欄を開く」で `session.destination`（`notice.key`）の画面を、その画面を今開くときと同じ search の書き換えで開く。記録を再読み込みしたら `discardVoice` を呼ぶ（行き先の有無は `voiceDestinationExists` で作る）。反映の保留（`useStale`）をトップバーの `stale` に、接続し直しの状態（`useConnectionStore` の `refreshing`）を `refreshing` に渡し、「更新する」で `reconnectEvents` を呼ぶ（配る書き出しでは `onRefresh` を渡さない）。保留が下りて描いた後に入力欄の位置を戻す（`restoreAnchor`）。記録を再読み込みしても、開いている入力欄を再作成せず、入力中の値とカーソルの位置を書き換えない。`search` で全体の検索を重ねる（トップバーの検索の入口と `useSearchShortcut` で開き、結果の項目を『プレビューを開く』の制約「画面の移動と項目」「履歴」のとおりに開く）。再読み込みした記録の `settings.display` が前と違えば `displayChanged` を呼び、画面の下の「ワークスペースの既定が変わりました。」を 6 秒出す。変更履歴で選んだ時点は `writeScreenState` の `diffSel` に書き、最初の描画の前に `dropLegacyScreenState` を 1 度呼ぶ。トップバーを包む要素の高さを `ResizeObserver` で測り、`document.documentElement` の CSS 変数 `--topbar-height`（px）に書く（外したときは変数を削除する）。左のパネル（コメントの一覧・保存待ちのパネル・表示の設定）・絞り込みのドロワー・それらのグレーアウトは、この変数を上端に使う。差分の表示の間はトップバーの各タブの `marked` を `changedKinds(point)` にその種類があるかで決め（概要・設定のタブは偽）、`historyUnread` に『既読のまとまり』の `useUnreadSetIds` の件数を指定する（配る書き出しでは 0）。記録を参照するたびに `prune` で記録に無いまとまりを既読から削除する。外枠の高さをビューポートの高さ（`h-dvh`）にして外枠では縦にスクロールさせず、本文の区画・一覧のスクロール領域・パネルとモーダルの中だけをスクロールさせる（インターフェース定義『プレビューを開く』の制約「画面の高さ」）
     refs:
       - IF-489-70#
     unit_tests:
@@ -160,6 +160,24 @@ components:
         condition: 資料 A-1 と `external` を持つ A-2 の記録。`?tab=external` を開き、次に `?tab=decisions` で全体の検索から A-2 を開く
         mock: MSW
         expected: タブのバーが「資料 1」「外部 1」の順で、一覧が A-2 のみ・見出しが「外部」。検索から開いた後の URL が `tab=external&id=A-2`
+      - name: test_preview_shell_when_tab_order
+        case: 正常
+        summary: タブを既定か上書きの順に並べる
+        condition: '`parametrize`: 上書き無し / 保存領域の `tabOrder` が `["logs", "external"]` / 同じ `tabOrder` で表示する種類に資料が無い'
+        mock: MSW と `localStorage`
+        expected: タブのバーが、概要・検討事項・資料・外部・タスク・調査・用語集・メモ・会話ログの順 / 概要・会話ログ・外部・検討事項・資料・タスク・調査・用語集・メモの順 / 概要・会話ログ・検討事項・タスク・調査・用語集・メモの順
+      - name: test_preview_shell_when_tab_picked
+        case: 正常
+        summary: 外部の資料を開いたまま「資料」のタブへ移れ、同じ資料をコメントの向けた先から開き直すと「外部」のタブに戻る
+        condition: 資料 A-1 と外部の資料 A-2 の記録と、A-2 へ向けたスレッド TH-1 で `?tab=external&id=A-2&panel=comments&thread=TH-1` を開き、「資料」のタブを押す。続けてスレッドの向けた先の A-2 を押す
+        mock: MSW
+        expected: タブを押した後の URL が `tab=docs`・`id=A-2` のままで、A-1 の一覧と A-2 の詳細パネルが並ぶ。向けた先を押した後の URL が `tab=external`・`id=A-2`
+      - name: test_preview_shell_when_item_opened_after_tab_picked
+        case: 正常
+        summary: 外部の資料を開いたまま「資料」のタブを押した後に一覧の資料を開くと、開いた資料の詳細へ移る
+        condition: 資料 A-1 と外部の資料 A-2 の記録で `?tab=external&id=A-2` を開き、「資料」のタブを押してから、一覧の A-1 のカードを押す
+        mock: MSW
+        expected: URL が `?tab=docs&id=A-1` になり、詳細パネルが A-1 を出す（`tab=external` への置き換えで移動を打ち消さない）
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -177,4 +195,8 @@ notes:
     | --- | --- | --- | --- |
     | `detailTab` の状態 | `DetailTab`・`tab`・`selection`・`detailFromComments` | モジュール構成『detail-panel』の `DetailContent` の `{id, tab}` の `useState`、このファイルの `detailFromComments`（描画中に戻す状態） | 既存を広げる（`DetailContent` の状態を詳細パネルと詳細の全画面の共通の親のここへ引き上げる。戻し方は `detailFromComments` と同じ描画中の比較にする） |
   ローカルルールへ向けたコメントの向けた先: 'コメントの一覧・スレッド・レビュー中の書き込みの向けた先を押したときの `openItemFromComments` は、ID が `LOCAL_RULE_TARGET` なら `openRule(true)` でローカルルールのペインを開く（履歴に追加する）。単体テスト `test_preview_shell_when_local_rule_target`（`target: local-rule` のスレッド TH-7 を開き、向けた先の「CLAUDE.md」を押す。ペインが開き、URL に `rule=1` があり `id` が無い）を追加する'
+  タブを押して選んだマーカー: |-
+    記録に合わない search の値を除外する処理は、ファイルの中の部品 `SearchNormalizer`（何も描かない）が持つ。『use-preview-search』の `tabPicked` を `normalizeSearch` の `context` に指定し、`useEffect` の依存の配列にも加えて、search が同じままマーカーのみが変わった場合も確認し直す。
+
+    確認するのはルーターの `status` が `idle` の場合のみにし、`idle` になった時点でも確認し直す。移動の途中（`pending`）は、`history.state` が移った後の行、search が移る前の行の値になり、その組み合わせで置き換えると移動を打ち消すため。`status` は移動のたびに変わるため外枠では購読せず、外枠とボードなどの再描画を回避する
 visibility: internal

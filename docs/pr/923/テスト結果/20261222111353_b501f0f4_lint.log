@@ -1,0 +1,20 @@
+# lint（単体テスト作成）: b501f0f4
+# 型検査の違反は、実装が無いこと（tabPicked・orderedTabs の引数の型）によるもののみ
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+frontend/src/shared/core/preview-search.test.ts(25,3): error TS2353: Object literal may only specify known properties, and 'tabPicked' does not exist in type 'SearchContext'.
+frontend/src/shared/core/preview-search.test.ts(202,94): error TS2353: Object literal may only specify known properties, and 'tabPicked' does not exist in type 'Partial<SearchContext>'.
+frontend/src/shared/core/tab-order.test.ts(25,24): error TS2345: Argument of type 'string | number | string[]' is not assignable to parameter of type 'readonly string[] | null | undefined'.
+  Type 'string' is not assignable to type 'readonly string[]'.
+frontend/src/shared/hooks/use-preview-search.test.tsx(277,27): error TS2339: Property 'tabPicked' does not exist on type 'PreviewSearchApi'.
+frontend/src/shared/hooks/use-preview-search.test.tsx(296,47): error TS2339: Property 'tabPicked' does not exist on type 'PreviewSearchApi'.
+exit: 2
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+exit: 0

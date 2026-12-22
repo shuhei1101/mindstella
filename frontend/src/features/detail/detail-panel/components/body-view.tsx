@@ -49,8 +49,8 @@ type BodyViewProps = {
 
 export const BodyView = ({ label, item, id, index, source, versions, view, viewNonce, display, heading, onOpen, onHeading, onChangeSet, onView, onDiagram }: BodyViewProps) => {
   const mdmark = useLibrary("mdmark").status;
-  const jsdiff = useLibrary("jsdiff").status;
-  const mermaid = useLibrary("mermaid").status;
+  const jsdiffStatus = useLibrary("jsdiff").status;
+  const mermaidStatus = useLibrary("mermaid").status;
   const { threads, onOpenThread } = useThreadLinks();
   const html = docFormatOf(item, index.data.external_docs?.[item.id]) === "html";
   const current = bodyTextOf(index.data, item);
@@ -64,6 +64,9 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
   const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
   // 取り込みのマーカーが無い本文（取得の結果が空）は、取得の前と同じく描き直さない
   const included = docPath === null || loaded.data === undefined || Object.keys(loaded.data).length === 0 ? undefined : loaded.data;
+  // 使用しないライブラリの読み込みでは描き直さない（描き直すと、開いた目次・ツールチップが閉じる）。jsdiff は差分の表示、mermaid は図を持つ本文だけが使用する
+  const jsdiff = comparing ? jsdiffStatus : null;
+  const mermaid = !html && [source, base ?? "", ...Object.values(included ?? {})].some((text) => text.includes("mermaid")) ? mermaidStatus : null;
   // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
   const create = useCallback((host: HTMLElement) => {
     // Markdown の本文は mdmark を読み込み終えてから描く（読み込めなかったときは原文と通知を出す）

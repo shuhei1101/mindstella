@@ -7,7 +7,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/topbar.tsx
     usecase: 共通
-    summary: '部品設計『トップバー.tsx』の props・イベント・状態を持つ。タブのキー `TabKey` は `external` を含む。タブのバー（`TabBar`）は、開いている画面（`current`）かタブの並びが変わった際に `useLayoutEffect` で `aria-current="page"` のタブの `offsetLeft`（バーは `position: relative` のためバーの左端からの位置）と `offsetWidth` を参照し、バーの外にあればバーの `scrollLeft` のみを変えて見える位置へ移す（`scrollIntoView` はページも縦に動かすため使用しない）。`sessionStatus` が `running` 以外なら、タブの帯の下・重なった ID の通知の上に『MindStellaのセッションの状態のバー』（`SessionStatusBanner`）を描き、`onRestart` に `onRestartSession`、`onClose` に `onCloseSessionWarning`、`onReopen` に `onReopenWorkspace` を渡す'
+    summary: '部品設計『トップバー.tsx』の props・イベント・状態を持つ。タブのキー `TabKey` は `"overview" | MovableTab`（モジュール構成『tab-order』）で、`external` を含む。タブのバー（`TabBar`）は、開いている画面（`current`）かタブの並びが変わった際に `useLayoutEffect` で `aria-current="page"` のタブの `offsetLeft`（バーは `position: relative` のためバーの左端からの位置）と `offsetWidth` を参照し、バーの外にあればバーの `scrollLeft` のみを変えて見える位置へ移す（`scrollIntoView` はページも縦に動かすため使用しない）。`sessionStatus` が `running` 以外なら、タブの帯の下・重なった ID の通知の上に『MindStellaのセッションの状態のバー』（`SessionStatusBanner`）を描き、`onRestart` に `onRestartSession`、`onClose` に `onCloseSessionWarning`、`onReopen` に `onReopenWorkspace` を渡す'
     refs:
       - CMP-489-20#
     unit_tests:

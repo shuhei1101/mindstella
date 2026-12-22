@@ -12,4 +12,67 @@ functions:
       type: unknown
       description: 処理の結果
     container: frontend/src/shared/core/dom-parts.ts
+  - name: markupIcon
+    title: 本文の中のアイコン
+    kind: 関数
+    container: frontend/src/shared/core/dom-parts.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: '`lucide` の `createElement` でアイコンの SVG の要素を作る。大きさ（16px）と線の太さ（1.75）は『icon』の `Icon` と同じにし、`aria-hidden` を付ける'
+    args:
+      - name: name
+        type: MarkupIconName
+        required: true
+        description: アイコンの名前
+    returns:
+      type: SVGElement
+      description: アイコンの要素
+    refs:
+      - LIB-923-1#
+    unit_tests:
+      - name: test_markup_icon
+        case: 正常
+        summary: 本文の中のアイコンの大きさ・線の太さを画面のアイコンと同じにし、読み上げから除外する
+        condition: "`markupIcon('copy')`"
+        mock: なし
+        expected: '`svg` の要素で、`width`・`height` が 16、`stroke-width` が 1.75、`aria-hidden` が `true`、クラスが `icon`'
 visibility: internal
+enums:
+  - name: MarkupIconName
+    title: 本文の中のアイコンの名前
+    container: frontend/src/shared/core/dom-parts.ts
+    usecase: 項目の詳細を読む
+    summary: ファイルの中の `MARKUP_ICONS`（名前 → `lucide` のアイコン。`satisfies Record<string, IconNode>` で確認する）のキーから導く union
+    values:
+      - value: hash
+        title: Hash
+        description: 見出しのリンク
+      - value: expand
+        title: Maximize2
+        description: 図の拡大
+      - value: copy
+        title: Copy
+        description: コピー
+      - value: chev
+        title: ChevronRight
+        description: セクションの開閉
+      - value: info
+        title: Info
+        description: Alert の囲みの「補足」
+      - value: star
+        title: Star
+        description: Alert の囲みの「ヒント」
+      - value: flag
+        title: Flag
+        description: Alert の囲みの「重要」
+      - value: alert
+        title: TriangleAlert
+        description: Alert の囲みの「警告」「注意」と、差分を出せない旨の通知
+      - value: changed
+        title: CircleSmall
+        description: 変わった図のマーカー
+      - value: mic
+        title: Mic
+        description: 録音中のため再生できない音声・動画のマーカー
+notes:
+  単体テスト: 同じフォルダの `dom-parts.test.ts` に配置する（knowledge の規約『フォルダ構成』）

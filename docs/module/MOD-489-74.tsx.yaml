@@ -7,7 +7,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/icon.tsx
     usecase: 共通
-    summary: アイコンの名前で線の SVG を描き、読み上げから外す。大きさは className で変える
+    summary: アイコンの名前に割り当てた lucide-react のアイコンを、`size` 16・`strokeWidth` 1.75 で描き、読み上げから外す。大きさは className で変える
     props:
       - name: name
         type: IconName
@@ -17,6 +17,8 @@ components:
         type: string
         required: false
         description: 大きさ・色のクラス
+    refs:
+      - CMP-923-1#
   - name: StatusMark
     title: 状態のマーカー
     kind: コンポーネント
@@ -30,11 +32,14 @@ components:
         description: 項目の状態
 notes:
   単体テスト: 絵を返すだけで分岐を持たないため置かない。使う側（トップバー・概要の画面）の単体テストとストーリーで描かれることを確かめる
-  ローカルルールのアイコン: '名前 `rule` に lucide の `book-open` の線を足す'
+  ローカルルールのアイコン: '名前 `rule` に lucide-react の `BookOpen` を割り当てる'
 visibility: internal
 constants:
   - name: ICONS
-    title: アイコンの線
+    title: アイコンの割り当て
     container: frontend/src/shared/components/icon.tsx
     usecase: 共通
-    summary: アイコンの名前 → 線の SVG の中身（並びの行を上へ・下へ移動するボタンの `up`・`down` は lucide の `chevron-up`・`chevron-down`）。キーが `IconName` になる。部品『kinds』の単体テストが、種類の定義のアイコンの名前がキーにあるかを確認するために import する
+    summary: アイコンの名前 → lucide-react のコンポーネント（`satisfies Record<string, LucideIcon>` で確認する）。キーが `IconName` になる。部品『kinds』の単体テストが、種類の定義のアイコンの名前がキーにあるかを確認するために import する
+    refs:
+      - CMP-923-1#
+      - LIB-923-1#

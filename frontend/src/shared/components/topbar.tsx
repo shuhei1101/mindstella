@@ -7,6 +7,7 @@ import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { SessionStatusBanner, type SessionStatus } from "@/shared/components/session-status-banner";
 import { Icon, type IconName } from "@/shared/components/icon";
+import type { MovableTab } from "@/shared/core/tab-order";
 import { formatElapsed } from "@/shared/core/voice";
 import type { Connection } from "@/shared/stores/connection-store";
 import type { Theme } from "@/shared/stores/theme-store";
@@ -14,7 +15,7 @@ import type { Theme } from "@/shared/stores/theme-store";
 import classes from "./topbar.module.css";
 
 /** タブのバーの画面の識別子（URL の search params の `tab` と同じ値） */
-export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "external" | "terms" | "notes" | "logs";
+export type TabKey = "overview" | MovableTab;
 
 /** 開いている画面（ワークスペースの設定を含む） */
 type TopbarCurrent = TabKey | "settings";
