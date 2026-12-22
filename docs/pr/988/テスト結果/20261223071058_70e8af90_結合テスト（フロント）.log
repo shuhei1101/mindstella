@@ -1,0 +1,1154 @@
+# 結合テスト（フロント）（TL-4。実行範囲の表の 8 ファイル。全 pass）
+commit: 70e8af90
+
+$ npm run build-storybook-react
+
+> build-storybook-react
+> storybook build -c .storybook-react -o storybook-react-static
+
+
+┌  Building storybook v10.6.1
+│
+◇  Cleaning outputDir: storybook-react-static
+│
+◇  Loading presets
+│
+◇  Building manager..
+│
+●  Building open services..
+│
+●  Building preview..
+│  Vite vite v8.3.2 building client environment for production...
+transforming...
+│
+●  Copying static files: .storybook-react/public at
+│  storybook-react-static
+✓ 6198 modules transformed.
+rendering chunks...
+computing gzip size...
+│  Vite storybook-react-static/iframe.html
+│  20.94 kB │ gzip:   5.83 kB
+│  storybook-react-static/assets/diff-minimap-NV0TxfIl.css
+│  0.03 kB │ gzip:   0.05 kB
+│  storybook-react-static/assets/modal-frame-kE-3nCWH.css
+│  0.03 kB │ gzip:   0.05 kB
+│  storybook-react-static/assets/body-diff-view-switch-B53jfQvB.css
+│  0.03 kB │ gzip:   0.05 kB
+│  storybook-react-static/assets/chips-input-Bsbp73uW.css
+│  0.05 kB │ gzip:   0.07 kB
+│  storybook-react-static/assets/thread-row-CH1t9aZU.css
+│  0.05 kB │ gzip:   0.07 kB
+│  storybook-react-static/assets/thread-post-DAQgMIdr.css
+│  0.05 kB │ gzip:   0.07 kB
+│  storybook-react-static/assets/detail-panel-screen-B6lgD2iU.css
+│  0.06 kB │ gzip:   0.08 kB
+│  storybook-react-static/assets/review-body-fold-BTeYMDhx.css
+│  0.07 kB │ gzip:   0.08 kB
+│  storybook-react-static/assets/option-list-BN6fHA3o.css
+│  0.07 kB │ gzip:   0.09 kB
+│  storybook-react-static/assets/html-body-frame-DmP2MGZp.css
+│  0.07 kB │ gzip:   0.09 kB
+│  storybook-react-static/assets/settings-panel-6U0xE2mO.css
+│  0.08 kB │ gzip:   0.08 kB
+│  storybook-react-static/assets/copy-path-button-CTdfmE3x.css
+│  0.09 kB │ gzip:   0.10 kB
+│  storybook-react-static/assets/voice-cancel-dialog-BfAYAzZl.css
+│  0.09 kB │ gzip:   0.10 kB
+│  storybook-react-static/assets/withdrawn-badge-CLhqg3BP.css
+│  0.10 kB │ gzip:   0.09 kB
+│  storybook-react-static/assets/item-dates-Cto6Deam.css
+│  0.11 kB │ gzip:   0.08 kB
+│  storybook-react-static/assets/preset-save-DSiuQkPg.css
+│  0.11 kB │ gzip:   0.10 kB
+│  storybook-react-static/assets/choice-mark-DzvDjN1S.css
+│  0.11 kB │ gzip:   0.10 kB
+│  storybook-react-static/assets/segmented-buttons-ChdqpvbK.css
+│  0.13 kB │ gzip:   0.10 kB
+│  storybook-react-static/assets/view-switch-DMY2Ot-D.css
+│  0.13 kB │ gzip:   0.11 kB
+│  storybook-react-static/assets/markdown-body-PsOvtFco.css
+│  0.14 kB │ gzip:   0.12 kB
+│  storybook-react-static/assets/external-doc-badge-1lc6zOs9.css
+│  0.14 kB │ gzip:   0.12 kB
+│  storybook-react-static/assets/choice-mark-D3Yp7jfe.css
+│  0.14 kB │ gzip:   0.10 kB
+│  storybook-react-static/assets/comment-mark-CCiQJQJH.css
+│  0.14 kB │ gzip:   0.10 kB
+│  storybook-react-static/assets/pending-mark-CPtLi5Uv.css
+│  0.17 kB │ gzip:   0.13 kB
+│  storybook-react-static/assets/board-BKuJwwIF.css
+│  0.18 kB │ gzip:   0.12 kB
+│  storybook-react-static/assets/diff-mark-DQNnwwd8.css
+│  0.20 kB │ gzip:   0.11 kB
+│  storybook-react-static/assets/outline-badge-CPF0vg78.css
+│  0.20 kB │ gzip:   0.13 kB
+│  storybook-react-static/assets/item-dates-51T9Esmp.css
+│  0.22 kB │ gzip:   0.17 kB
+│  storybook-react-static/assets/diff-minimap-CpBdFyAo.css
+│  0.23 kB │ gzip:   0.16 kB
+│  storybook-react-static/assets/body-format-badge-DAWNPVX1.css
+│  0.24 kB │ gzip:   0.15 kB
+│  storybook-react-static/assets/icon-Blr8t6C9.css
+│  0.28 kB │ gzip:   0.16 kB
+│  storybook-react-static/assets/band-fold-CFe9ZYZh.css
+│  0.29 kB │ gzip:   0.21 kB
+│  storybook-react-static/assets/list-screen-YUxqymds.css
+│  0.30 kB │ gzip:   0.19 kB
+│  storybook-react-static/assets/pending-mark-BfJmChaR.css
+│  0.30 kB │ gzip:   0.14 kB
+│  storybook-react-static/assets/review-body-fold-Cooccoip.css
+│  0.30 kB │ gzip:   0.21 kB
+│  storybook-react-static/assets/card-sort-DQ6WRGSy.css
+│  0.31 kB │ gzip:   0.20 kB
+│  storybook-react-static/assets/table-CxDbQqdQ.css
+│  0.31 kB │ gzip:   0.18 kB
+│  storybook-react-static/assets/body-format-badge-DXDHzGXm.css
+│  0.31 kB │ gzip:   0.15 kB
+│  storybook-react-static/assets/panel-resizer-C7XIFcFy.css
+│  0.38 kB │ gzip:   0.20 kB
+│  storybook-react-static/assets/tag-list-D-_DgKxG.css
+│  0.38 kB │ gzip:   0.15 kB
+│  storybook-react-static/assets/icon-SuM_zl8j.css
+│  0.41 kB │ gzip:   0.22 kB
+│  storybook-react-static/assets/thread-title-HVp5VqSU.css
+│  0.45 kB │ gzip:   0.23 kB
+│  storybook-react-static/assets/copy-path-button-CB0uimn6.css
+│  0.46 kB │ gzip:   0.24 kB
+│  storybook-react-static/assets/filter-chips-CrzDAdLg.css
+│  0.51 kB │ gzip:   0.26 kB
+│  storybook-react-static/assets/sibling-nav-D1BB0PrI.css
+│  0.53 kB │ gzip:   0.29 kB
+│  storybook-react-static/assets/band-fold-BpJXXKjd.css
+│  0.57 kB │ gzip:   0.25 kB
+│  storybook-react-static/assets/record-text-0tVkwPtu.css
+│  0.62 kB │ gzip:   0.22 kB
+│  storybook-react-static/assets/markdown-body-DXkR2ng-.css
+│  0.66 kB │ gzip:   0.27 kB
+│  storybook-react-static/assets/external-doc-badge-CABupI-z.css
+│  0.68 kB │ gzip:   0.33 kB
+│  storybook-react-static/assets/diagram-viewer-CHDw1MTO.css
+│  0.71 kB │ gzip:   0.37 kB
+│  storybook-react-static/assets/list-columns-E-8BH1IW.css
+│  0.73 kB │ gzip:   0.30 kB
+│  storybook-react-static/assets/field-v2PpNQmZ.css
+│  0.73 kB │ gzip:   0.28 kB
+│  storybook-react-static/assets/font-candidates-LxQVtlhX.css
+│  0.80 kB │ gzip:   0.32 kB
+│  storybook-react-static/assets/modal-frame-CAPcqLze.css
+│  0.81 kB │ gzip:   0.35 kB
+│  storybook-react-static/assets/thread-title-DbdPsU2T.css
+│  0.82 kB │ gzip:   0.40 kB
+│  storybook-react-static/assets/preset-save-Cj5bWm9Y.css
+│  0.92 kB │ gzip:   0.36 kB
+│  storybook-react-static/assets/settings-confirm-CJlgh-QH.css
+│  0.92 kB │ gzip:   0.34 kB
+│  storybook-react-static/assets/duplicate-id-notice-jJSNOH9V.css
+│  0.95 kB │ gzip:   0.37 kB
+│  storybook-react-static/assets/review-edit-form-CPWw3bF8.css
+│  0.99 kB │ gzip:   0.37 kB
+│  storybook-react-static/assets/tag-list-BCEsHDpI.css
+│  1.00 kB │ gzip:   0.37 kB
+│  storybook-react-static/assets/removed-band-0LckdSgE.css
+│  1.04 kB │ gzip:   0.36 kB
+│  storybook-react-static/assets/tag-expr-editor-CgnHU6lG.css
+│  1.09 kB │ gzip:   0.33 kB
+│  storybook-react-static/assets/session-status-banner-eVVNe-Vf.css
+│  1.15 kB │ gzip:   0.44 kB
+│  storybook-react-static/assets/outline-badge-CFxW3hMX.css
+│  1.24 kB │ gzip:   0.40 kB
+│  storybook-react-static/assets/chips-input-DfYYChDv.css
+│  1.26 kB │ gzip:   0.45 kB
+│  storybook-react-static/assets/favorite-toggle-CMulBfxo.css
+│  1.32 kB │ gzip:   0.40 kB
+│  storybook-react-static/assets/selection-comment-BLLj6q1Z.css
+│  1.52 kB │ gzip:   0.49 kB
+│  storybook-react-static/assets/thread-state-s7R3vEm5.css
+│  1.72 kB │ gzip:   0.44 kB
+│  storybook-react-static/assets/doc-export-menu-De_NGdng.css
+│  1.75 kB │ gzip:   0.58 kB
+│  storybook-react-static/assets/reply-form-DbF4JJmq.css
+│  1.85 kB │ gzip:   0.54 kB
+│  storybook-react-static/assets/record-text-DzO3O41F.css
+│  2.00 kB │ gzip:   0.54 kB
+│  storybook-react-static/assets/thread-post-CNDc1jLP.css
+│  2.15 kB │ gzip:   0.59 kB
+│  storybook-react-static/assets/history-dialog-CX8LZaUT.css
+│  2.17 kB │ gzip:   0.67 kB
+│  storybook-react-static/assets/board-CCfp1JTn.css
+│  2.37 kB │ gzip:   0.69 kB
+│  storybook-react-static/assets/segmented-buttons-gQAHFNvx.css
+│  2.44 kB │ gzip:   0.57 kB
+│  storybook-react-static/assets/panel-resizer-BepOrD7a.css
+│  2.57 kB │ gzip:   0.58 kB
+│  storybook-react-static/assets/option-list-DXVFc8FP.css
+│  2.82 kB │ gzip:   0.73 kB
+│  storybook-react-static/assets/thread-row-DfctV4y3.css
+│  2.93 kB │ gzip:   0.82 kB
+│  storybook-react-static/assets/search-dialog-DWj2y14e.css
+│  3.09 kB │ gzip:   0.71 kB
+│  storybook-react-static/assets/docs-screen-B61ruQm1.css
+│  3.28 kB │ gzip:   0.85 kB
+│  storybook-react-static/assets/overview-screen-BVQUgnKh.css
+│  3.50 kB │ gzip:   0.97 kB
+│  storybook-react-static/assets/settings-panel-DpAHH9ee.css
+│  3.63 kB │ gzip:   0.80 kB
+│  storybook-react-static/assets/table-DaDBkWoc.css
+│  4.47 kB │ gzip:   1.03 kB
+│  storybook-react-static/assets/workspace-settings-screen-iM8xiT_D.css
+│  4.93 kB │ gzip:   1.06 kB
+│  storybook-react-static/assets/filter-drawer-BN4HuouP.css
+│  6.07 kB │ gzip:   1.21 kB
+│  storybook-react-static/assets/send-form-t8MF1vjF.css
+│  6.19 kB │ gzip:   1.40 kB
+│  storybook-react-static/assets/detail-fullscreen-DwLKZ9KA.css
+│  12.38 kB │ gzip:   2.16 kB
+│  storybook-react-static/assets/topbar-BNpfMQYF.css
+│  20.62 kB │ gzip:   2.90 kB
+│  storybook-react-static/assets/preview-shell-BMRpW5Bv.css
+│  22.99 kB │ gzip:   3.22 kB
+│  storybook-react-static/assets/iframe-CG2VFVp9.css
+│  301.32 kB │ gzip:  44.52 kB
+│  storybook-react-static/assets/iframe-CGyvidBl.js
+│  0.04 kB │ gzip:   0.06 kB
+│  storybook-react-static/assets/field.module-Cj10UpBH.js
+│  0.14 kB │ gzip:   0.14 kB
+│  storybook-react-static/assets/mdmark-elements-DTIG5oCV.js
+│  0.21 kB │ gzip:   0.22 kB
+│  storybook-react-static/assets/use-uncontrolled-CQz8AO0P.js
+│  0.32 kB │ gzip:   0.24 kB
+│  storybook-react-static/assets/favorites-CJrzzS_J.js
+│  0.37 kB │ gzip:   0.25 kB
+│  storybook-react-static/assets/workspace-path-CGklVlc8.js
+│  0.38 kB │ gzip:   0.26 kB
+│  storybook-react-static/assets/comment-mark.stories-Bj4Gs5Pq.js
+│  0.39 kB │ gzip:   0.28 kB
+│  storybook-react-static/assets/use-resolved-styles-api-BaLWrH_e.js
+│  0.43 kB │ gzip:   0.26 kB
+│  storybook-react-static/assets/record-lookup-CQM99CJL.js
+│  0.44 kB │ gzip:   0.33 kB
+│  storybook-react-static/assets/diff-mark.stories-w0QxblC9.js
+│  0.46 kB │ gzip:   0.30 kB
+│  storybook-react-static/assets/TextInput-CrfIyLg2.js
+│  0.47 kB │ gzip:   0.32 kB
+│  storybook-react-static/assets/use-merged-ref-xBrH4KqA.js
+│  0.50 kB │ gzip:   0.32 kB
+│  storybook-react-static/assets/sibling-nav.stories-ujChsNpo.js
+│  0.52 kB │ gzip:   0.35 kB
+│  storybook-react-static/assets/choice-mark-DoaJq-o6.js
+│  0.58 kB │ gzip:   0.42 kB
+│  storybook-react-static/assets/use-id-Dxf1IEKi.js
+│  0.58 kB │ gzip:   0.37 kB
+│  storybook-react-static/assets/body-diff-view-switch.stories-DumECIjx.js
+│  0.59 kB │ gzip:   0.40 kB
+│  storybook-react-static/assets/choice-mark.stories-BuuvpmsC.js
+│  0.60 kB │ gzip:   0.38 kB
+│  storybook-react-static/assets/jsx-runtime-DGXLlGIe.js
+│  0.63 kB │ gzip:   0.42 kB
+│  storybook-react-static/assets/filters-k_MJkwn4.js
+│  0.64 kB │ gzip:   0.39 kB
+│  storybook-react-static/assets/withdrawn-badge-Dt07m-HH.js
+│  0.67 kB │ gzip:   0.47 kB
+│  storybook-react-static/assets/VisuallyHidden-iRjgsCqT.js
+│  0.68 kB │ gzip:   0.40 kB
+│  storybook-react-static/assets/comment-mark-CRPGkGR6.js
+│  0.70 kB │ gzip:   0.49 kB
+│  storybook-react-static/assets/view-switch.stories-Dq4odmPt.js
+│  0.70 kB │ gzip:   0.40 kB
+│  storybook-react-static/assets/format-oMUqE47W.js
+│  0.73 kB │ gzip:   0.45 kB
+│  storybook-react-static/assets/use-visible-kinds-Co49qBeK.js
+│  0.74 kB │ gzip:   0.48 kB
+│  storybook-react-static/assets/term-tip-UtH0ryiN.js
+│  0.76 kB │ gzip:   0.50 kB
+│  storybook-react-static/assets/react--4MBGOe2.js
+│  0.77 kB │ gzip:   0.46 kB
+│  storybook-react-static/assets/withdrawn-badge.stories-B7jbadTZ.js
+│  0.79 kB │ gzip:   0.51 kB
+│  storybook-react-static/assets/icon.stories-DKS6l1h7.js
+│  0.80 kB │ gzip:   0.48 kB
+│  storybook-react-static/assets/overview-screen.stories-B9jRAUd8.js
+│  0.81 kB │ gzip:   0.52 kB
+│  storybook-react-static/assets/body-format-badge-CUC20ZFc.js
+│  0.88 kB │ gzip:   0.57 kB
+│  storybook-react-static/assets/body-format-badge.stories-BM5CmVTr.js
+│  0.90 kB │ gzip:   0.52 kB
+│  storybook-react-static/assets/item-dates-0yICb2yV.js
+│  0.90 kB │ gzip:   0.51 kB
+│  storybook-react-static/assets/card-sort.stories-BZA3WQJW.js
+│  0.91 kB │ gzip:   0.56 kB
+│  storybook-react-static/assets/favorite-toggle.stories-CtEIdlf0.js
+│  0.98 kB │ gzip:   0.58 kB
+│  storybook-react-static/assets/use-overflows-BD1XGVHl.js
+│  0.98 kB │ gzip:   0.55 kB
+│  storybook-react-static/assets/duplicate-id-notice.stories-BxdK0m7T.js
+│  0.99 kB │ gzip:   0.67 kB
+│  storybook-react-static/assets/pending-mark-BpCXXIyQ.js
+│  1.02 kB │ gzip:   0.65 kB
+│  storybook-react-static/assets/item-dates.stories-sozGtwJm.js
+│  1.05 kB │ gzip:   0.58 kB
+│  storybook-react-static/assets/doc-export-menu.stories-Dec2ntHS.js
+│  1.06 kB │ gzip:   0.55 kB
+│  storybook-react-static/assets/outline-badge.stories-DSBdb8pn.js
+│  1.08 kB │ gzip:   0.61 kB
+│  storybook-react-static/assets/filter-chips.stories-DGHUQRLH.js
+│  1.08 kB │ gzip:   0.58 kB
+│  storybook-react-static/assets/diff-mark-j2-cUeKi.js
+│  1.16 kB │ gzip:   0.71 kB
+│  storybook-react-static/assets/pending-mark.stories-hCX76YfM.js
+│  1.17 kB │ gzip:   0.56 kB
+│  storybook-react-static/assets/external-doc-badge.stories-Bb_NUPaL.js
+│  1.18 kB │ gzip:   0.62 kB
+│  storybook-react-static/assets/rolldown-runtime-DkW27tQK.js
+│  1.19 kB │ gzip:   0.67 kB
+│  storybook-react-static/assets/segmented-buttons.stories-lz4V5ar0.js
+│  1.21 kB │ gzip:   0.74 kB
+│  storybook-react-static/assets/removed-band.stories-CUaB_sNI.js
+│  1.23 kB │ gzip:   0.78 kB
+│  storybook-react-static/assets/settings-confirm.stories-CF1hCAuC.js
+│  1.26 kB │ gzip:   0.75 kB
+│  storybook-react-static/assets/pending-button-B1RCEJmn.js
+│  1.27 kB │ gzip:   0.84 kB
+│  storybook-react-static/assets/dom-host-tC6i0HmM.js
+│  1.28 kB │ gzip:   0.66 kB
+│  storybook-react-static/assets/body-diff-view-switch-DLjvXEJ2.js
+│  1.31 kB │ gzip:   0.77 kB
+│  storybook-react-static/assets/story-records-CiQyuAi_.js
+│  1.38 kB │ gzip:   0.64 kB
+│  storybook-react-static/assets/preset-save.stories-CpLjNsMu.js
+│  1.43 kB │ gzip:   0.76 kB
+│  storybook-react-static/assets/tag-list.stories-CM7F52kY.js
+│  1.44 kB │ gzip:   0.72 kB
+│  storybook-react-static/assets/edits-DeVLelac.js
+│  1.44 kB │ gzip:   0.75 kB
+│  storybook-react-static/assets/search-dialog.stories-adinYENI.js
+│  1.46 kB │ gzip:   0.82 kB
+│  storybook-react-static/assets/chips-input.stories-B6FDc49k.js
+│  1.48 kB │ gzip:   0.88 kB
+│  storybook-react-static/assets/preload-helper-BVscJdOD.js
+│  1.50 kB │ gzip:   0.82 kB
+│  storybook-react-static/assets/use-record-lookup-CoGr798u.js
+│  1.57 kB │ gzip:   0.88 kB
+│  storybook-react-static/assets/presets-BFb_fmvq.js
+│  1.59 kB │ gzip:   0.85 kB
+│  storybook-react-static/assets/band-fold.stories-CsXenYsm.js
+│  1.62 kB │ gzip:   1.03 kB
+│  storybook-react-static/assets/diagram-viewer-screen.stories-CD7Cmv3X.js
+│  1.67 kB │ gzip:   0.86 kB
+│  storybook-react-static/assets/tag-list-pB1nGnuL.js
+│  1.68 kB │ gzip:   0.94 kB
+│  storybook-react-static/assets/external-doc-badge-B5jywFLD.js
+│  1.68 kB │ gzip:   1.03 kB
+│  storybook-react-static/assets/favorite-toggle-TQdPBxop.js
+│  1.68 kB │ gzip:   0.99 kB
+│  storybook-react-static/assets/selection-comment.stories--Sv7nQXy.js
+│  1.70 kB │ gzip:   0.82 kB
+│  storybook-react-static/assets/copy-path-button.stories-D7ApUWG3.js
+│  1.70 kB │ gzip:   0.95 kB
+│  storybook-react-static/assets/band-fold-YFY3EWl9.js
+│  1.77 kB │ gzip:   1.06 kB
+│  storybook-react-static/assets/display-BBGex1bT.js
+│  1.78 kB │ gzip:   1.02 kB
+│  storybook-react-static/assets/tag-expr-editor.stories-BePPx0Kq.js
+│  1.81 kB │ gzip:   0.88 kB
+│  storybook-react-static/assets/view-switch-CwCpqK4d.js
+│  1.82 kB │ gzip:   0.79 kB
+│  storybook-react-static/assets/panel-resizer.stories-DY3Zxz9_.js
+│  1.85 kB │ gzip:   1.03 kB
+│  storybook-react-static/assets/segmented-buttons-DAsFrijn.js
+│  1.97 kB │ gzip:   1.07 kB
+│  storybook-react-static/assets/tasks-screen-C9pmm5G4.js
+│  1.98 kB │ gzip:   1.11 kB
+│  storybook-react-static/assets/removed-band-CPMCcSAX.js
+│  2.04 kB │ gzip:   1.04 kB
+│  storybook-react-static/assets/CloseButton-C-vDxuNJ.js
+│  2.12 kB │ gzip:   1.07 kB
+│  storybook-react-static/assets/status-marks-hJuvQ6Gs.js
+│  2.16 kB │ gzip:   0.75 kB
+│  storybook-react-static/assets/prefs-store-BLHBM2VW.js
+│  2.20 kB │ gzip:   1.07 kB
+│  storybook-react-static/assets/diff-minimap-Ch5F5uXX.js
+│  2.21 kB │ gzip:   1.07 kB
+│  storybook-react-static/assets/thread-state-CaCrX6nm.js
+│  2.22 kB │ gzip:   1.06 kB
+│  storybook-react-static/assets/thread-title.stories-Cywqd5yc.js
+│  2.23 kB │ gzip:   1.15 kB
+│  storybook-react-static/assets/comments-VFqiHWYO.js
+│  2.24 kB │ gzip:   1.12 kB
+│  storybook-react-static/assets/list-rows-BSOPE6qw.js
+│  2.25 kB │ gzip:   1.12 kB
+│  storybook-react-static/assets/decisions-screen-BEuiQpCP.js
+│  2.28 kB │ gzip:   1.24 kB
+│  storybook-react-static/assets/preview-shell.stories-BpL6683C.js
+│  2.28 kB │ gzip:   1.39 kB
+│  storybook-react-static/assets/copy-path-button-PpSWH4Pn.js
+│  2.35 kB │ gzip:   1.27 kB
+│  storybook-react-static/assets/voice-cancel-dialog-DBBVb1OY.js
+│  2.36 kB │ gzip:   1.18 kB
+│  storybook-react-static/assets/tasks-screen.stories-B_bBDt_e.js
+│  2.39 kB │ gzip:   1.10 kB
+│  storybook-react-static/assets/session-status-banner.stories-Dzvul9iD.js
+│  2.57 kB │ gzip:   1.29 kB
+│  storybook-react-static/assets/duplicate-id-notice-3WxH4w-i.js
+│  2.65 kB │ gzip:   1.42 kB
+│  storybook-react-static/assets/modal-frame.stories-Bae9zAmh.js
+│  2.74 kB │ gzip:   1.43 kB
+│  storybook-react-static/assets/sibling-nav-BeZan_a1.js
+│  2.79 kB │ gzip:   1.38 kB
+│  storybook-react-static/assets/list-columns-w7Shm8G9.js
+│  2.80 kB │ gzip:   1.37 kB
+│  storybook-react-static/assets/preview-shell-display-settings.stories-Cc5i3Qz0.js
+│  2.86 kB │ gzip:   1.47 kB
+│  storybook-react-static/assets/board.stories-D5SESXcm.js
+│  2.87 kB │ gzip:   1.44 kB
+│  storybook-react-static/assets/history-dialog.stories-ByoGevbw.js
+│  2.88 kB │ gzip:   1.47 kB
+│  storybook-react-static/assets/thread-title-D4Mpnl4h.js
+│  2.90 kB │ gzip:   1.57 kB
+│  storybook-react-static/assets/outline-badge-CEz2tgTG.js
+│  2.91 kB │ gzip:   1.43 kB
+│  storybook-react-static/assets/dom-parts-C1UyAYiy.js
+│  2.93 kB │ gzip:   1.37 kB
+│  storybook-react-static/assets/decisions-screen.stories-CraL1Izp.js
+│  3.11 kB │ gzip:   1.61 kB
+│  storybook-react-static/assets/diff-minimap.stories-DZIIjw1U.js
+│  3.20 kB │ gzip:   1.52 kB
+│  storybook-react-static/assets/reply-form.stories-DXD6jk12.js
+│  3.21 kB │ gzip:   1.30 kB
+│  storybook-react-static/assets/option-list.stories-D8eaO57g.js
+│  3.26 kB │ gzip:   1.58 kB
+│  storybook-react-static/assets/html-body-diff.stories-Dd1K9QkT.js
+│  3.34 kB │ gzip:   1.48 kB
+│  storybook-react-static/assets/NativeSelect-Bnyr_d7D.js
+│  3.50 kB │ gzip:   1.59 kB
+│  storybook-react-static/assets/card-sort-B4eIyJiF.js
+│  3.55 kB │ gzip:   1.45 kB
+│  storybook-react-static/assets/font-candidates.stories-BOFZ9ib9.js
+│  3.56 kB │ gzip:   1.74 kB
+│  storybook-react-static/assets/selection-comment-BrjsoSyZ.js
+│  3.57 kB │ gzip:   1.71 kB
+│  storybook-react-static/assets/mutation-Dv9lteiS.js
+│  3.60 kB │ gzip:   1.23 kB
+│  storybook-react-static/assets/records-DXrveavi.js
+│  3.65 kB │ gzip:   1.94 kB
+│  storybook-react-static/assets/panel-resizer-T4fAbNlz.js
+│  3.66 kB │ gzip:   1.77 kB
+│  storybook-react-static/assets/filter-chips-Crsi3tqu.js
+│  3.68 kB │ gzip:   1.82 kB
+│  storybook-react-static/assets/review-body-fold.stories-D9JqNx8g.js
+│  3.85 kB │ gzip:   1.68 kB
+│  storybook-react-static/assets/react-dom-BPHJTU5x.js
+│  3.89 kB │ gzip:   1.41 kB
+│  storybook-react-static/assets/story-router-DP83HBmF.js
+│  3.93 kB │ gzip:   1.82 kB
+│  storybook-react-static/assets/history-dialog-Bp_3dMW0.js
+│  3.99 kB │ gzip:   1.75 kB
+│  storybook-react-static/assets/settings-confirm-BNkK6vvP.js
+│  4.04 kB │ gzip:   1.85 kB
+│  storybook-react-static/assets/record-text-C3zAk4Wd.js
+│  4.05 kB │ gzip:   1.96 kB
+│  storybook-react-static/assets/settings-panel.stories-Br46A1Go.js
+│  4.64 kB │ gzip:   1.87 kB
+│  storybook-react-static/assets/modal-frame-DtuIUuoJ.js
+│  4.71 kB │ gzip:   2.25 kB
+│  storybook-react-static/assets/term-tip.stories-C38d8WA_.js
+│  4.71 kB │ gzip:   2.42 kB
+│  storybook-react-static/assets/filter-drawer.stories-CEhP4nFs.js
+│  4.96 kB │ gzip:   1.90 kB
+│  storybook-react-static/assets/preset-save-Dd74MblV.js
+│  5.02 kB │ gzip:   2.41 kB
+│  storybook-react-static/assets/markdown-body-Dqzzo8pz.js
+│  5.11 kB │ gzip:   2.42 kB
+│  storybook-react-static/assets/record-text.stories-BGu81PDD.js
+│  5.16 kB │ gzip:   2.03 kB
+│  storybook-react-static/assets/chips-input-GXTuivJh.js
+│  5.40 kB │ gzip:   2.35 kB
+│  storybook-react-static/assets/voice-DZf9d7vz.js
+│  5.47 kB │ gzip:   2.34 kB
+│  storybook-react-static/assets/minimap-D8DM_pOd.js
+│  5.69 kB │ gzip:   2.49 kB
+│  storybook-react-static/assets/useSelector-BOcxPhIN.js
+│  5.72 kB │ gzip:   2.27 kB
+│  storybook-react-static/assets/local-rule-pane.stories-BzqxZ9L3.js
+│  5.76 kB │ gzip:   2.30 kB
+│  storybook-react-static/assets/thread-row-BvSJ7lO_.js
+│  5.84 kB │ gzip:   2.80 kB
+│  storybook-react-static/assets/docs-screen.stories-CZuuCP7V.js
+│  6.10 kB │ gzip:   2.41 kB
+│  storybook-react-static/assets/get-escape-layer-BE8cXJtr.js
+│  6.39 kB │ gzip:   2.86 kB
+│  storybook-react-static/assets/table.stories-wer7679A.js
+│  6.59 kB │ gzip:   2.88 kB
+│  storybook-react-static/assets/diagram-viewer-DcflqF9O.js
+│  6.67 kB │ gzip:   3.32 kB
+│  storybook-react-static/assets/tag-expr-editor-BJIWHTr0.js
+│  6.75 kB │ gzip:   3.03 kB
+│  storybook-react-static/assets/review-edit-form-DeFS19ZD.js
+│  6.89 kB │ gzip:   3.08 kB
+│  storybook-react-static/assets/session-status-banner-wgqCrsof.js
+│  6.91 kB │ gzip:   2.44 kB
+│  storybook-react-static/assets/preview-shell-thread.stories--TpR36Nz.js
+│  6.96 kB │ gzip:   2.88 kB
+│  storybook-react-static/assets/html-body-frame.stories-CrJC2ixt.js
+│  7.04 kB │ gzip:   2.86 kB
+│  storybook-react-static/assets/workspace-settings-screen.stories-B95Yrzzf.js
+│  7.35 kB │ gzip:   2.53 kB
+│  storybook-react-static/assets/reply-form-XGx-DGJA.js
+│  7.61 kB │ gzip:   3.28 kB
+│  storybook-react-static/assets/search-dialog-C9TqHCXM.js
+│  7.69 kB │ gzip:   3.26 kB
+│  storybook-react-static/assets/send-form.stories-D9qk96js.js
+│  7.84 kB │ gzip:   2.93 kB
+│  storybook-react-static/assets/react-DCluhXK3.js
+│  7.87 kB │ gzip:   3.01 kB
+│  storybook-react-static/assets/use-edits-Bp2NaQQc.js
+│  8.09 kB │ gzip:   3.47 kB
+│  storybook-react-static/assets/useQuery-DMrshLvv.js
+│  8.51 kB │ gzip:   3.18 kB
+│  storybook-react-static/assets/term-tips-FlcgIDsQ.js
+│  8.52 kB │ gzip:   3.15 kB
+│  storybook-react-static/assets/body-render-0lPM3BgD.js
+│  9.91 kB │ gzip:   3.76 kB
+│  storybook-react-static/assets/html-frame-DrXQc5KA.js
+│  10.00 kB │ gzip:   4.05 kB
+│  storybook-react-static/assets/review-body-fold-BIq_BzMW.js
+│  10.07 kB │ gzip:   3.66 kB
+│  storybook-react-static/assets/thread-row.stories-DV3XR7uQ.js
+│  10.25 kB │ gzip:   2.89 kB
+│  storybook-react-static/assets/diff-DNb7S1U3.js
+│  10.48 kB │ gzip:   4.36 kB
+│  storybook-react-static/assets/Loader-D-gQz2kS.js
+│  10.59 kB │ gzip:   3.22 kB
+│  storybook-react-static/assets/overview-screen-CUqR9KU_.js
+│  10.90 kB │ gzip:   4.58 kB
+│  storybook-react-static/assets/preview-queries-DRLqm8S2.js
+│  11.30 kB │ gzip:   3.11 kB
+│  storybook-react-static/assets/docs-screen-Wu86_F0P.js
+│  11.55 kB │ gzip:   4.79 kB
+│  storybook-react-static/assets/Input-n09rD8BD.js
+│  11.74 kB │ gzip:   3.84 kB
+│  storybook-react-static/assets/panel-width-store-BKzRE9HZ.js
+│  12.29 kB │ gzip:   5.14 kB
+│  storybook-react-static/assets/thread-post.stories-BRLlofiz.js
+│  12.63 kB │ gzip:   4.06 kB
+│  storybook-react-static/assets/detail-panel-screen.stories-BW36DKKi.js
+│  12.94 kB │ gzip:   4.80 kB
+│  storybook-react-static/assets/board-BAjNJBZ9.js
+│  12.94 kB │ gzip:   5.28 kB
+│  storybook-react-static/assets/filter-drawer-DNS30a5p.js
+│  13.59 kB │ gzip:   4.83 kB
+│  storybook-react-static/assets/thread-post-BiW21gBw.js
+│  14.24 kB │ gzip:   4.52 kB
+│  storybook-react-static/assets/voice-store-BMglzI13.js
+│  14.71 kB │ gzip:   5.30 kB
+│  storybook-react-static/assets/query-D1LPS4jc.js
+│  15.49 kB │ gzip:   5.34 kB
+│  storybook-react-static/assets/markdown-body.stories-_rArL6Ol.js
+│  15.49 kB │ gzip:   6.06 kB
+│  storybook-react-static/assets/option-list-B-Bfkq04.js
+│  16.22 kB │ gzip:   6.50 kB
+│  storybook-react-static/assets/doc-export-menu-DOh2qWjv.js
+│  16.39 kB │ gzip:   7.29 kB
+│  storybook-react-static/assets/ScrollArea-DIQ0FNXI.js
+│  19.52 kB │ gzip:   6.31 kB
+│  storybook-react-static/assets/list-screen-LgEChTp4.js
+│  21.47 kB │ gzip:   8.47 kB
+│  storybook-react-static/assets/topbar.stories-SFjRwIN6.js
+│  21.79 kB │ gzip:   4.30 kB
+│  storybook-react-static/assets/icon-DOue1BMG.js
+│  23.40 kB │ gzip:   8.53 kB
+│  storybook-react-static/assets/modal-frame.module-0NIHIMGP.js
+│  25.33 kB │ gzip:   9.02 kB
+│  storybook-react-static/assets/body-links-C9qOeXVg.js
+│  26.32 kB │ gzip:  10.34 kB
+│  storybook-react-static/vite-inject-mocker-entry.js
+│  27.84 kB │ gzip:   9.66 kB
+│  storybook-react-static/assets/send-form-C734YOcg.js
+│  29.61 kB │ gzip:   9.19 kB
+│  storybook-react-static/assets/workspace-settings-screen-CnYddEPd.js
+│  30.67 kB │ gzip:  11.87 kB
+│  storybook-react-static/assets/Box-BLP8tLQg.js
+│  30.98 kB │ gzip:  10.26 kB
+│  storybook-react-static/assets/topbar-BDbljToS.js
+│  34.07 kB │ gzip:  10.64 kB
+│  storybook-react-static/assets/settings-panel-Cz-QVpk1.js
+│  36.54 kB │ gzip:  12.53 kB
+│  storybook-react-static/assets/OptionalPortal-DXmq7dWQ.js
+│  46.99 kB │ gzip:  16.93 kB
+│  storybook-react-static/assets/table-BDCv-Z4_.js
+│  50.08 kB │ gzip:  15.80 kB
+│  storybook-react-static/assets/browser-CzhpQ2_9.js
+│  59.79 kB │ gzip:  17.95 kB
+│  storybook-react-static/assets/preview-search-CxF_PtDt.js
+│  84.42 kB │ gzip:  30.01 kB
+│  storybook-react-static/assets/kinds-bZddJlGo.js
+│  96.53 kB │ gzip:  27.92 kB
+│  storybook-react-static/assets/preview-shell-LHbN355J.js
+│  105.40 kB │ gzip:  37.04 kB
+│  storybook-react-static/assets/detail-fullscreen-CmusVhJs.js
+│  111.51 kB │ gzip:  39.41 kB
+│  storybook-react-static/assets/react-18-8_JhefGm.js
+│  207.62 kB │ gzip:  65.12 kB
+│  storybook-react-static/assets/handlers-DnXF1yY_.js
+│  341.40 kB │ gzip: 138.14 kB
+│  storybook-react-static/assets/iframe-CqnVdjVY.js
+│  1,252.64 kB │ gzip: 357.49 kB
+
+│
+▲  Vite [plugin builtin:vite-reporter]
+│  (!) Some chunks are larger than 500 kB after minification. Consider:
+│  - Using dynamic import() to code-split the application
+│  - Use build.rolldownOptions.output.codeSplitting to improve chunking:
+│  ]8;;https://rolldown.rs/reference/OutputOptions.codeSplittinghttps://rolldown.rs/reference/OutputOptions.codeSplitting]8;;
+│  - Adjust chunk size limit for this warning via
+│  build.chunkSizeWarningLimit.
+│  Vite ✓ built in 11.23s
+│
+▲  Vite [33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 9.7s of this 10.9s
+│  build (90%).
+│  The slowest callbacks, timed inside each callback (the wait before a
+│  callback starts is excluded, the time it awaits is included):
+│  - plugin @rolldown/plugin-babel transform (49%, 5.3s, 257 calls)
+│  - plugin storybook:react-docgen-plugin transform (25%, 2.7s, 6198
+│  calls)
+│  Additional callback time came from the callbacks below and from
+│  callbacks under 1s.
+│  1 callback is listed without a time. Its calls overlapped, so the time
+│  inside one call includes work from other calls. To find its cost,
+│  profile the build with `node --cpu-prof`:
+│  - plugin vite:css transform (119 calls)
+│  See ]8;;https://rolldown.rs/reference/InputOptions.checks#bundlertimingshttps://rolldown.rs/reference/InputOptions.checks#bundlertimings]8;;
+│  for more details.
+
+│
+◇  Output directory:
+│  /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987/storybook-react-static
+│
+└  Storybook build completed successfully
+
+
+$ （並列の後に、-m serial_integration を並列数 1 で実行）
+P="tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_settings_confirm_screen.py tests/integration/storybook_react/test_reply_form_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_settings_confirm_stories.py"
+(rc=0; timeout -k 30 1500 pytest $P -v -p no:cacheprovider -m "not serial_integration" -n 4 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; timeout -k 30 300 pytest $P -v -p no:cacheprovider -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p988venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [248 items]
+
+scheduling tests via LoadFileScheduling
+
+tests/integration/preview/test_spa_open.py::test_normal[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_back[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_heading[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_idle[chromium] 
+[gw1] [  0%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_idle[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_typing[chromium] 
+[gw1] [  0%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_typing[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_with_body_location[chromium] 
+[gw0] [  1%] PASSED tests/integration/preview/test_spa_open.py::test_normal[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed[chromium] 
+[gw1] [  1%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_with_body_location[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_local_rule[chromium] 
+[gw3] [  2%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_heading[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_review_entry[chromium] 
+[gw2] [  2%] PASSED tests/integration/preview/test_spa_review_screen.py::test_back[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_heading[chromium] 
+[gw0] [  2%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_while_typing[chromium] 
+[gw1] [  3%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_local_rule[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_with_value_location[chromium] 
+[gw3] [  3%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_review_entry[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_close[chromium] 
+[gw2] [  4%] PASSED tests/integration/preview/test_spa_review_screen.py::test_heading[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_select_all[chromium] 
+[gw1] [  4%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_with_value_location[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_saving[chromium] 
+[gw2] [  4%] PASSED tests/integration/preview/test_spa_review_screen.py::test_select_all[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_selected_count[chromium] 
+[gw3] [  5%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_close[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_status_filter[chromium] 
+[gw2] [  5%] PASSED tests/integration/preview/test_spa_review_screen.py::test_selected_count[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_send[chromium] 
+[gw3] [  6%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_status_filter[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_status_filter_look[chromium] 
+[gw1] [  6%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_saving[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_saved[chromium] 
+[gw2] [  6%] PASSED tests/integration/preview/test_spa_review_screen.py::test_send[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_send_result_when_not_entered[chromium] 
+[gw3] [  7%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_status_filter_look[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_tag_filter[chromium] 
+[gw1] [  7%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_saved[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_empty[chromium] 
+[gw2] [  8%] PASSED tests/integration/preview/test_spa_review_screen.py::test_send_result_when_not_entered[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_normal_when_pressed_again_while_sending[chromium] 
+[gw3] [  8%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_tag_filter[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_thread_rows[chromium] 
+[gw1] [  8%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_empty[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_failed_unreachable[chromium] 
+[gw0] [  9%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_while_typing[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_invalid[chromium] 
+[gw1] [  9%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_failed_unreachable[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_failed_detail[chromium] 
+[gw0] [ 10%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_invalid[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_records_invalid[chromium] 
+[gw3] [ 10%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_thread_rows[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_empty_state[chromium] 
+[gw0] [ 10%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_records_invalid[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_list_screen[chromium] 
+[gw1] [ 11%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_failed_detail[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_long[chromium] 
+[gw3] [ 11%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_empty_state[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_threads_unreadable[chromium] 
+[gw2] [ 12%] PASSED tests/integration/preview/test_spa_review_screen.py::test_normal_when_pressed_again_while_sending[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_send_result_when_none_checked[chromium] 
+[gw0] [ 12%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_list_screen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_tab[chromium] 
+[gw3] [ 12%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_threads_unreadable[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_threads_unreadable_with_detail[chromium] 
+[gw1] [ 13%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_long[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_no_target[chromium] 
+[gw3] [ 13%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_threads_unreadable_with_detail[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_new_thread[chromium] 
+[gw1] [ 14%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_no_target[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_narrow[chromium] 
+[gw2] [ 14%] PASSED tests/integration/preview/test_spa_review_screen.py::test_send_result_when_none_checked[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_send_result_when_unreachable[chromium] 
+[gw0] [ 14%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_tab[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_tab_picked_with_doc_open[chromium] 
+[gw1] [ 15%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_narrow[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_no_target_collapsed[chromium] 
+[gw3] [ 15%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_new_thread[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_new_thread_when_pressed_again_while_adding[chromium] 
+[gw2] [ 16%] PASSED tests/integration/preview/test_spa_review_screen.py::test_send_result_when_unreachable[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_rows[chromium] 
+[gw1] [ 16%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_no_target_collapsed[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_no_target_expanded[chromium] 
+[gw2] [ 16%] PASSED tests/integration/preview/test_spa_review_screen.py::test_rows[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_checkbox[chromium] 
+[gw1] [ 17%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_no_target_expanded[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_closed[chromium] 
+[gw2] [ 17%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_checkbox[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_kind[chromium] 
+[gw0] [ 18%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_tab_picked_with_doc_open[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item[chromium] 
+[gw1] [ 18%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_closed[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_closed_with_draft[chromium] 
+[gw3] [ 18%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_new_thread_when_pressed_again_while_adding[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_new_thread_close[chromium] 
+[gw2] [ 19%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_kind[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_target[chromium] 
+[gw0] [ 19%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_mismatched[chromium] 
+[gw1] [ 20%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_closed_with_draft[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_recording[chromium] 
+[gw3] [ 20%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_new_thread_close[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_pin[chromium] 
+[gw0] [ 20%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_mismatched[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_filter[chromium] 
+[gw2] [ 21%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_target[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_reply_thread[chromium] 
+[gw1] [ 21%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_recording[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_transcribing[chromium] 
+[gw0] [ 22%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_filter[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_diff[chromium] 
+[gw3] [ 22%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_pin[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_scrim[chromium] 
+[gw2] [ 22%] PASSED tests/integration/preview/test_spa_review_screen.py::test_reply_thread[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_open_thread[chromium] 
+[gw1] [ 23%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_transcribing[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_recording_with_draft[chromium] 
+[gw3] [ 23%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_scrim[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_voice_input_when_service_stopped[chromium] 
+[gw2] [ 24%] PASSED tests/integration/preview/test_spa_review_screen.py::test_open_thread[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_location[chromium] 
+[gw1] [ 24%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_recording_with_draft[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_sent[chromium] 
+[gw2] [ 25%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_location[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_body[chromium] 
+[gw1] [ 25%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_sent[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_sent_not_entered[chromium] 
+[gw2] [ 25%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_body[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_edit[chromium] 
+[gw1] [ 26%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_sent_not_entered[chromium] 
+[gw0] [ 26%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_diff[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_inserted[chromium] 
+[gw3] [ 27%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_voice_input_when_service_stopped[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_diff_missing[chromium] 
+[gw1] [ 27%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_inserted[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_disabled[chromium] 
+[gw2] [ 27%] PASSED tests/integration/preview/test_spa_review_screen.py::test_edit[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_edit_when_empty[chromium] 
+[gw1] [ 28%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_disabled[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_unsupported[chromium] 
+[gw2] [ 28%] PASSED tests/integration/preview/test_spa_review_screen.py::test_edit_when_empty[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_edit_when_cancel[chromium] 
+[gw1] [ 29%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_unsupported[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_no_microphone[chromium] 
+[gw2] [ 29%] PASSED tests/integration/preview/test_spa_review_screen.py::test_edit_when_cancel[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_remove_and_undo[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_target_filter_removed[chromium] 
+[gw1] [ 29%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_no_microphone[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_failed[chromium] 
+[gw1] [ 30%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_failed[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_denied[chromium] 
+[gw2] [ 30%] PASSED tests/integration/preview/test_spa_review_screen.py::test_remove_and_undo[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_blocked_reason[chromium] 
+[gw3] [ 31%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_target_filter_removed[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_panel_below_topbar[chromium] 
+[gw0] [ 31%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_diff_missing[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unread[chromium] 
+[gw1] [ 31%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_denied[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_send_failed[chromium] 
+[gw2] [ 32%] PASSED tests/integration/preview/test_spa_review_screen.py::test_blocked_reason[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_stale[chromium] 
+[gw3] [ 32%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_panel_below_topbar[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_panel_covers_screen_when_narrow[chromium-boundary] 
+[gw1] [ 33%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_send_failed[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_recording_narrow[chromium] 
+[gw3] [ 33%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_panel_covers_screen_when_narrow[chromium-boundary] 
+tests/integration/preview/test_spa_comments_screen.py::test_scrim_below_topbar[chromium] 
+[gw2] [ 33%] PASSED tests/integration/preview/test_spa_review_screen.py::test_stale[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_empty[chromium] 
+[gw1] [ 34%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_recording_narrow[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_reviewed[chromium] 
+[gw3] [ 34%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_scrim_below_topbar[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_topbar_usable_while_open[chromium] 
+[gw2] [ 35%] PASSED tests/integration/preview/test_spa_review_screen.py::test_empty[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_more[chromium] 
+[gw1] [ 35%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_reviewed[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_review_failed[chromium] 
+[gw0] [ 35%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unread[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] 
+[gw3] [ 36%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_topbar_usable_while_open[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_row_labels_not_wrapped_when_narrow[chromium] 
+[gw2] [ 36%] PASSED tests/integration/preview/test_spa_review_screen.py::test_more[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_edit_voice_input[chromium] 
+[gw1] [ 37%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_review_failed[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_busy[chromium] 
+[gw0] [ 37%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] 
+tests/integration/preview/test_spa_open.py::test_normal_when_option_chosen[chromium] 
+[gw3] [ 37%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_row_labels_not_wrapped_when_narrow[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_thread_row_id_markers[chromium] 
+[gw1] [ 38%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_busy[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_paused[chromium] 
+[gw1] [ 38%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_paused[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_paused_narrow[chromium] 
+[gw3] [ 39%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_thread_row_id_markers[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_resizer_visible[chromium] 
+[gw1] [ 39%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_paused_narrow[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_cancel_confirm[chromium] 
+[gw0] [ 39%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_option_chosen[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_with_item[chromium] 
+[gw3] [ 40%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_resizer_visible[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_resizer_initial_value[chromium] 
+[gw1] [ 40%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_cancel_confirm[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_pause_resume_focus[chromium] 
+[gw0] [ 41%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_records_changed_with_item[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search[chromium] 
+[gw3] [ 41%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_resizer_initial_value[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_resizer_action[chromium] 
+[gw1] [ 41%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_pause_resume_focus[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_restored[chromium] 
+[gw1] [ 42%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_restored[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_restored_discard_confirm[chromium] 
+[gw3] [ 42%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_resizer_action[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_resizer_max_when_detail_open[chromium] 
+[gw0] [ 43%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_search_filter_candidate[chromium] 
+[gw2] [ 43%] PASSED tests/integration/preview/test_spa_review_screen.py::test_edit_voice_input[chromium] 
+[gw1] [ 43%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_restored_discard_confirm[chromium] 
+tests/integration/storybook_react/test_send_form_stories.py::test_voice_blocked_by_restored[chromium] 
+[gw3] [ 44%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_resizer_max_when_detail_open[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_overlap_front_when_pinned[chromium] 
+[gw0] [ 44%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_search_filter_candidate[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_edits_saved[chromium] 
+[gw1] [ 45%] PASSED tests/integration/storybook_react/test_send_form_stories.py::test_voice_blocked_by_restored[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_undo_row[chromium] 
+[gw0] [ 45%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_edits_saved[chromium] 
+[gw3] [ 45%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_overlap_front_when_pinned[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_item_added_and_removed[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_left_width_shared[chromium] 
+[gw3] [ 46%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_left_width_shared[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_no_horizontal_scroll[chromium-width-360] 
+[gw1] [ 46%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_undo_row[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_blocked_list_moves_focus[chromium] 
+[gw0] [ 47%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_item_added_and_removed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_settings[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_labels_not_wrapped_when_narrow[chromium] 
+[gw1] [ 47%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_blocked_list_moves_focus[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_heading_label[chromium] 
+[gw2] [ 47%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_labels_not_wrapped_when_narrow[chromium] 
+[gw0] [ 48%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_settings[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_no_horizontal_scroll[chromium-width-360] 
+tests/integration/preview/test_spa_open.py::test_error_when_library_unavailable[chromium] 
+[gw1] [ 48%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_heading_label[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_blocked_notice_visible[chromium] 
+[gw3] [ 49%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_no_horizontal_scroll[chromium-width-360] 
+tests/integration/preview/test_spa_comments_screen.py::test_thread_rows_divider[chromium] 
+[gw0] [ 49%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_library_unavailable[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_save_blocked[chromium] 
+[gw1] [ 50%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_blocked_notice_visible[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_unreachable_notice_visible[chromium] 
+[gw3] [ 50%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_thread_rows_divider[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_status_filter_ring_inside[chromium] 
+[gw0] [ 50%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_save_blocked[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium] 
+[gw2] [ 51%] PASSED tests/integration/preview/test_spa_review_screen.py::test_no_horizontal_scroll[chromium-width-360] 
+tests/integration/preview/test_spa_review_screen.py::test_rows_when_choice[chromium] 
+[gw3] [ 51%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_status_filter_ring_inside[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_detail_from_thread_operable[chromium] 
+[gw1] [ 52%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_unreachable_notice_visible[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_undo_label[chromium] 
+[gw2] [ 52%] PASSED tests/integration/preview/test_spa_review_screen.py::test_rows_when_choice[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_checkbox_when_choice[chromium] 
+[gw1] [ 52%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_undo_label[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_empty_label[chromium] 
+[gw3] [ 53%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_detail_from_thread_operable[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_detail_from_thread_front_when_narrow[chromium] 
+[gw2] [ 53%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_checkbox_when_choice[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_kind_when_choice[chromium] 
+[gw0] [ 54%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_replied_and_closed[chromium] 
+[gw1] [ 54%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_empty_label[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_empty_visible[chromium] 
+[gw2] [ 54%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_kind_when_choice[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_target_when_choice[chromium] 
+[gw3] [ 55%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_detail_from_thread_front_when_narrow[chromium] 
+[gw1] [ 55%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_empty_visible[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_detail_before_panel_under_scrim[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_count_label[chromium] 
+[gw0] [ 56%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_thread_replied_and_closed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_thread_kept_and_released[chromium] 
+[gw1] [ 56%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_count_label[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_count_visible[chromium] 
+[gw2] [ 56%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_target_when_choice[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_body_when_choice[chromium] 
+[gw3] [ 57%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_detail_before_panel_under_scrim[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_thread_rows_kept[chromium] 
+[gw2] [ 57%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_body_when_choice[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_edit_when_choice[chromium] 
+[gw1] [ 58%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_count_visible[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_save_label[chromium] 
+[gw3] [ 58%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_thread_rows_kept[chromium] 
+tests/integration/preview/test_spa_comments_screen.py::test_panel_covers_screen_when_narrow[chromium-phone] 
+[gw0] [ 58%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_thread_kept_and_released[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_draft_restored[chromium] 
+[gw2] [ 59%] PASSED tests/integration/preview/test_spa_review_screen.py::test_edit_when_choice[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_remove_and_undo_when_choice[chromium] 
+[gw3] [ 59%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_panel_covers_screen_when_narrow[chromium-phone] 
+tests/integration/preview/test_spa_comments_screen.py::test_no_horizontal_scroll[chromium-panel-320] 
+[gw1] [ 60%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_save_label[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_save_enabled[chromium] 
+[gw2] [ 60%] PASSED tests/integration/preview/test_spa_review_screen.py::test_remove_and_undo_when_choice[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_target_when_local_rule[chromium] 
+[gw1] [ 60%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_save_enabled[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_normal_when_pressed_again_while_saving[chromium] 
+[gw0] [ 61%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_draft_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_display_settings[chromium] 
+[gw2] [ 61%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_target_when_local_rule[chromium] 
+tests/integration/preview/test_spa_review_screen.py::test_row_parts_not_shrunk[chromium-1280] 
+[gw3] [ 62%] PASSED tests/integration/preview/test_spa_comments_screen.py::test_no_horizontal_scroll[chromium-panel-320] 
+[gw0] [ 62%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_display_settings[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_tab_order_changed[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_empty[chromium] 
+[gw2] [ 62%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_parts_not_shrunk[chromium-1280] 
+tests/integration/preview/test_spa_review_screen.py::test_no_horizontal_scroll[chromium-panel-320] 
+[gw3] [ 63%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_empty[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_typing[chromium] 
+[gw1] [ 63%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_normal_when_pressed_again_while_saving[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_saved_notice_label[chromium] 
+[gw0] [ 64%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_tab_order_changed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_comment_search_mismatched[chromium] 
+[gw3] [ 64%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_typing[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_saving[chromium] 
+[gw1] [ 64%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_saved_notice_label[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_saved_notice_visible[chromium] 
+[gw0] [ 65%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_comment_search_mismatched[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_body_empty[chromium] 
+[gw0] [ 65%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_body_empty[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_server_unreachable[chromium] 
+[gw2] [ 66%] PASSED tests/integration/preview/test_spa_review_screen.py::test_no_horizontal_scroll[chromium-panel-320] 
+tests/integration/preview/test_spa_review_screen.py::test_row_parts_not_shrunk[chromium-390] 
+[gw3] [ 66%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_saving[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_saved[chromium] 
+[gw2] [ 66%] PASSED tests/integration/preview/test_spa_review_screen.py::test_row_parts_not_shrunk[chromium-390] 
+[gw3] [ 67%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_saved[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_failed_unreachable[chromium] 
+tests/integration/preview/test_spa_settings_confirm_screen.py::test_save[chromium] 
+[gw3] [ 67%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_failed_unreachable[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_failed_detail[chromium] 
+[gw3] [ 68%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_failed_detail[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_long[chromium] 
+[gw3] [ 68%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_long[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_narrow[chromium] 
+[gw2] [ 68%] PASSED tests/integration/preview/test_spa_settings_confirm_screen.py::test_save[chromium] 
+tests/integration/preview/test_spa_settings_confirm_screen.py::test_cancel[chromium] 
+[gw3] [ 69%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_narrow[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_recording[chromium] 
+[gw0] [ 69%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_server_unreachable[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_comment_send_stale[chromium] 
+[gw2] [ 70%] PASSED tests/integration/preview/test_spa_settings_confirm_screen.py::test_cancel[chromium] 
+tests/integration/preview/test_spa_settings_confirm_screen.py::test_failed[chromium] 
+[gw3] [ 70%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_recording[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_transcribing[chromium] 
+[gw0] [ 70%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_comment_send_stale[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids[chromium] 
+[gw3] [ 71%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_transcribing[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_sent[chromium] 
+[gw2] [ 71%] PASSED tests/integration/preview/test_spa_settings_confirm_screen.py::test_failed[chromium] 
+tests/integration/preview/test_spa_settings_confirm_screen.py::test_busy[chromium] 
+[gw0] [ 72%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_embedded_files[chromium] 
+[gw3] [ 72%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_sent[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_sent_not_entered[chromium] 
+[gw2] [ 72%] PASSED tests/integration/preview/test_spa_settings_confirm_screen.py::test_busy[chromium] 
+tests/integration/preview/test_spa_settings_confirm_screen.py::test_normal_when_pressed_again_while_saving[chromium] 
+[gw0] [ 73%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_embedded_files[chromium] 
+[gw1] [ 73%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_saved_notice_visible[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_includes[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_scrim_visible[chromium] 
+[gw3] [ 74%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_sent_not_entered[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_inserted[chromium] 
+[gw0] [ 74%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_includes[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_include_unavailable[chromium] 
+[gw1] [ 75%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_scrim_visible[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_close_by_escape[chromium] 
+[gw3] [ 75%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_inserted[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_voice_disabled[chromium] 
+[gw1] [ 75%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_close_by_escape[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_panel_below_topbar[chromium-wide] 
+[gw0] [ 76%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_include_unavailable[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium] 
+[gw3] [ 76%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_voice_disabled[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_voice_failed[chromium] 
+[gw1] [ 77%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_panel_below_topbar[chromium-wide] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_scrim_below_topbar[chromium] 
+[gw2] [ 77%] PASSED tests/integration/preview/test_spa_settings_confirm_screen.py::test_normal_when_pressed_again_while_saving[chromium] 
+[gw3] [ 77%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_voice_failed[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_recording_narrow[chromium] 
+tests/integration/storybook_react/test_settings_confirm_stories.py::test_kinds_changed[chromium] 
+[gw1] [ 78%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_scrim_below_topbar[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_group_heading_id_markers[chromium] 
+[gw3] [ 78%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_recording_narrow[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_voice_reviewed[chromium] 
+[gw2] [ 79%] PASSED tests/integration/storybook_react/test_settings_confirm_stories.py::test_kinds_changed[chromium] 
+tests/integration/storybook_react/test_settings_confirm_stories.py::test_busy[chromium] 
+[gw0] [ 79%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium] 
+[gw1] [ 79%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_group_heading_id_markers[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_left_width_shared[chromium] 
+[gw3] [ 80%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_voice_reviewed[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_voice_review_failed[chromium] 
+[gw3] [ 80%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_voice_review_failed[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_voice_busy[chromium] 
+[gw0] [ 81%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_includes[chromium] 
+[gw1] [ 81%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_left_width_shared[chromium] 
+tests/integration/preview/test_spa_pending_edits_screen.py::test_panel_below_topbar[chromium-phone] 
+[gw3] [ 81%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_voice_busy[chromium] 
+tests/integration/storybook_react/test_reply_form_stories.py::test_paused[chromium] 
+[gw1] [ 82%] PASSED tests/integration/preview/test_spa_pending_edits_screen.py::test_panel_below_topbar[chromium-phone] 
+[gw2] [ 82%] PASSED tests/integration/storybook_react/test_settings_confirm_stories.py::test_busy[chromium] 
+tests/integration/storybook_react/test_settings_confirm_stories.py::test_error_read_only[chromium] 
+[gw0] [ 83%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_includes[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] 
+[gw3] [ 83%] PASSED tests/integration/storybook_react/test_reply_form_stories.py::test_paused[chromium] 
+[gw2] [ 83%] PASSED tests/integration/storybook_react/test_settings_confirm_stories.py::test_error_read_only[chromium] 
+tests/integration/storybook_react/test_settings_confirm_stories.py::test_error_offline[chromium] 
+[gw0] [ 84%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_mdmark_latest[chromium] 
+[gw2] [ 84%] PASSED tests/integration/storybook_react/test_settings_confirm_stories.py::test_error_offline[chromium] 
+tests/integration/storybook_react/test_settings_confirm_stories.py::test_narrow[chromium] 
+[gw2] [ 85%] PASSED tests/integration/storybook_react/test_settings_confirm_stories.py::test_narrow[chromium] 
+[gw0] [ 85%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_exported_with_mdmark_latest[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=overview] 
+[gw0] [ 85%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=overview] 
+tests/integration/preview/test_spa_open.py::test_normal_when_favorites[chromium] 
+[gw0] [ 86%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_favorites[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_favorites_migrated[chromium] 
+[gw0] [ 86%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_favorites_migrated[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_migration_failed[chromium] 
+[gw0] [ 87%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_migration_failed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_links[chromium] 
+[gw0] [ 87%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_links[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_code_blocks[chromium] 
+[gw0] [ 87%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_code_blocks[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_in_table_cell[chromium] 
+[gw0] [ 88%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_in_table_cell[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_locate_in_list[chromium] 
+[gw0] [ 88%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_locate_in_list[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_sibling_keys_after_locate[chromium] 
+[gw0] [ 89%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_sibling_keys_after_locate[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_restored[chromium] 
+[gw0] [ 89%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_recording_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_recording_not_persisted[chromium] 
+[gw0] [ 89%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_recording_not_persisted[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_recording_in_another_tab[chromium] 
+[gw0] [ 90%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_recording_in_another_tab[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium] 
+[gw0] [ 90%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium] 
+tests/integration/preview/test_spa_open.py::test_error_when_recording_stalled[chromium] 
+[gw0] [ 91%] PASSED tests/integration/preview/test_spa_open.py::test_error_when_recording_stalled[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_panel_width_reopened[chromium] 
+[gw0] [ 91%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_panel_width_reopened[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_choice_in_diff[chromium] 
+[gw0] [ 91%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_choice_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_in_trail[chromium] 
+[gw0] [ 92%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_in_trail[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_comment[chromium] 
+[gw0] [ 92%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_local_rule_comment[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_external_commit_check[chromium] 
+[gw0] [ 93%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_external_commit_check[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_media_max_height[chromium] 
+[gw0] [ 93%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_media_max_height[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_exported_with_media_max_height[chromium] 
+[gw0] [ 93%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_exported_with_media_max_height[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_section_closed_by_default[chromium] 
+[gw0] [ 94%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_section_closed_by_default[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_closed_section_in_diff[chromium] 
+[gw0] [ 94%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_closed_section_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_body_state_restored[chromium] 
+[gw0] [ 95%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_body_state_restored[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_section_marker_changed[chromium] 
+[gw0] [ 95%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_section_marker_changed[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_html_link_pressed_while_loading[chromium] 
+[gw0] [ 95%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_html_link_pressed_while_loading[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_unchanged_body_in_diff[chromium] 
+[gw0] [ 96%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_unchanged_body_in_diff[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_fonts_loaded_after_pinned[chromium] 
+[gw0] [ 96%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_fonts_loaded_after_pinned[chromium] 
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] 
+[gw0] [ 97%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions] 
+[gw0] [ 97%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=tasks] 
+[gw0] [ 97%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=tasks] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs] 
+[gw0] [ 98%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=settings] 
+[gw0] [ 98%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=settings] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions&id=D-1] 
+[gw0] [ 99%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=decisions&id=D-1] 
+tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs&id=A-1] 
+[gw0] [ 99%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_narrowest_no_horizontal_scroll[chromium-?tab=docs&id=A-1] 
+tests/integration/preview/test_spa_open.py::test_normal_when_html_body_in_webkit 
+[gw0] [100%] PASSED tests/integration/preview/test_spa_open.py::test_normal_when_html_body_in_webkit 
+
+======================= 248 passed in 152.06s (0:02:32) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p988venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-sprint-bundle-987
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 252 items / 248 deselected / 4 selected
+
+tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium] PASSED [ 25%]
+tests/integration/preview/test_spa_open.py::test_normal_when_session_changed_while_disconnected[chromium] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids_resolved_while_disconnected[chromium] PASSED [ 75%]
+tests/integration/preview/test_spa_open.py::test_normal_when_duplicate_ids_closed_before_disconnected[chromium] PASSED [100%]
+
+====================== 4 passed, 248 deselected in 31.90s ======================
+exit 0
