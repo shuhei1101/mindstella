@@ -53,9 +53,9 @@ def block_live_project_index(monkeypatch: pytest.MonkeyPatch) -> None:
     """端末で動く project-index の既定のポートへの接続を、テストの失敗にする（全ての配信元の再読み込みなどを本物に実行させない）。"""
     connect = socket.socket.connect
 
-    def _connect(self: socket.socket, address: object) -> None:
+    def _connect(self: socket.socket, address: tuple[str, int] | str | bytes) -> None:
         """既定のポートへの接続だけを断り、ほかは本物の接続を呼ぶ。"""
-        if isinstance(address, tuple) and address[1:2] == (LIVE_PROJECT_INDEX_PORT,):
+        if isinstance(address, tuple) and address[1] == LIVE_PROJECT_INDEX_PORT:
             raise AssertionError(f"端末の project-index へつなごうとしました: {address}")
         connect(self, address)
 
