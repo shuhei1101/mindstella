@@ -341,7 +341,7 @@ def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
     wait_until(lambda: SERVE_REGISTERED_SKIPPED_EVENT in server.stderr_text())
     wait_until(lambda: AGENT_FLOWS_SKIPPED_EVENT in server.stderr_text())
     started = time.monotonic()
-    server.call("workspace", workspace_id=workspace_id)
+    result = server.call("workspace", workspace_id=workspace_id)
     elapsed = time.monotonic() - started
     # 検証
     assert world.api("GET", "/_admin/status")[0] == 200
@@ -349,6 +349,7 @@ def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
     log = server.stderr_text()
     assert len(_event_lines(log, SERVE_REGISTERED_SKIPPED_EVENT)) == 1, log
     assert len(_event_lines(log, AGENT_FLOWS_SKIPPED_EVENT)) == 1, log
+    assert result.is_error is False, result.text
     # 移し替え待ちが解けていなければ、上限（300 秒）まで応答しない
     assert elapsed < RELEASED_RESPONSE_SEC
 

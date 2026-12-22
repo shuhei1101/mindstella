@@ -278,6 +278,7 @@ files:
   tags:
   - tool:pytest
   - topic:ヘルパー
+  - topic:フック
   - topic:プレビュー
   - topic:結合テスト
 - path: integration/server/test_adopt.py
@@ -546,6 +547,7 @@ files:
   description: 画面を開ける状態に戻す（POST /workspaces/{id}/preview）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
+  - topic:フック
   - topic:プレビュー
   - topic:結合テスト
   related:
@@ -602,6 +604,7 @@ files:
   description: 外の入口の登録の見回り（登録が消えたワークスペースの起動時のフックを呼び直す）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
+  - topic:フック
   - topic:プレビュー
   - topic:監視
   - topic:結合テスト
