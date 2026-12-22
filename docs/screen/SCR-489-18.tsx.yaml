@@ -32,10 +32,12 @@ elements:
         value: ワークスペースの既定を書き換えますか
       - name: opened
         value: 表示の設定で「ワークスペースの既定にする」を押して開いている間 true
+      - name: returnFocusTo
+        value: 表示の設定の「ワークスペースの既定にする」のボタン、無ければ「表示する種類は、ワークスペースの既定と同じです。」の文を返却する関数
     description: 確かめの中身を入れるモーダル。保存している間は、Esc でも外側の押下でも閉じない
     modal: true
     initial_focus: 取り消す
-    return_focus: 表示の設定のワークスペースの既定にする
+    return_focus: 表示の設定のワークスペースの既定にする。保存した後は、このボタンに替わって出る「表示する種類は、ワークスペースの既定と同じです。」の文
     close:
       outside_click: true
       escape: close

@@ -148,10 +148,10 @@ elements:
   - name: 破棄の確認
     kind: dialog
     position: 画面の中央（幕の上）
-    description: モジュール構成『confirm-dialog』の確認ダイアログ（`role="dialog"`・`aria-modal="true"`）。Esc と取り消しのボタンで閉じて移動を止める。狭い幅でも左右に画面の余白を保つ
+    description: モジュール構成『confirm-dialog』の確認ダイアログ（`role="dialog"`・`aria-modal="true"`）。Esc・取り消しのボタン・外側の押下で閉じて移動を止め、入力を残す。狭い幅でも左右に画面の余白を保つ
     visible_when: 適用していない本文の入力があるまま、`rule` の無い URL へ移ろうとした（閉じる・別の項目を開く・戻る）
     close:
-      outside_click: false
+      outside_click: true
       escape: close
     modal: true
     initial_focus: 破棄の確認のキャンセル
@@ -227,7 +227,9 @@ elements:
       - name: titleHidden
         value: 'true'
       - name: modalProps
-        value: '`size` を 90%、`returnFocus` を false（フォーカスはペインが自分で戻す）'
+        value: '`size` を 90%'
+      - name: returnFocusTo
+        value: 閉じた後に描き直したペインの「全画面表示」のボタンを返却する関数
   - name: レビュー中のコメント
     kind: list
     position: ペイン > 本文（「コメント」のタブを選んだとき）

@@ -39,13 +39,18 @@ args:
     type: object
     required: false
     default: なし（テーマの既定）
-    description: Mantine の `Modal.Root` へそのまま指定する配置と閉じ方の値（`size`・`centered`・`xOffset`・`yOffset`・`returnFocus`・`closeOnClickOutside`）
+    description: Mantine の `Modal.Root` へそのまま指定する配置の値（`size`・`centered`・`xOffset`・`yOffset`）
   - name: description
     type: string
     required: false
     default: なし（説明を出さない）
     enabled_when: '`titleHidden` が偽の場合'
     description: 見出しの下に薄い文字で出す説明。下を 16px 空ける
+  - name: returnFocusTo
+    type: function
+    required: false
+    default: なし（開く前にフォーカスがあった要素へ移す）
+    description: 閉じた後にフォーカスを移す要素を返却する関数（`() => HTMLElement | null`）。開いている間に元のボタンを描き直すか削除する画面が指定する。閉じた後の画面を描き終えてから呼ぶ
 slots:
   - name: default
     description: 見出しの下に並べるモーダルの中身
@@ -93,18 +98,41 @@ states:
         value: 録音を取り消しますか
       - name: description
         value: 話した内容は文字起こしせずに破棄します。
+  - name: ReturnFocus
+    description: 「開く」のボタンで、開いた状態で描き始めるモーダル。閉じるボタン・Esc・外側の押下のどれで閉じても、フォーカスが「開く」に戻る
+    screenshot: false
+    args:
+      - name: closeLabel
+        value: 変更履歴を閉じる
+    notes:
+      見せ方: 「開く」のボタンを持つ台に描き、`play` でボタンを押して開く
+  - name: ReturnFocusTo
+    description: 開いている間は「開く」のボタンを描かず、閉じると描き直す画面。閉じると、描き直した「開く」へフォーカスが移る
+    screenshot: false
+    args:
+      - name: returnFocusTo
+        value: 描き直した「開く」のボタンを返却する関数
+    notes:
+      見せ方: 「開く」のボタンを持つ台に描き、`play` でボタンを押して開く
+  - name: ReturnFocusMissing
+    description: 開いている間に「開く」のボタンが画面から無くなり、`returnFocusTo` も指定しない。閉じると、フォーカスが画面の `main` へ移る
+    screenshot: false
+    notes:
+      見せ方: 「開く」のボタンと `main` を持つ台に描き、`play` でボタンを押して開いた後にボタンを削除する
 accessibility:
   keyboard: Esc で閉じる。Tab はモーダルの中を巡る
   rules:
     - '`role="dialog"`・`aria-modal="true"` にし、`title` を `aria-labelledby` で指す（見出しを隠す場合も同じ）'
-    - 閉じた後に、開いた元の要素へフォーカスを戻す処理は使用する側が持つ。`returnFocus` は Mantine へ指定するのみで、開いた状態で描き始めるモーダルでは働かない
+    - 閉じた後のフォーカスはこの部品が移し、使用する側は処理を持たない。閉じ方（閉じるボタン・Esc・外側の押下・中身の操作）と、`opened` の切り替えで開くか開いた状態で描き始めるかによらず、`returnFocusTo` が返却した要素、指定が無ければ開く前にフォーカスがあった要素へ、背面の `inert` が外れた後に移す
     - '`description` を指定した場合は、`aria-describedby` で説明のみを指し、中身のボタンの文言を含めない'
+    - 移す先の要素が画面に無い場合は、画面の `main` へ移す。閉じる操作の中で使用する側が別の要素へフォーカスを移した場合と、開く前にフォーカスがどの要素にも無く `returnFocusTo` も指定しない場合は、移さない
 notes:
   対象にしないモーダル: 確認ダイアログ（`useConfirmDialog`）は `@mantine/modals` が土台を描くため使用しない。録音の取り消しの確認は、説明のみを読み上げの説明にするため、`useConfirmDialog` ではなくこの部品で組む
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | モーダルの土台 `ModalFrame` | モーダル・ダイアログ・Modal・Dialog・見出し・閉じる | 変更履歴・既定の保存の確認・全体の検索・ローカルルールの全画面・詳細の全画面・図の拡大・録音の取り消しの確認のモーダル、Mantine の `Modal` | 新規作成し、これらの `Modal.Root`・`Modal.Overlay`・`Modal.Content`・`Modal.Title` の組み立てと、見出しを読み上げにのみ残すスタイルをここへ移す。Mantine の `Modal` は中身を `Modal.Body` で包み、`aria-describedby` が中身の全てを指して読み上げが変わるため、直接は使用しない |
+    | 閉じた後にフォーカスを移す処理と、引数 `returnFocusTo` | フォーカスを戻す・戻し先・開いた元の要素・returnFocus・FocusReturn | 図の拡大・全体の検索・ローカルルールの全画面が個別に持つ処理、Mantine の `Modal.Root` の `returnFocus` | 個別の処理は役割が同じため、この部品へ移して広げる。Mantine の `returnFocus` は、開いた状態で描き始めるモーダルと、元のボタンを描き直す画面では元の要素へ戻せないため、使用しない |
 visibility: internal
 uses:
   - component: CMP-923-1#
