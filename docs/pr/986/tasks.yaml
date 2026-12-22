@@ -35,10 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T21:13:13.752416+00:00'
   - process: 単一ユースケース設計
-    status: todo
-    note: SC-489-46・SC-489-18 は確定済み。ローカルルールの本文にも読み込み中の表示を出すと決まったため、SC-797-1 にシナリオを追加する
+    status: done
+    note: SC-489-46・SC-489-18・SC-797-1
     updated_by: planner
-    updated_at: '2026-12-22T22:47:19.770086+00:00'
+    updated_at: '2026-12-22T22:49:22.170226+00:00'
   - process: モック作成
     status: done
     note: ユーザーの回答は confirmations.yaml。DiffLibraryFailed は実装の工程で表示を修正するため、基準の画像は修正の後に作成する
