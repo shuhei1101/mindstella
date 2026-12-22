@@ -41,6 +41,7 @@ from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 from preview_spa_helpers import (
     SELECT_BETWEEN_JS,
     assert_bottom_aligned,
+    open_doc_loaded,
     open_spa,
     press_comment_add,
     press_selection_search,
@@ -1366,13 +1367,12 @@ def test_html_body_action_when_loading(page: Page, write_preview: WritePreview, 
     """HTML の本文の画像を読み込んでいる間に押した外部のページへのリンクも、枠の中では移らず新規のタブで開く（正常系）。"""
     # 準備（画像の要求には応答しない）
     body = '<p><img src="https://example.com/slow.png" alt="待つ画像" width="40" height="40"></p>\n<p><a id="out" href="https://example.com/">外のページ</a></p>\n'
-    url = write_preview(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": body})
+    url = write_preview(make_item("A-1", body="../docs/A-1.html"), make_item("A-2"), bodies={"A-1.html": body, "A-2.mark.md": "別の資料の段落\n"})
     held: list[Route] = []
     page.context.route("https://example.com/**", lambda route: route.fulfill(status=200, body="ok"))
     page.context.route("https://example.com/slow.png", lambda route: held.append(route))
-    # 画面の読み込みの完了を画像が待たせないよう、一覧を開いてから A-1 を開く（スレッドを読み込み終えると本文を描き直すため、応答も待つ）
-    with page.expect_response("**/api/threads"):
-        open_spa(page, url, "?tab=docs")
+    # 画面の読み込みの完了を画像が待たせず、読み込みの途中で本文が描き直されないよう、別の資料 A-2 を開いてから A-1 を開く
+    open_doc_loaded(page, url, "A-2", "別の資料の段落")
     page.locator("[data-card='A-1'] button[data-id]").click()
     frame = _panel(page).frame_locator("iframe.html-frame")
     _panel(page).locator("iframe.html-frame[data-rendered]").wait_for()

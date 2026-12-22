@@ -71,6 +71,13 @@ def open_spa(page: Page, preview_url: str, search: str = "") -> Page:
     return page
 
 
+def open_doc_loaded(page: Page, preview_url: str, item_id: str, text: str) -> None:
+    """Markdown の本文に text を持つ資料 item_id の詳細を開き、本文を描き直す契機になるスレッドと mdmark を読み込み終えるのを待つ。"""
+    with page.expect_response("**/api/threads"):
+        open_spa(page, preview_url, f"?tab=docs&id={item_id}")
+    page.locator(".md").get_by_text(text).wait_for(timeout=SPA_RENDER_TIMEOUT_MS)
+
+
 def wcag_violations(page: Page) -> list[str]:
     """画面全体に WCAG 2.1 の A・AA の規則を適用し、違反を `{規則}: {要素}` の行で返却する。"""
     if not page.evaluate("typeof axe !== 'undefined'"):

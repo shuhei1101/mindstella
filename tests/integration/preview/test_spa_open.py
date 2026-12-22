@@ -43,6 +43,7 @@ from preview_fixture_types import (
 from preview_spa_helpers import (
     SPA_CONTENT_SELECTOR,
     SPA_RENDER_TIMEOUT_MS,
+    open_doc_loaded,
     open_spa,
     press_comment_add,
     spa_url,
@@ -2685,8 +2686,12 @@ def slow_image_site() -> Iterator[SlowImageSite]:
 # HTML の本文の枠
 HTML_FRAME = "iframe.html-frame"
 
-# 枠の高さと、枠の中の文書の中身の高さの差（px）を返却する
-FRAME_GAP_JS = "(frame) => Math.abs(frame.clientHeight - frame.contentDocument.documentElement.getBoundingClientRect().height)"
+# 枠の高さが、枠の中の文書の中身の高さと同じか（小数の丸めの 1px まで許可する）を返却する
+FRAME_FITS_JS = """() => {
+    const frame = document.querySelector('iframe.html-frame');
+    const root = frame?.contentDocument?.documentElement;
+    return root !== undefined && root !== null && Math.abs(frame.clientHeight - root.getBoundingClientRect().height) <= 1;
+}"""
 
 # 枠の中の `#usage` の見出しが、本文のスクロール領域（枠から最も近い、縦にスクロールする祖先）の見える範囲にあるかを返却する
 USAGE_IN_VIEW_JS = """() => {
@@ -2712,10 +2717,9 @@ def test_normal_when_html_link_pressed_while_loading(
         + "<p>先頭の段落</p>\n" * 60
         + '<h2 id="usage">使い方</h2>\n<p>使い方の段落</p>\n'
     )
-    url = write_preview(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": body})
-    # 画面の読み込みの完了を画像が待たせないよう、一覧を開いてから A-1 を開く（スレッドを読み込み終えると本文を描き直すため、応答も待つ）
-    with page.expect_response("**/api/threads"):
-        open_spa(page, url, "?tab=docs")
+    url = write_preview(make_item("A-1", body="../docs/A-1.html"), make_item("A-2"), bodies={"A-1.html": body, "A-2.mark.md": "別の資料の段落\n"})
+    # 画面の読み込みの完了を画像が待たせず、読み込みの途中で本文が描き直されないよう、別の資料 A-2 を開いてから A-1 を開く
+    open_doc_loaded(page, url, "A-2", "別の資料の段落")
     # 実行（A-1 の詳細パネルを開く）
     page.locator("[data-card='A-1'] button[data-id]").click()
     panel = page.get_by_role("complementary", name="詳細")
@@ -2725,7 +2729,7 @@ def test_normal_when_html_link_pressed_while_loading(
     expect(panel.locator(f"{HTML_FRAME}[data-rendered]")).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
     assert slow_image_site.image_requested.wait(UPDATE_TIMEOUT_MS / 1000)
     expect(frame.locator("#slow")).to_have_js_property("complete", value=False)
-    assert element.evaluate(FRAME_GAP_JS) <= 1
+    page.wait_for_function(FRAME_FITS_JS, timeout=UPDATE_TIMEOUT_MS)
     tabs = opened_tabs(page)
     # 実行・検証（外部のページへのリンク）
     assert new_tab_after(page, lambda: frame.locator("#out").click()).url == outside
