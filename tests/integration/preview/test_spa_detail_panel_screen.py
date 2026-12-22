@@ -1488,6 +1488,38 @@ def test_html_body_selection_comment(page: Page, write_preview: WritePreview, ma
     expect(_panel(page).locator("form blockquote")).to_contain_text("なぞって選ぶ段落")
 
 
+@pytest.fixture
+def html_diff_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> str:
+    """HTML の本文の資料 A-1 を追加して V-1、題名のみを変えて V-2、本文を書き換えて V-3 にしたワークスペースの配信の URL を返却する。"""
+    workspace = str(make_workspace())
+    doc = {"title": "画面のモック", "doc_type": "モック", "status": "下書き", "body_html": '<p id="picked">書き換える前の段落</p>\n'}
+    call_or_write(call_tool, "add", workspace=workspace, kind="docs", item=doc)
+    call_or_write(call_tool, "commit", workspace=workspace, summary="足す")
+    call_or_write(call_tool, "update", workspace=workspace, id="A-1", item={"title": "画面のモック（改）"})
+    call_or_write(call_tool, "commit", workspace=workspace, summary="題名を変える")
+    call_or_write(call_tool, "update", workspace=workspace, id="A-1", item={"body_html": '<p id="picked">書き換えた後の段落</p>\n'})
+    call_or_write(call_tool, "commit", workspace=workspace, summary="本文を変える")
+    served = call_tool("preview_url", workspace=workspace)
+    assert served.data is not None
+    return as_str(served.data["url"])
+
+
+@pytest.mark.parametrize(("diff", "text"), [pytest.param("V-2", "書き換える前の段落", id="body-changed-later"), pytest.param("V-3", "書き換えた後の段落", id="body-diff")])
+def test_html_body_selection_when_diff(page: Page, html_diff_preview: str, diff: str, text: str) -> None:
+    """差分の表示の間は、HTML の本文の文を選んでも、コメントの起点を出さない（正常系）。"""
+    # 準備
+    open_spa(page, html_diff_preview, f"?tab=docs&id=A-1&diff={diff}")
+    element = _panel(page).locator("iframe.html-frame[data-rendered]").last
+    picked = element.content_frame.locator("#picked")
+    expect(picked).to_have_text(text)
+    # 実行（3 回続けて押して段落を選ぶ）
+    picked.click(click_count=3)
+    page.wait_for_timeout(HTML_FIT_MS)
+    # 検証（文を選べていて、起点が出ない）
+    assert text in str(element.evaluate("(frame) => frame.contentDocument.getSelection().toString()"))
+    expect(page.get_by_role("button", name="選んだ箇所にコメント")).to_have_count(0)
+
+
 def test_html_body_action_when_loading(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """HTML の本文の画像を読み込んでいる間に押した外部のページへのリンクも、枠の中では移らず新規のタブで開く（正常系）。"""
     # 準備（画像の要求には応答しない）

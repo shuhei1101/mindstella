@@ -2898,7 +2898,9 @@ def test_normal_when_html_body_in_webkit(webkit_page: Page, write_preview: Write
     page.mouse.up()
     # 検証
     expect(pill).to_be_visible()
-    assert element.evaluate("(frame) => frame.contentDocument.getSelection().toString()") in "なぞって選ぶ段落"
+    selected = element.evaluate("(frame) => frame.contentDocument.getSelection().toString()")
+    assert selected != ""
+    assert selected in "なぞって選ぶ段落"
 
 
 def test_normal_when_unchanged_body_in_diff(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 import pytest
-from playwright.sync_api import Locator, Page, ViewportSize, expect
+from playwright.sync_api import Page, ViewportSize, expect
 
 from .color_helpers import resolve_color
 from .storybook_react_fixture_types import OpenStory
@@ -133,53 +134,69 @@ def test_with_description(open_story: OpenStory) -> None:
     assert button_box["y"] >= description_box["y"] + description_box["height"]
 
 
-# 閉じた後のフォーカスのストーリーと、閉じた後にフォーカスを持つ要素
-FOCUS_STORIES = [
-    pytest.param("shared-modalframe--return-focus", "role=button[name='開く']", id="opener"),
-    pytest.param("shared-modalframe--return-focus-to", "role=button[name='開く']", id="redrawn"),
-    pytest.param("shared-modalframe--return-focus-missing", "main", id="missing"),
+def _press_close(page: Page) -> None:
+    """モーダルの閉じるボタンを押す。"""
+    page.get_by_role("dialog").get_by_role("button", name=re.compile("閉じる$")).click()
+
+
+def _press_escape(page: Page) -> None:
+    """Esc を押す。"""
+    page.keyboard.press("Escape")
+
+
+def _press_outside(page: Page) -> None:
+    """外側の幕を押す。"""
+    page.mouse.click(5, 5)
+
+
+# モーダルを閉じる操作
+CLOSE_ACTIONS = [
+    pytest.param(_press_close, id="button"),
+    pytest.param(_press_escape, id="escape"),
+    pytest.param(_press_outside, id="outside"),
 ]
 
 
-def _open_dialog(open_story: OpenStory, story: str) -> tuple[Page, Locator]:
-    """ストーリーの `play` が開いたモーダルを、フォーカスが中へ移るまで待って返却する。"""
+def _open_dialog(open_story: OpenStory, story: str) -> Page:
+    """ストーリーを開き、`play` が開いたモーダルの中へフォーカスが移るまで待つ。"""
     page = open_story(story)
-    dialog = page.get_by_role("dialog")
-    expect(dialog.locator(":focus")).to_have_count(1)
-    return page, dialog
+    expect(page.get_by_role("dialog").locator(":focus")).to_have_count(1)
+    return page
 
 
-@pytest.mark.parametrize(("story", "focused"), FOCUS_STORIES)
-def test_return_focus_when_button(open_story: OpenStory, story: str, focused: str) -> None:
-    """閉じるボタンで閉じると、開いたボタン・描き直したボタン・ボタンが無ければ `main` へフォーカスを移す（正常系）。"""
+@pytest.mark.parametrize("close", CLOSE_ACTIONS)
+def test_return_focus(open_story: OpenStory, close: Callable[[Page], None]) -> None:
+    """どの操作で閉じても、開いた「開く」のボタンへフォーカスを戻す（正常系）。"""
     # 準備
-    page, dialog = _open_dialog(open_story, story)
+    page = _open_dialog(open_story, "shared-modalframe--return-focus")
     # 実行
-    dialog.get_by_role("button", name=re.compile("閉じる$")).click()
+    close(page)
     # 検証
-    expect(dialog).to_have_count(0)
-    expect(page.locator(focused)).to_be_focused()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    expect(page.get_by_role("button", name="開く")).to_be_focused()
 
 
-@pytest.mark.parametrize(("story", "focused"), FOCUS_STORIES)
-def test_return_focus_when_escape(open_story: OpenStory, story: str, focused: str) -> None:
-    """Esc で閉じても、閉じるボタンと同じ要素へフォーカスを移す（正常系）。"""
+@pytest.mark.parametrize("close", CLOSE_ACTIONS)
+def test_return_focus_to(open_story: OpenStory, close: Callable[[Page], None]) -> None:
+    """開いている間に「開く」のボタンを描かない画面では、閉じた後に描き直した「開く」へフォーカスを移す（正常系）。"""
     # 準備
-    page, dialog = _open_dialog(open_story, story)
+    page = _open_dialog(open_story, "shared-modalframe--return-focus-to")
+    expect(page.get_by_role("button", name="開く", include_hidden=True)).to_have_count(0)
     # 実行
-    page.keyboard.press("Escape")
+    close(page)
     # 検証
-    expect(dialog).to_have_count(0)
-    expect(page.locator(focused)).to_be_focused()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    expect(page.get_by_role("button", name="開く")).to_be_focused()
 
 
-@pytest.mark.parametrize(("story", "focused"), FOCUS_STORIES)
-def test_return_focus_when_outside(open_story: OpenStory, story: str, focused: str) -> None:
-    """外側の幕を押して閉じても、閉じるボタンと同じ要素へフォーカスを移す（正常系）。"""
+@pytest.mark.parametrize("close", CLOSE_ACTIONS)
+def test_return_focus_missing(open_story: OpenStory, close: Callable[[Page], None]) -> None:
+    """開いている間に「開く」のボタンが無くなった画面では、閉じた後に `main` へフォーカスを移す（正常系）。"""
     # 準備
-    page, dialog = _open_dialog(open_story, story)
+    page = _open_dialog(open_story, "shared-modalframe--return-focus-missing")
     # 実行
-    page.mouse.click(5, 5)
+    close(page)
     # 検証
-    expect(dialog).to_have_count(0)
-    expect(page.locator(focused)).to_be_focused()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    expect(page.get_by_role("button", name="開く")).to_have_count(0)
+    expect(page.locator("main")).to_be_focused()

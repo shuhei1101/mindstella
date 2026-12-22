@@ -600,9 +600,29 @@ UNBROKEN_TITLE = "W" * 160
 # 行の「修正」「削除」のボタンの大きさ（px）
 ROW_BUTTON_PX = 32
 
+# 行の 1 行目に並ぶ要素（チェック・種類の札・向けた項目かスレッドのボタン・修正・削除）の中央の高さの差の最大（px）を返却する
+ROW_CENTER_GAP_JS = """(row) => {
+  const line = row.firstElementChild;
+  const parts = [line.querySelector('input[type=checkbox]'), line.querySelector('[data-part=kind]'), ...line.querySelectorAll('button')];
+  const centers = parts.map((part) => { const box = part.getBoundingClientRect(); return box.top + box.height / 2; });
+  return Math.max(...centers) - Math.min(...centers);
+}"""
+
+# 中身が要素の幅に収まっている（縮んで途切れていない）かを返却する
+FITS_JS = "(element) => element.scrollWidth <= element.clientWidth"
+
+# 要素の幅と高さ（px）を返却する
+SIZE_JS = "(element) => { const r = element.getBoundingClientRect(); return [r.width, r.height]; }"
+
+# 行のチェックの大きさ（px）
+CHECKBOX_SIZE = [16, 16]
+
+# 1 行に並ぶ要素の中央の高さに許可するずれ（px）
+ROW_CENTER_TOLERANCE_PX = 1
+
 
 @pytest.mark.parametrize("width", [1280, 390])
-def test_row_buttons_not_shrunk(
+def test_row_parts_not_shrunk(
     page: Page,
     write_review_preview: WriteReviewPreview,
     make_item: MakeItem,
@@ -610,7 +630,7 @@ def test_row_buttons_not_shrunk(
     make_thread: MakeThread,
     width: int,
 ) -> None:
-    """向けた項目とスレッドのタイトルが長くても、行の「修正」「削除」は 32px の正方形のままで、行の頭と 1 行に並び、横にスクロールしない（正常系）。"""
+    """向けた項目とスレッドのタイトルが長くても、行のチェック・札・項目の ID・「修正」・「削除」は縮まずにタイトルと 1 行に並び、横にスクロールしない（正常系）。"""
     # 準備
     page.set_viewport_size({"width": width, "height": 844})
     url, _ = write_review_preview(
@@ -625,6 +645,12 @@ def test_row_buttons_not_shrunk(
     # 検証
     boxes = buttons.evaluate_all("(buttons) => buttons.map((b) => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })")
     assert boxes == [[ROW_BUTTON_PX, ROW_BUTTON_PX]] * 4
-    tops = buttons.evaluate_all("(buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top))")
-    assert (tops[0], tops[2]) == (tops[1], tops[3])
+    new_thread, reply = _row(page, "C-1"), _row(page, "C-2")
+    assert new_thread.evaluate(ROW_CENTER_GAP_JS) <= ROW_CENTER_TOLERANCE_PX
+    assert reply.evaluate(ROW_CENTER_GAP_JS) <= ROW_CENTER_TOLERANCE_PX
+    assert new_thread.locator("[data-part=kind]").evaluate(FITS_JS)
+    assert reply.locator("[data-part=kind]").evaluate(FITS_JS)
+    assert new_thread.get_by_text("D-1", exact=True).evaluate(FITS_JS)
+    assert new_thread.get_by_role("checkbox").evaluate(SIZE_JS) == CHECKBOX_SIZE
+    assert reply.get_by_role("checkbox").evaluate(SIZE_JS) == CHECKBOX_SIZE
     assert_no_horizontal_scroll(page, _panel(page))
