@@ -171,6 +171,7 @@ def test_normal_when_pressed_again_while_closing(page: Page, spa_comments_previe
     press_twice(button)
     # 検証
     assert_waiting(page, button, held, width)
+    expect(_panel(page).get_by_role("button", name="保持", exact=True)).to_be_disabled()
     held.release()
     expect(_panel(page).get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
     threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
