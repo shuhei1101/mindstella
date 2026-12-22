@@ -63,7 +63,9 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 「一覧で場所を表示する」の後に ↑・↓ と `k`・`j` で前後の項目へ移れること（#932）と、録音の取り消しの確認が外側の押下でも閉じること（#947）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:12:11.436291+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mdmark v0.16.0 の配布物で確認した結果を検証の記録に追加し、決めた読み込み先の既定に固定方法を合わせる（#950）
