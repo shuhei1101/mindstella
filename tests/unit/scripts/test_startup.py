@@ -5,9 +5,8 @@ from __future__ import annotations
 import logging
 import os
 import shutil
-import socket
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Literal
 
@@ -21,12 +20,13 @@ import startup
 import state
 import versions
 import workspaces
+import yaml
 from context_fixtures import FakeContext
-from errors import ApiError, StepFailedError
+from errors import ApiError, StepFailedError, WorkspaceIdConflictError
 from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace, PatchPluginVersion, SnapshotTree
 from migration_gate import MigrationGate
-from project_index import ProjectIndexError
+from project_index import ProjectIndexError, ProjectIndexUnreachableError
 from workspace_id import workspace_id_of
 
 # 記録を見分けるロガーの名前
@@ -38,14 +38,23 @@ WORKSPACE_B = "mindstella-台本-7b1e04"
 WORKSPACE_C = "mindstella-旅行-0c9d55"
 
 
-def _context(state_root: Path) -> FakeContext:
-    """起動時の照合に引き渡す常駐サーバーの文脈の代わりを作る。"""
-    return FakeContext(state_root=state_root, pi_port=1)
+def _context(state_root: Path, rows: list[dict[str, object]] | None = None) -> FakeContext:
+    """起動時の照合に引き渡す常駐サーバーの文脈の代わりを作る。rows はグローバルの設定のファイルの配信元の行。"""
+    if rows is None:
+        return FakeContext(state_root=state_root, pi_port=1)
+    return FakeContext(state_root=state_root, pi_port=1, settings_file=_write_sources(state_root, rows))
+
+
+def _write_sources(folder: Path, rows: list[dict[str, object]]) -> Path:
+    """配信元の行を持つグローバルの設定のファイルを folder に書き、パスを返却する。"""
+    path = folder / "settings.yaml"
+    path.write_text(yaml.safe_dump({"sources": rows}, allow_unicode=True), encoding="utf-8")
+    return path
 
 
 def _row(source_id: str, config: str, *, outside_read: bool = True) -> dict[str, object]:
-    """`GET /settings/sources` の応答の行を作る。"""
-    return {"id": source_id, "config": config, "outsideRead": outside_read}
+    """グローバルの設定のファイルの配信元の行を作る。"""
+    return {"id": source_id, "config": config, "outside_read": outside_read}
 
 
 def _current_agent_flows_config() -> str:
@@ -180,45 +189,36 @@ def test_reconcile_before_listen_when_watch_fails(
     assert len(_errors(caplog, logging.ERROR)) == 1
 
 
-def test_rebuild_ids_if_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """一覧が無ければワークスペースの行の ID で作る（正常系）。"""
+def test_rebuild_ids_if_missing(tmp_path: Path) -> None:
+    """一覧が無ければ、グローバルの設定のファイルのワークスペースの行の ID で作る（正常系）。"""
     # 準備
-    timeouts: list[float] = []
-
-    def fake_get_settings(port: int, *, timeout: float = 10.0) -> dict[str, object]:
-        """ワークスペース A・B の行とエージェントフローの行を返却する。"""
-        timeouts.append(timeout)
-        return {
-            "version": "v1",
-            "sources": [
-                _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
-                _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
-                _row(WORKSPACE_B, "/w/b/.mindstella/dev-docs.yaml"),
-            ],
-        }
-
-    monkeypatch.setattr(project_index, "get_settings", fake_get_settings)
+    ctx = _context(
+        tmp_path,
+        [
+            _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
+            _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
+            _row(WORKSPACE_B, "/w/b/.mindstella/dev-docs.yaml"),
+        ],
+    )
     # 実行
-    result = startup.rebuild_ids_if_missing(_context(tmp_path))
+    result = startup.rebuild_ids_if_missing(ctx)
     # 検証
     assert result == 2
     assert state.read_ids(tmp_path) == [WORKSPACE_A, WORKSPACE_B]
-    assert timeouts == [startup.STARTUP_GET_TIMEOUT_SEC]
 
 
 def test_rebuild_ids_if_missing_when_ids_exist(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """一覧があれば project-index を呼ばない（正常系）。"""
+    """一覧があればグローバルの設定のファイルを参照しない（正常系）。"""
     # 準備
-    called: list[int] = []
+    called: list[Path] = []
     (tmp_path / state.IDS_FILE).write_text(f"ids:\n  - {WORKSPACE_A}\n", encoding="utf-8")
-
-    def _get_settings(port: int, **_kwargs: object) -> dict[str, object]:
-        called.append(port)
-        return {}
-
-    monkeypatch.setattr(project_index, "get_settings", _get_settings)
+    monkeypatch.setattr(
+        project_index,
+        "read_source_rows",
+        fake_like(project_index.read_source_rows)(lambda path: called.append(path) or []),
+    )
     # 実行
     result = startup.rebuild_ids_if_missing(_context(tmp_path))
     # 検証
@@ -227,40 +227,50 @@ def test_rebuild_ids_if_missing_when_ids_exist(
     assert state.read_ids(tmp_path) == [WORKSPACE_A]
 
 
-def test_rebuild_ids_if_missing_when_project_index_fails(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    "settings_text",
+    [
+        pytest.param(None, id="missing"),
+        pytest.param("sources: [a, b\n", id="broken"),
+        pytest.param("sources: {}\n", id="not_list"),
+    ],
+)
+def test_rebuild_ids_if_missing_when_settings_unreadable(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, settings_text: str | None
 ) -> None:
-    """project-index に失敗したら作らない（正常系）。"""
+    """グローバルの設定のファイルを参照できなければ作らない（正常系）。"""
     # 準備
-    def fail(port: int, **kwargs: object) -> dict[str, object]:
-        """つながらなかったことにする。"""
-        raise ProjectIndexError(None, "つながりません")
-
-    monkeypatch.setattr(project_index, "get_settings", fail)
+    ctx = FakeContext(state_root=tmp_path, settings_file=_settings_with(tmp_path, settings_text))
     caplog.set_level(logging.INFO)
     # 実行
-    result = startup.rebuild_ids_if_missing(_context(tmp_path))
+    result = startup.rebuild_ids_if_missing(ctx)
     # 検証
     assert result is None
     assert not (tmp_path / state.IDS_FILE).exists()
-    assert len(_errors(caplog, logging.WARNING)) == 1
+    assert len(_events(caplog, logging.WARNING, "mindstella.startup.rebuild_skipped")) == 1
+
+
+def _settings_with(folder: Path, text: str | None) -> Path:
+    """text を中身にしたグローバルの設定のファイルのパスを返却する（None ならファイルを作らない）。"""
+    path = folder / "settings.yaml"
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
+    return path
 
 
 def test_workspace_ids() -> None:
     """ワークスペースの行だけを並び順で返却する（正常系）。"""
     # 準備
-    settings: dict[str, object] = {
-        "sources": [
-            _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml", outside_read=True),
-            _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
-            _row("knowledge", "/k/dev-docs.yaml"),
-            _row(WORKSPACE_C, "/w/c/.mindstella/dev-docs.yaml", outside_read=False),
-            {"id": "no-config"},
-            "not-a-row",
-        ]
-    }
+    rows: list[object] = [
+        _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml", outside_read=True),
+        _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
+        _row("knowledge", "/k/dev-docs.yaml"),
+        _row(WORKSPACE_C, "/w/c/.mindstella/dev-docs.yaml", outside_read=False),
+        {"id": "no-config"},
+        "not-a-row",
+    ]
     # 実行
-    result = startup.workspace_ids(settings)
+    result = startup.workspace_ids(rows)
     # 検証
     assert result == [WORKSPACE_A, WORKSPACE_C]
 
@@ -268,18 +278,16 @@ def test_workspace_ids() -> None:
 def test_workspace_ids_when_config_list() -> None:
     """config が並びの行は先頭の要素で見分ける（正常系）。"""
     # 準備
-    settings: dict[str, object] = {
-        "sources": [
-            {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/project-index.yaml"], "outsideRead": True},
-            {
-                "id": "mindstella-agent-flows",
-                "config": ["/p/agent-flows/project-index.yaml"],
-                "outsideRead": True,
-            },
-        ]
-    }
+    rows: list[object] = [
+        {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/project-index.yaml"], "outside_read": True},
+        {
+            "id": "mindstella-agent-flows",
+            "config": ["/p/agent-flows/project-index.yaml"],
+            "outside_read": True,
+        },
+    ]
     # 実行
-    result = startup.workspace_ids(settings)
+    result = startup.workspace_ids(rows)
     # 検証
     assert result == [WORKSPACE_A]
 
@@ -287,15 +295,13 @@ def test_workspace_ids_when_config_list() -> None:
 def test_workspace_ids_when_legacy_config() -> None:
     """移し替えの前の名前の行もワークスペースの行として返却する（正常系）。"""
     # 準備
-    settings: dict[str, object] = {
-        "sources": [
-            _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
-            _row(WORKSPACE_B, "/w/b/.mindstella/project-index.yaml"),
-            _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
-        ]
-    }
+    rows: list[object] = [
+        _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
+        _row(WORKSPACE_B, "/w/b/.mindstella/project-index.yaml"),
+        _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
+    ]
     # 実行
-    result = startup.workspace_ids(settings)
+    result = startup.workspace_ids(rows)
     # 検証
     assert result == [WORKSPACE_A, WORKSPACE_B]
 
@@ -304,18 +310,14 @@ def test_check_agent_flows_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     """前のプラグインを指していれば config だけを書き換える（正常系）。"""
     # 準備
     patched: list[tuple[int, str, dict[str, object]]] = []
-    settings = {
-        "version": "v1",
-        "sources": [_row("mindstella-agent-flows", "/old/plugin/agent-flows/dev-docs.yaml")],
-    }
-    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
+    rows: list[dict[str, object]] = [_row("mindstella-agent-flows", "/old/plugin/agent-flows/dev-docs.yaml")]
     monkeypatch.setattr(
         project_index,
         "patch_source",
-        fake_like(project_index.patch_source)(lambda port, source_id, changes: patched.append((port, source_id, changes))),
+        fake_like(project_index.patch_source)(lambda port, source_id, changes, *, log_failures=True: patched.append((port, source_id, changes))),
     )
     # 実行
-    result = startup.check_agent_flows_source(_context(tmp_path))
+    result = startup.check_agent_flows_source(_context(tmp_path, rows), threading.Event())
     # 検証
     assert result is True
     assert patched == [(1, "mindstella-agent-flows", {"config": _current_agent_flows_config()})]
@@ -325,14 +327,10 @@ def test_check_agent_flows_source_when_same(tmp_path: Path, monkeypatch: pytest.
     """今のプラグインを指していれば書き換えない（正常系）。"""
     # 準備
     patched: list[tuple[int, str, dict[str, object]]] = []
-    settings = {
-        "version": "v1",
-        "sources": [_row("mindstella-agent-flows", _current_agent_flows_config())],
-    }
-    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
-    monkeypatch.setattr(project_index, "patch_source", fake_like(project_index.patch_source)(lambda port, source_id, changes: patched.append((port, source_id, changes))))
+    rows: list[dict[str, object]] = [_row("mindstella-agent-flows", _current_agent_flows_config())]
+    monkeypatch.setattr(project_index, "patch_source", fake_like(project_index.patch_source)(lambda port, source_id, changes, *, log_failures=True: patched.append((port, source_id, changes))))
     # 実行
-    result = startup.check_agent_flows_source(_context(tmp_path))
+    result = startup.check_agent_flows_source(_context(tmp_path, rows), threading.Event())
     # 検証
     assert result is False
     assert patched == []
@@ -344,20 +342,16 @@ def test_check_agent_flows_source_when_config_list(
     """config が今のパス 1 つの並びなら書き換えない（正常系）。"""
     # 準備
     patched: list[tuple[int, str, dict[str, object]]] = []
-    settings = {
-        "version": "v1",
-        "sources": [
-            {
-                "id": "mindstella-agent-flows",
-                "config": [_current_agent_flows_config()],
-                "outsideRead": True,
-            }
-        ],
-    }
-    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
-    monkeypatch.setattr(project_index, "patch_source", fake_like(project_index.patch_source)(lambda port, source_id, changes: patched.append((port, source_id, changes))))
+    rows: list[dict[str, object]] = [
+        {
+            "id": "mindstella-agent-flows",
+            "config": [_current_agent_flows_config()],
+            "outside_read": True,
+        }
+    ]
+    monkeypatch.setattr(project_index, "patch_source", fake_like(project_index.patch_source)(lambda port, source_id, changes, *, log_failures=True: patched.append((port, source_id, changes))))
     # 実行
-    result = startup.check_agent_flows_source(_context(tmp_path))
+    result = startup.check_agent_flows_source(_context(tmp_path, rows), threading.Event())
     # 検証
     assert result is False
     assert patched == []
@@ -369,62 +363,206 @@ def test_check_agent_flows_source_when_missing(
     """行が無ければ追加しない（正常系）。"""
     # 準備
     called: list[str] = []
-    settings = {"version": "v1", "sources": [_row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml")]}
-    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
+    rows = [_row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml")]
     monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: called.append("patch")))
     monkeypatch.setattr(project_index, "add_source", ignoring_args(lambda: called.append("add")))
     # 実行
-    result = startup.check_agent_flows_source(_context(tmp_path))
+    result = startup.check_agent_flows_source(_context(tmp_path, rows), threading.Event())
     # 検証
     assert result is False
     assert called == []
 
 
 @pytest.mark.parametrize(
-    "failing",
-    [pytest.param("get_settings", id="get"), pytest.param("patch_source", id="patch")],
+    ("readable", "patched"), [pytest.param(False, 0, id="settings"), pytest.param(True, 1, id="patch")]
 )
-def test_check_agent_flows_source_when_project_index_fails(
-    failing: str,
+def test_check_agent_flows_source_when_not_retryable(
+    readable: bool,
+    patched: int,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """project-index に失敗しても例外を送信しない（正常系）。"""
+    """グローバルの設定のファイルを参照できないか、再試行しない失敗なら、記録して終える（異常系）。"""
     # 準備
-    settings = {
-        "version": "v1",
-        "sources": [_row("mindstella-agent-flows", "/old/plugin/agent-flows/dev-docs.yaml")],
-    }
-
-    def fail(*args: object, **kwargs: object) -> None:
-        """つながらなかったことにする。"""
-        raise ProjectIndexError(None, "つながりません")
-
-    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
-    monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: None))
-    monkeypatch.setattr(project_index, failing, fail)
+    rows = [_row("mindstella-agent-flows", "/old/plugin/agent-flows/dev-docs.yaml")]
+    ctx = _context(tmp_path, rows if readable else None)
+    patch = _FailingWrite(ProjectIndexError(404, "行がありません"), failures=10)
+    monkeypatch.setattr(project_index, "patch_source", patch)
     caplog.set_level(logging.INFO)
     # 実行
-    result = startup.check_agent_flows_source(_context(tmp_path))
+    result = startup.check_agent_flows_source(ctx, threading.Event())
     # 検証
     assert result is False
-    assert len(_errors(caplog, logging.WARNING)) == 1
+    assert patch.calls == patched
+    assert len(_events(caplog, logging.WARNING, "mindstella.startup.agent_flows_skipped")) == 1
+
+
+class _FailingWrite:
+    """決めた回数だけ error を送出し、その後は通る project-index への書き込みの代わり。"""
+
+    def __init__(
+        self, error: Exception, *, failures: int, on_failure: Callable[[], object] | None = None
+    ) -> None:
+        """送出する例外・送出する回数・送出する前に呼ぶ関数を受け取る。"""
+        self.error = error
+        self.failures = failures
+        self.on_failure = on_failure
+        self.calls = 0
+
+    def __call__(self, *_args: object, **_kwargs: object) -> bool:
+        """呼ばれた回数を数え、決めた回数までは例外を送出する。"""
+        self.calls += 1
+        if self.calls <= self.failures:
+            if self.on_failure is not None:
+                self.on_failure()
+            raise self.error
+        return True
+
+
+def test_check_agent_flows_source_when_updated_while_waiting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """再試行を待つ間に行が今のパスになれば、送信せずに終える（正常系）。"""
+    # 準備
+    monkeypatch.setattr(startup, "PROJECT_INDEX_RETRY_FIRST_SEC", 0.01)
+    ctx = _context(tmp_path, [_row("mindstella-agent-flows", "/old/plugin/agent-flows/dev-docs.yaml")])
+    current = [_row("mindstella-agent-flows", _current_agent_flows_config())]
+    patch = _FailingWrite(
+        ProjectIndexUnreachableError(None, "つながりません"),
+        failures=10,
+        on_failure=lambda: _write_sources(tmp_path, current),
+    )
+    monkeypatch.setattr(project_index, "patch_source", patch)
+    # 実行
+    result = startup.check_agent_flows_source(ctx, threading.Event())
+    # 検証
+    assert result is False
+    assert patch.calls == 1
+
+
+class _RecordingStop(threading.Event):
+    """待たずに、待つように指定された秒数を記録する、立たない停止のマーカー。"""
+
+    def __init__(self) -> None:
+        """記録する入れ物を作る。"""
+        super().__init__()
+        self.waited: list[float | None] = []
+
+    def wait(self, timeout: float | None = None) -> bool:
+        """秒数を記録し、立っていないことを返却する。"""
+        self.waited.append(timeout)
+        return False
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(ProjectIndexUnreachableError(None, "つながりません"), id="unreachable"),
+        pytest.param(ProjectIndexError(503, "起動中です"), id="server_error"),
+        pytest.param(ProjectIndexError(409, "バージョンが古い"), id="conflict"),
+    ],
+)
+def test_retry_project_index(caplog: pytest.LogCaptureFixture, error: ProjectIndexError) -> None:
+    """再試行できる失敗の後に通れば、待ちと復旧を 1 件ずつ記録する（正常系）。"""
+    # 準備
+    stop = _RecordingStop()
+    send = _FailingWrite(error, failures=3)
+    caplog.set_level(logging.INFO)
+    # 実行
+    result = startup.retry_project_index("agent_flows", send, stop)
+    # 検証
+    assert result is True
+    assert send.calls == 4
+    assert stop.waited == [1.0, 2.0, 4.0]
+    assert len(_events(caplog, logging.WARNING, "mindstella.startup.project_index_waiting")) == 1
+    assert len(_events(caplog, logging.INFO, "mindstella.startup.project_index_responded")) == 1
+
+
+def test_retry_project_index_when_first_succeeds(caplog: pytest.LogCaptureFixture) -> None:
+    """1 回目で通れば何も記録しない（正常系）。"""
+    # 準備
+    called: list[str] = []
+    caplog.set_level(logging.INFO)
+    # 実行
+    result = startup.retry_project_index(
+        "source_reload", lambda: called.append("send") is not None, threading.Event()
+    )
+    # 検証
+    assert result is False
+    assert called == ["send"]
+    assert caplog.records == []
+
+
+def test_retry_project_index_when_interval_capped() -> None:
+    """間隔は最大を超えない（正常系）。"""
+    # 準備
+    stop = _RecordingStop()
+    send = _FailingWrite(ProjectIndexUnreachableError(None, "つながりません"), failures=7)
+    # 実行
+    startup.retry_project_index("agent_flows", send, stop)
+    # 検証
+    assert stop.waited == [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0]
+
+
+def test_retry_project_index_when_stopped() -> None:
+    """常駐サーバーの停止で終える（正常系）。"""
+    # 準備
+    stop = threading.Event()
+    failed = threading.Event()
+    send = _FailingWrite(
+        ProjectIndexUnreachableError(None, "つながりません"), failures=1000, on_failure=failed.set
+    )
+    results: list[bool | None] = []
+    worker = threading.Thread(
+        target=lambda: results.append(startup.retry_project_index("agent_flows", send, stop))
+    )
+    # 実行
+    worker.start()
+    failed.wait(timeout=5)
+    stop.set()
+    worker.join(timeout=1)
+    # 検証
+    assert worker.is_alive() is False
+    assert results == [None]
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        pytest.param(404, id="not_found"),
+        pytest.param(400, id="bad_request"),
+        pytest.param(None, id="settings_unreadable"),
+    ],
+)
+def test_retry_project_index_when_not_retryable(
+    caplog: pytest.LogCaptureFixture, status: int | None
+) -> None:
+    """再試行しない失敗はそのまま送出する（異常系）。"""
+    # 準備
+    send = _FailingWrite(ProjectIndexError(status, "失敗しました"), failures=10)
+    caplog.set_level(logging.INFO)
+    # 実行・検証
+    with pytest.raises(ProjectIndexError, match="失敗しました"):
+        startup.retry_project_index("agent_flows", send, threading.Event())
+    assert send.calls == 1
+    assert _events(caplog, logging.WARNING, "mindstella.startup.project_index_waiting") == []
 
 
 def test_start_agent_flows_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """daemon のスレッドで 1 回呼ぶ（正常系）。"""
     # 準備
     called: list[object] = []
-    monkeypatch.setattr(startup, "check_agent_flows_source", fake_like(startup.check_agent_flows_source)(lambda ctx: called.append(ctx) or False))
+    monkeypatch.setattr(startup, "check_agent_flows_source", fake_like(startup.check_agent_flows_source)(lambda ctx, stop: called.append((ctx, stop)) or False))
     ctx = _context(tmp_path)
+    stop = threading.Event()
     # 実行
-    thread = startup.start_agent_flows_check(ctx)
+    thread = startup.start_agent_flows_check(ctx, stop)
     assert thread is not None
     thread.join(timeout=5)
     # 検証
     assert thread.daemon is True
-    assert called == [ctx]
+    assert called == [(ctx, stop)]
 
 
 def test_start_agent_flows_check_when_isolated(
@@ -434,10 +572,10 @@ def test_start_agent_flows_check_when_isolated(
     # 準備
     monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
     called: list[object] = []
-    monkeypatch.setattr(startup, "check_agent_flows_source", fake_like(startup.check_agent_flows_source)(lambda ctx: called.append(ctx) or False))
+    monkeypatch.setattr(startup, "check_agent_flows_source", fake_like(startup.check_agent_flows_source)(lambda ctx, stop: called.append((ctx, stop)) or False))
     caplog.set_level(logging.INFO)
     # 実行
-    thread = startup.start_agent_flows_check(_context(tmp_path))
+    thread = startup.start_agent_flows_check(_context(tmp_path), threading.Event())
     # 検証
     assert thread is None
     assert called == []
@@ -460,7 +598,6 @@ def _served_registry() -> serve.PreviewRegistry:
 
 def test_serve_registered(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -479,24 +616,19 @@ def test_serve_registered(
     broken_id = workspace_id_of(broken)
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [first_id, WORKSPACE_B, broken_id])
-
-    def fake_get_settings(port: int, **kwargs: object) -> dict[str, object]:
-        """A と C（broken）の行だけを返却する。"""
-        return {
-            "version": "v1",
-            "sources": [
-                _row(first_id, str(first / ".mindstella" / "dev-docs.yaml")),
-                _row(broken_id, str(broken / ".mindstella" / "dev-docs.yaml")),
-            ],
-        }
-
-    monkeypatch.setattr(project_index, "get_settings", fake_get_settings)
+    settings_file = _write_sources(
+        tmp_path,
+        [
+            _row(first_id, str(first / ".mindstella" / "project-index.yaml")),
+            _row(broken_id, str(broken / ".mindstella" / "project-index.yaml")),
+        ],
+    )
     previews = _served_registry()
-    ctx = FakeContext(state_root=state_root, pi_port=1, previews=previews)
+    ctx = FakeContext(state_root=state_root, previews=previews, settings_file=settings_file)
     caplog.set_level(logging.INFO)
     # 実行
     try:
-        result = startup.serve_registered(ctx)
+        result = startup.serve_registered(ctx, threading.Event())
         first_url = previews.url_of(first)
         broken_url = previews.url_of(broken)
     finally:
@@ -512,46 +644,41 @@ def test_serve_registered(
     assert any(broken_id in message or str(broken) in message for message in warnings)
 
 
-def test_serve_registered_when_project_index_down(
+def test_serve_registered_when_settings_unreadable(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """project-index に問い合わせられなければ配らずに None を返却する（異常系）。"""
+    """グローバルの設定のファイルを参照できなければ配らずに終える（異常系）。"""
     # 準備
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [WORKSPACE_A])
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind(("127.0.0.1", 0))
-        free_port = int(probe.getsockname()[1])
     previews = _served_registry()
-    ctx = FakeContext(state_root=state_root, pi_port=free_port, previews=previews)
+    ctx = FakeContext(state_root=state_root, previews=previews, settings_file=tmp_path / "missing.yaml")
     caplog.set_level(logging.INFO)
     # 実行
     try:
-        result = startup.serve_registered(ctx)
+        result = startup.serve_registered(ctx, threading.Event())
         served = previews.listing()
     finally:
         previews.stop_all()
     # 検証
     assert result is None
     assert served == []
-    assert len(_errors(caplog, logging.WARNING)) == 1
+    assert len(_events(caplog, logging.WARNING, "mindstella.startup.serve_registered_skipped")) == 1
 
 
 def test_serve_registered_when_ids_unreadable(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """ID の一覧を読めなければ配らずに終え、例外を送出しない（異常系）。"""
     # 準備
     state_root = tmp_path / "state"
     state_root.mkdir()
     (state_root / state.IDS_FILE).write_text("ids: [a, b\n", encoding="utf-8")
-    settings: dict[str, object] = {"version": "v1", "sources": []}
-    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
-    ctx = _gated_context(state_root)
+    ctx = _gated_context(state_root, settings_file=_write_sources(tmp_path, []))
     ctx.migration_gate.arm([WORKSPACE_A])
     caplog.set_level(logging.INFO)
     # 実行
-    result = startup.serve_registered(ctx)
+    result = startup.serve_registered(ctx, threading.Event())
     # 検証
     assert result is None
     records = [r for r in _errors(caplog, logging.WARNING) if r.getMessage() == "mindstella.startup.serve_registered_skipped"]
@@ -564,15 +691,16 @@ def test_start_serve_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     """daemon のスレッドで 1 回呼ぶ（正常系）。"""
     # 準備
     called: list[object] = []
-    monkeypatch.setattr(startup, "serve_registered", fake_like(startup.serve_registered)(lambda ctx: called.append(ctx) or 0))
+    monkeypatch.setattr(startup, "serve_registered", fake_like(startup.serve_registered)(lambda ctx, stop: called.append((ctx, stop)) or 0))
     ctx = _context(tmp_path)
+    stop = threading.Event()
     # 実行
-    thread = startup.start_serve_registered(ctx)
+    thread = startup.start_serve_registered(ctx, stop)
     assert thread is not None
     thread.join(timeout=5)
     # 検証
     assert thread.daemon is True
-    assert called == [ctx]
+    assert called == [(ctx, stop)]
 
 
 def test_start_serve_registered_when_isolated(
@@ -582,10 +710,10 @@ def test_start_serve_registered_when_isolated(
     # 準備
     monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
     called: list[object] = []
-    monkeypatch.setattr(startup, "serve_registered", fake_like(startup.serve_registered)(lambda ctx: called.append(ctx) or 0))
+    monkeypatch.setattr(startup, "serve_registered", fake_like(startup.serve_registered)(lambda ctx, stop: called.append((ctx, stop)) or 0))
     caplog.set_level(logging.INFO)
     # 実行
-    thread = startup.start_serve_registered(_context(tmp_path))
+    thread = startup.start_serve_registered(_context(tmp_path), threading.Event())
     # 検証
     assert thread is None
     assert called == []
@@ -732,12 +860,21 @@ def test_start_parent_watch_when_stopped(monkeypatch: pytest.MonkeyPatch) -> Non
 SHORT_WAIT_SEC = 0.05
 
 
-def _gated_context(state_root: Path, *, pi_port: int = 1, previews: serve.PreviewRegistry | None = None) -> FakeContext:
+def _gated_context(
+    state_root: Path,
+    *,
+    pi_port: int = 1,
+    previews: serve.PreviewRegistry | None = None,
+    settings_file: Path = Path("/nonexistent/settings.yaml"),
+) -> FakeContext:
     """待つ上限を短くした移し替え待ちを持つ常駐サーバーの文脈の代わりを作る。"""
     gate = MigrationGate(limit_sec=SHORT_WAIT_SEC)
-    if previews is None:
-        return FakeContext(state_root=state_root, pi_port=pi_port, migration_gate=gate)
-    return FakeContext(state_root=state_root, pi_port=pi_port, previews=previews, migration_gate=gate)
+    ctx = FakeContext(
+        state_root=state_root, pi_port=pi_port, migration_gate=gate, settings_file=settings_file
+    )
+    if previews is not None:
+        ctx.previews = previews
+    return ctx
 
 
 def _legacy_workspace(parent: Path, name: str) -> Path:
@@ -921,15 +1058,10 @@ def test_migrate_registered_when_fails(
     assert [getattr(r, "error_type", None) for r in failures] == [error_type]
 
 
-def _sources_of(*folders: Path) -> Callable[..., dict[str, object]]:
-    """端末の設定の問い合わせの代わりを作る。folders のワークスペースの配信元の行を返却する。"""
-    rows = [_row(workspace_id_of(folder), str(folder / ".mindstella" / "dev-docs.yaml")) for folder in folders]
-
-    def _get_settings(port: int, **kwargs: object) -> dict[str, object]:
-        """決めた行を返却する。"""
-        return {"version": "v1", "sources": rows}
-
-    return _get_settings
+def _sources_file(parent: Path, *folders: Path, config: str = "project-index.yaml") -> Path:
+    """folders のワークスペースの配信元の行を持つグローバルの設定のファイルを作り、パスを返却する。"""
+    rows = [_row(workspace_id_of(folder), str(folder / ".mindstella" / config)) for folder in folders]
+    return _write_sources(parent, rows)
 
 
 def test_serve_registered_when_migrated(
@@ -943,19 +1075,27 @@ def test_serve_registered_when_migrated(
     ids = [workspace_id_of(first), workspace_id_of(second)]
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, ids)
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(first, second))
+    settings_file = _sources_file(tmp_path, first, second, config="dev-docs.yaml")
+    patched: list[str] = []
+    monkeypatch.setattr(
+        project_index,
+        "patch_source",
+        fake_like(project_index.patch_source)(
+            lambda port, source_id, changes, *, log_failures=True: patched.append(source_id)
+        ),
+    )
     reloaded: list[int] = []
     monkeypatch.setattr(
         project_index,
         "reload_sources",
-        fake_like(project_index.reload_sources)(lambda port: reloaded.append(port)),
+        fake_like(project_index.reload_sources)(lambda port, *, log_failures=True: reloaded.append(port)),
     )
     previews = _served_registry()
-    ctx = _gated_context(state_root, previews=previews)
+    ctx = _gated_context(state_root, previews=previews, settings_file=settings_file)
     ctx.migration_gate.arm(ids)
     # 実行
     try:
-        result = startup.serve_registered(ctx)
+        result = startup.serve_registered(ctx, threading.Event())
         urls = [previews.url_of(first), previews.url_of(second)]
     finally:
         previews.stop_all()
@@ -964,6 +1104,7 @@ def test_serve_registered_when_migrated(
     assert None not in urls
     assert [_version_lines(first)[0], _version_lines(second)[0]] == ["v0.14.0", "v0.14.0"]
     assert reloaded == [1]
+    assert patched == ids
     assert [_is_waiting(ctx, ids[0]), _is_waiting(ctx, ids[1])] == [False, False]
 
 
@@ -978,7 +1119,7 @@ def test_serve_registered_when_migration_fails(
     first_readme = (first / readme.README_FILE).read_text(encoding="utf-8")
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(first), workspace_id_of(second)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(first, second))
+    settings_file = _sources_file(tmp_path, first, second)
     results: dict[Path, list[str] | None] = {first: None, second: []}
     monkeypatch.setattr(
         startup,
@@ -986,10 +1127,10 @@ def test_serve_registered_when_migration_fails(
         fake_like(startup.migrate_registered)(lambda ctx, workspace_id, root: results[root]),
     )
     previews = _served_registry()
-    ctx = _gated_context(state_root, previews=previews)
+    ctx = _gated_context(state_root, previews=previews, settings_file=settings_file)
     # 実行
     try:
-        result = startup.serve_registered(ctx)
+        result = startup.serve_registered(ctx, threading.Event())
         urls = [previews.url_of(first), previews.url_of(second)]
     finally:
         previews.stop_all()
@@ -1011,20 +1152,20 @@ def test_serve_registered_when_reload_fails(
     first = make_workspace(name="first")
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(first)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(first))
+    settings_file = _sources_file(tmp_path, first)
     monkeypatch.setattr(startup, "migrate_registered", ignoring_args(lambda: ["glossary.yaml"]))
 
-    def _reload_fails(port: int) -> None:
+    def _reload_fails(port: int, *, log_failures: bool = True) -> None:
         """再読み込みの失敗を送出する。"""
-        raise ProjectIndexError(500, "再読み込みできません")
+        raise ProjectIndexError(400, "再読み込みできません")
 
     monkeypatch.setattr(project_index, "reload_sources", _reload_fails)
     previews = _served_registry()
-    ctx = _gated_context(state_root, previews=previews)
+    ctx = _gated_context(state_root, previews=previews, settings_file=settings_file)
     caplog.set_level(logging.INFO)
     # 実行
     try:
-        result = startup.serve_registered(ctx)
+        result = startup.serve_registered(ctx, threading.Event())
     finally:
         previews.stop_all()
     # 検証
@@ -1043,41 +1184,41 @@ def test_serve_registered_when_reload_fails_reason(
     first = make_workspace(name="first")
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(first)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(first))
-    monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: None))
+    settings_file = _sources_file(tmp_path, first)
     monkeypatch.setattr(startup, "migrate_registered", ignoring_args(lambda: ["glossary.yaml"]))
 
-    def _reload_conflicts(port: int) -> None:
-        """バージョンの食い違いを送出する。"""
-        raise ProjectIndexError(409, "バージョンが古い")
+    def _reload_rejected(port: int, *, log_failures: bool = True) -> None:
+        """再試行しない失敗を送出する。"""
+        raise ProjectIndexError(400, "行が不正")
 
-    monkeypatch.setattr(project_index, "reload_sources", _reload_conflicts)
+    monkeypatch.setattr(project_index, "reload_sources", _reload_rejected)
     previews = _served_registry()
-    ctx = _gated_context(state_root, previews=previews)
+    ctx = _gated_context(state_root, previews=previews, settings_file=settings_file)
     caplog.set_level(logging.INFO)
     # 実行
     try:
-        startup.serve_registered(ctx)
+        startup.serve_registered(ctx, threading.Event())
     finally:
         previews.stop_all()
     # 検証
     messages = [r.getMessage() for r in _events(caplog, logging.WARNING, "mindstella.startup.source_reload_failed")]
     assert len(messages) == 1
-    assert "409" in messages[0]
-    assert "バージョンが古い" in messages[0]
+    assert "400" in messages[0]
+    assert "行が不正" in messages[0]
 
 
 class _SlowMigration:
-    """slow のフォルダでは合図が立つまで戻らず、ほかのフォルダはすぐ空の並びを返却する移し替えの代わり。"""
+    """slow のフォルダでは合図が立つまで戻らず、ほかのフォルダはすぐ配信元のファイルの並び（指定しなければ空）を返却する移し替えの代わり。"""
 
-    def __init__(self, slow: Path) -> None:
+    def __init__(self, slow: Path, source_files: list[str] | None = None) -> None:
         self.slow = slow
+        self.source_files = source_files or []
         self.release = threading.Event()
 
     def __call__(self, ctx: object, workspace_id: str, root: Path) -> list[str]:
         if root == self.slow:
             self.release.wait(timeout=30)
-        return []
+        return list(self.source_files)
 
 
 def _wait_served(previews: serve.PreviewRegistry, folder: Path) -> str | None:
@@ -1100,14 +1241,13 @@ def test_serve_registered_when_one_slow(
     second = make_workspace(name="second")
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(first), workspace_id_of(second)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(first, second))
-    monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: None))
+    settings_file = _sources_file(tmp_path, first, second)
     migration = _SlowMigration(first)
     monkeypatch.setattr(startup, "migrate_registered", fake_like(startup.migrate_registered)(migration))
     previews = _served_registry()
-    ctx = _gated_context(state_root, previews=previews)
+    ctx = _gated_context(state_root, previews=previews, settings_file=settings_file)
     results: list[int | None] = []
-    worker = threading.Thread(target=lambda: results.append(startup.serve_registered(ctx)))
+    worker = threading.Thread(target=lambda: results.append(startup.serve_registered(ctx, threading.Event())))
     # 実行
     try:
         worker.start()
@@ -1126,6 +1266,103 @@ def test_serve_registered_when_one_slow(
     assert first_url_after is not None
 
 
+def test_serve_registered_when_project_index_down(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    make_workspace: MakeWorkspace,
+    free_port: int,
+) -> None:
+    """project-index がつながらなくても配り始め、書き込みは停止するまで再試行する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(startup, "PROJECT_INDEX_RETRY_FIRST_SEC", 0.01)
+    folder = _stamp_current_version(make_workspace(name="first"))
+    (folder / ".mindstella" / "project-index.yaml").write_text('version: "3"\n', encoding="utf-8")
+    workspace_id = workspace_id_of(folder)
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id])
+    settings_file = _sources_file(tmp_path, folder, config="dev-docs.yaml")
+    previews = _served_registry()
+    ctx = _gated_context(state_root, pi_port=free_port, previews=previews, settings_file=settings_file)
+    ctx.migration_gate.arm([workspace_id])
+    stop = threading.Event()
+    results: list[int | None] = []
+    worker = threading.Thread(target=lambda: results.append(startup.serve_registered(ctx, stop)))
+    caplog.set_level(logging.INFO)
+    # 実行
+    try:
+        worker.start()
+        url = _wait_served(previews, folder)
+        _wait_event(caplog, "mindstella.startup.project_index_waiting")
+        waiting = _is_waiting(ctx, workspace_id)
+        returned_before_stop = list(results)
+        stop.set()
+        worker.join(timeout=10)
+    finally:
+        stop.set()
+        previews.stop_all()
+    # 検証
+    assert url is not None
+    assert waiting is False
+    assert returned_before_stop == []
+    assert results == [1]
+    assert len(_events(caplog, logging.WARNING, "mindstella.startup.project_index_waiting")) == 1
+    assert "mindstella.project_index.request_failed" not in caplog.text
+
+
+def _wait_event(caplog: pytest.LogCaptureFixture, event: str) -> None:
+    """イベント名の記録が出るまで最大 10 秒待つ。"""
+    pause = threading.Event()
+    for _ in range(200):
+        if event in caplog.text:
+            return
+        pause.wait(0.05)
+
+
+def test_serve_registered_when_writes_after_serving(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, make_workspace: MakeWorkspace
+) -> None:
+    """全てを配り始めた後に、行の付け替え → 再読み込みの順に書き込む（正常系）。"""
+    # 準備
+    first = make_workspace(name="first")
+    second = make_workspace(name="second")
+    (first / ".mindstella" / "project-index.yaml").write_text('version: "3"\n', encoding="utf-8")
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(first), workspace_id_of(second)])
+    settings_file = _sources_file(tmp_path, first, second, config="dev-docs.yaml")
+    migration = _SlowMigration(second, source_files=["glossary.yaml"])
+    monkeypatch.setattr(startup, "migrate_registered", fake_like(startup.migrate_registered)(migration))
+    writes: list[str] = []
+    monkeypatch.setattr(
+        project_index,
+        "patch_source",
+        fake_like(project_index.patch_source)(
+            lambda port, source_id, changes, *, log_failures=True: writes.append(source_id)
+        ),
+    )
+    monkeypatch.setattr(
+        project_index,
+        "reload_sources",
+        fake_like(project_index.reload_sources)(lambda port, *, log_failures=True: writes.append("reload")),
+    )
+    previews = _served_registry()
+    ctx = _gated_context(state_root, previews=previews, settings_file=settings_file)
+    worker = threading.Thread(target=startup.serve_registered, args=(ctx, threading.Event()))
+    # 実行
+    try:
+        worker.start()
+        _wait_served(previews, first)
+        writes_before = list(writes)
+        migration.release.set()
+        worker.join(timeout=30)
+    finally:
+        migration.release.set()
+        previews.stop_all()
+    # 検証
+    assert writes_before == []
+    assert writes == [workspace_id_of(first), "reload"]
+
+
 def _folder_with(root: Path, names: list[str]) -> Path:
     """記録のフォルダに names の配信の設定のファイルを配置したフォルダを作って返却する。"""
     records = root / ".mindstella"
@@ -1136,30 +1373,34 @@ def _folder_with(root: Path, names: list[str]) -> Path:
 
 
 @pytest.mark.parametrize(
-    ("names", "expected"),
+    ("names", "row_config", "expected"),
     [
-        pytest.param(["project-index.yaml"], 1, id="renamed"),
-        pytest.param(["dev-docs.yaml"], 0, id="not_renamed"),
-        pytest.param(["project-index.yaml", "dev-docs.yaml"], 0, id="both"),
-        pytest.param([], 0, id="neither"),
+        pytest.param(["project-index.yaml"], "dev-docs.yaml", 1, id="renamed"),
+        pytest.param(["dev-docs.yaml"], "dev-docs.yaml", 0, id="not_renamed"),
+        pytest.param(["project-index.yaml", "dev-docs.yaml"], "dev-docs.yaml", 0, id="both"),
+        pytest.param([], "dev-docs.yaml", 0, id="neither"),
+        pytest.param(["project-index.yaml"], "project-index.yaml", 0, id="already_retargeted"),
     ],
 )
 def test_retarget_legacy_source(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, names: list[str], expected: int
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, names: list[str], row_config: str, expected: int
 ) -> None:
     """改名済みのフォルダの行のみを付け替える（正常系）。"""
     # 準備
     root = _folder_with(tmp_path / "ws", names)
     calls: list[tuple[int, str, dict[str, object]]] = []
 
-    def _record(port: int, source_id: str, changes: dict[str, object]) -> None:
+    def _record(
+        port: int, source_id: str, changes: dict[str, object], *, log_failures: bool = True
+    ) -> None:
         """呼ばれた引数を記録する。"""
         calls.append((port, source_id, changes))
 
     monkeypatch.setattr(project_index, "patch_source", _record)
-    ctx = FakeContext(state_root=tmp_path / "state", pi_port=7)
+    rows = [_row(WORKSPACE_A, str(root / ".mindstella" / row_config))]
+    ctx = FakeContext(state_root=tmp_path / "state", pi_port=7, settings_file=_write_sources(tmp_path, rows))
     # 実行
-    startup._retarget_legacy_source(ctx, WORKSPACE_A, root)  # pyright: ignore[reportPrivateUsage]
+    startup._retarget_legacy_source(ctx, WORKSPACE_A, root, threading.Event())  # pyright: ignore[reportPrivateUsage]
     # 検証
     assert calls == [(7, WORKSPACE_A, {"config": str(root / ".mindstella" / "project-index.yaml")})][:expected]
 
@@ -1171,15 +1412,18 @@ def test_retarget_legacy_source_when_patch_fails(
     # 準備
     root = _folder_with(tmp_path / "ws", ["project-index.yaml"])
 
-    def _fails(port: int, source_id: str, changes: dict[str, object]) -> None:
+    def _fails(
+        port: int, source_id: str, changes: dict[str, object], *, log_failures: bool = True
+    ) -> None:
         """付け替えの失敗を送出する。"""
-        raise ProjectIndexError(502, "つながりません")
+        raise ProjectIndexError(404, "行がありません")
 
     monkeypatch.setattr(project_index, "patch_source", _fails)
-    ctx = FakeContext(state_root=tmp_path / "state", pi_port=7)
+    rows = [_row(WORKSPACE_A, str(root / ".mindstella" / "dev-docs.yaml"))]
+    ctx = FakeContext(state_root=tmp_path / "state", pi_port=7, settings_file=_write_sources(tmp_path, rows))
     caplog.set_level(logging.INFO)
     # 実行
-    startup._retarget_legacy_source(ctx, WORKSPACE_A, root)  # pyright: ignore[reportPrivateUsage]
+    startup._retarget_legacy_source(ctx, WORKSPACE_A, root, threading.Event())  # pyright: ignore[reportPrivateUsage]
     # 検証
     assert len(_events(caplog, logging.WARNING, "mindstella.startup.source_retarget_failed")) == 1
 
@@ -1189,17 +1433,11 @@ def _raise_unexpected(*_args: object, **_kwargs: object) -> list[str]:
     raise RuntimeError("想定していない失敗")
 
 
-def _connect_sources(monkeypatch: pytest.MonkeyPatch, folder: Path, *, reachable: bool, free_port: int) -> int:
-    """配信元の問い合わせを用意し、文脈に引き渡す project-index のポートを返却する。
-
-    reachable が偽なら、誰も待ち受けない空きポートを返却する（問い合わせが失敗する）。
-    """
-    # つながる: folder の行を返却する問い合わせに差し替える
-    if reachable:
-        monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
-        return 1
-    # つながらない: 本物の問い合わせのまま、空きポートへ向ける
-    return free_port
+def _gate_settings(parent: Path, folder: Path, *, readable: bool) -> Path:
+    """folder の行を持つグローバルの設定のファイルか、YAML として読めないファイルを作り、パスを返却する。"""
+    if readable:
+        return _sources_file(parent, folder)
+    return _settings_with(parent, "sources: [a, b\n")
 
 
 def _outcome(call: Callable[[], object]) -> object:
@@ -1211,9 +1449,9 @@ def _outcome(call: Callable[[], object]) -> object:
 
 
 @pytest.mark.parametrize(
-    ("reachable", "migrate", "expected"),
+    ("readable", "migrate", "expected"),
     [
-        pytest.param(False, ignoring_args(lambda: []), None, id="project-index-down"),
+        pytest.param(False, ignoring_args(lambda: []), None, id="settings-unreadable"),
         pytest.param(True, _raise_unexpected, 0, id="unexpected-error"),
     ],
 )
@@ -1221,8 +1459,7 @@ def test_serve_registered_when_releases_gate(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     make_workspace: MakeWorkspace,
-    free_port: int,
-    reachable: bool,
+    readable: bool,
     migrate: Callable[..., list[str] | None],
     expected: object,
 ) -> None:
@@ -1232,14 +1469,14 @@ def test_serve_registered_when_releases_gate(
     ids = [workspace_id_of(first), WORKSPACE_B]
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, ids)
-    pi_port = _connect_sources(monkeypatch, first, reachable=reachable, free_port=free_port)
+    settings_file = _gate_settings(tmp_path, first, readable=readable)
     monkeypatch.setattr(startup, "migrate_registered", migrate)
     previews = _served_registry()
-    ctx = _gated_context(state_root, pi_port=pi_port, previews=previews)
+    ctx = _gated_context(state_root, previews=previews, settings_file=settings_file)
     ctx.migration_gate.arm(ids)
     # 実行
     try:
-        result = _outcome(lambda: startup.serve_registered(ctx))
+        result = _outcome(lambda: startup.serve_registered(ctx, threading.Event()))
     finally:
         previews.stop_all()
     # 検証
@@ -1249,7 +1486,6 @@ def test_serve_registered_when_releases_gate(
 
 def test_resume_serving(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
 ) -> None:
@@ -1259,9 +1495,9 @@ def test_resume_serving(
     workspace_id = workspace_id_of(folder)
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    settings_file = _sources_file(tmp_path, folder)
     previews = _served_registry()
-    ctx = FakeContext(state_root=state_root, pi_port=1, previews=previews)
+    ctx = FakeContext(state_root=state_root, previews=previews, settings_file=settings_file)
     # 実行
     try:
         first = startup.resume_serving(ctx, workspace_id)
@@ -1275,90 +1511,88 @@ def test_resume_serving(
     assert url in (folder / readme.README_FILE).read_text(encoding="utf-8")
 
 
-# 配信を再開できない場合を作る関数の引数（一時フォルダ・monkeypatch・ワークスペースのフォルダ・空きポート）
-type ResumeCase = Callable[
-    [Path, pytest.MonkeyPatch, Path, int], tuple[FakeContext, serve.PreviewRegistry]
-]
+# 配信を再開できない場合を作る関数の引数（一時フォルダ・ワークスペースのフォルダ）
+type ResumeCase = Callable[[Path, Path], tuple[FakeContext, serve.PreviewRegistry]]
 
 
 def _resume_not_in_ids(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+    tmp_path: Path, folder: Path
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
     """ID の一覧に無いワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [WORKSPACE_A])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    settings_file = _sources_file(tmp_path, folder)
     previews = _served_registry()
-    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+    return FakeContext(state_root=state_root, previews=previews, settings_file=settings_file), previews
 
 
 def _resume_no_source_row(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+    tmp_path: Path, folder: Path
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
     """配信元の行が無いワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of())
+    settings_file = _sources_file(tmp_path)
     previews = _served_registry()
-    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+    return FakeContext(state_root=state_root, previews=previews, settings_file=settings_file), previews
 
 
 def _resume_no_folder(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+    tmp_path: Path, folder: Path
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
     """配信元の行を残したままフォルダを削除したワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    settings_file = _sources_file(tmp_path, folder)
     shutil.rmtree(folder)
     previews = _served_registry()
-    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+    return FakeContext(state_root=state_root, previews=previews, settings_file=settings_file), previews
 
 
 def _resume_id_mismatch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+    tmp_path: Path, folder: Path
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
     """記録の ID を別の ID で置き換えたワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    settings_file = _sources_file(tmp_path, folder)
     config = folder / ".mindstella" / "config.yaml"
     config.write_text(config.read_text(encoding="utf-8") + f"id: {WORKSPACE_C}\n", encoding="utf-8")
     previews = _served_registry()
-    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+    return FakeContext(state_root=state_root, previews=previews, settings_file=settings_file), previews
 
 
 def _resume_broken_config(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+    tmp_path: Path, folder: Path
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
     """記録の設定が YAML として読めないワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    settings_file = _sources_file(tmp_path, folder)
     (folder / ".mindstella" / "config.yaml").write_text("id: [broken\n", encoding="utf-8")
     previews = _served_registry()
-    return FakeContext(state_root=state_root, pi_port=1, previews=previews), previews
+    return FakeContext(state_root=state_root, previews=previews, settings_file=settings_file), previews
 
 
-def _resume_project_index_down(
-    tmp_path: Path, _monkeypatch: pytest.MonkeyPatch, folder: Path, free_port: int
+def _resume_settings_unreadable(
+    tmp_path: Path, folder: Path
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
-    """project-index に問い合わせられない文脈を作る。"""
+    """グローバルの設定のファイルを参照できない文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
     previews = _served_registry()
-    return FakeContext(state_root=state_root, pi_port=free_port, previews=previews), previews
+    return FakeContext(state_root=state_root, previews=previews, settings_file=tmp_path / "missing.yaml"), previews
 
 
 def _resume_migration_failed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: Path, _free_port: int
+    tmp_path: Path, folder: Path
 ) -> tuple[FakeContext, serve.PreviewRegistry]:
     """移し替えに失敗しているワークスペースの文脈を作る。"""
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
-    monkeypatch.setattr(project_index, "get_settings", _sources_of(folder))
+    settings_file = _sources_file(tmp_path, folder)
     previews = _served_registry()
-    ctx = FakeContext(state_root=state_root, pi_port=1, previews=previews)
+    ctx = FakeContext(state_root=state_root, previews=previews, settings_file=settings_file)
     ctx.migration_gate.fail(workspace_id_of(folder), "手順に失敗した")
     return ctx, previews
 
@@ -1371,24 +1605,22 @@ def _resume_migration_failed(
         pytest.param(_resume_no_folder, id="no_folder"),
         pytest.param(_resume_id_mismatch, id="id_mismatch"),
         pytest.param(_resume_broken_config, id="broken_config"),
-        pytest.param(_resume_project_index_down, id="project_index_down"),
+        pytest.param(_resume_settings_unreadable, id="settings_unreadable"),
         pytest.param(_resume_migration_failed, id="migration_failed"),
     ],
 )
 def test_resume_serving_not_resumable(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    free_port: int,
     prepare: ResumeCase,
 ) -> None:
     """配信を再開できないワークスペースは配らずに偽を返却する（異常系）。"""
     # 準備
     folder = _stamp_current_version(make_workspace(make_item("D-1"), name="unresumable"))
     workspace_id = workspace_id_of(folder)
-    ctx, previews = prepare(tmp_path, monkeypatch, folder, free_port)
+    ctx, previews = prepare(tmp_path, folder)
     caplog.set_level(logging.INFO)
     # 実行
     try:
@@ -1400,3 +1632,218 @@ def test_resume_serving_not_resumable(
     assert result is False
     assert served is None
     assert len(_events(caplog, logging.WARNING, "mindstella.preview.resume_skipped")) == 1
+
+
+def _resume_config_invalid(
+    tmp_path: Path, folder: Path
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """記録の設定がスキーマに合わないワークスペースの文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    settings_file = _sources_file(tmp_path, folder)
+    config = folder / ".mindstella" / "config.yaml"
+    settings = yaml.safe_load(config.read_text(encoding="utf-8"))
+    config.write_text(
+        yaml.safe_dump({**settings, "display": {"visible_kinds": ["rainbow"]}}, allow_unicode=True),
+        encoding="utf-8",
+    )
+    previews = _served_registry()
+    return FakeContext(state_root=state_root, previews=previews, settings_file=settings_file), previews
+
+
+class _ConflictingRegistry(serve.PreviewRegistry):
+    """配り始めようとすると、同じ ID の別のフォルダを配っていることにする配信の台帳。"""
+
+    def start(self, root: Path) -> tuple[str, bool]:
+        """ID の重なりを送出する。"""
+        raise WorkspaceIdConflictError(f"ワークスペースの ID が配っている別のフォルダと重なります: {root}")
+
+
+def _resume_id_conflicts(
+    tmp_path: Path, folder: Path
+) -> tuple[FakeContext, serve.PreviewRegistry]:
+    """同じ ID の別のフォルダを配っている文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    previews = _ConflictingRegistry(threading.Lock(), port=8784)
+    ctx = FakeContext(
+        state_root=state_root, previews=previews, settings_file=_sources_file(tmp_path, folder)
+    )
+    return ctx, previews
+
+
+@pytest.mark.parametrize(
+    ("prepare", "status", "stage"),
+    [
+        pytest.param(_resume_not_in_ids, 404, "workspace", id="not_in_ids"),
+        pytest.param(_resume_no_source_row, 404, "workspace", id="no_source_row"),
+        pytest.param(_resume_no_folder, 404, "workspace", id="no_folder"),
+        pytest.param(_resume_id_mismatch, 404, "workspace", id="id_mismatch"),
+        pytest.param(_resume_broken_config, 422, "settings", id="broken_config"),
+        pytest.param(_resume_config_invalid, 422, "settings", id="config_invalid"),
+        pytest.param(_resume_settings_unreadable, 500, "source", id="settings_unreadable"),
+        pytest.param(_resume_migration_failed, 409, "migration", id="migration_failed"),
+        pytest.param(_resume_id_conflicts, 409, "duplicate", id="id_conflicts"),
+    ],
+)
+def test_resume_when_error(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    prepare: ResumeCase,
+    status: int,
+    stage: str,
+) -> None:
+    """再開できない理由ごとの ApiError を送出する（異常系）。"""
+    # 準備
+    folder = _stamp_current_version(make_workspace(make_item("D-1"), name="unresumable"))
+    workspace_id = workspace_id_of(folder)
+    ctx, previews = prepare(tmp_path, folder)
+    # 実行・検証
+    with pytest.raises(ApiError) as raised:
+        startup._resume(ctx, workspace_id)  # pyright: ignore[reportPrivateUsage]
+    assert (raised.value.status, raised.value.stage) == (status, stage)
+    assert previews.url_of(folder) is None
+
+
+class _RegistrationRegistry(serve.PreviewRegistry):
+    """登録の確認と、配り始めたときのフックの待ちを、呼ばれたことの記録に差し替えた配信の台帳。"""
+
+    def __init__(self, error: ApiError | None = None) -> None:
+        """登録の確認で送出する例外を受け取る。"""
+        super().__init__(threading.Lock(), port=8784)
+        self.error = error
+        self.called: list[str] = []
+
+    def ensure_registered(
+        self, workspace_id: str, *, wait_sec: float | None = None
+    ) -> Literal["present", "registered", "unchecked"]:
+        """確認せずに、登録があることにする。"""
+        self.called.append("ensure")
+        if self.error is not None:
+            raise self.error
+        return "present"
+
+    def wait_start_hook(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
+        """待たずに、登録したことにする。"""
+        self.called.append("wait")
+        return "registered"
+
+
+@pytest.fixture
+def registration_previews() -> Iterator[_RegistrationRegistry]:
+    """登録の確認を差し替えた配信の台帳を作り、使用し終わったら配信を全て止める。"""
+    created = _RegistrationRegistry()
+    yield created
+    created.stop_all()
+
+
+def _restorable_context(
+    tmp_path: Path, folder: Path, previews: serve.PreviewRegistry, settings_file: Path
+) -> FakeContext:
+    """folder が ID の一覧にある文脈を作る。"""
+    state_root = tmp_path / "state"
+    state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
+    return FakeContext(state_root=state_root, previews=previews, settings_file=settings_file)
+
+
+def test_restore_preview(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    registration_previews: _RegistrationRegistry,
+) -> None:
+    """配っていれば、グローバルの設定のファイルを参照せずに登録を確認する（正常系）。"""
+    # 準備
+    folder = _stamp_current_version(make_workspace(make_item("D-1")))
+    url, _started = registration_previews.start(folder)
+    ctx = _restorable_context(tmp_path, folder, registration_previews, tmp_path / "missing.yaml")
+    # 実行
+    result = startup.restore_preview(ctx, workspace_id_of(folder))
+    # 検証
+    assert result == {
+        "id": workspace_id_of(folder),
+        "url": url,
+        "started": False,
+        "registration": "present",
+    }
+    assert registration_previews.called == ["ensure"]
+
+
+def test_restore_preview_when_not_serving(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    registration_previews: _RegistrationRegistry,
+) -> None:
+    """配っていなければ、配り始めたときのフックの結果を返却する（正常系）。"""
+    # 準備
+    folder = _stamp_current_version(make_workspace(make_item("D-1")))
+    ctx = _restorable_context(tmp_path, folder, registration_previews, _sources_file(tmp_path, folder))
+    # 実行
+    result = startup.restore_preview(ctx, workspace_id_of(folder))
+    # 検証
+    assert result == {
+        "id": workspace_id_of(folder),
+        "url": registration_previews.url_of(folder),
+        "started": True,
+        "registration": "registered",
+    }
+    assert registration_previews.called == ["wait"]
+
+
+def test_restore_preview_when_started_by_other(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    registration_previews: _RegistrationRegistry,
+) -> None:
+    """ほかの要求が先に配り始めていれば、登録を確認する（正常系）。"""
+    # 準備
+    folder = _stamp_current_version(make_workspace(make_item("D-1")))
+    ctx = _restorable_context(tmp_path, folder, registration_previews, tmp_path / "missing.yaml")
+
+    def _resume(ctx: object, workspace_id: str) -> bool:
+        """ほかの要求が配り始めたことにする。"""
+        registration_previews.start(folder)
+        return False
+
+    monkeypatch.setattr(startup, "_resume", _resume)
+    # 実行
+    result = startup.restore_preview(ctx, workspace_id_of(folder))
+    # 検証
+    assert result["started"] is False
+    assert registration_previews.called == ["ensure"]
+
+
+def test_restore_preview_when_unknown(
+    tmp_path: Path, registration_previews: _RegistrationRegistry
+) -> None:
+    """ID の一覧に無ければ 404（異常系）。"""
+    # 準備
+    ctx = FakeContext(state_root=tmp_path, previews=registration_previews)
+    # 実行・検証
+    with pytest.raises(ApiError) as raised:
+        startup.restore_preview(ctx, WORKSPACE_A)
+    assert (raised.value.status, raised.value.stage) == (404, "workspace")
+    assert registration_previews.called == []
+
+
+def test_restore_preview_when_hook_fails(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    registration_previews: _RegistrationRegistry,
+) -> None:
+    """フックの失敗のエラーをそのまま送出し、配信は続ける（異常系）。"""
+    # 準備
+    folder = _stamp_current_version(make_workspace(make_item("D-1")))
+    registration_previews.start(folder)
+    registration_previews.error = ApiError(502, "hook", "起動時のフックが失敗しました")
+    ctx = _restorable_context(tmp_path, folder, registration_previews, tmp_path / "missing.yaml")
+    # 実行・検証
+    with pytest.raises(ApiError, match="起動時のフックが失敗しました") as raised:
+        startup.restore_preview(ctx, workspace_id_of(folder))
+    assert raised.value.status == 502
+    assert registration_previews.url_of(folder) is not None

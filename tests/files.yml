@@ -1212,6 +1212,17 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/reset_unread.py
     type: tests
+- path: unit/scripts/test_preview_hooks.py
+  name: 配信のフックと外の入口の登録の単体テスト
+  description: preview_hooks.py（配信のフックの呼び出しと、外の入口の登録の確認・呼び直し・見回り）の単体テストで、テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:フック
+  - topic:プレビュー
+  - topic:単体テスト
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/preview_hooks.py
+    type: tests
 - path: unit/scripts/test_serve.py
   name: プレビューの配信の単体テスト
   description: serve.py（プレビューの配信の台帳・待ち受け・応答・書き換えの知らせ・コメントの受け付け）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

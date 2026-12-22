@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import threading
-import time
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -16,7 +15,7 @@ import yaml
 from fakes import fake_like, ignoring_args
 from json_values import as_dict
 from mcp.types import CallToolResult, TextContent
-from project_index import DocMissingError, ProjectIndexError
+from project_index import DocMissingError, ProjectIndexError, ProjectIndexUnreachableError
 
 # 1 つの要求への応答（ステータスと JSON の本文）
 Reply = tuple[int, dict[str, object]]
@@ -93,32 +92,6 @@ def test_get_settings(fake_pi: Callable[..., FakeProjectIndex]) -> None:
     payload: dict[str, object] = {"settingsPath": "/s.yaml", "sources": [], "version": "v1"}
     server = fake_pi({("GET", "/settings/sources"): [(200, payload)]})
     assert project_index.get_settings(server.port) == payload
-
-
-def test_get_settings_when_timeout_given() -> None:
-    """引き渡した秒数で打ち切る（正常系）。"""
-    # 準備
-    class SlowHandler(BaseHTTPRequestHandler):
-        """1 秒待ってから応答する。"""
-
-        def do_GET(self) -> None:
-            """応答を遅らせる。"""
-            time.sleep(1.0)
-            self.send_response(200)
-            self.end_headers()
-
-        def log_message(self, format: str, *args: object) -> None:
-            """記録を出さない。"""
-
-    slow = ThreadingHTTPServer(("127.0.0.1", 0), SlowHandler)
-    threading.Thread(target=slow.serve_forever, daemon=True).start()
-    started = time.monotonic()
-    # 実行・検証
-    with pytest.raises(ProjectIndexError, match="つながりません"):
-        project_index.get_settings(slow.server_address[1], timeout=0.2)
-    assert time.monotonic() - started < 0.9
-    slow.shutdown()
-    slow.server_close()
 
 
 @pytest.mark.parametrize(
@@ -227,6 +200,39 @@ def test_patch_source_conflict_twice(fake_pi: Callable[..., FakeProjectIndex]) -
     with pytest.raises(ProjectIndexError) as caught:
         project_index.patch_source(server.port, "w", {"outside_read": False})
     assert caught.value.status == 409
+
+
+@pytest.mark.parametrize("status", [pytest.param(409, id="conflict"), pytest.param(503, id="server_error")])
+def test_patch_source_when_log_failures_disabled(
+    fake_pi: Callable[..., FakeProjectIndex], tmp_path: Path, caplog: pytest.LogCaptureFixture, status: int
+) -> None:
+    """記録しない指定では、失敗しても記録せずに送出する（異常系）。"""
+    # 準備
+    settings_path = tmp_path / "settings.yaml"
+    _write_settings(settings_path)
+    server = fake_pi(
+        {
+            ("GET", "/settings/sources"): [(200, {"version": "v1", "settingsPath": str(settings_path)})],
+            ("PATCH", "/settings/sources/w"): [(status, {})],
+        }
+    )
+    caplog.set_level("INFO")
+    # 実行・検証
+    with pytest.raises(ProjectIndexError) as caught:
+        project_index.patch_source(server.port, "w", {"outside_read": False}, log_failures=False)
+    assert caught.value.status == status
+    assert caplog.records == []
+
+
+def test_patch_source_when_unreachable(caplog: pytest.LogCaptureFixture) -> None:
+    """つながらなければ ProjectIndexUnreachableError で、記録しない指定では記録しない（異常系）。"""
+    # 準備
+    port = _unused_port()
+    caplog.set_level("INFO")
+    # 実行・検証
+    with pytest.raises(ProjectIndexUnreachableError, match="つながりません"):
+        project_index.patch_source(port, "w", {"outside_read": False}, log_failures=False)
+    assert caplog.records == []
 
 
 def test_delete_source(fake_pi: Callable[..., FakeProjectIndex]) -> None:
@@ -414,6 +420,39 @@ def test_reload_sources_when_settings_unreadable(
     with pytest.raises(ProjectIndexError):
         project_index.reload_sources(server.port)
     assert [method for method, _path, _body in server.requests if method == "PUT"] == []
+
+
+@pytest.mark.parametrize("status", [pytest.param(409, id="conflict"), pytest.param(503, id="server_error")])
+def test_reload_sources_when_log_failures_disabled(
+    fake_pi: Callable[..., FakeProjectIndex], tmp_path: Path, caplog: pytest.LogCaptureFixture, status: int
+) -> None:
+    """記録しない指定では、失敗しても記録せずに送出する（異常系）。"""
+    # 準備
+    settings_path = tmp_path / "settings.yaml"
+    _write_settings(settings_path)
+    server = fake_pi(
+        {
+            ("GET", "/settings/sources"): [(200, {"version": "v1", "settingsPath": str(settings_path)})],
+            ("PUT", "/settings/sources"): [(status, {})],
+        }
+    )
+    caplog.set_level("INFO")
+    # 実行・検証
+    with pytest.raises(ProjectIndexError) as caught:
+        project_index.reload_sources(server.port, log_failures=False)
+    assert caught.value.status == status
+    assert caplog.records == []
+
+
+def test_reload_sources_when_unreachable(caplog: pytest.LogCaptureFixture) -> None:
+    """つながらなければ ProjectIndexUnreachableError で、記録しない指定では記録しない（異常系）。"""
+    # 準備
+    port = _unused_port()
+    caplog.set_level("INFO")
+    # 実行・検証
+    with pytest.raises(ProjectIndexUnreachableError, match="つながりません"):
+        project_index.reload_sources(port, log_failures=False)
+    assert caplog.records == []
 
 
 @pytest.mark.parametrize(
