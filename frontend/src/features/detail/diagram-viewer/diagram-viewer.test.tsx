@@ -52,3 +52,13 @@ describe("DiagramViewer", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("DiagramViewer tooltips", () => {
+  // 縮小・拡大のツールチップ（正常系）
+  test("diagram_viewer_when_zoom_title", () => {
+    // 実行
+    render(<DiagramViewer svg="<svg><title>図の題</title></svg>" onClose={vi.fn()} />);
+    // 検証
+    for (const name of ["縮小", "拡大"]) expect(screen.getByRole("button", { name })).toHaveAttribute("title", name);
+  });
+});

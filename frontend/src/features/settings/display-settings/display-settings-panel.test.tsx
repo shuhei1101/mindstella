@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
@@ -136,5 +136,50 @@ describe("DisplaySettingsPanel confirm", () => {
     await operate();
     // 検証
     await waitFor(() => expect(saved ? screen.getByText("表示する種類は、ワークスペースの既定と同じです。") : screen.getByRole("button", { name: SAVE_BUTTON })).toHaveFocus());
+  });
+});
+
+describe("DisplaySettingsPanel Esc", () => {
+  const isOpen = (): boolean => new URLSearchParams(window.location.search).get("panel") === "display";
+
+  // 閉じるボタンのツールチップと Esc（正常系）
+  test("display_settings_panel_when_escape (panel)", async () => {
+    // 準備
+    renderRoute("/?panel=display");
+    const title = (await screen.findByRole("button", { name: "表示の設定を閉じる" })).getAttribute("title");
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(title).toBe("閉じる（Esc）");
+    await waitFor(() => { expect(isOpen()).toBe(false); });
+  });
+
+  // 既定の保存の確認のみを閉じる（正常系）
+  test("display_settings_panel_when_escape (confirming)", async () => {
+    // 準備
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ kinds: ["decisions", "tasks"] }));
+    renderRoute("/?panel=display");
+    await userEvent.click(await screen.findByRole("button", { name: "ワークスペースの既定にする" }));
+    await waitFor(() => { expect(screen.getByRole("button", { name: "取り消す" })).toHaveFocus(); });
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    await waitFor(() => { expect(screen.queryByRole("button", { name: "取り消す" })).not.toBeInTheDocument(); });
+    expect(isOpen()).toBe(true);
+  });
+
+  // ドラッグ中は並べ替えのみを取り消す（正常系）
+  test("display_settings_panel_when_escape (dragging)", async () => {
+    // 準備
+    renderRoute("/?panel=display");
+    const handle = await screen.findByRole("button", { name: "会話ログの並び順を変更" });
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 280, clientY: 300 });
+    fireEvent.pointerMove(document, { pointerId: 1, clientX: 280, clientY: 20 });
+    // 実行
+    fireEvent.keyDown(handle, { key: "Escape" });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 280, clientY: 20 });
+    // 検証
+    expect(stored()["tabOrder"] ?? null).toBeNull();
+    expect(isOpen()).toBe(true);
   });
 });

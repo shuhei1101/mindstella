@@ -1,18 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ItemAddPanel } from "@/features/detail/detail-panel/components/item-add-panel";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 
-const open = () =>
+const open = (props: { overlapsLeft?: boolean } = {}) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ItemAddPanel kind="tasks" target={null} index={buildIndex(RECORDS as unknown as MindmapData)} edits={[]} />
+      <ItemAddPanel kind="tasks" target={null} index={buildIndex(RECORDS as unknown as MindmapData)} edits={[]} {...props} />
     </QueryClientProvider>,
   );
 
@@ -43,5 +44,44 @@ describe("ItemAddPanel", () => {
     // 検証
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(posted).not.toHaveBeenCalled();
+  });
+});
+
+describe("ItemAddPanel close and layer", () => {
+  afterEach(() => {
+    usePanelFrontStore.setState({ front: "left" });
+  });
+
+  // 閉じるボタンのツールチップ（正常系）
+  test("item_add_panel_when_close_title", () => {
+    // 実行
+    open();
+    // 検証
+    expect(screen.getByRole("button", { name: "追加の入力を閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+  });
+
+  // 左のパネルと重なる間は、最後に操作した側を前に出す（正常系）
+  test("item_add_panel_front_when_operated", () => {
+    // 準備
+    open({ overlapsLeft: true });
+    const panel = screen.getByRole("complementary", { name: "タスクを追加" });
+    // 検証（描いた直後）
+    expect(panel).toHaveAttribute("data-layer", "front");
+    // 実行（左のパネルを前に出す）
+    act(() => { usePanelFrontStore.getState().bringToFront("left"); });
+    // 検証
+    expect(panel).toHaveAttribute("data-layer", "back");
+    // 実行（中を押す）
+    fireEvent.pointerDown(screen.getByRole("textbox", { name: "タイトル" }));
+    // 検証
+    expect(panel).toHaveAttribute("data-layer", "front");
+  });
+
+  // グレーアウトの下になる間は、重なり順を持たない（正常系）
+  test("item_add_panel_front_when_operated (behind)", () => {
+    // 実行
+    open();
+    // 検証
+    expect(screen.getByRole("complementary", { name: "タスクを追加" })).not.toHaveAttribute("data-layer");
   });
 });

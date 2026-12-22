@@ -158,5 +158,21 @@ describe("WorkspaceSettingsScreen", () => {
   });
 });
 
+describe("WorkspaceSettingsScreen tooltips", () => {
+  // 表の行のボタンのツールチップ（正常系）
+  test("workspace_settings_screen_when_row_button_title", async () => {
+    // 準備
+    stubRecords({ settings: { ...RECORDS.settings, links: [{ title: "設計", url: "https://example.com/" }], compact_docs: ["a.md", "b.md"] } });
+    // 実行
+    renderRoute("/?tab=settings");
+    await screen.findByRole("button", { name: "2 行目を上へ移動" });
+    await waitFor(() => { expect(screen.getAllByRole("button", { name: "1 行目を削除" })).toHaveLength(2); });
+    // 検証
+    const buttons = screen.getAllByRole("button", { name: /行目を(削除|上へ移動|下へ移動)$/ });
+    expect(buttons).toHaveLength(7);
+    for (const button of buttons) expect(button).toHaveAttribute("title", button.getAttribute("aria-label"));
+  });
+});
+
 /** 文字起こしのサービスが使用でき、用語集のプリセットの候補を持つ『文字起こしの可否』 */
 const AVAILABLE_TRANSCRIPTION = { available: true, reason: null, detail: null, presets: ["一般", "開発"], action: "send", preset: null };

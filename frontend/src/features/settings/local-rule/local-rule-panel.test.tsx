@@ -161,3 +161,32 @@ describe("LocalRulePanel", () => {
     expect(router.state.location.search).not.toHaveProperty("rule");
   });
 });
+
+describe("LocalRulePanel header and scope", () => {
+  // 右端のボタンのツールチップ（正常系）
+  test("local_rule_panel_when_close_title", async () => {
+    // 準備
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    // 検証（ペイン）
+    expect(await screen.findByRole("button", { name: "ローカルルールを閉じる" })).toHaveAttribute("title", "閉じる");
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "全画面表示" }));
+    // 検証（全画面）
+    expect(await screen.findByRole("button", { name: "元の大きさに戻す" })).toHaveAttribute("title", "元の大きさに戻す（Esc）");
+  });
+
+  // 入口を閉じた後にフォーカスを受ける領域を示す（正常系）
+  test("local_rule_panel_selection_scope", async () => {
+    // 準備
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    const { container } = await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    await waitFor(() => { expect(screen.getByRole("complementary", { name: "ローカルルール" })).toHaveTextContent("案は 3 つまで"); });
+    const scope = container.querySelector<HTMLElement>("[data-selection-scope]");
+    // 実行
+    scope?.focus();
+    // 検証
+    expect(scope).toHaveTextContent("案は 3 つまで");
+    expect(scope).toHaveFocus();
+  });
+});

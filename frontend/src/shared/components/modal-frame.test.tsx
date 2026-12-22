@@ -1,9 +1,13 @@
+import { MantineProvider } from "@mantine/core";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { ConfirmDialogProvider, useConfirmDialog } from "@/shared/components/confirm-dialog";
 import { ModalFrame } from "@/shared/components/modal-frame";
+import { watchEscapeState } from "@/shared/core/escape-overlays";
+import { theme } from "@/shared/styles/theme";
 import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 /** 「開く」でモーダルを開閉する画面。`redraw` は開いている間に「開く」を描かない */
@@ -133,5 +137,96 @@ describe("ModalFrame", () => {
     await new Promise((resolve) => window.setTimeout(resolve, 50));
     // 検証
     expect(document.body).toHaveFocus();
+  });
+});
+
+/** 押すと確認ダイアログを開き、結果を通知するボタン */
+const Asker = ({ onResult }: { onResult: (confirmed: boolean) => void }) => {
+  const confirm = useConfirmDialog();
+  return <button type="button" onClick={() => { void confirm({ title: "入力を破棄しますか" }).then(onResult); }}>確認する</button>;
+};
+
+describe("ModalFrame Esc", () => {
+  let stopWatching: (() => void) | undefined;
+
+  beforeEach(() => {
+    // jsdom は popover を開かないため、開いた状態を属性で持つ
+    const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (this: Element, selector: string) => boolean;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+      return selector === ":popover-open" ? this.hasAttribute("data-test-open") : matches.call(this, selector);
+    });
+  });
+
+  afterEach(() => {
+    stopWatching?.();
+    stopWatching = undefined;
+    vi.restoreAllMocks();
+  });
+
+  // 閉じるボタンのツールチップ（正常系）
+  test("modal_frame_when_close_title", async () => {
+    // 実行
+    render(<ModalFrame title="変更履歴" closeLabel="変更履歴を閉じる" onClose={vi.fn()}><p>中身</p></ModalFrame>);
+    // 検証
+    expect(await screen.findByRole("button", { name: "変更履歴を閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+  });
+
+  // 手前に部品がある間の Esc では閉じない（正常系）
+  test.each([
+    { name: "native_dialog", overlay: <dialog open /> },
+    { name: "term_tip", overlay: <div id="term-tip" data-test-open /> },
+    { name: "footnote", overlay: <span className="mdmark-fn-ref is-open" /> },
+    { name: "comment_popover", overlay: <div className="mdmark-comment-popover" /> },
+  ])("modal_frame_when_overlay ($name)", async ({ overlay }) => {
+    // 準備
+    const onClose = vi.fn();
+    const { rerender } = render(<ModalFrame title="詳細" onClose={onClose}>{overlay}</ModalFrame>);
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(onClose).not.toHaveBeenCalled();
+    // 実行（手前の部品を削除する）
+    rerender(<ModalFrame title="詳細" onClose={onClose}>{null}</ModalFrame>);
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // 重ねたモーダルは手前のみを閉じる（正常系）
+  test("modal_frame_when_overlay (modal_frame)", async () => {
+    // 準備
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const { rerender } = render(<ModalFrame title="詳細" onClose={outer}><ModalFrame title="図の拡大" onClose={inner}><p>図</p></ModalFrame></ModalFrame>);
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+    // 実行（手前のモーダルを削除する）
+    rerender(<ModalFrame title="詳細" onClose={outer}>{null}</ModalFrame>);
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(outer).toHaveBeenCalledTimes(1);
+  });
+
+  // 上に重ねた確認ダイアログの Esc では閉じない（正常系）
+  test("modal_frame_when_confirm_dialog", async () => {
+    // 準備（ポータルに描くため、テストの環境の Provider ではなく画面と同じ Provider で包む）
+    stopWatching = watchEscapeState();
+    const onClose = vi.fn();
+    const onResult = vi.fn();
+    render(<MantineProvider theme={theme}><ConfirmDialogProvider><ModalFrame title="詳細" onClose={onClose}><Asker onResult={onResult} /></ModalFrame></ConfirmDialogProvider></MantineProvider>);
+    await userEvent.click(screen.getByRole("button", { name: "確認する" }));
+    await screen.findByText("入力を破棄しますか");
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    await vi.waitFor(() => { expect(onResult).toHaveBeenCalledExactlyOnceWith(false); }, WAIT_TIMEOUT_MS);
+    expect(onClose).not.toHaveBeenCalled();
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

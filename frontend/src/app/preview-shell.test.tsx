@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { connectEvents } from "@/shared/adapters/events-client";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { formatElapsed, VOICE_STALL_MS, VOICE_TEXT } from "@/shared/core/voice";
+import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { type Prefs, writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
@@ -733,5 +735,133 @@ describe("PreviewShell", () => {
     expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
     await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
     expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
+  });
+});
+
+describe("PreviewShell Esc", () => {
+  const search = (): URLSearchParams => new URLSearchParams(window.location.search);
+  const press = async (): Promise<void> => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    await userEvent.keyboard("{Escape}");
+  };
+
+  afterEach(() => {
+    window.innerWidth = 1024;
+    useEditSessionStore.getState().closeAdd();
+    usePanelFrontStore.setState({ front: "left" });
+  });
+
+  // Esc で開いているものを 1 つ閉じる（正常系）
+  test.each([
+    { name: "detail", path: "/?tab=tasks&id=T-1", role: "complementary" as const, label: "詳細" },
+    { name: "display", path: "/?tab=tasks&panel=display", role: "dialog" as const, label: "表示の設定" },
+  ])("preview_shell_when_escape ($name)", async ({ path, role, label }) => {
+    // 準備
+    renderRoute(path);
+    await screen.findByRole(role, { name: label });
+    // 実行
+    await press();
+    // 検証
+    await waitFor(() => { expect(screen.queryByRole(role, { name: label })).not.toBeInTheDocument(); });
+    expect(search().get("tab")).toBe("tasks");
+  });
+
+  // Esc で項目の追加の入力を閉じる（正常系）
+  test("preview_shell_when_escape (add)", async () => {
+    // 準備
+    renderRoute("/?tab=tasks");
+    await screen.findByRole("heading", { level: 1, name: "タスク" });
+    act(() => { useEditSessionStore.getState().startAdd("tasks"); });
+    await screen.findByRole("complementary", { name: "タスクを追加" });
+    // 実行
+    await press();
+    // 検証
+    expect(screen.queryByRole("complementary", { name: "タスクを追加" })).not.toBeInTheDocument();
+  });
+
+  // Esc で絞り込みのドロワーを閉じる（正常系）
+  test("preview_shell_when_escape (drawer)", async () => {
+    // 準備
+    renderRoute("/?tab=tasks");
+    await userEvent.click(await screen.findByRole("button", { name: "絞り込み" }));
+    await screen.findByRole("button", { name: "絞り込みを閉じる" });
+    // 実行
+    await press();
+    // 検証
+    expect(screen.queryByRole("button", { name: "絞り込みを閉じる" })).not.toBeInTheDocument();
+  });
+
+  // 全画面では元の大きさに戻すのみ（正常系）
+  test("preview_shell_when_escape (full)", async () => {
+    // 準備
+    renderRoute("/?tab=tasks&id=T-1&full=1");
+    await screen.findByRole("button", { name: "元の大きさに戻す" });
+    // 実行
+    await press();
+    // 検証
+    await waitFor(() => { expect(search().has("full")).toBe(false); });
+    expect(await screen.findByRole("complementary", { name: "詳細" })).toBeInTheDocument();
+    expect(search().get("id")).toBe("T-1");
+  });
+
+  // グレーアウトの下の詳細パネルより先に、左のパネルを閉じる（正常系）
+  test("preview_shell_when_escape_both (scrim)", async () => {
+    // 準備
+    window.innerWidth = 1440;
+    renderRoute("/?tab=tasks&id=T-1&panel=display");
+    await screen.findByRole("dialog", { name: "表示の設定" });
+    await screen.findByRole("complementary", { name: "詳細" });
+    // 実行
+    await press();
+    // 検証
+    await waitFor(() => { expect(search().has("panel")).toBe(false); });
+    expect(search().get("id")).toBe("T-1");
+    // 実行
+    await press();
+    // 検証
+    await waitFor(() => { expect(search().has("id")).toBe(false); });
+  });
+
+  // ピン止めしている間は、入力欄・手前の詳細パネル・コメントの一覧の順に受ける（正常系）
+  test("preview_shell_when_escape_both (pinned)", async () => {
+    // 準備
+    window.innerWidth = 1440;
+    writePrefs({ commentsPinned: true });
+    renderRoute("/?tab=tasks&id=T-1&panel=comments");
+    await screen.findByRole("dialog", { name: "コメント" });
+    const input = await screen.findByRole("textbox", { name: /T-1 へのコメント/ });
+    act(() => { input.focus(); });
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(input).not.toHaveFocus();
+    expect(search().get("id")).toBe("T-1");
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    await waitFor(() => { expect(search().has("id")).toBe(false); });
+    expect(search().get("panel")).toBe("comments");
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    await waitFor(() => { expect(search().has("panel")).toBe(false); });
+  });
+
+  // ローカルルールのペインは Esc で閉じない（正常系）
+  test.each([
+    { name: "only", panel: "" },
+    { name: "display", panel: "&panel=display" },
+  ])("preview_shell_when_escape_local_rule ($name)", async ({ panel }) => {
+    // 準備
+    server.use(http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })));
+    renderRoute(`/?tab=tasks&rule=1${panel}`);
+    await screen.findByRole("complementary", { name: "ローカルルール" });
+    if (panel !== "") await screen.findByRole("dialog", { name: "表示の設定" });
+    // 実行
+    await press();
+    // 検証
+    await waitFor(() => { expect(search().has("panel")).toBe(false); });
+    expect(search().get("rule")).toBe("1");
+    expect(screen.getByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
   });
 });

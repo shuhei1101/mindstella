@@ -7,6 +7,7 @@ import { createQueryClient } from "@/app/query-client";
 import { createAppRouter } from "@/app/router";
 import { RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
+import * as escapeOverlays from "@/shared/core/escape-overlays";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
@@ -79,5 +80,35 @@ describe("App", () => {
     // 検証
     expect(served.filter((entry) => entry.event === "page_open")).toHaveLength(1);
     expect(localStorage.getItem(RELOAD_LOG_KEY)).toBeNull();
+  });
+});
+
+describe("App Esc", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // どのモーダルの処理より先に、Esc を押した時点を記録する（正常系）
+  test("app_escape_state", async () => {
+    // 準備
+    vi.stubGlobal("EventSource", FakeEventSource);
+    window.history.replaceState(null, "", "/");
+    const order: string[] = [];
+    const add = window.addEventListener.bind(window);
+    vi.spyOn(window, "addEventListener").mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      if (type === "keydown") order.push("keydown");
+      add(type, listener, options);
+    });
+    vi.spyOn(escapeOverlays, "watchEscapeState").mockImplementation(() => {
+      order.push("watch");
+      return () => undefined;
+    });
+    const queryClient = createQueryClient();
+    // 実行
+    render(<App queryClient={queryClient} router={createAppRouter(queryClient)} />);
+    await screen.findByRole("heading", { level: 1, name: "要件出しのスキル mindmap を設計する" });
+    // 検証
+    expect(order[0]).toBe("watch");
+    expect(order).toContain("keydown");
   });
 });

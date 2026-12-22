@@ -45,3 +45,13 @@ describe("ChipsInput", () => {
     expect(input).toHaveAccessibleDescription("入力の誤り: D-99 が見つかりません。ID を確認してください。");
   });
 });
+
+describe("ChipsInput tooltips", () => {
+  // × のツールチップ（正常系）
+  test("chips_input_when_remove_title", () => {
+    // 実行
+    render(<ChipsInput controlId="tags" name="タグ" values={["一"]} onChange={vi.fn()} />);
+    // 検証
+    expect(screen.getByRole("button", { name: "一 を解除" })).toHaveAttribute("title", "一 を解除");
+  });
+});

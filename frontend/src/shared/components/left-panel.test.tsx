@@ -161,3 +161,13 @@ describe("LeftPanel", () => {
     expect(panel.style.width).toBe("520px");
   });
 });
+
+describe("LeftPanel mark", () => {
+  // モーダルと区別する属性を持つ（正常系）
+  test("left_panel_side_mark", () => {
+    // 実行
+    render(<LeftPanel as="section" role="dialog" aria-modal="true" aria-label="表示の設定"><p>中身</p></LeftPanel>);
+    // 検証
+    expect(screen.getByRole("dialog", { name: "表示の設定" })).toHaveAttribute("data-side-panel");
+  });
+});
