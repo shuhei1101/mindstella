@@ -26,3 +26,10 @@ scope_out:
   - item: ローカルルールのペインを Esc で閉じる操作の追加
     reason: 画面設計に Esc で閉じる記載が無く、設計書と実装は一致しているため対応しない
     plan: none
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: コメントの一覧と詳細パネルを両方開いている場合の Esc の順番を、前に出ている側からに修正し、詳細パネルの入力欄での Esc の動作を追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T21:51:30.856483+00:00'
