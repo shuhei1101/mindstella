@@ -1664,6 +1664,37 @@ flows:
       - 一覧の TH-1 の行に「保持中」がある
       - 2 回目に押した後、並びの末尾の記録が無く、`threads.yaml` の TH-1 が `keep` を持たない
     test: test_normal_when_thread_kept_and_released
+  - name: 正常系（列を固定した後に書体を読み込み終える）
+    summary: 列を固定した表を再読み込みし、書体を読み込み終えて列の幅が変わった後も、固定した列の位置を合わせ直す
+    setup:
+      - name: Mock
+        description: 書体のファイル（`https://fonts.gstatic.com/`）の応答のみを、テストが合図するまで待たせる。ほかは差し替えない（MCP サーバーを立てて `preview_url` が返した URL のオリジンの `/w/{workspace}/` を実際のブラウザで開く）
+      - name: make_workspace
+        description: タイトルの長さが異なるタスク T-1〜T-29 を持つワークスペース
+        notes: '`/w/{workspace}/?tab=tasks&view=table` で開き、タイトルの列まで固定しておく'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant FT as 書体の配信元
+
+        ユーザー->>IF: 再読み込みする
+        IF->>FT: 書体のファイルを要求する
+        IF-->>ユーザー: 代わりの書体で描いた、列を固定した表
+        FT-->>IF: 書体のファイル
+        IF->>IF: 列の幅が変わり、固定した列の位置を合わせ直す
+        IF-->>ユーザー: 位置を合わせ直した表
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再読み込みの後も、タイトルの列まで固定されている
+      - 書体を読み込む前後で、固定した列の幅が変わる
+      - 書体を読み込み終えた後、固定した列の左端の位置が、その左にある列の幅の合計と一致し、固定した列どうしの間に重なりも隙間も無い（差は 1px 未満）
+    test: test_normal_when_fonts_loaded_after_pinned
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く。書き換えの通知を受けると記録を再読み込みして再描画する。
 callers:
   - SC-489-12#
