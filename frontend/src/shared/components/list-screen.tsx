@@ -191,20 +191,21 @@ const locatedElement = ({ root, view, id }: { root: HTMLElement; view: View; id:
 const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { view: View }) => {
   useArrowSiblings({ root, tab, id, orders });
   const locating = useListOrderStore((state) => state.locating);
-  // 移動先が描かれるのを待ち始めた依頼と表示形式
-  const waiting = useRef<{ request: typeof locating; view: View } | null>(null);
+  // 今の依頼を受けた時の表示形式
+  const received = useRef<{ request: typeof locating; view: View } | null>(null);
   const listed = id !== undefined && orders.some((order) => order.includes(id));
   useEffect(() => {
     // 別の種類の画面へ移るとき、移る前の一覧が先に描き直されても依頼に触らない
     if (root.current === null || locating?.tab !== tab || locating.id !== id) return undefined;
     const list = root.current;
     const { finishLocate } = useListOrderStore.getState();
-    const switched = waiting.current?.request === locating && waiting.current.view !== view;
+    const switched = received.current?.request === locating && received.current.view !== view;
     // 絞り込みで除外されている・待つ間に表示形式が切り替わった
     if (!listed || switched) {
       finishLocate();
       return undefined;
     }
+    received.current = { request: locating, view };
     const reveal = (): boolean => {
       const target = locatedElement({ root: list, view, id });
       if (target === null) {
@@ -219,13 +220,17 @@ const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { v
       finishLocate();
       return true;
     };
-    if (reveal()) return undefined;
-    waiting.current = { request: locating, view };
     const observer = new MutationObserver(() => {
       if (reveal()) observer.disconnect();
     });
-    observer.observe(list, { childList: true, subtree: true });
-    return () => { observer.disconnect(); };
+    // ルーターは項目を移った描画の後に、一覧のスクロール位置を移る前の位置へ戻す。その後の描画で移す
+    const frame = requestAnimationFrame(() => {
+      if (!reveal()) observer.observe(list, { childList: true, subtree: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [locating, tab, view, id, listed, root]);
   return null;
 };
