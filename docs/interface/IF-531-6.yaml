@@ -109,8 +109,11 @@ constraints:
   - item: 再起動の途中の終了
     constraint: '`status` が `restarting` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにし、『停止の通知』を呼ばない'
   - item: commit を呼ばずに終えた応答
-    constraint: '`stop`・`stop_failure` を記録して応答を返した後に、そのワークスペースの `threads.yaml` に公開していないものがあれば、『書き換えのまとまり』の処理を説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`hand_back` を偽で呼ぶ（まだまとめていない書き換えも一緒にまとめる）。公開していないものが無ければ呼ばない。失敗しても応答に含めず、ログに記録する'
+    constraint: '`stop`・`stop_failure` を記録して応答を返した後に、そのワークスペースにまだまとめていない書き換えか、`threads.yaml` に公開していないものがあれば、『書き換えのまとまり』の処理を説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`hand_back` を偽で呼ぶ（書き換えと公開を一緒にまとめる）。どちらも無ければ、次の「応答を終えた後の資料の判定」の対象が無い限り呼ばない。失敗しても応答に含めず、ログに記録する'
     notes: '`commit` を呼ぶ前に応答が止まっても、AI の返信が利用者に届かないまま残らないようにする（要件『AI の返信と修正を同時に出す』）'
+  - item: 応答を終えた後の資料の判定
+    constraint: '`stop` の後は、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが無ければ、『書き換えのまとまり』の制約「資料の自動の完成」と同じ判定をする。対象の資料があれば、まだまとめていない書き換えも公開していないものも無くても `完成` にし、「commit を呼ばずに終えた応答の書き換え」のまとまりに入れる。未着手・進行中のタスクが残っているとき・`stop_failure` のとき・セッションが落ちた後と止める前のまとめでは、判定せずに `open_decisions.json` へ ID を加えるだけにする'
+    notes: '`hand_back` は偽のままで、『作業の完了の通知』は呼ばない。判定しない場合は、資料の修正の途中で応答が終わった可能性があるため。手番を返す `commit` で判定を済ませた後の `stop` では、対象の検討事項が残っていないため何も書かない'
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -218,6 +221,63 @@ flows:
       - TH-1 の AI の書き込みが `published` のキーを持たない
       - 『作業の完了の通知』を呼ばない
     test: test_normal_when_stopped_without_commit
+  - name: 正常系（応答を終えた後に資料を完成にする）
+    summary: 途中の commit だけで終えた応答の後に、決まった検討事項が指す資料を完成にする
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ。まだまとめていない書き換えも、公開していないものも無い。未着手・進行中のタスクは無い
+      - name: 状態のフォルダ
+        description: '`open_decisions.json` が D-1 を持つ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant WS as ワークスペース
+
+        クライアント->>API: prompt_submit
+        クライアント->>API: stop
+        API-->>クライアント: recorded: true
+        API->>WS: A-1 を完成にして、まとまりを追加する
+      ```
+    expected:
+      - A-1 の `status` が `完成`
+      - '`changes.yaml` の `sets` の先頭が説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`changed: [A-1]`'
+      - '`open_decisions.json` が D-1 を持たない'
+      - 『作業の完了の通知』を呼ばない
+    test: test_normal_when_docs_completed_after_stop
+  - name: 正常系（作業の途中で終わった応答）
+    summary: 修正の途中でありうる応答の後は、資料の状態を変えない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: MindStella のセッションを状態に登録し、状態 `確認中` の資料 A-1 と、A-1 を指す決定済みの検討事項 D-1 を持つ
+        notes: '`parametrize`: 進行中のタスク T-1 を持って `stop` を送信する / タスクを持たずに `stop_failure`（`error: server_error`）を送信する'
+      - name: 状態のフォルダ
+        description: '`open_decisions.json` が D-1 を持つ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant WS as ワークスペース
+
+        クライアント->>API: prompt_submit
+        クライアント->>API: stop か stop_failure
+        API-->>クライアント: recorded: true
+        API-->>WS: 資料の状態を変えない
+      ```
+    expected:
+      - どちらも、A-1 の `status` が `確認中` のまま
+      - どちらも、`open_decisions.json` が D-1 を持ったまま
+    test: test_normal_when_stopped_during_work
 refs:
   - IF-531-7#
   - IF-568-1#

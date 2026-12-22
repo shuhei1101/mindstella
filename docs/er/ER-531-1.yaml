@@ -333,6 +333,19 @@ tables:
         not_null: true
         description: UTC の ISO 8601。変更履歴の「今回の差分」の説明の日時にする
         example: '2026-11-28T05:50:00+00:00'
+  - name: workspaces/{ID}/open_decisions.json
+    title: 決まっていない検討事項
+    datastore: JSON
+    summary: 資料を自動で完成にする判定で、前回の判定の後に決まった検討事項を見分けるための記録。『変更の検知』が無いときに作り、『書き換えのまとまり』と『MindStella のセッションの出来事の受け取り』が書き換える
+    scale: ワークスペースごとに 0〜1 件
+    access: キー（ワークスペースの ID）
+    columns:
+      - name: decisions
+        title: 検討事項の ID
+        type: array
+        not_null: true
+        description: 状態が種類の定義の役割 `settled` でない検討事項の ID（番号の順）。前回の判定の後に `settled` になった検討事項の ID は、次の判定まで残る
+        example: '["D-3", "D-5"]'
   - name: workspaces/{ID}/account.json
     title: アカウントの指定
     datastore: JSON

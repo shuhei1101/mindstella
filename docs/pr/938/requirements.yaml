@@ -80,20 +80,26 @@ docs:
     status: todo
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
-    change: ログのファイルの説明を、上限の容量とローテーションに合わせる（#934）
+    change: ログのファイルの説明を、上限の容量とローテーションに合わせ、起動の際の出力の server-start.log を追加する（#934）
     status: todo
   - page: docs/external-api/API-531-1.yaml
     new: false
     change: PUT /settings/sources が on_conflict を拒否し、省くとファイルの値を保つことを追加する（#687）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:16:48.563905+00:00'
   - page: docs/library/LIB-489-28.yaml
     new: false
     change: 要求ごとのログ（uvicorn.access）のレベルの指定を追加する（#934）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:16:48.563905+00:00'
   - page: docs/library/LIB-531-2.yaml
     new: false
     change: ユニットの出力先の指定を、決めたローテーションの方法に合わせる（#934）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:16:48.563905+00:00'
 scope_out:
   - item: 詳細パネルで資料を開いている間、資料と外部のタブの片方へ移れない不具合（TH-61 のもう 1 件の報告）
     reason: '束の親 #936 の要望に含まれず、PR #923 で対応中'
