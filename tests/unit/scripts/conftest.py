@@ -25,6 +25,9 @@ SCRIPTS_DIR = (
     / "scripts"
 )
 
+# 端末で動く project-index の既定のポート
+LIVE_PROJECT_INDEX_PORT = 8786
+
 # スクリプトはパッケージとして入れず、同じフォルダの名前（import store など）で読み込む
 sys.path.insert(0, str(SCRIPTS_DIR))
 
@@ -43,6 +46,20 @@ def isolate_config_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
     config_home = tmp_path / "config-home"
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
     return config_home
+
+
+@pytest.fixture(autouse=True)
+def block_live_project_index(monkeypatch: pytest.MonkeyPatch) -> None:
+    """端末で動く project-index の既定のポートへの接続を、テストの失敗にする（全ての配信元の再読み込みなどを本物に実行させない）。"""
+    connect = socket.socket.connect
+
+    def _connect(self: socket.socket, address: object) -> None:
+        """既定のポートへの接続だけを断り、ほかは本物の接続を呼ぶ。"""
+        if isinstance(address, tuple) and address[1:2] == (LIVE_PROJECT_INDEX_PORT,):
+            raise AssertionError(f"端末の project-index へつなごうとしました: {address}")
+        connect(self, address)
+
+    monkeypatch.setattr(socket.socket, "connect", _connect)
 
 
 @pytest.fixture(autouse=True)
