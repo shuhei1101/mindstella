@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import shutil
 import socket
-import time
 import urllib.request
 from collections.abc import Callable
 from http.client import HTTPResponse
@@ -15,7 +14,7 @@ import pytest
 import yaml
 from json_values import as_dict, as_dicts, as_str
 from launch_fixtures import PLUGIN_DIR
-from session_fixtures import HTTP_TIMEOUT_SEC, POLL_SEC, WAIT_SEC, SessionWorld
+from session_fixtures import HTTP_TIMEOUT_SEC, SessionWorld, wait_until
 from workspace_fixtures import LISTEN_HOST
 
 from ..plugin.test_agent_flows import AgentFlowWorld, agent_flow_world
@@ -84,10 +83,7 @@ def _post_at_once(world: SessionWorld, path: str, body: object, *, host: str) ->
 def _wait_until_recorded(records: Path, item_id: str) -> None:
     """変更の検知が、項目の追加を changes.yaml と history.yaml に記録するまで待つ。"""
     paths = [records / "changes.yaml", records / "history.yaml"]
-    deadline = time.monotonic() + WAIT_SEC
-    while not all(path.is_file() and item_id in path.read_text(encoding="utf-8") for path in paths):
-        assert time.monotonic() < deadline, "変更の検知が記録しません"
-        time.sleep(POLL_SEC)
+    wait_until(lambda: all(path.is_file() and item_id in path.read_text(encoding="utf-8") for path in paths))
 
 
 def test_normal(session_world: SessionWorld) -> None:

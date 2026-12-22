@@ -1094,18 +1094,28 @@ def test_option_cards_visible(page: Page, write_preview: WritePreview, make_item
     assert badges == ["採用", "不採用"]
 
 
-@pytest.mark.parametrize("status", ["未決定", "要見直し", "保留", "未整理", "対象外", "取り下げ"])
-def test_rejected_badge_hidden_when_not_decided(page: Page, write_preview: WritePreview, make_item: MakeItem, status: str) -> None:
-    """`決定済み` でない検討事項では、`adopted` が偽の案に「不採用」のバッジを出さず、`adopted` が真の案の「採用」のバッジは出す（正常系）。"""
-    # 準備（`未決定` は採用した案を持てないため、全ての案の `adopted` を偽にする）
-    has_adopted = status != "未決定"
-    url = write_preview(make_item("D-1", status=status, options=[{"key": "A", "content": "案 A", "adopted": has_adopted}, {"key": "B", "content": "案 B", "adopted": False}]))
+@pytest.mark.parametrize(
+    ("status", "adopted", "adopted_count"),
+    [
+        # `未決定` は採用した案を持てない
+        ("未決定", False, 0),
+        ("要見直し", True, 1),
+        ("保留", True, 1),
+        ("未整理", True, 1),
+        ("対象外", True, 1),
+        ("取り下げ", True, 1),
+    ],
+)
+def test_rejected_badge_hidden_when_not_decided(page: Page, write_preview: WritePreview, make_item: MakeItem, status: str, adopted: bool, adopted_count: int) -> None:
+    """`決定済み` でない検討事項では、`adopted` が偽の案に「不採用」のバッジを出さず、`adopted` が真の案があれば「採用」のバッジを出す（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", status=status, options=[{"key": "A", "content": "案 A", "adopted": adopted}, {"key": "B", "content": "案 B", "adopted": False}]))
     # 実行
     open_spa(page, url, "?tab=decisions&id=D-1")
     # 検証
     panel = _panel(page)
     expect(panel.locator("[data-key='options[B].content']")).to_be_visible()
-    expect(panel.get_by_text("採用", exact=True)).to_have_count(int(has_adopted))
+    expect(panel.get_by_text("採用", exact=True)).to_have_count(adopted_count)
     expect(panel.get_by_text("不採用", exact=True)).to_have_count(0)
 
 
