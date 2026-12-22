@@ -30,7 +30,7 @@ classes:
     title: スキーマに合わない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py
     usecase: 共通
-    summary: '書き込もうとした・書き出そうとした・読もうとしたワークスペースがスキーマに合わない。`lines` は問題ごとの `{ファイル名}: {キーのパス}: {理由}`。`legacy`（既定 `False`）は、問題に前のバージョンの形式のものがあるか（ワークスペースを検証して送信する側が `is_legacy_problem` で決める。`save_change`・`export_preview`・`read_records` が当たる）'
+    summary: '書き込もうとした・書き出そうとした・読もうとしたワークスペースがスキーマに合わない。`lines` は問題ごとの `{ファイル名}: {キーのパス}: {理由}`。`legacy`（既定 `False`）は、問題に前のバージョンの形式のものがあるか（ワークスペースを検証して例外を送出する側が `is_legacy_problem` で決める。`save_change`・`export_preview`・`read_records` が当たる）'
     kind: クラス
     inherits: MindmapError
   - name: ItemNotFoundError

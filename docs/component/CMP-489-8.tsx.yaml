@@ -77,7 +77,7 @@ states:
       - name: detail
         value: 選んだ文が本文にありません
   - name: Long
-    description: 長文。8 行を超えたら入力欄の中を送信する。「レビューに追加」は入力欄の下端に合わせる
+    description: 長文。8 行を超えたら入力欄の中をスクロールする。「レビューに追加」は入力欄の下端に合わせる
     args:
       - name: target
         value: D-022
@@ -399,7 +399,7 @@ args:
     type: string
     required: false
     default: '""'
-    description: 入力欄の中身。1 行から始まり、中身に合わせて 8 行まで伸び、それより長いと入力欄の中を送信する
+    description: 入力欄の中身。1 行から始まり、中身に合わせて 8 行まで伸び、それより長いと入力欄の中をスクロールする
   - name: status
     type: enum
     required: false
