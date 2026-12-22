@@ -1,0 +1,352 @@
+# 単体テスト（フロント）（TL-2）: 実装の前の Red
+変更した 5 ファイルのみを実行した。14 件の fail は、全て実装が無いことによる。
+実装の前から pass した新規のテストは次の 4 件。どれも今の動作を維持することを確認する。
+- body_view_when_mdmark_failed_with_diagram: body-view.tsx の mermaid の状態による再描画（5231e095）
+- thread_view_when_height_changed の wheel・reply_key・tip_by_pointer: thread-view.tsx は高さの変化で合わせ直さない（4405040e）
+
+$ npx vitest run（変更した 5 ファイル）
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-972
+
+ ❯ |jsdom| frontend/src/shared/core/term-tips.test.ts (11 tests | 4 failed) 329ms
+   ❯ hasOpenTip (4)
+     × has_open_tip（before_open） 8ms
+     × has_open_tip（open） 23ms
+     × has_open_tip（open_outside） 9ms
+     × has_open_tip（closed） 3ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/core/body-links.test.ts (50 tests | 3 failed) 1861ms
+   ❯ renderDiagrams (4)
+     × render_diagrams_when_loading 26ms
+     × render_diagrams_when_load_failed 9ms
+     × render_diagrams_when_removed 2ms
+ ❯ |jsdom| frontend/src/shared/components/post-body.test.tsx (2 tests | 1 failed) 455ms
+   ❯ PostBody (2)
+     × post_body_when_diagram_library_loaded 57ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx (22 tests | 2 failed) 19800ms
+   ❯ BodyView (22)
+     × body_view_when_diagram_library_loaded 447ms
+     × body_view_when_diff_library_loading 174ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（idle）
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（opening_key）
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（tip_without_pointer）
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（tip_closed）
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx (30 tests | 4 failed) 23063ms
+   ❯ ThreadView の修正の音声入力 (12)
+     × thread_view_when_height_changed（idle） 231ms
+     × thread_view_when_height_changed（opening_key） 161ms
+     × thread_view_when_height_changed（tip_without_pointer） 114ms
+     × thread_view_when_height_changed（tip_closed） 327ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/post-body.test.tsx > PostBody > post_body_when_diagram_library_loaded
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ frontend/src/shared/components/post-body.test.tsx:49:28
+     47|     rerender(<PostBody body="段落" className="again" />);
+     48|     // 検証
+     49|     expect(renderMarkdown).toHaveBeenCalledTimes(1);
+       |                            ^
+     50|     expect(paragraph).toBeInTheDocument();
+     51|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_loading
+AssertionError: expected { calls: [], …(1) } to deeply equal { calls: [], html: '' }
+
+- Expected
++ Received
+
+  {
+    "calls": [],
+-   "html": "",
++   "html": "<div class=\"lib-error\" role=\"alert\"><span>図を表示できません。読み込めなかったライブラリ: mermaid</span><span class=\"muted\">通信を確認して、ページを再読み込みしてください。</span></div><pre class=\"dg-raw\">flowchart RL</pre>",
+  }
+
+ ❯ frontend/src/shared/core/body-links.test.ts:738:21
+    736|     await drawn;
+    737|     // 検証
+    738|     expect(waiting).toEqual({ calls: [], html: "" });
+       |                     ^
+    739|     expect(mermaidCalls).toEqual(["flowchart RL"]);
+    740|     expect(holder?.querySelector("svg")).not.toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_load_failed
+AssertionError: expected '<div class="lib-error" role="alert"><…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ <div class="lib-error" role="alert"><span>図を表示できません。読み込めなかったライブラリ: mermaid</span><span class="muted">通信を確認して、ページを再読み込みしてください。</span></div><pre class="dg-raw">flowchart BT</pre>
+
+ ❯ frontend/src/shared/core/body-links.test.ts:756:21
+    754|     await drawn;
+    755|     // 検証
+    756|     expect(waiting).toBe("");
+       |                     ^
+    757|     expect(holder).toHaveTextContent("読み込めなかったライブラリ: mermaid");
+    758|     expect(holder?.querySelector("pre.dg-raw")).toHaveTextContent("flo…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_removed
+AssertionError: expected '<div class="lib-error" role="alert"><…' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ <div class="lib-error" role="alert"><span>図を表示できません。読み込めなかったライブラリ: mermaid</span><span class="muted">通信を確認して、ページを再読み込みしてください。</span></div><pre class="dg-raw">flowchart TD</pre>
+
+ ❯ frontend/src/shared/core/body-links.test.ts:774:31
+    772|     // 検証
+    773|     expect(mermaidCalls).toEqual([]);
+    774|     expect(holder?.innerHTML).toBe("");
+       |                               ^
+    775|   });
+    776|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（before_open）
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（open）
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（open_outside）
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（closed）
+TypeError: hasOpenTip is not a function
+ ❯ frontend/src/shared/core/term-tips.test.ts:152:12
+    150|     if (close) hideTermTip(true);
+    151|     // 実行・検証
+    152|     expect(hasOpenTip(inside ? root : other)).toBe(expected);
+       |            ^
+    153|   });
+    154| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（idle）
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（opening_key）
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（tip_without_pointer）
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_height_changed（tip_closed）
+AssertionError: expected 100 to be 400 // Object.is equality
+
+- Expected
++ Received
+
+- 400
++ 100
+
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx:546:28
+    544|     observers.notify(latest?.closest("li") as Element);
+    545|     // 検証
+    546|     expect(list.scrollTop).toBe(expected);
+       |                            ^
+    547|   });
+    548|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded
+Error: expect(element).toBeEmptyDOMElement()
+
+Received:
+  "<div class="lib-error" role="alert"><span>図を表示できません。読み込めなかったライブラリ: mermaid</span><span class="muted">通信を確認して、ページを再読み込みしてください。</span></div><pre class="dg-raw">flowchart LR</pre>"
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:343:20
+    341|     const drawn = mount.mock.calls.length;
+    342|     const holder = container.querySelector("div.mermaid");
+    343|     expect(holder).toBeEmptyDOMElement();
+       |                    ^
+    344|     // 実行
+    345|     act(() => { releaseLibraries(); });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading
+AssertionError: expected "mount" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st mount call:
+
+    Array [
+      Object {
+        "baseMarkdown": "前の行
+    ",
+        "config": Object {
+          "features": Object {
+            "anchors": false,
+            "back-to-top": false,
+            "backlinks": false,
+            "comments": false,
+            "diagram-resize": false,
+            "glossary": false,
+            "lightbox": false,
+            "mermaid": false,
+            "print": true,
+            "sections": false,
+            "side-toc": true,
+            "table": true,
+            "toc": false,
+            "views": false,
+          },
+          "labels": Object {
+            "paramCopy": "今の値をコピー",
+          },
+          "media": Object {
+            "max-height": "40%",
+          },
+          "syntax": Object {
+            "url": "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/",
+          },
+        },
+        "el": <div
+          class="md"
+        >
+          今の行
+    
+        </div>,
+        "markdown": "今の行
+    ",
+        "mediaAutoplay": [Function mediaAutoplay],
+      },
+    ]
+
+
+Number of calls: 1
+
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:361:23
+    359|     const { container } = renderRoute("/?tab=decisions&id=D-1&diff=V-2…
+    360|     await waitFor(() => { expect(container.querySelector("[data-body-v…
+    361|     expect(mount).not.toHaveBeenCalled();
+       |                       ^
+    362|     expect(screen.queryByText(/読み込めなかったライブラリ/)).not.toBeInTheDocument(…
+    363|     // 実行
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+TypeError: mermaidOf(...).initialize is not a function
+ ❯ initializeMermaid frontend/src/shared/core/body-links.ts:1168:17
+    1166|         .filter(([, color]) => color !== ""),
+    1167|     );
+    1168|     mermaidOf().initialize({
+       |                 ^
+    1169|       startOnLoad: false,
+    1170|       securityLevel: "strict",
+ ❯ renderDiagrams frontend/src/shared/core/body-links.ts:1217:3
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.tsx:123:19
+ ❯ frontend/src/shared/components/dom-host.tsx:13:31
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28656:20
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ commitHookEffectListMount node_modules/react-dom/cjs/react-dom-client.development.js:13748:29
+ ❯ commitHookPassiveMountEffects node_modules/react-dom/cjs/react-dom-client.development.js:13835:11
+ ❯ commitPassiveMountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:16906:13
+ ❯ recursivelyTraversePassiveMountEffects node_modules/react-dom/cjs/react-dom-client.development.js:16851:13
+
+This error originated in "frontend/src/features/detail/detail-panel/components/body-view.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "body_view_when_mdmark_failed_with_diagram". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  5 failed (5)
+      Tests  14 failed | 101 passed (115)
+     Errors  1 error
+   Start at  03:33:34
+   Duration  66.89s (transform 34%, tests 23%, environment 20%, setup 18%, import 4%)
+
