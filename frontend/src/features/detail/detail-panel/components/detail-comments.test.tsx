@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { FRAME_SELECTION_EVENT } from "@/shared/core/html-frame";
 import { resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
@@ -63,6 +64,40 @@ afterEach(() => {
 });
 
 describe("DetailComments", () => {
+  // HTML の本文の枠からの通知で起点を出し、押すと箇所を添える（正常系）
+  test("detail_comments_when_frame_selection", async () => {
+    // 準備
+    const html = { ...doc, body: "docs/A-1.html" };
+    stubRecords({ docs: [html], bodies: { "docs/A-1.html": "<p>一行目</p>" }, marked_bodies: { "docs/A-1.html": "<p>一行目</p>" } });
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    const frame = await waitFor(() => {
+      const found = panel.querySelector("iframe");
+      if (found === null) throw new Error("枠がありません");
+      return found;
+    });
+    const notify = (target: Element, quote: string | null): void => {
+      const detail = quote === null ? null : { loc: { kind: "body", quote, prefix: "", suffix: "" }, rects: { first: new DOMRect(), last: new DOMRect() } };
+      act(() => { target.dispatchEvent(new CustomEvent(FRAME_SELECTION_EVENT, { detail, bubbles: true })); });
+    };
+    const pill = (): HTMLElement | null => screen.queryByRole("button", { name: "選んだ箇所にコメント" });
+    // 実行・検証（本文のスクロール領域の外からの通知では出さない）
+    notify(document.body, "一行目");
+    expect(pill()).toBeNull();
+    // 実行・検証（選択を空にすると消える）
+    notify(frame, "一行目");
+    expect(pill()).toBeInTheDocument();
+    notify(frame, null);
+    expect(pill()).toBeNull();
+    // 実行・検証（押すと箇所を添えて入力欄へ移る）
+    notify(frame, "一行目");
+    await userEvent.click(screen.getByRole("button", { name: "選んだ箇所にコメント" }));
+    expect(pill()).toBeNull();
+    expect(within(panel).getByRole("textbox", { name: "A-1 へのコメント" })).toHaveFocus();
+    expect(panel.querySelector("blockquote")).toHaveTextContent("一行目");
+  });
+
   // 本文の `<mdmark-comments>` で選んだ箇所を添えて溜める（正常系）
   test("detail_comments", async () => {
     // 準備

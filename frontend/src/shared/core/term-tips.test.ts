@@ -202,4 +202,18 @@ describe("applyHighlight", () => {
     // 検証
     expect(hits(root)).toEqual([]);
   });
+
+  // 戻り値の関数で示した箇所を元に戻す（正常系）
+  test("apply_highlight_when_cleared", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="md"><p id="p1">1 つ目の文</p><p id="p2">2 つ目の文</p></div>';
+    document.body.append(root);
+    const clear = applyHighlight({ root, loc: { kind: "body", quote: "1 つ目の文", prefix: "", suffix: "" } });
+    // 実行
+    clear();
+    applyHighlight({ root, loc: { kind: "body", quote: "2 つ目の文", prefix: "", suffix: "" } });
+    // 検証
+    expect(hits(root)).toEqual(["p2"]);
+  });
 });

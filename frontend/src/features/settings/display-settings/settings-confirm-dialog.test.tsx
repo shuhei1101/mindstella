@@ -51,4 +51,12 @@ describe("SettingsConfirmDialog", () => {
     expect(await screen.findByText(/config.yaml に書けません/)).toBeInTheDocument();
     expect(dialog).toBeInTheDocument();
   });
+
+  // 開いたら「取り消す」へフォーカスを移す（正常系）
+  test("settings_confirm_dialog_when_opened", async () => {
+    // 実行
+    await openConfirm();
+    // 検証
+    await waitFor(() => expect(screen.getByRole("button", { name: "取り消す" })).toHaveFocus());
+  });
 });

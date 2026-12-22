@@ -442,15 +442,12 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
   });
 };
 
-/** コメントの一覧から開いたとき、そのコメントの箇所を含む最も内側のブロックにマーカーの色の背景を付け、描いた後にそのブロックまでスクロールする。範囲が決まらなければ示さない */
-export const applyHighlight = ({ root, loc }: { root: ParentNode; loc: Location }): void => {
+/** コメントの一覧から開いたとき、そのコメントの箇所を含む最も内側のブロックにマーカーの色の背景を付け、描いた後にそのブロックまでスクロールする。範囲が決まらなければ示さない。戻り値は、示した箇所を元に戻す関数 */
+export const applyHighlight = ({ root, loc }: { root: ParentNode; loc: Location }): (() => void) => {
   if (loc.kind === "body") {
     // HTML の本文: 枠の文書の body の中で示す
     const frame = root.querySelector<HTMLIFrameElement>(`iframe[${HTML_BODY_ATTR}]`);
-    if (frame !== null) {
-      highlightFrameQuote({ frame, loc, scroller: root.querySelector<HTMLElement>(".panel-body") });
-      return;
-    }
+    if (frame !== null) return highlightFrameQuote({ frame, loc });
   }
   const scopes =
     loc.kind === "value"
@@ -462,7 +459,11 @@ export const applyHighlight = ({ root, loc }: { root: ParentNode; loc: Location 
     if (block === null) continue;
     block.classList.add("loc-hit");
     // 文書に入れた後でないとスクロールできない
-    requestAnimationFrame(() => block.scrollIntoView({ block: "center" }));
-    return;
+    const scroll = requestAnimationFrame(() => block.scrollIntoView({ block: "center" }));
+    return () => {
+      cancelAnimationFrame(scroll);
+      block.classList.remove("loc-hit");
+    };
   }
+  return () => undefined;
 };

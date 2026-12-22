@@ -22,6 +22,7 @@ from preview_list_scroll_helpers import (
     assert_scrolls_sideways,
     assert_scrolls_to_last,
 )
+from preview_locate_helpers import LOCATE_ITEMS, LOCATED_NUMBER, WIDE_SIZE, assert_moves_from_located
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeEdit, MakeItem
@@ -274,3 +275,14 @@ def test_drawer_changed_condition(page: Page, write_history_preview: WriteReview
     # 検証
     expect(dialog.locator("fieldset:has(input[type=checkbox])").first.locator("legend")).to_contain_text("変更")
     expect(dialog.get_by_role("checkbox", name=re.compile("^未読の変更あり"))).to_be_enabled()
+
+
+@pytest.mark.parametrize(("tab", "label", "prefix"), RECORD_TABS)
+def test_moves_from_located(page: Page, write_preview: WritePreview, make_item: MakeItem, tab: str, label: str, prefix: str) -> None:
+    """「一覧で場所を表示する」で表の行へフォーカスを移し、画面に入れる。↓・↑ で前後の項目を開き、フォーカスも移る（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(*(make_item(f"{prefix}-{number}") for number in range(1, LOCATE_ITEMS + 1)))
+    open_spa(page, url, f"?tab={tab}&sort=id&id={prefix}-{LOCATED_NUMBER}")
+    # 実行・検証
+    assert_moves_from_located(page, prefix, "table")

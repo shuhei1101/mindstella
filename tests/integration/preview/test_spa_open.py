@@ -40,6 +40,7 @@ from preview_fixture_types import (
     WritePreview,
     WriteReviewPreview,
 )
+from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_card, located_row
 from preview_spa_helpers import (
     SPA_CONTENT_SELECTOR,
     SPA_RENDER_TIMEOUT_MS,
@@ -1787,6 +1788,61 @@ def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: Ma
     expect(panel).to_be_visible()
 
 
+def test_normal_when_sibling_keys_after_locate(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """「一覧で場所を表示する」を押すとフォーカスが一覧の行へ移り、↑・↓ と `k`・`j` で前後の項目へ移る（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(*(make_item(f"D-{number}", status="未決定") for number in (1, 2, 3)))
+    open_spa(page, url, "?tab=decisions&view=table&id=D-2")
+    panel = page.get_by_role("complementary", name="詳細")
+    nav = panel.get_by_role("group", name="一覧の並び")
+    locate = panel.get_by_role("button", name=LOCATE_NAME)
+    expect(locate).to_be_visible()
+    expect(nav).to_have_count(0)
+    before = (page.url, page.evaluate("history.length"))
+    # 実行
+    locate.click()
+    # 検証
+    expect(located_row(page, "D-2")).to_be_focused()
+    expect(nav).to_have_text("2 / 3")
+    assert (page.url, page.evaluate("history.length")) == before
+    assert page.evaluate("history.state.fromList") is True
+    # 実行・検証（↓ で D-3 へ移り、末尾の ↓ では移らない）
+    page.keyboard.press("ArrowDown")
+    expect(located_row(page, "D-3")).to_be_focused()
+    expect(page).to_have_url(re.compile(r"id=D-3"))
+    page.keyboard.press("ArrowDown")
+    page.wait_for_timeout(KEY_SETTLE_MS)
+    expect(located_row(page, "D-3")).to_be_focused()
+    expect(page).to_have_url(re.compile(r"id=D-3"))
+    # 実行・検証（`k` で D-2、`j` で D-3 へ移る）
+    page.keyboard.press("k")
+    expect(located_row(page, "D-2")).to_be_focused()
+    expect(page).to_have_url(re.compile(r"id=D-2"))
+    page.keyboard.press("j")
+    expect(located_row(page, "D-3")).to_be_focused()
+    page.keyboard.press("k")
+    expect(located_row(page, "D-2")).to_be_focused()
+    # 実行・検証（詳細パネルの本文にフォーカスがある間の ↑ では移らない）
+    panel.get_by_role("region", name="詳細の本文").focus()
+    page.keyboard.press("ArrowUp")
+    page.wait_for_timeout(KEY_SETTLE_MS)
+    expect(page).to_have_url(re.compile(r"id=D-2"))
+    # 実行・検証（ボードでも同じ列の前後の項目へ移る）
+    open_spa(page, url, "?tab=decisions&view=board&id=D-2")
+    locate.click()
+    expect(located_card(page, "D-2")).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    expect(located_card(page, "D-1")).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    expect(located_card(page, "D-2")).to_be_focused()
+    expect(page).to_have_url(re.compile(r"id=D-2"))
+
+
+# キーを押した後に、画面が変わらないことを確認するまで待つ時間（ms）
+KEY_SETTLE_MS = 300
+
+
 # 区切った断片が端末に残るまで録音を続ける間（録音を区切る間隔 1 秒より長く）
 PERSIST_WAIT_MS = 2_500
 
@@ -2784,6 +2840,67 @@ def test_normal_when_html_link_pressed_while_loading(
     assert opened_tabs(page) == tabs + 2
     assert element.evaluate("(frame) => frame.contentDocument.URL") == "about:srcdoc"
     expect(frame.locator("#usage")).to_have_text("使い方")
+
+
+def test_normal_when_html_body_in_webkit(webkit_page: Page, write_preview: WritePreview, make_item: MakeItem, outside_page: str) -> None:
+    """WebKit でも、HTML の本文のリンクと選択が、受け手が動くブラウザーと同じ結果になる（正常系）。"""
+    # 準備
+    page = webkit_page
+    page.set_viewport_size({"width": 1280, "height": 800})
+    body = (
+        f'<p><a id="out" href="{outside_page}">外のページ</a> <a id="mail" href="mailto:a@example.com">メール</a></p>\n'
+        '<p><a id="rel" href="other.html">相対</a> <a id="to-usage" href="#usage">使い方へ</a></p>\n'
+        + "<p>先頭の段落</p>\n" * 60
+        + '<h2 id="usage">使い方</h2>\n<p id="picked">なぞって選ぶ段落</p>\n'
+        "<script>document.body.dataset.ran = 'yes';</script>\n"
+    )
+    url = write_preview(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": body})
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    element = panel.locator(HTML_FRAME)
+    frame = panel.frame_locator(HTML_FRAME)
+    # 検証（中身の高さに合い、スクリプトを実行していない）
+    expect(panel.locator(f"{HTML_FRAME}[data-rendered]")).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
+    page.wait_for_function(FRAME_FITS_JS, timeout=UPDATE_TIMEOUT_MS)
+    assert "allow-scripts" not in str(element.get_attribute("sandbox"))
+    expect(frame.locator("body")).not_to_have_attribute("data-ran", "yes")
+    tabs = opened_tabs(page)
+    before = (page.url, page.evaluate("history.length"))
+    # 実行・検証（外部のページへのリンク）
+    assert new_tab_after(page, lambda: frame.locator("#out").click()).url == outside_page
+    # 実行（mailto: と相対 URL のリンク）
+    frame.locator("#mail").click()
+    frame.locator("#rel").click()
+    page.wait_for_timeout(KEY_SETTLE_MS)
+    # 検証
+    assert opened_tabs(page) == tabs + 1
+    assert element.evaluate("(frame) => frame.contentDocument.URL") == "about:srcdoc"
+    # 実行（`#usage` のリンク）
+    assert page.evaluate(USAGE_IN_VIEW_JS) is False
+    frame.locator("#to-usage").click()
+    # 検証
+    page.wait_for_function(USAGE_IN_VIEW_JS, timeout=UPDATE_TIMEOUT_MS)
+    assert (page.url, page.evaluate("history.length")) == before
+    assert opened_tabs(page) == tabs + 1
+    # 実行（段落をなぞって選ぶ）
+    box = frame.locator("#picked").bounding_box()
+    assert box is not None
+    middle = box["y"] + box["height"] / 2
+    page.mouse.move(box["x"] + 2, middle)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 60, middle, steps=5)
+    # 検証（ポインターを離すまで起点を出さない）
+    page.wait_for_timeout(KEY_SETTLE_MS)
+    pill = page.get_by_role("button", name="選んだ箇所にコメント")
+    expect(pill).to_have_count(0)
+    # 実行
+    page.mouse.up()
+    # 検証
+    expect(pill).to_be_visible()
+    selected = element.evaluate("(frame) => frame.contentDocument.getSelection().toString()")
+    assert selected != ""
+    assert selected in "なぞって選ぶ段落"
 
 
 def test_normal_when_unchanged_body_in_diff(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:

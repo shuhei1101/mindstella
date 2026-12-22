@@ -12,7 +12,7 @@ import { diffLineParts, type JsDiff, type VersionPair } from "@/shared/core/diff
 import { h } from "@/shared/core/dom-parts";
 import { htmlBodyDiff } from "@/shared/core/html-body-diff";
 import { isEmbedded } from "@/shared/core/embedded";
-import { htmlFrameElement } from "@/shared/core/html-frame";
+import { FRAME_SELECTION_EVENT, htmlFrameElement, type HtmlFrameSelection } from "@/shared/core/html-frame";
 import { bodyDocPath, fetchWorkspaceText } from "@/shared/core/includes";
 import { decorateMarkdown, type BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
 import { bodyFormatOf, bodyTextOf, docFormatOf, markedBodyOf, type Item, type RecordIndex } from "@/shared/core/records";
@@ -90,7 +90,11 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
         content = htmlBodyDiff({ before, after: source, marked: drawn, beforeFormat: bodyFormatOf(versions.before?.body) === "md" ? "md" : "html" });
         if (content === null) notes.push(noteBox(NOTE_BODY_TOO_LARGE));
       }
-      const frame = content ?? htmlFrameElement({ source: drawn, selectable: false });
+      // 選んだ範囲は、下端のコメントの入力（`DetailComments`）が文書で受ける。差分の時点を選んでいる間は、今の本文と異なる場合があるため通知しない
+      const notify = (selection: HtmlFrameSelection | null): void => {
+        frame.dispatchEvent(new CustomEvent(FRAME_SELECTION_EVENT, { detail: selection, bubbles: true }));
+      };
+      const frame = content ?? htmlFrameElement({ source: drawn, selectable: !isEmbedded() && !diffShown, on: { select: notify, clear: () => { notify(null); } } });
       if (frame instanceof HTMLIFrameElement) frame.setAttribute(HTML_BODY_ATTR, "");
       wrapper.append(...notes, frame);
       return { node: wrapper };

@@ -124,8 +124,8 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `failLibraries` | fail・failed・失敗・holdLibraries | 同じファイルの `holdLibraries`（読み込みの途中にする）・`markdown-body.test.tsx` の `useLibrary.mockReturnValue`（1 つのテストファイルの中で、全てのライブラリの状態を差し替える） | 別に新規作成する（q2 が YES、q3 が NO、q4 が NO）。`holdLibraries` に状態の引数を追加すると、呼び出し元ごとに処理を切り替える引数になる |
     | `completeLibrary` | complete・resolve・ready・releaseLibraries・読み込みを終える | 同じファイルの `releaseLibraries`（途中・失敗の指定を全て解除する） | 別に新規作成する（q2 が YES、q3 が NO、q4 が NO）。`releaseLibraries` は 1 つだけ終えることができず、差し替えに無い `mermaid` は失敗になる |
     | `loadLibrary` | load・読み込み・Promise・途中 | 『libraries』の `loadLibrary`（本物。`import()` と script 要素で読み込む）・`getLibrary`（このファイル。読み込みを待たない） | 別に新規作成する（q3 が NO、q4 が NO）。本物と同じ名前・引数・戻り値の差し替えで、外部へ接続せずに読み込みの途中を作る |
     | `holdLibraries` | hold・pending・loading・libraryStatus・読み込みの途中 | `frontend/src/testing/gated-get.ts` の `gateRefetch`（2 回目からの GET の応答を止める）・`board.test.tsx` の `libraryStatus`（テストごとに `useLibrary` の状態を差し替える） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。`gateRefetch` は API の応答を対象にし、ライブラリの状態を扱わない。`libraryStatus` は 1 つのテストファイルの中の変数で、ライブラリを名前ごとに途中にできない |
     | `releaseLibraries` | release・resolve・notify・ForTest・読み込みを終える | `gateRefetch` の `release`・『refresh-hold-store』の `releaseRefresh`（記録の更新の反映を再開する）・『libraries』の `resetLibrariesForTest`（読み込みの状態を削除する） | 別に新規作成する（q3 が NO、q4 が NO）。どの候補も、差し替えた `useLibrary` を使用する部品へ読み込みの終了を通知しない |
+    | `failLibraries` | fail・failed・失敗・holdLibraries | 同じファイルの `holdLibraries`（読み込みの途中にする）・`markdown-body.test.tsx` の `useLibrary.mockReturnValue`（1 つのテストファイルの中で、全てのライブラリの状態を差し替える） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q2 が YES、q3 が NO、q4 が NO）。`holdLibraries` に状態の引数を追加すると、呼び出し元ごとに処理を切り替える引数になる。`mockReturnValue` はライブラリを名前ごとに失敗にできず、`libraryState` に反映されない |

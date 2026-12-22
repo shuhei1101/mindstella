@@ -1,0 +1,19 @@
+confirmations:
+  - topic: 録音の取り消しの確認を外側のクリックで閉じるか
+    decision: 外側のクリックでも閉じ、録音は一時停止のまま残す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 19baf5dc
+    thread: https://github.com/shuhei1101/mindstella/pull/965#discussion_r5019654236
+  - topic: 一覧で場所を表示した後に前後の項目へ移るキー
+    decision: 「一覧で場所を表示する」を押した後に一覧の行へフォーカスを移し、行にフォーカスがある間は ↑・↓ でも前後の項目へ移る。`k`・`j` も残す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 19baf5dc
+    thread: https://github.com/shuhei1101/mindstella/pull/965#discussion_r5019655590
+  - topic: mdmark の読み込み先の既定
+    decision: 既定は `latest` のまま残す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 19baf5dc
+    thread: https://github.com/shuhei1101/mindstella/pull/965#discussion_r5019656758

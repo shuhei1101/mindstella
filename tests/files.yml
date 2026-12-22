@@ -201,6 +201,15 @@ files:
   - topic:プレビュー
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/preview/preview_locate_helpers.py
+  name: 一覧で場所を表示した後の移動の結合テストの補助
+  description: 「一覧で場所を表示する」の後のフォーカスと ↑・↓ での移動を、表・ボード・カードで確認する結合テストが共有する操作と検証。テストの準備や共有の操作を追加・変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
 - path: integration/preview/preview_minimap_helpers.py
   name: 差分のミニマップの結合テストの補助
   description: 差分のミニマップの結合テストが共有する、ワークスペースの作り方と値、操作・読み取りの関数。テストの準備や共有の操作を追加・変更するときに読む。

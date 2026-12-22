@@ -641,7 +641,7 @@ def test_paused_narrow(open_story: OpenStory) -> None:
 
 
 def test_cancel_confirm(open_story: OpenStory) -> None:
-    """録音の取り消しの確認。「録音を取り消す」で確認のモーダルを出して「キャンセル」へフォーカスを移し、外側の押下と Esc で閉じない・閉じる、狭い幅でも左右に余白を保つ（正常系）。"""
+    """録音の取り消しの確認。「録音を取り消す」で確認のモーダルを出して「キャンセル」へフォーカスを移し、外側の押下と Esc で閉じる、狭い幅でも左右に余白を保つ（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--cancel-confirm")
     dialog = page.get_by_role("dialog", name="録音を取り消しますか")
@@ -652,9 +652,13 @@ def test_cancel_confirm(open_story: OpenStory) -> None:
     assert dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())") == ["キャンセル", "録音を取り消す"]
     # 実行（外側を押す）
     page.mouse.click(5, 5)
-    # 検証（閉じない）
+    # 検証（閉じて「録音を取り消す」へフォーカスが戻り、一時停止のまま）
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("button", name="録音を取り消す")).to_be_focused()
+    assert_paused_buttons(page)
+    # 実行（開き直して Esc を押す）
+    page.get_by_role("button", name="録音を取り消す").click()
     expect(dialog).to_be_visible()
-    # 実行（Esc）
     page.keyboard.press("Escape")
     # 検証（閉じて「録音を取り消す」へフォーカスが戻り、一時停止のまま）
     expect(dialog).to_have_count(0)
@@ -709,6 +713,14 @@ def test_restored_discard_confirm(open_story: OpenStory) -> None:
     # 検証（閉じて「残っている録音を破棄」へフォーカスが戻る）
     expect(dialog).to_have_count(0)
     expect(page.get_by_role("button", name="残っている録音を破棄")).to_be_focused()
+    # 実行（開き直して外側を押す）
+    page.get_by_role("button", name="残っている録音を破棄").click()
+    expect(dialog).to_be_visible()
+    page.mouse.click(5, 5)
+    # 検証（閉じてフォーカスが戻り、録音は残る）
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("button", name="残っている録音を破棄")).to_be_focused()
+    assert "残っている録音（0:42）があります。" in page.inner_text(VOICE_MESSAGE)
 
 
 def test_voice_blocked_by_restored(open_story: OpenStory) -> None:

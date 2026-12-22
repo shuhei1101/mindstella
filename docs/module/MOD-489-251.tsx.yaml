@@ -11,7 +11,7 @@ components:
     description: |-
       - 検索の言葉は search の `q` で、入力のたびに `replace: true` で書き換える
       - 結果を押すか、上下の矢印で選んで Enter で `onOpen(id)` を呼ぶ
-      - 閉じる・Esc・外側の押下で `onClose` を呼び、開く前にフォーカスがあった要素へ、閉じた後の次のタスク（背面の `inert` が除外された後）で戻す
+      - 閉じる・Esc・外側の押下で `onClose` を呼ぶ。開く前にフォーカスがあった要素へは、`ModalFrame` が戻す
       - 開いている間の `Ctrl+K`・`Cmd+K` は既定の動きを止め、検索の言葉の文字を全て再選択する（`select()`）
     props:
       - name: index

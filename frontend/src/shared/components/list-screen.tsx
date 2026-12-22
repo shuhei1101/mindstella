@@ -3,6 +3,7 @@ import { ActionIcon } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefCallback } from "react";
 
+import { libraryState } from "@/shared/adapters/libraries";
 import { CardSort, cardSortFromParam, cardSortToParam, cardSortToRowSort, INITIAL_CARD_SORT, isCardSortParam, sortItems } from "@/shared/components/card-sort";
 import type { DiffMarks } from "@/shared/components/diff-mark";
 import { favoriteColumn } from "@/shared/components/list-columns";
@@ -38,7 +39,8 @@ import { usePresetSave } from "@/shared/hooks/use-preset-save";
 import { useScreenFilters } from "@/shared/hooks/use-screen-filters";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
-import { useListOrderStore } from "@/shared/stores/list-order-store";
+import { siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
+import { DETAIL_PANEL_WIDTH } from "@/shared/stores/panel-width-store";
 import { readPrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useUnreadSetIds } from "@/shared/stores/read-changes-store";
 
@@ -150,18 +152,93 @@ const PublishOrders = ({ orders }: { orders: readonly (readonly string[])[] }) =
   return null;
 };
 
-/** 詳細パネルの「一覧で場所を表示する」で依頼された項目の行・カードを、描いた後に画面に入る位置までスクロールして依頼を終える（項目が一覧に無ければ何もせずに終える） */
-const ScrollToLocated = ({ root, tab, id, signature }: { root: { current: HTMLElement | null }; tab: PreviewTab; id: string | undefined; signature: string }) => {
-  const locating = useListOrderStore((state) => state.locating);
+type ArrowSiblingsOptions = { root: { current: HTMLElement | null }; tab: PreviewTab; id: string | undefined; orders: readonly (readonly string[])[] };
+
+/** 開いている項目の行・カードにフォーカスがある間の ↑・↓ で、一覧の並びの前後の項目を開く */
+const useArrowSiblings = ({ root, tab, id, orders }: ArrowSiblingsOptions): void => {
+  const { fromList, openSibling } = usePreviewSearch();
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    // 行・カードの中のタグと星のボタンでは移らない
+    if (!(event.target instanceof Element) || event.target.getAttribute("aria-current") !== "true") return;
+    const { locating, requestLocate } = useListOrderStore.getState();
+    // 前の移動を描き終えるまでに押されたキーで、同じ項目を 2 回追加しない
+    if (!fromList || id === undefined || locating !== null) return;
+    const sibling = siblingOf(orders, id);
+    const next = event.key === "ArrowUp" ? sibling?.prev : sibling?.next;
+    if (next === undefined || next === null) return;
+    event.preventDefault();
+    openSibling(next);
+    requestLocate(next, tab);
+  });
   useEffect(() => {
-    // 別の種類の画面へ移るとき、移る前の一覧が先に描き直されても依頼に触らない
-    if (locating?.tab !== tab || locating.id !== id) return;
-    const key = CSS.escape(locating.id);
-    // ボードは `<mdmark-view>` が選択中のカードに付ける `aria-current="true"`、ほかの表示形式はカードと行
-    const target = root.current?.querySelector('mdmark-view [aria-current="true"]') ?? root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`);
-    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    useListOrderStore.getState().finishLocate();
-  }, [locating, tab, id, signature, root]);
+    const element = root.current;
+    if (element === null) return undefined;
+    const listener = (event: KeyboardEvent): void => { onKeyDown(event); };
+    element.addEventListener("keydown", listener);
+    return () => { element.removeEventListener("keydown", listener); };
+  }, [root]);
+};
+
+/** 移動先の要素。ボードは `<mdmark-view>` のカード、表とカードは開いている項目のタイトルのボタン（`data-id` は、ほかの行の「前提」などの ID のボタンも持つ） */
+const locatedElement = ({ root, view, id }: { root: HTMLElement; view: View; id: string }): HTMLElement | null => {
+  const key = CSS.escape(id);
+  return root.querySelector<HTMLElement>(view === "board" ? `mdmark-view [data-key="${key}"]` : `button[data-id="${key}"][aria-current="true"]`);
+};
+
+/** 「一覧で場所を表示する」の依頼を受け、開いている項目の行・カードを画面に入れてフォーカスを移す。開いている項目の前後への ↑・↓ の移動も扱う */
+const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { view: View }) => {
+  useArrowSiblings({ root, tab, id, orders });
+  const locating = useListOrderStore((state) => state.locating);
+  // 今の依頼の項目を描いて受けた時の表示形式
+  const received = useRef<{ request: typeof locating; view: View } | null>(null);
+  const listed = id !== undefined && orders.some((order) => order.includes(id));
+  useEffect(() => {
+    if (root.current === null || locating === null) return undefined;
+    const list = root.current;
+    const { finishLocate } = useListOrderStore.getState();
+    const taken = received.current?.request === locating;
+    if (locating.tab !== tab || locating.id !== id) {
+      // 項目を描いた後に、別の項目・画面へ移ったか項目を閉じた。描く前は、移る前の一覧が先に描き直されても依頼に触らない
+      if (taken) finishLocate();
+      return undefined;
+    }
+    const switched = taken && received.current?.view !== view;
+    // 絞り込みで除外されている・待つ間に表示形式が切り替わった
+    if (!listed || switched) {
+      finishLocate();
+      return undefined;
+    }
+    received.current = { request: locating, view };
+    const reveal = (): boolean => {
+      const target = locatedElement({ root: list, view, id });
+      if (target === null) {
+        // mdmark を読み込めないボードは、カードの代わりに理由の文を描く
+        if (view !== "board" || libraryState("mdmark") !== "failed") return false;
+        finishLocate();
+        return true;
+      }
+      (target.closest("tr, [data-card]") ?? target).scrollIntoView({ block: "nearest", inline: "nearest" });
+      // 狭い幅では詳細パネルが一覧を覆うため、フォーカスを移さない
+      if (window.innerWidth >= DETAIL_PANEL_WIDTH.resizableFrom) target.focus({ preventScroll: true });
+      finishLocate();
+      return true;
+    };
+    const observer = new MutationObserver(() => {
+      if (reveal()) observer.disconnect();
+    });
+    // ルーターは項目を移った描画の後に、一覧のスクロール位置を移る前の位置へ戻す。その後の描画で移す
+    const frame = requestAnimationFrame(() => {
+      if (!reveal()) observer.observe(list, { childList: true, subtree: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      // 待つ間に一覧が除外された（別の種類の画面へ移った）
+      if (!list.isConnected && useListOrderStore.getState().locating === locating) finishLocate();
+    };
+  }, [locating, tab, view, id, listed, root]);
   return null;
 };
 
@@ -358,7 +435,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
       {emptyOf(emptyContent, rows.length) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
       <PublishOrders orders={orders} />
-      <ScrollToLocated root={listRef} tab={tab} id={search.id} signature={`${view}:${JSON.stringify(orders)}`} />
+      <LocatedItem root={listRef} tab={tab} view={view} id={search.id} orders={orders} />
       <PublishCandidates groups={groups} apply={applyCandidate} />
       {drawerOpen ? (
         <FilterDrawer

@@ -26,4 +26,5 @@ components:
 notes:
   単体テスト: 同じフォルダの `settings-confirm.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   札の描き方: 「変えない」の札は部品『枠線つきの札』（`OutlineBadge`）の `size` を `md` にして描く
+  最初のフォーカス: 「取り消す」に `data-autofocus` を付け、`ref` でフォーカスを移さない（`ref` は `ModalFrame` より先に働くとは限らず、開く前の要素を記録できなくなる）。確認は『settings-confirm-dialog』の単体テストで行う
 visibility: internal

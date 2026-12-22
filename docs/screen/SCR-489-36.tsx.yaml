@@ -97,7 +97,7 @@ elements:
       - name: titleHidden
         value: 'true'
       - name: modalProps
-        value: '`centered` を false、`yOffset` を 64px、`returnFocus` を false（フォーカスは画面が自分で戻す）'
+        value: '`centered` を false、`yOffset` を 64px'
     description: 検索の言葉・検索の結果・閉じるを入れるモーダル
     modal: true
     initial_focus: 検索の言葉
