@@ -329,6 +329,7 @@ scenarios:
         description: CLAUDE.md に決まり R1 の 1 行の表
       - name: 配信
         description: 記録を配っているサーバー
+        notes: 本文のライブラリを読み込まない概要の画面から始める
     flow: |-
       <!-- map -->
 
@@ -353,6 +354,7 @@ scenarios:
       - 読み込み中も「編集する」を押すと、CLAUDE.md の本文（R1 の表の Markdown）を持つ入力が開く
       - 読み込み中に、ライブラリを読み込めない旨の通知と本文の原文が出ない
       - 本文のライブラリを読み込み終えると、読み込み中の表示が消え、R1 の表が描かれる
+      - 「キャンセル」を押すと、本文の入力が閉じ、本文の位置に読み込み中の表示が出る
     test: test_normal_when_body_library_late
   - name: 異常シナリオ（本文のライブラリの配信元が応答しない）
     setup:
@@ -364,6 +366,7 @@ scenarios:
         description: CLAUDE.md に決まり R1 の 1 行の表
       - name: 配信
         description: 記録を配っているサーバー
+        notes: 本文のライブラリを読み込まない概要の画面から始める
     flow: |-
       <!-- map -->
 
