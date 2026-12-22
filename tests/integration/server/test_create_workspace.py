@@ -451,7 +451,7 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
     )
     plugin_schema = PLUGIN_DIR / "skills" / "mindmap" / "schemas" / "docs.schema.json"
     settings_before = world.pi.settings_path.read_bytes()
-    own_row = next(row for row in yaml.safe_load(settings_before)["sources"] if row["id"] != "other")
+    mindstella_rows = [row for row in yaml.safe_load(settings_before)["sources"] if row["id"] != "other"]
     world.pi.requests.clear()
     # 実行
     status, body = world.api("POST", "/workspaces", {"folder": str(world.folder())})
@@ -462,7 +462,7 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
     ).read_bytes() == plugin_schema.read_bytes()
     puts = [request for request in world.pi.requests if request[0] == "PUT"]
     assert [(path, as_dict(request)["sources"]) for _method, path, request in puts] == [
-        ("/settings/sources", [{**other, "outside_read": True, "direct_commit": {"kinds": ["scripts"]}}, own_row])
+        ("/settings/sources", [{**other, "outside_read": True, "direct_commit": {"kinds": ["scripts"]}}, *mindstella_rows])
     ]
     assert "expectedVersion" in as_dict(puts[0][2])
     assert world.pi.changes() == []
