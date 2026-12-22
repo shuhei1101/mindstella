@@ -1,0 +1,66 @@
+id: CMP-986-1
+title: 本文の読み込み中の表示
+lead: 描画のライブラリを待つ間に、本文の位置へ出す表示。回るアイコンと文言で、本文を読み込んでいることを伝える。詳細パネル・詳細の全画面の本文と、ローカルルールの本文で使用する。
+implementation: frontend/src/shared/components/body-loading.tsx#BodyLoading
+story: Shared/BodyLoading
+test_file: tests/integration/storybook_react/test_body_loading_stories.py
+args:
+  - name: startedAt
+    type: number
+    required: true
+    description: 待っているライブラリの読み込みを始めた時刻（`performance.now()` の値）。2 つ以上のライブラリを待つ場合は、最も早い時刻を使用する側が指定する。部品を配置した時刻からは数えない
+states:
+  - name: Waiting
+    description: 読み込みを始めてから 1 秒以下。アイコンも文言も出さず、1 行分の高さのみを確保する。`role="status"` の要素は、この時点から空のまま配置する
+    args:
+      - name: startedAt
+        value: ストーリーを描いた時刻
+    notes:
+      見せ方: ブラウザの時計を止めて確認する。時計を止めない場合は、1 秒後に Loading へ替わる
+  - name: Loading
+    description: 読み込みを始めてから 1 秒を超えた。左に回るアイコン、右に「本文を読み込んでいます」を、補足の文字の色で 1 行に並べる
+    args:
+      - name: startedAt
+        value: ストーリーを描いた時刻の 1 秒前
+  - name: Slow
+    description: 読み込みを始めてから 10 秒以上。アイコンの位置と高さを変えずに、文言を「本文の読み込みに時間がかかっています」に替える
+    args:
+      - name: startedAt
+        value: ストーリーを描いた時刻の 10 秒前
+  - name: Dark
+    description: Loading のダークの配色。アイコンと文言を、ダークの補足の文字の色にする
+    args:
+      - name: startedAt
+        value: ストーリーを描いた時刻の 1 秒前
+accessibility:
+  label_display:
+    - icon_and_text
+  rules:
+    - '`role="status"` の要素を、待ち始めから空のまま配置し、1 秒を超えた時点で中身を入れる。中身を持った状態で要素を追加すると、読み上げない支援技術がある'
+    - 文言が替わった時点で、替わった後の文言を読み上げる
+    - 回るアイコンは読み上げから除外する（`aria-hidden`）
+    - '動きを減らす設定（`prefers-reduced-motion: reduce`）では、アイコンを回さない'
+notes:
+  時間の数え方: 1 秒と 10 秒は、部品を配置した時刻ではなく `startedAt` から数える。本文の入力を閉じて本文の表示へ戻った場合や、待つ間に別の項目を開いた場合も数え直さず、経過した時間に応じた状態で描く。待ちの上限（非機能要件『描画のライブラリの読み込みを待つ上限』）も読み込みを始めた時刻から数えるため、起点が一致する
+  10 秒以上の表示: 規約『表示の安定』は、10 秒以上の待ちに割合の表示を求めている。割合を求めるには、ライブラリの読み込みを受信した量を数える方法へ変える必要があり、配信元が応答しない場合は 0% のまま変わらない。割合の代わりに、時間がかかっていることを伝える文言へ替える
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `BodyLoading`（読み込み中の表示の部品） | 読み込み中・読み込んでいます・スピナー・スケルトン・`Loader`・`role="status"` | 待つ間の表示を持つボタン（`PendingButton`）。ボタンの中にアイコンを重ね、押せなくする | 別に新規作成する。本文の位置に出す表示で、操作を持たない |
+    | 1 秒と 10 秒を数える処理 | 1 秒・待つ間・`useSpinnerShown`・`startedAt` | `useSpinnerShown`（`PendingButton` の中）。待ちが始まってから 1 秒を数え、待ちが終わると数え直す | 別に新規作成する。読み込みを始めた時刻から数え、しきい値を 2 つ持ち、数え直さない |
+    | 回るアイコン | `Loader` | Mantine の `Loader` | 既存を使用する |
+
+    <!-- /table -->
+refs:
+  - to: IF-489-70
+    type: references
+    when: 待ちの上限と、超えた後の扱いを確認するとき
+  - to: SC-489-46
+    type: references
+    when: 『項目の詳細を読む』の読み込みが遅れる場合の期待値を確認するとき
+  - to: SC-797-1
+    type: references
+    when: 『画面でローカルルールを編集する』の読み込みが遅れる場合の期待値を確認するとき
+visibility: internal

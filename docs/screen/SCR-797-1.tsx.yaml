@@ -104,7 +104,7 @@ elements:
   - name: 本文の表示
     kind: label
     position: ペイン > 本文のタブ
-    description: 溜めた本文があればそれ、無ければ今の CLAUDE.md の本文を Markdown で描く（セクションを畳まない）。ペインの中で縦にスクロールし、横にはみ出す表は表の中で横にスクロールする
+    description: 溜めた本文があればそれ、無ければ今の CLAUDE.md の本文を Markdown で描く（セクションを畳まない）。ペインの中で縦にスクロールし、横にはみ出す表は表の中で横にスクロールする。mdmark を読み込む間は描かず、「本文の読み込み中の表示」を出す。mdmark を読み込めないとき（待ちの上限を超えたときを含む）は、「mdmark を読み込めないため、本文を原文のまま出しています。」と原文を出す
     io: output
     visible_when: 「本文」のタブを選び、本文の入力を開いておらず、本文がある
     source: ローカルルールの読み取り.content、または保存待ちの編集の読み取り.items[].value（target が local-rule）
@@ -293,6 +293,15 @@ elements:
     io: input
     visible_when: 本文の表示の文字を選んだとき
     action: 選んだ文字列を検索の言葉にして全体の検索を開く（検索の言葉の決め方は『プレビューを開く』の制約「選んだ箇所の対応づけ」）
+  - name: 本文の読み込み中の表示
+    kind: progress
+    component: CMP-986-1#
+    args:
+      - name: startedAt
+        value: mdmark の読み込みを始めた時刻
+    position: ペイン > 本文のタブ > 説明の下
+    description: 部品設計『Markdownの本文』の `showLoading` で、本文の代わりに出す。見出しのバーとコメントの入力は、待つ間も使用できる。本文の入力から戻った場合も、1 秒と 10 秒を数え直さない
+    visible_when: 「本文」のタブを選び、本文の入力を開いておらず、本文があり、mdmark を読み込む間。文言は、読み込みを始めてから 1 秒を超えたときに出す
 lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文とコメントを、詳細パネルと同じ見出し（← →・タイトル・本文とコメントの切り替え・編集する・全画面表示・閉じる）で出す右のペイン。本文は描いて表示し、Markdown のまま編集して保存待ちに溜め、本文の選んだ箇所とローカルルール全体へのコメントをレビュー中に溜める。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。お気に入り・エクスポート・関連は出さない。配る書き出しには無い。
 test_file: tests/integration/preview/test_spa_local_rule_screen.py
 refs:
@@ -303,3 +312,14 @@ refs:
     type: references
     when: 『ローカルルールの読み取り』の仕様を確かめるとき
 visibility: internal
+notes:
+  読み込みの途中の確認: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 要素 | 確認すること | 結合テスト |
+    | --- | --- | --- |
+    | 本文の読み込み中の表示 | mdmark の応答を止めて概要の画面からペインを開くと、1 秒を超えた後に「本文を読み込んでいます」が出る。応答を再開すると消え、本文が描かれる | `test_body_loading_visible_when_library_late` |
+    | 本文の読み込み中の表示 | 表示が出た後に「編集する」を押して「キャンセル」を押すと、1 秒を数え直さずに出る | `test_body_loading_visible_when_edit_canceled` |
+    | 本文の表示 | mdmark が待ちの上限を超えると、読み込めない旨と原文が出る | `test_body_when_library_timed_out` |
+
+    <!-- /table -->

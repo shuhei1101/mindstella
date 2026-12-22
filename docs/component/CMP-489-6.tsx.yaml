@@ -155,6 +155,13 @@ states:
     description: 縦長の画像と動画。設定が無い場合、高さが画面の高さの 40% に収まり、縦横の比を保つ
   - name: MediaMaxHeightByPage
     description: '先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を持つ本文の縦長の画像 2 つ。指定の無い画像は画面の高さの 20%、`{max-height=10%}` を持つ画像は 10% に収まる'
+  - name: LibraryLoading
+    description: mdmark を読み込む間で、読み込みを始めてから 1 秒を超えた。本文の位置に、部品設計『本文の読み込み中の表示』の Loading を出す。原文と読み込めない旨は出さない
+    args:
+      - name: showLoading
+        value: 'true'
+    notes:
+      見せ方: mdmark の読み込みを終わらせない差し替えで描き、回るアイコンを止める
 lead: Markdown の本文を mdmark の `mount` で描き、mdmark の共通のスタイルに重ねるスタイルを当てる。表は mdmark の表の機能のまま描き、コードブロックは mdmark のバー・行の部品・色分けのまま描き、GitHub の Alert の見出しのアイコンを常に当て、セクションの折りたたみを表示の設定の値で当てる。差分の表示の間は、選んだ時点の本文と比べて mdmark の差分で描く（「描いた結果」は比較元の Markdown の色分け、「原文の差分」は取り出し元の行の差分）。mdmark の印刷の機能をオンにして描く。詳細パネル・詳細の全画面・本文の差分の本文で使う。
 args:
   - name: source
@@ -217,6 +224,11 @@ args:
     required: false
     default: なし（状態を保存しない）
     description: 本文の状態を見分けるキー。指定すると、セクションの開閉（部品が保存する）と、mdmark の `mount` の `documentKey` に指定して mdmark が保存する状態（表・タブ・`details` など）を、ブラウザのタブごとに保存し、同じキーの本文を描く時に復元する。詳細パネル・詳細の全画面の本文では項目の ID を指定し、差分を表示している間の本文・値の欄・スレッドの書き込み・項目を持たない本文では指定しない
+  - name: showLoading
+    type: boolean
+    required: false
+    default: 'false'
+    description: mdmark を読み込む間に、部品設計『本文の読み込み中の表示』を出すか。ローカルルールの本文では真にする。1 つの項目に複数を並べる値の欄では指定せず、読み込む間は何も出さない
 accessibility:
   rules:
     - 表の入れ物・ピン止め・並べ替え・列の幅の変更のボタンの読み上げの名前とキーボードの操作は mdmark の表のままにし、上書きしない
@@ -261,3 +273,6 @@ persisted_state:
     save_on: 状態を変えた時（`mount` の `documentKey` に `stateKey` を指定し、mdmark に保存させる）
     restore_on: 同じ `stateKey` の本文を描く時（項目を再度開く・再読み込みする・詳細パネルと詳細の全画面を行き来する）
     reset_when: 部品の記載が変わったと mdmark が判定した場合と、保存した本文が mdmark の上限を超えて削除された場合（外部ライブラリ『mdmark』）
+uses:
+  - component: CMP-986-1#
+    how: '`showLoading` が真で mdmark を読み込む間に、mdmark の読み込みを始めた時刻を `startedAt` に指定して本文の位置に出す'

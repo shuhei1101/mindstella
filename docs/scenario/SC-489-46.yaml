@@ -2079,6 +2079,7 @@ scenarios:
         description: 本文の Markdown に見出し「目的」と段落を持つ資料 A-1
       - name: 配信
         description: 記録を配っているサーバー
+        notes: A-1 を指す URL を直接開く（本文のライブラリの待ちを、A-1 を開いた時点から始めるため）
     flow: |-
       <!-- map -->
 
@@ -2114,6 +2115,7 @@ scenarios:
         description: 本文の Markdown に見出し「目的」と段落を持つ資料 A-1
       - name: 配信
         description: 記録を配っているサーバー
+        notes: A-1 を指す URL を直接開く（本文のライブラリの待ちを、A-1 を開いた時点から始めるため）
     flow: |-
       <!-- map -->
 
@@ -2151,6 +2153,7 @@ scenarios:
         description: 本文の Markdown に見出し「目的」・段落・mermaid の図 1 つを持つ資料 A-1
       - name: 配信
         description: 記録を配っているサーバー
+        notes: A-1 を指す URL を直接開く
     flow: |-
       <!-- map -->
 

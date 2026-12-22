@@ -70,14 +70,18 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T21:13:13.752416+00:00'
   - process: 部品設計
-    status: todo
-    note: 共通の読み込み中の表示と、CMP-489-6（ローカルルールの本文に適用する）
+    status: done
+    note: CMP-986-1（新規）・CMP-489-6
+    updated_by: planner
+    updated_at: '2026-12-22T23:05:25.483699+00:00'
   - process: 画面設計
-    status: todo
-    note: SCR-489-32・SCR-797-1。jsdiff を待つ間の切り替えと、本文の入力から戻った場合に 1 秒と 10 秒を数え直すかを決める
+    status: done
+    note: SCR-489-32・SCR-797-1
+    updated_by: planner
+    updated_at: '2026-12-22T23:05:25.483699+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-489-58・MOD-489-21 と、未確定の論点の結論に応じて MOD-489-77・MOD-489-102
+    note: MOD-489-58（libraries。上限と読み込みを始めた時刻）・MOD-489-21（body-view）・MOD-489-77（markdown-body）と、読み込み中の表示の部品のモジュール。MOD-489-102（body-links）は変更が要るかを確認する
   - process: ドキュメント修正
     status: todo
     note: 公開ドキュメント『プレビューを見る』
