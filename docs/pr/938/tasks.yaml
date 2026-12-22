@@ -94,7 +94,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T06:06:13.644864+00:00'
   - process: 実装
-    status: todo
-    note: コードは 57d7d284 で追加済み。残りは develop（#937）の取り込み・画面と規約ページの撮影・#918 の再計測・反映作業のスクリプト・単体テストと lint の全件のログ・結合テストの実行範囲の表
+    status: done
+    note: 計測・撮影・反映作業のスクリプトは計画書の `## 実装` と `## テスト結果` に記載
+    updated_by: planner
+    updated_at: '2026-12-22T07:06:50.609244+00:00'
   - process: 結合テスト作成
     status: todo

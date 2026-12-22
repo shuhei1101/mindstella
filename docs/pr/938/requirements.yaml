@@ -139,3 +139,6 @@ scope_out:
   - item: 同じ配信の設定を持つ claude-balancer の規約のページの表示
     reason: 別のリポジトリの配信の設定で、#887 の要望はこのリポジトリの規約のページに限る
     plan: none
+  - item: 常駐サーバーのログの行に、時刻と `extra` の属性（ワークスペースの ID・理由など）が出力されない不具合
+    reason: 'この作業の前からの動作で、ログの行の書式は #934 の要望（運用の行の維持・容量の上限）に含まれない。`mindstella.docs.completion_skipped` などの理由をログのファイルから参照できない'
+    plan: none
