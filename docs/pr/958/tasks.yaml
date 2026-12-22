@@ -85,14 +85,16 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T14:19:48.687822+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: SC-489-20・SC-489-5 の補足にある決定済みの記述と、docs/interface/index.yaml の set_thread_status の概要も修正する（reviewer の細部の指摘）
+    status: done
+    note: 更新ドキュメントの全ての行と、SC-489-20・SC-489-5 の補足、docs/interface/index.yaml の set_thread_status の概要
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:01.961719+00:00'
   - process: 単体テスト作成
     status: todo
     note: 全件の実行で、body_view_when_heading_missing の fail が再発しないことを確認する
   - process: 実装
     status: todo
-    note: '反映作業『常駐サーバーの再起動』の切り戻しのスクリプトは、起動のロックを持ったまま停止・keep の削除・前のプラグインの起動を実行し、keep を持つ threads.yaml でのテストを含めて作成する（使用する関数は MOD-489-192 の補足「反映作業の切り戻しからの使用方法」）。実行のスクリプトは、server restart が呼び出し元の環境変数でユニットを再作成するため、restart_environ で今のユニットの Environment= の値を引き渡す。モックの useSetThreadKeep は削除し、useSetThreadStatus で status keep を送信する（MOD-489-13）。未作成のストーリー KeepEvent・UserKeepEvent・LongReasonEvent・LongReasonEventOpened・LongUnbrokenReasonNarrow・Kept・KeptUnreadPendingReplyNarrow・PinnedResized を作成する。pyproject.toml の import-linter の層に tool_inputs を追加する。reviewer の細部の指摘 2 件を設計書の記述とあわせて反映する: launch_unit は、既存のユニットに MINDSTELLA_VENV の行が無ければ、呼び出し元の値ではなく既定のフォルダを使用する（IF-489-38）。set_thread_status の利用者の keep は、有効かを公開した範囲で判定する（IF-489-50）'
+    note: '反映作業『常駐サーバーの再起動』の切り戻しのスクリプトは、起動のロックを持ったまま停止・keep の削除・前のプラグインの起動を実行し、keep を持つ threads.yaml でのテストを含めて作成する（使用する関数は MOD-489-192 の補足「反映作業の切り戻しからの使用方法」）。実行のスクリプトは、server restart が呼び出し元の環境変数でユニットを再作成するため、restart_environ で今のユニットの Environment= の値を引き渡す。モックの useSetThreadKeep は削除し、useSetThreadStatus で status keep を送信する（MOD-489-13）。未作成のストーリー KeepEvent・UserKeepEvent・LongReasonEvent・LongReasonEventOpened・LongUnbrokenReasonNarrow・Kept・KeptUnreadPendingReplyNarrow・PinnedResized を作成する。pyproject.toml の import-linter の層に tool_inputs を追加する。reviewer の細部の指摘 2 件を設計書の記述とあわせて反映する: launch_unit は、既存のユニットに MINDSTELLA_VENV の行が無ければ、呼び出し元の値ではなく既定のフォルダを使用する（IF-489-38）。set_thread_status の利用者の keep は、有効かを公開した範囲で判定する（IF-489-50）。initial-rules.yaml のオープンのスレッドの決まりの文を、公開ドキュメント『毎回守らせる決まりを書く』の文に合わせる'
   - process: 結合テスト作成
     status: todo
     note: 折りたたみの高さが変わる画面の test_spa_detail_panel_screen.py・test_spa_review_screen.py・test_spa_thread_screen.py を実行範囲に含める
