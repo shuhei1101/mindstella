@@ -1,0 +1,339 @@
+# lint（単体テスト作成の後。残る違反は実装が無いことによるもの）
+commit: 852d483e
+All checks passed!
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_change_detection.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_change_detection.py:226:47 - error: Argument type is partially unknown
+    Argument corresponds to parameter "value" in function "setattr"
+    Argument type is "(self: Unknown) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_change_detection.py:226:54 - error: Type of parameter "self" is unknown (reportUnknownLambdaType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_change_detection.py:964:14 - error: Cannot assign to attribute "_glossary_failed_logged" for class "ChangeDetector"
+    Attribute "_glossary_failed_logged" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_change_detection.py:968:21 - error: Cannot access attribute "_glossary_failed_logged" for class "ChangeDetector"
+    Attribute "_glossary_failed_logged" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:10:8 - error: Import "doc_completion" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:13:6 - error: Import "doc_completion" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:13:28 - error: Type of "DocCompletion" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:85:5 - error: Return type, "Unknown | None", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:87:12 - error: Type of "complete_settled_docs" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:87:12 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:96:5 - error: Type of "before" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:96:14 - error: Type of "load_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:97:5 - error: Type of "save_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:99:5 - error: Type of "after" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:99:13 - error: Type of "load_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:121:9 - error: Type of "load_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:134:5 - error: Type of "save_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:138:9 - error: Type of "save_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:139:12 - error: Type of "load_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:174:5 - error: Type of "ensure_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:176:12 - error: Type of "load_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:184:5 - error: Type of "ensure_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:206:55 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "tuple[Literal['確認中'], list[Unknown], list[Unknown]]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:207:50 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "tuple[Literal['確認中'], list[Unknown], list[Unknown]]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:208:50 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "tuple[Literal['下書き'], list[Unknown], list[Unknown]]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:209:51 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "tuple[Literal['取り下げ'], list[Unknown], list[Unknown]]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:210:49 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "tuple[Literal['完成'], list[Unknown], list[Unknown]]" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:238:5 - error: Type of "result" is partially unknown
+    Type of "result" is "Unknown | None" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:287:5 - error: Type of "result" is partially unknown
+    Type of "result" is "Unknown | None" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:316:5 - error: Type of "result" is partially unknown
+    Type of "result" is "Unknown | None" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:369:9 - error: Type of "result" is partially unknown
+    Type of "result" is "Unknown | None" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:382:5 - error: Type of "add_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:384:12 - error: Type of "load_open_decisions" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_doc_completion.py:396:9 - error: Type of "add_open_decisions" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:219:51 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:219:62 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:219:68 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:220:33 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:220:44 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:220:50 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:221:36 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:221:47 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:221:53 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:222:42 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:222:53 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:222:59 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:223:74 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:223:85 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:223:91 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:287:5 - error: Type of "generation" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:287:18 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:287:24 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:290:39 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:323:5 - error: Type of "first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:323:13 - error: Type of "check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:323:19 - error: Cannot access attribute "check" for class "ExternalResultCache"
+    Attribute "check" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:325:5 - error: Type of "second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:325:14 - error: Type of "check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:325:20 - error: Cannot access attribute "check" for class "ExternalResultCache"
+    Attribute "check" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:352:9 - error: Type of "first" is partially unknown
+    Type of "first" is "Future[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:352:29 - error: Type of "check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:352:29 - error: Argument type is unknown
+    Argument corresponds to parameter "fn" in function "submit" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:352:35 - error: Cannot access attribute "check" for class "ExternalResultCache"
+    Attribute "check" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:354:9 - error: Type of "others" is partially unknown
+    Type of "others" is "list[Future[Unknown]]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:354:31 - error: Type of "check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:354:31 - error: Argument type is unknown
+    Argument corresponds to parameter "fn" in function "submit" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:354:37 - error: Cannot access attribute "check" for class "ExternalResultCache"
+    Attribute "check" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:358:17 - error: Type of "uncommittable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:358:67 - error: Type of "future" is partially unknown
+    Type of "future" is "Future[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:364:9 - error: Type of "first" is partially unknown
+    Type of "first" is "Future[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:364:29 - error: Type of "check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:364:29 - error: Argument type is unknown
+    Argument corresponds to parameter "fn" in function "submit" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:364:35 - error: Cannot access attribute "check" for class "ExternalResultCache"
+    Attribute "check" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:368:9 - error: Type of "results" is partially unknown
+    Type of "results" is "list[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:369:5 - error: Type of "results" is partially unknown
+    Type of "results" is "list[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:369:17 - error: Type of "check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:369:23 - error: Cannot access attribute "check" for class "ExternalResultCache"
+    Attribute "check" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:369:48 - error: Type of "check" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:369:54 - error: Cannot access attribute "check" for class "ExternalResultCache"
+    Attribute "check" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:370:13 - error: Type of "uncommittable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:370:38 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:839:5 - error: Type of "result" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:839:14 - error: Type of "fetch_external_body" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:839:28 - error: "fetch_external_body" is not a known attribute of module "external_docs" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:841:13 - error: Type of "status" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:841:28 - error: Type of "body_format" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:841:48 - error: Type of "body" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:842:13 - error: Type of "marked_body" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:843:13 - error: Type of "doc_id" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:843:28 - error: Type of "version" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:843:44 - error: Type of "name" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:843:57 - error: Type of "uncommittable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:851:52 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:851:63 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:851:69 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:857:5 - error: Type of "first" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:857:13 - error: Type of "check_external_commit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:857:27 - error: "check_external_commit" is not a known attribute of module "external_docs" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:858:5 - error: Type of "second" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:858:14 - error: Type of "check_external_commit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:858:28 - error: "check_external_commit" is not a known attribute of module "external_docs" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:860:13 - error: Type of "uncommittable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:860:34 - error: Type of "uncommittable" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:874:52 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:874:63 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:874:69 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:920:48 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:920:59 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_external_docs.py:920:65 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3775:60 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3775:71 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3775:77 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3776:57 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3776:68 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3776:74 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3863:5 - error: Type of "response" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3863:16 - error: Type of "commit_check_response" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3863:22 - error: "commit_check_response" is not a known attribute of module "serve" (reportAttributeAccessIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3865:26 - error: Type of "body" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3865:26 - error: Argument type is unknown
+    Argument corresponds to parameter "s" in function "loads" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3866:12 - error: Type of "status" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3880:49 - error: No parameter named "generation" (reportCallIssue)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3880:60 - error: Type of "generation" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_serve.py:3880:66 - error: Cannot access attribute "generation" for class "ExternalResultCache"
+    Attribute "generation" is unknown (reportAttributeAccessIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:12:8 - error: Import "server_log" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:32:5 - error: Return type, "Iterator[(int, int) -> Unknown]", is partially unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:32:67 - error: Type of "ByteLimitedFileHandler" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:34:5 - error: Type of "handlers" is partially unknown
+    Type of "handlers" is "list[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:34:20 - error: Type of "ByteLimitedFileHandler" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:36:9 - error: Return type is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:36:53 - error: Type of "ByteLimitedFileHandler" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:38:9 - error: Type of "handler" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:38:19 - error: Type of "ByteLimitedFileHandler" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:41:9 - error: Type of "append" is partially unknown
+    Type of "append" is "(object: Unknown, /) -> None" (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:41:25 - error: Argument type is unknown
+    Argument corresponds to parameter "object" in function "append" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:42:16 - error: Return type is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:45:9 - error: Type of "handler" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:46:9 - error: Type of "close" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:60:21 - error: Type of parameter "make_handler" is partially unknown
+    Parameter type is "(int, int) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:60:56 - error: Type of "ByteLimitedFileHandler" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:64:5 - error: Type of "handler" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:66:5 - error: Type of "emit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:67:5 - error: Type of "emit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:74:21 - error: Type of parameter "make_handler" is partially unknown
+    Parameter type is "(int, int) -> Unknown" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:74:56 - error: Type of "ByteLimitedFileHandler" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:78:5 - error: Type of "handler" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:80:5 - error: Type of "emit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:81:5 - error: Type of "emit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:82:5 - error: Type of "emit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:83:5 - error: Type of "emit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:84:5 - error: Type of "emit" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:96:5 - error: Type of "configure_logging" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:117:5 - error: Type of "configure_logging" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:131:5 - error: Type of "configure_logging" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:148:5 - error: Type of "configure_logging" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:183:5 - error: Type of "trim_log" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:195:5 - error: Type of "trim_log" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:210:25 - error: Type of "os" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:210:25 - error: Argument type is unknown
+    Argument corresponds to parameter "target" in function "setattr" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:212:5 - error: Type of "trim_log" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:247:5 - error: Type of "install_exception_hooks" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_server_log.py:270:5 - error: Type of "install_exception_hooks" is unknown (reportUnknownMemberType)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_sessions.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_sessions.py:2602:69 - error: No parameter named "complete_docs" (reportCallIssue)
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:11:6 - error: Import "single_flight" could not be resolved (reportMissingImports)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:11:27 - error: Type of "SingleFlight" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:51:31 - error: Type of parameter "flight" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:54:5 - error: Type of "first" is partially unknown
+    Type of "first" is "Future[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:54:25 - error: Type of "run" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:54:25 - error: Argument type is unknown
+    Argument corresponds to parameter "fn" in function "submit" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:56:5 - error: Type of "others" is partially unknown
+    Type of "others" is "list[Future[Unknown]]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:56:27 - error: Type of "run" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:56:27 - error: Argument type is unknown
+    Argument corresponds to parameter "fn" in function "submit" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:66:5 - error: Type of "flight" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:69:30 - error: Argument type is unknown
+    Argument corresponds to parameter "flight" in function "_overlap" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:76:49 - error: Type of parameter "flight" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:78:5 - error: Type of "first" is partially unknown
+    Type of "first" is "Future[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:78:25 - error: Type of "run" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:78:25 - error: Argument type is unknown
+    Argument corresponds to parameter "fn" in function "submit" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:80:5 - error: Type of "second" is partially unknown
+    Type of "second" is "Future[Unknown]" (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:80:26 - error: Type of "run" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:80:26 - error: Argument type is unknown
+    Argument corresponds to parameter "fn" in function "submit" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:87:51 - error: Type of parameter "flight" is unknown (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:90:5 - error: Type of "run" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:91:5 - error: Type of "run" is unknown (reportUnknownMemberType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:97:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(pool: ThreadPoolExecutor, flight: Unknown, call: _GatedCall) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:98:22 - error: Argument type is partially unknown
+    Argument corresponds to parameter "values" in function "param"
+    Argument type is "(pool: ThreadPoolExecutor, flight: Unknown, call: _GatedCall) -> None" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:103:5 - error: Type of parameter "run_twice" is partially unknown
+    Parameter type is "(ThreadPoolExecutor, Unknown, _GatedCall) -> None" (reportUnknownParameterType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:109:21 - error: Argument type is unknown
+    Argument corresponds to parameter "__p1" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:117:5 - error: Type of "flight" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:120:30 - error: Argument type is unknown
+    Argument corresponds to parameter "flight" in function "_overlap" (reportUnknownArgumentType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:122:5 - error: Type of "third" is unknown (reportUnknownVariableType)
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/tests/unit/scripts/test_single_flight.py:122:13 - error: Type of "run" is unknown (reportUnknownMemberType)
+192 errors, 0 warnings, 0 notes
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 62 files, 302 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+
+> typecheck
+> tsc -p frontend
+
+frontend/src/features/detail/detail-panel/components/external-doc-info.test.tsx(12,74): error TS2322: Type '{ status: "ok" | "missing" | "no_body" | "unreachable"; missing: "source" | "ref" | "doc" | null; body: string | null; marked_body: string | null; uncommittable?: string | null | undefined; body_format: "markdown" | "html" | "converted" | null; conversion_error: string | null; }' is not assignable to type 'ExternalDocState'.
+  Types of property 'uncommittable' are incompatible.
+    Type 'string | null | undefined' is not assignable to type 'string | null'.
+      Type 'undefined' is not assignable to type 'string | null'.
+frontend/src/features/detail/detail-panel/components/external-doc-info.test.tsx(43,63): error TS2322: Type '{ external: ExternalDoc; state: ExternalDocState; uncommittable: string | null; onRetry: Mock<() => void>; }' is not assignable to type 'IntrinsicAttributes & ExternalDocInfoProps'.
+  Property 'uncommittable' does not exist on type 'IntrinsicAttributes & ExternalDocInfoProps'.
+frontend/src/features/detail/detail-panel/components/option-list.test.tsx(112,61): error TS2322: Type '{ options: Option[]; previous: Option[]; previousDecided: boolean; decided: boolean; }' is not assignable to type 'IntrinsicAttributes & OptionListProps'.
+  Property 'previousDecided' does not exist on type 'IntrinsicAttributes & OptionListProps'.
+frontend/src/features/detail/detail-panel/detail-panel.test.tsx(567,28): error TS2550: Property 'withResolvers' does not exist on type 'PromiseConstructor'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2024' or later.
+frontend/src/features/docs/docs/components/doc-cards.test.tsx(91,62): error TS2741: Property 'uncommittable' is missing in type '{ status: "ok"; missing: null; body: string; marked_body: null; body_format: "converted"; conversion_error: null; }' but required in type 'ExternalDocState'.
+frontend/src/shared/core/records.test.ts(85,7): error TS2741: Property 'uncommittable' is missing in type '{ status: "ok"; missing: null; body: string; marked_body: null; body_format: "converted"; conversion_error: null; }' but required in type 'ExternalDocState'.
+frontend/src/shared/core/records.test.ts(88,7): error TS2741: Property 'uncommittable' is missing in type '{ status: "no_body"; missing: null; body: null; marked_body: null; body_format: null; conversion_error: string; }' but required in type 'ExternalDocState'.
+frontend/src/shared/hooks/preview-queries.test.ts(5,10): error TS2305: Module '"@/shared/hooks/preview-queries"' has no exported member 'externalCommitCheckQuery'.
+frontend/src/shared/hooks/preview-queries.test.ts(66,12): error TS18046: 'result' is of type 'unknown'.
+
+> lint
+> eslint frontend/src
+
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/frontend/src/features/detail/detail-panel/detail-panel.test.tsx
+  567:11  error  Unsafe assignment of an error typed value                        @typescript-eslint/no-unsafe-assignment
+  567:20  error  Unsafe call of a type that could not be resolved                 @typescript-eslint/no-unsafe-call
+  574:22  error  Unsafe member access .promise on a type that cannot be resolved  @typescript-eslint/no-unsafe-member-access
+  586:5   error  Unsafe call of a type that could not be resolved                 @typescript-eslint/no-unsafe-call
+  586:12  error  Unsafe member access .resolve on a type that cannot be resolved  @typescript-eslint/no-unsafe-member-access
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-936/frontend/src/shared/hooks/preview-queries.test.ts
+  46:22  error  Unsafe call of a type that could not be resolved                                                                                                        @typescript-eslint/no-unsafe-call
+  46:55  error  Unsafe call of a type that could not be resolved                                                                                                        @typescript-eslint/no-unsafe-call
+  47:64  error  Unsafe argument of type error typed assigned to a parameter of type `QueryExecuteOptions<unknown, Error, unknown, unknown, readonly unknown[], never>`  @typescript-eslint/no-unsafe-argument
+  51:67  error  Unsafe member access .queryKey on a type that cannot be resolved                                                                                        @typescript-eslint/no-unsafe-member-access
+  61:11  error  Unsafe assignment of an error typed value                                                                                                               @typescript-eslint/no-unsafe-assignment
+  61:21  error  Unsafe call of a type that could not be resolved                                                                                                        @typescript-eslint/no-unsafe-call
+  63:44  error  Unsafe argument of type error typed assigned to a parameter of type `QueryExecuteOptions<unknown, Error, unknown, unknown, readonly unknown[], never>`  @typescript-eslint/no-unsafe-argument
+  65:20  error  Unsafe member access .queryKey on a type that cannot be resolved                                                                                        @typescript-eslint/no-unsafe-member-access
+
+✖ 13 problems (13 errors, 0 warnings)
+
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
