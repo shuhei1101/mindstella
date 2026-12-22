@@ -58,7 +58,9 @@ docs:
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mount の config.media と documentKey の仕様（保存する状態と 9 件の上限）を追加する（#924・#933）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T08:19:40.609089+00:00'
 scope_out:
   - item: 表の列の幅の保存と復元
     reason: mdmark が列の幅を documentKey の状態に保存しないため、この PR では復元できない。documentKey を指定すれば、mdmark 側の対応の後に MindStella の変更なしで復元される
