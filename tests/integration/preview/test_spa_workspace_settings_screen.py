@@ -102,12 +102,15 @@ def test_table_cells_visible(page: Page, write_preview: WritePreview, make_item:
     assert box["x"] + box["width"] <= table["x"] + table["width"] + 1
 
 
-# 操作列のボタンとその中のアイコンのうち、セルの左右からはみ出したものの読み上げの名前を返却する（小数の丸めの 0.5px まで許可する）
+# 操作列のボタンのうち、ボタンかその中のアイコンがセルの左右の余白を除いた範囲からはみ出したものの読み上げの名前を返却する（小数の丸めの 0.5px まで許可する）
 ACTION_OVERFLOWS_JS = """(group) => [...group.querySelectorAll('tbody tr > td:last-child')].flatMap((cell) => {
     const box = cell.getBoundingClientRect();
+    const style = getComputedStyle(cell);
+    const left = box.left + parseFloat(style.paddingLeft);
+    const right = box.right - parseFloat(style.paddingRight);
     return [...cell.querySelectorAll('button')].filter((button) => [button, ...button.querySelectorAll('svg')].some((part) => {
         const rect = part.getBoundingClientRect();
-        return rect.width === 0 || rect.left < box.left - 0.5 || rect.right > box.right + 0.5;
+        return rect.width === 0 || rect.left < left - 0.5 || rect.right > right + 0.5;
     })).map((button) => button.getAttribute('aria-label') ?? button.textContent);
 })"""
 
@@ -117,7 +120,7 @@ ACTION_WIDTHS = [pytest.param(1280, id="w1280"), pytest.param(768, id="w768"), p
 
 @pytest.mark.parametrize("width", ACTION_WIDTHS)
 def test_table_action_column_width(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object], width: int) -> None:
-    """関連する場所の表の操作列は、削除のボタンとアイコンをどの画面の幅でもセルの中に収める（正常系）。"""
+    """関連する場所の表の操作列は、削除のボタンとアイコンを、どの画面の幅でもセルの左右の余白の内側に収める（正常系）。"""
     # 準備
     url = write_preview(make_item("D-1"), settings={**valid_settings, "links": [{"title": "設計", "url": "https://example.com/a"}]})
     page.set_viewport_size({"width": width, "height": 844})
@@ -140,7 +143,7 @@ def _compact_docs_preview(write_preview: WritePreview, make_item: MakeItem, vali
 
 @pytest.mark.parametrize("width", ACTION_WIDTHS)
 def test_compact_docs_action_column_width(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object], width: int) -> None:
-    """圧縮の後に注入する文書の表の操作列は、移動と削除のボタンとアイコンをどの画面の幅でもセルの中に収める（正常系）。"""
+    """圧縮の後に注入する文書の表の操作列は、移動と削除のボタンとアイコンを、どの画面の幅でもセルの左右の余白の内側に収める（正常系）。"""
     # 準備
     url = _compact_docs_preview(write_preview, make_item, valid_settings)
     page.set_viewport_size({"width": width, "height": 844})
