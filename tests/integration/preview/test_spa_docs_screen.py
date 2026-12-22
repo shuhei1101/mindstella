@@ -162,8 +162,8 @@ def test_region_visible(page: Page, write_preview: WritePreview, make_item: Make
         pytest.param("cards", STACKED_SIZE, CARDS_AREA, "[data-card='A-41']", id="cards_narrow"),
         pytest.param("board", BOARD_SIZE, BOARD_AREA, "[data-card='A-40']", id="board"),
         pytest.param("board", STACKED_SIZE, BOARD_AREA, "[data-card='A-41']", id="board_stacked"),
-        pytest.param("table", BOARD_SIZE, TABLE_AREA, "tr[data-id='A-41']", id="table"),
-        pytest.param("table", STACKED_SIZE, TABLE_AREA, "tr[data-id='A-41']", id="table_narrow"),
+        pytest.param("table", BOARD_SIZE, TABLE_AREA, "tr[data-id='A-41'] td:first-child", id="table"),
+        pytest.param("table", STACKED_SIZE, TABLE_AREA, "tr[data-id='A-41'] td:first-child", id="table_narrow"),
     ],
 )
 def test_region_action(

@@ -57,7 +57,7 @@ def assert_scrolls_to_last(page: Page, area_selector: str, last_selector: str) -
     _assert_bottom_in_window(page, area)
     # 実行
     _wheel(page, area, dy=_WHEEL_TO_END)
-    # 検証（最後の項目の全体が画面に入る）
+    # 検証（最後の項目の全体が画面に入る。横にはみ出す表は、行の左端のセルを引き渡す）
     expect(last).to_be_in_viewport(ratio=1)
     _assert_bottom_in_window(page, area)
     # 検証（ページ全体と、トップバー・タブの帯は動かない）

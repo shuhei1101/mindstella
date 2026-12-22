@@ -699,6 +699,21 @@ def test_selection_search_label(page: Page, spa_preview: str) -> None:
     expect(button.locator("svg")).to_have_count(1)
 
 
+def test_selection_search_hidden_when_diff(page: Page, write_history_preview: WriteReviewPreview) -> None:
+    """差分の表示の間は、本文の文字を選んでも mdmark の検索のボタンを出さない（正常系）。"""
+    # 準備
+    url, _ = write_history_preview()
+    panel = _diff(page, url, "V-2")
+    paragraph = panel.locator(".md p").filter(has_text="最初の段落です。").first
+    expect(paragraph).to_be_visible()
+    # 実行
+    paragraph.select_text()
+    paragraph.dispatch_event("pointerup")
+    # 検証（文字を選べていて、ボタンの要素も無い）
+    assert "最初の段落です。" in page.evaluate("getSelection().toString()")
+    expect(panel.locator("button.mdmark-selection-action")).to_have_count(0)
+
+
 def test_location_highlight(page: Page, comment_preview: tuple[str, Path]) -> None:
     """レビュー中の書き込みの行から箇所を持つ書き込みの項目を開くと、その箇所にマーカーの色の背景を付けて示す（正常系）。"""
     # 準備

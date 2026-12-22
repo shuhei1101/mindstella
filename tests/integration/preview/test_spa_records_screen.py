@@ -117,7 +117,7 @@ def test_region_action(
     page.set_viewport_size(size)
     open_spa(page, url, f"?tab={tab}&sort=id")
     # 実行・検証
-    assert_scrolls_to_last(page, TABLE_AREA, f"tr[data-id='{prefix}-40']")
+    assert_scrolls_to_last(page, TABLE_AREA, f"tr[data-id='{prefix}-40'] td:first-child")
 
 
 def test_region_action_sideways(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:

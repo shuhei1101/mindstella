@@ -42,10 +42,11 @@ SAVED_SCROLL_JS = """(selector) => {
 
 # 保存領域のボードのスクロール位置が、ボードの今の位置と同じになったか
 SAVED_BOARD_SCROLL_JS = """(selector) => {
-    const top = document.querySelector(selector)?.scrollTop;
-    return top > 0 && Object.entries(sessionStorage).some(
-        ([name, value]) => name.startsWith('mindmap-list-scroll') && JSON.parse(value)['tasks:board']?.top === top
-    );
+    const { scrollTop: top, scrollLeft: left } = document.querySelector(selector);
+    return top > 0 && Object.entries(sessionStorage).some(([name, value]) => {
+        const saved = name.startsWith('mindmap-list-scroll') ? JSON.parse(value)['tasks:board'] : undefined;
+        return saved?.top === top && saved.left === left;
+    });
 }"""
 
 # 表のスクロール領域で見出しの下に最初に見えている行の ID
@@ -199,8 +200,8 @@ def test_region_visible(page: Page, spa_preview: str) -> None:
     [
         pytest.param("board", BOARD_SIZE, BOARD_AREA, "[data-card='T-40']", id="board"),
         pytest.param("board", STACKED_SIZE, BOARD_AREA, "[data-card='T-41']", id="board_stacked"),
-        pytest.param("table", BOARD_SIZE, TABLE_AREA, "tr[data-id='T-41']", id="table"),
-        pytest.param("table", STACKED_SIZE, TABLE_AREA, "tr[data-id='T-41']", id="table_narrow"),
+        pytest.param("table", BOARD_SIZE, TABLE_AREA, "tr[data-id='T-41'] td:first-child", id="table"),
+        pytest.param("table", STACKED_SIZE, TABLE_AREA, "tr[data-id='T-41'] td:first-child", id="table_narrow"),
     ],
 )
 def test_region_action(
@@ -242,15 +243,19 @@ def test_board_stacked(page: Page, write_preview: WritePreview, make_item: MakeI
     assert_not_scrollable_sideways(page, BOARD_AREA)
 
 
-@pytest.mark.parametrize("size", [pytest.param(BOARD_SIZE, id="wide"), pytest.param(STACKED_SIZE, id="stacked")])
-def test_board_scroll_restored(page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize) -> None:
-    """ボードをスクロールしてほかの画面へ移り、戻ると離れたときの位置へ戻す（正常系）。"""
+@pytest.mark.parametrize(
+    ("size", "left"), [pytest.param(BOARD_SIZE, 100, id="wide"), pytest.param(STACKED_SIZE, 0, id="stacked")]
+)
+def test_board_scroll_restored(
+    page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize, left: int
+) -> None:
+    """ボードを縦・横にスクロールしてほかの画面へ移り、戻ると離れたときの位置へ戻す（正常系）。"""
     # 準備
     url = write_preview(*(make_item(f"T-{number}", status="未着手") for number in range(1, MANY_ITEMS + 1)))
     page.set_viewport_size(size)
     open_spa(page, url, "?tab=tasks&view=board")
     expect(page.locator("[data-card='T-1']")).to_be_visible()
-    page.locator(BOARD_AREA).evaluate("(node) => { node.scrollTop = 300; }")
+    page.locator(BOARD_AREA).evaluate("(node, left) => { node.scrollTo(left, 300); }", left)
     page.wait_for_function(SAVED_BOARD_SCROLL_JS, arg=BOARD_AREA)
     # 実行
     page.get_by_role("link", name="検討事項").click()
@@ -258,7 +263,13 @@ def test_board_scroll_restored(page: Page, write_preview: WritePreview, make_ite
     page.get_by_role("link", name="タスク").click()
     # 検証
     expect(page.locator("[data-card='T-1']")).to_be_attached()
-    page.wait_for_function("(selector) => document.querySelector(selector)?.scrollTop === 300", arg=BOARD_AREA)
+    page.wait_for_function(
+        """([selector, left]) => {
+            const area = document.querySelector(selector);
+            return area?.scrollTop === 300 && area.scrollLeft === left;
+        }""",
+        arg=[BOARD_AREA, left],
+    )
 
 
 def test_board_background_drag(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
