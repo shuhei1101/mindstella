@@ -1,0 +1,96 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書の無いコードは 4 ファイルに限られ、モジュール構成設計の工程で作成するため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 動作を変更せず、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: サブシステムの外部インターフェースを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーのツールと説明文を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面部品の props・イベント・状態を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作が変わらないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T21:25:27.969888+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: 設計書の無い 4 ファイル（comment-scope.tsx・status-marks.ts・thread-ids.ts・use-thread-links.ts）の新規作成（#983）
+  - process: ドキュメント修正
+    status: todo
+    note: frontend/files.yml の implements（#983）
+  - process: 単体テスト作成
+    status: todo
+    note: 作成した設計書の unit_tests に対応する単体テストの追加と、許可リストの 11 行の削除（#983）
+  - process: 実装
+    status: todo
+    note: コメント・docstring に残る置換の跡の修正（#981）。動作は変更しない
+  - process: 結合テスト作成
+    status: todo
+    note: 結合テストは追加しない。tests/integration/ のコメントを修正するため、実行範囲の判定と実行のみ

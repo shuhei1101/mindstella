@@ -1,0 +1,33 @@
+docs:
+  - page: docs/module/MOD-983-1.tsx.yaml
+    new: true
+    change: モジュール構成『comment-scope』を新規作成する（#983）
+    status: todo
+  - page: docs/module/MOD-983-2.ts.yaml
+    new: true
+    change: モジュール構成『status-marks』を新規作成する（#983）
+    status: todo
+  - page: docs/module/MOD-983-3.ts.yaml
+    new: true
+    change: モジュール構成『thread-ids』を新規作成する（#983）
+    status: todo
+  - page: docs/module/MOD-983-4.ts.yaml
+    new: true
+    change: モジュール構成『use-thread-links』を新規作成する（#983）
+    status: todo
+  - page: docs/module/index.yaml
+    new: false
+    change: 作成した設計書 4 件の行を追加する（#983）
+    status: todo
+  - page: frontend/files.yml
+    new: false
+    change: 対象の 4 ファイルの行に、作成した設計書への implements を追加する。status-marks.ts の行は MOD-489-170 から付け替える。追加した単体テストの行も記載する（#983）
+    status: todo
+scope_out:
+  - item: 許可リスト（tests/unit/module_names_allowlist.yaml）に残る、設計書があるファイルの名前のずれの解消
+    reason: 要望は設計書が無いファイルの設計書の作成で、既存の設計書への名前の追記は含まれない。残るずれは許可リストが記録し、検査は新規のずれを検知する
+    plan: none
+  - item: main.tsx・生成されたファイル・テスト用の src/testing/ のうち設計書が無いファイルの設計書の作成
+    reason: 起動のみのファイル・生成物・テストの補助で、設計書が無いことは逸脱として扱わない（#983 の受付判断）
+    plan: none
+use_cases: []
