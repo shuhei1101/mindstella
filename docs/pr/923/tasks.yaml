@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T02:03:56.647943+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: docs/guide/プレビューを見る.mark.md
+    updated_by: planner
+    updated_at: '2026-12-22T02:08:48.132525+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
