@@ -12,7 +12,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-48.yaml
     impact: run_only
-    detail: 本文で選んだ文字列から検索を開く流れが、mdmark の実際のボタンで動くことを確認する。項目の値は結合テストで確認する（#796）
+    detail: 本文で選んだ文字列から検索を開く流れが、mdmark の実際のボタンで動くことを確認する。改行を含む文字列は、記載済みのシナリオのとおり改行を空白 1 つにするよう修正する。項目の値は結合テストで確認する（#796）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
