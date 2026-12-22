@@ -74,4 +74,31 @@ functions:
         condition: 本文に無い `quote`
         mock: なし
         expected: '`.loc-hit` を持つ要素が無い'
+  - name: hasOpenTip
+    title: ツールチップを開いているか
+    kind: 関数
+    container: frontend/src/shared/core/term-tips.ts
+    usecase: スレッドで話す
+    scope: public
+    summary: 指定した要素の中のマーカー・リンク・ボタンが、本文のマーカーのツールチップを開いているかを返却する
+    args:
+      - name: root
+        type: Element
+        required: true
+        description: マーカーを探す範囲の要素
+    returns:
+      type: boolean
+      description: ツールチップの要素が文書にあり、開いているマーカーが `root` の中にあれば真
+    unit_tests:
+      - name: test_has_open_tip
+        case: 正常
+        summary: 開いているマーカーが中にあるときだけ真を返却する
+        condition: 'D-3 の `a.idref` を持つ本文とほかの要素を文書に置き、`parametrize`: ツールチップを開く前に本文で呼ぶ / 開いた後に本文で呼ぶ / 開いた後にほかの要素で呼ぶ / 閉じた後に本文で呼ぶ'
+        mock: なし
+        expected: 偽 / 真 / 偽 / 偽
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `hasOpenTip` | tip・ツールチップ・open・pinned・開いている | `currentTip`・`isPinned`（どちらも『term-tips』の内部の関数）・`term-tips.test.ts` の `tipOpen` | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。`currentTip` は開いているマーカーの場所を返却せず、`isPinned` は押して残したツールチップだけを対象にする。`tipOpen` はテストのファイルの中の関数で、範囲を指定できない。中では `currentTip` を使用する |
