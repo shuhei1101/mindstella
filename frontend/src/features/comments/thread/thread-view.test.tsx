@@ -32,6 +32,37 @@ vi.mock("@/features/comments/shared/thread-post", async (importOriginal) => {
   return { ...original, ThreadPost };
 });
 
+// 並びの中のツールチップを開いているか（テストが書き換える）
+const tip = vi.hoisted(() => ({ open: false }));
+vi.mock("@/shared/core/term-tips", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/shared/core/term-tips")>()), hasOpenTip: () => tip.open }));
+
+/** 要素の大きさの変化を、テストから通知できるようにする */
+const stubResizeObserver = (): { notify: (target: Element) => void } => {
+  const observers = new Set<{ callback: () => void; targets: Set<Element> }>();
+  vi.stubGlobal("ResizeObserver", class {
+    private readonly entry: { callback: () => void; targets: Set<Element> };
+    constructor(callback: () => void) {
+      this.entry = { callback, targets: new Set() };
+      observers.add(this.entry);
+    }
+    observe(target: Element): void { this.entry.targets.add(target); }
+    unobserve(target: Element): void { this.entry.targets.delete(target); }
+    disconnect(): void { this.entry.targets.clear(); }
+  });
+  return {
+    notify: (target) => {
+      for (const { callback, targets } of observers) if (targets.has(target)) callback();
+    },
+  };
+};
+
+/** スレッドを開く前に押したキーのイベントを送信する */
+const dispatchOldKey = (): void => {
+  const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true });
+  Object.defineProperty(event, "timeStamp", { value: 0 });
+  document.body.dispatchEvent(event);
+};
+
 const unseen = {
   threads: [
     {
@@ -56,6 +87,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   folds.clear();
   focusTarget.current = "input";
+  tip.open = false;
   resetVoiceStore();
   removeFakeWakeLock();
   vi.unstubAllGlobals();
@@ -470,12 +502,18 @@ describe("ThreadView の修正の音声入力", () => {
     expect(["TH-1-1", "TH-1-2", "TH-1-3"].map((id) => folds.get(id) === true)).toEqual([true, true, false]);
   });
 
-  // フォントを読み終えたら、利用者が並びを操作していなければ最新の書き込みへ合わせ直す（正常系）
+  // 書き込みの高さが変わったら、利用者が操作するまで最新の書き込みへ合わせ直す（正常系）
   test.each([
-    { touched: false, expected: 400 },
-    { touched: true, expected: 100 },
-  ])("thread_view_when_fonts_ready（$touched）", async ({ touched, expected }) => {
+    { name: "idle", act: () => undefined, expected: 400 },
+    { name: "wheel", act: () => { fireEvent.wheel(document.body); }, expected: 100 },
+    { name: "reply_key", act: () => { fireEvent.keyDown(screen.getByRole("textbox"), { key: "a" }); }, expected: 100 },
+    { name: "opening_key", act: () => { dispatchOldKey(); }, expected: 400 },
+    { name: "tip_by_pointer", act: () => { fireEvent(document.body, new Event("pointermove", { bubbles: true })); tip.open = true; }, expected: 100 },
+    { name: "tip_without_pointer", act: () => { tip.open = true; }, expected: 400 },
+    { name: "tip_closed", act: () => { fireEvent(document.body, new Event("pointermove", { bubbles: true })); tip.open = true; tip.open = false; }, expected: 400 },
+  ])("thread_view_when_height_changed（$name）", async ({ act: operate, expected }) => {
     // 準備
+    const observers = stubResizeObserver();
     const three = {
       threads: [
         {
@@ -494,30 +532,17 @@ describe("ThreadView の修正の音声入力", () => {
     });
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
-    // フォントを読み終える時機をテストから決める
-    let fontsLoaded = (): void => undefined;
-    const ready = new Promise<void>((resolve) => {
-      fontsLoaded = resolve;
-    });
-    const original = document.fonts.ready;
-    Object.defineProperty(document.fonts, "ready", { value: ready, configurable: true });
-    try {
-      renderRoute("/?panel=comments&thread=TH-1");
-      const latest = (await screen.findByText("3 件目")).closest("article");
-      await waitFor(() => expect(latest).toHaveFocus());
-      const list = latest?.closest("ol") as HTMLOListElement;
-      // フォントの読み込みで並びの位置がずれた状態にする
-      list.scrollTop = 100;
-      if (touched) fireEvent.wheel(list);
-      // 実行
-      fontsLoaded();
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      // 検証
-      expect(list.scrollTop).toBe(expected);
-    } finally {
-      Object.defineProperty(document.fonts, "ready", { value: original, configurable: true });
-    }
+    renderRoute("/?panel=comments&thread=TH-1");
+    const latest = (await screen.findByText("3 件目")).closest("article");
+    await waitFor(() => expect(latest).toHaveFocus());
+    const list = latest?.closest("ol") as HTMLOListElement;
+    // 書き込みの高さの変化で並びの位置がずれた状態にする
+    list.scrollTop = 100;
+    operate();
+    // 実行
+    observers.notify(latest?.closest("li") as Element);
+    // 検証
+    expect(list.scrollTop).toBe(expected);
   });
 
   // 書き込みの ID のリンクで開いたときは最新の書き込みへ移らない（正常系）

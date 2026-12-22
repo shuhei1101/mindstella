@@ -1,0 +1,10 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-972
+
+
+ Test Files  159 passed (159)
+      Tests  1450 passed (1450)
+   Start at  04:52:52
+   Duration  69.72s (tests 35%, environment 27%, setup 23%, import 11%, transform 3%, worker 1%)
+

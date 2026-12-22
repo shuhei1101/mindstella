@@ -1,0 +1,43 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: changed
+    detail: AI が返信したスレッドを、オープンのまま取り込み済みにする流れと期待値に修正する。返信しないスレッドは、クローズで取り込み済みにする（#960）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: none
+    detail: 返信したスレッドをオープンのままにすると定めており、変更しない。複合ユースケースの修正の基準にする（#960）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 図を持つ本文で、図の準備が終わる前に開いた右側の目次とツールチップが開いたまま残り、図が表示される正常シナリオを追加する（#946）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: 書き込みの本文で開いたツールチップが、図の準備が終わっても開いたまま残る正常シナリオ（#946）と、スレッドを開いた後に書き込みの高さが変わっても、利用者が操作するまで最新の書き込みに位置が合う正常シナリオ（#956）を追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 差分の準備が遅れる間に大きな書き換えを開いても、画面が止まらず、準備が終わると差分を計算しきれない旨と今の本文が出る正常シナリオを追加する（#946・#956）
+    depends_on: []
+docs:
+  - page: docs/external-api/API-531-1.yaml
+    new: false
+    change: docs_url を、project-index の develop にある docs/architecture/ARCH-1.yaml へ修正する（#969）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:01:14.664609+00:00'
+  - page: docs/external-api/API-489-2.yaml
+    new: false
+    change: docs_url を、voice-paste の develop にある docs/interface へ修正する（#969）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T18:01:14.664609+00:00'
+scope_out:
+  - item: 描画のライブラリ（mdmark・jsdiff）を読み込む間に、本文の位置へ出す読み込み中の表示と、読み込みの待ちの上限
+    reason: 要望に含まれない。mdmark を待つ間に何も出さない今の動作に、jsdiff の待ちを合わせた。2 つの待ちを共通の表示で扱う変更で、jsdiff の分はこの作業 PR の変更を前提にする
+    plan: '#982'

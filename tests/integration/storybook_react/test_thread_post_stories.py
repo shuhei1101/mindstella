@@ -21,8 +21,8 @@ POST = "#storybook-root > article"
 # 書き込みの線の太さと種類（左・上）と角丸を読み込む
 LINES_JS = "e => { const s = getComputedStyle(e); return { left: s.borderLeftWidth !== '0px', leftStyle: s.borderLeftStyle, top: s.borderTopWidth, radius: s.borderTopLeftRadius }; }"
 
-# 本文が mdmark で描き終わり、mermaid を読み込み終えた後の描き直しも済んだか（本文を持たない記録の行は待たない）
-BODY_RENDERED_JS = "() => !document.querySelector('#storybook-root [data-part=body]') || (document.querySelector('#storybook-root [data-part=body] .md') !== null && window.mermaid !== undefined)"
+# 本文を mdmark で描き終えたか（本文を持たない記録の行は待たない。図の描画は待たない）
+BODY_RENDERED_JS = "() => !document.querySelector('#storybook-root [data-part=body]') || document.querySelector('#storybook-root [data-part=body] .md') !== null"
 
 
 @pytest.fixture

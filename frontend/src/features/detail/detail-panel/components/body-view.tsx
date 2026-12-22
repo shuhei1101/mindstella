@@ -67,13 +67,16 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
   const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
   // 取り込みのマーカーが無い本文（取得の結果が空）は、取得の前と同じく描き直さない
   const included = docPath === null || loaded.data === undefined || Object.keys(loaded.data).length === 0 ? undefined : loaded.data;
-  // 使用しないライブラリの読み込みでは描き直さない（描き直すと、開いた目次・ツールチップが閉じる）。jsdiff は差分の表示、mermaid は図を持つ本文だけが使用する
+  // ライブラリの読み込みでは描き直さない（描き直すと、開いた目次・ツールチップが閉じる）。jsdiff は差分の表示だけが使用し、読み込みの結果が決まってから描く。
+  // mermaid は `renderDiagrams` が待つ。mdmark を読み込めずに原文を出すときだけ、読み込めなかったライブラリの名前を通知に出すため、状態で描き直す
   const jsdiff = comparing ? jsdiffStatus : null;
-  const mermaid = !html && [source, base ?? "", ...Object.values(included ?? {})].some((text) => text.includes("mermaid")) ? mermaidStatus : null;
+  const mermaid = !html && mdmark === "failed" && source.includes("```mermaid") ? mermaidStatus : null;
   // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
   const create = useCallback((host: HTMLElement) => {
     // Markdown の本文は mdmark を読み込み終えてから描く（読み込めなかったときは原文と通知を出す）
     if (!html && mdmark === "loading") return { node: null };
+    // 差分の表示は jsdiff の読み込みの結果が決まってから描く（途中では、計算しきれない大きな差分かを判定できない）
+    if (comparing && jsdiff === "loading") return { node: null };
     const wrapper = h({ tag: "div" });
     const notes: HTMLElement[] = [];
     if (comparing && jsdiff !== "ready") notes.push(libraryNotice({ names: ["jsdiff"], what: "本文と図の差分" }));
@@ -125,7 +128,11 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     decorateMarkdown({ root, display, fold: !(base !== null && !tooLarge && view === "source"), ...(diffShown ? {} : { memory: bodySectionMemory(id) }) });
     attachTermTips({ root, index, onOpen, threads });
     const drawn = renderDiagrams(root);
-    if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") void drawn.then(() => { decorateDiagrams({ root, before: base }); });
+    if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") {
+      void drawn.then(() => {
+        if (root.isConnected) decorateDiagrams({ root, before: base });
+      });
+    }
     const onDiagramTool = (event: Event): void => {
       const button = (event.target as Element).closest<HTMLElement>("[data-act]");
       const figure = button?.closest<HTMLElement>(".diagram");

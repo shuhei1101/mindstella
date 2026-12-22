@@ -31,8 +31,6 @@ const noTitle: LookupTitle = () => null;
 
 export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index = null, id, className, onOpenItem, onOpenChangeSet, threadTitles = null, onOpenThread }: PostBodyProps) => {
   const { status } = useLibrary("mdmark");
-  // 図は mermaid を読み込み終えてから描く（読み込み終えたら本文を描き直す）
-  const diagrams = useLibrary("mermaid").status;
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = host.current;
@@ -40,8 +38,8 @@ export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index =
     // 描いた本文を部品の要素へ配置し、ボタンとリンクを付ける
     const rendered = withoutLineMarks(renderMarkdown(withHardBreaks(body), { table: false }));
     root.replaceChildren(rendered);
-    // 図は描き終えるのを待たずに出し、`html` のコードブロックは枠に置き換える
-    if (diagrams !== "loading") void renderDiagrams(rendered);
+    // 図は、読み込みと描画が終わるのを待たずに本文を出す（終わると図の入れ物だけが変わる）。`html` のコードブロックは枠に置き換える
+    void renderDiagrams(rendered);
     drawHtmlBlocks(rendered);
     wrapTables(rendered);
     decorateMarkdown({ root: rendered, fold: false });
@@ -52,7 +50,7 @@ export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index =
     return () => {
       root.replaceChildren();
     };
-  }, [status, diagrams, body, titles, changeSets, index, onOpenItem, onOpenChangeSet, threadTitles, onOpenThread]);
+  }, [status, body, titles, changeSets, index, onOpenItem, onOpenChangeSet, threadTitles, onOpenThread]);
   // 読み込めない・読み込み中は文字のまま改行を保って出す
   if (status !== "ready") {
     return (

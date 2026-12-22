@@ -75,12 +75,12 @@ components:
         condition: 図も差分も持たない本文を描いた後に、`mermaid` と `jsdiff` の読み込みを終える
         mock: mdmark の `mount`、`useLibrary`（`mermaid`・`jsdiff` を読み込みの途中にする）
         expected: '`mount` の回数が増えず、描いた見出しの要素が文書に残る'
-      - name: test_body_view_when_used_library_loaded
+      - name: test_body_view_when_diagram_library_loaded
         case: 正常
-        summary: 使用するライブラリを読み込み終えたら描き直す
-        condition: '`parametrize`: 図を持つ本文で `mermaid` / 差分の表示で `jsdiff` の読み込みを終える'
-        mock: mdmark の `mount`、`useLibrary`（対象のライブラリを読み込みの途中にする）
-        expected: '`mount` がもう一度呼ばれる'
+        summary: 図のライブラリを読み込み終えても、本文を描き直さず図だけを描く
+        condition: '見出しと図を持つ本文を、`mermaid` を読み込みの途中にして描いた後に、読み込みを終える'
+        mock: mdmark の `mount`、描画のライブラリ（`mermaid` を読み込みの途中にする。『testing-libraries』）
+        expected: '途中は図の入れ物が空である。終えた後も `mount` の回数が増えず、描いた見出しの要素が文書に残り、図の入れ物が空でない'
       - name: test_body_view_when_section_closed
         case: 正常
         summary: 閉じる指定の見出しを閉じて描き、`h` の見出しは開く
@@ -93,6 +93,18 @@ components:
         condition: '`parametrize`: `diffShown` が偽 / `diffShown` が真で `versions` が `null`（変更の無い資料）。どちらも閉じる指定の「記録」に `{open: true, marker: "closed"}` の記録を持つ'
         mock: mdmark の `mount`
         expected: '`mount` の `documentKey` が項目の ID / 無い。「記録」のボタンの `aria-expanded` が `true` / `false`'
+      - name: test_body_view_when_diff_library_loading
+        case: 正常
+        summary: 差分のライブラリの読み込みの結果が決まってから、本文を 1 回で描く
+        condition: 差分の表示で `jsdiff` を読み込みの途中にして開き、読み込みを終える
+        mock: mdmark の `mount`、描画のライブラリ（`jsdiff` を読み込みの途中にする。『testing-libraries』）
+        expected: 途中は `mount` が呼ばれず、差分のライブラリを読み込めない旨の知らせも無い。終えた後に、選んだ時点の本文の `baseMarkdown` を持つ `mount` が 1 回呼ばれる
+      - name: test_body_view_when_mdmark_failed_with_diagram
+        case: 異常
+        summary: mdmark を読み込めない本文は、図のライブラリの読み込みの結果で通知の名前を変える
+        condition: '`mdmark` を失敗、`mermaid` を読み込みの途中にして図を持つ本文を開き、`mermaid` の読み込みを終える'
+        mock: 描画のライブラリ（『testing-libraries』の `failLibraries`・`holdLibraries`・`completeLibrary`）
+        expected: 原文の頭の通知が、途中は mdmark と mermaid の両方を、終えた後は mdmark のみを挙げる
 notes:
   単体テスト: 同じフォルダの `body-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   右側の目次: 'Markdown の本文は `renderMarkdown` に `sideToc: true` を指定して描き、mdmark の右側の目次を付ける（見出しの目次のボタンの代わり。要件 9）。HTML の本文には付けない'
@@ -103,6 +115,10 @@ notes:
   右側の目次の位置: '`DomHost`（モジュール構成『dom-host』）の `create` が受け取る入れ物を `renderMarkdown` の `host` に指定し、mdmark の右側の目次が本文の区画のスクロールの入れ物に合わせて位置を決めるようにする（部品設計『Markdownの本文』の状態 `SideTocLongBody`）。実装の前に詳細パネルで再現し、原因が mdmark の側にあるときはスコープ外の行の Issue へ回す'
   配る書き出しの取り込み: '`docPath` を求める条件から `|| isEmbedded()` を除き、配る書き出しでも `includesQuery` で取り込み先を集める（取得は『includes』の `fetchWorkspaceText` が埋め込みの記録から返す。#830）。単体テスト `test_body_view_when_embedded_include`（配る書き出しで、`include_texts` に取り込み先の本文を持つ資料を描く。取り込み先の本文が描かれ、`fetch` を呼ばない）を追加する'
   外部の資料: '本文の形式は `docFormatOf(item, index.data.external_docs?.[item.id])`、本文は `bodyTextOf`・HTML の行のマーカー付きの本文は `markedBodyOf`（『records』）で取得する。外部の資料は変更履歴を持たないため、差分の表示と「原文の差分」は出さない。単体テスト `test_body_view_when_external`（`external.path` が `.html` で `ok` の外部の資料で、`external_docs` の `marked_body` を描く）と `test_body_view_when_converted_external`（`external.path` が `content/prompts/p1.yaml` で `body_format: converted` の `ok` の外部の資料で、`external_docs` の `body` を Markdown として描く）を追加する'
-  ライブラリの読み込み: 本文を描き直す条件には、使用するライブラリの状態のみを含める。`jsdiff` は差分の表示の場合、`mermaid` は Markdown の本文・比較元の本文・取り込み先の本文のどれかが `mermaid` の文字を含む場合に含める。使用しないライブラリの読み込みで描き直すと、開いた右側の目次とツールチップが閉じる
+  ライブラリの読み込み: |-
+    - 本文を描き直す条件に、mermaid の状態を含めない。図は `renderDiagrams`（モジュール構成『body-links』）が読み込みを待って、図の入れ物だけを描く。本文の全体を描き直すと、開いた右側の目次とツールチップが閉じる
+    - 例外として、mdmark を読み込めず原文を出す本文が mermaid のコードブロックを含む場合だけ、mermaid の状態を条件に含める（読み込めなかったライブラリの名前を、原文の頭の知らせに出すため）
+    - 差分の表示では、`jsdiff` の状態が `loading` の間は `create` が `{node: null}` を返却し、`ready` か `failed` に決まってから 1 回で描く。途中で描くと、差分を計算しきれない本文かを判定できず、大きな書き換えの差分を mdmark で全て描いて画面が止まる。差分の表示でない場合は、`jsdiff` の状態を条件に含めない
+    - 図の差分（`decorateDiagrams`）は `renderDiagrams` の解決の後に付ける。その時点で描いた本文が文書に無い場合は付けない
   本文の状態の保持: 'props に `diffShown: boolean`（差分の時点を選んでいるか）を追加する。選んだ時点に変更が無い資料では `versions` が `null` になり、差分を表示していない場合と区別できないため、保持の判定には `diffShown` のみを使用する。偽の場合、`renderMarkdown` の `stateKey` に項目の ID、`decorateMarkdown` の `memory` に `bodySectionMemory(項目の ID)`（『prefs-store』）を指定する。真の場合はどちらも指定しない。再描画の条件に `diffShown` を含める（インターフェース定義『プレビューを開く』の制約「本文セクションの開閉」「本文の状態の保持」。#933）'
 visibility: internal
