@@ -319,7 +319,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           </PendingButton>
         )}
         {thread === null ? null : (
-          <PendingButton ref={statusButton} variant="default" pending={setStatus.isPending} disabled={setKeep.isPending} onClick={submitStatus}>
+          <PendingButton ref={statusButton} variant="default" className={classes.status} pending={setStatus.isPending} disabled={setKeep.isPending} onClick={submitStatus}>
             <Icon name={closed ? "undo" : "check"} />
             {actionLabel}
           </PendingButton>
