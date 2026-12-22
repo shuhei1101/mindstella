@@ -142,4 +142,21 @@ describe("decorateMarkdown", () => {
     expect(root.querySelector("p")?.closest("[hidden]")).toBeNull();
     expect(write).not.toHaveBeenCalled();
   });
+
+  // 描いた直後の開閉ではスクロールの領域に知らせず、開閉を変えた時だけ知らせる（正常系）
+  test("decorate_markdown_when_in_scroll_area", () => {
+    // 準備
+    const panel = document.createElement("div");
+    panel.className = "panel-body";
+    const root = bodyOf(`<h2 ${CLOSED}>記録</h2><p>記録の段落</p>`, "<h2>概要</h2><p>概要の段落</p>");
+    panel.append(root);
+    const onScroll = vi.fn();
+    panel.addEventListener("scroll", onScroll);
+    // 実行・検証（描いた直後）
+    decorateMarkdown({ root });
+    expect(onScroll).not.toHaveBeenCalled();
+    // 実行・検証（開いた後）
+    root.querySelector<HTMLButtonElement>("button.md-fold")?.click();
+    expect(onScroll).toHaveBeenCalledTimes(1);
+  });
 });

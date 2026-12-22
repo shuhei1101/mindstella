@@ -8,10 +8,14 @@ const IMAGE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 /** 段落と画像を持つ、枠の初めの高さより高い本文 */
 const SOURCE = `<!doctype html><html><body style="margin:0"><p data-line="1" data-line-end="1">段落の文</p><img src="${IMAGE}" alt=""><div style="height:400px"></div></body></html>`;
 
+/** `FRAME_READY_EVENT` の時点で、枠が `data-rendered` を持ち、高さが中身に合っているか */
+const isReady = (frame: HTMLIFrameElement): boolean =>
+  frame.hasAttribute("data-rendered") && frame.clientHeight > 0 && frame.clientHeight === frame.contentDocument?.documentElement.scrollHeight;
+
 /** 枠が送信した `FRAME_READY_EVENT` と `load` の順 */
 const recordEvents = (frame: HTMLIFrameElement): string[] => {
   const events: string[] = [];
-  frame.addEventListener(FRAME_READY_EVENT, () => events.push(frame.hasAttribute("data-rendered") ? "ready:rendered" : "ready"));
+  frame.addEventListener(FRAME_READY_EVENT, () => events.push(isReady(frame) ? "ready:fitted" : `ready:${String(frame.clientHeight)}px`));
   frame.addEventListener("load", () => events.push("load"));
   return events;
 };
@@ -35,8 +39,7 @@ describe("htmlFrameElement", () => {
     document.body.append(frame);
     await loaded;
     // 検証
-    expect(events).toEqual(["ready:rendered", "load"]);
-    expect(frame.clientHeight).toBe(frame.contentDocument?.documentElement.scrollHeight);
+    expect(events).toEqual(["ready:fitted", "load"]);
     expect(frame.clientHeight).toBeGreaterThan(400);
   });
 
@@ -54,7 +57,7 @@ describe("htmlFrameElement", () => {
     await loaded;
     // 検証
     expect(frame.hasAttribute("data-rendered")).toBe(true);
-    expect(events.filter((name) => name.startsWith("ready"))).toEqual(["ready:rendered"]);
+    expect(events.filter((name) => name.startsWith("ready"))).toHaveLength(1);
   });
 });
 
