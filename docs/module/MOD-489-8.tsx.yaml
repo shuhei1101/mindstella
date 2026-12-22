@@ -25,4 +25,4 @@ components:
         expected: '`onCancel` が 1 回呼ばれ、`onClose` が呼ばれない'
 visibility: internal
 notes:
-  全画面での Esc: 入力欄に `data-mantine-stop-propagation="true"` を付ける。Mantine の `Modal` は `window` のキャプチャで Esc を受けるため、入力欄の `stopPropagation` では、詳細の全画面が閉じることを防げない
+  全画面での Esc: 入力欄に `data-mantine-stop-propagation="true"` を付ける。モーダル（『modal-frame』と `@mantine/modals`）は `window` のキャプチャで Esc を受けるため、入力欄の `stopPropagation` では、詳細の全画面が閉じることを防げない

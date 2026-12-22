@@ -43,5 +43,5 @@ components:
     container: frontend/src/shared/components/selection-comment.tsx
 notes:
   単体テスト: 同じフォルダの `selection-comment.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  Esc で閉じる: 描く要素に `data-selection-entry` を付ける。『use-escape-close』が Esc で文字の選択を解除し、キーを離した後の『detail-comments』の確認で入口が消える。ボタンの `onKeyDown` は、外枠の無い Storybook でも閉じるために残す
+  Esc で閉じる: 描く要素に `data-selection-entry` を付ける。『use-escape-close』が Esc で文字の選択を解除してフォーカスを本文へ移し、キーを離した後の『detail-comments』の確認で入口が消える。ボタンの `onKeyDown` は、外枠の無い Storybook でも閉じるために残す
 visibility: internal

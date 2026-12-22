@@ -1,0 +1,85 @@
+id: MOD-991-2
+title: プレビュー / escape-overlays
+lead: Esc を先に受ける部品が開いているかと、一番手前のモーダルを、画面の要素から検出する関数。
+functions:
+  - name: hasOpenOverlay
+    title: 手前の部品の検出
+    kind: 関数
+    usecase: 共通
+    container: frontend/src/shared/core/escape-overlays.ts
+    summary: Esc で自分のみを閉じる部品が開いているか、Esc で選択を解除する図にフォーカスがあるかを返却する。検出する要素は補足「検出する要素」の表のとおり
+    args:
+      - name: target
+        type: EventTarget | null
+        required: true
+        description: Esc を押した要素（`event.target`）
+    returns:
+      type: boolean
+      description: どれか 1 つでも該当すれば真
+    unit_tests:
+      - name: test_has_open_overlay
+        case: 正常
+        summary: 開いている部品を検出する
+        condition: '`parametrize`: 補足「検出する要素」の表の行ごとに（図の選択を除く）、開いた要素 / 閉じた要素（`hidden` があるか、開いたことを表す属性・クラスが無い）を配置する'
+        mock: '`Element.prototype.matches`・`Document.prototype.querySelector`（jsdom に無い `:popover-open`）'
+        expected: 真 / 偽
+      - name: test_has_open_overlay_when_diagram
+        case: 正常
+        summary: 図の選択は、その図の中で押した場合のみ検出する
+        condition: '`parametrize`: 選択した項目を持つ図の中で押す / 図の外で押す / 選択した項目の無い図の中で押す / 「外へ戻る」が有効な図の中で押す / 「外へ戻る」が有効で `.map-participant` を持つ図の中で押す'
+        mock: なし
+        expected: 真 / 偽 / 偽 / 真 / 偽
+  - name: frontModal
+    title: 一番手前のモーダル
+    kind: 関数
+    usecase: 共通
+    container: frontend/src/shared/core/escape-overlays.ts
+    summary: '`dialog[open]` があれば文書の順で最後の `dialog[open]`、無ければ最後の `[aria-modal="true"]:not([data-side-panel])` を返却する。Mantine のモーダルは開いた順に `body` の末尾へ描かれるため、最後の要素が一番手前になる'
+    args: []
+    returns:
+      type: Element | null
+      description: 一番手前のモーダル。開いていなければ `null`
+    unit_tests:
+      - name: test_front_modal
+        case: 正常
+        summary: 一番手前のモーダルを返却する
+        condition: '`parametrize`: `aria-modal="true"` の要素が 2 つ / その前に `open` を持つ `dialog` / `data-side-panel` を持つ要素のみ / 無し'
+        mock: なし
+        expected: 後の要素 / `dialog` / `null` / `null`
+notes:
+  単体テスト: 同じフォルダの `escape-overlays.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  検出する要素: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 部品 | 開いていることを表す要素 | 検出が必要な理由 |
+    | --- | --- | --- |
+    | Mantine のポップオーバー・メニュー・パスのコピーの失敗 | `[data-mantine-escape-popover]` | - |
+    | 本文のマーカーのツールチップ（『term-tips』） | `#term-tip:popover-open` | `document` のキャプチャで受けるため、`window` のキャプチャで受けるモーダルより後になる |
+    | コードブロック・表・ファイルツリーの、手でコピーするパネル | `.mdmark-copy-panel:not([hidden])` | `preventDefault` を呼ばない |
+    | 本文のコメントの吹き出し | `.mdmark-comment-popover` | `preventDefault` を呼ばない |
+    | 脚注・用語のツールチップ | `.mdmark-fn-ref.is-open`・`.mdmark-term-wrap.is-open` | `preventDefault` を呼ばない |
+    | 図のツールチップ | `.mdmark-diagram-tip:not([hidden])` | 外枠より後に `document` へ登録したハンドラで `preventDefault` を呼ぶ |
+    | 図の書き出しのメニュー | `.mdmark-diagram-export:not([hidden])` | モーダルより後に受ける |
+    | 表の列の絞り込み | `.mdmark-filter-drawer:not([hidden])` | `preventDefault` を呼ばない |
+    | 表のメニュー | `.mdmark-table-menu-panel:not([hidden])` | `preventDefault` を呼ばない |
+    | 狭い幅の目次 | 押した要素を含む `.mdmark-side-toc[data-open]` | `preventDefault` を呼ばない |
+    | 図の選択 | 押した要素を含む `.mdmark-diagram` の中の `[data-selected]`・`.is-selected`・`[data-tool="back"]:not(:disabled)` | 選択の解除か、グループの外へ戻る操作になる |
+
+    <!-- /table -->
+
+    `.map-participant` を持つ図（シーケンス図）では、「外へ戻る」を検出しない。シーケンス図は Esc で外へ戻らないため。
+    mdmark のバージョンを上げる場合は、Esc を受ける部品がこの表と合うかを確認する。
+  defaultPrevented のみで判定しない理由: |-
+    外枠は `document` へ先に登録するため、開いた時に `document` へ登録する部品の `preventDefault` は、外枠の判定に間に合わない。
+    `preventDefault` を呼ばない部品もある。
+    このため、押した時点の要素で検出する。
+  確認した内容: |-
+    mdmark v0.16.0 が Esc を受ける処理の全てを、コードで確認した。
+    Chromium で、脚注・本文のマーカーのツールチップ・図の選択・図の書き出しのメニューを、表の要素で検出できることを確認した。
+    そのほかの行は画面で確認していないため、結合テストで確認する。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `hasOpenOverlay` | overlay・popover・tooltip・Escape・開いている | 『term-tips』の `hasOpenTip`、Mantine の `getEscapeLayer` | 別に新規作成する。`hasOpenTip` は本文のマーカーのツールチップのみ、`getEscapeLayer` は押した要素の祖先にある Mantine の部品のみを扱う |
+    | `frontModal` | modal・dialog・手前・aria-modal | Mantine の `Modal.Stack` | 別に新規作成する。`Modal.Stack` は対象のモーダルを 1 か所で組む必要があり、別の画面が開くモーダルと mdmark のダイアログを含められない |
+visibility: internal

@@ -42,6 +42,7 @@ directory: |-
     core/
       app-error.ts        AppError
       embedded.ts         配る書き出しの埋め込みの記録と、API の応答の代わり
+      escape-overlays.ts  Esc を先に受ける部品と、一番手前のモーダルの検出
       workspace-path.ts   開いた画面のワークスペースのパスの頭と、端末の保存領域のキー
       preview-search.ts   SPA の search の Zod と、記録に合わせた補正
       records.ts          記録の型・索引・関係する項目

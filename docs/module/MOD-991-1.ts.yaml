@@ -73,15 +73,15 @@ functions:
       - name: test_use_escape_close_when_layered
         case: 正常
         summary: 手前にポップオーバーかモーダルがある間はレイヤーを閉じない
-        condition: '3 つのレイヤーを登録して Esc を押す。`parametrize`: `data-mantine-escape-popover` の要素 / `.mdmark-copy-panel` / `aria-modal="true"` の要素 / `open` を持つ `dialog` / Esc を受けて自分を削除する `aria-modal="true"` の要素'
+        condition: '3 つのレイヤーを登録して Esc を押す。`parametrize`: `data-mantine-escape-popover` の要素 / `.mdmark-filter-drawer` の中の入力欄にフォーカス / `.mdmark-diagram-tip` と、後から `document` に登録して `preventDefault` を呼ぶハンドラ / 項目を選択した図にフォーカス / `aria-modal="true"` の要素 / `open` を持つ `dialog` / Esc を受けて自分を削除する `aria-modal="true"` の要素'
         mock: '`onEscape`（`vi.fn`）'
-        expected: どれもレイヤーの処理が呼ばれない
+        expected: どれもレイヤーの処理が呼ばれず、入力欄のフォーカスが外れない
       - name: test_use_escape_close_when_selection_entry
         case: 正常
         summary: 選んだ箇所の入口のみを閉じる
-        condition: '段落の文字を選択し、`aria-modal="true"` の要素も配置する。フォーカスは `body` で Esc を押す。`parametrize`: `data-selection-entry` の要素 / `.mdmark-comment-add` / `.mdmark-selection-actions`'
+        condition: '`data-selection-scope` を持ちフォーカスできる領域の段落の文字を選択し、`aria-modal="true"` の要素も配置して Esc を押す。`parametrize`: `data-selection-entry` の要素・フォーカスは `body` / `.mdmark-comment-add`・`body` / `.mdmark-selection-actions`・`body` / 領域の外の `data-selection-entry` のボタンにフォーカス / 領域の中の `.mdmark-comment-add` にフォーカス'
         mock: '`onEscape`（`vi.fn`）・後から登録する `window` の keydown のハンドラ（`vi.fn`）'
-        expected: 選択が解除され、イベントの `defaultPrevented` が真で、後から登録したハンドラもレイヤーの処理も呼ばれない
+        expected: 選択が解除され、イベントの `defaultPrevented` が真で、後から登録したハンドラもレイヤーの処理も呼ばれない。フォーカスは、前の 3 つでは `body` のまま、後の 2 つでは `data-selection-scope` の領域にある
       - name: test_use_escape_close_when_selection_hidden
         case: 正常
         summary: 隠れた mdmark のボタンは入口とみなさない
@@ -125,9 +125,9 @@ notes:
 
     1. 変換中（`isComposing` か `keyCode` 229）は、`stopImmediatePropagation` を呼んで終える。各部品には変換中の判定を加えない
     2. 押した要素が `data-mantine-stop-propagation="true"` を持つ場合（書き換えの入力欄）は、部品に任せて終える
-    3. ポップオーバー（`[data-mantine-escape-popover]`・`.mdmark-copy-panel`・`.mdmark-comment-popover`・mdmark の開いた注釈の `.is-open`）があれば、部品に任せると記録して終える
-    4. 入口（`[data-selection-entry]`、または文字を選択している間の `.mdmark-comment-add`・`.mdmark-selection-actions`）があれば、`getSelection()` の `removeAllRanges()` で選択を解除し、`preventDefault` と `stopImmediatePropagation` を呼んで終える
-    5. モーダル（`dialog[open]`・`[aria-modal="true"]:not([data-side-panel])`）があれば、部品に任せると記録する
+    3. `hasOpenOverlay(event.target)`（モジュール構成『escape-overlays』）が真なら、部品に任せると記録して終える
+    4. 選んだ箇所の入口（`[data-selection-entry]`、または文字を選択している間の `.mdmark-comment-add`・`.mdmark-selection-actions`）があれば、入口を閉じて終える（補足「入口の閉じ方」）
+    5. `frontModal()`（モジュール構成『escape-overlays』）が `null` でなければ、部品に任せると記録する
 
     押した時点で記録するのは、モーダルが先に閉じた場合に、バブリングで「モーダルが無い」と判定しないため。
   バブリングでの判定: |-
@@ -163,4 +163,10 @@ notes:
     | `useEscapeClose` | Escape・Esc・close・layer・stack | 『use-shortcut』の `useShortcut`、Mantine の `Modal.Stack` | 別に新規作成する。`useShortcut` は 1 つのキーを 1 つの操作に割り当てる。`Modal.Stack` は Mantine のモーダルのみを扱い、パネルと mdmark の部品を含められない |
     | `useEscapeLayer`・`EscapeLayer` | 登録・register・PanelSide | 『panel-front-store』の `PanelSide`（重なり順を競う 2 つの側） | 別に新規作成する。ドロワーを含む点と、閉じる処理を持つ点が違う |
     | 入力欄の判定 | input・textarea・contenteditable | 『refresh-hold-store』の `isTextEntry` | 既存を使用する |
+  入口の閉じ方: |-
+    1. 入口のボタンにフォーカスがあれば、本文のスクロール領域（`[data-selection-scope]`）へ `focus({ preventScroll: true })` で移す。入口を含む領域を優先し、無ければ文書の順で最後の領域にする（全画面は `body` の末尾に描かれるため、手前の領域になる）
+    2. `getSelection()` の `removeAllRanges()` で選択を解除する。選択が残っていると、キーを離した時の確認で入口が再び出る
+    3. `preventDefault` と `stopImmediatePropagation` を呼ぶ
+
+    入口のボタンにフォーカスが無い場合は、フォーカスを移さない。
 visibility: internal

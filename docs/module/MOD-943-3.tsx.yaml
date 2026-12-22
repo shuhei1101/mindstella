@@ -100,12 +100,12 @@ components:
         condition: '`closeLabel` を指定して描く'
         mock: なし
         expected: 閉じるボタンの `title` が「閉じる（Esc）」で、読み上げの名前が `closeLabel`
-      - name: test_modal_frame_when_native_dialog
+      - name: test_modal_frame_when_overlay
         case: 正常
-        summary: 手前にブラウザのダイアログがある間は閉じない
-        condition: '`open` を持つ `dialog` を配置して Esc を押し、続けて `dialog` を削除して Esc を押す'
-        mock: '`onClose`（`vi.fn`）'
-        expected: 1 回目は呼ばれず、2 回目に 1 回呼ばれる
+        summary: 手前に部品かモーダルがある間の Esc では閉じない
+        condition: '次のどれかを配置して Esc を押し、続けて削除して Esc を押す。`parametrize`: `open` を持つ `dialog` / 本文のマーカーのツールチップ / `.mdmark-fn-ref.is-open` / `.mdmark-comment-popover` / 上に重ねた別の `ModalFrame`'
+        mock: '`onClose`（`vi.fn`）・`Element.prototype.matches`・`Document.prototype.querySelector`（jsdom に無い `:popover-open`）'
+        expected: 1 回目は呼ばれず（重ねた `ModalFrame` は、手前の `onClose` のみが 1 回呼ばれる）、2 回目に 1 回呼ばれる
 notes:
   単体テスト: 同じフォルダの `modal-frame.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   スタイル: 横の `modal-frame.module.css` に、見出しの行・見出し・説明・読み上げのみの見出しのクラスを持たせる。`confirm-dialog` は `@mantine/modals` が土台を描くため、このファイルの見出しの行・見出し・説明のクラスを指定して見た目を共有する
@@ -128,7 +128,18 @@ notes:
 
     `Modal.Root` には `returnFocus={false}` を指定する。Mantine の `returnFocus` は、`opened` が偽から真へ変わった時の要素を覚えるため、開いた状態で描き始めるモーダルでは働かず、閉じる間に描き直したボタンへも戻せない（規約『部品・表・フォーカスのキー操作』の `mantine-02` の例外）
   ツールチップ: '`closeLabel` で描くボタンの `title` は「閉じる（Esc）」に固定する。モーダルは Esc で `onClose` を呼ぶため、使用する側では指定しない'
-  手前のダイアログ: '`Modal.Root` の `onClose` では、画面に `dialog[open]` がある場合は何もしない。mdmark の再生のダイアログは `showModal()` で開くため、開いている間はモーダルの幕と閉じるボタンを操作できず、`onClose` が呼ばれるのは Esc のみになる。この Esc は再生のダイアログのみを閉じる'
+  Esc で閉じる: |-
+    `Modal.Root` に `closeOnEscape={false}` を指定し、開いている間のみ `useEffect` で `window` の keydown をキャプチャで受ける。Esc で、次の全てを満たす場合に `onClose` を呼ぶ。閉じるボタンと幕の押下には適用しない。
+
+    - 変換中でない（`isComposing` が偽）
+    - 押した要素が `data-mantine-stop-propagation="true"` を持たない
+    - `hasOpenOverlay(event.target)`（モジュール構成『escape-overlays』）が偽
+    - `frontModal()`（同上）が、この部品の `Modal.Content` の要素である
+
+    Mantine の `closeOnEscape` を使用しない理由は次の 2 つ（規約『部品・表・フォーカスのキー操作』の `mantine-01` の例外）。
+
+    - mdmark の部品と本文のマーカーのツールチップを検出しないため、詳細の全画面が同時に閉じる
+    - モーダルを重ねると、1 回の Esc で両方が閉じる。単体テストの環境で、2 つの `ModalFrame` の `onClose` が 1 回ずつ呼ばれることと、一番手前の判定に替えると手前の `onClose` のみが呼ばれることを確認した
 visibility: internal
 function_types:
   - name: ReturnFocusTo
