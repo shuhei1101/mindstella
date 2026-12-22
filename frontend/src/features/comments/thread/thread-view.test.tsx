@@ -88,7 +88,6 @@ afterEach(() => {
   folds.clear();
   focusTarget.current = "input";
   tip.open = false;
-  vi.unstubAllGlobals();
   resetVoiceStore();
   removeFakeWakeLock();
   vi.unstubAllGlobals();
