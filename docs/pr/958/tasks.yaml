@@ -70,15 +70,21 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T11:12:41.073965+00:00'
   - process: 部品設計
-    status: todo
-    note: 『本文の折りたたみ』（CMP-489-42）の状態に、モックで追加したストーリー ExactLimit・OneLineOver を反映する
+    status: done
+    note: CMP-489-12・CMP-489-14・CMP-489-42・CMP-489-48・CMP-923-1
+    updated_by: planner
+    updated_at: '2026-12-22T13:52:05.705185+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-489-2・SCR-489-4
+    updated_by: planner
+    updated_at: '2026-12-22T13:52:05.705185+00:00'
   - process: モジュール構成設計
     status: todo
     note: タスクの検査とスレッドの検査を分け、応答の終わりのまとめ（MOD-531-4）はタスクの検査のみを呼ぶ。OpenTasksRemainError の改名は MOD-489-176・177・190・MOD-531-4 に反映する
   - process: ドキュメント修正
     status: todo
+    note: SC-489-20・SC-489-5 の補足にある決定済みの記述と、docs/interface/index.yaml の set_thread_status の概要も修正する（reviewer の細部の指摘）
   - process: 単体テスト作成
     status: todo
     note: 全件の実行で、body_view_when_heading_missing の fail が再発しないことを確認する
