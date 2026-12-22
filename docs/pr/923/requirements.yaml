@@ -38,11 +38,15 @@ docs:
   - page: docs/library/LIB-923-1.yaml
     new: true
     change: 画面のアイコンに採用する lucide-react の外部ライブラリの設計書を新設する。React の外で SVG を組み立てる `lucide` を採用した理由と、2 つのパッケージのバージョンを同時に上げる制約を含める（#893）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:03:36.454425+00:00'
   - page: docs/library/index.yaml
     new: false
     change: lucide-react の設計書の行を追加する（#893）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T02:03:36.454425+00:00'
 scope_out:
   - item: 開発ドキュメントの画面の規約のページで、項目（items）の本文が描かれない不具合
     reason: 'shuhei1101/knowledge#706 の対応待ちのため、束の親 #922 が束に含めていない'

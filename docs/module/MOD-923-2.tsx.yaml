@@ -1,0 +1,96 @@
+id: MOD-923-2
+title: プレビュー / tab-order-list
+lead: 表示する種類の切り替えと、タブの並べ替えをまとめた一覧。
+components:
+  - name: TabOrderList
+    title: 表示する種類と並び順の一覧
+    kind: コンポーネント
+    container: frontend/src/features/settings/display-settings/components/tab-order-list.tsx
+    usecase: 表示の設定を変える
+    summary: 部品設計『表示の設定』の引数 `tabOrder` の行を並べ、つまみのドラッグと ↑・↓・Home・End のキーで並べ替える
+    description: |-
+      1 行はファイルの中の部品 `TabOrderRow` で描く。`useDrag` は 1 つの要素に付けるフックのため、行ごとに呼ぶ。行の `key` はタブのキーにし、並べ替えた後もフォーカスをつまみに残す。
+
+      ドラッグは次のとおり扱う。
+
+      1. ポインターの縦の位置に中心が最も近い行の位置を、移す先にする
+      2. `moveTab` で求めた並びを描き、離したときに並びが変わっていれば `onOrderChange` を呼ぶ
+      3. `pointercancel`（`canceled`）と Esc では確定せず、元の並びに戻す。Esc は `cancel()` で追跡を停止し、パネルを閉じないようにイベントの伝播を止める
+      4. ドラッグ中は Esc 以外のキーを受け付けない
+    props:
+      - name: order
+        type: readonly MovableTab[]
+        required: true
+        description: 概要を除くタブの並び（表示しない種類を含む）
+      - name: visibleKinds
+        type: readonly Kind[]
+        required: true
+        description: 今適用している表示する種類。「外部」の行は、資料を表示しているかで決める
+      - name: counts
+        type: Partial<Record<MovableTab, number>>
+        required: true
+        description: 行の右に出す件数
+      - name: onToggleKind
+        type: '(kind: Kind) => void'
+        required: true
+        description: 種類のチェックを切り替えたときに呼ぶ
+      - name: onOrderChange
+        type: '(order: MovableTab[]) => void'
+        required: true
+        description: 並べ替えを確定したときに、移した後の並びで呼ぶ
+    state:
+      - name: drag
+        title: ドラッグ
+        type: '{ tab: MovableTab; order: readonly MovableTab[] } | null'
+        initial: 'null'
+        description: ドラッグ中のタブと、離したときに確定する並び
+        notes: '`useState`'
+      - name: status
+        title: 読み上げの文
+        type: string
+        initial: 空文字
+        description: 確定した後に `role="status"` で読み上げる「{タブの名前}を {件数} 件中 {位置} 番目に移動しました」
+        notes: '`useState`'
+    unit_tests:
+      - name: test_tab_order_list
+        case: 正常
+        summary: 指定した順に行を並べ、「外部」の行はチェックを持たない
+        condition: '`order` が会話ログを先頭にした並び、`visibleKinds` が全ての種類。タスクのチェックを押す'
+        mock: なし
+        expected: 行の `data-tab-row` が `order` と同じ順。「外部」の行にチェックボックスが無く「資料と一緒に表示」がある。`onToggleKind` が `tasks` で 1 回呼ばれる
+      - name: test_tab_order_list_when_key
+        case: 正常
+        summary: つまみのキーで移し、読み上げる
+        condition: '既定の並びで、`parametrize`: 資料のつまみで ↑ / 検討事項のつまみで ↓ / 会話ログのつまみで Home / 検討事項のつまみで End'
+        mock: なし
+        expected: '`onOrderChange` が移した並びで 1 回呼ばれる。`role="status"` が「資料を 8 件中 1 番目に移動しました」 / 「検討事項を 8 件中 2 番目に移動しました」 / 「会話ログを 8 件中 1 番目に移動しました」 / 「検討事項を 8 件中 8 番目に移動しました」'
+      - name: test_tab_order_list_when_key_ignored
+        case: 正常
+        summary: 端の行と、並べ替え以外のキーでは変えない
+        condition: '既定の並びで、`parametrize`: 検討事項のつまみで ↑ / 会話ログのつまみで ↓ / 資料のつまみで a'
+        mock: なし
+        expected: '`onOrderChange` が呼ばれない'
+      - name: test_tab_order_list_when_dragged
+        case: 正常
+        summary: 離したときに確定する
+        condition: 会話ログのつまみで `pointerdown`、先頭の行の中心へ `pointermove`、`pointerup`
+        mock: 行の `getBoundingClientRect`（`vi.spyOn`。並び順に 40px ずつ）
+        expected: 動かしている間は会話ログの行が先頭にあり `onOrderChange` が呼ばれず、離した後に会話ログを先頭にした並びで 1 回呼ばれる
+      - name: test_tab_order_list_when_drag_canceled
+        case: 正常
+        summary: 取り消すと元の並びに戻す
+        condition: '会話ログの行を先頭へ動かした後、`parametrize`: `pointercancel` / つまみで Esc を押してから `pointerup`'
+        mock: 行の `getBoundingClientRect`（`vi.spyOn`。並び順に 40px ずつ）
+        expected: 行が元の順に戻り、`onOrderChange` が呼ばれない。Esc の `keydown` は一覧を包む要素に届かない
+    refs:
+      - CMP-489-50#args[tabOrder]
+      - LIB-892-1#
+notes:
+  単体テスト: 同じフォルダの `tab-order-list.test.tsx` に配置する（knowledge の規約『フォルダ構成』）。実際のレイアウトでのドラッグは、部品設計『表示の設定』の状態 `Dragging`・`MovedByKey` の結合テストで確認する
+  状態の配置先: '`drag`・`status` はこの部品のみが使用し、連動しないため、`useState` に持つ（knowledge の判定フローチャート『React 状態の置き場所』の q5 が YES、q6 が NO）。確定した並びは持たず、`order` で受ける'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `TabOrderList` | reorder・drag・並べ替え・並び順・つまみ | 『workspace-settings-screen』の `PathListField`（上へ・下へのボタンで行を移す表） | 別に新規作成する。`PathListField` は文字列を編集する表で、チェック・件数・つまみを持たない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO） |
+    | ドラッグの追跡 | drag・pointer・useMove | `@mantine/hooks` の `useDrag` | 既存を使用する（q1 が YES） |
+visibility: internal

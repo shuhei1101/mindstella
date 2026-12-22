@@ -190,6 +190,9 @@ stores:
       - name: favoritesOnly
         type: true | null
         description: お気に入りの項目だけを表示する上書き（インターフェース定義の `favorites_only`）。`null` は全ての項目を表示する
+      - name: tabOrder
+        type: MovableTab[] | null
+        description: 概要を除くタブの並び順の上書き（インターフェース定義の `tab_order`）。`null` は既定の並び。保存された値は確認せずに返却し、使用する側が `orderedTabs`（モジュール構成『tab-order』）で正しい並びにする
     container: frontend/src/shared/stores/prefs-store.ts
 notes:
   単体テスト: 同じフォルダの `prefs-store.test.ts` に置く（knowledge の規約『フォルダ構成』）

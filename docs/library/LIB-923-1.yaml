@@ -1,0 +1,113 @@
+id: LIB-923-1
+title: lucide-react
+kind: ライブラリ
+lead: Lucide の線のアイコンを、1 つずつ import できる React コンポーネントで提供するライブラリ（React の外で SVG の要素を作る、同じ提供元の `lucide` を含む）。
+version:
+  current: 1.94.0
+  latest: 1.94.0
+  checked_on: '2026-12-22'
+  source: package.json
+  pinning: 1.94.0 に固定する（`^` を付けない）。`lucide-react` と `lucide` は同じバージョンにし、同時に上げる
+selection:
+  candidates: |-
+    | 候補 | 内容 |
+    | --- | --- |
+    | lucide-react | knowledge の規約『採用するライブラリ』の既定 |
+    | 自作の SVG | アイコンごとの線を画面のソースに記載する |
+  decision: |-
+    `lucide-react` を採用する。線の太さと端の形状が統一され、アイコンを名前で選べる。
+
+    React の外で要素を組み立てる箇所には `lucide` を採用する。`lucide-react` が公開するのはコンポーネントで、React の外で SVG の要素にするには描画の処理が要る。`lucide` は同じアイコンのデータから SVG の要素を直接作る。
+  consequences: 片方のパッケージのみを上げると、同じ用途のアイコンが React の中と外で異なる形状になりうるため、2 つのバージョンを同時に上げる。
+catalogs:
+  - name: lucide-react の API
+    version: 1.94.0
+    entries:
+      - name: アイコンのコンポーネント（ChevronRight など）
+        kind: コンポーネント
+        purpose: アイコン 1 つを SVG で描く
+        params:
+          - name: size
+            type: number | string
+            required: false
+            default: '24'
+            description: 幅と高さ
+          - name: strokeWidth
+            type: number | string
+            required: false
+            default: '2'
+            description: 24px の枠での線の太さ
+          - name: color
+            type: string
+            required: false
+            default: currentColor
+            description: 線の色
+          - name: absoluteStrokeWidth
+            type: boolean
+            required: false
+            default: 'false'
+            description: '`size` を変えても線の太さを変えない'
+          - name: className
+            type: string
+            required: false
+            description: SVG の要素に追加するクラス
+        params_example: |-
+          ```tsx
+          import { ChevronRight } from "lucide-react";
+
+          <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+          ```
+      - name: LucideIcon
+        kind: 型
+        purpose: アイコンのコンポーネントの型。用途の名前とアイコンの対応表を `satisfies` で確認する
+  - name: lucide の API
+    version: 1.94.0
+    entries:
+      - name: createElement
+        kind: 関数
+        purpose: アイコンのデータから SVG の要素を作る
+        params:
+          - name: iconNode
+            type: IconNode
+            required: true
+            description: アイコンのデータ（`ChevronRight` など）
+          - name: customAttrs
+            type: SVGProps
+            required: false
+            default: '{}'
+            description: SVG の要素に付ける属性（`width`・`height`・`stroke-width`・`class` など）。既定の属性を上書きする
+        params_example: |-
+          ```ts
+          import { ChevronRight, createElement } from "lucide";
+
+          const icon = createElement(ChevronRight, { width: 16, height: 16, "stroke-width": 1.75, "aria-hidden": "true" });
+          ```
+        returns:
+          - name: '-'
+            type: SVGElement
+            description: アイコンの SVG の要素
+      - name: IconNode
+        kind: 型
+        purpose: アイコンのデータ（要素の名前と属性の組の配列）の型
+limitations:
+  - item: 2 つのパッケージのバージョン
+    content: '`lucide-react` と `lucide` は互いを依存に持たないため、バージョンの違いを npm が検出しない'
+purl: pkg:npm/lucide-react
+dependency_scope: 必須
+adoption: 採用
+used_in:
+  - frontend/src/shared/components/icon.tsx
+  - frontend/src/shared/core/dom-parts.ts
+upstream: lucide-icons/lucide
+verification:
+  state: 済
+  date: '2026-12-22'
+  detail: Storybook で全てのアイコンを 16px・32px で描けること、本文の中のアイコンを `createElement` で描けること、画面と書き出し用のビルドが成功することを確認した
+license: ISC（商用利用できる）
+official_url: https://lucide.dev/
+docs_url: https://lucide.dev/guide/packages/lucide-react
+install: |-
+  ```bash
+  npm install --save-exact lucide-react@1.94.0 lucide@1.94.0
+  ```
+visibility: internal

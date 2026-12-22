@@ -28,9 +28,22 @@ components:
         condition: 「入力欄へ戻す」を選び、続けて「自動」を選ぶ
         mock: MSW
         expected: 保存領域の `focusAfterAdd` が `input` になり、「この端末で変えている項目」に「レビューに追加した後のフォーカス」が出る。自動を選ぶと `focusAfterAdd` が無い
+      - name: test_display_settings_panel_when_tab_order
+        case: 正常
+        summary: 並べ替えを残し、既定の並びに戻した場合は上書きを外す
+        condition: 資料のつまみで ↑ を押し、続けて ↓ を押す
+        mock: MSW
+        expected: 保存領域の `tabOrder` が資料を先頭にした並びになり、「この端末で変えている項目」に「タブの並び順」が出る。↓ の後は `tabOrder` が `null` で「タブの並び順」が無い
+      - name: test_display_settings_panel_when_external_count
+        case: 正常
+        summary: 外部の資料を資料の件数から除き、「外部」の行に出す
+        condition: ワークスペースの資料 1 件と外部の資料 2 件の記録
+        mock: MSW
+        expected: 「資料」の行の件数が 1、「外部」の行の件数が 2
     container: frontend/src/features/settings/display-settings/display-settings-panel.tsx
 notes:
   単体テスト: 同じフォルダの `display-settings-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   お気に入り: '`favoritesFirst` に `prefs.favoritesFirst !== false`、`favoritesOnly` に `prefs.favoritesOnly === true` を指定する。切り替えは既定の値（先頭に並べる・全てを表示する）を `null`、それ以外（`false`・`true`）を上書きとして `writePrefs` で書き込む。単体テスト `test_display_settings_panel_when_favorites`（チェックを切り替えると保存領域が `false` / `null`・`true` / `null` になる）を追加する'
   幅 900px 以下の余白: 幅 900px 以下（`max-lg`）では、本文の領域の左右の余白を 24px にする（#715）。上下の余白は今の 12px のまま
+  タブの並び順: '`tabOrder` に `orderedTabs(prefs.tabOrder)` を指定する。`onTabOrderChange` は、`isDefaultTabOrder` が真なら `null`、それ以外は受けた並びを `writePrefs` の `tabOrder` に書き込む（モジュール構成『tab-order』）。`counts` は `external` に外部の資料の件数、`docs` に外部の資料を除いた件数を指定する'
 visibility: internal

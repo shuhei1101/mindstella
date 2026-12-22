@@ -409,12 +409,6 @@ mismatches:
   - file: frontend/src/shared/core/doc-export.ts
     name: mdmarkAssets
     kind: missing_in_doc
-  - file: frontend/src/shared/core/dom-parts.ts
-    name: MarkupIconName
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/dom-parts.ts
-    name: markupIcon
-    kind: missing_in_doc
   - file: frontend/src/shared/core/edits.ts
     name: BlockedEdit
     kind: missing_in_doc

@@ -4909,7 +4909,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-46
+  - to: MOD-923-2
     type: implements
 - path: src/features/settings/display-settings/components/tab-order-list.module.css
   name: 表示する種類と並び順の一覧のスタイル
@@ -4958,8 +4958,8 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-106
-    type: see_also
+  - to: MOD-923-1
+    type: implements
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
