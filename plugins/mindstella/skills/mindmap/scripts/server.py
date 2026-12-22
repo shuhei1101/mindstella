@@ -387,9 +387,11 @@ def main(
     # 使用中のアカウントの利用枠を見回る（claude-balancer が無ければ始めない）
     usage_watch.start_usage_watch(context, stop_watch)
     # 待ち受けと並行して、エージェントフローの配信元の行を今のプラグインへ向け直す
-    startup.start_agent_flows_check(context)
+    startup.start_agent_flows_check(context, stop_watch)
     # 待ち受けと並行して、ID の一覧のワークスペースを配り始める
-    startup.start_serve_registered(context)
+    startup.start_serve_registered(context, stop_watch)
+    # 外の入口の登録の見回り（確認用のフックが無いときと、隔てた起動では始まらない）
+    previews.start_registration_watch(stop_watch)
     # 隔てた起動: 起動元が止まったら常駐サーバーの停止と同じく終え始める
     if parent is not None:
         startup.start_parent_watch(parent, stop_watch, request_stop)

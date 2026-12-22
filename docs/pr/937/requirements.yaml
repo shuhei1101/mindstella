@@ -1,0 +1,73 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 起動時に project-index が応答しなくても、応答を待たずにワークスペースの配信を開始し、project-index への書き込みは応答した後に実行する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-10.yaml
+    impact: changed
+    detail: 常駐サーバーの動作中に外部公開の登録が消えた場合に、登録を再作成し、外部から同じ URL で開ける状態に戻す
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-42.yaml
+    impact: run_only
+    detail: 登録できる設定が増えても、シナリオの記述（指定した環境変数を登録する）は変わらない。登録の処理が壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: 起動し直した後に同じ URL で開く流れの前提を、project-index が応答しない起動から、設定のファイルを参照できない起動に変える
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: 常駐サーバーの起動では、配信を開始してから改名前の配信の設定を指す行を付け替える。ワークスペースの作成では今の順番のまま
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-937-1.yaml
+    impact: new
+    detail: 外部のアプリが、ワークスペースの画面を開ける状態に戻すよう依頼し、開ける画面の URL を受け取る
+    depends_on:
+      - docs/scenario/SC-489-10.yaml
+docs:
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: 外部公開の登録が消えた場合の再作成と、登録を確認する設定の指定方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
+    new: false
+    change: 登録できる環境変数に、外部公開の登録を確認する設定を追加する（設定を追加する場合）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 登録のサブコマンドの引数と、配信のやり直しを依頼する手段を、確定した設計に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    new: false
+    change: 普段の起動で渡せる環境変数に、外部公開の登録を確認する設定を追加する（設定を追加する場合）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:11.939184+00:00'
+scope_out:
+  - item: aituber の「制作を開く」で、セッションと画面の状態を確認してから URL を返却する変更
+    reason: aituber のリポジトリで shuhei1101/aituber#661 が扱う。この作業は MindStella の側の手段のみを扱う
+    plan: none
+  - item: shuhdev-gateway の一時登録を WSL の再起動の後も残す変更
+    reason: 要望に含まれない。MindStella の側で登録の消失から復旧できれば足りる
+    plan: none
+  - item: 常駐サーバーのログの肥大化の対策
+    reason: 要望に含まれない。再試行のログは、この作業で間引く
+    plan: '#934'
+  - item: 公開ドキュメント（docs/guide）の本文の段落を敬体にする変更
+    reason: 規約『文章の書き方』の style-user-doc-01 から外れているが、要望に含まれない。既存の段落が全て常体のため、この作業の追加分も常体に合わせた
+    plan: '#939'
+  - item: planner『実装』の手順が参照を求める template-setup-procedure・template-reference が knowledge に無いことの修正
+    reason: ai-monitor の手順書の問題で、要望に含まれない。shuhei1101/ai-monitor#4012 が扱う
+    plan: none

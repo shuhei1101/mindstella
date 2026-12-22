@@ -898,6 +898,17 @@ files:
   related:
   - to: MOD-752-2
     type: implements
+- path: skills/mindmap/scripts/preview_hooks.py
+  name: 配信のフックと外の入口の登録
+  description: 利用者が用意した配信のフックを呼び出して失敗を報告し、外の入口の登録の確認と呼び直しを受け持ち、フックの呼び方や登録を見回る条件を変更するときに参照する。
+  tags:
+  - topic:プレビュー
+  - topic:配信
+  - topic:フック
+  - topic:監視
+  related:
+  - to: MOD-937-1
+    type: implements
 - path: skills/mindmap/scripts/serve.py
   name: プレビューの配信
   description: ワークスペースごとに `127.0.0.1` の空きポートでプレビューを配る。プレビューの配信の待ち受けや返す内容を変更するときに読む。

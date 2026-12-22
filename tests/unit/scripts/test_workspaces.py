@@ -21,7 +21,7 @@ import settings_update
 import state
 import workspaces
 import yaml
-from context_fixtures import FakeContext
+from context_fixtures import FakeContext, UnusedPreviews
 from errors import ApiError, StepFailedError
 from fakes import fake_like, ignoring_args
 from fixture_types import PatchPluginVersion, SnapshotTree
@@ -42,7 +42,7 @@ MCP_CONFIG: dict[str, object] = {"mcpServers": {"aituber": {"command": "aituber-
 PREVIEW_URL = "http://127.0.0.1:9100/w/mindstella-x-1/"
 
 
-class FakePreviews:
+class FakePreviews(UnusedPreviews):
     """配信を起動したことにして URL を返却する配信の台帳。"""
 
     def start(self, root: Path) -> tuple[str, bool]:

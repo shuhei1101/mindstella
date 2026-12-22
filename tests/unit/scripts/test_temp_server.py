@@ -123,6 +123,7 @@ def test_build_temp_environ(tmp_path: Path) -> None:
     environ = {
         "MINDSTELLA_PREVIEW_START_HOOK": "pub add",
         "MINDSTELLA_PREVIEW_STOP_HOOK": "pub rm",
+        "MINDSTELLA_PREVIEW_CHECK_HOOK": "pub check",
         "MINDSTELLA_LOG_FILE": "/h/.mindmap/server.log",
         "MINDSTELLA_PORT": "8784",
         "PATH": "/usr/bin",

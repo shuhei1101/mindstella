@@ -29,6 +29,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import external_docs
 import notify
+import preview_hooks
 import state
 from builder import PREVIEW_DIR, add_file_paths, read_records
 from change_detection import ChangeDetector, detector_of
@@ -84,6 +85,7 @@ from kinds import KINDS, SETTINGS_FILE, body_root, records_root
 from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
 from locations import ExternalBodyFn, location_to_dict
 from ports import PROJECT_INDEX_DEFAULT_PORT
+from preview_hooks import HookTarget, PreviewHooks, Registration
 from presets import create_preset_from_preview
 from record_types import Item, Settings, TranscriptionSettings
 from settings_update import update_display
@@ -142,8 +144,8 @@ ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
 
-# 配信のフックの終了を待つ上限の秒数（非機能要件『配信のフックの終了を待つ上限』）
-HOOK_TIMEOUT_SEC = 30.0
+# 外の入口の登録を確認するフックを受ける環境変数
+CHECK_HOOK_ENV = "MINDSTELLA_PREVIEW_CHECK_HOOK"
 
 # `Origin` で許可するホスト名を受けるスキーム
 ORIGIN_SCHEMES = ("https", "http")
@@ -451,7 +453,7 @@ class ServeContext:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExternalAccess:
-    """環境変数から読み込んだ、許可するホスト名と起動時・終了時のフック。どれも無ければ今と同じ動きになる。"""
+    """環境変数から読み込んだ、許可するホスト名と起動時・終了時・確認用のフック。どれも無ければ今と同じ動きになる。"""
 
     # 許可するホスト名（小文字）
     allowed_hosts: frozenset[str] = frozenset()
@@ -459,24 +461,10 @@ class ExternalAccess:
     start_hook: tuple[str, ...] = ()
     # 終了時のフックのコマンドと引数（空なら呼ばない）
     stop_hook: tuple[str, ...] = ()
-    # 真なら起動時・終了時のフックを呼ばずに記録する（隔てた起動）
+    # 外の入口の登録を確認するフックのコマンドと引数（空なら確認しない）
+    check_hook: tuple[str, ...] = ()
+    # 真なら起動時・終了時のフックを呼ばずに記録し、登録も確認しない（隔てた起動）
     skip_hooks: bool = False
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class HookTarget:
-    """1 回のフックの呼び出しの対象と、失敗したときの通知に使用する値。"""
-
-    # フックの種類
-    kind: notify.HookKind
-    # ワークスペースのフォルダの名前（フックの引数とログ）
-    name: str
-    # 画面のパス
-    path: str
-    # 通知の本文のワークスペースの名前（設定の summary。空ならフォルダの名前）
-    title: str
-    # 画面の URL
-    url: str | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -533,6 +521,13 @@ class PreviewRegistry:
         self._sessions = sessions
         # 台帳を触る間だけ取る鍵（フックの中から同じスレッドで呼び直されても戻れるよう、再入できる鍵）
         self._guard = threading.RLock()
+        # 起動時のフックと確認用のフックの呼び出しと、外の入口の登録の管理（隔てた起動ではどちらも呼ばない）
+        enabled = not self._external.skip_hooks
+        self._hooks = PreviewHooks(
+            port=port,
+            start_command=self._external.start_hook if enabled else (),
+            check_command=self._external.check_hook if enabled else (),
+        )
         # 配っていないワークスペースの ID の配信を再開する関数（`set_resumer` で受ける。受けるまでは None）
         self._resumer: Callable[[str], bool] | None = None
 
@@ -544,13 +539,35 @@ class PreviewRegistry:
         """
         key = root.resolve()
         with self._guard:
+            existing = self._servers.get(key)
+        # 配っている: その URL を返却する（検査しない・フックを呼ばない）
+        if existing is not None:
+            return self._url(existing.workspace_id), False
+        # 起動時のフックを呼ばない: 前のフックを待たない
+        if not self._hooks.has_start_hook:
+            return self._start_new(key, root)
+        workspace_id = workspace_id_of(key)
+        # 前の確認とフックが終わるのを待ってから配り始める（鍵を持つ処理が台帳の鍵を取るため、台帳の鍵の外で待つ）
+        self._hooks.acquire(workspace_id)
+        started = False
+        try:
+            url, started = self._start_new(key, root)
+        finally:
+            # 配り始めなかった: 起動時のフックを呼んでいないので、ここで鍵を放す（呼んだときは終わりを待つスレッドが放す）
+            if not started:
+                self._hooks.release(workspace_id)
+        return url, started
+
+    def _start_new(self, key: Path, root: Path) -> tuple[str, bool]:
+        """start の本体。起動時のフックがあれば、確認とフックの鍵を取った状態で呼ぶ。"""
+        with self._guard:
             moved = self._take_moved(key)
         # 前のフォルダの変更の検知と終了時のフックは、鍵の外で止める・呼ぶ
         if moved is not None:
             self._release(*moved)
         with self._guard:
             existing = self._servers.get(key)
-            # 配っている: その URL を返却する（検査しない・フックを呼ばない）
+            # 待っている間にほかの呼び出しが配り始めた: その URL を返却する
             if existing is not None:
                 return self._url(existing.workspace_id), False
             workspace_id = workspace_id_of(key)
@@ -596,10 +613,8 @@ class PreviewRegistry:
                 detector.start()
                 self._detectors[key] = detector
             # 配り始めた直後に起動時のフックを呼び、終了を待たずに裏で見守る
-            command = self._hook_command("start", key)
-            if command:
-                process = run_hook(command, self._port, key.name, page_path(workspace_id))
-                watch_hook(process, self._hook_target("start", context))
+            if self._hook_command("start", key):
+                self._hooks.run_start(workspace_id, self._hook_target("start", context))
             return url, True
 
     def _take_moved(self, key: Path) -> tuple[ServeContext, ChangeDetector | None] | None:
@@ -621,7 +636,7 @@ class PreviewRegistry:
             detector.stop()
         command = self._hook_command("stop", context.root)
         if command:
-            watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
+            preview_hooks.watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
 
     def context_of(self, workspace_id: str) -> ServeContext | None:
         """ワークスペースの ID で配信の文脈を引く。配っていなければ None。"""
@@ -652,6 +667,40 @@ class PreviewRegistry:
         with self._guard:
             context = self._servers.get(root.resolve())
         return None if context is None else self._url(context.workspace_id)
+
+    def url_of_id(self, workspace_id: str) -> str | None:
+        """ワークスペースの ID で、配っていれば画面の URL を、配っていなければ None を返却する（配り始めない）。"""
+        context = self.context_of(workspace_id)
+        return None if context is None else self._url(context.workspace_id)
+
+    def ensure_registered(self, workspace_id: str, *, wait_sec: float | None = None) -> Registration:
+        """配っているワークスペースの外の入口の登録を確認し、無ければ起動時のフックを呼び直す。"""
+
+        def target_of() -> HookTarget | None:
+            """配っていれば、起動時のフックの対象を返却する。"""
+            context = self.context_of(workspace_id)
+            return None if context is None else self._hook_target("start", context)
+
+        return self._hooks.ensure_registered(workspace_id, target_of, wait_sec=wait_sec)
+
+    def wait_start_hook(self, workspace_id: str) -> Registration:
+        """配り始めたときの起動時のフックの終わりを待ち、結果を返却する。"""
+        return self._hooks.wait_start(workspace_id)
+
+    def start_registration_watch(self, stop: threading.Event) -> threading.Thread | None:
+        """外の入口の登録の見回りを始める。登録を確認しない設定なら始めずに None を返却する。"""
+        if not self._hooks.can_check:
+            return None
+
+        def served_ids() -> list[str]:
+            """配っているワークスペースの ID を返却する。"""
+            with self._guard:
+                return list(self._by_id)
+
+        # 鍵を取れないワークスペースは、待たずにその回を飛ばす
+        return preview_hooks.start_registration_watch(
+            served_ids, lambda workspace_id: self.ensure_registered(workspace_id, wait_sec=0), stop
+        )
 
     def listing(self) -> list[dict[str, object]]:
         """配っているワークスペースと画面の URL を、ワークスペースの絶対パスの昇順で返却する。"""
@@ -713,7 +762,7 @@ class PreviewRegistry:
             return
         command = self._hook_command("stop", context.root)
         if command:
-            watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
+            preview_hooks.watch_hook(self._run_stop_hook(command, context), self._hook_target("stop", context))
 
     def stop_all(self) -> None:
         """配っているワークスペースごとに終了時のフックを呼び、台帳を空にする。2 回呼んでも 2 回目は何もしない。"""
@@ -733,7 +782,7 @@ class PreviewRegistry:
             if command:
                 hooks.append((self._run_stop_hook(command, context), self._hook_target("stop", context)))
         if hooks:
-            wait_hooks(hooks)
+            preview_hooks.wait_hooks(hooks)
 
     def _hook_command(self, kind: notify.HookKind, root: Path) -> tuple[str, ...]:
         """種類のフックのコマンドを返却する。隔てた起動ではコマンドがあっても呼ばずに記録し、空を返却する。"""
@@ -748,7 +797,7 @@ class PreviewRegistry:
         self, command: tuple[str, ...], context: ServeContext
     ) -> subprocess.Popen[bytes] | None:
         """そのワークスペースの終了時のフックを起動する（鍵の外で呼ぶ）。"""
-        return run_hook(command, self._port, context.root.name, page_path(context.workspace_id))
+        return preview_hooks.run_hook(command, self._port, context.root.name, page_path(context.workspace_id))
 
     def _hook_target(self, kind: notify.HookKind, context: ServeContext) -> HookTarget:
         """配信の文脈から、フックの対象と通知に使用する名前と URL を作る。"""
@@ -1270,6 +1319,7 @@ def load_external_access(
         allowed_hosts=frozenset(allowed),
         start_hook=_split_hook(environ, START_HOOK_ENV),
         stop_hook=_split_hook(environ, STOP_HOOK_ENV),
+        check_hook=_split_hook(environ, CHECK_HOOK_ENV),
         skip_hooks=skip_hooks,
     )
 
@@ -1281,108 +1331,6 @@ def _split_hook(environ: Mapping[str, str], key: str) -> tuple[str, ...]:
     except ValueError as error:
         logger.warning("フックのコマンドを分けられない: %s（%s）", key, error)
         return ()
-
-
-def run_hook(
-    command: tuple[str, ...], port: int, name: str, path: str
-) -> subprocess.Popen[bytes] | None:
-    """フックのコマンドの末尾に常駐サーバーのポート・ワークスペースの名前・画面のパスを追加し、新規のセッションで起動して終了を待たずに子プロセスを返却する。"""
-    try:
-        return subprocess.Popen(
-            [*command, str(port), name, path],
-            start_new_session=True,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    except OSError as error:
-        logger.warning("フックを起動できない: %s（%s）", command, error)
-        return None
-
-
-def watch_hook(
-    process: subprocess.Popen[bytes] | None,
-    target: HookTarget,
-    *,
-    timeout: float = HOOK_TIMEOUT_SEC,
-) -> threading.Thread:
-    """daemon のスレッドで 1 つのフックの終了を上限まで待ち、失敗したら報告する。"""
-
-    def run() -> None:
-        """終了を待って失敗の理由を判定し、失敗なら報告する。"""
-        failure = _hook_failure(process, timeout, timeout)
-        # 失敗した: ログと通知で報告する
-        if failure is not None:
-            report_hook_failure(target, *failure)
-
-    thread = threading.Thread(target=run, name="mindstella-hook", daemon=True)
-    thread.start()
-    return thread
-
-
-def wait_hooks(
-    hooks: list[tuple[subprocess.Popen[bytes] | None, HookTarget]],
-    *,
-    timeout: float = HOOK_TIMEOUT_SEC,
-    send_timeout: float = notify.SEND_TIMEOUT_SEC,
-) -> None:
-    """全てのフックの終了を 1 つの期限まで待ち、失敗ごとの通知を同時に始めて、全ての送信を 1 つの期限まで待つ。"""
-    # フックの終了を待つ期限は全てで 1 つ
-    deadline = time.monotonic() + timeout
-    senders: list[threading.Thread] = []
-    for process, target in hooks:
-        failure = _hook_failure(process, max(deadline - time.monotonic(), 0.0), timeout)
-        if failure is None:
-            continue
-        # 失敗した: 報告し、送信のスレッドがあれば後でまとめて待つ
-        sender = report_hook_failure(target, *failure)
-        if sender is not None:
-            senders.append(sender)
-    # 送信を待つ期限も全てで 1 つ
-    send_deadline = time.monotonic() + send_timeout
-    for sender in senders:
-        sender.join(timeout=max(send_deadline - time.monotonic(), 0.0))
-
-
-def _hook_failure(
-    process: subprocess.Popen[bytes] | None, wait_sec: float, timeout: float
-) -> tuple[notify.HookFailure, str] | None:
-    """フックの子プロセスの終了を wait_sec 秒まで待ち、失敗の理由と詳細を返却する。成功なら None。"""
-    # 起動できなかった
-    if process is None:
-        return "not_started", ""
-    try:
-        code = process.wait(timeout=wait_sec)
-    except subprocess.TimeoutExpired:
-        # 上限まで終了しない: プロセスは止めずに、上限の秒数を詳細にする
-        return "timeout", str(int(timeout))
-    # 0 以外の終了コードで終了した
-    if code != 0:
-        return "exit_code", str(code)
-    return None
-
-
-def report_hook_failure(
-    target: HookTarget, reason: notify.HookFailure, detail: str
-) -> threading.Thread | None:
-    """フックの失敗をログに 1 行記録し、Webhook の設定があれば通知する。"""
-    exit_code = detail if reason == "exit_code" else None
-    logger.warning(
-        "mindstella.preview.hook_failed kind=%s name=%s path=%s reason=%s exit_code=%s",
-        target.kind,
-        target.name,
-        target.path,
-        reason,
-        exit_code,
-        extra={
-            "kind": target.kind,
-            "folder": target.name,
-            "path": target.path,
-            "reason": reason,
-            "exit_code": exit_code,
-        },
-    )
-    return notify.notify_hook_failed(target.title, target.kind, reason, detail, target.url)
 
 
 def problem_response(status: int, detail: str) -> Response:

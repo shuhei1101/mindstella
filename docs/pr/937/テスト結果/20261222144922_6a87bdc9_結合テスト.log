@@ -1,0 +1,182 @@
+# 結合テスト（バック）（TL-3）の実行範囲 11 ファイル（全件 pass。合計 121 pass）
+# commit: 6a87bdc9
+# 実行日時: 2026-12-22 14:45 JST
+# ファイルごとに独立しているため、ポートの範囲（PYTEST_XDIST_WORKER）を分けた 3 つのプロセスで同時に実行した
+
+$ PYTEST_XDIST_WORKER=gw1 python -m pytest -v --durations=5 tests/integration/server/test_change_detection.py tests/integration/server/test_server_stop.py tests/integration/server/test_preview_hook_failure.py tests/integration/server/test_preview_reopen.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-startup-serve-retry/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-startup-serve-retry
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 28 items
+
+tests/integration/server/test_change_detection.py::test_normal PASSED    [  3%]
+tests/integration/server/test_change_detection.py::test_normal_when_responding PASSED [  7%]
+tests/integration/server/test_change_detection.py::test_normal_when_session_crashed PASSED [ 10%]
+tests/integration/server/test_change_detection.py::test_normal_when_screen_save PASSED [ 14%]
+tests/integration/server/test_change_detection.py::test_normal_when_git_checkout PASSED [ 17%]
+tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids PASSED [ 21%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_exceeded PASSED [ 25%]
+tests/integration/server/test_change_detection.py::test_normal_when_history_limit_zero PASSED [ 28%]
+tests/integration/server/test_change_detection.py::test_normal_when_unread PASSED [ 32%]
+tests/integration/server/test_change_detection.py::test_normal_when_server_was_stopped PASSED [ 35%]
+tests/integration/server/test_change_detection.py::test_normal_when_partial_write PASSED [ 39%]
+tests/integration/server/test_change_detection.py::test_normal_when_files_folder_written PASSED [ 42%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered PASSED [ 46%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_removed PASSED [ 50%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_renamed PASSED [ 53%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_write_conflicts PASSED [ 57%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_column_missing PASSED [ 60%]
+tests/integration/server/test_change_detection.py::test_normal_when_glossary_create_id_conflicts PASSED [ 64%]
+tests/integration/server/test_server_stop.py::test_normal PASSED         [ 67%]
+tests/integration/server/test_preview_hook_failure.py::test_normal PASSED [ 71%]
+tests/integration/server/test_preview_hook_failure.py::test_normal_when_hook_succeeds PASSED [ 75%]
+tests/integration/server/test_preview_hook_failure.py::test_normal_when_hook_not_started PASSED [ 78%]
+tests/integration/server/test_preview_hook_failure.py::test_normal_when_stop_hook_fails PASSED [ 82%]
+tests/integration/server/test_preview_hook_failure.py::test_normal_when_webhook_not_configured PASSED [ 85%]
+tests/integration/server/test_preview_reopen.py::test_normal PASSED      [ 89%]
+tests/integration/server/test_preview_reopen.py::test_normal_when_already_reopened PASSED [ 92%]
+tests/integration/server/test_preview_reopen.py::test_error_when_source_failed PASSED [ 96%]
+tests/integration/server/test_preview_reopen.py::test_error_when_origin_rejected PASSED [100%]
+
+============================= slowest 5 durations ==============================
+15.20s teardown tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids
+8.41s call     tests/integration/server/test_change_detection.py::test_normal_when_git_checkout
+5.66s setup    tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered
+4.69s call     tests/integration/server/test_change_detection.py::test_normal_when_duplicate_ids
+4.43s call     tests/integration/server/test_change_detection.py::test_normal_when_responding
+======================== 28 passed in 128.61s (0:02:08) ========================
+rc=0
+
+$ PYTEST_XDIST_WORKER=gw2 python -m pytest -v --durations=5 tests/integration/server/test_startup_reconcile.py tests/integration/server/test_register.py tests/integration/server/test_preview_url.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-startup-serve-retry/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-startup-serve-retry
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 44 items
+
+tests/integration/server/test_startup_reconcile.py::test_normal PASSED   [  2%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_ids_missing PASSED [  4%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_plugin_updated PASSED [  6%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_agent_flows_missing PASSED [  9%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_project_index_down PASSED [ 11%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_project_index_responds_later PASSED [ 13%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_settings_unreadable PASSED [ 15%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_ids_unreadable PASSED [ 18%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_session_rules_missing PASSED [ 20%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_session_rules_exist PASSED [ 22%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated PASSED [ 25%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated_with_ids PASSED [ 27%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated_hooks_skipped PASSED [ 29%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated_parent_killed PASSED [ 31%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_parent_pid_invalid PASSED [ 34%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated_parent_killed_without_pid PASSED [ 36%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_steps_added PASSED [ 38%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_migration_fails PASSED [ 40%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_tool_waits_for_migration PASSED [ 43%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_one_migration_slow PASSED [ 45%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_stale_source_config_retargeted PASSED [ 47%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_same_repository_migrations_parallel PASSED [ 50%]
+tests/integration/server/test_register.py::test_normal PASSED            [ 52%]
+tests/integration/server/test_register.py::test_normal_when_show PASSED  [ 54%]
+tests/integration/server/test_register.py::test_normal_when_set_again PASSED [ 56%]
+tests/integration/server/test_register.py::test_normal_when_transcriber_set PASSED [ 59%]
+tests/integration/server/test_register.py::test_normal_when_account_added PASSED [ 61%]
+tests/integration/server/test_register.py::test_normal_when_removed PASSED [ 63%]
+tests/integration/server/test_register.py::test_error_when_unknown_env_key PASSED [ 65%]
+tests/integration/server/test_register.py::test_error_when_not_writable PASSED [ 68%]
+tests/integration/server/test_preview_url.py::test_normal PASSED         [ 70%]
+tests/integration/server/test_preview_url.py::test_normal_when_user_readme_exists PASSED [ 72%]
+tests/integration/server/test_preview_url.py::test_normal_when_called_again PASSED [ 75%]
+tests/integration/server/test_preview_url.py::test_error_when_workspace_not_found PASSED [ 77%]
+tests/integration/server/test_preview_url.py::test_error_when_config_invalid PASSED [ 79%]
+tests/integration/server/test_preview_url.py::test_normal_when_start_hook_set PASSED [ 81%]
+tests/integration/server/test_preview_url.py::test_normal_when_diff_given PASSED [ 84%]
+tests/integration/server/test_preview_url.py::test_error_when_diff_not_found PASSED [ 86%]
+tests/integration/server/test_preview_url.py::test_normal_when_diff_given_while_serving PASSED [ 88%]
+tests/integration/server/test_preview_url.py::test_error_when_diff_not_found_while_serving PASSED [ 90%]
+tests/integration/server/test_preview_url.py::test_error_when_workspace_id_conflicts PASSED [ 93%]
+tests/integration/server/test_preview_url.py::test_normal_when_folder_moved PASSED [ 95%]
+tests/integration/server/test_preview_url.py::test_error_when_previous_hook_running PASSED [ 97%]
+tests/integration/server/test_preview_url.py::test_normal_when_public_url PASSED [100%]
+
+============================= slowest 5 durations ==============================
+8.19s call     tests/integration/server/test_startup_reconcile.py::test_error_when_project_index_down
+7.85s call     tests/integration/server/test_startup_reconcile.py::test_normal_when_agent_flows_missing
+5.59s call     tests/integration/server/test_startup_reconcile.py::test_normal_when_one_migration_slow
+5.09s call     tests/integration/server/test_startup_reconcile.py::test_normal_when_tool_waits_for_migration
+4.57s call     tests/integration/server/test_startup_reconcile.py::test_normal_when_project_index_responds_later
+======================== 44 passed in 115.80s (0:01:55) ========================
+rc=0
+
+$ PYTEST_XDIST_WORKER=gw3 python -m pytest -v --durations=5 tests/integration/server/test_create_workspace.py tests/integration/server/test_registration_watch.py tests/integration/server/test_preview_restore.py tests/integration/server/test_preview_serve.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-startup-serve-retry/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-startup-serve-retry
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 49 items
+
+tests/integration/server/test_create_workspace.py::test_normal PASSED    [  2%]
+tests/integration/server/test_create_workspace.py::test_normal_when_records_exist PASSED [  4%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open PASSED [  6%]
+tests/integration/server/test_create_workspace.py::test_normal_when_closed PASSED [  8%]
+tests/integration/server/test_create_workspace.py::test_normal_when_folder_moved PASSED [ 10%]
+tests/integration/server/test_create_workspace.py::test_normal_when_stale_source_config_retargeted PASSED [ 12%]
+tests/integration/server/test_create_workspace.py::test_error_when_duplicate_id PASSED [ 14%]
+tests/integration/server/test_create_workspace.py::test_error_when_folder_not_allowed PASSED [ 16%]
+tests/integration/server/test_create_workspace.py::test_error_when_root_docs_exists PASSED [ 18%]
+tests/integration/server/test_create_workspace.py::test_normal_when_system_prompt_files_given PASSED [ 20%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[relative_path] PASSED [ 22%]
+tests/integration/server/test_create_workspace.py::test_error_when_system_prompt_files_invalid[not_list] PASSED [ 24%]
+tests/integration/server/test_create_workspace.py::test_error_when_options_invalid PASSED [ 26%]
+tests/integration/server/test_create_workspace.py::test_error_when_source_registration_fails PASSED [ 28%]
+tests/integration/server/test_create_workspace.py::test_error_when_host_not_local PASSED [ 30%]
+tests/integration/server/test_create_workspace.py::test_normal_when_schema_copy_rewritten PASSED [ 32%]
+tests/integration/server/test_create_workspace.py::test_normal_when_real_project_index PASSED [ 34%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[decided_without_adopted] PASSED [ 36%]
+tests/integration/server/test_create_workspace.py::test_error_when_real_project_index_rejects[related_type_not_allowed] PASSED [ 38%]
+tests/integration/server/test_create_workspace.py::test_normal_when_claude_md_imports_given PASSED [ 40%]
+tests/integration/server/test_create_workspace.py::test_normal_when_already_open_with_claude_md_imports PASSED [ 42%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[relative] PASSED [ 44%]
+tests/integration/server/test_create_workspace.py::test_error_when_claude_md_import_invalid[missing-file] PASSED [ 46%]
+tests/integration/server/test_registration_watch.py::test_normal PASSED  [ 48%]
+tests/integration/server/test_registration_watch.py::test_error_when_check_fails PASSED [ 51%]
+tests/integration/server/test_registration_watch.py::test_error_when_hook_keeps_failing PASSED [ 53%]
+tests/integration/server/test_registration_watch.py::test_normal_when_start_hook_running PASSED [ 55%]
+tests/integration/server/test_registration_watch.py::test_error_when_start_hook_timeout PASSED [ 57%]
+tests/integration/server/test_registration_watch.py::test_normal_when_check_hook_missing PASSED [ 59%]
+tests/integration/server/test_preview_restore.py::test_normal PASSED     [ 61%]
+tests/integration/server/test_preview_restore.py::test_normal_when_not_serving PASSED [ 63%]
+tests/integration/server/test_preview_restore.py::test_normal_when_registered PASSED [ 65%]
+tests/integration/server/test_preview_restore.py::test_normal_when_check_hook_missing PASSED [ 67%]
+tests/integration/server/test_preview_restore.py::test_normal_when_check_fails PASSED [ 69%]
+tests/integration/server/test_preview_restore.py::test_normal_when_concurrent PASSED [ 71%]
+tests/integration/server/test_preview_restore.py::test_error_when_hook_fails PASSED [ 73%]
+tests/integration/server/test_preview_restore.py::test_error_when_config_invalid PASSED [ 75%]
+tests/integration/server/test_preview_restore.py::test_error_when_unknown PASSED [ 77%]
+tests/integration/server/test_preview_serve.py::test_normal PASSED       [ 79%]
+tests/integration/server/test_preview_serve.py::test_normal_when_asset PASSED [ 81%]
+tests/integration/server/test_preview_serve.py::test_normal_when_old_path PASSED [ 83%]
+tests/integration/server/test_preview_serve.py::test_error_when_host_mismatch PASSED [ 85%]
+tests/integration/server/test_preview_serve.py::test_error_when_path_unknown PASSED [ 87%]
+tests/integration/server/test_preview_serve.py::test_normal_when_host_allowed PASSED [ 89%]
+tests/integration/server/test_preview_serve.py::test_error_when_workspace_not_served PASSED [ 91%]
+tests/integration/server/test_preview_serve.py::test_error_when_index_missing PASSED [ 93%]
+tests/integration/server/test_preview_serve.py::test_normal_when_public_url_host PASSED [ 95%]
+tests/integration/server/test_preview_serve.py::test_normal_when_serving_resumed PASSED [ 97%]
+tests/integration/server/test_preview_serve.py::test_error_when_serving_not_resumable PASSED [100%]
+
+============================= slowest 5 durations ==============================
+12.43s call     tests/integration/server/test_registration_watch.py::test_error_when_start_hook_timeout
+10.54s call     tests/integration/server/test_registration_watch.py::test_normal_when_start_hook_running
+10.21s call     tests/integration/server/test_registration_watch.py::test_error_when_check_fails
+8.76s call     tests/integration/server/test_registration_watch.py::test_error_when_hook_keeps_failing
+5.98s call     tests/integration/server/test_registration_watch.py::test_normal
+======================== 49 passed in 150.71s (0:02:30) ========================
+rc=0

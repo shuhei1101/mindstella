@@ -1,0 +1,366 @@
+id: IF-937-1
+title: 画面を開ける状態に戻す
+entry:
+  kind: endpoint
+  value: POST `/workspaces/{id}/preview`
+lead: ワークスペースの配信と外の入口の登録を確認し、配っていなければ配り始め、登録が無ければ起動時のフックを呼び直してから、画面の URL を返す。
+idempotent: true
+side_effects: 配っていなければ、『記録の形式の移行』を適用してから配り始め、直下の README を画面の URL で書き直す（『プレビューの配信』の制約「配るワークスペース」の配信の再開と同じ）。配り始めたときと、登録が無いときに、起動時のフックを 1 回呼ぶ。MindStella のセッション・配信元の行は変えない
+exclusivity: 配り始めは『プレビューの配信』の配信の再開と同じ鍵で、同じ ID への同時の要求でも 1 回だけ行う。登録の確認とフックは、ワークスペースごとに 1 つずつ実行する（『外の入口の登録の見回り』の制約「確認とフックの排他」）
+request:
+  - name: id
+    type: str
+    required: true
+    location: path
+    description: ワークスペースの ID
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: 要求のホスト
+response:
+  - name: id
+    type: str
+    description: ワークスペースの ID
+  - name: url
+    type: str
+    description: 画面の URL（『ワークスペースの作成』の `url` と同じ）
+  - name: started
+    type: bool
+    description: この要求で配り始めたか。既に配っていれば偽
+  - name: registration
+    type: Literal['present', 'registered', 'unchecked']
+    description: 外の入口の登録。`present` は登録があった、`registered` はこの要求で起動時のフックを呼んで成功した、`unchecked` は確認していない（制約「登録を確認しないとき」）
+status_codes:
+  - code: '200'
+    condition: 配っていて、`registration` が `present` か `registered`、または確認していない
+  - code: '403'
+    condition: '`Host`・`Origin` が受ける値でない'
+    notes: '`stage` は `host`'
+  - code: '404'
+    condition: '`id` が状態のフォルダの ID の一覧に無い、配信元の行が無い、フォルダか記録が無い、記録の ID が `id` と一致しない'
+    notes: '`stage` は `workspace`。`detail` にどれに該当したか'
+  - code: '409'
+    condition: 記録の移し替えに失敗したか、ほかのフォルダを同じ ID で配っている
+    notes: '`stage` は `migration` か `duplicate`。配らない'
+  - code: '422'
+    condition: '`config.yaml` がスキーマに合わない'
+    notes: '`stage` は `settings`。`detail` に合わない箇所。配らない'
+  - code: '500'
+    condition: グローバルの設定のファイルを参照できない
+    notes: '`stage` は `source`。既に配っているワークスペースでは参照しないので返さない'
+  - code: '502'
+    condition: 起動時のフックが失敗した（『配信のフックの失敗の通知』の制約「失敗の判定」）
+    notes: '`stage` は `hook`。`detail` に失敗の理由。配信は続ける'
+  - code: '503'
+    condition: 起動時の移し替えが終わらない、同じワークスペースの確認・フックが制約「順番を待つ上限」までに終わらない、または上限まで終わらなかった起動時のフックがまだ動いている（『外の入口の登録の見回り』の制約「終わらない起動時のフック」）
+    notes: '`stage` は `migration_pending` か `registration`。時間を空けて再び呼べる'
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
+constraints:
+  - item: 受ける Host
+    constraint: 『状態の取得』の制約「受ける Host」と同じ
+  - item: 順番
+    constraint: 移し替え待ちを待つ → ID の一覧にあるかを確認する → 配っていなければ配り始める → 登録を確認し、無ければ起動時のフックを呼ぶ → 返す
+  - item: 配り始め
+    constraint: 『プレビューの配信』の制約「配るワークスペース」の配信の再開と同じ条件・検査・排他で配り始める。クローズしたワークスペースも配る。この要求で配り始めたときは、配り始めたときの起動時のフックの終わりを待ち、成功なら `registered` とし、確認用のフックを呼ばない
+  - item: 登録の確認と呼び直し
+    constraint: 既に配っているときは、『外の入口の登録の見回り』の制約「確認用のフックの呼び方」「登録の判定」「呼び直し」と同じく確認し、登録が無いときだけ起動時のフックを呼び、成功なら `registered` とする。呼び直した後に、確認用のフックを再び呼ばない
+  - item: 登録を確認しないとき
+    constraint: 既に配っていて、確認用のフックが無い・確認できない（登録の判定が 0 でも 3 でもない）ときと、起動時のフックが無いとき・隔てた起動のときは、`unchecked` で 200 を返し、起動時のフックを呼び直さない
+  - item: 順番を待つ上限
+    constraint: 同じワークスペースの確認とフックの鍵を 90 秒まで待つ。内側の待ち（鍵を持つ処理の、確認用のフックと起動時のフックの終わりを待つ上限 30 秒ずつ）の合計 60 秒に、規約『資源の値の決め方』の既定の余裕 50% を加えた値
+    notes: 呼び出し元が応答を待つ上限は、起動時の移し替えを除いて、鍵 90 秒 + 確認用のフック 30 秒 + 起動時のフック 30 秒の 150 秒より長くする。手元のフックでは数秒で返る
+  - item: MCP のツール
+    constraint: 追加しない。依頼するのは外部のアプリで、MindStella のセッションは `preview_url` で配り始める
+  - item: ログ
+    constraint: 『外の入口の登録の見回り』の制約「ログ」と同じイベント名で記録する
+flows:
+  - name: 正常系
+    summary: 登録が消えていれば、起動時のフックを呼び直して URL を返す
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 『外の入口の登録の見回り』の正常系と同じ（子プロセス・空きポート・一時フォルダ・起動時のフック・確認用のフック）。ただし `MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は、テストの間に見回らない長さ
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。起動したときに配り始めて登録されている
+      - name: 登録
+        description: 登録のファイルから A の行を削除してある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        クライアント->>API: POST
+        API->>CH: A
+        CH-->>API: 終了コード 3
+        API->>HK: A で呼び直す
+        HK-->>API: 終了コード 0
+        API-->>クライアント: 200 registration: registered
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 200 で、`url` が A の画面の URL、`started` が偽、`registration` が `registered`
+      - 応答を受けた時点で、登録のファイルに A の画面のパスが 1 行ある
+    test: test_normal
+  - name: 正常系（配っていない）
+    summary: 配っていなければ配り始め、起動時のフックの終わりを待って返す
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし A の `config.yaml` をスキーマに合わない値にして起動し、起動した後に元へ戻す
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。起動したときの検査に通らず、配っていない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        クライアント->>API: POST
+        API->>API: A を配り始める
+        API->>HK: A で呼ぶ
+        HK-->>API: 終了コード 0
+        API-->>クライアント: 200 started: true
+      ```
+
+      <!-- /map -->
+    expected:
+      - "`started` が真、`registration` が `registered`"
+      - "`url` を GET すると 200 が返る"
+      - 登録のファイルに A の画面のパスが 1 行だけある
+    test: test_normal_when_not_serving
+  - name: 正常系（登録がある）
+    summary: 配っていて登録があれば、何も変えずに URL を返す
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 『外の入口の登録の見回り』の正常系と同じ（子プロセス・空きポート・一時フォルダ・起動時のフック・確認用のフック）。ただし `MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は、テストの間に見回らない長さ
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。起動したときに配り始めて登録されている
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        クライアント->>API: POST
+        API->>CH: A
+        CH-->>API: 終了コード 0
+        API-->>クライアント: 200 registration: present
+      ```
+
+      <!-- /map -->
+    expected:
+      - "`started` が偽、`registration` が `present`"
+      - 起動時のフックの記録のファイルに A の行が 1 行だけある
+    test: test_normal_when_registered
+  - name: 正常系（確認用のフックが無い）
+    summary: 確認用のフックが無ければ、確認していないことを返す
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_PREVIEW_CHECK_HOOK` を指定しない
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。起動したときに配り始めて登録されている
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+
+        クライアント->>API: POST
+        API-->>クライアント: 200 registration: unchecked
+      ```
+
+      <!-- /map -->
+    expected:
+      - "`registration` が `unchecked` で、`url` が A の画面の URL"
+      - 起動時のフックの記録のファイルに A の行が 1 行だけある
+    test: test_normal_when_check_hook_missing
+  - name: 正常系（登録の有無を確認できない）
+    summary: 確認用のフックが失敗すれば、呼び直さずに確認していないことを返す
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし確認用のフックは終了コード 1 で終わる
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。起動したときに配り始めて登録されている
+      - name: 登録
+        description: 登録のファイルから A の行を削除してある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        クライアント->>API: POST
+        API->>CH: A
+        CH-->>API: 終了コード 1
+        API-->>クライアント: 200 registration: unchecked
+      ```
+
+      <!-- /map -->
+    expected:
+      - "`registration` が `unchecked`"
+      - 起動時のフックの記録のファイルに A の行が 1 行だけある
+    test: test_normal_when_check_fails
+  - name: 正常系（同時の要求）
+    summary: 同じワークスペースへの同時の要求でも、重複して登録しない
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし起動時のフックは、1 秒待ってから登録のファイルへ追記する
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。起動したときに配り始めて登録されている
+      - name: 登録
+        description: 登録のファイルから A の行を削除してある
+      - name: 依頼
+        description: 同じ ID へ 2 つの要求を同時に送信する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        クライアント->>API: POST を 2 つ
+        API->>CH: A（1 つ目）
+        CH-->>API: 終了コード 3
+        API->>HK: A で呼び直す
+        HK-->>API: 終了コード 0
+        API->>CH: A（2 つ目）
+        CH-->>API: 終了コード 0
+        API-->>クライアント: 200 を 2 つ
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 つの応答の `registration` が、`registered` と `present` の 1 つずつ
+      - 登録のファイルに A の画面のパスが 1 行だけある
+    test: test_normal_when_concurrent
+  - name: 異常系（起動時のフックが失敗する・502）
+    summary: 登録をやり直せなければ、成功として返さない
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし起動時のフックは 2 回目の呼び出しから終了コード 2 で終わる
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。起動したときに配り始めて登録されている
+      - name: 登録
+        description: 登録のファイルから A の行を削除してある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        クライアント->>API: POST
+        API->>CH: A
+        CH-->>API: 終了コード 3
+        API->>HK: A で呼び直す
+        HK-->>API: 終了コード 2
+        API-->>クライアント: 502 stage: hook
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 502 で、`stage` が `hook`、`detail` が終了コード 2 を含む
+      - 常駐サーバーのポートの `/w/{A の ID}/` が 200 を返却する
+    test: test_error_when_hook_fails
+  - name: 異常系（設定がスキーマに合わない・422）
+    summary: 検査に通らないワークスペースは配らずに、合わない箇所を返す
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 『外の入口の登録の見回り』の正常系と同じ（子プロセス・空きポート・一時フォルダ・起動時のフック・確認用のフック）。ただし `MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は、テストの間に見回らない長さ
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A。`config.yaml` の `display.visible_kinds` が `[rainbow]` で、起動したときに配っていない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+
+        クライアント->>API: POST
+        API->>API: 検査に通らない
+        API-->>クライアント: 422 stage: settings
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 422 で、`stage` が `settings`、`detail` が `display.visible_kinds` を含む
+      - 起動時のフックが呼ばれていない
+    test: test_error_when_config_invalid
+  - name: 異常系（知らない ID・404）
+    summary: ID の一覧に無い ID は 404
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: 『外の入口の登録の見回り』の正常系と同じ（子プロセス・空きポート・一時フォルダ・起動時のフック・確認用のフック）。ただし `MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は、テストの間に見回らない長さ
+      - name: 依頼
+        description: 状態のフォルダの ID の一覧に無い ID
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/preview
+
+        クライアント->>API: POST
+        API-->>クライアント: 404 stage: workspace
+      ```
+
+      <!-- /map -->
+    expected:
+      - ステータスが 404 で、`stage` が `workspace`
+      - 起動時のフックが呼ばれていない
+    test: test_error_when_unknown
+refs:
+  - IF-489-18#
+  - IF-489-17#
+  - IF-652-1#
+  - IF-937-2#
+  - IF-597-1#
+callers:
+  - SC-937-1#
+test_file: tests/integration/server/test_preview_restore.py
+visibility: internal

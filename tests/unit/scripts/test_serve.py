@@ -21,6 +21,7 @@ import errors
 import external_docs
 import files_serve
 import httpx
+import preview_hooks
 import pytest
 import serve
 import state
@@ -139,21 +140,23 @@ def _base_of(url: str) -> str:
 
 
 class _FinishedProcess:
-    """終了コード 0 で終了済みのフックの子プロセスの代わり。"""
+    """終了済みのフックの子プロセスの代わり（終了コードを指定しなければ 0）。"""
 
-    returncode = 0
+    def __init__(self, returncode: int = 0) -> None:
+        """終了コードを受け取る。"""
+        self.returncode = returncode
 
     def wait(self, timeout: float | None = None) -> int:
         """終了済みなので、すぐ終了コードを返却する。"""
-        return 0
+        return self.returncode
 
     def poll(self) -> int:
         """終了済みの終了コードを返却する。"""
-        return 0
+        return self.returncode
 
 
 def _record_hook_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[tuple[str, ...], int, str, str]]:
-    """serve.run_hook を、呼ばれた引数を記録して終了済みの子プロセスを返却する関数に差し替え、記録する入れ物を返却する。"""
+    """preview_hooks.run_hook を、呼ばれた引数を記録して終了済みの子プロセスを返却する関数に差し替え、記録する入れ物を返却する。"""
     calls: list[tuple[tuple[str, ...], int, str, str]] = []
 
     def _run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> _FinishedProcess:
@@ -161,7 +164,7 @@ def _record_hook_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[tuple[str,
         calls.append((command, port, name, path))
         return _FinishedProcess()
 
-    monkeypatch.setattr(serve, "run_hook", _run_hook)
+    monkeypatch.setattr(preview_hooks, "run_hook", _run_hook)
     return calls
 
 
@@ -329,6 +332,194 @@ def test_start_when_id_conflicts(
     assert str(first.resolve()) in str(raised.value)
     assert list(registry._servers) == [first.resolve()]
     assert calls == [(("hook",), PORT, "first", _page_path_of(first))]
+
+
+def _hooks_of(registry: serve.PreviewRegistry) -> preview_hooks.PreviewHooks:
+    """台帳が持つ外の入口の登録の管理を返却する。"""
+    return registry._hooks
+
+
+def _wait_hook_lock(registry: serve.PreviewRegistry, root: Path) -> None:
+    """配り始めたときの起動時のフックの終わり（確認とフックの鍵が放されること）を待つ。"""
+    hooks = _hooks_of(registry)
+    workspace_id = workspace_id_of(root)
+    hooks.acquire(workspace_id, wait_sec=HTTP_TIMEOUT_SEC)
+    hooks.release(workspace_id)
+
+
+def test_start_when_hook_lock_held(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """確認とフックの鍵を取れなければ配らず、待つ間もほかのワークスペースの URL を返却する（異常系）。"""
+    # 準備
+    calls = _record_hook_calls(monkeypatch)
+    monkeypatch.setattr(preview_hooks, "REGISTRATION_WAIT_SEC", 0.5)
+    registry = make_registry(serve.ExternalAccess(start_hook=("hook",)))
+    other = make_workspace(make_item("D-1"), name="other")
+    root = make_workspace(make_item("D-1"), name="first")
+    registry.start(other)
+    _hooks_of(registry).acquire(workspace_id_of(root))
+    failures: list[errors.ApiError] = []
+
+    def _start() -> None:
+        """鍵を取れない start のエラーを記録する。"""
+        with pytest.raises(errors.ApiError, match="前のフックが終わっていません") as raised:
+            registry.start(root)
+        failures.append(raised.value)
+
+    waiting = threading.Thread(target=_start)
+    # 実行
+    waiting.start()
+    started_at = time.monotonic()
+    other_url = registry.url_of(other)
+    elapsed = time.monotonic() - started_at
+    waiting.join(timeout=HTTP_TIMEOUT_SEC)
+    url_while_held = registry.url_of(root)
+    _hooks_of(registry).release(workspace_id_of(root))
+    _url, started = registry.start(root)
+    # 検証
+    assert [(error.status, error.stage) for error in failures] == [(503, "registration")]
+    assert other_url is not None
+    assert elapsed < 0.3
+    assert url_while_held is None
+    assert started is True
+    assert [call[2] for call in calls] == ["other", "first"]
+
+
+def test_start_when_failed_releases_hook_lock(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    make_workspace: MakeWorkspace,
+    valid_settings: dict[str, object],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """配れなかったときは確認とフックの鍵を放す（異常系）。"""
+    # 準備
+    _record_hook_calls(monkeypatch)
+    monkeypatch.setattr(preview_hooks, "REGISTRATION_WAIT_SEC", 0.1)
+    registry = make_registry(serve.ExternalAccess(start_hook=("hook",)))
+    root = make_workspace(settings={**valid_settings, "display": {"visible_kinds": ["rainbow"]}})
+    # 実行
+    _start_expecting_mismatch(registry, root)
+    write_yaml(
+        root / RECORD_DIR / "config.yaml",
+        {**valid_settings, "display": {"visible_kinds": ["decisions"]}},
+    )
+    _url, started = registry.start(root)
+    # 検証
+    assert started is True
+
+
+def test_url_of_id(
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """配っている ID だけ URL を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    url, _started = registry.start(root)
+    # 実行
+    found = registry.url_of_id(workspace_id_of(root))
+    missing = registry.url_of_id("mindstella-x-000000")
+    # 検証
+    assert found == url
+    assert missing is None
+
+
+def test_ensure_registered(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """配っているワークスペースの登録が無ければ、同じ引数で起動時のフックを呼び直す（正常系）。"""
+    # 準備
+    calls: list[tuple[tuple[str, ...], int, str, str]] = []
+    codes = {"start": 0, "check": 3}
+
+    def _run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> _FinishedProcess:
+        """引数を記録し、コマンドごとに決めた終了コードで終了済みの子プロセスを返却する。"""
+        calls.append((command, port, name, path))
+        return _FinishedProcess(codes[command[0]])
+
+    monkeypatch.setattr(preview_hooks, "run_hook", _run_hook)
+    registry = make_registry(serve.ExternalAccess(start_hook=("start",), check_hook=("check",)))
+    root = make_workspace(make_item("D-1"), name="家計簿")
+    registry.start(root)
+    _wait_hook_lock(registry, root)
+    # 実行
+    result = registry.ensure_registered(workspace_id_of(root))
+    # 検証
+    assert result == "registered"
+    assert calls == [
+        (("start",), PORT, "家計簿", _page_path_of(root)),
+        (("check",), PORT, "家計簿", _page_path_of(root)),
+        (("start",), PORT, "家計簿", _page_path_of(root)),
+    ]
+
+
+def test_ensure_registered_when_hooks_skipped(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """隔てた起動では確認しない（正常系）。"""
+    # 準備
+    calls = _record_hook_calls(monkeypatch)
+    registry = make_registry(
+        serve.ExternalAccess(start_hook=("start",), check_hook=("check",), skip_hooks=True)
+    )
+    root = make_workspace(make_item("D-1"))
+    registry.start(root)
+    # 実行
+    result = registry.ensure_registered(workspace_id_of(root))
+    # 検証
+    assert result == "unchecked"
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("external", "watched"),
+    [
+        pytest.param(serve.ExternalAccess(start_hook=("s",), check_hook=("c",)), 1, id="both"),
+        pytest.param(serve.ExternalAccess(start_hook=("s",)), 0, id="no_check_hook"),
+        pytest.param(serve.ExternalAccess(check_hook=("c",)), 0, id="no_start_hook"),
+        pytest.param(
+            serve.ExternalAccess(start_hook=("s",), check_hook=("c",), skip_hooks=True), 0, id="isolated"
+        ),
+    ],
+)
+def test_start_registration_watch(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    external: serve.ExternalAccess,
+    watched: int,
+) -> None:
+    """両方のフックがあり隔てた起動でないときだけ見回りを始める（正常系）。"""
+    # 準備
+    _record_hook_calls(monkeypatch)
+    registry = make_registry(external)
+    root = make_workspace(make_item("D-1"))
+    registry.start(root)
+    received: list[list[str]] = []
+
+    def _start_watch(
+        served_ids: Callable[[], list[str]], ensure: Callable[[str], object], stop: threading.Event
+    ) -> threading.Thread:
+        """見回らずに、配っているワークスペースの ID を記録する。"""
+        received.append(served_ids())
+        return threading.Thread()
+
+    monkeypatch.setattr(preview_hooks, "start_registration_watch", _start_watch)
+    # 実行
+    thread = registry.start_registration_watch(threading.Event())
+    # 検証
+    assert received == [[workspace_id_of(root)]] * watched
+    assert (thread is not None) is bool(watched)
 
 
 def test_context_of(
@@ -602,7 +793,7 @@ def test_stop_all_when_stop_hook_fails(
         done.join()
         return done
 
-    monkeypatch.setattr(serve.notify, "notify_hook_failed", _notify)
+    monkeypatch.setattr(preview_hooks.notify, "notify_hook_failed", _notify)
     registry = make_registry(serve.ExternalAccess(stop_hook=_python_hook("raise SystemExit(2)")))
     registry.start(make_workspace(make_item("D-1"), name="first"))
     registry.start(make_workspace(make_item("D-1"), name="second"))
@@ -630,7 +821,7 @@ def test_stop_all_when_reentered(
         registry.stop_all()
         return _FinishedProcess()
 
-    monkeypatch.setattr(serve, "run_hook", _run_hook)
+    monkeypatch.setattr(preview_hooks, "run_hook", _run_hook)
     # 実行（鍵を持ったまま呼び直すと戻らないので、戻らないことを失敗にできるよう別スレッドで呼ぶ）
     runner = threading.Thread(target=registry.stop_all, daemon=True)
     runner.start()
@@ -728,12 +919,13 @@ def test_host_part(value: str, expected: str) -> None:
 
 
 def test_load_external_access() -> None:
-    """3 つの環境変数を読み分ける（正常系）。"""
+    """4 つの環境変数を読み分ける（正常系）。"""
     # 準備
     environ = {
         "MINDSTELLA_ALLOWED_HOSTS": " Preview.example.test , ,https://x.example,a.example:443 ",
         "MINDSTELLA_PREVIEW_START_HOOK": "pub add",
         "MINDSTELLA_PREVIEW_STOP_HOOK": "pub rm",
+        "MINDSTELLA_PREVIEW_CHECK_HOOK": "pub check",
     }
     # 実行
     result = serve.load_external_access(environ)
@@ -741,6 +933,7 @@ def test_load_external_access() -> None:
     assert result.allowed_hosts == frozenset({"preview.example.test"})
     assert result.start_hook == ("pub", "add")
     assert result.stop_hook == ("pub", "rm")
+    assert result.check_hook == ("pub", "check")
 
 
 def test_load_external_access_when_empty() -> None:
@@ -759,185 +952,9 @@ def test_load_external_access_when_hook_unparsable() -> None:
     assert result.start_hook == ()
 
 
-def test_run_hook(tmp_path: Path) -> None:
-    """末尾にポート・名前・画面のパスを追加して起動する（正常系）。"""
-    # 準備
-    written = tmp_path / "written.txt"
-    command = (
-        sys.executable,
-        "-c",
-        "import sys,pathlib; "
-        "pathlib.Path(sys.argv[1]).write_text(' '.join(sys.argv[2:]), encoding='utf-8')",
-        str(written),
-    )
-    # 実行
-    process = serve.run_hook(command, 8784, "家計簿", "/w/mindstella-x-1/")
-    # 検証
-    assert process is not None
-    assert process.wait(timeout=HTTP_TIMEOUT_SEC) == 0
-    assert written.read_text(encoding="utf-8") == "8784 家計簿 /w/mindstella-x-1/"
-
-
-def test_run_hook_when_command_missing() -> None:
-    """コマンドが無ければ None で例外を送出しない（異常系）。"""
-    # 実行
-    process = serve.run_hook(("mindstella-no-such-command",), 8784, "家計簿", "/w/mindstella-x-1/")
-    # 検証
-    assert process is None
-
-
-def _hook_target() -> serve.HookTarget:
-    """起動時のフックの対象（ワークスペース kakeibo）。"""
-    return serve.HookTarget(
-        kind="start",
-        name="kakeibo",
-        path="/w/mindstella-x-1/",
-        title="家計簿",
-        url="http://127.0.0.1:8784/w/mindstella-x-1/",
-    )
-
-
-def _record_reports(
-    monkeypatch: pytest.MonkeyPatch, thread: threading.Thread | None = None
-) -> list[tuple[str, str, str]]:
-    """serve.report_hook_failure を、種類・理由・詳細を記録して thread を返却する関数に差し替え、記録する入れ物を返却する。"""
-    reports: list[tuple[str, str, str]] = []
-
-    def _report(target: serve.HookTarget, reason: str, detail: str) -> threading.Thread | None:
-        """通知せずに、指定された値だけを記録する。"""
-        reports.append((target.kind, reason, detail))
-        return thread
-
-    monkeypatch.setattr(serve, "report_hook_failure", _report)
-    return reports
-
-
 def _python_hook(code: str) -> tuple[str, ...]:
     """code を実行する Python のコマンド（末尾の引数は読み捨てる）。"""
     return (sys.executable, "-c", code)
-
-
-def test_watch_hook_when_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
-    """0 以外で終了したら終了コードで報告する（正常系）。"""
-    # 準備
-    reports = _record_reports(monkeypatch)
-    process = serve.run_hook(
-        _python_hook("raise SystemExit(2)"), 8784, "kakeibo", "/w/mindstella-x-1/"
-    )
-    # 実行
-    thread = serve.watch_hook(process, _hook_target())
-    thread.join(timeout=HTTP_TIMEOUT_SEC)
-    # 検証
-    assert thread.daemon is True
-    assert reports == [("start", "exit_code", "2")]
-
-
-def test_watch_hook_when_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
-    """終了コード 0 なら報告しない（正常系）。"""
-    # 準備
-    reports = _record_reports(monkeypatch)
-    process = serve.run_hook(
-        _python_hook("raise SystemExit(0)"), 8784, "kakeibo", "/w/mindstella-x-1/"
-    )
-    # 実行
-    thread = serve.watch_hook(process, _hook_target())
-    thread.join(timeout=HTTP_TIMEOUT_SEC)
-    # 検証
-    assert reports == []
-
-
-def test_watch_hook_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    """上限まで終了しなければ時間切れで報告し、プロセスは止めない（正常系）。"""
-    # 準備
-    reports = _record_reports(monkeypatch)
-    process = serve.run_hook(
-        _python_hook("import time; time.sleep(5)"), 8784, "kakeibo", "/w/mindstella-x-1/"
-    )
-    assert process is not None
-    # 実行
-    thread = serve.watch_hook(process, _hook_target(), timeout=0.2)
-    thread.join(timeout=HTTP_TIMEOUT_SEC)
-    # 検証
-    assert reports == [("start", "timeout", "0")]
-    assert process.poll() is None
-    process.kill()
-    process.wait()
-
-
-def test_watch_hook_when_not_started(monkeypatch: pytest.MonkeyPatch) -> None:
-    """起動できなかったら起動できないで報告する（正常系）。"""
-    # 準備
-    reports = _record_reports(monkeypatch)
-    # 実行
-    thread = serve.watch_hook(None, _hook_target())
-    thread.join(timeout=HTTP_TIMEOUT_SEC)
-    # 検証
-    assert reports == [("start", "not_started", "")]
-
-
-def test_wait_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
-    """失敗したフックだけを報告する（正常系）。"""
-    # 準備
-    reports = _record_reports(monkeypatch)
-    succeeded = serve.run_hook(_python_hook("raise SystemExit(0)"), 8784, "a", "/w/a/")
-    failed = serve.run_hook(_python_hook("raise SystemExit(2)"), 8784, "b", "/w/b/")
-    # 実行
-    serve.wait_hooks(
-        [(succeeded, _hook_target()), (failed, _hook_target()), (None, _hook_target())]
-    )
-    # 検証
-    assert sorted(reports) == [("start", "exit_code", "2"), ("start", "not_started", "")]
-
-
-def test_wait_hooks_when_many_time_out(monkeypatch: pytest.MonkeyPatch) -> None:
-    """終了しないフックが何件あっても、待つのは 1 つの期限まで（正常系）。"""
-    # 準備
-    sleeping = threading.Thread(target=time.sleep, args=(5,), daemon=True)
-    sleeping.start()
-    reports = _record_reports(monkeypatch, sleeping)
-    processes = [
-        serve.run_hook(_python_hook("import time; time.sleep(5)"), 8784, name, f"/w/{name}/")
-        for name in ("a", "b", "c")
-    ]
-    started = time.monotonic()
-    # 実行
-    serve.wait_hooks(
-        [(process, _hook_target()) for process in processes], timeout=0.3, send_timeout=0.3
-    )
-    elapsed = time.monotonic() - started
-    # 検証
-    assert reports == [("start", "timeout", "0")] * 3
-    assert elapsed < 1.5
-    for process in processes:
-        assert process is not None
-        process.kill()
-        process.wait()
-
-
-def test_report_hook_failure(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    """ログに記録して通知を呼ぶ（正常系）。"""
-    # 準備
-    notified: list[tuple[str, str, str, str, str | None]] = []
-
-    def _notify(name: str, kind: str, reason: str, detail: str, url: str | None) -> None:
-        """送信せずに、指定された値だけを記録する。"""
-        notified.append((name, kind, reason, detail, url))
-
-    monkeypatch.setattr(serve.notify, "notify_hook_failed", _notify)
-    caplog.set_level("WARNING")
-    # 実行
-    serve.report_hook_failure(_hook_target(), "exit_code", "2")
-    # 検証
-    assert "mindstella.preview.hook_failed" in caplog.text
-    assert "start" in caplog.text
-    assert "kakeibo" in caplog.text
-    assert "exit_code" in caplog.text
-    assert "2" in caplog.text
-    assert notified == [
-        ("家計簿", "start", "exit_code", "2", "http://127.0.0.1:8784/w/mindstella-x-1/")
-    ]
 
 
 @pytest.mark.parametrize(
@@ -3912,18 +3929,18 @@ def test_stop_all_when_hooks_skipped(
     """隔てた起動では配り始めも止めるときもフックを呼ばない（正常系）。"""
     # 準備
     calls = _record_hook_calls(monkeypatch)
-    waited: list[list[tuple[subprocess.Popen[bytes] | None, serve.HookTarget]]] = []
+    waited: list[list[tuple[subprocess.Popen[bytes] | None, preview_hooks.HookTarget]]] = []
 
     def fake_wait_hooks(
-        hooks: list[tuple[subprocess.Popen[bytes] | None, serve.HookTarget]],
+        hooks: list[tuple[subprocess.Popen[bytes] | None, preview_hooks.HookTarget]],
         *,
-        timeout: float = serve.HOOK_TIMEOUT_SEC,
+        timeout: float = preview_hooks.HOOK_TIMEOUT_SEC,
         send_timeout: float = 0.0,
     ) -> None:
         """待ったフックを記録する。"""
         waited.append(list(hooks))
 
-    monkeypatch.setattr(serve, "wait_hooks", fake_wait_hooks)
+    monkeypatch.setattr(preview_hooks, "wait_hooks", fake_wait_hooks)
     registry = make_registry(serve.ExternalAccess(start_hook=("start",), stop_hook=("stop",), skip_hooks=True))
     root = make_workspace(make_item("D-1"), name="first")
     caplog.set_level("INFO")

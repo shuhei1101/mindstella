@@ -84,7 +84,7 @@ def build_temp_environ(
     result = {
         key: value
         for key, value in environ.items()
-        if key not in (serve.START_HOOK_ENV, serve.STOP_HOOK_ENV, server_log.LOG_FILE_ENV)
+        if key not in (serve.START_HOOK_ENV, serve.STOP_HOOK_ENV, serve.CHECK_HOOK_ENV, server_log.LOG_FILE_ENV)
     }
     result[server.PORT_ENV] = str(port)
     # 本物のワークスペースの台帳・設定を参照しない一時のフォルダ

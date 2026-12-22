@@ -83,6 +83,10 @@ class ProjectIndexError(Exception):
         self.detail = detail
 
 
+class ProjectIndexUnreachableError(ProjectIndexError):
+    """project-index へつながらないか、打ち切る秒数までに応答が無い（status は None）。"""
+
+
 class DocMissingError(ProjectIndexError):
     """project-index の文書の取得・一覧が 404 を返却し、配信元・ブランチ・文書のどれかが無い。"""
 
@@ -93,12 +97,12 @@ class DocMissingError(ProjectIndexError):
         self.value = value
 
 
-def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, object]:
+def get_settings(port: int, *, log_failures: bool = True) -> dict[str, object]:
     """`GET /settings/sources` の応答（`settingsPath`・`sources[]`・`version`）を返却する。"""
-    status, body = _request(port, "GET", _SOURCES_PATH, timeout=timeout)
+    status, body = _request(port, "GET", _SOURCES_PATH, log_failures=log_failures)
     # 200 でない: 読み込めない
     if status != HTTPStatus.OK:
-        raise _failed("GET", _SOURCES_PATH, status, body)
+        raise _failed("GET", _SOURCES_PATH, status, body, log_failures=log_failures)
     return body
 
 
@@ -152,24 +156,28 @@ def _post_source(port: int, row: dict[str, object]) -> tuple[int, dict[str, obje
     return _request(port, "POST", _SOURCES_PATH, {"source": row, "expectedVersion": version})
 
 
-def patch_source(port: int, source_id: str, changes: dict[str, object]) -> None:
+def patch_source(
+    port: int, source_id: str, changes: dict[str, object], *, log_failures: bool = True
+) -> None:
     """今のバージョンを引いて行を変える。バージョンが古ければ 1 回だけ引き直して再送信する。"""
     path = f"{_SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
     for attempt in range(2):
-        version = get_settings(port).get("version")
+        version = get_settings(port, log_failures=log_failures).get("version")
         status, body = _request(
-            port, "PATCH", path, {"expectedVersion": version, "source": changes}
+            port, "PATCH", path, {"expectedVersion": version, "source": changes},
+                log_failures=log_failures,
         )
         # 変えた
         if status == HTTPStatus.OK:
             return
         # 1 回目のバージョンが古い: 引き直して再送信する
         if status == CONFLICT and attempt == 0:
-            logger.warning(
-                "mindstella.project_index.version_conflict", extra={"source_id": source_id}
-            )
+            if log_failures:
+                logger.warning(
+                    "mindstella.project_index.version_conflict", extra={"source_id": source_id}
+                )
             continue
-        raise _failed("PATCH", path, status, body)
+        raise _failed("PATCH", path, status, body, log_failures=log_failures)
 
 
 def delete_source(port: int, source_id: str) -> bool:
@@ -195,7 +203,7 @@ def delete_source(port: int, source_id: str) -> bool:
     raise _failed("DELETE", path, CONFLICT, {})
 
 
-def reload_sources(port: int) -> None:
+def reload_sources(port: int, *, log_failures: bool = True) -> None:
     """端末の設定のファイルの行から `direct_commit.on_conflict` だけを除いて `PUT /settings/sources` に送信し、全ての配信元を再読み込みさせる。
 
     `GET /settings/sources` の応答の行は状態を含む camelCase の構造で `PUT` の要求の行と違うので、
@@ -203,22 +211,24 @@ def reload_sources(port: int) -> None:
     `on_conflict` は、送信すると拒まれ、省くとファイルの値が保たれる。
     """
     for attempt in range(2):
-        settings = get_settings(port)
+        settings = get_settings(port, log_failures=log_failures)
         rows = [_without_on_conflict(row) for row in read_source_rows(Path(str(settings.get("settingsPath"))))]
         status, body = _request(
             port,
             "PUT",
             _SOURCES_PATH,
             {"expectedVersion": settings.get("version"), "sources": rows},
+            log_failures=log_failures,
         )
         # 再読み込みさせた
         if status == HTTPStatus.OK:
             return
         # 1 回目のバージョンが古い: 引き直して再送信する
         if status == CONFLICT and attempt == 0:
-            logger.warning("mindstella.project_index.version_conflict", extra={"source_id": None})
+            if log_failures:
+                logger.warning("mindstella.project_index.version_conflict", extra={"source_id": None})
             continue
-        raise _failed("PUT", _SOURCES_PATH, status, body)
+        raise _failed("PUT", _SOURCES_PATH, status, body, log_failures=log_failures)
 
 
 def _without_on_conflict(row: object) -> object:
@@ -393,8 +403,9 @@ def _request(
     body: dict[str, object] | None = None,
     *,
     timeout: float = REQUEST_TIMEOUT_SEC,
+    log_failures: bool = True,
 ) -> tuple[int, dict[str, object]]:
-    """JSON を送信し、ステータスと JSON の本文を返却する。つながらなければ ProjectIndexError。"""
+    """JSON を送信し、ステータスと JSON の本文を返却する。つながらなければ ProjectIndexUnreachableError。"""
     data = None if body is None else json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
@@ -411,11 +422,12 @@ def _request(
     except (urllib.error.URLError, OSError) as error:
         # つながらない・打ち切った
         reason = str(getattr(error, "reason", error))
-        logger.warning(
-            "mindstella.project_index.request_failed",
-            extra={"method": method, "path": path, "status": None, "reason": reason},
-        )
-        raise ProjectIndexError(
+        if log_failures:
+            logger.warning(
+                "mindstella.project_index.request_failed",
+                extra={"method": method, "path": path, "status": None, "reason": reason},
+            )
+        raise ProjectIndexUnreachableError(
             None, f"project-index へつながりません（ポート {port}・{method} {path}）: {reason}"
         ) from error
 
@@ -443,13 +455,16 @@ def _parse(raw: bytes) -> dict[str, object]:
     return value if is_dict(value) else {}
 
 
-def _failed(method: str, path: str, status: int, body: dict[str, object]) -> ProjectIndexError:
-    """想定していないステータスの ProjectIndexError を作り、記録する。"""
+def _failed(
+    method: str, path: str, status: int, body: dict[str, object], *, log_failures: bool = True
+) -> ProjectIndexError:
+    """想定していないステータスの ProjectIndexError を作り、記録する（log_failures が偽なら記録しない）。"""
     reason = str(body.get("detail") or body.get("title") or body)
-    logger.warning(
-        "mindstella.project_index.request_failed",
-        extra={"method": method, "path": path, "status": status, "reason": reason},
-    )
+    if log_failures:
+        logger.warning(
+            "mindstella.project_index.request_failed",
+            extra={"method": method, "path": path, "status": status, "reason": reason},
+        )
     return ProjectIndexError(
         status, f"project-index が {status} を返しました（{method} {path}）: {reason}"
     )
