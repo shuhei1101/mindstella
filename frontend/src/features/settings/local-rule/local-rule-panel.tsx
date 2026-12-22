@@ -96,7 +96,7 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
           <HistoryButton label="次の項目へ進む" disabledTitle="次の項目はありません" enabled={canForward} onMove={forwardItem}>
             →
           </HistoryButton>
-          <ActionIcon variant="subtle" aria-label={fullLabel} title={fullLabel} className={classes.fullToggle} onClick={onToggleFull}>
+          <ActionIcon variant="subtle" aria-label={fullLabel} title={fullLabel} data-full={full || undefined} className={classes.fullToggle} onClick={onToggleFull}>
             <Icon name={full ? "shrink" : "expand"} />
           </ActionIcon>
         </div>
