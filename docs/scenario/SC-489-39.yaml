@@ -225,6 +225,37 @@ scenarios:
       - 開いてから操作を終えるまでに、ブラウザが外部へ出した要求が 0 件
       - ワークスペースの YAML・本文・`files/` の中身が、書き出す前と同じ
     test: test_normal_when_include_embedded
+  - name: 正常シナリオ（高さの上限を設定したワークスペースの資料を HTML で書き出す）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` の動画と画像の高さの上限が `30%` のワークスペース
+      - name: 記録
+        description: 縦長の画像を埋め込んだ Markdown の資料 A-1
+        notes: '`files/tall.png` を配置する。元の高さを画面の高さより大きくする'
+      - name: 配信
+        description: 記録を配っているサーバー。表示の高さは 1000px
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant F as 書き出した HTML（通信を止めたブラウザ）
+
+        U->>P: A-1 の詳細パネルで書き出しの入口を押し、「HTML でエクスポート」を押す
+        P-->>U: 1 枚の HTML のダウンロード
+        U->>F: ダウンロードした HTML を開く
+        F-->>U: 画像を画面の高さの 30% に収めた A-1 の本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 書き出した HTML の画像の高さが 300px 以下で、プレビューの A-1 の画像の高さの上限と同じである
+      - ワークスペースの YAML・本文・`files/` の中身が、書き出す前と同じである
+    test: test_normal_when_media_height_limited
 lead: 利用者が、プレビューで開いた資料 1 件を、Markdown か、mindstella が無くても開ける 1 枚の HTML で書き出す単一ユースケース。
 issue: 212
 primary_actor: 利用者

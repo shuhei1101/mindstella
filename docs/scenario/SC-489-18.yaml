@@ -739,6 +739,39 @@ scenarios:
       - 見出し「目的」を押すと「目的」の段落が隠れ、もう一度押すと変更の色で塗った段落が出る
       - 「原文の差分」に切り替えたときは、今までどおり行の差分で描かれる
     test: test_normal_when_sections_folded_in_diff
+  - name: 正常シナリオ（既定で閉じるセクションを持つ資料の変更を読む）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース（保持する回数は既定の 5）
+      - name: 記録
+        description: 資料 A-1。本文の Markdown は見出し `## 目的`・`## 保存先` とそれぞれの段落を持つ。作った後に `commit`（説明「A-1 を作る」）する
+        notes: 'どちらの見出しの直後の行にも `<!-- section: {"open": false} -->` を記載する'
+      - name: 書き換え
+        description: MCP のツールで A-1 の「目的」の段落のみを書き換えて `commit`（説明「A-1 の目的を修正する」）する
+      - name: 配信
+        description: 記録を配っているサーバー。端末の保存領域は空
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 「変更履歴」で「A-1 の目的を修正する」を選ぶ
+        P-->>U: A-1 に変更のマーカー
+        U->>P: A-1 を押す
+        P-->>U: 「目的」を開き、「保存先」を閉じた変更のマーカーつきの本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 変更を含む「目的」のセクションは、既定で閉じる指定を持っていても開いていて、変更の色で塗った段落が見える
+      - 変更を含まない「保存先」のセクションは閉じていて、開閉のボタンを押すと段落が見える
+      - 差分の表示で変えた開閉は、差分の表示を終えた後の A-1 の本文に影響しない
+    test: test_normal_when_default_closed_sections_in_diff
 lead: 利用者が、プレビューの変更履歴から書き換えのまとまりを選んで差分の表示にし、そのまとまりで追加された・変わった・削除された項目をマーカーで見つけ、詳細パネルで本文・図・Raw・キーの変更を読む単一ユースケース。
 issue: 68
 primary_actor: 利用者

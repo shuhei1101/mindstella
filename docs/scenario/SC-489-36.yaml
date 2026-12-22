@@ -346,6 +346,64 @@ scenarios:
       - エラーの本文に、mdmark のバージョンのキーと、受け付けるタグが `v0.15.0` より後であることがある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
     test: test_error_when_mdmark_version_before_supported_tag
+  - name: 正常シナリオ（動画と画像の高さの上限を書き換える）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.16.0` と図の種類（`kinds` に `llm`）を持つワークスペース
+      - name: 書き換える設定
+        description: 動画と画像の高さの上限を、画面の高さの 60% にする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        CC->>SV: 動画と画像の高さの上限を渡す
+        SV->>WS: config.yaml を読み込む
+        SV->>SV: 渡したキーを置き換え、スキーマと突き合わせる
+        SV->>WS: config.yaml を書き込む
+        SV-->>CC: 書き換えた後の設定
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`config.yaml` の動画と画像の高さの上限が `60%` である'
+      - '`config.yaml` の mdmark のバージョンと図の種類が呼ぶ前と同じである'
+      - ワークスペースの全ての YAML がスキーマに合う
+    test: test_normal_when_media_max_height_changed
+  - name: 異常シナリオ（動画と画像の高さの上限の値が合わない）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 書き換える設定
+        description: 動画と画像の高さの上限を、`1%` 〜 `100%` の整数の % でない値にして渡す
+        notes: '`0%`・`101%`・`400px` を 1 つずつ渡す'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+
+        CC->>SV: 動画と画像の高さの上限を範囲外の値にして渡す
+        SV->>SV: スキーマと突き合わせて合わない
+        SV-->>CC: 合わない箇所を示すエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - どの値でも、設定を書き換えるツールがエラーを返却する
+      - エラーの本文に、合わない高さの上限のキーがある
+      - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
+    test: test_error_when_media_max_height_invalid
 lead: MindStella のセッションが、話し合いの途中でワークスペースの設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こしの設定・画面が読み込む mdmark のバージョンと図の種類・圧縮の後に注入する文書）を書き換える単一ユースケース。
 issue: 44
 primary_actor: MindStella のセッション
