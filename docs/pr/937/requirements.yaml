@@ -24,6 +24,12 @@ use_cases:
     impact: run_only
     detail: 配信の開始前にワークスペースを移し替える流れが、再試行の追加で壊れないことを確認する
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-937-1.yaml
+    impact: new
+    detail: 外部のアプリが、ワークスペースの画面を開ける状態に戻すよう依頼し、開ける画面の URL を受け取る
+    depends_on:
+      - docs/scenario/SC-489-10.yaml
 docs:
   - page: docs/guide/セットアップ手順-プレビューを外から見る.md
     new: false
@@ -36,6 +42,10 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 登録のサブコマンドの引数と、配信のやり直しを依頼する手段を、確定した設計に合わせる
+    status: todo
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    new: false
+    change: 普段の起動で渡せる環境変数に、外部公開の登録を確認する設定を追加する（設定を追加する場合）
     status: todo
 scope_out:
   - item: aituber の「制作を開く」で、セッションと画面の状態を確認してから URL を返却する変更

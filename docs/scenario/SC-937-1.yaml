@@ -1,0 +1,181 @@
+id: SC-937-1
+title: 画面を開ける状態に戻す
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない）
+      - name: 常駐サーバー
+        description: 起動している。起動時のフックと、登録の有無を確認する手段を設定している
+        notes: 外の入口の代わりに、登録した画面のパスを 1 行ずつ持つファイルをテストの一時フォルダに配置する。起動時のフックは画面のパスをそのファイルへ追記し、確認の手段はそのファイルに画面のパスがあるかを返却する
+      - name: ワークスペース
+        description: A を配っている。登録のファイルから A の行を削除してある
+        notes: 外の入口の再起動で一時の登録が消えた場合に該当する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant SV as 常駐サーバー
+        participant GW as 外の入口
+        participant HK as 起動時のフック
+
+        APP->>SV: A の画面を開ける状態に戻すよう依頼する
+        SV->>GW: A の登録があるかを確認する
+        GW-->>SV: 無い
+        SV->>HK: A で呼び直す
+        HK->>GW: A を登録する
+        SV-->>APP: A の画面の URL と、登録をやり直したこと
+      ```
+
+      <!-- /map -->
+    expected:
+      - 外部のアプリが、A の画面の URL と、登録をやり直したことを受け取っている
+      - 応答を受け取った時点で、登録のファイルに A の画面のパスが 1 行ある
+    test: test_normal
+  - name: 正常シナリオ（配信していない）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: A は状態のフォルダの ID の一覧と配信元の行にあるが、配っていない
+        notes: 起動したときに A の設定が検査に通らず配らなかった後に、設定を修正した場合に該当する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant SV as 常駐サーバー
+        participant GW as 外の入口
+        participant HK as 起動時のフック
+
+        APP->>SV: A の画面を開ける状態に戻すよう依頼する
+        SV->>SV: A を移し替えてから配り始める
+        SV->>HK: A で呼ぶ
+        HK->>GW: A を登録する
+        SV-->>APP: A の画面の URL と、配り始めたこと
+      ```
+
+      <!-- /map -->
+    expected:
+      - 外部のアプリが、A の画面の URL と、配り始めたことを受け取っている
+      - A のプレビューの URL が画面を返却する
+      - 登録のファイルに A の画面のパスが 1 行ある
+    test: test_normal_when_not_serving
+  - name: 正常シナリオ（既に開ける）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: A を配っていて、登録のファイルに A の画面のパスがある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant SV as 常駐サーバー
+        participant GW as 外の入口
+        participant HK as 起動時のフック
+
+        APP->>SV: A の画面を開ける状態に戻すよう依頼する
+        SV->>GW: A の登録があるかを確認する
+        GW-->>SV: ある
+        SV-->>APP: A の画面の URL と、何も変えなかったこと
+      ```
+
+      <!-- /map -->
+    expected:
+      - 外部のアプリが、A の画面の URL と、何も変えなかったことを受け取っている
+      - 起動時のフックが、配り始めたときの 1 回のみ呼ばれている
+    test: test_normal_when_already_open
+  - name: 異常シナリオ（登録をやり直せない）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ。ただし起動時のフックは、2 回目の呼び出しから終了コード 2 で終わる
+      - name: ワークスペース
+        description: 正常シナリオと同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant SV as 常駐サーバー
+        participant GW as 外の入口
+        participant HK as 起動時のフック
+
+        APP->>SV: A の画面を開ける状態に戻すよう依頼する
+        SV->>GW: A の登録があるかを確認する
+        GW-->>SV: 無い
+        SV->>HK: A で呼び直す
+        HK-->>SV: 終了コード 2
+        SV-->>APP: 登録をやり直せなかったエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 外部のアプリが、登録をやり直せなかったエラーを受け取っている
+      - 127.0.0.1 の常駐サーバーのポートで、A の画面を開ける
+    test: test_error_when_hook_fails
+  - name: 異常シナリオ（知らないワークスペースの ID）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: 依頼
+        description: 状態のフォルダのワークスペースの ID の一覧に無い ID
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant SV as 常駐サーバー
+
+        APP->>SV: 画面を開ける状態に戻すよう依頼する
+        SV-->>APP: ワークスペースが無いエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 外部のアプリが、ワークスペースが無いエラーを受け取っている
+      - 起動時のフックが呼ばれていない
+    test: test_error_when_workspace_unknown
+lead: 外部のアプリがワークスペースの ID を指定して依頼すると、常駐サーバーがそのワークスペースの配信と外の入口の登録を確認し、足りないものをやり直して、開ける画面の URL を返却する単一ユースケース。
+issue: 928
+primary_actor: 外部のアプリ（aituber など）
+stakeholders:
+  - name: 外部のアプリ
+    interest: 受け取った URL を利用者に渡せば、画面が開く
+  - name: 利用者
+    interest: 端末や外の入口の再起動の後も、外部のアプリから開いた画面が 404 にならない
+trigger: 外部のアプリが、利用者に画面の URL を渡す前に、MindStella の API に依頼する
+preconditions:
+  - 常駐サーバーが起動している
+  - 外部のアプリがワークスペースを作っている（単一ユースケース『外部のアプリから起動する』）
+success_guarantee: 応答を受け取った時点で、ワークスペースを配っていて、外の入口に登録がある（登録の有無を確認できない場合は、確認していないことが応答に添えられている）。登録が残っている場合は、起動時のフックを呼ばない。
+minimal_guarantee: 登録をやり直せなかった場合は、成功として返却しない。ワークスペースの記録と MindStella のセッションは変えない（配り始める前の移し替えを除く）。
+frequency: 外部のアプリが画面を開くたび
+priority: 中
+refs:
+  - SC-489-10#
+  - SC-531-1#
+  - SC-597-1#
+  - SC-605-1#
+notes:
+  シナリオの分け方: 判定フローチャート『シナリオ』で、主アクターと操作が『プレビューを外から見る』と異なるため、新規の単一ユースケースにした（Q0 が NO、Q0B が NO、Q0A が YES）
+  確認の手段が無い・確認できない場合: 配信のみを確認し、登録を確認していないことを応答に添える。起動時のフックは呼び直さない
+  MindStella のセッションが落ちている場合: 再起動しない。再起動は単一ユースケース『MindStella のセッションを再起動する』で依頼する
+  インターフェース定義で決めること: エンドポイント・応答のキーの名前と、フックの終了を待つ上限
+  対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
+visibility: internal
