@@ -80,7 +80,7 @@ def _keys_except(settings: dict[str, object], key: str) -> list[str]:
 
 
 def _fail_restore(*args: object, **kwargs: object) -> None:
-    """コピーしから戻せないときの restore_backup の代わり。"""
+    """コピーから戻せないときの restore_backup の代わり。"""
     raise OSError("戻せません")
 
 
@@ -198,7 +198,7 @@ def test_plan_migration_when_same(
 def test_plan_migration_when_newer(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """バージョンが新規にても送信せずに newer を返却する（正常系）。"""
+    """バージョンが新しくても送信せずに newer を返却する（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v99.0.0\n"})
     patch_plugin_version("v0.3.0")
@@ -304,7 +304,7 @@ def test_apply_migration_when_step_fails(
     snapshot_tree: SnapshotTree,
     patch_plugin_version: PatchPluginVersion,
 ) -> None:
-    """手順が失敗したらコピーしから戻して送信する（異常系）。"""
+    """手順が失敗したらコピーから戻して例外を送出する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs.yaml": BROKEN_DOCS}, top=True)
     patch_plugin_version("v0.3.0")
@@ -608,7 +608,7 @@ def test_migrate_when_schema_mismatch(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """適用した後にスキーマに合わなければコピーしから戻す（異常系）。"""
+    """適用した後にスキーマに合わなければコピーから戻す（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", status="完了"))
     monkeypatch.setattr(migrator, "MIGRATIONS_DIR", _migrations_dir(tmp_path, SUMMARY_STEPS))

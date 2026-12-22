@@ -125,7 +125,7 @@ def send_json(
 
 
 class EventStream:
-    """書き換えの通知し（`/api/events`）につなぎ、`event: changed` が届くのを待つ。"""
+    """書き換えの通知（`/api/events`）につなぎ、`event: changed` が届くのを待つ。"""
 
     def __init__(self, base_url: str) -> None:
         """つないでリクエストを送信し、ステータスとヘッダーを読み込んで記録する（本文は読み進めない）。"""

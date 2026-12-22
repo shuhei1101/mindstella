@@ -1,4 +1,4 @@
-"""書き換えの通知し（GET /api/events）の結合テスト。"""
+"""書き換えの通知（GET /api/events）の結合テスト。"""
 
 from __future__ import annotations
 

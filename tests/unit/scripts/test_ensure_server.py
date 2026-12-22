@@ -180,7 +180,7 @@ def _run_main(
 def test_main(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, object]
 ) -> None:
-    """落ちていればユニットを書き込んで起動し、つなぎ修正する案内を出す（正常系）。"""
+    """落ちていればユニットを書き込んで起動し、再接続する案内を出す（正常系）。"""
     # 準備
     # ロックの前とロックの後の 2 回は落ちていて、起動の後に応答する
     fetch = _Recorder(None, None, running_status)

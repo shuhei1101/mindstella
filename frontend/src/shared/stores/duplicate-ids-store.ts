@@ -1,4 +1,4 @@
-// 変更の検知が通知した重なった ID と、利用者が閉じたときの集まり（インターフェース定義『書き換えの通知し』の `event: duplicate_ids`）
+// 変更の検知が通知した重なった ID と、利用者が閉じたときの集まり（インターフェース定義『書き換えの通知』の `event: duplicate_ids`）
 import { create } from "zustand";
 
 type DuplicateIdsState = {

@@ -1688,7 +1688,7 @@ def seen_response(context: ServeContext, thread_id: str, *, origin: str | None) 
         if all(post.seen for post in thread.posts):
             seen: list[str] = []
         else:
-            # 鍵を取るまでに追加された書き込みも既読にする（画面は書き換えの通知しでその書き込みを描く）
+            # 鍵を取るまでに追加された書き込みも既読にする（画面は書き換えの通知でその書き込みを描く）
             with workspace_lock(context.root, context.write_lock):
                 seen = mark_seen(context.root, thread_id)
     except MindmapError as error:

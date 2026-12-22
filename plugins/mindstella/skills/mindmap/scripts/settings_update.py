@@ -1,4 +1,4 @@
-"""設定の更新（`update_settings`）の引数の確認し・設定の置き換え・設定の書き込み。"""
+"""設定の更新（`update_settings`）の引数の確認・設定の置き換え・設定の書き込み。"""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def validate_settings_input(settings: Mapping[str, object]) -> None:
 
 def merge_settings(current: Settings, settings: Mapping[str, object]) -> tuple[Settings, list[str]]:
     """今の設定に引き渡したキーを適用し、置き換えた設定と、値が変わった・消えたキーの名前を返却する。"""
-    # キーの並びを保つため、今の設定のコピーしに適用する
+    # キーの並びを保つため、今の設定のコピーに適用する
     merged = dict(current)
     changed: list[str] = []
     for key, value in settings.items():

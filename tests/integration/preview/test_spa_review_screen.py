@@ -113,7 +113,7 @@ def test_heading(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_select_all(page: Page, review_preview: tuple[str, Path]) -> None:
-    """「すべて選ぶ」は送信できる書き込みをまとめてチェックし・除外し、一部だけのときは横棒にする（正常系）。"""
+    """「すべて選ぶ」は送信できる書き込みをまとめてチェックするか、チェックを外し、一部だけのときは横棒にする（正常系）。"""
     # 準備
     _open(page, review_preview)
     select_all = _panel(page).get_by_role("checkbox", name="すべて選ぶ")

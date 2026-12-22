@@ -1,4 +1,4 @@
-// お気に入りを変更できなかったときに画面の下に出す通知し
+// お気に入りを変更できなかったときに画面の下に出す通知
 import { create } from "zustand";
 
 /** 画面の下の通知し */
@@ -11,7 +11,7 @@ export const showFavoriteFailure = (detail: string): void => {
   useFavoriteNoticeStore.setState({ notice: { text: `お気に入りを変更できませんでした。${detail}`, at: Date.now() } });
 };
 
-/** 出している通知し。出していなければ null */
+/** 出している通知。出していなければ null */
 export const useFavoriteNotice = (): FavoriteNotice | null => useFavoriteNoticeStore((state) => state.notice);
 
 /** 通知を削除する（外枠が 6 秒後に呼ぶ） */

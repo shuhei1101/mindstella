@@ -179,7 +179,7 @@ def test_normal(
     run_ensure: RunEnsure,
     fake_systemctl: FakeSystemctl,
 ) -> None:
-    """常駐サーバーが落ちていればユニットを書き込んで起動し、待ち受けを確認して、つなぎ修正する案内を出す（正常系）。"""
+    """常駐サーバーが落ちていればユニットを書き込んで起動し、待ち受けを確認して、再接続する案内を出す（正常系）。"""
     # 実行
     completed = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
     # 検証

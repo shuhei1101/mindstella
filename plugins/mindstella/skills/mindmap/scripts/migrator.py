@@ -62,7 +62,7 @@ STEPS_FILE = "steps.yaml"
 # `steps.yaml` の構造のスキーマ
 STEPS_SCHEMA = SCHEMA_DIR / "migration-steps.schema.json"
 
-# コピーしから戻せなかったときに、`StepFailedError` の `lines` へ追加する 1 行
+# コピーから戻せなかったときに、`StepFailedError` の `lines` へ追加する 1 行
 _RESTORE_FAILED_LINE = "写しから戻せませんでした。写しは {ref} にあります"
 
 # `values` のキーのパスの区切り
@@ -211,7 +211,7 @@ def apply_migration(
     to_version: Version | None = None,
     migrations_dir: Path = MIGRATIONS_DIR,
 ) -> MigrationReport:
-    """コピーを取ってから手順をバージョンの順に適用する。失敗したらコピーしから戻して送信する。バージョンのファイルは書き込まない。"""
+    """コピーを取ってから手順をバージョンの順に適用する。失敗したらコピーから戻して例外を送出する。バージョンのファイルは書き込まない。"""
     plan = plan_migration(
         root, from_version=from_version, to_version=to_version, migrations_dir=migrations_dir
     )
@@ -266,11 +266,11 @@ def migrate(root: Path, *, to_version: Version | None = None) -> MigrationReport
         set_values(root, [(entry["file"], entry["key"], entry["value"]) for entry in provisional])
         recorded = record_version(root)
     except (SchemaMismatchError, WriteFailedError):
-        # 適用した後のワークスペースが合わない・書き込めない: コピーしから戻して送信する
+        # 適用した後のワークスペースが合わない・書き込めない: コピーから戻して例外を送出する
         if report.backup is not None:
             restore_backup(root, report.backup)
         raise
-    # バージョンを書き込んだ後なので、スキーマの複製・配信の設定が書き込めなくてもコピーしから戻さない
+    # バージョンを書き込んだ後なので、スキーマの複製・配信の設定が書き込めなくてもコピーから戻さない
     source_files = _sync_source_files(root)
     return replace(
         report,
@@ -366,7 +366,7 @@ def _collect_needed_values(
 def _step_failed(
     root: Path, step: MigrationStep, backup: Backup, error: StepError
 ) -> StepFailedError:
-    """コピーしから戻し、失敗したバージョン・番号・操作・理由を持つ例外を作る。戻せなければコピーの場所を添える。"""
+    """コピーから戻し、失敗したバージョン・番号・操作・理由を持つ例外を作る。戻せなければコピーの場所を添える。"""
     lines: list[str] = []
     try:
         restore_backup(root, backup)

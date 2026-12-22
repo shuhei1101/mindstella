@@ -12,7 +12,7 @@ from workspace_fixtures import McpServer, free_port
 USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
 USAGE_WATCH_INTERVAL_SEC = 1
 
-# 再起動しが終わるまで待つ秒数
+# 再起動が終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
 
 # 再起動しないことを確認するときに見回りを待つ回数

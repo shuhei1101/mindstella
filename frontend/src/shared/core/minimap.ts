@@ -244,7 +244,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   // タブの止まりにするマーカー（最後に選んだマーカー）
   let current = 0;
 
-  /** 見えている範囲の面を、本文の送信しに合わせて配置する */
+  /** 見えている範囲の面を、本文のスクロール位置に合わせて配置する */
   const placeView = (): void => {
     const scrollable = body.scrollHeight > body.clientHeight;
     view.hidden = !scrollable;

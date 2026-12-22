@@ -516,7 +516,7 @@ def values_at_read(
     # 読み込んだ時点より後の回（新しい順）
     entries = [entry for entry in history if entry["seq"] > read_seq]
     before: dict[str, object] = {}
-    # 新規の回から重ね、同じキーは旧回の値で上書きする（最も旧回の値が読み込んだ時点の値）
+    # 新しい回から重ね、同じキーは古い回の値で上書きする（最も古い回の値が読み込んだ時点の値）
     for entry in entries:
         before.update(entry["before"])
     # 今の項目と同じ値に戻っているキーは、変わっていないので返却しない

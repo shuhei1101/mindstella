@@ -1,4 +1,4 @@
-// SPA が読み込む query（記録・レビュー中のコメント・保存待ちの編集・スレッド）と再読み込みし
+// SPA が読み込む query（記録・レビュー中のコメント・保存待ちの編集・スレッド）と再読み込み
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import {

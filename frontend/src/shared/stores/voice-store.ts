@@ -515,7 +515,7 @@ const settle = async (session: VoiceSession, input: VoiceFinishInput, result: Vo
   return result;
 };
 
-/** 向けた先の ID（通知しに出す） */
+/** 向けた先の ID（通知に出す） */
 const destinationId = (destination: VoiceDestination): string => {
   if (isReview(destination)) return destination.review;
   return "thread" in destination ? destination.thread : (destination.target ?? "");

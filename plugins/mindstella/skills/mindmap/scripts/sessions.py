@@ -129,7 +129,7 @@ _EVENT_NAMES = (
     "stop_failure",
 )
 
-# 再起動しで /exit を貼ってから tmux のセッションが閉じるまで待つ秒数（非機能要件『再起動しで exec の終了を待つ上限』）
+# 再起動で /exit を貼ってから tmux のセッションが閉じるまで待つ秒数（非機能要件『再起動で exec の終了を待つ上限』）
 EXEC_EXIT_WAIT_SEC = 75.0
 
 # 落ちたことを見回る間隔の秒数（非機能要件『落ちたことを見回る間隔』）
@@ -138,7 +138,7 @@ CRASH_WATCH_INTERVAL_SEC = 60.0
 # 見回る間隔を上書きする環境変数
 CRASH_WATCH_INTERVAL_ENV = "MINDSTELLA_CRASH_WATCH_INTERVAL"
 
-# 作成・再起動しの応答の warnings に入れる値（launch.json が無い）
+# 作成・再起動の応答の warnings に入れる値（launch.json が無い）
 LAUNCH_RECORD_MISSING = "launch_record_missing"
 
 # 画面の状態の警告: project-index へつながらず、クローズしたかを判定できなかった
@@ -740,7 +740,7 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
         if current is None or current.session != session_id:
             return current
         previous.append(current.status)
-        # 再起動しの途中の終了: 状態を変えない（再起動しのスレッドが書き換える）
+        # 再起動の途中の終了: 状態を変えない（再起動のスレッドが書き換える）
         if kind == "session_end" and current.status == "restarting":
             return current.replace(responding=False)
         # 起動・clear・compact・fork: Claude Code の session_id とプロセスを入れ修正する
@@ -785,7 +785,7 @@ def record_event(session_id: str, event: dict[str, object], ctx: ResidentContext
 
 
 def _restart_reason_of(kind: str, event: dict[str, object]) -> str | None:
-    """出来事から再起動しの契機を返却する。再起動しないなら None。"""
+    """出来事から再起動の契機を返却する。再起動しないなら None。"""
     if kind == "stop_failure" and event.get("error") == _RATE_LIMIT_ERROR:
         return "rate_limit"
     return None
@@ -801,7 +801,7 @@ def restart_session(
     account: str | None = None,
     resume: bool | None = None,
 ) -> tuple[int, dict[str, object]]:
-    """再起動しを受け付け、止めて起動する工程を別のスレッドで始める。"""
+    """再起動を受け付け、止めて起動する工程を別のスレッドで始める。"""
     if reason not in RESTART_REASONS:
         raise ApiError(
             400, "reason", f"reason は {', '.join(RESTART_REASONS)} のどれかにしてください"
@@ -864,7 +864,7 @@ def restart_session(
 
 
 def request_restart(workspace_id: str, reason: str, ctx: ResidentContext) -> bool:
-    """内部の契機で再起動する。再起動しを始めたか、既に再起動しの途中なら True。"""
+    """内部の契機で再起動する。再起動を始めたか、既に再起動の途中なら True。"""
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None:
         return False
@@ -1221,7 +1221,7 @@ def _clear_restart_reason(ctx: ResidentContext, workspace_id: str, session_id: s
 def _fail_restart(
     ctx: ResidentContext, workspace_id: str, session_id: str, reason: str, last_error: str
 ) -> None:
-    """再起動しの失敗を crashed と last_error に記録し、契機により通知する。"""
+    """再起動の失敗を crashed と last_error に記録し、契機により通知する。"""
     ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
     state.update_session(
         ctx.state_root,
@@ -1591,7 +1591,7 @@ def _terminate(ctx: ResidentContext, workspace_id: str) -> None:
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None or current.pid is None:
         return
-    # 同じプロセスがまだ動いているときだけ送信する（PID の再利用しに送信しない）
+    # 同じプロセスがまだ動いているときだけ送信する（再利用された PID に送信しない）
     if ctx.proc.started_at(current.pid) == current.pid_started_at:
         os.kill(current.pid, signal.SIGTERM)
 

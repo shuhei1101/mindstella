@@ -685,7 +685,7 @@ export const childMarks = ({ before, after, jsdiff }: { before: string[]; after:
     if (part.removed) {
       removedLeft = part.count ?? part.value.length;
     } else if (part.added) {
-      // 削除した並びに続く追加した並びは、前から 1 つずつ削除した要素と対にして変わった、対にならない残りを追加したにする
+      // 削除した並びに続く追加した並びは、前から 1 つずつ削除した要素と対にして「変わった」、対にならない残りを「追加した」にする
       for (let position = 0; position < (part.count ?? part.value.length); position += 1) {
         marks.push(removedLeft > 0 ? "changed" : "added");
         removedLeft = Math.max(0, removedLeft - 1);

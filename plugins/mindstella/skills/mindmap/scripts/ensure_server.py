@@ -106,7 +106,7 @@ LOG_FILE_ENV = "MINDSTELLA_LOG_FILE"
 # ユニットが標準出力と標準エラーを書き込む、記録のファイルと同じフォルダのファイルの名前（起動のたびに空にする）
 START_LOG_NAME = "server-start.log"
 
-# 再起動しの上限（この秒数の間にこの回数を超えて落ちたら諦める）
+# 再起動の上限（この秒数の間にこの回数を超えて落ちたら諦める）
 UNIT_START_LIMIT = (60, 3)
 
 # ユニットの Environment= に書き込む、呼び出し元の環境変数の名前の頭
@@ -135,7 +135,7 @@ PORT_MAX = 65535
 _MESSAGE_PREFIX = "[mindstella] "
 _ERROR_PREFIX = "[mindstella] エラー: "
 
-# 起動したときに、会話の始まりにつなげなかったツールをつなぎ修正する案内
+# 起動したときに、会話の始まりにつなげなかったツールを再接続する案内
 _RECONNECT_GUIDE = "mindstella のツールが無ければ、/mcp で mindstella につなぎ直してください"
 
 # 旧コードの常駐サーバーが待ち受けているときの、再起動する手順の案内
@@ -176,7 +176,7 @@ _PYTHON_GUIDE = "Python 3.12 以上を入れてから、スキル専用の仮想
 
 
 class ServerExitedError(Exception):
-    """起動した常駐サーバーが待ち受ける前に落ちた（ユニットが failed か、再起動しを待っている）。"""
+    """起動した常駐サーバーが待ち受ける前に落ちた（ユニットが failed か、再起動を待っている）。"""
 
     def __init__(self, state: str, log_tail: list[str]) -> None:
         """ユニットの状態と、起動してから記録に追記された行の末尾を持つ。"""
@@ -952,7 +952,7 @@ def unit_text(
         "StandardError=inherit",
         "Restart=on-failure",
         f"RestartSec={UNIT_RESTART_SEC}",
-        # 常駐サーバーが起動した tmux のサーバー（MindStella のセッション）を、再起動しで止めない
+        # 常駐サーバーが起動した tmux のサーバー（MindStella のセッション）を、再起動で止めない
         "KillMode=process",
         "",
         "[Install]",

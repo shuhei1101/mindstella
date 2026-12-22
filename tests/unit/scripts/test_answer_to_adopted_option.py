@@ -1,4 +1,4 @@
-"""migrations/v0.7.0/scripts/answer_to_adopted_option.py（決定済みの回答しから採用した案を作る変換）の単体テスト。"""
+"""migrations/v0.7.0/scripts/answer_to_adopted_option.py（決定済みの回答から採用した案を作る変換）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def test_answer_to_adopted_option(
         {"key": "A", "content": "月ごとに分ける", "reason": "探しやすい", "adopted": True}
     ]
     assert after["D-2"]["options"] == [{"key": "A", "content": "1 つにまとめる", "adopted": True}]
-    # 作った検討事項のほかのキー（状態・回答し・更新日時）と、作らない検討事項は変えない
+    # 作った検討事項のほかのキー（状態・回答・更新日時）と、作らない検討事項は変えない
     assert _without_options(after["D-1"]) == _without_options(before["D-1"])
     assert _without_options(after["D-2"]) == _without_options(before["D-2"])
     assert after["D-3"] == before["D-3"]

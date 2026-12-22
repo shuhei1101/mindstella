@@ -316,7 +316,7 @@ def test_recording_narrow(open_story: OpenStory) -> None:
     page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
     # 検証
     assert_recording_buttons(page)
-    # 80 本の棒は波形のブロックを超え、旧棒を左で切っても、棒を縮めない
+    # 80 本の棒は波形のブロックを超え、古い棒を左で切っても、棒を縮めない
     assert_wave_bars(page.locator(WAVE_SELECTOR), count=None, overflows=True)
     form = page.locator("form").bounding_box()
     assert form is not None

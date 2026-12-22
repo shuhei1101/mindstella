@@ -36,7 +36,7 @@ _ROW_STYLE_JS = "rows => rows.map((e) => { const s = getComputedStyle(e); return
 # box-shadow の層ごとに、内側（inset）か、色の無い空の層かを返却する
 _SHADOW_LAYERS_JS = """(e) => getComputedStyle(e).boxShadow.split(/,(?![^(]*\\))/).map((layer) => ({ inset: layer.includes("inset"), empty: layer.includes("rgba(0, 0, 0, 0)") }))"""
 
-# 書き換えの通知し・保存を待つ上限ミリ秒
+# 書き換えの通知・保存を待つ上限ミリ秒
 UPDATE_TIMEOUT_MS = 10_000
 
 
