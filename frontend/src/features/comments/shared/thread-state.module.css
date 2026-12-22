@@ -57,3 +57,17 @@
   border-radius: calc(infinity * 1rem);
   background-color: currentcolor;
 }
+
+/* 保持中: 塗ったアイコンと文字 */
+.keep {
+  --badge-gap: rem(3px);
+  --badge-icon-size: rem(11px);
+
+  font-weight: 500;
+  color: var(--mantine-color-text);
+
+  & svg {
+    fill: var(--mantine-color-mark);
+    color: var(--mantine-color-mark);
+  }
+}

@@ -158,3 +158,44 @@ def test_id_link(open_story: OpenStory) -> None:
     assert page.inner_text(f"{BODY} button.idlink") == "T-14"
     assert page.locator(f"{BODY} button.idlink").count() == 1
     assert "D-99" in page.inner_text(BODY)
+
+
+# 本文の中の文字の行ごとの、枠の下端からはみ出した高さ（枠の中に収まる行は 0）を、上の行から返却する
+LINE_OVERFLOWS_SCRIPT = """() => {
+    const body = document.querySelector('[id^=review-body-]');
+    const bottom = body.getBoundingClientRect().bottom;
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const rows = new Map();
+    while (walker.nextNode() !== null) {
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        for (const rect of range.getClientRects()) if (rect.width > 0) rows.set(Math.round(rect.top), rect.bottom);
+    }
+    return [...rows].sort((a, b) => a[0] - b[0]).map(([, rowBottom]) => Math.max(0, rowBottom - bottom));
+}"""
+
+
+def test_exact_limit(open_story: OpenStory) -> None:
+    """ちょうど 5 行の本文。5 行目まで切らずに全て出し、開閉のボタンを出さない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-reviewbodyfold--exact-limit")
+    _wait_measured(page, hidden=True)
+    # 検証
+    assert page.locator(MORE).count() == 0
+    assert _lines(page) == FOLD_LINES
+    assert page.evaluate(SHOWS_ALL_SCRIPT) is True
+    assert page.inner_text(BODY).splitlines()[-1] == "5 行目"
+
+
+def test_one_line_over(open_story: OpenStory) -> None:
+    """6 行の本文。5 行目までを切らずに出し、6 行目を隠して「続きを表示」を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-reviewbodyfold--one-line-over")
+    _wait_measured(page, hidden=False)
+    # 検証
+    assert page.inner_text(MORE) == "続きを表示"
+    assert _lines(page) == FOLD_LINES
+    overflows = page.evaluate(LINE_OVERFLOWS_SCRIPT)
+    assert len(overflows) == FOLD_LINES + 1
+    assert overflows[:FOLD_LINES] == [0] * FOLD_LINES
+    assert overflows[FOLD_LINES] > 0

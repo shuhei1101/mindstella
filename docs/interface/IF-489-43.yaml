@@ -279,7 +279,7 @@ flows:
       - ツールのエラーにならず、`id` が空でない
       - エンドポイントが要求を受けていない
     test: test_normal_when_not_hand_back
-  - name: 異常系（未着手・進行中のタスクが残っている・OpenTasksRemainError）
+  - name: 異常系（未着手・進行中のタスクが残っている・HandBackRejectedError）
     summary: hand_back が真で、状態が未着手・進行中のタスクが残っていれば、まとめずに残っているタスクを返却して拒む
     setup:
       - name: Mock
@@ -306,6 +306,115 @@ flows:
       - '`changes.yaml` の中身が呼ぶ前と同じで、`pending` に T-1・T-2・T-3・T-4 が残っている'
       - エンドポイントが要求を受けていない
     test: test_error_when_open_tasks_remain
+  - name: 異常系（決めていないスレッドが残っている・HandBackRejectedError）
+    summary: hand_back が真で、利用者が既読で返信のないオープンのスレッドが残っていれば、まとめずに残っているスレッドを返却して拒む
+    setup:
+      - name: Mock
+        description: Discord の Webhook（正常系（手番を返す）と同じ）
+      - name: make_workspace
+        description: タスクを持たず、まだ `commit` していない検討事項 D-1 と、次のスレッドを持つワークスペース。TH-1 は利用者が既読の AI の返信で終わるオープン（要約あり）、TH-2 は同じで要約が無い、TH-3 は AI の返信が利用者の未読、TH-4 は利用者の書き込みで終わるオープン、TH-5 は利用者が既読の AI の返信で終わり利用者が残した、TH-6 はクローズ、TH-7 は残した後に AI が返信し利用者が既読にした
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit workspace summary「D-1 を足す」 hand_back true
+        IF-->>WS: tasks.yaml と threads.yaml を読み込む
+        IF->>IF: TH-1・TH-2・TH-7 が残っている
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、本文の 1 行目が `エラー: 利用者が既読で返信のないスレッドが残っています` で始まる'
+      - '本文に `TH-1: ` と要約、`TH-2: ` と最初の書き込みの先頭、`TH-7: ` で始まる行がこの順にあり、TH-3・TH-4・TH-5・TH-6 の行が無い'
+      - '`changes.yaml`・`threads.yaml` の中身が呼ぶ前と同じ'
+      - エンドポイントが要求を受けていない
+    test: test_error_when_undecided_threads_remain
+  - name: 異常系（タスクとスレッドの両方が残っている・HandBackRejectedError）
+    summary: 残っているタスクとスレッドを 1 回のエラーで返却する
+    setup:
+      - name: Mock
+        description: Discord の Webhook（正常系（手番を返す）と同じ）
+      - name: make_workspace
+        description: 進行中のタスク T-1 と、利用者が既読の AI の返信で終わるオープンのスレッド TH-1 を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+
+        クライアント->>IF: commit workspace summary「a」 hand_back true
+        IF-->>クライアント: ツールのエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 'ツールのエラーになり、本文に `T-1: 進行中` で始まる行と、その後に `TH-1: ` で始まる行がある'
+    test: test_error_when_tasks_and_threads_remain
+  - name: 正常系（作業の途中はスレッドの状態を問わない）
+    summary: hand_back が偽では、決めていないスレッドが残っていてもまとめる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: まだ `commit` していない検討事項 D-1 と、利用者が既読の AI の返信で終わるオープンのスレッド TH-1 を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+
+        クライアント->>IF: commit workspace summary「D-1 を足す」
+        IF-->>クライアント: JSON（id: V-1）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`id` が空でない
+    test: test_normal_when_undecided_threads_during_work
+  - name: 正常系（残す指定を公開する）
+    summary: AI の残す指定を公開し、残したスレッドがあっても手番を返せる
+    setup:
+      - name: Mock
+        description: Discord の Webhook（正常系（手番を返す）と同じ）
+      - name: make_workspace
+        description: 利用者が既読の AI の返信で終わり、AI が理由つきで残したオープンのスレッド TH-1（`keep.published` が `false`）を持つワークスペース
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit workspace summary「残した」 hand_back true
+        IF->>WS: threads.yaml の keep を公開する
+        IF-->>クライアント: JSON（published: TH-1）
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツールのエラーにならず、`published` に TH-1 がある
+      - TH-1 の `keep` が `published` のキーを持たず、`author`・`reason`・`created`・`last_post` が呼ぶ前と同じである
+    test: test_normal_when_publishing_keep
   - name: 正常系（作業の途中はタスクの状態を問わない）
     summary: hand_back を渡さない commit は、未着手・進行中のタスクが残っていてもまとめる
     setup:
@@ -566,7 +675,7 @@ flows:
     test: test_normal_when_docs_completion_skipped
 lead: まだまとめていない書き換え（最後のまとまりより後に `pending` に入った書き換え）を、日時と一言の説明を付けた 1 つのまとまりにする。プレビューの変更履歴は、このまとまりを並べる。
 idempotent: false
-side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録と `published_values` を公開する（`published`・`published_values` のキーを削除する）。`hand_back` が真のとき、制約「資料の自動の完成」に合う資料の状態（`docs.yaml` の `status`）を `完成` に書き換え、`history.yaml` に変更履歴を積む。ほかの項目の YAML と本文は書き換えない。状態のフォルダの `workspaces/{ID}/open_decisions.json` を書き換える'
+side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録・残す指定と `published_values` を公開する（`published`・`published_values` のキーを削除する）。`hand_back` が真のとき、制約「資料の自動の完成」に合う資料の状態（`docs.yaml` の `status`）を `完成` に書き換え、`history.yaml` に変更履歴を積む。ほかの項目の YAML と本文は書き換えない。状態のフォルダの `workspaces/{ID}/open_decisions.json` を書き換える'
 callers:
   - IF-565-1#
 request:
@@ -618,7 +727,7 @@ response:
     description: このまとまりで削除した項目（ID・種類・削除したときのタイトル）
   - name: published
     type: list[str]
-    description: この呼び出しで公開した AI の書き込み・スレッド・状態の記録・要約とタグを持つスレッドの ID。公開するものが無ければ空
+    description: この呼び出しで公開した AI の書き込み・スレッド・状態の記録・残す指定・要約とタグを持つスレッドの ID。公開するものが無ければ空
     example: '["TH-1"]'
   - name: completed_docs
     type: list[str]
@@ -638,15 +747,15 @@ exceptions:
     condition: '`session.claude_session_id` が、そのワークスペースの MindStella のセッションでない'
     notes: ツールのエラー。何も書き込まない
   - name: SchemaMismatchError
-    condition: '`changes.yaml` がスキーマに合わないか、YAML として読めない。`hand_back` が真で、`tasks.yaml` がスキーマに合わないか、YAML として読めない'
+    condition: '`changes.yaml` がスキーマに合わないか、YAML として読めない。`hand_back` が真で、`tasks.yaml` か `threads.yaml` がスキーマに合わないか、YAML として読めない'
     notes: ツールのエラー。エラーの本文に合わない箇所。何も書き込まない
   - name: WriteFailedError
     condition: 一時ファイルの書き込みか置き換えに失敗した
     notes: ツールのエラー。エラーの本文に書けなかったパスと理由。`changes.yaml` を書き換えない
-  - name: OpenTasksRemainError
-    condition: '`hand_back` が真で、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが 1 件以上ある'
-    notes: ツールのエラー。エラーの本文に残っているタスクの ID・状態・タイトル。何も書き込まず、作業の完了の通知も呼ばない
-error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。引数の誤りは `エラー: 引数の誤り: summary: {理由}`。未着手・進行中のタスクが残っているときは `エラー: 未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）` の後に、タスクごとに `{ID}: {状態}: {タイトル}` の行を ID の順に続ける。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。'
+  - name: HandBackRejectedError
+    condition: '`hand_back` が真で、`tasks.yaml` に状態が `未着手`・`進行中` のタスクが 1 件以上あるか、制約「手番を返す条件」に該当するスレッドが 1 件以上ある'
+    notes: ツールのエラー。エラーの本文に、残っているタスクの ID・状態・タイトルと、残っているスレッドの ID・要約。両方が残っていれば、1 回のエラーで両方を返却する。何も書き込まず、作業の完了の通知も呼ばない
+error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。引数の誤りは `エラー: 引数の誤り: summary: {理由}`。未着手・進行中のタスクが残っているときは `エラー: 未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）` の後に、タスクごとに `{ID}: {状態}: {タイトル}` の行を ID の順に続ける。クローズにするか残すかを決めていないスレッドが残っているときは `エラー: 利用者が既読で返信のないスレッドが残っています（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）` の後に、スレッドごとに `{ID}: {要約}`（要約が無ければ最初の書き込みの先頭）の行を ID の順に続ける。タスクとスレッドの両方が残っているときは、タスク・スレッドの順に両方を並べる。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。'
 constraints:
   - item: 呼べるセッション
     constraint: そのワークスペースの MindStella のセッションだけ（『MCP サーバーの起動』の「MindStella のセッションに限るツール」）。正常系のフローは、状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
@@ -674,10 +783,10 @@ constraints:
   - item: 作業の完了の通知
     constraint: '`hand_back` が真で成功したとき（まとめる書き換えが無く、まとまりを追加しなかったときも含む）だけ、結果を返却した後に『作業の完了の通知』を呼ぶ。`hand_back` が偽のときと、エラーになったときは呼ばない。通知の成否は結果に含めない'
   - item: 手番を返す条件
-    constraint: '`hand_back` が真のときだけ、まとめる前に `tasks.yaml` を読み、状態が `未着手`・`進行中` のタスクがあれば OpenTasksRemainError にする。`保留`・`完了`・`中止` だけなら、タスクが 0 件のときも、今までどおりまとめる。`tasks.yaml` が無いときはタスクが 0 件として扱う。`tasks.yaml` がスキーマに合わないか YAML として読めないときは SchemaMismatchError にし、何も書き込まず、作業の完了の通知も呼ばない。決めるのはタスクの状態だけで、進め方の工程が残っているかは調べない（エージェントフロー mindstella/on-comment の「手番を返す前の確認」が受け持つ）。`hand_back` が偽のときはタスクの状態を問わない'
-    notes: 調べるのは、引数の誤り・WorkspaceNotFoundError・NotMindStellaSessionError の後で、外部の変更をまとめる前。拒んだときは外部の変更のまとまりも追加しない
+    constraint: '`hand_back` が真のときだけ、まとめる前に `tasks.yaml` と `threads.yaml` を読み込み、状態が `未着手`・`進行中` のタスクか、クローズにするか残すかを決めていないスレッドがあれば HandBackRejectedError にする。該当するスレッドは、オープンで、最後の書き込みが AI で、AI の書き込みが全て利用者の既読（`seen: true`）で、有効な残す指定（オープンで、`keep.last_post` が最後の書き込みの ID と一致する。書き手と公開の有無を問わない）を持たないもの。`保留`・`完了`・`中止` だけなら、タスクが 0 件のときも、今までどおりまとめる。`tasks.yaml`・`threads.yaml` が無いときはタスク・スレッドが 0 件として扱う。`tasks.yaml` か `threads.yaml` がスキーマに合わないか YAML として読めないときは SchemaMismatchError にし、何も書き込まず、作業の完了の通知も呼ばない。拒むだけで、スレッドを自動ではクローズにしない。決めるのはタスクとスレッドの状態だけで、進め方の工程が残っているかは調べない（エージェントフロー mindstella/on-comment の「手番を返す前の確認」が受け持つ）。`hand_back` が偽のときはタスクとスレッドの状態を問わない'
+    notes: 調べるのは、引数の誤り・WorkspaceNotFoundError・NotMindStellaSessionError の後で、外部の変更をまとめる前・資料の自動の完成の前。拒んだときは外部の変更のまとまりも追加しない。この呼び出しで公開する AI の返信は、利用者の未読のため該当しない
   - item: 公開する範囲
-    constraint: 'ワークスペースの全てのスレッドの、`published: false` のスレッド・AI の書き込み・AI の状態の記録と、`published_values`（ER 図『ワークスペース』の `threads.yaml`）。`commit` を呼んだ応答で書いたものに限らない'
+    constraint: 'ワークスペースの全てのスレッドの、`published: false` のスレッド・AI の書き込み・AI の状態の記録・AI の残す指定と、`published_values`（ER 図『ワークスペース』の `threads.yaml`）。`commit` を呼んだ応答で書いたものに限らない'
   - item: 書き込みの順番
     constraint: 同じ書き換えの鍵とワークスペースのロックの中で、`changes.yaml` を書いてから `threads.yaml` を書く。`threads.yaml` を書けなかったときは WriteFailedError にし、公開していないものは次の `commit` で公開する
   - item: 差分のリンク

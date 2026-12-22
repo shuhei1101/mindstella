@@ -67,6 +67,7 @@ describe("OverviewScreen", () => {
               loc: null,
               posts: [{ id: "P-1", author: "ai", body: "知らせ", created: "2026-11-04T02:21:00+00:00", seen: false }],
               events: [],
+            keep: null,
             },
           ],
         }),

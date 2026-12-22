@@ -48,6 +48,7 @@ SCHEMA_LOCATIONS: dict[str, tuple[str, str]] = {
     ),
     "ThreadPostRecord": ("threads.schema.json", "/properties/items/items/properties/posts/items"),
     "ThreadEventRecord": ("threads.schema.json", "/properties/items/items/properties/events/items"),
+    "ThreadKeepRecord": ("threads.schema.json", "/properties/items/items/properties/keep"),
     "ThreadRecord": ("threads.schema.json", "/properties/items/items"),
     "EditRecord": ("edits.schema.json", "/properties/items/items"),
     "EditsFileRecord": ("edits.schema.json", ""),

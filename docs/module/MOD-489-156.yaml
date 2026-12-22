@@ -7,6 +7,7 @@ directory: |-
     server.py          入口（常駐サーバーの待ち受けと終わり方・ツールの登録・結果とエラー・書き換えの鍵・状態と停止）
     startup.py         起動時の照合（ID の一覧の再作成・状態の照合・エージェントフローの配信元の確認）
     commands.py        ツールごとの処理（引数 → 各機能 → 結果の辞書）
+    tool_inputs.py     複数件を受けるツールの、件ごとの引数の型
     api.py             MindStella の API の経路（Host と Origin の確かめ・problem+json）
     workspaces.py      ワークスペースの管理（作成・クローズ・配信元の行・依頼の順番の鍵）
     sessions.py        セッションの管理（MindStella のセッションの起動・一覧・停止・フックの出来事）
@@ -92,7 +93,7 @@ notes:
     | 6 | `commands` | - |
     | 7 | `backup`・`builder`・`change_detection`・`checker`・`claude_input`・`comments`・`doc_completion`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`locations`・`migration_ops`・`migrator`・`presets`・`preview_hooks`・`project_index`・`read_point`・`reset_unread`・`resume`・`rules`・`serve`・`settings_update`・`staging`・`state`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
     | 8 | `store` | - |
-    | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`local_rule`・`readme`・`workspace_id` | import してよい |
+    | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`local_rule`・`readme`・`workspace_id`・`tool_inputs` | import してよい |
     | 10 | `register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body` | 互いに import しない |
     | 11 | `check_env`・`inject_session`・`files_serve`・`server_log`・`single_flight` | 互いに import しない |
     | 12 | `ports` | - |

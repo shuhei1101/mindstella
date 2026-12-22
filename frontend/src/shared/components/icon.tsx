@@ -2,6 +2,7 @@
 import {
   ArrowRight,
   BookA,
+  Bookmark,
   BookOpen,
   Check,
   ChevronDown,
@@ -96,6 +97,7 @@ export const ICONS = {
   updown: ChevronsUpDown,
   pin: Pin,
   "pin-off": PinOff,
+  keep: Bookmark,
   lock: Lock,
   unlock: LockOpen,
   save: Save,

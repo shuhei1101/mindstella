@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -18,6 +19,7 @@ from errors import (
     SchemaMismatchError,
     ThreadClosedError,
     ThreadCloseRejectedError,
+    ThreadKeepRejectedError,
     ThreadNotFoundError,
     WriteFailedError,
 )
@@ -30,6 +32,7 @@ from fixture_types import (
     WriteThreads,
 )
 from json_values import as_dict, as_dicts, as_list, as_str
+from kinds import Kind
 from workspace_fixtures import RECORD_DIR
 
 # now の代わりに返却する日時
@@ -62,11 +65,6 @@ def _fixed_now() -> str:
     return FIXED_NOW
 
 
-def _unexpected_now() -> str:
-    """呼ばれてはいけない now の代わり。呼ばれたら失敗させる。"""
-    raise AssertionError("now は呼ばれないはず")
-
-
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml を読み込んで、スレッドの並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
@@ -83,7 +81,7 @@ class _ListArgs(TypedDict, total=False):
 
     status: Literal["open", "closed", "all"] | None
     tag: str | None
-    unread: bool
+    ai_unread: bool
     awaiting: bool
 
 
@@ -126,6 +124,33 @@ def _post(post_id: str, *, author: Literal["user", "ai"] = "user", **overrides: 
         seen=author == "user",
     )
     return replace(post, **overrides)
+
+
+def _thread(**overrides: object) -> threads.Thread:
+    """オープン・要約 `決着`・タグなし・公開した利用者の書き込み TH-1-1 だけのスレッド TH-1 に、引き渡したキーを重ねて作る。"""
+    thread = threads.Thread(id="TH-1", status="open", tags=[], summary="決着", posts=[_post("TH-1-1")], events=[])
+    return replace(thread, **overrides)
+
+
+def _event(kind: Literal["closed", "reopened"], *, published: bool = True) -> threads.ThreadEvent:
+    """AI の状態の記録を作る。"""
+    return threads.ThreadEvent(kind=kind, author="ai", reason=None, created=T_0200, published=published)
+
+
+def _keep(**overrides: object) -> threads.Keep:
+    """公開済みの AI の残す指定（理由 `一覧`・最後の書き込み TH-1-1）に、引き渡したキーを重ねて作る。"""
+    keep = threads.Keep(author="ai", reason="一覧", created=T_0200, last_post="TH-1-1")
+    return replace(keep, **overrides)
+
+
+# 公開していない AI の残す指定（threads.yaml の keep）
+UNPUBLISHED_AI_KEEP = {
+    "author": "ai",
+    "reason": "一覧",
+    "created": T_0200,
+    "last_post": "TH-1-1",
+    "published": False,
+}
 
 
 def _mtime(path: Path) -> int | None:
@@ -424,9 +449,9 @@ def test_list_threads_when_tag_and_unread(
     )
     workspace = store.load_workspace(root)
     # 実行
-    result = threads.list_threads(workspace, tag="画面", unread=True)
+    result = threads.list_threads(workspace, tag="画面", ai_unread=True)
     # 検証
-    assert [(row["id"], row["unread"]) for row in result] == [("TH-1", 1)]
+    assert [(row["id"], row["ai_unread"]) for row in result] == [("TH-1", 1)]
 
 
 @pytest.mark.parametrize(
@@ -476,105 +501,73 @@ def test_list_threads_when_same_time_or_missing(
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "expected_post_ids"),
+    ("kwargs", "expected_post_ids", "expected_omitted"),
     [
-        pytest.param({}, ["TH-1-3"], id="unread_only"),
-        pytest.param({"unread_only": False}, ["TH-1-1", "TH-1-2", "TH-1-3"], id="all"),
+        pytest.param({}, ["TH-1-3"], 2, id="unread_only"),
+        pytest.param({"unread_only": False}, ["TH-1-1", "TH-1-2", "TH-1-3"], 0, id="all"),
     ],
 )
-def test_view_thread(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-    kwargs: _ViewArgs,
-    expected_post_ids: list[str],
-) -> None:
+def test_view_thread(kwargs: _ViewArgs, expected_post_ids: list[str], expected_omitted: int) -> None:
     """未読だけか全部かを選ぶ（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread(
-            "TH-1",
-            make_post("TH-1-1", read=True, taken=T_0100),
-            make_post("TH-1-2", author="ai"),
-            make_post("TH-1-3", read=False),
-            events=[{"kind": "closed", "author": "ai", "reason": None, "created": T_0200}],
-        ),
+    thread = _thread(
+        posts=[
+            _post("TH-1-1", read=True, taken=T_0100),
+            _post("TH-1-2", author="ai"),
+            _post("TH-1-3", read=False),
+        ],
+        events=[_event("closed")],
     )
     # 実行
-    view, unread_ids = threads.view_thread(root, "TH-1", **kwargs)
+    view, unread_ids = threads.view_thread(thread, {}, **kwargs)
     # 検証
     posts = payload_helpers.rows(view["posts"])
     assert [post["id"] for post in posts] == expected_post_ids
-    assert unread_ids == ["TH-1-3"]
+    assert (view["omitted_posts"], unread_ids) == (expected_omitted, ["TH-1-3"])
     assert len(payload_helpers.entries(view["events"])) == 1
     assert next(post for post in posts if post["id"] == "TH-1-3")["read"] is False
 
 
-def test_view_thread_when_not_found(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
-    """無い ID は読み込まない（異常系）。"""
-    # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1"))
-    # 実行・検証
-    with pytest.raises(ThreadNotFoundError, match="TH-9"):
-        threads.view_thread(root, "TH-9")
-
-
 @pytest.mark.parametrize(
-    ("item_id", "raw_files", "expected_title"),
-    [
-        pytest.param("D-1", {}, "問い", id="found"),
-        pytest.param("D-2", {}, None, id="missing"),
-        pytest.param("D-1", {"docs.yaml": "items: [unclosed"}, "問い", id="other_kind_broken"),
-    ],
+    ("titles", "expected_title"),
+    [pytest.param({"D-1": "問い"}, "問い", id="found"), pytest.param({}, None, id="missing")],
 )
-def test_view_thread_when_target(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-    item_id: str,
-    raw_files: dict[str, str],
-    expected_title: str | None,
-) -> None:
-    """向けた項目のタイトルを、その種類の YAML だけから引く（正常系）。"""
+def test_view_thread_when_target(titles: dict[str, str | None], expected_title: str | None) -> None:
+    """向けた項目のタイトルを対応から引く（正常系）。"""
     # 準備
-    root = make_workspace(make_item(item_id, title="問い"), raw_files=raw_files)
-    write_threads(root, make_thread("TH-1", target="D-1"))
+    thread = _thread(target="D-1")
     # 実行
-    view, _ = threads.view_thread(root, "TH-1")
+    view, _ = threads.view_thread(thread, titles)
     # 検証
     assert view["target_title"] == expected_title
 
 
 def test_mark_read(
+    monkeypatch: pytest.MonkeyPatch,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_post: MakePost,
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """引き渡した書き込みだけを既読にし、取り込み済みは変えない（正常系）。"""
+    """引き渡した書き込みだけを既読にし、1 回で書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
-        root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2"))
+        root,
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2")),
+        make_thread("TH-2", make_post("TH-2-1")),
     )
+    calls = _count_replace(monkeypatch)
     # 実行
-    threads.mark_read(root, "TH-1", ["TH-1-1"])
+    threads.mark_read(root, {"TH-1": ["TH-1-1"], "TH-2": ["TH-2-1"]})
     # 検証
-    first, second = as_list(_find(_read_threads(root), "TH-1")["posts"])
-    assert (as_dict(first)["read"], as_dict(second)["read"]) == (True, False)
-    assert (as_dict(first)["taken"], as_dict(second)["taken"]) == (None, None)
+    raw = _read_threads(root)
+    first, second = as_dicts(_find(raw, "TH-1")["posts"])
+    other = as_dicts(_find(raw, "TH-2")["posts"])[0]
+    assert (first["read"], second["read"], other["read"]) == (True, False, True)
+    assert (first["taken"], second["taken"], other["taken"]) == (None, None, None)
+    assert len(calls) == 1
 
 
 def test_mark_read_when_nothing_changes(
@@ -590,7 +583,7 @@ def test_mark_read_when_nothing_changes(
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
     mtime_before = _age(root / RECORD_DIR / "threads.yaml")
     # 実行
-    threads.mark_read(root, "TH-1", ["TH-1-1"])
+    threads.mark_read(root, {"TH-1": ["TH-1-1"]})
     # 検証
     assert (root / RECORD_DIR / "threads.yaml").stat().st_mtime_ns == mtime_before
 
@@ -774,397 +767,237 @@ def test_create_thread_when_boundary(make_workspace: MakeWorkspace, make_item: M
     assert len(as_str(created["summary"])) == MAX_SUMMARY_CHARS
 
 
-def test_reply_thread(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_reply_thread() -> None:
     """返信を追加し、要約を書き直し、既読の書き込みだけを取り込み済みにする（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread(
-            "TH-1",
-            make_post("TH-1-1", read=True),
-            make_post("TH-1-2", read=False),
-        ),
-    )
+    thread = _thread(posts=[_post("TH-1-1", read=True), _post("TH-1-2", read=False)])
     # 実行
-    result = threads.reply_thread(
-        root, "TH-1", body="返信です", summary="書き直した要約", now=_fixed_now
-    )
+    updated, result = threads.reply_thread(thread, body="返信です", summary="書き直した要約", at=FIXED_NOW)
     # 検証
-    assert result == ("TH-1-3", FIXED_NOW, ["TH-1-1"])
-    raw = _find(_read_threads(root), "TH-1")
-    assert raw["summary"] == "書き直した要約"
-    first, second, reply = as_list(raw["posts"])
-    assert (as_dict(first)["taken"], as_dict(second)["taken"]) == (FIXED_NOW, None)
-    assert (as_dict(reply)["author"], as_dict(reply)["read"], as_dict(reply)["seen"]) == ("ai", True, False)
+    assert (result.post, result.created, result.taken) == ("TH-1-3", FIXED_NOW, ["TH-1-1"])
+    first, second, reply = updated.posts
+    assert updated.summary == "書き直した要約"
+    assert (first.taken, second.taken) == (FIXED_NOW, None)
+    assert (reply.author, reply.read, reply.seen) == ("ai", True, False)
 
 
-def test_reply_thread_when_no_take(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_reply_thread_when_no_take() -> None:
     """take が偽なら取り込み済みにしない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
+    thread = _thread(posts=[_post("TH-1-1", read=True)])
     # 実行
-    _, _, taken = threads.reply_thread(
-        root, "TH-1", body="返信です", summary="要約", take=False, now=_fixed_now
-    )
+    updated, result = threads.reply_thread(thread, body="返信です", summary="要約", take=False, at=FIXED_NOW)
     # 検証
-    assert taken == []
-    assert as_dicts(_find(_read_threads(root), "TH-1")["posts"])[0]["taken"] is None
+    assert result.taken == []
+    assert updated.posts[0].taken is None
 
 
 @pytest.mark.parametrize(
-    ("thread_id", "body", "summary", "exception", "message"),
+    ("status", "body", "summary", "exception", "message"),
     [
-        pytest.param("TH-2", "返信", "要約", ThreadClosedError, "set_thread_status", id="closed"),
-        pytest.param("TH-9", "返信", "要約", ThreadNotFoundError, "TH-9", id="not_found"),
-        pytest.param("TH-1", "", "要約", ArgumentError, "body", id="empty_body"),
+        pytest.param("closed", "返信", "要約", ThreadClosedError, "set_thread_status", id="closed"),
+        pytest.param("open", "", "要約", ArgumentError, "body", id="empty_body"),
         pytest.param(
-            "TH-1", "返信", "あ" * (MAX_SUMMARY_CHARS + 1), ArgumentError, "summary", id="long_summary"
+            "open", "返信", "あ" * (MAX_SUMMARY_CHARS + 1), ArgumentError, "summary", id="long_summary"
         ),
     ],
 )
 def test_reply_thread_when_rejected(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-    thread_id: str,
-    body: str,
-    summary: str,
-    exception: type[Exception],
-    message: str,
+    status: str, body: str, summary: str, exception: type[Exception], message: str
 ) -> None:
-    """クローズ・無い ID・構造の誤りは書き込まない（異常系）。"""
+    """クローズ・形式の誤りは断る（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1"), make_thread("TH-2", status="closed"))
-    before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+    thread = _thread(status=status)
     # 実行・検証
     with pytest.raises(exception, match=message):
-        threads.reply_thread(root, thread_id, body=body, summary=summary, now=_fixed_now)
-    assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
+        threads.reply_thread(thread, body=body, summary=summary, at=FIXED_NOW)
 
 
-def test_set_thread_status(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_set_thread_status() -> None:
     """クローズにして記録を追加し、取り込み待ちは変えない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1"))
+    thread = _thread()
     # 実行
-    changed = threads.set_thread_status(
-        root, "TH-1", status="closed", reason=" 案 A で決着 ", author="user", now=_fixed_now
+    updated, change = threads.set_thread_status(
+        thread, status="closed", reason=" 案 A で決着 ", author="user", at=FIXED_NOW
     )
     # 検証
-    assert changed is True
-    raw = _find(_read_threads(root), "TH-1")
-    assert raw["status"] == "closed"
-    assert as_list(raw["events"])[-1] == {
-        "kind": "closed",
-        "author": "user",
-        "reason": "案 A で決着",
-        "created": FIXED_NOW,
-    }
-    assert as_dicts(raw["posts"])[0]["taken"] is None
+    assert change.changed is True
+    assert updated.status == "closed"
+    assert updated.events[-1] == threads.ThreadEvent(
+        kind="closed", author="user", reason="案 A で決着", created=FIXED_NOW
+    )
+    assert updated.posts[0].taken is None
 
 
-def test_set_thread_status_when_reopen(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_set_thread_status_when_reopen() -> None:
     """オープンに戻す。空白だけの理由は持たない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1", status="closed"))
+    thread = _thread(status="closed")
     # 実行
-    changed = threads.set_thread_status(
-        root, "TH-1", status="open", reason="  ", author="user", now=_fixed_now
+    updated, change = threads.set_thread_status(
+        thread, status="open", reason="  ", author="user", at=FIXED_NOW
     )
     # 検証
-    assert changed is True
-    last = as_list(_find(_read_threads(root), "TH-1")["events"])[-1]
-    assert (as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == ("reopened", "user", None)
+    assert change.changed is True
+    last = updated.events[-1]
+    assert (last.kind, last.author, last.reason) == ("reopened", "user", None)
 
 
-def test_set_thread_status_when_same(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
-    """既にその状態なら書き込まない（正常系）。"""
+def test_set_thread_status_when_same() -> None:
+    """既にその状態なら書き換えない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1"))
-    mtime_before = _age(root / RECORD_DIR / "threads.yaml")
+    thread = _thread()
     # 実行
-    changed = threads.set_thread_status(
-        root, "TH-1", status="open", author="ai", now=_unexpected_now
-    )
+    updated, change = threads.set_thread_status(thread, status="open", author="ai", at=FIXED_NOW)
     # 検証
-    assert changed is False
-    assert (root / RECORD_DIR / "threads.yaml").stat().st_mtime_ns == mtime_before
+    assert change.changed is False
+    assert updated is thread
 
 
 @pytest.mark.parametrize(
-    ("thread_id", "status", "reason", "exception", "argument"),
+    ("author", "status", "reason", "argument"),
     [
-        pytest.param("TH-1", "done", None, ArgumentError, "status", id="bad_status"),
-        pytest.param(
-            "TH-1", "closed", "あ" * (MAX_SUMMARY_CHARS + 1), ArgumentError, "reason", id="long_reason"
-        ),
-        pytest.param("TH-9", "closed", None, ThreadNotFoundError, None, id="not_found"),
+        pytest.param("ai", "done", None, "status", id="bad_status"),
+        pytest.param("ai", "closed", "あ" * (MAX_SUMMARY_CHARS + 1), "reason", id="long_reason"),
+        pytest.param("ai", "keep", " ", "reason", id="ai_keep_without_reason"),
+        pytest.param("user", "keep", "a", "reason", id="user_keep_with_reason"),
     ],
 )
 def test_set_thread_status_when_rejected(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-    thread_id: str,
-    status: str,
-    reason: str | None,
-    exception: type[Exception],
-    argument: str | None,
+    author: Literal["user", "ai"], status: str, reason: str | None, argument: str
 ) -> None:
-    """構造の誤りと無い ID は書き込まない（異常系）。"""
+    """構造の誤りは断る（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1"))
-    before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+    thread = _thread()
     # 実行・検証
-    with pytest.raises(exception) as exc_info:
-        threads.set_thread_status(
-            root, thread_id, status=status, reason=reason, author="ai", now=_fixed_now
-        )
-    assert getattr(exc_info.value, "argument", None) == argument
-    assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
+    with pytest.raises(ArgumentError) as exc_info:
+        threads.set_thread_status(thread, status=status, reason=reason, author=author, at=FIXED_NOW)
+    assert exc_info.value.argument == argument
 
 
-def test_set_thread_status_when_ai_closes(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_set_thread_status_when_ai_closes() -> None:
     """AI は取り込み済みで利用者が既読のスレッドをクローズにできる。最後の書き込みが利用者でも確認しない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread(
-            "TH-1",
-            make_post("TH-1-1", read=True, taken=T_0100),
-            make_post("TH-1-2", author="ai", seen=True),
-            make_post("TH-1-3", read=True, taken=T_0200),
-        ),
+    thread = _thread(
+        posts=[
+            _post("TH-1-1", read=True, taken=T_0100),
+            _post("TH-1-2", author="ai", seen=True),
+            _post("TH-1-3", read=True, taken=T_0200),
+        ]
     )
     # 実行
-    changed = threads.set_thread_status(
-        root, "TH-1", status="closed", reason="了解を受けた", author="ai", now=_fixed_now
+    updated, change = threads.set_thread_status(
+        thread, status="closed", reason="了解を受けた", author="ai", at=FIXED_NOW
     )
     # 検証
-    assert changed is True
-    raw = _find(_read_threads(root), "TH-1")
-    assert raw["status"] == "closed"
-    assert as_dicts(raw["events"])[-1]["author"] == "ai"
+    assert change.changed is True
+    assert (updated.status, updated.events[-1].author) == ("closed", "ai")
 
 
 @pytest.mark.parametrize(
-    ("awaiting", "unseen", "expected_lines"),
+    ("posts", "expected_lines"),
     [
-        pytest.param(True, False, [("TH-1-1", "update_thread")], id="awaiting"),
-        pytest.param(False, True, [("TH-1-2",)], id="unseen"),
-        pytest.param(True, True, [("TH-1-1", "update_thread"), ("TH-1-2",)], id="both"),
+        pytest.param([_post("TH-1-1", read=True)], [("TH-1-1", "take: true")], id="awaiting_read"),
+        pytest.param([_post("TH-1-1")], [("TH-1-1", "thread")], id="awaiting_unread"),
+        pytest.param(
+            [_post("TH-1-1", read=True, taken=T_0100), _post("TH-1-2", author="ai")],
+            [("TH-1-2", "利用者が読むまで")],
+            id="unseen",
+        ),
+        pytest.param(
+            [_post("TH-1-1", read=True), _post("TH-1-2", author="ai")],
+            [("TH-1-1", "take: true"), ("TH-1-2", "利用者が読むまで")],
+            id="both",
+        ),
     ],
 )
 def test_set_thread_status_when_close_rejected(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-    awaiting: bool,
-    unseen: bool,
-    expected_lines: list[tuple[str, ...]],
+    posts: list[threads.Post], expected_lines: list[tuple[str, str]]
 ) -> None:
     """取り込み待ちか利用者の未読があれば、AI はクローズにできない（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    user_post = (
-        make_post("TH-1-1", read=True)
-        if awaiting
-        else make_post("TH-1-1", read=True, taken=T_0100)
-    )
-    ai_post = make_post("TH-1-2", author="ai", seen=not unseen)
-    write_threads(root, make_thread("TH-1", user_post, ai_post))
-    before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+    thread = _thread(posts=posts)
     # 実行・検証
     with pytest.raises(ThreadCloseRejectedError, match="TH-1") as exc_info:
-        threads.set_thread_status(
-            root, "TH-1", status="closed", reason="話が済んだ", author="ai", now=_fixed_now
-        )
+        threads.set_thread_status(thread, status="closed", reason="話が済んだ", author="ai", at=FIXED_NOW)
     lines = exc_info.value.lines
-    assert len(lines) == len(expected_lines)
-    for line, words in zip(lines, expected_lines, strict=True):
-        assert all(word in line for word in words)
-    assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
+    assert [(post_id in line, guide in line) for line, (post_id, guide) in zip(lines, expected_lines, strict=True)] == [
+        (True, True)
+    ] * len(expected_lines)
 
 
-def test_set_thread_status_when_ai_reopens(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_set_thread_status_when_ai_reopens() -> None:
     """AI がオープンに戻すときは取り込み待ちと利用者の未読を確認しない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread(
-            "TH-1",
-            make_post("TH-1-1"),
-            make_post("TH-1-2", author="ai", seen=False),
-            status="closed",
-        ),
-    )
+    thread = _thread(status="closed", posts=[_post("TH-1-1"), _post("TH-1-2", author="ai")])
     # 実行
-    changed = threads.set_thread_status(
-        root, "TH-1", status="open", reason="質問に答える", author="ai", now=_fixed_now
+    updated, change = threads.set_thread_status(
+        thread, status="open", reason="質問に答える", author="ai", at=FIXED_NOW
     )
     # 検証
-    assert changed is True
-    assert _find(_read_threads(root), "TH-1")["status"] == "open"
+    assert change.changed is True
+    assert updated.status == "open"
 
 
-def test_set_thread_status_when_already_closed(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
-    """既にクローズのスレッドは、取り込み待ちがあっても確認せずに書き込まない（正常系）。"""
+def test_set_thread_status_when_already_closed() -> None:
+    """既にクローズのスレッドは、取り込み待ちがあっても確認せずに書き換えない（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1", make_post("TH-1-1"), status="closed"))
-    mtime_before = _age(root / RECORD_DIR / "threads.yaml")
+    thread = _thread(status="closed")
     # 実行
-    changed = threads.set_thread_status(
-        root, "TH-1", status="closed", author="ai", now=_unexpected_now
-    )
+    updated, change = threads.set_thread_status(thread, status="closed", author="ai", at=FIXED_NOW)
     # 検証
-    assert changed is False
-    assert (root / RECORD_DIR / "threads.yaml").stat().st_mtime_ns == mtime_before
+    assert change.changed is False
+    assert updated is thread
 
 
-def test_update_thread(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_update_thread() -> None:
     """クローズのスレッドの既読の書き込みを取り込み済みにし、要約を書き直す（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread(
-            "TH-1",
-            make_post("TH-1-1", author="ai"),
-            make_post("TH-1-2", read=True),
-            status="closed",
-            tags=["画面"],
-            events=[{"kind": "closed", "author": "user", "reason": None, "created": T_0100}],
-        ),
+    thread = _thread(
+        status="closed",
+        tags=["画面"],
+        posts=[_post("TH-1-1", author="ai"), _post("TH-1-2", read=True)],
+        events=[_event("closed")],
     )
     # 実行
-    taken = threads.update_thread(root, "TH-1", summary="書き直した要約", take=True, now=_fixed_now)
+    updated, taken = threads.update_thread(thread, summary="書き直した要約", take=True, at=FIXED_NOW)
     # 検証
     assert taken == ["TH-1-2"]
-    raw = _find(_read_threads(root), "TH-1")
-    assert (raw["summary"], as_dicts(raw["posts"])[1]["taken"]) == ("書き直した要約", FIXED_NOW)
-    assert (raw["tags"], raw["status"], len(as_list(raw["events"]))) == (["画面"], "closed", 1)
+    assert (updated.summary, updated.posts[1].taken) == ("書き直した要約", FIXED_NOW)
+    assert (updated.tags, updated.status, len(updated.events)) == (["画面"], "closed", 1)
 
 
 @pytest.mark.parametrize(
-    "tags",
-    [
-        pytest.param(["起票", "資料"], id="replace"),
-        pytest.param([], id="clear"),
-    ],
+    "tags", [pytest.param(["起票", "資料"], id="replace"), pytest.param([], id="clear")]
 )
-def test_update_thread_when_tags(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-    tags: list[str],
-) -> None:
+def test_update_thread_when_tags(tags: list[str]) -> None:
     """タグを置き換える・除外する（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1", tags=["画面"], summary="前の要約"))
+    thread = _thread(tags=["画面"], summary="前の要約")
     # 実行
-    taken = threads.update_thread(root, "TH-1", tags=tags, now=_fixed_now)
+    updated, taken = threads.update_thread(thread, tags=tags, at=FIXED_NOW)
     # 検証
     assert taken == []
-    raw = _find(_read_threads(root), "TH-1")
-    assert (raw["tags"], raw["summary"]) == (tags, "前の要約")
+    assert (updated.tags, updated.summary) == (tags, "前の要約")
 
 
 @pytest.mark.parametrize(
-    ("thread_id", "kwargs", "exception", "argument"),
+    ("kwargs", "argument"),
     [
-        pytest.param("TH-1", {}, ArgumentError, "summary", id="nothing"),
-        pytest.param("TH-1", {"summary": " "}, ArgumentError, "summary", id="blank_summary"),
-        pytest.param("TH-1", {"tags": ["a", "a"]}, ArgumentError, "tags", id="duplicated_tags"),
-        pytest.param("TH-9", {"take": True}, ThreadNotFoundError, None, id="not_found"),
+        pytest.param({}, "summary", id="nothing"),
+        pytest.param({"summary": " "}, "summary", id="blank_summary"),
+        pytest.param({"tags": ["a", "a"]}, "tags", id="duplicated_tags"),
     ],
 )
-def test_update_thread_when_rejected(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-    thread_id: str,
-    kwargs: _UpdateArgs,
-    exception: type[Exception],
-    argument: str | None,
-) -> None:
-    """変えるものが無い・構造の誤り・無い ID は書き込まない（異常系）。"""
+def test_update_thread_when_rejected(kwargs: _UpdateArgs, argument: str) -> None:
+    """変えるものが無い・構造の誤りは断る（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1"))
-    before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+    thread = _thread()
     # 実行・検証
-    with pytest.raises(exception) as exc_info:
-        threads.update_thread(root, thread_id, now=_fixed_now, **kwargs)
-    assert getattr(exc_info.value, "argument", None) == argument
-    assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
+    with pytest.raises(ArgumentError) as exc_info:
+        threads.update_thread(thread, at=FIXED_NOW, **kwargs)
+    assert exc_info.value.argument == argument
 
 
 def _input(comment: str | None, **overrides: object) -> threads.UserPostInput:
@@ -1421,7 +1254,6 @@ def test_reset_unread_when_nothing(
     assert _mtime(root / RECORD_DIR / "threads.yaml") == state_before
 
 
-
 def _write_status_threads(
     root: Path,
     written: bool,
@@ -1534,28 +1366,19 @@ def test_list_threads_when_unpublished(
     assert by_id["TH-1"]["posts"] == 2
 
 
-def test_view_thread_when_unpublished(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_view_thread_when_unpublished() -> None:
     """公開していないものも公開したかを添えて返却する（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread(
-            "TH-1",
-            make_post("TH-1-1", read=True, taken=T_0100),
-            make_post("TH-1-2", author="ai", seen=False, published=False),
-            status="closed",
-            events=[UNPUBLISHED_AI_CLOSE],
-        ),
+    thread = _thread(
+        status="closed",
+        posts=[
+            _post("TH-1-1", read=True, taken=T_0100),
+            _post("TH-1-2", author="ai", published=False),
+        ],
+        events=[_event("closed", published=False)],
     )
     # 実行
-    view, _ = threads.view_thread(root, "TH-1", unread_only=False)
+    view, _ = threads.view_thread(thread, {}, unread_only=False)
     # 検証
     assert view["published"] is True
     assert [(post["id"], post["published"]) for post in payload_helpers.rows(view["posts"])] == [
@@ -1567,69 +1390,43 @@ def test_view_thread_when_unpublished(
 
 
 @pytest.mark.parametrize(
-    ("thread_id", "expected_values"),
+    ("overrides", "expected_values"),
     [
-        pytest.param("TH-1", {"summary": "案の相談", "tags": ["案"]}, id="published"),
-        pytest.param("TH-3", {"summary": "案の相談", "tags": ["案"]}, id="twice"),
-        pytest.param("TH-2", None, id="unpublished_thread"),
+        pytest.param({}, threads.PublishedValues(summary="案の相談", tags=["案"]), id="published"),
+        # 1 回返信した後と同じ状態（2 回目の返信を確認する）
+        pytest.param(
+            {
+                "summary": "1 回目の要約",
+                "published_values": threads.PublishedValues(summary="案の相談", tags=["案"]),
+            },
+            threads.PublishedValues(summary="案の相談", tags=["案"]),
+            id="twice",
+        ),
+        pytest.param({"published": False}, None, id="unpublished_thread"),
     ],
 )
 def test_reply_thread_when_published_values(
-    thread_id: str,
-    expected_values: dict[str, object] | None,
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
+    overrides: dict[str, object], expected_values: threads.PublishedValues | None
 ) -> None:
     """公開済みのスレッドの要約を書き直すときだけ、前の要約とタグを残す（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread("TH-1", summary="案の相談", tags=["案"]),
-        make_thread(
-            "TH-2",
-            make_post("TH-2-1", author="ai", seen=False),
-            summary="起票の確認",
-            published=False,
-        ),
-        # TH-1 に 1 回返信した後と同じ状態（2 回目の返信を確かめる）
-        make_thread(
-            "TH-3",
-            make_post("TH-3-1"),
-            make_post("TH-3-2", author="ai", seen=False, published=False),
-            summary="1 回目の要約",
-            tags=["案"],
-            published_values={"summary": "案の相談", "tags": ["案"]},
-        ),
-    )
+    thread = _thread(**{"summary": "案の相談", "tags": ["案"], **overrides})
     # 実行
-    threads.reply_thread(root, thread_id, body="返信", summary="書き直した要約", now=_fixed_now)
+    updated, _ = threads.reply_thread(thread, body="返信", summary="書き直した要約", at=FIXED_NOW)
     # 検証
-    raw = _find(_read_threads(root), thread_id)
-    assert as_dicts(raw["posts"])[-1]["published"] is False
-    assert raw.get("published_values") == expected_values
+    assert updated.posts[-1].published is False
+    assert updated.published_values == expected_values
 
 
-def test_set_thread_status_when_ai_unpublished(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_set_thread_status_when_ai_unpublished() -> None:
     """AI の状態の記録を公開していない状態で追加する（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True, taken=T_0100)))
+    thread = _thread(posts=[_post("TH-1-1", read=True, taken=T_0100)])
     # 実行
-    changed = threads.set_thread_status(root, "TH-1", status="closed", author="ai", now=_fixed_now)
+    updated, change = threads.set_thread_status(thread, status="closed", author="ai", at=FIXED_NOW)
     # 検証
-    assert changed is True
-    event = as_list(_find(_read_threads(root), "TH-1")["events"])[-1]
-    assert (as_dict(event)["author"], as_dict(event)["published"]) == ("ai", False)
+    assert change.changed is True
+    assert (updated.events[-1].author, updated.events[-1].published) == ("ai", False)
 
 
 @pytest.mark.parametrize(
@@ -1640,7 +1437,7 @@ def test_set_thread_status_when_ai_unpublished(
             "案 A で決着",
             True,
             "closed",
-            [{"kind": "closed", "author": "user", "reason": "案 A で決着", "created": FIXED_NOW}],
+            [threads.ThreadEvent(kind="closed", author="user", reason="案 A で決着", created=FIXED_NOW)],
             id="user_closes",
         ),
         pytest.param("open", None, False, "open", [], id="user_reopens"),
@@ -1651,96 +1448,51 @@ def test_set_thread_status_when_user_drops_unpublished(
     reason: str | None,
     expected_changed: bool,
     expected_status: str,
-    expected_events: list[dict[str, object]],
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
+    expected_events: list[threads.ThreadEvent],
 ) -> None:
     """利用者は公開していない AI の記録を削除してから状態を決める（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread(
-            "TH-1",
-            make_post("TH-1-1", read=True, taken=T_0100),
-            status="closed",
-            events=[UNPUBLISHED_AI_CLOSE],
-        ),
-    )
+    thread = _thread(status="closed", events=[_event("closed", published=False)])
     # 実行
-    changed = threads.set_thread_status(
-        root, "TH-1", status=status, reason=reason, author="user", now=_fixed_now
+    updated, change = threads.set_thread_status(
+        thread, status=status, reason=reason, author="user", at=FIXED_NOW
     )
     # 検証
-    assert changed is expected_changed
-    raw = _find(_read_threads(root), "TH-1")
-    assert raw["status"] == expected_status
-    assert raw["events"] == expected_events
+    assert change.changed is expected_changed
+    assert (updated.status, updated.events) == (expected_status, expected_events)
 
 
-def test_set_thread_status_when_user_unpublished_thread(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
+def test_set_thread_status_when_user_unpublished_thread() -> None:
     """利用者からは公開していないスレッドが無い（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root, make_thread("TH-2", make_post("TH-2-1", author="ai", seen=False), published=False)
-    )
-    before = _read_threads_text(root)
+    thread = _thread(id="TH-2", posts=[_post("TH-2-1", author="ai")], published=False)
     # 実行・検証
     with pytest.raises(ThreadNotFoundError, match="TH-2"):
-        threads.set_thread_status(root, "TH-2", status="closed", author="user", now=_fixed_now)
-    assert _read_threads_text(root) == before
+        threads.set_thread_status(thread, status="closed", author="user", at=FIXED_NOW)
 
 
 @pytest.mark.parametrize(
-    ("thread_id", "expected_values"),
+    ("overrides", "expected_values"),
     [
-        pytest.param("TH-1", {"summary": "案の相談", "tags": ["案"]}, id="published"),
-        pytest.param("TH-3", {"summary": "前の要約", "tags": ["前"]}, id="already_kept"),
-        pytest.param("TH-2", None, id="unpublished_thread"),
+        pytest.param({}, threads.PublishedValues(summary="案の相談", tags=["案"]), id="published"),
+        pytest.param(
+            {"published_values": threads.PublishedValues(summary="前の要約", tags=["前"])},
+            threads.PublishedValues(summary="前の要約", tags=["前"]),
+            id="already_kept",
+        ),
+        pytest.param({"published": False}, None, id="unpublished_thread"),
     ],
 )
 def test_update_thread_when_published_values(
-    thread_id: str,
-    expected_values: dict[str, object] | None,
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_post: MakePost,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
+    overrides: dict[str, object], expected_values: threads.PublishedValues | None
 ) -> None:
     """公開済みのスレッドの要約・タグを書き換えるときだけ、前の値を残す（正常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(
-        root,
-        make_thread("TH-1", summary="案の相談", tags=["案"]),
-        make_thread(
-            "TH-2",
-            make_post("TH-2-1", author="ai", seen=False),
-            summary="起票の確認",
-            published=False,
-        ),
-        make_thread(
-            "TH-3",
-            summary="案の相談",
-            tags=["案"],
-            published_values={"summary": "前の要約", "tags": ["前"]},
-        ),
-    )
+    thread = _thread(**{"summary": "案の相談", "tags": ["案"], **overrides})
     # 実行
-    threads.update_thread(root, thread_id, tags=["決着"], now=_fixed_now)
+    updated, _ = threads.update_thread(thread, tags=["決着"], at=FIXED_NOW)
     # 検証
-    assert _find(_read_threads(root), thread_id).get("published_values") == expected_values
+    assert updated.published_values == expected_values
 
 
 def test_append_user_posts_when_unpublished_ai_close(
@@ -1902,17 +1654,6 @@ def test_status_counts_when_unpublished(
     assert counts == (1, 0, T_0100)
 
 
-def _thread(**overrides: object) -> threads.Thread:
-    """オープン・要約 `決着`・タグなし・公開した利用者の書き込み TH-1-1 だけのスレッド TH-1 に、引き渡したキーを重ねて作る。"""
-    thread = threads.Thread(id="TH-1", status="open", tags=[], summary="決着", posts=[_post("TH-1-1")], events=[])
-    return replace(thread, **overrides)
-
-
-def _event(kind: Literal["closed", "reopened"], *, published: bool = True) -> threads.ThreadEvent:
-    """AI の状態の記録を作る。"""
-    return threads.ThreadEvent(kind=kind, author="ai", reason=None, created=T_0200, published=published)
-
-
 def _events(specs: list[tuple[Literal["closed", "reopened"], bool]]) -> list[threads.ThreadEvent]:
     """(種類, 公開したか) の並びから AI の状態の記録の並びを作る。"""
     return [_event(kind, published=published) for kind, published in specs]
@@ -2067,6 +1808,7 @@ def test_publish_threads_when_nothing(
         pytest.param({}, {"published": False}, True, True, id="post"),
         pytest.param({"events": [UNPUBLISHED_AI_CLOSE], "status": "closed"}, {}, True, True, id="event"),
         pytest.param({"published": False}, {}, True, True, id="thread"),
+        pytest.param({"keep": UNPUBLISHED_AI_KEEP}, {}, True, True, id="keep"),
         pytest.param({"published_values": {"summary": None, "tags": []}}, {}, True, True, id="values"),
         pytest.param({}, {}, True, False, id="all_published"),
         pytest.param({}, {}, False, False, id="missing"),
@@ -2124,22 +1866,6 @@ def test_list_threads_when_local_rule(
     assert [(row["id"], row["target_title"]) for row in result] == [("TH-7", "CLAUDE.md")]
 
 
-def test_view_thread_when_local_rule(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    write_threads: WriteThreads,
-) -> None:
-    """ローカルルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
-    # 準備
-    root = make_workspace(make_item("D-1"))
-    write_threads(root, make_thread("TH-7", target="local-rule"))
-    # 実行
-    view, _ = threads.view_thread(root, "TH-7")
-    # 検証
-    assert (view["target"], view["target_title"]) == ("local-rule", "CLAUDE.md")
-
-
 def test_threads_for_preview_when_local_rule(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -2157,3 +1883,510 @@ def test_threads_for_preview_when_local_rule(
     assert [(thread["id"], thread["target_title"]) for thread in payload_helpers.rows(result["threads"])] == [
         ("TH-7", "CLAUDE.md")
     ]
+
+
+@pytest.mark.parametrize(
+    ("keep", "expected_raw"),
+    [
+        pytest.param(
+            _keep(published=False),
+            {"author": "ai", "reason": "一覧", "created": T_0200, "last_post": "TH-1-1", "published": False},
+            id="ai_unpublished",
+        ),
+        pytest.param(
+            _keep(author="user", reason=None),
+            {"author": "user", "reason": None, "created": T_0200, "last_post": "TH-1-1"},
+            id="user",
+        ),
+        pytest.param(None, None, id="none"),
+    ],
+)
+def test_write_threads_when_keep(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    keep: threads.Keep | None,
+    expected_raw: dict[str, object] | None,
+) -> None:
+    """残す指定を書き込んで読み戻す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    written = [_thread(keep=keep)]
+    # 実行
+    threads._write_threads(root, written)
+    # 検証
+    assert threads.load_threads(root) == written
+    assert _find(_read_threads(root), "TH-1").get("keep") == expected_raw
+
+
+def test_list_threads_when_seen_and_keep(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """利用者の既読と有効な残す指定を添える（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    keep = {"author": "ai", "reason": "一覧", "created": T_0200}
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", author="ai", seen=False)),
+        make_thread("TH-2", make_post("TH-2-1", author="ai", seen=True)),
+        make_thread("TH-3", make_post("TH-3-1")),
+        make_thread(
+            "TH-4", make_post("TH-4-1", author="ai", seen=True), keep={**keep, "last_post": "TH-4-1"}
+        ),
+        make_thread(
+            "TH-5",
+            make_post("TH-5-1", author="ai", seen=True),
+            make_post("TH-5-2", author="ai", seen=True),
+            keep={**keep, "last_post": "TH-5-1"},
+        ),
+    )
+    workspace = store.load_workspace(root)
+    # 実行
+    result = threads.list_threads(workspace)
+    # 検証
+    assert {row["id"]: (row["seen"], row["keep"]) for row in result} == {
+        "TH-1": (False, None),
+        "TH-2": (True, None),
+        "TH-3": (True, None),
+        "TH-4": (True, keep),
+        "TH-5": (True, None),
+    }
+
+
+def test_set_thread_status_when_take() -> None:
+    """取り込み済みにしてから、クローズの条件を確認する（正常系）。"""
+    # 準備
+    thread = _thread(posts=[_post("TH-1-1", read=True)])
+    # 実行
+    updated, change = threads.set_thread_status(
+        thread, status="closed", author="ai", take=True, at=FIXED_NOW
+    )
+    # 検証
+    assert (change.changed, change.taken) == (True, ["TH-1-1"])
+    assert (updated.status, updated.posts[0].taken) == ("closed", FIXED_NOW)
+
+
+@pytest.mark.parametrize(
+    ("author", "reason", "expected"),
+    [
+        pytest.param("ai", "一覧", ("ai", "一覧", "TH-1-3", False), id="ai"),
+        pytest.param("user", None, ("user", None, "TH-1-2", True), id="user"),
+    ],
+)
+def test_set_thread_status_when_keep(
+    author: Literal["user", "ai"], reason: str | None, expected: tuple[str, str | None, str, bool]
+) -> None:
+    """オープンのまま残す指定を書き、状態の記録を加えない（正常系）。"""
+    # 準備
+    thread = _thread(
+        posts=[
+            _post("TH-1-1", read=True, taken=T_0100),
+            _post("TH-1-2", author="ai"),
+            _post("TH-1-3", author="ai", published=False),
+        ]
+    )
+    # 実行
+    updated, change = threads.set_thread_status(
+        thread, status="keep", reason=reason, author=author, at=FIXED_NOW
+    )
+    # 検証
+    assert updated.keep is not None
+    keep = updated.keep
+    assert (keep.author, keep.reason, keep.last_post, keep.published) == expected
+    assert (keep.created, change.changed, change.kept) == (FIXED_NOW, True, True)
+    assert (updated.status, updated.events) == ("open", [])
+
+
+@pytest.mark.parametrize(
+    ("author", "reason", "expected_changed", "expected_keep"),
+    [
+        pytest.param("ai", "一覧", False, ("ai", "一覧"), id="same"),
+        pytest.param("ai", "別の理由", True, ("ai", "別の理由"), id="other_reason"),
+        pytest.param("user", None, True, ("user", None), id="other_author"),
+    ],
+)
+def test_set_thread_status_when_keep_same_or_replaced(
+    author: Literal["user", "ai"],
+    reason: str | None,
+    expected_changed: bool,
+    expected_keep: tuple[str, str | None],
+) -> None:
+    """同じ指定は変えず、違う指定は全て置き換える（正常系）。"""
+    # 準備
+    thread = _thread(posts=[_post("TH-1-1", read=True, taken=T_0100)], keep=_keep())
+    # 実行
+    updated, change = threads.set_thread_status(
+        thread, status="keep", reason=reason, author=author, at=FIXED_NOW
+    )
+    # 検証
+    assert (change.changed, change.kept) == (expected_changed, True)
+    assert (updated is thread) is not expected_changed
+    assert updated.keep is not None
+    assert (updated.keep.author, updated.keep.reason) == expected_keep
+
+
+def test_set_thread_status_when_user_keep_same() -> None:
+    """利用者の指定が有効かは公開した範囲で決め、公開していない AI の書き込みがあっても変えない（正常系）。"""
+    # 準備
+    thread = _thread(
+        posts=[_post("TH-1-1"), _post("TH-1-2", author="ai", published=False)],
+        keep=_keep(author="user", reason=None),
+    )
+    # 実行
+    updated, change = threads.set_thread_status(thread, status="keep", author="user", at=FIXED_NOW)
+    # 検証
+    assert (change.changed, change.kept) == (False, True)
+    assert updated is thread
+
+
+@pytest.mark.parametrize(
+    ("status", "author", "expected_words"),
+    [
+        pytest.param("closed", "ai", [], id="closed_ai"),
+        pytest.param("closed", "user", [], id="closed_user"),
+        pytest.param("open", "ai", ["TH-1-1"], id="awaiting"),
+    ],
+)
+def test_set_thread_status_when_keep_rejected(
+    status: str, author: Literal["user", "ai"], expected_words: list[str]
+) -> None:
+    """クローズと取り込み待ちは残せない（異常系）。"""
+    # 準備
+    thread = _thread(status=status)
+    # 実行・検証
+    with pytest.raises(ThreadKeepRejectedError, match="TH-1") as exc_info:
+        threads.set_thread_status(
+            thread,
+            status="keep",
+            reason={"ai": "一覧", "user": None}[author],
+            author=author,
+            at=FIXED_NOW,
+        )
+    assert len(exc_info.value.lines) == len(expected_words)
+    assert all(word in line for word, line in zip(expected_words, exc_info.value.lines, strict=True))
+
+
+@pytest.mark.parametrize(
+    ("overrides", "author", "expected_changed", "expected_kept"),
+    [
+        pytest.param({"keep": _keep()}, "user", True, False, id="user_releases_ai"),
+        pytest.param({"keep": _keep(published=False)}, "user", False, True, id="user_unpublished"),
+        pytest.param({"keep": _keep(author="user", reason=None)}, "ai", False, True, id="ai_keeps_user"),
+        pytest.param({"keep": _keep(), "status": "closed"}, "ai", True, False, id="ai_reopens"),
+    ],
+)
+def test_set_thread_status_when_keep_released(
+    overrides: dict[str, object],
+    author: Literal["user", "ai"],
+    expected_changed: bool,
+    expected_kept: bool,
+) -> None:
+    """利用者のオープンは、画面に出ている残す指定を解除する（正常系）。"""
+    # 準備
+    thread = _thread(**overrides)
+    # 実行
+    updated, change = threads.set_thread_status(thread, status="open", author=author, at=FIXED_NOW)
+    # 検証
+    assert change.changed is expected_changed
+    assert (updated.keep is not None) is expected_kept
+
+
+def _append_summary(word: str) -> Callable[[threads.Thread], tuple[threads.Thread, str]]:
+    """要約の末尾へ word を加え、加えた後の要約を結果にする書き換えを作る。"""
+
+    def _edit(thread: threads.Thread) -> tuple[threads.Thread, str]:
+        """要約の末尾へ文字を加える。"""
+        summary = f"{thread.summary}{word}"
+        return replace(thread, summary=summary), summary
+
+    return _edit
+
+
+def _reject_closed(thread: threads.Thread) -> tuple[threads.Thread, str]:
+    """どのスレッドもクローズとして断る。"""
+    raise ThreadClosedError(thread.id)
+
+
+def _unchanged(thread: threads.Thread) -> tuple[threads.Thread, str]:
+    """スレッドを変えずに返却する。"""
+    return thread, ""
+
+
+def _count_replace(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """os.replace の呼び出しを記録して元の関数を呼ぶように差し替え、記録の並びを返却する。"""
+    calls: list[int] = []
+    original = os.replace
+
+    def _replace(src: str | Path, dst: str | Path) -> None:
+        """呼び出しを記録して、元の関数で置き換える。"""
+        calls.append(1)
+        original(src, dst)
+
+    monkeypatch.setattr(threads.os, "replace", _replace)
+    return calls
+
+
+def test_edit_threads(
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """並びの順に適用し、1 回で書き込む（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, *(make_thread(f"TH-{number}", summary="要約") for number in (1, 2, 3)))
+    calls = _count_replace(monkeypatch)
+    # 実行
+    result = threads.edit_threads(
+        root,
+        [("TH-3", _append_summary("a")), ("TH-1", _append_summary("b")), ("TH-3", _append_summary("c"))],
+    )
+    # 検証
+    assert result == ["要約a", "要約b", "要約ac"]
+    assert [(thread["id"], thread["summary"]) for thread in _read_threads(root)] == [
+        ("TH-1", "要約b"),
+        ("TH-2", "要約"),
+        ("TH-3", "要約ac"),
+    ]
+    assert len(calls) == 1
+
+
+def test_edit_threads_when_some_rejected(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """適用できない件を結果に入れ、ほかの件は書き込む（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", summary="要約"), make_thread("TH-2", summary="要約"))
+    # 実行
+    result = threads.edit_threads(
+        root, [("TH-1", _append_summary("a")), ("TH-9", _append_summary("b")), ("TH-2", _reject_closed)]
+    )
+    # 検証
+    assert result[0] == "要約a"
+    assert [type(error) for error in result[1:]] == [ThreadNotFoundError, ThreadClosedError]
+    assert "TH-9" in str(result[1])
+    assert [thread["summary"] for thread in _read_threads(root)] == ["要約a", "要約"]
+
+
+@pytest.mark.parametrize(
+    "edits",
+    [
+        pytest.param([("TH-1", _unchanged)], id="unchanged"),
+        pytest.param([("TH-9", _append_summary("a"))], id="only_missing"),
+        pytest.param([], id="empty"),
+    ],
+)
+def test_edit_threads_when_nothing_changes(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    edits: list[tuple[str, Callable[[threads.Thread], tuple[threads.Thread, str]]]],
+) -> None:
+    """変わるものが無ければ書き込まない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1"))
+    mtime_before = _age(root / RECORD_DIR / "threads.yaml")
+    # 実行
+    threads.edit_threads(root, edits)
+    # 検証
+    assert _mtime(root / RECORD_DIR / "threads.yaml") == mtime_before
+
+
+def test_edit_threads_when_write_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    failing_replace: FailingReplace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """書き込めなければ何も残さず送出する（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", summary="要約"))
+    before = _read_threads_text(root)
+    monkeypatch.setattr(threads.os, "replace", failing_replace("threads.yaml"))
+    # 実行・検証
+    with pytest.raises(WriteFailedError):
+        threads.edit_threads(root, [("TH-1", _append_summary("a"))])
+    assert _read_threads_text(root) == before
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected"),
+    [
+        pytest.param({}, False, id="none"),
+        pytest.param({"keep": _keep()}, True, id="valid"),
+        pytest.param({"keep": _keep(last_post="TH-1-0")}, False, id="posted_after"),
+        pytest.param({"keep": _keep(), "status": "closed"}, False, id="closed"),
+        pytest.param({"keep": _keep(published=False)}, True, id="unpublished"),
+    ],
+)
+def test_valid_keep(overrides: dict[str, object], expected: bool) -> None:
+    """状態と最後の書き込みで決める（正常系）。"""
+    # 準備
+    thread = _thread(**overrides)
+    # 実行
+    result = threads.valid_keep(thread)
+    # 検証
+    assert result == {True: thread.keep, False: None}[expected]
+
+
+def test_undecided_threads(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """条件を全て満たすスレッドだけを番号の順に返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    keep = {"author": "ai", "reason": "一覧", "created": T_0200}
+    write_threads(
+        root,
+        make_thread("TH-10", make_post("TH-10-1", author="ai", seen=True)),
+        make_thread("TH-2", make_post("TH-2-1", author="ai", seen=True)),
+        make_thread("TH-3", make_post("TH-3-1", author="ai", seen=False)),
+        make_thread("TH-4", make_post("TH-4-1", author="ai", seen=True), make_post("TH-4-2")),
+        make_thread(
+            "TH-5", make_post("TH-5-1", author="ai", seen=True), keep={**keep, "last_post": "TH-5-1"}
+        ),
+        make_thread("TH-6", make_post("TH-6-1", author="ai", seen=True), status="closed"),
+        make_thread(
+            "TH-7",
+            make_post("TH-7-1", author="ai", seen=True),
+            make_post("TH-7-2", author="ai", seen=True),
+            keep={**keep, "last_post": "TH-7-1"},
+        ),
+    )
+    # 実行
+    result = threads.undecided_threads(root)
+    # 検証
+    assert [thread.id for thread in result] == ["TH-2", "TH-7", "TH-10"]
+
+
+def test_undecided_threads_when_missing(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """ファイルが無ければ空（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    # 実行
+    result = threads.undecided_threads(root)
+    # 検証
+    assert result == []
+
+
+def test_undecided_threads_when_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """崩れたファイルは断る（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), raw_files={"threads.yaml": "items: ["})
+    # 実行・検証
+    with pytest.raises(SchemaMismatchError):
+        threads.undecided_threads(root)
+
+
+def test_titles_in(
+    monkeypatch: pytest.MonkeyPatch, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """必要な種類だけを 1 回ずつ読み込む（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1", title="問い"),
+        make_item("D-2", title="別"),
+        raw_files={"docs.yaml": "items: [unclosed"},
+    )
+    calls: list[object] = []
+    original = threads.read_kind_items
+
+    def _read_kind_items(folder: Path, kind: Kind) -> object:
+        """読み込んだ種類を記録して、元の関数を呼ぶ。"""
+        calls.append(kind)
+        return original(folder, kind)
+
+    monkeypatch.setattr(threads, "read_kind_items", _read_kind_items)
+    # 実行
+    result = threads.titles_in(root, ["D-1", "D-2", "D-9", "X-1", "local-rule"])
+    # 検証
+    assert result == {"D-1": "問い", "D-2": "別", "D-9": None, "X-1": None, "local-rule": "CLAUDE.md"}
+    assert calls == ["decisions"]
+
+
+@pytest.mark.parametrize(
+    ("published", "expected"), [pytest.param(False, False, id="hidden"), pytest.param(True, True, id="shown")]
+)
+def test_public_view_when_keep(published: bool, expected: bool) -> None:
+    """公開していない残す指定を出さない（正常系）。"""
+    # 準備
+    thread = _thread(keep=_keep(published=published))
+    # 実行
+    result = threads.public_view(thread)
+    # 検証
+    assert result is not None
+    assert (result.keep is not None) is expected
+
+
+def test_publish_threads_when_keep(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """残す指定だけが公開していないスレッドも公開する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", keep=UNPUBLISHED_AI_KEEP))
+    before = _find(_read_threads(root), "TH-1")
+    # 実行
+    result = threads.publish_threads(root, set_id=None)
+    # 検証
+    assert result == ["TH-1"]
+    after = _find(_read_threads(root), "TH-1")
+    assert after["keep"] == {
+        "author": "ai",
+        "reason": "一覧",
+        "created": T_0200,
+        "last_post": "TH-1-1",
+    }
+    assert {**after, "keep": None} == {**before, "keep": None}
+
+
+@pytest.mark.parametrize(
+    ("keep", "extra_posts", "expected"),
+    [
+        pytest.param(_keep(), [], True, id="valid"),
+        pytest.param(_keep(published=False), [], False, id="unpublished"),
+        pytest.param(_keep(), [_post("TH-1-2")], False, id="posted_after"),
+        pytest.param(
+            _keep(), [_post("TH-1-2", author="ai", published=False)], True, id="unpublished_post_after"
+        ),
+    ],
+)
+def test_threads_for_preview_when_keep(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    keep: threads.Keep,
+    extra_posts: list[threads.Post],
+    expected: bool,
+) -> None:
+    """公開した範囲で有効な残す指定だけを返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    threads._write_threads(root, [_thread(posts=[_post("TH-1-1"), *extra_posts], keep=keep)])
+    workspace = store.load_workspace(root)
+    # 実行
+    result = threads.threads_for_preview(workspace)
+    # 検証
+    row = payload_helpers.rows(result["threads"])[0]
+    assert row["keep"] == {True: {"author": "ai", "reason": "一覧", "created": T_0200}, False: None}[expected]

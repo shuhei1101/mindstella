@@ -1,10 +1,10 @@
 // スレッドの書き込み（部品設計『スレッドの書き込み.tsx』）。利用者と AI の書き込み・クローズとオープンへの戻しの記録・レビュー中の書き込みのどれか 1 つを出す
 import { ActionIcon } from "@mantine/core";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 
 import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
 import { AUTHOR_LABELS, PendingMark } from "@/features/comments/shared/thread-state";
-import { Icon } from "@/shared/components/icon";
+import { Icon, type IconName } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import type { VoiceProps } from "@/shared/components/send-form";
@@ -18,9 +18,19 @@ import { PendingButton } from "@/shared/components/pending-button";
 
 import classes from "./thread-post.module.css";
 
+/** 状態の記録と保持の記録の、マーカー・文言・理由の読み上げの名前 */
+const EVENT_LABELS = {
+  closed: { icon: "check", label: "クローズにしました", reason: "クローズにした理由" },
+  reopened: { icon: "undo", label: "オープンに戻しました", reason: "オープンに戻した理由" },
+  keep: { icon: "keep", label: "保持しました", reason: "保持した理由" },
+} as const satisfies Record<ThreadEvent["kind"] | "keep", { icon: IconName; label: string; reason: string }>;
+
+/** 並びに出す記録 1 件（状態の記録か保持の記録） */
+type TimelineRecord = Omit<ThreadEvent, "kind"> & { kind: keyof typeof EVENT_LABELS };
+
 type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels"> & {
   post?: ThreadPostData | null;
-  event?: ThreadEvent | null;
+  event?: TimelineRecord | null;
   pending?: ReviewItem | null;
   titles?: LookupTitle;
   changeSets?: LookupTitle;
@@ -59,17 +69,32 @@ type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "l
 
 const noop = (): void => undefined;
 
-/** 状態の記録（枠の無い 1 行に、作成者・したこと・日時と、あれば理由） */
-const EventItem = ({ event }: { event: ThreadEvent }) => {
-  const closed = event.kind === "closed";
+/** 状態の記録（枠の無い 1 行に、作成者・したこと・日時と、あれば 5 行までに畳む理由） */
+const EventItem = ({ event, fold }: { event: TimelineRecord; fold: Omit<ComponentProps<typeof ReviewBodyFold>, "id" | "label" | "body" | "children"> }) => {
+  const { icon, label, reason } = EVENT_LABELS[event.kind];
   return (
     <article data-event={event.kind} data-author={event.author} className={classes.event}>
       <div data-part="event-line" className={classes.eventLine}>
-        <Icon name={closed ? "check" : "undo"} />
-        <span>{`${event.author === "ai" ? "AI が" : "あなたが"}${closed ? "クローズにしました" : "オープンに戻しました"}`}</span>
+        <Icon name={icon} />
+        <span>{`${event.author === "ai" ? "AI が" : "あなたが"}${label}`}</span>
         <time dateTime={event.created}>{formatJst(event.created)}</time>
       </div>
-      {event.reason === null ? null : <p data-part="reason" className={classes.reason}>{event.reason}</p>}
+      {event.reason === null ? null : (
+        <div data-part="reason" className={classes.reason}>
+          <ReviewBodyFold {...fold} id={`${event.kind}-${event.created}`} label={reason} body={event.reason}>
+            {(content, toggle) => (
+              <>
+                {content}
+                {toggle === null ? null : (
+                  <div data-part="more-row" className={classes.moreRow}>
+                    {toggle}
+                  </div>
+                )}
+              </>
+            )}
+          </ReviewBodyFold>
+        </div>
+      )}
     </article>
   );
 };
@@ -110,10 +135,12 @@ export const ThreadPost = ({
   onToggle = noop,
   fold = false,
 }: ThreadPostProps) => {
-  // 畳んだ送信した書き込みの開閉（使用する側が `open` を引き渡さないときは部品が覚える）
+  // 畳んだ送信した書き込みと記録の理由の開閉（使用する側が `open` を引き渡さないときは部品が覚える）
   const [postOpenState, setPostOpen] = useState(false);
   const postOpen = open || postOpenState;
-  if (event !== null) return <EventItem event={event} />;
+  if (event !== null) {
+    return <EventItem event={event} fold={{ titles, index, changeSets, threadTitles, onOpenThread, onOpenItem, onOpenChangeSet, open: postOpen, onToggle: (id, next) => { setPostOpen(next); onToggle(id, next); } }} />;
+  }
   if (pending !== null) {
     const label = reviewLabel(pending);
     return (

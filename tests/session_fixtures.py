@@ -715,6 +715,7 @@ if args[:1] == ["--user"]:
 with open(os.path.join(record, "systemctl.jsonl"), "a") as stream:
     stream.write(json.dumps(args) + "\\n")
 pid_file = os.path.join(record, "unit.pid")
+hold_file = os.path.join(record, "hold-restart")
 
 def unit_path():
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.environ["HOME"], ".config")
@@ -766,6 +767,10 @@ if name == "start":
     sys.exit(0)
 if name == "restart":
     stop()
+    # テストが合図するまで、止めたまま起動を待つ
+    deadline = time.time() + 30
+    while os.path.exists(hold_file) and time.time() < deadline:
+        time.sleep(0.05)
     start()
     sys.exit(0)
 if name == "stop":
@@ -796,6 +801,14 @@ class FakeSystemctl:
         """最後に起動した常駐サーバーの PID。"""
         path = self.record_dir / "unit.pid"
         return int(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def hold_restart(self) -> None:
+        """次の `restart` を、プロセスを止めた後で待たせる。"""
+        (self.record_dir / "hold-restart").touch()
+
+    def release_restart(self) -> None:
+        """待たせた `restart` に、起動へ進むよう合図する。"""
+        (self.record_dir / "hold-restart").unlink(missing_ok=True)
 
     def stop(self) -> None:
         """起動した常駐サーバーが動いていれば止める。"""

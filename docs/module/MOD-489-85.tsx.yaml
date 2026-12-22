@@ -34,6 +34,18 @@ components:
         condition: 状態で絞ってタイトルで並べた表の 2 行目を押す
         mock: なし
         expected: '`onOpenItem` が 2 行目の ID と、描いた行の ID の並びで呼ばれる'
+      - name: test_table_when_column_resized
+        case: 正常
+        summary: 列の幅が変わったら、固定した列の位置を合わせ直す
+        condition: 2 列目まで固定した表。1 列目の見出しの幅を 100 から 160 に変え、`ResizeObserver` のコールバックを呼ぶ
+        mock: ResizeObserver・`getBoundingClientRect` の差し替え
+        expected: 2 列目の見出しとセルの `left` が 100px から 160px になる
+      - name: test_table_when_pinned_columns_replaced
+        case: 正常
+        summary: 列の数が同じまま入れ替わっても、監視するセルを登録し直す
+        condition: 2 列目まで固定した 4 列の表で、1 列目を隠して別の列を出す
+        mock: ResizeObserver の差し替え
+        expected: 前の見出しのセルの監視が解除され、今の固定する列の見出しのセルが監視される
     container: frontend/src/shared/components/table.tsx
 notes:
   単体テスト: 同じフォルダの `table.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -42,4 +54,5 @@ notes:
   案の選択のマーカー: '`chosen`（`ReadonlySet<string>`、省略可）を受け、行の ID を含むときタイトルの右の差分のマーカーとコメントのマーカーの間に部品『案の選択のマーカー』（`ChoiceMark`）を配置する。ストーリーに部品設計の `Chosen` を追加し、単体テスト `test_table_when_chosen`（`chosen` に含む行だけに「案を選択済み」があり、コメントのマーカーより前に並ぶ）を追加する'
   開いている項目の行: 部品設計『表』の `selectedId` を受け、ID が同じ行に `data-selected`（選択中の面）、その行のタイトルのボタンに `aria-current="true"` を付け（部品設計『表』の accessibility。カード・ボードと同じくフォーカスを受ける要素に付ける）、留めた列のセルの面も同じ色にする（状態 `Selected`・`SelectedPinned`。#759）。ストーリーに部品設計の `Selected`・`SelectedPinned` を追加し、単体テスト `test_table_when_selected`（`selectedId` が D-2 の表で、D-2 の行だけが `data-selected` を持ち、D-2 のタイトルのボタンだけが `aria-current="true"`）を追加する
   重なり順: '部品設計『表』の `notes` の「重なり順」を `table.module.css` で実装する。`.cell` に `isolation: isolate` を指定してタグと星の `z-index` をセルの中に閉じ込め、`.cell[data-pinned]` に `z-index: 1` を指定する。見出し行（`.head` の 10）と見出し行の固定した列（`.headCell[data-pinned]` の 20）は変えない。タイトルの中の ID のツールチップは popover（top layer）で描くため、セルの重なりの影響を受けない。ストーリーに部品設計の `ScrolledRows`・`ScrolledColumns` を追加する'
+  固定した列の位置: '`pinLefts` は、固定する列の見出しのセルを `useLayoutEffect` の中で測り、同じセルを `ResizeObserver` で監視して、幅が変わるたびに測り直す（部品設計『表』の補足「固定した列の位置」）。測り直した値が前と同じなら状態を変えない。監視は、固定する位置（`pinIndex`）か表示する列のキーの並びが変わったときに解除して登録し直し、行の数は条件にしない。ストーリーに部品設計の `PinnedResized` を追加する'
 visibility: internal

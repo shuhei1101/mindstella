@@ -60,6 +60,7 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
+from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
 from workspace_id import workspace_id_of
@@ -734,15 +735,17 @@ def build_server(
         previews.discard_records(root)
 
     @server.tool(
-        name="adopt", description="検討事項の採用する案を 1 つに切り替え、状態を決定済みにする"
+        name="adopt",
+        description="検討事項ごとに採用する案を 1 つに切り替え、状態を決定済みにする（1 回で 100 件まで。無い件は件ごとの error で返す）",
     )
     def adopt(
         workspace: _WorkspaceArg,
-        id: _ItemIdArg,
-        key: Annotated[str, Field(description="採用する案の記号")],
+        items: Annotated[
+            list[AdoptItem], Field(description="切り替える検討事項と案の並び（1〜100 件）")
+        ],
         session: _SessionArg = None,
     ) -> CallToolResult:
-        return write(workspace, session, lambda root: commands.run_adopt(root, id, key))
+        return write(workspace, session, lambda root: commands.run_adopt(root, items))
 
     @server.tool(
         name="edit_option",
@@ -866,7 +869,7 @@ def build_server(
 
     @server.tool(
         name="threads",
-        description="スレッドを状態・タグ・未読・取り込み待ちで絞り、本文を含めないキーだけを返す（読むだけ）",
+        description="スレッドを状態・タグ・AI の未読・取り込み待ちで絞り、本文を含めないキーだけを返す（読むだけ。seen は利用者の既読、keep は残す指定）",
     )
     def threads(
         workspace: _WorkspaceArg,
@@ -877,7 +880,7 @@ def build_server(
             ),
         ] = None,
         tag: Annotated[str | None, Field(description="このタグを持つスレッドだけ")] = None,
-        unread: Annotated[
+        ai_unread: Annotated[
             bool, Field(description="真なら AI の未読の書き込みを持つスレッドだけ")
         ] = False,
         awaiting: Annotated[
@@ -889,16 +892,18 @@ def build_server(
         return read(
             workspace,
             session,
-            lambda root: commands.run_threads(root, status, tag, unread, awaiting),
+            lambda root: commands.run_threads(root, status, tag, ai_unread, awaiting),
         )
 
     @server.tool(
         name="thread",
-        description="スレッド 1 件の書き込みと状態の記録を返し、返した書き込みを AI の既読にする（取り込み済みにはしない）",
+        description="指定したスレッドの書き込みと状態の記録を返し、返した書き込みを AI の既読にする（1 回で 100 件まで。取り込み済みにはしない）",
     )
     def thread(
         workspace: _WorkspaceArg,
-        id: Annotated[str, Field(description="スレッドの ID（例 TH-1）")],
+        ids: Annotated[
+            list[str], Field(description="スレッドの ID の並び（1〜100 件。例 TH-1）")
+        ],
         unread_only: Annotated[
             bool, Field(description="真なら AI の未読の書き込みだけ、偽なら全ての書き込み")
         ] = True,
@@ -911,7 +916,7 @@ def build_server(
         return call_tool(
             lambda: commands.run_thread(
                 root,
-                id,
+                ids,
                 unread_only,
                 lock=lambda: workspace_lock(root, write_lock),
                 port=context.pi_port,
@@ -940,69 +945,52 @@ def build_server(
 
     @server.tool(
         name="reply",
-        description="オープンのスレッドに AI の返信を足し、要約を書き直し、既読にした利用者の書き込みを取り込み済みにする",
+        description="オープンのスレッドごとに AI の返信を足し、要約を書き直し、既読にした利用者の書き込みを取り込み済みにする（1 回で 100 件まで。返信できない件は件ごとの error で返す）",
     )
     def reply(
         workspace: _WorkspaceArg,
-        id: Annotated[str, Field(description="スレッドの ID")],
-        body: Annotated[str, Field(description="返信の本文（1〜10000 文字）")],
-        summary: Annotated[str, Field(description="書き直した要約（1〜400 文字）")],
-        take: Annotated[
-            bool,
-            Field(
-                description="真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする"
-            ),
-        ] = True,
+        items: Annotated[
+            list[ReplyItem], Field(description="返信するスレッドと本文の並び（1〜100 件）")
+        ],
         session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
-            workspace,
-            session,
-            lambda root: commands.run_reply(root, id, body, summary, take),
-            tool="reply",
+            workspace, session, lambda root: commands.run_reply(root, items), tool="reply"
         )
 
     @server.tool(
         name="set_thread_status",
-        description="AI がスレッドをクローズにするかオープンに戻し、理由を残す",
+        description="AI がスレッドごとに、クローズにする・オープンに戻す・オープンのまま残すと決める（1 回で 100 件まで。拒まれた件は件ごとの error で返す）",
     )
     def set_thread_status(
         workspace: _WorkspaceArg,
-        id: Annotated[str, Field(description="スレッドの ID")],
-        status: Annotated[Literal["open", "closed"], Field(description="変えた後の状態")],
-        reason: Annotated[str | None, Field(description="状態を変える理由（400 文字まで）")] = None,
+        items: Annotated[
+            list[StatusItem], Field(description="状態を変えるスレッドの並び（1〜100 件）")
+        ],
         session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
             session,
-            lambda root: commands.run_set_thread_status(root, id, status, reason),
+            lambda root: commands.run_set_thread_status(root, items),
             tool="set_thread_status",
         )
 
     @server.tool(
         name="update_thread",
-        description="スレッドの要約とタグを書き換え、既読にした利用者の書き込みを取り込み済みにする（クローズのスレッドも書き換える）",
+        description="スレッドごとに要約とタグを書き換え、既読にした利用者の書き込みを取り込み済みにする（1 回で 100 件まで。クローズのスレッドも書き換える）",
     )
     def update_thread(
         workspace: _WorkspaceArg,
-        id: Annotated[str, Field(description="スレッドの ID")],
-        summary: Annotated[str | None, Field(description="書き直した要約（1〜400 文字）")] = None,
-        tags: Annotated[
-            list[str] | None, Field(description="置き換えるタグ。空の一覧でタグを外す")
-        ] = None,
-        take: Annotated[
-            bool,
-            Field(
-                description="真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする"
-            ),
-        ] = False,
+        items: Annotated[
+            list[UpdateItem], Field(description="書き換えるスレッドの並び（1〜100 件）")
+        ],
         session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
             session,
-            lambda root: commands.run_update_thread(root, id, summary, tags, take),
+            lambda root: commands.run_update_thread(root, items),
             tool="update_thread",
         )
 

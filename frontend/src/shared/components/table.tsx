@@ -126,11 +126,22 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
   const columnsDropdown = useRef<HTMLDivElement>(null);
   const columnsTitleId = useId();
   const [pinLefts, setPinLefts] = useState<number[]>([]);
+  // 列の数が同じまま入れ替わったときも、監視するセルを登録し直す
+  const visibleKeys = visible.map((column) => column.key).join();
   useLayoutEffect(() => {
     const cells = [...(head.current?.cells ?? [])].slice(0, pinIndex + 1);
-    const lefts = cells.map((_, position) => cells.slice(0, position).reduce((sum, cell) => sum + cell.getBoundingClientRect().width, 0));
-    setPinLefts((current) => (current.join() === lefts.join() ? current : lefts));
-  }, [pinIndex, visible.length, shownRows.length]);
+    const measure = (): void => {
+      const lefts = cells.map((_, position) => cells.slice(0, position).reduce((sum, cell) => sum + cell.getBoundingClientRect().width, 0));
+      setPinLefts((current) => (current.join() === lefts.join() ? current : lefts));
+    };
+    measure();
+    // 窓やパネルの幅・書体の読み込み・行の中身で列の幅が変わるたびに合わせ直す
+    const observer = new ResizeObserver(measure);
+    for (const cell of cells) observer.observe(cell);
+    return () => {
+      observer.disconnect();
+    };
+  }, [pinIndex, visibleKeys]);
   // 表のブロックの見えている幅（該当なしの文言をこの幅にして、横にスクロールしても枠の左に留める）
   const wrap = useRef<HTMLDivElement>(null);
   const [wrapWidth, setWrapWidth] = useState<number | undefined>(undefined);

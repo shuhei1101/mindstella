@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { Table, type TableProps } from "@/shared/components/table";
 import { sampleRecordLookup } from "@/testing/record-lookup";
@@ -21,6 +21,29 @@ const props = (patch: Partial<TableProps> = {}): TableProps => ({
   onResetColumns: vi.fn(),
   onOpenItem: vi.fn(),
   ...patch,
+});
+
+/** 監視している要素を持ち、通知をテストから起こせる ResizeObserver に差し替え、作られた監視の並びを返却する */
+const stubResizeObserver = (): { targets: Set<Element>; notify: () => void }[] => {
+  const observers: { targets: Set<Element>; notify: () => void }[] = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class implements ResizeObserver {
+      private readonly targets = new Set<Element>();
+      constructor(callback: ResizeObserverCallback) {
+        observers.push({ targets: this.targets, notify: () => { if (this.targets.size > 0) callback([], this); } });
+      }
+      observe(target: Element): void { this.targets.add(target); }
+      unobserve(target: Element): void { this.targets.delete(target); }
+      disconnect(): void { this.targets.clear(); }
+    },
+  );
+  return observers;
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("Table", () => {
@@ -96,5 +119,42 @@ describe("Table", () => {
     expect(container.querySelector('tr[data-id="D-1"]')).not.toHaveAttribute("data-selected");
     expect(container.querySelector('button[data-id="D-2"]')).toHaveAttribute("aria-current", "true");
     expect(container.querySelector('button[data-id="D-1"]')).not.toHaveAttribute("aria-current");
+  });
+
+  // 列の幅が変わったら、固定した列の位置を合わせ直す（正常系）
+  test("table_when_column_resized", () => {
+    // 準備
+    const observers = stubResizeObserver();
+    let idWidth = 100;
+    vi.spyOn(HTMLTableCellElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, idWidth, 20));
+    render(<Table {...props({ pinTo: "title" })} />);
+    const lefts = (): string[] => [...document.querySelectorAll<HTMLElement>('[data-pinned="edge"]')].map((cell) => cell.style.left);
+    const before = lefts();
+    // 実行
+    idWidth = 160;
+    act(() => { for (const observer of observers) observer.notify(); });
+    // 検証
+    expect(before).toEqual(["100px", "100px"]);
+    expect(lefts()).toEqual(["160px", "160px"]);
+  });
+
+  // 列の数が同じまま入れ替わっても、監視するセルを登録し直す（正常系）
+  test("table_when_pinned_columns_replaced", () => {
+    // 準備
+    const observers = stubResizeObserver();
+    const columns = [
+      { key: "id", label: "ID" },
+      { key: "title", label: "タイトル" },
+      { key: "status", label: "状態" },
+      { key: "tags", label: "タグ" },
+    ];
+    const watched = (): string[] => observers.flatMap((observer) => [...observer.targets]).filter((target) => target instanceof HTMLTableCellElement).map((cell) => cell.querySelector("[data-sort]")?.getAttribute("data-sort") ?? "");
+    const { rerender } = render(<Table {...props({ columns, pinTo: "status", hiddenColumns: ["tags", "id"] })} />);
+    const before = watched();
+    // 実行
+    rerender(<Table {...props({ columns, pinTo: "status", hiddenColumns: ["tags", "title"] })} />);
+    // 検証
+    expect(before).toEqual(["title", "status"]);
+    expect(watched()).toEqual(["id", "status"]);
   });
 });

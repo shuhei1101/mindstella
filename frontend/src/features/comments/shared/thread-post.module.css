@@ -12,8 +12,16 @@
   gap: rem(4px);
 }
 
+/* 保持の記録: 塗ったアイコンで、保持している間のボタンと一覧のマーカーにそろえる */
+.event[data-event="keep"] .eventLine > svg {
+  fill: var(--mantine-color-mark);
+  color: var(--mantine-color-mark);
+}
+
 .reason {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding-left: rem(20px);
 }
 

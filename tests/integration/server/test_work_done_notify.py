@@ -23,6 +23,8 @@ from workspace_fixtures import (
     ToolResult,
 )
 
+from .thread_helpers import only_item
+
 # Webhook の設定のファイルの場所を受ける環境変数
 WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
 
@@ -140,9 +142,11 @@ def _reply(server: McpServer, root: Path) -> None:
     """MindStella のセッションとしてスレッドを作成して返信する。"""
     thread_id = _new_thread(server, root)
     replied = server.call(
-        "reply", workspace=str(root), id=thread_id, body="回答します", summary="質問"
+        "reply",
+        workspace=str(root),
+        items=[{"id": thread_id, "body": "回答します", "summary": "質問"}],
     )
-    assert replied.is_error is False, replied.text
+    assert only_item(replied)["error"] is None
 
 
 def _hand_back(server: McpServer, root: Path) -> ToolResult:

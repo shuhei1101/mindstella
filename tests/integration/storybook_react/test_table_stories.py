@@ -37,6 +37,7 @@ STATES = (
     "shared-table--selected-pinned",
     "shared-table--scrolled-rows",
     "shared-table--scrolled-columns",
+    "shared-table--pinned-resized",
 )
 
 # 位置の比べで許可する差（px）
@@ -434,3 +435,31 @@ def test_scrolled_columns(open_story: OpenStory) -> None:
     # 検証（固定した列の後ろに、隠れるタグがある）
     assert counts["hidden"] > 0
     assert (counts["over"], counts["blocked"]) == (0, 0)
+
+
+# 固定した列の左端の位置の差として許可する上限（px）
+PIN_TOLERANCE_PX = 1
+
+# 固定した列の見出しのセルごとに、左端の位置の指定と、左にある列の幅の合計との差、左隣のセルの右端との隙間を返却する
+_PIN_GAPS_JS = """() => {
+  const cells = [...document.querySelectorAll('#storybook-root thead th[data-pinned]')];
+  const boxes = cells.map((cell) => cell.getBoundingClientRect());
+  return cells.map((cell, position) => ({
+    left: Math.abs(parseFloat(cell.style.left) - boxes.slice(0, position).reduce((sum, box) => sum + box.width, 0)),
+    gap: position === 0 ? 0 : Math.abs(boxes[position].left - boxes[position - 1].right),
+  }));
+}"""
+
+
+def test_pinned_resized(open_story: OpenStory) -> None:
+    """固定した後に表の幅が狭まった。固定した列の左端が左にある列の幅の合計と一致し、横にスクロールしても重ならず、隙間もできない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-table--pinned-resized")
+    page.wait_for_function("document.querySelector('#storybook-root table').parentElement.scrollLeft > 0")
+    gaps = page.evaluate(_PIN_GAPS_JS)
+    # 検証（ID とタイトルの列が固定されている）
+    assert len(gaps) >= 2
+    assert all(row["left"] < PIN_TOLERANCE_PX for row in gaps), gaps
+    assert all(row["gap"] < PIN_TOLERANCE_PX for row in gaps), gaps
+    # 検証（後ろへ隠れたタグが固定した列の上に出ない）
+    assert page.evaluate(_OVERLAP_JS)["over"] == 0

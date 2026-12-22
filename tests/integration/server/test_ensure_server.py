@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import shutil
 import subprocess
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from json_values import as_int
-from launch_fixtures import PLUGIN_DIR, ServeFakeStatus, copy_plugin
+from launch_fixtures import PLUGIN_DIR, ServeFakeStatus, copy_plugin, process_env
 from session_fixtures import FakeSystemctl, wait_until
 from workspace_fixtures import PORT_ENV, free_port, is_listening, plugin_version, read_server_status
 
@@ -23,7 +25,7 @@ type RunEnsure = Callable[..., subprocess.CompletedProcess[str]]
 # 常駐サーバーの起動の確認のスクリプト
 ENSURE_SCRIPT = PLUGIN_DIR / "skills" / "mindmap" / "scripts" / "ensure_server.py"
 
-# 起動の確認 1 回を待つ上限秒数（常駐サーバーが待ち受けるまでの上限 10 秒を含む）
+# 起動の確認 1 回を待つ上限秒数（ほかの再起動を待つ上限 45 秒を含む）
 COMMAND_TIMEOUT_SEC = 60
 
 # 旧バージョンの常駐サーバーの代わりが返却する状態
@@ -680,3 +682,278 @@ def test_normal_when_uncaught_exception_logged(
     assert "Traceback (most recent call last):" in text
     assert text.count("RuntimeError: 確認用の例外") == 1
     assert "確認用の例外" not in start_log.read_text(encoding="utf-8")
+
+
+# 外から確認する設定の環境変数と、ユニットに書き込んだ値
+ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
+ALLOWED_HOST = "preview.example.com"
+
+# ほかの再起動を待っていることを確認するために、終わらないことを見る秒数
+STILL_WAITING_SEC = 2
+
+# ユニットを読み込めなくする、UTF-8 でない内容
+BROKEN_UNIT = b"[Service]\nEnvironment=\xff\xfe\n"
+
+
+def _stop_server(fake_systemctl: FakeSystemctl, port: int) -> None:
+    """起動した常駐サーバーを止め、プロセスが終わるまで待つ（終わる前は、systemctl の Mock が起動中とみなして起動しない）。"""
+    pid = fake_systemctl.pid()
+    fake_systemctl.stop()
+    wait_until(lambda: not is_listening(port) and not Path(f"/proc/{pid}").exists())
+
+
+def _plugin_root(port: int) -> object:
+    """待ち受けている常駐サーバーのプラグインのフォルダ。"""
+    status = read_server_status(port)
+    assert status is not None
+    return status["plugin_root"]
+
+
+def _unit_env(home: Path) -> dict[str, str]:
+    """ユニットのファイルを読み込んで起動した場合と同じく、`Environment=` の名前と値を返却する。"""
+    lines = _unit(home).read_text(encoding="utf-8").splitlines()
+    rows = [line.removeprefix("Environment=").strip('"') for line in lines if line.startswith("Environment=")]
+    return dict(row.split("=", 1) for row in rows)
+
+
+def _server_env(fake_systemctl: FakeSystemctl) -> dict[str, str]:
+    """起動した常駐サーバーのプロセスの環境変数。"""
+    pid = fake_systemctl.pid()
+    assert pid is not None
+    return process_env(pid)
+
+
+def _count(fake_systemctl: FakeSystemctl, command: str) -> int:
+    """systemctl の Mock が、そのサブコマンドを受けた回数。"""
+    return sum(call[:1] == [command] for call in fake_systemctl.calls())
+
+
+def test_normal_when_called_during_restart(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """再起動の途中に呼ばれると、終わるまで待ち、待ち受けていれば何も書き込まずに終える（正常系）。"""
+    # 準備
+    fake_systemctl.hold_restart()
+    with ThreadPoolExecutor() as pool:
+        restarting = pool.submit(
+            run_ensure,
+            ready_venv,
+            hook=False,
+            args=("--restart",),
+            extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST},
+        )
+        wait_until(lambda: _count(fake_systemctl, "restart") == 1)
+        # 実行
+        hooked = pool.submit(run_ensure, ready_venv, stdin=_hook_input(tmp_path))
+        with pytest.raises(TimeoutError):
+            hooked.result(timeout=STILL_WAITING_SEC)
+        fake_systemctl.release_restart()
+        restarted, completed = restarting.result(), hooked.result()
+    # 検証
+    assert restarted.returncode == 0, restarted.stderr
+    assert (completed.returncode, completed.stdout) == (0, ""), completed.stderr
+    assert (_count(fake_systemctl, "restart"), _count(fake_systemctl, "start")) == (1, 0)
+    assert _unit_env(home)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    assert is_listening(resident_port) is True
+
+
+def test_error_when_restart_not_finished(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """待つ上限を過ぎたら、ユニットを書き込まずに再起動の途中であることを示す（異常系）。"""
+    # 準備
+    lock = home / ".mindmap" / "server.lock"
+    lock.parent.mkdir()
+    timeout = ("--lock-timeout", "1")
+    # 実行
+    with lock.open("a", encoding="utf-8") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        hooked = run_ensure(ready_venv, stdin=_hook_input(tmp_path), args=timeout)
+        launched = run_ensure(ready_venv, hook=False, args=timeout)
+        restarted = run_ensure(ready_venv, hook=False, args=("--restart", *timeout))
+    # 検証
+    assert hooked.returncode == 0
+    assert "再起動の途中" in hooked.stdout
+    assert "/mcp" in hooked.stdout
+    assert (launched.returncode, restarted.returncode) == (1, 1)
+    assert "再起動の途中" in launched.stderr
+    assert "再起動の途中" in restarted.stderr
+    assert not _unit(home).exists()
+    assert (_count(fake_systemctl, "start"), _count(fake_systemctl, "restart")) == (0, 0)
+
+
+@pytest.mark.parametrize("hook", [pytest.param(True, id="hook"), pytest.param(False, id="launcher")])
+def test_normal_when_unit_settings_inherited(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+    hook: bool,
+) -> None:
+    """停止中の起動は、既存のユニットの環境変数を維持し、ポートだけを呼び出し元に合わせる（正常系）。"""
+    # 準備
+    kept = {ALLOWED_HOSTS_ENV: ALLOWED_HOST, "MINDSTELLA_PREVIEW_START_HOOK": "echo 公開 を 始める"}
+    old_port = free_port()
+    first = run_ensure(ready_venv, hook=False, port=old_port, extra_env=kept)
+    assert first.returncode == 0, first.stderr
+    assert _unit_env(home)[PORT_ENV] == str(old_port)
+    _stop_server(fake_systemctl, old_port)
+    # 実行
+    completed = run_ensure(
+        ready_venv,
+        hook=hook,
+        stdin=_hook_input(tmp_path),
+        extra_env={"MINDSTELLA_TRANSCRIBER": "unknown"},
+    )
+    # 検証
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "常駐サーバーを起動しました" in completed.stdout + completed.stderr
+    unit_env, server_env = _unit_env(home), _server_env(fake_systemctl)
+    assert {name: unit_env[name] for name in kept} == kept
+    assert {name: server_env[name] for name in kept} == kept
+    assert (unit_env[PORT_ENV], server_env[PORT_ENV]) == (str(resident_port), str(resident_port))
+    assert "MINDSTELLA_TRANSCRIBER" not in unit_env
+    assert "MINDSTELLA_TRANSCRIBER" not in server_env
+
+
+def test_normal_when_restart_rebuilds_settings(
+    home: Path, ready_venv: Path, run_ensure: RunEnsure, fake_systemctl: FakeSystemctl
+) -> None:
+    """--restart は、呼び出し元の環境変数だけでユニットを作り直す（正常系）。"""
+    # 準備
+    first = run_ensure(ready_venv, hook=False, extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST})
+    assert first.returncode == 0, first.stderr
+    assert _server_env(fake_systemctl)[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    # 実行
+    completed = run_ensure(ready_venv, hook=False, args=("--restart",))
+    # 検証
+    assert completed.returncode == 0, completed.stderr
+    assert ALLOWED_HOSTS_ENV not in _unit_env(home)
+    assert ALLOWED_HOSTS_ENV not in _server_env(fake_systemctl)
+
+
+def test_normal_when_plugin_dir_given(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """指定したフォルダで起動し、指定しない再起動まで維持する（正常系）。"""
+    # 準備
+    previous = copy_plugin(tmp_path / "previous-plugin")
+    recorded = f"[X-MindStella]\nPluginDir={previous}\n"
+    # 実行・検証（フォルダを指定した再起動）
+    given = run_ensure(
+        ready_venv, hook=False, args=("--restart", "--plugin-dir", str(previous))
+    )
+    assert given.returncode == 0, given.stderr
+    assert _plugin_root(resident_port) == str(previous)
+    assert recorded in _unit(home).read_text(encoding="utf-8")
+    # 実行・検証（起動中のフック）
+    running = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
+    assert running.returncode == 0
+    assert "フォルダを指定して起動しています" in running.stdout
+    assert RESTART_COMMAND in running.stdout
+    # 実行・検証（停止した後のフック）
+    _stop_server(fake_systemctl, resident_port)
+    hooked = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
+    assert hooked.returncode == 0, hooked.stdout
+    assert _plugin_root(resident_port) == str(previous)
+    assert recorded in _unit(home).read_text(encoding="utf-8")
+    # 実行・検証（指定しない再起動）
+    released = run_ensure(ready_venv, hook=False, args=("--restart",))
+    assert released.returncode == 0, released.stderr
+    assert _plugin_root(resident_port) == str(PLUGIN_DIR)
+    assert "PluginDir" not in _unit(home).read_text(encoding="utf-8")
+
+
+def test_normal_when_recorded_plugin_dir_missing(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """記録したフォルダが無ければ、このスクリプトのプラグインのフォルダで起動する（正常系）。"""
+    # 準備
+    previous = copy_plugin(tmp_path / "previous-plugin")
+    given = run_ensure(
+        ready_venv, hook=False, args=("--restart", "--plugin-dir", str(previous))
+    )
+    assert given.returncode == 0, given.stderr
+    _stop_server(fake_systemctl, resident_port)
+    shutil.rmtree(previous)
+    # 実行
+    completed = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
+    # 検証
+    assert completed.returncode == 0, completed.stdout
+    assert str(previous) in completed.stdout
+    assert "/mcp で mindstella につなぎ直してください" in completed.stdout
+    assert _plugin_root(resident_port) == str(PLUGIN_DIR)
+    assert "PluginDir" not in _unit(home).read_text(encoding="utf-8")
+
+
+def test_error_when_plugin_dir_invalid(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """常駐サーバーのコードを持たないフォルダを指定すると、止めずにエラーで終わる（異常系）。"""
+    # 準備
+    first = run_ensure(ready_venv, hook=False)
+    assert first.returncode == 0, first.stderr
+    pids = _server_pids(resident_port)
+    before = _unit(home).read_bytes()
+    empty, missing = tmp_path / "empty-plugin", tmp_path / "missing-plugin"
+    empty.mkdir()
+    # 実行
+    on_empty = run_ensure(ready_venv, hook=False, args=("--restart", "--plugin-dir", str(empty)))
+    on_missing = run_ensure(
+        ready_venv, hook=False, args=("--restart", "--plugin-dir", str(missing))
+    )
+    without_restart = run_ensure(ready_venv, hook=False, args=("--plugin-dir", str(PLUGIN_DIR)))
+    # 検証
+    assert (on_empty.returncode, on_missing.returncode) == (1, 1)
+    assert str(empty) in on_empty.stderr
+    assert str(missing) in on_missing.stderr
+    assert without_restart.returncode == 2
+    assert _server_pids(resident_port) == pids
+    assert _unit(home).read_bytes() == before
+    assert _count(fake_systemctl, "restart") == 0
+
+
+def test_error_when_unit_unreadable(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    run_ensure: RunEnsure,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """読み込めないユニットは作り直さず、パスと理由を示す（異常系）。"""
+    # 準備
+    _unit(home).parent.mkdir(parents=True)
+    _unit(home).write_bytes(BROKEN_UNIT)
+    # 実行
+    completed = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
+    # 検証
+    assert completed.returncode == 0
+    assert str(_unit(home)) in completed.stdout
+    assert _unit(home).read_bytes() == BROKEN_UNIT
+    assert _count(fake_systemctl, "start") == 0

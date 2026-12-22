@@ -17,6 +17,8 @@ settings:
       - IF-489-56#
       - IF-489-27#
       - IF-489-38#
+    notes:
+      既存のユニットがあるとき: 停止中の常駐サーバーの起動は、呼び出し元の値ではなくユニットの値を使用する。変更は `mindstella server restart` で反映する
   - key: MINDSTELLA_PORT
     title: 常駐サーバーのポート
     file: 環境変数
@@ -494,3 +496,5 @@ files:
     manages: 全てのワークスペースの MindStella のセッションに毎回守らせる決まり
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/rules.yaml`。SessionStart の注入と、コメント・案の選択が届いたときの入力のたびに読む（決まりを書き換えたら次の注入・入力から入る）。常駐サーバーが起動時に、無ければプラグインが持つ最初の決まりで作り、あれば書き換えない。YAML として読めないときとスキーマ（プラグインの `skills/mindmap/schemas/rules.schema.json`）に合わないときは、常駐サーバーのログに残してこのファイルの決まりを 0 件として扱う。ワークスペースだけの決まり（ER 図『ワークスペース』の `rules.yaml`）の前に並べる。Git の外に置き、利用者が書き換える'
 visibility: internal
+notes:
+  環境変数の反映: 常駐サーバーが起動した環境から読み込む環境変数は、ユニット `mindstella.service` の `Environment=` で持つ。`mindstella server restart` と、ユニットのファイルが無い端末での最初の起動が、呼び出し元の環境変数でユニットを作成する。停止中の常駐サーバーを起動フックか起動スクリプトが起動するときは、既存のユニットの値を維持し、`MINDSTELLA_PORT` だけを呼び出し元に合わせる（『常駐サーバーの起動の確認』の制約「環境変数の引き継ぎ」）

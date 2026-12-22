@@ -251,6 +251,46 @@
                 }
               }
             }
+          },
+          "keep": {
+            "type": "object",
+            "description": "オープンのまま残すと決めた指定。オープンで、last_post が最後の書き込みの ID と一致するときだけ有効",
+            "additionalProperties": false,
+            "required": [
+              "author",
+              "reason",
+              "created",
+              "last_post"
+            ],
+            "properties": {
+              "author": {
+                "enum": [
+                  "user",
+                  "ai"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "created": {
+                "type": "string",
+                "minLength": 1
+              },
+              "last_post": {
+                "type": "string",
+                "pattern": "^TH-[0-9]+-[0-9]+$",
+                "description": "残すと決めた時点の最後の書き込みの ID"
+              },
+              "published": {
+                "type": "boolean",
+                "description": "残す指定を利用者の画面に公開したか。公開していないときだけ false を書き、公開したらキーを書かない"
+              }
+            }
           }
         },
         "allOf": [

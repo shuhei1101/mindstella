@@ -92,7 +92,7 @@ export const getRemoveCommentResponseMock = (overrideResponse: Partial<Extract<R
 
 export const getSendCommentsResponseMock = (overrideResponse: Partial<Extract<SendReply, object>> = {}): SendReply => ({sent: faker.string.alpha({length: {min: 10, max: 20}}), items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({comment: faker.string.alpha({length: {min: 10, max: 20}}), thread: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), post: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), decision: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), entered: faker.datatype.boolean(), ...overrideResponse})
 
-export const getSetThreadStatusResponseMock = (overrideResponse: Partial<Extract<ThreadStatusReply, object>> = {}): ThreadStatusReply => ({id: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['open','closed'] as const), changed: faker.datatype.boolean(), ...overrideResponse})
+export const getSetThreadStatusResponseMock = (overrideResponse: Partial<Extract<ThreadStatusReply, object>> = {}): ThreadStatusReply => ({id: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['open','closed'] as const), kept: faker.datatype.boolean(), changed: faker.datatype.boolean(), ...overrideResponse})
 
 export const getMarkThreadSeenResponseMock = (overrideResponse: Partial<Extract<SeenReply, object>> = {}): SeenReply => ({id: faker.string.alpha({length: {min: 10, max: 20}}), seen: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
 

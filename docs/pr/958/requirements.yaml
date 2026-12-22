@@ -1,0 +1,158 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: コメントの取り込みと手番を返す検査の変更が壊しうる。ユースケースの連鎖は変わらない（#929・#930）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: スレッドの参照・取り込み・クローズ・返信と案の採用を、複数件まとめて実行する流れに変更する（#929）。手番を返す直前に、利用者が既読にして返信のないスレッドが残っていると拒まれ、クローズにするか理由つきで残すかを決めてから返す流れを追加する（#930）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-21.yaml
+    impact: changed
+    detail: 複数の検討事項の案を 1 回で採用し、採用できない件があってもほかの件は採用する流れを追加する（#929）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: 利用者がスレッドに「残す」を付ける・外す流れと、次の書き込みで無効になることを追加する（#930）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: 再起動中に会話が始まっても設定が失われない流れ、停止中に会話が始まっても既存の設定で起動する流れ、前のプラグインのフォルダを指定して起動し直す流れを追加する（#941）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 停止中の常駐サーバーを起動のコマンドで起動する処理の変更が壊しうる（#941）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-42.yaml
+    impact: run_only
+    detail: 登録した環境変数を常駐サーバーへ引き渡す条件の変更が壊しうる（#941）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-10.yaml
+    impact: run_only
+    detail: 外から見る設定の環境変数を常駐サーバーへ引き渡す条件の変更が壊しうる（#941）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 列を固定した後に列の幅が変わっても、固定した列が重ならず、隙間もできないことを期待値に追加する（#954）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: following
+    detail: 手番を返す条件に、スレッドのクローズか残すかの決定を追加する（#930）
+    depends_on:
+      - docs/scenario/SC-489-43.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-1.yaml
+    impact: run_only
+    detail: 報告のスレッドを作成した後に手番を返す流れを、検査の追加が壊しうる。作成した直後のスレッドは利用者が未読のため対象にならない（#930）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: 注入文の手番を返す条件に、利用者が既読で返信のないスレッドをクローズにするか残すかの決定を追加する（#930）。再開の後にスレッドを取り込む流れを、ツールの指定の形式の変更が壊しうる（#929）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: following
+    detail: 手番を返す commit が拒まれ、通知が届かない条件に、スレッドの扱いを決めていない場合を追加する（#930）
+    depends_on:
+      - docs/scenario/SC-489-43.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: スレッドの記録に任意のキーを追加するため、前のバージョンの記録を開く流れを確認する（#930）
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: スレッドの 5 つのツールと採用の複数件の指定・件ごとの結果（#929）、threads の seen・ai_unread、commit の手番を返す検査、「残す」の指定（#930）、server restart のフォルダの指定と環境変数の扱い（#941）に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: コメントの取り込みと記録の使い分けの工程の説明を、まとめた指定と、手番を返す前のスレッドの確認に合わせる（#929・#930）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: スレッドの「残す」の操作と表示、AI が手番を返す前に確認する対象の説明を追加する（#930）。常駐サーバーの起動の説明に変更があれば合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: threads.yaml のキーの一覧に「残す」の記録を追加する（#930）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T13:19:28.227667+00:00'
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: 再起動中の会話の開始・停止中の起動での設定の維持と、前のプラグインのフォルダを指定して起動し直す手順を追加する（#941）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
+    new: false
+    change: 登録した環境変数が有効になる手順を、server restart に合わせる（#941）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    new: false
+    change: 環境変数をユニットへ書き込む条件の説明を合わせる（#941）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: 環境変数を外した後の手順を、server restart に合わせる（#941）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: 環境変数の登録を解除した後の再起動の手順を、変更後の動作と照合して合わせる（#941）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: 最初に作られる決まりのうち、オープンのスレッドの確認の文を合わせる（#930）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:12.850506+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    change: スレッドを残す指定と、AI が手番を返す前に扱いを決めることの説明を追加する（#930）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T14:33:13.665395+00:00'
+scope_out:
+  - item: server restart が、ユニットの外の古いサーバーがポートを使用している場合に成功と表示する不具合の修正
+    reason: 要望に含まれない。再起動した後の確認の不具合で、排他・環境変数・フォルダの指定では解消しない
+    plan: '#546'
+  - item: 作り直しの API に、スレッドと案の採用の複数件の指定を持たせる
+    reason: スレッドの操作と案の採用は MCP のツールのみが提供し、対応する API がまだ無い。API を作成する際に同じ指定を持たせる
+    plan: '#481'
+  - item: MCP サーバーとエージェントフローの設計書の新規作成
+    reason: 要望に含まれない。この PR は既存のツールとエージェントフローの変更のみを扱う
+    plan: '#656'
+  - item: 手番を返す際に、話が済んだスレッドを自動でクローズにする
+    reason: 残しておくスレッドもあるため、話し合い（D-96）で見送りと決まっている
+    plan: none
+  - item: 複合ユースケース SC-489-52 が、返信したスレッドを同じ回にクローズにする流れと期待値を持つ食い違いの修正
+    reason: 要望に含まれない。この PR の変更前から、サーバーのクローズの条件と SC-489-43 の補足「返信とクローズ」に一致していない
+    plan: '#960'
+  - item: プレビューの画面が接続した直後の書き換えの通知（`changed`）が届かないことがある不具合の修正
+    reason: 要望に含まれない。この PR の変更前からある競合で、単体テスト `test_stream` の間欠的な `ReadTimeout` の原因
+    plan: '#968'

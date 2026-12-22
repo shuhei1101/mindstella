@@ -211,6 +211,12 @@ def copy_plugin(destination: Path) -> Path:
     return destination
 
 
+def process_env(pid: int) -> dict[str, str]:
+    """プロセスの環境変数を読み込む（Linux の /proc）。"""
+    raw = Path(f"/proc/{pid}/environ").read_bytes().decode("utf-8")
+    return dict(entry.split("=", 1) for entry in raw.split("\0") if "=" in entry)
+
+
 def stop_resident_server(port: int) -> None:
     """そのポートで待ち受けている mindstella の常駐サーバーを SIGTERM で止め、待ち受けをやめるまで待つ。"""
     status = read_server_status(port)

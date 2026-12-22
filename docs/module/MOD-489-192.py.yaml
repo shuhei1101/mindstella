@@ -18,7 +18,7 @@ classes:
     title: 常駐サーバーが応答しない
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
-    summary: 起動した常駐サーバーが、終わらないまま `START_TIMEOUT_SEC` 秒以内に `GET /_admin/status` へ応答しない。`main` が `server.log` を見る案内を出す（プロセスは止めない）
+    summary: 起動した常駐サーバーが、終わらないまま `START_TIMEOUT_SEC` 秒以内に `GET /_admin/status` へ応答しない。`main` が `server.log` を参照する案内を出す（プロセスは止めない）
     kind: クラス
     inherits: Exception
   - name: CommitCheckError
@@ -32,6 +32,48 @@ classes:
       - name: output
         type: list[str]
         description: '`git` の標準エラーの行（`git` を起動できないときは空）'
+  - name: ServerLockTimeoutError
+    title: 起動のロックを取れない
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: ほかの再起動・起動がロックを持ったまま、待つ上限を過ぎた。メッセージは `常駐サーバーは再起動の途中です（{秒数} 秒待ちました）`
+    kind: クラス
+    inherits: Exception
+  - name: PluginFolderInvalidError
+    title: 指定したフォルダがプラグインでない
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`--plugin-dir` のフォルダが、`PLUGIN_FILES` のどれかを持たない。メッセージは `プラグインのフォルダではありません: {絶対パス}（{無いファイルを・でつないだもの} がありません）`'
+    kind: クラス
+    inherits: Exception
+  - name: ServerFileError
+    title: 起動に使用するファイルを読み書きできない
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: ロックのファイルを開けないか、ユニットのファイルを読み込めない・書き込めない。メッセージは `{パス} を使用できません（{理由}）`
+    kind: クラス
+    inherits: Exception
+  - name: PortInUseError
+    title: ポートが使われている
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: ポートを mindstella でないプロセスが使用している。メッセージは `ポート {port} は mindstella でないプロセスが使っています`
+    kind: クラス
+    inherits: Exception
+  - name: SystemdUnavailableError
+    title: systemd --user を使用できない
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`systemctl --user show-environment` が 0 以外で終わった'
+    kind: クラス
+    inherits: Exception
+  - name: SystemctlError
+    title: systemctl が失敗した
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`systemctl --user` の `daemon-reload`・`start`・`restart` が 0 以外で終わった。メッセージに引数と終了コードを入れる'
+    kind: クラス
+    inherits: Exception
 constants:
   - name: SERVER_NAME
     title: 常駐サーバーの名前
@@ -56,7 +98,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     summary: 起動してから待ち受けるまで待つ秒数（インターフェース定義『常駐サーバーの起動の確認』の起動を待つ上限）
-    value: '10.0'
+    value: '30.0'
   - name: START_POLL_SEC
     title: 起動を確かめる間隔
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -135,6 +177,53 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: 動いているコードが前提の commit を含まないときに出す、プラグインを更新してから再起動する案内
     value: '"プラグインを前提の commit を含むバージョンへ更新してから mindstella server restart を実行してください"'
+  - name: LOCK_FILE_NAME
+    title: 起動のロックのファイルの名前
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`log_file` と同じフォルダ（`~/.mindmap/`）に配置する'
+    value: '"server.lock"'
+  - name: LOCK_TIMEOUT_SEC
+    title: 起動のロックを待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`--lock-timeout` を指定しないときの秒数（インターフェース定義『常駐サーバーの起動の確認』の制約「再起動と起動の排他」）'
+    value: '45.0'
+  - name: LOCK_POLL_SEC
+    title: 起動のロックを試みる間隔
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: ロックの取得を試みる間隔の秒数
+    value: '0.2'
+  - name: PIN_SECTION
+    title: 指定したフォルダを記録するセクション
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: systemd が無視する `X-` で始まるセクションの名前
+    value: '"X-MindStella"'
+  - name: PIN_KEY
+    title: 指定したフォルダを記録するキー
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`PIN_SECTION` の中のキー'
+    value: '"PluginDir"'
+  - name: PLUGIN_FILES
+    title: プラグインのフォルダが持つファイル
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 指定したフォルダがプラグインかを判定するファイル（フォルダからの相対パス）。2 つ目は `ExecStart` と同じ `_SERVER_ENTRY` を使用する
+    value: ("version.ini", _SERVER_ENTRY.as_posix())
+  - name: _SERVER_ENTRY
+    title: 常駐サーバーの起点
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: プラグインのフォルダから `server.py` への相対パス。`unit_text` の `ExecStart` と `PLUGIN_FILES` が使用する
+    value: Path("skills") / "mindmap" / "scripts" / "server.py"
+  - name: _FAILURE_GUIDES
+    title: 失敗ごとの案内
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 例外の種類 → 理由の行の後に出す案内の行。決まった案内だけを出す失敗（`PluginFolderInvalidError`・`ServerFileError`・`PortInUseError`・`SystemdUnavailableError`）を持つ
 functions:
   - name: main
     title: 常駐サーバーの起動の確認の入口
@@ -142,16 +231,16 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: 常駐サーバーが同じバージョンと同じプラグインのフォルダで待ち受けていれば何もせず、違えば違いと再起動の手順を示し、ポートが別のプロセスに使われていれば起動せずに示し、落ちていれば systemd --user のユニットを書いて起動し、待ち受けるまで待つ。`--restart` では待ち受けていてもユニットを書き直して再起動する。ポートを別のプロセスが使っているとき（`fetch_status` が `PORT_IN_USE`）と systemd --user が使えないとき（`show-environment` が 0 でない）は、例外を作らずに案内を出して止まる
-    description: 末尾で `sys.exit(main())`。SessionStart のフックは `--hook` を付け、起動のコマンドは付けずに呼ぶ。`mindstella server restart` は `--restart` を、`mindstella server check` は `--check` を付ける
-    side_effects: ユニットのファイルを書き、`systemctl --user` を呼ぶ。案内を標準出力か標準エラーに書く
+    summary: 引数を読み、常駐サーバーが待ち受けているかを判定し、落ちているか `--restart` のときは起動のロックを取って起動し、結果の案内と終了コードを決める。例外は全てここで案内の行にする
+    description: 末尾で `sys.exit(main())`。SessionStart のフックは `--hook` を付け、起動のコマンドは付けずに呼ぶ。`mindstella server restart` は `--restart`（と、あれば `--plugin-dir`）を、`mindstella server check` は `--check` を付ける
+    side_effects: ロックのファイルとユニットのファイルを書き、`systemctl --user` を呼ぶ。案内を標準出力か標準エラーに書く
     args:
       - name: argv
         type: list[str] | None
         required: false
         default: None
         passing: positional
-        description: 引数（`None` なら `sys.argv[1:]`。`--hook`・`--restart`・`--check`・`--contains`・`--repo` を受ける）
+        description: 引数（`None` なら `sys.argv[1:]`。`--hook`・`--restart`・`--check`・`--contains`・`--repo`・`--plugin-dir`・`--lock-timeout` を受ける）
       - name: environ
         type: Mapping[str, str]
         required: false
@@ -204,20 +293,18 @@ functions:
       type: int
       description: 終了コード（`--hook` はどの結末も 0。`--check` は 0 合格 / 1 不合格。どちらも無いときは 0 待ち受けている / 1 起動できない / 2 引数の誤りは argparse が終える）
     process: |-
-      1. `--hook` を解釈する。`--hook` なら標準入力を最後まで読み捨て、案内の出力先を `stdout`、無ければ `stderr` にする。失敗の終了コードを `--hook` なら 0、無ければ 1 にする。`--hook`・`--restart`・`--check` は相互排他にし、`--contains` を `--check` なしで、`--repo` を `--contains` なしで受けたら `parser.error` で終了コード 2 にする。`--check` なら出力先を `stdout` にする
-      2. 確かめるポートを読む（`environ` の `MINDSTELLA_PORT`。無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）
-         - 1〜65535 の整数でなければ、`[mindstella] エラー: MINDSTELLA_PORT の値 {値} は誤りです。1〜65535 の整数を渡してください` を出して失敗の終了コードを返す
-         - `--check` なら、`check_running(port, plugin_root=PLUGIN_ROOT, contains=--contains, repo=--repo の Path（無ければ今の作業フォルダ）, fetch=fetch, git=git)` の行を `stdout` に出して、返った終了コードを返す（3 以降は実行しない）
-      3. `fetch(port)` で状態を読む
-         - 状態が返った場合、`version` とプラグインのバージョン（`read_installed_version(PLUGIN_ROOT)`）を比べる。同じなら何も出さずに 0 を返す。違えば、`[mindstella] 常駐サーバーのバージョン {待ち受けている版} と、インストールしたプラグインのバージョン {今の版} が違います` と、`server_stop` で止めてから Claude Code を再起動する手順の行を出して 0 を返す（再起動しない）
-      4. 依存を確かめる（`run_check_env`。仮想環境は `environ` の `MINDSTELLA_VENV`、無いか空なら `default_venv_dir()`）
-         - `VenvNotFoundError`・`PythonVersionError`・`DependencyMissingError` を捕まえた場合、`[mindstella] エラー: 仮想環境の依存がそろっていません（{足りない配布名を・でつないだもの}）` と、`report` の `install` があればそのコマンドの行（無ければ Python 3.12 以上を入れてから仮想環境を作る案内の行）を出して、失敗の終了コードを返す
-      5. `log_file` の今の大きさを控え（無ければ 0）、`start(python_path, environ=environ, log_file=log_file)` で起動する
-      6. 待ち受けるまで待つ（`wait_until_ready`）
-         - 待ち受けた場合、`--hook` なら `[mindstella] 常駐サーバーを起動しました（ポート {port}）` と `/mcp` で mindstella に再接続する案内を出し、無ければ同じ 1 行目だけを出す。0 を返す
-         - `PortInUseError` を捕まえた場合、`[mindstella] エラー: ポート {port} は別のプロセスが使っています` と、`MINDSTELLA_PORT` で別のポートを渡す案内の行を出して、失敗の終了コードを返す
-         - `ServerExitedError` を捕まえた場合、`[mindstella] エラー: 常駐サーバーが起動直後に終わりました（終了コード {n}）` と記録の末尾の行と `log_file` のパスを出して、失敗の終了コードを返す
-         - `ServerStartTimeoutError` を捕まえた場合、`[mindstella] エラー: 常駐サーバーが {START_TIMEOUT_SEC} 秒以内に応答しません` と、`log_file` を見る案内の行を出して、失敗の終了コードを返す
+      1. 引数を読む。`--hook`・`--restart`・`--check` は相互排他にし、`--contains` を `--check` なしで、`--repo` を `--contains` なしで、`--plugin-dir` を `--restart` なしで、`--lock-timeout` を `--check` と一緒か負の値で受けたら `parser.error` で終了コード 2 にする。`--hook` なら標準入力を読み捨てて案内を `stdout` に、`--check` なら `stdout` に、どちらも無ければ `stderr` に出す。失敗の終了コードは `--hook` なら 0、無ければ 1
+      2. 確かめるポートを読む（`MINDSTELLA_PORT`。無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）。1〜65535 の整数でなければ、値と範囲の案内を出して失敗の終了コードを返す
+      3. `--check` なら、`check_running` の行を出して、その終了コードを返す（ロックを取らない）
+      4. `--plugin-dir` を絶対パスにし、プラグインかを確かめる（`require_plugin_dir`）
+      5. `--restart` でなければ状態を読む（`fetch(port)`）。mindstella が待ち受けていれば、`outdated_lines` の行（同じコードなら 0 行）を出して 0 を返す（ロックを取らない）
+      6. 起動のロックを取り（`server_lock(log_file.with_name(LOCK_FILE_NAME), timeout=--lock-timeout)`）、その中で `launch_unit` を呼び、返った行を出して 0 を返す。`--hook` で起動したときは、`/mcp` で mindstella に再接続する案内を添える
+      7. 例外を案内の行にし、失敗の終了コードを返す
+         - `PluginFolderInvalidError`・`ServerFileError`・`PortInUseError`・`SystemdUnavailableError`・`SystemctlError`: `[mindstella] エラー: {メッセージ}` と、あれば直し方の行
+         - `ServerLockTimeoutError`: 同じ行と、`--hook` なら再接続する案内、無ければ終わってから実行し直す案内
+         - `VenvNotFoundError`・`PythonVersionError`・`DependencyMissingError`: 足りないものと、`report` の `install` のコマンド（無ければ Python 3.12 以上を入れる案内）
+         - `ServerExitedError`: メッセージ・記録の末尾の行・`log_file` のパス
+         - `ServerStartTimeoutError`: メッセージと `log_file` を参照する案内
     exceptions:
       - name: VenvNotFoundError
         condition: 仮想環境が無い（捕まえて案内する）
@@ -227,10 +314,20 @@ functions:
         condition: ライブラリが足りない（捕まえて案内する）
       - name: PortInUseError
         condition: ポートが別のプロセスに使われている（捕まえて案内する）
+      - name: SystemdUnavailableError
+        condition: systemd --user を使用できない（捕まえて案内する）
+      - name: SystemctlError
+        condition: '`daemon-reload`・`start`・`restart` が 0 以外で終わった（捕まえて案内する）'
       - name: ServerExitedError
         condition: 常駐サーバーが起動直後に終わった（捕まえて案内する）
       - name: ServerStartTimeoutError
         condition: 常駐サーバーが応答しない（捕まえて案内する）
+      - name: ServerLockTimeoutError
+        condition: ほかの再起動・起動が終わらない（捕まえて案内する）
+      - name: PluginFolderInvalidError
+        condition: 指定したフォルダがプラグインでない（捕まえて案内する）
+      - name: ServerFileError
+        condition: ロックかユニットのファイルを使用できない（捕まえて案内する）
     unit_tests:
       - name: test_main
         case: 正常
@@ -301,9 +398,33 @@ functions:
       - name: test_main_when_check_args_invalid
         case: 異常
         summary: --check と組み合わせられない引数は引数の誤り
-        condition: '`parametrize`: `["--check", "--hook"]` / `["--check", "--restart"]` / `["--contains", "abc"]` / `["--check", "--repo", "d"]`'
+        condition: '`parametrize`: `["--check", "--hook"]` / `["--check", "--restart"]` / `["--contains", "abc"]` / `["--check", "--repo", "d"]` / `["--plugin-dir", "d"]` / `["--check", "--lock-timeout", "1"]` / `["--lock-timeout", "-1"]`'
         mock: '`fetch`'
         expected: '`SystemExit` の `code` が 2 で、`fetch` が呼ばれない'
+      - name: test_main_when_lock_timeout
+        case: 異常
+        summary: ロックを取れなければ、ユニットを書かずに再起動の途中であることを示す
+        condition: '別のファイル記述子で `server.lock` の排他ロックを持つ。`parametrize`: `["--hook", "--lock-timeout", "0"]` / `["--lock-timeout", "0"]` / `["--restart", "--lock-timeout", "0"]`'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: 0 / 1 / 1 を返し、案内に `再起動の途中` があり、1 つ目だけ `/mcp` がある。ユニットのファイルが無く、`systemctl` が `start`・`restart` を受けない
+      - name: test_main_when_running_after_lock
+        case: 正常
+        summary: ロックを待つ間に待ち受けたら、起動せずに終える
+        condition: '`["--hook"]`。`fetch` が 1 回目は `None`、2 回目は同じコードの状態を返す'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: 0 を返し、`stdout` が空で、ユニットのファイルが無く、`systemctl` が呼ばれない
+      - name: test_main_when_plugin_dir_invalid
+        case: 異常
+        summary: プラグインでないフォルダは、ロックを取る前に断る
+        condition: '`["--restart", "--plugin-dir", {空のフォルダ}]`'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: 1 を返し、`stderr` に絶対パスと `version.ini` がある。`server.lock` が無く、`systemctl` が呼ばれない
+      - name: test_main_when_unit_unreadable
+        case: 異常
+        summary: 読み込めないユニットは作り直さない
+        condition: '`["--hook"]`。`fetch` が `None`。ユニットのファイルが UTF-8 でないバイト列'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: 0 を返し、`stdout` にユニットのパスがある。ユニットの内容が呼ぶ前と同じで、`systemctl` が `start` を受けない
   - name: fetch_status
     title: 常駐サーバーの状態を読む
     kind: 関数
@@ -394,7 +515,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: '`mindstella.service` の中身（`Type=exec`・`ExecStart`・`StandardOutput=truncate:{同じフォルダの START_LOG_NAME}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`Environment=`（`PASS_ENV_PREFIXES`・`PASS_ENV_NAMES` に当てはまる環境変数と、`LOG_FILE_ENV` に `log_file`。`LOG_FILE_ENV` は呼び出し元の環境変数より優先する）・`KillMode=process`（常駐サーバーが立てた tmux のサーバーを、再起動と停止で止めない））を返す'
+    summary: '`mindstella.service` の中身（`Type=exec`・`ExecStart`・`StandardOutput=truncate:{同じフォルダの START_LOG_NAME}`・`StandardError=inherit`・`Restart=on-failure`・`RestartSec`・`StartLimitIntervalSec`・`StartLimitBurst`・`env_lines` の `Environment=`・`KillMode=process`（常駐サーバーが立てた tmux のサーバーを、再起動と停止で止めない））を返す。`pinned` が真なら、末尾に `[X-MindStella]` のセクションと `PluginDir={plugin_root}` を加える'
     args:
       - name: python_path
         type: str
@@ -405,17 +526,23 @@ functions:
         type: Path
         required: true
         passing: positional
-        description: このスクリプトのプラグインのフォルダ
-      - name: environ
-        type: Mapping[str, str]
+        description: 起動するプラグインのフォルダ
+      - name: env_lines
+        type: Sequence[str]
         required: true
         passing: positional
-        description: '`PASS_ENV_PREFIXES` の環境変数を読む'
+        description: '`Environment=` の行（`caller_env_lines` か `inherited_env_lines`）'
       - name: log_file
         type: Path
         required: true
         passing: positional
         description: '`server.log`'
+      - name: pinned
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: フォルダを指定して起動するか
     returns:
       type: str
       description: ユニットの中身
@@ -423,16 +550,16 @@ functions:
       - name: test_unit_text
         case: 正常
         summary: キーと Environment=
-        condition: '`MINDSTELLA_PORT=9000`・`PROJECT_INDEX_PORT=8786`・`HOME=/h`・`MINDSTELLA_LOG_FILE=/other` の環境。`log_file` が `/h/.mindmap/server.log`'
+        condition: '`env_lines` が 2 行。`log_file` が `/h/.mindmap/server.log`。`parametrize`: `pinned` が偽 / 真'
         mock: なし
-        expected: '`ExecStart` が仮想環境の Python とこのフォルダの `server.py`、`MINDSTELLA_PORT`・`PROJECT_INDEX_PORT`・`PATH` の `Environment=` があり `HOME` が無い、`MINDSTELLA_LOG_FILE` の `Environment=` が `/h/.mindmap/server.log` の 1 つだけ、`StandardOutput=truncate:/h/.mindmap/server-start.log`・`StandardError=inherit`'
+        expected: '`ExecStart` が仮想環境の Python と `plugin_root` の `server.py`、`Environment=` が指定した 2 行のまま、`StandardOutput=truncate:/h/.mindmap/server-start.log`・`StandardError=inherit`。`PluginDir` の行が無い / `[X-MindStella]` の下に `PluginDir={plugin_root}`'
   - name: write_unit
     title: ユニットを書く
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
     usecase: 常駐サーバーの起動と停止
     scope: public
-    summary: '`${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` に書く。中身が同じなら書かずに偽を返す'
+    summary: '`${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` に書く。中身が同じなら書かずに偽を返す。書けなければ `ServerFileError` を送出する'
     side_effects: ユニットのファイルを書く
     args:
       - name: text
@@ -455,6 +582,16 @@ functions:
         condition: 1 回目に書き、同じ中身でもう 1 回呼ぶ
         mock: '`XDG_CONFIG_HOME` を一時フォルダ'
         expected: 1 回目は真、2 回目は偽でファイルの更新時刻が変わらない
+      - name: test_write_unit_when_not_writable
+        case: 異常
+        summary: 記載できなければ、前のユニットを残して送出する
+        condition: 前のユニットがある状態で、`os.replace` が `OSError`
+        mock: '`XDG_CONFIG_HOME` を一時フォルダ・`os.replace`'
+        expected: '`ServerFileError`（メッセージにユニットのパス）。前のユニットの内容が変わらない'
+        exception: ユニットのファイルを書けない
+    exceptions:
+      - name: ServerFileError
+        condition: ユニットのファイルを書けない
   - name: run_systemctl
     title: systemctl を呼ぶ
     kind: 関数
@@ -619,6 +756,11 @@ functions:
         required: true
         passing: injected
         description: '`git` を呼ぶ関数（`run_git`）'
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: keyword
+        description: '`outdated_lines` に渡す環境変数'
     returns:
       type: tuple[int, list[str]]
       description: 終了コード（0 合格 / 1 不合格）と、出す行
@@ -626,11 +768,13 @@ functions:
       1. `fetch(port)` で状態を読む
          - `None`（つながらない）なら、`[mindstella] エラー: ポート {port} で常駐サーバーが待ち受けていません` と `_RESTART_GUIDE` を返却する（終了コード 1）
          - `PORT_IN_USE` なら、`[mindstella] エラー: ポート {port} は mindstella でないプロセスが使っています` と `_PORT_GUIDE` を返却する（終了コード 1）
-      2. `is_outdated(status, plugin_root)` が違う組を返したら、`[mindstella] 常駐サーバーは古いコードで動いています`・組ごとの `  {名前}: 動いている {値} / インストールした {値}`・`_RESTART_GUIDE` を返却する（終了コード 1）
+      2. `outdated_lines(status, plugin_root, environ)` が行を返したら、その行を返却する（終了コード 1）
       3. `contains` があれば、動いているコードの commit（`status` の `plugin_root` の末尾のフォルダ名）で `is_contained(contains, running, repo, git=git)` を呼ぶ
          - `False` なら、`[mindstella] エラー: 常駐サーバーのコード {running} は {contains} を含みません` と `UPDATE_GUIDE` を返却する（終了コード 1）
          - `CommitCheckError` を捕まえたら、`[mindstella] エラー: {contains} を含むかを判定できません（動いているコード {running}）`・`output` の行・`FETCH_GUIDE` を返却する（終了コード 1）
       4. `[mindstella] 常駐サーバーはインストールしたプラグインと同じコード（{plugin_root の末尾のフォルダ名}）で動いています` を返却する（終了コード 0）
+
+      古いコードの行は `outdated_lines` で作る
     unit_tests:
       - name: test_check_running
         case: 正常
@@ -755,6 +899,567 @@ functions:
         condition: '`tmp_path` に `git init` と commit を 1 つ作ったリポジトリで `["rev-parse", "HEAD"]`'
         mock: なし
         expected: 終了コード 0 で、標準出力がその commit の SHA
+  - name: server_lock
+    title: 起動のロック
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 端末に 1 つの起動のロックを取り、抜けるときに解放する文脈（`@contextlib.contextmanager`）。反映作業のスクリプトも使用する
+    side_effects: ロックのファイルを作成する
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: ロックのファイル
+      - name: timeout
+        type: float
+        required: false
+        default: LOCK_TIMEOUT_SEC
+        passing: keyword
+        description: 待つ上限の秒数
+      - name: clock
+        type: Callable[[], float]
+        required: false
+        default: time.monotonic
+        passing: injected
+        description: 今の時刻
+      - name: sleep
+        type: Callable[[float], None]
+        required: false
+        default: time.sleep
+        passing: injected
+        description: 待つ関数
+    returns:
+      type: Iterator[None]
+      description: ロックを持つ間の文脈
+    process: |-
+      1. 親フォルダを作り、ファイルを追記で開く（中身は書かない。子プロセスへ引き継がない）
+         - `OSError` の場合、`ServerFileError` を送出する
+      2. `fcntl.flock(LOCK_EX | LOCK_NB)` を、取れるまで `LOCK_POLL_SEC` ごとに試みる
+         - `timeout` を過ぎた場合、ファイルを閉じて `ServerLockTimeoutError` を送出する（`timeout` が 0 でも 1 回は試みる）
+      3. 呼び出し元へ戻り、抜けるときに（例外のときも）ファイルを閉じて解放する。ファイルは削除しない
+    exceptions:
+      - name: ServerLockTimeoutError
+        condition: 上限までに取れない
+      - name: ServerFileError
+        condition: ファイルを開けない
+    unit_tests:
+      - name: test_server_lock
+        case: 正常
+        summary: 取って解放し、次に取れる
+        condition: 同じパスで続けて 2 回使用する。1 回目の中で例外を送出する
+        mock: なし
+        expected: 例外がそのまま送出され、2 回目が取れる。ファイルが残り、中身が空
+      - name: test_server_lock_when_held
+        case: 正常
+        summary: 持つ側が解放したら取れる
+        condition: 別のファイル記述子でロックを持ち、`sleep` の 2 回目の呼び出しで解放する
+        mock: '`sleep`・`clock`'
+        expected: '`sleep` が `LOCK_POLL_SEC` で 2 回呼ばれた後に取れる'
+      - name: test_server_lock_when_timeout
+        case: 異常
+        summary: 上限を過ぎたら断る
+        condition: ロックを持ったまま `clock` を上限の先へ進める
+        mock: '`sleep`・`clock`'
+        expected: '`ServerLockTimeoutError`'
+        exception: 上限までに取れない
+      - name: test_server_lock_when_not_openable
+        case: 異常
+        summary: 開けないファイルはパスと理由を示す
+        condition: '`path` がフォルダ'
+        mock: なし
+        expected: '`ServerFileError`（メッセージにパス）'
+        exception: ファイルを開けない
+  - name: launch_unit
+    title: ユニットの起動
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 状態を再確認し、ユニットを書いて起動し、待ち受けるまで待つ。起動のロックを持って呼ぶ（ロックは取らない）。`main` と、反映作業の切り戻しのスクリプトが呼ぶ
+    side_effects: ユニットのファイルを書き、`systemctl --user` を呼ぶ
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: 待ち受けのポート
+      - name: restart
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 待ち受けていても作り直して再起動するか
+      - name: plugin_dir
+        type: Path | None
+        required: false
+        default: None
+        passing: keyword
+        description: '`--restart` で指定したプラグインのフォルダ（確かめ済みの絶対パス）'
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: keyword
+        description: 呼び出し元の環境変数
+      - name: log_file
+        type: Path
+        required: true
+        passing: keyword
+        description: 常駐サーバーの記録のファイル
+      - name: fetch
+        type: Callable[[int], dict | str | None]
+        required: false
+        default: fetch_status
+        passing: injected
+        description: 状態を読む関数
+      - name: systemctl
+        type: Callable[[list[str]], int]
+        required: false
+        default: run_systemctl
+        passing: injected
+        description: '`systemctl --user` を呼ぶ関数'
+    returns:
+      type: tuple[bool, list[str]]
+      description: 起動したかと、案内の行
+    process: |-
+      1. 状態を読む（`fetch(port)`）
+         - `PORT_IN_USE` の場合、`PortInUseError` を送出する
+         - mindstella が待ち受けていて `restart` が偽の場合、偽と `outdated_lines` の行を返す（何も書かない）
+      2. 既存のユニットを読む（`read_unit`）。`restart` が真か、ユニットが無ければ `None` として扱う
+      3. 起動するフォルダを決める
+         - `restart` が真: `plugin_dir`、無ければ `PLUGIN_ROOT`
+         - 既存のユニットに記録したフォルダがある: プラグインのままなら（`missing_plugin_files` が空）そのフォルダ、無くなっていれば `PLUGIN_ROOT` にして、維持できなかったフォルダの行を加える
+         - それ以外: `PLUGIN_ROOT`
+      4. 仮想環境を決めて依存を確かめる（`run_check_env`。既存のユニットを引き継ぐときはその `env` の `MINDSTELLA_VENV`、作り直すときは呼び出し元の `MINDSTELLA_VENV`。その値が無ければ `default_venv_dir()` で、もう片方の値は使用しない）
+      5. `systemctl(["show-environment"])` が 0 でなければ `SystemdUnavailableError` を送出する
+      6. `Environment=` の行を決める（既存のユニットがあれば `inherited_env_lines`、無ければ `caller_env_lines`）
+      7. 記録のファイルの今の大きさを取得し、ユニットを書き（`write_unit(unit_text(...))`。記録したフォルダを使用するときと `plugin_dir` を指定したときは `pinned` を真にする）、`daemon-reload` と `restart` か `start` を呼ぶ
+         - 0 以外で終わった場合、`SystemctlError` を送出する
+      8. 待ち受けるまで待ち（`wait_until_ready`）、真と、起動した・再起動したことの行（フォルダを指定したときはそのフォルダ）を返す
+    exceptions:
+      - name: PortInUseError
+        condition: ポートが別のプロセスに使われている
+      - name: SystemdUnavailableError
+        condition: systemd --user を使用できない
+      - name: SystemctlError
+        condition: '`systemctl` が失敗した'
+      - name: ServerFileError
+        condition: ユニットを読み書きできない
+      - name: DependencyMissingError
+        condition: '`run_check_env` が送出するもの（`VenvNotFoundError`・`PythonVersionError` も同じ）'
+      - name: ServerExitedError
+        condition: '`wait_until_ready` が送出するもの'
+      - name: ServerStartTimeoutError
+        condition: '`wait_until_ready` が送出するもの'
+    unit_tests:
+      - name: test_launch_unit_when_unit_exists
+        case: 正常
+        summary: 停止中の起動は、既存のユニットの環境変数を維持し、ポートだけを合わせる
+        condition: 既存のユニットが `MINDSTELLA_ALLOWED_HOSTS=a.example`・`MINDSTELLA_PORT=9000`・`MINDSTELLA_VENV=/v` を持つ。呼び出し元は `MINDSTELLA_TRANSCRIBER=x`・`MINDSTELLA_VENV=/w` を持ち、`port` は 8784
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: ユニットが `a.example`・`8784`・`/v` を持ち、`MINDSTELLA_TRANSCRIBER` を持たない。`run_check_env` が `/v` で呼ばれる
+      - name: test_launch_unit_when_restart
+        case: 正常
+        summary: 再起動は、呼び出し元の環境変数で作り直し、記録したフォルダを削除する
+        condition: 既存のユニットが `MINDSTELLA_ALLOWED_HOSTS` と `PluginDir` を持つ。呼び出し元は `MINDSTELLA_ALLOWED_HOSTS` を持たない。`restart=True`
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: ユニットが `MINDSTELLA_ALLOWED_HOSTS`・`PluginDir` を持たず、`ExecStart` が `PLUGIN_ROOT` で、`systemctl` が `restart` を受ける
+      - name: test_launch_unit_when_plugin_dir
+        case: 正常
+        summary: 指定したフォルダで起動し、停止中の起動でも維持する
+        condition: '`plugin_dir` に別のプラグインのフォルダを指定して `restart=True` で呼び、続けて `restart=False` で呼ぶ（`fetch` は落ちている状態から始める）'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: 2 回とも `ExecStart` と `PluginDir` が指定したフォルダ
+      - name: test_launch_unit_when_pinned_dir_gone
+        case: 正常
+        summary: 記録したフォルダが無ければ、このプラグインで起動する
+        condition: 既存のユニットの `PluginDir` が無いフォルダ
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: '`ExecStart` が `PLUGIN_ROOT` で `PluginDir` が無く、返った行に記録していたフォルダがある'
+      - name: test_launch_unit_when_port_in_use
+        case: 異常
+        summary: 別のプロセスがポートを使用していれば書かない
+        condition: '`fetch` が `PORT_IN_USE`。`restart` が真 / 偽'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: '`PortInUseError`。ユニットが書かれない'
+        exception: ポートが使われている
+      - name: test_launch_unit_when_systemctl_failed
+        case: 異常
+        summary: systemctl の失敗は、待ち受けを待たずに送出する
+        condition: '`restart=True`。`parametrize`: `systemctl` が `daemon-reload` / `restart` に 1 を返却する'
+        mock: '`fetch`・`systemctl`・`run_check_env`・`log_file`（一時フォルダ）'
+        expected: '`SystemctlError`。メッセージに引数と終了コードがあり、`fetch` が再確認の 1 回のみ呼ばれる'
+        exception: systemctl が失敗した
+      - name: test_launch_unit_when_unit_without_venv
+        case: 正常
+        summary: 既存のユニットに仮想環境の行が無ければ、既定のフォルダで確認する
+        condition: 既存のユニットが `MINDSTELLA_PORT` だけを持ち、呼び出し元が `MINDSTELLA_VENV=/w` を持つ
+        mock: '`fetch`・`systemctl`・`run_check_env`・`time.sleep`・`log_file`（一時フォルダ）'
+        expected: '`run_check_env` が `default_venv_dir()` で呼ばれる'
+  - name: read_unit
+    title: 既存のユニットの読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 既存のユニットから、引き継ぐ `Environment=` の行・その名前と値・記録したフォルダを取得する
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 呼び出し元の環境変数
+    returns:
+      type: UnitSettings | None
+      description: 既存のユニットの設定。ファイルが無ければ `None`
+    process: |-
+      1. ユニットのファイル（`unit_path`）が無ければ `None` を返す。読み込めなければ（`OSError`・`UnicodeDecodeError`）`ServerFileError` を送出する
+      2. `[Service]` の `Environment=` の行をそのまま集め、`[X-MindStella]` の `PluginDir=` の値を読む
+      3. `Environment=` の行ごとに、値を元の文字列に戻し（`_unit_unquote`）、最初の `=` で名前と値に分けて `env` にする
+    exceptions:
+      - name: ServerFileError
+        condition: ファイルを読み込めない
+    unit_tests:
+      - name: test_read_unit
+        case: 正常
+        summary: '`unit_text` が書いた値を読み戻す'
+        condition: 空白・二重引用符・`%`・`\` を含む値の環境変数と `MINDSTELLA_VENV=/a b`、`pinned=True` で `unit_text` を作って書く
+        mock: '`XDG_CONFIG_HOME` を一時フォルダ'
+        expected: '`env_lines` がファイルの `Environment=` の行と同じ並び、`env` が元の名前と値（`MINDSTELLA_VENV` が `/a b`）、`plugin_dir` が指定したフォルダ'
+      - name: test_read_unit_when_missing
+        case: 正常
+        summary: ファイルが無ければ None
+        condition: 'ファイルが無い'
+        mock: '`XDG_CONFIG_HOME` を一時フォルダ'
+        expected: '`None`'
+      - name: test_read_unit_when_invalid
+        case: 異常
+        summary: 読み込めなければ断る
+        condition: UTF-8 でないバイト列
+        mock: '`XDG_CONFIG_HOME` を一時フォルダ'
+        expected: '`ServerFileError`（メッセージにパス）'
+        exception: ファイルを読み込めない
+  - name: unit_path
+    title: ユニットのファイルの場所
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: '`${XDG_CONFIG_HOME:-~/.config}/systemd/user/mindstella.service` を返す（単体テストは `read_unit`・`write_unit` が持つ）'
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 呼び出し元の環境変数
+    returns:
+      type: Path
+      description: ユニットのファイル
+  - name: caller_env_lines
+    title: 呼び出し元の環境変数の行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 呼び出し元の環境変数のうち `_is_passed_name` が真の値を、名前の順の `Environment=` の行にする（`LOG_FILE_ENV` は除き、`log_file` の行を末尾に加える）
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 呼び出し元の環境変数
+      - name: log_file
+        type: Path
+        required: true
+        passing: positional
+        description: 常駐サーバーの記録のファイル
+    returns:
+      type: list[str]
+      description: '`Environment=` の行'
+    unit_tests:
+      - name: test_caller_env_lines
+        case: 正常
+        summary: 引き継ぐ名前だけを行にする
+        condition: '`MINDSTELLA_PORT=9000`・`PROJECT_INDEX_PORT=8786`・`HOME=/h`・`MINDSTELLA_LOG_FILE=/other`・空の `MINDSTELLA_TRANSCRIBER`'
+        mock: なし
+        expected: '`MINDSTELLA_PORT`・`PROJECT_INDEX_PORT` の行があり、`HOME`・`MINDSTELLA_TRANSCRIBER` の行が無く、`MINDSTELLA_LOG_FILE` は `log_file` の 1 行だけ'
+  - name: inherited_env_lines
+    title: 引き継ぐ環境変数の行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 既存のユニットの `Environment=` の行から、`MINDSTELLA_PORT` と `LOG_FILE_ENV` の行だけを、確かめたポートと `log_file` の行に入れ替える
+    args:
+      - name: unit
+        type: UnitSettings
+        required: true
+        passing: positional
+        description: 既存のユニットの設定
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: 確かめたポート
+      - name: log_file
+        type: Path
+        required: true
+        passing: positional
+        description: 常駐サーバーの記録のファイル
+    returns:
+      type: list[str]
+      description: '`Environment=` の行'
+    unit_tests:
+      - name: test_inherited_env_lines
+        case: 正常
+        summary: ポートと記録のファイル以外の行を変えない
+        condition: '`parametrize`: ポートの行を持つ / 持たない。空白を含む値の行を並べる'
+        mock: なし
+        expected: ポートの行が 1 つだけで確かめたポート、記録のファイルの行が 1 つだけで `log_file`、ほかの行が文字も並びも同じ
+  - name: missing_plugin_files
+    title: 無いプラグインのファイル
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: フォルダが持たない `PLUGIN_FILES` を返す（単体テストは `require_plugin_dir` が持つ）
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: プラグインのフォルダ
+    returns:
+      type: list[str]
+      description: 無いファイル。プラグインなら空
+  - name: require_plugin_dir
+    title: 指定したフォルダの確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 指定を絶対パスにし、プラグインでなければ断る
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: '`--plugin-dir` の値（`~` を含み得る）'
+    returns:
+      type: Path
+      description: 絶対パス
+    exceptions:
+      - name: PluginFolderInvalidError
+        condition: '`PLUGIN_FILES` のどれかが無い'
+    unit_tests:
+      - name: test_require_plugin_dir
+        case: 正常
+        summary: 相対パスを絶対パスにする
+        condition: 今の作業フォルダからの相対パスで、`PLUGIN_FILES` を持つフォルダを指定する
+        mock: '`monkeypatch.chdir`'
+        expected: そのフォルダの絶対パス
+      - name: test_require_plugin_dir_when_invalid
+        case: 異常
+        summary: 無いファイルを示す
+        condition: '`parametrize`: 無いフォルダ / 空のフォルダ / `version.ini` だけのフォルダ'
+        mock: なし
+        expected: '`PluginFolderInvalidError`。メッセージに絶対パスと無いファイルがある'
+        exception: プラグインでない
+  - name: outdated_lines
+    title: 古いコードの案内
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 待ち受けている常駐サーバーが古いコードなら、違う値・フォルダを指定して起動していること・再起動の手順の行を作る。`main`・`launch_unit`・`check_running` が使用する
+    args:
+      - name: status
+        type: dict
+        required: true
+        passing: positional
+        description: '`GET /_admin/status` の応答'
+      - name: plugin_root
+        type: Path
+        required: true
+        passing: positional
+        description: このスクリプトのプラグインのフォルダ
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 呼び出し元の環境変数
+    returns:
+      type: list[str]
+      description: 案内の行。同じコードなら空
+    process: |-
+      1. `is_outdated` が `None` なら空を返す
+      2. 古いコードで動いていることの行と、違う値の行を並べる
+      3. 既存のユニットの記録したフォルダが、状態の `plugin_root` と同じなら、フォルダを指定して起動していることと、`mindstella server restart` で指定を解除できることの行を加える（ユニットを読み込めなければ加えない）
+      4. 再起動の手順の行を加える
+    unit_tests:
+      - name: test_outdated_lines
+        case: 正常
+        summary: 指定したフォルダで動いているときだけ、そのことを添える
+        condition: '`parametrize`: 同じコード / 違うフォルダで記録なし / 違うフォルダで、記録がそのフォルダ / 違うフォルダで、記録が別のフォルダ'
+        mock: '`XDG_CONFIG_HOME` を一時フォルダ'
+        expected: 空 / 指定の行が無い / 指定の行がある / 指定の行が無い。2 つ目以降は `mindstella server restart` がある
+  - name: restart_environ
+    title: 再起動に指定する環境変数
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 再起動でユニットの設定を維持するために `launch_unit(restart=True)` か `server restart` へ指定する環境変数を作る。`environ` から `_is_passed_name` が真の名前を除外し、停止する前のユニットの `env`（`LOG_FILE_ENV` を除く）を追加する。`XDG_CONFIG_HOME` などユニットに記載しない名前は `environ` の値が残る。反映作業の実行と切り戻しのスクリプトが使用する
+    args:
+      - name: unit
+        type: UnitSettings
+        required: true
+        passing: positional
+        description: 停止する前のユニットの設定
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: スクリプトの環境変数
+    returns:
+      type: dict[str, str]
+      description: 環境変数
+    unit_tests:
+      - name: test_restart_environ
+        case: 正常
+        summary: ユニットの値に置き換え、ユニットに記載しない名前は残す
+        condition: ユニットが `MINDSTELLA_ALLOWED_HOSTS=a.example`・`PATH=/u`・`MINDSTELLA_LOG_FILE=/l`、`environ` が `MINDSTELLA_TRANSCRIBER=x`・`PATH=/e`・`XDG_CONFIG_HOME=/c`
+        mock: なし
+        expected: '`MINDSTELLA_ALLOWED_HOSTS=a.example`・`PATH=/u`・`XDG_CONFIG_HOME=/c` のみ'
+  - name: _is_passed_name
+    title: ユニットに記載する名前か
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 環境変数の名前が `PASS_ENV_PREFIXES` で始まるか、`PASS_ENV_NAMES` にあるかを判定する（単体テストは `caller_env_lines`・`restart_environ` が持つ）
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 環境変数の名前
+    returns:
+      type: bool
+      description: ユニットに記載する名前か
+  - name: _unit_unquote
+    title: ユニットの値の復元
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`_unit_quote` の逆。二重引用符で囲まれていれば外して `\"`・`\\` を戻し、`%%` を `%` に戻す（単体テストは `read_unit` が持つ）'
+    args:
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: ユニットの値
+    returns:
+      type: str
+      description: 元の文字列
+  - name: _try_lock
+    title: ロックの試行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 排他ロックを待たずに試み、取れたかを返却する（単体テストは `server_lock` が持つ）
+    args:
+      - name: stream
+        type: TextIO
+        required: true
+        passing: positional
+        description: ロックのファイル
+    returns:
+      type: bool
+      description: 取れたか
+  - name: _launch_root
+    title: 起動するフォルダの決定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`plugin_dir`・既存のユニットの記録・`PLUGIN_ROOT` の順に、起動するフォルダを決める（単体テストは `launch_unit` が持つ）'
+    args:
+      - name: unit
+        type: UnitSettings | None
+        required: true
+        passing: positional
+        description: 引き継ぐユニットの設定
+      - name: plugin_dir
+        type: Path | None
+        required: true
+        passing: positional
+        description: 指定したフォルダ
+    returns:
+      type: tuple[Path, bool, list[str]]
+      description: フォルダ・ユニットに記録するか・維持できなかった指定の案内の行
+  - name: _runs_pinned
+    title: 指定したフォルダで動いているか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 待ち受けている常駐サーバーの `plugin_root` が、ユニットに記録したフォルダと同じかを返却する。ユニットを読み込めなければ偽（単体テストは `outdated_lines` が持つ）
+    args:
+      - name: status
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: 常駐サーバーの状態
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 呼び出し元の環境変数
+    returns:
+      type: bool
+      description: 指定したフォルダで動いているか
+  - name: _env_line
+    title: 環境変数の行
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: 名前と値を `Environment=` の行にする（単体テストは `caller_env_lines` が持つ）
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: 名前
+      - name: value
+        type: str
+        required: true
+        passing: positional
+        description: 値
+    returns:
+      type: str
+      description: 行
+  - name: _env_pair
+    title: 環境変数の行の読み戻し
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: internal
+    summary: '`Environment=` の行を名前と値に戻す（単体テストは `read_unit` が持つ）'
+    args:
+      - name: line
+        type: str
+        required: true
+        passing: positional
+        description: '`Environment=` の行'
+    returns:
+      type: tuple[str, str]
+      description: 名前と値
 visibility: internal
 lead: 常駐サーバーが起動して応答するかと、古いコードで動いていないかを確かめる。
 notes:
@@ -767,3 +1472,47 @@ notes:
     | `LOG_FILE_ENV` | LOG・環境変数 | 『server_log.py』の `LOG_FILE_ENV` | 同じ値を別に持つ。このスクリプトはシステムの Python 3.8 で動き、ほかのスクリプトを import できない（`SERVER_NAME`・`STATUS_PATH` と同じ） |
     | `CommitCheckError` | Error・git | `ServerExitedError`・`ServerStartTimeoutError` | 役割が違うため別に新規作成する |
     | `FETCH_GUIDE`・`UPDATE_GUIDE` | GUIDE | `_RESTART_GUIDE`・`_PORT_GUIDE` | 案内の中身が違うため別に新規作成する。`_RESTART_GUIDE`・`_PORT_GUIDE` は `check_running` で使用する |
+    | `server_lock` | lock・flock・ロック・排他 | 『store.py』の `workspace_lock`（ワークスペースのロック）・`reload_log` のロック | 別に新規作成する。どちらも依存を持つスクリプトにあり、このスクリプトから import できない。待つ上限を持つ点も違う |
+    | `launch_unit` | start・launch・unit・起動 | `main` の起動の手順 | `main` から分ける。反映作業の切り戻しが、ロックを持ったまま再起動の処理だけを呼ぶため |
+    | `read_unit`・`UnitSettings`・`unit_path` | unit・ユニット・read | `write_unit`（場所の組み立てを持つ） | 場所の組み立てを `unit_path` に移して両方で使用し、読み込みは新規作成する |
+    | `caller_env_lines`・`inherited_env_lines` | environ・Environment・PASS_ENV | `unit_text` の中の組み立て | `unit_text` から分ける。行の作り方が 2 つになるため |
+    | `missing_plugin_files`・`require_plugin_dir` | plugin・version.ini・フォルダ | 『launch.py』の `--find-plugin`（`installPath` を引く）・`read_installed_version` | 別に新規作成する。フォルダの中身を確かめる処理が無い |
+    | `outdated_lines` | outdated・古いコード | `is_outdated`・`main` と `check_running` の同じ行の組み立て | 同じ行の組み立てが 3 か所目になるため、1 つの関数にまとめる |
+    | `ServerLockTimeoutError`・`PluginFolderInvalidError`・`ServerFileError`・`PortInUseError`・`SystemdUnavailableError`・`SystemctlError` | Error | `ServerExitedError`・`ServerStartTimeoutError`、『server.py』の `PortInUseError` | 役割が違うため別に新規作成する。『server.py』は import できない |
+    | `restart_environ` | environ・env・環境変数・引き継ぐ | `inherited_env_lines`（ユニットの行をそのまま引き継ぐ）・`caller_env_lines` | 別に新規作成する。出力が行ではなく環境変数の対応で、使用する側が反映作業のスクリプトになる |
+    | `_is_passed_name` | PASS_ENV・名前・判定 | `unit_text` の中の条件式 | 条件式を関数に分ける。`caller_env_lines` と `restart_environ` の両方で使用する |
+    | `_unit_unquote` | quote・unquote・shlex・引用符 | `_unit_quote`（逆の変換）、標準ライブラリの `shlex` | 別に新規作成する。`shlex` は `%%` を戻さず、systemd の引用符の規則とも異なる |
+    | `LOCK_FILE_NAME` | lock・ロック・FILE_NAME | 『store.py』の `LOCK_FILE`（ワークスペースのロック）・『state.py』の `_LOCK_SUFFIX`・`START_LOG_NAME` | 別に新規作成する。対象が端末の起動のロックで、意味が違う |
+    | `LOCK_TIMEOUT_SEC` | timeout・待つ上限 | `START_TIMEOUT_SEC`（起動した後の待ち受けを待つ上限）・`STATUS_TIMEOUT_SEC` | 別に新規作成する。待つ対象が違い、値も別々に決まる |
+    | `LOCK_POLL_SEC` | poll・間隔 | `START_POLL_SEC`（状態の確認の間隔。同じ 0.2 秒）・『reset_unread.py』の `LOCK_POLL_SEC`（ワークスペースのロック。0.05 秒）・『sessions.py』の `TRUST_LOCK_POLL_SEC` | 別に新規作成する。待つ対象が違い、`reset_unread.py`・`sessions.py` は依存を持つため import できない |
+    | `PIN_SECTION`・`PIN_KEY` | X-・section・PluginDir | `UNIT_NAME`・`unit_text` の中のセクション名 | 別に新規作成する。フォルダを記録するセクションが無い |
+    | `PLUGIN_FILES` | version.ini・server.py・フォルダ | `_SERVER_ENTRY`（`server.py` のパス）・`read_installed_version`（`version.ini` を読み込む） | 新規作成し、`server.py` のパスは `_SERVER_ENTRY` を使用する |
+    | `_try_lock`・`_launch_root`・`_runs_pinned` | lock・root・pinned | `server_lock`・`launch_unit`・`outdated_lines` の中の処理 | 分岐をそれぞれの関数から分ける。同じ役割の既存は無い |
+    | `_env_line`・`_env_pair` | Environment・行・名前と値 | `unit_text` の中の組み立て | `unit_text` から分け、3 つの関数で使用する |
+    | `_FAILURE_GUIDES` | GUIDE・案内 | `_PORT_GUIDE`・`_SYSTEMD_GUIDE` | 新規作成し、値は既存の案内を使用する。`main` の `except` を種類ごとに並べないため |
+  反映作業の切り戻しからの使用方法: |-
+    切り戻しのスクリプトは、このフォルダを `sys.path` に追加して import し、`with server_lock(~/.mindmap/server.lock):` の中で次の順に呼ぶ
+
+    1. `unit = read_unit(os.environ)`（停止する前のユニットの設定）
+    2. `run_systemctl(["stop", UNIT_NAME])`
+    3. 記録の書き換え
+    4. `launch_unit(port, restart=True, plugin_dir=require_plugin_dir({前のプラグインのフォルダ}), environ=restart_environ(unit, os.environ), log_file=…)`
+
+    `server restart` を呼ぶ実行のスクリプトも、`restart_environ` の戻り値を子プロセスの環境変数に指定する
+data_models:
+  - name: UnitSettings
+    title: 既存のユニットの設定
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    role: DTO
+    summary: 既存のユニットから引き継ぐ値。`@dataclass(frozen=True)`（Python 3.8 で動かすため `slots`・`kw_only` を使用しない）
+    properties:
+      - name: env_lines
+        type: tuple[str, ...]
+        description: '`Environment=` の行（書かれているままの文字列。並びを保つ）'
+      - name: env
+        type: Mapping[str, str]
+        description: '`env_lines` を名前と値に戻した対応（`_unit_unquote`）。`MINDSTELLA_VENV` もここから取得する'
+      - name: plugin_dir
+        type: Path | None
+        description: '`[X-MindStella]` の `PluginDir` の値。無ければ `None`'

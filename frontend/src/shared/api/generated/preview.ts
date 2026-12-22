@@ -1622,10 +1622,15 @@ export type setThreadStatusResponse404 = {
   status: 404
 }
 
+export type setThreadStatusResponse409 = {
+  data: Problem
+  status: 409
+}
+
 export type setThreadStatusResponseSuccess = (setThreadStatusResponse200) & {
   headers: Headers;
 };
-export type setThreadStatusResponseError = (setThreadStatusResponse400 | setThreadStatusResponse404) & {
+export type setThreadStatusResponseError = (setThreadStatusResponse400 | setThreadStatusResponse404 | setThreadStatusResponse409) & {
   headers: Headers;
 };
 
@@ -1640,7 +1645,7 @@ export const getSetThreadStatusUrl = (id: string,) => {
 }
 
 /**
- * @summary 利用者がスレッドをクローズにするかオープンに戻す
+ * @summary 利用者がスレッドをクローズにする・オープンに戻す・オープンのまま残すと決める
  */
 export const setThreadStatus = async (id: string,
     threadStatusInput: ThreadStatusInput, options?: Parameters<typeof apiClient>[1]): Promise<setThreadStatusResponse> => {
@@ -1731,7 +1736,7 @@ export function useSetThreadStatus<TData = Awaited<ReturnType<typeof setThreadSt
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 利用者がスレッドをクローズにするかオープンに戻す
+ * @summary 利用者がスレッドをクローズにする・オープンに戻す・オープンのまま残すと決める
  */
 
 export function useSetThreadStatus<TData = Awaited<ReturnType<typeof setThreadStatus>>, TError = Problem>(

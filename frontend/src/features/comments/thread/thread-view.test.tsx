@@ -43,10 +43,14 @@ const unseen = {
       target_title: null,
       loc: null,
       events: [],
+      keep: null,
       posts: [{ id: "TH-1-1", author: "ai", body: "どちらにしますか", created: "2026-11-01T00:00:00+00:00", seen: false }],
     },
   ],
 };
+
+// 利用者の保持の記録
+const KEEP = { author: "user", reason: null, created: "2026-11-02T00:00:00+00:00" } as const;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -204,6 +208,104 @@ describe("ThreadView", () => {
     await userEvent.click(screen.getByRole("button", { name: "クローズにする" }));
     await waitFor(() => expect(calls).toBe(2));
     expect(alertBeforeSecond).toBe(false);
+  });
+
+  // 保持の付与と解除を送信し、押した状態と記録に反映する（正常系）
+  test("thread_view_when_keep", async () => {
+    // 準備
+    let keep: typeof KEEP | null = null;
+    const bodies: { status: string; reason: string | null }[] = [];
+    server.use(
+      http.get("/api/threads", () => HttpResponse.json({ threads: [{ ...unseen.threads[0], keep }] })),
+      http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
+      http.patch("/api/threads/:id", async ({ request }) => {
+        const body = (await request.json()) as { status: string; reason: string | null };
+        bodies.push(body);
+        keep = body.status === "keep" ? KEEP : null;
+        return HttpResponse.json({ id: "TH-1", status: "open", kept: keep !== null, changed: true });
+      }),
+    );
+    renderRoute("/?panel=comments&thread=TH-1");
+    const name = { name: "保持" };
+    // 実行・検証（付与）
+    await userEvent.click(await screen.findByRole("button", name));
+    const record = await screen.findByText("あなたが保持しました");
+    expect(record.closest("li")).toBe(record.closest("ol")?.lastElementChild);
+    expect(screen.getByRole("button", name)).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => { expect(screen.getByRole("button", name)).toHaveFocus(); });
+    // 実行・検証（解除）
+    await userEvent.click(screen.getByRole("button", name));
+    await waitFor(() => { expect(screen.queryByText("あなたが保持しました")).toBeNull(); });
+    expect(screen.getByRole("button", name)).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() => { expect(screen.getByRole("button", name)).toHaveFocus(); });
+    expect(bodies).toEqual([{ status: "keep", reason: null }, { status: "open", reason: null }]);
+    expect(new URLSearchParams(window.location.search).get("thread")).toBe("TH-1");
+  });
+
+  // クローズのスレッドには保持を出さない（正常系）
+  test.each([
+    { status: "open", expected: 1 },
+    { status: "closed", expected: 0 },
+  ])("thread_view_when_keep_hidden (status: $status)", async ({ status, expected }) => {
+    // 準備
+    server.use(
+      http.get("/api/threads", () => HttpResponse.json({ threads: [{ ...unseen.threads[0], status }] })),
+      http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
+    );
+    // 実行
+    renderRoute("/?panel=comments&thread=TH-1");
+    // 検証
+    await screen.findByRole("button", { name: /クローズにする|オープンに戻す/ });
+    expect(screen.queryAllByRole("button", { name: "保持" })).toHaveLength(expected);
+  });
+
+  // 保持を変えられなかったら理由を出す（異常系）
+  test.each([
+    { name: "keep", kept: false, expected: "保持できませんでした。クローズのスレッドです" },
+    { name: "release", kept: true, expected: "保持を解除できませんでした。クローズのスレッドです" },
+  ])("thread_view_when_keep_failed ($name)", async ({ kept, expected }) => {
+    // 準備
+    server.use(
+      http.get("/api/threads", () => HttpResponse.json({ threads: [{ ...unseen.threads[0], keep: kept ? KEEP : null }] })),
+      http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
+      http.patch("/api/threads/:id", () => HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "クローズのスレッドです" }, { status: 409, headers: { "Content-Type": "application/problem+json" } })),
+    );
+    renderRoute("/?panel=comments&thread=TH-1");
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: "保持" }));
+    // 検証
+    expect(await screen.findByRole("alert")).toHaveTextContent(expected);
+    expect(screen.getByRole("button", { name: "保持" })).toHaveAttribute("aria-pressed", String(kept));
+  });
+
+  // 片方の応答を待つ間は、もう片方を押せない（正常系）
+  test.each([
+    { pressed: "保持", other: "クローズにする" },
+    { pressed: "クローズにする", other: "保持" },
+  ])("thread_view_when_status_pending ($pressed)", async ({ pressed, other }) => {
+    // 準備
+    let calls = 0;
+    let release = (): void => undefined;
+    const answered = new Promise<void>((resolve) => { release = resolve; });
+    server.use(
+      http.get("/api/threads", () => HttpResponse.json(unseen)),
+      http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
+      http.patch("/api/threads/:id", async () => {
+        calls += 1;
+        await answered;
+        return HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "断る" }, { status: 409, headers: { "Content-Type": "application/problem+json" } });
+      }),
+    );
+    renderRoute("/?panel=comments&thread=TH-1");
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: pressed }));
+    // 検証
+    await waitFor(() => { expect(calls).toBe(1); });
+    expect(screen.getByRole("button", { name: other })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: other }));
+    release();
+    await waitFor(() => { expect(screen.getByRole("button", { name: other })).toBeEnabled(); });
+    expect(calls).toBe(1);
   });
 
   // 音声で返信を送信する（正常系）

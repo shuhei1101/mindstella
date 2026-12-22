@@ -132,12 +132,24 @@ class ArgumentError(MindmapError):
         self.argument = argument
 
 
-class OpenTasksRemainError(MindmapError):
-    """手番を返却する `commit` で、状態が `未着手`・`進行中` のタスクが残っている。"""
+class HandBackRejectedError(MindmapError):
+    """手番を返却する `commit` で、未着手・進行中のタスクか、扱いを決めていないスレッドが残っている。"""
 
-    def __init__(self, lines: list[str]) -> None:
-        """残っているタスクごとの `{ID}: {状態}: {タイトル}` の行を持つ。"""
-        super().__init__("未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）", lines)
+    def __init__(self, task_lines: list[str], thread_lines: list[str]) -> None:
+        """残っているタスクとスレッドの行を持つ。両方なら、スレッドのメッセージも `lines` に並べる。"""
+        tasks = "未着手・進行中のタスクが残っています（保留・完了・中止にしてから呼び直してください）"
+        threads = (
+            "利用者が既読で返信のないスレッドが残っています"
+            "（set_thread_status でクローズにするか、keep と理由で残してから呼び直してください）"
+        )
+        # スレッドだけが残っている
+        if not task_lines:
+            super().__init__(threads, thread_lines)
+        # タスクだけか、両方が残っている
+        else:
+            super().__init__(
+                tasks, [*task_lines, *([f"エラー: {threads}", *thread_lines] if thread_lines else [])]
+            )
 
 
 class DownloadFailedError(MindmapError):
@@ -174,6 +186,10 @@ class LocalRuleUnreadableError(MindmapError):
 
 class ThreadCloseRejectedError(MindmapError):
     """取り込み待ちの利用者の書き込みか利用者が未読の AI の書き込みのあるスレッドを、AI がクローズにしようとした。`lines` に該当した条件ごとの書き込みの ID と案内を持つ。"""
+
+
+class ThreadKeepRejectedError(MindmapError):
+    """クローズのスレッドか、AI が取り込んでいない利用者の書き込みのあるスレッドを残そうとした。`lines` に取り込み待ちの案内の行を持つ。配信は 409 にする。"""
 
 
 class WorkspaceIdConflictError(MindmapError):

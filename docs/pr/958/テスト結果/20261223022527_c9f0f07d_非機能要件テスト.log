@@ -1,0 +1,225 @@
+# 非機能要件テスト（1 回目に 1 件 fail、続く 3 回は全 pass）
+commit: c9f0f07d
+
+## 1 回目（開始の時点のロードアベレージ 約 21）
+
+$ pytest tests/nfr -v -p no:cacheprovider --durations=30
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p958/venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-957
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 11 items
+
+tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium] PASSED [  9%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt] PASSED [ 18%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[thread] FAILED [ 27%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread] PASSED [ 36%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status] PASSED [ 45%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[reply] PASSED [ 54%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt] PASSED [ 63%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread] PASSED [ 72%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread] PASSED [ 81%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status] PASSED [ 90%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply] PASSED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_record_operation_time[thread] ______________________
+
+tool = 'thread'
+make_workspace = <function make_workspace.<locals>._make at 0x73ed1a4ef6a0>
+make_item = <function make_item.<locals>._make at 0x73ed1924aca0>
+make_post = <function make_post.<locals>._make at 0x73ed1924aac0>
+make_thread = <function make_thread.<locals>._make at 0x73ed1924a520>
+write_threads = <function write_threads.<locals>._write at 0x73ed19249f80>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x73ed1b532cf0>>
+
+    @pytest.mark.parametrize("tool", TOOLS)
+    def test_record_operation_time(
+        tool: str,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_post: MakePost,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+        call_tool: CallTool,
+    ) -> None:
+        """記録が数百件のワークスペースで、1 件の操作を 1 秒以下で終える（正常系）。"""
+        # 準備
+        # `thread` は未読の書き込みを既読にする処理を、ほかは既読の書き込みを取り込む処理を測る
+        root = _make_large_workspace(
+            make_workspace, make_item, make_post, make_thread, write_threads, ai_read=tool != "thread"
+        )
+        warmup = call_tool(tool, workspace=str(root), **_arguments(tool, [WARMUP_NUMBER]))
+        assert warmup.is_error is False, warmup.text
+        arguments = _arguments(tool, [1])
+        # 実行
+        started = time.perf_counter()
+        result = call_tool(tool, workspace=str(root), **arguments)
+        elapsed = time.perf_counter() - started
+        # 検証
+        assert result.is_error is False, result.text
+        assert result.data is not None
+        items = as_dicts(result.data["items"])
+        assert [item["error"] for item in items] == [None]
+        assert all(item[PROCESSED_KEYS[tool]] for item in items)
+>       assert elapsed <= LIMIT_SEC, f"{tool} が {elapsed:.3f} 秒かかった"
+E       AssertionError: thread が 1.010 秒かかった
+E       assert 1.0098551269911695 <= 1.0
+
+tests/nfr/test_record_operation_time.py:143: AssertionError
+============================= slowest 30 durations =============================
+3.19s call     tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+2.33s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[thread]
+1.66s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread]
+1.58s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread]
+1.40s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+1.36s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+1.30s setup    tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+1.29s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status]
+1.26s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread]
+1.15s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt]
+1.15s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status]
+1.10s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[reply]
+0.74s setup    tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+0.47s teardown tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+0.40s teardown tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+
+(15 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED tests/nfr/test_record_operation_time.py::test_record_operation_time[thread]
+======================== 1 failed, 10 passed in 20.48s =========================
+
+real	0m19.090s
+user	0m14.704s
+sys	0m0.822s
+
+## 2 回目
+
+$ uptime; pytest tests/nfr -v -p no:cacheprovider --durations=0
+ 02:16:34 up 2 days,  3:31,  2 users,  load average: 10.89, 17.33, 19.88
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p958/venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-957
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 11 items
+
+tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium] PASSED [  9%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt] PASSED [ 18%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[thread] PASSED [ 27%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread] PASSED [ 36%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status] PASSED [ 45%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[reply] PASSED [ 54%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt] PASSED [ 63%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread] PASSED [ 72%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread] PASSED [ 81%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status] PASSED [ 90%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply] PASSED [100%]
+
+============================== slowest durations ===============================
+2.93s call     tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+1.61s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread]
+1.57s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[thread]
+1.36s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status]
+1.16s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+1.11s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[reply]
+1.10s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status]
+1.09s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+1.09s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread]
+1.04s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread]
+1.01s setup    tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+1.00s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt]
+0.88s teardown tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+0.64s setup    tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+0.33s teardown tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+
+(18 durations < 0.005s hidden.  Use -vv to show these durations.)
+============================= 11 passed in 18.22s ==============================
+
+## 3 回目
+
+$ uptime; pytest tests/nfr -v -p no:cacheprovider --durations=0
+ 02:16:53 up 2 days,  3:31,  2 users,  load average: 11.23, 16.97, 19.71
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p958/venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-957
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 11 items
+
+tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium] PASSED [  9%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt] PASSED [ 18%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[thread] PASSED [ 27%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread] PASSED [ 36%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status] PASSED [ 45%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[reply] PASSED [ 54%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt] PASSED [ 63%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread] PASSED [ 72%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread] PASSED [ 81%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status] PASSED [ 90%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply] PASSED [100%]
+
+============================== slowest durations ===============================
+3.18s call     tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+1.75s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread]
+1.35s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[thread]
+1.14s setup    tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+1.01s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[reply]
+1.00s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread]
+0.97s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status]
+0.97s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status]
+0.97s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt]
+0.95s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread]
+0.92s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+0.91s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+0.75s setup    tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+0.41s teardown tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+0.29s teardown tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+
+(18 durations < 0.005s hidden.  Use -vv to show these durations.)
+============================= 11 passed in 16.59s ==============================
+
+## 4 回目
+
+$ uptime; pytest tests/nfr -v -p no:cacheprovider --durations=0
+ 02:17:08 up 2 days,  3:31,  2 users,  load average: 9.70, 16.35, 19.46
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/p958/venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sprint-bundle-957
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 11 items
+
+tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium] PASSED [  9%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt] PASSED [ 18%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[thread] PASSED [ 27%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread] PASSED [ 36%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status] PASSED [ 45%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[reply] PASSED [ 54%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt] PASSED [ 63%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread] PASSED [ 72%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread] PASSED [ 81%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status] PASSED [ 90%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply] PASSED [100%]
+
+============================== slowest durations ===============================
+2.94s call     tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+1.43s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[thread]
+1.35s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread]
+1.01s setup    tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+1.00s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+0.98s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status]
+0.97s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[reply]
+0.97s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+0.94s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status]
+0.91s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread]
+0.91s call     tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread]
+0.86s call     tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt]
+0.75s teardown tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply]
+0.63s setup    tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt]
+0.23s teardown tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium]
+
+(18 durations < 0.005s hidden.  Use -vv to show these durations.)
+============================= 11 passed in 15.93s ==============================
+

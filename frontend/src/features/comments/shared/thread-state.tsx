@@ -26,6 +26,9 @@ export const ThreadState = ({ status }: { status: ThreadStateKind }) => (
 /** レビュー中のマーカー */
 export const PendingMark = () => <OutlineBadge label="レビュー中" icon="edit" className={classes.pending} dataAttributes={{ "data-part": "pending" }} />;
 
+/** 保持中のマーカー */
+export const KeepMark = () => <OutlineBadge label="保持中" icon="keep" shape="plain" className={classes.keep} dataAttributes={{ "data-part": "keep" }} />;
+
 /** 未読の札 */
 export const UnseenMark = () => (
   <span data-part="unread" className={classes.unread}>

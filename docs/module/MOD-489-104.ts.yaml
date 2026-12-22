@@ -329,4 +329,22 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `pendingCommentCounts` | 件数・count・isChoice・pending | `itemThreadCount`（詳細パネルの件数。スレッドを数え、返信を数えない）・『list-screen』の `counts`（一覧の件数。`target` を持つ書き込みだけを数える） | `itemThreadCount` を置き換え、一覧の `counts` もこの関数へ寄せる。詳細パネルと一覧が同じ数え方（部品設計『コメントのマーカー』の `count`）になる |
+    | `ThreadKeep` | keep・保持・event・記録 | `ThreadEvent`（`kind`・`author`・`created`・`reason`） | 別に新規作成する。サーバーが返すキーに `kind` が無く、並びに入る記録と違い、スレッドに 1 件だけ持つ |
 visibility: internal
+data_models:
+  - name: ThreadKeep
+    title: 保持の記録
+    container: frontend/src/shared/core/comments.ts
+    usecase: スレッドで話す
+    role: DTO
+    summary: '`GET /api/threads` の `threads[].keep`。有効な保持だけをサーバーが返すため、画面では有効かを判定しない。`Thread` は必須のキー `keep: ThreadKeep | null` で持つ'
+    properties:
+      - name: author
+        type: '"user" | "ai"'
+        description: 保持した書き手
+      - name: reason
+        type: string | null
+        description: 理由。利用者の保持では `null`
+      - name: created
+        type: string
+        description: 保持した日時

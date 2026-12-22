@@ -273,7 +273,7 @@ paths:
   /api/threads/{id}:
     patch:
       operationId: setThreadStatus
-      summary: 利用者がスレッドをクローズにするかオープンに戻す
+      summary: 利用者がスレッドをクローズにする・オープンに戻す・オープンのまま残すと決める
       parameters:
         - name: id
           in: path
@@ -300,6 +300,12 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "404":
           description: スレッドが無い
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: クローズのスレッドを残そうとした
           content:
             application/problem+json:
               schema:
@@ -848,14 +854,15 @@ components:
       type: object
       required: [status]
       properties:
-        status: { type: string, enum: [open, closed] }
+        status: { type: string, enum: [open, closed, keep] }
         reason: { type: [string, "null"] }
     ThreadStatusReply:
       type: object
-      required: [id, status, changed]
+      required: [id, status, kept, changed]
       properties:
         id: { type: string }
         status: { type: string, enum: [open, closed] }
+        kept: { type: boolean }
         changed: { type: boolean }
     SeenReply:
       type: object

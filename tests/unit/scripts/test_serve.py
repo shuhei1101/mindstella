@@ -1916,7 +1916,7 @@ def test_patch_thread_status(
     # 実行
     result = serve.patch_thread_status(root, "TH-1", {"status": "closed", "reason": "案 A で決着"})
     # 検証
-    assert result == {"id": "TH-1", "status": "closed", "changed": True}
+    assert result == {"id": "TH-1", "status": "closed", "kept": False, "changed": True}
     saved = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     thread = saved["items"][0]
     assert thread["events"][-1]["author"] == "user"
@@ -2296,6 +2296,12 @@ def test_edits_save_response(
             404,
             None,
             id="thread_not_found",
+        ),
+        pytest.param(
+            lambda: errors.ThreadKeepRejectedError("スレッド TH-1 は残せません"),
+            409,
+            None,
+            id="thread_keep_rejected",
         ),
         pytest.param(
             lambda: CommentConflictError(
@@ -3995,3 +4001,68 @@ def test_hook_command(
     # 検証
     assert result == expected
     assert _hook_skipped(caplog) == skipped
+
+
+# 利用者が残した TH-1 の keep
+USER_KEEP = {
+    "author": "user",
+    "reason": None,
+    "created": "2026-10-12T01:00:00+00:00",
+    "last_post": "TH-1-1",
+}
+
+
+@pytest.mark.parametrize(
+    ("thread_overrides", "data", "expected_kept"),
+    [
+        pytest.param({}, {"status": "keep"}, True, id="keep"),
+        pytest.param({"keep": USER_KEEP}, {"status": "open"}, False, id="release"),
+    ],
+)
+def test_patch_thread_status_when_keep(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    thread_overrides: dict[str, object],
+    data: dict[str, object],
+    expected_kept: bool,
+) -> None:
+    """残す指定を付け、オープンの指定で解除する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", **thread_overrides))
+    # 実行
+    result = serve.patch_thread_status(root, "TH-1", data)
+    # 検証
+    assert result == {"id": "TH-1", "status": "open", "kept": expected_kept, "changed": True}
+    saved = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
+    assert ("keep" in saved["items"][0]) is expected_kept
+
+
+@pytest.mark.parametrize(
+    ("status", "data", "expected"),
+    [
+        pytest.param("closed", {"status": "keep"}, "ThreadKeepRejectedError", id="closed"),
+        pytest.param("open", {"status": "keep", "reason": "a"}, "ArgumentError", id="with_reason"),
+    ],
+)
+def test_patch_thread_status_when_keep_rejected(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    status: str,
+    data: dict[str, object],
+    expected: str,
+) -> None:
+    """クローズのスレッドと、理由を持つ指定は断る（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", status=status))
+    before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+    # 実行
+    outcome = _patch_outcome(root, "TH-1", data)
+    # 検証
+    assert outcome == expected
+    assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
