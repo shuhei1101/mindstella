@@ -161,12 +161,15 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
       if (!placed) return;
       // カーソルを動かして開いたツールチップは、並びを動かすと閉じるため、合わせ直しを終える
-      if (pointerMoved && hasOpenTip(element)) stop();
+      if (pointerMoved && hasOpenTip(element)) observer?.disconnect();
       else place();
     }) : null;
+    // 合わせ直す間は、高さが変わったときのブラウザのスクロールの位置の調整を止める（調整は、上の通知より前に並びを動かす）
+    element.style.overflowAnchor = "none";
     const stop = (): void => {
       listening.abort();
       observer?.disconnect();
+      element.style.overflowAnchor = "";
     };
     // 利用者が画面を操作した後は合わせ直さない。スレッドを開いた操作（監視を始める前のイベント）は数えない
     const onOperate = (event: Event): void => {
