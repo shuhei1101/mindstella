@@ -345,6 +345,22 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(params()).toEqual(["external", "A-2"]));
   });
 
+  // 外部の資料を開いたまま「資料」のタブを押した後に一覧の資料を開くと、開いた資料の詳細へ移る（正常系）
+  test("preview_shell_when_item_opened_after_tab_picked", async () => {
+    // 準備
+    sessionStorage.clear();
+    stubRecords({ docs: [{ id: "A-1", title: "作った資料", status: "下書き" }, { id: "A-2", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] });
+    renderRoute("/?tab=external&id=A-2");
+    await screen.findByRole("complementary", { name: /詳細/ });
+    await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /^資料/ }));
+    // 実行
+    await userEvent.click(await within(screen.getByRole("main")).findByRole("button", { name: "作った資料" }));
+    // 検証
+    await waitFor(() => expect(window.location.search).toBe("?tab=docs&id=A-1"));
+    expect(await screen.findByRole("complementary", { name: /作った資料|詳細/ })).toHaveTextContent("作った資料");
+    expect(window.location.search).toBe("?tab=docs&id=A-1");
+  });
+
   // 表示しない種類の項目は概要で開く（正常系）
   test("preview_shell_when_search_hidden_kind", async () => {
     // 準備
