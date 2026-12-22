@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 import socket
 import sys
+import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -59,6 +61,23 @@ def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(mdmark_ref, "fetch_develop_version", _unreachable, raising=False)
     monkeypatch.setattr(mdmark_ref, "_resolver", None)
+
+
+@pytest.fixture
+def restore_logging() -> Iterator[None]:
+    """ロガーの出力先・水準と捕捉されない例外のフックを、テストの後に元へ戻す。"""
+    root = logging.getLogger()
+    handlers = list(root.handlers)
+    loggers = [root, *(logging.getLogger(name) for name in ("httpx2", "httpx", "uvicorn.access"))]
+    levels = [logger.level for logger in loggers]
+    hooks = (sys.excepthook, threading.excepthook)
+    yield
+    for handler in [handler for handler in root.handlers if handler not in handlers]:
+        root.removeHandler(handler)
+        handler.close()
+    for logger, level in zip(loggers, levels, strict=True):
+        logger.setLevel(level)
+    sys.excepthook, threading.excepthook = hooks
 
 
 @pytest.fixture

@@ -530,7 +530,7 @@ def test_is_outdated(
 
 
 def test_unit_text(tmp_path: Path) -> None:
-    """ExecStart・引き渡す環境変数・記録の書き足し先を持つユニットを返却する（正常系）。"""
+    """ExecStart・引き渡す環境変数・記録の出力先を持つユニットを返却する（正常系）。"""
     # 準備
     log_file = tmp_path / "server.log"
     plugin_root = tmp_path / "plugin"
@@ -543,6 +543,7 @@ def test_unit_text(tmp_path: Path) -> None:
             "PROJECT_INDEX_PORT": "8786",
             "PATH": "/h/.local/bin:/usr/bin",
             "HOME": "/h",
+            "MINDSTELLA_LOG_FILE": "/other",
         },
         log_file,
     )
@@ -553,8 +554,9 @@ def test_unit_text(tmp_path: Path) -> None:
     assert "Environment=PROJECT_INDEX_PORT=8786" in lines
     assert "Environment=PATH=/h/.local/bin:/usr/bin" in lines
     assert not any("HOME=" in line for line in lines)
-    assert f"StandardOutput=append:{log_file}" in lines
-    assert f"StandardError=append:{log_file}" in lines
+    assert [line for line in lines if "MINDSTELLA_LOG_FILE" in line] == [f"Environment=MINDSTELLA_LOG_FILE={log_file}"]
+    assert f"StandardOutput=truncate:{tmp_path / 'server-start.log'}" in lines
+    assert "StandardError=inherit" in lines
     assert "Type=exec" in lines
     assert "Restart=on-failure" in lines
 
@@ -642,6 +644,45 @@ def test_wait_until_ready_when_exited(tmp_path: Path, unit_state: str) -> None:
         )
     assert raised.value.state == unit_state
     assert raised.value.log_tail == TAIL_LOG_LINES
+
+
+def _write_file(path: Path, text: str | None) -> None:
+    """ファイルを書き込む（None なら作らない）。"""
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("log_text", "log_offset", "expected"),
+    [
+        pytest.param("前の行\n記録 1\n記録 2\n記録 3\n", 10, ["起動 1", "起動 2", "記録 1", "記録 2", "記録 3"], id="both"),
+        pytest.param(None, 0, ["起動 1", "起動 2"], id="start_log_only"),
+        pytest.param(
+            "記録 1\n記録 2\n記録 3\n", 100000, ["起動 1", "起動 2", "記録 1", "記録 2", "記録 3"], id="rotated"
+        ),
+    ],
+)
+def test_wait_until_ready_when_exited_log(
+    tmp_path: Path, log_text: str | None, log_offset: int, expected: list[str]
+) -> None:
+    """起動の際の出力と追記された記録を合わせて示す（異常系）。"""
+    # 準備
+    log_file = tmp_path / "server.log"
+    _write_file(log_file, log_text)
+    (tmp_path / "server-start.log").write_text("起動 1\n起動 2\n", encoding="utf-8")
+    fake = _FakeTime()
+    # 実行・検証
+    with pytest.raises(ensure_server.ServerExitedError) as raised:
+        ensure_server.wait_until_ready(
+            8784,
+            log_file=log_file,
+            log_offset=log_offset,
+            fetch=_Recorder(None),
+            unit_state=lambda: "failed",
+            clock=fake.clock,
+            sleep=fake.sleep,
+        )
+    assert raised.value.log_tail == expected
 
 
 def test_wait_until_ready_when_timeout(tmp_path: Path) -> None:

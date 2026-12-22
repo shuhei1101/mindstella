@@ -3,10 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { useSearch } from "@tanstack/react-router";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
+import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { invalidatePreview } from "@/shared/hooks/preview-queries";
 import type { DetailTab } from "@/shared/stores/prefs-store";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
@@ -468,7 +470,7 @@ describe("DetailPanel", () => {
   ])("detail_panel_when_external ($name)", async ({ status, retry }) => {
     // 準備
     let calls = 0;
-    const state = { status, missing: null, body: status === "ok" ? "配信元の本文" : null, marked_body: null, uncommittable: null };
+    const state = { status, missing: null, body: status === "ok" ? "配信元の本文" : null, marked_body: null };
     server.use(
       http.get("*/api/records", () => {
         calls += 1;
@@ -485,5 +487,104 @@ describe("DetailPanel", () => {
     expect(within(panel).queryByRole("button", { name: "編集する" })).toBeNull();
     expect(panel.textContent.includes("配信元の本文")).toBe(!retry);
     await waitFor(() => expect(calls - before).toBe(retry ? 1 : 0));
+  });
+
+  // 「不採用」を、表示しているバージョンが決定済みの検討事項でだけ出す（正常系）
+  test.each([
+    { name: "open", status: "未決定", history: [], url: "/?tab=decisions&id=D-3", shown: false, was: null },
+    { name: "decided", status: "決定済み", history: [], url: "/?tab=decisions&id=D-3", shown: true, was: null },
+    { name: "diff", status: "決定済み", history: [{ seq: 2, status: "未決定" }], url: "/?tab=decisions&id=D-3&diff=V-2", shown: true, was: "なし" },
+    { name: "diff_now_review", status: "要見直し", history: [{ seq: 3, status: "決定済み" }, { seq: 2, status: "未決定" }], url: "/?tab=decisions&id=D-3&diff=V-2", shown: true, was: "なし" },
+  ])("detail_panel_when_rejected_option ($name)", async ({ status, history, url, shown, was }) => {
+    // 準備（V-2 で案 A を採用した検討事項）
+    const before = [{ key: "A", content: "案 A" }, { key: "B", content: "案 B", adopted: false }];
+    stubRecords({
+      decisions: [
+        {
+          id: "D-3",
+          title: "D-3の題",
+          status,
+          options: [{ key: "A", content: "案 A", adopted: status !== "未決定" }, { key: "B", content: "案 B", adopted: false }],
+          history: history.map((entry) => ({ seq: entry.seq, at: "2026-11-02T00:00:00+00:00", before: entry.seq === 2 ? { status: entry.status, options: before } : { status: entry.status }, body_diff: [] })),
+        },
+      ],
+      changes: { ...changes, last_seq: 3, sets: changes.sets.map((set) => (set.id === "V-2" ? { ...set, changed: ["D-3"] } : set)) },
+    });
+    // 実行
+    renderRoute(url);
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    await within(panel).findByText("案 B");
+    // 検証
+    const badge = within(panel).queryByText("不採用");
+    expect(badge !== null).toBe(shown);
+    expect(badge?.closest(".df-kv")?.querySelector(".df-was")?.textContent.replace("前の値: ", "") ?? null).toBe(was);
+  });
+
+  const externalDoc = { id: "A-1", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } };
+  const externalState = { status: "ok", missing: null, body: "配信元の本文", marked_body: null, body_format: "markdown", conversion_error: null };
+
+  // 外部の資料の本文を取得できたときだけ直コミットの可否を取得し、修正できない理由を出す（正常系）
+  test.each([
+    { name: "reason", reply: { status: 200, body: { uncommittable: "r" } }, doc: externalDoc, state: externalState, embedded: false, note: "AI はこの資料を修正できません。r", requested: true },
+    { name: "not_found", reply: { status: 404, body: { detail: "ありません" } }, doc: externalDoc, state: externalState, embedded: false, note: null, requested: true },
+    { name: "missing", reply: { status: 200, body: { uncommittable: "r" } }, doc: externalDoc, state: { ...externalState, status: "missing", missing: "doc", body: null, body_format: null }, embedded: false, note: null, requested: false },
+    { name: "body_doc", reply: { status: 200, body: { uncommittable: "r" } }, doc: { id: "A-1", title: "作った資料", status: "下書き", body: "docs/A-1.md" }, state: externalState, embedded: false, note: null, requested: false },
+    { name: "embedded", reply: { status: 200, body: { uncommittable: "r" } }, doc: externalDoc, state: externalState, embedded: true, note: null, requested: false },
+  ])("detail_panel_when_external_commit_check ($name)", async ({ reply, doc, state, embedded, note, requested }) => {
+    // 準備
+    const requests: string[] = [];
+    const records = { docs: [doc], bodies: { "docs/A-1.md": "本文" }, external_docs: { "A-1": state } };
+    stubRecords(records);
+    server.use(
+      http.get("*/api/external-docs/:id/commit-check", ({ params }) => {
+        requests.push(String(params["id"]));
+        return HttpResponse.json(reply.body, { status: reply.status });
+      }),
+    );
+    const data = document.createElement("script");
+    data.type = "application/json";
+    data.id = "mindmap-data";
+    data.textContent = embedded ? JSON.stringify({ ...RECORDS, ...records }) : "";
+    document.body.append(data);
+    resetEmbeddedDataForTest();
+    onTestFinished(() => {
+      data.remove();
+      resetEmbeddedDataForTest();
+    });
+    // 実行
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    await within(panel).findByRole("heading", { level: 2, name: doc.title });
+    // 検証
+    await waitFor(() => { expect(requests.length > 0).toBe(requested); });
+    await waitFor(() => { expect(within(panel).queryByRole("note")?.textContent ?? null).toBe(note); });
+    expect(requests.every((id) => id === "A-1")).toBe(true);
+  });
+
+  // 取得し直している間は前の理由を出したままにし、応答の後に消す（正常系）
+  test("detail_panel_when_external_commit_check (refetch)", async () => {
+    // 準備（2 回目の応答を合図まで待たせる）
+    const second = Promise.withResolvers<undefined>();
+    let requests = 0;
+    stubRecords({ docs: [externalDoc], external_docs: { "A-1": externalState } });
+    server.use(
+      http.get("*/api/external-docs/:id/commit-check", async () => {
+        requests += 1;
+        if (requests === 1) return HttpResponse.json({ uncommittable: "r" });
+        await second.promise;
+        return HttpResponse.json({ uncommittable: null });
+      }),
+    );
+    const { queryClient } = renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    await within(panel).findByRole("note");
+    // 実行
+    const refetched = invalidatePreview(queryClient);
+    await waitFor(() => { expect(requests).toBe(2); });
+    // 検証
+    expect(within(panel).getByRole("note")).toHaveTextContent("AI はこの資料を修正できません。r");
+    second.resolve(undefined);
+    await refetched;
+    await waitFor(() => { expect(within(panel).queryByRole("note")).not.toBeInTheDocument(); });
   });
 });

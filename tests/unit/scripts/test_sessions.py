@@ -2342,20 +2342,20 @@ def test_screen_session_status(
 
 
 @pytest.mark.parametrize(
-    ("event", "expected_calls"),
+    ("event", "expected"),
     [
-        pytest.param({"event": "stop", "claude_session_id": "c1"}, 1, id="stop"),
+        pytest.param({"event": "stop", "claude_session_id": "c1"}, [True], id="stop"),
         pytest.param(
             {"event": "stop_failure", "claude_session_id": "c1", "error": "server_error"},
-            1,
+            [False],
             id="stop_failure",
         ),
-        pytest.param({"event": "prompt_submit", "claude_session_id": "c1"}, 0, id="prompt_submit"),
+        pytest.param({"event": "prompt_submit", "claude_session_id": "c1"}, [], id="prompt_submit"),
     ],
 )
 def test_record_event_when_stop_publishes(
     event: dict[str, object],
-    expected_calls: int,
+    expected: list[bool],
     ctx: SessionsContext,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -2363,16 +2363,20 @@ def test_record_event_when_stop_publishes(
     # 準備
     _write_session(ctx)
     calls: list[tuple[object, str, str]] = []
+    judged: list[bool] = []
+
+    def _commit(ctx: SessionsContext, workspace_id: str, reason: str, *, complete_docs: bool = False) -> None:
+        """呼ばれた引数を記録する。"""
+        calls.append((ctx, workspace_id, reason))
+        judged.append(complete_docs)
+
     monkeypatch.setattr(sessions, "_start_thread", _run_now)
-    monkeypatch.setattr(
-        sessions,
-        "_commit_pending",
-        fake_like(sessions._commit_pending)(lambda ctx, workspace_id, reason: calls.append((ctx, workspace_id, reason))),
-    )
+    monkeypatch.setattr(sessions, "_commit_pending", _commit)
     # 実行
     sessions.record_event(SESSION_ID, event, ctx)
     # 検証
-    assert calls == [(ctx, WORKSPACE_ID, "response_end")] * expected_calls
+    assert calls == [(ctx, WORKSPACE_ID, "response_end")] * len(expected)
+    assert judged == expected
 
 
 def test_screen_session_status_when_closed(
@@ -2557,6 +2561,49 @@ def test_commit_pending_when_nothing(
     sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
     # 検証
     assert committed == []
+
+
+@pytest.mark.parametrize(
+    ("raw_files", "expected_complete_docs", "expected_skipped"),
+    [
+        pytest.param({}, True, 0, id="no_tasks"),
+        pytest.param(
+            {"tasks.yaml": "items:\n  - {id: T-1, title: 作業, task_type: 作業, status: 進行中}\n"}, False, 0, id="open_task"
+        ),
+        pytest.param({"tasks.yaml": "items: [\n"}, False, 1, id="tasks_unreadable"),
+    ],
+)
+def test_commit_pending_when_complete_docs(
+    raw_files: dict[str, str],
+    expected_complete_docs: bool,
+    expected_skipped: int,
+    ctx: SessionsContext,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    make_workspace: MakeWorkspace,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """判定する場合は、まとめる変更が無くても run_commit を呼び、残るタスクがあれば判定しない（正常系）。"""
+    # 準備
+    root = make_workspace(raw_files=raw_files)
+    write_threads(root, make_thread("TH-1"))
+    _point_row(ctx, root, monkeypatch)
+    judged: list[object] = []
+
+    def _commit(*_args: object, **kwargs: object) -> dict[str, object]:
+        """資料の自動の完成を判定するかを記録する。"""
+        judged.append(kwargs.get("complete_docs"))
+        return {}
+
+    monkeypatch.setattr(commands, "run_commit", _commit)
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        sessions._commit_pending(ctx, WORKSPACE_ID, "response_end", complete_docs=True)
+    # 検証
+    assert judged == [expected_complete_docs]
+    skipped = [record for record in caplog.records if record.getMessage() == "mindstella.docs.completion_skipped"]
+    assert len(skipped) == expected_skipped
 
 
 def _warning_count(caplog: pytest.LogCaptureFixture) -> int:

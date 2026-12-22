@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import subprocess
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import change_detection
@@ -14,6 +16,7 @@ import store
 import yaml
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
 from claude_input import InputTarget, InputTargets
+from errors import WriteFailedError
 from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace
 from json_values import as_dict, as_dicts, as_list
@@ -178,6 +181,54 @@ def test_start_when_changed_while_stopped(
     _started(root, state_dir, monkeypatch)
     # 検証
     assert as_dicts(as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"])["history"])[0]["by"] == "external"
+
+
+def _read_open_decisions(state_dir: Path, root: Path) -> object:
+    """決まっていない検討事項の記録を読み込む。無ければ None。"""
+    path = state_dir / "workspaces" / workspace_id_for(root) / "open_decisions.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _keep_open_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
+    """記録の作成を差し替えない。"""
+
+
+def _fail_open_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
+    """記録を書けないとする。"""
+
+    def _ensure(*_args: object, **_kwargs: object) -> None:
+        """書き込めないとして WriteFailedError を送出する。"""
+        raise WriteFailedError("書き込めませんでした: open_decisions.json（置き換えできません）")
+
+    monkeypatch.setattr(change_detection, "ensure_open_decisions", _ensure)
+
+
+@pytest.mark.parametrize(
+    ("arrange", "expected"),
+    [
+        pytest.param(_keep_open_decisions, {"decisions": ["D-1"]}, id="created"),
+        pytest.param(_fail_open_decisions, None, id="write_failed"),
+    ],
+)
+def test_start_when_open_decisions(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    arrange: Callable[[pytest.MonkeyPatch], None],
+    expected: dict[str, list[str]] | None,
+) -> None:
+    """決まっていない検討事項の記録を作り、書けなくても検知を始める（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    arrange(monkeypatch)
+    started: list[str] = []
+    monkeypatch.setattr(_IdleThread, "start", lambda self: started.append("start"))
+    # 実行
+    _started(root, tmp_path / "state", monkeypatch)
+    # 検証
+    assert _read_open_decisions(tmp_path / "state", root) == expected
+    assert started == ["start"]
 
 
 def test_poll_when_external(
@@ -812,6 +863,109 @@ def test_sync_glossary_when_rejected(
     # 検証
     assert caplog.text.count("glossary_rejected:") == 2
     assert detector._glossary_pending is True
+
+
+class _InlineThread:
+    """start を呼んだときに、別のスレッドを立てずにその場で実行するスレッドの代わり。"""
+
+    def __init__(self, *, target: Callable[[], None], **_kwargs: object) -> None:
+        """実行する処理を持つ。"""
+        self._target = target
+
+    def start(self) -> None:
+        """その場で実行する。"""
+        self._target()
+
+    def is_alive(self) -> bool:
+        """動いていないことを返す。"""
+        return False
+
+
+def test_poll_when_glossary_keeps_failing(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """照合が失敗し続けても、待ってからやり直し、同じ失敗は 1 回だけログに残す（異常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    monkeypatch.setattr(change_detection.threading, "Thread", _InlineThread)
+    clock = [CLOCK_START]
+    monkeypatch.setattr(change_detection.time, "monotonic", fake_like(change_detection.time.monotonic)(lambda: clock[0]))
+    reasons = ["同じ理由"]
+    calls: list[str] = []
+
+    def _sync() -> None:
+        """今の理由の ValueError を送出する。"""
+        calls.append(reasons[0])
+        raise ValueError(reasons[0])
+
+    monkeypatch.setattr(detector, "sync_glossary", _sync)
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        detector.poll()
+        detector.poll()
+        clock[0] += change_detection.GLOSSARY_RETRY_SEC
+        detector.poll()
+        clock[0] += change_detection.GLOSSARY_RETRY_SEC
+        reasons[0] = "違う理由"
+        detector.poll()
+    # 検証
+    assert calls == ["同じ理由", "同じ理由", "違う理由"]
+    assert caplog.text.count("glossary_failed") == 2
+
+
+# 照合の失敗をログに残した印
+FAILED_MARK = ("ValueError", "同じ理由")
+
+
+def _without_tables(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
+    """照合する表を無くす。"""
+    (root / "docs" / "A-1.mark.md").write_text("表の無い本文\n", encoding="utf-8")
+
+
+def _without_changes(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
+    """変わる用語が無いとする。"""
+    monkeypatch.setattr(change_detection, "plan_glossary", ignoring_args(lambda: []))
+
+
+def _written_terms(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
+    """用語を書き込めたとする。"""
+    monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "written"))
+
+
+def _conflicting_terms(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
+    """用語の書き込みが重なったとする。"""
+    monkeypatch.setattr(change_detection, "write_docs", ignoring_args(lambda: "conflict"))
+
+
+@pytest.mark.parametrize(
+    ("arrange", "expected"),
+    [
+        pytest.param(_without_tables, None, id="no_tables"),
+        pytest.param(_without_changes, None, id="no_changes"),
+        pytest.param(_written_terms, None, id="written"),
+        pytest.param(_conflicting_terms, FAILED_MARK, id="conflict"),
+    ],
+)
+def test_sync_glossary_resets_failed(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    arrange: Callable[[pytest.MonkeyPatch, Path], None],
+    expected: tuple[str, str] | None,
+) -> None:
+    """照合に成功したら、同じ失敗を再びログに残せるようにする（正常系）。"""
+    # 準備
+    detector, root = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    arrange(monkeypatch, root)
+    detector.poll()
+    detector._glossary_failed_logged = FAILED_MARK
+    # 実行
+    detector.sync_glossary()
+    # 検証
+    assert detector._glossary_failed_logged == expected
 
 
 @pytest.mark.parametrize(

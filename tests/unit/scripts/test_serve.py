@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Generator, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
@@ -38,7 +39,7 @@ from errors import (
     WriteFailedError,
 )
 from external_docs import ExternalRef, ExternalResult
-from fakes import fake_like
+from fakes import fake_like, ignoring_args
 from fixture_types import (
     MakeComment,
     MakeEdit,
@@ -68,6 +69,9 @@ PORT = 5000
 
 # 接続や応答を待つ上限秒数
 HTTP_TIMEOUT_SEC = 10
+
+# 重ねた呼び出しが待ち始めるまで置く秒数
+OVERLAP_WAIT_SEC = 0.2
 
 # 前のバージョンの前回開いた日時のファイルに入れていた日時
 FIRST_OPENED = "2026-10-04T13:05:00+00:00"
@@ -1120,6 +1124,67 @@ def test_records_cache_when_not_cacheable() -> None:
     cache.get_or_build(_build)
     # 検証
     assert len(calls) == 2
+
+
+class _GatedBuild:
+    """1 回目だけ合図が来るまで止まり、呼ばれた順の記録を返却する組み立て。"""
+
+    def __init__(self) -> None:
+        """止まったことと、進めてよいことの合図を作る。"""
+        self.entered = threading.Event()
+        self.release = threading.Event()
+        self.count = 0
+
+    def __call__(self) -> tuple[dict[str, object], bool]:
+        """呼ばれた回数を数え、合図を待って記録を返却する。"""
+        self.count += 1
+        order = self.count
+        self.entered.set()
+        self.release.wait(HTTP_TIMEOUT_SEC)
+        return {"decisions": [{"id": f"D-{order}"}]}, True
+
+
+def _overlapping_builds(cache: serve.RecordsCache, build: _GatedBuild) -> list[str]:
+    """5 つのスレッドから重ねて呼び、それぞれの ETag を返却する。"""
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        first = pool.submit(cache.get_or_build, build)
+        assert build.entered.wait(HTTP_TIMEOUT_SEC)
+        others = [pool.submit(cache.get_or_build, build) for _ in range(4)]
+        # 重ねた呼び出しが待ち始めるまで置いてから進める
+        time.sleep(OVERLAP_WAIT_SEC)
+        build.release.set()
+        return [future.result(HTTP_TIMEOUT_SEC).etag for future in [first, *others]]
+
+
+def _discarded_during_build(cache: serve.RecordsCache, build: _GatedBuild) -> list[str]:
+    """1 つ目の組み立ての間に捨て、その後に呼んだ 2 回の ETag を返却する。"""
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(cache.get_or_build, build)
+        assert build.entered.wait(HTTP_TIMEOUT_SEC)
+        cache.discard()
+        build.release.set()
+        first.result(HTTP_TIMEOUT_SEC)
+    return [cache.get_or_build(build).etag, cache.get_or_build(build).etag]
+
+
+@pytest.mark.parametrize(
+    ("build_all", "expected_calls"),
+    [
+        pytest.param(_overlapping_builds, 1, id="concurrent"),
+        pytest.param(_discarded_during_build, 2, id="discarded"),
+    ],
+)
+def test_records_cache_when_concurrent(
+    build_all: Callable[[serve.RecordsCache, _GatedBuild], list[str]], expected_calls: int
+) -> None:
+    """重なった呼び出しは 1 回だけ組み立て、組み立ての間に捨てられたら後の呼び出しで組み立て直す（正常系）。"""
+    # 準備
+    build = _GatedBuild()
+    # 実行
+    etags = build_all(serve.RecordsCache(), build)
+    # 検証
+    assert build.count == expected_calls
+    assert len(set(etags)) == 1
 
 
 def test_records_response_when_not_modified(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -3660,9 +3725,9 @@ def _fetched(status: Literal["ok", "missing", "unreachable"], body: str | None =
 
 
 def _counting_fetch(calls: list[ExternalRef], results: list[ExternalResult]) -> Callable[..., ExternalResult]:
-    """呼ばれた外部の文書の指定を記録し、並びの順に結果を返却する fetch_external の代わりを作る。"""
+    """呼ばれた外部の文書の指定を記録し、並びの順に結果を返却する fetch_external_body の代わりを作る。"""
 
-    def _fetch(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
+    def _fetch(ref: ExternalRef, *, port: int) -> ExternalResult:
         calls.append(ref)
         return results[len(calls) - 1]
 
@@ -3706,8 +3771,9 @@ def test_external_changed(
     registry.start(w2)
     develop = ExternalRef(source="ext", ref="develop", path="docs/a.md")
     main = ExternalRef(source="ext", ref="main", path="docs/a.md")
-    registry._external_cache.put(w1.resolve(), develop, _fetched("ok", "本文"))
-    registry._external_cache.put(w2.resolve(), main, _fetched("ok", "本文"))
+    cache = registry._external_cache
+    cache.put(w1.resolve(), develop, _fetched("ok", "本文"), generation=cache.generation(develop))
+    cache.put(w2.resolve(), main, _fetched("ok", "本文"), generation=cache.generation(main))
     context1 = registry.context_of(workspace_id_of(w1))
     context2 = registry.context_of(workspace_id_of(w2))
     assert context1 is not None
@@ -3727,11 +3793,11 @@ def test_records_response_with_external(
     # 準備
     context = _context(make_workspace(_external_doc(make_item, "A-1")))
     first_calls: list[ExternalRef] = []
-    monkeypatch.setattr(external_docs, "fetch_external", _counting_fetch(first_calls, [_fetched("ok", "本文")]))
+    monkeypatch.setattr(external_docs, "fetch_external_body", _counting_fetch(first_calls, [_fetched("ok", "本文")]))
     first = serve.records_response(context)
     context.records_cache.discard()
     second_calls: list[ExternalRef] = []
-    monkeypatch.setattr(external_docs, "fetch_external", _counting_fetch(second_calls, [_fetched("unreachable")]))
+    monkeypatch.setattr(external_docs, "fetch_external_body", _counting_fetch(second_calls, [_fetched("unreachable")]))
     # 実行
     second = serve.records_response(context)
     # 検証
@@ -3751,7 +3817,7 @@ def test_records_response_when_external_unreachable(
     context = _context(make_workspace(_external_doc(make_item, "A-1")))
     calls: list[ExternalRef] = []
     monkeypatch.setattr(
-        external_docs, "fetch_external", _counting_fetch(calls, [_fetched("unreachable"), _fetched("ok", "本文")])
+        external_docs, "fetch_external_body", _counting_fetch(calls, [_fetched("unreachable"), _fetched("ok", "本文")])
     )
     # 実行
     first = serve.records_response(context)
@@ -3763,6 +3829,45 @@ def test_records_response_when_external_unreachable(
     assert len(calls) == 2
 
 
+@pytest.mark.parametrize(
+    ("item_id", "result", "expected_status", "expected_value", "expected_checks"),
+    [
+        pytest.param("A-1", ExternalResult(status="ok", uncommittable="r"), 200, "r", 1, id="ok"),
+        pytest.param("A-1", ExternalResult(status="missing", error="ありません"), 404, "ありません", 1, id="missing"),
+        pytest.param(
+            "A-1", ExternalResult(status="no_body", error="本文がありません"), 404, "本文がありません", 1, id="no_body"
+        ),
+        pytest.param(
+            "A-1", ExternalResult(status="unreachable", error="つながりません"), 502, "つながりません", 1, id="unreachable"
+        ),
+        pytest.param("A-2", ExternalResult(status="ok"), 404, "A-2", 0, id="not_external"),
+        pytest.param("A-9", ExternalResult(status="ok"), 404, "A-9", 0, id="unknown_id"),
+    ],
+)
+def test_commit_check_response(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    item_id: str,
+    result: ExternalResult,
+    expected_status: int,
+    expected_value: str,
+    expected_checks: int,
+) -> None:
+    """確認の結果ごとのステータスを返却する（正常系）。"""
+    # 準備
+    context = _context(make_workspace(_external_doc(make_item, "A-1"), make_item("A-2")))
+    checks: list[int] = []
+    monkeypatch.setattr(serve, "check_external_commit", ignoring_args(lambda: checks.append(1) or result))
+    # 実行
+    response = serve.commit_check_response(context, item_id)
+    # 検証
+    payload = json.loads(response.body)
+    assert response.status == expected_status
+    assert expected_value in (payload.get("uncommittable") or payload["detail"])
+    assert len(checks) == expected_checks
+
+
 def test_reload_response_clears_external(
     make_workspace: MakeWorkspace, valid_settings: dict[str, object]
 ) -> None:
@@ -3771,7 +3876,8 @@ def test_reload_response_clears_external(
     root = make_workspace()
     context = _context(root, valid_settings)
     held = ExternalRef(source="ext", ref="develop", path="docs/a.md")
-    context.external_cache.put(root, held, _fetched("ok", "本文"))
+    cache = context.external_cache
+    cache.put(root, held, _fetched("ok", "本文"), generation=cache.generation(held))
     # 実行
     response = serve.reload_response(context, origin=None)
     # 検証
