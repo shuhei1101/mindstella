@@ -390,12 +390,11 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/records
         IF->>PI: GET /sources/ext/docs/content/scripts/s1.mark.md?ref=develop
         PI-->>IF: 本文
-        IF->>PI: write_docs（dry_run・commit）
         IF-->>クライアント: 200、external_docs
       ```
     expected:
       - ステータスが 200
-      - '`external_docs` の A-1 が `status: ok`・`missing: null`・`uncommittable: null` で、`body` が ext の develop の `content/scripts/s1.mark.md` と同じ'
+      - '`external_docs` の A-1 が `status: ok`・`missing: null` で、`body` が ext の develop の `content/scripts/s1.mark.md` と同じ'
       - '`docs` の A-1 が `external` を持ち `body` を持たず、`bodies` に A-1 の本文が無い'
     test: test_normal_when_external_doc
   - name: 正常系（外部の文書が無い）
@@ -463,7 +462,7 @@ flows:
         participant PI as project-index
 
         クライアント->>IF: 1 回目
-        IF->>PI: 文書の取得・write_docs（dry_run・commit）
+        IF->>PI: 文書の取得
         IF-->>クライアント: 200、external_docs
         Note over PI: 停止する
         クライアント->>IF: 2 回目（A-2 の title を書き換えた後）
@@ -473,6 +472,30 @@ flows:
       - 2 回目のステータスが 200 で、`docs` の A-2 の `title` が書き換えた後の値
       - '2 回目の `external_docs` の A-1 が `status: ok` のままで、`body` が 1 回目と同じ'
     test: test_normal_when_external_doc_reused
+  - name: 正常系（同時の要求）
+    summary: 応答を保持していない間に同時に届いた要求は、1 回の組み立ての結果を分け合う
+    setup:
+      - name: Mock
+        description: project-index の代わりに、文書の取得の要求を数え、1 秒待ってから本文を返却するテストの HTTP のサーバーを起動する。`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
+      - name: make_workspace
+        description: テストの HTTP のサーバーの配信元の文書を指す資料 A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant PI as project-index
+
+        par 5 件を同時に送信する
+          クライアント->>IF: GET /w/{workspace}/api/records
+        end
+        IF->>PI: 文書の取得（1 回だけ）
+        IF-->>クライアント: 5 件とも 200
+      ```
+    expected:
+      - 5 件ともステータスが 200 で、`ETag` が同じ
+      - 文書の取得の要求が 1 回で、`write_docs` の要求が 0 回
+    test: test_normal_when_concurrent_requests
   - name: 正常系（つながらなかった外部の資料の取り直し）
     summary: '`unreachable` を含む応答は保持せず、ワークスペースを書き換えなくても次の取得で外部の資料を取り直す'
     setup:
@@ -495,7 +518,7 @@ flows:
         IF-->>クライアント: 200、external_docs（unreachable）
         Note over PI: 起動する
         クライアント->>IF: 2 回目（If-None-Match に 1 回目の ETag）
-        IF->>PI: 文書の取得・write_docs（dry_run・commit）
+        IF->>PI: 文書の取得
         IF-->>クライアント: 200、external_docs（ok）
       ```
     expected:
@@ -522,12 +545,11 @@ flows:
         クライアント->>IF: GET /w/{workspace}/api/records
         IF->>PI: GET /sources/ext/docs/content/prompts/p1.yaml?ref=develop
         PI-->>IF: body null・markdown
-        IF->>PI: write_docs（dry_run・commit・replace content）
         IF-->>クライアント: 200、external_docs
       ```
     expected:
       - ステータスが 200
-      - '`external_docs` の A-1 が `status: ok`・`body_format: converted`・`marked_body: null`・`uncommittable: null` で、`body` が文書の取得の `markdown` と同じ'
+      - '`external_docs` の A-1 が `status: ok`・`body_format: converted`・`marked_body: null` で、`body` が文書の取得の `markdown` と同じ'
     test: test_normal_when_converted_external_doc
   - name: 正常系（本文を持たない外部の資料）
     summary: '登録した後に配信元の変換が失敗するようになった文書は、`status: no_body` と変換の失敗の理由を返却する'
@@ -553,7 +575,7 @@ flows:
       ```
     expected:
       - ステータスが 200
-      - '`external_docs` の A-1 が `status: no_body`・`body: null`・`body_format: null`・`uncommittable: null` で、`conversion_error` が文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列と同じ'
+      - '`external_docs` の A-1 が `status: no_body`・`body: null`・`body_format: null` で、`conversion_error` が文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列と同じ'
     test: test_normal_when_external_doc_without_body
   - name: 正常系（受け付けないタグ）
     summary: 設定の mdmark のバージョンが `v0.15.0` 以前のタグの場合は、`latest` と同じく npm registry の `dist-tags.develop` が指す完全なバージョンを `mdmark_ref` に返却する
@@ -667,9 +689,6 @@ response:
   - name: external_docs.{ID}.marked_body
     type: str | None
     description: '`body_format` が `html` のとき、制約「行のマーカー」で行のマーカーを追加した HTML。ほかは `null`'
-  - name: external_docs.{ID}.uncommittable
-    type: str | None
-    description: AI が直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」の `uncommittable`）。直コミットできるときと、`status` が `ok` でないときは `null`。画面は詳細に理由を出す
   - name: external_docs.{ID}.body_format
     type: Literal['markdown', 'html', 'converted'] | None
     description: 本文の形式（『外部の資料の登録』の制約「本文の形式」）。`body` が `null` のときは `null`。画面は `html` を HTML、`markdown`・`converted` を Markdown で描く
@@ -691,6 +710,9 @@ error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`titl
 constraints:
   - item: 読み込む時
     constraint: 組み立てた応答の本文・gzip で圧縮した本文・`ETag` をワークスペースごとに常駐サーバーのメモリに保持し、保持した応答があればワークスペースの YAML と本文を読まずに返す。保持した応答は制約「作り直す契機」で捨て、次の要求で読み直して作り直す。書き出しのファイルは持たない
+  - item: 同時の要求
+    constraint: 保持した応答が無い間に同じワークスペースへの要求が重なったら、応答の組み立ては 1 回だけにし、後の要求は組み立て終わるのを待って同じ応答を返す。組み立てている間に制約「作り直す契機」が起きた応答は保持せず、起きた後に届いた要求は組み立て直した応答を返す
+    notes: 画面を複数のタブで開くと、書き換えの通知のたびに同じ組み立てと project-index への問い合わせがタブの数だけ重なるため（#918）
   - item: 本文の構造
     constraint: '`application/json; charset=utf-8`。日本語はエスケープしない。`Cache-Control: no-cache`（ブラウザは毎回再検証する）と、圧縮する前の応答の本文の SHA-256 の先頭 32 文字を二重引用符で囲み、`W/` を前に付けた弱い `ETag`（`W/"{32 文字}"`）を付ける。圧縮した応答と圧縮しない応答で同じ値にする。要求の `Accept-Encoding` が `gzip` を含むときは圧縮した本文を `Content-Encoding: gzip` で返し、`Vary: Accept-Encoding` を付ける'
   - item: 接続先の確認
@@ -712,9 +734,9 @@ constraints:
   - item: プリセットの件数
     constraint: '`preset_counts` は、設定の `presets` ごとに、タグの式に該当する全ての種類の項目の数。数え方は ER 図『ワークスペース』の `presets` の列の `eq`・`ne` の意味と、プリセットのツール・『ワークスペースの点検』と同じ'
   - item: 外部の資料の本文
-    constraint: '作り直すときに、外部の資料の取得の結果を保持していない外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、取得できたら『外部の資料の登録』の制約「本文の形式」で本文と本文の形式を決め、制約「直コミットの可否」と同じ方法で直コミットの可否を確認する。本文も変換の結果も持たない文書は `status: no_body` にし、`conversion_error` に文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列を入れ、直コミットの可否を確認しない。待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。外部の資料を取得できなくても応答は 200 で返す'
+    constraint: '作り直すときに、外部の資料の取得の結果を保持していない外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、取得できたら『外部の資料の登録』の制約「本文の形式」で本文と本文の形式を決める。直コミットの可否は確認しない（『外部の資料の直コミットの可否の読み取り』）。本文も変換の結果も持たない文書は `status: no_body` にし、`conversion_error` に文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列を入れる。待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。外部の資料を取得できなくても応答は 200 で返す'
   - item: 外部の資料の取得の結果の保持
-    constraint: 外部の資料の取得の結果（`status`・`missing`・`body`・`body_format`・`marked_body`・`uncommittable`・`conversion_error`）は、ワークスペースの保持した応答とは別に、ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。`unreachable` の結果は保持せず、次の作り直しで取得し直す。`external_docs` に `unreachable` を 1 件でも含む応答は、制約「読み込む時」の保持の対象から除外し、次の要求で必ず作り直す（画面の「再試行」は記録を取得し直すだけで、つながらなかった資料を取り直す。結果を保持した `ok` の資料は問い合わせ直さない）。保持した結果は、次のどれかが起きたときだけ捨てる。『外部の資料の見回り』がその配信元・ブランチの先頭の commit の変化を見つけたとき（全てのワークスペースの、その配信元・ブランチの結果）。『外部の資料の登録』『外部の資料の登録の解除』が成功したとき（そのワークスペースのその `external` の結果）。『設定の再読み込み』を呼んだとき（全ての結果）。常駐サーバーを起動し直したとき（メモリが空になる）
-    notes: 外部の資料の本文と直コミットの可否は、配信元・ブランチの先頭の commit が変わらない間は同じ値で、AI がワークスペースを書き換えるたびに project-index へ問い合わせ直すと、画面の再描画が問い合わせの分だけ遅れるため
+    constraint: 外部の資料の取得の結果（`status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`）は、ワークスペースの保持した応答とは別に、ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。`unreachable` の結果は保持せず、次の作り直しで取得し直す。`external_docs` に `unreachable` を 1 件でも含む応答は、制約「読み込む時」の保持の対象から除外し、次の要求で必ず作り直す（画面の「再試行」は記録を取得し直すだけで、つながらなかった資料を取り直す。結果を保持した `ok` の資料は問い合わせ直さない）。保持した結果は、次のどれかが起きたときだけ捨てる。『外部の資料の見回り』がその配信元・ブランチの先頭の commit の変化を見つけたとき（全てのワークスペースの、その配信元・ブランチの結果）。『外部の資料の登録』『外部の資料の登録の解除』が成功したとき（そのワークスペースのその `external` の結果）。『設定の再読み込み』を呼んだとき（全ての結果）。常駐サーバーを起動し直したとき（メモリが空になる）
+    notes: 外部の資料の本文は、配信元・ブランチの先頭の commit が変わらない間は同じ値で、AI がワークスペースを書き換えるたびに project-index へ問い合わせ直すと、画面の再描画が問い合わせの分だけ遅れるため
 test_file: tests/integration/server/test_records.py
 visibility: internal

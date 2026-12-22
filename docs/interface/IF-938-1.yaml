@@ -1,0 +1,180 @@
+title: 外部の資料の直コミットの可否の読み取り
+lead: 詳細パネルが外部の資料を開いたときに、AI がその文書を直コミットで修正できるかを確認して返却する。画面はこれで、修正できない理由を詳細に出す。
+entry:
+  kind: endpoint
+  value: GET /w/{workspace}/api/external-docs/{id}/commit-check
+flows:
+  - name: 正常系
+    summary: 直コミットできる文書は `uncommittable` を `null` で返却し、2 回目は project-index へ問い合わせない
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、`preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
+        notes: 1 回目の後に project-index を止めてから 2 回目を呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/external-docs/{id}/commit-check
+        participant PI as project-index
+
+        クライアント->>IF: 1 回目（A-1）
+        IF->>PI: 文書の取得・文書の一覧・write_docs（dry_run・commit）
+        IF-->>クライアント: 200、uncommittable null
+        Note over PI: 停止する
+        クライアント->>IF: 2 回目（A-1）
+        IF-->>クライアント: 200、uncommittable null
+      ```
+    expected:
+      - 1 回目・2 回目ともステータスが 200 で、`uncommittable` が `null`
+      - ext の develop の先頭の commit が呼ぶ前と同じ
+    test: test_normal
+  - name: 正常系（直コミットできない）
+    summary: 直コミットを許可しないブランチの文書は、理由を返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 外部の配信元
+        description: 正常系の ext に、直コミットのどのブランチにも該当しないブランチ feature を追加する
+      - name: make_workspace
+        description: ext・feature・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/external-docs/{id}/commit-check
+        participant PI as project-index
+
+        クライアント->>IF: GET（A-1）
+        IF->>PI: 文書の取得・文書の一覧・write_docs（dry_run・commit）
+        PI-->>IF: isError
+        IF-->>クライアント: 200、uncommittable
+      ```
+    expected:
+      - ステータスが 200 で、`uncommittable` が `write_docs` のエラーの本文と同じ
+    test: test_normal_when_not_committable
+  - name: 正常系（配信元のブランチが進んだ）
+    summary: 配信元・ブランチの先頭の commit が変わったら、保持した結果を使わずに確認し直す
+    setup:
+      - name: Mock
+        description: 正常系と同じ。`MINDSTELLA_EXTERNAL_WATCH_INTERVAL` を 1 にする
+      - name: 外部の配信元
+        description: 正常系と同じ ext
+      - name: make_workspace
+        description: 正常系と同じワークスペース
+        notes: 1 回目の後に ext の develop で `content/scripts/s1.mark.md` を削除して commit し、『書き換えの通知』の `changed` を受けてから 2 回目を呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/external-docs/{id}/commit-check
+        participant PI as project-index
+
+        クライアント->>IF: 1 回目（A-1）
+        IF-->>クライアント: 200、uncommittable null
+        クライアント->>PI: develop で文書を削除する
+        クライアント->>IF: 2 回目（A-1）
+        IF->>PI: 文書の取得
+        PI-->>IF: 404（missing）
+        IF-->>クライアント: 404
+      ```
+    expected:
+      - 1 回目のステータスが 200、2 回目のステータスが 404
+    test: test_normal_when_branch_moved
+  - name: 異常系（外部の資料でない・404）
+    summary: 無い ID と、外部の資料でない資料は 404 を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、`preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 本文のファイルを持つ資料 A-1 だけを持つワークスペース。`parametrize` で A-1 / A-9 を指定する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/external-docs/{id}/commit-check
+
+        クライアント->>IF: GET（A-1 / A-9）
+        IF-->>クライアント: 404
+      ```
+    expected:
+      - どちらもステータスが 404 で、`detail` に ID がある
+    test: test_error_when_not_external
+  - name: 異常系（project-index に届かない・502）
+    summary: 届かなければ 502 を返却し、結果を保持しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ。1 回目は project-index を止めておき、1 回目の後に起動する
+      - name: 外部の配信元
+        description: 正常系と同じ ext
+      - name: make_workspace
+        description: 正常系と同じワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/external-docs/{id}/commit-check
+        participant PI as project-index
+
+        クライアント->>IF: 1 回目（A-1）
+        IF->>PI: 文書の取得（届かない）
+        IF-->>クライアント: 502
+        Note over PI: 起動する
+        クライアント->>IF: 2 回目（A-1）
+        IF-->>クライアント: 200、uncommittable null
+      ```
+    expected:
+      - 1 回目のステータスが 502 で、`detail` に届かない理由があり、2 回目のステータスが 200
+    test: test_error_when_project_index_unreachable
+idempotent: true
+side_effects: なし（配信元・ワークスペースのファイルを書き換えない。確認の結果だけを常駐サーバーのメモリに保持する）
+callers:
+  - SCR-489-32#
+request:
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: ブラウザが付ける接続先
+    constraints: 『プレビューの配信』の制約「接続先の確認」に合うもの
+  - name: id
+    type: str
+    required: true
+    location: path
+    description: 外部の資料の ID
+    example: A-1
+response:
+  - name: uncommittable
+    type: str | None
+    description: AI が直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」の `uncommittable`）。直コミットできるときは `null`
+status_codes:
+  - code: '200'
+    condition: 確認した（直コミットできない文書を含む）
+  - code: '404'
+    condition: ID の資料が無い・外部の資料でない・配信元かブランチに文書が無い・文書が本文も変換の結果も持たない
+  - code: '502'
+    condition: project-index に届かないか、待ち時間の上限（『外部の資料の登録』の制約「文書の確認」）を過ぎた
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
+constraints:
+  - item: 確認の方法
+    constraint: 『外部の資料の登録』の制約「本文の形式」「直コミットの可否」と同じ
+  - item: 確認の結果の保持
+    constraint: 200 の結果を、ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、次の要求では project-index へ問い合わせずに返却する。捨てる契機は『記録の取得』の制約「外部の資料の取得の結果の保持」と同じ。確認している間に捨てる契機が起きた結果は保持しない
+  - item: 記録の取得との分離
+    constraint: この確認を『記録の取得』の応答の組み立てに含めない
+    notes: '`write_docs` の予行は、#918 の計測で文書 1 件に 3.2〜18.6 秒かかった（6 件。負荷の高い端末）。外部の資料が 17 件のワークスペースの『記録の取得』は、保持した結果が無いと応答まで 72.7 秒かかっていた'
+  - item: 配る書き出し
+    constraint: 配る書き出しの 1 枚の HTML は呼び出さない（修正できない理由を出さない）
+  - item: 待ち受け
+    constraint: '`127.0.0.1` だけ'
+    decided_by: NFR-489-1#requirements[待ち受けの範囲]
+refs:
+  - IF-813-1#constraints[直コミットの可否]
+  - IF-813-3#
+  - IF-489-51#
+test_file: tests/integration/server/test_external_doc_commit_check.py
+visibility: internal
+id: IF-938-1
