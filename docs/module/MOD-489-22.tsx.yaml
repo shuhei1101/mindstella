@@ -68,7 +68,7 @@ components:
       - name: test_detail_comments_when_search
         case: 正常
         summary: 選んだ文字列で全体の検索を開く
-        condition: '`parametrize`: 差分の表示の本文で「案 A」を選び、入口の「選んだ文字列で検索」を押す / 改行を含む「保存先の」から次の行の「決め方」までを選んで押す'
+        condition: '`parametrize`: 本文のスクロール領域のタイトル（`<mdmark-comments>` の外）で「案 A」を選び、入口の「選んだ文字列で検索」を押す / 改行を含む「保存先の」から次の行の「決め方」までを選んで押す'
         mock: なし
         expected: 入口が消え、URL の search が `search=1` で、`q` が「案 A」 / 「保存先の 決め方」。コメントの入力に箇所が添えられていない
       - name: test_detail_comments_when_mdmark_search
