@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T20:29:31.296248+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-489-24・MOD-797-2
+    updated_by: planner
+    updated_at: '2026-12-22T20:38:46.662387+00:00'
   - process: ドキュメント修正
     status: done
     note: 公開ドキュメント『プレビューを見る』『動作環境』と NFR-489-1
