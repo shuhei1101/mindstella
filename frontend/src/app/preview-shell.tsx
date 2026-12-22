@@ -34,6 +34,7 @@ import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
 import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
+import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 import { useLegacyFavoritesMigration } from "@/shared/hooks/use-favorites";
 import { usePreviewSearch, type VoiceTarget } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
@@ -270,6 +271,7 @@ export const PreviewShell = () => {
   const prefs = usePrefs();
   const commentsPinned = prefs.commentsPinned === true;
   const detailOverlapsLeft = detailRaised || (search.panel === "comments" && commentsPinned);
+  useEscapeClose({ raised: detailRaised, overlapsLeft: detailOverlapsLeft });
   const openItemFromComments = (id: string): void => {
     // ローカルルールへ向けたスレッド・コメントの向けた先は、ローカルルールのペインを開く
     if (id === LOCAL_RULE_TARGET) {
@@ -407,7 +409,7 @@ export const PreviewShell = () => {
         {screen()}
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={detailRaised} overlapsLeft={detailOverlapsLeft} selection={detailTab} onSelectTab={setDetailTab} /> : null}
         {!embedded && search.rule !== undefined && search.id === undefined && adding === null ? <LocalRulePanel onClose={() => { setRule(false); }} /> : null}
-        {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} /> : null}
+        {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} overlapsLeft={detailOverlapsLeft} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} selection={detailTab} onSelectTab={setDetailTab} /> : null}
       {rawIndex !== null && search.panel === "pending" ? (

@@ -11,6 +11,7 @@ import { isEmbedded } from "@/shared/core/embedded";
 import type { BodyView } from "@/shared/core/markdown-decorate";
 import { KIND_KEYS, type Kind } from "@/shared/core/kinds";
 import { isDefaultTabOrder, orderedTabs, type MovableTab } from "@/shared/core/tab-order";
+import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
@@ -63,6 +64,7 @@ export const DisplaySettingsPanel = () => {
   const close = (): void => {
     setPanel(undefined);
   };
+  useEscapeLayer("left", close);
   return (
     <>
       <div data-scrim aria-hidden="true" className={classes.scrim} onClick={close} />
@@ -72,18 +74,12 @@ export const DisplaySettingsPanel = () => {
         aria-modal="true"
         aria-label="表示の設定"
         className={classes.panel}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !confirming) {
-            event.stopPropagation();
-            close();
-          }
-        }}
       >
         <div className={classes.header}>
           <h2 ref={heading} tabIndex={-1} className={classes.title}>
             表示の設定
           </h2>
-          <ActionIcon variant="subtle" aria-label="表示の設定を閉じる" onClick={close}>
+          <ActionIcon variant="subtle" aria-label="表示の設定を閉じる" title="閉じる（Esc）" onClick={close}>
             <Icon name="x" />
           </ActionIcon>
         </div>

@@ -104,7 +104,7 @@ components:
         case: 正常
         summary: 手前に部品かモーダルがある間の Esc では閉じない
         condition: '次のどれかを配置して Esc を押し、続けて削除して Esc を押す。`parametrize`: `open` を持つ `dialog` / 本文のマーカーのツールチップ / `.mdmark-fn-ref.is-open` / `.mdmark-comment-popover` / 上に重ねた別の `ModalFrame`'
-        mock: '`onClose`（`vi.fn`）・`Element.prototype.matches`・`Document.prototype.querySelector`（jsdom に無い `:popover-open`）'
+        mock: '`onClose`（`vi.fn`）・`Element.prototype.matches`（jsdom に無い `:popover-open`）'
         expected: 1 回目は呼ばれず（重ねた `ModalFrame` は、手前の `onClose` のみが 1 回呼ばれる）、2 回目に 1 回呼ばれる
       - name: test_modal_frame_when_confirm_dialog
         case: 正常

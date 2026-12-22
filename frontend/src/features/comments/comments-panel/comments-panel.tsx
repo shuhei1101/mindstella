@@ -15,6 +15,7 @@ import { AppError } from "@/shared/core/app-error";
 import { pendingThreads, threadCounts, visibleThreads, type ThreadFilter } from "@/shared/core/comments";
 import { useAddComment, useSaveDraft } from "@/shared/hooks/use-comments";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
+import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
@@ -160,6 +161,13 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
     focusRow.current = search.thread === undefined ? null : { from: search.thread, fallback: [] };
     setComments({ thread: undefined });
   };
+  // スレッドとレビュー中の書き込みの画面の Esc は、パネルを閉じずに前の画面へ戻る
+  const onList = search.review === undefined && search.thread === undefined;
+  useEscapeLayer("left", () => {
+    if (search.review !== undefined) setComments({ review: undefined });
+    else if (search.thread !== undefined) backToList();
+    else close();
+  });
   // クローズにして一覧へ戻り、開いていた行、無ければ次の行、無ければ前の行、行が 1 件も無ければ空の表示へフォーカスを移す
   const backAfterClosed = (): void => {
     const from = search.thread;
@@ -198,7 +206,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
       <ActionIcon variant="subtle" aria-pressed={pinned} aria-label={pinned ? "ピン止めを外す（外側を押したら閉じる）" : "ピン止めする（外側を押しても閉じない）"} title={pinned ? "ピン止めを外す" : "ピン止めする"} onClick={() => { writePrefs({ commentsPinned: pinned ? null : true }); }}>
         <Icon name={pinned ? "lock" : "unlock"} className={pinned ? classes.pinned : undefined} />
       </ActionIcon>
-      <ActionIcon variant="subtle" aria-label="コメントの一覧を閉じる" onClick={close}>
+      <ActionIcon variant="subtle" aria-label="コメントの一覧を閉じる" title={onList ? "閉じる（Esc）" : "閉じる"} onClick={close}>
         <Icon name="x" />
       </ActionIcon>
     </div>
@@ -224,7 +232,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
         {tag === null ? null : (
           <div className={classes.tagFilter}>
             <span>#{tag}</span>
-            <ActionIcon variant="subtle" aria-label={`タグ「${tag}」の絞り込みを外す`} onClick={() => { setComments({ ttag: undefined }); }}>
+            <ActionIcon variant="subtle" aria-label={`タグ「${tag}」の絞り込みを外す`} title={`タグ「${tag}」の絞り込みを外す`} onClick={() => { setComments({ ttag: undefined }); }}>
               <Icon name="x" />
             </ActionIcon>
             <span className={classes.tagCount}>{`${String(rows.length)} / ${String(visibleThreads({ threads: data.threads, filter, tag: null }).length)} 件`}</span>
@@ -254,7 +262,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
           <div ref={composer} className={classes.composer}>
             <div className={classes.composerHead}>
               <h3 className={classes.heading}>{NEW_THREAD_LABEL}</h3>
-              <ActionIcon variant="subtle" aria-label="新規スレッドの入力を閉じる" onClick={() => { setComposing(false); }}>
+              <ActionIcon variant="subtle" aria-label="新規スレッドの入力を閉じる" title="閉じる" onClick={() => { setComposing(false); }}>
                 <Icon name="x" />
               </ActionIcon>
             </div>
@@ -281,13 +289,6 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
         aria-label="コメント"
         resizerLabel="コメントの一覧の幅"
         className={classes.panel}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          event.stopPropagation();
-          if (search.review !== undefined) setComments({ review: undefined });
-          else if (search.thread !== undefined) backToList();
-          else close();
-        }}
       >
         {header}
         {body}

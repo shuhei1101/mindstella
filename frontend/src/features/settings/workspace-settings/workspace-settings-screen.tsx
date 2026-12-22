@@ -116,6 +116,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
           <ActionIcon
             variant="subtle"
             aria-label={`${String(at + 1)} 行目を削除`}
+            title={`${String(at + 1)} 行目を削除`}
             onClick={() => { commit(settingKey, rows.filter((_, position) => position !== at)); }}
           >
             <Icon name="trash" />
@@ -197,13 +198,13 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
           ),
           createPortal(
             <span className={classes.rowActions}>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} title={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
                 <Icon name="up" />
               </ActionIcon>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} title={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
                 <Icon name="down" />
               </ActionIcon>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} title={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
                 <Icon name="trash" />
               </ActionIcon>
             </span>,

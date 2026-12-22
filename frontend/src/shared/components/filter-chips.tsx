@@ -24,7 +24,7 @@ const FAVORITES_ONLY_CHIP = "お気に入りのみ";
 const Chip = ({ text, onClear }: { text: string; onClear: () => void }) => (
   <span className={classes.chip}>
     {text}
-    <button type="button" aria-label={`${text} の条件を解除`} className={classes.clear} onClick={onClear}>
+    <button type="button" aria-label={`${text} の条件を解除`} title={`${text} の条件を解除`} className={classes.clear} onClick={onClear}>
       <Icon name="x" className={classes.icon} />
     </button>
   </span>

@@ -1176,6 +1176,15 @@ files:
   related:
   - to: MOD-991-1
     type: tests
+- path: src/shared/hooks/use-escape-close.ts
+  name: Esc で重なりの一番上の 1 つを閉じるフック
+  description: 画面全体の Esc を受けて重なりの一番上にある 1 つのみを閉じるフックと、パネルとドロワーが閉じる処理を登録するフック。Esc で閉じる順番を変更するとき・Esc で閉じるパネルを追加するときに参照する。
+  tags:
+  - tool:react
+  - topic:キー操作
+  related:
+  - to: MOD-991-1
+    type: implements
 - path: src/shared/hooks/use-preset-save.test.tsx
   name: プリセットの保存のフックの単体テスト
   description: プリセットの保存のフックが送信する本文と、問題の応答の detail の扱いを確かめる単体テスト。テストを追加・修正するときに参照する。
@@ -1791,6 +1800,15 @@ files:
   related:
   - to: MOD-991-2
     type: tests
+- path: src/shared/core/escape-overlays.ts
+  name: Esc を先に受ける部品と一番手前のモーダルの検出
+  description: Esc を先に受ける部品（ツールチップ・ポップオーバー・本文の表と図の部品）が開いているかと、一番手前のモーダルを画面の要素から検出し、Esc を押した時点の状態を記録する。Esc を受ける部品を追加するとき・mdmark のバージョンを上げるときに参照する。
+  tags:
+  - tool:react
+  - topic:キー操作
+  related:
+  - to: MOD-991-2
+    type: implements
 - path: src/shared/core/filters.test.ts
   name: 画面ごとの絞り込みの条件の単体テスト
   description: 画面ごとの絞り込みの条件の振る舞いを確かめる単体テスト。画面ごとの絞り込みの条件の振る舞いや期待値を変更するときに参照する。

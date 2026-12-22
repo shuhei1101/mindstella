@@ -1,6 +1,6 @@
 // 項目の追加の入力（画面設計『検討事項.tsx』の「項目を追加」）。タイトルを離れたときに `item-add` を 1 件溜め、残りのキーと案は返った仮の ID で同じ編集の `value` を書き換える
 import { ActionIcon } from "@mantine/core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { DetailEditor, type EditChange } from "@/features/detail/detail-panel/components/detail-editor";
 import { Icon } from "@/shared/components/icon";
@@ -8,7 +8,9 @@ import { NEW_ID_PREFIX, type PendingEdit } from "@/shared/core/edits";
 import { KIND_SPECS, statusWith, TASK_TYPES, type Kind } from "@/shared/core/kinds";
 import { tagNames, type Item, type Option, type RecordIndex } from "@/shared/core/records";
 import { useAddEdit } from "@/shared/hooks/use-edits";
+import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 
 import classes from "./item-add-panel.module.css";
 
@@ -53,12 +55,26 @@ const applyOption = (value: Record<string, unknown>, { op, key, value: input }: 
 /** 送信の並び。前の送信が終わってから次を送信する */
 type AddSend = { target: string | null; value: Record<string, unknown>; tail: Promise<void> };
 
-type ItemAddPanelProps = { kind: Kind; target: string | null; index: RecordIndex; edits: readonly PendingEdit[] };
+type ItemAddPanelProps = {
+  kind: Kind;
+  target: string | null;
+  index: RecordIndex;
+  edits: readonly PendingEdit[];
+  /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
+  overlapsLeft?: boolean;
+};
 
-export const ItemAddPanel = ({ kind, target, index, edits }: ItemAddPanelProps) => {
+export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false }: ItemAddPanelProps) => {
   const add = useAddEdit();
   const openAdded = useEditSessionStore((state) => state.openAdded);
   const closeAdd = useEditSessionStore((state) => state.closeAdd);
+  const front = usePanelFrontStore((state) => state.front === "detail");
+  const bringToFront = usePanelFrontStore((state) => state.bringToFront);
+  // 開く経路が 1 つではないため、描き始めたときに前に出す
+  useEffect(() => {
+    bringToFront("detail");
+  }, [bringToFront]);
+  useEscapeLayer("right", closeAdd);
   const [failure, setFailure] = useState<string | null>(null);
   const initial = (): Record<string, unknown> => {
     const entry = edits.find((edit) => edit.op === "item-add" && edit.target === target);
@@ -91,10 +107,16 @@ export const ItemAddPanel = ({ kind, target, index, edits }: ItemAddPanelProps) 
   };
   const item = { id: target ?? NEW_ID_PREFIX, title: "", ...value } as Item;
   return (
-    <aside aria-label={`${KIND_SPECS[kind].label}を追加`} className={classes.panel}>
+    <aside
+      aria-label={`${KIND_SPECS[kind].label}を追加`}
+      data-layer={overlapsLeft ? (front ? "front" : "back") : undefined}
+      className={classes.panel}
+      onPointerDownCapture={() => { bringToFront("detail"); }}
+      onFocusCapture={() => { bringToFront("detail"); }}
+    >
       <div className={classes.header}>
         <h2 className={classes.title}>{`${KIND_SPECS[kind].label}を追加`}</h2>
-        <ActionIcon variant="subtle" aria-label="追加の入力を閉じる" onClick={closeAdd}>
+        <ActionIcon variant="subtle" aria-label="追加の入力を閉じる" title="閉じる（Esc）" onClick={closeAdd}>
           <Icon name="x" />
         </ActionIcon>
       </div>

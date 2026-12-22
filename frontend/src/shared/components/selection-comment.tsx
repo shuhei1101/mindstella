@@ -80,7 +80,7 @@ export const SelectionComment = ({ anchor, area, onOpen, onSearch, onClose }: Se
     onClose();
   };
   return (
-    <div role="group" aria-label="選んだ箇所の操作" data-side={side} data-tip={tipEnd ? "end" : "start"} className={classes.group} style={{ left: `${String(left)}px`, top: `${String(top)}px` }}>
+    <div role="group" aria-label="選んだ箇所の操作" data-selection-entry data-side={side} data-tip={tipEnd ? "end" : "start"} className={classes.group} style={{ left: `${String(left)}px`, top: `${String(top)}px` }}>
       <PillButton name={COMMENT_NAME} icon="comment" onClick={onOpen} onKeyDown={handleKeyDown} />
       {onSearch === undefined ? null : <PillButton name={SEARCH_NAME} icon="search" onClick={onSearch} onKeyDown={handleKeyDown} />}
     </div>

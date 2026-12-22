@@ -4,8 +4,11 @@
 
 /* 書き込めなかったときのポップオーバー: 説明と、全文を選んだパスの入力欄 */
 .dropdown {
-  display: grid;
   max-width: calc(100vw - rem(16px));
+}
+
+.content {
+  display: grid;
   gap: rem(8px);
 }
 

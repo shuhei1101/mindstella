@@ -34,6 +34,7 @@ import { commentsQuery, externalCommitCheckQuery, recordsQuery, threadsQuery } f
 import { useAddComment, useRemoveComment, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
+import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { tabOfItem } from "@/shared/core/preview-search";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
@@ -535,6 +536,8 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
   const front = usePanelFrontStore((state) => state.front === "detail");
   const bringToFront = usePanelFrontStore((state) => state.bringToFront);
+  const { closeItem } = usePreviewSearch();
+  useEscapeLayer("right", closeItem);
   const viewport = useViewportWidth();
   const max = detailPanelMax(viewport);
   const width = clampWidth(currentDetailWidth({ detailWidth: storedDetail }), DETAIL_PANEL_WIDTH.min, max);

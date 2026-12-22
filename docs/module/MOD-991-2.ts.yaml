@@ -21,7 +21,7 @@ functions:
         case: 正常
         summary: 開いている部品を検出する
         condition: '`parametrize`: 補足「検出する要素」の表の行ごとに（図の選択を除く）、開いた要素 / 閉じた要素（`hidden` があるか、開いたことを表す属性・クラスが無い）を配置する。「押した要素を含む」の行は、開いた要素の外で押す場合も加える'
-        mock: '`Element.prototype.matches`・`Document.prototype.querySelector`（jsdom に無い `:popover-open`）'
+        mock: '`Element.prototype.matches`（jsdom に無い `:popover-open`）'
         expected: 真 / 偽。開いた要素の外で押す場合は偽
       - name: test_has_open_overlay_when_diagram
         case: 正常

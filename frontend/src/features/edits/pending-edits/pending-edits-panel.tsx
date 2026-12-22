@@ -15,6 +15,7 @@ import { toText } from "@/shared/core/format";
 import { ITEM_KEY_LABELS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import { type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
 import { useCancelEdit, useSaveEdits } from "@/shared/hooks/use-edits";
+import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { PendingButton } from "@/shared/components/pending-button";
@@ -107,6 +108,7 @@ type PendingEditsPanelProps = {
 };
 
 export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: PendingEditsPanelProps) => {
+  useEscapeLayer("left", onClose);
   const save = useSaveEdits();
   const cancel = useCancelEdit();
   const flight = useSingleFlight();
@@ -140,17 +142,11 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
       id="pending-panel"
       aria-label="保存待ちの編集"
       className={classes.leftPanel}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          onClose();
-        }
-      }}
     >
       <div className={classes.box2}>
         <h2 ref={heading} tabIndex={-1} className={classes.title}>保存待ち</h2>
         <span className={classes.label}>{edits.length} 件</span>
-        <ActionIcon variant="subtle" aria-label="保存待ちの編集を閉じる" className={classes.actionIcon} onClick={onClose}>
+        <ActionIcon variant="subtle" aria-label="保存待ちの編集を閉じる" title="閉じる（Esc）" className={classes.actionIcon} onClick={onClose}>
           <Icon name="x" />
         </ActionIcon>
       </div>
