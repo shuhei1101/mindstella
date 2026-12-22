@@ -5,8 +5,10 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from pathlib import Path
 from typing import Literal
 
@@ -16,8 +18,20 @@ import rules
 import sessions
 import state
 import yaml
-from errors import ApiError, MindmapError, WorkspaceNotFoundError, WriteFailedError
-from project_index import ProjectIndexError, find_source_row, workspace_folder
+from errors import (
+    ApiError,
+    MindmapError,
+    SchemaMismatchError,
+    WorkspaceIdConflictError,
+    WorkspaceNotFoundError,
+    WriteFailedError,
+)
+from project_index import (
+    ProjectIndexError,
+    ProjectIndexUnreachableError,
+    find_source_row,
+    workspace_folder,
+)
 from readme import write_readme
 from server_context import ResidentContext
 from kinds import SETTINGS_FILE, records_root
@@ -26,10 +40,6 @@ from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR, migra
 from store import is_dict, is_list
 
 logger = logging.getLogger("mindstella.startup")
-
-# 待ち受けの前に ID の一覧を作り直すときの GET /settings/sources を打ち切る秒数
-# （常駐サーバーの起動の確認が待ち受けを待つ上限 10 秒に、待ち受けるまでの約 1 秒と余裕 50% を収める）
-STARTUP_GET_TIMEOUT_SEC = 5.0
 
 # 配信元の行をワークスペースの行と見分ける config の末尾
 WORKSPACE_CONFIG_SUFFIX = "/.mindstella/project-index.yaml"
@@ -59,8 +69,11 @@ _PARENT_WATCH_THREAD_NAME = "mindstella-parent-watch"
 _INIT_PID = 1
 
 
-# ワークスペースごとのスレッドが送信する行の付け替えの PATCH を 1 件ずつにする鍵（expectedVersion の取り合いで 409 が続かないようにする）
-_RETARGET_LOCK = threading.Lock()
+# project-index への書き込みに失敗してから、最初に再試行するまでの秒数（失敗するたびに 2 倍にする）
+PROJECT_INDEX_RETRY_FIRST_SEC = 1.0
+
+# 書き込みを再試行する間隔の最大の秒数
+PROJECT_INDEX_RETRY_MAX_SEC = 30.0
 
 # ワークスペースごとに移し替えて配り始めるスレッドの名前の頭
 _SERVE_ONE_THREAD_NAME = "mindstella-serve-one"
@@ -68,13 +81,15 @@ _SERVE_ONE_THREAD_NAME = "mindstella-serve-one"
 
 @dataclass(slots=True)
 class ServeResults:
-    """ワークスペースごとのスレッドが配り始めた数と移し替えた結果の source_files を追加する入れ物。"""
+    """ワークスペースごとのスレッドが配り始めた数・移し替えた結果の source_files・行を付け替えるワークスペースを追加する入れ物。"""
 
     # 配り始めたワークスペースの数
     served: int = 0
     # 移し替えた結果の source_files をつなげた並び
     source_files: list[str] = field(default_factory=list[str])
-    # served・source_files への追加を守る鍵
+    # 改名前の配信の設定を指す行を持つワークスペースの ID とフォルダ
+    legacy_rows: list[tuple[str, Path]] = field(default_factory=list[tuple[str, Path]])
+    # served・source_files・legacy_rows への追加を守る鍵
     lock: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -214,38 +229,28 @@ def reconcile_before_listen(ctx: ResidentContext) -> None:
 
 
 def rebuild_ids_if_missing(ctx: ResidentContext) -> int | None:
-    """`workspaces.yaml` が無いときだけ、project-index の配信元の行のうちワークスペースの行の ID で作る。"""
-    # 一覧がある: 突き合わせず、project-index も呼ばない
+    """`workspaces.yaml` が無いときだけ、グローバルの設定のファイルの配信元の行のうちワークスペースの行の ID で作る。"""
+    # 一覧がある: 突き合わせず、グローバルの設定のファイルも参照しない
     if state.ids_exist(ctx.state_root):
         return None
     try:
-        settings = project_index.get_settings(ctx.pi_port, timeout=STARTUP_GET_TIMEOUT_SEC)
+        rows = project_index.read_source_rows(ctx.settings_file)
     except ProjectIndexError as error:
-        logger.warning(
-            "mindstella.startup.rebuild_skipped",
-            extra={"status": error.status, "reason": error.detail},
-        )
+        # 参照できない: 空の一覧を作らない
+        logger.warning("mindstella.startup.rebuild_skipped", extra={"reason": error.detail})
         return None
-    # 応答に配信元の行の並びが無い（本文が JSON でない など）: 空の一覧を作らない
-    if not is_list(settings.get("sources")):
-        logger.warning(
-            "mindstella.startup.rebuild_skipped",
-            extra={"status": None, "reason": "応答に sources の並びがありません"},
-        )
-        return None
-    ids = workspace_ids(settings)
-    # 取得している間に『ワークスペースの作成』が一覧を作った: 書き換えない
+    ids = workspace_ids(rows)
+    # 参照している間に『ワークスペースの作成』が一覧を作った: 書き換えない
     if not state.create_ids_if_missing(ctx.state_root, ids):
         return None
     logger.info("mindstella.startup.ids_rebuilt", extra={"count": len(ids)})
     return len(ids)
 
 
-def workspace_ids(settings: dict[str, object]) -> list[str]:
-    """応答の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX か LEGACY_WORKSPACE_CONFIG_SUFFIX の行の id を応答の並び順で返却する。"""
+def workspace_ids(rows: list[object]) -> list[str]:
+    """配信元の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX か LEGACY_WORKSPACE_CONFIG_SUFFIX の行の id をファイルの並び順で返却する。"""
     ids: list[str] = []
-    rows = settings.get("sources")
-    for row in rows if is_list(rows) else []:
+    for row in rows:
         # 辞書でない行・id が文字列でない行・config が文字列でない行: ワークスペースの行でない
         if not is_dict(row):
             continue
@@ -260,12 +265,67 @@ def workspace_ids(settings: dict[str, object]) -> list[str]:
     return ids
 
 
-def check_agent_flows_source(ctx: ResidentContext) -> bool:
-    """エージェントフローの配信元の行が今のプラグインを指していなければ config を書き換え、書き換えたかを返却する。"""
+def retry_project_index[T](
+    step: Literal["agent_flows", "source_retarget", "source_reload"],
+    send: Callable[[], T],
+    stop: threading.Event,
+) -> T | None:
+    """project-index への書き込みを、通るか常駐サーバーが止まるまで、間隔を延ばしながら呼び直す。止まれば None。
+
+    つながらない・5xx・再取得した後の 409 だけを再試行し、ほかの ProjectIndexError はそのまま送出する。
+    send は、繰り返しても結果が変わらない書き込みにする。
+    """
+    # 最初に失敗した時刻（失敗していなければ None）
+    failed_at: float | None = None
+    interval = PROJECT_INDEX_RETRY_FIRST_SEC
+    while not stop.is_set():
+        try:
+            result = send()
+        except ProjectIndexError as error:
+            if not _is_retryable(error):
+                raise
+            # 最初の失敗だけを記録する
+            if failed_at is None:
+                failed_at = time.monotonic()
+                logger.warning(
+                    "mindstella.startup.project_index_waiting step=%s reason=%s", step, error.detail
+                )
+            stop.wait(interval)
+            interval = min(interval * 2, PROJECT_INDEX_RETRY_MAX_SEC)
+            continue
+        # 再試行して通った
+        if failed_at is not None:
+            logger.info(
+                "mindstella.startup.project_index_responded step=%s waited_sec=%.1f",
+                step,
+                time.monotonic() - failed_at,
+            )
+        return result
+    return None
+
+
+def _is_retryable(error: ProjectIndexError) -> bool:
+    """project-index が応答すれば通る見込みのある失敗かを返却する。"""
+    if isinstance(error, ProjectIndexUnreachableError):
+        return True
+    status = error.status
+    return status is not None and (
+        status == HTTPStatus.CONFLICT or status >= HTTPStatus.INTERNAL_SERVER_ERROR
+    )
+
+
+def _find_row(ctx: ResidentContext, source_id: str) -> dict[str, object] | None:
+    """グローバルの設定のファイルから、ID の配信元の行を返却する。参照できなければ ProjectIndexError。"""
+    return find_source_row({"sources": project_index.read_source_rows(ctx.settings_file)}, source_id)
+
+
+def check_agent_flows_source(ctx: ResidentContext, stop: threading.Event) -> bool:
+    """エージェントフローの配信元の行が今のプラグインを指していなければ、通るまで再試行して config を書き換え、書き換えたかを返却する。"""
     current = str(PLUGIN_DIR / AGENT_FLOWS_CONFIG)
-    try:
-        settings = project_index.get_settings(ctx.pi_port)
-        row = find_source_row(settings, AGENT_FLOWS_SOURCE)
+
+    def send() -> bool:
+        """行を引き直し、今のプラグインを指していなければ書き換える。"""
+        row = _find_row(ctx, AGENT_FLOWS_SOURCE)
         # 行が無い: 追加するのは『ワークスペースの作成』なので何もしない
         if row is None:
             return False
@@ -273,46 +333,73 @@ def check_agent_flows_source(ctx: ResidentContext) -> bool:
         # 今のプラグインを指している: 書き換えない
         if before == current:
             return False
-        # config だけを書き換える（409 のときの 1 回の再取得しは patch_source が行う）
-        project_index.patch_source(ctx.pi_port, AGENT_FLOWS_SOURCE, {"config": current})
+        # config だけを書き換える（409 のときの 1 回の再取得は patch_source が行う）
+        project_index.patch_source(
+            ctx.pi_port, AGENT_FLOWS_SOURCE, {"config": current}, log_failures=False
+        )
+        logger.info(
+            "mindstella.startup.agent_flows_updated", extra={"before": before, "after": current}
+        )
+        return True
+
+    try:
+        return retry_project_index("agent_flows", send, stop) or False
     except ProjectIndexError as error:
         logger.warning(
             "mindstella.startup.agent_flows_skipped",
             extra={"status": error.status, "reason": error.detail},
         )
         return False
-    logger.info(
-        "mindstella.startup.agent_flows_updated", extra={"before": before, "after": current}
-    )
-    return True
 
 
-def start_agent_flows_check(ctx: ResidentContext) -> threading.Thread | None:
+def start_agent_flows_check(ctx: ResidentContext, stop: threading.Event) -> threading.Thread | None:
     """check_agent_flows_source を 1 回だけ呼ぶ daemon のスレッドを始めて返却する。隔てた起動では始めずに None を返却する。"""
     if is_isolated(os.environ):
         logger.info("mindstella.startup.isolated_skipped", extra={"step": "agent_flows_check"})
         return None
     thread = threading.Thread(
-        target=check_agent_flows_source, args=(ctx,), name=_AGENT_FLOWS_THREAD_NAME, daemon=True
+        target=check_agent_flows_source, args=(ctx, stop), name=_AGENT_FLOWS_THREAD_NAME, daemon=True
     )
     thread.start()
     return thread
 
 
-def serve_registered(ctx: ResidentContext) -> int | None:
-    """状態の ID の一覧のワークスペースを移し替えてから配信の台帳で配り始め、直下の README を書き直す。配り始めた数を返却する。
+def serve_registered(ctx: ResidentContext, stop: threading.Event) -> int | None:
+    """状態の ID の一覧のワークスペースを移し替えてから配り始め、その後に project-index へ書き込む。配り始めた数を返却する。
 
-    project-index に問い合わせられなければ None を返却する。どこで終わっても、残りの移し替え待ちを解く。
+    ID の一覧かグローバルの設定のファイルを参照できなければ None を返却する。書き込みは、通るか stop が立つまで再試行する。
     """
     try:
-        return _serve_registered(ctx)
+        results = _serve_registered(ctx)
     finally:
-        # 6. 例外を含めてどこで終わっても、待っている呼び出しを止めたままにしない
+        # 例外を含めてどこで終わっても、待っている呼び出しを止めたままにしない（書き込みの再試行も待たせない）
         ctx.migration_gate.release_all()
+    if results is None:
+        return None
+    logger.info("mindstella.startup.serve_registered", extra={"count": results.served})
+    # 改名前の配信の設定を指す行を、1 件ずつ付け替える
+    for workspace_id, root in results.legacy_rows:
+        _retarget_legacy_source(ctx, workspace_id, root, stop)
+    # スキーマの複製・配信の設定を書き直したワークスペースがある: 全ての配信元を 1 回だけ再読み込みさせる
+    if results.source_files:
+        try:
+            retry_project_index(
+                "source_reload",
+                lambda: project_index.reload_sources(ctx.pi_port, log_failures=False),
+                stop,
+            )
+        except ProjectIndexError as error:
+            logger.warning(
+                "mindstella.startup.source_reload_failed status=%s reason=%s",
+                error.status,
+                error.detail,
+                extra={"status": error.status, "reason": error.detail},
+            )
+    return results.served
 
 
-def _serve_registered(ctx: ResidentContext) -> int | None:
-    """serve_registered の 1〜5。"""
+def _serve_registered(ctx: ResidentContext) -> ServeResults | None:
+    """serve_registered の、移し替えて配り始めるまで。project-index は呼ばない。"""
     # 1. 状態の ID の一覧
     try:
         ids = state.read_ids(ctx.state_root)
@@ -320,20 +407,20 @@ def _serve_registered(ctx: ResidentContext) -> int | None:
         # ID の一覧を読めない: 配り始めずに終える（スレッドの外へ例外を送出しない）
         logger.warning("mindstella.startup.serve_registered_skipped", extra={"reason": str(error)})
         return None
-    # 2. 端末の設定を 1 回問い合わせる
+    # 2. グローバルの設定のファイルの配信元の行
     try:
-        settings = project_index.get_settings(ctx.pi_port)
+        rows = project_index.read_source_rows(ctx.settings_file)
     except ProjectIndexError as error:
         logger.warning(
             "mindstella.startup.serve_registered_skipped",
-            extra={"status": error.status, "reason": f"{error.detail}（preview_url で配れる）"},
+            extra={"reason": f"{error.detail}（画面を開くと配る）"},
         )
         return None
     results = ServeResults()
     threads: list[threading.Thread] = []
     # 3. ワークスペースごとのスレッドで、移し替えてから配り始める（互いの移し替えと配り始めを待たない）
     for workspace_id in ids:
-        row = find_source_row(settings, workspace_id)
+        row = find_source_row({"sources": rows}, workspace_id)
         # 配信元の行が無い ID は飛ばす（移し替えるフォルダが分からないので、移し替え待ちを解く）
         if row is None:
             ctx.migration_gate.finish(workspace_id)
@@ -348,24 +435,11 @@ def _serve_registered(ctx: ResidentContext) -> int | None:
         threads.append(thread)
     for thread in threads:
         thread.join()
-    # 4. スキーマの複製・配信の設定を書き直したワークスペースがある: 全ての配信元を 1 回だけ再読み込みさせる
-    if results.source_files:
-        try:
-            project_index.reload_sources(ctx.pi_port)
-        except ProjectIndexError as error:
-            logger.warning(
-                "mindstella.startup.source_reload_failed status=%s reason=%s",
-                error.status,
-                error.detail,
-                extra={"status": error.status, "reason": error.detail},
-            )
-    # 5. 配り始めた数
-    logger.info("mindstella.startup.serve_registered", extra={"count": results.served})
-    return results.served
+    return results
 
 
 def _serve_one(ctx: ResidentContext, workspace_id: str, row: dict[str, object], root: Path, results: ServeResults) -> None:
-    """1 つのワークスペースを移し替え、改名前の配信の設定を指す行を付け替え、配り始めて直下の README を書き直す。"""
+    """1 つのワークスペースを移し替え、配り始めて直下の README を書き直す。改名前の配信の設定を指す行は、後で付け替えるために集める。"""
     try:
         source_files = migrate_registered(ctx, workspace_id, root)
         # 移し替えに失敗した: 配らず、README も書き換えない
@@ -373,10 +447,11 @@ def _serve_one(ctx: ResidentContext, workspace_id: str, row: dict[str, object], 
             return
         with results.lock:
             results.source_files.extend(source_files)
-        # 行が改名前の配信の設定を指す: 今の設定へ付け替える
+        # 行が改名前の配信の設定を指す: 全てを配り始めた後に付け替える
         config = _row_config(row)
         if config is not None and config.endswith(LEGACY_WORKSPACE_CONFIG_SUFFIX):
-            _retarget_legacy_source(ctx, workspace_id, root)
+            with results.lock:
+                results.legacy_rows.append((workspace_id, root))
         try:
             url, started = ctx.previews.start(root)
         except (MindmapError, OSError) as error:
@@ -399,16 +474,30 @@ def _serve_one(ctx: ResidentContext, workspace_id: str, row: dict[str, object], 
         ctx.migration_gate.finish(workspace_id)
 
 
-def _retarget_legacy_source(ctx: ResidentContext, workspace_id: str, root: Path) -> None:
-    """フォルダが改名済み（project-index.yaml があり dev-docs.yaml が無い）なら、行の config を今の設定へ付け替える。"""
+def _retarget_legacy_source(
+    ctx: ResidentContext, workspace_id: str, root: Path, stop: threading.Event
+) -> None:
+    """フォルダが改名済み（project-index.yaml があり dev-docs.yaml が無い）なら、通るまで再試行して行の config を今の設定へ付け替える。"""
     records = root / ".mindstella"
     if not (records / "project-index.yaml").is_file() or (records / "dev-docs.yaml").exists():
         return
+
+    def send() -> None:
+        """行を引き直し、改名前の配信の設定を指していれば付け替える。"""
+        row = _find_row(ctx, workspace_id)
+        config = None if row is None else _row_config(row)
+        # 待っている間に付け替わったか行が無くなった: 送信しない
+        if config is None or not config.endswith(LEGACY_WORKSPACE_CONFIG_SUFFIX):
+            return
+        project_index.patch_source(
+            ctx.pi_port,
+            workspace_id,
+            {"config": f"{root}{WORKSPACE_CONFIG_SUFFIX}"},
+            log_failures=False,
+        )
+
     try:
-        with _RETARGET_LOCK:
-            project_index.patch_source(
-                ctx.pi_port, workspace_id, {"config": f"{root}{WORKSPACE_CONFIG_SUFFIX}"}
-            )
+        retry_project_index("source_retarget", send, stop)
     except ProjectIndexError as error:
         logger.warning(
             "mindstella.startup.source_retarget_failed workspace_id=%s status=%s reason=%s",
@@ -467,32 +556,48 @@ def migrate_registered(ctx: ResidentContext, workspace_id: str, root: Path) -> l
 def resume_serving(ctx: ResidentContext, workspace_id: str) -> bool:
     """配っていないワークスペースの ID の配信を再開する。配り始めたか既に配っていれば真、再開できなければ偽を返却する。
 
-    `serve_registered` と同じく移し替えてから配り始め、直下の README を書き直す。どれに失敗しても例外を送出しない。
+    どれに失敗しても例外を送出しない。
+    """
+    try:
+        _resume(ctx, workspace_id)
+    except (ApiError, OSError, yaml.YAMLError, ValueError) as error:
+        logger.warning(
+            "mindstella.preview.resume_skipped workspace_id=%s reason=%s",
+            workspace_id,
+            error,
+            extra={"workspace_id": workspace_id, "reason": str(error)},
+        )
+        return False
+    return True
+
+
+def _resume(ctx: ResidentContext, workspace_id: str) -> bool:
+    """`serve_registered` と同じく移し替えてから配り始め、直下の README を書き直す。この呼び出しで配り始めたかを返却する。
+
+    再開できない理由ごとの ApiError を送出する。
     """
     # 1. 同じ ID への同時の要求で配り始めるのを 1 回にする
     with ctx.locks.for_workspace(workspace_id):
+        # 2〜5. 再開できるかの確認
         root = _resumable_folder(ctx, workspace_id)
-        # 2〜5 のどれかで再開できない
-        if root is None:
-            return False
         # 6. 先に取った要求が配り始めた
         if ctx.previews.url_of(root) is not None:
-            return True
+            return False
         # 7. 移し替えてから配り始める
         source_files = migrate_registered(ctx, workspace_id, root)
         if source_files is None:
-            _resume_skipped(workspace_id, "移し替えに失敗した")
-            return False
-        try:
-            url, _started = ctx.previews.start(root)
-        except (MindmapError, OSError) as error:
-            _resume_skipped(workspace_id, f"配り始められない: {error}")
+            # 移し替えの失敗は移し替え待ちに記録されている: 同じ 409 を送出させる
+            ctx.migration_gate.wait(workspace_id)
+            raise ApiError(409, "migration", f"記録を移し替えられません: {root}")
+        url, started = _start_preview(ctx, root)
+        if not started:
             return False
         try:
             write_readme(root, preview_url=url)
         except WriteFailedError as error:
             logger.warning("README を書けなかった: %s（%s）", root, error)
         if source_files:
+            # 要求を待たせないよう、1 回だけ送信する
             try:
                 project_index.reload_sources(ctx.pi_port)
             except ProjectIndexError as error:
@@ -509,28 +614,55 @@ def resume_serving(ctx: ResidentContext, workspace_id: str) -> bool:
     return True
 
 
-def _resumable_folder(ctx: ResidentContext, workspace_id: str) -> Path | None:
-    """配信を再開できるワークスペースのフォルダを返却する（resume_serving の 2〜5）。再開できなければ記録して None。"""
+def _start_preview(ctx: ResidentContext, root: Path) -> tuple[str, bool]:
+    """配信の台帳で配り始める。配れない理由を ApiError にする。"""
+    try:
+        return ctx.previews.start(root)
+    except SchemaMismatchError as error:
+        raise ApiError(422, "settings", str(error)) from error
+    except WorkspaceIdConflictError as error:
+        raise ApiError(409, "duplicate", str(error)) from error
+    except WorkspaceNotFoundError as error:
+        raise ApiError(404, "workspace", str(error)) from error
+
+
+def restore_preview(ctx: ResidentContext, workspace_id: str) -> dict[str, object]:
+    """配っていなければ配り始め、外の入口の登録が無ければ起動時のフックを呼び直して、画面の URL を返却する。
+
+    移し替え待ちは、呼ぶ側の経路が先に待つ。
+    """
+    # 1. 状態の ID の一覧に無い
+    if workspace_id not in state.read_ids(ctx.state_root):
+        raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
+    # 2. 配っていなければ配り始める（配っていれば、グローバルの設定のファイルを参照しない）
+    started = ctx.previews.url_of_id(workspace_id) is None and _resume(ctx, workspace_id)
+    # 3. この要求で配り始めた: 起動時のフックの結果を待つ。配っていた: 登録を確認する
+    registration = (
+        ctx.previews.wait_start_hook(workspace_id)
+        if started
+        else ctx.previews.ensure_registered(workspace_id)
+    )
+    # 4. 待っている間に配るのをやめた
+    url = ctx.previews.url_of_id(workspace_id)
+    if url is None:
+        raise ApiError(404, "workspace", f"ワークスペースを配っていません: {workspace_id}")
+    return {"id": workspace_id, "url": url, "started": started, "registration": registration}
+
+
+def _resumable_folder(ctx: ResidentContext, workspace_id: str) -> Path:
+    """配信を再開できるワークスペースのフォルダを返却する（_resume の 2〜5）。再開できなければ ApiError。"""
     # 2. 状態の ID の一覧に無い
     if workspace_id not in state.read_ids(ctx.state_root):
-        _resume_skipped(workspace_id, "ID の一覧にありません")
-        return None
+        raise ApiError(404, "workspace", f"ID の一覧にありません: {workspace_id}")
     # 3. 起動したときの配り始めが進んでいる間は、その ID の移し替えが終わるまで待つ
+    ctx.migration_gate.wait(workspace_id)
+    # 4. グローバルの設定のファイルから配信元の行を引く
     try:
-        ctx.migration_gate.wait(workspace_id)
-    except ApiError as error:
-        _resume_skipped(workspace_id, error.detail)
-        return None
-    # 4. 端末の設定から配信元の行を引く
-    try:
-        settings = project_index.get_settings(ctx.pi_port)
+        row = _find_row(ctx, workspace_id)
     except ProjectIndexError as error:
-        _resume_skipped(workspace_id, f"project-index に問い合わせられません: {error.detail}")
-        return None
-    row = find_source_row(settings, workspace_id)
+        raise ApiError(500, "source", error.detail) from error
     if row is None:
-        _resume_skipped(workspace_id, "配信元の行がありません")
-        return None
+        raise ApiError(404, "workspace", f"配信元の行がありません: {workspace_id}")
     # 5. フォルダか記録が無い・記録の ID（id が無い記録はフォルダから振る ID）が要求の ID と一致しない
     root = workspace_folder(row)
     try:
@@ -538,25 +670,13 @@ def _resumable_folder(ctx: ResidentContext, workspace_id: str) -> Path | None:
             workspace_id_of(root) == workspace_id
         )
     except (yaml.YAMLError, OSError) as error:
-        _resume_skipped(workspace_id, f"記録の設定が読めません: {root}（{error}）")
-        return None
+        raise ApiError(422, "settings", f"記録の設定が読めません: {root}（{error}）") from error
     if not matched:
-        _resume_skipped(workspace_id, f"記録の ID が一致しません: {root}")
-        return None
+        raise ApiError(404, "workspace", f"フォルダか記録が無いか、記録の ID が一致しません: {root}")
     return root
 
 
-def _resume_skipped(workspace_id: str, reason: str) -> None:
-    """配信を再開できないことを `[WARNING]` で記録する。"""
-    logger.warning(
-        "mindstella.preview.resume_skipped workspace_id=%s reason=%s",
-        workspace_id,
-        reason,
-        extra={"workspace_id": workspace_id, "reason": reason},
-    )
-
-
-def start_serve_registered(ctx: ResidentContext) -> threading.Thread | None:
+def start_serve_registered(ctx: ResidentContext, stop: threading.Event) -> threading.Thread | None:
     """serve_registered を 1 回だけ呼ぶ daemon のスレッドを始めて返却する（待ち受けを始めるのを待たせない）。
 
     隔てた起動では始めずに None を返却する。
@@ -565,7 +685,7 @@ def start_serve_registered(ctx: ResidentContext) -> threading.Thread | None:
         logger.info("mindstella.startup.isolated_skipped", extra={"step": "serve_registered"})
         return None
     thread = threading.Thread(
-        target=serve_registered, args=(ctx,), name=_SERVE_REGISTERED_THREAD_NAME, daemon=True
+        target=serve_registered, args=(ctx, stop), name=_SERVE_REGISTERED_THREAD_NAME, daemon=True
     )
     thread.start()
     return thread
