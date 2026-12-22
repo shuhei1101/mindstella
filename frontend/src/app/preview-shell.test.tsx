@@ -7,7 +7,7 @@ import { connectEvents } from "@/shared/adapters/events-client";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { formatElapsed, VOICE_STALL_MS, VOICE_TEXT } from "@/shared/core/voice";
 import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
-import { writePrefs } from "@/shared/stores/prefs-store";
+import { type Prefs, writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { readVoiceState, resetVoiceStore } from "@/shared/stores/voice-store";
@@ -303,6 +303,46 @@ describe("PreviewShell", () => {
     await userEvent.click(await screen.findByRole("option", { name: /外部の資料/ }));
     // 検証
     await waitFor(() => expect(window.location.search).toBe("?tab=external&id=A-2"));
+  });
+
+  // タブを既定か上書きの順に並べる（正常系）
+  test.each([
+    { name: "default", prefs: {}, expected: ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"] },
+    { name: "override", prefs: { tabOrder: ["logs", "external"] }, expected: ["overview", "logs", "external", "decisions", "docs", "tasks", "research", "terms", "notes"] },
+    { name: "docs_hidden", prefs: { tabOrder: ["logs", "external"], kinds: ["decisions", "tasks", "research", "terms", "notes", "logs"] }, expected: ["overview", "logs", "decisions", "tasks", "research", "terms", "notes"] },
+  ] satisfies { name: string; prefs: Partial<Prefs>; expected: string[] }[])("preview_shell_when_tab_order ($name)", async ({ prefs, expected }) => {
+    // 準備
+    writePrefs(prefs);
+    // 実行
+    renderRoute("/");
+    // 検証
+    const bar = await screen.findByRole("navigation", { name: "項目の種類" });
+    expect(within(bar).getAllByRole("link").map((link) => link.getAttribute("data-tab"))).toEqual(expected);
+    writePrefs({ tabOrder: null, kinds: null });
+  });
+
+  // 外部の資料を開いたまま「資料」のタブへ移れ、同じ資料をコメントの向けた先から開き直すと「外部」のタブに戻る（正常系）
+  test("preview_shell_when_tab_picked", async () => {
+    // 準備
+    window.innerWidth = 1440;
+    sessionStorage.clear();
+    stubRecords({ docs: [{ id: "A-1", title: "作った資料", status: "下書き" }, { id: "A-2", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] });
+    const thread = { id: "TH-1", status: "open", summary: "外部の資料の相談", tags: [], target: "A-2", target_title: "外部の資料", loc: null, events: [], posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+    server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [thread] })));
+    renderRoute("/?tab=external&id=A-2&panel=comments&thread=TH-1");
+    const params = (): (string | null)[] => ["tab", "id"].map((key) => new URLSearchParams(window.location.search).get(key));
+    const comments = await screen.findByRole("dialog", { name: "コメント" });
+    const target = await within(comments).findByRole("button", { name: /外部の資料/ });
+    // 実行（「資料」のタブを押す）
+    await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /^資料/ }));
+    // 検証
+    await waitFor(() => expect(document.querySelector('[data-card="A-1"]')).not.toBeNull());
+    expect(params()).toEqual(["docs", "A-2"]);
+    expect(screen.getByRole("complementary", { name: /詳細/ })).toBeInTheDocument();
+    // 実行（同じ資料を開き直す）
+    await userEvent.click(target);
+    // 検証
+    await waitFor(() => expect(params()).toEqual(["external", "A-2"]));
   });
 
   // 表示しない種類の項目は概要で開く（正常系）

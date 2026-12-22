@@ -1,8 +1,19 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
+import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { renderPreviewHook } from "@/testing/render";
+
+type Api = ReturnType<typeof usePreviewSearch>;
+
+/** 操作と、その操作が画面に反映されたかの判定 */
+type Step = { act: (api: Api) => void; done: (search: PreviewSearch) => boolean };
+
+const open = (id: string): Step => ({ act: (api) => { api.openItem(id); }, done: (search) => search.id === id });
+const pick = (tab: PreviewTab): Step => ({ act: (api) => { api.setTab(tab); }, done: (search) => search.tab === tab });
+const back = (id: string): Step => ({ act: (api) => { api.backItem(); }, done: (search) => search.id === id });
+const forward = (id: string): Step => ({ act: (api) => { api.forwardItem(); }, done: (search) => search.id === id });
 
 describe("usePreviewSearch", () => {
   // 項目の移動は追加する（正常系）
@@ -239,5 +250,50 @@ describe("usePreviewSearch", () => {
     // 検証
     await waitFor(() => expect(result.current.search.rule).toBe("1"));
     expect(result.current.search.id).toBeUndefined();
+  });
+
+  // タブを押した行がマーカーを持ち、項目を変えない操作で保ち、項目を開く操作で除外する（正常系）
+  test.each<{ name: string; act: (api: Api) => void; done: (search: PreviewSearch) => boolean; expected: boolean }>([
+    { name: "none", act: () => undefined, done: () => true, expected: true },
+    { name: "setFull", act: (api) => { api.setFull(true); }, done: (search) => search.full === "1", expected: true },
+    { name: "pushFilters", act: (api) => { api.pushFilters({ status: "確定" }); }, done: (search) => search.f["status"] === "確定", expected: true },
+    { name: "setSort", act: (api) => { api.setSort("title"); }, done: (search) => search.sort === "title", expected: true },
+    { name: "locateItem", act: (api) => { api.locateItem("docs"); }, done: (search) => search.tab === "docs", expected: true },
+    { name: "replaceSearch", act: (api) => { api.replaceSearch({ ...api.search, view: "table" }); }, done: (search) => search.view === "table", expected: true },
+    { name: "openItem", act: (api) => { api.openItem("A-2"); }, done: (search) => search.id === "A-2", expected: false },
+    { name: "setRule", act: (api) => { api.setRule(true); }, done: (search) => search.rule === "1", expected: false },
+    { name: "openList", act: (api) => { api.openList("docs", { id: "A-2" }); }, done: (search) => search.id === "A-2", expected: false },
+    { name: "openFromSearch", act: (api) => { api.openFromSearch("docs", "A-2"); }, done: (search) => search.id === "A-2", expected: false },
+    { name: "openVoiceInput", act: (api) => { api.openVoiceInput({ item: "A-2", full: false }); }, done: (search) => search.id === "A-2", expected: false },
+  ])("use_preview_search_when_tab_picked ($name)", async ({ act: operate, done, expected }) => {
+    // 準備
+    const { result, history } = await renderPreviewHook("/?tab=docs&id=A-1", usePreviewSearch);
+    act(() => result.current.setTab("external"));
+    await waitFor(() => expect(result.current.search.tab).toBe("external"));
+    // 実行
+    act(() => { operate(result.current); });
+    // 検証
+    await waitFor(() => expect(done(result.current.search)).toBe(true));
+    expect(result.current.tabPicked).toBe(expected);
+    expect(history.location.search).not.toContain("tabPicked");
+  });
+
+  // 詳細の戻る・進むは、移る前か移った先の行のマーカーを持つ（正常系）
+  test.each<{ name: string; steps: Step[]; id: string; expected: boolean }>([
+    { name: "移る前の行が持つ", steps: [open("A-1"), open("A-2"), pick("docs"), back("A-1")], id: "A-1", expected: true },
+    { name: "移った先の行が持つ", steps: [open("A-1"), pick("external"), open("A-2"), back("A-1")], id: "A-1", expected: true },
+    { name: "戻った後に進む", steps: [open("A-1"), open("A-2"), pick("docs"), back("A-1"), forward("A-2")], id: "A-2", expected: true },
+    { name: "どちらも持たない", steps: [open("A-1"), open("A-2"), back("A-1")], id: "A-1", expected: false },
+  ])("use_preview_search_when_back_item_keeps_tab_picked ($name)", async ({ steps, id, expected }) => {
+    // 準備
+    const { result } = await renderPreviewHook("/?tab=decisions", usePreviewSearch);
+    // 実行
+    for (const step of steps) {
+      act(() => { step.act(result.current); });
+      await waitFor(() => expect(step.done(result.current.search)).toBe(true));
+    }
+    // 検証
+    await waitFor(() => expect(result.current.tabPicked).toBe(expected));
+    expect(result.current.search.id).toBe(id);
   });
 });

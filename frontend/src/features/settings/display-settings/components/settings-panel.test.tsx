@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { SettingsPanel } from "@/features/settings/display-settings/components/settings-panel";
 import { KIND_KEYS } from "@/shared/core/kinds";
+import { DEFAULT_TAB_ORDER, type MovableTab, moveTab } from "@/shared/core/tab-order";
 
 const base = {
   visibleKinds: [...KIND_KEYS],
@@ -82,5 +83,23 @@ describe("SettingsPanel", () => {
     // 検証
     expect(checkbox).toHaveAccessibleDescription("オフにすると、詳細の j・k で一覧の前後の項目へ移る操作を受け付けません。");
     expect(onSingleKeyShortcutsChange).toHaveBeenCalledWith(false);
+  });
+
+  // 指定した並びの行を出し、並べ替えを知らせる（正常系）
+  test.each([
+    { name: "default", tabOrder: undefined, shown: DEFAULT_TAB_ORDER },
+    { name: "docs_first", tabOrder: ["docs", "external", "decisions", "tasks", "research", "terms", "notes", "logs"] satisfies MovableTab[], shown: ["docs", "external", "decisions", "tasks", "research", "terms", "notes", "logs"] as const },
+  ])("settings_panel_when_tab_order ($name)", async ({ tabOrder, shown }) => {
+    // 準備
+    const onTabOrderChange = vi.fn();
+    render(<SettingsPanel {...base} {...(tabOrder === undefined ? {} : { tabOrder })} onTabOrderChange={onTabOrderChange} />);
+    const section = screen.getByRole("group", { name: "表示する種類と並び順" });
+    const rows = [...section.querySelectorAll("[data-tab-row]")].map((row) => row.getAttribute("data-tab-row"));
+    within(section).getByRole("button", { name: "会話ログの並び順を変更" }).focus();
+    // 実行
+    await userEvent.keyboard("{Home}");
+    // 検証
+    expect(rows).toEqual(shown);
+    expect(onTabOrderChange).toHaveBeenCalledExactlyOnceWith(moveTab({ order: shown, tab: "logs", to: 0 }));
   });
 });
