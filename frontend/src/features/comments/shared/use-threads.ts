@@ -18,7 +18,7 @@ export const useSetThreadStatus = () => {
   });
 };
 
-/** オープンのスレッドを「残す」にするか解除し、スレッドを再読み込みする */
+/** オープンのスレッドを保持するか、保持を解除し、スレッドを再読み込みする */
 export const useSetThreadKeep = () => {
   const queryClient = useQueryClient();
   return useMutation({

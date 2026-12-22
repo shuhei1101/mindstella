@@ -4923,7 +4923,7 @@ files:
     type: see_also
 - path: src/app/preview-shell-thread.stories.tsx
   name: スレッドのパネルのストーリー
-  description: プレビューの外枠の上にスレッドとコメントの一覧のパネルを開いたストーリー（「残す」の状態と、データの量の場面）。スレッドの画面の状態を追加・変更するときに参照する。
+  description: プレビューの外枠の上にスレッドとコメントの一覧のパネルを開いたストーリー（保持の状態と、データの量の場面）。スレッドの画面の状態を追加・変更するときに参照する。
   tags:
   - tool:react
   - tool:storybook

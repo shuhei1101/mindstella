@@ -38,7 +38,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   const status: ThreadStateKind = sent ? thread.status : "pending";
   const unseen = sent && hasUnseen(thread);
   // 未読の行は、読み上げの名前が状態の次に「未読」を読み込む
-  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), kept ? "残す" : null, hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
+  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), kept ? "保持中" : null, hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
   return (
     <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={classes.row}>
       <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} data-with-tags={(sent && thread.tags.length > 0) || undefined} className={classes.open} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => onOpen(id)}>

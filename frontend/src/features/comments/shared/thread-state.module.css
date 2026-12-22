@@ -72,6 +72,7 @@
   background-color: currentcolor;
 }
 
+/* 保持中: 塗ったアイコンと文字 */
 .keep {
   display: inline-flex;
   flex-shrink: 0;
@@ -80,4 +81,9 @@
   font-weight: 500;
   white-space: nowrap;
   color: var(--mantine-color-text);
+
+  & svg {
+    fill: var(--mantine-color-mark);
+    color: var(--mantine-color-mark);
+  }
 }

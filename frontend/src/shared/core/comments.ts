@@ -8,7 +8,7 @@ export type ThreadPostData = { id: string; author: "user" | "ai"; body: string; 
 /** スレッドの状態の記録 1 件（`threads[].events[]`） */
 export type ThreadEvent = { kind: "closed" | "reopened"; author: "user" | "ai"; created: string; reason: string | null };
 
-/** スレッドを「残す」とした記録（次の書き込みがあれば無効になり、`null` になる） */
+/** スレッドを保持した記録（次の書き込みがあれば無効になり、`null` になる） */
 export type ThreadKeep = { author: "user" | "ai"; created: string; reason: string | null };
 
 /** スレッド 1 件（`GET /api/threads` の `threads[]`） */
@@ -22,7 +22,7 @@ export type Thread = {
   loc: Location | null;
   posts: ThreadPostData[];
   events: ThreadEvent[];
-  /** 「残す」の記録（残していなければ null か、キーを持たない） */
+  /** 保持の記録（保持していなければ null か、キーを持たない） */
   keep?: ThreadKeep | null;
 };
 

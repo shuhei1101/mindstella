@@ -33,11 +33,11 @@ export const PendingMark = () => (
   </span>
 );
 
-/** 「残す」のマーカー */
+/** 保持中のマーカー */
 export const KeepMark = () => (
   <span data-part="keep" className={classes.keep}>
     <Icon name="keep" className={classes.icon} />
-    残す
+    保持中
   </span>
 );
 
