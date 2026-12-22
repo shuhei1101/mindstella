@@ -62,7 +62,7 @@ use_cases:
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
-    change: 「一覧で場所を表示する」の後に前後の項目へ移動できること（#932）と、録音の取り消しの確認の閉じ方（#947。規約に合わせる場合）を追加する
+    change: 「一覧で場所を表示する」の後に ↑・↓ と `k`・`j` で前後の項目へ移れること（#932）と、録音の取り消しの確認が外側の押下でも閉じること（#947）を追加する
     status: todo
   - page: docs/library/LIB-489-13.yaml
     new: false
