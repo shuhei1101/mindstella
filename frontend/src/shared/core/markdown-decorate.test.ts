@@ -98,9 +98,9 @@ describe("decorateMarkdown", () => {
   });
 
   // 記録の指定が今と同じ場合のみ、記録の開閉で描く（正常系）
-  test.each([
-    { name: "same_marker", stored: { 記録: { open: true, marker: "closed" } } satisfies Record<string, SectionState>, expected: "true" },
-    { name: "marker_changed", stored: { 記録: { open: true, marker: "open" } } satisfies Record<string, SectionState>, expected: "false" },
+  test.each<{ name: string; stored: Record<string, SectionState>; expected: string }>([
+    { name: "same_marker", stored: { 記録: { open: true, marker: "closed" } }, expected: "true" },
+    { name: "marker_changed", stored: { 記録: { open: true, marker: "open" } }, expected: "false" },
     { name: "no_record", stored: {}, expected: "false" },
   ])("decorate_markdown_when_memory ($name)", ({ stored, expected }) => {
     // 準備

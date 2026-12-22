@@ -88,7 +88,7 @@ functions:
          - 中身が `CHANGED_BLOCK_SELECTOR` に該当する要素を持つ場合、開く
          - `memory` の記録があり、記録の `marker` が今のマーカーの指定と同じ場合、記録の `open` にする
          - それ以外の場合、マーカーの指定（`SECTION_OPEN_ATTR` が `false` なら閉じ、無ければ開く）にする
-      3. 開閉のボタン・`beforematch`・`revealHeading` で開閉が変わった場合、`memory` に見出しの名前（`data-heading`。無ければ見出しの文言）ごとに `{open, marker}` を書き込む。描いた直後の開閉は書き込まない
+      3. 開閉のボタン・`beforematch`・`revealHeading` で開閉が変わった場合、`memory` に見出しの名前（`data-heading`。無ければ見出しの文言）ごとに `{open, marker}` を書き込む。描いた直後の開閉は書き込まない。`revealHeading` は、見出しを包むセクションと、閉じている見出し自体のセクションを開く
       4. Alert の見出しにアイコンを配置する
 notes:
   コードブロック: '`decorateCodeBlocks`（言語の札・コピーのボタン・`md-code` の入れ物）を削除し、mdmark のコードブロックのバー・行の部品に任せる（#710。『プレビューを開く』の制約「本文の表とセクションの見せ方」）。`body.css` の `md-code`・`code-lang`・`code-copy` の規則も削除する'

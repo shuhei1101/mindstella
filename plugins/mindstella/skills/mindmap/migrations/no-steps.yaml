@@ -11,5 +11,5 @@
   sha256: b1206e20345aeca378168819a32aa050d6267e25b8dd8029da929585816c504b
   reason: aliases の説明に、プレビューは本文の語がこれに一致するとタイトルと同じ印とツールチップを出すことを足した。形は変わらない
 - schema: settings.schema.json
-  sha256: d481455a4f38b474f1cac5d3b00f4a01e9698c7e80acfe59717a680aad706e0f
-  reason: 任意のキー compact_docs（圧縮の後に注入する文書のパスの並び。無ければ文書を入れない）を追加した。今の設定はそのまま読める
+  sha256: fdc8033db92a0ff588066259b06f87fa40827f64c38e227de9c10671a48c99a8
+  reason: 任意のキー compact_docs（圧縮の後に注入する文書のパスの並び。無ければ文書を入れない）と mdmark.media（動画と画像の高さの上限。無ければ 40%）を追加した。今の設定はそのまま読める

@@ -307,7 +307,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const source = diff?.body ?? bodyTextOf(index.data, item);
   const body = (label: string) =>
     source === undefined ? null : (
-      <BodyView label={label} item={entry.item} id={id} index={index} source={source} versions={diff?.versions ?? null} view={view} viewNonce={diffView.nonce} display={display} heading={search.h} onOpen={openItem} onHeading={setHeading} onChangeSet={setDiff} onView={(next) => { setDiffView((previous) => ({ id, view: next, nonce: previous.nonce + 1 })); }} onDiagram={({ svg, ...figure }) => { setDiagram({ ...figure, svg: svg.outerHTML }); }} />
+      <BodyView label={label} item={entry.item} id={id} index={index} source={source} versions={diff?.versions ?? null} diffShown={point !== null} view={view} viewNonce={diffView.nonce} display={display} heading={search.h} onOpen={openItem} onHeading={setHeading} onChangeSet={setDiff} onView={(next) => { setDiffView((previous) => ({ id, view: next, nonce: previous.nonce + 1 })); }} onDiagram={({ svg, ...figure }) => { setDiagram({ ...figure, svg: svg.outerHTML }); }} />
     );
   const relation = (label: string, ids: readonly string[]) => <RelatedList label={label} ids={ids} index={index} lookup={record.lookup} onOpen={record.onOpen} />;
   const list = (label: string, name: string, values: readonly string[] | undefined) =>

@@ -131,6 +131,23 @@ export const AnchorLinks: Story = {
   ),
 };
 
+/** 応答が終わらない画像（結合テストが通信を止める）と、外部のページへのリンク・`#usage` のリンクを持つ本文 */
+const WITH_SLOW_IMAGE = [
+  '<p data-line="1" data-line-end="1"><img id="slow-image" src="/files/slow.png" alt="応答を待つ画像" width="40" height="40"></p>',
+  '<p data-line="2" data-line-end="2"><a id="link-https" href="https://example.com/">外のページ</a></p>',
+  WITH_ANCHORS,
+].join("\n");
+
+/** 画像の応答を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つだけ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまで送信する */
+export const LinksWhileLoading: Story = {
+  args: { source: WITH_SLOW_IMAGE },
+  render: (args) => (
+    <div id="story-scroller" className={classes.scroller}>
+      <HtmlBodyFrame {...args} />
+    </div>
+  ),
+};
+
 /** 幅 390px。本文の図・表が枠の幅に収まる */
 export const Narrow: Story = {
   parameters: {

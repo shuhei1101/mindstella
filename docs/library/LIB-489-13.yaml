@@ -198,6 +198,7 @@ used_in:
   - plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/mdmark_documents.py
   - plugins/mindstella/skills/mindmap/scripts/builder.py
   - frontend/src/shared/adapters/libraries.ts
+  - frontend/src/testing/mdmark-render.ts
 upstream: shuhei1101/mdmark
 verification:
   state: 済

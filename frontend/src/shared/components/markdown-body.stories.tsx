@@ -1,5 +1,6 @@
 // Markdownの本文のストーリー（部品設計『Markdownの本文.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -464,13 +465,131 @@ export const FileTree: Story = {
   },
 };
 
-/** 差分の表示の「描いた結果」で、見出しを畳める。変更を含む「目的」も開いた状態で描く */
+/** `open: false` を指定した `section` マーカー */
+const CLOSED_MARKER = '<!-- section: {"open": false} -->';
+
+/** 差分の表示の「描いた結果」で、見出しを畳める。変更を含む「目的」は閉じる指定でも開き、変更の無い「決め方」は指定のとおり閉じて描く */
 export const DiffRenderedFolded: Story = {
   args: {
-    source: ["## 目的", "", "話し合いの記録を短くまとめる。", "", "## 保存先", "", "ワークスペースのフォルダ。", "", "## 決め方", "", "利用者が選ぶ。", ""].join("\n"),
-    base: ["## 目的", "", "話し合いの記録を残す。", "", "## 保存先", "", "ワークスペースのフォルダ。", "", "## 決め方", "", "利用者が選ぶ。", ""].join("\n"),
+    source: ["## 目的", CLOSED_MARKER, "", "話し合いの記録を短くまとめる。", "", "## 保存先", "", "ワークスペースのフォルダ。", "", "## 決め方", CLOSED_MARKER, "", "利用者が選ぶ。", ""].join("\n"),
+    base: ["## 目的", CLOSED_MARKER, "", "話し合いの記録を残す。", "", "## 保存先", "", "ワークスペースのフォルダ。", "", "## 決め方", CLOSED_MARKER, "", "利用者が選ぶ。", ""].join("\n"),
     fold: true,
   },
+};
+
+/** 2 階層目の「作成の記録」と 4 階層目の「補足」が閉じる指定を持ち、コードブロックの中にマーカーの記載例を持つ本文 */
+const CLOSED_SOURCE = [
+  "## 概要",
+  "",
+  "概要の段落です。",
+  "",
+  "```",
+  CLOSED_MARKER,
+  "```",
+  "",
+  "## 作成の記録",
+  CLOSED_MARKER,
+  "",
+  "作成の記録の段落です。",
+  "",
+  "### 台本",
+  "",
+  "台本の段落です。",
+  "",
+  "#### 補足",
+  CLOSED_MARKER,
+  "",
+  "補足の段落です。",
+  "",
+  "#### 参考",
+  "",
+  "参考の段落です。",
+  "",
+].join("\n");
+
+/** 閉じる指定の見出しを、上位 2 つの階層でも 3 階層目でも閉じて描き、3 階層目の「補足」にも開閉の矢印を配置する。指定の無い見出しは開き、3 階層目の「参考」には矢印を配置しない。コードブロックの中のマーカーは適用しない */
+export const SectionClosedByDefault: Story = { args: { source: CLOSED_SOURCE } };
+
+/** 閉じる指定を持つ本文で、セクションの折りたたみをオフにした。開閉の矢印を配置せず、全て開く */
+export const SectionClosedFoldOff: Story = { args: { source: CLOSED_SOURCE, display: { ...BODY_VIEW_DEFAULT, fold: false } } };
+
+/** 閉じる指定の見出し・表・組の名前を持たないタブ・`details` を持つ本文 */
+const STATEFUL_SOURCE = [
+  "## 一覧",
+  "",
+  "| 名前 | 件数 |",
+  "| --- | --- |",
+  "| い | 2 |",
+  "| あ | 3 |",
+  "| う | 1 |",
+  "",
+  "<!-- tabs -->",
+  "",
+  "### 手順",
+  "",
+  "手順の段落です。",
+  "",
+  "### 例",
+  "",
+  "例の段落です。",
+  "",
+  "<!-- /tabs -->",
+  "",
+  "<details><summary>内訳</summary>",
+  "",
+  "内訳の段落です。",
+  "",
+  "</details>",
+  "",
+  "## 記録",
+  CLOSED_MARKER,
+  "",
+  "記録の段落です。",
+  "",
+].join("\n");
+
+/** 状態を変えた後に「開き直す」を押すと、部品をアンマウントして同じ引数で再マウントする */
+const Remountable = (props: Args) => {
+  const [mounted, setMounted] = useState(true);
+  return (
+    <div className={classes.wide}>
+      <button type="button" data-part="remount" onClick={() => { setMounted((current) => !current); }}>
+        {mounted ? "閉じる" : "開き直す"}
+      </button>
+      {mounted ? <MarkdownBody {...props} /> : null}
+    </div>
+  );
+};
+
+/** 表を並べ替え、2 つ目のタブを選び、`details` と「記録」を開いてから、同じ `stateKey` で再マウントした。変えた状態のまま描く */
+export const StateRestored: Story = {
+  args: { source: STATEFUL_SOURCE, stateKey: "A-1" },
+  render: (props: Args) => <Remountable {...props} />,
+  // 前に開いたストーリーで保存した状態を、描く前に削除する
+  beforeEach: () => {
+    sessionStorage.clear();
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await rendered(canvasElement, 'button.md-fold[aria-label="記録を開閉"]'));
+    await userEvent.click(await rendered(canvasElement, "summary"));
+    const tabs = canvasElement.querySelectorAll<HTMLElement>('[role="tab"]');
+    if (tabs[1] !== undefined) await userEvent.click(tabs[1]);
+    await userEvent.click(await rendered(canvasElement, "button.mdmark-sort"));
+    const remount = await rendered(canvasElement, "[data-part='remount']");
+    await userEvent.click(remount);
+    await userEvent.click(remount);
+    await expect(await rendered(canvasElement, 'button.md-fold[aria-label="記録を開閉"]')).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
+/** 縦長の画像と動画（`files/tall.svg`・`files/tall.webm` は Storybook の静的なファイル）。設定が無いため、高さが画面の高さの 40% に収まり、縦横の比を保つ */
+export const MediaMaxHeight: Story = {
+  args: { source: ["![縦長の画像](../files/tall.svg)", "", "![縦長の動画](../files/tall.webm)", ""].join("\n") },
+};
+
+/** 先頭の `page` マーカーで高さの上限を 20% にした本文の縦長の画像 2 つ。指定の無い画像は 20%、`{max-height=10%}` を持つ画像は 10% に収まる */
+export const MediaMaxHeightByPage: Story = {
+  args: { source: ['<!-- page: {"media": {"max-height": "20%"}} -->', "", "![資料の上限の画像](../files/tall.svg)", "", "![画像ごとの上限の画像](../files/tall.svg){max-height=10%}", ""].join("\n") },
 };
 
 /** 本文のスクロール領域より長い本文（見出し 12 個） */

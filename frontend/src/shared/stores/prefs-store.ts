@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { focusAfterAddTarget } from "@/shared/core/display";
 import type { Filters } from "@/shared/core/filters";
 import type { Kind } from "@/shared/core/kinds";
+import type { SectionMemory, SectionState } from "@/shared/core/markdown-decorate";
 import type { MovableTab } from "@/shared/core/tab-order";
 import { workspaceKey } from "@/shared/core/workspace-path";
 import { PREFS_KEY } from "@/shared/stores/theme-store";
@@ -40,20 +41,29 @@ export type Prefs = {
 /** 詳細パネル・詳細の全画面で見出しの切り替えのボタンが選ぶタブ（本文のスクロール位置を持つ単位） */
 export type DetailTab = "main" | "related" | "comments";
 
+/** 配列でないオブジェクトか */
+const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
 /** 詳細の本文をスクロールした位置を残す sessionStorage のキー */
 const BODY_SCROLL_KEY = "mindmap-body-scroll";
 
-/** 保存領域の位置の一覧（項目の ID → タブごとの位置。前のバージョンの項目の ID ごとの数も残す） */
-type BodyScrolls = Record<string, unknown>;
+/** 本文のセクションの開閉を残す sessionStorage のキー */
+const BODY_SECTIONS_KEY = "mindmap-body-sections";
 
-const readBodyScrollsRaw = (): BodyScrolls => {
+/** sessionStorage のキーが持つ JSON のオブジェクトを読み込む（読み込めない・オブジェクトでないときは空） */
+const readSessionObject = (key: string): Record<string, unknown> => {
   try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(workspaceKey(BODY_SCROLL_KEY)) ?? "{}");
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as BodyScrolls) : {};
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(workspaceKey(key)) ?? "{}");
+    return isPlainObject(parsed) ? parsed : {};
   } catch {
     return {};
   }
 };
+
+/** 保存領域の位置の一覧（項目の ID → タブごとの位置。前のバージョンの項目の ID ごとの数も残す） */
+type BodyScrolls = Record<string, unknown>;
+
+const readBodyScrollsRaw = (): BodyScrolls => readSessionObject(BODY_SCROLL_KEY);
 
 /** 項目の値をタブごとの位置にする（数は本文のタブの位置として扱う） */
 const tabScrollsOf = (value: unknown): Partial<Record<DetailTab, unknown>> => {
@@ -75,6 +85,29 @@ export const writeBodyScroll = ({ id, tab, top }: { id: string; tab: DetailTab; 
   } catch {
     // 書き込めない保存領域では残さない
   }
+};
+
+/** 値が開閉の記録の構造か */
+const isSectionState = (value: unknown): value is SectionState =>
+  isPlainObject(value) && typeof value["open"] === "boolean" && (value["marker"] === "open" || value["marker"] === "closed");
+
+/** 項目 1 つの本文の、セクションの開閉の記録を読み書きする関数の組を返却する（構造が合わない記録は無いものとして扱う） */
+export const bodySectionMemory = (id: string): SectionMemory => {
+  const read = (): Record<string, SectionState> => {
+    const sections = readSessionObject(BODY_SECTIONS_KEY)[id];
+    if (!isPlainObject(sections)) return {};
+    return Object.fromEntries(Object.entries(sections).filter((entry): entry is [string, SectionState] => isSectionState(entry[1])));
+  };
+  return {
+    read,
+    write: ({ heading, state }) => {
+      try {
+        sessionStorage.setItem(workspaceKey(BODY_SECTIONS_KEY), JSON.stringify({ ...readSessionObject(BODY_SECTIONS_KEY), [id]: { ...read(), [heading]: state } }));
+      } catch {
+        // 書き込めない保存領域では残さない
+      }
+    },
+  };
 };
 
 /** 保存領域の JSON の文字列を読み込む（読み込めなければ空） */

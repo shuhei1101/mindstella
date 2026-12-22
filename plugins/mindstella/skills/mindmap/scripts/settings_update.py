@@ -50,7 +50,7 @@ REMOVED_KEYS = ("goal", "phases", "playbooks", "targets", "target_label", "categ
 
 # mdmark の設定のキーと、そのうち `update_settings` で書き換えられるキー
 _MDMARK_KEY = "mdmark"
-_MDMARK_EDITABLE_KEYS = ("version", "map")
+_MDMARK_EDITABLE_KEYS = ("version", "map", "media")
 
 # 表示の既定の書き換えの本文に必須のキー（これ以外のキーは受け付けない）
 _DISPLAY_KEYS = ("visible_kinds",)
@@ -90,7 +90,7 @@ def merge_settings(current: Settings, settings: Mapping[str, object]) -> tuple[S
                 del merged[key]
                 changed.append(key)
             continue
-        # mdmark: 引き渡した version・map を適用し（map は丸ごと置き換える）、引き渡さなかった方を残す
+        # mdmark: 引き渡した version・map・media を適用し（map・media は丸ごと置き換える）、引き渡さなかったキーを残す
         current_value = merged.get(key)
         if key == _MDMARK_KEY and is_dict(current_value) and is_dict(value):
             value = {**current_value, **value}
@@ -200,7 +200,7 @@ def _settings_key_lines(settings: Mapping[str, object]) -> list[str]:
         # 必須のキーを null で削除しようとした
         elif value is None and key not in REMOVABLE_KEYS:
             lines.append(f"{SETTINGS_FILE}: {key}: null で消せません")
-        # mdmark は version・map だけを書き換えられる（map の中身は設定のスキーマとの突き合わせで弾く）
+        # mdmark は version・map・media だけを書き換えられる（map・media の中身は設定のスキーマとの突き合わせで弾く）
         elif key == _MDMARK_KEY and is_dict(value):
             lines.extend(
                 f"{SETTINGS_FILE}: {_MDMARK_KEY}.{name}: 書き換えられないキー"

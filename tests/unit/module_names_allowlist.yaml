@@ -466,9 +466,6 @@ mismatches:
   - file: frontend/src/shared/core/html-frame.ts
     name: HtmlBodyFrameProps
     kind: missing_in_doc
-  - file: frontend/src/shared/core/html-frame.ts
-    name: highlightFrameQuote
-    kind: missing_in_doc
   - file: frontend/src/shared/core/list-rows.ts
     name: ListColumn
     kind: missing_in_doc

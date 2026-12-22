@@ -1,0 +1,18 @@
+id: MOD-949-1
+title: プレビュー / testing-mdmark-render
+lead: 単体テストで、mdmark の配布物の `render` を使用して本文を描く差し替え。
+visibility: internal
+constants:
+  - name: renderedMdmark
+    title: 配布物の描画を使用する mdmark
+    container: frontend/src/testing/mdmark-render.ts
+    usecase: 共通
+    summary: mdmark の配布物の `render` と、同じ引数の `render` の結果を描く要素に入れる `mount` を持つ差し替え。`section` マーカー・取り込み先など、mdmark の解釈に依存する本文の単体テストで使用する
+    value: '`{ render, mount }`'
+notes:
+  使用方法: 『testing-libraries』の `getLibrary("mdmark")` の `mount` を `vi.spyOn` でこの `mount` に差し替え、`render` を追加する。図と右側の目次は描かない
+  mdmark の配布物: 開発用の依存 `@shuhei_nishikawa/mdmark`（`package.json` の `devDependencies`。バージョンを固定する）から読み込む。単体テストは通信しない。画面のビルドには含めない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `renderedMdmark` | mdmark・mount・render・testing | 『testing-libraries』の `mdmark`（Markdown をそのまま HTML として入れる） | 別に新規作成する。候補はマーカーを解釈しない。候補の `mount` を置き換えると、`mdmark` を使用する全ての単体テストが配布物（約 940KB）を読み込む |

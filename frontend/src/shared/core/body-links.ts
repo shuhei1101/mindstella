@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
 // 描いた本文の加工（行のマーカー・図と HTML の入れ物・見出しと本文のマーカー・選んだ範囲の箇所・図の描画）
-import { getLibrary, libraryState, mdmarkMapConfig, syntaxUrl } from "@/shared/adapters/libraries";
+import { getLibrary, libraryState, mdmarkMapConfig, mdmarkMediaConfig, syntaxUrl } from "@/shared/adapters/libraries";
 import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
 import { h, markupIcon } from "@/shared/core/dom-parts";
+import { SECTION_OPEN_ATTR } from "@/shared/core/markdown-decorate";
 import { KIND_KEYS, KIND_SPECS, type Kind, type KindMark } from "@/shared/core/kinds";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import type { Location, RecordIndex } from "@/shared/core/records";
@@ -24,7 +25,7 @@ type MountOptions = {
   /** 描く先の要素 */
   el: HTMLElement;
   markdown: string;
-  config: { features: Record<string, boolean>; labels?: { paramCopy?: string }; map?: Record<string, unknown>; syntax?: { url: string } };
+  config: { features: Record<string, boolean>; labels?: { paramCopy?: string }; map?: Record<string, unknown>; media?: { "max-height": string }; syntax?: { url: string } };
   baseMarkdown?: string;
   docId?: string;
   diffMode?: "open";
@@ -32,6 +33,8 @@ type MountOptions = {
   mediaAutoplay?: () => boolean;
   /** 取り込みのマーカーが指す取り込み先の本文（キーは描く文書のフォルダからのパス） */
   includes?: Record<string, string>;
+  /** 本文の状態を保存・復元するときに、描く文書を見分けるキー */
+  documentKey?: string;
 };
 
 /** 原文の差分で比べる項目の ID と、選んだ時点と今の本文 */
@@ -58,6 +61,7 @@ const diffSourceOf = ({ before, after }: BodyDiffSource): DiffSource => {
 /** 読み込んだ mdmark の、ここで使用するインターフェース */
 type Mdmark = {
   mount: (options: MountOptions) => { update?: unknown; destroy?: () => void } | undefined;
+  render: (input: { markdown: string; config: { features: Record<string, boolean> }; includes?: Record<string, string> }) => string;
   collectMatches: (input: { index: { docs: { id: string; path: string; title: string }[]; terms: { id: string; term: string; meaning: string }[] }; documents: Record<string, string> }) => { byDocument: Record<string, { id: string; line: number; start: number; end: number }[] | undefined> };
 };
 
@@ -429,12 +433,32 @@ export const markExternalLinks = (root: HTMLElement): void => {
   }
 };
 
+/** `section` マーカーの始まり（mdmark と同じく `<!--` の後の空白の有無を問わない） */
+const SECTION_MARKER = /<!--\s*section\b/;
+
+/** `section` マーカーで `open: false` を指定した見出しに `SECTION_OPEN_ATTR` を付ける。mdmark は `sections` がオフのときにマーカーを出力に残さないため、オンにした `render` の結果から判定する */
+export const markClosedSections = ({ root, source, includes }: { root: HTMLElement; source: string; includes?: Record<string, string> | undefined }): void => {
+  // マーカーを持たない本文では描画を追加しない
+  if (![source, ...Object.values(includes ?? {})].some((text) => SECTION_MARKER.test(text))) return;
+  const html = mdmarkOf().render({ markdown: source, config: { features: { ...MDMARK_FEATURES, sections: true } }, ...(includes === undefined ? {} : { includes }) });
+  const drawn = new DOMParser().parseFromString(html, "text/html");
+  for (const body of drawn.querySelectorAll('[data-section="closed"]')) {
+    const id = body.previousElementSibling?.id ?? "";
+    if (id === "") continue;
+    for (const heading of root.querySelectorAll(`:is(h1, h2, h3, h4)[id="${CSS.escape(id)}"]`)) {
+      // 削除した差分のブロックの中は、今の本文の見出しではない
+      if (heading.closest(REMOVED_DIFF_BLOCK) === null) heading.setAttribute(SECTION_OPEN_ATTR, "false");
+    }
+  }
+};
+
 /** 要素の中に、機能を止めた mdmark で Markdown を描く（`table` が真なら表の機能、`sideToc` が真なら右側の目次だけオンにする。描き直しは要素ごと作り直すので、返る `update`・`destroy` は使わない） */
-const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, diffSource, includes }: { root: HTMLElement; markdown: string; table?: boolean; sideToc?: boolean; base?: string | undefined; diffSource?: BodyDiffSource | undefined; includes?: Record<string, string> | undefined }): void => {
+const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, diffSource, includes, stateKey }: { root: HTMLElement; markdown: string; table?: boolean; sideToc?: boolean; base?: string | undefined; diffSource?: BodyDiffSource | undefined; includes?: Record<string, string> | undefined; stateKey?: string | undefined }): void => {
   const map = mdmarkMapConfig();
   const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
-  mdmarkOf().mount({ el: root, markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, syntax: { url: syntaxUrl() }, ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), mediaAutoplay: () => !isMediaBlocked(root) });
+  mdmarkOf().mount({ el: root, markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, syntax: { url: syntaxUrl() }, media: mdmarkMediaConfig(), ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), ...(stateKey === undefined ? {} : { documentKey: stateKey }), mediaAutoplay: () => !isMediaBlocked(root) });
+  markClosedSections({ root, source: markdown, includes });
   markExternalLinks(root);
   watchEmbedFailures(root);
   resolveFileSources(root);
@@ -697,7 +721,7 @@ const focusCodeBlocks = (root: HTMLElement): void => {
 const codeBlockOf = (code: Element): Element => code.closest(".mdmark-code") ?? code.closest("pre") ?? code;
 
 /** 本文の Markdown を mdmark で描いた要素にする（mdmark が描くときに無害化する）。ブロックに元の行の印を付け、mermaid のコードブロックは図の入れ物に、`html` のコードブロックは HTML の本文の枠の入れ物に置き換え、表は `table`（省くと真）のとき mdmark の表の機能で描く */
-export const renderMarkdown = (source: string, options: { table?: boolean; sideToc?: boolean; base?: string; diffSource?: BodyDiffSource; includes?: Record<string, string>; host?: HTMLElement } = {}): HTMLElement => {
+export const renderMarkdown = (source: string, options: { table?: boolean; sideToc?: boolean; base?: string; diffSource?: BodyDiffSource; includes?: Record<string, string>; host?: HTMLElement; stateKey?: string } = {}): HTMLElement => {
   const root = h({ tag: "div", attrs: { class: "md" } });
   const missing = missingLibraries(["mdmark"]);
   const hasDiagram = source.includes("```mermaid");
@@ -716,7 +740,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; sideT
   try {
     // 文書に入った host に配置してから描く（mdmark の右側の目次が、本文の区画のスクロールの入れ物を探せるようにする）
     options.host?.append(root);
-    mountMarkdown({ root, markdown: source, table: options.table !== false, sideToc: options.sideToc === true, base: options.base, diffSource: options.diffSource, includes: options.includes });
+    mountMarkdown({ root, markdown: source, table: options.table !== false, sideToc: options.sideToc === true, base: options.base, diffSource: options.diffSource, includes: options.includes, stateKey: options.stateKey });
   } catch {
     return raw(["mdmark"]);
   }
