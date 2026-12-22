@@ -342,8 +342,8 @@ tables:
       - name: mdmark
         title: 画面が読み込む mdmark
         type: object
-        description: 任意。`version`（画面・Storybook・配る書き出しが読み込む mdmark のバージョン。`latest` か、`v0.15.0` より後の `v{数字}.{数字}.{数字}` のタグ（画面が呼ぶ `mount` の 1 つのオブジェクトの引数を持つタグ）。無ければ `latest`。`latest` は npm registry の `@shuhei_nishikawa/mdmark` の `dist-tags.develop` が指す完全なバージョン、タグは `v` を除いた npm のバージョンを指す。`update_settings` は `v0.15.0` 以前のタグを拒否し、`v0.15.0` 以前のタグを持つワークスペースは移し替えの手順が `latest` へ書き換えて移し替えの報告で通知する）と `map`（map の図の種類。mdmark の設定の `map` と同じ形式の `kinds`・`lines`。画面が `mount` の `config.map` に指定する）を持つ。`version` と `map` は `update_settings` が書き、`map` は移し替えの変換も追記する。`update_settings` は `map` を mdmark の設定のスキーマの `map` と突き合わせてから書き、`version` と `map` のうち渡さなかった方を残す。『設定の再読み込み』の後に開いた画面から効く
-        example: '{version: latest, map: {kinds: {llm: {label: LLM, icon: bot, shape: rounded, color: purple}}}}'
+        description: 任意。`version`（画面・Storybook・配る書き出しが読み込む mdmark のバージョン。`latest` か、`v0.15.0` より後の `v{数字}.{数字}.{数字}` のタグ（画面が呼ぶ `mount` の 1 つのオブジェクトの引数を持つタグ）。無ければ `latest`。`latest` は npm registry の `@shuhei_nishikawa/mdmark` の `dist-tags.develop` が指す完全なバージョン、タグは `v` を除いた npm のバージョンを指す。`update_settings` は `v0.15.0` 以前のタグを拒否し、`v0.15.0` 以前のタグを持つワークスペースは移し替えの手順が `latest` へ書き換えて移し替えの報告で通知する）と `map`（map の図の種類。mdmark の設定の `map` と同じ形式の `kinds`・`lines`。画面が `mount` の `config.map` に指定する）と `media`（本文の動画と画像の設定。mdmark の設定の `media` のうち `max-height` のみを持つ。`max-height` は画面の高さに対する上限で、`1%` 〜 `100%` の整数の %。無ければ `40%` として扱い、`config.yaml` には追加しない。画面と資料のエクスポートが `mount` の `config.media` に指定し、動画・画像ごとの `max-height`、資料の `page` のマーカーの順にこの値より優先する）を持つ。`version`・`map`・`media` は `update_settings` が書き、`map` は移し替えの変換も追記する。`update_settings` は `map` を mdmark の設定のスキーマの `map` と突き合わせてから書き、`version`・`map`・`media` のうち渡さなかったキーを残す。『設定の再読み込み』の後に開いた画面から効く
+        example: '{version: latest, map: {kinds: {llm: {label: LLM, icon: bot, shape: rounded, color: purple}}}, media: {max-height: 60%}}'
       - name: presets
         title: 絞り込みのプリセット
         type: array
