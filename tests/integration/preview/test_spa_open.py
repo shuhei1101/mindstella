@@ -351,17 +351,17 @@ def test_normal_when_session_changed_while_disconnected(session_world: SessionWo
     session_world.write_session(workspace_id, status="stopped", last_error=None)
     served = server.call("preview_url", workspace=str(session_world.folder()))
     assert served.data is not None
-    failed = page.get_by_role("alert").filter(has_text="MindStella のセッションを再起動できませんでした")
     with page.expect_response("**/api/session"):
         open_spa(page, as_str(served.data["url"]))
-    # 検証（止める前は、状態のバーが出ていない）
-    expect(failed).to_have_count(0)
+    # 検証（止める前は、記録が無い警告も含めて、状態のバーが出ていない）
+    expect(page.get_by_role("alert")).to_have_count(0)
     # 実行（常駐サーバーが止まっている間に、セッションの状態を書き換える）
     _stop_server(server, page)
     session_world.write_session(workspace_id, status="crashed", last_error=SESSION_ERROR)
     session_world.start(port_env).call("preview_url", workspace=str(session_world.folder()))
     page.wait_for_selector(CONNECTION, state="detached", timeout=UPDATE_TIMEOUT_MS)
     # 検証
+    failed = page.get_by_role("alert").filter(has_text="MindStella のセッションを再起動できませんでした")
     expect(failed).to_contain_text(SESSION_ERROR, timeout=UPDATE_TIMEOUT_MS)
 
 
