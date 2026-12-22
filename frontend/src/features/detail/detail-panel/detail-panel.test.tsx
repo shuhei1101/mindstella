@@ -14,7 +14,6 @@ import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { getLibrary } from "@/testing/libraries";
-import { renderedMdmark } from "@/testing/mdmark-render";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
@@ -83,6 +82,8 @@ describe("DetailPanel", () => {
     { name: "unchanged_in_diff", url: "/?tab=docs&id=A-1&diff=V-2", expanded: "false" },
   ])("detail_panel_when_unchanged_in_diff ($name)", async ({ url, expanded }) => {
     // 準備（V-2 は D-1 のみを変えたまとまり）
+    // mdmark の配布物は大きいため、使用するテストの中で読み込む
+    const { renderedMdmark } = await import("@/testing/mdmark-render");
     const library = getLibrary("mdmark") as { mount: unknown; render?: unknown };
     library.render = renderedMdmark.render;
     const mount = vi.spyOn(library as { mount: typeof renderedMdmark.mount }, "mount").mockImplementation(renderedMdmark.mount);

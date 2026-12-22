@@ -513,7 +513,7 @@ export const SectionClosedByDefault: Story = { args: { source: CLOSED_SOURCE } }
 /** 閉じる指定を持つ本文で、セクションの折りたたみをオフにした。開閉の矢印を配置せず、全て開く */
 export const SectionClosedFoldOff: Story = { args: { source: CLOSED_SOURCE, display: { ...BODY_VIEW_DEFAULT, fold: false } } };
 
-/** 閉じる指定の見出し・表・組の名前を持たないタブ・`details` を持つ本文 */
+/** 閉じる指定の見出し・表・組の名前を持たないタブ・`details` マーカーの範囲を持つ本文 */
 const STATEFUL_SOURCE = [
   "## 一覧",
   "",
@@ -535,11 +535,11 @@ const STATEFUL_SOURCE = [
   "",
   "<!-- /tabs -->",
   "",
-  "<details><summary>内訳</summary>",
+  '<!-- details: {"title": "内訳"} -->',
   "",
   "内訳の段落です。",
   "",
-  "</details>",
+  "<!-- /details -->",
   "",
   "## 記録",
   CLOSED_MARKER,
@@ -571,7 +571,7 @@ export const StateRestored: Story = {
   },
   play: async ({ canvasElement }) => {
     await userEvent.click(await rendered(canvasElement, 'button.md-fold[aria-label="記録を開閉"]'));
-    await userEvent.click(await rendered(canvasElement, "summary"));
+    await userEvent.click(await rendered(canvasElement, "details.mdmark-collapsible > summary"));
     const tabs = canvasElement.querySelectorAll<HTMLElement>('[role="tab"]');
     if (tabs[1] !== undefined) await userEvent.click(tabs[1]);
     await userEvent.click(await rendered(canvasElement, "button.mdmark-sort"));
@@ -579,6 +579,7 @@ export const StateRestored: Story = {
     await userEvent.click(remount);
     await userEvent.click(remount);
     await expect(await rendered(canvasElement, 'button.md-fold[aria-label="記録を開閉"]')).toHaveAttribute("aria-expanded", "true");
+    await expect(await rendered(canvasElement, "details.mdmark-collapsible")).toHaveAttribute("open");
   },
 };
 

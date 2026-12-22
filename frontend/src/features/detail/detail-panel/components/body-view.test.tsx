@@ -12,7 +12,6 @@ import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 
 import { getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
-import { renderedMdmark } from "@/testing/mdmark-render";
 
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
@@ -60,8 +59,9 @@ type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; 
 /** mdmark の `mount` を見張る */
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (options: MountOptions) => unknown }, "mount");
 
-/** mdmark の配布物の `render` で本文を描く（図と右側の目次は描かない） */
-const useRenderedMdmark = () => {
+/** mdmark の配布物の `render` で本文を描く（図と右側の目次は描かない）。配布物は大きいため、使用するテストの中で読み込む */
+const useRenderedMdmark = async () => {
+  const { renderedMdmark } = await import("@/testing/mdmark-render");
   const library = getLibrary("mdmark") as { mount: (options: MountOptions) => unknown; render?: unknown };
   library.render = renderedMdmark.render;
   return vi.spyOn(library, "mount").mockImplementation(renderedMdmark.mount);
@@ -374,7 +374,7 @@ describe("BodyView", () => {
   // 閉じる指定の見出しを閉じて描き、`h` の見出しは開く（正常系）
   test("body_view_when_section_closed", async () => {
     // 準備
-    useRenderedMdmark();
+    await useRenderedMdmark();
     stubRecords({ docs: [{ id: "A-1", title: "A-1の題", body: "../docs/A-1.mark.md" }], bodies: { "../docs/A-1.mark.md": closedBody("記録", "補足") } });
     // 実行
     renderRoute(`/?tab=docs&id=A-1&h=${encodeURIComponent("補足")}`);
@@ -389,7 +389,7 @@ describe("BodyView", () => {
     { name: "unchanged_in_diff", url: "/?tab=docs&id=A-1&diff=V-2", documentKey: undefined, expanded: "false" },
   ])("body_view_when_state_kept ($name)", async ({ url, documentKey, expanded }) => {
     // 準備
-    const mount = useRenderedMdmark();
+    const mount = await useRenderedMdmark();
     sessionStorage.setItem("mindmap-body-sections", JSON.stringify({ "A-1": { 記録: { open: true, marker: "closed" } } }));
     stubRecords({
       docs: [{ id: "A-1", title: "A-1の題", body: "../docs/A-1.mark.md" }],
