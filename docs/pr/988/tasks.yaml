@@ -85,11 +85,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T21:31:22.102201+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: frontend/files.yml の implements（#983）
+    updated_by: planner
+    updated_at: '2026-12-22T21:40:54.898928+00:00'
   - process: 単体テスト作成
     status: todo
-    note: 作成した設計書の unit_tests に対応する単体テストの追加と、許可リストの 11 行の削除（#983）
+    note: 作成した設計書の unit_tests に対応する単体テストと、その管理用の YAML の行の追加、許可リストの 11 行の削除（#983）
   - process: 実装
     status: todo
     note: コメント・docstring に残る置換の跡の修正（#981）。動作は変更しない

@@ -7,8 +7,10 @@ docs:
     updated_at: '2026-12-22T21:31:20.444551+00:00'
   - page: frontend/files.yml
     new: false
-    change: 対象の 4 ファイルの行に、作成した設計書への implements を追加する。status-marks.ts の行は MOD-489-170 から付け替える。追加した単体テストの行も記載する（#983）
-    status: todo
+    change: 対象の 4 ファイルの行に、作成した設計書への implements を追加する。status-marks.ts の行は MOD-489-170 から付け替える（#983）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T21:40:53.840814+00:00'
   - page: docs/module/MOD-988-1.tsx.yaml
     new: true
     change: モジュール構成『comment-scope』を新規作成する（#983）
@@ -40,4 +42,7 @@ scope_out:
   - item: main.tsx・生成されたファイル・テスト用の src/testing/ のうち設計書が無いファイルの設計書の作成
     reason: 起動のみのファイル・生成物・テストの補助で、設計書が無いことは逸脱として扱わない（#983 の受付判断）
     plan: none
+  - item: thread-ids.ts の revealPost の既定値（frames = 60）と、resolveThreadId・OpenThread・revealPost の引数の受け方の修正
+    reason: 要望に含まれない。規約『コーディング全般における規約』の constant-01 と、規約『TypeScript のスタイル』の function-args-02 から外れた、既存の逸脱である
+    plan: '#990'
 use_cases: []
