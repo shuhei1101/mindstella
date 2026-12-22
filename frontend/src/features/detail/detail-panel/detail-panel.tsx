@@ -263,7 +263,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const [diagram, setDiagram] = useState<Omit<DiagramViewerProps, "onClose"> | null>(null);
   const blockedEdits = useEditSessionStore((state) => state.blocked);
   // 単語の差分の打ち切りの時刻は、描き直す項目と時点ごとに 1 つ
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 項目と時点が変わるたびに決め修正する
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 項目と時点が変わるたびに決定し直す
   const deadline = useMemo(() => nextDiffDeadline(), [id, point?.sel]);
   const prefs = usePrefs();
   // 本文の見せ方（端末の上書き）

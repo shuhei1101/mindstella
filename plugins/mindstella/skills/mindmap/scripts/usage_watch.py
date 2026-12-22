@@ -30,7 +30,7 @@ USAGE_QUERY_TIMEOUT_SEC = 5.0
 # 貸せない理由のうち、利用枠がしきい値以上を表す値
 OVER_THRESHOLD_REASONS = ("five_hour_over_threshold", "seven_day_over_threshold")
 
-# 再起動しの契機
+# 再起動の契機
 _RESTART_REASON = "usage_threshold"
 
 

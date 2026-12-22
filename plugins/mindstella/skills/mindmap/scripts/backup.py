@@ -56,7 +56,7 @@ _COPY_SUFFIX_FORMAT = "%Y%m%d%H%M%S"
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Backup:
-    """取ったコピーし。`kind` は git のコミットか、フォルダの複製か。`ref` はコミットの ID か、複製したフォルダの絶対パス。"""
+    """取ったコピー。`kind` は git のコミットか、フォルダの複製か。`ref` はコミットの ID か、複製したフォルダの絶対パス。"""
 
     kind: Literal["git", "copy"]
     ref: str
@@ -110,7 +110,7 @@ def _commit_inside(root: Path, version: Version) -> str | None:
     staged = _git(root, "add", "-A", "--", ".")
     if staged is None or staged.returncode != 0:
         return None
-    # 変更が無ければ、コミットを増やさず今の HEAD をコピーしにする
+    # 変更が無ければ、コミットを増やさず今の HEAD をコピーにする
     unchanged = _git(root, "diff", "--cached", "--quiet", "--", ".")
     if unchanged is not None and unchanged.returncode == 0:
         head = _git(root, "rev-parse", "--verify", "HEAD")

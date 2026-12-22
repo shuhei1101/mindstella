@@ -571,7 +571,7 @@ def send_now(
     external_body: ExternalBodyFn | None = None,
 ) -> tuple[str, SentPost]:
     """書き込み 1 件の向けた先と本文を確認し、レビュー中に溜めずにスレッドへ追加する（鍵は呼ぶ側が取る）。"""
-    # 本文と向けた先の構造（溜めるときと同じ確認し）
+    # 本文と向けた先の構造（溜めるときと同じ確認）
     body = _validate_body(data.get("body"))
     target, loc, thread = _parse_destination(data)
     # 今送れる向けた先か（まとめて送信するときと同じ理由）

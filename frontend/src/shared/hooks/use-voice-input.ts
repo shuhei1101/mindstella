@@ -35,7 +35,7 @@ type VoiceInputOptions = {
 /** 文字起こしの可否の query のキー */
 const transcriptionKey = () => getGetTranscriptionQueryOptions().queryKey;
 
-/** 文字起こしの可否。マイクのボタンを描く画面と設定の画面が開いたときに読み込む（書き換えの通知しでは再読み込みしない） */
+/** 文字起こしの可否。マイクのボタンを描く画面と設定の画面が開いたときに読み込む（書き換えの通知では再読み込みしない） */
 export const useTranscriptionStatus = () =>
   useQuery({
     ...getGetTranscriptionQueryOptions(),

@@ -51,7 +51,7 @@ const optionOf = (key: string, value: unknown): Option => {
   return { key, content: "", ...(value as Partial<Option>) };
 };
 
-/** 記録のコピーしに保存待ちの編集を溜めた順に適用し、画面に出す値を返却する（元の記録は変えない） */
+/** 記録のコピーに保存待ちの編集を溜めた順に適用し、画面に出す値を返却する（元の記録は変えない） */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const applyEdits = (data: MindmapData, edits: readonly PendingEdit[]): MindmapData => {
   const applied = structuredClone(data);

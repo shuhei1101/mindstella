@@ -1,4 +1,4 @@
-"""絞り込みのプリセットのタグの式の検証・項目への適用はめと件数の計算と、`config.yaml` の `presets` の作成・更新・削除。"""
+"""絞り込みのプリセットのタグの式の検証・項目への適用と件数の計算と、`config.yaml` の `presets` の作成・更新・削除。"""
 
 from __future__ import annotations
 

@@ -101,7 +101,7 @@ def build_session(
         if config_dir
         else str(DEFAULT_CONFIG_DIR),
     }
-    # Claude Code のセッションの ID（MindStella のセッションに限るツールの確認しに使用する）
+    # Claude Code のセッションの ID（MindStella のセッションに限るツールの確認に使用する）
     if session_id is not None:
         session["claude_session_id"] = session_id
     # tmux の外: 入力を貼る先を持たない

@@ -1,4 +1,4 @@
-"""部品設計『既定の保存の確認し.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『既定の保存の確認』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 

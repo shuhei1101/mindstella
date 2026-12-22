@@ -244,7 +244,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   // タブの止まりにするマーカー（最後に選んだマーカー）
   let current = 0;
 
-  /** 見えている範囲の面を、本文の送信しに合わせて配置する */
+  /** 見えている範囲の面を、本文のスクロール位置に合わせて配置する */
   const placeView = (): void => {
     const scrollable = body.scrollHeight > body.clientHeight;
     view.hidden = !scrollable;
@@ -253,7 +253,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
     view.style.height = `${(body.clientHeight / body.scrollHeight) * 100}%`;
   };
 
-  /** マーカーを集め修正して並べ直す。マーカーが無ければバーごと出さない */
+  /** マーカーを再収集して並べ直す。マーカーが無ければバーごと出さない */
   const rebuild = (): void => {
     const focused = map.contains(document.activeElement);
     // 後から追加された子の高さの変化も見張る（同じ要素を重ねて見張っても 1 回だけ数える）

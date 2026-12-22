@@ -9,6 +9,7 @@ components:
     summary: '表示は `staged ?? content` を `MarkdownBody`（`fold={false}`）で描き、どちらも `null` なら空の表示「CLAUDE.md はありません。見出しの「編集する」から記載できます。」を描く。`editing` が真の間は同じ本文を初期値にした入力欄を描き、入力中の本文は `draft`・`onDraftChange`（省くとこの部品の `useState`）に持つ。適用で `onStage` を呼んで溜め終えたら `onLeave` を呼び、本文を変えていなければ溜めずに `onLeave` を呼ぶ。キャンセルは溜めずに `onLeave` を呼ぶ。表示に戻るときは入力中の本文を `null` にする。`blocked` があれば書き込めない理由と「編集を取り消す」（`onDiscard`）を描く'
     refs:
       - SCR-797-1#
+      - MOD-988-1#
     props:
       - name: content
         type: string | null

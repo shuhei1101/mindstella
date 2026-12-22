@@ -1,4 +1,4 @@
-"""locations.py（コメントが指す箇所の構造の確認し・今の項目に合うかの確認し）の単体テスト。"""
+"""locations.py（コメントが指す箇所の構造の確認・今の項目に合うかの確認）の単体テスト。"""
 
 from __future__ import annotations
 

@@ -821,7 +821,7 @@ export const hashWith = ({ id, heading }: { id?: string; heading: string | null 
   return `#${params.toString()}`;
 };
 
-/** 描いた本文の見出しに、見出しを指す名前（`data-heading`）と右の # のリンクを付け、本文の中の `#見出し` のリンクをその見出しへの移動に、`#diff=` のリンクをまとまりの通知しにする。押したときは既定の動作を止め、見出しの名前を `onHeading` に、`diff` の値を `onChangeSet` に通知する */
+/** 描いた本文の見出しに、見出しを指す名前（`data-heading`）と右の # のリンクを付け、本文の中の `#見出し` のリンクをその見出しへの移動に、`#diff=` のリンクをまとまりを通知するリンクにする。押したときは既定の動作を止め、見出しの名前を `onHeading` に、`diff` の値を `onChangeSet` に通知する */
 export const linkHeadings = ({
   root,
   onHeading,

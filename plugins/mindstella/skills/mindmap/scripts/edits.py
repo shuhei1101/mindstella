@@ -236,7 +236,7 @@ def _as_edit_op(value: object) -> _EditOp:
 
 
 def list_edits(root: Path) -> dict[str, object]:
-    """保存待ちの編集を、記録し（`base`）を除いて溜めた順に並べ、件数を添えた読み取りの構造にする。"""
+    """保存待ちの編集を、元の値の記録（`base`）を除いて溜めた順に並べ、件数を添えた読み取りの構造にする。"""
     require_workspace(root)
     edits = load_edits(root).items
     return {
@@ -294,7 +294,7 @@ def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tu
         _write_edits(root, EditFile(seq=seq, new_seq=new_seq, items=kept))
         return {"id": None, "target": target, "count": len(kept)}, False
     if existing is not None:
-        # 同じ編集は値だけを書き換え、ID・元の値・更新日時の記録し・溜めた日時は最初のまま
+        # 同じ編集は値だけを書き換え、ID・元の値・更新日時の記録・溜めた日時は最初のまま
         changed = replace(existing, key=key, value=value)
         items = [changed if edit is existing else edit for edit in pending]
         _write_edits(root, EditFile(seq=seq, new_seq=new_seq, items=items))
@@ -1005,7 +1005,7 @@ def _validation_blocked(
     edits: list[PendingEdit],
     mapping: dict[str, str],
 ) -> list[BlockedEdit]:
-    """適用した後の記録をスキーマと案・状態の決定しに通し、合わない箇所を引き起こした編集に紐づけて挙げる。"""
+    """適用した後の記録をスキーマと案・状態の決まりに通し、合わない箇所を引き起こした編集に紐づけて挙げる。"""
     raw: dict[str, object] = dict(staged.workspace.raw)
     for kind in staged.touched:
         raw[KINDS[kind].file] = {"items": staged.items[kind]}

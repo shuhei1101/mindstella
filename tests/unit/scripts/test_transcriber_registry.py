@@ -1,4 +1,4 @@
-"""transcriber_registry.py（環境変数で文字起こしの実装を選ぶ引き適用し）の単体テスト。"""
+"""transcriber_registry.py（環境変数で文字起こしの実装を選ぶ引き当て）の単体テスト。"""
 
 from __future__ import annotations
 

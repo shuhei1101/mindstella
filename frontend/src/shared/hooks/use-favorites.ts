@@ -64,7 +64,7 @@ export const useFavorites = (): Favorites => {
   });
   /** 押した時点で星を切り替えてから送信する */
   const send = (id: string): void => {
-    // 再読み込みしで押した後の値が上書きされないよう、進行中の記録の取得を止めてから切り替える
+    // 再読み込みで押した後の値が上書きされないよう、進行中の記録の取得を止めてから切り替える
     void queryClient.cancelQueries({ queryKey: recordsQuery().queryKey });
     const previous = recordsOf(queryClient.getQueryData<getRecordsResponse>(recordsQuery().queryKey))?.favorites ?? NO_FAVORITES;
     setCachedFavorites(queryClient, toggleFavorite(previous, id));

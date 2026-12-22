@@ -570,3 +570,11 @@ items:
     summary: 単体テストで使用する、mdmark の部品のカスタム要素の差し替え
   - page: MOD-965-3.ts.yaml
     summary: 単体テストで `requestAnimationFrame` の処理を止め、描画を待つ間の操作を再現する
+  - page: MOD-988-1.tsx.yaml
+    summary: 描いた本文・項目の値を、選んだ箇所にコメントできる範囲で包む部品
+  - page: MOD-988-2.ts.yaml
+    summary: 項目の状態ごとのマーカーの形状
+  - page: MOD-988-3.ts.yaml
+    summary: スレッドの ID と書き込みの ID を、記録にあるスレッドと書き込みに結ぶ処理
+  - page: MOD-988-4.ts.yaml
+    summary: スレッドの ID のリンクへ指定する、スレッドの検索と開く処理を作るフック

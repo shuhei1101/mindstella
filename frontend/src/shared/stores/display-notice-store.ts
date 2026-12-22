@@ -1,4 +1,4 @@
-// 表示の設定の通知し（ワークスペースの既定が変わった通知と、表示の設定のパネルの `message`）。パネルを開いていなくても通知し、自分が既定にした直後は通知しない
+// 表示の設定の通知（ワークスペースの既定が変わった通知と、表示の設定のパネルの `message`）。パネルを開いていなくても通知し、自分が既定にした直後は通知しない
 import { create } from "zustand";
 
 import type { SettingsDisplay } from "@/shared/api/generated/model";

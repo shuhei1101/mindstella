@@ -1,0 +1,99 @@
+id: MOD-988-2
+title: プレビュー / status-marks
+lead: 項目の状態ごとのマーカーの形状。React の部品と、React の外で組むツールチップが同じ形状を使用する。
+visibility: internal
+constants:
+  - name: STATUS_MARK_MARKUP
+    title: 状態ごとのマーカーの形状
+    container: frontend/src/shared/core/status-marks.ts
+    usecase: 共通
+    summary: 状態の名前 → 10px のブロックに描く SVG の中身。形状と色の組み合わせで表し、意味の近い状態は同じ組み合わせを使用する。公開しない
+    entries:
+      - key: 決定済み
+        value: 塗りつぶしの円（`st-done`）
+      - key: 完了
+        value: 塗りつぶしの円（`st-done`）と、中のチェック（`--mantine-color-default`）
+      - key: 未決定
+        value: 円の枠線（`st-open`）
+      - key: 未着手
+        value: 円の枠線（`st-off`）
+      - key: 進行中
+        value: 円の枠線と、右半分の塗りつぶし（`st-open`）
+      - key: 要見直し
+        value: 塗りつぶしのひし形（`st-review`）
+      - key: 保留
+        value: 縦の 2 本線（`st-hold`）
+      - key: 未整理
+        value: 破線の円の枠線（`st-loose`）
+      - key: 取り下げ
+        value: ×（`st-off`）
+      - key: 対象外
+        value: 横線（`st-off`）
+      - key: 中止
+        value: ×（`st-off`）
+        notes: '`取り下げ` と同じ'
+      - key: 下書き
+        value: 破線の円の枠線（`st-off`）
+      - key: 確認中
+        value: 円の枠線と、右半分の塗りつぶし（`st-open`）
+        notes: '`進行中` と同じ'
+      - key: 完成
+        value: 塗りつぶしの円（`st-done`）
+        notes: '`決定済み` と同じ'
+functions:
+  - name: statusMarkMarkup
+    title: 状態のマーカーの SVG の中身
+    kind: 関数
+    container: frontend/src/shared/core/status-marks.ts
+    usecase: 共通
+    scope: public
+    summary: 状態の名前から SVG の中身を返却する。React の部品『icon』の `StatusMark` が使用する
+    args:
+      - name: status
+        type: string | undefined
+        required: true
+        description: 項目の状態。状態を持たない項目は `undefined`
+    returns:
+      type: string | null
+      description: SVG の中身。`STATUS_MARK_MARKUP` に無い状態と `undefined` は `null`
+    unit_tests:
+      - name: test_status_mark_markup
+        case: 正常
+        summary: 決めた状態のみ形状を返却する
+        condition: '`parametrize`: `決定済み` / `無い状態` / `undefined`'
+        mock: なし
+        expected: '`<circle` で始まる文字列 / `null` / `null`'
+  - name: statusMarkElement
+    title: 状態のマーカーの SVG の要素
+    kind: 関数
+    container: frontend/src/shared/core/status-marks.ts
+    usecase: 共通
+    scope: public
+    summary: 状態の名前から、文書に入れる SVG の要素を作る。React の外で組むツールチップ（モジュール構成『term-tips』）が使用する
+    args:
+      - name: status
+        type: string | undefined
+        required: true
+        description: 項目の状態。状態を持たない項目は `undefined`
+    returns:
+      type: SVGSVGElement | null
+      description: 10px の `svg`（クラス `st-mark`・`aria-hidden="true"`）。形状が無い状態は `null`
+    process: |-
+      1. `statusMarkMarkup` で SVG の中身を取得する
+         - `null` の場合、`null` を返却する
+      2. `template` で `svg` の要素を作って返却する
+    unit_tests:
+      - name: test_status_mark_element
+        case: 正常
+        summary: 読み上げから除外した 10px の SVG を作る
+        condition: '`完了` を指定する'
+        mock: なし
+        expected: '`svg` の要素で、クラスが `st-mark`、`width`・`height` が `10`、`aria-hidden` が `true`。中身が `circle` と `path`'
+      - name: test_status_mark_element_when_unknown
+        case: 正常
+        summary: 形状が無い状態は要素を作らない
+        condition: '`parametrize`: `無い状態` / `undefined`'
+        mock: なし
+        expected: どちらも `null`
+notes:
+  単体テスト: 同じフォルダの `status-marks.test.ts` に配置する（knowledge の規約『フォルダ構成』）。全ての種類の状態が形状を持つことは、モジュール構成『kinds』の `test_status_marks_cover_statuses` で確認する
