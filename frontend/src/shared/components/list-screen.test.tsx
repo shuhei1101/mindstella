@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
 import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { failLibraries, holdLibraries, releaseLibraries } from "@/testing/libraries";
+import { holdFrames } from "@/testing/held-frames";
 import { fakeViewTiming } from "@/testing/mdmark-elements";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
@@ -363,6 +364,52 @@ describe("ListScreen arrow keys", () => {
     await waitFor(() => expect(main.querySelector(ROW("D-3"))).toHaveFocus());
     expect(new URLSearchParams(window.location.search).get("id")).toBe("D-3");
     expect(window.history.length).toBe(before + 1);
+  });
+
+  // フォーカスを移し終える前に別の項目・画面へ移ったら依頼を終え、その後の ↑・↓ を受ける（正常系）
+  test.each([
+    { name: "closed", request: "D-2" },
+    { name: "back", request: "D-2" },
+    { name: "tab", request: "D-2" },
+    { name: "clicked", request: "D-3" },
+  ])("list_screen_when_locate_left ($name)", async ({ name, request }) => {
+    // 準備（D-1 の後に D-2 を開き、描画を待つ処理を止めたまま依頼する）
+    stubRecords({ decisions: ["D-1", "D-2", "D-3"].map((id) => ({ id, title: `${id}の題`, status: "未決定" })) });
+    recordScrolls();
+    renderRoute("/?tab=decisions&view=table");
+    const row = (id: string): HTMLElement => {
+      const element = screen.getByRole("main").querySelector<HTMLElement>(ROW(id));
+      if (element === null) throw new Error(`${id} の行が無い`);
+      return element;
+    };
+    const open = async (id: string): Promise<void> => {
+      await userEvent.click(row(id));
+      await waitFor(() => expect(row(id)).toHaveAttribute("aria-current", "true"));
+    };
+    await waitFor(() => row("D-1"));
+    await open("D-1");
+    await open("D-2");
+    const frames = holdFrames();
+    requestLocate(request, "decisions");
+    expect(useListOrderStore.getState().locating).not.toBeNull();
+    // 実行
+    if (name === "closed") await userEvent.click(within(screen.getByRole("complementary", { name: /詳細/ })).getByRole("button", { name: "詳細を閉じる" }));
+    if (name === "back") act(() => { window.history.back(); });
+    if (name === "tab") await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /タスク/ }));
+    if (name === "clicked") await userEvent.click(row("D-1"));
+    // 検証
+    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    frames.release();
+    // 実行（別の項目を開いて ↓ を押す）
+    if (name === "tab") await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /検討事項/ }));
+    if (name === "tab") await userEvent.click(await screen.findByRole("button", { name: "表" }));
+    await waitFor(() => row("D-1"));
+    await open("D-1");
+    act(() => { row("D-1").focus(); });
+    await userEvent.keyboard("{ArrowDown}");
+    // 検証
+    await waitFor(() => expect(row("D-2")).toHaveFocus());
+    expect(new URLSearchParams(window.location.search).get("id")).toBe("D-2");
   });
 });
 

@@ -208,6 +208,36 @@ describe("watchFrame", () => {
     expect(measure()).toEqual(before);
   });
 
+  // 1 回の描画の参照は、リンクの数に比例した回数に収まり、何も変わらなければ文書を書き換えない（正常系）
+  test.each([
+    { name: "small", inline: 90, overlay: 10 },
+    { name: "large", inline: 900, overlay: 100 },
+  ])("watch_frame_when_many_links ($name)", async ({ inline, overlay }) => {
+    // 準備
+    const anchors = '<p><a data-frame-anchor="usage">文</a></p>'.repeat(inline);
+    const overlays = `<svg width="200" height="40">${'<a data-frame-anchor="usage"><rect width="5" height="5"></rect></a>'.repeat(overlay)}</svg>`;
+    const { frame, doc } = await mountFrame(anchors + overlays);
+    watchFrame({ frame, doc, onAnchor: vi.fn(), onSelectionEnd: vi.fn() });
+    await frames(2);
+    const view = doc.defaultView;
+    if (view === null) throw new Error("枠の window が無い");
+    const rects = vi.spyOn(view.Element.prototype, "getBoundingClientRect");
+    const selections = vi.spyOn(doc, "getSelection");
+    const searches = vi.spyOn(doc, "querySelectorAll");
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(doc, { subtree: true, childList: true, attributes: true, characterData: true });
+    // 実行
+    await frames(5);
+    // 検証
+    const ticks = selections.mock.calls.length;
+    expect(ticks).toBeGreaterThanOrEqual(4);
+    expect(ticks).toBeLessThanOrEqual(6);
+    expect(rects).toHaveBeenCalledTimes(overlay * ticks);
+    expect(searches).not.toHaveBeenCalled();
+    expect(observer.takeRecords()).toEqual([]);
+    observer.disconnect();
+  });
+
   // 枠を除外したら参照を終える（正常系）
   test("watch_frame_when_removed", async () => {
     // 準備

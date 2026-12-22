@@ -15,6 +15,7 @@ import { showLocation } from "@/shared/stores/location-highlight-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { getLibrary } from "@/testing/libraries";
+import { holdFrames } from "@/testing/held-frames";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
@@ -542,6 +543,31 @@ describe("DetailPanel", () => {
       expect(main).not.toContainElement(document.activeElement as HTMLElement);
       expect(useListOrderStore.getState().locating).toBeNull();
     }
+  });
+
+  // フォーカスを移し終える前に続けて押しても、最後の項目の行へフォーカスを移す（正常系）
+  test("detail_panel_when_sibling_from_row (twice)", async () => {
+    // 準備
+    useListOrderStore.getState().finishLocate();
+    Element.prototype.scrollIntoView = vi.fn();
+    stubRecords({ decisions: ["D-1", "D-2", "D-3"].map((id) => ({ id, title: `${id}の題`, status: "未決定" })) });
+    renderRoute("/?tab=decisions&view=table");
+    const main = await screen.findByRole("main");
+    const rowButton = (id: string): HTMLElement | null => main.querySelector(`button[data-id="${id}"]`);
+    await waitFor(() => expect(rowButton("D-1")).not.toBeNull());
+    await userEvent.click(rowButton("D-1") ?? main);
+    await screen.findByRole("complementary", { name: /詳細/ });
+    act(() => { rowButton("D-1")?.focus(); });
+    const frames = holdFrames();
+    // 実行
+    await userEvent.keyboard("j");
+    await waitFor(() => expect(rowButton("D-2")).toHaveAttribute("aria-current", "true"));
+    await userEvent.keyboard("j");
+    await waitFor(() => expect(rowButton("D-3")).toHaveAttribute("aria-current", "true"));
+    act(() => { frames.release(); });
+    // 検証
+    await waitFor(() => expect(rowButton("D-3")).toHaveFocus());
+    expect(useListOrderStore.getState().locating).toBeNull();
   });
 
   // 外部の資料の「一覧で場所を表示する」は「外部」タブへ移る（正常系）
