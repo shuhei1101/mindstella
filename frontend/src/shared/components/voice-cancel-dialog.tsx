@@ -1,4 +1,4 @@
-// 録音の取り消しの確認。確認したときだけ録音を破棄する。外側の押下では閉じず、Esc と「キャンセル」で閉じて録音を残す。狭い幅でも左右に画面の余白を保つ
+// 録音の取り消しの確認。確認したときだけ録音を破棄する。Esc・「キャンセル」・外側の押下では、閉じて録音を残す。狭い幅でも左右に画面の余白を保つ
 import { Button } from "@mantine/core";
 
 import { ModalFrame } from "@/shared/components/modal-frame";
@@ -25,7 +25,7 @@ export const VoiceCancelDialog = ({ open, onOpenChange, onConfirm, variant = "ca
   const text = TEXT[variant];
   // 取り消せない操作の確認なので、開いたら「キャンセル」へフォーカスを移す
   return (
-    <ModalFrame title={text.title} description={text.description} opened={open} onClose={() => { onOpenChange(false); }} contentClassName={confirmDialog.content} modalProps={{ closeOnClickOutside: false }}>
+    <ModalFrame title={text.title} description={text.description} opened={open} onClose={() => { onOpenChange(false); }} contentClassName={confirmDialog.content}>
       <div className={classes.actions}>
         <Button variant="subtle" data-autofocus onClick={() => { onOpenChange(false); }}>
           キャンセル

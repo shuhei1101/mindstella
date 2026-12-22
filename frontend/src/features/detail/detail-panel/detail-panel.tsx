@@ -202,6 +202,9 @@ const useItemThreadCount = (id: string, embedded: boolean): number => {
   return pendingCommentCounts({ pending, threads: threadList })[id] ?? 0;
 };
 
+/** 後ろの一覧の、開いている項目の行・カード */
+const OPENED_ROW_SELECTOR = '#main [aria-current="true"]';
+
 /** 見出しと本文。パネルと全画面が共通で使用する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const DetailContent = ({ id, index, full, sibling: siblingProp, selection, onSelectTab }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
@@ -214,6 +217,13 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const record = useRecordLookup({ index, onOpenItem: openItem });
   // 一覧から開いた項目で、後ろの画面の今の並びにあるときだけ、前後の項目へ移る
   const found = fromList ? siblingOf(orders, id) : null;
+  // 前後の項目へ移る。後ろの一覧の、開いている項目の行・カードにフォーカスがあるときは、移った先の行・カードへフォーカスを移す
+  const moveTo = (next: string | null): void => {
+    if (next === null) return;
+    const fromRow = document.activeElement?.matches(OPENED_ROW_SELECTOR) === true;
+    openSibling(next);
+    if (fromRow) requestLocate(next, search.tab ?? "overview");
+  };
   const sibling: SiblingNavProps | null =
     siblingProp !== undefined
       ? siblingProp
@@ -222,12 +232,8 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
         : {
             position: found.position,
             total: found.total,
-            onPrev: () => {
-              if (found.prev !== null) openSibling(found.prev);
-            },
-            onNext: () => {
-              if (found.next !== null) openSibling(found.next);
-            },
+            onPrev: () => { moveTo(found.prev); },
+            onNext: () => { moveTo(found.next); },
           };
   const { point } = useDiffView();
   // 押したタグを後ろの画面の絞り込みに加える（後ろの画面が概要なら項目の種類の画面へ移る）
@@ -281,18 +287,20 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
     if (loc === null || root === null) return undefined;
     const ready = loc.kind === "value" ? `[${VALUE_KEY_ATTR}]` : `[data-body-view] .md [${LINE_ATTR}], [data-body-view] iframe[${HTML_BODY_ATTR}]`;
     let shown: Element | null = null;
+    let clear = (): void => undefined;
     const observer = new MutationObserver(() => { apply(); });
     const apply = (): void => {
       const drawn = root.querySelector(ready);
       if (drawn === null || drawn === shown) return;
       shown = drawn;
-      applyHighlight({ root, loc });
+      clear();
+      clear = applyHighlight({ root, loc });
     };
     observer.observe(root, { childList: true, subtree: true });
     apply();
     return () => {
       observer.disconnect();
-      for (const element of root.querySelectorAll(".loc-hit")) element.classList.remove("loc-hit");
+      clear();
     };
   }, [titleElement, loc]);
   const entry = index.byId.get(id);

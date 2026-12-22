@@ -1723,6 +1723,14 @@ files:
   related:
   - to: MOD-489-111
     type: implements
+- path: src/shared/core/frame-polling.ts
+  name: 枠の参照
+  description: 親の画面の受け手が動かないブラウザーで、HTML の本文の枠のリンクの書き換えと、リンクの操作と選択の参照を受け持ち、WebKit での本文の動作を変更する際に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-965-1
+    type: implements
 - path: src/shared/core/html-body-diff.ts
   name: 'HTML の本文の差分の組み立て'
   description: 'HTML の本文の差分の組み立て。HTML の本文の差分の組み立てを変更するときに参照する。'

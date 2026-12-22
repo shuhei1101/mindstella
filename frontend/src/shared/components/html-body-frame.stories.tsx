@@ -148,6 +148,24 @@ export const LinksWhileLoading: Story = {
   ),
 };
 
+/** 大きさを持たない画像（結合テストが、スクロールした後に応答を返却する）と、離れた位置の段落を持つ本文 */
+const WITH_LATE_IMAGE = [
+  '<p data-line="1" data-line-end="1"><img id="late-image" src="/files/late.png" alt="後から届く画像"></p>',
+  '<div data-line="2" data-line-end="2" style="height:600px"></div>',
+  '<p id="last" data-line="3" data-line-end="3">最後の段落です。</p>',
+].join("\n");
+
+/** 枠の後ろに段落を持つスクロール領域の中の本文。下までスクロールした後に画像の応答が届いて枠の高さが変わっても、領域のスクロール位置は先頭へ戻らない */
+export const KeepScrollPosition: Story = {
+  args: { source: WITH_LATE_IMAGE },
+  render: (args) => (
+    <div id="story-scroller" className={classes.scroller}>
+      <HtmlBodyFrame {...args} />
+      <p>枠の後ろの段落</p>
+    </div>
+  ),
+};
+
 /** 幅 390px。本文の図・表が枠の幅に収まる */
 export const Narrow: Story = {
   parameters: {

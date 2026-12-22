@@ -157,8 +157,6 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
   // 入力中の本文。ペインと全画面で中身を別々に描くため、ここで持って両方へ渡す
   const [draft, setDraft] = useState<string | null>(null);
   const pane = useRef<HTMLElement>(null);
-  // 全画面を閉じたか（閉じ終えたらペインの「全画面表示」のボタンへフォーカスを戻す）
-  const leavingFull = useRef(false);
   // 閉じるボタンで閉じたか（閉じ終えたときにトップバーのボタンへフォーカスを戻す）
   const closing = useRef(false);
   // 適用していない入力があるまま rule の無い URL へ移る（閉じる・項目を開く・戻る）なら破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
@@ -179,16 +177,6 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       if (closing.current) document.querySelector<HTMLElement>(RULE_BUTTON_SELECTOR)?.focus();
     };
   }, [bringToFront]);
-  // 全画面の中身は閉じると消え、ペインの見出しを描き直すため、描き直した「全画面表示」のボタンへフォーカスを戻す
-  // 背面の inert は閉じた後の DOM の変化で除外されるので、除外された後に戻す
-  useEffect(() => {
-    if (full || !leavingFull.current) return undefined;
-    leavingFull.current = false;
-    const timer = window.setTimeout(() => {
-      pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR)?.focus();
-    });
-    return () => { window.clearTimeout(timer); };
-  }, [full]);
   const content = (isFull: boolean) => (
     <LocalRuleContent
       full={isFull}
@@ -200,7 +188,6 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       draft={draft}
       onDraftChange={setDraft}
       onToggleFull={() => {
-        if (isFull) leavingFull.current = true;
         setFull(!isFull);
       }}
       onClose={() => {
@@ -232,16 +219,14 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       />
       {full ? null : content(false)}
       {full ? (
-        // 閉じたときのフォーカスは、ペインの全画面表示のボタンへ戻す（上の effect）
+        // 閉じるとペインの見出しを描き直すため、描き直した「全画面表示」のボタンへフォーカスを戻す。ボタンを出さない幅では見出しへ移す
         <ModalFrame
           title="CLAUDE.md"
           titleHidden
           contentClassName={classes.fullContent}
-          modalProps={{ size: "90%", returnFocus: false }}
-          onClose={() => {
-            leavingFull.current = true;
-            setFull(false);
-          }}
+          modalProps={{ size: "90%" }}
+          returnFocusTo={() => [pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR) ?? null, heading.current]}
+          onClose={() => { setFull(false); }}
         >
           {content(true)}
         </ModalFrame>

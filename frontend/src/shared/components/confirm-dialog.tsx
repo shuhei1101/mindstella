@@ -18,7 +18,7 @@ export type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
 const ConfirmContext = createContext<Confirm | null>(null);
 
-/** 確認ダイアログを開き、確定のボタンで true、取り消しのボタン・Esc で false にして解決する */
+/** 確認ダイアログを開き、確定のボタンで true、取り消しのボタン・Esc・外側の押下で false にして解決する */
 const confirm: Confirm = (options) =>
   new Promise((resolve) => {
     let settled = false;
@@ -31,8 +31,7 @@ const confirm: Confirm = (options) =>
       title: options.title,
       children: options.description === undefined ? null : <p className={frame.description}>{options.description}</p>,
       labels: { confirm: options.confirmText ?? "OK", cancel: options.cancelText ?? "キャンセル" },
-      closeOnClickOutside: false,
-      // 閉じる操作は取り消しのボタンと Esc で足り、右上の閉じるボタンを出さない
+      // 閉じる操作は取り消しのボタン・Esc・外側の押下で足り、右上の閉じるボタンを出さない
       withCloseButton: false,
       // 取り消せない操作の確認なので、開いたら取り消しのボタンへフォーカスを移す
       cancelProps: { variant: "subtle", "data-autofocus": true },

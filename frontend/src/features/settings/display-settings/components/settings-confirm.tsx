@@ -62,7 +62,7 @@ export const SettingsConfirm = ({ from, to, busy, error, onSave, onCancel }: Set
         </div>
       )}
       <div data-part="actions" className={classes.actions}>
-        <Button ref={(element: HTMLButtonElement | null) => { element?.focus(); }} variant="subtle" disabled={busy} onClick={onCancel}>
+        <Button data-autofocus variant="subtle" disabled={busy} onClick={onCancel}>
           取り消す
         </Button>
         <PendingButton pending={busy} onClick={onSave}>

@@ -2,7 +2,7 @@
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { rem, TextInput } from "@mantine/core";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 import { Icon, StatusMark } from "@/shared/components/icon";
 import { ModalFrame } from "@/shared/components/modal-frame";
@@ -59,16 +59,6 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     setActive(0);
     onQueryChange(value);
   };
-  // 開く前にフォーカスがあった要素を覚え、閉じたら戻す。背面の inert は閉じた後の DOM の変化で除外されるので、除外された後に戻す
-  const [returnTo] = useState(() => document.activeElement);
-  useEffect(
-    () => () => {
-      window.setTimeout(() => {
-        if (returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
-      });
-    },
-    [returnTo],
-  );
   // 検索の言葉は、ポータルの中に付いた時点でフォーカスを配置する（画面設計の autofocus）
   const attachInput = (node: HTMLInputElement | null): void => {
     node?.focus();
@@ -108,7 +98,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
   const tiers = ([1, 2, 3] as const).map((tier) => ({ tier, hits: hits.filter((hit) => hit.tier === tier) })).filter((group) => group.hits.length > 0);
   return (
     // 窓の上から 64px の位置に出す
-    <ModalFrame title="すべての項目を検索" titleHidden contentClassName={classes.content} modalProps={{ centered: false, yOffset: rem(64), returnFocus: false }} onClose={onClose}>
+    <ModalFrame title="すべての項目を検索" titleHidden contentClassName={classes.content} modalProps={{ centered: false, yOffset: rem(64) }} onClose={onClose}>
       <div className={classes.searchRow}>
         <Icon name="search" className={classes.searchIcon} />
         <TextInput

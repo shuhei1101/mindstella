@@ -170,8 +170,8 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       });
     },
     locateItem: (tab) => {
-      if (tab === (search.tab ?? "overview")) return;
-      apply({ tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined }, true);
+      const patch: Patch = tab === (search.tab ?? "overview") ? {} : { tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined };
+      void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true, state: (previous) => ({ ...keepTrail(true)(previous), fromList: true }) });
     },
     setView: (view) => {
       apply({ view }, true);

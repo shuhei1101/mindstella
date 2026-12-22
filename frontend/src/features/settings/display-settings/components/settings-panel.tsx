@@ -205,7 +205,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
               ワークスペースの既定にする
             </Button>
           ) : (
-            <p className={classes.text}>表示する種類は、ワークスペースの既定と同じです。</p>
+            <p tabIndex={-1} className={classes.text}>表示する種類は、ワークスペースの既定と同じです。</p>
           )}
         </div>
       ) : null}

@@ -1,5 +1,6 @@
 // HTML の本文のブロック。枠の文書に手を入れる
 import { findQuoteRange, highlightBlockOf, HTML_LINE_ATTR, htmlLinkAction, htmlSelectionLocation } from "@/shared/core/body-links";
+import { frameListenersWork, POLLED_FRAME_SANDBOX, rewriteFrameLinks, watchFrame } from "@/shared/core/frame-polling";
 import type { Location } from "@/shared/core/records";
 import { h } from "@/shared/core/dom-parts";
 
@@ -52,8 +53,9 @@ const innermostAt = ({ doc, line }: { doc: Document; line: number }): Element | 
   return found;
 };
 
-/** コメントの一覧から開いたとき、枠の文書の body の中で箇所の範囲の始まりを含む最も内側のブロックをマーカーの色の背景で示し、その要素が見える位置まで `scroller` を送信する。範囲が決まらなければ示さない */
-export const highlightFrameQuote = ({ frame, loc, scroller }: { frame: HTMLIFrameElement; loc: Location; scroller: HTMLElement | null }): void => {
+/** コメントの一覧から開いたとき、枠の文書の body の中で箇所の範囲の始まりを含む最も内側のブロックをマーカーの色の背景で示し、その要素が見える位置まで本文のスクロール領域を送信する。範囲が決まらなければ示さない。戻り値は、示した箇所を元に戻す関数 */
+export const highlightFrameQuote = ({ frame, loc }: { frame: HTMLIFrameElement; loc: Location }): (() => void) => {
+  let restore = (): void => undefined;
   const show = (): void => {
     const doc = frame.contentDocument;
     const range = doc === null ? null : findQuoteRange({ root: doc.body, loc });
@@ -64,7 +66,12 @@ export const highlightFrameQuote = ({ frame, loc, scroller }: { frame: HTMLIFram
     style.textContent = `[data-loc-hit]{background-color:${color} !important;border-radius:2px;box-shadow:0 0 0 2px ${color}}`;
     doc.head.append(style);
     hit.setAttribute("data-loc-hit", "");
+    restore = () => {
+      style.remove();
+      hit.removeAttribute("data-loc-hit");
+    };
     // 要素が本文の領域の中央に来るまで送信する（枠の位置に枠の中の要素の位置を追加する）
+    const scroller = verticalScroller(frame);
     if (scroller === null) return;
     const offset = frame.getBoundingClientRect().top + hit.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     scroller.scrollTop += offset - scroller.clientHeight / 2;
@@ -72,6 +79,10 @@ export const highlightFrameQuote = ({ frame, loc, scroller }: { frame: HTMLIFram
   // 描き終わっていれば今、そうでなければ描き終えてから
   if (frame.hasAttribute(RENDERED_ATTR)) show();
   else frame.addEventListener(FRAME_READY_EVENT, show, { once: true });
+  return () => {
+    frame.removeEventListener(FRAME_READY_EVENT, show);
+    restore();
+  };
 };
 
 /** 描いた結果の上で、追加した行・変わった行を含む要素に枠と背景の色のマーカーを付ける（色は画面の差分の色を枠の文書へコピーする） */
@@ -202,11 +213,13 @@ const watchDocument = ({ frame, isDone, onDocument }: { frame: HTMLIFrameElement
 
 /** HTML の本文のブロック。スクリプトを動かさず（sandbox に `allow-scripts` を付けない）、高さを描いた中身に合わせる。画像などの応答を待たずに枠の文書を処理する */
 export const htmlFrameElement = ({ source, selectable = true, label = "本文（HTML）", marks, on }: HtmlBodyFrameProps): HTMLIFrameElement => {
+  // 親の画面の受け手が動かないブラウザーでは、リンクの属性を書き換えて描き、枠の文書を描画ごとに参照する
+  const listening = frameListenersWork();
   const frame = h({
     tag: "iframe",
     attrs: {
       class: "html-frame",
-      sandbox: "allow-same-origin",
+      sandbox: listening ? "allow-same-origin" : POLLED_FRAME_SANDBOX,
       title: label,
       style: `height:${FRAME_INITIAL_HEIGHT}px`,
     },
@@ -214,20 +227,21 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
   // リンクの受け手を登録した文書と、残る処理を終えた文書（どちらも文書 1 つに 1 回だけ実行する）
   const linked = new WeakSet<Document>();
   const finished = new WeakSet<Document>();
-  /** 選び終えた・選びを除外したを通知する */
+  // 選び終えた（空でない選択）・選びを除外した（空になった）を通知する
+  let selected = false;
+  const report = (): void => {
+    if (!selectable) return;
+    const selection = frameSelection(frame);
+    if (selection !== null) {
+      selected = true;
+      on?.select?.(selection);
+    } else if (selected) {
+      selected = false;
+      on?.clear?.();
+    }
+  };
+  /** 枠の文書の選択の変化を受ける */
   const watchSelection = (doc: Document): void => {
-    // 選び終えた（空でない選択）・選びを除外した（空になった）を通知する
-    let selected = false;
-    const report = (): void => {
-      const selection = frameSelection(frame);
-      if (selection !== null) {
-        selected = true;
-        on?.select?.(selection);
-      } else if (selected) {
-        selected = false;
-        on?.clear?.();
-      }
-    };
     // ポインターを押している間は通知せず、選び終えてから通知する（起点が選択の途中で出ない）
     let held = false;
     doc.addEventListener("pointerdown", () => {
@@ -249,30 +263,48 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     const root = doc.documentElement;
     root.style.overflowY = "hidden";
     const fit = (): void => {
+      // 測る間に本文が低くなってスクロール領域の位置が変わるため、測る前の位置へ戻す
+      const scroller = verticalScroller(frame);
+      const top = scroller?.scrollTop ?? 0;
       frame.style.height = "0px";
       frame.style.height = `${root.scrollHeight + frame.offsetHeight - frame.clientHeight}px`;
+      if (scroller !== null) scroller.scrollTop = top;
     };
+    if (!listening) watchFrame({ frame, doc, onAnchor: (id) => { scrollToAnchor({ frame, id }); }, onSelectionEnd: report });
     if (marks !== undefined) paintMarks({ doc, marks });
     // `ResizeObserver` の通知は後から届くため、`FRAME_READY_EVENT` の前に 1 回合わせる
     fit();
     new ResizeObserver(fit).observe(root);
-    if (selectable) watchSelection(doc);
+    if (listening) watchSelection(doc);
     frame.dispatchEvent(new Event(FRAME_READY_EVENT));
+  };
+  /** 解析を終えた後に残る処理を実行する */
+  const finishAfterParse = (doc: Document): void => {
+    if (listening) {
+      doc.addEventListener("DOMContentLoaded", () => finish(doc), { once: true });
+      return;
+    }
+    const wait = (): void => {
+      if (!frame.isConnected || frame.contentDocument !== doc) return;
+      if (doc.readyState === "loading") requestAnimationFrame(wait);
+      else finish(doc);
+    };
+    requestAnimationFrame(wait);
   };
   /** 文書にリンクの受け手を登録し、残る処理を実行する。`loaded` が偽で文書を読み込んでいる間は、読み込みを終えてから実行する */
   const process = ({ doc, loaded }: { doc: Document; loaded: boolean }): void => {
     if (!linked.has(doc)) {
       linked.add(doc);
-      bindLinks({ frame, doc });
+      if (listening) bindLinks({ frame, doc });
     }
     if (loaded || doc.readyState !== "loading") finish(doc);
-    else doc.addEventListener("DOMContentLoaded", () => finish(doc), { once: true });
+    else finishAfterParse(doc);
   };
   watchDocument({ frame, isDone: (doc) => linked.has(doc), onDocument: (doc) => process({ doc, loaded: false }) });
-  // 大きさを持たないまま読み込みを終えた枠・移して再度読み込んだ枠と、WebKit で `DOMContentLoaded` を受けられなかった文書の、残る処理を実行する
+  // 大きさを持たないまま読み込みを終えた枠・移して再度読み込んだ枠の、残る処理を実行する
   frame.addEventListener("load", () => {
     if (frame.contentDocument !== null) process({ doc: frame.contentDocument, loaded: true });
   });
-  frame.srcdoc = source;
+  frame.srcdoc = listening ? source : rewriteFrameLinks(source);
   return frame;
 };

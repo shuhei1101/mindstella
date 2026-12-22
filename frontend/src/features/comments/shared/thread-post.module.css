@@ -87,6 +87,7 @@
 
 /* 印だけの待つ間のボタン: 32px の正方形 */
 .iconButton {
+  flex-shrink: 0;
   width: var(--mantine-size-control);
   padding-inline: 0;
 }
