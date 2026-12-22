@@ -19,10 +19,9 @@ def main() -> int:
     """対象ごとに読み取れるかを確認し、1 つでも失敗したら 1 を返却する。"""
     common.enter_venv()
     code = 0
-    if common.read_status() is None:
-        code = common.fail("常駐サーバーの状態", f"GET {common.STATUS_URL} を取得できません")
-    else:
-        print("常駐サーバーの状態: ok")
+    # 待ち受けていない（前の実行が起動の途中で失敗した）ときは、実行が起動する
+    listening = common.read_status() is not None
+    print(f"常駐サーバーの状態: ok（{'待ち受けている' if listening else '待ち受けていない'}）")
     installed = common.installed_root()
     if installed is None:
         return common.fail("インストールしたプラグイン", f"{common.PLUGIN_ID} のフォルダが見つかりません")

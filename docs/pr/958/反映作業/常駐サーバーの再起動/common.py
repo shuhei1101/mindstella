@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -106,6 +107,16 @@ def installed_root() -> Path | None:
 def use_plugin(root: Path) -> None:
     """プラグインのスクリプトを import できるようにする。"""
     sys.path.insert(0, str(root / SCRIPTS_DIR))
+
+
+def unit_plugin_root(unit_file: Path) -> Path | None:
+    """ユニットの ExecStart から、起動するプラグインのフォルダを返却する。取得できなければ None。"""
+    for line in unit_file.read_text(encoding="utf-8").splitlines():
+        if line.startswith("ExecStart="):
+            # 最後の引数は {プラグインのフォルダ}/skills/mindmap/scripts/server.py
+            server_script = Path(shlex.split(line.partition("=")[2])[-1].replace("%%", "%"))
+            return server_script.parents[3] if server_script.name == "server.py" else None
+    return None
 
 
 def env_hashes(env: dict[str, str]) -> dict[str, str]:
