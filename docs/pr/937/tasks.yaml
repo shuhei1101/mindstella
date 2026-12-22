@@ -1,0 +1,103 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 起動時の照合・配信・フックの設計書が既にある
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: HTTP の再試行と子プロセスの終了コードの判定のみで、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 単一ユースケースの間の流れを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無い
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-605-1・SC-489-10（変更）・SC-937-1（新規）
+    updated_by: planner
+    updated_at: '2026-12-22T03:39:54.115907+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 状態のフォルダ・記録の構造を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-937-1・IF-937-2（新規）・IF-605-1・IF-489-18・IF-489-17・IF-652-1・IF-489-1・IF-489-56・IF-489-67・CFG-489-1・NFR-489-1・ARCH-489-1・TP-489-1。SC-605-1・SC-489-12 の前提を見直し
+    updated_by: planner
+    updated_at: '2026-12-22T04:08:46.013167+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェントと MCP サーバーの構成を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフローと LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の出力の精度を扱わない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばない
+    updated_by: planner
+    updated_at: '2026-12-22T03:24:34.730644+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-937-1（新規）・MOD-605-1・MOD-489-169・MOD-489-177・MOD-531-2・MOD-531-5・MOD-863-1・MOD-489-163・MOD-876-1・MOD-489-156
+    updated_by: planner
+    updated_at: '2026-12-22T04:27:24.064132+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: docs/guide の 4 件
+    updated_by: planner
+    updated_at: '2026-12-22T04:42:16.153816+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:04:30.620985+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:04:30.620985+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T05:49:38.550250+00:00'

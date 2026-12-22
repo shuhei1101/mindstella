@@ -378,7 +378,7 @@ def test_main_when_reconciled(monkeypatch: pytest.MonkeyPatch, free_port: int) -
     monkeypatch.setattr(
         startup,
         "start_agent_flows_check",
-        fake_like(startup.start_agent_flows_check)(lambda ctx: order.append(("agent_flows", ctx)) or threading.Thread()),
+        fake_like(startup.start_agent_flows_check)(lambda ctx, stop: order.append(("agent_flows", ctx)) or threading.Thread()),
     )
     spy = _MainSpy(_FakeHttpServer(on_run=lambda: order.append(("run", None))))
     # 実行
@@ -390,6 +390,33 @@ def test_main_when_reconciled(monkeypatch: pytest.MonkeyPatch, free_port: int) -
     assert (order[0][0], order[1][0], order[2][0]) == ("reconcile", "agent_flows", "run")
     assert isinstance(order[0][1], server.ServerContext)
     assert order[1][1] is order[0][1]
+
+
+def test_main_when_background_started(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
+    """書き込みの再試行と登録の見回りに、停止で立つ同じマーカーを指定する（正常系）。"""
+    # 準備
+    _spy_stop_all(monkeypatch)
+    stops: list[threading.Event] = []
+
+    def _start(ctx: object, stop: threading.Event) -> threading.Thread:
+        """始めずに、受け取ったマーカーを記録する。"""
+        stops.append(stop)
+        return threading.Thread()
+
+    monkeypatch.setattr(startup, "start_agent_flows_check", _start)
+    monkeypatch.setattr(startup, "start_serve_registered", _start)
+    monkeypatch.setattr(serve.PreviewRegistry, "start_registration_watch", _start)
+    set_while_running: list[bool] = []
+    spy = _MainSpy(_FakeHttpServer(on_run=lambda: set_while_running.extend(stop.is_set() for stop in stops)))
+    # 実行
+    server.main(
+        build=spy.build, make_server=spy.make_server, environ={"MINDSTELLA_PORT": str(free_port)}
+    )
+    # 検証
+    assert len(stops) == 3
+    assert stops[0] is stops[1] is stops[2]
+    assert set_while_running == [False, False, False]
+    assert stops[0].is_set() is True
 
 
 def test_main_when_server_raises(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:

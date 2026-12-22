@@ -10,7 +10,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 
 class RequestLocks(Protocol):
@@ -58,10 +58,22 @@ class PreviewUrlSource(Protocol):
 
 
 class PreviewControl(PreviewStarter, PreviewUrlSource, Protocol):
-    """常駐サーバーの文脈が持つ配信の台帳。配り始める・URL を参照するに、配信を止めるを加える。"""
+    """常駐サーバーの文脈が持つ配信の台帳。配り始める・URL を参照するに、配信を止める・外の入口の登録を確認するを加える。"""
 
     def stop_workspace(self, workspace_id: str) -> None:
         """ワークスペースの ID の配信を止める。"""
+        ...
+
+    def url_of_id(self, workspace_id: str) -> str | None:
+        """ワークスペースの ID で、配っていれば画面の URL を、配っていなければ None を返却する。"""
+        ...
+
+    def ensure_registered(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
+        """外の入口の登録を確認し、無ければ起動時のフックを呼び直す（ApiError を送出することがある）。"""
+        ...
+
+    def wait_start_hook(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
+        """配り始めたときの起動時のフックの終わりを待つ（ApiError を送出することがある）。"""
         ...
 
 

@@ -16,12 +16,14 @@ from external_access_helpers import (
     recording_hook,
 )
 from json_values import as_dicts, as_str
+from session_fixtures import wait_until
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartServer
 from .history_helpers import DECISION_ITEM, add_item, commit
 from .http_helpers import http_request
 from .readme_helpers import section_of
+from .registration_helpers import RegistrationHooks, override_env
 
 # 利用者の README の更新日時として配置する、十分に旧日時（ナノ秒）
 OLD_MTIME_NS = 1_000_000_000 * 1_000_000_000
@@ -349,6 +351,47 @@ def test_normal_when_folder_moved(
         f"{parts.port} 話し合いA {parts.path}",
         f"{parts.port} 移した先 {parts.path}",
     ]
+
+
+def test_error_when_previous_hook_running(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    valid_settings: dict[str, object],
+    start_server: StartServer,
+) -> None:
+    """前の起動時のフックが動いている間は、上限まで待っても終わらなければ配り始めず、終わった後に呼び直すと配り始める（異常系）。"""
+    # 準備
+    hooks = RegistrationHooks(tmp_path)
+    folder_a = make_workspace(
+        make_item("D-1"), settings={**valid_settings, "id": CONFLICT_ID}, name="話し合いA"
+    )
+    server = start_server(
+        extra_env={
+            START_HOOK_ENV: hooks.start_hook(wait_release=True),
+            **override_env(tmp_path, {"preview_hooks": {"REGISTRATION_WAIT_SEC": 1.0}}),
+        }
+    )
+    first = server.call("preview_url", workspace=str(folder_a))
+    assert first.data is not None, first.text
+    wait_until(hooks.started)
+    moved = tmp_path / "移した先"
+    folder_a.rename(moved)
+    # 実行
+    second = server.call("preview_url", workspace=str(moved))
+    started_at_second = hooks.started()
+    hooks.release.touch()
+    wait_until(hooks.registered)
+    third = server.call("preview_url", workspace=str(moved))
+    wait_until(lambda: len(hooks.started()) >= 2)
+    # 検証
+    path = urlsplit(as_str(first.data["url"])).path
+    assert second.is_error is True, second.text
+    assert started_at_second == [f"{server.port} 話し合いA {path}"]
+    assert third.is_error is False, third.text
+    assert third.data is not None
+    assert (third.data["url"], third.data["started"]) == (first.data["url"], True)
+    assert hooks.started() == [f"{server.port} 話し合いA {path}", f"{server.port} 移した先 {path}"]
 
 
 # ホームの設定に記載する画面の公開 URL の基底

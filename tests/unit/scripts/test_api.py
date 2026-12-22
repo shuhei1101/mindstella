@@ -7,10 +7,11 @@ from pathlib import Path
 
 import api
 import pytest
+import startup
 import workspaces
 from context_fixtures import FakeContext
 from errors import ApiError
-from fakes import ignoring_args
+from fakes import fake_like, ignoring_args
 from migration_gate import MigrationGate
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -55,6 +56,7 @@ def test_build_routes() -> None:
         ("/workspaces/{id}/sessions/{session}/restart", "POST"),
         ("/workspaces/{id}/close", "POST"),
         ("/workspaces/{id}/reopen", "POST"),
+        ("/workspaces/{id}/preview", "POST"),
         ("/workspaces/{id}", "DELETE"),
         ("/workspaces/{id}", "PATCH"),
         ("/_admin/sessions/{session}/events", "POST"),
@@ -138,3 +140,47 @@ def test_build_routes_when_list_not_gated(tmp_path: Path, monkeypatch: pytest.Mo
     response = _client(ctx).get("/workspaces")
     # 検証
     assert response.status_code == 200
+
+
+def test_build_routes_when_preview_restored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """画面を開ける状態に戻す結果を、指定された ID で呼んで返却する（正常系）。"""
+    # 準備
+    ctx = FakeContext(state_root=tmp_path, port=PORT)
+    received: list[str] = []
+    restored: dict[str, object] = {
+        "id": WORKSPACE_A,
+        "url": "http://127.0.0.1:8784/w/x/",
+        "started": False,
+        "registration": "present",
+    }
+    monkeypatch.setattr(
+        startup,
+        "restore_preview",
+        fake_like(startup.restore_preview)(lambda ctx, workspace_id: received.append(workspace_id) or restored),
+    )
+    # 実行
+    response = _client(ctx).post(f"/workspaces/{WORKSPACE_A}/preview")
+    # 検証
+    assert response.status_code == 200
+    assert response.json() == restored
+    assert received == [WORKSPACE_A]
+
+
+def test_build_routes_when_preview_restore_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """画面を開ける状態に戻せなければ、段階を持つ problem+json にする（異常系）。"""
+    # 準備
+    ctx = FakeContext(state_root=tmp_path, port=PORT)
+
+    def _fails(ctx: object, workspace_id: str) -> dict[str, object]:
+        """起動時のフックの失敗を送出する。"""
+        raise ApiError(502, "hook", "起動時のフックが失敗しました（終了コード 2）")
+
+    monkeypatch.setattr(startup, "restore_preview", _fails)
+    # 実行
+    response = _client(ctx).post(f"/workspaces/{WORKSPACE_A}/preview")
+    # 検証
+    assert response.status_code == 502
+    assert response.headers["content-type"].startswith("application/problem+json")
+    assert response.json()["stage"] == "hook"

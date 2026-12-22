@@ -264,11 +264,8 @@ def test_normal_when_public_url_host(
 # 配信の開始のフックを指定する環境変数
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
 
-# 起動したときの配り始めを project-index に問い合わせられずに飛ばしたことを示すイベント名
+# 起動したときの配り始めを、グローバルの設定のファイルを参照できずに飛ばしたことを示すイベント名
 SERVE_REGISTERED_SKIPPED_EVENT = "mindstella.startup.serve_registered_skipped"
-
-# 起動したときに project-index が端末の設定の問い合わせへ返却するステータス
-UNAVAILABLE_STATUS = 503
 
 # 配っていないワークスペースの 404 の detail
 NOT_SERVED_DETAIL = "配っていないワークスペースです"
@@ -281,23 +278,24 @@ def _listed_urls(world: SessionWorld) -> dict[str, object]:
     return {as_str(entry["id"]): entry.get("url") for entry in as_dicts(body["workspaces"])}
 
 
-def _restart_while_project_index_down(
+def _restart_while_settings_missing(
     world: SessionWorld, server: McpServer, extra_env: dict[str, str] | None = None
 ) -> McpServer:
-    """project-index が端末の設定の問い合わせに 503 を返却する間に、同じポートで常駐サーバーを起動し直す。
+    """グローバルの設定のファイルを別の名前へ移した間に、同じポートで常駐サーバーを起動し直す。
 
-    起動したときの配り始めを飛ばしたことを確かめてから、project-index を配信元の行を返却する状態に戻す。
+    起動したときの配り始めを飛ばしたことを確かめてから、ファイルを元の名前へ戻す。
     """
     port = server.port
     server.stop()
-    world.pi.settings_get_status = UNAVAILABLE_STATUS
+    moved = world.pi.settings_path.with_suffix(".moved")
+    world.pi.settings_path.rename(moved)
     env = world.server_env(extra_env)
     env[PORT_ENV] = str(port)
     restarted = McpServer(python=sys.executable, env=env, cwd=world.root)
     world.servers.append(restarted)
     world.port = port
     wait_until(lambda: SERVE_REGISTERED_SKIPPED_EVENT in restarted.stderr_text())
-    world.pi.settings_get_status = None
+    moved.rename(world.pi.settings_path)
     return restarted
 
 
@@ -322,7 +320,7 @@ def test_normal_when_serving_resumed(
     before_url = _listed_urls(world)[workspace_id]
     assert isinstance(before_url, str), before_url
     record = tmp_path / "start-hook.txt"
-    restarted = _restart_while_project_index_down(
+    restarted = _restart_while_settings_missing(
         world, server, {START_HOOK_ENV: recording_hook(record)}
     )
     after_restart = _listed_urls(world)[workspace_id]
@@ -362,7 +360,8 @@ def test_error_when_serving_not_resumable(session_world: SessionWorld) -> None:
     shutil.rmtree(_workspace_folder(world, removed_id))
     replaced_config.write_text(other_config.read_text(encoding="utf-8"), encoding="utf-8")
     unregistered_row = world.pi.rows.pop(unregistered_id)
-    restarted = _restart_while_project_index_down(world, server)
+    world.pi.save()
+    restarted = _restart_while_settings_missing(world, server)
     origin = f"http://127.0.0.1:{world.port}"
     # 実行
     results = {

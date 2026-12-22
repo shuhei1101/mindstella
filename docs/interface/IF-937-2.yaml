@@ -1,0 +1,242 @@
+id: IF-937-2
+title: 外の入口の登録の見回り
+entry:
+  kind: trigger
+  value: 常駐サーバーの起動から、非機能要件『外の入口の登録を見回る間隔』ごと
+lead: 配っているワークスペースの画面が外の入口に登録されているかを、確認用のフック（`MINDSTELLA_PREVIEW_CHECK_HOOK`）で一定の間隔で確認し、登録が無ければ起動時のフック（`MINDSTELLA_PREVIEW_START_HOOK`）を呼び直す。
+idempotent: true
+side_effects: 登録が無いワークスペースごとに、起動時のフックを 1 回呼ぶ。ワークスペース・状態のフォルダ・配信元の行には書き込まない
+exclusivity: 常駐サーバーの中の 1 本の `daemon` のスレッドで、配っているワークスペースを 1 つずつ確認する。ワークスペースごとの排他は制約「確認とフックの排他」
+callers:
+  - SC-489-10#
+exceptions:
+  - name: なし（正常終了）
+    condition: 確認できなかった・起動時のフックが失敗したとき
+    notes: ログに記録して次のワークスペースへ進み、次の間隔で再び確認する。見回りのスレッドは止めない
+constraints:
+  - item: 見回る間隔
+    constraint: 非機能要件『外の入口の登録を見回る間隔』の秒数。環境変数 `MINDSTELLA_REGISTRATION_WATCH_INTERVAL` で上書きできる。最初の確認は、常駐サーバーの起動から 1 回目の間隔の後に行う
+  - item: 見回る対象
+    constraint: 見回りを始めた時点で配っているワークスペース（クローズしたものを含む）。確認の直前と呼び直しの直前に、まだ配っているかを確認し、配るのをやめていれば飛ばす
+  - item: 見回りをしない条件
+    constraint: "`MINDSTELLA_PREVIEW_CHECK_HOOK` か `MINDSTELLA_PREVIEW_START_HOOK` が無い（引数を分けられないときを含む）か、隔てた起動（『常駐サーバーの起動時の照合』の制約「隔てた起動」）のときは、見回りのスレッドを立てない"
+  - item: 確認用のフックの呼び方
+    constraint: 起動時のフックと同じく、コマンドの末尾に常駐サーバーのポート・ワークスペースのフォルダの名前・画面のパス（`/w/{workspace}/`）を追加し、シェルを通さず、新しいセッションで標準入出力をつながずに起動する。非機能要件『配信のフックの終わりを待つ上限』まで終わりを待つ
+  - item: 登録の判定
+    constraint: 終了コード 0 は登録がある、3 は登録が無い。ほかの終了コード・起動できない・上限まで終わらないときは、確認できないとする。フックのスクリプトが持つ控えの有無ではなく、外の入口に登録があるかで返却するのは、フックの側の決まりにする（公開ドキュメント『プレビューを外から見る』に記載する）
+    notes: 登録が無いことを 1 でなく 3 で表すのは、シェルや Python のスクリプトが途中の失敗で終わるときの終了コードが 1 になり、確認の失敗を登録が無いと取り違えて重複して登録するのを防ぐため
+  - item: 呼び直し
+    constraint: 登録が無いと判定したときだけ、起動時のフックを『プレビューの URL』の制約「起動時のフック」と同じ引数で 1 回呼び、非機能要件『配信のフックの終わりを待つ上限』まで終わりを待つ。失敗したときは『配信のフックの失敗の通知』を呼ぶ（制約「呼び直しの失敗が続くとき」）。確認できないときは呼ばない
+  - item: 確認とフックの排他
+    constraint: ワークスペースごとに 1 つの鍵を持ち、起動時のフックを呼んでから終わり（か上限）までと、確認を始めてから呼び直しの終わりまでを、同じ鍵の中で行う。配り始めたときのフックは、配信の台帳に加える前に鍵を取り、終わりを待つスレッドが放す。見回りは、鍵を取れないワークスペースをその回は飛ばす。終了時のフックは鍵を待たずに呼ぶ
+    notes: 配り始めた直後・見回り・『画面を開ける状態に戻す』が重なったときに、登録の途中を登録が無いと判定して、同じ画面を重複して登録するのを防ぐため
+  - item: 終わらない起動時のフック
+    constraint: 起動時のフックが上限まで終わらず失敗（`timeout`）になったときは、そのプロセスをワークスペースごとに保持し、動いている間は確認も呼び直しもしない（見回りは飛ばし、『画面を開ける状態に戻す』は 503 を返す）。プロセスが終わるか、起動してから 300 秒を過ぎたら保持をやめ、次の見回りか依頼から確認を再開する。300 秒を過ぎてもプロセスは止めない（非機能要件『配信のフックの終わりを待つ上限』）
+    notes: 動き続けるフックが後から登録を終えて、同じ画面を重複して登録するのを防ぐため。300 秒は、フックの終わりを待つ上限 30 秒の 10 倍で、これを過ぎたら応答しなくなったとみなし、見回りが止まったままになるのを防ぐ
+  - item: ログ
+    constraint: 登録が無く呼び直すときはイベント名 `mindstella.preview.registration_lost`、確認できなくなったときは `mindstella.preview.registration_check_failed`（理由は『配信のフックの失敗の通知』の制約「失敗の理由」と同じ値）、確認できない状態から戻ったときは `mindstella.preview.registration_check_recovered` で、ワークスペースのフォルダの名前と画面のパスを 1 行記録する。続けて確認できない間と、続けて呼び直している間は記録しない。Discord へは送信しない
+flows:
+  - name: 正常系
+    summary: 登録が消えたワークスペースだけ、起動時のフックを呼び直す
+    setup:
+      - name: Mock
+        description: なし（フックは、テストの一時フォルダのファイルを登録先に見立てたコマンド）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`PROJECT_INDEX_CONFIG` はテストごとの一時ファイル（グローバルの設定のファイル）、`MINDSTELLA_REGISTRATION_WATCH_INTERVAL` は 1。フックは、起動時のフック（受け取った画面のパスを登録のファイルへ追記し、引数を記録のファイルへ 1 行追記する）と、確認用のフック（登録のファイルに画面のパスがあれば 0、無ければ 3 で終わる）を指定する
+        notes: 登録のファイルと記録のファイルは、テストの一時フォルダに置く
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A・B。起動したときに配り始めている
+      - name: 登録
+        description: A・B が登録された後に、登録のファイルから A の行だけを削除する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        WT->>CH: A
+        CH-->>WT: 終了コード 3
+        WT->>HK: A で呼び直す
+        HK-->>WT: 終了コード 0
+        WT->>CH: B
+        CH-->>WT: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録のファイルに A と B の画面のパスが 1 行ずつある
+      - 起動時のフックの記録のファイルに、A の行が 2 行、B の行が 1 行あり、A の 2 行の引数が同じ
+      - "`mindstella.preview.registration_lost` の行が A の 1 行だけある"
+    test: test_normal
+  - name: 異常系（登録の有無を確認できない・なし）
+    summary: 確認できない間は呼び直さず、始まりと復旧だけを記録する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし確認用のフックは、合図のファイルがある間は終了コード 1 で終わる
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A
+      - name: 登録
+        description: 合図のファイルを配置し、確認できなくなったことが記録されてから、登録のファイルから A の行を削除する。その後に 2 回以上確認してから、A の行を戻して合図のファイルを削除する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        WT->>CH: A
+        CH-->>WT: 終了コード 1
+        WT->>WT: 確認できなくなったことを記録する
+        WT->>CH: A（次の間隔）
+        CH-->>WT: 終了コード 1
+        WT->>CH: A（合図のファイルを削除した後）
+        CH-->>WT: 終了コード 0
+        WT->>WT: 戻ったことを記録する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動時のフックの記録のファイルに A の行が 1 行だけある
+      - "`mindstella.preview.registration_check_failed` と `mindstella.preview.registration_check_recovered` の行が 1 行ずつある"
+    test: test_error_when_check_fails
+  - name: 異常系（呼び直しが失敗し続ける・なし）
+    summary: 起動時のフックが失敗し続けても、通知は失敗し始めた 1 件だけにする
+    setup:
+      - name: Mock
+        description: Discord の Webhook（受けた要求を記録して 200 を返却するエンドポイント）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし起動時のフックは 2 回目の呼び出しから終了コード 2 で終わり、`MINDSTELLA_DISCORD_WEBHOOK_FILE` は Webhook の Mock の URL を記載した一時ファイル
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A
+      - name: 登録
+        description: A が登録された後に、登録のファイルから A の行を削除する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+        participant DC as Discord（Mock）
+
+        WT->>CH: A
+        CH-->>WT: 終了コード 3
+        WT->>HK: A で呼び直す
+        HK-->>WT: 終了コード 2
+        WT->>DC: POST
+        WT->>CH: A（次の間隔）
+        CH-->>WT: 終了コード 3
+        WT->>HK: A で呼び直す
+        HK-->>WT: 終了コード 2
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動時のフックが 3 回以上呼ばれている
+      - Webhook の Mock が受けた要求が 1 件だけである
+      - "`mindstella.preview.hook_failed` と `mindstella.preview.registration_lost` の行が 1 行ずつある"
+    test: test_error_when_hook_keeps_failing
+  - name: 正常系（起動時のフックの実行中は確認しない）
+    summary: 配り始めたときのフックが終わるまで確認せず、重複して登録しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし起動時のフックは、3 秒待ってから登録のファイルへ追記する（見回りの間隔の 1 秒より長くする）
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        WT->>WT: A の鍵を取れないので飛ばす
+        HK->>HK: 登録を終える
+        WT->>CH: A（次の間隔）
+        CH-->>WT: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録のファイルに A の画面のパスが 1 行だけある
+      - 起動時のフックの記録のファイルに A の行が 1 行だけある
+    test: test_normal_when_start_hook_running
+  - name: 異常系（起動時のフックが上限まで終わらない・なし）
+    summary: 上限まで終わらない起動時のフックが動いている間は、確認も呼び直しもしない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし起動時のフックは、合図のファイルが配置されるまで待ってから登録のファイルへ追記し、`sitecustomize` でフックの終わりを待つ上限を 1 秒に差し替える
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A
+      - name: 登録
+        description: 上限を過ぎてから間隔の 3 倍の時間を待ち、合図のファイルを配置する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant CH as 確認用のフック
+        participant HK as 起動時のフック
+
+        HK->>HK: 上限まで終わらない
+        WT->>WT: A のフックが動いているので飛ばす
+        HK->>HK: 合図のファイルを受けて登録を終える
+        WT->>CH: A（次の間隔）
+        CH-->>WT: 終了コード 0
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録のファイルに A の画面のパスが 1 行だけある
+      - 起動時のフックの記録のファイルに A の行が 1 行だけある
+    test: test_error_when_start_hook_timeout
+  - name: 正常系（確認用のフックが無い）
+    summary: MINDSTELLA_PREVIEW_CHECK_HOOK が無ければ、登録が消えても呼び直さない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_PREVIEW_CHECK_HOOK` を指定しない
+      - name: ワークスペース
+        description: ID の一覧にあるワークスペース A
+      - name: 登録
+        description: A が登録された後に、登録のファイルから A の行を削除し、間隔の 3 倍の時間を待つ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant HK as 起動時のフック
+
+        SV->>HK: A を配り始めて呼ぶ
+        SV->>SV: 見回りのスレッドを立てない
+      ```
+
+      <!-- /map -->
+    expected:
+      - 起動時のフックの記録のファイルに A の行が 1 行だけある
+    test: test_normal_when_check_hook_missing
+refs:
+  - IF-489-17#
+  - IF-652-1#
+  - IF-937-1#
+  - CFG-489-1#
+  - NFR-489-1#
+test_file: tests/integration/server/test_registration_watch.py
+visibility: internal

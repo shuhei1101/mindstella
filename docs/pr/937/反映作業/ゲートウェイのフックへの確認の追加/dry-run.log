@@ -1,0 +1,40 @@
+前提確認: ok
+--- /home/shuhei2441/.local/bin/mindstella-gw-hook
++++ /home/shuhei2441/.local/bin/mindstella-gw-hook
+@@ -3,6 +3,8 @@
+ # 使い方（mindstella が末尾に常駐サーバーのポート・ワークスペースの名前・画面のパスを足して呼ぶ）:
+ #   mindstella-gw-hook start {ポート} {ワークスペースの名前} {画面のパス}
+ #   mindstella-gw-hook stop  {ポート} {ワークスペースの名前} {画面のパス}
++#   mindstella-gw-hook check {ポート} {ワークスペースの名前} {画面のパス}
++#     登録があれば 0、無ければ 3、ゲートウェイに問い合わせられなければ 1 で終わる
+ set -euo pipefail
+ 
+ GW="$HOME/.local/bin/gw"
+@@ -13,7 +15,7 @@
+ LOG_FILE="$STATE_DIR/hook.log"
+ 
+ if [ "$#" -ne 4 ]; then
+-  echo "使い方: $0 start|stop {ポート} {ワークスペースの名前} {画面のパス}" >&2
++  echo "使い方: $0 start|stop|check {ポート} {ワークスペースの名前} {画面のパス}" >&2
+   exit 2
+ fi
+ ACTION="$1"
+@@ -22,6 +24,14 @@
+ PAGE_PATH="$4"
+ # 全てのワークスペースが同じポートのため、控えは画面のパスで分ける
+ STATE_FILE="$STATE_DIR/$(printf '%s' "$PAGE_PATH" | tr -c 'A-Za-z0-9._-' '_')"
++
++# 60 秒ごとに呼ばれるため、ログに残さない
++if [ "$ACTION" = "check" ]; then
++  # 控えのファイルではなく、ゲートウェイの登録の一覧で判定する
++  LISTED="$("$GW" ls)" || exit 1
++  printf '%s\n' "$LISTED" | awk -v path="$PAGE_PATH" '{ for (i = 1; i <= NF; i++) if ($i == path) found = 1 } END { exit found ? 0 : 3 }'
++  exit 0
++fi
+ 
+ mkdir -p "$STATE_DIR"
+ # フックは出力を捨てて呼ばれるため、結果はログへ残す
+検証: ok
+MINDSTELLA_PREVIEW_CHECK_HOOK: None → /home/shuhei2441/.local/bin/mindstella-gw-hook check
+フックのスクリプトの書き換え: changed
+起動スクリプトの登録: changed
