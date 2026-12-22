@@ -566,3 +566,5 @@ items:
     summary: 親の画面の受け手を実行しないブラウザーで、HTML の本文の枠のリンクと選択を扱う処理
   - page: MOD-965-2.ts.yaml
     summary: 単体テストで使用する、mdmark の部品のカスタム要素の差し替え
+  - page: MOD-965-3.ts.yaml
+    summary: 単体テストで `requestAnimationFrame` の処理を止め、描画を待つ間の操作を再現する

@@ -125,7 +125,9 @@ export const Links: Story = { args: { source: WITH_LINKS } };
 export const AnchorLinks: Story = {
   args: { source: WITH_ANCHORS },
   render: (args) => (
-    <div id="story-scroller" className={classes.scroller}>
+    // 製品の本文のスクロール領域と同じく、キーボードでスクロールできるようにする
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div id="story-scroller" className={classes.scroller} role="region" aria-label="本文のスクロール領域" tabIndex={0}>
       <HtmlBodyFrame {...args} />
     </div>
   ),
@@ -142,7 +144,9 @@ const WITH_SLOW_IMAGE = [
 export const LinksWhileLoading: Story = {
   args: { source: WITH_SLOW_IMAGE },
   render: (args) => (
-    <div id="story-scroller" className={classes.scroller}>
+    // 製品の本文のスクロール領域と同じく、キーボードでスクロールできるようにする
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div id="story-scroller" className={classes.scroller} role="region" aria-label="本文のスクロール領域" tabIndex={0}>
       <HtmlBodyFrame {...args} />
     </div>
   ),
@@ -159,7 +163,9 @@ const WITH_LATE_IMAGE = [
 export const KeepScrollPosition: Story = {
   args: { source: WITH_LATE_IMAGE },
   render: (args) => (
-    <div id="story-scroller" className={classes.scroller}>
+    // 製品の本文のスクロール領域と同じく、キーボードでスクロールできるようにする
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <div id="story-scroller" className={classes.scroller} role="region" aria-label="本文のスクロール領域" tabIndex={0}>
       <HtmlBodyFrame {...args} />
       <p>枠の後ろの段落</p>
     </div>

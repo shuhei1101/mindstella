@@ -107,4 +107,5 @@ notes:
     | `openItem`・`openSibling`・`setRule(true)`（ファイルの中の `pushTrail`）、`openList`、`openFromSearch`、項目を開く `openVoiceInput` | 偽 |
     | `backItem`・`forwardItem`（ファイルの中の `goItem`） | 移る前の行か、移った先の行が真なら真 |
     | ほかの操作 | 今の行の値を引き継ぐ |
+  一覧で場所を表示する依頼の終了: '`openItem`（`openSibling` を含む）と `closeItem` は、移る前に `useListOrderStore` の `finishLocate()` を呼ぶ。描画が追いつく前に別の項目を開くと、依頼の項目が 1 度も描かれず、一覧が依頼を終えられないため。続けて移る側（『list-screen』の ↑・↓ と『detail-panel』の前後の移動）は、`openSibling` の後に `requestLocate` を呼び直す。確認する単体テストは、『list-screen』の `test_list_screen_when_locate_left`'
 visibility: internal

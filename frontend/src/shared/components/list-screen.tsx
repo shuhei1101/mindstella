@@ -191,15 +191,20 @@ const locatedElement = ({ root, view, id }: { root: HTMLElement; view: View; id:
 const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { view: View }) => {
   useArrowSiblings({ root, tab, id, orders });
   const locating = useListOrderStore((state) => state.locating);
-  // 今の依頼を受けた時の表示形式
+  // 今の依頼の項目を描いて受けた時の表示形式
   const received = useRef<{ request: typeof locating; view: View } | null>(null);
   const listed = id !== undefined && orders.some((order) => order.includes(id));
   useEffect(() => {
-    // 別の種類の画面へ移るとき、移る前の一覧が先に描き直されても依頼に触らない
-    if (root.current === null || locating?.tab !== tab || locating.id !== id) return undefined;
+    if (root.current === null || locating === null) return undefined;
     const list = root.current;
     const { finishLocate } = useListOrderStore.getState();
-    const switched = received.current?.request === locating && received.current.view !== view;
+    const taken = received.current?.request === locating;
+    if (locating.tab !== tab || locating.id !== id) {
+      // 項目を描いた後に、別の項目・画面へ移ったか項目を閉じた。描く前は、移る前の一覧が先に描き直されても依頼に触らない
+      if (taken) finishLocate();
+      return undefined;
+    }
+    const switched = taken && received.current?.view !== view;
     // 絞り込みで除外されている・待つ間に表示形式が切り替わった
     if (!listed || switched) {
       finishLocate();
@@ -230,6 +235,8 @@ const LocatedItem = ({ root, tab, view, id, orders }: ArrowSiblingsOptions & { v
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      // 待つ間に一覧が除外された（別の種類の画面へ移った）
+      if (!list.isConnected && useListOrderStore.getState().locating === locating) finishLocate();
     };
   }, [locating, tab, view, id, listed, root]);
   return null;

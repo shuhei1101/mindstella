@@ -3867,6 +3867,25 @@ files:
   related:
   - to: MOD-489-170
     type: tests
+- path: src/testing/held-frames.ts
+  name: 描画を待つ処理の停止
+  description: 単体テストで requestAnimationFrame の処理を止め、release で登録した順に実行する。描画を待つ間の操作を再現するテストを追加する際に参照する。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-965-3
+    type: implements
+- path: src/testing/mdmark-elements.ts
+  name: mdmark の要素の差し替え
+  description: 単体テストで mdmark のカスタム要素を差し替え、ビュー・表・コメント・マップを使用する画面を実ブラウザーなしで描く。mdmark の要素の差し替えを変更する際に参照する。
+  tags:
+  - tool:mdmark
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-965-2
+    type: implements
 - path: src/testing/gated-get.ts
   name: release を呼ぶまで止める MSW の handl
   description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。

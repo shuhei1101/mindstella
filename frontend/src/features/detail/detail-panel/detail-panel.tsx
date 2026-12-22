@@ -217,12 +217,14 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const record = useRecordLookup({ index, onOpenItem: openItem });
   // 一覧から開いた項目で、後ろの画面の今の並びにあるときだけ、前後の項目へ移る
   const found = fromList ? siblingOf(orders, id) : null;
-  // 前後の項目へ移る。後ろの一覧の、開いている項目の行・カードにフォーカスがあるときは、移った先の行・カードへフォーカスを移す
+  // 前後の項目へ移る。後ろの一覧の、開いている項目の行・カードにフォーカスがあるときと、その一覧へフォーカスを移し終えていないときは、移った先の行・カードへフォーカスを移す
   const moveTo = (next: string | null): void => {
     if (next === null) return;
+    const tab = search.tab ?? "overview";
     const fromRow = document.activeElement?.matches(OPENED_ROW_SELECTOR) === true;
+    const moving = useListOrderStore.getState().locating?.tab === tab;
     openSibling(next);
-    if (fromRow) requestLocate(next, search.tab ?? "overview");
+    if (fromRow || moving) requestLocate(next, tab);
   };
   const sibling: SiblingNavProps | null =
     siblingProp !== undefined

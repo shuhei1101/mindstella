@@ -3,6 +3,7 @@ import { getRouteApi, useRouter, useRouterState, type HistoryState } from "@tans
 
 import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
+import { useListOrderStore } from "@/shared/stores/list-order-store";
 
 const route = getRouteApi("/");
 
@@ -141,6 +142,8 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     void navigate({ search: (previous) => ({ ...previous, ...patch }), state: (previous) => ({ ...previous, trail: next, fromList, tabPicked: false, seq: nextSeq }) });
   };
   const openItem = (id: string, options?: { fromList: boolean }): void => {
+    // 描かれないまま残る依頼を終える（続けて移る側は、この後に依頼し直す）
+    useListOrderStore.getState().finishLocate();
     pushTrail(id, { id, full: search.full, h: undefined, rule: undefined }, options?.fromList === true);
   };
   return {
@@ -160,6 +163,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       goItem(trail.position + 1);
     },
     closeItem: () => {
+      useListOrderStore.getState().finishLocate();
       void navigate({ search: (previous) => ({ ...previous, id: undefined, full: undefined, h: undefined, rule: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
     },
     setTab: (tab) => {

@@ -118,6 +118,12 @@ functions:
         condition: '`parametrize`: 位置 (10, 5)・大きさ 50×20 の図形を持つ SVG の `a` / 同じ範囲の `area`'
         mock: なし（実ブラウザー）
         expected: どちらも、重ねた `summary` の矩形が (10, 5)・50×20 で、`role` が `link`、`aria-label` がリンクの文言
+      - name: test_watch_frame_when_many_links
+        case: 正常
+        summary: 1 回の描画の参照は、リンクの数に比例した回数に収まり、何も変わらなければ文書を書き換えない
+        condition: '`parametrize`: 段落の中のリンク 90 件と SVG のリンク 10 件 / 900 件と 100 件。参照を始めた後、操作せずに 5 回描画する'
+        mock: なし（呼び出しは、枠の `getBoundingClientRect`・`getSelection`・`querySelectorAll` を `vi.spyOn` で数え、書き換えは `MutationObserver` で確認する）
+        expected: 1 回の描画につき、選択の参照が 1 回、位置の参照が SVG のリンクの件数と同じ回数で、要素の検索と文書の書き換えが無い
 constants:
   - name: POLLED_FRAME_SANDBOX
     title: 受け手が動かないブラウザーの sandbox
@@ -146,7 +152,7 @@ notes:
     - `summary` は `role="link"` と、リンクの文言（`area` は `alt`）の `aria-label` を持つ。文字の要素を追加しないため、箇所の検索と選択の文字は変わらない
     - 本文の `head` の先頭に、`display: none !important` の `style` を追加する。`:where(a[data-frame-anchor])` に既定のリンクの色（`-webkit-link`）・下線・ポインターの形状を指定し（本文の CSS の `a` の指定を優先する）、`summary` が `:focus-visible` の間は元のリンクに輪郭を付ける
   要素を追加する時期: 要素の追加は、文書の解析が終わった後に実行する。描く前の HTML に `details` を記載すると、`p` の中のリンクで段落が分割されるため、`rewriteFrameLinks` では属性の書き換えのみを実行する
-  参照の負荷: 上限は計画書 [プレビュー](../pr/965/プレビュー.mark.md) の変更方針「枠の文書の参照の負荷」。`#` のリンクと選択の参照は計測済みで、重ねた `summary` の位置の参照を含む計測は実装の後に実行する
+  参照の負荷: 上限は計画書 [プレビュー](../pr/965/プレビュー.mark.md) の変更方針「枠の文書の参照の負荷」。重ねた `summary` の位置の参照を含めて計測し、上限に収まることを確認した。時間は端末の負荷で変わるため、単体テスト `test_watch_frame_when_many_links` では、1 回の描画の参照の回数がリンクの数に比例する範囲に収まることを確認する
   実測: 'WebKit 27.2（Playwright 1.65.1）で、次を確認した。`<base target="_blank">` を持つ本文の `mailto:` のリンクは、`target` が無いと空のタブが 1 つ残り、`target="_self"` では残らない。`display: contents` の `label` の文を押すと、チェックボックスがチェックされる。`:where` の指定で既定のリンクと同じ色と下線になり、本文の `.c a` の指定が優先される。`pre` の先頭の改行は、解析と書き出しの往復で 1 つ失われる。コードと出力は `docs/pr/965/計測/枠のリンクの書き換え.log` にある'
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -157,4 +163,12 @@ notes:
     | `POLLED_FRAME_SANDBOX`・`FRAME_ANCHOR_ATTR` | sandbox・anchor・data- | なし | 別に新規作成する |
 
     受け手が動くブラウザーで使用しない処理を分けるため、`html-frame.ts` には追加せず、ファイルを分ける。
+  定数の配置: |-
+    判定フローチャート『設定値の置き場所』で判定した。どの定数も秘匿値・環境ごとに変わる値・コードを変えずに調整する値・言語をまたぐ値ではない。
+
+    | 定数 | 使用する範囲 | 配置先 |
+    | --- | --- | --- |
+    | `POLLED_FRAME_SANDBOX` | このファイルの処理と組で使用する値で、『html-frame』も使用する | この処理を持つモジュールに配置し、`export` する |
+    | `FRAME_ANCHOR_ATTR` | このファイルの複数箇所 | ファイルの先頭 |
+    | `PROBE_EVENT`・`XLINK_NS`・`SVG_NS`・`HIDDEN_STYLE`・`ANCHOR_CSS`（公開しない） | このファイルのみ | 名前を付けて、このファイルに配置する |
 visibility: internal
