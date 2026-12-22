@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T13:19:26.905818+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-489-8・9・10・11・12・14・38・40・43・50・56・67・70・IF-565-1・NFR-489-1・CFG-489-1・LIB-531-2。新しいフローの test は、テスト作成の工程で関数を作成したときに記載する
+    updated_by: planner
+    updated_at: '2026-12-22T13:41:35.134305+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: 'エージェント・MCP サーバーを追加しないため対象外（既存のツールの引数と結果の変更はインターフェース定義設計で扱う。MCP サーバーの設計書の新規作成は #656）'
@@ -80,7 +83,7 @@ tasks:
     note: 全件の実行で、body_view_when_heading_missing の fail が再発しないことを確認する
   - process: 実装
     status: todo
-    note: 反映作業『常駐サーバーの再起動』の切り戻しのスクリプトは、keep を持つ threads.yaml でのテストを含めて作成する
+    note: 反映作業『常駐サーバーの再起動』の切り戻しのスクリプトは、起動のロックを持ったまま停止・keep の削除・前のプラグインの起動を実行し、keep を持つ threads.yaml でのテストを含めて作成する。実行のスクリプトは、server restart が呼び出し元の環境変数でユニットを作り直すため、今のユニットの Environment= の値を引き渡す。画面の use-threads.ts の仮の送信形式（status open と keep）を、IF-489-50 の status keep に合わせる
   - process: 結合テスト作成
     status: todo
     note: 折りたたみの高さが変わる画面の test_spa_detail_panel_screen.py・test_spa_review_screen.py・test_spa_thread_screen.py を実行範囲に含める
