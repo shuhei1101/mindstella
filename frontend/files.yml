@@ -3867,7 +3867,6 @@ files:
   tags:
   - tool:react
   - topic:スレッド
-  - topic:フック
   related:
   - to: MOD-988-4
     type: implements
