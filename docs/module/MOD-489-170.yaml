@@ -52,6 +52,8 @@ directory: |-
       body-links.ts       本文の見出し・印・項目のリンク
       comments.ts         コメントの一覧・スレッド・レビュー中の書き込みの計算
       display.ts          表示の設定の計算と既定に戻す
+      status-marks.ts     項目の状態ごとのマーカーの形状
+      thread-ids.ts       スレッドの ID・書き込みの ID の解決と、書き込みへの移動
       tab-order.ts        タブの既定の並びと、並び順の上書きの適用・並べ替え
       voice.ts            録音とカーソルの位置への挿入
     hooks/
@@ -62,6 +64,7 @@ directory: |-
       use-comments.ts     レビュー中の書き込みの mutation と下書きの保存
       use-voice-input.ts  文字起こしの可否と、録音・文字起こし・すぐ送る
       use-screen-filters.ts  画面の絞り込みの条件
+      use-thread-links.ts  スレッドの ID のリンクに指定する検索と開く処理
         use-viewport-width.ts  表示の幅と、窓の幅が変わったときの描き直し
     stores/
       connection-store.ts 接続の状態（Zustand）

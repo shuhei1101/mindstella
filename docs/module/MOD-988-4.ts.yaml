@@ -1,0 +1,45 @@
+id: MOD-988-4
+title: プレビュー / use-thread-links
+lead: 本文と書き込みにあるスレッドの ID のリンクへ指定する、スレッドの検索と開く処理を作るフック。
+visibility: internal
+functions:
+  - name: useThreadLinks
+    title: スレッドのリンクの検索と開く処理
+    kind: フック
+    container: frontend/src/shared/hooks/use-thread-links.ts
+    usecase: 共通
+    scope: public
+    summary: 読み込んだスレッドから `LookupThread` を作り、押したスレッドをコメントの一覧で開く `OpenThread` と組で返却する
+    returns:
+      type: '{ threads: LookupThread | null; onOpenThread: OpenThread }'
+      description: '`threads` は、スレッドを読み込む前・応答が 200 以外の場合・スレッドを読み込まない配る書き出しでは `null`。`onOpenThread` は、再描画の後も同じ関数'
+    process: |-
+      1. スレッドの query を `enabled` を偽にして参照し、プレビューの外枠が読み込んだ結果から `threadLookupOf`（モジュール構成『thread-ids』）で `threads` を作る（スレッドの並びが同じ間は再作成しない）
+      2. `onOpenThread` が呼ばれたら、次の順に実行する
+         - 書き込みの ID を受けた場合、`requestPost` で記録する
+         - `usePreviewSearch` の最新の `openThread` で、スレッドをコメントの一覧で開く
+         - 書き込みの ID を受けた場合、次の描画で `revealPost` を呼ぶ
+    refs:
+      - MOD-988-3#
+    unit_tests:
+      - name: test_use_thread_links
+        case: 正常
+        summary: 外枠が読み込んだスレッドのみを検索する
+        condition: '`parametrize`: スレッドの query を読み込まない / TH-1 を持つ応答で読み込む'
+        mock: MSW（`GET /api/threads` の呼び出しを記録する）
+        expected: '`threads` が `null` で、`GET /api/threads` が呼ばれない / `threads("TH-1")` がそのタイトルを返却する'
+      - name: test_use_thread_links_when_open
+        case: 正常
+        summary: スレッドを開き、書き込みの ID では書き込みへ移動する
+        condition: 'TH-1-2 の書き込みの要素を文書に配置する。`parametrize`: `onOpenThread("TH-1", null)` / `onOpenThread("TH-1", "TH-1-2")`'
+        mock: '`scrollIntoView`（`vi.fn`）'
+        expected: どちらも URL の search が `panel=comments`・`thread=TH-1`。TH-1-2 の要素のフォーカスは、無い / ある
+      - name: test_use_thread_links_when_rerendered
+        case: 正常
+        summary: 再描画の後も同じ関数で、最新の画面から開く
+        condition: 最初の `onOpenThread` を保持し、`onOpenThread("TH-1", null)` で再描画した後に、保持した関数を `("TH-2", null)` で呼ぶ
+        mock: なし
+        expected: 再描画した後の `onOpenThread` が保持した関数と同じ。URL の search の `thread` が `TH-2`
+notes:
+  単体テスト: 同じフォルダの `use-thread-links.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  関数を保つ理由: '`usePreviewSearch` の `openThread` は再描画のたびに変わる。リンクを付けた本文を再描画しないように、最新の `openThread` を参照する 1 つの関数を返却する'

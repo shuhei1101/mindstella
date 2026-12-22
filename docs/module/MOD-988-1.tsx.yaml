@@ -1,0 +1,55 @@
+id: MOD-988-1
+title: プレビュー / comment-scope
+lead: 描いた本文・項目の値を、選んだ箇所にコメントできる範囲で包む。
+visibility: internal
+components:
+  - name: CommentScope
+    title: 選んだ箇所にコメントする範囲
+    kind: コンポーネント
+    container: frontend/src/features/detail/detail-panel/components/comment-scope.tsx
+    usecase: 選んだ箇所へコメントする
+    summary: 子を `<mdmark-comments>`（モジュール構成『mdmark-elements』）で包み、その箇所に付いたレビュー中のコメントとスレッドのマーカーを描かせる
+    description: |-
+      - `comments` は、読み込んだレビュー中のコメントとスレッドを `mdmarkCommentsOf`（モジュール構成『comments』）に指定した結果にする。どちらも、読み込む前と応答が 200 以外の場合は空の並びとして扱う
+      - `externalForm` は真、`matchIgnore` は `COMMENT_MATCH_IGNORE`、`selectionActions` は `[SEARCH_SELECTION_ACTION]`（モジュール構成『mdmark-elements』）にする
+      - `useLibrary("mdmark")` が読み込み済みでない場合は、包まずに子のみを描く
+    props:
+      - name: id
+        type: string
+        required: true
+        description: 開いている項目の ID。ローカルルールでは `local-rule`
+      - name: valueKey
+        type: string | null
+        required: true
+        description: 項目の値のキーのパス。本文は `null`
+      - name: children
+        type: ReactNode
+        required: true
+        description: 描いた本文・値
+    refs:
+      - SC-489-44#
+      - MOD-737-1#
+      - MOD-489-104#functions[mdmarkCommentsOf]
+    unit_tests:
+      - name: test_comment_scope
+        case: 正常
+        summary: 指定した箇所のコメントとスレッドのみを、コメント・スレッドの順に指定する
+        condition: '`parametrize`: `valueKey` が `null` / `lead`。D-1 の本文と `lead` のそれぞれに、レビュー中のコメントとスレッドを 1 件ずつ持つ。スレッドの query は先に読み込む'
+        mock: MSW・描画のライブラリ（『testing-libraries』）
+        expected: '`<mdmark-comments>` の `comments` の ID が、本文のコメント・本文のスレッドの順 / `lead` のコメント・`lead` のスレッドの順。子がその中に描かれる'
+      - name: test_comment_scope_when_threads_not_loaded
+        case: 正常
+        summary: スレッドの読み込みを始めない
+        condition: スレッドの query を読み込まずに描き、レビュー中のコメントの読み込みを待つ
+        mock: MSW（`GET /api/threads` の呼び出しを記録する）・描画のライブラリ
+        expected: '`comments` がレビュー中のコメントのみで、`GET /api/threads` が呼ばれない'
+      - name: test_comment_scope_when_library_not_ready
+        case: 正常
+        summary: mdmark を読み込み終えるまで包まない
+        condition: '`parametrize`: `mdmark` が読み込みの途中 / 読み込みに失敗'
+        mock: MSW・描画のライブラリ（『testing-libraries』の `holdLibraries`・`failLibraries`）
+        expected: '`<mdmark-comments>` が無く、子のみが描かれる'
+notes:
+  単体テスト: 同じフォルダの `comment-scope.test.tsx` に配置する（knowledge の規約『フォルダ構成』）。`externalForm`・`matchIgnore`・`selectionActions` の指定は、使用する側の単体テスト（モジュール構成『body-view』『value-text』）で確認する
+  使用する側: 差分の表示と配る書き出しでは、使用する側がこの部品を使用せずに描く
+  スレッドの読み込み: スレッドの query は `enabled` を偽にし、プレビューの外枠が読み込んだ結果のみを参照する

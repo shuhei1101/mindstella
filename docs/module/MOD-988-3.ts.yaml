@@ -1,0 +1,173 @@
+id: MOD-988-3
+title: プレビュー / thread-ids
+lead: 本文の中のスレッドの ID（`TH-150`）と書き込みの ID（`TH-150-2`）を、記録にあるスレッドと書き込みに結び、書き込みまで移動する。
+visibility: internal
+function_types:
+  - name: LookupThread
+    title: スレッドの検索
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: 共通
+    summary: スレッドの ID から、タイトル・書き込みの ID の並び・状態を検索する関数の型
+    args:
+      - name: threadId
+        type: string
+        required: true
+        description: スレッドの ID
+    returns:
+      type: '{ title: string; posts: readonly string[]; status?: "open" | "closed" } | null'
+      description: スレッドのタイトル・書き込みの ID の並び・状態。記録に無ければ `null`
+    implementations:
+      - target: '#functions[threadLookupOf]'
+        notes: 戻り値の関数がこの型を満たす
+  - name: OpenThread
+    title: スレッドを開く処理
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: 共通
+    summary: スレッドの ID・書き込みの ID のリンクを押した際に呼ぶ関数の型
+    args:
+      - name: threadId
+        type: string
+        required: true
+        description: 開くスレッドの ID
+      - name: postId
+        type: string | null
+        required: true
+        description: 移動先の書き込みの ID。スレッドの ID を押した場合は `null`
+    returns:
+      type: void
+      description: なし
+functions:
+  - name: resolveThreadId
+    title: スレッドの ID の解決
+    kind: 関数
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: 共通
+    scope: public
+    summary: ID を、記録にあるスレッドと書き込みの組に分ける
+    args:
+      - name: id
+        type: string
+        required: true
+        description: '`TH-{数字}` か `TH-{数字}-{数字}`'
+      - name: threads
+        type: LookupThread
+        required: true
+        description: スレッドの検索
+    returns:
+      type: '{ threadId: string; postId: string | null } | null'
+      description: スレッドの ID と書き込みの ID（スレッドの ID を指定した場合は `null`）。形式が違う ID・記録に無いスレッド・スレッドに無い書き込みは `null`
+    unit_tests:
+      - name: test_resolve_thread_id
+        case: 正常
+        summary: 記録にあるスレッドと書き込みのみを結ぶ
+        condition: '`parametrize`: `TH-1` / `TH-1-2` / `TH-1-9` / `TH-9` / `D-1` / `TH-1-2-3`。`threads` は TH-1（書き込み TH-1-1・TH-1-2）のみ'
+        mock: なし
+        expected: '`{threadId: TH-1, postId: null}` / `{threadId: TH-1, postId: TH-1-2}` / 残りは `null`'
+  - name: threadLookupOf
+    title: スレッドの検索の作成
+    kind: 関数
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: 共通
+    scope: public
+    summary: スレッドの並びから `LookupThread` を作る
+    args:
+      - name: threads
+        type: 'readonly { id: string; summary: string | null; status: "open" | "closed"; posts: readonly { id: string }[] }[]'
+        required: true
+        description: 読み込んだスレッドの並び
+    returns:
+      type: LookupThread
+      description: スレッドの検索。`title` は `summary` で、`summary` が `null` の場合はスレッドの ID
+    unit_tests:
+      - name: test_thread_lookup_of
+        case: 正常
+        summary: タイトル・状態・書き込みの ID の並びを検索する
+        condition: '`summary` が「保存先」でオープンの TH-1（書き込み TH-1-1・TH-1-2）と、`summary` が `null` でクローズの TH-2（書き込みなし）。`parametrize`: `TH-1` / `TH-2` / `TH-9`'
+        mock: なし
+        expected: '`{title: 保存先, status: open, posts: [TH-1-1, TH-1-2]}` / `{title: TH-2, status: closed, posts: []}` / `null`'
+  - name: requestPost
+    title: 開く書き込みの記録
+    kind: 関数
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: スレッドで話す
+    scope: public
+    summary: 書き込みの ID のリンクで開く書き込みを記録する
+    side_effects: モジュールの変数に 1 件のみ記録し、前の記録は置き換える
+    args:
+      - name: postId
+        type: string
+        required: true
+        description: 開く書き込みの ID
+    returns:
+      type: void
+      description: なし
+  - name: takeRequestedPost
+    title: 開く書き込みの取り出し
+    kind: 関数
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: スレッドで話す
+    scope: public
+    summary: スレッドの画面を開いた時点で、そのスレッドの書き込みを指して開いたかを取り出す
+    side_effects: '`requestPost` の記録を、別のスレッドの書き込みの場合も削除する'
+    args:
+      - name: threadId
+        type: string
+        required: true
+        description: 開いたスレッドの ID
+    returns:
+      type: string | null
+      description: 記録した書き込みの ID。記録が無い場合と、別のスレッドの書き込みの場合は `null`
+    unit_tests:
+      - name: test_take_requested_post
+        case: 正常
+        summary: そのスレッドの書き込みのみを 1 回取り出す
+        condition: '`parametrize`: `requestPost` に `TH-1-2` / `TH-10-1` / `TH-2-1` を指定した後、`takeRequestedPost("TH-1")` を 2 回呼ぶ'
+        mock: なし
+        expected: 1 回目が `TH-1-2` / `null` / `null`。2 回目はどれも `null`
+  - name: revealPost
+    title: 書き込みへの移動
+    kind: 関数
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: スレッドで話す
+    scope: public
+    summary: 書き込みの要素（`data-post-id`）が描かれるのを待ち、スクロールしてフォーカスを移す
+    side_effects: 移動した書き込みが `requestPost` の記録と同じ場合、記録を削除する（開いたままのスレッドでは、画面が記録を取り出さないため）
+    args:
+      - name: postId
+        type: string
+        required: true
+        description: 移動先の書き込みの ID
+      - name: frames
+        type: number
+        required: false
+        default: '60'
+        description: 要素が描かれるのを待つ描画の回数の上限
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `data-post-id` が `postId` の要素を探す
+         - ある場合、`scrollIntoView({block: "nearest"})` と `focus({preventScroll: true})` を呼び、記録が `postId` と同じなら削除して終える
+         - 無く、`frames` が 0 より大きい場合、次の描画で `frames` を 1 減らして 1 を実行する
+         - 無く、`frames` が 0 の場合、何もせずに終える
+    unit_tests:
+      - name: test_reveal_post
+        case: 正常
+        summary: 描かれている書き込みへ移動し、同じ書き込みの記録のみを削除する
+        condition: 'TH-1-1 の要素がある。`parametrize`: `requestPost` に `TH-1-1` / `TH-1-2` を指定した後、`revealPost("TH-1-1")` を呼ぶ'
+        mock: '`scrollIntoView`（`vi.fn`）'
+        expected: '`scrollIntoView` が `{block: nearest}` で 1 回呼ばれ、要素にフォーカスがある。続く `takeRequestedPost("TH-1")` が `null` / `TH-1-2`'
+      - name: test_reveal_post_when_late
+        case: 正常
+        summary: 後から描かれた書き込みへ移動する
+        condition: 要素が無い状態で呼び、次の描画の前に要素を追加する
+        mock: '`scrollIntoView`（`vi.fn`）・`requestAnimationFrame`（『testing-held-frames』の `holdFrames`）'
+        expected: 描画を再開した後に、要素にフォーカスがある
+      - name: test_reveal_post_when_missing
+        case: 正常
+        summary: 描かれなければ、上限の回数で待つのを終える
+        condition: 要素が無い状態で、`frames` に 2 を指定して呼ぶ
+        mock: '`requestAnimationFrame`（登録した処理をすぐに実行する `vi.spyOn`）'
+        expected: '`requestAnimationFrame` が 2 回呼ばれ、フォーカスは変わらない'
+notes:
+  単体テスト: 同じフォルダの `thread-ids.test.ts` に配置する（knowledge の規約『フォルダ構成』）。`requestPost` は `test_take_requested_post` で確認する
