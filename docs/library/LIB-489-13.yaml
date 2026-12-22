@@ -3,8 +3,8 @@ title: "mdmark"
 kind: "CDN の JS"
 version:
   current: latest（ワークスペースの設定の `mdmark.version`。既定は npm の `dist-tags.develop` が指す完全なバージョン）
-  latest: v0.15.0
-  checked_on: '2026-12-19'
+  latest: v0.16.0
+  checked_on: '2026-12-22'
   source: https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{dist-tags.develop が指す完全なバージョン}/dist/index.js
   pinning: ワークスペースの設定の `mdmark.version`（`latest` か `v0.15.0` より後のタグ。`v0.15.0` 以前のタグは `mount` の 1 つのオブジェクトの引数を受けないため受け付けず、残った場合は `latest` と同じく扱う）で jsDelivr の npm の URL（`npm/@shuhei_nishikawa/mdmark@{ref}/dist/`。タグは `v` を除いたバージョン。`latest` は常駐サーバーが npm registry に問い合わせた `dist-tags.develop` の完全なバージョンのうち、jsDelivr が配ることを確認できたもの。問い合わせられないとき・jsDelivr が配らないときは、前に確認できたバージョンか `develop`）を決めて読む。`integrity` は付けない（既定の `latest` は中身が変わるため。タグのときも付けない）。CSS は `crossorigin="anonymous"` の link 要素、JavaScript は `import()` で読む。配布物は mdmark が配布物のみを npm のパッケージ `@shuhei_nishikawa/mdmark` として公開したもの（shuhei1101/mdmark#950）で、jsDelivr の gh はリポジトリの大きさが 50 MB の上限を超えて 403 を返すため使用しない
 catalogs:
