@@ -1,0 +1,90 @@
+# 結合テスト作成の工程で追加した単体テストの Red。テストは 2cb9321a、実装は修正の前（a90b5906）の内容で実行した
+# 待つ時間の上限（WAIT_TIMEOUT_MS）を 5 秒に変えて実行し、実行の後に元に戻した。3 件とも、修正する前の実装の不具合で fail する
+$ npx vitest run frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx frontend/src/shared/core/html-frame.browser.test.ts -t 'frame_selection|scroll_restored'
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-964
+
+stderr | frontend/src/shared/core/html-frame.browser.test.ts > highlightFrameQuote > highlight_frame_quote_when_scroll_restored
+[Error: ResizeObserver loop completed with undelivered notifications.]
+stderr | frontend/src/shared/core/html-frame.browser.test.ts > highlightFrameQuote > highlight_frame_quote_when_scroll_restored
+[Error: ResizeObserver loop completed with undelivered notifications.]
+stderr | frontend/src/shared/core/html-frame.browser.test.ts > highlightFrameQuote > highlight_frame_quote_when_scroll_restored
+[Error: ResizeObserver loop completed with undelivered notifications.]
+stderr | frontend/src/shared/core/html-frame.browser.test.ts > highlightFrameQuote > highlight_frame_quote_when_scroll_restored
+[Error: ResizeObserver loop completed with undelivered notifications.]
+stderr | frontend/src/shared/core/html-frame.browser.test.ts
+[Error: ResizeObserver loop completed with undelivered notifications.]
+ ❯ |browser (chromium)| frontend/src/shared/core/html-frame.browser.test.ts (12 tests | 1 failed | 11 skipped) 241ms
+   ❯ highlightFrameQuote (6)
+     × highlight_frame_quote_when_scroll_restored 240ms
+ ❯ |browser (webkit)| frontend/src/shared/core/html-frame.browser.test.ts (12 tests | 1 failed | 11 skipped) 359ms
+   ❯ highlightFrameQuote (6)
+     × highlight_frame_quote_when_scroll_restored 358ms
+stderr | frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_frame_selection
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx (21 tests | 1 failed | 20 skipped) 383ms
+   ❯ DetailComments (16)
+     × detail_comments_when_frame_selection 377ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_frame_selection
+Error: [2mexpect([22m[31mreceived[39m[2m).toBeInTheDocument()[22m
+
+[31mreceived[39m value must be an HTMLElement or an SVGElement.
+Received has type:  Null
+Received has value: [31mnull[39m
+ ❯ frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx:90:20
+     88|     // 実行・検証（選択を空にすると消える）
+     89|     notify(frame, "一行目");
+     90|     expect(pill()).toBeInTheDocument();
+       |                    ^
+     91|     notify(frame, null);
+     92|     expect(pill()).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |browser (chromium)| frontend/src/shared/core/html-frame.browser.test.ts > highlightFrameQuote > highlight_frame_quote_when_scroll_restored
+AssertionError: expected 1071 to be less than 240
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/html-frame.browser.test.ts/highlightFrameQuote---highlight_frame_quote_when_scroll_restored.png
+
+ ❯ frontend/src/shared/core/html-frame.browser.test.ts:203:17
+    201|     const top = offsetIn({ scroller, frame, selector: "#p2" });
+    202|     expect(top).toBeGreaterThanOrEqual(0);
+    203|     expect(top).toBeLessThan(scroller.clientHeight);
+       |                 ^
+    204|   });
+    205|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |browser (webkit)| frontend/src/shared/core/html-frame.browser.test.ts > highlightFrameQuote > highlight_frame_quote_when_scroll_restored
+AssertionError: expected 1071 to be less than 240
+
+Failure screenshot:
+  - .vitest/attachments/failure-screenshots/html-frame.browser.test.ts/highlightFrameQuote---highlight_frame_quote_when_scroll_restored.png
+
+ ❯ frontend/src/shared/core/html-frame.browser.test.ts:203:17
+    201|     const top = offsetIn({ scroller, frame, selector: "#p2" });
+    202|     expect(top).toBeGreaterThanOrEqual(0);
+    203|     expect(top).toBeLessThan(scroller.clientHeight);
+       |                 ^
+    204|   });
+    205|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  3 failed | 42 skipped (45)
+   Start at  03:26:01
+   Duration  3.11s (tests 21%, setup 21%, worker 17%, import 15%, transform 14%, environment 11%)
+
