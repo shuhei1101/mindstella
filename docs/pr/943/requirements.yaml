@@ -79,6 +79,9 @@ scope_out:
   - item: レビュー中の書き込みで、タイトルが長いと「修正」「削除」のボタンがつぶれる不具合の修正
     reason: 規約 ui-operation-accessibility（押す部品は 24 x 24 CSS px 以上）に合わないが、分岐点でも同じ表示で、今回の要望に含まれない
     plan: '#955'
+  - item: 端末の負荷が高い間、フロントの単体テストが上限 5 秒の時間切れで fail する不具合の修正
+    reason: vitest.config.ts と TP-489-1 の並列数・上限の問題で、develop と本 PR で所要時間に差は無く、今回の要望に含まれない
+    plan: '#961'
 docs:
   - page: project-index.yaml
     new: false
