@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T06:53:52.027186+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-46・SC-489-18・SC-489-36・SC-587-1・SC-489-39
+    updated_by: planner
+    updated_at: '2026-12-22T07:02:57.008732+00:00'
   - process: モック作成
     status: skipped
     reason: 見た目の結果（ボタンが収まる幅・高さの上限 40%・閉じたセクション）が依頼で決まっており、作る人が決める余地が無いため対象外（判定フローチャート『モック要否』）
