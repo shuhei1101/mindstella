@@ -331,7 +331,7 @@ files:
   tags:
   - tool:react
   related:
-  - to: MOD-489-170
+  - to: MOD-988-2
     type: implements
 - path: src/shared/stores/connection-store.test.ts
   name: 接続の状態のストアの単体テスト
@@ -2255,6 +2255,9 @@ files:
   description: 本文のスレッドの ID と書き込みの ID を記録にあるスレッドと書き込みに結び、本文と書き込みのリンクを付けるときに参照する。
   tags:
   - tool:react
+  related:
+  - to: MOD-988-3
+    type: implements
 - path: src/shared/hooks/use-preset-save.ts
   name: プリセットの保存のフック
   description: 画面から今のタグの条件の式をプリセットとして保存し、失敗の理由を返す。画面からのプリセットの保存を変更するときに読む。
@@ -3860,6 +3863,9 @@ files:
   description: 本文と書き込みのスレッドの ID のリンクに渡す、スレッドの引き方と開き方。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  related:
+  - to: MOD-988-4
+    type: implements
 - path: src/shared/hooks/use-voice-input.test.ts
   name: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの単体テスト
   description: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -5338,6 +5344,9 @@ files:
   - tool:mdmark
   - topic:コメント
   - topic:箇所
+  related:
+  - to: MOD-988-1
+    type: implements
 - path: src/shared/api/generated/model/externalDocCommitCheckReply.ts
   name: API の生成した型 externalDocCommitCheckReply
   description: orval が OpenAPI の定義から生成した `externalDocCommitCheckReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
