@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T16:32:33.106002+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: docs/guide/プレビューを見る.mark.md・docs/library/LIB-489-13.yaml・mdmark-version.ini・files.yml
+    status: done
+    note: docs/guide/プレビューを見る.mark.md・docs/library/LIB-489-13.yaml・docs/test-procedure/TP-489-1.yaml・mdmark-version.ini・files.yml
+    updated_by: planner
+    updated_at: '2026-12-22T16:47:07.695471+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

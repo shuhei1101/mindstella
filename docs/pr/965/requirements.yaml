@@ -69,19 +69,27 @@ docs:
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mdmark v0.16.0 の配布物で確認した結果を検証の記録に追加し、決めた読み込み先の既定に固定方法を合わせる（#950）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:47:04.748284+00:00'
   - page: mdmark-version.ini
     new: true
     change: 追従している mdmark のバージョン v0.16.0 を 1 行目に記載する（#950）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:47:04.748284+00:00'
   - page: files.yml
     new: false
     change: mdmark-version.ini の行を追加する（#950）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:47:04.748284+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
-    change: E2E テストの前提条件に、Python の Playwright の WebKit の導入を追加する（#952）
-    status: todo
+    change: 結合テスト（フロント）と E2E テストの前提条件に、Python の Playwright の WebKit の導入を追加する（#952）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T16:47:04.748284+00:00'
 scope_out:
   - item: mdmark.config.yaml の作成と map.kinds の記載
     reason: 要望の終了の条件に含まれず、AI Monitor v0.5.0 への追従で同じファイルを作る計画がある
