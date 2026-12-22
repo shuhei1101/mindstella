@@ -457,7 +457,7 @@ describe("PreviewShell", () => {
     renderRoute("/x/export.html#/?tab=tasks&id=T-1&panel=display");
     // 検証
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    expect(await screen.findByText("表示する種類")).toBeInTheDocument();
+    expect(await screen.findByText("表示する種類と並び順")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^コメント/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^保存待ち/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "タスクの項目を追加" })).not.toBeInTheDocument();
