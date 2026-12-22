@@ -1,0 +1,28 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 項目の詳細を読む流れは変わらない。Esc で詳細パネルを閉じる操作が使用できるようになるため、全画面・図の拡大・ツールチップを Esc で閉じる手順を実行して確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドで話す流れは変わらない。詳細パネルと両方開いている場合の Esc の順番が変わるため、実行して確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 資料を書き出す流れは変わらない。メニューを Esc で閉じた場合に詳細パネルが閉じないことを、実行して確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールを編集する流れは変わらない。見出しのボタンの案内が変わるため、実行して確認する
+    depends_on: []
+scope_out:
+  - item: 読み上げの名前（aria-label）の変更
+    reason: 要望はツールチップの一致のみで、今の読み上げの名前は操作の対象を特定できるため対応しない
+    plan: none
+  - item: ローカルルールのペインを Esc で閉じる操作の追加
+    reason: 画面設計に Esc で閉じる記載が無く、設計書と実装は一致しているため対応しない
+    plan: none
