@@ -156,7 +156,7 @@ states:
   - name: MediaMaxHeightByPage
     description: '先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を持つ本文の縦長の画像 2 つ。指定の無い画像は画面の高さの 20%、`{max-height=10%}` を持つ画像は 10% に収まる'
   - name: LibraryLoading
-    description: mdmark を読み込む間で、読み込みを始めてから 1 秒を超えた。本文の位置に、部品設計『本文の読み込み中の表示』の Loading を出す。原文と読み込めない旨は出さない
+    description: mdmark を読み込む間で、読み込みを始めてから 1 秒以上、10 秒未満。本文の位置に、部品設計『本文の読み込み中の表示』の Loading を出す。原文と読み込めない旨は出さない
     args:
       - name: showLoading
         value: 'true'

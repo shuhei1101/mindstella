@@ -1215,10 +1215,10 @@ elements:
     component: CMP-986-1#
     args:
       - name: startedAt
-        value: 本文を描けない状態になった時点で読み込み終えていなかったライブラリ（mdmark。差分の表示では jsdiff も）のうち、最も早く読み込みを始めたものの時刻。片方が先に届いても、残りを待つ間は変えない
+        value: 読み込み終えていないライブラリ（mdmark。差分の表示では jsdiff も）のうち、最も早く読み込みを始めたものの時刻。片方が先に届くと値は変わるが、部品は配置された時点の値を、外れるまで使用する
     position: 「本文」の見出しの下（差分の表示で「本文の差分の見せ方の切り替え」を出す場合はその下）
     description: 本文の代わりに出し、描く結果が決まったら本文に替える。見出し・タブ・コメントの入力は、待つ間も使用できる。HTML の本文は、差分の表示で差分のライブラリを待つ間のみ出す
-    visible_when: mdmark を読み込む間（Markdown の本文）か、差分の表示の間で差分のライブラリを読み込む間。文言は、読み込みを始めてから 1 秒を超えたときに出す
+    visible_when: mdmark を読み込む間（Markdown の本文）か、差分の表示の間で差分のライブラリを読み込む間。文言は、読み込みを始めてから 1 秒以上で出す
 lead: 項目 1 件の中身を本文の右に出すパネル。幅 901px 以上は本文を寄せて並べ、幅 900px 以下は画面いっぱいに重ねる。本文の寄せは開閉と同時に切り替え、パネルだけがすべり込む。
 notes:
   取り下げのモック: 取り下げの札と取り下げた理由の見本は `docs/mock/pages/detail-panel/179/standard/index.html`
@@ -1241,7 +1241,7 @@ notes:
     | 本文 | 図のライブラリの応答を止めている間、図の位置に知らせと原文が無い | `test_body_when_diagram_library_loading` |
     | 本文の差分を計算しきれない旨 | 5000 行の書き換えの差分の表示で、差分のライブラリの応答を止めている間は本文が描かれず、「関連」のタブに切り替わる。応答を再開すると、この旨と今の本文が出る | `test_body_too_large_when_diff_library_late` |
     | 差分のライブラリを読めない旨 | 差分のライブラリの応答を止めている間は出ない | `test_library_note_visible_when_loading` |
-    | 本文の読み込み中の表示 | mdmark の応答を止めて URL で開くと、1 秒以下は文言が無く、1 秒を超えると「本文を読み込んでいます」、10 秒以上で「本文の読み込みに時間がかかっています」が出る。応答を再開すると消え、本文が描かれる | `test_body_loading_visible_when_library_late` |
+    | 本文の読み込み中の表示 | mdmark の応答を止めて URL で開くと、1 秒未満は文言が無く、1 秒以上で「本文を読み込んでいます」、10 秒以上で「本文の読み込みに時間がかかっています」が出る。応答を再開すると消え、本文が描かれる | `test_body_loading_visible_when_library_late` |
     | 本文の読み込み中の表示 | 差分の表示で差分のライブラリの応答を止めると、「本文の差分の見せ方の切り替え」の下に出る | `test_body_loading_visible_when_diff_library_late` |
     | 本文の読み込み中の表示 | mdmark の応答を止めて 1 秒を超えた後に別の資料を開くと、1 秒を数え直さずに出る | `test_body_loading_visible_when_item_switched` |
     | 本文の読み込み中の表示 | mdmark を待ち始めた後に差分の表示で開いて差分のライブラリも待ち、mdmark の応答のみを再開すると、表示が消えず、文言も前の段階へ戻らない | `test_body_loading_visible_when_one_library_arrives` |
