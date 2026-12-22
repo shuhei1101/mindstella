@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T15:10:28.610644+00:00'
   - process: 結合テスト作成
-    status: todo
-    note: '折りたたみの高さが変わる画面の test_spa_detail_panel_screen.py・test_spa_review_screen.py・test_spa_thread_screen.py を実行範囲に含める。非機能要件テスト（TL-8）もこの工程で実施する: tests/nfr/test_record_operation_time.py の adopt・thread・update_thread・set_thread_status・reply の呼び出しを items・ids の指定に修正し、NFR-26 の test_record_operation_time_when_multiple_items（100 件で 2 秒以下）を作成し、pytest tests/nfr を実行してログを テスト結果/ に配置する'
+    status: done
+    note: バック 328 pass・フロント 1,932 pass。非機能要件テスト（TL-8）も実施した
+    updated_by: planner
+    updated_at: '2026-12-22T17:25:33.658447+00:00'
