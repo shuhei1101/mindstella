@@ -151,3 +151,4 @@ flows:
       - '`docs.yaml` と `favorites.yaml` が呼ぶ前と同じ'
     test: test_error_when_item_not_found
 id: IF-813-2
+visibility: internal

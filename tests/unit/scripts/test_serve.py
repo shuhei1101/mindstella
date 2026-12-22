@@ -3328,6 +3328,27 @@ def test_stream_events_when_session_changed(tmp_path: Path) -> None:
     assert written == [b"event: session\ndata: {}\n\n"]
 
 
+def test_stream_events_when_duplicates_detected(tmp_path: Path) -> None:
+    """重なった ID を求めた後に 1 回、以後は集まりが変わった場合に duplicate_ids を記載する（正常系）。"""
+    # 準備
+    written: list[bytes] = []
+    write = _recording_write(written, fail_on_call=3, error=BrokenPipeError)
+    found: Iterator[tuple[str, ...] | None] = iter([None, (), (), ("D-1",), ("D-1",), ()])
+    # 実行
+    serve.stream_events(
+        tmp_path,
+        write,
+        serve.EventBaseline(signature="a", session=None),
+        sleep=lambda seconds: None,
+        clock=_SteppingClock(0.25),
+        signature=lambda root: "a",
+        duplicates=lambda root: next(found),
+    )
+    # 検証
+    assert written == [b"event: duplicate_ids\ndata: []\n\n", b'event: duplicate_ids\ndata: ["D-1"]\n\n']
+    assert list(found) == []
+
+
 def _session_context(root: Path, access: serve.SessionAccess | None) -> serve.ServeContext:
     """画面からのセッションの操作を持つ配信の文脈を作る。"""
     return serve.ServeContext(

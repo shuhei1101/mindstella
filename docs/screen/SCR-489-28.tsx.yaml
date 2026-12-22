@@ -132,7 +132,7 @@ elements:
   - name: MindStella のセッション
     kind: pane
     position: 本文 > 設定のまとまりの下
-    description: '「MindStella のセッション」の見出しの区画。設定のまとまりと違い、ここでの操作は保存待ちに溜めずにすぐ再起動を依頼する。画面を開いたときと、『書き換えの通知』の `event: session` を受けたときに『画面の MindStella のセッションの状態』を取得し直す'
+    description: '「MindStella のセッション」の見出しの区画。設定のまとまりと違い、ここでの操作は保存待ちに溜めずにすぐ再起動を依頼する。画面を開いたときと、『書き換えの通知』の `event: session` を受けたときと、『書き換えの通知』に接続した時点・再接続した時点（`open`）に『画面の MindStella のセッションの状態』を取得し直す'
     retained_state:
       - what: 切り替えのフォームの開閉
         store: memory

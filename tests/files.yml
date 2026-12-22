@@ -569,6 +569,18 @@ files:
   - tool:pytest
   - topic:プレビュー
   - topic:結合テスト
+- path: integration/server/test_text_serve.py
+  name: ワークスペースのテキストを配信する結合テスト
+  description: ワークスペースのテキストを配信する API の応答と、範囲外・大きすぎるファイルの拒否を確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:配信
+  - topic:結合テスト
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    type: tests
+  - to: IF-817-1
+    type: see_also
 - path: integration/server/test_preview_session.py
   name: 画面の MindStella のセッションの状態の結合テスト
   description: 画面の MindStella のセッションの状態（GET /w/{workspace}/api/session）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -583,6 +595,16 @@ files:
   - tool:pytest
   - topic:プレビュー
   - topic:結合テスト
+- path: integration/server/test_preview_reopen.py
+  name: 画面からワークスペースを再オープンする結合テスト
+  description: 画面からワークスペースを再オープンする API の応答とクローズの状態を確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: IF-603-1
+    type: see_also
 - path: integration/server/test_preview_restore.py
   name: 画面を開ける状態に戻すの結合テスト
   description: 画面を開ける状態に戻す（POST /workspaces/{id}/preview）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1191,6 +1213,17 @@ files:
   - topic:単体テスト
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/locations.py
+    type: tests
+- path: unit/scripts/test_loc_to_quote.py
+  name: コメントの箇所を書き換える変換の単体テスト
+  description: コメントの箇所を前後の文字の形式へ書き換える変換の結果を確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:移行
+  - topic:コメント
+  related:
+  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
     type: tests
 - path: unit/scripts/test_meta_to_history_yaml.py
   name: 項目の履歴を history.yaml へ移す移し替えの単体テスト
@@ -2752,6 +2785,44 @@ files:
   related:
   - to: tools/lint_imports.py
     type: tests
+- path: integration/server/test_reload_log.py
+  name: 読み込み直しの記録を受け付ける結合テスト
+  description: 画面が送信する読み込み直しの記録を受け付ける API の応答と保存した内容を確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ログ
+  - topic:結合テスト
+  related:
+  - to: IF-786-1
+    type: see_also
+- path: integration/storybook_react/test_band_fold_stories.py
+  name: 通知のバーを折りたたむストーリーの結合テスト
+  description: 通知のバーを折りたたむ部品のストーリーを状態ごとに開いて表示と操作を確認し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-775-1
+    type: tests
+- path: mdmark_cdn_fixtures.py
+  name: mdmark の取得元の代わりに配布物を配る fixture
+  description: npm registry と jsDelivr の代わりに mdmark の配布物を配る偽のサーバーを持ち、結合テストが読み込む mdmark を変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:mdmark
+  - topic:フィクスチャ
+  - topic:結合テスト
+- path: unit/scripts/payload_helpers.py
+  name: コマンドの応答を型つきで取り出す補助
+  description: 単体テストが共有する、コマンドの応答から辞書や配列を型つきで取り出す関数を持ち、応答の取り出し方を変更する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:型
+  - topic:単体テスト
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

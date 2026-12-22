@@ -58,6 +58,7 @@ from preview_voice_helpers import (
     wait_transcription_status,
 )
 from record_write_helpers import call_or_write, write_tool
+from session_fixtures import SessionWorld
 from workspace_fixtures import (
     PORT_ENV,
     RECORD_DIR,
@@ -67,6 +68,7 @@ from workspace_fixtures import (
     MakePost,
     MakeThread,
     MakeWorkspace,
+    McpServer,
     StartServer,
     WriteThreads,
     free_port,
@@ -87,6 +89,12 @@ DECISIONS_COUNT = 'nav[aria-label="項目の種類"] a[data-tab="decisions"] > s
 
 # トップバーの接続の状態
 CONNECTION = 'header [role="status"]'
+
+# MindStella のセッションの再起動に失敗したことにする理由
+SESSION_ERROR = "account: 空いたアカウントがありません"
+
+# 再接続の後に、通知が出ないことを確認する間のミリ秒
+RECONNECTED_QUIET_MS = 2_000
 
 # 本文の区画のスクロールの位置を読み込む
 SCROLL_TOP_SCRIPT = "document.querySelector('main#main').scrollTop"
@@ -126,6 +134,13 @@ NEW_DECISION = {
     "status": "未決定",
     "options": [{"key": "A", "content": "案 A"}],
 }
+
+
+def _stop_server(server: McpServer, page: Page) -> None:
+    """常駐サーバーを止め、トップバーに接続が切れたことが出るまで待つ。"""
+    server.call("server_stop")
+    server.wait_exit()
+    page.wait_for_selector(CONNECTION, timeout=UPDATE_TIMEOUT_MS)
 
 
 def _header_tab(panel: Locator, name: str) -> Locator:
@@ -323,6 +338,31 @@ def test_error_when_server_stopped(
     assert restarted.data is not None
     assert restarted.data["url"] == served.data["url"]
     assert "D-1の題" in page.inner_text("#tile-open")
+
+
+# 止めた常駐サーバーのポートを再起動まで空けておくため、ほかのプロセスが空きポートを取らない直列で実行する
+@pytest.mark.serial_integration
+def test_normal_when_session_changed_while_disconnected(session_world: SessionWorld, page: Page) -> None:
+    """書き換えの通知が切れている間に MindStella のセッションの状態が変わっても、再接続の後に状態のバーが今の状態になる（正常系）。"""
+    # 準備（再起動も同じポートで待ち受けるよう、常駐サーバーのポートを決めて指定する）
+    port_env = {PORT_ENV: str(free_port())}
+    server = session_world.start(port_env)
+    workspace_id = as_str(session_world.create_workspace()["id"])
+    session_world.write_session(workspace_id, status="stopped", last_error=None)
+    served = server.call("preview_url", workspace=str(session_world.folder()))
+    assert served.data is not None
+    with page.expect_response("**/api/session"):
+        open_spa(page, as_str(served.data["url"]))
+    # 検証（止める前は、記録が無い警告も含めて、状態のバーが出ていない）
+    expect(page.get_by_role("alert")).to_have_count(0)
+    # 実行（常駐サーバーが止まっている間に、セッションの状態を書き換える）
+    _stop_server(server, page)
+    session_world.write_session(workspace_id, status="crashed", last_error=SESSION_ERROR)
+    session_world.start(port_env).call("preview_url", workspace=str(session_world.folder()))
+    page.wait_for_selector(CONNECTION, state="detached", timeout=UPDATE_TIMEOUT_MS)
+    # 検証
+    failed = page.get_by_role("alert").filter(has_text="MindStella のセッションを再起動できませんでした")
+    expect(failed).to_contain_text(SESSION_ERROR, timeout=UPDATE_TIMEOUT_MS)
 
 
 def test_normal_when_list_screen(page: Page, spa_preview: str) -> None:
@@ -1124,6 +1164,62 @@ def test_normal_when_duplicate_ids(
     notice.get_by_role("button", name="通知を閉じる").click()
     # 検証
     assert "D-1 が重なりました。片方の ID を変更してください。" in text
+    expect(notice).to_have_count(0)
+
+
+# 止めた常駐サーバーのポートを再起動まで空けておくため、ほかのプロセスが空きポートを取らない直列で実行する
+@pytest.mark.serial_integration
+def test_normal_when_duplicate_ids_resolved_while_disconnected(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_server: StartServer,
+    page: Page,
+) -> None:
+    """書き換えの通知が切れている間に重なりが無くなったら、再接続の後に重なった ID の通知を隠す（正常系）。"""
+    # 準備（再起動も同じポートで待ち受けるよう、常駐サーバーのポートを決めて指定する）
+    port_env = {PORT_ENV: str(free_port())}
+    server = start_server(extra_env=port_env)
+    root = make_workspace(make_item("D-1"), make_item("D-1", title="もう 1 件"))
+    served = server.call("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, as_str(served.data["url"]))
+    notice = page.get_by_role("alert").filter(has_text="同じ ID の項目が 2 件あります")
+    expect(notice).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    # 実行（常駐サーバーが止まっている間に、D-1 を 1 件にする）
+    _stop_server(server, page)
+    write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [make_item("D-1")]})
+    start_server(extra_env=port_env).call("preview_url", workspace=str(root))
+    page.wait_for_selector(CONNECTION, state="detached", timeout=UPDATE_TIMEOUT_MS)
+    # 検証
+    expect(notice).to_have_count(0, timeout=UPDATE_TIMEOUT_MS)
+
+
+# 止めた常駐サーバーのポートを再起動まで空けておくため、ほかのプロセスが空きポートを取らない直列で実行する
+@pytest.mark.serial_integration
+def test_normal_when_duplicate_ids_closed_before_disconnected(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    start_server: StartServer,
+    page: Page,
+) -> None:
+    """利用者が閉じた重なった ID の通知は、同じ重なりが続いていれば、再接続の後も出さない（正常系）。"""
+    # 準備（再起動も同じポートで待ち受けるよう、常駐サーバーのポートを決めて指定する）
+    port_env = {PORT_ENV: str(free_port())}
+    server = start_server(extra_env=port_env)
+    root = make_workspace(make_item("D-1"), make_item("D-1", title="もう 1 件"))
+    served = server.call("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, as_str(served.data["url"]))
+    notice = page.get_by_role("alert").filter(has_text="同じ ID の項目が 2 件あります")
+    expect(notice).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    # 実行（通知を閉じてから、常駐サーバーを再起動する）
+    notice.get_by_role("button", name="通知を閉じる").click()
+    expect(notice).to_have_count(0)
+    _stop_server(server, page)
+    start_server(extra_env=port_env).call("preview_url", workspace=str(root))
+    page.wait_for_selector(CONNECTION, state="detached", timeout=UPDATE_TIMEOUT_MS)
+    # 検証
+    page.wait_for_timeout(RECONNECTED_QUIET_MS)
     expect(notice).to_have_count(0)
 
 

@@ -112,3 +112,4 @@ flows:
       - '起動し直した後の commit から 3 秒以内に `event: changed` が届く'
     test: test_normal_when_project_index_unavailable
 id: IF-813-3
+visibility: internal

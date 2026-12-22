@@ -1006,3 +1006,4 @@ refs:
 id: MOD-813-1
 test_files:
   - tests/unit/scripts/test_external_docs.py
+visibility: internal

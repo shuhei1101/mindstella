@@ -786,6 +786,15 @@ files:
   related:
   - to: MOD-489-165
     type: implements
+- path: skills/mindmap/scripts/local_rule.py
+  name: ローカルルールの読み込みと取り込みの行の追加
+  description: ワークスペースの直下にある CLAUDE.md の場所と本文の読み込み・取り込みの行の追加を受け持ち、ローカルルールの読み書きを変更する際に参照する。
+  tags:
+  - topic:ローカルルール
+  - topic:ワークスペース
+  related:
+  - to: MOD-797-1
+    type: implements
 - path: skills/mindmap/scripts/migration_gate.py
   name: 移し替え待ち
   description: 常駐サーバーの起動時の移し替えが済むまで、そのワークスペースを指す MCP のツールと MindStella の API を待たせる。移し替え待ちの待ち方・上限・エラーの文言を変更するときに読む。
@@ -995,6 +1004,16 @@ files:
   - topic:スレッド
   related:
   - to: MOD-489-149
+    type: implements
+- path: skills/mindmap/scripts/tool_inputs.py
+  name: 複数件を受けるツールの引数の型
+  description: 複数件を受ける MCP ツールの件ごとの引数を pydantic の型で定め、ツールの引数を追加・変更する際に参照する。
+  tags:
+  - tool:mcp
+  - topic:ツール
+  - topic:型
+  related:
+  - to: MOD-958-1
     type: implements
 - path: skills/mindmap/scripts/versions.py
   name: バージョンの解釈と比較
@@ -1246,6 +1265,26 @@ files:
   related:
   - to: MOD-853-3
     type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py
+  name: 受け付けない mdmark のタグを latest へ戻す変換
+  description: 設定の mdmark のバージョンが受け付けないタグの場合に latest へ書き換え、v0.14.0 の変換を変更する際に参照する。
+  tags:
+  - topic:移行
+  - topic:設定
+  - tool:mdmark
+  related:
+  - to: MOD-916-1
+    type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+  name: コメントの箇所を前後の文字の形式にする変換
+  description: コメント・下書き・スレッドが指す箇所を、選んだ文と前後の文字で表す形式へ書き換え、v0.14.0 の変換を変更する際に参照する。
+  tags:
+  - topic:移行
+  - topic:コメント
+  - topic:箇所
+  related:
+  - to: MOD-737-2
+    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py
   name: 削除した項目の種類を複数形にする手順
   description: v0.14.0 の移し替えで、変更の記録の削除した項目の種類を単数形から複数形に書き換える。v0.14.0 の移し替えの手順を変更するときに読む。
@@ -1255,6 +1294,12 @@ files:
   related:
   - to: MOD-853-4
     type: implements
+- path: content/initial-rules.yaml
+  name: 毎回守らせる決まりの初期値
+  description: 共通の決まりのファイルが無い場合に複製する最初の決まりを持ち、導入した直後のセッションに守らせる内容を変更する際に参照する。
+  tags:
+  - tool:yaml
+  - topic:決まり
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

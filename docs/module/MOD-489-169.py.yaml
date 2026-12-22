@@ -1710,7 +1710,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
     scope: public
-    summary: 書き換えのマーカーを `POLL_INTERVAL_SEC` ごとに再作成し、変わったら `on_changed`（`_stream` は `context.records_cache.discard`）を呼んでから `changed` を、知らせが無いまま `KEEPALIVE_SEC` が過ぎたら保つための行を書き続ける
+    summary: 書き換えのマーカーを `POLL_INTERVAL_SEC` ごとに再作成し、変わったら `on_changed`（`_stream` は `context.records_cache.discard`）を呼んでから `changed` を、重なった ID の集まりは接続ごとの 1 回と変わった場合に `duplicate_ids` を、知らせが無いまま `KEEPALIVE_SEC` が過ぎたら保つための行を書き続ける
     side_effects: '`write` で書き続ける'
     args:
       - name: root
@@ -1747,11 +1747,11 @@ functions:
         passing: injected
         description: 書き換えのマーカーを作る関数
       - name: duplicates
-        type: Callable[[Path], tuple[str, ...]] | None
+        type: Callable[[Path], tuple[str, ...] | None] | None
         required: false
         default: None
         passing: injected
-        description: 重なった ID の集まりを返却する関数。`None` なら変更の検知が最後に求めたもの
+        description: 重なった ID の集まりを返却する関数。まだ求めていなければ `None` を返却する。引数が `None` なら変更の検知が最後に求めたもの（`ChangeDetector.duplicate_ids`。検知が動いていなければ `None`）
       - name: on_changed
         type: Callable[[], None] | None
         required: false
@@ -1768,11 +1768,11 @@ functions:
       type: None
       description: '`write` が `BrokenPipeError`・`ConnectionResetError` を送出したら戻る'
     process: |-
-      1. `baseline` のマーカーを前の値にし、最後に書いた時刻を今にする
+      1. `baseline` のマーカーを前の値にし、前に書いた重なった ID の集まりを `None`（まだ書いていない）にし、最後に書いた時刻を今にする
       2. つながっている間、繰り返す
          - `POLL_INTERVAL_SEC` 待ち、マーカーを再作成する
          - マーカーが前と違う場合、`event: changed` と `data: {印}` の知らせを書き、控えと時刻を更める
-         - 変更の検知の重なった ID の集まりが前に書いたものと違う場合（『変更の検知』の `ChangeDetector.duplicate_ids`）、`event: duplicate_ids` と `data: {ID の JSON の配列}` を書く
+         - 変更の検知の重なった ID の集まりが `None` でなく、前に書いたものと違う場合（『変更の検知』の `ChangeDetector.duplicate_ids`。接続の後の最初の 1 回は、空の集まりでも書く）、`event: duplicate_ids` と `data: {ID の JSON の配列}` を書き、控えと時刻を更める。`None`（まだ求めていない）の間は何も書かない
          - `session_signature` があり、その印が前と違う場合、`event: session` と `data: {}` を書き、最後に書いた時刻を更める（インターフェース定義『書き換えの通知』の制約「セッションの状態の通知」）
          - そうでなく、最後に書いてから `KEEPALIVE_SEC` 以上経った場合、`: keepalive` を書く
       3. `write` が `BrokenPipeError`・`ConnectionResetError` を送出したら戻る（画面が閉じた）
@@ -1795,6 +1795,12 @@ functions:
         condition: '`baseline` が `a`・`s1` で、`signature` は常に `a`、`session_signature` が `s1` → `s2` → `s2` → `s3` を返し、2 回目の `write` が `BrokenPipeError` を送出する'
         mock: '`signature`・`session_signature`・`sleep`・`clock`・`write`'
         expected: '書いたものが `event: session\ndata: {}\n\n` の 1 つだけで、`changed` を書かない'
+      - name: test_stream_events_when_duplicates_detected
+        case: 正常
+        summary: 重なった ID を求めた後に 1 回、以後は集まりが変わった場合に duplicate_ids を書く
+        condition: '`baseline` の `signature` が `a` で、`signature` は常に `a`、`duplicates` が `None` → `()` → `()` → `("D-1",)` → `("D-1",)` → `()` を返却し、3 回目の `write` が `BrokenPipeError` を送出する'
+        mock: '`signature`・`duplicates`・`sleep`・`clock`・`write`'
+        expected: '書いたものが `event: duplicate_ids\ndata: []\n\n` と `event: duplicate_ids\ndata: ["D-1"]\n\n` の 2 つで、`duplicates` が 6 回呼ばれて戻る'
   - name: comments_response
     title: レビュー中の応答
     kind: 関数
