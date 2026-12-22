@@ -106,6 +106,12 @@ components:
         condition: '次のどれかを配置して Esc を押し、続けて削除して Esc を押す。`parametrize`: `open` を持つ `dialog` / 本文のマーカーのツールチップ / `.mdmark-fn-ref.is-open` / `.mdmark-comment-popover` / 上に重ねた別の `ModalFrame`'
         mock: '`onClose`（`vi.fn`）・`Element.prototype.matches`・`Document.prototype.querySelector`（jsdom に無い `:popover-open`）'
         expected: 1 回目は呼ばれず（重ねた `ModalFrame` は、手前の `onClose` のみが 1 回呼ばれる）、2 回目に 1 回呼ばれる
+      - name: test_modal_frame_when_confirm_dialog
+        case: 正常
+        summary: 上に重ねた確認ダイアログの Esc では閉じない
+        condition: '`watchEscapeState` を呼んだ後に、`theme` を適用した `ConfirmDialogProvider` の中に `ModalFrame` を描く。`useConfirmDialog` の確認ダイアログを開いて Esc を 2 回押す'
+        mock: '`onClose`（`vi.fn`）'
+        expected: 1 回目は確認の結果が `false` になり、`onClose` が呼ばれない。2 回目に 1 回呼ばれる
 notes:
   単体テスト: 同じフォルダの `modal-frame.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   スタイル: 横の `modal-frame.module.css` に、見出しの行・見出し・説明・読み上げのみの見出しのクラスを持たせる。`confirm-dialog` は `@mantine/modals` が土台を描くため、このファイルの見出しの行・見出し・説明のクラスを指定して見た目を共有する
@@ -133,8 +139,8 @@ notes:
 
     - 変換中でない（`isComposing` が偽）
     - 押した要素が `data-mantine-stop-propagation="true"` を持たない
-    - `hasOpenOverlay(event.target)`（モジュール構成『escape-overlays』）が偽
-    - `frontModal()`（同上）が、この部品の `Modal.Content` の要素である
+    - `escapeStateOf(event)`（モジュール構成『escape-overlays』）の `overlay` が偽
+    - `escapeStateOf(event)` の `modal` が、この部品の `Modal.Content` の要素である
 
     Mantine の `closeOnEscape` を使用しない理由は次の 2 つ（規約『部品・表・フォーカスのキー操作』の `mantine-01` の例外）。
 
