@@ -61,7 +61,10 @@ def configure_logging(environ: Mapping[str, str]) -> None:
         # ファイルを開けない: 標準エラーへ書き込み、起動は続ける
         _log_to_stderr()
         _logger.warning(
-            "mindstella.server.log_file_unavailable", extra={"path": value, "reason": str(error)}
+            "mindstella.server.log_file_unavailable path=%s reason=%s",
+            value,
+            error,
+            extra={"path": value, "reason": str(error)},
         )
     else:
         handler.setFormatter(logging.Formatter(logging.BASIC_FORMAT))
@@ -145,7 +148,8 @@ def _log_uncaught(
     if issubclass(kind, _EXIT_EXCEPTIONS):
         return
     _logger.critical(
-        "mindstella.server.uncaught_exception",
+        "mindstella.server.uncaught_exception thread=%s",
+        thread_name,
         exc_info=(kind, error if error is not None else kind(), traceback),
         extra={"thread_name": thread_name},
     )

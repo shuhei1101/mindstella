@@ -139,8 +139,13 @@ def add_open_decisions(root: Path, *, state_root: Path | None = None) -> None:
 
 def log_completion_skipped(root: Path, reason: str) -> None:
     """資料の自動の完成の判定か記録ができなかったことを、理由つきで記録する。"""
+    workspace_id = workspace_id_of(root)
+    # 記録のファイルの書式は extra を出力しないため、値をメッセージにも入れる。理由は改行を除いて 1 行にする
     _logger.warning(
-        "mindstella.docs.completion_skipped", extra={"workspace_id": workspace_id_of(root), "reason": reason}
+        "mindstella.docs.completion_skipped workspace_id=%s reason=%s",
+        workspace_id,
+        " ".join(reason.split()),
+        extra={"workspace_id": workspace_id, "reason": reason},
     )
 
 
