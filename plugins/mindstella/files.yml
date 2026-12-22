@@ -604,7 +604,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/check_env.py
   name: 依存の確認
-  description: スキル専用の仮想環境の Python のバージョンと、PyYAML・jsonschema・mcp のバージョンを確かめる。スキルの仮想環境で確認する Python とライブラリのバージョンを変更するときに読む。
+  description: スキル専用の仮想環境の Python のバージョンと、PyYAML・jsonschema・mcp・sse-starlette・Jinja2 のバージョンを確かめる。スキルの仮想環境で確認する Python とライブラリのバージョンを変更するときに読む。
   tags:
   - tool:python
   - topic:依存
@@ -957,6 +957,16 @@ files:
   - topic:設定
   related:
   - to: MOD-489-166
+    type: implements
+- path: skills/mindmap/scripts/stop_after_response.py
+  name: 応答の後に終了を始めるミドルウェア
+  description: server_stop の応答を送信し終えてから常駐サーバーの終了を始めるための、ASGI のミドルウェアと要求ごとの停止の記録を持つ。常駐サーバーの止め方を変更するときに読む。
+  tags:
+  - topic:常駐
+  - topic:サーバー
+  - action:停止
+  related:
+  - to: MOD-978-1
     type: implements
 - path: skills/mindmap/scripts/store.py
   name: ワークスペースの読み書き

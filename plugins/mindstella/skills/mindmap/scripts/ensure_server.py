@@ -21,6 +21,7 @@ import contextlib
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -57,10 +58,19 @@ START_POLL_SEC = 0.2
 LOCK_FILE_NAME = "server.lock"
 
 # ほかの起動・再起動が終わるのを待つ秒数
-LOCK_TIMEOUT_SEC = 45.0
+LOCK_TIMEOUT_SEC = 285.0
 
 # 起動のロックを試みる間隔の秒数
 LOCK_POLL_SEC = 0.2
+
+# 再起動で待ち受けた後に、ユニットが書き換えられていないかの再確認を続ける秒数
+UNIT_WATCH_SEC = 10.0
+
+# 再確認を続ける間に、ユニットのファイルを確認する間隔の秒数
+UNIT_WATCH_POLL_SEC = 0.2
+
+# 書き換えられたユニットを書き直して再起動する回数の上限
+UNIT_REPAIR_LIMIT = 2
 
 # 常駐サーバーが起動直後に終わったときに示す、記録の末尾の行数
 LOG_TAIL_LINES = 20
@@ -80,6 +90,9 @@ PIN_KEY = "PluginDir"
 
 # ユニットの環境変数の行の頭
 _ENV_PREFIX = "Environment="
+
+# ユニットの起動するコマンドの行の頭
+_EXEC_PREFIX = "ExecStart="
 
 # systemd --user のユニットの名前
 UNIT_NAME = "mindstella.service"
@@ -135,6 +148,12 @@ _PINNED_GUIDE = "フォルダを指定して起動しています。{プラグ�
 
 # ほかの再起動が終わらないときの、終わってから実行し直す案内
 _LOCKED_GUIDE = "再起動が終わってから実行し直してください"
+
+# ユニットが書き換えられ続けたときの、書き換えている会話を終えてから実行し直す案内
+_OVERWRITTEN_GUIDE = (
+    "更新前のプラグインの会話が書き換えている可能性があります。その会話を終えてから、"
+    "{プラグインのフォルダ}/bin/mindstella server restart を実行してください"
+)
 
 # 待ち受けのポートが使用されているときの案内
 _PORT_GUIDE = "環境変数 MINDSTELLA_PORT で別のポートを渡してください"
@@ -233,6 +252,14 @@ class SystemctlError(Exception):
         super().__init__(f"systemctl --user {' '.join(command)} が終了コード {code} で終わりました")
 
 
+class UnitOverwrittenError(Exception):
+    """修復の再起動を上限まで繰り返した後も、ユニットの内容が書き込んだ内容と異なる。"""
+
+    def __init__(self, path: Path, repairs: int) -> None:
+        """ユニットのパスと、書き直した回数をメッセージにする。"""
+        super().__init__(f"ユニット {path} が書き換えられ続けています（{repairs} 回書き直しました）")
+
+
 @dataclass(frozen=True)
 class UnitSettings:
     """既存のユニットから引き継ぐ設定。"""
@@ -243,6 +270,8 @@ class UnitSettings:
     env: Mapping[str, str]
     # 指定して起動したプラグインのフォルダ（指定が無ければ None）
     plugin_dir: Path | None
+    # `ExecStart` の `server.py` を持つプラグインのフォルダ（取得できなければ None）
+    server_root: Path | None = None
 
 
 def main(
@@ -273,6 +302,11 @@ def main(
     parser.add_argument(
         "--lock-timeout", type=float, help="ほかの起動・再起動が終わるのを待つ秒数"
     )
+    parser.add_argument(
+        "--unit-watch",
+        type=float,
+        help="--restart で、待ち受けた後にユニットの書き換えの確認を続ける秒数",
+    )
     args = parser.parse_args(argv)
     # 組み合わせの誤り: --contains は --check と、--repo は --contains と一緒にだけ受ける
     if args.contains is not None and not args.check:
@@ -283,6 +317,8 @@ def main(
         parser.error("--plugin-dir は --restart と一緒に指定してください")
     if args.lock_timeout is not None and (args.check or args.lock_timeout < 0):
         parser.error("--lock-timeout は 0 以上の秒数で、--check と一緒には指定できません")
+    if args.unit_watch is not None and (not args.restart or args.unit_watch < 0):
+        parser.error("--unit-watch は 0 以上の秒数で、--restart と一緒に指定してください")
     env = os.environ if environ is None else environ
     read_status = fetch_status if fetch is None else fetch
     run = run_systemctl if systemctl is None else systemctl
@@ -338,7 +374,25 @@ def main(
             say(*outdated_lines(status, PLUGIN_ROOT, env))
             return 0
         timeout = LOCK_TIMEOUT_SEC if args.lock_timeout is None else args.lock_timeout
-        with server_lock(log_path.with_name(LOCK_FILE_NAME), timeout=timeout):
+        # ロックを待つ間に応答した常駐サーバーの状態
+        ready: list[dict[str, object]] = []
+
+        def is_ready() -> bool:
+            """mindstella が応答したかを返却し、応答した状態を記録する。"""
+            current = read_status(port)
+            if isinstance(current, dict):
+                ready.append(current)
+            return bool(ready)
+
+        with server_lock(
+            log_path.with_name(LOCK_FILE_NAME),
+            timeout=timeout,
+            stop_waiting=None if args.restart else is_ready,
+        ) as locked:
+            # ほかの起動・再起動が待ち受けさせた: ロックを取らずに、待ち受けているときと同じく終える
+            if not locked:
+                say(*outdated_lines(ready[-1], PLUGIN_ROOT, env))
+                return 0
             started, lines = launch_unit(
                 port,
                 restart=args.restart,
@@ -347,6 +401,7 @@ def main(
                 log_file=log_path,
                 fetch=read_status,
                 systemctl=run,
+                unit_watch=UNIT_WATCH_SEC if args.unit_watch is None else args.unit_watch,
             )
     except ServerLockTimeoutError as error:
         say(f"{_ERROR_PREFIX}{error}", _RECONNECT_GUIDE if args.hook else _LOCKED_GUIDE)
@@ -383,6 +438,7 @@ _FAILURE_GUIDES: dict[type[Exception], tuple[str, ...]] = {
     ServerFileError: (),
     PortInUseError: (_PORT_GUIDE,),
     SystemdUnavailableError: (_SYSTEMD_GUIDE,),
+    UnitOverwrittenError: (_OVERWRITTEN_GUIDE,),
 }
 
 
@@ -393,8 +449,12 @@ def server_lock(
     timeout: float = LOCK_TIMEOUT_SEC,
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
-) -> Generator[None]:
-    """端末に 1 つの起動のロックを取り、抜けるときに解放する。上限までに取れなければ ServerLockTimeoutError。"""
+    stop_waiting: Callable[[], bool] | None = None,
+) -> Generator[bool]:
+    """端末に 1 つの起動のロックを取り、抜けるときに解放する。上限までに取れなければ ServerLockTimeoutError。
+
+    取れない間に stop_waiting が真を返却したら、ロックを取らずに待ちを終える。ロックを取ったかを返却する。
+    """
     now = time.monotonic if clock is None else clock
     pause = time.sleep if sleep is None else sleep
     try:
@@ -406,11 +466,15 @@ def server_lock(
     with stream:
         deadline = now() + timeout
         while not _try_lock(stream):
+            # 待つ理由が無くなった: ロックを取らずに戻る
+            if stop_waiting is not None and stop_waiting():
+                yield False
+                return
             # 上限に届いた: これ以上待たない
             if now() >= deadline:
                 raise ServerLockTimeoutError(timeout)
             pause(LOCK_POLL_SEC)
-        yield
+        yield True
 
 
 def _try_lock(stream: TextIO) -> bool:
@@ -431,8 +495,12 @@ def launch_unit(
     log_file: Path,
     fetch: Callable[[int], dict[str, object] | str | None] | None = None,
     systemctl: Callable[[list[str]], int] | None = None,
+    unit_watch: float = UNIT_WATCH_SEC,
 ) -> tuple[bool, list[str]]:
-    """状態を再確認し、ユニットを書き込んで起動し、待ち受けるまで待つ。起動のロックを持って呼ぶ。起動したかと案内の行を返却する。"""
+    """状態を再確認し、ユニットを書き込んで起動し、待ち受けるまで待つ。起動のロックを持って呼ぶ。起動したかと案内の行を返却する。
+
+    起動の途中と、再起動で待ち受けた後の unit_watch 秒の間に書き換えられたユニットは、書き直す。
+    """
     read_status = fetch_status if fetch is None else fetch
     run = run_systemctl if systemctl is None else systemctl
     status = read_status(port)
@@ -457,24 +525,153 @@ def launch_unit(
         if unit is None
         else inherited_env_lines(unit, port, log_file)
     )
-    log_file.parent.mkdir(parents=True, exist_ok=True)
-    offset = log_file.stat().st_size if log_file.exists() else 0
-    write_unit(
-        unit_text(str(report["python_path"]), root, env_lines, log_file, pinned=pinned), environ
+    text = unit_text(str(report["python_path"]), root, env_lines, log_file, pinned=pinned)
+    restarts, rewrites = _start_with_repair(
+        text,
+        command="restart" if restart else "start",
+        # 更新前の起動フックは再起動の間に始まった会話から呼ばれるため、停止中の起動では確認を続けない
+        watch=unit_watch if restart else 0,
+        port=port,
+        environ=environ,
+        log_file=log_file,
+        fetch=read_status,
+        systemctl=run,
     )
-    for command in (["daemon-reload"], ["restart" if restart else "start", UNIT_NAME]):
-        code = run(command)
-        # systemctl が失敗した: 次のコマンドへ進まない
-        if code != 0:
-            raise SystemctlError(command, code)
-    wait_until_ready(port, log_file=log_file, log_offset=offset, fetch=read_status)
     lines.append(
         f"{_MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if restart else '起動しました'}（ポート {port}）"
     )
     # フォルダを指定して起動した: 指定が続くことを示す
     if pinned:
         lines.append(f"  フォルダの指定: {root}")
+    # 書き換えられたユニットを修復した: 修復の方法ごとに示す
+    if restarts:
+        lines.append(
+            f"{_MESSAGE_PREFIX}書き換えられたユニットを書き直して、{restarts} 回起動し直しました"
+        )
+    if rewrites:
+        lines.append(f"{_MESSAGE_PREFIX}書き換えられたユニットを書き直しました")
     return True, lines
+
+
+def _start_with_repair(
+    text: str,
+    *,
+    command: str,
+    watch: float,
+    port: int,
+    environ: Mapping[str, str],
+    log_file: Path,
+    fetch: Callable[[int], dict[str, object] | str | None],
+    systemctl: Callable[[list[str]], int],
+) -> tuple[int, int]:
+    """ユニットを書き込んで起動し、書き換えられていれば上限まで修復する。修復で再起動した回数と、再起動せずに書き直した回数を返却する。"""
+    restarts = 0
+    rewrites = 0
+    _write_and_reload(text, environ, systemctl)
+    while True:
+        # 待ち受けた状態か、起動できなかった理由
+        outcome: dict[str, object] | Exception
+        try:
+            outcome = _start_and_wait(
+                command, port, log_file=log_file, fetch=fetch, systemctl=systemctl
+            )
+        except (SystemctlError, ServerExitedError, ServerStartTimeoutError) as error:
+            # 書き換えられたユニットが原因の可能性があるため、ユニットを確認してから送出する
+            outcome = error
+        if _is_unit_current(text, environ):
+            # 正しいユニットで起動できなかった: 修復では解消しない
+            if isinstance(outcome, Exception):
+                raise outcome
+            kept, count = _watch_unit(
+                text,
+                ready=outcome,
+                seconds=watch,
+                port=port,
+                environ=environ,
+                fetch=fetch,
+                systemctl=systemctl,
+            )
+            rewrites += count
+            # 待ち受けたプロセスのまま、再確認を終えた
+            if kept:
+                return restarts, rewrites
+        # 修復の上限に届いた: 書き換えが続いている
+        if restarts >= UNIT_REPAIR_LIMIT:
+            raise UnitOverwrittenError(unit_path(environ), restarts)
+        _write_and_reload(text, environ, systemctl)
+        # 起動の回数の制限にかからないよう、数えた回数を戻す（失敗しても、続く再起動の結果で判定する）
+        systemctl(["reset-failed", UNIT_NAME])
+        command = "restart"
+        restarts += 1
+
+
+def _write_and_reload(
+    text: str, environ: Mapping[str, str], systemctl: Callable[[list[str]], int]
+) -> None:
+    """ユニットを書き込み、systemd に読み込ませる。"""
+    write_unit(text, environ)
+    command = ["daemon-reload"]
+    code = systemctl(command)
+    if code != 0:
+        raise SystemctlError(command, code)
+
+
+def _start_and_wait(
+    command: str,
+    port: int,
+    *,
+    log_file: Path,
+    fetch: Callable[[int], dict[str, object] | str | None],
+    systemctl: Callable[[list[str]], int],
+) -> dict[str, object]:
+    """systemctl で起動か再起動をし、待ち受けるまで待って状態を返却する。"""
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    offset = log_file.stat().st_size if log_file.exists() else 0
+    arguments = [command, UNIT_NAME]
+    code = systemctl(arguments)
+    # systemctl が失敗した: 待ち受けを待たない
+    if code != 0:
+        raise SystemctlError(arguments, code)
+    return wait_until_ready(port, log_file=log_file, log_offset=offset, fetch=fetch)
+
+
+def _is_unit_current(text: str, environ: Mapping[str, str]) -> bool:
+    """ユニットのファイルの内容が text と同じかを返却する。ファイルが無ければ偽。"""
+    path = unit_path(environ)
+    try:
+        return path.read_text(encoding="utf-8") == text
+    except FileNotFoundError:
+        return False
+    except (OSError, UnicodeDecodeError) as error:
+        raise ServerFileError(path, error) from error
+
+
+def _watch_unit(
+    text: str,
+    *,
+    ready: dict[str, object],
+    seconds: float,
+    port: int,
+    environ: Mapping[str, str],
+    fetch: Callable[[int], dict[str, object] | str | None],
+    systemctl: Callable[[list[str]], int],
+) -> tuple[bool, int]:
+    """seconds の間、ユニットの書き換えを確認し、待ち受けたプロセスのままなら再起動せずに書き直す。
+
+    待ち受けたプロセスのまま終わったか（偽なら再起動での修復が要る）と、書き直した回数を返却する。
+    """
+    rewrites = 0
+    for _ in range(round(seconds / UNIT_WATCH_POLL_SEC)):
+        time.sleep(UNIT_WATCH_POLL_SEC)
+        if _is_unit_current(text, environ):
+            continue
+        status = fetch(port)
+        # 書き換えられたユニットで別のプロセスが起動したか、応答が無い
+        if not isinstance(status, dict) or status.get("pid") != ready.get("pid"):
+            return False, rewrites
+        _write_and_reload(text, environ, systemctl)
+        rewrites += 1
+    return True, rewrites
 
 
 def _launch_root(unit: UnitSettings | None, plugin_dir: Path | None) -> tuple[Path, bool, list[str]]:
@@ -656,6 +853,13 @@ def check_running(
     # 旧コードで動いている: 違いと手順を示す
     if outdated:
         return 1, outdated
+    # ユニットが別のプラグインを指している: 次の起動で、動いているコードと異なるコードに替わる
+    try:
+        mismatched = unit_mismatch_lines(status, environ)
+    except ServerFileError as error:
+        return 1, [f"{_ERROR_PREFIX}{error}"]
+    if mismatched:
+        return 1, mismatched
     if contains is not None:
         # 動いているコードの commit は、読み込んだプラグインのフォルダの末尾の名前
         running = Path(str(status.get("plugin_root") or "")).name
@@ -674,6 +878,24 @@ def check_running(
             ]
     return 0, [
         f"{_MESSAGE_PREFIX}常駐サーバーはインストールしたプラグインと同じコード（{plugin_root.name}）で動いています"
+    ]
+
+
+def unit_mismatch_lines(status: dict[str, object], environ: Mapping[str, str]) -> list[str]:
+    """ユニットの指すプラグインが、待ち受けている常駐サーバーと違えば、違う組と再起動の手順の行を返却する。同じか、ユニットが無ければ空。"""
+    unit = read_unit(environ)
+    # ユニットが無い: 次の起動は、インストールしたプラグインで作成する
+    if unit is None:
+        return []
+    running = Path(str(status.get("plugin_root") or "")).name
+    # 末尾のフォルダ名（インストールの単位）だけを比べる
+    if unit.server_root is not None and unit.server_root.name == running:
+        return []
+    pointed = "不明" if unit.server_root is None else unit.server_root.name
+    return [
+        f"{_ERROR_PREFIX}ユニットが別のプラグインを指しています",
+        f"  plugin: 動いている {running} / ユニット {pointed}",
+        _RESTART_GUIDE,
     ]
 
 
@@ -723,7 +945,7 @@ def unit_text(
         "",
         "[Service]",
         "Type=exec",
-        f"ExecStart={_unit_quote(python_path)} {_unit_quote(str(plugin_root / _SERVER_ENTRY))}",
+        f"{_EXEC_PREFIX}{_unit_quote(python_path)} {_unit_quote(str(plugin_root / _SERVER_ENTRY))}",
         *env_lines,
         # 記録のファイルは常駐サーバーが自分で書き込み、起動の際の出力だけを別のファイルに残す
         f"StandardOutput=truncate:{log_file.with_name(START_LOG_NAME)}",
@@ -788,7 +1010,7 @@ def unit_path(environ: Mapping[str, str]) -> Path:
 
 
 def read_unit(environ: Mapping[str, str]) -> UnitSettings | None:
-    """既存のユニットから、環境変数の行とその値・指定したフォルダを取得する。ファイルが無ければ None。"""
+    """既存のユニットから、環境変数の行とその値・指定したフォルダ・起動するプラグインのフォルダを取得する。ファイルが無ければ None。"""
     path = unit_path(environ)
     if not path.exists():
         return None
@@ -802,7 +1024,21 @@ def read_unit(environ: Mapping[str, str]) -> UnitSettings | None:
         env_lines=env_lines,
         env=dict(map(_env_pair, env_lines)),
         plugin_dir=Path(pinned[0]) if pinned else None,
+        server_root=_server_root(lines),
     )
+
+
+def _server_root(lines: list[str]) -> Path | None:
+    """`ExecStart=` の最後の引数が常駐サーバーの起点なら、それを持つプラグインのフォルダを返却する。"""
+    commands = [line[len(_EXEC_PREFIX) :] for line in lines if line.startswith(_EXEC_PREFIX)]
+    if not commands:
+        return None
+    # `unit_text` は、空白か引用符を含む引数だけを二重引用符で囲む
+    quoted = re.search(r'"(?:[^"\\]|\\.)*"$', commands[0])
+    argument = quoted.group(0) if quoted else commands[0].rpartition(" ")[2]
+    entry = Path(_unit_unquote(argument))
+    depth = len(_SERVER_ENTRY.parts)
+    return entry.parents[depth - 1] if entry.parts[-depth:] == _SERVER_ENTRY.parts else None
 
 
 def _env_pair(line: str) -> tuple[str, str]:

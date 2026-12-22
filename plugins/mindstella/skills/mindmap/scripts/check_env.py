@@ -25,7 +25,13 @@ if TYPE_CHECKING:
 MIN_PYTHON = (3, 12)
 
 # 配布名 → バージョンの下限
-REQUIREMENTS = {"PyYAML": "5.1", "jsonschema": "4.18.0", "mcp": "2.3.0", "Jinja2": "3.1"}
+REQUIREMENTS = {
+    "PyYAML": "5.1",
+    "jsonschema": "4.18.0",
+    "mcp": "2.3.0",
+    "sse-starlette": "3.2.0",
+    "Jinja2": "3.1",
+}
 
 # 仮想環境の Python にバージョンを尋ねるときに待つ秒数の上限
 _PROBE_TIMEOUT_SEC = 30
