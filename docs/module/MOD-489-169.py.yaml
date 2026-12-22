@@ -1036,8 +1036,8 @@ classes:
             case: 正常
             summary: 起点の読み込みの間も、ほかの要求に応答する
             condition: '`workspace_signature` を合図まで待たせて `/w/{ID}/api/events` を別のスレッドで開き、待っている間に `/w/{ID}/api/comments` を GET してから、合図を出す'
-            mock: '`workspace_signature`（合図まで待ってから元の関数を呼ぶ）'
-            expected: 合図を出す前に `/w/{ID}/api/comments` が 200 を返却し、合図を出した後に `/w/{ID}/api/events` が 200 を返却する
+            mock: '`workspace_signature`（合図まで、上限 `HTTP_TIMEOUT_SEC` 秒待ってから元の関数を呼ぶ）'
+            expected: 合図を出す前に `/w/{ID}/api/comments` が 200 を返却し、その時点で `/w/{ID}/api/events` は応答を返却していない。合図を出した後に `/w/{ID}/api/events` が 200 を返却する
           - name: test_stream_when_baseline_unreadable
             case: 異常
             summary: 起点を読み込めなければ 500 を返却し、通知を開始しない
@@ -1723,6 +1723,11 @@ functions:
         required: true
         passing: positional
         description: 書いて送信す関数（`wfile.write` と `flush`）
+      - name: baseline
+        type: EventBaseline
+        required: true
+        passing: positional
+        description: 最初の比較で前の値にするマーカー。呼び出し元が読み込んで指定し、この関数は読み込まない
       - name: sleep
         type: Callable[[float], None]
         required: false
@@ -1741,17 +1746,6 @@ functions:
         default: workspace_signature
         passing: injected
         description: 書き換えのマーカーを作る関数
-      - name: session_signature
-        type: Callable[[], str] | None
-        required: false
-        default: None
-        passing: keyword
-        description: 'MindStella のセッションの状態の印を作る関数（`_stream` は `session.json` の更新日時と大きさ）。`None` なら `event: session` を送らない'
-      - name: baseline
-        type: EventBaseline
-        required: true
-        passing: positional
-        description: 最初の比較で前の値にするマーカー。呼び出し元が読み込んで指定し、この関数は読み込まない
       - name: duplicates
         type: Callable[[Path], tuple[str, ...]] | None
         required: false
@@ -1764,6 +1758,12 @@ functions:
         default: None
         passing: injected
         description: '`changed` を書く前に呼ぶ関数'
+      - name: session_signature
+        type: Callable[[], str] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 'MindStella のセッションの状態の印を作る関数（`_stream` は `session.json` の更新日時と大きさ）。`None` なら `event: session` を送らない'
     returns:
       type: None
       description: '`write` が `BrokenPipeError`・`ConnectionResetError` を送出したら戻る'
