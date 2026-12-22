@@ -361,3 +361,49 @@ def test_to_local_rule(open_story: OpenStory) -> None:
     assert page.inner_text(f"{LINE2} [data-part=target]") == "CLAUDE.md"
     assert page.inner_text(TITLE) == "CLAUDE.md の資料の決まりに出典の書き方を足す相談"
     assert page.evaluate(NO_PAGE_SCROLL_JS) is True
+
+
+# 2 行目に出す保持中のマーカーとレビュー中のマーカー
+KEEP = f"{LINE2} [data-part=keep]"
+PENDING = f"{LINE2} [data-part=pending]"
+
+# 2 行目に並ぶ要素の種類を、並びのまま返却する
+LINE2_PARTS_JS = "(e) => [...e.children].map((child) => child.dataset.part ?? child.tagName.toLowerCase())"
+
+
+def test_kept(open_story: OpenStory) -> None:
+    """オープンで保持している。2 行目の日時の後ろに、塗ったアイコンと「保持中」を出し、読み上げの名前でも読む（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadrow--kept")
+    # 検証
+    assert page.inner_text(STATE) == "オープン"
+    assert page.inner_text(KEEP) == "保持中"
+    fill = page.locator(f"{KEEP} svg").evaluate("e => getComputedStyle(e).fill")
+    assert fill == resolve_color(page, "--mantine-color-mark")
+    parts = page.locator(LINE2).evaluate(LINE2_PARTS_JS)
+    assert parts[parts.index("time") + 1] == "keep"
+    expect(page.locator(OPEN_BUTTON)).to_have_accessible_name(re.compile("保持中$"))
+
+
+def test_kept_unread_pending_reply_narrow(open_story: OpenStory) -> None:
+    """幅 390px で未読・保持中・レビュー中の返信ありを全て持つ行。マーカーの文字を折り返さず、「レビュー中」は次の行へ移り、行の外へはみ出さない（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadrow--kept-unread-pending-reply-narrow")
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    # 検証（文字を折り返さない）
+    lines = [page.locator(selector).evaluate(TEXT_LINES_JS) for selector in (UNREAD, KEEP, PENDING)]
+    assert lines == [1, 1, 1]
+    # 検証（レビュー中のマーカーだけが次の行へ移る）
+    unread, keep, pending = (page.locator(selector).bounding_box() for selector in (UNREAD, KEEP, PENDING))
+    assert unread is not None
+    assert keep is not None
+    assert pending is not None
+    assert keep["y"] < unread["y"] + unread["height"]
+    assert pending["y"] >= keep["y"] + keep["height"]
+    # 検証（向けた項目の ID は全体を出し、行の外へはみ出さない）
+    target = page.locator(f"{LINE2} [data-part=target]")
+    assert target.inner_text() == "D-12345"
+    assert target.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
+    assert page.locator(LINE2).evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
+    assert page.evaluate(NO_PAGE_SCROLL_JS)

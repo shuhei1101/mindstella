@@ -23,9 +23,18 @@ from .fixture_types import (
     MakePost,
     MakeThread,
     MakeWorkspace,
+    SnapshotTree,
     WriteThreads,
 )
-from .thread_helpers import drop_post_key, find_thread, threads_path
+from .thread_helpers import (
+    OVER_LIMIT_COUNT,
+    drop_post_key,
+    find_thread,
+    only_error,
+    only_item,
+    result_items,
+    threads_path,
+)
 
 # 取り込んだ日時
 TAKEN_AT = "2026-10-12T00:30:00+00:00"
@@ -60,23 +69,23 @@ def test_normal(
         ),
     )
     # 実行
-    first = call_tool("thread", workspace=str(root), id="TH-1")
+    first = call_tool("thread", workspace=str(root), ids=["TH-1"])
     # 検証
-    assert first.is_error is False
-    assert first.data is not None
-    assert [(post["id"], post["body"], post["read"], post["taken"]) for post in as_dicts(first.data["posts"])] == [
+    item = only_item(first)
+    assert [(post["id"], post["body"], post["read"], post["taken"]) for post in as_dicts(item["posts"])] == [
         ("TH-1-3", "了解", False, None)
     ]
-    assert [(event["kind"], event["author"]) for event in as_dicts(first.data["events"])] == [
+    assert [(event["kind"], event["author"]) for event in as_dicts(item["events"])] == [
         ("closed", "user"),
         ("reopened", "user"),
     ]
+    assert all(event["created"] for event in as_dicts(item["events"]))
+    assert item["omitted_posts"] == 2
     saved = find_thread(root, "TH-1")["posts"]
     assert [post["read"] for post in as_dicts(saved)] == [True, True, True]
     assert as_dicts(saved)[2]["taken"] is None
-    second = call_tool("thread", workspace=str(root), id="TH-1")
-    assert second.data is not None
-    assert second.data["posts"] == []
+    second = call_tool("thread", workspace=str(root), ids=["TH-1"])
+    assert (only_item(second)["posts"], only_item(second)["omitted_posts"]) == ([], 3)
 
 
 def test_normal_when_all_posts(
@@ -100,11 +109,11 @@ def test_normal_when_all_posts(
         ),
     )
     # 実行
-    result = call_tool("thread", workspace=str(root), id="TH-1", unread_only=False)
+    result = call_tool("thread", workspace=str(root), ids=["TH-1"], unread_only=False)
     # 検証
-    assert result.is_error is False
-    assert result.data is not None
-    assert [post["id"] for post in as_dicts(result.data["posts"])] == ["TH-1-1", "TH-1-2", "TH-1-3"]
+    item = only_item(result)
+    assert [post["id"] for post in as_dicts(item["posts"])] == ["TH-1-1", "TH-1-2", "TH-1-3"]
+    assert item["omitted_posts"] == 0
     assert [post["read"] for post in as_dicts(find_thread(root, "TH-1")["posts"])] == [True, True, True]
 
 
@@ -121,10 +130,9 @@ def test_error_when_thread_not_found(
     write_threads(root, make_thread("TH-1"))
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("thread", workspace=str(root), id="TH-9")
+    result = call_tool("thread", workspace=str(root), ids=["TH-9"])
     # 検証
-    assert result.is_error is True
-    assert "TH-9" in result.text
+    assert "TH-9" in only_error(result)
     assert threads_path(root).read_bytes() == before
 
 
@@ -134,7 +142,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
     root = tmp_path / "empty"
     root.mkdir()
     # 実行
-    result = call_tool("thread", workspace=str(root), id="TH-1")
+    result = call_tool("thread", workspace=str(root), ids=["TH-1"])
     # 検証
     assert result.is_error is True
     assert str(root) in result.text
@@ -155,7 +163,7 @@ def test_error_when_write_fails(
     before = threads_path(root).read_bytes()
     lock_dirs(root / RECORD_DIR)
     # 実行
-    result = call_tool("thread", workspace=str(root), id="TH-1")
+    result = call_tool("thread", workspace=str(root), ids=["TH-1"])
     # 検証
     assert result.is_error is True
     assert result.text.startswith("エラー: ")
@@ -177,7 +185,7 @@ def test_error_when_schema_mismatch(
     drop_post_key(root, "author")
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("thread", workspace=str(root), id="TH-1")
+    result = call_tool("thread", workspace=str(root), ids=["TH-1"])
     # 検証
     assert result.is_error is True
     assert any(line.startswith("threads.yaml: items[0]") for line in result.text.splitlines())
@@ -198,11 +206,9 @@ def test_normal_when_external_target(
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", body="台詞を直して"), target="A-1"))
     row = world.doc_row()
     # 実行
-    result = world.server.call("thread", workspace=str(root), id="TH-1")
+    result = world.server.call("thread", workspace=str(root), ids=["TH-1"])
     # 検証
-    assert result.is_error is False, result.text
-    assert result.data is not None
-    assert result.data["target_external"] == {
+    assert only_item(result)["target_external"] == {
         "source": EXT_SOURCE,
         "ref": DEVELOP,
         "path": EXT_DOC_PATH,
@@ -230,12 +236,10 @@ def test_normal_when_converted_external_target(
     row = world.doc_row(path=EXT_PROMPT_PATH)
     markdown = world.fetch_doc(EXT_PROMPT_PATH)["markdown"]
     # 実行
-    result = world.server.call("thread", workspace=str(root), id="TH-1")
+    result = world.server.call("thread", workspace=str(root), ids=["TH-1"])
     # 検証
-    assert result.is_error is False, result.text
-    assert result.data is not None
     assert isinstance(markdown, str)
-    assert result.data["target_external"] == {
+    assert only_item(result)["target_external"] == {
         "source": EXT_SOURCE,
         "ref": DEVELOP,
         "path": EXT_PROMPT_PATH,
@@ -262,11 +266,59 @@ def test_normal_when_external_target_without_body(
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", body="指示を直して"), target="A-1"))
     conversion_error = as_dict(world.fetch_doc(EXT_PROMPT_PATH)["conversionError"])
     # 実行
-    result = world.server.call("thread", workspace=str(root), id="TH-1")
+    result = world.server.call("thread", workspace=str(root), ids=["TH-1"])
     # 検証
-    assert result.is_error is False, result.text
-    assert result.data is not None
-    target = as_dict(result.data["target_external"])
+    target = as_dict(only_item(result)["target_external"])
     assert target["path"] == EXT_PROMPT_PATH
     assert (target["body"], target["body_format"], target["uncommittable"]) == (None, None, None)
     assert as_str(conversion_error["detail"]) in as_str(target["error"])
+
+
+def test_normal_when_multiple_ids(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """複数のスレッドを 1 回で読み込み、無いスレッドの件だけをエラーにする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1")),
+        make_thread("TH-2", make_post("TH-2-1")),
+    )
+    # 実行
+    result = call_tool("thread", workspace=str(root), ids=["TH-2", "TH-9", "TH-1"])
+    # 検証
+    second, missing, first = result_items(result)
+    assert (second["id"], missing["id"], first["id"]) == ("TH-2", "TH-9", "TH-1")
+    assert [post["id"] for post in as_dicts(second["posts"])] == ["TH-2-1"]
+    assert [post["id"] for post in as_dicts(first["posts"])] == ["TH-1-1"]
+    assert as_dicts(find_thread(root, "TH-1")["posts"])[0]["read"] is True
+    assert as_dicts(find_thread(root, "TH-2")["posts"])[0]["read"] is True
+    assert "TH-9" in as_str(missing["error"])
+
+
+def test_error_when_too_many_ids(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """101 件を指定すると、何も書き込まずにエラーで終わる（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1"))
+    before = snapshot_tree(root)
+    # 実行
+    result = call_tool("thread", workspace=str(root), ids=["TH-1"] * OVER_LIMIT_COUNT)
+    # 検証
+    assert result.is_error is True
+    assert "エラー: 引数の誤り: ids:" in result.text
+    assert "100" in result.text
+    assert snapshot_tree(root) == before

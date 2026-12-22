@@ -161,3 +161,56 @@ def test_normal_when_unpublished(
     assert (as_dict(thread)["status"], as_dict(thread)["summary"]) == ("open", "案の相談")
     assert [post["id"] for post in as_dicts(as_dict(thread)["posts"])] == ["TH-1-1"]
     assert as_dict(thread)["events"] == []
+
+
+def test_normal_when_kept(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """公開済みで有効な残す指定だけを返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    by_ai = {
+        "author": "ai",
+        "reason": "後で参照する一覧",
+        "created": "2026-10-12T03:00:00+00:00",
+    }
+    by_user = {"author": "user", "reason": None, "created": "2026-10-12T03:00:00+00:00"}
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1"),
+            make_post("TH-1-2", author="ai"),
+            keep={**by_ai, "last_post": "TH-1-2"},
+        ),
+        make_thread(
+            "TH-2",
+            make_post("TH-2-1"),
+            make_post("TH-2-2", author="ai"),
+            keep={**by_ai, "last_post": "TH-2-2", "published": False},
+        ),
+        make_thread(
+            "TH-3",
+            make_post("TH-3-1"),
+            make_post("TH-3-2", author="ai"),
+            keep={**by_user, "last_post": "TH-3-1"},
+        ),
+        make_thread(
+            "TH-4",
+            make_post("TH-4-1"),
+            make_post("TH-4-2", author="ai", published=False),
+            keep={**by_user, "last_post": "TH-4-1"},
+        ),
+    )
+    url = serve_preview(root)
+    # 実行
+    result = http_request(url, THREADS_PATH)
+    # 検証
+    assert result.status == 200
+    keeps = {thread["id"]: thread["keep"] for thread in as_dicts(result.json()["threads"])}
+    assert keeps == {"TH-1": by_ai, "TH-2": None, "TH-3": None, "TH-4": by_user}

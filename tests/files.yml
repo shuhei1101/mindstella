@@ -840,7 +840,7 @@ files:
   - topic:起動
 - path: nfr/test_record_operation_time.py
   name: 記録の更新とスレッドの操作の時間の非機能要件テスト
-  description: NFR-26（記録の更新とスレッドの操作の時間）を、記録が数百件のワークスペースで adopt・thread・update_thread・set_thread_status の 1 回の時間を測って確かめる非機能要件テスト。決定値や測る操作を変えるときに読む。
+  description: NFR-26（記録の更新とスレッドの操作の時間）を、記録が数百件のワークスペースで adopt・thread・update_thread・set_thread_status・reply の、1 件と 100 件を指定した 1 回の時間を測って確かめる非機能要件テスト。決定値や測る操作を変えるときに読む。
   tags:
   - tool:pytest
   - topic:非機能要件

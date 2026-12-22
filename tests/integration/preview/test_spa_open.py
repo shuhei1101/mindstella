@@ -896,6 +896,40 @@ def test_normal_when_thread_replied_and_closed(
     assert as_dicts(as_dict(thread)["events"])[-1].get("reason") is None
 
 
+def test_normal_when_thread_kept_and_released(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """オープンのスレッドを残し、書き込みの並びの末尾と一覧に表示し、もう一度押して解除する（正常系）。"""
+    # 準備
+    url, root = write_review_preview(
+        make_item("D-1"),
+        threads=(make_thread("TH-1", make_post("TH-1-1", body="質問"), make_post("TH-1-2", author="ai", body="答え"), summary="相談"),),
+    )
+    open_spa(page, url, "?panel=comments&thread=TH-1")
+    panel = page.get_by_role("dialog", name="コメント")
+    keep = panel.get_by_role("button", name="保持", exact=True)
+    # 実行（保持する）
+    keep.click()
+    # 検証
+    expect(keep).to_have_attribute("aria-pressed", "true")
+    expect(panel.locator("ol > li > article").last).to_contain_text("あなたが保持しました")
+    kept = as_dict(as_list(as_dict(_workspace_yaml(root, "threads.yaml"))["items"])[0])
+    assert as_dict(kept["keep"])["author"] == "user"
+    # 実行（一覧へ戻る）
+    panel.get_by_role("button", name="一覧へ戻る").click()
+    # 検証
+    row = panel.locator("li[data-thread='TH-1']")
+    expect(row).to_contain_text("保持中")
+    # 実行（もう一度開いて解除する）
+    row.locator("> button").click()
+    keep.click()
+    # 検証
+    expect(keep).to_have_attribute("aria-pressed", "false")
+    expect(panel.locator("article[data-event=keep]")).to_have_count(0)
+    released = as_dict(as_list(as_dict(_workspace_yaml(root, "threads.yaml"))["items"])[0])
+    assert "keep" not in released
+
+
 def test_normal_when_comment_draft_restored(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
     """コメントの入力欄の下書きをサーバーに保ち、読み込み直すと同じ入力欄に戻す（正常系）。"""
     # 準備

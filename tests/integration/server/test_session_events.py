@@ -27,6 +27,7 @@ from workspace_fixtures import (
 
 from .history_helpers import add_item, commit, read_history, read_items
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
+from .thread_helpers import find_thread, only_item
 
 # 状態に書き込む MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
@@ -206,8 +207,8 @@ def _start_reviewing(
 
 def _decide_during_work(server: McpServer, root: Path) -> None:
     """D-1 の案 A を採用し、作業の途中の commit でまとめる（資料の状態は変わらない）。"""
-    adopted = server.call("adopt", workspace=str(root), id="D-1", key="A")
-    assert adopted.is_error is False, adopted.text
+    adopted = server.call("adopt", workspace=str(root), items=[{"id": "D-1", "key": "A"}])
+    assert only_item(adopted)["error"] is None
     commit(server.call, root, "D-1 を決めた")
     assert _doc_status(root) == "確認中"
 
@@ -293,3 +294,81 @@ def test_normal_when_docs_completed_after_screen_save(
     assert saved == 200, body
     assert (decision_after_save, doc_after_save) == ("決定済み", "確認中")
     assert _doc_status(root) == "完成"
+
+
+def test_normal_when_only_keep_unpublished(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """stop で、公開していないものが AI の残す指定だけのときも公開する（正常系）。"""
+    # 準備
+    world = session_world
+    path = world.root / "webhook.ini"
+    path.write_text(f"{webhook.url}\n", encoding="utf-8")
+    world.start({WEBHOOK_FILE_ENV: str(path)})
+    workspace_id = str(world.create_workspace()["id"])
+    world.write_session(workspace_id, session=SESSION_ID, claude_session_id="c-1")
+    root = world.folder()
+    keep = {
+        "author": "ai",
+        "reason": "利用者が後で参照する一覧",
+        "created": "2026-10-12T03:00:00+00:00",
+        "last_post": "TH-1-2",
+    }
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken="2026-10-12T00:30:00+00:00"),
+            make_post("TH-1-2", author="ai"),
+            keep={**keep, "published": False},
+        ),
+    )
+    (root / RECORD_DIR / "changes.yaml").write_text(
+        "last_seq: 0\nsets: []\npending:\n  added: []\n  changed: []\n", encoding="utf-8"
+    )
+    # 実行
+    _send(world, {"event": "prompt_submit", "claude_session_id": "c-1"})
+    result = _send(world, {"event": "stop", "claude_session_id": "c-1"})
+    wait_until(lambda: "published" not in as_dict(find_thread(root, "TH-1")["keep"]))
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert result == (200, {"recorded": True})
+    assert find_thread(root, "TH-1")["keep"] == keep
+    assert _read_changes(world)["sets"] == []
+    assert webhook.requests == []
+
+
+def test_normal_when_undecided_thread_remains(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """利用者が既読で返信のないスレッドが残っていても、応答を終えた後に資料を完成にする（正常系）。"""
+    # 準備
+    world = session_world
+    server, workspace_id = _start_reviewing(world, webhook)
+    root = world.folder()
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken="2026-10-12T00:30:00+00:00"),
+            make_post("TH-1-2", author="ai"),
+        ),
+    )
+    _decide_during_work(server, root)
+    # 実行
+    result = _respond(world, {"event": "stop"})
+    wait_until(lambda: _open_decisions(world, workspace_id) == [])
+    # 検証
+    assert result == (200, {"recorded": True})
+    assert _doc_status(root) == "完成"
+    thread = find_thread(root, "TH-1")
+    assert thread["status"] == "open"
+    assert "keep" not in thread

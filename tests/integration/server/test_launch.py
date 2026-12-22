@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 import yaml
 from json_values import as_dict, as_dicts, as_int, as_str
-from launch_fixtures import PLUGIN_DIR, LaunchSandbox, ServeFakeStatus, copy_plugin
+from launch_fixtures import PLUGIN_DIR, LaunchSandbox, ServeFakeStatus, copy_plugin, process_env
 from session_fixtures import (
     FAKE_BALANCER,
     FAKE_CLAUDE,
@@ -165,12 +165,6 @@ def world(
         for name in sandbox.sessions():
             sandbox.tmux("kill-session", "-t", f"={name}")
     pi.close()
-
-
-def _process_env(pid: int) -> dict[str, str]:
-    """プロセスの環境変数を読み込む（Linux の /proc）。"""
-    raw = Path(f"/proc/{pid}/environ").read_bytes().decode("utf-8")
-    return dict(entry.split("=", 1) for entry in raw.split("\0") if "=" in entry)
 
 
 def test_normal(world: LaunchWorld) -> None:
@@ -384,7 +378,7 @@ def test_normal_when_external_settings(world: LaunchWorld) -> None:
     assert result.returncode == 0, result.stderr
     status = read_server_status(world.sandbox.port)
     assert status is not None
-    assert _process_env(int(as_int(status["pid"])))[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    assert process_env(int(as_int(status["pid"])))[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
     assert f"Environment={ALLOWED_HOSTS_ENV}={ALLOWED_HOST}" in world.unit_text()
     assert ALLOWED_HOSTS_ENV not in as_dict(world.claude_records()[0]["env"])
 
@@ -554,3 +548,40 @@ def test_error_when_server_check_failed(
     assert "mindstella server restart" in result.stdout
     assert not any(call[:1] in (["start"], ["restart"]) for call in world.systemctl.calls())
     assert read_server_status(world.sandbox.port) == status
+
+
+def test_normal_when_plugin_dir_given(world: LaunchWorld, tmp_path: Path) -> None:
+    """`server restart --plugin-dir` は、`installPath` と違うフォルダのコードで起動する（正常系）。"""
+    # 準備
+    previous = copy_plugin(tmp_path / "previous-plugin")
+    # 実行
+    result = world.launch("server", "restart", "--plugin-dir", str(previous))
+    # 検証
+    assert result.returncode == 0, result.stderr
+    status = read_server_status(world.sandbox.port)
+    assert status is not None
+    assert status["plugin_root"] == str(previous)
+
+
+def test_error_when_plugin_dir_invalid(world: LaunchWorld, tmp_path: Path) -> None:
+    """プラグインでないフォルダを指定すると、常駐サーバーを止めずに終わる（異常系）。"""
+    # 準備
+    started = world.launch("server", "restart")
+    assert started.returncode == 0, started.stderr
+    before = read_server_status(world.sandbox.port)
+    empty = tmp_path / "empty-plugin"
+    empty.mkdir()
+    # 実行
+    rejected = world.launch("server", "restart", "--plugin-dir", str(empty))
+    after = read_server_status(world.sandbox.port)
+    status = world.launch("server", "status", "--plugin-dir", str(empty))
+    stop = world.launch("server", "stop", "--plugin-dir", str(empty))
+    # 検証
+    assert rejected.returncode == 1
+    assert str(empty) in rejected.stderr
+    assert before is not None
+    assert after is not None
+    assert after["pid"] == before["pid"]
+    assert (status.returncode, stop.returncode) == (2, 2)
+    assert "使い方" in status.stderr
+    assert "使い方" in stop.stderr

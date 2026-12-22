@@ -46,7 +46,7 @@ from .history_helpers import (
 )
 from .http_helpers import EventStream, http_request
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
-from .thread_helpers import find_thread
+from .thread_helpers import find_thread, only_item, threads_path
 
 # 手で崩した `changes.yaml`（`pending` から `added` を削除した）
 BROKEN_CHANGES = "last_seq: 0\nsets: []\npending:\n  changed: []\n"
@@ -323,6 +323,148 @@ def test_error_when_open_tasks_remain(session_world: SessionWorld, webhook: Fake
     assert webhook.requests == []
 
 
+# 取り込んだ日時
+TAKEN_AT = "2026-10-12T00:30:00+00:00"
+
+
+@pytest.fixture
+def seen_reply_posts(make_post: MakePost) -> Callable[[str], list[dict[str, object]]]:
+    """取り込み済みの利用者の書き込みと、利用者が既読の AI の返信を作る関数を返却する。"""
+
+    def _make(thread_id: str) -> list[dict[str, object]]:
+        """スレッドの ID から、利用者の書き込みと AI の返信の並びを作る。"""
+        return [
+            make_post(f"{thread_id}-1", body=f"{thread_id} の質問", read=True, taken=TAKEN_AT),
+            make_post(f"{thread_id}-2", author="ai", body="答えました"),
+        ]
+
+    return _make
+
+
+def test_error_when_undecided_threads_remain(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    seen_reply_posts: Callable[[str], list[dict[str, object]]],
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """hand_back が真で、利用者が既読で返信のないオープンのスレッドが残っていれば、まとめずに残っているスレッドを返却して拒む（異常系）。"""
+    # 準備
+    server, root = _start_with_webhook(session_world, webhook)
+    add_item(server.call, root, "decisions", DECISION_ITEM)
+    keep = {"author": "user", "reason": None, "created": TAKEN_AT}
+    write_threads(
+        root,
+        make_thread("TH-1", *seen_reply_posts("TH-1"), summary="一覧の相談"),
+        make_thread("TH-2", *seen_reply_posts("TH-2")),
+        make_thread(
+            "TH-3",
+            make_post("TH-3-1", read=True, taken=TAKEN_AT),
+            make_post("TH-3-2", author="ai", seen=False),
+        ),
+        make_thread("TH-4", *seen_reply_posts("TH-4"), make_post("TH-4-3")),
+        make_thread("TH-5", *seen_reply_posts("TH-5"), keep={**keep, "last_post": "TH-5-2"}),
+        make_thread(
+            "TH-6",
+            *seen_reply_posts("TH-6"),
+            status="closed",
+            events=[{"kind": "closed", "author": "user", "reason": None, "created": TAKEN_AT}],
+        ),
+        make_thread(
+            "TH-7",
+            *seen_reply_posts("TH-7"),
+            make_post("TH-7-3", author="ai"),
+            keep={**keep, "last_post": "TH-7-2"},
+        ),
+    )
+    changes_before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+    threads_before = threads_path(root).read_bytes()
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="D-1 を足す", hand_back=True)
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert result.is_error is True
+    lines = result.text.splitlines()
+    assert lines[0].startswith("エラー: 利用者が既読で返信のないスレッドが残っています")
+    rows = [line for line in lines if line.startswith("TH-")]
+    assert [row.split(": ")[0] for row in rows] == ["TH-1", "TH-2", "TH-7"]
+    assert rows[0].startswith("TH-1: 一覧の相談")
+    assert rows[1].startswith("TH-2: TH-2 の質問")
+    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
+    assert threads_path(root).read_bytes() == threads_before
+    assert webhook.requests == []
+
+
+def test_error_when_tasks_and_threads_remain(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    seen_reply_posts: Callable[[str], list[dict[str, object]]],
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """残っているタスクとスレッドを 1 回のエラーで返却する（異常系）。"""
+    # 準備
+    server, root = _start_with_webhook(session_world, webhook)
+    task_id = _add_task(server, root, "API を作る", "進行中")
+    write_threads(root, make_thread("TH-1", *seen_reply_posts("TH-1")))
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="a", hand_back=True)
+    # 検証
+    assert result.is_error is True
+    heads = [line.split(": ")[0] for line in result.text.splitlines()]
+    assert f"{task_id}: 進行中" in result.text
+    assert heads.index(task_id) < heads.index("TH-1")
+
+
+def test_normal_when_undecided_threads_during_work(
+    make_workspace: MakeWorkspace,
+    seen_reply_posts: Callable[[str], list[dict[str, object]]],
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """hand_back が偽では、決めていないスレッドが残っていてもまとめる（正常系）。"""
+    # 準備
+    root = make_workspace()
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
+    write_threads(root, make_thread("TH-1", *seen_reply_posts("TH-1")))
+    # 実行
+    result = call_tool("commit", workspace=str(root), summary="D-1 を足す")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["id"]
+
+
+def test_normal_when_publishing_keep(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    seen_reply_posts: Callable[[str], list[dict[str, object]]],
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """AI の残す指定を公開し、残したスレッドがあっても手番を返せる（正常系）。"""
+    # 準備
+    server, root = _start_with_webhook(session_world, webhook)
+    keep = {
+        "author": "ai",
+        "reason": "利用者が後で参照する一覧",
+        "created": TAKEN_AT,
+        "last_post": "TH-1-2",
+    }
+    write_threads(
+        root, make_thread("TH-1", *seen_reply_posts("TH-1"), keep={**keep, "published": False})
+    )
+    # 実行
+    result = server.call("commit", workspace=str(root), summary="残した", hand_back=True)
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert "TH-1" in as_list(result.data["published"])
+    assert find_thread(root, "TH-1")["keep"] == keep
+
+
 def test_normal_when_open_tasks_during_work(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
     """hand_back を引き渡さない commit は、未着手・進行中のタスクが残っていてもまとめる（正常系）。"""
     # 準備
@@ -553,8 +695,8 @@ def _pointing(*doc_ids: str) -> list[dict[str, str]]:
 
 def _adopt(server: McpServer, root: Path, decision_id: str) -> None:
     """検討事項の案 A を採用する。エラーならテストを止める。"""
-    result = server.call("adopt", workspace=str(root), id=decision_id, key="A")
-    assert result.is_error is False, result.text
+    result = server.call("adopt", workspace=str(root), items=[{"id": decision_id, "key": "A"}])
+    assert only_item(result)["error"] is None
 
 
 def _doc_statuses(root: Path) -> dict[str, object]:

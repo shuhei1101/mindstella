@@ -67,7 +67,7 @@ def test_normal(
         "ai",
         T_0100,
     )
-    assert (as_dict(first)["posts"], as_dict(first)["unread"], as_dict(first)["awaiting"]) == (2, 1, 0)
+    assert (as_dict(first)["posts"], as_dict(first)["ai_unread"], as_dict(first)["awaiting"]) == (2, 1, 0)
     unsummarized = as_list(items)[0]
     assert (as_dict(unsummarized)["summary"], as_dict(unsummarized)["target"], as_dict(unsummarized)["last_author"]) == (
         None,
@@ -132,7 +132,7 @@ def test_normal_when_filtered(
         make_thread("TH-4", make_post("TH-4-1", created=T_0400), tags=["調査"]),
     )
     # 実行
-    unread = call_tool("threads", workspace=str(root), tag="画面", unread=True)
+    unread = call_tool("threads", workspace=str(root), tag="画面", ai_unread=True)
     tagged = call_tool("threads", workspace=str(root), tag="画面", status="all")
     # 検証
     assert unread.data is not None
@@ -184,3 +184,53 @@ def test_error_when_schema_mismatch(
     # 検証
     assert result.is_error is True
     assert any(line.startswith("threads.yaml: items[0]") for line in result.text.splitlines())
+
+
+def test_normal_when_seen_and_kept(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """AI の書き込みを利用者が既読にしたかと、有効な残す指定を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    keep = {"author": "ai", "reason": "後で参照する一覧", "created": T_0300}
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", seen=False)),
+        make_thread("TH-2", make_post("TH-2-1"), make_post("TH-2-2", author="ai")),
+        make_thread(
+            "TH-3",
+            make_post("TH-3-1"),
+            make_post("TH-3-2", author="ai"),
+            keep={**keep, "last_post": "TH-3-2"},
+        ),
+        make_thread(
+            "TH-4",
+            make_post("TH-4-1"),
+            make_post("TH-4-2", author="ai"),
+            make_post("TH-4-3", created=T_0400),
+            keep={**keep, "last_post": "TH-4-2"},
+        ),
+    )
+    # 実行
+    result = call_tool("threads", workspace=str(root))
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    rows = {str(item["id"]): item for item in as_dicts(result.data["items"])}
+    assert {thread_id: row["seen"] for thread_id, row in rows.items()} == {
+        "TH-1": False,
+        "TH-2": True,
+        "TH-3": True,
+        "TH-4": True,
+    }
+    assert {thread_id: row["keep"] for thread_id, row in rows.items()} == {
+        "TH-1": None,
+        "TH-2": None,
+        "TH-3": keep,
+        "TH-4": None,
+    }

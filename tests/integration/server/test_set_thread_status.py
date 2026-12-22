@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from json_values import as_dict, as_dicts, as_list
+from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR, mindstella_session
 
 from .fixture_types import (
@@ -15,9 +15,18 @@ from .fixture_types import (
     MakeThread,
     MakeWorkspace,
     McpServer,
+    SnapshotTree,
     WriteThreads,
 )
-from .thread_helpers import drop_thread_key, find_thread, threads_path
+from .thread_helpers import (
+    OVER_LIMIT_COUNT,
+    drop_thread_key,
+    find_thread,
+    only_error,
+    only_item,
+    result_items,
+    threads_path,
+)
 
 # 取り込んだ日時
 TAKEN_AT = "2026-10-12T00:30:00+00:00"
@@ -53,11 +62,20 @@ def test_normal(
     )
     # 実行
     result = call_tool(
-        "set_thread_status", workspace=str(root), id="TH-1", status="closed", reason="了解を受けた"
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "closed", "reason": "了解を受けた"}],
     )
     # 検証
-    assert result.is_error is False
-    assert result.data == {"id": "TH-1", "status": "closed", "changed": True, "published": False}
+    assert only_item(result) == {
+        "id": "TH-1",
+        "error": None,
+        "status": "closed",
+        "changed": True,
+        "kept": False,
+        "taken": [],
+        "published": False,
+    }
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "closed"
     last = as_list(thread["events"])[-1]
@@ -85,16 +103,18 @@ def test_normal_when_reopen(
     )
     # 実行
     result = call_tool(
-        "set_thread_status", workspace=str(root), id="TH-1", status="open", reason="質問に答える"
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "open", "reason": "質問に答える"}],
     )
-    reply = call_tool("reply", workspace=str(root), id="TH-1", body="答えます", summary="質問")
+    reply = call_tool("reply", workspace=str(root), items=[{"id": "TH-1", "body": "答えます", "summary": "質問"}])
     # 検証
-    assert result.is_error is False
+    assert (only_item(result)["status"], only_item(result)["changed"]) == ("open", True)
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "open"
     last = as_list(thread["events"])[-1]
     assert (as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == ("reopened", "ai", "質問に答える")
-    assert reply.is_error is False
+    assert only_item(reply)["error"] is None
 
 
 def test_normal_when_unchanged(
@@ -110,11 +130,9 @@ def test_normal_when_unchanged(
     write_threads(root, make_thread("TH-1", status="closed", events=[USER_CLOSED]))
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("set_thread_status", workspace=str(root), id="TH-1", status="closed")
+    result = call_tool("set_thread_status", workspace=str(root), items=[{"id": "TH-1", "status": "closed"}])
     # 検証
-    assert result.is_error is False
-    assert result.data is not None
-    assert result.data["changed"] is False
+    assert only_item(result)["changed"] is False
     assert threads_path(root).read_bytes() == before
 
 
@@ -132,11 +150,12 @@ def test_error_when_reason_too_long(
     before = threads_path(root).read_bytes()
     # 実行
     result = call_tool(
-        "set_thread_status", workspace=str(root), id="TH-1", status="closed", reason="あ" * 401
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "closed", "reason": "あ" * 401}],
     )
     # 検証
-    assert result.is_error is True
-    assert "エラー: 引数の誤り: reason:" in result.text
+    assert "引数の誤り: reason:" in only_error(result)
     assert threads_path(root).read_bytes() == before
 
 
@@ -153,10 +172,9 @@ def test_error_when_thread_not_found(
     write_threads(root, make_thread("TH-1"))
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("set_thread_status", workspace=str(root), id="TH-9", status="closed")
+    result = call_tool("set_thread_status", workspace=str(root), items=[{"id": "TH-9", "status": "closed"}])
     # 検証
-    assert result.is_error is True
-    assert "TH-9" in result.text
+    assert "TH-9" in only_error(result)
     assert threads_path(root).read_bytes() == before
 
 
@@ -166,7 +184,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
     root = tmp_path / "empty"
     root.mkdir()
     # 実行
-    result = call_tool("set_thread_status", workspace=str(root), id="TH-1", status="closed")
+    result = call_tool("set_thread_status", workspace=str(root), items=[{"id": "TH-1", "status": "closed"}])
     # 検証
     assert result.is_error is True
     assert str(root) in result.text
@@ -188,7 +206,7 @@ def test_error_when_write_fails(
     before = threads_path(root).read_bytes()
     lock_dirs(root / RECORD_DIR)
     # 実行
-    result = call_tool("set_thread_status", workspace=str(root), id="TH-1", status="closed")
+    result = call_tool("set_thread_status", workspace=str(root), items=[{"id": "TH-1", "status": "closed"}])
     # 検証
     assert result.is_error is True
     assert result.text.startswith("エラー: ")
@@ -210,7 +228,7 @@ def test_error_when_schema_mismatch(
     drop_thread_key(root, "posts")
     before = threads_path(root).read_bytes()
     # 実行
-    result = call_tool("set_thread_status", workspace=str(root), id="TH-1", status="closed")
+    result = call_tool("set_thread_status", workspace=str(root), items=[{"id": "TH-1", "status": "closed"}])
     # 検証
     assert result.is_error is True
     assert any(line.startswith("threads.yaml: items[0]") for line in result.text.splitlines())
@@ -232,12 +250,14 @@ def test_error_when_awaiting_posts(
     before = threads_path(root).read_bytes()
     # 実行
     result = call_tool(
-        "set_thread_status", workspace=str(root), id="TH-1", status="closed", reason="了解を受けた"
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "closed", "reason": "了解を受けた"}],
     )
     # 検証
-    assert result.is_error is True
-    assert "TH-1-1" in result.text
-    assert "update_thread" in result.text
+    error = only_error(result)
+    assert "TH-1-1" in error
+    assert "take: true" in error
     assert threads_path(root).read_bytes() == before
 
 
@@ -264,11 +284,12 @@ def test_error_when_ai_post_unseen(
     before = threads_path(root).read_bytes()
     # 実行
     result = call_tool(
-        "set_thread_status", workspace=str(root), id="TH-1", status="closed", reason="了解を受けた"
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "closed", "reason": "了解を受けた"}],
     )
     # 検証
-    assert result.is_error is True
-    assert "TH-1-2" in result.text
+    assert "TH-1-2" in only_error(result)
     assert threads_path(root).read_bytes() == before
 
 
@@ -295,10 +316,12 @@ def test_normal_when_reopen_with_unseen(
     )
     # 実行
     result = call_tool(
-        "set_thread_status", workspace=str(root), id="TH-1", status="open", reason="質問に答える"
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "open", "reason": "質問に答える"}],
     )
     # 検証
-    assert result.is_error is False
+    assert (only_item(result)["status"], only_item(result)["changed"]) == ("open", True)
     assert find_thread(root, "TH-1")["status"] == "open"
 
 
@@ -318,8 +341,179 @@ def test_error_when_not_mindstella_session(
     before = threads_path(root).read_bytes()
     other = {"cwd": str(root), "claude_session_id": "c-other"}
     # 実行
-    result = mcp_server.call("set_thread_status", workspace=str(root), id="TH-1", status="closed", session=other)
+    result = mcp_server.call(
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "closed"}],
+        session=other,
+    )
     # 検証
     assert result.is_error is True
     assert result.text.startswith("エラー: MindStella のセッションだけが呼べます: set_thread_status")
     assert threads_path(root).read_bytes() == before
+
+
+def test_normal_when_multiple_items(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """件ごとに取り込みとクローズをまとめて実行し、処理できない件は理由を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", body="了解", read=True)),
+        make_thread(
+            "TH-2",
+            make_post("TH-2-1", read=True, taken=TAKEN_AT),
+            make_post("TH-2-2", author="ai", seen=False),
+        ),
+        make_thread("TH-3", make_post("TH-3-1")),
+    )
+    before = [find_thread(root, "TH-2"), find_thread(root, "TH-3")]
+    # 実行
+    result = call_tool(
+        "set_thread_status",
+        workspace=str(root),
+        items=[
+            {"id": "TH-1", "status": "closed", "take": True},
+            {"id": "TH-2", "status": "closed", "take": True},
+            {"id": "TH-3", "status": "closed", "take": True},
+            {"id": "TH-9", "status": "closed", "take": True},
+        ],
+    )
+    # 検証
+    items = result_items(result)
+    assert [item["id"] for item in items] == ["TH-1", "TH-2", "TH-3", "TH-9"]
+    closed, unseen, unread, missing = items
+    assert (closed["error"], closed["changed"], closed["taken"]) == (None, True, ["TH-1-1"])
+    thread = find_thread(root, "TH-1")
+    assert thread["status"] == "closed"
+    assert as_dicts(thread["posts"])[0]["taken"] is not None
+    assert "TH-2-2" in as_str(unseen["error"])
+    assert "TH-3-1" in as_str(unread["error"])
+    # AI が未読の書き込みは、`thread` で読み込むよう案内する
+    assert "thread" in as_str(unread["error"])
+    assert "TH-9" in as_str(missing["error"])
+    # 処理できなかったスレッドは、AI の既読も取り込みも変えない
+    assert [find_thread(root, "TH-2"), find_thread(root, "TH-3")] == before
+
+
+def test_normal_when_kept(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """オープンのスレッドを理由つきで残し、同じ呼び出しで別のスレッドをクローズにする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1", make_post("TH-1-1", read=True, taken=TAKEN_AT), make_post("TH-1-2", author="ai")
+        ),
+        make_thread(
+            "TH-2", make_post("TH-2-1", read=True, taken=TAKEN_AT), make_post("TH-2-2", author="ai")
+        ),
+    )
+    keep_item = {"id": "TH-2", "status": "keep", "reason": "利用者が後で参照する一覧"}
+    # 実行
+    first = call_tool(
+        "set_thread_status",
+        workspace=str(root),
+        items=[{"id": "TH-1", "status": "closed", "reason": "報告だけ"}, keep_item],
+    )
+    after_first = threads_path(root).read_bytes()
+    second = call_tool("set_thread_status", workspace=str(root), items=[keep_item])
+    # 検証
+    closed, kept = result_items(first)
+    assert (closed["status"], closed["kept"]) == ("closed", False)
+    assert (kept["status"], kept["changed"], kept["kept"], kept["published"]) == (
+        "open",
+        True,
+        True,
+        False,
+    )
+    thread = find_thread(root, "TH-2")
+    keep = as_dict(thread["keep"])
+    assert (keep["author"], keep["reason"], keep["last_post"], keep["published"]) == (
+        "ai",
+        "利用者が後で参照する一覧",
+        "TH-2-2",
+        False,
+    )
+    assert keep["created"]
+    assert (thread["status"], thread["events"]) == ("open", [])
+    assert only_item(second)["changed"] is False
+    assert threads_path(root).read_bytes() == after_first
+
+
+def test_error_when_keep_rejected(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """理由が無い・クローズ・取り込み待ちのスレッドは残さない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1", read=True, taken=TAKEN_AT)),
+        make_thread(
+            "TH-2",
+            make_post("TH-2-1", read=True, taken=TAKEN_AT),
+            status="closed",
+            events=[USER_CLOSED],
+        ),
+        make_thread("TH-3", make_post("TH-3-1", read=True)),
+    )
+    before = threads_path(root).read_bytes()
+    # 実行
+    result = call_tool(
+        "set_thread_status",
+        workspace=str(root),
+        items=[
+            {"id": "TH-1", "status": "keep"},
+            {"id": "TH-2", "status": "keep", "reason": "一覧"},
+            {"id": "TH-3", "status": "keep", "reason": "一覧"},
+        ],
+    )
+    # 検証
+    no_reason, closed, awaiting = [as_str(item["error"]) for item in result_items(result)]
+    assert "引数の誤り: reason:" in no_reason
+    assert "クローズ" in closed
+    assert "TH-3-1" in awaiting
+    assert threads_path(root).read_bytes() == before
+
+
+def test_error_when_too_many_items(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """101 件を指定すると、何も書き込まずにエラーで終わる（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1"))
+    before = snapshot_tree(root)
+    items = [{"id": "TH-1", "status": "closed"}] * OVER_LIMIT_COUNT
+    # 実行
+    result = call_tool("set_thread_status", workspace=str(root), items=items)
+    # 検証
+    assert result.is_error is True
+    assert "エラー: 引数の誤り: items:" in result.text
+    assert "100" in result.text
+    assert snapshot_tree(root) == before
