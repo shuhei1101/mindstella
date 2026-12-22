@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T16:12:14.533026+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-965-1（新規）・MOD-489-113・MOD-489-123・MOD-489-32・MOD-489-129・MOD-489-76・MOD-489-60・MOD-695-7・MOD-943-3・MOD-797-5・MOD-766-1・MOD-489-20・MOD-489-71・MOD-489-45・MOD-489-46・MOD-489-47・MOD-489-48・MOD-489-33・MOD-489-251・MOD-797-2・MOD-892-1・MOD-489-6・MOD-489-9・MOD-489-22
+    updated_by: planner
+    updated_at: '2026-12-22T16:32:33.106002+00:00'
   - process: ドキュメント修正
     status: todo
     note: docs/guide/プレビューを見る.mark.md・docs/library/LIB-489-13.yaml・mdmark-version.ini・files.yml
