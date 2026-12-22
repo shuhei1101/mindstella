@@ -95,6 +95,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T09:03:31.079669+00:00'
   - process: 結合テスト作成
-    status: done
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-22T10:57:59.375802+00:00'
+    updated_at: '2026-12-22T11:09:35.352628+00:00'
+    note: develop（#951）の取り込み（4a414f22）の後の再実行。テストコードは合格済み。単体テストの全件・lint・実行範囲の表の再判定・TL-3 と TL-4 の結合テストを実行してログを配置する
