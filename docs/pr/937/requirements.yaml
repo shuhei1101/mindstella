@@ -1,0 +1,50 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 起動時に project-index が応答しなくても、応答した後に、起動時に行うはずだった処理とワークスペースの配信を開始する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-10.yaml
+    impact: changed
+    detail: 常駐サーバーの動作中に外部公開の登録が消えた場合に、登録を再作成し、外部から同じ URL で開ける状態に戻す
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-42.yaml
+    impact: following
+    detail: 外部公開の登録を確認する設定を追加する場合に、登録できる設定の一覧へ加える
+    depends_on:
+      - docs/scenario/SC-489-10.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 起動し直した後に同じ URL で画面を開く流れが、配信の開始処理の変更で壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 配信の開始前にワークスペースを移し替える流れが、再試行の追加で壊れないことを確認する
+    depends_on: []
+docs:
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: 外部公開の登録が消えた場合の再作成と、登録を確認する設定の指定方法を追加する
+    status: todo
+  - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
+    new: false
+    change: 登録できる環境変数に、外部公開の登録を確認する設定を追加する（設定を追加する場合）
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 登録のサブコマンドの引数と、配信のやり直しを依頼する手段を、確定した設計に合わせる
+    status: todo
+scope_out:
+  - item: aituber の「制作を開く」で、セッションと画面の状態を確認してから URL を返却する変更
+    reason: aituber のリポジトリで shuhei1101/aituber#661 が扱う。この作業は MindStella の側の手段のみを扱う
+    plan: none
+  - item: shuhdev-gateway の一時登録を WSL の再起動の後も残す変更
+    reason: 要望に含まれない。MindStella の側で登録の消失から復旧できれば足りる
+    plan: none
+  - item: 常駐サーバーのログの肥大化の対策
+    reason: 要望に含まれない。再試行のログは、この作業で間引く
+    plan: '#934'
