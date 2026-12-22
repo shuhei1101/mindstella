@@ -143,7 +143,7 @@ classes:
           description: 何も返さない
         process: |-
           1. 状態のフォルダの `snapshot/` を読む（`_load_snapshot`）
-             - 無い場合、今の中身で前回の中身を作り（`take_snapshot`）、書いて（`_save_snapshot`）、比べない
+             - 無い場合、今の中身で前回の中身を作り（`take_snapshot`）、書いて（`_save_snapshot`）、比べない。重なった ID は、`poll` の 3. と同じく求める
              - ある場合、前回の中身にして `poll` を 1 回呼ぶ（書いた元は `external` として扱う。止まっていた間はどのセッションの応答の途中か分からないため）
           2. 決まっていない検討事項の記録が無ければ作る（『資料の自動の完成』の `ensure_open_decisions`）
              - `WriteFailedError` を捕まえた場合、検知は続ける（次に始めるときに作る）
@@ -183,9 +183,9 @@ classes:
           3. 書いた元を見分け（`classify_writer`）、違いを求める（`diff_snapshots`）。前回と今の中身で用語集の照合に使用するファイルが違えば、書いた元によらず `_glossary_generation` を 1 進めてから `_glossary_pending` を真にする（`touches_glossary`。照合のスレッドが 2 つの間で番号を比べても、`_glossary_pending` を真に戻して取りこぼさないため）
              - 違いが無い、または書いた元が `git` の場合、前回の中身を置き換えるだけにする
              - それ以外の場合、記録して（`record_diff`）、前回の中身を置き換え、`snapshot/` に書く（`_save_snapshot`）。書いた元が `external` なら `_external_since` を今にする
-             - 記録で `WriteFailedError` が起きた場合、前回の中身を置き換えずにログに残す（次の回で再記録する）
+             - 記録で `WriteFailedError` が起きた場合、前回の中身を置き換えずにログに残し、重なった ID を求めずに終える（次の回で再記録する）
                - `[ERROR]` `[change-detection] {ワークスペースの ID} write_failed: {パス}`
-             - 重なった ID を求め（`find_duplicate_ids`）、前に知らせたものと違えば `_duplicates` を置き換え、ペインへ貼り付ける（`paste_duplicates`）
+             - 重なった ID を求め（`find_duplicate_ids`）、前に通知したものと違えば `_duplicates` を置き換え、空でない場合のみペインへ貼り付ける（`paste_duplicates`）
           4. `_external_since` から `EXTERNAL_COMMIT_DELAY_SEC` が過ぎていれば、鍵とロックを取って外部の変更をまとめ（『変更履歴』の `flush_pending` を `ai` で呼ぶのと同じく、`pending.by` が `external` のときだけ `commit_pending` で説明 `EXTERNAL_SUMMARY`・`by: external`）、`_external_since` を `None` にする
           5. `_glossary_pending` が真で、`_glossary_retry_at` が `None` か過ぎていて、`.git/MERGE_HEAD`・`.git/index.lock` が無く、`_glossary_thread` が動いていなければ、鍵とロックを放した後に照合のデーモンのスレッドを始め、待たずに戻る（スレッドは `sync_glossary` を 1 回呼ぶ。project-index の `write_docs` は `.mindstella.lock` を取らず、待ちの間にツールの書き込みを止めないため。project-index に届かない・応答が遅い間も変更の検知を止めないため）
              - `sync_glossary` が例外を送出した場合、例外の種類によらず `_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする（時刻を過ぎた後の `poll` で照合し直す）。例外の種類と本文が `_glossary_failed_logged` と違うときだけ、スタックトレースつきでログに残してその値にする
