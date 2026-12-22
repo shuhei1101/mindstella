@@ -65,3 +65,9 @@ scope_out:
   - item: 常駐サーバーのログの肥大化の対策
     reason: 要望に含まれない。再試行のログは、この作業で間引く
     plan: '#934'
+  - item: 公開ドキュメント（docs/guide）の本文の段落を敬体にする変更
+    reason: 規約『文章の書き方』の style-user-doc-01 から外れているが、要望に含まれない。既存の段落が全て常体のため、この作業の追加分も常体に合わせた
+    plan: '#939'
+  - item: planner『実装』の手順が参照を求める template-setup-procedure・template-reference が knowledge に無いことの修正
+    reason: ai-monitor の手順書の問題で、要望に含まれない。shuhei1101/ai-monitor#4012 が扱う
+    plan: none
