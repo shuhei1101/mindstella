@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit: 32ea02794bfbb3bb1821103638fece5511b85e37
     thread: https://github.com/shuhei1101/mindstella/pull/923#discussion_r5010185074
+  - topic: lucide に同じ絵が無い 7 個のアイコンを、意味の近い絵に置き換えるか（#893）
+    decision: 7 個とも lucide の近い絵（board=Kanban・graph=Waypoints・main=CircleDot・research=Microscope・task=ListTodo・term=BookA・log=MessagesSquare）にする。状態のマーカーとトップバーのロゴは今の絵を残す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 10d1f63811728e64458daa4de2a884046809c533
+    thread: https://github.com/shuhei1101/mindstella/pull/923#discussion_r5010569792
