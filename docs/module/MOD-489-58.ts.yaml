@@ -227,6 +227,7 @@ notes:
     | `mdmarkMediaConfig` | media・max-height・高さ・config | `mdmarkMapConfig`（`map` を返却する） | 別に新規作成する。役割が似ているが、値の意味が違い、既定を適用する |
     | `LIBRARY_LOAD_TIMEOUT_MS` | TIMEOUT・上限・20000 | `LINE_DIFF_TIMEOUT_MS`（行の差分の計算の上限） | 別に新規作成する。待つものも導出元も異なる |
     | `useLibraryWait` | wait・loading・startedAt・待ち | `useLibrary`（1 つのライブラリの状態を返却する） | 別に新規作成する。役割が似ているが、複数の名前を受け、時刻を返却する |
+    | `withTimeout`（上限を過ぎたら拒否する。ファイルの中のみで使用する） | timeout・Promise.race・AbortSignal | なし | 別に新規作成する |
     | `MEDIA_MAX_HEIGHT_DEFAULT` | 40%・max-height・既定 | mdmark の `DEFAULT_MEDIA_MAX_HEIGHT`（`80%`。公開されていない） | 別に新規作成する。MindStella の既定で、このファイルのみで使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』） |
   待ちの上限: |-
     - 読み込みと、`LIBRARY_LOAD_TIMEOUT_MS` で拒否する Promise のうち、先に決まった方を結果にする。上限を過ぎたら `failed` に記録して通知し、null で解決する。読み込みが先に決まったらタイマーを解除する

@@ -1,26 +1,38 @@
 // 本文の読み込み中の表示のストーリー
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 
 import { BodyLoading } from "@/shared/components/body-loading";
 import { useThemeStore } from "@/shared/stores/theme-store";
 
+/** 読み込みを始めてから `elapsed` ミリ秒の時点から描く */
+const LoadingAfter = ({ elapsed }: { elapsed: number }) => {
+  const [startedAt] = useState(() => performance.now() - elapsed);
+  return <BodyLoading startedAt={startedAt} />;
+};
+
 const meta = {
   title: "Shared/BodyLoading",
   component: BodyLoading,
+  args: { startedAt: 0 },
 } satisfies Meta<typeof BodyLoading>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 待ちが 1 秒を超えたとき。回るアイコンと文言を出す */
-export const Loading: Story = {};
+/** 待ちが 1 秒未満のとき。1 行分の高さのみを確保する。1 秒後に Loading へ替わる */
+export const Waiting: Story = { render: () => <LoadingAfter elapsed={0} /> };
+
+/** 待ちが 1 秒以上になったとき。回るアイコンと文言を出す */
+export const Loading: Story = { render: () => <LoadingAfter elapsed={2000} /> };
 
 /** 待ちが 10 秒以上になったとき。同じ位置の文言を、時間がかかっていることを伝える文言に替える */
-export const Slow: Story = { args: { slow: true } };
+export const Slow: Story = { render: () => <LoadingAfter elapsed={11_000} /> };
 
 /** ダーク。アイコンと文言は、ダークの補足の文字の色にする */
 export const Dark: Story = {
+  render: () => <LoadingAfter elapsed={2000} />,
   beforeEach: () => {
     // Mantine の配色は data-theme でなくテーマの状態に従うため、保存領域を書き換えずに状態ごとダークにする
     const before = useThemeStore.getState().theme;

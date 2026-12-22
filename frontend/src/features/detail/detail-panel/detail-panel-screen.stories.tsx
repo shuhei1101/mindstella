@@ -1,14 +1,12 @@
 // 詳細パネルの画面のストーリー。検討事項の案のカード（記号のアイコン・推奨と採用のバッジ・一覧の下の推奨の理由）と、本文と補足の欄の見分け方・本文の目次・外部の資料を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ComponentProps } from "react";
 import { waitFor } from "storybook/test";
 
 import { DetailFullscreen } from "@/features/detail/detail-fullscreen/detail-fullscreen";
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
-import { BodyLoading } from "@/shared/components/body-loading";
 import { buildIndex, type ExternalDocState, type MindmapData } from "@/shared/core/records";
-import { BodyLoadingSlot } from "@/testing/body-loading-slot";
 import { RECORDS } from "@/testing/msw/handlers";
 import { worker } from "@/testing/msw/browser";
 import { failLibrary, stallLibrary } from "@/testing/stalled-libraries";
@@ -319,27 +317,23 @@ export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", 
 /** 外部の資料の長い値の全画面。配信元・ブランチ・パスと理由を切らずに折り返す */
 export const ExternalDocLongTextFullscreen: Story = { args: { path: "/?tab=docs&id=A-16&full=1", screen: fullscreenOf("A-16") } };
 
-/** 本文の位置に読み込み中の表示を差し込んだ、mdmark を読み込む途中の詳細パネル */
-const loadingPanelOf = (id: string, loading: ReactNode) => {
-  const Panel = fullHeightOf(id);
-  const Loading = () => (
-    <BodyLoadingSlot into="[data-body-view]" loading={loading}>
-      <Panel />
-    </BodyLoadingSlot>
-  );
-  return Loading;
+/** mdmark を待つ間（1 秒以上）。本文の見出しの下に、回るアイコンと「本文を読み込んでいます」を出す。見出し・タブ・コメントの入力はそのまま使用できる */
+export const BodyLibraryLoading: Story = {
+  args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
+  beforeEach: () => {
+    respond();
+    return stallLibrary("mdmark", 2000);
+  },
 };
-
-const stalled = () => {
-  respond();
-  return stallLibrary("mdmark");
-};
-
-/** mdmark を待つ間（1 秒を超えたとき）。本文の見出しの下に、回るアイコンと「本文を読み込んでいます」を出す。見出し・タブ・コメントの入力はそのまま使用できる */
-export const BodyLibraryLoading: Story = { args: { path: "/?tab=docs&id=A-9", screen: loadingPanelOf("A-9", <BodyLoading />) }, beforeEach: stalled };
 
 /** mdmark を 10 秒以上待っている。同じ位置の文言を「本文の読み込みに時間がかかっています」に替える */
-export const BodyLibrarySlow: Story = { args: { path: "/?tab=docs&id=A-9", screen: loadingPanelOf("A-9", <BodyLoading slow />) }, beforeEach: stalled };
+export const BodyLibrarySlow: Story = {
+  args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
+  beforeEach: () => {
+    respond();
+    return stallLibrary("mdmark", 11_000);
+  },
+};
 
 /** 待ちの上限を超えたとき。今の読み込みの失敗と同じ通知と、本文の原文を出す */
 export const BodyLibraryFailed: Story = {
@@ -399,23 +393,16 @@ const libraryPanelOf = (id: string) => {
 
 const DiffPanel = libraryPanelOf("A-31");
 
-/** 本文の位置に読み込み中の表示を差し込んだ、jsdiff を読み込む途中の詳細パネル */
-const DiffLoadingPanel = () => (
-  <BodyLoadingSlot into="[data-body-view]" loading={<BodyLoading />}>
-    <DiffPanel />
-  </BodyLoadingSlot>
-);
-
-/** 差分の表示で jsdiff を待つ間（1 秒を超えたとき）。「描いた結果」「原文の差分」の切り替えの下に、mdmark を待つ間と同じ表示を出す */
+/** 差分の表示で jsdiff を待つ間（1 秒以上）。「描いた結果」「原文の差分」の切り替えの下に、mdmark を待つ間と同じ表示を出す */
 export const DiffLibraryLoading: Story = {
-  args: { path: "/?tab=docs&id=A-31&diff=V-2", screen: DiffLoadingPanel },
+  args: { path: "/?tab=docs&id=A-31&diff=V-2", screen: DiffPanel },
   beforeEach: () => {
     respondLibraryData();
-    return stallLibrary("jsdiff");
+    return stallLibrary("jsdiff", 2000);
   },
 };
 
-/** 差分の表示で jsdiff の待ちの上限を超えたとき。差分を表示できない旨の通知と、今の本文を出す（変更の色分けが残るのは今のコードの動作で、実装の工程で差分なしの本文に修正する） */
+/** 差分の表示で jsdiff の待ちの上限を超えたとき。差分を表示できない旨の通知と、変更の色分けの無い今の本文を出し、「描いた結果」「原文の差分」の切り替えは出さない */
 export const DiffLibraryFailed: Story = {
   args: { path: "/?tab=docs&id=A-31&diff=V-2", screen: DiffPanel },
   beforeEach: () => {

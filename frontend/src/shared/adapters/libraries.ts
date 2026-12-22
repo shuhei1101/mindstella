@@ -73,7 +73,12 @@ type LibraryStatus = "loading" | "ready" | "failed";
 /** hook が返却する状態 */
 export type LibraryState = { status: LibraryStatus; library: unknown };
 
+/** 1 つのライブラリの読み込みを始めてから、失敗にするまでのミリ秒（非機能要件『描画のライブラリの読み込みを待つ上限』） */
+const LIBRARY_LOAD_TIMEOUT_MS = 20_000;
+
 const loading = new Map<LibraryName, Promise<unknown>>();
+/** 読み込みを始めた時刻（`performance.now()` の値） */
+const startedAt = new Map<LibraryName, number>();
 const loaded = new Map<LibraryName, unknown>();
 const failed = new Set<LibraryName>();
 const listeners = new Set<() => void>();
@@ -161,11 +166,33 @@ const loadMdmark = async (): Promise<unknown> => {
   return await importModule(js);
 };
 
-/** 1 つのライブラリを 1 度だけ読み込み、結果を返却する。読み込めなかったら代わりを読み込まず null を返却する */
+/** 上限を過ぎたら拒否する。上限の後に届いた結果は捨てる */
+const withTimeout = async (promise: Promise<unknown>): Promise<unknown> => {
+  let timer: number | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Error(`${String(LIBRARY_LOAD_TIMEOUT_MS)} ミリ秒を過ぎても読み込みが終わりません`));
+    }, LIBRARY_LOAD_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+};
+
+/** ライブラリの読み込みを始める。配る書き出しは通信を待たないため、上限を適用しない */
+const startLoading = (name: LibraryName): Promise<unknown> => {
+  const promise = name === "mdmark" ? loadMdmark() : loadScript(name);
+  return document.getElementById(MDMARK_EMBEDDED_ID) === null ? withTimeout(promise) : promise;
+};
+
+/** 1 つのライブラリを 1 度だけ読み込み、結果を返却する。読み込めないか上限を過ぎたら、代わりを読み込まず null を返却する */
 export const loadLibrary = (name: LibraryName): Promise<unknown> => {
   const started = loading.get(name);
   if (started !== undefined) return started;
-  const promise = (name === "mdmark" ? loadMdmark() : loadScript(name))
+  startedAt.set(name, performance.now());
+  const promise = startLoading(name)
     .then((library) => {
       if (library === undefined) throw new Error(name);
       loaded.set(name, library);
@@ -203,9 +230,22 @@ export const useLibrary = (name: LibraryName): LibraryState => {
   return { status, library: status === "ready" ? getLibrary(name) : null };
 };
 
+/** 指定したライブラリのうち、読み込みの途中のものを最も早く始めた時刻を返却する。途中のものが無ければ null */
+const waitingSince = (names: LibraryName[]): number | null => {
+  const starts = names.flatMap((name) => (libraryState(name) === "loading" ? (startedAt.get(name) ?? []) : []));
+  return starts.length === 0 ? null : Math.min(...starts);
+};
+
+/** 指定したライブラリを読み込み始め、待っている間は最も早く読み込みを始めた時刻を、待つものが無ければ null を返却する */
+export const useLibraryWait = (names: LibraryName[]): number | null => {
+  for (const name of names) void loadLibrary(name);
+  return useSyncExternalStore(subscribe, () => waitingSince(names));
+};
+
 /** テストの間で読み込みの状態と mdmark の設定を削除する */
 export const resetLibrariesForTest = (): void => {
   loading.clear();
+  startedAt.clear();
   loaded.clear();
   failed.clear();
   setMdmarkSettings(undefined, undefined);

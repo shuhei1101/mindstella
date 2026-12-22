@@ -9,6 +9,7 @@ import { MarkdownBody, type MarkdownBodyProps } from "@/shared/components/markdo
 import { loadLibrary } from "@/shared/adapters/libraries";
 import { renderDiagrams } from "@/shared/core/body-links";
 import { BODY_VIEW_DEFAULT } from "@/shared/core/markdown-decorate";
+import { stallLibrary } from "@/testing/stalled-libraries";
 
 import classes from "./markdown-body.stories.module.css";
 
@@ -617,3 +618,6 @@ export const SideTocLongBody: Story = {
     if (button !== null) await userEvent.click(button);
   },
 };
+
+/** `showLoading` を指定して mdmark を待っている。本文の代わりに読み込み中の表示を出し、原文と読み込めない旨は出さない */
+export const LibraryLoading: Story = { args: { source: LONG_SOURCE, showLoading: true }, beforeEach: () => stallLibrary("mdmark", 2000) };

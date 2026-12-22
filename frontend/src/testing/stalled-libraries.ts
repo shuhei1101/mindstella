@@ -1,7 +1,7 @@
 // ストーリーで、描画のライブラリの読み込みを、途中か失敗のままにする
 import { delay, http, HttpResponse } from "msw";
 
-import { LIBRARIES, resetLibrariesForTest, setMdmarkImportForTest, type LibraryName } from "@/shared/adapters/libraries";
+import { LIBRARIES, loadLibrary, resetLibrariesForTest, setMdmarkImportForTest, type LibraryName } from "@/shared/adapters/libraries";
 import { worker } from "@/testing/msw/browser";
 
 /** 前のストーリーが読み込んだライブラリと、読み込みの状態を削除する */
@@ -20,8 +20,16 @@ const freezeLoaders = (): (() => void) => {
   };
 };
 
-/** ライブラリの読み込みを終わらせず、回るアイコンを止める。戻り値を呼ぶと、読み込みの状態を削除して元に戻す */
-export const stallLibrary = (name: LibraryName): (() => void) => {
+/** `elapsed` ミリ秒前に始めたことにして、ライブラリの読み込みを始める */
+const startEarlier = (name: LibraryName, elapsed: number): void => {
+  const now = performance.now();
+  Object.defineProperty(performance, "now", { configurable: true, value: () => now - elapsed });
+  void loadLibrary(name);
+  Reflect.deleteProperty(performance, "now");
+};
+
+/** ライブラリの読み込みを終わらせず、回るアイコンを止める。`elapsed` は、描く時点で読み込みを始めてから過ぎているミリ秒。戻り値を呼ぶと、読み込みの状態を削除して元に戻す */
+export const stallLibrary = (name: LibraryName, elapsed: number): (() => void) => {
   clearLoaded(name);
   if (name === "mdmark") setMdmarkImportForTest(() => new Promise(() => undefined));
   else
@@ -30,6 +38,7 @@ export const stallLibrary = (name: LibraryName): (() => void) => {
         await delay("infinite");
       }),
     );
+  startEarlier(name, elapsed);
   const unfreeze = freezeLoaders();
   return () => {
     unfreeze();

@@ -1542,6 +1542,9 @@ files:
   tags:
   - tool:react
   - tool:mantine
+  related:
+  - to: MOD-986-1
+    type: implements
 - path: src/shared/components/body-loading.test.tsx
   name: 本文の読み込み中の表示のテスト
   description: 本文の読み込み中の表示の、経過時間に応じた文言と起点の保持を検証し、表示の時間や文言を変更する際に参照する。
@@ -2264,16 +2267,6 @@ files:
   - topic:ストーリー
   related:
   - to: frontend/src/shared/adapters/libraries.ts
-    type: see_also
-- path: src/testing/body-loading-slot.tsx
-  name: ストーリーの読み込み中の表示の差し込み
-  description: モックのストーリーで画面の本文の位置へ読み込み中の表示を差し込み、画面へつなぐ前の見た目を確認する際に参照する。
-  tags:
-  - tool:react
-  - tool:storybook
-  - topic:ストーリー
-  related:
-  - to: frontend/src/shared/components/body-loading.tsx
     type: see_also
 - path: src/shared/components/tag-expr-editor.tsx
   name: タグの式の編集
