@@ -685,6 +685,14 @@ files:
   - tool:pytest
   - topic:結合テスト
   - topic:色
+- path: integration/storybook_react/story_settle_helpers.py
+  name: ストーリーの表示が落ち着くまで待つ関数
+  description: 部品のストーリーの結合テストで、書体の読み込みとその後の描画を終えるのを待つ共通の関数。ストーリーを開いた後の待ち方を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
 - path: integration/storybook_react/storybook_frame_helpers.py
   name: HTML の本文の枠を描く部品のストーリーの結合テストの補助
   description: HTML の本文の枠を描く部品のストーリーの結合テストが共有する、枠の中を読む関数。テストの準備や共有の操作を追加・変更するときに読む。
