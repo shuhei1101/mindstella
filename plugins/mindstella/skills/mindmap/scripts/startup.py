@@ -619,7 +619,8 @@ def _start_preview(ctx: ResidentContext, root: Path) -> tuple[str, bool]:
     try:
         return ctx.previews.start(root)
     except SchemaMismatchError as error:
-        raise ApiError(422, "settings", str(error)) from error
+        # 合わない箇所（`config.yaml: {キーのパス}: {理由}` の行）も理由に含める
+        raise ApiError(422, "settings", "\n".join([str(error), *error.lines])) from error
     except WorkspaceIdConflictError as error:
         raise ApiError(409, "duplicate", str(error)) from error
     except WorkspaceNotFoundError as error:
