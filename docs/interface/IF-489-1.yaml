@@ -337,7 +337,7 @@ constraints:
   - item: 終わり方
     constraint: SIGTERM・SIGINT を受けるか『常駐サーバーの停止』が呼ばれると、配っているワークスペースごとに終了時のフック（`MINDSTELLA_PREVIEW_STOP_HOOK`）を起動時と同じポート・ワークスペースのフォルダの名前・画面のパスを追加して呼び、待ち受けを止めてプロセスを終える。終了時のフックは 1 つのワークスペースに 1 回だけ呼ぶ。フックのコマンドは新しいセッションで立て（`start_new_session`）、標準入出力をつながず、全てのワークスペースの分を立ててから、非機能要件『配信のフックの終わりを待つ上限』までまとめて終わりを待つ。立てられない・0 以外の終了コードで終わる・上限まで終わらないフックごとに『配信のフックの失敗の通知』を呼ぶ。通知の送信は同時に始め、全ての送信をまとめて非機能要件『Webhook の送信を待つ上限』まで待ってからプロセスを終える。MCP のクライアントが切れても終わらない。隔てた起動では終了時のフックを呼ばずにログに記録し、起動元のプロセスが止まったときもこの終わり方で終える（『常駐サーバーの起動時の照合』の制約「隔てた起動」「起動元の監視」）
   - item: 参照する環境変数
-    constraint: '`MINDSTELLA_PORT`・`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME`・`MINDSTELLA_ISOLATED`・`MINDSTELLA_PARENT_PID` を、常駐サーバーを起動した環境から読む。`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR` は読まない（`session` で受ける）'
+    constraint: '`MINDSTELLA_PORT`・`MINDSTELLA_ALLOWED_HOSTS`・`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK`・`MINDSTELLA_PREVIEW_CHECK_HOOK`・`PROJECT_INDEX_PORT`・`XDG_STATE_HOME`・`MINDSTELLA_ISOLATED`・`MINDSTELLA_PARENT_PID` を、常駐サーバーを起動した環境から読む。`TMUX`・`TMUX_PANE`・`CLAUDE_CONFIG_DIR` は読まない（`session` で受ける）'
     notes: テストで常駐サーバーを呼ぶときは、tmux への入力を確かめるフロー以外で `session` に `tmux`・`tmux_pane` を入れない（テストを動かすペインへ貼らないため）
   - item: 結果の組み立て
     constraint: ツールは、成功もエラーも `CallToolResult` を自分で組み立てて返す（成功は `structured_content` と同じ JSON の本文、エラーは `is_error` を真にした本文）。例外を送出して SDK に任せない

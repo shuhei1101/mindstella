@@ -8,7 +8,7 @@ constants:
     summary: 待ち受けの前に ID の一覧を再作成するときの `GET /settings/sources` を打ち切る秒数
     value: '5.0'
     refs:
-      - IF-605-1#constraints[待ち受けの前の `GET` の上限]
+      - IF-605-1#constraints[project-index への書き込みの再試行]
   - name: WORKSPACE_CONFIG_SUFFIX
     title: ワークスペースの行の config の末尾
     container: plugins/mindstella/skills/mindmap/scripts/startup.py

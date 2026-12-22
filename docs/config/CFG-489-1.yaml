@@ -110,6 +110,26 @@ settings:
       - IF-489-56#
     introduced:
       pr: 155
+  - key: MINDSTELLA_PREVIEW_CHECK_HOOK
+    title: 外の入口の登録を確認するフック
+    file: 環境変数
+    type: str
+    required: false
+    default: なし（登録を確認しない）
+    description: 配っているワークスペースの画面が外の入口に登録されているかを返却するコマンド。末尾に起動時のフックと同じポート・ワークスペースの名前・画面のパスを引数で追加して呼ぶ（例 `pub check` なら `pub check 8784 家計簿 {画面のパス}`）。登録があれば終了コード 0、登録が無ければ終了コード 3 で終える。ほかの終了コードは、確認できなかったとみなす。登録が無ければ、常駐サーバーが `MINDSTELLA_PREVIEW_START_HOOK` を呼び直す。常駐サーバーを起動した環境から読む
+    missing: 登録を確認せず、起動時のフックを呼び直さない
+    env_var: MINDSTELLA_PREVIEW_CHECK_HOOK
+    reload: restart
+    allowed: '`MINDSTELLA_PREVIEW_START_HOOK` と同じ'
+    reason: 登録先は利用者が選ぶため、確認の方法も登録・削除と同じくコマンドで受ける。`config.yaml` に置かない理由は `MINDSTELLA_PREVIEW_START_HOOK` と同じ
+    status: planned
+    visibility: user
+    refs:
+      - IF-937-1#
+      - IF-937-2#
+      - IF-489-56#
+    introduced:
+      pr: 937
   - key: MINDSTELLA_TRANSCRIBER
     title: 文字起こしのサービス
     file: 環境変数
@@ -328,6 +348,23 @@ settings:
     refs:
       - IF-582-1#
       - IF-616-1#
+    notes:
+      補足: 結合テストが短くするために使う
+  - key: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
+    title: 外の入口の登録を見回る間隔の秒数
+    file: 環境変数
+    type: str
+    required: false
+    default: 非機能要件『外の入口の登録を見回る間隔』の値
+    description: 外の入口の登録を見回る間隔の秒数を上書きする
+    env_var: MINDSTELLA_REGISTRATION_WATCH_INTERVAL
+    reload: restart
+    status: planned
+    visibility: developer
+    refs:
+      - IF-937-2#
+    introduced:
+      pr: 937
     notes:
       補足: 結合テストが短くするために使う
   - key: account.release_on_limit

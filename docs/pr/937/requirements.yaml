@@ -2,7 +2,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-605-1.yaml
     impact: changed
-    detail: 起動時に project-index が応答しなくても、応答した後に、起動時に行うはずだった処理とワークスペースの配信を開始する
+    detail: 起動時に project-index が応答しなくても、応答を待たずにワークスペースの配信を開始し、project-index への書き込みは応答した後に実行する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-10.yaml
@@ -16,8 +16,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-12.yaml
-    impact: run_only
-    detail: 起動し直した後に同じ URL で画面を開く流れが、配信の開始処理の変更で壊れないことを確認する
+    impact: changed
+    detail: 起動し直した後に同じ URL で開く流れの前提を、project-index が応答しない起動から、設定のファイルを参照できない起動に変える
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-17.yaml

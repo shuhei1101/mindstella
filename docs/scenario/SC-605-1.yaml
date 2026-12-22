@@ -13,8 +13,8 @@ stakeholders:
 trigger: 常駐サーバーが起動する（SessionStart のフック・起動のコマンドが systemd --user のユニットを起動する・再起動する、systemd --user が落ちた常駐サーバーを再起動する、反映作業・検証のスクリプトが一時の状態のフォルダで起動する）
 preconditions:
   - プラグイン mindstella がインストールされている
-success_guarantee: 待ち受けを始めたときには、状態が起動中の MindStella のセッションのうち tmux のペインか Claude Code のプロセスが無いものが落ちたと記録され、『停止の通知』が 1 件ずつ呼ばれている。状態のフォルダに ID の一覧が無かったときは、project-index の配信元の行のうち MindStella が作ったワークスペースの行の ID で再作成されている。待ち受けを始めた後に、ID の一覧のワークスペースへ『ワークスペースの移し替え』を適用してからプレビューを配り始め、移し替えに失敗したワークスペースはプレビューを配り始めない。待ち受けを始めた後に、配信元 `mindstella-agent-flows` の行は今のプラグインのエージェントフローの配信の設定を指す。project-index が起動時に応答しなかったときは、応答した後に、ID の一覧の再作成と再作成したワークスペースの状態の照合・エージェントフローの配信元の確認・ワークスペースの移し替えと配り始めを行い、配信の開始のフックをワークスペースごとに 1 回呼ぶ。隔てた起動（`MINDSTELLA_ISOLATED`）では、ID の一覧の再作成・ID の一覧のワークスペースの移し替え・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、本物のワークスペースの配信・README と project-index の配信元の行を変えず、配信の開始・終了のフックを呼ばない。起動したスクリプトのプロセスが止まった（強制終了を含む）後は、常駐サーバーも止まり、残らない。
-minimal_guarantee: 照合・ID の一覧の再作成・ワークスペースの移し替え・エージェントフローの配信元の確認のどれかに失敗しても、常駐サーバーは待ち受けを始め、失敗を常駐サーバーのログに記録する。常駐サーバーの起動時に ID の一覧があった場合は書き換えない。project-index が応答しない間も、常駐サーバーは待ち受けを続け、停止の依頼で止まる。
+success_guarantee: 待ち受けを始めたときには、状態が起動中の MindStella のセッションのうち tmux のペインか Claude Code のプロセスが無いものが落ちたと記録され、『停止の通知』が 1 件ずつ呼ばれている。状態のフォルダに ID の一覧が無かったときは、project-index の配信元の行のうち MindStella が作ったワークスペースの行の ID で再作成されている。待ち受けを始めた後に、ID の一覧のワークスペースへ『ワークスペースの移し替え』を適用してからプレビューを配り始め、移し替えに失敗したワークスペースはプレビューを配り始めない。待ち受けを始めた後に、配信元 `mindstella-agent-flows` の行は今のプラグインのエージェントフローの配信の設定を指す。project-index が起動時に応答しなくても、ID の一覧の再作成・状態の照合・ワークスペースの移し替えと配り始めは待たずに行い、配信の開始のフックをワークスペースごとに 1 回呼ぶ。project-index への書き込み（エージェントフローの配信元の行など）は、応答した後に行う。隔てた起動（`MINDSTELLA_ISOLATED`）では、ID の一覧の再作成・ID の一覧のワークスペースの移し替え・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、本物のワークスペースの配信・README と project-index の配信元の行を変えず、配信の開始・終了のフックを呼ばない。起動したスクリプトのプロセスが止まった（強制終了を含む）後は、常駐サーバーも止まり、残らない。
+minimal_guarantee: 照合・ID の一覧の再作成・ワークスペースの移し替え・エージェントフローの配信元の確認のどれかに失敗しても、常駐サーバーは待ち受けを始め、失敗を常駐サーバーのログに記録する。ID の一覧があるときは書き換えない。project-index が応答しない間も、常駐サーバーは待ち受けを続け、停止の依頼で止まる。
 frequency: 常駐サーバーが起動するたび（端末の起動の後・プラグインの更新の後・常駐サーバーが落ちた後・反映作業と検証のたび）
 priority: 高
 scenarios:
@@ -35,7 +35,7 @@ scenarios:
         participant SD as systemd --user
         participant SV as 常駐サーバー
         participant ST as 状態のフォルダ
-        participant PI as project-index
+        participant CF as グローバルの設定のファイル
         participant IF as 停止の通知
         participant DC as Discord（Mock）
 
@@ -47,8 +47,8 @@ scenarios:
         SV->>IF: B・crashed
         IF->>DC: POST
         SV->>SV: /mcp と MindStella の API を待ち受ける
-        SV->>PI: 配信元の行を参照する
-        PI-->>SV: mindstella-agent-flows の行は今のプラグインを指している
+        SV->>CF: 配信元の行を参照する
+        CF-->>SV: mindstella-agent-flows の行は今のプラグインを指している
       ```
     expected:
       - 待ち受けを始めたときには、B の `session.json` の `status` が `crashed` になっている
@@ -73,11 +73,11 @@ scenarios:
         participant APP as 外部のアプリ
         participant SV as 常駐サーバー
         participant ST as 状態のフォルダ
-        participant PI as project-index
+        participant CF as グローバルの設定のファイル
 
         SV->>ST: ID の一覧が無い
-        SV->>PI: 配信元の行を参照する
-        PI-->>SV: A・B・ワークスペースでない行・mindstella-agent-flows
+        SV->>CF: 配信元の行を参照する
+        CF-->>SV: A・B・ワークスペースでない行・mindstella-agent-flows
         SV->>ST: A・B で ID の一覧を作る
         SV->>ST: 作った ID の一覧で running の MindStella のセッションを照合し、B を crashed に書き換える
         SV->>SV: 待ち受ける
@@ -105,12 +105,13 @@ scenarios:
       sequenceDiagram
         actor U as 利用者
         participant SV as 常駐サーバー
+        participant CF as グローバルの設定のファイル
         participant PI as project-index
 
         U->>SV: プラグインを更新した後に、起動のコマンドで常駐サーバーを再起動する
         SV->>SV: 待ち受ける
-        SV->>PI: 配信元の行を参照する
-        PI-->>SV: mindstella-agent-flows の行は前のプラグインを指している
+        SV->>CF: 配信元の行を参照する
+        CF-->>SV: mindstella-agent-flows の行は前のプラグインを指している
         SV->>PI: 行の config を今のプラグインの agent-flows/project-index.yaml へ変える
         U->>PI: search_docs source=mindstella-agent-flows id=mindstella/startup
         PI-->>U: 今のプラグインのエージェントフロー
@@ -126,33 +127,40 @@ scenarios:
         description: なし（Claude Code を起動しない）
       - name: 常駐サーバー
         description: 正常シナリオと同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`PROJECT_INDEX_PORT` は、どのプロセスも待ち受けていないポート
+      - name: グローバルの設定のファイル
+        description: ワークスペース A・B の行と、更新の前のプラグインのフォルダを指す `mindstella-agent-flows` の行がある
       - name: 状態
-        description: 状態のフォルダに `workspaces.yaml` が無い
+        description: 状態のフォルダに `workspaces.yaml` が無い。A・B のフォルダには記録がある
     flow: |-
+      <!-- map -->
+
       ```mermaid
       sequenceDiagram
         participant APP as 外部のアプリ
         participant SV as 常駐サーバー
         participant ST as 状態のフォルダ
+        participant CF as グローバルの設定のファイル
         participant PI as project-index
 
         SV->>ST: ID の一覧が無い
-        SV->>PI: 配信元の行を参照する
-        PI-->>SV: つながらない
-        SV->>SV: ID の一覧の再作成を応答した後へ回し、ログに記録する
+        SV->>CF: 配信元の行を参照する
+        SV->>ST: A・B で ID の一覧を作る
         SV->>SV: 待ち受ける
-        SV->>PI: 配信元の行を参照する
+        SV->>SV: A・B を移し替えてから配り始める
+        SV->>PI: mindstella-agent-flows の行を今のプラグインへ変える
         PI-->>SV: つながらない
-        SV->>SV: 応答待ちを始めたことをログに記録し、間隔を延ばしながら問い合わせを再試行する
+        SV->>SV: 再試行を始めたことをログに記録し、間隔を延ばしながら再試行する
         APP->>SV: ワークスペースの一覧を依頼する（GET /workspaces）
-        SV-->>APP: 空
+        SV-->>APP: A・B と画面の URL
         APP->>SV: 止める（SIGTERM）
-        SV->>SV: 応答待ちを終え、待ち受けを止めて終わる
+        SV->>SV: 再試行をやめ、待ち受けを止めて終わる
       ```
+
+      <!-- /map -->
     expected:
-      - 止める前に、ワークスペースの一覧の依頼が空を返却している
-      - 状態のフォルダに `workspaces.yaml` が作られていない
-      - 常駐サーバーのログに、project-index へつながらず、応答待ちを始めたことが 1 行記録されている
+      - 状態のフォルダの `workspaces.yaml` の `ids` が A・B のみを持つ
+      - 止める前に、ワークスペースの一覧の依頼が A・B とその画面の URL を返却している
+      - 常駐サーバーのログに、project-index へつながらず、書き込みの再試行を始めたことが 1 行記録されている
       - 常駐サーバーのプロセスと待ち受けが残っていない
     test: test_error_when_project_index_down
   - name: 正常シナリオ（共通の決まりのファイルが無い）
@@ -367,12 +375,13 @@ scenarios:
       sequenceDiagram
         actor U as 利用者
         participant SV as 常駐サーバー
+        participant CF as グローバルの設定のファイル
         participant PI as project-index
 
         U->>SV: 起動のコマンドで常駐サーバーを再起動する
         SV->>SV: 待ち受ける
-        SV->>PI: 配信元の行を参照する
-        PI-->>SV: A の行は改名前の設定を指し、そのファイルが無い
+        SV->>CF: 配信元の行を参照する
+        CF-->>SV: A の行は改名前の設定を指し、そのファイルが無い
         SV->>PI: A の行の config を .mindstella/project-index.yaml へ付け替え、配信元を読み直させる
         U->>PI: describe
         PI-->>U: A の配信していない旨の警告が無い一覧
@@ -391,7 +400,7 @@ scenarios:
       - name: 常駐サーバー
         description: 正常シナリオと同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`MINDSTELLA_PREVIEW_START_HOOK` に、受けた引数をテストの一時フォルダのファイルへ 1 行ずつ追記するコマンドを指定する
       - name: project-index
-        description: 常駐サーバーが待ち受けを始めた時点では起動していない。その後に、`PROJECT_INDEX_PORT` のポートで起動する。グローバルの設定のファイルには、ワークスペース A・B の行と、更新の前のプラグインのフォルダを指す `mindstella-agent-flows` の行がある
+        description: 常駐サーバーが A・B を配り始めた時点では起動していない。その後に、`PROJECT_INDEX_PORT` のポートで起動する。グローバルの設定のファイルには、ワークスペース A・B の行と、更新の前のプラグインのフォルダを指す `mindstella-agent-flows` の行がある
         notes: 端末の再起動の後に、常駐サーバーが project-index より先に起動した場合に該当する
       - name: 状態
         description: ID の一覧に A・B がある。A・B のフォルダには記録がある
@@ -402,70 +411,30 @@ scenarios:
       sequenceDiagram
         participant SD as systemd --user
         participant SV as 常駐サーバー
+        participant CF as グローバルの設定のファイル
         participant PI as project-index
         participant HK as 配信の開始のフック
 
         SD->>SV: 起動する
-        SV->>PI: 配信元の行を参照する
-        PI-->>SV: つながらない
         SV->>SV: /mcp と MindStella の API を待ち受ける
-        SV->>SV: 応答待ちを始めたことをログに記録する
-        PI->>PI: 起動する
-        SV->>PI: 配信元の行の参照を再試行する
-        PI-->>SV: A・B・mindstella-agent-flows
-        SV->>PI: mindstella-agent-flows の行を今のプラグインへ変える
+        SV->>CF: 配信元の行を参照する
         SV->>SV: A・B を移し替えてから配り始める
         SV->>HK: A・B のそれぞれで 1 回呼ぶ
+        SV->>PI: mindstella-agent-flows の行を今のプラグインへ変える
+        PI-->>SV: つながらない
+        SV->>SV: 再試行を始めたことをログに記録する
+        PI->>PI: 起動する
+        SV->>PI: 書き込みを再試行する
+        PI-->>SV: 変更した結果
       ```
 
       <!-- /map -->
     expected:
-      - 利用者の操作と常駐サーバーの再起動が無くても、A・B のプレビューの URL が画面を返却する
+      - project-index が起動する前に、A・B のプレビューの URL が画面を返却している
       - フックが追記するファイルに、A と B の行が 1 行ずつある
       - グローバルの設定のファイルの `mindstella-agent-flows` の行の `config` が、今のプラグインのフォルダの `agent-flows/project-index.yaml` を指している
-      - 常駐サーバーのログに、応答待ちを始めたことと応答したことが 1 行ずつ記録されている
+      - 常駐サーバーのログに、再試行を始めたことと通ったことが 1 行ずつ記録されている
     test: test_normal_when_project_index_responds_later
-  - name: 正常シナリオ（ID の一覧が無く、project-index が後から応答する）
-    setup:
-      - name: Mock
-        description: なし（Claude Code を起動しない）
-      - name: 常駐サーバー
-        description: 正常シナリオ（project-index が後から応答する）と同じ
-      - name: project-index
-        description: 正常シナリオ（project-index が後から応答する）と同じ
-      - name: 状態
-        description: 状態のフォルダに `workspaces.yaml` が無い。A・B のフォルダには記録がある。B の `session.json` は `running` でペインが無い
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        participant SV as 常駐サーバー
-        participant ST as 状態のフォルダ
-        participant PI as project-index
-        participant HK as 配信の開始のフック
-
-        SV->>ST: ID の一覧が無い
-        SV->>PI: 配信元の行を参照する
-        PI-->>SV: つながらない
-        SV->>SV: /mcp と MindStella の API を待ち受ける
-        PI->>PI: 起動する
-        SV->>PI: 配信元の行の参照を再試行する
-        PI-->>SV: A・B・mindstella-agent-flows
-        SV->>ST: A・B で ID の一覧を作る
-        SV->>ST: 作った ID の一覧で照合し、B を crashed に書き換える
-        SV->>PI: mindstella-agent-flows の行を今のプラグインへ変える
-        SV->>SV: A・B を移し替えてから配り始める
-        SV->>HK: A・B のそれぞれで 1 回呼ぶ
-      ```
-
-      <!-- /map -->
-    expected:
-      - 状態のフォルダの `workspaces.yaml` の `ids` が A・B のみを持つ
-      - B の `session.json` の `status` が `crashed` になっている
-      - A・B のプレビューの URL が画面を返却する
-      - フックが追記するファイルに、A と B の行が 1 行ずつある
-    test: test_normal_when_ids_missing_and_project_index_responds_later
 refs:
   - SC-489-20#
   - SC-570-1#
@@ -477,13 +446,13 @@ refs:
 decisions:
   - D-323
 notes:
-  順番: ID の一覧の再作成 → 状態の照合の順に待ち受けを始める前に行い、エージェントフローの配信元の確認は待ち受けを始めた後に行う（普段の起動で project-index を待たないため）。再作成した ID の一覧のワークスペースも照合の対象にする。project-index が応答せずに再作成できなかったときは、待ち受けを始めて応答した後に、ID の一覧の再作成 → 再作成したワークスペースの状態の照合 → エージェントフローの配信元の確認 → 移し替えと配り始めの順に行う。常駐サーバーの起動時に ID の一覧があった場合は、再作成とその後の照合を飛ばす
+  順番: ID の一覧の再作成 → 状態の照合の順に待ち受けを始める前に行い、エージェントフローの配信元の確認は待ち受けを始めた後に行う。再作成した ID の一覧のワークスペースも照合の対象にする
   照合: 『落ちたことの見回り』の 1 回分と同じ判定・書き換えの鍵・通知を使用する。`stopping`・`restarting` は書き換えない。落ちた MindStella のセッションは再起動しない（再起動するのはコメントが届いたときと再起動の依頼）
   ワークスペースの行: '`config` の末尾が `/.mindstella/project-index.yaml` か、移し替えの前の `/.mindstella/dev-docs.yaml` の行（クローズした行も含む）。詳しい条件はインターフェース定義『常駐サーバーの起動時の照合』'
   エージェントフローの配信元の行が無いとき: 追加しない。追加するのは『ワークスペースの作成』のまま
-  起動時に ID の一覧があった場合: 配信元の行と突き合わせず、書き換えない
+  ID の一覧があるとき: 配信元の行と突き合わせず、書き換えない
   共通の決まりのファイル: 待ち受けを始める前に、MindStella の設定のフォルダに毎回守らせる決まりのファイルが無ければ、最初の決まりで作る。あるときは中身を問わず書き換えない。作れないときは常駐サーバーのログに残して待ち受けを始める。決まりの使われ方は単一ユースケース『起動と再開』の補足「毎回守らせる決まり」
   隔てた起動: 反映作業・検証のスクリプトが一時の状態のフォルダで起動する常駐サーバーは `MINDSTELLA_ISOLATED=1` を指定する。状態の照合と共通の決まりのファイルの作成は普段の起動と同じに行う（共通の決まりのファイルの場所は `XDG_CONFIG_HOME` で隔てる）。配信の開始・終了・常駐サーバーの停止のフックは、環境変数にあっても呼ばず、呼ばなかったことをログに記録する。起動したスクリプトのプロセスが止まったら、常駐サーバーも自分で止まる（止まるまでの待ちの上限はインターフェース定義で決める）。詳しい条件はインターフェース定義『常駐サーバーの起動時の照合』
-  project-index が応答しないとき: 応答するまで、間隔を延ばしながら問い合わせを再試行し、回数の上限は設けない。ログには、応答待ちを始めたことと応答したことを 1 行ずつ記録し、試行ごとには記録しない。ID の一覧が無いまま応答を待つ間にワークスペースが作成されても、応答した後の再作成で前のワークスペースを一覧に戻し、作成したワークスペースも残す。間隔・一覧に戻す方法と、応答を待つ間のワークスペースを指す呼び出しの扱いは、インターフェース定義『常駐サーバーの起動時の照合』で決める
+  project-index が応答しないとき: 配信元の行は、project-index に問い合わせずにグローバルの設定のファイルから参照するので、ID の一覧の再作成・移し替え・配り始めは止まらない。project-index への書き込みは、通るまで間隔を延ばしながら再試行し、回数の上限は設けない。ログには、再試行を始めたことと通ったことを 1 行ずつ記録し、試行ごとには記録しない。間隔はインターフェース定義『常駐サーバーの起動時の照合』
 id: SC-605-1
 visibility: internal
