@@ -1,7 +1,6 @@
 // 差分のマーカー（部品設計『差分のマーカー.tsx』）。色だけでなく構造（+ と ● と −）でも新規と変更と削除したを分け、名前は読み上げに残す
-import { VisuallyHidden } from "@mantine/core";
-
-import { Icon, type IconName } from "@/shared/components/icon";
+import type { IconName } from "@/shared/components/icon";
+import { OutlineBadge } from "@/shared/components/outline-badge";
 
 import classes from "./diff-mark.module.css";
 
@@ -16,15 +15,6 @@ const DIFF_GLYPH: Record<DiffKind, IconName> = { new: "plus", changed: "changed"
 
 type DiffMarkProps = { kind: DiffKind; labeled?: boolean };
 
-export const DiffMark = ({ kind, labeled = false }: DiffMarkProps) =>
-  labeled ? (
-    <span data-kind={kind} className={classes.badge}>
-      <Icon name={DIFF_GLYPH[kind]} className={classes.icon} />
-      {DIFF_LABEL[kind]}
-    </span>
-  ) : (
-    <span title={DIFF_LABEL[kind]} data-kind={kind} className={classes.mark}>
-      <Icon name={DIFF_GLYPH[kind]} className={classes.icon} />
-      <VisuallyHidden>{DIFF_LABEL[kind]}</VisuallyHidden>
-    </span>
-  );
+export const DiffMark = ({ kind, labeled = false }: DiffMarkProps) => (
+  <OutlineBadge label={DIFF_LABEL[kind]} icon={DIFF_GLYPH[kind]} iconOnly={!labeled} shape={labeled ? "square" : "plain"} className={classes.mark} dataAttributes={{ "data-kind": kind }} />
+);

@@ -1,0 +1,41 @@
+/* モーダルの見出しの行・見出し・説明。確認ダイアログ（confirm-dialog）も同じクラスを使用する */
+.header {
+  margin-bottom: rem(8px);
+
+  /* 閉じるボタンを持つ見出しの行: 下に区切りの線を引く */
+  &[data-closable] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0;
+    border-bottom: rem(1px) solid var(--mantine-color-border-soft);
+    padding: rem(12px);
+  }
+}
+
+.title {
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+
+  [data-closable] > & {
+    font-weight: 500;
+  }
+}
+
+.description {
+  margin-bottom: rem(16px);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+/* 読み上げにのみ残す見出し */
+.hiddenTitle {
+  position: absolute;
+  width: rem(1px);
+  height: rem(1px);
+  margin: rem(-1px);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

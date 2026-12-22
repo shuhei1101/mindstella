@@ -52,15 +52,3 @@
   flex: 1;
   overflow: auto;
 }
-
-/* 読み上げだけに出す名前 */
-.srOnly {
-  position: absolute;
-  width: rem(1px);
-  height: rem(1px);
-  margin: rem(-1px);
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}

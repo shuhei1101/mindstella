@@ -1,5 +1,5 @@
 // ローカルルールのペイン。トップバーのボタンで右のペイン（詳細パネルと同じ場所・幅）に開き、詳細パネルと同じ見出し（← →・タイトル・本文とコメントのタブ・編集する・全画面表示・閉じる）で CLAUDE.md の本文とコメントを切り替える
-import { ActionIcon, Modal } from "@mantine/core";
+import { ActionIcon } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type Ref } from "react";
@@ -11,6 +11,7 @@ import { useLocalRule } from "@/features/settings/local-rule/use-local-rule";
 import { useConfirmDialog } from "@/shared/components/confirm-dialog";
 import { CopyPathButton } from "@/shared/components/copy-path-button";
 import { Icon } from "@/shared/components/icon";
+import { ModalFrame } from "@/shared/components/modal-frame";
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
 import type { ReviewItem } from "@/shared/core/comments";
@@ -232,21 +233,18 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       {full ? null : content(false)}
       {full ? (
         // 閉じたときのフォーカスは、ペインの全画面表示のボタンへ戻す（上の effect）
-        <Modal.Root
-          opened
-          size="90%"
-          returnFocus={false}
+        <ModalFrame
+          title="CLAUDE.md"
+          titleHidden
+          contentClassName={classes.fullContent}
+          modalProps={{ size: "90%", returnFocus: false }}
           onClose={() => {
             leavingFull.current = true;
             setFull(false);
           }}
         >
-          <Modal.Overlay />
-          <Modal.Content classNames={{ content: classes.fullContent }}>
-            <Modal.Title className={classes.srOnly}>CLAUDE.md</Modal.Title>
-            {content(true)}
-          </Modal.Content>
-        </Modal.Root>
+          {content(true)}
+        </ModalFrame>
       ) : null}
     </aside>
   );

@@ -1193,6 +1193,144 @@ files:
   related:
   - to: MOD-489-71
     type: implements
+- path: src/shared/components/outline-badge.tsx
+  name: 枠線つきの札
+  description: マーカー・札の部品が共有する、アイコンと短い文字の枠線つきの札。札の枠線・余白・読み上げの持ち方を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-943-1
+    type: implements
+- path: src/shared/components/outline-badge.test.tsx
+  name: 枠線つきの札の単体テスト
+  description: 枠線つきの札の振る舞いを確認する単体テスト。枠線つきの札の振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/components/outline-badge.tsx
+    type: tests
+- path: src/shared/components/outline-badge.stories.tsx
+  name: 枠線つきの札のストーリー
+  description: 枠線つきの札の状態ごとの Storybook のストーリー。枠線つきの札の状態やストーリーを追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: MOD-489-170
+    type: implements
+- path: src/shared/components/outline-badge.module.css
+  name: 枠線つきの札のスタイル
+  description: 枠線つきの札の見た目を CSS Modules で持つ。枠線つきの札の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/outline-badge.tsx
+    type: see_also
+- path: src/shared/components/outline-badge.stories.module.css
+  name: 枠線つきの札のストーリーのスタイル
+  description: 枠線つきの札のストーリーの見た目を CSS Modules で持つ。枠線つきの札のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/outline-badge.stories.tsx
+    type: see_also
+- path: src/shared/components/segmented-buttons.tsx
+  name: 切り替えのボタンの組
+  description: 並べたボタンから 1 つを選ぶ切り替え。切り替えの組の構造と見た目を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-943-2
+    type: implements
+- path: src/shared/components/segmented-buttons.test.tsx
+  name: 切り替えのボタンの組の単体テスト
+  description: 切り替えのボタンの組の振る舞いを確認する単体テスト。切り替えのボタンの組の振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/components/segmented-buttons.tsx
+    type: tests
+- path: src/shared/components/segmented-buttons.stories.tsx
+  name: 切り替えのボタンの組のストーリー
+  description: 切り替えのボタンの組の状態ごとの Storybook のストーリー。切り替えのボタンの組の状態やストーリーを追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: MOD-489-170
+    type: implements
+- path: src/shared/components/segmented-buttons.module.css
+  name: 切り替えのボタンの組のスタイル
+  description: 切り替えのボタンの組の見た目を CSS Modules で持つ。切り替えのボタンの組の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/segmented-buttons.tsx
+    type: see_also
+- path: src/shared/components/segmented-buttons.stories.module.css
+  name: 切り替えのボタンの組のストーリーのスタイル
+  description: 切り替えのボタンの組のストーリーの見た目を CSS Modules で持つ。切り替えのボタンの組のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/segmented-buttons.stories.tsx
+    type: see_also
+- path: src/shared/components/modal-frame.tsx
+  name: モーダルの土台
+  description: 中身を持つモーダルが共有する、幕・面・見出し。モーダルの組み立てと見出しを変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-943-3
+    type: implements
+- path: src/shared/components/modal-frame.test.tsx
+  name: モーダルの土台の単体テスト
+  description: モーダルの土台の振る舞いを確認する単体テスト。モーダルの土台の振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/components/modal-frame.tsx
+    type: tests
+- path: src/shared/components/modal-frame.stories.tsx
+  name: モーダルの土台のストーリー
+  description: モーダルの土台の状態ごとの Storybook のストーリー。モーダルの土台の状態やストーリーを追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: MOD-489-170
+    type: implements
+- path: src/shared/components/modal-frame.module.css
+  name: モーダルの土台のスタイル
+  description: モーダルの土台の見た目を CSS Modules で持つ。モーダルの土台の見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/modal-frame.tsx
+    type: see_also
+- path: src/shared/components/modal-frame.stories.module.css
+  name: モーダルの土台のストーリーのスタイル
+  description: モーダルの土台のストーリーの見た目を CSS Modules で持つ。モーダルの土台のストーリーの見た目を変更するときに参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/modal-frame.stories.tsx
+    type: see_also
 - path: src/shared/components/voice-cancel-dialog.tsx
   name: 録音の取り消しの確認
   description: 録音を取り消すかを確認し、確認したときだけ録音を破棄するモーダル。録音の取り消しの確認を変更するときに参照する。
@@ -4465,16 +4603,6 @@ files:
   related:
   - to: frontend/src/features/settings/display-settings/display-settings-panel.tsx
     type: see_also
-- path: src/features/settings/display-settings/settings-confirm-dialog.module.css
-  name: 既定の保存の確かめのスタイル
-  description: 既定の保存の確かめの見た目を CSS Modules で持つ。既定の保存の確かめの見た目を変更するときに参照する。
-  tags:
-  - tool:css
-  - tool:mantine
-  - topic:スタイル
-  related:
-  - to: frontend/src/features/settings/display-settings/settings-confirm-dialog.tsx
-    type: see_also
 - path: src/features/settings/display-settings/components/settings-confirm.module.css
   name: 既定の保存の確かめの中身のスタイル
   description: 既定の保存の確かめの中身の見た目を CSS Modules で持つ。既定の保存の確かめの中身の見た目を変更するときに参照する。
@@ -4885,14 +5013,6 @@ files:
   related:
   - to: MOD-892-4
     type: implements
-- path: src/shared/styles/segmented.module.css
-  name: 切り替えボタンの見た目
-  description: 表示形式の切り替え・スレッドの状態の絞り込みが共有する見た目のクラスを持つ。切り替えボタンの見た目を変更するときに参照する。
-  tags:
-  - tool:css
-  - tool:mantine
-  - topic:スタイル
-  related: []
 - path: src/features/detail/detail-panel/components/related-list.test.tsx
   name: 関係する項目の一覧の単体テスト
   description: 関係する項目の行にタイトルの全文を title 属性で付ける処理を確認する単体テスト。テストを追加・修正する場合に参照する。

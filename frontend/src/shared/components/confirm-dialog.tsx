@@ -4,6 +4,7 @@ import { ModalsProvider, modals } from "@mantine/modals";
 import { createContext, useContext, type ReactNode } from "react";
 
 import classes from "./confirm-dialog.module.css";
+import frame from "./modal-frame.module.css";
 
 export type ConfirmOptions = {
   title: string;
@@ -28,7 +29,7 @@ const confirm: Confirm = (options) =>
     };
     modals.openConfirmModal({
       title: options.title,
-      children: options.description === undefined ? null : <p className={classes.description}>{options.description}</p>,
+      children: options.description === undefined ? null : <p className={frame.description}>{options.description}</p>,
       labels: { confirm: options.confirmText ?? "OK", cancel: options.cancelText ?? "キャンセル" },
       closeOnClickOutside: false,
       // 閉じる操作は取り消しのボタンと Esc で足り、右上の閉じるボタンを出さない
@@ -36,7 +37,7 @@ const confirm: Confirm = (options) =>
       // 取り消せない操作の確認なので、開いたら取り消しのボタンへフォーカスを移す
       cancelProps: { variant: "subtle", "data-autofocus": true },
       confirmProps: options.variant === "destructive" ? { color: "red" } : {},
-      classNames: { content: classes.content, header: classes.header, title: classes.title },
+      classNames: { content: classes.content, header: frame.header, title: frame.title },
       groupProps: { mt: 0, gap: rem(8) },
       onConfirm: () => { settle(true); },
       onCancel: () => { settle(false); },

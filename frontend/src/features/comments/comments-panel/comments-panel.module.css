@@ -35,11 +35,6 @@
   padding-block: rem(8px);
 }
 
-.filterCount {
-  font-family: var(--mantine-font-family-monospace);
-  font-size: var(--mantine-font-size-sm);
-}
-
 .tagFilter {
   display: flex;
   align-items: center;
@@ -171,7 +166,7 @@
 }
 
 /* スレッドの状態の絞り込みのボタン */
-.filterButton {
-  height: rem(28px);
-  font-weight: 400;
+.filterGroup {
+  --segmented-item-padding: rem(11px);
+  --segmented-item-gap: rem(6px);
 }

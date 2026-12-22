@@ -20,19 +20,9 @@
 }
 
 .label {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: rem(2px);
-  border: rem(1px) solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
-  padding-inline: rem(4px);
-  color: var(--mantine-color-text);
-}
+  --badge-border-color: var(--mantine-color-default-border);
 
-.icon {
-  width: rem(12px);
-  height: rem(12px);
+  color: var(--mantine-color-text);
 }
 
 .source {

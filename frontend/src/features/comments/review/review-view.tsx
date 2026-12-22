@@ -7,6 +7,7 @@ import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
 import { ThreadState } from "@/features/comments/shared/thread-state";
 import type { CommentData } from "@/features/comments/shared/use-comment-data";
 import { Icon } from "@/shared/components/icon";
+import { OutlineBadge } from "@/shared/components/outline-badge";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 import { AppError } from "@/shared/core/app-error";
 import { commentNumber, isBlockedReply, isChoice, reviewLabel, threadTitle, type ReviewItem } from "@/shared/core/comments";
@@ -250,7 +251,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                 <li key={item.id} data-comment={item.id} data-highlight={highlight !== null && (item.thread === highlight || item.id === highlight) ? "" : undefined} data-stale={staleReason !== undefined || undefined} className={classes.entry}>
                   <div className={classes.box3}>
                     <Checkbox aria-label={choice ? `${label}を送信する` : item.thread === null ? `${item.target === null ? "項目を指さない" : targetLabel(item.target)}${item.target === null ? "コメントを送信する" : " へのコメントを送信する"}` : `${item.thread} への返信を送信する`} checked={!blocked && !unchecked.has(item.id)} disabled={blocked} onChange={() => { toggle(item.id); }} />
-                    <span data-part="kind" className={classes.kind}>{choice ? "案の選択" : item.thread === null ? "新規スレッド" : "返信"}</span>
+                    <OutlineBadge label={choice ? "案の選択" : item.thread === null ? "新規スレッド" : "返信"} size="md" className={classes.kind} dataAttributes={{ "data-part": "kind" }} />
                     {replyTo === null ? null : (
                       <button type="button" className={classes.button} onClick={() => { onOpenThread(replyTo.id); }}>
                         <ThreadState status={replyTo.status} />
