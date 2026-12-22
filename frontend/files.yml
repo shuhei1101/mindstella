@@ -4892,9 +4892,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
-  related:
-  - to: MOD-892-2
-    type: implements
+  related: []
 - path: src/features/detail/detail-panel/components/related-list.test.tsx
   name: 関係する項目の一覧の単体テスト
   description: 関係する項目の行にタイトルの全文を title 属性で付ける処理を確認する単体テスト。テストを追加・修正する場合に参照する。

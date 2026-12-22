@@ -34,3 +34,5 @@ constants:
     summary: 状態の札の種類 → マーカーと文言
     container: frontend/src/features/comments/shared/thread-state.tsx
 visibility: internal
+notes:
+  札の描き方: '`ThreadState`・`PendingMark` は部品『枠線つきの札』（`OutlineBadge`）で描く。高さ・余白・間・角の丸み・アイコンの大きさは CSS カスタムプロパティ、太さと色は横の CSS Modules で指定し、`data-state`・`data-part` は `dataAttributes` で札の要素に付ける。`UnseenMark` は枠線を持たないため、今のまま描く'

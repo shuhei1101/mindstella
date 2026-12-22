@@ -31,4 +31,5 @@ components:
     container: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
 notes:
   単体テスト: 同じフォルダの `diagram-viewer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  モーダルの描き方: 部品『モーダルの土台』（`ModalFrame`）に `titleHidden`・`focusTitle` と、`modalProps` の `xOffset`・`yOffset`（24px）を指定する
 visibility: internal

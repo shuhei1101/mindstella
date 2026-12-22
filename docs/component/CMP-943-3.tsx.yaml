@@ -39,7 +39,13 @@ args:
     type: object
     required: false
     default: なし（テーマの既定）
-    description: Mantine の `Modal.Root` へそのまま指定する配置と閉じ方の値（`size`・`centered`・`xOffset`・`yOffset`・`returnFocus`）
+    description: Mantine の `Modal.Root` へそのまま指定する配置と閉じ方の値（`size`・`centered`・`xOffset`・`yOffset`・`returnFocus`・`closeOnClickOutside`）
+  - name: description
+    type: string
+    required: false
+    default: なし（説明を出さない）
+    enabled_when: '`titleHidden` が偽の場合'
+    description: 見出しの下に薄い文字で出す説明。下を 16px 空ける
 slots:
   - name: default
     description: 見出しの下に並べるモーダルの中身
@@ -78,15 +84,26 @@ states:
         value: 変更履歴
       - name: closeLabel
         value: 変更履歴を閉じる
+  - name: WithDescription
+    description: 見出しの下に説明を出し、その下にボタンを並べる。読み上げの説明は `description` のみ
+    args:
+      - name: title
+        value: 録音を取り消しますか
+      - name: description
+        value: 話した内容は文字起こしせずに破棄します。
 accessibility:
   keyboard: Esc で閉じる。Tab はモーダルの中を巡る
   rules:
     - '`role="dialog"`・`aria-modal="true"` にし、`title` を `aria-labelledby` で指す（見出しを隠す場合も同じ）'
     - 閉じたら、`returnFocus` が偽でなければ開いた元の要素へフォーカスを戻す
+    - '`description` を指定した場合は、`aria-describedby` で説明のみを指し、中身のボタンの文言を含めない'
 notes:
-  対象にしないモーダル: 確認ダイアログ（`useConfirmDialog`）は `@mantine/modals` が枠を描くため使用しない
+  対象にしないモーダル: 確認ダイアログ（`useConfirmDialog`）は `@mantine/modals` が土台を描くため使用しない。録音の取り消しの確認は、説明のみを読み上げの説明にするため、`useConfirmDialog` ではなくこの部品で組む
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | モーダルの土台 `ModalFrame` | モーダル・ダイアログ・Modal・Dialog・見出し・閉じる | 変更履歴・既定の保存の確認・全体の検索・ローカルルールの全画面・詳細の全画面・図の拡大のモーダル、Mantine の `Modal` | 新規作成し、6 か所の `Modal.Root`・`Modal.Overlay`・`Modal.Content`・`Modal.Title` の組み立てと、見出しを読み上げにのみ残すスタイルをここへ移す。Mantine の `Modal` は中身を `Modal.Body` で包み、`aria-describedby` が中身の全てを指して読み上げが変わるため、直接は使用しない |
+    | モーダルの土台 `ModalFrame` | モーダル・ダイアログ・Modal・Dialog・見出し・閉じる | 変更履歴・既定の保存の確認・全体の検索・ローカルルールの全画面・詳細の全画面・図の拡大・録音の取り消しの確認のモーダル、Mantine の `Modal` | 新規作成し、これらの `Modal.Root`・`Modal.Overlay`・`Modal.Content`・`Modal.Title` の組み立てと、見出しを読み上げにのみ残すスタイルをここへ移す。Mantine の `Modal` は中身を `Modal.Body` で包み、`aria-describedby` が中身の全てを指して読み上げが変わるため、直接は使用しない |
 visibility: internal
+uses:
+  - component: CMP-923-1#
+    how: 閉じるボタンの ×

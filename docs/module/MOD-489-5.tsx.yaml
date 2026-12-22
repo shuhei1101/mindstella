@@ -61,7 +61,7 @@ components:
     container: frontend/src/features/comments/comments-panel/comments-panel.tsx
 notes:
   単体テスト: 同じフォルダの `comments-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  状態の絞り込みの見た目: 「オープン」「クローズ」「すべて」の組を `SEGMENTED_GROUP_CLASS`、ボタンを `SEGMENTED_ITEM_CLASS`（押した状態のボタンは `SEGMENTED_SELECTED_CLASS`）で描く（『segmented』）
+  状態の絞り込みの見た目: 「オープン」「クローズ」「すべて」の組を、部品『切り替えのボタンの組』（`SegmentedButtons`）の `filled` で描く。件数は `count` に指定し、横の CSS Modules で余白を 10px・間を 6px にする
   詳細パネルを上に出した間: 'props に `detailRaised?: boolean`（既定は偽）を加える。パネルの `aria-modal` を `!pinned && !detailRaised` にし、グレーアウトは今のまま描いて押すと閉じる。詳細パネルはグレーアウトの上にあるため、詳細パネルの中の押下はグレーアウトに届かず、パネルを閉じない。単体テスト `test_comments_panel_when_detail_raised`（`detailRaised` が真のときパネルが `aria-modal` を持たず、グレーアウトを押すと search に `panel` が無い）を追加する'
   幅 900px 以下のパネル: '幅 900px 以下（`max-lg`）では、部品『左のパネル』の `className` のクラスで上端を 0、`z-index` を 35 にし、トップバー（`z-index: 30`）も覆う画面全体のパネルにする。グレーアウトは今のまま出さない。上端を `--topbar-height` にするのは幅 901px 以上だけにする（画面設計『コメントの一覧』。#823）'
 visibility: internal

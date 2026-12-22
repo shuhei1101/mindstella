@@ -12,4 +12,5 @@ components:
     container: frontend/src/shared/components/body-diff-view-switch.tsx
 notes:
   単体テスト: 同じフォルダの `body-diff-view-switch.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  見た目: 部品『切り替えのボタンの組』（`SegmentedButtons`）の `outline` で描き、横の CSS Modules には組の配置（`align-self`）のみを持たせる
 visibility: internal

@@ -121,3 +121,6 @@ notes:
     | --- | --- | --- | --- |
     | 切り替えのボタンの組 `SegmentedButtons` | 切り替え・セグメント・segmented・switch・aria-pressed・group | `ViewSwitch`・`BodyDiffViewSwitch`・コメントの一覧の状態の絞り込み・絞り込みのドロワーの切り替え 2 つ・`segmented.module.css`、Mantine の `SegmentedControl` | 新規作成し、`ViewSwitch`・`BodyDiffViewSwitch`・状態の絞り込みの組とボタンの構造をここへ移す。`segmented.module.css` のスタイルもこの部品へ移して廃止する。`SegmentedControl` はラジオボタンの組で、`aria-pressed` のボタンと読み上げ・キー操作が変わるため使用しない |
 visibility: internal
+uses:
+  - component: CMP-923-1#
+    how: '`items[].icon` を `name` に指定する'

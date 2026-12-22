@@ -167,3 +167,6 @@ notes:
     | --- | --- | --- | --- |
     | 枠線つきの札 `OutlineBadge` | 札・バッジ・マーカー・ピル・badge・mark・chip | `CommentMark`・`ChoiceMark`・`DiffMark`・`PendingMark`・`BodyFormatBadge`・`ExternalDocBadge`・`WithdrawnBadge`・`ThreadState`・案のバッジ・「外部の変更」の札・レビュー中の書き込みの種類の札・既定の保存の確認の「変えない」の札、Mantine の `Badge` | 新規作成し、見つかった自前の部品の枠・余白・大きさをここへ移す。同じ見た目のコードが 3 か所以上あり、種類ごとの意味（文言・アイコン・色）は各部品に残すため、種類を切り替える引数は増えない。Mantine の `Badge` は高さ・余白・文字の省略の既定が今の札と違い、上書きする値のほうが多いため使用しない |
 visibility: internal
+uses:
+  - component: CMP-923-1#
+    how: '`icon` を `name` に指定し、大きさを `--badge-icon-size` にする'

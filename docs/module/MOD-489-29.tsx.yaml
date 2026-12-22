@@ -38,4 +38,5 @@ components:
 notes:
   単体テスト: 同じフォルダの `option-list.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   選べる案の記号: 'props に `choosableKeys?: ReadonlySet<string>` を加え、`onChoose` を受けたうえで記号が `choosableKeys` にある（省くと全て）カードにだけトグルを出す。差分の表示（`previous` あり）の間もトグルを出す'
+  札の描き方: 推奨・採用・不採用の札は部品『枠線つきの札』（`OutlineBadge`）で描き、横の CSS Modules で高さを 24px・余白を 6px にする。`data-tone` は `dataAttributes` で札の要素に付ける
 visibility: internal

@@ -86,7 +86,8 @@ functions:
         exception: Provider の外で呼んだ
 notes:
   単体テスト: 同じフォルダの `confirm-dialog.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
-  使い分け: knowledge の規約『確認ダイアログ』に従い、`window.confirm` の代わりに使用する。確認の中身が独自の部品（既定の保存の確認・録音の取り消しの確認）は、それぞれの部品のまま
+  使い分け: knowledge の規約『確認ダイアログ』に従い、`window.confirm` の代わりに使用する。確認の中身が独自の部品（既定の保存の確認）と、説明のみを読み上げの説明にする録音の取り消しの確認は、部品『モーダルの土台』で組む
   規約: knowledge の規約『`useConfirmDialog()` — 確認ダイアログ』（`react-component-confirm-dialog`）のとおり、Provider は `ModalsProvider` を包み、開いている確認の内容は `@mantine/modals` が持つ（Provider は state を持たない）
+  スタイル: 見出しの行・見出し・説明のクラスは `modal-frame.module.css` を使用し、横の `confirm-dialog.module.css` には幅（`content`）のみを持たせる
 visibility: internal
 id: MOD-797-5
