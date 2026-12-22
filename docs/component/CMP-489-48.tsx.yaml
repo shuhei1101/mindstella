@@ -272,6 +272,8 @@ states:
         value: 星の列（`favoriteColumn`）・検討事項の列・タグの列
       - name: rows
         value: 表の高さに収まらない件数の、タグを持つ行
+      - name: onSelectTag
+        value: 受け取りの関数（タグをボタンにする）
     notes:
       見せ方: 高さを決めた枠に入れ、`play` で表のスクロール領域を行の途中まで縦にスクロールする
   - name: ScrolledColumns
@@ -281,6 +283,10 @@ states:
         value: ScrolledRows と同じ
       - name: pinTo
         value: title
+      - name: rows
+        value: ScrolledRows と同じ
+      - name: onSelectTag
+        value: ScrolledRows と同じ
     notes:
       見せ方: 表の幅より狭い枠に入れ、`play` で表のスクロール領域を、タグが固定した列に重なる位置まで横にスクロールする
 accessibility:
