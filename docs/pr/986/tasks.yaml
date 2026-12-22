@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T23:05:25.483699+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-489-58（libraries。上限と読み込みを始めた時刻）・MOD-489-21（body-view）・MOD-489-77（markdown-body）と、読み込み中の表示の部品のモジュール。MOD-489-102（body-links）は変更が要るかを確認する
+    status: done
+    note: MOD-986-1（新規）・MOD-489-58・MOD-489-21・MOD-489-77・MOD-797-3・MOD-489-89・MOD-923-3・MOD-489-170。MOD-489-102 は変更不要
+    updated_by: planner
+    updated_at: '2026-12-22T23:19:02.146028+00:00'
   - process: ドキュメント修正
     status: todo
     note: 公開ドキュメント『プレビューを見る』
