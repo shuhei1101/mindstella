@@ -964,7 +964,7 @@ files:
   tags:
   - topic:常駐
   - topic:サーバー
-  - action:停止
+  - topic:ミドルウェア
   related:
   - to: MOD-978-1
     type: implements

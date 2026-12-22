@@ -43,7 +43,7 @@ def main() -> int:
     before = json.loads(common.BACKUP_FILE.read_text(encoding="utf-8"))["env"]
     unit = ensure_server.read_unit(os.environ)
     after = {} if unit is None else common.env_hashes(unit.env)
-    changed = sorted(name for name in {*before, *after} if before.get(name) != after.get(name))
+    changed = common.changed_names(before, after)
     if changed:
         return common.fail("ユニットの環境変数", f"再起動の前と違います: {', '.join(changed)}")
     print(f"ユニットの環境変数: ok（{', '.join(after)}）")

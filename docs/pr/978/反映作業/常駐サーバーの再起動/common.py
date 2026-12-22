@@ -27,8 +27,10 @@ REQUEST_TIMEOUT_SEC = 5.0
 # 状態を再取得する間隔の秒数
 RETRY_INTERVAL_SEC = 2.0
 
-# 再起動のコマンドを打ち切る秒数（ロックを待つ 285 秒・systemd の停止の上限 90 秒と起動を待つ 30 秒の 3 回分・ユニットの再確認 30 秒の合計 675 秒に余裕を加えた値）
-RESTART_TIMEOUT_SEC = 690
+# 再起動のコマンドを打ち切る秒数。スクリプトを起動する tester の待ちの上限 300 秒から、
+# 前後の処理（状態の取得 5 秒・プラグインの一覧の取得・切り戻しの待ち受けの確認 30 秒と 5 秒）と余裕を引いた値。
+# 修復の上限まで再起動した場合の見積もり（約 55 秒）より長い
+RESTART_TIMEOUT_SEC = 240
 
 # インストールしたプラグインの ID
 PLUGIN_ID = "mindstella@mindstella"
@@ -132,3 +134,8 @@ def env_hashes(env: dict[str, str]) -> dict[str, str]:
         for name, value in sorted(env.items())
         if name not in IGNORED_NAMES
     }
+
+
+def changed_names(before: dict[str, str], after: dict[str, str]) -> list[str]:
+    """環境変数のハッシュを比べ、値が異なるか片方にしか無い名前を返却する。"""
+    return sorted(name for name in {*before, *after} if before.get(name) != after.get(name))

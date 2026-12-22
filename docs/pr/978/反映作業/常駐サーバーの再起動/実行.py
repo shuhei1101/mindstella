@@ -1,6 +1,7 @@
 """常駐サーバーの再起動: 修正の前のコードで動いている常駐サーバーを、インストールしたプラグインで再起動する。今のユニットの環境変数を維持する。
 
 待ち受けていない（前の実行が起動の途中で失敗した）ときは、停止を省いて起動する。
+修正を取り込んだコードで動いていても、ユニットが別のプラグインを指していれば、書き直すために再起動する。
 
 Usage:
 # リポジトリの直下で実行する（--dry-run は計画まで）
@@ -70,10 +71,23 @@ def main() -> int:
         return common.fail("restart_environ の引数", str(error))
     print("restart_environ の引数: ok")
     environ = ensure_server.restart_environ(unit, os.environ)
-    # 修正を取り込んだコードで待ち受けている: 何もしない
     if status is not None and common.is_fixed(previous):
-        print("常駐サーバーの再起動: skipped")
-        return 0
+        started = common.unit_plugin_root(ensure_server.unit_path(os.environ))
+        # 修正を取り込んだコードで待ち受け、ユニットも同じプラグインを指している: 何もしない
+        if started == previous:
+            print("常駐サーバーの再起動: skipped")
+            return 0
+        # 再起動の後にユニットだけが書き換えられた: 前の実行の記録と環境変数が同じ場合だけ、書き直せる
+        print(f"ユニットが起動するプラグイン: {started}（動いているのは {previous}）")
+        if not common.BACKUP_FILE.is_file():
+            return common.fail("ユニットの環境変数", f"書き換えられる前と比べる記録 {common.BACKUP_FILE} がありません")
+        record = json.loads(common.BACKUP_FILE.read_text(encoding="utf-8"))
+        if changed := common.changed_names(record["env"], common.env_hashes(unit.env)):
+            return common.fail(
+                "ユニットの環境変数",
+                f"再起動の前と違うため、今のユニットの値では再起動できません: {', '.join(changed)}。正しい値を持つシェルで mindstella server restart を実行してください",
+            )
+        print("ユニットの環境変数: ok")
     command = [str(installed / "bin" / "mindstella"), "server", "restart"]
     if sys.argv[1:] == ["--dry-run"]:
         print(f"実行するコマンド: {' '.join(command)}")
