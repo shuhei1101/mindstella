@@ -790,26 +790,6 @@ files:
   related:
   - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
     type: tests
-- path: src/features/settings/local-rule/local-rule-panel-screen.stories.tsx
-  name: ローカルルールのペインの画面のストーリー
-  description: ローカルルールのペインの本文と、ライブラリを読み込む途中の表示を描き、ペインの見た目を確認・変更する際に参照する。
-  tags:
-  - tool:react
-  - tool:storybook
-  - topic:ストーリー
-  related:
-  - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
-    type: see_also
-- path: src/features/settings/local-rule/local-rule-panel-screen.stories.module.css
-  name: ローカルルールのペインの画面のストーリーのスタイル
-  description: ローカルルールのペインのストーリーを画面の高さに収める CSS Modules で、ストーリーの配置を変更する際に参照する。
-  tags:
-  - tool:css
-  - topic:スタイル
-  - topic:ストーリー
-  related:
-  - to: frontend/src/features/settings/local-rule/local-rule-panel-screen.stories.tsx
-    type: see_also
 - path: src/features/settings/local-rule/components/local-rule-field.tsx
   name: ローカルルールのペインの中身
   description: ローカルルールのペインで、CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品。ローカルルールの表示や編集の操作を変更するときに参照する。
@@ -881,7 +861,7 @@ files:
     type: tests
 - path: src/app/local-rule-pane.stories.tsx
   name: ローカルルールのペインのストーリー
-  description: プレビューの外枠の右のペインにローカルルールを開いたストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合と、データの量の場面）。ローカルルールのペインの状態を追加・変更するときに参照する。
+  description: プレビューの外枠の右のペインにローカルルールを開いたストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合・ライブラリを読み込む途中と、データの量の場面）。ローカルルールのペインの状態を追加・変更するときに参照する。
   tags:
   - tool:react
   - tool:storybook
