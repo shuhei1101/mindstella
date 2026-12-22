@@ -46,15 +46,21 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 動画と画像の高さの上限と設定方法・資料ごとの上書き（#924）、既定で閉じるセクション（#925）、開き直しても残る本文の状態（#933）を追加する。「本文のセクションの見せ方を選ぶ」の行の「畳んだセクションは初めの状態に戻る」を、オンに戻すと保存した開閉を復元する記述に修正する（#933）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:59:59.134677+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: config.yaml の mdmark に、動画と画像の高さの上限のキーを追加する（#924）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:59:59.134677+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: update_settings で書き換えられる mdmark のキーに、動画と画像の高さの上限を追加する（#924）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T09:59:59.134677+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mount の config.media と documentKey の仕様（保存する状態と 9 件の上限）を追加する（#924・#933）
