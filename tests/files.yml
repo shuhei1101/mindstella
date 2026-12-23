@@ -32,11 +32,15 @@ files:
   - topic:結合テスト
 - path: integration/voice_button_helpers.py
   name: 音声入力のボタンの結合テストの補助
-  description: コメント・返信・修正の入力の、録音中・一時停止中・文字起こし中・残っている録音のボタンの並び・見た目・高さを確認する、プレビューと部品の結合テストが共有する関数。音声入力のボタンの確認を追加・変更するときに読む。
+  description: コメント・返信・修正の入力で、音声入力のボタンの並び・見た目・高さを確認する関数を、プレビューと部品の結合テストに提供し、音声入力のボタンの確認を変更する際に参照する。
   tags:
   - tool:playwright
   - tool:pytest
+  - topic:コメント
+  - topic:プレビュー
   - topic:ヘルパー
+  - topic:部品
+  - topic:音声入力
   - topic:結合テスト
 - path: integration/voice_wave_helpers.py
   name: 録音中の波形の結合テストの補助
@@ -2020,6 +2024,7 @@ files:
   - topic:プレビュー
   - topic:ヘルパー
   - topic:結合テスト
+  - topic:音声入力
 - path: integration/preview/preview_width_helpers.py
   name: 横幅の画面の結合テストの補助
   description: 横幅の確かめ（モジュール構成『React』の補足「横幅」）の結合テストが使う場面と検証。テストの準備や共有の操作を追加・変更するときに読む。
