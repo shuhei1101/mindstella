@@ -3,7 +3,7 @@ import { Button, Textarea } from "@mantine/core";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { fieldHidden, fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, type VoiceFinish, type VoiceProps } from "@/shared/components/send-form";
+import { fieldHidden, fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, voiceProgressShown, type VoiceFinish, type VoiceProps } from "@/shared/components/send-form";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
 import { PendingButton } from "@/shared/components/pending-button";
 
@@ -27,9 +27,9 @@ type ReviewEditFormProps = VoiceProps & {
   onVoiceDone?: (finish: VoiceFinish) => void;
 };
 
-/** 結果の行の中身（録音中・文字起こし中・残っている録音、修正できなかった理由、音声入力の結果の順に選ぶ） */
+/** 結果の行の中身（録音中・文字起こし中、修正できなかった理由、文字起こしできなかった理由、残っている録音の案内、音声入力の結果の順に選ぶ） */
 const EditMessage = ({ voice, elapsed, message, voiceStatus, voiceDetail }: { voice: NonNullable<VoiceProps["voice"]>; elapsed: number; message: string | null; voiceStatus: VoiceStatus; voiceDetail: string | null }) => {
-  if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") {
+  if (voiceProgressShown({ voice, failed: message !== null || voiceStatus === "voice-failed" })) {
     return (
       <p role="status" data-part="message" className={classes.message}>
         <VoiceProgress voice={voice} elapsed={elapsed} />

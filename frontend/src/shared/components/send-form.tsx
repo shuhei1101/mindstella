@@ -209,6 +209,9 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
 /** 入力欄を書き換えられないか（溜めている間・録音中・文字起こし中） */
 export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => saving || voice === "recording" || voice === "paused" || voice === "transcribing";
 
+/** 結果の行に音声入力の途中の表示（経過の時間・文字起こし中・残っている録音の案内）を出すか。残っている録音の案内は、失敗の理由（`failed`）がある間は出さない */
+export const voiceProgressShown = ({ voice, failed }: { voice: VoicePhase; failed: boolean }): boolean => voice === "recording" || voice === "paused" || voice === "transcribing" || (voice === "restored" && !failed);
+
 /** 入力欄を波形と入れ替えて隠すか（録音中・一時停止中） */
 export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
 
@@ -377,9 +380,9 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
   return null;
 };
 
-/** 結果の行の中身（録音中・文字起こし中、音声入力の結果、溜めた結果の順に選ぶ） */
+/** 結果の行の中身（録音中・文字起こし中、失敗の理由、残っている録音の案内、音声入力の結果、溜めた結果の順に選ぶ） */
 const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinner, onCopy }: { voice: VoicePhase; elapsed: number; status: SendStatus; count: number | null; detail: string | null; entered: boolean; showSpinner: boolean; onCopy: () => void }) => {
-  if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") return <VoiceProgress voice={voice} elapsed={elapsed} />;
+  if (voiceProgressShown({ voice, failed: status === "failed" || status === "empty" || status === "voice-failed" })) return <VoiceProgress voice={voice} elapsed={elapsed} />;
   if (status === "sent" || status === "inserted" || status === "reviewed" || status === "voice-failed") return <VoiceResult status={status} detail={detail} entered={entered} />;
   return <ResultMessage status={status} count={count} detail={detail} showSpinner={showSpinner} onCopy={onCopy} />;
 };

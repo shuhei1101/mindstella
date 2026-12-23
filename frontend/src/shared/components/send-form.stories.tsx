@@ -136,6 +136,9 @@ export const CancelConfirm: Story = {
 /** 読み込み直した後に、この入力欄の残っている録音がある。結果の行に録音の長さを出し、「残っている録音を破棄」と「挿入」「送信」を並べる */
 export const Restored: Story = { args: { target: "D-022", voice: "restored", elapsed: 42 } };
 
+/** 残っている録音の文字起こしに失敗した。録音とボタンを残し、案内の代わりに理由を出す */
+export const RestoredFailed: Story = { args: { target: "D-022", voice: "restored", elapsed: 42, status: "voice-failed", detail: "文字起こしできませんでした。もう一度お試しください。" } };
+
 /** 残っている録音の破棄の確認。ごみ箱を押すと確認のモーダルを出す */
 export const RestoredDiscardConfirm: Story = {
   args: { target: "D-022", voice: "restored", elapsed: 42 },

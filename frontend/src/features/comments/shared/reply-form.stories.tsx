@@ -60,6 +60,12 @@ export const VoiceDisabled: Story = { args: { thread: "TH-1", voice: "disabled",
 /** 文字起こしに失敗した。入力欄の中身を残し、元のボタンに戻して理由を結果の行に出す */
 export const VoiceFailed: Story = { args: { thread: "TH-1", status: "voice-failed", detail: "文字起こしできませんでした。もう一度お試しください。", body: "案 B も見たい" } };
 
+/** 読み込み直した後に、返信の入力の残っている録音がある。結果の行に録音の長さを出し、「残っている録音を破棄」と「挿入」「送信」を並べる */
+export const Restored: Story = { args: { thread: "TH-1", voice: "restored", elapsed: 42 } };
+
+/** 残っている録音の文字起こしに失敗した。録音とボタンを残し、案内の代わりに理由を出す */
+export const RestoredFailed: Story = { args: { thread: "TH-1", voice: "restored", elapsed: 42, status: "voice-failed", detail: "文字起こしできませんでした。もう一度お試しください。" } };
+
 /** 最も狭い幅（320px）の録音中。3 つのボタンはマイクと「レビューに追加」と同じ大きさで、入力欄の右に並んだまま収まる。`levels` の 80 本の棒は波形のブロックを超え、古い棒を左で切っても、棒の幅と間隔は `Recording` と変わらない */
 export const RecordingNarrow: Story = { args: { thread: "TH-1", voice: "recording", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65, 0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65, 0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65, 0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65, 0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65, 0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65, 0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65, 0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 

@@ -3,7 +3,7 @@
 import { useId, useRef, type KeyboardEvent, type RefObject, type SyntheticEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { fieldHidden, fieldLocked, useVoiceFocus, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, type VoiceFinish, type VoiceProps } from "@/shared/components/send-form";
+import { fieldHidden, fieldLocked, useVoiceFocus, voiceProgressShown, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, type VoiceFinish, type VoiceProps } from "@/shared/components/send-form";
 import { PendingButton } from "@/shared/components/pending-button";
 import fieldStyles from "@/shared/styles/field.module.css";
 
@@ -95,7 +95,7 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
         </PendingButton>} />
       </div>
       <p id={messageId} role="status" data-failed={status === "failed" || status === "voice-failed" || undefined} className={classes.status}>
-        {voice === "recording" || voice === "paused" || voice === "transcribing" ? (
+        {voiceProgressShown({ voice, failed: status === "failed" || status === "voice-failed" }) ? (
           <VoiceProgress voice={voice} elapsed={elapsed} />
         ) : status === "sent" || status === "inserted" || status === "reviewed" || status === "voice-failed" ? (
           <VoiceResult status={status} detail={detail} entered={entered} />

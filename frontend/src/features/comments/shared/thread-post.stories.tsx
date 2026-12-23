@@ -120,6 +120,9 @@ export const PendingEditingTranscribingInsert: Story = { args: { pending: {"id":
 /** 読み込み直した後に、修正の入力の残っている録音がある。「残っている録音を破棄」と「挿入」「修正」を並べる */
 export const PendingEditingRestored: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "restored", elapsed: 42 } };
 
+/** 修正の入力の残っている録音の文字起こしに失敗した。録音とボタンを残し、案内の代わりに理由を出す */
+export const PendingEditingRestoredFailed: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "restored", elapsed: 42, voiceStatus: "voice-failed", voiceDetail: "文字起こしできませんでした。もう一度お試しください。" } };
+
 /** 修正の入力へ文字起こしの結果を挿入した。修正は「修正」を押して確定する */
 export const PendingEditingInserted: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, editBody: "確認: 案 A にするでよい", voiceStatus: "inserted" } };
 
