@@ -1251,6 +1251,8 @@ def test_body_loading_visible_when_one_library_arrives(page: Page, write_history
     mdmark.wait_requested()
     page.clock.fast_forward(9000)
     page.get_by_role("button", name="表", exact=True).click()
+    # D-1 は既定の状態の絞り込みに入らないため、絞り込みを解除してから開く
+    page.get_by_role("button", name="すべて解除").click()
     page.locator("main button[data-id='D-1']").click()
     jsdiff.wait_requested()
     slow = _panel(page).get_by_role("status").filter(has_text=SLOW_TEXT)
