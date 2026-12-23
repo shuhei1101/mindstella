@@ -20,6 +20,11 @@ const press = (target: Element, init: KeyboardEventInit): KeyboardEvent => {
   return event;
 };
 
+/** キーを離す */
+const release = (key: string): void => {
+  document.body.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+};
+
 /** Tab で `target` へフォーカスを移す */
 const tabTo = (target: Element): void => {
   press(document.body, { key: "Tab" });
@@ -205,6 +210,22 @@ describe("watchTooltips", () => {
     focus("focusin", button);
     // 検証
     expect(show).not.toHaveBeenCalled();
+  });
+
+  // 枠の中から Tab で移ってきた場合は、Tab を離した時に出す（正常系）
+  test.each([
+    { name: "tab", act: () => { release("Tab"); }, times: 1 },
+    { name: "enter", act: () => { release("Enter"); }, times: 0 },
+    { name: "escape_before_release", act: () => { press(button, { key: "Escape" }); release("Tab"); }, times: 0 },
+    { name: "moved_before_release", act: () => { focus("focusin", document.body); release("Tab"); }, times: 0 },
+  ])("watch_tooltips_when_tab_released ($name)", ({ act, times }) => {
+    // 準備
+    stop = watchTooltips({ layer, text });
+    focus("focusin", button);
+    // 実行
+    act();
+    // 検証
+    expect(show).toHaveBeenCalledTimes(times);
   });
 
   // 押したら消す（正常系）

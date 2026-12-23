@@ -159,6 +159,25 @@ def test_focused_when_moved(open_story: OpenStory) -> None:
     expect(page.locator(SHOWN)).to_have_count(1)
 
 
+def test_focused_when_left_iframe(open_story: OpenStory) -> None:
+    """枠（`iframe`）の中から Tab で移ってきたボタンにも、名前を出す（正常系）。"""
+    # 準備（ボタンの前に、ボタンを 1 つ持つ枠を配置する）
+    page = open_story("shared-tooltiplayer--hidden")
+    page.evaluate(
+        """() => {
+          const frame = document.createElement('iframe');
+          frame.srcdoc = '<button>枠の中</button>';
+          document.querySelector('#storybook-root').prepend(frame);
+        }"""
+    )
+    page.frame_locator("#storybook-root iframe").get_by_role("button", name="枠の中").click()
+    # 実行
+    page.keyboard.press("Tab")
+    # 検証
+    expect(page.get_by_role("button", name="列の表示")).to_be_focused()
+    expect(page.locator(SHOWN)).to_have_text("列の表示")
+
+
 def test_focused_when_pressed(open_story: OpenStory) -> None:
     """マウスで押すと、出しているツールチップを消す（正常系）。"""
     # 準備
