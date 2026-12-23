@@ -69,9 +69,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T01:40:29.689090+00:00'
   - process: 部品設計
-    status: todo
+    status: done
+    note: CMP-1001-1（新規）・CMP-986-1・CMP-489-20・CMP-489-50・CMP-489-58 ほか
+    updated_by: planner
+    updated_at: '2026-12-23T06:36:54.241615+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-489-32・SCR-489-28・SCR-489-6・SCR-489-20・SCR-489-34・SCR-489-9・SCR-797-1
+    updated_by: planner
+    updated_at: '2026-12-23T06:36:54.241615+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正

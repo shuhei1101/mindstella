@@ -1,6 +1,6 @@
 id: CMP-986-1
 title: 本文の読み込み中の表示
-lead: 描画のライブラリを待つ間に、本文の位置へ出す表示。回るアイコンと文言で、本文を読み込んでいることを伝える。詳細パネル・詳細の全画面の本文と、ローカルルールの本文で使用する。
+lead: 描画のライブラリを待つ間に、本文・表・ボードの位置へ出す表示。回るアイコンと文言で、読み込んでいるものの名前を伝える。詳細パネル・詳細の全画面・ローカルルールの本文と、設定の画面の表と、タスク・検討事項・資料のボードで使用する。
 implementation: frontend/src/shared/components/body-loading.tsx#BodyLoading
 story: Shared/BodyLoading
 test_file: tests/integration/storybook_react/test_body_loading_stories.py
@@ -9,6 +9,11 @@ args:
     type: number
     required: true
     description: 待っているライブラリの読み込みを始めた時刻（`performance.now()` の値）。2 つ以上のライブラリを待つ場合は、読み込み終えていないもののうち最も早い時刻を、使用する側が指定する。部品は配置された時点の値を、外れるまで使用する。一部が先に届いて異なる値を受けても、残りを待つ間は起点を変えない。部品を配置した時刻からは数えない
+  - name: target
+    type: string
+    required: false
+    default: 本文
+    description: 読み込んでいるものの名前。文言の「{名前}を読み込んでいます」「{名前}の読み込みに時間がかかっています」に入れる。設定の画面の表は「関連する場所」「注入する文書」、ボードは「ボード」を指定する
 states:
   - name: Waiting
     description: 読み込みを始めてから 1 秒未満。アイコンも文言も出さず、1 行分の高さのみを確保する。`role="status"` の要素は、この時点から空のまま配置する
@@ -32,6 +37,13 @@ states:
     args:
       - name: startedAt
         value: ストーリーを描いた時刻の 2 秒前
+  - name: TargetNamed
+    description: '`target` を指定した Loading。文言を「関連する場所を読み込んでいます」にする'
+    args:
+      - name: startedAt
+        value: ストーリーを描いた時刻の 2 秒前
+      - name: target
+        value: 関連する場所
 accessibility:
   label_display:
     - icon_and_text
@@ -63,4 +75,10 @@ refs:
   - to: SC-797-1
     type: references
     when: 『画面でローカルルールを編集する』の読み込みが遅れる場合の期待値を確認するとき
+  - to: SC-489-28
+    type: references
+    when: 『画面で項目を編集して保存する』の設定の表が遅れる場合の期待値を確認するとき
+  - to: SC-489-6
+    type: references
+    when: 『タスクをボードで見る』のボードが遅れる場合の期待値を確認するとき
 visibility: internal

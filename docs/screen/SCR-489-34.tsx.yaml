@@ -456,6 +456,24 @@ elements:
     label_display: text_only
     io: input
     visible_when: 端末の保存領域の `favorites_only` が真のとき
+  - name: ボードの読み込み中の表示
+    kind: progress
+    component: CMP-986-1#
+    args:
+      - name: startedAt
+        value: mdmark の読み込みを始めた時刻
+      - name: target
+        value: ボード
+    position: ボードの位置
+    description: ボードの代わりに出し、mdmark を読み込み終えたらボードに替える。ボードと同じ領域を占め、周囲の要素の位置を動かさない。表示形式の切り替えと絞り込みは、待つ間も使用できる
+    visible_when: 表示形式がボードで、mdmark を読み込む間。文言は、読み込みを始めてから 1 秒以上で出す
+  - name: ボードを表示できない旨
+    kind: label
+    label: mdmark を読み込めないため、ボードを表示できません。ネットワークにつながっているか確認して、再読み込みしてください。
+    position: ボードの位置
+    description: ボードの代わりに出す
+    io: output
+    visible_when: 表示形式がボードで、mdmark を読み込めなかったとき（待ちの上限を超えたときを含む）
 lead: 資料をカード（既定）・ボード・表で見る画面。
 notes:
   コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/docs/121/standard/index.html`
@@ -464,6 +482,11 @@ notes:
   主題のタグのモック: 'カード・ボードのタグの主題のマーカーの見本は `docs/mock/pages/docs/385/a-ring/index.html`（採用した案 A。確認ログ: docs/pr/385/確認ログ.md）'
   横幅: 横幅の共通の決まりはモジュール構成『React』の補足「横幅」。この画面では、列の多い表を持つ資料でもトップバーの閉じるボタンが画面の中に残り、チャットの入力欄が表示の幅に収まる。確認する場面は列の多い表・幅 360px
   外部の資料: 外部の資料（`external` を持つ資料）は画面設計『外部』に並べ、この画面には出さない。両方の画面を同じ画面の部品（`screen`）で、並べる範囲を切り替えて描く
+  読み込みの途中の確認: |
+    | 要素 | 確認すること | 結合テスト |
+    | --- | --- | --- |
+    | ボードの読み込み中の表示 | mdmark の応答を止めて開くと、1 秒以上で「ボードを読み込んでいます」が出る。応答を再開すると消え、ボードが描かれる | `test_board_loading_visible_when_library_late` |
+    | ボードを表示できない旨 | mdmark が待ちの上限を超えると、読み込み中の表示がこの旨に替わる | `test_board_unavailable_visible_when_timed_out` |
 test_file: tests/integration/preview/test_spa_docs_screen.py
 refs:
   - to: IF-489-70

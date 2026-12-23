@@ -98,11 +98,15 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 読み込み中の表示を出す箇所に設定の表とボードを追加し、本文の差分の切り替えを表示しない条件に、差分を計算しきれない場合を追加する。アイコンのみのボタンの名前が、キーボードのフォーカスでも表示されることを追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T06:36:52.492450+00:00'
   - page: docs/design-policy.mark.md
     new: false
     change: ツールチップの見た目と、表示する条件を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T06:36:52.492450+00:00'
 scope_out:
   - item: 文字を持つボタン・省略した文字の全文・マーカーの説明の title の置き換え
     reason: 起点 Issue が、アイコンのみのボタン以外の title を対象にしないと定めているため対応しない
