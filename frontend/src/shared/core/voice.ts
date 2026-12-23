@@ -4,16 +4,17 @@ import type { VoiceDestination } from "@/shared/stores/voice-store";
 /** `MediaRecorder.isTypeSupported` が真の最初の形式で録る */
 export const VOICE_MIME_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"] as const;
 
+/** 録音の終え方。`insert` は文字起こしの結果を入力欄へ挿入するのみ、`submit` は挿入した全文で送信（修正の入力では修正）まで済ませる */
+export type VoiceFinish = "insert" | "submit";
+
 /** サーバーが返却しない理由の文 */
 export const VOICE_TEXT = {
   noMicrophone: "このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。",
   denied: "マイクを使用できませんでした。ブラウザの設定でこのページのマイクを許可してください。",
   failed: "文字起こしできませんでした。もう一度お試しください。",
   sendFailed: "送信できませんでした。文字起こしの結果は入力欄に残しています。",
-  reviewFailed: "レビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。",
   busy: "ほかの入力欄で音声入力中のため、音声で入力できません。",
   discarded: (id: string) => `${id} が削除されたため、録音を破棄しました。`,
-  awayReviewFailed: (label: string) => `${label}をレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。`,
   awaySendFailed: (label: string) => `${label}を送信できませんでした。文字起こしの結果は入力欄に残しています。`,
   awayTranscribeFailed: (label: string) => `${label}の文字起こしができませんでした。もう一度お試しください。`,
   editFailed: "修正できませんでした。文字起こしの結果は入力欄に残しています。",

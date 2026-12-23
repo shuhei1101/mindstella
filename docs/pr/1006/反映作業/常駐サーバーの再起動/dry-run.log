@@ -1,0 +1,2 @@
+前提確認: failed
+インストールしたプラグイン 715b2ce1b544 が修正を含みません（skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py が無い）。プラグインを更新してから実行してください

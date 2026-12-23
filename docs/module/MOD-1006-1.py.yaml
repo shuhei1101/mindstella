@@ -1,0 +1,94 @@
+id: MOD-1006-1
+title: サーバー / 移行 / remove_transcription_action.py
+lead: v0.14.0 の 13 手順目の変換。設定と保存待ちの編集から、廃止した文字起こし後の挙動 `transcription.action` を削除する。PyYAML と標準ライブラリのみを使用する。
+visibility: internal
+constants:
+  - name: SETTINGS_FILE
+    title: 設定のファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+    usecase: 記録の形式の移行
+    summary: 書き換える設定（ワークスペースの直下からの相対パス）
+    value: '".mindstella/config.yaml"'
+  - name: EDITS_FILE
+    title: 保存待ちの編集のファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+    usecase: 記録の形式の移行
+    summary: 書き換える保存待ちの編集（ワークスペースの直下からの相対パス）
+    value: '".mindstella/edits.yaml"'
+  - name: SETTING_KEY
+    title: 設定のキー
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+    usecase: 記録の形式の移行
+    summary: '`REMOVED_KEY` を持つ設定のキーと、対象にする編集の `key`'
+    value: '"transcription"'
+  - name: REMOVED_KEY
+    title: 削除するキー
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+    usecase: 記録の形式の移行
+    summary: '`transcription` から削除するキー'
+    value: '"action"'
+functions:
+  - name: remove_transcription_action.migrate
+    title: 文字起こし後の挙動を削除する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: 設定の `transcription` と、保存待ちの設定の編集の値から `action` を削除する
+    side_effects: '`.mindstella/config.yaml`・`.mindstella/edits.yaml` のうち、`action` を持つファイルのみを書き換える（無いファイルは作らない）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: list[str]
+      description: 変えたファイル（ワークスペースからの相対パス。`SETTINGS_FILE`・`EDITS_FILE` の順。何も変えなければ空）
+    process: |-
+      1. `SETTINGS_FILE` と `EDITS_FILE` のうち、あるものを全て参照する（どちらかが解析できなければ、どちらも書き換えない）
+      2. 設定の `transcription` がオブジェクトで `action` を持つ場合、`action` を削除し、空になったら `transcription` も削除する
+      3. 編集の `items` のうち、`op` が `setting` で `key` が `transcription` の編集ごとに、`value` と `before` から `action` を削除し、空になった値を `null` にする
+         - どちらも `action` を持たない場合、その編集は変えない
+         - 削除した後の `value` と `before` が同じ場合、その編集を `items` から削除する（`seq`・`new_seq` は変えない）
+      4. 変わったファイルのみを、キーの並びを保って一時ファイルに記載してから `os.replace` で置き換え、変えたファイルを返却する
+    exceptions:
+      - name: RuntimeError
+        condition: '`config.yaml` か `edits.yaml` が YAML として解析できない。手順の `StepError` にしてコピーから戻すのは移行が担う'
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: 設定から挙動を削除し、空になった設定のキーも削除する
+        condition: '`edits.yaml` は無い。`parametrize`: `transcription: {action: send}` と `summary` を持つ `config.yaml` / `transcription: {action: insert, preset: 開発}` と `summary` を持つ `config.yaml`'
+        mock: なし（`tmp_path`）
+        expected: '`transcription` が無い / `transcription` が `{preset: 開発}`。どちらもほかのキーと並びが呼ぶ前と同じで、戻り値が `.mindstella/config.yaml` の 1 件'
+      - name: test_migrate_when_pending_edits
+        case: 正常
+        summary: 保存待ちの編集の値からも削除し、同じ値になった編集は削除する
+        condition: '`transcription` の編集と、題名を変える編集を持つ `edits.yaml`。`parametrize`: `value` が `{action: insert}`・`before` が `{action: send}` / `value` が `{action: insert, preset: 一般}`・`before` が `{action: insert, preset: 開発}` / `value` が `{action: send, preset: 一般}`・`before` が `null` / `value` が `{action: send}`・`before` が `{action: send, preset: 開発}`'
+        mock: なし（`tmp_path`）
+        expected: '`transcription` の編集が無い / `value` が `{preset: 一般}`・`before` が `{preset: 開発}` / `value` が `{preset: 一般}`・`before` が `null` / `value` が `null`・`before` が `{preset: 開発}`。どれも題名の編集・`seq`・`new_seq` が呼ぶ前と同じで、戻り値に `.mindstella/edits.yaml` を含む'
+      - name: test_migrate_when_already_current
+        case: 正常
+        summary: 挙動を持たない場合は何も記載せず、もう一度当てても変わらない
+        condition: '`parametrize`: `transcription` を持たない `config.yaml` / `transcription: {preset: 開発}` の `config.yaml` と、`value` が `{preset: 一般}` の編集 / `config.yaml` も `edits.yaml` も無い / `test_migrate_when_pending_edits` の後にもう一度当てる'
+        mock: なし
+        expected: 戻り値が空で、ファイルが呼ぶ前と同じ（無いファイルを作らない）
+      - name: test_migrate_when_invalid_yaml
+        case: 異常
+        summary: 解析できない YAML では、どちらのファイルも書き換えずに失敗する
+        condition: '`parametrize`: `config.yaml` / `edits.yaml` が YAML として解析できず、もう一方が `action` を持つ'
+        mock: なし
+        exception: 読めない
+        expected: '`RuntimeError`（メッセージに解析できないファイルの名前）。どちらのファイルも呼ぶ前と同じ'
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+  - ER-489-1#
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `remove_transcription_action.migrate` | migrate・transcription・設定のキーの削除・保存待ちの編集・edits | 『remove_network_look.py』（設定の入れ子のキーの削除）、『rename_type_keys.py』（保存待ちの編集のキーの改名）、手順の操作 `delete`・`map_values` | 別途新規作成する。設定のキーの削除は似ているが、保存待ちの編集の値の書き換えと、同じ値になった編集の削除を扱う既存の変換が無い。当て終えた手順のスクリプトは書き換えない（規約『移し替えの手順の追加』）ため、既存の変換を広げない |
+test_files:
+  - tests/unit/scripts/test_remove_transcription_action.py

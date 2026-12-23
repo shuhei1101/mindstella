@@ -103,7 +103,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     });
     document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
   };
-  // 修正の入力の音声入力（挿入だけ）。返信の入力とは別の入力欄で、画面で同時に 1 つだけ録音する
+  // 修正の入力の音声入力（押した終え方で書き込みを修正するか、挿入だけ）。返信の入力とは別の入力欄で、画面で同時に 1 つだけ録音する
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: editingItem?.thread ?? null, target: editingItem?.target ?? null },
@@ -267,6 +267,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         voiceReason={editVoice.voiceReason}
         elapsed={editVoice.elapsed}
         levels={editVoice.levels}
+        finishing={editVoice.finishing}
         voiceStatus={editVoice.status}
         voiceDetail={editVoice.detail}
         onEditInput={(_target, body) => {
@@ -277,7 +278,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         onEditVoiceCancel={editVoice.onVoiceCancel}
         onEditVoicePause={editVoice.onVoicePause}
         onEditVoiceResume={editVoice.onVoiceResume}
-        onEditVoiceDone={() => void editVoice.onVoiceDone()}
+        onEditVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
         onEditVoiceBlocked={editVoice.onVoiceBlocked}
         open={opened[item.id] ?? false}
         onOpenItem={onOpenItem}
@@ -423,12 +424,13 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           voiceReason={voice.voiceReason}
           elapsed={voice.elapsed}
           levels={voice.levels}
+          finishing={voice.finishing}
           entered={voice.entered}
           onVoiceStart={() => void voice.onVoiceStart()}
           onVoiceCancel={voice.onVoiceCancel}
           onVoicePause={voice.onVoicePause}
           onVoiceResume={voice.onVoiceResume}
-          onVoiceDone={() => void voice.onVoiceDone()}
+          onVoiceDone={(finish) => void voice.onVoiceDone(finish)}
           onVoiceBlocked={voice.onVoiceBlocked}
           onInput={(body) => {
             voice.clearResult();

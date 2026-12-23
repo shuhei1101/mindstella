@@ -21,6 +21,9 @@ vi.mock("@/shared/core/voice", async (importOriginal) => ({
   drawWave: vi.fn(),
 }));
 
+/** 「挿入」と同じ並びのボタンの読み上げの名前（左から） */
+const voiceButtonNames = (): (string | null)[] => within(screen.getByRole("button", { name: "挿入" }).parentElement as HTMLElement).getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+
 describe("SendForm", () => {
   // 溜める（正常系）
   test("send_form", async () => {
@@ -78,19 +81,17 @@ describe("SendForm", () => {
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="recording" elapsed={72} levels={[0.2, 0.8]} onSubmit={vi.fn()} onInput={vi.fn()} />);
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] canvas')).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus();
-    expect(screen.getByRole("button", { name: "一時停止" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "文字起こし" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus();
+    expect(voiceButtonNames()).toEqual(["一時停止", "挿入", "送信"]);
+    for (const name of ["一時停止", "挿入", "送信"]) expect(screen.getByRole("button", { name })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "レビューに追加" })).toBeNull();
     expect(screen.getByText("1:12")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("status")).toHaveTextContent("録音中");
-    rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="transcribing" onSubmit={vi.fn()} onInput={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "一時停止" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "文字起こし中" })).toBeDisabled();
+    rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="transcribing" finishing="insert" onSubmit={vi.fn()} onInput={vi.fn()} />);
+    for (const name of ["一時停止", "文字起こし中", "送信"]) expect(screen.getByRole("button", { name })).toBeDisabled();
     expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="paused" elapsed={72} levels={[0.2, 0.8]} onSubmit={vi.fn()} onInput={vi.fn()} />);
-    const names = within(screen.getByRole("button", { name: "文字起こし" }).parentElement as HTMLElement).getAllByRole("button").map((button) => button.getAttribute("aria-label"));
-    expect(names).toEqual(["録音を取り消す", "再開", "文字起こし"]);
+    expect(voiceButtonNames()).toEqual(["録音を取り消す", "再開", "挿入", "送信"]);
     expect(screen.getByText("1:12")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("status")).toHaveTextContent("一時停止中");
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -112,7 +113,8 @@ describe("SendForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
     rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="recording" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "一時停止" }));
-    await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
+    await userEvent.click(screen.getByRole("button", { name: "挿入" }));
+    await userEvent.click(screen.getByRole("button", { name: "送信" }));
     rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="paused" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "再開" }));
     // 実行: 確認のモーダルで「キャンセル」
@@ -126,7 +128,8 @@ describe("SendForm", () => {
     // 実行: 確認のモーダルで「録音を取り消す」
     await userEvent.click(screen.getByRole("button", { name: "録音を取り消す" }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "録音を取り消す" }));
-    await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
+    await userEvent.click(screen.getByRole("button", { name: "挿入" }));
+    await userEvent.click(screen.getByRole("button", { name: "送信" }));
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="disabled" voiceReason="理由" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
     // 検証
@@ -134,8 +137,7 @@ describe("SendForm", () => {
     expect(onVoicePause).toHaveBeenCalledTimes(1);
     expect(onVoiceResume).toHaveBeenCalledTimes(1);
     expect(onVoiceCancel).toHaveBeenCalledTimes(1);
-    expect(onVoiceDone).toHaveBeenNthCalledWith(1, "D-1", null, "確認: ");
-    expect(onVoiceDone).toHaveBeenNthCalledWith(2, "D-1", null, "確認: ");
+    expect(onVoiceDone.mock.calls).toEqual([["insert"], ["submit"], ["insert"], ["submit"]]);
     expect(onVoiceBlocked).toHaveBeenCalledTimes(1);
   });
 
@@ -174,29 +176,40 @@ describe("SendForm", () => {
     expect([restored.selectionStart, restored.selectionEnd]).toEqual([4, 4]);
   });
 
-  // 既定の挙動でレビュー中に追加した結果と、ほかの入力欄で音声入力中（正常系）
-  test("send_form_when_reviewed", async () => {
-    // 準備と実行
-    const { rerender } = render(<SendForm target="D-1" loc={null} body="" status="reviewed" onSubmit={vi.fn()} onInput={vi.fn()} />);
-    // 検証
-    expect(screen.getByRole("status")).toHaveTextContent("文字起こしの結果をレビュー中に追加しました。");
+  // ほかの入力欄で音声入力中（正常系）
+  test("send_form_when_voice_busy", async () => {
+    // 準備
     const onInput = vi.fn();
-    rerender(
-      <SendForm target="D-1" loc={null} body="" status="idle" voice="disabled" voiceReason="ほかの入力欄で音声入力中のため、音声で入力できません。" onSubmit={vi.fn()} onInput={onInput} />,
-    );
+    render(<SendForm target="D-1" loc={null} body="" status="idle" voice="disabled" voiceReason="ほかの入力欄で音声入力中のため、音声で入力できません。" onSubmit={vi.fn()} onInput={onInput} />);
+    // 実行
+    await userEvent.type(screen.getByRole("textbox"), "a");
+    // 検証
     const mic = screen.getByRole("button", { name: "音声で入力" });
     expect(mic).toHaveAttribute("aria-disabled", "true");
     expect(mic).toHaveAccessibleDescription("ほかの入力欄で音声入力中のため、音声で入力できません。");
-    await userEvent.type(screen.getByRole("textbox"), "a");
     expect(onInput).toHaveBeenCalledWith("a");
   });
 
-  // 入力欄へ戻さない設定で、文字起こしを溜めた後は「レビューに追加」へフォーカスを移す（正常系）
+  // 文字起こし中は押したボタンの位置に回るマーカーを出す（正常系）
   test.each([
-    { status: "reviewed" as const, expected: "submit" },
+    { finishing: "insert" as const, names: ["一時停止", "文字起こし中", "送信"] },
+    { finishing: "submit" as const, names: ["一時停止", "挿入", "文字起こし中"] },
+  ])("send_form_when_transcribing ($finishing)", ({ finishing, names }) => {
+    // 準備と実行
+    const { container } = render(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="transcribing" finishing={finishing} onSubmit={vi.fn()} onInput={vi.fn()} />);
+    // 検証
+    const busy = screen.getByRole("button", { name: "文字起こし中" });
+    expect(within(busy.parentElement as HTMLElement).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(names);
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy).toHaveAttribute("data-focus", "voice-busy");
+    expect(container.querySelector('[data-focus="voice-insert"]')).toBeNull();
+  });
+
+  // 入力欄へ戻さない設定で、文字起こしの結果を送信した後は「レビューに追加」へフォーカスを移す（正常系）
+  test.each([
     { status: "sent" as const, expected: "submit" },
     { status: "inserted" as const, expected: "input" },
-  ])("send_form_when_reviewed_focus_submit ($status)", ({ status, expected }) => {
+  ])("send_form_when_sent_focus_submit ($status)", ({ status, expected }) => {
     // 準備
     focusTarget.current = "submit";
     const props = { target: "D-1", loc: null, onSubmit: vi.fn(), onInput: vi.fn() };
@@ -208,29 +221,38 @@ describe("SendForm", () => {
     expect(focused).toHaveFocus();
     focusTarget.current = "input";
   });
-  // 残っている録音の入力欄で、破棄の確認と ✓ を出す（正常系）
+
+  // 残っている録音の失敗の理由を、案内の代わりに出す（異常系）
   test.each([
-    ["discard", "録音を破棄"],
-    ["keep", "キャンセル"],
-    ["done", null],
-  ] as const)("send_form_when_restored (%s)", async (_case, choice) => {
+    { status: "voice-failed" as const, detail: "失敗の理由", message: "失敗の理由" },
+    { status: "empty" as const, detail: null, message: "コメントを入れてから追加してください。" },
+  ])("send_form_when_restored_failed ($status)", ({ status, detail, message }) => {
+    // 準備と実行
+    render(<SendForm target="D-1" loc={null} body="" status={status} detail={detail} voice="restored" elapsed={42} onSubmit={vi.fn()} onInput={vi.fn()} />);
+    // 検証
+    expect(screen.getByRole("status")).toHaveTextContent(message);
+    expect(screen.queryByText(/残っている録音（0:42）/)).toBeNull();
+    expect(voiceButtonNames()).toEqual(["残っている録音を破棄", "挿入", "送信"]);
+  });
+
+  // 残っている録音の入力欄で、破棄の確認と終え方の 2 つを出す（正常系）
+  test.each([
+    { name: "discard", clicks: ["残っている録音を破棄", "録音を破棄"], cancels: 1, done: [] },
+    { name: "keep", clicks: ["残っている録音を破棄", "キャンセル"], cancels: 0, done: [] },
+    { name: "insert", clicks: ["挿入"], cancels: 0, done: [["insert"]] },
+    { name: "submit", clicks: ["送信"], cancels: 0, done: [["submit"]] },
+  ])("send_form_when_restored ($name)", async ({ clicks, cancels, done }) => {
     // 準備
     const onVoiceCancel = vi.fn();
     const onVoiceDone = vi.fn();
     render(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="restored" elapsed={42} onVoiceCancel={onVoiceCancel} onVoiceDone={onVoiceDone} onSubmit={vi.fn()} onInput={vi.fn()} />);
     // 実行
-    if (choice === null) {
-      await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
-    } else {
-      await userEvent.click(screen.getByRole("button", { name: "残っている録音を破棄" }));
-      const dialog = await screen.findByRole("dialog", { name: "残っている録音を破棄しますか" });
-      await userEvent.click(within(dialog).getByRole("button", { name: choice }));
-    }
+    for (const name of clicks) await userEvent.click(await screen.findByRole("button", { name }));
     // 検証
     expect(screen.getByText(/残っている録音（0:42）があります。/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "一時停止" })).toBeNull();
-    expect(onVoiceCancel).toHaveBeenCalledTimes(choice === "録音を破棄" ? 1 : 0);
-    expect(onVoiceDone).toHaveBeenCalledTimes(choice === null ? 1 : 0);
+    expect(onVoiceCancel).toHaveBeenCalledTimes(cancels);
+    expect(onVoiceDone.mock.calls).toEqual(done);
   });
 
   // ローカルルールへの入力の見出しは CLAUDE.md へのコメントにする（正常系）

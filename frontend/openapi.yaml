@@ -1015,7 +1015,7 @@ components:
         local_rule: { type: boolean }
     TranscriptionStatus:
       type: object
-      required: [available, reason, detail, presets, action, preset]
+      required: [available, reason, detail, presets, preset]
       properties:
         available: { type: boolean }
         reason: { type: [string, "null"], enum: [stopped, unsupported, null] }
@@ -1023,7 +1023,6 @@ components:
         presets:
           type: array
           items: { type: string }
-        action: { type: string, enum: [review, send, insert] }
         preset: { type: [string, "null"] }
     TranscriptionReply:
       type: object
@@ -1090,7 +1089,6 @@ components:
         transcription:
           type: object
           properties:
-            action: { type: string, enum: [review, send, insert] }
             preset: { type: [string, "null"] }
       additionalProperties: true
     Kind:

@@ -1,0 +1,84 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 録音を終えるときに、挿入して送信するか、入力欄へ挿入するのみかをボタンで選ぶ。設定の挙動を前提にしたシナリオを、選んだ終え方に書き換える。一時停止中・残っている録音・修正の入力・文字起こし中にほかの画面へ移った場合を含む
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 設定の画面から文字起こし後の挙動を選ぶ操作を削除し、用語集のプリセットの操作のみにする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: changed
+    detail: 文字起こし後の挙動の書き換えを削除し、用語集のプリセットの書き換えのみにする。削除した設定を渡した場合は受け付けない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 移し替えの手順が 1 件増えるため、古いワークスペースを開けることの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの返信の入力で録音中のボタンが増えるため、狭い幅の表示の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みの修正の入力で録音中のボタンが変わるため、修正と送信の回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 録音中・一時停止中・残っている録音のボタンの並びと、終え方ごとの結果に書き換える。「文字起こし後の挙動」の表と、設定の画面の項目を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:22:03.421633+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 設定のキーの表から transcription.action を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:46:15.023738+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: v0.14.0 の手順の説明に、設定の transcription.action の削除を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:46:15.023738+00:00'
+  - page: docs/design-policy.mark.md
+    new: false
+    change: 「形状と奥行き」の部品の高さに、コメントの入力・返信の入力・修正の入力では --mantine-size-comment-line に統一することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:41:02.226070+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 『設定を書き換える』の引数 settings の説明から transcription.action を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:49:36.816540+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 「文字起こしの状態を取りに行く間隔」の根拠を、ボタンの名前に依存しない記載に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:04:03.590724+00:00'
+scope_out:
+  - item: 録音中の読み込み直しと、文字起こし中に移ったときに送信されない件の原因の特定
+    reason: 要望は終え方の選択で、原因の特定を含まない。この作業では、#788 の要件の前提のみを書き換える
+    plan: '#788'
+  - item: 音声入力のほかのボタンの、画面設計の accessible_name と実装の aria-label の一致
+    reason: 要望に含まれない。この作業で追加・変更するボタンの名前は、画面設計と実装を一致させる
+    plan: '#994'
+  - item: 行き先が無くなった録音の、トップバーの帯からの送信
+    reason: 送信先の項目・スレッドが無く、終え方を選べないため対応しない。結果のコピーは今のまま残す
+    plan: none
+  - item: 詳細パネルの項目のタイトルに切れ目の無い長い URL が入った場合の折り返し
+    reason: タイトルがパネルの幅を超えて横スクロールが出る。この作業の変更の前からある表示で、要望に含まれない
+    plan: '#1010'
+  - item: 修正の入力で録音中に同じ画面を再読み込みした場合に、「入力欄を開く」で修正の入力が開かない件
+    reason: 録音の復元が画面の描画より後に終わるために起きる。この作業の変更の前からある不具合で、要望に含まれない
+    plan: '#1011'

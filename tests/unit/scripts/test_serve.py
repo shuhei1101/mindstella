@@ -2522,9 +2522,7 @@ def test_transcription_response(
 ) -> None:
     """使用できるときは候補と設定を返却する（正常系）。"""
     # 準備
-    root = make_workspace(
-        make_item("D-1"), settings=_with_transcription(valid_settings, action="send", preset="開発")
-    )
+    root = make_workspace(make_item("D-1"), settings=_with_transcription(valid_settings, preset="開発"))
     fake = _FakeTranscriber(presets=["一般", "開発"])
     registry = serve.PreviewRegistry(threading.Lock(), port=PORT, transcriber=fake)
     url, _started = registry.start(root)
@@ -2543,7 +2541,6 @@ def test_transcription_response(
         "reason": None,
         "detail": None,
         "presets": ["一般", "開発"],
-        "action": "send",
         "preset": "開発",
     }
     assert cache_control == "no-store"
@@ -2562,15 +2559,16 @@ def test_transcription_response_when_unavailable(
     assert response.status == 200
     payload = json.loads(response.body)
     assert (payload["available"], payload["reason"], payload["presets"]) == (False, "stopped", [])
-    assert (payload["action"], payload["preset"]) == ("review", None)
+    assert "action" not in payload
+    assert payload["preset"] is None
     assert b"voice-paste" not in response.body
 
 
 @pytest.mark.parametrize(
-    ("origin", "action", "status"),
+    ("origin", "preset", "status", "detail"),
     [
-        pytest.param("https://attacker.example", "send", 403, id="origin"),
-        pytest.param(None, "paste", 422, id="invalid-settings"),
+        pytest.param("https://attacker.example", "開発", 403, "", id="origin"),
+        pytest.param(None, 1, 422, "config.yaml: transcription.preset", id="invalid-settings"),
     ],
 )
 def test_transcription_response_when_rejected(
@@ -2578,17 +2576,19 @@ def test_transcription_response_when_rejected(
     make_item: MakeItem,
     valid_settings: dict[str, object],
     origin: str | None,
-    action: str,
+    preset: object,
     status: int,
+    detail: str,
 ) -> None:
     """送信元の違いと崩れた設定（異常系）。"""
     # 準備
-    root = make_workspace(make_item("D-1"), settings=_with_transcription(valid_settings, action=action))
+    root = make_workspace(make_item("D-1"), settings=_with_transcription(valid_settings, preset=preset))
     fake = _FakeTranscriber(presets=["一般"])
     # 実行
     response = serve.transcription_response(_voice_context(root, fake), origin=origin)
     # 検証
     assert response.status == status
+    assert detail in json.loads(response.body)["detail"]
 
 
 def test_transcribe_response(

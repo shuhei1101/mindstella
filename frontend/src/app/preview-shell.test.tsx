@@ -54,7 +54,7 @@ afterEach(() => {
 const enableVoice = (): void => {
   installFakeMedia();
   installFakeWakeLock();
-  server.use(http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "review", preset: null })));
+  server.use(http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })));
 };
 
 /** 一覧のカードを押す */
@@ -389,7 +389,7 @@ describe("PreviewShell", () => {
     // 検証
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("T-1"));
     expect(new URLSearchParams(window.location.search).get("panel")).toBeNull();
-    await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
   });
 
   // 録音が途切れたら通知し、「入力欄を開く」でその入力欄を開く（異常系）
@@ -417,7 +417,7 @@ describe("PreviewShell", () => {
     // 検証
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("T-1"));
     expect(new URLSearchParams(window.location.search).get("panel")).toBeNull();
-    await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
@@ -451,7 +451,7 @@ describe("PreviewShell", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^音声入力中（T-1 へのコメントの修正）/ }));
     // 検証
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("review")).toBe("1"));
-    await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
     // 準備
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
     // 実行
@@ -459,6 +459,27 @@ describe("PreviewShell", () => {
     // 検証
     expect(await screen.findByText("C-1 が削除されたため、録音を破棄しました。")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^音声入力中/ })).toBeNull();
+  });
+
+  // 文字起こし中にトップバーから戻ると、入力欄へフォーカスを移す（正常系）
+  test("preview_shell_when_voice_transcribing", async () => {
+    // 準備
+    enableVoice();
+    const items = [{ id: "C-1", thread: null, target: "T-1", target_title: "T-1の題", loc: null, body: "確認: ", created: "2026-11-01T00:01:00+00:00" }];
+    server.use(
+      http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
+      http.post("/api/transcriptions", () => new Promise<Response>(() => {})),
+    );
+    renderRoute("/?panel=comments&review=1");
+    await userEvent.click(await screen.findByRole("button", { name: "T-1 へのコメントを修正" }));
+    const edit = (await screen.findByRole("textbox", { name: "T-1 へのコメントの本文" })).closest("form");
+    if (edit === null) throw new Error("修正の入力が無い");
+    await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
+    await userEvent.click(await within(edit).findByRole("button", { name: "修正" }));
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: /^文字起こし中（T-1 へのコメントの修正）/ }));
+    // 検証
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "T-1 へのコメントの本文" })).toHaveFocus());
   });
 
   // 入力中に書き換わったら保留し、離れたら反映する（正常系）
@@ -693,7 +714,7 @@ describe("PreviewShell", () => {
     expect(await screen.findByText(VOICE_TEXT.restorable("D-1 へのコメント", "0:42"))).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("D-1"));
-    await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
   });
 
   // ボタンでローカルルールのペインを開閉し、保存待ちのパネルのローカルルールの行で開く（正常系）

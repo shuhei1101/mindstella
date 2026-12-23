@@ -6,7 +6,7 @@ components:
     title: レビュー中の書き込みの修正
     kind: コンポーネント
     usecase: コメントを選んで送信する
-    summary: 'レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」（スレッドの書き込みとレビュー中の書き込みの画面と詳細のコメントが使う）。入力欄の中身は使う側が持つ（`body`・`onBodyChange`）。`VoiceProps` と `voiceStatus`・`voiceDetail` を受け、「キャンセル」の左に `send-form.tsx` の `VoiceButtons`（`size: compact`。「キャンセル」「修正」と同じ 32px、タッチが主な端末では「キャンセル」「修正」も含めて 44px）・`VoiceWave`・`VoiceProgress` を置き、`useVoiceFocus` で録音の始めと終わりにフォーカスを移す（部品設計『スレッドの書き込み.tsx』の `voice`・`voiceReason`・`elapsed`・`levels`・`voiceStatus`・`voiceDetail` と「修正で録音を始める」「修正の録音を一時停止」「修正の録音を再開」「修正の録音を取り消す」「修正で文字起こし」）。`voice` を渡さないときはマイクのボタンを置かない'
+    summary: 'レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」（スレッドの書き込みとレビュー中の書き込みの画面と詳細のコメントが使う）。入力欄の中身は使う側が持つ（`body`・`onBodyChange`）。`VoiceProps` と `voiceStatus`・`voiceDetail` を受け、「キャンセル」の左に `send-form.tsx` の `VoiceButtons`（`submitKind: edit`。右端は文字の「修正」。「キャンセル」「修正」も含めて `--mantine-size-comment-line` の高さ、タッチが主な端末では 44px）・`VoiceWave`・`VoiceProgress` を置き、`useVoiceFocus` で録音の始めと終わりにフォーカスを移す（部品設計『スレッドの書き込み.tsx』の `voice`・`voiceReason`・`elapsed`・`levels`・`finishing`・`voiceStatus`・`voiceDetail` と「修正で録音を始める」「修正の録音を一時停止」「修正の録音を再開」「修正の録音を取り消す」「修正の録音を終える」）。残っている録音の案内は、`error` があるか `voiceStatus` が `voice-failed` の間は出さずに理由を出す。`voice` を渡さないときはマイクのボタンを置かない'
     refs:
       - CMP-489-12#
     container: frontend/src/features/comments/shared/review-edit-form.tsx
@@ -14,15 +14,27 @@ components:
       - name: test_review_edit_form_voice
         case: 正常
         summary: マイクのボタンと録音中の切り替え
-        condition: '`parametrize`: `voice: idle` でマイクを押す / `voice: recording` で ✓ と一時停止を押す / `voice: paused` で再開を押し、「録音を取り消す」を押してモーダルで確定する / `voiceStatus: inserted` で描く / `voice` を渡さない'
+        condition: '`parametrize`: `voice: idle` でマイクを押す / `voice: recording` で一時停止・「挿入」・「修正」を押す / `voice: paused` で再開を押し、「録音を取り消す」を押してモーダルで確定する / `voiceStatus: inserted` で描く / `voice` を渡さない'
         mock: '`onVoiceStart`・`onVoiceDone`・`onVoicePause`・`onVoiceResume`・`onVoiceCancel`（`vi.fn`）'
-        expected: '`onVoiceStart` が 1 回 / 「キャンセル」「修正」の代わりに一時停止と ✓ があり（どちらも 32px）、`onVoiceDone`・`onVoicePause` が 1 回ずつ / `onVoiceResume`・`onVoiceCancel` が 1 回ずつ / 「文字起こしの結果を挿入しました。」が出る / マイクのボタンが無い'
+        expected: '`onVoiceStart` が 1 回 / 「キャンセル」が無く、一時停止・「挿入」・「修正」が並び、`onVoicePause` が 1 回、`onVoiceDone` が `insert`・`submit` で 1 回ずつ / `onVoiceResume`・`onVoiceCancel` が 1 回ずつ / 「文字起こしの結果を挿入しました。」が出る / マイクのボタンが無い'
       - name: test_review_edit_form_when_escape_in_modal
         case: 正常
         summary: モーダルの中の Esc は書き換えのみを捨てる
         condition: '`ModalFrame` の中に描き、入力欄にフォーカスして Esc を押す'
         mock: '`onCancel`・モーダルの `onClose`（`vi.fn`）'
         expected: '`onCancel` が 1 回呼ばれ、`onClose` が呼ばれない'
+      - name: test_review_edit_form_when_transcribing
+        case: 正常
+        summary: 「修正」で終えた文字起こし中のボタン
+        condition: '`voice: transcribing`・`finishing: submit`'
+        mock: なし
+        expected: 「修正」の位置のボタンが `aria-busy="true"`・`data-focus="voice-busy"` で、並ぶボタンが全て押せない
+      - name: test_review_edit_form_when_restored
+        case: 正常
+        summary: 残っている録音の案内と、失敗の理由
+        condition: '`voice: restored`・`elapsed: 42`。`parametrize`: `voiceStatus: idle` / `voiceStatus: voice-failed`・`voiceDetail` あり'
+        mock: なし
+        expected: '`残っている録音（0:42）があります。` が出る / 理由の文が出て案内が無い。どちらも「残っている録音を破棄」・「挿入」・「修正」が並ぶ'
 visibility: internal
 notes:
   全画面での Esc: 入力欄に `data-mantine-stop-propagation="true"` を付ける。モーダル（『modal-frame』と `@mantine/modals`）は `window` のキャプチャで Esc を受けるため、入力欄の `stopPropagation` では、詳細の全画面が閉じることを防げない

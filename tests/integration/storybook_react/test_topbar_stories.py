@@ -1445,12 +1445,12 @@ def test_voice_discarded(open_story: OpenStory) -> None:
 
 
 def test_voice_failed(open_story: OpenStory) -> None:
-    """入力欄が画面に無い間に、レビュー中への追加に失敗した。バーに理由と「入力欄を開く」・閉じる × を出す（正常系）。"""
+    """入力欄が画面に無い間に、「送信」で終えた全文の送信に失敗した。バーに理由と「入力欄を開く」・閉じる × を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--voice-failed")
     # 検証
-    status = page.get_by_role("status").filter(has_text="レビュー中に追加できませんでした")
-    assert status.inner_text().strip() == "D-022 へのコメントをレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。"
+    status = page.get_by_role("status").filter(has_text="送信できませんでした")
+    assert status.inner_text().strip() == "D-022 へのコメントを送信できませんでした。文字起こしの結果は入力欄に残しています。"
     assert page.get_by_role("button", name="入力欄を開く").count() == 1
     assert page.get_by_role("button", name="閉じる").count() == 1
 

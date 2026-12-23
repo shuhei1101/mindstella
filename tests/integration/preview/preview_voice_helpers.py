@@ -4,9 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from pathlib import Path
+from typing import NamedTuple
 
+import pytest
+from integration.voice_button_helpers import FIELD_HEIGHT_JS, assert_buttons_inside, assert_field_height, assert_voice_buttons
 from integration.voice_wave_helpers import WAVE_SELECTOR, read_wave_bars
-from playwright.sync_api import Locator, Page, expect
+from json_values import as_dicts
+from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect
+from preview_comment_helpers import read_workspace_yaml
 
 # 文字起こしのサービスが起動していないときの理由（『文字起こしの可否』の detail）
 STOPPED_REASON = "文字起こしのサービスが起動していないため、音声で入力できません。"
@@ -111,19 +117,129 @@ COUNT_RECORDED_CHUNKS_JS = """() => {
 
 
 def start_recording(form: Locator) -> None:
-    """マイクのボタンで録音を始め、✓ の「文字起こし」が出て、録音のチャンクが 1 つ以上届くまで待つ。"""
+    """マイクのボタンで録音を始め、✓ の「挿入」が出て、録音のチャンクが 1 つ以上届くまで待つ。"""
     form.page.evaluate(COUNT_RECORDED_CHUNKS_JS)
     form.get_by_role("button", name="音声で入力").click()
-    expect(form.get_by_role("button", name="文字起こし", exact=True)).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    expect(form.get_by_role("button", name="挿入", exact=True)).to_be_visible(timeout=VOICE_TIMEOUT_MS)
     # 固定の時間ではなく、録音のチャンクが届いたことで録音が進んだと判断する（負荷の高い端末でも同じ状態で返る）
     form.page.wait_for_function("(window.__voiceChunks ?? 0) > 0", timeout=VOICE_TIMEOUT_MS)
 
 
 def assert_recording_wave(form: Locator) -> None:
-    """録音中は入力欄を隠し、入力欄の場所に読み上げない波形の棒を出し、✓ の「文字起こし」にフォーカスがある。"""
+    """録音中は入力欄を隠し、入力欄の場所に読み上げない波形の棒を出し、✓ の「挿入」にフォーカスがある。"""
     expect(form.locator("textarea")).to_be_hidden()
     wave = form.locator(WAVE_SELECTOR)
     expect(wave).to_be_visible()
     expect(wave).to_have_attribute("aria-hidden", "true")
     assert read_wave_bars(wave)["bars"]
-    expect(form.get_by_role("button", name="文字起こし", exact=True)).to_be_focused()
+    expect(form.get_by_role("button", name="挿入", exact=True)).to_be_focused()
+
+
+# 「挿入」で終えたときの結果の行の文
+INSERTED_TEXT = "文字起こしの結果を挿入しました。"
+
+# Claude Code のセッションが無いワークスペースで「送信」で終えたときの結果の行の文
+SENT_TEXT = "送信しました。Claude Code へは入力していません。"
+
+# 残っている録音の案内の文の始まり
+RESTORED_TEXT = "残っている録音（"
+
+# 録音中・一時停止中・残っている録音で、右端のボタンの左に並ぶボタンの読み上げの名前とツールチップ
+RECORDING_BUTTONS = [("一時停止", "録音を一時停止"), ("挿入", "文字起こしして挿入")]
+PAUSED_BUTTONS = [("録音を取り消す", "録音を取り消す"), ("再開", "録音を再開"), ("挿入", "文字起こしして挿入")]
+RESTORED_BUTTONS = [("残っている録音を破棄", "残っている録音を破棄"), ("挿入", "文字起こしして挿入")]
+
+# 右端のボタンの読み上げの名前とツールチップ（コメント・返信の入力は「送信」、修正の入力は「修正」）
+SEND_BUTTON = ("送信", "文字起こしして送信")
+EDIT_BUTTON = ("修正", "文字起こしして修正")
+
+# 切れ目の無い長い文字
+UNBROKEN_TEXT = "https://example.com/" + "segment" * 60
+
+
+class VoiceDevice(NamedTuple):
+    """音声入力の行の高さを確認する端末（画面の幅と高さ・指で操作するか・1 行の入力欄の高さ）。"""
+
+    viewport: ViewportSize
+    touch: bool
+    line_px: float
+
+
+# マウスで操作する PC・指で操作するスマホ・最も狭い幅のスマホ
+VOICE_DEVICES = [
+    pytest.param(VoiceDevice({"width": 1280, "height": 800}, touch=False, line_px=38.8), id="mouse-w1280"),
+    pytest.param(VoiceDevice({"width": 390, "height": 844}, touch=True, line_px=44), id="touch-w390"),
+    pytest.param(VoiceDevice({"width": 320, "height": 640}, touch=True, line_px=44), id="touch-w320"),
+]
+
+# 1 行の入力欄の高さを比べるときに許可する誤差（ピクセル。小数の丸め）
+LINE_TOLERANCE_PX = 0.5
+
+
+def new_voice_page(browser: Browser, device: VoiceDevice) -> Page:
+    """端末の画面の大きさと操作の方法で、偽のマイクを持つページを開く。"""
+    context = browser.new_context(viewport=device.viewport, has_touch=device.touch, is_mobile=device.touch)
+    page = context.new_page()
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    return page
+
+
+def _assert_line(form: Locator, line_px: float) -> None:
+    """入力欄（録音中は波形）が、1 行の入力欄の高さである。"""
+    assert form.evaluate(FIELD_HEIGHT_JS) == pytest.approx(line_px, abs=LINE_TOLERANCE_PX)
+
+
+def assert_voice_lines(form: Locator, idle: Locator, submit: tuple[str, str], line_px: float) -> None:
+    """切れ目の無い長い文字を入れてもボタン（idle）が入力欄の行に収まり、1 行の入力・録音中・一時停止中のどれでも、入力欄・波形とボタンの高さが line_px で一致する。"""
+    form.evaluate(SETTLE_ANIMATIONS_JS)
+    # 長い文字
+    form.locator("textarea").fill(UNBROKEN_TEXT)
+    assert_buttons_inside(form, idle)
+    # 1 行の入力
+    form.locator("textarea").fill("確認")
+    _assert_line(form, line_px)
+    assert_field_height(form, idle)
+    # 録音中
+    start_recording(form)
+    _assert_line(form, line_px)
+    assert_voice_buttons(form, [*RECORDING_BUTTONS, submit])
+    # 一時停止中
+    form.get_by_role("button", name="一時停止").click()
+    expect(form.get_by_role("button", name="再開")).to_be_visible()
+    _assert_line(form, line_px)
+    assert_voice_buttons(form, [*PAUSED_BUTTONS, submit])
+
+
+# 録音を端末に残すまで待つ時間（区切った音声が 1 つ以上残る長さ）
+PERSIST_WAIT_MS = 2_500
+
+
+def reload_and_open_restored(page: Page, open_url: str, label: str) -> None:
+    """録音の区切った音声が端末に残るのを待って open_url を読み込み直し、残っている録音の帯の「入力欄を開く」を押す。"""
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    page.goto(open_url)
+    band = page.get_by_role("status").filter(has_text=f"{label}の録音（")
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    band.locator("xpath=..").get_by_role("button", name="入力欄を開く").click()
+    expect(band).to_have_count(0)
+
+
+def watch_posts(page: Page) -> list[str]:
+    """これから画面が送信する、文字起こしと「すぐ送信する」の要求のパスの末尾を集めるリストを返却する。"""
+    posts: list[str] = []
+
+    def _collect(url: str) -> None:
+        """文字起こしと「すぐ送信する」の要求だけを追加する。"""
+        posts.extend(end for end in ("/api/transcriptions", "/api/comments/send-now") if url.endswith(end))
+
+    page.on("request", lambda request: _collect(request.url) if request.method == "POST" else None)
+    return posts
+
+
+def read_posts(root: Path) -> list[tuple[object, object, object]]:
+    """スレッドの書き込みを、スレッドの向けた先・書き手・本文の組で、並びの順に返却する。"""
+    return [
+        (thread.get("target"), post["author"], post["body"])
+        for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])
+        for post in as_dicts(thread["posts"])
+    ]

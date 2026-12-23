@@ -30,7 +30,7 @@ def test_normal(
     # 準備
     root = make_workspace(
         make_item("D-1"),
-        settings={**valid_settings, "transcription": {"action": "send", "preset": "開発"}},
+        settings={**valid_settings, "transcription": {"preset": "開発"}},
     )
     fake = start_fake_transcriber("done")
     # 実行
@@ -40,7 +40,7 @@ def test_normal(
     body = result.json()
     assert (body["available"], body["reason"]) == (True, None)
     assert body["presets"] == ["一般", "開発"]
-    assert (body["action"], body["preset"]) == ("send", "開発")
+    assert body["preset"] == "開発"
 
 
 def test_normal_when_not_configured(
@@ -49,7 +49,7 @@ def test_normal_when_not_configured(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:
-    """config.yaml が transcription を持たないときは既定の挙動を返却する（正常系）。"""
+    """config.yaml が transcription を持たないときは、プリセットを null で返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = start_fake_transcriber("done")
@@ -57,7 +57,7 @@ def test_normal_when_not_configured(
     result = _get_status(start_voice_server, fake.url, root)
     # 検証
     assert result.status == 200
-    assert (result.json()["action"], result.json()["preset"]) == ("review", None)
+    assert result.json()["preset"] is None
 
 
 def test_normal_when_service_stopped(

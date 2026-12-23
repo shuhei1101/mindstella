@@ -28,7 +28,8 @@ BAR_GAP_PX = 2
 BAR_SIZE_TOLERANCE_PX = 0.01
 
 # 波形のブロックの中身の幅（枠線と余白を除く）と子の要素の数、キャンバスの CSS の幅と、
-# キャンバスの上下の中央の行で色のある列の連なりを 1 本の棒とした棒ごとの左端・幅（CSS ピクセル）を読み込む
+# キャンバスの上下の中央の行で色のある列の連なりを 1 本の棒とした棒ごとの左端・幅（画素を画面の画素密度で割った値）を読み込む。
+# 波形のブロックの幅が端数の場合も、描いた棒の画素の数をそのまま比べる
 READ_WAVE_BARS_JS = """(wave) => {
   const style = getComputedStyle(wave);
   const inner = wave.getBoundingClientRect().width
@@ -36,7 +37,7 @@ READ_WAVE_BARS_JS = """(wave) => {
     - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
   const canvas = wave.querySelector(':scope > canvas');
   const width = canvas.getBoundingClientRect().width;
-  const ratio = canvas.width / width;
+  const ratio = window.devicePixelRatio;
   const row = canvas.getContext('2d').getImageData(0, Math.floor(canvas.height / 2), canvas.width, 1).data;
   const bars = [];
   let start = null;
@@ -48,12 +49,12 @@ READ_WAVE_BARS_JS = """(wave) => {
       start = null;
     }
   }
-  return { inner, children: wave.children.length, canvasWidth: width, bars };
+  return { inner, children: wave.children.length, canvasWidth: width, pixelWidth: canvas.width / ratio, bars };
 }"""
 
 
 class WaveBar(TypedDict):
-    """キャンバスに描いた棒 1 本の、キャンバスの左端からの位置と幅（CSS ピクセル）。"""
+    """キャンバスに描いた棒 1 本の、キャンバスの左端からの位置と幅（画素を画面の画素密度で割った値）。"""
 
     left: float
     width: float
@@ -65,6 +66,7 @@ class WaveBars(TypedDict):
     inner: float
     children: int
     canvasWidth: float
+    pixelWidth: float
     bars: list[WaveBar]
 
 
@@ -84,6 +86,8 @@ def assert_wave_bars(wave: Locator, *, count: int | None, overflows: bool) -> No
     assert bars, sizes
     # キャンバスはブロックの余白の内側いっぱいに広がる
     assert abs(sizes["canvasWidth"] - sizes["inner"]) <= 1, sizes
+    # キャンバスの画素の数は CSS の幅に合い、引き伸ばして表示しない
+    assert abs(sizes["pixelWidth"] - sizes["canvasWidth"]) <= 1, sizes
     # 最新の音量の棒が右端に接する
     assert abs(bars[-1]["left"] + bars[-1]["width"] - sizes["canvasWidth"]) <= 1, sizes
     # ブロックを超えるときは、左端の棒が左で切れて左端に接する

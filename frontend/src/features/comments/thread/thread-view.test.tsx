@@ -7,8 +7,6 @@ import { requestPost, revealPost, takeRequestedPost } from "@/shared/core/thread
 import { resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
-import { stubRecords } from "@/testing/msw/fixtures";
-import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 import viewClasses from "@/features/comments/thread/thread-view.module.css";
@@ -344,7 +342,6 @@ describe("ThreadView", () => {
   test("thread_view_when_voice", async () => {
     // 準備
     installFakeMedia();
-    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "send" } } });
     const sent: unknown[] = [];
     let threadReads = 0;
     server.use(
@@ -353,7 +350,7 @@ describe("ThreadView", () => {
         return HttpResponse.json(unseen);
       }),
       http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "send", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "x" })),
       http.post("/api/comments/send-now", async ({ request }) => {
         sent.push(await request.json());
@@ -365,37 +362,42 @@ describe("ThreadView", () => {
     const readsBefore = threadReads;
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "音声で入力" }));
-    await userEvent.click(await screen.findByRole("button", { name: "文字起こし" }));
+    await userEvent.click(await screen.findByRole("button", { name: "送信" }));
     // 検証
     await waitFor(() => expect(sent).toEqual([{ thread: "TH-1", body: "x" }]));
     await waitFor(() => expect(threadReads).toBeGreaterThan(readsBefore));
     removeFakeMedia();
   });
 
-  // 既定の挙動で返信をレビュー中に溜める（正常系）
-  test("thread_view_when_voice_reviewed", async () => {
+  // 「挿入」で終えた返信は送信しない（正常系）
+  test("thread_view_when_voice_inserted", async () => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
-    const added: unknown[] = [];
+    const delivered = vi.fn();
     server.use(
       http.get("/api/threads", () => HttpResponse.json(unseen)),
       http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "review", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "x" })),
-      http.post("/api/comments", async ({ request }) => {
-        added.push(await request.json());
+      http.post("/api/comments", () => {
+        delivered("comments");
         return HttpResponse.json({ id: "C-1", created: "2026-11-14T00:00:00+00:00", count: 1 }, { status: 201 });
+      }),
+      http.post("/api/comments/send-now", () => {
+        delivered("send-now");
+        return HttpResponse.json({ sent: "2026-11-09T00:00:00+00:00", thread: "TH-1", post: "TH-1-2", entered: true }, { status: 201 });
       }),
     );
     renderRoute("/?panel=comments&thread=TH-1");
     await screen.findByText("どちらにしますか");
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "音声で入力" }));
-    await userEvent.click(await screen.findByRole("button", { name: "文字起こし" }));
+    await userEvent.click(await screen.findByRole("button", { name: "挿入" }));
     // 検証
-    await waitFor(() => expect(added).toEqual([{ thread: "TH-1", body: "x" }]));
-    expect(await screen.findByText("文字起こしの結果をレビュー中に追加しました。")).toBeInTheDocument();
+    expect(await screen.findByText("文字起こしの結果を挿入しました。")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "コメント" })).getByRole("textbox")).toHaveValue("x");
+    expect(delivered).not.toHaveBeenCalled();
     removeFakeMedia();
   });
 
@@ -425,11 +427,10 @@ describe("ThreadView", () => {
 });
 
 describe("ThreadView の修正の音声入力", () => {
-  // レビュー中の返信の修正の入力で録音し、設定によらず挿入だけにする（正常系）
+  // レビュー中の返信の修正の入力で録音し、「修正」で終えて書き込みを修正する（正常系）
   test("thread_view_when_edit_voice", async () => {
     // 準備
     installFakeMedia();
-    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "send" } } });
     const sent: unknown[] = [];
     const edited: unknown[] = [];
     server.use(
@@ -441,7 +442,7 @@ describe("ThreadView の修正の音声入力", () => {
       http.get("/api/threads", () => HttpResponse.json(unseen)),
       http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
       http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", thread: "TH-1", target: null, target_title: null, loc: null, body: "確認: ", created: "2026-11-01T00:01:00+00:00" }], drafts: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "send", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
       http.post("/api/comments/send-now", async ({ request }) => {
         sent.push(await request.json());
@@ -454,8 +455,8 @@ describe("ThreadView の修正の音声入力", () => {
     if (edit === null) throw new Error("修正の入力が無い");
     // 実行
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
-    await userEvent.click(await within(edit).findByRole("button", { name: "文字起こし" }));
-    // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その書き込みの修正のアイコンへフォーカスを移す
+    await userEvent.click(await within(edit).findByRole("button", { name: "修正" }));
+    // 検証: 挿入した全文で書き込みを修正して修正の入力を閉じ、その書き込みの修正のアイコンへフォーカスを移す
     await waitFor(() => expect(edited).toHaveLength(1));
     const [first] = edited as { id: string; body: string }[];
     expect(first?.id).toBe("C-1");

@@ -215,12 +215,13 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
         voiceReason={voice.voiceReason}
         elapsed={voice.elapsed}
         levels={voice.levels}
+        finishing={voice.finishing}
         entered={voice.entered}
         onVoiceStart={() => void voice.onVoiceStart()}
         onVoiceCancel={voice.onVoiceCancel}
         onVoicePause={voice.onVoicePause}
         onVoiceResume={voice.onVoiceResume}
-        onVoiceDone={() => void voice.onVoiceDone()}
+        onVoiceDone={(finish) => void voice.onVoiceDone(finish)}
         onVoiceBlocked={voice.onVoiceBlocked}
         open={formOpen}
         onToggleOpen={(next) => { writePrefs({ commentFormClosed: next ? null : true }); }}
@@ -293,7 +294,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
     host.current?.querySelector<HTMLElement>(selector)?.focus();
   };
   const shown = [...items, ...removed.map((item) => ({ ...item, gone: true as const }))].sort((a, b) => (order === "newest" ? commentNumber(b.id) - commentNumber(a.id) : commentNumber(a.id) - commentNumber(b.id)));
-  // 修正の入力の音声入力（挿入だけ）。コメントの入力とは別の入力欄で、画面で同時に 1 つだけ録音する
+  // 修正の入力の音声入力（押した終え方で書き込みを修正するか、挿入だけ）。コメントの入力とは別の入力欄で、画面で同時に 1 つだけ録音する
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: null, target: id },
@@ -371,6 +372,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       voiceReason={editVoice.voiceReason}
                       elapsed={editVoice.elapsed}
                       levels={editVoice.levels}
+                      finishing={editVoice.finishing}
                       voiceStatus={editVoice.status}
                       voiceDetail={editVoice.detail}
                       onBodyChange={(next) => {
@@ -381,7 +383,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       onVoiceCancel={editVoice.onVoiceCancel}
                       onVoicePause={editVoice.onVoicePause}
                       onVoiceResume={editVoice.onVoiceResume}
-                      onVoiceDone={() => void editVoice.onVoiceDone()}
+                      onVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => {
                         focusAfter(() => { setEditing(null); }, `[data-focus="edit:${item.id}"]`);

@@ -1,0 +1,25 @@
+confirmations:
+  - topic: 「レビュー中に追加する」の廃止
+    decision: 廃止する。レビュー中に追加する場合は、✓ で挿入した後に「レビューに追加」を押す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1006#discussion_r5031702976
+  - topic: レビュー中の書き込みを音声で修正する場合の右端のボタン
+    decision: 文字の「修正」を並べ、挿入した全文で修正まで済ませる（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1006#discussion_r5031704303
+  - topic: 目立たせるボタンと、録音を始めたときのフォーカス
+    decision: 右端の「送信」を塗りで目立たせ、フォーカスは ✓（挿入）に置く（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1006#discussion_r5031705324
+  - topic: ✓ と紙飛行機のツールチップと読み上げの名前
+    decision: ツールチップは「文字起こしして挿入」「文字起こしして送信」、読み上げの名前は「挿入」「送信」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1006#discussion_r5031706348

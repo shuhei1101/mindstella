@@ -26,15 +26,15 @@ describe("ReviewEditForm", () => {
     expect(onVoiceStart).toHaveBeenCalledTimes(1);
     // 準備
     rerender(<ReviewEditForm {...base} {...handlers} voice="recording" elapsed={3} levels={[0.5]} />);
-    // 検証: 「キャンセル」「修正」の代わりに一時停止と ✓（どちらも修正の入力の大きさ）
-    expect(screen.queryByRole("button", { name: "修正" })).toBeNull();
+    // 検証: 「キャンセル」の代わりに一時停止と「挿入」を出し、右端は録音を終える「修正」にする
     expect(screen.queryByRole("button", { name: "キャンセル" })).toBeNull();
-    for (const name of ["一時停止", "文字起こし"]) expect(screen.getByRole("button", { name })).toHaveAttribute("data-size", "compact");
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["一時停止", "挿入", "修正"]);
     // 実行
-    await user.click(screen.getByRole("button", { name: "文字起こし" }));
+    await user.click(screen.getByRole("button", { name: "挿入" }));
+    await user.click(screen.getByRole("button", { name: "修正" }));
     await user.click(screen.getByRole("button", { name: "一時停止" }));
     // 検証
-    expect(onVoiceDone).toHaveBeenCalledTimes(1);
+    expect(onVoiceDone.mock.calls).toEqual([["insert"], ["submit"]]);
     expect(onVoicePause).toHaveBeenCalledTimes(1);
     // 準備
     rerender(<ReviewEditForm {...base} {...handlers} voice="paused" elapsed={3} levels={[0.5]} />);
@@ -54,6 +54,31 @@ describe("ReviewEditForm", () => {
     // 検証
     expect(screen.queryByRole("button", { name: "音声で入力" })).toBeNull();
     expect(screen.getByRole("button", { name: "修正" })).toBeInTheDocument();
+  });
+
+  // 「修正」で終えた文字起こし中のボタン（正常系）
+  test("review_edit_form_when_transcribing", () => {
+    // 準備と実行
+    render(<ReviewEditForm {...base} voice="transcribing" finishing="submit" />);
+    // 検証
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) expect(button).toBeDisabled();
+    expect(buttons[2]).toHaveAttribute("aria-busy", "true");
+    expect(buttons[2]).toHaveAttribute("data-focus", "voice-busy");
+  });
+
+  // 残っている録音の案内と、失敗の理由（正常系）
+  test.each([
+    { voiceStatus: "idle" as const, voiceDetail: null, message: "残っている録音（0:42）があります。", hidden: "失敗の理由" },
+    { voiceStatus: "voice-failed" as const, voiceDetail: "失敗の理由", message: "失敗の理由", hidden: "残っている録音" },
+  ])("review_edit_form_when_restored ($voiceStatus)", ({ voiceStatus, voiceDetail, message, hidden }) => {
+    // 準備と実行
+    render(<ReviewEditForm {...base} voice="restored" elapsed={42} voiceStatus={voiceStatus} voiceDetail={voiceDetail} />);
+    // 検証
+    expect(screen.getByRole("status")).toHaveTextContent(message);
+    expect(screen.getByRole("status")).not.toHaveTextContent(hidden);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["残っている録音を破棄", "挿入", "修正"]);
   });
 });
 

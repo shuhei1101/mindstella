@@ -182,7 +182,6 @@ class DisplaySettings(TypedDict):
 class TranscriptionSettings(TypedDict):
     """設定の transcription。"""
 
-    action: NotRequired[Literal["review", "send", "insert"]]
     preset: NotRequired[str | None]
 
 

@@ -81,7 +81,7 @@ components:
         summary: 録音中にほかの画面へ移り、トップバーから録音中の入力欄へ戻る
         condition: '`?tab=tasks&id=T-1` で T-1 のコメントの入力のマイクを押し、コメントの一覧で TH-1 を開いてからトップバーの音声入力中の表示を押す'
         mock: MSW と `vi.stubGlobal`
-        expected: TH-1 を開いている間もトップバーに音声入力中の表示があり、押すと URL が `?tab=tasks&id=T-1` になって T-1 のコメントの入力の ✓ にフォーカスがある
+        expected: TH-1 を開いている間もトップバーに音声入力中の表示があり、押すと URL が `?tab=tasks&id=T-1` になって T-1 のコメントの入力の「挿入」にフォーカスがある
       - name: test_preview_shell_when_voice_target_removed
         case: 正常
         summary: 録音中に行き先の項目が無くなったら録音を捨てて帯を出す
@@ -141,13 +141,13 @@ components:
         summary: 読み込み直した後に残っている録音の帯を出し、「入力欄を開く」でその入力欄を開く
         condition: 'モジュール構成『voice-persist』の `listPersisted` が D-1 への録音を返却する。`parametrize`: 記録に D-1 がある / 無い'
         mock: MSW と `vi.mock`
-        expected: 帯に `VOICE_TEXT.restorable` と「入力欄を開く」が出て、押すと D-1 の詳細パネルが開き、コメントの入力の ✓ にフォーカスがある / 帯に「破棄」「文字起こし」が出る
+        expected: 帯に `VOICE_TEXT.restorable` と「入力欄を開く」が出て、押すと D-1 の詳細パネルが開き、コメントの入力の「挿入」にフォーカスがある / 帯に「破棄」「文字起こし」が出る
       - name: test_preview_shell_when_voice_stalled
         case: 異常
         summary: 録音が途切れたら通知し、「入力欄を開く」でその入力欄を開く
         condition: '`?tab=tasks&id=T-1` で T-1 のコメントの入力のマイクを押し、偽の録音が断片を出さないまま `VOICE_STALL_MS` 進める。続けてコメントの一覧を開いてから「入力欄を開く」を押す'
         mock: MSW と `vi.stubGlobal` と偽の時計
-        expected: トップバーの音声入力中の表示が消え、通知のバーに `VOICE_TEXT.stalled` の文と「入力欄を開く」があり × が無い。押すと URL が `?tab=tasks&id=T-1` になり、T-1 のコメントの入力の ✓ にフォーカスがあり、通知のバーが残る
+        expected: トップバーの音声入力中の表示が消え、通知のバーに `VOICE_TEXT.stalled` の文と「入力欄を開く」があり × が無い。押すと URL が `?tab=tasks&id=T-1` になり、T-1 のコメントの入力の「挿入」にフォーカスがあり、通知のバーが残る
       - name: test_preview_shell_when_heading
         case: 正常
         summary: 一覧の画面の名前を読み上げ用の見出しに描く
@@ -196,6 +196,12 @@ components:
         condition: 'Esc を押す。`parametrize`: `?tab=tasks&rule=1` / `?tab=tasks&rule=1&panel=display`'
         mock: MSW
         expected: ペインが残る / 表示の設定のみが閉じる
+      - name: test_preview_shell_when_voice_transcribing
+        case: 正常
+        summary: 文字起こし中にトップバーから戻ると、入力欄へフォーカスを移す
+        condition: レビュー中の書き込みの修正の入力で録音して「修正」を押し、文字起こしの応答を待つ間に、トップバーの音声入力中の表示を押す
+        mock: MSW と `vi.stubGlobal`
+        expected: 修正の入力の入力欄にフォーカスがある
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -204,8 +210,8 @@ notes:
   コメントの一覧から開いた詳細パネル: コメントの一覧の `onOpenItem` には、`openItem` を呼ぶ前に `useState` の `detailFromComments` を真にする関数を指定する。`search.panel` が変わったら、描いている途中で前の `panel` と比べて `detailFromComments` を偽に戻す（`useEffect` を使用しない）。`raised` を `detailFromComments && search.panel === "comments" && search.id !== undefined` として求め、`DetailPanel` の `raised` と `CommentsPanel` の `detailRaised` に指定する。詳細パネルの中のリンクで別の項目へ移っても真のままにする。単体テスト `test_preview_shell_when_detail_from_comments`（表示の幅 1440、`?tab=tasks&panel=comments&thread=TH-1` でスレッドの向けた項目 T-1 を押すと、詳細パネルが `data-raised` を持ち、コメントの一覧が `aria-modal` を持たない）と `test_preview_shell_when_detail_before_comments`（先に `?tab=tasks&id=T-1` を開いてからトップバーでコメントの一覧を開くと、コメントの一覧が `aria-modal` を持ち、詳細パネルが `data-raised` を持たない）を追加する
   お気に入り: "`useLegacyFavoritesMigration()`（モジュール構成『use-favorites』）を呼ぶ。`useFavoriteNotice()` が null でない間、画面の下に保存の通知と同じ位置で `role=\"alert\"` の `text` を出し、`at` が変わるたびに 6 秒後の `clearFavoriteNotice` を予約する（表示の設定の通知と同じタイマー）。単体テスト `test_preview_shell_when_favorite_failed`（`showFavoriteFailure('書き込めません')` の後に「お気に入りを変更できませんでした。書き込めません」の alert が出て、6 秒後に消える）を追加する"
   詳細パネルと左のパネルの重なり: '`DetailPanel` の `overlapsLeft` に、詳細パネルがグレーアウトの下にならない間（`raised` が真か、`search.panel` が `comments` で『prefs-store』の `usePrefs().commentsPinned` が真）を求めて指定する。保存待ちのパネル・表示の設定はピン止めを持たないので `raised` だけで決定する。単体テスト `test_preview_shell_when_detail_overlaps_left`（表示の幅 1440。コメントの一覧をピン止めして `?tab=tasks&panel=comments&id=T-1` を開き、詳細パネルの本文を押すと詳細パネルの `data-layer` が `front` になり、続けてコメントの一覧の中を押すと `back` になる。ピン止めしていないときは詳細パネルが `data-layer` を持たない）を追加する'
-  残っている録音: '`useVoiceTopbar` は、記録を取得し終えた最初の描画で `restoreVoice(workspaceIdOf(), voiceExists)` を 1 回呼ぶ（配る書き出しでは呼ばない）。トップバーの `voiceNotice` に `notice` の `kind`・`text`・`result` を指定し、`onOpenVoice` は `restorable` のとき `openRestoredVoice` を呼んでから入力欄を開いて ✓ へフォーカスを移す。`onTranscribeVoiceNotice` は `transcribeOrphanVoice`、`onDiscardVoiceNotice` は `cancelVoice`、`onCopyVoiceNotice` は `result` を `navigator.clipboard.writeText` で入れる。トップバーの `voice`（音声入力中の表示）には `phase` が `restored` の `session` を指定しない。`orphan-result` を × で閉じた後は `restoreVoice` で次の戻す対象を取る'
-  録音の途切れ: '`session.phase` が `stalled` のときはトップバーの `voice` を null にし（音声入力中の表示を出さない）、`voiceNotice` の `stalled` の「入力欄を開く」（`onOpenVoice`）で `notice.key` の画面を開いてその入力欄の ✓ にフォーカスを移す。`stalled` の通知は閉じず、文字起こしへ回すか破棄するまで出す（モジュール構成『voice-store』の補足『録音の途切れ』）'
+  残っている録音: '`useVoiceTopbar` は、記録を取得し終えた最初の描画で `restoreVoice(workspaceIdOf(), voiceExists)` を 1 回呼ぶ（配る書き出しでは呼ばない）。トップバーの `voiceNotice` に `notice` の `kind`・`text`・`result` を指定し、`onOpenVoice` は `restorable` のとき `openRestoredVoice` を呼んでから入力欄を開いて「挿入」へフォーカスを移す。`onTranscribeVoiceNotice` は `transcribeOrphanVoice`、`onDiscardVoiceNotice` は `cancelVoice`、`onCopyVoiceNotice` は `result` を `navigator.clipboard.writeText` で入れる。トップバーの `voice`（音声入力中の表示）には `phase` が `restored` の `session` を指定しない。`orphan-result` を × で閉じた後は `restoreVoice` で次の戻す対象を取る'
+  録音の途切れ: '`session.phase` が `stalled` のときはトップバーの `voice` を null にし（音声入力中の表示を出さない）、`voiceNotice` の `stalled` の「入力欄を開く」（`onOpenVoice`）で `notice.key` の画面を開いてその入力欄の「挿入」にフォーカスを移す。`stalled` の通知は閉じず、文字起こしへ回すか破棄するまで出す（モジュール構成『voice-store』の補足『録音の途切れ』）'
   ローカルルールのペイン: '書き出しでないとき、トップバーに `ruleOpen`（URL の `rule` があり項目の追加が開いていない）・`ruleStaged`（保存待ちに `LOCAL_RULE_TARGET` の編集がある）・`onToggleRule` を指定する。`onToggleRule` は開くときに項目の追加を閉じ（`closeAdd`）、`setRule` で `rule` を書く。`rule` があり `id` が無く項目の追加が開いていないとき、詳細パネルの位置に `LocalRulePanel`（モジュール構成『local-rule-panel』）を描き、`onClose` で `setRule(false)` を呼ぶ。保存待ちのパネルの行の `target` が `LOCAL_RULE_TARGET` なら、項目の追加を閉じて `setRule(true, {closePanel: true})` で開く。単体テスト `test_preview_shell_when_rule`（ボタンでペインが開閉し、保存待ちのパネルのローカルルールの行で開く）を追加する'
   詳細のタブの選択: '`useState` の `detailTab`（`{id: string; tab: DetailTab} | null`。`DetailTab` はモジュール構成『prefs-store』）を持ち、`DetailPanel`・`DetailFullscreen` の `selection` に `detailTab`、`onSelectTab` に `setDetailTab` を指定する。詳細パネルと詳細の全画面は排他で描画するため、ここで持って行き来で選んだタブを保つ（knowledge の判定フローチャート『状態の置き場所』）。`search.id` が無くなったら（詳細を閉じたら）、描画している途中で `detailTab` を `null` に戻し（`useEffect` を使用しない）、開き直したときは本文のタブから始める。項目が変わったときは `detailTab` の `id` が合わなくなり、`DetailContent` が本文のタブを選ぶ。単体テスト `test_preview_shell_when_detail_tab`（`?tab=tasks&id=T-1` で見出しの「関連」を押し、全画面へ切り替え、元の大きさに戻す。`parametrize`: そのまま / 戻った後に詳細を閉じて T-1 を開き直す / 戻った後に T-2 を開く。全画面と戻った後の詳細パネルで見出しの「関連」が `aria-pressed` / 見出しの「本文」が `aria-pressed` / 見出しの「本文」が `aria-pressed`）を追加する'
   再利用と新規作成の判定: |-
@@ -218,4 +224,5 @@ notes:
 
     確認するのはルーターの `status` が `idle` の場合のみにし、`idle` になった時点でも確認し直す。移動の途中（`pending`）は、`history.state` が移った後の行、search が移る前の行の値になり、その組み合わせで置き換えると移動を打ち消すため。`status` は移動のたびに変わるため外枠では購読せず、外枠とボードなどの再描画を回避する
   Esc で閉じる: '`useEscapeClose({ raised: detailRaised, overlapsLeft: detailOverlapsLeft })`（モジュール構成『use-escape-close』）を 1 回呼ぶ。閉じる処理は各パネルとドロワーが `useEscapeLayer` で登録し、外枠からは渡さない。`ItemAddPanel` の `overlapsLeft` にも `detailOverlapsLeft` を指定する'
+  音声入力へ戻った後のフォーカス: '`focusVoiceInput` は、描画を待ってから `[data-focus="voice-insert"]` があればそのボタンへ、無ければ `[data-focus="voice-busy"]` を囲む `form` の入力欄へフォーカスを移す（属性はモジュール構成『send-form』が付ける）。文字の「修正」のボタンは読み上げの名前が「修正」で、文字起こし中も「文字起こし中」という名前にならないため、名前では探さない'
 visibility: internal

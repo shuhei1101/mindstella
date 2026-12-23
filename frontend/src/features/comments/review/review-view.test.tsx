@@ -7,7 +7,6 @@ import { resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
-import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
@@ -92,11 +91,10 @@ describe("ReviewView の修正の音声入力", () => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
-    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "insert" } } });
     const sent: unknown[] = [];
     server.use(
       http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "send", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
       http.post("/api/comments/send-now", async ({ request }) => {
         sent.push(await request.json());
@@ -109,24 +107,23 @@ describe("ReviewView の修正の音声入力", () => {
     await userEvent.click(start);
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "音声で入力" }));
-    await userEvent.click(await screen.findByRole("button", { name: "文字起こし" }));
+    await userEvent.click(await screen.findByRole("button", { name: "挿入" }));
     // 検証
     await waitFor(() => expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: /の本文$/ }).value).toContain("案 A にする"));
     expect(screen.getByText("文字起こしの結果を挿入しました。")).toBeInTheDocument();
     expect(sent).toEqual([]);
   });
 
-  // 設定の挙動が review なら挿入した全文で書き込みを修正し、行を閉じてその行の修正のボタンへフォーカスを移す（正常系）
+  // 「修正」で終えたら挿入した全文で書き込みを修正し、行を閉じてその行の修正のボタンへフォーカスを移す（正常系）
   test("review_view_when_edit_voice_edited", async () => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
-    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "review" } } });
     const edited: unknown[] = [];
     const added: unknown[] = [];
     server.use(
       http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "review", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
       http.post("/api/comments", async ({ request }) => {
         added.push(await request.json());
@@ -144,7 +141,7 @@ describe("ReviewView の修正の音声入力", () => {
     await userEvent.click(start);
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "音声で入力" }));
-    await userEvent.click(await screen.findByRole("button", { name: "文字起こし" }));
+    await userEvent.click(await screen.findByRole("button", { name: "修正" }));
     // 検証
     await waitFor(() => expect(edited).toHaveLength(1));
     expect((edited as { body: string }[])[0]?.body).toContain("案 A にする");

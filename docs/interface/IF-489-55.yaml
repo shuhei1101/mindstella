@@ -189,13 +189,13 @@ flows:
       - ほかのキーが呼ぶ前と同じ
     test: test_normal_when_links_and_history_limit
   - name: 正常系（文字起こしの設定を書き換える）
-    summary: 文字起こし後の挙動と用語集のプリセットを書き換える
+    summary: 用語集のプリセットを書き換える
     setup:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` が `transcription` を持たないワークスペース
-        notes: '`settings` は `{"transcription": {"action": "insert", "preset": "開発"}}`'
+        notes: '`settings` は `{"transcription": {"preset": "開発"}}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -211,32 +211,32 @@ flows:
       ```
     expected:
       - ツールのエラーにならない
-      - '`config.yaml` の `transcription.action` が `insert`、`transcription.preset` が `開発`'
+      - '`config.yaml` の `transcription` が `{preset: 開発}`'
       - '`changed` が `transcription` だけ'
     test: test_normal_when_transcription
-  - name: 異常系（文字起こし後の挙動の値が合わない・SchemaMismatchError）
-    summary: '`review`・`send`・`insert` のどれでもない挙動を渡すと、何も書かない'
+  - name: 異常系（削除した文字起こし後の挙動を渡す・SchemaMismatchError）
+    summary: '設定から削除した `transcription.action` を渡すと、何も書かない'
     setup:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`settings` は `{"transcription": {"action": "paste"}}`'
+        notes: '`settings` は `{"transcription": {"action": "insert"}}`'
     flow: |-
       ```mermaid
       sequenceDiagram
         participant クライアント
         participant IF as update_settings（MCP のツール）
 
-        クライアント->>IF: update_settings workspace（action が paste）
+        クライアント->>IF: update_settings workspace（transcription.action が insert）
         IF->>IF: スキーマと突き合わせて合わない
         IF-->>クライアント: ツールのエラー
       ```
     expected:
       - ツールのエラーになる
-      - 'エラーの本文に `config.yaml: transcription.action` で始まる行がある'
+      - 'エラーの本文に `config.yaml: transcription:` で始まり、`action` を含む行がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
-    test: test_error_when_transcription_action_invalid
+    test: test_error_when_transcription_action_removed
   - name: 正常系（mdmark のバージョンを書き換える）
     summary: 画面が読み込む mdmark のバージョンをタグにし、ほかのキーと map の種類を残す
     setup:
@@ -540,7 +540,7 @@ constraints:
   - item: エラーの返却方法
     constraint: 実行時のエラーと引数の誤りは、ツールのエラー（`isError`）で返し、本文にエラーの行を書く（『MCP サーバーの起動』）
   - item: 書き換えられるキー
-    constraint: '`settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`）。`compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。`display`（表示する種類の既定）と `transcription`（文字起こし後の挙動・用語集のプリセット）は丸ごと置き換える。`presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える'
+    constraint: '`settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`）。`compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。`display`（表示する種類の既定）と `transcription`（用語集のプリセット）は丸ごと置き換える。`presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える'
   - item: 検証の範囲
     constraint: 書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義（mdmark の commit `adb270e7` の時点）を複製したもので、通信せずに検証する。mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。`mdmark.media` は任意の `max-height` のみを持ち（`{}` も受け付ける）、書式を mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする（ほかのキーは受け付けない）。参照先の ID があるかは確かめない（点検が持つ）
   - item: YAML の記載方法

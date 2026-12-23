@@ -1,7 +1,7 @@
 // 設定の画面（画面設計『設定の画面.tsx』）。ワークスペースの設定をキーごとの入力で書き換え、保存待ちに溜める
 import { ActionIcon, Button, rem, Textarea, TextInput } from "@mantine/core";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { SessionAccountField } from "@/features/settings/workspace-settings/components/session-account-field";
@@ -23,13 +23,6 @@ import classes from "./workspace-settings-screen.module.css";
 
 const NO_BLOCKED: ReadonlySet<string> = new Set();
 
-/** 文字起こし後の挙動の選択肢 */
-const TRANSCRIPTION_ACTIONS = [
-  { value: "review", label: "レビュー中に追加する" },
-  { value: "insert", label: "入力欄へ挿入する" },
-  { value: "send", label: "送信" },
-] as const;
-
 /** 用語集のプリセットの「サービスの既定」（プリセットを指定しない） */
 const SERVICE_DEFAULT_PRESET = "サービスの既定";
 
@@ -38,12 +31,6 @@ const PRESET_UNAVAILABLE_TEXT = {
   stopped: "文字起こしのサービスが起動していないため、候補を取得できません。サービスを起動してから設定の画面を再度開いてください。",
   unsupported: "文字起こしのサービスが音声の受け付けに対応していないため、候補を取得できません。",
 } as const;
-
-/** 文字起こし後の挙動の値 */
-type TranscriptionAction = (typeof TRANSCRIPTION_ACTIONS)[number]["value"];
-
-/** 保存待ちの編集を再取得する前に続けて選んだ文字起こしの設定と、選んだときの記録の `settings.transcription`（JSON の文字列） */
-type TranscriptionChoice = { base: string; action?: TranscriptionAction; preset?: string | null };
 
 type ColumnDef = { key: string; title: string; type: "text" | "url" };
 
@@ -264,8 +251,6 @@ export const WorkspaceSettingsScreen = () => {
   useEffect(() => {
     void refetch();
   }, [refetch]);
-  const actionLabel = useId();
-  const [transcriptionChoice, setTranscriptionChoice] = useState<TranscriptionChoice | null>(null);
   const sessionAccount = useSessionAccount();
   if (index === null) return null;
   const { settings } = index.data;
@@ -342,73 +327,40 @@ export const WorkspaceSettingsScreen = () => {
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>音声入力</legend>
             {(() => {
-              const current = ((settings as unknown as Record<string, unknown>).transcription ?? {}) as { action?: string; preset?: string | null };
-              const action: TranscriptionAction = current.action === "send" || current.action === "insert" ? current.action : "review";
+              const current = ((settings as unknown as Record<string, unknown>).transcription ?? {}) as { preset?: string | null };
               const preset = typeof current.preset === "string" ? current.preset : null;
-              // 記録の値が選んだときと変わっていれば、続けて選んだ値を捨てて記録の値を使用する
-              const base = JSON.stringify(current);
-              if (transcriptionChoice !== null && transcriptionChoice.base !== base) setTranscriptionChoice(null);
-              const chosen = transcriptionChoice?.base === base ? transcriptionChoice : null;
-              /** もう一方の値を、続けて選んだ値（無ければ記録の値）で保って溜める */
-              const choose = (next: { action: TranscriptionAction } | { preset: string | null }) => {
-                const value = { action: chosen?.action ?? action, preset: chosen?.preset === undefined ? preset : chosen.preset, ...next };
-                setTranscriptionChoice({ base, ...value });
-                commit("transcription", value);
-              };
               const status = transcription.data ?? null;
               const usable = status !== null && status.available;
               const names = usable ? (preset !== null && !status.presets.includes(preset) ? [...status.presets, preset] : status.presets) : [];
               const unavailable = status !== null && !status.available && status.reason !== null ? PRESET_UNAVAILABLE_TEXT[status.reason] : null;
-              return (
+              return field(
+                "transcription",
+                "用語集のプリセット",
                 <>
-                  {field(
-                    "transcription",
-                    "文字起こし後の挙動",
-                    <>
-                      <div role="radiogroup" aria-labelledby={actionLabel} className={classes.box5}>
-                        <span id={actionLabel} className={classes.srOnly}>
-                          文字起こし後の挙動
-                        </span>
-                        {TRANSCRIPTION_ACTIONS.map((choice) => (
-                          <label key={choice.value} className={classes.label}>
-                            <input type="radio" name="pe-ws-transcription-action" value={choice.value} defaultChecked={choice.value === action} className={classes.input} onChange={(event) => { if (event.target.checked) choose({ action: choice.value }); }} />
-                            {choice.label}
-                          </label>
+                  <select className={fieldStyles.field} id="pe-ws-transcription-preset" value={preset ?? ""} disabled={!usable} aria-describedby="pe-ws-transcription-preset-hint" onChange={(event) => { commit("transcription", { preset: event.target.value === "" ? null : event.target.value }); }}>
+                    {usable ? (
+                      <>
+                        <option value="">{SERVICE_DEFAULT_PRESET}</option>
+                        {names.map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
                         ))}
-                      </div>
-                      <p className={classes.text2}>「レビュー中に追加する」は文字起こしの結果を挿入した全文をレビュー中に追加し、送信しません。「入力欄へ挿入する」はカーソルの位置に挿入するだけです。「送信する」はその書き込みだけで Claude Code へ送信します。</p>
-                    </>,
-                  )}
-                  {field(
-                    "transcription.preset",
-                    "用語集のプリセット",
-                    <>
-                      <select className={fieldStyles.field} id="pe-ws-transcription-preset" value={preset ?? ""} disabled={!usable} aria-describedby="pe-ws-transcription-preset-hint" onChange={(event) => { choose({ preset: event.target.value === "" ? null : event.target.value }); }}>
-                        {usable ? (
-                          <>
-                            <option value="">{SERVICE_DEFAULT_PRESET}</option>
-                            {names.map((name) => (
-                              <option key={name} value={name}>
-                                {name}
-                              </option>
-                            ))}
-                          </>
-                        ) : (
-                          <option value={preset ?? ""}>{preset ?? SERVICE_DEFAULT_PRESET}</option>
-                        )}
-                      </select>
-                      <p id="pe-ws-transcription-preset-hint" className={classes.text3}>
-                        {unavailable === null ? "文字起こしの補正に使用する用語集です。候補は文字起こしのサービスから取得します。" : (
-                          <>
-                            <Icon name="alert" className={classes.icon} />
-                            {unavailable}
-                          </>
-                        )}
-                      </p>
-                    </>,
-                    "pe-ws-transcription-preset",
-                  )}
-                </>
+                      </>
+                    ) : (
+                      <option value={preset ?? ""}>{preset ?? SERVICE_DEFAULT_PRESET}</option>
+                    )}
+                  </select>
+                  <p id="pe-ws-transcription-preset-hint" className={classes.text3}>
+                    {unavailable === null ? "文字起こしの補正に使用する用語集です。候補は文字起こしのサービスから取得します。" : (
+                      <>
+                        <Icon name="alert" className={classes.icon} />
+                        {unavailable}
+                      </>
+                    )}
+                  </p>
+                </>,
+                "pe-ws-transcription-preset",
               );
             })()}
           </fieldset>

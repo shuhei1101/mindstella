@@ -1,0 +1,882 @@
+# 単体テスト（Red）
+
+実装の前（2f828743。テストコードのみを追加した commit）に、追加・変更したテストのファイルを実行した結果。
+fail は、終え方の引数（`finish`）・`session.finishing`・`data-focus`・「挿入」「送信」の終え方の接続・応答の `action` の削除・変換のスクリプト・13 件目の手順が無いことによる。
+
+実装の前から pass したテスト（作業ブランチに既にある振る舞い）:
+
+| テスト | 振る舞いを持つコード | commit |
+| --- | --- | --- |
+| send_form_when_voice・_when_voice_events・_when_voice_busy・_when_pause_resume_focus・_when_restored・_when_restored_failed・_when_sent_focus_submit | frontend/src/shared/components/send-form.tsx の `ActiveVoiceButtons`・`FinishButtons`・`voiceProgressShown`・`useVoiceFocus` | bd7a7252・aaa36e82 |
+| reply_form_when_voice・_when_recording_ended・_when_paused・_when_restored・_when_sent_focus_submit | frontend/src/features/comments/shared/reply-form.tsx | bd7a7252・aaa36e82 |
+| review_edit_form_voice・_when_restored | frontend/src/features/comments/shared/review-edit-form.tsx | bd7a7252・c15597ec |
+| workspace_settings_screen_when_transcription | frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx | bd7a7252 |
+| use_voice_input_when_review（submit・submit_failed）・detail_comments_when_edit_voice・thread_view_when_edit_voice・review_view_when_edit_voice_edited | 終え方を渡しても参照せず、既定の `review` が書き込みの修正まで済ませる | 149bf023（分岐点） |
+| preview_shell_when_review_voice | 録音中の入力欄が付いたときに ✓ へフォーカスを移す `useVoiceFocus` | 149bf023（分岐点） |
+| test_transcription_response_when_rejected・test_record_schemas.py | 送信元の確認と設定の検査、スキーマと型の一致 | 149bf023（分岐点） |
+
+$ npx vitest run voice-store use-voice-input send-form reply-form review-edit-form workspace-settings-screen detail-comments thread-view review-view preview-shell topbar.test value-text（use-voice-input・workspace-settings-screen・topbar・value-text・reply-form は次のコマンドの結果）
+ ❯ |jsdom| frontend/src/shared/stores/voice-store.test.ts (65 tests | 15 failed) 1101ms
+   ❯ finishVoice (8)
+     × finish_voice (insert) 48ms
+     × finish_voice (submit) 14ms
+     × finish_voice_when_unmounted 13ms
+     × finish_voice_when_failed (send_failed) 6ms
+   ❯ takeVoiceResult (1)
+     × take_voice_result 8ms
+   ❯ finishVoice の修正の入力 (1)
+     × finish_voice_when_review 24ms
+   ❯ voiceEditingOf (1)
+     × voice_editing_of 7ms
+   ❯ finishVoice の一時停止 (1)
+     × finish_voice_when_paused 5ms
+   ❯ finishVoice の残っている録音 (6)
+     × finish_voice_when_restored (transcribed) 6ms
+     × finish_voice_when_restored (failed) 3ms
+     × finish_voice_when_hidden (insert, mounted: true) 55ms
+     × finish_voice_when_hidden (insert, mounted: false) 57ms
+     × finish_voice_when_hidden (submit, mounted: true) 54ms
+     × finish_voice_when_hidden (submit, mounted: false) 55ms
+   ❯ finishVoice の録音の途切れ (3)
+     × finish_voice_when_stalled (200) 8ms
+ ❯ |jsdom| frontend/src/shared/components/send-form.test.tsx (24 tests | 2 failed) 821ms
+   ❯ SendForm (19)
+     × send_form_when_transcribing (insert) 15ms
+     × send_form_when_transcribing (submit) 12ms
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx (21 tests | 2 failed) 104560ms
+   ❯ DetailComments (16)
+     × detail_comments_when_voice 50214ms
+     × detail_comments_when_voice_inserted 50648ms
+ ❯ |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx (30 tests | 2 failed) 104961ms
+   ❯ ThreadView (18)
+     × thread_view_when_voice 50306ms
+     × thread_view_when_voice_inserted 50367ms
+ ❯ |jsdom| frontend/src/features/comments/shared/review-edit-form.test.tsx (5 tests | 1 failed) 361ms
+   ❯ ReviewEditForm (4)
+     × review_edit_form_when_transcribing 19ms
+ ❯ |jsdom| frontend/src/features/comments/review/review-view.test.tsx (6 tests | 1 failed) 51684ms
+   ❯ ReviewView の修正の音声入力 (3)
+     × review_view_when_edit_voice 50383ms
+ ❯ |jsdom| frontend/src/app/preview-shell.test.tsx (58 tests | 4 failed) 208853ms
+   ❯ PreviewShell (49)
+     × preview_shell_when_voice 50191ms
+     × preview_shell_when_voice_stalled 51637ms
+     × preview_shell_when_voice_transcribing 50276ms
+     × preview_shell_when_voice_restored (D-1 がある: true) 50145ms
+ ❯ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts (15 tests | 7 failed) 251424ms
+   ❯ useVoiceInput (6)
+     × use_voice_input (insert) 50126ms
+     × use_voice_input (submit) 210ms
+     × use_voice_input_when_action_remains 50093ms
+     × use_voice_input_when_unmounted 50141ms
+   ❯ useVoiceInput の修正の入力 (8)
+     × use_voice_input_when_review (insert) 78ms
+     × use_voice_input_pause 50072ms
+     × use_voice_input_when_stalled (D-1#) 50073ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 34 ⎯⎯⎯⎯⎯⎯⎯
+Error: expect(element).toHaveFocus()
+ ❯ frontend/src/app/preview-shell.test.tsx:392:76
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+Error: expect(element).toHaveFocus()
+ ❯ frontend/src/app/preview-shell.test.tsx:420:76
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+Error: expect(element).toHaveFocus()
+ ❯ frontend/src/app/preview-shell.test.tsx:482:88
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+Error: expect(element).toHaveFocus()
+ ❯ frontend/src/app/preview-shell.test.tsx:717:76
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+AssertionError: expected "vi.fn()" to be called with arguments: [ '確認: 案 A にする' ]
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:112:46
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:113:35
+AssertionError: expected 'sent' to be 'inserted' // Object.is equality
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:132:55
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:200:61
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+AssertionError: expected [ { body: '確認: 案 A にする' } ] to deeply equal []
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:239:24
+AssertionError: expected "vi.fn()" to be called with arguments: [ '確認: 案 A にする' ]
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:266:55
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+AssertionError: expected 'reviewed' to be 'inserted' // Object.is equality
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:320:64
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+AssertionError: expected { kind: 'reviewed', body: '', …(5) } to match object { kind: 'inserted', …(2) }
+ ❯ frontend/src/shared/stores/voice-store.test.ts:152:20
+AssertionError: expected { kind: 'reviewed', body: '', …(5) } to match object { kind: 'sent', body: '', caret: null }
+ ❯ frontend/src/shared/stores/voice-store.test.ts:152:20
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:169:52
+AssertionError: expected { kind: 'reviewed', body: '', …(5) } to match object { kind: 'failed', …(2) }
+ ❯ frontend/src/shared/stores/voice-store.test.ts:241:20
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:291:25
+AssertionError: expected [ { id: 'C-1', …(1) } ] to deeply equal []
+ ❯ frontend/src/shared/stores/voice-store.test.ts:333:28
+AssertionError: expected null to be 'C-1' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:383:37
+AssertionError: expected 'reviewed' to be 'inserted' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:513:25
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:604:27
+AssertionError: expected { key: 'D-1#', …(10) } to match object { phase: 'restored', finishing: null }
+ ❯ frontend/src/shared/stores/voice-store.test.ts:612:38
+AssertionError: expected 'reviewed' to be 'inserted' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:642:25
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:642:25
+AssertionError: expected 'reviewed' to be 'inserted' // Object.is equality
+ ❯ frontend/src/shared/stores/voice-store.test.ts:845:27
+Error: expect(element).toHaveAttribute("data-focus", "voice-busy") // element.getAttribute("data-focus") === "voice-busy"
+ ❯ frontend/src/shared/components/send-form.test.tsx:204:18
+TestingLibraryElementError: Unable to find role="textbox" and name `/の本文$/`
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ frontend/src/features/comments/review/review-view.test.tsx:112:11
+Error: expect(element).toHaveAttribute("data-focus", "voice-busy") // element.getAttribute("data-focus") === "voice-busy"
+ ❯ frontend/src/features/comments/shared/review-edit-form.test.tsx:68:24
+AssertionError: expected [] to deeply equal [ { thread: 'TH-1', body: 'x' } ]
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx:367:38
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+TestingLibraryElementError: Unable to find an element with the text: 文字起こしの結果を挿入しました。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx:398:25
+AssertionError: expected [] to have a length of 1 but got +0
+ ❯ frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx:273:38
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+TestingLibraryElementError: Unable to find an element with the text: 文字起こしの結果を挿入しました。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx:322:31
+ Test Files  8 failed | 4 passed (12)
+      Tests  34 failed | 231 passed (265)
+
+$ npx vitest run --reporter=verbose use-voice-input workspace-settings-screen topbar.test value-text reply-form
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_navigate 265ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_diff_point 66ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_history_unread (3) 20ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_history_unread (120) 34ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_history_unread (0) 18ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_tab_marked 25ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form 294ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_offline 23ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_many_comments 16ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_saving 27ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_voice 93ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_voice 87ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_refresh 42ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_icon_only 34ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_duplicate_ids 19ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_recording_ended 56ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_restored (idle) 32ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_session_failed 47ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_session_closed 35ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_restored (voice-failed) 37ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_sent_focus_submit 29ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_empty 59ms
+ ✓ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_paused 100ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_voice_notice_restored 229ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_voice_notice_blocked (playback-blocked) 50ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_voice_notice_blocked (stalled) 27ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_rule 35ms
+ ✓ |jsdom| frontend/src/shared/components/topbar.test.tsx > Topbar > topbar_when_tab_scrolled 12ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useTranscriptionStatus > use_transcription_status 110ms
+[MSW] Error: intercepted a request without a matching request handler:
+ ✓ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen 683ms
+[MSW] Error: intercepted a request without a matching request handler:
+ ✓ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_transcription 250ms
+[MSW] Error: intercepted a request without a matching request handler:
+ ✓ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_links_table 288ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText > value_text_when_item_id 43ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (recording) 6ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (paused) 4ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (transcribing) 76ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (null) 2ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_comments 77ms
+[MSW] Error: intercepted a request without a matching request handler:
+ ✓ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen > workspace_settings_screen_when_compact_docs 341ms
+[MSW] Error: intercepted a request without a matching request handler:
+ ✓ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen tooltips > workspace_settings_screen_when_row_button_title 133ms
+[MSW] Error: intercepted a request without a matching request handler:
+ ✓ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_library_loading (completed) 115ms
+ ✓ |jsdom| frontend/src/features/settings/workspace-settings/workspace-settings-screen.test.tsx > WorkspaceSettingsScreen library loading > workspace_settings_screen_when_library_loading (failed) 112ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input (insert) 50155ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input (submit) 176ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_action_remains 50083ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unavailable 130ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_levels 88ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unmounted 50158ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (submit) 213ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (insert) 157ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (submit_failed) 276ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_pause 50276ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-1#) 138ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-2#) 135ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-1#) 50201ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-2#) 69ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected "vi.fn()" to be called with arguments: [ '確認: 案 A にする' ]
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+AssertionError: expected 'sent' to be 'inserted' // Object.is equality
+AssertionError: expected 'reviewed' to be 'sent' // Object.is equality
+AssertionError: expected [ { body: '確認: 案 A にする' } ] to deeply equal []
+AssertionError: expected "vi.fn()" to be called with arguments: [ '確認: 案 A にする' ]
+AssertionError: expected 'reviewed' to be 'inserted' // Object.is equality
+ Test Files  1 failed | 4 passed (5)
+      Tests  7 failed | 49 passed (56)
+   Start at  22:35:37
+   Duration  255.33s (tests 96%, setup 1%, environment 1%, transform 1%, import 1%)
+
+$ pytest -v tests/unit/scripts/test_remove_transcription_action.py tests/unit/test_record_schemas.py tests/unit/scripts/test_serve.py tests/unit/scripts/test_migrator.py -n 4 -k "transcription or record_schemas or remove or record_version"
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.1, pluggy-1.6.0 -- /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [58 items]
+
+scheduling tests via LoadScheduling
+
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[preset_changed] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate[action_only] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[already_migrated] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[without_transcription] 
+[gw0] [  1%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate[action_only] 
+[gw3] [  3%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[already_migrated] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_invalid_yaml[config] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate[with_preset] 
+[gw2] [  5%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[without_transcription] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[preset_only] 
+[gw1] [  6%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[preset_changed] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[without_before] 
+[gw3] [  8%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_invalid_yaml[config] 
+[gw0] [ 10%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate[with_preset] 
+[gw2] [ 12%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[preset_only] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_invalid_yaml[edits] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[same_after_removal] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[without_file] 
+[gw1] [ 13%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[without_before] 
+tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[preset_removed] 
+[gw2] [ 15%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[without_file] 
+[gw3] [ 17%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_invalid_yaml[edits] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Tag] 
+[gw0] [ 18%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[same_after_removal] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DecisionOption] 
+[gw3] [ 20%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Tag] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Related] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ResearchItem] 
+[gw0] [ 22%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DecisionOption] 
+[gw2] [ 24%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ResearchItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ExternalSource] 
+[gw2] [ 25%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ExternalSource] 
+[gw3] [ 27%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Related] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Link] 
+[gw3] [ 29%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Link] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[UserChoice] 
+[gw0] [ 31%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[UserChoice] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DecisionItem] 
+[gw0] [ 32%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DecisionItem] 
+[gw1] [ 34%] ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[preset_removed] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[TermItem] 
+[gw1] [ 36%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[TermItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[NoteItem] 
+[gw1] [ 37%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[NoteItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[TaskItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ItemBase] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DocItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[LogItem] 
+[gw3] [ 39%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ItemBase] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[FlowSource] 
+[gw0] [ 41%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[TaskItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetCondition] 
+[gw2] [ 43%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DocItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[MdmarkSettings] 
+[gw3] [ 44%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[FlowSource] 
+[gw0] [ 46%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetCondition] 
+[gw1] [ 48%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[LogItem] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DisplaySettings] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetAnd] 
+[gw2] [ 50%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[MdmarkSettings] 
+[gw3] [ 51%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[DisplaySettings] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetOr] 
+[gw1] [ 53%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetOr] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[TranscriptionSettings] 
+[gw0] [ 55%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetAnd] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[MdmarkMediaSettings] 
+[gw2] [ 56%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[MdmarkMediaSettings] 
+[gw3] [ 58%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[TranscriptionSettings] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Preset] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[LocationRecord] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PublishedValuesRecord] 
+[gw0] [ 60%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[Preset] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetNot] 
+[gw1] [ 62%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PresetNot] 
+[gw2] [ 63%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[LocationRecord] 
+[gw3] [ 65%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[PublishedValuesRecord] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadEventRecord] 
+[gw0] [ 67%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadEventRecord] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadPostRecord] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadKeepRecord] 
+[gw2] [ 68%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadKeepRecord] 
+[gw1] [ 70%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadPostRecord] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_settings 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[EditsFileRecord] 
+[gw2] [ 72%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_settings 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[EditRecord] 
+[gw0] [ 74%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[EditRecord] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadRecord] 
+[gw3] [ 75%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[ThreadRecord] 
+tests/unit/scripts/test_serve.py::test_records_response_when_workspace_removed 
+[gw1] [ 77%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_schema_has_same_object[EditsFileRecord] 
+[gw2] [ 79%] PASSED tests/unit/scripts/test_serve.py::test_records_response_when_workspace_removed 
+tests/unit/scripts/test_serve.py::test_workspace_signature_with_local_rule[remove] 
+tests/unit/scripts/test_serve.py::test_edit_delete_response[removed] 
+tests/unit/scripts/test_serve.py::test_host_part[port_removed] 
+tests/unit/test_record_schemas.py::test_typed_dict_keys_when_listing_all_typed_dicts 
+[gw0] [ 81%] PASSED tests/unit/scripts/test_serve.py::test_host_part[port_removed] 
+[gw3] [ 82%] PASSED tests/unit/test_record_schemas.py::test_typed_dict_keys_when_listing_all_typed_dicts 
+[gw1] [ 84%] PASSED tests/unit/scripts/test_serve.py::test_workspace_signature_with_local_rule[remove] 
+tests/unit/scripts/test_serve.py::test_transcription_response 
+[gw2] [ 86%] PASSED tests/unit/scripts/test_serve.py::test_edit_delete_response[removed] 
+tests/unit/scripts/test_serve.py::test_transcription_response_when_unavailable 
+tests/unit/scripts/test_serve.py::test_transcription_response_when_rejected[origin] 
+[gw1] [ 87%] PASSED tests/unit/scripts/test_serve.py::test_transcription_response_when_rejected[origin] 
+tests/unit/scripts/test_migrator.py::test_record_version_when_decision_state 
+[gw1] [ 89%] PASSED tests/unit/scripts/test_migrator.py::test_record_version_when_decision_state 
+tests/unit/scripts/test_serve.py::test_transcription_response_when_rejected[invalid-settings] 
+[gw2] [ 91%] PASSED tests/unit/scripts/test_serve.py::test_transcription_response_when_rejected[invalid-settings] 
+tests/unit/scripts/test_migrator.py::test_record_version_writes_applied 
+[gw2] [ 93%] FAILED tests/unit/scripts/test_migrator.py::test_record_version_writes_applied 
+[gw3] [ 94%] FAILED tests/unit/scripts/test_serve.py::test_transcription_response_when_unavailable 
+tests/unit/scripts/test_migrator.py::test_record_version_when_schema_mismatch 
+[gw3] [ 96%] PASSED tests/unit/scripts/test_migrator.py::test_record_version_when_schema_mismatch 
+[gw0] [ 98%] FAILED tests/unit/scripts/test_serve.py::test_transcription_response 
+tests/unit/scripts/test_migrator.py::test_record_version 
+[gw0] [100%] PASSED tests/unit/scripts/test_migrator.py::test_record_version 
+
+==================================== ERRORS ====================================
+_________________ ERROR at setup of test_migrate[action_only] __________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7eecd6da5fd0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+____ ERROR at setup of test_migrate_when_already_current[already_migrated] _____
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7fd9d945f5f0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+__ ERROR at setup of test_migrate_when_already_current[without_transcription] __
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7174bc579910>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+______ ERROR at setup of test_migrate_when_pending_edits[preset_changed] _______
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7881eca505f0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+___________ ERROR at setup of test_migrate_when_invalid_yaml[config] ___________
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7fd9d94f0050>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+_________________ ERROR at setup of test_migrate[with_preset] __________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7eecd6da69f0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+_______ ERROR at setup of test_migrate_when_already_current[preset_only] _______
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7174bc579af0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+______ ERROR at setup of test_migrate_when_pending_edits[without_before] _______
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7881eca51010>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+______ ERROR at setup of test_migrate_when_already_current[without_file] _______
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7174bc57b0b0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+___________ ERROR at setup of test_migrate_when_invalid_yaml[edits] ____________
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7fd9d94f0e30>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+____ ERROR at setup of test_migrate_when_pending_edits[same_after_removal] _____
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7eecd6da77d0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+______ ERROR at setup of test_migrate_when_pending_edits[preset_removed] _______
+[gw1] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_remove_transcription_action", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_remove_transcription_action.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7881eca51df0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-finish-buttons/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+=================================== FAILURES ===================================
+______________________ test_record_version_writes_applied ______________________
+[gw2] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+make_workspace = <function make_workspace.<locals>._make at 0x7174bbe5dfe0>
+make_item = <function make_item.<locals>._make at 0x7174bbe5e400>
+
+    def test_record_version_writes_applied(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """バージョンのフォルダの手順の数を 2 行目に書き込む（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        expected = migrator.count_steps(Version(0, 14, 0))
+        missing = make_workspace(make_item("D-1"), name="missing")
+        # 実行
+        migrator.record_version(root, to_version=Version(0, 14, 0))
+        migrator.record_version(missing, to_version=Version(99, 0, 0))
+        # 検証
+        lines = (root / RECORD_DIR / VERSION_FILE).read_text(encoding="utf-8").splitlines()
+        assert lines == ["v0.14.0", str(expected)]
+>       assert expected == 13
+E       assert 12 == 13
+
+tests/unit/scripts/test_migrator.py:838: AssertionError
+_________________ test_transcription_response_when_unavailable _________________
+[gw3] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+make_workspace = <function make_workspace.<locals>._make at 0x7fd9d9799170>
+make_item = <function make_item.<locals>._make at 0x7fd9d9799380>
+
+    def test_transcription_response_when_unavailable(
+        make_workspace: MakeWorkspace, make_item: MakeItem
+    ) -> None:
+        """使用できないときも 200 で理由を返却し、設定が無ければ既定（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        fake = _FakeTranscriber(presets_error=TranscriberStoppedError("refused"))
+        # 実行
+        response = serve.transcription_response(_voice_context(root, fake), origin=None)
+        # 検証
+        assert response.status == 200
+        payload = json.loads(response.body)
+        assert (payload["available"], payload["reason"], payload["presets"]) == (False, "stopped", [])
+>       assert "action" not in payload
+E       AssertionError: assert 'action' not in {'available': False, 'reason': 'stopped', 'detail': '文字起こしのサービスが起動していないため、音声で入力できません。', 'presets': [], ...}
+
+tests/unit/scripts/test_serve.py:2602: AssertionError
+------------------------------ Captured log call -------------------------------
+WARNING  transcriber:transcriber.py:86 文字起こしのサービスに届かない: refused
+_________________________ test_transcription_response __________________________
+[gw0] linux -- Python 3.14.3 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+make_workspace = <function make_workspace.<locals>._make at 0x7eecd695cf60>
+make_item = <function make_item.<locals>._make at 0x7eecd695d170>
+valid_settings = {'summary': '要件出しのスキル mindmap を設計する', 'links': []}
+
+    def test_transcription_response(
+        make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
+    ) -> None:
+        """使用できるときは候補と設定を返却する（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1"), settings=_with_transcription(valid_settings, preset="開発")
+        )
+        fake = _FakeTranscriber(presets=["一般", "開発"])
+        registry = serve.PreviewRegistry(threading.Lock(), port=PORT, transcriber=fake)
+        url, _started = registry.start(root)
+        # 実行
+        response = serve.transcription_response(_voice_context(root, fake), origin=None)
+        try:
+            with _client(registry) as client:
+                over_http = client.get(f"{_base_of(url)}/api/transcription")
+            cache_control = over_http.headers["Cache-Control"]
+        finally:
+            registry.stop_all()
+        # 検証
+        assert response.status == 200
+>       assert json.loads(response.body) == {
+            "available": True,
+            "reason": None,
+            "detail": None,
+            "presets": ["一般", "開発"],
+            "preset": "開発",
+        }
+E       AssertionError: assert {'available':...', '開発'], ...} == {'available':...', '開発'], ...}
+E         
+E         Omitting 5 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'action': 'review'}
+E         
+E         Full diff:
+E           {...
+E         
+E         ...Full output truncated (10 lines hidden), use '-vv' to show
+
+tests/unit/scripts/test_serve.py:2579: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_migrator.py::test_record_version_writes_applied
+FAILED tests/unit/scripts/test_serve.py::test_transcription_response_when_unavailable
+FAILED tests/unit/scripts/test_serve.py::test_transcription_response - Assert...
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate[action_only]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[already_migrated]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[without_transcription]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[preset_changed]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_invalid_yaml[config]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate[with_preset]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[preset_only]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[without_before]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_already_current[without_file]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_invalid_yaml[edits]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[same_after_removal]
+ERROR tests/unit/scripts/test_remove_transcription_action.py::test_migrate_when_pending_edits[preset_removed]
+=================== 3 failed, 43 passed, 12 errors in 1.48s ====================

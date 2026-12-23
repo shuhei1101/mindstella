@@ -8,7 +8,6 @@ import { resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
-import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
@@ -254,14 +253,11 @@ describe("DetailComments", () => {
   test("detail_comments_when_voice", async () => {
     // 準備
     installFakeMedia();
-    stubRecords({
-      decisions: [{ id: "D-1", title: "D-1の題", status: "未決定" }],
-      settings: { ...RECORDS.settings, transcription: { action: "send" } },
-    });
+    stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定" }] });
     const sent: unknown[] = [];
     server.use(
       http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "send", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
       http.post("/api/comments/send-now", async ({ request }) => {
         sent.push(await request.json());
@@ -272,7 +268,7 @@ describe("DetailComments", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     // 実行
     await userEvent.click(await within(panel).findByRole("button", { name: "音声で入力" }));
-    await userEvent.click(await within(panel).findByRole("button", { name: "文字起こし" }));
+    await userEvent.click(await within(panel).findByRole("button", { name: "送信" }));
     // 検証
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ target: "D-1", body: "案 A にする" });
@@ -281,8 +277,8 @@ describe("DetailComments", () => {
     removeFakeMedia();
   });
 
-  // 既定の挙動で項目へのコメントをレビュー中に溜め、録音中に項目を移っても続ける（正常系）
-  test("detail_comments_when_voice_reviewed", async () => {
+  // 録音中に項目を移っても続け、「挿入」で終えたら送信しない（正常系）
+  test("detail_comments_when_voice_inserted", async () => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
@@ -292,14 +288,18 @@ describe("DetailComments", () => {
         { id: "D-2", title: "D-2の題", status: "未決定" },
       ],
     });
-    const added: unknown[] = [];
+    const delivered = vi.fn();
     server.use(
       http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "review", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
-      http.post("/api/comments", async ({ request }) => {
-        added.push(await request.json());
+      http.post("/api/comments", () => {
+        delivered("comments");
         return HttpResponse.json({ id: "C-1", created: "2026-11-14T00:00:00+00:00", count: 1 }, { status: 201 });
+      }),
+      http.post("/api/comments/send-now", () => {
+        delivered("send-now");
+        return HttpResponse.json({ sent: "2026-11-09T00:00:00+00:00", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 });
       }),
     );
     const view = renderRoute("/?tab=decisions&id=D-1");
@@ -313,12 +313,15 @@ describe("DetailComments", () => {
     const otherDisabled = otherMic.getAttribute("aria-disabled");
     await userEvent.click(screen.getByRole("button", { name: /^音声入力中（D-1 へのコメント）/ }));
     const back = await screen.findByRole("complementary", { name: /詳細/ });
-    await userEvent.click(await within(back).findByRole("button", { name: "文字起こし" }));
+    const insert = await within(back).findByRole("button", { name: "挿入" });
+    const waves = back.querySelectorAll('[data-part="voice-wave"]').length;
+    await userEvent.click(insert);
     // 検証
     expect(otherDisabled).toBe("true");
-    await waitFor(() => expect(added).toEqual([{ target: "D-1", loc: null, body: "案 A にする" }]));
-    expect(await within(back).findByText("文字起こしの結果をレビュー中に追加しました。")).toBeInTheDocument();
-    expect(within(back).getByRole("textbox", { name: /D-1 へのコメント/ })).toHaveValue("");
+    expect(waves).toBe(1);
+    expect(await within(back).findByText("文字起こしの結果を挿入しました。")).toBeInTheDocument();
+    expect(within(back).getByRole("textbox", { name: /D-1 へのコメント/ })).toHaveValue("案 A にする");
+    expect(delivered).not.toHaveBeenCalled();
     removeFakeMedia();
   });
 
@@ -441,14 +444,11 @@ describe("DetailReviewComments", () => {
 });
 
 describe("DetailComments の修正の音声入力", () => {
-  // レビュー中のコメントの修正の入力で録音し、設定によらず挿入だけにする（正常系）
+  // レビュー中のコメントの修正の入力で録音し、「修正」で終えて書き込みを修正する（正常系）
   test("detail_comments_when_edit_voice", async () => {
     // 準備
     installFakeMedia();
-    stubRecords({
-      decisions: [{ id: "D-1", title: "D-1の題", status: "未決定" }],
-      settings: { ...RECORDS.settings, transcription: { action: "send" } },
-    });
+    stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定" }] });
     const sent: unknown[] = [];
     const edited: unknown[] = [];
     server.use(
@@ -458,7 +458,7 @@ describe("DetailComments の修正の音声入力", () => {
         return HttpResponse.json({ id: params["id"], body: body.body, loc: null });
       }),
       http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "確認: ", created: "2026-11-01T00:01:00+00:00" }], drafts: [] })),
-      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "send", preset: null })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
       http.post("/api/comments/send-now", async ({ request }) => {
         sent.push(await request.json());
@@ -473,8 +473,8 @@ describe("DetailComments の修正の音声入力", () => {
     if (edit === null) throw new Error("修正の入力が無い");
     // 実行
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
-    await userEvent.click(await within(edit).findByRole("button", { name: "文字起こし" }));
-    // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す
+    await userEvent.click(await within(edit).findByRole("button", { name: "修正" }));
+    // 検証: 挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す
     await waitFor(() => expect(edited).toHaveLength(1));
     const [first] = edited as { id: string; body: string }[];
     expect(first?.id).toBe("C-1");

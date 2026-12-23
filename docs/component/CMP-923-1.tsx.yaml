@@ -7,7 +7,7 @@ args:
   - name: name
     type: enum
     required: true
-    choices: spin・board・back・hash・star・code・graph・cards・table・plus・minus・changed・bubble・main・mainOff・trash・check・edit・expand・shrink・copy・download・cols・updown・pin・pin-off・lock・unlock・save・undo・arrow・chain・link・search・sun・moon・x・locate・chev・filter・layers・rule・history・refresh・comment・mic・sliders・offline・alert・pause・up・down・grip・home・decision・task・research・doc・term・note・log・keep
+    choices: spin・board・back・hash・star・code・graph・cards・table・plus・minus・changed・bubble・main・mainOff・trash・check・edit・expand・shrink・copy・download・cols・updown・pin・pin-off・lock・unlock・save・undo・arrow・chain・link・search・send・sun・moon・x・locate・chev・filter・layers・rule・history・refresh・comment・mic・sliders・offline・alert・pause・up・down・grip・home・decision・task・research・doc・term・note・log・keep
     description: アイコンの用途の名前。補足「絵の割り当て」の lucide-react の絵を決める
   - name: className
     type: string
@@ -22,7 +22,7 @@ accessibility:
     - アイコンは `aria-hidden` で読み上げから除外する。意味は、使用する側の文字か読み上げ名で伝える
     - 線の太さは 24px の枠で 1.75、端の形状は丸に統一する
 notes:
-  絵の割り当て: '名前と lucide-react の絵の対応。同じ絵か、大きさ・線の細部のみが違う絵を割り当てたものは次のとおり: spin=LoaderCircle・back=ChevronLeft・hash=Hash・star=Star・code=Code・cards=LayoutGrid・table=Table2・plus=Plus・minus=Minus・changed=CircleSmall・bubble=MessageSquare・mainOff=Circle・trash=Trash2・check=Check・edit=Pencil・expand=Maximize2・shrink=Minimize2・copy=Copy・download=Download・cols=Columns3・updown=ChevronsUpDown・pin=Pin・pin-off=PinOff・lock=Lock・unlock=LockOpen・save=Save・undo=Undo2・arrow=ArrowRight・chain=Link・link=ExternalLink・search=Search・sun=Sun・moon=Moon・x=X・locate=LocateFixed・chev=ChevronRight・filter=Funnel・layers=Layers・rule=BookOpen・history=History・refresh=RotateCw・comment=MessageSquareText・mic=Mic・sliders=SlidersHorizontal・offline=CloudOff・alert=TriangleAlert・pause=Pause・up=ChevronUp・down=ChevronDown・grip=GripVertical・home=House・decision=CircleCheck・doc=FileText・note=StickyNote'
+  絵の割り当て: '名前と lucide-react の絵の対応。同じ絵か、大きさ・線の細部のみが違う絵を割り当てたものは次のとおり: spin=LoaderCircle・back=ChevronLeft・hash=Hash・star=Star・code=Code・cards=LayoutGrid・table=Table2・plus=Plus・minus=Minus・changed=CircleSmall・bubble=MessageSquare・mainOff=Circle・trash=Trash2・check=Check・edit=Pencil・expand=Maximize2・shrink=Minimize2・copy=Copy・download=Download・cols=Columns3・updown=ChevronsUpDown・pin=Pin・pin-off=PinOff・lock=Lock・unlock=LockOpen・save=Save・undo=Undo2・arrow=ArrowRight・chain=Link・link=ExternalLink・search=Search・send=Send・sun=Sun・moon=Moon・x=X・locate=LocateFixed・chev=ChevronRight・filter=Funnel・layers=Layers・rule=BookOpen・history=History・refresh=RotateCw・comment=MessageSquareText・mic=Mic・sliders=SlidersHorizontal・offline=CloudOff・alert=TriangleAlert・pause=Pause・up=ChevronUp・down=ChevronDown・grip=GripVertical・home=House・decision=CircleCheck・doc=FileText・note=StickyNote'
   近い絵を割り当てたアイコン: |
     lucide-react に用途をそのまま表す絵が無く、近い意味の絵を割り当てたアイコン
 

@@ -1,11 +1,11 @@
 // コメントの入力。詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に配置する、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン
-import { ActionIcon, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Button, VisuallyHidden } from "@mantine/core";
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type RefObject, type SyntheticEvent, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { locationLabel, type Location } from "@/shared/core/records";
-import { drawWave, formatElapsed } from "@/shared/core/voice";
+import { drawWave, formatElapsed, type VoiceFinish } from "@/shared/core/voice";
 import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
 import { targetLabel } from "@/shared/core/edits";
 import { PendingButton } from "@/shared/components/pending-button";
@@ -14,7 +14,7 @@ import fieldStyles from "@/shared/styles/field.module.css";
 import classes from "./send-form.module.css";
 
 /** 溜める状態。idle は結果を出さない */
-export type SendStatus = "idle" | "saving" | "saved" | "empty" | "failed" | "sent" | "inserted" | "reviewed" | "voice-failed";
+export type SendStatus = "idle" | "saving" | "saved" | "empty" | "failed" | "sent" | "inserted" | "voice-failed";
 
 /** 音声入力の状態（部品設計の `voice`） */
 /** `restored` は読み込み直した後に残っている録音がこの入力欄にある */
@@ -29,6 +29,8 @@ export type VoiceProps = {
   elapsed?: number;
   /** 録音中の音量の並び（古い順。0〜1。`voice` が `recording`・`paused` のとき） */
   levels?: readonly number[];
+  /** 押した終え方（`voice` が `transcribing` のとき。押したボタンの位置に回るマーカーを出す） */
+  finishing?: VoiceFinish;
   /** `status` が `sent` のとき、Claude Code へ入力したか */
   entered?: boolean;
   onVoiceStart?: () => void;
@@ -66,8 +68,8 @@ type SendFormProps = VoiceProps & {
   onToggleOpen?: (open: boolean) => void;
   /** 部品の form（使用する側が溜めた後のフォーカスを `focusAfterAdded` で移すのに使用する） */
   formRef?: RefObject<HTMLFormElement | null>;
-  /** 録音中の ✓（入力欄の中身そのまま） */
-  onVoiceDone?: (target: string | null, loc: Location | null, body: string) => void;
+  /** 録音を終えたとき（押した終え方） */
+  onVoiceDone?: (finish: VoiceFinish) => void;
 };
 
 /** 溜めているマーカーと文言を出すまでの待ち（ミリ秒）。すぐ終わる処理では点滅させない */
@@ -77,7 +79,7 @@ const SENDING_NOTICE_DELAY_MS = 1000;
 /** 項目を指さないコメントの入力欄の読み上げの名前 */
 const NO_TARGET_LABEL = "項目を指さないコメント";
 
-/** 音声入力の結果（送信した・挿入した・レビュー中に追加した・失敗した）。音声入力の結果でなければ null */
+/** 音声入力の結果（送信した・挿入した・失敗した）。音声入力の結果でなければ null */
 export const VoiceResult = ({ status, detail, entered }: { status: string; detail: string | null; entered: boolean }) => {
   if (status === "sent") {
     return (
@@ -92,14 +94,6 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
       <>
         <Icon name="check" className={classes.icon} />
         <span>文字起こしの結果を挿入しました。</span>
-      </>
-    );
-  }
-  if (status === "reviewed") {
-    return (
-      <>
-        <Icon name="check" className={classes.icon} />
-        <span>文字起こしの結果をレビュー中に追加しました。</span>
       </>
     );
   }
@@ -204,10 +198,13 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
 /** 入力欄を書き換えられないか（溜めている間・録音中・文字起こし中） */
 export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => saving || voice === "recording" || voice === "paused" || voice === "transcribing";
 
+/** 結果の行に音声入力の途中の表示（経過の時間・文字起こし中・残っている録音の案内）を出すか。残っている録音の案内は、失敗の理由（`failed`）がある間は出さない */
+export const voiceProgressShown = ({ voice, failed }: { voice: VoicePhase; failed: boolean }): boolean => voice === "recording" || voice === "paused" || voice === "transcribing" || (voice === "restored" && !failed);
+
 /** 入力欄を波形と入れ替えて隠すか（録音中・一時停止中） */
 export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
 
-/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで削除しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
+/** 録音を始めたとき・録音中の入力欄が付いたときは「挿入」へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで削除しないため、選んだ範囲が残る）。送信した（`sent`）後は、入力欄へ戻さない設定なら「レビューに追加」へ移す */
 export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaElement | null>, done: RefObject<HTMLButtonElement | null>, submit: RefObject<HTMLButtonElement | null>, status: string): void => {
   const previous = useRef<VoicePhase>("idle");
   const target = useFocusAfterAddTarget();
@@ -217,7 +214,7 @@ export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaEl
     // 一時停止からの再開では、押した位置のボタンにフォーカスを残す
     if (voice === "recording" && before !== "recording" && before !== "paused") done.current?.focus();
     if (voice !== "idle" || (before !== "recording" && before !== "transcribing")) return;
-    if ((status === "reviewed" || status === "sent") && target === "submit") submit.current?.focus();
+    if (status === "sent" && target === "submit") submit.current?.focus();
     else field.current?.focus();
   }, [voice, field, done, submit, status, target]);
 };
@@ -227,23 +224,53 @@ export const focusAfterAdded = (form: HTMLFormElement | null, target: "input" | 
   form?.querySelector<HTMLElement>(target === "submit" ? 'button[type="submit"]' : "textarea")?.focus();
 };
 
-/** 音声入力のボタンの大きさ。`send` はコメント・返信の入力（1 行の入力欄と同じ高さ）、`compact` は修正の入力（並ぶ「キャンセル」「修正」と同じ高さ。タッチの端末ではどちらも 44px） */
-type VoiceButtonSize = "send" | "compact";
-
 type ActiveVoice = Extract<VoicePhase, "recording" | "paused" | "transcribing" | "restored">;
 
 /** 録音を取り消す（一時停止の間）・残っている録音を破棄する（restored）ボタン */
-const DiscardButton = ({ restored, size, onClick }: { restored: boolean; size: VoiceButtonSize; onClick: () => void }) => {
+const DiscardButton = ({ restored, onClick }: { restored: boolean; onClick: () => void }) => {
   const label = restored ? "残っている録音を破棄" : "録音を取り消す";
   return (
-    <ActionIcon key="cancel" type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={label} data-tooltip={label} onClick={onClick}>
+    <ActionIcon key="cancel" type="button" variant="default" className={classes.voiceButton} aria-label={label} data-tooltip={label} onClick={onClick}>
       <Icon name="trash" />
     </ActionIcon>
   );
 };
 
-/** 録音中・一時停止中・文字起こし中・残っている録音のボタン（recording・transcribing は一時停止と ✓、paused は録音を取り消す・再開・✓）。録音を取り消すときは確認のモーダルを出す。一時停止の位置のボタンは同じ要素のまま中身だけを替え、押した位置にフォーカスを残す */
-const ActiveVoiceButtons = ({ voice, size, doneRef, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; size: VoiceButtonSize; doneRef?: RefObject<HTMLButtonElement | null>; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void }) => {
+/** 右端のボタンの操作。`send` はコメント・返信の送信、`edit` はレビュー中の書き込みの修正 */
+type VoiceSubmitKind = "send" | "edit";
+
+type FinishButtonsProps = { submitKind: VoiceSubmitKind; finishing: VoiceFinish | null; doneRef?: RefObject<HTMLButtonElement | null>; onDone: (finish: VoiceFinish) => void };
+
+/** 録音を終えるボタンの見た目。文字起こし中に押したボタンだけ、回るマーカーと「文字起こし中」に替える */
+const finishLook = ({ pressed, label, tip, icon, focus }: { pressed: boolean; label: string; tip: string; icon: "check" | "send"; focus?: string }) =>
+  pressed ? { label: "文字起こし中", tip: "文字起こし中", icon: "spin" as const, iconClass: classes.spin, focus: "voice-busy" } : { label, tip, icon, iconClass: undefined, focus };
+
+/** 録音を終える 2 つのボタン（左が入力欄への挿入、右端が送信か修正）。文字起こし中はどちらも押せなくし、押したボタンの位置に回るマーカーを出す */
+const FinishButtons = ({ submitKind, finishing, doneRef, onDone }: FinishButtonsProps) => {
+  const busy = finishing !== null;
+  const submitting = finishing === "submit";
+  const insert = finishLook({ pressed: finishing === "insert", label: "挿入", tip: "文字起こしして挿入", icon: "check", focus: busy ? undefined : "voice-insert" });
+  const submit = finishLook({ pressed: submitting, label: "送信", tip: submitKind === "send" ? "文字起こしして送信" : "文字起こしして修正", icon: "send" });
+  return (
+    <>
+      <ActionIcon key="insert" type="button" variant="default" className={classes.voiceButton} ref={doneRef} aria-label={insert.label} data-tooltip={insert.tip} data-focus={insert.focus} aria-busy={finishing === "insert"} disabled={busy} onClick={() => onDone("insert")}>
+        <Icon name={insert.icon} className={insert.iconClass} />
+      </ActionIcon>
+      {submitKind === "send" ? (
+        <ActionIcon key="submit" type="button" className={classes.voiceButton} aria-label={submit.label} data-tooltip={submit.tip} data-focus={submit.focus} aria-busy={submitting} disabled={busy} onClick={() => onDone("submit")}>
+          <Icon name={submit.icon} className={submit.iconClass} />
+        </ActionIcon>
+      ) : (
+        <Button key="submit" type="button" className={classes.voiceSubmitText} data-tooltip={submit.tip} data-focus={submit.focus} aria-busy={submitting} disabled={busy} loading={submitting} onClick={() => onDone("submit")}>
+          修正
+        </Button>
+      )}
+    </>
+  );
+};
+
+/** 録音中・一時停止中・文字起こし中・残っている録音のボタン（recording・transcribing は一時停止と終え方の 2 つ、paused は録音を取り消す・再開と終え方の 2 つ、restored は破棄と終え方の 2 つ）。録音を取り消すときは確認のモーダルを出す。一時停止の位置のボタンは同じ要素のまま中身だけを替え、押した位置にフォーカスを残す */
+const ActiveVoiceButtons = ({ voice, submitKind, finishing, doneRef, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; submitKind: VoiceSubmitKind; finishing: VoiceFinish; doneRef?: RefObject<HTMLButtonElement | null>; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: (finish: VoiceFinish) => void }) => {
   const [confirming, setConfirming] = useState(false);
   const mainRef = useRef<HTMLButtonElement>(null);
   const busy = voice === "transcribing";
@@ -256,15 +283,13 @@ const ActiveVoiceButtons = ({ voice, size, doneRef, onCancel, onPause, onResume,
   };
   return (
     <div className={classes.voiceButtons}>
-      {paused || restored ? <DiscardButton restored={restored} size={size} onClick={() => setConfirming(true)} /> : null}
+      {paused || restored ? <DiscardButton restored={restored} onClick={() => setConfirming(true)} /> : null}
       {restored ? null : (
-        <ActionIcon key="main" ref={mainRef} type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={paused ? "再開" : "一時停止"} data-tooltip={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
+        <ActionIcon key="main" ref={mainRef} type="button" variant="default" className={classes.voiceButton} aria-label={paused ? "再開" : "一時停止"} data-tooltip={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
           <Icon name={paused ? "mic" : "pause"} />
         </ActionIcon>
       )}
-      <ActionIcon key="done" type="button" data-size={size} className={classes.voiceButton} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} data-tooltip={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
-        <Icon name={busy ? "spin" : "check"} className={busy ? classes.spin : undefined} />
-      </ActionIcon>
+      <FinishButtons submitKind={submitKind} finishing={busy ? finishing : null} doneRef={doneRef} onDone={onDone} />
       <VoiceCancelDialog
         variant={restored ? "discard" : "cancel"}
         open={confirming}
@@ -279,15 +304,15 @@ const ActiveVoiceButtons = ({ voice, size, doneRef, onCancel, onPause, onResume,
 };
 
 /** 入力欄の右に並べる音声入力のボタン（idle・disabled はマイクと submit、それ以外は録音中のボタン） */
-export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, size = "send", onStart, onCancel, onPause, onResume, onDone, onBlocked }: { voice: VoicePhase; voiceReason: string | null; submit: ReactNode; doneRef?: RefObject<HTMLButtonElement | null>; size?: VoiceButtonSize; onStart?: () => void; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void; onBlocked?: () => void }) => {
+export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, submitKind = "send", finishing = "submit", onStart, onCancel, onPause, onResume, onDone, onBlocked }: { voice: VoicePhase; voiceReason: string | null; submit: ReactNode; doneRef?: RefObject<HTMLButtonElement | null>; submitKind?: VoiceSubmitKind; finishing?: VoiceFinish; onStart?: () => void; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: (finish: VoiceFinish) => void; onBlocked?: () => void }) => {
   const tipId = useId();
   if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") {
-    return <ActiveVoiceButtons voice={voice} size={size} doneRef={doneRef} onCancel={onCancel} onPause={onPause} onResume={onResume} onDone={onDone} />;
+    return <ActiveVoiceButtons voice={voice} submitKind={submitKind} finishing={finishing} doneRef={doneRef} onCancel={onCancel} onPause={onPause} onResume={onResume} onDone={onDone} />;
   }
   const blocked = voice === "disabled";
   return (
     <>
-      <ActionIcon type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label="音声で入力" data-tooltip={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
+      <ActionIcon type="button" variant="default" className={classes.voiceButton} aria-label="音声で入力" data-tooltip={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
         <Icon name="mic" />
       </ActionIcon>
       {blocked ? (
@@ -346,10 +371,10 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
   return null;
 };
 
-/** 結果の行の中身（録音中・文字起こし中、音声入力の結果、溜めた結果の順に選ぶ） */
+/** 結果の行の中身（録音中・文字起こし中、失敗の理由、残っている録音の案内、音声入力の結果、溜めた結果の順に選ぶ） */
 const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinner, onCopy }: { voice: VoicePhase; elapsed: number; status: SendStatus; count: number | null; detail: string | null; entered: boolean; showSpinner: boolean; onCopy: () => void }) => {
-  if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") return <VoiceProgress voice={voice} elapsed={elapsed} />;
-  if (status === "sent" || status === "inserted" || status === "reviewed" || status === "voice-failed") return <VoiceResult status={status} detail={detail} entered={entered} />;
+  if (voiceProgressShown({ voice, failed: status === "failed" || status === "empty" || status === "voice-failed" })) return <VoiceProgress voice={voice} elapsed={elapsed} />;
+  if (status === "sent" || status === "inserted" || status === "voice-failed") return <VoiceResult status={status} detail={detail} entered={entered} />;
   return <ResultMessage status={status} count={count} detail={detail} showSpinner={showSpinner} onCopy={onCopy} />;
 };
 
@@ -402,7 +427,7 @@ const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onCl
   </div>
 );
 
-export const SendForm = ({ target, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], entered = false, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
+export const SendForm = ({ target, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], finishing, entered = false, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
   const fieldId = useId();
   const messageId = `${fieldId}-msg`;
   const locId = `${fieldId}-loc`;
@@ -496,7 +521,8 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
         onPause={onVoicePause}
         onResume={onVoiceResume}
         onBlocked={onVoiceBlocked}
-        onDone={() => onVoiceDone?.(target, loc, body)}
+        finishing={finishing}
+        onDone={(finish) => onVoiceDone?.(finish)}
         submit={
           <PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" pending={status === "saving"}>
             <Icon name="comment" />

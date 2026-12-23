@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,6 +32,7 @@ from .fixture_types import (
     CallTool,
     MakeComment,
     MakeDraft,
+    MakeEdit,
     MakeItem,
     MakeLegacyWorkspace,
     MakeSubmission,
@@ -39,9 +41,11 @@ from .fixture_types import (
     SnapshotTree,
     WriteComments,
     WriteDrafts,
+    WriteEdits,
     WriteSubmissions,
     WriteThreads,
 )
+from .http_helpers import post_json
 
 # プラグインのバージョン（plugins/mindstella/version.ini の 1 行目）
 PLUGIN_VERSION = plugin_version()
@@ -1111,6 +1115,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 10, "call", True),
         ("v0.14.0", 11, "call", True),
         ("v0.14.0", 12, "call", True),
+        ("v0.14.0", 13, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1502,6 +1507,9 @@ REMOVED_KINDS_TO_PLURAL_INDEX = 11
 # v0.14.0 の steps.yaml の reset_unsupported_mdmark_version の番号（1 始まり）
 RESET_UNSUPPORTED_MDMARK_VERSION_INDEX = 12
 
+# v0.14.0 の steps.yaml の remove_transcription_action の番号（1 始まり）
+REMOVE_TRANSCRIPTION_ACTION_INDEX = 13
+
 
 def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> Path:
     """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
@@ -1527,7 +1535,7 @@ def test_normal_when_source_config_renamed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜12 つ目の手順を当てる
+    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜13 つ目の手順を当てる
     assert [(step["version"], step["index"], step["op"]) for step in as_dicts(result.data["steps"])] == [
         (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
@@ -1535,6 +1543,7 @@ def test_normal_when_source_config_renamed(
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call"),
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
+        (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
     ]
     assert (records / "project-index.yaml").read_bytes() == before_config
     assert not (records / "dev-docs.yaml").exists()
@@ -1620,6 +1629,7 @@ def test_normal_when_choice_notes_moved_to_threads(
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call"),
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
+        (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
     ]
     decisions = {item["id"]: item for item in _read_decisions(root)}
     assert decisions["D-1"]["user_choice"] == {"key": "B", "at": noted_at}
@@ -1714,6 +1724,7 @@ def test_normal_when_type_keys_renamed(
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call", True),
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
+        (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
     ]
     [saved_task] = _read_items(root, "tasks.yaml")
     [saved_doc] = _read_docs(root)
@@ -1793,6 +1804,7 @@ def test_normal_when_removed_kinds_plural(
     ] == [
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
+        (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
     ]
     changes = yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))
     removed = [*changes["pending"]["removed"], *changes["sets"][0]["removed"]]
@@ -1889,7 +1901,10 @@ def test_normal_when_unsupported_mdmark_tag_reset(
     assert [
         (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"])
         for step in as_list(result.data["steps"])
-    ] == [("v0.14.0", RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call")]
+    ] == [
+        ("v0.14.0", RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
+        ("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
+    ]
     after = as_dict(yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
     assert after["mdmark"] == {"version": "latest", "map": mdmark_map}
     assert {key: value for key, value in after.items() if key != "mdmark"} == {
@@ -1901,3 +1916,93 @@ def test_normal_when_unsupported_mdmark_tag_reset(
     assert again.data["not_carried"] == []
     assert as_dict(yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))) == after
 
+
+
+# 題名を変える設定の編集の後の値
+EDITED_SUMMARY = "音声入力の見直し"
+
+
+def _make_transcription_workspace(
+    make_workspace: MakeWorkspace, name: str, settings: dict[str, object], transcription: dict[str, object]
+) -> Path:
+    """config.yaml の transcription を差し替え、v0.14.0 の手順を 12 個当て終えたワークスペースを作る。"""
+    root = make_workspace(name=name, settings={**settings, "transcription": transcription})
+    (root / RECORD_DIR / VERSION_FILE).write_text(
+        f"{PLUGIN_VERSION}\n{REMOVE_TRANSCRIPTION_ACTION_INDEX - 1}\n", encoding="utf-8"
+    )
+    return root
+
+
+def _read_record(root: Path, file_name: str) -> dict[str, object]:
+    """記録のフォルダの YAML を 1 つ読み込む。"""
+    return as_dict(yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8")))
+
+
+def _assert_transcription_action_step(result: MigrateResult) -> None:
+    """当てた手順が、v0.14.0 の 13 件目の 1 件のみであることを確認する。"""
+    assert result.error is None, result.text
+    assert result.data is not None
+    assert [
+        (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"], as_dict(step)["destructive"])
+        for step in as_list(result.data["steps"])
+    ] == [("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True)]
+
+
+def test_normal_when_transcription_action_removed(
+    make_workspace: MakeWorkspace,
+    make_edit: MakeEdit,
+    write_edits: WriteEdits,
+    valid_settings: dict[str, object],
+    serve_preview: Callable[[Path], str],
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """v0.14.0 の手順 remove_transcription_action で、設定と保存待ちの編集から transcription.action を削除する（正常系）。"""
+    # 準備（A: プリセットを持たない。B: プリセットを持つ）
+    only_action = _make_transcription_workspace(make_workspace, "only-action", valid_settings, {"action": "send"})
+    write_edits(
+        only_action,
+        make_edit("E-1", op="setting", target="settings", key="transcription", value={"action": "insert"}, before={"action": "send"}, base=None),
+        make_edit("E-2", op="setting", target="settings", key="summary", value=EDITED_SUMMARY, before=valid_settings["summary"], base=None),
+    )
+    with_preset = _make_transcription_workspace(make_workspace, "with-preset", valid_settings, {"action": "insert", "preset": "開発"})
+    write_edits(
+        with_preset,
+        make_edit(
+            "E-1",
+            op="setting",
+            target="settings",
+            key="transcription",
+            value={"action": "insert", "preset": "一般"},
+            before={"action": "insert", "preset": "開発"},
+            base=None,
+        ),
+    )
+    settings_before = _read_record(only_action, SETTINGS)
+    # 実行
+    only_action_result = _migrate(only_action)
+    with_preset_result = _migrate(with_preset)
+    # 検証（当てた手順）
+    _assert_transcription_action_step(only_action_result)
+    _assert_transcription_action_step(with_preset_result)
+    # 検証（A は transcription と、挙動だけを変える編集を削除し、ほかを残す）
+    assert _read_record(only_action, SETTINGS) == {
+        key: value for key, value in settings_before.items() if key != "transcription"
+    }
+    kept = _read_record(only_action, "edits.yaml")
+    assert [(edit["id"], edit["key"], edit["value"]) for edit in as_dicts(kept["items"])] == [("E-2", "summary", EDITED_SUMMARY)]
+    assert kept["seq"] == 2
+    # 検証（B はプリセットを残す）
+    assert _read_record(with_preset, SETTINGS)["transcription"] == {"preset": "開発"}
+    [edit] = as_dicts(_read_record(with_preset, "edits.yaml")["items"])
+    assert (edit["value"], edit["before"]) == ({"preset": "一般"}, {"preset": "開発"})
+    # 実行（もう一度当てる）
+    migrated = (snapshot_tree(only_action), snapshot_tree(with_preset))
+    again = (_migrate(only_action), _migrate(with_preset))
+    # 検証（どちらのワークスペースも変わらない）
+    assert [result.error for result in again] == [None, None]
+    assert (snapshot_tree(only_action), snapshot_tree(with_preset)) == migrated
+    # 実行（B の保存待ちの編集をまとめて保存する）
+    saved = post_json(serve_preview(with_preset), "/api/edits/save", {})
+    # 検証
+    assert saved.status == 200, saved.text
+    assert _read_record(with_preset, SETTINGS)["transcription"] == {"preset": "一般"}

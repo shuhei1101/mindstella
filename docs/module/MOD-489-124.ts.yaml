@@ -21,16 +21,11 @@ constants:
         value: 文字起こしできませんでした。もう一度お試しください。
       - key: sendFailed
         value: 送信できませんでした。文字起こしの結果は入力欄に残しています。
-      - key: reviewFailed
-        value: レビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。
       - key: busy
         value: ほかの入力欄で音声入力中のため、音声で入力できません。
       - key: discarded
         value: '`(id) => `${id} が削除されたため、録音を破棄しました。``'
         description: 行き先の項目・スレッドが記録から無くなったときの帯の文
-      - key: awayReviewFailed
-        value: '`(label) => `${label}をレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。``'
-        description: 入力欄が画面に無い間に、レビュー中への追加に失敗したときの帯の文
       - key: awaySendFailed
         value: '`(label) => `${label}を送信できませんでした。文字起こしの結果は入力欄に残しています。``'
         description: 入力欄が画面に無い間に、送信に失敗したときの帯の文
@@ -352,4 +347,21 @@ functions:
 notes:
   単体テスト: 同じフォルダの `voice.test.ts` に置く（knowledge の規約『フォルダ構成』）
   修正の入力の音声入力: '`voiceDestinationExists` は、向けた先がレビュー中の書き込みの修正（`{review, thread, target}`）なら、`threadIds`（レビュー中の書き込みの ID を含む）にその ID があるかで確認する（`thread` を持つため、スレッドより先に分ける）'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `VoiceFinish` | 終え方・挙動・finish・submit・action | 『voice-store』の `VoiceAction`（`review`・`send`・`insert`） | 別途新規作成する。`VoiceAction` は設定とともに廃止し、修正の入力の「修正」を表せない。部品とストアの両方が参照し、ストアは部品を import できないため、録音の値と処理を持つこのファイルに配置する |
 visibility: internal
+enums:
+  - name: VoiceFinish
+    title: 録音の終え方
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    summary: 録音を終えるときに押したボタン（文字列リテラルの型）。部品（モジュール構成『send-form』）とストア（モジュール構成『voice-store』）が参照する
+    values:
+      - value: insert
+        title: 挿入
+        description: 文字起こしの結果を入力欄へ挿入し、送信しない
+      - value: submit
+        title: 送信・修正
+        description: 挿入した全文で送信する。レビュー中の書き込みの修正の入力では、その書き込みを修正する

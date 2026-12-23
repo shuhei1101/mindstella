@@ -206,8 +206,6 @@ _RELOAD_LOG_PHASES = frozenset({"recording", "paused", "transcribing", None})
 # POST で書き込み 1 件をすぐスレッドへ送信するパス
 SEND_NOW_PATH = "/api/comments/send-now"
 
-# config.yaml に transcription.action が無いときの文字起こし後の挙動
-_DEFAULT_TRANSCRIPTION_ACTION = "review"
 
 # レビュー中のコメント・まとめて送信する・下書きのパス
 COMMENTS_PATH = "/api/comments"
@@ -2296,7 +2294,6 @@ def transcription_response(context: ServeContext, *, origin: str | None) -> Resp
         "reason": availability.reason,
         "detail": availability.detail,
         "presets": availability.presets,
-        "action": settings_or_error.get("action", _DEFAULT_TRANSCRIPTION_ACTION),
         "preset": settings_or_error.get("preset"),
     }
     return Response(
