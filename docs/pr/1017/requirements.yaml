@@ -56,7 +56,9 @@ docs:
   - page: docs/er/ER-489-1.yaml
     new: false
     change: 設定 mdmark.version が受け付けるタグの下限を変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T17:47:12.449297+00:00'
   - page: docs/interface/IF-489-18.yaml
     new: false
     change: mdmark の ref の解決で受け付けるタグの下限を変更する（#998）
