@@ -13,11 +13,15 @@ docs:
   - page: docs/library/LIB-489-6.yaml
     new: false
     change: 位置引数の検査の規則と、一括の抑止（eslint-suppressions.json）の使用を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T09:34:43.844965+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint の層（TL-7）に、抑止の一覧の使用と、違反が減った後の更新方法を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T09:34:43.844965+00:00'
   - page: files.yml
     new: false
     change: eslint-suppressions.json と、検査の規則を別ファイルにする場合はそのファイルの行を追加する

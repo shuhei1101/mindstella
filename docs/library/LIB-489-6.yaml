@@ -41,6 +41,12 @@ catalogs:
       - name: eslint-config-prettier
         kind: 設定
         purpose: Prettier と競合する規則を無効にする（設定の最後に置く）
+      - name: 自作の規則（local/object-params）
+        kind: 規則
+        purpose: 位置引数を 2 つ以上受ける export の関数と、全ての関数型を禁止する
+      - name: 一括の抑止（eslint-suppressions.json・--suppress-rule・--prune-suppressions）
+        kind: 設定
+        purpose: 既存の違反をファイルと規則ごとの件数で記録し、記録を超えた違反のみを誤りにする。違反が減って不要になった記録が残る場合も失敗する
 lead: JavaScript と TypeScript のソースを規則で検査する linter。
 purl: pkg:npm/eslint
 dependency_scope: 開発のみ
