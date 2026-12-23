@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T10:27:02.276476+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: term-tips.ts の scrollToHeading のコメントの修正。動作は変更しない
+    updated_by: planner
+    updated_at: '2026-12-23T10:38:32.928012+00:00'
   - process: 結合テスト作成
     status: todo
     note: test_ensure_server.py の差し替えの方法を .pth に変更し、2 種類の Python の仮想環境で実行する
