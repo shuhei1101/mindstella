@@ -42,7 +42,7 @@ functions:
         summary: 右側の目次をオンにして mdmark が本文を `.mdmark-content` に入れても、その中の見出しに開閉を配置する
         condition: '`fold: true` で、`div.mdmark-content`（見出し「目的」「保存先」を持つ）と、見出しを持つ `aside.mdmark-side-toc` を並べた本文'
         mock: なし（jsdom）
-        expected: '`.mdmark-content` の 2 つの見出しに開閉のボタンがあり、右側の目次の中の見出しにはボタンが無い'
+        expected: '`.mdmark-content` の 2 つの見出しに開閉のボタンがあり、`title` と `aria-label` がどちらも「{見出し}を開閉」。右側の目次の中の見出しにはボタンが無い'
       - name: test_decorate_markdown_when_section_closed
         case: 正常
         summary: 閉じる指定の見出しを、階層によらず閉じて描く
@@ -86,7 +86,7 @@ functions:
         mock: なし（jsdom）
         expected: '`.panel-body` が受けた `scroll` が、描いた直後は 0 回、押した後は 1 回'
     process: |-
-      1. `fold` と `display.fold` がどちらも真の場合、見出しに開閉のボタンを配置する
+      1. `fold` と `display.fold` がどちらも真の場合、見出しに開閉のボタンを配置する。`title` と `aria-label` は、どちらも「{見出し}を開閉」にする
          - 入れ物は、本文の入れ物（`.mdmark-content`。無ければ `root`）と、その中の取り込み先の入れ物（`.mdmark-include`。埋め込んだ HTML の範囲の中を除く）。入れ物の直下の見出しのみを対象にし、上の階層からセクションの中身を包む
          - 本文の入れ物では、使用している上位 `FOLD_LEVELS` 階層の見出しと、`SECTION_OPEN_ATTR` が `false` の見出しを対象にする
          - 取り込み先の入れ物では、`SECTION_OPEN_ATTR` が `false` の見出しのみを対象にする

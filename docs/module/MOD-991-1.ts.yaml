@@ -85,7 +85,7 @@ functions:
       - name: test_use_escape_close_when_selection_hidden
         case: 正常
         summary: 隠れた mdmark のボタンは入口とみなさない
-        condition: '`.mdmark-comment-add` があり、文字を選択していない。右のレイヤーのみを登録して Esc を押す'
+        condition: '右のレイヤーのみを登録して Esc を押す。`parametrize`: `.mdmark-comment-add` があり、文字を選択していない / `hidden` を持つ `.mdmark-comment-add` と `.mdmark-selection-actions` があり、文字を選択している'
         mock: '`onEscape`（`vi.fn`）'
         expected: 右の処理が 1 回呼ばれる
       - name: test_use_escape_close_when_prevented
@@ -126,7 +126,7 @@ notes:
     1. 変換中（`isComposing` か `keyCode` 229）は、`stopImmediatePropagation` を呼んで終える。各部品には変換中の判定を加えない
     2. 押した要素が `data-mantine-stop-propagation="true"` を持つ場合（書き換えの入力欄）は、部品に任せて終える
     3. `escapeStateOf(event)`（モジュール構成『escape-overlays』）の `overlay` が真なら、部品に任せると記録して終える
-    4. 選んだ箇所の入口（`[data-selection-entry]`、または文字を選択している間の `.mdmark-comment-add`・`.mdmark-selection-actions`）があれば、入口を閉じて終える（補足「入口の閉じ方」）
+    4. 選んだ箇所の入口（`[data-selection-entry]`、または文字を選択している間の、`hidden` を持たない `.mdmark-comment-add`・`.mdmark-selection-actions`）があれば、入口を閉じて終える（補足「入口の閉じ方」）
     5. `escapeStateOf(event)` の `modal` が `null` でなければ、部品に任せると記録する
 
     押した時点で記録するのは、モーダルが先に閉じた場合に、バブリングで「モーダルが無い」と判定しないため。`escapeStateOf` の記録は『modal-frame』も参照する。

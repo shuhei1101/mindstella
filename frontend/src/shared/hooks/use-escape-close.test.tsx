@@ -180,10 +180,20 @@ describe("useEscapeClose", () => {
   });
 
   // 隠れた mdmark のボタンは入口とみなさない（正常系）
-  test("use_escape_close_when_selection_hidden", async () => {
+  test.each([
+    { name: "not_selected", hidden: false, selected: false },
+    { name: "hidden", hidden: true, selected: true },
+  ])("use_escape_close_when_selection_hidden ($name)", async ({ hidden, selected }) => {
     // 準備
     const onEscape = vi.fn();
-    render(<Host layers={["right"]} onEscape={onEscape}><button type="button" className="mdmark-comment-add" /></Host>);
+    render(
+      <Host layers={["right"]} onEscape={onEscape}>
+        <p>選ぶ文</p>
+        <button type="button" className="mdmark-comment-add" hidden={hidden} />
+        {hidden && <div className="mdmark-selection-actions" hidden />}
+      </Host>,
+    );
+    if (selected) selectText(screen.getByText("選ぶ文"));
     // 実行
     await userEvent.keyboard("{Escape}");
     // 検証
