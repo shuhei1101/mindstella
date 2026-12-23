@@ -31,13 +31,13 @@ functions:
       - name: test_use_thread_links_when_open
         case: 正常
         summary: スレッドを開き、書き込みの ID では書き込みへ移動する
-        condition: 'TH-1-2 の書き込みの要素を文書に配置する。`parametrize`: `onOpenThread("TH-1", null)` / `onOpenThread("TH-1", "TH-1-2")`'
+        condition: 'TH-1-2 の書き込みの要素を文書に配置する。`parametrize`: `onOpenThread({threadId: "TH-1", postId: null})` / `onOpenThread({threadId: "TH-1", postId: "TH-1-2"})`'
         mock: '`scrollIntoView`（`vi.fn`）'
         expected: どちらも URL の search が `panel=comments`・`thread=TH-1`。TH-1-2 の要素のフォーカスは、無い / ある
       - name: test_use_thread_links_when_rerendered
         case: 正常
         summary: 再描画の後も同じ関数で、最新の画面から開く
-        condition: 最初の `onOpenThread` を保持し、`onOpenThread("TH-1", null)` で再描画した後に、保持した関数を `("TH-2", null)` で呼ぶ
+        condition: '最初の `onOpenThread` を保持し、`onOpenThread({threadId: "TH-1", postId: null})` で再描画した後に、保持した関数を `{threadId: "TH-2", postId: null}` で呼ぶ'
         mock: なし
         expected: 再描画した後の `onOpenThread` が保持した関数と同じ。URL の search の `thread` が `TH-2`
 notes:

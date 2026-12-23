@@ -18,8 +18,8 @@ describe("linkThreadIds", () => {
     expect([...root.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["TH-2", "TH-2-3"]);
     expect(root.textContent).toBe(source);
     expect(onOpen.mock.calls).toEqual([
-      ["TH-2", null],
-      ["TH-2", "TH-2-3"],
+      [{ threadId: "TH-2", postId: null }],
+      [{ threadId: "TH-2", postId: "TH-2-3" }],
     ]);
   });
 });

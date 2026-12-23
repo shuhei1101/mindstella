@@ -45,7 +45,7 @@ export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index =
     decorateMarkdown({ root: rendered, fold: false });
     linkChangeSets({ root: rendered, changeSets, onChangeSet: (set) => onOpenChangeSet?.(set) });
     buttonizeItemIds({ root: rendered, titles, onOpen: (item) => onOpenItem?.(item) });
-    if (threadTitles !== null) linkThreadIds({ root: rendered, threads: threadTitles, onOpen: (thread, post) => onOpenThread?.(thread, post) });
+    if (threadTitles !== null) linkThreadIds({ root: rendered, threads: threadTitles, onOpen: (target) => onOpenThread?.(target) });
     if (index !== null) attachTermTips({ root: rendered, index, onOpen: (item) => onOpenItem?.(item), threads: threadTitles });
     return () => {
       root.replaceChildren();

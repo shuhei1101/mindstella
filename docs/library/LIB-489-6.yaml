@@ -41,6 +41,12 @@ catalogs:
       - name: eslint-config-prettier
         kind: 設定
         purpose: Prettier と競合する規則を無効にする（設定の最後に置く）
+      - name: 自作の規則（local/object-params）
+        kind: 規則
+        purpose: 位置引数を 2 つ以上受ける export の関数と、全ての関数型を禁止する
+      - name: 一括の抑止（eslint-suppressions.json・--suppress-rule・--prune-suppressions）
+        kind: 設定
+        purpose: 既存の違反をファイルと規則ごとの件数で記録し、記録を超えた違反のみを誤りにする。違反が減って不要になった記録が残る場合も失敗する
 lead: JavaScript と TypeScript のソースを規則で検査する linter。
 purl: pkg:npm/eslint
 dependency_scope: 開発のみ
@@ -50,8 +56,8 @@ used_in:
 upstream: eslint/eslint
 verification:
   state: 済
-  date: '2026-11-04'
-  detail: npx eslint が frontend/src の違反（非推奨の prefetchQuery・複雑度 62 の関数・クラスの並び）を検出し、修正した後に終了コード 0 になることを確かめた。2026-11-05 に、enum・interface・function 宣言・非 null の断定・default export を含むファイルが 5 件の error になることを確かめた
+  date: '2026-12-23'
+  detail: npx eslint が frontend/src の違反（非推奨の prefetchQuery・複雑度 62 の関数・クラスの並び）を検出し、修正した後に終了コード 0 になることを確かめた。2026-11-05 に、enum・interface・function 宣言・非 null の断定・default export を含むファイルが 5 件の error になることを確かめた。2026-12-23 に、自作の規則（local/object-params）の違反を一括の抑止に記録し、記録と同じ件数なら終了コード 0、記録より違反が 1 件多いと 1、1 件少ないと 2 になり、`--prune-suppressions` の後に 0 になることを確認した
 license: MIT（eslint-plugin-sonarjs は LGPL-3.0-only、eslint-import-resolver-typescript は ISC、eslint-plugin-import・eslint-config-prettier は MIT。どれも開発用だけで配る物に入らない）
 official_url: https://eslint.org/
 docs_url: https://eslint.org/docs/latest/use/configure/

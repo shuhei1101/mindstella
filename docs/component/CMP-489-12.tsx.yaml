@@ -419,7 +419,7 @@ events:
     description: 使う側が `POST /w/{workspace}/api/transcriptions` へ送信し、返った文字を入力欄のカーソルの位置へ挿入する（レビュー中への追加・送信はしない）。設定の挙動（無ければ `review`）が `review`・`send` なら、挿入した全文で「修正」と同じく `PATCH /w/{workspace}/api/comments/{id}` へ送信し、修正できたら `editing` を false にしてその書き込みの「修正」のアイコンへフォーカスを移す（「修正」を押して閉じたときと同じ）。修正できなければ挿入した全文を `editBody` に残して `voice-failed`（修正できなかった理由）にし、フォーカスを入力欄へ戻す。`insert` なら `editBody` と `voiceStatus` を `inserted` にする。文字起こしの失敗は入力欄の中身を残して `voice-failed`。`insert` と失敗はフォーカスを入力欄へ戻してカーソルを挿入した文字の後ろに置き、どの場合も`voice` を `idle` に戻す（503 のときは `disabled`）
   - name: スレッドを開く
     when: 本文の中のスレッドの ID・書き込みの ID のリンクを押したとき
-    value: '`onOpenThread(threadId, postId)`（スレッドの ID と、書き込みの ID のときはその ID。スレッドの ID のときは `null`）'
+    value: '`onOpenThread({threadId, postId})`（スレッドの ID と、書き込みの ID のときはその ID。スレッドの ID のときは `postId` が `null`）'
     description: 使う側がそのスレッドの画面を開き、書き込みの ID のときはその書き込みまでスクロールする
   - name: 修正の録音を一時停止
     when: 修正の入力の「一時停止」を押したとき（`voice` が `recording`）

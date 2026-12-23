@@ -1,0 +1,36 @@
+# 結合テスト（バック）（TL-3。実行範囲の表のとおり。全 pass）
+# commit: f13efc71
+
+$ pytest -v tests/integration/server/test_export.py tests/integration/server/test_preview_serve.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-thread-ids-object-args
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 21 items
+
+tests/integration/server/test_export.py::test_normal PASSED              [  4%]
+tests/integration/server/test_export.py::test_normal_when_html_body PASSED [  9%]
+tests/integration/server/test_export.py::test_normal_when_includes_embedded PASSED [ 14%]
+tests/integration/server/test_export.py::test_normal_when_media_embedded PASSED [ 19%]
+tests/integration/server/test_export.py::test_error_when_embedded_file_missing PASSED [ 23%]
+tests/integration/server/test_export.py::test_error_when_out_not_html PASSED [ 28%]
+tests/integration/server/test_export.py::test_error_when_workspace_not_found PASSED [ 33%]
+tests/integration/server/test_export.py::test_error_when_schema_mismatch PASSED [ 38%]
+tests/integration/server/test_export.py::test_error_when_out_dir_missing PASSED [ 42%]
+tests/integration/server/test_export.py::test_error_when_download_fails PASSED [ 47%]
+tests/integration/server/test_preview_serve.py::test_normal PASSED       [ 52%]
+tests/integration/server/test_preview_serve.py::test_normal_when_asset PASSED [ 57%]
+tests/integration/server/test_preview_serve.py::test_normal_when_old_path PASSED [ 61%]
+tests/integration/server/test_preview_serve.py::test_error_when_host_mismatch PASSED [ 66%]
+tests/integration/server/test_preview_serve.py::test_error_when_path_unknown PASSED [ 71%]
+tests/integration/server/test_preview_serve.py::test_normal_when_host_allowed PASSED [ 76%]
+tests/integration/server/test_preview_serve.py::test_error_when_workspace_not_served PASSED [ 80%]
+tests/integration/server/test_preview_serve.py::test_error_when_index_missing PASSED [ 85%]
+tests/integration/server/test_preview_serve.py::test_normal_when_public_url_host PASSED [ 90%]
+tests/integration/server/test_preview_serve.py::test_normal_when_serving_resumed PASSED [ 95%]
+tests/integration/server/test_preview_serve.py::test_error_when_serving_not_resumable PASSED [100%]
+
+============================= 21 passed in 20.47s ==============================
+exit 0

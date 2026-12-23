@@ -146,6 +146,7 @@ layers:
       - 型検査の違反は、ベースライン・ruff の `per-file-ignores` に記録せず、コードを修正する
       - basedpyright は Python 3.14 の仮想環境で回す（外部ライブラリ『basedpyright』の制約「検査する環境」）
       - '`scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。`root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる'
+      - ESLint は、既存の違反の一括の抑止（リポジトリの直下の `eslint-suppressions.json`）を自動で読み込む。記録より違反が減った場合も失敗するため、`npx eslint frontend/src --prune-suppressions` で記録を更新し、同じ commit に含める。新規の違反は記録へ追加せず、コードを修正する
     run_all: |-
       ```bash
       (rc=0; ruff check plugins tests tools || rc=1; basedpyright || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; npm run lint:css || rc=1; exit $rc)

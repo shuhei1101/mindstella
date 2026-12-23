@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { requestPost, resolveThreadId, revealPost, takeRequestedPost, threadLookupOf } from "@/shared/core/thread-ids";
+import { requestPost, resolveThreadId, REVEAL_TIMEOUT_MS, revealPost, takeRequestedPost, threadLookupOf } from "@/shared/core/thread-ids";
 import { holdFrames } from "@/testing/held-frames";
 
 /** 見本のスレッド（書き込みを 2 件持つオープンの TH-1 と、タイトルも書き込みも無いクローズの TH-2） */
@@ -25,6 +25,7 @@ afterEach(() => {
   document.body.replaceChildren();
   // 記録を次のテストに残さない
   takeRequestedPost("TH-1");
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -39,7 +40,7 @@ describe("resolveThreadId", () => {
     { id: "TH-1-2-3", expected: null },
   ])("resolve_thread_id $id", ({ id, expected }) => {
     // 実行・検証
-    expect(resolveThreadId(id, lookup)).toEqual(expected);
+    expect(resolveThreadId({ id, threads: lookup })).toEqual(expected);
   });
 });
 
@@ -102,17 +103,34 @@ describe("revealPost", () => {
     expect(post).toHaveFocus();
   });
 
-  // 描かれなければ、上限の回数で待つのを終える（正常系）
-  test("reveal_post_when_missing", () => {
+  // 上限の時間まで待ち、過ぎたら待つのを終える（正常系）
+  test.each([
+    { name: "before_limit", delay: REVEAL_TIMEOUT_MS - 100, focused: true },
+    { name: "after_limit", delay: REVEAL_TIMEOUT_MS + 100, focused: false },
+  ])("reveal_post_when_missing $name", ({ delay, focused }) => {
     // 準備
-    const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      callback(0);
-      return 0;
-    });
+    vi.useFakeTimers();
+    revealPost("TH-1-1");
+    vi.advanceTimersByTime(delay);
+    const { post } = appendPost("TH-1-1");
     // 実行
-    revealPost("TH-1-1", 2);
+    vi.advanceTimersByTime(1000);
     // 検証
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(document.body).toHaveFocus();
+    expect(document.activeElement === post).toBe(focused);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // 描画が止まっている間に上限を過ぎても、再開した時点で要素があれば移動する（正常系）
+  test("reveal_post_when_resumed", () => {
+    // 準備
+    const frames = holdFrames();
+    const startedAt = performance.now();
+    revealPost("TH-1-1");
+    const { post } = appendPost("TH-1-1");
+    vi.spyOn(performance, "now").mockReturnValue(startedAt + REVEAL_TIMEOUT_MS * 2);
+    // 実行
+    frames.release();
+    // 検証
+    expect(post).toHaveFocus();
   });
 });

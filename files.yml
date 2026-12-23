@@ -268,6 +268,13 @@ files:
   - tool:postcss
   - tool:mantine
   visibility: internal
+- path: eslint-suppressions.json
+  name: ESLint の既存の違反の一括の抑止
+  description: 段階的に減らす既存の違反の件数をファイルと規則ごとに記録し、違反を修正して記録を更新する際に参照する。
+  tags:
+  - topic:lint
+  - tool:eslint
+  visibility: internal
 - path: stylelint.config.js
   name: Stylelint の設定
   description: CSS Modules の色・px・フォントの直書きとテーマに無い CSS 変数の参照を検査する規則を受け持ち、CSS の lint の規則を追加・変更するときに参照する。

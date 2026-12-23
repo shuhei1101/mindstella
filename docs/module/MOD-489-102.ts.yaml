@@ -51,7 +51,7 @@ functions:
         default: 'null'
         description: スレッドの ID からタイトルと書き込みの ID の並びを参照する。`null`（配る書き出し）のときはスレッドの ID を文字のままにする
       - name: onOpenThread
-        type: '(threadId: string, postId: string | null) => void'
+        type: 'OpenThread'
         required: false
         description: スレッドの ID・書き込みの ID のリンクを押したとき
     returns:
@@ -69,7 +69,7 @@ functions:
         summary: スレッドの ID と書き込みの ID をリンクにする
         condition: '`TH-1`・`TH-1-2`・`TH-99` を含む本文、`threads` は TH-1（書き込み TH-1-1・TH-1-2）だけ'
         mock: なし
-        expected: TH-1・TH-1-2 がリンクで TH-99 は文字のまま。押すと `onOpenThread('TH-1', null)`・`onOpenThread('TH-1', 'TH-1-2')`
+        expected: "TH-1・TH-1-2 がリンクで TH-99 は文字のまま。押すと `onOpenThread({threadId: 'TH-1', postId: null})`・`onOpenThread({threadId: 'TH-1', postId: 'TH-1-2'})`"
       - name: test_link_body_when_diff
         case: 正常
         summary: 差分を描いた本文にもリンクとマーカーを付ける
