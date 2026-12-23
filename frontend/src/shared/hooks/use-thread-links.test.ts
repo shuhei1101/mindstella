@@ -63,7 +63,7 @@ describe("useThreadLinks", () => {
     const { result, history } = await renderPreviewHook("/", useThreadLinks);
     document.body.append(post);
     // 実行
-    act(() => { result.current.onOpenThread("TH-1", postId); });
+    act(() => { result.current.onOpenThread({ threadId: "TH-1", postId }); });
     // 検証
     await waitFor(() => { expect(openedOf(history.location.search)).toEqual({ panel: "comments", thread: "TH-1" }); });
     await act(() => new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); }));
@@ -75,10 +75,10 @@ describe("useThreadLinks", () => {
     // 準備
     const { result, history } = await renderPreviewHook("/", useThreadLinks);
     const first = result.current.onOpenThread;
-    act(() => { first("TH-1", null); });
+    act(() => { first({ threadId: "TH-1", postId: null }); });
     await waitFor(() => { expect(openedOf(history.location.search).thread).toBe("TH-1"); });
     // 実行
-    act(() => { first("TH-2", null); });
+    act(() => { first({ threadId: "TH-2", postId: null }); });
     // 検証
     await waitFor(() => { expect(openedOf(history.location.search).thread).toBe("TH-2"); });
     expect(result.current.onOpenThread).toBe(first);

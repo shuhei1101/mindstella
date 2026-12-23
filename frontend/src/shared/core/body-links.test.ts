@@ -106,8 +106,8 @@ describe("linkBody", () => {
     root.querySelector<HTMLElement>("[data-thread='TH-1']:not([data-post])")?.click();
     root.querySelector<HTMLElement>("[data-post='TH-1-2']")?.click();
     expect(onOpenThread.mock.calls).toEqual([
-      ["TH-1", null],
-      ["TH-1", "TH-1-2"],
+      [{ threadId: "TH-1", postId: null }],
+      [{ threadId: "TH-1", postId: "TH-1-2" }],
     ]);
   });
 

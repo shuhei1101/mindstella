@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T09:34:06.324871+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: LIB-489-6・TP-489-1・files.yml・frontend/files.yml
+    status: done
+    note: LIB-489-6・TP-489-1（モジュール構成設計と同じレビューで合格）。files.yml・frontend/files.yml の行は、ファイルを作成する単体テスト作成・実装の工程で追加する
+    updated_by: planner
+    updated_at: '2026-12-23T09:40:55.600065+00:00'
   - process: 単体テスト作成
     status: todo
     note: 変更後の引数に合わせた修正と、位置引数の検査のテストの追加
