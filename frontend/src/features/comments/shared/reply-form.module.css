@@ -31,7 +31,7 @@
   flex: 1;
   field-sizing: content;
   resize: vertical;
-  min-block-size: calc(1lh + rem(16px));
+  min-block-size: var(--mantine-size-comment-line);
   max-block-size: calc(8lh + rem(16px));
 
   @media (pointer: coarse) {
@@ -41,9 +41,8 @@
 
 .submit {
   padding-inline: 0;
-  block-size: calc(1lh + rem(18px));
-  inline-size: calc(1lh + rem(18px));
-  line-height: 1.5;
+  block-size: var(--mantine-size-comment-line);
+  inline-size: var(--mantine-size-comment-line);
 
   &:disabled {
     background-color: var(--mantine-color-muted);

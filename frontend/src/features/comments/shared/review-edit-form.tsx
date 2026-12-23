@@ -127,7 +127,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
         {voice === undefined ? (
           actions
         ) : (
-          <VoiceButtons doneRef={doneRef} size="compact" submitKind="edit" finishing={finishing} voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onDone={(finish) => onVoiceDone?.(finish)} onBlocked={onVoiceBlocked} />
+          <VoiceButtons doneRef={doneRef} submitKind="edit" finishing={finishing} voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onDone={(finish) => onVoiceDone?.(finish)} onBlocked={onVoiceBlocked} />
         )}
       </div>
     </form>

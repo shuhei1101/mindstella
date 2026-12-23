@@ -218,6 +218,8 @@ const prefixed = (values: Record<string, string>): Record<string, string> =>
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {
     "--mantine-size-control": "32px",
+    // コメントの入力欄の 1 行の高さ（文字の行の高さ + 上下の余白と枠線）。入力欄・波形・並ぶボタンで共有する
+    "--mantine-size-comment-line": `calc(var(--mantine-font-size-sm) * var(--mantine-line-height-md) + ${rem(18)})`,
     "--mantine-size-target-min": "24px",
     "--mantine-color-border-soft": "color-mix(in oklab, var(--mantine-color-default-border) 55%, var(--mantine-color-default))",
     "--mantine-color-mark-weak": "color-mix(in oklab, var(--mantine-color-mark) 8%, var(--mantine-color-default))",

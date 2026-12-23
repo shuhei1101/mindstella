@@ -19,7 +19,10 @@
   color: var(--mantine-color-st-review);
 }
 
+/* 「キャンセル」「修正」: 1 行の入力欄と同じ高さ */
 .button {
+  height: var(--mantine-size-comment-line);
+
   @media (pointer: coarse) {
     height: rem(44px);
   }
@@ -49,8 +52,12 @@
 .textareaInput {
   field-sizing: content;
   resize: vertical;
-  min-block-size: calc(2lh + rem(16px));
+  min-block-size: var(--mantine-size-comment-line);
   max-block-size: calc(10lh + rem(16px));
+
+  @media (pointer: coarse) {
+    min-height: rem(44px);
+  }
 }
 
 .messages {
