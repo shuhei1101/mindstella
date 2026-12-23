@@ -37,11 +37,15 @@ docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 設定のキーの表から transcription.action を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:46:15.023738+00:00'
   - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
     new: false
     change: v0.14.0 の手順の説明に、設定の transcription.action の削除を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:46:15.023738+00:00'
   - page: docs/design-policy.mark.md
     new: false
     change: 「形状と奥行き」の部品の高さに、コメントの入力・返信の入力・修正の入力では --mantine-size-comment-line に統一することを追加する

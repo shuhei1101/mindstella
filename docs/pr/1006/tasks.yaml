@@ -49,7 +49,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T12:27:03.533339+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-489-41・IF-489-45・IF-489-52・IF-489-55・IF-489-58・IF-489-70
+    updated_by: planner
+    updated_at: '2026-12-23T12:46:16.481311+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・説明文を変えないため対象外（設定の更新が受け付ける設定のキーのみが変わる）
