@@ -12,4 +12,4 @@
   切り戻し: 常駐サーバーの再起動/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
   確認方法: 常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が変更を含むプラグインのフォルダを指し、mindstella.service の ExecStart が同じフォルダを指し、Environment の変数の名前と値が、MINDSTELLA_LOG_FILE と PATH を除いて再起動の前と一致する
-  状態: todo
+  状態: skipped
