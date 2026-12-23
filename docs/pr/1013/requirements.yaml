@@ -71,6 +71,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-23T15:55:44.993556+00:00'
+  - page: docs/library/LIB-859-1.yaml
+    new: false
+    change: 依存先の grimp のバージョンも requirements-dev.txt で固定する記載に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T16:10:56.695837+00:00'
 scope_out:
   - item: ベースライン・per-file-ignores・抑止の一覧に記録した違反の修正
     reason: 要望は、違反を減る方向にのみ動く記録に残すことまでを求めている。今回作成する記録を前提にした後続の作業である
