@@ -119,6 +119,21 @@ functions:
     returns:
       type: void
       description: なし
+  - name: useLibraryWait
+    title: 差し替えたライブラリの待ちの購読
+    kind: フック
+    container: frontend/src/testing/libraries.ts
+    usecase: 共通
+    scope: public
+    summary: 指定した名前のうち、`holdLibraries` で途中にしたものがあれば、最も早く途中にした時刻を返却する。`completeLibrary`・`releaseLibraries` の通知で部品を再描画する
+    args:
+      - name: names
+        type: LibraryName[]
+        required: true
+        description: 待つライブラリの名前
+    returns:
+      type: number | null
+      description: '`holdLibraries` を呼んだ時刻（`performance.now()` の値）。途中のものが無ければ null'
 notes:
   使用方法: テストのファイルで `vi.mock` を使用し、`@/shared/adapters/libraries` の同じ名前の関数を、このファイルの関数に差し替える。`holdLibraries`・`failLibraries`・`completeLibrary` を呼んだテストは、終了時に `releaseLibraries` を呼んで状態を戻す
   再利用と新規作成の判定: |-

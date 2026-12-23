@@ -3,7 +3,7 @@ import { Button, type ButtonProps } from "@mantine/core";
 import { useEffect, useState, type ComponentPropsWithoutRef, type Ref } from "react";
 
 /** 待つ間に回るマーカーを出すまでのミリ秒（1 秒未満の待ちでは出さない） */
-const PENDING_SPINNER_DELAY_MS = 1000;
+export const PENDING_SPINNER_DELAY_MS = 1000;
 
 type PendingButtonProps = ButtonProps &
   Omit<ComponentPropsWithoutRef<"button">, keyof ButtonProps> & {

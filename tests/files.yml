@@ -122,7 +122,7 @@ files:
   - topic:結合テスト
 - path: integration/preview/preview_library_helpers.py
   name: 描画のライブラリの読み込みが遅れる間の画面の結合テストの補助
-  description: 描画のライブラリとフォントの応答を止め、要求が届いたことを確認し、再開する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
+  description: 描画のライブラリとフォントの応答を止め、要求が届いたことを確認し、再開する関数と、本文の読み込み中の表示の文言の移り変わりを記録する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest
@@ -1580,6 +1580,14 @@ files:
 - path: integration/storybook_react/test_body_diff_view_switch_stories.py
   name: 部品設計『本文の差分の見せ方の切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『本文の差分の見せ方の切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+- path: integration/storybook_react/test_body_loading_stories.py
+  name: 部品設計『本文の読み込み中の表示.tsx』の状態（React の Storybook のストーリー）の結合テスト
+  description: 本文の読み込み中の表示の状態ごとのストーリーについて、文言・高さ・読み上げを確認し、期待値や準備を変更する際に参照する。
   tags:
   - tool:pytest
   - tool:storybook

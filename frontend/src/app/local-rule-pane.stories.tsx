@@ -8,6 +8,7 @@ import { LOCAL_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { worker } from "@/testing/msw/browser";
 import { LOCAL_RULE } from "@/testing/msw/handlers";
+import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 /** 決まりを n 行持つローカルルールの本文 */
@@ -141,6 +142,14 @@ export const LoadFailed: Story = {
   beforeEach: () => {
     respond();
     worker.use(http.get("*/api/local-rule", () => HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "CLAUDE.md を読み込めません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })));
+  },
+};
+
+/** mdmark を待つ間（1 秒以上）。説明の下に、詳細パネルの本文と同じ読み込み中の表示を出す */
+export const BodyLibraryLoading: Story = {
+  beforeEach: () => {
+    respond();
+    return stallLibrary("mdmark", 2000);
   },
 };
 

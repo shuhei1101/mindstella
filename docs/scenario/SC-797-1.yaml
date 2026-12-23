@@ -319,6 +319,81 @@ scenarios:
       - 「キャンセル」・Esc で閉じた場合も、モーダルの外側を押した場合と同じ結果になる
       - 保存待ちの編集が 0 件のままで、CLAUDE.md の中身が操作の前と同じである
     test: test_normal_when_discard_not_confirmed
+  - name: 正常シナリオ（本文のライブラリが遅れて届く間にペインを開く）
+    setup:
+      - name: Mock
+        description: 本文のライブラリ（mdmark）の応答を、読み込み中の表示が出て、「編集する」で開いた本文の入力を閉じ終えるまで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ほかの描画のライブラリは CDN から参照する
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: CLAUDE.md に決まり R1 の 1 行の表
+      - name: 配信
+        description: 記録を配っているサーバー
+        notes: 本文のライブラリを読み込まない概要の画面から始める
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant CDN as 本文のライブラリの配信元
+
+        U->>P: トップバーのローカルルールのボタンを押す
+        P->>CDN: 本文のライブラリを要求する
+        P-->>U: 待ちが 1 秒以上になったら、本文の位置に読み込み中の表示
+        U->>P: 「編集する」を押し、「キャンセル」を押す
+        P-->>U: 読み込み中の表示を持つローカルルールのペイン
+        CDN-->>P: 本文のライブラリ
+        P-->>U: 読み込み中の表示を消し、本文を描いたローカルルールのペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - 本文の位置に、待ち始めてから 1 秒未満は読み込み中の表示が出ず、1 秒以上で出る
+      - 読み込み中も「編集する」を押すと、CLAUDE.md の本文（R1 の表の Markdown）を持つ入力が開く
+      - 読み込み中に、ライブラリを読み込めない旨の通知と本文の原文が出ない
+      - 本文のライブラリを読み込み終えると、読み込み中の表示が消え、R1 の表が描かれる
+      - 「キャンセル」を押すと、本文の入力が閉じ、本文の位置に読み込み中の表示が出る
+    test: test_normal_when_body_library_late
+  - name: 異常シナリオ（本文のライブラリの配信元が応答しない）
+    setup:
+      - name: Mock
+        description: 本文のライブラリ（mdmark）の応答を、利用者がページを再読み込みするまで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ほかの描画のライブラリは CDN から参照する
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: CLAUDE.md に決まり R1 の 1 行の表
+      - name: 配信
+        description: 記録を配っているサーバー
+        notes: 本文のライブラリを読み込まない概要の画面から始める
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant CDN as 本文のライブラリの配信元
+
+        U->>P: トップバーのローカルルールのボタンを押す
+        P->>CDN: 本文のライブラリを要求する
+        P-->>U: 待ちが 1 秒以上になったら、本文の位置に読み込み中の表示
+        P->>P: 読み込みの待ちの上限を超える
+        P-->>U: 読み込めなかったライブラリの名前と、本文の原文
+        U->>P: ページを再読み込みする
+        P->>CDN: 本文のライブラリを要求する
+        CDN-->>P: 本文のライブラリ
+        P-->>U: 本文を描いたローカルルールのペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ちが 10 秒以上になると、読み込み中の表示の文言が、時間がかかっていることを伝える文言に替わる
+      - 待ちの上限を超えると、読み込み中の表示が消え、読み込めなかったライブラリとして mdmark の名前が出る
+      - CLAUDE.md の本文（R1 の表の Markdown）が、描画されないままの文字として読める
+      - 配信元が応答する状態でページを再読み込みすると、開いたままのローカルルールのペインに R1 の表が描かれ、読み込めない旨の通知が出ない
+    test: test_error_when_body_library_unresponsive
 test_file: tests/e2e/単一ユースケース/test_local_rule_edit.py
 notes:
   E2E の範囲: MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで操作し、CLAUDE.md を読み込んで確認する。MindStella のセッションが CLAUDE.md を読み込むことは Claude Code の仕組みで、確認しない

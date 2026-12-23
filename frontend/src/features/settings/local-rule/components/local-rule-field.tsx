@@ -108,7 +108,7 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
       ) : (
         // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
         <CommentScope id={LOCAL_RULE_TARGET} valueKey={null}>
-          <MarkdownBody source={shown} fold={false} />
+          <MarkdownBody source={shown} fold={false} showLoading />
         </CommentScope>
       )}
     </div>
