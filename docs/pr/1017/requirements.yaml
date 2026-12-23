@@ -214,3 +214,6 @@ scope_out:
   - item: frontend/src の位置引数の関数の修正
     reason: 同じファイルを変更するが目的が別で、対応する Issue がある
     plan: '#1005'
+  - item: mdmark-version.ini と package.json の mdmark を v0.17.0 へ更新すること
+    reason: mdmark v0.17.0 の配布物への追従を扱う Issue があり、この作業 PR の完了後に対応する
+    plan: '#1018'
