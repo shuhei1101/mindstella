@@ -40,7 +40,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T01:43:40.845555+00:00'
   - process: モック作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T06:30:06.933633+00:00'
   - process: データ設計
     status: skipped
     reason: 記録・ワークスペースのデータ構造を変えないため対象外

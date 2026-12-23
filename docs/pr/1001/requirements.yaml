@@ -17,12 +17,12 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-6.yaml
     impact: changed
-    detail: タスクのボードの準備に時間がかかる間の、読み込み中の表示と、応答しない場合の理由の表示のシナリオを追加する。ボードを対象に加えるかはモック作成で確認し、加えない場合は実行のみに変更する
+    detail: タスクのボードの準備に時間がかかる間の、読み込み中の表示と、応答しない場合の理由の表示のシナリオを追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-40.yaml
     impact: changed
-    detail: 資料のボードの準備に時間がかかる間の、読み込み中の表示と、応答しない場合の理由の表示のシナリオを追加する。ボードを対象に加えるかはモック作成で確認し、加えない場合は実行のみに変更する
+    detail: 資料のボードの準備に時間がかかる間の、読み込み中の表示と、応答しない場合の理由の表示のシナリオを追加する
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-45.yaml

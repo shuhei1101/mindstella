@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 読み込み中の表示を、ボードにも出してよいか
+    decision: タスク・検討事項・資料のボードにも表示する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1001#discussion_r5026693998
+  - topic: 表とボードの読み込み中の文言
+    decision: 対象の名前を入れる。1 秒以上は「関連する場所を読み込んでいます」「注入する文書を読み込んでいます」「ボードを読み込んでいます」、10 秒以上は「関連する場所の読み込みに時間がかかっています」「注入する文書の読み込みに時間がかかっています」「ボードの読み込みに時間がかかっています」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/1001#discussion_r5026694985
