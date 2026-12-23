@@ -202,7 +202,7 @@ export const WideTablePost: Story = {
   ),
 };
 
-/** 修正の入力の一時停止中。録音のボタンは並ぶ「キャンセル」「修正」と同じ高さ（32px）にする */
+/** 修正の入力の一時停止中。録音のボタンは1 行の入力欄と同じ高さにする */
 export const PendingEditingPaused: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 
 /** 「修正」で録音を終え、文字起こしはできたが書き込みを修正できなかった。挿入した全文を入力欄に残し、理由を出す */
