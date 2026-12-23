@@ -650,9 +650,6 @@ mismatches:
     name: Theme
     kind: missing_in_doc
   - file: frontend/src/shared/stores/voice-store.ts
-    name: VoiceAction
-    kind: missing_in_doc
-  - file: frontend/src/shared/stores/voice-store.ts
     name: VoiceDestination
     kind: missing_in_doc
   - file: frontend/src/shared/stores/voice-store.ts

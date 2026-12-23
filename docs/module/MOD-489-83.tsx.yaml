@@ -133,6 +133,30 @@ notes:
     | --- | --- | --- | --- |
     | `drawWave`（音量の並びをキャンバスに棒で描く） | 波形・wave・キャンバス・canvas・getContext・fillRect | `shared/core/minimap.ts` の `attachMinimap`（差分の位置をキャンバスに描く） | 役割が似た既存はあるが、扱うデータ（差分の位置と音量）も描き方も違い、同じ見た目のコードは 2 か所目のため別に新規作成する |
     | `WAVE_BAR_WIDTH`・`WAVE_BAR_GAP`・`WAVE_BAR_MIN_HEIGHT`・`WAVE_BAR_RADIUS` | 棒・bar・wave-bar | `shared/styles/index.css` の `wave-bar`（幅 3px・すき間 2px・最小 2px・角丸 1px） | 同じ知識をキャンバスで描くため定数へ移し、`wave-bar` のユーティリティは削除する |
+    | `voiceProgressShown`（途中の表示を出すか） | 結果の行・案内・失敗・shown・progress | `fieldLocked`・`fieldHidden`（入力欄の状態の判定） | 判定の対象が入力欄でなく結果の行のため、別途新規作成し、3 つの入力で共用する |
+    | `finishLook`（終え方のボタンの見た目） | 押したボタン・回るマーカー・busy・pending | `PendingButton`（処理中のボタン） | `PendingButton` は文字のボタンの処理中のみを扱い、アイコンと読み上げの名前を替えないため、部品の中に新規作成する |
     | `VoiceWave` のキャンバスの大きさの追従 | ResizeObserver・大きさ | `shared/hooks/use-overflows.ts`（はみ出しの検出） | 入力・出力と意味が違うため、部品の中で `ResizeObserver` を購読する |
   ローカルルールの向け先: 入力の見出しの向けた先は `targetLabel(target)`（モジュール構成『edits』）で出し、`local-rule` は「CLAUDE.md へのコメント」にする。単体テスト `test_send_form_when_local_rule`（`target` が `local-rule`。見出しが「CLAUDE.md へのコメント」）を追加する
 visibility: internal
+functions:
+  - name: voiceProgressShown
+    title: 音声入力の途中の表示を出すか
+    kind: 関数
+    container: frontend/src/shared/components/send-form.tsx
+    usecase: 音声でコメントする
+    scope: public
+    summary: 結果の行に、音声入力の途中の表示（経過の時間・文字起こし中・残っている録音の案内）を出すかを返却する。コメントの入力・返信の入力・修正の入力で共用する
+    args:
+      - name: voice
+        type: VoicePhase
+        required: true
+        passing: keyword
+        description: 音声入力の状態
+      - name: failed
+        type: boolean
+        required: true
+        passing: keyword
+        description: 失敗の理由（文字起こし・送信・修正の失敗、未入力）を結果の行に出すか
+    returns:
+      type: boolean
+      description: '`voice` が `recording`・`paused`・`transcribing` なら真。`restored` は `failed` が偽の場合のみ真。それ以外は偽'
