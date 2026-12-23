@@ -48,3 +48,6 @@ scope_out:
   - item: TP-489-1 の TL-3 の前提への、Python の条件の追記
     reason: テストの変更（案 A）で、前提を満たす全ての環境で pass させるため対応しない
     plan: none
+  - item: 差分の表示で、埋め込んだ HTML の見出しを指す本文のリンクを押してもスクロールしない不具合（body-links.ts の linkHeadings・html-body-diff.ts の rangeDiff）
+    reason: レビューで見つかった既存の不具合で、動作を変更しない今回の要望に含まれない
+    plan: '#1009'
