@@ -110,6 +110,8 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
   let hovered: HTMLElement | null = null;
   /** 最後に押したキーが、フォーカスを移すキーか */
   let focusKeyPressed = false;
+  /** キーでフォーカスを移した記録が無いため、出さなかった対象 */
+  let skipped: HTMLElement | null = null;
   // Esc を押した時点の記録: ポインターの座標・ポインターが乗っていた対象
   let escapedAt: Point | null = null;
   let escapedOn: HTMLElement | null = null;
@@ -123,6 +125,7 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
 
   const onKeyRecorded = (event: KeyboardEvent): void => {
     if (isComposing(event)) return;
+    skipped = null;
     focusKeyPressed = FOCUS_KEYS.has(event.key);
     if (event.key !== "Escape") return;
     cancelWait();
@@ -165,16 +168,27 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
   const onPointerDown = (): void => {
     cancelWait();
     focusKeyPressed = false;
+    skipped = null;
     escapedAt = null;
     escapedOn = null;
     display.hide();
   };
   const onFocusIn = (event: FocusEvent): void => {
     const anchor = anchorOf(event.target);
-    if (anchor === null || !focusKeyPressed || !anchor.matches(":focus-visible")) {
+    const visible = anchor?.matches(":focus-visible") === true ? anchor : null;
+    skipped = focusKeyPressed ? null : visible;
+    if (visible === null || !focusKeyPressed) {
       display.hide();
       return;
     }
+    cancelWait();
+    display.show({ anchor: visible, by: "focus" });
+  };
+  // 枠（iframe）の中かブラウザーの操作部で押した Tab は、keydown が届かず keyup のみが届く
+  const onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key !== "Tab" || skipped === null) return;
+    const anchor = skipped;
+    skipped = null;
     cancelWait();
     display.show({ anchor, by: "focus" });
   };
@@ -184,6 +198,7 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
   // モーダルは window のキャプチャで閉じてフォーカスを戻すため、押したキーは先に記録する
   window.addEventListener("keydown", onKeyRecorded, options);
   document.addEventListener("keydown", onKeyDown, options);
+  document.addEventListener("keyup", onKeyUp, options);
   document.addEventListener("pointermove", onPointerMove, options);
   document.addEventListener("pointerover", onPointerOver, options);
   // 画面の外へ出た時は pointerover が発生しない。中の要素の pointerleave を受けないよう、キャプチャにしない
