@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 
 import libraryRows from "../../../../plugins/mindstella/skills/mindmap/preview/libraries.json";
 
-/** jsDelivr の npm の mdmark の `dist/` の URL の構造（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`） */
+/** jsDelivr の npm の mdmark の `dist/` の URL の形式（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`） */
 export const MDMARK_CDN_BASE = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{ref}/dist";
 
 /** ref を受ける前（前のバージョンの配信が `mdmark_ref` を返却しないときも）に読み込む mdmark の dist-tag */

@@ -73,7 +73,7 @@ def test_title_label(page: Page, spa_preview: str) -> None:
 
 
 def test_table_label(page: Page, spa_preview: str) -> None:
-    """関連する場所は、その名前の表と「関連する場所を追加」を並べ、狭い幅でも画面を横に送信しない（正常系）。"""
+    """関連する場所は、その名前の表と「関連する場所を追加」を並べ、狭い幅でも画面を横にスクロールしない（正常系）。"""
     # 準備・実行
     page.set_viewport_size({"width": 390, "height": 844})
     open_spa(page, spa_preview, "?tab=settings")
@@ -156,7 +156,7 @@ def test_compact_docs_action_column_width(page: Page, write_preview: WritePrevie
 
 
 def test_compact_docs_label(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
-    """圧縮の後に注入する文書は「会話の圧縮」のまとまりの表で、行ごとのパスの入力欄・移動と削除のボタン・「文書を追加」・説明を並べ、狭い幅でも画面を横に送信しない（正常系）。"""
+    """圧縮の後に注入する文書は「会話の圧縮」のまとまりの表で、行ごとのパスの入力欄・移動と削除のボタン・「文書を追加」・説明を並べ、狭い幅でも画面を横にスクロールしない（正常系）。"""
     # 準備
     url = _compact_docs_preview(write_preview, make_item, valid_settings)
     page.set_viewport_size({"width": 390, "height": 844})

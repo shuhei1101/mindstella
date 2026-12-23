@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe("ModalBackgroundInert", () => {
-  // ポータルの中のモーダルを開いている間は背面（body の直下の描画先）に inert と aria-hidden を付け、閉じると除外する（正常系）
+  // ポータルの中のモーダルを開いている間は背面（body の直下の描画先）に inert と aria-hidden を付け、閉じると解除する（正常系）
   test("modal_background_inert", async () => {
     // 準備
     const { container } = render(<ModalBackgroundInert />);
@@ -52,7 +52,7 @@ describe("ModalBackgroundInert", () => {
     expect(container.hasAttribute("inert")).toBe(false);
   });
 
-  // 部品を取り除くと、付けた inert を除外する（正常系）
+  // 部品を取り除くと、付けた inert を解除する（正常系）
   test("modal_background_inert_when_unmounted", async () => {
     // 準備
     const { container, unmount } = render(<ModalBackgroundInert />);

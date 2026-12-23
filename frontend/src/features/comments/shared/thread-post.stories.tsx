@@ -46,10 +46,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 利用者の書き込み。右に統一し、頭に「あなた」と日時 */
+/** 利用者の書き込み。右寄せにし、頭に「あなた」と日時 */
 export const UserPost: Story = { args: { post: {"id": "TH-1-1", "author": "user", "body": "D-12 は案 B にしたい。失敗したら写しから戻せるなら十分", "created": "2026-10-12T01:20:00+00:00"}, titles: lookup({"D-12": "移し替えが途中で失敗したときの扱い"}) } };
 
-/** AI の書き込み。左に統一して面の色を変え、頭に「AI」と日時。本文の中の記録にある項目の ID（D-12・T-14）はその項目を開くリンク、改行は保つ */
+/** AI の書き込み。左寄せにして面の色を変え、頭に「AI」と日時。本文の中の記録にある項目の ID（D-12・T-14）はその項目を開くリンク、改行は保つ */
 export const AiPost: Story = { args: { post: {"id": "TH-1-2", "author": "ai", "body": "D-12 を案 B（写しから戻す）で決定にしました。\n戻す手順を書くタスクを T-14 に足しています。", "created": "2026-10-12T01:24:00+00:00"}, titles: lookup({"D-12": "移し替えが途中で失敗したときの扱い", "T-14": "移し替えの失敗の扱いを書く"}) } };
 
 /** 本文のスレッドの ID（TH-2）と書き込みの ID（TH-2-3）はリンク（`title` にスレッドのタイトル）、記録に無い TH-99 は文字のまま出す */
@@ -99,7 +99,7 @@ export const LongUnbrokenReasonNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** レビュー中の返信。利用者の書き込みと同じく右に統一し、破線のブロックと頭に「レビュー中」のマーカー、右上に「修正」「削除」を出す。日時は出さない */
+/** レビュー中の返信。利用者の書き込みと同じく右寄せにし、破線の枠線と頭に「レビュー中」のマーカー、右上に「修正」「削除」を出す。日時は出さない */
 export const Pending: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "了解。T-14 は今週中に書いてほしい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, titles: lookup({"T-14": "移し替えの失敗の扱いを書く"}) } };
 
 /** レビュー中の返信の修正・削除の反映を待っている。「修正」「削除」を押せなくし、1 秒を超えたら押したボタンの上に回るマーカーを出す */
@@ -123,16 +123,16 @@ export const PendingEditingVoiceDisabled: Story = { args: { pending: {"id": "C-4
 /** 書き換えを保てなかった。入力を残し、マーカーのアイコンと理由を出す */
 export const PendingEditFailed: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "了解。T-14 は今週中に書いてほしい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, editError: "サーバーが止まっています。再起動してから修正してください。" } };
 
-/** 幅 390px。利用者と AI の統一は保ち、統一の余白を 32px から 16px に詰める。条件はコメントの一覧のほかの行と同じく画面の幅（720px 以下）で持つ */
+/** 幅 390px。利用者と AI の左右の配置は保ち、左右の余白を 32px から 16px に詰める。条件はコメントの一覧のほかの行と同じく画面の幅（720px 以下）で持つ */
 export const Narrow: Story = { args: { post: {"id": "TH-4-4", "author": "ai", "body": "T-6 の点検の結果を、版ごとの一覧にした資料 A-9 を足しました。操作の種類は D-15 で決めた 5 つに揃えています。", "created": "2026-10-12T00:41:00+00:00"}, titles: lookup({"T-6": "移し替えの手順の YAML を点検する", "A-9": "#50 スキルの手順を直す", "D-15": "手順の YAML で使える操作の種類"}) } };
 
-/** AI の書き込みの中のまとまりのリンク。「A-14 の手引きの書き直し」だけが色の付いた文字と下線のリンクで、中の A-14 はボタンにしない。外部の A-14・D-12 は項目を開くボタン。`[旧手引き](#diff=V-99)` はリンクにせず「旧手引き」だけを出す */
+/** AI の書き込みの中のまとまりのリンク。「A-14 の手引きの書き直し」だけが色の付いた文字と下線のリンクで、中の A-14 はボタンにしない。リンクの外の A-14・D-12 は項目を開くボタン。`[旧手引き](#diff=V-99)` はリンクにせず「旧手引き」だけを出す */
 export const ChangeSetLink: Story = { args: { post: {"id": "TH-1-2", "author": "ai", "body": "A-14 の手引きを書き直しました。直したところは [A-14 の手引きの書き直し](#diff=V-6) で見られます。\n表の行の消し方は D-12 で決めたとおりにしています。\n前に相談した版は [古い手引き](#diff=V-99) にありましたが、保持する回数を超えて消えています。", "created": "2026-10-12T01:24:00+00:00"}, titles: lookup({"A-14": "プレビューの差分の読み方（手引き）", "D-12": "移し替えが途中で失敗したときの扱い"}), changeSets: lookup({"V-6": "A-14 の手引きを書き直す"}) } };
 
 /** 利用者の書き込みの中の、まとまりのリンクにしない記載方法。`[since から](#diff=since)`・`[ハッシュの例](#tab=docs)` はリンクにせず文言だけを出し、`[その他](#tab=docs&id=A-11&diff=V-5)` は `diff` だけを読み込んでリンクにする */
 export const ChangeSetLinkNotLinked: Story = { args: { post: {"id": "TH-1-3", "author": "user", "body": "[since から](#diff=since) と [ハッシュの例](#tab=docs) は押せなくてよい。[その他](#tab=docs&id=A-11&diff=V-5) は押せる", "created": "2026-10-12T01:31:00+00:00"}, changeSets: lookup({"V-5": "A-11 の段落を直す"}) } };
 
-/** レビュー中の返信の中のまとまりのリンク。破線のブロックの中でも同じ確認した目のリンクにする */
+/** レビュー中の返信の中のまとまりのリンク。破線の枠線の中でも同じ見た目のリンクにする */
 export const PendingChangeSetLink: Story = { args: { pending: {"id": "C-44", "thread": "TH-1", "target": null, "body": "[A-14 の手引きの書き直し](#diff=V-6) で消した表の行は戻してほしい。T-14 にも関わる", "created": "2026-10-12T05:20:00+00:00", "loc": null}, titles: lookup({"T-14": "移し替えの失敗の扱いを書く"}), changeSets: lookup({"V-6": "A-14 の手引きを書き直す"}) } };
 
 /** 長い文言のまとまりのリンク。行の中で書き込みの幅で折り返す */
@@ -141,7 +141,7 @@ export const ChangeSetLinkLong: Story = { args: { post: {"id": "TH-2-1", "author
 /** AI の書き込みの Markdown。見出しは `h2`、表は `table`、`python` のコードは言語の札とコピーのボタンを持つ `pre`、`mermaid` は図、`> [!NOTE]` は「補足」の囲みで描かれ、記法の文字は出ない。段落の中の D-1 は項目を開くボタン。生の HTML の `onerror` は取り除かれて動かない */
 export const MarkdownPost: Story = { args: { post: {"id": "TH-1-1", "author": "ai", "body": "## 比べた結果\n\nD-1 は案 A が合う。\n\n| 案 | 結果 |\n| --- | --- |\n| A | 成立 |\n\n```python\nprint(\"ok\")\n```\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n> [!NOTE]\n> 案 B は試していない。\n\n<img src=\"x\" alt=\"無害化の確認の画像\" onerror=\"window.injected = true\">", "created": "2026-10-12T01:24:00+00:00"}, titles: lookup({"D-1": "描画のライブラリ"}) } };
 
-/** レビュー中の返信の Markdown。破線のブロックの中で「起票してよい」を太字（`strong`）で描き、`**` は出ない */
+/** レビュー中の返信の Markdown。破線の枠線の中で「起票してよい」を太字（`strong`）で描き、`**` は出ない */
 export const PendingMarkdown: Story = { args: { pending: {"id": "C-45", "thread": "TH-1", "target": null, "body": "**起票してよい**", "created": "2026-10-12T05:30:00+00:00", "loc": null} } };
 
 /** 改行で 8 行のレビュー中の返信。行の高さの 5 行分までを出し、本文の下の行に下向きのマーカーと「続きを表示」を出す */

@@ -43,7 +43,7 @@ INLINE_CODE_PATTERN = re.compile(r"`[^`]*`")
 # `prefix`・`suffix` の文字数の上限（mdmark の `<mdmark-comments>` と同じ）
 CONTEXT_CHARS = 32
 
-# キーのパスの 1 段階が `name[{key}]` の構造のとき、名前と案の key に分ける
+# キーのパスの 1 段階が `name[{key}]` の形式のとき、名前と案の key に分ける
 INDEXED_STEP = re.compile(r"^([^\[\]]+)\[([^\]]*)\]$")
 
 

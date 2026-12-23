@@ -422,7 +422,7 @@ functions:
       4. 行にする。`head` は最初の書き込みの本文の改行を空白にした先頭 `HEAD_CHARS` 文字、`target_title` は `target` の項目の `title`（`target` が `None` か項目が無ければ `None`。`find_item` の `ItemNotFoundError` は `None` にする）、`posts`・`ai_unread`・`awaiting` は件数。`seen` は AI の書き込みの `seen` が全て真か（AI の書き込みが無ければ真）、`keep` は有効な残す指定（`valid_keep`）の `{author, reason, created}` か `None`。`status`・`summary`・`tags`・件数は公開していないものを含めた値にし、`published` はスレッド・全ての書き込み・状態の記録・`keep` の `published` が真で `published_values` が `None` なら真にする
     exceptions:
       - name: SchemaMismatchError
-        condition: '`load_threads` が送信するもの'
+        condition: '`load_threads` が送出するもの'
     unit_tests:
       - name: test_list_threads
         case: 正常
@@ -611,7 +611,7 @@ functions:
         condition: '`target` の項目が無い'
         message: '{target} がありません'
       - name: SchemaMismatchError
-        condition: '`load_threads` が送信するもの'
+        condition: '`load_threads` が送出するもの'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
     unit_tests:
@@ -1000,7 +1000,7 @@ functions:
       - name: ThreadNotFoundError
         condition: 返信先のスレッドが無い（呼ぶ側の確かめを通さない呼び出しに備える）
       - name: SchemaMismatchError
-        condition: '`load_threads` が送信するもの'
+        condition: '`load_threads` が送出するもの'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない（前の `threads.yaml` は残る）'
     unit_tests:
@@ -1069,7 +1069,7 @@ functions:
       2. `target_title` を付ける（`list_threads` と同じ引き方）。`keep` は、公開した範囲の有効な残す指定（`valid_keep`）にする
     exceptions:
       - name: SchemaMismatchError
-        condition: '`load_threads` が送信するもの'
+        condition: '`load_threads` が送出するもの'
     unit_tests:
       - name: test_threads_for_preview
         case: 正常
@@ -1118,7 +1118,7 @@ functions:
       2. 全ての書き込みの `read` を偽にして書き（`_write_threads`）、数えた件数を返す
     exceptions:
       - name: SchemaMismatchError
-        condition: '`load_threads` が送信するもの'
+        condition: '`load_threads` が送出するもの'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
     unit_tests:
@@ -1270,7 +1270,7 @@ functions:
       - name: ThreadNotFoundError
         condition: その ID のスレッドが無い
       - name: SchemaMismatchError
-        condition: '`load_threads` が送信するもの'
+        condition: '`load_threads` が送出するもの'
       - name: WriteFailedError
         condition: '`threads.yaml` を書けない'
     unit_tests:

@@ -35,7 +35,7 @@ from mcp.client.streamable_http import streamable_http_client
 from port_helpers import LISTEN_HOST, free_port
 from server_watchdog import spawn as spawn_watchdog
 
-# このファイルから確認したリポジトリの直下（tests の 1 つ上）
+# このファイルを基準にしたリポジトリの直下（tests の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
 REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
@@ -256,7 +256,7 @@ class McpClient:
             """run を呼び、結果か例外を result に記録する。"""
             try:
                 result.set_result(await run(session))
-            except Exception as error:  # noqa: BLE001 - 呼び出し元のスレッドで再送信する
+            except Exception as error:  # noqa: BLE001 - 呼び出し元のスレッドで再送出する
                 result.set_exception(error)
 
         self._loop.call_soon_threadsafe(self._requests.put_nowait, _call)
@@ -560,7 +560,7 @@ def make_item() -> MakeItem:
         item: dict[str, object] = {"id": item_id, "title": f"{item_id}の題"}
         # 案の配列などの入れ子は、項目どうしで共有しないようコピーしてから入れる
         item.update(copy.deepcopy(KIND_DEFAULTS[item_id[0]]))
-        # 資料は本文が必須なので、ID に統一した本文のパス（YAML からの相対パス）を既定にする
+        # 資料は本文が必須なので、ID に合わせた本文のパス（YAML からの相対パス）を既定にする
         if item_id[0] == "A":
             item["body"] = f"../docs/{item_id}.mark.md"
         item.update(overrides)

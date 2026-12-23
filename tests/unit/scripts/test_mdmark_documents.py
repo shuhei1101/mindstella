@@ -106,7 +106,7 @@ def test_mdmark_documents_migrate_when_command_fails(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """CLI が失敗したら理由つきで送信し、一時のファイルを残さない（異常系）。"""
+    """CLI が失敗したら理由つきの例外を送出し、一時のファイルを残さない（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs/A-1.md": "# 前の本文\n"}, legacy_bodies=True)
     _use_command(monkeypatch, tmp_path, FAILING_UPGRADE)

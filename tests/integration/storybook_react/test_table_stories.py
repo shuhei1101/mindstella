@@ -152,7 +152,7 @@ def test_filtered(open_story: OpenStory) -> None:
 
 
 def test_pinned(open_story: OpenStory) -> None:
-    """ID の列までピン留め。押した列のボタンだけが押された確認した目で、固定した列の境に影（正常系）。"""
+    """ID の列までピン留め。押した列のボタンだけが押された見た目で、固定した列の境に影（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--pinned")
     cell = page.locator("tr[data-id='D-1'] td").first
@@ -185,7 +185,7 @@ def test_long_title(open_story: OpenStory) -> None:
 
 
 def test_no_match(open_story: OpenStory) -> None:
-    """該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き込み、横に送信しても文言は表のブロックの左に留める（正常系）。"""
+    """該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き込み、横にスクロールしても文言は表のブロックの左に留める（正常系）。"""
     # 準備
     page = open_story("shared-table--no-match")
     message = page.locator("[data-no-match]")

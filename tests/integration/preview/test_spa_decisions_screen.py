@@ -401,7 +401,7 @@ def _column_ids(page: Page) -> list[str]:
 
 
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """ボードは開いた直後は連番の順で、「並べ替え」の「連番」が押された確認した目になる。カードに作成日時・更新日時を出す（正常系）。"""
+    """ボードは開いた直後は連番の順で、「並べ替え」の「連番」が押された見た目になる。カードに作成日時・更新日時を出す（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(*_dated_items(make_item)), "?tab=decisions")
     # 検証

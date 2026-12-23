@@ -53,7 +53,7 @@ _REPORT_PREFIX = re.compile(r"^v\d+\.\d+\.\d+ #\d+: ")
 # 移せなかった値の報告の行を分けた数（項目の ID・キー・値）
 _REPORT_FIELDS = 3
 
-# バージョンごとの手順を配置する場所（このファイルから確認した `skills/mindmap/migrations/`）
+# バージョンごとの手順を配置する場所（このファイルを基準にした `skills/mindmap/migrations/`）
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
 
 # 1 つのバージョンの手順を持つファイルの名前
@@ -115,7 +115,7 @@ class MigrationReport:
 
 
 def list_versions(*, migrations_dir: Path = MIGRATIONS_DIR) -> list[Version]:
-    """手順の配置先にあるバージョンのフォルダを、バージョンの順に返却する。バージョンの構造でないフォルダとファイルは含めない。"""
+    """手順の配置先にあるバージョンのフォルダを、バージョンの順に返却する。バージョンの形式でないフォルダとファイルは含めない。"""
     found: list[Version] = []
     for path in migrations_dir.iterdir():
         # フォルダだけを確認する
@@ -124,7 +124,7 @@ def list_versions(*, migrations_dir: Path = MIGRATIONS_DIR) -> list[Version]:
         try:
             found.append(parse_release_version(path.name))
         except ValueError:
-            # バージョンの構造でない名前のフォルダは手順の配置先ではない
+            # バージョンの形式でない名前のフォルダは手順の配置先ではない
             continue
     return sorted(found)
 
@@ -377,7 +377,7 @@ def _step_failed(
 
 
 def require_migratable(root: Path) -> None:
-    """`.mindstella/config.yaml`、直下の `config.yaml`・`mindmap.yaml`（前のバージョンの設定ファイル）のどれかがあるかを確認し、どれも無ければ送信する。"""
+    """`.mindstella/config.yaml`、直下の `config.yaml`・`mindmap.yaml`（前のバージョンの設定ファイル）のどれかがあるかを確認し、どれも無ければ例外を送出する。"""
     if (
         (records_root(root) / SETTINGS_FILE).is_file()
         or (root / SETTINGS_FILE).is_file()
@@ -398,7 +398,7 @@ def renamed_file(file: str, later_steps: list[MigrationStep]) -> str:
 
 
 def _inside(root: Path, file_name: str) -> Path:
-    """ワークスペースの中のファイルのパスを組む。外を指すなら送信する。"""
+    """ワークスペースの中のファイルのパスを組む。外を指すなら例外を送出する。"""
     path = (root / file_name).resolve()
     # ワークスペースの外を指している
     if not path.is_relative_to(root.resolve()):

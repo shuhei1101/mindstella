@@ -141,7 +141,7 @@ const searchKey = (): string => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? "
 
 /**
  * ホバーと :focus-visible で出すツールチップ。読み上げは親の aria-label が持つ。
- * トップバーの左側の要素は `start`（左端に統一して右へ伸ばす）、右側の要素は `end` にして画面の外へ出さない。
+ * トップバーの左側の要素は `start`（左端に合わせて右へ伸ばす）、右側の要素は `end` にして画面の外へ出さない。
  * 上の余白（`pt-1.5`）でボタンとつなぎ、ポインタをツールチップへ動かしても消えない。Esc でトップバーの `data-tipsoff` が付くと隠す
  */
 const Tip = ({ text, align = "end" }: { text: string; align?: "start" | "end" }) => (

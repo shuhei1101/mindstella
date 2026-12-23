@@ -31,7 +31,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
 
 
 def test_default(open_story: OpenStory) -> None:
-    """参照の ID を等幅の文字のチップで並べ、主題のトグルを持たない。除外するボタンは「{値} を解除」（正常系）。"""
+    """参照の ID を等幅の文字のチップで並べ、主題のトグルを持たない。削除するボタンは「{値} を解除」（正常系）。"""
     # 準備・実行
     page = open_story("shared-chipsinput--default")
     group = page.get_by_role("group", name="依存先")
@@ -67,7 +67,7 @@ def test_main_toggle(open_story: OpenStory) -> None:
 
 
 def test_main_toggle_disabled(open_story: OpenStory) -> None:
-    """削除を溜めた項目のタグ。入力欄・除外するボタン・主題のトグルを押せない（正常系）。"""
+    """削除を溜めた項目のタグ。入力欄・削除するボタン・主題のトグルを押せない（正常系）。"""
     # 準備・実行
     page = open_story("shared-chipsinput--main-toggle-disabled")
     # 検証

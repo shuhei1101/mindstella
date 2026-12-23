@@ -53,7 +53,7 @@ describe("usePreviewSearch", () => {
     expect(result.current.search.sort).toBeUndefined();
   });
 
-  // 画面の移動でタグの条件を除外する（正常系）
+  // 画面の移動でタグの条件を解除する（正常系）
   test("use_preview_search_when_change_tab_with_tag_condition", async () => {
     // 準備
     const { result } = await renderPreviewHook(`/?tab=decisions&tagmatch=any&tx=${encodeURIComponent('{"field":"tags","op":"ne","values":["廃止"]}')}`, usePreviewSearch);
@@ -255,7 +255,7 @@ describe("usePreviewSearch", () => {
     expect(result.current.search.id).toBeUndefined();
   });
 
-  // タブを押した行がマーカーを持ち、項目を変えない操作で保ち、項目を開く操作で除外する（正常系）
+  // タブを押した行がマーカーを持ち、項目を変えない操作で保ち、項目を開く操作で削除する（正常系）
   test.each<{ name: string; act: (api: Api) => void; done: (search: PreviewSearch) => boolean; expected: boolean }>([
     { name: "none", act: () => undefined, done: () => true, expected: true },
     { name: "setFull", act: (api) => { api.setFull(true); }, done: (search) => search.full === "1", expected: true },

@@ -57,7 +57,7 @@ describe("DisplaySettingsPanel", () => {
 });
 
 describe("DisplaySettingsPanel tab order", () => {
-  // 並べ替えを残し、既定の並びに戻した場合は上書きを除外する（正常系）
+  // 並べ替えを残し、既定の並びに戻した場合は上書きを削除する（正常系）
   test("display_settings_panel_when_tab_order", async () => {
     // 準備
     renderRoute("/?panel=display");

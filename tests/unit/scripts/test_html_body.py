@@ -26,7 +26,7 @@ DOCUMENT_WITH_FRAME = (
 # 1 行目が style、2 行目がコメント、4 行目が段落の文書
 STYLE_COMMENT_PARAGRAPH = "<style>p{}</style>\n<!-- メモ -->\n\n<p>言い<b>換え</b>たい文</p>\n"
 
-# 開きタグの名前と、そこに追加した終了の行のマーカー
+# 開きタグの名前と、そこに追加した末尾の行のマーカー
 END_MARK = re.compile(r'<(\w+) data-line="\d+" data-line-end="(\d+)"')
 
 # 段落を 1 行ずつ持つ文書

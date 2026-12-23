@@ -16,7 +16,7 @@ README_FILE = "README.md"
 # サーバーが書き込んだ README の 1 行目。この行で始まる README だけを書き直す
 README_MARK = "<!-- mindstella:readme -->"
 
-# `readme.py` から確認したプラグインのフォルダまでの階層（scripts → mindmap → skills → プラグイン）
+# `readme.py` を基準にしたプラグインのフォルダまでの階層（scripts → mindmap → skills → プラグイン）
 _PLUGIN_DIR_DEPTH = 3
 
 # 動いているサーバーのプラグインのフォルダ（起動のコマンドに使用する）

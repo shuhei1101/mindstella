@@ -46,7 +46,7 @@ def webhook() -> Iterator[FakeWebhook]:
 
 
 def _exit_hook(code: int) -> str:
-    """末尾の引数を使用せずに、終了コード code で終了するフックのコマンドを環境変数に入れる構造で返却する。"""
+    """末尾の引数を使用せずに、終了コード code で終了するフックのコマンドを環境変数に入れる形式で返却する。"""
     return " ".join(
         shlex.quote(part) for part in (sys.executable, "-c", f"raise SystemExit({code})")
     )

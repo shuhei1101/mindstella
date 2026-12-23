@@ -737,7 +737,7 @@ def test_create_thread_when_rejected(
     exception: type[Exception],
     argument: str | None,
 ) -> None:
-    """構造の誤りと無い項目は起動しない（異常系）。"""
+    """構造の誤りと無い項目は作成しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -972,7 +972,7 @@ def test_update_thread() -> None:
     "tags", [pytest.param(["起票", "資料"], id="replace"), pytest.param([], id="clear")]
 )
 def test_update_thread_when_tags(tags: list[str]) -> None:
-    """タグを置き換える・除外する（正常系）。"""
+    """タグを置き換える・削除する（正常系）。"""
     # 準備
     thread = _thread(tags=["画面"], summary="前の要約")
     # 実行
@@ -1013,7 +1013,7 @@ def test_append_user_posts(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """新規スレッドを起動し、返信を末尾に追加する（正常系）。"""
+    """新規スレッドを作成し、返信を末尾に追加する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.md": A_BODY})
     write_threads(

@@ -46,7 +46,7 @@ class IdReservations:
 
 
 def _number_of(item_id: str) -> int:
-    """`D-12` の構造の ID の連番を返却する。"""
+    """`D-12` の形式の ID の連番を返却する。"""
     return int(item_id.split("-", 1)[1])
 
 

@@ -170,7 +170,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/stores/refresh-hold-store.ts
     usecase: プレビューを開く
-    summary: 帯を出した後と削除した後、`anchor` の要素の画面の上の位置が帯を出す・削除する直前と同じになるよう、要素をスクロールする祖先を差の分だけ送信する
+    summary: 帯を出した後と削除した後、`anchor` の要素の画面の上の位置が帯を出す・削除する直前と同じになるよう、要素をスクロールする祖先を差の分だけスクロールする
     returns:
       type: void
       description: '-'
@@ -178,12 +178,12 @@ functions:
     process: |-
       1. `anchor` が null か、要素が文書から外れていれば何もしない
       2. 今の `getBoundingClientRect().top` と `anchor.top` の差を求める
-      3. 差が 0 でなければ、要素の最も近いスクロールする祖先（無ければ `document.scrollingElement`）を差の分だけ送信する
+      3. 差が 0 でなければ、要素の最も近いスクロールする祖先（無ければ `document.scrollingElement`）を差の分だけスクロールする
       4. `anchor` を null にする
     unit_tests:
       - name: test_restore_anchor
         case: 正常
-        summary: ずれた分だけ送信する
+        summary: ずれた分だけスクロールする
         condition: '`anchor.top` 100、今の top 130 の要素をスクロールする祖先の中に置く'
         mock: '`getBoundingClientRect`（`vi.spyOn`）'
         expected: 祖先の `scrollTop` が 30 増え、`anchor` が null

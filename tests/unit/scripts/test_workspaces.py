@@ -183,7 +183,7 @@ def _flow_settings(folder: Path) -> dict[str, object]:
 
 
 def test_check_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """3 段階とも通れば例外を送信しない。"""
+    """3 段階とも通れば例外を送出しない。"""
     monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: _flow_settings(tmp_path)))
     monkeypatch.setattr(project_index, "find_doc_path", ignoring_args(lambda: "docs/flow.yaml"))
     monkeypatch.setattr(project_index, "doc_exists", ignoring_args(lambda: True))
@@ -554,7 +554,7 @@ def test_create_workspace_migration_failed(
     folder = _legacy_folder(allowed, "v0.13.0")
 
     def _fail(*_args: object, **_kwargs: object) -> None:
-        """手順の失敗を送信する。"""
+        """手順の失敗の例外を送出する。"""
         raise StepFailedError("v0.14.0 の手順 1（call）: 手順が失敗しました")
 
     monkeypatch.setattr(migrator, "migrate", _fail)
@@ -1193,7 +1193,7 @@ def test_update_workspace_launch_record_missing(
 def test_update_workspace_flow_removed(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """flow: null は確認せずに flow を除外する（正常系）。"""
+    """flow: null は確認せずに flow を削除する（正常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     called: list[object] = []

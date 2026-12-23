@@ -65,7 +65,7 @@ export const DiffMinimap = ({ shown, children, initialScrollTop, onBodyScroll }:
   }, []);
   return (
     <div ref={frame} className="panel-scroll">
-      {/* 本文のスクロール領域。中にフォーカスできる要素が無くてもキーボードで送信できるようにする */}
+      {/* 本文のスクロール領域。中にフォーカスできる要素が無くてもキーボードでスクロールできるようにする */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div ref={body} tabIndex={0} role="region" aria-label="詳細の本文" className={`${classes.body} panel-body`} onScroll={(event) => {
           const { scrollTop } = event.currentTarget;

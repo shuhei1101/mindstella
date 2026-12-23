@@ -17,7 +17,7 @@ describe("MarkdownBody", () => {
     renderMarkdown.mockReset();
   });
 
-  // mdmark で描いた本文を配置し、除外すると片付ける（正常系）
+  // mdmark で描いた本文を配置し、削除すると片付ける（正常系）
   test("markdown_body", async () => {
     // 準備
     useLibrary.mockReturnValue({ status: "ready", library: {} });

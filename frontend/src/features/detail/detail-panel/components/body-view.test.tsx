@@ -120,7 +120,7 @@ describe("BodyView", () => {
     expect(container.querySelector("[data-body-view] video")?.hasAttribute("controls")).toBe(true);
   });
 
-  // 見出しへ送信する（正常系）
+  // 見出しへスクロールする（正常系）
   test("body_view_when_heading", async () => {
     // 準備
     record();

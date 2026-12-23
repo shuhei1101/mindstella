@@ -174,7 +174,7 @@ def test_validate_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) 
 
 
 def test_validate_workspace_when_status_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """共通でない種類固有の値の誤りを取得する（正常系）。"""
+    """共通でない種類固有の値の誤りを検出する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2", status="完了"))
     workspace = store.load_workspace(root)
@@ -190,7 +190,7 @@ def test_validate_workspace_when_status_invalid(make_workspace: MakeWorkspace, m
 
 
 def test_validate_workspace_when_common_key_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """共通のスキーマ側で決めたキーの誤りも取得する（ファイルをまたぐ $ref）（正常系）。"""
+    """共通のスキーマ側で決めたキーの誤りも検出する（ファイルをまたぐ $ref）（正常系）。"""
     # 準備
     root = make_workspace(make_item("T-1", tags="データ"))
     workspace = store.load_workspace(root)
@@ -314,7 +314,7 @@ def test_validate_workspace_when_load_problem(make_workspace: MakeWorkspace) -> 
     ],
 )
 def test_validate_workspace_when_top_level_invalid(make_workspace: MakeWorkspace, text: str) -> None:
-    """一番上の構造の誤りを取得する（正常系）。"""
+    """一番上の構造の誤りを検出する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(raw_files={"decisions.yaml": text}))
     # 実行
@@ -1356,7 +1356,7 @@ def test_require_workspace(make_workspace: MakeWorkspace) -> None:
 def test_require_workspace_when_missing(
     tmp_path: Path, files: dict[str, str], expects_hint: bool
 ) -> None:
-    """無いフォルダと、前のバージョンの構造のフォルダを分けて送信する（異常系）。"""
+    """無いフォルダと、前のバージョンの形式のフォルダを分けて例外を送出する（異常系）。"""
     # 準備
     for file_name, text in files.items():
         (tmp_path / file_name).write_text(text, encoding="utf-8")
@@ -1469,7 +1469,7 @@ def test_check_decision_rules(items: list[dict[str, object]]) -> None:
 
 
 def test_check_decision_rules_when_mismatch() -> None:
-    """合わない決定を 1 件ずつ取得する（正常系）。"""
+    """合わない決定を 1 件ずつ検出する（正常系）。"""
     # 準備
     decisions: dict[str, object] = {
         "items": [
@@ -1502,7 +1502,7 @@ def test_check_decision_rules_when_mismatch() -> None:
 
 
 def test_check_decision_rules_when_user_choice_mismatch() -> None:
-    """利用者の選択が案と状態に合わない検討事項を取得する（正常系）。"""
+    """利用者の選択が案と状態に合わない検討事項を検出する（正常系）。"""
     # 準備
     decisions = {
         "items": [
@@ -1632,7 +1632,7 @@ def test_validate_workspace_when_aliases(
     research_extra: dict[str, object],
     expected: list[tuple[str, str]],
 ) -> None:
-    """資料・調査の `aliases`・`description` を受け、空の単語を取得する（正常系）。"""
+    """資料・調査の `aliases`・`description` を受け、空の単語を検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", body="../docs/A-1.mark.md", **docs_extra), make_item("R-1", **research_extra)
@@ -1647,7 +1647,7 @@ def test_validate_workspace_when_aliases(
 def test_validate_workspace_when_duplicated_tag(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """表記をそろえて同じ名前になるタグの 2 件目以降を取得する（正常系）。"""
+    """表記をそろえて同じ名前になるタグの 2 件目以降を検出する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=[{"name": "API"}, {"name": "ａｐｉ", "main": True}])
@@ -1912,7 +1912,7 @@ def test_sync_source_schemas_when_same(
 def test_sync_source_schemas_when_write_fails(
     tmp_path: Path, valid_settings: dict[str, object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """置き換えられなければ送信する（異常系）。"""
+    """置き換えられなければ例外を送出する（異常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
@@ -1994,7 +1994,7 @@ def test_add_write_dates_when_present(
 def test_add_write_dates_when_write_fails(
     tmp_path: Path, valid_settings: dict[str, object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """置き換えられなければ送信する（異常系）。"""
+    """置き換えられなければ例外を送出する（異常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)

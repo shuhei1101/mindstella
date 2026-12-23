@@ -159,7 +159,7 @@ def test_write_readme_when_user_file(tmp_path: Path, content: bytes, mode: int) 
 
 
 def test_write_readme_when_write_fails(tmp_path: Path) -> None:
-    """README.md を書き込めなければ WriteFailedError を送信する（異常系）。"""
+    """README.md を書き込めなければ WriteFailedError を送出する（異常系）。"""
     # 準備
     (tmp_path / "README.md").mkdir()
     # 実行・検証

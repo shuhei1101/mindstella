@@ -118,7 +118,7 @@ export const ManyMarks: Story = {
 /** 見えている範囲の面をマウスでつかんで下へ動かしている間。面を 1 段濃くし、本文の文を選ばない */
 export const Dragging: Story = {
   play: async ({ canvasElement }) => {
-    // マーカーを配置した後に、本文を下へ送信し、バーをドラッグ中の確認した目にする
+    // マーカーを配置した後に、本文を下へスクロールし、バーをドラッグ中の見た目にする
     await settled();
     canvasElement.querySelector<HTMLElement>(".panel-body")?.scrollTo({ top: 240 });
     canvasElement.querySelector<HTMLElement>(".df-map")?.classList.add("is-dragging");

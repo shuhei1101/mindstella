@@ -309,7 +309,7 @@ export const relatedItems = ({ id, index }: { id: string; index: RecordIndex }):
   };
 };
 
-/** 関係の入力で、入れた値を記録の項目の ID に適用する関数を返却する（該当しない・その種類が指せない項目なら誤り） */
+/** 関係の入力で、入れた値を記録の項目の ID に変換する関数を返却する（該当しない・その種類が指せない項目なら誤り） */
 export const relationValidator =
   (type: RelationType, kind: Kind, index: RecordIndex) =>
   (value: string): { error: string } | { value: string } => {

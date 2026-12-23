@@ -1,6 +1,6 @@
 """スキル専用の仮想環境の Python のバージョンと、PyYAML・jsonschema・mcp・Jinja2 のバージョンを確認する。
 
-依存が統一される前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文だけで書き込む。
+依存が全て入る前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文だけで書き込む。
 使用方法（起動スクリプトが呼ぶ）:
   python3 check_env.py [--venv {仮想環境のフォルダ}]
 """
@@ -162,7 +162,7 @@ def run_check_env(
     base_python: str = sys.executable,
     base_version: tuple[object, ...] = tuple(sys.version_info),
 ) -> dict[str, object]:
-    """仮想環境の Python のバージョンとライブラリのバージョンを確認し、足りなければ結果を持った例外を送信する。"""
+    """仮想環境の Python のバージョンとライブラリのバージョンを確認し、足りなければ結果を持った例外を送出する。"""
     # 出力と、そろえるコマンドに使用するパスは絶対パスにする
     venv_dir = venv_dir.resolve()
     base_numbers = tuple(base_version)[:3]

@@ -175,7 +175,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
       const { id: action, quote } = (event as CustomEvent<MdmarkSelectionActionDetail>).detail;
       if (action === SEARCH_SELECTION_ACTION.id) search.current(quote);
     };
-    // 要素の送信が泡立たなくても受けられるよう、捕捉の段階で受ける
+    // 要素のイベントがバブリングしなくても受けられるよう、捕捉の段階で受ける
     document.addEventListener("mdmark-comment-quote", onQuote, true);
     document.addEventListener("mdmark-selection-action", onAction, true);
     return () => {

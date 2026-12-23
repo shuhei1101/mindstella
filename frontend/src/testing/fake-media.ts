@@ -119,7 +119,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
   };
 };
 
-/** マイクを使用できないページにする（mediaDevices を除外する） */
+/** マイクを使用できないページにする（mediaDevices を削除する） */
 export const removeFakeMedia = (): void => {
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
   vi.unstubAllGlobals();

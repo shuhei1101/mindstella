@@ -166,7 +166,7 @@ export const Presets: Story = {
   },
 };
 
-/** 今のタグの条件が「廃止する画面」と同じ。そのプリセットのボタンを選択済みの確認した目にする */
+/** 今のタグの条件が「廃止する画面」と同じ。そのプリセットのボタンを選択済みの見た目にする */
 export const PresetApplied: Story = {
   args: {
     selected: { tags: ["プレビュー", "サーバー"] },

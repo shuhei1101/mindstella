@@ -144,7 +144,7 @@ describe("useVoiceInput", () => {
     expect(result.current.levels).toEqual([]);
   });
 
-  // 部品が除外されても録音を続け、付き直したら結果を受け取る（正常系）
+  // 部品が削除されても録音を続け、付き直したら結果を受け取る（正常系）
   test("use_voice_input_when_unmounted", async () => {
     // 準備
     const media = installFakeMedia();

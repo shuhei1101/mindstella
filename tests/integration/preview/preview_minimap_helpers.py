@@ -68,7 +68,7 @@ MINIMAP_BODY_AFTER = (
 # 書き換えていない A-2 の本文
 UNCHANGED_BODY = "変わらない本文です。\n"
 
-# バー・本文・枠の位置と、本文の送信を返却する
+# バー・本文・枠の位置と、本文のスクロール位置を返却する
 _METRICS_JS = """(scope) => {
     const body = document.querySelector(`${scope} .panel-body`);
     const map = document.querySelector(`${scope} .df-map`);
@@ -93,7 +93,7 @@ _METRICS_JS = """(scope) => {
     };
 }"""
 
-# マーカーごとに、種類のクラス・読み上げの名前・構造（枠の太さ・塗り・縞か）・位置と高さを返却する
+# マーカーごとに、種類のクラス・読み上げの名前・形状（枠の太さ・塗り・縞か）・位置と高さを返却する
 _SHAPES_JS = """(scope) => [...document.querySelectorAll(`${scope} .df-map .df-map-m`)].map((mark) => {
     const shape = getComputedStyle(mark.querySelector('i'));
     const rect = mark.getBoundingClientRect();
@@ -160,12 +160,12 @@ def open_minimap(page: Page, open_preview: OpenPreview, url: str, hash_text: str
 
 
 def map_metrics(page: Page, scope: str) -> dict[str, object]:
-    """バー・本文・見えている範囲の面の位置と、本文の送信を返却する。"""
+    """バー・本文・見えている範囲の面の位置と、本文のスクロール位置を返却する。"""
     return page.evaluate(_METRICS_JS, scope)
 
 
 def mark_shapes(page: Page, scope: str) -> list[dict[str, object]]:
-    """バーのマーカーを上から、種類・読み上げの名前・構造・位置と高さで返却する。"""
+    """バーのマーカーを上から、種類・読み上げの名前・形状・位置と高さで返却する。"""
     return page.evaluate(_SHAPES_JS, scope)
 
 
@@ -180,7 +180,7 @@ def added_paragraph_in_view(page: Page, scope: str) -> bool:
 
 
 def scroll_top(page: Page, scope: str) -> float:
-    """本文のスクロール領域の送信が止まるのを待って、その位置を返却する。"""
+    """本文のスクロール領域のスクロールが止まるのを待って、その位置を返却する。"""
     return page.evaluate(SETTLED_SCROLL_TOP_JS, f"{scope} .panel-body")
 
 
@@ -200,7 +200,7 @@ def mark_at_empty_area(page: Page, scope: str, *, offset_y: float) -> bool:
 def press_empty_area(page: Page, scope: str, *, offset_y: float) -> int:
     """バーの上端から offset_y の位置（マーカーの無い所）を整数の画面の座標に丸めて押し、押した縦の座標を返却する。"""
     x, y = _empty_area_point(page, scope, offset_y=offset_y)
-    # 小数の座標は click の clientY で切り捨てられて送信がずれるため、整数に丸めてから押す
+    # 小数の座標は click の clientY で切り捨てられてスクロールがずれるため、整数に丸めてから押す
     pressed_y = round(y)
     page.mouse.click(x, pressed_y)
     return pressed_y

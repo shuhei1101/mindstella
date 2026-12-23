@@ -36,7 +36,7 @@ def test_parse_release_version() -> None:
     ],
 )
 def test_parse_release_version_when_invalid(text: str) -> None:
-    """バージョンの構造でなければ送信する（異常系）。"""
+    """バージョンの形式でなければ例外を送出する（異常系）。"""
     # 実行・検証
     with pytest.raises(ValueError, match=re.escape("v{メジャー}")):
         versions.parse_release_version(text)
@@ -79,7 +79,7 @@ def test_read_workspace_version_when_missing(tmp_path: Path) -> None:
 
 
 def test_read_workspace_version_when_invalid(tmp_path: Path) -> None:
-    """1 行目がバージョンの構造でなければ送信する（異常系）。"""
+    """1 行目がバージョンの形式でなければ例外を送出する（異常系）。"""
     # 準備
     (tmp_path / RECORD_DIR).mkdir()
     (tmp_path / RECORD_DIR / VERSION_FILE).write_text("0.3\n", encoding="utf-8")
@@ -136,7 +136,7 @@ def test_write_workspace_version(tmp_path: Path) -> None:
 def test_write_workspace_version_when_write_fails(
     tmp_path: Path, failing_replace: FailingReplace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """置き換えられなければ送信する（異常系）。"""
+    """置き換えられなければ例外を送出する（異常系）。"""
     # 準備
     (tmp_path / RECORD_DIR).mkdir()
     # versions モジュールの参照を、バージョンのファイルへの置き換えが失敗するものに差し替える

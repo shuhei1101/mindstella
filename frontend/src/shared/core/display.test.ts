@@ -92,7 +92,7 @@ describe("overrideNames favorites", () => {
 });
 
 describe("resetPrefs favorites", () => {
-  // お気に入りの登録を残し、2 つの上書きを除外する（正常系）
+  // お気に入りの登録を残し、2 つの上書きを削除する（正常系）
   test("reset_prefs_when_favorites", () => {
     // 実行
     const result = resetPrefs({ favorites: ["D-1"], favoritesFirst: false, favoritesOnly: true });

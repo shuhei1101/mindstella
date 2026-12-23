@@ -193,7 +193,7 @@ const ChoosableOptions = ({ id, item, previous, current, decided, previousDecide
 
 /** 項目へ向けた利用者のレビュー中の書き込みの件数。配る書き出しでは 0 */
 const useItemThreadCount = (id: string, embedded: boolean): number => {
-  // スレッドは外枠が読み込む。ここでは読み込みを作成せず、読み込んだ分を使用する
+  // スレッドは外枠が読み込む。ここでは読み込みを開始せず、読み込んだ分を使用する
   const threads = useQuery({ ...threadsQuery(), enabled: false });
   const comments = useQuery({ ...commentsQuery(), enabled: !embedded });
   if (embedded) return 0;
@@ -268,7 +268,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const prefs = usePrefs();
   // 本文の見せ方（端末の上書き）
   const display = prefs.sectionFold === false ? BODY_VIEW_FOLD_OFF : BODY_VIEW_DEFAULT;
-  // 本文の先頭のタイトルが、本文のスクロール領域の上へ除外されているか
+  // 本文の先頭のタイトルが、本文のスクロール領域の上へ隠れているか
   const [titleElement, setTitleElement] = useState<HTMLElement | null>(null);
   // 本文のスクロール領域（下端のコメントの入力が、選んだ箇所の起点を出すかを確認する）
   const bodyScroller = useCallback(() => titleElement?.closest(".panel-body") ?? null, [titleElement]);

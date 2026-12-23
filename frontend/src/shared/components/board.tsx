@@ -178,7 +178,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
 
 type AddedCardProps = { item: Item; mark: PendingMarkKind; onOpen?: (id: string) => void };
 
-/** 追加する項目のカード。ID の場所に「ID は保存時に決定」を配置する。`onOpen` を引き渡すと破線のブロックのボタン、無ければ（ボードの中）中身だけ */
+/** 追加する項目のカード。ID の場所に「ID は保存時に決定」を配置する。`onOpen` を引き渡すと破線の枠線のボタン、無ければ（ボードの中）中身だけ */
 export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => {
   const content = (
     <>

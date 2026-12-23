@@ -32,7 +32,7 @@ OLD_MTIME_NS = 1_000_000_000 * 1_000_000_000
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
 
-# 配信の URL の頭と、画面のパス（ワークスペースの経路の下）と、URL のパスの構造
+# 配信の URL の頭と、画面のパス（ワークスペースの経路の下）と、URL のパスの形式
 URL_PREFIX = "http://127.0.0.1:"
 PAGE_PATH = "/"
 WORKSPACE_PAGE_PATH = re.compile(r"/w/mindstella-[^/]+/")

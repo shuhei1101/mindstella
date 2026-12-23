@@ -66,7 +66,7 @@ functions:
         expected: 戻り値が空。`docs.yaml` の更新日時が呼ぶ前と同じ
       - name: test_apply_step_when_rename_key_conflict
         case: 異常
-        summary: from と to の両方を持つ項目は送信する
+        summary: from と to の両方を持つ項目は例外を送出する
         condition: '`done` と `status` の両方を持つ A-1 に `rename_key`（`done` → `status`）'
         mock: なし
         expected: '`StepError`（メッセージに `A-1` か `items[0]` と `status`）'
@@ -91,7 +91,7 @@ functions:
         expected: '持たない項目だけが `tags: []` を持ち、持つ項目の値が同じ'
       - name: test_apply_step_when_rename_file
         case: 正常
-        summary: ファイルを動かし、動かす先があれば送信する
+        summary: ファイルを動かし、動かす先があれば例外を送出する
         condition: '`parametrize`: `a.yaml` だけがある / `a.yaml` と `b.yaml` がある、に `rename_file`（`a.yaml` → `b.yaml`）'
         mock: なし
         expected: 前者は `b.yaml` に動き戻り値が `["a.yaml", "b.yaml"]`。後者は `StepError` で両方が残る
@@ -115,7 +115,7 @@ functions:
         expected: 戻り値が、変えたもの `["docs/A-1.md"]` と報告の行 1 件の組
       - name: test_apply_step_when_unreadable
         case: 異常
-        summary: YAML として読めなければ送信する
+        summary: YAML として読めなければ例外を送出する
         condition: '`docs.yaml` が `items: [` のワークスペースに `rename_key`'
         mock: なし
         expected: '`StepError`（メッセージが `docs.yaml を読めません` で始まる）'

@@ -118,7 +118,7 @@ describe("useFavorites", () => {
     expect(posts).toEqual([]);
   });
 
-  // 絞り込みの上書きを除外する（正常系）
+  // 絞り込みの上書きを削除する（正常系）
   test("use_favorites_when_clear_only", async () => {
     // 準備
     localStorage.setItem(PREFS_KEY, JSON.stringify({ minimap: false, favoritesOnly: true }));

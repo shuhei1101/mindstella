@@ -31,14 +31,14 @@ OLD_PYTHON_NAMES = ("python3.8", "python3.9", "python3.10", "python3.11")
 # 読み取りだけにするフォルダの権限
 READ_ONLY_MODE = 0o500
 
-# 書き込みの権限を除外したファイルの権限
+# 書き込みの権限を解除したファイルの権限
 READ_ONLY_FILE_MODE = 0o400
 
 
 @pytest.fixture
 def lock_dirs() -> Iterator[LockDirs]:
     """フォルダを読み取りだけにする関数を返却し、テストの後で元に戻す。"""
-    # 権限を除外しても書き込めてしまう環境（root・Windows）では、書き込めない場合を作れない
+    # 権限を解除しても書き込めてしまう環境（root・Windows）では、書き込めない場合を作れない
     if sys.platform == "win32" or os.geteuid() == 0:
         pytest.skip("書き込みの権限を外せない環境（root か Windows）")
     locked: list[Path] = []
@@ -191,7 +191,7 @@ def register_sandbox(tmp_path: Path) -> RegisterSandbox:
 @pytest.fixture
 def lock_files() -> Iterator[LockFiles]:
     """ファイルを読み取りだけにする関数を返却し、テストの後で元に戻す。"""
-    # 権限を除外しても書き込めてしまう環境（root・Windows）では、書き込めない場合を作れない
+    # 権限を解除しても書き込めてしまう環境（root・Windows）では、書き込めない場合を作れない
     if sys.platform == "win32" or os.geteuid() == 0:
         pytest.skip("書き込みの権限を外せない環境（root か Windows）")
     locked: list[Path] = []

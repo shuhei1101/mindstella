@@ -35,7 +35,7 @@ SAVE_KINDS_SCRIPT = """(kinds) => {
     localStorage.setItem(key, JSON.stringify({ ...saved, kinds }));
 }"""
 
-# 窓・本文の区画のスクロールの大きさと、本文を一番下まで送信した後のトップバーとタブのバーの位置を読み込む
+# 窓・本文の区画のスクロールの大きさと、本文を一番下までスクロールした後のトップバーとタブのバーの位置を読み込む
 REGION_JS = """() => {
     const main = document.querySelector('main#main');
     main.scrollTop = main.scrollHeight;
@@ -117,7 +117,7 @@ def test_tiles_are_laid_out(write_sample_preview: WriteSamplePreview, page: Page
 
 
 def test_topbar(write_sample_preview: WriteSamplePreview, page: Page) -> None:
-    """トップバーに題名・概要と表示する種類のタブと件数を出し、概要を選んだ確認した目にする（正常系）。"""
+    """トップバーに題名・概要と表示する種類のタブと件数を出し、概要を選んだ見た目にする（正常系）。"""
     # 準備
     url = write_sample_preview()
     # 実行

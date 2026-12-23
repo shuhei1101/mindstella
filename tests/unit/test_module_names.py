@@ -14,7 +14,7 @@ import pytest
 import yaml
 from json_values import as_dicts, as_str, is_dict
 
-# このファイルから確認したリポジトリの直下（tests/unit の 2 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/unit の 2 つ上）
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODULE_DOCS_DIR = REPO_ROOT / "docs" / "module"
 SKILL_DIR = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap"
@@ -62,7 +62,7 @@ class Mismatch(NamedTuple):
 
 
 def _doc_name(name: str, container: str) -> str:
-    """設計書の name を、コードのトップレベルの名前に統一して返却する。
+    """設計書の name を、コードのトップレベルの名前に合わせて返却する。
 
     `{モジュール}.{名前}` は `{名前}`、`{クラス}.{メソッド}` は `{クラス}` として扱う。
     """

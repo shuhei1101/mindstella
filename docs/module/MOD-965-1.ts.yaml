@@ -82,7 +82,7 @@ functions:
     process: |-
       1. `data-frame-anchor` を持つリンクごとに、操作で状態が変わる要素を追加する（「追加する要素」の注記）
       2. `requestAnimationFrame` ごとに、次を実行する
-         - 枠が文書から除外されたか、`contentDocument` が `doc` でない場合、参照を終える
+         - 枠が文書から削除されたか、`contentDocument` が `doc` でない場合、参照を終える
          - 重ねた `summary` の位置を、元のリンクの位置に合わせる（変わった場合のみ書き込む）
          - 今の選択の両端（ノードと位置）を参照する。空の選択は `null` にする
          - チェックされたチェックボックスのチェックを外し、開閉が変わった `details` の開閉を記録する。どちらかがあり、選択が空か、前に記録した選択と同じ場合、`onAnchor` を呼ぶ（リンクの文をなぞって選んだ直後は呼ばない）
@@ -108,10 +108,10 @@ functions:
         expected: 追加する前と後で、リンクの矩形と `body` の `textContent` が一致する
       - name: test_watch_frame_when_removed
         case: 正常
-        summary: 枠を除外したら参照を終える
-        condition: 参照を始めた後に枠を文書から除外し、2 回描画した後に `requestAnimationFrame` の呼び出しを数える
+        summary: 枠を削除したら参照を終える
+        condition: 参照を始めた後に枠を文書から削除し、2 回描画した後に `requestAnimationFrame` の呼び出しを数える
         mock: なし（呼び出しは `vi.spyOn` で数える）
-        expected: 除外した後の 1 回目の描画から、参照の `requestAnimationFrame` が増えない
+        expected: 削除した後の 1 回目の描画から、参照の `requestAnimationFrame` が増えない
       - name: test_watch_frame_when_overlay
         case: 正常
         summary: 重ねた要素は、元のリンクの位置と読み上げの名前を持つ

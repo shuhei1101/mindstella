@@ -13,7 +13,7 @@ NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 MIDDLE_ANCHOR_LEFT_PX = 120
 MIDDLE_ANCHOR_TOP_PX = 160
 
-# 上に収まらないストーリー（Below）が選んだ範囲の終了の行として引き渡す矩形の左端と、下端
+# 上に収まらないストーリー（Below）が選んだ範囲の末尾の行として引き渡す矩形の左端と、下端
 BELOW_ANCHOR_LAST_LEFT_PX = 120
 BELOW_ANCHOR_LAST_BOTTOM_PX = 72
 
@@ -38,19 +38,19 @@ PILL = "button[data-part=pill]"
 ACTIONS = '[role=group][aria-label="選んだ箇所の操作"]'
 TIP = "button[data-part=pill] [data-part=tip]"
 
-# 起点のブロックを読み込む
+# 起点の矩形を読み込む
 PILL_BOX_SCRIPT = """() => {
   const r = document.querySelector('button[data-part=pill]').getBoundingClientRect();
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
 }"""
 
-# ツールチップのブロックを読み込む
+# ツールチップの矩形を読み込む
 TIP_BOX_SCRIPT = """() => {
   const r = document.querySelector('button[data-part=pill] [data-part=tip]').getBoundingClientRect();
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
 }"""
 
-# 起点の確認した目（面の色・輪・角の丸め）を読み込む
+# 起点の見た目（面の色・輪・角の丸め）を読み込む
 PILL_STYLE_SCRIPT = """() => {
   const s = getComputedStyle(document.querySelector('button[data-part=pill]'));
   return { background: s.backgroundColor, outline: s.outlineStyle, radius: parseFloat(s.borderTopLeftRadius) };
@@ -65,7 +65,7 @@ PILL_OPAQUE_SCRIPT = """() => {
 
 
 def test_above(open_story: OpenStory) -> None:
-    """選んだ範囲の始まりの上に出す。幅と高さ 32px の丸にマーカーだけで、左端を始まりの左端に統一し、面は不透明（正常系）。"""
+    """選んだ範囲の始まりの上に出す。幅と高さ 32px の丸にマーカーだけで、左端を始まりの左端に合わせ、面は不透明（正常系）。"""
     # 準備・実行
     page = open_story("shared-selectioncomment--above")
     # 検証
@@ -122,7 +122,7 @@ def test_focus(open_story: OpenStory) -> None:
 
 
 def test_below(open_story: OpenStory) -> None:
-    """上に収まらない。選んだ範囲の終了の下に、終了の行の左端に統一して出し、ツールチップは起点の下に出す（正常系）。"""
+    """上に収まらない。選んだ範囲の末尾の下に、末尾の行の左端に合わせて出し、ツールチップは起点の下に出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-selectioncomment--below")
     page.hover(PILL)
@@ -138,7 +138,7 @@ def test_below(open_story: OpenStory) -> None:
 
 
 def test_narrow(page: Page, open_story: OpenStory) -> None:
-    """幅 390px で選んだ範囲が画面の端に寄る。起点を画面の端から 8px の内側に収め、ツールチップを起点の右端に統一して画面の外へはみ出さない（正常系）。"""
+    """幅 390px で選んだ範囲が画面の端に寄る。起点を画面の端から 8px の内側に収め、ツールチップを起点の右端に合わせて画面の外へはみ出さない（正常系）。"""
     # 準備（起点の位置は描くときの画面の幅で決定するので、幅を変えてから開く）
     page.set_viewport_size(NARROW_SIZE)
     open_story("shared-selectioncomment--narrow")
@@ -164,13 +164,13 @@ PILL_SPACING_PX = 4
 # 丸を 2 つ並べた幅（ピクセル）
 TWO_PILLS_WIDTH_PX = PILL_SIZE_PX * 2 + PILL_SPACING_PX
 
-# 名前で指した丸のブロックを読み込む
+# 名前で指した丸の矩形を読み込む
 NAMED_PILL_BOX_SCRIPT = """name => {
   const r = document.querySelector(`button[aria-label="${name}"]`).getBoundingClientRect();
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
 }"""
 
-# 名前で指した丸のツールチップのブロックを読み込む
+# 名前で指した丸のツールチップの矩形を読み込む
 NAMED_TIP_BOX_SCRIPT = """name => {
   const r = document.querySelector(`button[aria-label="${name}"] [data-part=tip]`).getBoundingClientRect();
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };

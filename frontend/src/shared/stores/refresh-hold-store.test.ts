@@ -190,7 +190,7 @@ describe("restoreAnchor", () => {
     return { scroller, element };
   };
 
-  // ずれた分だけ送信する（正常系）
+  // ずれた分だけスクロールする（正常系）
   test("restore_anchor", () => {
     // 準備
     const { scroller, element } = placeInScroller(130);

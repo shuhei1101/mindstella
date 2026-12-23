@@ -7,7 +7,7 @@ import { useListOrderStore } from "@/shared/stores/list-order-store";
 
 const route = getRouteApi("/");
 
-/** 詳細パネルと全画面の中で確認してきた項目（ローカルルールのペインは `LOCAL_RULE_TARGET`）と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
+/** 詳細パネルと全画面の中で閲覧した項目（ローカルルールのペインは `LOCAL_RULE_TARGET`）と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
 type DetailTrail = { items: string[]; position: number; seqs?: number[] };
 
 const EMPTY_TRAIL: DetailTrail = { items: [], position: -1, seqs: [] };
@@ -35,7 +35,7 @@ export type VoiceTarget = { item: string; full: boolean } | { thread: string | n
 /** search と操作 */
 type PreviewSearchApi = {
   search: PreviewSearch;
-  /** 確認してきた項目の向きに項目があるか（`history.state` の `trail` から決める） */
+  /** 閲覧した項目の向きに項目があるか（`history.state` の `trail` から決める） */
   canBack: boolean;
   canForward: boolean;
   /** 今の履歴の行が一覧から開いた項目か */
@@ -105,7 +105,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   const opened = search.id ?? (search.rule === undefined ? undefined : LOCAL_RULE_TARGET);
   const trail: DetailTrail = location.trail ?? (opened === undefined ? EMPTY_TRAIL : { items: [opened], position: 0, seqs: [seq] });
   const tabPicked = location.tabPicked === true;
-  // 項目を変えない移動では、確認してきた項目の履歴と、一覧から開いたマーカー・タブを押して選んだマーカーを引き継ぎ、追加するときは連番を 1 増やす
+  // 項目を変えない移動では、閲覧した項目の履歴と、一覧から開いたマーカー・タブを押して選んだマーカーを引き継ぎ、追加するときは連番を 1 増やす
   const keepTrail =
     (replace: boolean) =>
     (previous: HistoryState | undefined): HistoryState => ({
