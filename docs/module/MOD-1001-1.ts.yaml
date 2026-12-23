@@ -88,12 +88,20 @@ functions:
     process: |-
       リスナーは 1 つの `AbortController` で登録し、解除する。
 
-      1. `window` の `keydown`: 変換中（`isComposing` か `keyCode` 229）は何もしない。Esc の場合は、Esc の直後であることと今のポインターの座標を記録する。それ以外のキーは、Esc の直後の記録を解除する
-      2. `document` の `keydown`: 出している間の Esc で消す。変換中は何もしない。`data-escape` が `own` の場合は、`preventDefault` と `stopPropagation` を呼んでから消す
-      3. `pointermove`: ポインターの座標を記録する。Esc を押した時点の座標と異なる場合は、座標の記録を解除し、対象の上にあれば待ち時間を数え始める
-      4. `pointerover`: `pointerType` が `mouse` 以外の場合と、`layer` の中の場合は何もしない。今と異なる対象に移った場合は、待ちを解除してホバーで出したツールチップを消す。マウスのボタンを押しておらず、Esc を押した時点から座標が変わっている場合は、`HOVER_DELAY_MS` の後に出す
-      5. `focusin`: 対象が `:focus-visible` で、Esc の直後でない場合はすぐに出す。それ以外は消す
-      6. `focusout`・`pointerdown`: 消す。`pointerdown` では Esc の記録も解除する
+      1. `window` の `keydown` を受ける。変換中（`isComposing` か `keyCode` 229）は何もしない
+         - Esc の場合、待ちを解除し、Esc の直後であること・今のポインターの座標・ポインターが乗っている対象を記録する
+         - それ以外のキーの場合、Esc の直後の記録のみを解除する
+      2. `document` の `keydown` を受け、出している間の Esc で消す。変換中は何もしない。`data-escape` が `own` の場合は、`preventDefault` と `stopPropagation` を呼んでから消す
+      3. `pointermove` を受け、ポインターの座標を記録する。Esc を押した時点の座標と異なる場合は、座標の記録を解除し、今の対象で次のように分ける
+         - Esc を押した時点の対象と同じ場合、待ち時間を数えない
+         - Esc の後にポインターの下へ来た対象の場合、待ち時間を数え始める
+      4. `pointerover` を受ける。`pointerType` が `mouse` 以外の場合と、`layer` の中の場合は何もしない
+         - 今と同じ対象の中で移った場合、何もしない
+         - 今と異なる対象か、対象でない要素に移った場合、待ちと、Esc を押した時点の対象の記録を解除し、ホバーで出したツールチップを消す。移った先が対象で、マウスのボタンを押しておらず、Esc を押した時点から座標が変わっている場合は、`HOVER_DELAY_MS` の後に出す
+      5. `focusin` を受ける
+         - 対象が `:focus-visible` で、Esc の直後でない場合、すぐに出す
+         - それ以外の場合、消す
+      6. `focusout`・`pointerdown` を受けて消す。`pointerdown` では Esc の記録も全て解除する
 
       出す処理は、文言が空でない場合に、文言を入れて `showPopover` を呼び、配置する（ツールチップの配置）。対象が `ESCAPE_THROUGH` に一致しない場合は、`layer` の `data-escape` を `own` にする。消す時に `data-escape` を削除する。
 
@@ -147,7 +155,7 @@ functions:
       - name: test_watch_tooltips_when_after_escape
         case: 正常
         summary: Esc の直後は、戻ったフォーカスと静止したポインターで出さない
-        condition: 'ポインターを座標 (10, 10) に移して Esc を押した後、`parametrize`: `focusin` / Tab を押してから `focusin` / 同じ座標の `pointerover` の後に 500 ミリ秒進める / 座標 (12, 10) の `pointermove` の後に 500 ミリ秒進める'
+        condition: 'ポインターを座標 (10, 10) に移して Esc を押した後、`parametrize`: `focusin` / Tab を押してから `focusin` / 同じ座標の `pointerover` の後に 500 ミリ秒進める / 同じ座標の `pointerover` と座標 (12, 10) の `pointermove` の後に 500 ミリ秒進める'
         mock: 同上
         expected: 出ない / 出る / 出ない / 出る
       - name: test_watch_tooltips_when_anchor_changed
@@ -162,12 +170,19 @@ functions:
         condition: ホバーで出した後に戻り値の関数を呼び、別のボタンに `focusin` を送信する
         mock: 同上
         expected: '`hidePopover` が 1 回呼ばれ、その後は `showPopover` が呼ばれない'
+      - name: test_watch_tooltips_when_escape_on_hovered
+        case: 正常
+        summary: Esc を押した時点でポインターが乗っていたボタンでは、離れるまでホバーで出さない
+        condition: 'ホバーで出して Esc で消した後、`parametrize`: 同じボタンの上で `pointermove` / 同じボタンの中のアイコンへ `pointerover` / ほかの要素へ離れてから同じボタンへ `pointerover`。どれも座標を変え、500 ミリ秒進める。続けて、Tab を押してから同じボタンに `focusin` を送信する場合と、出る前の 499 ミリ秒で Esc を押して 1 ミリ秒進める場合'
+        mock: '`vi.useFakeTimers`・`showPopover`・`hidePopover`・`elementFromPoint`（jsdom に無い）・`Element.prototype.matches`（`:focus-visible`）'
+        expected: 出ない / 出ない / 出る。`focusin` では出る。出る前に Esc を押した場合は出ない
 notes:
   単体テスト: 同じフォルダの `tooltips.test.ts` に配置する（knowledge の規約『フォルダ構成』）。実際の位置・最前面の表示・`:focus-visible` は、部品設計『ボタンのツールチップ』の状態の結合テストで確認する
   Esc を 2 か所で受ける理由: |
     Esc の直後であることは `window` のキャプチャで記録する。モーダルは `window` のキャプチャで閉じ、フォーカスを戻す処理が `document` のリスナーより先に動く場合があるため。
     ツールチップを消す処理は `document` のキャプチャで受ける。`window` のキャプチャで消すと、『escape-overlays』が押した時点の状態を記録する前に `data-escape` が無くなり、パネルやモーダルが同時に閉じる場合があるため。
     `document` のキャプチャで伝播を止めると、React の部品のハンドラと、外枠のバブリングのハンドラには Esc が届かない。
+    同じ `document` のキャプチャで先に受ける『term-tips』は、伝播を止めても動く。このため、『term-tips』が `data-escape` を確認し、何もせずに終える。
   title を置き換える範囲: |
     `frontend/src/` の `title` を持つアイコンのみのボタンを、全て `data-tooltip` に置き換える。`ActionIcon` のほか、`button` 要素・`Button`・`PendingButton` で文字を持たないものと、`.ts` が作るボタン（見出しの開閉・図の拡大・図の原文のコピー・差分のミニマップのマーカー・録音中のマーカー）を含める。
 
@@ -177,7 +192,7 @@ notes:
     - 省略した文字の全文と、札・マーカーの説明
     - 部品の引数としての `title`（`ModalFrame`・`FavoriteToggle` など）
 
-    付け戻しを防ぐため、`eslint.config.js` の `no-restricted-syntax` に、`ActionIcon` の `title` を誤りにするセレクタを追加する。
+    付け戻しを防ぐため、`eslint.config.js` の `no-restricted-syntax` に、`ActionIcon` の `title` を誤りにするセレクタを追加する。後のブロックの指定が前のブロックの指定を置き換えるため、`no-restricted-syntax` を指定する全てのブロック（共通・テスト・`.tsx`）に追加する。単体テスト `tooltips.lint.test.ts` で、部品・ストーリー・テストのどのファイル名でも、`ActionIcon` の `title` が誤りになり、`data-tooltip` が合格になることを確認する。
   再利用と新規作成の判定: |
     <!-- table: {"kind": "data"} -->
 

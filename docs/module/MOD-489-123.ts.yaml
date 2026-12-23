@@ -37,6 +37,12 @@ functions:
         condition: '`pointerType` が `mouse` の `pointerdown` の後、D-3 の `a.idref` へ `mouseover` を送信し、続けて `mouseout` を送信して閉じるまで待つ'
         mock: なし
         expected: 開いている間は `a.idref` の `aria-describedby` が `term-tip` で、閉じた後は `aria-describedby` を持たず、ツールチップの要素（`#term-tip`）も文書に無い
+      - name: test_attach_term_tips_when_button_tooltip
+        case: 正常
+        summary: ボタンのツールチップが Esc を受ける間は、本文のマーカーのツールチップを閉じない
+        condition: '用語 2 件に一致したマーカーを押してツールチップを残し、`parametrize`: `data-escape="own"` を持つ `[data-tooltip-layer]` / `data-escape` を持たない `[data-tooltip-layer]` を配置して Esc を押す。前者は、続けて `data-escape` を削除して Esc を押す'
+        mock: なし
+        expected: 残り、`defaultPrevented` が偽。続けて押した Esc で閉じる / 閉じる
     refs:
       - MOD-988-2#functions[statusMarkElement]
       - MOD-988-3#
@@ -111,3 +117,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `hasOpenTip` | tip・ツールチップ・open・pinned・開いている | `currentTip`・`isPinned`（どちらも『term-tips』の内部の関数）・`term-tips.test.ts` の `tipOpen` | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO）。`currentTip` は開いているマーカーの場所を返却せず、`isPinned` は押して残したツールチップだけを対象にする。`tipOpen` はテストのファイルの中の関数で、範囲を指定できない。中では `currentTip` を使用する |
+  ボタンのツールチップとの順番: Esc の処理は、モジュールの読み込み時に `document` のキャプチャへ登録するため、『tooltips』の処理より先に動く。`[data-tooltip-layer][data-escape="own"]` がある場合は何もせず、ボタンのツールチップのみを消させる。順番は、画面設計『詳細パネル』の補足「Esc で閉じる順番」に従う
