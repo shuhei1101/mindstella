@@ -103,7 +103,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     });
     document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
   };
-  // 修正の入力の音声入力（挿入だけ）。返信の入力とは別の入力欄で、画面で同時に 1 つだけ録音する
+  // 修正の入力の音声入力（押した終え方で書き込みを修正するか、挿入だけ）。返信の入力とは別の入力欄で、画面で同時に 1 つだけ録音する
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: editingItem?.thread ?? null, target: editingItem?.target ?? null },

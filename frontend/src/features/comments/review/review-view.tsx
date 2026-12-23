@@ -113,7 +113,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
     });
     document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
   };
-  // 修正の入力の音声入力（設定の挙動で書き込みを修正するか、挿入だけ）
+  // 修正の入力の音声入力（押した終え方で書き込みを修正するか、挿入だけ）
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: editingItem?.thread ?? null, target: editingItem?.target ?? null },

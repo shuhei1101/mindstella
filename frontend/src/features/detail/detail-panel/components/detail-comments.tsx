@@ -294,7 +294,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
     host.current?.querySelector<HTMLElement>(selector)?.focus();
   };
   const shown = [...items, ...removed.map((item) => ({ ...item, gone: true as const }))].sort((a, b) => (order === "newest" ? commentNumber(b.id) - commentNumber(a.id) : commentNumber(a.id) - commentNumber(b.id)));
-  // 修正の入力の音声入力（挿入だけ）。コメントの入力とは別の入力欄で、画面で同時に 1 つだけ録音する
+  // 修正の入力の音声入力（押した終え方で書き込みを修正するか、挿入だけ）。コメントの入力とは別の入力欄で、画面で同時に 1 つだけ録音する
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: null, target: id },
