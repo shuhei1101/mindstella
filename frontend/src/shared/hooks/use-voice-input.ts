@@ -2,17 +2,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getGetTranscriptionQueryOptions, getRecords } from "@/shared/api/generated/preview";
+import { getGetTranscriptionQueryOptions } from "@/shared/api/generated/preview";
 import type { TranscriptionStatus } from "@/shared/api/generated/model";
-import { micSupported, VOICE_TEXT } from "@/shared/core/voice";
-import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
-import { cancelVoice, finishVoice, pauseVoice, resumeVoice, startVoice, takeVoiceResult, useVoiceSessionFor, type VoiceAction, type VoiceDestination, type VoiceResult, type VoiceView } from "@/shared/stores/voice-store";
+import { micSupported, VOICE_TEXT, type VoiceFinish } from "@/shared/core/voice";
+import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
+import { cancelVoice, finishVoice, pauseVoice, resumeVoice, startVoice, takeVoiceResult, useVoiceSessionFor, type VoiceDestination, type VoiceResult, type VoiceView } from "@/shared/stores/voice-store";
 
 /** 音声入力の状態（部品設計の `voice`） */
 type VoicePhase = "idle" | "disabled" | "recording" | "paused" | "transcribing" | "restored";
 
 /** 音声入力の結果（部品の `status` に重ねる） */
-export type VoiceStatus = "idle" | "sent" | "inserted" | "reviewed" | "voice-failed";
+export type VoiceStatus = "idle" | "sent" | "inserted" | "voice-failed";
 
 type VoiceInputOptions = {
   /** 入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`） */
@@ -26,7 +26,7 @@ type VoiceInputOptions = {
   body: string;
   /** 入力欄の中身を書き換える */
   onBodyChange: (body: string) => void;
-  /** ✓ を押したときのカーソルの位置 */
+  /** 録音を終えるボタンを押したときのカーソルの位置 */
   getSelection: () => { start: number; end: number };
   /** 修正の入力で、文字起こしの結果で書き込みを修正できたとき（使う側が修正の入力を閉じ、その行の「修正」のボタンへフォーカスを移す） */
   onEdited?: () => void;
@@ -43,23 +43,14 @@ export const useTranscriptionStatus = () =>
     select: (response) => (response.status === 200 ? response.data : null),
   });
 
-/** 503 の結果から、使用できない旨の可否を組む（知っている挙動とプリセットは残す） */
+/** 503 の結果から、使用できない旨の可否を組む（知っているプリセットは残す） */
 const unavailableStatus = (result: VoiceResult, known: TranscriptionStatus | null): TranscriptionStatus => ({
   presets: [],
-  action: known?.action ?? "review",
   preset: known?.preset ?? null,
   available: false,
   reason: result.reason ?? "stopped",
   detail: result.detail,
 });
-
-const VOICE_ACTIONS = ["review", "send", "insert"] as const satisfies readonly VoiceAction[];
-
-/** 記録の設定の、文字起こしの結果の扱い */
-const transcriptionAction = (records: Awaited<ReturnType<typeof getRecords>> | undefined): VoiceAction | undefined => {
-  const action = records?.status === 200 ? (records.data as { settings?: { transcription?: { action?: string } } }).settings?.transcription?.action : undefined;
-  return VOICE_ACTIONS.find((one) => one === action);
-};
 
 /** マイクのボタンを押せない理由（押せるなら null） */
 const blockedReasonOf = (availability: TranscriptionStatus | null, session: ReturnType<typeof useVoiceSessionFor>): string | null => {
@@ -75,7 +66,6 @@ type LocalResult = { key: string; status: VoiceStatus; detail: string | null; en
 export const useVoiceInput = ({ key, destination, view, label, body, onBodyChange, getSelection, onEdited }: VoiceInputOptions) => {
   const queryClient = useQueryClient();
   const status = useTranscriptionStatus();
-  const records = useQuery(recordsQuery());
   const session = useVoiceSessionFor(key);
   const [result, setResult] = useState<LocalResult>({ key, status: "idle", detail: null, entered: false });
   // 画面に出ている入力欄の識別（削除されたら null）。文字起こしを待つ間に削除されたかを確認する
@@ -88,11 +78,6 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
         setResult({ key: owner, ...next });
       };
       switch (done.kind) {
-        case "reviewed":
-          onBodyChange("");
-          show({ status: "reviewed", detail: null, entered: false });
-          void queryClient.invalidateQueries({ queryKey: commentsQuery().queryKey });
-          return;
         case "sent":
           onBodyChange("");
           show({ status: "sent", detail: null, entered: done.entered });
@@ -167,14 +152,14 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
     if (mine?.phase === "paused") resumeVoice();
   }, [mine]);
 
-  const onVoiceDone = useCallback(async (): Promise<void> => {
+  const onVoiceDone = useCallback(async (finish: VoiceFinish): Promise<void> => {
     if (mine?.phase !== "recording" && mine?.phase !== "paused" && mine?.phase !== "restored" && mine?.phase !== "stalled") return;
     const { start, end } = getSelection();
-    const done = await finishVoice({ body, start, end, action: transcriptionAction(records.data), mounted: () => shownKey.current === key });
+    const done = await finishVoice({ body, start, end, finish, mounted: () => shownKey.current === key });
     if (shownKey.current === key) apply(key, done);
     // 画面に無い間に修正できた: レビュー中の書き込みを読み直すだけにする
     else if (done.kind === "edited") void queryClient.invalidateQueries({ queryKey: commentsQuery().queryKey });
-  }, [apply, body, getSelection, key, mine, queryClient, records.data]);
+  }, [apply, body, getSelection, key, mine, queryClient]);
 
   const onVoiceBlocked = useCallback(() => {
     setResult({ key, status: "voice-failed", detail: blockedReason, entered: false });
@@ -193,6 +178,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
     voiceReason: blockedReason,
     elapsed: mine?.elapsed ?? 0,
     levels: mine?.phase === "recording" || mine?.phase === "paused" ? mine.levels : [],
+    finishing: mine?.finishing ?? undefined,
     status: shown?.status ?? "idle",
     detail: shown?.detail ?? null,
     entered: shown?.entered ?? false,

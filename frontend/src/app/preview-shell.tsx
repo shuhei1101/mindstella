@@ -108,15 +108,15 @@ const voiceTargetFor = (key: string): VoiceTarget | null => {
   return { item: destination.target, full: view === "full" };
 };
 
-/** 録音中なら ✓ の「文字起こし」、文字起こし中は入力欄へフォーカスを移す（画面を開いた後の描画を待つ） */
+/** 録音中なら「挿入」、文字起こし中は入力欄へフォーカスを移す（画面を開いた後の描画を待つ） */
 const focusVoiceInput = (): void => {
   window.setTimeout(() => {
-    const done = document.querySelector<HTMLButtonElement>('button[aria-label="文字起こし"]');
-    if (done !== null) {
-      done.focus();
+    const insert = document.querySelector<HTMLButtonElement>('[data-focus="voice-insert"]');
+    if (insert !== null) {
+      insert.focus();
       return;
     }
-    document.querySelector('button[aria-label="文字起こし中"]')?.closest("form")?.querySelector("textarea")?.focus();
+    document.querySelector('[data-focus="voice-busy"]')?.closest("form")?.querySelector("textarea")?.focus();
   }, 0);
 };
 

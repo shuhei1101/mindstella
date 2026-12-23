@@ -312,6 +312,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       voiceReason={editVoice.voiceReason}
                       elapsed={editVoice.elapsed}
                       levels={editVoice.levels}
+                      finishing={editVoice.finishing}
                       voiceStatus={editVoice.status}
                       voiceDetail={editVoice.detail}
                       onBodyChange={(body) => {
@@ -322,7 +323,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       onVoiceCancel={editVoice.onVoiceCancel}
                       onVoicePause={editVoice.onVoicePause}
                       onVoiceResume={editVoice.onVoiceResume}
-                      onVoiceDone={() => void editVoice.onVoiceDone()}
+                      onVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => { setEditing(null); }}
                       onSubmit={(target, body) => {

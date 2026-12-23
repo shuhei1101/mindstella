@@ -621,7 +621,7 @@ export const VoiceRecordingNarrow: Story = {
 export const VoiceDiscarded: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "discarded", text: "D-022 が削除されたため、録音を破棄しました。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
 /** 入力欄が画面に無い間に、レビュー中への追加に失敗した。バーに理由と「入力欄を開く」を出す */
-export const VoiceFailed: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "failed", text: "D-022 へのコメントをレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
+export const VoiceFailed: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "failed", text: "D-022 へのコメントを送信できませんでした。文字起こしの結果は入力欄に残しています。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
 /** 読み込み直した後に残っている録音がある。バーに録音の行き先と長さ、「入力欄を開く」を出し、扱うまで × を出さない */
 export const VoiceRestorable: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "restorable", text: "D-022 へのコメントの録音（0:42）が残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() } };

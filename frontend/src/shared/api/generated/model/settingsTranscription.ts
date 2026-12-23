@@ -4,10 +4,8 @@
  * mindstella preview
  * OpenAPI spec version: 0.0.0
  */
-import type { SettingsTranscriptionAction } from './settingsTranscriptionAction';
 
 export type SettingsTranscription = {
-  action?: SettingsTranscriptionAction;
   /** @nullable */
   preset?: string | null;
 };

@@ -3,14 +3,15 @@
 import { useId, useRef, type KeyboardEvent, type RefObject, type SyntheticEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { fieldHidden, fieldLocked, useVoiceFocus, voiceProgressShown, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, type VoiceFinish, type VoiceProps } from "@/shared/components/send-form";
+import { fieldHidden, fieldLocked, useVoiceFocus, voiceProgressShown, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, type VoiceProps } from "@/shared/components/send-form";
 import { PendingButton } from "@/shared/components/pending-button";
+import type { VoiceFinish } from "@/shared/core/voice";
 import fieldStyles from "@/shared/styles/field.module.css";
 
 import classes from "./reply-form.module.css";
 
 /** 返信を溜める状態。idle は結果を出さない */
-export type ReplyStatus = "idle" | "saving" | "saved" | "failed" | "sent" | "inserted" | "reviewed" | "voice-failed";
+export type ReplyStatus = "idle" | "saving" | "saved" | "failed" | "sent" | "inserted" | "voice-failed";
 
 /** 本文の最大の文字数（『レビュー中のコメントの追加』の body） */
 const COMMENT_BODY_MAX_LENGTH = 10000;
@@ -97,7 +98,7 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
       <p id={messageId} role="status" data-failed={status === "failed" || status === "voice-failed" || undefined} className={classes.status}>
         {voiceProgressShown({ voice, failed: status === "failed" || status === "voice-failed" }) ? (
           <VoiceProgress voice={voice} elapsed={elapsed} />
-        ) : status === "sent" || status === "inserted" || status === "reviewed" || status === "voice-failed" ? (
+        ) : status === "sent" || status === "inserted" || status === "voice-failed" ? (
           <VoiceResult status={status} detail={detail} entered={entered} />
         ) : (
           <ReplyResult status={status} count={count} detail={detail} />

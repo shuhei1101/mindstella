@@ -3,9 +3,10 @@ import { Button, Textarea } from "@mantine/core";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { fieldHidden, fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, voiceProgressShown, type VoiceFinish, type VoiceProps } from "@/shared/components/send-form";
+import { fieldHidden, fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, voiceProgressShown, type VoiceProps } from "@/shared/components/send-form";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
 import { PendingButton } from "@/shared/components/pending-button";
+import type { VoiceFinish } from "@/shared/core/voice";
 
 import classes from "./review-edit-form.module.css";
 
@@ -16,7 +17,7 @@ type ReviewEditFormProps = VoiceProps & {
   body: string;
   error?: string | null;
   saving?: boolean;
-  /** 音声入力の結果（修正の入力は挿入だけのため `inserted` か `voice-failed`） */
+  /** 音声入力の結果（`inserted` か `voice-failed`） */
   voiceStatus?: VoiceStatus;
   /** 文字起こしできなかった理由（`voiceStatus` が `voice-failed` のとき） */
   voiceDetail?: string | null;

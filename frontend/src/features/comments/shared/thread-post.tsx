@@ -7,7 +7,8 @@ import { AUTHOR_LABELS, PendingMark } from "@/features/comments/shared/thread-st
 import { Icon, type IconName } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
-import type { VoiceFinish, VoiceProps } from "@/shared/components/send-form";
+import type { VoiceProps } from "@/shared/components/send-form";
+import type { VoiceFinish } from "@/shared/core/voice";
 import { reviewLabel, type ReviewItem, type ThreadEvent, type ThreadPostData } from "@/shared/core/comments";
 import { formatJst } from "@/shared/core/format";
 import type { LookupTitle } from "@/shared/core/post-links";

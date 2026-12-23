@@ -35,3 +35,6 @@ steps:
   - op: call
     script: reset_unsupported_mdmark_version
     destructive: true
+  - op: call
+    script: remove_transcription_action
+    destructive: true

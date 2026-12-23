@@ -4,7 +4,6 @@
  * mindstella preview
  * OpenAPI spec version: 0.0.0
  */
-import type { TranscriptionStatusAction } from './transcriptionStatusAction';
 import type { TranscriptionStatusReason } from './transcriptionStatusReason';
 
 export interface TranscriptionStatus {
@@ -14,7 +13,6 @@ export interface TranscriptionStatus {
   /** @nullable */
   detail: string | null;
   presets: string[];
-  action: TranscriptionStatusAction;
   /** @nullable */
   preset: string | null;
 }

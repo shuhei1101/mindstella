@@ -215,12 +215,13 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
         voiceReason={voice.voiceReason}
         elapsed={voice.elapsed}
         levels={voice.levels}
+        finishing={voice.finishing}
         entered={voice.entered}
         onVoiceStart={() => void voice.onVoiceStart()}
         onVoiceCancel={voice.onVoiceCancel}
         onVoicePause={voice.onVoicePause}
         onVoiceResume={voice.onVoiceResume}
-        onVoiceDone={() => void voice.onVoiceDone()}
+        onVoiceDone={(finish) => void voice.onVoiceDone(finish)}
         onVoiceBlocked={voice.onVoiceBlocked}
         open={formOpen}
         onToggleOpen={(next) => { writePrefs({ commentFormClosed: next ? null : true }); }}
@@ -371,6 +372,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       voiceReason={editVoice.voiceReason}
                       elapsed={editVoice.elapsed}
                       levels={editVoice.levels}
+                      finishing={editVoice.finishing}
                       voiceStatus={editVoice.status}
                       voiceDetail={editVoice.detail}
                       onBodyChange={(next) => {
@@ -381,7 +383,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       onVoiceCancel={editVoice.onVoiceCancel}
                       onVoicePause={editVoice.onVoicePause}
                       onVoiceResume={editVoice.onVoiceResume}
-                      onVoiceDone={() => void editVoice.onVoiceDone()}
+                      onVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => {
                         focusAfter(() => { setEditing(null); }, `[data-focus="edit:${item.id}"]`);
