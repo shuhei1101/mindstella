@@ -99,4 +99,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-22T23:41:55.734770+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: 結合テスト 20 ファイルと補助 2 ファイル。TL-4 全件・TL-3 の 2 ファイルが全 pass
+    updated_by: planner
+    updated_at: '2026-12-23T01:02:52.713736+00:00'
