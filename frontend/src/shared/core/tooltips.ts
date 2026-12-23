@@ -141,15 +141,22 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
     escapedAt = null;
     if (hovered !== null && hovered !== escapedOn && event.buttons === 0) waitToShow(hovered);
   };
-  const onPointerOver = (event: PointerEvent): void => {
-    if (event.pointerType !== "mouse" || (event.target instanceof Node && layer.contains(event.target))) return;
-    const anchor = anchorOf(event.target);
-    if (anchor === hovered) return;
+  /** 乗っている対象を替え、待ちと、ホバーで出したツールチップを解除する */
+  const changeHovered = (anchor: HTMLElement | null): void => {
     hovered = anchor;
     escapedOn = null;
     cancelWait();
     if (display.current()?.by === "hover") display.hide();
+  };
+  const onPointerOver = (event: PointerEvent): void => {
+    if (event.pointerType !== "mouse" || (event.target instanceof Node && layer.contains(event.target))) return;
+    const anchor = anchorOf(event.target);
+    if (anchor === hovered) return;
+    changeHovered(anchor);
     if (anchor !== null && event.buttons === 0 && hasMoved(event)) waitToShow(anchor);
+  };
+  const onScreenLeave = (event: PointerEvent): void => {
+    if (event.pointerType === "mouse") changeHovered(null);
   };
   const onPointerDown = (): void => {
     cancelWait();
@@ -175,6 +182,8 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
   document.addEventListener("keydown", onKeyDown, options);
   document.addEventListener("pointermove", onPointerMove, options);
   document.addEventListener("pointerover", onPointerOver, options);
+  // 画面の外へ出た時は pointerover が発生しない。中の要素の pointerleave を受けないよう、キャプチャにしない
+  document.documentElement.addEventListener("pointerleave", onScreenLeave, { signal: controller.signal });
   document.addEventListener("pointerdown", onPointerDown, options);
   document.addEventListener("focusin", onFocusIn, options);
   document.addEventListener("focusout", display.hide, options);
