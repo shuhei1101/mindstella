@@ -58,6 +58,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-23T12:49:36.816540+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 「文字起こしの状態を取りに行く間隔」の根拠を、ボタンの名前に依存しない記載に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T13:04:03.590724+00:00'
 scope_out:
   - item: 録音中の読み込み直しと、文字起こし中に移ったときに送信されない件の原因の特定
     reason: 要望は終え方の選択で、原因の特定を含まない。この作業では、#788 の要件の前提のみを書き換える
