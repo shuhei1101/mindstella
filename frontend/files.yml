@@ -1555,33 +1555,107 @@ files:
   related:
   - to: MOD-489-78
     type: implements
-- path: src/shared/components/body-loading.tsx
-  name: 本文の読み込み中の表示
-  description: 描画のライブラリを待つ間に本文の位置へ出す表示を受け持ち、読み込み中の表示の文言や見た目を変更する際に参照する。
+- path: src/shared/components/library-loading.tsx
+  name: ライブラリの読み込み中の表示
+  description: 描画のライブラリを待つ間に本文・表・ボードの位置へ出す表示を受け持ち、読み込み中の表示の文言や見た目を変更する際に参照する。
   tags:
   - tool:react
   - tool:mantine
   related:
   - to: MOD-986-1
     type: implements
-- path: src/shared/components/body-loading.test.tsx
-  name: 本文の読み込み中の表示のテスト
-  description: 本文の読み込み中の表示の、経過時間に応じた文言と起点の保持を検証し、表示の時間や文言を変更する際に参照する。
+- path: src/shared/components/library-loading.test.tsx
+  name: ライブラリの読み込み中の表示のテスト
+  description: ライブラリの読み込み中の表示の、経過時間と対象に応じた文言と起点の保持を検証し、表示の時間や文言を変更する際に参照する。
   tags:
   - tool:react
   - tool:vitest
   related:
-  - to: frontend/src/shared/components/body-loading.tsx
+  - to: frontend/src/shared/components/library-loading.tsx
     type: tests
-- path: src/shared/components/body-loading.stories.tsx
-  name: 本文の読み込み中の表示のストーリー
-  description: 本文の読み込み中の表示の状態ごとの Storybook のストーリーを持ち、状態やストーリーを追加・変更する際に参照する。
+- path: src/shared/components/library-loading.stories.tsx
+  name: ライブラリの読み込み中の表示のストーリー
+  description: ライブラリの読み込み中の表示の状態ごとの Storybook のストーリーを持ち、状態やストーリーを追加・変更する際に参照する。
   tags:
   - tool:react
   - tool:storybook
   - topic:ストーリー
   related:
-  - to: frontend/src/shared/components/body-loading.tsx
+  - to: frontend/src/shared/components/library-loading.tsx
+    type: see_also
+- path: src/shared/components/tooltip-layer.tsx
+  name: ツールチップ
+  description: 画面全体で 1 つのツールチップの要素を body の直下に描く部品を受け持ち、要素の配置や属性を変更する際に参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-1001-2
+    type: implements
+- path: src/shared/components/tooltip-layer.test.tsx
+  name: ツールチップのテスト
+  description: ツールチップの要素の配置と、モーダルの背面の対象にならないことを検証し、要素の配置や属性を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  related:
+  - to: frontend/src/shared/components/tooltip-layer.tsx
+    type: tests
+- path: src/shared/core/tooltips.ts
+  name: ツールチップの出し入れ
+  description: 文書のポインター・フォーカス・Esc を受けてツールチップの表示と位置を決める処理を受け持ち、出す条件・消す条件・位置を変更する際に参照する。
+  tags:
+  - scope:typescript
+  related:
+  - to: MOD-1001-1
+    type: implements
+- path: src/shared/core/tooltips.test.ts
+  name: ツールチップの出し入れのテスト
+  description: ツールチップを出す条件・消す条件・Esc の動作・位置を検証し、出し入れの処理を変更する際に参照する。
+  tags:
+  - scope:typescript
+  - tool:vitest
+  related:
+  - to: frontend/src/shared/core/tooltips.ts
+    type: tests
+- path: src/shared/core/tooltips.lint.test.ts
+  name: アイコンのみのボタンの title の検出のテスト
+  description: ESLint が ActionIcon の title をファイルの種類によらず誤りにすることを検証し、no-restricted-syntax の設定を変更する際に参照する。
+  tags:
+  - scope:typescript
+  - tool:vitest
+  - tool:eslint
+  related:
+  - to: eslint.config.js
+    type: tests
+- path: src/shared/components/tooltip-layer.module.css
+  name: ツールチップのスタイル
+  description: ツールチップの見た目を CSS Modules で持ち、見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tooltip-layer.tsx
+    type: see_also
+- path: src/shared/components/tooltip-layer.stories.tsx
+  name: ツールチップのストーリー
+  description: ツールチップの状態ごとの Storybook のストーリーを持ち、状態やストーリーを追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/shared/components/tooltip-layer.tsx
+    type: see_also
+- path: src/shared/components/tooltip-layer.stories.module.css
+  name: ツールチップのストーリーのスタイル
+  description: ツールチップのストーリーで、画面の端とスクロールする区画の場面の配置を持ち、場面を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tooltip-layer.stories.tsx
     type: see_also
 - path: src/shared/components/record-text.stories.tsx
   name: 記録の文字のストーリー
@@ -4605,15 +4679,15 @@ files:
   related:
   - to: frontend/src/shared/components/pending-mark.tsx
     type: see_also
-- path: src/shared/components/body-loading.module.css
-  name: 本文の読み込み中の表示のスタイル
-  description: 本文の読み込み中の表示の見た目を CSS Modules で持ち、見た目を変更する際に参照する。
+- path: src/shared/components/library-loading.module.css
+  name: ライブラリの読み込み中の表示のスタイル
+  description: ライブラリの読み込み中の表示の見た目を CSS Modules で持ち、見た目を変更する際に参照する。
   tags:
   - tool:css
   - tool:mantine
   - topic:スタイル
   related:
-  - to: frontend/src/shared/components/body-loading.tsx
+  - to: frontend/src/shared/components/library-loading.tsx
     type: see_also
 - path: src/shared/components/pending-mark.stories.module.css
   name: 保存待ちのマーカーのストーリーのスタイル

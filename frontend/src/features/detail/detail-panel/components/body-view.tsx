@@ -1,11 +1,11 @@
 // 本文のセクション。mdmark が描いた本文に見出しのリンク・本文のマーカー・図を適用し、差分の表示の間は mdmark の差分と図の差分で描く（React の外部の DOM を `useEffect` の中で組む）
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { getLibrary, useLibrary, useLibraryWait, type LibraryName } from "@/shared/adapters/libraries";
 import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { BodyDiffViewSwitch, type BodyDiffView } from "@/shared/components/body-diff-view-switch";
-import { BodyLoading } from "@/shared/components/body-loading";
+import { LibraryLoading } from "@/shared/components/library-loading";
 import { DomHost } from "@/shared/components/dom-host";
 import { blockMedia, DIAGRAM_SOURCE_ATTR, libraryNotice, linkBody, linkHeadings, renderDiagrams, renderMarkdown } from "@/shared/core/body-links";
 import { BEFORE_SOURCE_ATTR, decorateDiagrams, drawHtmlBlocks, headingShift, HTML_BODY_ATTR, lowerHeadings, noteBox, replaceChangedRanges, withoutLineMarks } from "@/shared/core/body-render";
@@ -67,7 +67,9 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
   const waitingSince = useLibraryWait(librariesToDraw({ html, comparing }));
   /** 選んだ時点の本文（今の本文と違うときだけ。同じか、jsdiff を読み込めないときは色を付けずに描く） */
   const base = comparing && jsdiffStatus !== "failed" && before !== null && before !== source ? before : null;
-  const changed = base !== null;
+  // 行の差分を計算しきれない書き換えは、差分も切り替えも出さずに今の本文を描く。時間で打ち切る計算は、やり直すと結果が変わる場合があるため、1 回の結果を切り替え・通知・描き方で共有する
+  const waiting = waitingSince !== null;
+  const tooLarge = useMemo(() => !html && !waiting && base !== null && diffLineParts(base, source, getLibrary("jsdiff") as JsDiff) === null, [html, waiting, base, source]);
   // 資料の本文の取り込み先（ワークスペースの Markdown の本文だけ。配る書き出しは取得しない）。取得の間と失敗したときは取り込み先を指定せずに描く
   const docPath = html || item.body === undefined ? null : bodyDocPath(item.body);
   const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
@@ -102,8 +104,6 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
       return { node: wrapper };
     }
     // 選んだ時点から変わった本文は、「描いた結果」を比較元の Markdown の色分け、「原文の差分」を取り出し元の行の差分で描く
-    // 行の差分を計算しきれない書き換えは、差分を出さずに今の本文を描く
-    const tooLarge = base !== null && diffLineParts(base, source, getLibrary("jsdiff") as JsDiff) === null;
     if (tooLarge) notes.push(noteBox(NOTE_BODY_TOO_LARGE));
     const options = base === null || tooLarge ? {} : view === "source" ? { diffSource: { docId: item.id, before: base, after: source } } : { base };
     // 資料の本文の見出しは mdmark の右側の目次で並べる
@@ -168,7 +168,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     };
     // heading の変更では描き直さない（見出しのリンクがスクロールする）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, diffShown, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread, included]);
+  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, tooLarge, diffShown, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread, included]);
   // 録音中は本文の動画・音声を再生させない（`DomHost` が描き直したら当て直す）
   const mediaBlocked = useVoiceMediaBlocked();
   const section = useRef<HTMLElement>(null);
@@ -180,9 +180,9 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
   return (
     <section ref={section} data-body-view className={classes.section}>
       <h3 className={classes.heading}>{label}</h3>
-      {changed && !html ? <BodyDiffViewSwitch view={view} onChange={onView} /> : null}
+      {base !== null && !html && !tooLarge ? <BodyDiffViewSwitch view={view} onChange={onView} /> : null}
       {waitingSince !== null ? (
-        <BodyLoading startedAt={waitingSince} />
+        <LibraryLoading startedAt={waitingSince} />
       ) : html || comparing || isEmbedded() ? (
         <DomHost create={create} />
       ) : (

@@ -149,7 +149,7 @@ export const DocExportControl = ({ item, source, index }: DocExportControlProps)
     // 中身の DocExportMenu が見出しで名前を持つ dialog なので、Popover には dialog の role を付けさせない
     <Popover opened={open} onChange={changeOpen} withRoles={false}>
       <Popover.Target>
-        <ActionIcon variant="subtle" aria-label="エクスポート" title="エクスポート" aria-haspopup="dialog" aria-expanded={open} onClick={() => { changeOpen(!open); }}>
+        <ActionIcon variant="subtle" aria-label="エクスポート" data-tooltip="エクスポート" aria-haspopup="dialog" aria-expanded={open} onClick={() => { changeOpen(!open); }}>
           <Icon name="download" />
         </ActionIcon>
       </Popover.Target>

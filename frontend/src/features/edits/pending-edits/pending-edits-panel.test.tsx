@@ -52,11 +52,14 @@ describe("PendingEditsPanel Esc", () => {
     // 準備
     stubEdits([EDIT]);
     renderRoute("/?tab=decisions&panel=pending");
-    const title = (await screen.findByRole("button", { name: "保存待ちの編集を閉じる" })).getAttribute("title");
+    const button = await screen.findByRole("button", { name: "保存待ちの編集を閉じる" });
+    const tooltip = button.getAttribute("data-tooltip");
+    const keys = button.getAttribute("aria-keyshortcuts");
     // 実行
     await userEvent.keyboard("{Escape}");
     // 検証
-    expect(title).toBe("閉じる（Esc）");
+    expect(tooltip).toBe("閉じる（Esc）");
+    expect(keys).toBe("Escape");
     await waitFor(() => { expect(new URLSearchParams(window.location.search).has("panel")).toBe(false); });
   });
 });

@@ -50,6 +50,6 @@ describe("TagExprEditor tooltips", () => {
     // 実行
     render(<TagExprEditor expr={{ and: [condition("画面"), { or: [condition("廃止")] }] }} tags={TAGS} onChange={vi.fn()} />);
     // 検証
-    for (const name of ["条件削除", "グループ削除"]) expect(screen.getAllByRole("button", { name })[0]).toHaveAttribute("title", name);
+    for (const name of ["条件削除", "グループ削除"]) expect(screen.getAllByRole("button", { name })[0]).toHaveAttribute("data-tooltip", name);
   });
 });

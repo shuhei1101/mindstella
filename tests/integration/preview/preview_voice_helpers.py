@@ -40,7 +40,7 @@ def assert_mic_blocked_after_click(form: Locator, message: str) -> None:
     """マイクのボタンを押せない見た目にして理由をツールチップに出し、押すと結果の行に理由を出す。"""
     mic = form.get_by_role("button", name="音声で入力")
     expect(mic).to_have_attribute("aria-disabled", "true", timeout=STATUS_TIMEOUT_MS)
-    expect(mic).to_have_attribute("title", STOPPED_REASON)
+    expect(mic).to_have_attribute("data-tooltip", STOPPED_REASON)
     expect(form.get_by_role("button", name="レビューに追加")).to_be_visible()
     # 操作の待ちを省いて押すため、パネルのすべり込みが済んでボタンが画面に収まるまで先に待つ
     expect(mic).to_be_in_viewport(ratio=1)
@@ -55,7 +55,7 @@ def assert_mic_ready(form: Locator) -> None:
     mic = form.get_by_role("button", name="音声で入力")
     expect(mic).to_be_visible()
     expect(mic).not_to_have_attribute("aria-disabled", "true")
-    expect(mic).to_have_attribute("title", "音声で入力")
+    expect(mic).to_have_attribute("data-tooltip", "音声で入力")
 
 
 # 偽のマイク: getUserMedia を、Web Audio の発振器の音を出力するトラックに差し替える（MediaRecorder と AnalyserNode は本物のまま動く）

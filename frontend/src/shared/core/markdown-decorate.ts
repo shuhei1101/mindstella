@@ -144,7 +144,7 @@ const addFoldButton = ({ heading, stored, memory }: { heading: HTMLElement; stor
         "aria-expanded": "true",
         "aria-controls": body.id,
         "aria-label": label,
-        title: label,
+        "data-tooltip": label,
         onclick: () => toggle(heading.dataset["folded"] !== "true"),
       },
       children: [markupIcon("chev")],

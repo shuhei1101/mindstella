@@ -12,7 +12,7 @@ args:
   - name: label
     type: string
     required: true
-    description: 読み上げの名前と、Idle の `title`・ツールチップ。3 つの画面とも「パスをコピー」を指定する
+    description: 読み上げの名前と、Idle のツールチップ。3 つの画面とも「パスをコピー」を指定する
   - name: className
     type: string
     required: false
@@ -25,9 +25,9 @@ events:
     description: 部品の中で `navigator.clipboard.writeText(path)` を呼ぶ。書き込めたら Copied、`navigator.clipboard` が無いか書き込みが拒否されたら Failed の状態にする。使用する側へは通知しない
 states:
   - name: Idle
-    description: 待機。コピーのアイコンを薄い文字色で出し、`title` とツールチップは `label`
+    description: 待機。コピーのアイコンを薄い文字色で出し、ツールチップは `label`
   - name: Copied
-    description: コピーできた。アイコンをチェックに替え、`title` を「コピーしました」にし、画面に出さない `role="status"` の領域で「コピーしました」を読み上げる。文字の通知は出さない。2 秒後に Idle へ戻る。戻る前にもう一度押すと書き込み直して 2 秒を数え直す
+    description: コピーできた。アイコンをチェックに替え、ツールチップを「コピーしました」にし、画面に出さない `role="status"` の領域で「コピーしました」を読み上げる。文字の通知は出さない。2 秒後に Idle へ戻る。戻る前にもう一度押すと書き込み直して 2 秒を数え直す
     notes:
       見せ方: '`play` でクリップボードの書き込みを成功させるモックを適用してボタンを押す'
   - name: Failed
@@ -62,3 +62,6 @@ refs:
     type: references
     when: ローカルルールの `path` を確認するとき
 visibility: internal
+uses:
+  - component: CMP-1001-1#
+    how: ボタンに `data-tooltip` を付け、`label` か「コピーしました」を出す

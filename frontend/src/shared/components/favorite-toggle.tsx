@@ -20,7 +20,7 @@ export const FavoriteToggle = ({ title, on, onToggle, disabled = false, classNam
     data-favorite={on ? "on" : "off"}
     aria-pressed={on}
     aria-label={`${title}をお気に入りに登録`}
-    title={on ? "お気に入りを解除" : "お気に入りに登録"}
+    data-tooltip={on ? "お気に入りを解除" : "お気に入りに登録"}
     disabled={disabled}
     className={`${classes.toggle} ${className ?? ""}`}
     onClick={(event) => {

@@ -464,7 +464,7 @@ describe("DetailPanel", () => {
     const before = window.history.length;
     Element.prototype.scrollIntoView = vi.fn();
     const button = screen.queryByRole("button", { name: "一覧で場所を表示する" });
-    const shownTitle = button?.getAttribute("title") ?? null;
+    const shownTitle = button?.getAttribute("data-tooltip") ?? null;
     // 実行
     if (button !== null) await userEvent.click(button);
     // 検証

@@ -87,7 +87,7 @@ export const SessionStatusBanner = ({ status, onRestart, onReopen, onClose }: Se
           <Body title="追加の MCP とプラグインの記録がありません">
             記録が無いため、追加の MCP とプラグインを付けずに MindStella のセッションを起動しました。コメントは送信できます。追加の MCP とプラグインが要るときは、起動したアプリから再起動してください。
           </Body>
-          <ActionIcon variant="subtle" className={classes.close} aria-label="警告を閉じる" title="警告を閉じる" onClick={onClose}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="警告を閉じる" data-tooltip="警告を閉じる" onClick={onClose}>
             <Icon name="x" />
           </ActionIcon>
         </div>

@@ -126,3 +126,5 @@ visibility: internal
 uses:
   - component: CMP-775-1#
     how: 見出しと本文
+  - component: CMP-1001-1#
+    how: 警告の × のボタンに `data-tooltip` を付ける

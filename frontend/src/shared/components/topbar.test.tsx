@@ -171,7 +171,7 @@ describe("Topbar", () => {
   });
 
   // ボタンは名前を文字で出さず、ツールチップと読み上げに持つ（正常系）
-  test("topbar_when_icon_only", async () => {
+  test("topbar_when_icon_only", () => {
     // 準備
     const { container } = render(
       <Topbar
@@ -189,21 +189,15 @@ describe("Topbar", () => {
         onToggleSettings={vi.fn()}
       />,
     );
-    // 実行
-    screen.getByRole("button", { name: "表示の設定" }).focus();
-    await userEvent.keyboard("{Escape}");
     // 検証
     for (const name of ["表示の設定", "絞り込み", "保存待ち（4 件）", "コメント（レビュー中 3 件）"]) {
+      const label = name.replace(/（.*/, "");
       const button = screen.getByRole("button", { name });
-      expect(button).not.toHaveTextContent(name.replace(/（.*/, ""));
-    }
-    for (const label of ["表示の設定", "絞り込み", "保存待ち", "コメント"]) {
-      const tips = screen.getAllByText(label, { selector: "[aria-hidden='true'] *" });
-      expect(tips.length).toBeGreaterThan(0);
+      expect(button).not.toHaveTextContent(label);
+      expect(button).toHaveAttribute("data-tooltip", label);
     }
     // 話し合いの題名の全文（部品設計の引数 title）を除き、状態の表示とボタンは title 属性を持たない
     expect(container.querySelectorAll("button[title], [role='status'][title], button [title]")).toHaveLength(0);
-    expect(container.querySelector("[data-tipsoff]")).not.toBeNull();
   });
 
   // 重なった ID の通知を出す（正常系）

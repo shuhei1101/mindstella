@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
-import { BodyLoading } from "@/shared/components/body-loading";
+import { LibraryLoading } from "@/shared/components/library-loading";
 import { blockMedia, renderMarkdown } from "@/shared/core/body-links";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { decorateMarkdown, BODY_VIEW_DEFAULT, type BodyView } from "@/shared/core/markdown-decorate";
@@ -98,6 +98,6 @@ const RenderedMarkdownBody = ({
       </div>
     );
   }
-  if (waitingSince !== null) return <BodyLoading startedAt={waitingSince} />;
+  if (waitingSince !== null) return <LibraryLoading startedAt={waitingSince} />;
   return <div ref={host} />;
 };

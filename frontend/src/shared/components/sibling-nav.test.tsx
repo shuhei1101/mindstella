@@ -25,7 +25,7 @@ describe("SiblingNav", () => {
     const next = screen.getByRole("button", { name: "一覧の次の項目" });
     expect(prev).toHaveAttribute("aria-keyshortcuts", "k");
     expect(next).toHaveAttribute("aria-keyshortcuts", "j");
-    expect(prev).toHaveAttribute("title", "一覧の前の項目（K）");
-    expect(next).toHaveAttribute("title", "一覧の次の項目（J）");
+    expect(prev).toHaveAttribute("data-tooltip", "一覧の前の項目（K）");
+    expect(next).toHaveAttribute("data-tooltip", "一覧の次の項目（J）");
   });
 });

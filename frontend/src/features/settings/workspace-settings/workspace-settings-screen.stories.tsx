@@ -6,6 +6,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { WorkspaceSettingsScreen } from "@/features/settings/workspace-settings/workspace-settings-screen";
 import { worker } from "@/testing/msw/browser";
 import { RECORDS } from "@/testing/msw/handlers";
+import { failLibrary, stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 /** 記録を読み込むまで何も描かない画面を、ルーターの中で描く要素にする */
@@ -240,3 +241,27 @@ export const OverLimit: Story = {
 
 /** 空: MindStella のセッションを一度も作っていない。使用中のアカウントは「なし」で、切り替えと新規の会話での再起動は押せない */
 export const Empty: Story = { beforeEach: () => { respond({ session: { status: "none", account: null, specified_account: null }, records: recordsWithLinks(0, "") }); } };
+
+/** mdmark を待つ間（1 秒以上）。2 つの表のそれぞれの位置に、表の名前を入れた読み込み中の表示を出す。ほかの設定は使用できる */
+export const TableLibraryLoading: Story = {
+  beforeEach: () => {
+    respond({ records: recordsWithLinks(2, "関連する場所", ["docs/M1.md", "docs/M2.md"]) });
+    return stallLibrary("mdmark", 2000);
+  },
+};
+
+/** mdmark を 10 秒以上待っている。同じ位置の文言を、時間がかかっていることを伝える文言に替える */
+export const TableLibrarySlow: Story = {
+  beforeEach: () => {
+    respond({ records: recordsWithLinks(2, "関連する場所", ["docs/M1.md", "docs/M2.md"]) });
+    return stallLibrary("mdmark", 11_000);
+  },
+};
+
+/** 待ちの上限を超えたとき。2 つの表のそれぞれの位置に、表示できない理由を出す */
+export const TableLibraryFailed: Story = {
+  beforeEach: () => {
+    respond({ records: recordsWithLinks(2, "関連する場所", ["docs/M1.md", "docs/M2.md"]) });
+    return failLibrary("mdmark");
+  },
+};

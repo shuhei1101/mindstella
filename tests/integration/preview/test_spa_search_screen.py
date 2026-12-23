@@ -325,4 +325,4 @@ def test_close_tooltip(page: Page, spa_preview: str) -> None:
     # 準備・実行
     open_spa(page, spa_preview, "?tab=tasks&search=1")
     # 検証
-    expect(_dialog(page).get_by_role("button", name="検索を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+    expect(_dialog(page).get_by_role("button", name="検索を閉じる")).to_have_attribute("data-tooltip", "閉じる（Esc）")

@@ -144,10 +144,12 @@ describe("DetailHeader", () => {
     for (const [button, reason] of [[backButton, back], [forwardButton, forward]] as const) {
       if (reason === null) {
         expect(button).not.toHaveAttribute("aria-disabled");
+        expect(button).not.toHaveAttribute("aria-describedby");
       } else {
         expect(button).toHaveAttribute("aria-disabled", "true");
         expect(button).not.toBeDisabled();
-        expect(button).toHaveAttribute("title", reason);
+        expect(button).toHaveAttribute("data-tooltip", reason);
+        expect(button).toHaveAccessibleDescription(reason);
       }
     }
     expect(router.state.location.search).toMatchObject({ id: "D-2" });
@@ -216,7 +218,8 @@ describe("DetailHeader", () => {
     // 実行
     await user.click(button);
     // 検証
-    expect(button).toHaveAttribute("title", title);
+    expect(button).toHaveAttribute("data-tooltip", title);
+    expect(button).toHaveAccessibleDescription(disabled === null ? "" : title);
     expect(button.getAttribute("aria-disabled")).toBe(disabled === null ? null : "true");
     expect(onLocate).toHaveBeenCalledTimes(called);
     const tab = screen.getByRole("button", { name: /^コメント/ });
@@ -289,6 +292,7 @@ describe("DetailHeader tooltips", () => {
     // 実行
     await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ full })} />);
     // 検証
-    expect(await screen.findByRole("button", { name })).toHaveAttribute("title", title);
+    expect(await screen.findByRole("button", { name })).toHaveAttribute("data-tooltip", title);
+    expect(screen.getByRole("button", { name })).toHaveAttribute("aria-keyshortcuts", "Escape");
   });
 });

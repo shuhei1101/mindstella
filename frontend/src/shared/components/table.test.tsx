@@ -168,7 +168,7 @@ describe("Table tooltips", () => {
     for (const { name, pressed } of [{ name: "状態まで固定", pressed: "false" }, { name: "タイトルまで固定", pressed: "true" }]) {
       const pin = screen.getByRole("button", { name });
       expect(pin).toHaveAttribute("aria-pressed", pressed);
-      expect(pin).toHaveAttribute("title", name);
+      expect(pin).toHaveAttribute("data-tooltip", name);
     }
   });
 });

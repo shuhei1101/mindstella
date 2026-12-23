@@ -1,0 +1,128 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 見出しのアイコンのみのボタンにキーボードでフォーカスすると名前が表示され、Esc で消えるシナリオを追加する。ライブラリを読み込めない旨の通知は、2 つの文を区切って確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 差分を計算しきれない本文の期待値に、見せ方の切り替えが表示されないことを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 設定の表の準備に時間がかかる間は読み込み中であることが分かり、配信元が応答しない場合は一定の時間で表示できない理由に切り替わるシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: changed
+    detail: タスクのボードの準備に時間がかかる間の、読み込み中の表示と、応答しない場合の理由の表示のシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: changed
+    detail: 資料のボードの準備に時間がかかる間の、読み込み中の表示と、応答しない場合の理由の表示のシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 音声入力のボタンを押せない理由と、録音中のボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: コメントの一覧とスレッドのボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みの修正・削除のボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: コメントの入力のボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 選んだ箇所のコメントの起点の、名前の表示と Esc の動作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 項目の追加のボタンの名前の表示方法が変わり、追加したタスクをボードで確認するため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定の、タブの並べ替えのつまみと閉じるボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索の閉じるボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 絞り込みと表の列のボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: エクスポートのボタンの名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しも同じ画面を使用するため、通信なしで本文とボードが描かれることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: お気に入りの星の名前の表示方法が変わるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールの見出しのボタンの名前の表示方法が変わり、本文の読み込み中の表示の部品も変更するため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: run_only
+    detail: パスのコピーのボタンの名前と、コピーした旨の表示方法が変わるため、回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 読み込み中の表示を出す箇所に設定の表とボードを追加し、本文の差分の切り替えを表示しない条件に、差分を計算しきれない場合を追加する。アイコンのみのボタンの名前が、キーボードのフォーカスでも表示されることを追記する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T06:36:52.492450+00:00'
+  - page: docs/design-policy.mark.md
+    new: false
+    change: ツールチップの見た目と、表示する条件を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T06:36:52.492450+00:00'
+scope_out:
+  - item: 文字を持つボタン・省略した文字の全文・マーカーの説明の title の置き換え
+    reason: 起点 Issue が、アイコンのみのボタン以外の title を対象にしないと定めているため対応しない
+    plan: none
+  - item: 画面設計の accessible_name と、実装の aria-label の一致
+    reason: 要望はツールチップの表示の方法で、読み上げの名前の変更を含まない
+    plan: '#994'
+  - item: 値の欄（value-text）で mdmark を読み込む間の表示
+    reason: 1 つの項目に複数あり、同じ表示が並ぶため、#982 でユーザーが対象にしないと決めた
+    plan: none
+  - item: ボードを要素の高さに収める CSS の、mdmark の指定への付け替え
+    reason: board.tsx の別の箇所の変更で、mdmark の対応を待っている
+    plan: '#998'
+  - item: SC-489-18 の success_guarantee が、削除済みの左右に並べる表示を記載している
+    reason: 規約『V字モデル』から外れ、設計書の記述が実装と一致していない。要望は差分を計算しきれない本文の切り替えの表示で、この記述の修正を含まない
+    plan: '#1002'
+  - item: 左のパネルと絞り込みのドロワーを閉じた後に、開いたボタンへフォーカスを戻す
+    reason: 規約『キーボード操作』から外れている、以前からの動作。要望はツールチップの表示で、閉じた後のフォーカスの戻し先の変更を含まない
+    plan: '#1003'

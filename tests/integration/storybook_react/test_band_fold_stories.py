@@ -85,7 +85,7 @@ def test_folded(open_story: OpenStory) -> None:
     assert measured["overflows"] is True
     assert measured["lines"] == 1
     expect(toggle).to_have_attribute("aria-expanded", "false")
-    expect(toggle).to_have_attribute("title", "通知の全文を表示")
+    expect(toggle).to_have_attribute("data-tooltip", "通知の全文を表示")
     assert _inside(page, "通知の全文を表示")
 
 

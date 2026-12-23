@@ -40,6 +40,12 @@ components:
         condition: 'T-1・T-3 を描き、`parametrize`: `selectedId` だけを T-1 から T-3 に変えて描き直す / T-3 を除いた `columns` で描き直す'
         mock: mdmark の差し替え（プロパティへの代入を記録する）
         expected: '`selected` だけが代入される / `items` が代入される'
+      - name: test_board_when_library_loading
+        case: 正常
+        summary: mdmark を待つ間に、読み込み中の表示を出す
+        condition: 'mdmark を読み込みの途中にして描いて 1 秒進め、続けて `parametrize`: 読み込みを終える / 失敗にする'
+        mock: 描画のライブラリ（『testing-libraries』の `holdLibraries`・`completeLibrary`・`failLibraries`）・`vi.useFakeTimers`
+        expected: 途中は `role="status"` の文字が「ボードを読み込んでいます」で `<mdmark-view>` が無い。その後は `role="status"` が無くなり、`<mdmark-view>` がある / 表示できない理由がある
   - name: ItemCard
     title: 項目のカード
     kind: コンポーネント
@@ -54,4 +60,5 @@ notes:
   mdmark のビュー: '`Board` の背景のドラッグを `<mdmark-view>` の `dragScroll` に任せ、単体テスト `test_board_when_drag_background`・`test_board_when_drag_starts_on_card` を削除する。`Board` は `onOpen` に加えて `onOpenAdded` を受ける。`ItemCard` から `selected`・`onOpen` とタイトルのボタンを削除し、`addedCards(edit, statuses)` は `onOpen` を持たない行を返却する。`AddedCard` はボードの中ではボタンを持たない。単体テスト `test_item_card_when_favorite` は、星を押すと `onToggle` だけが呼ばれ `click` がカードの外へ伝わらないことを確かめる'
   ボードの高さ: '`board.module.css` の `.view` と、その中の mdmark の入れ物（`:global(.mdmark)`・`:global(.mdmark-view)`）を `display: flex`・`flex-direction: column`・`min-height: 0` にし、`:global(.mdmark-view-board)` に `min-height: 0`・`overflow-y: auto` を指定する。`<mdmark-view>` の高さの制限がボードまで届き、ボードが中で縦・横にスクロールする。列を縦に 1 列に並べたボード（`is-stacked`）も、同じ指定で縦にスクロールする。`flex: 1` は入れ物とボードに指定せず、カードが少ないボードの高さと列の大きさを中身のままにする。`scrollRef` を付ける要素（`.mdmark-view-board`）は変えない。mdmark の中の class 名に依存するため、class 名の変更は画面設計『タスク』『検討事項』『資料』の「画面の領域」の結合テストで検出する'
   描き直しとフォーカス: '`<mdmark-view>` は、`selected` 以外のプロパティへ代入するとカードを描き直し、カードのフォーカスが失われる（`selected` だけの代入では、選択中の表示のみを書き換える）。React は参照が変わったプロパティを代入するため、中身が同じ間は同じ参照を指定する。`columns` はモジュールの定数、`items`・`order`・`columnEmptyText` は、中身の文字列（`JSON.stringify`）を依存にした `useMemo` の値にする。開く項目だけが変わる移動（↑・↓・`k`・`j`）では、カードを描き直さない'
+  読み込み中の表示: '`useLibraryWait(["mdmark"])`（モジュール構成『libraries』）が時刻を返却する間は、`<mdmark-view>` の代わりに `LibraryLoading`（モジュール構成『library-loading』）を `target` を「ボード」にして配置する。入れ物（`board.module.css` の `.loading`）に `flex: 1` を指定し、ボードと同じ領域を占める。読み込めない場合の判定を先にし、待ちの上限を超えたら今の理由の文を出す'
 visibility: internal

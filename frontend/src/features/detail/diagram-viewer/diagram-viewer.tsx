@@ -117,11 +117,11 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
       <div className={classes.toolbar}>
         {mapped ? null : (
           <>
-            <ActionIcon variant="subtle" aria-label="縮小" title="縮小" onClick={() => { centerZoom(1 / SCALE.button); }}>
+            <ActionIcon variant="subtle" aria-label="縮小" data-tooltip="縮小" onClick={() => { centerZoom(1 / SCALE.button); }}>
               −
             </ActionIcon>
             <span className={classes.zoom}>{`${String(Math.round(view.scale * 100))}%`}</span>
-            <ActionIcon variant="subtle" aria-label="拡大" title="拡大" onClick={() => { centerZoom(SCALE.button); }}>
+            <ActionIcon variant="subtle" aria-label="拡大" data-tooltip="拡大" onClick={() => { centerZoom(SCALE.button); }}>
               ＋
             </ActionIcon>
           </>

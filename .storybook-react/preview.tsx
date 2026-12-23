@@ -1,4 +1,4 @@
-// ストーリーの共通の準備: Mantine のテーマと画面全体のスタイル・モーダルの背面の inert・MSW の handler・QueryClient
+// ストーリーの共通の準備: Mantine のテーマと画面全体のスタイル・モーダルの背面の inert・ツールチップ・MSW の handler・QueryClient
 import { MantineProvider } from "@mantine/core";
 import type { Preview } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -8,6 +8,7 @@ import { createQueryClient } from "@/app/query-client";
 import { setMdmarkSettings } from "@/shared/adapters/libraries";
 import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { ModalBackgroundInert } from "@/shared/components/modal-background-inert";
+import { TooltipLayer } from "@/shared/components/tooltip-layer";
 import { useThemeStore } from "@/shared/stores/theme-store";
 import { cssVariablesResolver, theme } from "@/shared/styles/theme";
 import { worker } from "@/testing/msw/browser";
@@ -21,6 +22,7 @@ const ThemedProvider = ({ children }: { children: ReactNode }) => {
   return (
     <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} forceColorScheme={colorScheme}>
       <ModalBackgroundInert />
+      <TooltipLayer />
       {children}
     </MantineProvider>
   );

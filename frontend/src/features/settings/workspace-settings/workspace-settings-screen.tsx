@@ -1,5 +1,5 @@
 // 設定の画面（画面設計『設定の画面.tsx』）。ワークスペースの設定をキーごとの入力で書き換え、保存待ちに溜める
-import { ActionIcon, Button, Textarea, TextInput } from "@mantine/core";
+import { ActionIcon, Button, rem, Textarea, TextInput } from "@mantine/core";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -7,8 +7,9 @@ import { createPortal } from "react-dom";
 import { SessionAccountField } from "@/features/settings/workspace-settings/components/session-account-field";
 import { HistoryLimitSchema } from "@/features/settings/workspace-settings/form";
 import { useSessionAccount } from "@/features/settings/workspace-settings/use-session-account";
-import { useLibrary } from "@/shared/adapters/libraries";
+import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
 import { cellRenderer, type MdmarkTableColumn, type MdmarkTableRow } from "@/shared/adapters/mdmark-elements";
+import { LibraryLoading } from "@/shared/components/library-loading";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { pendingMarkOf, SETTINGS_TARGET } from "@/shared/core/edits";
@@ -70,10 +71,24 @@ const PATH_ACTIONS_MIN_WIDTH = 9.5;
 /** mdmark の表で、並べ替えのほかに除外する機能（`<mdmark-table>` が受け付ける機能の名前だけを指定する） */
 const TABLE_FEATURES_OFF = ["pin", "filter", "resize", "count", "columns", "reorder"] as const;
 
+/** 表の見出しと追加のボタンの高さと、表の 1 行の高さ */
+const TABLE_FRAME_HEIGHT = 75;
+const TABLE_ROW_HEIGHT = 46;
+
+type TableLoadingProps = { startedAt: number; target: string; rows: number };
+
+/** 表の位置に出す読み込み中の表示。描いた後に下の設定が動かないよう、表の行数の分の高さを確保する */
+const TableLoading = ({ startedAt, target, rows }: TableLoadingProps) => (
+  <div style={{ minHeight: rem(TABLE_FRAME_HEIGHT + rows * TABLE_ROW_HEIGHT) }}>
+    <LibraryLoading startedAt={startedAt} target={target} />
+  </div>
+);
+
 /** 関連する場所（1 行ずつの表）。mdmark の `<mdmark-table>` で描き、セルの入力欄と削除のボタンを各セルの要素へ描く */
 const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TABLES; rows: Record<string, string>[]; commit: Commit }) => {
   const { label, columns } = TABLES[settingKey];
   const { status } = useLibrary("mdmark");
+  const waitingSince = useLibraryWait(["mdmark"]);
   // セルごとに描く先の要素（行の位置と列のキーで作り、描き直しても同じ要素を使う）
   const [hosts] = useState(() => new Map<string, HTMLElement>());
   const hostOf = (key: string): HTMLElement => {
@@ -90,7 +105,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
   ];
   const tableRows: MdmarkTableRow[] = rows.map((row, at) => ({ key: String(at), values: Object.fromEntries(columns.map((column) => [column.key, row[column.key] ?? ""])) }));
   if (status === "failed") return <p className={classes.text}>mdmark を読み込めないため、関連する場所を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
-  if (status !== "ready") return null;
+  if (waitingSince !== null) return <TableLoading startedAt={waitingSince} target={label} rows={rows.length} />;
   return (
     <div className={classes.box}>
       <mdmark-table role="group" aria-label={label} className={classes.mdmark} columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
@@ -116,7 +131,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
           <ActionIcon
             variant="subtle"
             aria-label={`${String(at + 1)} 行目を削除`}
-            title={`${String(at + 1)} 行目を削除`}
+            data-tooltip={`${String(at + 1)} 行目を削除`}
             onClick={() => { commit(settingKey, rows.filter((_, position) => position !== at)); }}
           >
             <Icon name="trash" />
@@ -136,6 +151,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
 /** 圧縮の後に注入する文書（パスの並び）。関連する場所と同じ `<mdmark-table>` の表で、行ごとにパスの入力欄・上へ移動・下へ移動・削除のボタンを描く */
 const PathListField = ({ settingKey, label, paths, commit }: { settingKey: string; label: string; paths: string[]; commit: Commit }) => {
   const { status } = useLibrary("mdmark");
+  const waitingSince = useLibraryWait(["mdmark"]);
   const [hosts] = useState(() => new Map<string, HTMLElement>());
   // 追加して、まだパスを入れていない行の数。空の行は保存待ちに溜めない
   const [drafts, setDrafts] = useState(0);
@@ -166,7 +182,15 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
     save(next);
   };
   if (status === "failed") return <p className={classes.text}>mdmark を読み込めないため、{label}を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
-  if (status !== "ready") return null;
+  const hint = <p className={classes.text2}>会話を圧縮した後に、Claude Code へ読み込ませる Markdown の文書です。ワークスペースの直下からのパスで記載し、上から順に注入します。</p>;
+  if (waitingSince !== null) {
+    return (
+      <div className={classes.box}>
+        <TableLoading startedAt={waitingSince} target="注入する文書" rows={shown.length} />
+        {hint}
+      </div>
+    );
+  }
   return (
     <div className={classes.box}>
       <mdmark-table role="group" aria-label={label} className={classes.mdmark} columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
@@ -198,13 +222,13 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
           ),
           createPortal(
             <span className={classes.rowActions}>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} title={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} data-tooltip={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
                 <Icon name="up" />
               </ActionIcon>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} title={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} data-tooltip={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
                 <Icon name="down" />
               </ActionIcon>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} title={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} data-tooltip={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
                 <Icon name="trash" />
               </ActionIcon>
             </span>,
@@ -217,7 +241,7 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
         <Icon name="plus" />
         文書を追加
       </Button>
-      <p className={classes.text2}>会話を圧縮した後に、Claude Code へ読み込ませる Markdown の文書です。ワークスペースの直下からのパスで記載し、上から順に注入します。</p>
+      {hint}
     </div>
   );
 };

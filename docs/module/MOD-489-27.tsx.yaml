@@ -20,7 +20,7 @@ components:
         summary: 閉じるボタンのツールチップ
         condition: 検討事項の追加の入力を描く
         mock: MSW
-        expected: 「追加の入力を閉じる」のボタンの `title` が「閉じる（Esc）」
+        expected: 「追加の入力を閉じる」のボタンの `data-tooltip` が「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）
       - name: test_item_add_panel_front_when_operated
         case: 正常
         summary: 左のパネルと重なる間は、最後に操作した側を前に出す

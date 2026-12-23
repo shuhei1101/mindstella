@@ -168,13 +168,15 @@ describe("ModalFrame Esc", () => {
     // 実行
     render(<ModalFrame title="変更履歴" closeLabel="変更履歴を閉じる" onClose={vi.fn()}><p>中身</p></ModalFrame>);
     // 検証
-    expect(await screen.findByRole("button", { name: "変更履歴を閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+    expect(await screen.findByRole("button", { name: "変更履歴を閉じる" })).toHaveAttribute("data-tooltip", "閉じる（Esc）");
+    expect(screen.getByRole("button", { name: "変更履歴を閉じる" })).toHaveAttribute("aria-keyshortcuts", "Escape");
   });
 
   // 手前に部品がある間の Esc では閉じない（正常系）
   test.each([
     { name: "native_dialog", overlay: <dialog open /> },
     { name: "term_tip", overlay: <div id="term-tip" data-test-open /> },
+    { name: "button_tooltip", overlay: <div data-tooltip-layer data-escape="own" /> },
     { name: "footnote", overlay: <span className="mdmark-fn-ref is-open" /> },
     { name: "comment_popover", overlay: <div className="mdmark-comment-popover" /> },
   ])("modal_frame_when_overlay ($name)", async ({ overlay }) => {

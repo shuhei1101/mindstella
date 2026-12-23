@@ -45,7 +45,7 @@ def test_idle(open_story: OpenStory) -> None:
     page = open_story("shared-copypathbutton--idle")
     # 検証
     button = page.get_by_role("button", name=BUTTON_NAME)
-    expect(button).to_have_attribute("title", BUTTON_NAME)
+    expect(button).to_have_attribute("data-tooltip", BUTTON_NAME)
     expect(button.locator("svg")).to_have_attribute("aria-hidden", "true")
     box = button.bounding_box()
     assert box is not None
@@ -59,7 +59,7 @@ def test_copied(open_story: OpenStory) -> None:
     page = open_story("shared-copypathbutton--copied")
     # 検証
     button = page.get_by_role("button", name=BUTTON_NAME)
-    expect(button).to_have_attribute("title", "コピーしました")
+    expect(button).to_have_attribute("data-tooltip", "コピーしました")
     expect(page.get_by_role("status")).to_have_text("コピーしました")
     expect(page.get_by_role("alert")).to_have_count(0)
 

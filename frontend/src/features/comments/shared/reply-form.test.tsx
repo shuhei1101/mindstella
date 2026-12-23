@@ -24,7 +24,8 @@ describe("ReplyForm", () => {
     expect(onSubmit).toHaveBeenCalledWith("TH-1", "案 A にする");
     const submit = screen.getByRole("button", { name: "レビューに追加" });
     expect(submit).toHaveTextContent(/^$/);
-    expect(submit).toHaveAttribute("title", "レビューに追加（Ctrl+Enter）");
+    expect(submit).toHaveAttribute("data-tooltip", "レビューに追加（Ctrl+Enter）");
+    expect(submit).toHaveAttribute("aria-keyshortcuts", "Control+Enter");
   });
 
   // 溜めている（正常系）

@@ -1,0 +1,2 @@
+前提確認: failed
+インストールしたプラグイン b482e3aa173c が修正を含みません（skills/mindmap/preview/spa/assets/*.js に data-tooltip-layer が無い）。プラグインを更新してから実行してください

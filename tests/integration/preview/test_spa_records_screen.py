@@ -149,7 +149,7 @@ def test_add_button_label(page: Page, write_preview: WritePreview, make_item: Ma
     # 準備・実行
     open_spa(page, write_preview(make_item("G-1")), "?tab=terms")
     # 検証
-    expect(page.get_by_role("button", name="用語集の項目を追加")).to_have_attribute("title", "項目追加")
+    expect(page.get_by_role("button", name="用語集の項目を追加")).to_have_attribute("data-tooltip", "項目追加")
 
 
 def test_add_button_visible(page: Page, write_removed_preview: WriteReviewPreview) -> None:

@@ -98,6 +98,7 @@ describe("useEscapeClose", () => {
   // 手前にポップオーバーかモーダルがある間はレイヤーを閉じない（正常系）
   test.each([
     { name: "mantine_popover", html: "<div data-mantine-escape-popover><input /></div>", focused: true },
+    { name: "button_tooltip", html: '<div data-tooltip-layer data-escape="own"></div>', focused: false },
     { name: "table_filter", html: '<div class="mdmark-filter-drawer"><input /></div>', focused: true },
     { name: "diagram_selected", html: '<figure class="mdmark-diagram"><i data-selected></i><input /></figure>', focused: true },
     { name: "aria_modal", html: '<div aria-modal="true"></div>', focused: false },

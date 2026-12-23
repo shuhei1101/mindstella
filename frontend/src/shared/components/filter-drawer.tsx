@@ -125,7 +125,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
         <span aria-live="polite" className={classes.total}>
           {filtering ? `${String(total)} 件中 ${String(shown)} 件` : `${String(total)} 件`}
         </span>
-        <ActionIcon variant="subtle" aria-label="絞り込みを閉じる" title="閉じる（Esc）" className={classes.pushRight} onClick={onClose}>
+        <ActionIcon variant="subtle" aria-label="絞り込みを閉じる" data-tooltip="閉じる（Esc）" aria-keyshortcuts="Escape" className={classes.pushRight} onClick={onClose}>
           <Icon name="x" />
         </ActionIcon>
       </div>

@@ -359,7 +359,7 @@ def test_close_tooltip(page: Page, spa_preview: str) -> None:
     # 準備・実行
     _open(page, spa_preview)
     # 検証
-    expect(_panel(page).get_by_role("button", name="表示の設定を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+    expect(_panel(page).get_by_role("button", name="表示の設定を閉じる")).to_have_attribute("data-tooltip", "閉じる（Esc）")
 
 
 def test_escape_when_focus_outside(page: Page, spa_preview: str) -> None:

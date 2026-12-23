@@ -79,7 +79,7 @@ export const DisplaySettingsPanel = () => {
           <h2 ref={heading} tabIndex={-1} className={classes.title}>
             表示の設定
           </h2>
-          <ActionIcon variant="subtle" aria-label="表示の設定を閉じる" title="閉じる（Esc）" onClick={close}>
+          <ActionIcon variant="subtle" aria-label="表示の設定を閉じる" data-tooltip="閉じる（Esc）" aria-keyshortcuts="Escape" onClick={close}>
             <Icon name="x" />
           </ActionIcon>
         </div>

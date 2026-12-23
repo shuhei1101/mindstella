@@ -579,10 +579,14 @@ items:
   - page: MOD-988-4.ts.yaml
     summary: スレッドの ID のリンクへ指定する、スレッドの検索と開く処理を作るフック
   - page: MOD-986-1.tsx.yaml
-    summary: 描画のライブラリを待つ間に、本文の位置へ出す読み込み中の表示の部品
+    summary: 描画のライブラリを待つ間に、本文・表・ボードの位置へ出す読み込み中の表示の部品
   - page: MOD-986-2.ts.yaml
     summary: ストーリーで描画のライブラリの読み込みを途中か失敗のままにする
   - page: MOD-991-1.ts.yaml
     summary: 重なりの一番上にある 1 つを Esc で閉じる処理と、閉じる処理を登録するフック
   - page: MOD-991-2.ts.yaml
     summary: Esc を先に受ける部品が開いているかと、一番手前のモーダルを検出する関数
+  - page: MOD-1001-1.ts.yaml
+    summary: ボタンのツールチップの出し入れと配置
+  - page: MOD-1001-2.tsx.yaml
+    summary: 画面全体で 1 つのツールチップの要素を配置する部品

@@ -40,6 +40,6 @@ describe("FilterChips tooltips", () => {
     const clears = screen.getAllByRole("button", { name: /の条件を解除$/ });
     // 検証
     expect(clears).toHaveLength(3);
-    for (const clear of clears) expect(clear).toHaveAttribute("title", clear.getAttribute("aria-label"));
+    for (const clear of clears) expect(clear).toHaveAttribute("data-tooltip", clear.getAttribute("aria-label"));
   });
 });

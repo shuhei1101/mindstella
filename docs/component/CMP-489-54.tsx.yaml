@@ -110,3 +110,6 @@ notes:
     | 引数 `missingFiles`（取れなかったファイルのパスをエラーの文の下に並べる） | missing・ファイル・読み込めません・エラーの理由 | 同じ部品の `view` の `error`（mdmark を読めなかった文だけを持つ） | 既存を広げる（`error` の中身を替える引数を足し、新しい `view` の値は作らない） |
 test_file: tests/integration/storybook_react/test_doc_export_menu_stories.py
 visibility: internal
+uses:
+  - component: CMP-1001-1#
+    how: メニューを開くボタンに `data-tooltip` を付ける

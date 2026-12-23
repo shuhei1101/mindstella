@@ -314,7 +314,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   return (
     <div className={classes.view}>
       <div className={classes.header}>
-        <Button variant="subtle" aria-label="一覧へ戻る" title="一覧へ戻る" className={classes.back} onClick={onBack}>
+        <Button variant="subtle" aria-label="一覧へ戻る" data-tooltip="一覧へ戻る" className={classes.back} onClick={onBack}>
           <Icon name="back" />
           <span className={classes.backLabel}>一覧へ戻る</span>
         </Button>

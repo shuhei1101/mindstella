@@ -26,6 +26,7 @@ afterEach(() => {
 describe("hasOpenOverlay", () => {
   // 開いている部品を検出する（正常系）
   test.each([
+    { name: "button_tooltip", open: '<div data-tooltip-layer data-escape="own"></div>', closed: "<div data-tooltip-layer></div>" },
     { name: "term_tip", open: '<div id="term-tip" data-test-open></div>', closed: '<div id="term-tip"></div>' },
     { name: "comment_popover", open: '<div class="mdmark-comment-popover"></div>', closed: "" },
     { name: "footnote", open: '<span class="mdmark-fn-ref is-open"></span>', closed: '<span class="mdmark-fn-ref"></span>' },

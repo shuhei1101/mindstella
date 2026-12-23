@@ -218,16 +218,18 @@ describe("CommentsPanel close and Esc", () => {
 
   // 閉じるボタンのツールチップは、Esc で閉じる一覧でのみ Esc を案内する（正常系）
   test.each([
-    { name: "list", search: "", title: "閉じる（Esc）" },
-    { name: "thread", search: "&thread=TH-1", title: "閉じる" },
-    { name: "review", search: "&review=1", title: "閉じる" },
-  ])("comments_panel_when_close_title ($name)", async ({ search, title }) => {
+    { name: "list", search: "", title: "閉じる（Esc）", keys: "Escape" },
+    { name: "thread", search: "&thread=TH-1", title: "閉じる", keys: null },
+    { name: "review", search: "&review=1", title: "閉じる", keys: null },
+  ])("comments_panel_when_close_title ($name)", async ({ search, title, keys }) => {
     // 準備
     useThreads();
     // 実行
     renderRoute(`/?panel=comments${search}`);
     // 検証
-    expect(await screen.findByRole("button", { name: "コメントの一覧を閉じる" })).toHaveAttribute("title", title);
+    const close = await screen.findByRole("button", { name: "コメントの一覧を閉じる" });
+    expect(close).toHaveAttribute("data-tooltip", title);
+    expect(close.getAttribute("aria-keyshortcuts")).toBe(keys);
   });
 
   // 新規スレッドの入力とタグの絞り込みの × のツールチップ（正常系）
@@ -239,8 +241,8 @@ describe("CommentsPanel close and Esc", () => {
     // 実行
     await userEvent.click(within(panel).getByRole("button", { name: "新規スレッド" }));
     // 検証
-    expect(within(panel).getByRole("button", { name: "新規スレッドの入力を閉じる" })).toHaveAttribute("title", "閉じる");
-    expect(await within(panel).findByRole("button", { name: "タグ「画面」の絞り込みを外す" })).toHaveAttribute("title", "タグ「画面」の絞り込みを外す");
+    expect(within(panel).getByRole("button", { name: "新規スレッドの入力を閉じる" })).toHaveAttribute("data-tooltip", "閉じる");
+    expect(await within(panel).findByRole("button", { name: "タグ「画面」の絞り込みを外す" })).toHaveAttribute("data-tooltip", "タグ「画面」の絞り込みを外す");
   });
 
   // Esc で前の画面へ戻る（正常系）

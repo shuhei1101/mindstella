@@ -16,6 +16,7 @@ from preview_favorites_helpers import (
     seed_prefs,
 )
 from preview_fixture_types import WritePreview, WriteReviewPreview
+from preview_library_helpers import assert_board_loading, assert_board_unavailable
 from preview_list_scroll_helpers import (
     BOARD_AREA,
     BOARD_SIZE,
@@ -255,7 +256,7 @@ def test_add_button_label(page: Page, write_preview: WritePreview, make_item: Ma
     # 準備・実行
     open_spa(page, write_preview(make_item("A-1")), "?tab=docs")
     # 検証
-    expect(page.get_by_role("button", name="資料の項目を追加")).to_have_attribute("title", "項目追加")
+    expect(page.get_by_role("button", name="資料の項目を追加")).to_have_attribute("data-tooltip", "項目追加")
 
 
 def test_add_button_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -703,3 +704,19 @@ def test_moves_from_located(page: Page, write_preview: WritePreview, make_item: 
     open_spa(page, url, f"?tab=docs&view={view}&sort=id&id=A-{LOCATED_NUMBER}")
     # 実行・検証
     assert_moves_from_located(page, "A", view)
+
+
+def test_board_loading_visible_when_library_late(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """mdmark を読み込む間は、ボードの位置に経過時間に応じた読み込み中の表示を出し、読み込みを終えると資料のボードに替える（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1"))
+    # 実行・検証
+    assert_board_loading(page, lambda: open_spa(page, url, "?tab=docs&view=board"), page.locator("[data-card='A-1']"))
+
+
+def test_board_unavailable_visible_when_timed_out(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """mdmark が待ちの上限を超えると、読み込み中の表示を資料のボードを表示できない旨に替え、後から届いても変えない（異常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1"))
+    # 実行・検証
+    assert_board_unavailable(page, lambda: open_spa(page, url, "?tab=docs&view=board"), page.locator("[data-card='A-1']"))

@@ -281,9 +281,6 @@ mismatches:
     name: htmlLinkAction
     kind: missing_in_doc
   - file: frontend/src/shared/core/body-links.ts
-    name: libraryNotice
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/body-links.ts
     name: markExternalLinks
     kind: missing_in_doc
   - file: frontend/src/shared/core/body-links.ts

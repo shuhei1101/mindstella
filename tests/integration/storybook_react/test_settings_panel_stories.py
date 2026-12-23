@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from playwright.sync_api import Page, ViewportSize
+from playwright.sync_api import Page, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -310,3 +310,54 @@ def test_moved_by_key(open_story: OpenStory) -> None:
     # 検証（並びは引数で受けるため、ストーリーの一覧の順は変わらない）
     page.wait_for_function("() => [...document.querySelectorAll('[role=status]')].some((e) => e.textContent === '資料を 8 件中 1 番目に移動しました')")
     assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "資料の並び順を変更"
+
+
+# 並べ替えのつまみの操作の方法と、出しているボタンのツールチップ
+HANDLE_TIP = "ドラッグか ↑・↓ キーで並べ替え"
+TIP = "[data-tooltip-layer]:popover-open"
+
+# ホバーで出すまでの 500 ミリ秒を超える時間（ミリ秒）
+TIP_WAIT_MS = 700
+
+
+def test_handle_tooltip(open_story: OpenStory) -> None:
+    """並べ替えのつまみは、キーボードのフォーカスで操作の方法のツールチップを上に出し、↑ キーで並べ替えた後も残す（正常系）。"""
+    # 準備
+    page = _open(open_story, "default")
+    handle = page.get_by_role("button", name="資料の並び順を変更")
+    handle.focus()
+    page.keyboard.press("Tab")
+    # 実行
+    page.keyboard.press("Shift+Tab")
+    # 検証
+    expect(handle).to_be_focused()
+    expect(page.locator(TIP)).to_have_text(HANDLE_TIP)
+    tip, box = page.locator(TIP).bounding_box(), handle.bounding_box()
+    assert tip is not None
+    assert box is not None
+    assert tip["y"] + tip["height"] <= box["y"] + 1
+    # 実行
+    page.keyboard.press("ArrowUp")
+    # 検証
+    expect(handle).to_be_focused()
+    expect(page.locator(TIP)).to_have_text(HANDLE_TIP)
+
+
+def test_handle_tooltip_when_dragging(open_story: OpenStory) -> None:
+    """マウスでつまみをドラッグしている間は、操作の方法のツールチップを出さない（正常系）。"""
+    # 準備
+    page = _open(open_story, "default")
+    handle = page.get_by_role("button", name="会話ログの並び順を変更")
+    handle.hover()
+    expect(page.locator(TIP)).to_have_text(HANDLE_TIP)
+    start, goal = handle.bounding_box(), page.get_by_role("button", name="検討事項の並び順を変更").bounding_box()
+    assert start is not None
+    assert goal is not None
+    # 実行
+    page.mouse.down()
+    page.mouse.move(goal["x"] + goal["width"] / 2, goal["y"] + goal["height"] / 2, steps=10)
+    expect(page.locator("[data-tab-row=logs][data-dragging]")).to_have_count(1)
+    page.wait_for_timeout(TIP_WAIT_MS)
+    # 検証
+    expect(page.locator(TIP)).to_have_count(0)
+    page.mouse.up()

@@ -1,21 +1,21 @@
-// 本文の読み込み中の表示のストーリー
+// ライブラリの読み込み中の表示のストーリー
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
-import { BodyLoading } from "@/shared/components/body-loading";
+import { LibraryLoading } from "@/shared/components/library-loading";
 import { useThemeStore } from "@/shared/stores/theme-store";
 
 /** 読み込みを始めてから `elapsed` ミリ秒の時点から描く */
-const LoadingAfter = ({ elapsed }: { elapsed: number }) => {
+const LoadingAfter = ({ elapsed, target }: { elapsed: number; target?: string }) => {
   const [startedAt] = useState(() => performance.now() - elapsed);
-  return <BodyLoading startedAt={startedAt} />;
+  return <LibraryLoading startedAt={startedAt} {...(target === undefined ? {} : { target })} />;
 };
 
 const meta = {
-  title: "Shared/BodyLoading",
-  component: BodyLoading,
+  title: "Shared/LibraryLoading",
+  component: LibraryLoading,
   args: { startedAt: 0 },
-} satisfies Meta<typeof BodyLoading>;
+} satisfies Meta<typeof LibraryLoading>;
 
 export default meta;
 
@@ -29,6 +29,9 @@ export const Loading: Story = { render: () => <LoadingAfter elapsed={2000} /> };
 
 /** 待ちが 10 秒以上になったとき。同じ位置の文言を、時間がかかっていることを伝える文言に替える */
 export const Slow: Story = { render: () => <LoadingAfter elapsed={11_000} /> };
+
+/** 本文以外のとき。文言に、読み込んでいるものの名前を入れる */
+export const TargetNamed: Story = { render: () => <LoadingAfter elapsed={2000} target="関連する場所" /> };
 
 /** ダーク。アイコンと文言は、ダークの補足の文字の色にする */
 export const Dark: Story = {

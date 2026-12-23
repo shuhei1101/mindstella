@@ -51,7 +51,7 @@ components:
         summary: 列の固定のツールチップ
         condition: '`parametrize`: 固定していない列 / 固定した列'
         mock: なし
-        expected: 列の固定のボタンの `title` が、読み上げの名前と同じ
+        expected: 列の固定のボタンの `data-tooltip` が、読み上げの名前と同じ
     container: frontend/src/shared/components/table.tsx
 notes:
   単体テスト: 同じフォルダの `table.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -61,5 +61,5 @@ notes:
   開いている項目の行: 部品設計『表』の `selectedId` を受け、ID が同じ行に `data-selected`（選択中の面）、その行のタイトルのボタンに `aria-current="true"` を付け（部品設計『表』の accessibility。カード・ボードと同じくフォーカスを受ける要素に付ける）、留めた列のセルの面も同じ色にする（状態 `Selected`・`SelectedPinned`。#759）。ストーリーに部品設計の `Selected`・`SelectedPinned` を追加し、単体テスト `test_table_when_selected`（`selectedId` が D-2 の表で、D-2 の行だけが `data-selected` を持ち、D-2 のタイトルのボタンだけが `aria-current="true"`）を追加する
   重なり順: '部品設計『表』の `notes` の「重なり順」を `table.module.css` で実装する。`.cell` に `isolation: isolate` を指定してタグと星の `z-index` をセルの中に閉じ込め、`.cell[data-pinned]` に `z-index: 1` を指定する。見出し行（`.head` の 10）と見出し行の固定した列（`.headCell[data-pinned]` の 20）は変えない。タイトルの中の ID のツールチップは popover（top layer）で描くため、セルの重なりの影響を受けない。ストーリーに部品設計の `ScrolledRows`・`ScrolledColumns` を追加する'
   固定した列の位置: '`pinLefts` は、固定する列の見出しのセルを `useLayoutEffect` の中で測り、同じセルを `ResizeObserver` で監視して、幅が変わるたびに測り直す（部品設計『表』の補足「固定した列の位置」）。測り直した値が前と同じなら状態を変えない。監視は、固定する位置（`pinIndex`）か表示する列のキーの並びが変わったときに解除して登録し直し、行の数は条件にしない。ストーリーに部品設計の `PinnedResized` を追加する'
-  ツールチップ: 列の固定のボタンの `title` は `aria-label` と同じ文言にする
+  ツールチップ: 列の固定のボタンの `data-tooltip` は `aria-label` と同じ文言にする
 visibility: internal

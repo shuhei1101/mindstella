@@ -31,7 +31,7 @@ describe("CopyPathButton", () => {
     });
     // 検証
     expect(writeText).toHaveBeenCalledExactlyOnceWith(PATH);
-    expect(screen.getByRole("button", { name: "パスをコピー" })).toHaveAttribute("title", "コピーしました");
+    expect(screen.getByRole("button", { name: "パスをコピー" })).toHaveAttribute("data-tooltip", "コピーしました");
     expect(screen.getByRole("status")).toHaveTextContent("コピーしました");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -51,7 +51,7 @@ describe("CopyPathButton", () => {
       vi.advanceTimersByTime(COPIED_RESET_MS);
     });
     // 検証
-    expect(screen.getByRole("button", { name: "パスをコピー" })).toHaveAttribute("title", "パスをコピー");
+    expect(screen.getByRole("button", { name: "パスをコピー" })).toHaveAttribute("data-tooltip", "パスをコピー");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 

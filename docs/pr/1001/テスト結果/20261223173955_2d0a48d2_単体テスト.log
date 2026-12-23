@@ -1,0 +1,46 @@
+実装の修正の前の単体テスト（Red）。commit: 2d0a48d2
+
+$ npx vitest run --project jsdom frontend/src/shared/core/tooltips.test.ts frontend/src/shared/components/tooltip-layer.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-tooltip-notice-loading
+
+ ❯ |jsdom| frontend/src/shared/core/tooltips.test.ts (46 tests | 4 failed) 80ms
+   ❯ watchTooltips (40)
+     × watch_tooltips_when_focus_moved_by_script (no_key) 3ms
+     × watch_tooltips_when_focus_moved_by_script (enter) 1ms
+     × watch_tooltips_when_focus_moved_by_script (space) 1ms
+     × watch_tooltips_when_focus_moved_by_script (pointer_after_tab) 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_focus_moved_by_script (no_key)
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_focus_moved_by_script (enter)
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_focus_moved_by_script (space)
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_focus_moved_by_script (pointer_after_tab)
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
+
+Received:
+
+  1st vi.fn() call:
+
+    Array []
+
+
+Number of calls: 1
+
+ ❯ frontend/src/shared/core/tooltips.test.ts:207:22
+    205|     focus("focusin", button);
+    206|     // 検証
+    207|     expect(show).not.toHaveBeenCalled();
+       |                      ^
+    208|   });
+    209|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  4 failed | 44 passed (48)
+   Start at  17:20:43
+   Duration  1.03s (environment 47%, setup 38%, transform 7%, tests 7%, import 1%)
+

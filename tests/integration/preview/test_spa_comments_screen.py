@@ -735,7 +735,7 @@ def test_close_tooltip(page: Page, spa_comments_preview: tuple[str, Path], searc
     # 準備・実行
     _open(page, spa_comments_preview, search)
     # 検証
-    expect(_panel(page).get_by_role("button", name="コメントの一覧を閉じる")).to_have_attribute("title", title)
+    expect(_panel(page).get_by_role("button", name="コメントの一覧を閉じる")).to_have_attribute("data-tooltip", title)
 
 
 def test_pin_tooltip(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -743,11 +743,11 @@ def test_pin_tooltip(page: Page, spa_comments_preview: tuple[str, Path]) -> None
     # 準備
     _open(page, spa_comments_preview)
     pin = _panel(page).get_by_role("button", name="ピン止めする（外側を押しても閉じない）")
-    expect(pin).to_have_attribute("title", "ピン止めする")
+    expect(pin).to_have_attribute("data-tooltip", "ピン止めする")
     # 実行
     pin.click()
     # 検証
-    expect(_panel(page).get_by_role("button", name="ピン止めを外す（外側を押したら閉じる）")).to_have_attribute("title", "ピン止めを外す")
+    expect(_panel(page).get_by_role("button", name="ピン止めを外す（外側を押したら閉じる）")).to_have_attribute("data-tooltip", "ピン止めを外す")
 
 
 def test_tag_filter_clear_tooltip(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -755,7 +755,7 @@ def test_tag_filter_clear_tooltip(page: Page, spa_comments_preview: tuple[str, P
     # 準備・実行
     _open(page, spa_comments_preview, "&ttag=画面")
     # 検証
-    expect(_panel(page).get_by_role("button", name="タグ「画面」の絞り込みを外す")).to_have_attribute("title", "タグ「画面」の絞り込みを外す")
+    expect(_panel(page).get_by_role("button", name="タグ「画面」の絞り込みを外す")).to_have_attribute("data-tooltip", "タグ「画面」の絞り込みを外す")
 
 
 def test_new_thread_close_tooltip(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -765,7 +765,7 @@ def test_new_thread_close_tooltip(page: Page, spa_comments_preview: tuple[str, P
     # 実行
     _panel(page).get_by_role("button", name="新規スレッド").click()
     # 検証
-    expect(_panel(page).get_by_role("button", name="新規スレッドの入力を閉じる")).to_have_attribute("title", "閉じる")
+    expect(_panel(page).get_by_role("button", name="新規スレッドの入力を閉じる")).to_have_attribute("data-tooltip", "閉じる")
 
 
 def test_escape_when_focus_outside(page: Page, spa_comments_preview: tuple[str, Path]) -> None:

@@ -158,7 +158,8 @@ describe("FilterDrawer Esc", () => {
     // 実行
     await userEvent.keyboard("{Escape}");
     // 検証
-    expect(screen.getByRole("button", { name: "絞り込みを閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+    expect(screen.getByRole("button", { name: "絞り込みを閉じる" })).toHaveAttribute("data-tooltip", "閉じる（Esc）");
+    expect(screen.getByRole("button", { name: "絞り込みを閉じる" })).toHaveAttribute("aria-keyshortcuts", "Escape");
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

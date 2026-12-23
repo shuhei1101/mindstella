@@ -345,6 +345,8 @@ document.addEventListener(
     const tip = currentTip();
     // 詳細パネルが出したツールチップだけを対象にする
     if (event.key !== "Escape" || tipState === null || tip?.matches(":popover-open") !== true) return;
+    // ボタンのツールチップが Esc を受ける間は、そのツールチップのみを消させる（この処理が先に動く）
+    if (document.querySelector('[data-tooltip-layer][data-escape="own"]') !== null) return;
     const back = tip.contains(document.activeElement) ? tipState.mark : null;
     event.preventDefault();
     event.stopPropagation();

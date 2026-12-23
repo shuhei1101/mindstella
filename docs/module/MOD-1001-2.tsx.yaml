@@ -1,0 +1,34 @@
+id: MOD-1001-2
+title: プレビュー / tooltip-layer
+lead: 画面全体で 1 つのツールチップの要素を配置する部品。
+components:
+  - name: TooltipLayer
+    title: ボタンのツールチップ
+    kind: コンポーネント
+    container: frontend/src/shared/components/tooltip-layer.tsx
+    usecase: 共通
+    summary: 部品設計『ボタンのツールチップ』の要素を `body` の直下に描き、描いている間は `watchTooltips` を動かす
+    description: |
+      - `createPortal` で `document.body` に描く。要素は `popover="manual"`・`aria-hidden="true"`・`data-tooltip-layer` を持ち、中に文言の `span` を 1 つ持つ
+      - `useEffect` で `watchTooltips` を呼び、外れた時に戻り値の関数を呼ぶ。props と状態は持たない。『app』が `useLayoutEffect` で始める `watchEscapeState` より後に登録し、モーダルを持つ部品より前に配置して、モーダルの処理より先に Esc を記録する
+      - 見た目は `tooltip-layer.module.css` に持つ。ボタンとの間隔は要素の余白に含め、ポインターを移す途中で離れた判定にしない
+    refs:
+      - CMP-1001-1#
+      - MOD-1001-1#functions[watchTooltips]
+    unit_tests:
+      - name: test_tooltip_layer
+        case: 正常
+        summary: body の直下に、読み上げから除外した要素を描く
+        condition: '`data-tooltip` を持つボタンと一緒に描き、Tab を押してから `focusin` を送信し、続けてアンマウントする'
+        mock: '`showPopover`・`hidePopover`・`elementFromPoint`（jsdom に無い）・`Element.prototype.matches`（`:focus-visible`）'
+        expected: '`body` の直下に `aria-hidden="true"` の `[data-tooltip-layer]` があり、文字が `data-tooltip` の値になる。アンマウントで要素が無くなる'
+      - name: test_tooltip_layer_when_modal_open
+        case: 正常
+        summary: モーダルの背面の inert の対象にしない
+        condition: '`ModalBackgroundInert` と一緒に描き、`[data-portal]` の中に `role="dialog"`・`aria-modal="true"` の要素を追加する'
+        mock: 同上
+        expected: 描いた入れ物は `inert` を持ち、`[data-tooltip-layer]` は `inert` を持たない
+notes:
+  単体テスト: 同じフォルダの `tooltip-layer.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  配置: '`App`（モジュール構成『app』）と Storybook の preview が、`MantineProvider` の中に 1 つずつ配置する。ストーリーは個別に配置しない'
+visibility: internal

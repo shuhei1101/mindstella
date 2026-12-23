@@ -44,6 +44,7 @@ mindstella の画面全体に通すデザインの方向性。
 | 補助のボタン | 初期設定に戻すなどの補助の操作 | `--mantine-color-muted` / `--mantine-color-text` | 面よりわずかに暗い面 |
 | 取り消せない操作 | 項目を削除するボタン | `--mantine-color-error`（部品は `color="red"`） | 要見直しの赤と同じ色相 |
 | 重ねるメニュー | 表示する列などのメニュー・ポップオーバー | `--mantine-color-popover` / `--mantine-color-text` | 面と同じ色に重ねる面の影 |
+| ツールチップ | アイコンのみのボタンの名前と、押せない理由 | `--mantine-color-text` / `--mantine-color-body` | 文字色で塗り、画面の地の色で文字を描く。ライトは暗い面、ダークは明るい面になる |
 | ホバー | 押せるものに乗せたとき・キーボードのフォーカスがある表のセル | `--mantine-color-default-hover` / `--mantine-color-row-hover` | 面だけを変え、全ての画面で同じ値を使う。`--mantine-color-row-hover` は文字色を面へ 4% 混ぜた派生 |
 | 選択中 | 選んだ行・項目 | `--mantine-color-row-selected` | マーカーの色の薄い面（`--mantine-color-mark-weak`）と細い枠 |
 | 状態 | 状態のマーカー（決定済み・未決定・要見直し・保留・未整理・取り下げ） | `--mantine-color-st-done` / `--mantine-color-st-open` / `--mantine-color-st-review` / `--mantine-color-st-hold` / `--mantine-color-st-loose` / `--mantine-color-st-off` | 状態の表示だけに使い、色に加えて形状でも分ける |
@@ -78,6 +79,7 @@ mindstella の画面全体に通すデザインの方向性。
 | 部品（ボタン・入力・切り替え） | 1px の線 | 高さは `--mantine-size-control` に揃える |
 | ID のボタン | 1px の線 | 見えている枠を縦横 `--mantine-size-target-min` 以上にする |
 | 詳細パネル・検索 | 面と線、重ねる面には影（`--mantine-shadow-lg` / `--mantine-shadow-md`） | 詳細パネルはどの種類の項目も既定の幅（640px）で開き、ドラッグで変えた幅をそのタブで保つ。検索は地を暗くして重ねる |
+| ツールチップ | 塗った面だけ。線と影は使わない | 幅は 256px まで。ホバーは 500 ミリ秒待って出し、Tab などのキーで移したフォーカスはすぐに出す |
 | 図（本文の mermaid） | 面と線 | ノードの面・線・辺のラベルの地と文字をトークンから決める |
 | 本文の引用・Alert | 引用は面の色だけ、Alert は種類の色の薄い面と細い枠 | 角丸は mdmark の角丸（`--mdmark-radius`）を `--mantine-radius-sm` に揃える |
 | フォーカス | マーカーの色の 2px の輪 | ホバー（面の色）・選択中（マーカーの色の薄い面）と見分ける |

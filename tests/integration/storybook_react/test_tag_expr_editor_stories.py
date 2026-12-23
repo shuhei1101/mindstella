@@ -84,4 +84,4 @@ def test_button_tooltip(open_story: OpenStory, name: str) -> None:
     # 準備・実行
     page = open_story("shared-tagexpreditor--nested")
     # 検証
-    expect(page.get_by_role("button", name=name).first).to_have_attribute("title", name)
+    expect(page.get_by_role("button", name=name).first).to_have_attribute("data-tooltip", name)

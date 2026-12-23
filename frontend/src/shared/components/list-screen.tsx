@@ -288,7 +288,7 @@ const changedColumns = (index: RecordIndex, unreadSets: readonly string[]): List
 /** 項目追加のボタン（アイコンだけ）。表では列の表示のボタンの左、ほかの見せ方では切り替えの帯の右端に配置する */
 const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: ScreenEdit | null; shown: boolean; className?: string }) =>
   edit === null || !shown ? null : (
-    <ActionIcon variant="default" aria-label={`${KIND_SPECS[kind].label}の項目を追加`} title="項目追加" className={className} onClick={edit.onAdd}>
+    <ActionIcon variant="default" aria-label={`${KIND_SPECS[kind].label}の項目を追加`} data-tooltip="項目追加" className={className} onClick={edit.onAdd}>
       <Icon name="plus" />
     </ActionIcon>
   );

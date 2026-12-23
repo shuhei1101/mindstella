@@ -43,6 +43,7 @@ directory: |-
       app-error.ts        AppError
       embedded.ts         配る書き出しの埋め込みの記録と、API の応答の代わり
       escape-overlays.ts  Esc を先に受ける部品と、一番手前のモーダルの検出
+      tooltips.ts         ボタンのツールチップの出し入れと配置
       workspace-path.ts   開いた画面のワークスペースのパスの頭と、端末の保存領域のキー
       preview-search.ts   SPA の search の Zod と、記録に合わせた補正
       records.ts          記録の型・索引・関係する項目
@@ -79,7 +80,8 @@ directory: |-
   frontend/src/
     shared/components/
       pending-button.tsx    書き込みを待つ間の表示を持つ Mantine の Button
-      body-loading.tsx      描画のライブラリを待つ間に、本文の位置へ出す表示
+      library-loading.tsx   描画のライブラリを待つ間に、本文・表・ボードの位置へ出す表示
+      tooltip-layer.tsx     画面全体で 1 つのボタンのツールチップ
       icon.tsx              lucide-react の線のアイコンと状態のマーカー
       topbar.tsx            トップバー
       topbar.stories.tsx    トップバーの状態ごとのストーリー
@@ -140,5 +142,5 @@ notes:
   ローカルルール: '`frontend/openapi.yaml` に `GET /api/local-rule`（operationId `getLocalRule`・応答 `LocalRuleReply` の `content: string | null`・500 は `Problem`）を足し、まとめて保存の応答 `SaveReply` に `local_rule: boolean`（必須）を足す。orval で `api/generated/` を作り直し、MSW の handler（`frontend/src/testing/msw/handlers.ts`）に `GET */api/local-rule` を足す。`features/settings/local-rule/` に `local-rule-panel.tsx`・`components/local-rule-field.tsx`・`use-local-rule.ts` を置く'
   パスのコピーの API の変更: '`frontend/openapi.yaml` の `Item` に任意の `file_path`（string）、`LocalRuleReply` に必須の `path`（string）を加えて orval で `shared/api/generated/` を作り直す。`frontend/src/testing/` の MSW のローカルルールの応答にも `path` を加える（#825）'
   外部の資料の直コミットの可否の API: '`frontend/openapi.yaml` に `GET /api/external-docs/{id}/commit-check`（operationId `getExternalDocCommitCheck`・応答 `ExternalDocCommitCheckReply` の `uncommittable: string | null`・404 と 502 は `Problem`）を加えて orval で `shared/api/generated/` を作り直す。`frontend/src/testing/msw/handlers.ts` に `uncommittable: null` を返却する handler を加える'
-  スタイル: knowledge の規約『Mantine のスタイル』『デザイントークン』のとおり、UI 部品は Mantine の部品を使用し、スタイルは `shared/styles/theme.ts` のテーマ 1 つと、部品の横の `{部品}.module.css`・部品の props で記載する。`main.tsx` と Storybook の preview で、`shared/styles/index.css`（先頭で `@layer mantine;` を宣言し、リセットを `mantine` の layer の中に持つ）を `@mantine/core/styles.layer.css` より先に読み込み、`App` が `MantineProvider` で包む。`App` と Storybook の preview は `MantineProvider` の中に `ModalBackgroundInert`（モジュール構成『modal-background-inert』）を配置し、モーダルの背面に `inert` を付ける。同じ用途の部品を Mantine が持たないものと、置き換えると振る舞いが変わるものは、今の部品のまま CSS Modules と `var(--mantine-*)` で装飾する
+  スタイル: knowledge の規約『Mantine のスタイル』『デザイントークン』のとおり、UI 部品は Mantine の部品を使用し、スタイルは `shared/styles/theme.ts` のテーマ 1 つと、部品の横の `{部品}.module.css`・部品の props で記載する。`main.tsx` と Storybook の preview で、`shared/styles/index.css`（先頭で `@layer mantine;` を宣言し、リセットを `mantine` の layer の中に持つ）を `@mantine/core/styles.layer.css` より先に読み込み、`App` が `MantineProvider` で包む。`App` と Storybook の preview は `MantineProvider` の中に `ModalBackgroundInert`（モジュール構成『modal-background-inert』）を配置し、モーダルの背面に `inert` を付ける。同じ場所に `TooltipLayer`（モジュール構成『tooltip-layer』）を 1 つ配置し、アイコンのみのボタンは `title` ではなく `data-tooltip` で名前を出す。同じ用途の部品を Mantine が持たないものと、置き換えると振る舞いが変わるものは、今の部品のまま CSS Modules と `var(--mantine-*)` で装飾する
 visibility: internal

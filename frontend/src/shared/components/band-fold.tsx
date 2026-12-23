@@ -24,7 +24,7 @@ export const BandFold = ({ children, role }: BandFoldProps) => {
         {children}
       </div>
       {exceeds || open ? (
-        <ActionIcon variant="subtle" className={classes.toggle} aria-expanded={open} aria-controls={textId} aria-label={open ? "通知を折りたたむ" : "通知の全文を表示"} title={open ? "通知を折りたたむ" : "通知の全文を表示"} onClick={() => { setOpen((value) => !value); }}>
+        <ActionIcon variant="subtle" className={classes.toggle} aria-expanded={open} aria-controls={textId} aria-label={open ? "通知を折りたたむ" : "通知の全文を表示"} data-tooltip={open ? "通知を折りたたむ" : "通知の全文を表示"} onClick={() => { setOpen((value) => !value); }}>
           <Icon name="chev" className={open ? classes.chevronOpen : classes.chevron} />
         </ActionIcon>
       ) : null}

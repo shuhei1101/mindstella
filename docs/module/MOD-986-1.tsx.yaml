@@ -1,24 +1,24 @@
 id: MOD-986-1
-title: プレビュー / body-loading
-lead: 描画のライブラリを待つ間に、本文の位置へ出す読み込み中の表示。
+title: プレビュー / library-loading
+lead: 描画のライブラリを待つ間に、本文・表・ボードの位置へ出す読み込み中の表示。
 visibility: internal
 constants:
   - name: SLOW_DELAY_MS
     title: 文言を替えるまでの時間
-    container: frontend/src/shared/components/body-loading.tsx
+    container: frontend/src/shared/components/library-loading.tsx
     usecase: 共通
     summary: 読み込みを始めてから、時間がかかっていることを伝える文言に替えるまでのミリ秒（規約『表示の安定』の「10 秒以上」）
     value: '10_000'
 components:
-  - name: BodyLoading
-    title: 本文の読み込み中の表示
+  - name: LibraryLoading
+    title: ライブラリの読み込み中の表示
     kind: コンポーネント
-    container: frontend/src/shared/components/body-loading.tsx
+    container: frontend/src/shared/components/library-loading.tsx
     usecase: 項目の詳細を読む
-    summary: 部品設計『本文の読み込み中の表示』の props・状態を持つ。`role="status"` の要素を配置し、読み込みを始めてからの経過時間に応じて中身を替える
+    summary: 部品設計『ライブラリの読み込み中の表示』の props・状態を持つ。`role="status"` の要素を配置し、読み込みを始めてからの経過時間に応じて中身を替える
     description: |-
       - 配置した時点の `startedAt` を `useState` の初期値として保持し、外れるまで使用する。描き直しで異なる値を受けても反映しない（2 つのライブラリの片方が先に届いても、起点を後ろへ動かさない）。待ち終えると使用する側がこの部品を外すため、保持した値も破棄される。待つ間に別の項目を開くと部品を配置し直すため、その時点で待っているライブラリの `startedAt` から数える
-      - 段階は `waiting`（中身なし）・`loading`（「本文を読み込んでいます」）・`slow`（「本文の読み込みに時間がかかっています」）の 3 つにする。配置した時点の段階は、`performance.now()` と `startedAt` の差から求める
+      - 段階は `waiting`（中身なし）・`loading`（「{`target`}を読み込んでいます」）・`slow`（「{`target`}の読み込みに時間がかかっています」）の 3 つにする。配置した時点の段階は、`performance.now()` と `startedAt` の差から求める
       - 次の段階までの残り時間を `useEffect` の `setTimeout` で待ち、外れるか段階が替わったら解除する
       - `loading` までの時間は `PENDING_SPINNER_DELAY_MS`（モジュール構成『pending-button』）、`slow` までの時間は `SLOW_DELAY_MS` を使用する
     props:
@@ -26,36 +26,47 @@ components:
         type: number
         required: true
         description: 待っているライブラリの読み込みを始めた時刻（`performance.now()` の値）。モジュール構成『libraries』の `useLibraryWait` の戻り値を指定する
+      - name: target
+        type: string
+        required: false
+        default: 本文
+        description: 読み込んでいるものの名前。文言に入れる
     refs:
       - CMP-986-1#
       - MOD-489-89#constants[PENDING_SPINNER_DELAY_MS]
     unit_tests:
-      - name: test_body_loading
+      - name: test_library_loading
         case: 正常
         summary: 経過時間に応じて中身を替え、同じ要素を保つ
         condition: '`startedAt` に今の時刻を指定して描き、合計 999・1000・9999・10000 ミリ秒まで進める'
         mock: '`vi.useFakeTimers`（`performance` を含む）'
         expected: '`role="status"` の要素は全ての時点で同じ要素。中身は、999 ミリ秒では空、1000・9999 ミリ秒では「本文を読み込んでいます」、10000 ミリ秒では「本文の読み込みに時間がかかっています」'
-      - name: test_body_loading_when_started_earlier
+      - name: test_library_loading_when_started_earlier
         case: 正常
         summary: 配置した時点の経過時間に応じた中身で描く
         condition: '`parametrize`: `startedAt` が今の時刻の 2 秒前 / 11 秒前。時計を進めない'
         mock: '`vi.useFakeTimers`（`performance` を含む）'
         expected: 「本文を読み込んでいます」 / 「本文の読み込みに時間がかかっています」
-      - name: test_body_loading_when_started_at_changed
+      - name: test_library_loading_when_started_at_changed
         case: 正常
         summary: 待つ間に起点を変えない
         condition: '`startedAt` に 11 秒前を指定して描いた後、今の時刻を指定して描き直す'
         mock: '`vi.useFakeTimers`（`performance` を含む）'
         expected: 「本文の読み込みに時間がかかっています」のまま
+      - name: test_library_loading_when_target
+        case: 正常
+        summary: 文言に対象の名前を入れる
+        condition: '`target` に「ボード」を指定する。`parametrize`: `startedAt` が今の時刻の 2 秒前 / 11 秒前'
+        mock: '`vi.useFakeTimers`（`performance` を含む）'
+        expected: 「ボードを読み込んでいます」 / 「ボードの読み込みに時間がかかっています」
 notes:
-  単体テスト: 同じフォルダの `body-loading.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  単体テスト: 同じフォルダの `library-loading.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `BodyLoading` | 読み込み中・スピナー・`Loader`・`role="status"` | `PendingButton`（ボタンの待ち） | 別に新規作成する。理由は部品設計『本文の読み込み中の表示』の補足に記載した |
+    | `LibraryLoading` | 読み込み中・スピナー・`Loader`・`role="status"` | `PendingButton`（ボタンの待ち） | 別に新規作成する。理由は部品設計『ライブラリの読み込み中の表示』の補足に記載した |
     | 1 秒の定数 | 1000・`DELAY_MS`・待つ間 | `PENDING_SPINNER_DELAY_MS`（`pending-button.tsx`）・`SENDING_NOTICE_DELAY_MS`（`send-form.tsx`） | 既存を使用する。`PENDING_SPINNER_DELAY_MS` と意味が同じ（待ちの表示を出すまでの時間）ため、公開して使用する。フロントエンドは定数モジュールを持たず、部品のファイルから定数を公開しているため（`copy-path-button.tsx` の `COPIED_RESET_MS`）、配置先は変えない |
     | `SLOW_DELAY_MS` | 10000・10_000・slow | なし | 別に新規作成する。このファイルのみで使用するため、ファイル先頭の定数にする（判定フローチャート『設定値の置き場所』） |
 

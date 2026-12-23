@@ -52,6 +52,6 @@ describe("ChipsInput tooltips", () => {
     // 実行
     render(<ChipsInput controlId="tags" name="タグ" values={["一"]} onChange={vi.fn()} />);
     // 検証
-    expect(screen.getByRole("button", { name: "一 を解除" })).toHaveAttribute("title", "一 を解除");
+    expect(screen.getByRole("button", { name: "一 を解除" })).toHaveAttribute("data-tooltip", "一 を解除");
   });
 });

@@ -400,10 +400,33 @@ elements:
       type: wrap
       unbounded: true
     visible_when: サーバーにつながって開いていて、その検討事項が送信前の案の選択（レビュー中）か送信済みの利用者の選択（`user_choice`）を持つとき
+  - name: ボードの読み込み中の表示
+    kind: progress
+    component: CMP-986-1#
+    args:
+      - name: startedAt
+        value: mdmark の読み込みを始めた時刻
+      - name: target
+        value: ボード
+    position: ボードの位置
+    description: ボードの代わりに出し、mdmark を読み込み終えたらボードに替える。ボードと同じ領域を占め、周囲の要素の位置を動かさない。表示形式の切り替えと絞り込みは、待つ間も使用できる
+    visible_when: 表示形式がボードで、mdmark を読み込む間。文言は、読み込みを始めてから 1 秒以上で出す
+  - name: ボードを表示できない旨
+    kind: label
+    label: mdmark を読み込めないため、ボードを表示できません。ネットワークにつながっているか確認して、再読み込みしてください。
+    position: ボードの位置
+    description: ボードの代わりに出す
+    io: output
+    visible_when: 表示形式がボードで、mdmark を読み込めなかったとき（待ちの上限を超えたときを含む）
 lead: 検討事項をボード（既定）・表で見る画面。
 notes:
   コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/decisions/121/standard/index.html`
   削除した項目のモック: 削除した項目の帯の見本は `docs/mock/pages/decisions/179/b-band/index.html`
+  読み込みの途中の確認: |
+    | 要素 | 確認すること | 結合テスト |
+    | --- | --- | --- |
+    | ボードの読み込み中の表示 | mdmark の応答を止めて開くと、1 秒以上で「ボードを読み込んでいます」が出る。応答を再開すると消え、ボードが描かれる | `test_board_loading_visible_when_library_late` |
+    | ボードを表示できない旨 | mdmark が待ちの上限を超えると、読み込み中の表示がこの旨に替わる | `test_board_unavailable_visible_when_timed_out` |
 test_file: tests/integration/preview/test_spa_decisions_screen.py
 refs:
   - to: IF-489-70

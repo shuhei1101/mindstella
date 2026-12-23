@@ -11,6 +11,17 @@ from playwright.sync_api import Locator, Page, Route, expect
 from preview_edit_helpers import wait_edits_match, wait_saved_edit
 from preview_fixture_types import StartFakeTranscriber, WritePreview, WriteReviewPreview
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+from preview_library_helpers import (
+    LIBRARY_DRAWN_MS,
+    LIBRARY_TIMEOUT_MS,
+    MDMARK_URL,
+    HeldLibrary,
+    hold_library,
+    loading_text,
+    slow_text,
+    wait_mdmark_drawn,
+    watch_loading,
+)
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import wait_transcription_status
 from workspace_fixtures import MakeEdit, MakeItem
@@ -597,4 +608,88 @@ def test_row_button_tooltip(page: Page, write_preview: WritePreview, make_item: 
     # 実行
     open_spa(page, url, "?tab=settings")
     # 検証
-    expect(page.get_by_role("group", name=group).get_by_role("button", name=name)).to_have_attribute("title", name)
+    expect(page.get_by_role("group", name=group).get_by_role("button", name=name)).to_have_attribute("data-tooltip", name)
+
+
+# mdmark で描く 2 つの表の、読み込み中の表示の対象の名前と、読み込めない旨の文言
+TABLE_TARGETS = ("関連する場所", "注入する文書")
+TABLE_UNAVAILABLE_TEXTS = tuple(f"mdmark を読み込めないため、{name}を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。" for name in ("関連する場所", "圧縮の後に注入する文書"))
+
+# 表を描いた前後で許可する、表の下の設定の位置の差（px）
+TABLE_SHIFT_TOLERANCE_PX = 2
+
+
+def _open_tables_held(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> HeldLibrary:
+    """mdmark の読み込みを止め、2 つの表がどちらも 2 行の設定の画面を開く。"""
+    links = [{"title": "設計", "url": "https://example.com/a"}, {"title": "仕様", "url": "https://example.com/b"}]
+    url = write_preview(make_item("D-1"), settings={**valid_settings, "links": links, "compact_docs": ["a.md", "b.md"]})
+    held = hold_library(page, MDMARK_URL)
+    page.clock.install()
+    open_spa(page, url, "?tab=settings")
+    held.wait_requested()
+    return held
+
+
+def _expect_tables_drawn(page: Page) -> None:
+    """2 つの表の 2 行目まで描き終えるのを待つ。"""
+    for name in ("関連する場所", "圧縮の後に注入する文書"):
+        expect(page.get_by_role("group", name=name).get_by_role("button", name="2 行目を削除")).to_be_visible(timeout=LIBRARY_DRAWN_MS)
+
+
+def test_table_loading_visible_when_library_late(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """mdmark を読み込む間は、2 つの表の位置に経過時間に応じた読み込み中の表示を出し、読み込みを終えると表に替える（正常系）。"""
+    # 準備
+    watch = watch_loading(page, *TABLE_TARGETS)
+    held = _open_tables_held(page, write_preview, make_item, valid_settings)
+    # 検証（1 秒以上）
+    for target in TABLE_TARGETS:
+        expect(page.get_by_role("status").filter(has_text=loading_text(target))).to_be_visible()
+    # 実行
+    page.clock.fast_forward(9000)
+    # 検証（10 秒以上。1 秒未満で文言が無いことは、記録した経過時間で確認する）
+    for target in TABLE_TARGETS:
+        expect(page.get_by_role("status").filter(has_text=slow_text(target))).to_be_visible()
+    assert watch.unexpected() == []
+    # 実行
+    held.release()
+    # 検証
+    _expect_tables_drawn(page)
+    expect(page.locator("[data-library-loading]")).to_have_count(0)
+
+
+def test_table_loading_height(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """読み込み中の表示を 2 行の表に替えても、表の下の設定の位置を動かさない（正常系）。"""
+    # 準備
+    held = _open_tables_held(page, write_preview, make_item, valid_settings)
+    for target in TABLE_TARGETS:
+        expect(page.get_by_role("status").filter(has_text=loading_text(target))).to_be_visible()
+    below = page.locator("[data-key=history_limit]")
+    before = below.bounding_box()
+    # 実行
+    held.release()
+    _expect_tables_drawn(page)
+    wait_mdmark_drawn(page)
+    # 検証
+    after = below.bounding_box()
+    assert before is not None
+    assert after is not None
+    assert abs(after["y"] - before["y"]) <= TABLE_SHIFT_TOLERANCE_PX
+
+
+def test_table_unavailable_visible_when_timed_out(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
+    """mdmark が待ちの上限を超えると、読み込み中の表示を 2 つの表を表示できない旨に替え、後から届いても変えない（異常系）。"""
+    # 準備
+    held = _open_tables_held(page, write_preview, make_item, valid_settings)
+    expect(page.get_by_text(loading_text(TABLE_TARGETS[0]))).to_be_visible()
+    # 実行
+    page.clock.fast_forward(LIBRARY_TIMEOUT_MS)
+    # 検証
+    for text in TABLE_UNAVAILABLE_TEXTS:
+        expect(page.get_by_text(text)).to_be_visible()
+    expect(page.locator("[data-library-loading]")).to_have_count(0)
+    # 実行（上限を超えた後に届く）
+    held.release()
+    wait_mdmark_drawn(page)
+    # 検証
+    for text in TABLE_UNAVAILABLE_TEXTS:
+        expect(page.get_by_text(text)).to_be_visible()

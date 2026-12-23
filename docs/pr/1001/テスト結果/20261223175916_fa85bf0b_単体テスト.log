@@ -1,0 +1,31 @@
+実装の修正の前の単体テスト（Red）。commit: fa85bf0b
+実装の前から pass した 3 件（enter・escape_before_release・moved_before_release）は、出さないことの確認。keyup を受ける処理が無いため出ない（tooltips.ts。12822039）
+
+$ npx vitest run --project jsdom frontend/src/shared/core/tooltips.test.ts
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-tooltip-notice-loading
+
+ ❯ |jsdom| frontend/src/shared/core/tooltips.test.ts (50 tests | 1 failed) 75ms
+   ❯ watchTooltips (44)
+     × watch_tooltips_when_tab_released (tab) 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_tab_released (tab)
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ frontend/src/shared/core/tooltips.test.ts:228:18
+    226|     act();
+    227|     // 検証
+    228|     expect(show).toHaveBeenCalledTimes(times);
+       |                  ^
+    229|   });
+    230|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 49 passed (50)
+   Start at  17:43:13
+   Duration  802ms (environment 44%, setup 38%, tests 10%, transform 6%, import 1%, worker 1%)
+

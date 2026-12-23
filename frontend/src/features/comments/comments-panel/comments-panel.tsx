@@ -203,10 +203,10 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
           <span data-filled={data.items.length > 0 || undefined} className={classes.reviewCount}>{data.items.length}</span>
         </Button>
       ) : null}
-      <ActionIcon variant="subtle" aria-pressed={pinned} aria-label={pinned ? "ピン止めを外す（外側を押したら閉じる）" : "ピン止めする（外側を押しても閉じない）"} title={pinned ? "ピン止めを外す" : "ピン止めする"} onClick={() => { writePrefs({ commentsPinned: pinned ? null : true }); }}>
+      <ActionIcon variant="subtle" aria-pressed={pinned} aria-label={pinned ? "ピン止めを外す（外側を押したら閉じる）" : "ピン止めする（外側を押しても閉じない）"} data-tooltip={pinned ? "ピン止めを外す" : "ピン止めする"} onClick={() => { writePrefs({ commentsPinned: pinned ? null : true }); }}>
         <Icon name={pinned ? "lock" : "unlock"} className={pinned ? classes.pinned : undefined} />
       </ActionIcon>
-      <ActionIcon variant="subtle" aria-label="コメントの一覧を閉じる" title={onList ? "閉じる（Esc）" : "閉じる"} onClick={close}>
+      <ActionIcon variant="subtle" aria-label="コメントの一覧を閉じる" data-tooltip={onList ? "閉じる（Esc）" : "閉じる"} aria-keyshortcuts={onList ? "Escape" : undefined} onClick={close}>
         <Icon name="x" />
       </ActionIcon>
     </div>
@@ -232,7 +232,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
         {tag === null ? null : (
           <div className={classes.tagFilter}>
             <span>#{tag}</span>
-            <ActionIcon variant="subtle" aria-label={`タグ「${tag}」の絞り込みを外す`} title={`タグ「${tag}」の絞り込みを外す`} onClick={() => { setComments({ ttag: undefined }); }}>
+            <ActionIcon variant="subtle" aria-label={`タグ「${tag}」の絞り込みを外す`} data-tooltip={`タグ「${tag}」の絞り込みを外す`} onClick={() => { setComments({ ttag: undefined }); }}>
               <Icon name="x" />
             </ActionIcon>
             <span className={classes.tagCount}>{`${String(rows.length)} / ${String(visibleThreads({ threads: data.threads, filter, tag: null }).length)} 件`}</span>
@@ -262,7 +262,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
           <div ref={composer} className={classes.composer}>
             <div className={classes.composerHead}>
               <h3 className={classes.heading}>{NEW_THREAD_LABEL}</h3>
-              <ActionIcon variant="subtle" aria-label="新規スレッドの入力を閉じる" title="閉じる" onClick={() => { setComposing(false); }}>
+              <ActionIcon variant="subtle" aria-label="新規スレッドの入力を閉じる" data-tooltip="閉じる" onClick={() => { setComposing(false); }}>
                 <Icon name="x" />
               </ActionIcon>
             </div>

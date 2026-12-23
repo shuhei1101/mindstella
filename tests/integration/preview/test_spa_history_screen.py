@@ -219,4 +219,4 @@ def test_close_tooltip(page: Page, write_history_preview: WriteReviewPreview) ->
     # 実行
     page.locator(HISTORY_BUTTON).click()
     # 検証
-    expect(page.get_by_role("dialog", name="変更履歴").get_by_role("button", name="変更履歴を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+    expect(page.get_by_role("dialog", name="変更履歴").get_by_role("button", name="変更履歴を閉じる")).to_have_attribute("data-tooltip", "閉じる（Esc）")

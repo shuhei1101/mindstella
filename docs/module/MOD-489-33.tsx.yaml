@@ -33,10 +33,10 @@ components:
         summary: 縮小・拡大のツールチップ
         condition: '`source` を持たない図を渡す'
         mock: なし
-        expected: 「−」「＋」のボタンの `title` が、読み上げの名前と同じ
+        expected: 「−」「＋」のボタンの `data-tooltip` が、読み上げの名前と同じ
     container: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
 notes:
   単体テスト: 同じフォルダの `diagram-viewer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   モーダルの描き方: 部品『モーダルの土台』（`ModalFrame`）に `titleHidden`・`focusTitle` と、`modalProps` の `xOffset`・`yOffset`（24px）を指定する
-  ツールチップ: 縮小・拡大のボタンの `title` は `aria-label` と同じ文言にする
+  ツールチップ: 縮小・拡大のボタンの `data-tooltip` は `aria-label` と同じ文言にする
 visibility: internal

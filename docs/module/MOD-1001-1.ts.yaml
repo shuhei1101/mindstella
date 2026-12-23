@@ -1,0 +1,234 @@
+id: MOD-1001-1
+title: プレビュー / tooltips
+lead: '`data-tooltip` を持つ要素のホバー・フォーカス・Esc を文書で受け、1 つのツールチップの要素に文言と位置を反映する処理。'
+constants:
+  - name: TOOLTIP_ATTR
+    title: 文言の属性
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    summary: ツールチップの文言を持つ属性の名前
+    value: data-tooltip
+  - name: TOOLTIP_SIDE_ATTR
+    title: 出す側の属性
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    summary: ツールチップを出す側を指定する属性の名前。値が `top` の場合のみ上に出す
+    value: data-tooltip-side
+  - name: HOVER_DELAY_MS
+    title: ホバーで出すまでの時間
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    summary: ポインターを乗せてから出すまでのミリ秒。根拠は部品設計『ボタンのツールチップ』の補足「待ち時間の根拠」
+    value: '500'
+  - name: SCREEN_EDGE
+    title: 画面の端との間隔
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    summary: ツールチップの左右と画面の端との間に空ける幅（px）
+    value: '8'
+  - name: ESCAPE_THROUGH
+    title: Esc を通過させるボタン
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    summary: ツールチップを出していても、Esc をパネル・モーダル・選んだ箇所の入口に受けさせるボタンのセレクタ
+    value: '[aria-keyshortcuts~="Escape"],[data-selection-entry] *'
+  - name: FOCUS_KEYS
+    title: フォーカスを移すキー
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    summary: フォーカスでツールチップを出す条件にするキー。ほかのキーと、処理が移したフォーカスでは出さない
+    value: Tab・ArrowUp・ArrowDown・ArrowLeft・ArrowRight・Home・End
+functions:
+  - name: placeTooltip
+    title: ツールチップの配置
+    kind: 関数
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    scope: public
+    summary: ツールチップをボタンの上か下の中央に配置する
+    side_effects: '`layer` の `style.left`・`style.top` を書き換える'
+    args:
+      - name: layer
+        type: HTMLElement
+        required: true
+        description: 表示しているツールチップの要素
+      - name: anchor
+        type: HTMLElement
+        required: true
+        description: ツールチップを出すボタン
+    returns:
+      type: void
+      description: 無し
+    process: |-
+      1. ボタンとツールチップの矩形、文書の表示領域の幅と高さを取得する
+      2. 出す側を決める。`data-tooltip-side` が `top` なら上、それ以外は下にする。決めた側に収まらず、反対側に収まる場合は反対側にする
+      3. 左の位置を、ボタンの中央に合わせて求め、画面の端から `SCREEN_EDGE` の内側に収める
+      4. `layer` の位置に反映する
+    unit_tests:
+      - name: test_place_tooltip
+        case: 正常
+        summary: 出す側と左右の位置を決める
+        condition: '表示領域を 1000 × 800、ツールチップを 100 × 30 にする。`parametrize`: 中ほどのボタン / 下端のボタン / `data-tooltip-side="top"` の中ほどのボタン / `data-tooltip-side="top"` の上端のボタン / 左端のボタン / 右端のボタン'
+        mock: '`getBoundingClientRect`・`document.documentElement` の `clientWidth`・`clientHeight`'
+        expected: ボタンの下の中央 / ボタンの上 / ボタンの上の中央 / ボタンの下 / 左が 8 / 左が 892
+  - name: watchTooltips
+    title: ツールチップの受け取りの開始
+    kind: 関数
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    scope: public
+    summary: 文書のポインター・フォーカス・キーを受け、部品設計『ボタンのツールチップ』の「出す条件と消す条件」「Esc の動作」のとおりに出し入れする
+    side_effects: '`window`・`document` にキャプチャのリスナーを登録する。`layer` の表示・位置・`data-escape` と、`text` の文字を書き換える'
+    args:
+      - name: layer
+        type: HTMLElement
+        required: true
+        description: '`popover="manual"` を持つツールチップの要素'
+      - name: text
+        type: HTMLElement
+        required: true
+        description: '`layer` の中の、文言を入れる要素'
+    returns:
+      type: () => void
+      description: ツールチップを消し、登録したリスナー・タイマー・描画の予約を解除する関数
+    process: |-
+      リスナーは 1 つの `AbortController` で登録し、解除する。
+
+      1. `window` の `keydown` を受ける。変換中（`isComposing` か `keyCode` 229）は何もしない
+         - 最後に押したキーが `FOCUS_KEYS` にあるかを記録する
+         - Esc の場合、待ちを解除し、今のポインターの座標・ポインターが乗っている対象を記録する
+      2. `document` の `keydown` を受け、出している間の Esc で消す。変換中は何もしない。`data-escape` が `own` の場合は、`preventDefault` と `stopPropagation` を呼んでから消す
+      3. `pointermove` を受け、ポインターの座標を記録する。Esc を押した時点の座標と異なる場合は、座標の記録を解除し、今の対象で次のように分ける
+         - Esc を押した時点の対象と同じ場合、待ち時間を数えない
+         - Esc の後にポインターの下へ来た対象の場合、待ち時間を数え始める
+      4. `pointerover` を受ける。`pointerType` が `mouse` 以外の場合と、`layer` の中の場合は何もしない
+         - 今と同じ対象の中で移った場合、何もしない
+         - 今と異なる対象か、対象でない要素に移った場合、待ちと、Esc を押した時点の対象の記録を解除し、ホバーで出したツールチップを消す。移った先が対象で、マウスのボタンを押しておらず、Esc を押した時点から座標が変わっている場合は、`HOVER_DELAY_MS` の後に出す
+         - ブラウザーの画面の外へ出た場合は `pointerover` が発生しないため、`document.documentElement` の `pointerleave` で受ける。`pointerType` が `mouse` の場合に、対象でない要素へ移った場合と同じ処理をする。中の要素の `pointerleave` を受けないよう、このリスナーのみキャプチャにしない
+      5. `focusin` を受ける
+         - 対象が `:focus-visible` で、最後に押したキーが `FOCUS_KEYS` にある場合、すぐに出す
+         - それ以外の場合、消す。対象が `:focus-visible` の場合は、出さなかった対象として記録する
+         - 記録は、次の `focusin`・`keydown`・`pointerdown` で解除する
+      6. `keyup` を受ける。Tab で、出さなかった対象の記録がある場合、その対象に出す。枠（`iframe`）の中かブラウザーの操作部で押した Tab は、`keydown` が届かず `keyup` のみが届く
+      7. `focusout`・`pointerdown` を受けて消す。`pointerdown` では最後に押したキーと Esc の記録も全て解除する
+
+      出す処理は、文言が空でない場合に、文言を入れて `showPopover` を呼び、配置する（ツールチップの配置）。対象が `ESCAPE_THROUGH` に一致しない場合は、`layer` の `data-escape` を `own` にする。消す時に `data-escape` を削除する。
+
+      出している間は `requestAnimationFrame` で次を確認する。
+
+      - 対象が文書に無い・ほかの要素に隠れている（`elementFromPoint`）・文言が空の場合、消す
+      - 文言・対象の矩形・`layer` の大きさのどれかが前回と異なる場合、反映して配置し直す（ツールチップの配置）。`layer` の大きさは、出した後に Web フォントの読み込みが終わると変わる
+    unit_tests:
+      - name: test_watch_tooltips_when_hovered
+        case: 正常
+        summary: 500 ミリ秒の後に出す
+        condition: 'ボタンに `pointerType: mouse` の `pointerover` を送信し、499・500 ミリ秒進める'
+        mock: '`vi.useFakeTimers`・`showPopover`・`hidePopover`・`elementFromPoint`（jsdom に無い）'
+        expected: 499 ミリ秒では `showPopover` が呼ばれない。500 ミリ秒で 1 回呼ばれ、文字が `data-tooltip` の値になる
+      - name: test_watch_tooltips_when_not_shown
+        case: 正常
+        summary: 出さない条件
+        condition: '`parametrize`: `pointerType` が `touch` / `buttons` が 1 / `data-tooltip` が空 / 500 ミリ秒の前に別の要素へ移る。どれも 500 ミリ秒進める'
+        mock: 同上
+        expected: どれも `showPopover` が呼ばれない
+      - name: test_watch_tooltips_when_pointer_left
+        case: 正常
+        summary: ツールチップの上では残し、離れたら消す
+        condition: 'ホバーで出した後、`parametrize`: `layer` の中 / 対象でない要素へ `pointerover` を送信する'
+        mock: 同上
+        expected: 残る / `hidePopover` が 1 回呼ばれる
+      - name: test_watch_tooltips_when_pointer_left_screen
+        case: 正常
+        summary: 画面の外へ出たら、ホバーで出したツールチップと待ちを解除する
+        condition: '`parametrize`: ホバーで出した後に `document.documentElement` へ `pointerleave` を送信する / 499 ミリ秒の時点で送信して 500 ミリ秒進める / フォーカスで出した後に送信する / ホバーで出した後にボタンへ `pointerleave` を送信する / 送信した後に同じボタンへ `pointerover` を送信して 500 ミリ秒進める'
+        mock: 同上
+        expected: 消える / 出ない / 残る / 残る / もう一度出る
+      - name: test_watch_tooltips_when_focused
+        case: 正常
+        summary: キーボードのフォーカスですぐに出す
+        condition: '`parametrize`: `:focus-visible` に一致する / 一致しないボタンに、Tab を押してから `focusin` を送信し、続けて `focusout` を送信する'
+        mock: 同上と `Element.prototype.matches`（`:focus-visible`）
+        expected: 時計を進めずに出て、`focusout` で消える / 出ない
+      - name: test_watch_tooltips_when_focus_moved_by_script
+        case: 正常
+        summary: 処理が移したフォーカスでは出さない
+        condition: '`:focus-visible` に一致するボタンへ `focusin` を送信する。`parametrize`: 何も押さない / Enter を押した後 / Space を押した後 / Tab と `pointerdown` の後'
+        mock: 同上
+        expected: どれも出ない
+      - name: test_watch_tooltips_when_tab_released
+        case: 正常
+        summary: 枠の中から Tab で移ってきた場合は、Tab を離した時に出す
+        condition: '`:focus-visible` に一致するボタンへ `focusin` を送信した後、`parametrize`: Tab の `keyup` / Enter の `keyup` / Esc の `keydown` と Tab の `keyup` / 別の要素への `focusin` と Tab の `keyup`'
+        mock: 同上
+        expected: 出る / 出ない / 出ない / 出ない
+      - name: test_watch_tooltips_when_pressed
+        case: 正常
+        summary: 押したら消す
+        condition: ホバーで出した後に `pointerdown` を送信する
+        mock: 同上
+        expected: '`hidePopover` が 1 回呼ばれる'
+      - name: test_watch_tooltips_when_escape
+        case: 正常
+        summary: Esc をほかへ伝えるかを、ボタンで分ける
+        condition: 'フォーカスで出した後、ボタンで Esc を押す。`parametrize`: 属性の無いボタン / `aria-keyshortcuts="Escape"` のボタン / `data-selection-entry` の中のボタン'
+        mock: 同上・ボタンと `document` の `keydown` のハンドラ（`vi.fn`）
+        expected: どれも消える。出している間の `data-escape` が `own` / 無い / 無い。ハンドラが呼ばれず `defaultPrevented` が真 / 呼ばれる / 呼ばれる
+      - name: test_watch_tooltips_when_composing
+        case: 正常
+        summary: 変換中の Esc では消さない
+        condition: 'フォーカスで出した後、`parametrize`: `isComposing: true` / `keyCode: 229` の Esc を送信する'
+        mock: 同上
+        expected: どちらも残る
+      - name: test_watch_tooltips_when_after_escape
+        case: 正常
+        summary: Esc の直後は、戻ったフォーカスと静止したポインターで出さない
+        condition: 'ポインターを座標 (10, 10) に移して Esc を押した後、`parametrize`: `focusin` / Tab を押してから `focusin` / 同じ座標の `pointerover` の後に 500 ミリ秒進める / 同じ座標の `pointerover` と座標 (12, 10) の `pointermove` の後に 500 ミリ秒進める'
+        mock: 同上
+        expected: 出ない / 出る / 出ない / 出る
+      - name: test_watch_tooltips_when_anchor_changed
+        case: 正常
+        summary: 出している間、対象の変化に追従する
+        condition: 'フォーカスで出した後、次の描画までに、`parametrize`: 文言を変える / 矩形を変える / `layer` の大きさを変える / 文書から削除する / `elementFromPoint` が別の要素を返却する / 文言を空にする'
+        mock: 同上・`requestAnimationFrame`（`vi.useFakeTimers`）
+        expected: 文字が変わる / 位置が変わる / 位置が変わる / 消える / 消える / 消える
+      - name: test_watch_tooltips_when_stopped
+        case: 正常
+        summary: 受け取りを終える
+        condition: ホバーで出した後に戻り値の関数を呼び、別のボタンに `focusin` を送信する
+        mock: 同上
+        expected: '`hidePopover` が 1 回呼ばれ、その後は `showPopover` が呼ばれない'
+      - name: test_watch_tooltips_when_escape_on_hovered
+        case: 正常
+        summary: Esc を押した時点でポインターが乗っていたボタンでは、離れるまでホバーで出さない
+        condition: 'ホバーで出して Esc で消した後、`parametrize`: 同じボタンの上で `pointermove` / 同じボタンの中のアイコンへ `pointerover` / ほかの要素へ離れてから同じボタンへ `pointerover`。どれも座標を変え、500 ミリ秒進める。続けて、Tab を押してから同じボタンに `focusin` を送信する場合と、出る前の 499 ミリ秒で Esc を押して 1 ミリ秒進める場合'
+        mock: '`vi.useFakeTimers`・`showPopover`・`hidePopover`・`elementFromPoint`（jsdom に無い）・`Element.prototype.matches`（`:focus-visible`）'
+        expected: 出ない / 出ない / 出る。`focusin` では出る。出る前に Esc を押した場合は出ない
+notes:
+  単体テスト: 同じフォルダの `tooltips.test.ts` に配置する（knowledge の規約『フォルダ構成』）。実際の位置・最前面の表示・`:focus-visible` は、部品設計『ボタンのツールチップ』の状態の結合テストで確認する
+  Esc を 2 か所で受ける理由: |
+    最後に押したキーと Esc の時点の状態は `window` のキャプチャで記録する。モーダルは `window` のキャプチャで閉じ、フォーカスを戻す処理が `document` のリスナーより先に動く場合があるため。
+    ツールチップを消す処理は `document` のキャプチャで受ける。`window` のキャプチャで消すと、『escape-overlays』が押した時点の状態を記録する前に `data-escape` が無くなり、パネルやモーダルが同時に閉じる場合があるため。
+    `document` のキャプチャで伝播を止めると、React の部品のハンドラと、外枠のバブリングのハンドラには Esc が届かない。
+    同じ `document` のキャプチャで先に受ける『term-tips』は、伝播を止めても動く。このため、『term-tips』が `data-escape` を確認し、何もせずに終える。
+  title を置き換える範囲: |
+    `frontend/src/` の `title` を持つアイコンのみのボタンを、全て `data-tooltip` に置き換える。`ActionIcon` のほか、`button` 要素・`Button`・`PendingButton` で文字を持たないものと、`.ts` が作るボタン（見出しの開閉・図の拡大・図の原文のコピー・差分のミニマップのマーカー・録音中のマーカー）を含める。
+
+    次の `title` は残す。
+
+    - 文字を持つボタン（案の「選択」・「修正」・「再起動」・並べ替えのボタン・プリセット）
+    - 省略した文字の全文と、札・マーカーの説明
+    - 部品の引数としての `title`（`ModalFrame`・`FavoriteToggle` など）
+
+    付け戻しを防ぐため、`eslint.config.js` の `no-restricted-syntax` に、`ActionIcon` の `title` を誤りにするセレクタを追加する。後のブロックの指定が前のブロックの指定を置き換えるため、`no-restricted-syntax` を指定する全てのブロック（共通・テスト・`.tsx`）に追加する。単体テスト `tooltips.lint.test.ts` で、部品・ストーリー・テストのどのファイル名でも、`ActionIcon` の `title` が誤りになり、`data-tooltip` が合格になることを確認する。
+  再利用と新規作成の判定: |
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `watchTooltips` | tooltip・tip・hover・ツールチップ・attach | 『term-tips』の `attachTermTips` | 別に新規作成する。`attachTermTips` は本文の要素ごとに付け、記録の項目を出して押して残す操作を持つ。入力も意味も異なる |
+    | `placeTooltip` | place・position・配置・位置 | 『term-tips』の位置の計算、『selection-comment』の入口の位置 | 別に新規作成する。出す側の規則が異なり、共通にすると分岐用の引数が増える |
+    | `FOCUS_KEYS` | Tab・ArrowDown・FOCUS・NAVIGATION | 並べ替え・幅の区切り・一覧のキーの処理（それぞれの操作で使用するキーのみを持つ） | 別に新規作成する。意味が異なる。このファイルのみで使用するため、ファイル先頭の定数にする |
+    | `HOVER_DELAY_MS` | delay・DELAY_MS・500 | `PENDING_SPINNER_DELAY_MS`（書き込みの待ち） | 別に新規作成する。意味が異なる。このファイルのみで使用するため、ファイル先頭の定数にする |
+
+    <!-- /table -->
+visibility: internal

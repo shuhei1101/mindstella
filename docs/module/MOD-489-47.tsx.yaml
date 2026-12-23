@@ -51,7 +51,7 @@ components:
         summary: 閉じるボタンのツールチップと Esc
         condition: '`useEscapeClose` を呼ぶ部品の中に描いて Esc を押す。`parametrize`: パネルのみ / 既定の保存の確認を開いている / つまみをドラッグしている'
         mock: MSW
-        expected: 閉じるボタンの `title` が「閉じる（Esc）」。パネルが閉じる / 確認のみが閉じる / 並べ替えのみが取り消される
+        expected: 閉じるボタンの `data-tooltip` が「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）。パネルが閉じる / 確認のみが閉じる / 並べ替えのみが取り消される
     container: frontend/src/features/settings/display-settings/display-settings-panel.tsx
 notes:
   単体テスト: 同じフォルダの `display-settings-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -59,5 +59,5 @@ notes:
   幅 900px 以下の余白: 幅 900px 以下（`max-lg`）では、本文の領域の左右の余白を 24px にする（#715）。上下の余白は今の 12px のまま
   タブの並び順: '`tabOrder` に `orderedTabs(prefs.tabOrder)` を指定する。`onTabOrderChange` は、`isDefaultTabOrder` が真なら `null`、それ以外は受けた並びを `writePrefs` の `tabOrder` に書き込む（モジュール構成『tab-order』）。`counts` は `external` に外部の資料の件数、`docs` に外部の資料を除いた件数を指定する'
   既定の保存の確認を閉じた後のフォーカス: '`SettingsConfirmDialog` の `returnFocusTo` に、パネルの中の `[data-part="save"]` の `button`、`p` の順で返却する関数を指定する（パネルの本文の要素を `useRef` で持つ）。保存すると `SettingsPanel` がボタンの代わりに文（`p`）を描くため、保存した後は文へ移る'
-  Esc で閉じる: パネルの `onKeyDown` を削除し、`useEscapeLayer("left", close)`（モジュール構成『use-escape-close』）を呼ぶ。既定の保存の確認を開いているかの判定（`confirming`）は、『use-escape-close』がモーダルを検出するため、Esc の処理からは削除する。閉じるボタンの `title` は「閉じる（Esc）」にする
+  Esc で閉じる: パネルの `onKeyDown` を削除し、`useEscapeLayer("left", close)`（モジュール構成『use-escape-close』）を呼ぶ。既定の保存の確認を開いているかの判定（`confirming`）は、『use-escape-close』がモーダルを検出するため、Esc の処理からは削除する。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
 visibility: internal

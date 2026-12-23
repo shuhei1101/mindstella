@@ -81,3 +81,6 @@ refs:
     type: references
     when: 『表』の仕様を確かめるとき
 visibility: internal
+uses:
+  - component: CMP-1001-1#
+    how: チップの × に `data-tooltip` を付ける

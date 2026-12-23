@@ -44,6 +44,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("TabOrderList tooltips", () => {
+  // つまみは、上に出す共通のツールチップを持つ（正常系）
+  test("tab_order_list_when_tooltip", () => {
+    // 実行
+    renderList();
+    // 検証
+    const handles = screen.getAllByRole("button", { name: /の並び順を変更$/ });
+    expect(handles).toHaveLength(DEFAULT_TAB_ORDER.length);
+    for (const handle of handles) {
+      expect(handle).toHaveAttribute("data-tooltip", "ドラッグか ↑・↓ キーで並べ替え");
+      expect(handle).toHaveAttribute("data-tooltip-side", "top");
+    }
+  });
+});
+
 describe("TabOrderList", () => {
   // 指定した順に行を並べ、「外部」の行はチェックを持たない（正常系）
   test("tab_order_list", async () => {

@@ -1,6 +1,6 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
 import { ActionIcon, Button, VisuallyHidden } from "@mantine/core";
-import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
@@ -139,29 +139,6 @@ const formatJst = (iso: string): string => {
 /** 検索のキーの案内（macOS は ⌘K） */
 const searchKey = (): string => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl+K");
 
-/**
- * ホバーと :focus-visible で出すツールチップ。読み上げは親の aria-label が持つ。
- * トップバーの左側の要素は `start`（左端に合わせて右へ伸ばす）、右側の要素は `end` にして画面の外へ出さない。
- * 上の余白（`pt-1.5`）でボタンとつなぎ、ポインタをツールチップへ動かしても消えない。Esc でトップバーの `data-tipsoff` が付くと隠す
- */
-const Tip = ({ text, align = "end" }: { text: string; align?: "start" | "end" }) => (
-  <span
-    aria-hidden="true"
-    data-align={align}
-    className={classes.tip}
-  >
-    <span className={classes.tipText}>{text}</span>
-  </span>
-);
-
-/** ボタンとツールチップを包む。ツールチップをボタンの外に配置し、ツールチップを押してもボタンが動かないようにする */
-const WithTip = ({ text, align, className, children }: { text: string; align?: "start" | "end"; className?: string; children: ReactNode }) => (
-  <span className={`${classes.withTip} ${className ?? ""}`}>
-    {children}
-    <Tip text={text} {...(align === undefined ? {} : { align })} />
-  </span>
-);
-
 /** 幅で詰め方を切り替える条件 */
 type Fit = {
   offline: boolean;
@@ -213,8 +190,8 @@ const ConnectionNotice = ({ readAt }: { readAt: string | null }) => {
   const readAtText = readAt === null ? null : formatJst(readAt);
   const text = readAtText === null ? "サーバーにつながりません" : `サーバーにつながりません（${readAtText} に読んだ記録）`;
   return (
-    <WithTip text={text} align="start">
     <span
+      data-tooltip={text}
       role="status"
       // 押せない表示だが、キーボードでもツールチップの状態と読み込んだ日時を確認されるようにフォーカスを受ける
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 状態の表示をツールチップで読み込むため
@@ -224,7 +201,6 @@ const ConnectionNotice = ({ readAt }: { readAt: string | null }) => {
       <Icon name="offline" className={classes.offlineIcon} />
       <VisuallyHidden>{text}</VisuallyHidden>
     </span>
-    </WithTip>
   );
 };
 
@@ -232,8 +208,8 @@ const ConnectionNotice = ({ readAt }: { readAt: string | null }) => {
 const RefreshButton = ({ stale, refreshing, onClick }: { stale: boolean; refreshing: boolean; onClick: () => void }) => {
   const text = stale ? "更新があります。最新の記録を読み込む" : "最新の記録を読み込む";
   return (
-    <WithTip text={text} align="start">
     <button
+      data-tooltip={text}
       type="button"
       aria-label={text}
       aria-busy={refreshing}
@@ -244,7 +220,6 @@ const RefreshButton = ({ stale, refreshing, onClick }: { stale: boolean; refresh
       <Icon name={refreshing ? "spin" : "refresh"} className={refreshing ? classes.spin : undefined} />
       {stale ? <span aria-hidden="true" className={classes.staleDot} /> : null}
     </button>
-    </WithTip>
   );
 };
 
@@ -274,8 +249,8 @@ const Brand = () => (
 
 /** 全体の検索の起点。虫眼鏡と、幅 901px 以上はキーの案内を出す */
 const SearchButton = ({ onClick }: { onClick: (() => void) | undefined }) => (
-  <WithTip text="すべての項目を検索" align="start">
   <button
+    data-tooltip="すべての項目を検索"
     type="button"
     aria-label="すべての項目を検索"
     aria-keyshortcuts="Control+K Meta+K"
@@ -285,13 +260,12 @@ const SearchButton = ({ onClick }: { onClick: (() => void) | undefined }) => (
     <Icon name="search" />
     <kbd className={classes.searchKey}>{searchKey()}</kbd>
   </button>
-  </WithTip>
 );
 
 /** 「変更履歴」のボタン */
 const HistoryButton = ({ active, unread, onClick }: { active: boolean; unread: number; onClick: () => void }) => (
-  <WithTip text={active ? "変更履歴（過去の差分を表示中）" : "変更履歴"} align="start">
   <button
+    data-tooltip={active ? "変更履歴（過去の差分を表示中）" : "変更履歴"}
     type="button"
     aria-haspopup="dialog"
     aria-label={`${active ? "変更履歴（過去の差分を表示中）" : "変更履歴"}${unread > 0 ? `（未読 ${String(unread)} 件）` : ""}`}
@@ -307,13 +281,12 @@ const HistoryButton = ({ active, unread, onClick }: { active: boolean; unread: n
       </span>
     ) : null}
   </button>
-  </WithTip>
 );
 
 /** ローカルルール（CLAUDE.md）を右のペインに開くボタン。保存待ちの編集があれば点を付ける */
 const RuleButton = ({ open, staged, onClick }: { open: boolean; staged: boolean; onClick: () => void }) => (
-  <WithTip text="ローカルルール（CLAUDE.md）">
   <Button
+    data-tooltip="ローカルルール（CLAUDE.md）"
     variant="subtle"
     aria-label={staged ? "ローカルルール（CLAUDE.md・保存待ちの編集あり）" : "ローカルルール（CLAUDE.md）"}
     aria-expanded={open}
@@ -323,13 +296,12 @@ const RuleButton = ({ open, staged, onClick }: { open: boolean; staged: boolean;
     <Icon name="rule" />
     {staged ? <span aria-hidden="true" className={classes.ruleStaged} /> : null}
   </Button>
-  </WithTip>
 );
 
 /** 表示の設定のボタン */
 const SettingsButton = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
-  <WithTip text="表示の設定" className={classes.settingsTip}>
   <Button
+    data-tooltip="表示の設定"
     variant="subtle"
     aria-label="表示の設定"
     aria-expanded={open}
@@ -338,13 +310,12 @@ const SettingsButton = ({ open, onClick }: { open: boolean; onClick: () => void 
   >
     <Icon name="sliders" />
   </Button>
-  </WithTip>
 );
 
 /** 絞り込みのボタンと、値を選んでいる条件の数のバッジ */
 const FilterButton = ({ count, open, onClick }: { count: number; open: boolean; onClick: (() => void) | undefined }) => (
-  <WithTip text={count === 0 ? "絞り込み" : `絞り込み（${String(count)} つの条件）`}>
   <Button
+    data-tooltip={count === 0 ? "絞り込み" : `絞り込み（${String(count)} つの条件）`}
     variant="subtle"
     aria-label={count === 0 ? "絞り込み" : `絞り込み（${String(count)} つの条件で絞り込み中）`}
     aria-expanded={open}
@@ -362,7 +333,6 @@ const FilterButton = ({ count, open, onClick }: { count: number; open: boolean; 
       </span>
     )}
   </Button>
-  </WithTip>
 );
 
 /** 保存待ちのボタン（重ねた紙のマーカー・「保存待ち」・件数） */
@@ -377,8 +347,8 @@ const PendingButton = ({
   blocked: boolean;
   onClick: (() => void) | undefined;
 }) => (
-  <WithTip text={blocked ? "保存待ち（書き込めない編集あり）" : "保存待ち"}>
   <Button
+    data-tooltip={blocked ? "保存待ち（書き込めない編集あり）" : "保存待ち"}
     variant="subtle"
     aria-label={`保存待ち（${String(count)} 件${blocked ? "・書き込めない編集あり" : ""}）`}
     aria-expanded={open}
@@ -396,7 +366,6 @@ const PendingButton = ({
       {capped(count)}
     </span>
   </Button>
-  </WithTip>
 );
 
 /** コメントのボタン（吹き出しのマーカーと未読の点・「コメント」・件数） */
@@ -411,8 +380,8 @@ const CommentsButton = ({
   unread: boolean;
   onClick: (() => void) | undefined;
 }) => (
-  <WithTip text={unread ? "コメント（未読あり）" : "コメント"}>
   <Button
+    data-tooltip={unread ? "コメント（未読あり）" : "コメント"}
     variant="subtle"
     aria-label={`コメント（${unread ? "未読あり・" : ""}レビュー中 ${String(count)} 件）`}
     aria-expanded={open}
@@ -436,7 +405,6 @@ const CommentsButton = ({
       {capped(count)}
     </span>
   </Button>
-  </WithTip>
 );
 
 /** 音声入力中の表示の文言（ツールチップ・読み上げの名前） */
@@ -451,8 +419,8 @@ const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => v
   const text = VOICE_TEXT[voice.state];
   const transcribing = voice.state === "transcribing";
   return (
-    <WithTip text={text.tip(voice.label)}>
     <button
+      data-tooltip={text.tip(voice.label)}
       type="button"
       aria-label={text.name(voice.label)}
       onClick={onClick}
@@ -468,7 +436,6 @@ const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => v
         </span>
       )}
     </button>
-    </WithTip>
   );
 };
 
@@ -485,7 +452,7 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
       {notice.kind === "orphan-result" && notice.result !== undefined ? (
         <span className={classes.result}>
           <span className={classes.resultText}>{notice.result}</span>
-          <ActionIcon variant="subtle" className={classes.noticeAction} aria-label="文字起こしの結果をコピー" title="文字起こしの結果をコピー" onClick={onCopy}>
+          <ActionIcon variant="subtle" className={classes.noticeAction} aria-label="文字起こしの結果をコピー" data-tooltip="文字起こしの結果をコピー" onClick={onCopy}>
             <Icon name="copy" />
           </ActionIcon>
         </span>
@@ -507,7 +474,7 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
         </span>
       ) : null}
       {pending ? null : (
-        <ActionIcon variant="subtle" className={classes.noticeAction} aria-label="閉じる" title="閉じる" onClick={onDismiss}>
+        <ActionIcon variant="subtle" className={classes.noticeAction} aria-label="閉じる" data-tooltip="閉じる" onClick={onDismiss}>
           <Icon name="x" />
         </ActionIcon>
       )}
@@ -528,9 +495,9 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
 const ThemeButton = ({ theme, onChange }: { theme: Theme; onChange: ((theme: Theme) => void) | undefined }) => {
   const nextTheme: Theme = theme === "dark" ? "light" : "dark";
   return (
-    // 狭い幅で詰めるときに縮められるよう、包む要素とボタンを flex-none にしない
-    <WithTip text={theme === "dark" ? "ライトに切り替え" : "ダークに切り替え"} className={classes.themeTip}>
+    // 狭い幅で詰めるときに縮められるよう、flex-none にしない
     <button
+      data-tooltip={theme === "dark" ? "ライトに切り替え" : "ダークに切り替え"}
       type="button"
       data-theme={nextTheme}
       aria-label={theme === "dark" ? "ライトに切り替え" : "ダークに切り替え"}
@@ -541,7 +508,6 @@ const ThemeButton = ({ theme, onChange }: { theme: Theme; onChange: ((theme: The
     >
       <Icon name={theme === "dark" ? "sun" : "moon"} />
     </button>
-    </WithTip>
   );
 };
 
@@ -626,29 +592,10 @@ export const Topbar = (props: TopbarProps) => {
     onToggleRule,
   } = props;
   const fit = fitOf(props);
-  // Esc でツールチップを隠し、ポインタが別の要素へ移るかフォーカスが動いたら戻す（WCAG 1.4.13 の Dismissible）
-  const [tipsOff, setTipsOff] = useState(false);
-  useEffect(() => {
-    const hide = (event: globalThis.KeyboardEvent): void => {
-      if (event.key === "Escape") setTipsOff(true);
-    };
-    const show = (): void => {
-      setTipsOff(false);
-    };
-    document.addEventListener("keydown", hide);
-    document.addEventListener("pointerover", show);
-    document.addEventListener("focusin", show);
-    return () => {
-      document.removeEventListener("keydown", hide);
-      document.removeEventListener("pointerover", show);
-      document.removeEventListener("focusin", show);
-    };
-  }, []);
   return (
     <div>
       <header
         className={classes.header}
-        data-tipsoff={tipsOff ? "" : undefined}
         data-offline={fit.offline || undefined}
         data-diff={fit.diff || undefined}
         data-wide={fit.wide || undefined}

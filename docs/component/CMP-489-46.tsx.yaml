@@ -211,7 +211,7 @@ accessibility:
     - タグの組み合わせ方は `fieldset` と読み上げだけの `legend`「タグの組み合わせ方」で組み、2 つの選択肢をラジオボタン（`name="tag-match"`）にする。見た目はラベルのボタンにし、フォーカスはラベルに輪郭で出す
     - プリセットのまとまりは「プリセット」の `legend` を持つ `fieldset` で組み、プリセットをボタンにして選択済みを `aria-pressed` で伝える。0 件を枠線と色だけでなく「0 件」の文字でも伝える
     - タグの条件の指定方法は `fieldset` と読み上げだけの `legend`「タグの条件の指定方法」で組み、「簡易」「詳細」をラジオボタン（`name="tag-mode"`）にする。簡易で表せない式のときは「簡易」を `disabled` にする
-    - 見出しの × に「絞り込みを閉じる」の読み上げ名と、「閉じる（Esc）」のツールチップを付ける
+    - 見出しの × に「絞り込みを閉じる」の読み上げ名と、「閉じる（Esc）」のツールチップと、`aria-keyshortcuts="Escape"` を付ける
 refs:
   - to: CMP-659-1
     type: references
@@ -227,3 +227,6 @@ refs:
     when: 『プリセットの保存』の仕様を確かめるとき
 test_file: tests/integration/storybook_react/test_filter_drawer_stories.py
 visibility: internal
+uses:
+  - component: CMP-1001-1#
+    how: 見出しの × に `data-tooltip` を付ける

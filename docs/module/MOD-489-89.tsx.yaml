@@ -23,5 +23,5 @@ constants:
     title: 待ちの表示を出すまでの時間
     container: frontend/src/shared/components/pending-button.tsx
     usecase: 共通
-    summary: 待ちが始まってから回るマーカーを出すまでのミリ秒（規約『表示の安定』の「1 秒未満は出さない」）。モジュール構成『body-loading』も使用するため公開する
+    summary: 待ちが始まってから回るマーカーを出すまでのミリ秒（規約『表示の安定』の「1 秒未満は出さない」）。モジュール構成『library-loading』も使用するため公開する
     value: '1000'

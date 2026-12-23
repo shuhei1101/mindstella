@@ -40,7 +40,7 @@ export const DuplicateIdNotice = ({ ids, onOpen, onClose }: DuplicateIdNoticePro
         ))}
         {" "}が重なりました。片方の ID を変更してください。
       </BandFold>
-      <ActionIcon variant="subtle" className={classes.close} aria-label="通知を閉じる" title="通知を閉じる" onClick={onClose}>
+      <ActionIcon variant="subtle" className={classes.close} aria-label="通知を閉じる" data-tooltip="通知を閉じる" onClick={onClose}>
         <Icon name="x" />
       </ActionIcon>
     </div>

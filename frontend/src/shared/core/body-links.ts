@@ -8,6 +8,7 @@ import { KIND_KEYS, KIND_SPECS, type Kind, type KindMark } from "@/shared/core/k
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import type { Location, RecordIndex } from "@/shared/core/records";
 import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/core/thread-ids";
+import { TOOLTIP_ATTR } from "@/shared/core/tooltips";
 import { formatElapsed } from "@/shared/core/voice";
 import { workspacePath } from "@/shared/core/workspace-path";
 
@@ -77,8 +78,8 @@ export const libraryNotice = ({ names, what }: { names: string[]; what: string }
     tag: "div",
     attrs: { class: "lib-error", role: "alert" },
     children: [
-      h({ tag: "span", children: [`${what}を表示できません。読み込めなかったライブラリ: ${names.join("・")}`] }),
-      h({ tag: "span", attrs: { class: "muted" }, children: ["通信を確認して、ページを再読み込みしてください。"] }),
+      h({ tag: "div", children: [`${what}を表示できません。読み込めなかったライブラリ: ${names.join("・")}`] }),
+      h({ tag: "div", attrs: { class: "muted" }, children: ["通信を確認して、ページを再読み込みしてください。"] }),
     ],
   });
 
@@ -181,7 +182,7 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   const mark = document.createElement("button");
   mark.type = "button";
   mark.setAttribute("aria-label", BLOCKED_LABEL);
-  mark.title = BLOCKED_LABEL;
+  mark.setAttribute(TOOLTIP_ATTR, BLOCKED_LABEL);
   mark.className = "media-blocked-play";
   mark.append(markupIcon("mic"));
   mark.addEventListener("click", onBlockedPlay);
@@ -767,7 +768,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; sideT
           children: [
             h({
               tag: "button",
-              attrs: { class: "icon-btn", type: "button", "data-act": "diagram-zoom", "aria-label": "図を拡大表示", title: "拡大表示" },
+              attrs: { class: "icon-btn", type: "button", "data-act": "diagram-zoom", "aria-label": "図を拡大表示", "data-tooltip": "拡大表示" },
               children: [markupIcon("expand")],
             }),
             h({
@@ -777,7 +778,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; sideT
             }),
             h({
               tag: "button",
-              attrs: { class: "icon-btn", type: "button", "data-act": "diagram-copy", "aria-label": "原文をコピー", title: "コピー" },
+              attrs: { class: "icon-btn", type: "button", "data-act": "diagram-copy", "aria-label": "原文をコピー", "data-tooltip": "コピー" },
               children: [markupIcon("copy")],
             }),
           ],

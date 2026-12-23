@@ -29,7 +29,7 @@ components:
         type: '{prev: string; next: string} | null'
         required: false
         default: 'null'
-        description: ボタンの `aria-keyshortcuts` と `title` に添えるキー
+        description: ボタンの `aria-keyshortcuts` と `data-tooltip` に添えるキー
     unit_tests:
       - name: test_sibling_nav_when_edge
         case: 正常
@@ -42,7 +42,7 @@ components:
         summary: キーを添える
         condition: "`keys` が `{prev: 'k', next: 'j'}`"
         mock: なし
-        expected: ボタンの `aria-keyshortcuts` が `k`・`j`、`title` が「一覧の前の項目（K）」「一覧の次の項目（J）」
+        expected: ボタンの `aria-keyshortcuts` が `k`・`j`、`data-tooltip` が「一覧の前の項目（K）」「一覧の次の項目（J）」
     container: frontend/src/shared/components/sibling-nav.tsx
 notes:
   単体テスト: 同じフォルダの `sibling-nav.test.tsx` に置く（knowledge の規約『フォルダ構成』）
