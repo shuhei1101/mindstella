@@ -80,7 +80,7 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
             className={classes.editToggle}
             aria-pressed={editing}
             aria-label="編集する"
-            title={editing ? "編集を終える" : "編集する"}
+            data-tooltip={editing ? "編集を終える" : "編集する"}
             onClick={() => {
               onTab("main");
               onEditingChange(!editing);
@@ -96,18 +96,18 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
             →
           </HistoryButton>
           {full ? null : (
-            <ActionIcon variant="subtle" aria-label="全画面表示" title="全画面表示" className={classes.fullToggle} onClick={onToggleFull}>
+            <ActionIcon variant="subtle" aria-label="全画面表示" data-tooltip="全画面表示" className={classes.fullToggle} onClick={onToggleFull}>
               <Icon name="expand" />
             </ActionIcon>
           )}
         </div>
         {/* 右端のボタンは、狭い幅でも隠れないよう横にスクロールする並びの外に置く */}
         {full ? (
-          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" title="元の大きさに戻す（Esc）" onClick={onToggleFull}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" data-tooltip="元の大きさに戻す（Esc）" aria-keyshortcuts="Escape" onClick={onToggleFull}>
             <Icon name="shrink" />
           </ActionIcon>
         ) : (
-          <ActionIcon variant="subtle" className={classes.close} aria-label="ローカルルールを閉じる" title="閉じる" onClick={onClose}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="ローカルルールを閉じる" data-tooltip="閉じる" onClick={onClose}>
             <Icon name="x" />
           </ActionIcon>
         )}

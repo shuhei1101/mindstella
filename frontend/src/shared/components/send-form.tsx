@@ -236,7 +236,7 @@ type ActiveVoice = Extract<VoicePhase, "recording" | "paused" | "transcribing" |
 const DiscardButton = ({ restored, size, onClick }: { restored: boolean; size: VoiceButtonSize; onClick: () => void }) => {
   const label = restored ? "残っている録音を破棄" : "録音を取り消す";
   return (
-    <ActionIcon key="cancel" type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={label} title={label} onClick={onClick}>
+    <ActionIcon key="cancel" type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={label} data-tooltip={label} onClick={onClick}>
       <Icon name="trash" />
     </ActionIcon>
   );
@@ -258,11 +258,11 @@ const ActiveVoiceButtons = ({ voice, size, doneRef, onCancel, onPause, onResume,
     <div className={classes.voiceButtons}>
       {paused || restored ? <DiscardButton restored={restored} size={size} onClick={() => setConfirming(true)} /> : null}
       {restored ? null : (
-        <ActionIcon key="main" ref={mainRef} type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={paused ? "再開" : "一時停止"} title={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
+        <ActionIcon key="main" ref={mainRef} type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label={paused ? "再開" : "一時停止"} data-tooltip={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
           <Icon name={paused ? "mic" : "pause"} />
         </ActionIcon>
       )}
-      <ActionIcon key="done" type="button" data-size={size} className={classes.voiceButton} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} title={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
+      <ActionIcon key="done" type="button" data-size={size} className={classes.voiceButton} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} data-tooltip={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
         <Icon name={busy ? "spin" : "check"} className={busy ? classes.spin : undefined} />
       </ActionIcon>
       <VoiceCancelDialog
@@ -287,7 +287,7 @@ export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, size = "send
   const blocked = voice === "disabled";
   return (
     <>
-      <ActionIcon type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label="音声で入力" title={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
+      <ActionIcon type="button" variant="default" data-size={size} className={classes.voiceButton} aria-label="音声で入力" data-tooltip={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
         <Icon name="mic" />
       </ActionIcon>
       {blocked ? (
@@ -336,7 +336,7 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
         <Icon name="alert" className={classes.icon2} />
         <span className={classes.failure}>
           <span>レビューに追加できませんでした。サーバーが止まっています。起動スクリプトで再起動し、画面を再読み込みしてから追加してください。</span>
-          <ActionIcon variant="subtle" className={classes.copy} aria-label="本文をコピー" title="本文をコピー" onClick={onCopy}>
+          <ActionIcon variant="subtle" className={classes.copy} aria-label="本文をコピー" data-tooltip="本文をコピー" onClick={onCopy}>
             <Icon name="copy" />
           </ActionIcon>
         </span>
@@ -382,7 +382,7 @@ const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { t
           下書き
         </span>
       ) : null}
-      <ActionIcon variant="subtle" className={classes.toggle} aria-expanded={open} aria-controls={bodyId} aria-label={toggleLabel} title={toggleLabel} onClick={() => onToggleOpen?.(!open)}>
+      <ActionIcon variant="subtle" className={classes.toggle} aria-expanded={open} aria-controls={bodyId} aria-label={toggleLabel} data-tooltip={toggleLabel} onClick={() => onToggleOpen?.(!open)}>
         <Icon name="chev" className={open ? classes.chevronOpen : classes.chevron} />
       </ActionIcon>
     </div>
@@ -394,7 +394,7 @@ const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onCl
   <div id={id} className={classes.location}>
     <div className={classes.locationHead}>
       <span className={classes.locationName}>{locationLabel(loc)}</span>
-      <ActionIcon variant="subtle" aria-label="箇所を解除" title="箇所を解除" onClick={onClearLoc}>
+      <ActionIcon variant="subtle" aria-label="箇所を解除" data-tooltip="箇所を解除" onClick={onClearLoc}>
         <Icon name="x" />
       </ActionIcon>
     </div>
@@ -498,7 +498,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
         onBlocked={onVoiceBlocked}
         onDone={() => onVoiceDone?.(target, loc, body)}
         submit={
-          <PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" title="レビューに追加（Ctrl+Enter）" pending={status === "saving"}>
+          <PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" pending={status === "saving"}>
             <Icon name="comment" />
           </PendingButton>
         }

@@ -100,7 +100,7 @@ const ConditionRow = ({ node, tags, onChange, onRemove }: RowProps & { node: Pre
         </NativeSelect>
       ) : null}
       {onRemove === null ? null : (
-        <ActionIcon variant="subtle" aria-label="条件削除" title="条件削除" className={classes.remove} onClick={onRemove}>
+        <ActionIcon variant="subtle" aria-label="条件削除" data-tooltip="条件削除" className={classes.remove} onClick={onRemove}>
           <Icon name="x" />
         </ActionIcon>
       )}
@@ -138,7 +138,7 @@ const Node = ({ node, tags, layer, onChange, onRemove }: RowProps & { node: Pres
           ))}
         </NativeSelect>
         {onRemove === null ? null : (
-          <ActionIcon variant="subtle" aria-label="グループ削除" title="グループ削除" className={classes.remove} onClick={onRemove}>
+          <ActionIcon variant="subtle" aria-label="グループ削除" data-tooltip="グループ削除" className={classes.remove} onClick={onRemove}>
             <Icon name="x" />
           </ActionIcon>
         )}

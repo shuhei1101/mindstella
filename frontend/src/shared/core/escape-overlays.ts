@@ -2,6 +2,7 @@
 
 /** 開いている間、押した場所によらず Esc で閉じる部品 */
 const OPEN_ANYWHERE = [
+  '[data-tooltip-layer][data-escape="own"]',
   ".mdmark-comment-popover",
   ".mdmark-fn-ref.is-open",
   ".mdmark-term-wrap.is-open",

@@ -208,7 +208,7 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
                     </label>
                     {marks[option.key] === undefined ? null : <PendingMark kind={marks[option.key] ?? "pending"} compact />}
                     {removed || (adding && option.adopted === true) ? null : (
-                      <ActionIcon type="button" variant="subtle" className={classes.actionIcon} aria-label={`案 ${option.key} を削除`} title={`案 ${option.key} を削除`} disabled={removing} onClick={() => { onChange({ op: "option-remove", key: option.key, value: null }); }}>
+                      <ActionIcon type="button" variant="subtle" className={classes.actionIcon} aria-label={`案 ${option.key} を削除`} data-tooltip={`案 ${option.key} を削除`} disabled={removing} onClick={() => { onChange({ op: "option-remove", key: option.key, value: null }); }}>
                         <Icon name="trash" />
                       </ActionIcon>
                     )}

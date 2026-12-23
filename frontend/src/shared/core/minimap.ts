@@ -280,7 +280,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
           class: `df-map-m df-${target.kind}`,
           type: "button",
           "aria-label": name,
-          title: name,
+          "data-tooltip": name,
           tabindex: at === current ? "0" : "-1",
           style: `top:${start}px;height:${size}px`,
           onclick: () => {

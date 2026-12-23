@@ -1,21 +1,21 @@
-// 本文の読み込み中の表示のストーリー
+// ライブラリの読み込み中の表示のストーリー
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
-import { BodyLoading } from "@/shared/components/body-loading";
+import { LibraryLoading } from "@/shared/components/library-loading";
 import { useThemeStore } from "@/shared/stores/theme-store";
 
 /** 読み込みを始めてから `elapsed` ミリ秒の時点から描く */
 const LoadingAfter = ({ elapsed, target }: { elapsed: number; target?: string }) => {
   const [startedAt] = useState(() => performance.now() - elapsed);
-  return <BodyLoading startedAt={startedAt} {...(target === undefined ? {} : { target })} />;
+  return <LibraryLoading startedAt={startedAt} {...(target === undefined ? {} : { target })} />;
 };
 
 const meta = {
-  title: "Shared/BodyLoading",
-  component: BodyLoading,
+  title: "Shared/LibraryLoading",
+  component: LibraryLoading,
   args: { startedAt: 0 },
-} satisfies Meta<typeof BodyLoading>;
+} satisfies Meta<typeof LibraryLoading>;
 
 export default meta;
 

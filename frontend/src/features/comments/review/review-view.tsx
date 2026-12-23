@@ -269,7 +269,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       <>
                         {choice ? null : (
                           // 案の選択は本文を持たないため、修正のボタンを出さない
-                          <ActionIcon variant="subtle" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${item.id}`} onClick={() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }}>
+                          <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }}>
                             <Icon name="edit" />
                           </ActionIcon>
                         )}
@@ -277,7 +277,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                           variant="subtle"
                           className={classes.iconButton}
                           aria-label={`${label}を削除`}
-                          title="削除"
+                          data-tooltip="削除"
                           pending={remove.isPending && remove.variables === item.id}
                           disabled={flight.running}
                           onClick={() => {

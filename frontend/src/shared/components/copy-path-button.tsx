@@ -75,7 +75,7 @@ export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) 
           ref={button}
           variant="subtle"
           aria-label={label}
-          title={status === "copied" ? COPIED_TEXT : label}
+          data-tooltip={status === "copied" ? COPIED_TEXT : label}
           className={`${classes.button} ${className ?? ""}`}
           onClick={() => { void copy(); }}
         >

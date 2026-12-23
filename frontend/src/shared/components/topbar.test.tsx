@@ -171,7 +171,7 @@ describe("Topbar", () => {
   });
 
   // ボタンは名前を文字で出さず、ツールチップと読み上げに持つ（正常系）
-  test("topbar_when_icon_only", async () => {
+  test("topbar_when_icon_only", () => {
     // 準備
     const { container } = render(
       <Topbar

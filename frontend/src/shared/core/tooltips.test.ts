@@ -179,7 +179,7 @@ describe("watchTooltips", () => {
   });
 
   // Esc をほかへ伝えるかを、ボタンで分ける（正常系）
-  test.each([
+  test.each<{ name: string; attributes: Record<string, string>; inEntry: boolean; escape: string | null; passed: boolean }>([
     { name: "own", attributes: {}, inEntry: false, escape: "own", passed: false },
     { name: "keyshortcuts", attributes: { "aria-keyshortcuts": "Escape" }, inEntry: false, escape: null, passed: true },
     { name: "selection_entry", attributes: {}, inEntry: true, escape: null, passed: true },

@@ -146,7 +146,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
       <div className={classes.box2}>
         <h2 ref={heading} tabIndex={-1} className={classes.title}>保存待ち</h2>
         <span className={classes.label}>{edits.length} 件</span>
-        <ActionIcon variant="subtle" aria-label="保存待ちの編集を閉じる" title="閉じる（Esc）" className={classes.actionIcon} onClick={onClose}>
+        <ActionIcon variant="subtle" aria-label="保存待ちの編集を閉じる" data-tooltip="閉じる（Esc）" aria-keyshortcuts="Escape" className={classes.actionIcon} onClick={onClose}>
           <Icon name="x" />
         </ActionIcon>
       </div>

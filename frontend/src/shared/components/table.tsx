@@ -188,7 +188,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
             }}
           >
             <Popover.Target>
-              <ActionIcon variant="default" aria-label="列の表示" title="列の表示">
+              <ActionIcon variant="default" aria-label="列の表示" data-tooltip="列の表示">
                 <Icon name="cols" />
               </ActionIcon>
             </Popover.Target>
@@ -227,7 +227,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
                         {column.label}
                         <Icon name="updown" className={classes.sortIcon} />
                       </button>
-                      <button type="button" data-pin={column.key} aria-pressed={pinTo === column.key} aria-label={`${column.label}まで固定`} title={`${column.label}まで固定`} className={classes.pinButton} onClick={() => { onPin(column.key); }}>
+                      <button type="button" data-pin={column.key} aria-pressed={pinTo === column.key} aria-label={`${column.label}まで固定`} data-tooltip={`${column.label}まで固定`} className={classes.pinButton} onClick={() => { onPin(column.key); }}>
                         <Icon name={pinTo === column.key ? "pin" : "pin-off"} className={classes.pinIcon} />
                       </button>
                     </span>

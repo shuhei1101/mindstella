@@ -90,7 +90,7 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
       <div className={classes.row}>
         <textarea ref={fieldRef} id={fieldId} name="body" rows={1} maxLength={COMMENT_BODY_MAX_LENGTH} value={body} readOnly={fieldLocked(saving, voice)} hidden={fieldHidden(voice)} aria-keyshortcuts="Control+Enter" aria-describedby={messageId} className={`${fieldStyles.field} ${classes.textarea}`} onChange={(event) => onInput(event.target.value)} onKeyDown={handleKeyDown} />
         <VoiceWave voice={voice} levels={levels} />
-        <VoiceButtons doneRef={doneRef} voice={voice} voiceReason={voiceReason} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onBlocked={onVoiceBlocked} onDone={() => onVoiceDone?.(thread, body)} submit={<PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" title="レビューに追加（Ctrl+Enter）" data-focus="reply-send" pending={saving} aria-disabled={!saving && body.trim() === "" ? true : undefined}>
+        <VoiceButtons doneRef={doneRef} voice={voice} voiceReason={voiceReason} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onBlocked={onVoiceBlocked} onDone={() => onVoiceDone?.(thread, body)} submit={<PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" data-focus="reply-send" pending={saving} aria-disabled={!saving && body.trim() === "" ? true : undefined}>
           <Icon name="comment" />
         </PendingButton>} />
       </div>

@@ -116,7 +116,7 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false 
     >
       <div className={classes.header}>
         <h2 className={classes.title}>{`${KIND_SPECS[kind].label}を追加`}</h2>
-        <ActionIcon variant="subtle" aria-label="追加の入力を閉じる" title="閉じる（Esc）" onClick={closeAdd}>
+        <ActionIcon variant="subtle" aria-label="追加の入力を閉じる" data-tooltip="閉じる（Esc）" aria-keyshortcuts="Escape" onClick={closeAdd}>
           <Icon name="x" />
         </ActionIcon>
       </div>

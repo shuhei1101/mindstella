@@ -9,7 +9,7 @@ import { HistoryLimitSchema } from "@/features/settings/workspace-settings/form"
 import { useSessionAccount } from "@/features/settings/workspace-settings/use-session-account";
 import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
 import { cellRenderer, type MdmarkTableColumn, type MdmarkTableRow } from "@/shared/adapters/mdmark-elements";
-import { BodyLoading } from "@/shared/components/body-loading";
+import { LibraryLoading } from "@/shared/components/library-loading";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { pendingMarkOf, SETTINGS_TARGET } from "@/shared/core/edits";
@@ -80,7 +80,7 @@ type TableLoadingProps = { startedAt: number; target: string; rows: number };
 /** 表の位置に出す読み込み中の表示。描いた後に下の設定が動かないよう、表の行数の分の高さを確保する */
 const TableLoading = ({ startedAt, target, rows }: TableLoadingProps) => (
   <div style={{ minHeight: rem(TABLE_FRAME_HEIGHT + rows * TABLE_ROW_HEIGHT) }}>
-    <BodyLoading startedAt={startedAt} target={target} />
+    <LibraryLoading startedAt={startedAt} target={target} />
   </div>
 );
 
@@ -131,7 +131,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
           <ActionIcon
             variant="subtle"
             aria-label={`${String(at + 1)} 行目を削除`}
-            title={`${String(at + 1)} 行目を削除`}
+            data-tooltip={`${String(at + 1)} 行目を削除`}
             onClick={() => { commit(settingKey, rows.filter((_, position) => position !== at)); }}
           >
             <Icon name="trash" />
@@ -222,13 +222,13 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
           ),
           createPortal(
             <span className={classes.rowActions}>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} title={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} data-tooltip={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
                 <Icon name="up" />
               </ActionIcon>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} title={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} data-tooltip={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
                 <Icon name="down" />
               </ActionIcon>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} title={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} data-tooltip={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
                 <Icon name="trash" />
               </ActionIcon>
             </span>,

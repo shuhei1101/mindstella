@@ -107,7 +107,7 @@ export const ModalFrame = ({ title, opened = true, onClose, titleHidden = false,
           <Modal.Header data-closable={closeLabel !== undefined || undefined} className={classes.header}>
             {heading}
             {closeLabel === undefined ? null : (
-              <ActionIcon variant="subtle" aria-label={closeLabel} title="閉じる（Esc）" onClick={onClose}>
+              <ActionIcon variant="subtle" aria-label={closeLabel} data-tooltip="閉じる（Esc）" aria-keyshortcuts="Escape" onClick={onClose}>
                 <Icon name="x" />
               </ActionIcon>
             )}

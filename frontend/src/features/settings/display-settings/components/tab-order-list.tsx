@@ -1,5 +1,5 @@
 // 表示する種類と、タブの並び順の一覧。行の右端のつまみをドラッグするか、つまみで ↑・↓・Home・End を押して並べ替える
-import { ActionIcon, Checkbox, Tooltip, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Checkbox, VisuallyHidden } from "@mantine/core";
 import { useDrag, type UseDragState } from "@mantine/hooks";
 import { useRef, useState, type KeyboardEvent } from "react";
 
@@ -25,8 +25,6 @@ type TabOrderRowProps = {
   count: number | undefined;
   /** この行をドラッグしているか */
   dragging: boolean;
-  /** どれかの行をドラッグしているか */
-  tipHidden: boolean;
   onToggle: () => void;
   onDrag: (state: UseDragState) => void;
   onHandleKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
@@ -50,7 +48,7 @@ const rowIndexAt = ({ list, clientY }: { list: HTMLElement; clientY: number }): 
 };
 
 /** 1 行。チェック・アイコン・名前・件数と、右端の並べ替えのつまみ */
-const TabOrderRow = ({ tab, checked, count, dragging, tipHidden, onToggle, onDrag, onHandleKeyDown }: TabOrderRowProps) => {
+const TabOrderRow = ({ tab, checked, count, dragging, onToggle, onDrag, onHandleKeyDown }: TabOrderRowProps) => {
   const { ref } = useDrag<HTMLButtonElement>(onDrag);
   return (
     <li data-part="kind" data-tab-row={tab} data-dragging={dragging ? true : undefined} className={classes.row}>
@@ -70,11 +68,9 @@ const TabOrderRow = ({ tab, checked, count, dragging, tipHidden, onToggle, onDra
           <span data-part="count" className={classes.count}>{count ?? ""}</span>
         </label>
       )}
-      <Tooltip label={HANDLE_TIP} position="top-end" disabled={tipHidden} events={{ hover: true, focus: true, touch: false }}>
-        <ActionIcon ref={ref} variant="subtle" aria-label={`${labelOf(tab)}の並び順を変更`} className={classes.handle} onKeyDown={onHandleKeyDown}>
-          <Icon name="grip" />
-        </ActionIcon>
-      </Tooltip>
+      <ActionIcon ref={ref} variant="subtle" aria-label={`${labelOf(tab)}の並び順を変更`} data-tooltip={HANDLE_TIP} data-tooltip-side="top" className={classes.handle} onKeyDown={onHandleKeyDown}>
+        <Icon name="grip" />
+      </ActionIcon>
     </li>
   );
 };
@@ -131,7 +127,6 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
             checked={visibleKinds.includes(tab === "external" ? "docs" : tab)}
             count={counts[tab]}
             dragging={drag?.tab === tab}
-            tipHidden={drag !== null}
             onToggle={() => { if (tab !== "external") onToggleKind(tab); }}
             onDrag={(state) => { onDrag(tab, state); }}
             onHandleKeyDown={(event) => { onHandleKeyDown(event, tab); }}

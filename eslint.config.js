@@ -11,6 +11,9 @@ import tseslint from "typescript-eslint";
 /** enum を禁じる指定 */
 const NO_ENUM = { selector: "TSEnumDeclaration", message: "enum は使わず、as const のオブジェクトか文字列のユニオンにする" };
 
+/** アイコンのみのボタンの title。キーボードのフォーカスでも出すため、共通のツールチップ（data-tooltip）で指定する */
+const NO_ICON_BUTTON_TITLE = { selector: "JSXOpeningElement[name.name='ActionIcon'] > JSXAttribute[name.name='title']", message: "ActionIcon の名前は title でなく data-tooltip で出す" };
+
 /** スタイルの値の直書き（`style` の 16 進・rgb()・px・数値と、余白を除く Mantine の style props）。色・大きさは部品の props か CSS Modules（`var(--mantine-*)`）で指定する（knowledge の規約『Mantine のスタイル』） */
 const STYLE_MESSAGE = "style に色・px・数値を直書きせず、style props は余白だけにする。色・大きさは部品の props か CSS Modules で指定する";
 const NO_HARDCODED_STYLE = [
@@ -69,7 +72,7 @@ export default tseslint.config(
       "sonarjs/cognitive-complexity": ["error", 15],
       "func-style": ["error", "expression"],
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
-      "no-restricted-syntax": ["error", NO_ENUM, ...NO_HARDCODED_STYLE],
+      "no-restricted-syntax": ["error", NO_ENUM, NO_ICON_BUTTON_TITLE, ...NO_HARDCODED_STYLE],
       "import/no-default-export": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
       "boundaries/dependencies": [
@@ -89,13 +92,13 @@ export default tseslint.config(
   {
     // テストで、待ちの上限の指定漏れを誤りにする
     files: ["frontend/src/**/*.test.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", NO_ENUM, ...NO_HARDCODED_STYLE, WAIT_WITHOUT_TIMEOUT] },
+    rules: { "no-restricted-syntax": ["error", NO_ENUM, NO_ICON_BUTTON_TITLE, ...NO_HARDCODED_STYLE, WAIT_WITHOUT_TIMEOUT] },
   },
   {
     // 記録の文字を描く部品そのもの・ストーリー・テストを除き、記録の文字を JSX の子に直接描く記載を誤りにする
     files: ["frontend/src/**/*.tsx"],
     ignores: ["frontend/src/shared/components/record-text.tsx", "frontend/src/**/*.stories.tsx", "frontend/src/**/*.test.tsx"],
-    rules: { "no-restricted-syntax": ["error", NO_ENUM, ...NO_HARDCODED_STYLE, ...RECORD_TEXT_SELECTORS] },
+    rules: { "no-restricted-syntax": ["error", NO_ENUM, NO_ICON_BUTTON_TITLE, ...NO_HARDCODED_STYLE, ...RECORD_TEXT_SELECTORS] },
   },
   {
     // Storybook のストーリーは default export を求める

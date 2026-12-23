@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
 import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 
-import { BodyLoading } from "@/shared/components/body-loading";
+import { LibraryLoading } from "@/shared/components/library-loading";
 import { ChoiceMark } from "@/shared/components/choice-mark";
 import { CommentMark } from "@/shared/components/comment-mark";
 import { DiffMark, type DiffMarks } from "@/shared/components/diff-mark";
@@ -157,7 +157,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
   if (waitingSince !== null) {
     return (
       <div className={classes.loading}>
-        <BodyLoading startedAt={waitingSince} target="ボード" />
+        <LibraryLoading startedAt={waitingSince} target="ボード" />
       </div>
     );
   }

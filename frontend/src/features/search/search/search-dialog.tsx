@@ -127,7 +127,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
           }}
           onKeyDown={onKeyDown}
         />
-        <button type="button" aria-label="検索を閉じる" title="閉じる（Esc）" className={classes.close} onClick={onClose}>
+        <button type="button" aria-label="検索を閉じる" data-tooltip="閉じる（Esc）" aria-keyshortcuts="Escape" className={classes.close} onClick={onClose}>
           <Icon name="x" />
         </button>
       </div>

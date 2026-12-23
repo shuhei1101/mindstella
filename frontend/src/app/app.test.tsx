@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -14,6 +14,8 @@ import { server } from "@/testing/msw/server";
 
 describe("App", () => {
   afterEach(() => {
+    // ツールチップの要素を body の直下に描くため、body を空にする前に描画を外す
+    cleanup();
     document.body.replaceChildren();
     resetEmbeddedDataForTest();
     FakeEventSource.last = undefined;

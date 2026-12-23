@@ -351,10 +351,10 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                     <span className={classes.label}>{item.loc === null ? "" : locationLabel(item.loc)}</span>
                     {editing?.id === item.id ? null : (
                       <>
-                        <ActionIcon variant="subtle" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter(() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }, `[data-comment="${item.id}"] textarea`); }}>
+                        <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter(() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }, `[data-comment="${item.id}"] textarea`); }}>
                           <Icon name="edit" />
                         </ActionIcon>
-                        <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} title="削除" pending={remove.isPending && remove.variables === item.id} disabled={flight.running} onClick={() => { flight.run(() => remove.mutateAsync(item.id, { onSuccess: () => { flushSync(() => { setRemoved((current) => [...current, item]); }); } }), () => { host.current?.querySelector<HTMLElement>(`[data-focus="undo:${item.id}"]`)?.focus(); }); }}>
+                        <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} data-tooltip="削除" pending={remove.isPending && remove.variables === item.id} disabled={flight.running} onClick={() => { flight.run(() => remove.mutateAsync(item.id, { onSuccess: () => { flushSync(() => { setRemoved((current) => [...current, item]); }); } }), () => { host.current?.querySelector<HTMLElement>(`[data-focus="undo:${item.id}"]`)?.focus(); }); }}>
                           <Icon name="trash" />
                         </PendingButton>
                       </>

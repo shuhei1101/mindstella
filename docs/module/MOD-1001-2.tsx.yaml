@@ -10,7 +10,7 @@ components:
     summary: 部品設計『ボタンのツールチップ』の要素を `body` の直下に描き、描いている間は `watchTooltips` を動かす
     description: |
       - `createPortal` で `document.body` に描く。要素は `popover="manual"`・`aria-hidden="true"`・`data-tooltip-layer` を持ち、中に文言の `span` を 1 つ持つ
-      - `useLayoutEffect` で `watchTooltips` を呼び、外れた時に戻り値の関数を呼ぶ。props と状態は持たない
+      - `useEffect` で `watchTooltips` を呼び、外れた時に戻り値の関数を呼ぶ。props と状態は持たない。『app』が `useLayoutEffect` で始める `watchEscapeState` より後に登録し、モーダルを持つ部品より前に配置して、モーダルの処理より先に Esc を記録する
       - 見た目は `tooltip-layer.module.css` に持つ。ボタンとの間隔は要素の余白に含め、ポインターを移す途中で離れた判定にしない
     refs:
       - CMP-1001-1#

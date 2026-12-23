@@ -33,15 +33,19 @@ const SEARCH_NAME = "選んだ文字列で検索";
 type PillButtonProps = {
   name: string;
   icon: IconName;
+  /** 選んだ範囲のどちら側に出しているか */
+  side: "above" | "below";
   onClick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 };
 
-/** 丸いボタン 1 つ。ツールチップは選んだ範囲と反対の側に出す（向きは並びの data-side・data-tip で決める） */
-const PillButton = ({ name, icon, onClick, onKeyDown }: PillButtonProps) => (
+/** 丸いボタン 1 つ。ツールチップは選んだ範囲と反対の側に出す */
+const PillButton = ({ name, icon, side, onClick, onKeyDown }: PillButtonProps) => (
   <button
     type="button"
     aria-label={name}
+    data-tooltip={name}
+    data-tooltip-side={side === "above" ? "top" : undefined}
     data-part="pill"
     className={classes.pill}
     // 押したときに選択が解除されないよう、ポインターを押した既定の動き（選択の解除）を止める
@@ -52,12 +56,6 @@ const PillButton = ({ name, icon, onClick, onKeyDown }: PillButtonProps) => (
     onKeyDown={onKeyDown}
   >
     <Icon name={icon} />
-    {/* ツールチップ。ボタンとの間の空きも外側の要素に含め、ポインターをボタンからツールチップへ動かしてもホバーを保つ */}
-    <span aria-hidden="true" className={classes.tipBox}>
-      <span data-part="tip" className={classes.tip}>
-        {name}
-      </span>
-    </span>
   </button>
 );
 
@@ -71,7 +69,6 @@ export const SelectionComment = ({ anchor, area, onOpen, onSearch, onClose }: Se
   const top = fitsAbove ? above : anchor.last.bottom + BUTTON_GAP;
   const edge = fitsAbove ? anchor.first.left : anchor.last.left;
   const left = Math.max(SCREEN_EDGE, Math.min(edge, area.viewport.width - SCREEN_EDGE - width));
-  const tipEnd = left + width / 2 > area.viewport.width / 2;
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     if (event.key !== "Escape") return;
     // 起点だけを閉じる。詳細パネルを閉じる Esc として受けさせない
@@ -80,9 +77,9 @@ export const SelectionComment = ({ anchor, area, onOpen, onSearch, onClose }: Se
     onClose();
   };
   return (
-    <div role="group" aria-label="選んだ箇所の操作" data-selection-entry data-side={side} data-tip={tipEnd ? "end" : "start"} className={classes.group} style={{ left: `${String(left)}px`, top: `${String(top)}px` }}>
-      <PillButton name={COMMENT_NAME} icon="comment" onClick={onOpen} onKeyDown={handleKeyDown} />
-      {onSearch === undefined ? null : <PillButton name={SEARCH_NAME} icon="search" onClick={onSearch} onKeyDown={handleKeyDown} />}
+    <div role="group" aria-label="選んだ箇所の操作" data-selection-entry data-side={side} className={classes.group} style={{ left: `${String(left)}px`, top: `${String(top)}px` }}>
+      <PillButton name={COMMENT_NAME} icon="comment" side={side} onClick={onOpen} onKeyDown={handleKeyDown} />
+      {onSearch === undefined ? null : <PillButton name={SEARCH_NAME} icon="search" side={side} onClick={onSearch} onKeyDown={handleKeyDown} />}
     </div>
   );
 };
