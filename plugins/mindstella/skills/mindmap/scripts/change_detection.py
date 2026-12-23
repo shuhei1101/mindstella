@@ -29,6 +29,7 @@ from history import (
     HISTORY_FILE,
     Changes,
     ItemHistory,
+    Pending,
     RemovedItem,
     advance_seq,
     commit_pending,
@@ -644,13 +645,13 @@ def record_diff(
         if entry is None:
             continue
         changes, seq = advance_seq(changes)
-        row: dict[str, object] = {
+        row: ItemHistory = {
             **rows.get(after_item["id"], {}),
             "updated": at,
             "updated_by": writer,
             "seq": seq,
         }
-        rows[after_item["id"]] = stack_history(row, entry, limit, read_seq=read_seq)  # type: ignore[assignment]
+        rows[after_item["id"]] = stack_history(row, entry, limit, read_seq=read_seq)
         if limit > 0:
             changes = note_pending(changes, after_item["id"], "changed", by=writer)
     for kind, item in diff.removed:
@@ -807,8 +808,8 @@ def _read_settings(root: Path) -> Settings:
 
 def _with_writer(changes: Changes, writer: Literal["ai", "external"]) -> Changes:
     """まだまとめていない変更の書き込んだ元を writer にした新規の記録を返却する。"""
-    pending = {**changes["pending"], "by": writer}
-    return {**changes, "pending": pending}  # type: ignore[typeddict-item]
+    pending: Pending = {**changes["pending"], "by": writer}
+    return {**changes, "pending": pending}
 
 
 def _replace_texts(texts: dict[Path, str]) -> None:

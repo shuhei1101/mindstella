@@ -6,6 +6,7 @@ import json
 import logging
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -26,13 +27,10 @@ RECEIVED_AT = "2026-12-03T05:50:01+00:00"
 
 def _session(**changes: object) -> SessionState:
     """既定の値の MindStella のセッションの状態を作る。"""
-    values: dict[str, object] = {
-        "session": "S-0123456789ab",
-        "status": "running",
-        "started_at": "2026-11-15T00:00:00+00:00",
-    }
-    values.update(changes)
-    return SessionState(**values)  # type: ignore[arg-type]
+    default = SessionState(
+        session="S-0123456789ab", status="running", started_at="2026-11-15T00:00:00+00:00"
+    )
+    return replace(default, **changes)
 
 
 @pytest.mark.parametrize(

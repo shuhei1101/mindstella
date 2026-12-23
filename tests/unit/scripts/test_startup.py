@@ -8,7 +8,7 @@ import shutil
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Literal
+from typing import Literal, override
 
 import migrator
 import notify
@@ -449,6 +449,7 @@ class _RecordingStop(threading.Event):
         super().__init__()
         self.waited: list[float | None] = []
 
+    @override
     def wait(self, timeout: float | None = None) -> bool:
         """秒数を記録し、立っていないことを返却する。"""
         self.waited.append(timeout)
@@ -1404,7 +1405,7 @@ def test_retarget_legacy_source(
     rows = [_row(WORKSPACE_A, str(root / ".mindstella" / row_config))]
     ctx = FakeContext(state_root=tmp_path / "state", pi_port=7, settings_file=_write_sources(tmp_path, rows))
     # 実行
-    startup._retarget_legacy_source(ctx, WORKSPACE_A, root, threading.Event())  # pyright: ignore[reportPrivateUsage]
+    startup._retarget_legacy_source(ctx, WORKSPACE_A, root, threading.Event())
     # 検証
     assert calls == [(7, WORKSPACE_A, {"config": str(root / ".mindstella" / "project-index.yaml")})][:expected]
 
@@ -1427,7 +1428,7 @@ def test_retarget_legacy_source_when_patch_fails(
     ctx = FakeContext(state_root=tmp_path / "state", pi_port=7, settings_file=_write_sources(tmp_path, rows))
     caplog.set_level(logging.INFO)
     # 実行
-    startup._retarget_legacy_source(ctx, WORKSPACE_A, root, threading.Event())  # pyright: ignore[reportPrivateUsage]
+    startup._retarget_legacy_source(ctx, WORKSPACE_A, root, threading.Event())
     # 検証
     assert len(_events(caplog, logging.WARNING, "mindstella.startup.source_retarget_failed")) == 1
 
@@ -1659,6 +1660,7 @@ def _resume_config_invalid(
 class _ConflictingRegistry(serve.PreviewRegistry):
     """配り始めようとすると、同じ ID の別のフォルダを配っていることにする配信の台帳。"""
 
+    @override
     def start(self, root: Path) -> tuple[str, bool]:
         """ID の重なりを送出する。"""
         raise WorkspaceIdConflictError(f"ワークスペースの ID が配っている別のフォルダと重なります: {root}")
@@ -1707,7 +1709,7 @@ def test_resume_when_error(
     ctx, previews = prepare(tmp_path, folder)
     # 実行・検証
     with pytest.raises(ApiError, match=message) as raised:
-        startup._resume(ctx, workspace_id)  # pyright: ignore[reportPrivateUsage]
+        startup._resume(ctx, workspace_id)
     assert (raised.value.status, raised.value.stage) == (status, stage)
     assert previews.url_of(folder) is None
 
@@ -1721,6 +1723,7 @@ class _RegistrationRegistry(serve.PreviewRegistry):
         self.error = error
         self.called: list[str] = []
 
+    @override
     def ensure_registered(
         self, workspace_id: str, *, wait_sec: float | None = None
     ) -> Literal["present", "registered", "unchecked"]:
@@ -1730,6 +1733,7 @@ class _RegistrationRegistry(serve.PreviewRegistry):
             raise self.error
         return "present"
 
+    @override
     def wait_start_hook(self, workspace_id: str) -> Literal["present", "registered", "unchecked"]:
         """待たずに、登録したことにする。"""
         self.called.append("wait")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from html.parser import HTMLParser
+from typing import override
 
 # 開きタグに追加する行のマーカーの属性（Markdown の本文の描画と同じ名前）
 LINE_ATTR = "data-line"
@@ -76,14 +77,17 @@ class _Collector(HTMLParser):
         if not empty:
             self._open_elements.append((tag, mark_index))
 
+    @override
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """開きタグを記録する（空要素は積み上げに追加しない）。"""
         self._open_element(tag, empty=tag in VOID_TAGS)
 
+    @override
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """`<br/>` などの空要素にも、開きタグと同じくマーカーを付ける。"""
         self._open_element(tag, empty=True)
 
+    @override
     def handle_endtag(self, tag: str) -> None:
         """描いた文に出ない要素の終わりで深さを戻し、同じタグ名の要素までを閉じタグの行で閉じる。"""
         if tag in self._hidden_tags and self._hidden_depth > 0:
@@ -103,6 +107,7 @@ class _Collector(HTMLParser):
                 self.end_lines[mark_index] = line
         del self._open_elements[position:]
 
+    @override
     def handle_data(self, data: str) -> None:
         """描いた文に出る断片だけを、先頭の行つきで記録する。"""
         if self._hidden_depth == 0:

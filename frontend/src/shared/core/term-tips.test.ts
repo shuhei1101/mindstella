@@ -139,7 +139,8 @@ describe("attachTermTips", () => {
     layer.setAttribute("data-tooltip-layer", "");
     if (escape !== null) layer.setAttribute("data-escape", escape);
     document.body.append(root, layer);
-    attachTermTips({ root, index: buildIndex({ ...DATA, terms: [...DATA.terms, { id: "G-2", title: "ワークスペース", meaning: "作業の場所" }] } as MindmapData), onOpen: vi.fn() });
+    const data: MindmapData = { ...DATA, terms: [...DATA.terms, { id: "G-2", title: "ワークスペース", meaning: "作業の場所", created: "2026-11-01", updated: "2026-11-01" }] };
+    attachTermTips({ root, index: buildIndex(data), onOpen: vi.fn() });
     pointerDown(root, "mouse");
     root.querySelector<HTMLElement>("a.term")?.click();
     expect(tipOpen()).toBe(true);

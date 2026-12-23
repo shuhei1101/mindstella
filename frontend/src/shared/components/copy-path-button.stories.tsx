@@ -46,24 +46,27 @@ export const Copied: Story = {
   },
 };
 
-/** コピーできなかった。ボタンの下に、選んだ状態のパスをポップオーバーで出す */
-export const Failed: Story = {
-  beforeEach: () => {
-    stubWriteText(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "パスをコピー" }));
-    const body = within(canvasElement.ownerDocument.body);
-    await expect(await body.findByRole("alert")).toHaveTextContent("パスをコピーできませんでした。下のパスを選んでコピーしてください。");
-  },
+/** クリップボードへの書き込みを拒否する */
+const denyWriteText = (): void => {
+  stubWriteText(() => Promise.reject(new DOMException("denied", "NotAllowedError")));
 };
+
+/** コピーのボタンを押し、失敗の表示を確認する */
+const playFailed: NonNullable<Story["play"]> = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: "パスをコピー" }));
+  const body = within(canvasElement.ownerDocument.body);
+  await expect(await body.findByRole("alert")).toHaveTextContent("パスをコピーできませんでした。下のパスを選んでコピーしてください。");
+};
+
+/** コピーできなかった。ボタンの下に、選んだ状態のパスをポップオーバーで出す */
+export const Failed: Story = { beforeEach: denyWriteText, play: playFailed };
 
 /** 長いパスで書き込めなかった。入力欄の中で横にスクロールし、ポップオーバーは画面の幅を超えない */
 export const FailedLongPath: Story = {
   args: { path: LONG_PATH },
-  beforeEach: Failed.beforeEach,
-  play: Failed.play,
+  beforeEach: denyWriteText,
+  play: playFailed,
 };
 
 /** キーボードで移った。フォーカスの輪を出す */

@@ -25,7 +25,7 @@ type ReviewEditFormProps = VoiceProps & {
   onSubmit: (id: string, body: string) => void;
   onCancel: (id: string) => void;
   /** 録音を終えたとき（押した終え方） */
-  onVoiceDone?: (finish: VoiceFinish) => void;
+  onVoiceDone?: ((finish: VoiceFinish) => void) | undefined;
 };
 
 /** 結果の行の中身（録音中・文字起こし中、修正できなかった理由、文字起こしできなかった理由、残っている録音の案内、音声入力の結果の順に選ぶ） */

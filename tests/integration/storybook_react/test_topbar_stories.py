@@ -137,8 +137,9 @@ def test_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 実行・検証
-    search_width = page.locator("header button[aria-label=すべての項目を検索]").bounding_box()["width"]  # type: ignore[index]
-    assert search_width <= 40
+    search_box = page.locator("header button[aria-label=すべての項目を検索]").bounding_box()
+    assert search_box is not None
+    assert search_box["width"] <= 40
     assert not page.is_visible("header > span[title]:not([role])")
     assert page.get_attribute("header button[aria-label=すべての項目を検索]", "aria-label") == "すべての項目を検索"
     overflow = page.evaluate(

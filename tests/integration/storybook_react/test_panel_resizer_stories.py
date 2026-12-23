@@ -56,7 +56,9 @@ def test_left(open_story: OpenStory, page_errors: list[str]) -> None:
     # 検証
     expect(separator).to_have_attribute("aria-valuenow", str(656 + DRAG_PX))
     assert _cursor(separator) == "col-resize"
-    assert separator.bounding_box()["width"] == STRIP_WIDTH_PX  # type: ignore[index]
+    separator_box = separator.bounding_box()
+    assert separator_box is not None
+    assert separator_box["width"] == STRIP_WIDTH_PX
     assert page_errors == []
 
 

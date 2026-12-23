@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
 
@@ -200,13 +202,15 @@ def test_reopen_failed(open_story: OpenStory) -> None:
         ("shared-sessionstatusbanner--reopen-failed-narrow", "alert"),
     ],
 )
-def test_closed_narrow(open_story: OpenStory, story: str, role: str) -> None:
+def test_closed_narrow(
+    open_story: OpenStory, story: str, role: Literal["status", "alert"]
+) -> None:
     """幅 390px でクローズしている・開き直しに失敗した。本文を 1 行に折りたたみ、横にスクロールさせず「開き直す」を押し出さない（正常系）。"""
     # 準備・実行
     page = open_story(story)
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
-    bar = page.get_by_role(role)  # type: ignore[arg-type]
+    bar = page.get_by_role(role)
     # 検証
     assert bar.evaluate("e => e.scrollWidth <= e.clientWidth") is True
     expect(bar.get_by_role("button", name="開き直す")).to_be_in_viewport()

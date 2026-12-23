@@ -15,6 +15,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 import yaml
@@ -425,6 +426,7 @@ class _OutdatedServer:
                         201, {"session": "S-1", "pane": "mindstella-家計簿アプリ-000000:0.0"}
                     )
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 

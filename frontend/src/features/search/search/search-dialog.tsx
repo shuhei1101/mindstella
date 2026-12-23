@@ -39,9 +39,9 @@ type SearchDialogProps = {
   onOpen: (id: string) => void;
   onClose: () => void;
   /** 開いている画面の絞り込みの条件の値。絞り込みのドロワーを持たない画面では指定しない */
-  filterCandidates?: readonly FilterCandidate[];
+  filterCandidates?: readonly FilterCandidate[] | undefined;
   /** 絞り込みの候補を押したときに、その条件の値をオンにする */
-  onApplyFilter?: (key: string, value: string) => void;
+  onApplyFilter?: ((key: string, value: string) => void) | undefined;
 };
 
 export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onClose, filterCandidates = [], onApplyFilter }: SearchDialogProps) => {

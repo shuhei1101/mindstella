@@ -13,7 +13,7 @@ export type SiblingNavProps = {
   onPrev: () => void;
   onNext: () => void;
   /** ボタンの `aria-keyshortcuts` と `title` に添えるキー（キーを受けないときは null） */
-  keys?: { prev: string; next: string } | null;
+  keys?: { prev: string; next: string } | null | undefined;
 };
 
 const titleOf = (label: string, key: string | undefined): string => (key === undefined ? label : `${label}（${key.toUpperCase()}）`);

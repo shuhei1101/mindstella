@@ -10,8 +10,8 @@ import classes from "./duplicate-id-notice.module.css";
 type DuplicateIdNoticeProps = {
   /** 重なった ID と、その項目の種類の名前。空なら何も出さない */
   ids: { id: string; kind: string }[];
-  onOpen?: (id: string) => void;
-  onClose?: () => void;
+  onOpen?: ((id: string) => void) | undefined;
+  onClose?: (() => void) | undefined;
 };
 
 export const DuplicateIdNotice = ({ ids, onOpen, onClose }: DuplicateIdNoticeProps) => {

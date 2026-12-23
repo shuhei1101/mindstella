@@ -140,7 +140,7 @@ export const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** 線のアイコン（読み上げから除外する装飾）。大きさは className で変える */
-export const Icon = ({ name, className }: { name: IconName; className?: string }) => {
+export const Icon = ({ name, className }: { name: IconName; className?: string | undefined }) => {
   const Glyph = ICONS[name];
   return <Glyph className={`${classes.icon} ${className ?? ""}`} size={16} strokeWidth={1.75} aria-hidden="true" />;
 };

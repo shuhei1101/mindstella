@@ -8,6 +8,7 @@ import threading
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 import session_hook
@@ -57,6 +58,7 @@ def serve_json() -> Iterator[ServeJson]:
                 self.end_headers()
                 self.wfile.write(payload)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 

@@ -21,7 +21,7 @@ const failedTextOf = (state: ExternalDocState): string => {
 type ExternalDocInfoProps = {
   external: ExternalDoc;
   /** 記録の取得の external_docs のこの資料の状態（無ければ札とパスだけを出す） */
-  state?: ExternalDocState;
+  state?: ExternalDocState | undefined;
   /** AI が直コミットできない理由。確認を終えるまで・確認できなかったとき・修正できるときは null */
   uncommittable: string | null;
   /** 記録を取得し直す（配信元につながらなかったとき） */

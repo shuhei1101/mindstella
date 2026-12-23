@@ -317,7 +317,7 @@ export const PreviewShell = () => {
   // スレッドとレビュー中の書き込みを読み込む前は、`thread`・`ttag` を除外しない
   const threadContext = threadList === null || reviewItems === null ? {} : { threadIds: [...threadList.map((thread) => thread.id), ...reviewItems.filter((item) => item.thread === null).map((item) => item.id)], threadTags: [...new Set(threadList.flatMap((thread) => thread.tags))] };
   // 資料のタブはワークスペースで作った資料、「外部」タブは外部の資料の件数を出す
-  const externalCount = data === undefined ? undefined : data.docs.filter((item) => item.external !== undefined).length;
+  const externalCount = data === undefined ? undefined : data.docs.filter((item) => item["external"] !== undefined).length;
   const countOf = (kind: Kind): { count?: number } => (data === undefined ? {} : { count: kind === "docs" ? data.docs.length - (externalCount ?? 0) : data[kind].length });
   const tabs: TopbarTab[] = [
     { key: "overview", label: "概要", icon: OVERVIEW_ICON },

@@ -23,6 +23,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 import yaml
@@ -213,6 +214,7 @@ class FakeProjectIndex:
                 status, payload = fake.put(body)
                 self._send(status, payload)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
@@ -627,6 +629,7 @@ class FakeBalancerApi:
                 self.end_headers()
                 self.wfile.write(payload)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """要求ごとの記録を出さない。"""
 

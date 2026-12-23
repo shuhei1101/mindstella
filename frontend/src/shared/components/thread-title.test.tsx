@@ -76,7 +76,7 @@ describe("ThreadTitle の 1 行の省略", () => {
       expect(button).toHaveAttribute("aria-expanded", "false");
       expect(title).toHaveTextContent(LONG_TITLE);
       // ボタンはタイトルの要素の後ろの行に並ぶ
-      expect(part).toHaveClass(String(classes.title));
+      expect(part).toHaveClass(classes.title);
       expect(title?.nextElementSibling).toBe(button);
     } else {
       await new Promise((resolve) => requestAnimationFrame(resolve));

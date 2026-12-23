@@ -67,7 +67,7 @@ describe("FilterDrawer", () => {
 
   // 列の文字の条件を打ち終えたときに通知する（正常系）
   test.each([
-    { name: "idle", finish: (input: HTMLElement) => { void input; act(() => { vi.advanceTimersByTime(500); }); } },
+    { name: "idle", finish: () => { act(() => { vi.advanceTimersByTime(500); }); } },
     { name: "enter", finish: (input: HTMLElement) => { fireEvent.keyDown(input, { key: "Enter" }); } },
     { name: "blur", finish: (input: HTMLElement) => { fireEvent.blur(input); } },
   ])("filter_drawer_when_text_commit ($name)", ({ finish }) => {
@@ -136,7 +136,7 @@ describe("FilterDrawer", () => {
     // 実行
     await userEvent.click(screen.getByRole("checkbox", { name: /未読の変更あり/ }));
     // 検証
-    expect(container.querySelector(`.${String(classes.changeDot)}`)).not.toBeNull();
+    expect(container.querySelector(`.${classes.changeDot}`)).not.toBeNull();
     expect(onToggleValue).toHaveBeenCalledTimes(1);
   });
 });

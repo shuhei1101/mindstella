@@ -67,6 +67,7 @@ const rowText = (edit: PendingEdit): RowText => {
       return { what: `案 ${key}`, before: flat(contentOf(edit.before) ?? edit.before), after: flat(contentOf(edit.value)) };
     case "adopt":
       return { what: "採用する案", before: flat(edit.before ?? "なし"), after: flat(edit.value) };
+    case "set":
     default:
       if (key === "body") return { what: "本文", before: null, after: null };
       if (key === "tags") return { what: "タグ", before: Array.isArray(edit.before) ? (edit.before as Tag[]) : flat(edit.before), after: Array.isArray(edit.value) ? (edit.value as Tag[]) : flat(edit.value) };

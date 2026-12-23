@@ -379,7 +379,7 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   const pinTo = saved?.pinTo ?? null;
   const store = (next: { hidden: string[]; pinTo: string | null } | undefined): void => {
     const all = { ...(readPrefs().columns ?? {}) };
-    if (next === undefined) delete all[kind];
+    if (next === undefined) Reflect.deleteProperty(all, kind);
     else all[kind] = next;
     writePrefs({ columns: all });
     setSaved(next);

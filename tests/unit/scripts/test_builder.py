@@ -10,7 +10,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, override
 
 import builder
 import errors
@@ -372,6 +372,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             # それ以外は 404
             self.send_error(404)
 
+    @override
     def log_message(self, format: str, *args: object) -> None:
         """標準エラーへのアクセスログを出さない。"""
 

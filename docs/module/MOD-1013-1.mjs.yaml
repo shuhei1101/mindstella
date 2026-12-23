@@ -1,0 +1,222 @@
+id: MOD-1013-1
+title: 開発の検査 / 型検査 / generate-css-types.mjs
+lead: CSS Modules のクラス名を Vite の `preprocessCSS` で取得し、tsc と ESLint が参照する型宣言を生成するスクリプト。
+test_files:
+  - tests/unit/tools/generate-css-types.test.mjs
+constants:
+  - name: SRC_DIR
+    title: CSS Modules を検索するフォルダ
+    container: tools/generate-css-types.mjs
+    usecase: 型検査
+    summary: '`main` の `srcDir` の既定。リポジトリの直下からのパス'
+    value: '"frontend/src/"'
+  - name: OUT_DIR
+    title: 型宣言の出力先
+    container: tools/generate-css-types.mjs
+    usecase: 型検査
+    summary: '`main` の `outDir` の既定。リポジトリの直下からのパス'
+    value: '"node_modules/.cache/mindstella/css-types/"'
+functions:
+  - name: toDeclaration
+    title: 型宣言への変換
+    kind: 関数
+    container: tools/generate-css-types.mjs
+    usecase: 型検査
+    scope: public
+    summary: クラス名の並びを、CSS Modules 1 ファイル分の型宣言に変換する
+    args:
+      - name: classNames
+        type: readonly string[]
+        required: true
+        passing: positional
+        description: export されるクラス名
+    returns:
+      type: string
+      description: クラス名ごとに `readonly` の `string` のプロパティを持つオブジェクトを default export にした型宣言
+    returns_example: |-
+      ```ts
+      declare const classes: {
+        readonly "foo-bar": string;
+        readonly "root": string;
+      };
+      export default classes;
+      ```
+    process: 1. クラス名を名前の順に並べ、`JSON.stringify` で引用符を付けたプロパティにする
+    unit_tests:
+      - name: test_to_declaration
+        case: 正常
+        summary: クラス名のプロパティを名前の順に出力する
+        condition: '`["root", "label"]`'
+        mock: なし
+        expected: '`readonly "label": string;`・`readonly "root": string;` の順に持ち、`export default classes;` で終わる'
+      - name: test_to_declaration_when_not_identifier
+        case: 正常
+        summary: 識別子にできないクラス名も、正しい型宣言にする
+        condition: '`["foo-bar", "class", "a:b"]`'
+        mock: なし
+        expected: TypeScript の構文の誤りが 0 件で、`"foo-bar"`・`"class"`・`"a:b"` のプロパティを持つ
+      - name: test_to_declaration_when_empty
+        case: 正常
+        summary: クラス名が無い CSS は、プロパティの無い型宣言にする
+        condition: '`[]`'
+        mock: なし
+        expected: TypeScript の構文の誤りが 0 件で、プロパティを持たない
+  - name: collectDeclarations
+    title: 型宣言の作成
+    kind: 関数
+    container: tools/generate-css-types.mjs
+    usecase: 型検査
+    scope: public
+    is_async: true
+    summary: フォルダの下の全ての `*.module.css` から、型宣言の内容を作成する
+    args:
+      - name: srcDir
+        type: string
+        required: true
+        passing: keyword
+        description: CSS Modules を検索するフォルダの絶対パス
+      - name: config
+        type: ResolvedConfig
+        required: true
+        passing: keyword
+        description: '`preprocessCSS` に指定する Vite の設定'
+    returns:
+      type: Promise<Map<string, string>>
+      description: 出力先からの相対パス（`{srcDir からの相対パス}.d.ts`）→ 型宣言の内容
+    process: |-
+      1. `srcDir` の下の `*.module.css` を再帰的に検索する
+      2. ファイルごとに `preprocessCSS` を呼び、`modules` のキーをクラス名として取得する
+         - 失敗した場合、対象ファイルのパスを付けて送出する
+      3. クラス名を型宣言にする（型宣言への変換）
+    exceptions:
+      - name: Error
+        condition: '`preprocessCSS` が失敗した'
+        message: '`{srcDir からの相対パス}: {元のメッセージ}`'
+        notes: 元の例外を `cause` に持つ
+    unit_tests:
+      - name: test_collect_declarations
+        case: 正常
+        summary: '`*.module.css` のみを、フォルダの並びを保って型宣言にする'
+        condition: '`a.module.css`（`.root`）・`sub/b.module.css`（`.label`）・`c.css` を持つ一時フォルダ'
+        mock: なし（一時フォルダ）
+        expected: キーが `a.module.css.d.ts`・`sub/b.module.css.d.ts` の 2 件で、それぞれ `"root"`・`"label"` のプロパティを持つ
+      - name: test_collect_declarations_when_broken_css
+        case: 異常
+        summary: 変換できない CSS は、対象ファイルを示して失敗する
+        condition: '`sub/b.module.css` の内容が `.a {`'
+        mock: なし（一時フォルダ）
+        expected: 'メッセージが `sub/b.module.css: ` で始まる `Error`'
+        exception: '`preprocessCSS` が失敗した'
+  - name: syncDeclarations
+    title: 出力先への反映
+    kind: 関数
+    container: tools/generate-css-types.mjs
+    usecase: 型検査
+    scope: public
+    summary: 内容が変わった型宣言のみを書き込み、対象の無い型宣言のみを削除する
+    description: '`npm run typecheck` と `npm run lint` を同時に実行しても、もう一方の検査が、型宣言の無い状態や書き込み途中の内容を参照しない。'
+    side_effects: '`outDir` の下のファイルを作成・置換・削除する'
+    args:
+      - name: outDir
+        type: string
+        required: true
+        passing: keyword
+        description: 出力先の絶対パス
+      - name: declarations
+        type: ReadonlyMap<string, string>
+        required: true
+        passing: keyword
+        description: 出力先からの相対パス → 型宣言の内容
+    returns:
+      type: void
+      description: 無し
+    process: |-
+      1. `declarations` のファイルごとに、今の内容と比べる
+         - 同じ場合、何もしない
+         - 異なる場合とファイルが無い場合、`outDir` と同じ階層に配置するプロセスごとの一時ファイルに書き込み、改名で置き換える
+      2. `outDir` の下の `*.d.ts` のうち、`declarations` に無いものを削除する。別のプロセスが先に削除した場合も失敗にしない
+    unit_tests:
+      - name: test_sync_declarations
+        case: 正常
+        summary: 出力先が無い場合に、フォルダごと作成する
+        condition: 存在しない `outDir` と、`a.module.css.d.ts`・`sub/b.module.css.d.ts` の 2 件
+        mock: なし（一時フォルダ）
+        expected: 2 件が指定の内容で作成され、一時ファイルが残らない
+      - name: test_sync_declarations_when_unchanged
+        case: 正常
+        summary: 内容が同じファイルは書き込まない
+        condition: 2 件を出力し、更新日時を過去の固定の日時にした後、1 件の内容のみを変えて再度呼ぶ
+        mock: なし（一時フォルダ）
+        expected: 変えた 1 件のみ、内容と更新日時が変わる
+      - name: test_sync_declarations_when_css_removed
+        case: 正常
+        summary: 削除した CSS の型宣言を残さない
+        condition: 2 件を出力した後、1 件のみを指定して再度呼ぶ
+        mock: なし（一時フォルダ）
+        expected: 指定しなかった 1 件が削除され、もう 1 件が残る
+  - name: main
+    title: 型宣言の生成
+    kind: 関数
+    container: tools/generate-css-types.mjs
+    usecase: 型検査
+    scope: public
+    is_async: true
+    summary: Vite の設定を解決し、全ての型宣言を作成してから出力先に反映する
+    description: |-
+      `node tools/generate-css-types.mjs` で直接実行した場合のみ、引数を省略して呼ぶ。
+      例外は捕捉せず、Node が内容を標準エラーに出して終了コード 1 で終了する。`npm run typecheck` と `npm run lint` は、この場合に検査を実行せずに失敗する。
+    side_effects: '`outDir` の下のファイルを作成・置換・削除する'
+    args:
+      - name: srcDir
+        type: string
+        required: false
+        default: SRC_DIR
+        passing: keyword
+        description: CSS Modules を検索するフォルダの絶対パス
+      - name: outDir
+        type: string
+        required: false
+        default: OUT_DIR
+        passing: keyword
+        description: 出力先の絶対パス
+      - name: inlineConfig
+        type: InlineConfig
+        required: false
+        default: '`vite.config.ts` を指す `configFile`'
+        passing: keyword
+        description: Vite の `resolveConfig` に指定する設定
+    returns:
+      type: Promise<void>
+      description: 無し
+    process: |-
+      1. `resolveConfig` で、ビルドと同じ設定を解決する
+      2. 全ての型宣言を作成する（型宣言の作成）
+      3. 出力先に反映する（出力先への反映）
+    unit_tests:
+      - name: test_main
+        case: 正常
+        summary: CSS Modules の型宣言を出力先に生成する
+        condition: '`a.module.css`（`.root`）を持つ一時フォルダ。`inlineConfig` は `configFile: false`'
+        mock: なし（一時フォルダ）
+        expected: '`a.module.css.d.ts` が作成され、`"root"` のプロパティを持つ'
+      - name: test_main_when_broken_css
+        case: 異常
+        summary: 失敗した場合に、前回の型宣言を変更しない
+        condition: 1 回生成した後、`a.module.css` のクラス名を変え、変換できない `b.module.css` を追加して再度呼ぶ
+        mock: なし（一時フォルダ）
+        expected: '`Error` を送出し、`a.module.css.d.ts` が前回の内容のまま残る'
+notes:
+  単体テスト: '`tests/unit/tools/generate-css-types.test.mjs` に配置し、`vitest.config.ts` の `node` のプロジェクトで実行する'
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `main` | CSS Modules・クラス名・型宣言・css-types・`preprocessCSS` | `tools/export-theme-css.mjs`（テーマの CSS 変数を同じキャッシュのフォルダへ書き出す）・外部の `@css-modules-kit/codegen` | 別に新規作成する。`export-theme-css.mjs` は入力と出力が異なる。Vite の `preprocessCSS` で足りるため、外部の依存は追加しない |
+    | `toDeclaration`・`collectDeclarations` | 型宣言・declaration・`.d.ts` | 無し | 別に新規作成する |
+    | `syncDeclarations` | `writeFileSync`・`renameSync`・`rmSync` | `tools/export-theme-css.mjs` の書き出し（1 ファイルを毎回上書きする） | 別に新規作成する。複数ファイルの比較と削除が要る |
+    | `SRC_DIR` | `SRC_DIR`・`frontend/src` | `vitest.config.ts` の `SRC_DIR`（export しない） | 別に新規作成する。テストの設定に依存させない |
+    | `OUT_DIR` | `OUT_DIR`・`.cache/mindstella` | `tools/export-theme-css.mjs`・`vite.config.ts` の `OUT_DIR` | 別に新規作成する。出力先が異なる |
+
+    <!-- /table -->
+visibility: internal

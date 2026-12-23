@@ -71,7 +71,7 @@ export type TopbarProps = {
   /** 引き渡さないと音声入力中の表示を出さない */
   voice?: TopbarVoice | null;
   /** 引き渡さないと通知のバーを出さない */
-  voiceNotice?: TopbarVoiceNotice | null;
+  voiceNotice?: TopbarVoiceNotice | null | undefined;
   onNavigate?: (key: TopbarCurrent) => void;
   onOpenSearch?: () => void;
   onThemeChange?: (theme: Theme) => void;

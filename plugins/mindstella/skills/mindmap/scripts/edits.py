@@ -6,7 +6,7 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Literal, TypeGuard
+from typing import Literal, TypeGuard, cast
 
 from change_detection import accept_written
 from checker import find_referrers
@@ -34,7 +34,7 @@ from history import (
 from ids import reserve_ids
 from kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
 from local_rule import LOCAL_RULE_KEY, LOCAL_RULE_TARGET, read_local_rule
-from record_types import EditRecord, EditsFileRecord
+from record_types import DecisionItem, EditRecord, EditsFileRecord
 from settings_update import (
     EDITABLE_KEYS,
     REMOVABLE_KEYS,
@@ -818,11 +818,20 @@ def _apply_item_edits(
             elif edit.op == "adopt":
                 working = _adopt(working, edit.value if isinstance(edit.value, str) else None)
             else:
-                action = {"option-add": "add", "option-edit": "update", "option-remove": "remove"}[
-                    edit.op
-                ]
-                option = None if edit.op == "option-remove" else edit.value
-                working["options"] = apply_option_edit(working, action, str(edit.key), option)  # type: ignore[arg-type]
+                actions: dict[str, Literal["add", "update", "remove"]] = {
+                    "option-add": "add",
+                    "option-edit": "update",
+                    "option-remove": "remove",
+                }
+                # 案の値と項目の構造は、溜めるときの確認と apply_option_edit が確かめる
+                option = (
+                    None
+                    if edit.op == "option-remove"
+                    else cast("dict[str, object] | None", edit.value)
+                )
+                working["options"] = apply_option_edit(
+                    cast("DecisionItem", working), actions[edit.op], str(edit.key), option
+                )
                 # 利用者が選んだ案を削除した: 利用者の選択も削除する
                 user_choice = working.get(USER_CHOICE_KEY)
                 chosen = user_choice.get("key") if is_dict(user_choice) else None

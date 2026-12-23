@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Literal
+from typing import Literal, override
 from urllib.parse import urlparse
 
 import errors
@@ -2991,6 +2991,7 @@ class _RecordingTargets(InputTargets):
         super().__init__()
         self.calls: list[tuple[int, int]] = []
 
+    @override
     def enter_or_restart(self, root: Path, count: int, *, choices: int = 0) -> tuple[bool, bool]:
         """届いた件数と案の選択の件数を記録し、入力していないことを返却する。"""
         self.calls.append((count, choices))

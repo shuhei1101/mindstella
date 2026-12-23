@@ -592,3 +592,5 @@ items:
     summary: ボタンのツールチップの出し入れと配置
   - page: MOD-1001-2.tsx.yaml
     summary: 画面全体で 1 つのツールチップの要素を配置する部品
+  - page: MOD-1013-1.mjs.yaml
+    summary: tsc と ESLint が参照する、CSS Modules のクラス名の型宣言を生成するスクリプト

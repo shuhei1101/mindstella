@@ -43,7 +43,7 @@ const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChan
       <label htmlFor={inputId} className={classes.srOnly}>
         ローカルルールの本文
       </label>
-      <Textarea id={inputId} value={text} rows={12} spellCheck={false} classNames={{ root: classes.textarea, wrapper: classes.textareaWrapper, input: classes.textareaInput }} onChange={(event) => {
+      <Textarea id={inputId} value={text} rows={12} spellCheck={false} classNames={{ root: classes.textarea, input: classes.textareaInput }} onChange={(event) => {
           onText(event.target.value);
           onDirtyChange(event.target.value !== initial);
         }} />

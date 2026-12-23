@@ -1,0 +1,91 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: プラグインをインストールする操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 常駐サーバーを起動・停止する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: プレビューを開いて記録を読む操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しを開いて読む操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 画面で項目を編集して保存する操作の回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-848-1.yaml
+    new: false
+    change: 追加する規則と、ベースラインの作成・比較・更新の方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T15:55:28.475058+00:00'
+  - page: docs/library/LIB-489-19.yaml
+    new: false
+    change: PGH003・FBT の追加と、per-file-ignores に記録する違反を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T15:55:28.475058+00:00'
+  - page: docs/library/LIB-489-6.yaml
+    new: false
+    change: strictTypeChecked への変更と、追加する 2 つの規則を反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T15:55:28.475058+00:00'
+  - page: docs/library/LIB-489-27.yaml
+    new: false
+    change: exactOptionalPropertyTypes・noPropertyAccessFromIndexSignature の設定を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T15:55:28.475058+00:00'
+  - page: docs/library/LIB-489-16.yaml
+    new: false
+    change: exactOptionalPropertyTypes を有効にしない制約を、生成物の違反を解消する設定に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T15:55:28.475058+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint の層（TL-7）の全件実行をベースラインとの比較にし、違反を記録しない前提を記録の更新方法に置き換える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T15:55:28.475058+00:00'
+  - page: files.yml
+    new: false
+    change: 新規に追加する設定・記録のファイルの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T16:27:32.029041+00:00'
+  - page: docs/library/LIB-489-29.yaml
+    new: false
+    change: CSS Modules の型宣言の生成に使用する preprocessCSS を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T15:55:44.993556+00:00'
+  - page: docs/library/LIB-859-1.yaml
+    new: false
+    change: 依存先の grimp のバージョンも requirements-dev.txt で固定する記載に変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T16:10:56.695837+00:00'
+scope_out:
+  - item: ベースライン・per-file-ignores・抑止の一覧に記録した違反の修正
+    reason: 要望は、違反を減る方向にのみ動く記録に残すことまでを求めている。今回作成する記録を前提にした後続の作業である
+    plan: '#1014'
+  - item: eslint-suppressions.json に記録済みの位置引数の関数・関数型の修正
+    reason: 型検査の設定とは別の要望で、対応する Issue がある
+    plan: '#1005'
+  - item: pyproject.toml の標準テンプレートにある、型検査を除く ruff の規則（N・S・PT など）の追加
+    reason: 要望は型検査の設定に限られている。設計レビューで、スコープ外でよいと確認した
+    plan: '#1015'

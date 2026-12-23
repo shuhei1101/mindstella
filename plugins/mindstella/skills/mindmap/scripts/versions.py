@@ -6,7 +6,7 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, override
 
 from errors import SchemaMismatchError
 from kinds import records_root
@@ -30,6 +30,7 @@ class Version:
     minor: int
     patch: int
 
+    @override
     def __str__(self) -> str:
         """`v{major}.{minor}.{patch}` の形式の文字列にする。"""
         return f"v{self.major}.{self.minor}.{self.patch}"

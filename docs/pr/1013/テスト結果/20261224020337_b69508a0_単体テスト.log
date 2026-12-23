@@ -1,0 +1,21 @@
+$ npx vitest run tests/unit/tools --reporter=verbose
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-lint-strict-type-check
+
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > toDeclaration > test_to_declaration 2ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > toDeclaration > test_to_declaration_when_not_identifier 5ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > toDeclaration > test_to_declaration_when_empty 1ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > collectDeclarations > test_collect_declarations 85ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > collectDeclarations > test_collect_declarations_when_broken_css 37ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > syncDeclarations > test_sync_declarations 2ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > syncDeclarations > test_sync_declarations_when_unchanged 12ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > syncDeclarations > test_sync_declarations_when_css_removed 5ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > main > test_main 33ms
+ ✓ |node| tests/unit/tools/generate-css-types.test.mjs > main > test_main_when_broken_css 30ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  02:03:41
+   Duration  1.48s (import 55%, tests 23%, transform 20%, worker 2%)
+
+終了コード: 0

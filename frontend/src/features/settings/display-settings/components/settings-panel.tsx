@@ -58,7 +58,7 @@ type SettingsPanelProps = {
   favoritesOnly?: boolean;
   onFavoritesOnlyChange?: (value: boolean) => void;
   /** 「設定を編集する」を押したとき（引き渡さないと起点を出さない） */
-  onWorkspace?: () => void;
+  onWorkspace?: (() => void) | undefined;
 };
 
 /** 区画「キーボード」のチェックの文言 */

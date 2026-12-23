@@ -327,7 +327,7 @@ export const WorkspaceSettingsScreen = () => {
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>音声入力</legend>
             {(() => {
-              const current = ((settings as unknown as Record<string, unknown>).transcription ?? {}) as { preset?: string | null };
+              const current = ((settings as unknown as Record<string, unknown>)["transcription"] ?? {}) as { preset?: string | null };
               const preset = typeof current.preset === "string" ? current.preset : null;
               const status = transcription.data ?? null;
               const usable = status !== null && status.available;

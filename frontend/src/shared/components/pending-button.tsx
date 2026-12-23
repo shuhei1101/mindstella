@@ -29,5 +29,5 @@ const useSpinnerShown = (pending: boolean): boolean => {
 
 export const PendingButton = ({ pending, disabled, ...props }: PendingButtonProps) => {
   const spinner = useSpinnerShown(pending);
-  return <Button type="button" {...props} disabled={pending || disabled} aria-busy={pending || undefined} loading={spinner} />;
+  return <Button type="button" {...props} disabled={pending || disabled === true} aria-busy={pending || undefined} loading={spinner} />;
 };

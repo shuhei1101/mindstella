@@ -10,6 +10,7 @@ import http.server
 import threading
 from collections.abc import Iterator
 from pathlib import Path
+from typing import override
 
 import pytest
 from playwright.sync_api import Page
@@ -31,6 +32,7 @@ STORY_TIMEOUT_MS = 15_000
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
     """アクセスのログを標準エラーに出さない静的ファイルの配信。"""
 
+    @override
     def log_message(self, format: str, *args: object) -> None:
         """ログを出さない。"""
 

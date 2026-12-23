@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.server
 import threading
 from collections.abc import Callable, Iterator
+from typing import override
 
 import pytest
 from playwright.sync_api import Page
@@ -44,6 +45,7 @@ class _LinkPageHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    @override
     def log_message(self, format: str, *args: object) -> None:
         """アクセスのログを出さない。"""
 

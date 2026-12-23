@@ -230,7 +230,7 @@ def test_normal_when_plugin_updated(session_world: SessionWorld) -> None:
             return 409, {"current": str(world.pi.version)}
         return original_patch(path, body)
 
-    world.pi.patch = patch_once_conflict  # type: ignore[method-assign]
+    world.pi.patch = patch_once_conflict
     # 実行
     world.start()
     # 検証

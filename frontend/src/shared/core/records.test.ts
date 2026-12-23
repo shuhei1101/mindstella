@@ -76,10 +76,10 @@ const EXTERNAL_DATA = {
 } as unknown as MindmapData;
 
 /** ワークスペースの資料 A-1 */
-const BODY_DOC = { id: "A-1", title: "資料", body: "../docs/A-1.html" } as Item;
+const BODY_DOC: Item = { id: "A-1", title: "資料", body: "../docs/A-1.html", created: "2026-11-01", updated: "2026-11-01" };
 
 /** 外部の資料を作る */
-const externalDoc = (id: string, path: string): Item => ({ id, title: "外部の資料", external: { source: "ext", ref: "develop", path } }) as Item;
+const externalDoc = (id: string, path: string): Item => ({ id, title: "外部の資料", created: "2026-11-01", updated: "2026-11-01", external: { source: "ext", ref: "develop", path } });
 
 /** 変換で表示する外部の資料の取得した状態 */
 const CONVERTED_STATE: ExternalDocState = { status: "ok", missing: null, body: "# プロンプト", marked_body: null, body_format: "converted", conversion_error: null };

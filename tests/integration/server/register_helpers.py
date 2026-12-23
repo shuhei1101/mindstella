@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from json_values import as_dict
 from launch_fixtures import PLUGIN_DIR
 
 __all__ = [
@@ -153,4 +154,4 @@ class RegisterSandbox:
 
 def read_report(result: subprocess.CompletedProcess[str]) -> dict[str, object]:
     """登録のサブコマンドが標準出力に出した JSON を読み込む。"""
-    return json.loads(result.stdout)  # type: ignore[no-any-return]
+    return as_dict(json.loads(result.stdout))

@@ -5,6 +5,8 @@ line-length = 100
 [tool.ruff.lint]
 select = [
     "E", "F", "B", "UP", "SIM", "RUF",
+    "PGH003",   # 規則の無い type: ignore
+    "FBT",      # bool の位置引数
     "ANN",      # 引数・戻り値の型注釈の欠けと明示の Any を検知する
     "PLR2004",  # マジックナンバー禁止
     "BLE001",   # 広い except は最上位だけ
@@ -23,6 +25,61 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許す
+# 既存の bool の位置引数の違反。違反が無くなったファイルと規則は削除する
+"plugins/mindstella/skills/mindmap/scripts/commands.py" = ["FBT001"]
+"plugins/mindstella/skills/mindmap/scripts/comments.py" = ["FBT001"]
+"plugins/mindstella/skills/mindmap/scripts/migration_ops.py" = ["FBT001"]
+"plugins/mindstella/skills/mindmap/scripts/serve.py" = ["FBT001"]
+"plugins/mindstella/skills/mindmap/scripts/server.py" = ["FBT002", "FBT003"]
+"plugins/mindstella/skills/mindmap/scripts/sessions.py" = ["FBT001", "FBT003"]
+"plugins/mindstella/skills/mindmap/scripts/usage_watch.py" = ["FBT001"]
+"plugins/mindstella/skills/mindmap/scripts/workspaces.py" = ["FBT001"]
+"tests/integration/preview/test_spa_comments_screen.py" = ["FBT001"]
+"tests/integration/preview/test_spa_detail_panel_screen.py" = ["FBT001"]
+"tests/integration/preview/test_spa_review_screen.py" = ["FBT001"]
+"tests/integration/preview/test_spa_thread_screen.py" = ["FBT001"]
+"tests/integration/server/test_ensure_server.py" = ["FBT001"]
+"tests/integration/server/test_migrate.py" = ["FBT001"]
+"tests/integration/storybook_react/test_review_body_fold_stories.py" = ["FBT001"]
+"tests/integration/storybook_react/test_topbar_stories.py" = ["FBT001"]
+"tests/unit/scripts/conftest.py" = ["FBT001", "FBT002"]
+"tests/unit/scripts/context_fixtures.py" = ["FBT003"]
+"tests/unit/scripts/test_api.py" = ["FBT001"]
+"tests/unit/scripts/test_backup.py" = ["FBT001"]
+"tests/unit/scripts/test_builder.py" = ["FBT001"]
+"tests/unit/scripts/test_change_detection.py" = ["FBT001"]
+"tests/unit/scripts/test_claude_input.py" = ["FBT001"]
+"tests/unit/scripts/test_commands.py" = ["FBT001", "FBT003"]
+"tests/unit/scripts/test_doc_completion.py" = ["FBT001"]
+"tests/unit/scripts/test_ensure_server.py" = ["FBT001", "FBT003"]
+"tests/unit/scripts/test_external_docs.py" = ["FBT001"]
+"tests/unit/scripts/test_favorites.py" = ["FBT001"]
+"tests/unit/scripts/test_files_serve.py" = ["FBT001"]
+"tests/unit/scripts/test_graph.py" = ["FBT001"]
+"tests/unit/scripts/test_home_settings.py" = ["FBT003"]
+"tests/unit/scripts/test_html_body.py" = ["FBT001"]
+"tests/unit/scripts/test_locations.py" = ["FBT001"]
+"tests/unit/scripts/test_mdmark_ref.py" = ["FBT001"]
+"tests/unit/scripts/test_migration_coverage.py" = ["FBT001"]
+"tests/unit/scripts/test_migration_ops.py" = ["FBT001"]
+"tests/unit/scripts/test_move_bodies_to_root.py" = ["FBT001"]
+"tests/unit/scripts/test_place_source_config.py" = ["FBT001"]
+"tests/unit/scripts/test_presets.py" = ["FBT001"]
+"tests/unit/scripts/test_preview_hooks.py" = ["FBT001"]
+"tests/unit/scripts/test_project_index.py" = ["FBT001"]
+"tests/unit/scripts/test_register.py" = ["FBT001"]
+"tests/unit/scripts/test_resume.py" = ["FBT001"]
+"tests/unit/scripts/test_serve.py" = ["FBT001"]
+"tests/unit/scripts/test_server.py" = ["FBT001"]
+"tests/unit/scripts/test_sessions.py" = ["FBT001", "FBT003"]
+"tests/unit/scripts/test_startup.py" = ["FBT001"]
+"tests/unit/scripts/test_state.py" = ["FBT001"]
+"tests/unit/scripts/test_store.py" = ["FBT001"]
+"tests/unit/scripts/test_threads.py" = ["FBT001"]
+"tests/unit/scripts/test_usage_watch.py" = ["FBT001"]
+"tests/unit/scripts/test_voice_paste.py" = ["FBT001"]
+"tests/unit/scripts/test_workspaces.py" = ["FBT001", "FBT003"]
+"tests/workspace_fixtures.py" = ["FBT001"]
 
 [tool.basedpyright]
 include = ["plugins", "tests", "tools"]
@@ -30,6 +87,13 @@ include = ["plugins", "tests", "tools"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 reportExplicitAny = "error"
+reportAny = "error"   # ライブラリなどから流れ込む Any
+enableTypeIgnoreComments = false   # `# type: ignore` を抑止として扱わない
+reportIgnoreCommentWithoutRule = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportImplicitOverride = "error"
+reportUnreachable = "error"
+reportMissingTypeStubs = "error"
 # サーバーのスクリプトは互いを scripts のフォルダからの名前で import する（tools の単一ファイルのスクリプトはテストから名前で import する）
 extraPaths = ["plugins/mindstella/skills/mindmap/scripts", "tools"]
 # 単体テストは内部の関数・状態（_ で始まる名前）を直接確認する。環境は上の extraPaths を引き継がないため同じ値を指定する

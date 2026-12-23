@@ -8,6 +8,7 @@ import subprocess
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from typing import override
 
 import change_detection
 import pytest
@@ -80,6 +81,7 @@ class _FixedTargets(InputTargets):
         super().__init__()
         self._fixed = target
 
+    @override
     def target_of(self, root: Path) -> InputTarget | str | None:
         """持っている宛先を返却する。"""
         return self._fixed

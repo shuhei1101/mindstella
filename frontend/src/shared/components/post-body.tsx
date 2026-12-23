@@ -14,17 +14,17 @@ import classes from "./post-body.module.css";
 
 type PostBodyProps = {
   body: string;
-  titles?: LookupTitle;
-  changeSets?: LookupTitle;
+  titles?: LookupTitle | undefined;
+  changeSets?: LookupTitle | undefined;
   /** 記録の索引。引き渡すと、項目の ID のボタンに乗せる・フォーカスしたときに項目のツールチップを出す */
   index?: RecordIndex | null;
   id?: string;
   className?: string;
-  onOpenItem?: (id: string) => void;
-  onOpenChangeSet?: (id: string) => void;
+  onOpenItem?: ((id: string) => void) | undefined;
+  onOpenChangeSet?: ((id: string) => void) | undefined;
   /** 記録にあるスレッドの引き方。引き渡すと、本文のスレッドの ID と書き込みの ID をそのスレッドを開くボタンにする */
-  threadTitles?: LookupThread | null;
-  onOpenThread?: OpenThread;
+  threadTitles?: LookupThread | null | undefined;
+  onOpenThread?: OpenThread | undefined;
 };
 
 const noTitle: LookupTitle = () => null;

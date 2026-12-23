@@ -10,7 +10,7 @@ from email.parser import BytesParser
 from email.policy import HTTP
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Literal
+from typing import Literal, override
 
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"
@@ -110,6 +110,7 @@ class FakeTranscriber:
             def do_POST(self) -> None:
                 fake._handle_post(self)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """アクセスのログを出さない。"""
 

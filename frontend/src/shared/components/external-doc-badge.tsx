@@ -9,7 +9,7 @@ type ExternalDocBadgeProps = {
   /** 詳細パネルの大きさ（一覧のカード・表の行は小さい文字） */
   large?: boolean;
   /** 配信元・ブランチを折り返して全文を出す（詳細の欄）。一覧のカード・表の行は省略記号で切り、全文をツールチップに出す */
-  wrap?: boolean;
+  wrap?: boolean | undefined;
 };
 
 /** 配信元とブランチの文字（`ext / develop`） */

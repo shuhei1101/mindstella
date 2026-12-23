@@ -30,14 +30,14 @@ export type VoiceProps = {
   /** 録音中の音量の並び（古い順。0〜1。`voice` が `recording`・`paused` のとき） */
   levels?: readonly number[];
   /** 押した終え方（`voice` が `transcribing` のとき。押したボタンの位置に回るマーカーを出す） */
-  finishing?: VoiceFinish;
+  finishing?: VoiceFinish | undefined;
   /** `status` が `sent` のとき、Claude Code へ入力したか */
   entered?: boolean;
-  onVoiceStart?: () => void;
-  onVoiceCancel?: () => void;
-  onVoicePause?: () => void;
-  onVoiceResume?: () => void;
-  onVoiceBlocked?: () => void;
+  onVoiceStart?: (() => void) | undefined;
+  onVoiceCancel?: (() => void) | undefined;
+  onVoicePause?: (() => void) | undefined;
+  onVoiceResume?: (() => void) | undefined;
+  onVoiceBlocked?: (() => void) | undefined;
 };
 
 type SendFormProps = VoiceProps & {
@@ -239,10 +239,10 @@ const DiscardButton = ({ restored, onClick }: { restored: boolean; onClick: () =
 /** 右端のボタンの操作。`send` はコメント・返信の送信、`edit` はレビュー中の書き込みの修正 */
 type VoiceSubmitKind = "send" | "edit";
 
-type FinishButtonsProps = { submitKind: VoiceSubmitKind; finishing: VoiceFinish | null; doneRef?: RefObject<HTMLButtonElement | null>; onDone: (finish: VoiceFinish) => void };
+type FinishButtonsProps = { submitKind: VoiceSubmitKind; finishing: VoiceFinish | null; doneRef?: RefObject<HTMLButtonElement | null> | undefined; onDone: (finish: VoiceFinish) => void };
 
 /** 録音を終えるボタンの見た目。文字起こし中に押したボタンだけ、回るマーカーと「文字起こし中」に替える */
-const finishLook = ({ pressed, label, tip, icon, focus }: { pressed: boolean; label: string; tip: string; icon: "check" | "send"; focus?: string }) =>
+const finishLook = ({ pressed, label, tip, icon, focus }: { pressed: boolean; label: string; tip: string; icon: "check" | "send"; focus?: string | undefined }) =>
   pressed ? { label: "文字起こし中", tip: "文字起こし中", icon: "spin" as const, iconClass: classes.spin, focus: "voice-busy" } : { label, tip, icon, iconClass: undefined, focus };
 
 /** 録音を終える 2 つのボタン（左が入力欄への挿入、右端が送信か修正）。文字起こし中はどちらも押せなくし、押したボタンの位置に回るマーカーを出す */
@@ -270,7 +270,7 @@ const FinishButtons = ({ submitKind, finishing, doneRef, onDone }: FinishButtons
 };
 
 /** 録音中・一時停止中・文字起こし中・残っている録音のボタン（recording・transcribing は一時停止と終え方の 2 つ、paused は録音を取り消す・再開と終え方の 2 つ、restored は破棄と終え方の 2 つ）。録音を取り消すときは確認のモーダルを出す。一時停止の位置のボタンは同じ要素のまま中身だけを替え、押した位置にフォーカスを残す */
-const ActiveVoiceButtons = ({ voice, submitKind, finishing, doneRef, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; submitKind: VoiceSubmitKind; finishing: VoiceFinish; doneRef?: RefObject<HTMLButtonElement | null>; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: (finish: VoiceFinish) => void }) => {
+const ActiveVoiceButtons = ({ voice, submitKind, finishing, doneRef, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; submitKind: VoiceSubmitKind; finishing: VoiceFinish; doneRef?: RefObject<HTMLButtonElement | null> | undefined; onCancel?: (() => void) | undefined; onPause?: (() => void) | undefined; onResume?: (() => void) | undefined; onDone: (finish: VoiceFinish) => void }) => {
   const [confirming, setConfirming] = useState(false);
   const mainRef = useRef<HTMLButtonElement>(null);
   const busy = voice === "transcribing";
@@ -304,7 +304,7 @@ const ActiveVoiceButtons = ({ voice, submitKind, finishing, doneRef, onCancel, o
 };
 
 /** 入力欄の右に並べる音声入力のボタン（idle・disabled はマイクと submit、それ以外は録音中のボタン） */
-export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, submitKind = "send", finishing = "submit", onStart, onCancel, onPause, onResume, onDone, onBlocked }: { voice: VoicePhase; voiceReason: string | null; submit: ReactNode; doneRef?: RefObject<HTMLButtonElement | null>; submitKind?: VoiceSubmitKind; finishing?: VoiceFinish; onStart?: () => void; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: (finish: VoiceFinish) => void; onBlocked?: () => void }) => {
+export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, submitKind = "send", finishing = "submit", onStart, onCancel, onPause, onResume, onDone, onBlocked }: { voice: VoicePhase; voiceReason: string | null; submit: ReactNode; doneRef?: RefObject<HTMLButtonElement | null>; submitKind?: VoiceSubmitKind; finishing?: VoiceFinish | undefined; onStart?: (() => void) | undefined; onCancel?: (() => void) | undefined; onPause?: (() => void) | undefined; onResume?: (() => void) | undefined; onDone: (finish: VoiceFinish) => void; onBlocked?: (() => void) | undefined }) => {
   const tipId = useId();
   if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") {
     return <ActiveVoiceButtons voice={voice} submitKind={submitKind} finishing={finishing} doneRef={doneRef} onCancel={onCancel} onPause={onPause} onResume={onResume} onDone={onDone} />;
@@ -385,7 +385,7 @@ const describedByOf = (folded: boolean, locId: string | null, messageId: string)
 };
 
 /** 見出しの行（「{ID} へのコメント」・下書きのマーカー・開閉のボタン） */
-const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { target: string; fieldId: string; bodyId: string; open: boolean; hasDraft: boolean; onToggleOpen?: (open: boolean) => void }) => {
+const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { target: string; fieldId: string; bodyId: string; open: boolean; hasDraft: boolean; onToggleOpen?: ((open: boolean) => void) | undefined }) => {
   const toggleLabel = open ? "コメントの入力を閉じる" : "コメントの入力を開く";
   const name = (
     <>
@@ -415,7 +415,7 @@ const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { t
 };
 
 /** 添えた箇所（名前・選んだ文・解除する ×） */
-const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onClearLoc?: () => void }) => (
+const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onClearLoc?: (() => void) | undefined }) => (
   <div id={id} className={classes.location}>
     <div className={classes.locationHead}>
       <span className={classes.locationName}>{locationLabel(loc)}</span>

@@ -15,7 +15,7 @@ const OPTIONS: Option[] = [
 /** 案の記号のカードを返却する（記号の読み上げ「案 {記号}」を持つカード） */
 const cardOf = (key: string): HTMLElement => {
   const label = screen.getByText((_, element) => element?.textContent === `案 ${key}` && element.tagName === "SPAN");
-  const card = label.closest<HTMLElement>(`.${String(classes.card)}`);
+  const card = label.closest<HTMLElement>(`.${classes.card}`);
   if (card === null) throw new Error(`案 ${key} のカードがありません`);
   return card;
 };
@@ -23,7 +23,7 @@ const cardOf = (key: string): HTMLElement => {
 /** 案のカードの札の文字の並びを返却する。前の値と今の値を並べた札は「前 → 今」にする */
 const badgesOf = (key: string): string[] => {
   const card = cardOf(key);
-  const badges = [...card.querySelectorAll(`.${String(classes.badge)}`)].map((badge) => badge.textContent);
+  const badges = [...card.querySelectorAll(`.${classes.badge}`)].map((badge) => badge.textContent);
   const diffs = [...card.querySelectorAll(".df-plain")].map((diff) => `${diff.querySelector(".df-was")?.textContent.replace("前の値: ", "") ?? ""} → ${diff.querySelector(".df-now")?.textContent.replace("今の値: ", "") ?? ""}`);
   return [...badges, ...diffs];
 };

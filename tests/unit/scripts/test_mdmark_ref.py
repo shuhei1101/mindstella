@@ -7,6 +7,7 @@ import logging
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from typing import override
 
 import mdmark_ref
 import pytest
@@ -82,6 +83,7 @@ def start_fake_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[StartFakeServ
                 self.end_headers()
                 self.wfile.write(response.body)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """テストの出力に要求の記録を出さない。"""
 

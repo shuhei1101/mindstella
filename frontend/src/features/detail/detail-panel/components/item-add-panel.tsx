@@ -87,7 +87,7 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false 
     current.tail = current.tail.then(async () => {
       const next = { ...current.value };
       if (change.op !== "set") applyOption(next, change);
-      else if (change.value === null) delete next[change.key];
+      else if (change.value === null) Reflect.deleteProperty(next, change.key);
       else next[change.key] = change.value;
       current.value = next;
       setValue(next);
@@ -105,7 +105,8 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false 
       }
     });
   };
-  const item = { id: target ?? NEW_ID_PREFIX, title: "", ...value } as Item;
+  const values: Record<string, unknown> = { id: target ?? NEW_ID_PREFIX, title: "", ...value };
+  const item = values as Item;
   return (
     <aside
       aria-label={`${KIND_SPECS[kind].label}を追加`}
