@@ -421,7 +421,6 @@ args:
     choices: insert・submit
     enabled_when: '`voice` が `transcribing` のとき'
     description: 修正の入力の録音を終えるときに押したボタン。insert は「挿入」、submit は「修正」の位置に回るマーカーを出す
-    status: planned
 events:
   - name: 項目を開く
     when: 本文の中の項目の ID のリンクを押したとき
