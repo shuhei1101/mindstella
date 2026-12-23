@@ -20,8 +20,10 @@
   color: var(--mantine-color-dimmed);
 }
 
+/* 切れ目の無い長い文字を入れても、入力欄が広がってボタンが行の外へ出ないようにする */
 .row {
   display: flex;
+  min-width: 0;
   align-items: flex-end;
   gap: rem(8px);
 }

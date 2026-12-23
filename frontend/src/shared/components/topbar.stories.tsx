@@ -620,7 +620,7 @@ export const VoiceRecordingNarrow: Story = {
 /** 録音中に行き先の項目が削除され、録音を破棄した。トップバーの下のバーに理由を出し、× で閉じる */
 export const VoiceDiscarded: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "discarded", text: "D-022 が削除されたため、録音を破棄しました。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
-/** 入力欄が画面に無い間に、レビュー中への追加に失敗した。バーに理由と「入力欄を開く」を出す */
+/** 入力欄が画面に無い間に、送信に失敗した。バーに理由と「入力欄を開く」を出す */
 export const VoiceFailed: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "failed", text: "D-022 へのコメントを送信できませんでした。文字起こしの結果は入力欄に残しています。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
 /** 読み込み直した後に残っている録音がある。バーに録音の行き先と長さ、「入力欄を開く」を出し、扱うまで × を出さない */

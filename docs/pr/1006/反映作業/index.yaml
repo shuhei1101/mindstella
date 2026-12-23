@@ -1,5 +1,5 @@
 常駐サーバーの再起動:
-  説明: マージで入った、録音ごとに終え方を選ぶボタンを持つ画面と、設定の transcription.action を削除する移し替えの手順を、稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にする。インストールしたプラグインを claude plugin update mindstella@mindstella で更新してから、そのプラグインの起動のコマンドで再起動する。今のユニットの環境変数は維持する。再起動した常駐サーバーが、配信中のワークスペースの設定から transcription.action を削除する。実行の前に、値を持つワークスペースの設定を状態のフォルダへ控え、切り戻しでは控えた値を戻して前のプラグインのフォルダを指定して再起動する
+  説明: マージで入った、録音ごとに終え方を選ぶボタンを持つ画面と、設定の transcription.action を削除する移し替えの手順を、稼働中の常駐サーバー（systemd --user の mindstella.service）へ有効にする。インストールしたプラグインを claude plugin update mindstella@mindstella で更新してから、そのプラグインの起動のコマンドで再起動する。今のユニットの環境変数は維持する。再起動した常駐サーバーが、配信中のワークスペースの設定と保存待ちの編集から transcription.action を削除する。再起動の前に、配信中の全てのワークスペースについて、設定の値・値を持つ保存待ちの編集・適用した手順の数を状態のフォルダへ記録する。切り戻しでは、前のプラグインのフォルダを指定して再起動してから、記録した値を書き戻す
   タグ: [再起動, 移し替え]
   実行者: planner
   時期: マージの後
@@ -11,5 +11,5 @@
   確認: 常駐サーバーの再起動/確認.py
   切り戻し: 常駐サーバーの再起動/切り戻し.py
   失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返却する
-  確認方法: 常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が変更を含むプラグインのフォルダを指し、mindstella.service の Environment の変数の名前と値が、MINDSTELLA_LOG_FILE と PATH を除いて再起動の前と一致し、配信中の全てのワークスペースの .mindstella/config.yaml が transcription.action を持たない
+  確認方法: 常駐サーバーの状態（GET http://127.0.0.1:8784/_admin/status）の plugin_root が変更を含むプラグインのフォルダを指し、mindstella.service の ExecStart が同じフォルダを指し、Environment の変数の名前と値が、MINDSTELLA_LOG_FILE と PATH を除いて再起動の前と一致し、配信中の全てのワークスペースの .mindstella/config.yaml の設定と .mindstella/edits.yaml の編集が transcription.action を持たない
   状態: skipped
