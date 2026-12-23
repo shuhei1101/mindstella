@@ -350,7 +350,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `VoiceFinish` | 終え方・挙動・finish・submit・action | 『voice-store』の `VoiceAction`（`review`・`send`・`insert`） | 別途新規作成する。`VoiceAction` は設定とともに廃止し、修正の入力の「修正」を表せない。部品とストアの両方が参照するため、どちらにも依存しない `core` に配置する |
+    | `VoiceFinish` | 終え方・挙動・finish・submit・action | 『voice-store』の `VoiceAction`（`review`・`send`・`insert`） | 別途新規作成する。`VoiceAction` は設定とともに廃止し、修正の入力の「修正」を表せない。部品とストアの両方が参照し、ストアは部品を import できないため、録音の値と処理を持つこのファイルに配置する |
 visibility: internal
 enums:
   - name: VoiceFinish
