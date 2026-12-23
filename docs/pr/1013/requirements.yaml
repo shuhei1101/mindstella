@@ -82,10 +82,10 @@ docs:
 scope_out:
   - item: ベースライン・per-file-ignores・抑止の一覧に記録した違反の修正
     reason: 要望は、違反を減る方向にのみ動く記録に残すことまでを求めている。今回作成する記録を前提にした後続の作業である
-    plan: to_file
+    plan: '#1014'
   - item: eslint-suppressions.json に記録済みの位置引数の関数・関数型の修正
     reason: 型検査の設定とは別の要望で、対応する Issue がある
     plan: '#1005'
   - item: pyproject.toml の標準テンプレートにある、型検査を除く ruff の規則（N・S・PT など）の追加
-    reason: 要望は型検査の設定に限られている。追加するかは、この作業 PR のレビューで確定する
-    plan: to_file
+    reason: 要望は型検査の設定に限られている。設計レビューで、スコープ外でよいと確認した
+    plan: '#1015'
