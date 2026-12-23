@@ -79,6 +79,7 @@ directory: |-
   frontend/src/
     shared/components/
       pending-button.tsx    書き込みを待つ間の表示を持つ Mantine の Button
+      body-loading.tsx      描画のライブラリを待つ間に、本文の位置へ出す表示
       icon.tsx              lucide-react の線のアイコンと状態のマーカー
       topbar.tsx            トップバー
       topbar.stories.tsx    トップバーの状態ごとのストーリー

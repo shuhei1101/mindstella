@@ -2069,6 +2069,112 @@ scenarios:
       - 図のライブラリを読み込み終えると、図が SVG で描かれる
       - 図が描かれた後も、本文の右側の目次と G-1 のツールチップが開いたままである
     test: test_normal_when_toc_and_tip_opened_while_loading
+  - name: 正常シナリオ（本文のライブラリが遅れて届く間に資料を開く）
+    setup:
+      - name: Mock
+        description: 本文のライブラリ（mdmark）の応答を、読み込み中の表示が出て、詳細パネルのタブを切り替え終えるまで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ほかの描画のライブラリは CDN から参照する
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文の Markdown に見出し「目的」と段落を持つ資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+        notes: A-1 を指す URL を直接開く（本文のライブラリの待ちを、A-1 を開いた時点から始めるため）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant CDN as 本文のライブラリの配信元
+
+        U->>P: A-1 の詳細パネルを開く
+        P->>CDN: 本文のライブラリを要求する
+        P-->>U: 待ちが 1 秒以上になったら、本文の位置に読み込み中の表示
+        U->>P: 詳細パネルの「関連」のタブを押し、元のタブへ戻る
+        P-->>U: 押したタブの中身
+        CDN-->>P: 本文のライブラリ
+        P-->>U: 読み込み中の表示を消し、本文を描いた詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - 本文の位置に、待ち始めてから 1 秒未満は読み込み中の表示が出ず、1 秒以上で出る
+      - 読み込み中も A-1 のタイトルが見え、詳細パネルのタブが切り替わる
+      - 読み込み中に、ライブラリを読み込めない旨の通知と本文の原文が出ない
+      - 本文のライブラリを読み込み終えると、読み込み中の表示が消え、見出し「目的」と段落が描かれる
+    test: test_normal_when_body_library_late
+  - name: 異常シナリオ（本文のライブラリの配信元が応答しない）
+    setup:
+      - name: Mock
+        description: 本文のライブラリ（mdmark）の応答を、利用者がページを再読み込みするまで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ほかの描画のライブラリは CDN から参照する
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文の Markdown に見出し「目的」と段落を持つ資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+        notes: A-1 を指す URL を直接開く（本文のライブラリの待ちを、A-1 を開いた時点から始めるため）
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant CDN as 本文のライブラリの配信元
+
+        U->>P: A-1 の詳細パネルを開く
+        P->>CDN: 本文のライブラリを要求する
+        P-->>U: 待ちが 1 秒以上になったら、本文の位置に読み込み中の表示
+        P->>P: 読み込みの待ちの上限を超える
+        P-->>U: 読み込めなかったライブラリの名前と、本文の原文
+        U->>P: ページを再読み込みする
+        P->>CDN: 本文のライブラリを要求する
+        CDN-->>P: 本文のライブラリ
+        P-->>U: 本文を描いた A-1 の詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ちの上限を超えると、読み込み中の表示が消え、読み込めなかったライブラリとして mdmark の名前が出る
+      - 本文の Markdown が、描画されないままの文字として読める
+      - 配信元が応答する状態でページを再読み込みすると、同じ A-1 の詳細パネルが開き、見出し「目的」と段落が描かれ、読み込めない旨の通知が出ない
+      - 待ちが 10 秒以上になると、読み込み中の表示の文言が、時間がかかっていることを伝える文言に替わる
+    test: test_error_when_body_library_unresponsive
+  - name: 異常シナリオ（図のライブラリの配信元が応答しない）
+    setup:
+      - name: Mock
+        description: 図のライブラリ（mermaid）の応答を、最後まで止める。MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。ほかの描画のライブラリは CDN から参照する
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文の Markdown に見出し「目的」・段落・mermaid の図 1 つを持つ資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+        notes: A-1 を指す URL を直接開く
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant CDN as 図のライブラリの配信元
+
+        U->>P: A-1 の詳細パネルを開く
+        P->>CDN: 図のライブラリを要求する
+        P-->>U: 図の無い本文を持つ A-1 の詳細パネル
+        P->>P: 読み込みの待ちの上限を超える
+        P-->>U: 図の位置に、読み込めなかったライブラリの名前と図の原文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 待ちの上限を超えると、図の位置に、読み込めなかったライブラリとして mermaid の名前と、図の原文が出る
+      - 見出し「目的」と段落は、上限を超える前も後も描かれたままである
+    test: test_error_when_diagram_library_unresponsive
 lead: 利用者が、詳細パネルで 1 件の項目の案・関係・本文を読み、関係する項目や本文の見出し・用語・項目の ID のリンクへ移り、全画面と図の拡大で読む単一ユースケース。
 issue: 5
 primary_actor: 利用者

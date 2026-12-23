@@ -862,7 +862,7 @@ files:
     type: tests
 - path: src/app/local-rule-pane.stories.tsx
   name: ローカルルールのペインのストーリー
-  description: プレビューの外枠の右のペインにローカルルールを開いたストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合と、データの量の場面）。ローカルルールのペインの状態を追加・変更するときに参照する。
+  description: プレビューの外枠の右のペインにローカルルールを開いたストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合・ライブラリを読み込む途中と、データの量の場面）。ローカルルールのペインの状態を追加・変更するときに参照する。
   tags:
   - tool:react
   - tool:storybook
@@ -1555,6 +1555,34 @@ files:
   related:
   - to: MOD-489-78
     type: implements
+- path: src/shared/components/body-loading.tsx
+  name: 本文の読み込み中の表示
+  description: 描画のライブラリを待つ間に本文の位置へ出す表示を受け持ち、読み込み中の表示の文言や見た目を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:mantine
+  related:
+  - to: MOD-986-1
+    type: implements
+- path: src/shared/components/body-loading.test.tsx
+  name: 本文の読み込み中の表示のテスト
+  description: 本文の読み込み中の表示の、経過時間に応じた文言と起点の保持を検証し、表示の時間や文言を変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  related:
+  - to: frontend/src/shared/components/body-loading.tsx
+    type: tests
+- path: src/shared/components/body-loading.stories.tsx
+  name: 本文の読み込み中の表示のストーリー
+  description: 本文の読み込み中の表示の状態ごとの Storybook のストーリーを持ち、状態やストーリーを追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/shared/components/body-loading.tsx
+    type: see_also
 - path: src/shared/components/record-text.stories.tsx
   name: 記録の文字のストーリー
   description: 記録の文字の部品の、リンクとマーカーの見せ方のストーリーで、ID をリンクにする場所の見せ方を確認するときに参照する。
@@ -2268,6 +2296,18 @@ files:
   description: 画面のストーリーを URL の search を持つメモリの履歴のルーターで描く。画面のストーリーの開き方を変更するときに参照する。
   tags:
   - tool:react
+- path: src/testing/stalled-libraries.ts
+  name: ストーリーの読み込みの途中と失敗
+  description: ストーリーで描画のライブラリの読み込みを途中か失敗のままにし、読み込み中や失敗の表示のストーリーを作る際に参照する。
+  tags:
+  - tool:storybook
+  - tool:mdmark
+  - topic:ストーリー
+  related:
+  - to: MOD-986-2
+    type: implements
+  - to: frontend/src/shared/adapters/libraries.ts
+    type: see_also
 - path: src/shared/components/tag-expr-editor.tsx
   name: タグの式の編集
   description: 条件（含む・含まない）と束（すべて満たす・どれかを満たす・満たさない）を入れ子で組み、タグの式を編集する部品。タグの式の編集の見た目や操作を変更するときに参照する。
@@ -4564,6 +4604,16 @@ files:
   - topic:スタイル
   related:
   - to: frontend/src/shared/components/pending-mark.tsx
+    type: see_also
+- path: src/shared/components/body-loading.module.css
+  name: 本文の読み込み中の表示のスタイル
+  description: 本文の読み込み中の表示の見た目を CSS Modules で持ち、見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/body-loading.tsx
     type: see_also
 - path: src/shared/components/pending-mark.stories.module.css
   name: 保存待ちのマーカーのストーリーのスタイル

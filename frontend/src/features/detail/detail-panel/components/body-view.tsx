@@ -2,9 +2,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 
-import { getLibrary, useLibrary } from "@/shared/adapters/libraries";
+import { getLibrary, useLibrary, useLibraryWait, type LibraryName } from "@/shared/adapters/libraries";
 import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { BodyDiffViewSwitch, type BodyDiffView } from "@/shared/components/body-diff-view-switch";
+import { BodyLoading } from "@/shared/components/body-loading";
 import { DomHost } from "@/shared/components/dom-host";
 import { blockMedia, DIAGRAM_SOURCE_ATTR, libraryNotice, linkBody, linkHeadings, renderDiagrams, renderMarkdown } from "@/shared/core/body-links";
 import { BEFORE_SOURCE_ATTR, decorateDiagrams, drawHtmlBlocks, headingShift, HTML_BODY_ATTR, lowerHeadings, noteBox, replaceChangedRanges, withoutLineMarks } from "@/shared/core/body-render";
@@ -26,6 +27,9 @@ import classes from "./body-view.module.css";
 
 const NOTE_BODY_UNAVAILABLE = "本文の差分を出せません。書き換えの後に、本文のファイルが直接書き換えられています。今の本文を出しています。";
 const NOTE_BODY_TOO_LARGE = "本文の差分を出せません。書き換えが大きく、差分を計算しきれませんでした。今の本文を出しています。";
+
+/** 本文を描くために読み込みを待つライブラリ */
+const librariesToDraw = ({ html, comparing }: { html: boolean; comparing: boolean }): LibraryName[] => [...(html ? [] : (["mdmark"] as const)), ...(comparing ? (["jsdiff"] as const) : [])];
 
 type BodyViewProps = {
   label: string;
@@ -59,24 +63,22 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
   const current = bodyTextOf(index.data, item);
   const comparing = versions !== null && versions.before !== null && !versions.trimmed;
   const before = comparing ? versions.beforeBody : null;
-  /** 選んだ時点の本文（今の本文と違うときだけ。同じなら色を付けずに描く） */
-  const base = comparing && before !== null && before !== source ? before : null;
+  // 本文は、描くために使用するライブラリの読み込みの結果が決まってから 1 回で描く（途中では、計算しきれない大きな差分かを判定できない）
+  const waitingSince = useLibraryWait(librariesToDraw({ html, comparing }));
+  /** 選んだ時点の本文（今の本文と違うときだけ。同じか、jsdiff を読み込めないときは色を付けずに描く） */
+  const base = comparing && jsdiffStatus !== "failed" && before !== null && before !== source ? before : null;
   const changed = base !== null;
   // 資料の本文の取り込み先（ワークスペースの Markdown の本文だけ。配る書き出しは取得しない）。取得の間と失敗したときは取り込み先を指定せずに描く
   const docPath = html || item.body === undefined ? null : bodyDocPath(item.body);
   const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
   // 取り込みのマーカーが無い本文（取得の結果が空）は、取得の前と同じく描き直さない
   const included = docPath === null || loaded.data === undefined || Object.keys(loaded.data).length === 0 ? undefined : loaded.data;
-  // ライブラリの読み込みでは描き直さない（描き直すと、開いた目次・ツールチップが閉じる）。jsdiff は差分の表示だけが使用し、読み込みの結果が決まってから描く。
+  // ライブラリの読み込みでは描き直さない（描き直すと、開いた目次・ツールチップが閉じる）。jsdiff は差分の表示だけが使用する。
   // mermaid は `renderDiagrams` が待つ。mdmark を読み込めずに原文を出すときだけ、読み込めなかったライブラリの名前を通知に出すため、状態で描き直す
   const jsdiff = comparing ? jsdiffStatus : null;
   const mermaid = !html && mdmark === "failed" && source.includes("```mermaid") ? mermaidStatus : null;
   // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
   const create = useCallback((host: HTMLElement) => {
-    // Markdown の本文は mdmark を読み込み終えてから描く（読み込めなかったときは原文と通知を出す）
-    if (!html && mdmark === "loading") return { node: null };
-    // 差分の表示は jsdiff の読み込みの結果が決まってから描く（途中では、計算しきれない大きな差分かを判定できない）
-    if (comparing && jsdiff === "loading") return { node: null };
     const wrapper = h({ tag: "div" });
     const notes: HTMLElement[] = [];
     if (comparing && jsdiff !== "ready") notes.push(libraryNotice({ names: ["jsdiff"], what: "本文と図の差分" }));
@@ -101,14 +103,14 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     }
     // 選んだ時点から変わった本文は、「描いた結果」を比較元の Markdown の色分け、「原文の差分」を取り出し元の行の差分で描く
     // 行の差分を計算しきれない書き換えは、差分を出さずに今の本文を描く
-    const tooLarge = base !== null && jsdiff === "ready" && diffLineParts(base, source, getLibrary("jsdiff") as JsDiff) === null;
+    const tooLarge = base !== null && diffLineParts(base, source, getLibrary("jsdiff") as JsDiff) === null;
     if (tooLarge) notes.push(noteBox(NOTE_BODY_TOO_LARGE));
     const options = base === null || tooLarge ? {} : view === "source" ? { diffSource: { docId: item.id, before: base, after: source } } : { base };
     // 資料の本文の見出しは mdmark の右側の目次で並べる
     // 本文の区画（文書に入った入れ物）に配置してから描き、mdmark の右側の目次が区画のスクロールに合わせて位置を決めるようにする
     const root = renderMarkdown(source, { ...options, sideToc: true, host, ...(included === undefined ? {} : { includes: included }), ...(diffShown ? {} : { stateKey: id }) });
     lowerHeadings({ root, shift: headingShift({ roots: [root] }) });
-    if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") replaceChangedRanges({ root, before: base, after: source });
+    if (base !== null && !tooLarge && view === "rendered") replaceChangedRanges({ root, before: base, after: source });
     if (source !== current) withoutLineMarks(root);
     const link = (target: HTMLElement, text: string): void => {
       linkHeadings({
@@ -128,7 +130,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     decorateMarkdown({ root, display, fold: !(base !== null && !tooLarge && view === "source"), ...(diffShown ? {} : { memory: bodySectionMemory(id) }) });
     attachTermTips({ root, index, onOpen, threads });
     const drawn = renderDiagrams(root);
-    if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") {
+    if (base !== null && !tooLarge && view === "rendered") {
       void drawn.then(() => {
         if (root.isConnected) decorateDiagrams({ root, before: base });
       });
@@ -179,7 +181,9 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     <section ref={section} data-body-view className={classes.section}>
       <h3 className={classes.heading}>{label}</h3>
       {changed && !html ? <BodyDiffViewSwitch view={view} onChange={onView} /> : null}
-      {html || comparing || isEmbedded() ? (
+      {waitingSince !== null ? (
+        <BodyLoading startedAt={waitingSince} />
+      ) : html || comparing || isEmbedded() ? (
         <DomHost create={create} />
       ) : (
         <CommentScope id={id} valueKey={null}>

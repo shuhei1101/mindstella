@@ -2,7 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
-import { useLibrary } from "@/shared/adapters/libraries";
+import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
+import { BodyLoading } from "@/shared/components/body-loading";
 import { blockMedia, renderMarkdown } from "@/shared/core/body-links";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { decorateMarkdown, BODY_VIEW_DEFAULT, type BodyView } from "@/shared/core/markdown-decorate";
@@ -30,6 +31,8 @@ export type MarkdownBodyProps = {
   stateKey?: string;
   /** 取り込みのマーカーが指す取り込み先を取得するときの、本文のファイルのパスと取得の関数。省くと取り込み先を取得しない */
   includes?: MarkdownIncludes;
+  /** mdmark を待つ間に、読み込み中の表示を出すか */
+  showLoading?: boolean;
 };
 
 /** 取り込み先の取得に要るもの */
@@ -59,8 +62,10 @@ const RenderedMarkdownBody = ({
   onBlockedPlay,
   stateKey,
   included,
+  showLoading = false,
 }: Omit<MarkdownBodyProps, "includes"> & { included?: Record<string, string> }) => {
   const { status } = useLibrary("mdmark");
+  const waitingSince = useLibraryWait(showLoading ? ["mdmark"] : []);
   const host = useRef<HTMLDivElement>(null);
   const blockedPlay = useRef(onBlockedPlay);
   useEffect(() => {
@@ -93,5 +98,6 @@ const RenderedMarkdownBody = ({
       </div>
     );
   }
+  if (waitingSince !== null) return <BodyLoading startedAt={waitingSince} />;
   return <div ref={host} />;
 };

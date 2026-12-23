@@ -1,0 +1,1112 @@
+# 単体テスト（実装の前の Red）
+commit: ed968978
+
+fail の 16 件は、全て追加したテストで、実装が無いことによる。
+バックエンドを変更しないため、テストを追加・変更した 5 ファイルのみを実行した。全件は実装の後に実行する。
+
+追加したテストのうち、実装の前から pass したものは次のとおり。
+
+| テスト | 既にある振る舞い | 箇所と commit |
+| --- | --- | --- |
+| load_library_when_late (failed) | 読み込みの失敗を failed にし、null を返却する | libraries.ts の loadLibrary（fa0a6328） |
+| load_library_when_loaded_before_timeout | 読み込みを終えたら ready にし、タイマーを持たない | 同上 |
+| load_library_when_embedded_without_timeout | 上限が無く、loading のまま待つ | 同上 |
+| body_loading_when_started_earlier (loading) | モックの部品が「本文を読み込んでいます」を出す | body-loading.tsx（モック作成の commit） |
+| markdown_body_when_library_loading (omitted) | 待つ間は空の要素を配置する | markdown-body.tsx（fa0a6328） |
+| body_view_when_library_waiting (jsdiff_without_diff) | 差分の表示でない本文は jsdiff を待たない | body-view.tsx（bbf731cc） |
+
+$ npx vitest run --project jsdom --reporter=verbose（body-loading・libraries・body-view・markdown-body・local-rule-field の各テスト）
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-library-loading-state
+
+ × |jsdom| frontend/src/shared/components/body-loading.test.tsx > BodyLoading > body_loading 116ms
+   → expected '本文を読み込んでいます' to be '' // Object.is equality
+ ✓ |jsdom| frontend/src/shared/components/body-loading.test.tsx > BodyLoading > body_loading_when_started_earlier (loading) 4ms
+ × |jsdom| frontend/src/shared/components/body-loading.test.tsx > BodyLoading > body_loading_when_started_earlier (slow) 8ms
+   → expected '本文を読み込んでいます' to be '本文の読み込みに時間がかかっています' // Object.is equality
+ × |jsdom| frontend/src/shared/components/body-loading.test.tsx > BodyLoading > body_loading_when_started_at_changed 8ms
+   → expected '本文を読み込んでいます' to be '本文の読み込みに時間がかかっています' // Object.is equality
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field (content) 68ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field (staged) 10ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field (missing) 13ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body 99ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_side_toc (side_toc) 5ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_side_toc (no_side_toc) 4ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_library_failed 6ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_media_blocked 145ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_includes 18ms
+ × |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_library_loading (specified) 8ms
+   → expected false to be true // Object.is equality
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_library_loading (omitted) 3ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_state_key (specified) 22ms
+ ✓ |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_state_key (omitted) 24ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_stage 250ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_unchanged (apply_unchanged) 26ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_unchanged (cancel) 48ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_blocked 32ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_dirty 46ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_draft 41ms
+ × |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_library_loading 16ms
+   → Unable to find an accessible element with the role "status"
+
+Here are the accessible roles:
+
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"_note_36c972"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"_editor_36c972"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"_note_36c972"[39m
+      [36m>[39m
+        [0mワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。[0m
+      [36m</p>[39m
+      [36m<div />[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary > load_library 9ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary > load_library_when_failed 1ms
+ × |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_timed_out (marked) 10ms
+   → expected 'loading' to be 'failed' // Object.is equality
+ × |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_timed_out (mdmark) 7ms
+   → expected 'loading' to be 'failed' // Object.is equality
+ × |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_late (succeeded) 1ms
+   → expected 'ready' to be 'failed' // Object.is equality
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_late (failed) 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_loaded_before_timeout 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_embedded_without_timeout 2ms
+ × |jsdom| frontend/src/shared/adapters/libraries.test.ts > useLibraryWait > use_library_wait 16ms
+   → useLibraryWait is not a function
+ × |jsdom| frontend/src/shared/adapters/libraries.test.ts > useLibraryWait > use_library_wait_when_empty 3ms
+   → useLibraryWait is not a function
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > setMdmarkSettings > set_mdmark_settings (unset) 0ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > setMdmarkSettings > set_mdmark_settings (latest) 0ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > setMdmarkSettings > set_mdmark_settings (tag) 0ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (mdmark) > load_library_when_mdmark 3ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (mdmark) > load_library_when_embedded 2ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > syntaxUrl > syntax_url (export) 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > syntaxUrl > syntax_url (served) 0ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > mdmarkMediaConfig > mdmark_media_config (specified) 0ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > mdmarkMediaConfig > mdmark_media_config (empty_media) 0ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > mdmarkMediaConfig > mdmark_media_config (no_media) 0ms
+ ✓ |jsdom| frontend/src/shared/adapters/libraries.test.ts > mdmarkMediaConfig > mdmark_media_config (unset) 0ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • HEAD /login
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked 643ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_missing
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading 171ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_missing 138ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered 95ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source_pressed_again
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source 114ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_comments
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_without_comments
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source_pressed_again 125ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_comments 46ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_without_comments 98ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes 105ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_embedded_include 26ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten 70ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded 118ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host 31ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded 39ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (mdmark)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded 76ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading 67ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (mdmark)
+An update to Board inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to CommentScope inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_diff)
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_html_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (mdmark) 47ms
+   → expected false to be true // Object.is equality
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_diff) 72ms
+   → expected false to be true // Object.is equality
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_html_diff)
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_without_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_html_diff) 92ms
+   → expected false to be true // Object.is equality
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_without_diff) 102ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives
+An update to Board inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives 50036ms
+   → expected null not to be null
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-mantine-color-scheme[39m=[32m"light"[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mstyle[39m=[32m"--topbar-height: 0px;"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"m_9df02822 mantine-Modal-root"[39m
+          [33mdata-centered[39m=[32m"true"[39m
+          [33mid[39m=[32m"mantine-l27ws8u8x"[39m
+          [33mstyle[39m=[32m"--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"_shell_7a6685"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<header[39m
+              [33mclass[39m=[32m"_header_a01cc3"[39m
+              [33mdata-comments[39m=[32m"true"[39m
+              [33mdata-crowded[39m=[32m"true"[39m
+              [33mdata-diff[39m=[32m"true"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_brand_a01cc3"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"_brandMark_a01cc3"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 32 32"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"8"[39m
+                    [33mcy[39m=[32m"16"[39m
+                    [33mr[39m=[32m"4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"7"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"25"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_brandName_a01cc3"[39m
+                [36m>[39m
+                  [0mmindstella[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_title_a01cc3"[39m
+                [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+              [36m>[39m
+                [0m要件出しのスキル mindmap を設計する[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_spacer_a01cc3"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-busy[39m=[32m"false"[39m
+                  [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                  [33mclass[39m=[32m"_iconButton_a01cc3 _iconFit_a01cc3"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"lucide lucide-rotate-cw _icon_d02e65"[39m
+                    [33mfill[39m=[32m"none"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke[39m=[32m"currentColor"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                    [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 3v5h-5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                [36m</button>[39m
+                [36m<span[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"_tip_a01cc3"[39m
+                  [33mdata-align[39m=[32m"start"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                  [36m>[39m
+                    [0m最新の記録を読み込む[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                  [33maria-label[39m=[32m"すべての項目を検索"[39m
+                  [33mclass[39m=[32m"_searchButton_a01cc3 _iconFit_a01cc3"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"lucide lucide-search _icon_d02e65"[39m
+                    [33mfill[39m=[32m"none"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke[39m=[32m"currentColor"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                    [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m21 21-4.34-4.34"[39m
+                    [36m/>[39m
+                    [36m<circle[39m
+                      [33mcx[39m=[32m"11"[39m
+                      [33mcy[39m=[32m"11"[39m
+                      [33mr[39m=[32m"8"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [36m<kbd[39m
+                    [33mclass[39m=[32m"_searchKey_a01cc3"[39m
+                  [36m>[39m
+                    [0mCtrl+K[0m
+                  [36m</kbd>[39m
+   ...
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered)
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered) 307ms
+   → expected '前の行\n' to be undefined
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source)
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_mdmark_failed_with_diagram
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source) 179ms
+   → expected { …(2) } to be undefined
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_mdmark_failed_with_diagram
+An update to Board inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to CommentScope inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to BodyView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_external
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_mdmark_failed_with_diagram 116ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_converted_external
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_external 160ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_converted_external 76ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_section_closed
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (no_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_section_closed 285ms
+stderr | frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (unchanged_in_diff)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (no_diff) 126ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (unchanged_in_diff) 113ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 16 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_timed_out (marked)
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_timed_out (mdmark)
+AssertionError: expected 'loading' to be 'failed' // Object.is equality
+
+Expected: "failed"
+Received: "loading"
+
+ ❯ frontend/src/shared/adapters/libraries.test.ts:94:32
+     92|     await vi.advanceTimersByTimeAsync(1);
+     93|     // 検証
+     94|     expect(libraryState(name)).toBe("failed");
+       |                                ^
+     95|     await expect(result).resolves.toBeNull();
+     96|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > loadLibrary (待ちの上限) > load_library_when_late (succeeded)
+AssertionError: expected 'ready' to be 'failed' // Object.is equality
+
+Expected: "failed"
+Received: "ready"
+
+ ❯ frontend/src/shared/adapters/libraries.test.ts:113:36
+    111|     await vi.advanceTimersByTimeAsync(0);
+    112|     // 検証（未処理の拒否は Vitest が失敗にする）
+    113|     expect(libraryState("mdmark")).toBe("failed");
+       |                                    ^
+    114|     expect(getLibrary("mdmark")).toBeNull();
+    115|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > useLibraryWait > use_library_wait
+TypeError: useLibraryWait is not a function
+ ❯ frontend/src/shared/adapters/libraries.test.ts:165:41
+    163|     const mdmarkAt = performance.now();
+    164|     // 実行
+    165|     const { result } = renderHook(() => useLibraryWait(["mdmark", "jsd…
+       |                                         ^
+    166|     // 検証
+    167|     expect(result.current).toBe(jsdiffAt);
+ ❯ TestComponent node_modules/@testing-library/react/dist/pure.js:339:27
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ❯ renderRootSync node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/libraries.test.ts > useLibraryWait > use_library_wait_when_empty
+TypeError: useLibraryWait is not a function
+ ❯ frontend/src/shared/adapters/libraries.test.ts:192:41
+    190|     setMdmarkImportForTest(importModule);
+    191|     // 実行
+    192|     const { result } = renderHook(() => useLibraryWait([]));
+       |                                         ^
+    193|     // 検証
+    194|     expect(result.current).toBeNull();
+ ❯ TestComponent node_modules/@testing-library/react/dist/pure.js:339:27
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ❯ renderRootSync node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/body-loading.test.tsx > BodyLoading > body_loading
+AssertionError: expected '本文を読み込んでいます' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ 本文を読み込んでいます
+
+ ❯ frontend/src/shared/components/body-loading.test.tsx:32:34
+     30|       act(() => { vi.advanceTimersByTime(step); });
+     31|       expect(screen.getByRole("status")).toBe(status);
+     32|       expect(status.textContent).toBe(expected);
+       |                                  ^
+     33|     }
+     34|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/body-loading.test.tsx > BodyLoading > body_loading_when_started_earlier (slow)
+AssertionError: expected '本文を読み込んでいます' to be '本文の読み込みに時間がかかっています' // Object.is equality
+
+Expected: "本文の読み込みに時間がかかっています"
+Received: "本文を読み込んでいます"
+
+ ❯ frontend/src/shared/components/body-loading.test.tsx:44:52
+     42|     render(<BodyLoading startedAt={performance.now() - elapsed} />);
+     43|     // 検証
+     44|     expect(screen.getByRole("status").textContent).toBe(expected);
+       |                                                    ^
+     45|   });
+     46|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/body-loading.test.tsx > BodyLoading > body_loading_when_started_at_changed
+AssertionError: expected '本文を読み込んでいます' to be '本文の読み込みに時間がかかっています' // Object.is equality
+
+Expected: "本文の読み込みに時間がかかっています"
+Received: "本文を読み込んでいます"
+
+ ❯ frontend/src/shared/components/body-loading.test.tsx:54:52
+     52|     rerender(<BodyLoading startedAt={performance.now()} />);
+     53|     // 検証
+     54|     expect(screen.getByRole("status").textContent).toBe(SLOW);
+       |                                                    ^
+     55|   });
+     56| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_library_loading (specified)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/shared/components/markdown-body.test.tsx:169:51
+    167|     render(<MarkdownBody source="# 見出し" {...showLoading} />);
+    168|     // 検証
+    169|     expect(screen.queryByRole("status") !== null).toBe(shown);
+       |                                                   ^
+    170|     expect(renderMarkdown).not.toHaveBeenCalled();
+    171|     expect(screen.queryByText("# 見出し")).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (mdmark)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_diff)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_html_diff)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:392:82
+    390|     // 検証
+    391|     await waitFor(() => { expect(container.querySelector("[data-body-v…
+    392|     expect(container.querySelector('[data-body-view] [role="status"]')…
+       |                                                                                  ^
+    393|     expect(screen.queryByRole("button", { name: "原文の差分" }) !== null).t…
+    394|     // 実行
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives
+AssertionError: expected null not to be null
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-mantine-color-scheme[39m=[32m"light"[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mstyle[39m=[32m"--topbar-height: 0px;"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"m_9df02822 mantine-Modal-root"[39m
+          [33mdata-centered[39m=[32m"true"[39m
+          [33mid[39m=[32m"mantine-l27ws8u8x"[39m
+          [33mstyle[39m=[32m"--modal-radius: var(--mantine-radius-sm); --modal-size: 32rem; --modal-y-offset: 0rem; --modal-x-offset: 0rem; --mb-z-index: 201; --mb-shadow: var(--mantine-shadow-lg); --mb-padding: 0rem;"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"_shell_7a6685"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<header[39m
+              [33mclass[39m=[32m"_header_a01cc3"[39m
+              [33mdata-comments[39m=[32m"true"[39m
+              [33mdata-crowded[39m=[32m"true"[39m
+              [33mdata-diff[39m=[32m"true"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_brand_a01cc3"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"_brandMark_a01cc3"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 32 32"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"8"[39m
+                    [33mcy[39m=[32m"16"[39m
+                    [33mr[39m=[32m"4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"7"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"25"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"_brandName_a01cc3"[39m
+                [36m>[39m
+                  [0mmindstella[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_title_a01cc3"[39m
+                [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+              [36m>[39m
+                [0m要件出しのスキル mindmap を設計する[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_spacer_a01cc3"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-busy[39m=[32m"false"[39m
+                  [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                  [33mclass[39m=[32m"_iconButton_a01cc3 _iconFit_a01cc3"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"lucide lucide-rotate-cw _icon_d02e65"[39m
+                    [33mfill[39m=[32m"none"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke[39m=[32m"currentColor"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                    [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 3v5h-5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                [36m</button>[39m
+                [36m<span[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"_tip_a01cc3"[39m
+                  [33mdata-align[39m=[32m"start"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"_tipText_a01cc3"[39m
+                  [36m>[39m
+                    [0m最新の記録を読み込む[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"_withTip_a01cc3 "[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                  [33maria-label[39m=[32m"すべての項目を検索"[39m
+                  [33mclass[39m=[32m"_searchButton_a01cc3 _iconFit_a01cc3"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"lucide lucide-search _icon_d02e65"[39m
+                    [33mfill[39m=[32m"none"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke[39m=[32m"currentColor"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                    [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m21 21-4.34-4.34"[39m
+                    [36m/>[39m
+                    [36m<circle[39m
+                      [33mcx[39m=[32m"11"[39m
+                      [33mcy[39m=[32m"11"[39m
+                      [33mr[39m=[32m"8"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [36m<kbd[39m
+                    [33mclass[39m=[32m"_searchKey_a01cc3"[39m
+                  [36m>[39m
+                    [0mCtrl+K[0m
+                  [36m</kbd>[39m
+   ...
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:413:25
+    411|     const status = await waitFor(() => {
+    412|       const found = container.querySelector('[data-body-view] [role="s…
+    413|       expect(found).not.toBeNull();
+       |                         ^
+    414|       return found;
+    415|     });
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered)
+AssertionError: expected '前の行\n' to be undefined
+
+- Expected:
+undefined
+
++ Received:
+"前の行
+"
+
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:439:36
+    437|     for (const [options] of mount.mock.calls) {
+    438|       expect(options.markdown).toBe("今の行\n");
+    439|       expect(options.baseMarkdown).toBeUndefined();
+       |                                    ^
+    440|       expect(options.diffSource).toBeUndefined();
+    441|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source)
+AssertionError: expected { …(2) } to be undefined
+
+- Expected:
+undefined
+
++ Received:
+{
+  "content": [Function content],
+  "revisions": [Function revisions],
+}
+
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:440:34
+    438|       expect(options.markdown).toBe("今の行\n");
+    439|       expect(options.baseMarkdown).toBeUndefined();
+    440|       expect(options.diffSource).toBeUndefined();
+       |                                  ^
+    441|     }
+    442|     expect(screen.queryByRole("button", { name: "原文の差分" })).not.toBeIn…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  |jsdom| frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx > LocalRuleField > local_rule_field_when_library_loading
+TestingLibraryElementError: Unable to find an accessible element with the role "status"
+
+Here are the accessible roles:
+
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"_note_36c972"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"_editor_36c972"[39m
+    [36m>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"_note_36c972"[39m
+      [36m>[39m
+        [0mワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。[0m
+      [36m</p>[39m
+      [36m<div />[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx:127:19
+    125|     const { rerender } = render(field(false));
+    126|     // 検証
+    127|     expect(screen.getByRole("status")).toBeInTheDocument();
+       |                   ^
+    128|     expect(document.body).not.toHaveTextContent("案は 3 つまで");
+    129|     // 実行
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+
+ Test Files  5 failed (5)
+      Tests  16 failed | 58 passed (74)
+   Start at  08:34:53
+   Duration  55.68s (tests 90%, environment 4%, setup 3%, transform 1%, import 1%)
+

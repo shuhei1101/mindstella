@@ -1,0 +1,109 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 本文の準備に時間がかかる間、読み込み中であることが分かるシナリオと、配信元が応答しない場合に、一定の時間で読み込めない旨の通知と原文が出るシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 差分の準備が遅れる間の期待値に、読み込み中の表示を追加する。配信元が応答しない場合に、差分を表示できない旨の通知と今の本文が出るシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: 書き込みの本文と図も同じライブラリの待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しも同じ読み込みの処理を使用するため、通信なしで本文と図が描かれることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: changed
+    detail: ローカルルールの本文の準備に時間がかかる間、読み込み中であることが分かるシナリオと、配信元が応答しない場合に、一定の時間で読み込めない旨の通知と原文が出るシナリオを追加する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: タスクのボードは、読み込みが失敗すると、読み込めない理由の文に替わる。待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料のボードと、カードから開く本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面の表は、読み込みが失敗すると編集できない。検討事項のボードと合わせて待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 本文の箇所を選んでコメントする操作は、読み込みが失敗すると使用できない。待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 追加したタスクをボードで確認する。ボードが待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 絞り込んだ条件のままボードに切り替える。ボードが待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: ボードのカードの星で、お気に入りを切り替える。ボードが待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: 検討事項のボードのカードのマーカーと、レビュー中のコメントの本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 検討事項のボードのカードのマーカーと、レビュー中の書き込みの本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: run_only
+    detail: 本文に埋め込んだ動画・音声・画像は、本文を描けた場合のみ出る。本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定（セクションの折りたたみなど）は、描いた本文に適用される。本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中に本文の動画を再生させない動作は、描いた本文に適用される。本文が待ちの上限を受けるため、回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 描画ライブラリの説明に、読み込み中の表示と、応答が無い場合に一定の時間で読み込めない旨の通知と原文へ切り替わることを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T23:26:13.064787+00:00'
+scope_out:
+  - item: 書き込みの本文（スレッド・コメント）への読み込み中の表示
+    reason: 読み込みの途中も本文を文字のまま出しており、空にならないため対応しない
+    plan: none
+  - item: mermaid を読み込む間の、図の位置への読み込み中の表示
+    reason: 起点 Issue の範囲は、本文の表示を止める mdmark と jsdiff の待ち。図の位置が空でも本文は読める。待ちの上限により、応答が無い場合も空のまま残らないため対応しない
+    plan: none
+  - item: mdmark を読み込む間の、設定の画面の表（関連する場所・圧縮の後に注入する文書）への読み込み中の表示
+    reason: 起点 Issue の範囲は、プレビューの本文。この作業 PR で作る共通の表示を前提にする変更のため、後続で対応する
+    plan: '#999'
+  - item: 「読み込めなかったライブラリ」の通知で、2 つの文がつながって表示される
+    reason: 要望に含まれない。この作業 PR の前からある表示の問題で、通知の文言と表示は今の失敗と同じにする
+    plan: '#989'
+  - item: 書き換えが大きく差分を計算しきれない本文で、「描いた結果」「原文の差分」の切り替えが出る
+    reason: 画面設計は、本文の差分を描けたときのみ出すと定めている。ライブラリの読み込みとは別の条件で、この作業 PR の前からある動作（`body-view.tsx` の `changed` が、計算しきれない場合を除外していない）のため、後続で対応する
+    plan: '#997'

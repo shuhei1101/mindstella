@@ -9,6 +9,8 @@ components:
     summary: 部品設計『Markdownの本文.tsx』の props・イベント・状態を持つ
     refs:
       - CMP-489-6#
+      - MOD-986-1#
+      - MOD-489-58#functions[useLibraryWait]
     unit_tests:
       - name: test_markdown_body
         case: 正常
@@ -46,6 +48,12 @@ components:
         condition: '`parametrize`: `stateKey` が `A-1` / 指定なし。閉じる指定の見出しを開き、アンマウントして同じ引数で再マウントする'
         mock: mdmark の `mount`
         expected: '`mount` の `documentKey` が `A-1` / 無い。見出しのボタンの `aria-expanded` が `true` / `false`'
+      - name: test_markdown_body_when_library_loading
+        case: 正常
+        summary: 指定した場合のみ、mdmark を待つ間に読み込み中の表示を出す
+        condition: '`parametrize`: `showLoading` が真 / 指定なし。mdmark を読み込みの途中にして描き、続けて読み込みを終える'
+        mock: mdmark の `mount`、描画のライブラリ（『testing-libraries』の `holdLibraries`・`completeLibrary`）
+        expected: 途中は `role="status"` の要素がある / 無い。どちらも `mount` が呼ばれず、原文が無い。終えた後は `role="status"` の要素が無く、`mount` が 1 回呼ばれる
     container: frontend/src/shared/components/markdown-body.tsx
 notes:
   単体テスト: 同じフォルダの `markdown-body.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -54,4 +62,5 @@ notes:
   録音中の再生: '`mediaBlocked` が真の間は、描いた本文と開いている再生のダイアログ（`MEDIA_MODAL_SELECTOR`）の `video`・`audio` から `controls` を削除し、要素ごとに録音中のマーカーと再生位置のスライダーのバーを配置し、要素・マーカー・再生のキーで `onBlockedPlay` を呼ぶ。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`、モジュール構成『body-links』）は今と同じく再生のダイアログを開き、後から追加されたダイアログの中の `video`・`audio` も同じバーにする。偽に戻ったらバーを削除して `controls` を戻す。当て方は `blockMedia`（モジュール構成『body-links』）で、詳細パネルの本文（モジュール構成『body-view』）と値の欄（モジュール構成『value-text』）も同じ関数を使用する。`play` を受けてから `pause()` で止める作りは使用しない（部品設計『Markdownの本文』の引数 `mediaBlocked`・`onBlockedPlay`・状態 `MediaBlocked`）'
   取り込み: '引数 `includes`（`{docPath, load}`）を指定されたときは、`includesQuery({markdown: source, docPath, load})`（モジュール構成『preview-queries』）を `useQuery` で取得し（書き換えの通知の `invalidatePreview` で取り直す）、結果を `renderMarkdown` の `includes` に指定する。取得の間・失敗したとき・取得の結果が空（取り込みのマーカーが無い）ときは `includes` を指定せずに描き、描き直さない。`useQuery` は `includes` を指定されたときだけ呼ぶため、取得する部品（内部の `IncludedMarkdownBody`）と描く部品（内部の `RenderedMarkdownBody`）に分け、引数の型を `MarkdownIncludes` として公開する（`QueryClientProvider` を持たない値の欄・ローカルルールの使用先を変えない）（部品設計『Markdownの本文』の引数 `includes`・状態 `Includes`・`IncludeUnavailable`）'
   本文の状態の保持: 引数 `stateKey` を、`renderMarkdown` の `stateKey` と、`decorateMarkdown` の `memory`（`bodySectionMemory(stateKey)`。モジュール構成『prefs-store』）に指定する。省いた場合はどちらも指定しない。開閉の記録と復元は `decorateMarkdown` が持ち、同じ関数を使用する『body-view』と動作を統一する（部品設計『Markdownの本文』の引数 `stateKey`・状態 `StateRestored`）
+  読み込み中の表示: 引数 `showLoading`（既定 `false`）が真の場合、`useLibraryWait(["mdmark"])`（モジュール構成『libraries』）が時刻を返却する間は、描く要素の代わりに `BodyLoading`（モジュール構成『body-loading』）を配置し、その時刻を `startedAt` に指定する。偽の場合は `useLibraryWait` に空の並びを指定し、今と同じ空の要素を配置する（部品設計『Markdownの本文』の引数 `showLoading`・状態 `LibraryLoading`）
 visibility: internal

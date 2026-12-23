@@ -60,6 +60,14 @@ const diffRecord = () =>
     changes: { last_seq: 2, sets: [{ id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 2, added: [], changed: ["D-1"] }, { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: [] }], pending: { added: [], changed: [] } },
   });
 
+/** 差分の表示で開く HTML の資料 */
+const htmlDiffRecord = () =>
+  stubRecords({
+    docs: [{ id: "A-1", title: "A-1の題", status: "完成", body: "docs/A-1.html", history: [{ seq: 2, at: "2026-11-02T00:00:00+00:00", before: {}, body_diff: [{ line: 1, now: ["<p>今の行</p>"], before: ["<p>前の行</p>"] }] }] }],
+    bodies: { "docs/A-1.html": "<p>今の行</p>\n" },
+    changes: { last_seq: 2, sets: [{ id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 2, added: [], changed: ["A-1"] }, { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: [] }], pending: { added: [], changed: [] } },
+  });
+
 /** mdmark の `mount` に渡った指定 */
 type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> }; includes?: Record<string, string>; documentKey?: string };
 
@@ -365,6 +373,73 @@ describe("BodyView", () => {
     // 検証
     await waitFor(() => { expect(mount).toHaveBeenCalled(); });
     expect(mount.mock.calls.filter(([options]) => options.baseMarkdown === "前の行\n")).toHaveLength(1);
+  });
+
+  // 待つライブラリがある間だけ、本文の代わりに読み込み中の表示を出す（正常系）
+  test.each([
+    { name: "mdmark", stub: record, url: "/?tab=decisions&id=D-1", held: "mdmark", waiting: true, switched: false, drawn: "決め方" },
+    { name: "jsdiff_in_diff", stub: diffRecord, url: "/?tab=decisions&id=D-1&diff=V-2", held: "jsdiff", waiting: true, switched: true, drawn: "今の行" },
+    { name: "jsdiff_in_html_diff", stub: htmlDiffRecord, url: "/?tab=docs&id=A-1&diff=V-2", held: "jsdiff", waiting: true, switched: false, drawn: "今の行" },
+    { name: "jsdiff_without_diff", stub: record, url: "/?tab=decisions&id=D-1", held: "jsdiff", waiting: false, switched: false, drawn: "決め方" },
+  ] as const)("body_view_when_library_waiting ($name)", async ({ stub, url, held, waiting, switched, drawn }) => {
+    // 準備
+    stub();
+    holdLibraries([held]);
+    // 実行
+    const { container } = renderRoute(url);
+    // 検証
+    await waitFor(() => { expect(container.querySelector("[data-body-view]")).toBeInTheDocument(); });
+    expect(container.querySelector('[data-body-view] [role="status"]') !== null).toBe(waiting);
+    expect(screen.queryByRole("button", { name: "原文の差分" }) !== null).toBe(switched);
+    // 実行
+    act(() => { completeLibrary({ name: held, library: getLibrary(held) }); });
+    // 検証
+    await waitFor(() => {
+      const body = container.querySelector("[data-body-view]");
+      expect(`${body?.textContent ?? ""}${body?.querySelector("iframe")?.srcdoc ?? ""}`).toContain(drawn);
+    });
+    expect(container.querySelector('[data-body-view] [role="status"]')).toBeNull();
+  });
+
+  // 片方のライブラリが先に届いても、読み込み中の表示を外さない（正常系）
+  test("body_view_when_one_library_arrives", async () => {
+    // 準備
+    diffRecord();
+    const mount = spyMount();
+    holdLibraries(["mdmark", "jsdiff"]);
+    const { container } = renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    const status = await waitFor(() => {
+      const found = container.querySelector('[data-body-view] [role="status"]');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    // 実行
+    act(() => { completeLibrary({ name: "mdmark", library: getLibrary("mdmark") }); });
+    // 検証
+    expect(container.querySelector('[data-body-view] [role="status"]')).toBe(status);
+    expect(mount).not.toHaveBeenCalled();
+  });
+
+  // 差分のライブラリを読み込めない場合は、差分なしの本文を描く（異常系）
+  test.each([{ name: "rendered", label: "描いた結果" }, { name: "source", label: "原文の差分" }])("body_view_when_diff_library_failed ($name)", async ({ label }) => {
+    // 準備: 切り替えは待つ間のみ出るため、見せ方を選んでから失敗にする
+    diffRecord();
+    const mount = spyMount();
+    holdLibraries(["jsdiff"]);
+    renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    await userEvent.click(await screen.findByRole("button", { name: label }));
+    // 実行
+    failLibraries(["jsdiff"]);
+    act(() => { completeLibrary({ name: "jsdiff", library: null }); });
+    // 検証
+    expect(await screen.findByText(/本文と図の差分を表示できません/)).toBeInTheDocument();
+    await waitFor(() => { expect(mount).toHaveBeenCalled(); });
+    for (const [options] of mount.mock.calls) {
+      expect(options.markdown).toBe("今の行\n");
+      expect(options.baseMarkdown).toBeUndefined();
+      expect(options.diffSource).toBeUndefined();
+    }
+    expect(screen.queryByRole("button", { name: "原文の差分" })).not.toBeInTheDocument();
   });
 
   // mdmark を読み込めない本文は、図のライブラリの読み込みの結果で通知の名前を変える（異常系）

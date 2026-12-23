@@ -1,0 +1,22 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-height: var(--mantine-size-control);
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  color: var(--mantine-color-dimmed);
+}
+
+.loader {
+  flex: none;
+
+  --loader-color: var(--mantine-color-dimmed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader,
+  .loader::after {
+    animation: none;
+  }
+}

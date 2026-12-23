@@ -37,7 +37,21 @@ from preview_fixture_types import (
 )
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
-from preview_library_helpers import DIFF_URL, MERMAID_URL, HeldLibrary, hold_library, wait_mdmark_drawn, wait_tip_kept
+from preview_library_helpers import (
+    DIFF_URL,
+    LIBRARY_DRAWN_MS,
+    LIBRARY_TIMEOUT_MS,
+    LOADING_TEXT,
+    MDMARK_URL,
+    MERMAID_URL,
+    SLOW_TEXT,
+    HeldLibrary,
+    hold_library,
+    wait_mdmark_drawn,
+    wait_script_drawn,
+    wait_tip_kept,
+    watch_body_loading,
+)
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_row
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
@@ -1175,6 +1189,82 @@ def test_library_note_visible_when_loading(page: Page, write_history_preview: Wr
     wait_mdmark_drawn(page)
     # 検証
     expect(panel.get_by_text("読み込めなかったライブラリ: jsdiff")).to_have_count(0)
+
+
+def test_library_note_visible_when_timed_out(page: Page, write_history_preview: WriteReviewPreview) -> None:
+    """jsdiff が待ちの上限を超えると、読み込めない旨と色分けの無い今の本文を出して切り替えを消し、後から届いても変えない（異常系）。"""
+    # 準備
+    url, _ = write_history_preview()
+    held = hold_library(page, DIFF_URL)
+    page.clock.install()
+    panel = _diff(page, url, "V-2")
+    held.wait_requested()
+    wait_mdmark_drawn(page)
+    switch = panel.get_by_role("group", name="本文の差分の見せ方")
+    body = panel.locator("[data-body-view] .md")
+    note = panel.get_by_text("読み込めなかったライブラリ: jsdiff")
+    expect(switch).to_be_visible()
+    # 実行
+    page.clock.fast_forward(LIBRARY_TIMEOUT_MS)
+    # 検証
+    expect(note).to_be_visible()
+    expect(body).to_contain_text("最初の段落です。")
+    expect(body).not_to_contain_text("次の段落を消します。")
+    expect(panel.locator(".mdmark-diff-block")).to_have_count(0)
+    expect(switch).to_have_count(0)
+    # 実行（上限を超えた後に届く）
+    held.release()
+    wait_script_drawn(page, "Diff")
+    # 検証
+    expect(note).to_be_visible()
+    expect(panel.locator(".mdmark-diff-block")).to_have_count(0)
+    expect(switch).to_have_count(0)
+
+
+def test_body_loading_visible_when_diff_library_late(page: Page, write_history_preview: WriteReviewPreview) -> None:
+    """jsdiff を読み込む間は、本文の差分の見せ方の切り替えの下に、読み込み中の表示を出す（正常系）。"""
+    # 準備
+    url, _ = write_history_preview()
+    held = hold_library(page, DIFF_URL)
+    # 実行
+    panel = _diff(page, url, "V-2")
+    held.wait_requested()
+    # 検証
+    loading = panel.get_by_role("status").filter(has_text=LOADING_TEXT)
+    switch = panel.get_by_role("group", name="本文の差分の見せ方")
+    expect(loading).to_be_visible()
+    expect(switch).to_be_visible()
+    loading_box, switch_box = loading.bounding_box(), switch.bounding_box()
+    assert loading_box is not None
+    assert switch_box is not None
+    assert loading_box["y"] >= switch_box["y"] + switch_box["height"]
+
+
+def test_body_loading_visible_when_one_library_arrives(page: Page, write_history_preview: WriteReviewPreview) -> None:
+    """mdmark を待ち始めた後に jsdiff も待ち、mdmark のみが届いても、読み込み中の表示を残し、文言を前の段階へ戻さない（正常系）。"""
+    # 準備（ボードで mdmark を待ち始め、9 秒後に差分の表示で D-1 を開いて jsdiff を待ち始める）
+    url, _ = write_history_preview()
+    mdmark = hold_library(page, MDMARK_URL)
+    jsdiff = hold_library(page, DIFF_URL)
+    watch = watch_body_loading(page)
+    page.clock.install()
+    open_spa(page, url, "?tab=decisions&diff=V-2")
+    mdmark.wait_requested()
+    page.clock.fast_forward(9000)
+    page.get_by_role("button", name="表", exact=True).click()
+    # D-1 は既定の状態の絞り込みに入らないため、絞り込みを解除してから開く
+    page.get_by_role("button", name="すべて解除").click()
+    page.locator("main button[data-id='D-1']").click()
+    jsdiff.wait_requested()
+    slow = _panel(page).get_by_role("status").filter(has_text=SLOW_TEXT)
+    expect(slow).to_be_visible()
+    watch.clear()
+    # 実行
+    mdmark.release()
+    wait_mdmark_drawn(page)
+    # 検証
+    expect(slow).to_be_visible()
+    assert watch.texts() == []
 
 
 def test_library_note_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -2775,6 +2865,78 @@ def test_body_when_diagram_library_late(write_preview: WritePreview, make_item: 
     wait_tip_kept(page)
     expect(link).to_be_visible()
     expect(tip).to_contain_text("記録を置く場所")
+
+
+def test_body_when_diagram_library_timed_out(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """図のライブラリのみが待ちの上限を超えると、描いた本文を残して図の位置に名前と原文を出し、後から届いても変えない（異常系）。"""
+    # 準備
+    page.clock.install()
+    panel, held = _diagram_held(page, write_preview, make_item)
+    note = panel.locator(".md").get_by_text("読み込めなかったライブラリ: mermaid")
+    raw = panel.locator(".md div.mermaid .dg-raw")
+    # 実行
+    page.clock.fast_forward(LIBRARY_TIMEOUT_MS)
+    # 検証
+    expect(note).to_be_visible()
+    expect(raw).to_contain_text("flowchart LR")
+    expect(panel.get_by_role("heading", name="保存先")).to_be_visible()
+    # 実行（上限を超えた後に届く）
+    held.release()
+    wait_script_drawn(page, "mermaid")
+    # 検証
+    expect(note).to_be_visible()
+    expect(raw).to_be_visible()
+    expect(panel.locator(".md div.mermaid svg")).to_have_count(0)
+
+
+def _open_mdmark_held(page: Page, write_preview: WritePreview, make_item: MakeItem) -> tuple[Locator, HeldLibrary]:
+    """mdmark の読み込みを止めて、2 件の資料の 1 件目を開いた詳細パネルを返却する。"""
+    url = write_preview(
+        make_item("A-1", title="1 件目の資料", status="確認中", body="../docs/A-1.mark.md"),
+        make_item("A-2", title="2 件目の資料", status="確認中", body="../docs/A-2.mark.md"),
+        bodies={"A-1.mark.md": "# 目的\n\n1 件目の本文\n", "A-2.mark.md": "# 目的\n\n2 件目の本文\n"},
+    )
+    held = hold_library(page, MDMARK_URL)
+    open_spa(page, url, "?tab=docs&view=table&id=A-1")
+    held.wait_requested()
+    return _panel(page), held
+
+
+def test_body_loading_visible_when_library_late(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """mdmark を読み込む間は、1 秒以上で読み込み中、10 秒以上で時間がかかっている旨を出し、読み込みを終えると本文に替える（正常系）。"""
+    # 準備
+    watch = watch_body_loading(page)
+    page.clock.install()
+    panel, held = _open_mdmark_held(page, write_preview, make_item)
+    # 検証（1 秒以上）
+    expect(panel.get_by_role("status").filter(has_text=LOADING_TEXT)).to_be_visible()
+    # 実行
+    page.clock.fast_forward(9000)
+    # 検証（10 秒以上。1 秒未満で文言が無いことは、記録した経過時間で確認する）
+    expect(panel.get_by_role("status").filter(has_text=SLOW_TEXT)).to_be_visible()
+    assert watch.texts()[-2:] == [LOADING_TEXT, SLOW_TEXT]
+    assert watch.unexpected() == []
+    # 実行
+    held.release()
+    # 検証
+    expect(panel.locator(".md")).to_contain_text("1 件目の本文", timeout=LIBRARY_DRAWN_MS)
+    expect(panel.locator("[data-body-loading]")).to_have_count(0)
+
+
+def test_body_loading_visible_when_item_switched(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """mdmark を待つ間に別の資料を開いても、1 秒を数え直さずに読み込み中の表示を出す（正常系）。"""
+    # 準備
+    watch = watch_body_loading(page)
+    panel, _ = _open_mdmark_held(page, write_preview, make_item)
+    loading = panel.get_by_role("status").filter(has_text=LOADING_TEXT)
+    expect(loading).to_be_visible()
+    watch.clear()
+    # 実行
+    page.locator("main button[data-id='A-2']").click()
+    # 検証
+    expect(panel.get_by_role("heading", name="2 件目の資料")).to_be_visible()
+    expect(loading).to_be_visible()
+    assert watch.texts()[:1] == [LOADING_TEXT]
 
 
 @pytest.mark.parametrize(

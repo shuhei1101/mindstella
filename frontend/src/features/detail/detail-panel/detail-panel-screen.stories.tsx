@@ -9,6 +9,7 @@ import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { buildIndex, type ExternalDocState, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
 import { worker } from "@/testing/msw/browser";
+import { failLibrary, stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 import classes from "./detail-panel-screen.stories.module.css";
@@ -315,3 +316,106 @@ export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", 
 
 /** 外部の資料の長い値の全画面。配信元・ブランチ・パスと理由を切らずに折り返す */
 export const ExternalDocLongTextFullscreen: Story = { args: { path: "/?tab=docs&id=A-16&full=1", screen: fullscreenOf("A-16") } };
+
+/** mdmark を待つ間（1 秒以上）。本文の見出しの下に、回るアイコンと「本文を読み込んでいます」を出す。見出し・タブ・コメントの入力はそのまま使用できる */
+export const BodyLibraryLoading: Story = {
+  args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
+  beforeEach: () => {
+    respond();
+    return stallLibrary("mdmark", 2000);
+  },
+};
+
+/** mdmark を 10 秒以上待っている。同じ位置の文言を「本文の読み込みに時間がかかっています」に替える */
+export const BodyLibrarySlow: Story = {
+  args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
+  beforeEach: () => {
+    respond();
+    return stallLibrary("mdmark", 11_000);
+  },
+};
+
+/** 待ちの上限を超えたとき。今の読み込みの失敗と同じ通知と、本文の原文を出す */
+export const BodyLibraryFailed: Story = {
+  args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
+  beforeEach: () => {
+    respond();
+    return failLibrary("mdmark");
+  },
+};
+
+/** mermaid の図を持つ資料と、本文の「目的」の段落を書き換えた資料 */
+const BODY_DIAGRAM = ["# 目的", "", "記録の流れを決める。", "", "```mermaid", "flowchart LR", "  A[話し合い] --> B[記録]", "  B --> C[資料]", "```", "", "図の後ろの段落。"].join("\n");
+const BODY_REWRITTEN = ["# 目的", "", "記録の保存先と、持ち出し方を決める。", "", "## 保存先", "", "ワークスペースの直下に置く。"].join("\n");
+const LIBRARY_DATA = {
+  ...DATA,
+  docs: withFilePath(
+    [
+      { id: "A-30", title: "記録の流れ", status: "完成", body: "docs/A-30.mark.md" },
+      {
+        id: "A-31",
+        title: "記録の保存先",
+        status: "完成",
+        body: "docs/A-31.mark.md",
+        history: [{ seq: 2, at: "2026-11-02T00:00:00+00:00", before: {}, body_diff: [{ line: 3, now: ["記録の保存先と、持ち出し方を決める。"], before: ["記録の保存先を決める。"] }] }],
+      },
+    ],
+    "docs.yaml",
+  ),
+  bodies: { "docs/A-30.mark.md": BODY_DIAGRAM, "docs/A-31.mark.md": BODY_REWRITTEN },
+  changes: {
+    last_seq: 2,
+    turn_seq: 0,
+    turn_at: null,
+    sets: [
+      { id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "目的を修正する", until_seq: 2, added: [], changed: ["A-31"] },
+      { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "資料を作る", until_seq: 1, added: [], changed: [] },
+    ],
+    pending: { added: [], changed: [] },
+  },
+} as unknown as MindmapData;
+
+const respondLibraryData = () =>
+  worker.use(
+    http.get("*/api/records", () => HttpResponse.json(LIBRARY_DATA)),
+    http.get("*/api/external-docs/:id/commit-check", () => HttpResponse.json({ uncommittable: null })),
+  );
+
+/** 図か差分を持つ資料の、画面の高さに収めた詳細パネル */
+const libraryPanelOf = (id: string) => {
+  const Panel = () => (
+    <div className={classes.box}>
+      <TabbedPanel id={id} index={buildIndex(LIBRARY_DATA)} />
+    </div>
+  );
+  return Panel;
+};
+
+const DiffPanel = libraryPanelOf("A-31");
+
+/** 差分の表示で jsdiff を待つ間（1 秒以上）。「描いた結果」「原文の差分」の切り替えの下に、mdmark を待つ間と同じ表示を出す */
+export const DiffLibraryLoading: Story = {
+  args: { path: "/?tab=docs&id=A-31&diff=V-2", screen: DiffPanel },
+  beforeEach: () => {
+    respondLibraryData();
+    return stallLibrary("jsdiff", 2000);
+  },
+};
+
+/** 差分の表示で jsdiff の待ちの上限を超えたとき。差分を表示できない旨の通知と、変更の色分けの無い今の本文を出し、「描いた結果」「原文の差分」の切り替えは出さない */
+export const DiffLibraryFailed: Story = {
+  args: { path: "/?tab=docs&id=A-31&diff=V-2", screen: DiffPanel },
+  beforeEach: () => {
+    respondLibraryData();
+    return failLibrary("jsdiff");
+  },
+};
+
+/** mermaid の待ちの上限を超えたとき。図の位置に通知と図の原文を出し、本文のほかの部分は描いたままにする */
+export const DiagramLibraryFailed: Story = {
+  args: { path: "/?tab=docs&id=A-30", screen: libraryPanelOf("A-30") },
+  beforeEach: () => {
+    respondLibraryData();
+    return failLibrary("mermaid");
+  },
+};

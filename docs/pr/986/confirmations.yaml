@@ -1,0 +1,19 @@
+confirmations:
+  - topic: 本文の描画ライブラリを読み込む間の、表示の文言と見た目
+    decision: 回るアイコンと「本文を読み込んでいます」を出し、10 秒以上待ったら「本文の読み込みに時間がかかっています」に替える（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/986#discussion_r5024540815
+  - topic: 読み込み中の表示を、詳細パネルの本文以外にも出すか
+    decision: 詳細パネルの本文と、ローカルルールの本文に出し、値の欄には出さない（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/986#discussion_r5024541820
+  - topic: 差分のライブラリを読み込めない場合の表示の修正を、この PR に含めるか
+    decision: この PR で、色分けと切り替えを出さないように修正する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/986#discussion_r5024542754

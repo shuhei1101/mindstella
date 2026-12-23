@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { LocalRuleField } from "@/features/settings/local-rule/components/local-rule-field";
+import { holdLibraries, releaseLibraries } from "@/testing/libraries";
 
 // 本文は mdmark の配布物で描く
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
@@ -14,6 +15,8 @@ const R2 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| タスク | 
 
 // 本文のコメントの範囲が読むレビュー中のコメントのために QueryClient で包んで描く
 const renderField = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+
+afterEach(() => { act(() => { releaseLibraries(); }); });
 
 describe("LocalRuleField", () => {
   // 保存待ちがあればその本文を描く（正常系）
@@ -107,5 +110,26 @@ describe("LocalRuleField", () => {
     await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     // 検証
     expect(onDraftChange.mock.calls).toEqual([[`${R2}|`], [null]]);
+  });
+
+  // mdmark を待つ間は読み込み中の表示を出し、編集もできる（正常系）
+  test("local_rule_field_when_library_loading", () => {
+    // 準備
+    holdLibraries(["mdmark"]);
+    const field = (editing: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} editing={editing} onLeave={vi.fn()} />
+      </QueryClientProvider>
+    );
+    // 実行
+    const { rerender } = render(field(false));
+    // 検証
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("案は 3 つまで");
+    // 実行
+    rerender(field(true));
+    // 検証
+    expect(screen.getByRole("textbox", { name: "ローカルルールの本文" })).toHaveValue(R1);
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

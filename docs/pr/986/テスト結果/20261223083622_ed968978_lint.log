@@ -1,0 +1,27 @@
+# lint（単体テスト作成）
+commit: ed968978
+
+変更したファイルの型検査と ESLint のみを実行した。違反は、全て実装が無い（useLibraryWait・BodyLoading の startedAt）ことによる。全ての検査は実装の後に実行する。
+
+$ npm run typecheck
+frontend/src/shared/adapters/libraries.test.ts(16,3): error TS2724: '"@/shared/adapters/libraries"' has no exported member named 'useLibraryWait'. Did you mean 'useLibrary'?
+frontend/src/shared/components/body-loading.test.tsx(21,25): error TS2322: Type '{ startedAt: number; }' is not assignable to type 'IntrinsicAttributes & BodyLoadingProps'.
+  Property 'startedAt' does not exist on type 'IntrinsicAttributes & BodyLoadingProps'.
+frontend/src/shared/components/body-loading.test.tsx(42,25): error TS2322: Type '{ startedAt: number; }' is not assignable to type 'IntrinsicAttributes & BodyLoadingProps'.
+  Property 'startedAt' does not exist on type 'IntrinsicAttributes & BodyLoadingProps'.
+frontend/src/shared/components/body-loading.test.tsx(50,46): error TS2322: Type '{ startedAt: number; }' is not assignable to type 'IntrinsicAttributes & BodyLoadingProps'.
+  Property 'startedAt' does not exist on type 'IntrinsicAttributes & BodyLoadingProps'.
+frontend/src/shared/components/body-loading.test.tsx(52,27): error TS2322: Type '{ startedAt: number; }' is not assignable to type 'IntrinsicAttributes & BodyLoadingProps'.
+  Property 'startedAt' does not exist on type 'IntrinsicAttributes & BodyLoadingProps'.
+exit 2
+$ npx eslint（変更した 6 ファイル）
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-library-loading-state/frontend/src/shared/adapters/libraries.test.ts
+  165:41  error  Unsafe return of a value of type error            @typescript-eslint/no-unsafe-return
+  165:41  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+  192:41  error  Unsafe return of a value of type error            @typescript-eslint/no-unsafe-return
+  192:41  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+✖ 4 problems (4 errors, 0 warnings)
+
+exit 1

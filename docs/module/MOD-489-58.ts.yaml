@@ -25,6 +25,12 @@ constants:
     usecase: プレビューを開く
     summary: '`settings.mdmark.media` が `max-height` を持たない場合に mdmark へ指定する、画面の高さに対する上限（ER 図『ワークスペース』の設定の `mdmark`）'
     value: '"40%"'
+  - name: LIBRARY_LOAD_TIMEOUT_MS
+    title: 読み込みを待つ上限
+    container: frontend/src/shared/adapters/libraries.ts
+    usecase: プレビューを開く
+    summary: 1 つのライブラリの読み込みを始めてから、失敗にするまでのミリ秒（非機能要件『描画のライブラリの読み込みを待つ上限』）
+    value: '20_000'
 functions:
   - name: setMdmarkSettings
     title: mdmark の設定の受け取り
@@ -73,7 +79,7 @@ functions:
     title: ライブラリの読み込み
     kind: 関数
     usecase: プレビューを開く
-    summary: 1 つのライブラリを 1 度だけ読み、結果を返す。読めなかったら代わりを読まない。配る書き出しは、mermaid・marked・jsdiff はグローバルが既にあればそれを使い、mdmark は `mindmap-mdmark` の中身を Blob の URL で `import()` した後に部品（`map`・`view`・`comments`）の読み込みを `mindmap-mdmark-{部品}` の中身へ差し替える（`setPartModuleLoader({ name, loader })` を 1 つのオブジェクトの引数で呼ぶ）
+    summary: 1 つのライブラリを 1 度だけ読み、結果を返す。読めなかったら代わりを読まない。読み込みを始めた時刻を記録し、`LIBRARY_LOAD_TIMEOUT_MS` を過ぎても終わらなければ失敗にする。配る書き出しは、mermaid・marked・jsdiff はグローバルが既にあればそれを使い、mdmark は `mindmap-mdmark` の中身を Blob の URL で `import()` した後に部品（`map`・`view`・`comments`）の読み込みを `mindmap-mdmark-{部品}` の中身へ差し替える（`setPartModuleLoader({ name, loader })` を 1 つのオブジェクトの引数で呼ぶ）
     args:
       - name: name
         type: LibraryName
@@ -81,7 +87,7 @@ functions:
         description: 名前
     returns:
       type: Promise<Library | null>
-      description: 読めなければ null
+      description: 読めないか、上限を過ぎたら null
     unit_tests:
       - name: test_load_library
         case: 正常
@@ -107,6 +113,30 @@ functions:
         condition: '`window.marked` を置き、`mindmap-mdmark` と `mindmap-mdmark-map` の要素を配置して `loadLibrary("marked")` と `loadLibrary("mdmark")` を呼ぶ'
         mock: '`import()`（Blob の URL を受けて `setPartModuleLoader` を持つモジュールを返す）'
         expected: marked は script 要素を作らずに `window.marked` を返す。mdmark は Blob の URL で `import()` され、`setPartModuleLoader` が `name` が `map` で `loader` が関数の 1 つのオブジェクトで呼ばれる
+      - name: test_load_library_when_timed_out
+        case: 異常
+        summary: 上限を過ぎたら失敗にする
+        condition: '`parametrize`: `marked`（script 要素）/ `mdmark`（`import()`）。読み込みを終わらせずに、19999 ミリ秒・20000 ミリ秒まで進める'
+        mock: '`vi.useFakeTimers`、script 要素と `import()` の読み込み'
+        expected: 19999 ミリ秒では `libraryState` が `loading`。20000 ミリ秒では `failed` で、戻り値が null
+      - name: test_load_library_when_late
+        case: 異常
+        summary: 上限を過ぎた後に届いても、失敗のまま維持する
+        condition: '`parametrize`: 20000 ミリ秒まで進めた後に、mdmark の読み込みが成功する / 失敗する'
+        mock: '`vi.useFakeTimers`、`import()` の読み込み'
+        expected: どちらも `libraryState` が `failed`、`getLibrary` が null で、未処理の拒否が無い
+      - name: test_load_library_when_loaded_before_timeout
+        case: 正常
+        summary: 上限の前に終えたら、上限を過ぎても失敗にしない
+        condition: 19999 ミリ秒で mdmark の読み込みを終え、さらに 1 秒進める
+        mock: '`vi.useFakeTimers`、`import()` の読み込み'
+        expected: '`libraryState` が `ready` のままで、残っているタイマーが無い'
+      - name: test_load_library_when_embedded_without_timeout
+        case: 正常
+        summary: 配る書き出しでは上限を適用しない
+        condition: '`mindmap-mdmark` の要素を配置し、mdmark の読み込みを終わらせずに 20000 ミリ秒まで進める'
+        mock: '`vi.useFakeTimers`、`import()` の読み込み'
+        expected: '`libraryState` が `loading` のまま'
     container: frontend/src/shared/adapters/libraries.ts
     callees:
       - MOD-644-1#functions[isEmbedded]
@@ -159,11 +189,50 @@ functions:
         condition: '`parametrize`: `setMdmarkSettings` に `{media: {"max-height": "60%"}}` / `{media: {}}` / `{version: "latest"}` / `undefined`'
         mock: なし
         expected: '`max-height` が `60%` / `40%` / `40%` / `40%`'
+  - name: useLibraryWait
+    title: ライブラリの待ちの hook
+    kind: フック
+    container: frontend/src/shared/adapters/libraries.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 指定したライブラリを読み込み始め、`loading` のもののうち最も早く読み込みを始めた時刻を返却する。状態の変化で部品を再描画する。モジュール構成『body-view』『markdown-body』が、読み込み中の表示を出すかと、その起点に使用する
+    args:
+      - name: names
+        type: LibraryName[]
+        required: true
+        description: 待つライブラリの名前。空の並びの場合は待たない
+    returns:
+      type: number | null
+      description: 読み込みを始めた時刻（`performance.now()` の値）。`loading` のものが無ければ null
+    callees:
+      - MOD-489-58#functions[loadLibrary]
+    unit_tests:
+      - name: test_use_library_wait
+        case: 正常
+        summary: 待っているライブラリの最も早い開始時刻を返却し、終えたら null にする
+        condition: '`jsdiff` の読み込みを始め、5 秒後に `["mdmark", "jsdiff"]` を指定して呼ぶ。続けて `jsdiff`・`mdmark` の順に読み込みを終える'
+        mock: '`vi.useFakeTimers`（`performance` を含む）、script 要素と `import()` の読み込み'
+        expected: '`jsdiff` を始めた時刻 → `mdmark` を始めた時刻 → null の順に替わる'
+      - name: test_use_library_wait_when_empty
+        case: 正常
+        summary: 待つライブラリが無ければ読み込まない
+        condition: 空の並びを指定する
+        mock: script 要素と `import()` の読み込み
+        expected: null を返却し、読み込みが 0 回
 notes:
   単体テスト: 同じフォルダの `libraries.test.ts` に置く（knowledge の規約『フォルダ構成』）
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `mdmarkMediaConfig` | media・max-height・高さ・config | `mdmarkMapConfig`（`map` を返却する） | 別に新規作成する。役割が似ているが、値の意味が違い、既定を適用する |
+    | `LIBRARY_LOAD_TIMEOUT_MS` | TIMEOUT・上限・20000 | `LINE_DIFF_TIMEOUT_MS`（行の差分の計算の上限） | 別に新規作成する。待つものも導出元も異なる |
+    | `useLibraryWait` | wait・loading・startedAt・待ち | `useLibrary`（1 つのライブラリの状態を返却する） | 別に新規作成する。役割が似ているが、複数の名前を受け、時刻を返却する |
+    | `withTimeout`（上限を過ぎたら拒否する。ファイルの中のみで使用する） | timeout・Promise.race・AbortSignal | なし | 別に新規作成する |
     | `MEDIA_MAX_HEIGHT_DEFAULT` | 40%・max-height・既定 | mdmark の `DEFAULT_MEDIA_MAX_HEIGHT`（`80%`。公開されていない） | 別に新規作成する。MindStella の既定で、このファイルのみで使用するためファイル先頭の定数にする（判定フローチャート『設定値の置き場所』） |
+  待ちの上限: |-
+    - 読み込みと、`LIBRARY_LOAD_TIMEOUT_MS` で拒否する Promise のうち、先に決まった方を結果にする。上限を過ぎたら `failed` に記録して通知し、null で解決する。読み込みが先に決まったらタイマーを解除する
+    - 上限を過ぎた後に届いた結果は捨て、`loaded` に記録しない。失敗のまま維持され、`getLibrary` は null を返却する。後から失敗が届いても、未処理の拒否にしない
+    - 配る書き出し（`mindmap-mdmark` の要素がある。`syntaxUrl` と同じ判定）では、上限を適用しない（インターフェース定義『プレビューを開く』の制約「描画のライブラリの待ちの上限」）
+    - 読み込みを始めた時刻は名前ごとに 1 度だけ記録し、`useLibraryWait` が参照する。`resetLibrariesForTest` で削除する
+    - mermaid の図を描く `renderDiagrams`（モジュール構成『body-links』）は、`loadLibrary` の解決を待ってから状態を参照するため、変更しない
 visibility: internal
