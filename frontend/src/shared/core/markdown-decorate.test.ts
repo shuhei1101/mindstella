@@ -57,7 +57,7 @@ describe("decorateMarkdown", () => {
     decorateMarkdown({ root, fold: true });
     // 検証
     const buttons = [...root.querySelectorAll<HTMLButtonElement>(".mdmark-content > h2 > button.md-fold")];
-    expect(buttons.map((button) => button.title)).toEqual(["目的を開閉", "保存先を開閉"]);
+    expect(buttons.map((button) => button.getAttribute("data-tooltip"))).toEqual(["目的を開閉", "保存先を開閉"]);
     expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["目的を開閉", "保存先を開閉"]);
     expect(root.querySelector(".mdmark-side-toc button.md-fold")).toBeNull();
   });

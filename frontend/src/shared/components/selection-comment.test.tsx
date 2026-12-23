@@ -65,6 +65,24 @@ describe("SelectionComment", () => {
   });
 });
 
+describe("SelectionComment tooltips", () => {
+  // ツールチップは、選んだ文字を覆わない側に出す（正常系）
+  test.each([
+    { name: "above", top: 300, side: "top" },
+    { name: "below", top: 62, side: null },
+  ])("selection_comment_when_tooltip ($name)", ({ top, side }) => {
+    // 実行
+    render(<SelectionComment anchor={{ first: rect(top), last: rect(top + 20) }} area={area} onOpen={vi.fn()} onSearch={vi.fn()} onClose={vi.fn()} />);
+    // 検証
+    const buttons = within(screen.getByRole("group", { name: "選んだ箇所の操作" })).getAllByRole("button");
+    expect(buttons.map((button) => button.getAttribute("data-tooltip"))).toEqual(["選んだ箇所にコメント", "選んだ文字列で検索"]);
+    for (const button of buttons) {
+      expect(button).toHaveAccessibleName(button.getAttribute("data-tooltip") ?? "");
+      expect(button.getAttribute("data-tooltip-side")).toBe(side);
+    }
+  });
+});
+
 describe("SelectionComment mark", () => {
   // 入口を検出する属性を持つ（正常系）
   test("selection_comment_entry_mark", () => {

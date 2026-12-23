@@ -42,7 +42,7 @@ export const Copied: Story = {
     const canvas = within(canvasElement);
     const button = canvas.getByRole("button", { name: "パスをコピー" });
     await userEvent.click(button);
-    await expect(button).toHaveAttribute("title", "コピーしました");
+    await expect(button).toHaveAttribute("data-tooltip", "コピーしました");
   },
 };
 

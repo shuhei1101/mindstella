@@ -126,6 +126,39 @@ describe("attachTermTips", () => {
     expect(idref.hasAttribute("aria-describedby")).toBe(false);
     expect(document.getElementById(TERM_TIP_ID)).toBeNull();
   });
+
+  // ボタンのツールチップが Esc を受ける間は、本文のマーカーのツールチップを閉じない（正常系）
+  test.each([
+    { name: "own", escape: "own", kept: true },
+    { name: "through", escape: null, kept: false },
+  ])("attach_term_tips_when_button_tooltip ($name)", ({ escape, kept }) => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<p><a class="term" href="#id=G-1" data-id="G-1 G-2">ワークスペース</a></p>';
+    const layer = document.createElement("div");
+    layer.setAttribute("data-tooltip-layer", "");
+    if (escape !== null) layer.setAttribute("data-escape", escape);
+    document.body.append(root, layer);
+    attachTermTips({ root, index: buildIndex({ ...DATA, terms: [...DATA.terms, { id: "G-2", title: "ワークスペース", meaning: "作業の場所" }] } as MindmapData), onOpen: vi.fn() });
+    pointerDown(root, "mouse");
+    root.querySelector<HTMLElement>("a.term")?.click();
+    expect(tipOpen()).toBe(true);
+    const press = (): KeyboardEvent => {
+      const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      document.body.dispatchEvent(event);
+      return event;
+    };
+    // 実行
+    const event = press();
+    // 検証
+    expect(tipOpen()).toBe(kept);
+    expect(event.defaultPrevented).toBe(!kept);
+    // 実行（ボタンのツールチップが消えた後）
+    layer.removeAttribute("data-escape");
+    press();
+    // 検証
+    expect(tipOpen()).toBe(false);
+  });
 });
 
 describe("hasOpenTip", () => {

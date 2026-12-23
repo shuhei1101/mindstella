@@ -59,6 +59,6 @@ describe("DiagramViewer tooltips", () => {
     // 実行
     render(<DiagramViewer svg="<svg><title>図の題</title></svg>" onClose={vi.fn()} />);
     // 検証
-    for (const name of ["縮小", "拡大"]) expect(screen.getByRole("button", { name })).toHaveAttribute("title", name);
+    for (const name of ["縮小", "拡大"]) expect(screen.getByRole("button", { name })).toHaveAttribute("data-tooltip", name);
   });
 });

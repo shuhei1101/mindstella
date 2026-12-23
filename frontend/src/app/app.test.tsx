@@ -33,6 +33,19 @@ describe("App", () => {
     expect(FakeEventSource.last?.url).toBe("/api/events");
   });
 
+  // ツールチップの要素を画面全体で 1 つ配置する（正常系）
+  test("app_tooltip_layer", async () => {
+    // 準備
+    vi.stubGlobal("EventSource", FakeEventSource);
+    window.history.replaceState(null, "", "/");
+    const queryClient = createQueryClient();
+    // 実行
+    render(<App queryClient={queryClient} router={createAppRouter(queryClient)} />);
+    await screen.findByRole("heading", { level: 1, name: "要件出しのスキル mindmap を設計する" });
+    // 検証
+    expect(document.querySelectorAll("[data-tooltip-layer]")).toHaveLength(1);
+  });
+
   // 配る書き出しは書き換えの通知へつながない（正常系）
   test("app_when_embedded", async () => {
     // 準備

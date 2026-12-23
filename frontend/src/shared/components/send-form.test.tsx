@@ -33,7 +33,8 @@ describe("SendForm", () => {
     expect(onSubmit).toHaveBeenCalledWith("D-1", null, "案 A にする");
     const submit = screen.getByRole("button", { name: "レビューに追加" });
     expect(submit).toHaveTextContent(/^$/);
-    expect(submit).toHaveAttribute("title", "レビューに追加（Ctrl+Enter）");
+    expect(submit).toHaveAttribute("data-tooltip", "レビューに追加（Ctrl+Enter）");
+    expect(submit).toHaveAttribute("aria-keyshortcuts", "Control+Enter");
   });
 
   // 空白だけ（異常系）

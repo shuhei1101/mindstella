@@ -139,6 +139,7 @@ describe("SearchDialog tooltip", () => {
     // 実行
     render(<SearchDialog {...props()} />);
     // 検証
-    expect(screen.getByRole("button", { name: "検索を閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+    expect(screen.getByRole("button", { name: "検索を閉じる" })).toHaveAttribute("data-tooltip", "閉じる（Esc）");
+    expect(screen.getByRole("button", { name: "検索を閉じる" })).toHaveAttribute("aria-keyshortcuts", "Escape");
   });
 });

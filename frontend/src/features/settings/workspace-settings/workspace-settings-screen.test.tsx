@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
+import { completeLibrary, failLibraries, getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
@@ -170,7 +171,38 @@ describe("WorkspaceSettingsScreen tooltips", () => {
     // 検証
     const buttons = screen.getAllByRole("button", { name: /行目を(削除|上へ移動|下へ移動)$/ });
     expect(buttons).toHaveLength(7);
-    for (const button of buttons) expect(button).toHaveAttribute("title", button.getAttribute("aria-label"));
+    for (const button of buttons) expect(button).toHaveAttribute("data-tooltip", button.getAttribute("aria-label"));
+  });
+});
+
+describe("WorkspaceSettingsScreen library loading", () => {
+  // mdmark を待つ間に、表ごとの読み込み中の表示を出す（正常系）
+  test.each([
+    { name: "completed", failed: false },
+    { name: "failed", failed: true },
+  ])("workspace_settings_screen_when_library_loading ($name)", async ({ failed }) => {
+    // 準備
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    stubRecords({ settings: { ...RECORDS.settings, links: [{ title: "設計", url: "https://example.com/" }, { title: "資料", url: "https://example.com/docs" }], compact_docs: ["a.md", "b.md"] } });
+    holdLibraries(["mdmark"]);
+    const { container } = renderRoute("/?tab=settings");
+    const title = await screen.findByRole("textbox", { name: "題名" });
+    const texts = (): (string | null)[] => ["links", "compact_docs"].map((key) => container.querySelector(`[data-key="${key}"] [role="status"]`)?.textContent ?? null);
+    // 実行
+    act(() => { vi.advanceTimersByTime(1000); });
+    // 検証
+    expect(texts()).toEqual(["関連する場所を読み込んでいます", "注入する文書を読み込んでいます"]);
+    expect(title).toBeEnabled();
+    // 実行
+    if (failed) failLibraries(["mdmark"]);
+    act(() => { completeLibrary({ name: "mdmark", library: failed ? null : getLibrary("mdmark") }); });
+    // 検証
+    expect(texts()).toEqual([null, null]);
+    expect(container.querySelectorAll("mdmark-table")).toHaveLength(failed ? 0 : 2);
+    expect(screen.queryAllByText(/^mdmark を読み込めないため、/)).toHaveLength(failed ? 2 : 0);
+    // 後始末
+    act(() => { releaseLibraries(); });
+    vi.useRealTimers();
   });
 });
 

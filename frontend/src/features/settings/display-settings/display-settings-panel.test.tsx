@@ -146,11 +146,14 @@ describe("DisplaySettingsPanel Esc", () => {
   test("display_settings_panel_when_escape (panel)", async () => {
     // 準備
     renderRoute("/?panel=display");
-    const title = (await screen.findByRole("button", { name: "表示の設定を閉じる" })).getAttribute("title");
+    const button = await screen.findByRole("button", { name: "表示の設定を閉じる" });
+    const tooltip = button.getAttribute("data-tooltip");
+    const keys = button.getAttribute("aria-keyshortcuts");
     // 実行
     await userEvent.keyboard("{Escape}");
     // 検証
-    expect(title).toBe("閉じる（Esc）");
+    expect(tooltip).toBe("閉じる（Esc）");
+    expect(keys).toBe("Escape");
     await waitFor(() => { expect(isOpen()).toBe(false); });
   });
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -6,13 +6,14 @@ import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 import { Board, ItemCard } from "@/shared/components/board";
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
+import { completeLibrary, failLibraries, getLibrary, holdLibraries, releaseLibraries } from "@/testing/libraries";
 import { sampleRecordLookup } from "@/testing/record-lookup";
 
-// 読み込みの結果（テストごとに書き換える）
-const libraryStatus = vi.hoisted((): { current: "ready" | "failed" } => ({ current: "ready" }));
+// 読み込みの結果（テストごとに書き換える。null のときは、描画のライブラリの差し替えの状態に従う）
+const libraryStatus = vi.hoisted((): { current: "ready" | "failed" | null } => ({ current: "ready" }));
 vi.mock("@/shared/adapters/libraries", async (original) => {
   const fake = await import("@/testing/libraries");
-  return { ...(await original<object>()), ...fake, useLibrary: () => ({ status: libraryStatus.current, library: null }) };
+  return { ...(await original<object>()), ...fake, useLibrary: (name: "mdmark") => (libraryStatus.current === null ? fake.useLibrary(name) : { status: libraryStatus.current, library: null }) };
 });
 
 /** 状態と更新日時を持つ項目を作る */
@@ -117,6 +118,33 @@ describe("Board", () => {
     rerender(board(ids, selectedId));
     // 検証
     expect(assigned).toEqual(expected);
+  });
+
+  // mdmark を待つ間に、読み込み中の表示を出す（正常系）
+  test.each([
+    { name: "completed", failed: false },
+    { name: "failed", failed: true },
+  ])("board_when_library_loading ($name)", ({ failed }) => {
+    // 準備
+    vi.useFakeTimers();
+    libraryStatus.current = null;
+    holdLibraries(["mdmark"]);
+    render(<Board columns={[{ status: "todo", items: [item("T-1", "todo")], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
+    // 実行
+    act(() => { vi.advanceTimersByTime(1000); });
+    // 検証
+    expect(screen.getByRole("status").textContent).toBe("ボードを読み込んでいます");
+    expect(document.querySelector("mdmark-view")).toBeNull();
+    // 実行
+    if (failed) failLibraries(["mdmark"]);
+    act(() => { completeLibrary({ name: "mdmark", library: failed ? null : getLibrary("mdmark") }); });
+    // 検証
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(document.querySelector("mdmark-view") !== null).toBe(!failed);
+    expect(screen.queryByText(/mdmark を読み込めないため、ボードを表示できません/) !== null).toBe(failed);
+    // 後始末
+    act(() => { releaseLibraries(); });
+    vi.useRealTimers();
   });
 
   // カードを押すとその列の並びが渡る（正常系）

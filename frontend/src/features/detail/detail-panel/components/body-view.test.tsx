@@ -401,6 +401,44 @@ describe("BodyView", () => {
     expect(container.querySelector('[data-body-view] [role="status"]')).toBeNull();
   });
 
+  // 差分を計算しきれない本文では、切り替えを出さない（正常系）
+  test.each([{ name: "rendered", label: "描いた結果" }, { name: "source", label: "原文の差分" }])("body_view_when_diff_too_large ($name)", async ({ label }) => {
+    // 準備
+    diffRecord();
+    const mount = spyMount();
+    holdLibraries(["jsdiff"]);
+    renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    // 途中は切り替えがある
+    await userEvent.click(await screen.findByRole("button", { name: label }));
+    // 実行
+    act(() => { completeLibrary({ name: "jsdiff", library: { ...(getLibrary("jsdiff") as object), diffLines: () => undefined } }); });
+    // 検証
+    expect(await screen.findByText(/差分を計算しきれませんでした/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "描いた結果" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "原文の差分" })).toBeNull();
+    const calls = mount.mock.calls.filter(([options]) => options.markdown === "今の行\n");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[0].baseMarkdown).toBeUndefined();
+    expect(calls[0]?.[0].diffSource).toBeUndefined();
+  });
+
+  // 見せ方を替えても、差分の計算をやり直さない（正常系）
+  test("body_view_when_diff_view_switched", async () => {
+    // 準備
+    diffRecord();
+    const library = getLibrary("jsdiff") as { diffLines: (...args: unknown[]) => unknown };
+    const diffLines = vi.fn(library.diffLines);
+    completeLibrary({ name: "jsdiff", library: { ...library, diffLines } });
+    const mount = spyMount();
+    renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: "原文の差分" }));
+    await userEvent.click(screen.getByRole("button", { name: "描いた結果" }));
+    // 検証
+    await waitFor(() => { expect(mount.mock.calls.filter(([options]) => options.markdown === "今の行\n")).toHaveLength(3); });
+    expect(diffLines).toHaveBeenCalledTimes(1);
+  });
+
   // 片方のライブラリが先に届いても、読み込み中の表示を外さない（正常系）
   test("body_view_when_one_library_arrives", async () => {
     // 準備

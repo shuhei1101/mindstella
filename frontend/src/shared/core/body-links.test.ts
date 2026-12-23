@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markClosedSections, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
+import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, libraryNotice, linkBody, linkHeadings, markClosedSections, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, versionFileSources, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { setMdmarkSettings } from "@/shared/adapters/libraries";
 import { renderedMdmark } from "@/testing/mdmark-render";
@@ -46,6 +46,20 @@ vi.mock("@/shared/adapters/libraries", async (original) => ({
     },
   }),
 }));
+
+describe("libraryNotice", () => {
+  // 2 つの文を別のブロックの要素に分ける（正常系）
+  test("library_notice", () => {
+    // 実行
+    const notice = libraryNotice({ names: ["mdmark", "mermaid"], what: "本文" });
+    // 検証
+    expect(notice).toHaveAttribute("role", "alert");
+    expect([...notice.children].map((child) => [child.tagName, child.textContent])).toEqual([
+      ["DIV", "本文を表示できません。読み込めなかったライブラリ: mdmark・mermaid"],
+      ["DIV", "通信を確認して、ページを再読み込みしてください。"],
+    ]);
+  });
+});
 
 describe("linkHeadings", () => {
   // 同じ文言に番号（正常系）

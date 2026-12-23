@@ -169,11 +169,12 @@ describe("LocalRulePanel header and scope", () => {
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
     await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
     // 検証（ペイン）
-    expect(await screen.findByRole("button", { name: "ローカルルールを閉じる" })).toHaveAttribute("title", "閉じる");
+    expect(await screen.findByRole("button", { name: "ローカルルールを閉じる" })).toHaveAttribute("data-tooltip", "閉じる");
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "全画面表示" }));
     // 検証（全画面）
-    expect(await screen.findByRole("button", { name: "元の大きさに戻す" })).toHaveAttribute("title", "元の大きさに戻す（Esc）");
+    expect(await screen.findByRole("button", { name: "元の大きさに戻す" })).toHaveAttribute("data-tooltip", "元の大きさに戻す（Esc）");
+    expect(screen.getByRole("button", { name: "元の大きさに戻す" })).toHaveAttribute("aria-keyshortcuts", "Escape");
   });
 
   // 入口を閉じた後にフォーカスを受ける領域を示す（正常系）

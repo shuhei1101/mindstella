@@ -57,7 +57,8 @@ describe("ItemAddPanel close and layer", () => {
     // 実行
     open();
     // 検証
-    expect(screen.getByRole("button", { name: "追加の入力を閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+    expect(screen.getByRole("button", { name: "追加の入力を閉じる" })).toHaveAttribute("data-tooltip", "閉じる（Esc）");
+    expect(screen.getByRole("button", { name: "追加の入力を閉じる" })).toHaveAttribute("aria-keyshortcuts", "Escape");
   });
 
   // 左のパネルと重なる間は、最後に操作した側を前に出す（正常系）
