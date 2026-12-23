@@ -98,6 +98,7 @@ functions:
       4. `pointerover` を受ける。`pointerType` が `mouse` 以外の場合と、`layer` の中の場合は何もしない
          - 今と同じ対象の中で移った場合、何もしない
          - 今と異なる対象か、対象でない要素に移った場合、待ちと、Esc を押した時点の対象の記録を解除し、ホバーで出したツールチップを消す。移った先が対象で、マウスのボタンを押しておらず、Esc を押した時点から座標が変わっている場合は、`HOVER_DELAY_MS` の後に出す
+         - ブラウザーの画面の外へ出た場合は `pointerover` が発生しないため、`document.documentElement` の `pointerleave` で受ける。`pointerType` が `mouse` の場合に、対象でない要素へ移った場合と同じ処理をする。中の要素の `pointerleave` を受けないよう、このリスナーのみキャプチャにしない
       5. `focusin` を受ける
          - 対象が `:focus-visible` で、Esc の直後でない場合、すぐに出す
          - それ以外の場合、消す
@@ -128,6 +129,12 @@ functions:
         condition: 'ホバーで出した後、`parametrize`: `layer` の中 / 対象でない要素へ `pointerover` を送信する'
         mock: 同上
         expected: 残る / `hidePopover` が 1 回呼ばれる
+      - name: test_watch_tooltips_when_pointer_left_screen
+        case: 正常
+        summary: 画面の外へ出たら、ホバーで出したツールチップと待ちを解除する
+        condition: '`parametrize`: ホバーで出した後に `document.documentElement` へ `pointerleave` を送信する / 499 ミリ秒の時点で送信して 500 ミリ秒進める / フォーカスで出した後に送信する / ホバーで出した後にボタンへ `pointerleave` を送信する / 送信した後に同じボタンへ `pointerover` を送信して 500 ミリ秒進める'
+        mock: 同上
+        expected: 消える / 出ない / 残る / 残る / もう一度出る
       - name: test_watch_tooltips_when_focused
         case: 正常
         summary: キーボードのフォーカスですぐに出す
