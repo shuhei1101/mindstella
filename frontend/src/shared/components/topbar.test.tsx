@@ -139,12 +139,12 @@ describe("Topbar", () => {
         current="overview"
         theme="light"
         comments
-        voiceNotice={{ kind: "failed", text: "D-022 へのコメントをレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。" }}
+        voiceNotice={{ kind: "failed", text: "D-022 へのコメントを送信できませんでした。文字起こしの結果は入力欄に残しています。" }}
         onOpenVoice={onOpenVoice}
         onDismissVoiceNotice={onDismissVoiceNotice}
       />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("D-022 へのコメントをレビュー中に追加できませんでした。");
+    expect(screen.getByRole("status")).toHaveTextContent("D-022 へのコメントを送信できませんでした。");
     await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
     await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(onOpenVoice).toHaveBeenCalledTimes(2);

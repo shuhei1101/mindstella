@@ -17,7 +17,7 @@ import { renderPreviewHook } from "@/testing/render";
 const persist = vi.hoisted(() => ({ beginPersist: vi.fn(() => Promise.resolve(null)), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn(() => Promise.resolve()) }));
 vi.mock("@/shared/adapters/voice-persist", () => persist);
 
-const AVAILABLE = { available: true, reason: null, detail: null, presets: [], action: "send", preset: null };
+const AVAILABLE = { available: true, reason: null, detail: null, presets: [], preset: null };
 
 afterEach(() => {
   resetVoiceStore();
@@ -43,6 +43,32 @@ const renderVoice = async (body: string, key = "D-1#") => {
   return { ...rendered, onBodyChange };
 };
 
+/** 文字起こしと、レビュー中への追加・送信・修正の応答を差し替え、追加・送信・修正の本文を記録する */
+const stubDelivery = (editStatus = 200) => {
+  const added: unknown[] = [];
+  const sent: unknown[] = [];
+  const edited: unknown[] = [];
+  server.use(
+    http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
+    http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
+    http.post("/api/comments", async ({ request }) => {
+      added.push(await request.json());
+      return HttpResponse.json({ id: "C-2", created: "2026-11-14T00:00:00+00:00", count: 2 }, { status: 201 });
+    }),
+    http.post("/api/comments/send-now", async ({ request }) => {
+      sent.push(await request.json());
+      return HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 });
+    }),
+    http.patch("/api/comments/:id", async ({ request }) => {
+      const body = (await request.json()) as { body: string };
+      edited.push(body);
+      if (editStatus !== 200) return HttpResponse.json({ type: "about:blank", title: "Error", status: editStatus, detail: "本文が長すぎます" }, { status: editStatus });
+      return HttpResponse.json({ id: "C-1", body: body.body, loc: null });
+    }),
+  );
+  return { added, sent, edited };
+};
+
 describe("useTranscriptionStatus", () => {
   // 可否を読み込む（正常系）
   test("use_transcription_status", async () => {
@@ -56,51 +82,56 @@ describe("useTranscriptionStatus", () => {
 });
 
 describe("useVoiceInput", () => {
-  // 録音して挙動で分ける（正常系）
-  test("use_voice_input", async () => {
+  // 録音して押した終え方で分ける（正常系）
+  test.each([
+    { finish: "insert" as const, body: "確認: 案 A にする", status: "inserted", sent: [] },
+    { finish: "submit" as const, body: "", status: "sent", sent: [{ target: "D-1", loc: null, body: "確認: 案 A にする" }] },
+  ])("use_voice_input ($finish)", async ({ finish, body, status, sent }) => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
-    const sent: unknown[] = [];
-    const added: unknown[] = [];
+    const api = stubDelivery();
+    let respond: (() => void) | undefined;
     server.use(
-      http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
-      http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
-      http.post("/api/comments", async ({ request }) => {
-        added.push(await request.json());
-        return HttpResponse.json({ id: "C-1", created: "2026-11-14T00:00:00+00:00", count: 1 }, { status: 201 });
-      }),
-      http.post("/api/comments/send-now", async ({ request }) => {
-        sent.push(await request.json());
-        return HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 });
-      }),
+      http.post(
+        "/api/transcriptions",
+        () =>
+          new Promise<Response>((resolve) => {
+            respond = () => resolve(HttpResponse.json({ text: "案 A にする" }));
+          }),
+      ),
     );
-    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "insert" } } });
-    const inserting = await renderVoice("確認: ");
+    const { result, onBodyChange } = await renderVoice("確認: ");
+    await act(() => result.current.onVoiceStart());
     // 実行
-    await act(() => inserting.result.current.onVoiceStart());
-    await act(() => inserting.result.current.onVoiceDone());
+    act(() => void result.current.onVoiceDone(finish));
+    await waitFor(() => expect(respond).toBeDefined());
+    const during = [result.current.voice, result.current.finishing];
+    act(() => respond?.());
     // 検証
-    await waitFor(() => expect(inserting.onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"));
-    expect(inserting.result.current.status).toBe("inserted");
-    expect(sent).toEqual([]);
-    inserting.unmount();
-    stubRecords({});
-    const defaulted = await renderVoice("確認: ");
-    await act(() => defaulted.result.current.onVoiceStart());
-    await act(() => defaulted.result.current.onVoiceDone());
-    await waitFor(() => expect(added).toEqual([{ target: "D-1", loc: null, body: "確認: 案 A にする" }]));
-    expect(defaulted.onBodyChange).toHaveBeenLastCalledWith("");
-    expect(defaulted.result.current.status).toBe("reviewed");
-    expect(sent).toEqual([]);
-    defaulted.unmount();
+    await waitFor(() => expect(onBodyChange).toHaveBeenCalledWith(body));
+    expect(result.current.status).toBe(status);
+    expect(during).toEqual(["transcribing", finish]);
+    expect(result.current.finishing).toBeUndefined();
+    expect(api.sent).toEqual(sent);
+    expect(api.added).toEqual([]);
+  });
+
+  // 記録に前の設定の値が残っていても、押した終え方で処理する（正常系）
+  test("use_voice_input_when_action_remains", async () => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    const api = stubDelivery();
     stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "send" } } });
-    const sending = await renderVoice("確認: ");
-    await act(() => sending.result.current.onVoiceStart());
-    await act(() => sending.result.current.onVoiceDone());
-    await waitFor(() => expect(sent).toEqual([{ target: "D-1", loc: null, body: "確認: 案 A にする" }]));
-    expect(sending.onBodyChange).toHaveBeenLastCalledWith("");
-    expect(sending.result.current.status).toBe("sent");
+    const { result, onBodyChange } = await renderVoice("確認: ");
+    await act(() => result.current.onVoiceStart());
+    // 実行
+    await act(() => result.current.onVoiceDone("insert"));
+    // 検証
+    await waitFor(() => expect(result.current.status).toBe("inserted"));
+    expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする");
+    expect(api.sent).toEqual([]);
   });
 
   // 押せない理由と 503（異常系）
@@ -119,7 +150,7 @@ describe("useVoiceInput", () => {
     installFakeWakeLock();
     const unsupported = await renderVoice("");
     await act(() => unsupported.result.current.onVoiceStart());
-    await act(() => unsupported.result.current.onVoiceDone());
+    await act(() => unsupported.result.current.onVoiceDone("insert"));
     await waitFor(() => expect(unsupported.result.current.voice).toBe("disabled"));
     expect(unsupported.result.current.voiceReason).toBe("対応していません");
   });
@@ -152,7 +183,7 @@ describe("useVoiceInput", () => {
     server.use(
       http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "x" })),
-      http.post("/api/comments", () => HttpResponse.json({ id: "C-1", created: "2026-11-14T00:00:00+00:00", count: 1 }, { status: 201 })),
+      http.post("/api/comments/send-now", () => HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 })),
       http.put("/api/drafts", () => HttpResponse.json({ ok: true })),
     );
     const first = await renderVoice("");
@@ -161,12 +192,12 @@ describe("useVoiceInput", () => {
     first.unmount();
     const stoppedWhileAway = media.stoppedTracks();
     await act(async () => {
-      await finishVoice({ body: "", start: 0, end: 0, action: "review", mounted: () => false });
+      await finishVoice({ body: "", start: 0, end: 0, finish: "submit", mounted: () => false });
     });
     const again = await renderVoice("");
     // 検証
     expect(stoppedWhileAway).toBe(0);
-    await waitFor(() => expect(again.result.current.status).toBe("reviewed"));
+    await waitFor(() => expect(again.result.current.status).toBe("sent"));
     again.unmount();
     await startVoice({ key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel", label: "D-2 へのコメント", selection: { start: 0, end: 0 } });
     const other = await renderVoice("");
@@ -176,77 +207,40 @@ describe("useVoiceInput", () => {
 });
 
 describe("useVoiceInput の修正の入力", () => {
-  // 修正の入力は設定によらず挿入だけ（正常系）
-  test("use_voice_input_when_review", async () => {
-    for (const [action, edit] of [
-      ["send", 200],
-      ["insert", 200],
-      ["review", 422],
-    ] as const) {
-      // 準備
-      resetVoiceStore();
-      installFakeMedia();
-      installFakeWakeLock();
-      const sent: unknown[] = [];
-      const added: unknown[] = [];
-      const edited: unknown[] = [];
-      server.use(
-        http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
-        http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
-        http.post("/api/comments", async ({ request }) => {
-          added.push(await request.json());
-          return HttpResponse.json({ id: "C-2", created: "2026-11-14T00:00:00+00:00", count: 2 }, { status: 201 });
-        }),
-        http.post("/api/comments/send-now", async ({ request }) => {
-          sent.push(await request.json());
-          return HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 });
-        }),
-        http.patch("/api/comments/:id", async ({ request }) => {
-          const body = (await request.json()) as { body: string };
-          edited.push(body);
-          if (edit !== 200) return HttpResponse.json({ type: "about:blank", title: "Error", status: edit, detail: "本文が長すぎます" }, { status: edit });
-          return HttpResponse.json({ id: "C-1", body: body.body, loc: null });
-        }),
-      );
-      stubRecords({ settings: { ...RECORDS.settings, transcription: { action } } });
-      const onBodyChange = vi.fn();
-      const onEdited = vi.fn();
-      const { result, unmount } = await renderPreviewHook("/", () =>
-        useVoiceInput({
-          key: "review:C-1",
-          destination: { review: "C-1", thread: "TH-1", target: null },
-          view: "thread",
-          label: "TH-1 への返信の修正",
-          body: "確認: ",
-          onBodyChange,
-          getSelection: () => ({ start: 4, end: 4 }),
-          onEdited,
-        }),
-      );
-      // 実行
-      await act(() => result.current.onVoiceStart());
-      await act(() => result.current.onVoiceDone());
-      // 検証
-      expect(sent).toEqual([]);
-      expect(added).toEqual([]);
-      if (action === "send") {
-        await waitFor(() => expect(onEdited).toHaveBeenCalledTimes(1));
-        expect(edited).toEqual([{ body: "確認: 案 A にする" }]);
-      }
-      if (action === "insert") {
-        await waitFor(() => expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"));
-        expect(result.current.status).toBe("inserted");
-        expect(edited).toEqual([]);
-        expect(onEdited).not.toHaveBeenCalled();
-      }
-      if (action === "review") {
-        await waitFor(() => expect(result.current.status).toBe("voice-failed"));
-        expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする");
-        expect(result.current.detail).toBe("本文が長すぎます");
-        expect(onEdited).not.toHaveBeenCalled();
-      }
-      unmount();
-    }
+  // 修正の入力は押した終え方で書き込みを修正するか挿入だけにする（正常系）
+  test.each([
+    { name: "submit", finish: "submit" as const, editStatus: 200, edits: 1, editedCalls: 1, status: "idle", detail: null },
+    { name: "insert", finish: "insert" as const, editStatus: 200, edits: 0, editedCalls: 0, status: "inserted", detail: null },
+    { name: "submit_failed", finish: "submit" as const, editStatus: 422, edits: 1, editedCalls: 0, status: "voice-failed", detail: "本文が長すぎます" },
+  ])("use_voice_input_when_review ($name)", async ({ finish, editStatus, edits, editedCalls, status, detail }) => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    const api = stubDelivery(editStatus);
+    const onBodyChange = vi.fn();
+    const onEdited = vi.fn();
+    const { result } = await renderPreviewHook("/", () =>
+      useVoiceInput({
+        key: "review:C-1",
+        destination: { review: "C-1", thread: "TH-1", target: null },
+        view: "thread",
+        label: "TH-1 への返信の修正",
+        body: "確認: ",
+        onBodyChange,
+        getSelection: () => ({ start: 4, end: 4 }),
+        onEdited,
+      }),
+    );
+    // 実行
+    await act(() => result.current.onVoiceStart());
+    await act(() => result.current.onVoiceDone(finish));
+    // 検証
+    await waitFor(() => expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"));
+    expect(api.edited).toEqual(Array.from({ length: edits }, () => ({ body: "確認: 案 A にする" })));
+    expect(onEdited).toHaveBeenCalledTimes(editedCalls);
+    expect([result.current.status, result.current.detail]).toEqual([status, detail]);
+    expect(api.sent).toEqual([]);
+    expect(api.added).toEqual([]);
   });
 
   // 一時停止・再開して、一時停止中にも文字起こしできる（正常系）
@@ -258,7 +252,6 @@ describe("useVoiceInput の修正の入力", () => {
       http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
     );
-    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "insert" } } });
     const rendered = await renderVoice("確認: ");
     // 実行
     await act(() => rendered.result.current.onVoiceStart());
@@ -267,7 +260,7 @@ describe("useVoiceInput の修正の入力", () => {
     act(() => rendered.result.current.onVoiceResume());
     const resumed = rendered.result.current.voice;
     act(() => rendered.result.current.onVoicePause());
-    await act(() => rendered.result.current.onVoiceDone());
+    await act(() => rendered.result.current.onVoiceDone("insert"));
     // 検証
     expect([paused, resumed]).toEqual(["paused", "recording"]);
     await waitFor(() => expect(rendered.onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"));
@@ -312,7 +305,6 @@ describe("useVoiceInput の修正の入力", () => {
         return HttpResponse.json({ text: "案 A にする" });
       }),
     );
-    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "insert" } } });
     // 実行
     const rendered = await renderVoice("確認: ", key);
     // 検証
@@ -322,7 +314,7 @@ describe("useVoiceInput の修正の入力", () => {
       return;
     }
     // 実行
-    await act(() => rendered.result.current.onVoiceDone());
+    await act(() => rendered.result.current.onVoiceDone("insert"));
     // 検証
     expect(transcribed).toHaveLength(1);
     await waitFor(() => expect(rendered.result.current.status).toBe("inserted"));

@@ -320,7 +320,7 @@ describe("DetailPanel", () => {
     const target = { id: "D-8", title: "D-8の題", status: "未決定" };
     const data = { ...RECORDS, decisions: [linked, target], bodies: { "docs/D-1.md": "D-1の本文" } } as unknown as MindmapData;
     stubRecords({ decisions: [linked, target], bodies: { "docs/D-1.md": "D-1の本文" } });
-    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null })));
+    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null })));
     const Harness = () => {
       const search = useSearch({ strict: false });
       const [selection, setSelection] = useState<{ id: string; tab: DetailTab } | null>(null);
@@ -349,7 +349,7 @@ describe("DetailPanel", () => {
     // 準備
     const data = { ...RECORDS, decisions: [decision], bodies: { "docs/D-1.md": "本文" } } as unknown as MindmapData;
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
-    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null })));
+    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null })));
     // 実行
     await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} />);
     // 検証
@@ -366,7 +366,7 @@ describe("DetailPanel", () => {
     // 準備
     const data = { ...RECORDS, decisions: [decision], bodies: { "docs/D-1.md": "本文" } } as unknown as MindmapData;
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
-    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null })));
+    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null })));
     // 実行
     await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} />);
     // 検証

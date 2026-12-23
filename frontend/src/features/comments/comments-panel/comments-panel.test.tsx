@@ -16,7 +16,7 @@ vi.mock("@/shared/stores/prefs-store", async (importOriginal) => ({
 }));
 
 // スレッドの画面が読み込む文字起こしの状態（使用しない）
-const transcription = http.get("/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null }));
+const transcription = http.get("/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null }));
 
 const thread = (id: string, status: "open" | "closed", summary: string) => ({
   id,
