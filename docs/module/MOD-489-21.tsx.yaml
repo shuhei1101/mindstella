@@ -123,6 +123,18 @@ components:
         condition: '`parametrize`: `view` が `rendered` / `source`。差分の表示で、選んだ時点から変わった Markdown の本文を、`jsdiff` を失敗にして開く'
         mock: mdmark の `mount`、描画のライブラリ（『testing-libraries』の `failLibraries`）
         expected: どちらも、差分のライブラリを読み込めない旨の通知があり、`mount` が `baseMarkdown` と `diffSource` を持たずに今の本文で呼ばれる。切り替えが無い
+      - name: test_body_view_when_diff_too_large
+        case: 正常
+        summary: 差分を計算しきれない本文では、切り替えを出さない
+        condition: '差分の表示で、選んだ時点から変わった Markdown の本文を、`jsdiff` を途中にして開き、`diffLines` が `undefined` を返却する `jsdiff` の読み込みを終える。`parametrize`: `view` が `rendered` / `source`'
+        mock: mdmark の `mount`、描画のライブラリ（『testing-libraries』の `holdLibraries`・`completeLibrary`）
+        expected: どちらも、途中は切り替えがある。終えた後は切り替えが無く、計算しきれない旨の通知があり、`mount` が `baseMarkdown` と `diffSource` を持たずに 1 回呼ばれる
+      - name: test_body_view_when_diff_view_switched
+        case: 正常
+        summary: 見せ方を替えても、差分の計算をやり直さない
+        condition: 図を持たない Markdown の本文の差分の表示で、「原文の差分」「描いた結果」の順に押す
+        mock: mdmark の `mount`、`jsdiff` の `diffLines`（`vi.fn`）
+        expected: '`diffLines` が合計 1 回呼ばれる'
     refs:
       - MOD-988-1#
       - MOD-988-4#
@@ -141,9 +153,16 @@ notes:
   ライブラリの読み込み: |-
     - 本文を描き直す条件に、mermaid の状態を含めない。図は `renderDiagrams`（モジュール構成『body-links』）が読み込みを待って、図の入れ物だけを描く。本文の全体を描き直すと、開いた右側の目次とツールチップが閉じる
     - 例外として、mdmark を読み込めず原文を出す本文が mermaid のコードブロックを含む場合だけ、mermaid の状態を条件に含める（読み込めなかったライブラリの名前を、原文の頭の知らせに出すため）
-    - `useLibraryWait`（モジュール構成『libraries』）に、本文を描くために待つライブラリ（Markdown の本文は `mdmark`。差分の表示では `jsdiff` も）を指定する。時刻を返却する間は、`DomHost` と `CommentScope` の代わりに `BodyLoading`（モジュール構成『body-loading』）を配置し、その時刻を `startedAt` に指定する。null になったら `DomHost` を配置し、1 回で描く。起点は `BodyLoading` が保持し、待ち終えて外れた時点で破棄される
+    - `useLibraryWait`（モジュール構成『libraries』）に、本文を描くために待つライブラリ（Markdown の本文は `mdmark`。差分の表示では `jsdiff` も）を指定する。時刻を返却する間は、`DomHost` と `CommentScope` の代わりに `LibraryLoading`（モジュール構成『library-loading』）を配置し、その時刻を `startedAt` に指定する。null になったら `DomHost` を配置し、1 回で描く。起点は `LibraryLoading` が保持し、待ち終えて外れた時点で破棄される
     - 差分の表示で `jsdiff` を待たずに途中で描くと、差分を計算しきれない本文かを判定できず、大きな書き換えの差分を mdmark で全て描いて画面が止まる。差分の表示でない場合は、`jsdiff` の状態を条件に含めない
     - `jsdiff` を読み込めない場合（待ちの上限を過ぎた場合を含む）は、選んだ時点の本文が無い場合と同じく、`baseMarkdown` と `diffSource` を指定せずに今の本文を描き、`BodyDiffViewSwitch` を配置しない。セクションの折りたたみも、差分の無い本文と同じにする。`jsdiff` を待つ間は、`BodyDiffViewSwitch` を配置する
     - 図の差分（`decorateDiagrams`）は `renderDiagrams` の解決の後に付ける。その時点で描いた本文が文書に無い場合は付けない
   本文の状態の保持: 'props に `diffShown: boolean`（差分の時点を選んでいるか）を追加する。選んだ時点に変更が無い資料では `versions` が `null` になり、差分を表示していない場合と区別できないため、保持の判定には `diffShown` のみを使用する。偽の場合、`renderMarkdown` の `stateKey` に項目の ID、`decorateMarkdown` の `memory` に `bodySectionMemory(項目の ID)`（『prefs-store』）を指定する。真の場合はどちらも指定しない。再描画の条件に `diffShown` を含める（インターフェース定義『プレビューを開く』の制約「本文セクションの開閉」「本文の状態の保持」。#933）'
+  差分を計算しきれない本文: |
+    計算しきれないか（`diffLineParts` が `null`）は、`create` の中ではなく `BodyView` の `useMemo` で 1 回だけ判定し、切り替え・通知・描き方で共有する。
+
+    - 依存は、選んだ時点の本文・今の本文・待つライブラリがあるか・本文の形式にする。見せ方と押した回数は含めない。`diffLineParts` は時間で打ち切るため、同じ本文でも計算し直すと結果が変わる場合がある
+    - 待つライブラリがある間は判定せず、偽にする。切り替えは今までどおり先に出し、待ち終えた描画で、切り替えと読み込み中の表示を、通知と本文に 1 回で替える
+    - `BodyDiffViewSwitch` は、本文が変わっていて、Markdown の本文で、判定が偽の場合に配置する
+    - HTML の本文は、`htmlBodyDiff` が別に判定するため対象にしない
 visibility: internal

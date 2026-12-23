@@ -91,6 +91,7 @@ notes:
 
     | 部品 | 開いていることを表す要素 | 検出が必要な理由 |
     | --- | --- | --- |
+    | ボタンのツールチップ（『tooltips』） | `[data-tooltip-layer][data-escape="own"]` | `document` のキャプチャで受けるため、`window` のキャプチャで受けるモーダルより後になる。Esc を案内するボタンと選んだ箇所の入口では、`data-escape` を持たないため検出しない |
     | Mantine のポップオーバー・パスのコピーの失敗 | 押した要素を含む `[data-mantine-escape-popover]` | ドロップダウンの中で押した場合にのみ閉じる |
     | 本文のマーカーのツールチップ（『term-tips』） | `#term-tip:popover-open` | `document` のキャプチャで受けるため、`window` のキャプチャで受けるモーダルより後になる |
     | コードブロック・表・ファイルツリーの、手でコピーするパネル | 押した要素を含む `.mdmark-copy-panel` | パネルの中で押した場合にのみ閉じ、`preventDefault` を呼ばない |

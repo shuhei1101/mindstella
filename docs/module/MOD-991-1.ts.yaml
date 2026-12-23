@@ -73,7 +73,7 @@ functions:
       - name: test_use_escape_close_when_layered
         case: 正常
         summary: 手前にポップオーバーかモーダルがある間はレイヤーを閉じない
-        condition: '3 つのレイヤーを登録して Esc を押す。`parametrize`: `data-mantine-escape-popover` の要素 / `.mdmark-filter-drawer` の中の入力欄にフォーカス / `.mdmark-diagram-tip` と、後から `document` に登録して `preventDefault` を呼ぶハンドラ / 項目を選択した図にフォーカス / `aria-modal="true"` の要素 / `open` を持つ `dialog` / Esc を受けて自分を削除する `aria-modal="true"` の要素'
+        condition: '3 つのレイヤーを登録して Esc を押す。`parametrize`: `data-mantine-escape-popover` の要素 / `data-escape="own"` の `[data-tooltip-layer]` / `.mdmark-filter-drawer` の中の入力欄にフォーカス / `.mdmark-diagram-tip` と、後から `document` に登録して `preventDefault` を呼ぶハンドラ / 項目を選択した図にフォーカス / `aria-modal="true"` の要素 / `open` を持つ `dialog` / Esc を受けて自分を削除する `aria-modal="true"` の要素'
         mock: '`onEscape`（`vi.fn`）'
         expected: どれもレイヤーの処理が呼ばれず、入力欄のフォーカスが外れない
       - name: test_use_escape_close_when_selection_entry

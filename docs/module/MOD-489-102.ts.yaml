@@ -474,6 +474,32 @@ functions:
         condition: '`section` マーカーを持たない本文と取り込み先'
         mock: mdmark の `render`
         expected: '`render` が呼ばれず、属性を持つ見出しが無い'
+  - name: libraryNotice
+    title: 読み込めなかったライブラリの通知
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 読み込めなかったライブラリの名前と、通信の確認を案内する文を持つ `role="alert"` の要素を返却する。本文・差分・図の通知で使用する
+    args:
+      - name: names
+        type: string[]
+        required: true
+        description: 読み込めなかったライブラリの名前
+      - name: what
+        type: string
+        required: true
+        description: 表示できないものの名前（「本文と図の差分」など）
+    returns:
+      type: HTMLElement
+      description: 通知の要素（class `lib-error`）。2 つの文を、それぞれ別の `div` に入れる
+    unit_tests:
+      - name: test_library_notice
+        case: 正常
+        summary: 2 つの文を別のブロックの要素に分ける
+        condition: '`names` に `mdmark`・`mermaid`、`what` に「本文」を指定する'
+        mock: なし
+        expected: '`role` が `alert` で、子が 2 つの `div`。文字が「本文を表示できません。読み込めなかったライブラリ: mdmark・mermaid」と「通信を確認して、ページを再読み込みしてください。」'
 notes:
   単体テスト: 同じフォルダの `body-links.test.ts` に置く（knowledge の規約『フォルダ構成』）
   原文の差分の指定: '`renderMarkdown` が取り出し元（`diffSource`）を渡して描くとき（「原文の差分」）は、`mount` の引数に `diffMode: "open"` に加えて `diffControls: false` を渡し、mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（『プレビューを開く』の制約「描画のライブラリ」）。`RenderOptions` の型に `diffControls?: false` を加える。単体テストは `renderMarkdown` に `test_render_markdown_when_diff_source`（取り出し元を渡すと `mount` の引数に `diffMode: open` と `diffControls: false` がある）を追加する'
@@ -498,6 +524,7 @@ notes:
     | --- | --- | --- | --- |
     | `SECTION_MARKER`（内部の定数） | section・マーカー・正規表現 | `EMBEDDED_HTML_OPEN_LINE`（`html` マーカーの行） | 別に新規作成する。対象のマーカーが異なる |
     | `markClosedSections` | section・マーカー・open・DOMParser・render | `embeddedHtmlRanges`（本文の行からマーカーの範囲を求める） | 別に新規作成する。行の解析では、取り込み先・コードブロックの中・見出しの直後の判定を mdmark と別に持つことになる。mdmark の `render` を使用し、同じ解釈にする |
+  ボタンのツールチップ: 図の拡大・図の原文のコピー・録音中のマーカーのボタンは、`title` の代わりに `data-tooltip` を付ける（モジュール構成『tooltips』）。文言は変えない
 visibility: internal
 constants:
   - name: CONTEXT_CHARS

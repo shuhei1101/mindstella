@@ -27,10 +27,10 @@ components:
         summary: 閉じるボタンのツールチップと Esc
         condition: '`useEscapeClose` を呼ぶ部品の中に描き、Esc を押す'
         mock: MSW・`onClose`（`vi.fn`）
-        expected: 閉じるボタンの `title` が「閉じる（Esc）」で、`onClose` が 1 回呼ばれる
+        expected: 閉じるボタンの `data-tooltip` が「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）で、`onClose` が 1 回呼ばれる
     container: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   ローカルルールの行: '`describeTarget` は `target` が `LOCAL_RULE_TARGET` のとき、種類「ローカルルール」・タイトル「CLAUDE.md」の行にする。単体テスト `test_pending_edits_panel_when_local_rule`（ローカルルールの編集の行が「ローカルルール」「CLAUDE.md」で出る）を追加する'
-  Esc で閉じる: パネルの `onKeyDown` を削除し、`useEscapeLayer("left", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `title` は「閉じる（Esc）」にする
+  Esc で閉じる: パネルの `onKeyDown` を削除し、`useEscapeLayer("left", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
 visibility: internal

@@ -44,4 +44,5 @@ components:
 notes:
   単体テスト: 同じフォルダの `selection-comment.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   Esc で閉じる: 描く要素に `data-selection-entry` を付ける。『use-escape-close』が Esc で文字の選択を解除してフォーカスを本文へ移し、キーを離した後の『detail-comments』の確認で入口が消える。ボタンの `onKeyDown` は、外枠の無い Storybook でも閉じるために残す
+  ツールチップ: '丸いボタンの中のツールチップの要素（`tipBox`・`tip`）と `data-tip` を削除し、ボタンに `data-tooltip` を付ける。入口を選んだ範囲の上に出した場合は `data-tooltip-side` を `top` にする。単体テスト `test_selection_comment_when_tooltip`（`parametrize`: 範囲の上に出した場合 / 下に出した場合。`data-tooltip` が読み上げの名前と同じで、`data-tooltip-side` が `top` / 無い）を追加する'
 visibility: internal

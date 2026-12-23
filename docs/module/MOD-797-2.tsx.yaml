@@ -93,7 +93,7 @@ components:
         summary: 右端のボタンのツールチップ
         condition: '`parametrize`: ペイン / 全画面'
         mock: MSW
-        expected: 閉じるボタンの `title` が「閉じる」 / 「元の大きさに戻す」の `title` が「元の大きさに戻す（Esc）」
+        expected: 閉じるボタンの `data-tooltip` が「閉じる」 / 「元の大きさに戻す」の `data-tooltip` が「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）
       - name: test_local_rule_panel_selection_scope
         case: 正常
         summary: 入口を閉じた後にフォーカスを受ける領域を示す
@@ -106,6 +106,6 @@ notes:
   再利用と新規作成の判定: 新規作成するのはファイルの中の `LocalRuleHeader`・`LocalRuleContent`。見出しの戻る・進むと切り替えは『detail-header』の `HistoryButton`・`TabSwitch` を export して使用し（`TabSwitch` は出すタブの `keys` を広げる）、コメントは『detail-comments』の `DetailComments`・`DetailReviewComments` を `id` に `LOCAL_RULE_TARGET` を指定して使用する。`DetailHeader` そのものは項目（`Item`）を前提にした ID・お気に入り・エクスポート・一覧の並びの前後を持ち、ローカルルールに当てはまらないため使用しない。探した単語は `DetailHeader`・`HistoryButton`・`TabSwitch`・`DetailComments`・`Dialog`
   パスのコピー: '`LocalRuleHeader` の props に `path: string | null` を加え、`LocalRulePanel` から『use-local-rule』の `path` を指定する。`path` が null でないときだけ、「編集する」の右に部品『パスのコピーのボタン』（`CopyPathButton`。`label` は「パスをコピー」）を描く（部品設計『パスのコピーのボタン』。#825）。単体テスト `test_local_rule_panel_when_copy_path`（`GET /api/local-rule` の `path` が `/home/u/ws/CLAUDE.md`。見出しの「編集する」の右に「パスをコピー」のボタンがある）を追加する'
   全画面のモーダルの描き方: '部品『モーダルの土台』（`ModalFrame`）の `titleHidden` と、`modalProps` の `size`（90%）と、`returnFocusTo`（描き直したペインの「全画面表示」のボタン、見出しの順で返却する関数）を指定する。ボタンは狭い幅で `display: none` になりフォーカスを受けないため、その場合は見出しへ移る'
-  ツールチップ: 閉じるの `title` は「閉じる」にする。ペインは Esc で閉じないため「（Esc）」を付けず、『use-escape-close』にも登録しない。元の大きさに戻すの `title` は「元の大きさに戻す（Esc）」にする
+  ツールチップ: 閉じるの `data-tooltip` は「閉じる」にする。ペインは Esc で閉じないため「（Esc）」を付けず、『use-escape-close』にも登録しない。元の大きさに戻すの `data-tooltip` は「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）にする
   選んだ箇所の入口を閉じた後のフォーカス: 本文とコメントのタブのスクロール領域に `data-selection-scope` と `tabIndex={-1}` を付ける。『use-escape-close』が、選んだ箇所の入口を Esc で閉じる際のフォーカスの移り先にする
 visibility: internal

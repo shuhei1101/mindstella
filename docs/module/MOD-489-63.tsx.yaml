@@ -27,9 +27,9 @@ components:
         summary: × のツールチップ
         condition: 値を 1 つ持つ入力を描く
         mock: なし
-        expected: × の `title` が、読み上げの名前と同じ
+        expected: × の `data-tooltip` が、読み上げの名前と同じ
     container: frontend/src/shared/components/chips-input.tsx
 notes:
   単体テスト: 同じフォルダの `chips-input.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  ツールチップ: × の `title` は `aria-label` と同じ文言にする
+  ツールチップ: × の `data-tooltip` は `aria-label` と同じ文言にする
 visibility: internal

@@ -93,4 +93,5 @@ notes:
     | --- | --- | --- | --- |
     | `TabOrderList` | reorder・drag・並べ替え・並び順・つまみ | 『workspace-settings-screen』の `PathListField`（上へ・下へのボタンで行を移す表） | 別に新規作成する。`PathListField` は文字列を編集する表で、チェック・件数・つまみを持たない（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q4 が NO） |
     | ドラッグの追跡 | drag・pointer・useMove | `@mantine/hooks` の `useDrag` | 既存を使用する（q1 が YES） |
+  ツールチップ: Mantine の `Tooltip` と `tipHidden` を削除し、つまみに `data-tooltip`（「ドラッグか ↑・↓ キーで並べ替え」）と `data-tooltip-side="top"` を付ける。ドラッグ中とタッチで出さない判定は『tooltips』が持つ。単体テスト `test_tab_order_list_when_tooltip`（全てのつまみが 2 つの属性を持つ）を追加する
 visibility: internal

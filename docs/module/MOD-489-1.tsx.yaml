@@ -45,4 +45,5 @@ components:
 notes:
   単体テスト: 同じフォルダの `app.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   Esc を押した時点の記録: '`useLayoutEffect`（依存は空）で `watchEscapeState`（モジュール構成『escape-overlays』）を呼び、アンマウントで返却された関数を呼ぶ。`ConfirmDialogProvider` の中のモーダルは `useEffect` で登録するため、`useLayoutEffect` なら先に受ける。配る書き出しでも呼ぶ'
+  ボタンのツールチップ: '`ModalBackgroundInert` の隣に `TooltipLayer`（モジュール構成『tooltip-layer』）を 1 つ配置する。配る書き出しでも配置する。単体テスト `test_app_tooltip_layer`（`[data-tooltip-layer]` が文書に 1 つある）を追加する'
 visibility: internal
