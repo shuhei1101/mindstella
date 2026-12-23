@@ -175,9 +175,12 @@
     height: rem(32px);
   }
 
-  @media (pointer: coarse) {
-    width: rem(44px);
-    height: rem(44px);
+  /* data-size の指定より優先させるため、同じ属性のセレクタに記載する */
+  &[data-size] {
+    @media (pointer: coarse) {
+      width: rem(44px);
+      height: rem(44px);
+    }
   }
 
   /* 押せない間は面を沈める */
