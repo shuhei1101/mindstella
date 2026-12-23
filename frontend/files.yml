@@ -2185,7 +2185,7 @@ files:
     type: tests
 - path: src/shared/stores/prefs-store.ts
   name: 表示の個人の上書きのストア
-  description: 表の列・ピン留め・差分のミニマップ・本文の差分の並べ方・本文の見せ方・絞り込みの条件・表示する種類・コメントの一覧のピン止めを、端末の保存領域の `mindmap-preview` のキーで読み書きする。個人の表示の上書きを変更するときに読む。
+  description: 表の列・ピン留め・差分のミニマップ・本文の見せ方・絞り込みの条件・表示する種類・コメントの一覧のピン止めを、端末の保存領域の `mindmap-preview` のキーで読み書きする。個人の表示の上書きを変更するときに読む。
   tags:
   - tool:react
   related:

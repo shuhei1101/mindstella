@@ -5687,3 +5687,27 @@ files:
   tags:
   - topic:pr
   - pr:1006
+- path: 1008/README.md
+  name: 'PR #1008 目次と概要'
+  description: 'PR #1008「左右に並べる差分表示の記載を今の画面に合わせ、結合テスト 2 件を Ubuntu のシステムの Python でも pass させる」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1008
+- path: 1008/サーバー.mark.md
+  name: 'PR #1008 サーバーの計画書'
+  description: 'PR #1008「左右に並べる差分表示の記載を今の画面に合わせ、結合テスト 2 件を Ubuntu のシステムの Python でも pass させる」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1008
+- path: 1008/プレビュー.mark.md
+  name: 'PR #1008 プレビューの計画書'
+  description: 'PR #1008「左右に並べる差分表示の記載を今の画面に合わせ、結合テスト 2 件を Ubuntu のシステムの Python でも pass させる」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1008
+- path: 1008/要件.mark.md
+  name: 'PR #1008 要件'
+  description: 'PR #1008「左右に並べる差分表示の記載を今の画面に合わせ、結合テスト 2 件を Ubuntu のシステムの Python でも pass させる」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1008
