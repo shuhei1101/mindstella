@@ -380,9 +380,6 @@ data_models:
     summary: 設定の `transcription`
     description: '`TypedDict`。'
     properties:
-      - name: action
-        type: NotRequired[Literal["review", "send", "insert"]]
-        description: 文字に起こした後の動作
       - name: preset
         type: NotRequired[str | None]
         description: 使用するプリセットの名前

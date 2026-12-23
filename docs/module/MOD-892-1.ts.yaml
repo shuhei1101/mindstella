@@ -16,7 +16,7 @@ functions:
     container: frontend/src/shared/styles/theme.ts
     usecase: 共通
     scope: public
-    summary: Mantine のセマンティックの変数（`--mantine-color-body`・`--mantine-color-text`・`--mantine-color-dimmed`・`--mantine-color-default-border` ほか）を今のトークンの値で上書きし、テーマに無いトークン（マーカー・行の選択・タブの選択・状態の色・差分・トップバーの色・重ねるメニューの面（`--mantine-color-popover`。ライト `#ffffff`・ダーク `#1b1b1f`）など）を `--mantine-color-{用途}` の名前で、`light`・`dark` に分けて返却する。`MantineProvider` の `cssVariablesResolver` に指定する
+    summary: Mantine のセマンティックの変数（`--mantine-color-body`・`--mantine-color-text`・`--mantine-color-dimmed`・`--mantine-color-default-border` ほか）を今のトークンの値で上書きし、テーマに無いトークン（マーカー・行の選択・タブの選択・状態の色・差分・トップバーの色・重ねるメニューの面（`--mantine-color-popover`。ライト `#ffffff`・ダーク `#1b1b1f`）など）を `--mantine-color-{用途}` の名前で、`light`・`dark` に分けて返却する。部品の高さは `variables` に、`--mantine-size-control` と、1 行の入力欄の高さ `--mantine-size-comment-line`（`calc(var(--mantine-font-size-sm) * var(--mantine-line-height-md) + 18px)`。文字の行の高さに、入力欄の上下の余白 16px と枠線 2px を加える）で持つ。`--mantine-size-comment-line` は、コメントの入力・返信の入力・修正の入力の入力欄・波形・ボタンが参照する。`MantineProvider` の `cssVariablesResolver` に指定する
     args:
       - name: theme
         type: MantineTheme
