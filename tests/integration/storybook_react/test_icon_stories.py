@@ -14,7 +14,7 @@ READ_ICONS_SCRIPT = """() => [...document.querySelectorAll('#storybook-root li')
 }))"""
 
 # 部品設計の引数 `name` の全ての値
-ICON_NAMES = ["spin", "board", "back", "hash", "star", "code", "graph", "cards", "table", "plus", "minus", "changed", "bubble", "main", "mainOff", "trash", "check", "edit", "expand", "shrink", "copy", "download", "cols", "updown", "pin", "pin-off", "keep", "lock", "unlock", "save", "undo", "arrow", "chain", "link", "search", "sun", "moon", "x", "locate", "chev", "filter", "layers", "rule", "history", "refresh", "comment", "mic", "sliders", "offline", "alert", "pause", "up", "down", "grip", "home", "decision", "task", "research", "doc", "term", "note", "log"]
+ICON_NAMES = ["spin", "board", "back", "hash", "star", "code", "graph", "cards", "table", "plus", "minus", "changed", "bubble", "main", "mainOff", "trash", "check", "edit", "expand", "shrink", "copy", "download", "cols", "updown", "pin", "pin-off", "keep", "lock", "unlock", "save", "undo", "arrow", "chain", "link", "search", "send", "sun", "moon", "x", "locate", "chev", "filter", "layers", "rule", "history", "refresh", "comment", "mic", "sliders", "offline", "alert", "pause", "up", "down", "grip", "home", "decision", "task", "research", "doc", "term", "note", "log"]
 
 
 def test_all(open_story: OpenStory, page_errors: list[str]) -> None:
