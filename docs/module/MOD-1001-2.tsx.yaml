@@ -19,7 +19,7 @@ components:
       - name: test_tooltip_layer
         case: 正常
         summary: body の直下に、読み上げから除外した要素を描く
-        condition: '`data-tooltip` を持つボタンと一緒に描いて `focusin` を送信し、続けてアンマウントする'
+        condition: '`data-tooltip` を持つボタンと一緒に描き、Tab を押してから `focusin` を送信し、続けてアンマウントする'
         mock: '`showPopover`・`hidePopover`・`elementFromPoint`（jsdom に無い）・`Element.prototype.matches`（`:focus-visible`）'
         expected: '`body` の直下に `aria-hidden="true"` の `[data-tooltip-layer]` があり、文字が `data-tooltip` の値になる。アンマウントで要素が無くなる'
       - name: test_tooltip_layer_when_modal_open

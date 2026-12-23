@@ -32,6 +32,12 @@ constants:
     usecase: 共通
     summary: ツールチップを出していても、Esc をパネル・モーダル・選んだ箇所の入口に受けさせるボタンのセレクタ
     value: '[aria-keyshortcuts~="Escape"],[data-selection-entry] *'
+  - name: FOCUS_KEYS
+    title: フォーカスを移すキー
+    container: frontend/src/shared/core/tooltips.ts
+    usecase: 共通
+    summary: フォーカスでツールチップを出す条件にするキー。ほかのキーと、処理が移したフォーカスでは出さない
+    value: Tab・ArrowUp・ArrowDown・ArrowLeft・ArrowRight・Home・End
 functions:
   - name: placeTooltip
     title: ツールチップの配置
@@ -89,8 +95,8 @@ functions:
       リスナーは 1 つの `AbortController` で登録し、解除する。
 
       1. `window` の `keydown` を受ける。変換中（`isComposing` か `keyCode` 229）は何もしない
-         - Esc の場合、待ちを解除し、Esc の直後であること・今のポインターの座標・ポインターが乗っている対象を記録する
-         - それ以外のキーの場合、Esc の直後の記録のみを解除する
+         - 最後に押したキーが `FOCUS_KEYS` にあるかを記録する
+         - Esc の場合、待ちを解除し、今のポインターの座標・ポインターが乗っている対象を記録する
       2. `document` の `keydown` を受け、出している間の Esc で消す。変換中は何もしない。`data-escape` が `own` の場合は、`preventDefault` と `stopPropagation` を呼んでから消す
       3. `pointermove` を受け、ポインターの座標を記録する。Esc を押した時点の座標と異なる場合は、座標の記録を解除し、今の対象で次のように分ける
          - Esc を押した時点の対象と同じ場合、待ち時間を数えない
@@ -100,9 +106,9 @@ functions:
          - 今と異なる対象か、対象でない要素に移った場合、待ちと、Esc を押した時点の対象の記録を解除し、ホバーで出したツールチップを消す。移った先が対象で、マウスのボタンを押しておらず、Esc を押した時点から座標が変わっている場合は、`HOVER_DELAY_MS` の後に出す
          - ブラウザーの画面の外へ出た場合は `pointerover` が発生しないため、`document.documentElement` の `pointerleave` で受ける。`pointerType` が `mouse` の場合に、対象でない要素へ移った場合と同じ処理をする。中の要素の `pointerleave` を受けないよう、このリスナーのみキャプチャにしない
       5. `focusin` を受ける
-         - 対象が `:focus-visible` で、Esc の直後でない場合、すぐに出す
+         - 対象が `:focus-visible` で、最後に押したキーが `FOCUS_KEYS` にある場合、すぐに出す
          - それ以外の場合、消す
-      6. `focusout`・`pointerdown` を受けて消す。`pointerdown` では Esc の記録も全て解除する
+      6. `focusout`・`pointerdown` を受けて消す。`pointerdown` では最後に押したキーと Esc の記録も全て解除する
 
       出す処理は、文言が空でない場合に、文言を入れて `showPopover` を呼び、配置する（ツールチップの配置）。対象が `ESCAPE_THROUGH` に一致しない場合は、`layer` の `data-escape` を `own` にする。消す時に `data-escape` を削除する。
 
@@ -138,9 +144,15 @@ functions:
       - name: test_watch_tooltips_when_focused
         case: 正常
         summary: キーボードのフォーカスですぐに出す
-        condition: '`parametrize`: `:focus-visible` に一致する / 一致しないボタンに `focusin` を送信し、続けて `focusout` を送信する'
+        condition: '`parametrize`: `:focus-visible` に一致する / 一致しないボタンに、Tab を押してから `focusin` を送信し、続けて `focusout` を送信する'
         mock: 同上と `Element.prototype.matches`（`:focus-visible`）
         expected: 時計を進めずに出て、`focusout` で消える / 出ない
+      - name: test_watch_tooltips_when_focus_moved_by_script
+        case: 正常
+        summary: 処理が移したフォーカスでは出さない
+        condition: '`:focus-visible` に一致するボタンへ `focusin` を送信する。`parametrize`: 何も押さない / Enter を押した後 / Space を押した後 / Tab と `pointerdown` の後'
+        mock: 同上
+        expected: どれも出ない
       - name: test_watch_tooltips_when_pressed
         case: 正常
         summary: 押したら消す
@@ -186,7 +198,7 @@ functions:
 notes:
   単体テスト: 同じフォルダの `tooltips.test.ts` に配置する（knowledge の規約『フォルダ構成』）。実際の位置・最前面の表示・`:focus-visible` は、部品設計『ボタンのツールチップ』の状態の結合テストで確認する
   Esc を 2 か所で受ける理由: |
-    Esc の直後であることは `window` のキャプチャで記録する。モーダルは `window` のキャプチャで閉じ、フォーカスを戻す処理が `document` のリスナーより先に動く場合があるため。
+    最後に押したキーと Esc の時点の状態は `window` のキャプチャで記録する。モーダルは `window` のキャプチャで閉じ、フォーカスを戻す処理が `document` のリスナーより先に動く場合があるため。
     ツールチップを消す処理は `document` のキャプチャで受ける。`window` のキャプチャで消すと、『escape-overlays』が押した時点の状態を記録する前に `data-escape` が無くなり、パネルやモーダルが同時に閉じる場合があるため。
     `document` のキャプチャで伝播を止めると、React の部品のハンドラと、外枠のバブリングのハンドラには Esc が届かない。
     同じ `document` のキャプチャで先に受ける『term-tips』は、伝播を止めても動く。このため、『term-tips』が `data-escape` を確認し、何もせずに終える。
@@ -207,6 +219,7 @@ notes:
     | --- | --- | --- | --- |
     | `watchTooltips` | tooltip・tip・hover・ツールチップ・attach | 『term-tips』の `attachTermTips` | 別に新規作成する。`attachTermTips` は本文の要素ごとに付け、記録の項目を出して押して残す操作を持つ。入力も意味も異なる |
     | `placeTooltip` | place・position・配置・位置 | 『term-tips』の位置の計算、『selection-comment』の入口の位置 | 別に新規作成する。出す側の規則が異なり、共通にすると分岐用の引数が増える |
+    | `FOCUS_KEYS` | Tab・ArrowDown・FOCUS・NAVIGATION | 並べ替え・幅の区切り・一覧のキーの処理（それぞれの操作で使用するキーのみを持つ） | 別に新規作成する。意味が異なる。このファイルのみで使用するため、ファイル先頭の定数にする |
     | `HOVER_DELAY_MS` | delay・DELAY_MS・500 | `PENDING_SPINNER_DELAY_MS`（書き込みの待ち） | 別に新規作成する。意味が異なる。このファイルのみで使用するため、ファイル先頭の定数にする |
 
     <!-- /table -->
