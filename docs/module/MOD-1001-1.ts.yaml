@@ -108,7 +108,7 @@ functions:
       出している間は `requestAnimationFrame` で次を確認する。
 
       - 対象が文書に無い・ほかの要素に隠れている（`elementFromPoint`）・文言が空の場合、消す
-      - 文言か対象の矩形が前回と異なる場合、反映して配置し直す（ツールチップの配置）
+      - 文言・対象の矩形・`layer` の大きさのどれかが前回と異なる場合、反映して配置し直す（ツールチップの配置）。`layer` の大きさは、出した後に Web フォントの読み込みが終わると変わる
     unit_tests:
       - name: test_watch_tooltips_when_hovered
         case: 正常
@@ -161,9 +161,9 @@ functions:
       - name: test_watch_tooltips_when_anchor_changed
         case: 正常
         summary: 出している間、対象の変化に追従する
-        condition: 'フォーカスで出した後、次の描画までに、`parametrize`: 文言を変える / 矩形を変える / 文書から削除する / `elementFromPoint` が別の要素を返却する / 文言を空にする'
+        condition: 'フォーカスで出した後、次の描画までに、`parametrize`: 文言を変える / 矩形を変える / `layer` の大きさを変える / 文書から削除する / `elementFromPoint` が別の要素を返却する / 文言を空にする'
         mock: 同上・`requestAnimationFrame`（`vi.useFakeTimers`）
-        expected: 文字が変わる / 位置が変わる / 消える / 消える / 消える
+        expected: 文字が変わる / 位置が変わる / 位置が変わる / 消える / 消える / 消える
       - name: test_watch_tooltips_when_stopped
         case: 正常
         summary: 受け取りを終える
