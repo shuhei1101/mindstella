@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T10:27:02.276476+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 更新ドキュメントの 5 ページの修正
+    updated_by: planner
+    updated_at: '2026-12-23T10:29:45.199109+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: 製品のコードの動作を変更せず、追加するテストが無いため対象外。単体テストの全件の実行は、実装で対応する
