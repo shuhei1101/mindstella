@@ -52,8 +52,15 @@ components:
         condition: '`texts` にタイトルの列を持つドロワーで、欄で `compositionstart` → `ほ`・`ほぞ` の `input`（`isComposing: true`）→ `compositionend`（値 `保存先`）を発生させる'
         mock: '`onTextChange`（呼ばれた引数を記録する関数）'
         expected: 変換中は `onTextChange` が呼ばれず、`compositionend` の後に `(title, 保存先)` で 1 回だけ呼ばれる。欄の値は `保存先`
+      - name: test_filter_drawer_when_escape
+        case: 正常
+        summary: 閉じるボタンのツールチップと Esc
+        condition: '`useEscapeClose` を呼ぶ部品の中に描いて Esc を押す。`parametrize`: フォーカスが `body` / 「文字を含む」の欄'
+        mock: '`onClose`（`vi.fn`）'
+        expected: 閉じるボタンの `title` が「閉じる（Esc）」で、どちらも `onClose` が 1 回呼ばれる
     container: frontend/src/shared/components/filter-drawer.tsx
 notes:
   単体テスト: 同じフォルダの `filter-drawer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   文字の条件の区切り: 列の文字の条件の入力欄は、打つたびに `onTextChange(key, text)` を呼び、入力が 500ms 止まったとき・Enter を押したとき・入力欄からフォーカスが離れたときに `onTextCommit()` を 1 回呼ぶ（どれかで呼んだら待ちのタイマーを止める）
+  Esc で閉じる: ドロワーの `onKeyDown` を削除し、`useEscapeLayer("drawer", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `title` は「閉じる（Esc）」にする
 visibility: internal

@@ -200,3 +200,11 @@ def test_return_focus_missing(open_story: OpenStory, close: Callable[[Page], Non
     expect(page.get_by_role("dialog")).to_have_count(0)
     expect(page.get_by_role("button", name="開く")).to_have_count(0)
     expect(page.locator("main")).to_be_focused()
+
+
+def test_close_tooltip(open_story: OpenStory) -> None:
+    """閉じるボタンのツールチップは、読み上げの名前によらず「閉じる（Esc）」（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-modalframe--with-close-button")
+    # 検証
+    expect(page.get_by_role("button", name="変更履歴を閉じる")).to_have_attribute("title", "閉じる（Esc）")

@@ -36,6 +36,13 @@ components:
         condition: MSW で `GET /api/records` と `POST /api/reload-log`（500）を返却する
         mock: MSW・EventSource（偽物）
         expected: localStorage の読み込み直しの記録に `page_open` が 1 件ある。配る書き出しでは記録が無い
+      - name: test_app_escape_state
+        case: 正常
+        summary: どのモーダルの処理より先に、Esc を押した時点を記録する
+        condition: 画面を描く前から `window.addEventListener` の呼び出しを記録する
+        mock: MSW・EventSource（偽物）・`window.addEventListener`（`vi.spyOn`）・`watchEscapeState`（呼び出しの順を記録する）
+        expected: '`watchEscapeState` の呼び出しが、`keydown` の最初の登録より先にある'
 notes:
   単体テスト: 同じフォルダの `app.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  Esc を押した時点の記録: '`useLayoutEffect`（依存は空）で `watchEscapeState`（モジュール構成『escape-overlays』）を呼び、アンマウントで返却された関数を呼ぶ。`ConfirmDialogProvider` の中のモーダルは `useEffect` で登録するため、`useLayoutEffect` なら先に受ける。配る書き出しでも呼ぶ'
 visibility: internal

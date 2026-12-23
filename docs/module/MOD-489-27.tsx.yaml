@@ -8,4 +8,27 @@ components:
     usecase: 画面で項目を追加する
     summary: 項目の追加の入力。タイトルを離れたときに `item-add` を溜め、残りのキーは返った仮の ID で書き換える
     container: frontend/src/features/detail/detail-panel/components/item-add-panel.tsx
+    props:
+      - name: overlapsLeft
+        type: boolean
+        required: false
+        default: 'false'
+        description: グレーアウトの下にならず、左のパネルと重なり順を競うか。『detail-panel』の同じ名前の props と同じ意味
+    unit_tests:
+      - name: test_item_add_panel_when_close_title
+        case: 正常
+        summary: 閉じるボタンのツールチップ
+        condition: 検討事項の追加の入力を描く
+        mock: MSW
+        expected: 「追加の入力を閉じる」のボタンの `title` が「閉じる（Esc）」
+      - name: test_item_add_panel_front_when_operated
+        case: 正常
+        summary: 左のパネルと重なる間は、最後に操作した側を前に出す
+        condition: '`parametrize`: `overlapsLeft` を真で描いた直後 / その後に `bringToFront("left")` を呼ぶ / その後に中を押す / `overlapsLeft` を偽で描く'
+        mock: MSW
+        expected: '`aside` の `data-layer` が `front` / `back` / `front` / 持たない'
 visibility: internal
+notes:
+  単体テスト: 同じフォルダの `item-add-panel.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  重なり順: '『panel-front-store』の `bringToFront("detail")` を、描き始めたとき（`useEffect`）と、`aside` の `onPointerDownCapture`・`onFocusCapture` で呼ぶ。`overlapsLeft` が真のときのみ、`front` が `detail` なら `data-layer` を `front`、`left` なら `back` にする。横の CSS Modules で、幅 901px 以上の `front` を `z-index: 35`、`back` を `z-index: 30` にする（『detail-panel』と同じ値）'
+  Esc で閉じる: '`useEscapeLayer("right", closeAdd)`（モジュール構成『use-escape-close』）を呼ぶ。確認は『preview-shell』の `test_preview_shell_when_escape` で行う'

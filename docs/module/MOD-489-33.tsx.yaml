@@ -28,8 +28,15 @@ components:
         condition: 図を渡して開き、外側の幕を押す。続けて開き直して Esc を押す
         mock: なし
         expected: 「本文へ戻る」のボタンが無く、どちらでも `onClose` が 1 回ずつ。窓は画面の端から全周 24px 空けて重なる
+      - name: test_diagram_viewer_when_zoom_title
+        case: 正常
+        summary: 縮小・拡大のツールチップ
+        condition: '`source` を持たない図を渡す'
+        mock: なし
+        expected: 「−」「＋」のボタンの `title` が、読み上げの名前と同じ
     container: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
 notes:
   単体テスト: 同じフォルダの `diagram-viewer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   モーダルの描き方: 部品『モーダルの土台』（`ModalFrame`）に `titleHidden`・`focusTitle` と、`modalProps` の `xOffset`・`yOffset`（24px）を指定する
+  ツールチップ: 縮小・拡大のボタンの `title` は `aria-label` と同じ文言にする
 visibility: internal

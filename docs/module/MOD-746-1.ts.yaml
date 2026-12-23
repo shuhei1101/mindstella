@@ -13,7 +13,7 @@ enums:
         description: コメントの一覧・保存待ちのパネル・表示の設定（『left-panel』）
       - value: detail
         title: 詳細パネル
-        description: 『detail-panel』
+        description: 『detail-panel』・『item-add-panel』
 stores:
   - name: usePanelFrontStore
     title: パネルの重なり順

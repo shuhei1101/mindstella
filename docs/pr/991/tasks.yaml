@@ -1,0 +1,105 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存する要件が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 業務フローを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: シナリオの流れと期待値を変えないため対象外。Esc で詳細パネルを閉じる動作は画面設計が定めており、画面の結合テストで確認する
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: モック作成
+    status: skipped
+    reason: ツールチップの文言を要件の表で決めており、配置と見た目を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データ構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: API・ツール・画面の URL の入出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを追加・変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-22T21:47:40.474540+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-46・CMP-659-1・CMP-489-48・CMP-489-18・CMP-649-2・CMP-943-3
+    updated_by: planner
+    updated_at: '2026-12-22T21:51:18.443609+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-2・SCR-489-4・SCR-489-6・SCR-489-9・SCR-489-14・SCR-489-20・SCR-489-24・SCR-489-26・SCR-489-28・SCR-489-32・SCR-489-34
+    updated_by: planner
+    updated_at: '2026-12-22T21:51:18.443609+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-991-1（新規）と、ボタンを描くファイル・Esc を受けるファイルの 23 件
+    updated_by: planner
+    updated_at: '2026-12-22T22:51:36.899651+00:00'
+  - process: ドキュメント修正
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T21:51:31.984132+00:00'
+    note: 公開ドキュメント『プレビューを見る』
+  - process: 単体テスト作成
+    status: done
+    note: テスト 24 ファイル（新規 2・変更 22）
+    updated_by: planner
+    updated_at: '2026-12-22T23:41:55.734770+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-22T23:41:55.734770+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: 結合テスト 20 ファイルと補助 2 ファイル。TL-4 全件・TL-3 の 2 ファイルが全 pass
+    updated_by: planner
+    updated_at: '2026-12-23T01:02:52.713736+00:00'

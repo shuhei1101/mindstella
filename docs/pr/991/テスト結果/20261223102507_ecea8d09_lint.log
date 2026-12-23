@@ -1,0 +1,56 @@
+# lint（全ての検査で違反なし）
+# commit: ecea8d09（develop の #986 を取り込み、画面のビルドを作り直した commit）
+
+$ ruff check plugins tests tools
+All checks passed!
+exit 0
+
+$ basedpyright
+0 errors, 0 warnings, 0 notes
+exit 0
+
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 68 files, 324 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+exit 0
+
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+exit 0
+
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+exit 0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit 0
+

@@ -463,3 +463,19 @@ def test_pinned_resized(open_story: OpenStory) -> None:
     assert all(row["gap"] < PIN_TOLERANCE_PX for row in gaps), gaps
     # 検証（後ろへ隠れたタグが固定した列の上に出ない）
     assert page.evaluate(_OVERLAP_JS)["over"] == 0
+
+
+@pytest.mark.parametrize(
+    ("story", "name"),
+    [
+        pytest.param("shared-table--default", "タイトルまで固定", id="pin"),
+        pytest.param("shared-table--filtered", "確度: 高 の条件を解除", id="value_chip"),
+        pytest.param("shared-table--text-filtered", "用語に「移し」を含む の条件を解除", id="text_chip"),
+    ],
+)
+def test_button_tooltip(open_story: OpenStory, story: str, name: str) -> None:
+    """ピン留めのボタンと条件のチップの × のツールチップは、読み上げの名前と同じ文言（正常系）。"""
+    # 準備・実行
+    page = open_story(story)
+    # 検証
+    expect(page.get_by_role("button", name=name)).to_have_attribute("title", name)

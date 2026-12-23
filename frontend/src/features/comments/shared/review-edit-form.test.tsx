@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
+import { ModalFrame } from "@/shared/components/modal-frame";
 
 /** 修正の入力の共通の props */
 const base = { id: "C-1", label: "TH-1 への返信", body: "確認: ", onBodyChange: vi.fn(), onSubmit: vi.fn(), onCancel: vi.fn() };
@@ -53,5 +54,21 @@ describe("ReviewEditForm", () => {
     // 検証
     expect(screen.queryByRole("button", { name: "音声で入力" })).toBeNull();
     expect(screen.getByRole("button", { name: "修正" })).toBeInTheDocument();
+  });
+});
+
+describe("ReviewEditForm in a modal", () => {
+  // モーダルの中の Esc は書き換えのみを捨てる（正常系）
+  test("review_edit_form_when_escape_in_modal", async () => {
+    // 準備
+    const onCancel = vi.fn();
+    const onClose = vi.fn();
+    render(<ModalFrame title="詳細" onClose={onClose}><ReviewEditForm {...base} onCancel={onCancel} /></ModalFrame>);
+    screen.getByRole("textbox").focus();
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

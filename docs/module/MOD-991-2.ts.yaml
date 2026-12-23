@@ -1,0 +1,161 @@
+id: MOD-991-2
+title: プレビュー / escape-overlays
+lead: Esc を先に受ける部品が開いているかと、一番手前のモーダルを、画面の要素から検出する関数。
+functions:
+  - name: hasOpenOverlay
+    title: 手前の部品の検出
+    kind: 関数
+    usecase: 共通
+    container: frontend/src/shared/core/escape-overlays.ts
+    summary: Esc で自分のみを閉じる部品が開いているか、Esc で選択を解除する図にフォーカスがあるかを返却する。検出する要素は補足「検出する要素」の表のとおり
+    args:
+      - name: target
+        type: EventTarget | null
+        required: true
+        description: Esc を押した要素（`event.target`）
+    returns:
+      type: boolean
+      description: どれか 1 つでも該当すれば真
+    unit_tests:
+      - name: test_has_open_overlay
+        case: 正常
+        summary: 開いている部品を検出する
+        condition: '`parametrize`: 補足「検出する要素」の表の行ごとに（図の選択を除く）、開いた要素 / 閉じた要素（`hidden` があるか、開いたことを表す属性・クラスが無い）を配置する。「押した要素を含む」の行は、開いた要素の外で押す場合も加える'
+        mock: '`Element.prototype.matches`（jsdom に無い `:popover-open`）'
+        expected: 真 / 偽。開いた要素の外で押す場合は偽
+      - name: test_has_open_overlay_when_diagram
+        case: 正常
+        summary: 図の選択は、その図の中で押した場合のみ検出する
+        condition: '`parametrize`: 選択した項目を持つ図の中で押す / 図の外で押す / 選択した項目の無い図の中で押す / 「外へ戻る」が有効な図の中で押す / 「外へ戻る」が有効で `.map-participant` を持つ図の中で押す'
+        mock: なし
+        expected: 真 / 偽 / 偽 / 真 / 偽
+  - name: frontModal
+    title: 一番手前のモーダル
+    kind: 関数
+    usecase: 共通
+    container: frontend/src/shared/core/escape-overlays.ts
+    summary: '`dialog[open]` があれば文書の順で最後の `dialog[open]` を返却する。無ければ `[aria-modal="true"]:not([data-side-panel])` のうち、重なり順の値が最も大きい要素を返却し、同じ値では文書の順で後の要素を優先する。重なり順の値は、最も近い祖先の `style` にある `--mb-z-index`（Mantine の `ModalBase` が指定する。無ければ 0）から求める'
+    args: []
+    returns:
+      type: Element | null
+      description: 一番手前のモーダル。開いていなければ `null`
+    unit_tests:
+      - name: test_front_modal
+        case: 正常
+        summary: 一番手前のモーダルを返却する
+        condition: '`parametrize`: 同じ重なり順の `aria-modal="true"` の要素が 2 つ / 先に描いた、`--mb-z-index` の大きい要素と、後に描いた要素 / その前に `open` を持つ `dialog` / `data-side-panel` を持つ要素のみ / 無し'
+        mock: なし
+        expected: 後の要素 / 先に描いた要素 / `dialog` / `null` / `null`
+  - name: escapeStateOf
+    title: 押した時点の状態
+    kind: 関数
+    usecase: 共通
+    container: frontend/src/shared/core/escape-overlays.ts
+    summary: 最初に呼ばれた時に `hasOpenOverlay(event.target)` と `frontModal()` を求めて、モジュールの `WeakMap<Event, EscapeState>` にイベントごとに記録する。同じイベントで 2 回目以降に呼ばれた場合は、記録した値を返却する
+    args:
+      - name: event
+        type: KeyboardEvent
+        required: true
+        description: Esc の keydown のイベント
+    returns:
+      type: EscapeState
+      description: 押した時点の状態
+    unit_tests:
+      - name: test_escape_state_of
+        case: 正常
+        summary: 同じイベントでは最初の状態を返却する
+        condition: '`aria-modal="true"` の要素を配置して呼び、要素を削除して同じイベントで呼ぶ。続けて別のイベントで呼ぶ'
+        mock: なし
+        expected: 1 回目と 2 回目の `modal` が同じ要素で、別のイベントでは `null`
+  - name: watchEscapeState
+    title: 押した時点の記録の開始
+    kind: 関数
+    usecase: 共通
+    container: frontend/src/shared/core/escape-overlays.ts
+    summary: '`window` の keydown をキャプチャで受け、Esc の場合に `escapeStateOf(event)` を呼ぶ。イベントは止めない'
+    args: []
+    returns:
+      type: () => void
+      description: 受け取りを終える関数
+    unit_tests:
+      - name: test_watch_escape_state
+        case: 正常
+        summary: 後から登録した処理がモーダルを削除しても、押した時点の状態が残る
+        condition: '`watchEscapeState` を呼んだ後に、`aria-modal="true"` の要素を削除するハンドラと、`escapeStateOf` を呼ぶハンドラを順に `window` のキャプチャへ登録して Esc を押す'
+        mock: なし
+        expected: '`modal` が削除した要素'
+notes:
+  単体テスト: 同じフォルダの `escape-overlays.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  検出する要素: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 部品 | 開いていることを表す要素 | 検出が必要な理由 |
+    | --- | --- | --- |
+    | Mantine のポップオーバー・パスのコピーの失敗 | 押した要素を含む `[data-mantine-escape-popover]` | ドロップダウンの中で押した場合にのみ閉じる |
+    | 本文のマーカーのツールチップ（『term-tips』） | `#term-tip:popover-open` | `document` のキャプチャで受けるため、`window` のキャプチャで受けるモーダルより後になる |
+    | コードブロック・表・ファイルツリーの、手でコピーするパネル | 押した要素を含む `.mdmark-copy-panel` | パネルの中で押した場合にのみ閉じ、`preventDefault` を呼ばない |
+    | 本文のコメントの吹き出し | `.mdmark-comment-popover` | `preventDefault` を呼ばない |
+    | 脚注・用語のツールチップ | `.mdmark-fn-ref.is-open`・`.mdmark-term-wrap.is-open` | `preventDefault` を呼ばない |
+    | 図のツールチップ | `.mdmark-diagram-tip:not([hidden])` | 外枠より後に `document` へ登録したハンドラで `preventDefault` を呼ぶ |
+    | 図の書き出しのメニュー | 押した要素を含む `.mdmark-diagram` の中の `.mdmark-diagram-export:not([hidden])` | 図の中で押した場合にのみ閉じ、モーダルより後に受ける |
+    | 表の列の絞り込み | `.mdmark-filter-drawer:not([hidden])` | `preventDefault` を呼ばない |
+    | 表のメニュー | `.mdmark-table-menu-panel:not([hidden])` | `preventDefault` を呼ばない |
+    | 狭い幅の目次 | 押した要素を含む `.mdmark-side-toc[data-open]` | `preventDefault` を呼ばない |
+    | 図の選択 | 押した要素を含む `.mdmark-diagram` の中の `[data-selected]`・`.is-selected`・`[data-tool="back"]:not(:disabled)` | 選択の解除か、グループの外へ戻る操作になる |
+    | 図の手順の帯 | 押した要素を含む `.map-band:not(.is-idle) .map-band-steps` | 手順の表示を終える。モーダルより後に受ける |
+
+    <!-- /table -->
+
+    部品の中で押した場合にのみ閉じる部品は、「押した要素を含む」に限定する。フォーカスが部品の外にある場合に、部品もパネルも閉じない状態を防ぐ。
+    `.map-participant` を持つ図（シーケンス図）では、「外へ戻る」を検出しない。シーケンス図は Esc で外へ戻らないため。
+    mdmark のバージョンを上げる場合は、Esc を受ける部品がこの表と合うかを確認する。
+  defaultPrevented のみで判定しない理由: |-
+    外枠は `document` へ先に登録するため、開いた時に `document` へ登録する部品の `preventDefault` は、外枠の判定に間に合わない。
+    `preventDefault` を呼ばない部品もある。
+    このため、押した時点の要素で検出する。
+  確認した内容: |-
+    mdmark v0.16.0 が Esc を受ける処理の全てを、コードで確認した。
+    Chromium で、脚注・本文のマーカーのツールチップ・図の選択・図の書き出しのメニューを、表の要素で検出できることを確認した。
+    次の行は、プレビューの画面で部品を開けないため、単体テストのみで確認する。mdmark の機能をオンにした場合や、mdmark の描き方が変わった場合に備えて、検出の条件は残す。
+
+    | 行 | 開けない理由 |
+    | --- | --- |
+    | 表の列の絞り込み・表のメニュー | 本文の表に表のマーカーを付けても、絞り込みのボタンとメニューのボタンが描かれない |
+    | 手でコピーするパネル | クリップボードへの書き込みを失敗させても、パネルが出ない |
+    | 本文のコメントの吹き出し・mdmark の用語のツールチップ | プレビューは mdmark の `comments`・`glossary` の機能をオフにして描く |
+    | 図のツールチップ | 図の拡大の `<mdmark-map>` で、ノードに乗せても出ない |
+
+    そのほかの行は、結合テストで部品を開いて確認する。
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `hasOpenOverlay` | overlay・popover・tooltip・Escape・開いている | 『term-tips』の `hasOpenTip`、Mantine の `getEscapeLayer` | 別に新規作成する。`hasOpenTip` は本文のマーカーのツールチップのみ、`getEscapeLayer` は押した要素の祖先にある Mantine の部品のみを扱う |
+    | `frontModal` | modal・dialog・手前・aria-modal | Mantine の `Modal.Stack` | 別に新規作成する。`Modal.Stack` は対象のモーダルを 1 か所で組む必要があり、別の画面が開くモーダルと mdmark のダイアログを含められない |
+  一番手前のモーダルの判定: |-
+    文書の順のみでは決まらない。
+    確認ダイアログ（『confirm-dialog』）は、`ModalsProvider` が起動時に外側の要素を描くため、後から開いた全画面より文書の順で前になる。
+    見た目では、`ModalsProvider` が `z-index` に 1 を加えるため手前になる。
+
+    処理の途中では判定を変えない。
+    確認ダイアログの Esc の処理は起動時に登録されるため先に動き、`theme` の `duration` が 0 のため、すぐに文書から外れる。
+    `modal-frame` が後から求めると、下のモーダルが一番手前になる。
+    このため、『app』が最初の描画の `useLayoutEffect` で `watchEscapeState` を呼び、どのモーダルの処理より先に記録する。
+    『use-escape-close』の登録では間に合わない。外枠はルーターの読み込みの後に描かれ、Chromium では確認ダイアログの処理の登録が約 0.8 秒先だった。
+
+    『app』の無い Storybook では、最初に受けた `ModalFrame` が記録する。`ModalFrame` どうしの重なりは正しく判定する。確認ダイアログとの重なりは判定できないため、ストーリーでは重ねない。
+
+    単体テストの環境で、全画面の `ModalFrame` に確認ダイアログを重ねて Esc を押し、変更前は両方が閉じること、この判定では確認ダイアログのみが閉じることを確認した。
+visibility: internal
+data_models:
+  - name: EscapeState
+    title: Esc を押した時点の状態
+    container: frontend/src/shared/core/escape-overlays.ts
+    usecase: 共通
+    summary: Esc を受ける処理が共有する、押した時点の重なり
+    properties:
+      - name: overlay
+        type: boolean
+        description: 手前の部品が Esc を受けるか（`hasOpenOverlay` の戻り値）
+      - name: modal
+        type: Element | null
+        description: 一番手前のモーダル（`frontModal` の戻り値）

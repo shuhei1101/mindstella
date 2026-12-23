@@ -181,11 +181,11 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
         </div>
         {/* 右端のボタンは、狭い幅でも隠れないよう横にスクロールする並びの外に置く */}
         {full ? (
-          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" title="元の大きさに戻す" onClick={onToggleFull}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" title="元の大きさに戻す（Esc）" onClick={onToggleFull}>
             <Icon name="shrink" />
           </ActionIcon>
         ) : (
-          <ActionIcon variant="subtle" className={classes.close} aria-label="詳細を閉じる" onClick={onClose}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="詳細を閉じる" title="閉じる（Esc）" onClick={onClose}>
             <Icon name="x" />
           </ActionIcon>
         )}

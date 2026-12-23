@@ -22,7 +22,14 @@ components:
         condition: '`validate` が `保存先` に `{value: D-2}`、`D-99` に `{error: ...}` を返す。順に入れて Enter'
         mock: なし
         expected: '`onChange` が `[D-2]` で 1 回だけ。`D-99` は入力欄に残り、直下に「入力の誤り: ...」、入力欄が `aria-invalid` と `aria-describedby` を持つ'
+      - name: test_chips_input_when_remove_title
+        case: 正常
+        summary: × のツールチップ
+        condition: 値を 1 つ持つ入力を描く
+        mock: なし
+        expected: × の `title` が、読み上げの名前と同じ
     container: frontend/src/shared/components/chips-input.tsx
 notes:
   単体テスト: 同じフォルダの `chips-input.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  ツールチップ: × の `title` は `aria-label` と同じ文言にする
 visibility: internal

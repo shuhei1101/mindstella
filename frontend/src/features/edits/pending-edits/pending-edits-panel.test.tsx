@@ -45,3 +45,18 @@ describe("PendingEditsPanel", () => {
     expect(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.md」を開く" })).toBeInTheDocument();
   });
 });
+
+describe("PendingEditsPanel Esc", () => {
+  // 閉じるボタンのツールチップと Esc（正常系）
+  test("pending_edits_panel_when_escape", async () => {
+    // 準備
+    stubEdits([EDIT]);
+    renderRoute("/?tab=decisions&panel=pending");
+    const title = (await screen.findByRole("button", { name: "保存待ちの編集を閉じる" })).getAttribute("title");
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(title).toBe("閉じる（Esc）");
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).has("panel")).toBe(false); });
+  });
+});

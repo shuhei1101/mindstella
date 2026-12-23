@@ -6,6 +6,7 @@ import { Icon, StatusMark } from "@/shared/components/icon";
 import type { Filters } from "@/shared/core/filters";
 import { PresetSave, type PresetSaveProps } from "@/shared/components/preset-save";
 import { TagExprEditor } from "@/shared/components/tag-expr-editor";
+import { useEscapeLayer } from "@/shared/hooks/use-escape-close";
 import { simpleTagsOf, type PresetChoice, type PresetFilter } from "@/shared/core/presets";
 
 import classes from "./filter-drawer.module.css";
@@ -100,6 +101,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
       released();
     };
   }, []);
+  useEscapeLayer("drawer", onClose);
   // 簡易で表せない式は、タグの条件を詳細の表示にする
   const complex = tagExpr !== null && simpleTagsOf(tagExpr) === null;
   const [writing, setWriting] = useState(complex);
@@ -109,17 +111,10 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
     <>
     {/* 後ろの画面をトップバーとタブのバーの下からグレーアウトし、押すと閉じる */}
     <div data-scrim aria-hidden="true" className={classes.scrim} onClick={onClose} />
-    {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- ドロワーが Esc を受ける */}
     <div
       ref={root}
       role="dialog"
       aria-labelledby="drawer-title"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          onClose();
-        }
-      }}
       data-narrow={narrow || undefined}
       className={classes.drawer}
     >
@@ -130,7 +125,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
         <span aria-live="polite" className={classes.total}>
           {filtering ? `${String(total)} 件中 ${String(shown)} 件` : `${String(total)} 件`}
         </span>
-        <ActionIcon variant="subtle" aria-label="絞り込みを閉じる" className={classes.pushRight} onClick={onClose}>
+        <ActionIcon variant="subtle" aria-label="絞り込みを閉じる" title="閉じる（Esc）" className={classes.pushRight} onClick={onClose}>
           <Icon name="x" />
         </ActionIcon>
       </div>

@@ -158,3 +158,17 @@ describe("Table", () => {
     expect(watched()).toEqual(["id", "status"]);
   });
 });
+
+describe("Table tooltips", () => {
+  // 列の固定のツールチップ（正常系）
+  test("table_when_pin_title", () => {
+    // 実行
+    render(<Table {...props({ pinTo: "title" })} />);
+    // 検証
+    for (const { name, pressed } of [{ name: "状態まで固定", pressed: "false" }, { name: "タイトルまで固定", pressed: "true" }]) {
+      const pin = screen.getByRole("button", { name });
+      expect(pin).toHaveAttribute("aria-pressed", pressed);
+      expect(pin).toHaveAttribute("title", name);
+    }
+  });
+});

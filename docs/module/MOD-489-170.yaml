@@ -42,6 +42,7 @@ directory: |-
     core/
       app-error.ts        AppError
       embedded.ts         配る書き出しの埋め込みの記録と、API の応答の代わり
+      escape-overlays.ts  Esc を先に受ける部品と、一番手前のモーダルの検出
       workspace-path.ts   開いた画面のワークスペースのパスの頭と、端末の保存領域のキー
       preview-search.ts   SPA の search の Zod と、記録に合わせた補正
       records.ts          記録の型・索引・関係する項目
@@ -61,6 +62,7 @@ directory: |-
       use-preview-search.ts  search の読み書き
       use-diff-view.ts    差分の表示の時点と印
       use-edits.ts        保存待ちの編集の mutation
+      use-escape-close.ts 重なりの一番上にある 1 つを Esc で閉じる処理と、閉じる処理の登録
       use-comments.ts     レビュー中の書き込みの mutation と下書きの保存
       use-voice-input.ts  文字起こしの可否と、録音・文字起こし・すぐ送る
       use-screen-filters.ts  画面の絞り込みの条件

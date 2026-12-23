@@ -75,6 +75,7 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
             type="button"
             disabled={disabled}
             aria-label={`${entry.name} を解除`}
+            title={`${entry.name} を解除`}
             className={classes.remove}
             onClick={() => {
               onChange(output(current.filter((_, position) => position !== index)), entry.name);

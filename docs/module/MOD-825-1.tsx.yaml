@@ -61,6 +61,12 @@ components:
         condition: 書き込みを拒否させて押した後、Esc を押す
         mock: '`navigator.clipboard.writeText`（拒否する）'
         expected: ポップオーバーが無く、ボタンにフォーカスがある
+      - name: test_copy_path_button_when_escape_in_modal
+        case: 正常
+        summary: モーダルの中の Esc はポップオーバーのみを閉じる
+        condition: '`ModalFrame` の中に描き、書き込みを拒否させて押した後、Esc を押す'
+        mock: '`navigator.clipboard.writeText`（拒否する）・モーダルの `onClose`（`vi.fn`）'
+        expected: ポップオーバーが無く、`onClose` が呼ばれない
 constants:
   - name: COPIED_RESET_MS
     title: コピーしたと示す時間
@@ -76,3 +82,4 @@ notes:
     | --- | --- | --- | --- |
     | `CopyPathButton` | clipboard・writeText・コピー | preview-shell.tsx の通知の文のコピー・detail-comments.tsx の `onCopyBody`・body-view.tsx の図の原文のコピー | 別途新規作成する。どれも書き込むだけで、結果をボタンの上で示す・書き込めないときにパスを出す処理を持たない。3 つの画面の見出しで同じ振る舞いを使用するため、共有の部品（`shared/components/`）にする |
     | 書き込めないときのポップオーバー | popover・Popover | Mantine の `Popover` | 既存を使用する |
+  全画面での Esc: '`Popover` に `closeOnEscape={false}` を指定しているため、Mantine はドロップダウンに `data-mantine-escape-popover` を付けない。ドロップダウンの中身を、この属性を持つ `div` で包む。『escape-overlays』は、この属性でポップオーバーを検出する'

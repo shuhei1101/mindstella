@@ -126,6 +126,7 @@ const addFoldButton = ({ heading, stored, memory }: { heading: HTMLElement; stor
   if (body === null) return;
   const name = heading.dataset["heading"] ?? headingLabel(heading);
   const marker = heading.getAttribute(SECTION_OPEN_ATTR) === "false" ? "closed" : "open";
+  const label = `${headingLabel(heading)}を開閉`;
   /** 開閉を変えて記録に書き込む */
   const toggle = (folded: boolean): void => {
     setFolded({ heading, folded });
@@ -142,7 +143,8 @@ const addFoldButton = ({ heading, stored, memory }: { heading: HTMLElement; stor
         type: "button",
         "aria-expanded": "true",
         "aria-controls": body.id,
-        "aria-label": `${headingLabel(heading)}を開閉`,
+        "aria-label": label,
+        title: label,
         onclick: () => toggle(heading.dataset["folded"] !== "true"),
       },
       children: [markupIcon("chev")],

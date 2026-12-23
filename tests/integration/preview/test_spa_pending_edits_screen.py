@@ -11,6 +11,7 @@ from preview_edit_helpers import edit_edits, edit_items, read_items_file
 from preview_fixture_types import WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
+from preview_escape_helpers import blur_focus
 from preview_spa_helpers import assert_below_topbar, open_spa
 from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
 
@@ -317,3 +318,22 @@ def test_left_width_shared(page: Page, write_edit_preview: WriteReviewPreview, m
     expect(panel).to_be_visible()
     assert panel.evaluate("(e) => e.getBoundingClientRect().width") == 500
     expect(panel.get_by_role("separator")).to_have_count(0)
+
+
+def test_close_tooltip(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """閉じるボタンのツールチップは「閉じる（Esc）」（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, make_edit)
+    # 検証
+    expect(_panel(page).get_by_role("button", name="保存待ちの編集を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+
+
+def test_escape_when_focus_outside(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """フォーカスがパネルの外にあっても、保存待ちのパネルのみを開いている間の Esc でパネルを閉じる（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, make_edit)
+    blur_focus(page)
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_panel(page)).to_have_count(0)

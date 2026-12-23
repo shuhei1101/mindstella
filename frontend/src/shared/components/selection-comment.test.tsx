@@ -64,3 +64,13 @@ describe("SelectionComment", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("SelectionComment mark", () => {
+  // 入口を検出する属性を持つ（正常系）
+  test("selection_comment_entry_mark", () => {
+    // 実行
+    render(<SelectionComment anchor={{ first: rect(300), last: rect(320) }} area={area} onOpen={vi.fn()} onClose={vi.fn()} />);
+    // 検証
+    expect(screen.getByRole("group", { name: "選んだ箇所の操作" })).toHaveAttribute("data-selection-entry");
+  });
+});

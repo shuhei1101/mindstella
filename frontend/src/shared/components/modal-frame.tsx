@@ -1,8 +1,9 @@
 // モーダルの土台（部品設計『モーダルの土台.tsx』）。中身を持つモーダルが、幕・面・見出しの組み立てと読み上げの名前を共有する
 import { ActionIcon, Modal, type ModalRootProps } from "@mantine/core";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { Icon } from "@/shared/components/icon";
+import { escapeStateOf } from "@/shared/core/escape-overlays";
 
 import classes from "./modal-frame.module.css";
 
@@ -47,6 +48,22 @@ const useFocusReturn = ({ opened, returnFocusTo }: { opened: boolean; returnFocu
   }, [opened, element]);
 };
 
+/** 一番手前のモーダルのときのみ Esc で閉じる。Mantine の `closeOnEscape` は、mdmark の部品のツールチップと、上に重ねたモーダルを開いている間も閉じる */
+const useFrontEscape = ({ opened, content, onClose }: { opened: boolean; content: RefObject<HTMLDivElement | null>; onClose: () => void }): void => {
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!opened) return undefined;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || event.isComposing) return;
+      if (event.target instanceof Element && event.target.getAttribute("data-mantine-stop-propagation") === "true") return;
+      const { overlay, modal } = escapeStateOf(event);
+      if (!overlay && modal !== null && modal === content.current) close();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => { window.removeEventListener("keydown", onKeyDown, true); };
+  }, [opened, content]);
+};
+
 type ModalFrameProps = {
   /** 見出し。読み上げの名前にもなる */
   title: string;
@@ -72,6 +89,8 @@ type ModalFrameProps = {
 
 export const ModalFrame = ({ title, opened = true, onClose, titleHidden = false, closeLabel, focusTitle = false, description, contentClassName, modalProps, returnFocusTo, children }: ModalFrameProps) => {
   useFocusReturn({ opened, returnFocusTo });
+  const content = useRef<HTMLDivElement>(null);
+  useFrontEscape({ opened, content, onClose });
   const heading = (
     <Modal.Title className={titleHidden ? classes.hiddenTitle : classes.title} {...(focusTitle ? { tabIndex: -1, "data-autofocus": true } : {})}>
       {/* eslint-disable-next-line no-restricted-syntax -- モーダルの名前で、中の ID をリンクにしない */}
@@ -79,16 +98,16 @@ export const ModalFrame = ({ title, opened = true, onClose, titleHidden = false,
     </Modal.Title>
   );
   return (
-    <Modal.Root opened={opened} onClose={onClose} returnFocus={false} {...modalProps}>
+    <Modal.Root opened={opened} onClose={onClose} returnFocus={false} closeOnEscape={false} {...modalProps}>
       <Modal.Overlay />
-      <Modal.Content classNames={contentClassName === undefined ? {} : { content: contentClassName }}>
+      <Modal.Content ref={content} classNames={contentClassName === undefined ? {} : { content: contentClassName }}>
         {titleHidden ? (
           heading
         ) : (
           <Modal.Header data-closable={closeLabel !== undefined || undefined} className={classes.header}>
             {heading}
             {closeLabel === undefined ? null : (
-              <ActionIcon variant="subtle" aria-label={closeLabel} onClick={onClose}>
+              <ActionIcon variant="subtle" aria-label={closeLabel} title="閉じる（Esc）" onClick={onClose}>
                 <Icon name="x" />
               </ActionIcon>
             )}

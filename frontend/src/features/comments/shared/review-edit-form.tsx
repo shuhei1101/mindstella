@@ -107,6 +107,8 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
           ref={fieldRef}
           aria-label={`${label}の本文`}
           aria-keyshortcuts="Control+Enter"
+          // 詳細の全画面が Esc で閉じず、書き換えのみを捨てるようにする
+          data-mantine-stop-propagation="true"
           value={body}
           readOnly={fieldLocked(saving, phase)}
           // 録音中は波形と入れ替えて隠す（削除しないので中身と選んだ範囲が残る）

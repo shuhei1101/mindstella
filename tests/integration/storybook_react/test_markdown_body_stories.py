@@ -808,3 +808,11 @@ def test_library_loading(open_story: OpenStory, page_errors: list[str]) -> None:
     expect(page.locator("#storybook-root")).not_to_contain_text("本文の段落です。")
     expect(page.locator("#storybook-root")).not_to_contain_text("mdmark を読み込めない")
     assert page_errors == []
+
+
+def test_fold_tooltip(open_story: OpenStory) -> None:
+    """見出しの開閉の矢印のツールチップは、読み上げの名前と同じ「{見出し}を開閉」（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-markdownbody--sections")
+    # 検証
+    expect(page.get_by_role("button", name="料金を開閉")).to_have_attribute("title", "料金を開閉")

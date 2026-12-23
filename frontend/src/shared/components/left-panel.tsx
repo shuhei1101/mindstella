@@ -38,6 +38,8 @@ export const LeftPanel = ({ as: Element = "aside", resizerLabel, children, style
     <Element
       {...rest}
       className={`${classes.panel} ${className ?? ""}`}
+      // `aria-modal` を持つ場合も、Esc の処理が開いているモーダルと数えないための目印
+      data-side-panel
       data-front={front || undefined}
       style={resizable ? { ...style, width } : style}
       onPointerDownCapture={(event) => {

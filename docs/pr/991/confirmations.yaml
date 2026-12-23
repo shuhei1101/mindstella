@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 詳細パネルと左のパネルを両方開いている場合に、Esc で先に閉じる側
+    decision: 幅によらず、手前に出ている側から閉じる。左のパネルを開いて詳細パネルがグレーアウトしていれば、左のパネルを先に閉じる（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 914c9311
+    thread: https://github.com/shuhei1101/mindstella/pull/991#discussion_r5024551845

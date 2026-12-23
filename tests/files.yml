@@ -1955,6 +1955,16 @@ files:
   related:
   - to: IF-531-7
     type: see_also
+- path: integration/preview/preview_escape_helpers.py
+  name: Esc で一番手前の 1 つを閉じる結合テストの補助
+  description: 詳細パネルと詳細の全画面で、Esc を先に受ける本文の部品（用語と脚注のツールチップ・選んだ箇所の入口・エクスポートのメニュー・再生のダイアログ）を開く本文と開き方。Esc の結合テストの準備を追加・変更するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:キー操作
 - path: integration/preview/preview_favorites_helpers.py
   name: お気に入りの画面の結合テストの補助
   description: 画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確かめる、画面の結合テストの共通の手順。テストの準備や共有の操作を追加・変更するときに読む。

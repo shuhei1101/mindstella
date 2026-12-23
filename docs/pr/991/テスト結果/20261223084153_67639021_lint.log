@@ -1,0 +1,57 @@
+# lint（全ての検査で違反なし）
+# commit: 67639021
+# 全件実行のコマンドを検査ごとに分けて並列に実行した。basedpyright と lint_imports.py は worktree の .venv（requirements-dev.txt）で実行した
+
+$ ruff check plugins tests tools
+All checks passed!
+exit 0
+
+$ basedpyright
+0 errors, 0 warnings, 0 notes
+exit 0
+
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 68 files, 324 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+exit 0
+
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+exit 0
+
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+exit 0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit 0
+

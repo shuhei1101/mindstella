@@ -132,3 +132,13 @@ describe("matchFilterCandidates", () => {
     expect(matched.map(({ value }) => value)).toEqual(expected);
   });
 });
+
+describe("SearchDialog tooltip", () => {
+  // 閉じるボタンのツールチップ（正常系）
+  test("search_dialog_when_close_title", () => {
+    // 実行
+    render(<SearchDialog {...props()} />);
+    // 検証
+    expect(screen.getByRole("button", { name: "検索を閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+  });
+});

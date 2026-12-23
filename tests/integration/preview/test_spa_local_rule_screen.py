@@ -10,6 +10,7 @@ from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_fixture_types import WriteReviewPreview
+from preview_escape_helpers import blur_focus
 from preview_library_helpers import (
     LIBRARY_DRAWN_MS,
     LIBRARY_TIMEOUT_MS,
@@ -654,3 +655,56 @@ def test_body_when_library_timed_out(page: Page, write_edit_preview: WriteReview
     expect(_pane(page).get_by_text("mdmark を読み込めないため、本文を原文のまま出しています。")).to_be_visible()
     expect(_pane(page).get_by_text("| 検討事項 | 案は 3 つまで | D-1 |")).to_be_visible()
     expect(_pane(page).locator("[data-body-loading]")).to_have_count(0)
+
+
+def test_header_tooltips(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """見出しの閉じるボタンのツールチップは「閉じる」、全画面の元の大きさに戻すボタンは「元の大きさに戻す（Esc）」（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証（ペイン）
+    expect(_pane(page).get_by_role("button", name="ローカルルールを閉じる")).to_have_attribute("title", "閉じる")
+    # 実行
+    _pane(page).get_by_role("button", name="全画面表示").click()
+    # 検証（全画面）
+    expect(_full(page).get_by_role("button", name="元の大きさに戻す")).to_have_attribute("title", "元の大きさに戻す（Esc）")
+
+
+def test_escape_keeps_pane(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """ローカルルールのペインは Esc で閉じない（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    blur_focus(page)
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_pane(page)).to_be_visible()
+    expect(page).to_have_url(re.compile(r"rule=1"))
+
+
+def test_full_screen_escape_when_confirming(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """全画面に破棄の確認を重ねている間の Esc は確認のみを閉じ、次の Esc で全画面を閉じる（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    url, root = write_edit_preview(make_item("D-1"))
+    (root / "CLAUDE.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
+    open_spa(page, url, "?tab=decisions")
+    page.get_by_role("button", name=re.compile("^ローカルルール")).click()
+    expect(_pane(page)).to_be_visible()
+    _pane(page).get_by_role("button", name="編集する").click()
+    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("button", name="全画面表示").click()
+    expect(_full(page)).to_be_visible()
+    page.go_back()
+    confirm = page.get_by_role("dialog", name="適用していない入力を破棄しますか")
+    expect(confirm).to_be_visible()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(confirm).to_have_count(0)
+    expect(_full(page)).to_be_visible()
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(_full(page)).to_have_count(0)
+    expect(_pane(page)).to_be_visible()

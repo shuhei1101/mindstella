@@ -28,8 +28,15 @@ components:
         condition: '`initialScrollTop` 300 で描き、戻した代入で発生した `scroll` の後に、子の要素を追加して `ResizeObserver` の通知を発生させる'
         mock: '`ResizeObserver`'
         expected: '`scrollTop` が 300で、`onBodyScroll` が呼ばれない'
+      - name: test_diff_minimap_selection_scope
+        case: 正常
+        summary: 入口を閉じた後にフォーカスを受ける領域を示す
+        condition: 本文を描く
+        mock: なし
+        expected: 「詳細の本文」の領域が `data-selection-scope` を持ち、`focus()` でフォーカスを受ける
     container: frontend/src/shared/components/diff-minimap.tsx
 notes:
   単体テスト: 同じフォルダの `diff-minimap.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   位置を戻すのをやめる契機: '`initialScrollTop` を受けたときに本文の伸び縮みで位置を戻し続ける処理は、`wheel`・`pointerdown`・`keydown` に加え、本文のスクロール領域の `scroll` で `scrollTop` が直前に戻した値（代入した後に読んだ値。本文が短いときはブラウザが詰めた値）と違うときにもやめる。スクロールバーの操作・支援技術・スクリプトの `scrollTop` の代入など、`wheel`・`pointerdown`・`keydown` を伴わないスクロールの後に、本文の描き終わりで先頭へ戻さないため（#791）'
+  選んだ箇所の入口を閉じた後のフォーカス: 本文のスクロール領域に `data-selection-scope` を付ける。『use-escape-close』が、選んだ箇所の入口を Esc で閉じる際のフォーカスの移り先にする
 visibility: internal

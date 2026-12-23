@@ -205,3 +205,61 @@ describe("CommentsPanel", () => {
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty("panel"));
   });
 });
+
+describe("CommentsPanel close and Esc", () => {
+  const useThreads = (): void => {
+    server.use(
+      transcription,
+      http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
+      http.get("/api/threads", () => HttpResponse.json({ threads: [{ ...thread("TH-1", "open", "一つ目"), tags: ["画面"] }] })),
+      http.post("/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
+    );
+  };
+
+  // 閉じるボタンのツールチップは、Esc で閉じる一覧でのみ Esc を案内する（正常系）
+  test.each([
+    { name: "list", search: "", title: "閉じる（Esc）" },
+    { name: "thread", search: "&thread=TH-1", title: "閉じる" },
+    { name: "review", search: "&review=1", title: "閉じる" },
+  ])("comments_panel_when_close_title ($name)", async ({ search, title }) => {
+    // 準備
+    useThreads();
+    // 実行
+    renderRoute(`/?panel=comments${search}`);
+    // 検証
+    expect(await screen.findByRole("button", { name: "コメントの一覧を閉じる" })).toHaveAttribute("title", title);
+  });
+
+  // 新規スレッドの入力とタグの絞り込みの × のツールチップ（正常系）
+  test("comments_panel_when_close_title (inner)", async () => {
+    // 準備
+    useThreads();
+    renderRoute("/?panel=comments&ttag=%E7%94%BB%E9%9D%A2");
+    const panel = await screen.findByRole("dialog", { name: "コメント" });
+    // 実行
+    await userEvent.click(within(panel).getByRole("button", { name: "新規スレッド" }));
+    // 検証
+    expect(within(panel).getByRole("button", { name: "新規スレッドの入力を閉じる" })).toHaveAttribute("title", "閉じる");
+    expect(await within(panel).findByRole("button", { name: "タグ「画面」の絞り込みを外す" })).toHaveAttribute("title", "タグ「画面」の絞り込みを外す");
+  });
+
+  // Esc で前の画面へ戻る（正常系）
+  test.each([
+    { name: "list", search: "", removed: "panel", kept: null, focus: null },
+    { name: "thread", search: "&thread=TH-1", removed: "thread", kept: "comments", focus: "thread:TH-1" },
+    { name: "review", search: "&review=1", removed: "review", kept: "comments", focus: null },
+  ])("comments_panel_when_escape ($name)", async ({ search, removed, kept, focus }) => {
+    // 準備
+    useThreads();
+    renderRoute(`/?panel=comments${search}`);
+    const panel = await screen.findByRole("dialog", { name: "コメント" });
+    if (removed !== "panel") await within(panel).findByRole("button", { name: /戻る/ });
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).has(removed)).toBe(false); });
+    expect(new URLSearchParams(window.location.search).get("panel")).toBe(kept);
+    if (focus !== null) await waitFor(() => { expect(panel.querySelector(`[data-focus="${focus}"]`)).toHaveFocus(); });
+  });
+});

@@ -76,3 +76,12 @@ def test_unknown_tag(open_story: OpenStory) -> None:
     # 検証
     expect(page.get_by_text("該当するタグはありません")).to_be_visible()
     assert page.get_by_role("button", name="未登録 を解除").count() == 0
+
+
+@pytest.mark.parametrize("name", [pytest.param("条件削除", id="condition"), pytest.param("グループ削除", id="group"), pytest.param("画面 を解除", id="tag_chip")])
+def test_button_tooltip(open_story: OpenStory, name: str) -> None:
+    """削除のボタンとタグのチップの × のツールチップは、読み上げの名前と同じ文言（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-tagexpreditor--nested")
+    # 検証
+    expect(page.get_by_role("button", name=name).first).to_have_attribute("title", name)

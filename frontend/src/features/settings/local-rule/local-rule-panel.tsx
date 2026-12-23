@@ -103,11 +103,11 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
         </div>
         {/* 右端のボタンは、狭い幅でも隠れないよう横にスクロールする並びの外に置く */}
         {full ? (
-          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" title="元の大きさに戻す" onClick={onToggleFull}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="元の大きさに戻す" title="元の大きさに戻す（Esc）" onClick={onToggleFull}>
             <Icon name="shrink" />
           </ActionIcon>
         ) : (
-          <ActionIcon variant="subtle" className={classes.close} aria-label="ローカルルールを閉じる" onClick={onClose}>
+          <ActionIcon variant="subtle" className={classes.close} aria-label="ローカルルールを閉じる" title="閉じる" onClick={onClose}>
             <Icon name="x" />
           </ActionIcon>
         )}
@@ -128,7 +128,7 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
   return (
     <>
       <LocalRuleHeader {...header} pending={localRule.staged === null ? null : localRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === LOCAL_RULE_TARGET).length} path={localRule.path} />
-      <div ref={scroller} className={classes.body}>
+      <div ref={scroller} data-selection-scope tabIndex={-1} className={classes.body}>
         {localRule.failed ? (
           <p role="alert" className={classes.error}>
             <Icon name="alert" className={classes.icon} />

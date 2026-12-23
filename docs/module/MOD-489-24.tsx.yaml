@@ -68,6 +68,12 @@ components:
         condition: '`parametrize`: `full` が `false` / `true`。表示された全画面のボタンを押す'
         mock: なし（`onToggleFull` は vi.fn）
         expected: 「全画面表示」が「次の項目へ進む」と同じ並びの中にあり、「詳細を閉じる」が並びの外にあり、「元の大きさに戻す」が無い / 「元の大きさに戻す」が並びの外にあり、「全画面表示」と「詳細を閉じる」が無い。どちらも `onToggleFull` が 1 回呼ばれる
+      - name: test_detail_header_when_close_title
+        case: 正常
+        summary: 右端のボタンのツールチップ
+        condition: '`parametrize`: `full` が `false` / `true`'
+        mock: なし
+        expected: 「詳細を閉じる」の `title` が「閉じる（Esc）」 / 「元の大きさに戻す」の `title` が「元の大きさに戻す（Esc）」
 notes:
   単体テスト: 同じフォルダの `detail-header.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   一覧の並びの前後: '`sibling` を受けたとき、戻る・進むの左に `SiblingNav` を描き、`useShortcut`（モジュール構成『use-shortcut』）で `item.prev` を `onPrev`（先頭では無効）、`item.next` を `onNext`（末尾では無効）に割り当てる。戻り値の `active` が真のときだけ `SiblingNav` の `keys` に `keys`・`label` を指定する。ID の `span` は縮めず折り返さず（`flex-shrink: 0`・`white-space: nowrap`）、見出しのタイトルは 1 行で省略する（`min-width: 0`・`text-overflow: ellipsis`。#690）'
@@ -78,4 +84,5 @@ notes:
   ローカルルールのペインとの共用: '`HistoryButton`・`TabSwitch` を export し、ローカルルールのペイン（モジュール構成『local-rule-panel』）の見出しも使用する。`HeaderTabSwitch` に出すタブ `keys?: readonly DetailTab[]`（省くと本文・関連・コメントの全て）を加え、`TabSwitch` は `keys` にあるタブのボタンだけを描く。確認はモジュール構成『local-rule-panel』の `test_local_rule_panel_when_tabs` で行う'
   パスのコピー: '`item.file_path` があるときだけ、エクスポートの右に部品『パスのコピーのボタン』（`CopyPathButton`。`path` は `item.file_path`、`label` は「パスをコピー」、`className` は見出しのほかのアイコンだけのボタンと同じ大きさ）を描く。配る書き出しの記録は `file_path` を持たないため、ボタンを描かない（部品設計『パスのコピーのボタン』。#825）。単体テスト `test_detail_header_when_copy_path`（`parametrize`: `item.file_path` が `/home/u/ws/docs/A-1.mark.md` / 無い。「パスをコピー」のボタンがエクスポートの右にある / 無い）を追加する'
   外部の資料: '外部の資料を開いたときは、使用する側（『detail-panel』）が「編集する」のトグルを出さないように指定する（インターフェース定義『画面からの編集』の制約「外部の資料」）。エクスポートを出すかを決める形式は `docFormatOf(item, index.data.external_docs?.[item.id])`（『records』）で決める（変換で表示する外部の資料も `md` としてエクスポートを出す）。単体テスト `test_detail_header_when_not_editable`（編集できない指定で「編集する」のボタンが無い）と `test_detail_header_when_converted_external`（`external.path` が `content/prompts/p1.yaml` で `body_format: converted` の `ok` の外部の資料で、エクスポートがある）を追加する'
+  ツールチップ: 閉じるの `title` は「閉じる（Esc）」、元の大きさに戻すの `title` は「元の大きさに戻す（Esc）」にする。`aria-label` は変更しない
 visibility: internal

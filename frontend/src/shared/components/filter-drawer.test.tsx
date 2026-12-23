@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { Filters } from "@/shared/core/filters";
 import type { PresetFilter } from "@/shared/core/presets";
 import { FilterDrawer } from "@/shared/components/filter-drawer";
 import classes from "@/shared/components/filter-drawer.module.css";
+import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -136,5 +138,27 @@ describe("FilterDrawer", () => {
     // 検証
     expect(container.querySelector(`.${String(classes.changeDot)}`)).not.toBeNull();
     expect(onToggleValue).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** 外枠の代わりに Esc を受ける */
+const EscapeHost = ({ children }: { children: ReactNode }) => {
+  useEscapeClose({ raised: false, overlapsLeft: false });
+  return children;
+};
+
+describe("FilterDrawer Esc", () => {
+  // 閉じるボタンのツールチップと Esc（正常系）
+  test.each([{ name: "body", focus: false }, { name: "input", focus: true }])("filter_drawer_when_escape ($name)", async ({ focus }) => {
+    // 準備
+    const onClose = vi.fn();
+    render(<EscapeHost><FilterDrawer groups={[]} selected={{}} total={2} shown={2} texts={[{ key: "title", label: "タイトル", value: "" }]} onToggleValue={vi.fn()} onClearGroup={vi.fn()} onClearAll={vi.fn()} onClose={onClose} onTextChange={vi.fn()} /></EscapeHost>);
+    if (focus) screen.getByRole("searchbox", { name: "タイトル" }).focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // 実行
+    await userEvent.keyboard("{Escape}");
+    // 検証
+    expect(screen.getByRole("button", { name: "絞り込みを閉じる" })).toHaveAttribute("title", "閉じる（Esc）");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

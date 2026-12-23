@@ -95,3 +95,17 @@ describe("DiffMinimap", () => {
     expect(onBodyScroll).not.toHaveBeenCalled();
   });
 });
+
+describe("DiffMinimap selection scope", () => {
+  // 入口を閉じた後にフォーカスを受ける領域を示す（正常系）
+  test("diff_minimap_selection_scope", () => {
+    // 準備
+    render(<DiffMinimap shown={false}><p>本文</p></DiffMinimap>);
+    const region = screen.getByRole("region", { name: "詳細の本文" });
+    // 実行
+    region.focus();
+    // 検証
+    expect(region).toHaveAttribute("data-selection-scope");
+    expect(region).toHaveFocus();
+  });
+});

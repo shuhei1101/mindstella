@@ -56,6 +56,16 @@ elements:
         value: 'true'
       - name: modalProps
         value: '`xOffset`・`yOffset` を 24px'
+  - name: 縮小・拡大
+    kind: button
+    position: 上部のバー
+    description: '`<mdmark-map>` で描かない図の倍率を、窓の中央を基準に変える。2 つのボタンの間に今の倍率（「{n}%」）を出す'
+    confirm: none
+    label_display: text_only
+    label: − / ＋
+    accessible_name: 縮小 / 拡大
+    tooltip: 縮小 / 拡大
+    visible_when: 図を `<mdmark-map>` で描いていない場合
 lead: 本文の図を大きく見る。詳細パネルからはモーダルで開き、詳細の全画面からは全画面の中身を切り替える。
 test_file: tests/integration/preview/test_spa_diagram_viewer_screen.py
 refs:

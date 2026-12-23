@@ -92,11 +92,14 @@ export const CopyPathButton = ({ path, label, className }: CopyPathButtonProps) 
           button.current?.focus();
         }}
       >
-        <p id={messageId} role="alert" className={classes.text}>
-          <Icon name="alert" className={classes.icon} />
-          {FAILED_TEXT}
-        </p>
-        <TextInput ref={selectAll} readOnly aria-label={label} value={path} classNames={{ input: classes.input }} />
+        {/* `closeOnEscape` を使用しないと Mantine が付けない目印。モーダルとパネルが、この中の Esc で閉じないようにする */}
+        <div data-mantine-escape-popover className={classes.content}>
+          <p id={messageId} role="alert" className={classes.text}>
+            <Icon name="alert" className={classes.icon} />
+            {FAILED_TEXT}
+          </p>
+          <TextInput ref={selectAll} readOnly aria-label={label} value={path} classNames={{ input: classes.input }} />
+        </div>
       </Popover.Dropdown>
     </Popover>
   );

@@ -279,3 +279,16 @@ describe("DetailHeader", () => {
     expect(screen.getByRole("button", { name: "エクスポート" })).toBeInTheDocument();
   });
 });
+
+describe("DetailHeader tooltips", () => {
+  // 右端のボタンのツールチップ（正常系）
+  test.each([
+    { full: false, name: "詳細を閉じる", title: "閉じる（Esc）" },
+    { full: true, name: "元の大きさに戻す", title: "元の大きさに戻す（Esc）" },
+  ])("detail_header_when_close_title ($name)", async ({ full, name, title }) => {
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ full })} />);
+    // 検証
+    expect(await screen.findByRole("button", { name })).toHaveAttribute("title", title);
+  });
+});

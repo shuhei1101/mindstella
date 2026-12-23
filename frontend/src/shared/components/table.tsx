@@ -227,7 +227,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
                         {column.label}
                         <Icon name="updown" className={classes.sortIcon} />
                       </button>
-                      <button type="button" data-pin={column.key} aria-pressed={pinTo === column.key} aria-label={`${column.label}まで固定`} className={classes.pinButton} onClick={() => { onPin(column.key); }}>
+                      <button type="button" data-pin={column.key} aria-pressed={pinTo === column.key} aria-label={`${column.label}まで固定`} title={`${column.label}まで固定`} className={classes.pinButton} onClick={() => { onPin(column.key); }}>
                         <Icon name={pinTo === column.key ? "pin" : "pin-off"} className={classes.pinIcon} />
                       </button>
                     </span>

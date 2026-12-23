@@ -209,3 +209,14 @@ def test_focus_returned_when_dismissed(page: Page, write_history_preview: WriteR
     expect(dialog).to_have_count(0)
     expect(page.locator(HISTORY_BUTTON)).to_be_focused()
     expect(page).not_to_have_url(re.compile("diff="))
+
+
+def test_close_tooltip(page: Page, write_history_preview: WriteReviewPreview) -> None:
+    """閉じるボタンのツールチップは「閉じる（Esc）」（正常系）。"""
+    # 準備
+    url, _ = write_history_preview()
+    open_spa(page, url, "?tab=decisions")
+    # 実行
+    page.locator(HISTORY_BUTTON).click()
+    # 検証
+    expect(page.get_by_role("dialog", name="変更履歴").get_by_role("button", name="変更履歴を閉じる")).to_have_attribute("title", "閉じる（Esc）")

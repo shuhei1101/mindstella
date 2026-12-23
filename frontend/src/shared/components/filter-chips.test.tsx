@@ -31,3 +31,15 @@ describe("FilterChips favorites", () => {
     expect(onClearFavoritesOnly).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("FilterChips tooltips", () => {
+  // × のツールチップ（正常系）
+  test("filter_chips_when_remove_title", () => {
+    // 実行
+    render(<FilterChips filters={{ status: ["未着手"] }} labels={{ status: "状態" }} onFilter={vi.fn()} tagExprText="「画面」を含む" onClearTagExpr={vi.fn()} onClearFavoritesOnly={vi.fn()} />);
+    const clears = screen.getAllByRole("button", { name: /の条件を解除$/ });
+    // 検証
+    expect(clears).toHaveLength(3);
+    for (const clear of clears) expect(clear).toHaveAttribute("title", clear.getAttribute("aria-label"));
+  });
+});
