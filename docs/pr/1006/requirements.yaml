@@ -42,6 +42,12 @@ docs:
     new: false
     change: v0.14.0 の手順の説明に、設定の transcription.action の削除を追加する
     status: todo
+  - page: docs/design-policy.mark.md
+    new: false
+    change: 「形状と奥行き」の部品の高さに、コメントの入力・返信の入力・修正の入力では --mantine-size-comment-line に統一することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:41:02.226070+00:00'
 scope_out:
   - item: 録音中の読み込み直しと、文字起こし中に移ったときに送信されない件の原因の特定
     reason: 要望は終え方の選択で、原因の特定を含まない。この作業では、#788 の要件の前提のみを書き換える
