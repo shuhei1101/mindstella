@@ -318,3 +318,11 @@ def test_result_title_id_markers(page: Page, write_preview: WritePreview, make_i
     assert_described(page, option)
     option.locator("[data-record-id='D-1']").hover()
     assert_tip(page)
+
+
+def test_close_tooltip(page: Page, spa_preview: str) -> None:
+    """閉じるボタンのツールチップは「閉じる（Esc）」（正常系）。"""
+    # 準備・実行
+    open_spa(page, spa_preview, "?tab=tasks&search=1")
+    # 検証
+    expect(_dialog(page).get_by_role("button", name="検索を閉じる")).to_have_attribute("title", "閉じる（Esc）")

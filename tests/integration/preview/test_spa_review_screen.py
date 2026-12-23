@@ -654,3 +654,25 @@ def test_row_parts_not_shrunk(
     assert new_thread.get_by_role("checkbox").evaluate(SIZE_JS) == CHECKBOX_SIZE
     assert reply.get_by_role("checkbox").evaluate(SIZE_JS) == CHECKBOX_SIZE
     assert_no_horizontal_scroll(page, _panel(page))
+
+
+def test_edit_voice_tooltip(
+    page: Page,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """文字起こしを使用できる間、修正の入力の音声入力のボタンのツールチップは「音声で入力」（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    write_comments(root, make_comment("C-1", body="確認: でよい"))
+    with wait_transcription_status(page):
+        open_spa(page, url, "?panel=comments&review=1")
+    row = page.locator("li[data-comment='C-1']")
+    # 実行
+    row.get_by_role("button", name="D-1 へのコメントを修正").click()
+    # 検証
+    expect(row.locator("form[data-part=edit]").get_by_role("button", name="音声で入力")).to_have_attribute("title", "音声で入力")

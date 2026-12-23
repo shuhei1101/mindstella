@@ -39,9 +39,11 @@ def assert_card_star_toggles(page: Page, item_id: str, title: str) -> None:
     """カードの右上の星を押すとワークスペースのお気に入りに登録・解除され、カードは開かない。"""
     star = page.locator(f"[data-card='{item_id}']").get_by_role("button", name=f"{title}をお気に入りに登録")
     expect(star).to_have_attribute("aria-pressed", "false")
+    expect(star).to_have_attribute("title", "お気に入りに登録")
     with page.expect_response(lambda response: response.url.endswith("/api/favorites")):
         star.click()
     expect(star).to_have_attribute("aria-pressed", "true")
+    expect(star).to_have_attribute("title", "お気に入りを解除")
     assert item_id in workspace_favorites(page)
     expect(page.get_by_role("complementary", name="詳細")).to_have_count(0)
     with page.expect_response(lambda response: response.url.endswith("/api/favorites")):
@@ -57,6 +59,7 @@ def assert_star_column(page: Page, favorite_id: str) -> None:
     first_row = page.locator("tbody tr[data-id]").first
     expect(first_row.locator("td").first.locator("[data-favorite]")).to_have_count(1)
     expect(page.locator(f"tr[data-id='{favorite_id}'] [data-favorite]")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(f"tr[data-id='{favorite_id}'] [data-favorite]")).to_have_attribute("title", "お気に入りを解除")
     ids_js = "() => [...document.querySelectorAll('tbody tr[data-id]')].map((row) => row.dataset.id)"
     header.locator("button[data-sort]").click()
     expect(header).to_have_attribute("aria-sort", "ascending")

@@ -351,3 +351,22 @@ def test_body_padding_when_narrow(page: Page, spa_preview: str) -> None:
     padding = _panel(page).locator("div:has(> [data-part=wrap])").evaluate("(e) => [getComputedStyle(e).paddingLeft, getComputedStyle(e).paddingRight]")
     # 検証
     assert padding == ["24px", "24px"]
+
+
+def test_close_tooltip(page: Page, spa_preview: str) -> None:
+    """閉じるボタンのツールチップは「閉じる（Esc）」（正常系）。"""
+    # 準備・実行
+    _open(page, spa_preview)
+    # 検証
+    expect(_panel(page).get_by_role("button", name="表示の設定を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+
+
+def test_escape_when_focus_outside(page: Page, spa_preview: str) -> None:
+    """フォーカスがパネルの外にあっても、表示の設定のみを開いている間の Esc でパネルを閉じる（正常系）。"""
+    # 準備
+    _open(page, spa_preview)
+    page.locator("body").focus()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_panel(page)).to_have_count(0)

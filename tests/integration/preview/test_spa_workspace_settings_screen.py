@@ -579,3 +579,22 @@ def test_new_conversation_restarting(page: Page, spa_preview: str) -> None:
     expect(renew).to_be_disabled()
     expect(section.get_by_role("button", name="アカウント切り替え")).to_be_disabled()
     expect(section.get_by_role("button", name="再起動中")).to_have_count(0)
+
+
+@pytest.mark.parametrize(
+    ("group", "name"),
+    [
+        pytest.param("関連する場所", "1 行目を削除", id="links_remove"),
+        pytest.param("圧縮の後に注入する文書", "1 行目を下へ移動", id="compact_docs_down"),
+        pytest.param("圧縮の後に注入する文書", "2 行目を上へ移動", id="compact_docs_up"),
+        pytest.param("圧縮の後に注入する文書", "2 行目を削除", id="compact_docs_remove"),
+    ],
+)
+def test_row_button_tooltip(page: Page, write_preview: WritePreview, make_item: MakeItem, valid_settings: dict[str, object], group: str, name: str) -> None:
+    """表の行の削除・移動のボタンのツールチップは、読み上げの名前と同じ「{n} 行目を{操作}」（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1"), settings={**valid_settings, "links": [{"title": "設計", "url": "https://example.com/a"}], "compact_docs": ["a.md", "b.md"]})
+    # 実行
+    open_spa(page, url, "?tab=settings")
+    # 検証
+    expect(page.get_by_role("group", name=group).get_by_role("button", name=name)).to_have_attribute("title", name)

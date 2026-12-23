@@ -723,3 +723,56 @@ def test_thread_rows_kept(page: Page, write_review_preview: WriteReviewPreview, 
     expect(_rows(page)).to_have_count(3)
     expect(_panel(page).locator("li[data-thread='TH-1'] [data-part=keep]")).to_have_text("保持中")
     expect(_panel(page).locator("[data-part=keep]")).to_have_count(1)
+
+
+@pytest.mark.parametrize(
+    ("search", "title"),
+    [pytest.param("", "閉じる（Esc）", id="list"), pytest.param("&thread=TH-1", "閉じる", id="thread"), pytest.param("&review=1", "閉じる", id="review")],
+)
+def test_close_tooltip(page: Page, spa_comments_preview: tuple[str, Path], search: str, title: str) -> None:
+    """閉じるボタンのツールチップは、スレッドの一覧では「閉じる（Esc）」、スレッドとレビュー中の書き込みの画面では「閉じる」（正常系）。"""
+    # 準備・実行
+    _open(page, spa_comments_preview, search)
+    # 検証
+    expect(_panel(page).get_by_role("button", name="コメントの一覧を閉じる")).to_have_attribute("title", title)
+
+
+def test_pin_tooltip(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """ピン止めのボタンのツールチップは、ピン止めの前は「ピン止めする」、後は「ピン止めを外す」（正常系）。"""
+    # 準備
+    _open(page, spa_comments_preview)
+    pin = _panel(page).get_by_role("button", name="ピン止めする（外側を押しても閉じない）")
+    expect(pin).to_have_attribute("title", "ピン止めする")
+    # 実行
+    pin.click()
+    # 検証
+    expect(_panel(page).get_by_role("button", name="ピン止めを外す（外側を押したら閉じる）")).to_have_attribute("title", "ピン止めを外す")
+
+
+def test_tag_filter_clear_tooltip(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """タグの絞り込みを外す × のツールチップは、読み上げの名前と同じ「タグ「{タグ}」の絞り込みを外す」（正常系）。"""
+    # 準備・実行
+    _open(page, spa_comments_preview, "&ttag=画面")
+    # 検証
+    expect(_panel(page).get_by_role("button", name="タグ「画面」の絞り込みを外す")).to_have_attribute("title", "タグ「画面」の絞り込みを外す")
+
+
+def test_new_thread_close_tooltip(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """新規スレッドの入力の閉じるボタンのツールチップは「閉じる」（正常系）。"""
+    # 準備
+    _open(page, spa_comments_preview)
+    # 実行
+    _panel(page).get_by_role("button", name="新規スレッド").click()
+    # 検証
+    expect(_panel(page).get_by_role("button", name="新規スレッドの入力を閉じる")).to_have_attribute("title", "閉じる")
+
+
+def test_escape_when_focus_outside(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """フォーカスがパネルの外にあっても、一覧のみを開いている間の Esc でパネルを閉じる（正常系）。"""
+    # 準備
+    _open(page, spa_comments_preview)
+    page.locator("body").focus()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_panel(page)).to_have_count(0)

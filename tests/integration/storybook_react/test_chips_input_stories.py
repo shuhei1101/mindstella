@@ -105,3 +105,11 @@ def test_error(open_story: OpenStory) -> None:
     expect(error).to_have_text("入力の誤り: D-99 が見つかりません。ID を確認してください。")
     assert page.get_by_role("button", name="D-99 を解除").count() == 0
     expect(page.get_by_role("button", name="D-1 を解除")).to_be_visible()
+
+
+def test_remove_tooltip(open_story: OpenStory) -> None:
+    """チップを外す × のツールチップは、読み上げの名前と同じ「{値} を解除」（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-chipsinput--default")
+    # 検証
+    expect(page.get_by_role("button", name="D-1 を解除")).to_have_attribute("title", "D-1 を解除")

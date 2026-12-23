@@ -8,7 +8,8 @@ import pytest
 from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
 from playwright.sync_api import Page, ViewportSize, expect
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_fixture_types import WriteExternalPreview, WritePreview
+from preview_escape_helpers import ESCAPE_DOC_ID, ESCAPE_DOC_TITLE, ESCAPE_PARTS, EscapePart, open_escape_body
+from preview_fixture_types import WriteExternalPreview, WritePreview, WriteReviewPreview
 from preview_spa_helpers import assert_bottom_aligned, open_spa
 from preview_voice_helpers import (
     assert_mic_blocked_after_click,
@@ -265,3 +266,49 @@ def test_restore_when_narrow(page: Page, spa_preview: str, width: int) -> None:
     # 検証
     expect(dialog).to_have_count(0)
     expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
+
+
+def test_restore_tooltip(page: Page, spa_preview: str) -> None:
+    """元の大きさに戻すボタンのツールチップは「元の大きさに戻す（Esc）」（正常系）。"""
+    # 準備・実行
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
+    # 検証
+    dialog = page.get_by_role("dialog", name="記録の形")
+    expect(dialog.get_by_role("button", name="元の大きさに戻す")).to_have_attribute("title", "元の大きさに戻す（Esc）")
+
+
+@pytest.mark.parametrize("part", [pytest.param(part, id=name) for name, part in ESCAPE_PARTS.items()])
+def test_escape_when_part_open(page: Page, write_edit_preview: WriteReviewPreview, make_item: _MakeItem, part: EscapePart) -> None:
+    """全画面の本文の部品を開いている間の Esc は部品のみを閉じ、次の Esc で元の大きさに戻す（正常系）。"""
+    # 準備
+    open_escape_body(page, write_edit_preview, make_item, f"?tab=docs&id={ESCAPE_DOC_ID}&full=1")
+    dialog = page.get_by_role("dialog", name=ESCAPE_DOC_TITLE)
+    dialog.locator("a.term").first.wait_for()
+    part.open(page, dialog)
+    expect(part.opened(page)).to_have_count(1)
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(part.opened(page)).to_have_count(0)
+    expect(dialog).to_be_visible()
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
+
+
+def test_escape_when_copy_failed(page: Page, spa_preview: str) -> None:
+    """パスのコピーに失敗して出したポップオーバーの中での Esc はポップオーバーのみを閉じ、全画面を閉じない（正常系）。"""
+    # 準備
+    page.add_init_script("navigator.clipboard.writeText = () => Promise.reject(new Error('denied'));")
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
+    dialog = page.get_by_role("dialog", name="記録の形")
+    dialog.get_by_role("button", name="パスをコピー").click()
+    popover = page.get_by_role("dialog", name="パスをコピーできませんでした。下のパスを選んでコピーしてください。")
+    expect(popover).to_be_visible()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(popover).to_have_count(0)
+    expect(dialog).to_be_visible()

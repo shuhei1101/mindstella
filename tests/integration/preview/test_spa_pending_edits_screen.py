@@ -317,3 +317,22 @@ def test_left_width_shared(page: Page, write_edit_preview: WriteReviewPreview, m
     expect(panel).to_be_visible()
     assert panel.evaluate("(e) => e.getBoundingClientRect().width") == 500
     expect(panel.get_by_role("separator")).to_have_count(0)
+
+
+def test_close_tooltip(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """閉じるボタンのツールチップは「閉じる（Esc）」（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, make_edit)
+    # 検証
+    expect(_panel(page).get_by_role("button", name="保存待ちの編集を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+
+
+def test_escape_when_focus_outside(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """フォーカスがパネルの外にあっても、保存待ちのパネルのみを開いている間の Esc でパネルを閉じる（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, make_edit)
+    page.locator("body").focus()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_panel(page)).to_have_count(0)

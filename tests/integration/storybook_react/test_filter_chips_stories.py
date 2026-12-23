@@ -86,3 +86,18 @@ def test_changed_only(open_story: OpenStory) -> None:
     # 検証
     expect(page.get_by_text("変更: 未読の変更あり", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="変更: 未読の変更あり の条件を解除")).to_be_visible()
+
+
+@pytest.mark.parametrize(
+    ("story", "name"),
+    [
+        pytest.param("shared-filterchips--tag-match-all", "タグ: 画面 の条件を解除", id="value"),
+        pytest.param("shared-filterchips--favorites-only", "お気に入りのみ の条件を解除", id="favorites_only"),
+    ],
+)
+def test_clear_tooltip(open_story: OpenStory, story: str, name: str) -> None:
+    """チップの × のツールチップは、読み上げの名前と同じ「{条件} の条件を解除」（正常系）。"""
+    # 準備・実行
+    page = open_story(story)
+    # 検証
+    expect(page.get_by_role("button", name=name)).to_have_attribute("title", name)

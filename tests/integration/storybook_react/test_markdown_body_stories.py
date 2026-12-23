@@ -797,3 +797,11 @@ def test_media_max_height_by_page(page: Page, open_story: OpenStory) -> None:
     # 検証
     assert by_page["height"] == pytest.approx(200, abs=TOLERANCE_PX)
     assert by_image["height"] == pytest.approx(100, abs=TOLERANCE_PX)
+
+
+def test_fold_tooltip(open_story: OpenStory) -> None:
+    """見出しの開閉の矢印のツールチップは、読み上げの名前と同じ「{見出し}を開閉」（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-markdownbody--sections")
+    # 検証
+    expect(page.get_by_role("button", name="料金を開閉")).to_have_attribute("title", "料金を開閉")

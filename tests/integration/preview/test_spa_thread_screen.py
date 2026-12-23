@@ -1031,3 +1031,20 @@ def test_event_reason_folded(page: Page, write_review_preview: WriteReviewPrevie
     less.click()
     # 検証
     expect(more).to_be_visible()
+
+
+def test_escape_back_when_detail_open(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """ピン止めした一覧のスレッドと詳細パネルを開き、一覧が手前の間の Esc は、一覧へ戻るのみで詳細パネルを閉じない（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1440, "height": 900})
+    url, _ = spa_comments_preview
+    open_spa(page, url, "?tab=decisions&panel=comments")
+    _panel(page).get_by_role("button", name="ピン止めする（外側を押しても閉じない）").click()
+    open_spa(page, url, "?tab=decisions&id=D-1&panel=comments&thread=TH-1")
+    _panel(page).get_by_role("heading", level=2).first.click()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(page).not_to_have_url(re.compile(r"thread="))
+    expect(_panel(page)).to_be_visible()
+    expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
