@@ -431,7 +431,7 @@ flows:
       - name: ホームのフォルダ
         description: '`HOME` をテストごとの一時フォルダにする'
       - name: 例外を出す環境
-        description: 待ち受けを始めた後に、文言「確認用の例外」の `RuntimeError` をスレッドから送出する `sitecustomize.py` を持つ仮想環境を `MINDSTELLA_VENV` で渡す
+        description: 待ち受けを始めた後に、文言「確認用の例外」の `RuntimeError` をスレッドから送出するモジュールを、`site-packages` の `.pth` ファイルで起動時に読み込む仮想環境を `MINDSTELLA_VENV` で渡す
     flow: |-
       ```mermaid
       sequenceDiagram

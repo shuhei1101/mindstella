@@ -74,8 +74,8 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/preview_body_layout_helpers.py
-  name: 本文の差分の並べ方の結合テストの補助
-  description: 本文の差分の並べ方の結合テストが共有する、ワークスペースの作り方と値、操作・読み取りの関数。テストの準備や共有の操作を追加・変更するときに読む。
+  name: 本文の差分の結合テストの補助
+  description: 本文の差分の結合テストが共有する、ワークスペースの作り方と値。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
   - tool:pytest

@@ -1,0 +1,53 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: none
+    detail: 成功時の保証の記載のみを、今の画面の切り替え（描いた結果と原文の差分）に合わせる。利用者の操作と期待値は変えない
+    depends_on: []
+docs:
+  - page: docs/scenario/SC-489-18.yaml
+    new: false
+    change: success_guarantee の、左右に並べる表示との切り替えの記載を、「描いた結果」と「原文の差分」の切り替えに修正する。同じ段落のほかの文も scenarios と照合する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T10:29:44.147525+00:00'
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 選んだ箇所のコメントの起点の visible_when から、存在しない要素「左右に並べた本文の差分」の記載を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T10:29:44.147525+00:00'
+  - page: docs/interface/IF-489-38.yaml
+    new: false
+    change: 正常系（稼働中の捕捉されない例外）の「例外を出す環境」の、sitecustomize.py を持つ仮想環境の記載を、.pth でモジュールを読み込む仮想環境に修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T10:29:44.147525+00:00'
+  - page: tests/files.yml
+    new: false
+    change: preview_body_layout_helpers.py の行の name と description の「本文の差分の並べ方」を、今の中身（本文の差分の結合テスト）に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T10:29:44.147525+00:00'
+  - page: frontend/files.yml
+    new: false
+    change: prefs-store.ts の行の description から、保存していない「本文の差分の並べ方」を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T10:29:44.147525+00:00'
+scope_out:
+  - item: CMP-489-42 と review-body-fold.stories.tsx の「本文の差分の並べ方の切り替え」
+    reason: コメントの文章の見本で、画面の説明ではないため対応しない
+    plan: none
+  - item: preview_body_layout_helpers.py のファイル名と、build_body_layout_workspace などの関数名の変更
+    reason: 要望は記載の修正で、名前は左右に並べる表示を直接指さず、テストの動作にも影響しないため対応しない
+    plan: none
+  - item: 別のフォルダを PYTHONPATH で指定するほかの結合テストの sitecustomize.py
+    reason: 標準ライブラリより先に検索され、システムの Python でも読み込まれるため対応しない
+    plan: none
+  - item: TP-489-1 の TL-3 の前提への、Python の条件の追記
+    reason: テストの変更（案 A）で、前提を満たす全ての環境で pass させるため対応しない
+    plan: none
+  - item: 差分の表示で、埋め込んだ HTML の見出しを指す本文のリンクを押してもスクロールしない不具合（body-links.ts の linkHeadings・html-body-diff.ts の rangeDiff）
+    reason: レビューで見つかった既存の不具合で、動作を変更しない今回の要望に含まれない
+    plan: '#1009'

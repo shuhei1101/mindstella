@@ -234,7 +234,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
 };
 
 
-/** 本文の見出しを、本文のスクロール領域の中で画面に入れる（見えている見出しが本文に無ければ false。左右に並べるときは同じ見出しが 3 か所にあるので、矩形を持つ最初のものへスクロールする） */
+/** 本文の見出しを、本文のスクロール領域の中で画面に入れる（見えている見出しが本文に無ければ false。埋め込んだ HTML の差分で選んでいない見せ方の中など、描画していない見出しは矩形を持たないため、スクロールの対象にしない） */
 export const scrollToHeading = ({ root, slug }: { root: ParentNode; slug: string }): boolean => {
   // 畳んだセクションの中の見出しは、包む入れ物を開いてからスクロールする
   revealHeading({ root, slug });
