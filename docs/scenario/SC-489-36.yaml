@@ -114,7 +114,7 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` が文字起こしの設定を持たないワークスペース
       - name: 書き換える設定
-        description: 文字起こし後の挙動を `insert` にし、用語集のプリセットを `開発` にする
+        description: 用語集のプリセットを `開発` にする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -122,33 +122,33 @@ scenarios:
         participant SV as サーバー
         participant WS as ワークスペース
 
-        CC->>SV: 文字起こし後の挙動と用語集のプリセットを渡す
+        CC->>SV: 用語集のプリセットを渡す
         SV->>WS: config.yaml を読む
         SV->>SV: 渡したキーを置き換え、スキーマと突き合わせる
         SV->>WS: config.yaml を書く
         SV-->>CC: 書き換えた後の設定
       ```
     expected:
-      - '`config.yaml` の文字起こし後の挙動が `insert` で、用語集のプリセットが `開発` である'
+      - '`config.yaml` の用語集のプリセットが `開発` である'
       - '`summary`・`display` が呼ぶ前と同じである'
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_transcription_settings_changed
-  - name: 異常シナリオ（文字起こし後の挙動の値が合わない）
+  - name: 異常シナリオ（削除した文字起こし後の挙動を渡す）
     setup:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 書き換える設定
-        description: 文字起こし後の挙動を `review`・`send`・`insert` のどれでもない値にして渡す
-        notes: '`paste`'
+        description: 設定から削除した文字起こし後の挙動を渡す
+        notes: '`insert`'
     flow: |-
       ```mermaid
       sequenceDiagram
         participant CC as MindStella のセッション
         participant SV as サーバー
 
-        CC->>SV: 文字起こし後の挙動を paste にして渡す
+        CC->>SV: 文字起こし後の挙動を insert にして渡す
         SV->>SV: スキーマと突き合わせて合わない
         SV-->>CC: 合わない箇所を示すエラー
       ```
@@ -156,7 +156,7 @@ scenarios:
       - 設定を書き換えるツールがエラーを返す
       - エラーの本文に、合わない文字起こし後の挙動のキーがある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
-    test: test_error_when_transcription_action_invalid
+    test: test_error_when_transcription_action_removed
   - name: 正常シナリオ（画面が読み込む mdmark のバージョンを書き換える）
     setup:
       - name: Mock
@@ -392,6 +392,6 @@ frequency: 話し合いの途中で、題名・概要・表示の既定などを
 priority: 高
 notes:
   E2E の範囲: MCP サーバーを立て、MCP のクライアントで設定を書き換えるツールを呼んでワークスペースの状態を確かめる。ツールの名前と引数はインターフェース定義設計で決める
-  削除したキー: プレイブック・フェーズ・最上位の軸の呼び名・ゴール・対象・カテゴリーは設定から削除し、書き換えでも受け付けない。項目のフェーズ・対象・カテゴリーの付け替えも無くなる
+  削除したキー: プレイブック・フェーズ・最上位の軸の呼び名・ゴール・対象・カテゴリー・文字起こし後の挙動は設定から削除し、書き換えでも受け付けない。項目のフェーズ・対象・カテゴリーの付け替えも無くなる
 test_file: tests/e2e/単一ユースケース/test_settings_update.py
 visibility: internal
