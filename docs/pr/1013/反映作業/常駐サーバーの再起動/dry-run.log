@@ -1,0 +1,2 @@
+前提確認: failed
+インストールしたプラグイン cb367a244432 が修正を含みません（skills/mindmap/scripts/html_body.py に (?m)^from typing import override$ が無い）。プラグインを更新してから実行してください
