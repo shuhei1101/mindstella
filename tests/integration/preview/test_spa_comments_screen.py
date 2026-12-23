@@ -347,9 +347,9 @@ def test_voice_input_sent(
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
     page.add_init_script(FAKE_MIC_SCRIPT)
+    open_spa(page, url, "?tab=decisions&panel=comments")
     with wait_transcription_status(page):
-        open_spa(page, url, "?tab=decisions&panel=comments")
-    _panel(page).get_by_role("button", name="新規スレッド").click()
+        _panel(page).get_by_role("button", name="新規スレッド").click()
     form = _panel(page).locator("form")
     start_recording(form)
     assert_voice_buttons(form, [*RECORDING_BUTTONS, SEND_BUTTON])

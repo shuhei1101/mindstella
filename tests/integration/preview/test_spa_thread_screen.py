@@ -416,7 +416,7 @@ def test_voice_input_restored(
     form = page.locator("form[data-part=reply]")
     start_recording(form)
     # 実行（読み込み直して、入力欄を開く）
-    reload_and_open_restored(page, "TH-1 への返信")
+    reload_and_open_restored(page, f"{url}?panel=comments&thread=TH-1", "TH-1 への返信")
     # 検証
     assert_voice_buttons(form, [*RESTORED_BUTTONS, SEND_BUTTON])
     expect(form.locator("[role=status]")).to_contain_text(RESTORED_TEXT)

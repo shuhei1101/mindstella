@@ -464,7 +464,7 @@ def test_edit_voice_input_restored(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
-    """修正の入力で録音中に読み込み直すと、その行を修正の入力のまま開き、「残っている録音を破棄」・「挿入」・「修正」を並べ、「修正」で書き込みを修正する（正常系）。"""
+    """修正の入力で録音中にページを離れ、ほかの画面で開き直して「入力欄を開く」を押すと、その行を修正の入力のまま開き、「残っている録音を破棄」・「挿入」・「修正」を並べ、「修正」で書き込みを修正する（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
@@ -476,8 +476,8 @@ def test_edit_voice_input_restored(
     row.get_by_role("button", name="D-1 へのコメントを修正").click()
     form = row.locator("form[data-part=edit]")
     start_recording(form)
-    # 実行（読み込み直して、入力欄を開く）
-    reload_and_open_restored(page, "D-1 へのコメントの修正")
+    # 実行（ほかの画面で開き直して、入力欄を開く）
+    reload_and_open_restored(page, f"{url}?tab=decisions", "D-1 へのコメントの修正")
     # 検証
     expect(form).to_be_visible()
     assert_voice_buttons(form, [*RESTORED_BUTTONS, EDIT_BUTTON])

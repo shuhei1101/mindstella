@@ -82,6 +82,8 @@ def assert_field_height(form: Locator, buttons: Locator) -> None:
 
 def assert_voice_buttons(form: Locator, expected: list[tuple[str, str]]) -> None:
     """左から (名前, ツールチップ) の順に、押せるボタンを入力欄と同じ高さで並べ、右端のボタンだけを塗る。マイクと「レビューに追加」は出さない。"""
+    # 直前に押した位置のマウスを外し、ホバーの色を比べないようにする
+    form.page.mouse.move(0, 0)
     looks = read_buttons(voice_buttons(form))
     assert [(look["name"], look["tooltip"]) for look in looks] == expected
     assert [look["disabled"] for look in looks] == [False] * len(expected)

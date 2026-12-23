@@ -214,10 +214,10 @@ def assert_voice_lines(form: Locator, idle: Locator, submit: tuple[str, str], li
 PERSIST_WAIT_MS = 2_500
 
 
-def reload_and_open_restored(page: Page, label: str) -> None:
-    """録音の区切った音声が端末に残るのを待って読み込み直し、残っている録音の帯の「入力欄を開く」を押す。"""
+def reload_and_open_restored(page: Page, open_url: str, label: str) -> None:
+    """録音の区切った音声が端末に残るのを待って open_url を読み込み直し、残っている録音の帯の「入力欄を開く」を押す。"""
     page.wait_for_timeout(PERSIST_WAIT_MS)
-    page.reload()
+    page.goto(open_url)
     band = page.get_by_role("status").filter(has_text=f"{label}の録音（")
     expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
     band.locator("xpath=..").get_by_role("button", name="入力欄を開く").click()
