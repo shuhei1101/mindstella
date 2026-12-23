@@ -25,8 +25,8 @@ const COMPOSING_KEY_CODE = 229;
 
 /** 選んだ箇所のコメントの入口 */
 const ENTRY = "[data-selection-entry]";
-/** mdmark の入口。閉じても要素が残るため、文字を選択している間のみ入口とみなす */
-const MDMARK_ENTRY = ".mdmark-comment-add,.mdmark-selection-actions";
+/** mdmark の入口。閉じても要素が残るため、文字を選択していて、表示している間のみ入口とみなす */
+const MDMARK_ENTRY = ".mdmark-comment-add:not([hidden]),.mdmark-selection-actions:not([hidden])";
 /** 入口を閉じた後にフォーカスを受ける、本文のスクロール領域 */
 const SELECTION_SCOPE = "[data-selection-scope]";
 
