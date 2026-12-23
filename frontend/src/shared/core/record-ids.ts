@@ -39,7 +39,7 @@ const THREAD_STATUS_LABEL = { open: "オープン", closed: "クローズ" } as 
 export const recordLookupOf = ({ index, threads }: { index: RecordIndex; threads: LookupThread | null }): LookupRecordId => {
   return (id) => {
     if (id.startsWith("TH-")) {
-      const resolved = threads === null ? null : resolveThreadId(id, threads);
+      const resolved = threads === null ? null : resolveThreadId({ id, threads });
       const thread = resolved === null || threads === null ? null : threads(resolved.threadId);
       if (thread === null) return null;
       return { id, kind: "thread", title: thread.title, kindLabel: "スレッド", ...(thread.status === undefined ? {} : { status: THREAD_STATUS_LABEL[thread.status] }) };

@@ -24,12 +24,16 @@ docs:
     updated_at: '2026-12-23T09:34:43.844965+00:00'
   - page: files.yml
     new: false
-    change: eslint-suppressions.json と、検査の規則を別ファイルにする場合はそのファイルの行を追加する
-    status: todo
+    change: eslint-suppressions.json の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T09:49:03.214964+00:00'
   - page: frontend/files.yml
     new: false
     change: 位置引数の検査を確認する単体テストの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T09:49:03.214964+00:00'
 scope_out:
   - item: eslint-suppressions.json に記録する、thread-ids.ts 以外の位置引数の関数・関数型の修正
     reason: 'Issue #990 が挙げた 2 つの方法のうち、lint で新規の違反を止めて段階的に修正する方法を選んだ。対象は export の関数と全ての関数型で、今回導入する検査と抑止の一覧を前提にした後続の作業である'

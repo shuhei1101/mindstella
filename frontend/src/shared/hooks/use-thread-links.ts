@@ -18,7 +18,7 @@ export const useThreadLinks = (): { threads: LookupThread | null; onOpenThread: 
   useEffect(() => {
     open.current = openThread;
   }, [openThread]);
-  const onOpenThread = useCallback<OpenThread>((threadId, postId) => {
+  const onOpenThread = useCallback<OpenThread>(({ threadId, postId }) => {
     if (postId !== null) requestPost(postId);
     open.current(threadId);
     if (postId !== null) requestAnimationFrame(() => { revealPost(postId); });

@@ -90,8 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T09:40:55.600065+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     note: 変更後の引数に合わせた修正と、位置引数の検査のテストの追加
+    updated_by: planner
+    updated_at: '2026-12-23T09:49:03.831278+00:00'
   - process: 実装
     status: todo
     note: thread-ids.ts と呼び出し元・eslint.config.js・eslint-suppressions.json・画面のビルドの出力。抑止の一覧の動作（同数で成功・1 件増で失敗・1 件減で失敗し --prune-suppressions の後に成功）を確認し、LIB-489-6 の verification に追記する

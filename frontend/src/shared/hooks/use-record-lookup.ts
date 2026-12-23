@@ -12,9 +12,9 @@ export const useRecordLookup = ({ index, onOpenItem }: { index: RecordIndex | nu
   const lookup = useMemo<LookupRecordId>(() => (index === null ? () => null : recordLookupOf({ index, threads })), [index, threads]);
   const onOpen = useCallback(
     (id: string) => {
-      const thread = threads === null ? null : resolveThreadId(id, threads);
+      const thread = threads === null ? null : resolveThreadId({ id, threads });
       if (thread === null) onOpenItem(id);
-      else onOpenThread(thread.threadId, thread.postId);
+      else onOpenThread(thread);
     },
     [threads, onOpenThread, onOpenItem],
   );

@@ -74,7 +74,7 @@ export const linkThreadIds = ({ root, threads, onOpen }: { root: HTMLElement; th
     const parts: (Node | string)[] = [];
     let last = 0;
     for (const match of text.matchAll(RECORD_ID_PATTERN)) {
-      const target = match[0].startsWith("TH-") ? resolveThreadId(match[0], threads) : null;
+      const target = match[0].startsWith("TH-") ? resolveThreadId({ id: match[0], threads }) : null;
       if (target === null) continue;
       const button = document.createElement("button");
       button.type = "button";
@@ -83,7 +83,7 @@ export const linkThreadIds = ({ root, threads, onOpen }: { root: HTMLElement; th
       if (target.postId !== null) button.dataset["post"] = target.postId;
       button.textContent = match[0];
       button.addEventListener("click", () => {
-        onOpen(target.threadId, target.postId);
+        onOpen(target);
       });
       parts.push(text.slice(last, match.index), button);
       last = match.index + match[0].length;

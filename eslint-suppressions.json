@@ -1,0 +1,337 @@
+{
+  "frontend/src/features/comments/shared/reply-form.tsx": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/features/comments/shared/review-edit-form.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/comments/shared/thread-post.tsx": {
+    "local/object-params": {
+      "count": 3
+    }
+  },
+  "frontend/src/features/detail/detail-panel/components/key-diff.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/docs/docs/components/doc-cards.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/search/search/search-dialog.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/settings/display-settings/components/settings-panel.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/settings/local-rule/components/local-rule-field.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/settings/workspace-settings/components/session-account-field.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/adapters/api-client.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/adapters/libraries.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/adapters/mdmark-elements.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/adapters/reload-log.test.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/adapters/reload-log.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/adapters/voice-persist.ts": {
+    "local/object-params": {
+      "count": 5
+    }
+  },
+  "frontend/src/shared/components/board.tsx": {
+    "local/object-params": {
+      "count": 3
+    }
+  },
+  "frontend/src/shared/components/card-sort.tsx": {
+    "local/object-params": {
+      "count": 4
+    }
+  },
+  "frontend/src/shared/components/chips-input.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/components/filter-drawer.tsx": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/shared/components/list-columns.tsx": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/shared/components/list-screen.tsx": {
+    "local/object-params": {
+      "count": 4
+    }
+  },
+  "frontend/src/shared/components/modal-frame.test.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/components/panel-resizer.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/components/review-body-fold.tsx": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/shared/components/send-form.tsx": {
+    "local/object-params": {
+      "count": 5
+    }
+  },
+  "frontend/src/shared/components/table.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/components/tooltip-layer.test.tsx": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/body-links.ts": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/shared/core/comments.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/diff.ts": {
+    "local/object-params": {
+      "count": 10
+    }
+  },
+  "frontend/src/shared/core/display.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/edits.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/escape-overlays.test.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/favorites.ts": {
+    "local/object-params": {
+      "count": 4
+    }
+  },
+  "frontend/src/shared/core/filters.ts": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/shared/core/format.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/includes.ts": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/shared/core/list-rows.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/presets.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/preview-search.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/records.ts": {
+    "local/object-params": {
+      "count": 7
+    }
+  },
+  "frontend/src/shared/core/term-tips.test.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/tooltips.test.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/voice.ts": {
+    "local/object-params": {
+      "count": 4
+    }
+  },
+  "frontend/src/shared/core/workspace-path.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/core/zip-store.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/hooks/use-escape-close.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/hooks/use-list-scroll.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/hooks/use-preview-search.ts": {
+    "local/object-params": {
+      "count": 6
+    }
+  },
+  "frontend/src/shared/hooks/use-screen-edit.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/hooks/use-screen-filters.ts": {
+    "local/object-params": {
+      "count": 4
+    }
+  },
+  "frontend/src/shared/hooks/use-session-status.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/hooks/use-shortcut.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/stores/display-notice-store.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/stores/edit-session-store.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/stores/filter-candidates-store.ts": {
+    "local/object-params": {
+      "count": 3
+    }
+  },
+  "frontend/src/shared/stores/list-order-store.ts": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/shared/stores/panel-width-store.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/stores/read-changes-store.ts": {
+    "local/object-params": {
+      "count": 3
+    }
+  },
+  "frontend/src/shared/stores/screen-state-store.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/shared/stores/voice-store.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/testing/fake-media.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/testing/gated-get.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  },
+  "frontend/src/testing/render.tsx": {
+    "local/object-params": {
+      "count": 2
+    }
+  },
+  "frontend/src/testing/stalled-libraries.ts": {
+    "local/object-params": {
+      "count": 1
+    }
+  }
+}

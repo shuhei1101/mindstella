@@ -41,6 +41,18 @@ const WAIT_WITHOUT_TIMEOUT = {
   message: "vi.waitFor・vi.waitUntil の第 2 引数に WAIT_TIMEOUT_MS（@/testing/wait-timeout）を指定する",
 };
 
+/** 位置引数を 2 つ以上受ける、export の関数と全ての関数型 */
+const POSITIONAL_PARAMS_SELECTORS = [
+  "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]",
+  ":matches(TSFunctionType, TSMethodSignature)[params.length>1]",
+];
+
+/** 位置引数の検査。既存の違反の抑止（eslint-suppressions.json）をほかの検査と分けて記録するため、no-restricted-syntax に加えずに規則にする */
+const OBJECT_PARAMS_RULE = {
+  meta: { type: "suggestion", schema: [], messages: { objectParams: "引数が 2 つ以上のときは、1 つのオブジェクトで受ける" } },
+  create: (context) => Object.fromEntries(POSITIONAL_PARAMS_SELECTORS.map((selector) => [selector, (node) => { context.report({ node, messageId: "objectParams" }); }])),
+};
+
 export default tseslint.config(
   { ignores: ["frontend/src/shared/api/generated/**", "frontend/src/route-tree.gen.ts", "plugins/**", "tests/**", "docs/mock/**", "node_modules/**", "storybook-react-static/**", ".storybook-react/public/**"] },
   {
@@ -55,6 +67,7 @@ export default tseslint.config(
       "jsx-a11y": jsxA11y,
       "react-hooks": reactHooks,
       sonarjs,
+      local: { rules: { "object-params": OBJECT_PARAMS_RULE } },
     },
     settings: {
       "import/resolver": { typescript: { project: "frontend/tsconfig.json" } },
@@ -73,6 +86,7 @@ export default tseslint.config(
       "func-style": ["error", "expression"],
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],
       "no-restricted-syntax": ["error", NO_ENUM, NO_ICON_BUTTON_TITLE, ...NO_HARDCODED_STYLE],
+      "local/object-params": "error",
       "import/no-default-export": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
       "boundaries/dependencies": [

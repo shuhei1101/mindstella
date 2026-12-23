@@ -1083,7 +1083,7 @@ export const linkBody = ({
         "data-post": postId,
         onclick: (event: Event) => {
           event.preventDefault();
-          onOpenThread?.(threadId, postId);
+          onOpenThread?.({ threadId, postId });
         },
       },
       children: [text],
@@ -1108,7 +1108,7 @@ export const linkBody = ({
       // コードの一部はそのままにする
       if (inCode && text.trim() !== id) continue;
       if (id.startsWith("TH-")) {
-        const target = threads === null ? null : resolveThreadId(id, threads);
+        const target = threads === null ? null : resolveThreadId({ id, threads });
         if (target !== null) ranges.push({ start, end: start + id.length, mark: threadMark({ text: id, ...target }) });
         continue;
       }
