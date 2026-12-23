@@ -1,0 +1,61 @@
+# 単体テスト（フロント）の実装の修正の前の結果（Red）。レビューの指摘の修正
+# commit: 64879291（テストコードと設計書のみ）
+# fail の 2 件は、見出しの開閉のボタンに title が無いことと、hidden を持つ mdmark のボタンを入口とみなすことによる
+
+$ npx vitest run --project jsdom frontend/src/shared/core/markdown-decorate.test.ts frontend/src/shared/hooks/use-escape-close.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-icon-button-tooltips
+
+ ❯ |jsdom| frontend/src/shared/core/markdown-decorate.test.ts (14 tests | 1 failed) 153ms
+   ❯ decorateMarkdown (14)
+     × decorate_markdown_when_side_toc 14ms
+ ❯ |jsdom| frontend/src/shared/hooks/use-escape-close.test.tsx (33 tests | 1 failed) 677ms
+   ❯ useEscapeClose (32)
+     × use_escape_close_when_selection_hidden (hidden) 13ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/markdown-decorate.test.ts > decorateMarkdown > decorate_markdown_when_side_toc
+AssertionError: expected [ '', '' ] to deeply equal [ '目的を開閉', '保存先を開閉' ]
+
+- Expected
++ Received
+
+  [
+-   "目的を開閉",
+-   "保存先を開閉",
++   "",
++   "",
+  ]
+
+ ❯ frontend/src/shared/core/markdown-decorate.test.ts:60:51
+     58|     // 検証
+     59|     const buttons = [...root.querySelectorAll<HTMLButtonElement>(".mdm…
+     60|     expect(buttons.map((button) => button.title)).toEqual(["目的を開閉", "保…
+       |                                                   ^
+     61|     expect(buttons.map((button) => button.getAttribute("aria-label")))…
+     62|     expect(root.querySelector(".mdmark-side-toc button.md-fold")).toBe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-escape-close.test.tsx > useEscapeClose > use_escape_close_when_selection_hidden (hidden)
+AssertionError: expected "vi.fn()" to be called once with arguments: [ 'right' ]
+
+Number of calls: 0
+
+ ❯ frontend/src/shared/hooks/use-escape-close.test.tsx:200:22
+    198|     await userEvent.keyboard("{Escape}");
+    199|     // 検証
+    200|     expect(onEscape).toHaveBeenCalledExactlyOnceWith("right");
+       |                      ^
+    201|   });
+    202|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 45 passed (47)
+   Start at  09:02:45
+   Duration  4.74s (setup 40%, environment 39%, tests 10%, transform 6%, import 5%)
+
