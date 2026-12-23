@@ -1,0 +1,94 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更するコードには設計書があるため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 導入済みの ESLint の機能のみを使用し、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: サブシステムの外部インターフェースを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーのツールと説明文を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: 部品設計
+    status: todo
+    note: CMP-489-12 の「スレッドを開く」の値
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作が変わらないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-23T09:13:20.816550+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: MOD-988-3・MOD-988-4・MOD-489-102・MOD-489-119・MOD-489-170。待つ回数の上限の値と、検査の実装方法を決める
+  - process: ドキュメント修正
+    status: todo
+    note: LIB-489-6・TP-489-1・files.yml・frontend/files.yml
+  - process: 単体テスト作成
+    status: todo
+    note: 変更後の引数に合わせた修正と、位置引数の検査のテストの追加
+  - process: 実装
+    status: todo
+    note: thread-ids.ts と呼び出し元・eslint.config.js・eslint-suppressions.json・画面のビルドの出力
+  - process: 結合テスト作成
+    status: todo
+    note: 結合テストは追加しない。frontend/ のコードを変更するため、実行範囲の判定と実行のみ

@@ -1,0 +1,35 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 本文にあるスレッドの ID・書き込みの ID のリンクから、スレッドを開く操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: 書き込みにあるスレッドの ID・書き込みの ID のリンクから、スレッドを開いて書き込みへ移動する操作の回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-6.yaml
+    new: false
+    change: 位置引数の検査の規則と、一括の抑止（eslint-suppressions.json）の使用を追加する
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint の層（TL-7）に、抑止の一覧の使用と、違反が減った後の更新方法を追加する
+    status: todo
+  - page: files.yml
+    new: false
+    change: eslint-suppressions.json と、検査の規則を別ファイルにする場合はそのファイルの行を追加する
+    status: todo
+  - page: frontend/files.yml
+    new: false
+    change: 位置引数の検査を確認する単体テストの行を追加する
+    status: todo
+scope_out:
+  - item: eslint-suppressions.json に記録する、thread-ids.ts 以外の位置引数の関数・関数型の修正
+    reason: 'Issue #990 が挙げた 2 つの方法のうち、lint で新規の違反を止めて段階的に修正する方法を選んだ。今回導入する検査と抑止の一覧を前提にした後続の作業である'
+    plan: to_file
+  - item: typescript-eslint の strictTypeChecked など、位置引数の検査を除く規約の lint 設定の追加
+    reason: 要望に含まれない。型検査と ESLint の設定を規約に合わせる作業で対応する
+    plan: '#889'
