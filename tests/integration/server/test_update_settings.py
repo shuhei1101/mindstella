@@ -185,35 +185,35 @@ def test_normal_when_display(
 
 
 def test_normal_when_transcription(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """文字起こし後の挙動と用語集のプリセットを書き換える（正常系）。"""
+    """用語集のプリセットを書き換える（正常系）。"""
     # 準備
     root = make_workspace()
     # 実行
     result = call_tool(
         "update_settings",
         workspace=str(root),
-        settings={"transcription": {"action": "insert", "preset": "開発"}},
+        settings={"transcription": {"preset": "開発"}},
     )
     # 検証
     assert result.is_error is False
     assert result.data is not None
     assert result.data["changed"] == ["transcription"]
     after = _read_yaml(root, "config.yaml")
-    assert (as_dict(as_dict(after)["transcription"])["action"], as_dict(as_dict(after)["transcription"])["preset"]) == ("insert", "開発")
+    assert as_dict(after)["transcription"] == {"preset": "開発"}
 
 
-def test_error_when_transcription_action_invalid(
+def test_error_when_transcription_action_removed(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """review・send・insert のどれでもない挙動を引き渡すと、何も書き込まない（異常系）。"""
+    """設定から削除した transcription.action を引き渡すと、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
     # 実行
-    result = call_tool("update_settings", workspace=str(root), settings={"transcription": {"action": "paste"}})
+    result = call_tool("update_settings", workspace=str(root), settings={"transcription": {"action": "insert"}})
     # 検証
     assert result.is_error is True
-    assert any(line.startswith("config.yaml: transcription.action") for line in result.text.splitlines())
+    assert any(line.startswith("config.yaml: transcription:") and "action" in line for line in result.text.splitlines())
     assert snapshot_tree(root) == before
 
 
@@ -279,7 +279,7 @@ def test_normal_when_mdmark_map(
         settings={
             **valid_settings,
             "display": DISPLAY,
-            "transcription": {"action": "insert"},
+            "transcription": {"preset": "開発"},
             "mdmark": {"version": "v0.16.0", "map": {"kinds": {"llm": {"label": "LLM"}}}},
         }
     )
@@ -333,7 +333,7 @@ def test_normal_when_media_max_height(
         settings={
             **valid_settings,
             "display": DISPLAY,
-            "transcription": {"action": "insert"},
+            "transcription": {"preset": "開発"},
             "mdmark": {"version": "v0.16.0", "map": mdmark_map},
         }
     )
@@ -403,7 +403,7 @@ def test_normal_when_compact_docs_changed(
     """圧縮の後に注入する文書の並びを置き換え、ほかのキーを残す（正常系）。"""
     # 準備
     root = make_workspace(
-        settings={**valid_settings, "display": DISPLAY, "transcription": {"action": "insert"}}
+        settings={**valid_settings, "display": DISPLAY, "transcription": {"preset": "開発"}}
     )
     before = _read_yaml(root, "config.yaml")
     # 実行

@@ -7,17 +7,26 @@ import re
 from pathlib import Path
 
 import pytest
+from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dicts
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_comment_helpers import read_workspace_yaml
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_fixture_types import WriteReviewPreview
+from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_described
 from preview_escape_helpers import blur_focus
 from preview_spa_helpers import assert_below_topbar, open_spa
 from preview_voice_helpers import (
+    FAKE_MIC_SCRIPT,
+    RECORDING_BUTTONS,
+    SEND_BUTTON,
+    SENT_TEXT,
+    VOICE_TIMEOUT_MS,
     assert_mic_blocked_after_click,
+    read_posts,
+    start_recording,
+    wait_transcription_status,
 )
 from preview_width_helpers import (
     LONG_TITLE,
@@ -26,7 +35,7 @@ from preview_width_helpers import (
     narrow_left_panel,
 )
 from workspace_fixtures import MakeItem as _MakeItem
-from workspace_fixtures import MakePost, MakeThread
+from workspace_fixtures import RECORD_DIR, MakePost, MakeThread
 
 # パネルを画面いっぱいに出す幅（これ以下）と、画面の高さ
 NARROW_SIZE: ViewportSize = {"width": 800, "height": 700}
@@ -325,6 +334,31 @@ def test_voice_input_when_service_stopped(
     # 検証
     field = page.get_by_role("textbox", name="新規スレッド")
     assert_mic_blocked_after_click(_panel(page).locator("form").filter(has=field), "[role=status]")
+
+
+def test_voice_input_sent(
+    page: Page,
+    make_item: _MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """新規スレッドの入力で録音し、「送信」で終えると、文字起こしの結果をレビュー中に溜めずに、項目を指さない新規スレッドの書き込みにする（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&panel=comments")
+    _panel(page).get_by_role("button", name="新規スレッド").click()
+    form = _panel(page).locator("form")
+    start_recording(form)
+    assert_voice_buttons(form, [*RECORDING_BUTTONS, SEND_BUTTON])
+    # 実行
+    form.get_by_role("button", name="送信", exact=True).click()
+    # 検証
+    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
+    assert read_posts(root) == [(None, "user", "案 A にする")]
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
 def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:

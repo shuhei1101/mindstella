@@ -248,10 +248,10 @@ def test_description_label(page: Page, spa_preview: str) -> None:
     expect(page.locator("[data-key=description] [title=保存待ち]")).to_have_count(1)
 
 
-# 保存待ちの編集に、文字起こしの設定の編集が溜まったか（arg は action と preset）
+# 保存待ちの編集に、文字起こしの設定の編集が溜まったか（arg は preset。ほかのキーを持たない）
 TRANSCRIPTION_EDIT_MATCH_JS = (
     "(items, arg) => items.some(e => e.key === 'transcription'"
-    " && e.value.action === arg.action && e.value.preset === arg.preset)"
+    " && JSON.stringify(e.value) === JSON.stringify(arg))"
 )
 
 # 用語集のプリセットの下のヒント
@@ -273,7 +273,7 @@ def test_transcription(
     start_fake_transcriber: StartFakeTranscriber,
     valid_settings: dict[str, object],
 ) -> None:
-    """文字起こし後の挙動と用語集のプリセットを選ぶと、もう一方の値を保った transcription を 1 件溜める。挙動を持たない設定では既定の「レビュー中に追加する」を選び、選択肢は「レビュー中に追加する」「入力欄へ挿入する」「送信する」の順。候補は文字起こしの可否の presets（正常系）。"""
+    """用語集のプリセットを選ぶと、transcription の編集を 1 件溜める。「音声入力」のまとまりは用語集のプリセットだけを持ち、候補は文字起こしの可否の presets（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     _open_voice_settings(
@@ -281,21 +281,17 @@ def test_transcription(
     )
     preset = page.get_by_label("用語集のプリセット", exact=True)
     # 検証（今の値と候補）
-    expect(page.get_by_role("group", name="音声入力")).to_be_visible()
-    expect(page.get_by_role("radio", name="レビュー中に追加する")).to_be_checked()
-    radios = page.get_by_role("radio", name=re.compile("^(レビュー中に追加する|入力欄へ挿入する|送信)$"))
-    assert [radios.nth(i).get_attribute("value") for i in range(radios.count())] == ["review", "insert", "send"]
+    group = page.get_by_role("group", name="音声入力")
+    expect(group).to_be_visible()
+    expect(group.locator("input, select, textarea")).to_have_count(1)
+    expect(page.get_by_text("文字起こし後の挙動")).to_have_count(0)
     expect(preset).to_have_value("開発")
     expect(preset.locator("option")).to_have_text(["サービスの既定", "一般", "開発"])
     expect(page.locator(PRESET_HINT)).to_have_text("文字起こしの補正に使用する用語集です。候補は文字起こしのサービスから取得します。")
-    # 実行（文字起こし後の挙動）
-    page.get_by_role("radio", name="送信").check()
-    # 検証
-    wait_edits_match(page, TRANSCRIPTION_EDIT_MATCH_JS, {"action": "send", "preset": "開発"})
     # 実行（用語集のプリセット）
     preset.select_option("一般")
     # 検証
-    wait_edits_match(page, TRANSCRIPTION_EDIT_MATCH_JS, {"action": "send", "preset": "一般"})
+    wait_edits_match(page, TRANSCRIPTION_EDIT_MATCH_JS, {"preset": "一般"})
 
 
 def test_transcription_when_service_stopped(
@@ -304,13 +300,13 @@ def test_transcription_when_service_stopped(
     unreachable_transcriber_url: str,
     valid_settings: dict[str, object],
 ) -> None:
-    """文字起こしのサービスが使用できないときは、用語集のプリセットを今の値だけにして押せなくし、理由の文を出す。文字起こし後の挙動は書き換えられるまま（正常系）。"""
+    """文字起こしのサービスが使用できないときは、用語集のプリセットを今の値だけにして押せなくし、理由の文を出す（正常系）。"""
     # 準備・実行
     _open_voice_settings(
         page,
         start_voice_preview,
         unreachable_transcriber_url,
-        {**valid_settings, "transcription": {"action": "send", "preset": "開発"}},
+        {**valid_settings, "transcription": {"preset": "開発"}},
     )
     # 検証
     preset = page.get_by_label("用語集のプリセット", exact=True)
@@ -319,7 +315,6 @@ def test_transcription_when_service_stopped(
     expect(page.locator(PRESET_HINT)).to_have_text(
         "文字起こしのサービスが起動していないため、候補を取得できません。サービスを起動してから設定の画面を再度開いてください。"
     )
-    expect(page.get_by_role("radio", name="入力欄へ挿入する")).to_be_enabled()
 
 
 # ─── MindStella のセッションの区画 ───

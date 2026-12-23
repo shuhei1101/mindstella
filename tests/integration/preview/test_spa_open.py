@@ -15,6 +15,7 @@ import pytest
 import yaml
 from external_source_fixtures import MakeExternalWorld, external_item
 from integration.browser_tab_helpers import new_tab_after, opened_tabs
+from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_list, as_str
 from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
 from preview_body_state_helpers import (
@@ -61,10 +62,17 @@ from preview_spa_helpers import (
 )
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
+    INSERTED_TEXT,
+    PERSIST_WAIT_MS,
+    RESTORED_BUTTONS,
+    SEND_BUTTON,
+    SENT_TEXT,
     VOICE_TIMEOUT_MS,
     assert_mic_ready,
+    read_posts,
     start_recording,
     wait_transcription_status,
+    watch_posts,
 )
 from record_write_helpers import call_or_write, write_tool
 from session_fixtures import SessionWorld
@@ -2006,9 +2014,6 @@ def test_normal_when_sibling_keys_after_locate(page: Page, write_preview: WriteP
 KEY_SETTLE_MS = 300
 
 
-# 区切った断片が端末に残るまで録音を続ける間（録音を区切る間隔 1 秒より長く）
-PERSIST_WAIT_MS = 2_500
-
 # 残っている録音の帯の文の始まり（D-1 のコメントの入力）
 RESTORABLE_TEXT = "D-1 へのコメントの録音（"
 
@@ -2056,7 +2061,7 @@ def test_normal_when_recording_restored(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
-    """録音中に読み込み直すと、残っている録音の帯を出し、入力欄の ✓ でつないだ音声を文字起こしへ送信する（正常系）。"""
+    """録音中に読み込み直すと、残っている録音の帯を出し、入力欄の「送信」でつないだ音声を文字起こしへ送信して、その全文をすぐ送信する（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
@@ -2075,17 +2080,19 @@ def test_normal_when_recording_restored(
     expect(band_row.get_by_role("button", name="閉じる")).to_have_count(0)
     # 実行（入力欄を開く）
     band_row.get_by_role("button", name="入力欄を開く").click()
-    # 検証（D-1 の詳細パネルのコメントの入力に「残っている録音を破棄」と ✓ が出て、✓ にフォーカスがある）
+    # 検証（D-1 の詳細パネルのコメントの入力に「残っている録音を破棄」・✓ の「挿入」・「送信」が出て、「挿入」にフォーカスがある）
     form = page.locator("form[data-id='D-1']")
-    expect(form.get_by_role("button", name="残っている録音を破棄")).to_be_visible()
-    done = form.get_by_role("button", name="文字起こし", exact=True)
-    expect(done).to_be_focused()
+    assert_voice_buttons(form, [*RESTORED_BUTTONS, SEND_BUTTON])
+    expect(form.get_by_role("button", name="挿入", exact=True)).to_be_focused()
     expect(band).to_have_count(0)
-    # 実行（文字起こし）
-    done.click()
-    # 検証（D-1 への「案 A にする」がレビュー中に溜まる）
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
-    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    # 実行（送信）
+    posts = watch_posts(page)
+    form.get_by_role("button", name="送信", exact=True).click()
+    # 検証（文字起こしと送信を 1 回ずつ呼び、D-1 への「案 A にする」がスレッドの書き込みになる）
+    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
+    assert posts == ["/api/transcriptions", "/api/comments/send-now"]
+    assert read_posts(root) == [("D-1", "user", "案 A にする")]
+    assert _comment_bodies(root) == []
     assert len(fake.jobs) == 1
     # 実行（もう一度読み込み直す）
     with wait_transcription_status(page):
@@ -2117,11 +2124,12 @@ def test_error_when_recording_not_persisted(
     band = page.get_by_role("status").filter(has_text=NOT_SAVED_TEXT)
     expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
     expect(band.locator("xpath=..").get_by_role("button", name="閉じる")).to_be_visible()
-    # 実行（文字起こし）
-    form.get_by_role("button", name="文字起こし", exact=True).click()
-    # 検証（レビュー中に溜まる）
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
-    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    # 実行（挿入）
+    form.get_by_role("button", name="挿入", exact=True).click()
+    # 検証（入力欄に結果が入り、レビュー中には溜めない）
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("案 A にする")
+    assert _comment_bodies(root) == []
 
 
 def test_normal_when_recording_in_another_tab(
@@ -2147,11 +2155,12 @@ def test_normal_when_recording_in_another_tab(
     # 検証（タブ B に残っている録音の帯が出ず、マイクのボタンを押せる）
     assert_mic_ready(other.locator("form[data-id='D-1']"))
     expect(other.get_by_role("status").filter(has_text=RESTORABLE_TEXT)).to_have_count(0)
-    # 実行（タブ A で文字起こし）
-    form.get_by_role("button", name="文字起こし", exact=True).click()
-    # 検証（レビュー中に溜まり、端末に録音が残らない）
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
-    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    # 実行（タブ A で挿入）
+    form.get_by_role("button", name="挿入", exact=True).click()
+    # 検証（入力欄に結果が入り、端末に録音が残らない）
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("案 A にする")
+    assert _comment_bodies(root) == []
     page.wait_for_function(f"({PERSISTED_COUNT_JS})().then((count) => count === 0)", timeout=VOICE_TIMEOUT_MS)
     other.close()
 
@@ -2190,7 +2199,7 @@ def test_normal_when_media_played_while_recording(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
-    """録音中・一時停止の間も再生位置のスライダーで再生位置を動かせ、再生は始めずに帯で知らせて録音を止めず、✓ の後は再生バーを戻す（正常系）。"""
+    """録音中・一時停止の間も再生位置のスライダーで再生位置を動かせ、再生は始めずに帯で知らせて録音を止めず、「挿入」の後は再生バーを戻す（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": RECORDING_MEDIA_BODY})
@@ -2250,12 +2259,13 @@ def test_normal_when_media_played_while_recording(
     assert page.evaluate("window.__plays") == 0
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
-    # 実行（再開して ✓）
+    # 実行（再開して「挿入」）
     form.get_by_role("button", name="再開").click()
-    form.get_by_role("button", name="文字起こし", exact=True).click()
-    # 検証（1 回の文字起こしでレビュー中に溜まり、再生バーが戻って再生位置は 3 秒のまま、帯が閉じて動画を再生できる）
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
-    assert _comment_bodies(root) == [("A-1", "案 A にする")]
+    form.get_by_role("button", name="挿入", exact=True).click()
+    # 検証（1 回の文字起こしで入力欄に結果が入り、再生バーが戻って再生位置は 3 秒のまま、帯が閉じて動画を再生できる）
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("案 A にする")
+    assert _comment_bodies(root) == []
     assert len(fake.jobs) == 1
     expect(video).to_have_attribute("controls", "")
     expect(panel.locator(BLOCKED_MARK)).to_have_count(0)
@@ -2292,7 +2302,7 @@ def test_error_when_recording_stalled(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
-    """区切った音声が待ち時間を超えて届かないとき、途切れたことと「入力欄を開く」を帯に出し、✓ で途切れる前の音声を文字起こしする（異常系）。"""
+    """区切った音声が待ち時間を超えて届かないとき、途切れたことと「入力欄を開く」を帯に出し、「送信」で途切れる前の音声を文字起こしして送信できる（異常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
@@ -2316,16 +2326,15 @@ def test_error_when_recording_stalled(
     expect(page.locator('header button[aria-label^="音声入力中"]')).to_have_count(0)
     # 実行（入力欄を開く）
     band_row.get_by_role("button", name="入力欄を開く").click()
-    # 検証（D-1 の詳細パネルの ✓ にフォーカスがある）
-    done = page.locator("form[data-id='D-1']").get_by_role("button", name="文字起こし", exact=True)
-    expect(done).to_be_focused()
-    # 実行（文字起こし）
-    done.click()
-    # 検証（途切れる前の音声で 1 回文字起こしし、レビュー中に溜まり、帯が閉じる）
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    # 検証（D-1 の詳細パネルの「挿入」にフォーカスがある）
+    expect(form.get_by_role("button", name="挿入", exact=True)).to_be_focused()
+    # 実行（送信）
+    form.get_by_role("button", name="送信", exact=True).click()
+    # 検証（途切れる前の音声で 1 回文字起こしし、スレッドの書き込みになり、帯が閉じる）
+    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
     assert len(fake.jobs) == 1
     assert len(fake.jobs[0].audio) > 0
-    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    assert read_posts(root) == [("D-1", "user", "案 A にする")]
     expect(band).to_have_count(0)
 
 

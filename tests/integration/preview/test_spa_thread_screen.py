@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
+from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts
 from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
@@ -17,10 +18,21 @@ from preview_record_id_helpers import assert_tip
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
+    INSERTED_TEXT,
+    RESTORED_BUTTONS,
+    RESTORED_TEXT,
+    SEND_BUTTON,
+    SENT_TEXT,
+    VOICE_DEVICES,
     VOICE_TIMEOUT_MS,
+    VoiceDevice,
     assert_mic_blocked_after_click,
     assert_recording_wave,
+    assert_voice_lines,
+    new_voice_page,
     put_caret,
+    read_posts,
+    reload_and_open_restored,
     start_recording,
     wait_transcription_status,
 )
@@ -31,7 +43,7 @@ from preview_width_helpers import (
     assert_no_horizontal_scroll,
     narrow_left_panel,
 )
-from workspace_fixtures import CallTool, MakeComment, MakeItem, MakePost, MakeThread, WriteComments
+from workspace_fixtures import RECORD_DIR, CallTool, MakeComment, MakeItem, MakePost, MakeThread, WriteComments
 from workspace_fixtures import MakeItem as _MakeItem
 from workspace_fixtures import MakePost as _MakePost
 from workspace_fixtures import MakeThread as _MakeThread
@@ -349,6 +361,97 @@ def test_voice_input_when_service_stopped(
     assert_mic_blocked_after_click(_panel(page).locator("form").filter(has=field), "[role=status]")
 
 
+def _start_reply_preview(
+    start_voice_preview: _StartVoicePreview, transcriber_url: str, make_item: _MakeItem, make_thread: _MakeThread, make_post: _MakePost
+) -> tuple[str, Path]:
+    """書き込みを 1 件持つオープンのスレッド TH-1 のワークスペースを配信し、配信の URL とフォルダを返却する。"""
+    return start_voice_preview(
+        transcriber_url, make_item("D-1"), threads=(make_thread("TH-1", make_post("TH-1-1", body="案を比べたい")),)
+    )
+
+
+def test_voice_input_sent(
+    page: Page,
+    make_item: _MakeItem,
+    make_thread: _MakeThread,
+    make_post: _MakePost,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """返信の入力で録音し、「送信」で終えると、カーソルの位置へ挿入した全文をレビュー中に溜めずに、そのスレッドの書き込みにする（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = _start_reply_preview(start_voice_preview, fake.url, make_item, make_thread, make_post)
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?panel=comments&thread=TH-1")
+    form = page.locator("form[data-part=reply]")
+    put_caret(form.locator("textarea"), "確認: でよい", 4)
+    start_recording(form)
+    assert_recording_wave(form)
+    # 実行
+    form.get_by_role("button", name="送信", exact=True).click()
+    # 検証
+    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("")
+    assert [body for _, _, body in read_posts(root)] == ["案を比べたい", "確認: 案 A にするでよい"]
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
+
+
+def test_voice_input_restored(
+    page: Page,
+    make_item: _MakeItem,
+    make_thread: _MakeThread,
+    make_post: _MakePost,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """返信の入力で録音中に読み込み直すと、残っている録音に「残っている録音を破棄」・「挿入」・「送信」を並べ、「挿入」で文字起こしの結果を入力欄へ挿入する（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = _start_reply_preview(start_voice_preview, fake.url, make_item, make_thread, make_post)
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?panel=comments&thread=TH-1")
+    form = page.locator("form[data-part=reply]")
+    start_recording(form)
+    # 実行（読み込み直して、入力欄を開く）
+    reload_and_open_restored(page, "TH-1 への返信")
+    # 検証
+    assert_voice_buttons(form, [*RESTORED_BUTTONS, SEND_BUTTON])
+    expect(form.locator("[role=status]")).to_contain_text(RESTORED_TEXT)
+    # 実行（挿入）
+    form.get_by_role("button", name="挿入", exact=True).click()
+    # 検証
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("案 A にする")
+    assert [body for _, _, body in read_posts(root)] == ["案を比べたい"]
+
+
+@pytest.mark.parametrize("device", VOICE_DEVICES)
+def test_voice_input_line_height(
+    browser: Browser,
+    make_item: _MakeItem,
+    make_thread: _MakeThread,
+    make_post: _MakePost,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+    device: VoiceDevice,
+) -> None:
+    """返信の入力は、切れ目の無い長い文字を入れてもボタンが行に収まり、録音の前・録音中・一時停止中のどれでも、入力欄・波形とボタンの高さが一致する（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _ = _start_reply_preview(start_voice_preview, fake.url, make_item, make_thread, make_post)
+    page = new_voice_page(browser, device)
+    # 実行
+    with wait_transcription_status(page):
+        open_spa(page, url, "?panel=comments&thread=TH-1")
+    form = page.locator("form[data-part=reply]")
+    # 検証
+    assert_voice_lines(form, form.locator("button"), SEND_BUTTON, device.line_px)
+    page.context.close()
+
+
 def test_pending_post_edit_voice_input(
     page: Page,
     make_item: _MakeItem,
@@ -358,16 +461,14 @@ def test_pending_post_edit_voice_input(
     write_comments: WriteComments,
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
-    valid_settings: dict[str, object],
 ) -> None:
-    """スレッドの中のレビュー中の返信の修正の入力で録音し、文字起こし後の挙動が insert なら結果を録音前のカーソルの位置へ挿入するだけで、レビュー中に溜めず書き込みも変えない（正常系）。"""
+    """スレッドの中のレビュー中の返信の修正の入力で録音し、「挿入」で終えると、結果を録音前のカーソルの位置へ挿入するだけで、レビュー中に溜めず書き込みも変えない（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(
         fake.url,
         make_item("D-1"),
         threads=(make_thread("TH-1", make_post("TH-1-1", body="案を比べたい")),),
-        settings={**valid_settings, "transcription": {"action": "insert"}},
     )
     write_comments(root, free_comment(make_comment("C-1", body="確認: でよい", thread="TH-1")))
     page.add_init_script(FAKE_MIC_SCRIPT)
@@ -380,9 +481,9 @@ def test_pending_post_edit_voice_input(
     # 実行
     start_recording(form)
     assert_recording_wave(form)
-    form.get_by_role("button", name="文字起こし", exact=True).click()
+    form.get_by_role("button", name="挿入", exact=True).click()
     # 検証
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果を挿入しました。", timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("[role=status]")).to_have_text(INSERTED_TEXT, timeout=VOICE_TIMEOUT_MS)
     expect(form.locator("textarea")).to_have_value("確認: 案 A にするでよい")
     expect(form.locator("textarea")).to_be_focused()
     items = read_workspace_yaml(root, "comments.yaml")["items"]

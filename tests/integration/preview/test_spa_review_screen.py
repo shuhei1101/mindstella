@@ -7,17 +7,27 @@ import re
 from pathlib import Path
 
 import pytest
+from integration.voice_button_helpers import assert_voice_buttons
 from json_values import as_dict, as_dicts, as_list
-from playwright.sync_api import Locator, Page, Route, expect
+from playwright.sync_api import Browser, Locator, Page, Route, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
+    EDIT_BUTTON,
     FAKE_MIC_SCRIPT,
+    RECORDING_BUTTONS,
+    RESTORED_BUTTONS,
+    RESTORED_TEXT,
+    VOICE_DEVICES,
     VOICE_TIMEOUT_MS,
+    VoiceDevice,
     assert_recording_wave,
+    assert_voice_lines,
+    new_voice_page,
     put_caret,
+    reload_and_open_restored,
     start_recording,
     wait_transcription_status,
 )
@@ -421,12 +431,11 @@ def test_edit_voice_input(
     write_comments: WriteComments,
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
-    valid_settings: dict[str, object],
 ) -> None:
-    """修正の入力のマイクで録音し、文字起こし後の挙動が send なら、結果を録音前のカーソルの位置へ挿入した全文で「修正」と同じく書き込みを修正し、修正の入力を閉じてその行の修正のボタンへフォーカスを移す。送信はしない（正常系）。"""
+    """修正の入力のマイクで録音し、「修正」で終えると、結果を録音前のカーソルの位置へ挿入した全文で録音していないときの「修正」と同じく書き込みを修正し、修正の入力を閉じてその行の修正のボタンへフォーカスを移す。送信はしない（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
-    url, root = start_voice_preview(fake.url, make_item("D-1"), settings={**valid_settings, "transcription": {"action": "send"}})
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
     write_comments(root, make_comment("C-1", body="確認: でよい"))
     page.add_init_script(FAKE_MIC_SCRIPT)
     with wait_transcription_status(page):
@@ -438,12 +447,74 @@ def test_edit_voice_input(
     # 実行
     start_recording(form)
     assert_recording_wave(form)
-    form.get_by_role("button", name="文字起こし", exact=True).click()
+    assert_voice_buttons(form, [*RECORDING_BUTTONS, EDIT_BUTTON])
+    form.get_by_role("button", name="修正", exact=True).click()
     # 検証（書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す）
     expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
     expect(row.get_by_role("button", name="D-1 へのコメントを修正")).to_be_focused()
     assert as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])[0]["body"] == "確認: 案 A にするでよい"
     assert not (root / ".mindstella" / "threads.yaml").exists()
+
+
+def test_edit_voice_input_restored(
+    page: Page,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """修正の入力で録音中に読み込み直すと、その行を修正の入力のまま開き、「残っている録音を破棄」・「挿入」・「修正」を並べ、「修正」で書き込みを修正する（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    write_comments(root, make_comment("C-1", body="確認: でよい"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?panel=comments&review=1")
+    row = page.locator("li[data-comment='C-1']")
+    row.get_by_role("button", name="D-1 へのコメントを修正").click()
+    form = row.locator("form[data-part=edit]")
+    start_recording(form)
+    # 実行（読み込み直して、入力欄を開く）
+    reload_and_open_restored(page, "D-1 へのコメントの修正")
+    # 検証
+    expect(form).to_be_visible()
+    assert_voice_buttons(form, [*RESTORED_BUTTONS, EDIT_BUTTON])
+    expect(form.locator("[role=status]")).to_contain_text(RESTORED_TEXT)
+    # 実行（カーソルの位置を決めて修正）
+    put_caret(form.locator("textarea"), "確認: でよい", 4)
+    form.get_by_role("button", name="修正", exact=True).click()
+    # 検証
+    expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
+    assert as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])[0]["body"] == "確認: 案 A にするでよい"
+
+
+@pytest.mark.parametrize("device", VOICE_DEVICES)
+def test_edit_voice_input_line_height(
+    browser: Browser,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+    device: VoiceDevice,
+) -> None:
+    """修正の入力は、切れ目の無い長い文字を入れてもボタンが行に収まり、録音の前・録音中・一時停止中のどれでも、入力欄・波形とボタンの高さが一致する（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    write_comments(root, make_comment("C-1", body="確認: でよい"))
+    page = new_voice_page(browser, device)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?panel=comments&review=1")
+    row = page.locator("li[data-comment='C-1']")
+    # 実行
+    row.get_by_role("button", name="D-1 へのコメントを修正").click()
+    form = row.locator("form[data-part=edit]")
+    # 検証
+    assert_voice_lines(form, form.locator("button"), EDIT_BUTTON, device.line_px)
+    page.context.close()
 
 
 def test_row_labels_not_wrapped_when_narrow(page: Page, review_preview: tuple[str, Path]) -> None:

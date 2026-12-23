@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
 
+from integration.voice_button_helpers import assert_buttons_blocked, assert_field_height, assert_voice_buttons, read_buttons, voice_buttons
 from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
 
 from .color_helpers import resolve_color
@@ -428,17 +429,23 @@ def test_long_ai_post(open_story: OpenStory) -> None:
     assert page.locator(f"{POST} [data-part=body] ol > li").count() == 7
 
 
+# 修正の入力の form
+EDIT_FORM = "#storybook-root > article form[data-part=edit]"
+
+# 修正の入力で、録音を終える 2 つのボタンの読み上げの名前とツールチップ
+FINISH_BUTTONS = [("挿入", "文字起こしして挿入"), ("修正", "文字起こしして修正")]
+
 # ボタンの読み上げの名前（アイコンだけのボタンは aria-label、文字のボタンは文字）を並びの順に返却する
 BUTTON_NAMES_JS = "(buttons) => buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent.trim())"
 
 
 def test_pending_editing_recording(open_story: OpenStory) -> None:
-    """レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に一時停止と ✓ を配置し、入力欄の場所に入力欄の幅の波形、下に経過の時間を出す（正常系）。"""
+    """レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に、左から「一時停止」・「挿入」・塗りの「修正」を波形と同じ高さで並べ、入力欄の場所に入力欄の幅の波形、下に経過の時間を出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-recording")
     # 検証
-    form = page.locator("#storybook-root > article form[data-part=edit]")
-    assert form.locator("button").evaluate_all(BUTTON_NAMES_JS) == ["一時停止", "文字起こし"]
+    form = page.locator(EDIT_FORM)
+    assert_voice_buttons(form, [("一時停止", "録音を一時停止"), *FINISH_BUTTONS])
     wave = form.locator(WAVE_SELECTOR)
     assert wave.get_attribute("aria-hidden") == "true"
     assert_wave_bars(wave, count=10, overflows=False)
@@ -452,22 +459,51 @@ def test_pending_editing_recording(open_story: OpenStory) -> None:
 
 
 def test_pending_editing_transcribing(open_story: OpenStory) -> None:
-    """修正の入力で文字起こし中。一時停止と ✓ を押せなくし、入力欄は読み取りだけ（正常系）。"""
+    """修正の入力で「修正」を押した後の文字起こし中。3 つのボタンを押せなくし、「修正」の位置と入力欄の下に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-transcribing")
     # 検証
-    form = page.locator("#storybook-root > article form[data-part=edit]")
-    assert form.get_by_role("button", name="一時停止").is_disabled()
-    assert form.get_by_role("button", name="文字起こし中").is_disabled()
-    assert form.locator("textarea").get_attribute("readonly") is not None
+    form = page.locator(EDIT_FORM)
+    assert_buttons_blocked(form, [("一時停止", "録音を一時停止"), ("挿入", "文字起こしして挿入"), ("修正", "文字起こし中")], pressed=2)
+    expect(voice_buttons(form).last.locator(".mantine-Button-loader")).to_be_visible()
+
+
+def test_pending_editing_transcribing_insert(open_story: OpenStory) -> None:
+    """修正の入力で「挿入」を押した後の文字起こし中。3 つのボタンを押せなくし、「挿入」の位置と入力欄の下に回るマーカーを出す。「修正」は並ぶボタンと同じ、押せない見た目にする（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--pending-editing-transcribing-insert")
+    # 検証
+    form = page.locator(EDIT_FORM)
+    assert_buttons_blocked(form, [("一時停止", "録音を一時停止"), ("文字起こし中", "文字起こし中"), ("修正", "文字起こしして修正")], pressed=1)
+    assert len({look["background"] for look in read_buttons(voice_buttons(form))}) == 1
+
+
+def test_pending_editing_restored(open_story: OpenStory) -> None:
+    """読み込み直した後に、修正の入力の残っている録音がある。左から「残っている録音を破棄」・「挿入」・「修正」を並べ、入力欄の下に録音の長さの案内を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--pending-editing-restored")
+    # 検証
+    form = page.locator(EDIT_FORM)
+    assert_voice_buttons(form, [("残っている録音を破棄", "残っている録音を破棄"), *FINISH_BUTTONS])
+    expect(form.locator("[role=status]")).to_have_text("残っている録音（0:42）があります。文字起こしするか破棄してください。")
+
+
+def test_pending_editing_restored_failed(open_story: OpenStory) -> None:
+    """修正の入力の残っている録音の文字起こしに失敗した。録音とボタンを残し、入力欄の下に録音の長さの案内の代わりに理由を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--pending-editing-restored-failed")
+    # 検証
+    form = page.locator(EDIT_FORM)
+    assert_voice_buttons(form, [("残っている録音を破棄", "残っている録音を破棄"), *FINISH_BUTTONS])
+    expect(form.locator("[role=status]")).to_have_text("文字起こしできませんでした。もう一度お試しください。")
 
 
 def test_pending_editing_inserted(open_story: OpenStory) -> None:
-    """修正の入力へ文字起こしの結果を挿入した。入力欄が挿入した全文で、マイクと「キャンセル」「修正」に戻し、挿入した旨を出す（正常系）。"""
+    """「挿入」で終え、修正の入力へ文字起こしの結果を挿入した。入力欄が挿入した全文で、マイクと「キャンセル」「修正」に戻し、挿入した旨を出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-inserted")
     # 検証
-    form = page.locator("#storybook-root > article form[data-part=edit]")
+    form = page.locator(EDIT_FORM)
     assert form.locator("textarea").input_value() == "確認: 案 A にするでよい"
     assert form.locator("button").evaluate_all(BUTTON_NAMES_JS) == ["音声で入力", "キャンセル", "修正"]
     assert form.locator("[role=status]").inner_text() == "文字起こしの結果を挿入しました。"
@@ -478,11 +514,11 @@ def test_pending_editing_voice_disabled(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-voice-disabled")
     # 検証
-    mic = page.locator("#storybook-root > article form[data-part=edit]").get_by_role("button", name="音声で入力")
+    mic = page.locator(EDIT_FORM).get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") == "true"
     assert mic.get_attribute("data-tooltip") == "ほかの入力欄で音声入力中のため、音声で入力できません。"
-    assert page.locator("#storybook-root > article form[data-part=edit] textarea").get_attribute("readonly") is None
-    assert page.locator("#storybook-root > article form[data-part=edit]").get_by_role("button", name="修正", exact=True).is_enabled()
+    assert page.locator(f"{EDIT_FORM} textarea").get_attribute("readonly") is None
+    assert page.locator(EDIT_FORM).get_by_role("button", name="修正", exact=True).is_enabled()
 
 
 def test_long_ai_post_folded(open_story: OpenStory) -> None:
@@ -556,35 +592,28 @@ def test_wide_table_post(open_story: OpenStory) -> None:
     _assert_fits_pane(page)
 
 
-# 修正の入力のボタンの高さを読み込む
-BUTTON_HEIGHTS_JS = "(buttons) => buttons.map((button) => button.getBoundingClientRect().height)"
-
-# 修正の入力の録音のボタンと「キャンセル」「修正」の高さ（ピクセル。タッチでない端末）
-EDIT_BUTTON_HEIGHT_PX = 32
-
-
 def test_pending_editing_paused(open_story: OpenStory) -> None:
-    """修正の入力で一時停止中。「録音を取り消す」・「再開」・✓ を「キャンセル」「修正」と同じ 32px で並べ、波形と経過の時間を止めて出す（正常系）。"""
+    """修正の入力で一時停止中。「録音を取り消す」・「再開」・「挿入」・塗りの「修正」を波形と同じ高さで並べ、波形と経過の時間を止めて出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-paused")
     # 検証
-    form = page.locator("#storybook-root > article form[data-part=edit]")
-    assert form.locator("button").evaluate_all(BUTTON_NAMES_JS) == ["録音を取り消す", "再開", "文字起こし"]
-    assert form.locator("button").evaluate_all(BUTTON_HEIGHTS_JS) == [EDIT_BUTTON_HEIGHT_PX] * 3
-    assert form.locator("[data-part='voice-wave']").get_attribute("data-paused") == "true"
+    form = page.locator(EDIT_FORM)
+    assert_voice_buttons(form, [("録音を取り消す", "録音を取り消す"), ("再開", "録音を再開"), *FINISH_BUTTONS])
+    assert form.locator(WAVE_SELECTOR).get_attribute("data-paused") == "true"
     assert "0:12" in form.locator("[role=status]").inner_text()
 
 
 def test_pending_editing_voice_edit_failed(open_story: OpenStory) -> None:
-    """設定の挙動が review・send で書き込みを修正できなかった。挿入した全文を入力欄に残し、理由を出して「修正」で続けられる（異常系）。"""
+    """「修正」で終え、文字起こしはできたが書き込みを修正できなかった。挿入した全文を入力欄に残し、理由を出して「修正」で続けられる（異常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-voice-edit-failed")
     # 検証
-    form = page.locator("#storybook-root > article form[data-part=edit]")
+    form = page.locator(EDIT_FORM)
     assert form.locator("textarea").input_value() == "確認: 案 A にするでよい"
     assert "修正できませんでした。文字起こしの結果は入力欄に残しています。" in form.inner_text()
     assert form.get_by_role("button", name="修正", exact=True).is_enabled()
-    assert form.locator("button").evaluate_all(BUTTON_HEIGHTS_JS) == [EDIT_BUTTON_HEIGHT_PX] * 3
+    # マイク・「キャンセル」・「修正」は 1 行の入力欄と同じ高さ
+    assert_field_height(form, form.locator("button"))
 
 
 # 記録の行の文と、理由・開閉のボタン

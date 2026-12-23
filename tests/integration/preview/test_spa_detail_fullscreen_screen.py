@@ -6,14 +6,24 @@ import re
 
 import pytest
 from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
+from integration.voice_button_helpers import assert_voice_buttons
 from playwright.sync_api import Page, ViewportSize, expect
+from preview_fixture_types import StartFakeTranscriber
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_escape_helpers import ESCAPE_DOC_ID, ESCAPE_DOC_TITLE, ESCAPE_PARTS, EscapePart, open_escape_body
 from preview_fixture_types import WriteExternalPreview, WritePreview, WriteReviewPreview
 from workspace_fixtures import MakeComment, WriteComments
 from preview_spa_helpers import assert_bottom_aligned, open_spa
 from preview_voice_helpers import (
+    FAKE_MIC_SCRIPT,
+    RECORDING_BUTTONS,
+    SEND_BUTTON,
+    SENT_TEXT,
+    VOICE_TIMEOUT_MS,
     assert_mic_blocked_after_click,
+    read_posts,
+    start_recording,
+    wait_transcription_status,
 )
 from workspace_fixtures import MakeItem as _MakeItem
 
@@ -52,6 +62,31 @@ def test_voice_input_when_service_stopped(
     open_spa(page, url, "?tab=decisions&id=D-1&full=1")
     # 検証
     assert_mic_blocked_after_click(page.locator("[role=dialog] form[data-id='D-1']"), "[role=status]")
+
+
+def test_voice_input_sent(
+    page: Page,
+    make_item: _MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """全画面のコメントの入力でも、録音中は一時停止・「挿入」・「送信」を並べ、「送信」で文字起こしの結果をその項目へのスレッドの書き込みにして入力欄を空にする（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1&full=1")
+    form = page.locator("[role=dialog] form[data-id='D-1']")
+    start_recording(form)
+    assert_voice_buttons(form, [*RECORDING_BUTTONS, SEND_BUTTON])
+    # 実行
+    form.get_by_role("button", name="送信", exact=True).click()
+    # 検証
+    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("")
+    assert read_posts(root) == [("D-1", "user", "案 A にする")]
+
 
 @pytest.mark.parametrize(
     "size",

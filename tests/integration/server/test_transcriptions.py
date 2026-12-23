@@ -62,7 +62,7 @@ def test_normal(
     # 準備
     root = make_workspace(
         make_item("D-1"),
-        settings={**valid_settings, "transcription": {"action": "send", "preset": "開発"}},
+        settings={**valid_settings, "transcription": {"preset": "開発"}},
     )
     fake = start_fake_transcriber("done")
     url = _preview_url(start_voice_server(fake.url), root)
