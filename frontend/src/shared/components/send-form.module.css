@@ -203,6 +203,16 @@
   }
 }
 
+/* 修正の入力で録音を終える「修正」: 並ぶアイコンのボタンと同じ高さ */
+.voiceSubmitText {
+  flex-shrink: 0;
+  height: rem(32px);
+
+  @media (pointer: coarse) {
+    height: rem(44px);
+  }
+}
+
 /* 文字起こし中の回るマーカー */
 .spin {
   animation: spin 1s linear infinite;

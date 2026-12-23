@@ -108,11 +108,11 @@ export const PendingBusy: Story = { args: { pending: {"id": "C-43", "thread": "T
 /** レビュー中の返信を書き換えている。本文の代わりに書き換えの入力欄と「キャンセル」「修正」を出し、「修正」「削除」のアイコンは出さない */
 export const PendingEditing: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "了解。T-14 は今週中に書いてほしい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true } };
 
-/** 修正の入力で録音中。入力欄を波形に替え、「キャンセル」「修正」の位置に × と ✓、下に経過の時間 */
+/** 修正の入力で録音中。入力欄を波形に替え、「キャンセル」「修正」の位置に、左から一時停止・✓ の「挿入」・「修正」（文字起こしして修正まで済ませる）を並べ、下に経過の時間 */
 export const PendingEditingRecording: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "recording", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 
-/** 修正の入力で文字起こし中。入力欄は書き換えられず、✓ は回るマーカーで押せない */
-export const PendingEditingTranscribing: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "transcribing" } };
+/** 修正の入力で「修正」を押した後の文字起こし中。入力欄は書き換えられず、3 つのボタンを押せなくし、「修正」に回るマーカーを重ねる */
+export const PendingEditingTranscribing: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "transcribing", finishing: "submit" } };
 
 /** 修正の入力へ文字起こしの結果を挿入した。修正は「修正」を押して確定する */
 export const PendingEditingInserted: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, editBody: "確認: 案 A にするでよい", voiceStatus: "inserted" } };
@@ -196,5 +196,5 @@ export const WideTablePost: Story = {
 /** 修正の入力の一時停止中。録音のボタンは並ぶ「キャンセル」「修正」と同じ高さ（32px）にする */
 export const PendingEditingPaused: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 
-/** 設定の挙動が review・send で、文字起こしはできたが書き込みを修正できなかった。挿入した全文を入力欄に残し、理由を出す */
+/** 「修正」で録音を終え、文字起こしはできたが書き込みを修正できなかった。挿入した全文を入力欄に残し、理由を出す */
 export const PendingEditingVoiceEditFailed: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, editBody: "確認: 案 A にするでよい", voiceStatus: "voice-failed", voiceDetail: "修正できませんでした。文字起こしの結果は入力欄に残しています。" } };

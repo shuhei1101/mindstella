@@ -7,7 +7,7 @@ import { AUTHOR_LABELS, PendingMark } from "@/features/comments/shared/thread-st
 import { Icon, type IconName } from "@/shared/components/icon";
 import { PostBody } from "@/shared/components/post-body";
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
-import type { VoiceProps } from "@/shared/components/send-form";
+import type { VoiceFinish, VoiceProps } from "@/shared/components/send-form";
 import { reviewLabel, type ReviewItem, type ThreadEvent, type ThreadPostData } from "@/shared/core/comments";
 import { formatJst } from "@/shared/core/format";
 import type { LookupTitle } from "@/shared/core/post-links";
@@ -28,7 +28,7 @@ const EVENT_LABELS = {
 /** 並びに出す記録 1 件（状態の記録か保持の記録） */
 type TimelineRecord = Omit<ThreadEvent, "kind"> & { kind: keyof typeof EVENT_LABELS };
 
-type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels"> & {
+type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels" | "finishing"> & {
   post?: ThreadPostData | null;
   event?: TimelineRecord | null;
   pending?: ReviewItem | null;
@@ -58,7 +58,7 @@ type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "l
   onEditVoiceCancel?: () => void;
   onEditVoicePause?: () => void;
   onEditVoiceResume?: () => void;
-  onEditVoiceDone?: () => void;
+  onEditVoiceDone?: (finish: VoiceFinish) => void;
   onEditVoiceBlocked?: () => void;
   onRemove?: (id: string) => void;
   onOpenChangeSet?: (id: string) => void;
@@ -115,6 +115,7 @@ export const ThreadPost = ({
   open = false,
   voice = "idle",
   voiceReason = null,
+  finishing,
   elapsed = 0,
   levels = [],
   voiceStatus = "idle",
@@ -169,6 +170,7 @@ export const ThreadPost = ({
             saving={busy}
             voice={voice}
             voiceReason={voiceReason}
+            finishing={finishing}
             elapsed={elapsed}
             levels={levels}
             voiceStatus={voiceStatus}

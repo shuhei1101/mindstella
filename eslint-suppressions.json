@@ -1,7 +1,7 @@
 {
   "frontend/src/features/comments/shared/reply-form.tsx": {
     "local/object-params": {
-      "count": 2
+      "count": 1
     }
   },
   "frontend/src/features/comments/shared/review-edit-form.tsx": {
@@ -131,7 +131,7 @@
   },
   "frontend/src/shared/components/send-form.tsx": {
     "local/object-params": {
-      "count": 5
+      "count": 4
     }
   },
   "frontend/src/shared/components/table.tsx": {

@@ -83,36 +83,6 @@
   color: var(--mantine-color-dimmed);
 }
 
-.box5 {
-  display: flex;
-  flex-direction: column;
-  gap: rem(6px);
-}
-
-.srOnly {
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border-width: 0;
-  width: rem(1px);
-  height: rem(1px);
-  margin: rem(-1px);
-  padding: 0;
-  position: absolute;
-  overflow: hidden;
-}
-
-.label {
-  display: flex;
-  min-height: rem(36px);
-  align-items: center;
-  gap: rem(8px);
-  font-size: var(--mantine-font-size-md);
-}
-
-.input {
-  accent-color: var(--mantine-primary-color-filled);
-}
-
 .text3 {
   margin: 0;
   display: flex;

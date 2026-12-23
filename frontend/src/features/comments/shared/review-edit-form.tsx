@@ -3,7 +3,7 @@ import { Button, Textarea } from "@mantine/core";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { fieldHidden, fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, type VoiceProps } from "@/shared/components/send-form";
+import { fieldHidden, fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, type VoiceFinish, type VoiceProps } from "@/shared/components/send-form";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
 import { PendingButton } from "@/shared/components/pending-button";
 
@@ -23,8 +23,8 @@ type ReviewEditFormProps = VoiceProps & {
   onBodyChange: (body: string) => void;
   onSubmit: (id: string, body: string) => void;
   onCancel: (id: string) => void;
-  /** 録音中の ✓ */
-  onVoiceDone?: () => void;
+  /** 録音を終えたとき（押した終え方） */
+  onVoiceDone?: (finish: VoiceFinish) => void;
 };
 
 /** 結果の行の中身（録音中・文字起こし中、修正できなかった理由、音声入力の結果の順に選ぶ） */
@@ -52,7 +52,7 @@ const EditMessage = ({ voice, elapsed, message, voiceStatus, voiceDetail }: { vo
   );
 };
 
-export const ReviewEditForm = ({ id, label, body, error = null, saving = false, voice, voiceReason = null, elapsed = 0, levels = [], voiceStatus = "idle", voiceDetail = null, onBodyChange, onSubmit, onCancel, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked }: ReviewEditFormProps) => {
+export const ReviewEditForm = ({ id, label, body, error = null, saving = false, voice, voiceReason = null, elapsed = 0, levels = [], finishing, voiceStatus = "idle", voiceDetail = null, onBodyChange, onSubmit, onCancel, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked }: ReviewEditFormProps) => {
   const [empty, setEmpty] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
@@ -127,7 +127,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
         {voice === undefined ? (
           actions
         ) : (
-          <VoiceButtons doneRef={doneRef} size="compact" voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onDone={() => onVoiceDone?.()} onBlocked={onVoiceBlocked} />
+          <VoiceButtons doneRef={doneRef} size="compact" submitKind="edit" finishing={finishing} voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onDone={(finish) => onVoiceDone?.(finish)} onBlocked={onVoiceBlocked} />
         )}
       </div>
     </form>
