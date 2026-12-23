@@ -15,6 +15,9 @@ const SCREEN_EDGE = 8;
 /** ツールチップを出していても、Esc をパネル・モーダル・選んだ箇所の入口に受けさせるボタン */
 const ESCAPE_THROUGH = '[aria-keyshortcuts~="Escape"],[data-selection-entry] *';
 
+/** フォーカスを移すキー。処理が移したフォーカス（モーダルを開いた時など）では出さないため、最後に押したキーで判定する */
+const FOCUS_KEYS: ReadonlySet<string> = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
+
 /** 変換中のキーが持つ keyCode */
 const COMPOSING_KEY_CODE = 229;
 
@@ -105,8 +108,9 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
   /** ポインターの座標と、乗っている対象 */
   let pointer: Point = { x: 0, y: 0 };
   let hovered: HTMLElement | null = null;
-  // Esc を押した時点の記録: 直後であるか・ポインターの座標・ポインターが乗っていた対象
-  let justEscaped = false;
+  /** 最後に押したキーが、フォーカスを移すキーか */
+  let focusKeyPressed = false;
+  // Esc を押した時点の記録: ポインターの座標・ポインターが乗っていた対象
   let escapedAt: Point | null = null;
   let escapedOn: HTMLElement | null = null;
   const cancelWait = (): void => { window.clearTimeout(timer); };
@@ -119,8 +123,8 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
 
   const onKeyRecorded = (event: KeyboardEvent): void => {
     if (isComposing(event)) return;
-    justEscaped = event.key === "Escape";
-    if (!justEscaped) return;
+    focusKeyPressed = FOCUS_KEYS.has(event.key);
+    if (event.key !== "Escape") return;
     cancelWait();
     escapedAt = pointer;
     escapedOn = hovered;
@@ -160,14 +164,14 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
   };
   const onPointerDown = (): void => {
     cancelWait();
-    justEscaped = false;
+    focusKeyPressed = false;
     escapedAt = null;
     escapedOn = null;
     display.hide();
   };
   const onFocusIn = (event: FocusEvent): void => {
     const anchor = anchorOf(event.target);
-    if (anchor === null || justEscaped || !anchor.matches(":focus-visible")) {
+    if (anchor === null || !focusKeyPressed || !anchor.matches(":focus-visible")) {
       display.hide();
       return;
     }
@@ -177,7 +181,7 @@ export const watchTooltips = ({ layer, text }: { layer: HTMLElement; text: HTMLE
 
   const controller = new AbortController();
   const options = { capture: true, signal: controller.signal };
-  // モーダルは window のキャプチャで閉じてフォーカスを戻すため、Esc を押したことは先に記録する
+  // モーダルは window のキャプチャで閉じてフォーカスを戻すため、押したキーは先に記録する
   window.addEventListener("keydown", onKeyRecorded, options);
   document.addEventListener("keydown", onKeyDown, options);
   document.addEventListener("pointermove", onPointerMove, options);
