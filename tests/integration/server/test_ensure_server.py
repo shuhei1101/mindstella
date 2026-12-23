@@ -512,7 +512,7 @@ STARTED_LINE = "常駐サーバーが待ち受けを始めた"
 STOPPED_LINE = "常駐サーバーを終えた"
 QUIET_LINE_HEADS = ("INFO:uvicorn.access:", "INFO:httpx2:")
 
-# mcp の読み込みだけを失敗させる sitecustomize（依存の確認はパッケージの情報だけを参照するため通る）
+# mcp の読み込みだけを失敗させる起動時のモジュール（依存の確認はパッケージの情報だけを参照するため通る）
 BLOCK_MCP = """\
 import sys
 
@@ -527,7 +527,7 @@ class _BlockMcp:
 sys.meta_path.insert(0, _BlockMcp())
 """
 
-# ユニットが起動した最初の常駐サーバーだけで、待ち受けた後に文言「確認用の例外」の例外をスレッドから送出する sitecustomize
+# ユニットが起動した最初の常駐サーバーだけで、待ち受けた後に文言「確認用の例外」の例外をスレッドから送出する起動時のモジュール
 RAISE_IN_THREAD = """\
 import os
 import socket
@@ -555,10 +555,18 @@ if os.environ.get("MINDSTELLA_LOG_FILE") and not _marker.exists():
 """
 
 
-def _write_sitecustomize(venv: Path, text: str) -> None:
-    """仮想環境のライブラリのフォルダに sitecustomize.py を書き込む。"""
+# 仮想環境の Python が起動時に読み込むモジュールの名前
+STARTUP_MODULE = "mindstella_test_startup"
+
+
+def _write_startup_module(venv: Path, text: str) -> None:
+    """仮想環境の Python が起動時に読み込むモジュールを書き込む。
+
+    標準ライブラリのフォルダに sitecustomize.py を持つ Python でも読み込まれるように、`.pth` ファイルの import の行で読み込ませる。
+    """
     folder = next(venv.glob("lib/python*/site-packages"))
-    (folder / "sitecustomize.py").write_text(text, encoding="utf-8")
+    (folder / f"{STARTUP_MODULE}.py").write_text(text, encoding="utf-8")
+    (folder / f"{STARTUP_MODULE}.pth").write_text(f"import {STARTUP_MODULE}\n", encoding="utf-8")
 
 
 def _fill_logs(folder: Path, sizes: dict[str, int]) -> None:
@@ -629,7 +637,7 @@ def test_normal_when_log_rotated(
 
 
 @pytest.mark.parametrize(
-    ("sitecustomize", "extra_env", "reason"),
+    ("startup_module", "extra_env", "reason"),
     [
         pytest.param(BLOCK_MCP, {}, "ModuleNotFoundError", id="before_logging"),
         pytest.param("", {"MINDSTELLA_TRANSCRIBER": "unknown"}, "常駐サーバーを待ち受けられません", id="after_logging"),
@@ -639,13 +647,13 @@ def test_error_when_server_exits(
     ready_venv: Path,
     resident_port: int,
     run_ensure: RunEnsure,
-    sitecustomize: str,
+    startup_module: str,
     extra_env: dict[str, str],
     reason: str,
 ) -> None:
     """待ち受ける前に終わった常駐サーバーの理由を、記録の設定の前と後のどちらの失敗でも示す（異常系）。"""
     # 準備
-    _write_sitecustomize(ready_venv, sitecustomize)
+    _write_startup_module(ready_venv, startup_module)
     # 実行
     completed = run_ensure(ready_venv, hook=False, extra_env=extra_env)
     # 検証
@@ -663,7 +671,7 @@ def test_normal_when_uncaught_exception_logged(
 ) -> None:
     """スレッドの捕捉されない例外が、再起動の後もログに残る（正常系）。"""
     # 準備
-    _write_sitecustomize(ready_venv, RAISE_IN_THREAD)
+    _write_startup_module(ready_venv, RAISE_IN_THREAD)
     log = home / ".mindmap" / "server.log"
     start_log = home / ".mindmap" / "server-start.log"
     # 実行
