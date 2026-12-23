@@ -189,6 +189,18 @@ docs:
     new: false
     change: mdmark.version が受け付けるタグの範囲を変更する（#998）
     status: todo
+  - page: docs/screen/SCR-797-1.tsx.yaml
+    new: false
+    change: 録音中・残っている録音の修正の入力を開く場合の、「コメント」のタブへの切り替えを追加する（#1011）
+    status: todo
+  - page: docs/module/MOD-797-2.tsx.yaml
+    new: false
+    change: ローカルルールのペインのタブを、外部から「コメント」へ切り替える処理を追加する（#1011）
+    status: todo
+  - page: docs/module/MOD-489-129.ts.yaml
+    new: false
+    change: openVoiceInput に、ローカルルールのペインを開く分岐を追加する（#1011）
+    status: todo
 scope_out:
   - item: マージ済みの作業 PR の反映作業のスクリプトを、共通処理のモジュールへ書き換えること
     reason: 実行を終えた記録で、再度実行しないため対応しない

@@ -740,7 +740,7 @@ scenarios:
   - name: 正常シナリオ（反映作業がプラグインの更新から再起動まで進む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。反映作業のスクリプトの代わりに、再起動の反映作業の共通の手段を使用するテストのスクリプトを実行する。`claude` は、`plugin list --json` で下の 2 つの範囲の行を返却し、`plugin marketplace update` と `plugin update` で受けた引数を記録して user の範囲の行を変更後のフォルダへ書き換えるコマンドに置き換える。`systemctl --user` は、受けた引数を記録し、`restart` で常駐サーバーのプロセスを起動し直すコマンドに置き換える
+        description: モデルを呼ばない。反映作業のスクリプトの代わりに、再起動の反映作業の共通の手段を使用するテストのスクリプトを実行する。`claude` は、`plugin list --json` で下の 2 つの範囲の行を返却し、`plugin marketplace update` と `plugin update` で受けた引数を順に記録し、`plugin marketplace update` の後に `plugin update` を受けた場合のみ、user の範囲の行を変更後のフォルダへ書き換えるコマンドに置き換える。`systemctl --user` は、受けた引数を記録し、`restart` で常駐サーバーのプロセスを起動し直すコマンドに置き換える
       - name: プラグインのフォルダ
         description: 反映作業が前提にする変更を含まない変更前のフォルダと、含む変更後のフォルダ
       - name: 2 つの範囲の登録
@@ -764,6 +764,7 @@ scenarios:
         W->>SC: 疎通確認を実行する
         SC-->>W: 更新が必要なことと ok
         W->>SC: 実行する
+        SC->>CL: マーケットプレイスを更新する
         SC->>CL: user の範囲のプラグインを更新する
         SC->>SC: 更新後のフォルダが変更を含むことを確認する
         SC->>SV: 更新後のプラグインのコマンドで再起動する
@@ -776,7 +777,7 @@ scenarios:
       <!-- /map -->
     expected:
       - dry-run と疎通確認が 0 の終了コードで終わり、出力に更新が必要なことがある。この時点で、Mock の `claude` が `plugin update` を、`systemctl --user` が `restart` を受けていない
-      - 実行が 0 の終了コードで終わり、Mock の `claude` が user の範囲を指定した `plugin update` を 1 回受けている
+      - 実行が 0 の終了コードで終わり、Mock の `claude` が、`plugin marketplace update`、user の範囲を指定した `plugin update` の順に 1 回ずつ受けている
       - 実行の後、常駐サーバーの状態のプラグインのフォルダが、user の範囲の変更後のフォルダである
       - ユニットの環境変数の名前と値が、再起動の前と同じである
       - 確認が 0 の終了コードで終わる
@@ -786,7 +787,7 @@ scenarios:
     setup:
       - name: Mock
         description: モデルを呼ばない。反映作業のスクリプトの代わりに、再起動の反映作業の共通の手段を使用するテストのスクリプトを実行する。`systemctl --user` は、受けた引数を記録するコマンドに置き換える
-        notes: '`parametrize`: `claude plugin update` が 0 以外の終了コードで終わる / 上限までに終わらない / 0 の終了コードで終わるが、user の範囲の行が変更前のフォルダのまま'
+        notes: '`parametrize`: `claude plugin marketplace update` が 0 以外の終了コードで終わる / `claude plugin update` が 0 以外の終了コードで終わる / 上限までに終わらない / 0 の終了コードで終わるが、user の範囲の行が変更前のフォルダのまま'
       - name: プラグインのフォルダ
         description: 反映作業が前提にする変更を含まない変更前のフォルダ
       - name: 待ち受けている常駐サーバー
