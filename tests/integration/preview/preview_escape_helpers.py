@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, expect
 from preview_embedded_files_helpers import CLIP_MP4
 from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
@@ -61,6 +61,12 @@ def open_escape_body(page: Page, write_edit_preview: WriteReviewPreview, make_it
     return root
 
 
+def blur_focus(page: Page) -> None:
+    """フォーカスを外し、どの要素にも無い（`body` にある）状態にする。"""
+    page.evaluate("document.activeElement.blur()")
+    expect(page.locator("body")).to_be_focused()
+
+
 def _open_term_tip(page: Page, body: Locator) -> None:
     """本文の用語のマーカーに乗せ、ツールチップを出す。"""
     body.locator("a.term").first.hover()
@@ -71,7 +77,7 @@ def _open_footnote(page: Page, body: Locator) -> None:
     body.locator(".mdmark-fn-link").first.hover()
 
 
-def _open_selection(page: Page, body: Locator) -> None:
+def select_body_text(page: Page, body: Locator) -> None:
     """段落の文字を選び、選んだ箇所のコメントの入口を出す。"""
     body.get_by_text(SELECTED_TEXT).first.evaluate(_SELECT_TEXT_JS)
     # 入口は選択を確定したキーを離した時に出る
@@ -93,7 +99,7 @@ ESCAPE_PARTS = {
     "term_tip": EscapePart(open=_open_term_tip, opened=lambda page: page.locator("#term-tip:popover-open")),
     "footnote": EscapePart(open=_open_footnote, opened=lambda page: page.locator(".mdmark-fn-ref.is-open")),
     "selection": EscapePart(
-        open=_open_selection,
+        open=select_body_text,
         opened=lambda page: page.locator(".mdmark-comment-add:not([hidden]), .mdmark-selection-actions:not([hidden])").first,
     ),
     "export_menu": EscapePart(open=_open_export_menu, opened=lambda page: page.get_by_role("dialog", name="エクスポート")),

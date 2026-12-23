@@ -11,6 +11,7 @@ from preview_edit_helpers import edit_edits, edit_items, read_items_file
 from preview_fixture_types import WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
+from preview_escape_helpers import blur_focus
 from preview_spa_helpers import assert_below_topbar, open_spa
 from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
 
@@ -331,7 +332,7 @@ def test_escape_when_focus_outside(page: Page, write_edit_preview: WriteReviewPr
     """フォーカスがパネルの外にあっても、保存待ちのパネルのみを開いている間の Esc でパネルを閉じる（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, make_edit)
-    page.locator("body").focus()
+    blur_focus(page)
     # 実行
     page.keyboard.press("Escape")
     # 検証

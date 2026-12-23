@@ -39,6 +39,9 @@ NODE_SELECTOR = "mdmark-map .mdmark-diagram-node"
 TALL_DIAGRAM = "```mermaid\nflowchart TB\n" + "\n".join(f"  N{index}[手順 {index}] --> N{index + 1}[手順 {index + 1}]" for index in range(1, 20)) + "\n```\n"
 
 
+# グループ「受付」とノードを持つフローチャート
+GROUP_DIAGRAM = "```mermaid\nflowchart LR\n  subgraph G1[受付]\n    A[開始] --> B[確認]\n  end\n  B --> C[終了]\n```\n"
+
 # 再生の帯を持つシーケンス図
 SEQUENCE_DIAGRAM = "```mermaid\nsequenceDiagram\n  A->>B: 依頼\n  B->>A: 返答\n```\n"
 
@@ -327,3 +330,51 @@ def test_escape_when_steps_playing(page: Page, sequence_viewer: Locator) -> None
     page.keyboard.press("Escape")
     # 検証（2 回目）
     expect(sequence_viewer).to_have_count(0)
+
+
+@pytest.fixture
+def group_viewer(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Locator:
+    """本文のグループを持つフローチャートを拡大して開き、mdmark の図を描いた図の拡大のモーダルを返却する。"""
+    url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": GROUP_DIAGRAM})
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    page.locator(".mermaid svg").wait_for()
+    page.get_by_role("button", name="図を拡大表示").click()
+    viewer = page.get_by_role("dialog", name="図の拡大")
+    viewer.locator("mdmark-map .mdmark-diagram-node-hit").first.wait_for()
+    return viewer
+
+
+def test_escape_when_node_selected(page: Page, group_viewer: Locator) -> None:
+    """図の項目を選択していてフォーカスが図の中にある間の Esc は選択の解除のみをし、次の Esc で図の拡大を閉じる（正常系）。"""
+    # 準備
+    group_viewer.locator(".mdmark-diagram-node-hit").first.focus()
+    page.keyboard.press("Enter")
+    selected = group_viewer.locator(".mdmark-diagram [data-selected], .mdmark-diagram .is-selected")
+    expect(selected).to_have_count(1)
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(selected).to_have_count(0)
+    expect(group_viewer).to_be_visible()
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(group_viewer).to_have_count(0)
+
+
+def test_escape_when_group_entered(page: Page, group_viewer: Locator) -> None:
+    """図のグループの中を表示していてフォーカスが図の中にある間の Esc はグループの外へ戻るのみで、次の Esc で図の拡大を閉じる（正常系）。"""
+    # 準備
+    group_viewer.get_by_role("button", name="受付の中へ入る").click()
+    back = group_viewer.locator("[data-tool=back]:not(:disabled)")
+    expect(back).to_have_count(1)
+    group_viewer.locator(".mdmark-diagram-viewport").focus()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(back).to_have_count(0)
+    expect(group_viewer).to_be_visible()
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(group_viewer).to_have_count(0)

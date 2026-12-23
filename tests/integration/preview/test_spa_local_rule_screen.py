@@ -10,6 +10,7 @@ from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_fixture_types import WriteReviewPreview
+from preview_escape_helpers import blur_focus
 from preview_spa_helpers import SELECT_BETWEEN_JS, assert_beside, open_spa, press_selection_search
 from workspace_fixtures import MakeEdit, MakeItem
 
@@ -608,7 +609,7 @@ def test_escape_keeps_pane(page: Page, write_edit_preview: WriteReviewPreview, m
     """ローカルルールのペインは Esc で閉じない（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
-    page.locator("body").focus()
+    blur_focus(page)
     # 実行
     page.keyboard.press("Escape")
     # 検証

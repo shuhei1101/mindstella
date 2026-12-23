@@ -14,6 +14,7 @@ from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_fixture_types import WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import assert_described
+from preview_escape_helpers import blur_focus
 from preview_spa_helpers import assert_below_topbar, open_spa
 from preview_voice_helpers import (
     assert_mic_blocked_after_click,
@@ -771,7 +772,7 @@ def test_escape_when_focus_outside(page: Page, spa_comments_preview: tuple[str, 
     """フォーカスがパネルの外にあっても、一覧のみを開いている間の Esc でパネルを閉じる（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
-    page.locator("body").focus()
+    blur_focus(page)
     # 実行
     page.keyboard.press("Escape")
     # 検証

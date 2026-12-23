@@ -10,6 +10,7 @@ from json_values import as_list
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
 from preview_fixture_types import WritePreview
+from preview_escape_helpers import blur_focus
 from preview_spa_helpers import assert_below_topbar, open_spa
 from workspace_fixtures import MakeItem
 
@@ -365,7 +366,7 @@ def test_escape_when_focus_outside(page: Page, spa_preview: str) -> None:
     """フォーカスがパネルの外にあっても、表示の設定のみを開いている間の Esc でパネルを閉じる（正常系）。"""
     # 準備
     _open(page, spa_preview)
-    page.locator("body").focus()
+    blur_focus(page)
     # 実行
     page.keyboard.press("Escape")
     # 検証

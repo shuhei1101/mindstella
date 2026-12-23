@@ -22,7 +22,7 @@ from preview_body_state_helpers import (
     stateful_body,
 )
 from preview_edit_helpers import edit_edits, edit_items
-from preview_escape_helpers import ESCAPE_DOC_ID, ESCAPE_PARTS, EscapePart, open_escape_body
+from preview_escape_helpers import ESCAPE_DOC_ID, ESCAPE_PARTS, EscapePart, blur_focus, open_escape_body, select_body_text
 from preview_embed_helpers import (
     CLIPBOARD_PERMISSIONS,
     EMBEDDED_BODY,
@@ -3500,13 +3500,24 @@ def test_close_tooltip(page: Page, spa_preview: str) -> None:
     expect(_panel(page).get_by_role("button", name="詳細を閉じる")).to_have_attribute("title", "閉じる（Esc）")
 
 
-@pytest.mark.parametrize("focus", [pytest.param("body", id="body"), pytest.param("close", id="close_button")])
-def test_escape_closes(page: Page, spa_preview: str, focus: str) -> None:
-    """詳細パネルのみを開いている間の Esc は、フォーカスの位置によらずパネルを閉じる（正常系）。"""
+def test_escape_closes(page: Page, spa_preview: str) -> None:
+    """詳細パネルのみを開いている間、フォーカスが閉じるボタンにあれば Esc でパネルを閉じる（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
-    targets = {"body": page.locator("body"), "close": _panel(page).get_by_role("button", name="詳細を閉じる")}
-    targets[focus].focus()
+    _panel(page).get_by_role("button", name="詳細を閉じる").focus()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_panel(page)).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"id=D-1"))
+
+
+def test_escape_when_focus_outside(page: Page, spa_preview: str) -> None:
+    """フォーカスがパネルの外にあっても、詳細パネルのみを開いている間の Esc でパネルを閉じる（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    _panel(page).get_by_role("heading", level=2).first.wait_for()
+    blur_focus(page)
     # 実行
     page.keyboard.press("Escape")
     # 検証
@@ -3647,3 +3658,39 @@ def test_escape_when_side_toc_open(page: Page, write_edit_preview: WriteReviewPr
     expect(_panel(page).locator("aside.mdmark-side-toc[data-open]")).to_have_count(0)
     expect(_panel(page)).to_be_visible()
 
+
+@pytest.mark.parametrize("focus", [pytest.param(False, id="body"), pytest.param(True, id="input")])
+def test_escape_when_drawer_open(page: Page, spa_preview: str, focus: bool) -> None:
+    """絞り込みのドロワーを開いている間の Esc は、フォーカスが入力欄にあってもドロワーのみを閉じ、詳細パネルを閉じない（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    page.get_by_role("button", name="絞り込み").click()
+    drawer = page.get_by_role("dialog", name="絞り込み")
+    expect(drawer).to_be_visible()
+    blur_focus(page)
+    focused = {False: page.locator("body"), True: drawer.get_by_role("searchbox", name="タイトル")}
+    focused[focus].focus()
+    expect(focused[focus]).to_be_focused()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(drawer).to_have_count(0)
+    expect(_panel(page)).to_be_visible()
+
+
+def test_escape_when_entry_focused(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """選んだ箇所のコメントの入口のボタンにフォーカスがある間の Esc は入口を閉じ、フォーカスを本文のスクロール領域へ移す（正常系）。"""
+    # 準備
+    open_escape_body(page, write_edit_preview, make_item, f"?tab=docs&id={ESCAPE_DOC_ID}")
+    panel = _panel(page)
+    panel.locator("a.term").first.wait_for()
+    select_body_text(page, panel)
+    entry = page.locator(".mdmark-comment-add:not([hidden])")
+    entry.focus()
+    expect(entry).to_be_focused()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(entry).to_have_count(0)
+    expect(panel.get_by_role("region", name="詳細の本文")).to_be_focused()
+    expect(panel).to_be_visible()

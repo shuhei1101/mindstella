@@ -10,6 +10,7 @@ from playwright.sync_api import Page, ViewportSize, expect
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_escape_helpers import ESCAPE_DOC_ID, ESCAPE_DOC_TITLE, ESCAPE_PARTS, EscapePart, open_escape_body
 from preview_fixture_types import WriteExternalPreview, WritePreview, WriteReviewPreview
+from workspace_fixtures import MakeComment, WriteComments
 from preview_spa_helpers import assert_bottom_aligned, open_spa
 from preview_voice_helpers import (
     assert_mic_blocked_after_click,
@@ -311,4 +312,25 @@ def test_escape_when_copy_failed(page: Page, spa_preview: str) -> None:
     page.keyboard.press("Escape")
     # 検証
     expect(popover).to_have_count(0)
+    expect(dialog).to_be_visible()
+
+
+def test_escape_when_review_editing(
+    page: Page, write_review_preview: WriteReviewPreview, make_item: _MakeItem, make_comment: MakeComment, write_comments: WriteComments
+) -> None:
+    """全画面でレビュー中のコメントを書き換えている間の Esc は書き換えのみを終え、全画面を閉じない（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1", title="記録の形"))
+    write_comments(root, make_comment("C-1", body="確認: でよい"))
+    open_spa(page, url, "?tab=decisions&id=D-1&full=1")
+    dialog = page.get_by_role("dialog", name="記録の形")
+    dialog.get_by_role("group", name="詳細の表示").get_by_role("button", name=re.compile("^コメント")).click()
+    row = dialog.locator("li[data-comment='C-1']")
+    row.get_by_role("button", name="D-1 へのコメントを修正").click()
+    form = row.locator("form[data-part=edit]")
+    form.locator("textarea").focus()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(form).to_have_count(0)
     expect(dialog).to_be_visible()
