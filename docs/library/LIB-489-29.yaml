@@ -23,6 +23,9 @@ catalogs:
       - name: '@rolldown/plugin-babel'
         kind: プラグイン
         purpose: React Compiler（babel-plugin-react-compiler）を Babel で当てる
+      - name: preprocessCSS
+        kind: 関数
+        purpose: CSS Modules をビルドと同じ設定で変換し、export されるクラス名を `modules` で返却する
 lead: ES Modules を使う開発サーバーとビルドの道具。ビルドは Rolldown で束ねる。
 purl: pkg:npm/vite
 dependency_scope: 開発のみ
@@ -30,11 +33,12 @@ adoption: 採用
 used_in:
   - vite.config.ts
   - vite.export.config.ts
+  - tools/generate-css-types.mjs
 upstream: vitejs/vite
 verification:
   state: 済
   date: '2026-11-21'
-  detail: vite build が終了コード 0 で index.html と 1 つの .js・.css を spa/ に書き、serve.py の配信から開けることを確かめた。`build.license`（2026-11-21）は、`fileName` の `licenses.md` で依存ごとに `## {名前} - {バージョン} ({SPDX})` の見出しとライセンスの本文を並べた Markdown を、`.json` で `name`・`version`・`identifier`・`text` の配列を出力先のフォルダに書くことを確かめた
+  detail: vite build が終了コード 0 で index.html と 1 つの .js・.css を spa/ に書き、serve.py の配信から開けることを確かめた。`build.license`（2026-11-21）は、`fileName` の `licenses.md` で依存ごとに `## {名前} - {バージョン} ({SPDX})` の見出しとライセンスの本文を並べた Markdown を、`.json` で `name`・`version`・`identifier`・`text` の配列を出力先のフォルダに書くことを確かめた。`preprocessCSS`（2026-12-24）は、120 個の CSS Modules のクラス名を約 1 秒で返却し、`:global` のクラスを含めず、`@keyframes` の名前を含めることを確認した
 license: MIT（開発用だけで配る物に入らない）
 official_url: https://vite.dev/
 docs_url: https://vite.dev/config/
@@ -46,4 +50,6 @@ install: '```bash
 limitations:
   - item: Node のバージョン
     content: Node 20.19 以上（22 系なら 22.12 以上）が要る（engines）
+  - item: preprocessCSS
+    content: 公式の型定義で `@experimental` の指定がある。Vite のバージョンを上げる場合は、型検査で型宣言の生成を確認する
 visibility: internal

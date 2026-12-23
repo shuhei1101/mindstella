@@ -12,6 +12,7 @@ directory: |-
   eslint-suppressions.json  既存の違反の一括の抑止。eslint が書き出し、手では編集しない
   postcss.config.js       CSS Modules を postcss-preset-mantine と postcss-simple-vars で変換する（ブレークポイントの変数は frontend/src/shared/styles/breakpoints.json から作る）
   stylelint.config.js     CSS Modules の色・px・フォントの直書きと無い CSS 変数の参照を検査する
+  tools/generate-css-types.mjs  tsc と ESLint が参照する、CSS Modules のクラス名の型宣言を生成する（`npm run typecheck`・`npm run lint`）
   tools/export-theme-css.mjs  Stylelint が無い CSS 変数の判定に参照する、テーマの CSS 変数を書き出す（`npm run lint:css`）
   lefthook.yml            commit の前に、ビルドの出力（spa/ と export/）がソースと合うかの検査を実行する
   .storybook-react/       @storybook/react-vite の設定（main.ts・preview.tsx・public/mockServiceWorker.js）
@@ -152,7 +153,7 @@ notes:
 
     `export` しない関数とコールバックは報告しない。並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられないため。外部のライブラリが引数を決める関数型は、理由を記載した `eslint-disable-next-line` で除外する。
 
-    既存の違反は `npx eslint frontend/src --suppress-rule local/object-params` で `eslint-suppressions.json` に記録する。記録より違反が増えた場合も、減った場合も `npm run lint` が失敗する。減った場合は `npx eslint frontend/src --prune-suppressions` で記録を更新する。
+    既存の違反は `npm run lint -- --suppress-rule local/object-params` で `eslint-suppressions.json` に記録する。記録より違反が増えた場合も、減った場合も `npm run lint` が失敗する。減った場合は `npm run lint -- --prune-suppressions` で記録を更新する。
 
     検出は単体テスト `frontend/src/shared/core/object-params.lint.test.ts` で確認する。
 
@@ -165,4 +166,45 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` は抑止の記録がほかの検査と混ざり、`max-params` はコールバックも誤りにする |
+    | `tools/generate-css-types.mjs` | CSS Modules・クラス名・型宣言・css-types・`preprocessCSS` | `tools/export-theme-css.mjs`（テーマの CSS 変数を同じキャッシュのフォルダへ書き出す）・外部の `@css-modules-kit/codegen` | 別に新規作成する。`export-theme-css.mjs` は入力と出力が異なる。Vite の `preprocessCSS` で足りるため、外部の依存は追加しない |
+  型検査: |-
+    tsc と ESLint を、knowledge の規約『TypeScript のスタイル』の「tsconfig と typescript-eslint の設定」で実行する。
+
+    **設定**
+
+    - `frontend/tsconfig.json`: `exactOptionalPropertyTypes`・`noPropertyAccessFromIndexSignature` を有効にする
+    - `eslint.config.js`: `tseslint.configs.strictTypeChecked` を継承し、`@typescript-eslint/switch-exhaustiveness-check` と `@typescript-eslint/consistent-type-assertions`（`assertionStyle: "as"`・`objectLiteralTypeAssertions: "never"`）を誤りにする
+    - `orval.config.ts`: `override.mock.required` を `true` にし、生成物の faker・MSW のモックに `undefined` の値を出さない
+
+    **CSS Modules の型宣言**
+
+    `tools/generate-css-types.mjs` が、`frontend/src/**/*.module.css` ごとにクラス名の型宣言（`.d.ts`）を生成する。
+
+    1. `vite.config.ts` の設定で Vite の `preprocessCSS` を呼び、ビルドと同じ変換で export されるクラス名を取得する
+    2. 出力先 `node_modules/.cache/mindstella/css-types/` を削除してから、`src/` の下の並びを保って `{名前}.module.css.d.ts` を出力する。クラス名ごとに `readonly` の `string` のプロパティを持つオブジェクトを default export にする
+
+    `frontend/tsconfig.json` は、`rootDirs` と `paths` の `@/*` の 2 番目に出力先を指定する。
+    CSS に無いクラス名の参照は、tsc の誤りになる。
+    型宣言は commit せず、`npm run typecheck` と `npm run lint` が検査の前に毎回生成する。
+
+    **違反の扱い**
+
+    | 違反 | 扱い |
+    | --- | --- |
+    | tsc の全ての違反 | 修正する |
+    | ESLint の `no-confusing-void-expression`・`no-unnecessary-condition`・`restrict-template-expressions` | 既存の違反を `npm run lint -- --suppress-rule {規則}` で `eslint-suppressions.json` に記録する |
+    | ESLint のほかの規則（`local/object-params` を除く） | 修正する |
+
+    `exactOptionalPropertyTypes` の違反は、値を受ける側で修正方法を選ぶ。
+
+    | 値を受ける側 | 修正方法 |
+    | --- | --- |
+    | このリポジトリの型 | 省略と `undefined` を同じ意味で扱う項目を、`{名前}?: {型} \| undefined` にする |
+    | 外部ライブラリの型・ブラウザの API | 値が `undefined` の場合は、その項目を指定しない |
+
+    検査の設定は、単体テスト `frontend/src/shared/core/type-check.lint.test.ts` で確認する。
+
+    | テスト | 記述 | 期待値 |
+    | --- | --- | --- |
+    | `type_check_lint_files` | 部品・記録の文字の部品・ストーリー・テストのファイル名に適用される設定（`calculateConfigForFile`） | どれも `switch-exhaustiveness-check`・`no-unnecessary-condition` が誤りの指定で、`consistent-type-assertions` が誤りと上のオプションの指定 |
 visibility: internal

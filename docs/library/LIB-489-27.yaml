@@ -29,6 +29,15 @@ catalogs:
       - name: rootDir
         kind: 設定
         purpose: 型検査の対象の置き場所（6.0 で既定が ./ に変わったため明示する）
+      - name: exactOptionalPropertyTypes
+        kind: 設定
+        purpose: 省略できる項目へ、型に無い `undefined` を指定する記載を誤りにする
+      - name: noPropertyAccessFromIndexSignature
+        kind: 設定
+        purpose: 索引シグネチャの項目を `.` で参照する記載を誤りにする
+      - name: rootDirs
+        kind: 設定
+        purpose: ソースと、生成した CSS Modules の型宣言のフォルダを 1 つの並びとして扱い、相対パスの import から型宣言を参照する
 lead: TypeScript のコンパイラ `tsc`。型検査と、`.ts` から `.js` への変換を 1 つで行う。7.0 から Go 製のネイティブバージョンになった。
 purl: pkg:npm/typescript
 dependency_scope: 開発のみ

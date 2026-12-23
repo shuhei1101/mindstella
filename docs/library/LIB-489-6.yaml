@@ -14,7 +14,7 @@ catalogs:
       - name: npm run lint
         kind: コマンド
         purpose: frontend/src だけに当てる
-      - name: typescript-eslint（recommendedTypeChecked・projectService）
+      - name: typescript-eslint（strictTypeChecked・projectService）
         kind: プラグイン
         purpose: 型情報つきの検査。no-deprecated を error
       - name: eslint-plugin-boundaries
@@ -47,6 +47,9 @@ catalogs:
       - name: 一括の抑止（eslint-suppressions.json・--suppress-rule・--prune-suppressions）
         kind: 設定
         purpose: 既存の違反をファイルと規則ごとの件数で記録し、記録を超えた違反のみを誤りにする。違反が減って不要になった記録が残る場合も失敗する
+      - name: typescript-eslint の規則（switch-exhaustiveness-check・consistent-type-assertions）
+        kind: 規則
+        purpose: '`switch` の分岐の漏れと、オブジェクトリテラルに `as` を付ける型の断定を禁止する'
 lead: JavaScript と TypeScript のソースを規則で検査する linter。
 purl: pkg:npm/eslint
 dependency_scope: 開発のみ

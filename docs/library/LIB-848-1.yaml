@@ -40,6 +40,15 @@ catalogs:
             type: パス
             required: false
             description: 検査に使用する Python のパス。省略すると、実行したシェルの `python` を使用する
+          - name: --writebaseline
+            type: フラグ
+            required: false
+            description: 今の違反をベースラインのファイルに書き出す。ベースラインに無い違反があると、書き出した後に終了コード 1 を返却する
+          - name: --baselinefile
+            type: パス
+            required: false
+            default: .basedpyright/baseline.json
+            description: 参照・書き出しの対象にするベースラインのファイル。コピーを指定すると、コミットしたベースラインを変更せずに比べられる
   - name: 設定
     version: 1.40.2
     entries:
@@ -67,6 +76,31 @@ catalogs:
       - name: '# pyright: ignore[reportExplicitAny] {理由}'
         kind: コメント
         purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する。外部ライブラリの型（PyYAML の Loader・Dumper、jsonschema、`subprocess.run`、`urlopen`）のために残す行だけに付け、明示の `Any` はこのコメントの行でだけ許可する
+      - name: reportAny
+        kind: 設定のキー
+        purpose: ライブラリなどから流れ込む `Any` を検知する（`"error"`）。外から来た値は検証するか `cast` で型を付ける
+      - name: enableTypeIgnoreComments
+        kind: 設定のキー
+        purpose: '`false` にし、`# type: ignore` を抑止として扱わない'
+      - name: reportIgnoreCommentWithoutRule
+        kind: 設定のキー
+        purpose: '規則名の無い `# pyright: ignore` を検知する（`"error"`）'
+      - name: reportUnnecessaryTypeIgnoreComment
+        kind: 設定のキー
+        purpose: 不要になった抑止コメントを検知する（`"error"`）
+      - name: reportImplicitOverride
+        kind: 設定のキー
+        purpose: '`@override` の無いメソッドの上書きを検知する（`"error"`）'
+      - name: reportUnreachable
+        kind: 設定のキー
+        purpose: 到達しないコードを検知する（`"error"`）
+      - name: reportMissingTypeStubs
+        kind: 設定のキー
+        purpose: 型スタブの無いライブラリの import を検知する（`"error"`）
+      - name: .basedpyright/baseline.json
+        kind: ファイル
+        purpose: 既存の `reportAny` の違反を記録するベースライン
+        description: ファイルごとに、違反の規則と範囲（列と行数）を持つ。
 limitations:
   - item: 検査する環境
     content: import するライブラリの有無とバージョンで出る違反が変わる。`requirements-dev.txt` は直接の依存だけを固定し、推移的な依存（`mcp` が引き込む pydantic・starlette ほか）と Python のマイナーバージョンでも推論する型が変わる。`requirements-dev.txt` を入れた Python 3.14 の仮想環境で検査し、推移的な依存が変わって違反が出たときは、その違反を修正する
@@ -76,6 +110,6 @@ selection:
   consequences: pyright と mypy を併用しない
 verification:
   state: 済
-  date: '2026-12-12'
-  detail: Python 3.14.3 の仮想環境に basedpyright 1.40.2 と `requirements-dev.txt` の依存を入れ、`include = ["plugins", "tests"]`・`pythonVersion = "3.12"`・`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]` で `5949c369` の `plugins`・`tests` を検査した。違反 4095 件（うち `reportExplicitAny` 1707 件。`reportMissingImports` は 0 件）で終了コード 1、`--writebaseline` の後は 0 件で終了コード 0、`Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` だけが出て終了コード 1 になることを確認した
+  date: '2026-12-24'
+  detail: Python 3.14.3 の仮想環境に basedpyright 1.40.2 と `requirements-dev.txt` の依存を入れ、`include = ["plugins", "tests"]`・`pythonVersion = "3.12"`・`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]` で `5949c369` の `plugins`・`tests` を検査した。違反 4095 件（うち `reportExplicitAny` 1707 件。`reportMissingImports` は 0 件）で終了コード 1、`--writebaseline` の後は 0 件で終了コード 0、`Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` だけが出て終了コード 1 になることを確認した。2026-12-24 に `cb367a24` へ規約の規則を追加し、違反 1,649 件（うち `reportAny` 1,552 件）が出ることを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が同じ場合はコピーが変わらず、増えた場合は終了コード 1 でコピーが変わり、減った場合は終了コード 0 でコピーが変わることを確認した
 visibility: internal
