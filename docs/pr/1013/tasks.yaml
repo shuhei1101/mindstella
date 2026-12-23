@@ -80,11 +80,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T15:45:43.289865+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: MOD-489-170 と、引数・戻り値の型が変わるモジュール。記録する違反の範囲・生成物の違反の解消方法・CSS Modules の型の生成を決める
+    status: done
+    note: MOD-489-170。記録する違反の範囲・生成物の違反の解消方法・CSS Modules の型宣言の生成方法を決めた
+    updated_by: planner
+    updated_at: '2026-12-23T15:54:48.927338+00:00'
   - process: ドキュメント修正
     status: todo
-    note: LIB-848-1・LIB-489-19・LIB-489-6・LIB-489-27・LIB-489-16・TP-489-1・files.yml
+    note: 外部ライブラリ 6 件と TP-489-1 は、モジュール構成設計と同じレビューで確認する。files.yml の行は、ファイルを作成する工程で追加する
   - process: 単体テスト作成
     status: todo
     note: 追加する ESLint の規則の検出の確認と、テストコードにある型の違反の修正
