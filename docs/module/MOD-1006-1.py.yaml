@@ -90,3 +90,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `remove_transcription_action.migrate` | migrate・transcription・設定のキーの削除・保存待ちの編集・edits | 『remove_network_look.py』（設定の入れ子のキーの削除）、『rename_type_keys.py』（保存待ちの編集のキーの改名）、手順の操作 `delete`・`map_values` | 別途新規作成する。設定のキーの削除は似ているが、保存待ちの編集の値の書き換えと、同じ値になった編集の削除を扱う既存の変換が無い。当て終えた手順のスクリプトは書き換えない（規約『移し替えの手順の追加』）ため、既存の変換を広げない |
+test_files:
+  - tests/unit/scripts/test_remove_transcription_action.py

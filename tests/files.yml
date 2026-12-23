@@ -1334,6 +1334,18 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_network_look.py
     type: tests
+- path: unit/scripts/test_remove_transcription_action.py
+  name: 設定と保存待ちの編集から文字起こし後の挙動を削除する変換の単体テスト
+  description: migrations/v0.14.0/scripts/remove_transcription_action.py（設定と保存待ちの編集から文字起こし後の挙動を削除する変換）の単体テスト。テストの期待値や準備を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:設定
+  - topic:移行
+  - topic:文字起こし
+  related:
+  - to: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+    type: tests
 - path: unit/scripts/test_reset_unread.py
   name: スレッドを未読へ戻すスクリプトの単体テスト
   description: reset_unread.py（SessionStart のフックが呼ぶ、スレッドの書き込みを未読へ戻すスクリプト）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

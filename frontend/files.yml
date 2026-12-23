@@ -3480,12 +3480,6 @@ files:
   tags:
   - tool:orval
   - topic:api
-- path: src/shared/api/generated/model/settingsTranscriptionAction.ts
-  name: API の生成した型 settingsTranscriptionAction
-  description: orval が OpenAPI の定義から生成した `settingsTranscriptionAction`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
-  tags:
-  - tool:orval
-  - topic:api
 - path: src/shared/api/generated/model/staleComment.ts
   name: API の生成した型 staleComment
   description: orval が OpenAPI の定義から生成した `staleComment`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
@@ -3549,12 +3543,6 @@ files:
 - path: src/shared/api/generated/model/transcriptionStatus.ts
   name: API の生成した型 transcriptionStatus
   description: orval が OpenAPI の定義から生成した `transcriptionStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
-  tags:
-  - tool:orval
-  - topic:api
-- path: src/shared/api/generated/model/transcriptionStatusAction.ts
-  name: API の生成した型 transcriptionStatusAction
-  description: orval が OpenAPI の定義から生成した `transcriptionStatusAction`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
   tags:
   - tool:orval
   - topic:api

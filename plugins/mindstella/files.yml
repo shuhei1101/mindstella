@@ -1275,6 +1275,17 @@ files:
   related:
   - to: MOD-916-1
     type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
+  name: 文字起こし後の挙動を削除する変換
+  description: 設定と保存待ちの編集から廃止した文字起こし後の挙動を削除し、v0.14.0 の変換を変更する際に参照する。
+  tags:
+  - topic:移行
+  - topic:設定
+  - topic:音声入力
+  - topic:文字起こし
+  related:
+  - to: MOD-1006-1
+    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
   name: コメントの箇所を前後の文字の形式にする変換
   description: コメント・下書き・スレッドが指す箇所を、選んだ文と前後の文字で表す形式へ書き換え、v0.14.0 の変換を変更する際に参照する。
