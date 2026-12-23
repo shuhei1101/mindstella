@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# このファイルから確認したリポジトリの直下（tests/unit/tools の 3 つ上）
+# このファイルを基準にしたリポジトリの直下（tests/unit/tools の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 TOOLS_DIR = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH] / "tools"
 

@@ -1,4 +1,4 @@
-"""HTML の本文のブロックを描く部品のストーリーの結合テストが共有する、枠の中を読み込む関数。"""
+"""HTML の本文の枠を描く部品のストーリーの結合テストが共有する、枠の中を読み込む関数。"""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ FRAME_METRICS_SCRIPT = """(selector) => {
 
 
 class FrameFit(TypedDict):
-    """枠の高さと中身の下端（px）、時間を配置した後のブロックの高さ。"""
+    """枠の高さと中身の下端（px）、時間を配置した後の枠の高さ。"""
 
     height: float
     bottom: float

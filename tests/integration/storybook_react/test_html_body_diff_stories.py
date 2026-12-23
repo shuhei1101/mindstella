@@ -23,7 +23,7 @@ def _open_ready(open_story: OpenStory, story_id: str) -> Page:
     return page
 
 
-# 描いた結果のブロック・原文の差分・凡例
+# 描いた結果の枠・原文の差分・凡例
 MARKED = ".html-marked"
 RAW = ".df-raw"
 LEGEND = ".df-legend"

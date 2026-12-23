@@ -98,7 +98,7 @@ states:
       - name: sideToc
         value: 'true'
   - name: MediaBlocked
-    description: 本文に動画と音声を埋め込み、表のセルにも動画を持ち、録音中。動画・音声の再生バー（`controls`）を除外し、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダーを並べたバーを配置する。スライダーは再生せずに再生位置だけを動かし、マーカーのボタンを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画・音声も同じバーにする
+    description: 本文に動画と音声を埋め込み、表のセルにも動画を持ち、録音中。動画・音声の再生バー（`controls`）を削除し、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダーを並べたバーを配置する。スライダーは再生せずに再生位置だけを動かし、マーカーのボタンを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画・音声も同じバーにする
     args:
       - name: mediaBlocked
         value: 'true'
@@ -196,7 +196,7 @@ args:
     type: boolean
     required: false
     default: 'false'
-    description: 録音中・一時停止中か（インターフェース定義『プレビューを開く』の制約「録音中の再生」）。真の間は、本文と、表のセルの再生のボタン（mdmark の `button.mdmark-media-open`）から開く再生のダイアログ（`dialog.mdmark-media-modal`。後から追加されたものを含む）の `video`・`audio` の再生バー（`controls`）を除外し、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダー（`input type="range"`。範囲は 0 から `duration`、値は `currentTime`）を並べたバーを配置する。スライダーは `currentTime` だけを書き換え、`play()` を呼ばない。要素へのクリックと再生のキー（Space・k）は要素へ届かせない。`play` を受けてから `pause()` する作りは使用しない。偽に戻ったらバーを除外して再生バーを戻す（`currentTime` はそのまま）。詳細パネル・詳細の全画面の本文では使う側が音声入力の状態から渡し、スレッドの書き込みと本文の差分では渡さない
+    description: 録音中・一時停止中か（インターフェース定義『プレビューを開く』の制約「録音中の再生」）。真の間は、本文と、表のセルの再生のボタン（mdmark の `button.mdmark-media-open`）から開く再生のダイアログ（`dialog.mdmark-media-modal`。後から追加されたものを含む）の `video`・`audio` の再生バー（`controls`）を削除し、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダー（`input type="range"`。範囲は 0 から `duration`、値は `currentTime`）を並べたバーを配置する。スライダーは `currentTime` だけを書き換え、`play()` を呼ばない。要素へのクリックと再生のキー（Space・k）は要素へ届かせない。`play` を受けてから `pause()` する作りは使用しない。偽に戻ったらバーを削除して再生バーを戻す（`currentTime` はそのまま）。詳細パネル・詳細の全画面の本文では使う側が音声入力の状態から渡し、スレッドの書き込みと本文の差分では渡さない
   - name: includes
     type: object
     required: false

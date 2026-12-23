@@ -52,7 +52,7 @@ def test_one_main(open_story: OpenStory) -> None:
 
 
 def test_two_main(open_story: OpenStory) -> None:
-    """主題のタグが 2 つ。主題を先頭へ統一せず、記録の順のまま並べる（正常系）。"""
+    """主題のタグが 2 つ。主題を先頭へ移動せず、記録の順のまま並べる（正常系）。"""
     # 準備・実行
     tags = open_story("shared-taglist--two-main").evaluate(_TAGS_JS)
     # 検証
@@ -102,11 +102,11 @@ def test_long_narrow(open_story: OpenStory) -> None:
 
 
 def test_selectable(open_story: OpenStory) -> None:
-    """押せるタグはボタンで、読み上げ名で絞り込むことを伝え、押せる範囲を確認した目の上下へ広げる（正常系）。"""
+    """押せるタグはボタンで、読み上げ名で絞り込むことを伝え、押せる範囲を見た目の上下へ広げる（正常系）。"""
     # 準備・実行
     page = open_story("shared-taglist--selectable")
     buttons = page.locator("[data-tags] > button[data-tag]")
-    # 確認した目のブロックの上端・下端から 2px 外を押しても、そのタグのボタンに該当するか
+    # 見た目の矩形の上端・下端から 2px 外を押しても、そのタグのボタンに該当するか
     hits = buttons.evaluate_all(
         """(nodes) => nodes.map((node) => {
             const box = node.getBoundingClientRect();

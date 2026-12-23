@@ -14,7 +14,7 @@ from versions import Version
 # 手順の操作名（MigrationStep.op と同じ値）
 type StepOp = Literal["rename_file", "move_dir", "delete", "rename_key", "set_default", "map_values", "call"]
 
-# 手順に付けるバージョン（v0.3.0 の手順を試すので統一する）
+# 手順に付けるバージョン（v0.3.0 の手順を試すので合わせる）
 STEP_VERSION = Version(0, 3, 0)
 
 # 手順の配置先（migrations/）のうち、1 つのバージョンのフォルダにある手順の名前

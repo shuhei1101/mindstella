@@ -1,4 +1,4 @@
-"""プレビューを外から確認する設定の結合テストの共通の部品。
+"""プレビューを外から閲覧する設定の結合テストの共通の部品。
 
 受け取った引数を記録するフックのコマンドと記録を読み込む関数。
 """
@@ -27,7 +27,7 @@ RECORD_CODE = (
 
 
 def recording_hook(record: Path) -> str:
-    """末尾に追加された引数を 1 行ずつ record へ追記するフックのコマンドを、環境変数に入れる構造で返却する。"""
+    """末尾に追加された引数を 1 行ずつ record へ追記するフックのコマンドを、環境変数に入れる形式で返却する。"""
     return " ".join(
         shlex.quote(part) for part in (sys.executable, "-c", RECORD_CODE, str(record))
     )

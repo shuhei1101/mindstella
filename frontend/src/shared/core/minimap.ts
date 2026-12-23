@@ -10,7 +10,7 @@ type MinimapTarget = {
   kind: MinimapKind;
   first: Element;
   last: Element;
-  /** HTML の本文のブロックの中の箇所のとき、そのブロック */
+  /** HTML の本文の枠の中の箇所のとき、その枠 */
   frame: HTMLIFrameElement | null;
 };
 
@@ -94,7 +94,7 @@ const minimapKindOf = (element: Element): MinimapKind => {
 const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
   const found: MinimapTarget[] = [];
   for (const element of body.querySelectorAll(MINIMAP_TARGET_SELECTOR)) {
-    // 見えていないマーカーと、Raw を出している図のブロック（Raw の行を並べる）は飛ばす。Raw を畳んだ図は枠をマーカーにする
+    // 見えていないマーカーと、Raw を出している図の枠（Raw の行を並べる）は飛ばす。Raw を畳んだ図は枠をマーカーにする
     if (!isRendered(element)) continue;
     if (element.matches(".diagram") && [...element.querySelectorAll(".df-raw")].some(isRendered)) continue;
     // 埋め込んだ HTML の範囲の差分は、中の Raw の行を取得せず、範囲の差分の高さにマーカーを 1 つ配置する
@@ -113,7 +113,7 @@ const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
       found.push({ kind, first: element, last: element, frame: null });
     }
   }
-  // HTML の本文のブロックの中のマーカー
+  // HTML の本文の枠の中のマーカー
   for (const frame of body.querySelectorAll<HTMLIFrameElement>("iframe.html-frame")) {
     if (!isRendered(frame)) continue;
     for (const element of frame.contentDocument?.querySelectorAll("[data-df]") ?? []) {
@@ -145,7 +145,7 @@ const minimapLayout = ({ extents, total, length }: { extents: MinimapExtent[]; t
     placed.push({ start, size });
     end = start + size + MINIMAP_MARK_GAP_PX;
   }
-  // バーの終了を出たマーカーは、後ろから前へ詰める
+  // バーの末尾を出たマーカーは、後ろから前へ詰める
   let limit = length;
   for (const mark of [...placed].reverse()) {
     mark.start = Math.max(0, Math.min(mark.start, limit - mark.size));
@@ -154,7 +154,7 @@ const minimapLayout = ({ extents, total, length }: { extents: MinimapExtent[]; t
   return placed;
 };
 
-/** マーカーの箇所まで本文を送信し、その箇所を少しの間だけ枠で示す（履歴にもハッシュにも触れない） */
+/** マーカーの箇所まで本文をスクロールし、その箇所を少しの間だけ枠で示す（履歴にもハッシュにも触れない） */
 const jumpToTarget = ({ body, target }: { body: HTMLElement; target: MinimapTarget }): void => {
   const { top } = minimapExtent({ body, target });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -170,11 +170,11 @@ const jumpToTarget = ({ body, target }: { body: HTMLElement; target: MinimapTarg
   window.setTimeout(() => hits.forEach((element) => element.classList.remove("df-map-hit")), MINIMAP_HIT_MS);
 };
 
-/** バーのマウスの操作。押したまま上下に動かすと本文をスクロールバーと同じように送信し、マーカーの無い所を押すとその位置まで本文をすぐ送信する */
+/** バーのマウスの操作。押したまま上下に動かすと本文をスクロールバーと同じようにスクロールし、マーカーの無い所を押すとその位置まで本文をすぐスクロールする */
 const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLElement; body: HTMLElement }): { justDragged: () => boolean } => {
   let drag: { id: number; startY: number; grab: number } | null = null;
   let dragged = false;
-  /** ドラッグの間の指の位置に、見えている範囲の面が来るまで本文を送信する */
+  /** ドラッグの間の指の位置に、見えている範囲の面が来るまで本文をスクロールする */
   const dragTo = (clientY: number): void => {
     if (drag === null) return;
     const rect = map.getBoundingClientRect();
@@ -192,7 +192,7 @@ const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLE
     });
   };
   map.addEventListener("pointerdown", (event) => {
-    // マウスの左ボタンだけ（タッチの端末ではドラッグしない）。本文が送信できないときは何もしない
+    // マウスの左ボタンだけ（タッチの端末ではドラッグしない）。本文がスクロールできないときは何もしない
     if (event.pointerType !== "mouse" || event.button !== 0 || view.hidden) return;
     const face = view.getBoundingClientRect();
     const inside = event.clientY >= face.top && event.clientY <= face.bottom;
@@ -202,7 +202,7 @@ const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLE
   });
   map.addEventListener("pointermove", (event) => {
     if (drag === null || event.pointerId !== drag.id) return;
-    // ボタンを押していない動き（バーの外で離して pointerup が届かなかった）は、ドラッグを終えて送信しない
+    // ボタンを押していない動き（バーの外で離して pointerup が届かなかった）は、ドラッグを終えてスクロールしない
     if ((event.buttons & 1) === 0) {
       endDrag(event);
       return;
@@ -219,9 +219,9 @@ const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLE
   });
   map.addEventListener("pointerup", endDrag);
   map.addEventListener("pointercancel", endDrag);
-  // ドラッグの間にバーが文書から除外されたときも、ドラッグの確認した目を戻す
+  // ドラッグの間にバーが文書から削除されたときも、ドラッグの見た目を戻す
   map.addEventListener("lostpointercapture", endDrag);
-  // マーカーの無い所を動かさずに押して離すと、押した位置に見えている範囲の面の中央を合わせるまで本文をすぐ送信する（タッチの端末も同じ）
+  // マーカーの無い所を動かさずに押して離すと、押した位置に見えている範囲の面の中央を合わせるまで本文をすぐスクロールする（タッチの端末も同じ）
   map.addEventListener("click", (event) => {
     if (dragged || view.hidden || (event.target as Element).closest(".df-map-m") !== null) return;
     const rect = map.getBoundingClientRect();
@@ -284,7 +284,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
           tabindex: at === current ? "0" : "-1",
           style: `top:${start}px;height:${size}px`,
           onclick: () => {
-            // ドラッグで送信した後に離したマーカーは、飛ばない
+            // ドラッグでスクロールした後に離したマーカーは、飛ばない
             if (pointer.justDragged()) return;
             current = at;
             jumpToTarget({ body, target });
@@ -313,7 +313,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   });
   frame.append(map);
 
-  // 本文の高さが変わったとき（図の描き終わり・HTML の本文のブロックの高さ・Raw の切り替え・パネルの幅）だけ置き直す
+  // 本文の高さが変わったとき（図の描き終わり・HTML の本文の枠の高さ・Raw の切り替え・パネルの幅）だけ置き直す
   let queued = false;
   const schedule = (): void => {
     if (queued) return;
@@ -328,7 +328,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   const mutated = new MutationObserver(schedule);
   mutated.observe(body, { childList: true, subtree: true });
   body.addEventListener("load", schedule, true);
-  // 送信するたびに動かすのは、見えている範囲の面だけ
+  // スクロールするたびに動かすのは、見えている範囲の面だけ
   body.addEventListener("scroll", placeView, { passive: true });
   schedule();
   return () => {

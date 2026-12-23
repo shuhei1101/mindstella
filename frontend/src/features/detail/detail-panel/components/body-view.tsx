@@ -154,7 +154,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     };
     wrapper.addEventListener("click", onDiagramTool);
     wrapper.append(...notes, root);
-    // 文書に入れた後に、見出しへ送信する
+    // 文書に入れた後に、見出しへスクロールする
     const frame = requestAnimationFrame(() => {
       if (heading !== undefined && !scrollToHeading({ root, slug: heading })) onHeading(undefined);
     });
@@ -164,7 +164,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
         cancelAnimationFrame(frame);
       },
     };
-    // heading の変更では描き直さない（見出しのリンクが送信する）
+    // heading の変更では描き直さない（見出しのリンクがスクロールする）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, diffShown, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread, included]);
   // 録音中は本文の動画・音声を再生させない（`DomHost` が描き直したら当て直す）

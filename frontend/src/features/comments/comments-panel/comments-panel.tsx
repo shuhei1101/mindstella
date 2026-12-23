@@ -1,4 +1,4 @@
-// コメントの一覧（画面設計『コメントの一覧.tsx』）。スレッドを状態・タグ・項目で絞って並べ、新規スレッドを起動する左のパネル。パネルの中をスレッド・レビュー中の書き込みの画面と切り替える
+// コメントの一覧（画面設計『コメントの一覧.tsx』）。スレッドを状態・タグ・項目で絞って並べ、新規スレッドを作成する左のパネル。パネルの中をスレッド・レビュー中の書き込みの画面と切り替える
 import { ActionIcon, Button } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -46,7 +46,7 @@ type FreeState = { body: string; status: SendStatus; count: number | null; detai
 /** 新規スレッドの入力の見出し */
 const NEW_THREAD_LABEL = "新規スレッド";
 
-/** 新規スレッドの入力。閉じて除外されても録音と文字起こしは続ける */
+/** 新規スレッドの入力。閉じて画面から削除されても録音と文字起こしは続ける */
 const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: FreeState | ((current: FreeState) => FreeState)) => void }) => {
   const add = useAddComment();
   const flight = useSingleFlight();

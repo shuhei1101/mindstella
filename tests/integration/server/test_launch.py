@@ -35,7 +35,7 @@ from .fixture_types import MakeVenv
 # 旧バージョンの常駐サーバーの代わりが返却する状態
 OUTDATED_STATUS: dict[str, object] = {"name": "mindstella", "version": "0.0.1"}
 
-# 外から確認する設定の環境変数とその値
+# 外から閲覧する設定の環境変数とその値
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 ALLOWED_HOST = "preview.example.test"
 
@@ -372,7 +372,7 @@ def test_error_when_folder_missing(world: LaunchWorld) -> None:
 
 
 def test_normal_when_external_settings(world: LaunchWorld) -> None:
-    """外から確認する設定は常駐サーバーへ引き渡し、MindStella のセッションの claude には追加しない（正常系）。"""
+    """外から閲覧する設定は常駐サーバーへ引き渡し、MindStella のセッションの claude には追加しない（正常系）。"""
     # 実行
     result = world.launch(FOLDER, extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST})
     # 検証

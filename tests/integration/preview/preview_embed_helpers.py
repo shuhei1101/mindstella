@@ -152,7 +152,7 @@ def viewport_scroll(figure: Locator) -> dict[str, float]:
 
 
 def drag_in_viewport(page: Page, figure: Locator, *, dx: int, dy: int) -> None:
-    """チャートの表示の領域の中央から `dx`・`dy` だけマウスでドラッグする（領域を画面の中へ送信してから始める）。"""
+    """チャートの表示の領域の中央から `dx`・`dy` だけマウスでドラッグする（領域を画面の中へスクロールしてから始める）。"""
     viewport = figure.locator(".mdmark-diagram-viewport")
     viewport.scroll_into_view_if_needed()
     box = viewport.bounding_box()

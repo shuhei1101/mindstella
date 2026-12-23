@@ -131,7 +131,7 @@ def test_tabs_scrolled_to_current(open_story: OpenStory, page: Page) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px では、検索の起点を虫眼鏡だけにして題名を隠し、タブはバーの中で横に送信する（正常系）。"""
+    """幅 390px では、検索の起点を虫眼鏡だけにして題名を隠し、タブはバーの中で横にスクロールする（正常系）。"""
     # 準備
     page = open_story("shared-topbar--narrow")
     page.set_viewport_size(NARROW_SIZE)
@@ -183,7 +183,7 @@ def test_offline_narrow(open_story: OpenStory) -> None:
 
 
 def test_comments(open_story: OpenStory) -> None:
-    """コメントのボタンをライト / ダークの切り替えの左隣に配置し、全体の検索の起点を中央へ統一する。マーカーと塗りの件数だけを出し、名前はツールチップと読み上げに持つ（正常系）。"""
+    """コメントのボタンをライト / ダークの切り替えの左隣に配置し、全体の検索の起点を中央へ配置する。マーカーと塗りの件数だけを出し、名前はツールチップと読み上げに持つ（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments")
     # 検証
@@ -203,7 +203,7 @@ def test_comments(open_story: OpenStory) -> None:
 
 
 def test_comments_zero(open_story: OpenStory) -> None:
-    """レビュー中のコメントが 0 件。押せるまま、件数の塗りを除外して目立たせない（正常系）。"""
+    """レビュー中のコメントが 0 件。押せるまま、件数の塗りを削除して目立たせない（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-zero")
     # 検証
@@ -223,7 +223,7 @@ def test_comments_many(open_story: OpenStory) -> None:
 
 
 def test_comments_open(open_story: OpenStory) -> None:
-    """コメントの一覧を開いている。ボタンを枠と面で選んだ確認した目にする（正常系）。"""
+    """コメントの一覧を開いている。ボタンを枠と面で選んだ見た目にする（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-open")
     # 検証
@@ -257,7 +257,7 @@ DOT_BOXES_SCRIPT = """() => {
   };
 }"""
 
-# 点を付けたままのボタンの幅と、同じ文書で点を除外したボタンの幅を読み込む（別の文書と比べると、文字の読み込みの有無で幅が揺れる）
+# 点を付けたままのボタンの幅と、同じ文書で点を削除したボタンの幅を読み込む（別の文書と比べると、文字の読み込みの有無で幅が揺れる）
 DOT_WIDTH_SCRIPT = """async () => {
   await document.fonts.ready;
   const button = document.querySelector('header button[aria-label^=コメント]');
@@ -295,7 +295,7 @@ def test_comments_unread(open_story: OpenStory) -> None:
 
 
 def test_comments_unread_zero(open_story: OpenStory) -> None:
-    """未読があり、レビュー中は 0 件。点を出し、件数は塗りを除外した 0 のまま（正常系）。"""
+    """未読があり、レビュー中は 0 件。点を出し、件数は塗りを削除した 0 のまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-unread-zero")
     # 検証
@@ -307,7 +307,7 @@ def test_comments_unread_zero(open_story: OpenStory) -> None:
 
 
 def test_comments_unread_open(open_story: OpenStory) -> None:
-    """未読があり、コメントの一覧を開いている。選んだ確認した目のブロックと面に点を重ねる（正常系）。"""
+    """未読があり、コメントの一覧を開いている。選んだ見た目の枠線と面に点を重ねる（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-unread-open")
     # 検証
@@ -359,7 +359,7 @@ def test_no_overflow_when_narrow(open_story: OpenStory, story_id: str) -> None:
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
-# 接続の状態の文言が、確認した目の上で隠れ（1px 四方に切る）、DOM には残っていることを読み込む
+# 接続の状態の文言が、見た目の上で隠れ（1px 四方に切る）、DOM には残っていることを読み込む
 # 要素を包むツールチップ（読み上げから除外した要素）の文言を返却する
 TIP_SCRIPT = """(element) => element.closest(':has(> [aria-hidden=true][data-align])').querySelector(':scope > [aria-hidden=true][data-align] > span').textContent"""
 
@@ -420,7 +420,7 @@ def test_filter_on(open_story: OpenStory) -> None:
 
 
 def test_filter_open(open_story: OpenStory) -> None:
-    """絞り込みのドロワーを開いている。ボタンを枠と面で選んだ確認した目にする（正常系）。"""
+    """絞り込みのドロワーを開いている。ボタンを枠と面で選んだ見た目にする（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--filter-open")
     # 検証
@@ -531,7 +531,7 @@ def test_history_unread_many(open_story: OpenStory) -> None:
 
 
 def test_settings_open(open_story: OpenStory) -> None:
-    """表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま（正常系）。"""
+    """表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--settings-open")
     # 検証
@@ -594,7 +594,7 @@ TARGET_MIN_PX = 24
 # `LongTitle` の題名（差分の表示の間のバーに長い題名を配置する）
 LONG_TITLE = "プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いの記録"
 
-# Storybook の body が持つ左右の余白を除外する（トップバーを画面の幅いっぱいに配置する本物の画面と同じ幅で測る）
+# Storybook の body が持つ左右の余白を削除する（トップバーを画面の幅いっぱいに配置する本物の画面と同じ幅で測る）
 NO_BODY_PADDING = "body { padding: 0 !important; }"
 
 # ページとトップバーが横にはみ出さないことと、変更履歴のボタンが表示幅の中で押せる的の大きさを持つかを同じ瞬間に読み込む
@@ -620,7 +620,7 @@ FIT_WIDTHS = [
 
 
 def _open_story_at(open_story: OpenStory, story_id: str, width: int) -> Page:
-    """ストーリーを指定の幅で開き、Storybook の body の余白を除外して返却する。"""
+    """ストーリーを指定の幅で開き、Storybook の body の余白を削除して返却する。"""
     page = open_story(story_id)
     page.set_viewport_size({"width": width, "height": 600})
     page.wait_for_function(f"innerWidth === {width}")
@@ -953,7 +953,7 @@ def test_fit_narrowest_offline_diff_max_content(open_story: OpenStory) -> None:
     assert page.locator("header button[aria-label^=コメント] .mantine-Button-label > span:last-child").inner_text() == "99+"
 
 
-# 幅 390px の確認した目（幅 389px 以下の詰め方が有効にならない既存の狭い幅の作り）の期待値
+# 幅 390px の見た目（幅 389px 以下の詰め方が有効にならない既存の狭い幅の作り）の期待値
 DEFAULT_BUTTON_PADDING = [["6px", "6px", "4px"]] * 3
 DIFF_BUTTON_PADDING = [["4px", "4px", "4px"], ["6px", "6px", "4px"], ["6px", "6px", "4px"]]
 WIDTH_390_SHAPES = [
@@ -982,7 +982,7 @@ WIDTH_390_SHAPES = [
 
 @pytest.mark.parametrize(("story_id", "expected"), WIDTH_390_SHAPES)
 def test_fit_narrowest_unchanged_when_width_390(open_story: OpenStory, story_id: str, expected: dict[str, object]) -> None:
-    """幅 390px は既存の狭い幅の確認した目のままで、幅 389px 以下の詰め方（間隔 1px・余白 2px）は有効にならない（正常系）。"""
+    """幅 390px は既存の狭い幅の見た目のままで、幅 389px 以下の詰め方（間隔 1px・余白 2px）は有効にならない（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, 390)
     # 実行
@@ -1071,7 +1071,7 @@ FIT_WIDE_PACKED_ICON_CASES = [
     for width in FIT_WIDE_PACKED_WIDTHS
 ]
 
-# 詰め方が有効にならないとき、同じ状態の既定の中身（絞り込みのバッジ 2・コメントの件数 3）と確認した目が一致する組（最大の中身の状態、既定の中身の状態、幅）
+# 詰め方が有効にならないとき、同じ状態の既定の中身（絞り込みのバッジ 2・コメントの件数 3）と見た目が一致する組（最大の中身の状態、既定の中身の状態、幅）
 FIT_WIDE_UNPACKED_CASES = [
     pytest.param(wide_story, default_story, width, id=f"{wide_story.removeprefix('shared-topbar--')}-w{width}")
     for wide_story, default_story, widths in (
@@ -1224,7 +1224,7 @@ COUNTLESS_CASES = [
 
 @pytest.mark.parametrize(("story_id", "width"), TARGET_SIZE_CASES)
 def test_fit_target_size_buttons_when_width(open_story: OpenStory, story_id: str, width: int) -> None:
-    """幅 320〜480px で全てのボタンを出しても、トップバーの全てのボタンのブロックが縦横 24px 以上ある（正常系）。"""
+    """幅 320〜480px で全てのボタンを出しても、トップバーの全てのボタンの矩形が縦横 24px 以上ある（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -1293,7 +1293,7 @@ def test_pending(open_story: OpenStory) -> None:
 
 
 def test_pending_open(open_story: OpenStory) -> None:
-    """保存待ちのパネルを開いている。保存待ちのボタンを選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま（正常系）。"""
+    """保存待ちのパネルを開いている。保存待ちのボタンを選んだ見た目にし、コメントのボタンは選んでいない見た目のまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--pending-open")
     # 検証

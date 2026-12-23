@@ -70,7 +70,7 @@ export const SortedDesc: Story = { args: { sort: { key: "title", dir: "desc" } }
 /** 確信度 = 高で絞り込み中。表の上にチップと「すべて解除」を並べる。列の見出しには並べ替えとピン留めだけを配置し、絞り込みのボタンを出さない */
 export const Filtered: Story = { args: { filters: { conf: ["高"] } } };
 
-/** ID の列までピン留め。押した列のボタンだけが押された確認した目で、固定した列の境に影 */
+/** ID の列までピン留め。押した列のボタンだけが押された見た目で、固定した列の境に影 */
 export const Pinned: Story = { args: { pinTo: "id" } };
 
 /** 長いタイトル。タイトルの列は折り返し、ほかの列は崩れない */
@@ -88,7 +88,7 @@ export const LongTitle: Story = {
   },
 };
 
-/** 該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き込み、横に送信しても文言は表のブロックの左に留める */
+/** 該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き込み、横にスクロールしても文言は表のブロックの左に留める */
 export const NoMatch: Story = { args: { filters: { conf: ["中"] }, pinTo: "id", rows: rows.slice(0, 1) } };
 
 /** 差分の表示の間。変えた行のタイトルの右に ●、追加した行に + を配置し、マーカーの無い行は変わらない */

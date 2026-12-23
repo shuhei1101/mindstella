@@ -89,7 +89,7 @@ describe("useScreenFilters", () => {
     expect(router.history.length).toBe(before + 1);
   });
 
-  // 同じ画面で戻ると、保存した条件を戻さず除外する（正常系）
+  // 同じ画面で戻ると、保存した条件を戻さず解除する（正常系）
   test("use_screen_filters_when_back", async () => {
     // 準備
     const { result, router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));

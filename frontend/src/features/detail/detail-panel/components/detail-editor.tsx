@@ -49,7 +49,7 @@ type DetailEditorProps = {
   referrers: readonly string[];
   usedTags: readonly string[];
   body: string | undefined;
-  /** 記録の索引（関係の入力で、入れた ID かタイトルを項目に適用する。引き渡さなければ入れた値をそのまま追加する） */
+  /** 記録の索引（関係の入力で、入れた ID かタイトルを項目に対応させる。引き渡さなければ入れた値をそのまま追加する） */
   index?: RecordIndex;
   onChange: (change: EditChange) => void;
   onRemove: () => void;

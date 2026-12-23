@@ -111,7 +111,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
           data-mantine-stop-propagation="true"
           value={body}
           readOnly={fieldLocked(saving, phase)}
-          // 録音中は波形と入れ替えて隠す（除外しないので中身と選んだ範囲が残る）
+          // 録音中は波形と入れ替えて隠す（削除しないので中身と選んだ範囲が残る）
           hidden={fieldHidden(phase)}
           classNames={{ root: classes.textarea, input: classes.textareaInput }}
           onKeyDown={handleKeyDown}

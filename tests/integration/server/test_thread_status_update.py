@@ -161,7 +161,7 @@ def test_error_when_not_json(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """フォームの構造の本文は受けない（異常系）。"""
+    """フォームの形式の本文は受けない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

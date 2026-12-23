@@ -209,7 +209,7 @@ items:
   - page: MOD-489-113.ts.yaml
     summary: "スクリプトを動かさない HTML の本文の枠の組み立て"
   - page: MOD-489-123.ts.yaml
-    summary: "本文のマーカーのツールチップと、見出しへの送り・示す箇所"
+    summary: "本文のマーカーのツールチップと、見出しへのスクロール・示す箇所"
   - page: MOD-489-115.ts.yaml
     summary: "一覧の行の絞り込み・並べ替え・ドロワーの条件の組み立て"
   - page: MOD-489-111.ts.yaml

@@ -1,7 +1,7 @@
 // コメント・返信の入力の録音と、カーソルの位置への挿入
 import type { VoiceDestination } from "@/shared/stores/voice-store";
 
-/** `MediaRecorder.isTypeSupported` が真の最初の構造で録る */
+/** `MediaRecorder.isTypeSupported` が真の最初の形式で録る */
 export const VOICE_MIME_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"] as const;
 
 /** サーバーが返却しない理由の文 */

@@ -61,7 +61,7 @@ const focusedElement = (): HTMLElement | null => {
 /** 要素とその画面の上の位置 */
 const anchorOf = (element: HTMLElement | null): Anchor | null => (element === null ? null : { element, top: element.getBoundingClientRect().top });
 
-/** 保留する間なら `pending` を起動して再読み込みせず、そうでなければすぐ再読み込みする */
+/** 保留する間なら `pending` を真にして再読み込みせず、そうでなければすぐ再読み込みする */
 export const requestRefresh = (refresh: () => void): void => {
   if (!isHolding()) {
     refresh();
@@ -94,7 +94,7 @@ const scrollerOf = (element: HTMLElement): Element | null => {
   return document.scrollingElement;
 };
 
-/** バーを出した後と削除した後、基準の要素の画面の上の位置が出す・削除する直前と同じになるよう、スクロールする祖先を差の分だけ送信する */
+/** バーを出した後と削除した後、基準の要素の画面の上の位置が出す・削除する直前と同じになるよう、スクロールする祖先を差の分だけスクロールする */
 export const restoreAnchor = (): void => {
   const { anchor } = useRefreshHoldStore.getState();
   if (anchor === null || !anchor.element.isConnected) return;

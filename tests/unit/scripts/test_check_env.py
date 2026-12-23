@@ -15,7 +15,7 @@ import pytest
 from fakes import fake_like, ignoring_args
 from json_values import as_dict, as_dicts, as_str
 
-# 仮想環境の Python が返却する、統一されているときのバージョンの一覧
+# 仮想環境の Python が返却する、全て入っているときのバージョンの一覧
 GOOD_PROBE_RESULT: dict[str, object] = {
     "python": "3.12.3",
     "packages": {
@@ -107,7 +107,7 @@ def test_run_check_env(fake_venv: dict[str, Path]) -> None:
 
 
 def test_run_check_env_when_venv_missing(fake_venv: dict[str, Path]) -> None:
-    """仮想環境が無ければ VenvNotFoundError を送信する（異常系）。"""
+    """仮想環境が無ければ VenvNotFoundError を送出する（異常系）。"""
     # 準備
     probe, calls = _make_probe(GOOD_PROBE_RESULT)
     # 実行・検証
@@ -138,7 +138,7 @@ def test_run_check_env_when_python_old(
     probe_result: dict[str, object] | None,
     expected_python: str | None,
 ) -> None:
-    """仮想環境の Python が古いかバージョンを引けなければ PythonVersionError を送信する（異常系）。"""
+    """仮想環境の Python が古いかバージョンを引けなければ PythonVersionError を送出する（異常系）。"""
     # 準備
     probe, _ = _make_probe(probe_result)
     # 実行・検証
@@ -151,7 +151,7 @@ def test_run_check_env_when_python_old(
 
 
 def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
-    """無い・旧ライブラリがあれば DependencyMissingError を送信する（異常系）。"""
+    """無い・旧ライブラリがあれば DependencyMissingError を送出する（異常系）。"""
     # 準備
     probe, _ = _make_probe(
         {
@@ -356,10 +356,10 @@ def test_probe_venv_when_failed(
 
 
 def _raising_run_check_env(error: Exception) -> Callable[..., dict[str, object]]:
-    """決めた例外を送信する run_check_env の代わりを作る。"""
+    """決めた例外を送出する run_check_env の代わりを作る。"""
 
     def _run(*args: object, **kwargs: object) -> dict[str, object]:
-        """依存の確認をせずに、決めた例外を送信する。"""
+        """依存の確認をせずに、決めた例外を送出する。"""
         raise error
 
     return _run

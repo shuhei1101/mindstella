@@ -12,7 +12,7 @@ from errors import SchemaMismatchError
 from kinds import records_root
 from store import VERSION_FILE, write_failed, write_temp
 
-# プラグインのバージョンを持つファイル（このファイルから確認した `plugins/mindstella/version.ini`）
+# プラグインのバージョンを持つファイル（このファイルを基準にした `plugins/mindstella/version.ini`）
 PLUGIN_VERSION_FILE = Path(__file__).resolve().parents[3] / "version.ini"
 
 # バージョンの文字列全体に適用する正規表現
@@ -31,14 +31,14 @@ class Version:
     patch: int
 
     def __str__(self) -> str:
-        """`v{major}.{minor}.{patch}` の構造の文字列にする。"""
+        """`v{major}.{minor}.{patch}` の形式の文字列にする。"""
         return f"v{self.major}.{self.minor}.{self.patch}"
 
 
 def parse_release_version(text: str) -> Version:
     """`v{メジャー}.{マイナー}.{パッチ}` の文字列をバージョンにする。"""
     matched = VERSION_PATTERN.fullmatch(text.strip())
-    # バージョンの構造でない
+    # バージョンの形式でない
     if matched is None:
         raise ValueError(
             f"版の形が違います: {text}（v{{メジャー}}.{{マイナー}}.{{パッチ}} で書いてください）"

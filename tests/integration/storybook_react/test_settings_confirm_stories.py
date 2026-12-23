@@ -9,7 +9,7 @@ from .storybook_react_fixture_types import OpenStory
 # 狭い幅（Storybook の画面幅を 320px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 320, "height": 720}
 
-# 確認の中身（モーダルのブロックは確認のダイアログが持つ）
+# 確認の中身（モーダルの外枠は確認のダイアログが持つ）
 DIALOG = "#storybook-root"
 
 # 回るマーカーを重ねるまで（1 秒）を待つ上限のミリ秒

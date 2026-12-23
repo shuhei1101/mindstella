@@ -1069,7 +1069,7 @@ def _relaunch(
                 f"{ACCOUNT_SWITCH_STAGE}: {switched}を借りられなかったため、"
                 f"前の指定で起動した: {error.detail}"
             )
-        # 指定したアカウントを貸せなかった: 解除してよければ、指定を除外して 1 回だけ再起動する
+        # 指定したアカウントを貸せなかった: 解除してよければ、指定を解除して 1 回だけ再起動する
         elif ctx.home.release_on_limit:
             logger.warning(
                 "mindstella.session.specified_account_released",
@@ -1178,7 +1178,7 @@ def _release_specified_account(ctx: ResidentContext, workspace_id: str, session_
     # アカウントを指定していない: 自動で選ぶので何もしない
     if current is None or not current.specified_account:
         return
-    # 解除してよい: 指定を除外して自動で選んだアカウントで再起動する
+    # 解除してよい: 指定を解除して自動で選んだアカウントで再起動する
     if ctx.home.release_on_limit:
         _set_specified_account(ctx, workspace_id, session_id, None)
         logger.info(

@@ -26,7 +26,7 @@ import classes from "./review-view.module.css";
 
 type ReviewViewProps = {
   data: CommentData;
-  /** 開く前に確認していたスレッド（その書き込みの行を示す） */
+  /** 開く前に表示していたスレッド（その書き込みの行を示す） */
   highlight: string | null;
   onBack: () => void;
   onOpenThread: (id: string) => void;
@@ -94,7 +94,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
   };
   const sorted = [...items].sort((a, b) => commentNumber(a.id) - commentNumber(b.id));
   const sendable = sorted.filter((item) => !isBlockedReply({ item, threads }));
-  // チェックを除外した書き込み（開いたときと新規に溜めた書き込みはチェックした状態で入る）
+  // チェックを解除した書き込み（開いたときと新規に溜めた書き込みはチェックした状態で入る）
   const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set());
   const [removed, setRemoved] = useState<ReviewItem[]>([]);
   const [stale, setStale] = useState<Record<string, string>>({});

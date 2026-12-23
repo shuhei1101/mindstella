@@ -681,7 +681,7 @@ def test_normal_when_tags_to_vocabulary(
         for name, data in snapshot_tree(root).items()
         if name != f"{RECORD_DIR}/{SETTINGS}"
     }
-    # 実行（この手順の次のバージョンが語彙を除外するので、v0.10.0 までを適用する）
+    # 実行（この手順の次のバージョンが語彙を削除するので、v0.10.0 までを適用する）
     result = _migrate(root, to_version="v0.10.0")
     # 検証
     assert result.error is None, result.text
@@ -866,7 +866,7 @@ def test_normal_when_mdmark_documents(
     """資料の flow・sequence の図を map へ、引数のマーカーを JSON の記載へ移し、map の種類を設定へ移す（正常系）。"""
     # 準備
     root = _make_mdmark_workspace(make_workspace, make_item)
-    # 実行（実際の mdmark の CLI を呼ぶ。空の指定は既定の差し替えを除外する）
+    # 実行（実際の mdmark の CLI を呼ぶ。空の指定は既定の差し替えを削除する）
     result = _migrate(root, env={MDMARK_COMMAND_ENV: ""})
     # 検証
     assert result.error is None, result.text

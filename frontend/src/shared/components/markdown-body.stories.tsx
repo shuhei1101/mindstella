@@ -167,7 +167,7 @@ export const FoldOff: Story = { args: { source: SECTIONS_SOURCE, display: { ...B
 /** 言語を書き込んだコードブロックは mdmark のコードブロックのバー（言語の札・コピー）と行の部品と色分けで描き、画面の言語の札とコピーのボタンを重ねない。長い行は折り返さず、コードブロックの中だけで横にスクロールできる。言語の札とコピーのボタンは横にスクロールしても同じ位置に残る */
 export const CodeBlock: Story = { args: { source: CODE_SOURCE } };
 
-/** mdmark のコピーのボタンを押した直後。ボタンの確認した目は mdmark のままで、クリップボードには札とボタンを含まないコードだけが入る */
+/** mdmark のコピーのボタンを押した直後。ボタンの見た目は mdmark のままで、クリップボードには札とボタンを含まないコードだけが入る */
 export const CodeCopied: Story = {
   args: { source: CODE_SOURCE },
   play: async ({ canvasElement }) => {
@@ -236,7 +236,7 @@ export const ExternalLink: Story = {
   args: { source: ["[外部のページ](https://example.com/)", "", "[同じオリジン](/w/sample/)", "", "[D-1](#id=D-1)"].join("\n") },
 };
 
-/** `> [!NOTE]`・`[!TIP]`・`[!IMPORTANT]`・`[!WARNING]`・`[!CAUTION]` の引用を、種類の色の薄い面と細い枠で囲み、見出しにアイコンと「補足」「ヒント」「重要」「警告」「注意」を出す。マーカーの無い引用は今の確認した目のまま */
+/** `> [!NOTE]`・`[!TIP]`・`[!IMPORTANT]`・`[!WARNING]`・`[!CAUTION]` の引用を、種類の色の薄い面と細い枠で囲み、見出しにアイコンと「補足」「ヒント」「重要」「警告」「注意」を出す。マーカーの無い引用は今の見た目のまま */
 export const Callouts: Story = { args: { source: CALLOUT_SOURCE } };
 
 /** 画面の幅 320px。表は mdmark の表のまま表の中だけで横にスクロールし、本文の区画は横にスクロールしない */
@@ -272,7 +272,7 @@ export const InThreadPost: Story = {
   args: { source: [CODE_SOURCE, CALLOUT_SOURCE, tableSource(3)].join("\n"), fold: false, tables: false },
 };
 
-/** 本文に `<!-- html -->` の範囲（`.mdmark-html`）があり、中に表・見出し・チャート・スライダーを持つ。範囲の中の見出しには開閉を適用せず、範囲の中の表・見出しは書き込んだ HTML と mdmark の部品の確認した目のまま描く。範囲の前後の見出しには今までどおり開閉を適用する */
+/** 本文に `<!-- html -->` の範囲（`.mdmark-html`）があり、中に表・見出し・チャート・スライダーを持つ。範囲の中の見出しには開閉を適用せず、範囲の中の表・見出しは書き込んだ HTML と mdmark の部品の見た目のまま描く。範囲の前後の見出しには今までどおり開閉を適用する */
 export const EmbeddedHtml: Story = { args: { source: EMBEDDED_SOURCE } };
 
 /** 本文の差分の中の表。追加した行・削除した行を持ち、mdmark の表で描かれる。追加した行・削除した行の面の色と削除した行の取り消し線は、ピン止めのボタンで左端に留めた列のセルにも付き、開閉を配置しない */
@@ -382,7 +382,7 @@ const MEDIA_SOURCE = [
 /** 録音中のマーカーの読み上げの名前 */
 const BLOCKED_LABEL = "録音中のため再生できません";
 
-/** 録音中の動画と音声。再生バーを除外し、動画の下端と音声の位置に録音中のマーカーと再生位置のスライダーを配置する。スライダーは再生せずに再生位置だけを動かし、マーカーを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画も同じバーにする */
+/** 録音中の動画と音声。再生バーを削除し、動画の下端と音声の位置に録音中のマーカーと再生位置のスライダーを配置する。スライダーは再生せずに再生位置だけを動かし、マーカーを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画も同じバーにする */
 export const MediaBlocked: Story = {
   args: { source: MEDIA_SOURCE, mediaBlocked: true, onBlockedPlay: fn() },
   play: async ({ args, canvasElement }) => {

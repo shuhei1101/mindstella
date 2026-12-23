@@ -60,7 +60,7 @@ FILE_CACHE_REVALIDATE = "no-cache"
 # 弱い `ETag` の頭
 _WEAK_ETAG_PREFIX = "W/"
 
-# `bytes=` より後ろの 1 つの範囲（始め・終了のどちらかが空でもよい）
+# `bytes=` より後ろの 1 つの範囲（先頭・末尾のどちらかが空でもよい）
 _RANGE_PATTERN = re.compile(r"(\d*)-(\d*)")
 
 

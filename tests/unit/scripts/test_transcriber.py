@@ -13,14 +13,14 @@ from transcriber import (
 
 
 class _FakeTranscriber:
-    """presets() が決めた一覧を返却するか、決めた例外を送信する偽の実装。"""
+    """presets() が決めた一覧を返却するか、決めた例外を送出する偽の実装。"""
 
     def __init__(self, presets: list[str] | None = None, error: Exception | None = None) -> None:
         self._presets = presets or []
         self._error = error
 
     def presets(self) -> list[str]:
-        """決めた例外があれば送信し、無ければ決めた一覧を返却する。"""
+        """決めた例外があれば送出し、無ければ決めた一覧を返却する。"""
         if self._error is not None:
             raise self._error
         return self._presets

@@ -26,7 +26,7 @@ FAILED_DETAIL = "文字起こしできませんでした。もう一度お試し
 
 
 class TranscriberError(Exception):
-    """文字起こしのインターフェースが送信する例外の基底。メッセージはサービスの理由（応答には出さない）。"""
+    """文字起こしのインターフェースが送出する例外の基底。メッセージはサービスの理由（応答には出さない）。"""
 
 
 class TranscriberStoppedError(TranscriberError):

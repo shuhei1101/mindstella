@@ -1,4 +1,4 @@
-// 画面で 1 つの音声入力。録音を始めた入力欄の部品が除外されても、録音と文字起こしを続ける
+// 画面で 1 つの音声入力。録音を始めた入力欄の部品が削除されても、録音と文字起こしを続ける
 import { create } from "zustand";
 
 import { logReload, type ReloadLogContext } from "@/shared/adapters/reload-log";

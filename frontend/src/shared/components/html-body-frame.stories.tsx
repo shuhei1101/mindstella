@@ -1,4 +1,4 @@
-// HTML の本文のブロックのストーリー（部品設計『HTMLの本文のブロック.tsx』の状態）
+// HTML の本文の枠のストーリー（部品設計『HTMLの本文の枠.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
@@ -102,7 +102,7 @@ export const StyleIsolated: Story = {
 
 /** 描く前。枠は 120px の高さを取り、描いた後に中身の高さへ伸びる */
 export const Loading: Story = {
-  // 描く前のブロック（本文を引き渡さず、高さを合わせる動きも付けない）。CSS の 120px の高さを見せる
+  // 描く前の枠（本文を引き渡さず、高さを合わせる動きも付けない）。CSS の 120px の高さを見せる
   render: () => <iframe className="html-frame" sandbox="allow-same-origin" title="本文（HTML）" />,
 };
 
@@ -121,7 +121,7 @@ export const ViewportRelative: Story = { args: { source: VIEWPORT_RELATIVE } };
 /** 外部のページへのリンクを押すと、枠の中の本文は残り、リンク先が新規のタブで開く。相対の URL と `javascript:` のリンクは、押しても何も起きない */
 export const Links: Story = { args: { source: WITH_LINKS } };
 
-/** 高さを限った縦にスクロールする領域の中の本文。`#usage` のリンクを押すと領域が見出しの位置まで送信され、新規のタブは開かない。`#none` のリンクは、押しても何も起きない */
+/** 高さを限った縦にスクロールする領域の中の本文。`#usage` のリンクを押すと領域が見出しの位置までスクロールされ、新規のタブは開かない。`#none` のリンクは、押しても何も起きない */
 export const AnchorLinks: Story = {
   args: { source: WITH_ANCHORS },
   render: (args) => (
@@ -140,7 +140,7 @@ const WITH_SLOW_IMAGE = [
   WITH_ANCHORS,
 ].join("\n");
 
-/** 画像の応答を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つだけ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまで送信する */
+/** 画像の応答を待っている間も、枠の高さが中身に合い、外部のページへのリンクは新規のタブを 1 つだけ開いて枠の中の本文を残し、`#usage` のリンクは領域を見出しまでスクロールする */
 export const LinksWhileLoading: Story = {
   args: { source: WITH_SLOW_IMAGE },
   render: (args) => (

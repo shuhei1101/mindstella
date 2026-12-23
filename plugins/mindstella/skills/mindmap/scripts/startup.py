@@ -187,7 +187,7 @@ def start_parent_watch(
 
 
 def reconcile_before_listen(ctx: ResidentContext) -> None:
-    """共通の決まりのファイルが無ければ作り、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送信しない。"""
+    """共通の決まりのファイルが無ければ作り、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない。"""
     # 1. 共通の決まりのファイルの用意（作れないときは関数が記録して続ける）
     rules.ensure_common_rules(os.environ)
     # 2. ID の一覧の作り直し（失敗しても照合へ進む。隔てた起動では project-index を呼ばないよう飛ばす）

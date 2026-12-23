@@ -122,7 +122,7 @@ def test_normal_when_removed(decision_workspace: DecisionWorkspace, call_tool: C
 
 
 def test_normal_when_recommendation_moved(decision_workspace: DecisionWorkspace, call_tool: CallTool) -> None:
-    """案 B に推奨のマーカーを起動し、案 A のマーカーを除外する（正常系）。"""
+    """案 B に推奨のマーカーを付け、案 A のマーカーを削除する（正常系）。"""
     # 準備
     root = decision_workspace([{**OPTION_A, "recommended": True}, OPTION_B])
     # 実行

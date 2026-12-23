@@ -142,7 +142,7 @@ class _FakeMcpServer:
 
 
 class _RecordingRegistry(serve.PreviewRegistry):
-    """main が引き渡した外から確認する設定と文字起こしを記録する台帳。"""
+    """main が引き渡した外から閲覧する設定と文字起こしを記録する台帳。"""
 
     def __init__(
         self,
@@ -204,7 +204,7 @@ class _MainSpy:
 
 
 class _RaisingHttpServer(_FakeHttpServer):
-    """run が RuntimeError を送信する偽の HTTP のサーバー。"""
+    """run が RuntimeError を送出する偽の HTTP のサーバー。"""
 
     def run(self, sockets: list[socket.socket] | None = None) -> None:
         """ソケットを記録してから、例外で戻る。"""
@@ -242,7 +242,7 @@ def _run_async[T](coroutine: Coroutine[object, object, T]) -> T:
         try:
             outcome.append(asyncio.run(coroutine))
         except BaseException as error:  # noqa: BLE001
-            # スレッドの外へ再送信するため、広く捕まえて記録する
+            # スレッドの外へ再送出するため、広く捕まえて記録する
             errors.append(error)
 
     thread = threading.Thread(target=_target)
@@ -451,7 +451,7 @@ def test_main_when_server_raises(monkeypatch: pytest.MonkeyPatch, free_port: int
 
 
 def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
-    """環境変数の外から確認する設定を台帳へ引き渡す（正常系）。"""
+    """環境変数の外から閲覧する設定を台帳へ引き渡す（正常系）。"""
     # 準備
     _spy_stop_all(monkeypatch)
     monkeypatch.setattr(server, "PreviewRegistry", _RecordingRegistry)
@@ -1088,7 +1088,7 @@ def test_call_tool_when_mindmap_error() -> None:
     """MindmapError はツールのエラー（正常系）。"""
 
     def _handler() -> dict[str, object]:
-        """ワークスペースが無いエラーを送信する。"""
+        """ワークスペースが無いエラーを送出する。"""
         raise WorkspaceNotFoundError("ワークスペースがありません: /x")
 
     # 実行
@@ -1102,7 +1102,7 @@ def test_call_tool_when_unexpected_error() -> None:
     """予期しない例外もトレースバックを出さずツールのエラー（正常系）。"""
 
     def _handler() -> dict[str, object]:
-        """想定していない例外を送信する。"""
+        """想定していない例外を送出する。"""
         raise KeyError("x")
 
     # 実行
@@ -1235,7 +1235,7 @@ def test_resolve_workspace(monkeypatch: pytest.MonkeyPatch, path: str, expected:
 
 
 def _resolve_or_message(path: str) -> str:
-    """セッション無しで絶対パスにした結果か、送信された ArgumentError のメッセージを返却する。"""
+    """セッション無しで絶対パスにした結果か、送出された ArgumentError のメッセージを返却する。"""
     try:
         return str(server.resolve_workspace(path, None))
     except ArgumentError as error:

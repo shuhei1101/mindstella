@@ -1722,7 +1722,7 @@ functions:
         type: Callable[[bytes], None]
         required: true
         passing: positional
-        description: 書いて送信す関数（`wfile.write` と `flush`）
+        description: 書き込んで送信する関数（`wfile.write` と `flush`）
       - name: baseline
         type: EventBaseline
         required: true

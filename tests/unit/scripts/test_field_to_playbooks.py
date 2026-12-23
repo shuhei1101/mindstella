@@ -79,7 +79,7 @@ def test_migrate_when_no_field(
 def test_migrate_when_both(
     field_to_playbooks: ModuleType, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """field と playbooks を両方持つ設定は送信し、何も書き込まない（異常系）。"""
+    """field と playbooks を両方持つ設定は例外を送出し、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(
         settings={

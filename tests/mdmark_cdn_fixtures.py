@@ -30,7 +30,7 @@ MDMARK_DIST_COMMIT = "8b2101739d7106c5531804e08a91410eeb53c274"
 # 偽の npm registry が mdmark の dist-tags.develop に返却する完全なバージョン（MDMARK_DIST_COMMIT の develop のビルド）
 FAKE_DEVELOP_VERSION = "0.16.0-develop." + MDMARK_DIST_COMMIT[:7]
 
-# 配布物を取得する URL の構造（{path} はパッケージの中のパス。GitHub の raw は大きさの上限を持たない）
+# 配布物を取得する URL の形式（{path} はパッケージの中のパス。GitHub の raw は大きさの上限を持たない）
 UPSTREAM_URL = (
     "https://raw.githubusercontent.com/shuhei1101/mdmark/" + MDMARK_DIST_COMMIT + "/{path}"
 )
@@ -38,7 +38,7 @@ UPSTREAM_URL = (
 # 配布物を取得する 1 回の要求を待つ秒数
 UPSTREAM_TIMEOUT_SEC = 60
 
-# 画面が読み込む mdmark の URL の構造（Playwright の route のパターン）
+# 画面が読み込む mdmark の URL の形式（Playwright の route のパターン）
 BROWSER_MDMARK_PATTERN = "https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@*/**"
 
 # 画面が読み込む mdmark の URL の頭（この後ろが `{バージョン}/{パス}`）

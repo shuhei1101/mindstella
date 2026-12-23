@@ -308,7 +308,7 @@ def test_start_usage_watch_when_unavailable(
     done = threading.Event()
 
     def _once(_ctx: object) -> int | None:
-        """決めた順に返却し、使い切ったら done を起動して 0 を返却する。"""
+        """決めた順に返却し、使い切ったら done を設定して 0 を返却する。"""
         if results:
             return results.pop(0)
         done.set()

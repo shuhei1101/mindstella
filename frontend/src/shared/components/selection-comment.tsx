@@ -44,7 +44,7 @@ const PillButton = ({ name, icon, onClick, onKeyDown }: PillButtonProps) => (
     aria-label={name}
     data-part="pill"
     className={classes.pill}
-    // 押したときに選択が除外されないよう、ポインターを押した既定の動き（選択の解除）を止める
+    // 押したときに選択が解除されないよう、ポインターを押した既定の動き（選択の解除）を止める
     onPointerDown={(event) => {
       event.preventDefault();
     }}

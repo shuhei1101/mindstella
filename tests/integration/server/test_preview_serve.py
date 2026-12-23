@@ -111,11 +111,11 @@ def test_normal_when_asset(
 def test_normal_when_old_path(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """前の画面の URL は、search を残して `/w/{workspace}/` へ再送信する（正常系）。"""
+    """前の画面の URL は、search を残して `/w/{workspace}/` へリダイレクトする（正常系）。"""
     # 準備
     url = serve_preview(make_workspace(make_item("D-1")))
     base = urlsplit(url).path.rstrip("/")
-    # 実行（再送信は辿らずに、1 回ずつ GET する）
+    # 実行（リダイレクトは辿らずに、1 回ずつ GET する）
     bare = http_request(url, base)
     old_page = http_request(url, "/mindstella.html")
     old_spa = http_request(url, "/spa/?tab=decisions&id=D-1")

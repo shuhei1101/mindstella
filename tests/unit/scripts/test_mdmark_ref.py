@@ -112,7 +112,7 @@ class Clock:
 
 
 class CountingFetch:
-    """呼ばれた数を数え、並べた結果を順に返却する（例外は送信する）問い合わせ。"""
+    """呼ばれた数を数え、並べた結果を順に返却する（例外は送出する）問い合わせ。"""
 
     def __init__(self, results: list[str | RefLookupError]) -> None:
         self.results = results
@@ -127,7 +127,7 @@ class CountingFetch:
 
 
 class CountingCheck:
-    """呼ばれたバージョンを記録し、`not_served` のバージョンには jsDelivr が配らない例外を送信する確認。"""
+    """呼ばれたバージョンを記録し、`not_served` のバージョンには jsDelivr が配らない例外を送出する確認。"""
 
     def __init__(self, not_served: frozenset[str] = frozenset()) -> None:
         self.not_served = not_served
@@ -413,7 +413,7 @@ def test_source_ref(version: str, expected: str) -> None:
 
 @pytest.mark.parametrize("status", [200, 206])
 def test_check_dist_served(start_fake_server: StartFakeServer, status: int) -> None:
-    """200 と 206 なら例外を送信せず、バージョンの dist/index.js を Range: bytes=0-0 の GET で要求する（正常系）。"""
+    """200 と 206 なら例外を送出せず、バージョンの dist/index.js を Range: bytes=0-0 の GET で要求する（正常系）。"""
     # 準備
     jsdelivr = start_fake_server(FakeResponse(status, b"/"))
     # 実行

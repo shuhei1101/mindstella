@@ -44,7 +44,7 @@ export const AllRead: Story = { args: { points: POINTS.map((point) => ({ ...poin
 /** まとまりがまだ無い */
 export const Empty: Story = { args: { points: POINTS.slice(0, 1) } };
 
-/** まとまりが多い。一覧を縦に送信する */
+/** まとまりが多い。一覧を縦にスクロールする */
 export const Many: Story = {
   args: { points: [LATEST, ...Array.from({ length: 30 }, (_, index) => ({ sel: `V-${String(30 - index)}`, name: `まとまり ${String(30 - index)}`, sub: "10/04 15:20", count: index + 1, unread: index < 12 }))] },
 };
@@ -62,7 +62,7 @@ export const LongText: Story = {
   },
 };
 
-/** 幅 390px。モーダルを画面幅に合わせ、一覧を縦に送信する */
+/** 幅 390px。モーダルを画面幅に合わせ、一覧を縦にスクロールする */
 export const Narrow: Story = {
   parameters: {
     viewport: {

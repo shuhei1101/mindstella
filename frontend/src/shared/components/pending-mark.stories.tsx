@@ -16,16 +16,16 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 書き換え・追加の編集。マーカーの色の破線のブロック、重ねた紙のマーカーと「保存待ち」 */
+/** 書き換え・追加の編集。マーカーの色の破線の枠線、重ねた紙のマーカーと「保存待ち」 */
 export const Pending: Story = { args: { kind: "pending" } };
 
-/** 削除の編集。文字色の破線のブロック、ゴミボックスのマーカーと「保存で削除」 */
+/** 削除の編集。文字色の破線の枠線、ゴミボックスのマーカーと「保存で削除」 */
 export const Remove: Story = { args: { kind: "remove" } };
 
-/** 保存で書き込めなかった編集。失敗の赤の実線のブロック、警告のマーカーと「書き込めない」 */
+/** 保存で書き込めなかった編集。失敗の赤の実線の枠線、警告のマーカーと「書き込めない」 */
 export const Blocked: Story = { args: { kind: "blocked" } };
 
-/** マーカーだけの書き換え・追加。幅 20px・高さ 18px の破線のブロックに重ねた紙のマーカーだけ */
+/** マーカーだけの書き換え・追加。幅 20px・高さ 18px の破線の枠線に重ねた紙のマーカーだけ */
 export const PendingCompact: Story = { args: { kind: "pending", compact: true } };
 
 /** マーカーだけの削除 */

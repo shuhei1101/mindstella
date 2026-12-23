@@ -18,7 +18,7 @@ type ScreenFilters = {
   setFilters: (filters: Filters, options?: { push: boolean }) => void;
   /** タグの組み合わせ方を書き換えて履歴に追加する */
   setTagMatch: (tagMatch: TagMatch) => void;
-  /** タグの条件と列の条件をまとめて除外し、履歴に 1 つ追加する */
+  /** タグの条件と列の条件をまとめて解除し、履歴に 1 つ追加する */
   clearAll: () => void;
   /** 列の文字の条件を書き換える。打ち終えた単位の最初の変更だけを履歴に追加し、続く変更は置き換える */
   setTextFilter: (key: string, text: string) => void;

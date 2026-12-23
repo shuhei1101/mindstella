@@ -136,7 +136,7 @@ def workspace_state_dir(root: Path, state_root: Path | None) -> Path:
 
 
 def replace_json(path: Path, value: dict[str, object]) -> None:
-    """同じフォルダの一時ファイルに書き込んでから置き換える。書き込めなければ一時ファイルを削除して送信する。"""
+    """同じフォルダの一時ファイルに書き込んでから置き換える。書き込めなければ一時ファイルを削除して例外を送出する。"""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = write_temp(path, json.dumps(value, ensure_ascii=False) + "\n")

@@ -175,7 +175,7 @@ functions:
         expected: '`rename_key`（`docs.yaml`・`done` → `status`）・`map_values`（`status`、`true` → `完成`・`false` → `下書き`）・`set_default`（`mindmap.yaml`・`summary`・`ask`）の 3 つが `index` 1〜3 で並ぶ'
       - name: test_load_steps_when_invalid
         case: 異常
-        summary: 決まっていない操作は送信する
+        summary: 決まっていない操作は例外を送出する
         condition: '`op: rename_table` を書いた `steps.yaml` を置いた一時フォルダ'
         mock: なし
         expected: '`StepsInvalidError`'
@@ -252,13 +252,13 @@ functions:
         expected: '`relation: same`、`steps`・`needs_values` が空'
       - name: test_plan_migration_when_newer
         case: 正常
-        summary: バージョンが新しくても送信せずに newer を返す
+        summary: バージョンが新しくても例外を送出せずに newer を返す
         condition: バージョンのファイルが `v99.0.0` のワークスペース
         mock: '`read_plugin_version`（`v0.3.0`）'
         expected: '`relation: newer`、`steps` が空'
       - name: test_plan_migration_when_workspace_missing
         case: 異常
-        summary: ワークスペースが無ければ送信する
+        summary: ワークスペースが無ければ例外を送出する
         condition: '`.mindstella/config.yaml` も、直下の `config.yaml`・`mindmap.yaml` も無い `tmp_path`'
         mock: なし
         expected: '`WorkspaceNotFoundError`'
@@ -293,7 +293,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/migrator.py
     usecase: 記録の形式の移行
     scope: public
-    summary: コピーを取ってから手順をバージョンの順に当てる。失敗したらコピーから戻して送信する。バージョンのファイルは書かない
+    summary: コピーを取ってから手順をバージョンの順に当てる。失敗したらコピーから戻して例外を送出する。バージョンのファイルは書かない
     side_effects: コピーを取り、手順が変えるファイルを書く
     args:
       - name: root
@@ -354,14 +354,14 @@ functions:
         expected: '`needs_values` が空。`mindmap.yaml`・`docs.yaml` の中身と更新日時が呼ぶ前と同じ'
       - name: test_apply_migration_when_newer
         case: 異常
-        summary: バージョンが新しければコピーも取らずに送信する
+        summary: バージョンが新しければコピーも取らずに例外を送出する
         condition: バージョンのファイルが `v99.0.0` のワークスペース
         mock: '`read_plugin_version`（`v0.3.0`）'
         expected: '`WorkspaceNewerError`（メッセージに `v99.0.0` と `v0.3.0`）。ワークスペースの隣にコピーのフォルダが無い'
         exception: バージョンが新しい
       - name: test_apply_migration_when_step_fails
         case: 異常
-        summary: 手順が失敗したらコピーから戻して送信する
+        summary: 手順が失敗したらコピーから戻して例外を送出する
         condition: 'バージョンのファイルを持たず、`docs.yaml` が `items: [` のワークスペース'
         mock: '`read_plugin_version`（`v0.3.0`）'
         expected: '`StepFailedError`（メッセージが `v0.3.0 の手順 1（rename_key）: ` で始まる）。全てのファイルの中身が呼ぶ前と同じ'
@@ -426,7 +426,7 @@ functions:
         expected: '`.mindstella/config.yaml` の `summary` が `題名`、ほかのキーが元の順で同じ。`.mindstella/mindstella-version.ini` が無い'
       - name: test_set_values_when_write_fails
         case: 異常
-        summary: 置き換えられなければ送信する
+        summary: 置き換えられなければ例外を送出する
         condition: '`os.replace` を `OSError` を送出する関数に差し替える'
         mock: '`os.replace`（`migrator` モジュールの参照を monkeypatch）'
         expected: '`WriteFailedError`。`config.yaml` が呼ぶ前と同じで `.tmp` のファイルが無い'
@@ -496,7 +496,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/migrator.py
     usecase: 記録の形式の移行
     scope: public
-    summary: '`.mindstella/config.yaml`、直下の `config.yaml`、直下の `mindmap.yaml`（`LEGACY_SETTINGS_FILE`）のどれかがあるかを確かめ、どれも無ければ送信する（このツールだけのワークスペースの見分け）'
+    summary: '`.mindstella/config.yaml`、直下の `config.yaml`、直下の `mindmap.yaml`（`LEGACY_SETTINGS_FILE`）のどれかがあるかを確かめ、どれも無ければ例外を送出する（このツールだけのワークスペースの見分け）'
     args:
       - name: root
         type: Path
@@ -516,7 +516,7 @@ functions:
     unit_tests:
       - name: test_require_migratable
         case: 正常
-        summary: どちらかの設定ファイルがあれば通し、無ければ送信する
+        summary: どちらかの設定ファイルがあれば通し、無ければ例外を送出する
         condition: '`parametrize`: `config.yaml` だけ / `mindmap.yaml` だけ / どちらも無い'
         mock: なし
         expected: 例外にならない / 例外にならない / `WorkspaceNotFoundError`

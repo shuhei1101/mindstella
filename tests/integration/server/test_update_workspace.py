@@ -328,7 +328,7 @@ def test_error_when_body_empty(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_flow_removed(session_world: SessionWorld) -> None:
-    """`flow: null` で、進め方の文書を確認せずに config.yaml から除外する（正常系）。"""
+    """`flow: null` で、進め方の文書を確認せずに config.yaml から削除する（正常系）。"""
     # 準備
     world = session_world
     world.start()

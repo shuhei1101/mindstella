@@ -321,7 +321,7 @@ MARKED_SCRIPTS: list[Script] = [("marked", b"/* marked */")]
 # 配る書き出しのテストが取る mdmark の中身（JavaScript・CSS）
 MDMARK: Mdmark = (b"/* mdmark */", b".mdmark{}")
 
-# 組み立てのテストの mdmark の ref と中身（ライセンスはプレビューのフォルダのファイルから読み込み、グループ化した依存は取る）
+# 組み立てのテストの mdmark の ref と中身（ライセンスはプレビューのフォルダのファイルから読み込み、同梱した依存は取る）
 MDMARK_VERSION = "0.13.0"
 MODULE: Mdmark = (b"/* m */", b".m{}")
 
@@ -983,7 +983,7 @@ ASSEMBLE_SCRIPTS: list[Script] = [("a", b"/* a */"), ("b", b"/* b */")]
 
 
 def _assemble_mdmark_library() -> builder.VendorLibrary:
-    """ライセンスをプレビューのフォルダの licenses/m.txt から読み込み、グループ化した依存のライセンスを dist/T.txt から取る mdmark を返却する。"""
+    """ライセンスをプレビューのフォルダの licenses/m.txt から読み込み、同梱した依存のライセンスを dist/T.txt から取る mdmark を返却する。"""
     return make_library(
         builder.MDMARK_PACKAGE,
         license_path=None,

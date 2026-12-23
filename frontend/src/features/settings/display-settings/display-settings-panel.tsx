@@ -89,7 +89,7 @@ export const DisplaySettingsPanel = () => {
             defaultKinds={defaults.kinds}
             counts={counts}
             tabOrder={orderedTabs(prefs.tabOrder)}
-            // 既定の並びに戻したときは上書きを除外する
+            // 既定の並びに戻したときは上書きを削除する
             onTabOrderChange={(order) => { writePrefs({ tabOrder: isDefaultTabOrder(order) ? null : order }); }}
             overrides={overrideNames({ prefs, theme: themeOverride === "light" || themeOverride === "dark" ? themeOverride : null })}
             canSave={!embedded}
@@ -99,13 +99,13 @@ export const DisplaySettingsPanel = () => {
             bodyView={bodyView}
             focusAfterAdd={prefs.focusAfterAdd ?? "auto"}
             pointerCoarse={pointerCoarse}
-            // 自動は上書きを除外し、入力欄へ戻す・戻さないだけを上書きとして残す
+            // 自動は上書きを削除し、入力欄へ戻す・戻さないだけを上書きとして残す
             onFocusAfterAddChange={(value) => { writePrefs({ focusAfterAdd: value === "auto" ? null : value }); }}
             singleKeyShortcuts={prefs.singleKeyShortcuts !== false}
-            // 使用する（既定）は上書きを除外し、使用しないだけを上書きとして残す
+            // 使用する（既定）は上書きを削除し、使用しないだけを上書きとして残す
             onSingleKeyShortcutsChange={(value) => { writePrefs({ singleKeyShortcuts: value ? null : false }); }}
             favoritesFirst={prefs.favoritesFirst !== false}
-            // 先頭に並べる（既定）は上書きを除外し、並べないだけを上書きとして残す
+            // 先頭に並べる（既定）は上書きを削除し、並べないだけを上書きとして残す
             onFavoritesFirstChange={(value) => { writePrefs({ favoritesFirst: value ? null : false }); }}
             favoritesOnly={prefs.favoritesOnly === true}
             onFavoritesOnlyChange={(value) => { writePrefs({ favoritesOnly: value ? true : null }); }}

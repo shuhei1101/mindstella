@@ -8,7 +8,7 @@ import { formatJst } from "@/shared/core/format";
 type DisplayMessage = { kind: "ok" | "info"; text: string };
 
 type DisplayNoticeState = {
-  /** 自分が既定にしようとしている値（再読み込みした記録で同じ値が届いたら、通知せずに除外する） */
+  /** 自分が既定にしようとしている値（再読み込みした記録で同じ値が届いたら、通知せずに削除する） */
   saving: SettingsDisplay | null;
   /** パネルの `message` */
   message: DisplayMessage | null;
@@ -35,7 +35,7 @@ export const expectDisplaySave = (display: SettingsDisplay): void => {
   useDisplayNoticeStore.setState({ saving: display });
 };
 
-/** 既定にできなかったとき、記録した値を除外する */
+/** 既定にできなかったとき、記録した値を削除する */
 export const cancelDisplaySave = (): void => {
   useDisplayNoticeStore.setState({ saving: null });
 };

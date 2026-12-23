@@ -14,7 +14,7 @@ NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 # 入力欄の始めの高さの行数
 MIN_ROWS = 1
 
-# 入力欄の最大の高さの行数（これを超えたら入力欄の中を送信する）
+# 入力欄の最大の高さの行数（これを超えたら入力欄の中をスクロールする）
 MAX_ROWS = 8
 
 # 入力欄の上下の余白と枠の合計（ピクセル）
@@ -216,7 +216,7 @@ def assert_recording_buttons(page: Page) -> None:
 
 
 def assert_mic_blocked(page: Page, reason: str) -> None:
-    """マイクのボタンを押せない確認した目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。"""
+    """マイクのボタンを押せない見た目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。"""
     mic = page.get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") == "true"
     assert mic.get_attribute("disabled") is None
@@ -291,7 +291,7 @@ def test_inserted(open_story: OpenStory) -> None:
 
 
 def test_voice_disabled(open_story: OpenStory) -> None:
-    """文字起こしのサービスが起動していない。マイクのボタンを押せない確認した目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
+    """文字起こしのサービスが起動していない。マイクのボタンを押せない見た目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--voice-disabled")
     # 検証
@@ -345,7 +345,7 @@ def test_voice_review_failed(open_story: OpenStory) -> None:
 
 
 def test_voice_busy(open_story: OpenStory) -> None:
-    """ほかの入力欄で音声入力中。マイクのボタンを押せない確認した目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
+    """ほかの入力欄で音声入力中。マイクのボタンを押せない見た目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
     # 準備
     page = open_story("comments-replyform--voice-busy")
     # 実行・検証

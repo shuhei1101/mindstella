@@ -33,7 +33,7 @@ _TABLE_JS = """() => {
     };
 }"""
 
-# 本文の区画・表の入れ物・セルのうち、画面の CSS が適用した確認した目の規則（MindStella の表の見せ方のマーカー）の数を返却する
+# 本文の区画・表の入れ物・セルのうち、画面の CSS が適用した見た目の規則（MindStella の表の見せ方のマーカー）の数を返却する
 _OVERRIDES_JS = """() => document.querySelectorAll(
     '.mdmark [data-col-size], .mdmark [data-fade], .mdmark .md-table-wrap, .mdmark .md-table-frame, .mdmark button.md-pin, .mdmark .md-pinned, .mdmark table.md-head-stick, .mdmark table.md-stripes'
 ).length"""
@@ -199,7 +199,7 @@ def test_code_block(open_story: OpenStory) -> None:
     assert before == after
 
 
-# 言語の札とコピーのボタンの位置（コードブロックのブロックからの距離）を読み込む
+# 言語の札とコピーのボタンの位置（コードブロックの枠からの距離）を読み込む
 LABEL_AND_BUTTON_POSITIONS_JS = """(block) => {
     const box = block.getBoundingClientRect();
     return [".mdmark-code-lang", "button.mdmark-code-copy"].map((selector) => {
@@ -210,7 +210,7 @@ LABEL_AND_BUTTON_POSITIONS_JS = """(block) => {
 
 
 def test_code_copied(open_story: OpenStory) -> None:
-    """mdmark のコピーのボタンを押した直後。ボタンの確認した目は mdmark のままで、コピーしたことを伝える領域がある（正常系）。"""
+    """mdmark のコピーのボタンを押した直後。ボタンの見た目は mdmark のままで、コピーしたことを伝える領域がある（正常系）。"""
     # 準備・実行
     page = _open(open_story, "code-copied")
     first = page.locator(".md .mdmark-code").nth(0)
@@ -337,7 +337,7 @@ def test_in_thread_post(open_story: OpenStory) -> None:
 
 
 def test_embedded_html(open_story: OpenStory) -> None:
-    """本文の `<!-- html -->` の範囲の中の見出しには開閉を適用せず、書き込んだ HTML と mdmark の部品の確認した目のまま描く。範囲の前後の見出しには開閉を適用する（正常系）。"""
+    """本文の `<!-- html -->` の範囲の中の見出しには開閉を適用せず、書き込んだ HTML と mdmark の部品の見た目のまま描く。範囲の前後の見出しには開閉を適用する（正常系）。"""
     # 準備・実行
     page = _open(open_story, "embedded-html")
     page.wait_for_selector(".md .mdmark-html figure", timeout=STORY_TIMEOUT_MS)
@@ -608,7 +608,7 @@ _BARS_JS = """() => [...document.querySelectorAll('.md button[aria-label="録音
 
 
 def test_media_blocked(open_story: OpenStory) -> None:
-    """録音中の動画と音声。再生バーを除外し、動画の下端と音声の位置にマーカーと再生位置のスライダーのバーを配置し、表のセルの再生のボタンで開いたダイアログの動画にも配置する（正常系）。"""
+    """録音中の動画と音声。再生バーを削除し、動画の下端と音声の位置にマーカーと再生位置のスライダーのバーを配置し、表のセルの再生のボタンで開いたダイアログの動画にも配置する（正常系）。"""
     # 準備・実行（ストーリーの play がマーカーを押す）
     page = _open(open_story, "media-blocked")
     page.wait_for_selector(BLOCKED_MARK, timeout=STORY_TIMEOUT_MS)
@@ -624,7 +624,7 @@ def test_media_blocked(open_story: OpenStory) -> None:
     assert page.evaluate("[...document.querySelectorAll('.md video, .md audio')].every((m) => m.paused)") is True
     # 実行（表のセルの再生のボタンでダイアログを開く）
     page.locator(".md button.mdmark-media-open").click()
-    # 検証（ダイアログの動画も再生バーを除外し、同じバーを持つ）
+    # 検証（ダイアログの動画も再生バーを削除し、同じバーを持つ）
     dialog = page.locator("dialog.mdmark-media-modal[open]")
     expect(dialog).to_be_visible()
     expect(dialog.locator('button[aria-label="録音中のため再生できません"]')).to_be_visible()

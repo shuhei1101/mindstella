@@ -341,7 +341,7 @@ def _three_docs(make_item: MakeItem) -> tuple[dict[str, object], ...]:
 
 
 def test_cards_in_updated_order(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """カードは、開いた直後は更新日時の新しい順に並び、「並べ替え」の「更新日時」が押された確認した目になる（正常系）。"""
+    """カードは、開いた直後は更新日時の新しい順に並び、「並べ替え」の「更新日時」が押された見た目になる（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(*_three_docs(make_item)), "?tab=docs")
     sort = page.get_by_role("group", name="並べ替え")

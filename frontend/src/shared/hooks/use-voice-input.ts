@@ -78,7 +78,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
   const records = useQuery(recordsQuery());
   const session = useVoiceSessionFor(key);
   const [result, setResult] = useState<LocalResult>({ key, status: "idle", detail: null, entered: false });
-  // 画面に出ている入力欄の識別（除外されたら null）。文字起こしを待つ間に除外されたかを確認する
+  // 画面に出ている入力欄の識別（削除されたら null）。文字起こしを待つ間に削除されたかを確認する
   const shownKey = useRef<string | null>(null);
 
   /** 文字起こしを終えた結果を入力欄と `status` に適用する */

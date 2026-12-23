@@ -1,4 +1,4 @@
-// 絞り込みの条件のチップ。× で 1 つ解除し、末尾の「すべて解除」で全ての条件を除外する
+// 絞り込みの条件のチップ。× で 1 つ解除し、末尾の「すべて解除」で全ての条件を解除する
 import { Button } from "@mantine/core";
 
 import { Icon } from "@/shared/components/icon";

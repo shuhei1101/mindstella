@@ -40,7 +40,7 @@ export type DetailHeaderProps = {
   editable: boolean;
   editing: boolean;
   pending: PendingMarkKind | null;
-  /** 本文の先頭のタイトルがスクロール領域の上へ除外されているか（除外されている間だけ見出しにタイトルを出す） */
+  /** 本文の先頭のタイトルがスクロール領域の上へ隠れているか（隠れている間だけ見出しにタイトルを出す） */
   showTitle: boolean;
   /** 見出しのタイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;

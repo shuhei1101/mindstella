@@ -22,7 +22,7 @@ functions:
          - 偽の場合、`sandbox` を `POLLED_FRAME_SANDBOX`、`srcdoc` を `rewriteFrameLinks(source)` にする
       2. 枠が文書に配置されて大きさを持った場合、`requestAnimationFrame` ごとに枠の文書を確認する
          - `contentDocument` の `URL` が `about:srcdoc` で、まだ処理していない文書の場合、処理 3 へ進んで確認を終える（作成直後の空の文書は `about:blank` のため該当しない）
-         - 枠が文書から除外された場合、確認を終える
+         - 枠が文書から削除された場合、確認を終える
       3. 受け手が動く場合のみ、リンクの押下の受け手を登録する（`bindLinks`）
       4. 枠の文書の `readyState` が `loading` の場合は解析が終わった後、それ以外の場合はその場で、次を実行する。解析の終わりは、受け手が動く場合は `DOMContentLoaded`、動かない場合は `requestAnimationFrame` ごとの `readyState` の参照で判定する
          - 受け手が動かない場合、`watchFrame` で枠の参照を始める（`onAnchor` は本文のスクロール領域のスクロール、`onSelectionEnd` は `selectable` が真の場合の選んだ範囲の通知）
@@ -48,7 +48,7 @@ functions:
         expected: '`load` の後に `data-rendered` を持ち、`FRAME_READY_EVENT` が 1 回'
       - name: test_html_frame_element_when_anchor
         case: 正常
-        summary: どのブラウザーでも、# のリンクで本文のスクロール領域を移動先まで送る
+        summary: どのブラウザーでも、# のリンクで本文のスクロール領域を移動先までスクロールする
         condition: '高さ 240px で `overflow-y: auto` の領域に、先頭に `#usage` のリンク、離れた位置に `id="usage"` の見出しを持つ枠を配置し、リンクを押す'
         mock: なし（実ブラウザー）
         expected: 見出しの上端が領域の上端に来る。枠の文書の URL が `about:srcdoc` のまま

@@ -36,7 +36,7 @@ const useFocusReturn = ({ opened, returnFocusTo }: { opened: boolean; returnFocu
   useEffect(() => {
     if (!opened) return undefined;
     return () => {
-      // 背面の inert は閉じた後の DOM の変化で除外されるため、次のタスクで移す
+      // 背面の inert は閉じた後の DOM の変化で解除されるため、次のタスクで移す
       window.setTimeout(() => {
         // 使用する側が別の要素へ移した
         if (document.activeElement !== document.body) return;

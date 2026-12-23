@@ -15,7 +15,7 @@ const childMarksOf = (input: { before: string[]; after: string[] }) => childMark
 /** 図の前のバージョンの記法を、図の要素に持たせる属性の名前（図の拡大が Raw の差分に読み込む） */
 export const BEFORE_SOURCE_ATTR = "data-before-source";
 
-/** 前のバージョンの図を描いて突き合わせる間、描いた SVG を配置する画面の外部の位置（px）と幅（px） */
+/** 前のバージョンの図を描いて突き合わせる間、描いた SVG を配置する画面の外の位置（px）と幅（px） */
 const OFFSCREEN_LEFT_PX = -10000;
 const OFFSCREEN_WIDTH_PX = 800;
 
@@ -50,7 +50,7 @@ export const noteBox = (text: string): HTMLElement => {
 };
 
 
-/** 削除した行を別に描いた要素から、行のマーカーを除外する（今の本文の行に対応づけない） */
+/** 削除した行を別に描いた要素から、行のマーカーを削除する（今の本文の行に対応づけない） */
 export const withoutLineMarks = (root: HTMLElement): HTMLElement => {
   for (const element of root.querySelectorAll(`[${LINE_ATTR}]`)) element.removeAttribute(LINE_ATTR);
   return root;
@@ -221,7 +221,7 @@ const diffByRenderedBefore = async ({ type, beforeSource, afterSvg }: { type: st
   return diagram;
 };
 
-/** 変わった図に、色・凡例と削除したもの・Raw の行ごとの差分を付ける。前のバージョンの図を描けない・色を付けない種類・突き合わせを打ち切ったときは、図のブロックに色を付ける */
+/** 変わった図に、色・凡例と削除したもの・Raw の行ごとの差分を付ける。前のバージョンの図を描けない・色を付けない種類・突き合わせを打ち切ったときは、図の枠に色を付ける */
 const decorateDiagram = async ({ figure, beforeSource }: { figure: HTMLElement; beforeSource: string }): Promise<void> => {
   const holder = figure.querySelector<HTMLElement>(".mermaid");
   const afterSource = holder?.getAttribute(DIAGRAM_SOURCE_ATTR) ?? "";
@@ -292,7 +292,7 @@ export const headingShift = ({ roots, top = SECTION_TOP_HEADING_LEVEL }: { roots
   return levels.length === 0 ? 0 : top - Math.min(...levels);
 };
 
-/** 本文・値の見出しに引き渡された段階の差を追加して並べる（`headingShift` が求めた差なら h3〜h6 になる）。確認した目は元の段階のまま（`data-md-level`） */
+/** 本文・値の見出しに引き渡された段階の差を追加して並べる（`headingShift` が求めた差なら h3〜h6 になる）。見た目は元の段階のまま（`data-md-level`） */
 export const lowerHeadings = ({ root, shift }: { root: HTMLElement; shift: number }): void => {
   for (const heading of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
     const level = headingLevel(heading);
@@ -314,7 +314,7 @@ export const lowerHeadings = ({ root, shift }: { root: HTMLElement; shift: numbe
   }
 };
 
-/** 資料の HTML の本文のブロックが持つ属性（コメントの一覧から開いたとき、示す箇所を求める枠を引く） */
+/** 資料の HTML の本文の枠が持つ属性（コメントの一覧から開いたとき、示す箇所を求める枠を引く） */
 export const HTML_BODY_ATTR = "data-html-body";
 
 /** Markdown の本文の中の `html` のコードブロックの入れ物を、枠に置き換える。差分の表示の間の追加した・削除した部分は、枠に描かず原文にマーカーを付けたまま出す */
