@@ -33,6 +33,7 @@ describe("TooltipLayer", () => {
     );
     const layer = layerOf();
     // 実行
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
     container.querySelector("button")?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     // 検証
     expect(layer?.parentElement).toBe(document.body);

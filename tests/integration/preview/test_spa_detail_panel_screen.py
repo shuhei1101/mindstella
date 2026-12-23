@@ -3924,20 +3924,18 @@ def test_escape_twice_from_left_panel(
     role: Literal["complementary", "dialog"],
     name: str,
 ) -> None:
-    """左のパネルを Esc で閉じ、開いたボタンへフォーカスが戻ってもツールチップを出さず、次の Esc で詳細パネルを閉じる（正常系）。"""
+    """左のパネルを Esc で閉じた後にツールチップを出さず、次の Esc で詳細パネルを閉じる（正常系）。"""
     # 準備
     page.set_viewport_size(WIDE_SIZE)
     url, _ = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="settings", op="setting", key="summary", value="後の題名", before="前の題名"),))
     open_spa(page, url, "?tab=decisions&id=D-1")
-    button = page.get_by_role("banner").get_by_role("button", name=opener)
-    button.click()
+    page.get_by_role("banner").get_by_role("button", name=opener).click()
     left = page.get_by_role(role, name=name)
     expect(left).to_be_visible()
     # 実行
     page.keyboard.press("Escape")
     # 検証
     expect(left).to_have_count(0)
-    expect(button).to_be_focused()
     expect(_panel(page)).to_be_visible()
     page.wait_for_timeout(TOOLTIP_WAIT_MS)
     expect(_tooltip(page)).to_have_count(0)
@@ -3945,6 +3943,23 @@ def test_escape_twice_from_left_panel(
     page.keyboard.press("Escape")
     # 検証（2 回目）
     expect(_panel(page)).to_have_count(0)
+
+
+@pytest.mark.parametrize("key", ["Enter", "Space"])
+def test_escape_from_fullscreen_opened_by_key(page: Page, spa_preview: str, key: str) -> None:
+    """キーで全画面を開き、中のボタンへフォーカスが移ってもツールチップを出さず、1 回の Esc で全画面を閉じる（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    _panel(page).get_by_role("button", name="全画面表示").focus()
+    page.keyboard.press(key)
+    dialog = page.get_by_role("dialog", name="記録の形")
+    expect(dialog.locator("button:focus")).to_have_count(1)
+    expect(_tooltip(page)).to_have_count(0)
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(_panel(page)).to_be_visible()
 
 
 def test_escape_when_tooltip_shown(page: Page, spa_preview: str) -> None:

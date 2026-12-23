@@ -184,10 +184,13 @@ def test_unavailable_reason(open_story: OpenStory) -> None:
 
 def test_disabled_hovered(open_story: OpenStory) -> None:
     """フォーカスを受けない `disabled` のボタンでも、マウスを乗せると出す（正常系）。"""
-    # 準備・実行
+    # 準備
     page = open_story("shared-tooltiplayer--disabled-hovered")
+    button = page.get_by_role("button", name="1 行目を上へ移動")
+    expect(button).to_be_disabled()
+    # 実行
+    button.hover()
     # 検証
-    expect(page.get_by_role("button", name="1 行目を上へ移動")).to_be_disabled()
     expect(page.locator(SHOWN)).to_have_text("1 行目を上へ移動")
 
 

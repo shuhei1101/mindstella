@@ -20,6 +20,12 @@ const press = (target: Element, init: KeyboardEventInit): KeyboardEvent => {
   return event;
 };
 
+/** Tab で `target` へフォーカスを移す */
+const tabTo = (target: Element): void => {
+  press(document.body, { key: "Tab" });
+  focus("focusin", target);
+};
+
 /** `data-tooltip` を持つボタンを作って文書に配置する */
 const addButton = (label: string, attributes: Record<string, string> = {}): HTMLButtonElement => {
   const button = document.createElement("button");
@@ -154,7 +160,7 @@ describe("watchTooltips", () => {
   test.each([
     { name: "shown", act: () => { hoverShown(); pointer("pointerleave", document.documentElement); }, shown: false, times: 1 },
     { name: "waiting", act: () => { pointer("pointerover", button); vi.advanceTimersByTime(499); pointer("pointerleave", document.documentElement); }, shown: false, times: 0 },
-    { name: "focused", act: () => { focus("focusin", button); pointer("pointerleave", document.documentElement); }, shown: true, times: 1 },
+    { name: "focused", act: () => { tabTo(button); pointer("pointerleave", document.documentElement); }, shown: true, times: 1 },
     { name: "inside", act: () => { hoverShown(); pointer("pointerleave", button); }, shown: true, times: 1 },
     { name: "returned", act: () => { hoverShown(); pointer("pointerleave", document.documentElement); pointer("pointerover", button); }, shown: true, times: 2 },
   ])("watch_tooltips_when_pointer_left_screen ($name)", ({ act, shown, times }) => {
@@ -177,12 +183,28 @@ describe("watchTooltips", () => {
     focusVisible = visible;
     stop = watchTooltips({ layer, text });
     // 実行
-    focus("focusin", button);
+    tabTo(button);
     const onFocus = show.mock.calls.length;
     focus("focusout", button);
     // 検証
     expect(onFocus).toBe(shown);
     expect(hide).toHaveBeenCalledTimes(shown);
+  });
+
+  // 処理が移したフォーカスでは出さない（正常系）
+  test.each([
+    { name: "no_key", act: () => undefined },
+    { name: "enter", act: () => { press(document.body, { key: "Enter" }); } },
+    { name: "space", act: () => { press(document.body, { key: " " }); } },
+    { name: "pointer_after_tab", act: () => { press(document.body, { key: "Tab" }); pointer("pointerdown", document.body); } },
+  ])("watch_tooltips_when_focus_moved_by_script ($name)", ({ act }) => {
+    // 準備
+    stop = watchTooltips({ layer, text });
+    act();
+    // 実行
+    focus("focusin", button);
+    // 検証
+    expect(show).not.toHaveBeenCalled();
   });
 
   // 押したら消す（正常系）
@@ -215,7 +237,8 @@ describe("watchTooltips", () => {
     target.addEventListener("keydown", onButton);
     document.addEventListener("keydown", onDocument);
     stop = watchTooltips({ layer, text });
-    focus("focusin", target);
+    tabTo(target);
+    onDocument.mockClear();
     const whileShown = layer.getAttribute("data-escape");
     // 実行
     const event = press(target, { key: "Escape" });
@@ -236,7 +259,7 @@ describe("watchTooltips", () => {
   ])("watch_tooltips_when_composing ($name)", ({ init }) => {
     // 準備
     stop = watchTooltips({ layer, text });
-    focus("focusin", button);
+    tabTo(button);
     // 実行
     press(button, { key: "Escape", ...init });
     // 検証
@@ -246,7 +269,7 @@ describe("watchTooltips", () => {
   // Esc の直後は、戻ったフォーカスと静止したポインターで出さない（正常系）
   test.each([
     { name: "focus", act: () => { focus("focusin", button); }, shown: false },
-    { name: "focus_after_tab", act: () => { press(document.body, { key: "Tab" }); focus("focusin", button); }, shown: true },
+    { name: "focus_after_tab", act: () => { tabTo(button); }, shown: true },
     { name: "same_point", act: () => { pointer("pointerover", button, { x: 10, y: 10 }); }, shown: false },
     { name: "moved", act: () => { pointer("pointerover", button, { x: 10, y: 10 }); pointer("pointermove", button, { x: 12, y: 10 }); }, shown: true },
   ])("watch_tooltips_when_after_escape ($name)", ({ act, shown }) => {
@@ -266,7 +289,7 @@ describe("watchTooltips", () => {
     { name: "moved_on_button", act: () => { pointer("pointermove", button, { x: 12, y: 10 }); }, shown: false },
     { name: "moved_to_icon", act: () => { pointer("pointerover", button.firstElementChild ?? button, { x: 12, y: 10 }); pointer("pointermove", button, { x: 12, y: 10 }); }, shown: false },
     { name: "left_and_back", act: () => { pointer("pointerover", document.body, { x: 90, y: 90 }); pointer("pointerover", button, { x: 12, y: 10 }); }, shown: true },
-    { name: "focus", act: () => { press(document.body, { key: "Tab" }); focus("focusin", button); }, shown: true },
+    { name: "focus", act: () => { tabTo(button); }, shown: true },
   ])("watch_tooltips_when_escape_on_hovered ($name)", ({ act, shown }) => {
     // 準備
     stop = watchTooltips({ layer, text });
@@ -309,7 +332,7 @@ describe("watchTooltips", () => {
     // 文言の長さで幅が変わる
     layer.getBoundingClientRect = () => new DOMRect(0, 0, (text.textContent ?? "").length * 10, 30);
     stop = watchTooltips({ layer, text });
-    focus("focusin", button);
+    tabTo(button);
     const before = `${layer.style.left},${layer.style.top}`;
     // 実行
     act();
@@ -329,7 +352,7 @@ describe("watchTooltips", () => {
     // 実行
     stop();
     stop = undefined;
-    focus("focusin", other);
+    tabTo(other);
     // 検証
     expect(hide).toHaveBeenCalledTimes(1);
     expect(show).toHaveBeenCalledTimes(1);

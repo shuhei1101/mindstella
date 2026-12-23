@@ -113,8 +113,13 @@ _WATCH_LOADING_JS = """(() => {
   const log = [];
   let startedAt = null;
   let shown = new Map();
+  // 画面が読み込みを始めた時刻は、CSS の要素を追加した時点で記録する（要素の変化の通知は、画面の処理が終わるまで遅れる）
+  const appendChild = Node.prototype.appendChild;
+  Node.prototype.appendChild = function (child) {
+    if (startedAt === null && child instanceof HTMLLinkElement && child.href.includes('/mdmark@')) startedAt = performance.now();
+    return appendChild.call(this, child);
+  };
   const read = () => {
-    if (startedAt === null && document.querySelector("link[href*='/mdmark@']") !== null) startedAt = performance.now();
     const found = new Map([...document.querySelectorAll('[data-library-loading]')].map((element) => [element, element.textContent]));
     for (const [element, text] of found) {
       if (shown.get(element) !== text) log.push({ text, elapsed: startedAt === null ? 0 : performance.now() - startedAt });
