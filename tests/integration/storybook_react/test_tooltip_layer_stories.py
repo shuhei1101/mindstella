@@ -306,6 +306,24 @@ def test_in_modal(open_story: OpenStory) -> None:
     assert page.locator(LAYER).evaluate("(e) => e.closest('[inert]') === null")
 
 
+def test_in_modal_when_escape_guided(open_story: OpenStory) -> None:
+    """Esc を案内する閉じるボタンにツールチップを出している間は、1 回の Esc でツールチップを消し、モーダルも閉じる（正常系）。"""
+    # 準備（次のボタンへ移ってから戻り、キーボードで移したフォーカスにする）
+    page = open_story("shared-tooltiplayer--in-modal")
+    dialog = page.get_by_role("dialog", name="変更履歴")
+    close = dialog.get_by_role("button", name="変更履歴を閉じる")
+    close.focus()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    expect(close).to_be_focused()
+    expect(page.locator(SHOWN)).to_have_text("閉じる（Esc）")
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(page.locator(SHOWN)).to_have_count(0)
+    expect(dialog).to_have_count(0)
+
+
 def test_focus_returned_by_escape(open_story: OpenStory) -> None:
     """Esc でモーダルを閉じてフォーカスが戻ったボタンには出さず、Tab で別のボタンへ移ると出す（正常系）。"""
     # 準備・実行（ストーリーが、モーダルを開いて Esc で閉じる）

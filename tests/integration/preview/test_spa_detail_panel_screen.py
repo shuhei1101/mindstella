@@ -3132,7 +3132,7 @@ def test_sibling_nav_from_list(page: Page, write_preview: WritePreview, make_ite
 
 
 def test_sibling_nav_keys(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """`j` で次、`k` で前の項目へ移る。入力欄の中の `j` では移らず、ボタンは `aria-keyshortcuts` とツールチップ にキーを持つ（正常系）。"""
+    """`j` で次、`k` で前の項目へ移る。入力欄の中の `j` では移らず、ボタンは `aria-keyshortcuts` とツールチップにキーを持つ（正常系）。"""
     # 準備
     panel = _open_from_board(page, write_preview(*_ordered_tasks(make_item)), "T-2")
     nav = panel.get_by_role("group", name="一覧の並び")
@@ -3479,8 +3479,10 @@ def test_locate_button(
     expect(button).to_have_attribute("data-tooltip", title)
     if title == LOCATE_NAME:
         expect(button).not_to_have_attribute("aria-disabled", "true")
+        expect(button).to_have_accessible_description("")
     else:
         expect(button).to_have_attribute("aria-disabled", "true")
+        expect(button).to_have_accessible_description(title)
         # aria-disabled のボタンは操作できる状態を待たずに押す
         button.click(force=True)
         expect(page).to_have_url(re.compile(re.escape(search.split("&")[0])))

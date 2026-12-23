@@ -576,9 +576,9 @@ def test_export(open_story: OpenStory) -> None:
     theme_box = page.locator("header button[data-theme]").bounding_box()
     assert theme_box is not None
     assert settings_box["x"] + settings_box["width"] <= theme_box["x"]
-    # ツールチップを包む要素ごとに数え、最後の要素がライト / ダークの切り替えを持つ
+    # 最後の要素がライト / ダークの切り替えである
     last = page.eval_on_selector_all(
-        "header > *", "items => items[items.length - 1].querySelector('button[data-theme]') !== null"
+        "header > *", "items => items[items.length - 1].matches('button[data-theme]')"
     )
     assert last is True
 
