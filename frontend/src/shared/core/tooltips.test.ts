@@ -4,7 +4,7 @@ import { placeTooltip, watchTooltips } from "@/shared/core/tooltips";
 
 /** ポインターのイベントを送信する（jsdom は PointerEvent を持たないため、使用する値を持つ Event を作る） */
 const pointer = (type: string, target: Element, init: { x?: number; y?: number; pointerType?: string; buttons?: number } = {}): void => {
-  const event = new Event(type, { bubbles: true });
+  const event = new Event(type, { bubbles: type !== "pointerleave" });
   const { x = 1, y = 1, pointerType = "mouse", buttons = 0 } = init;
   Object.defineProperties(event, { pointerType: { value: pointerType }, buttons: { value: buttons }, clientX: { value: x }, clientY: { value: y } });
   target.dispatchEvent(event);
@@ -148,6 +148,24 @@ describe("watchTooltips", () => {
     pointer("pointerover", target());
     // 検証
     expect(hide).toHaveBeenCalledTimes(hidden);
+  });
+
+  // 画面の外へ出たら、ホバーで出したツールチップと待ちを解除する（正常系）
+  test.each([
+    { name: "shown", act: () => { hoverShown(); pointer("pointerleave", document.documentElement); }, shown: false, times: 1 },
+    { name: "waiting", act: () => { pointer("pointerover", button); vi.advanceTimersByTime(499); pointer("pointerleave", document.documentElement); }, shown: false, times: 0 },
+    { name: "focused", act: () => { focus("focusin", button); pointer("pointerleave", document.documentElement); }, shown: true, times: 1 },
+    { name: "inside", act: () => { hoverShown(); pointer("pointerleave", button); }, shown: true, times: 1 },
+    { name: "returned", act: () => { hoverShown(); pointer("pointerleave", document.documentElement); pointer("pointerover", button); }, shown: true, times: 2 },
+  ])("watch_tooltips_when_pointer_left_screen ($name)", ({ act, shown, times }) => {
+    // 準備
+    stop = watchTooltips({ layer, text });
+    // 実行
+    act();
+    vi.advanceTimersByTime(500);
+    // 検証
+    expect(isShown()).toBe(shown);
+    expect(show).toHaveBeenCalledTimes(times);
   });
 
   // キーボードのフォーカスですぐに出す（正常系）
