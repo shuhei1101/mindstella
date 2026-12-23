@@ -10,6 +10,7 @@ used_in:
   - pyproject.toml
   - requirements-dev.txt
   - docs/test-procedure/TP-489-1.yaml
+  - requirements-dev.in
 upstream: detachhead/basedpyright
 license: MIT（商用利用可。開発用だけで配る物に入らない）
 official_url: https://github.com/detachhead/basedpyright
@@ -49,6 +50,11 @@ catalogs:
             required: false
             default: .basedpyright/baseline.json
             description: 参照・書き出しの対象にするベースラインのファイル。コピーを指定すると、コミットしたベースラインを変更せずに比べられる
+          - name: --baselinemode
+            type: auto / lock / discard
+            required: false
+            default: auto
+            description: ベースラインを更新するか。`auto` は、新規の違反が無く、違反が減った場合に更新する。`discard` は更新せず、終了コード 0 を返却する。`lock` は更新が要る場合に終了コード 3 を返却する
   - name: 設定
     version: 1.40.2
     entries:
@@ -100,10 +106,10 @@ catalogs:
       - name: .basedpyright/baseline.json
         kind: ファイル
         purpose: 既存の `reportAny` の違反を記録するベースライン
-        description: ファイルごとに、違反の規則と範囲（列と行数）を持つ。
+        description: ファイルごとに、違反の規則と範囲（列と行数）を持つ。行の番号は持たないため、行の移動では変わらない。字下げなどで既存の違反の列が変わると、新規の違反として扱う。
 limitations:
   - item: 検査する環境
-    content: import するライブラリの有無とバージョンで出る違反が変わる。`requirements-dev.txt` は直接の依存だけを固定し、推移的な依存（`mcp` が引き込む pydantic・starlette ほか）と Python のマイナーバージョンでも推論する型が変わる。`requirements-dev.txt` を入れた Python 3.14 の仮想環境で検査し、推移的な依存が変わって違反が出たときは、その違反を修正する
+    content: import するライブラリの有無とバージョンで出る違反が変わる。推移的な依存（`mcp` が引き込む pydantic・starlette ほか）と Python のマイナーバージョンでも推論する型が変わる。推移的な依存も固定した `requirements-dev.txt` を入れた、Python 3.14 の仮想環境で検査する。`requirements-dev.txt` は、直接の依存を記載した `requirements-dev.in` から `uv pip compile requirements-dev.in --universal --python-version 3.12 -o requirements-dev.txt` で生成し、手では編集しない。依存のバージョンを変えて違反が増えた場合は修正し、減った場合はベースラインを更新する。どちらも、バージョンを変える作業 PR に含める
 selection:
   candidates: basedpyright・mypy（`disallow_any_explicit` + mypy-baseline）・pyrefly（`explicit-any` + 試験段階のベースライン）・pyright（明示の `Any` を検知するルールが無い）を比べた
   decision: 明示の `Any` の検知とベースラインを本体が持ち、規約『スタイル』の型検査器と一致する
@@ -111,5 +117,5 @@ selection:
 verification:
   state: 済
   date: '2026-12-24'
-  detail: Python 3.14.3 の仮想環境に basedpyright 1.40.2 と `requirements-dev.txt` の依存を入れ、`include = ["plugins", "tests"]`・`pythonVersion = "3.12"`・`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]` で `5949c369` の `plugins`・`tests` を検査した。違反 4095 件（うち `reportExplicitAny` 1707 件。`reportMissingImports` は 0 件）で終了コード 1、`--writebaseline` の後は 0 件で終了コード 0、`Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` だけが出て終了コード 1 になることを確認した。2026-12-24 に `cb367a24` へ規約の規則を追加し、違反 1,649 件（うち `reportAny` 1,552 件）が出ることを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が同じ場合はコピーが変わらず、増えた場合は終了コード 1 でコピーが変わり、減った場合は終了コード 0 でコピーが変わることを確認した
+  detail: Python 3.14.3 の仮想環境に basedpyright 1.40.2 と `requirements-dev.txt` の依存を入れ、`include = ["plugins", "tests"]`・`pythonVersion = "3.12"`・`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]` で `5949c369` の `plugins`・`tests` を検査した。違反 4095 件（うち `reportExplicitAny` 1707 件。`reportMissingImports` は 0 件）で終了コード 1、`--writebaseline` の後は 0 件で終了コード 0、`Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` だけが出て終了コード 1 になることを確認した。2026-12-24 に `cb367a24` へ規約の規則を追加し、違反 1,649 件（うち `reportAny` 1,552 件）が出ることを確認した。ベースラインのコピーへ `--writebaseline --baselinefile` で書き出すと、違反が同じ場合はコピーが変わらず、増えた場合は終了コード 1 でコピーが変わり、減った場合は終了コード 0 でコピーが変わることを確認した。小さい見本で、既存の行の字下げを変えると終了コード 1 でコピーが変わり、行の移動のみでは変わらないことを確認した。違反が減った状態で `--baselinemode` を省略するとベースラインが書き換わり、`discard` では書き換わらずに終了コード 0 になることも確認した
 visibility: internal

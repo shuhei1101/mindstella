@@ -26,7 +26,7 @@ layers:
         ```
   - id: TL-2
     name: 単体テスト（フロント）
-    description: React の画面（`frontend/src/`）を、Vitest（jsdom）と Testing Library で、テストファイルを対象と同じフォルダに置いて確かめる。API は MSW のハンドラ（`frontend/src/testing/msw/`）で、`EventSource` は偽物（`frontend/src/testing/fake-event-source.ts`）で差し替え、画面はルーターごと描く（`frontend/src/testing/render.tsx`）。ブラウザーの API（IndexedDB・Web Locks）を直接呼ぶモジュールの `*.browser.test.ts` は、`vitest.config.ts` の `browser` のプロジェクト（@vitest/browser-playwright）で Chromium と WebKit の中で回し、`jsdom` のプロジェクトからは除外する。全件実行は両方のプロジェクトを回す
+    description: React の画面（`frontend/src/`）を、Vitest（jsdom）と Testing Library で、テストファイルを対象と同じフォルダに置いて確かめる。API は MSW のハンドラ（`frontend/src/testing/msw/`）で、`EventSource` は偽物（`frontend/src/testing/fake-event-source.ts`）で差し替え、画面はルーターごと描く（`frontend/src/testing/render.tsx`）。ブラウザーの API（IndexedDB・Web Locks）を直接呼ぶモジュールの `*.browser.test.ts` は、`vitest.config.ts` の `browser` のプロジェクト（@vitest/browser-playwright）で Chromium と WebKit の中で回し、`jsdom` のプロジェクトからは除外する。`tools/` のスクリプトの `tests/unit/tools/*.test.mjs` は、`node` のプロジェクトで実行する。全件実行は全てのプロジェクトを回す
     prerequisites:
       - Node 20.19 以上で `npm ci` を済ませてある
       - 実行はリポジトリの直下で行う
@@ -146,7 +146,7 @@ layers:
       - basedpyright は Python 3.14 の仮想環境で回す（外部ライブラリ『basedpyright』の制約「検査する環境」）
       - '`scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。`root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる'
       - basedpyright の既存の違反は `.basedpyright/baseline.json` に、ruff の既存の違反は `pyproject.toml` の `per-file-ignores` に記録してある。新規の違反は記録へ追加せず、コードを修正する
-      - basedpyright は、記録より違反が減った場合も失敗する。`basedpyright --writebaseline` で記録を更新し、同じ commit に含める。`per-file-ignores` は、違反の無くなったファイルと規則を手で削除する
+      - basedpyright は、記録より違反が減った場合と、字下げなどで既存の違反の列が変わった場合も失敗する。差分が違反の減少か既存の違反の移動のみであることを確認し、`basedpyright --writebaseline` で記録を更新して同じ commit に含める。`per-file-ignores` は、違反の無くなったファイルと規則を手で削除する
       - ESLint は、既存の違反の一括の抑止（リポジトリの直下の `eslint-suppressions.json`）を自動で読み込む。記録より違反が減った場合も失敗するため、`npm run lint -- --prune-suppressions` で記録を更新し、同じ commit に含める。新規の違反は記録へ追加せず、コードを修正する
     run_all: |-
       ```bash
@@ -156,7 +156,7 @@ layers:
       label: ファイル
       command: |-
         ```bash
-        (rc=0; ruff check {Pythonファイルパス} || rc=1; basedpyright {Pythonファイルパス} || rc=1; exit $rc)
+        (rc=0; ruff check {Pythonファイルパス} || rc=1; basedpyright --baselinemode=discard {Pythonファイルパス} || rc=1; exit $rc)
         ```
   - id: TL-8
     name: 非機能要件テスト

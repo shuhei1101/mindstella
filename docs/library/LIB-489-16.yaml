@@ -23,9 +23,9 @@ catalogs:
       - name: 'mock: true'
         kind: 設定
         purpose: MSW の handler と faker の値（preview.msw.ts・preview.faker.ts）
-      - name: override.mock.required
+      - name: override.mock.exactOptional
         kind: 設定
-        purpose: 省略できる項目も必ず値を持つモックを生成する（`true`）
+        purpose: 省略できる項目を `undefined` にせず、約半分の確率で項目ごと省いたモックを生成する（`true`）
 lead: OpenAPI の定義から、型・API の呼び出し・TanStack Query のフック・Zod のスキーマ・MSW の handler を生成する。
 purl: pkg:npm/orval
 dependency_scope: 開発のみ
@@ -37,10 +37,10 @@ upstream: orval-labs/orval
 verification:
   state: 済
   date: '2026-12-24'
-  detail: npx orval が終了コード 0 で生成し、生成物が tsc -p frontend を通ることを確かめた。2026-12-24 に、`override.mock.required` を `true` にした生成物で exactOptionalPropertyTypes の違反が 0 件になることを確認した（指定なしでは 20 件）
+  detail: npx orval が終了コード 0 で生成し、生成物が tsc -p frontend を通ることを確かめた。2026-12-24 に、`override.mock.exactOptional` を `true` にした生成物で exactOptionalPropertyTypes の違反が 0 件になることを確認した（指定なしでは 20 件）
 license: MIT（開発用だけで配る物に入らない）
 official_url: https://orval.dev/
-docs_url: https://orval.dev/reference/configuration/output
+docs_url: https://orval.dev/docs/reference/configuration/output
 install: '```bash
 
   npm install --save-dev --save-exact orval@8.46.0 @faker-js/faker@10.6.0
@@ -48,7 +48,7 @@ install: '```bash
   ```'
 limitations:
   - item: exactOptionalPropertyTypes
-    content: 既定で生成した faker・MSW のモックは、省略できる項目に `undefined` を入れるため、exactOptionalPropertyTypes を満たさない。`override.mock.required` を `true` にして生成する
+    content: 既定で生成した faker・MSW のモックは、省略できる項目に `undefined` を入れるため、exactOptionalPropertyTypes を満たさない。`override.mock.exactOptional` を `true` にして生成する
   - item: override.query.queryOptions
     content: 真偽値ではなく mutator を受ける。queryOptions は既定で生成される
 visibility: internal
