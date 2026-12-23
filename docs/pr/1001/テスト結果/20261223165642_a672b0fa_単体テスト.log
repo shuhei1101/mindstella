@@ -1,0 +1,53 @@
+実装の修正の前の単体テスト（Red）。commit: a672b0fa
+実装の前から pass した 2 件（focused・inside）は、今の振る舞いを変えないことの確認。フォーカスで出したツールチップは focusout・押下・Esc でのみ消し、pointerleave を受けていないため（tooltips.ts。76c7782a）
+
+$ npx vitest run --project jsdom frontend/src/shared/core/tooltips.test.ts
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-tooltip-notice-loading
+
+ ❯ |jsdom| frontend/src/shared/core/tooltips.test.ts (42 tests | 3 failed) 73ms
+   ❯ watchTooltips (36)
+     × watch_tooltips_when_pointer_left_screen (shown) 8ms
+     × watch_tooltips_when_pointer_left_screen (waiting) 2ms
+     × watch_tooltips_when_pointer_left_screen (returned) 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_pointer_left_screen (shown)
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_pointer_left_screen (waiting)
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ frontend/src/shared/core/tooltips.test.ts:167:23
+    165|     vi.advanceTimersByTime(500);
+    166|     // 検証
+    167|     expect(isShown()).toBe(shown);
+       |                       ^
+    168|     expect(show).toHaveBeenCalledTimes(times);
+    169|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/tooltips.test.ts > watchTooltips > watch_tooltips_when_pointer_left_screen (returned)
+AssertionError: expected "vi.fn()" to be called 2 times, but got 1 times
+ ❯ frontend/src/shared/core/tooltips.test.ts:168:18
+    166|     // 検証
+    167|     expect(isShown()).toBe(shown);
+    168|     expect(show).toHaveBeenCalledTimes(times);
+       |                  ^
+    169|   });
+    170|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 39 passed (42)
+   Start at  16:54:34
+   Duration  851ms (environment 46%, setup 38%, tests 10%, transform 5%, worker 1%, import 1%)
+
