@@ -53,7 +53,7 @@ const parse = (declaration) => {
 
 describe("toDeclaration", () => {
   // クラス名のプロパティを名前の順に出力する（正常系）
-  test("to_declaration", () => {
+  test("test_to_declaration", () => {
     // 実行
     const declaration = toDeclaration(["root", "label"]);
     // 検証
@@ -62,13 +62,13 @@ describe("toDeclaration", () => {
   });
 
   // 識別子にできないクラス名も、正しい型宣言にする（正常系）
-  test("to_declaration_when_not_identifier", () => {
+  test("test_to_declaration_when_not_identifier", () => {
     // 実行・検証
     expect(parse(toDeclaration(["foo-bar", "class", "a:b"]))).toEqual({ errors: 0, names: ["a:b", "class", "foo-bar"] });
   });
 
   // クラス名が無い CSS は、プロパティの無い型宣言にする（正常系）
-  test("to_declaration_when_empty", () => {
+  test("test_to_declaration_when_empty", () => {
     // 実行・検証
     expect(parse(toDeclaration([]))).toEqual({ errors: 0, names: [] });
   });
@@ -76,7 +76,7 @@ describe("toDeclaration", () => {
 
 describe("collectDeclarations", () => {
   // *.module.css のみを、フォルダの並びを保って型宣言にする（正常系）
-  test("collect_declarations", async () => {
+  test("test_collect_declarations", async () => {
     // 準備
     write({ dir: srcDir, path: "a.module.css", content: ".root { color: red; }" });
     write({ dir: srcDir, path: "sub/b.module.css", content: ".label { color: red; }" });
@@ -91,7 +91,7 @@ describe("collectDeclarations", () => {
   });
 
   // 変換できない CSS は、対象ファイルを示して失敗する（異常系）
-  test("collect_declarations_when_broken_css", async () => {
+  test("test_collect_declarations_when_broken_css", async () => {
     // 準備
     write({ dir: srcDir, path: "sub/b.module.css", content: ".a {" });
     const config = await resolveConfig(inlineConfig(), "build");
@@ -109,7 +109,7 @@ describe("syncDeclarations", () => {
     ]);
 
   // 出力先が無い場合に、フォルダごと作成する（正常系）
-  test("sync_declarations", () => {
+  test("test_sync_declarations", () => {
     // 実行
     syncDeclarations({ outDir, declarations: both() });
     // 検証
@@ -119,7 +119,7 @@ describe("syncDeclarations", () => {
   });
 
   // 内容が同じファイルは書き込まない（正常系）
-  test("sync_declarations_when_unchanged", () => {
+  test("test_sync_declarations_when_unchanged", () => {
     // 準備
     syncDeclarations({ outDir, declarations: both() });
     for (const path of both().keys()) utimesSync(join(outDir, path), PAST, PAST);
@@ -133,7 +133,7 @@ describe("syncDeclarations", () => {
   });
 
   // 削除した CSS の型宣言を残さない（正常系）
-  test("sync_declarations_when_css_removed", () => {
+  test("test_sync_declarations_when_css_removed", () => {
     // 準備
     syncDeclarations({ outDir, declarations: both() });
     // 実行
@@ -146,7 +146,7 @@ describe("syncDeclarations", () => {
 
 describe("main", () => {
   // CSS Modules の型宣言を出力先に生成する（正常系）
-  test("main", async () => {
+  test("test_main", async () => {
     // 準備
     write({ dir: srcDir, path: "a.module.css", content: ".root { color: red; }" });
     // 実行
@@ -156,7 +156,7 @@ describe("main", () => {
   });
 
   // 失敗した場合に、前回の型宣言を変更しない（異常系）
-  test("main_when_broken_css", async () => {
+  test("test_main_when_broken_css", async () => {
     // 準備
     write({ dir: srcDir, path: "a.module.css", content: ".root { color: red; }" });
     await main({ srcDir, outDir, inlineConfig: inlineConfig() });
