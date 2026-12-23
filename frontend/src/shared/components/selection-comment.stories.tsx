@@ -23,6 +23,12 @@ const hoverButton = async (name: string): Promise<void> => {
 
 const hoverComment = (): Promise<void> => hoverButton("選んだ箇所にコメント");
 
+/** Tab で `name` のボタンまで移る */
+const tabTo = async (name: string): Promise<void> => {
+  const button = screen.getByRole("button", { name });
+  while (document.activeElement !== button) await userEvent.tab();
+};
+
 const meta = {
   title: "Shared/SelectionComment",
   component: SelectionComment,
@@ -43,9 +49,7 @@ export const Hover: Story = { play: hoverComment };
 
 /** キーボードのフォーカス。マーカーの色の輪で、ホバーと見分ける。ホバーと同じ名前のツールチップを出す */
 export const Focus: Story = {
-  play: ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLElement>("button")?.focus({ focusVisible: true });
-  },
+  play: () => tabTo("選んだ箇所にコメント"),
 };
 
 /** 上に収まらない（選んだ範囲の始まりが画面の上端の近く）。選んだ範囲の末尾の下に出し、末尾の行の左端に合わせる。ツールチップは起点の下に出す */
@@ -72,9 +76,7 @@ export const WithSearchHover: Story = { args: { onSearch: fn() }, play: () => ho
 /** 検索のボタンのキーボードのフォーカス。Tab でコメントのボタンから検索のボタンへ移り、マーカーの色の輪とツールチップを出す */
 export const WithSearchFocus: Story = {
   args: { onSearch: fn() },
-  play: ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLElement>('button[aria-label="選んだ文字列で検索"]')?.focus({ focusVisible: true });
-  },
+  play: () => tabTo("選んだ文字列で検索"),
 };
 
 /** 検索のボタンを並べて、上に収まらない。2 つの丸を選んだ範囲の末尾の下に出し、ツールチップは丸の下に出す */
