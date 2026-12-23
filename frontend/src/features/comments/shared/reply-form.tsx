@@ -25,7 +25,7 @@ type ReplyFormProps = VoiceProps & {
   /** 部品の form（使用する側が溜めた後のフォーカスを `focusAfterAdded` で移すのに使用する） */
   formRef?: RefObject<HTMLFormElement | null>;
   onInput: (body: string) => void;
-  /** 録音中の ✓（スレッドの ID と入力欄の中身そのまま） */
+  /** 録音を終えたとき（押した終え方） */
   onVoiceDone?: (finish: VoiceFinish) => void;
 };
 

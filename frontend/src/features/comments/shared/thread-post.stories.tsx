@@ -114,6 +114,12 @@ export const PendingEditingRecording: Story = { args: { pending: {"id": "C-43", 
 /** 修正の入力で「修正」を押した後の文字起こし中。入力欄は書き換えられず、3 つのボタンを押せなくし、「修正」に回るマーカーを重ねる */
 export const PendingEditingTranscribing: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "transcribing", finishing: "submit" } };
 
+/** 修正の入力で「挿入」を押した後の文字起こし中。3 つのボタンを押せなくし、「挿入」の位置に回るマーカーを出す */
+export const PendingEditingTranscribingInsert: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "transcribing", finishing: "insert" } };
+
+/** 読み込み直した後に、修正の入力の残っている録音がある。「残っている録音を破棄」と「挿入」「修正」を並べる */
+export const PendingEditingRestored: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "restored", elapsed: 42 } };
+
 /** 修正の入力へ文字起こしの結果を挿入した。修正は「修正」を押して確定する */
 export const PendingEditingInserted: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, editBody: "確認: 案 A にするでよい", voiceStatus: "inserted" } };
 

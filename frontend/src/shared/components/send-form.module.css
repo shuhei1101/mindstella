@@ -214,6 +214,13 @@
   @media (pointer: coarse) {
     height: rem(44px);
   }
+
+  /* 「挿入」の文字起こし中は、並ぶアイコンのボタンと同じ見た目で押せないことを示す（マーカーを重ねる間は塗りのまま） */
+  &:disabled:not([data-loading]) {
+    background-color: var(--mantine-color-muted);
+    color: var(--mantine-color-dimmed);
+    opacity: 1;
+  }
 }
 
 /* 文字起こし中の回るマーカー */
