@@ -53,7 +53,7 @@ functions:
         type: LookupThread
         description: スレッドの ID からタイトルと書き込みの ID の並びを引く
       - name: onOpen
-        type: '(threadId: string, postId: string | null) => void'
+        type: 'OpenThread'
         description: ボタンを押したとき
     returns:
       type: void
@@ -65,7 +65,7 @@ functions:
         summary: 記録にあるスレッド・書き込みの ID だけをボタンにする
         condition: 本文「TH-2 と TH-2-3 と TH-2-9 と TH-99」、`threads` は TH-2（書き込み TH-2-1〜TH-2-3）だけ。ボタンを押す
         mock: なし
-        expected: TH-2・TH-2-3 がボタンで、TH-2-9・TH-99 は文字のまま。押すと `onOpen` が `("TH-2", null)`・`("TH-2", "TH-2-3")`
+        expected: 'TH-2・TH-2-3 がボタンで、TH-2-9・TH-99 は文字のまま。押すと `onOpen` が `{threadId: "TH-2", postId: null}`・`{threadId: "TH-2", postId: "TH-2-3"}`'
     refs:
       - MOD-988-3#
 notes:

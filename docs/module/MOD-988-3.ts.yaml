@@ -23,7 +23,7 @@ function_types:
     title: スレッドを開く処理
     container: frontend/src/shared/core/thread-ids.ts
     usecase: 共通
-    summary: スレッドの ID・書き込みの ID のリンクを押した際に呼ぶ関数の型
+    summary: スレッドの ID・書き込みの ID のリンクを押した際に呼ぶ関数の型。引数は 1 つのオブジェクトで受ける
     args:
       - name: threadId
         type: string
@@ -43,7 +43,7 @@ functions:
     container: frontend/src/shared/core/thread-ids.ts
     usecase: 共通
     scope: public
-    summary: ID を、記録にあるスレッドと書き込みの組に分ける
+    summary: ID を、記録にあるスレッドと書き込みの組に分ける。引数は 1 つのオブジェクトで受ける
     args:
       - name: id
         type: string
@@ -137,19 +137,15 @@ functions:
         type: string
         required: true
         description: 移動先の書き込みの ID
-      - name: frames
-        type: number
-        required: false
-        default: '60'
-        description: 要素が描かれるのを待つ描画の回数の上限
     returns:
       type: void
       description: なし
     process: |-
-      1. `data-post-id` が `postId` の要素を探す
+      1. `performance.now()` に `REVEAL_TIMEOUT_MS` を加え、上限の時刻を決める
+      2. `data-post-id` が `postId` の要素を探す
          - ある場合、`scrollIntoView({block: "nearest"})` と `focus({preventScroll: true})` を呼び、記録が `postId` と同じなら削除して終える
-         - 無く、`frames` が 0 より大きい場合、次の描画で `frames` を 1 減らして 1 を実行する
-         - 無く、`frames` が 0 の場合、何もせずに終える
+         - 無く、`performance.now()` が上限の時刻より前の場合、次の描画で 2 を実行する
+         - 無く、上限の時刻以降の場合、何もせずに終える
     unit_tests:
       - name: test_reveal_post
         case: 正常
@@ -165,9 +161,28 @@ functions:
         expected: 描画を再開した後に、要素にフォーカスがある
       - name: test_reveal_post_when_missing
         case: 正常
-        summary: 描かれなければ、上限の回数で待つのを終える
-        condition: 要素が無い状態で、`frames` に 2 を指定して呼ぶ
-        mock: '`requestAnimationFrame`（登録した処理をすぐに実行する `vi.spyOn`）'
-        expected: '`requestAnimationFrame` が 2 回呼ばれ、フォーカスは変わらない'
+        summary: 上限の時間まで待ち、過ぎたら待つのを終える
+        condition: '要素が無い状態で呼ぶ。`parametrize`: 上限の 100 ミリ秒前 / 100 ミリ秒後に要素を追加し、さらに 1 秒進める'
+        mock: '`scrollIntoView`（`vi.fn`）・`requestAnimationFrame` と `performance.now`（`vi.useFakeTimers`）'
+        expected: '要素にフォーカスがある / フォーカスは変わらず、待っている描画の処理が無い'
+      - name: test_reveal_post_when_resumed
+        case: 正常
+        summary: 描画が止まっている間に上限を過ぎても、再開した時点で要素があれば移動する
+        condition: 要素が無い状態で呼び、次の描画の前に要素を追加して、時刻を上限の後に進める
+        mock: '`scrollIntoView`（`vi.fn`）・`requestAnimationFrame`（『testing-held-frames』の `holdFrames`）・`performance.now`（`vi.spyOn`）'
+        expected: 描画を再開した後に、要素にフォーカスがある
 notes:
   単体テスト: 同じフォルダの `thread-ids.test.ts` に配置する（knowledge の規約『フォルダ構成』）。`requestPost` は `test_take_requested_post` で確認する
+  待ちの上限の根拠: 描かれない書き込みを待ち続けないための上限で、knowledge の規約『資源値の決め方』の「自分の処理が完了するまで待つのみのタイムアウト」のとおり、30 件・約 1.6 万文字（表とコードを含む）のスレッドをリンクから開き、押してから書き込みの要素が見つかるまでを 26 回実測した最大 215 ミリ秒の 10 倍を切り上げた値。CPU を 6 分の 1 に制限した実測の最大 1,966 ミリ秒も収まる
+  上限より先に要素を探す理由: '`requestAnimationFrame` は画面が非表示の間は止まる。上限を先に判定すると、画面へ戻った時点で要素があっても移動せずに終わる'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `REVEAL_TIMEOUT_MS` | `TIMEOUT_MS`・`DELAY_MS`・`deadline`・上限の時間 | `LIBRARY_LOAD_TIMEOUT_MS`（描画のライブラリの読み込み）・`LINE_DIFF_TIMEOUT_MS`（差分の計算）・`WAIT_TIMEOUT_MS`（単体テストの待ち） | 別に新規作成する。待つ対象が違い、値の導出元も違う |
+constants:
+  - name: REVEAL_TIMEOUT_MS
+    title: 書き込みを待つ時間の上限
+    container: frontend/src/shared/core/thread-ids.ts
+    usecase: スレッドで話す
+    summary: '`revealPost` が書き込みの要素を待つ時間の上限（ミリ秒）。単体テストが参照するため export する。導出元は補足「待ちの上限の根拠」'
+    value: '2_200'

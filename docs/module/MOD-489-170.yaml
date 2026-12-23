@@ -9,6 +9,7 @@ directory: |-
   vitest.config.ts        jsdom・setupFiles・coverage・テストの上限（testTimeout）・ワーカー数の上限（maxWorkers）
   orval.config.ts         frontend/openapi.yaml から shared/api/generated/ へ生成する
   eslint.config.js        React の側（frontend/src）だけに当てる lint
+  eslint-suppressions.json  既存の違反の一括の抑止。eslint が書き出し、手では編集しない
   postcss.config.js       CSS Modules を postcss-preset-mantine と postcss-simple-vars で変換する（ブレークポイントの変数は frontend/src/shared/styles/breakpoints.json から作る）
   stylelint.config.js     CSS Modules の色・px・フォントの直書きと無い CSS 変数の参照を検査する
   tools/export-theme-css.mjs  Stylelint が無い CSS 変数の判定に参照する、テーマの CSS 変数を書き出す（`npm run lint:css`）
@@ -143,4 +144,25 @@ notes:
   パスのコピーの API の変更: '`frontend/openapi.yaml` の `Item` に任意の `file_path`（string）、`LocalRuleReply` に必須の `path`（string）を加えて orval で `shared/api/generated/` を作り直す。`frontend/src/testing/` の MSW のローカルルールの応答にも `path` を加える（#825）'
   外部の資料の直コミットの可否の API: '`frontend/openapi.yaml` に `GET /api/external-docs/{id}/commit-check`（operationId `getExternalDocCommitCheck`・応答 `ExternalDocCommitCheckReply` の `uncommittable: string | null`・404 と 502 は `Problem`）を加えて orval で `shared/api/generated/` を作り直す。`frontend/src/testing/msw/handlers.ts` に `uncommittable: null` を返却する handler を加える'
   スタイル: knowledge の規約『Mantine のスタイル』『デザイントークン』のとおり、UI 部品は Mantine の部品を使用し、スタイルは `shared/styles/theme.ts` のテーマ 1 つと、部品の横の `{部品}.module.css`・部品の props で記載する。`main.tsx` と Storybook の preview で、`shared/styles/index.css`（先頭で `@layer mantine;` を宣言し、リセットを `mantine` の layer の中に持つ）を `@mantine/core/styles.layer.css` より先に読み込み、`App` が `MantineProvider` で包む。`App` と Storybook の preview は `MantineProvider` の中に `ModalBackgroundInert`（モジュール構成『modal-background-inert』）を配置し、モーダルの背面に `inert` を付ける。同じ場所に `TooltipLayer`（モジュール構成『tooltip-layer』）を 1 つ配置し、アイコンのみのボタンは `title` ではなく `data-tooltip` で名前を出す。同じ用途の部品を Mantine が持たないものと、置き換えると振る舞いが変わるものは、今の部品のまま CSS Modules と `var(--mantine-*)` で装飾する
+  位置引数の検査: |-
+    位置引数を 2 つ以上受ける `export` の関数と全ての関数型を、`eslint.config.js` に定義する自作の規則 `local/object-params` で誤りにする（knowledge の規約『TypeScript のスタイル』の「引数が多い場合はオブジェクトで受ける」）。規則は次のセレクタに該当するノードを報告し、`frontend/src/**/*.{ts,tsx}` の設定の `plugins` と `rules` に加える。
+
+    - `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]`
+    - `:matches(TSFunctionType, TSMethodSignature)[params.length>1]`
+
+    `export` しない関数とコールバックは報告しない。並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられないため。外部のライブラリが引数を決める関数型は、理由を記載した `eslint-disable-next-line` で除外する。
+
+    既存の違反は `npx eslint frontend/src --suppress-rule local/object-params` で `eslint-suppressions.json` に記録する。記録より違反が増えた場合も、減った場合も `npm run lint` が失敗する。減った場合は `npx eslint frontend/src --prune-suppressions` で記録を更新する。
+
+    検出は単体テスト `frontend/src/shared/core/object-params.lint.test.ts` で確認する。
+
+    | テスト | 記述 | 期待値 |
+    | --- | --- | --- |
+    | `object_params_lint_error` | `export const f = (a, b) => a;`・`export type F = (a: string, b: string) => void;`・`type P = { onOpen: (a: string, b: string) => void };`・`type P = { onOpen: ((a: string, b: string) => void) \| null };`・`type P = { open(a: string, b: string): void };` | どれも誤り 1 件 |
+    | `object_params_lint_ok` | `export const f = ({ a, b }) => a;`・`const f = (a, b) => a;`・`list.sort((a, b) => a - b);`・`export type F = (target: { a: string; b: string }) => void;` | どれも誤り 0 件 |
+    | `object_params_lint_files` | 部品・記録の文字の部品・ストーリー・テストのファイル名に適用される設定（`calculateConfigForFile`） | どれも `local/object-params` が誤りの指定 |
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` は抑止の記録がほかの検査と混ざり、`max-params` はコールバックも誤りにする |
 visibility: internal
