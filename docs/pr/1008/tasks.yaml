@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T10:38:32.928012+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: test_ensure_server.py の差し替えの方法を .pth に変更し、2 種類の Python の仮想環境で実行する
+    updated_by: planner
+    updated_at: '2026-12-23T10:45:52.284477+00:00'

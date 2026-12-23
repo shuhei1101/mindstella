@@ -1,0 +1,104 @@
+# 結合テスト（バック）（TL-3。実行範囲の表の 1 ファイル。2 つの環境で全 pass）
+commit: 1eae016a
+
+## システムの Python の仮想環境（sitecustomize.py を持つ）
+$ python -c "import sys, sitecustomize; print(sys.version, sitecustomize.__file__)"
+3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0] /usr/lib/python3.12/sitecustomize.py
+$ pytest tests/integration/server/test_ensure_server.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms1008-z5wU/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sitecustomize-tests-and-diff-docs
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 35 items
+
+tests/integration/server/test_ensure_server.py::test_normal PASSED       [  2%]
+tests/integration/server/test_ensure_server.py::test_normal_when_running PASSED [  5%]
+tests/integration/server/test_ensure_server.py::test_normal_when_outdated PASSED [  8%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_by_launcher PASSED [ 11%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restarted PASSED [ 14%]
+tests/integration/server/test_ensure_server.py::test_error_when_port_in_use PASSED [ 17%]
+tests/integration/server/test_ensure_server.py::test_error_when_dependency_missing PASSED [ 20%]
+tests/integration/server/test_ensure_server.py::test_error_when_systemd_unavailable PASSED [ 22%]
+tests/integration/server/test_ensure_server.py::test_normal_when_checked PASSED [ 25%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_not_running PASSED [ 28%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_port_in_use PASSED [ 31%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_outdated PASSED [ 34%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_not_contained PASSED [ 37%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_unresolved PASSED [ 40%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[at_limit] PASSED [ 42%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[over_limit] PASSED [ 45%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[before_logging] PASSED [ 48%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[after_logging] PASSED [ 51%]
+tests/integration/server/test_ensure_server.py::test_normal_when_uncaught_exception_logged PASSED [ 54%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_during_restart PASSED [ 57%]
+tests/integration/server/test_ensure_server.py::test_error_when_restart_not_finished PASSED [ 60%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[hook] PASSED [ 62%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[launcher] PASSED [ 65%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restart_rebuilds_settings PASSED [ 68%]
+tests/integration/server/test_ensure_server.py::test_normal_when_plugin_dir_given PASSED [ 71%]
+tests/integration/server/test_ensure_server.py::test_normal_when_recorded_plugin_dir_missing PASSED [ 74%]
+tests/integration/server/test_ensure_server.py::test_error_when_plugin_dir_invalid PASSED [ 77%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_unreadable PASSED [ 80%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_while_stopped PASSED [ 82%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_after_ready PASSED [ 85%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_during_start PASSED [ 88%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_keeps_overwritten PASSED [ 91%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_unit_mismatched PASSED [ 94%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_succeeds] PASSED [ 97%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_fails] PASSED [100%]
+
+======================== 35 passed in 84.42s (0:01:24) =========================
+exit 0
+
+## uv の Python の仮想環境（sitecustomize.py を持たない）
+$ python -c "import sys, importlib.util; print(sys.version, importlib.util.find_spec(\"sitecustomize\"))"
+3.14.3 (main, Mar 10 2026, 18:18:50) [Clang 21.1.4 ] None
+$ pytest tests/integration/server/test_ensure_server.py -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sitecustomize-tests-and-diff-docs/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-sitecustomize-tests-and-diff-docs
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 35 items
+
+tests/integration/server/test_ensure_server.py::test_normal PASSED       [  2%]
+tests/integration/server/test_ensure_server.py::test_normal_when_running PASSED [  5%]
+tests/integration/server/test_ensure_server.py::test_normal_when_outdated PASSED [  8%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_by_launcher PASSED [ 11%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restarted PASSED [ 14%]
+tests/integration/server/test_ensure_server.py::test_error_when_port_in_use PASSED [ 17%]
+tests/integration/server/test_ensure_server.py::test_error_when_dependency_missing PASSED [ 20%]
+tests/integration/server/test_ensure_server.py::test_error_when_systemd_unavailable PASSED [ 22%]
+tests/integration/server/test_ensure_server.py::test_normal_when_checked PASSED [ 25%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_not_running PASSED [ 28%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_port_in_use PASSED [ 31%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_outdated PASSED [ 34%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_not_contained PASSED [ 37%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_unresolved PASSED [ 40%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[at_limit] PASSED [ 42%]
+tests/integration/server/test_ensure_server.py::test_normal_when_log_rotated[over_limit] PASSED [ 45%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[before_logging] PASSED [ 48%]
+tests/integration/server/test_ensure_server.py::test_error_when_server_exits[after_logging] PASSED [ 51%]
+tests/integration/server/test_ensure_server.py::test_normal_when_uncaught_exception_logged PASSED [ 54%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_during_restart PASSED [ 57%]
+tests/integration/server/test_ensure_server.py::test_error_when_restart_not_finished PASSED [ 60%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[hook] PASSED [ 62%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_settings_inherited[launcher] PASSED [ 65%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restart_rebuilds_settings PASSED [ 68%]
+tests/integration/server/test_ensure_server.py::test_normal_when_plugin_dir_given PASSED [ 71%]
+tests/integration/server/test_ensure_server.py::test_normal_when_recorded_plugin_dir_missing PASSED [ 74%]
+tests/integration/server/test_ensure_server.py::test_error_when_plugin_dir_invalid PASSED [ 77%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_unreadable PASSED [ 80%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_while_stopped PASSED [ 82%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_after_ready PASSED [ 85%]
+tests/integration/server/test_ensure_server.py::test_normal_when_unit_overwritten_during_start PASSED [ 88%]
+tests/integration/server/test_ensure_server.py::test_error_when_unit_keeps_overwritten PASSED [ 91%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_unit_mismatched PASSED [ 94%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_succeeds] PASSED [ 97%]
+tests/integration/server/test_ensure_server.py::test_normal_when_overwritten_unit_fails_to_start[restart_fails] PASSED [100%]
+
+======================== 35 passed in 82.15s (0:01:22) =========================
+exit 0
