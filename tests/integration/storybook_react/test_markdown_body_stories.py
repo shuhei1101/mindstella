@@ -797,3 +797,14 @@ def test_media_max_height_by_page(page: Page, open_story: OpenStory) -> None:
     # 検証
     assert by_page["height"] == pytest.approx(200, abs=TOLERANCE_PX)
     assert by_image["height"] == pytest.approx(100, abs=TOLERANCE_PX)
+
+
+def test_library_loading(open_story: OpenStory, page_errors: list[str]) -> None:
+    """mdmark を待つ間は、本文の位置に読み込み中の表示を出し、原文と読み込めない旨を出さない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-markdownbody--library-loading")
+    # 検証
+    expect(page.get_by_role("status")).to_have_text("本文を読み込んでいます")
+    expect(page.locator("#storybook-root")).not_to_contain_text("本文の段落です。")
+    expect(page.locator("#storybook-root")).not_to_contain_text("mdmark を読み込めない")
+    assert page_errors == []

@@ -10,6 +10,16 @@ from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_fixture_types import WriteReviewPreview
+from preview_library_helpers import (
+    LIBRARY_DRAWN_MS,
+    LIBRARY_TIMEOUT_MS,
+    LOADING_TEXT,
+    MDMARK_URL,
+    BodyLoadingWatch,
+    HeldLibrary,
+    hold_library,
+    watch_body_loading,
+)
 from preview_spa_helpers import SELECT_BETWEEN_JS, assert_beside, open_spa, press_selection_search
 from workspace_fixtures import MakeEdit, MakeItem
 
@@ -589,3 +599,58 @@ def test_full_screen_focus_returned_when_narrowed(page: Page, write_edit_preview
     # 検証
     expect(_full(page)).to_have_count(0)
     expect(_pane(page).get_by_role("heading", name="CLAUDE.md")).to_be_focused()
+
+
+def _open_mdmark_held(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> tuple[HeldLibrary, BodyLoadingWatch]:
+    """mdmark の読み込みを止め、mdmark を使用しない概要の画面から、R1 の本文を持つローカルルールのペインを開く。"""
+    url, root = write_edit_preview(make_item("D-1"))
+    (root / "CLAUDE.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
+    held = hold_library(page, MDMARK_URL)
+    watch = watch_body_loading(page)
+    page.clock.install()
+    open_spa(page, url, "?tab=overview")
+    page.get_by_role("button", name="ローカルルール（CLAUDE.md）").click()
+    held.wait_requested()
+    return held, watch
+
+
+def test_body_loading_visible_when_library_late(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """mdmark を読み込む間は、1 秒以上で本文の位置に読み込み中の表示を出し、読み込みを終えると本文に替える（正常系）。"""
+    # 準備・実行
+    held, watch = _open_mdmark_held(page, write_edit_preview, make_item)
+    # 検証
+    expect(_pane(page).get_by_role("status").filter(has_text=LOADING_TEXT)).to_be_visible()
+    assert watch.unexpected() == []
+    # 実行
+    held.release()
+    # 検証
+    expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible(timeout=LIBRARY_DRAWN_MS)
+    expect(_pane(page).locator("[data-body-loading]")).to_have_count(0)
+
+
+def test_body_loading_visible_when_edit_canceled(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """mdmark を待つ間に編集を開いて取り消しても、1 秒を数え直さずに読み込み中の表示を出す（正常系）。"""
+    # 準備
+    _, watch = _open_mdmark_held(page, write_edit_preview, make_item)
+    loading = _pane(page).get_by_role("status").filter(has_text=LOADING_TEXT)
+    expect(loading).to_be_visible()
+    # 実行
+    _pane(page).get_by_role("button", name="編集する").click()
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
+    watch.clear()
+    _pane(page).get_by_role("button", name="キャンセル").click()
+    # 検証
+    expect(loading).to_be_visible()
+    assert watch.texts()[:1] == [LOADING_TEXT]
+
+
+def test_body_when_library_timed_out(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """mdmark が待ちの上限を超えると、読み込めない旨と原文を出す（異常系）。"""
+    # 準備
+    _open_mdmark_held(page, write_edit_preview, make_item)
+    # 実行
+    page.clock.fast_forward(LIBRARY_TIMEOUT_MS)
+    # 検証
+    expect(_pane(page).get_by_text("mdmark を読み込めないため、本文を原文のまま出しています。")).to_be_visible()
+    expect(_pane(page).get_by_text("| 検討事項 | 案は 3 つまで | D-1 |")).to_be_visible()
+    expect(_pane(page).locator("[data-body-loading]")).to_have_count(0)

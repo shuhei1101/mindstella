@@ -40,6 +40,15 @@ from preview_fixture_types import (
     WritePreview,
     WriteReviewPreview,
 )
+from preview_library_helpers import (
+    LIBRARY_DRAWN_MS,
+    LIBRARY_TIMEOUT_MS,
+    MDMARK_URL,
+    MERMAID_URL,
+    hold_library,
+    wait_mdmark_drawn,
+    wait_script_drawn,
+)
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_card, located_row
 from preview_spa_helpers import (
     SPA_CONTENT_SELECTOR,
@@ -797,6 +806,64 @@ def test_error_when_library_unavailable(page: Page, write_preview: WritePreview,
     panel = page.get_by_role("complementary", name="詳細")
     expect(panel).to_contain_text("本文の原文")
     expect(panel).to_contain_text("mdmark")
+
+
+def test_error_when_library_unresponsive(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """描画のライブラリの配信元が応答しないと、待ちの上限を超えた時点で、使用する箇所にライブラリの名前と原文を出す（異常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", title="本文あり", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": "## 決め方\n\n本文の段落\n"})
+    errors = watch_console(page)
+    held = hold_library(page, MDMARK_URL)
+    page.clock.install()
+    # 実行
+    open_spa(page, url, "?tab=decisions&view=table&id=D-1")
+    held.wait_requested()
+    panel = page.get_by_role("complementary", name="詳細")
+    row = page.locator("tr[data-id='D-1']")
+    # 検証（待ちの上限を超える前）
+    expect(panel.get_by_role("heading", name="本文あり")).to_be_visible()
+    expect(row).to_be_visible()
+    expect(panel).not_to_contain_text("mdmark")
+    expect(panel).not_to_contain_text("## 決め方")
+    # 実行
+    page.clock.fast_forward(LIBRARY_TIMEOUT_MS)
+    # 検証（待ちの上限を超えた後）
+    expect(panel).to_contain_text("読み込めなかったライブラリ: mdmark")
+    expect(panel).to_contain_text("## 決め方")
+    expect(row).to_be_visible()
+    assert errors.exceptions == []
+
+
+def test_error_when_library_late_after_timeout(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """待ちの上限を超えた後に応答が届いても失敗のまま維持し、ページの再読み込みで描く（異常系）。"""
+    # 準備
+    body = "## 決め方\n\n```mermaid\nflowchart LR\n  A --> B\n```\n"
+    url = write_preview(make_item("D-1", title="本文あり", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": body})
+    errors = watch_console(page)
+    mdmark = hold_library(page, MDMARK_URL)
+    mermaid = hold_library(page, MERMAID_URL)
+    page.clock.install()
+    open_spa(page, url, "?tab=decisions&view=table&id=D-1")
+    mdmark.wait_requested()
+    mermaid.wait_requested()
+    panel = page.get_by_role("complementary", name="詳細")
+    page.clock.fast_forward(LIBRARY_TIMEOUT_MS)
+    expect(panel).to_contain_text("## 決め方")
+    # 実行（上限を超えた後に届く）
+    mdmark.release()
+    mermaid.release()
+    wait_mdmark_drawn(page)
+    wait_script_drawn(page, "mermaid")
+    # 検証
+    expect(panel).to_contain_text("読み込めなかったライブラリ: mdmark")
+    expect(panel).to_contain_text("## 決め方")
+    # 実行
+    page.reload()
+    # 検証
+    expect(panel.get_by_role("heading", name="決め方")).to_be_visible(timeout=LIBRARY_DRAWN_MS)
+    expect(panel.locator(".mermaid svg")).to_have_count(1, timeout=LIBRARY_DRAWN_MS)
+    expect(panel.get_by_text("読み込めなかったライブラリ")).to_have_count(0)
+    assert errors.exceptions == []
 
 
 def test_error_when_save_blocked(page: Page, spa_preview: str) -> None:
