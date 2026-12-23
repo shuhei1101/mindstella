@@ -88,6 +88,8 @@ events:
 uses:
   - component: CMP-489-16#
     how: 主題のチップに、タグの並びと同じ二重丸のマーカーと枠の濃さを当てる
+  - component: CMP-1001-1#
+    how: 主題のトグルと、チップを外すボタンに `data-tooltip` を付ける
 accessibility:
   rules:
     - 入力の誤りは色に加えて「入力の誤り:」の文言で伝え、入力欄と `aria-describedby` で結ぶ

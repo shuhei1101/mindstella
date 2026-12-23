@@ -554,3 +554,5 @@ notes:
 uses:
   - component: CMP-943-3#
     how: 録音の取り消しの確認と、残っている録音の破棄の確認。`description` に説明を指定する
+  - component: CMP-1001-1#
+    how: アイコンのみのボタンに `data-tooltip` を付け、名前か、音声で入力できない理由を出す

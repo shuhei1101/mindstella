@@ -156,7 +156,7 @@ states:
   - name: MediaMaxHeightByPage
     description: '先頭に `<!-- page: {"media": {"max-height": "20%"}} -->` を持つ本文の縦長の画像 2 つ。指定の無い画像は画面の高さの 20%、`{max-height=10%}` を持つ画像は 10% に収まる'
   - name: LibraryLoading
-    description: mdmark を読み込む間で、読み込みを始めてから 1 秒以上、10 秒未満。本文の位置に、部品設計『本文の読み込み中の表示』の Loading を出す。原文と読み込めない旨は出さない
+    description: mdmark を読み込む間で、読み込みを始めてから 1 秒以上、10 秒未満。本文の位置に、部品設計『ライブラリの読み込み中の表示』の Loading を出す。原文と読み込めない旨は出さない
     args:
       - name: showLoading
         value: 'true'
@@ -228,7 +228,7 @@ args:
     type: boolean
     required: false
     default: 'false'
-    description: mdmark を読み込む間に、部品設計『本文の読み込み中の表示』を出すか。ローカルルールの本文では真にする。1 つの項目に複数を並べる値の欄では指定せず、読み込む間は何も出さない
+    description: mdmark を読み込む間に、部品設計『ライブラリの読み込み中の表示』を出すか。ローカルルールの本文では真にする。1 つの項目に複数を並べる値の欄では指定せず、読み込む間は何も出さない
 accessibility:
   rules:
     - 表の入れ物・ピン止め・並べ替え・列の幅の変更のボタンの読み上げの名前とキーボードの操作は mdmark の表のままにし、上書きしない
@@ -276,3 +276,5 @@ persisted_state:
 uses:
   - component: CMP-986-1#
     how: '`showLoading` が真で mdmark を読み込む間に、mdmark の読み込みを始めた時刻を `startedAt` に指定して本文の位置に出す'
+  - component: CMP-1001-1#
+    how: 見出しの開閉の矢印・図のボタン・録音中のマーカーのボタンに `data-tooltip` を付ける

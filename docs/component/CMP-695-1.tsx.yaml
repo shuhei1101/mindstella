@@ -64,3 +64,6 @@ refs:
     when: 『プレビューを開く』の仕様を確かめるとき
 id: CMP-695-1
 visibility: internal
+uses:
+  - component: CMP-1001-1#
+    how: 前後のボタンに `data-tooltip` を付け、キーが有効な間はキーも出す

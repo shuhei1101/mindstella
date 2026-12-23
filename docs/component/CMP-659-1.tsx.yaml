@@ -49,3 +49,6 @@ refs:
     when: 『絞り込み』の仕様を確かめるとき
 test_file: tests/integration/storybook_react/test_tag_expr_editor_stories.py
 visibility: internal
+uses:
+  - component: CMP-1001-1#
+    how: 条件とグループの削除のボタンに `data-tooltip` を付ける

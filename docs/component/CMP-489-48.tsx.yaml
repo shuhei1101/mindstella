@@ -326,6 +326,8 @@ uses:
     how: 星の列のセル（列の定義の `cell` が描く）
   - component: CMP-756-1#
     how: 行のタイトルの右の案の選択のマーカー
+  - component: CMP-1001-1#
+    how: 「列の表示」とピン留めのボタンに `data-tooltip` を付ける
 visibility: internal
 tags:
   - name: topic:テーブル

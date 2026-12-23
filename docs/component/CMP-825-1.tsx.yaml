@@ -62,3 +62,6 @@ refs:
     type: references
     when: ローカルルールの `path` を確認するとき
 visibility: internal
+uses:
+  - component: CMP-1001-1#
+    how: ボタンに `data-tooltip` を付け、`label` か「コピーしました」を出す

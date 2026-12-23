@@ -449,5 +449,7 @@ uses:
     how: mdmark で描いた書き込みの本文に `tables`・`fold` を false にして当てる
   - component: CMP-489-42#
     how: '`pending` の書き換えていない本文と、`event` の理由を描いて畳み、開閉のボタンを本文の下の行に置く'
+  - component: CMP-1001-1#
+    how: 「修正」「削除」のボタンに `data-tooltip` を付ける
 refs: []
 visibility: internal
