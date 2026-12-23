@@ -28,8 +28,11 @@ docs:
     status: todo
 scope_out:
   - item: eslint-suppressions.json に記録する、thread-ids.ts 以外の位置引数の関数・関数型の修正
-    reason: 'Issue #990 が挙げた 2 つの方法のうち、lint で新規の違反を止めて段階的に修正する方法を選んだ。今回導入する検査と抑止の一覧を前提にした後続の作業である'
+    reason: 'Issue #990 が挙げた 2 つの方法のうち、lint で新規の違反を止めて段階的に修正する方法を選んだ。対象は export の関数と全ての関数型で、今回導入する検査と抑止の一覧を前提にした後続の作業である'
     plan: to_file
   - item: typescript-eslint の strictTypeChecked など、位置引数の検査を除く規約の lint 設定の追加
     reason: 要望に含まれない。型検査と ESLint の設定を規約に合わせる作業で対応する
     plan: '#889'
+  - item: export しない、位置引数を 2 つ以上受ける関数（47 ファイル 95 件）の検査と修正
+    reason: 並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられず、検査に加えると誤検出が出る。同じファイルの中でのみ呼ばれるため、export の関数と関数型を先に扱う。抑止に記録した違反の修正と同じ Issue で、修正する範囲を決める
+    plan: to_file

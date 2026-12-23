@@ -81,7 +81,7 @@ tasks:
     updated_at: '2026-12-23T09:13:20.816550+00:00'
   - process: モジュール構成設計
     status: todo
-    note: MOD-988-3・MOD-988-4・MOD-489-102・MOD-489-119・MOD-489-170。待つ回数の上限の値と、検査の実装方法を決める
+    note: MOD-988-3・MOD-988-4・MOD-489-102・MOD-489-119・MOD-489-170。待ちの上限の単位と値、検査の実装方法を決める
   - process: ドキュメント修正
     status: todo
     note: LIB-489-6・TP-489-1・files.yml・frontend/files.yml
