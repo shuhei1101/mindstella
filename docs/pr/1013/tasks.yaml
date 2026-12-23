@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T16:16:01.202673+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: 設定・違反の修正・ベースラインと抑止の一覧の作成・画面のビルドの出力
+    updated_by: planner
+    updated_at: '2026-12-23T16:27:31.403271+00:00'
   - process: 結合テスト作成
     status: todo
     note: 結合テストのコードにある型の違反の修正と、実行範囲の判定・実行

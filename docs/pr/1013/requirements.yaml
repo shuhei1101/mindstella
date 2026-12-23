@@ -64,7 +64,9 @@ docs:
   - page: files.yml
     new: false
     change: 新規に追加する設定・記録のファイルの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T16:27:32.029041+00:00'
   - page: docs/library/LIB-489-29.yaml
     new: false
     change: CSS Modules の型宣言の生成に使用する preprocessCSS を追加する
