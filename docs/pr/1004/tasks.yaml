@@ -70,8 +70,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T09:13:20.816550+00:00'
   - process: 部品設計
-    status: todo
+    status: done
     note: CMP-489-12 の「スレッドを開く」の値
+    updated_by: planner
+    updated_at: '2026-12-23T09:14:56.445446+00:00'
   - process: 画面設計
     status: skipped
     reason: UI 項目と操作が変わらないため対象外（判定フローチャート『画面設計要否』）
