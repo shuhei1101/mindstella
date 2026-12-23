@@ -74,12 +74,12 @@ export type TableProps = {
   /** 引き渡すとタグの列のタグを押せるようにし、押したタグを絞り込みに加える */
   onSelectTag?: (name: string) => void;
   /** チェックで表せないタグの式の文と、その解除 */
-  tagExprText?: string;
-  onClearTagExpr?: () => void;
+  tagExprText?: string | undefined;
+  onClearTagExpr?: (() => void) | undefined;
   /** 引き渡すと「お気に入りのみ」のチップを出し、× で「お気に入りだけを表示する」を解除する */
-  onClearFavoritesOnly?: () => void;
+  onClearFavoritesOnly?: (() => void) | undefined;
   /** 表のスクロール領域に付ける ref（スクロール位置の復元） */
-  scrollRef?: RefCallback<HTMLElement>;
+  scrollRef?: RefCallback<HTMLElement> | undefined;
   /** チップの行の右端の、列の表示のボタンの左に配置する要素（画面の「項目追加」のボタン） */
   actions?: ReactNode;
 };

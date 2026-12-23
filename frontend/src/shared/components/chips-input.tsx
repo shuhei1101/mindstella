@@ -18,7 +18,7 @@ type ChipsInputProps = {
   mainToggle?: boolean;
   disabled?: boolean;
   /** 追加する前に入れた値を確認する。`value` を返却したらその値を追加し、`error` を返却したら追加せず入力欄の直下に誤りを出す */
-  validate?: (value: string) => { error: string } | { value: string };
+  validate?: ((value: string) => { error: string } | { value: string }) | undefined;
   onChange: (values: (Tag | string)[], removed: string | null) => void;
 };
 

@@ -83,7 +83,7 @@ const OptionCard = ({ option, before, compare, hasAdopted, decided, previousDeci
   const rows = FIELDS.map(([label, field]) => ({ label: recommended && field === "reason" ? "推奨理由" : label, field, value: optionText(option[field]), was: optionText(before?.[field]) }))
     .filter(({ value, was }) => (value !== undefined && value !== "") || (compare && was !== undefined));
   const chosen = choose?.chosen === true;
-  const sent = chosen && choose?.sent === true;
+  const sent = chosen && choose.sent;
   return (
     <div data-chosen={chosen ? "" : undefined} data-sent={sent || undefined} data-adopted={option.adopted === true || undefined} className={classes.card}>
       <div className={classes.cardHead}>

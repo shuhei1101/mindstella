@@ -629,7 +629,7 @@ export const htmlSelectionLocation = (range: Range): Location | null => {
 const ignoredInMatch = (char: string): boolean => /\s/.test(char) || COMMENT_MATCH_IGNORE.includes(char);
 
 /** 文字列から、箇所を比べる前に除外する文字を除外する */
-const matchText = (text: string): string => [...text].filter((char) => !ignoredInMatch(char)).join("");
+const matchText = (text: string): string => Array.from(text).filter((char) => !ignoredInMatch(char)).join("");
 
 /** `root` の描いた文字（コードの中を除く）から箇所の範囲を探す。前後の文字と選んだ文字をつないだ文字が見つかればその中の選んだ文字の範囲、見つからなければ選んだ文字がちょうど 1 か所だけ現れるときその範囲。決まらなければ null */
 export const findQuoteRange = ({ root, loc }: { root: Node; loc: Location }): Range | null => {

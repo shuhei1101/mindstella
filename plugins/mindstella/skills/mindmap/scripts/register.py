@@ -19,7 +19,7 @@ import sys
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 # `--env`・`--unset-env` で受ける環境変数のキー（`shell.sh` にはこの順で書き込む）
 ENV_KEYS = (
@@ -132,7 +132,7 @@ def read_registration(directory: Path) -> Registration | None:
     path = directory / _REGISTRATION_FILE
     if not path.exists():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+    return cast("Registration", json.loads(path.read_text(encoding="utf-8")))
 
 
 def apply_set(

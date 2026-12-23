@@ -57,7 +57,7 @@ export default tseslint.config(
   { ignores: ["frontend/src/shared/api/generated/**", "frontend/src/route-tree.gen.ts", "plugins/**", "tests/**", "docs/mock/**", "node_modules/**", "storybook-react-static/**", ".storybook-react/public/**"] },
   {
     files: ["frontend/src/**/*.{ts,tsx}"],
-    extends: [js.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
+    extends: [js.configs.recommended, ...tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
@@ -82,6 +82,8 @@ export default tseslint.config(
       ...reactHooks.configs["recommended-latest"].rules,
       ...jsxA11y.flatConfigs.recommended.rules,
       "@typescript-eslint/no-deprecated": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "as", objectLiteralTypeAssertions: "never" }],
       "sonarjs/cognitive-complexity": ["error", 15],
       "func-style": ["error", "expression"],
       "@typescript-eslint/consistent-type-definitions": ["error", "type"],

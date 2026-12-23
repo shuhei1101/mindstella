@@ -7,6 +7,7 @@ import threading
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import override
 
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"
@@ -47,6 +48,7 @@ class FakeMdmarkSource:
                 self.end_headers()
                 self.wfile.write(source.body)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """テストの出力に要求の記録を出さない。"""
 

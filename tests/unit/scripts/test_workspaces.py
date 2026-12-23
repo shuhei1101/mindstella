@@ -10,6 +10,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import override
 
 import local_rule
 import migrator
@@ -45,6 +46,7 @@ PREVIEW_URL = "http://127.0.0.1:9100/w/mindstella-x-1/"
 class FakePreviews(UnusedPreviews):
     """配信を起動したことにして URL を返却する配信の台帳。"""
 
+    @override
     def start(self, root: Path) -> tuple[str, bool]:
         """起動したことにする。"""
         return PREVIEW_URL, True
@@ -53,10 +55,12 @@ class FakePreviews(UnusedPreviews):
         """止めた配信の ID を空で始める。"""
         self.stopped: list[str] = []
 
+    @override
     def url_of(self, root: Path) -> str:
         """配っている URL を返却する。"""
         return PREVIEW_URL
 
+    @override
     def stop_workspace(self, workspace_id: str) -> None:
         """止めたワークスペースの ID を記録する。"""
         self.stopped.append(workspace_id)

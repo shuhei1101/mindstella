@@ -8,6 +8,7 @@ import threading
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import project_index
 import pytest
@@ -50,6 +51,7 @@ class FakeProjectIndex:
 
             do_GET = do_POST = do_PATCH = do_PUT = do_DELETE = _reply
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 

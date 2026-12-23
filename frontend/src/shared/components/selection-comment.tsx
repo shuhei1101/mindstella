@@ -12,7 +12,7 @@ type SelectionCommentProps = {
   area: { viewport: { width: number; height: number }; scroller: DOMRect };
   onOpen: () => void;
   /** 選んだ文字列で全体の検索を開く。指定したときだけ検索のボタンを並べる */
-  onSearch?: () => void;
+  onSearch?: (() => void) | undefined;
   onClose: () => void;
 };
 

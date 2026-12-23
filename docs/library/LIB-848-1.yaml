@@ -105,7 +105,7 @@ catalogs:
         purpose: 型スタブの無いライブラリの import を検知する（`"error"`）
       - name: .basedpyright/baseline.json
         kind: ファイル
-        purpose: 既存の `reportAny` の違反を記録するベースライン
+        purpose: 既存の `reportAny` の違反と、変更できない適用済みの移し替えの手順の `reportImplicitOverride` の違反を記録するベースライン
         description: ファイルごとに、違反の規則と範囲（列と行数）を持つ。行の番号は持たないため、行の移動では変わらない。字下げなどで既存の違反の列が変わると、新規の違反として扱う。
 limitations:
   - item: 検査する環境

@@ -11,6 +11,8 @@ export default defineConfig({
       mock: true,
       clean: true,
       override: {
+        // exactOptionalPropertyTypes を満たすよう、省略できる項目を undefined にせず項目ごと省く
+        mock: { exactOptional: true },
         mutator: { path: "./frontend/src/shared/adapters/api-client.ts", name: "apiClient" },
         query: { useQuery: true, useSuspenseQuery: false },
       },

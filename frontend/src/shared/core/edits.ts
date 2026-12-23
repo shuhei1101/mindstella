@@ -86,7 +86,7 @@ export const applyEdits = (data: MindmapData, edits: readonly PendingEdit[]): Mi
           item.body = name;
           applied.bodies[name] = typeof edit.value === "string" ? edit.value : "";
         } else if (edit.value === null) {
-          delete (item as Record<string, unknown>)[key];
+          Reflect.deleteProperty(item, key);
         } else {
           (item as Record<string, unknown>)[key] = edit.value;
         }

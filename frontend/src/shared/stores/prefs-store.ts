@@ -31,7 +31,7 @@ export type Prefs = {
   /** 1 文字のショートカット（一覧の並びの前後の `j`・`k`）を使用しない上書き。null・無しは使用する */
   singleKeyShortcuts?: false | null;
   /** 前のバージョンでお気に入りに登録した項目の ID（キーがワークスペースごとなので、そのワークスペースの項目だけ）。参照するのは移し替えだけで、全件を移したらキーを削除する */
-  favorites?: string[];
+  favorites?: string[] | undefined;
   /** カードの一覧でお気に入りを先頭に並べない上書き。null・無しは先頭に並べる */
   favoritesFirst?: false | null;
   /** お気に入りの項目だけを表示する上書き。null・無しは全ての項目を表示する */

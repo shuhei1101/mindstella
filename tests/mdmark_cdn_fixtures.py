@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 from integration.server.transcriber_helpers import override_sitecustomize
@@ -96,6 +97,7 @@ class FakeMdmarkCdn:
                 self.end_headers()
                 self.wfile.write(body)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """テストの出力に要求の記録を出さない。"""
 

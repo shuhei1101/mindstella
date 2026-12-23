@@ -148,7 +148,7 @@ describe("PreviewShell", () => {
     renderRoute(`/?tab=${tab}`);
     // 検証
     const heading = await within(await screen.findByRole("main")).findByRole("heading", { name, level: 1 });
-    expect(heading).toHaveClass(String(shellClasses.heading));
+    expect(heading).toHaveClass(shellClasses.heading);
   });
 
   // 記録に合わない値を除外する（正常系）
@@ -663,9 +663,9 @@ describe("PreviewShell", () => {
     renderRoute("/?tab=docs&id=A-1");
     await screen.findByRole("complementary", { name: /詳細/ });
     // 検証
-    const shell = document.querySelector(`.${String(shellClasses.shell)}`);
+    const shell = document.querySelector(`.${shellClasses.shell}`);
     expect(shell).not.toBeNull();
-    expect(screen.getByRole("region", { name: "詳細の本文" })).toHaveClass(String(minimapClasses.body));
+    expect(screen.getByRole("region", { name: "詳細の本文" })).toHaveClass(minimapClasses.body);
   });
   // セッションの状態をトップバーに出し、event: session で再取得する（正常系）
   test("preview_shell_when_session_status", async () => {

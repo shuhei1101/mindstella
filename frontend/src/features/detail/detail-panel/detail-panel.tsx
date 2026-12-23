@@ -141,7 +141,7 @@ export type DetailContentProps = {
   full: boolean;
   onClose: () => void;
   onTitle?: (id: string) => string;
-  sibling?: SiblingNavProps | null;
+  sibling?: SiblingNavProps | null | undefined;
   /** 選んでいる項目とタブの組。項目が違うときは本文のタブを選ぶ */
   selection: { id: string; tab: DetailTab } | null;
   onSelectTab: (selection: { id: string; tab: DetailTab }) => void;

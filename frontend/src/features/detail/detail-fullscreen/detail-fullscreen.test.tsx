@@ -27,7 +27,7 @@ describe("DetailFullscreen", () => {
     const dialog = await screen.findByRole("dialog", { name: /D-1の題/ });
     // 検証
     expect(dialog.closest(".mantine-Modal-root")?.getAttribute("style") ?? "").toContain("--modal-size: 90%");
-    expect(dialog).toHaveClass(String(classes.content));
+    expect(dialog).toHaveClass(classes.content);
   });
   // 下端にコメント（正常系）
   test("detail_fullscreen_when_comments", async () => {

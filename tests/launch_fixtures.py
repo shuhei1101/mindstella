@@ -19,6 +19,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import override
 
 import pytest
 from json_values import as_int
@@ -266,6 +267,7 @@ def serve_fake_status() -> Iterator[ServeFakeStatus]:
                 self.end_headers()
                 self.wfile.write(payload)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 

@@ -16,6 +16,7 @@ from context_fixtures import UnusedPreviews
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import override
 
 import commands
 import notify
@@ -125,14 +126,17 @@ class FakePreviews(UnusedPreviews):
         """配っていない状態で始める。"""
         self.url: str | None = None
 
+    @override
     def start(self, root: Path) -> tuple[str, bool]:
         """配り始めずに、配っている URL を返却する。"""
         return "http://127.0.0.1:9100/w/mindstella-x-1/", False
 
+    @override
     def url_of(self, root: Path) -> str | None:
         """url の値を返却する。"""
         return self.url
 
+    @override
     def stop_workspace(self, workspace_id: str) -> None:
         """止めない。"""
 
@@ -674,7 +678,7 @@ def test_create_session_launch_exit_recorded(
             exit_file.write_text(f"{code}\n", encoding="utf-8")
         return run(args, stdin)
 
-    ctx.tmux.run = run_and_record  # type: ignore[method-assign]
+    ctx.tmux.run = run_and_record
     # 実行
     with pytest.raises(ApiError) as caught:
         sessions.create_session(WORKSPACE_ID, None, ctx)
@@ -1496,6 +1500,7 @@ class RestartTmux(FakeTmux):
         self.session_exists = True
         self.close_on_exit = True
 
+    @override
     def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
         """/exit で閉じ、kill-session・new-session でセッションの有無を変える。"""
         result = super().run(args, stdin)
@@ -2017,6 +2022,7 @@ def test_restart_session_when_release_off(
 class AccountTmux(RestartTmux):
     """--account を付けた起動は 125 で終わる tmux の偽。"""
 
+    @override
     def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
         """respawn-pane の引数でペインの終わり方を決める。"""
         if args[0] == "respawn-pane":
@@ -2137,6 +2143,7 @@ def test_restart_session_when_account_missing(restart_ctx: SessionsContext, tmp_
 class SwitchTmux(RestartTmux):
     """--account に切り替え先（account-b）を付けた起動だけ 125 で終わる tmux の偽。"""
 
+    @override
     def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
         """respawn-pane の引数でペインの終わり方を決める。"""
         if args[0] == "respawn-pane":

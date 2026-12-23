@@ -13,6 +13,7 @@ import time
 from collections.abc import Callable, Coroutine, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import override
 from urllib.parse import urlparse
 
 import claude_input
@@ -206,6 +207,7 @@ class _MainSpy:
 class _RaisingHttpServer(_FakeHttpServer):
     """run が RuntimeError を送出する偽の HTTP のサーバー。"""
 
+    @override
     def run(self, sockets: list[socket.socket] | None = None) -> None:
         """ソケットを記録してから、例外で戻る。"""
         super().run(sockets)
@@ -220,6 +222,7 @@ class _SessionRecorder(serve.PreviewRegistry):
         super().__init__(threading.Lock(), port=8784)
         self.remembered: list[tuple[Path, claude_input.Session]] = []
 
+    @override
     def remember_session(self, root: Path, session: claude_input.Session) -> None:
         """宛先を書き換えずに、引き渡されたワークスペースとセッションを記録する。"""
         self.remembered.append((root, session))

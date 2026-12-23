@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import override
 
 import yaml
 from json_values import as_dict
@@ -113,6 +114,7 @@ class _ExternalReferences(HTMLParser):
         self.found: list[tuple[str, dict[str, str | None]]] = []
         self.import_maps = 0
 
+    @override
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """外部のファイルや URL を指す属性を持つ要素と、import map の要素を記録する（ファビコンの `data:image/svg+xml` は外を指さない）。"""
         values = dict(attrs)

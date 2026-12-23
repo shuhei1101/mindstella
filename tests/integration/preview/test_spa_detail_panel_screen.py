@@ -3491,7 +3491,11 @@ def test_favorite_star(page: Page, write_preview: WritePreview, make_item: MakeI
     edit = panel.get_by_role("button", name="編集する")
     # 検証（位置）
     expect(star).to_have_attribute("aria-pressed", "false")
-    assert star.bounding_box()["x"] < edit.bounding_box()["x"]  # type: ignore[index]
+    star_box = star.bounding_box()
+    edit_box = edit.bounding_box()
+    assert star_box is not None
+    assert edit_box is not None
+    assert star_box["x"] < edit_box["x"]
     # 実行（登録）
     with page.expect_response("**/api/favorites"):
         star.click()

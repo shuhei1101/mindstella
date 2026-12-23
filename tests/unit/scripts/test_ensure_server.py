@@ -14,6 +14,7 @@ from contextlib import AbstractContextManager, contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from typing import override
 
 import check_env
 import ensure_server
@@ -431,6 +432,7 @@ class _StatusHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(self.body)
 
+    @override
     def log_message(self, format: str, *args: object) -> None:
         """要求の記録を出さない。"""
 
@@ -1467,6 +1469,7 @@ class _FailingSystemctl(_Systemctl):
         super().__init__()
         self._failing = failing
 
+    @override
     def __call__(self, args: list[str]) -> int:
         """引数を記録し、決めたサブコマンドなら 1 を返却する。"""
         super().__call__(args)
@@ -1505,6 +1508,7 @@ class _OverwritingSystemctl(_Systemctl):
         self._code = code
         self.starts = 0
 
+    @override
     def __call__(self, args: list[str]) -> int:
         """引数を記録し、起動か再起動なら、決めた回数までユニットを書き換える。"""
         code = super().__call__(args)
@@ -1676,6 +1680,7 @@ class _FailingRepairSystemctl(_OverwritingSystemctl):
         super().__init__(unit)
         self._failing = failing
 
+    @override
     def __call__(self, args: list[str]) -> int:
         """引数を記録し、最初の起動の後の決めたサブコマンドなら 1 を返却する。"""
         repairing = self.starts > 0

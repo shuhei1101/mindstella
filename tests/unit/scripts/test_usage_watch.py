@@ -9,7 +9,9 @@ import logging
 import threading
 import time
 import urllib.error
+from email.message import Message
 from pathlib import Path
+from typing import override
 
 import pytest
 import state
@@ -31,10 +33,12 @@ class FakeResponse(io.BytesIO):
         super().__init__(body)
         self.status = status
 
+    @override
     def __enter__(self) -> FakeResponse:
         """with で使用する。"""
         return self
 
+    @override
     def __exit__(self, *_args: object) -> None:
         """何もしない。"""
 
@@ -98,7 +102,7 @@ def _respond_not_list(_url: str, timeout: float) -> FakeResponse:
 
 def _raise_http_error(url: str, timeout: float) -> FakeResponse:
     """500 を返却する。"""
-    raise urllib.error.HTTPError(url, 500, "error", {}, None)  # type: ignore[arg-type]
+    raise urllib.error.HTTPError(url, 500, "error", Message(), None)
 
 
 @pytest.mark.parametrize(
@@ -224,11 +228,10 @@ def test_watch_usage_once(ctx: FakeContext, caplog: pytest.LogCaptureFixture) ->
     records = [r for r in caplog.records if r.getMessage() == "mindstella.usage.over_threshold"]
     assert len(records) == 1
     assert records[0].levelno == logging.INFO
-    assert (
-        records[0].workspace_id,  # type: ignore[attr-defined]
-        records[0].account,  # type: ignore[attr-defined]
-        records[0].unavailable_reason,  # type: ignore[attr-defined]
-    ) == ("w1", "A", "five_hour_over_threshold")
+    extra = vars(records[0])
+    assert extra["workspace_id"] == "w1"
+    assert extra["account"] == "A"
+    assert extra["unavailable_reason"] == "five_hour_over_threshold"
 
 
 def test_watch_usage_once_when_no_target(ctx: FakeContext) -> None:

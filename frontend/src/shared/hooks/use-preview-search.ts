@@ -20,7 +20,7 @@ declare module "@tanstack/react-router" {
     /** 一覧（表・ボード・カード）から開いた項目か */
     fromList?: boolean;
     /** 履歴の行の連番。追加するたびに 1 増やし、置き換えでは変えない */
-    seq?: number;
+    seq?: number | undefined;
     /** タブの帯でタブを押して選んだ画面か（開いた資料に合わせてタブを置き換えない） */
     tabPicked?: boolean;
   }

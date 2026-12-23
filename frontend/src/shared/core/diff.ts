@@ -218,7 +218,7 @@ const undoEntry = (version: Version, entry: HistoryEntry): Version => {
       else if (typeof value === "string") item["body"] = value;
       continue;
     }
-    if (value === null) delete item[key];
+    if (value === null) Reflect.deleteProperty(item, key);
     else item[key] = value;
   }
   if (entry.body_diff !== undefined && body !== null) body = applyBodyDiff(body, entry.body_diff);
@@ -367,7 +367,7 @@ const flavorOf = (type: string): DiagramFlavor | null => {
 };
 
 /** 図のノード 1 つ・辺 1 本の、突き合わせの材料。`name` は削除したものの一覧に出す名前（無ければ `text`） */
-type DiagramPart = { key: string; text: string; name?: string; element: Element; box?: DOMRect };
+type DiagramPart = { key: string; text: string; name?: string; element: Element; box?: DOMRect | undefined };
 
 /** 前のバージョンの材料。色を付ける要素は今のバージョンだけが持つ */
 type PreviousPart = Pick<DiagramPart, "key" | "text" | "name">;

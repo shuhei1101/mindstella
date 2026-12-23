@@ -63,7 +63,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
       this.mimeType = options?.mimeType ?? "";
     }
     emit(data: Blob): void {
-      this.listeners.dataavailable?.({ data });
+      this.listeners["dataavailable"]?.({ data });
     }
     addEventListener(name: string, listener: (event: { data?: Blob }) => void): void {
       this.listeners[name] = listener;
@@ -84,7 +84,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
       recorderStops += 1;
       const finish = (): void => {
         if (stopChunk !== null) this.emit(new Blob([stopChunk]));
-        this.listeners.stop?.({});
+        this.listeners["stop"]?.({});
       };
       if (lateStop) queueMicrotask(finish);
       else finish();

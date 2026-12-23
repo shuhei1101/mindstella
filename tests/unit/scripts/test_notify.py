@@ -7,6 +7,7 @@ import logging
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from email.message import Message
 from pathlib import Path
 
 import notify
@@ -179,7 +180,8 @@ def test_send_webhook() -> None:
     assert request.full_url == f"{WEBHOOK_URL}?wait=true"
     assert request.get_method() == "POST"
     assert request.get_header("Content-type") == "application/json"
-    assert json.loads(request.data) == {"content": "本文"}  # type: ignore[arg-type]
+    assert isinstance(request.data, bytes)
+    assert json.loads(request.data) == {"content": "本文"}
     assert timeout == notify.SEND_TIMEOUT_SEC
     assert (
         request.get_header("User-agent")
@@ -191,7 +193,7 @@ def test_send_webhook_when_http_error(caplog: pytest.LogCaptureFixture) -> None:
     """500 は偽で、記録に URL を含めない（正常系）。"""
     # 準備
     calls: list[object] = []
-    error = urllib.error.HTTPError(WEBHOOK_URL, 500, "Internal Server Error", None, None)  # type: ignore[arg-type]
+    error = urllib.error.HTTPError(WEBHOOK_URL, 500, "Internal Server Error", Message(), None)
     caplog.set_level(logging.DEBUG)
     # 実行
     result = notify.send_webhook(WEBHOOK_URL, "本文", opener=_opener_raising(error, calls))

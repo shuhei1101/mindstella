@@ -25,7 +25,7 @@ describe("PostBody", () => {
     await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
     const table = container.querySelector("table");
     expect(table?.parentElement).toHaveClass("post-table-scroll");
-    expect(container.querySelector("[data-part=body]")).toHaveClass(String(classes.rendered));
+    expect(container.querySelector("[data-part=body]")).toHaveClass(classes.rendered);
   });
 
   // 図のライブラリを読み込み終えても、本文を描き直さない（正常系）

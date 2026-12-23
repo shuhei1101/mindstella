@@ -26,10 +26,11 @@ const FONT_CANDIDATES = {
 
 /** 候補の書体を参照し、子の文字のトークンを上書きする */
 const withFont = (candidate: FontCandidate): Decorator => {
+  const style: CSSProperties & Record<`--${string}`, string> = { "--font-stack-sans": candidate.stack, "--font-sans": candidate.stack, fontFamily: candidate.stack };
   const FontDecorator: Decorator = (Story) => (
     <>
       <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${candidate.family}&display=swap`} />
-      <div style={{ "--font-stack-sans": candidate.stack, "--font-sans": candidate.stack, fontFamily: candidate.stack } as CSSProperties}>
+      <div style={style}>
         <Story />
       </div>
     </>

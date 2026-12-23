@@ -14,7 +14,7 @@ const meta = {
   // 行は `<li>` なので、コメントの一覧と同じく `<ul>` で包む（幅は parameters の rowWidth で指定し、無ければ指定しない）
   decorators: [
     (Story, { parameters }) => (
-      <ul style={{ width: parameters.rowWidth as string | undefined }} className={classes.list}>
+      <ul style={{ width: parameters["rowWidth"] as string | undefined }} className={classes.list}>
         <Story />
       </ul>
     ),

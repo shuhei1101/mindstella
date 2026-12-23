@@ -57,6 +57,7 @@ export const mdmarkAssets = async (): Promise<MdmarkAssetsResult> => {
 };
 
 /** `script` 要素を閉じるタグ。このファイル自身が雛形の `script` 要素の中に入るため、閉じるタグをそのまま書き込まず、つないで作る */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-template-expression -- 閉じるタグをソースにそのまま記載しないため、つないで作る
 const SCRIPT_CLOSE = `<${"/"}script>`;
 
 /** HTML の文字として出す文字列にする（`&`・`<`・`>`・`"` を文字参照にする） */

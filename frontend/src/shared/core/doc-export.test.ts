@@ -10,8 +10,11 @@ vi.mock("@/shared/core/zip-store", () => ({ buildStoredZip: vi.fn(() => Promise.
 /** 記録が空の索引 */
 const emptyIndex = () => buildIndex({ decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData);
 
+/** 書き出す資料 */
+const DOC_ITEM: Item = { id: "A-1", title: "題", created: "2026-11-01", updated: "2026-11-01" };
+
 /** 資料の書き出しに共通の引数 */
-const exportArgs = { item: { id: "A-1", title: "題" } as Item, assets: { css: "", js: "" }, now: new Date(2026, 10, 29) };
+const exportArgs = { item: DOC_ITEM, assets: { css: "", js: "" }, now: new Date(2026, 10, 29) };
 
 /** 名前ごとに決めた中身を返し、呼ばれた名前を記録する fetchFile */
 const fakeFetch = (files: Record<string, string>) => {
@@ -36,7 +39,7 @@ describe("buildDocHtml", () => {
   test("build_doc_html", async () => {
     // 準備
     const empty = { decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData;
-    const html = buildDocHtml({ item: { id: "A-1", title: "題" } as Item, source: "本文の文", index: buildIndex(empty), assets: { css: ".a{}", js: "var a;" } });
+    const html = buildDocHtml({ item: DOC_ITEM, source: "本文の文", index: buildIndex(empty), assets: { css: ".a{}", js: "var a;" } });
     const parsed = new DOMParser().parseFromString(html, "text/html");
     document.body.replaceChildren(...[...parsed.body.children].filter((element) => !element.matches("script:not([type])")).map((element) => document.importNode(element, true)));
     // jsdom は Blob の URL の import() を持たないため、起動のスクリプトの読み込みを、mount の引数を記録する代わりに置き換えて実行する
@@ -63,7 +66,7 @@ describe("buildDocHtml", () => {
     // 準備
     const empty = { decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData;
     const includes = { "../files/prompt.txt": "取り込み先の本文" };
-    const html = buildDocHtml({ item: { id: "A-1", title: "題" } as Item, source: '<!-- include: {"path": "../files/prompt.txt"} -->', index: buildIndex(empty), assets: { css: "", js: "" }, includes });
+    const html = buildDocHtml({ item: DOC_ITEM, source: '<!-- include: {"path": "../files/prompt.txt"} -->', index: buildIndex(empty), assets: { css: "", js: "" }, includes });
     const parsed = new DOMParser().parseFromString(html, "text/html");
     document.body.replaceChildren(...[...parsed.body.children].filter((element) => !element.matches("script:not([type])")).map((element) => document.importNode(element, true)));
     // jsdom は Blob の URL の import() を持たないため、起動のスクリプトの読み込みを、mount の引数を記録する代わりに置き換えて実行する
@@ -106,7 +109,7 @@ describe("buildDocHtml", () => {
   test("build_doc_html_external_links", async () => {
     // 準備
     const empty = { decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData;
-    const html = buildDocHtml({ item: { id: "A-1", title: "題" } as Item, source: "本文", index: buildIndex(empty), assets: { css: "", js: "" } });
+    const html = buildDocHtml({ item: DOC_ITEM, source: "本文", index: buildIndex(empty), assets: { css: "", js: "" } });
     const parsed = new DOMParser().parseFromString(html, "text/html");
     document.body.replaceChildren(...[...parsed.body.children].filter((element) => !element.matches("script:not([type])")).map((element) => document.importNode(element, true)));
     // jsdom は Blob の URL の import() を持たないため、起動のスクリプトの読み込みを、外部と項目の ID のリンクを描く mount の代わりに置き換えて実行する

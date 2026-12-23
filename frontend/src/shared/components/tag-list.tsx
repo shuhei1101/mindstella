@@ -6,7 +6,7 @@ import type { Tag } from "@/shared/core/records";
 
 import classes from "./tag-list.module.css";
 
-type TagListProps = { values?: readonly (Tag | string)[]; onSelect?: (name: string) => void };
+type TagListProps = { values?: readonly (Tag | string)[] | undefined; onSelect?: ((name: string) => void) | undefined };
 
 export const TagList = ({ values = [], onSelect }: TagListProps) => (
   <>

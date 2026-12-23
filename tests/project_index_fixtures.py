@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import IO
+from typing import IO, override
 from urllib.parse import unquote, urlsplit
 
 import pytest
@@ -161,6 +161,7 @@ class WriteDocsRelay:
             def do_DELETE(self) -> None:
                 relay._forward(self)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """中継の要求のログを出さない。"""
 
@@ -279,6 +280,7 @@ class FakeSlowProjectIndex:
                 self.end_headers()
                 self.wfile.write(body)
 
+            @override
             def log_message(self, format: str, *args: object) -> None:
                 """代役の要求のログを出さない。"""
 

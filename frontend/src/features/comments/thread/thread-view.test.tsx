@@ -119,8 +119,8 @@ describe("ThreadView", () => {
     // 検証
     const post = await screen.findByText("どちらにしますか");
     const list = post.closest("ol");
-    expect(list).toHaveClass(String(viewClasses.list));
-    expect(post.closest("article")).toHaveClass(String(postClasses.post));
+    expect(list).toHaveClass(viewClasses.list);
+    expect(post.closest("article")).toHaveClass(postClasses.post);
   });
 
   // 見出しの向けた項目の行をパネルの幅に収め、ID を折り返さずタイトルを省略する（正常系）
@@ -134,9 +134,9 @@ describe("ThreadView", () => {
     await screen.findByText("どちらにしますか");
     const button = await screen.findByRole("button", { name: /^D-1\s*D-1の題$/ });
     const [id, title] = [...button.querySelectorAll("span")];
-    expect(button).toHaveClass(String(viewClasses.target));
-    expect(id).toHaveClass(String(viewClasses.targetId));
-    expect(title).toHaveClass(String(viewClasses.targetTitle));
+    expect(button).toHaveClass(viewClasses.target);
+    expect(id).toHaveClass(viewClasses.targetId);
+    expect(title).toHaveClass(viewClasses.targetTitle);
   });
 
   // 失敗した後に呼び直さない（異常系）

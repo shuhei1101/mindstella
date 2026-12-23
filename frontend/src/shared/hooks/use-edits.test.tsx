@@ -42,7 +42,8 @@ describe("useAddEdit", () => {
     const { result } = await renderPreviewHook("/", () => ({ query: useQuery(editsQuery()), add: useAddEdit() }));
     await waitFor(() => { expect(result.current.query.isSuccess).toBe(true); });
     // 実行
-    act(() => { void result.current.add.mutateAsync({ target: "D-1", kind: "item-update", key: "answer", value: "回答" } as never); });
+    const edit: unknown = { target: "D-1", kind: "item-update", key: "answer", value: "回答" };
+    act(() => { void result.current.add.mutateAsync(edit as never); });
     // 検証
     await waitFor(() => { expect(gate.gets).toBe(2); });
     expect(result.current.add.isPending).toBe(true);

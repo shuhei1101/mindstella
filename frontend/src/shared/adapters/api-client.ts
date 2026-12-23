@@ -24,5 +24,6 @@ export const apiClient = async <T>(url: string, options?: RequestInit): Promise<
   if (!response.ok) {
     throw AppError.fromResponse(data, response.status);
   }
-  return { data, status: response.status, headers: response.headers } as T;
+  const reply = { data, status: response.status, headers: response.headers };
+  return reply as T;
 };

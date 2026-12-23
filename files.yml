@@ -338,9 +338,16 @@ files:
   - topic:設定
   - tool:pytest
   visibility: internal
+- path: requirements-dev.in
+  name: Python の開発の直接の依存
+  description: Python のテスト・lint に使用する直接の依存とバージョンを受け持ち、開発の依存を追加・更新する際に参照する。
+  tags:
+  - topic:依存
+  - tool:python
+  visibility: internal
 - path: requirements-dev.txt
   name: Python の開発の依存
-  description: Python のテスト・lint に使う開発の依存のパッケージを受け持ち、開発の依存を追加・更新するときに参照する。
+  description: requirements-dev.in から生成した、推移的な依存も固定した一覧を受け持ち、テスト・lint の仮想環境を作成する際に参照する。
   tags:
   - topic:依存
   - tool:python
@@ -500,6 +507,26 @@ files:
   tags:
   - topic:スキーマ
   - topic:移行
+  visibility: internal
+- path: tools/generate-css-types.mjs
+  name: CSS Modules の型宣言の生成
+  description: CSS Modules のクラス名の型宣言を tsc と ESLint の検査の前に生成し、クラス名の型の検査方法を変更する際に参照する。
+  tags:
+  - topic:型
+  - topic:lint
+  - tool:css
+  - tool:vite
+  related:
+  - to: MOD-1013-1
+    type: implements
+  visibility: internal
+- path: .basedpyright/baseline.json
+  name: basedpyright のベースライン
+  description: Python の型検査の既存の違反の記録を受け持ち、型検査の違反を修正した後に記録を更新する際に参照する。
+  tags:
+  - topic:型
+  - topic:lint
+  - tool:basedpyright
   visibility: internal
 - path: tools/lint_imports.py
   name: 依存の向きの検査

@@ -20,19 +20,19 @@ type ReviewBodyFoldProps = {
   id: string;
   label: string;
   body: string;
-  changeSets?: LookupTitle;
+  changeSets?: LookupTitle | undefined;
   open: boolean;
   lines?: number;
-  titles?: LookupTitle;
+  titles?: LookupTitle | undefined;
   /** 記録の索引（本文の項目の ID のツールチップ） */
   index?: RecordIndex | null;
   focus?: string;
   onToggle: (id: string, open: boolean) => void;
-  onOpenChangeSet?: (id: string) => void;
-  onOpenItem?: (id: string) => void;
+  onOpenChangeSet?: ((id: string) => void) | undefined;
+  onOpenItem?: ((id: string) => void) | undefined;
   /** 本文のスレッドの ID と書き込みの ID のボタン（送信した書き込みを畳むとき） */
   threadTitles?: LookupThread | null;
-  onOpenThread?: OpenThread;
+  onOpenThread?: OpenThread | undefined;
   children: (body: ReactNode, toggle: ReactNode | null) => ReactNode;
 };
 

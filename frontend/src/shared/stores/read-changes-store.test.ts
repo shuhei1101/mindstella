@@ -47,7 +47,7 @@ describe("prune", () => {
     // 実行
     prune("a", ["V-2", "V-3"]);
     // 検証
-    expect(storedRead().a).toEqual(["V-2"]);
+    expect(storedRead()["a"]).toEqual(["V-2"]);
   });
 });
 
@@ -78,7 +78,7 @@ describe("useUnreadSetIds", () => {
     markRead("a", ["V-2"]);
     // 検証
     await waitFor(() => expect(result.current).toEqual(["V-1"]));
-    expect(storedRead().a).toEqual(["V-3", "V-2"]);
+    expect(storedRead()["a"]).toEqual(["V-3", "V-2"]);
   });
 
   // 保存領域を使用できなくてもタブの中で既読を持つ（異常系）
