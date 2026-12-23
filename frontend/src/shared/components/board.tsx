@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefCallback } from "react";
 import { createPortal } from "react-dom";
 
-import { useLibrary } from "@/shared/adapters/libraries";
+import { useLibrary, useLibraryWait } from "@/shared/adapters/libraries";
 import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 
+import { BodyLoading } from "@/shared/components/body-loading";
 import { ChoiceMark } from "@/shared/components/choice-mark";
 import { CommentMark } from "@/shared/components/comment-mark";
 import { DiffMark, type DiffMarks } from "@/shared/components/diff-mark";
@@ -82,6 +83,7 @@ type Entry = { key: string; status: string; node: ReactNode };
 
 export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpen, onOpenAdded, scrollRef }: BoardProps) => {
   const { status } = useLibrary("mdmark");
+  const waitingSince = useLibraryWait(["mdmark"]);
   const view = useRef<HTMLElement>(null);
   // 項目の key ごとの、カードの中身を描く要素（描き直しても同じ要素を mdmark へ返却する）
   const [hosts] = useState(() => new Map<string, HTMLDivElement>());
@@ -152,7 +154,13 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
   if (status === "failed") {
     return <p className={classes.unavailable}>mdmark を読み込めないため、ボードを表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
   }
-  if (status !== "ready") return null;
+  if (waitingSince !== null) {
+    return (
+      <div className={classes.loading}>
+        <BodyLoading startedAt={waitingSince} target="ボード" />
+      </div>
+    );
+  }
   return (
     <>
       <mdmark-view

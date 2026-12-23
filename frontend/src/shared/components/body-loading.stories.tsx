@@ -6,9 +6,9 @@ import { BodyLoading } from "@/shared/components/body-loading";
 import { useThemeStore } from "@/shared/stores/theme-store";
 
 /** 読み込みを始めてから `elapsed` ミリ秒の時点から描く */
-const LoadingAfter = ({ elapsed }: { elapsed: number }) => {
+const LoadingAfter = ({ elapsed, target }: { elapsed: number; target?: string }) => {
   const [startedAt] = useState(() => performance.now() - elapsed);
-  return <BodyLoading startedAt={startedAt} />;
+  return <BodyLoading startedAt={startedAt} {...(target === undefined ? {} : { target })} />;
 };
 
 const meta = {
@@ -29,6 +29,9 @@ export const Loading: Story = { render: () => <LoadingAfter elapsed={2000} /> };
 
 /** 待ちが 10 秒以上になったとき。同じ位置の文言を、時間がかかっていることを伝える文言に替える */
 export const Slow: Story = { render: () => <LoadingAfter elapsed={11_000} /> };
+
+/** 本文以外のとき。文言に、読み込んでいるものの名前を入れる */
+export const TargetNamed: Story = { render: () => <LoadingAfter elapsed={2000} target="関連する場所" /> };
 
 /** ダーク。アイコンと文言は、ダークの補足の文字の色にする */
 export const Dark: Story = {

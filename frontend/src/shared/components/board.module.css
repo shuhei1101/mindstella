@@ -22,6 +22,11 @@
   color: var(--mantine-color-dimmed);
 }
 
+.loading {
+  flex: 1;
+  padding-inline: rem(12px);
+}
+
 .view {
   --mdmark-view-column-width: rem(290px);
 

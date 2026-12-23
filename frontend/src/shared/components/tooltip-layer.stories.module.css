@@ -1,0 +1,28 @@
+/* 画面の端にボタンを配置する場面 */
+.edges {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* スクロールする区画の下端にボタンを配置する場面 */
+.scroller {
+  height: rem(120px);
+  overflow: auto;
+  border: rem(1px) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.content {
+  display: flex;
+  height: rem(240px);
+  align-items: center;
+  padding-inline: var(--mantine-spacing-xs);
+}

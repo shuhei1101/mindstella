@@ -77,8 +77,8 @@ export const libraryNotice = ({ names, what }: { names: string[]; what: string }
     tag: "div",
     attrs: { class: "lib-error", role: "alert" },
     children: [
-      h({ tag: "span", children: [`${what}を表示できません。読み込めなかったライブラリ: ${names.join("・")}`] }),
-      h({ tag: "span", attrs: { class: "muted" }, children: ["通信を確認して、ページを再読み込みしてください。"] }),
+      h({ tag: "div", children: [`${what}を表示できません。読み込めなかったライブラリ: ${names.join("・")}`] }),
+      h({ tag: "div", attrs: { class: "muted" }, children: ["通信を確認して、ページを再読み込みしてください。"] }),
     ],
   });
 

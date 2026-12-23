@@ -1,0 +1,25 @@
+/* 画面全体で 1 つのツールチップ。最前面のレイヤーに描き、スクロールする区画で切れないようにする */
+.layer {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: min(rem(256px), calc(100% - rem(16px)));
+  margin: 0;
+  border: 0;
+  background-color: transparent;
+
+  /* ボタンとの間の空きも要素に含め、ポインターをツールチップへ動かしてもホバーを保つ */
+  padding: rem(6px) 0;
+}
+
+.text {
+  display: block;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-text);
+  padding-inline: rem(8px);
+  padding-block: rem(4px);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+  color: var(--mantine-color-body);
+  overflow-wrap: anywhere;
+}

@@ -1583,6 +1583,41 @@ files:
   related:
   - to: frontend/src/shared/components/body-loading.tsx
     type: see_also
+- path: src/shared/components/tooltip-layer.tsx
+  name: ツールチップ
+  description: 画面全体で 1 つのツールチップを受け持ち、アイコンのみのボタンの名前を出す条件や位置を変更する際に参照する。
+  tags:
+  - tool:react
+- path: src/shared/components/tooltip-layer.module.css
+  name: ツールチップのスタイル
+  description: ツールチップの見た目を CSS Modules で持ち、見た目を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tooltip-layer.tsx
+    type: see_also
+- path: src/shared/components/tooltip-layer.stories.tsx
+  name: ツールチップのストーリー
+  description: ツールチップの状態ごとの Storybook のストーリーを持ち、状態やストーリーを追加・変更する際に参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: frontend/src/shared/components/tooltip-layer.tsx
+    type: see_also
+- path: src/shared/components/tooltip-layer.stories.module.css
+  name: ツールチップのストーリーのスタイル
+  description: ツールチップのストーリーで、画面の端とスクロールする区画の場面の配置を持ち、場面を変更する際に参照する。
+  tags:
+  - tool:css
+  - tool:mantine
+  - topic:スタイル
+  related:
+  - to: frontend/src/shared/components/tooltip-layer.stories.tsx
+    type: see_also
 - path: src/shared/components/record-text.stories.tsx
   name: 記録の文字のストーリー
   description: 記録の文字の部品の、リンクとマーカーの見せ方のストーリーで、ID をリンクにする場所の見せ方を確認するときに参照する。

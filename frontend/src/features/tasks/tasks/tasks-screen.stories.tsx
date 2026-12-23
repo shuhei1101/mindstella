@@ -6,6 +6,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { TasksScreen } from "@/features/tasks/tasks/tasks-screen";
 import { worker } from "@/testing/msw/browser";
 import { STORY_RECORDS } from "@/testing/msw/story-records";
+import { failLibrary, stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 const WithDrawer = () => <TasksScreen drawerOpen onCloseDrawer={() => undefined} />;
@@ -70,3 +71,33 @@ export const AfterExprPresetApplied: Story = { args: { path: `/?tab=tasks&tx=${e
 
 /** 幅 390px のドロワー（除外を含む詳細の条件を選択した） */
 export const DrawerExprNarrow: Story = { ...NARROW, args: { path: `/?tab=tasks&tx=${encodeURIComponent(JSON.stringify(EXPR))}` } };
+
+/** ボード */
+export const Board: Story = { args: { screen: WithoutDrawer } };
+
+/** mdmark を待つ間（1 秒以上）。ボードの位置に読み込み中の表示を出す。表示形式の切り替えと絞り込みは使用できる */
+export const BoardLibraryLoading: Story = {
+  args: { screen: WithoutDrawer },
+  beforeEach: () => {
+    respond();
+    return stallLibrary("mdmark", 2000);
+  },
+};
+
+/** mdmark を 10 秒以上待っている。同じ位置の文言を、時間がかかっていることを伝える文言に替える */
+export const BoardLibrarySlow: Story = {
+  args: { screen: WithoutDrawer },
+  beforeEach: () => {
+    respond();
+    return stallLibrary("mdmark", 11_000);
+  },
+};
+
+/** 待ちの上限を超えたとき。ボードの位置に、表示できない理由を出す */
+export const BoardLibraryFailed: Story = {
+  args: { screen: WithoutDrawer },
+  beforeEach: () => {
+    respond();
+    return failLibrary("mdmark");
+  },
+};
