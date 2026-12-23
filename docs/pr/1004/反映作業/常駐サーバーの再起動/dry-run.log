@@ -1,0 +1,2 @@
+前提確認: failed
+インストールしたプラグイン 4b6cbcdb0f2b が修正を含みません（skills/mindmap/preview/spa/assets/*.js に ([\w$]+)=(?:2200|2\.2e3)\b[^;]{0,80}performance\.now\(\)\+\1\b が無い）。プラグインを更新してから実行してください

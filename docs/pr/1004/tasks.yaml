@@ -95,8 +95,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T09:49:03.831278+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: thread-ids.ts と呼び出し元・eslint.config.js・eslint-suppressions.json・画面のビルドの出力。抑止の一覧の動作（同数で成功・1 件増で失敗・1 件減で失敗し --prune-suppressions の後に成功）を確認し、LIB-489-6 の verification に追記する
+    updated_by: planner
+    updated_at: '2026-12-23T09:53:39.911536+00:00'
   - process: 結合テスト作成
     status: todo
     note: 結合テストは追加しない。frontend/ のコードを変更するため、実行範囲の判定と実行のみ
