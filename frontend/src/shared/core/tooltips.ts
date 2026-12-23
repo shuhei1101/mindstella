@@ -54,15 +54,17 @@ const isExposed = ({ layer, anchor }: { layer: HTMLElement; anchor: HTMLElement 
 const createDisplay = ({ layer, text }: { layer: HTMLElement; text: HTMLElement }) => {
   let shown: { anchor: HTMLElement; by: "hover" | "focus" } | null = null;
   let frame = 0;
-  /** 前回反映した文言とボタンの位置 */
+  /** 前回反映した文言・ボタンの位置・ツールチップの大きさ */
   let applied = "";
   const stateOf = (anchor: HTMLElement): string => {
     const { left, top, width, height } = anchor.getBoundingClientRect();
-    return JSON.stringify([labelOf(anchor), left, top, width, height]);
+    // ツールチップの大きさは、Web フォントの読み込みが終わると変わる
+    const size = layer.getBoundingClientRect();
+    return JSON.stringify([labelOf(anchor), left, top, width, height, size.width, size.height]);
   };
   const apply = (anchor: HTMLElement): void => {
-    applied = stateOf(anchor);
     text.textContent = labelOf(anchor);
+    applied = stateOf(anchor);
     placeTooltip({ layer, anchor });
   };
   const hide = (): void => {

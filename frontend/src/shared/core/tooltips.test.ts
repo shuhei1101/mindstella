@@ -275,10 +275,11 @@ describe("watchTooltips", () => {
     expect(show).not.toHaveBeenCalled();
   });
 
-  // 出している間、対象の変化に追従する（正常系）
+  // 出している間、対象とツールチップの大きさの変化に追従する（正常系）
   test.each([
     { name: "text", act: () => { button.setAttribute("data-tooltip", "変更後"); }, expected: { text: "変更後", moved: true, hidden: 0 } },
     { name: "rect", act: () => { button.getBoundingClientRect = rect({ left: 300, top: 300, width: 40, height: 40 }); }, expected: { text: "名前", moved: true, hidden: 0 } },
+    { name: "layer_size", act: () => { layer.getBoundingClientRect = rect({ left: 0, top: 0, width: 60, height: 30 }); }, expected: { text: "名前", moved: true, hidden: 0 } },
     { name: "removed", act: () => { button.remove(); }, expected: { text: "名前", moved: false, hidden: 1 } },
     { name: "covered", act: () => { hit = document.body; }, expected: { text: "名前", moved: false, hidden: 1 } },
     { name: "empty", act: () => { button.setAttribute("data-tooltip", ""); }, expected: { text: "名前", moved: false, hidden: 1 } },
