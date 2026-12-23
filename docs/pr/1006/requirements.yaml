@@ -52,6 +52,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-23T12:41:02.226070+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 『設定を書き換える』の引数 settings の説明から transcription.action を削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T12:49:36.816540+00:00'
 scope_out:
   - item: 録音中の読み込み直しと、文字起こし中に移ったときに送信されない件の原因の特定
     reason: 要望は終え方の選択で、原因の特定を含まない。この作業では、#788 の要件の前提のみを書き換える
