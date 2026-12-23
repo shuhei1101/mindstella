@@ -36,7 +36,7 @@ ELEMENT_KEYS = (
 # コードがまだ無い・既に無いことを表す要素の status
 SKIPPED_STATUSES = frozenset({"planned", "removed"})
 PYTHON_SUFFIX = ".py"
-TS_SUFFIXES = frozenset({".ts", ".tsx"})
+TS_SUFFIXES = frozenset({".ts", ".tsx", ".mjs"})
 # frontend/src のうち突き合わせない TS（テスト・ストーリー・型宣言・生成したファイル）
 TS_EXCLUDED_PATTERN = re.compile(r"(\.test\.tsx?|\.stories\.tsx?|\.d\.ts|\.gen\.ts)$")
 TS_GENERATED_DIR = FRONTEND_SRC_DIR / "shared" / "api" / "generated"

@@ -1639,6 +1639,18 @@ files:
   related:
   - to: eslint.config.js
     type: tests
+- path: src/shared/core/type-check.lint.test.ts
+  name: 型検査の規則の指定のテスト
+  description: ESLint の型検査の規則が、部品・ストーリー・テストのどのファイルでも誤りの指定になることを検証し、型検査の規則を変更する際に参照する。
+  tags:
+  - scope:typescript
+  - topic:型
+  - topic:lint
+  - tool:vitest
+  - tool:eslint
+  related:
+  - to: eslint.config.js
+    type: tests
 - path: src/shared/components/tooltip-layer.module.css
   name: ツールチップのスタイル
   description: ツールチップの見た目を CSS Modules で持ち、見た目を変更する際に参照する。

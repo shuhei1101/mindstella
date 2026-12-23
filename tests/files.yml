@@ -2836,6 +2836,17 @@ files:
   related:
   - to: tools/lint_imports.py
     type: tests
+- path: unit/tools/generate-css-types.test.mjs
+  name: CSS Modules の型宣言の生成の単体テスト
+  description: CSS Modules のクラス名から型宣言を生成するスクリプトの出力・失敗時の扱い・出力先への反映を検証し、期待値や準備を修正する際に参照する。
+  tags:
+  - tool:vitest
+  - tool:css
+  - topic:単体テスト
+  - topic:型
+  related:
+  - to: tools/generate-css-types.mjs
+    type: tests
 - path: integration/server/test_reload_log.py
   name: 読み込み直しの記録を受け付ける結合テスト
   description: 画面が送信する読み込み直しの記録を受け付ける API の応答と保存した内容を確認し、期待値や準備を修正する際に参照する。

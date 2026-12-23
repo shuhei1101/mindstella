@@ -1,4 +1,4 @@
-// React の側の単体テスト（Vitest + Testing Library）の設定。ブラウザーの API を直接呼ぶモジュールの `*.browser.test.ts` は、実ブラウザー（Chromium と WebKit）のプロジェクトで回す
+// React の側の単体テスト（Vitest + Testing Library）の設定。ブラウザーの API を直接呼ぶモジュールの `*.browser.test.ts` は、実ブラウザー（Chromium と WebKit）のプロジェクトで、`tools/` のスクリプトのテストは Node のプロジェクトで回す
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { fileURLToPath } from "node:url";
@@ -33,6 +33,14 @@ export default defineConfig({
           name: "browser",
           include: ["frontend/src/**/*.browser.test.ts"],
           browser: { enabled: true, provider: playwright(), headless: true, instances: [{ browser: "chromium" }, { browser: "webkit" }] },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["tests/unit/tools/**/*.test.mjs"],
         },
       },
     ],
