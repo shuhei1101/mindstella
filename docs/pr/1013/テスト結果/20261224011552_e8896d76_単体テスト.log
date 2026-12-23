@@ -1,0 +1,99 @@
+$ npx vitest run tests/unit/tools frontend/src/shared/core/type-check.lint.test.ts
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-lint-strict-type-check
+
+ ❯ |node| tests/unit/tools/generate-css-types.test.mjs (0 test)
+ ❯ |jsdom| frontend/src/shared/core/type-check.lint.test.ts (4 tests | 4 failed) 854ms
+   ❯ eslint.config.js の型検査の規則 (4)
+     × type_check_lint_files (component) 833ms
+     × type_check_lint_files (record_text) 6ms
+     × type_check_lint_files (story) 5ms
+     × type_check_lint_files (test) 6ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |node| tests/unit/tools/generate-css-types.test.mjs [ tests/unit/tools/generate-css-types.test.mjs ]
+Error: Cannot find module '../../../tools/generate-css-types.mjs' imported from /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-lint-strict-type-check/tests/unit/tools/generate-css-types.test.mjs
+ ❯ tests/unit/tools/generate-css-types.test.mjs:10:1
+      8| import { afterEach, beforeEach, describe, expect, test } from "vitest";
+      9|
+     10| import { collectDeclarations, main, syncDeclarations, toDeclaration } …
+       | ^
+     11|
+     12| /** 更新日時の比較に使用する、過去の固定の日時 */
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/type-check.lint.test.ts > eslint.config.js の型検査の規則 > type_check_lint_files (component)
+ FAIL  |jsdom| frontend/src/shared/core/type-check.lint.test.ts > eslint.config.js の型検査の規則 > type_check_lint_files (record_text)
+ FAIL  |jsdom| frontend/src/shared/core/type-check.lint.test.ts > eslint.config.js の型検査の規則 > type_check_lint_files (story)
+ FAIL  |jsdom| frontend/src/shared/core/type-check.lint.test.ts > eslint.config.js の型検査の規則 > type_check_lint_files (test)
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected:
+2
+
++ Received:
+undefined
+
+ ❯ frontend/src/shared/core/type-check.lint.test.ts:27:83
+     25|     const { rules } = (await new ESLint({ cwd: ROOT }).calculateConfig…
+     26|     // 検証
+     27|     expect(severityOf(rules?.["@typescript-eslint/switch-exhaustivenes…
+       |                                                                                   ^
+     28|     expect(severityOf(rules?.["@typescript-eslint/no-unnecessary-condi…
+     29|     expect(rules?.["@typescript-eslint/consistent-type-assertions"]).t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed (4)
+   Start at  01:15:52
+   Duration  1.43s (tests 63%, setup 29%, import 4%, transform 3%, worker 1%)
+
+
+$ pytest tests/unit/test_module_names.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-lint-strict-type-check/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-lint-strict-type-check
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 2 items
+
+tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist FAILED [ 50%]
+tests/unit/test_module_names.py::test_module_names_when_in_allowlist PASSED [100%]
+
+=================================== FAILURES ===================================
+___________________ test_module_names_when_not_in_allowlist ____________________
+
+mismatches = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind=<Kind.MISSING_IN_DOC: ...il/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>), ...}
+allowlist = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind='missing_in_doc'), Mis...ntend/src/features/detail/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind='missing_in_doc'), ...}
+
+    def test_module_names_when_not_in_allowlist(
+        mismatches: set[Mismatch], allowlist: set[Mismatch]
+    ) -> None:
+        """許可リストに無いずれが、設計書とコードの間に無い（異常系）。"""
+        # 実行
+        unexpected = sorted(mismatches - allowlist)
+        # 検証
+>       assert unexpected == []
+E       AssertionError: assert [Mismatch(fil...ng_in_code'>)] == []
+E         
+E         Left contains 6 more items, first extra item: Mismatch(file='tools/generate-css-types.mjs', name='OUT_DIR', kind=<Kind.MISSING_IN_CODE: 'missing_in_code'>)
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     Mismatch(file='tools/generate-css-types.mjs', name='OUT_DIR', kind=<Kind.MISSING_IN_CODE: 'missing_in_code'>),...
+E         
+E         ...Full output truncated (6 lines hidden), use '-vv' to show
+
+tests/unit/test_module_names.py:208: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist
+========================= 1 failed, 1 passed in 2.20s ==========================
