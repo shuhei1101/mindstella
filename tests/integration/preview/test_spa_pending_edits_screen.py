@@ -325,7 +325,7 @@ def test_close_tooltip(page: Page, write_edit_preview: WriteReviewPreview, make_
     # 準備・実行
     _open(page, write_edit_preview, make_item, make_edit)
     # 検証
-    expect(_panel(page).get_by_role("button", name="保存待ちの編集を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+    expect(_panel(page).get_by_role("button", name="保存待ちの編集を閉じる")).to_have_attribute("data-tooltip", "閉じる（Esc）")
 
 
 def test_escape_when_focus_outside(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:

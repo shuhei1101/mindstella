@@ -359,14 +359,9 @@ def test_no_overflow_when_narrow(open_story: OpenStory, story_id: str) -> None:
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
-# 接続の状態の文言が、見た目の上で隠れ（1px 四方に切る）、DOM には残っていることを読み込む
-# 要素を包むツールチップ（読み上げから除外した要素）の文言を返却する
-TIP_SCRIPT = """(element) => element.closest(':has(> [aria-hidden=true][data-align])').querySelector(':scope > [aria-hidden=true][data-align] > span').textContent"""
-
-
-def _tip(page: Page, selector: str) -> str:
+def _tip(page: Page, selector: str) -> str | None:
     """要素のツールチップの文言を返却する。"""
-    return str(page.eval_on_selector(selector, TIP_SCRIPT))
+    return page.get_attribute(selector, "data-tooltip")
 
 
 # 接続の状態の読み上げの文言（マーカーだけで出し、文字は読み上げにだけ残す）
@@ -1680,7 +1675,7 @@ def test_voice_orphan_result(open_story: OpenStory) -> None:
     # 検証
     assert page.locator(VOICE_BAND).get_by_text("案 A にする。", exact=False).count() == 1
     copy = page.get_by_role("button", name="文字起こしの結果をコピー")
-    assert copy.get_attribute("title") == "文字起こしの結果をコピー"
+    assert copy.get_attribute("data-tooltip") == "文字起こしの結果をコピー"
     assert _band_buttons(page) == ["文字起こしの結果をコピー", "閉じる"]
 
 

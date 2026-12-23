@@ -170,7 +170,7 @@ def test_copy_path_visible(page: Page, spa_preview: str) -> None:
     dialog = page.get_by_role("dialog", name="記録の形")
     # 検証
     expect(dialog.get_by_role("button", name="パスをコピー")).to_be_visible()
-    expect(dialog.get_by_role("button", name="パスをコピー")).to_have_attribute("title", "パスをコピー")
+    expect(dialog.get_by_role("button", name="パスをコピー")).to_have_attribute("data-tooltip", "パスをコピー")
 
 
 def test_external_doc_visible(page: Page, write_external_preview: WriteExternalPreview) -> None:
@@ -275,7 +275,7 @@ def test_restore_tooltip(page: Page, spa_preview: str) -> None:
     open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
     # 検証
     dialog = page.get_by_role("dialog", name="記録の形")
-    expect(dialog.get_by_role("button", name="元の大きさに戻す")).to_have_attribute("title", "元の大きさに戻す（Esc）")
+    expect(dialog.get_by_role("button", name="元の大きさに戻す")).to_have_attribute("data-tooltip", "元の大きさに戻す（Esc）")
 
 
 @pytest.mark.parametrize("part", [pytest.param(part, id=name) for name, part in ESCAPE_PARTS.items()])

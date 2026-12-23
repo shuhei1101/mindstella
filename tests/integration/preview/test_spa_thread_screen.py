@@ -978,7 +978,7 @@ def test_header_row_when_narrowest(
     page.evaluate("document.fonts.ready")
     # 検証
     expect(back.get_by_text("一覧へ戻る")).to_be_hidden()
-    expect(back).to_have_attribute("title", "一覧へ戻る")
+    expect(back).to_have_attribute("data-tooltip", "一覧へ戻る")
     names = _panel(page).locator("button", has=page.locator("svg")).filter(has_text=re.compile("一覧へ戻る|保持|クローズにする"))
     assert names.evaluate_all("buttons => buttons.map(b => b.textContent.trim())") == ["一覧へ戻る", "保持", "クローズにする"]
     assert back.evaluate(HEADER_FITS_JS) == {"oneRow": True, "notClipped": True, "inside": True}

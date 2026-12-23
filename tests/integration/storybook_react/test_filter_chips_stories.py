@@ -100,4 +100,4 @@ def test_clear_tooltip(open_story: OpenStory, story: str, name: str) -> None:
     # 準備・実行
     page = open_story(story)
     # 検証
-    expect(page.get_by_role("button", name=name)).to_have_attribute("title", name)
+    expect(page.get_by_role("button", name=name)).to_have_attribute("data-tooltip", name)

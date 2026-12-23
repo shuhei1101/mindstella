@@ -815,4 +815,4 @@ def test_fold_tooltip(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-markdownbody--sections")
     # 検証
-    expect(page.get_by_role("button", name="料金を開閉")).to_have_attribute("title", "料金を開閉")
+    expect(page.get_by_role("button", name="料金を開閉")).to_have_attribute("data-tooltip", "料金を開閉")

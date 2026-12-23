@@ -480,7 +480,7 @@ def test_pending_editing_voice_disabled(open_story: OpenStory) -> None:
     # 検証
     mic = page.locator("#storybook-root > article form[data-part=edit]").get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") == "true"
-    assert mic.get_attribute("title") == "ほかの入力欄で音声入力中のため、音声で入力できません。"
+    assert mic.get_attribute("data-tooltip") == "ほかの入力欄で音声入力中のため、音声で入力できません。"
     assert page.locator("#storybook-root > article form[data-part=edit] textarea").get_attribute("readonly") is None
     assert page.locator("#storybook-root > article form[data-part=edit]").get_by_role("button", name="修正", exact=True).is_enabled()
 

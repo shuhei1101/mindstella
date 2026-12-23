@@ -49,7 +49,7 @@ def assert_submit_beside_field(page: Page) -> None:
     """「レビューに追加」が文字を持たず、入力欄の右の同じ行で下端を合わせて配置されている。"""
     button = page.get_by_role("button", name="レビューに追加")
     assert button.inner_text().strip() == ""
-    assert button.get_attribute("title") == "レビューに追加（Ctrl+Enter）"
+    assert button.get_attribute("data-tooltip") == "レビューに追加（Ctrl+Enter）"
     geometry = page.evaluate(LINE_GEOMETRY_SCRIPT)
     assert geometry["buttonLeft"] >= geometry["fieldRight"] - POSITION_TOLERANCE_PX
     assert abs(geometry["buttonBottom"] - geometry["fieldBottom"]) <= POSITION_TOLERANCE_PX
@@ -71,7 +71,7 @@ def test_empty(open_story: OpenStory) -> None:
     assert page.get_attribute("textarea", "aria-describedby") == page.get_attribute(MESSAGE, "id")
     assert page.get_attribute(MESSAGE, "role") == "status"
     assert page.inner_text(MESSAGE) == ""
-    assert page.get_attribute(SEND, "title") == "レビューに追加（Ctrl+Enter）"
+    assert page.get_attribute(SEND, "data-tooltip") == "レビューに追加（Ctrl+Enter）"
     assert page.get_attribute(SEND, "aria-label") == "レビューに追加"
     assert page.inner_text(SEND).strip() == ""
     # 押せないがフォーカスは受ける（溜めた後に「レビューに追加」へフォーカスを移せる）
@@ -197,8 +197,8 @@ def assert_recording_buttons(page: Page) -> None:
     """マイクと「レビューに追加」の位置に、アイコンだけの ‖ の「一時停止」と ✓ の「文字起こし」を配置している。"""
     pause = page.get_by_role("button", name="一時停止")
     done = page.get_by_role("button", name="文字起こし", exact=True)
-    assert pause.get_attribute("title") == "録音を一時停止"
-    assert done.get_attribute("title") == "文字起こし"
+    assert pause.get_attribute("data-tooltip") == "録音を一時停止"
+    assert done.get_attribute("data-tooltip") == "文字起こし"
     assert pause.inner_text().strip() == ""
     assert done.inner_text().strip() == ""
     assert pause.is_enabled()
@@ -220,7 +220,7 @@ def assert_mic_blocked(page: Page, reason: str) -> None:
     mic = page.get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") == "true"
     assert mic.get_attribute("disabled") is None
-    assert mic.get_attribute("title") == reason
+    assert mic.get_attribute("data-tooltip") == reason
     assert page.text_content(f"#{mic.get_attribute('aria-describedby')}") == reason
     mic.focus()
     assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "音声で入力"
@@ -231,7 +231,7 @@ def assert_mic_ready(page: Page) -> None:
     """元のボタン（マイクと「レビューに追加」）に戻っている（「レビューに追加」は入力欄が空なら押せない）。"""
     mic = page.get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") is None
-    assert mic.get_attribute("title") == "音声で入力"
+    assert mic.get_attribute("data-tooltip") == "音声で入力"
     assert page.get_by_role("button", name="レビューに追加").is_visible()
 
 

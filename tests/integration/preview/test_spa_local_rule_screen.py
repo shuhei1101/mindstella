@@ -16,10 +16,10 @@ from preview_library_helpers import (
     LIBRARY_TIMEOUT_MS,
     LOADING_TEXT,
     MDMARK_URL,
-    BodyLoadingWatch,
+    LoadingWatch,
     HeldLibrary,
     hold_library,
-    watch_body_loading,
+    watch_loading,
 )
 from preview_spa_helpers import SELECT_BETWEEN_JS, assert_beside, open_spa, press_selection_search
 from workspace_fixtures import MakeEdit, MakeItem
@@ -170,7 +170,7 @@ def test_copy_path_label(page: Page, write_edit_preview: WriteReviewPreview, mak
     copy = pane.get_by_role("button", name="パスをコピー")
     # 検証
     expect(copy).to_be_visible()
-    expect(copy).to_have_attribute("title", "パスをコピー")
+    expect(copy).to_have_attribute("data-tooltip", "パスをコピー")
     edit_box = pane.get_by_role("button", name="編集する").bounding_box()
     copy_box = copy.bounding_box()
     assert edit_box is not None
@@ -187,7 +187,7 @@ def test_copy_path_action(page: Page, write_edit_preview: WriteReviewPreview, ma
     # 実行
     copy.click()
     # 検証
-    expect(copy).to_have_attribute("title", "コピーしました")
+    expect(copy).to_have_attribute("data-tooltip", "コピーしました")
     assert page.evaluate("navigator.clipboard.readText()") == f"{root}/CLAUDE.md"
 
 
@@ -200,7 +200,7 @@ def test_copy_path_action_when_missing(page: Page, write_edit_preview: WriteRevi
     # 実行
     copy.click()
     # 検証
-    expect(copy).to_have_attribute("title", "コピーしました")
+    expect(copy).to_have_attribute("data-tooltip", "コピーしました")
     assert page.evaluate("navigator.clipboard.readText()") == f"{root}/CLAUDE.md"
 
 
@@ -257,7 +257,7 @@ def test_edit_initial_value(page: Page, write_edit_preview: WriteReviewPreview, 
     # 検証
     expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
     expect(_pane(page).get_by_role("button", name="編集する")).to_have_attribute("aria-pressed", "true")
-    expect(_pane(page).get_by_role("button", name="編集する")).to_have_attribute("title", "編集を終える")
+    expect(_pane(page).get_by_role("button", name="編集する")).to_have_attribute("data-tooltip", "編集を終える")
 
 
 def test_edit_initial_value_when_staged(
@@ -485,9 +485,9 @@ def test_history_buttons(page: Page, write_edit_preview: WriteReviewPreview, mak
     forward = _pane(page).get_by_role("button", name="次の項目へ進む")
     # 検証
     expect(back).to_have_attribute("aria-disabled", "true")
-    expect(back).to_have_attribute("title", "前の項目はありません")
+    expect(back).to_have_attribute("data-tooltip", "前の項目はありません")
     expect(forward).to_have_attribute("aria-disabled", "true")
-    expect(forward).to_have_attribute("title", "次の項目はありません")
+    expect(forward).to_have_attribute("data-tooltip", "次の項目はありません")
 
 
 def test_full_screen(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -602,12 +602,12 @@ def test_full_screen_focus_returned_when_narrowed(page: Page, write_edit_preview
     expect(_pane(page).get_by_role("heading", name="CLAUDE.md")).to_be_focused()
 
 
-def _open_mdmark_held(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> tuple[HeldLibrary, BodyLoadingWatch]:
+def _open_mdmark_held(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> tuple[HeldLibrary, LoadingWatch]:
     """mdmark の読み込みを止め、mdmark を使用しない概要の画面から、R1 の本文を持つローカルルールのペインを開く。"""
     url, root = write_edit_preview(make_item("D-1"))
     (root / "CLAUDE.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
     held = hold_library(page, MDMARK_URL)
-    watch = watch_body_loading(page)
+    watch = watch_loading(page)
     page.clock.install()
     open_spa(page, url, "?tab=overview")
     page.get_by_role("button", name="ローカルルール（CLAUDE.md）").click()
@@ -626,7 +626,7 @@ def test_body_loading_visible_when_library_late(page: Page, write_edit_preview: 
     held.release()
     # 検証
     expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible(timeout=LIBRARY_DRAWN_MS)
-    expect(_pane(page).locator("[data-body-loading]")).to_have_count(0)
+    expect(_pane(page).locator("[data-library-loading]")).to_have_count(0)
 
 
 def test_body_loading_visible_when_edit_canceled(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -654,7 +654,7 @@ def test_body_when_library_timed_out(page: Page, write_edit_preview: WriteReview
     # 検証
     expect(_pane(page).get_by_text("mdmark を読み込めないため、本文を原文のまま出しています。")).to_be_visible()
     expect(_pane(page).get_by_text("| 検討事項 | 案は 3 つまで | D-1 |")).to_be_visible()
-    expect(_pane(page).locator("[data-body-loading]")).to_have_count(0)
+    expect(_pane(page).locator("[data-library-loading]")).to_have_count(0)
 
 
 def test_header_tooltips(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -663,11 +663,11 @@ def test_header_tooltips(page: Page, write_edit_preview: WriteReviewPreview, mak
     page.set_viewport_size({"width": 1280, "height": 800})
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 検証（ペイン）
-    expect(_pane(page).get_by_role("button", name="ローカルルールを閉じる")).to_have_attribute("title", "閉じる")
+    expect(_pane(page).get_by_role("button", name="ローカルルールを閉じる")).to_have_attribute("data-tooltip", "閉じる")
     # 実行
     _pane(page).get_by_role("button", name="全画面表示").click()
     # 検証（全画面）
-    expect(_full(page).get_by_role("button", name="元の大きさに戻す")).to_have_attribute("title", "元の大きさに戻す（Esc）")
+    expect(_full(page).get_by_role("button", name="元の大きさに戻す")).to_have_attribute("data-tooltip", "元の大きさに戻す（Esc）")
 
 
 def test_escape_keeps_pane(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:

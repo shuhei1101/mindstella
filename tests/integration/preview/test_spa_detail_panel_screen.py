@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Literal
 
 import pytest
 import yaml
@@ -50,7 +51,7 @@ from preview_library_helpers import (
     wait_mdmark_drawn,
     wait_script_drawn,
     wait_tip_kept,
-    watch_body_loading,
+    watch_loading,
 )
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_row
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
@@ -260,9 +261,10 @@ def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
     back = panel.get_by_role("button", name="前の項目へ戻る")
     forward = panel.get_by_role("button", name="次の項目へ進む")
     expect(back).to_have_attribute("aria-disabled", "true")
-    expect(back).to_have_attribute("title", "前の項目はありません")
+    expect(back).to_have_attribute("data-tooltip", "前の項目はありません")
+    expect(back).to_have_accessible_description("前の項目はありません")
     expect(forward).to_have_attribute("aria-disabled", "true")
-    expect(forward).to_have_attribute("title", "次の項目はありません")
+    expect(forward).to_have_attribute("data-tooltip", "次の項目はありません")
     # aria-disabled のボタンは操作できる状態を待たずに押す
     back.click(force=True)
     # 実行（タブの切り替えは URL を変えないので、押した後の移動が済んでから URL を確認できる）
@@ -272,9 +274,10 @@ def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
     # 検証
     expect(back).to_be_enabled()
     expect(back).not_to_have_attribute("aria-disabled", "true")
-    expect(back).to_have_attribute("title", "前の項目へ戻る")
+    expect(back).to_have_attribute("data-tooltip", "前の項目へ戻る")
+    expect(back).to_have_accessible_description("")
     expect(forward).to_have_attribute("aria-disabled", "true")
-    expect(forward).to_have_attribute("title", "次の項目はありません")
+    expect(forward).to_have_attribute("data-tooltip", "次の項目はありません")
 
 
 # パスのコピーのテストの本文
@@ -316,7 +319,7 @@ def test_copy_path_label(
     copy = panel.get_by_role("button", name="パスをコピー")
     # 検証
     expect(copy).to_be_visible()
-    expect(copy).to_have_attribute("title", "パスをコピー")
+    expect(copy).to_have_attribute("data-tooltip", "パスをコピー")
     left_box = panel.get_by_role("button", name=left_name).bounding_box()
     assert left_box is not None
     copy_box = copy.bounding_box()
@@ -345,7 +348,7 @@ def test_copy_path_action(
     # 実行
     copy.click()
     # 検証
-    expect(copy).to_have_attribute("title", "コピーしました")
+    expect(copy).to_have_attribute("data-tooltip", "コピーしました")
     expect(page.get_by_role("alert")).to_have_count(0)
     assert page.evaluate("navigator.clipboard.readText()") == f"{root}/{relative}"
 
@@ -471,12 +474,12 @@ def test_body_visible(page: Page, write_preview: WritePreview, make_item: MakeIt
 
 @pytest.mark.parametrize(("name", "title"), [pytest.param("図を拡大表示", "拡大表示", id="zoom"), pytest.param("原文をコピー", "コピー", id="copy")])
 def test_diagram_tool_label(page: Page, write_sample_preview: WriteSamplePreview, name: str, title: str) -> None:
-    """図の拡大表示・コピーのボタンは、マーカーに `title` の「拡大表示」「コピー」を持つ（正常系）。"""
+    """図の拡大表示・コピーのボタンは、マーカーにツールチップの「拡大表示」「コピー」を持つ（正常系）。"""
     # 準備・実行
     open_spa(page, write_sample_preview(), "?tab=decisions&id=D-3")
     _panel(page).locator(".mermaid svg").wait_for(timeout=DIAGRAM_TIMEOUT_MS)
     # 検証
-    expect(_panel(page).get_by_role("button", name=name)).to_have_attribute("title", title)
+    expect(_panel(page).get_by_role("button", name=name)).to_have_attribute("data-tooltip", title)
 
 
 def test_diagram_raw_label(page: Page, write_sample_preview: WriteSamplePreview) -> None:
@@ -1125,17 +1128,18 @@ def _large_rewrite(write_history_preview: WriteReviewPreview, call_tool: CallToo
 
 
 def test_body_too_large_label(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
-    """本文の行の差分を打ち切ったときは、計算しきれない旨を出す（正常系）。"""
+    """本文の行の差分を打ち切ったときは、計算しきれない旨を出し、見せ方の切り替えを出さない（正常系）。"""
     # 準備
     url, _ = _large_rewrite(write_history_preview, call_tool)
     # 実行
     panel = _diff(page, url, "pending")
     # 検証
     expect(panel.get_by_text(TOO_LARGE_NOTE)).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+    expect(panel.get_by_role("group", name="本文の差分の見せ方")).to_have_count(0)
 
 
 def test_body_too_large_when_diff_library_late(page: Page, write_history_preview: WriteReviewPreview, call_tool: CallTool) -> None:
-    """差分のライブラリを読み込む間は大きな書き換えの本文を描かずに操作に応え、読み込みを終えると計算しきれない旨と今の本文を出す（正常系）。"""
+    """差分のライブラリを読み込む間は大きな書き換えの本文を描かずに操作に応え、読み込みを終えると見せ方の切り替えを消し、計算しきれない旨と今の本文を出す（正常系）。"""
     # 準備
     url, _ = _large_rewrite(write_history_preview, call_tool)
     held = hold_library(page, DIFF_URL)
@@ -1149,10 +1153,15 @@ def test_body_too_large_when_diff_library_late(page: Page, write_history_preview
     _header_tab(panel, "本文").click()
     expect(panel.locator("[data-body-view]")).to_have_count(1)
     expect(panel.locator("[data-body-view] .md")).to_have_count(0)
+    switch = panel.get_by_role("group", name="本文の差分の見せ方")
+    expect(switch).to_be_visible()
+    expect(panel.get_by_role("status").filter(has_text=LOADING_TEXT)).to_be_visible()
     # 実行
     held.release()
     # 検証
     expect(panel.get_by_text(TOO_LARGE_NOTE)).to_be_visible(timeout=DIAGRAM_TIMEOUT_MS)
+    expect(switch).to_have_count(0)
+    expect(panel.locator("[data-library-loading]")).to_have_count(0)
     expect(panel.locator("[data-body-view] .md")).to_contain_text("後の行 0")
     expect(panel.locator(".mdmark-diff-block")).to_have_count(0)
 
@@ -1168,14 +1177,23 @@ def test_body_too_large_visible(page: Page, write_history_preview: WriteReviewPr
 
 
 def test_library_note_label(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """jsdiff を読み込めないときは、差分のライブラリを読み込めない旨を出す（異常系）。"""
+    """jsdiff を読み込めないときは、差分のライブラリを読み込めない旨の 2 つの文を、別の行に出す（異常系）。"""
     # 準備
     url, _ = write_history_preview()
     page.route(JSDIFF_URL_PATTERN, lambda route: route.abort())
     # 実行
     panel = _diff(page, url, "V-2")
     # 検証
-    expect(panel.get_by_role("alert").filter(has_text="jsdiff")).to_have_text("本文と図の差分を表示できません。読み込めなかったライブラリ: jsdiff通信を確認して、ページを再読み込みしてください。")
+    note = panel.get_by_role("alert").filter(has_text="jsdiff")
+    reason = note.get_by_text("本文と図の差分を表示できません。読み込めなかったライブラリ: jsdiff", exact=True)
+    guide = note.get_by_text("通信を確認して、ページを再読み込みしてください。", exact=True)
+    expect(reason).to_be_visible()
+    expect(guide).to_be_visible()
+    reason_box, guide_box = reason.bounding_box(), guide.bounding_box()
+    assert reason_box is not None
+    assert guide_box is not None
+    assert guide_box["y"] >= reason_box["y"] + reason_box["height"]
+    assert guide_box["x"] == reason_box["x"]
 
 
 def test_library_note_visible_when_loading(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -1246,7 +1264,7 @@ def test_body_loading_visible_when_one_library_arrives(page: Page, write_history
     url, _ = write_history_preview()
     mdmark = hold_library(page, MDMARK_URL)
     jsdiff = hold_library(page, DIFF_URL)
-    watch = watch_body_loading(page)
+    watch = watch_loading(page)
     page.clock.install()
     open_spa(page, url, "?tab=decisions&diff=V-2")
     mdmark.wait_requested()
@@ -1869,13 +1887,13 @@ def test_body_diff_source_action(page: Page, write_body_layout_preview: WriteRev
 
 
 def test_edit_label(page: Page, spa_preview: str) -> None:
-    """編集するは鉛筆のアイコンだけのトグルで、読み上げの名前は「編集する」、`title` は編集の表示の間だけ「編集を終える」（正常系）。"""
+    """編集するは鉛筆のアイコンだけのトグルで、読み上げの名前は「編集する」、ツールチップは編集の表示の間だけ「編集を終える」（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     button = _panel(page).get_by_role("button", name="編集する")
     expect(button).to_have_text("")
     expect(button).to_have_attribute("aria-pressed", "false")
-    expect(button).to_have_attribute("title", "編集する")
+    expect(button).to_have_attribute("data-tooltip", "編集する")
     box = button.bounding_box()
     assert box is not None
     assert (box["width"] >= 24, box["height"] >= 24) == (True, True)
@@ -1883,7 +1901,7 @@ def test_edit_label(page: Page, spa_preview: str) -> None:
     button.click()
     # 検証
     expect(button).to_have_attribute("aria-pressed", "true")
-    expect(button).to_have_attribute("title", "編集を終える")
+    expect(button).to_have_attribute("data-tooltip", "編集を終える")
 
 
 def test_edit_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -2905,7 +2923,7 @@ def _open_mdmark_held(page: Page, write_preview: WritePreview, make_item: MakeIt
 def test_body_loading_visible_when_library_late(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
     """mdmark を読み込む間は、1 秒以上で読み込み中、10 秒以上で時間がかかっている旨を出し、読み込みを終えると本文に替える（正常系）。"""
     # 準備
-    watch = watch_body_loading(page)
+    watch = watch_loading(page)
     page.clock.install()
     panel, held = _open_mdmark_held(page, write_preview, make_item)
     # 検証（1 秒以上）
@@ -2920,13 +2938,13 @@ def test_body_loading_visible_when_library_late(write_preview: WritePreview, mak
     held.release()
     # 検証
     expect(panel.locator(".md")).to_contain_text("1 件目の本文", timeout=LIBRARY_DRAWN_MS)
-    expect(panel.locator("[data-body-loading]")).to_have_count(0)
+    expect(panel.locator("[data-library-loading]")).to_have_count(0)
 
 
 def test_body_loading_visible_when_item_switched(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
     """mdmark を待つ間に別の資料を開いても、1 秒を数え直さずに読み込み中の表示を出す（正常系）。"""
     # 準備
-    watch = watch_body_loading(page)
+    watch = watch_loading(page)
     panel, _ = _open_mdmark_held(page, write_preview, make_item)
     loading = panel.get_by_role("status").filter(has_text=LOADING_TEXT)
     expect(loading).to_be_visible()
@@ -3114,12 +3132,12 @@ def test_sibling_nav_from_list(page: Page, write_preview: WritePreview, make_ite
 
 
 def test_sibling_nav_keys(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """`j` で次、`k` で前の項目へ移る。入力欄の中の `j` では移らず、ボタンは `aria-keyshortcuts` と `title` にキーを持つ（正常系）。"""
+    """`j` で次、`k` で前の項目へ移る。入力欄の中の `j` では移らず、ボタンは `aria-keyshortcuts` とツールチップ にキーを持つ（正常系）。"""
     # 準備
     panel = _open_from_board(page, write_preview(*_ordered_tasks(make_item)), "T-2")
     nav = panel.get_by_role("group", name="一覧の並び")
     expect(nav.get_by_role("button", name="一覧の次の項目")).to_have_attribute("aria-keyshortcuts", "j")
-    expect(nav.get_by_role("button", name="一覧の前の項目")).to_have_attribute("title", "一覧の前の項目（K）")
+    expect(nav.get_by_role("button", name="一覧の前の項目")).to_have_attribute("data-tooltip", "一覧の前の項目（K）")
     # 実行
     page.locator("body").press("j")
     # 検証
@@ -3458,7 +3476,7 @@ def test_locate_button(
     panel = page.get_by_role("complementary", name="詳細")
     button = panel.get_by_role("button", name=LOCATE_NAME)
     # 検証
-    expect(button).to_have_attribute("title", title)
+    expect(button).to_have_attribute("data-tooltip", title)
     if title == LOCATE_NAME:
         expect(button).not_to_have_attribute("aria-disabled", "true")
     else:
@@ -3659,7 +3677,7 @@ def test_close_tooltip(page: Page, spa_preview: str) -> None:
     # 準備・実行
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     # 検証
-    expect(_panel(page).get_by_role("button", name="詳細を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+    expect(_panel(page).get_by_role("button", name="詳細を閉じる")).to_have_attribute("data-tooltip", "閉じる（Esc）")
 
 
 def test_escape_closes(page: Page, spa_preview: str) -> None:
@@ -3712,7 +3730,7 @@ def test_item_add_close_tooltip(page: Page, spa_preview: str) -> None:
     page.get_by_role("button", name="タスクの項目を追加").click()
     # 検証
     adding = page.get_by_role("complementary", name="タスクを追加")
-    expect(adding.get_by_role("button", name="追加の入力を閉じる")).to_have_attribute("title", "閉じる（Esc）")
+    expect(adding.get_by_role("button", name="追加の入力を閉じる")).to_have_attribute("data-tooltip", "閉じる（Esc）")
 
 
 def test_item_add_escape_closes(page: Page, spa_preview: str) -> None:
@@ -3856,3 +3874,94 @@ def test_escape_when_entry_focused(page: Page, write_edit_preview: WriteReviewPr
     expect(entry).to_have_count(0)
     expect(panel.get_by_role("region", name="詳細の本文")).to_be_focused()
     expect(panel).to_be_visible()
+
+
+# Esc で閉じた後に、ツールチップが出ないことを確認するまで待つミリ秒（ホバーで出すまでの 500 ミリ秒を超える時間）
+TOOLTIP_WAIT_MS = 1000
+
+
+def _tooltip(page: Page) -> Locator:
+    """出しているボタンのツールチップを返却する。"""
+    return page.locator("[data-tooltip-layer]:popover-open")
+
+
+def test_escape_twice_from_fullscreen(page: Page, spa_preview: str) -> None:
+    """マウスで開いた全画面を Esc で閉じてもツールチップを出さず、次の Esc で詳細パネルを閉じる（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    _panel(page).get_by_role("button", name="全画面表示").click()
+    dialog = page.get_by_role("dialog", name="記録の形")
+    expect(dialog).to_be_visible()
+    # 実行（ポインターは「全画面表示」の位置のまま）
+    page.keyboard.press("Escape")
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(_panel(page)).to_be_visible()
+    page.wait_for_timeout(TOOLTIP_WAIT_MS)
+    expect(_tooltip(page)).to_have_count(0)
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(_panel(page)).to_have_count(0)
+
+
+@pytest.mark.parametrize(
+    ("opener", "role", "name"),
+    [
+        pytest.param("保存待ち", "complementary", "保存待ちの編集", id="pending"),
+        pytest.param("表示の設定", "dialog", "表示の設定", id="display_settings"),
+        pytest.param("絞り込み", "dialog", "絞り込み", id="filter"),
+    ],
+)
+def test_escape_twice_from_left_panel(
+    page: Page,
+    write_edit_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_edit: MakeEdit,
+    opener: str,
+    role: Literal["complementary", "dialog"],
+    name: str,
+) -> None:
+    """左のパネルを Esc で閉じ、開いたボタンへフォーカスが戻ってもツールチップを出さず、次の Esc で詳細パネルを閉じる（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url, _ = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="settings", op="setting", key="summary", value="後の題名", before="前の題名"),))
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    button = page.get_by_role("banner").get_by_role("button", name=opener)
+    button.click()
+    left = page.get_by_role(role, name=name)
+    expect(left).to_be_visible()
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(left).to_have_count(0)
+    expect(button).to_be_focused()
+    expect(_panel(page)).to_be_visible()
+    page.wait_for_timeout(TOOLTIP_WAIT_MS)
+    expect(_tooltip(page)).to_have_count(0)
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(_panel(page)).to_have_count(0)
+
+
+def test_escape_when_tooltip_shown(page: Page, spa_preview: str) -> None:
+    """Tab で移ってツールチップを出したボタンでは、最初の Esc でツールチップのみを消し、次の Esc で詳細パネルを閉じる（正常系）。"""
+    # 準備（Tab で次のボタンへ移ってから戻り、キーボードで移したフォーカスにする）
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
+    button = _panel(page).get_by_role("button", name="全画面表示")
+    button.focus()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    expect(button).to_be_focused()
+    expect(_tooltip(page)).to_have_text("全画面表示")
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_tooltip(page)).to_have_count(0)
+    expect(button).to_be_focused()
+    expect(_panel(page)).to_be_visible()
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(_panel(page)).to_have_count(0)

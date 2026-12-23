@@ -292,4 +292,4 @@ def test_close_tooltip(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-filterdrawer--default")
     # 検証
-    expect(page.get_by_role("button", name="絞り込みを閉じる")).to_have_attribute("title", "閉じる（Esc）")
+    expect(page.get_by_role("button", name="絞り込みを閉じる")).to_have_attribute("data-tooltip", "閉じる（Esc）")

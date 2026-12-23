@@ -675,4 +675,4 @@ def test_edit_voice_tooltip(
     # 実行
     row.get_by_role("button", name="D-1 へのコメントを修正").click()
     # 検証
-    expect(row.locator("form[data-part=edit]").get_by_role("button", name="音声で入力")).to_have_attribute("title", "音声で入力")
+    expect(row.locator("form[data-part=edit]").get_by_role("button", name="音声で入力")).to_have_attribute("data-tooltip", "音声で入力")
