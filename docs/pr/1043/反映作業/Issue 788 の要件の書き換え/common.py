@@ -31,6 +31,7 @@ FIRST_DELAY_SEC = 2
 # スクリプト全体の上限（起動する側の待ちの上限 300 秒から余裕 20% を引いた値）
 DEADLINE_SEC = 240
 
+_OK = 200
 _SERVER_ERROR = 500
 _RATE_LIMITED = (403, 429)
 _STARTED = time.monotonic()
@@ -103,7 +104,7 @@ def _request(args: list[str], stdin: str | None, wanted: str | None) -> str:
         if attempt > 0 and wanted is not None and read_body() == wanted:
             return wanted
         status, headers, body, stderr = _call_once(args, stdin)
-        if 200 <= status < 300:
+        if status == _OK:
             return str(json.loads(body)["body"]).replace("\r\n", "\n")
         error = f"gh api {' '.join(args)}: HTTP {status}\n{stderr or body[:500]}"
         limited = _rate_limit_wait(status, headers)
