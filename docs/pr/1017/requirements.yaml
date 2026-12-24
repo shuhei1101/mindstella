@@ -104,19 +104,27 @@ docs:
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: 見出しのリンクと埋め込んだ HTML の差分に、差分の表示の間の動作を追加する（#1009）。残っている録音から修正の入力を開くときのタブの切り替えを追加する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
   - page: docs/screen/SCR-489-6.tsx.yaml
     new: false
     change: 画面の領域に、カードが少ないボードの高さを追加する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
   - page: docs/screen/SCR-489-20.tsx.yaml
     new: false
     change: 画面の領域に、カードが少ないボードの高さを追加する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
   - page: docs/screen/SCR-489-34.tsx.yaml
     new: false
     change: 画面の領域に、カードが少ないボードの高さを追加する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
   - page: docs/module/MOD-1017-1.py.yaml
     new: true
     change: プラグインの更新から再起動までを実行する、反映作業の共通処理のモジュール構成を新規作成する（#1012）
@@ -208,7 +216,9 @@ docs:
   - page: docs/screen/SCR-797-1.tsx.yaml
     new: false
     change: 録音中・残っている録音の修正の入力を開く場合の、「コメント」のタブへの切り替えを追加する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
   - page: docs/module/MOD-797-2.tsx.yaml
     new: false
     change: ローカルルールのペインのタブを、外部から「コメント」へ切り替える処理を追加する（#1011）
@@ -221,6 +231,12 @@ docs:
     new: false
     change: 差分の表示の間に見出しのリンクを押した際の移動先（#1009）と、「入力欄を開く」・音声入力中の表示で開く画面とタブ、別の書き込みを修正している途中で戻った場合に残る文字（#1011）を追加する
     status: todo
+  - page: docs/screen/SCR-489-9.tsx.yaml
+    new: false
+    change: 録音していた書き込みへ戻る切り替えで残す文字と、同じ画面のまま修正の入力を開く動作を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:06.639416+00:00'
 scope_out:
   - item: マージ済みの作業 PR の反映作業のスクリプトを、共通処理のモジュールへ書き換えること
     reason: 実行を終えた記録で、再度実行しないため対応しない

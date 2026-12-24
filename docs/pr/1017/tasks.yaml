@@ -75,7 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-23T17:21:29.147044+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-489-6・SCR-489-9・SCR-489-20・SCR-489-32・SCR-489-34・SCR-797-1 と、保持する状態のケースを追加した SC-489-45
+    updated_by: planner
+    updated_at: '2026-12-24T00:40:54.903245+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
