@@ -1116,6 +1116,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 11, "call", True),
         ("v0.14.0", 12, "call", True),
         ("v0.14.0", 13, "call", True),
+        ("v0.14.0", 14, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1510,6 +1511,9 @@ RESET_UNSUPPORTED_MDMARK_VERSION_INDEX = 12
 # v0.14.0 の steps.yaml の remove_transcription_action の番号（1 始まり）
 REMOVE_TRANSCRIPTION_ACTION_INDEX = 13
 
+# v0.14.0 の steps.yaml の raise_mdmark_version_with_fill の番号（1 始まり）
+RAISE_MDMARK_VERSION_WITH_FILL_INDEX = 14
+
 
 def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> Path:
     """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
@@ -1535,7 +1539,7 @@ def test_normal_when_source_config_renamed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜13 つ目の手順を当てる
+    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜14 つ目の手順を当てる
     assert [(step["version"], step["index"], step["op"]) for step in as_dicts(result.data["steps"])] == [
         (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
@@ -1544,6 +1548,7 @@ def test_normal_when_source_config_renamed(
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
+        (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call"),
     ]
     assert (records / "project-index.yaml").read_bytes() == before_config
     assert not (records / "dev-docs.yaml").exists()
@@ -1630,6 +1635,7 @@ def test_normal_when_choice_notes_moved_to_threads(
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
+        (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call"),
     ]
     decisions = {item["id"]: item for item in _read_decisions(root)}
     assert decisions["D-1"]["user_choice"] == {"key": "B", "at": noted_at}
@@ -1725,6 +1731,7 @@ def test_normal_when_type_keys_renamed(
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
+        (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
     ]
     [saved_task] = _read_items(root, "tasks.yaml")
     [saved_doc] = _read_docs(root)
@@ -1805,6 +1812,7 @@ def test_normal_when_removed_kinds_plural(
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
         (PLUGIN_VERSION, RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call", True),
         (PLUGIN_VERSION, REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
+        (PLUGIN_VERSION, RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
     ]
     changes = yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))
     removed = [*changes["pending"]["removed"], *changes["sets"][0]["removed"]]
@@ -1904,6 +1912,7 @@ def test_normal_when_unsupported_mdmark_tag_reset(
     ] == [
         ("v0.14.0", RESET_UNSUPPORTED_MDMARK_VERSION_INDEX, "call"),
         ("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call"),
+        ("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call"),
     ]
     after = as_dict(yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8")))
     assert after["mdmark"] == {"version": "latest", "map": mdmark_map}
@@ -1916,6 +1925,36 @@ def test_normal_when_unsupported_mdmark_tag_reset(
     assert again.data["not_carried"] == []
     assert as_dict(yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))) == after
 
+
+def test_normal_when_mdmark_tag_without_fill_raised(
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
+) -> None:
+    """v0.14.0 の手順で、v0.16.0 の mdmark のタグを v0.17.0 へ書き換え、書き換える前のタグを not_carried に返却する（正常系）。"""
+    # 準備
+    mdmark_map = {"kinds": {"llm": {"label": "LLM"}}}
+    root = make_workspace(make_item("D-1"), settings={**valid_settings, "mdmark": {"version": "v0.16.0", "map": mdmark_map}})
+    (root / RECORD_DIR / VERSION_FILE).write_text(
+        f"v0.14.0\n{RAISE_MDMARK_VERSION_WITH_FILL_INDEX - 1}\n", encoding="utf-8"
+    )
+    before = _read_record(root, SETTINGS)
+    # 実行
+    result = _migrate(root, "v0.14.0")
+    after = _read_record(root, SETTINGS)
+    again = _migrate(root, "v0.14.0")
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    assert [
+        (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"], as_dict(step)["destructive"])
+        for step in as_list(result.data["steps"])
+    ] == [("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True)]
+    assert after == {**before, "mdmark": {"version": "v0.17.0", "map": mdmark_map}}
+    assert result.data["not_carried"] == [{"item": "config.yaml", "key": "mdmark.version", "value": "v0.16.0"}]
+    # 検証（もう一度当てても変わらない）
+    assert again.error is None, again.text
+    assert again.data is not None
+    assert again.data["not_carried"] == []
+    assert _read_record(root, SETTINGS) == after
 
 
 # 題名を変える設定の編集の後の値
@@ -1939,13 +1978,16 @@ def _read_record(root: Path, file_name: str) -> dict[str, object]:
 
 
 def _assert_transcription_action_step(result: MigrateResult) -> None:
-    """当てた手順が、v0.14.0 の 13 件目の 1 件のみであることを確認する。"""
+    """当てた手順が、v0.14.0 の 13 件目・14 件目の 2 件であることを確認する。"""
     assert result.error is None, result.text
     assert result.data is not None
     assert [
         (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"], as_dict(step)["destructive"])
         for step in as_list(result.data["steps"])
-    ] == [("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True)]
+    ] == [
+        ("v0.14.0", REMOVE_TRANSCRIPTION_ACTION_INDEX, "call", True),
+        ("v0.14.0", RAISE_MDMARK_VERSION_WITH_FILL_INDEX, "call", True),
+    ]
 
 
 def test_normal_when_transcription_action_removed(

@@ -13,6 +13,14 @@ from playwright.sync_api import Browser, Locator, Page, Route, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
 from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
+from preview_review_edit_helpers import (
+    FIRST_BODY,
+    edit_form,
+    edit_row,
+    open_edit,
+    open_edit_screen,
+    write_edit_workspace,
+)
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
     EDIT_BUTTON,
@@ -747,3 +755,32 @@ def test_edit_voice_tooltip(
     row.get_by_role("button", name="D-1 へのコメントを修正").click()
     # 検証
     expect(row.locator("form[data-part=edit]").get_by_role("button", name="音声で入力")).to_have_attribute("data-tooltip", "音声で入力")
+
+
+def test_edit_body_dropped_when_other_row_edited(
+    page: Page,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音していない行の書き換えている本文は、別の行の書き換えを始めた後と再読み込みした後に残さない（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _ = write_edit_workspace(start_voice_preview, fake.url, make_item, make_thread, make_comment, write_comments, "review")
+    open_edit_screen(page, url, "review")
+    open_edit(page, "review", "C-1").locator("textarea").fill("捨てる文")
+    # 実行（別の行の書き換えを始める）
+    other = open_edit(page, "review", "C-2")
+    # 検証
+    expect(edit_form(page, "review", "C-1")).to_have_count(0)
+    expect(open_edit(page, "review", "C-1").locator("textarea")).to_have_value(FIRST_BODY)
+    expect(other).to_have_count(0)
+    # 実行（書き換えている途中で再読み込みする）
+    edit_form(page, "review", "C-1").locator("textarea").fill("捨てる文")
+    open_edit_screen(page, url, "review")
+    # 検証
+    expect(edit_row(page, "review", "C-1")).to_contain_text(FIRST_BODY)
+    expect(edit_form(page, "review", "C-1")).to_have_count(0)

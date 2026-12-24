@@ -42,6 +42,18 @@ from preview_fixture_types import (
     WritePreview,
     WriteReviewPreview,
 )
+from preview_heading_diff_helpers import (
+    RANGE,
+    RANGE_HEADINGS_AFTER,
+    RANGE_HEADINGS_BEFORE,
+    RANGE_TIMEOUT_MS,
+    REMOVED_HEADING_AFTER,
+    REMOVED_HEADING_BEFORE,
+    assert_scrolled,
+    build_heading_diff_workspace,
+    heading_targets,
+    range_view,
+)
 from preview_library_helpers import (
     LIBRARY_DRAWN_MS,
     LIBRARY_TIMEOUT_MS,
@@ -52,6 +64,22 @@ from preview_library_helpers import (
     wait_script_drawn,
 )
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_card, located_row
+from preview_review_edit_helpers import (
+    FIRST_BODY,
+    RECORDING_NAME,
+    SECOND_BODY,
+    TABBED_SCREENS,
+    EditScreen,
+    comments_tab,
+    edit_form,
+    open_detail_comments,
+    open_edit,
+    open_edit_screen,
+    read_review_bodies,
+    screen_area,
+    watch_comment_patches,
+    write_edit_workspace,
+)
 from preview_spa_helpers import (
     SPA_CONTENT_SELECTOR,
     SPA_RENDER_TIMEOUT_MS,
@@ -62,6 +90,7 @@ from preview_spa_helpers import (
     watch_console,
 )
 from preview_voice_helpers import (
+    EDIT_BUTTON,
     FAKE_MIC_SCRIPT,
     INSERTED_TEXT,
     PERSIST_WAIT_MS,
@@ -70,6 +99,8 @@ from preview_voice_helpers import (
     SENT_TEXT,
     VOICE_TIMEOUT_MS,
     assert_mic_ready,
+    assert_recording_wave,
+    put_caret,
     read_posts,
     start_recording,
     wait_transcription_status,
@@ -88,6 +119,7 @@ from workspace_fixtures import (
     MakeWorkspace,
     McpServer,
     StartServer,
+    WriteComments,
     WriteThreads,
     free_port,
     write_yaml,
@@ -145,6 +177,13 @@ flowchart LR
 # map の図の描画の領域のノードの名前の要素
 MAP_NODE_NAMES = ".mdmark-map .mdmark-diagram-stage .mdmark-diagram-node-name"
 
+
+# URL の search params の `h` を読み込む
+HEADING_PARAM_JS = "new URLSearchParams(location.search).get('h')"
+
+# 録音の前に 1 件目へ、録音中に 2 件目へ入力する文字
+FIRST_TYPED = "先に入力した文字"
+SECOND_TYPED = "入力の途中の文字"
 
 # 追加する検討事項
 NEW_DECISION = {
@@ -3159,3 +3198,181 @@ def test_normal_when_fonts_loaded_after_pinned(page: Page, write_preview: WriteP
     assert len(cells) >= 2
     assert all(cell["left"] < PIN_TOLERANCE_PX for cell in cells), cells
     assert all(cell["gap"] < PIN_TOLERANCE_PX for cell in cells), cells
+
+
+def test_normal_when_embedded_heading_in_diff(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page
+) -> None:
+    """埋め込んだ HTML の範囲の変更前と変更後の同じ見出しに同じ名前を付け、本文のリンクで表示中の見出しへスクロールする（正常系）。"""
+    # 準備
+    url = build_heading_diff_workspace(make_workspace, make_item, call_tool, before=RANGE_HEADINGS_BEFORE, after=RANGE_HEADINGS_AFTER)
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1&diff=V-1")
+    raw = range_view(page, "原文の差分")
+    expect(raw).to_have_attribute("aria-pressed", "true", timeout=RANGE_TIMEOUT_MS)
+    # 検証（見出しの名前）
+    assert heading_targets(page, '[data-range-view="before"] a.h-link') == ["目的", "目的-2"]
+    assert heading_targets(page, '[data-range-view="after"] a.h-link') == ["目的"]
+    assert heading_targets(page, "a.h-link:not(.html-diff-range *)") == ["目的-1"]
+    inner_link = page.get_by_role("link", name="範囲の見出しへ")
+    outer_link = page.get_by_role("link", name="後ろの見出しへ")
+    outer_heading = '.md [data-heading="目的-1"]'
+    # 実行・検証（原文の差分。見せ方を変えずに範囲の差分の上端へスクロールする）
+    inner_link.click()
+    assert_scrolled(page, RANGE, "top")
+    expect(raw).to_have_attribute("aria-pressed", "true")
+    outer_link.click()
+    assert_scrolled(page, outer_heading, "inside")
+    # 実行・検証（描いた結果。表示している側の見出しへスクロールする）
+    for name, side in (("描いた結果（変更前）", "before"), ("描いた結果（変更後）", "after")):
+        range_view(page, name).click()
+        expect(range_view(page, name)).to_have_attribute("aria-pressed", "true")
+        inner_link.click()
+        assert_scrolled(page, f'[data-range-view="{side}"] [data-heading="目的"]', "top")
+        outer_link.click()
+        assert_scrolled(page, outer_heading, "inside")
+
+
+def test_normal_when_opened_with_embedded_heading_in_diff(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page
+) -> None:
+    """範囲の中の見出しを指す `h` と `diff` を付けて開くと、原文の差分のまま範囲の差分の上端を出し、`h` を残す（正常系）。"""
+    # 準備
+    url = build_heading_diff_workspace(make_workspace, make_item, call_tool, before=RANGE_HEADINGS_BEFORE, after=RANGE_HEADINGS_AFTER)
+
+    def _select_latest() -> None:
+        """変更履歴で「最新」を選び、差分の表示をやめる。"""
+        page.locator("header button[aria-label^=変更履歴]").click()
+        page.get_by_role("dialog", name="変更履歴").locator("button[data-sel='']").click()
+        page.wait_for_function("!new URLSearchParams(location.search).has('diff')")
+        expect(page.locator(RANGE)).to_have_count(0)
+
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1&diff=V-1&h=目的")
+    # 検証
+    assert_scrolled(page, RANGE, "top")
+    expect(range_view(page, "原文の差分")).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate(HEADING_PARAM_JS) == "目的"
+    # 実行・検証（「最新」を選んでも、今の本文にある見出しの `h` を残す）
+    _select_latest()
+    expect(page.locator('aside.panel .md [data-heading="目的"]')).to_be_attached()
+    assert page.evaluate(HEADING_PARAM_JS) == "目的"
+    # 実行・検証（変更前にのみある見出しの `h` は、「最新」を選ぶと消す）
+    open_spa(page, url, "?tab=docs&id=A-1&diff=V-1&h=目的-2")
+    assert_scrolled(page, RANGE, "top")
+    _select_latest()
+    page.wait_for_function("!new URLSearchParams(location.search).has('h')")
+
+
+def test_normal_when_removed_heading_in_diff(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page
+) -> None:
+    """本文の差分で削除した見出しを数えず、同じ文言の今の見出しへスクロールする（正常系）。"""
+    # 準備
+    url = build_heading_diff_workspace(make_workspace, make_item, call_tool, before=REMOVED_HEADING_BEFORE, after=REMOVED_HEADING_AFTER)
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1&diff=V-1")
+    removed = page.locator('aside.panel .md .mdmark-diff-block[data-kind="del"]').filter(has_text="付録")
+    expect(removed.first).to_be_attached(timeout=RANGE_TIMEOUT_MS)
+    # 検証（今の見出しの名前と、削除した見出し）
+    assert heading_targets(page, "a.h-link") == ["目的", "付録"]
+    expect(removed.locator("a.h-link")).to_have_count(0)
+    # 実行
+    page.get_by_role("link", name="付録へ").click()
+    # 検証
+    assert_scrolled(page, '.md [data-heading="付録"]', "top")
+
+
+@pytest.mark.parametrize("screen", ["review", "thread", "panel", "full", "rule"])
+def test_normal_when_edit_recording_restored(
+    page: Page,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+    screen: EditScreen,
+) -> None:
+    """修正の入力で録音中に同じ画面のまま再読み込みし、「入力欄を開く」を押すと、録音していた書き込みを修正の入力で開く（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = write_edit_workspace(start_voice_preview, fake.url, make_item, make_thread, make_comment, write_comments, screen)
+    open_edit_screen(page, url, screen)
+    start_recording(open_edit(page, screen, "C-1"))
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    # 実行（同じ画面のまま再読み込みし、全画面は閉じてから「入力欄を開く」を押す）
+    page.reload()
+    if screen == "full":
+        screen_area(page, screen).get_by_role("button", name="元の大きさに戻す").click()
+        expect(screen_area(page, screen)).to_have_count(0)
+    page.get_by_role("button", name="入力欄を開く").click(timeout=VOICE_TIMEOUT_MS)
+    # 検証（録音を始めた画面の 1 件目が修正の入力で開き、「挿入」にフォーカスがある）
+    form = edit_form(page, screen, "C-1")
+    expect(form).to_be_visible()
+    assert_voice_buttons(form, [*RESTORED_BUTTONS, EDIT_BUTTON])
+    expect(form.get_by_role("button", name="挿入", exact=True)).to_be_focused()
+    expect(edit_form(page, screen, "C-2")).to_have_count(0)
+    if screen in TABBED_SCREENS:
+        expect(comments_tab(page, screen)).to_have_attribute("aria-pressed", "true")
+    # 実行（修正）
+    patched = watch_comment_patches(page)
+    form.get_by_role("button", name="修正", exact=True).click()
+    # 検証（1 件目のみを 1 回修正する）
+    expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
+    assert patched == ["C-1"]
+    first, second = read_review_bodies(root)
+    assert "案 A にする" in first
+    assert second == SECOND_BODY
+
+
+@pytest.mark.parametrize(
+    ("screen", "other"),
+    [
+        pytest.param("review", "review", id="review"),
+        pytest.param("thread", "thread", id="thread"),
+        pytest.param("panel", "panel", id="panel"),
+        pytest.param("review", "panel", id="review_to_panel"),
+    ],
+)
+def test_normal_when_returned_from_another_edit(
+    page: Page,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+    screen: EditScreen,
+    other: EditScreen,
+) -> None:
+    """録音中に別の書き込みを修正の入力で開いた後、音声入力中の表示を押すと、録音していた書き込みへ切り替え、入力していた文字を残す（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = write_edit_workspace(start_voice_preview, fake.url, make_item, make_thread, make_comment, write_comments, screen)
+    open_edit_screen(page, url, screen)
+    patched = watch_comment_patches(page)
+    first = open_edit(page, screen, "C-1")
+    put_caret(first.locator("textarea"), FIRST_TYPED, len(FIRST_TYPED))
+    start_recording(first)
+    # 実行（2 件目を修正の入力で開いて文字を入力し、音声入力中の表示を押す）
+    if other != screen:
+        open_detail_comments(page, "C-2")
+    open_edit(page, other, "C-2").locator("textarea").fill(SECOND_TYPED)
+    page.get_by_role("banner").get_by_role("button", name=RECORDING_NAME).click()
+    # 検証（1 件目が修正の入力で開き、録音中の波形があり、「挿入」にフォーカスがある）
+    assert_recording_wave(first)
+    # 実行・検証（挿入。録音の前に入力していた文字の後ろに入る）
+    first.get_by_role("button", name="挿入", exact=True).click()
+    expect(first.locator("textarea")).to_have_value(f"{FIRST_TYPED}案 A にする", timeout=VOICE_TIMEOUT_MS)
+    # 実行・検証（2 件目の「修正」を再度押すと、入力していた文字がある）
+    if other != screen:
+        open_detail_comments(page, "C-2")
+    second = open_edit(page, other, "C-2")
+    expect(second.locator("textarea")).to_have_value(SECOND_TYPED)
+    # 実行・検証（「キャンセル」の後は、保存済みの本文がある）
+    second.get_by_role("button", name="キャンセル").click()
+    expect(second).to_have_count(0)
+    expect(open_edit(page, other, "C-2").locator("textarea")).to_have_value(SECOND_BODY)
+    assert patched == []
+    assert read_review_bodies(root) == [FIRST_BODY, SECOND_BODY]
