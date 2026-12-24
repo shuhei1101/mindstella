@@ -1,0 +1,86 @@
+# mdmark の <mdmark-view> の fill の確認（2026-12-24）
+
+対象: npm のパッケージ @shuhei_nishikawa/mdmark の 0.17.0 と 0.16.0（jsDelivr の配布物）
+高さ 600px の領域に flex: 1・min-height: 0 で配置し、ボードを右下の端までスクロールした後に測った
+
+## 結果
+
+Chromium 151.0.7922.34
+0.17.0 fill=True カード=100 幅=1000 {'要素': 600, 'ボード': 552, '縦の移動': 1234, '横の移動': 56, '最後のカードが領域内': True}
+0.17.0 fill=True カード=100 幅=768 {'要素': 600, 'ボード': 552, '縦の移動': 1234, '横の移動': 288, '最後のカードが領域内': True}
+0.17.0 fill=True カード=100 幅=600 {'要素': 600, 'ボード': 552, '縦の移動': 8409, '横の移動': 0, '最後のカードが領域内': True}
+0.17.0 fill=True カード=100 幅=390 {'要素': 600, 'ボード': 552, '縦の移動': 8409, '横の移動': 0, '最後のカードが領域内': True}
+0.17.0 fill=True カード=3 幅=1000 {'要素': 600, 'ボード': 552, '縦の移動': 0, '横の移動': 56, '最後のカードが領域内': True}
+0.17.0 fill=True カード=3 幅=768 {'要素': 600, 'ボード': 552, '縦の移動': 0, '横の移動': 288, '最後のカードが領域内': True}
+0.17.0 fill=True カード=3 幅=600 {'要素': 600, 'ボード': 552, '縦の移動': 22, '横の移動': 0, '最後のカードが領域内': True}
+0.17.0 fill=True カード=3 幅=390 {'要素': 600, 'ボード': 552, '縦の移動': 22, '横の移動': 0, '最後のカードが領域内': True}
+0.17.0 fill=False カード=100 幅=1000 {'要素': 600, 'ボード': 1786, '縦の移動': 0, '横の移動': 56, '最後のカードが領域内': False}
+0.17.0 fill=False カード=100 幅=768 {'要素': 600, 'ボード': 1786, '縦の移動': 0, '横の移動': 288, '最後のカードが領域内': False}
+0.17.0 fill=False カード=100 幅=600 {'要素': 600, 'ボード': 8961, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': False}
+0.17.0 fill=False カード=100 幅=390 {'要素': 600, 'ボード': 8961, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': False}
+0.17.0 fill=False カード=3 幅=1000 {'要素': 600, 'ボード': 121, '縦の移動': 0, '横の移動': 56, '最後のカードが領域内': True}
+0.17.0 fill=False カード=3 幅=768 {'要素': 600, 'ボード': 121, '縦の移動': 0, '横の移動': 288, '最後のカードが領域内': True}
+0.17.0 fill=False カード=3 幅=600 {'要素': 600, 'ボード': 574, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': True}
+0.17.0 fill=False カード=3 幅=390 {'要素': 600, 'ボード': 574, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': True}
+0.16.0 fill=True カード=100 幅=1000 {'要素': 600, 'ボード': 1786, '縦の移動': 0, '横の移動': 56, '最後のカードが領域内': False}
+0.16.0 fill=True カード=100 幅=768 {'要素': 600, 'ボード': 1786, '縦の移動': 0, '横の移動': 288, '最後のカードが領域内': False}
+0.16.0 fill=True カード=100 幅=600 {'要素': 600, 'ボード': 8961, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': False}
+0.16.0 fill=True カード=100 幅=390 {'要素': 600, 'ボード': 8961, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': False}
+0.16.0 fill=True カード=3 幅=1000 {'要素': 600, 'ボード': 121, '縦の移動': 0, '横の移動': 56, '最後のカードが領域内': True}
+0.16.0 fill=True カード=3 幅=768 {'要素': 600, 'ボード': 121, '縦の移動': 0, '横の移動': 288, '最後のカードが領域内': True}
+0.16.0 fill=True カード=3 幅=600 {'要素': 600, 'ボード': 574, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': True}
+0.16.0 fill=True カード=3 幅=390 {'要素': 600, 'ボード': 574, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': True}
+0.16.0 fill=False カード=100 幅=1000 {'要素': 600, 'ボード': 1786, '縦の移動': 0, '横の移動': 56, '最後のカードが領域内': False}
+0.16.0 fill=False カード=100 幅=768 {'要素': 600, 'ボード': 1786, '縦の移動': 0, '横の移動': 288, '最後のカードが領域内': False}
+0.16.0 fill=False カード=100 幅=600 {'要素': 600, 'ボード': 8961, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': False}
+0.16.0 fill=False カード=100 幅=390 {'要素': 600, 'ボード': 8961, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': False}
+0.16.0 fill=False カード=3 幅=1000 {'要素': 600, 'ボード': 121, '縦の移動': 0, '横の移動': 56, '最後のカードが領域内': True}
+0.16.0 fill=False カード=3 幅=768 {'要素': 600, 'ボード': 121, '縦の移動': 0, '横の移動': 288, '最後のカードが領域内': True}
+0.16.0 fill=False カード=3 幅=600 {'要素': 600, 'ボード': 574, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': True}
+0.16.0 fill=False カード=3 幅=390 {'要素': 600, 'ボード': 574, '縦の移動': 0, '横の移動': 0, '最後のカードが領域内': True}
+
+## コード（Python・Playwright。引数は 0.17.0 0.16.0）
+
+"""mdmark の <mdmark-view> の fill を、版と画面幅ごとに Chromium で測る。"""
+import sys
+from playwright.sync_api import sync_playwright
+
+PAGE = """<!doctype html><meta charset="utf-8"><link rel="stylesheet" crossorigin="anonymous" href="{base}/index.css">
+<style>body{{margin:0}}#area{{height:600px;display:flex;flex-direction:column}}mdmark-view{{flex:1;min-height:0}}</style>
+<div id="area"></div>"""
+SETUP = """async ({base, count, fill}) => {
+  await import(base + "/index.js");
+  const view = document.createElement("mdmark-view");
+  view.columns = ["状態"]; view.group = "状態"; view.default = "board"; view.viewSwitch = false; view.filterDrawer = false;
+  view.stackMaxWidth = 720; view.order = ["a","b","c","d","e"];
+  view.items = Array.from({length: count}, (_, i) => ({key: "T-" + i, values: {状態: "abcde"[i % 5]}}));
+  view.renderCard = (item) => { const e = document.createElement("div"); e.style.height = "60px"; e.textContent = item.key; return e; };
+  view.fill = fill;
+  document.querySelector("#area").replaceChildren(view);
+}"""
+MEASURE = """() => {
+  const view = document.querySelector("mdmark-view"), board = view.querySelector(".mdmark-view-board");
+  const box = (e) => Math.round(e.getBoundingClientRect().height);
+  board.scrollTop = 1e6; board.scrollLeft = 1e6;
+  const cards = [...view.querySelectorAll("*")].filter((e) => /^T-\\d+$/.test(e.textContent) && e.children.length === 0);
+  const area = document.querySelector("#area").getBoundingClientRect();
+  const bottom = Math.max(...cards.map((c) => c.getBoundingClientRect().bottom)), right = Math.max(...cards.map((c) => c.getBoundingClientRect().right));
+  return {要素: box(view), ボード: box(board), 縦の移動: Math.round(board.scrollTop), 横の移動: Math.round(board.scrollLeft), 最後のカードが領域内: bottom <= area.bottom + 1 && right <= innerWidth + 1};
+}"""
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    print("Chromium", browser.version)
+    for version in sys.argv[1:]:
+        base = f"https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@{version}/dist"
+        for fill in (True, False):
+            for count in (100, 3):
+                for width in (1000, 768, 600, 390):
+                    page = browser.new_page(viewport={"width": width, "height": 600})
+                    page.route("http://x.test/", lambda r: r.fulfill(body=PAGE.format(base=base), content_type="text/html"))
+                    page.goto("http://x.test/")
+                    page.evaluate(SETUP, {"base": base, "count": count, "fill": fill})
+                    page.wait_for_selector(".mdmark-view-board")
+                    page.wait_for_timeout(300)
+                    print(version, f"fill={fill} カード={count} 幅={width}", page.evaluate(MEASURE))
+                    page.close()
+    browser.close()
