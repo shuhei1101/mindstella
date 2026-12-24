@@ -1979,7 +1979,9 @@ def test_title_input_label(page: Page, spa_preview: str) -> None:
     _panel(page).get_by_role("button", name="編集する").click()
     # 検証
     form = page.get_by_role("form", name="D-1 を編集")
-    expect(form.get_by_role("textbox", name="タイトル", exact=True)).to_have_value("記録の形")
+    title = form.get_by_role("textbox", name="タイトル", exact=True)
+    expect(title).to_have_value("記録の形")
+    expect(title).to_have_attribute("required", "")
     expect(form.locator("label", has_text="タイトル").locator("[aria-hidden=true]")).to_have_text("*")
 
 
@@ -4049,6 +4051,38 @@ def test_escape_when_tooltip_shown(page: Page, spa_preview: str) -> None:
     # 検証
     expect(_tooltip(page)).to_have_count(0)
     expect(button).to_be_focused()
+    expect(_panel(page)).to_be_visible()
+    # 実行（2 回目）
+    page.keyboard.press("Escape")
+    # 検証（2 回目）
+    expect(_panel(page)).to_have_count(0)
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        pytest.param("tr[data-id='D-2'] button[data-id='D-2']", id="table_row"),
+        pytest.param("aside [data-key=title] a", id="panel_title"),
+    ],
+)
+def test_escape_when_id_tip_shown(page: Page, write_preview: WritePreview, make_item: MakeItem, selector: str) -> None:
+    """Tab で移って ID のツールチップを出した表の行とタイトルのリンクでは、最初の Esc でツールチップのみを消し、次の Esc で詳細パネルを閉じる（正常系）。"""
+    # 準備（Tab で次の要素へ移ってから戻り、キーボードで移したフォーカスにする）
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(make_item("D-1", title=TARGET_TITLE, status="未決定"), make_item("D-2", title=LINKED_TITLE, status="未決定"))
+    open_spa(page, url, "?tab=decisions&view=table&id=D-2")
+    expect(_panel(page)).to_be_visible()
+    host = page.locator(selector)
+    host.focus()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    expect(host).to_be_focused()
+    assert_tip(page)
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(page.locator(".term-tip")).to_have_count(0)
+    expect(host).to_be_focused()
     expect(_panel(page)).to_be_visible()
     # 実行（2 回目）
     page.keyboard.press("Escape")

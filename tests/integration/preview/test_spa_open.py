@@ -56,14 +56,20 @@ from preview_heading_diff_helpers import (
     range_view,
 )
 from preview_inert_helpers import (
+    ESCAPE_WAIT_MS,
     FRONT_LAYERS,
     UNPIN_NAME,
     BehindPanel,
+    EscapeCheck,
     FrontLayer,
+    OpenedFocus,
+    assert_escape_kept,
+    assert_escape_left_back,
+    assert_opened_focus,
     filter_drawer,
     open_behind_panel,
     open_front_layer,
-    pin_comments,
+    prepare_front_layer,
     side_panel,
     tabbed_regions,
 )
@@ -3441,23 +3447,20 @@ ITEM_FROM_PANEL = {
 RAISED_REGIONS = {1280: {"left", "right", "topbar", "tabs"}, 390: {"right"}}
 RETURNED_REGIONS = {1280: {"left", "topbar", "tabs"}, 390: {"left"}}
 
-# Esc を押した後に、何も閉じないことを確認するまで待つミリ秒
-ESCAPE_WAIT_MS = 300
-
 
 @pytest.mark.parametrize(
-    ("source", "width"),
+    ("source", "width", "focus", "escape"),
     [
-        pytest.param("thread", 1280, id="thread-w1280"),
-        pytest.param("thread", 390, id="thread-w390"),
-        pytest.param("review", 1280, id="review-w1280"),
-        pytest.param("edited", 1280, id="edited-w1280"),
-        pytest.param("edited", 390, id="edited-w390"),
-        pytest.param("added", 1280, id="added-w1280"),
-        pytest.param("added", 390, id="added-w390"),
-        pytest.param("thread_rule", 1280, id="thread_rule-w1280"),
-        pytest.param("thread_rule", 390, id="thread_rule-w390"),
-        pytest.param("review_rule", 1280, id="review_rule-w1280"),
+        pytest.param("thread", 1280, "pressed", "unchecked", id="thread-w1280-focus_pressed-escape_unchecked"),
+        pytest.param("thread", 390, "heading", "unchecked", id="thread-w390-focus_heading-escape_unchecked"),
+        pytest.param("review", 1280, "pressed", "unchecked", id="review-w1280-focus_pressed-escape_unchecked"),
+        pytest.param("edited", 1280, "pressed", "unchecked", id="edited-w1280-focus_pressed-escape_unchecked"),
+        pytest.param("edited", 390, "heading", "unchecked", id="edited-w390-focus_heading-escape_unchecked"),
+        pytest.param("added", 1280, "pressed", "unchecked", id="added-w1280-focus_pressed-escape_unchecked"),
+        pytest.param("added", 390, "heading", "unchecked", id="added-w390-focus_heading-escape_unchecked"),
+        pytest.param("thread_rule", 1280, "heading", "kept_then_left_back", id="thread_rule-w1280-focus_heading-escape_kept_then_left_back"),
+        pytest.param("thread_rule", 390, "heading", "kept", id="thread_rule-w390-focus_heading-escape_kept"),
+        pytest.param("review_rule", 1280, "heading", "kept_then_left_back", id="review_rule-w1280-focus_heading-escape_kept_then_left_back"),
     ],
 )
 def test_normal_when_item_from_panel_closed(
@@ -3470,6 +3473,8 @@ def test_normal_when_item_from_panel_closed(
     make_thread: MakeThread,
     source: str,
     width: int,
+    focus: OpenedFocus,
+    escape: EscapeCheck,
 ) -> None:
     """左のパネルの中から開いた詳細パネル・項目の追加の入力・ローカルルールのペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
     # 準備
@@ -3490,16 +3495,11 @@ def test_normal_when_item_from_panel_closed(
     opened = page.get_by_role("complementary", name=opened_name)
     # 実行
     pressed.click()
-    # 検証（幅 390px では、右のパネルの見出しへフォーカスを移す）
+    # 検証
     expect(opened).to_be_visible()
-    if width == 390:
-        expect(opened.get_by_role("heading", level=2).first).to_be_focused()
+    assert_opened_focus(opened, pressed, focus)
     # 実行・検証（ローカルルールのペインが前面にある間は、Esc で何も閉じない）
-    if opened_name == RULE_PANE_NAME:
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(ESCAPE_WAIT_MS)
-        expect(opened).to_be_visible()
-        assert [value for value in kept if value not in page.url] == []
+    assert_escape_kept(page, opened, escape)
     # 検証（操作できるパネルにのみ、Tab でフォーカスが移る）
     assert tabbed_regions(page) == RAISED_REGIONS[width]
     # 実行（閉じるボタンが、左のパネルとグレーアウトより前面にあって押せる）
@@ -3521,19 +3521,17 @@ def test_normal_when_item_from_panel_closed(
     expect(opened).to_have_count(0)
     assert tabbed_regions(page) == RETURNED_REGIONS[width]
     # 実行・検証（幅 1280px で左のパネルの中を押してから Esc を押すと、左のパネルが前の画面へ戻る）
-    if opened_name == RULE_PANE_NAME and width == 1280:
-        pressed.click()
-        expect(opened).to_be_visible()
-        side_panel(page).get_by_role("heading", level=2).first.click()
-        page.keyboard.press("Escape")
-        expect(page).not_to_have_url(re.compile(r"[?&](thread|review)="))
-        expect(side_panel(page)).to_be_visible()
-        expect(opened).to_be_visible()
+    assert_escape_left_back(page, opened, pressed, escape)
 
 
 @pytest.mark.parametrize(
-    "layer",
-    [pytest.param("comments", id="comments"), pytest.param("pinned", id="pinned"), pytest.param("display", id="display"), pytest.param("pending", id="pending")],
+    ("layer", "pinned_count"),
+    [
+        pytest.param("comments", 0, id="comments"),
+        pytest.param("pinned", 1, id="pinned"),
+        pytest.param("display", 0, id="display"),
+        pytest.param("pending", 0, id="pending"),
+    ],
 )
 def test_normal_when_panel_and_drawer_switched(
     page: Page,
@@ -3542,17 +3540,15 @@ def test_normal_when_panel_and_drawer_switched(
     make_edit: MakeEdit,
     make_thread: MakeThread,
     layer: FrontLayer,
+    pinned_count: int,
 ) -> None:
     """左のパネルと絞り込みのドロワーのどちらかを開くと、開いていた側を閉じる（正常系）。"""
     # 準備
     page.set_viewport_size(WIDE_SIZE)
     url, _ = write_panels_preview(make_item("D-1"), edits=(make_edit("E-1"),), threads=(make_thread("TH-1"),))
     open_spa(page, url, "?tab=decisions")
-    opener, close_name = FRONT_LAYERS[layer]
-    if layer == "pinned":
-        pin_comments(page)
-        page.get_by_role("button", name=close_name).click()
-        expect(side_panel(page)).to_have_count(0)
+    opener, _ = FRONT_LAYERS[layer]
+    prepare_front_layer(page, layer)
     topbar_button(page, "絞り込み").click()
     expect(filter_drawer(page)).to_be_visible()
     before = _history_length(page)
@@ -3571,10 +3567,11 @@ def test_normal_when_panel_and_drawer_switched(
     expect(page).not_to_have_url(re.compile(r"[?&]panel="))
     expect(filter_drawer(page).locator(":focus")).to_have_count(1)
     assert _history_length(page) == before
-    # 実行・検証（ピン止めしたコメントの一覧は、再度開くとピン止めのまま）
-    if layer == "pinned":
-        topbar_button(page, opener).click()
-        expect(page.get_by_role("button", name=UNPIN_NAME)).to_have_attribute("aria-pressed", "true")
+    # 実行（左のパネルを再度開く）
+    topbar_button(page, opener).click()
+    # 検証（ピン止めしたコメントの一覧のみ、ピン止めのまま）
+    expect(side_panel(page)).to_be_visible()
+    expect(page.get_by_role("button", name=UNPIN_NAME)).to_have_count(pinned_count)
 
 
 def test_normal_when_back_to_opened_panel(
@@ -3601,37 +3598,64 @@ def test_normal_when_back_to_opened_panel(
     expect(filter_drawer(page)).to_have_count(0)
 
 
-# 開いたパネルごとの、Tab でフォーカスが移る区画（後ろに右のパネルが無い場合と、ある場合）
-FRONT_REGIONS: dict[tuple[FrontLayer, int], tuple[set[str], set[str]]] = {
-    ("comments", 1280): ({"left", "topbar", "tabs"}, {"left", "topbar", "tabs"}),
-    ("comments", 390): ({"left"}, {"left"}),
-    ("pinned", 1280): ({"left", "topbar", "tabs", "main"}, {"left", "topbar", "tabs", "main", "right"}),
-    ("pinned", 390): ({"left"}, {"left"}),
-    ("display", 1280): ({"left", "topbar", "tabs"}, {"left", "topbar", "tabs"}),
-    ("display", 390): ({"left"}, {"left"}),
-    ("pending", 1280): ({"left", "topbar", "tabs"}, {"left", "topbar", "tabs"}),
-    ("pending", 390): ({"left"}, {"left"}),
-    ("drawer", 1280): ({"drawer", "topbar", "tabs"}, {"drawer", "topbar", "tabs"}),
-    ("drawer", 390): ({"drawer", "topbar", "tabs"}, {"drawer"}),
-}
+# 開いたパネルの後ろを操作できない間に、Tab でフォーカスが移る区画
+LEFT_ONLY = {"left"}
+LEFT_AND_TOPBAR = {"left", "topbar", "tabs"}
+DRAWER_ONLY = {"drawer"}
+DRAWER_AND_TOPBAR = {"drawer", "topbar", "tabs"}
+
+# コメントの一覧をピン止めしている間に、Tab でフォーカスが移る区画
+ALL_WITHOUT_RIGHT = {"left", "topbar", "tabs", "main"}
+ALL_WITH_LEFT = {"left", "topbar", "tabs", "main", "right"}
 
 # 開いたパネルを閉じた後に、Tab でフォーカスが移る区画
 CLOSED_REGIONS = {"main", "right", "topbar", "tabs"}
 
 
-@pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
+# regions は開いた直後、item_regions は全体の検索から項目を開いて右のパネルがある間の区画
 @pytest.mark.parametrize(
-    "behind",
-    [pytest.param("none", id="behind_none"), pytest.param("detail", id="behind_detail"), pytest.param("rule", id="behind_rule"), pytest.param("add", id="behind_add")],
-)
-@pytest.mark.parametrize(
-    "layer",
+    ("layer", "behind", "width", "regions", "item_regions"),
     [
-        pytest.param("comments", id="comments"),
-        pytest.param("pinned", id="pinned"),
-        pytest.param("display", id="display"),
-        pytest.param("pending", id="pending"),
-        pytest.param("drawer", id="drawer"),
+        pytest.param("comments", "none", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="comments-behind_none-w1280"),
+        pytest.param("comments", "none", 390, LEFT_ONLY, LEFT_ONLY, id="comments-behind_none-w390"),
+        pytest.param("comments", "detail", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="comments-behind_detail-w1280"),
+        pytest.param("comments", "detail", 390, LEFT_ONLY, LEFT_ONLY, id="comments-behind_detail-w390"),
+        pytest.param("comments", "rule", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="comments-behind_rule-w1280"),
+        pytest.param("comments", "rule", 390, LEFT_ONLY, LEFT_ONLY, id="comments-behind_rule-w390"),
+        pytest.param("comments", "add", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="comments-behind_add-w1280"),
+        pytest.param("comments", "add", 390, LEFT_ONLY, LEFT_ONLY, id="comments-behind_add-w390"),
+        pytest.param("pinned", "none", 1280, ALL_WITHOUT_RIGHT, ALL_WITH_LEFT, id="pinned-behind_none-w1280"),
+        pytest.param("pinned", "none", 390, LEFT_ONLY, LEFT_ONLY, id="pinned-behind_none-w390"),
+        pytest.param("pinned", "detail", 1280, ALL_WITH_LEFT, ALL_WITH_LEFT, id="pinned-behind_detail-w1280"),
+        pytest.param("pinned", "detail", 390, LEFT_ONLY, LEFT_ONLY, id="pinned-behind_detail-w390"),
+        pytest.param("pinned", "rule", 1280, ALL_WITH_LEFT, ALL_WITH_LEFT, id="pinned-behind_rule-w1280"),
+        pytest.param("pinned", "rule", 390, LEFT_ONLY, LEFT_ONLY, id="pinned-behind_rule-w390"),
+        pytest.param("pinned", "add", 1280, ALL_WITH_LEFT, ALL_WITH_LEFT, id="pinned-behind_add-w1280"),
+        pytest.param("pinned", "add", 390, LEFT_ONLY, LEFT_ONLY, id="pinned-behind_add-w390"),
+        pytest.param("display", "none", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="display-behind_none-w1280"),
+        pytest.param("display", "none", 390, LEFT_ONLY, LEFT_ONLY, id="display-behind_none-w390"),
+        pytest.param("display", "detail", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="display-behind_detail-w1280"),
+        pytest.param("display", "detail", 390, LEFT_ONLY, LEFT_ONLY, id="display-behind_detail-w390"),
+        pytest.param("display", "rule", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="display-behind_rule-w1280"),
+        pytest.param("display", "rule", 390, LEFT_ONLY, LEFT_ONLY, id="display-behind_rule-w390"),
+        pytest.param("display", "add", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="display-behind_add-w1280"),
+        pytest.param("display", "add", 390, LEFT_ONLY, LEFT_ONLY, id="display-behind_add-w390"),
+        pytest.param("pending", "none", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="pending-behind_none-w1280"),
+        pytest.param("pending", "none", 390, LEFT_ONLY, LEFT_ONLY, id="pending-behind_none-w390"),
+        pytest.param("pending", "detail", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="pending-behind_detail-w1280"),
+        pytest.param("pending", "detail", 390, LEFT_ONLY, LEFT_ONLY, id="pending-behind_detail-w390"),
+        pytest.param("pending", "rule", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="pending-behind_rule-w1280"),
+        pytest.param("pending", "rule", 390, LEFT_ONLY, LEFT_ONLY, id="pending-behind_rule-w390"),
+        pytest.param("pending", "add", 1280, LEFT_AND_TOPBAR, LEFT_AND_TOPBAR, id="pending-behind_add-w1280"),
+        pytest.param("pending", "add", 390, LEFT_ONLY, LEFT_ONLY, id="pending-behind_add-w390"),
+        pytest.param("drawer", "none", 1280, DRAWER_AND_TOPBAR, DRAWER_AND_TOPBAR, id="drawer-behind_none-w1280"),
+        pytest.param("drawer", "none", 390, DRAWER_AND_TOPBAR, DRAWER_ONLY, id="drawer-behind_none-w390"),
+        pytest.param("drawer", "detail", 1280, DRAWER_AND_TOPBAR, DRAWER_AND_TOPBAR, id="drawer-behind_detail-w1280"),
+        pytest.param("drawer", "detail", 390, DRAWER_ONLY, DRAWER_ONLY, id="drawer-behind_detail-w390"),
+        pytest.param("drawer", "rule", 1280, DRAWER_AND_TOPBAR, DRAWER_AND_TOPBAR, id="drawer-behind_rule-w1280"),
+        pytest.param("drawer", "rule", 390, DRAWER_ONLY, DRAWER_ONLY, id="drawer-behind_rule-w390"),
+        pytest.param("drawer", "add", 1280, DRAWER_AND_TOPBAR, DRAWER_AND_TOPBAR, id="drawer-behind_add-w1280"),
+        pytest.param("drawer", "add", 390, DRAWER_ONLY, DRAWER_ONLY, id="drawer-behind_add-w390"),
     ],
 )
 def test_normal_when_behind_panel_inert(
@@ -3644,6 +3668,8 @@ def test_normal_when_behind_panel_inert(
     layer: FrontLayer,
     behind: BehindPanel,
     width: int,
+    regions: set[str],
+    item_regions: set[str],
 ) -> None:
     """左のパネルかドロワーを開いている間、後ろの画面を操作できなくし、閉じると戻す（正常系）。"""
     # 準備（幅 1280px で両方を開いてから、確認する幅にする）
@@ -3654,8 +3680,6 @@ def test_normal_when_behind_panel_inert(
     front = open_front_layer(page, layer)
     page.set_viewport_size({"width": width, "height": 800})
     close = front.get_by_role("button", name=FRONT_LAYERS[layer][1])
-    without_right, with_right = FRONT_REGIONS[layer, width]
-    regions = without_right if behind == "none" else with_right
     # 実行・検証（開いたパネルが前に出て、閉じるボタンを押せる）
     close.click(trial=True)
     assert tabbed_regions(page) == regions
@@ -3682,7 +3706,7 @@ def test_normal_when_behind_panel_inert(
     expect(search_dialog).to_be_hidden()
     expect(page.get_by_role("complementary", name="詳細")).to_contain_text("D-2の題")
     expect(front).to_be_visible()
-    assert tabbed_regions(page) == with_right
+    assert tabbed_regions(page) == item_regions
     # 実行（開いたパネルを閉じる）
     close.click()
     # 検証

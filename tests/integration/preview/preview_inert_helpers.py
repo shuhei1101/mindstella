@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal, cast
 
 from playwright.sync_api import Locator, Page, expect
@@ -22,6 +23,15 @@ FRONT_LAYERS: dict[FrontLayer, tuple[str, str]] = {
     "pending": ("保存待ち", "保存待ちの編集を閉じる"),
     "drawer": ("絞り込み", "絞り込みを閉じる"),
 }
+
+# 左のパネルから開いた右のパネルへの、Esc の確認（しない・何も閉じない・続けて左のパネルの中からは前の画面へ戻る）
+type EscapeCheck = Literal["unchecked", "kept", "kept_then_left_back"]
+
+# 右のパネルを開いた直後のフォーカスの位置（右のパネルの見出し・左のパネルの中の押した要素）
+type OpenedFocus = Literal["heading", "pressed"]
+
+# Esc を押した後に、何も閉じないことを確認するまで待つミリ秒
+ESCAPE_WAIT_MS = 300
 
 # ピン止めの切り替えのボタンの名前
 PIN_NAME = "ピン止めする（外側を押しても閉じない）"
@@ -114,3 +124,42 @@ def open_behind_panel(page: Page, url: str, panel: BehindPanel) -> None:
             open_spa(page, url, "?tab=decisions")
             page.get_by_role("button", name="検討事項の項目を追加").click()
             expect(page.get_by_role("complementary", name="検討事項を追加")).to_be_visible()
+
+
+def prepare_front_layer(page: Page, layer: FrontLayer) -> None:
+    """ピン止めしたコメントの一覧を開く場合に、先にピン止めして閉じておく。"""
+    if layer == "pinned":
+        pin_comments(page)
+        page.get_by_role("button", name=FRONT_LAYERS[layer][1]).click()
+        expect(side_panel(page)).to_have_count(0)
+
+
+def assert_opened_focus(opened: Locator, pressed: Locator, focus: OpenedFocus) -> None:
+    """右のパネルを開いた直後のフォーカスの位置を確認する。"""
+    expected = opened.get_by_role("heading", level=2).first if focus == "heading" else pressed
+    expect(expected).to_be_focused()
+
+
+def assert_escape_kept(page: Page, opened: Locator, check: EscapeCheck) -> None:
+    """前面のローカルルールのペインを開いている間は、Esc でペインも左のパネルも変わらないことを確認する。"""
+    if check == "unchecked":
+        return
+    url = page.url
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(ESCAPE_WAIT_MS)
+    expect(opened).to_be_visible()
+    expect(side_panel(page)).to_be_visible()
+    expect(page).to_have_url(url)
+
+
+def assert_escape_left_back(page: Page, opened: Locator, pressed: Locator, check: EscapeCheck) -> None:
+    """ローカルルールのペインを再度開き、左のパネルの中を押してから Esc を押すと、左のパネルが前の画面へ戻ることを確認する。"""
+    if check != "kept_then_left_back":
+        return
+    pressed.click()
+    expect(opened).to_be_visible()
+    side_panel(page).get_by_role("heading", level=2).first.click()
+    page.keyboard.press("Escape")
+    expect(page).not_to_have_url(re.compile(r"[?&](thread|review)="))
+    expect(side_panel(page)).to_be_visible()
+    expect(opened).to_be_visible()

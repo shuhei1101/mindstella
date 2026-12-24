@@ -79,6 +79,7 @@ def test_title_label(page: Page, spa_preview: str) -> None:
     open_spa(page, spa_preview, "?tab=settings")
     # 検証
     expect(page.get_by_role("textbox", name="題名")).to_have_attribute("type", "text")
+    expect(page.get_by_role("textbox", name="題名")).to_have_attribute("required", "")
     expect(page.locator("label", has_text=re.compile("^題名")).locator("[aria-hidden=true]")).to_have_text("*")
     for key in ("target_label", "playbooks", "phases", "goal", "targets", "categories"):
         expect(page.locator(f"[data-key={key}]")).to_have_count(0)
@@ -234,6 +235,7 @@ def test_history_limit_label(page: Page, spa_preview: str) -> None:
     open_spa(page, spa_preview, "?tab=settings")
     # 検証
     expect(page.get_by_role("spinbutton", name="保持する回数")).to_be_visible()
+    expect(page.get_by_role("spinbutton", name="保持する回数")).to_have_attribute("required", "")
     expect(page.locator("label", has_text="保持する回数").locator("[aria-hidden=true]")).to_have_text("*")
 
 
@@ -399,6 +401,7 @@ def test_switch_form_opens(page: Page, spa_preview: str) -> None:
     target = section.get_by_role("textbox", name="切り替え先のアカウント")
     expect(target).to_be_visible()
     expect(target).to_have_attribute("maxlength", "1024")
+    expect(target).to_have_attribute("required", "")
     expect(section.locator("label", has_text="切り替え先のアカウント").locator("[aria-hidden=true]")).to_have_text("*")
     expect(section.get_by_role("radiogroup", name="会話")).to_be_visible()
     expect(section.get_by_role("radio", name="新規の会話で始める")).to_be_checked()
