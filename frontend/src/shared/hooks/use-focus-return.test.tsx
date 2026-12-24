@@ -77,8 +77,6 @@ describe("useFocusReturn", () => {
 
   // 開発時の再実行で、開いている間にフォーカスを移さない（正常系）
   test("use_focus_return_when_not_moved (strict_mode)", async () => {
-    // 準備（前のテストの部品を削除した後の移動を終わらせる）
-    await settle();
     // 実行
     render(<StrictMode><Screen shown returnFocusTo={() => [button("A")]} /></StrictMode>);
     await settle();
@@ -88,8 +86,7 @@ describe("useFocusReturn", () => {
 
   // 閉じた直後に開き直した場合は移さない（正常系）
   test("use_focus_return_when_not_moved (reopened)", async () => {
-    // 準備（前のテストの部品を削除した後の移動を終わらせる）
-    await settle();
+    // 準備
     const candidates = (): readonly (HTMLElement | null)[] => [button("A")];
     const { rerender } = render(<Screen shown returnFocusTo={candidates} />);
     // 実行

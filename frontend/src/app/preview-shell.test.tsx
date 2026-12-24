@@ -1116,13 +1116,10 @@ describe("PreviewShell focus", () => {
 
   // 記録に無い項目の URL を開いても、フォーカスを移さない（正常系）
   test("preview_shell_when_unknown_item", async () => {
-    // 準備（前のテストの画面を削除した後のフォーカスの移動を終わらせる）
-    const settle = async (): Promise<void> => { await act(async () => { await new Promise((resolve) => { window.setTimeout(resolve, 50); }); }); };
-    await settle();
     // 実行
     renderRoute(`${TABLE}&id=T-99`);
     await waitFor(() => { expect(search().has("id")).toBe(false); });
-    await settle();
+    await act(async () => { await new Promise((resolve) => { window.setTimeout(resolve, 50); }); });
     // 検証
     expect(document.body).toHaveFocus();
   });
