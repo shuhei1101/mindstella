@@ -70,9 +70,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T07:23:21.310125+00:00'
   - process: 部品設計
-    status: todo
+    status: done
+    note: CMP-362-1・CMP-489-20・CMP-489-46・CMP-701-1
+    updated_by: planner
+    updated_at: '2026-12-24T07:51:00.251776+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-489-2・SCR-489-11・SCR-489-20・SCR-489-24・SCR-489-28・SCR-489-32・SCR-797-1
+    updated_by: planner
+    updated_at: '2026-12-24T07:51:00.251776+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正

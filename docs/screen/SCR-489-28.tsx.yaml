@@ -47,6 +47,8 @@ elements:
     type: 文字列
     target: 保存待ちの編集の追加.value（key が summary）
     status: planned
+    required: true
+    required_label: '*'
   - name: 関連する場所
     kind: table
     position: 設定のまとまり
@@ -84,6 +86,8 @@ elements:
     hint: 変更履歴に残す書き換えのまとまりの数
     target: 保存待ちの編集の追加.value（key が history_limit）
     status: planned
+    required: true
+    required_label: '*'
   - name: 説明
     kind: textarea
     position: 設定のまとまり > 題名の下
@@ -161,6 +165,7 @@ elements:
     hint: Claude Code の設定のフォルダ。~ から始めて記載できます。
     max_length: 1024
     target: 画面からの MindStella のセッションの再起動.account（前後の空白を除いた値）
+    required_label: '*'
   - name: 会話
     kind: radio
     position: MindStella のセッション > 切り替えのフォーム
