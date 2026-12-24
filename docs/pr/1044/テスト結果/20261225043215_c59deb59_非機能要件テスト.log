@@ -1,0 +1,23 @@
+# commit: c59deb59
+$ pytest tests/nfr -v
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/ms1043-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-lint-align-ruff-rules
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 11 items
+
+tests/nfr/test_preview_reflect_time.py::test_preview_reflect_time[chromium] PASSED [  9%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[adopt] PASSED [ 18%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[thread] PASSED [ 27%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[update_thread] PASSED [ 36%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[set_thread_status] PASSED [ 45%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time[reply] PASSED [ 54%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[adopt] PASSED [ 63%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[thread] PASSED [ 72%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[update_thread] PASSED [ 81%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[set_thread_status] PASSED [ 90%]
+tests/nfr/test_record_operation_time.py::test_record_operation_time_when_multiple_items[reply] PASSED [100%]
+
+============================= 11 passed in 12.58s ==============================
