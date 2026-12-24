@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T07:23:21.310125+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-489-70。IF-489-28 は入出力が変わらないため変更しない
+    updated_by: planner
+    updated_at: '2026-12-24T07:39:25.508158+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・説明文を変えないため対象外
