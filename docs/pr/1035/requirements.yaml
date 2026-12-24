@@ -118,3 +118,6 @@ scope_out:
   - item: .storybook-react/ の TypeScript のファイルを型検査の対象に加えることと、main.ts の既存の違反 2 件の修正
     reason: frontend/tsconfig.json の include が、名前が . で始まるフォルダを検査していない。検査の対象の変更は要望に含まれない。引数を変更した関数を呼び出す preview.tsx の 1 行は、この PR で修正した
     plan: '#1037'
+  - item: 設定の画面のストーリー（LongText・Many・OverLimit）の play が、関連する場所の URL の入力欄の読み上げ名の不一致で失敗することの修正
+    reason: ストーリーと画面設計の読み上げ名が実装と一致しない。変更前のコードでも同じ失敗になり、引数の受け方とは別の原因のため、今回の要望に含まれない
+    plan: '#1038'

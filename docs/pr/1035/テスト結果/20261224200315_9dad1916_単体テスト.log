@@ -3,7 +3,9 @@
 # jsdom の 81 ファイル: 56 ファイルが失敗（315 件）、25 ファイルは全件合格（合格は合計 957 件）
 #   待ちを使い切るテストで長時間化するため、--testTimeout 1500 を指定した。実装の後は、同じ指定で 1,272 件が全て合格した
 # ブラウザの 3 ファイル: voice-persist が chromium と webkit で失敗（計 14 件）、frame-polling と html-frame は全件合格
-# 実装の前から合格した 27 ファイル。呼び出す画面のコードの引数が変わらないか、テストの中の補助関数のみを変更したファイルである
+# 実装の前から合格した 27 ファイル。呼び出す画面のコードの引数が変わらないか、テストの中の補助関数のみを変更したファイルである。
+# 例外は use-comments.test.tsx と use-session-account.test.tsx。引数が変わる関数を呼ぶが、送信した中身を確認していなかったため合格した。
+# 確認を加えて取り直した結果は 20261224205004_66595687_単体テスト.log
 #   frontend/src/features/comments/comments-panel/comments-panel.test.tsx
 #   frontend/src/features/comments/shared/thread-row.test.tsx
 #   frontend/src/features/comments/shared/use-threads.test.tsx
