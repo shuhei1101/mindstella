@@ -248,3 +248,21 @@ docs:
     new: false
     change: 本文の段落を敬体にする（#939）
     status: todo
+  - page: docs/interface/IF-489-55.yaml
+    new: false
+    change: mdmark の map の定義の複製元の commit を v0.17.1 に更新する（#1019）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T19:59:08.578739+00:00'
+  - page: docs/module/MOD-489-167.yaml
+    new: false
+    change: mdmark の map の定義の複製元の commit を v0.17.1 に更新する（#1019）
+    status: todo
+  - page: docs/component/CMP-489-44.tsx.yaml
+    new: false
+    change: onOpen のイベントを追加する（#1036）
+    status: todo
+  - page: docs/component/CMP-695-4.tsx.yaml
+    new: false
+    change: onOpen のイベントを追加する（#1036）
+    status: todo
