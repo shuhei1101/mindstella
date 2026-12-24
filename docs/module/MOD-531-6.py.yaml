@@ -399,6 +399,13 @@ functions:
         exception: 注入文を作れない
 notes:
   ログ: '`logging` を使わず、送信できなかったときだけ標準エラーに `[mindstella] {理由}` の 1 行を `print` で書く（フックのスクリプトは単一ファイルのスクリプトの規約に従い、Claude Code がフックの標準エラーを記録する）'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `render_fallback` | fallback・注入・context・subprocess・子プロセス | このファイルの `fallback_context`、『ensure_server.py』・『backup.py』の `subprocess.run` の呼び出し | 別に新規作成する。`fallback_context` は決まりを持たない短い文を組み立て、`render_fallback` も失敗した場合に使用する。`subprocess.run` の呼び出しは起動するコマンドと失敗の扱いが違う |
+    | `RESUME_TIMEOUT_SEC` | timeout・上限・再開の状況 | このファイルの `POST_TIMEOUT_SEC` | 別に新規作成する。非機能要件で値の根拠を分けており、出来事の送信の上限とは意味が違う |
+    | `RULES_TIMEOUT_SEC` | timeout・上限・子プロセス | 『check_env.py』の `_PROBE_TIMEOUT_SEC`、『ensure_server.py』の `START_TIMEOUT_SEC` | 別に新規作成する。待つ処理が違い、値の根拠も違う |
+    | `FALLBACK_SCRIPT` | スクリプト・パス・`__file__` | 無い | 別に新規作成する |
 visibility: internal
 lead: SessionStart のフックの入口。出来事を送信し、再開の状況と注入文を返す。
 data_models:

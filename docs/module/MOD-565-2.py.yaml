@@ -344,3 +344,8 @@ data_models:
         description: '読み込めない理由（`{例外の種類}: {メッセージ}`）。読み込めたとき `None`'
     refs:
       - IF-489-32#constraints[圧縮の後に注入する文書]
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `unavailable_context` | context・注入・fallback・unavailable・代替 | このファイルの `summarize_resume`・`fit_compact_docs`・`render_context`、『session_hook.py』の `fallback_context` | 別に新規作成し、`fit_compact_docs`・`render_context` を呼ぶ。`summarize_resume` は記録・スレッド・履歴の読み込みが役割で、広げると読み込むかを切り替える引数が増える。`fallback_context` は標準ライブラリのみで動く短い文で、決まりを持たない |
