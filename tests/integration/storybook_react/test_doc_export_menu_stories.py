@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import cast
 
 import pytest
-from json_values import as_float
+from json_values import as_str
 from playwright.sync_api import ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -87,7 +87,7 @@ def test_busy(open_story: OpenStory) -> None:
     assert (
         cast(object, buttons.nth(0).locator("svg").evaluate("e => getComputedStyle(e).animationName")) != "none"
     )
-    assert float(as_float(cast(object, buttons.nth(1).evaluate("e => getComputedStyle(e).opacity")))) < 1
+    assert float(as_str(cast(object, buttons.nth(1).evaluate("e => getComputedStyle(e).opacity")))) < 1
     expect(buttons.nth(0)).to_be_focused()
 
 

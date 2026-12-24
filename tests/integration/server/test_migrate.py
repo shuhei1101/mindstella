@@ -884,7 +884,7 @@ def test_normal_when_mdmark_documents(
     second = (root / "docs" / "A-2.mark.md").read_text(encoding="utf-8")
     assert '<!-- table: {"kind": "data"' in second
     settings = as_dict(cast(object, yaml.safe_load((record / SETTINGS).read_text(encoding="utf-8"))))
-    assert {"llm", "script"} <= set(as_list(as_dict(as_dict(settings["mdmark"])["map"])["kinds"]))
+    assert {"llm", "script"} <= set(as_dict(as_dict(as_dict(settings["mdmark"])["map"])["kinds"]))
     # v0.13.0 の 5 件目（mdmark_documents）の報告の行
     prefix = f"{MDMARK_STEP_VERSION} #{MDMARK_STEP_INDEX}: "
     assert [line for line in as_list(result.data["reports"]) if as_str(line).startswith(prefix)] != []
@@ -1462,7 +1462,7 @@ def test_normal_when_confirmed_removed(
     (records / VERSION_FILE).write_text("v0.13.0\n", encoding="utf-8")
     history_path = records / "history.yaml"
     rows = as_dict(cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8"))))["items"]
-    d1 = {key: as_dict(as_dict(rows)["D-1"])[key] for key in ("created", "updated", "history") if key in as_list(as_dict(rows)["D-1"])}
+    d1 = {key: as_dict(as_dict(rows)["D-1"])[key] for key in ("created", "updated", "history") if key in as_dict(as_dict(rows)["D-1"])}
     rows = {key: value for key, value in as_dict(rows).items() if key != "D-2"}
     write_yaml(
         history_path,

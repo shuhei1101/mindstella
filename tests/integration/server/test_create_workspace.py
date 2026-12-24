@@ -13,7 +13,7 @@ from typing import cast
 
 import pytest
 import yaml
-from json_values import as_dict, as_dicts, as_list, as_str, as_strs
+from json_values import as_dict, as_dicts, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR
 from session_fixtures import HTTP_TIMEOUT_SEC, SessionWorld, wait_until
 from workspace_fixtures import LISTEN_HOST
@@ -641,7 +641,7 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
     # 検証
     items = as_dicts(as_dict(cast(object, yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8"))))["items"])
     assert [(item["id"], item["status"]) for item in items] == [("D-1", "未決定")]
-    assert {"created", "updated"} & set(as_list(items[0])) == set()
+    assert {"created", "updated"} & set(as_dict(items[0])) == set()
     assert [item["id"] for item in as_dicts(term["items"])] == ["G-1"]
     assert "読み込めない" not in json.dumps(term, ensure_ascii=False)
     terms = as_dict(cast(object, yaml.safe_load((records / "terms.yaml").read_text(encoding="utf-8"))))["items"]

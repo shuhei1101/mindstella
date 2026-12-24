@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from json_values import as_dict, as_float, as_int, as_list
+from json_values import as_float, as_int, as_list, as_str
 from playwright.sync_api import Page, ViewportSize
 
 from .storybook_react_fixture_types import OpenStory
@@ -88,7 +88,7 @@ def test_folded_lines(open_story: OpenStory) -> None:
     assert page.get_attribute(MORE, "aria-label") == "項目を指さないコメントの続きを表示"
     assert cast(object, page.evaluate(ARROW_ANGLE_SCRIPT)) == 90
     # 畳んだ部分も DOM に残る（読み上げは飛ばさない）
-    assert "変更履歴の時点の並びが分かりにくい" in as_dict(cast(object, page.eval_on_selector(BODY, "e => e.textContent")))
+    assert "変更履歴の時点の並びが分かりにくい" in as_str(cast(object, page.eval_on_selector(BODY, "e => e.textContent")))
 
 
 def test_folded_wrap(open_story: OpenStory) -> None:

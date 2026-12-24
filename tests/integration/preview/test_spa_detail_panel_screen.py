@@ -791,7 +791,7 @@ def test_selection_search_hidden_when_diff(page: Page, write_history_preview: Wr
     # 実行
     page.evaluate(SELECT_BETWEEN_JS, [".md p", "最初の段落です。", "最初の段落です。"])
     # 検証（文字を選べていて、ボタンの要素も無い）
-    assert "最初の段落です。" in as_dict(cast(object, page.evaluate("getSelection().toString()")))
+    assert "最初の段落です。" in as_str(cast(object, page.evaluate("getSelection().toString()")))
     expect(panel.locator("button.mdmark-selection-action")).to_have_count(0)
 
 

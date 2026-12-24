@@ -1138,7 +1138,7 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
     page.wait_for_function("() => !location.search.includes('tab=')")
     assert _history_length(page) == before
     prefs = as_dict(cast(object, json.loads(cast("str", page.evaluate(f"localStorage.getItem('{PREFS_KEY}' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))")))))
-    assert "notes" not in as_dict(prefs["kinds"])
+    assert "notes" not in as_list(prefs["kinds"])
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == config_before
     # 実行（ワークスペースの既定にする）
     panel.get_by_role("button", name="ワークスペースの既定にする").click()

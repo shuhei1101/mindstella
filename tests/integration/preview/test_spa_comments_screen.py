@@ -9,7 +9,7 @@ from typing import cast
 
 import pytest
 from integration.voice_button_helpers import assert_voice_buttons
-from json_values import as_dict, as_dicts, as_int, as_str_or_none
+from json_values import as_dict, as_dicts, as_str, as_str_or_none
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_focus_helpers import assert_focused_without_tooltip, topbar_button
 from preview_comment_helpers import read_workspace_yaml
@@ -154,7 +154,7 @@ def test_status_filter_look(page: Page, spa_comments_preview: tuple[str, Path]) 
     unselected = group.get_by_role("button", name="クローズ")
     # 検証
     assert cast(object, selected.evaluate("e => getComputedStyle(e).backgroundColor")) == cast(object, page.evaluate(_RESOLVE_COLOR_JS, "--mantine-color-tab-selected"))
-    assert int(as_int(cast(object, selected.evaluate("e => getComputedStyle(e).fontWeight")))) > int(as_int(cast(object, unselected.evaluate("e => getComputedStyle(e).fontWeight"))))
+    assert int(as_str(cast(object, selected.evaluate("e => getComputedStyle(e).fontWeight")))) > int(as_str(cast(object, unselected.evaluate("e => getComputedStyle(e).fontWeight"))))
     assert cast(object, group.evaluate("e => getComputedStyle(e).borderTopWidth")) != "0px"
 
 

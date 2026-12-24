@@ -340,7 +340,7 @@ def test_normal_when_media_embedded(
     assert (media_dir / "old.mp3").read_bytes() == b"old"
     assert not (media_dir / "shot.png").exists()
     data = as_dict(cast(object, json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))))
-    exported = as_dict(as_dict(data["bodies"])["../docs/A-1.mark.md"])
+    exported = as_str(as_dict(data["bodies"])["../docs/A-1.mark.md"])
     assert "](./配る_files/clip.mp4)" in exported
     assert "](data:image/png;base64," in exported
     assert "../files/" not in exported

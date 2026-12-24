@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import expect
 
 from .color_helpers import resolve_color
-from json_values import as_dict
+from json_values import as_str
 from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
@@ -128,4 +128,4 @@ def test_with_count(open_story: OpenStory) -> None:
     # 検証
     expect(buttons).to_have_text(["オープン128", "クローズ12", "すべて140"])
     expect(counts).to_have_text(["128", "12", "140"])
-    assert "JetBrains Mono" in as_dict(cast(object, counts.first.evaluate("e => getComputedStyle(e).fontFamily")))
+    assert "JetBrains Mono" in as_str(cast(object, counts.first.evaluate("e => getComputedStyle(e).fontFamily")))

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from json_values import as_dict, as_dicts, as_list, as_str
+from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import REPO_ROOT
 
 from .fixture_types import FindOldPython, MakeVenv
@@ -110,13 +110,13 @@ def test_error_when_venv_missing(tmp_path: Path) -> None:
     assert packages["mcp"]["installed"] is None
     assert packages["sse-starlette"]["installed"] is None
     assert packages["Jinja2"]["installed"] is None
-    assert "-m venv" in as_dict(payload["install"])
-    assert str(venv_dir) in as_list(payload["install"])
-    assert "PyYAML>=5.1" in as_dict(payload["install"])
-    assert "jsonschema>=4.18.0" in as_dict(payload["install"])
-    assert "mcp>=2.3.0" in as_dict(payload["install"])
-    assert "sse-starlette>=3.2.0" in as_dict(payload["install"])
-    assert "Jinja2>=3.1" in as_dict(payload["install"])
+    assert "-m venv" in as_str(payload["install"])
+    assert str(venv_dir) in as_str(payload["install"])
+    assert "PyYAML>=5.1" in as_str(payload["install"])
+    assert "jsonschema>=4.18.0" in as_str(payload["install"])
+    assert "mcp>=2.3.0" in as_str(payload["install"])
+    assert "sse-starlette>=3.2.0" in as_str(payload["install"])
+    assert "Jinja2>=3.1" in as_str(payload["install"])
     # そろえるコマンドをそのまま実行すると仮想環境ができ、もう一度確かめると全てそろっている
     _skip_without_network()
     _run_install_command(as_str(payload["install"]))
@@ -160,13 +160,13 @@ def test_error_when_dependency_missing(make_venv: MakeVenv) -> None:
     assert packages["sse-starlette"]["ok"] is False
     assert packages["Jinja2"]["installed"] is None
     assert packages["Jinja2"]["ok"] is False
-    assert f'"{payload["python_path"]}" -m pip install' in as_list(payload["install"])
-    assert "PyYAML>=5.1" in as_dict(payload["install"])
-    assert "jsonschema>=4.18.0" in as_dict(payload["install"])
-    assert "mcp>=2.3.0" in as_dict(payload["install"])
-    assert "sse-starlette>=3.2.0" in as_dict(payload["install"])
-    assert "Jinja2>=3.1" in as_dict(payload["install"])
-    assert "-m venv" not in as_dict(payload["install"])
+    assert f'"{payload["python_path"]}" -m pip install' in as_str(payload["install"])
+    assert "PyYAML>=5.1" in as_str(payload["install"])
+    assert "jsonschema>=4.18.0" in as_str(payload["install"])
+    assert "mcp>=2.3.0" in as_str(payload["install"])
+    assert "sse-starlette>=3.2.0" in as_str(payload["install"])
+    assert "Jinja2>=3.1" in as_str(payload["install"])
+    assert "-m venv" not in as_str(payload["install"])
 
 
 def test_error_when_base_python_too_old(tmp_path: Path, find_old_python: FindOldPython) -> None:

@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import expect
 
 from .color_helpers import resolve_color
-from json_values import as_dict, as_dicts, as_int, as_list
+from json_values import as_dict, as_dicts, as_list, as_str
 from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
@@ -98,7 +98,7 @@ def test_decisions_selected_fill(open_story: OpenStory) -> None:
     # 検証
     assert selected == resolve_color(page, "--mantine-color-tab-selected")
     assert selected != unselected
-    assert int(as_int(cast(object, board.evaluate("e => getComputedStyle(e).fontWeight")))) > int(as_int(cast(object, table.evaluate("e => getComputedStyle(e).fontWeight"))))
+    assert int(as_str(cast(object, board.evaluate("e => getComputedStyle(e).fontWeight")))) > int(as_str(cast(object, table.evaluate("e => getComputedStyle(e).fontWeight"))))
     assert hovered == resolve_color(page, "--mantine-color-default")
     assert selected_hovered == selected
 
