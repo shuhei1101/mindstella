@@ -1361,7 +1361,7 @@ scenarios:
 
       <!-- /map -->
     expected:
-      - 記録のファイルに、文字起こしを始めたこと・`visibilitychange`（`hidden`）・文字起こしの結果の受け取り・文字起こしを終えたこと（扱いの種類 `sent`）・`visibilitychange`（`visible`）が、連番の順で入っている
+      - 記録のファイルに、文字起こしを始めたこと・`visibilitychange`（`hidden`）・文字起こしの結果の受け取り・文字起こしを終えたこと（扱いの種類がレビュー中への追加）・`visibilitychange`（`visible`）が、連番の順で入っている
       - D-1 への「案 A にする」のレビュー中の書き込みが 1 件になる（記録を残さないときと同じ）
       - 記録のファイルに「案 A にする」の文字が入っていない
     test: test_normal_when_hidden_while_transcribing_logged
