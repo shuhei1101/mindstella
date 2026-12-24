@@ -6,7 +6,7 @@ components:
     title: MindStella のセッションの区画
     kind: コンポーネント
     usecase: MindStella のセッションを再起動する
-    summary: '画面設計『設定の画面』の「MindStella のセッション」の要素（使用中のアカウント・切り替えの失敗・アカウント切り替え・新規の会話で再起動とその確認・再起動の断り・切り替えのフォーム）を描く。「新規の会話で再起動」は断りを削除してから `useConfirmDialog` の確認（`NEW_CONVERSATION_CONFIRM`）を開き、実行で `onRestart({account: null, resume: false})` を呼ぶ'
+    summary: '画面設計『設定の画面』の「MindStella のセッション」の要素（使用中のアカウント・切り替えの失敗・アカウント切り替え・新規の会話で再起動とその確認・再起動の断り・切り替えのフォーム）を描く。「新規の会話で再起動」は断りを削除してから `useConfirmDialog` の確認（`NEW_CONVERSATION_CONFIRM`）を開き、実行で `onRestart` を `request: {account: null, resume: false}` で呼ぶ'
     container: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx
     refs:
       - SCR-489-28#

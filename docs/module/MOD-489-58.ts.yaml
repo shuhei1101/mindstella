@@ -98,7 +98,7 @@ functions:
       - name: test_load_library_when_mdmark
         case: 正常
         summary: mdmark は設定のバージョンの URL から integrity なしで読む
-        condition: '`setMdmarkSettings({version: "v0.13.0"})` の後に `loadLibrary("mdmark")`'
+        condition: '`setMdmarkSettings({settings: {version: "v0.13.0"}, ref: undefined})` の後に `loadLibrary("mdmark")`'
         mock: '`import()` と link 要素の読み込み'
         expected: '`import()` の URL が `.../mdmark@v0.13.0/dist/index.js`、link の `href` が `.../index.css` で `integrity` を持たない'
       - name: test_load_library_when_failed
