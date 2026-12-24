@@ -1,0 +1,49 @@
+TL の lint の全件実行のコマンドを、検査ごとに分けて並列に実行した。basedpyright には、requirements-dev.txt を入れた仮想環境を --pythonpath で指定した。
+
+$ basedpyright --writebaseline（コピーと比較）
+updated undefined with 41 errors (error count didn't change)
+0 errors, 0 warnings, 0 notes
+exit 0
+
+$ ruff check plugins tests tools; python tools/lint_imports.py
+All checks passed!
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 70 files, 333 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+exit 0
+
+$ npm run typecheck; npm run lint
+
+> typecheck
+> node tools/generate-css-types.mjs && tsc -p frontend
+
+
+> lint
+> node tools/generate-css-types.mjs && eslint frontend/src
+
+exit 0
+
+$ npm run lint:css
+
+> lint:css
+> node tools/export-theme-css.mjs && stylelint "frontend/src/**/*.css"
+
+exit 0
