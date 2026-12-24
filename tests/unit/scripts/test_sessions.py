@@ -9,6 +9,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -1869,6 +1870,21 @@ def test_build_env_when_balancer_url(balancer_url: str | None, expected: str | N
     )
     # 検証
     assert env.get("CLAUDE_BALANCER_URL") == expected
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        pytest.param({"venv_dir": "/x/venv"}, "/x/venv", id="specified"),
+        pytest.param({}, sys.prefix, id="default"),
+    ],
+)
+def test_build_env_venv(options: dict[str, str], expected: str) -> None:
+    """仮想環境のフォルダを指定する（正常系）。"""
+    # 実行
+    env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True, **options)
+    # 検証
+    assert env["MINDSTELLA_VENV"] == expected
 
 
 @pytest.mark.parametrize(
