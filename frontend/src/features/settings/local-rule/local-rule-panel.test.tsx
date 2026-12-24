@@ -227,3 +227,65 @@ describe("LocalRulePanel header and scope", () => {
     expect(scope).toHaveFocus();
   });
 });
+
+/** ローカルルールのペインを、トップバーのボタンの代わりのボタンの横に描く */
+const FocusHost = () => {
+  const { search, setRule } = usePreviewSearch();
+  return (
+    <>
+      <button type="button" data-focus="open:rule">ローカルルールを開く</button>
+      <button type="button" onClick={() => { setRule(false); }}>移る</button>
+      <main />
+      {search.rule === "1" ? <LocalRulePanel onClose={() => { setRule(false); }} /> : null}
+    </>
+  );
+};
+
+describe("LocalRulePanel focus", () => {
+  const openPane = async (): Promise<{ pane: HTMLElement; navigate: () => void }> => {
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter("/?rule=1", <FocusHost />);
+    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+    return { pane, navigate: () => { screen.getByRole("button", { name: "移る" }).click(); } };
+  };
+  const closed = async (): Promise<void> => {
+    await waitFor(() => { expect(screen.getByRole("button", { name: "ローカルルールを開く" })).toHaveFocus(); });
+    expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull();
+  };
+
+  // 閉じるボタンで閉じた後に、ローカルルールのボタンへフォーカスを移す（正常系）
+  test("local_rule_panel_when_closed (button)", async () => {
+    // 準備
+    await openPane();
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "ローカルルールを閉じる" }));
+    // 検証
+    await closed();
+  });
+
+  // 破棄の確認で取り消したら、フォーカスをペインの中に残す（正常系）
+  test("local_rule_panel_when_closed (canceled)", async () => {
+    // 準備
+    const { pane } = await openPane();
+    await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
+    await userEvent.type(await within(pane).findByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    // 実行
+    await userEvent.click(within(pane).getByRole("button", { name: "ローカルルールを閉じる" }));
+    await userEvent.click(await screen.findByRole("button", { name: "キャンセル" }));
+    // 検証
+    await waitFor(() => { expect(screen.queryByRole("button", { name: "キャンセル" })).toBeNull(); });
+    await waitFor(() => { expect(pane).toContainElement(document.activeElement as HTMLElement); });
+  });
+
+  // ペインの中にフォーカスがある状態で、rule の無い URL へ移る（正常系）
+  test("local_rule_panel_when_closed (navigated)", async () => {
+    // 準備
+    const { navigate } = await openPane();
+    act(() => { screen.getByRole("button", { name: "ローカルルールを閉じる" }).focus(); });
+    // 実行（押したボタンへフォーカスを移さずに URL を変える）
+    act(navigate);
+    // 検証
+    await closed();
+  });
+});

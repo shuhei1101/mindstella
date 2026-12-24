@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 
 import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import { useRightEntryStore } from "@/shared/stores/right-entry-store";
 import { renderPreviewHook } from "@/testing/render";
 
 type Api = ReturnType<typeof usePreviewSearch>;
@@ -315,5 +316,26 @@ describe("usePreviewSearch", () => {
     // 検証
     await waitFor(() => expect(result.current.tabPicked).toBe(expected));
     expect(result.current.search.id).toBe(id);
+  });
+
+  // 右のパネルを、パネルの中と外のどちらから開いたかを記録する（正常系）
+  test.each<{ name: string; run: (api: Api) => void; within: boolean }>([
+    { name: "open_item", run: (api) => { api.openItem("D-1"); }, within: false },
+    { name: "from_list", run: (api) => { api.openItem("D-1", { fromList: true }); }, within: false },
+    { name: "within", run: (api) => { api.openItem("D-1", { within: true }); }, within: true },
+    { name: "sibling", run: (api) => { api.openSibling("D-1"); }, within: false },
+    { name: "sibling_within", run: (api) => { api.openSibling("D-1", { within: true }); }, within: true },
+    { name: "search", run: (api) => { api.openFromSearch("decisions", "D-1"); }, within: false },
+  ])("use_preview_search_when_entry ($name)", async ({ run, within }) => {
+    // 準備
+    const { result } = await renderPreviewHook("/?tab=decisions", usePreviewSearch);
+    // 記録した値と区別するため、期待する値の逆を入れておく
+    const before = { within: !within };
+    useRightEntryStore.setState({ entry: before });
+    // 実行
+    act(() => { run(result.current); });
+    // 検証
+    expect(useRightEntryStore.getState().entry).toEqual({ within });
+    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
   });
 });

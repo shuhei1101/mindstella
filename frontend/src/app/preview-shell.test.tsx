@@ -12,6 +12,7 @@ import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { type Prefs, writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
+import { useRightEntryStore } from "@/shared/stores/right-entry-store";
 import { readVoiceState, resetVoiceStore } from "@/shared/stores/voice-store";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -745,20 +746,18 @@ describe("PreviewShell", () => {
     await within(edit).findByRole("button", { name: "挿入" });
   };
   const D1_LABEL = "D-1 へのコメント";
-  // ローカルルールへの書き込みは、行の読み上げの名前とトップバーの名前が異なる
-  const RULE_LABEL = "local-rule へのコメント";
-  const RULE_VOICE_LABEL = "CLAUDE.md へのコメント";
+  const RULE_LABEL = "CLAUDE.md へのコメント";
   const DETAIL = { role: "complementary" as const, name: "詳細" };
   const RULE = { role: "complementary" as const, name: "ローカルルール" };
 
   // 録音を始めた画面の「コメント」のタブで、修正の入力を開く（正常系）
   test.each([
-    { name: "panel", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, voiceLabel: D1_LABEL, leave: press("詳細を閉じる") },
-    { name: "full", path: "/?tab=decisions&id=D-1&full=1", before: () => Promise.resolve(), screenOf: { role: "dialog" as const }, label: D1_LABEL, voiceLabel: D1_LABEL, leave: press("元の大きさに戻す") },
-    { name: "other_item", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, voiceLabel: D1_LABEL, leave: () => clickCard("D-3") },
-    { name: "rule", path: "/?rule=1", before: () => Promise.resolve(), screenOf: RULE, label: RULE_LABEL, voiceLabel: RULE_VOICE_LABEL, leave: press("ローカルルールを閉じる") },
-    { name: "rule_full", path: "/?rule=1", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: RULE_LABEL, voiceLabel: RULE_VOICE_LABEL, leave: press("元の大きさに戻す") },
-  ])("preview_shell_when_voice_opened ($name)", async ({ path, before, screenOf: { role, ...query }, label, voiceLabel, leave }) => {
+    { name: "panel", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: press("詳細を閉じる") },
+    { name: "full", path: "/?tab=decisions&id=D-1&full=1", before: () => Promise.resolve(), screenOf: { role: "dialog" as const }, label: D1_LABEL, leave: press("元の大きさに戻す") },
+    { name: "other_item", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: () => clickCard("D-3") },
+    { name: "rule", path: "/?rule=1", before: () => Promise.resolve(), screenOf: RULE, label: RULE_LABEL, leave: press("ローカルルールを閉じる") },
+    { name: "rule_full", path: "/?rule=1", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: RULE_LABEL, leave: press("元の大きさに戻す") },
+  ])("preview_shell_when_voice_opened ($name)", async ({ path, before, screenOf: { role, ...query }, label, leave }) => {
     // 準備
     enableVoice();
     stubReviewItems();
@@ -767,7 +766,7 @@ describe("PreviewShell", () => {
     await recordEdit(await screen.findByRole(role, query), label);
     await leave();
     // 実行
-    await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^音声入力中（${voiceLabel}の修正）`) }));
+    await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^音声入力中（${label}の修正）`) }));
     // 検証
     const area = await screen.findByRole(role, query);
     expect(await commentsTab(area)).toHaveAttribute("aria-pressed", "true");
@@ -958,5 +957,170 @@ describe("PreviewShell Esc", () => {
     await waitFor(() => { expect(search().has("panel")).toBe(false); });
     expect(search().get("rule")).toBe("1");
     expect(screen.getByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+  });
+});
+
+describe("PreviewShell focus", () => {
+  const TASKS = [
+    { id: "T-1", title: "T-1の題", status: "未着手", related: [{ to: "T-2", type: "depends_on" }] },
+    { id: "T-2", title: "T-2の題", status: "進行中" },
+  ];
+  const THREAD = { id: "TH-1", status: "open", summary: "T-1 の相談", tags: [], target: "T-1", target_title: "T-1の題", loc: null, events: [], keep: null, posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+  const T1_EDIT = { id: "E-1", target: "T-1", op: "set", key: "reason", value: "理由", before: null, created: "2026-11-01T00:00:00+00:00" };
+  const ADD_EDIT = { id: "E-2", target: "new-1", op: "item-add", key: "tasks", value: { title: "足す", status: "未着手", task_type: "作業" }, before: null, created: "2026-11-01T00:00:00+00:00" };
+  const TABLE = "/?tab=tasks&view=table";
+  const THREAD_OPEN = `${TABLE}&panel=comments&thread=TH-1`;
+
+  beforeEach(() => {
+    window.innerWidth = 1440;
+    stubRecords({ tasks: TASKS });
+    server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [THREAD] })));
+  });
+
+  afterEach(() => {
+    window.innerWidth = 1024;
+    writePrefs({ commentsPinned: null });
+    useEditSessionStore.getState().closeAdd();
+    useRightEntryStore.setState({ entry: { within: false } });
+    usePanelFrontStore.setState({ front: "left" });
+  });
+
+  const search = (): URLSearchParams => new URLSearchParams(window.location.search);
+  const press = async (name: string | RegExp): Promise<void> => { await userEvent.click(await screen.findByRole("button", { name })); };
+  const row = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`tr[data-id="${id}"] button[data-id="${id}"]`);
+  const card = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`mdmark-view [data-key="${id}"]`);
+  const pressRow = async (id: string): Promise<void> => {
+    await waitFor(() => { expect(row(id)).not.toBeNull(); });
+    await userEvent.click(row(id) as HTMLElement);
+    await waitFor(() => { expect(search().get("id")).toBe(id); });
+  };
+  /** スレッドの向けた項目のリンク */
+  const target = (): HTMLElement => within(screen.getByRole("dialog", { name: "コメント" })).getByRole("button", { name: /T-1の題/ });
+  const pressTarget = async (): Promise<void> => {
+    await waitFor(() => { expect(target()).toBeInTheDocument(); });
+    await userEvent.click(target());
+    await waitFor(() => { expect(search().get("id")).toBe("T-1"); });
+  };
+  /** 詳細の中のリンクで T-2 へ移る */
+  const pressLink = async (): Promise<void> => {
+    const detail = await screen.findByRole("complementary", { name: "詳細" });
+    await waitFor(() => { expect(detail.querySelector('button[data-id="T-2"]')).not.toBeNull(); });
+    await userEvent.click(detail.querySelector<HTMLElement>('button[data-id="T-2"]') as HTMLElement);
+    await waitFor(() => { expect(search().get("id")).toBe("T-2"); });
+  };
+  const pressSearch = async (): Promise<void> => {
+    await press("すべての項目を検索");
+    await userEvent.keyboard("T-2の題");
+    await userEvent.click(await screen.findByRole("option", { name: /T-2の題/ }));
+    await waitFor(() => { expect(search().get("id")).toBe("T-2"); });
+  };
+
+  // 詳細パネルを閉じた後に、開いた場所へフォーカスを移す（正常系）
+  test.each<{ name: string; path: string; pinned?: boolean; steps: (() => Promise<void>)[]; focused: () => HTMLElement | null }>([
+    { name: "row", path: TABLE, steps: [() => pressRow("T-1")], focused: () => row("T-1") },
+    { name: "row_link", path: TABLE, steps: [() => pressRow("T-1"), pressLink], focused: () => row("T-2") },
+    { name: "row_full", path: TABLE, steps: [() => pressRow("T-1"), () => press("全画面表示"), () => press("元の大きさに戻す")], focused: () => row("T-1") },
+    { name: "thread", path: THREAD_OPEN, steps: [pressTarget], focused: target },
+    { name: "thread_link", path: THREAD_OPEN, steps: [pressTarget, pressLink], focused: target },
+    { name: "thread_closed", path: THREAD_OPEN, steps: [pressTarget, () => press("コメントの一覧を閉じる")], focused: () => row("T-1") },
+    {
+      name: "filtered",
+      path: TABLE,
+      steps: [
+        () => pressRow("T-1"),
+        () => press("絞り込み"),
+        async () => { await userEvent.click(await screen.findByRole("checkbox", { name: /進行中/ })); },
+        () => press("絞り込みを閉じる"),
+        async () => { await waitFor(() => { expect(row("T-1")).toBeNull(); }); },
+      ],
+      focused: () => screen.getByRole("main"),
+    },
+    { name: "pinned_row", path: THREAD_OPEN, pinned: true, steps: [pressTarget, () => pressRow("T-2")], focused: () => row("T-2") },
+    {
+      name: "searched",
+      path: THREAD_OPEN,
+      steps: [
+        pressTarget,
+        pressSearch,
+        // 全体の検索で開いた詳細パネルも、コメントの一覧とグレーアウトより前に残す
+        async () => { expect(await screen.findByRole("complementary", { name: "詳細" })).toHaveAttribute("data-raised"); },
+        async () => { await waitFor(() => { expect(card("T-2")).not.toBeNull(); }); },
+      ],
+      focused: () => card("T-2"),
+    },
+  ])("preview_shell_when_detail_closed_focus ($name)", async ({ path, pinned, steps, focused }) => {
+    // 準備
+    if (pinned === true) writePrefs({ commentsPinned: true });
+    renderRoute(path);
+    for (const step of steps) await step();
+    // 実行
+    await press("詳細を閉じる");
+    // 検証
+    await waitFor(() => {
+      expect(screen.queryByRole("complementary", { name: "詳細" })).toBeNull();
+      expect(focused()).toHaveFocus();
+    });
+  });
+
+  // 項目の追加の入力を閉じた後に、開いた場所へフォーカスを移す（正常系）
+  test.each<{ name: string; path: string; pinned?: boolean; open: () => Promise<void>; dropped?: boolean; focused: () => HTMLElement }>([
+    { name: "add_button", path: TABLE, open: () => press("タスクの項目を追加"), focused: () => screen.getByRole("button", { name: "タスクの項目を追加" }) },
+    {
+      name: "add_button_after_thread",
+      path: THREAD_OPEN,
+      pinned: true,
+      open: async () => {
+        await pressTarget();
+        await press("タスクの項目を追加");
+      },
+      focused: () => screen.getByRole("button", { name: "タスクの項目を追加" }),
+    },
+    { name: "pending", path: `${TABLE}&panel=pending`, open: () => press("タスクを追加「足す」を開く"), focused: () => screen.getByRole("button", { name: "タスクを追加「足す」を開く" }) },
+    { name: "pending_dropped", path: `${TABLE}&panel=pending`, open: () => press("タスクを追加「足す」を開く"), dropped: true, focused: () => screen.getByRole("heading", { name: "保存待ち" }) },
+  ])("preview_shell_when_add_closed_focus ($name)", async ({ path, pinned, open, dropped, focused }) => {
+    // 準備
+    if (pinned === true) writePrefs({ commentsPinned: true });
+    stubEdits([ADD_EDIT]);
+    const { queryClient } = renderRoute(path);
+    await open();
+    await screen.findByRole("complementary", { name: "タスクを追加" });
+    if (dropped === true) {
+      stubEdits([]);
+      await act(() => queryClient.invalidateQueries());
+      await waitFor(() => { expect(screen.queryByRole("button", { name: "タスクを追加「足す」を開く" })).toBeNull(); });
+    }
+    // 実行
+    await press("追加の入力を閉じる");
+    // 検証
+    await waitFor(() => {
+      expect(screen.queryByRole("complementary", { name: "タスクを追加" })).toBeNull();
+      expect(focused()).toHaveFocus();
+    });
+  });
+
+  // 保存待ちのパネルから開いた詳細パネルと項目の追加の入力を、左のパネルより前に出す（正常系）
+  test.each([
+    { name: "item", headings: ["T-1「T-1の題」を開く"], panel: "詳細" },
+    { name: "added", headings: ["タスクを追加「足す」を開く"], panel: "タスクを追加" },
+    { name: "added_then_item", headings: ["タスクを追加「足す」を開く", "T-1「T-1の題」を開く"], panel: "詳細" },
+  ])("preview_shell_when_opened_from_pending ($name)", async ({ headings, panel }) => {
+    // 準備
+    stubEdits([T1_EDIT, ADD_EDIT]);
+    renderRoute(`${TABLE}&panel=pending`);
+    // 実行
+    for (const heading of headings) await press(heading);
+    // 検証
+    expect(await screen.findByRole("complementary", { name: panel })).toHaveAttribute("data-raised");
+    expect(search().get("panel")).toBe("pending");
+  });
+
+  // 記録に無い項目の URL を開いても、フォーカスを移さない（正常系）
+  test("preview_shell_when_unknown_item", async () => {
+    // 実行
+    renderRoute(`${TABLE}&id=T-99`);
+    await waitFor(() => { expect(search().has("id")).toBe(false); });
+    await act(async () => { await new Promise((resolve) => { window.setTimeout(resolve, 50); }); });
+    // 検証
+    expect(document.body).toHaveFocus();
   });
 });

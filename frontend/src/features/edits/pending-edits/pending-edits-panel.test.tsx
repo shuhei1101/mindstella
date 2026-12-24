@@ -3,9 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
+import { PendingEditsPanel } from "@/features/edits/pending-edits/pending-edits-panel";
+import { useEscapeClose } from "@/shared/hooks/use-escape-close";
+import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import { useRecords } from "@/shared/hooks/use-records";
 import { stubEdits } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
-import { renderRoute } from "@/testing/render";
+import { renderInPreviewRouter, renderRoute } from "@/testing/render";
 
 const EDIT = { id: "E-1", target: "D-1", op: "set", key: "answer", value: "答え", before: null, created: "2026-11-01T00:00:00+00:00" };
 
@@ -61,5 +65,44 @@ describe("PendingEditsPanel Esc", () => {
     expect(tooltip).toBe("閉じる（Esc）");
     expect(keys).toBe("Escape");
     await waitFor(() => { expect(new URLSearchParams(window.location.search).has("panel")).toBe(false); });
+  });
+});
+
+/** 保存待ちのパネルを、編集がある間だけ出すトップバーのボタンの代わりのボタンの横に描く */
+const PanelHost = () => {
+  const { search, setPanel } = usePreviewSearch();
+  const { rawIndex, edits } = useRecords();
+  useEscapeClose({ raised: false, overlapsLeft: false });
+  return (
+    <>
+      {edits.length === 0 ? null : <button type="button" data-focus="open:pending">保存待ちを開く</button>}
+      <main />
+      {rawIndex !== null && search.panel === "pending" ? <PendingEditsPanel edits={edits} index={rawIndex} lookup={() => null} onClose={() => { setPanel(undefined); }} onOpen={vi.fn()} /> : null}
+    </>
+  );
+};
+
+describe("PendingEditsPanel focus", () => {
+  // 閉じた後に、保存待ちのボタンへフォーカスを移す（正常系）
+  test.each([
+    { name: "button", close: async () => { await userEvent.click(screen.getByRole("button", { name: "保存待ちの編集を閉じる" })); }, saved: false },
+    { name: "escape", close: async () => { await userEvent.keyboard("{Escape}"); }, saved: false },
+    { name: "scrim", close: async () => { await userEvent.click(document.querySelector("[data-scrim]") ?? document.body); }, saved: false },
+    { name: "saved", close: async () => { await userEvent.click(screen.getByRole("button", { name: "まとめて保存する" })); }, saved: true },
+  ])("pending_edits_panel_when_closed ($name)", async ({ close, saved }) => {
+    // 準備
+    stubEdits([EDIT]);
+    server.use(http.post("/api/edits/save", () => {
+      stubEdits([]);
+      return HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], local_rule: false });
+    }));
+    await renderInPreviewRouter("/?panel=pending", <PanelHost />);
+    await screen.findByRole("button", { name: "保存待ちを開く" });
+    await waitFor(() => { expect(screen.getByRole("heading", { name: "保存待ち" })).toHaveFocus(); });
+    // 実行
+    await close();
+    // 検証
+    await waitFor(() => { expect(saved ? screen.getByRole("main") : screen.getByRole("button", { name: "保存待ちを開く" })).toHaveFocus(); });
+    expect(screen.queryByRole("complementary", { name: "保存待ちの編集" })).toBeNull();
   });
 });

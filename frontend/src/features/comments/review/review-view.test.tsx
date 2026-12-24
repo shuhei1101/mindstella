@@ -159,6 +159,8 @@ describe("ReviewView の修正の音声入力", () => {
     renderRoute("/?panel=comments&review=1");
     // 実行
     expect(await screen.findByRole("checkbox", { name: "CLAUDE.md へのコメントを送信する" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CLAUDE.md へのコメントを修正" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CLAUDE.md へのコメントを削除" })).toBeInTheDocument();
     const button = screen.getByRole("button", { name: /^CLAUDE\.md/ });
     expect(button).toBeEnabled();
     await userEvent.click(button);

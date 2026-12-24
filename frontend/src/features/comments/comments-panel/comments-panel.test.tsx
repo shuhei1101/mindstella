@@ -4,6 +4,8 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { CommentsPanel } from "@/features/comments/comments-panel/comments-panel";
+import { useEscapeClose } from "@/shared/hooks/use-escape-close";
+import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter, renderRoute } from "@/testing/render";
@@ -263,5 +265,37 @@ describe("CommentsPanel close and Esc", () => {
     await waitFor(() => { expect(new URLSearchParams(window.location.search).has(removed)).toBe(false); });
     expect(new URLSearchParams(window.location.search).get("panel")).toBe(kept);
     if (focus !== null) await waitFor(() => { expect(panel.querySelector(`[data-focus="${focus}"]`)).toHaveFocus(); });
+  });
+});
+
+/** コメントの一覧を、トップバーのボタンの代わりのボタンの横に描く */
+const PanelHost = () => {
+  const { search } = usePreviewSearch();
+  useEscapeClose({ raised: false, overlapsLeft: false });
+  return (
+    <>
+      <button type="button" data-focus="open:comments">コメントを開く</button>
+      <main />
+      {search.panel === "comments" ? <CommentsPanel onOpenItem={vi.fn()} onOpenChangeSet={vi.fn()} /> : null}
+    </>
+  );
+};
+
+describe("CommentsPanel focus", () => {
+  // 閉じた後に、コメントのボタンへフォーカスを移す（正常系）
+  test.each([
+    { name: "button", close: async () => { await userEvent.click(screen.getByRole("button", { name: "コメントの一覧を閉じる" })); } },
+    { name: "escape", close: async () => { await userEvent.keyboard("{Escape}"); } },
+    { name: "scrim", close: async () => { await userEvent.click(document.querySelector("[data-scrim]") ?? document.body); } },
+  ])("comments_panel_when_closed ($name)", async ({ close }) => {
+    // 準備
+    server.use(transcription);
+    await renderInPreviewRouter("/?panel=comments", <PanelHost />);
+    await waitFor(() => { expect(screen.getByRole("heading", { name: "コメント" })).toHaveFocus(); });
+    // 実行
+    await close();
+    // 検証
+    await waitFor(() => { expect(screen.getByRole("button", { name: "コメントを開く" })).toHaveFocus(); });
+    expect(screen.queryByRole("dialog", { name: "コメント" })).toBeNull();
   });
 });

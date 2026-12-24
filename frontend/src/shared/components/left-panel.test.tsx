@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { LeftPanel } from "@/shared/components/left-panel";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 /** 表示の幅を差し替え、901px 以上かの matchMedia もその幅で返却する */
 const stubViewport = (width: number): void => {
@@ -29,7 +31,7 @@ afterEach(() => {
 
 const renderPanel = (resizerLabel?: string) =>
   render(
-    <LeftPanel aria-label="コメント" resizerLabel={resizerLabel}>
+    <LeftPanel opener="comments" aria-label="コメント" resizerLabel={resizerLabel}>
       <p>中身</p>
     </LeftPanel>,
   );
@@ -131,7 +133,7 @@ describe("LeftPanel", () => {
     // 準備
     stubViewport(1440);
     render(
-      <LeftPanel aria-label="コメント" resizerLabel="コメントの一覧の幅">
+      <LeftPanel opener="comments" aria-label="コメント" resizerLabel="コメントの一覧の幅">
         <button type="button">中のボタン</button>
       </LeftPanel>,
     );
@@ -151,7 +153,7 @@ describe("LeftPanel", () => {
     usePanelWidthStore.setState({ leftWidth: 520 });
     // 実行
     render(
-      <LeftPanel as="section" role="dialog" aria-label="表示の設定">
+      <LeftPanel opener="display" as="section" role="dialog" aria-label="表示の設定">
         <p>中身</p>
       </LeftPanel>,
     );
@@ -166,8 +168,31 @@ describe("LeftPanel mark", () => {
   // モーダルと区別する属性を持つ（正常系）
   test("left_panel_side_mark", () => {
     // 実行
-    render(<LeftPanel as="section" role="dialog" aria-modal="true" aria-label="表示の設定"><p>中身</p></LeftPanel>);
+    render(<LeftPanel opener="display" as="section" role="dialog" aria-modal="true" aria-label="表示の設定"><p>中身</p></LeftPanel>);
     // 検証
     expect(screen.getByRole("dialog", { name: "表示の設定" })).toHaveAttribute("data-side-panel");
+  });
+});
+
+describe("LeftPanel focus", () => {
+  // 閉じた後に、パネルを開くトップバーのボタンへフォーカスを移す（正常系）
+  test.each([
+    { name: "opener", opener: true },
+    { name: "none", opener: false },
+  ])("left_panel_when_closed ($name)", async ({ opener }) => {
+    // 準備
+    const Host = ({ open }: { open: boolean }) => (
+      <>
+        {opener ? <button type="button" data-focus="open:pending">保存待ち</button> : null}
+        <main />
+        {open ? <LeftPanel opener="pending" aria-label="保存待ちの編集"><button type="button">中</button></LeftPanel> : null}
+      </>
+    );
+    const { rerender } = render(<Host open />);
+    await userEvent.click(screen.getByRole("button", { name: "中" }));
+    // 実行
+    rerender(<Host open={false} />);
+    // 検証
+    await vi.waitFor(() => { expect(opener ? screen.getByRole("button", { name: "保存待ち" }) : screen.getByRole("main")).toHaveFocus(); }, WAIT_TIMEOUT_MS);
   });
 });

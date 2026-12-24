@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { Filters } from "@/shared/core/filters";
@@ -8,6 +8,7 @@ import type { PresetFilter } from "@/shared/core/presets";
 import { FilterDrawer } from "@/shared/components/filter-drawer";
 import classes from "@/shared/components/filter-drawer.module.css";
 import { useEscapeClose } from "@/shared/hooks/use-escape-close";
+import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -161,5 +162,41 @@ describe("FilterDrawer Esc", () => {
     expect(screen.getByRole("button", { name: "絞り込みを閉じる" })).toHaveAttribute("data-tooltip", "閉じる（Esc）");
     expect(screen.getByRole("button", { name: "絞り込みを閉じる" })).toHaveAttribute("aria-keyshortcuts", "Escape");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** ドロワーを、絞り込みのボタンとほかのボタンの横に描いて閉じる */
+const DrawerHost = ({ onClosed }: { onClosed?: () => void }) => {
+  const [open, setOpen] = useState(true);
+  return (
+    <EscapeHost>
+      <button type="button" data-focus="open:filter">絞り込み</button>
+      <button type="button">ほかのボタン</button>
+      <main>
+        {open ? <FilterDrawer groups={[]} selected={{}} total={2} shown={2} texts={[{ key: "title", label: "タイトル", value: "" }]} onToggleValue={vi.fn()} onClearGroup={vi.fn()} onClearAll={vi.fn()} onClose={() => { setOpen(false); onClosed?.(); }} onTextChange={vi.fn()} /> : null}
+      </main>
+    </EscapeHost>
+  );
+};
+
+describe("FilterDrawer focus", () => {
+  const pressClose = async (): Promise<void> => { await userEvent.click(screen.getByRole("button", { name: "絞り込みを閉じる" })); };
+
+  // 閉じた後に、絞り込みのボタンへフォーカスを移す（正常系）
+  test.each([
+    { name: "button", close: pressClose, moves: false, expected: "絞り込み" },
+    { name: "escape", close: async () => { await userEvent.keyboard("{Escape}"); }, moves: false, expected: "絞り込み" },
+    { name: "scrim", close: async () => { await userEvent.click(document.querySelector("[data-scrim]") ?? document.body); }, moves: false, expected: "絞り込み" },
+    { name: "moved", close: pressClose, moves: true, expected: "ほかのボタン" },
+  ])("filter_drawer_when_closed ($name)", async ({ close, moves, expected }) => {
+    // 準備
+    render(<DrawerHost {...(moves ? { onClosed: () => { screen.getByRole("button", { name: "ほかのボタン" }).focus(); } } : {})} />);
+    // 実行
+    await close();
+    // 検証
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("button", { name: "絞り込みを閉じる" })).toBeNull();
+      expect(screen.getByRole("button", { name: expected })).toHaveFocus();
+    }, WAIT_TIMEOUT_MS);
   });
 });
