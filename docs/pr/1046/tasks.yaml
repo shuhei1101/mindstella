@@ -70,11 +70,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T19:49:31.482162+00:00'
   - process: 部品設計
-    status: todo
-    note: events をコードの props に合わせる（#1036）
+    status: done
+    note: 12 件の events をコードの props に合わせた（#1036）。画面設計と同じレビューで確認する
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:50.425968+00:00'
   - process: 画面設計
-    status: todo
-    note: accessible_name と読み上げ名を実装に合わせる（#994・#1038）
+    status: done
+    note: accessible_name の 15 件（#994）と、設定の画面の読み上げ名（#1038）を実装に合わせた
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:50.425968+00:00'
   - process: モジュール構成設計
     status: todo
     note: カーソルの指定と検査（#1022）・型検査の対象（#1037）・SVG の単体テスト（#962）・map の定義の複製元（#1019）

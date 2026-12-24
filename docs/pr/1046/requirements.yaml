@@ -75,6 +75,9 @@ scope_out:
   - item: ESLint の検査対象に .storybook-react/ を加える
     reason: ESLint の対象は frontend/src のみと設計で決めており、要望にも含まれない
     plan: none
+  - item: 部品設計の args に記載が無い引数（CMP-489-42 の index ほか）を追加する
+    reason: '#1036 の対象は events のため。追加するイベントが参照する引数 3 件のみ、この PR で記載する'
+    plan: '#1047'
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
@@ -91,75 +94,111 @@ docs:
   - page: docs/component/CMP-489-12.tsx.yaml
     new: false
     change: 修正の入力の音声入力のイベント 4 件を引数なしにし、onEditVoiceBlocked を追加する（#1036）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-489-20.tsx.yaml
     new: false
     change: 「重なった ID の通知を閉じる」に onCloseDuplicate の value を追加する（#1036）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-489-30.tsx.yaml
     new: false
-    change: onBodyScroll のイベントを追加する（#1036）
-    status: todo
+    change: onBodyScroll のイベントと、イベントが参照する引数 initialScrollTop を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-489-42.tsx.yaml
     new: false
-    change: onOpenThread のイベントを追加する（#1036）
-    status: todo
+    change: onOpenThread のイベントと、イベントが参照する引数 threadTitles を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-489-46.tsx.yaml
     new: false
     change: onTextCommit のイベントを追加する（#1036）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-489-48.tsx.yaml
     new: false
-    change: onOpenAdded のイベントを追加する（#1036）
-    status: todo
+    change: onOpenAdded のイベントと、イベントが参照する引数 addedRows を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-489-50.tsx.yaml
     new: false
     change: onWorkspace のイベントと、onFocusAfterAddChange の名前を追加する（#1036）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-489-54.tsx.yaml
     new: false
     change: onChooseFormat を onFormat に修正し、onClose の記載を通知の方法に合わせる（#1036）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-2.tsx.yaml
     new: false
     change: 「ピン止め」の読み上げ名を状態ごとの 2 つの名前にする（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-6.tsx.yaml
     new: false
     change: お気に入りの星の読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-9.tsx.yaml
     new: false
     change: 修正の音声入力と、「修正」「削除」の読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-16.tsx.yaml
     new: false
     change: 「閉じる」の読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-20.tsx.yaml
     new: false
     change: お気に入りの星の読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-26.tsx.yaml
     new: false
     change: 星の列の読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-28.tsx.yaml
     new: false
     change: URL の入力欄と、関連する場所を追加するボタンの名前を実装に合わせる（#1038）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: 行の修正の音声入力と、コメントがある場合の切り替えのボタンの読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-489-34.tsx.yaml
     new: false
     change: お気に入りの星の読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/screen/SCR-797-1.tsx.yaml
     new: false
     change: コメントがある場合の切り替えのボタンの読み上げ名を実装に合わせる（#994）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/module/MOD-489-170.yaml
     new: false
     change: カーソルの指定と検査（#1022）、型検査の include の指定方法と型宣言（#1037）を追加する
@@ -261,8 +300,24 @@ docs:
   - page: docs/component/CMP-489-44.tsx.yaml
     new: false
     change: onOpen のイベントを追加する（#1036）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
   - page: docs/component/CMP-695-4.tsx.yaml
     new: false
     change: onOpen のイベントを追加する（#1036）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-4.tsx.yaml
+    new: false
+    change: 選択の通知を on.select・on.clear の名前と値に合わせる（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-36.tsx.yaml
+    new: false
+    change: 通知を on.open・on.close の名前に合わせる（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
