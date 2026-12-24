@@ -1,6 +1,8 @@
 // 閉じた後のフォーカスの移動。モーダル・パネル・ドロワーが、閉じた後にフォーカスを決めた要素へ移す
 import { useEffect, useRef, useState } from "react";
 
+import { focusReturned } from "@/shared/core/focus-targets";
+
 /** 閉じた後にフォーカスを移す候補を、優先する順に返却する関数。閉じた後の画面を描き終えてから呼ぶ */
 export type ReturnFocusTo = () => readonly (HTMLElement | null)[];
 
@@ -9,8 +11,7 @@ const focusFirst = (candidates: readonly (Element | null)[]): void => {
   for (const candidate of candidates) {
     // body は、押した要素へフォーカスを移さないブラウザで、押した要素の代わりに記録される
     if (!(candidate instanceof HTMLElement) || candidate === document.body) continue;
-    candidate.focus();
-    if (document.activeElement === candidate) return;
+    if (focusReturned(candidate)) return;
   }
   const main = document.querySelector("main");
   if (main === null) return;

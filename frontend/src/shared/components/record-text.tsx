@@ -3,6 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 
 import { TermTip } from "@/shared/components/term-tip";
 import { hashWith } from "@/shared/core/body-links";
+import { isReturnedFocus } from "@/shared/core/focus-targets";
 import { findRecordIds, type LookupRecordId, type RecordIdTarget } from "@/shared/core/record-ids";
 import { KIND_KEYS, KIND_SPECS } from "@/shared/core/kinds";
 import { type Item } from "@/shared/core/records";
@@ -76,7 +77,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
       setTip(entry === null ? null : { anchor: marker, entry });
     };
     const onFocusIn = (event: FocusEvent): void => {
-      if (isHost(event.target)) showFirst();
+      if (isHost(event.target) && !isReturnedFocus(document.activeElement)) showFirst();
     };
     const onFocusOut = (event: FocusEvent): void => {
       if (isHost(event.target)) setTip(null);
@@ -84,7 +85,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
     // 描く前にフォーカスを受けていた行のボタンにも出す
-    if (isHost(document.activeElement)) showFirst();
+    if (isHost(document.activeElement) && !isReturnedFocus(document.activeElement)) showFirst();
     return () => {
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
@@ -109,7 +110,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
           }}
           onMouseLeave={hide}
           onFocus={(event) => {
-            show({ anchor: event.currentTarget, target });
+            if (!isReturnedFocus(event.currentTarget)) show({ anchor: event.currentTarget, target });
           }}
           onBlur={hide}
           onClick={(event) => {

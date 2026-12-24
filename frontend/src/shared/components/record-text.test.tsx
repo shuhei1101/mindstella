@@ -155,6 +155,8 @@ describe("RecordText", () => {
     const { rerender } = render(screenOf(lookup));
     const target = mode === "link" ? screen.getByRole("link", { name: "D-1" }) : screen.getByRole("button", { name: "D-1 の比較" });
     const tipShown = (): boolean => document.querySelector('[role="tooltip"]') !== null;
+    // 前のテストの指の操作の記録を、マウスに戻す
+    fireEvent(document.body, Object.assign(new Event("pointerdown", { bubbles: true }), { pointerType: "mouse" }));
     // 実行
     act(() => { focusReturned(target); });
     const afterReturned = tipShown();

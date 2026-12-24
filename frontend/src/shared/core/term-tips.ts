@@ -3,6 +3,7 @@
 import { HTML_BODY_ATTR } from "@/shared/core/body-render";
 import { findQuoteRange, hashWith, highlightBlockOf, MARK_KINDS, RANGE_DIFF_CLASS, TERM_TIP_ID, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
+import { isReturnedFocus } from "@/shared/core/focus-targets";
 import { highlightFrameQuote } from "@/shared/core/html-frame";
 import { revealHeading } from "@/shared/core/markdown-decorate";
 import { isRendered } from "@/shared/core/minimap";
@@ -395,7 +396,7 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
   root.addEventListener("focusin", (event) => {
     if (isTouchInput()) return;
     const found = markOf(event);
-    if (found !== null && found.mark !== refocused) showTermTip({ ...found, pinned: false, onOpen });
+    if (found !== null && found.mark !== refocused && !isReturnedFocus(found.mark)) showTermTip({ ...found, pinned: false, onOpen });
   });
   root.addEventListener("mouseout", (event) => {
     if (markOf(event) !== null && !isPinned()) hideTermTip(false);
