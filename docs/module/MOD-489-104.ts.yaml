@@ -177,7 +177,7 @@ functions:
     title: レビュー中の書き込みの読み上げの名前
     kind: 関数
     usecase: コメントを選んで送信する
-    summary: 「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「{向けた項目の ID} への案の選択」（`choice` を持つとき）「項目を指さないコメント」
+    summary: 「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「{向けた項目の ID} への案の選択」（`choice` を持つとき）「項目を指さないコメント」。向けた先がローカルルール（`local-rule`）の場合は、ID の代わりに「CLAUDE.md」にする（モジュール構成『edits』の `targetLabel` で変換する）
     args:
       - name: item
         type: ReviewItem
@@ -199,6 +199,12 @@ functions:
         condition: '`target: D-1`・`choice: {key: B}`'
         mock: なし
         expected: 「D-1 への案の選択」
+      - name: test_review_label_when_target
+        case: 正常
+        summary: 向けた先と返信の名前
+        condition: '`parametrize`: `target: local-rule` / `target: D-1` / `target: local-rule`・`thread: TH-1`'
+        mock: なし
+        expected: 「CLAUDE.md へのコメント」 / 「D-1 へのコメント」 / 「TH-1 への返信」
     container: frontend/src/shared/core/comments.ts
   - name: hasUnseen
     title: スレッドの利用者の未読

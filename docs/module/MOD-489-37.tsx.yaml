@@ -28,9 +28,16 @@ components:
         condition: '`useEscapeClose` を呼ぶ部品の中に描き、Esc を押す'
         mock: MSW・`onClose`（`vi.fn`）
         expected: 閉じるボタンの `data-tooltip` が「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）で、`onClose` が 1 回呼ばれる
+      - name: test_pending_edits_panel_when_closed
+        case: 正常
+        summary: 閉じた後に、保存待ちのボタンへフォーカスを移す
+        condition: '`main` と、`data-focus` が `open:pending` のボタンの横に描いて閉じる。`parametrize`: 閉じるボタン / Esc / グレーアウトの押下 / 「まとめて保存する」が成功し、ボタンも無くなる'
+        mock: MSW
+        expected: 保存待ちのボタン / 同じ / 同じ / `main` にフォーカスがある
     container: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   ローカルルールの行: '`describeTarget` は `target` が `LOCAL_RULE_TARGET` のとき、種類「ローカルルール」・タイトル「CLAUDE.md」の行にする。単体テスト `test_pending_edits_panel_when_local_rule`（ローカルルールの編集の行が「ローカルルール」「CLAUDE.md」で出る）を追加する'
   Esc で閉じる: パネルの `onKeyDown` を削除し、`useEscapeLayer("left", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
+  閉じた後のフォーカス: 部品『左のパネル』の `opener` に `pending` を指定する
 visibility: internal

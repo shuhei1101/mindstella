@@ -70,6 +70,12 @@ components:
         condition: '`useEscapeClose` を呼ぶ部品の中に描き、フォーカスを `body` にして Esc を押す。`parametrize`: スレッドの一覧 / `thread=TH-1` / `review=1`'
         mock: MSW
         expected: search から `panel` が外れる / `thread` のみが外れ、TH-1 の行にフォーカスがある / `review` のみが外れる
+      - name: test_comments_panel_when_closed
+        case: 正常
+        summary: 閉じた後に、コメントのボタンへフォーカスを移す
+        condition: '`data-focus` が `open:comments` のボタンの横に描いて閉じる。`parametrize`: 閉じるボタン / Esc / グレーアウトの押下'
+        mock: MSW
+        expected: どれもコメントのボタンにフォーカスがある
     container: frontend/src/features/comments/comments-panel/comments-panel.tsx
 notes:
   単体テスト: 同じフォルダの `comments-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -78,4 +84,5 @@ notes:
   幅 900px 以下のパネル: '幅 900px 以下（`max-lg`）では、部品『左のパネル』の `className` のクラスで上端を 0、`z-index` を 35 にし、トップバー（`z-index: 30`）も覆う画面全体のパネルにする。グレーアウトは今のまま出さない。上端を `--topbar-height` にするのは幅 901px 以上だけにする（画面設計『コメントの一覧』。#823）'
   ツールチップ: 見出しの閉じるボタンの `data-tooltip` は、search に `thread` も `review` も無いときは「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）、どちらかがあるときは「閉じる」にする。新規スレッドの入力の × は「閉じる」、タグの絞り込みの × は `aria-label` と同じ文言にする
   Esc で閉じる: パネルの `onKeyDown` を削除し、同じ処理（`review` があれば外す、`thread` があれば `backToList`、どちらも無ければ `close`）を `useEscapeLayer("left", …)`（モジュール構成『use-escape-close』）に指定する
+  閉じた後のフォーカス: 部品『左のパネル』の `opener` に `comments` を指定する
 visibility: internal

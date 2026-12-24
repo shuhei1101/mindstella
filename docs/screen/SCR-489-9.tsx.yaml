@@ -171,7 +171,7 @@ elements:
       - name: id
         value: レビュー中のコメントの読み取り.items[].id
       - name: label
-        value: 行の読み上げの名前の頭（「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「項目を指さないコメント」）
+        value: 行の読み上げの名前の頭（「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「CLAUDE.md へのコメント」（ローカルルールへ向けたもの）「項目を指さないコメント」）
       - name: body
         value: レビュー中のコメントの読み取り.items[].body
       - name: changeSets

@@ -25,6 +25,10 @@ components:
         required: false
         default: '"aside"'
         description: 描く要素。`role="dialog"` を持つパネル（コメントの一覧・表示の設定）は `section`（`aside` は `dialog` の role を持てない）
+      - name: opener
+        type: OpenerName
+        required: true
+        description: このパネルを開くトップバーのボタンの種類（モジュール構成『focus-targets』）。閉じた後にフォーカスを移す
     unit_tests:
       - name: test_left_panel_when_resized
         case: 正常
@@ -74,8 +78,15 @@ components:
         condition: '`as="section"`・`role="dialog"`・`aria-modal="true"` を指定して描く'
         mock: なし
         expected: 要素が `data-side-panel` を持つ
+      - name: test_left_panel_when_closed
+        case: 正常
+        summary: 閉じた後に、パネルを開くトップバーのボタンへフォーカスを移す
+        condition: '`main` を配置し、`opener` に `pending` を指定して描き、中のボタンにフォーカスしてからパネルを削除する。`parametrize`: `data-focus` が `open:pending` のボタンがある / 無い'
+        mock: なし
+        expected: そのボタン / `main` にフォーカスがある
 notes:
   単体テスト: 同じフォルダの `left-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   開いたときの重なり順: 左のパネルは URL の search の `panel`（トップバーのボタン・ショートカット・戻る・リンク）で開き、開く経路のハンドラが 1 つではない。そのため、描き始めたときの `useEffect`（依存は空）で `bringToFront("left")` を呼び、URL で開いたパネルを前に出す
   モーダルとの区別: 描く要素に `data-side-panel` を付ける。左のパネルは `aria-modal="true"` を持つ場合があり、『use-escape-close』が、開いているモーダルを検出する際に除外する
+  閉じた後のフォーカス: '`useFocusReturn({ opened: true, returnFocusTo: () => [openerButton(opener)] })`（モジュール構成『use-focus-return』『focus-targets』）を呼ぶ。閉じる方法と、パネルを開いた経路によらず同じボタンへ移す'
 visibility: internal

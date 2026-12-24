@@ -58,9 +58,16 @@ components:
         condition: '`useEscapeClose` を呼ぶ部品の中に描いて Esc を押す。`parametrize`: フォーカスが `body` / 「文字を含む」の欄'
         mock: '`onClose`（`vi.fn`）'
         expected: 閉じるボタンの `data-tooltip` が「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）で、どちらも `onClose` が 1 回呼ばれる
+      - name: test_filter_drawer_when_closed
+        case: 正常
+        summary: 閉じた後に、絞り込みのボタンへフォーカスを移す
+        condition: '`data-focus` が `open:filter` のボタンとほかのボタンを配置してドロワーを描き、閉じる。`parametrize`: 閉じるボタン / Esc / グレーアウトの押下 / 閉じる処理の中でほかのボタンへフォーカスを移す'
+        mock: なし
+        expected: 絞り込みのボタン / 同じ / 同じ / ほかのボタンにフォーカスがある
     container: frontend/src/shared/components/filter-drawer.tsx
 notes:
   単体テスト: 同じフォルダの `filter-drawer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   文字の条件の区切り: 列の文字の条件の入力欄は、打つたびに `onTextChange(key, text)` を呼び、入力が 500ms 止まったとき・Enter を押したとき・入力欄からフォーカスが離れたときに `onTextCommit()` を 1 回呼ぶ（どれかで呼んだら待ちのタイマーを止める）
   Esc で閉じる: ドロワーの `onKeyDown` を削除し、`useEscapeLayer("drawer", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
+  閉じた後のフォーカス: '`useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("filter")] })`（モジュール構成『use-focus-return』『focus-targets』）を呼ぶ。ドロワーの外の `inert` は、`useFocusReturn` がフォーカスを移す前に外れている'
 visibility: internal

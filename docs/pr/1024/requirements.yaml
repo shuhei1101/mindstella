@@ -107,67 +107,115 @@ docs:
   - page: docs/module/MOD-489-104.ts.yaml
     new: false
     change: reviewLabel がローカルルールの対象名を CLAUDE.md に変換することと、単体テストを追加する（#1020）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-1024-1.ts.yaml
     new: true
     change: 閉じた後にフォーカスを戻す共通のフックのモジュール構成を新規作成する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-943-3.tsx.yaml
     new: false
     change: 内部のフック useFocusReturn を共通のフックへ移す（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-713-3.tsx.yaml
     new: false
     change: 左のパネルを閉じた後のフォーカスの処理を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-70.tsx.yaml
     new: false
     change: ドロワーを閉じた後のフォーカスの処理を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-5.tsx.yaml
     new: false
     change: 閉じた後にフォーカスを戻すボタンの指定を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-37.tsx.yaml
     new: false
     change: 閉じた後にフォーカスを戻すボタンの指定と、ボタンが無い場合の単体テストを追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-47.tsx.yaml
     new: false
     change: 閉じた後にフォーカスを戻すボタンの指定を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-27.tsx.yaml
     new: false
-    change: 追加の入力を閉じた後のフォーカスの処理と、保存待ちのパネルから開いた場合に前面に出す処理を追加する（#1003）
-    status: todo
+    change: 保存待ちのパネルから開いた場合に前面に出す引数を追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-32.tsx.yaml
     new: false
-    change: パネルを閉じた後のフォーカスの処理（#1003）と、タイトル・リンクの折り返し（#1010）を追加する
-    status: todo
+    change: タイトル・リンクの折り返し（#1010）と、閉じた後のフォーカスを外枠が扱うこと（#1003）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-797-2.tsx.yaml
     new: false
     change: 閉じた後のフォーカスの処理を共通のフックへ置き換える（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-170.yaml
     new: false
-    change: プレビューのファイルの並びに、共通のフックを追加する（#1003）
-    status: todo
+    change: プレビューのファイルの並びに、共通のフックと、移動先の要素を検索する関数を追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/index.yaml
     new: false
     change: 新規作成するモジュール構成の行を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: パネル・ドロワーを閉じた後に、開いたボタンへフォーカスが戻ることを追加する（#1003）
     status: todo
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
-    change: 結合テスト（フロント）の並列の実行に、音声入力のテストが負荷の高い端末で時間切れになる原因と、対処に応じた実行の手順を追加する（#1021）
-    status: todo
+    change: 結合テスト（フロント）に、Chromium を端末の音声のサーバーへ接続させないことと理由を追加する（#1021）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/module/MOD-489-2.tsx.yaml
     new: false
-    change: 保存待ちのパネルから開いた詳細パネル・項目の追加の入力を前面に出す処理と、閉じた後に押した要素へフォーカスを戻す処理を追加する（#1003）
-    status: todo
+    change: 保存待ちのパネルから開いた詳細パネル・項目の追加の入力を前面に出す処理と、右のパネルを閉じた後にフォーカスを移す処理を追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:07.940614+00:00'
+  - page: docs/module/MOD-1024-2.ts.yaml
+    new: true
+    change: 閉じた後にフォーカスを移す要素を検索する関数のモジュール構成を新規作成する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:13.215192+00:00'
+  - page: docs/module/MOD-489-88.tsx.yaml
+    new: false
+    change: パネルとドロワーを開くボタンに、フォーカスの移動先の属性を付けることを追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:13.215192+00:00'
+  - page: docs/module/MOD-489-76.tsx.yaml
+    new: false
+    change: 項目追加のボタンに、フォーカスの移動先の属性を付けることを追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:47:13.215192+00:00'
 scope_out:
   - item: 画面設計の accessible_name と実装の aria-label の食い違いの修正（ローカルルールの場合の名前を除く）
     reason: 目的が別で、この作業 PR の完了後に対応する Issue がある

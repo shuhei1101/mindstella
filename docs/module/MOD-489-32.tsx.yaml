@@ -147,4 +147,6 @@ notes:
   前後の項目へ移るときのフォーカス: '`sibling` の `onPrev`・`onNext`（ボタンと `k`・`j`）は、呼ばれた時に `document.activeElement` が `#main [aria-current="true"]`（後ろの一覧の、開いている項目の行・カード）に該当する場合と、`useListOrderStore` の `locating` の `tab` が今の画面と同じ場合（直前の移動のフォーカスを移し終えていない）のみ、`openSibling` に続けて `requestLocate(移った先の ID, 今の画面)` を呼ぶ。`k`・`j` を続けて押すと、フォーカスが前の行・カードに残ったまま次の項目を開くため、`locating` も条件に含める。`openSibling` は残っている依頼を終えるため、`locating` は `openSibling` の前に参照する。どちらにも該当しない場合（フォーカスが詳細パネルにある）は呼ばず、フォーカスを移さない（インターフェース定義『プレビューを開く』の制約「一覧の並び」）'
   Esc で閉じる: '`DetailPanel` は `useEscapeLayer("right", closeItem)`（モジュール構成『use-escape-close』）を呼ぶ。`DetailContent` では呼ばない（詳細の全画面は `ModalFrame` が Esc を受ける）。確認は『preview-shell』の `test_preview_shell_when_escape` で行う'
   コメントの画面の種類: '`DetailContent` は、`DetailComments`・`DetailReviewComments` の `view` に、`full` が真なら `"full"`、偽なら `"panel"` を指定する'
+  長いタイトルとリンクの折り返し: '横の CSS Modules で、タイトルの `.title` に `overflow-wrap: anywhere`、リンクの `.link` に `overflow-wrap: anywhere` と `min-width: 0` を指定する。詳細の全画面も同じ `DetailContent` を描くため、同じ指定が適用される。jsdom は幅を計算しないため、単体テストではなく結合テスト（画面設計『詳細パネル』）で確認する'
+  閉じた後のフォーカス: 『preview-shell』が扱う。詳細の全画面へ切り替えるとこの部品は画面から削除されるため、この部品では閉じたかを判定できない
 visibility: internal

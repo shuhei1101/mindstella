@@ -1,0 +1,116 @@
+id: MOD-1024-2
+title: プレビュー / focus-targets
+lead: パネルとドロワーを閉じた後にフォーカスを移す要素を、画面から検索する関数。移動先の要素の検索方法を変える際に参照する。
+visibility: internal
+enums:
+  - name: OpenerName
+    title: パネルを開くボタンの種類
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 共通
+    summary: パネルかドロワーを開くトップバーのボタンの種類
+    values:
+      - value: comments
+        title: コメント
+        description: コメントの一覧を開くボタン
+      - value: pending
+        title: 保存待ち
+        description: 保存待ちのパネルを開くボタン
+      - value: display
+        title: 表示の設定
+        description: 表示の設定を開くボタン
+      - value: filter
+        title: 絞り込み
+        description: 絞り込みのドロワーを開くボタン
+      - value: rule
+        title: ローカルルール
+        description: ローカルルールのペインを開くボタン
+functions:
+  - name: openerButton
+    title: パネルを開くボタンの検索
+    kind: 関数
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 共通
+    summary: トップバーの `[data-focus="open:{name}"]` の要素を返却する
+    args:
+      - name: name
+        type: OpenerName
+        required: true
+        description: ボタンの種類
+    returns:
+      type: HTMLElement | null
+      description: ボタン。画面に無ければ `null`（保存待ちの編集が無い場合の保存待ちのボタンなど）
+    unit_tests:
+      - name: test_opener_button
+        case: 正常
+        summary: 種類に合うボタンを返却する
+        condition: '`data-focus` が `open:comments`・`open:filter` のボタンを配置する。`parametrize`: `comments` / `pending`'
+        mock: なし
+        expected: '`open:comments` のボタン / `null`'
+  - name: leftPanelHeading
+    title: 左のパネルの見出しの検索
+    kind: 関数
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 共通
+    summary: 開いている左のパネル（`[data-side-panel]`）の `h2` を返却する
+    returns:
+      type: HTMLElement | null
+      description: 見出し。左のパネルを開いていなければ `null`
+    unit_tests:
+      - name: test_left_panel_heading
+        case: 正常
+        summary: 左のパネルの見出しのみを返却する
+        condition: '`parametrize`: 左のパネルと `main` に `h2` がある / `main` にのみ `h2` がある'
+        mock: なし
+        expected: 左のパネルの `h2` / `null`
+  - name: addItemButton
+    title: 項目追加のボタンの検索
+    kind: 関数
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 共通
+    summary: 開いている一覧の画面の `[data-focus="add-item"]` の要素を返却する
+    returns:
+      type: HTMLElement | null
+      description: ボタン。画面に無ければ `null`
+    unit_tests:
+      - name: test_add_item_button
+        case: 正常
+        summary: 項目追加のボタンを返却する
+        condition: '`parametrize`: `data-focus` が `add-item` のボタンがある / 無い'
+        mock: なし
+        expected: そのボタン / `null`
+  - name: listedItem
+    title: 一覧の行・カードの検索
+    kind: 関数
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 共通
+    summary: 後ろの一覧に描いている項目の、フォーカスを受ける要素を返却する
+    args:
+      - name: id
+        type: string
+        required: true
+        description: 項目の ID
+    returns:
+      type: HTMLElement | null
+      description: ボードのカードか、表の行とカードのタイトルのボタン。一覧に無ければ `null`
+    process: |-
+      次のどれかに該当する最初の要素を検索する。ID は `CSS.escape` でエスケープする。
+
+      - ボード: `mdmark-view [data-key="{ID}"]`
+      - 表: `tr[data-id="{ID}"] button[data-id="{ID}"]`（`button[data-id]` のみでは、ほかの行の「前提」などの列にある ID のボタンにも該当する）
+      - カード: `[data-card="{ID}"] button[data-id="{ID}"]`
+    unit_tests:
+      - name: test_listed_item
+        case: 正常
+        summary: 表示形式ごとに、項目の行・カードを返却する
+        condition: '`D-1` で検索する。`parametrize`: ボード / 表 / カード / 前の行の「前提」に D-1 のボタンがある表 / D-1 が無い表'
+        mock: なし
+        expected: '`<mdmark-view>` のカード / D-1 の行のタイトルのボタン / D-1 のカードのタイトルのボタン / D-1 の行のタイトルのボタン / `null`'
+notes:
+  単体テスト: 同じフォルダの `focus-targets.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  検索に使用する属性: トップバーのボタンの読み上げの名前は件数と未読で変わるため、名前では検索しない。フォーカスを移す要素に既に使用している `data-focus` に統一し、『topbar』と『list-screen』が付ける
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `openerButton`・`OpenerName` | トップバーのボタン・開いたボタン・opener・RULE_BUTTON_SELECTOR・data-focus | 『local-rule-panel』の `RULE_BUTTON_SELECTOR`（読み上げの名前で検索する） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES。共通の配置先へ移して全ての種類のボタンに対応させ、`RULE_BUTTON_SELECTOR` は削除する） |
+    | `leftPanelHeading`・`addItemButton` | 見出し・左のパネル・項目追加・heading・onAdd | 各パネルが内部に持つ見出しの `ref` | 別に新規作成する（同フローチャートの q2 が NO）。パネルの外から見出しとボタンを検索する処理が無い |
+    | `listedItem` | 行・カード・data-key・data-id・locatedElement | 『list-screen』の内部の関数 `locatedElement`（開いている項目の要素を、表示形式を受けて検索する） | 別に新規作成する（同フローチャートの q4 が NO）。`locatedElement` は `aria-current="true"` の行を検索し、描き終えたかの判定にも使用するが、閉じた後の行は `aria-current` を持たない |
