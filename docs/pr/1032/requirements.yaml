@@ -31,8 +31,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-3.yaml
-    impact: run_only
-    detail: レビュー中の書き込みの向けた先から CLAUDE.md のペインを開く操作を保つ（#1027）
+    impact: changed
+    detail: スレッドの向けた先から CLAUDE.md のペインを開く操作の記載を、押せる場所（スレッドの画面）に合わせる（#1027）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-48.yaml
