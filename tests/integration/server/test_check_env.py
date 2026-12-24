@@ -137,7 +137,7 @@ def test_error_when_python_too_old(make_venv: MakeVenv, find_old_python: FindOld
     payload = as_dict(cast(object, json.loads(result.stdout)))
     assert payload["python_ok"] is False
     assert as_str(payload["python"]).startswith("3.")
-    assert "--clear" in as_dict(payload["install"])
+    assert "--clear" in as_str(payload["install"])
 
 
 def test_error_when_dependency_missing(make_venv: MakeVenv) -> None:
