@@ -66,7 +66,7 @@ describe("DetailHeader", () => {
     const doc = { id: "A-1", title: "目次の資料の題", status: "確認中", body: "docs/A-1.mark.md" };
     const data = { ...DATA, decisions: [], docs: [doc], bodies: { "docs/A-1.mark.md": "# 目的\n\n本文\n\n## 保存先" } } as unknown as MindmapData;
     // 実行
-    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} /> });
+    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc, kind: "docs", index: buildIndex(data) })} /> });
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.getByText("A-1")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("DetailHeader", () => {
     const doc = { id: "A-1", title: "資料の題", status: "確認中", body: "docs/A-1.mark.md", ...(filePath === undefined ? {} : { file_path: filePath }) };
     const data = { ...DATA, decisions: [], docs: [doc], bodies: { "docs/A-1.mark.md": "本文" } } as unknown as MindmapData;
     // 実行
-    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} /> });
+    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc, kind: "docs", index: buildIndex(data) })} /> });
     const exportButton = await screen.findByRole("button", { name: "エクスポート" });
     // 検証
     const copy = screen.queryByRole("button", { name: "パスをコピー" });
@@ -275,7 +275,7 @@ describe("DetailHeader", () => {
       external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, body_format: "converted", conversion_error: null } },
     } as unknown as MindmapData;
     // 実行
-    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} /> });
+    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc, kind: "docs", index: buildIndex(data) })} /> });
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.getByRole("button", { name: "エクスポート" })).toBeInTheDocument();

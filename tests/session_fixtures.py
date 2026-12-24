@@ -21,13 +21,13 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from http.client import HTTPResponse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast, override
 
 import pytest
 import yaml
-from http.client import HTTPResponse
 from json_values import as_dict, as_dicts, as_int, as_str, as_str_or_none
 from workspace_fixtures import (
     LISTEN_HOST,

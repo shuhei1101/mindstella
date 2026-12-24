@@ -24,12 +24,12 @@ from collections import deque
 from collections.abc import Awaitable, Callable, Generator, Iterator
 from concurrent.futures import Future
 from dataclasses import dataclass
+from http.client import HTTPResponse
 from pathlib import Path
 from typing import IO, cast
 
 import pytest
 import yaml
-from http.client import HTTPResponse
 from json_values import as_dict, as_list, as_str, is_dict
 from mdmark_cdn_fixtures import FakeMdmarkCdn
 from mcp import ClientSession

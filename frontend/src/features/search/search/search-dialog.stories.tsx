@@ -3,11 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
 import { SearchDialog, type FilterCandidate } from "@/features/search/search/search-dialog";
-import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { buildIndex } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
 import { recordLookupOf } from "@/shared/core/record-ids";
 
-const index = buildIndex(RECORDS as unknown as MindmapData);
+const index = buildIndex(RECORDS);
 const lookup = recordLookupOf({ index, threads: null });
 
 /** 検索の言葉を自分で持って描く */

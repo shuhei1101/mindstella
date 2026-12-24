@@ -16,12 +16,12 @@ import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
+from http.client import HTTPResponse
 from pathlib import Path
 from typing import cast
 
 import pytest
 import yaml
-from http.client import HTTPResponse
 from json_values import as_dict, as_dicts, as_list, as_str
 from launch_fixtures import PLUGIN_DIR
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index

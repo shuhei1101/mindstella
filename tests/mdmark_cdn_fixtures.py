@@ -14,12 +14,12 @@ import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from http import HTTPStatus
+from http.client import HTTPResponse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast, override
 
 import pytest
-from http.client import HTTPResponse
 from integration.server.transcriber_helpers import override_sitecustomize
 from playwright.sync_api import Browser, BrowserContext, Route
 

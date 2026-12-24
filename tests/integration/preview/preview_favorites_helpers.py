@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import urllib.request
+from http.client import HTTPResponse
 from typing import cast
 
-from http.client import HTTPResponse
 from json_values import as_list
 from playwright.sync_api import Page, expect
 
