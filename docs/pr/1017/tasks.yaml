@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T02:14:25.868276+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: TL-3 の 6 ファイルと TL-4 の全件を実行し、全て pass（負荷による 4 件の失敗は、単独の再実行で pass）
+    updated_by: planner
+    updated_at: '2026-12-24T03:25:09.104117+00:00'
