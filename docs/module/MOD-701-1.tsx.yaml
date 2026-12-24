@@ -5,7 +5,7 @@ components:
     title: 記録の文字
     kind: コンポーネント
     usecase: 共通
-    summary: '`findRecordIds` で分けた文字を、`link` は `a[href=#id={ID}][data-record-id]`、`marker` は `span[data-record-id]`（等幅・点線の下線・`text-decoration-thickness: 1.5px`）で描き、記録に無い ID は文字のまま。乗せる・フォーカスで部品『本文のマーカーのツールチップ』を出し（『pointer-input』の `isTouchInput()` が真のときと、`marker` で `tooltip` が偽のときは出さない）、`marker` で `descriptionId` があるときは ID の説明を「、」でつないだ隠した `span` を描く（記録にある ID が無いときは中身の無い隠した `span` を描く）'
+    summary: '`findRecordIds` で分けた文字を、`link` は `a[href=#id={ID}][data-record-id]`、`marker` は `span[data-record-id]`（等幅・点線の下線・`text-decoration-thickness: 1.5px`）で描き、記録に無い ID は文字のまま。乗せる・フォーカスで部品『本文のマーカーのツールチップ』を出し（『pointer-input』の `isTouchInput()` が真のときと、`marker` で `tooltip` が偽のときは出さない。『focus-targets』の `isReturnedFocus` が真の要素のフォーカスでも出さない）、`marker` で `descriptionId` があるときは ID の説明を「、」でつないだ隠した `span` を描く（記録にある ID が無いときは中身の無い隠した `span` を描く）'
     refs:
       - CMP-701-1#
     props:
@@ -71,6 +71,12 @@ components:
         condition: '`mode` が `marker`、`tooltip` が偽、`descriptionId` が `ids`、文字「D-1 の決め方」。D-1 に `mouseenter`、ボタンに `focus` を送信する'
         mock: なし
         expected: '`role="tooltip"` が描かれず、D-1 は `span[data-record-id]` のままで `#ids` の説明がある'
+      - name: test_record_text_when_focus_returned
+        case: 正常
+        summary: 閉じた処理が移したフォーカスではツールチップを出さない
+        condition: '`parametrize`: `mode` が `link` で D-1 のリンク / `mode` が `marker` で行のボタン。その要素を `focusReturned` に指定する。続けて `lookup` を別の関数にして描き直し、別のボタンへ移してから、その要素へ `focus()` で移す'
+        mock: なし
+        expected: '`focusReturned` の後と描き直した後は `role="tooltip"` が無く、再度フォーカスした後は D-1 のツールチップがある'
     container: frontend/src/shared/components/record-text.tsx
 notes:
   単体テスト: 同じフォルダの `record-text.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
