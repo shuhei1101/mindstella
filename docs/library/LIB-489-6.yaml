@@ -43,7 +43,7 @@ catalogs:
         purpose: Prettier と競合する規則を無効にする（設定の最後に置く）
       - name: 自作の規則（local/object-params）
         kind: 規則
-        purpose: 位置引数を 2 つ以上受ける export の関数と、全ての関数型を禁止する
+        purpose: 位置引数を 2 つ以上受ける関数と関数型を、`export` の有無によらず禁止する。引数に直接記載するコールバックは対象から除く
       - name: typescript-eslint の規則（switch-exhaustiveness-check・consistent-type-assertions）
         kind: 規則
         purpose: '`switch` の分岐の漏れと、オブジェクトリテラルに `as` を付ける型の断定を禁止する'

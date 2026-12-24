@@ -149,19 +149,32 @@ notes:
   外部の資料の直コミットの可否の API: '`frontend/openapi.yaml` に `GET /api/external-docs/{id}/commit-check`（operationId `getExternalDocCommitCheck`・応答 `ExternalDocCommitCheckReply` の `uncommittable: string | null`・404 と 502 は `Problem`）を加えて orval で `shared/api/generated/` を作り直す。`frontend/src/testing/msw/handlers.ts` に `uncommittable: null` を返却する handler を加える'
   スタイル: knowledge の規約『Mantine のスタイル』『デザイントークン』のとおり、UI 部品は Mantine の部品を使用し、スタイルは `shared/styles/theme.ts` のテーマ 1 つと、部品の横の `{部品}.module.css`・部品の props で記載する。`main.tsx` と Storybook の preview で、`shared/styles/index.css`（先頭で `@layer mantine;` を宣言し、リセットを `mantine` の layer の中に持つ）を `@mantine/core/styles.layer.css` より先に読み込み、`App` が `MantineProvider` で包む。`App` と Storybook の preview は `MantineProvider` の中に `ModalBackgroundInert`（モジュール構成『modal-background-inert』）を配置し、モーダルの背面に `inert` を付ける。同じ場所に `TooltipLayer`（モジュール構成『tooltip-layer』）を 1 つ配置し、アイコンのみのボタンは `title` ではなく `data-tooltip` で名前を出す。同じ用途の部品を Mantine が持たないものと、置き換えると振る舞いが変わるものは、今の部品のまま CSS Modules と `var(--mantine-*)` で装飾する
   位置引数の検査: |-
-    位置引数を 2 つ以上受ける `export` の関数と全ての関数型を、`eslint.config.js` に定義する自作の規則 `local/object-params` で誤りにする（knowledge の規約『TypeScript のスタイル』の「引数が多い場合はオブジェクトで受ける」）。規則は次のセレクタに該当するノードを報告し、`frontend/src/**/*.{ts,tsx}` の設定の `plugins` と `rules` に加える。
+    位置引数を 2 つ以上受ける関数と関数型を、`export` の有無によらず、`eslint.config.js` に定義する自作の規則 `local/object-params` で誤りにする（knowledge の規約『TypeScript のスタイル』の「引数が多い場合はオブジェクトで受ける」）。規則は次のセレクタに該当するノードを報告し、`frontend/src/**/*.{ts,tsx}` の設定の `plugins` と `rules` に加える。
 
-    - `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]`
-    - `:matches(TSFunctionType, TSMethodSignature)[params.length>1]`
+    | 対象 | セレクタ（`{関数}` は `:matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]`） |
+    | --- | --- |
+    | 変数に代入した関数 | `VariableDeclarator > {関数}` |
+    | `useCallback` で作る関数 | `CallExpression[callee.name='useCallback'] > {関数}` |
+    | クラスのメソッド・コンストラクター・プロパティに代入した関数 | `:matches(MethodDefinition, PropertyDefinition) > {関数}` |
+    | オブジェクトのプロパティ・メソッド | `:not(CallExpression, NewExpression) > ObjectExpression > Property > {関数}` |
+    | 関数型 | `:matches(TSFunctionType, TSMethodSignature)[params.length>1]` |
 
-    `export` しない関数とコールバックは報告しない。並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられないため。外部が引数を決める関数と関数型（注記『引数の受け方』の表）は、理由を記載した `eslint-disable-next-line` で除外する。違反は修正する。
+    次の関数は報告しない。
+
+    | 対象外の関数 | 理由 |
+    | --- | --- |
+    | 呼び出し・`new` の引数に直接記載する関数（`sort`・`map` のコールバックなど。`useCallback` を除く） | 呼び出す側が引数を決める。自作の関数へ指定する場合は、受ける側の関数型を検査する |
+    | 呼び出し・`new` の引数に直接記載するオブジェクトのプロパティ（`useMutation` の `onSuccess`・`Proxy` のハンドラーなど） | 同上 |
+    | `as` で型を断定した関数 | 断定する型が引数を決める。自作の型の場合は、その関数型を検査する |
+
+    外部が引数を決める関数と関数型（注記『引数の受け方』の表）は、理由を記載した `eslint-disable-next-line` で除外する。違反は修正する。
 
     検出は単体テスト `frontend/src/shared/core/object-params.lint.test.ts` で確認する。
 
     | テスト | 記述 | 期待値 |
     | --- | --- | --- |
-    | `object_params_lint_error` | `export const f = (a, b) => a;`・`export type F = (a: string, b: string) => void;`・`type P = { onOpen: (a: string, b: string) => void };`・`type P = { onOpen: ((a: string, b: string) => void) \| null };`・`type P = { open(a: string, b: string): void };` | どれも誤り 1 件 |
-    | `object_params_lint_ok` | `export const f = ({ a, b }) => a;`・`const f = (a, b) => a;`・`list.sort((a, b) => a - b);`・`export type F = (target: { a: string; b: string }) => void;` | どれも誤り 0 件 |
+    | `object_params_lint_error` | `export const f = (a, b) => a;`・`const f = (a, b) => a;`・`const f = useCallback((a, b) => a, []);`・`class A { m(a, b) {} }`・`class A { constructor(a, b) {} }`・`class A { f = (a, b) => a; }`・`const o = { f: (a, b) => a };`・`const o = { f(a, b) {} };`・`run([{ f: (a, b) => a }]);`・`export type F = (a: string, b: string) => void;`・`type P = { onOpen: (a: string, b: string) => void };`・`type P = { onOpen: ((a: string, b: string) => void) \| null };`・`type P = { open(a: string, b: string): void };` | どれも誤り 1 件 |
+    | `object_params_lint_ok` | `export const f = ({ a, b }) => a;`・`const f = ({ a, b }) => a;`・`class A { m({ a, b }) {} }`・`const o = { f: ({ a, b }) => a };`・`list.sort((a, b) => a - b);`・`new Promise((a, b) => a);`・`useMutation({ onSuccess: (a, b) => a });`・`new Proxy(t, { get: (a, b) => a });`・`const f = ((a, b) => a) as F;`・`export type F = (target: { a: string; b: string }) => void;` | どれも誤り 0 件 |
     | `object_params_lint_files` | 部品・記録の文字の部品・ストーリー・テストのファイル名に適用される設定（`calculateConfigForFile`） | どれも `local/object-params` が誤りの指定 |
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
