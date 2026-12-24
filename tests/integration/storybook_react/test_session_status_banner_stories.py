@@ -146,15 +146,13 @@ def test_narrow(open_story: OpenStory) -> None:
     expect(alert.get_by_role("button", name="通知の全文を表示")).to_be_in_viewport()
 
 
-def test_narrow_expanded(open_story: OpenStory) -> None:
+def test_narrow_expanded(open_story: OpenStory, page: Page) -> None:
     """幅 390px で本文の全文を開いた。見出しと本文を折り返し、開閉のボタンで 1 行に戻す（正常系）。"""
-    # 準備
-    page = open_story("shared-sessionstatusbanner--narrow-expanded")
+    # 準備（ストーリーの操作が開閉のボタンを押せるように、開く前に幅を 390px にする）
     page.set_viewport_size(NARROW_SIZE)
-    page.wait_for_function("innerWidth === 390")
+    open_story("shared-sessionstatusbanner--narrow-expanded")
     alert = page.get_by_role("alert")
     text = alert.locator("[data-part=band-text]")
-    alert.get_by_role("button", name="通知の全文を表示").click()
     collapse = alert.get_by_role("button", name="通知を折りたたむ")
     expect(collapse).to_have_attribute("aria-expanded", "true")
     # 検証
