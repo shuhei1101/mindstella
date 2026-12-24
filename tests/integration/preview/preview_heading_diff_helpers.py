@@ -51,9 +51,10 @@ REMOVED_HEADING_AFTER = f"[付録へ](#付録)\n\n{_LONG}\n\n{_KEPT}"
 
 # 描画している要素の上端が、本文の区画の上端（`top`。見出しの上の余白を含む）か、区画の中（`inside`）にある
 _POSITION_JS = """([areaSelector, targetSelector, place]) => {
-    const area = document.querySelector(areaSelector).getBoundingClientRect();
+    const area = document.querySelector(areaSelector)?.getBoundingClientRect();
     const target = [...document.querySelectorAll(targetSelector)].find((element) => element.getClientRects().length > 0);
-    if (target === undefined) return false;
+    // 詳細パネルか対象をまだ描いていない
+    if (area === undefined || target === undefined) return false;
     const offset = target.getBoundingClientRect().top - area.top;
     return offset >= -1 && offset <= (place === 'top' ? 24 : area.height);
 }"""
