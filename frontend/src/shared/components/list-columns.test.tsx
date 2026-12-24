@@ -35,7 +35,7 @@ describe("favoriteColumn", () => {
   test("favorite_column", async () => {
     // 準備
     const onToggle = vi.fn();
-    const column = favoriteColumn(new Set(["D-1"]), onToggle);
+    const column = favoriteColumn({ favorites: new Set(["D-1"]), onToggle });
     const on = { id: "D-1", title: "題" };
     const off = { id: "D-2", title: "別" };
     // 実行

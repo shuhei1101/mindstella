@@ -3,18 +3,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { placeTooltip, watchTooltips } from "@/shared/core/tooltips";
 
 /** ポインターのイベントを送信する（jsdom は PointerEvent を持たないため、使用する値を持つ Event を作る） */
-const pointer = (type: string, target: Element, init: { x?: number; y?: number; pointerType?: string; buttons?: number } = {}): void => {
+const pointer = ({ type, target, init = {} }: { type: string; target: Element; init?: { x?: number; y?: number; pointerType?: string; buttons?: number } }): void => {
   const event = new Event(type, { bubbles: type !== "pointerleave" });
   const { x = 1, y = 1, pointerType = "mouse", buttons = 0 } = init;
   Object.defineProperties(event, { pointerType: { value: pointerType }, buttons: { value: buttons }, clientX: { value: x }, clientY: { value: y } });
   target.dispatchEvent(event);
 };
 
-const focus = (type: "focusin" | "focusout", target: Element): void => {
+const focus = ({ type, target }: { type: "focusin" | "focusout"; target: Element }): void => {
   target.dispatchEvent(new FocusEvent(type, { bubbles: true }));
 };
 
-const press = (target: Element, init: KeyboardEventInit): KeyboardEvent => {
+const press = ({ target, init }: { target: Element; init: KeyboardEventInit }): KeyboardEvent => {
   const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
   target.dispatchEvent(event);
   return event;
@@ -27,12 +27,12 @@ const release = (key: string): void => {
 
 /** Tab で `target` へフォーカスを移す */
 const tabTo = (target: Element): void => {
-  press(document.body, { key: "Tab" });
-  focus("focusin", target);
+  press({ target: document.body, init: { key: "Tab" } });
+  focus({ type: "focusin", target });
 };
 
 /** `data-tooltip` を持つボタンを作って文書に配置する */
-const addButton = (label: string, attributes: Record<string, string> = {}): HTMLButtonElement => {
+const addButton = ({ label, attributes = {} }: { label: string; attributes?: Record<string, string> }): HTMLButtonElement => {
   const button = document.createElement("button");
   button.setAttribute("data-tooltip", label);
   for (const [name, value] of Object.entries(attributes)) button.setAttribute(name, value);
@@ -57,7 +57,7 @@ beforeEach(() => {
   text = document.createElement("span");
   layer.append(text);
   document.body.append(layer);
-  button = addButton("名前");
+  button = addButton({ label: "名前" });
   show = vi.fn();
   hide = vi.fn();
   layer.showPopover = show as () => void;
@@ -66,6 +66,7 @@ beforeEach(() => {
   // jsdom は配置を持たないため、既定ではその位置にボタンがあることにする
   document.elementFromPoint = () => hit ?? document.querySelector("button");
   focusVisible = true;
+  // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
   const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (this: Element, selector: string) => boolean;
   vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
     return selector === ":focus-visible" ? focusVisible : matches.call(this, selector);
@@ -87,8 +88,8 @@ const isShown = (): boolean => show.mock.calls.length > hide.mock.calls.length;
 
 /** ホバーで出す */
 const hoverShown = (): void => {
-  pointer("pointermove", button);
-  pointer("pointerover", button);
+  pointer({ type: "pointermove", target: button });
+  pointer({ type: "pointerover", target: button });
   vi.advanceTimersByTime(500);
 };
 
@@ -121,7 +122,7 @@ describe("watchTooltips", () => {
     // 準備
     stop = watchTooltips({ layer, text });
     // 実行
-    pointer("pointerover", button);
+    pointer({ type: "pointerover", target: button });
     vi.advanceTimersByTime(499);
     const before = show.mock.calls.length;
     vi.advanceTimersByTime(1);
@@ -133,10 +134,10 @@ describe("watchTooltips", () => {
 
   // 出さない条件（正常系）
   test.each([
-    { name: "touch", act: () => { pointer("pointerover", button, { pointerType: "touch" }); } },
-    { name: "button_pressed", act: () => { pointer("pointerover", button, { buttons: 1 }); } },
-    { name: "empty", act: () => { button.setAttribute("data-tooltip", ""); pointer("pointerover", button); } },
-    { name: "left_early", act: () => { pointer("pointerover", button); vi.advanceTimersByTime(499); pointer("pointerover", document.body); } },
+    { name: "touch", act: () => { pointer({ type: "pointerover", target: button, init: { pointerType: "touch" } }); } },
+    { name: "button_pressed", act: () => { pointer({ type: "pointerover", target: button, init: { buttons: 1 } }); } },
+    { name: "empty", act: () => { button.setAttribute("data-tooltip", ""); pointer({ type: "pointerover", target: button }); } },
+    { name: "left_early", act: () => { pointer({ type: "pointerover", target: button }); vi.advanceTimersByTime(499); pointer({ type: "pointerover", target: document.body }); } },
   ])("watch_tooltips_when_not_shown ($name)", ({ act }) => {
     // 準備
     stop = watchTooltips({ layer, text });
@@ -156,18 +157,18 @@ describe("watchTooltips", () => {
     stop = watchTooltips({ layer, text });
     hoverShown();
     // 実行
-    pointer("pointerover", target());
+    pointer({ type: "pointerover", target: target() });
     // 検証
     expect(hide).toHaveBeenCalledTimes(hidden);
   });
 
   // 画面の外へ出たら、ホバーで出したツールチップと待ちを解除する（正常系）
   test.each([
-    { name: "shown", act: () => { hoverShown(); pointer("pointerleave", document.documentElement); }, shown: false, times: 1 },
-    { name: "waiting", act: () => { pointer("pointerover", button); vi.advanceTimersByTime(499); pointer("pointerleave", document.documentElement); }, shown: false, times: 0 },
-    { name: "focused", act: () => { tabTo(button); pointer("pointerleave", document.documentElement); }, shown: true, times: 1 },
-    { name: "inside", act: () => { hoverShown(); pointer("pointerleave", button); }, shown: true, times: 1 },
-    { name: "returned", act: () => { hoverShown(); pointer("pointerleave", document.documentElement); pointer("pointerover", button); }, shown: true, times: 2 },
+    { name: "shown", act: () => { hoverShown(); pointer({ type: "pointerleave", target: document.documentElement }); }, shown: false, times: 1 },
+    { name: "waiting", act: () => { pointer({ type: "pointerover", target: button }); vi.advanceTimersByTime(499); pointer({ type: "pointerleave", target: document.documentElement }); }, shown: false, times: 0 },
+    { name: "focused", act: () => { tabTo(button); pointer({ type: "pointerleave", target: document.documentElement }); }, shown: true, times: 1 },
+    { name: "inside", act: () => { hoverShown(); pointer({ type: "pointerleave", target: button }); }, shown: true, times: 1 },
+    { name: "returned", act: () => { hoverShown(); pointer({ type: "pointerleave", target: document.documentElement }); pointer({ type: "pointerover", target: button }); }, shown: true, times: 2 },
   ])("watch_tooltips_when_pointer_left_screen ($name)", ({ act, shown, times }) => {
     // 準備
     stop = watchTooltips({ layer, text });
@@ -190,7 +191,7 @@ describe("watchTooltips", () => {
     // 実行
     tabTo(button);
     const onFocus = show.mock.calls.length;
-    focus("focusout", button);
+    focus({ type: "focusout", target: button });
     // 検証
     expect(onFocus).toBe(shown);
     expect(hide).toHaveBeenCalledTimes(shown);
@@ -199,15 +200,15 @@ describe("watchTooltips", () => {
   // 処理が移したフォーカスでは出さない（正常系）
   test.each([
     { name: "no_key", act: () => undefined },
-    { name: "enter", act: () => { press(document.body, { key: "Enter" }); } },
-    { name: "space", act: () => { press(document.body, { key: " " }); } },
-    { name: "pointer_after_tab", act: () => { press(document.body, { key: "Tab" }); pointer("pointerdown", document.body); } },
+    { name: "enter", act: () => { press({ target: document.body, init: { key: "Enter" } }); } },
+    { name: "space", act: () => { press({ target: document.body, init: { key: " " } }); } },
+    { name: "pointer_after_tab", act: () => { press({ target: document.body, init: { key: "Tab" } }); pointer({ type: "pointerdown", target: document.body }); } },
   ])("watch_tooltips_when_focus_moved_by_script ($name)", ({ act }) => {
     // 準備
     stop = watchTooltips({ layer, text });
     act();
     // 実行
-    focus("focusin", button);
+    focus({ type: "focusin", target: button });
     // 検証
     expect(show).not.toHaveBeenCalled();
   });
@@ -216,12 +217,12 @@ describe("watchTooltips", () => {
   test.each([
     { name: "tab", act: () => { release("Tab"); }, times: 1 },
     { name: "enter", act: () => { release("Enter"); }, times: 0 },
-    { name: "escape_before_release", act: () => { press(button, { key: "Escape" }); release("Tab"); }, times: 0 },
-    { name: "moved_before_release", act: () => { focus("focusin", document.body); release("Tab"); }, times: 0 },
+    { name: "escape_before_release", act: () => { press({ target: button, init: { key: "Escape" } }); release("Tab"); }, times: 0 },
+    { name: "moved_before_release", act: () => { focus({ type: "focusin", target: document.body }); release("Tab"); }, times: 0 },
   ])("watch_tooltips_when_tab_released ($name)", ({ act, times }) => {
     // 準備
     stop = watchTooltips({ layer, text });
-    focus("focusin", button);
+    focus({ type: "focusin", target: button });
     // 実行
     act();
     // 検証
@@ -234,7 +235,7 @@ describe("watchTooltips", () => {
     stop = watchTooltips({ layer, text });
     hoverShown();
     // 実行
-    pointer("pointerdown", button);
+    pointer({ type: "pointerdown", target: button });
     // 検証
     expect(hide).toHaveBeenCalledTimes(1);
   });
@@ -246,7 +247,7 @@ describe("watchTooltips", () => {
     { name: "selection_entry", attributes: {}, inEntry: true, escape: null, passed: true },
   ])("watch_tooltips_when_escape ($name)", ({ attributes, inEntry, escape, passed }) => {
     // 準備
-    const target = addButton("対象", attributes);
+    const target = addButton({ label: "対象", attributes });
     if (inEntry) {
       const entry = document.createElement("div");
       entry.setAttribute("data-selection-entry", "");
@@ -262,7 +263,7 @@ describe("watchTooltips", () => {
     onDocument.mockClear();
     const whileShown = layer.getAttribute("data-escape");
     // 実行
-    const event = press(target, { key: "Escape" });
+    const event = press({ target, init: { key: "Escape" } });
     document.removeEventListener("keydown", onDocument);
     // 検証
     expect(whileShown).toBe(escape);
@@ -282,22 +283,22 @@ describe("watchTooltips", () => {
     stop = watchTooltips({ layer, text });
     tabTo(button);
     // 実行
-    press(button, { key: "Escape", ...init });
+    press({ target: button, init: { key: "Escape", ...init } });
     // 検証
     expect(hide).not.toHaveBeenCalled();
   });
 
   // Esc の直後は、戻ったフォーカスと静止したポインターで出さない（正常系）
   test.each([
-    { name: "focus", act: () => { focus("focusin", button); }, shown: false },
+    { name: "focus", act: () => { focus({ type: "focusin", target: button }); }, shown: false },
     { name: "focus_after_tab", act: () => { tabTo(button); }, shown: true },
-    { name: "same_point", act: () => { pointer("pointerover", button, { x: 10, y: 10 }); }, shown: false },
-    { name: "moved", act: () => { pointer("pointerover", button, { x: 10, y: 10 }); pointer("pointermove", button, { x: 12, y: 10 }); }, shown: true },
+    { name: "same_point", act: () => { pointer({ type: "pointerover", target: button, init: { x: 10, y: 10 } }); }, shown: false },
+    { name: "moved", act: () => { pointer({ type: "pointerover", target: button, init: { x: 10, y: 10 } }); pointer({ type: "pointermove", target: button, init: { x: 12, y: 10 } }); }, shown: true },
   ])("watch_tooltips_when_after_escape ($name)", ({ act, shown }) => {
     // 準備
     stop = watchTooltips({ layer, text });
-    pointer("pointermove", document.body, { x: 10, y: 10 });
-    press(document.body, { key: "Escape" });
+    pointer({ type: "pointermove", target: document.body, init: { x: 10, y: 10 } });
+    press({ target: document.body, init: { key: "Escape" } });
     // 実行
     act();
     vi.advanceTimersByTime(500);
@@ -307,15 +308,15 @@ describe("watchTooltips", () => {
 
   // Esc を押した時点でポインターが乗っていたボタンでは、離れるまでホバーで出さない（正常系）
   test.each([
-    { name: "moved_on_button", act: () => { pointer("pointermove", button, { x: 12, y: 10 }); }, shown: false },
-    { name: "moved_to_icon", act: () => { pointer("pointerover", button.firstElementChild ?? button, { x: 12, y: 10 }); pointer("pointermove", button, { x: 12, y: 10 }); }, shown: false },
-    { name: "left_and_back", act: () => { pointer("pointerover", document.body, { x: 90, y: 90 }); pointer("pointerover", button, { x: 12, y: 10 }); }, shown: true },
+    { name: "moved_on_button", act: () => { pointer({ type: "pointermove", target: button, init: { x: 12, y: 10 } }); }, shown: false },
+    { name: "moved_to_icon", act: () => { pointer({ type: "pointerover", target: button.firstElementChild ?? button, init: { x: 12, y: 10 } }); pointer({ type: "pointermove", target: button, init: { x: 12, y: 10 } }); }, shown: false },
+    { name: "left_and_back", act: () => { pointer({ type: "pointerover", target: document.body, init: { x: 90, y: 90 } }); pointer({ type: "pointerover", target: button, init: { x: 12, y: 10 } }); }, shown: true },
     { name: "focus", act: () => { tabTo(button); }, shown: true },
   ])("watch_tooltips_when_escape_on_hovered ($name)", ({ act, shown }) => {
     // 準備
     stop = watchTooltips({ layer, text });
     hoverShown();
-    press(document.body, { key: "Escape" });
+    press({ target: document.body, init: { key: "Escape" } });
     expect(isShown()).toBe(false);
     // 実行
     act();
@@ -328,10 +329,10 @@ describe("watchTooltips", () => {
   test("watch_tooltips_when_escape_on_hovered (waiting)", () => {
     // 準備
     stop = watchTooltips({ layer, text });
-    pointer("pointerover", button);
+    pointer({ type: "pointerover", target: button });
     vi.advanceTimersByTime(499);
     // 実行
-    press(document.body, { key: "Escape" });
+    press({ target: document.body, init: { key: "Escape" } });
     vi.advanceTimersByTime(1);
     // 検証
     expect(show).not.toHaveBeenCalled();
@@ -367,7 +368,7 @@ describe("watchTooltips", () => {
   // 受け取りを終える（正常系）
   test("watch_tooltips_when_stopped", () => {
     // 準備
-    const other = addButton("ほか");
+    const other = addButton({ label: "ほか" });
     stop = watchTooltips({ layer, text });
     hoverShown();
     // 実行

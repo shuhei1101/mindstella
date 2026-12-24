@@ -28,7 +28,7 @@ export const renderRoute = (path: string) => {
 };
 
 /** メモリの履歴のルーターの中で hook を呼び、最新の戻り値と履歴を返却する */
-export const renderPreviewHook = async <T,>(path: string, useHook: () => T) => {
+export const renderPreviewHook = async <T,>({ path, useHook }: { path: string; useHook: () => T }) => {
   const result: { current: T | undefined } = { current: undefined };
   const Host = () => {
     result.current = useHook();
@@ -53,7 +53,7 @@ export const renderPreviewHook = async <T,>(path: string, useHook: () => T) => {
 };
 
 /** メモリの履歴のルーターの中で部品を描く（ルーターの hook を使用する部品を単体で描くとき） */
-export const renderInPreviewRouter = async (path: string, ui: ReactNode) => {
+export const renderInPreviewRouter = async ({ path, ui }: { path: string; ui: ReactNode }) => {
   const rootRoute = createRootRoute();
   const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", validateSearch: parsePreviewSearch, component: () => ui });
   const history = createMemoryHistory({ initialEntries: [path] });

@@ -25,7 +25,7 @@ describe("workspaceKey", () => {
     ["/", "mindmap-preview"],
   ])("workspace_key %s", (pathname, expected) => {
     // 実行
-    const result = workspaceKey("mindmap-preview", pathname);
+    const result = workspaceKey({ key: "mindmap-preview", pathname });
     // 検証
     expect(result).toBe(expected);
   });

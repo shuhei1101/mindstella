@@ -8,7 +8,7 @@ describe("favoritesFirst", () => {
   // お気に入りを先頭に並べ、それぞれの中の順を保つ（正常系）
   test("favorites_first", () => {
     // 実行
-    const result = favoritesFirst(items("D-1", "D-2", "D-3", "D-4"), new Set(["D-3", "D-1", "D-9"]));
+    const result = favoritesFirst({ items: items("D-1", "D-2", "D-3", "D-4"), favorites: new Set(["D-3", "D-1", "D-9"]) });
     // 検証
     expect(result.map((item) => item.id)).toEqual(["D-1", "D-3", "D-2", "D-4"]);
   });
@@ -21,7 +21,7 @@ describe("favoritesOnly", () => {
     { favorites: new Set<string>(), expected: [] },
   ])("favorites_only $expected", ({ favorites, expected }) => {
     // 実行
-    const result = favoritesOnly(items("D-1", "D-2", "D-3"), favorites);
+    const result = favoritesOnly({ items: items("D-1", "D-2", "D-3"), favorites });
     // 検証
     expect(result.map((item) => item.id)).toEqual(expected);
   });
@@ -36,7 +36,7 @@ describe("toggleFavorite", () => {
     // 準備
     const before = [...favorites];
     // 実行
-    const result = toggleFavorite(favorites, id);
+    const result = toggleFavorite({ favorites, id });
     // 検証
     expect(result).toEqual(expected);
     expect(favorites).toEqual(before);
@@ -47,7 +47,7 @@ describe("legacyFavoritesToSend", () => {
   // 記録に無い ID と登録済みの ID を除く（正常系）
   test("legacy_favorites_to_send", () => {
     // 実行
-    const result = legacyFavoritesToSend(["A-3", "A-9", "A-1", "A-3"], new Set(["A-1", "A-2", "A-3"]), new Set(["A-1"]));
+    const result = legacyFavoritesToSend({ legacy: ["A-3", "A-9", "A-1", "A-3"], known: new Set(["A-1", "A-2", "A-3"]), current: new Set(["A-1"]) });
     // 検証
     expect(result).toEqual(["A-3"]);
   });

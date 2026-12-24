@@ -79,7 +79,7 @@ const EXTERNAL_DATA = {
 const BODY_DOC: Item = { id: "A-1", title: "資料", body: "../docs/A-1.html", created: "2026-11-01", updated: "2026-11-01" };
 
 /** 外部の資料を作る */
-const externalDoc = (id: string, path: string): Item => ({ id, title: "外部の資料", created: "2026-11-01", updated: "2026-11-01", external: { source: "ext", ref: "develop", path } });
+const externalDoc = ({ id, path }: { id: string; path: string }): Item => ({ id, title: "外部の資料", created: "2026-11-01", updated: "2026-11-01", external: { source: "ext", ref: "develop", path } });
 
 /** 変換で表示する外部の資料の取得した状態 */
 const CONVERTED_STATE: ExternalDocState = { status: "ok", missing: null, body: "# プロンプト", marked_body: null, body_format: "converted", conversion_error: null };
@@ -91,13 +91,13 @@ describe("docFormatOf", () => {
   // 外部の資料は取得した本文の形式、無ければ配信元のパスで形式を決める（正常系）
   test.each<{ name: string; item: Item; state: ExternalDocState | undefined; expected: "md" | "html" | null }>([
     { name: "body", item: BODY_DOC, state: undefined, expected: "html" },
-    { name: "external_html", item: externalDoc("A-2", "docs/s.html"), state: undefined, expected: "html" },
-    { name: "external_md", item: externalDoc("A-2", "docs/s.mark.md"), state: undefined, expected: "md" },
-    { name: "external_converted", item: externalDoc("A-2", "content/prompts/p1.yaml"), state: CONVERTED_STATE, expected: "md" },
-    { name: "external_no_body", item: externalDoc("A-2", "content/prompts/p1.yaml"), state: NO_BODY_STATE, expected: null },
+    { name: "external_html", item: externalDoc({ id: "A-2", path: "docs/s.html" }), state: undefined, expected: "html" },
+    { name: "external_md", item: externalDoc({ id: "A-2", path: "docs/s.mark.md" }), state: undefined, expected: "md" },
+    { name: "external_converted", item: externalDoc({ id: "A-2", path: "content/prompts/p1.yaml" }), state: CONVERTED_STATE, expected: "md" },
+    { name: "external_no_body", item: externalDoc({ id: "A-2", path: "content/prompts/p1.yaml" }), state: NO_BODY_STATE, expected: null },
   ])("doc_format_of ($name)", ({ item, state, expected }) => {
     // 実行・検証
-    expect(docFormatOf(item, state)).toBe(expected);
+    expect(docFormatOf({ item, state })).toBe(expected);
   });
 });
 
@@ -105,12 +105,12 @@ describe("bodyTextOf", () => {
   // 外部の資料は取得した本文を返却する（正常系）
   test.each([
     { name: "body", data: EXTERNAL_DATA, item: BODY_DOC, expected: "<p>ワークスペースの本文</p>" },
-    { name: "external_ok", data: EXTERNAL_DATA, item: externalDoc("A-2", "docs/s.html"), expected: "<p>配信元の本文</p>" },
-    { name: "external_unreachable", data: EXTERNAL_DATA, item: externalDoc("A-3", "docs/s.html"), expected: undefined },
-    { name: "without_external_docs", data: data, item: externalDoc("A-2", "docs/s.html"), expected: undefined },
+    { name: "external_ok", data: EXTERNAL_DATA, item: externalDoc({ id: "A-2", path: "docs/s.html" }), expected: "<p>配信元の本文</p>" },
+    { name: "external_unreachable", data: EXTERNAL_DATA, item: externalDoc({ id: "A-3", path: "docs/s.html" }), expected: undefined },
+    { name: "without_external_docs", data, item: externalDoc({ id: "A-2", path: "docs/s.html" }), expected: undefined },
   ])("body_text_of ($name)", ({ data: records, item, expected }) => {
     // 実行・検証
-    expect(bodyTextOf(records, item)).toBe(expected);
+    expect(bodyTextOf({ data: records, item })).toBe(expected);
   });
 });
 
@@ -118,9 +118,9 @@ describe("markedBodyOf", () => {
   // 外部の資料は取得したマーカー付きの本文を返却する（正常系）
   test.each([
     { name: "body", item: BODY_DOC, expected: '<p data-line="1" data-line-end="1">ワークスペースの本文</p>' },
-    { name: "external", item: externalDoc("A-2", "docs/s.html"), expected: '<p data-line="1" data-line-end="1">配信元の本文</p>' },
+    { name: "external", item: externalDoc({ id: "A-2", path: "docs/s.html" }), expected: '<p data-line="1" data-line-end="1">配信元の本文</p>' },
   ])("marked_body_of ($name)", ({ item, expected }) => {
     // 実行・検証
-    expect(markedBodyOf(EXTERNAL_DATA, item)).toBe(expected);
+    expect(markedBodyOf({ data: EXTERNAL_DATA, item })).toBe(expected);
   });
 });

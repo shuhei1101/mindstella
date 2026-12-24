@@ -6,7 +6,7 @@ import { ThreadRow } from "@/features/comments/shared/thread-row";
 import type { Thread } from "@/shared/core/comments";
 import { sampleRecordLookup } from "@/testing/record-lookup";
 
-const thread = (seen: boolean, summary = "案の選び方"): Thread => ({
+const thread = ({ seen, summary = "案の選び方" }: { seen: boolean; summary?: string }): Thread => ({
   id: "TH-1",
   status: "open",
   summary,
@@ -25,7 +25,7 @@ describe("ThreadRow", () => {
   test("thread_row", async () => {
     // 準備
     const onOpen = vi.fn();
-    render(<ThreadRow thread={thread(true)} lookup={sampleRecordLookup} onOpen={onOpen} onTag={vi.fn()} />);
+    render(<ThreadRow thread={thread({ seen: true })} lookup={sampleRecordLookup} onOpen={onOpen} onTag={vi.fn()} />);
     // 実行
     await userEvent.click(screen.getByRole("button", { name: /案の選び方/ }));
     // 検証
@@ -35,7 +35,7 @@ describe("ThreadRow", () => {
   // 未読（正常系）
   test("thread_row_when_unread", () => {
     // 準備と実行
-    render(<ThreadRow thread={thread(false)} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
+    render(<ThreadRow thread={thread({ seen: false })} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
     // 検証
     expect(screen.getByText("未読")).toBeInTheDocument();
   });
@@ -43,7 +43,7 @@ describe("ThreadRow", () => {
   // 行の中の ID にツールチップを出さない（正常系）
   test("thread_row_without_id_tooltip", () => {
     // 準備
-    const { container } = render(<ThreadRow thread={thread(true, "D-1 の案の選び方")} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
+    const { container } = render(<ThreadRow thread={thread({ seen: true, summary: "D-1 の案の選び方" })} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
     const button = screen.getByRole("button", { name: /案の選び方/ });
     const marker = container.querySelector<HTMLElement>('[data-record-id="D-1"]');
     // 実行
@@ -58,8 +58,8 @@ describe("ThreadRow", () => {
 
   // 保持中のスレッドにだけマーカーを出す（正常系）
   test.each([
-    { name: "kept", props: { thread: { ...thread(true), keep: KEEP } }, expected: true },
-    { name: "not_kept", props: { thread: thread(true) }, expected: false },
+    { name: "kept", props: { thread: { ...thread({ seen: true }), keep: KEEP } }, expected: true },
+    { name: "not_kept", props: { thread: thread({ seen: true }) }, expected: false },
     { name: "pending", props: { pending: { id: "C-1", target: null, loc: null, thread: null, body: "新規", created: "2026-11-01T00:00:00+00:00" } }, expected: false },
   ])("thread_row_when_kept ($name)", ({ props, expected }) => {
     // 準備と実行
@@ -73,7 +73,7 @@ describe("ThreadRow", () => {
   // 未読の行の読み上げの名前に保持中を含める（正常系）
   test("thread_row_when_kept_unread", () => {
     // 準備と実行
-    render(<ThreadRow thread={{ ...thread(false), keep: KEEP }} hasPendingReply lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
+    render(<ThreadRow thread={{ ...thread({ seen: false }), keep: KEEP }} hasPendingReply lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
     // 検証
     expect(screen.getByRole("button", { name: /09:00、保持中、レビュー中の返信あり$/ })).toBeInTheDocument();
   });
@@ -81,7 +81,7 @@ describe("ThreadRow", () => {
   // ローカルルールへ向けたスレッドの向けた先は CLAUDE.md にする（正常系）
   test("thread_row_when_local_rule", () => {
     // 準備と実行
-    render(<ThreadRow thread={{ ...thread(false), target: "local-rule" }} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
+    render(<ThreadRow thread={{ ...thread({ seen: false }), target: "local-rule" }} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
     // 検証
     expect(screen.getByText("CLAUDE.md")).toBeInTheDocument();
     expect(screen.queryByText("local-rule")).toBeNull();

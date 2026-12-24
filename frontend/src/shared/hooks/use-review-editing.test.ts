@@ -13,9 +13,9 @@ const persist = vi.hoisted(() => ({ beginPersist: vi.fn(), listPersisted: vi.fn(
 vi.mock("@/shared/adapters/voice-persist", () => persist);
 
 /** D-1 へのレビュー中の書き込みを作る */
-const item = (id: string, body: string): ReviewItem => ({ id, thread: null, target: "D-1", loc: null, body, created: "2026-11-01T00:01:00+00:00" });
+const item = ({ id, body }: { id: string; body: string }): ReviewItem => ({ id, thread: null, target: "D-1", loc: null, body, created: "2026-11-01T00:01:00+00:00" });
 
-const ITEMS = [item("C-1", "確認: "), item("C-2", "了解")];
+const ITEMS = [item({ id: "C-1", body: "確認: " }), item({ id: "C-2", body: "了解" })];
 
 /** C-1 の修正の入力を、入力していた文字「確認: 至急、」で録音する */
 const recordC1 = (view: VoiceView) =>
@@ -80,7 +80,7 @@ describe("useReviewEditing", () => {
     // 準備
     const { result } = renderHook(() => useReviewEditing({ view, items: ITEMS }));
     persist.listPersisted.mockResolvedValue([{ recording: persistedRecording({ key: "review:C-1", destination: { review: "C-1", thread: null, target: "D-1" }, view: recorded }), release: vi.fn() }]);
-    await act(() => restoreVoice("W-1", () => true));
+    await act(() => restoreVoice({ workspace: "W-1", exists: () => true }));
     // 実行
     act(() => { openVoice("review:C-1"); });
     // 検証

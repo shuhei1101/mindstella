@@ -65,7 +65,7 @@ describe("connectEvents", () => {
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const close = connectEvents(queryClient);
     // 実行
-    FakeEventSource.last?.emit("changed");
+    FakeEventSource.last?.emit({ type: "changed" });
     close();
     // 検証
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["/api/records"] });
@@ -76,9 +76,9 @@ describe("connectEvents", () => {
     // 準備
     const close = connectEvents(new QueryClient());
     // 実行
-    FakeEventSource.last?.emit("error");
+    FakeEventSource.last?.emit({ type: "error" });
     const afterError = useConnectionStore.getState().connection;
-    FakeEventSource.last?.emit("open");
+    FakeEventSource.last?.emit({ type: "open" });
     close();
     // 検証
     expect(afterError).toBe("offline");
@@ -116,7 +116,7 @@ describe("connectEvents", () => {
     if (first === undefined) throw new Error("EventSource が作られていない");
     // 実行: 閉じて error
     first.readyState = FakeEventSource.CLOSED;
-    first.emit("error");
+    first.emit({ type: "error" });
     vi.advanceTimersByTime(EVENTS_REOPEN_MS - 1);
     const beforeReopen = FakeEventSource.last;
     vi.advanceTimersByTime(1);
@@ -124,16 +124,16 @@ describe("connectEvents", () => {
     // 実行: 作り直した接続も閉じて error
     if (second === undefined) throw new Error("EventSource が作り直されていない");
     second.readyState = FakeEventSource.CLOSED;
-    second.emit("error");
+    second.emit({ type: "error" });
     vi.advanceTimersByTime(EVENTS_REOPEN_MS);
     const third = FakeEventSource.last;
     if (third === undefined) throw new Error("EventSource が作り直されていない");
     invalidate.mockClear();
-    third.emit("open");
+    third.emit({ type: "open" });
     const afterOpen = { connection: useConnectionStore.getState().connection, invalidations: recordsInvalidations(invalidate) };
     // 実行: 再接続中（CONNECTING）の error
     third.readyState = FakeEventSource.CONNECTING;
-    third.emit("error");
+    third.emit({ type: "error" });
     vi.advanceTimersByTime(EVENTS_REOPEN_MS);
     const afterConnecting = FakeEventSource.last;
     close();
@@ -153,7 +153,7 @@ describe("connectEvents", () => {
     // 準備
     const close = connectEvents(new QueryClient());
     // 実行
-    FakeEventSource.last?.emit("duplicate_ids", JSON.stringify(["D-1"]));
+    FakeEventSource.last?.emit({ type: "duplicate_ids", data: JSON.stringify(["D-1"]) });
     close();
     // 検証
     expect(useDuplicateIdsStore.getState().ids).toEqual(["D-1"]);
@@ -169,8 +169,8 @@ describe("connectEvents", () => {
     const close = connectEvents(queryClient);
     textarea.focus();
     // 実行
-    FakeEventSource.last?.emit("changed");
-    FakeEventSource.last?.emit("changed");
+    FakeEventSource.last?.emit({ type: "changed" });
+    FakeEventSource.last?.emit({ type: "changed" });
     const whileTyping = { count: recordsInvalidations(invalidate), pending: useRefreshHoldStore.getState().pending };
     button.focus();
     close();
@@ -190,8 +190,8 @@ describe("connectEvents", () => {
     const close = connectEvents(queryClient);
     textarea.focus();
     // 実行
-    FakeEventSource.last?.emit("error");
-    FakeEventSource.last?.emit("open");
+    FakeEventSource.last?.emit({ type: "error" });
+    FakeEventSource.last?.emit({ type: "open" });
     const onOpen = { session: sessionInvalidations(invalidate), records: recordsInvalidations(invalidate), pending: useRefreshHoldStore.getState().pending };
     close();
     // 検証
@@ -207,7 +207,7 @@ describe("connectEvents", () => {
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const close = connectEvents(queryClient);
     // 実行
-    FakeEventSource.last?.emit("changed");
+    FakeEventSource.last?.emit({ type: "changed" });
     const onChanged = recordsInvalidations(invalidate);
     // 検証
     await vi.waitFor(() => expect(readVoiceState().notice?.kind).toBe("discarded"), WAIT_TIMEOUT_MS);
@@ -229,20 +229,20 @@ describe("connectEvents", () => {
     if (first === undefined) throw new Error("EventSource が作られていない");
     // 実行: 録音中に閉じて error・作り直して open
     first.readyState = FakeEventSource.CLOSED;
-    first.emit("error");
+    first.emit({ type: "error" });
     vi.advanceTimersByTime(EVENTS_REOPEN_MS);
     const second = FakeEventSource.last;
     if (second === undefined) throw new Error("EventSource が作り直されていない");
-    second.emit("open");
+    second.emit({ type: "open" });
     // 実行: 音声入力の無い状態の error
     resetVoiceStore();
     second.readyState = FakeEventSource.CONNECTING;
-    second.emit("error");
+    second.emit({ type: "error" });
     close();
     uninstall();
     vi.useRealTimers();
     // 検証
-    const buffered = JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+    const buffered = JSON.parse(localStorage.getItem(workspaceKey({ key: RELOAD_LOG_KEY })) ?? "[]") as ReloadLogEntry[];
     expect(buffered.map((entry) => entry.event)).toEqual(["page_open", "events_error", "events_reopen", "events_open"]);
     expect(buffered[1]?.detail).toMatchObject({ ready_state: 2 });
     expect(buffered[2]?.detail).toEqual({ reason: "timer" });
@@ -287,13 +287,13 @@ describe("reconnectEvents", () => {
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const close = connectEvents(queryClient);
     const first = FakeEventSource.last;
-    first?.emit("open");
+    first?.emit({ type: "open" });
     invalidate.mockClear();
     // 実行
     reconnectEvents();
     const refreshingAfterCall = useConnectionStore.getState().refreshing;
     const second = FakeEventSource.last;
-    second?.emit("open");
+    second?.emit({ type: "open" });
     close();
     // 検証
     expect(first?.closed).toBe(true);

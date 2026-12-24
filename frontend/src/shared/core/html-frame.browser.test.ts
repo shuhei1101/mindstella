@@ -53,7 +53,7 @@ const offsetIn = ({ scroller, frame, selector }: { scroller: HTMLElement; frame:
   frame.getBoundingClientRect().top + frame.clientTop + (frame.contentDocument?.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN) - scroller.getBoundingClientRect().top;
 
 /** 枠の文書の要素の文を選ぶ */
-const selectText = (frame: HTMLIFrameElement, selector: string): void => {
+const selectText = ({ frame, selector }: { frame: HTMLIFrameElement; selector: string }): void => {
   const text = frame.contentDocument?.querySelector(selector)?.firstChild ?? null;
   if (text === null) throw new Error("選ぶ文が無い");
   frame.contentDocument?.getSelection()?.setBaseAndExtent(text, 0, text, text.textContent?.length ?? 0);
@@ -119,7 +119,7 @@ describe("htmlFrameElement", () => {
     document.body.append(frame);
     await rendered(frame);
     // 実行・検証（段落の文を選ぶ）
-    selectText(frame, "p");
+    selectText({ frame, selector: "p" });
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(select).toHaveBeenCalledTimes(calls);
     if (calls > 0) expect(select.mock.calls[0]?.[0]).toMatchObject({ loc: { quote: "段落の文" } });

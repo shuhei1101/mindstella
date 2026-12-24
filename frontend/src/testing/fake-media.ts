@@ -24,7 +24,7 @@ type FakeMedia = {
  * peaks は音量を取るたびに順に返却する波形の最大の値（128 が無音、255 が最大。無ければ 192）。
  * stopChunk は stop で出す最後の断片（null なら stop で断片を出さない）。lateStop が真なら、最後の断片と stop のイベントを実物と同じく stop の呼び出しの後に非同期で出す。requestData はその時点の断片 `rq` を出す
  */
-export const installFakeMedia = (failure?: string, peaks: readonly number[] = [192], { stopChunk = "ab", lateStop = false }: { stopChunk?: string | null; lateStop?: boolean } = {}): FakeMedia => {
+export const installFakeMedia = ({ failure, peaks = [192], stopChunk = "ab", lateStop = false }: { failure?: string; peaks?: readonly number[]; stopChunk?: string | null; lateStop?: boolean } = {}): FakeMedia => {
   let stopped = 0;
   let closed = 0;
   let read = 0;

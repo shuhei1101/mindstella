@@ -23,7 +23,7 @@ export class FakeEventSource {
   }
 
   /** テストから種類の通知を送信する（data を引き渡すと MessageEvent で送信する） */
-  emit(type: string, data?: string): void {
+  emit({ type, data }: { type: string; data?: string }): void {
     for (const listener of this.listeners.get(type) ?? []) {
       listener(data === undefined ? new Event(type) : new MessageEvent(type, { data }));
     }

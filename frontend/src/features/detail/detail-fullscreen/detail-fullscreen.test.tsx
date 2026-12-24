@@ -44,7 +44,7 @@ describe("DetailFullscreen", () => {
     const decisions = [{ id: "D-1", title: "D-1の題", status: "未決定", related: [{ to: "D-2", type: "see_also" }] }, { id: "D-2", title: "D-2の題", status: "未決定" }];
     stubRecords({ decisions });
     const onSelectTab = vi.fn();
-    await renderInPreviewRouter("/?tab=decisions&id=D-1&full=1", <DetailFullscreen id="D-1" index={buildIndex({ ...RECORDS, decisions } as unknown as MindmapData)} selection={{ id: "D-1", tab: "related" }} onSelectTab={onSelectTab} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-1&full=1", ui: <DetailFullscreen id="D-1" index={buildIndex({ ...RECORDS, decisions } as unknown as MindmapData)} selection={{ id: "D-1", tab: "related" }} onSelectTab={onSelectTab} /> });
     const dialog = await screen.findByRole("dialog", { name: /D-1の題/ });
     const group = within(dialog).getByRole("group", { name: "詳細の表示" });
     // 検証

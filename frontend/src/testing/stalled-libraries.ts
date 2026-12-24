@@ -33,7 +33,7 @@ const holdLongTimers = (): (() => void) => {
 };
 
 /** `elapsed` ミリ秒前に始めたことにして、ライブラリの読み込みを始める */
-const startEarlier = (name: LibraryName, elapsed: number): void => {
+const startEarlier = ({ name, elapsed }: { name: LibraryName; elapsed: number }): void => {
   const now = performance.now();
   Object.defineProperty(performance, "now", { configurable: true, value: () => now - elapsed });
   void loadLibrary(name);
@@ -41,7 +41,7 @@ const startEarlier = (name: LibraryName, elapsed: number): void => {
 };
 
 /** ライブラリの読み込みを終わらせず、回るアイコンと段階を止める。`elapsed` は、描く時点で読み込みを始めてから過ぎているミリ秒。戻り値を呼ぶと、読み込みの状態を削除して元に戻す */
-export const stallLibrary = (name: LibraryName, elapsed: number): (() => void) => {
+export const stallLibrary = ({ name, elapsed }: { name: LibraryName; elapsed: number }): (() => void) => {
   clearLoaded(name);
   if (name === "mdmark") setMdmarkImportForTest(() => new Promise(() => undefined));
   else
@@ -51,7 +51,7 @@ export const stallLibrary = (name: LibraryName, elapsed: number): (() => void) =
       }),
     );
   const releaseTimers = holdLongTimers();
-  startEarlier(name, elapsed);
+  startEarlier({ name, elapsed });
   const unfreeze = freezeLoaders();
   return () => {
     releaseTimers();

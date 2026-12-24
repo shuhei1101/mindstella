@@ -11,7 +11,7 @@ describe("siblingOf", () => {
     { orders: [["D-1"], ["D-2", "D-3"]], id: "D-3", expected: { position: 2, total: 2, prev: "D-2", next: null } },
   ])("sibling_of", ({ orders, id, expected }) => {
     // 実行・検証
-    expect(siblingOf(orders, id)).toEqual(expected);
+    expect(siblingOf({ orders, id })).toEqual(expected);
   });
 });
 
@@ -21,7 +21,7 @@ describe("useListOrderStore", () => {
     // 準備
     const store = useListOrderStore.getState();
     // 実行
-    store.requestLocate("A-3", "docs");
+    store.requestLocate({ id: "A-3", tab: "docs" });
     store.clear();
     const kept = useListOrderStore.getState().locating;
     useListOrderStore.getState().finishLocate();

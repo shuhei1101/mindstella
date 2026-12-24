@@ -12,6 +12,6 @@ describe("formatItemDateTime", () => {
     // 準備
     const now = new Date("2026-11-24T03:00:00+00:00");
     // 実行・検証
-    expect(formatItemDateTime(iso, now)).toBe(expected);
+    expect(formatItemDateTime({ iso, now })).toBe(expected);
   });
 });

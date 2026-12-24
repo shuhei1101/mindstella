@@ -17,7 +17,7 @@ import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-loc
 const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", body: "", selection: { start: 0, end: 0 } };
 
 /** 文書の末尾に要素を追加して返却する */
-const append = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}): HTMLElementTagNameMap[K] => {
+const append = <K extends keyof HTMLElementTagNameMap>({ tag, attrs = {} }: { tag: K; attrs?: Record<string, string> }): HTMLElementTagNameMap[K] => {
   const element = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
   document.body.append(element);
@@ -51,8 +51,8 @@ describe("isTextEntry", () => {
   // 文字を入力する欄を見分ける（正常系）
   test("is_text_entry", () => {
     // 準備
-    const editable = append("div", { contenteditable: "true" });
-    const elements = [append("textarea"), append("input", { type: "text" }), append("input", { type: "search" }), editable, append("input", { type: "checkbox" }), append("button"), null];
+    const editable = append({ tag: "div", attrs: { contenteditable: "true" } });
+    const elements = [append({ tag: "textarea" }), append({ tag: "input", attrs: { type: "text" } }), append({ tag: "input", attrs: { type: "search" } }), editable, append({ tag: "input", attrs: { type: "checkbox" } }), append({ tag: "button" }), null];
     // 実行
     const results = elements.map((element) => isTextEntry(element));
     // 検証
@@ -64,8 +64,8 @@ describe("watchTextFocus", () => {
   // 入力欄に入る・離れる（正常系）
   test("watch_text_focus", () => {
     // 準備
-    const textarea = append("textarea");
-    const button = append("button");
+    const textarea = append({ tag: "textarea" });
+    const button = append({ tag: "button" });
     const stop = watchTextFocus(document);
     // 実行
     textarea.focus();
@@ -80,8 +80,8 @@ describe("watchTextFocus", () => {
   // 入力欄から入力欄へ移る（正常系）
   test("watch_text_focus_when_moved_between_entries", () => {
     // 準備
-    const textarea = append("textarea");
-    const input = append("input", { type: "text" });
+    const textarea = append({ tag: "textarea" });
+    const input = append({ tag: "input", attrs: { type: "text" } });
     textarea.focus();
     const stop = watchTextFocus(document);
     const seen: boolean[] = [];
@@ -127,7 +127,7 @@ describe("requestRefresh", () => {
   // 入力中は保留する（正常系）
   test("request_refresh_when_holding", () => {
     // 準備
-    const textarea = append("textarea");
+    const textarea = append({ tag: "textarea" });
     textarea.focus();
     useRefreshHoldStore.setState({ focused: true });
     const refresh = vi.fn();
@@ -146,7 +146,7 @@ describe("releaseRefresh", () => {
   // 離れたら 1 回だけ再読み込みする（正常系）
   test("release_refresh", () => {
     // 準備
-    const textarea = append("textarea");
+    const textarea = append({ tag: "textarea" });
     textarea.focus();
     useRefreshHoldStore.setState({ focused: true });
     const refresh = vi.fn();
@@ -182,7 +182,7 @@ describe("releaseRefresh", () => {
 describe("restoreAnchor", () => {
   /** スクロールする祖先の中に、今の top を返却する要素を配置する */
   const placeInScroller = (now: number): { scroller: HTMLDivElement; element: HTMLTextAreaElement } => {
-    const scroller = append("div", { style: "overflow-y: auto; height: 100px" });
+    const scroller = append({ tag: "div", attrs: { style: "overflow-y: auto; height: 100px" } });
     const element = document.createElement("textarea");
     scroller.append(element);
     scroller.scrollTop = 50;

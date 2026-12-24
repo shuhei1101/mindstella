@@ -21,7 +21,7 @@ describe("useLocalRule", () => {
       http.get("*/api/edits", () => HttpResponse.json({ items: [STAGED], count: 1 })),
     );
     // 実行
-    const { result } = await renderPreviewHook("/", useLocalRule);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useLocalRule });
     // 検証
     await waitFor(() => { expect(result.current.content).toBe(R1); });
     await waitFor(() => { expect(result.current.staged).toBe(R2); });
@@ -38,10 +38,10 @@ describe("useLocalRule", () => {
         return HttpResponse.json({ id: "E-1", target: "local-rule", count: 1 }, { status: 201 });
       }),
     );
-    const { result } = await renderPreviewHook("/", useLocalRule);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useLocalRule });
     const done = vi.fn();
     // 実行
-    act(() => { result.current.onStage(R2, done); });
+    act(() => { result.current.onStage({ text: R2, done }); });
     // 検証
     await waitFor(() => { expect(done).toHaveBeenCalledTimes(1); });
     expect(posted).toEqual([{ op: "set", target: "local-rule", key: "body", value: R2 }]);
@@ -53,7 +53,7 @@ describe("useLocalRule", () => {
     server.use(http.get("*/api/edits", () => HttpResponse.json({ items: [STAGED], count: 1 })));
     useEditSessionStore.setState({ blocked: [{ id: "E-1", reason: "changed", detail: "溜めた後に CLAUDE.md が書き換わりました", refs: [] }] });
     // 実行
-    const { result } = await renderPreviewHook("/", useLocalRule);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useLocalRule });
     // 検証
     await waitFor(() => { expect(result.current.blocked).toBe("溜めた後に CLAUDE.md が書き換わりました"); });
   });

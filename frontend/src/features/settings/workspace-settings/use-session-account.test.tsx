@@ -19,7 +19,7 @@ describe("useSessionAccount", () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json(reply)));
     // 実行
-    const { result } = await renderPreviewHook("/", useSessionAccount);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionAccount });
     // 検証
     await waitFor(() => expect({ account: result.current.account, specified: result.current.specified, switchFailure: result.current.switchFailure }).toEqual(expected));
   });
@@ -33,10 +33,10 @@ describe("useSessionAccount", () => {
         HttpResponse.json({ type: "about:blank", title: "Unprocessable Content", status: 422, detail: "アカウントが見つかりません", stage: "account" }, { status: 422, headers: { "Content-Type": "application/problem+json" } }),
       ),
     );
-    const { result } = await renderPreviewHook("/", useSessionAccount);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionAccount });
     const onAccepted = vi.fn();
     // 実行
-    act(() => { result.current.onRestart({ account: "~/missing", resume: false }, onAccepted); });
+    act(() => { result.current.onRestart({ request: { account: "~/missing", resume: false }, onAccepted }); });
     // 検証
     await waitFor(() => expect(result.current.error).toBe("アカウントが見つかりません"));
     expect(onAccepted).not.toHaveBeenCalled();

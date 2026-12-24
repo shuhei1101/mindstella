@@ -9,14 +9,14 @@ describe("SessionAccountField", () => {
   // 切り替えて受け付けられたらフォームを閉じる（正常系）
   test("session_account_field", async () => {
     // 準備
-    const onRestart = vi.fn((_request: AccountRestartRequest, onAccepted: () => void) => { onAccepted(); });
+    const onRestart = vi.fn(({ onAccepted }: { request: AccountRestartRequest; onAccepted: () => void }) => { onAccepted(); });
     render(<SessionAccountField account="/a" specified={false} restarting={false} error={null} switchFailure={null} onRestart={onRestart} onClearError={vi.fn()} />, { wrapper: ConfirmDialogProvider });
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "アカウント切り替え" }));
     await userEvent.type(screen.getByRole("textbox", { name: "切り替え先のアカウント" }), "~/b");
     await userEvent.click(screen.getByRole("button", { name: "再起動" }));
     // 検証
-    expect(onRestart).toHaveBeenCalledWith({ account: "~/b", resume: false }, expect.any(Function));
+    expect(onRestart).toHaveBeenCalledWith({ request: { account: "~/b", resume: false }, onAccepted: expect.any(Function) as unknown });
     expect(screen.queryByRole("textbox", { name: "切り替え先のアカウント" })).toBeNull();
   });
 
@@ -69,7 +69,7 @@ describe("SessionAccountField", () => {
     // 検証
     expect(title).toContain("新規の会話で再起動しますか");
     expect(onRestart).toHaveBeenCalledTimes(1);
-    expect(onRestart).toHaveBeenCalledWith({ account: null, resume: false }, expect.any(Function));
+    expect(onRestart).toHaveBeenCalledWith({ request: { account: null, resume: false }, onAccepted: expect.any(Function) as unknown });
   });
 
   // 確認をキャンセルすれば依頼しない（正常系）

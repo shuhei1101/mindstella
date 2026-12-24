@@ -54,7 +54,7 @@ describe("collectIncludeKeys", () => {
       "",
     ].join("\n");
     // 実行
-    const result = collectIncludeKeys(markdown, "");
+    const result = collectIncludeKeys({ markdown, fromKey: "" });
     // 検証
     expect(result).toEqual(["../files/prompt.txt", "parts/overview.mark.md", "A-2.mark.md"]);
   });
@@ -64,7 +64,7 @@ describe("collectIncludeKeys", () => {
     // 準備
     const markdown = '<!-- include: {"path": "../../files/prompt.txt"} -->\n';
     // 実行
-    const result = collectIncludeKeys(markdown, "parts/overview.mark.md");
+    const result = collectIncludeKeys({ markdown, fromKey: "parts/overview.mark.md" });
     // 検証
     expect(result).toEqual(["../files/prompt.txt"]);
   });
@@ -81,7 +81,7 @@ describe("collectIncludeKeys", () => {
       "",
     ].join("\n");
     // 実行
-    const result = collectIncludeKeys(markdown, "");
+    const result = collectIncludeKeys({ markdown, fromKey: "" });
     // 検証
     expect(result).toEqual([]);
   });
@@ -95,7 +95,7 @@ describe("toWorkspacePath", () => {
     ["A-2.mark.md", "docs/A-2.mark.md"],
   ])("to_workspace_path %s", (key, expected) => {
     // 実行
-    const result = toWorkspacePath("docs/A-1.mark.md", key);
+    const result = toWorkspacePath({ docPath: "docs/A-1.mark.md", key });
     // 検証
     expect(result).toBe(expected);
   });
@@ -103,7 +103,7 @@ describe("toWorkspacePath", () => {
   // 外部を指すキーは null（正常系）
   test("to_workspace_path_when_outside", () => {
     // 実行
-    const result = toWorkspacePath("docs/A-1.mark.md", "../../outside.txt");
+    const result = toWorkspacePath({ docPath: "docs/A-1.mark.md", key: "../../outside.txt" });
     // 検証
     expect(result).toBeNull();
   });

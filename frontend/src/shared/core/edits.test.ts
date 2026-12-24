@@ -9,13 +9,13 @@ const edit = (patch: Partial<PendingEdit>): PendingEdit => ({ id: "E-1", target:
 describe("applyEdits", () => {
   // キーの編集を重ねる（正常系）
   test("apply_edits", () => {
-    expect(applyEdits(data, [edit({})]).decisions[0]?.answer).toBe("答え");
+    expect(applyEdits({ data, edits: [edit({})] }).decisions[0]?.answer).toBe("答え");
   });
 
   // 追加する項目を差し込む（正常系）
   test("apply_edits_when_item_add", () => {
     // 実行
-    const result = applyEdits(data, [edit({ op: "item-add", target: "new-1", key: "tasks", value: { title: "足す" } })]);
+    const result = applyEdits({ data, edits: [edit({ op: "item-add", target: "new-1", key: "tasks", value: { title: "足す" } })] });
     // 検証
     expect(result.tasks.map((item) => item.id)).toEqual(["new-1"]);
   });

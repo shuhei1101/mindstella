@@ -30,9 +30,9 @@ describe("markRead", () => {
     // 準備
     const { markRead } = await loadStore();
     // 実行
-    markRead("a", ["V-1"]);
-    markRead("a", ["V-1", "V-2"]);
-    markRead("b", ["V-1"]);
+    markRead({ workspace: "a", ids: ["V-1"] });
+    markRead({ workspace: "a", ids: ["V-1", "V-2"] });
+    markRead({ workspace: "b", ids: ["V-1"] });
     // 検証
     expect(storedRead()).toEqual({ a: ["V-1", "V-2"], b: ["V-1"] });
   });
@@ -43,9 +43,9 @@ describe("prune", () => {
   test("prune", async () => {
     // 準備
     const { markRead, prune } = await loadStore();
-    markRead("a", ["V-1", "V-2"]);
+    markRead({ workspace: "a", ids: ["V-1", "V-2"] });
     // 実行
-    prune("a", ["V-2", "V-3"]);
+    prune({ workspace: "a", ids: ["V-2", "V-3"] });
     // 検証
     expect(storedRead()["a"]).toEqual(["V-2"]);
   });
@@ -56,9 +56,9 @@ describe("useUnreadSetIds", () => {
   test("use_unread_set_ids", async () => {
     // 準備
     const { markRead, useUnreadSetIds } = await loadStore();
-    markRead("a", ["V-1"]);
+    markRead({ workspace: "a", ids: ["V-1"] });
     // 実行
-    const { result } = renderHook(() => useUnreadSetIds("a", ["V-3", "V-2", "V-1"]));
+    const { result } = renderHook(() => useUnreadSetIds({ workspace: "a", setIds: ["V-3", "V-2", "V-1"] }));
     // 検証
     expect(result.current).toEqual(["V-3", "V-2"]);
   });
@@ -67,7 +67,7 @@ describe("useUnreadSetIds", () => {
   test("use_unread_set_ids_when_other_tab_writes", async () => {
     // 準備
     const { markRead, useUnreadSetIds } = await loadStore();
-    const { result } = renderHook(() => useUnreadSetIds("a", ["V-3", "V-2", "V-1"]));
+    const { result } = renderHook(() => useUnreadSetIds({ workspace: "a", setIds: ["V-3", "V-2", "V-1"] }));
     const value = JSON.stringify({ state: { read: { a: ["V-3"] } }, version: 0 });
     localStorage.setItem(READ_CHANGES_KEY, value);
     // 実行
@@ -75,7 +75,7 @@ describe("useUnreadSetIds", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: READ_CHANGES_KEY, newValue: value }));
       await Promise.resolve();
     });
-    markRead("a", ["V-2"]);
+    markRead({ workspace: "a", ids: ["V-2"] });
     // 検証
     await waitFor(() => expect(result.current).toEqual(["V-1"]));
     expect(storedRead()["a"]).toEqual(["V-3", "V-2"]);
@@ -89,8 +89,8 @@ describe("useUnreadSetIds", () => {
     });
     const { markRead, useUnreadSetIds } = await loadStore();
     // 実行
-    markRead("a", ["V-1"]);
-    const { result } = renderHook(() => useUnreadSetIds("a", ["V-1"]));
+    markRead({ workspace: "a", ids: ["V-1"] });
+    const { result } = renderHook(() => useUnreadSetIds({ workspace: "a", setIds: ["V-1"] }));
     // 検証
     expect(result.current).toEqual([]);
   });

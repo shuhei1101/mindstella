@@ -16,7 +16,7 @@ describe("useScreenFilters", () => {
   // URL の条件で開いて保存を書き換える（正常系）
   test("use_screen_filters", async () => {
     // 実行
-    const { result } = await renderPreviewHook("/?tab=decisions&f.status=%E4%BF%9D%E7%95%99", () => useScreenFilters("decisions"));
+    const { result } = await renderPreviewHook({ path: "/?tab=decisions&f.status=%E4%BF%9D%E7%95%99", useHook: () => useScreenFilters("decisions") });
     // 検証
     expect(result.current.filters).toEqual({ status: ["保留"] });
     await waitFor(() => expect(readScreenState().filters?.["decisions"]).toEqual({ status: ["保留"] }));
@@ -27,7 +27,7 @@ describe("useScreenFilters", () => {
     // 準備
     sessionStorage.setItem("mindmap-filters", JSON.stringify({ filters: { tasks: { status: ["保留"] } } }));
     // 実行
-    const { router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));
+    const { router } = await renderPreviewHook({ path: "/?tab=tasks", useHook: () => useScreenFilters("tasks") });
     // 検証
     await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { status: "保留" } }));
   });
@@ -37,7 +37,7 @@ describe("useScreenFilters", () => {
     // 準備
     sessionStorage.setItem("mindmap-filters", JSON.stringify({ filters: { tasks: { tags: ["画面", "保存"] } }, tagMatch: { tasks: "any" } }));
     // 実行
-    const { result, router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks", useHook: () => useScreenFilters("tasks") });
     // 検証
     await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "画面|保存" }, tagmatch: "any" }));
     expect(result.current.tagMatch).toBe("any");
@@ -46,7 +46,7 @@ describe("useScreenFilters", () => {
   // 既定の条件（正常系）
   test("use_screen_filters_when_default", async () => {
     // 実行
-    const { result } = await renderPreviewHook("/?tab=decisions", () => useScreenFilters("decisions"));
+    const { result } = await renderPreviewHook({ path: "/?tab=decisions", useHook: () => useScreenFilters("decisions") });
     // 検証
     expect(result.current.filters).toEqual({ status: ["要見直し", "未決定", "保留", "未整理"] });
   });
@@ -54,7 +54,7 @@ describe("useScreenFilters", () => {
   // タグの組み合わせ方を URL と保存領域に書き込む（正常系）
   test("use_screen_filters_when_tag_match", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2", useHook: () => useScreenFilters("tasks") });
     // 実行
     act(() => {
       result.current.setTagMatch("any");
@@ -74,15 +74,15 @@ describe("useScreenFilters", () => {
   // タグを加えて履歴に 1 つ追加する（正常系）
   test("use_screen_filters_when_add_tag", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E4%BF%9D%E5%AD%98", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks&f.tags=%E4%BF%9D%E5%AD%98", useHook: () => useScreenFilters("tasks") });
     const before = router.history.length;
     // 実行
     act(() => {
-      result.current.addTag("画面");
+      result.current.addTag({ tag: "画面" });
     });
     await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "保存|画面" } }));
     act(() => {
-      result.current.addTag("画面");
+      result.current.addTag({ tag: "画面" });
     });
     // 検証
     expect(router.state.location.search).toMatchObject({ f: { tags: "保存|画面" } });
@@ -92,9 +92,9 @@ describe("useScreenFilters", () => {
   // 同じ画面で戻ると、保存した条件を戻さず解除する（正常系）
   test("use_screen_filters_when_back", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks", useHook: () => useScreenFilters("tasks") });
     act(() => {
-      result.current.addTag("画面");
+      result.current.addTag({ tag: "画面" });
     });
     await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "画面" } }));
     // 実行
@@ -110,11 +110,11 @@ describe("useScreenFilters", () => {
   // 概要から加えるとその種類の画面へ移る（正常系）
   test("use_screen_filters_when_overview", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=overview", () => useScreenFilters("overview"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=overview", useHook: () => useScreenFilters("overview") });
     const before = router.history.length;
     // 実行
     act(() => {
-      result.current.addTag("画面", "tasks");
+      result.current.addTag({ tag: "画面", kindTab: "tasks" });
     });
     // 検証
     await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "tasks", f: { tags: "画面" } }));
@@ -124,18 +124,18 @@ describe("useScreenFilters", () => {
   // 簡易で表せる式と表せない式を書き分ける（正常系）
   test("use_screen_filters_when_set_tag_expr", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks", useHook: () => useScreenFilters("tasks") });
     const both: PresetFilter = { field: "tags", op: "eq", values: ["画面", "廃止"], match: "all" };
     // 実行
     act(() => {
-      result.current.setTagExpr(both);
+      result.current.setTagExpr({ expr: both });
     });
     // 検証
     await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "画面|廃止" } }));
     expect(router.state.location.search).not.toHaveProperty("tx");
     // 実行
     act(() => {
-      result.current.setTagExpr(INCLUDE_EXCLUDE);
+      result.current.setTagExpr({ expr: INCLUDE_EXCLUDE });
     });
     // 検証
     await waitFor(() => expect(router.state.location.search).toHaveProperty("tx"));
@@ -146,11 +146,11 @@ describe("useScreenFilters", () => {
   // 式で絞っているときにタグを加える（正常系）
   test("use_screen_filters_when_add_tag_to_expr", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook(`/?tab=tasks&tx=${encodeURIComponent(JSON.stringify(INCLUDE_EXCLUDE))}`, () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: `/?tab=tasks&tx=${encodeURIComponent(JSON.stringify(INCLUDE_EXCLUDE))}`, useHook: () => useScreenFilters("tasks") });
     const before = router.history.length;
     // 実行
     act(() => {
-      result.current.addTag("保存");
+      result.current.addTag({ tag: "保存" });
     });
     // 検証
     await waitFor(() => expect(result.current.tagExpr).toEqual({ and: [...INCLUDE_EXCLUDE.and, { field: "tags", op: "eq", values: ["保存"] }] }));
@@ -162,11 +162,11 @@ describe("useScreenFilters", () => {
   test("use_screen_filters_when_add_same_tag_to_expr", async () => {
     // 準備
     const tx = JSON.stringify(INCLUDE_EXCLUDE);
-    const { result, router } = await renderPreviewHook(`/?tab=tasks&tx=${encodeURIComponent(tx)}`, () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: `/?tab=tasks&tx=${encodeURIComponent(tx)}`, useHook: () => useScreenFilters("tasks") });
     const before = router.history.length;
     // 実行
     act(() => {
-      result.current.addTag("画面");
+      result.current.addTag({ tag: "画面" });
     });
     // 検証
     expect(router.state.location.search.tx).toBe(tx);
@@ -176,11 +176,11 @@ describe("useScreenFilters", () => {
   // ドロワーからの変更は 1 つずつ追加する（正常系）
   test("use_screen_filters_when_push", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2", useHook: () => useScreenFilters("tasks") });
     const before = router.history.length;
     // 実行
     act(() => {
-      result.current.setFilters({ tags: ["画面"], status: ["保留"] }, { push: true });
+      result.current.setFilters({ filters: { tags: ["画面"], status: ["保留"] }, push: true });
     });
     await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { status: "保留" } }));
     act(() => {
@@ -194,7 +194,7 @@ describe("useScreenFilters", () => {
   // すべて解除は 1 つだけ追加する（正常系）
   test("use_screen_filters_when_clear_all", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2&f.status=%E4%BF%9D%E7%95%99&tagmatch=any", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2&f.status=%E4%BF%9D%E7%95%99&tagmatch=any", useHook: () => useScreenFilters("tasks") });
     const before = router.history.length;
     // 実行
     act(() => {
@@ -210,22 +210,22 @@ describe("useScreenFilters", () => {
   // 列の文字の条件は打ち終えた単位で追加する（正常系）
   test("use_screen_filters_when_text_filter", async () => {
     // 準備
-    const { result, router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));
+    const { result, router } = await renderPreviewHook({ path: "/?tab=tasks", useHook: () => useScreenFilters("tasks") });
     const before = router.history.length;
     // 実行
     act(() => {
-      result.current.setTextFilter("title", "画");
+      result.current.setTextFilter({ key: "title", text: "画" });
     });
     await waitFor(() => expect(result.current.filters).toMatchObject({ "~title": ["画"] }));
     act(() => {
-      result.current.setTextFilter("title", "画面");
+      result.current.setTextFilter({ key: "title", text: "画面" });
     });
     await waitFor(() => expect(result.current.filters).toMatchObject({ "~title": ["画面"] }));
     act(() => {
       result.current.commitTextFilter();
     });
     act(() => {
-      result.current.setTextFilter("title", "画面の");
+      result.current.setTextFilter({ key: "title", text: "画面の" });
     });
     await waitFor(() => expect(result.current.filters).toMatchObject({ "~title": ["画面の"] }));
     // 検証

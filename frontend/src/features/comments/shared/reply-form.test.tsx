@@ -21,7 +21,7 @@ describe("ReplyForm", () => {
     await userEvent.click(screen.getByRole("textbox"));
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     // 検証
-    expect(onSubmit).toHaveBeenCalledWith("TH-1", "案 A にする");
+    expect(onSubmit).toHaveBeenCalledWith({ thread: "TH-1", body: "案 A にする" });
     const submit = screen.getByRole("button", { name: "レビューに追加" });
     expect(submit).toHaveTextContent(/^$/);
     expect(submit).toHaveAttribute("data-tooltip", "レビューに追加（Ctrl+Enter）");

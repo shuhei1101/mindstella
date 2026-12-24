@@ -113,7 +113,7 @@ describe("SearchDialog", () => {
     // 検証
     const group = screen.getByRole("group", { name: "絞り込みをオンにする" });
     expect(within(group).getAllByRole("option").map((option) => option.textContent)).toEqual([expect.stringContaining("タグ = 廃止")]);
-    expect(onApplyFilter).toHaveBeenCalledExactlyOnceWith("tags", "廃止");
+    expect(onApplyFilter).toHaveBeenCalledExactlyOnceWith({ key: "tags", value: "廃止" });
   });
 });
 

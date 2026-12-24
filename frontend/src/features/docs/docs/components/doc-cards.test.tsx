@@ -46,7 +46,7 @@ describe("DocCards", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "間の資料" }));
     // 検証
-    expect(onOpen).toHaveBeenCalledWith("A-3", ["A-2", "A-3", "A-1"]);
+    expect(onOpen).toHaveBeenCalledWith({ id: "A-3", order: ["A-2", "A-3", "A-1"] });
   });
 });
 

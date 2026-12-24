@@ -40,7 +40,7 @@ describe("useThreadLinks", () => {
   ])("use_thread_links loaded=$loaded", async ({ loaded, title, count }) => {
     // 準備
     const calls = stubThreads();
-    const { result, queryClient } = await renderPreviewHook("/", useThreadLinks);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useThreadLinks });
     // 実行
     if (loaded) await act(() => queryClient.query(threadsQuery()));
     // 検証
@@ -60,7 +60,7 @@ describe("useThreadLinks", () => {
     post.tabIndex = -1;
     // jsdom は scrollIntoView を持たないため、呼び出しのみを受ける
     post.scrollIntoView = vi.fn();
-    const { result, history } = await renderPreviewHook("/", useThreadLinks);
+    const { result, history } = await renderPreviewHook({ path: "/", useHook: useThreadLinks });
     document.body.append(post);
     // 実行
     act(() => { result.current.onOpenThread({ threadId: "TH-1", postId }); });
@@ -73,7 +73,7 @@ describe("useThreadLinks", () => {
   // 再描画の後も同じ関数で、最新の画面から開く（正常系）
   test("use_thread_links_when_rerendered", async () => {
     // 準備
-    const { result, history } = await renderPreviewHook("/", useThreadLinks);
+    const { result, history } = await renderPreviewHook({ path: "/", useHook: useThreadLinks });
     const first = result.current.onOpenThread;
     act(() => { first({ threadId: "TH-1", postId: null }); });
     await waitFor(() => { expect(openedOf(history.location.search).thread).toBe("TH-1"); });

@@ -91,7 +91,7 @@ describe("Table", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "さ" }));
     // 検証
-    expect(onOpenItem).toHaveBeenCalledWith("D-4", ["D-3", "D-4", "D-1"]);
+    expect(onOpenItem).toHaveBeenCalledWith({ id: "D-4", order: ["D-3", "D-4", "D-1"] });
   });
 
   // chosen に含む行だけに案の選択のマーカーを出し、コメントのマーカーより前に並べる（正常系）

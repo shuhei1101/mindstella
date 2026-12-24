@@ -17,7 +17,7 @@ vi.mock("@/shared/adapters/libraries", async (original) => {
 });
 
 /** 状態と更新日時を持つ項目を作る */
-const item = (id: string, status: string, updated = "2026-11-01T00:00:00+00:00"): Item => ({ id, title: `${id}の題`, status, created: "2026-11-01T00:00:00+00:00", updated });
+const item = ({ id, status, updated = "2026-11-01T00:00:00+00:00" }: { id: string; status: string; updated?: string }): Item => ({ id, title: `${id}の題`, status, created: "2026-11-01T00:00:00+00:00", updated });
 
 /** 描いた `<mdmark-view>` */
 const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean } => {
@@ -38,7 +38,7 @@ describe("Board", () => {
     libraryStatus.current = "ready";
     const statuses = ["todo", "doing", "done"];
     // 実行
-    render(<Board columns={statuses.map((status) => ({ status, items: [item("T-1", "todo"), item("T-2", "doing")].filter((entry) => entry.status === status), excluded: false }))} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
+    render(<Board columns={statuses.map((status) => ({ status, items: [item({ id: "T-1", status: "todo" }), item({ id: "T-2", status: "doing" })].filter((entry) => entry.status === status), excluded: false }))} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
     // 検証
     const view = viewElement();
     expect(view.order).toEqual(statuses);
@@ -55,12 +55,12 @@ describe("Board", () => {
     // 準備
     libraryStatus.current = "ready";
     const onOpen = vi.fn();
-    render(<Board columns={[{ status: "todo", items: [item("T-1", "todo"), item("T-3", "todo")], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={onOpen} onOpenAdded={vi.fn()} />);
+    render(<Board columns={[{ status: "todo", items: [item({ id: "T-1", status: "todo" }), item({ id: "T-3", status: "todo" })], excluded: false }]} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={onOpen} onOpenAdded={vi.fn()} />);
     // 実行
     clickItem("T-3");
     // 検証
     expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(onOpen).toHaveBeenCalledWith("T-3", ["T-1", "T-3"]);
+    expect(onOpen).toHaveBeenCalledWith({ id: "T-3", order: ["T-1", "T-3"] });
   });
 
   // 保存待ちの追加の押下は追加を開く（正常系）
@@ -69,7 +69,7 @@ describe("Board", () => {
     libraryStatus.current = "ready";
     const onOpen = vi.fn();
     const onOpenAdded = vi.fn();
-    render(<Board columns={[{ status: "todo", items: [], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" added={() => [{ item: item("E-1", "todo"), mark: "pending" }]} onOpen={onOpen} onOpenAdded={onOpenAdded} />);
+    render(<Board columns={[{ status: "todo", items: [], excluded: false }]} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" added={() => [{ item: item({ id: "E-1", status: "todo" }), mark: "pending" }]} onOpen={onOpen} onOpenAdded={onOpenAdded} />);
     // 実行
     clickItem("add:E-1");
     // 検証
@@ -83,7 +83,7 @@ describe("Board", () => {
     // 準備
     libraryStatus.current = "failed";
     // 実行
-    render(<Board columns={[{ status: "todo", items: [item("T-1", "todo")], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
+    render(<Board columns={[{ status: "todo", items: [item({ id: "T-1", status: "todo" })], excluded: false }]} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
     // 検証
     expect(document.querySelector("mdmark-view")).toBeNull();
     expect(screen.getByText(/mdmark を読み込めないため/)).toBeInTheDocument();
@@ -93,9 +93,9 @@ describe("Board", () => {
   test("board_when_sorted", () => {
     // 準備
     libraryStatus.current = "ready";
-    const items = [item("T-1", "todo", "2026-11-02T00:00:00+00:00"), item("T-2", "todo", "2026-11-20T00:00:00+00:00"), item("T-3", "todo", "2026-11-10T00:00:00+00:00")];
+    const items = [item({ id: "T-1", status: "todo", updated: "2026-11-02T00:00:00+00:00" }), item({ id: "T-2", status: "todo", updated: "2026-11-20T00:00:00+00:00" }), item({ id: "T-3", status: "todo", updated: "2026-11-10T00:00:00+00:00" })];
     // 実行
-    render(<Board columns={[{ status: "todo", items, excluded: false }]} sort="-updated" card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
+    render(<Board columns={[{ status: "todo", items, excluded: false }]} sort="-updated" card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
     // 検証
     expect(viewElement().items.map((entry) => entry.key)).toEqual(["T-2", "T-3", "T-1"]);
   });
@@ -107,8 +107,8 @@ describe("Board", () => {
   ])("board_when_only_selected_changed ($name)", ({ ids, selectedId, expected }) => {
     // 準備
     libraryStatus.current = "ready";
-    const board = (shown: string[], selected: string) => <Board columns={[{ status: "todo", items: shown.map((id) => item(id, "todo")), excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" selectedId={selected} onOpen={vi.fn()} onOpenAdded={vi.fn()} />;
-    const { rerender } = render(board(["T-1", "T-3"], "T-1"));
+    const board = ({ shown, selected }: { shown: string[]; selected: string }) => <Board columns={[{ status: "todo", items: shown.map((id) => item({ id, status: "todo" })), excluded: false }]} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" selectedId={selected} onOpen={vi.fn()} onOpenAdded={vi.fn()} />;
+    const { rerender } = render(board({ shown: ["T-1", "T-3"], selected: "T-1" }));
     const view = viewElement() as unknown as Record<string, unknown>;
     const assigned: string[] = [];
     for (const name of ["columns", "order", "columnEmptyText", "items", "renderCard", "selected"]) {
@@ -116,7 +116,7 @@ describe("Board", () => {
       Object.defineProperty(view, name, { configurable: true, get: () => value, set: () => { assigned.push(name); } });
     }
     // 実行
-    rerender(board(ids, selectedId));
+    rerender(board({ shown: ids, selected: selectedId }));
     // 検証
     expect(assigned).toEqual(expected);
   });
@@ -130,7 +130,7 @@ describe("Board", () => {
     vi.useFakeTimers();
     libraryStatus.current = null;
     holdLibraries(["mdmark"]);
-    render(<Board columns={[{ status: "todo", items: [item("T-1", "todo")], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
+    render(<Board columns={[{ status: "todo", items: [item({ id: "T-1", status: "todo" })], excluded: false }]} card={({ item: entry }) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
     // 実行
     act(() => { vi.advanceTimersByTime(1000); });
     // 検証
@@ -156,10 +156,10 @@ describe("Board", () => {
     render(
       <Board
         columns={[
-          { status: "todo", items: [item("T-1", "todo")], excluded: false },
-          { status: "doing", items: [item("T-2", "doing"), item("T-3", "doing")], excluded: false },
+          { status: "todo", items: [item({ id: "T-1", status: "todo" })], excluded: false },
+          { status: "doing", items: [item({ id: "T-2", status: "doing" }), item({ id: "T-3", status: "doing" })], excluded: false },
         ]}
-        card={(entry) => <span>{entry.title}</span>}
+        card={({ item: entry }) => <span>{entry.title}</span>}
         emptyText="項目はありません。"
         onOpen={onOpen}
         onOpenAdded={vi.fn()}
@@ -168,7 +168,7 @@ describe("Board", () => {
     // 実行
     await userEvent.click(await screen.findByText("T-3の題"));
     // 検証
-    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("T-3", ["T-2", "T-3"]));
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith({ id: "T-3", order: ["T-2", "T-3"] }));
   });
 });
 
@@ -182,7 +182,7 @@ describe("ItemCard", () => {
     render(
       <Board
         columns={[{ status: "未着手", items: [target], excluded: false }]}
-        card={(item) => <ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={item} meta={[]} links={[]} marks={undefined} comments={{}} edit={null} favorite={{ on: true, onToggle }} />}
+        card={({ item }) => <ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={item} meta={[]} links={[]} marks={undefined} comments={{}} edit={null} favorite={{ on: true, onToggle }} />}
         emptyText="なし"
         onOpen={outside}
         onOpenAdded={vi.fn()}

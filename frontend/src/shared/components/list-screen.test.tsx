@@ -26,7 +26,7 @@ describe("ListScreen", () => {
     const before = window.history.length;
     // 実行
     act(() => {
-      useFilterCandidatesStore.getState().apply?.("status", "保留");
+      useFilterCandidatesStore.getState().apply?.({ key: "status", value: "保留" });
     });
     // 検証
     const status = useFilterCandidatesStore.getState().groups.find(({ key }) => key === "status");
@@ -163,9 +163,9 @@ const LOCATED_DOCS = [
 ];
 
 /** 一覧で場所を表示するを依頼する */
-const requestLocate = (id: string, tab: "docs" | "decisions"): void => {
+const requestLocate = ({ id, tab }: { id: string; tab: "docs" | "decisions" }): void => {
   act(() => {
-    useListOrderStore.getState().requestLocate(id, tab);
+    useListOrderStore.getState().requestLocate({ id, tab });
   });
 };
 
@@ -203,7 +203,7 @@ describe("ListScreen locate", () => {
     const main = screen.getByRole("main");
     await waitFor(() => expect(main.querySelector(row)).not.toBeNull());
     // 実行
-    requestLocate("A-3", "docs");
+    requestLocate({ id: "A-3", tab: "docs" });
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
     expect(scrolled.mock.contexts).toContain(main.querySelector(row));
@@ -222,7 +222,7 @@ describe("ListScreen locate", () => {
     const main = screen.getByRole("main");
     await waitFor(() => expect(main.querySelectorAll('button[data-id="D-3"]')).toHaveLength(2));
     // 実行
-    requestLocate("D-3", "decisions");
+    requestLocate({ id: "D-3", tab: "decisions" });
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
     expect(scrolled.mock.contexts).toEqual([main.querySelector('tr[data-id="D-3"]')]);
@@ -241,7 +241,7 @@ describe("ListScreen locate", () => {
     renderRoute("/?tab=decisions&id=A-3");
     await screen.findAllByText("資料 3");
     // 実行
-    requestLocate("A-3", "docs");
+    requestLocate({ id: "A-3", tab: "docs" });
     // 検証
     await new Promise((resolve) => window.setTimeout(resolve, 100));
     expect(useListOrderStore.getState().locating).toEqual({ id: "A-3", tab: "docs" });
@@ -267,7 +267,7 @@ describe("ListScreen locate", () => {
     renderRoute(`/?tab=docs&view=table&f.status=${encodeURIComponent("下書き")}&id=A-3`);
     await screen.findAllByText("資料 1");
     // 実行
-    requestLocate("A-3", "docs");
+    requestLocate({ id: "A-3", tab: "docs" });
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
     expect(scrolled).not.toHaveBeenCalled();
@@ -287,7 +287,7 @@ describe("ListScreen locate", () => {
     renderRoute("/?tab=docs&view=board&id=A-3");
     await screen.findAllByText("資料 3");
     // 実行
-    requestLocate("A-3", "docs");
+    requestLocate({ id: "A-3", tab: "docs" });
     if (status === "loading") {
       expect(useListOrderStore.getState().locating).not.toBeNull();
       await userEvent.click(within(screen.getByRole("group", { name: "表示形式" })).getByRole("button", { name: "表" }));
@@ -390,7 +390,7 @@ describe("ListScreen arrow keys", () => {
     await open("D-1");
     await open("D-2");
     const frames = holdFrames();
-    requestLocate(request, "decisions");
+    requestLocate({ id: request, tab: "decisions" });
     expect(useListOrderStore.getState().locating).not.toBeNull();
     // 実行
     if (name === "closed") await userEvent.click(within(screen.getByRole("complementary", { name: /詳細/ })).getByRole("button", { name: "詳細を閉じる" }));

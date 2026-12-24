@@ -31,7 +31,7 @@ const IDLE: ReloadLogContext = { phase: null, recordingId: null };
 const RECORDING: ReloadLogContext = { phase: "recording", recordingId: "R-1" };
 
 /** 前の回 PREVIOUS_PAGE_ID の連番 seq の記録（detail で値を重ねる） */
-const previousEntry = (seq: number, detail: Record<string, unknown> = {}): ReloadLogEntry => ({
+const previousEntry = ({ seq, detail = {} }: { seq: number; detail?: Record<string, unknown> }): ReloadLogEntry => ({
   page_id: PREVIOUS_PAGE_ID,
   seq,
   at: `2026-12-03T05:50:0${String(seq % 10)}.000Z`,
@@ -42,11 +42,11 @@ const previousEntry = (seq: number, detail: Record<string, unknown> = {}): Reloa
 });
 
 /** 溜めた記録を取得する */
-const readBuffer = (): ReloadLogEntry[] => JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+const readBuffer = (): ReloadLogEntry[] => JSON.parse(localStorage.getItem(workspaceKey({ key: RELOAD_LOG_KEY })) ?? "[]") as ReloadLogEntry[];
 
 /** 溜めた記録を書き込む */
 const writeBuffer = (entries: readonly ReloadLogEntry[]): void => {
-  localStorage.setItem(workspaceKey(RELOAD_LOG_KEY), JSON.stringify(entries));
+  localStorage.setItem(workspaceKey({ key: RELOAD_LOG_KEY }), JSON.stringify(entries));
 };
 
 /** 送信先の応答を status にし、受けた本文を記録する（"network" は送信の失敗） */
@@ -83,13 +83,14 @@ const stubGatedReloadLog = () => {
 
 /** sendBeacon を偽物にし、呼ばれた引数を記録する */
 const stubBeacon = () => {
+  // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
   const sendBeacon = vi.fn<(url: string, data: Blob) => boolean>(() => true);
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator) as Navigator, { sendBeacon }));
   return sendBeacon;
 };
 
 /** ページの出来事を persisted つきで発火させる */
-const dispatchPageTransition = (type: "pagehide" | "pageshow", persisted: boolean): void => {
+const dispatchPageTransition = ({ type, persisted }: { type: "pagehide" | "pageshow"; persisted: boolean }): void => {
   const event = new Event(type);
   Object.defineProperty(event, "persisted", { value: persisted });
   window.dispatchEvent(event);
@@ -120,7 +121,7 @@ describe("reload-log", () => {
     // 開いたことを前の回の最後の記録と一緒に記録し、送信する（正常系）
     test("install_reload_log", async () => {
       // 準備
-      writeBuffer([previousEntry(1), previousEntry(2)]);
+      writeBuffer([previousEntry({ seq: 1 }), previousEntry({ seq: 2 })]);
       vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type: "reload" } as unknown as PerformanceEntry]);
       const api = stubReloadLog(200);
       // 実行
@@ -146,7 +147,7 @@ describe("reload-log", () => {
       install(RECORDING);
       await flushReloadLog();
       // 実行
-      dispatchPageTransition("pagehide", false);
+      dispatchPageTransition({ type: "pagehide", persisted: false });
       // 検証
       expect(sendBeacon).toHaveBeenCalledTimes(1);
       const [url, blob] = sendBeacon.mock.calls[0] ?? [];
@@ -199,8 +200,8 @@ describe("reload-log", () => {
       const before = readBuffer().length;
       // 実行
       uninstall();
-      dispatchPageTransition("pagehide", false);
-      logReload("freeze");
+      dispatchPageTransition({ type: "pagehide", persisted: false });
+      logReload({ event: "freeze" });
       // 検証
       expect(sendBeacon).not.toHaveBeenCalled();
       expect(readBuffer()).toHaveLength(before);
@@ -215,8 +216,8 @@ describe("reload-log", () => {
       install({ phase: "paused", recordingId: "R" });
       await flushReloadLog();
       // 実行
-      logReload("recording_pause", { elapsed: 3 });
-      logReload("finish_start", { from: "paused", mounted: true, restored: false });
+      logReload({ event: "recording_pause", detail: { elapsed: 3 } });
+      logReload({ event: "finish_start", detail: { from: "paused", mounted: true, restored: false } });
       // 検証
       const buffered = readBuffer();
       expect(buffered[1]).toMatchObject({ seq: 2, event: "recording_pause", phase: "paused", recording_id: "R", detail: { elapsed: 3 } });
@@ -226,12 +227,12 @@ describe("reload-log", () => {
     // 上限を超えたら先頭の記録から削除する（正常系）
     test("log_reload_when_full", async () => {
       // 準備（開いた記録を加えて上限ちょうどにする）
-      writeBuffer(Array.from({ length: RELOAD_LOG_BUFFER_LIMIT - 1 }, (_, index) => previousEntry(index + 1)));
+      writeBuffer(Array.from({ length: RELOAD_LOG_BUFFER_LIMIT - 1 }, (_, index) => previousEntry({ seq: index + 1 })));
       stubReloadLog(500);
       install(IDLE);
       await flushReloadLog();
       // 実行
-      logReload("finish_end", { kind: "inserted", mounted: true, alive: true });
+      logReload({ event: "finish_end", detail: { kind: "inserted", mounted: true, alive: true } });
       // 検証
       const buffered = readBuffer();
       expect(buffered).toHaveLength(RELOAD_LOG_BUFFER_LIMIT);
@@ -246,7 +247,7 @@ describe("reload-log", () => {
       install(IDLE);
       await flushReloadLog();
       // 実行
-      logReload("finish_end", { kind: "x".repeat(2000) });
+      logReload({ event: "finish_end", detail: { kind: "x".repeat(2000) } });
       // 検証
       expect(readBuffer().at(-1)?.detail).toEqual({ truncated: true });
     });
@@ -262,16 +263,16 @@ describe("reload-log", () => {
       });
       const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       // 実行・検証
-      expect(() => logReload("freeze")).not.toThrow();
+      expect(() => logReload({ event: "freeze" })).not.toThrow();
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
     // 始める前は記録しない（正常系）
     test("log_reload_when_not_installed", () => {
       // 実行
-      logReload("freeze");
+      logReload({ event: "freeze" });
       // 検証
-      expect(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY))).toBeNull();
+      expect(localStorage.getItem(workspaceKey({ key: RELOAD_LOG_KEY }))).toBeNull();
     });
   });
 
@@ -279,7 +280,7 @@ describe("reload-log", () => {
     // 上限に収まる分ずつ送信し、200 の分を削除する（正常系）
     test("flush_reload_log", async () => {
       // 準備（1 件が約 300 バイト）
-      writeBuffer(Array.from({ length: 300 }, (_, index) => previousEntry(index + 1, { pad: "p".repeat(150) })));
+      writeBuffer(Array.from({ length: 300 }, (_, index) => previousEntry({ seq: index + 1, detail: { pad: "p".repeat(150) } })));
       const api = stubReloadLog(200);
       // 実行
       await flushReloadLog();
@@ -300,7 +301,7 @@ describe("reload-log", () => {
       ["network", 3],
     ] as const)("flush_reload_log_when_rejected (%s)", async (status, remaining) => {
       // 準備
-      writeBuffer([previousEntry(1), previousEntry(2), previousEntry(3)]);
+      writeBuffer([previousEntry({ seq: 1 }), previousEntry({ seq: 2 }), previousEntry({ seq: 3 })]);
       stubReloadLog(status);
       // 実行
       await expect(flushReloadLog()).resolves.toBeUndefined();
@@ -315,7 +316,7 @@ describe("reload-log", () => {
       install(IDLE);
       await vi.waitFor(() => expect(api.gate.release).not.toBeNull(), WAIT_TIMEOUT_MS);
       // 実行
-      logReload("freeze");
+      logReload({ event: "freeze" });
       api.gate.release?.(200);
       await flushReloadLog();
       // 検証
@@ -325,7 +326,7 @@ describe("reload-log", () => {
     // 送信中に呼んでも同じ記録を重ねて送信しない（正常系）
     test("flush_reload_log_when_called_twice", async () => {
       // 準備
-      writeBuffer([previousEntry(1)]);
+      writeBuffer([previousEntry({ seq: 1 })]);
       const api = stubGatedReloadLog();
       // 実行
       const first = flushReloadLog();

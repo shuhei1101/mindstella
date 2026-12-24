@@ -74,18 +74,18 @@ describe("parseSearchString", () => {
 describe("normalizeSearch", () => {
   // タグの式として読み込めない tx（正常系）
   test.each([["{"], ['{"field":"tags","op":"gt","values":[]}']])("normalize_search_when_tx_invalid %s", (tx) => {
-    expect(normalizeSearch(search({ tab: "tasks", tx }), context()).tx).toBeUndefined();
+    expect(normalizeSearch({ search: search({ tab: "tasks", tx }), context: context() }).tx).toBeUndefined();
   });
 
   // 画面が持たない形式（正常系）
   test("normalize_search_when_view_mismatched", () => {
-    expect(normalizeSearch(search({ tab: "tasks", view: "cards" }), context()).view).toBeUndefined();
+    expect(normalizeSearch({ search: search({ tab: "tasks", view: "cards" }), context: context() }).view).toBeUndefined();
   });
 
   // 記録に無い項目（正常系）
   test("normalize_search_when_item_missing", () => {
     // 実行
-    const result = normalizeSearch(search({ id: "T-99", full: "1", h: "決め方" }), context());
+    const result = normalizeSearch({ search: search({ id: "T-99", full: "1", h: "決め方" }), context: context() });
     // 検証
     expect(result.id).toBeUndefined();
     expect(result.full).toBeUndefined();
@@ -94,29 +94,29 @@ describe("normalizeSearch", () => {
 
   // 記録に無い時点（正常系）
   test("normalize_search_when_diff_missing", () => {
-    expect(normalizeSearch(search({ diff: "V-99" }), context()).diff).toBeUndefined();
+    expect(normalizeSearch({ search: search({ diff: "V-99" }), context: context() }).diff).toBeUndefined();
   });
 
   // 保存待ちが 0 件（正常系）
   test("normalize_search_when_no_pending", () => {
-    expect(normalizeSearch(search({ panel: "pending" }), context({ pendingCount: 0 })).panel).toBeUndefined();
+    expect(normalizeSearch({ search: search({ panel: "pending" }), context: context({ pendingCount: 0 }) }).panel).toBeUndefined();
   });
 
   // 無いスレッド（正常系）
   test("normalize_search_when_thread_missing", () => {
-    expect(normalizeSearch(search({ panel: "comments", thread: "TH-99" }), context())).toEqual(search({ panel: "comments" }));
+    expect(normalizeSearch({ search: search({ panel: "comments", thread: "TH-99" }), context: context() })).toEqual(search({ panel: "comments" }));
   });
 
   // 詳細とローカルルールの両方がある（正常系）
   test("normalize_search_when_rule", () => {
-    expect(normalizeSearch(search({ id: "D-1", rule: "1" }), context()).rule).toBeUndefined();
-    expect(normalizeSearch(search({ rule: "1" }), context()).rule).toBe("1");
+    expect(normalizeSearch({ search: search({ id: "D-1", rule: "1" }), context: context() }).rule).toBeUndefined();
+    expect(normalizeSearch({ search: search({ rule: "1" }), context: context() }).rule).toBe("1");
   });
 
   // コメントの一覧を開いていない（正常系）
   test("normalize_search_when_comments_closed", () => {
     // 実行
-    const result = normalizeSearch(search({ tab: "decisions", thread: "TH-1", review: "1" }), context());
+    const result = normalizeSearch({ search: search({ tab: "decisions", thread: "TH-1", review: "1" }), context: context() });
     // 検証
     expect(result.thread).toBeUndefined();
     expect(result.review).toBeUndefined();
@@ -124,33 +124,33 @@ describe("normalizeSearch", () => {
 
   // 無いタグ（正常系）
   test("normalize_search_when_tag_missing", () => {
-    expect(normalizeSearch(search({ panel: "comments", ttag: "無いタグ" }), context()).ttag).toBeUndefined();
+    expect(normalizeSearch({ search: search({ panel: "comments", ttag: "無いタグ" }), context: context() }).ttag).toBeUndefined();
   });
 
   // 表示しない種類（正常系）
   test("normalize_search_when_kind_hidden", () => {
-    expect(normalizeSearch(search({ tab: "notes" }), context({ visibleKinds: ["decisions"] })).tab).toBeUndefined();
+    expect(normalizeSearch({ search: search({ tab: "notes" }), context: context({ visibleKinds: ["decisions"] }) }).tab).toBeUndefined();
   });
 
   // 差分の表示中の設定の画面（正常系）
   test("normalize_search_when_settings_in_diff", () => {
-    expect(normalizeSearch(search({ tab: "settings" }), context({ diffActive: true })).tab).toBeUndefined();
+    expect(normalizeSearch({ search: search({ tab: "settings" }), context: context({ diffActive: true }) }).tab).toBeUndefined();
   });
 
   // 差分の表示中の保存待ちのパネル（正常系）
   test("normalize_search_when_panel_in_diff", () => {
-    expect(normalizeSearch(search({ panel: "pending" }), context({ diffActive: true })).panel).toBeUndefined();
+    expect(normalizeSearch({ search: search({ panel: "pending" }), context: context({ diffActive: true }) }).panel).toBeUndefined();
   });
 
   // 表に無い列（正常系）
   test("normalize_search_when_sort_unknown", () => {
-    expect(normalizeSearch(search({ sort: "unknown" }), context()).sort).toBeUndefined();
+    expect(normalizeSearch({ search: search({ sort: "unknown" }), context: context() }).sort).toBeUndefined();
   });
 
   // 本文が HTML の資料（正常系）
   test("normalize_search_when_html_body", () => {
     // 実行
-    const result = normalizeSearch(search({ id: "A-1", h: "決め方" }), context());
+    const result = normalizeSearch({ search: search({ id: "A-1", h: "決め方" }), context: context() });
     // 検証
     expect(result.id).toBe("A-1");
     expect(result.h).toBeUndefined();
@@ -158,18 +158,18 @@ describe("normalizeSearch", () => {
 
   // タグの条件が無い組み合わせ方（正常系）
   test("normalize_search_when_tagmatch_without_tags", () => {
-    expect(normalizeSearch(search({ tab: "tasks", tagmatch: "any" }), context()).tagmatch).toBeUndefined();
+    expect(normalizeSearch({ search: search({ tab: "tasks", tagmatch: "any" }), context: context() }).tagmatch).toBeUndefined();
   });
 
   // 検索を開いていない言葉（正常系）
   test("normalize_search_when_query_without_search", () => {
-    expect(normalizeSearch(search({ q: "画面" }), context()).q).toBeUndefined();
+    expect(normalizeSearch({ search: search({ q: "画面" }), context: context() }).q).toBeUndefined();
   });
 
   // 空白だけの言葉（正常系）
   test("normalize_search_when_query_blank", () => {
     // 実行
-    const result = normalizeSearch(search({ search: "1", q: " " }), context());
+    const result = normalizeSearch({ search: search({ search: "1", q: " " }), context: context() });
     // 検証
     expect(result.search).toBe("1");
     expect(result.q).toBeUndefined();
@@ -185,7 +185,7 @@ describe("normalizeSearch", () => {
     // 準備
     const withExternal = { ...data, docs: [{ id: "A-1", title: "A-1の題" }, { id: "A-2", title: "A-2の題", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] } as unknown as MindmapData;
     // 実行
-    const result = normalizeSearch(search(patch), context({ index: buildIndex(withExternal), ...(visibleKinds === undefined ? {} : { visibleKinds: [...visibleKinds] }) }));
+    const result = normalizeSearch({ search: search(patch), context: context({ index: buildIndex(withExternal), ...(visibleKinds === undefined ? {} : { visibleKinds: [...visibleKinds] }) }) });
     // 検証
     expect(result.tab).toBe(expected);
   });
@@ -199,7 +199,7 @@ describe("normalizeSearch", () => {
     // 準備
     const withExternal = { ...data, docs: [{ id: "A-1", title: "A-1の題" }, { id: "A-2", title: "A-2の題", external: { source: "ext", ref: "develop", path: "docs/a.md" } }] } as unknown as MindmapData;
     // 実行
-    const result = normalizeSearch(search(patch), context({ index: buildIndex(withExternal), tabPicked: true, ...(visibleKinds === undefined ? {} : { visibleKinds: [...visibleKinds] }) }));
+    const result = normalizeSearch({ search: search(patch), context: context({ index: buildIndex(withExternal), tabPicked: true, ...(visibleKinds === undefined ? {} : { visibleKinds: [...visibleKinds] }) }) });
     // 検証
     expect(result.tab).toBe(expected);
     expect(result.id).toBe(patch.id);
