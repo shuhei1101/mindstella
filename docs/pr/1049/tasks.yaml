@@ -80,11 +80,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T21:46:35.958407+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-489-170 の「位置引数の検査」。オブジェクトのプロパティとクラスの検査の範囲を決める
+    updated_by: planner
+    updated_at: '2026-12-24T21:48:39.618043+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: LIB-489-6 と frontend/files.yml の説明
+    status: done
+    note: LIB-489-6 と frontend/files.yml の説明（モジュール構成設計と同じレビューに含める）
+    updated_by: planner
+    updated_at: '2026-12-24T21:48:39.618043+00:00'
   - process: 単体テスト作成
     status: todo
     note: object-params.lint.test.ts の期待値の変更と、加えた種類ごとのケースの追加
