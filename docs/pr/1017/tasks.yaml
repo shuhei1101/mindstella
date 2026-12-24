@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T00:59:45.626997+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: 『ワークスペースの書式』・再起動の反映作業の規約・rules.yaml
+    status: done
+    note: 『ワークスペースの書式』・『プレビューを見る』・再起動の反映作業の規約・rules.yaml
+    updated_by: planner
+    updated_at: '2026-12-24T01:11:59.933229+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

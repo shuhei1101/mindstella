@@ -1,0 +1,52 @@
+id: rule-reflection-server-restart
+kind: rule
+name: 反映作業の常駐サーバーの再起動
+description: 端末で動く常駐サーバーを再起動する反映作業が、プラグインの更新から切り戻しまでの共通処理を使用する決まりを定め、作業 PR の反映作業のスクリプトを記載するときに参照する。
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-12-24'
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      マージした変更を端末で動く常駐サーバーへ有効にする反映作業のスクリプトの決まり。
+      一時の常駐サーバーを使用するスクリプトは、規約 [反映作業の一時の常駐サーバー](id:rule-reflection-temp-server) に従う。
+  - id: restart-01
+    group: 共通処理
+    name: reflection_restart を使用する
+    body: |-
+      - 端末で動く常駐サーバーを再起動する反映作業のスクリプトは、モジュール構成 [reflection_restart.py](id:MOD-1017-1) の関数を呼び、プラグインの更新・変更を含むかの判定・再起動・確認・切り戻しを作業ごとに記載しない
+      - プラグインの手動更新を、`index.yaml` の作業の前提にしない
+
+      <!-- table: {"kind": "data"} -->
+
+      | スクリプト | 呼び出す関数 |
+      | --- | --- |
+      | 疎通確認 | `probe` |
+      | 実行（`--dry-run` を含む） | `restart` |
+      | 確認 | `confirm` |
+      | 切り戻し | `rollback` |
+
+      <!-- /table -->
+  - id: restart-02
+    group: 共通処理
+    name: 共通処理の読み込み
+    body: |-
+      - 4 つのスクリプトは、同じ `ReflectionWork` を作業のフォルダの `common.py` から読み込んで使用する
+      - import の前に、スクリプトがあるリポジトリの `plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に追加する。インストールしたプラグインのフォルダからは読み込まない
+  - id: restart-03
+    group: 作業に固有の処理
+    name: ワークスペースの値の記録と確認
+    body: |-
+      - 作業に固有の処理は、`ReflectionWork` の `snapshot`（再起動の前の値の記録）・`restore`（書き戻し）・`verify`（再起動の後の確認）のみに記載する。該当する処理が無い場合は `None` にする
+      - `snapshot` は、スクリプトの待ちの上限 300 秒から、共通処理の上限の合計（[reflection_restart.py](id:MOD-1017-1) の補足「待ちの上限」）を引いた時間に収める。`--dry-run` の所要時間で確認する
+      - PyYAML を使用する場合は、スキル専用の仮想環境の Python へ切り替えてから import する
+tags:
+  - name: scope:規約
+  - name: topic:反映作業
+    main: true
+  - name: topic:常駐サーバー
+  - name: topic:プラグイン
+  - name: topic:スクリプト
+  - name: action:起動

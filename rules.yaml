@@ -39,6 +39,13 @@ rules:
     read_tool:
       tool: mcp__plugin_project-index_project-index__search_docs
       args: '{"source": "mindstella", "filter": {"field": "id", "op": "eq", "values": ["rule-reflection-temp-server"]}, "view": "full", "outside_scope": true}'
+  - rule: docs/rule/rule-reflection-server-restart.yaml
+    name: 反映作業の常駐サーバーの再起動
+    paths:
+      - "**/docs/pr/*/反映作業/**/*.py"
+    read_tool:
+      tool: mcp__plugin_project-index_project-index__search_docs
+      args: '{"source": "mindstella", "filter": {"field": "id", "op": "eq", "values": ["rule-reflection-server-restart"]}, "view": "full", "outside_scope": true}'
   # 移し替えの手順とスキーマ
   - rule: docs/rule/rule-migration-steps.yaml
     name: 移し替えの手順の追加

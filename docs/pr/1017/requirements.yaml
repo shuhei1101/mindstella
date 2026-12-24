@@ -236,19 +236,27 @@ docs:
   - page: docs/rule/rule-reflection-server-restart.yaml
     new: true
     change: 常駐サーバーを再起動する反映作業が、共通処理のモジュールを使用する決まりを新規作成する（#1012）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
   - page: docs/rule/index.yaml
     new: false
     change: 新規作成する規約の行を追加する（#1012）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
   - page: rules.yaml
     new: false
     change: 反映作業のスクリプトへ、新規作成する規約を案内するエントリを追加する（#1012）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: mdmark.version が受け付けるタグの範囲を変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
   - page: docs/screen/SCR-797-1.tsx.yaml
     new: false
     change: 録音中・残っている録音の修正の入力を開く場合の、「コメント」のタブへの切り替えを追加する（#1011）
@@ -270,7 +278,9 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 差分の表示の間に見出しのリンクを押した際の移動先（#1009）と、「入力欄を開く」・音声入力中の表示で開く画面とタブ、別の書き込みを修正している途中で戻った場合に残る文字（#1011）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
   - page: docs/screen/SCR-489-9.tsx.yaml
     new: false
     change: 録音していた書き込みへ戻る切り替えで残す文字と、同じ画面のまま修正の入力を開く動作を追加する（#1011）

@@ -3,5 +3,7 @@ docs_index: false
 items:
   - page: rule-reflection-temp-server.yaml
     summary: 反映作業・検証のスクリプトが一時の常駐サーバーを起動・停止する手段
+  - page: rule-reflection-server-restart.yaml
+    summary: 端末で動く常駐サーバーを再起動する反映作業が、共通処理を使用する決まり
   - page: rule-migration-steps.yaml
     summary: 記録の形式を変えるときに移し替えの手順を追加する場所と、既存の手順を書き換えない決まり
