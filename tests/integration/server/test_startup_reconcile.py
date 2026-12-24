@@ -13,6 +13,7 @@ import time
 from collections.abc import Iterator
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
@@ -383,9 +384,9 @@ def test_normal_when_session_rules_missing(session_world: SessionWorld) -> None:
     server = world.start()
     # 検証
     assert path.read_bytes() == INITIAL_RULES_FILE.read_bytes(), server.stderr_text()
-    rules = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
+    rules = as_list(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["rules"])
     assert len(rules) == 5
-    assert all(set(rule) == {"content"} and rule["content"] for rule in rules)
+    assert all(set(as_dict(rule)) == {"content"} and as_dict(rule)["content"] for rule in rules)
     status, _body = world.api("GET", "/workspaces")
     assert status == 200
 
@@ -575,7 +576,7 @@ def test_normal_when_isolated_parent_killed_without_pid(tmp_path: Path, make_wor
         text=True,
     )
     assert parent.stdout is not None
-    server_pid = int(parent.stdout.readline())
+    server_pid = int(cast("str", parent.stdout.readline()))
     # pytest が後片付けの前に終わっても常駐サーバーが残らないよう、見張りを起動する
     spawn_watchdog(server_pid)
     wait_until(lambda: read_server_status(port))
@@ -617,8 +618,8 @@ MIGRATION_FAILED_TEXT = "記録の移し替えに失敗したため、プレビ�
 
 def _workspace_folder(world: SessionWorld, workspace_id: str) -> Path:
     """配信元の行の config からワークスペースのフォルダを返却する。"""
-    config = world.pi.rows[workspace_id]["config"]
-    return Path(str(as_list(config)[0])).parent.parent
+    config = as_list(world.pi.rows[workspace_id]["config"])
+    return Path(str(config[0])).parent.parent
 
 
 def _version_lines(folder: Path) -> list[str]:

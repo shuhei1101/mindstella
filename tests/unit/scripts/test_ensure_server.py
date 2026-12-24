@@ -542,7 +542,7 @@ def test_is_outdated(
         pytest.param(True, ["", "[X-MindStella]", "PluginDir=/p/c938"], id="pinned"),
     ],
 )
-def test_unit_text(tmp_path: Path, pinned: bool, expected_tail: list[str]) -> None:
+def test_unit_text(tmp_path: Path, *, pinned: bool, expected_tail: list[str]) -> None:
     """ExecStart・環境変数の行・記録の出力先・指定したフォルダを持つユニットを返却する（正常系）。"""
     # 準備
     log_file = tmp_path / "server.log"
@@ -870,7 +870,7 @@ def test_check_running_when_commit_unresolved(
     ("returncode", "expected"),
     [pytest.param(0, True, id="contained"), pytest.param(1, False, id="not-contained")],
 )
-def test_is_contained(tmp_path: Path, returncode: int, expected: bool) -> None:
+def test_is_contained(tmp_path: Path, returncode: int, *, expected: bool) -> None:
     """merge-base --is-ancestor の終了コード 0 で含む、1 で含まない（正常系）。"""
     # 準備
     git = _Git(returncode=returncode)
@@ -1282,7 +1282,7 @@ def test_server_lock_when_waiting_stopped(tmp_path: Path) -> None:
     # 準備
     path = tmp_path / "server.lock"
     fake = _FakeTime()
-    stop_waiting = _Recorder(False, True)
+    stop_waiting = _Recorder(*(False, True))
     # 実行
     with (
         _held_lock(path),
@@ -1452,7 +1452,7 @@ def test_launch_unit_when_pinned_dir_gone(
 
 @pytest.mark.parametrize("restart", [pytest.param(True, id="restart"), pytest.param(False, id="start")])
 def test_launch_unit_when_port_in_use(
-    tmp_path: Path, launch: Callable[..., tuple[bool, list[str]]], restart: bool
+    tmp_path: Path, launch: Callable[..., tuple[bool, list[str]]], *, restart: bool
 ) -> None:
     """別のプロセスがポートを使用していれば書かない（異常系）。"""
     # 実行・検証
@@ -1547,6 +1547,7 @@ def test_launch_unit_when_overwritten_while_starting(
     monkeypatch: pytest.MonkeyPatch,
     running_status: dict[str, object],
     launch: Callable[..., tuple[bool, list[str]]],
+    *,
     restart: bool,
     ready: bool,
     content: str | None,
@@ -1935,6 +1936,7 @@ def test_outdated_lines(
     running_root: str | None,
     pinned_root: str | None,
     expected_lines: int,
+    *,
     expected_pinned: bool,
 ) -> None:
     """指定したフォルダで動いているときだけ、そのことを添える（正常系）。"""
@@ -1964,6 +1966,7 @@ def test_unit_mismatch_lines(
     tmp_path: Path,
     running_status: dict[str, object],
     server_root: Path | None,
+    *,
     has_unit: bool,
     expected_texts: list[str],
 ) -> None:

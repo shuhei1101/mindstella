@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
+from json_values import as_bool, as_dict, as_dicts, as_float
 from playwright.sync_api import Page, ViewportSize
 from preview_body_scroll_helpers import SETTLED_SCROLL_TOP_JS
 from preview_fixture_types import OpenPreview
@@ -161,12 +163,12 @@ def open_minimap(page: Page, open_preview: OpenPreview, url: str, hash_text: str
 
 def map_metrics(page: Page, scope: str) -> dict[str, object]:
     """バー・本文・見えている範囲の面の位置と、本文のスクロール位置を返却する。"""
-    return page.evaluate(_METRICS_JS, scope)
+    return as_dict(cast(object, page.evaluate(_METRICS_JS, scope)))
 
 
 def mark_shapes(page: Page, scope: str) -> list[dict[str, object]]:
     """バーのマーカーを上から、種類・読み上げの名前・形状・位置と高さで返却する。"""
-    return page.evaluate(_SHAPES_JS, scope)
+    return as_dicts(cast(object, page.evaluate(_SHAPES_JS, scope)))
 
 
 def marks_of_map(page: Page, scope: str) -> int:
@@ -176,12 +178,12 @@ def marks_of_map(page: Page, scope: str) -> int:
 
 def added_paragraph_in_view(page: Page, scope: str) -> bool:
     """追加した段落が、本文のスクロール領域の見える範囲に入っているかを返却する。"""
-    return page.evaluate(_ADDED_IN_VIEW_JS, [scope, ADDED_PARAGRAPH])
+    return as_bool(cast(object, page.evaluate(_ADDED_IN_VIEW_JS, [scope, ADDED_PARAGRAPH])))
 
 
 def scroll_top(page: Page, scope: str) -> float:
     """本文のスクロール領域のスクロールが止まるのを待って、その位置を返却する。"""
-    return page.evaluate(SETTLED_SCROLL_TOP_JS, f"{scope} .panel-body")
+    return as_float(cast(object, page.evaluate(SETTLED_SCROLL_TOP_JS, f"{scope} .panel-body")))
 
 
 def _empty_area_point(page: Page, scope: str, *, offset_y: float) -> tuple[float, float]:
@@ -194,7 +196,7 @@ def _empty_area_point(page: Page, scope: str, *, offset_y: float) -> tuple[float
 def mark_at_empty_area(page: Page, scope: str, *, offset_y: float) -> bool:
     """バーの上端から offset_y の位置にある要素が、マーカー（またはその中）かを返却する。"""
     x, y = _empty_area_point(page, scope, offset_y=offset_y)
-    return page.evaluate(_MARK_AT_POINT_JS, [x, y])
+    return as_bool(cast(object, page.evaluate(_MARK_AT_POINT_JS, [x, y])))
 
 
 def press_empty_area(page: Page, scope: str, *, offset_y: float) -> int:

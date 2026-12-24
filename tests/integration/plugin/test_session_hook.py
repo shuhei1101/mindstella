@@ -10,10 +10,10 @@ import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import override
+from typing import cast, override
 
 import pytest
-from json_values import as_dict
+from json_values import as_dict, as_str
 from session_fixtures import HOOK_SCRIPT, SYSTEM_PATH
 from workspace_fixtures import LISTEN_HOST, free_port
 
@@ -70,7 +70,7 @@ class _Recorder:
             def do_POST(self) -> None:
                 """記録して応答する。"""
                 length = int(self.headers.get("Content-Length") or 0)
-                recorder.received.append((self.path, json.loads(self.rfile.read(length))))
+                recorder.received.append((self.path, cast(object, json.loads(self.rfile.read(length)))))
                 # 再開の状況: 決めた応答
                 if self.path.endswith("/resume"):
                     status, payload = recorder.resume_status, recorder.resume_body
@@ -150,7 +150,7 @@ def _run(
 
 def _context(completed: subprocess.CompletedProcess[str]) -> str:
     """標準出力の注入文を返却する。"""
-    return json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
+    return as_str(as_dict(as_dict(cast(object, json.loads(completed.stdout)))["hookSpecificOutput"])["additionalContext"])
 
 
 def test_normal(recorder: _Recorder, tmp_path: Path) -> None:

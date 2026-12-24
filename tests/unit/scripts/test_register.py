@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import ast
-import importlib
 import json
 import os
 import shutil
 import subprocess
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
+import register
 from fixture_types import SnapshotTree
-from json_values import as_list, as_str
+from json_values import as_dict, as_str, as_strs
 
 # マーカーの範囲の外にある、利用者が書き込んだ行
 USER_LINE = "export EDITOR=vim"
@@ -33,12 +33,6 @@ OLDEST_PYTHON = (3, 8)
 RUNNING_AS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
 
 
-@pytest.fixture
-def register() -> ModuleType:
-    """登録のスクリプトのモジュールを返却する（まだ無い間も、他のテストの収集を止めないよう使用するときに読み込む）。"""
-    return importlib.import_module("register")
-
-
 def _environ(home: Path, *, shell: str | None = "/bin/bash") -> dict[str, str]:
     """HOME と SHELL だけを持つ環境変数を返却する（XDG_CONFIG_HOME は持たない）。"""
     environ = {"HOME": str(home)}
@@ -49,7 +43,6 @@ def _environ(home: Path, *, shell: str | None = "/bin/bash") -> dict[str, str]:
 
 
 def _run_main(
-    register: ModuleType,
     argv: list[str],
     home: Path,
     capsys: pytest.CaptureFixture[str],
@@ -59,7 +52,7 @@ def _run_main(
     """main を Linux として呼び、終了コードと、標準出力に出た JSON（無ければ None）を返却する。"""
     code = register.main(argv, environ=_environ(home, shell=login_shell), system="Linux")
     out = capsys.readouterr().out
-    return code, json.loads(out) if out else None
+    return code, as_dict(cast(object, json.loads(out))) if out else None
 
 
 def _write_texts(directory: Path, files: dict[str, str]) -> None:
@@ -94,11 +87,11 @@ def _registration_file(home: Path) -> Path:
     ],
 )
 def test_main_when_show(
-    register: ModuleType,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     argv: list[str],
     extra_environ: dict[str, str],
+    *,
     expected_in_tmux: bool | None,
     expected_env: dict[str, str],
 ) -> None:
@@ -108,14 +101,13 @@ def test_main_when_show(
     # 実行
     code = register.main(argv, environ=environ, system="Linux")
     # 検証
-    report = json.loads(capsys.readouterr().out)
+    report = as_dict(cast(object, json.loads(capsys.readouterr().out)))
     assert code == 0
     assert report.get("in_tmux") is expected_in_tmux
     assert report["env"] == expected_env
 
 
 def test_main_when_transcriber_env(
-    register: ModuleType,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -129,7 +121,7 @@ def test_main_when_transcriber_env(
         "MINDSTELLA_TRANSCRIBER_URL=http://127.0.0.1:47900",
     ]
     # 実行
-    code, report = _run_main(register, argv, tmp_path, capsys)
+    code, report = _run_main(argv, tmp_path, capsys)
     # 検証
     assert code == 0
     assert report is not None
@@ -157,7 +149,6 @@ def test_main_when_transcriber_env(
     ],
 )
 def test_main_when_invalid_args(
-    register: ModuleType,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     snapshot_tree: SnapshotTree,
@@ -165,24 +156,23 @@ def test_main_when_invalid_args(
 ) -> None:
     """引数の誤りは何も書き込まず 2（異常系）。"""
     # 実行
-    code, _ = _run_main(register, argv, tmp_path, capsys)
+    code, _ = _run_main(argv, tmp_path, capsys)
     # 検証
     assert code == 2
     assert snapshot_tree(tmp_path) == {}
 
 
 def test_main_when_unknown_account(
-    register: ModuleType,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """登録に無いアカウントを除外すると 1（異常系）。"""
     # 準備
-    _run_main(register, ["set"], tmp_path, capsys)
+    _run_main(["set"], tmp_path, capsys)
     before = snapshot_tree(tmp_path)
     # 実行
-    code, report = _run_main(register, ["remove-account", "--name", "sub9"], tmp_path, capsys)
+    code, report = _run_main(["remove-account", "--name", "sub9"], tmp_path, capsys)
     # 検証
     assert code == 1
     assert report is not None
@@ -191,38 +181,36 @@ def test_main_when_unknown_account(
 
 
 def test_main_when_unsupported_shell(
-    register: ModuleType,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """bash・zsh でなければ手で書き込む行を返却して 1（異常系）。"""
     # 実行
-    code, report = _run_main(register, ["set"], tmp_path, capsys, login_shell="/usr/bin/fish")
+    code, report = _run_main(["set"], tmp_path, capsys, login_shell="/usr/bin/fish")
     # 検証
     assert code == 1
     assert report is not None
     assert "fish" in as_str(report["error"])
-    assert register.MARK_BEGIN in report["manual_lines"]
-    assert any(as_str(line).startswith("mindstella()") for line in as_list(report["manual_lines"]))
+    assert register.MARK_BEGIN in as_strs(report["manual_lines"])
+    assert any(line.startswith("mindstella()") for line in as_strs(report["manual_lines"]))
     assert snapshot_tree(tmp_path) == {}
 
 
 @pytest.mark.skipif(RUNNING_AS_ROOT, reason="root は権限を外しても書けます")
 def test_main_when_remove_not_writable(
-    register: ModuleType,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """remove で書き込めないとき、手で書き込む行は返却せず error だけを返却して 1（異常系）。"""
     # 準備
-    _run_main(register, ["set"], tmp_path, capsys)
+    _run_main(["set"], tmp_path, capsys)
     rc_file = tmp_path / ".bashrc"
     rc_file.chmod(0o444)
     before = snapshot_tree(tmp_path)
     # 実行
-    code, report = _run_main(register, ["remove"], tmp_path, capsys)
+    code, report = _run_main(["remove"], tmp_path, capsys)
     # 検証
     assert code == 1
     assert report is not None
@@ -252,7 +240,6 @@ def test_main_when_old_syntax(scripts_dir: Path) -> None:
     ],
 )
 def test_main_when_registration_broken(
-    register: ModuleType,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     snapshot_tree: SnapshotTree,
@@ -265,7 +252,7 @@ def test_main_when_registration_broken(
     broken.write_text("{", encoding="utf-8")
     before = snapshot_tree(tmp_path)
     # 実行
-    code, report = _run_main(register, argv, tmp_path, capsys)
+    code, report = _run_main(argv, tmp_path, capsys)
     # 検証
     assert code == 1
     assert report is not None
@@ -285,7 +272,7 @@ def test_main_when_registration_broken(
         ),
     ],
 )
-def test_registration_dir(register: ModuleType, environ: dict[str, str], expected: Path) -> None:
+def test_registration_dir(environ: dict[str, str], expected: Path) -> None:
     """XDG_CONFIG_HOME を優先する（正常系）。"""
     # 実行
     result = register.registration_dir(environ)
@@ -312,7 +299,6 @@ def test_registration_dir(register: ModuleType, environ: dict[str, str], expecte
     ],
 )
 def test_rc_file_path(
-    register: ModuleType,
     tmp_path: Path,
     shell: str,
     system: str,
@@ -337,7 +323,7 @@ def test_rc_file_path(
         pytest.param({"HOME": "/h"}, id="no_shell"),
     ],
 )
-def test_rc_file_path_when_unsupported(register: ModuleType, environ: dict[str, str]) -> None:
+def test_rc_file_path_when_unsupported(environ: dict[str, str]) -> None:
     """bash・zsh でなければ UnsupportedShellError（異常系）。"""
     # 実行・検証
     with pytest.raises(register.UnsupportedShellError, match="には登録できません"):
@@ -366,7 +352,6 @@ def test_rc_file_path_when_unsupported(register: ModuleType, environ: dict[str, 
     ],
 )
 def test_read_registration(
-    register: ModuleType,
     tmp_path: Path,
     files: dict[str, str],
     expected: dict[str, object] | None,
@@ -380,10 +365,10 @@ def test_read_registration(
     assert result == expected
 
 
-def test_apply_set(register: ModuleType) -> None:
+def test_apply_set() -> None:
     """引き渡したキーだけを書き換える（正常系）。"""
     # 準備
-    registration: dict[str, object] = {
+    registration: register.Registration = {
         "env": {"MINDSTELLA_ALLOWED_HOSTS": "a", "MINDSTELLA_VENV": "/v"},
         "accounts": [],
     }
@@ -421,7 +406,6 @@ def test_apply_set(register: ModuleType) -> None:
     ],
 )
 def test_apply_add_account(
-    register: ModuleType,
     accounts: list[dict[str, str]],
     name: str,
     config_dir: str,
@@ -436,10 +420,10 @@ def test_apply_add_account(
     assert result["accounts"] == expected
 
 
-def test_apply_remove_account(register: ModuleType) -> None:
+def test_apply_remove_account() -> None:
     """そのアカウントだけを除外する（正常系）。"""
     # 準備
-    registration: dict[str, object] = {
+    registration: register.Registration = {
         "env": {},
         "accounts": [
             {"name": "sub1", "config_dir": "/c1"},
@@ -465,8 +449,7 @@ def test_apply_remove_account(register: ModuleType) -> None:
     ],
 )
 def test_apply_remove_account_when_unknown(
-    register: ModuleType,
-    registration: dict[str, object] | None,
+    registration: register.Registration | None,
     name: str,
     expected_known: list[str],
 ) -> None:
@@ -488,10 +471,10 @@ def test_apply_remove_account_when_unknown(
         ),
     ],
 )
-def test_render_shell(register: ModuleType, tmp_path: Path, shell: str) -> None:
+def test_render_shell(tmp_path: Path, shell: str) -> None:
     """export と alias を書き込み、bash と zsh で読み込める（正常系）。"""
     # 準備
-    registration = {
+    registration: register.Registration = {
         "env": {"MINDSTELLA_ALLOWED_HOSTS": "it's.example"},
         "accounts": [{"name": "sub1", "config_dir": "/c1"}],
     }
@@ -523,7 +506,7 @@ def test_render_shell(register: ModuleType, tmp_path: Path, shell: str) -> None:
     ],
 )
 def test_add_rc_block(
-    register: ModuleType, text: str, expected_lines: list[str], unchanged: bool
+    text: str, expected_lines: list[str], *, unchanged: bool
 ) -> None:
     """無ければ追加し、あれば重ねない（正常系）。"""
     # 実行
@@ -533,7 +516,7 @@ def test_add_rc_block(
     assert (result == text) is unchanged
 
 
-def _prepare_rc_text(register: ModuleType, original: str, *, add_block: bool) -> str:
+def _prepare_rc_text(original: str, *, add_block: bool) -> str:
     """add_block なら original に add_rc_block でマーカーの範囲を追加した中身を、そうでなければ original を返却する。"""
     # 範囲を持たない中身を引き渡すときは追加しない
     if not add_block:
@@ -555,18 +538,18 @@ def _prepare_rc_text(register: ModuleType, original: str, *, add_block: bool) ->
     ],
 )
 def test_remove_rc_block(
-    register: ModuleType, original: str, add_block: bool, expected: str
+    original: str, *, add_block: bool, expected: str
 ) -> None:
     """add_rc_block で追加した範囲を削除すると元に戻り、範囲を持たない中身はそのまま返却する（正常系）。"""
     # 準備
-    text = _prepare_rc_text(register, original, add_block=add_block)
+    text = _prepare_rc_text(original, add_block=add_block)
     # 実行
     result = register.remove_rc_block(text)
     # 検証
     assert result == expected
 
 
-def test_write_files(register: ModuleType, tmp_path: Path) -> None:
+def test_write_files(tmp_path: Path) -> None:
     """書き込む・削除する・フォルダを作る（正常系）。"""
     # 準備
     (tmp_path / "a").write_text("old a", encoding="utf-8")
@@ -595,7 +578,7 @@ def test_write_files(register: ModuleType, tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(RUNNING_AS_ROOT, reason="root は権限を外しても書けます")
-def test_write_files_when_not_writable(register: ModuleType, tmp_path: Path) -> None:
+def test_write_files_when_not_writable(tmp_path: Path) -> None:
     """1 つでも書き込めなければ何も書き込まない（異常系）。"""
     # 準備
     read_only = tmp_path / "ro"
@@ -630,7 +613,7 @@ def test_write_files_when_not_writable(register: ModuleType, tmp_path: Path) -> 
     ],
 )
 def test_build_report(
-    register: ModuleType, registration: dict[str, object] | None, expected: dict[str, object]
+    registration: register.Registration | None, expected: dict[str, object]
 ) -> None:
     """登録の有無で registered と aliases を分ける（正常系）。"""
     # 準備

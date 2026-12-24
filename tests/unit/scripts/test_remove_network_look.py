@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
+from json_values import as_dict
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_network_look.py"
@@ -17,7 +19,7 @@ CONFIG_PATH = Path(".mindstella") / "config.yaml"
 
 
 @pytest.fixture
-def remove_network_look(scripts_dir: Path) -> ModuleType:
+def remove_network_look(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_remove_network_look", path)
@@ -25,7 +27,7 @@ def remove_network_look(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _write_config(root: Path, text: str | None) -> Path:
@@ -65,7 +67,7 @@ def _read_config(path: Path) -> str | None:
     ],
 )
 def test_migrate(
-    remove_network_look: ModuleType,
+    remove_network_look: MigrationScript,
     tmp_path: Path,
     config: dict[str, object],
     expected: dict[str, object],
@@ -76,7 +78,7 @@ def test_migrate(
     # 実行
     changed = remove_network_look.migrate(tmp_path)
     # 検証（ほかのキーと並びは変えない）
-    saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+    saved = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
     assert changed == [".mindstella/config.yaml"]
     assert saved == expected
     assert list(saved) == list(expected)
@@ -93,7 +95,7 @@ def test_migrate(
     ],
 )
 def test_migrate_when_already_current(
-    remove_network_look: ModuleType, tmp_path: Path, config_text: str | None
+    remove_network_look: MigrationScript, tmp_path: Path, config_text: str | None
 ) -> None:
     """もう一度当てても変わらない（正常系）。"""
     # 準備
@@ -105,7 +107,7 @@ def test_migrate_when_already_current(
     assert _read_config(path) == config_text
 
 
-def test_migrate_when_unreadable(remove_network_look: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_unreadable(remove_network_look: MigrationScript, tmp_path: Path) -> None:
     """読み込めない設定は書き換えずに失敗する（異常系）。"""
     # 準備
     broken = "summary: [題名\n"

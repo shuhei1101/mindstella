@@ -227,7 +227,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
       class: "html-frame",
       sandbox: listening ? "allow-same-origin" : POLLED_FRAME_SANDBOX,
       title: label,
-      style: `height:${FRAME_INITIAL_HEIGHT}px`,
+      style: `height:${String(FRAME_INITIAL_HEIGHT)}px`,
     },
   }) as HTMLIFrameElement;
   // リンクの受け手を登録した文書と、残る処理を終えた文書（どちらも文書 1 つに 1 回だけ実行する）
@@ -273,7 +273,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
       const scroller = verticalScroller(frame);
       const top = scroller?.scrollTop ?? 0;
       frame.style.height = "0px";
-      frame.style.height = `${root.scrollHeight + frame.offsetHeight - frame.clientHeight}px`;
+      frame.style.height = `${String(root.scrollHeight + frame.offsetHeight - frame.clientHeight)}px`;
       if (scroller !== null) scroller.scrollTop = top;
     };
     if (!listening) watchFrame({ frame, doc, onAnchor: (id) => { scrollToAnchor({ frame, id }); }, onSelectionEnd: report });
@@ -287,7 +287,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
   /** 解析を終えた後に残る処理を実行する */
   const finishAfterParse = (doc: Document): void => {
     if (listening) {
-      doc.addEventListener("DOMContentLoaded", () => finish(doc), { once: true });
+      doc.addEventListener("DOMContentLoaded", () => { finish(doc); }, { once: true });
       return;
     }
     const wait = (): void => {
@@ -306,7 +306,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     if (loaded || doc.readyState !== "loading") finish(doc);
     else finishAfterParse(doc);
   };
-  watchDocument({ frame, isDone: (doc) => linked.has(doc), onDocument: (doc) => process({ doc, loaded: false }) });
+  watchDocument({ frame, isDone: (doc) => linked.has(doc), onDocument: (doc) => { process({ doc, loaded: false }); } });
   // 大きさを持たないまま読み込みを終えた枠・移して再度読み込んだ枠の、残る処理を実行する
   frame.addEventListener("load", () => {
     if (frame.contentDocument !== null) process({ doc: frame.contentDocument, loaded: true });

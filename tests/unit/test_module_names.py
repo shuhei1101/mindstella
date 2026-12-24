@@ -8,11 +8,11 @@ import re
 import subprocess
 from enum import StrEnum
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 import pytest
 import yaml
-from json_values import as_dicts, as_str, is_dict
+from json_values import as_dict, as_dicts, as_str, as_strs, is_dict
 
 # このファイルを基準にしたリポジトリの直下（tests/unit の 2 つ上）
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -78,7 +78,7 @@ def _doc_entries() -> set[tuple[str, str]]:
     """モジュール構成の要素の (container, 名前) を全て返却する。"""
     entries: set[tuple[str, str]] = set()
     for path in sorted(MODULE_DOCS_DIR.glob("*.yaml")):
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        doc = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
         # index.yaml など要素の配列を持たないファイルは対象にしない
         if not is_dict(doc):
             continue
@@ -127,8 +127,8 @@ def _ts_names(files: list[str]) -> dict[str, FileNames]:
         check=True,
     )
     return {
-        file: FileNames(set(names["defined"]), set(names["exported"]))
-        for file, names in json.loads(completed.stdout).items()
+        file: FileNames(set(as_strs(as_dict(names)["defined"])), set(as_strs(as_dict(names)["exported"])))
+        for file, names in as_dict(cast(object, json.loads(completed.stdout))).items()
     }
 
 
@@ -194,8 +194,8 @@ def mismatches() -> set[Mismatch]:
 @pytest.fixture(scope="module")
 def allowlist() -> set[Mismatch]:
     """許可リストに記録した既存のずれ。"""
-    rows = yaml.safe_load(ALLOWLIST_PATH.read_text(encoding="utf-8"))["mismatches"]
-    return {Mismatch(row["file"], row["name"], row["kind"]) for row in rows}
+    rows = as_dicts(as_dict(cast(object, yaml.safe_load(ALLOWLIST_PATH.read_text(encoding="utf-8"))))["mismatches"])
+    return {Mismatch(as_str(row["file"]), as_str(row["name"]), as_str(row["kind"])) for row in rows}
 
 
 def test_module_names_when_not_in_allowlist(

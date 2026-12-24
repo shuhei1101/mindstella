@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 from playwright.sync_api import Download, Locator, Page
 from record_write_helpers import write_tool
@@ -146,9 +147,9 @@ def save_download(download: Download, directory: Path) -> Path:
 
 def viewport_scroll(figure: Locator) -> dict[str, float]:
     """チャートの表示の領域のスクロールの位置（左・上）を返却する。"""
-    return figure.evaluate(
+    return cast("dict[str, float]", cast(object, figure.evaluate(
         "figure => { const v = figure.querySelector('.mdmark-diagram-viewport'); return {left: v.scrollLeft, top: v.scrollTop}; }"
-    )
+    )))
 
 
 def drag_in_viewport(page: Page, figure: Locator, *, dx: int, dy: int) -> None:

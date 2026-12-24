@@ -154,16 +154,16 @@ def test_normal_when_options_and_status_mismatch(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    problems = result.data["problems"]
-    assert [(row["kind"], row["id"], row["key"]) for row in as_dicts(problems)] == [
+    problems = as_dicts(result.data["problems"])
+    assert [(row["kind"], row["id"], row["key"]) for row in problems] == [
         ("decision_state", "D-1", "items[0].options"),
         ("decision_state", "D-2", "items[1].options"),
         ("decision_state", "D-3", "items[2].status"),
     ]
-    assert "options に案を書く" in as_str(as_dicts(problems)[0]["detail"])
-    assert "adopt" in as_str(as_dicts(problems)[1]["detail"])
-    assert "未決定" in as_str(as_dicts(problems)[2]["detail"])
-    assert "A" in as_str(as_dicts(problems)[2]["detail"])
+    assert "options に案を書く" in as_str(problems[0]["detail"])
+    assert "adopt" in as_str(problems[1]["detail"])
+    assert "未決定" in as_str(problems[2]["detail"])
+    assert "A" in as_str(problems[2]["detail"])
     assert snapshot_tree(root) == before
 
 
@@ -328,9 +328,9 @@ def test_normal_when_preset_matches_nothing(
     assert result.data is not None
     assert (result.data["ok"], result.data["problems"]) == (True, [])
     assert len(as_list(result.data["warnings"])) == 1
-    warning = as_list(result.data["warnings"])[0]
-    assert (as_dict(warning)["kind"], as_dict(warning)["file"], as_dict(warning)["key"]) == ("empty_preset", ".mindstella/config.yaml", "presets[1]")
-    assert as_str(as_dict(warning)["detail"]).startswith("古い分類:")
+    warning = as_dict(as_list(result.data["warnings"])[0])
+    assert (warning["kind"], warning["file"], warning["key"]) == ("empty_preset", ".mindstella/config.yaml", "presets[1]")
+    assert as_str(warning["detail"]).startswith("古い分類:")
 
 
 def test_normal_when_user_choice_mismatch(

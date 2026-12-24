@@ -20,6 +20,7 @@ from collections.abc import Generator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType
+from typing import cast
 
 import ensure_server
 import serve
@@ -187,4 +188,4 @@ def _free_port() -> int:
     """127.0.0.1 のポート 0 を bind して OS が割り当てた空きポートを返却する（ソケットは閉じる）。"""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind((_LISTEN_HOST, 0))
-        return int(probe.getsockname()[1])
+        return cast("tuple[str, int]", probe.getsockname())[1]

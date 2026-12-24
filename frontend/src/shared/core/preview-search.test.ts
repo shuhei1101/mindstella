@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { normalizeSearch, parsePreviewSearch, parseSearchString, type PreviewSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
-import type { Item, MindmapData } from "@/shared/core/records";
+import type { MindmapData } from "@/shared/core/records";
 import { buildIndex } from "@/shared/core/records";
 
 const empty = { decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [] };
@@ -214,6 +214,6 @@ describe("tabOfItem", () => {
     { name: "decision", item: { id: "D-1", title: "検討事項" }, kind: "decisions", expected: "decisions" },
   ] as const)("tab_of_item ($name)", ({ item, kind, expected }) => {
     // 実行・検証
-    expect(tabOfItem({ item: item as unknown as Item, kind })).toBe(expected);
+    expect(tabOfItem({ item: item, kind })).toBe(expected);
   });
 });

@@ -58,6 +58,56 @@ data_models:
       - name: statuses
         type: tuple[StatusSpec, ...]
         description: 状態の並び（画面で状態を並べる順）。状態を持たない種類は空
+  - name: _StatusRow
+    title: 種類の定義の JSON の状態
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    role: DTO
+    summary: '`KINDS_FILE` の `kinds[].statuses[]` の 1 要素'
+    inherits: TypedDict
+    properties:
+      - name: name
+        type: str
+        description: 状態の名前
+      - name: roles
+        type: list[StatusRole]
+        description: 状態が受け持つ役割
+  - name: _KindRow
+    title: 種類の定義の JSON の種類
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    role: DTO
+    summary: '`KINDS_FILE` の `kinds[]` の 1 要素のうち、サーバーが使用するキー'
+    description: '`load_kinds` が `cast` で当てはめる。`kind`・`roles`・`relations` の値は、`load_kinds` が確認する'
+    inherits: TypedDict
+    properties:
+      - name: kind
+        type: Kind
+        description: 種類
+      - name: file
+        type: str
+        description: YAML のファイル名
+      - name: prefix
+        type: str
+        description: ID の先頭の文字
+      - name: schema
+        type: str
+        description: スキーマのファイル名
+      - name: label
+        type: str
+        description: 種類の名前
+      - name: has_lead
+        type: bool
+        description: 配信の設定の行が `lead` を持つか
+      - name: withdrawable
+        type: bool
+        description: 取り下げを持つか
+      - name: relations
+        type: dict[str, list[Kind]]
+        description: '`related` の種類 → 指してよい種類'
+      - name: statuses
+        type: list[_StatusRow]
+        description: 状態の並び
 enums:
   - name: Kind
     title: 種類
@@ -456,6 +506,7 @@ notes:
     | --- | --- | --- | --- |
     | `KINDS_FILE`（種類の性質の原本の JSON） | kinds・KIND・種類・label・status・状態 | `KINDS`・画面の `records.ts` の `KIND_LABEL`・`KIND_OF_PREFIX`・`DECISION_STATUSES` など・各スキーマの `status` の enum | 既存を広げる。`KINDS` と画面の表は同じ知識のため、画面からも import できる JSON に移して両方が参照する。スキーマ・`frontend/openapi.yaml` は外部のツールが参照する静的なファイルのため enum を残し、`test_kinds_file_matches_schemas`・`test_kinds_file_matches_kind_enums` で一致を確認する |
     | `StatusRole`・`statuses_with`・`status_with`（状態の役割） | status・STATUS・settled・決定済み・未決定 | `KindSpec.settled_statuses`・『store.py』の `OPTIONS_OPTIONAL_STATUSES`・『comments.py』の `CHOOSABLE_STATUSES`・『commands.py』の `DECIDED_STATUS` など | 既存を広げる。各モジュールが状態の名前を持つ定数は、`KINDS_FILE` の役割から求める。`settled_statuses` は `statuses_with(kind, "settled")` に置き換える |
+    | `_KindRow`・`_StatusRow`（種類の定義の JSON の型） | `KindSpec`・種類の定義・`TypedDict` | `KindSpec`・`StatusSpec` | 別に新規作成する。`KindSpec` は変換した後の値（タプル・frozenset）を持ち、JSON の値の型と一致しない |
   状態と種類の名前を持つ箇所の置き換え: |-
     設計書に処理を記載していない箇所も、次のとおり種類の定義から求める。
 

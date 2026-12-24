@@ -477,7 +477,7 @@ def test_input_target_when_missing(values: dict[str, object]) -> None:
     ],
 )
 def test_is_session_alive(
-    tmp_path: Path, responses: dict[tuple[str, ...], tuple[int, str]], calls_ppid: bool
+    tmp_path: Path, responses: dict[tuple[str, ...], tuple[int, str]], *, calls_ppid: bool
 ) -> None:
     """起動時刻が一致し、ペインのプロセスの子孫なら生きている（正常系）。"""
     # 準備
@@ -541,6 +541,7 @@ def test_is_session_alive_when_ended(
     responses: dict[tuple[str, ...], tuple[int, str]],
     clock_now: float,
     expected: str,
+    *,
     runs: bool,
 ) -> None:
     """プロセス・起動時刻・ペイン・親子のどれかが違えば理由を返却する（異常系）。"""
@@ -724,7 +725,7 @@ def test_find_delivery(tmp_path: Path, existing: str, appended: str, new_file: s
     ],
 )
 def test_find_delivery_when_not_found(
-    tmp_path: Path, existing: str, appended: str, folder_exists: bool
+    tmp_path: Path, existing: str, appended: str, *, folder_exists: bool
 ) -> None:
     """該当しない行だけなら届いていない（正常系）。"""
     # 準備
@@ -1100,6 +1101,7 @@ def test_enter_or_restart(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     status: str,
+    *,
     close_pending: bool,
     restarted_ok: bool,
     waiter_ok: bool,

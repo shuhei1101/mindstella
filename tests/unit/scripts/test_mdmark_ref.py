@@ -463,7 +463,7 @@ def test_resolve_ref_shared(monkeypatch: pytest.MonkeyPatch) -> None:
         pytest.param("0.17.0", False, id="without-v"),
     ],
 )
-def test_is_supported_tag(tag: str, expected: bool) -> None:
+def test_is_supported_tag(tag: str, *, expected: bool) -> None:
     """`v0.16.0` より後のタグのみを受け付ける（正常系）。"""
     # 実行・検証
     assert mdmark_ref.is_supported_tag(tag) is expected

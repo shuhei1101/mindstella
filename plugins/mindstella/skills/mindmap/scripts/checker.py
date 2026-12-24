@@ -8,6 +8,7 @@ from collections.abc import Iterator, Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import replace
 from pathlib import Path
+from typing import cast
 from urllib.parse import unquote
 
 from comments import COMMENTS_FILE, DRAFTS_FILE, load_comments, load_drafts
@@ -379,7 +380,7 @@ def include_marker_paths(markdown: str) -> list[str]:
     for line in _lines_outside_code(markdown):
         for matched in _INCLUDE_MARKER.finditer(line):
             try:
-                parsed = json.loads(matched[1])
+                parsed = cast(object, json.loads(matched[1]))
             except json.JSONDecodeError:
                 # 読めないマーカーは mdmark が記載の警告を出す
                 continue

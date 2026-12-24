@@ -9,11 +9,12 @@ import re
 from collections.abc import Callable
 from http import HTTPStatus
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlsplit
 
 import yaml
 from external_source_fixtures import EXT_BODY, EXT_PROMPT_PATH, MakeExternalWorld, external_item
-from json_values import as_dict, as_dicts, as_list, as_str
+from json_values import as_dict, as_dicts, as_list, as_str, as_strs
 from project_index_fixtures import FAKE_DOC_BODY, FAKE_DOC_PATH, StartSlowProjectIndex
 from record_write_helpers import write_tool
 from workspace_fixtures import (
@@ -212,8 +213,8 @@ def test_normal_when_config_invalid(
     records = result.json()
     assert as_dict(as_dict(records["settings"])["display"])["visible_kinds"] == ["decisions"]
     assert any(
-        as_str(line).startswith("config.yaml: display.visible_kinds")
-        for line in as_list(records["settings_problem"])
+        line.startswith("config.yaml: display.visible_kinds")
+        for line in as_strs(records["settings_problem"])
     )
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
 
@@ -244,13 +245,13 @@ def test_normal_when_html_body(
     assert as_dict(records["bodies"])["../docs/A-1.mark.md"] == markdown_body
     assert as_dict(records["bodies"])["../docs/A-2.html"] == html_body
     assert list(as_dict(records["marked_bodies"])) == ["../docs/A-2.html"]
-    marked = as_dict(records["marked_bodies"])["../docs/A-2.html"]
+    marked = as_str(as_dict(records["marked_bodies"])["../docs/A-2.html"])
     # 複数行にまたがる開きタグのマーカーは、中身が始まる行（開きタグが閉じる行）と、閉じタグが始まる行
-    assert '<p data-line="4" data-line-end="4"' in as_str(marked)
+    assert '<p data-line="4" data-line-end="4"' in marked
     # `<style>` の中には行のマーカーを追加しない
-    assert "<style>p { color: red; }</style>" in as_str(marked)
+    assert "<style>p { color: red; }</style>" in marked
     # 行のマーカーを取り除くと原文に戻る
-    assert re.sub(r' data-line(?:-end)?="\d+"', "", as_str(marked)) == html_body
+    assert re.sub(r' data-line(?:-end)?="\d+"', "", marked) == html_body
 
 
 def test_normal_when_mdmark_ref(
@@ -442,13 +443,13 @@ def test_normal_when_revalidated(
     assert first_headers["content-encoding"] == "gzip"
     assert first_headers["vary"] == "Accept-Encoding"
     assert first_headers["cache-control"] == "no-cache"
-    first = json.loads(gzip.decompress(first_body))
-    assert first["bodies"]["../docs/D-1.mark.md"] == DECISION_BODY
+    first = as_dict(cast(object, json.loads(gzip.decompress(first_body))))
+    assert as_dict(first["bodies"])["../docs/D-1.mark.md"] == DECISION_BODY
     assert second_status == HTTPStatus.NOT_MODIFIED
     assert second_body == b""
     assert second_headers["etag"] == first_headers["etag"]
     assert third_status == HTTPStatus.OK
-    third = json.loads(third_body)
+    third = as_dict(cast(object, json.loads(third_body)))
     assert third["bodies"] == first["bodies"]
     assert third["built_at"] == first["built_at"]
 
@@ -465,15 +466,15 @@ def test_normal_when_cache_invalidated(
     url = serve_preview(root)
     _, first_headers, _ = _raw_get(url, {})
     stream = open_events(url)
-    decisions = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))
-    decisions["items"].append(make_item("D-2"))
+    decisions = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    as_list(decisions["items"]).append(make_item("D-2"))
     write_yaml(root / RECORD_DIR / "decisions.yaml", decisions)
     assert stream.wait_for_changed(CHANGED_WITHIN_SEC) is True
     # 実行
     status, headers, body = _raw_get(url, {"If-None-Match": first_headers["etag"]})
     # 検証
     assert status == HTTPStatus.OK
-    assert [item["id"] for item in json.loads(body)["decisions"]] == ["D-1", "D-2"]
+    assert [item["id"] for item in as_dicts(as_dict(cast(object, json.loads(body)))["decisions"])] == ["D-1", "D-2"]
     assert headers["etag"] != first_headers["etag"]
 
 
@@ -535,18 +536,18 @@ def test_normal_when_turn_point(
         json.dumps({"turn_seq": TURN_SEQ, "at": TURN_AT}), encoding="utf-8"
     )
     # 実行
-    first = http_request(serve_preview(without_point), "/api/records").json()["changes"]
-    second = http_request(serve_preview(with_point), "/api/records").json()["changes"]
+    first = as_dict(http_request(serve_preview(without_point), "/api/records").json()["changes"])
+    second = as_dict(http_request(serve_preview(with_point), "/api/records").json()["changes"])
     # 検証
-    assert (as_dict(first)["turn_seq"], as_dict(first)["turn_at"]) == (0, None)
-    assert (as_dict(second)["turn_seq"], as_dict(second)["turn_at"]) == (TURN_SEQ, TURN_AT)
+    assert (first["turn_seq"], first["turn_at"]) == (0, None)
+    assert (second["turn_seq"], second["turn_at"]) == (TURN_SEQ, TURN_AT)
 
 
 def _rename_doc(root: Path, item_id: str, title: str) -> None:
     """docs.yaml の資料のタイトルを書き換える。"""
     path = root / RECORD_DIR / "docs.yaml"
-    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
-    loaded["items"] = [{**item, "title": title} if item["id"] == item_id else item for item in loaded["items"]]
+    loaded = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    loaded["items"] = [{**item, "title": title} if item["id"] == item_id else item for item in as_dicts(loaded["items"])]
     write_yaml(path, loaded)
 
 
@@ -561,9 +562,9 @@ def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_w
     # 検証
     assert result.status == 200
     records = result.json()
-    external = as_dict(records["external_docs"])["A-1"]
-    assert (as_dict(external)["status"], as_dict(external)["missing"], as_dict(external)["body"]) == ("ok", None, EXT_BODY)
-    assert "uncommittable" not in as_dict(external)
+    external = as_dict(as_dict(records["external_docs"])["A-1"])
+    assert (external["status"], external["missing"], external["body"]) == ("ok", None, EXT_BODY)
+    assert "uncommittable" not in external
     doc = next(item for item in as_dicts(records["docs"]) if item["id"] == "A-1")
     assert "external" in doc
     assert "body" not in doc
@@ -615,8 +616,8 @@ def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld
     result = http_request(url, "/api/records")
     # 検証
     assert result.status == 200
-    external = as_dict(result.json()["external_docs"])["A-1"]
-    assert (as_dict(external)["status"], as_dict(external)["missing"], as_dict(external)["body"]) == ("missing", "doc", None)
+    external = as_dict(as_dict(result.json()["external_docs"])["A-1"])
+    assert (external["status"], external["missing"], external["body"]) == ("missing", "doc", None)
 
 
 def test_normal_when_project_index_unreachable(

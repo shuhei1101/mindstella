@@ -86,7 +86,7 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
         )}
         {pending === undefined ? null : <PendingMark kind={pending} />}
       </span>
-      <ItemDates created={doc.created} updated={doc.updated} />
+      <ItemDates created={doc.created ?? ""} updated={doc.updated ?? ""} />
       {(doc.tags ?? []).length > 0 ? (
         <span className={classes.tags}>
           <TagList values={doc.tags} onSelect={onSelectTag} />

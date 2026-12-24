@@ -94,7 +94,7 @@ describe("buildDocHtml", () => {
   ])("build_doc_html_when_media_max_height ($name)", ({ settings, expected }) => {
     // 準備
     setMdmarkSettings({ settings, ref: undefined });
-    onTestFinished(() => setMdmarkSettings({ settings: undefined, ref: undefined }));
+    onTestFinished(() => { setMdmarkSettings({ settings: undefined, ref: undefined }); });
     // 実行
     const html = buildDocHtml({ item: exportArgs.item, source: "本文", index: emptyIndex(), assets: { css: "", js: "" } });
     // 検証

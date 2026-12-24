@@ -75,7 +75,7 @@ functions:
       - name: release_on_limit
         type: bool
         required: true
-        passing: positional
+        passing: keyword
         description: '`HomeSettings.release_on_limit`'
     returns:
       type: list[str]

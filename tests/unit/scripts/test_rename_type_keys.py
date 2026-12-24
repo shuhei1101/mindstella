@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib.util
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
+from json_values import as_dict, as_list
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "rename_type_keys.py"
@@ -21,7 +23,7 @@ EDITS_PATH = Path(".mindstella") / "edits.yaml"
 
 
 @pytest.fixture
-def rename_type_keys(scripts_dir: Path) -> ModuleType:
+def rename_type_keys(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_rename_type_keys", path)
@@ -29,7 +31,7 @@ def rename_type_keys(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _write(root: Path, relative: Path, text: str | None) -> Path:
@@ -111,17 +113,17 @@ def _write_all(root: Path) -> tuple[Path, Path, Path, Path]:
     )
 
 
-def test_migrate(rename_type_keys: ModuleType, tmp_path: Path) -> None:
+def test_migrate(rename_type_keys: MigrationScript, tmp_path: Path) -> None:
     """項目・変更履歴・保存待ちの編集の種類のキーを改名する（正常系）。"""
     # 準備
     tasks_path, docs_path, history_path, edits_path = _write_all(tmp_path)
     # 実行
     changed = rename_type_keys.migrate(tmp_path)
     # 検証
-    saved_tasks = yaml.safe_load(tasks_path.read_text(encoding="utf-8"))
-    saved_docs = yaml.safe_load(docs_path.read_text(encoding="utf-8"))
-    saved_history = yaml.safe_load(history_path.read_text(encoding="utf-8"))
-    saved_edits = yaml.safe_load(edits_path.read_text(encoding="utf-8"))
+    saved_tasks = as_dict(cast(object, yaml.safe_load(tasks_path.read_text(encoding="utf-8"))))
+    saved_docs = as_dict(cast(object, yaml.safe_load(docs_path.read_text(encoding="utf-8"))))
+    saved_history = as_dict(cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8"))))
+    saved_edits = as_dict(cast(object, yaml.safe_load(edits_path.read_text(encoding="utf-8"))))
     assert changed == [
         ".mindstella/tasks.yaml",
         ".mindstella/docs.yaml",
@@ -129,23 +131,23 @@ def test_migrate(rename_type_keys: ModuleType, tmp_path: Path) -> None:
         ".mindstella/edits.yaml",
     ]
     # キーは `kind` と同じ位置に入る
-    assert list(saved_tasks["items"][0].items()) == [
+    assert list(as_dict(as_list(saved_tasks["items"])[0]).items()) == [
         ("id", "T-1"),
         ("title", "作業する"),
         ("task_type", "作業"),
         ("status", "未着手"),
     ]
-    assert list(saved_docs["items"][0].items()) == [
+    assert list(as_dict(as_list(saved_docs["items"])[0]).items()) == [
         ("id", "A-1"),
         ("title", "構成図"),
         ("doc_type", "図"),
         ("status", "下書き"),
     ]
-    assert list(saved_history["items"]["T-1"]["history"][0]["before"].items()) == [
+    assert list(as_dict(as_dict(as_list(as_dict(as_dict(saved_history["items"])["T-1"])["history"])[0])["before"]).items()) == [
         ("task_type", "調査"),
         ("title", "旧"),
     ]
-    assert saved_history["items"]["D-1"] == HISTORY["items"]["D-1"]
+    assert as_dict(saved_history["items"])["D-1"] == HISTORY["items"]["D-1"]
     assert saved_edits["items"] == [
         _edit("E-1", "T-1", "set", "task_type", "検証"),
         _edit("E-2", "A-1", "set", "doc_type", "表"),
@@ -153,7 +155,7 @@ def test_migrate(rename_type_keys: ModuleType, tmp_path: Path) -> None:
         _edit("E-4", "new-1", "item-add", "tasks", {"title": "t", "task_type": "検証"}),
         _edit("E-5", "new-1", "set", "task_type", "作業"),
     ]
-    assert list(saved_edits["items"][3]["value"]) == ["title", "task_type"]
+    assert list(as_dict(as_dict(as_list(saved_edits["items"])[3])["value"])) == ["title", "task_type"]
 
 
 # 改名するキーを持たないワークスペースの記録
@@ -168,17 +170,17 @@ CURRENT_TEXTS = {
 }
 
 
-def _prepare_current(module: ModuleType, root: Path) -> list[Path]:
+def _prepare_current(module: MigrationScript, root: Path) -> list[Path]:
     """改名するキーを持たない 4 つのファイルを書き込む。"""
     return [_write(root, relative, text) for relative, text in CURRENT_TEXTS.items()]
 
 
-def _prepare_missing(module: ModuleType, root: Path) -> list[Path]:
+def _prepare_missing(module: MigrationScript, root: Path) -> list[Path]:
     """記録のフォルダだけを作り、ファイルは書き込まない。"""
     return [_write(root, relative, None) for relative in CURRENT_TEXTS]
 
 
-def _prepare_migrated(module: ModuleType, root: Path) -> list[Path]:
+def _prepare_migrated(module: MigrationScript, root: Path) -> list[Path]:
     """改名するキーを持つ 4 つのファイルを書き込んで、1 回当てておく。"""
     paths = list(_write_all(root))
     module.migrate(root)
@@ -194,9 +196,9 @@ def _prepare_migrated(module: ModuleType, root: Path) -> list[Path]:
     ],
 )
 def test_migrate_when_no_kind_keys(
-    rename_type_keys: ModuleType,
+    rename_type_keys: MigrationScript,
     tmp_path: Path,
-    prepare: Callable[[ModuleType, Path], list[Path]],
+    prepare: Callable[[MigrationScript, Path], list[Path]],
 ) -> None:
     """改名するキーが無ければ何も記載せず、もう一度当てても変わらない（正常系）。"""
     # 準備
@@ -209,7 +211,7 @@ def test_migrate_when_no_kind_keys(
     assert [_read(path) for path in paths] == before
 
 
-def test_migrate_when_invalid_yaml(rename_type_keys: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_invalid_yaml(rename_type_keys: MigrationScript, tmp_path: Path) -> None:
     """解析できない YAML では何も記載せずに失敗する（異常系）。"""
     # 準備
     tasks_text = _dump(TASKS)

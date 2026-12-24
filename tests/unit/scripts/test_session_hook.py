@@ -8,12 +8,12 @@ import threading
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import override
+from typing import cast, override
 
 import pytest
 import session_hook
 from fakes import ignoring_args
-from json_values import as_dict
+from json_values import as_dict, as_str
 
 # 常駐サーバーのポート（post を差し替えるテストでは使用しない）
 PORT = 8784
@@ -52,7 +52,7 @@ def serve_json() -> Iterator[ServeJson]:
             def do_POST(self) -> None:
                 """記録して 200 を返却する。"""
                 length = int(self.headers.get("Content-Length") or 0)
-                received.append((self.path, json.loads(self.rfile.read(length))))
+                received.append((self.path, cast(object, json.loads(self.rfile.read(length)))))
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
@@ -89,7 +89,7 @@ def _resume_status(**changes: object) -> dict[str, object]:
 
 def _context_of(stdout: io.StringIO) -> str:
     """標準出力の JSON から additionalContext を取り出す。"""
-    return json.loads(stdout.getvalue())["hookSpecificOutput"]["additionalContext"]
+    return as_str(as_dict(as_dict(cast(object, json.loads(stdout.getvalue())))["hookSpecificOutput"])["additionalContext"])
 
 
 def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -128,7 +128,7 @@ def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert calls[1][1] == "compact"
     until_seq, written = advanced[0]
     assert until_seq == 7
-    assert json.loads(written)["hookSpecificOutput"]["additionalContext"] == CONTEXT
+    assert as_dict(as_dict(cast(object, json.loads(written)))["hookSpecificOutput"])["additionalContext"] == CONTEXT
 
 
 def test_main_without_config_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

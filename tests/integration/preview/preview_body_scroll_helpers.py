@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 from playwright.sync_api import Page
 
 __all__ = [
@@ -86,7 +88,7 @@ HANGING_LINES_JS = """(selector) => {
 
 def overflows_horizontally(page: Page, selector: str) -> bool:
     """`selector` の要素が横にあふれている（中身が枠より広い）か。"""
-    overflowing: bool = page.eval_on_selector(selector, "e => e.scrollWidth > e.clientWidth")
+    overflowing = cast("bool", page.eval_on_selector(selector, "e => e.scrollWidth > e.clientWidth"))
     return overflowing
 
 

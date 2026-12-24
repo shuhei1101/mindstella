@@ -10,6 +10,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from pathlib import Path
+from typing import cast
 from urllib.parse import quote, urlsplit
 
 import yaml
@@ -301,8 +302,8 @@ def _restart_while_settings_missing(
 
 def _workspace_folder(world: SessionWorld, workspace_id: str) -> Path:
     """配信元の行の config からワークスペースのフォルダを返却する。"""
-    config = world.pi.rows[workspace_id]["config"]
-    return Path(str(as_list(config)[0])).parent.parent
+    config = as_list(world.pi.rows[workspace_id]["config"])
+    return Path(str(config[0])).parent.parent
 
 
 def test_normal_when_serving_resumed(
@@ -355,8 +356,8 @@ def test_error_when_serving_not_resumable(session_world: SessionWorld) -> None:
     )
     other_config = _workspace_folder(world, other_id) / ".mindstella" / "config.yaml"
     replaced_config = _workspace_folder(world, replaced_id) / ".mindstella" / "config.yaml"
-    other_settings = yaml.safe_load(other_config.read_text(encoding="utf-8"))
-    assert as_dict(other_settings)["id"] == other_id
+    other_settings = as_dict(cast(object, yaml.safe_load(other_config.read_text(encoding="utf-8"))))
+    assert other_settings["id"] == other_id
     shutil.rmtree(_workspace_folder(world, removed_id))
     replaced_config.write_text(other_config.read_text(encoding="utf-8"), encoding="utf-8")
     unregistered_row = world.pi.rows.pop(unregistered_id)

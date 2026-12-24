@@ -47,7 +47,7 @@ describe("MarkdownBody", () => {
     // 実行
     render(<MarkdownBody source="# 見出し" {...(sideToc === undefined ? {} : { sideToc })} />);
     // 検証
-    await waitFor(() => expect(renderMarkdown).toHaveBeenCalledWith({ source: "# 見出し", table: true, sideToc: expected }));
+    await waitFor(() => { expect(renderMarkdown).toHaveBeenCalledWith({ source: "# 見出し", table: true, sideToc: expected }); });
   });
 
   // 読み込めない（異常系）
@@ -89,7 +89,7 @@ describe("MarkdownBody", () => {
     const onBlockedPlay = vi.fn();
     const user = userEvent.setup();
     const { container, rerender } = render(<MarkdownBody source="本文" mediaBlocked onBlockedPlay={onBlockedPlay} />);
-    await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
+    await waitFor(() => { expect(container.querySelector("video")).not.toBeNull(); });
     const video = container.querySelector<HTMLVideoElement>('video[src="a.mp4"]');
     if (video === null) throw new Error("動画がありません");
     // 実行: マーカー・動画・Space
@@ -119,7 +119,7 @@ describe("MarkdownBody", () => {
     // 実行: 録音を終えた
     rerender(<MarkdownBody source="本文" mediaBlocked={false} onBlockedPlay={onBlockedPlay} />);
     // 検証
-    await waitFor(() => expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull());
+    await waitFor(() => { expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull(); });
     expect(screen.queryByRole("slider", { name: "再生位置" })).toBeNull();
     expect(video.hasAttribute("controls")).toBe(true);
   });
@@ -142,13 +142,13 @@ describe("MarkdownBody", () => {
       </QueryClientProvider>,
     );
     // 検証
-    await waitFor(() => expect(renderMarkdown).toHaveBeenLastCalledWith({ source, table: true, sideToc: false, includes: { "../files/prompt.txt": "本文" } }));
+    await waitFor(() => { expect(renderMarkdown).toHaveBeenLastCalledWith({ source, table: true, sideToc: false, includes: { "../files/prompt.txt": "本文" } }); });
     expect(calls).toEqual(["files/prompt.txt"]);
     // 実行（includes を指定しない）
     renderMarkdown.mockClear();
     render(<MarkdownBody source={source} />);
     // 検証
-    await waitFor(() => expect(renderMarkdown).toHaveBeenCalled());
+    await waitFor(() => { expect(renderMarkdown).toHaveBeenCalled(); });
     expect(renderMarkdown.mock.calls.every(([input]) => !("includes" in (input as object)))).toBe(true);
     expect(calls).toEqual(["files/prompt.txt"]);
   });

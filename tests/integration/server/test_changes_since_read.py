@@ -68,14 +68,14 @@ def test_normal(
         {"id": "T-1", "kind": "tasks", "title": "調べる", "updated_by": "ai"}
     ]
     assert len(as_list(result.data["changed"])) == 1
-    changed = as_list(result.data["changed"])[0]
-    assert as_dict(changed)["id"] == "D-1"
-    assert as_dict(changed)["before"] == {"title": "問い A"}
+    changed = as_dict(as_list(result.data["changed"])[0])
+    assert changed["id"] == "D-1"
+    assert changed["before"] == {"title": "問い A"}
     # 読み込んだ後の 2 回の書き換えは AI がした
-    assert as_dict(changed)["updated_by"] == "ai"
-    assert as_dict(changed)["by"] == ["ai"]
+    assert changed["updated_by"] == "ai"
+    assert changed["by"] == ["ai"]
     # 本文は変えた 2 行目だけの差分で、1 行目・3 行目を含まない
-    assert as_dict(changed)["body_diff"] == [{"line": 2, "now": ["書き換えた 2 行目"], "before": ["2 行目"]}]
+    assert changed["body_diff"] == [{"line": 2, "now": ["書き換えた 2 行目"], "before": ["2 行目"]}]
     # 読み込んだ後、状態のフォルダの読み込んだ時点が last_seq と同じ
     assert _read_seq(mcp_server, root) == read_changes(root)["last_seq"] == result.data["until_seq"]
     # 2 回目は空
@@ -125,10 +125,10 @@ def test_normal_when_history_limit_zero(make_workspace: MakeWorkspace, call_tool
     assert result.data is not None
     assert [entry["id"] for entry in as_dicts(result.data["added"])] == ["T-1"]
     assert len(as_list(result.data["changed"])) == 1
-    changed = as_list(result.data["changed"])[0]
-    assert as_dict(changed)["id"] == "D-1"
-    assert as_dict(changed)["before"] is None
-    assert as_dict(changed)["body_diff"] is None
+    changed = as_dict(as_list(result.data["changed"])[0])
+    assert changed["id"] == "D-1"
+    assert changed["before"] is None
+    assert changed["body_diff"] is None
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
@@ -197,9 +197,9 @@ def test_normal_when_item_removed(
     assert result.data["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     # 読み込んだ後に追加して削除した N-3 は、どこにも出ない
     returned = [
-        as_dict(entry)["id"]
+        entry["id"]
         for key in ("added", "changed", "removed")
-        for entry in as_list(result.data[key])
+        for entry in as_dicts(result.data[key])
     ]
     assert "N-3" not in returned
     assert _read_seq(mcp_server, root) == read_changes(root)["last_seq"]
@@ -241,6 +241,6 @@ def test_normal_when_external(
     assert result.is_error is False
     assert result.data is not None
     assert len(as_list(result.data["changed"])) == 1
-    changed = as_list(result.data["changed"])[0]
-    assert (as_dict(changed)["id"], as_dict(changed)["before"]) == ("D-1", {"answer": "読んだ答え"})
-    assert (as_dict(changed)["updated_by"], as_dict(changed)["by"]) == ("external", ["external"])
+    changed = as_dict(as_list(result.data["changed"])[0])
+    assert (changed["id"], changed["before"]) == ("D-1", {"answer": "読んだ答え"})
+    assert (changed["updated_by"], changed["by"]) == ("external", ["external"])

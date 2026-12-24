@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 import port_helpers
 
@@ -43,7 +44,7 @@ def _spawn_holder() -> subprocess.Popen[str]:
 def _read_ports(process: subprocess.Popen[str]) -> list[int]:
     """起動したプロセスが確保したポートを読み込む。"""
     assert process.stdout is not None
-    return [int(value) for value in process.stdout.readline().split()]
+    return [int(value) for value in cast("str", process.stdout.readline()).split()]
 
 
 def _acquire_only(port: int, range_file: Path) -> subprocess.CompletedProcess[str]:

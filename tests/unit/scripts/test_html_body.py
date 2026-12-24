@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
 import html_body
 import pytest
@@ -102,7 +103,7 @@ def test_mark_lines_when_end_line(source: str, expected: dict[str, int]) -> None
     marked = html_body.mark_lines(source)
     # 検証
     ends = {
-        tag: {int(end) for name, end in END_MARK.findall(marked) if name == tag} for tag in expected
+        tag: {int(end) for name, end in cast("list[tuple[str, str]]", END_MARK.findall(marked)) if name == tag} for tag in expected
     }
     assert ends == {tag: {end} for tag, end in expected.items()}
 
@@ -132,7 +133,7 @@ def test_text_of_lines(source: str, start: int, end: int, expected: str) -> None
         pytest.param(True, "値はで決まる", id="exclude_code"),
     ],
 )
-def test_text_of_lines_when_code(exclude_code: bool, expected: str) -> None:
+def test_text_of_lines_when_code(*, exclude_code: bool, expected: str) -> None:
     """`exclude_code` が真のときだけ、行内のコードとコードブロックの文を除外する（正常系）。"""
     # 準備
     source = "<p>値は <code>timeout</code> で決まる</p>\n<pre>a = 1</pre>\n"

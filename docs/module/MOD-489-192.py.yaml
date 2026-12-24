@@ -1941,3 +1941,35 @@ data_models:
         type: Path | None
         default: None
         description: '`ExecStart` の `server.py` を持つプラグインのフォルダ。取得できなければ `None`'
+  - name: _CliArgs
+    title: コマンドの引数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    role: DTO
+    summary: '`main` が argparse で解析した引数'
+    description: 値を持たない注釈のみのクラス（『[エントリーポイント](id:MOD-489-156)』の補足の「外部の値の型」）
+    inherits: argparse.Namespace
+    properties:
+      - name: hook
+        type: bool
+        description: SessionStart のフックからの呼び出しか（`--hook`）
+      - name: restart
+        type: bool
+        description: 待ち受けていても再起動するか（`--restart`）
+      - name: check
+        type: bool
+        description: 起動も再起動もせずに判定するか（`--check`）
+      - name: contains
+        type: str | None
+        description: 動いているコードが含むべき commit（`--contains`）
+      - name: repo
+        type: str | None
+        description: '`--contains` を判定するリポジトリのフォルダ（`--repo`）'
+      - name: plugin_dir
+        type: str | None
+        description: 起動するプラグインのフォルダ（`--plugin-dir`）
+      - name: lock_timeout
+        type: float | None
+        description: ほかの起動・再起動の終了を待つ秒数（`--lock-timeout`）
+      - name: unit_watch
+        type: float | None
+        description: 待ち受けた後にユニットの書き換えの確認を続ける秒数（`--unit-watch`）

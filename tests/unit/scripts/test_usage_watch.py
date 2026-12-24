@@ -176,13 +176,14 @@ def test_fetch_accounts_when_unavailable(urlopen: object, monkeypatch: pytest.Mo
 def test_choose_restarts(
     session: SessionState,
     accounts: list[dict[str, object]],
+    *,
     release_on_limit: bool,
     expected: list[str],
 ) -> None:
     """しきい値と切り替え先と指定で選ぶかが決定する（正常系）。"""
     # 実行
     result = usage_watch.choose_restarts(
-        {"w": dataclasses.asdict(session)}, accounts, release_on_limit
+        {"w": dataclasses.asdict(session)}, accounts, release_on_limit=release_on_limit
     )
     # 検証
     assert result == expected

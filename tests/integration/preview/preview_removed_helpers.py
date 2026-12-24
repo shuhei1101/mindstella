@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import yaml
 from json_values import as_dict, as_dicts
@@ -146,10 +147,10 @@ def build_removed_workspace(
 
 def removed_band_items(page: Page) -> list[tuple[str, str]]:
     """画面に出ている削除した項目のバーの項目を、並びのまま（ID, タイトル）で返却する。"""
-    items: list[list[str]] = page.eval_on_selector_all(
+    items = cast("list[list[str]]", page.eval_on_selector_all(
         BAND_ITEM,
         "items => items.map(i => [i.dataset.removedId, i.querySelector('.rm-ttl').textContent])",
-    )
+    ))
     return [(item_id, title) for item_id, title in items]
 
 

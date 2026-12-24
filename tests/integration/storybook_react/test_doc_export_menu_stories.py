@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_str
 from playwright.sync_api import ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -77,14 +80,14 @@ def test_busy(open_story: OpenStory) -> None:
     # 検証
     expect(dialog).to_have_attribute("aria-busy", "true")
     expect(dialog.get_by_role("status")).to_have_text("エクスポートしています…")
-    assert buttons.evaluate_all("rows => rows.map((r) => r.getAttribute('aria-disabled'))") == [
+    assert cast(object, buttons.evaluate_all("rows => rows.map((r) => r.getAttribute('aria-disabled'))")) == [
         "true",
         "true",
     ]
     assert (
-        buttons.nth(0).locator("svg").evaluate("e => getComputedStyle(e).animationName") != "none"
+        cast(object, buttons.nth(0).locator("svg").evaluate("e => getComputedStyle(e).animationName")) != "none"
     )
-    assert float(buttons.nth(1).evaluate("e => getComputedStyle(e).opacity")) < 1
+    assert float(as_str(cast(object, buttons.nth(1).evaluate("e => getComputedStyle(e).opacity")))) < 1
     expect(buttons.nth(0)).to_be_focused()
 
 
@@ -141,9 +144,9 @@ def test_narrow(open_story: OpenStory) -> None:
     # 検証
     assert box is not None
     assert box["width"] <= NARROW_SIZE["width"] - 16
-    assert page.evaluate(
+    assert cast(object, page.evaluate(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
-    )
+    ))
 
 
 def test_warn_narrow(open_story: OpenStory) -> None:

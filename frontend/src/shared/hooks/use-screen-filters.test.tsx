@@ -19,7 +19,7 @@ describe("useScreenFilters", () => {
     const { result } = await renderPreviewHook({ path: "/?tab=decisions&f.status=%E4%BF%9D%E7%95%99", useHook: () => useScreenFilters("decisions") });
     // 検証
     expect(result.current.filters).toEqual({ status: ["保留"] });
-    await waitFor(() => expect(readScreenState().filters?.["decisions"]).toEqual({ status: ["保留"] }));
+    await waitFor(() => { expect(readScreenState().filters?.["decisions"]).toEqual({ status: ["保留"] }); });
   });
 
   // 保存した条件を URL に書き込む（正常系）
@@ -29,7 +29,7 @@ describe("useScreenFilters", () => {
     // 実行
     const { router } = await renderPreviewHook({ path: "/?tab=tasks", useHook: () => useScreenFilters("tasks") });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { status: "保留" } }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { status: "保留" } }); });
   });
 
   // 保存した条件と「どれかを含む」を URL に書き込む（正常系）
@@ -39,7 +39,7 @@ describe("useScreenFilters", () => {
     // 実行
     const { result, router } = await renderPreviewHook({ path: "/?tab=tasks", useHook: () => useScreenFilters("tasks") });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "画面|保存" }, tagmatch: "any" }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { tags: "画面|保存" }, tagmatch: "any" }); });
     expect(result.current.tagMatch).toBe("any");
   });
 
@@ -60,14 +60,14 @@ describe("useScreenFilters", () => {
       result.current.setTagMatch("any");
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tagmatch: "any" }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ tagmatch: "any" }); });
     expect(readScreenState().tagMatch?.["tasks"]).toBe("any");
     // 実行
     act(() => {
       result.current.setTagMatch("all");
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("tagmatch"));
+    await waitFor(() => { expect(router.state.location.search).not.toHaveProperty("tagmatch"); });
     expect(readScreenState().tagMatch?.["tasks"]).toBe("all");
   });
 
@@ -80,7 +80,7 @@ describe("useScreenFilters", () => {
     act(() => {
       result.current.addTag({ tag: "画面" });
     });
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "保存|画面" } }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { tags: "保存|画面" } }); });
     act(() => {
       result.current.addTag({ tag: "画面" });
     });
@@ -96,14 +96,14 @@ describe("useScreenFilters", () => {
     act(() => {
       result.current.addTag({ tag: "画面" });
     });
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "画面" } }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { tags: "画面" } }); });
     // 実行
     act(() => {
       router.history.back();
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toEqual({ tab: "tasks" }));
-    await waitFor(() => expect(readScreenState().filters?.["tasks"]).toBeUndefined());
+    await waitFor(() => { expect(router.state.location.search).toEqual({ tab: "tasks" }); });
+    await waitFor(() => { expect(readScreenState().filters?.["tasks"]).toBeUndefined(); });
     expect(result.current.filters).toEqual({});
   });
 
@@ -117,7 +117,7 @@ describe("useScreenFilters", () => {
       result.current.addTag({ tag: "画面", kindTab: "tasks" });
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tab: "tasks", f: { tags: "画面" } }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ tab: "tasks", f: { tags: "画面" } }); });
     expect(router.history.length).toBe(before + 1);
   });
 
@@ -131,14 +131,14 @@ describe("useScreenFilters", () => {
       result.current.setTagExpr({ expr: both });
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { tags: "画面|廃止" } }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { tags: "画面|廃止" } }); });
     expect(router.state.location.search).not.toHaveProperty("tx");
     // 実行
     act(() => {
       result.current.setTagExpr({ expr: INCLUDE_EXCLUDE });
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toHaveProperty("tx"));
+    await waitFor(() => { expect(router.state.location.search).toHaveProperty("tx"); });
     expect(router.state.location.search.f ?? {}).toEqual({});
     expect(result.current.tagExpr).toEqual(INCLUDE_EXCLUDE);
   });
@@ -153,7 +153,7 @@ describe("useScreenFilters", () => {
       result.current.addTag({ tag: "保存" });
     });
     // 検証
-    await waitFor(() => expect(result.current.tagExpr).toEqual({ and: [...INCLUDE_EXCLUDE.and, { field: "tags", op: "eq", values: ["保存"] }] }));
+    await waitFor(() => { expect(result.current.tagExpr).toEqual({ and: [...INCLUDE_EXCLUDE.and, { field: "tags", op: "eq", values: ["保存"] }] }); });
     expect(router.state.location.search.f ?? {}).toEqual({});
     expect(router.history.length).toBe(before + 1);
   });
@@ -182,12 +182,12 @@ describe("useScreenFilters", () => {
     act(() => {
       result.current.setFilters({ filters: { tags: ["画面"], status: ["保留"] }, push: true });
     });
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { status: "保留" } }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ f: { status: "保留" } }); });
     act(() => {
       result.current.setTagMatch("any");
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ tagmatch: "any" }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ tagmatch: "any" }); });
     expect(router.history.length).toBe(before + 2);
   });
 
@@ -201,7 +201,7 @@ describe("useScreenFilters", () => {
       result.current.clearAll();
     });
     // 検証
-    await waitFor(() => expect(router.state.location.search.f ?? {}).toEqual({}));
+    await waitFor(() => { expect(router.state.location.search.f ?? {}).toEqual({}); });
     expect(router.state.location.search).not.toHaveProperty("tagmatch");
     expect(router.state.location.search).not.toHaveProperty("tx");
     expect(router.history.length).toBe(before + 1);
@@ -216,27 +216,27 @@ describe("useScreenFilters", () => {
     act(() => {
       result.current.setTextFilter({ key: "title", text: "画" });
     });
-    await waitFor(() => expect(result.current.filters).toMatchObject({ "~title": ["画"] }));
+    await waitFor(() => { expect(result.current.filters).toMatchObject({ "~title": ["画"] }); });
     act(() => {
       result.current.setTextFilter({ key: "title", text: "画面" });
     });
-    await waitFor(() => expect(result.current.filters).toMatchObject({ "~title": ["画面"] }));
+    await waitFor(() => { expect(result.current.filters).toMatchObject({ "~title": ["画面"] }); });
     act(() => {
       result.current.commitTextFilter();
     });
     act(() => {
       result.current.setTextFilter({ key: "title", text: "画面の" });
     });
-    await waitFor(() => expect(result.current.filters).toMatchObject({ "~title": ["画面の"] }));
+    await waitFor(() => { expect(result.current.filters).toMatchObject({ "~title": ["画面の"] }); });
     // 検証
     expect(router.history.length).toBe(before + 2);
     act(() => {
       router.history.back();
     });
-    await waitFor(() => expect(result.current.filters).toMatchObject({ "~title": ["画面"] }));
+    await waitFor(() => { expect(result.current.filters).toMatchObject({ "~title": ["画面"] }); });
     act(() => {
       router.history.back();
     });
-    await waitFor(() => expect(result.current.filters).not.toHaveProperty("~title"));
+    await waitFor(() => { expect(result.current.filters).not.toHaveProperty("~title"); });
   });
 });

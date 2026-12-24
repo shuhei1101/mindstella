@@ -117,7 +117,7 @@ describe("DetailComments", () => {
     await userEvent.type(within(panel).getByRole("textbox", { name: /A-1 へのコメント/ }), "ここを直す");
     await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
     // 検証
-    await waitFor(() => expect(bodies).toHaveLength(1));
+    await waitFor(() => { expect(bodies).toHaveLength(1); });
     expect(bodies[0]).toMatchObject({ target: "A-1", loc: { kind: "body", quote: "二行目", prefix: "一行目", suffix: "三行目" }, body: "ここを直す" });
   });
 
@@ -136,12 +136,12 @@ describe("DetailComments", () => {
     renderRoute("/?tab=tasks&id=T-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     // 実行
-    await waitFor(() => expect(within(panel).getByText("理由の文").closest("mdmark-comments")).not.toBeNull());
+    await waitFor(() => { expect(within(panel).getByText("理由の文").closest("mdmark-comments")).not.toBeNull(); });
     quote({ node: within(panel).getByText("理由の文"), detail: { quote: "理由", prefix: "", suffix: "の文" } });
     await userEvent.type(within(panel).getByRole("textbox", { name: /T-1 へのコメント/ }), "ここを直す");
     await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
     // 検証
-    await waitFor(() => expect(bodies).toHaveLength(1));
+    await waitFor(() => { expect(bodies).toHaveLength(1); });
     expect(bodies[0]).toMatchObject({ target: "T-1", loc: { kind: "value", key: "reason", quote: "理由", prefix: "", suffix: "の文" } });
   });
 
@@ -155,7 +155,7 @@ describe("DetailComments", () => {
     // 実行（本文の 2 行目を選ぶ）
     select(await within(panel).findByText("二行目"));
     // 検証
-    await waitFor(() => expect(screen.queryByRole("button", { name: "選んだ箇所にコメント" })).toBeNull());
+    await waitFor(() => { expect(screen.queryByRole("button", { name: "選んだ箇所にコメント" })).toBeNull(); });
   });
 
   // `<mdmark-comments>` の外の題名の選択で起点を出し、入力欄の中の選択では出さない（正常系）
@@ -174,7 +174,7 @@ describe("DetailComments", () => {
     // 実行（入力欄の中の文字を選ぶ）
     select(input);
     // 検証
-    await waitFor(() => expect(screen.queryByRole("button", { name: "選んだ箇所にコメント" })).toBeNull());
+    await waitFor(() => { expect(screen.queryByRole("button", { name: "選んだ箇所にコメント" })).toBeNull(); });
   });
 
   // 選んだ文字列で全体の検索を開く（正常系）
@@ -192,7 +192,7 @@ describe("DetailComments", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "選んだ文字列で検索" }));
     // 検証
-    await waitFor(() => expect(searchParams()).toEqual({ search: "1", q }));
+    await waitFor(() => { expect(searchParams()).toEqual({ search: "1", q }); });
     expect(screen.queryByRole("group", { name: "選んだ箇所の操作" })).toBeNull();
     expect(panel.querySelector("blockquote")).toBeNull();
   });
@@ -212,7 +212,7 @@ describe("DetailComments", () => {
     // 実行
     selectionAction({ node: line, detail: { id, quote: selected, prefix: "", suffix: "" } });
     // 検証
-    await waitFor(() => expect(searchParams()).toEqual(expected));
+    await waitFor(() => { expect(searchParams()).toEqual(expected); });
     expect(panel.querySelector("blockquote")).toBeNull();
   });
 
@@ -245,7 +245,7 @@ describe("DetailComments", () => {
     open("A-1");
     quote({ node: await within(panel).findByText("二行目"), detail: { quote: "二行目", prefix: "一行目", suffix: "" } });
     // 検証
-    await waitFor(() => expect(stored() ?? null).toBeNull());
+    await waitFor(() => { expect(stored() ?? null).toBeNull(); });
     expect(within(panel).getByRole("textbox", { name: /A-1 へのコメント/ })).toHaveFocus();
   });
 
@@ -270,7 +270,7 @@ describe("DetailComments", () => {
     await userEvent.click(await within(panel).findByRole("button", { name: "音声で入力" }));
     await userEvent.click(await within(panel).findByRole("button", { name: "送信" }));
     // 検証
-    await waitFor(() => expect(sent).toHaveLength(1));
+    await waitFor(() => { expect(sent).toHaveLength(1); });
     expect(sent[0]).toMatchObject({ target: "D-1", body: "案 A にする" });
     expect(await within(panel).findByText("送信し、Claude Code へ入力しました。")).toBeInTheDocument();
     expect(within(panel).getByRole("textbox", { name: /D-1 へのコメント/ })).toHaveValue("");
@@ -433,12 +433,12 @@ describe("DetailReviewComments", () => {
     // 実行
     await userEvent.click(await within(panel).findByRole("button", { name: /を削除$/ }));
     // 検証
-    await waitFor(() => expect(removed).toEqual(["C-1"]));
+    await waitFor(() => { expect(removed).toEqual(["C-1"]); });
     expect(await within(panel).findByText("コメントを削除しました。")).toBeInTheDocument();
     // 実行
     await userEvent.click(within(panel).getByRole("button", { name: "元に戻す" }));
     // 検証
-    await waitFor(() => expect(added).toHaveLength(1));
+    await waitFor(() => { expect(added).toHaveLength(1); });
     expect(added[0]).toMatchObject({ id: "C-1", body: "直す" });
   });
 });
@@ -475,11 +475,11 @@ describe("DetailComments の修正の音声入力", () => {
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
     await userEvent.click(await within(edit).findByRole("button", { name: "修正" }));
     // 検証: 挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す
-    await waitFor(() => expect(edited).toHaveLength(1));
+    await waitFor(() => { expect(edited).toHaveLength(1); });
     const [first] = edited as { id: string; body: string }[];
     expect(first?.id).toBe("C-1");
     expect(first?.body).toContain("案 A にする");
-    await waitFor(() => expect(within(panel).queryByRole("textbox", { name: "D-1 へのコメントの本文" })).toBeNull());
+    await waitFor(() => { expect(within(panel).queryByRole("textbox", { name: "D-1 へのコメントの本文" })).toBeNull(); });
     await waitFor(() => expect(within(panel).getByRole("button", { name: "D-1 へのコメントを修正" })).toHaveFocus());
     expect(sent).toEqual([]);
     removeFakeMedia();

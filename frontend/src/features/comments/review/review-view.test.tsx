@@ -37,7 +37,7 @@ describe("ReviewView", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: /まとめて送信（2 件）/ }));
     // 検証
-    await waitFor(() => expect(bodies).toEqual([{ ids: ["C-1", "C-2"] }]));
+    await waitFor(() => { expect(bodies).toEqual([{ ids: ["C-1", "C-2"] }]); });
   });
 
   // 箇所が合わない（異常系）
@@ -109,7 +109,7 @@ describe("ReviewView の修正の音声入力", () => {
     await userEvent.click(await screen.findByRole("button", { name: "音声で入力" }));
     await userEvent.click(await screen.findByRole("button", { name: "挿入" }));
     // 検証
-    await waitFor(() => expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: /の本文$/ }).value).toContain("案 A にする"));
+    await waitFor(() => { expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: /の本文$/ }).value).toContain("案 A にする"); });
     expect(screen.getByText("文字起こしの結果を挿入しました。")).toBeInTheDocument();
     expect(sent).toEqual([]);
   });
@@ -143,10 +143,10 @@ describe("ReviewView の修正の音声入力", () => {
     await userEvent.click(await screen.findByRole("button", { name: "音声で入力" }));
     await userEvent.click(await screen.findByRole("button", { name: "修正" }));
     // 検証
-    await waitFor(() => expect(edited).toHaveLength(1));
+    await waitFor(() => { expect(edited).toHaveLength(1); });
     expect((edited as { body: string }[])[0]?.body).toContain("案 A にする");
     expect(added).toEqual([]);
-    await waitFor(() => expect(screen.queryByRole("textbox", { name: /の本文$/ })).toBeNull());
+    await waitFor(() => { expect(screen.queryByRole("textbox", { name: /の本文$/ })).toBeNull(); });
     const [after] = screen.getAllByRole("button", { name: "D-1 へのコメントを修正" });
     await waitFor(() => expect(after).toHaveFocus());
   });

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
@@ -22,7 +23,7 @@ DISPLAY = {"visible_kinds": ["decisions", "tasks"]}
 
 def _read_yaml(root: Path, file_name: str) -> object:
     """ワークスペースの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8")))
 
 
 def test_normal(

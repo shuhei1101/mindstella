@@ -21,6 +21,7 @@ from store import (
     SCHEMA_DIR,
     WHOLE_PATH,
     Workspace,
+    as_dict,
     find_item,
     format_path,
     is_dict,
@@ -220,7 +221,7 @@ def _read_changes_file(path: Path) -> Changes:
         raise SchemaMismatchError(
             [f"{CHANGES_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
         ) from error
-    schema = json.loads((SCHEMA_DIR / CHANGES_SCHEMA).read_text(encoding="utf-8"))
+    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / CHANGES_SCHEMA).read_text(encoding="utf-8"))))
     errors = sorted(
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],

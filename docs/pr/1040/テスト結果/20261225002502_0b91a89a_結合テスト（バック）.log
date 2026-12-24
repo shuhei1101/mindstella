@@ -1,0 +1,21 @@
+# 結合テスト（バック）（TL-3）のうち、2a86bcff の全件実行の後に修正したファイル
+# commit: 0b91a89a
+# Python 3.11 を PATH に加え、全件実行で skip された 2 件も実行した
+
+$ pytest -v tests/integration/server/test_check_env.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/v1014/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 5 items
+
+tests/integration/server/test_check_env.py::test_normal PASSED           [ 20%]
+tests/integration/server/test_check_env.py::test_error_when_venv_missing PASSED [ 40%]
+tests/integration/server/test_check_env.py::test_error_when_python_too_old PASSED [ 60%]
+tests/integration/server/test_check_env.py::test_error_when_dependency_missing PASSED [ 80%]
+tests/integration/server/test_check_env.py::test_error_when_base_python_too_old PASSED [100%]
+
+============================== 5 passed in 10.28s ==============================
+終了コード: 0

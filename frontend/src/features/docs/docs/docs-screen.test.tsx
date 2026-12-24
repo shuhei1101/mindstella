@@ -36,7 +36,7 @@ describe("DocsScreen", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "連番" }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("sort")).toBe("id"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("sort")).toBe("id"); });
     expect(window.history.length).toBe(before + 1);
     expect(await cardTitles()).toEqual([expect.stringContaining("前の資料"), expect.stringContaining("後の資料")]);
   });
@@ -50,7 +50,7 @@ describe("DocsScreen", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "前の資料" }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("A-2"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("id")).toBe("A-2"); });
     expect(useListOrderStore.getState().orders).toEqual([["A-10", "A-2"]]);
     expect((window.history.state as { fromList?: boolean }).fromList).toBe(true);
   });

@@ -37,36 +37,32 @@ vi.mock("@/shared/core/markdown-decorate", async (original) => {
 });
 
 /** 取り込みのマーカーを持つ資料の本文を持つ検討事項 */
-const includeRecord = () =>
-  stubRecords({
+const includeRecord = () => { stubRecords({
     decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "../docs/D-1.mark.md" }],
     bodies: { "../docs/D-1.mark.md": '<!-- include: {"path": "../files/prompt.txt"} -->\n' },
-  });
+  }); };
 
-const record = () => stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }], bodies: { "docs/D-1.md": "<h2>決め方</h2>" } });
+const record = () => { stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }], bodies: { "docs/D-1.md": "<h2>決め方</h2>" } }); };
 
 /** 見出しと図を持つ検討事項（mdmark の差し替えは本文をそのまま HTML として入れるため、mdmark が描いた結果で持つ） */
-const diagramRecord = () =>
-  stubRecords({
+const diagramRecord = () => { stubRecords({
     decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }],
     bodies: { "docs/D-1.md": '<h2>決め方</h2><pre><code class="language-mermaid">flowchart LR</code></pre>\n<!-- ```mermaid -->' },
-  });
+  }); };
 
 /** 差分の表示で開く検討事項（選んだ時点の本文は「前の行」、今の本文は「今の行」） */
-const diffRecord = () =>
-  stubRecords({
+const diffRecord = () => { stubRecords({
     decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md", history: [{ seq: 2, at: "2026-11-02T00:00:00+00:00", before: {}, body_diff: [{ line: 1, now: ["今の行"], before: ["前の行"] }] }] }],
     bodies: { "docs/D-1.md": "今の行\n" },
     changes: { last_seq: 2, sets: [{ id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 2, added: [], changed: ["D-1"] }, { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: [] }], pending: { added: [], changed: [] } },
-  });
+  }); };
 
 /** 差分の表示で開く HTML の資料 */
-const htmlDiffRecord = () =>
-  stubRecords({
+const htmlDiffRecord = () => { stubRecords({
     docs: [{ id: "A-1", title: "A-1の題", status: "完成", body: "docs/A-1.html", history: [{ seq: 2, at: "2026-11-02T00:00:00+00:00", before: {}, body_diff: [{ line: 1, now: ["<p>今の行</p>"], before: ["<p>前の行</p>"] }] }] }],
     bodies: { "docs/A-1.html": "<p>今の行</p>\n" },
     changes: { last_seq: 2, sets: [{ id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 2, added: [], changed: ["A-1"] }, { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: [] }], pending: { added: [], changed: [] } },
-  });
+  }); };
 
 /** mdmark の `mount` に渡った指定 */
 type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> }; includes?: Record<string, string>; documentKey?: string };
@@ -105,7 +101,7 @@ describe("BodyView", () => {
     installFakeMedia();
     installFakeWakeLock();
     const { container } = renderRoute("/?tab=decisions&id=D-1");
-    await waitFor(() => expect(container.querySelector("[data-body-view] video")).not.toBeNull());
+    await waitFor(() => { expect(container.querySelector("[data-body-view] video")).not.toBeNull(); });
     // 実行
     await act(() => startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", body: "", selection: { start: 0, end: 0 } }));
     await userEvent.click(await screen.findByRole("button", { name: "録音中のため再生できません" }));
@@ -113,9 +109,9 @@ describe("BodyView", () => {
     expect(container.querySelector("[data-body-view] video")?.hasAttribute("controls")).toBe(false);
     expect(readVoiceState().notice?.kind).toBe("playback-blocked");
     // 実行: 録音を取り消した
-    act(() => cancelVoice());
+    act(() => { cancelVoice(); });
     // 検証
-    await waitFor(() => expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull());
+    await waitFor(() => { expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull(); });
     expect(screen.queryByRole("slider", { name: "再生位置" })).toBeNull();
     expect(container.querySelector("[data-body-view] video")?.hasAttribute("controls")).toBe(true);
   });
@@ -131,7 +127,7 @@ describe("BodyView", () => {
     renderRoute("/?tab=decisions&id=D-1&h=%E6%B1%BA%E3%82%81%E6%96%B9");
     // 検証
     expect(await screen.findByRole("heading", { name: /決め方/ })).toBeInTheDocument();
-    await waitFor(() => expect(scroll).toHaveBeenCalled());
+    await waitFor(() => { expect(scroll).toHaveBeenCalled(); });
   });
 
   // 本文に無い見出し（正常系）
@@ -141,7 +137,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1&h=%E7%84%A1%E3%81%84");
     // 検証
-    await waitFor(() => expect(window.location.search).not.toContain("h="));
+    await waitFor(() => { expect(window.location.search).not.toContain("h="); });
   });
 
   // 原文の差分では見出しの指定を残し、描いた結果で本文に無い見出しの指定は外す（正常系）
@@ -177,7 +173,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1&diff=V-2");
     // 検証
-    await waitFor(() => expect(mount.mock.calls.some(([options]) => options.markdown === "今の行\n" && options.baseMarkdown?.includes("前の行") === true)).toBe(true));
+    await waitFor(() => { expect(mount.mock.calls.some(([options]) => options.markdown === "今の行\n" && options.baseMarkdown?.includes("前の行") === true)).toBe(true); });
     mount.mockRestore();
   });
 
@@ -190,7 +186,7 @@ describe("BodyView", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "原文の差分" }));
     // 検証
-    await waitFor(() => expect(mount.mock.calls.some(([options]) => options.diffMode === "open")).toBe(true));
+    await waitFor(() => { expect(mount.mock.calls.some(([options]) => options.diffMode === "open")).toBe(true); });
     const options = mount.mock.calls.filter(([call]) => call.diffMode === "open").at(-1)?.[0];
     expect(await options?.diffSource?.revisions("D-1")).toHaveLength(2);
     expect(screen.queryByRole("toolbar", { name: "変わった箇所" })).not.toBeInTheDocument();
@@ -208,7 +204,7 @@ describe("BodyView", () => {
     await userEvent.click(button);
     await userEvent.click(button);
     // 検証
-    await waitFor(() => expect(mount.mock.calls.filter(([options]) => options.diffMode === "open")).toHaveLength(2));
+    await waitFor(() => { expect(mount.mock.calls.filter(([options]) => options.diffMode === "open")).toHaveLength(2); });
     mount.mockRestore();
   });
   // 本文を、その本文へのレビュー中のコメントを持つ `<mdmark-comments>` の中に描く（正常系）
@@ -257,7 +253,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1");
     // 検証
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "本文" }));
+    await waitFor(() => { expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "本文" }); });
     expect(fetchWorkspaceText.mock.calls.map(([path]) => path)).toContain("files/prompt.txt");
     mount.mockRestore();
   });
@@ -285,7 +281,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1");
     // 検証
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "取り込み先の本文" }));
+    await waitFor(() => { expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "取り込み先の本文" }); });
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/text/"), expect.anything());
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/text/"));
     mount.mockRestore();
@@ -299,13 +295,13 @@ describe("BodyView", () => {
     fetchWorkspaceText.mockImplementation(() => Promise.resolve("前の本文"));
     const mount = spyMount();
     const { queryClient } = renderRoute("/?tab=decisions&id=D-1");
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "前の本文" }));
+    await waitFor(() => { expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "前の本文" }); });
     const fetched = fetchWorkspaceText.mock.calls.length;
     fetchWorkspaceText.mockImplementation(() => Promise.resolve("新しい本文"));
     // 実行
     await act(() => invalidatePreview(queryClient));
     // 検証
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "新しい本文" }));
+    await waitFor(() => { expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "新しい本文" }); });
     expect(fetchWorkspaceText.mock.calls.length).toBeGreaterThan(fetched);
     mount.mockRestore();
   });
@@ -317,13 +313,13 @@ describe("BodyView", () => {
     decorateCalls.length = 0;
     renderRoute("/?tab=decisions&id=D-1&diff=V-2");
     // 検証（描いた結果）
-    await waitFor(() => expect(decorateCalls.length).toBeGreaterThan(0));
+    await waitFor(() => { expect(decorateCalls.length).toBeGreaterThan(0); });
     expect(decorateCalls.at(-1)?.fold).toBe(true);
     // 実行
     decorateCalls.length = 0;
     await userEvent.click(await screen.findByRole("button", { name: "原文の差分" }));
     // 検証（原文の差分）
-    await waitFor(() => expect(decorateCalls.length).toBeGreaterThan(0));
+    await waitFor(() => { expect(decorateCalls.length).toBeGreaterThan(0); });
     expect(decorateCalls.at(-1)?.fold).toBe(false);
   });
 
@@ -341,7 +337,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1");
     // 検証
-    await waitFor(() => expect(connected.length).toBeGreaterThan(0));
+    await waitFor(() => { expect(connected.length).toBeGreaterThan(0); });
     expect(connected.at(-1)).toBe(true);
     mount.mockRestore();
   });
@@ -532,7 +528,7 @@ describe("BodyView", () => {
     // 実行
     const { container } = renderRoute("/?tab=docs&id=A-1");
     // 検証
-    await waitFor(() => expect(container.querySelector<HTMLIFrameElement>("[data-body-view] iframe")?.srcdoc).toContain('data-line="1"'));
+    await waitFor(() => { expect(container.querySelector<HTMLIFrameElement>("[data-body-view] iframe")?.srcdoc).toContain('data-line="1"'); });
   });
 
   // 変換で表示する外部の資料は、記録の取得の external_docs の本文を Markdown として描く（正常系）
@@ -546,7 +542,7 @@ describe("BodyView", () => {
     // 実行
     const { container } = renderRoute("/?tab=docs&id=A-1");
     // 検証
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].markdown).toBe("# プロンプト 1\n"));
+    await waitFor(() => { expect(mount.mock.calls.at(-1)?.[0].markdown).toBe("# プロンプト 1\n"); });
     expect(container.querySelector("[data-body-view] iframe")).toBeNull();
     mount.mockRestore();
   });

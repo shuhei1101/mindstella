@@ -108,7 +108,7 @@ export const useLegacyFavoritesMigration = (): void => {
     if (data === null || isEmbedded() || started.current) return;
     started.current = true;
     const legacy = readPrefs().favorites;
-    if (legacy === undefined || legacy === null) return;
+    if (legacy === undefined) return;
     const known = new Set(buildIndex(data).byId.keys());
     const ids = legacyFavoritesToSend({ legacy, known, current: new Set(data.favorites ?? []) });
     void sendLegacy(ids).then(async (done) => {

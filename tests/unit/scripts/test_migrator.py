@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
+from typing import cast
 
 import migrator
 import payload_helpers
@@ -27,6 +28,7 @@ from fixture_types import (
     PatchPluginVersion,
     SnapshotTree,
 )
+from json_values import as_dict, as_dicts
 from migration_helpers import STEPS_FILE, make_step, snapshot_mtimes
 from migration_ops import DESTRUCTIVE_OPS
 from migrator import MigrationStep, NeededValue
@@ -70,8 +72,8 @@ BROKEN_DOCS = "items: [\n"
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
-    data = yaml.safe_load((root / file_name).read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / file_name).read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def _keys_except(settings: dict[str, object], key: str) -> list[str]:
@@ -342,7 +344,7 @@ def test_apply_migration_when_settings_renamed(
     root = make_legacy_workspace(
         legacy_docs={"A-1": True}, without_summary=True, settings_file="mindmap.yaml", top=True
     )
-    legacy_settings = yaml.safe_load((root / "mindmap.yaml").read_text(encoding="utf-8"))
+    legacy_settings = as_dict(cast(object, yaml.safe_load((root / "mindmap.yaml").read_text(encoding="utf-8"))))
     legacy_settings["field"] = "システム開発"
     write_yaml(root / "mindmap.yaml", legacy_settings)
     # 前のバージョンの画面と、直下のロックのファイル
@@ -353,7 +355,7 @@ def test_apply_migration_when_settings_renamed(
     report = migrator.apply_migration(root)
     # 検証
     records = root / RECORD_DIR
-    settings = yaml.safe_load((records / "config.yaml").read_text(encoding="utf-8"))
+    settings = as_dict(cast(object, yaml.safe_load((records / "config.yaml").read_text(encoding="utf-8"))))
     assert [path.name for path in root.iterdir()] == [".mindstella"]
     assert settings["playbooks"] == ["システム開発"]
     assert "field" not in settings
@@ -395,7 +397,7 @@ def test_set_values(
     # 実行
     migrator.set_values(root, [(".mindstella/config.yaml", "summary", "題名")])
     # 検証
-    settings = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    settings = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     assert settings["summary"] == "題名"
     assert _keys_except(settings, "summary") == _keys_except(valid_settings, "summary")
     assert settings["links"] == valid_settings["links"]
@@ -656,7 +658,7 @@ def test_migrate_when_settings_value_not_carried(
     # 実行
     report = migrator.migrate(root)
     # 検証
-    saved = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     assert report.not_carried == [{"item": "config.yaml", "key": "mdmark.version", "value": "v0.15.0"}]
     assert saved["mdmark"] == {"version": "latest"}
 

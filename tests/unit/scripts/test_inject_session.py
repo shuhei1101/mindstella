@@ -7,10 +7,12 @@ import io
 import json
 import subprocess
 from pathlib import Path
+from typing import cast
 
 import inject_session
 import pytest
 from fakes import ignoring_args
+from json_values import as_dict
 
 # tmux の中のセッションの環境変数
 TMUX_ENVIRON = {
@@ -76,13 +78,13 @@ def test_main() -> None:
     # 実行
     code, out = _run_main(json.dumps(HOOK_INPUT), TMUX_ENVIRON, find_claude)
     # 検証
-    output = json.loads(out)["hookSpecificOutput"]
+    output = as_dict(as_dict(cast(object, json.loads(out)))["hookSpecificOutput"])
     assert code == 0
     assert output["hookEventName"] == "PreToolUse"
     assert output["permissionDecision"] == "allow"
     assert output["permissionDecisionReason"] == "mindstella のツールの呼び出しにセッションの値を入れた"
-    assert output["updatedInput"]["workspace"] == "talk"
-    assert output["updatedInput"]["session"] == {
+    assert as_dict(output["updatedInput"])["workspace"] == "talk"
+    assert as_dict(output["updatedInput"])["session"] == {
         "cwd": "/w",
         "claude_config_dir": "/c",
         "tmux": "/tmp/tmux-1000/default,1234,0",
@@ -99,7 +101,7 @@ def test_main_when_outside_tmux() -> None:
     # 実行
     code, out = _run_main(json.dumps(HOOK_INPUT), {"CLAUDE_CONFIG_DIR": "/c"}, find_claude)
     # 検証
-    session = json.loads(out)["hookSpecificOutput"]["updatedInput"]["session"]
+    session = as_dict(as_dict(as_dict(as_dict(cast(object, json.loads(out)))["hookSpecificOutput"])["updatedInput"])["session"])
     assert code == 0
     assert set(session) == {"cwd", "claude_config_dir"}
     assert find_claude.calls == []

@@ -365,3 +365,15 @@ functions:
         expected: '`None`'
 visibility: internal
 lead: スキル専用の仮想環境の Python と依存のバージョンを確かめる。
+data_models:
+  - name: _CliArgs
+    title: コマンドの引数
+    container: plugins/mindstella/skills/mindmap/scripts/check_env.py
+    role: DTO
+    summary: '`main` が argparse で解析した引数'
+    description: 値を持たない注釈のみのクラス（『[エントリーポイント](id:MOD-489-156)』の補足の「外部の値の型」）
+    inherits: argparse.Namespace
+    properties:
+      - name: venv
+        type: Path
+        description: 確認する仮想環境のフォルダ（`--venv`）

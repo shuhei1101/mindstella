@@ -13,7 +13,7 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import checker
 import errors
@@ -44,6 +44,7 @@ from fixture_types import (
     WriteEdits,
     WriteThreads,
 )
+from json_values import as_dict, as_dicts, as_list, as_str
 from jsonschema import Draft202012Validator
 from record_types import EditsFileRecord, ThreadRecord
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
@@ -281,6 +282,7 @@ def test_load_yaml_text_when_unsafe_tag() -> None:
 def test_read_kind_items(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
+    *,
     with_item: bool,
     raw_files: dict[str, str],
     expected_ids: list[str],
@@ -364,6 +366,7 @@ def test_is_legacy_problem(
     item_id: str | None,
     kind: str,
     settings: dict[str, object],
+    *,
     expected: bool,
 ) -> None:
     """前のバージョンの形式の問題を見分ける（正常系）。"""
@@ -498,7 +501,7 @@ def test_save_change(make_workspace: MakeWorkspace, make_item: MakeItem, snapsho
     # 実行
     store.save_change(workspace, change)
     # 検証
-    saved = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))
+    saved = cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8")))
     assert saved == {"items": [item]}
     assert (root / "docs" / "D-1.mark.md").read_text(encoding="utf-8") == "## 経緯\n"
     assert list(root.rglob("*.tmp")) == []
@@ -641,12 +644,12 @@ def test_save_batch(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     store.save_batch(workspace, change)
     # 検証
     records = root / RECORD_DIR
-    assert yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8")) == {
+    assert cast(object, yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8"))) == {
         "items": [decision]
     }
-    assert yaml.safe_load((records / "tasks.yaml").read_text(encoding="utf-8")) == {"items": [task]}
+    assert cast(object, yaml.safe_load((records / "tasks.yaml").read_text(encoding="utf-8"))) == {"items": [task]}
     assert (records.parent / "docs" / "D-1.mark.md").read_text(encoding="utf-8") == "## 経緯\n"
-    assert yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8")) == changes
+    assert cast(object, yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))) == changes
     assert list(root.rglob("*.tmp")) == []
 
 
@@ -692,7 +695,7 @@ def test_save_batch_when_previous_batch_rejected(
     # 実行
     store.save_batch(store.load_workspace(root), change)
     # 検証
-    tasks = yaml.safe_load((root / RECORD_DIR / "tasks.yaml").read_text(encoding="utf-8"))
+    tasks = cast(object, yaml.safe_load((root / RECORD_DIR / "tasks.yaml").read_text(encoding="utf-8")))
     assert tasks == {"items": [make_item("T-1")]}
 
 
@@ -762,7 +765,7 @@ def test_save_batch_with_local_rule(make_workspace: MakeWorkspace) -> None:
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
         "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
     )
-    assert yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8")) == {
+    assert cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))) == {
         "seq": 1,
         "new_seq": 0,
         "items": [],
@@ -810,7 +813,7 @@ def test_save_batch_removes_bodies(make_workspace: MakeWorkspace, make_item: Mak
     store.save_batch(workspace, change)
     # 検証
     records = root / RECORD_DIR
-    assert yaml.safe_load((records / "notes.yaml").read_text(encoding="utf-8")) == {
+    assert cast(object, yaml.safe_load((records / "notes.yaml").read_text(encoding="utf-8"))) == {
         "items": [make_item("N-1")]
     }
     assert not (records.parent / "docs" / "N-2.mark.md").exists()
@@ -850,7 +853,7 @@ def test_save_batch_when_body_removal_fails(
 
 def _read_or_none(path: Path) -> object:
     """YAML を読み込んで返却する。ファイルが無ければ None。"""
-    return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
+    return cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))) if path.exists() else None
 
 
 @pytest.mark.parametrize(
@@ -878,6 +881,7 @@ def test_save_batch_with_settings_and_edits(
     valid_settings: dict[str, object],
     replace_target: str,
     expectation: AbstractContextManager[object],
+    *,
     fails: bool,
 ) -> None:
     """設定・スレッド・保存待ちの編集も一緒に書き込み、途中で失敗すれば全て戻す（正常系）。"""
@@ -952,7 +956,7 @@ def test_create_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> 
         "docs/",
     }
     records = root / RECORD_DIR
-    assert yaml.safe_load((records / "config.yaml").read_text(encoding="utf-8")) == valid_settings
+    assert cast(object, yaml.safe_load((records / "config.yaml").read_text(encoding="utf-8"))) == valid_settings
     assert (records / "mindstella-version.ini").read_text(encoding="utf-8") == "v0.3.0\n2\n"
     # 直下には記録のフォルダと空の本文のフォルダと、自動で書き込んだマーカーで始まる README だけが並ぶ
     assert sorted(path.name for path in root.iterdir()) == [".mindstella", "README.md", "docs"]
@@ -982,6 +986,7 @@ def test_create_workspace_when_exists(
     snapshot_tree: SnapshotTree,
     valid_settings: dict[str, object],
     files: dict[str, str],
+    *,
     expects_hint: bool,
 ) -> None:
     """.mindstella/config.yaml か、直下の config.yaml・mindmap.yaml があるフォルダには作らない（異常系）。"""
@@ -1195,8 +1200,8 @@ def test_save_change_when_item_value_fixed(
     # 実行
     store.save_change(workspace, change)
     # 検証
-    saved = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))
-    assert saved["items"][0]["status"] == "未決定"
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    assert as_dict(as_list(saved["items"])[0])["status"] == "未決定"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="権限のビットは Windows では効かない")
@@ -1324,6 +1329,7 @@ def test_workspace_lock_when_require_given(
     tmp_path: Path,
     require: Callable[[Path], None],
     expectation: AbstractContextManager[object],
+    *,
     lock_file_exists: bool,
 ) -> None:
     """引き渡した確認の関数でワークスペースを確認する（正常系）。"""
@@ -1354,7 +1360,7 @@ def test_require_workspace(make_workspace: MakeWorkspace) -> None:
     ],
 )
 def test_require_workspace_when_missing(
-    tmp_path: Path, files: dict[str, str], expects_hint: bool
+    tmp_path: Path, files: dict[str, str], *, expects_hint: bool
 ) -> None:
     """無いフォルダと、前のバージョンの形式のフォルダを分けて例外を送出する（異常系）。"""
     # 準備
@@ -1555,6 +1561,7 @@ def test_build_mismatch_error_when_decision_state(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     kwargs: _WrittenIds,
+    *,
     expected_legacy: bool,
 ) -> None:
     """書き込む項目だけが案と状態に合わないときは前のバージョンの形式にしない（正常系）。"""
@@ -1675,6 +1682,7 @@ def test_save_change_when_decision_state(
     snapshot_tree: SnapshotTree,
     kept_d2: dict[str, object],
     changed_d1: dict[str, object],
+    *,
     expected_legacy: bool,
     expected_id: str,
 ) -> None:
@@ -1708,6 +1716,7 @@ def test_save_batch_when_decision_state(
     snapshot_tree: SnapshotTree,
     kept_d2: dict[str, object],
     added_d3: dict[str, object],
+    *,
     expected_legacy: bool,
     expected_id: str,
 ) -> None:
@@ -1746,6 +1755,7 @@ def test_is_legacy_problem_when_decision_state(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     kwargs: _WrittenIds,
+    *,
     expected: bool,
 ) -> None:
     """書き込む項目以外の案と状態の合わない検討事項だけを前のバージョンの形式とする（正常系）。"""
@@ -1775,6 +1785,7 @@ def test_is_legacy_problem_when_string_tag(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     kwargs: _WrittenIds,
+    *,
     expected: bool,
 ) -> None:
     """書き込む項目以外の文字列のタグだけを前のバージョンの形式とする（正常系）。"""
@@ -1802,6 +1813,7 @@ def test_is_legacy_problem_when_legacy_item_form(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     kwargs: _WrittenIds,
+    *,
     expected: bool,
 ) -> None:
     """書き込む項目以外の v0.13.0 より前の構造の項目だけを前のバージョンの形式とする（正常系）。"""
@@ -1935,11 +1947,11 @@ def test_sync_source_schemas_when_write_fails(
 def _strip_write_dates(root: Path, keep: dict[str, bool] | None = None) -> Path:
     """配信の設定の全ての行から write_dates を削除し、keep の行だけその値にして、設定のパスを返却する。"""
     path = root / ".mindstella" / "project-index.yaml"
-    config = yaml.safe_load(path.read_text(encoding="utf-8"))
-    for row in config["documents"]:
+    config = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    for row in as_dicts(config["documents"]):
         row.pop("write_dates", None)
         if keep and row["id"] in keep:
-            row["write_dates"] = keep[row["id"]]
+            row["write_dates"] = keep[as_str(row["id"])]
     path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
     return path
 
@@ -1950,13 +1962,13 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, object]) -> N
     root = tmp_path / "ws"
     store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     path = _strip_write_dates(root, {"terms": True})
-    before = yaml.safe_load(path.read_text(encoding="utf-8"))
+    before = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
     # 実行
     written = store.add_write_dates(root)
     # 検証
     assert written == [".mindstella/project-index.yaml"]
-    after = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert {row["id"]: row["write_dates"] for row in after["documents"]} == {
+    after = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    assert {row["id"]: row["write_dates"] for row in as_dicts(after["documents"])} == {
         "decisions": False,
         "tasks": False,
         "research": False,
@@ -1965,8 +1977,8 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, object]) -> N
         "notes": False,
         "logs": False,
     }
-    assert [{k: v for k, v in row.items() if k != "write_dates"} for row in after["documents"]] == [
-        {k: v for k, v in row.items() if k != "write_dates"} for row in before["documents"]
+    assert [{k: v for k, v in row.items() if k != "write_dates"} for row in as_dicts(after["documents"])] == [
+        {k: v for k, v in row.items() if k != "write_dates"} for row in as_dicts(before["documents"])
     ]
     assert {k: v for k, v in after.items() if k != "documents"} == {
         k: v for k, v in before.items() if k != "documents"
@@ -1975,7 +1987,7 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, object]) -> N
 
 @pytest.mark.parametrize("remove_config", [pytest.param(False, id="present"), pytest.param(True, id="no-config")])
 def test_add_write_dates_when_present(
-    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree, remove_config: bool
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree, *, remove_config: bool
 ) -> None:
     """全ての行が持つか設定が無ければ書き込まない（正常系）。"""
     # 準備
@@ -2162,7 +2174,7 @@ def test_as_settings_when_not_dict(value: object) -> None:
         pytest.param(None, False, id="none"),
     ],
 )
-def test_is_dict(value: object, expected: bool) -> None:
+def test_is_dict(value: object, *, expected: bool) -> None:
     """キーを全て文字列で持つ辞書だけを辞書とする（正常系）。"""
     # 実行
     result = store.is_dict(value)
@@ -2179,7 +2191,7 @@ def test_is_dict(value: object, expected: bool) -> None:
         pytest.param({"id": "D-1"}, False, id="dict"),
     ],
 )
-def test_is_list(value: object, expected: bool) -> None:
+def test_is_list(value: object, *, expected: bool) -> None:
     """配列だけを配列とする（正常系）。"""
     # 実行
     result = store.is_list(value)
@@ -2435,7 +2447,7 @@ def test_check_rule_schema_matches_check(make_workspace: MakeWorkspace, make_ite
 def test_decision_schema_adopted_status() -> None:
     """スキーマの採用を求める状態が、採用で入る状態と同じ（正常系）。"""
     # 準備
-    schema = json.loads((store.SCHEMA_DIR / "decisions.schema.json").read_text(encoding="utf-8"))
+    schema = cast(object, json.loads((store.SCHEMA_DIR / "decisions.schema.json").read_text(encoding="utf-8")))
     conditions = [node["if"] for node in _check_rule_schemas(schema) if "if" in node]
     # 実行
     statuses = [store.as_dict(store.as_dict(store.as_dict(condition)["properties"])["status"])["const"] for condition in conditions]

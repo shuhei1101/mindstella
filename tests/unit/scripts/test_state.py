@@ -8,11 +8,13 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import cast
 
 import pytest
 import state
 import yaml
 from fakes import fake_like
+from json_values import as_dict, as_str
 from state import LaunchOptions, SessionState
 
 # テストのワークスペースの ID
@@ -100,7 +102,7 @@ def _leave_empty(root: Path) -> None:
         pytest.param(_write_ids_text("ids: [a, b\n"), True, id="unreadable"),
     ],
 )
-def test_ids_exist(prepare: Callable[[Path], None], expected: bool, tmp_path: Path) -> None:
+def test_ids_exist(prepare: Callable[[Path], None], *, expected: bool, tmp_path: Path) -> None:
     """ファイルの有無を返却する（正常系）。"""
     # 準備
     prepare(tmp_path)
@@ -119,6 +121,7 @@ def test_ids_exist(prepare: Callable[[Path], None], expected: bool, tmp_path: Pa
 )
 def test_create_ids_if_missing(
     prepare: Callable[[Path], None],
+    *,
     expected_created: bool,
     expected_ids: list[str],
     tmp_path: Path,
@@ -175,7 +178,7 @@ def test_update_session(tmp_path: Path) -> None:
     assert updated is not None
     assert updated.responding is True
     path = tmp_path / "workspaces" / WORKSPACE_ID / state.SESSION_FILE
-    assert json.loads(path.read_text(encoding="utf-8"))["responding"] is True
+    assert as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["responding"] is True
     assert state.update_session(tmp_path, WORKSPACE_ID, lambda _current: None) is None
     assert not path.exists()
 
@@ -189,7 +192,7 @@ def test_update_session_concurrent(tmp_path: Path) -> None:
         for number in range(51):
             value = number % 2 == 0
 
-            def change(current: SessionState | None, value: bool = value) -> SessionState | None:
+            def change(current: SessionState | None, *, value: bool = value) -> SessionState | None:
                 """1 つのキーだけを書き換える。"""
                 assert current is not None
                 return current.replace(**{key: value})
@@ -311,6 +314,7 @@ def test_read_specified_account(tmp_path: Path) -> None:
     ],
 )
 def test_set_specified_account(
+    *,
     has_session: bool, account: str | None, expected_session: str | None, tmp_path: Path
 ) -> None:
     """account.json と session.json の両方を書き換え、session.json が無ければ作らない（正常系）。"""
@@ -323,9 +327,9 @@ def test_set_specified_account(
     written = state.set_specified_account(tmp_path, WORKSPACE_ID, account)
     # 検証
     account_path = tmp_path / "workspaces" / WORKSPACE_ID / state.ACCOUNT_FILE
-    stored = json.loads(account_path.read_text(encoding="utf-8"))
+    stored = as_dict(cast(object, json.loads(account_path.read_text(encoding="utf-8"))))
     assert stored["specified_account"] == account
-    assert stored["updated_at"].endswith("+00:00")
+    assert as_str(stored["updated_at"]).endswith("+00:00")
     session = state.read_session(tmp_path, WORKSPACE_ID)
     assert (written.specified_account if written else None) == expected_session
     assert (session.specified_account if session else None) == expected_session
@@ -347,7 +351,7 @@ def test_set_specified_account_concurrent(tmp_path: Path) -> None:
         for number in range(51):
             value = number % 2 == 0
 
-            def change(current: SessionState | None, value: bool = value) -> SessionState | None:
+            def change(current: SessionState | None, *, value: bool = value) -> SessionState | None:
                 """responding だけを書き換える。"""
                 assert current is not None
                 return current.replace(responding=value)
@@ -396,7 +400,7 @@ def _write_reload_log(root: Path, text: str) -> Path:
 
 def _reload_log_lines(root: Path) -> list[dict[str, object]]:
     """読み込み直しの記録のファイルの全行を JSON として読む。"""
-    return [json.loads(line) for line in _reload_log_path(root).read_text(encoding="utf-8").splitlines()]
+    return [as_dict(cast(object, json.loads(line))) for line in _reload_log_path(root).read_text(encoding="utf-8").splitlines()]
 
 
 def test_append_reload_log(tmp_path: Path) -> None:

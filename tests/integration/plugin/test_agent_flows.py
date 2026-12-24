@@ -16,11 +16,13 @@ import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
+from http.client import HTTPResponse
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
-from json_values import as_dict, as_list, as_str
+from json_values import as_dict, as_dicts, as_list, as_str
 from launch_fixtures import PLUGIN_DIR
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
 from workspace_fixtures import (
@@ -70,16 +72,16 @@ class AgentFlowWorld:
         )
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
-            with opener.open(request, timeout=HTTP_TIMEOUT_SEC) as response:
-                return response.status, json.loads(response.read() or b"{}")
+            with cast("HTTPResponse", opener.open(request, timeout=HTTP_TIMEOUT_SEC)) as response:
+                return response.status, as_dict(cast(object, json.loads(response.read() or b"{}")))
         except urllib.error.HTTPError as error:
-            return error.code, json.loads(error.read() or b"{}")
+            return error.code, as_dict(cast(object, json.loads(error.read() or b"{}")))
 
     def pi_sources(self) -> list[dict[str, object]]:
         """project-index の端末の設定の配信元の行を返却する。"""
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(f"http://{LISTEN_HOST}:{self.pi_port}/settings/sources", timeout=HTTP_TIMEOUT_SEC) as response:
-            return json.loads(response.read())["sources"]
+        with cast("HTTPResponse", opener.open(f"http://{LISTEN_HOST}:{self.pi_port}/settings/sources", timeout=HTTP_TIMEOUT_SEC)) as response:
+            return as_dicts(as_dict(cast(object, json.loads(response.read())))["sources"])
 
     def pi_client(self) -> McpClient:
         """project-index の文書の MCP へつなぐ。"""
@@ -151,7 +153,7 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
 def _flow_files() -> list[dict[str, object]]:
     """プラグインの `agent-flows/` のエージェントフローを、ファイルの名前の順に読み込む。"""
     return [
-        yaml.safe_load(path.read_text(encoding="utf-8"))
+        as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
         for path in sorted((PLUGIN_DIR / "agent-flows").glob("*.yaml"))
         if path.name != "project-index.yaml"
     ]
@@ -182,7 +184,7 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
     # 検証
     for flow_id, result in found.items():
         assert result.is_error is False, result.text
-        items = json.loads(result.text)["items"]
+        items = as_dicts(as_dict(cast(object, json.loads(result.text)))["items"])
         assert [item["id"] for item in items] == [flow_id]
     row = next(row for row in world.pi_sources() if row["id"] == SOURCE_ID)
     assert row["config"] == [str(world.plugin_dir / "agent-flows" / "project-index.yaml")]
@@ -206,10 +208,10 @@ def test_normal_when_calls_exist(agent_flow_world: AgentFlowWorld) -> None:
     client.close()
     # 実行
     calls = [
-        (as_dict(call)["server"], as_dict(call)["tool"])
+        (call["server"], call["tool"])
         for flow in _flow_files()
-        for step in as_list(flow["steps"])
-        for call in as_list(as_dict(step).get("calls", []))
+        for step in as_dicts(flow["steps"])
+        for call in as_dicts(step.get("calls", []))
     ]
     # 検証
     assert calls

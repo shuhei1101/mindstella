@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Literal, Protocol
+from typing import Annotated, Literal, Protocol, cast
 
 import api
 import commands
@@ -329,7 +329,7 @@ def main(
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
             restart=lambda workspace_id, account, resume: sessions.restart_session(
-                workspace_id, None, "api", False, context, account=account, resume=resume
+                workspace_id, None, "api", context, force=False, account=account, resume=resume
             ),
             reopen=lambda workspace_id: workspaces.reopen_workspace(workspace_id, context),
         ),
@@ -800,6 +800,7 @@ def build_server(
             str, Field(description="このまとまりで何をしたかの一言の説明（1〜200 文字）")
         ],
         session: _SessionArg = None,
+        *,
         hand_back: Annotated[
             bool,
             Field(
@@ -883,6 +884,7 @@ def build_server(
             ),
         ] = None,
         tag: Annotated[str | None, Field(description="このタグを持つスレッドだけ")] = None,
+        *,
         ai_unread: Annotated[
             bool, Field(description="真なら AI の未読の書き込みを持つスレッドだけ")
         ] = False,
@@ -895,7 +897,7 @@ def build_server(
         return read(
             workspace,
             session,
-            lambda root: commands.run_threads(root, status, tag, ai_unread, awaiting),
+            lambda root: commands.run_threads(root, status, tag, ai_unread=ai_unread, awaiting=awaiting),
         )
 
     @server.tool(
@@ -907,6 +909,7 @@ def build_server(
         ids: Annotated[
             list[str], Field(description="スレッドの ID の並び（1〜100 件。例 TH-1）")
         ],
+        *,
         unread_only: Annotated[
             bool, Field(description="真なら AI の未読の書き込みだけ、偽なら全ての書き込み")
         ] = True,
@@ -918,9 +921,7 @@ def build_server(
             return error_result(error)
         return call_tool(
             lambda: commands.run_thread(
-                root,
-                ids,
-                unread_only,
+                root, ids, unread_only=unread_only,
                 lock=lambda: workspace_lock(root, write_lock),
                 port=context.pi_port,
             ),
@@ -1002,13 +1003,14 @@ def build_server(
         description="クローズしていないワークスペースの ID・題名・画面の URL を、何も書き換えずに返す",
     )
     def list_workspaces(
+        *,
         include_closed: Annotated[
             bool, Field(description="真ならクローズしたワークスペースも含める")
         ] = False,
         session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
-            lambda: workspaces.list_workspaces(include_closed, context), write_lock=write_lock
+            lambda: workspaces.list_workspaces(context, include_closed=include_closed), write_lock=write_lock
         )
 
     @server.tool(
@@ -1125,13 +1127,14 @@ def build_server(
         session_id: Annotated[
             str, Field(description="MindStella のセッションの ID（S- で始まる）")
         ],
+        *,
         force: Annotated[bool, Field(description="真なら応答の終わりを待たずに止める")] = False,
         session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
             migrated(
                 workspace_id,
-                lambda: sessions.stop_session(workspace_id, session_id, force, context)[1],
+                lambda: sessions.stop_session(workspace_id, session_id, context, force=force)[1],
             ),
             write_lock=write_lock,
         )
@@ -1148,6 +1151,7 @@ def build_server(
         session_id: Annotated[
             str, Field(description="MindStella のセッションの ID（S- で始まる）")
         ],
+        *,
         force: Annotated[bool, Field(description="真なら応答の終わりを待たずに止める")] = False,
         resume: Annotated[
             bool | None,
@@ -1159,7 +1163,7 @@ def build_server(
             migrated(
                 workspace_id,
                 lambda: sessions.restart_session(
-                    workspace_id, session_id, "api", force, context, resume=resume
+                    workspace_id, session_id, "api", context, force=force, resume=resume
                 )[1],
             ),
             write_lock=write_lock,
@@ -1233,6 +1237,7 @@ def build_server(
                 )
             ),
         ] = None,
+        *,
         remove_flow: Annotated[
             bool, Field(description="真のとき進め方の文書を外す（flow と同時には指定できない）")
         ] = False,
@@ -1275,7 +1280,7 @@ def build_server(
             # HTTP の要求を通らない呼び出しは、応答の後に止められない
             if request is None:
                 raise RuntimeError("server_stop は HTTP の要求からだけ呼べます")
-            stop_after_response.request_stop(request.scope)
+            stop_after_response.request_stop(cast("Request", request).scope)
 
         return call_tool(
             lambda: run_server_stop(previews, request_stop=request_stop), write_lock=write_lock

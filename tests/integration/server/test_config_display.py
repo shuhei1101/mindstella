@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import yaml
 from json_values import as_dict, as_str
@@ -29,7 +30,7 @@ def _put(url: str, payload: dict[str, object], **headers: str) -> HttpResult:
 
 def _read_settings(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def test_normal(
@@ -66,9 +67,9 @@ def test_error_when_value_invalid(
     result = _put(url, {"visible_kinds": ["decisions", "rainbow"]})
     # 検証
     assert result.status == 400
-    detail = result.json()["detail"]
-    assert "visible_kinds" in as_str(detail)
-    assert "decisions" in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert "visible_kinds" in detail
+    assert "decisions" in detail
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
 
 
@@ -106,9 +107,9 @@ def test_error_when_write_fails(
     result = _put(url, {"visible_kinds": KINDS_WITHOUT_TERMS})
     # 検証
     assert result.status == 500
-    detail = result.json()["detail"]
-    assert str(root) in as_str(detail)
-    assert "Traceback" not in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert str(root) in detail
+    assert "Traceback" not in detail
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
     assert http_request(url, "/api/records").status == 200
 
@@ -125,7 +126,7 @@ def test_error_when_removed_key_sent(
     result = _put(url, {"network_look": "glow", "visible_kinds": ["decisions"]})
     # 検証
     assert result.status == 400
-    detail = result.json()["detail"]
-    assert "network_look" in as_str(detail)
-    assert "知らないキー" in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert "network_look" in detail
+    assert "知らないキー" in detail
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before

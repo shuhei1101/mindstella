@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
+from json_values import as_dict, as_dicts
 from playwright.sync_api import Page, expect
 from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
@@ -46,7 +48,7 @@ def test_points_visible(page: Page, write_history_preview: WriteReviewPreview) -
     dialog = page.get_by_role("dialog", name="変更履歴")
     rows = dialog.locator("button[data-sel]")
     # 検証
-    assert rows.evaluate_all("rows => rows.map((r) => r.dataset.sel)") == ["", "turn", "pending", "V-2", "V-1"]
+    assert cast(object, rows.evaluate_all("rows => rows.map((r) => r.dataset.sel)")) == ["", "turn", "pending", "V-2", "V-1"]
     expect(rows.first).to_contain_text("最新")
     expect(dialog.locator("button[data-sel='V-2']").get_by_text("未読", exact=True)).to_have_count(1)
     expect(dialog.locator("button[data-sel='V-1']").get_by_text("未読", exact=True)).to_have_count(1)
@@ -127,8 +129,8 @@ def test_close_visible(page: Page, write_history_preview: WriteReviewPreview) ->
 def _mark_external(root: Path) -> None:
     """まとまり V-2 を、外部の変更のまとまり（`by: external`・説明「ほかのセッションの書き込み」）にする。"""
     path = root / RECORD_DIR / "changes.yaml"
-    changes = yaml.safe_load(path.read_text(encoding="utf-8"))
-    for change_set in changes["sets"]:
+    changes = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    for change_set in as_dicts(changes["sets"]):
         if change_set["id"] == "V-2":
             change_set.update(by="external", summary="ほかのセッションの書き込み")
     path.write_text(yaml.safe_dump(changes, allow_unicode=True, sort_keys=False), encoding="utf-8")

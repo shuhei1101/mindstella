@@ -19,7 +19,7 @@ import sys
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 # `--env`・`--unset-env` で受ける環境変数のキー（`shell.sh` にはこの順で書き込む）
 ENV_KEYS = (
@@ -310,7 +310,17 @@ def build_report(
     }
 
 
-def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+class _CliArgs(argparse.Namespace):
+    """argparse で解析したコマンドの引数。"""
+
+    command: Literal["show", "set", "add-account", "remove-account", "remove"]
+    env: list[str]
+    unset_env: list[str]
+    name: str | None
+    config_dir: str | None
+
+
+def _parse_args(argv: list[str] | None) -> _CliArgs:
     """サブコマンドとオプションを解釈する。"""
     parser = argparse.ArgumentParser(description="起動スクリプトの alias と環境変数の登録")
     parser.add_argument(
@@ -320,7 +330,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--unset-env", action="append", default=[], help="KEY")
     parser.add_argument("--name")
     parser.add_argument("--config-dir")
-    return parser.parse_args(argv)
+    return parser.parse_args(argv, namespace=_CliArgs())
 
 
 def _usage_error(message: str) -> int:
@@ -329,7 +339,7 @@ def _usage_error(message: str) -> int:
     return 2
 
 
-def _check_args(args: argparse.Namespace) -> str | None:
+def _check_args(args: _CliArgs) -> str | None:
     """引数の誤りを 1 つ返却する。誤りが無ければ `None`。"""
     for item in args.env:
         key, separator, value = item.partition("=")
@@ -409,10 +419,10 @@ def main(
             updates = dict(item.split("=", 1) for item in args.env)
             updated = apply_set(current or empty, updates=updates, removals=args.unset_env)
         elif args.command == "add-account":
-            config_dir = _absolute_dir(args.config_dir, environ)
-            updated = apply_add_account(current or empty, name=args.name, config_dir=config_dir)
+            config_dir = _absolute_dir(cast("str", args.config_dir), environ)
+            updated = apply_add_account(current or empty, name=cast("str", args.name), config_dir=config_dir)
         elif args.command == "remove-account":
-            updated = apply_remove_account(current, name=args.name)
+            updated = apply_remove_account(current, name=cast("str", args.name))
         elif args.command == "remove":
             updated = None
     except UnknownAccountError as error:

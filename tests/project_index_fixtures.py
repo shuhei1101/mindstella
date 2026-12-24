@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import IO, override
+from typing import IO, cast, override
 from urllib.parse import unquote, urlsplit
 
 import pytest
@@ -65,7 +65,7 @@ def project_index_command() -> Path:
     if not clone:
         config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
         settings = config_home / "project-index" / "settings.yaml"
-        loaded: object = yaml.safe_load(settings.read_text(encoding="utf-8")) if settings.is_file() else None
+        loaded: object = cast(object, yaml.safe_load(settings.read_text(encoding="utf-8"))) if settings.is_file() else None
         clone = loaded.get("clone") if is_dict(loaded) else None
     command = Path(str(clone)) / ".venv" / "bin" / "project-index" if clone else None
     if command is None or not command.is_file():
@@ -222,7 +222,7 @@ class WriteDocsRelay:
 def _called_tool(body: bytes) -> str | None:
     """JSON-RPC の要求の本文が呼ぶツールの名前を返却する。ツールの呼び出しでなければ None。"""
     try:
-        message: object = json.loads(body)
+        message = cast(object, json.loads(body))
     except ValueError:
         return None
     if not is_dict(message) or message.get("method") != "tools/call":
@@ -261,7 +261,7 @@ class FakeSlowProjectIndex:
                 self._send(status, payload)
 
             def do_POST(self) -> None:
-                message = as_dict(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                message = as_dict(cast(object, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
                 # 通知（id が無い）: 本文の無い 202
                 if "id" not in message:
                     self._send(202, None)

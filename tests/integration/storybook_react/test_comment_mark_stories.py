@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from playwright.sync_api import expect
 
@@ -44,7 +46,7 @@ def test_count(open_story: OpenStory, state: str, shown: str, spoken: str) -> No
     expect(mark.locator(".mantine-VisuallyHidden-root")).to_have_text(spoken)
     expect(mark).to_have_attribute("title", spoken)
     assert mark.locator("svg").get_attribute("aria-hidden") == "true"
-    assert mark.evaluate("e => e.tabIndex") == -1
+    assert cast(object, mark.evaluate("e => e.tabIndex")) == -1
 
 
 def test_one_pill(open_story: OpenStory) -> None:
@@ -52,6 +54,6 @@ def test_one_pill(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-commentmark--one")
     pill = page.get_by_title("コメント 1 件")
-    style = pill.evaluate("e => ({border: getComputedStyle(e).borderTopColor, background: getComputedStyle(e).backgroundColor})")
+    style = cast(object, pill.evaluate("e => ({border: getComputedStyle(e).borderTopColor, background: getComputedStyle(e).backgroundColor})"))
     # 検証
     assert style == {"border": resolve_color(page, "--mantine-color-mark-line"), "background": resolve_color(page, "--mantine-color-mark-weak")}

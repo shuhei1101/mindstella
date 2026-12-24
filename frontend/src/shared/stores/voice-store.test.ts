@@ -204,12 +204,12 @@ describe("finishVoice", () => {
     const api = stubVoiceApi({
       transcribe: () =>
         new Promise<Response>((resolve) => {
-          respond = () => resolve(HttpResponse.json({ text: "案 A にする" }));
+          respond = () => { resolve(HttpResponse.json({ text: "案 A にする" })); };
         }),
     });
     await startVoice(D1);
     const finishing = finishVoice({ body: "確認: ", start: 4, end: 4, finish: "submit", mounted: () => false });
-    await vi.waitFor(() => expect(respond).toBeDefined(), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(respond).toBeDefined(); }, WAIT_TIMEOUT_MS);
     // 実行
     discardVoice(() => false);
     respond?.();
@@ -614,13 +614,13 @@ describe("pauseVoice", () => {
     stubVoiceApi({ transcribe: () => new Promise<Response>((resolve) => (pending.reply = resolve)) });
     await startVoice(D1);
     const finishing = finishVoice({ body: "", start: 0, end: 0, finish: "insert", mounted: () => true });
-    await vi.waitFor(() => expect(readVoiceState().session?.phase).toBe("transcribing"), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(readVoiceState().session?.phase).toBe("transcribing"); }, WAIT_TIMEOUT_MS);
     // 実行
     pauseVoice();
     // 検証
     expect(readVoiceState().session?.phase).toBe("transcribing");
     expect(media.pausedRecorders()).toBe(0);
-    await vi.waitFor(() => expect(pending.reply).not.toBeNull(), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(pending.reply).not.toBeNull(); }, WAIT_TIMEOUT_MS);
     pending.reply?.(HttpResponse.json({ text: "x" }));
     await finishing;
   });
@@ -685,11 +685,11 @@ describe("startVoice の端末に残す録音", () => {
     // 検証
     expect(media.startedWith()).toBeDefined();
     if (name === "saved") {
-      await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(2), WAIT_TIMEOUT_MS);
+      await vi.waitFor(() => { expect(handle.append).toHaveBeenCalledTimes(2); }, WAIT_TIMEOUT_MS);
       expect(readVoiceState().notice).toBeNull();
       return;
     }
-    await vi.waitFor(() => expect(readVoiceState().notice?.kind).toBe("not-saved"), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(readVoiceState().notice?.kind).toBe("not-saved"); }, WAIT_TIMEOUT_MS);
     expect(readVoiceState().notice?.text).toBe(VOICE_TEXT.notSaved);
     expect(readVoiceState().session?.phase).toBe("recording");
   });
@@ -723,7 +723,7 @@ describe("finishVoice の最後の断片", () => {
     const result = await finishVoice({ body: "確認: ", start: 4, end: 4, finish: "submit", mounted: () => true });
     // 検証
     expect(result.kind).toBe("failed");
-    await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(2), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(handle.append).toHaveBeenCalledTimes(2); }, WAIT_TIMEOUT_MS);
     const appended = await Promise.all(handle.append.mock.calls.map(([input]) => (input as { chunk: Blob }).chunk.text()));
     expect(appended).toEqual(["c1", "ab"]);
     expect(handle.remove).not.toHaveBeenCalled();
@@ -769,12 +769,12 @@ describe("finishVoice の残っている録音", () => {
     const api = stubVoiceApi({
       transcribe: () =>
         new Promise<Response>((resolve) => {
-          respond = () => resolve(HttpResponse.json({ text: "案 A にする" }));
+          respond = () => { resolve(HttpResponse.json({ text: "案 A にする" })); };
         }),
     });
     await startVoice(D1);
     const finishing = finishVoice({ body: "確認: ", start: 4, end: 4, finish, mounted: () => mounted });
-    await vi.waitFor(() => expect(respond).toBeDefined(), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(respond).toBeDefined(); }, WAIT_TIMEOUT_MS);
     // 実行
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -933,7 +933,7 @@ describe("startVoice の録音の途切れ", () => {
     expect(media.stoppedTracks()).toBe(1);
     expect(media.stoppedRecorders()).toBe(1);
     expect(wakeLock.released()).toBe(1);
-    await vi.waitFor(() => expect(handle.update).toHaveBeenCalledWith({ phase: "paused", elapsed }), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(handle.update).toHaveBeenCalledWith({ phase: "paused", elapsed }); }, WAIT_TIMEOUT_MS);
     expect(notice).toEqual({ kind: "stalled", key: "D-1#", text: VOICE_TEXT.stalled({ label: D1.label, elapsed: formatElapsed(elapsed) }) });
     // 実行: 遅れて断片が届く
     media.emitChunk(new Blob(["c2"]));
@@ -952,7 +952,7 @@ describe("cancelVoice の録音の途切れ", () => {
     cancelVoice();
     // 検証
     expect(media.stoppedRecorders()).toBe(1);
-    await vi.waitFor(() => expect(handle.remove).toHaveBeenCalledTimes(1), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(handle.remove).toHaveBeenCalledTimes(1); }, WAIT_TIMEOUT_MS);
     expect(readVoiceState().session).toBeNull();
     expect(readVoiceState().notice).toBeNull();
   });
@@ -986,7 +986,7 @@ describe("finishVoice の録音の途切れ", () => {
     expect(bodies).toEqual(["c1"]);
     if (status === 200) {
       expect(result.kind).toBe("inserted");
-      await vi.waitFor(() => expect(handle.remove).toHaveBeenCalledTimes(1), WAIT_TIMEOUT_MS);
+      await vi.waitFor(() => { expect(handle.remove).toHaveBeenCalledTimes(1); }, WAIT_TIMEOUT_MS);
       expect(readVoiceState().session).toBeNull();
       expect(readVoiceState().notice).toBeNull();
       return;
@@ -1008,7 +1008,7 @@ describe("finishVoice の録音の途切れ", () => {
     blockVoicePlayback();
     // 実行
     const finishing = finishVoice({ body: "", start: 0, end: 0, finish: "insert", mounted: () => true });
-    await vi.waitFor(() => expect(pending.reply).not.toBeNull(), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(pending.reply).not.toBeNull(); }, WAIT_TIMEOUT_MS);
     const whileTranscribing = { phase: readVoiceState().session?.phase, notice: readVoiceState().notice };
     pending.reply?.(HttpResponse.json({ text: "x" }));
     await finishing;
@@ -1037,7 +1037,7 @@ const enterPhase = async (phase: "recording" | "paused" | "transcribing" | "rest
     stubVoiceApi({ transcribe: () => new Promise<Response>((resolve) => (pending.reply = resolve)) });
     await startVoice(D1);
     const finishing = finishVoice({ body: "", start: 0, end: 0, finish: "insert", mounted: () => true });
-    await vi.waitFor(() => expect(pending.reply).not.toBeNull(), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(pending.reply).not.toBeNull(); }, WAIT_TIMEOUT_MS);
     return async () => {
       pending.reply?.(HttpResponse.json({ text: "x" }));
       await finishing;
@@ -1108,7 +1108,7 @@ describe("voiceLogContext", () => {
     persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording({ id: "R-9" }), release: vi.fn() }]);
     const settle = await enterPhase(phase);
     // 実行・検証
-    await vi.waitFor(() => expect(voiceLogContext()).toEqual(expected), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(voiceLogContext()).toEqual(expected); }, WAIT_TIMEOUT_MS);
     await settle?.();
   });
 });
@@ -1148,7 +1148,7 @@ describe("読み込み直しの記録", () => {
     media.emitChunk(new Blob(["c1"]));
     media.emitChunk(new Blob(["c2"]));
     media.emitChunk(new Blob(["c3"]));
-    await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(3), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(handle.append).toHaveBeenCalledTimes(3); }, WAIT_TIMEOUT_MS);
     uninstall();
     // 検証
     const buffered = JSON.parse(localStorage.getItem(workspaceKey({ key: RELOAD_LOG_KEY })) ?? "[]") as ReloadLogEntry[];

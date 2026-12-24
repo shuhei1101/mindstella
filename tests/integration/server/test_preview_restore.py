@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
@@ -65,7 +66,7 @@ def _break_config(world: SessionWorld, name: str) -> str:
     """ワークスペースの config.yaml の display.visible_kinds をスキーマに合わない値にし、元の中身を返却する。"""
     path = world.folder(name) / ".mindstella" / "config.yaml"
     before = path.read_text(encoding="utf-8")
-    settings = as_dict(yaml.safe_load(before))
+    settings = as_dict(cast(object, yaml.safe_load(before)))
     display = as_dict(settings.get("display") or {})
     settings["display"] = {**display, "visible_kinds": ["rainbow"]}
     path.write_text(yaml.safe_dump(settings, allow_unicode=True), encoding="utf-8")

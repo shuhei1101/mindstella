@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import yaml
-from json_values import as_dicts, as_str
+from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import MakeDraft, MakeItem, MakeThread, MakeWorkspace, WriteDrafts, WriteThreads
@@ -18,7 +19,7 @@ DRAFTS_PATH = "/api/drafts"
 
 def _read_drafts(root: Path) -> list[dict[str, object]]:
     """ワークスペースの書き込みかけの並びを読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))["items"]
+    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))))["items"])
 
 
 def test_normal(

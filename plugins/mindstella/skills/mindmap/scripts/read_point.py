@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import cast
 
 import state
 from errors import ArgumentError, SchemaMismatchError
@@ -29,7 +30,7 @@ def load_read_seq(root: Path, *, state_root: Path | None = None) -> int | None:
     except FileNotFoundError:
         return None
     try:
-        data = json.loads(text)
+        data = cast(object, json.loads(text))
     except ValueError as error:
         raise SchemaMismatchError(
             [f"{READ_POINT_FILE}: read_seq: JSON として読めません"]
@@ -55,7 +56,7 @@ def load_turn_point(root: Path, *, state_root: Path | None = None) -> tuple[int,
         # まだ利用者の書き込みを受け付けていない: 最初のまとまりから全て
         return 0, None
     try:
-        data = json.loads(text)
+        data = cast(object, json.loads(text))
     except ValueError as error:
         raise SchemaMismatchError(
             [f"{TURN_POINT_FILE}: turn_seq: JSON として読めません"]
@@ -104,7 +105,7 @@ def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict
     """`migration.json` を返却する。無ければ `None`。"""
     path = workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return cast("dict[str, object]", json.loads(path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         return None
 

@@ -304,7 +304,7 @@ START_FAILED = (502, "hook", "起動時のフックが失敗しました（終�
         pytest.param((), (), False, id="neither"),
     ],
 )
-def test_can_check(start: tuple[str, ...], check: tuple[str, ...], expected: bool) -> None:
+def test_can_check(start: tuple[str, ...], check: tuple[str, ...], *, expected: bool) -> None:
     """両方のフックがあるときだけ確認できる（正常系）。"""
     # 実行
     result = _hooks(start, check).can_check
@@ -698,6 +698,7 @@ def test_start_registration_watch_when_ensure_fails(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     error: Exception,
+    *,
     logged: bool,
 ) -> None:
     """1 つのワークスペースの失敗で見回りを止めない（異常系）。"""

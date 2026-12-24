@@ -17,7 +17,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import state
 from inject_session import PROC_DIR, process_started_at
@@ -438,7 +438,7 @@ def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, tex
             complete = appended[: appended.rfind(b"\n") + 1]
             for line in complete.splitlines():
                 try:
-                    record = json.loads(line)
+                    record = cast(object, json.loads(line))
                 except ValueError:
                     # 読み込めない行は飛ばす
                     continue

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import presets
 import pytest
 import yaml
 from errors import PresetNameTakenError, SchemaMismatchError, SettingsInvalidError
 from fixture_types import MakeItem, MakeWorkspace
+from json_values import as_dict, as_dicts
 from record_types import PresetFilter
 from store import load_workspace
 from workspace_fixtures import RECORD_DIR
@@ -40,8 +42,9 @@ def _with_presets(valid_settings: dict[str, object], *entries: dict[str, object]
 
 def _read_presets(root: Path) -> list[dict[str, object]] | None:
     """config.yaml の presets を読み込む。"""
-    data = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
-    return data.get("presets")
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    saved = data.get("presets")
+    return None if saved is None else as_dicts(saved)
 
 
 def test_validate_preset_filter() -> None:
@@ -81,7 +84,7 @@ def test_validate_preset_filter_when_invalid(expr: dict[str, object], reason: st
         pytest.param(["画面"], _eq("画面", "保存", match="all"), False, id="match_all"),
     ],
 )
-def test_matches_preset(tags: list[str], expr: PresetFilter, expected: bool) -> None:
+def test_matches_preset(tags: list[str], expr: PresetFilter, *, expected: bool) -> None:
     """eq と ne の組み合わせ（正常系）。"""
     # 実行
     result = presets.matches_preset(tags, expr)

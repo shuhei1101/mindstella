@@ -44,11 +44,11 @@ def test_normal(
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    items = result.data["items"]
-    assert [item["id"] for item in as_dicts(items)] == ["D-2", "D-1"]
-    assert (as_dicts(items)[0]["key"], as_dicts(items)[0]["content"]) == ("A", "種類ごとに分ける")
-    assert as_dicts(items)[1]["key"] == "B"
-    assert all("note" not in item for item in as_dicts(items))
+    items = as_dicts(result.data["items"])
+    assert [item["id"] for item in items] == ["D-2", "D-1"]
+    assert (items[0]["key"], items[0]["content"]) == ("A", "種類ごとに分ける")
+    assert items[1]["key"] == "B"
+    assert all("note" not in item for item in items)
     assert snapshot_tree(root) == before
 
 

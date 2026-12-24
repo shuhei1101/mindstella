@@ -4,19 +4,20 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeWorkspace, SnapshotTree
-from migration_helpers import snapshot_mtimes
+from json_values import as_dict
+from migration_helpers import MigrationScript, snapshot_mtimes
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.5.0" / "scripts" / "field_to_playbooks.py"
 
 
 @pytest.fixture
-def field_to_playbooks(scripts_dir: Path) -> ModuleType:
+def field_to_playbooks(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_5_0_field_to_playbooks", path)
@@ -24,10 +25,10 @@ def field_to_playbooks(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
-def test_migrate(field_to_playbooks: ModuleType, make_workspace: MakeWorkspace) -> None:
+def test_migrate(field_to_playbooks: MigrationScript, make_workspace: MakeWorkspace) -> None:
     """field を同じ位置の playbooks の 1 件の配列へ移す（正常系）。"""
     # 準備
     root = make_workspace(
@@ -44,7 +45,7 @@ def test_migrate(field_to_playbooks: ModuleType, make_workspace: MakeWorkspace) 
     changed = field_to_playbooks.migrate(root)
     # 検証
     assert changed == ["mindmap.yaml"]
-    settings = yaml.safe_load((root / "mindmap.yaml").read_text(encoding="utf-8"))
+    settings = as_dict(cast(object, yaml.safe_load((root / "mindmap.yaml").read_text(encoding="utf-8"))))
     assert list(settings) == ["summary", "playbooks", "target_label", "phases"]
     assert settings["playbooks"] == ["システム開発"]
     assert settings["target_label"] == "システム"
@@ -52,7 +53,7 @@ def test_migrate(field_to_playbooks: ModuleType, make_workspace: MakeWorkspace) 
 
 
 def test_migrate_when_no_field(
-    field_to_playbooks: ModuleType, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
+    field_to_playbooks: MigrationScript, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
     """field を持たない設定は何も書き込まない（正常系）。"""
     # 準備
@@ -77,7 +78,7 @@ def test_migrate_when_no_field(
 
 
 def test_migrate_when_both(
-    field_to_playbooks: ModuleType, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
+    field_to_playbooks: MigrationScript, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
     """field と playbooks を両方持つ設定は例外を送出し、何も書き込まない（異常系）。"""
     # 準備
@@ -100,7 +101,7 @@ def test_migrate_when_both(
 
 
 def test_migrate_when_settings_renamed(
-    field_to_playbooks: ModuleType, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
+    field_to_playbooks: MigrationScript, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
     """mindmap.yaml が無ければ何も書き込まない（正常系）。"""
     # 準備

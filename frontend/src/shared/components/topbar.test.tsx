@@ -47,7 +47,7 @@ describe("Topbar", () => {
     render(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" diffPoint={null} historyUnread={unread} onOpenHistory={vi.fn()} />);
     // 検証
     const button = screen.getByRole("button", { name });
-    if (badge === null) expect(button.textContent ?? "").not.toMatch(/\d/);
+    if (badge === null) expect(button.textContent).not.toMatch(/\d/);
     else expect(button).toHaveTextContent(badge);
   });
 

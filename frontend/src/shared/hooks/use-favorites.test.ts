@@ -55,10 +55,10 @@ describe("useFavorites", () => {
     // 実行
     const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
     // 検証
-    await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(ids); });
-    expect(result.current?.first).toBe(first);
-    expect(result.current?.only).toBe(only);
-    expect(result.current?.disabled).toBe(false);
+    await waitFor(() => { expect([...result.current.ids]).toEqual(ids); });
+    expect(result.current.first).toBe(first);
+    expect(result.current.only).toBe(only);
+    expect(result.current.disabled).toBe(false);
   });
 
   // 押した時点で切り替え、応答で描き直す（正常系）
@@ -74,14 +74,14 @@ describe("useFavorites", () => {
       return HttpResponse.json({ favorites: ["D-1", "D-2"] });
     }));
     const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
-    await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1"]); });
+    await waitFor(() => { expect([...result.current.ids]).toEqual(["D-1"]); });
     // 実行
-    act(() => { result.current?.toggle("D-2"); });
+    act(() => { result.current.toggle("D-2"); });
     // 検証
     await waitFor(() => { expect(posts).toEqual([{ id: "D-2", favorite: true }]); });
-    expect([...(result.current?.ids ?? [])]).toEqual(["D-1", "D-2"]);
+    expect([...result.current.ids]).toEqual(["D-1", "D-2"]);
     act(() => { release(); });
-    await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1", "D-2"]); });
+    await waitFor(() => { expect([...result.current.ids]).toEqual(["D-1", "D-2"]); });
   });
 
   // 失敗したら戻して通知する（異常系）
@@ -90,12 +90,12 @@ describe("useFavorites", () => {
     stubRecords({ favorites: ["D-1"] });
     recordPosts(() => problem({ status: 500, detail: "書き込めません" }));
     const { result } = await renderPreviewHook({ path: "/", useHook: () => ({ favorites: useFavorites(), notice: useFavoriteNotice() }) });
-    await waitFor(() => { expect([...(result.current?.favorites.ids ?? [])]).toEqual(["D-1"]); });
+    await waitFor(() => { expect([...result.current.favorites.ids]).toEqual(["D-1"]); });
     // 実行
-    act(() => { result.current?.favorites.toggle("D-1"); });
+    act(() => { result.current.favorites.toggle("D-1"); });
     // 検証
-    await waitFor(() => { expect(result.current?.notice?.text).toBe("お気に入りを変更できませんでした。書き込めません"); });
-    expect([...(result.current?.favorites.ids ?? [])]).toEqual(["D-1"]);
+    await waitFor(() => { expect(result.current.notice?.text).toBe("お気に入りを変更できませんでした。書き込めません"); });
+    expect([...result.current.favorites.ids]).toEqual(["D-1"]);
   });
 
   // 配る書き出しでは押せない（正常系）
@@ -109,12 +109,12 @@ describe("useFavorites", () => {
     resetEmbeddedDataForTest();
     const posts = recordPosts(() => HttpResponse.json({ favorites: [] }));
     const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
-    await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1"]); });
+    await waitFor(() => { expect([...result.current.ids]).toEqual(["D-1"]); });
     // 実行
-    act(() => { result.current?.toggle("D-1"); });
+    act(() => { result.current.toggle("D-1"); });
     // 検証
-    expect(result.current?.disabled).toBe(true);
-    expect([...(result.current?.ids ?? [])]).toEqual(["D-1"]);
+    expect(result.current.disabled).toBe(true);
+    expect([...result.current.ids]).toEqual(["D-1"]);
     expect(posts).toEqual([]);
   });
 
@@ -124,7 +124,7 @@ describe("useFavorites", () => {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ minimap: false, favoritesOnly: true }));
     const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
     // 実行
-    act(() => { result.current?.clearOnly(); });
+    act(() => { result.current.clearOnly(); });
     // 検証
     expect(readPrefs().favoritesOnly).toBeNull();
     expect(readPrefs().minimap).toBe(false);

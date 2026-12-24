@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal, Protocol, cast
 
 import external_docs
 import project_index
@@ -29,6 +29,7 @@ from errors import (
 from external_docs import ExternalRef, ExternalResult, ExternalResultCache, ExternalWatcher
 from fakes import ignoring_args
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_dict, as_dicts
 from project_index import DocMissingError, ProjectIndexError
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_of
@@ -127,7 +128,7 @@ def _counting_lock(calls: list[int]) -> Callable[[], contextlib.AbstractContextM
 
 def _read_docs(root: Path) -> list[dict[str, object]]:
     """ワークスペースの docs.yaml の items を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
+    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))))["items"])
 
 
 def _read_bytes(path: Path) -> bytes | None:
@@ -827,6 +828,7 @@ def test_fetch_external_body(
     path: str,
     get_doc: Callable[..., object],
     expected: tuple[str, str | None, str | None],
+    *,
     has_marked: bool,
 ) -> None:
     """文書の取得だけで本文を返却する（正常系）。"""
@@ -1264,7 +1266,7 @@ def test_unregister_external_doc(make_workspace: MakeWorkspace, make_item: MakeI
     # 検証
     assert result == {"id": "A-1", "unfavorited": True}
     assert [item["id"] for item in _read_docs(root)] == ["A-2"]
-    favorites = yaml.safe_load((root / RECORD_DIR / "favorites.yaml").read_text(encoding="utf-8"))
+    favorites = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "favorites.yaml").read_text(encoding="utf-8"))))
     assert favorites["items"] == []
 
 

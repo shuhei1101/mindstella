@@ -124,8 +124,9 @@ export type Item = {
   tags?: Tag[];
   related?: Relation[];
   links?: { title: string; url: string }[];
-  created: string;
-  updated: string;
+  /** 作成日時・更新日時。変更履歴に行が無い項目は持たない */
+  created?: string;
+  updated?: string;
   /** 最後に項目を追加した・値を変えた人（`ai`・`user`・`external`）。このキーを入れる前に書き込んだ項目は持たない */
   updated_by?: "ai" | "user" | "external";
   status?: string;
@@ -366,7 +367,7 @@ const HIDDEN_TEXT_SELECTOR = "style, script, template, title";
 const htmlText = (source: string): string => {
   const doc = new DOMParser().parseFromString(source, "text/html");
   for (const hidden of doc.querySelectorAll(HIDDEN_TEXT_SELECTOR)) hidden.remove();
-  return doc.documentElement.textContent ?? "";
+  return doc.documentElement.textContent;
 };
 
 /** Markdown の本文の中の言語指定 `html` のコードブロック（フェンスは ``` か ~~~） */
@@ -447,6 +448,6 @@ export const locationLabel = (loc: Location): string => {
   const key = loc.key ?? "";
   const option = OPTION_KEY.exec(key);
   // 案の中の値: 案の記号と見出し
-  if (option !== null) return `案 ${option[1]} の${VALUE_HEADINGS[option[2] ?? ""] ?? option[2]}`;
+  if (option !== null) return `案 ${option[1] ?? ""} の${VALUE_HEADINGS[option[2] ?? ""] ?? option[2] ?? ""}`;
   return VALUE_HEADINGS[key] ?? key;
 };

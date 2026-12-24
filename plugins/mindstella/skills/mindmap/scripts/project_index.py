@@ -12,15 +12,16 @@ import urllib.parse
 import urllib.request
 from collections.abc import Mapping
 from http import HTTPStatus
+from http.client import HTTPResponse
 from pathlib import Path
-from typing import Literal, TypeGuard
+from typing import Literal, TypeGuard, cast
 
 import yaml
 from glossary_tables import TERMS_KIND, TermRecord
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import CallToolResult
-from store import as_item, is_dict, is_list
+from store import as_dict, as_item, as_str_or_none, is_dict, is_list
 
 logger = logging.getLogger("mindstella.project_index")
 
@@ -255,7 +256,7 @@ def settings_file(environ: Mapping[str, str]) -> Path:
 def read_source_rows(settings_path: Path) -> list[object]:
     """端末の設定のファイルの `sources` の並びを返却する。読み込めないか並びでなければ ProjectIndexError。"""
     try:
-        data = yaml.safe_load(settings_path.read_text(encoding="utf-8"))
+        data = cast(object, yaml.safe_load(settings_path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
         raise ProjectIndexError(
             None, f"端末の設定のファイルを読めません: {settings_path}（{error}）"
@@ -387,7 +388,7 @@ def read_allowed_dirs(settings_path: Path) -> list[Path]:
         text = settings_path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return []
-    data = yaml.safe_load(text)
+    data = cast(object, yaml.safe_load(text))
     section = data.get(_SETTINGS_KEY) if is_dict(data) else None
     values = section.get(_ALLOWED_DIRS_KEY) if is_dict(section) else None
     # キーが無いか並びでない: どのフォルダも許可しない
@@ -414,7 +415,7 @@ def _request(
         headers={"Content-Type": "application/json", "Accept": "application/json"},
     )
     try:
-        with _OPENER.open(request, timeout=timeout) as response:
+        with cast("HTTPResponse", _OPENER.open(request, timeout=timeout)) as response:
             return response.status, _parse(response.read())
     except urllib.error.HTTPError as error:
         # 200 番台でない応答: ステータスと本文を返却する
@@ -449,7 +450,7 @@ def _missing_or_failed(method: str, path: str, status: int, body: dict[str, obje
 def _parse(raw: bytes) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
-        value: object = json.loads(raw) if raw else {}
+        value: object = cast(object, json.loads(raw)) if raw else {}
     except ValueError:
         return {}
     return value if is_dict(value) else {}
@@ -490,14 +491,14 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
         # ツールがエラーを返却した: 照合できない
         if result.is_error:
             raise ProjectIndexError(_TOOL_ERROR, text)
-        page = json.loads(text)
+        page = as_dict(cast(object, json.loads(text)))
         docs = page.get("items")
         for doc in docs if is_list(docs) else []:
             if not is_dict(doc):
                 continue
             raw_values = doc.get("values")
             values = raw_values if is_dict(raw_values) else doc
-            item: object = yaml.safe_load(str(values.get("body") or doc.get("body") or ""))
+            item = cast(object, yaml.safe_load(str(values.get("body") or doc.get("body") or "")))
             if is_dict(item):
                 records.append(
                     TermRecord(
@@ -505,7 +506,7 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
                         version=str(values.get("version") or doc.get("version")),
                     )
                 )
-        cursor = page.get("next_cursor")
+        cursor = as_str_or_none(page.get("next_cursor"))
         # 続きが無い: 全ての用語を集め終えた
         if not cursor:
             return records
@@ -527,7 +528,7 @@ def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, obj
 
 def _only_create_id_violations(text: str, operations: list[dict[str, object]]) -> bool:
     """write_docs の違反が全て create の操作の id のときだけ真を返却する。"""
-    violations = _VIOLATION_PATH.findall(text)
+    violations = cast("list[tuple[str, str]]", _VIOLATION_PATH.findall(text))
     return bool(violations) and all(
         key == "id" and int(index) < len(operations) and operations[int(index)].get("op") == "create"
         for index, key in violations

@@ -44,9 +44,6 @@ catalogs:
       - name: 自作の規則（local/object-params）
         kind: 規則
         purpose: 位置引数を 2 つ以上受ける export の関数と、全ての関数型を禁止する
-      - name: 一括の抑止（eslint-suppressions.json・--suppress-rule・--prune-suppressions）
-        kind: 設定
-        purpose: 既存の違反をファイルと規則ごとの件数で記録し、記録を超えた違反のみを誤りにする。違反が減って不要になった記録が残る場合も失敗する
       - name: typescript-eslint の規則（switch-exhaustiveness-check・consistent-type-assertions）
         kind: 規則
         purpose: '`switch` の分岐の漏れと、オブジェクトリテラルに `as` を付ける型の断定を禁止する'

@@ -29,8 +29,9 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass
+from http.client import HTTPResponse
 from pathlib import Path
-from typing import TYPE_CHECKING, TextIO
+from typing import TYPE_CHECKING, TextIO, cast
 
 # 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
 if TYPE_CHECKING:
@@ -274,6 +275,19 @@ class UnitSettings:
     server_root: Path | None = None
 
 
+class _CliArgs(argparse.Namespace):
+    """argparse で解析したコマンドの引数。"""
+
+    hook: bool
+    restart: bool
+    check: bool
+    contains: str | None
+    repo: str | None
+    plugin_dir: str | None
+    lock_timeout: float | None
+    unit_watch: float | None
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -307,7 +321,7 @@ def main(
         type=float,
         help="--restart で、待ち受けた後にユニットの書き換えの確認を続ける秒数",
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_args(argv, namespace=_CliArgs())
     # 組み合わせの誤り: --contains は --check と、--repo は --contains と一緒にだけ受ける
     if args.contains is not None and not args.check:
         parser.error("--contains は --check と一緒に指定してください")
@@ -779,7 +793,7 @@ def fetch_status(
     )
     url = f"http://127.0.0.1:{port}{STATUS_PATH}"
     try:
-        with client.open(url, timeout=STATUS_TIMEOUT_SEC) as response:
+        with cast("HTTPResponse", client.open(url, timeout=STATUS_TIMEOUT_SEC)) as response:
             body = response.read()
             status_code = response.status
     except urllib.error.HTTPError:
@@ -791,7 +805,7 @@ def fetch_status(
     if status_code != _HTTP_OK:
         return PORT_IN_USE
     try:
-        payload = json.loads(body.decode("utf-8"))
+        payload = cast(object, json.loads(body.decode("utf-8")))
     except ValueError:
         return PORT_IN_USE
     if _is_dict(payload) and payload.get("name") == SERVER_NAME:

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TypedDict, cast
 
+from json_values import as_dict, as_float
 from playwright.sync_api import Frame, Page
 
 __all__ = [
@@ -81,7 +82,11 @@ def frame_of(page: Page, selector: str = FRAME_SELECTOR) -> Frame:
 
 def frame_fit(page: Page, selector: str = FRAME_SELECTOR) -> FrameFit:
     """枠の高さと枠の中の最後の要素の下端を測り、時間を配置して枠の高さを測り直して返却する。"""
-    metrics = page.evaluate(FRAME_METRICS_SCRIPT, selector)
+    metrics = as_dict(cast(object, page.evaluate(FRAME_METRICS_SCRIPT, selector)))
     page.wait_for_timeout(FRAME_LATER_MS)
-    later = page.evaluate(FRAME_METRICS_SCRIPT, selector)
-    return {"height": metrics["height"], "bottom": metrics["bottom"], "later_height": later["height"]}
+    later = as_dict(cast(object, page.evaluate(FRAME_METRICS_SCRIPT, selector)))
+    return {
+        "height": as_float(metrics["height"]),
+        "bottom": as_float(metrics["bottom"]),
+        "later_height": as_float(later["height"]),
+    }

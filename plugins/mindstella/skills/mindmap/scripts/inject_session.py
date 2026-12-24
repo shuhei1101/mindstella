@@ -48,7 +48,7 @@ def main(
     env = os.environ if environ is None else environ
     search = find_claude_process if find_claude is None else find_claude
     try:
-        hook_input = json.loads((sys.stdin if stdin is None else stdin).read())
+        hook_input = cast(object, json.loads((sys.stdin if stdin is None else stdin).read()))
     except ValueError:
         hook_input = None
     # 読み込めない入力: ツールの呼び出しを止めないよう、何も出さずに終える
@@ -122,11 +122,14 @@ def find_claude_process(
     """引き渡した PID から親へたどり、最初に名前が `CLAUDE_COMMAND` のプロセスの PID と起動時刻を返却する。"""
     current = pid
     for _ in range(PARENT_DEPTH_MAX):
-        result = run(
-            ["ps", "-o", "ppid=,comm=", "-p", str(current)],
-            capture_output=True,
-            text=True,
-            check=False,
+        result = cast(
+            "subprocess.CompletedProcess[str]",
+            run(
+                ["ps", "-o", "ppid=,comm=", "-p", str(current)],
+                capture_output=True,
+                text=True,
+                check=False,
+            ),
         )
         words = (result.stdout or "").split() if result.returncode == 0 else []
         # 親の PID とコマンドの名前がそろわない: 読み込めない
@@ -160,7 +163,10 @@ def process_started_at(
         if len(fields) <= STAT_STARTTIME_INDEX:
             return None
         return fields[STAT_STARTTIME_INDEX].decode("ascii")
-    result = run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True, check=False)
+    result = cast(
+        "subprocess.CompletedProcess[str]",
+        run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True, check=False),
+    )
     started = " ".join((result.stdout or "").split())
     return started if result.returncode == 0 and started else None
 

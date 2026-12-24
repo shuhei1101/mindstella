@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
-from json_values import as_str
+from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import LockDirs, MakeItem, MakeWorkspace, SnapshotTree
@@ -41,7 +42,7 @@ def _write_favorites(root: Path, ids: list[str]) -> None:
 
 def _read_ids(root: Path) -> list[str]:
     """favorites.yaml の ID の並びを読み込む。"""
-    return [row["id"] for row in yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))["items"]]
+    return [as_str(row["id"]) for row in as_dicts(as_dict(cast(object, yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))))["items"])]
 
 
 def test_normal(
@@ -163,7 +164,7 @@ def test_error_when_write_fails(
     result = _post(url, {"id": "A-1", "favorite": True})
     # 検証
     assert result.status == 500
-    detail = result.json()["detail"]
-    assert str(root) in as_str(detail)
-    assert "Traceback" not in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert str(root) in detail
+    assert "Traceback" not in detail
     assert not _favorites_path(root).exists()

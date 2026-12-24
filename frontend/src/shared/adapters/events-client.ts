@@ -30,7 +30,6 @@ export const checkVoiceDestination = async (): Promise<void> => {
     throw error;
   }
   const [records, threads, comments] = responses;
-  if (records.status !== 200 || threads.status !== 200 || comments.status !== 200) return;
   const index = buildIndex(records.data as unknown as MindmapData);
   const threadIds = new Set([
     ...(threads.data.threads as unknown as Thread[]).map((thread) => thread.id),

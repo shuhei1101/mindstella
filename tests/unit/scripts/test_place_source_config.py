@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import store
 import yaml
 from fixture_types import MakeWorkspace
-from migration_helpers import load_migration_script
+from migration_helpers import MigrationScript, load_migration_script
 from workspace_fixtures import RECORD_DIR
 from workspace_id import workspace_id_for
 
@@ -30,7 +30,7 @@ EDITED_CONFIG = "version: '3'\nname: 書き換えた配信\n"
 
 
 @pytest.fixture
-def place_source_config(scripts_dir: Path) -> ModuleType:
+def place_source_config(scripts_dir: Path) -> MigrationScript:
     """v0.13.0 の place_source_config.py を読み込んで返却する。"""
     return load_migration_script(scripts_dir, "v0.13.0", "place_source_config")
 
@@ -41,7 +41,7 @@ def _schema_texts(folder: Path) -> dict[str, str]:
 
 
 def test_place_source_config(
-    place_source_config: ModuleType, make_workspace: MakeWorkspace, scripts_dir: Path
+    place_source_config: MigrationScript, make_workspace: MakeWorkspace, scripts_dir: Path
 ) -> None:
     """設定が無ければ作り、スキーマを置き換える（正常系）。"""
     # 準備
@@ -50,7 +50,7 @@ def test_place_source_config(
     place_source_config.migrate(root)
     # 検証
     records = root / RECORD_DIR
-    assert yaml.safe_load((records / "dev-docs.yaml").read_text(encoding="utf-8")) == (
+    assert cast(object, yaml.safe_load((records / "dev-docs.yaml").read_text(encoding="utf-8"))) == (
         store.build_source_config(workspace_id_for(root), "要件出しのスキル mindmap を設計する")
     )
     assert sorted(path.name for path in (records / "schemas").iterdir()) == SCHEMA_NAMES
@@ -58,7 +58,7 @@ def test_place_source_config(
 
 
 def test_place_source_config_when_config_exists(
-    place_source_config: ModuleType, make_workspace: MakeWorkspace, scripts_dir: Path
+    place_source_config: MigrationScript, make_workspace: MakeWorkspace, scripts_dir: Path
 ) -> None:
     """既にある設定は書き換えない（正常系）。"""
     # 準備
@@ -80,9 +80,10 @@ def test_place_source_config_when_config_exists(
     ],
 )
 def test_place_source_config_records_id(
+    *,
     has_id: bool,
     raw_files: dict[str, str],
-    place_source_config: ModuleType,
+    place_source_config: MigrationScript,
     make_workspace: MakeWorkspace,
     valid_settings: dict[str, object],
 ) -> None:
@@ -99,7 +100,7 @@ def test_place_source_config_records_id(
         assert settings_path.read_bytes() == before
         assert f"{RECORD_DIR}/config.yaml" not in written
     else:
-        assert yaml.safe_load(settings_path.read_text(encoding="utf-8")) == {
+        assert cast(object, yaml.safe_load(settings_path.read_text(encoding="utf-8"))) == {
             **valid_settings,
             "id": workspace_id_for(root),
         }

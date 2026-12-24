@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import yaml
 from json_values import as_dict, as_dicts, as_list, as_str
@@ -15,7 +16,7 @@ from .http_helpers import send_json
 
 def _read_comments(root: Path) -> dict[str, object]:
     """ワークスペースの comments.yaml を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
 
 
 def test_normal(
@@ -62,9 +63,9 @@ def test_normal_when_remove_location(
     # 検証
     assert result.status == 200
     assert result.json()["loc"] is None
-    item = as_list(_read_comments(root)["items"])[0]
-    assert "loc" not in as_dict(item)
-    assert as_dict(item)["target"] == "A-1"
+    item = as_dict(as_list(_read_comments(root)["items"])[0])
+    assert "loc" not in item
+    assert item["target"] == "A-1"
 
 
 def test_error_when_body_empty(

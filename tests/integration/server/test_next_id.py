@@ -5,7 +5,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from json_values import as_dict, as_list, as_str
+from json_values import as_dict, as_strs
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, McpServer, SnapshotTree
 
@@ -60,7 +60,7 @@ def test_normal_when_parallel(
     after = first.call("next_id", workspace=str(root), kind="decisions")
     # 検証
     assert [result.is_error for result in results] == [False, False]
-    assigned = [as_str(value) for result in results for value in as_list(as_dict(result.data)["ids"])]
+    assigned = [value for result in results for value in as_strs(as_dict(result.data)["ids"])]
     assert sorted(assigned) == ["D-2", "D-3", "D-4"]
     assert after.data == {"ids": ["D-5"]}
 

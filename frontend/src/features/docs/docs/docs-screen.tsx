@@ -24,7 +24,7 @@ const NO_VALUE_MARK = "—";
 type DocsScope = "workspace" | "external";
 
 /** 範囲に並べる資料か */
-const inScope = (scope: DocsScope) => (item: Item): boolean => ("external" in item && item["external"] !== undefined) === (scope === "external");
+const inScope = (scope: DocsScope) => (item: Item): boolean => ("external" in item) === (scope === "external");
 
 const docColumns = (scope: DocsScope) => ({ index }: { index: RecordIndex }): TableColumn[] => {
   const common = commonColumns();

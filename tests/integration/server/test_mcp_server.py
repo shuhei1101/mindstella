@@ -12,12 +12,13 @@ import textwrap
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlsplit
 
 import pytest
 import yaml
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
-from json_values import as_dict, as_list, as_str
+from json_values import as_dict, as_dicts, as_list, as_str
 from session_fixtures import wait_until
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -296,10 +297,10 @@ def test_normal_when_two_processes_write(
         thread.join()
     # 検証
     assert errors == []
-    items = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))[
+    items = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
         "items"
-    ]
-    assert {item["id"]: [option["key"] for option in item["options"]] for item in items} == {
+    ])
+    assert {item["id"]: [option["key"] for option in as_dicts(item["options"])] for item in items} == {
         f"D-{number}": ["A", "B"] for number in range(1, DECISION_COUNT + 1)
     }
 

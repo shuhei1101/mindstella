@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import errors
 import pytest
 import settings_update
@@ -9,6 +11,7 @@ import store
 import yaml
 from errors import ArgumentError, SchemaMismatchError, WriteFailedError
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_dict
 from workspace_fixtures import RECORD_DIR
 
 
@@ -146,7 +149,7 @@ def test_save_settings(make_workspace: MakeWorkspace) -> None:
     files = settings_update.save_settings(workspace, store.as_settings(settings))
     # 検証
     assert files == [".mindstella/config.yaml"]
-    assert yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8")) == settings
+    assert cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))) == settings
     assert list(root.rglob("*.tmp")) == []
 
 
@@ -231,7 +234,7 @@ def test_save_settings_when_unsupported_tag_kept(make_workspace: MakeWorkspace) 
     # 準備
     root = make_workspace()
     config_path = root / RECORD_DIR / "config.yaml"
-    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    config = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     config["mdmark"] = {"version": "v0.16.0"}
     config_path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
     workspace = store.load_workspace(root)
@@ -240,7 +243,7 @@ def test_save_settings_when_unsupported_tag_kept(make_workspace: MakeWorkspace) 
     files = settings_update.save_settings(workspace, store.as_settings(settings))
     # 検証
     assert files == [".mindstella/config.yaml"]
-    written = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    written = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     assert written["summary"] == "新しい題名"
     assert written["mdmark"] == {"version": "v0.16.0"}
 
@@ -328,13 +331,13 @@ def test_update_settings_when_display(make_workspace: MakeWorkspace) -> None:
     """表示の既定を丸ごと置き換え、ほかのキーと項目を変えない（正常系）。"""
     # 準備
     root = make_workspace(settings={"summary": "題名", "links": [], "history_limit": 3})
-    before = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    before = cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8")))
     display = {"visible_kinds": KINDS_WITHOUT_LOGS}
     # 実行
     first = settings_update.update_settings(root, {"display": display})
-    after_first = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    after_first = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     second = settings_update.update_settings(root, {"display": {}})
-    after_second = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    after_second = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     # 検証
     assert first["changed"] == ["display"]
     assert first["files"] == [".mindstella/config.yaml"]
@@ -348,12 +351,12 @@ def test_update_display(make_workspace: MakeWorkspace) -> None:
     """display だけを置き換え、ほかのキーと並びを保つ（正常系）。"""
     # 準備
     root = make_workspace()
-    before = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    before = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     body = {"visible_kinds": KINDS_WITHOUT_TERMS}
     # 実行
     result = settings_update.update_display(root, body)
     # 検証
-    saved = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     assert result == {"display": body}
     assert list(saved) == [*before, "display"]
     assert {key: value for key, value in saved.items() if key != "display"} == before

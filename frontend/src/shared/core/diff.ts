@@ -414,7 +414,7 @@ const nearestKey = ({ nodes, point }: { nodes: DiagramPart[]; point: DOMPoint })
 /** 辺の `data-id` から端点の鍵を引く。端点はノードの鍵の一覧と突き合わせて決める（ノードの id に `_` を含んでも取り違えない） */
 const edgeEnds = ({ dataId, nodeKeys }: { dataId: string; nodeKeys: Set<string> }): string => {
   const rest = dataId.replace(/^(L_|id_)/, "").replace(/_\d+$/, "").replace(/-\d+(?=_|$)/g, "");
-  const cuts = [...rest.matchAll(/_/g)].map((found) => found.index ?? 0);
+  const cuts = [...rest.matchAll(/_/g)].map((found) => found.index);
   const matched = cuts.find((cut) => nodeKeys.has(rest.slice(0, cut)) && nodeKeys.has(rest.slice(cut + 1)));
   const cut = matched ?? cuts[0];
   return cut === undefined ? rest : `${rest.slice(0, cut)}>${rest.slice(cut + 1)}`;
@@ -473,7 +473,7 @@ const extractDiagram = ({ root, flavor }: { root: SVGElement; flavor: DiagramFla
   const keyedEdges = edges.map((edge) => {
     const number = counts.get(edge.base) ?? 0;
     counts.set(edge.base, number + 1);
-    return { key: `${edge.base}#${number}`, text: edge.text, element: edge.element };
+    return { key: `${edge.base}#${String(number)}`, text: edge.text, element: edge.element };
   });
   // 参加者のように同じ鍵が複数あるノードは、先に出たものにまとめる
   const nodes = new Map<string, DiagramPart>();
@@ -530,7 +530,7 @@ const compareDiagrams = ({
           const paired = removedBefore?.removed === true && (removedBefore.value[offset] ?? "").split(":")[0] === edge.key.replace(/#\d+$/, "");
           (paired ? result.changed : result.added).push(edge.element);
         });
-        nowPosition += part.count ?? part.value.length;
+        nowPosition += part.count;
       } else if (part.removed) {
         const addedAfter = parts[position + 1];
         part.value.forEach((signed, offset) => {
@@ -538,7 +538,7 @@ const compareDiagrams = ({
           if (!paired) result.removed.push(signed.slice(signed.indexOf(":") + 1) || signed);
         });
       } else {
-        nowPosition += part.count ?? part.value.length;
+        nowPosition += part.count;
       }
     });
     return result;
@@ -604,7 +604,7 @@ const parseFlowchart = async (source: string): Promise<ParsedParts | null> => {
     const number = counts.get(base) ?? 0;
     counts.set(base, number + 1);
     const text = edge.text ?? "";
-    return { id: edge.id, key: `${base}#${number}`, text: normalized(text), name: displayText({ text, labelType: edge.labelType }) };
+    return { id: edge.id, key: `${base}#${String(number)}`, text: normalized(text), name: displayText({ text, labelType: edge.labelType }) };
   });
   return { nodes, edges };
 };
@@ -683,16 +683,16 @@ export const childMarks = ({ before, after, jsdiff }: { before: string[]; after:
   let removedLeft = 0;
   for (const part of parts) {
     if (part.removed) {
-      removedLeft = part.count ?? part.value.length;
+      removedLeft = part.count;
     } else if (part.added) {
       // 削除した並びに続く追加した並びは、前から 1 つずつ削除した要素と対にして「変わった」、対にならない残りを「追加した」にする
-      for (let position = 0; position < (part.count ?? part.value.length); position += 1) {
+      for (let position = 0; position < part.count; position += 1) {
         marks.push(removedLeft > 0 ? "changed" : "added");
         removedLeft = Math.max(0, removedLeft - 1);
       }
     } else {
       removedLeft = 0;
-      for (let position = 0; position < (part.count ?? part.value.length); position += 1) marks.push(null);
+      for (let position = 0; position < part.count; position += 1) marks.push(null);
     }
   }
   return marks;

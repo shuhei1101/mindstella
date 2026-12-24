@@ -31,7 +31,7 @@ describe("HistoryScreen", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^変更履歴/ }));
     await userEvent.click(await screen.findByRole("button", { name: /1 回目/ }));
     // 検証
-    await waitFor(() => expect(window.location.search).toContain("diff=V-1"));
+    await waitFor(() => { expect(window.location.search).toContain("diff=V-1"); });
   });
 
   // 外部の変更のまとまりを札つきで出す（正常系）
@@ -94,6 +94,6 @@ describe("HistoryScreen", () => {
     expect(turn.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(turn).toHaveTextContent("10/04 14:50 の送信より後の書き換え");
     expect(turn).toHaveTextContent("1");
-    await waitFor(() => expect(window.location.search).toContain("diff=turn"));
+    await waitFor(() => { expect(window.location.search).toContain("diff=turn"); });
   });
 });

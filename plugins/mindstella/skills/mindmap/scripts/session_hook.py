@@ -14,6 +14,7 @@ import os
 import sys
 import urllib.request
 from collections.abc import Callable, Mapping
+from http.client import HTTPResponse
 from typing import TextIO, cast
 
 from inject_session import find_claude_process
@@ -63,6 +64,12 @@ _TRIGGER_WORDS = {"startup": "起動", "compact": "圧縮"}
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
+class _CliArgs(argparse.Namespace):
+    """argparse で解析したコマンドの引数。"""
+
+    event: str
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -83,7 +90,7 @@ def main(
         description="MindStella のセッションの出来事を常駐サーバーへ送る"
     )
     parser.add_argument("event")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(argv, namespace=_CliArgs())
     raw = (sys.stdin if stdin is None else stdin).read()
     # 知らない出来事（前のバージョンの hooks.json が登録した pre-compact など）: 終了コード 2 はフックの操作を止めるため、1 行だけ残して 0 で終える
     if args.event not in EVENTS:
@@ -94,7 +101,7 @@ def main(
     if not session_id:
         return 0
     try:
-        loaded: object = json.loads(raw)
+        loaded = cast(object, json.loads(raw))
     except ValueError:
         loaded = {}
     # JSON のオブジェクトのキーは文字列
@@ -197,9 +204,9 @@ def _post_json(port: int, path: str, body: dict[str, object]) -> object:
         method="POST",
         headers={"Content-Type": "application/json"},
     )
-    with _OPENER.open(request, timeout=POST_TIMEOUT_SEC) as response:
+    with cast("HTTPResponse", _OPENER.open(request, timeout=POST_TIMEOUT_SEC)) as response:
         text = response.read()
-    return json.loads(text) if text else None
+    return cast(object, json.loads(text)) if text else None
 
 
 def _build_body(

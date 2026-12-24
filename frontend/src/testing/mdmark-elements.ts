@@ -72,7 +72,7 @@ class FakeView extends HTMLElement {
       const column = document.createElement("section");
       column.setAttribute("aria-label", value);
       const heading = document.createElement("h2");
-      heading.textContent = `${value} ${items.length}`;
+      heading.textContent = `${value} ${String(items.length)}`;
       column.append(heading);
       if (items.length === 0) column.append(this.columnEmptyText[value] ?? "");
       for (const item of items) column.append(this.#card({ item, render }));
@@ -97,7 +97,7 @@ class FakeView extends HTMLElement {
       card.addEventListener("keydown", (event) => {
         if (event.target !== card || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
         event.preventDefault();
-        const next = event.key === "ArrowDown" ? card?.nextElementSibling : card?.previousElementSibling;
+        const next = event.key === "ArrowDown" ? card.nextElementSibling : card.previousElementSibling;
         if (next instanceof HTMLElement && next.classList.contains("mdmark-view-card")) next.focus();
       });
       this.#cards.set(item.key, card);

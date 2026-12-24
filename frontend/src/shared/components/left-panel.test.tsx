@@ -106,7 +106,7 @@ describe("LeftPanel", () => {
     {
       name: "詳細パネルを前に出した",
       operate: (): void => {
-        act(() => usePanelFrontStore.getState().bringToFront("detail"));
+        act(() => { usePanelFrontStore.getState().bringToFront("detail"); });
       },
       front: false,
       side: "detail",
@@ -114,7 +114,7 @@ describe("LeftPanel", () => {
     {
       name: "中のボタンを押した",
       operate: (): void => {
-        act(() => usePanelFrontStore.getState().bringToFront("detail"));
+        act(() => { usePanelFrontStore.getState().bringToFront("detail"); });
         fireEvent.pointerDown(screen.getByRole("button", { name: "中のボタン" }));
       },
       front: true,
@@ -123,7 +123,7 @@ describe("LeftPanel", () => {
     {
       name: "中のボタンにフォーカスした",
       operate: (): void => {
-        act(() => usePanelFrontStore.getState().bringToFront("detail"));
+        act(() => { usePanelFrontStore.getState().bringToFront("detail"); });
         fireEvent.focus(screen.getByRole("button", { name: "中のボタン" }));
       },
       front: true,

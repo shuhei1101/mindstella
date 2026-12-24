@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_float, as_list
 from playwright.sync_api import expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -51,6 +54,6 @@ def test_narrow(open_story: OpenStory) -> None:
     page = open_story("shared-itemdates--narrow")
     groups = page.locator("[data-part='item-dates'] > span")
     # 検証
-    heights = groups.evaluate_all("items => items.map((e) => e.getBoundingClientRect().height)")
-    line_height = groups.first.evaluate("(element) => parseFloat(getComputedStyle(element).lineHeight)")
-    assert all(height < line_height * 1.5 for height in heights)
+    heights = as_list(cast(object, groups.evaluate_all("items => items.map((e) => e.getBoundingClientRect().height)")))
+    line_height = as_float(cast(object, groups.first.evaluate("(element) => parseFloat(getComputedStyle(element).lineHeight)")))
+    assert all(as_float(height) < line_height * 1.5 for height in heights)

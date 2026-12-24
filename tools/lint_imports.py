@@ -80,6 +80,13 @@ def run_lint_imports(scripts: Path, modules: list[str], *, root: Path, args: lis
         return completed.returncode
 
 
+class _CliArgs(argparse.Namespace):
+    """argparse で解析したコマンドの引数。"""
+
+    root: Path
+    scripts: Path | None
+
+
 def main(argv: list[str] | None = None) -> int:
     """root_packages と scripts/*.py を照合し、合えば lint-imports の終了コードを返却する。"""
     parser = argparse.ArgumentParser(
@@ -91,9 +98,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--scripts", type=Path, default=None, help=f"検査するフォルダ（既定は {{root}}/{SCRIPTS_DIR}）"
     )
-    options, rest = parser.parse_known_args(argv)
-    root = Path(options.root)
-    scripts = Path(options.scripts) if options.scripts is not None else root / SCRIPTS_DIR
+    options, rest = parser.parse_known_args(argv, namespace=_CliArgs())
+    root = options.root
+    scripts = options.scripts if options.scripts is not None else root / SCRIPTS_DIR
 
     # 1. 契約の root_packages を参照する
     try:

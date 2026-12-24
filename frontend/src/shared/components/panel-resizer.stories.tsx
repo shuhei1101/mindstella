@@ -12,7 +12,7 @@ const PanelStage = (props: ComponentProps<typeof PanelResizer>) => {
   const [width, setWidth] = useState(props.width);
   return (
     <div className={classes.box} style={{ width, maxWidth: "100%", marginLeft: props.side === "left" ? "auto" : undefined }}>
-      <p className={classes.text}>{`${props.label}: ${width}px`}</p>
+      <p className={classes.text}>{`${props.label}: ${String(width)}px`}</p>
       <PanelResizer
         {...props}
         width={width}

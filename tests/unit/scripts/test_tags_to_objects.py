@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeThread, MakeWorkspace, SnapshotTree, WriteThreads
+from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -22,7 +24,7 @@ UPDATED_T0 = "2026-01-01T00:00:00+00:00"
 
 
 @pytest.fixture
-def tags_to_objects(scripts_dir: Path) -> ModuleType:
+def tags_to_objects(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_12_0_tags_to_objects", path)
@@ -30,17 +32,17 @@ def tags_to_objects(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの種類ごとの YAML の items を読み込む。"""
-    data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def test_tags_to_objects(
-    tags_to_objects: ModuleType,
+    tags_to_objects: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_thread: MakeThread,
@@ -72,7 +74,7 @@ def test_tags_to_objects(
 
 
 def test_tags_to_objects_when_applied(
-    tags_to_objects: ModuleType,
+    tags_to_objects: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -90,7 +92,7 @@ def test_tags_to_objects_when_applied(
 
 
 def test_tags_to_objects_when_broken(
-    tags_to_objects: ModuleType,
+    tags_to_objects: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,

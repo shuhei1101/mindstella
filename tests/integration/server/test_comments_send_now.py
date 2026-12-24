@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
 from claude_pane_fixtures import StartClaudePane
-from json_values import as_dict, as_dicts, as_list
+from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import (
@@ -33,8 +34,8 @@ CLOSED_EVENT = {"kind": "closed", "author": "user", "reason": None, "created": "
 
 def _comment_ids(root: Path) -> list[str]:
     """comments.yaml のレビュー中の書き込みの ID を並びのまま返却する。"""
-    saved = yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))
-    return [item["id"] for item in saved["items"]]
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
+    return [as_str(item["id"]) for item in as_dicts(saved["items"])]
 
 
 def test_normal(
@@ -57,15 +58,15 @@ def test_normal(
     assert (body["thread"], body["post"], body["entered"]) == ("TH-1", "TH-1-1", False)
     threads = read_threads(root)
     assert [(item["id"], item["status"], item["target"]) for item in threads] == [("TH-1", "open", "D-1")]
-    post = as_list(threads[0]["posts"])[0]
-    assert (as_dict(post)["author"], as_dict(post)["body"], as_dict(post)["read"], as_dict(post)["taken"], as_dict(post)["seen"]) == (
+    post = as_dict(as_list(threads[0]["posts"])[0])
+    assert (post["author"], post["body"], post["read"], post["taken"], post["seen"]) == (
         "user",
         "案 A にする",
         False,
         None,
         True,
     )
-    assert "comment" not in as_dict(post)
+    assert "comment" not in post
     assert _comment_ids(root) == ["C-1"]
 
 
@@ -101,8 +102,8 @@ def test_normal_when_reply(
     assert result.json()["thread"] == "TH-1"
     threads = read_threads(root)
     assert [item["id"] for item in threads] == ["TH-1"]
-    last = as_list(threads[0]["posts"])[-1]
-    assert (len(as_list(threads[0]["posts"])), as_dict(last)["author"], as_dict(last)["body"]) == (3, "user", "案 A にする")
+    last = as_dict(as_list(threads[0]["posts"])[-1])
+    assert (len(as_list(threads[0]["posts"])), last["author"], last["body"]) == (3, "user", "案 A にする")
     assert _comment_ids(root) == ["C-1"]
 
 

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, cast
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
+from json_values import as_strs
 from playwright.sync_api import Page, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
@@ -58,7 +59,7 @@ def _spa_search(page: Page) -> dict[str, str]:
 
 def _tile_ids(page: Page, tile_id: str) -> list[str]:
     """タイルに並んでいる行の ID を上から返却する。"""
-    return page.eval_on_selector_all(f"#{tile_id} button[data-id]", "b => b.map(x => x.dataset.id)")
+    return as_strs(cast(object, page.eval_on_selector_all(f"#{tile_id} button[data-id]", "b => b.map(x => x.dataset.id)")))
 
 
 @pytest.fixture
@@ -101,7 +102,7 @@ def served_unread_threads(
 
 def _texts(page: Page, selector: str) -> list[str]:
     """セレクタに該当する要素の文字を上から返却する。"""
-    return page.eval_on_selector_all(selector, "els => els.map(e => e.textContent)")
+    return as_strs(cast(object, page.eval_on_selector_all(selector, "els => els.map(e => e.textContent)")))
 
 
 def test_tiles_are_laid_out(write_sample_preview: WriteSamplePreview, page: Page) -> None:
@@ -124,11 +125,11 @@ def test_topbar(write_sample_preview: WriteSamplePreview, page: Page) -> None:
     open_spa(page, url)
     # 検証
     assert page.get_attribute("header span[title]", "title") == "要件出しのスキル mindmap を設計する"
-    tabs = page.eval_on_selector_all(f"{TABBAR} a", "links => links.map(a => a.dataset.tab)")
+    tabs = cast(object, page.eval_on_selector_all(f"{TABBAR} a", "links => links.map(a => a.dataset.tab)"))
     assert tabs == ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
-    counts = page.eval_on_selector_all(
+    counts = cast(object, page.eval_on_selector_all(
         f"{TABBAR} a[data-tab] > span", "spans => spans.map(s => s.closest('a').dataset.tab + ':' + s.textContent)"
-    )
+    ))
     assert counts == ["decisions:5", "docs:2", "external:0", "tasks:3", "research:1", "terms:1", "notes:1", "logs:1"]
     assert page.get_attribute(f'{TABBAR} a[data-tab="overview"]', "aria-current") == "page"
 
@@ -153,7 +154,7 @@ def test_topbar_search_opens_dialog(write_sample_preview: WriteSamplePreview, pa
     page.get_by_role("button", name="すべての項目を検索").click()
     # 検証
     expect(page.get_by_role("dialog", name="すべての項目を検索")).to_be_visible()
-    assert page.evaluate("location.pathname + location.search") == f"{urlsplit(url).path.rsplit('/', 1)[0]}/?search=1"
+    assert cast(object, page.evaluate("location.pathname + location.search")) == f"{urlsplit(url).path.rsplit('/', 1)[0]}/?search=1"
 
 
 def test_topbar_theme(write_sample_preview: WriteSamplePreview, page: Page) -> None:
@@ -167,8 +168,8 @@ def test_topbar_theme(write_sample_preview: WriteSamplePreview, page: Page) -> N
     page.reload()
     page.wait_for_selector("#tile-open")
     # 検証
-    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
-    assert page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))).theme") == "dark"
+    assert cast(object, page.evaluate("document.documentElement.dataset.theme")) == "dark"
+    assert cast(object, page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))).theme")) == "dark"
     assert page.locator('header button[aria-label="ライトに切り替え"]').count() == 1
 
 
@@ -395,7 +396,7 @@ def test_kinds_override(
     # 実行
     open_spa(page, url)
     # 検証
-    assert page.eval_on_selector_all(f"{TABBAR} a", "links => links.map(a => a.dataset.tab)") == tabs
+    assert cast(object, page.eval_on_selector_all(f"{TABBAR} a", "links => links.map(a => a.dataset.tab)")) == tabs
     assert page.locator(f"#tile-open {SHOW_ALL}").count() == open_show_all
 
 def test_region(write_sample_preview: WriteSamplePreview, page: Page) -> None:
@@ -406,7 +407,7 @@ def test_region(write_sample_preview: WriteSamplePreview, page: Page) -> None:
     page.set_viewport_size({"width": 1280, "height": 520})
     page.wait_for_function("innerHeight === 520")
     # 実行
-    metrics = page.evaluate(REGION_JS)
+    metrics = cast(object, page.evaluate(REGION_JS))
     # 検証
     assert metrics == {"pageFits": True, "mainScrolls": True, "headerTop": 0, "tabsBottomInView": True}
 
@@ -420,7 +421,7 @@ def test_fit_smallest(write_sample_preview: WriteSamplePreview, page: Page) -> N
     page.set_viewport_size({"width": 320, "height": 568})
     page.wait_for_function("innerWidth === 320")
     # 検証
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth") is True
+    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth")) is True
     link = page.locator(f"#tile-open {SHOW_ALL}").bounding_box()
     assert link is not None
     assert link["x"] >= 0

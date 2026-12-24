@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlsplit
 
 from playwright.sync_api import ConsoleMessage, Error, Locator, Page
@@ -80,9 +81,9 @@ def open_doc_loaded(page: Page, preview_url: str, item_id: str, text: str) -> No
 
 def wcag_violations(page: Page) -> list[str]:
     """画面全体に WCAG 2.1 の A・AA の規則を適用し、違反を `{規則}: {要素}` の行で返却する。"""
-    if not page.evaluate("typeof axe !== 'undefined'"):
+    if not cast(object, page.evaluate("typeof axe !== 'undefined'")):
         page.add_script_tag(path=str(AXE_SCRIPT))
-    violations: list[str] = page.evaluate(AXE_WCAG_JS)
+    violations = cast("list[str]", page.evaluate(AXE_WCAG_JS))
     return violations
 
 
@@ -149,17 +150,17 @@ SELECT_BETWEEN_JS = """([selector, from, to]) => {
 }"""
 
 
-def press_comment_add(scope: Locator, select: Callable[[], None]) -> None:
+def press_comment_add(scope: Locator, select: Callable[[], object]) -> None:
     """文字を選んで、scope の中の mdmark のコメントのボタンを押す。"""
     _press_selection_button(scope.locator("button.mdmark-comment-add"), select)
 
 
-def press_selection_search(scope: Locator, select: Callable[[], None]) -> None:
+def press_selection_search(scope: Locator, select: Callable[[], object]) -> None:
     """文字を選んで、scope の中の、mdmark のコメントのボタンの右に並ぶ検索のボタンを押す。"""
     _press_selection_button(scope.locator("button.mdmark-comment-add ~ * button.mdmark-selection-action"), select)
 
 
-def _press_selection_button(button: Locator, select: Callable[[], None]) -> None:
+def _press_selection_button(button: Locator, select: Callable[[], object]) -> None:
     """文字を選んで、選んだ箇所に出るボタンを押す。押す前に選択が外れたら選び直す。"""
     # 本文と値ごとにボタンの要素があるため、出ているものだけを押す
     button = button.filter(visible=True)

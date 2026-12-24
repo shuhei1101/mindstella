@@ -70,7 +70,7 @@ def load_record_types() -> ModuleType:
 
 def schema_keys(file_name: str, pointer: str) -> tuple[set[str], set[str]]:
     """スキーマのファイルの JSON Pointer の位置の、properties のキーと required のキーを返却する。"""
-    node: object = json.loads((SCHEMAS_DIR / file_name).read_text(encoding="utf-8"))
+    node = cast(object, json.loads((SCHEMAS_DIR / file_name).read_text(encoding="utf-8")))
     for token in pointer.split("/")[1:]:
         # 配列は位置、オブジェクトはキーでたどる
         if isinstance(node, list):
@@ -85,7 +85,7 @@ def schema_keys(file_name: str, pointer: str) -> tuple[set[str], set[str]]:
 
 def typed_dict_keys(name: str) -> tuple[set[str], set[str]]:
     """record_types.py の TypedDict の全てのキーと必須のキーを返却する。"""
-    typed_dict: type = getattr(load_record_types(), name)
+    typed_dict = cast("type", getattr(load_record_types(), name))
     required = set(cast(frozenset[str], typed_dict.__required_keys__))
     optional = set(cast(frozenset[str], typed_dict.__optional_keys__))
     return required | optional, required
@@ -93,7 +93,7 @@ def typed_dict_keys(name: str) -> tuple[set[str], set[str]]:
 
 def typed_dict_names(module: ModuleType) -> set[str]:
     """モジュールが定義する TypedDict の名前を返却する。"""
-    return {name for name, value in vars(module).items() if is_typeddict(value)}
+    return {name for name, value in cast("dict[str, object]", vars(module)).items() if is_typeddict(value)}
 
 
 @pytest.mark.parametrize(

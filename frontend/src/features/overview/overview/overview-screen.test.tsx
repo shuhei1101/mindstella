@@ -45,7 +45,7 @@ describe("OverviewScreen", () => {
     // 実行
     await userEvent.click(within(review).getByRole("button", { name: /すべて表示/ }));
     // 検証
-    await waitFor(() => expect(decodeURIComponent(window.location.search)).toContain("f.status=要見直し"));
+    await waitFor(() => { expect(decodeURIComponent(window.location.search)).toContain("f.status=要見直し"); });
     expect(window.location.search).toContain("tab=decisions");
     expect(window.location.search).toContain("view=table");
   });
@@ -78,7 +78,7 @@ describe("OverviewScreen", () => {
     // 実行
     await userEvent.click(await within(unread).findByRole("button", { name: /TH-1/ }));
     // 検証
-    await waitFor(() => expect(window.location.search).toContain("panel=comments"));
+    await waitFor(() => { expect(window.location.search).toContain("panel=comments"); });
     expect(window.location.search).toContain("thread=TH-1");
   });
 });

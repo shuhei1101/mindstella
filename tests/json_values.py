@@ -56,3 +56,22 @@ def as_int(value: object) -> int:
     if not isinstance(value, int) or isinstance(value, bool):
         raise TypeError(f"整数ではありません: {type(value).__name__}")
     return value
+
+
+def as_float(value: object) -> float:
+    """値を数（整数を含み、真偽値を除く）として参照する。"""
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        raise TypeError(f"数ではありません: {type(value).__name__}")
+    return value
+
+
+def as_bool(value: object) -> bool:
+    """値を真偽値として参照する。"""
+    if not isinstance(value, bool):
+        raise TypeError(f"真偽値ではありません: {type(value).__name__}")
+    return value
+
+
+def as_strs(value: object) -> list[str]:
+    """値を文字列の配列として参照する。"""
+    return [as_str(element) for element in as_list(value)]

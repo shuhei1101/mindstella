@@ -9,7 +9,6 @@ directory: |-
   vitest.config.ts        jsdom・setupFiles・coverage・テストの上限（testTimeout）・ワーカー数の上限（maxWorkers）
   orval.config.ts         frontend/openapi.yaml から shared/api/generated/ へ生成する
   eslint.config.js        React の側（frontend/src）だけに当てる lint
-  eslint-suppressions.json  既存の違反の一括の抑止。eslint が書き出し、手では編集しない
   postcss.config.js       CSS Modules を postcss-preset-mantine と postcss-simple-vars で変換する（ブレークポイントの変数は frontend/src/shared/styles/breakpoints.json から作る）
   stylelint.config.js     CSS Modules の色・px・フォントの直書きと無い CSS 変数の参照を検査する
   tools/generate-css-types.mjs  tsc と ESLint が参照する、CSS Modules のクラス名の型宣言を生成する（`npm run typecheck`・`npm run lint`）
@@ -155,7 +154,7 @@ notes:
     - `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]`
     - `:matches(TSFunctionType, TSMethodSignature)[params.length>1]`
 
-    `export` しない関数とコールバックは報告しない。並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられないため。外部が引数を決める関数と関数型（注記『引数の受け方』の表）は、理由を記載した `eslint-disable-next-line` で除外する。違反は `eslint-suppressions.json` に記録せず、修正する。
+    `export` しない関数とコールバックは報告しない。並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられないため。外部が引数を決める関数と関数型（注記『引数の受け方』の表）は、理由を記載した `eslint-disable-next-line` で除外する。違反は修正する。
 
     検出は単体テスト `frontend/src/shared/core/object-params.lint.test.ts` で確認する。
 
@@ -167,7 +166,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` は抑止の記録がほかの検査と混ざり、`max-params` はコールバックも誤りにする |
+    | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` に加えると、`eslint-disable-next-line` で除外した行でほかの検査も無効になり、`max-params` はコールバックも誤りにする |
   型検査: |-
     tsc と ESLint を、knowledge の規約『TypeScript のスタイル』の「tsconfig と typescript-eslint の設定」で実行する。
 
@@ -190,8 +189,23 @@ notes:
     | 違反 | 扱い |
     | --- | --- |
     | tsc の全ての違反 | 修正する |
-    | ESLint の `no-confusing-void-expression`・`no-unnecessary-condition`・`restrict-template-expressions` | 既存の違反を `npm run lint -- --suppress-rule {規則}` で `eslint-suppressions.json` に記録する |
-    | ESLint のほかの規則 | 修正する |
+    | ESLint の全ての違反 | 修正する。一括の抑止（`eslint-suppressions.json`）は配置しない |
+
+    次の 3 規則の違反は、画面の動作を変えずに修正する。
+
+    | 規則 | 修正方法 |
+    | --- | --- |
+    | `no-confusing-void-expression` | 戻り値の無い式を返却するアロー関数を、波括弧の本体にする |
+    | `no-unnecessary-condition` | 型の宣言が実際の値と一致するかを確認する。一致する場合は条件を削除し、一致しない場合は型を修正して条件を残す |
+    | `restrict-template-expressions` | 数値を `String()` で文字列にする。値が無い場合のある式は、無い場合の文字列を明示する |
+
+    型の宣言が実際の値と一致せず、条件を残す箇所は次のとおり。
+
+    | 箇所 | 実際の値 | 型の修正 |
+    | --- | --- | --- |
+    | `Item` の `created`・`updated`（『records』） | `history.yaml` に行が無い項目は持たない | 省略できるキーにする。部品『項目の日時』には、値が無い場合に空文字を指定する |
+    | `document.fonts`（『topbar』） | 単体テストの jsdom は持たない | 参照する箇所で、`fonts` を省略できる型として参照する |
+    | イベントの `target` の `closest`（『term-tips』） | `target` が `document` の場合は持たない | 参照する箇所で、`closest` を省略できる型として参照する |
 
     `exactOptionalPropertyTypes` の違反は、値を受ける側で修正方法を選ぶ。
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
@@ -15,6 +15,8 @@ from fixture_types import (
     SnapshotTree,
     WriteThreads,
 )
+from json_values import as_dict
+from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -25,7 +27,7 @@ CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
 
 
 @pytest.fixture
-def tags_to_vocabulary(scripts_dir: Path) -> ModuleType:
+def tags_to_vocabulary(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_10_0_tags_to_vocabulary", path)
@@ -33,16 +35,16 @@ def tags_to_vocabulary(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _read_config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def test_tags_to_vocabulary(
-    tags_to_vocabulary: ModuleType,
+    tags_to_vocabulary: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_thread: MakeThread,
@@ -77,7 +79,7 @@ def test_tags_to_vocabulary(
 
 
 def test_tags_to_vocabulary_when_existing(
-    tags_to_vocabulary: ModuleType,
+    tags_to_vocabulary: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     valid_settings: dict[str, object],
@@ -97,7 +99,7 @@ def test_tags_to_vocabulary_when_existing(
 
 
 def test_tags_to_vocabulary_when_no_tags(
-    tags_to_vocabulary: ModuleType,
+    tags_to_vocabulary: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -115,7 +117,7 @@ def test_tags_to_vocabulary_when_no_tags(
 
 
 def test_tags_to_vocabulary_when_broken(
-    tags_to_vocabulary: ModuleType,
+    tags_to_vocabulary: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,

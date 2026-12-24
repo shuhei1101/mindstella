@@ -76,7 +76,7 @@ describe("DetailPanel", () => {
     // 検証
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const heading = await within(panel).findByRole("heading", { level: 2 });
-    expect(heading.textContent?.trim()).toBe(expected);
+    expect(heading.textContent.trim()).toBe(expected);
   });
 
   // 本文の差分（正常系）
@@ -120,7 +120,7 @@ describe("DetailPanel", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const body = panel.querySelector<HTMLElement>(".panel-body");
     // 検証
-    await waitFor(() => expect(body?.scrollTop).toBe(80));
+    await waitFor(() => { expect(body?.scrollTop).toBe(80); });
     sessionStorage.clear();
   });
 
@@ -223,18 +223,18 @@ describe("DetailPanel", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const scroller = (): HTMLElement => within(panel).getByRole("region", { name: "詳細の本文" });
     // 検証（開いたとき）
-    await waitFor(() => expect(main[0] === null ? scroller().scrollTop !== 300 : scroller().scrollTop === main[0]).toBe(true));
+    await waitFor(() => { expect(main[0] === null ? scroller().scrollTop !== 300 : scroller().scrollTop === main[0]).toBe(true); });
     // 実行（関連へ切り替え、200 までスクロールする）
     await userEvent.click(headerTab({ panel, name: "関連" }));
     // 検証
-    await waitFor(() => expect(scroller().scrollTop).toBe(120));
+    await waitFor(() => { expect(scroller().scrollTop).toBe(120); });
     // 実行
     scroller().scrollTop = 200;
     fireEvent.scroll(scroller());
     await userEvent.click(headerTab({ panel, name: "本文" }));
     // 検証
     expect(JSON.parse(sessionStorage.getItem("mindmap-body-scroll") ?? "null")).toMatchObject({ "D-1": { related: 200 } });
-    await waitFor(() => expect(main[1] === null ? scroller().scrollTop !== 300 : scroller().scrollTop === main[1]).toBe(true));
+    await waitFor(() => { expect(main[1] === null ? scroller().scrollTop !== 300 : scroller().scrollTop === main[1]).toBe(true); });
     sessionStorage.clear();
     rects.mockRestore();
   });
@@ -252,7 +252,7 @@ describe("DetailPanel", () => {
     fireEvent.keyDown(separator, { key: "End" });
     // 検証
     expect(separator).toHaveAttribute("aria-valuemax", "1396");
-    await waitFor(() => expect(panel.style.width).toBe("1396px"));
+    await waitFor(() => { expect(panel.style.width).toBe("1396px"); });
     usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
     sessionStorage.clear();
   });
@@ -286,7 +286,7 @@ describe("DetailPanel", () => {
       name: "左のパネルを前に出した",
       overlapsLeft: true,
       operate: (): Promise<void> => {
-        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        act(() => { usePanelFrontStore.getState().bringToFront("left"); });
         return Promise.resolve();
       },
       expected: "back",
@@ -295,7 +295,7 @@ describe("DetailPanel", () => {
       name: "本文を押した",
       overlapsLeft: true,
       operate: async (): Promise<void> => {
-        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        act(() => { usePanelFrontStore.getState().bringToFront("left"); });
         fireEvent.pointerDown(await screen.findByText("D-1の本文"));
       },
       expected: "front",
@@ -304,10 +304,10 @@ describe("DetailPanel", () => {
       name: "関係する項目へ移った",
       overlapsLeft: true,
       operate: async (): Promise<void> => {
-        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        act(() => { usePanelFrontStore.getState().bringToFront("left"); });
         const panel = screen.getByRole("complementary", { name: /詳細/ });
         await userEvent.click(headerTab({ panel, name: "関連" }));
-        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        act(() => { usePanelFrontStore.getState().bringToFront("left"); });
         await userEvent.click(within(panel).getByRole("link", { name: /D-8/ }));
       },
       expected: "front",
@@ -423,12 +423,11 @@ describe("DetailPanel", () => {
     // 実行（選択を取り消す）
     await user.click(await within(panel).findByRole("button", { name: "案 B を選んでいます（未送信）" }));
     // 検証
-    await waitFor(() =>
-      expect(calls).toEqual([
+    await waitFor(() => { expect(calls).toEqual([
         { method: "POST", path: "/api/comments", body: { target: "D-1", choice: { key: "A" } } },
         { method: "PATCH", path: "/api/comments/C-1", body: { choice: { key: "B" } } },
         { method: "DELETE", path: "/api/comments/C-1", body: null },
-      ]),
+      ]); },
     );
   });
 
@@ -482,7 +481,7 @@ describe("DetailPanel", () => {
     // 検証
     expect(shownTitle).toBe(title);
     if (moved) {
-      await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("docs"));
+      await waitFor(() => { expect(new URLSearchParams(window.location.search).get("tab")).toBe("docs"); });
       expect(requestLocate).toHaveBeenCalledWith({ id: "A-3", tab: "docs" });
     } else {
       expect(new URLSearchParams(window.location.search).get("tab")).toBe(new URLSearchParams(url.slice(1)).get("tab"));
@@ -523,9 +522,9 @@ describe("DetailPanel", () => {
     const show = (quote: string): void => { act(() => { showLocation({ target: "A-1", loc: { kind: "body", quote, prefix: "", suffix: "" } }); }); };
     // 実行・検証
     show("1 つ目の文");
-    await waitFor(() => expect(hits()).toEqual(["p1"]));
+    await waitFor(() => { expect(hits()).toEqual(["p1"]); });
     show("2 つ目の文");
-    await waitFor(() => expect(hits()).toEqual(["p2"]));
+    await waitFor(() => { expect(hits()).toEqual(["p2"]); });
   });
 
   // 一覧の行にフォーカスがある間の j は、移った先の行へフォーカスを移す（正常系）
@@ -540,14 +539,14 @@ describe("DetailPanel", () => {
     renderRoute("/?tab=decisions&view=table");
     const main = await screen.findByRole("main");
     const rowButton = (id: string): HTMLElement | null => main.querySelector(`button[data-id="${id}"]`);
-    await waitFor(() => expect(rowButton("D-2")).not.toBeNull());
+    await waitFor(() => { expect(rowButton("D-2")).not.toBeNull(); });
     await userEvent.click(rowButton("D-2") ?? main);
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     act(() => { (fromRow ? rowButton("D-2") : within(panel).getByRole("button", { name: "全画面表示" }))?.focus(); });
     // 実行
     await userEvent.keyboard("j");
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("D-3"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("id")).toBe("D-3"); });
     if (fromRow) {
       await waitFor(() => expect(rowButton("D-3")).toHaveFocus());
     } else {
@@ -566,7 +565,7 @@ describe("DetailPanel", () => {
     renderRoute("/?tab=decisions&view=table");
     const main = await screen.findByRole("main");
     const rowButton = (id: string): HTMLElement | null => main.querySelector(`button[data-id="${id}"]`);
-    await waitFor(() => expect(rowButton("D-1")).not.toBeNull());
+    await waitFor(() => { expect(rowButton("D-1")).not.toBeNull(); });
     await userEvent.click(rowButton("D-1") ?? main);
     await screen.findByRole("complementary", { name: /詳細/ });
     act(() => { rowButton("D-1")?.focus(); });
@@ -594,7 +593,7 @@ describe("DetailPanel", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "一覧で場所を表示する" }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("external"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("tab")).toBe("external"); });
     expect(requestLocate).toHaveBeenCalledWith({ id: "A-2", tab: "external" });
     requestLocate.mockRestore();
   });
@@ -622,7 +621,7 @@ describe("DetailPanel", () => {
     // 検証
     expect(within(panel).queryByRole("button", { name: "編集する" })).toBeNull();
     expect(panel.textContent.includes("配信元の本文")).toBe(!retry);
-    await waitFor(() => expect(calls - before).toBe(retry ? 1 : 0));
+    await waitFor(() => { expect(calls - before).toBe(retry ? 1 : 0); });
   });
 
   // 「不採用」を、表示しているバージョンが決定済みの検討事項でだけ出す（正常系）

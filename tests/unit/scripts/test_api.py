@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import api
 import pytest
@@ -12,6 +13,7 @@ import workspaces
 from context_fixtures import FakeContext
 from errors import ApiError
 from fakes import fake_like, ignoring_args
+from json_values import as_dict
 from migration_gate import MigrationGate
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -76,7 +78,7 @@ def test_build_routes() -> None:
         ),
     ],
 )
-def test_check_host(headers: dict[str, str], allowed: bool) -> None:
+def test_check_host(headers: dict[str, str], *, allowed: bool) -> None:
     """端末の中の Host だけを通す。"""
     request = _request(headers)
     if allowed:
@@ -94,7 +96,7 @@ def test_problem_response() -> None:
     )
     assert response.status_code == 409
     assert response.headers["content-type"].startswith("application/problem+json")
-    body = json.loads(bytes(response.body))
+    body = as_dict(cast(object, json.loads(bytes(response.body))))
     assert body["status"] == 409
     assert body["stage"] == "exists"
     assert body["detail"] == "起動中です"

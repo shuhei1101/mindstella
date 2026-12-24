@@ -64,7 +64,7 @@ export const TitleHidden: Story = { args: { title: "図の拡大", titleHidden: 
 
 /** 幅 390px。contentClassName で幅を指定すると、左右に余白を保つ */
 export const Narrow: Story = {
-  args: { title: "録音を取り消しますか", description: "話した内容は文字起こしせずに破棄します。", contentClassName: classes.narrow ?? "", children: <Button color="red">録音を取り消す</Button> },
+  args: { title: "録音を取り消しますか", description: "話した内容は文字起こしせずに破棄します。", contentClassName: classes.narrow, children: <Button color="red">録音を取り消す</Button> },
   parameters: {
     viewport: {
       options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } },

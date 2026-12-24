@@ -60,22 +60,22 @@ def test_normal(
     assert result.data is not None
     items = result.data["items"]
     assert [item["id"] for item in as_dicts(items)] == ["TH-3", "TH-1"]
-    first = as_list(items)[1]
-    assert (as_dict(first)["target"], as_dict(first)["target_title"], as_dict(first)["last_author"], as_dict(first)["last_at"]) == (
+    first = as_dict(as_list(items)[1])
+    assert (first["target"], first["target_title"], first["last_author"], first["last_at"]) == (
         "D-1",
         "写しの取り方",
         "ai",
         T_0100,
     )
-    assert (as_dict(first)["posts"], as_dict(first)["ai_unread"], as_dict(first)["awaiting"]) == (2, 1, 0)
-    unsummarized = as_list(items)[0]
-    assert (as_dict(unsummarized)["summary"], as_dict(unsummarized)["target"], as_dict(unsummarized)["last_author"]) == (
+    assert (first["posts"], first["ai_unread"], first["awaiting"]) == (2, 1, 0)
+    unsummarized = as_dict(as_list(items)[0])
+    assert (unsummarized["summary"], unsummarized["target"], unsummarized["last_author"]) == (
         None,
         None,
         "user",
     )
-    assert "\n" not in as_str(as_dict(unsummarized)["head"])
-    assert len(as_str(as_dict(unsummarized)["head"])) == 80
+    assert "\n" not in as_str(unsummarized["head"])
+    assert len(as_str(unsummarized["head"])) == 80
     assert all({"body", "events"}.isdisjoint(item) for item in as_dicts(items))
     assert snapshot_tree(root) == before
 
@@ -102,8 +102,8 @@ def test_normal_when_awaiting(
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    items = result.data["items"]
-    assert {item["id"]: (item["status"], item["awaiting"]) for item in as_dicts(items)} == {
+    items = as_dicts(result.data["items"])
+    assert {item["id"]: (item["status"], item["awaiting"]) for item in items} == {
         "TH-1": ("open", 1),
         "TH-2": ("closed", 1),
     }

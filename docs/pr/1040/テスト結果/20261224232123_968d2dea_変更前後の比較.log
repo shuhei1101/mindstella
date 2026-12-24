@@ -1,0 +1,108 @@
+ストーリーの比較（変更前: origin/develop b57ca3ac、変更後: 968d2dea。Chromium・幅 1280px・高さ 800px）
+全ストーリーを両方のビルドで開き、DOM と画面の画像を比べた。差が出たストーリーのみを繰り返し開いた。dom: DOM の差、img: 画像の差、err: エラーの有無の差、RENDER_ERR: 描画の失敗
+
+## 全件
+100
+200
+300
+400
+500
+600
+700
+total 758 bad 46
+('app-previewshell-displaysettingspanel--reordered', ['img'], [], [])
+('app-previewshell-threadpanel--kept-by-user', ['img'], [], [])
+('app-previewshell-threadpanel--open', ['img'], [], [])
+('app-previewshell-pendingeditspanel--local-rule-blocked', ['img'], [], [])
+('app-previewshell-pendingeditspanel--many', ['dom', 'img'], [], [])
+('features-detail-detailpanelscreen--header-tabs-with-many-comments', ['img'], [], [])
+('features-detail-detailpanelscreen--header-tabs-with-comments', ['img'], [], [])
+('features-detail-detailpanelscreen--locate-narrow', ['img'], [], [])
+('features-settings-workspacesettingsscreen--compact-docs-adding', ['dom'], [], [])
+('features-settings-workspacesettingsscreen--specified-account', ['img'], [], [])
+('features-settings-workspacesettingsscreen--switch-opened', ['img'], [], [])
+('features-settings-workspacesettingsscreen--restarting', ['img'], [], [])
+('features-settings-workspacesettingsscreen--switched', ['img'], [], [])
+('features-settings-workspacesettingsscreen--new-conversation-confirm', ['img'], [], [])
+('features-settings-workspacesettingsscreen--switch-failed', ['img'], [], [])
+('features-settings-workspacesettingsscreen--long-text', ['dom'], [], [])
+('shared-filterdrawer--narrow', ['img'], [], [])
+('shared-filterdrawer--text-conditions', ['img'], [], [])
+('shared-filterdrawer--text-composing', ['img'], [], [])
+('shared-historydialog--change-set-selected', ['img'], [], [])
+('shared-historydialog--unread', ['img'], [], [])
+('shared-historydialog--long-text', ['img'], [], [])
+('shared-historydialog--narrow', ['img'], [], [])
+('shared-historydialog--external', ['img'], [], [])
+('shared-historydialog--turn-diff-no-writes', ['img'], [], [])
+('shared-historydialog--turn-diff-no-changes', ['img'], [], [])
+('shared-markdownbody--opaque-background', ['dom'], [], [])
+('shared-markdownbody--code-block', ['img'], [], [])
+('shared-markdownbody--code-copied', ['img'], [], [])
+('shared-markdownbody--audio-embed', ['img'], [], [])
+('shared-markdownbody--in-thread-post', ['img'], [], [])
+('shared-markdownbody--embed-unsupported', ['img'], [], [])
+('shared-markdownbody--embed-missing-long-path', ['img'], [], [])
+('shared-markdownbody--embed-missing-many', ['img'], [], [])
+('shared-markdownbody--media-max-height', ['img'], [], [])
+('shared-selectioncomment--below', ['dom', 'img'], [], [])
+('shared-selectioncomment--narrow', ['dom', 'img'], [], [])
+('shared-sendform--long', ['img'], [], [])
+('shared-sendform--cancel-confirm', ['img'], [], [])
+('shared-table--scrolled-columns', ['img'], [], [])
+('shared-termtip--many', ['img'], [], [])
+('shared-termtip--item-id', ['img'], [], [])
+('shared-termtip--thread-id', ['img'], [], [])
+('shared-tooltiplayer--at-screen-edge', ['img'], [], [])
+('shared-topbar--filter', ['img'], [], [])
+('shared-topbar--pending-fit-narrowest', ['img'], [], [])
+
+## 差が出た分 1 回目
+total 46 bad 13
+('app-previewshell-pendingeditspanel--many', ['dom', 'img'], [], [])
+('features-detail-detailpanelscreen--header-tabs-with-comments', ['img'], [], [])
+('features-settings-workspacesettingsscreen--compact-docs-adding', ['dom'], [], [])
+('shared-filterdrawer--narrow', ['img'], [], [])
+('shared-filterdrawer--text-conditions', ['img'], [], [])
+('shared-historydialog--change-set-selected', ['img'], [], [])
+('shared-historydialog--turn-diff-no-changes', ['img'], [], [])
+('shared-markdownbody--embed-unsupported', ['img'], [], [])
+('shared-markdownbody--embed-missing-long-path', ['img'], [], [])
+('shared-markdownbody--embed-missing-many', ['img'], [], [])
+('shared-markdownbody--media-max-height', ['img'], [], [])
+('shared-sendform--long', ['img'], [], [])
+('shared-termtip--many', ['img'], [], [])
+
+## 2 回目
+total 13 bad 9
+('shared-filterdrawer--narrow', ['img'], [], [])
+('shared-filterdrawer--text-conditions', ['img'], [], [])
+('shared-historydialog--turn-diff-no-changes', ['img'], [], [])
+('shared-markdownbody--embed-unsupported', ['img'], [], [])
+('shared-markdownbody--embed-missing-long-path', ['img'], [], [])
+('shared-markdownbody--embed-missing-many', ['img'], [], [])
+('shared-markdownbody--media-max-height', ['img'], [], [])
+('shared-sendform--long', ['img'], [], [])
+('shared-termtip--many', ['img'], [], [])
+
+## 3 回目
+total 9 bad 5
+('shared-filterdrawer--narrow', ['img'], [], [])
+('shared-filterdrawer--text-conditions', ['img'], [], [])
+('shared-markdownbody--embed-unsupported', ['img'], [], [])
+('shared-markdownbody--embed-missing-many', ['img'], [], [])
+('shared-markdownbody--media-max-height', ['img'], [], [])
+
+## 4 回目
+total 5 bad 3
+('shared-filterdrawer--narrow', ['img'], [], [])
+('shared-markdownbody--embed-missing-many', ['img'], [], [])
+('shared-markdownbody--media-max-height', ['img'], [], [])
+
+## 残った 3 件を 12 回ずつ開いた画像のハッシュ（common: 変更の前後の両方で出た画像）
+shared-filterdrawer--narrow {'after': ['39b027', 'efca07'], 'before': ['39b027', 'efca07']} common {'efca07', '39b027'}
+shared-markdownbody--embed-missing-many {'after': ['02392b', '0815a9', '3aee09', 'af2a71', 'e42497', 'f15d0d'], 'before': ['02392b', '0815a9', '76c30c', 'af2a71', 'bf9f4f', 'e42497']} common {'02392b', 'af2a71', 'e42497', '0815a9'}
+shared-markdownbody--media-max-height {'after': ['0bb251', '571fa7', '5964c5', 'c933a9'], 'before': ['0bb251', '5964c5', '96533a', '9c5983', 'c933a9']} common {'0bb251', '5964c5', 'c933a9'}
+
+## MCP ツール 37 件の入力スキーマ
+変更前と変更後の list_tools の出力を cmp で比べ、一致した

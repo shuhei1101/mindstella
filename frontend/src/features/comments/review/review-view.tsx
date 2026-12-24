@@ -329,7 +329,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                           {content}
                           <div className={classes.box4}>
                             {toggleButton}
-                            {item.thread === null && !choice ? (
+                            {item.thread === null ? (
                               <Button variant="subtle" className={classes.button2} onClick={() => { onOpenThread(item.id); }}>
                                 スレッドを開く
                               </Button>

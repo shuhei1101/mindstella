@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
@@ -55,9 +56,9 @@ def test_normal(
         "previous_status": "決定済み",
         "user_choice": None,
     }
-    adopted = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))[
+    adopted = as_dict(as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
         "items"
-    ][0]
+    ])[0])
     assert adopted["options"] == [
         {"key": "A", "content": "種類ごとに分ける", "adopted": False},
         {"key": "B", "content": "1 つにまとめる", "adopted": True},
@@ -109,8 +110,8 @@ def test_normal_when_undecided_adopted(
         "previous_status": "要見直し",
         "user_choice": None,
     }
-    decided, reviewed = (
-        yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))["items"]
+    decided, reviewed = as_dicts(
+        as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))["items"]
     )
     # 未決定だった D-1: 案 B だけが採用で、推奨のマーカーと回答は残り、変更履歴は状態と案の並びを持つ
     assert decided["status"] == "決定済み"
@@ -126,7 +127,7 @@ def test_normal_when_undecided_adopted(
     }
     # 要見直しだった D-2: 案 A が採用のまま、変更履歴は状態だけを持つ
     assert reviewed["status"] == "決定済み"
-    assert [option.get("adopted") for option in reviewed["options"]] == [True, False]
+    assert [option.get("adopted") for option in as_dicts(reviewed["options"])] == [True, False]
     assert as_dicts(history["D-2"]["history"])[0]["before"] == {"status": "要見直し"}
 
 
@@ -237,11 +238,11 @@ def test_normal_when_user_choice_cleared(
     # 検証
     assert only_item(result)["adopted"] == "B"
     assert only_item(result)["user_choice"] == user_choice
-    decided = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))[
+    decided = as_dict(as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
         "items"
-    ][0]
+    ])[0])
     assert decided["status"] == "決定済み"
-    assert [option.get("adopted") for option in decided["options"]] == [False, True]
+    assert [option.get("adopted") for option in as_dicts(decided["options"])] == [False, True]
     assert "user_choice" not in decided
     assert as_dict(as_dicts(read_history(root)["D-1"]["history"])[0]["before"])["user_choice"] == user_choice
     check = call_tool("check", workspace=str(root))

@@ -10,7 +10,10 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from typing import cast
 from urllib.parse import urlsplit
+
+from json_values import as_dict
 
 # 1 回の HTTP を待つ上限秒数
 HTTP_TIMEOUT_SEC = 10
@@ -29,7 +32,7 @@ class HttpResult:
 
     def json(self) -> dict[str, object]:
         """本文を JSON のオブジェクトとして読み込む。"""
-        return json.loads(self.text)
+        return as_dict(cast(object, json.loads(self.text)))
 
 
 # ワークスペースの画面とその経路の頭（`/w/{workspace}`）

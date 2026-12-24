@@ -14,7 +14,7 @@ import yaml
 from store import as_str, dump_yaml, is_dict, is_list, write_temp
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     # migrator がこのモジュールを読み込むので、型の注釈のためだけに読み込む
     from migrator import MigrationStep, NeededValue
@@ -83,7 +83,7 @@ def list_needed_values(root: Path, step: MigrationStep) -> list[NeededValue]:
     except StepError:
         # 読み込めないことは、手順を適用するときに失敗として扱う
         return []
-    targets = _targets(data, bool(args["each_item"]))
+    targets = _targets(data, each_item=bool(args["each_item"]))
     if any(args["key"] not in target for target in targets):
         return [
             NeededValue(
@@ -140,7 +140,7 @@ def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     # 変換のスクリプトが送出するどの例外も、手順の失敗として扱う
     try:
         spec.loader.exec_module(module)
-        result: object = getattr(module, _CALL_FUNCTION)(root)
+        result = cast("Callable[[Path], object]", getattr(module, _CALL_FUNCTION))(root)
     except Exception as error:
         raise StepError(f"{script} の変換が失敗しました: {error}") from error
     # (変えたもの, 報告の行) の組を返却する変換と、変えたものだけを返却する変換がある
@@ -162,7 +162,7 @@ def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
         return []
     data = _read_yaml(root, file_name)
     changed = False
-    for position, target in enumerate(_targets(data, bool(args["each_item"]))):
+    for position, target in enumerate(_targets(data, each_item=bool(args["each_item"]))):
         if step.op == "rename_key":
             changed |= _rename_key(
                 target, as_str(args["from"]), as_str(args["to"]), _label(target, position)
@@ -224,7 +224,7 @@ def _set_default(target: dict[str, object], args: dict[str, object]) -> bool:
     return True
 
 
-def _targets(data: object, each_item: bool) -> list[dict[str, object]]:
+def _targets(data: object, *, each_item: bool) -> list[dict[str, object]]:
     """手順を適用する辞書を返却する。`each_item` なら `items[]` の各項目、そうでなければ最上位の辞書。"""
     if not is_dict(data):
         return []
@@ -244,7 +244,7 @@ def _read_yaml(root: Path, file_name: str) -> object:
     """ワークスペースの YAML を読み込む。読み込めなければ例外を送出する。"""
     path = _resolve(root, file_name)
     try:
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
+        return cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
         raise StepError(f"{file_name} を読めません: {_reason(error)}") from error
 

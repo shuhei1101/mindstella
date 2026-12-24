@@ -56,12 +56,12 @@ type PanelWidthState = {
 export const usePanelWidthStore = create<PanelWidthState>()((set) => ({
   leftWidth: null,
   detailWidth: null,
-  setLeftWidth: (width) => set({ leftWidth: width }),
+  setLeftWidth: (width) => { set({ leftWidth: width }); },
   commitLeftWidth: (width) => {
     set({ leftWidth: width });
     storeWidth({ key: LEFT_PANEL_WIDTH_KEY, width });
   },
-  setDetailWidth: (width) => set({ detailWidth: width }),
+  setDetailWidth: (width) => { set({ detailWidth: width }); },
   commitDetailWidth: (width) => {
     set({ detailWidth: width });
     storeWidth({ key: PANEL_WIDTH_KEY, width });

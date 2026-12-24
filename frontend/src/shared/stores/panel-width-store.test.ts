@@ -83,8 +83,8 @@ describe("usePanelWidthStore", () => {
 describe("usePanelWidthStore（別のタブ）", () => {
   // 確定した幅は、新しいタブ（タブごとの保存領域が空・ストアが未適用）で開いても読み込む（正常系・#807）
   test.each([
-    { name: "左のパネル", commit: (width: number) => usePanelWidthStore.getState().commitLeftWidth(width), current: () => currentLeftWidth({ leftWidth: null }) },
-    { name: "詳細パネル", commit: (width: number) => usePanelWidthStore.getState().commitDetailWidth(width), current: () => currentDetailWidth({ detailWidth: null }) },
+    { name: "左のパネル", commit: (width: number) => { usePanelWidthStore.getState().commitLeftWidth(width); }, current: () => currentLeftWidth({ leftWidth: null }) },
+    { name: "詳細パネル", commit: (width: number) => { usePanelWidthStore.getState().commitDetailWidth(width); }, current: () => currentDetailWidth({ detailWidth: null }) },
   ])("panel_width_when_new_tab: $name", ({ commit, current }) => {
     // 準備
     history.replaceState(null, "", "/w/mindstella-x-1/");

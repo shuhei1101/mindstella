@@ -55,16 +55,16 @@ type DatabaseOption = { database?: string };
 /** IDBRequest の結果を待つ */
 const requestDone = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB の要求に失敗しました"));
+    request.onsuccess = () => { resolve(request.result); };
+    request.onerror = () => { reject(request.error ?? new Error("IndexedDB の要求に失敗しました")); };
   });
 
 /** トランザクションの完了を待つ */
 const transactionDone = (transaction: IDBTransaction): Promise<void> =>
   new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB のトランザクションに失敗しました"));
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB のトランザクションが中断されました"));
+    transaction.oncomplete = () => { resolve(); };
+    transaction.onerror = () => { reject(transaction.error ?? new Error("IndexedDB のトランザクションに失敗しました")); };
+    transaction.onabort = () => { reject(transaction.error ?? new Error("IndexedDB のトランザクションが中断されました")); };
   });
 
 /** データベースを開く（無ければ 2 つのオブジェクトストアを作る） */

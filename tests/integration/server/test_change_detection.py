@@ -11,11 +11,12 @@ from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
 from claude_pane_fixtures import StartClaudePane
-from json_values import as_dict, as_dicts, as_int, as_list, as_str
+from json_values import as_dict, as_dicts, as_int, as_list, as_str, as_strs
 from project_index_fixtures import ProjectIndex, WriteDocsRelay, running_project_index
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -92,7 +93,7 @@ def _write_decisions(root: Path, *items: dict[str, object]) -> str:
 def _read(root: Path, name: str) -> object:
     """記録のフォルダの YAML を読み込む（無ければ None）。"""
     path = root / RECORD_DIR / name
-    return yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+    return cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))) if path.is_file() else None
 
 
 def _wait(condition: Callable[[], bool]) -> None:
@@ -132,7 +133,7 @@ def _revert(body: str, hunks: list[dict[str, object]]) -> str:
     lines = body.splitlines()
     for hunk in sorted(hunks, key=lambda entry: as_int(entry["line"]), reverse=True):
         start = as_int(hunk["line"]) - 1
-        lines[start : start + len(as_list(hunk["now"]))] = [as_str(line) for line in as_list(hunk["before"])]
+        lines[start : start + len(as_list(hunk["now"]))] = [line for line in as_strs(hunk["before"])]
     return "".join(f"{line}\n" for line in lines)
 
 
@@ -151,8 +152,8 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, start_server
     assert row["updated_by"] == "external"
     assert (root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8") == written
     changes = _read(root, "changes.yaml")
-    first = as_list(as_dict(changes)["sets"])[0]
-    assert (as_dict(first)["by"], as_dict(first)["summary"], as_dict(first)["changed"]) == ("external", EXTERNAL_SUMMARY, ["D-1"])
+    first = as_dict(as_list(as_dict(changes)["sets"])[0])
+    assert (first["by"], first["summary"], first["changed"]) == ("external", EXTERNAL_SUMMARY, ["D-1"])
     assert as_dict(changes)["pending"] == {"added": [], "changed": []}
 
 
@@ -323,9 +324,9 @@ def test_normal_when_history_limit_exceeded(
     _replace(body, BODY_AFTER)
     time.sleep(QUIET_SEC)
     # 検証
-    history = after_body[0]["history"]
-    assert [entry["seq"] for entry in as_dicts(history)] == [2]
-    assert _revert(BODY_AFTER, as_dicts(as_dicts(history)[0]["body_diff"])) == BODY_BEFORE
+    history = as_dicts(after_body[0]["history"])
+    assert [entry["seq"] for entry in history] == [2]
+    assert _revert(BODY_AFTER, as_dicts(history[0]["body_diff"])) == BODY_BEFORE
     assert (_history_of(root, "D-1"), _last_seq(root)) == after_body
 
 
@@ -544,7 +545,7 @@ class GlossaryWorld:
         finally:
             client.close()
         assert result.is_error is False, result.text
-        items = as_dicts(as_dict(json.loads(result.text))["items"])
+        items = as_dicts(as_dict(cast(object, json.loads(result.text)))["items"])
         assert len(items) == 1, result.text
         values = as_dict(items[0].get("values") or {})
         return str(values.get("version") or items[0].get("version"))
@@ -762,7 +763,7 @@ def test_normal_when_glossary_create_id_conflicts(glossary_world: GlossaryWorld)
 def _set_last_seq(root: Path, value: object) -> object:
     """`changes.yaml` の `last_seq` を直接書き換え、書き換える前の値を返却する。"""
     path = root / RECORD_DIR / "changes.yaml"
-    changes = as_dict(yaml.safe_load(path.read_text(encoding="utf-8")))
+    changes = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
     before = changes["last_seq"]
     _replace(path, yaml.safe_dump({**changes, "last_seq": value}, allow_unicode=True, sort_keys=False))
     return before
@@ -820,5 +821,5 @@ def test_normal_when_open_decisions_created(
     _serve(server, without_record)
     _wait(created.is_file)
     # 検証
-    assert json.loads(created.read_text(encoding="utf-8")) == {"decisions": ["D-1", "D-3"]}
+    assert cast(object, json.loads(created.read_text(encoding="utf-8"))) == {"decisions": ["D-1", "D-3"]}
     assert existing.read_text(encoding="utf-8") == '{"decisions": ["D-2"]}'

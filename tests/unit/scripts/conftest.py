@@ -10,6 +10,7 @@ import sys
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import cast
 
 import port_helpers
 import pytest
@@ -186,7 +187,7 @@ def failing_unlink(monkeypatch: pytest.MonkeyPatch) -> FailingUnlink:
     def _install(target_name: str) -> None:
         """Path.unlink を、target_name のときだけ失敗するものに差し替える。"""
 
-        def _unlink(self: Path, missing_ok: bool = False) -> None:
+        def _unlink(self: Path, *, missing_ok: bool = False) -> None:
             """削除する先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルを削除するとき
             if self.name == target_name:
@@ -211,4 +212,4 @@ def listening_port() -> Iterator[int]:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as occupier:
         occupier.bind(("127.0.0.1", 0))
         occupier.listen()
-        yield int(occupier.getsockname()[1])
+        yield int(cast("tuple[str, int]", occupier.getsockname())[1])

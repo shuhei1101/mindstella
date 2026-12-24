@@ -23,7 +23,7 @@ const recordEvents = (frame: HTMLIFrameElement): string[] => {
 
 /** 枠の `load` の後、残る処理が済むまで待つ */
 const settled = async (frame: HTMLIFrameElement): Promise<void> => {
-  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  await new Promise((resolve) => { frame.addEventListener("load", resolve, { once: true }); });
   await new Promise((resolve) => setTimeout(resolve, 100));
 };
 
@@ -59,7 +59,7 @@ const selectText = ({ frame, selector }: { frame: HTMLIFrameElement; selector: s
   frame.contentDocument?.getSelection()?.setBaseAndExtent(text, 0, text, text.textContent?.length ?? 0);
 };
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => { document.body.replaceChildren(); });
 
 describe("htmlFrameElement", () => {
   // 枠の読み込みを終える前に、文書を 1 回のみ処理する（正常系）

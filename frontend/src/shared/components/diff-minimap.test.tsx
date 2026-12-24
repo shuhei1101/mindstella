@@ -34,7 +34,7 @@ const holdScrollTop = (element: HTMLElement): void => {
 };
 
 /** 本文の描き始め（requestAnimationFrame）を待つ */
-const nextFrame = (): Promise<void> => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+const nextFrame = (): Promise<void> => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => { resolve(); })));
 
 afterEach(() => {
   resizeCallbacks.length = 0;

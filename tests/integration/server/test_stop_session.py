@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import yaml
-from json_values import as_dict
+from json_values import as_dict, as_dicts
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import McpServer
@@ -46,8 +47,8 @@ def _add_pending(world: SessionWorld, server: McpServer, workspace_id: str) -> N
 
 def _summaries(folder: Path) -> list[str]:
     """changes.yaml のまとまりの説明。"""
-    changes = yaml.safe_load((folder / ".mindstella" / "changes.yaml").read_text(encoding="utf-8"))
-    return [str(entry["summary"]) for entry in changes["sets"]]
+    changes = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "changes.yaml").read_text(encoding="utf-8"))))
+    return [str(entry["summary"]) for entry in as_dicts(changes["sets"])]
 
 
 def _status(world: SessionWorld, workspace_id: str) -> str | None:

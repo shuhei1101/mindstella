@@ -352,7 +352,7 @@ describe("watchTooltips", () => {
     vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
     button.getBoundingClientRect = rect({ left: 100, top: 100, width: 40, height: 40 });
     // 文言の長さで幅が変わる
-    layer.getBoundingClientRect = () => new DOMRect(0, 0, (text.textContent ?? "").length * 10, 30);
+    layer.getBoundingClientRect = () => new DOMRect(0, 0, text.textContent.length * 10, 30);
     stop = watchTooltips({ layer, text });
     tabTo(button);
     const before = `${layer.style.left},${layer.style.top}`;

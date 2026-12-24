@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from json_values import as_list, as_str
+from json_values import as_strs
 from playwright.sync_api import BrowserType
 
 # AudioContext の作成の上限（ミリ秒）。音声のサーバーへ接続する場合は、応答を待って約 5 秒かかる
@@ -38,7 +38,7 @@ def test_audio_context_when_pulse_silent(browser_type: BrowserType, browser_type
     """端末の音声のサーバーが応答しない間も、AudioContext の作成が画面を止めない（正常系）。"""
     # 準備
     env: dict[str, str | float | bool] = {**os.environ, "PULSE_SERVER": silent_pulse_server}
-    args = [as_str(value) for value in as_list(browser_type_launch_args["args"])]
+    args = [value for value in as_strs(browser_type_launch_args["args"])]
     with browser_type.launch(args=args, env=env) as browser:
         page = browser.new_page()
         # 実行・検証

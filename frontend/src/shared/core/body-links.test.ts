@@ -318,7 +318,7 @@ describe("renderMarkdown", () => {
 });
 
 describe("renderMarkdown の状態のキーと高さの上限", () => {
-  afterEach(() => setMdmarkSettings({ settings: undefined, ref: undefined }));
+  afterEach(() => { setMdmarkSettings({ settings: undefined, ref: undefined }); });
 
   // 本文の状態のキーを mdmark に指定する（正常系）
   test.each([
@@ -548,7 +548,7 @@ describe("watchEmbedFailures", () => {
     video?.dispatchEvent(new Event("error"));
     image?.dispatchEvent(new Event("error"));
     image?.dispatchEvent(new Event("error"));
-    await vi.waitFor(() => expect(root.querySelectorAll(".embed-warning")).toHaveLength(2), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(root.querySelectorAll(".embed-warning")).toHaveLength(2); }, WAIT_TIMEOUT_MS);
     // 検証
     expect(video?.nextElementSibling?.textContent).toBe("ファイルが見つかりません。本文のパス: files/a.mp4");
     expect(image?.nextElementSibling?.textContent).toBe("このファイルはブラウザで再生・表示できない形式です。本文のパス: files/b.png");
@@ -571,7 +571,7 @@ describe("watchEmbedFailures", () => {
     // 実行
     video?.dispatchEvent(new Event("error"));
     video?.dispatchEvent(new Event("error"));
-    await vi.waitFor(() => expect(root.querySelectorAll(".embed-warning")).toHaveLength(1), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(root.querySelectorAll(".embed-warning")).toHaveLength(1); }, WAIT_TIMEOUT_MS);
     // 検証
     expect(button?.nextElementSibling?.textContent).toBe("ファイルが見つかりません。本文のパス: files/a.mp4");
     vi.unstubAllGlobals();

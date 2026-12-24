@@ -277,6 +277,7 @@ def test_check_location_when_html_body(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     location: LocationRecord,
+    *,
     matches: bool,
     expected_in_reason: str,
 ) -> None:

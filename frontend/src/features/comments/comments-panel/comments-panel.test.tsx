@@ -47,7 +47,7 @@ describe("CommentsPanel", () => {
     renderRoute("/?panel=comments");
     // 検証
     const panel = await screen.findByRole("dialog", { name: "コメント" });
-    await waitFor(() => expect(within(panel).getAllByRole("listitem")).toHaveLength(2));
+    await waitFor(() => { expect(within(panel).getAllByRole("listitem")).toHaveLength(2); });
     expect(panel).toHaveTextContent("一つ目");
     expect(panel).not.toHaveTextContent("三つ目");
   });
@@ -69,7 +69,7 @@ describe("CommentsPanel", () => {
     await userEvent.type(within(panel).getByRole("textbox"), "全体の進め方");
     await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
     // 検証
-    await waitFor(() => expect(bodies).toHaveLength(1));
+    await waitFor(() => { expect(bodies).toHaveLength(1); });
     expect(bodies[0]).not.toHaveProperty("target");
   });
 
@@ -105,7 +105,7 @@ describe("CommentsPanel", () => {
     const closedFilter = within(within(panel).getByRole("group", { name: "スレッドの状態で絞る" })).getByRole("button", { name: /^クローズ/ });
     await userEvent.click(closedFilter);
     // 検証
-    await waitFor(() => expect(panel.querySelector('[data-focus="thread:TH-2"]')).not.toBeNull());
+    await waitFor(() => { expect(panel.querySelector('[data-focus="thread:TH-2"]')).not.toBeNull(); });
     expect(closedFilter).toHaveFocus();
   });
 
@@ -133,7 +133,7 @@ describe("CommentsPanel", () => {
     // 実行
     await userEvent.click(await within(panel).findByRole("button", { name: "クローズにする" }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).has("thread")).toBe(false));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).has("thread")).toBe(false); });
     expect(window.history.length).toBe(before);
     await waitFor(() => {
       const target = focus === null ? within(panel).getByText("オープンのスレッドはありません。") : panel.querySelector(`[data-focus="${focus}"]`);
@@ -204,7 +204,7 @@ describe("CommentsPanel", () => {
     await userEvent.click(scrim);
     // 検証
     expect(panel).not.toHaveAttribute("aria-modal", "true");
-    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("panel"));
+    await waitFor(() => { expect(router.state.location.search).not.toHaveProperty("panel"); });
   });
 
   // 右のパネルの後ろになった間は操作できない（正常系）

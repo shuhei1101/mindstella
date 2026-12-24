@@ -8,6 +8,7 @@ import os
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
+from typing import cast
 
 import builder
 import commands
@@ -90,25 +91,25 @@ def _counting_lock(calls: list[int]) -> Callable[[], AbstractContextManager[None
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
-    data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
-    data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def _read_history(root: Path) -> dict[str, object]:
     """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
-    data = yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))
+    return as_dict(data["items"])
 
 
 def _read_changes(root: Path) -> dict[str, object]:
     """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
 
 
 class _FakeRegistry:
@@ -181,11 +182,11 @@ def test_run_edit_option(make_workspace: MakeWorkspace, make_item: MakeItem) -> 
         "options": [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}],
         "changed": True,
     }
-    row = _read_history(root)["D-1"]
+    row = as_dict(_read_history(root)["D-1"])
     changes = _read_changes(root)
-    assert as_dicts(as_dict(row)["history"])[0]["before"] == {"options": [{"key": "A", "content": "案 A"}]}
-    assert as_dict(row)["seq"] == changes["last_seq"]
-    assert as_dicts(as_dict(row)["history"])[0]["seq"] == changes["last_seq"]
+    assert as_dicts(row["history"])[0]["before"] == {"options": [{"key": "A", "content": "案 A"}]}
+    assert row["seq"] == changes["last_seq"]
+    assert as_dicts(row["history"])[0]["seq"] == changes["last_seq"]
 
 
 def test_run_changes_since_read(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -252,9 +253,9 @@ def test_run_adopt(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
         "previous_status": "決定済み",
         "user_choice": None,
     }
-    options = _read_items(root, "decisions.yaml")[0]["options"]
-    assert as_dicts(options)[0]["adopted"] is False
-    assert as_dicts(options)[1]["adopted"] is True
+    options = as_dicts(_read_items(root, "decisions.yaml")[0]["options"])
+    assert options[0]["adopted"] is False
+    assert options[1]["adopted"] is True
     assert as_dict(_read_history(root)["D-1"])["updated_by"] == "ai"
 
 
@@ -297,9 +298,9 @@ def test_run_adopt_when_undecided(make_workspace: MakeWorkspace, make_item: Make
     }
     saved = _read_items(root, "decisions.yaml")[0]
     assert saved["status"] == "決定済み"
-    before = as_dicts(as_dict(_read_history(root)["D-1"])["history"])[0]["before"]
-    assert as_dict(before)["status"] == "未決定"
-    assert as_dict(before)["options"] == [
+    before = as_dict(as_dicts(as_dict(_read_history(root)["D-1"])["history"])[0]["before"])
+    assert before["status"] == "未決定"
+    assert before["options"] == [
         {"key": "A", "content": "案 A"},
         {"key": "B", "content": "案 B"},
     ]
@@ -487,7 +488,7 @@ def test_run_preview_url(make_workspace: MakeWorkspace, make_item: MakeItem) -> 
     ],
 )
 def test_run_preview_url_when_not_workspace(
-    tmp_path: Path, files: dict[str, str], expects_hint: bool
+    tmp_path: Path, files: dict[str, str], *, expects_hint: bool
 ) -> None:
     """ワークスペースでなければ配信を起動しない（異常系）。"""
     # 準備
@@ -651,7 +652,7 @@ def test_run_threads(
         make_thread("TH-2", make_post("TH-2-1", taken="2026-10-12T00:00:00+00:00")),
     )
     # 実行
-    payload = commands.run_threads(root, None, None, False, True)
+    payload = commands.run_threads(root, None, None, ai_unread=False, awaiting=True)
     # 検証
     rows = payload_helpers.rows(payload["items"])
     assert [(row["id"], row["target"], row["target_title"], row["awaiting"]) for row in rows] == [
@@ -668,7 +669,7 @@ def test_run_threads_when_invalid_status(
     root = make_workspace(make_item("D-1"))
     # 実行・検証
     with pytest.raises(ArgumentError) as exc_info:
-        commands.run_threads(root, "done", None, False, False)
+        commands.run_threads(root, "done", None, ai_unread=False, awaiting=False)
     assert exc_info.value.argument == "status"
 
 
@@ -688,14 +689,14 @@ def test_run_thread(
     )
     calls: list[int] = []
     # 実行
-    payload = commands.run_thread(root, ["TH-1"], True, lock=_counting_lock(calls))
+    payload = commands.run_thread(root, ["TH-1"], unread_only=True, lock=_counting_lock(calls))
     # 検証
     assert [(post["id"], post["read"]) for post in payload_helpers.rows(payload_helpers.rows(payload["items"])[0]["posts"])] == [
         ("TH-1-2", False)
     ]
     assert len(calls) == 1
-    second = as_list(_read_threads(root)[0]["posts"])[1]
-    assert (as_dict(second)["read"], as_dict(second)["taken"]) == (True, None)
+    second = as_dict(as_list(_read_threads(root)[0]["posts"])[1])
+    assert (second["read"], second["taken"]) == (True, None)
 
 
 @pytest.mark.parametrize(
@@ -711,6 +712,7 @@ def test_run_thread_when_nothing_unread(
     make_post: MakePost,
     make_thread: MakeThread,
     write_threads: WriteThreads,
+    *,
     unread_only: bool,
     expected_post_ids: list[str],
 ) -> None:
@@ -723,7 +725,7 @@ def test_run_thread_when_nothing_unread(
     mtime_before = path.stat().st_mtime_ns
     calls: list[int] = []
     # 実行
-    payload = commands.run_thread(root, ["TH-1"], unread_only, lock=_counting_lock(calls))
+    payload = commands.run_thread(root, ["TH-1"], unread_only=unread_only, lock=_counting_lock(calls))
     # 検証
     assert [post["id"] for post in payload_helpers.rows(payload_helpers.rows(payload["items"])[0]["posts"])] == expected_post_ids
     assert calls == []
@@ -916,6 +918,7 @@ def test_check_hand_back(
     make_post: MakePost,
     make_thread: MakeThread,
     write_threads: WriteThreads,
+    *,
     with_records: bool,
 ) -> None:
     """タスクもスレッドも残っていなければ送出しない（正常系）。"""
@@ -1020,6 +1023,7 @@ def test_run_commit_when_hand_back_open_tasks(
     write_threads: WriteThreads,
     task_status: str,
     reason: str | None,
+    *,
     seen: bool,
 ) -> None:
     """手番を返却する commit は、タスクかスレッドが残っていれば外部の変更もまとめずに拒む（異常系）。"""
@@ -1337,6 +1341,7 @@ def test_run_commit_when_docs_completed(
     flags: dict[str, bool],
     completed: list[str],
     doc_status: str,
+    *,
     doc_in_set: bool,
     open_decisions: list[str],
 ) -> None:
@@ -1354,7 +1359,7 @@ def test_run_commit_when_docs_completed(
     assert payload["completed_docs"] == completed
     assert ("A-1" in as_list(payload["changed"])) is doc_in_set
     assert _read_items(root, "docs.yaml")[0]["status"] == doc_status
-    assert json.loads(_open_decisions_path(root).read_text(encoding="utf-8")) == {"decisions": open_decisions}
+    assert cast(object, json.loads(_open_decisions_path(root).read_text(encoding="utf-8"))) == {"decisions": open_decisions}
 
 
 def _skip_completion(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1489,7 +1494,7 @@ def test_run_thread_with_external_target(
 
     monkeypatch.setattr(commands, "external_target", _external_target)
     # 実行
-    payload = commands.run_thread(root, ["TH-1"], False, lock=_counting_lock([]))
+    payload = commands.run_thread(root, ["TH-1"], unread_only=False, lock=_counting_lock([]))
     # 検証
     assert payload_helpers.rows(payload["items"])[0]["target_external"] == expected_target_external
     assert len(calls) == expected_calls
@@ -1555,7 +1560,7 @@ def test_run_thread_when_multiple(
     calls: list[int] = []
     # 実行
     payload = commands.run_thread(
-        root, ["TH-2", "TH-9", "TH-1", "TH-2"], True, lock=_counting_lock(calls)
+        root, ["TH-2", "TH-9", "TH-1", "TH-2"], unread_only=True, lock=_counting_lock(calls)
     )
     # 検証
     rows = payload_helpers.rows(payload["items"])
@@ -1586,7 +1591,7 @@ def test_run_thread_when_same_external_target(
 
     monkeypatch.setattr(commands, "external_target", _external_target)
     # 実行
-    payload = commands.run_thread(root, ["TH-1", "TH-2"], False, lock=_counting_lock([]))
+    payload = commands.run_thread(root, ["TH-1", "TH-2"], unread_only=False, lock=_counting_lock([]))
     # 検証
     assert [row["target_external"] for row in payload_helpers.rows(payload["items"])] == [
         {"doc_id": "D1"},
@@ -1672,7 +1677,7 @@ def _update_many(root: Path, count: int) -> dict[str, object]:
 
 def _thread_many(root: Path, count: int) -> dict[str, object]:
     """取得を count 件指定して呼ぶ。"""
-    return commands.run_thread(root, ["TH-1"] * count, True, lock=_counting_lock([]))
+    return commands.run_thread(root, ["TH-1"] * count, unread_only=True, lock=_counting_lock([]))
 
 
 @pytest.mark.parametrize("count", [pytest.param(0, id="empty"), pytest.param(101, id="over_limit")])

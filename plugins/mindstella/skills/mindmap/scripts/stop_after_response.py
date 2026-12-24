@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from starlette.types import ASGIApp, Receive, Scope, Send
@@ -74,5 +74,5 @@ class StopAfterResponse:
 
 def request_stop(scope: Scope) -> None:
     """要求の scope にある停止の記録へ、応答の後の停止を依頼する。"""
-    ticket: StopTicket = scope[STOP_TICKET_KEY]
+    ticket = cast("StopTicket", scope[STOP_TICKET_KEY])
     ticket.request()

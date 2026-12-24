@@ -8,11 +8,13 @@ import io
 import itertools
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 import reset_unread
 import yaml
 from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+from json_values import as_bool, as_dict, as_dicts
 from workspace_fixtures import LOCK_FILE_NAME, RECORD_DIR
 
 # 崩れたスレッドのファイル
@@ -21,8 +23,8 @@ BROKEN_THREADS = "items: ["
 
 def _read_reads(root: Path) -> list[bool]:
     """ワークスペースの threads.yaml の全ての書き込みの既読を、並びのまま返却する。"""
-    data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    return [post["read"] for thread in data["items"] for post in thread["posts"]]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    return [as_bool(post["read"]) for thread in as_dicts(data["items"]) for post in as_dicts(thread["posts"])]
 
 
 @pytest.mark.parametrize(

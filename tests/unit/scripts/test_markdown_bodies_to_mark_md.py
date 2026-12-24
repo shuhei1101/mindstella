@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -23,7 +24,7 @@ D1_HISTORY: list[dict[str, object]] = [
 
 
 @pytest.fixture
-def markdown_bodies_to_mark_md(scripts_dir: Path) -> ModuleType:
+def markdown_bodies_to_mark_md(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_markdown_bodies_to_mark_md", path)
@@ -31,12 +32,12 @@ def markdown_bodies_to_mark_md(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _read_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
 
 
 def _item(root: Path, name: str, item_id: str) -> dict[str, object]:
@@ -59,7 +60,7 @@ def _markdown_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> P
 
 
 def test_migrate(
-    markdown_bodies_to_mark_md: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
+    markdown_bodies_to_mark_md: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """Markdown の本文を改名し、`body` と `before.body` を書き換える（正常系）。"""
     # 準備
@@ -73,10 +74,10 @@ def test_migrate(
     assert not (docs / "D-1.md").exists()
     assert not (docs / "X-1.md").exists()
     assert _item(root, "decisions.yaml", "D-1")["body"] == "docs/D-1.mark.md"
-    d1_history = as_dict(as_dict(_read_yaml(root, "history.yaml"))["items"])["D-1"]
-    assert as_dict(d1_history)["updated"] == "2026-11-02T00:00:00+00:00"
-    assert [entry["seq"] for entry in as_dicts(as_dict(d1_history)["history"])] == [3, 2]
-    assert [as_dict(entry["before"])["body"] for entry in as_dicts(as_dict(d1_history)["history"])] == [
+    d1_history = as_dict(as_dict(as_dict(_read_yaml(root, "history.yaml"))["items"])["D-1"])
+    assert d1_history["updated"] == "2026-11-02T00:00:00+00:00"
+    assert [entry["seq"] for entry in as_dicts(d1_history["history"])] == [3, 2]
+    assert [as_dict(entry["before"])["body"] for entry in as_dicts(d1_history["history"])] == [
         "docs/D-1.html",
         "docs/D-1.mark.md",
     ]
@@ -91,7 +92,7 @@ def test_migrate(
 
 
 def test_migrate_when_already_current(
-    markdown_bodies_to_mark_md: ModuleType,
+    markdown_bodies_to_mark_md: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -109,7 +110,7 @@ def test_migrate_when_already_current(
 
 
 def test_migrate_when_target_exists(
-    markdown_bodies_to_mark_md: ModuleType,
+    markdown_bodies_to_mark_md: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -129,7 +130,7 @@ def test_migrate_when_target_exists(
 
 
 def test_migrate_when_no_history(
-    markdown_bodies_to_mark_md: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
+    markdown_bodies_to_mark_md: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """変更履歴のファイルが無くても改名する（正常系）。"""
     # 準備

@@ -138,7 +138,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     const onDiagramTool = (event: Event): void => {
       const button = (event.target as Element).closest<HTMLElement>("[data-act]");
       const figure = button?.closest<HTMLElement>(".diagram");
-      if (button === null || button === undefined || figure === null || figure === undefined) return;
+      if (button === null || figure === null || figure === undefined) return;
       const act = button.dataset["act"];
       if (act === "diagram-zoom") {
         const svg = figure.querySelector<SVGElement>(".mermaid svg");

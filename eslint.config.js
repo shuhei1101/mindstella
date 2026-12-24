@@ -47,7 +47,7 @@ const POSITIONAL_PARAMS_SELECTORS = [
   ":matches(TSFunctionType, TSMethodSignature)[params.length>1]",
 ];
 
-/** 位置引数の検査。既存の違反の抑止（eslint-suppressions.json）をほかの検査と分けて記録するため、no-restricted-syntax に加えずに規則にする */
+/** 位置引数の検査。eslint-disable-next-line で除外した行でほかの検査を無効にしないため、no-restricted-syntax に加えずに規則にする */
 const OBJECT_PARAMS_RULE = {
   meta: { type: "suggestion", schema: [], messages: { objectParams: "引数が 2 つ以上のときは、1 つのオブジェクトで受ける" } },
   create: (context) => Object.fromEntries(POSITIONAL_PARAMS_SELECTORS.map((selector) => [selector, (node) => { context.report({ node, messageId: "objectParams" }); }])),

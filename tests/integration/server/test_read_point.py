@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld
@@ -11,6 +12,7 @@ from workspace_fixtures import TEST_SESSION_ID
 
 from .fixture_types import SnapshotTree
 from .history_helpers import read_changes
+from json_values import as_dict, as_int
 
 # 状態に無い MindStella のセッションの ID
 UNKNOWN_SESSION_ID = "S-ffffffffffff"
@@ -48,7 +50,7 @@ def _post(world: SessionWorld, body: dict[str, object], session_id: str = TEST_S
 
 def _read_seq(state: Path) -> int:
     """状態のフォルダの `read_point.json` の `read_seq`。"""
-    return json.loads((state / "read_point.json").read_text(encoding="utf-8"))["read_seq"]
+    return as_int(as_dict(cast(object, json.loads((state / "read_point.json").read_text(encoding="utf-8"))))["read_seq"])
 
 
 def test_normal(session_world: SessionWorld) -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import pytest
 from playwright.sync_api import Page, ViewportSize
@@ -119,7 +119,7 @@ def test_term_only(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--term-only")
     # 検証
-    shape: _Shape = page.evaluate(READ_SHAPE_SCRIPT)
+    shape = cast("_Shape", page.evaluate(READ_SHAPE_SCRIPT))
     assert shape["role"] == "tooltip"
     assert shape["kinds"] == []
     assert shape["links"] == []
@@ -132,7 +132,7 @@ def test_few(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--few")
     # 検証
-    shape: _Shape = page.evaluate(READ_SHAPE_SCRIPT)
+    shape = cast("_Shape", page.evaluate(READ_SHAPE_SCRIPT))
     assert shape["role"] is None
     assert shape["kinds"] == ["用語 1", "資料 1", "調査 1"]
     assert shape["links"] == ["G-1", "A-2", "R-1"]
@@ -144,7 +144,7 @@ def test_several_terms(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--several-terms")
     # 検証
-    shape: _Shape = page.evaluate(READ_SHAPE_SCRIPT)
+    shape = cast("_Shape", page.evaluate(READ_SHAPE_SCRIPT))
     bodies = dict(shape["bodies"])
     assert shape["role"] is None
     assert shape["kinds"] == ["用語 2"]
@@ -158,7 +158,7 @@ def test_doc_only(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--doc-only")
     # 検証
-    shape: _Shape = page.evaluate(READ_SHAPE_SCRIPT)
+    shape = cast("_Shape", page.evaluate(READ_SHAPE_SCRIPT))
     assert shape["kinds"] == ["資料 1"]
     assert shape["links"] == ["A-2"]
 
@@ -168,7 +168,7 @@ def test_no_description(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--no-description")
     # 検証
-    shape: _Shape = page.evaluate(READ_SHAPE_SCRIPT)
+    shape = cast("_Shape", page.evaluate(READ_SHAPE_SCRIPT))
     bodies = dict(shape["bodies"])
     assert shape["links"] == ["G-1", "A-9", "A-3"]
     assert bodies["A-9"] is None
@@ -182,13 +182,13 @@ def test_many(open_story: OpenStory) -> None:
     page = _open_tip(open_story, "shared-termtip--many")
     page.wait_for_function("document.getElementById('term-tip').scrollTop > 0")
     # 検証
-    box: _Box = page.evaluate(READ_BOX_SCRIPT)
+    box = cast("_Box", page.evaluate(READ_BOX_SCRIPT))
     assert box["height"] == pytest.approx(TIP_MAX_HEIGHT_PX, abs=POSITION_TOLERANCE_PX)
     assert box["bottom"] == pytest.approx(box["markTop"] - TIP_GAP_PX, abs=POSITION_TOLERANCE_PX)
     assert box["scrollable"] is True
-    last = page.evaluate(
+    last = cast(object, page.evaluate(
         "() => { const t = document.getElementById('term-tip'); const l = [...t.querySelectorAll('a.tt-link')].at(-1); const b = l.getBoundingClientRect(); const r = t.getBoundingClientRect(); return [l.dataset.id, b.bottom <= r.bottom + 1 && b.top >= r.top]; }"
-    )
+    ))
     assert last == ["R-1", True]
 
 
@@ -197,7 +197,7 @@ def test_below(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--below")
     # 検証
-    box: _Box = page.evaluate(READ_BOX_SCRIPT)
+    box = cast("_Box", page.evaluate(READ_BOX_SCRIPT))
     assert box["top"] == pytest.approx(box["markBottom"] + TIP_GAP_PX, abs=POSITION_TOLERANCE_PX)
     assert box["height"] == pytest.approx(TIP_MAX_HEIGHT_PX, abs=POSITION_TOLERANCE_PX)
 
@@ -209,7 +209,7 @@ def test_shrunk(page: Page, open_story: OpenStory) -> None:
     # 実行
     _open_tip(open_story, "shared-termtip--shrunk")
     # 検証
-    box: _Box = page.evaluate(READ_BOX_SCRIPT)
+    box = cast("_Box", page.evaluate(READ_BOX_SCRIPT))
     assert box["bottom"] == pytest.approx(box["markTop"] - TIP_GAP_PX, abs=POSITION_TOLERANCE_PX)
     assert box["height"] == pytest.approx(
         box["markTop"] - TIP_GAP_PX - SCREEN_EDGE_PX, abs=POSITION_TOLERANCE_PX
@@ -224,9 +224,9 @@ def test_link_focus(open_story: OpenStory) -> None:
     page = _open_tip(open_story, "shared-termtip--link-focus")
     # 検証
     page.wait_for_function("document.activeElement?.matches('#term-tip a.tt-link')")
-    ring = page.evaluate(
+    ring = cast(object, page.evaluate(
         "() => { const s = getComputedStyle(document.activeElement); return [document.activeElement.dataset.id, s.outlineStyle, s.outlineWidth]; }"
-    )
+    ))
     assert ring == ["G-1", "solid", "2px"]
 
 
@@ -237,14 +237,14 @@ def test_long_narrow(page: Page, open_story: OpenStory) -> None:
     # 実行
     _open_tip(open_story, "shared-termtip--long-narrow")
     # 検証
-    box: _Box = page.evaluate(READ_BOX_SCRIPT)
+    box = cast("_Box", page.evaluate(READ_BOX_SCRIPT))
     assert box["left"] >= SCREEN_EDGE_PX - 0.5
     assert box["right"] <= NARROW_SIZE["width"] - SCREEN_EDGE_PX + 0.5
-    long_link = page.evaluate(
+    long_link = cast(object, page.evaluate(
         "() => { const l = document.querySelector('#term-tip a.tt-link[data-id=\"A-10\"]'); return l.getBoundingClientRect().height > parseFloat(getComputedStyle(l).lineHeight) * 1.5; }"
-    )
+    ))
     assert long_link is True
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 # 項目の ID のツールチップの 2 行目（種類と状態）の文字と、間隔
@@ -269,7 +269,7 @@ def test_item_id(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--item-id")
     # 検証
-    item: _Item = page.evaluate(READ_ITEM_SCRIPT)
+    item = cast("_Item", page.evaluate(READ_ITEM_SCRIPT))
     assert item["role"] == "tooltip"
     assert item["head"] == "保存先の決め方D-3"
     assert item["meta"] == "検討事項・未決定"
@@ -282,7 +282,7 @@ def test_thread_id(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--thread-id")
     # 検証
-    item: _Item = page.evaluate(READ_ITEM_SCRIPT)
+    item = cast("_Item", page.evaluate(READ_ITEM_SCRIPT))
     assert item["role"] == "tooltip"
     assert item["head"] == "トップバーの見直しTH-2"
     assert item["meta"] == "スレッド・オープン"
@@ -295,7 +295,7 @@ def test_item_id_without_status(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--item-id-without-status")
     # 検証
-    item: _Item = page.evaluate(READ_ITEM_SCRIPT)
+    item = cast("_Item", page.evaluate(READ_ITEM_SCRIPT))
     assert item["meta"] == "資料"
     assert item["marks"] == 0
 
@@ -305,7 +305,7 @@ def test_item_id_withdrawn(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--item-id-withdrawn")
     # 検証
-    item: _Item = page.evaluate(READ_ITEM_SCRIPT)
+    item = cast("_Item", page.evaluate(READ_ITEM_SCRIPT))
     assert item["meta"] == "調査・完了・取り下げ"
     assert len(set(item["gaps"])) == 1
 

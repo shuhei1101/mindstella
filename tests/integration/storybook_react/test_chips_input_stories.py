@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_str
 from playwright.sync_api import ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -39,7 +42,7 @@ def test_default(open_story: OpenStory) -> None:
     # 検証
     expect(page.get_by_role("button", name="T-3 を解除")).to_be_visible()
     assert group.get_by_role("button", name="を主題").count() == 0
-    assert "mono" in chip.evaluate("e => getComputedStyle(e).fontFamily").lower()
+    assert "mono" in as_str(cast(object, chip.evaluate("e => getComputedStyle(e).fontFamily"))).lower()
     expect(page.get_by_role("combobox", name="依存先を追加")).to_have_attribute(
         "placeholder", "ID を入れる"
     )
@@ -61,9 +64,9 @@ def test_main_toggle(open_story: OpenStory) -> None:
     assert box is not None
     assert (box["width"], box["height"]) == (24, 24)
     # 検証（入力欄に記録で使用されているタグを候補として出す）
-    assert page.locator("datalist option").evaluate_all(
+    assert cast(object, page.locator("datalist option").evaluate_all(
         "options => options.map((o) => o.value)"
-    ) == ["画面", "記録の形", "通知", "タスク"]
+    )) == ["画面", "記録の形", "通知", "タスク"]
 
 
 def test_main_toggle_disabled(open_story: OpenStory) -> None:

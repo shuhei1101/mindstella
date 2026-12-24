@@ -37,4 +37,4 @@ export const PlainIconOnly: Story = { args: { label: "変更", icon: "changed", 
 export const Medium: Story = { args: { label: "取り下げ", icon: "x", size: "md" } };
 
 /** CSS カスタムプロパティで、枠を破線、高さを 20px、余白を 6px、アイコンを 11px にした札 */
-export const CustomProperties: Story = { args: { label: "レビュー中", icon: "edit", className: classes.custom ?? "" } };
+export const CustomProperties: Story = { args: { label: "レビュー中", icon: "edit", className: classes.custom } };

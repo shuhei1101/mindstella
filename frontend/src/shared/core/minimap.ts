@@ -168,7 +168,7 @@ const jumpToTarget = ({ body, target }: { body: HTMLElement; target: MinimapTarg
     if (element === target.last) break;
   }
   for (const element of hits) element.classList.add("df-map-hit");
-  window.setTimeout(() => hits.forEach((element) => element.classList.remove("df-map-hit")), MINIMAP_HIT_MS);
+  window.setTimeout(() => { hits.forEach((element) => { element.classList.remove("df-map-hit"); }); }, MINIMAP_HIT_MS);
 };
 
 /** バーのマウスの操作。押したまま上下に動かすと本文をスクロールバーと同じようにスクロールし、マーカーの無い所を押すとその位置まで本文をすぐスクロールする */
@@ -250,8 +250,8 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
     const scrollable = body.scrollHeight > body.clientHeight;
     view.hidden = !scrollable;
     if (!scrollable) return;
-    view.style.top = `${(body.scrollTop / body.scrollHeight) * 100}%`;
-    view.style.height = `${(body.clientHeight / body.scrollHeight) * 100}%`;
+    view.style.top = `${String((body.scrollTop / body.scrollHeight) * 100)}%`;
+    view.style.height = `${String((body.clientHeight / body.scrollHeight) * 100)}%`;
   };
 
   /** マーカーを再収集して並べ直す。マーカーが無ければバーごと出さない */
@@ -273,7 +273,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
       length: map.clientHeight,
     });
     const marks = targets.map((target, at) => {
-      const name = `${MINIMAP_KIND_NAME[target.kind]}（${at + 1} / ${targets.length}）`;
+      const name = `${MINIMAP_KIND_NAME[target.kind]}（${String(at + 1)} / ${String(targets.length)}）`;
       const { start, size } = placed[at] ?? { start: 0, size: 0 };
       return h({
         tag: "button",
@@ -283,7 +283,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
           "aria-label": name,
           "data-tooltip": name,
           tabindex: at === current ? "0" : "-1",
-          style: `top:${start}px;height:${size}px`,
+          style: `top:${String(start)}px;height:${String(size)}px`,
           onclick: () => {
             // ドラッグでスクロールした後に離したマーカーは、飛ばない
             if (pointer.justDragged()) return;
@@ -309,7 +309,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
     event.preventDefault();
     current = next;
     const marks = [...map.querySelectorAll<HTMLElement>(".df-map-m")];
-    marks.forEach((mark, at) => mark.setAttribute("tabindex", at === current ? "0" : "-1"));
+    marks.forEach((mark, at) => { mark.setAttribute("tabindex", at === current ? "0" : "-1"); });
     marks[current]?.focus();
   });
   frame.append(map);

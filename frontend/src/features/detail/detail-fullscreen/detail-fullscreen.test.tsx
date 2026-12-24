@@ -77,7 +77,7 @@ describe("DetailFullscreen", () => {
     // 実行
     await user.click(await within(dialog).findByRole("button", { name: "案 B を選ぶ" }));
     // 検証
-    await waitFor(() => expect(bodies).toEqual([{ target: "D-1", choice: { key: "B" } }]));
+    await waitFor(() => { expect(bodies).toEqual([{ target: "D-1", choice: { key: "B" } }]); });
     const toggle = await within(dialog).findByRole("button", { name: "案 B を選んでいます（未送信）" });
     expect(toggle.closest("[data-chosen]")).not.toHaveAttribute("data-sent");
   });

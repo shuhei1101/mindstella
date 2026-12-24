@@ -78,9 +78,9 @@ def test_normal(
     }
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "closed"
-    last = as_list(thread["events"])[-1]
-    assert (as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"], as_dict(last)["published"]) == ("closed", "ai", "了解を受けた", False)
-    assert as_dict(last)["created"]
+    last = as_dict(as_list(thread["events"])[-1])
+    assert (last["kind"], last["author"], last["reason"], last["published"]) == ("closed", "ai", "了解を受けた", False)
+    assert last["created"]
     assert [post["id"] for post in as_dicts(thread["posts"])] == ["TH-1-1", "TH-1-2", "TH-1-3"]
 
 
@@ -112,8 +112,8 @@ def test_normal_when_reopen(
     assert (only_item(result)["status"], only_item(result)["changed"]) == ("open", True)
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "open"
-    last = as_list(thread["events"])[-1]
-    assert (as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == ("reopened", "ai", "質問に答える")
+    last = as_dict(as_list(thread["events"])[-1])
+    assert (last["kind"], last["author"], last["reason"]) == ("reopened", "ai", "質問に答える")
     assert only_item(reply)["error"] is None
 
 

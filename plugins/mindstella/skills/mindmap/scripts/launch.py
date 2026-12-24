@@ -20,8 +20,9 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
 from http import HTTPStatus
+from http.client import HTTPResponse
 from pathlib import Path
-from typing import TextIO, TypeGuard
+from typing import TextIO, TypeGuard, cast
 
 from ports import MINDSTELLA_DEFAULT_PORT
 
@@ -84,11 +85,20 @@ def api_request(
         headers={"Content-Type": "application/json", "Host": f"127.0.0.1:{port}"},
     )
     try:
-        with _OPENER.open(request, timeout=timeout) as response:
+        with cast("HTTPResponse", _OPENER.open(request, timeout=timeout)) as response:
             return response.status, _parse(response.read())
     except urllib.error.HTTPError as error:
         # 200 番台でない応答: problem+json の本文を返却する
         return error.code, _parse(error.read())
+
+
+class _CliArgs(argparse.Namespace):
+    """argparse で解析したコマンドの引数。"""
+
+    folder: str
+    flow: str | None
+    mcp_config: str | None
+    plugin_dir: list[str]
 
 
 def run_start(
@@ -109,7 +119,7 @@ def run_start(
     parser.add_argument(
         "--plugin-dir", action="append", default=[], help="追加のプラグインのフォルダ（何度でも）"
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_args(argv, namespace=_CliArgs())
     port = int(environ.get("MINDSTELLA_PORT") or MINDSTELLA_DEFAULT_PORT)
     timeout = READY_TIMEOUT_SEC + _REQUEST_MARGIN_SEC
 
@@ -211,7 +221,7 @@ def run_launch(
 
     source = sys.stdin if stdin is None else stdin
     try:
-        listing: object = json.loads(source.read())
+        listing = cast(object, json.loads(source.read()))
     except ValueError:
         listing = None
     # 読み込めないか、配列でない
@@ -229,7 +239,7 @@ def run_launch(
     return 0
 
 
-def _workspace_body(args: argparse.Namespace) -> dict[str, object]:
+def _workspace_body(args: _CliArgs) -> dict[str, object]:
     """引数から『ワークスペースの作成』の本文を作る。"""
     body: dict[str, object] = {
         "folder": str(Path(args.folder).expanduser().absolute()),
@@ -241,16 +251,16 @@ def _workspace_body(args: argparse.Namespace) -> dict[str, object]:
             raise ValueError(f"--flow は {{配信元の ID}}#{{文書の ID}} にしてください: {args.flow}")
         body["flow"] = {"source": source, "doc": doc}
     if args.mcp_config is not None:
-        body["mcp_config"] = json.loads(
+        body["mcp_config"] = cast(object, json.loads(
             Path(args.mcp_config).expanduser().read_text(encoding="utf-8")
-        )
+        ))
     return body
 
 
 def _parse(raw: bytes) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
-        value: object = json.loads(raw) if raw else {}
+        value: object = cast(object, json.loads(raw)) if raw else {}
     except ValueError:
         return {}
     return value if _is_dict(value) else {}

@@ -8,7 +8,7 @@ import shutil
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Literal, override
+from typing import Literal, cast, override
 
 import migrator
 import notify
@@ -25,6 +25,7 @@ from context_fixtures import FakeContext
 from errors import ApiError, StepFailedError, WorkspaceIdConflictError
 from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace, PatchPluginVersion, SnapshotTree
+from json_values import as_dict
 from migration_gate import MigrationGate
 from project_index import ProjectIndexError, ProjectIndexUnreachableError
 from workspace_id import workspace_id_of
@@ -89,7 +90,7 @@ def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ("value", "expected"),
     [("1", True), (None, False), ("", False), ("0", False), ("true", False)],
 )
-def test_is_isolated(value: str | None, expected: bool) -> None:
+def test_is_isolated(value: str | None, *, expected: bool) -> None:
     """`1` のときだけ真を返す（正常系）。"""
     # 準備
     environ = {} if value is None else {startup.ISOLATED_ENV: value}
@@ -377,6 +378,7 @@ def test_check_agent_flows_source_when_missing(
     ("readable", "patched"), [pytest.param(False, 0, id="settings"), pytest.param(True, 1, id="patch")]
 )
 def test_check_agent_flows_source_when_not_retryable(
+    *,
     readable: bool,
     patched: int,
     tmp_path: Path,
@@ -791,7 +793,7 @@ def test_resolve_parent_when_invalid(value: str) -> None:
         pytest.param(PermissionError(), True, id="permission"),
     ],
 )
-def test_is_parent_alive_when_env(error: OSError | None, expected: bool) -> None:
+def test_is_parent_alive_when_env(error: OSError | None, *, expected: bool) -> None:
     """指定した ID のプロセスにシグナル 0 を送信して判定する（正常系）。"""
     # 準備
     sent: list[tuple[int, int]] = []
@@ -817,7 +819,7 @@ def test_is_parent_alive_when_env(error: OSError | None, expected: bool) -> None
         pytest.param(1, False, id="reparented"),
     ],
 )
-def test_is_parent_alive_when_ppid(ppid: int, expected: bool) -> None:
+def test_is_parent_alive_when_ppid(ppid: int, *, expected: bool) -> None:
     """親プロセスの ID が変わったら止まったと判定する（正常系）。"""
     # 準備
     sent: list[tuple[int, int]] = []
@@ -934,6 +936,7 @@ def test_reconcile_before_listen_when_arms_gate(
     isolated: str | None,
     ids_text: str,
     watch_error: Exception | None,
+    *,
     gated: bool,
 ) -> None:
     """ID の一覧の全ての ID を移し替え待ちにする（隔てた起動・ID の一覧を読めないときはしない）（正常系）。"""
@@ -1464,6 +1467,7 @@ def test_serve_registered_when_releases_gate(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     make_workspace: MakeWorkspace,
+    *,
     readable: bool,
     migrate: Callable[..., list[str] | None],
     expected: object,
@@ -1648,7 +1652,7 @@ def _resume_config_invalid(
     state.create_ids_if_missing(state_root, [workspace_id_of(folder)])
     settings_file = _sources_file(tmp_path, folder)
     config = folder / ".mindstella" / "config.yaml"
-    settings = yaml.safe_load(config.read_text(encoding="utf-8"))
+    settings = as_dict(cast(object, yaml.safe_load(config.read_text(encoding="utf-8"))))
     config.write_text(
         yaml.safe_dump({**settings, "display": {"visible_kinds": ["rainbow"]}}, allow_unicode=True),
         encoding="utf-8",

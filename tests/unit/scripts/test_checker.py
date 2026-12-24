@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import cast
 
 import checker
 import kinds
@@ -649,7 +650,7 @@ def _related_type_enum(node: object) -> set[str] | None:
 def test_ref_rules_match_schema_related_types(kind: kinds.Kind) -> None:
     """種類ごとのスキーマの related[].type の並びが REF_RULES と同じ（正常系）。"""
     # 準備
-    schema = json.loads((store.SCHEMA_DIR / kinds.KINDS[kind].schema).read_text(encoding="utf-8"))
+    schema = cast(object, json.loads((store.SCHEMA_DIR / kinds.KINDS[kind].schema).read_text(encoding="utf-8")))
     allowed = {key.removeprefix("related.") for rule_kind, key in checker.REF_RULES if rule_kind == kind and key.startswith("related.")}
     # 実行
     enum = _related_type_enum(schema)

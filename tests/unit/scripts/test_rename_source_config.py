@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "rename_source_config.py"
@@ -17,7 +18,7 @@ NEW_PATH = Path(".mindstella") / "project-index.yaml"
 
 
 @pytest.fixture
-def rename_source_config(scripts_dir: Path) -> ModuleType:
+def rename_source_config(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_rename_source_config", path)
@@ -25,7 +26,7 @@ def rename_source_config(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _write(root: Path, relative: Path, text: str | None) -> None:
@@ -45,7 +46,7 @@ def _read(root: Path, relative: Path) -> str | None:
     return path.read_text(encoding="utf-8")
 
 
-def test_migrate(rename_source_config: ModuleType, tmp_path: Path) -> None:
+def test_migrate(rename_source_config: MigrationScript, tmp_path: Path) -> None:
     """配信の設定を中身を変えずに改名する（正常系）。"""
     # 準備
     _write(tmp_path, OLD_PATH, "documents:\n  - id: decisions\n")
@@ -65,7 +66,7 @@ def test_migrate(rename_source_config: ModuleType, tmp_path: Path) -> None:
     ],
 )
 def test_migrate_when_already_current(
-    rename_source_config: ModuleType, tmp_path: Path, new_text: str | None
+    rename_source_config: MigrationScript, tmp_path: Path, new_text: str | None
 ) -> None:
     """もう一度当てても変わらない（正常系）。"""
     # 準備
@@ -78,7 +79,7 @@ def test_migrate_when_already_current(
     assert _read(tmp_path, NEW_PATH) == new_text
 
 
-def test_migrate_when_both_exist(rename_source_config: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_both_exist(rename_source_config: MigrationScript, tmp_path: Path) -> None:
     """両方あれば何も改名せずに失敗する（異常系）。"""
     # 準備
     _write(tmp_path, OLD_PATH, "documents:\n  - id: old\n")

@@ -85,6 +85,6 @@ def test_error_when_schema_mismatch(
     result = http_request(url, EDITS_PATH)
     # 検証
     assert result.status == 422
-    detail = result.json()["detail"]
-    assert "edits.yaml" in as_str(detail)
-    assert "op" in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert "edits.yaml" in detail
+    assert "op" in detail

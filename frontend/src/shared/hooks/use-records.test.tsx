@@ -10,7 +10,7 @@ describe("useRecords", () => {
     // 準備・実行
     const { result } = await renderPreviewHook({ path: "/?tab=decisions", useHook: () => [useRecords(), useRecords()] as const });
     // 検証
-    await waitFor(() => expect(result.current[0].index).not.toBeNull());
+    await waitFor(() => { expect(result.current[0].index).not.toBeNull(); });
     const [first, second] = result.current;
     expect(second.index).toBe(first.index);
     expect(second.rawIndex).toBe(first.rawIndex);

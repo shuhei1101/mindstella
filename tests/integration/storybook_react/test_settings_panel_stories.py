@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
+from json_values import as_dict, as_dicts
 from playwright.sync_api import Page, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -37,7 +39,7 @@ def _buttons(page: Page) -> list[str]:
 
 def _tab_rows(page: Page) -> list[str]:
     """並び順の一覧の行のタブを、上から順に返却する。"""
-    rows: list[str] = page.eval_on_selector_all("[data-tab-row]", "rows => rows.map(row => row.dataset.tabRow)")
+    rows = cast("list[str]", page.eval_on_selector_all("[data-tab-row]", "rows => rows.map(row => row.dataset.tabRow)"))
     return rows
 
 
@@ -54,7 +56,7 @@ def test_default(open_story: OpenStory) -> None:
     # 概要は、チェックのボックスを持たない常に表示の行
     assert page.locator("li[data-part=always]").count() == 1
     assert page.locator("li[data-part=always] input").count() == 0
-    assert page.locator("li[data-part=all] input").evaluate("box => box.checked") is True
+    assert cast(object, page.locator("li[data-part=all] input").evaluate("box => box.checked")) is True
     assert page.inner_text("li[data-part=all] [data-part=count]") == "7/7"
 
 
@@ -72,7 +74,7 @@ def test_overridden(open_story: OpenStory) -> None:
     assert page.get_attribute(f"{PANEL} [data-part=save] button", "aria-haspopup") == "dialog"
     # 保存のボタンは、線で区切った下に配置する
     assert (
-        page.eval_on_selector(f"{PANEL} [data-part=save]", "e => getComputedStyle(e).borderTopWidth")
+        cast(object, page.eval_on_selector(f"{PANEL} [data-part=save]", "e => getComputedStyle(e).borderTopWidth"))
         != "0px"
     )
 
@@ -82,11 +84,11 @@ def test_some_kinds_hidden(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "some-kinds-hidden")
     # 検証
-    kinds = page.evaluate(_KINDS_SCRIPT)
+    kinds = as_dicts(cast(object, page.evaluate(_KINDS_SCRIPT)))
     assert [kind["checked"] for kind in kinds] == [True, True, True, True, False, True, False]
-    assert page.locator("li[data-part=all] input").evaluate("box => box.indeterminate") is True
+    assert cast(object, page.locator("li[data-part=all] input").evaluate("box => box.indeterminate")) is True
     assert page.inner_text("li[data-part=all] [data-part=count]") == "5/7"
-    assert [kind["count"] for kind in kinds] == ["12", "5", "8", "3", "9", "4", "20"]
+    assert [as_dict(kind)["count"] for kind in kinds] == ["12", "5", "8", "3", "9", "4", "20"]
 
 
 def test_saved(open_story: OpenStory) -> None:
@@ -125,7 +127,7 @@ def test_no_storage(open_story: OpenStory) -> None:
     )
     # 先頭に出す
     assert (
-        page.eval_on_selector(PANEL, "e => e.firstElementChild.dataset.part")
+        cast(object, page.eval_on_selector(PANEL, "e => e.firstElementChild.dataset.part"))
         == "note"
     )
 
@@ -153,9 +155,9 @@ def test_narrow(open_story: OpenStory) -> None:
     row = page.locator(f"{KINDS_SECTION} label").first.bounding_box()
     assert row is not None
     assert row["height"] >= 40
-    assert page.evaluate(
+    assert cast(object, page.evaluate(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
-    )
+    ))
 
 
 def test_minimap_hidden(open_story: OpenStory) -> None:
@@ -241,7 +243,7 @@ def test_single_key_shortcuts_off(open_story: OpenStory) -> None:
     checkbox = section.get_by_role("checkbox", name="1 文字のショートカットを使用する")
     # 検証
     assert checkbox.is_checked() is False
-    assert checkbox.evaluate("(box) => document.getElementById(box.getAttribute('aria-describedby')).textContent") == "オフにすると、詳細の j・k で一覧の前後の項目へ移る操作を受け付けません。"
+    assert cast(object, checkbox.evaluate("(box) => document.getElementById(box.getAttribute('aria-describedby')).textContent")) == "オフにすると、詳細の j・k で一覧の前後の項目へ移る操作を受け付けません。"
     text = page.inner_text(PANEL)
     assert "1 文字のショートカット" in text
     assert "既定に戻す" in _buttons(page)
@@ -258,7 +260,7 @@ def test_favorites_overridden(open_story: OpenStory) -> None:
     # 検証
     assert first.is_checked() is False
     assert only.is_checked() is True
-    assert first.evaluate("(box) => document.getElementById(box.getAttribute('aria-describedby')).textContent") == "一番上に並べるのはカードの一覧だけで、ボードと表の並びは変えません。"
+    assert cast(object, first.evaluate("(box) => document.getElementById(box.getAttribute('aria-describedby')).textContent")) == "一番上に並べるのはカードの一覧だけで、ボードと表の並びは変えません。"
     over = page.inner_text(f"{PANEL} [data-part=over] > span:last-child")
     assert "お気に入りを一番上にする" in over
     assert "お気に入りだけを表示する" in over
@@ -298,9 +300,9 @@ def test_dragging(open_story: OpenStory) -> None:
     row = page.locator("[data-tab-row=logs]")
     assert _tab_rows(page) == ["logs", "decisions", "docs", "external", "tasks", "research", "terms", "notes"]
     assert page.locator("[data-tab-row][data-dragging]").count() == 1
-    assert row.evaluate("e => getComputedStyle(e).outlineStyle") == "solid"
+    assert cast(object, row.evaluate("e => getComputedStyle(e).outlineStyle")) == "solid"
     # 枠線を行の外側へ離し、チェックボックスとつまみに重ねない
-    assert row.evaluate("e => getComputedStyle(e).outlineOffset") == "4px"
+    assert cast(object, row.evaluate("e => getComputedStyle(e).outlineOffset")) == "4px"
 
 
 def test_moved_by_key(open_story: OpenStory) -> None:
@@ -309,7 +311,7 @@ def test_moved_by_key(open_story: OpenStory) -> None:
     page = _open(open_story, "moved-by-key")
     # 検証（並びは引数で受けるため、ストーリーの一覧の順は変わらない）
     page.wait_for_function("() => [...document.querySelectorAll('[role=status]')].some((e) => e.textContent === '資料を 8 件中 1 番目に移動しました')")
-    assert page.evaluate("document.activeElement.getAttribute('aria-label')") == "資料の並び順を変更"
+    assert cast(object, page.evaluate("document.activeElement.getAttribute('aria-label')")) == "資料の並び順を変更"
 
 
 # 並べ替えのつまみの操作の方法と、出しているボタンのツールチップ

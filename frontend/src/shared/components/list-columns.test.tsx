@@ -20,7 +20,7 @@ describe("commonColumns", () => {
     const columns = commonColumns();
     const row = { id: "D-1", title: "題", created: "2026-11-02T01:15:00+00:00", updated: "2026-11-20T09:40:00+00:00" };
     // 実行
-    const { container } = render(<>{columns.updated.cell?.(row)}</>);
+    const { container } = render(<>{columns.updated.cell(row)}</>);
     // 検証
     expect(Object.keys(columns).slice(-2)).toEqual(["created", "updated"]);
     const time = container.querySelector("time");

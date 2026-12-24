@@ -146,11 +146,10 @@ const TabbedPanel = (props: Omit<ComponentProps<typeof DetailPanel>, "selection"
   return <DetailPanel {...props} selection={selection} onSelectTab={setSelection} />;
 };
 
-const respond = () =>
-  worker.use(
+const respond = () => { worker.use(
     http.get("*/api/records", () => HttpResponse.json(DATA)),
     http.get("*/api/external-docs/:id/commit-check", ({ params }) => HttpResponse.json({ uncommittable: UNCOMMITTABLE[String(params["id"])] ?? null })),
-  );
+  ); };
 
 const panelOf = ({ id, sibling }: { id: string; sibling?: { position: number; total: number } }) => {
   const Panel = () => <TabbedPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
@@ -177,12 +176,11 @@ const fullscreenOf = (id: string) => {
 };
 
 /** 項目へのまだ送信していない新規スレッドを `count` 件返すレビュー中の書き込み */
-const pendingThreads = ({ target, count }: { target: string; count: number }) =>
-  worker.use(
+const pendingThreads = ({ target, count }: { target: string; count: number }) => { worker.use(
     http.get("*/api/comments", () =>
       HttpResponse.json({ items: Array.from({ length: count }, (_, at) => ({ id: `C-${String(at + 1)}`, target, loc: null, thread: null, body: `コメント ${String(at + 1)}`, created: "2026-11-30T00:00:00+00:00" })), drafts: [] }),
     ),
-  );
+  ); };
 
 const meta = {
   title: "Features/Detail/DetailPanelScreen",
@@ -374,11 +372,10 @@ const LIBRARY_DATA = {
   },
 } as unknown as MindmapData;
 
-const respondLibraryData = () =>
-  worker.use(
+const respondLibraryData = () => { worker.use(
     http.get("*/api/records", () => HttpResponse.json(LIBRARY_DATA)),
     http.get("*/api/external-docs/:id/commit-check", () => HttpResponse.json({ uncommittable: null })),
-  );
+  ); };
 
 /** 図か差分を持つ資料の、画面の高さに収めた詳細パネル */
 const libraryPanelOf = (id: string) => {

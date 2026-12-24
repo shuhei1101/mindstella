@@ -17,7 +17,7 @@ const Interactive = ({ initial, options = OPTIONS, previous = null, choosableKey
   const [choice, setChoice] = useState<OptionChoice | null>(initial);
   return (
     <div className={classes.box}>
-      <OptionList options={options} previous={previous} choice={choice} onChoose={setChoice} onCancelChoice={() => setChoice(null)} {...(choosableKeys === undefined ? {} : { choosableKeys })} />
+      <OptionList options={options} previous={previous} choice={choice} onChoose={setChoice} onCancelChoice={() => { setChoice(null); }} {...(choosableKeys === undefined ? {} : { choosableKeys })} />
     </div>
   );
 };

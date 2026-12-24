@@ -7,6 +7,7 @@ import logging
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from errors import ConcurrentWriteError, SchemaMismatchError, WriteFailedError
 from history import Changes, flush_pending, load_changes, load_item_history
@@ -60,7 +61,7 @@ def load_open_decisions(root: Path, *, state_root: Path | None = None) -> list[s
     except FileNotFoundError:
         return None
     try:
-        data: object = json.loads(text)
+        data = cast(object, json.loads(text))
     except ValueError as error:
         raise SchemaMismatchError(
             [f"{OPEN_DECISIONS_FILE}: decisions: JSON として読めません"]

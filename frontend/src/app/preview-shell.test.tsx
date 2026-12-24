@@ -60,7 +60,7 @@ const enableVoice = (): void => {
 
 /** 一覧のカードを押す */
 const clickCard = async (id: string): Promise<void> => {
-  await waitFor(() => expect(document.querySelector(`[data-card="${id}"]`)).not.toBeNull());
+  await waitFor(() => { expect(document.querySelector(`[data-card="${id}"]`)).not.toBeNull(); });
   await userEvent.click(document.querySelector<HTMLElement>(`[data-card="${id}"]`) as HTMLElement);
 };
 
@@ -71,7 +71,7 @@ describe("PreviewShell", () => {
     renderRoute("/?tab=tasks");
     // 検証
     expect(await screen.findByRole("group", { name: "表示形式" })).toBeInTheDocument();
-    await waitFor(() => expect(document.querySelector('[data-card="T-1"]')).not.toBeNull());
+    await waitFor(() => { expect(document.querySelector('[data-card="T-1"]')).not.toBeNull(); });
   });
 
   // id で詳細パネルを重ねる（正常系）
@@ -157,7 +157,7 @@ describe("PreviewShell", () => {
     // 実行
     renderRoute("/?tab=tasks&view=cards&id=T-99");
     // 検証
-    await waitFor(() => expect(window.location.search).toBe("?tab=tasks"));
+    await waitFor(() => { expect(window.location.search).toBe("?tab=tasks"); });
   });
   // コメントの一覧を開く（正常系）
   test("preview_shell_when_comments", async () => {
@@ -167,7 +167,7 @@ describe("PreviewShell", () => {
     await userEvent.click(await screen.findByRole("button", { name: /コメント/ }));
     // 検証
     expect(await screen.findByRole("dialog", { name: "コメント" })).toBeInTheDocument();
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("panel")).toBe("comments"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("panel")).toBe("comments"); });
   });
 
   // 表示の設定を開く（正常系）
@@ -218,11 +218,11 @@ describe("PreviewShell", () => {
     // 実行
     resize(52);
     // 検証
-    await waitFor(() => expect(topbarHeight()).toBe("52px"));
+    await waitFor(() => { expect(topbarHeight()).toBe("52px"); });
     // 実行
     resize(96);
     // 検証
-    await waitFor(() => expect(topbarHeight()).toBe("96px"));
+    await waitFor(() => { expect(topbarHeight()).toBe("96px"); });
     // 実行
     unmount();
     // 検証
@@ -237,7 +237,7 @@ describe("PreviewShell", () => {
     // 実行
     renderRoute(url);
     // 検証
-    await waitFor(() => expect(window.location.search).toBe(search));
+    await waitFor(() => { expect(window.location.search).toBe(search); });
     expect(screen.queryByRole("link", { name: /ネットワーク/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "マップ" })).not.toBeInTheDocument();
   });
@@ -251,7 +251,7 @@ describe("PreviewShell", () => {
     // 実行
     await userEvent.click(await screen.findByRole("option", { name: /D-1の題/ }));
     // 検証
-    await waitFor(() => expect(window.location.search).toBe("?tab=decisions&id=D-1&diff=V-1"));
+    await waitFor(() => { expect(window.location.search).toBe("?tab=decisions&id=D-1&diff=V-1"); });
     expect(screen.queryByRole("dialog", { name: /検索/ })).not.toBeInTheDocument();
     expect(window.history.length).toBe(before + 1);
   });
@@ -265,7 +265,7 @@ describe("PreviewShell", () => {
     // 実行
     await userEvent.click(await screen.findByRole("option", { name: /タグ = 廃止/ }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("f.tags")).toBe("廃止"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("f.tags")).toBe("廃止"); });
     expect(new URLSearchParams(window.location.search).get("search")).toBeNull();
     expect(new URLSearchParams(window.location.search).get("q")).toBeNull();
     expect(screen.queryByRole("dialog", { name: /検索/ })).not.toBeInTheDocument();
@@ -280,7 +280,7 @@ describe("PreviewShell", () => {
     // 実行
     await userEvent.click(await screen.findByRole("option", { name: /D-1の題/ }));
     // 検証
-    await waitFor(() => expect(window.location.search).toBe("?tab=decisions&id=D-1"));
+    await waitFor(() => { expect(window.location.search).toBe("?tab=decisions&id=D-1"); });
     expect(window.history.length).toBe(before);
   });
 
@@ -305,7 +305,7 @@ describe("PreviewShell", () => {
     renderRoute("/?tab=decisions&search=1&q=%E5%A4%96%E9%83%A8%E3%81%AE%E8%B3%87%E6%96%99");
     await userEvent.click(await screen.findByRole("option", { name: /外部の資料/ }));
     // 検証
-    await waitFor(() => expect(window.location.search).toBe("?tab=external&id=A-2"));
+    await waitFor(() => { expect(window.location.search).toBe("?tab=external&id=A-2"); });
   });
 
   // タブを既定か上書きの順に並べる（正常系）
@@ -339,13 +339,13 @@ describe("PreviewShell", () => {
     // 実行（「資料」のタブを押す）
     await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /^資料/ }));
     // 検証
-    await waitFor(() => expect(document.querySelector('[data-card="A-1"]')).not.toBeNull());
+    await waitFor(() => { expect(document.querySelector('[data-card="A-1"]')).not.toBeNull(); });
     expect(params()).toEqual(["docs", "A-2"]);
     expect(screen.getByRole("complementary", { name: /詳細/ })).toBeInTheDocument();
     // 実行（同じ資料を開き直す）
     await userEvent.click(target);
     // 検証
-    await waitFor(() => expect(params()).toEqual(["external", "A-2"]));
+    await waitFor(() => { expect(params()).toEqual(["external", "A-2"]); });
   });
 
   // 外部の資料を開いたまま「資料」のタブを押した後に一覧の資料を開くと、開いた資料の詳細へ移る（正常系）
@@ -359,7 +359,7 @@ describe("PreviewShell", () => {
     // 実行
     await userEvent.click(await within(screen.getByRole("main")).findByRole("button", { name: "作った資料" }));
     // 検証
-    await waitFor(() => expect(window.location.search).toBe("?tab=docs&id=A-1"));
+    await waitFor(() => { expect(window.location.search).toBe("?tab=docs&id=A-1"); });
     expect(await screen.findByRole("complementary", { name: /作った資料|詳細/ })).toHaveTextContent("作った資料");
     expect(window.location.search).toBe("?tab=docs&id=A-1");
   });
@@ -372,7 +372,7 @@ describe("PreviewShell", () => {
     // 実行
     await userEvent.click(await screen.findByRole("option", { name: /N-1のメモ/ }));
     // 検証
-    await waitFor(() => expect(window.location.search).toBe("?id=N-1"));
+    await waitFor(() => { expect(window.location.search).toBe("?id=N-1"); });
     expect(await screen.findByRole("complementary", { name: /詳細/ })).toBeInTheDocument();
   });
 
@@ -388,7 +388,7 @@ describe("PreviewShell", () => {
     const voice = screen.getByRole("button", { name: /^音声入力中（T-1 へのコメント）/ });
     await userEvent.click(voice);
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("T-1"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("id")).toBe("T-1"); });
     expect(new URLSearchParams(window.location.search).get("panel")).toBeNull();
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
   });
@@ -416,7 +416,7 @@ describe("PreviewShell", () => {
     expect(await screen.findByRole("dialog", { name: "コメント" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "入力欄を開く" }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("T-1"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("id")).toBe("T-1"); });
     expect(new URLSearchParams(window.location.search).get("panel")).toBeNull();
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
     expect(screen.getByText(text)).toBeInTheDocument();
@@ -451,7 +451,7 @@ describe("PreviewShell", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: /^音声入力中（T-1 へのコメントの修正）/ }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("review")).toBe("1"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("review")).toBe("1"); });
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
     // 準備
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
@@ -494,14 +494,14 @@ describe("PreviewShell", () => {
     // 実行
     act(() => FakeEventSource.last?.emit({ type: "changed" }));
     // 検証
-    await waitFor(() => expect(FakeEventSource.last).not.toBeNull());
+    await waitFor(() => { expect(FakeEventSource.last).not.toBeNull(); });
     // 更新のボタンのツールチップ（読み上げから除外した要素）の文言はバーに数えない
     expect(screen.queryByText(/更新があります/, { ignore: "[aria-hidden='true'] *" })).toBeNull();
     expect(document.querySelector('[data-card="T-2"]')).toBeNull();
     // 実行
     await userEvent.click(screen.getByRole("group", { name: "表示形式" }));
     // 検証
-    await waitFor(() => expect(document.querySelector('[data-card="T-2"]')).not.toBeNull());
+    await waitFor(() => { expect(document.querySelector('[data-card="T-2"]')).not.toBeNull(); });
     expect(screen.getByRole("textbox", { name: /T-1 へのコメント/ })).toHaveValue("途中まで");
     close();
   });
@@ -518,7 +518,7 @@ describe("PreviewShell", () => {
     // 実行
     act(() => FakeEventSource.last?.emit({ type: "changed" }));
     // 検証
-    await waitFor(() => expect(document.querySelector('[data-card="T-2"]')).not.toBeNull());
+    await waitFor(() => { expect(document.querySelector('[data-card="T-2"]')).not.toBeNull(); });
     const after = screen.getByRole("textbox", { name: /T-1 へのコメント/ });
     expect(after).toBe(input);
     expect(after).toHaveValue("途中まで");
@@ -680,7 +680,7 @@ describe("PreviewShell", () => {
     // 実行
     act(() => FakeEventSource.last?.emit({ type: "session" }));
     // 検証
-    await waitFor(() => expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull());
+    await waitFor(() => { expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull(); });
     close();
   });
 
@@ -688,7 +688,7 @@ describe("PreviewShell", () => {
   test("preview_shell_when_favorite_failed", async () => {
     // 準備
     renderRoute("/?tab=tasks");
-    await waitFor(() => expect(document.querySelector('[data-card="T-1"]')).not.toBeNull());
+    await waitFor(() => { expect(document.querySelector('[data-card="T-1"]')).not.toBeNull(); });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     // 実行
     act(() => { showFavoriteFailure("書き込めません"); });
@@ -714,7 +714,7 @@ describe("PreviewShell", () => {
     }
     expect(await screen.findByText(VOICE_TEXT.restorable({ label: "D-1 へのコメント", elapsed: "0:42" }))).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("D-1"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("id")).toBe("D-1"); });
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
   });
 
@@ -800,11 +800,11 @@ describe("PreviewShell", () => {
     await userEvent.click(button);
     // 検証
     expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
     // 実行（閉じる）
     await userEvent.click(button);
     // 検証
-    await waitFor(() => expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull());
+    await waitFor(() => { expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull(); });
     // 実行（保存待ちのパネルの行で開く）
     await userEvent.click(screen.getByRole("button", { name: /^保存待ち（1 件/ }));
     await userEvent.click(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.md」を開く" }));

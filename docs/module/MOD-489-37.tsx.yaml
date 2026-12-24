@@ -52,6 +52,12 @@ components:
         condition: '`parametrize`: `inert` が真 / 偽'
         mock: MSW
         expected: パネルが `inert` を持つ / 持たない
+      - name: test_pending_edits_panel_when_number_setting
+        case: 正常
+        summary: 値が数値の設定の行
+        condition: 設定の `history_limit` を 10 から 20 に変更する編集がある
+        mock: MSW
+        expected: 行に変更前の「10」と変更後の「20」が出る
     container: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）

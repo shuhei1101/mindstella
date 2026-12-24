@@ -69,8 +69,8 @@ def test_normal(
     assert result.headers["cache-control"] == "no-store"
     threads = result.json()["threads"]
     assert [thread["id"] for thread in as_dicts(threads)] == ["TH-2", "TH-1"]
-    second = as_list(threads)[1]
-    assert (as_dict(second)["target_title"], as_dicts(as_dict(second)["posts"])[0]["body"]) == ("最初の問い", "案 A にする")
+    second = as_dict(as_list(threads)[1])
+    assert (second["target_title"], as_dicts(second["posts"])[0]["body"]) == ("最初の問い", "案 A にする")
     assert [(event["author"], event["reason"]) for event in as_dicts(as_dicts(threads)[0]["events"])] == [
         ("ai", "了解を受けた")
     ]

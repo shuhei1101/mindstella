@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import itertools
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from playwright.sync_api import Locator
 
@@ -72,7 +72,7 @@ class WaveBars(TypedDict):
 
 def read_wave_bars(wave: Locator) -> WaveBars:
     """波形のブロックの中のキャンバスの画素から、描いた棒の並びを読み込む。"""
-    return wave.evaluate(READ_WAVE_BARS_JS)
+    return cast("WaveBars", wave.evaluate(READ_WAVE_BARS_JS))
 
 
 def assert_wave_bars(wave: Locator, *, count: int | None, overflows: bool) -> None:

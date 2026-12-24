@@ -21,7 +21,7 @@ describe("useSessionAccount", () => {
     // 実行
     const { result } = await renderPreviewHook({ path: "/", useHook: useSessionAccount });
     // 検証
-    await waitFor(() => expect({ account: result.current.account, specified: result.current.specified, switchFailure: result.current.switchFailure }).toEqual(expected));
+    await waitFor(() => { expect({ account: result.current.account, specified: result.current.specified, switchFailure: result.current.switchFailure }).toEqual(expected); });
   });
 
   // 422 のとき error に detail を入れる（異常系）
@@ -40,7 +40,7 @@ describe("useSessionAccount", () => {
     // 実行
     act(() => { result.current.onRestart({ request: { account: "~/missing", resume: false }, onAccepted }); });
     // 検証
-    await waitFor(() => expect(result.current.error).toBe("アカウントが見つかりません"));
+    await waitFor(() => { expect(result.current.error).toBe("アカウントが見つかりません"); });
     expect(bodies).toEqual([{ account: "~/missing", resume: false }]);
     expect(onAccepted).not.toHaveBeenCalled();
   });

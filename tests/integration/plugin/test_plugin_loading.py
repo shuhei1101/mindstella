@@ -6,9 +6,10 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import yaml
+from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import PORT_ENV, free_port
 
 if TYPE_CHECKING:
@@ -38,7 +39,7 @@ INJECT_MATCHER = "mcp__plugin_mindstella_mindstella__.*"
 
 def _find_installed_plugin(list_json: str) -> dict[str, object]:
     """claude plugin list --json の出力から mindstella@mindstella の行を取り出す。"""
-    return next(plugin for plugin in json.loads(list_json) if plugin["id"] == PLUGIN_ID)
+    return next(plugin for plugin in as_dicts(cast(object, json.loads(list_json))) if plugin["id"] == PLUGIN_ID)
 
 
 def _hook_events(details: str) -> list[str]:
@@ -78,7 +79,7 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
     assert not (shared / "playbooks").exists()
     # agent-flows/ に 3 件のエージェントフローがある
     flows = sorted(
-        yaml.safe_load(path.read_text(encoding="utf-8"))["id"]
+        as_str(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["id"])
         for path in (install_path / "agent-flows").glob("*.yaml")
         if path.name != "project-index.yaml"
     )
@@ -92,19 +93,19 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
     assert (install_path / ".claude-plugin" / "plugin.json").is_file()
     assert [name for name in OUTSIDE_PLUGIN_NAMES if (install_path / name).exists()] == []
     # plugin.json が mcpServers を持たない
-    manifest = json.loads(
+    manifest = as_dict(cast(object, json.loads(
         (install_path / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
-    )
+    )))
     assert "mcpServers" not in manifest
     # 直下の .mcp.json が、常駐サーバーへ HTTP でつなぐ mindstella だけを持つ
-    mcp = json.loads((install_path / ".mcp.json").read_text(encoding="utf-8"))
+    mcp = cast(object, json.loads((install_path / ".mcp.json").read_text(encoding="utf-8")))
     assert mcp == {"mcpServers": {"mindstella": MCP_SERVER_CONFIG}}
     # hooks/hooks.json が SessionStart の 3 つのコマンド、mindstella のツールの PreToolUse の 1 つ、
     # SessionEnd・UserPromptSubmit・Stop・StopFailure の MindStella のセッションのフックを持ち、PreCompact は持たない
-    hooks = json.loads((install_path / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+    hooks = as_dict(as_dict(cast(object, json.loads((install_path / "hooks" / "hooks.json").read_text(encoding="utf-8"))))["hooks"])
     assert {
         event: [
-            (group.get("matcher"), [hook["command"] for hook in group["hooks"]]) for group in groups
+            (group.get("matcher"), [hook["command"] for hook in as_dicts(group["hooks"])]) for group in as_dicts(groups)
         ]
         for event, groups in hooks.items()
     } == {

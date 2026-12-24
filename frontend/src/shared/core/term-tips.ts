@@ -161,10 +161,10 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     const above = spaceAbove >= needed || (spaceBelow < needed && spaceAbove >= spaceBelow);
     const room = above ? spaceAbove : spaceBelow;
     // 収まらない: 縮めた高さで固定し、中身が変わっても大きさを変えない
-    if (needed > room) tip.style.height = `${Math.max(room, 0)}px`;
-    tip.style.left = `${Math.max(SCREEN_EDGE, Math.min(rect.left, innerWidth - tip.offsetWidth - SCREEN_EDGE))}px`;
-    if (above) tip.style.bottom = `${innerHeight - rect.top + TIP_GAP}px`;
-    else tip.style.top = `${rect.bottom + TIP_GAP}px`;
+    if (needed > room) tip.style.height = `${String(Math.max(room, 0))}px`;
+    tip.style.left = `${String(Math.max(SCREEN_EDGE, Math.min(rect.left, innerWidth - tip.offsetWidth - SCREEN_EDGE)))}px`;
+    if (above) tip.style.bottom = `${String(innerHeight - rect.top + TIP_GAP)}px`;
+    else tip.style.top = `${String(rect.bottom + TIP_GAP)}px`;
   };
 
   /** 押して残した状態で、ツールチップとマーカーの外を押したら閉じる */
@@ -327,11 +327,11 @@ const showTermTip = ({
         hideTermTip(true);
         onOpen(id);
       },
-      close: () => hideTermTip(true),
+      close: () => { hideTermTip(true); },
     },
   });
   // ツールチップに乗せている間は削除しない。押して残した間は、ポインターが離れても削除しない
-  tip.addEventListener("mouseenter", () => window.clearTimeout(tipTimer));
+  tip.addEventListener("mouseenter", () => { window.clearTimeout(tipTimer); });
   tip.addEventListener("mouseleave", () => {
     if (!pinned) hideTermTip(false);
   });
@@ -366,7 +366,7 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
   /** イベントの先のマーカーと、一致した項目（用語 → 資料 → 調査の順）。用語 2 件以上か、資料・調査を含むか */
   const markOf = (event: Event): { mark: HTMLElement; entries: TermTipEntry[]; multi: boolean } | null => {
     // 項目の ID のリンク・ボタンは、その項目 1 件のタイトルと状態を出す
-    const idMark = (event.target as Element).closest?.<HTMLElement>(ITEM_ID_SELECTOR) ?? null;
+    const idMark = (event.target as Partial<Element>).closest?.<HTMLElement>(ITEM_ID_SELECTOR) ?? null;
     // スレッドの ID と書き込みの ID のリンク・ボタンは、そのスレッドのタイトルと状態を出す
     const threadId = idMark?.getAttribute("data-thread") ?? null;
     if (idMark !== null && threadId !== null) {
@@ -377,7 +377,7 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
       const found = index.byId.get(idMark.getAttribute("data-id") ?? idMark.textContent);
       return found === undefined ? null : { mark: idMark, entries: [{ kind: "item", itemKind: found.kind, item: found.item }], multi: false };
     }
-    const mark = (event.target as Element).closest?.<HTMLElement>("a.term") ?? null;
+    const mark = (event.target as Partial<Element>).closest?.<HTMLElement>("a.term") ?? null;
     if (mark === null) return null;
     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("data-id") ?? "").split(" ");
     const entries = ids.flatMap((id): TermTipEntry[] => {
@@ -464,7 +464,7 @@ export const applyHighlight = ({ root, loc }: { root: ParentNode; loc: Location 
     if (block === null) continue;
     block.classList.add("loc-hit");
     // 文書に入れた後でないとスクロールできない
-    const scroll = requestAnimationFrame(() => block.scrollIntoView({ block: "center" }));
+    const scroll = requestAnimationFrame(() => { block.scrollIntoView({ block: "center" }); });
     return () => {
       cancelAnimationFrame(scroll);
       block.classList.remove("loc-hit");

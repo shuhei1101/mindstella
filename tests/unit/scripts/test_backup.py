@@ -191,6 +191,7 @@ def test_restore_backup_when_copy_limited(
     snapshot_tree: SnapshotTree,
     prepare: PrepareRestore,
     kept: list[str],
+    *,
     files_after: bool,
 ) -> None:
     """複製から戻す際に範囲の外を削除せず、手順が作った直下の files/ を削除する（正常系）。"""
