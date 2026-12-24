@@ -65,11 +65,11 @@ args:
 events:
   - name: HTML でエクスポート
     when: '`view` が `choose` で「HTML でエクスポート」の行を押したとき'
-    value: '`onChooseFormat("html")`'
+    value: '`onFormat("html")`'
     description: 使う側が `view` を `busy` にして 1 枚の HTML（本文が動画・音声を指せば HTML と動画・音声を入れた zip）を組み立てる。組み立てたらダウンロードさせてメニューを閉じ、組み立てられなければ `error` にする。本文が指すファイルを取れなかったときは、`missingFiles` に取れなかった全てのファイルの本文のパスを本文に出た順に指定する
   - name: Markdown でエクスポート
     when: '`view` が `choose` で「Markdown でエクスポート」の行を押したとき'
-    value: '`onChooseFormat("md")`'
+    value: '`onFormat("md")`'
     description: 使う側が `view` を `warn` にする。何もダウンロードさせない
   - name: エクスポート
     when: '`view` が `warn` で「エクスポート」を押したとき'
@@ -86,7 +86,7 @@ events:
   - name: 閉じる
     when: Esc かメニューの外を押したとき
     description: 使う側がメニューを閉じ、入口の「エクスポート」の `aria-expanded` を `false` に戻してフォーカスを戻す。組み立てている間に閉じたときは、組み立て終えたファイルをダウンロードさせない
-    value: '`onClose()`'
+    value: 'なし（部品の引数では通知しない。メニューを包む `Popover` の `onChange(false)` を使用する側が受ける）'
 accessibility:
   rules:
     - メニューは `role="dialog"` で、見出しの文言を読み上げの名前（`aria-labelledby`）にする

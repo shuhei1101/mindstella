@@ -102,6 +102,11 @@ args:
     required: false
     default: なし（どの行も強調しない）
     description: 詳細パネルで開いている項目の ID（URL の `id`）。該当する行の背景を選択中の面（`--row-selected`）にし、固定した列のセルも同じ背景にする
+  - name: addedRows
+    type: array
+    required: false
+    default: '[]（追加の行を出さない）'
+    description: 保存待ちの、追加する項目。並べ替え・絞り込みによらず先頭の行に並べ、ID の列に「—」、タイトルの右に部品『保存待ちのマーカー』を出す
 slots:
   - name: actions
     description: チップの行の右端の、列の表示のボタンの左に配置する要素。画面の「項目を追加」のアイコンだけのボタンを指定し、列の表示のボタンと横に並べる。差し込まなければ列の表示のボタンだけを配置する
@@ -142,6 +147,10 @@ events:
     when: チップの「お気に入りのみ」の × か「すべて解除」を押したとき（`onClearFavoritesOnly` を渡したときだけ）
     value: '`onClearFavoritesOnly()`'
     description: チップ（部品『絞り込みの条件のチップ』）へそのまま渡す。使う側が `favorites_only` の上書きを削除する
+  - name: 追加する項目を開く
+    when: 追加する項目の行のタイトルを押したとき
+    value: '`onOpenAdded(id)`（引数は `addedRows` の行の ID）'
+    description: 使用する側が詳細パネルを閉じ、その項目の追加の入力を開く
 states:
   - name: Default
     description: 通常。並べ替えのマーカーは見出しにホバーかフォーカスしたときだけ出す。チップの行の右端に、列のアイコンだけの「列の表示」のボタン（ツールチップ「列の表示」）を置き、チップの行と表の間を 12px 空ける
