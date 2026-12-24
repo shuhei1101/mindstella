@@ -38,4 +38,25 @@ functions:
         mock: なし
         expected: '`11/20 18:40` / `2025/12/28 09:00` / `01/01 01:00`'
     container: frontend/src/shared/core/format.ts
+  - name: toText
+    title: 値の文字列化
+    kind: 関数
+    usecase: 共通
+    summary: 値を文字列に変換する（オブジェクトは JSON の文字列にする）
+    args:
+      - name: value
+        type: unknown
+        required: true
+        description: 変換する値
+    returns:
+      type: string
+      description: 変換した文字列。数値と真偽値も文字列にする
+    unit_tests:
+      - name: test_to_text
+        case: 正常
+        summary: 値の型ごとの文字列
+        condition: '`parametrize`: 文字列 / 数値 `20` / 真偽値 `false` / オブジェクト `{to: "D-1"}`'
+        mock: なし
+        expected: そのままの文字列 / `20` / `false` / `{"to":"D-1"}`
+    container: frontend/src/shared/core/format.ts
 visibility: internal

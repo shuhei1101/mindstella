@@ -54,6 +54,17 @@ describe("PendingEditsPanel", () => {
     // 検証
     expect(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.md」を開く" })).toBeInTheDocument();
   });
+
+  // 値が数値の設定の行（正常系）
+  test("pending_edits_panel_when_number_setting", async () => {
+    // 準備
+    stubEdits([{ id: "E-1", target: "settings", op: "setting", key: "history_limit", value: 20, before: 10, created: "2026-11-01T00:00:00+00:00" }]);
+    // 実行
+    renderRoute("/?tab=decisions&panel=pending");
+    // 検証
+    expect(await screen.findByText("20")).toBeInTheDocument();
+    expect(screen.getByText("10")).toBeInTheDocument();
+  });
 });
 
 describe("PendingEditsPanel Esc", () => {
