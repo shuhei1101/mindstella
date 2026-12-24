@@ -12,6 +12,6 @@ docs:
     updated_by: planner
     updated_at: '2026-12-24T21:48:41.260522+00:00'
 scope_out:
-  - item: 変数・プロパティ・クラスのどれにも該当しない関数（代入式の右辺・配列の要素・関数が返却する関数・JSX の属性）を検査の対象に加えること
+  - item: 変数・プロパティ・クラスのどれにも直接記載しない関数（代入式の右辺・配列の要素・関数が返却する関数・条件式の中・JSX の属性）を検査の対象に加えること
     reason: 要望の 4 種類に含まれない。該当する既存の 3 件（stalled-libraries.ts の setTimeout の代わりの関数・thread-row.stories.tsx の decorators・mdmark-elements.ts の cellRenderer が返却する関数）は全て外部が引数を決める関数で、違反の実績が無く、加えても除外の記載のみが増える
     plan: none
