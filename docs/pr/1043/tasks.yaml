@@ -40,7 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T15:47:31.872999+00:00'
   - process: モック作成
-    status: todo
+    status: done
+    note: コメントの入力・返信の入力・トップバーのストーリー。文言とアイコンは案 A に決定
+    updated_by: planner
+    updated_at: '2026-12-24T16:17:21.832731+00:00'
   - process: データ設計
     status: skipped
     reason: データストアの構造を変えないため対象外。ER-531-1 はすぐ送信の説明の削除のみで、ドキュメント修正で扱う
