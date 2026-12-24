@@ -2280,6 +2280,61 @@ flows:
       - 移るたびに、開いた右のパネルの閉じるボタンが、コメントの一覧とグレーアウトより前面にあって押せる
       - 閉じるとTH-2 の画面が前面に戻り、フォーカスが押した「CLAUDE.md」にある
     test: test_normal_when_raised_local_rule_in_trail
+  - name: 正常系（SVG の画像を持つ資料をエクスポートする）
+    summary: 「HTML でエクスポート」で組み立てた HTML で、本文に埋めた SVG を画像として描く
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く。描画ライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 元の幅が 40px の SVG の画像 `files/shape.svg` と、本文に `![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース
+      - name: エクスポートした HTML を開くブラウザ
+        description: 通信を止めたブラウザ
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant F as エクスポートした HTML
+
+        ユーザー->>IF: A-1 の詳細パネルで「HTML でエクスポート」を押す
+        IF-->>ユーザー: 1 枚の HTML のダウンロード
+        ユーザー->>F: file:// で開く
+        F-->>ユーザー: SVG の画像を描いた本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 本文の `img` の `src` が `data:image/svg+xml;base64,` で始まり、読み込みを終えて元の幅が 40px である
+      - 画像の記法 `![構成図]` の文字が画面に無い
+    test: test_normal_when_doc_exported_with_svg_image
+  - name: 正常系（SVG の画像を持つ配る書き出しを開く）
+    summary: 配る書き出しの詳細パネルで、本文に埋めた SVG を画像として描く
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `export` で書き出した HTML を実際のブラウザで `file://` で開く）
+      - name: make_workspace
+        description: 元の幅が 40px の SVG の画像 `files/shape.svg` と、本文に `![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース
+        notes: '`file:` 以外への要求を全てブラウザで止めてから、書き出した HTML の `#/?tab=docs&id=A-1` を開く'
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー（配る書き出し）
+
+        ユーザー->>IF: file:// で #/?tab=docs&id=A-1 を開く
+        IF->>IF: 中に持つ mdmark で本文を描く
+        IF-->>ユーザー: SVG の画像を描いた詳細パネルの本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 詳細パネルの本文の `img` の `src` が `data:image/svg+xml;base64,` で始まり、読み込みを終えて元の幅が 40px である
+      - 画像の記法 `![構成図]` の文字が画面に無い
+    test: test_normal_when_exported_with_svg_image
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く。書き換えの通知を受けると記録を再読み込みして再描画する。
 callers:
   - SC-489-12#
