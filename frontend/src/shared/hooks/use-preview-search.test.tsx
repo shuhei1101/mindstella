@@ -323,8 +323,8 @@ describe("usePreviewSearch", () => {
     { name: "open_item", run: (api) => { api.openItem("D-1"); }, within: false },
     { name: "from_list", run: (api) => { api.openItem("D-1", { fromList: true }); }, within: false },
     { name: "within", run: (api) => { api.openItem("D-1", { within: true }); }, within: true },
-    { name: "sibling", run: (api) => { api.openSibling("D-1"); }, within: false },
-    { name: "sibling_within", run: (api) => { api.openSibling("D-1", { within: true }); }, within: true },
+    { name: "sibling", run: (api) => { api.openSibling({ id: "D-1" }); }, within: false },
+    { name: "sibling_within", run: (api) => { api.openSibling({ id: "D-1", within: true }); }, within: true },
     { name: "search", run: (api) => { api.openFromSearch("decisions", "D-1"); }, within: false },
   ])("use_preview_search_when_entry ($name)", async ({ run, within }) => {
     // 準備

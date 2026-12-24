@@ -965,7 +965,7 @@ describe("PreviewShell focus", () => {
     { id: "T-1", title: "T-1の題", status: "未着手", related: [{ to: "T-2", type: "depends_on" }] },
     { id: "T-2", title: "T-2の題", status: "進行中" },
   ];
-  const THREAD = { id: "TH-1", status: "open", summary: "T-1 の相談", tags: [], target: "T-1", target_title: "T-1の題", loc: null, events: [], keep: null, posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+  const THREAD = { id: "TH-1", status: "open", summary: "T-1 の相談", tags: [], target: "T-1", target_title: "T-1の題", loc: null, events: [], keep: null, posts: [{ id: "TH-1-1", author: "ai", body: "T-1 の進め方", created: "2026-11-01T00:00:00+00:00", seen: true }] };
   const T1_EDIT = { id: "E-1", target: "T-1", op: "set", key: "reason", value: "理由", before: null, created: "2026-11-01T00:00:00+00:00" };
   const ADD_EDIT = { id: "E-2", target: "new-1", op: "item-add", key: "tasks", value: { title: "足す", status: "未着手", task_type: "作業" }, before: null, created: "2026-11-01T00:00:00+00:00" };
   const TABLE = "/?tab=tasks&view=table";
@@ -996,6 +996,13 @@ describe("PreviewShell focus", () => {
   };
   /** スレッドの向けた項目のリンク */
   const target = (): HTMLElement => within(screen.getByRole("dialog", { name: "コメント" })).getByRole("button", { name: /T-1の題/ });
+  /** スレッドの書き込みの本文の「T-1」のボタン */
+  const bodyId = (): HTMLElement | null => screen.getByRole("dialog", { name: "コメント" }).querySelector<HTMLElement>('[data-part="body"] button');
+  const pressBodyId = async (): Promise<void> => {
+    await waitFor(() => { expect(bodyId()).toHaveTextContent("T-1"); });
+    await userEvent.click(bodyId() as HTMLElement);
+    await waitFor(() => { expect(search().get("id")).toBe("T-1"); });
+  };
   const pressTarget = async (): Promise<void> => {
     await waitFor(() => { expect(target()).toBeInTheDocument(); });
     await userEvent.click(target());
@@ -1021,6 +1028,7 @@ describe("PreviewShell focus", () => {
     { name: "row_link", path: TABLE, steps: [() => pressRow("T-1"), pressLink], focused: () => row("T-2") },
     { name: "row_full", path: TABLE, steps: [() => pressRow("T-1"), () => press("全画面表示"), () => press("元の大きさに戻す")], focused: () => row("T-1") },
     { name: "thread", path: THREAD_OPEN, steps: [pressTarget], focused: target },
+    { name: "thread_body", path: THREAD_OPEN, steps: [pressBodyId], focused: bodyId },
     { name: "thread_link", path: THREAD_OPEN, steps: [pressTarget, pressLink], focused: target },
     { name: "thread_closed", path: THREAD_OPEN, steps: [pressTarget, () => press("コメントの一覧を閉じる")], focused: () => row("T-1") },
     {
@@ -1103,6 +1111,7 @@ describe("PreviewShell focus", () => {
     { name: "item", headings: ["T-1「T-1の題」を開く"], panel: "詳細" },
     { name: "added", headings: ["タスクを追加「足す」を開く"], panel: "タスクを追加" },
     { name: "added_then_item", headings: ["タスクを追加「足す」を開く", "T-1「T-1の題」を開く"], panel: "詳細" },
+    { name: "item_then_added", headings: ["T-1「T-1の題」を開く", "タスクを追加「足す」を開く"], panel: "タスクを追加" },
   ])("preview_shell_when_opened_from_pending ($name)", async ({ headings, panel }) => {
     // 準備
     stubEdits([T1_EDIT, ADD_EDIT]);
