@@ -233,6 +233,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-76.tsx.yaml
+    new: false
+    change: ドロワー以外の中身を包んで inert にする処理と単体テストを追加する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:08:40.058283+00:00'
 scope_out:
   - item: トップバーのボタンから開いたローカルルールのペインの、重なり順と Esc の動作の変更
     reason: 要望はコメントの一覧から開いた場合のみで、トップバーから開いた場合は今の動作が画面設計と一致している

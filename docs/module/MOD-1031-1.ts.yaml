@@ -35,7 +35,7 @@ data_models:
         description: トップバーとタブの帯
       - name: screen
         type: boolean
-        description: 本文の区画（`main`）。ドロワーは `main` の中にあるため、ドロワーを開いている間は偽にし、`main` の中は『filter-drawer』が扱う
+        description: 本文の区画（`main`）。ドロワーは `main` の中にあるため、ドロワーを開いている間は偽にする。`main` の中のドロワー以外の要素は、一覧を『list-screen』、見出しを『preview-shell』が `inert` にする
       - name: right
         type: boolean
         description: 右のパネル
@@ -101,5 +101,5 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `inertScopeOf`・`InertScopeInput`・`InertScope` | inert・背面・後ろの画面・グレーアウト・scope | 『filter-drawer』の内部の関数 `inertBehind`（DOM をたどり、`main` の中でドロワーを含まない要素に付ける）、『modal-background-inert』（`body` の直下に付ける） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q4 が NO）。`inertBehind` を `main` の外まで広げると、後から描く右のパネル・画面の幅の変更・前に出した右のパネルを DOM の監視で追う必要がある。開いているパネルは外枠の状態と URL から描画中に計算できる |
+    | `inertScopeOf`・`InertScopeInput`・`InertScope` | inert・背面・後ろの画面・グレーアウト・scope | 『filter-drawer』の内部の関数 `inertBehind`（DOM をたどり、`main` の中でドロワーを含まない要素に付ける）、『modal-background-inert』（`body` の直下に付ける） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q4 が NO）。`inertBehind` は描き始めた時点の要素にのみ付けるため、後から描く要素・画面の幅の変更・前に出した右のパネルを DOM の監視で追う必要がある。開いているパネルは外枠の状態と URL から描画中に計算できるため、`inertBehind` は削除し、`main` の中も JSX の `inert` で指定する |
     | `inert-scope.ts` | app・外枠・query-client | `app/query-client.ts`（外枠のみが使用する処理） | 外枠のみが使用するため `app/` に配置する。全ての組み合わせを単体テストで確認できるよう、`preview-shell.tsx` の内部には配置しない |

@@ -280,6 +280,7 @@ notes:
     `detailTab`・`ruleView` は、`search.id`・`search.rule` が前の描画から無くなったときだけ、描画している途中で初めの値に戻す。無いままの描画では戻さない（閉じた詳細を開く前に「コメント」を選んでも、画面を移るまで保つため）
   左のパネルから開いた右のパネル: |-
     コメントの一覧の `onOpenItem` と保存待ちのパネルの `onOpen` では、詳細パネルか項目の追加の入力を開く前に、`useState` の `rightOrigin`（`{ panel: "comments" | "pending"; element: Element | null; shown: boolean; returns: boolean } | null`）を、そのパネルの種類・`document.activeElement`・`shown: false`・`returns: true` にする。項目は `openItem(id, { within: true })` で開き、項目の追加の入力を開く場合は、先に `closeItem()` で詳細パネルを閉じ（追加の入力は `search.id` が無い場合のみ描くため）、`useRightEntryStore`（モジュール構成『right-entry-store』）の `enter(true)` を呼ぶ。`returns` は、閉じた後に左のパネルの中へフォーカスを移すか。コメントの一覧からローカルルールのペインを開く場合も同じく記録する（補足「ローカルルールへ向けたコメントの向けた先」）。設定の画面と、保存待ちのパネルからローカルルールのペインを開く場合は、左のパネルを閉じるため書き換えない。
+    記録は項目を開く前に行う。トップバーから開いたローカルルールのペインに適用していない入力がある状態で、コメントの一覧から項目を開こうとし、破棄の確認を取り消した場合は、ペインが開いたまま記録が残り、ペインがコメントの一覧より前に出る。入力は残り、閉じるボタンで閉じられるため、この動作を許容する。
 
     描画している途中で前の値と比べ、次のとおり更新する（`useEffect` を使用しない）。
 
@@ -308,6 +309,7 @@ notes:
     | --- | --- |
     | トップバーのボタンから開く | ローカルルールのボタン |
     | トップバーのボタンから開き、適用していない入力がある状態で閉じるボタンを押し、確認で取り消す | ペインの中 |
+    | トップバーのボタンから開き、ペインの中にフォーカスがある状態で、閉じるボタンの代わりに `rule` の無い URL へ移る | ローカルルールのボタン |
     | スレッド TH-7 の向けた先から開く | 向けた先の「CLAUDE.md」 |
     | スレッド TH-7 の向けた先から開き、閉じる前に TH-7 が記録から無くなる | コメントの一覧の見出し |
     | スレッド TH-7 の向けた先から開き、コメントの一覧を先に閉じる | ローカルルールのボタン |
@@ -354,6 +356,7 @@ notes:
     | `topbar` | トップバーを包む要素（`topbarFrame`） |
     | `screen` | 本文の画面を包む `div`。`main` は画面ごとに別のファイルが描くため、外枠で包む。配置に影響しないよう `display: contents` にする |
     | `right` | `DetailPanel`・`LocalRulePanel`・`ItemAddPanel` の `inert` |
+    | （`drawerShown`） | 一覧の画面の `main` の読み上げ用の見出し。`main` の中のほかの要素は『list-screen』が扱う |
     | `left` | `CommentsPanel`・`PendingEditsPanel` の `inert`（表示の設定は、中から右のパネルを開かない） |
   ドロワーと左のパネルの排他: |-
     ドロワーを描くかは、描画中に計算する `drawerShown`（`drawerOpen` が真で、`search.panel` が無く、一覧の画面である）で決め、一覧の画面の `drawerOpen` とトップバーの `filterOpen` に指定する。
