@@ -199,7 +199,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ。描画のライブラリは jsDelivr から取る。mdmark は `sitecustomize` で基点を向けた偽のサーバーから取る）
       - name: make_workspace
-        description: '`files/clip.mp4`・`files/shot.png` と、本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)` を持つ資料 A-1 のワークスペース'
+        description: '`files/clip.mp4`・`files/shot.png`・`files/shape.svg` と、本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)`・`![構成図](../files/shape.svg)` を持つ資料 A-1 のワークスペース'
       - name: 書き出す先
         description: ワークスペースの外の一時フォルダの `配る.html`。`配る_files/old.mp3`（以前の書き出しのファイル）を置く
     flow: |-
@@ -217,8 +217,8 @@ flows:
         IF-->>クライアント: 結果（path）
       ```
     expected:
-      - '`配る_files/clip.mp4` の中身が `files/clip.mp4` と同じで、`配る_files/old.mp3` が残り、`配る_files/shot.png` が無い'
-      - 埋め込みの記録の A-1 の本文が `./配る_files/clip.mp4` と `data:image/png;base64,` で始まる参照を持ち、`../files/` を持たない
+      - '`配る_files/clip.mp4` の中身が `files/clip.mp4` と同じで、`配る_files/old.mp3` が残り、`配る_files/shot.png` と `配る_files/shape.svg` が無い'
+      - 埋め込みの記録の A-1 の本文が `./配る_files/clip.mp4` と、`data:image/png;base64,`・`data:image/svg+xml;base64,` で始まる参照を持ち、`../files/` を持たない
       - ワークスペースの A-1 の本文のファイルの中身が呼ぶ前と同じ
     test: test_normal_when_media_embedded
   - name: 異常系（埋め込んだファイルが無い・EmbeddedFileMissingError）

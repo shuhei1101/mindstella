@@ -2,6 +2,7 @@
 import { fileURLToPath } from "node:url";
 
 import { ESLint, Linter } from "eslint";
+import ts from "typescript";
 import { describe, expect, test } from "vitest";
 
 /** リポジトリの直下 */
@@ -27,5 +28,17 @@ describe("eslint.config.js の型検査の規則", () => {
     expect(severityOf(rules?.["@typescript-eslint/switch-exhaustiveness-check"])).toBe(ERROR);
     expect(severityOf(rules?.["@typescript-eslint/no-unnecessary-condition"])).toBe(ERROR);
     expect(rules?.["@typescript-eslint/consistent-type-assertions"]).toEqual([ERROR, { assertionStyle: "as", objectLiteralTypeAssertions: "never" }]);
+  });
+});
+
+describe("frontend/tsconfig.json の検査対象", () => {
+  // Storybook の設定を型検査の対象に含める（正常系）
+  test("type_check_files", () => {
+    // 準備
+    const { config } = ts.readConfigFile(`${ROOT}frontend/tsconfig.json`, (path) => ts.sys.readFile(path)) as { config: unknown };
+    // 実行
+    const { fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, `${ROOT}frontend`);
+    // 検証
+    expect(fileNames).toEqual(expect.arrayContaining([`${ROOT}.storybook-react/main.ts`, `${ROOT}.storybook-react/preview.tsx`]));
   });
 });

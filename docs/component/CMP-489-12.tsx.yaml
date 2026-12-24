@@ -452,11 +452,11 @@ events:
     description: 部品『本文の折りたたみ』の開閉をそのまま使う側へ渡す。使う側が書き込みの開閉を覚える
   - name: 修正で録音を始める
     when: 修正の入力のマイクのボタンを押したとき（`voice` が `idle`）
-    value: '`onEditVoiceStart(id)`（`pending.id`）'
+    value: '`onEditVoiceStart()`'
     description: 使う側が部品『返信の入力』の「録音を始める」と同じく録り始め、`voice` を `recording` にする
   - name: 修正の録音を取り消す
     when: 修正の入力の「録音を取り消す」で出した確認のモーダルで、「録音を取り消す」を押したとき（`voice` が `paused`）、または修正の入力の「残っている録音を破棄」で出した確認のモーダルで、「録音を破棄」を押したとき（`voice` が `restored`）。モーダルの「キャンセル」・Esc・外側の押下では発火せず、モーダルを閉じて一時停止（`restored` のときは残っている録音）のまま残す
-    value: '`onEditVoiceCancel(id)`（`pending.id`）'
+    value: '`onEditVoiceCancel()`'
     description: 使う側が録音を捨てて `voice` を `idle` に戻す。`editing` と入力欄の中身は変えない
   - name: 修正の録音を終える
     when: 修正の入力の「挿入」か、録音中のボタンの右端の「修正」を押したとき（`voice` が `recording`・`paused`・`restored`）
@@ -468,16 +468,20 @@ events:
     description: 使う側がそのスレッドの画面を開き、書き込みの ID のときはその書き込みまでスクロールする
   - name: 修正の録音を一時停止
     when: 修正の入力の「一時停止」を押したとき（`voice` が `recording`）
-    value: '`onEditVoicePause(id)`（`pending.id`）'
+    value: '`onEditVoicePause()`'
     description: 使う側が部品『コメントの入力』の「一時停止」と同じく録音を止め、`voice` を `paused` にする
   - name: 修正の録音を再開
     when: 修正の入力の「再開」を押したとき（`voice` が `paused`）
-    value: '`onEditVoiceResume(id)`（`pending.id`）'
+    value: '`onEditVoiceResume()`'
     description: 使う側が部品『コメントの入力』の「再開」と同じく続きを録り、`voice` を `recording` にする
   - name: 修正の入力
     when: 書き換えの入力欄の中身が変わったとき
     value: '`onEditInput({id, body})`（`pending.id`・入力欄の中身）'
     description: 使う側が入力欄の中身を保持し、修正の入力の音声入力の結果の表示を削除する
+  - name: 修正の押せないマイクを押す
+    when: 修正の入力の、`voice` が `disabled` のマイクのボタンを押したとき
+    value: '`onEditVoiceBlocked()`'
+    description: 使用する側が部品『返信の入力』の「押せないマイクを押す」と同じく、押せない理由を修正の入力の下に出し、サービスが理由のときは使用できるようになったかを確認する
 accessibility:
   keyboard: 書き換えの入力欄の Ctrl+Enter で修正する
   rules:

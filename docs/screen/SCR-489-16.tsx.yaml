@@ -55,7 +55,7 @@ elements:
     description: モーダルを閉じる。Esc と外側の押下でも閉じる。選んだ時点は変えない
     confirm: none
     tooltip: 閉じる（Esc）
-    accessible_name: 閉じる
+    accessible_name: 変更履歴を閉じる
     icon: x
     label_display: icon_only
     visible_when: 常時

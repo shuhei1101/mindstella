@@ -152,6 +152,11 @@ args:
     default: 空文字列
     description: 開閉のボタンの `data-focus` の接頭辞。詳細パネルは `detail-` を渡し、コメントの一覧と同時に開いても再描画した後のフォーカスの戻し先を分ける
     status: planned
+  - name: threadTitles
+    type: function
+    required: false
+    default: なし（スレッドの ID を文字のまま出す）
+    description: スレッドの ID から記録にあるスレッドを検索する関数。`postBody` へそのまま指定し、記録にあるスレッドの ID と書き込みの ID を、そのスレッドを開くボタンにする
 slots:
   - name: children
     description: '`children({body, toggle})`。`body` は描いて畳んだ本文、`toggle` は開閉のボタン（畳む必要が無い本文では `null`）。使う側が `toggle` を置く場所を決める'
@@ -168,6 +173,10 @@ events:
     when: 本文の中の項目の ID のリンクを押したとき（`titles` にある ID だけ）
     value: '`onOpenItem(id)`（項目の ID）'
     description: '`postBody` の項目を開くをそのまま使う側へ渡す'
+  - name: スレッドを開く
+    when: 本文の中のスレッドの ID・書き込みの ID のボタンを押したとき（`threadTitles` で見つかる ID のみ）
+    value: '`onOpenThread({threadId, postId})`（スレッドの ID と、書き込みの ID のときはその ID。スレッドの ID のときは `postId` が `null`）'
+    description: '`postBody` のスレッドを開くをそのまま使用する側へ渡す'
 accessibility:
   rules:
     - 開閉のボタンは `aria-expanded` で開いているかを、`aria-controls` で本文の要素を伝える

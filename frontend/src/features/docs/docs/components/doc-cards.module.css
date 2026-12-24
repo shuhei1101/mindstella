@@ -57,7 +57,7 @@
 }
 
 .titleButton {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   text-align: left;
   outline-style: none;
 

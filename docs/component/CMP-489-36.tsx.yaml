@@ -56,12 +56,12 @@ args:
 events:
   - name: 項目へ移る
     when: 中の項目のリンクを押したときと、フォーカスして Enter を押したとき
-    value: '`onNavigate(id)`（引数はリンクの項目の ID）'
+    value: '`on.open(id)`（引数はリンクの項目の ID）'
     description: 使う側がツールチップを閉じ、その項目の詳細へ移って履歴に積む
   - name: 閉じる
     when: Esc を押したとき、押して残した状態で外を押したとき、中からフォーカスがマーカーでもツールチップでもない所へ出たとき
     description: 使う側がツールチップを閉じる。中にフォーカスがあったときの Esc は、フォーカスをマーカーへ戻し、詳細の全画面の Esc（元の大きさに戻す）を起こさない
-    value: '`onClose()`'
+    value: '`on.close()`'
 accessibility:
   keyboard: Tab で中の最初のリンクへ移り、最初のリンクの Shift+Tab でマーカーへ戻る。Esc で閉じる
   rules:

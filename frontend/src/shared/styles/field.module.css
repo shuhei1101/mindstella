@@ -25,6 +25,15 @@ select.field {
   height: var(--mantine-size-control);
 }
 
+/* セレクトは押すと選択肢が開く */
+select.field {
+  cursor: var(--mantine-cursor-type);
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
 /* テキストエリアは上下にも余白 */
 textarea.field {
   padding-block: rem(8px);

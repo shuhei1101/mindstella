@@ -33,6 +33,7 @@
   background-color: var(--mantine-color-default);
   padding-inline: rem(10px);
   font-size: var(--mantine-font-size-sm);
+  cursor: var(--mantine-cursor-type);
 
   @mixin hover {
     background-color: var(--mantine-color-default-hover);
@@ -62,7 +63,7 @@
 .choice {
   display: flex;
   height: rem(28px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   border-radius: var(--mantine-radius-sm);
   padding-inline: rem(8px);
@@ -98,6 +99,7 @@
   gap: rem(4px);
   padding-block: rem(2px);
   font-size: var(--mantine-font-size-sm);
+  cursor: var(--mantine-cursor-type);
 
   &[data-empty] {
     color: var(--mantine-color-subtle);

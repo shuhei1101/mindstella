@@ -74,3 +74,8 @@ uses:
   - component: CMP-701-1#
     how: タイトルを `mode` を `link` にして描く
 visibility: internal
+events:
+  - name: 項目・スレッドを開く
+    when: タイトルの中の ID のリンクを押したとき（Enter を含む）
+    value: '`onOpen(id)`（引数はリンクの ID）'
+    description: 部品『記録の文字』の「項目・スレッドを開く」をそのまま使用する側へ渡す

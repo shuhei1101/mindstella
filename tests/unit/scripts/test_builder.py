@@ -474,13 +474,14 @@ def test_plan_embedded_files(make_workspace: MakeWorkspace, make_item: MakeItem,
         make_item("A-1", body="../docs/A-1.mark.md"),
         make_item("A-2", body="../docs/A-2.html"),
         bodies={
-            "A-1.mark.md": "![図](../files/shot.PNG)\n\n![録画](../files/clip.mp4#t=3)\n\n![声](../files/voice.mp3)\n",
+            "A-1.mark.md": "![図](../files/shot.PNG)\n\n![構成図](../files/shape.svg)\n\n![録画](../files/clip.mp4#t=3)\n\n![声](../files/voice.mp3)\n",
             "A-2.html": '<img src="../files/other.png">\n',
         },
     )
     files = root / "files"
     files.mkdir()
     (files / "shot.PNG").write_bytes(b"\x89PNG")
+    (files / "shape.svg").write_bytes(b"<svg/>")
     (files / "clip.mp4").write_bytes(b"mp4")
     (files / "voice.mp3").write_bytes(b"mp3")
     (files / "other.png").write_bytes(b"png")
@@ -489,6 +490,7 @@ def test_plan_embedded_files(make_workspace: MakeWorkspace, make_item: MakeItem,
     plan = builder.plan_embedded_files(workspace, out=tmp_path / "配る.html")
     # 検証
     assert plan.replacements["../files/shot.PNG"] == "data:image/png;base64,iVBORw=="
+    assert plan.replacements["../files/shape.svg"] == "data:image/svg+xml;base64,PHN2Zy8+"
     assert plan.replacements["../files/clip.mp4#t=3"] == "./配る_files/clip.mp4#t=3"
     assert plan.replacements["../files/voice.mp3"] == "./配る_files/voice.mp3"
     assert "../files/other.png" not in plan.replacements

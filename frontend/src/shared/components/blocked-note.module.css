@@ -5,7 +5,7 @@
 
 .refButton {
   margin-right: rem(4px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   font-family: var(--mantine-font-family-monospace);
   text-decoration-line: underline;
 }

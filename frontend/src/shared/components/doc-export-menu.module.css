@@ -9,7 +9,7 @@
   display: flex;
   width: 100%;
   max-width: rem(288px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: flex-start;
   gap: rem(8px);
   border-radius: var(--mantine-radius-sm);
@@ -22,6 +22,10 @@
 
   &[data-dimmed] {
     opacity: 0.5;
+  }
+
+  &[aria-disabled="true"] {
+    cursor: default;
   }
 }
 

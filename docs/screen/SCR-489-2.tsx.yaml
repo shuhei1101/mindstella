@@ -181,7 +181,7 @@ elements:
         restore_on: パネルを開いたとき
     toggle_state: pressed
     tooltip: ピン止めする / ピン止めを外す
-    accessible_name: ピン止め
+    accessible_name: ピン止めする（外側を押しても閉じない） / ピン止めを外す（外側を押したら閉じる）
     icon: lock / unlock
     label_display: icon_only
     io: input

@@ -11,8 +11,8 @@
   sha256: b1206e20345aeca378168819a32aa050d6267e25b8dd8029da929585816c504b
   reason: aliases の説明に、プレビューは本文の語がこれに一致するとタイトルと同じ印とツールチップを出すことを足した。形は変わらない
 - schema: settings.schema.json
-  sha256: fdc8033db92a0ff588066259b06f87fa40827f64c38e227de9c10671a48c99a8
-  reason: 任意のキー compact_docs（圧縮の後に注入する文書のパスの並び。無ければ文書を入れない）と mdmark.media（動画と画像の高さの上限。無ければ 40%）を追加した。今の設定はそのまま読める
+  sha256: e8164b1cc9c9532bba12bcc1973cc457c85bb82f71ec94afd7868e502664ce09
+  reason: 任意のキー compact_docs（圧縮の後に注入する文書のパスの並び。無ければ文書を入れない）と mdmark.media（動画と画像の高さの上限。無ければ 40%）を追加し、mdmark.map の説明文を mdmark v0.17.1 の定義に合わせた。今の設定はそのまま読める
 - schema: threads.schema.json
   sha256: f8028ef520941cf0e96772e1103649652916c19a66dd1558e0643b516635eb17
   reason: 任意のキー keep（オープンのまま残すと決めた指定）を追加した。今のスレッドはそのまま読める

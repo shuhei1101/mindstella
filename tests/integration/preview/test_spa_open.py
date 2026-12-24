@@ -25,8 +25,10 @@ from preview_embedded_files_helpers import (
     CLIP_4S_MP4,
     CLIP_MP4,
     EMBEDDED_FILES_BODY,
+    SHAPE_BODY,
     SHOT_PNG,
     put_embedded_files,
+    put_shape_file,
     put_tall_files,
 )
 from preview_fixture_types import (
@@ -2790,6 +2792,61 @@ def test_normal_when_doc_exported_with_media_max_height(
     size = cast("dict[str, float]", image.evaluate(MEDIA_SIZE_JS))
     assert 0 < size["height"] <= 300
     context.close()
+
+
+# ─── SVG の画像を持つ書き出し（#962） ───
+
+# base64 で埋め込んだ SVG の画像の `src`
+SVG_DATA_URL = re.compile(r"^data:image/svg\+xml;base64,")
+
+
+def _assert_shape_drawn(image: Locator, body: Locator) -> None:
+    """SVG の画像を、埋め込んだ `data:` URL から元の幅 40px で描き、記法の文字を残していないことを確認する。"""
+    expect(image).to_have_js_property("naturalWidth", 40, timeout=SPA_RENDER_TIMEOUT_MS)
+    expect(image).to_have_js_property("complete", value=True)
+    expect(image).to_have_attribute("src", SVG_DATA_URL)
+    expect(body).not_to_contain_text("![構成図]")
+
+
+def test_normal_when_doc_exported_with_svg_image(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, browser: Browser, tmp_path: Path
+) -> None:
+    """「HTML でエクスポート」で組み立てた HTML で、本文に埋めた SVG を画像として描く（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": SHAPE_BODY})
+    put_shape_file(root)
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
+    page.get_by_role("complementary", name="詳細").get_by_role("button", name="エクスポート", exact=True).click()
+    # 実行（HTML でエクスポートする）
+    with page.expect_download() as download:
+        page.get_by_role("button", name=re.compile("^HTML でエクスポート")).click()
+    exported = tmp_path / "A-1.html"
+    download.value.save_as(exported)
+    # 実行（通信を止めたブラウザで開く）
+    context = browser.new_context(offline=True)
+    offline = context.new_page()
+    offline.goto(exported.as_uri())
+    # 検証
+    _assert_shape_drawn(offline.locator("img"), offline.locator("body"))
+    context.close()
+
+
+def test_normal_when_exported_with_svg_image(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, tmp_path: Path
+) -> None:
+    """配る書き出しの詳細パネルで、本文に埋めた SVG を画像として描く（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": SHAPE_BODY})
+    put_shape_file(root)
+    url = _export_url(call_tool, root, tmp_path / "配る.html")
+    page.route(lambda request_url: not request_url.startswith("file:"), lambda route: route.abort())
+    # 実行
+    page.goto(f"{url}#/?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 検証
+    _assert_shape_drawn(panel.locator(".md img"), page.locator("body"))
 
 
 # ─── 既定で閉じるセクションと、本文の状態の保持（制約「本文セクションの開閉」） ───

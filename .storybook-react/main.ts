@@ -26,7 +26,7 @@ const config: StorybookConfig = {
   // ストーリーの画面も SPA と同じ文字で描き、起動時に決めた mdmark の ref を引き渡す
   previewHead: (head) => `${head}\n${fontTags()}\n<meta name="${MDMARK_REF_META}" content="${mdmarkRef}">`,
   // vite.config.ts の root（frontend/）と出力の設定はストーリーのビルドに使用しない
-  viteFinal: (viteConfig) => ({ ...viteConfig, root: undefined, build: { ...viteConfig.build, outDir: undefined } }),
+  viteFinal: ({ root: _root, build: { outDir: _outDir, ...build } = {}, ...viteConfig }) => ({ ...viteConfig, build }),
 };
 
 export default config;

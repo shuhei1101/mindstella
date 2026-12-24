@@ -41,6 +41,12 @@ const WAIT_WITHOUT_TIMEOUT = {
   message: "vi.waitFor・vi.waitUntil の第 2 引数に WAIT_TIMEOUT_MS（@/testing/wait-timeout）を指定する",
 };
 
+/** 押せる要素のカーソルを pointer に統一する指定が無いテーマ。Mantine の既定は default（knowledge の規約『Mantine のスタイル』） */
+const THEME_WITHOUT_CURSOR_TYPE = {
+  selector: "CallExpression[callee.name='createTheme'] > ObjectExpression:not(:has(> Property[key.name='cursorType'][value.value='pointer']))",
+  message: 'createTheme に cursorType: "pointer" を指定する',
+};
+
 /** 位置引数を 2 つ以上受ける、export の関数と全ての関数型 */
 const POSITIONAL_PARAMS_SELECTORS = [
   "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]",
@@ -109,6 +115,11 @@ export default tseslint.config(
     // テストで、待ちの上限の指定漏れを誤りにする
     files: ["frontend/src/**/*.test.{ts,tsx}"],
     rules: { "no-restricted-syntax": ["error", NO_ENUM, NO_ICON_BUTTON_TITLE, ...NO_HARDCODED_STYLE, WAIT_WITHOUT_TIMEOUT] },
+  },
+  {
+    // テーマのファイルで、cursorType の指定漏れを誤りにする
+    files: ["frontend/src/shared/styles/theme.ts"],
+    rules: { "no-restricted-syntax": ["error", NO_ENUM, NO_ICON_BUTTON_TITLE, ...NO_HARDCODED_STYLE, THEME_WITHOUT_CURSOR_TYPE] },
   },
   {
     // 記録の文字を描く部品そのもの・ストーリー・テストを除き、記録の文字を JSX の子に直接描く記載を誤りにする

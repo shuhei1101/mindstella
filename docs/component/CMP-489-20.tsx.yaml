@@ -236,6 +236,7 @@ events:
   - name: 重なった ID の通知を閉じる
     when: 重なった ID の通知の閉じるボタンを押したとき
     description: 使う側が通知を隠し、重なった ID の集まりが変わるまで `duplicateIds` に空を渡す
+    value: '`onCloseDuplicate()`'
   - name: 更新する
     when: 更新のボタンを押したとき（接続中でも押せる）
     value: '`onRefresh()`'

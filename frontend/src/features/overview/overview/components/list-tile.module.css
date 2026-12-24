@@ -47,7 +47,7 @@
 
 .open {
   display: flex;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   gap: rem(8px);
   border-style: solid;
@@ -92,7 +92,7 @@
 }
 
 .jump {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   border-style: solid;
   border-width: 0;
   background-color: transparent;

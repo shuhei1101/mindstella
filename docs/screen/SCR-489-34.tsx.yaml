@@ -416,7 +416,7 @@ elements:
     toggle_state: pressed
     confirm: none
     tooltip: お気に入りに登録 / お気に入りを解除
-    accessible_name: お気に入り
+    accessible_name: '{タイトル}をお気に入りに登録'
     icon: star
     label_display: icon_only
     io: input
@@ -434,7 +434,7 @@ elements:
     toggle_state: pressed
     confirm: none
     tooltip: お気に入りに登録 / お気に入りを解除
-    accessible_name: お気に入り
+    accessible_name: '{タイトル}をお気に入りに登録'
     icon: star
     label_display: icon_only
     io: input

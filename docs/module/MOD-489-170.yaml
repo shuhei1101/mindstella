@@ -14,7 +14,7 @@ directory: |-
   tools/generate-css-types.mjs  tsc と ESLint が参照する、CSS Modules のクラス名の型宣言を生成する（`npm run typecheck`・`npm run lint`）
   tools/export-theme-css.mjs  Stylelint が無い CSS 変数の判定に参照する、テーマの CSS 変数を書き出す（`npm run lint:css`）
   lefthook.yml            commit の前に、ビルドの出力（spa/ と export/）がソースと合うかの検査を実行する
-  .storybook-react/       @storybook/react-vite の設定（main.ts・preview.tsx・public/mockServiceWorker.js）
+  .storybook-react/       @storybook/react-vite の設定（main.ts・preview.tsx・mdmark-ref.js と型宣言の mdmark-ref.d.ts・public/mockServiceWorker.js）
   frontend/
     index.html            SPA の HTML
     openapi.yaml          SPA が読む配信の API の OpenAPI の定義
@@ -167,12 +167,18 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` に加えると、`eslint-disable-next-line` で除外した行でほかの検査も無効になり、`max-params` はコールバックも誤りにする |
+    | `eslint.config.js` のテーマファイル向けの設定 | `cursorType`・`createTheme`・`no-restricted-syntax`・テーマ | `no-restricted-syntax` を指定する 3 つの設定（全体・テスト・記録の文字） | 別に新規作成する。規約『Mantine のスタイル』の `lint-03` が、テーマファイル向けの設定に記載すると定めている |
+    | `frontend/src/shared/styles/theme.lint.test.ts` | `lint.test`・`calculateConfigForFile`・`no-restricted-syntax` | `tooltips.lint.test.ts`・`record-text.lint.test.ts` など、設定ごとの単体テスト | 別に新規作成する。単体テストは検査対象の横に配置する |
+    | `.storybook-react/mdmark-ref.d.ts` | `d.ts`・`declare`・`mdmark-ref`・型宣言 | `eslint.config.d.ts` | 別に新規作成する。宣言する対象のファイルが異なる |
   型検査: |-
     tsc と ESLint を、knowledge の規約『TypeScript のスタイル』の「tsconfig と typescript-eslint の設定」で実行する。
 
     **設定**
 
     - `frontend/tsconfig.json`: `exactOptionalPropertyTypes`・`noPropertyAccessFromIndexSignature` を有効にする
+    - `frontend/tsconfig.json` の `include`: `.storybook-react/` は、`../.storybook-react/*.ts` と `../.storybook-react/*.tsx` で指定する。`.` で始まるフォルダは、フォルダ名のみを指定すると検査対象にならない
+    - `.storybook-react/mdmark-ref.d.ts`: `mdmark-ref.js` が公開する定数と関数の型を宣言する
+    - `.storybook-react/main.ts` の `viteFinal`: 受け取った設定から `root` と `build.outDir` を項目ごと除いて返却する
     - `eslint.config.js`: `tseslint.configs.strictTypeChecked` を継承し、`@typescript-eslint/switch-exhaustiveness-check` と `@typescript-eslint/consistent-type-assertions`（`assertionStyle: "as"`・`objectLiteralTypeAssertions: "never"`）を誤りにする
     - `orval.config.ts`: `override.mock.exactOptional` を `true` にし、生成物の faker・MSW のモックで、省略できる項目を `undefined` にせず項目ごと省く
 
@@ -219,6 +225,7 @@ notes:
     | テスト | 記述 | 期待値 |
     | --- | --- | --- |
     | `type_check_lint_files` | 部品・記録の文字の部品・ストーリー・テストのファイル名に適用される設定（`calculateConfigForFile`） | どれも `switch-exhaustiveness-check`・`no-unnecessary-condition` が誤りの指定で、`consistent-type-assertions` が誤りと上のオプションの指定 |
+    | `type_check_files` | `frontend/tsconfig.json` を TypeScript の API で解決したファイル一覧 | `.storybook-react/main.ts`・`.storybook-react/preview.tsx` を含む |
   引数の受け方: |-
     `frontend/src` の関数・関数型・クラスのメソッドは、引数が 2 つ以上の場合、1 つのオブジェクトを分割代入で受ける（knowledge の規約『TypeScript のスタイル』の「引数が多い場合はオブジェクトで受ける」）。`export` しない関数・テスト・ストーリー・`testing/` も同じにする。
 
@@ -249,4 +256,37 @@ notes:
     | ライブラリ・ブラウザの API へ指定するコールバックと、テストでその代わりをする関数・クラス | 呼び出すライブラリとブラウザの API |
 
     <!-- /table -->
+  カーソル: |-
+    押せる要素のカーソルは、テーマの `cursorType: "pointer"` に統一する（knowledge の規約『Mantine のスタイル』）。
+
+    **指定**
+
+    | 対象 | 指定 |
+    | --- | --- |
+    | Mantine の部品 | テーマの `cursorType` に従う |
+    | Mantine に無いボタン・リンク・`role` を持つ押せる要素（`.ts` が DOM で作る要素を含む） | `cursor: var(--mantine-cursor-type)` |
+    | ラジオボタン・チェックボックスを持つ `label` と、その中の `input` | `cursor: var(--mantine-cursor-type)` |
+    | Mantine に無い `select` と、値を動かす `input type="range"` | `cursor: var(--mantine-cursor-type)` |
+    | 上の要素が押せない間（`disabled`・`aria-disabled`） | `cursor: default`。`not-allowed`・`progress` を指定済みの要素は変更しない |
+    | 並べ替え・幅の変更・図の移動 | 操作に合わせた値（`grab`・`grabbing`・`col-resize` など） |
+    | 入力欄に付ける `label`・パネルの外側を覆う要素 | 指定しない |
+    | 埋め込んだ HTML の文書に適用するスタイル（『frame-polling』） | `cursor: pointer`。テーマの CSS 変数を参照できない |
+
+    **検査**
+
+    `cursorType` の指定漏れは、`eslint.config.js` の `no-restricted-syntax` で検出する。
+    `frontend/src/shared/styles/theme.ts` のみを対象にした設定を追加し、次のセレクタを加える。
+    後の設定が前の設定の値を置き換えるため、全体の設定と同じセレクタも記載する。
+
+    - `CallExpression[callee.name='createTheme'] > ObjectExpression:not(:has(> Property[key.name='cursorType'][value.value='pointer']))`
+
+    CSS の指定漏れは lint で検出できないため、結合テストで計算後の `cursor` を確認する。
+
+    検出は単体テスト `frontend/src/shared/styles/theme.lint.test.ts` で確認する。
+
+    | テスト | 記述 | 期待値 |
+    | --- | --- | --- |
+    | `cursor_type_lint_error` | `createTheme({});`・`createTheme({ cursorType: "default" });`・`createTheme({ components: { cursorType: "pointer" } });` | どれも誤り 1 件 |
+    | `cursor_type_lint_ok` | `createTheme({ cursorType: "pointer" });` | 誤り 0 件 |
+    | `cursor_type_lint_enum` | `enum A { B }` | 誤り 1 件 |
 visibility: internal

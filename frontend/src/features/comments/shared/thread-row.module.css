@@ -15,7 +15,7 @@
 .open {
   display: grid;
   width: 100%;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   gap: rem(4px);
   padding: rem(8px) rem(12px);
   text-align: left;
@@ -66,7 +66,7 @@
 .tag {
   display: inline-flex;
   min-height: rem(24px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   gap: rem(2px);
   border: rem(1px) solid var(--mantine-color-border-soft);

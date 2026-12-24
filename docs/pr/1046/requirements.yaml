@@ -1,0 +1,378 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: SVG の画像を持つ資料を HTML で書き出しても、PNG と同じく画像が表示される（#962）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: SVG の画像を持つ資料を配っても、PNG と同じく画像が表示される（#962）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 描画ライブラリの新しいバージョンでも、プレビューの表示を保つ（#1019）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 描画ライブラリの新しいバージョンでも本文・図・表の表示を保ち（#1019）、押せる要素のカーソルを統一しても操作を保つ（#1022）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: run_only
+    detail: 設定の検査の結果を保つ（説明文のみの変更。#1019）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 設定のスキーマの説明文が変わっても、今のワークスペースをそのまま参照できる（#1019）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 設定の画面の表（#1019・#1038）と、タグの入力のカーソル（#1022）の変更で、編集と保存の動作を保つ
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 送信できない間のボタンのカーソルの変更で、選択と送信の動作を保つ（#1022）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの向けた項目のボタンのカーソルの変更で、表示と返信の動作を保つ（#1022）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 絞り込みのドロワーのプリセット・選択肢のカーソルの変更で、絞り込みの動作を保つ（#1022）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定の選択肢のカーソルの変更で、設定の動作を保つ（#1022）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: 依存のバージョンの変更で、プラグインのインストールの動作を保つ（#1019）
+    depends_on: []
+scope_out:
+  - item: ESLint の規則 local/object-params の検査対象に、export しない関数を加える
+    reason: 並列不可の行のため、束に含めない
+    plan: '#1039'
+  - item: mdmark.config.yaml の作成
+    reason: AI Monitor の配布物への追従で作成する
+    plan: '#552'
+  - item: mdmark の読み込み先の既定をタグに固定する
+    reason: '#965 でのユーザーの決定により、既定は latest のまま残す。固定が必要なワークスペースは、設定でタグを指定できる'
+    plan: none
+  - item: 埋め込んだ HTML の文書に適用する frame-polling.ts の cursor:pointer の変更
+    reason: テーマの CSS 変数を参照できない文書に適用されるため変更しない
+    plan: none
+  - item: ESLint の検査対象に .storybook-react/ を加える
+    reason: ESLint の対象は frontend/src のみと設計で決めており、要望にも含まれない
+    plan: none
+  - item: 部品設計の args に記載が無い引数（CMP-489-42 の index ほか）を追加する
+    reason: '#1036 の対象は events のため。追加するイベントが参照する引数 3 件のみ、この PR で記載する'
+    plan: '#1047'
+  - item: 実行のたびに play の成否が変わるストーリー（LocalRulePane・BandFold・SelectionComment・TooltipLayer ほか）を修正する
+    reason: 変更前から失敗する不具合で、#1038 の対象（1 行目のURL の読み上げ名）とは原因が異なる
+    plan: '#1048'
+docs:
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 「HTML でエクスポート」と配る書き出しで、SVG の画像を表示する正常系を追加する（#962）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T19:53:29.273466+00:00'
+  - page: docs/interface/IF-489-57.yaml
+    new: false
+    change: 画像を埋め込んだ資料の正常系に、SVG の画像を追加する（#962）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T19:53:29.273466+00:00'
+  - page: docs/component/CMP-489-12.tsx.yaml
+    new: false
+    change: 修正の入力の音声入力のイベント 4 件を引数なしにし、onEditVoiceBlocked を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-20.tsx.yaml
+    new: false
+    change: 「重なった ID の通知を閉じる」に onCloseDuplicate の value を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-30.tsx.yaml
+    new: false
+    change: onBodyScroll のイベントと、イベントが参照する引数 initialScrollTop を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-42.tsx.yaml
+    new: false
+    change: onOpenThread のイベントと、イベントが参照する引数 threadTitles を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-46.tsx.yaml
+    new: false
+    change: onTextCommit のイベントを追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-48.tsx.yaml
+    new: false
+    change: onOpenAdded のイベントと、イベントが参照する引数 addedRows を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-50.tsx.yaml
+    new: false
+    change: onWorkspace のイベントと、onFocusAfterAddChange の名前を追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-54.tsx.yaml
+    new: false
+    change: onChooseFormat を onFormat に修正し、onClose の記載を通知の方法に合わせる（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-2.tsx.yaml
+    new: false
+    change: 「ピン止め」の読み上げ名を状態ごとの 2 つの名前にする（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-6.tsx.yaml
+    new: false
+    change: お気に入りの星の読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-9.tsx.yaml
+    new: false
+    change: 修正の音声入力と、「修正」「削除」の読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-16.tsx.yaml
+    new: false
+    change: 「閉じる」の読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-20.tsx.yaml
+    new: false
+    change: お気に入りの星の読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-26.tsx.yaml
+    new: false
+    change: 星の列の読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-28.tsx.yaml
+    new: false
+    change: URL の入力欄と、関連する場所を追加するボタンの名前を実装に合わせる（#1038）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 行の修正の音声入力と、コメントがある場合の切り替えのボタンの読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-489-34.tsx.yaml
+    new: false
+    change: お気に入りの星の読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/screen/SCR-797-1.tsx.yaml
+    new: false
+    change: コメントがある場合の切り替えのボタンの読み上げ名を実装に合わせる（#994）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: カーソルの指定と検査（#1022）、型検査の include の指定方法と型宣言（#1037）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:15:25.942592+00:00'
+  - page: docs/module/MOD-489-107.ts.yaml
+    new: false
+    change: SVG の画像を置き換える単体テストを追加する（#962）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:15:25.942592+00:00'
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: 表の列の幅の保存の記載を修正し、v0.17.1 の配布物での確認を追加する（#1019・#962）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:45:03.902667+00:00'
+  - page: README.md
+    new: false
+    change: 冒頭の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/コアコンセプト-話し合いの進め方.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-Discordに通知する.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-スクリプトの依存を入れる.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-プラグインをインストールする.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/動作環境.mark.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/話し合い-セットアップから始める.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/guide/話し合い-続きを再開する.md
+    new: false
+    change: 本文の段落を敬体にする（#939）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
+  - page: docs/interface/IF-489-55.yaml
+    new: false
+    change: mdmark の map の定義の複製元の commit を v0.17.1 に更新する（#1019）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T19:59:08.578739+00:00'
+  - page: docs/module/MOD-489-167.yaml
+    new: false
+    change: mdmark の map の定義の複製元の commit を v0.17.1 に更新する（#1019）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:15:25.942592+00:00'
+  - page: docs/component/CMP-489-44.tsx.yaml
+    new: false
+    change: onOpen のイベントを追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-695-4.tsx.yaml
+    new: false
+    change: onOpen のイベントを追加する（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-4.tsx.yaml
+    new: false
+    change: 選択の通知を on.select・on.clear の名前と値に合わせる（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/component/CMP-489-36.tsx.yaml
+    new: false
+    change: 通知を on.open・on.close の名前に合わせる（#1036）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:04:47.626003+00:00'
+  - page: docs/module/MOD-489-152.py.yaml
+    new: false
+    change: ファイルの振り分けの単体テストに、SVG の画像を追加する（#962）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:15:25.942592+00:00'

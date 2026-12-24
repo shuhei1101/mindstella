@@ -36,7 +36,7 @@
 .point {
   display: flex;
   width: 100%;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   gap: rem(8px);
   border-radius: var(--mantine-radius-sm);

@@ -214,6 +214,19 @@ describe("buildDocExport", () => {
     expect(called.includes("clip.mp4")).toBe(false);
   });
 
+  // SVG の画像を埋める（正常系）
+  test("build_doc_export_with_svg", async () => {
+    // 準備
+    const { fetchFile } = fakeFetch({ "shape.svg": '<svg xmlns="http://www.w3.org/2000/svg"/>' });
+    // 実行
+    const result = await buildDocExport({ ...exportArgs, source: "![構成図](../files/shape.svg)\n", index: emptyIndex(), fetchFile });
+    // 検証
+    expect(result).toMatchObject({ ok: true, name: "A-1.html" });
+    const html = await (result as { blob: Blob }).blob.text();
+    expect(html).toContain("data:image/svg+xml;base64,");
+    expect(html).not.toContain("../files/");
+  });
+
   // 取れないファイルを全て返し、何も組み立てない（異常系）
   test("build_doc_export_when_missing", async () => {
     // 準備

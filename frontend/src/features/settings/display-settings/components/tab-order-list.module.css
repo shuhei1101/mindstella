@@ -33,6 +33,7 @@
   min-height: rem(40px);
   align-items: center;
   gap: rem(8px);
+  cursor: var(--mantine-cursor-type);
 }
 
 /* チェックボックスと同じ幅 */
