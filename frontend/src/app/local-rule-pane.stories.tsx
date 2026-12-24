@@ -78,7 +78,8 @@ export const Comments: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "コメント（2 件）" }));
-    await expect(await canvas.findByText("決まりの表に、AI が追記した日付の列も足してほしい")).toBeInTheDocument();
+    // 本文は描画ライブラリの読み込みの後に描き直すため、取得した要素は後から参照しない
+    await canvas.findByText("決まりの表に、AI が追記した日付の列も足してほしい");
   },
 };
 
