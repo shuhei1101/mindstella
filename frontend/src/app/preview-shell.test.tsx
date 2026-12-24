@@ -717,6 +717,78 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
   });
 
+  /** D-1 とローカルルールへのレビュー中の書き込みを返却する */
+  const stubReviewItems = (): void => {
+    const created = "2026-11-01T00:01:00+00:00";
+    const items = [
+      { id: "C-1", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "確認: ", created },
+      { id: "C-2", thread: null, target: "local-rule", target_title: "CLAUDE.md", loc: null, body: "表の列: ", created },
+    ];
+    server.use(
+      http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
+      http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })),
+    );
+  };
+  /** 名前のボタンを押す */
+  const press = (name: string) => async (): Promise<void> => {
+    await userEvent.click(await screen.findByRole("button", { name }));
+  };
+  /** 画面の中の「コメント」のタブのボタン */
+  const commentsTab = async (area: HTMLElement): Promise<HTMLElement> => within(await within(area).findByRole("group", { name: "詳細の表示" })).getByRole("button", { name: /^コメント/ });
+  /** 画面のレビュー中の書き込みを、修正の入力で録音する */
+  const recordEdit = async (area: HTMLElement, label: string): Promise<void> => {
+    await userEvent.click(await commentsTab(area));
+    await userEvent.click(await within(area).findByRole("button", { name: `${label}を修正` }));
+    const edit = (await within(area).findByRole("textbox", { name: `${label}の本文` })).closest("form");
+    if (edit === null) throw new Error("修正の入力が無い");
+    await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
+    await within(edit).findByRole("button", { name: "挿入" });
+  };
+  const D1_LABEL = "D-1 へのコメント";
+  const RULE_LABEL = "CLAUDE.md へのコメント";
+  const DETAIL = { role: "complementary" as const, name: "詳細" };
+  const RULE = { role: "complementary" as const, name: "ローカルルール" };
+
+  // 録音を始めた画面の「コメント」のタブで、修正の入力を開く（正常系）
+  test.each([
+    { name: "panel", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: press("詳細を閉じる") },
+    { name: "full", path: "/?tab=decisions&id=D-1&full=1", before: () => Promise.resolve(), screenOf: { role: "dialog" as const }, label: D1_LABEL, leave: press("元の大きさに戻す") },
+    { name: "other_item", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: () => clickCard("D-2") },
+    { name: "rule", path: "/?rule=1", before: () => Promise.resolve(), screenOf: RULE, label: RULE_LABEL, leave: press("ローカルルールを閉じる") },
+    { name: "rule_full", path: "/?rule=1", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: RULE_LABEL, leave: press("元の大きさに戻す") },
+  ])("preview_shell_when_voice_opened ($name)", async ({ path, before, screenOf: { role, ...query }, label, leave }) => {
+    // 準備
+    enableVoice();
+    stubReviewItems();
+    renderRoute(path);
+    await before();
+    await recordEdit(await screen.findByRole(role, query), label);
+    await leave();
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^音声入力中（${label}の修正）`) }));
+    // 検証
+    const area = await screen.findByRole(role, query);
+    expect(await commentsTab(area)).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(within(area).getByRole("button", { name: "挿入" })).toHaveFocus());
+  });
+
+  // 開いている画面のまま、残っている録音の修正の入力を開く（正常系）
+  test("preview_shell_when_restored_on_same_screen", async () => {
+    // 準備
+    enableVoice();
+    stubReviewItems();
+    persist.listPersisted.mockResolvedValue([{ recording: persistedRecording({ key: "review:C-1", destination: { review: "C-1", thread: null, target: "D-1" }, label: `${D1_LABEL}の修正` }), release: vi.fn() }]);
+    renderRoute("/?tab=decisions&id=D-1");
+    const panel = await screen.findByRole(DETAIL.role, { name: DETAIL.name });
+    expect(await commentsTab(panel)).toHaveAttribute("aria-pressed", "false");
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: "入力欄を開く" }));
+    // 検証
+    expect(await commentsTab(panel)).toHaveAttribute("aria-pressed", "true");
+    expect(await within(panel).findByRole("textbox", { name: `${D1_LABEL}の本文` })).toHaveValue("確認: ");
+    await waitFor(() => expect(within(panel).getByRole("button", { name: "挿入" })).toHaveFocus());
+  });
+
   // ボタンでローカルルールのペインを開閉し、保存待ちのパネルのローカルルールの行で開く（正常系）
   test("preview_shell_when_rule", async () => {
     // 準備

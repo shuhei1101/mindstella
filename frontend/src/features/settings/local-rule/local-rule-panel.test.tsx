@@ -1,15 +1,29 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useState, type ComponentProps } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import { LocalRulePanel } from "@/features/settings/local-rule/local-rule-panel";
+import { LocalRulePanel as Panel } from "@/features/settings/local-rule/local-rule-panel";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter } from "@/testing/render";
 
 // 本文は mdmark の配布物で描く
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
+
+type PanelProps = ComponentProps<typeof Panel>;
+
+/** 選んだタブと全画面を持つ、使用する側の代わり */
+const LocalRulePanel = ({ onClose }: Pick<PanelProps, "onClose">) => {
+  const [view, setView] = useState<PanelProps["view"]>({ tab: "main", full: false });
+  return (
+    <>
+      <button type="button" onClick={() => { setView((current) => ({ ...current, tab: "comments" })); }}>トップバーから開く</button>
+      <Panel onClose={onClose} view={view} onView={setView} />
+    </>
+  );
+};
 
 const R1 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n";
 
@@ -111,6 +125,27 @@ describe("LocalRulePanel", () => {
     // 検証
     expect(within(pane).queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+  });
+
+  // 本文の入力の途中で「コメント」のタブを選んでも、入力を残す（正常系）
+  test("local_rule_panel_when_comments_while_editing", async () => {
+    // 準備
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+    await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
+    await userEvent.type(within(pane).getByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "トップバーから開く" }));
+    // 検証
+    const tabs = within(pane).getByRole("group", { name: "詳細の表示" });
+    expect(within(tabs).getByRole("button", { name: "コメント" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(pane).getByRole("textbox", { name: "CLAUDE.md へのコメント" })).toBeInTheDocument();
+    // 実行
+    await userEvent.click(within(tabs).getByRole("button", { name: "本文" }));
+    // 検証
+    expect(within(pane).getByRole("textbox", { name: "ローカルルールの本文" })).toHaveValue(`${R1}|`);
   });
 
   // 全画面でも入力を残し、閉じたら全画面表示のボタンへ戻る（正常系）

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TERM_TIP_ID } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
-import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip } from "@/shared/core/term-tips";
+import { applyHighlight, attachTermTips, hasOpenTip, hideTermTip, scrollToHeading } from "@/shared/core/term-tips";
 
 /** 検討事項 D-3 と用語 G-1 だけを持つ記録 */
 const DATA = {
@@ -249,5 +249,37 @@ describe("applyHighlight", () => {
     applyHighlight({ root, loc: { kind: "body", quote: "2 つ目の文", prefix: "", suffix: "" } });
     // 検証
     expect(hits(root)).toEqual(["p2"]);
+  });
+});
+
+describe("scrollToHeading", () => {
+  /** 範囲の差分の変更前と変更後に、同じ名前の見出しを持つ本文 */
+  const RANGE = '<div class="html-diff-range"><div data-range-view="before"><h2 id="before" data-heading="目的">目的</h2></div><div data-range-view="after"><h2 id="after" data-heading="目的">目的</h2></div></div>';
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // 表示している見出しか、範囲の差分へスクロールする（正常系）
+  test.each([
+    { name: "rendered", html: '<h2 id="plain" data-heading="目的">目的</h2>', rendered: "#plain", target: "#plain", expected: true },
+    { name: "after_view", html: RANGE, rendered: "#after", target: "#after", expected: true },
+    { name: "hidden", html: RANGE, rendered: "#none", target: ".html-diff-range", expected: true },
+    { name: "missing", html: '<h2 id="plain" data-heading="付録">付録</h2>', rendered: "#plain", target: "#none", expected: false },
+  ])("scroll_to_heading ($name)", ({ html, rendered, target, expected }) => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    Element.prototype.scrollIntoView = () => {};
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function rects(this: Element) {
+      return (this.matches(rendered) ? [{}] : []) as unknown as DOMRectList;
+    });
+    // 実行
+    const result = scrollToHeading({ root, slug: "目的" });
+    // 検証
+    expect(result).toBe(expected);
+    expect(scroll.mock.contexts).toEqual([...root.querySelectorAll(target)]);
+    expect(scroll.mock.calls).toEqual([...root.querySelectorAll(target)].map(() => [{ block: "start" }]));
   });
 });

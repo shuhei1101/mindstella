@@ -281,6 +281,23 @@ describe("usePreviewSearch", () => {
     expect(history.location.search).not.toContain("tabPicked");
   });
 
+  // ローカルルールの入力欄を開く（正常系）
+  test.each([
+    { path: "/?id=D-1&panel=comments", added: 1 },
+    { path: "/?rule=1&panel=comments", added: 0 },
+  ])("use_preview_search_when_open_voice_rule ($path)", async ({ path, added }) => {
+    // 準備
+    const { result, history } = await renderPreviewHook(path, usePreviewSearch);
+    const before = history.length;
+    // 実行
+    act(() => { result.current.openVoiceInput({ rule: true }); });
+    // 検証
+    await waitFor(() => expect(result.current.search.panel).toBeUndefined());
+    expect(result.current.search.rule).toBe("1");
+    expect(result.current.search.id).toBeUndefined();
+    expect(history.length).toBe(before + added);
+  });
+
   // 詳細の戻る・進むは、移る前か移った先の行のマーカーを持つ（正常系）
   test.each<{ name: string; steps: Step[]; id: string; expected: boolean }>([
     { name: "before_move", steps: [open("A-1"), open("A-2"), pick("docs"), back("A-1")], id: "A-1", expected: true },

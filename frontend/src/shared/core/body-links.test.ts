@@ -72,6 +72,49 @@ describe("linkHeadings", () => {
     // 検証
     expect(root.querySelectorAll("h2")[1]?.dataset["heading"]).toBe("決め方-1");
   });
+
+  /** 埋め込んだ HTML の範囲の差分（変更前と変更後の見出し） */
+  const rangeDiff = (before: string[], after: string[]): string => {
+    const headings = (texts: string[]): string => texts.map((text) => `<h2>${text}</h2>`).join("");
+    return `<div class="html-diff-range"><div data-range-view="before">${headings(before)}</div><div data-range-view="after">${headings(after)}</div></div>`;
+  };
+  /** 本文に付いた見出しの名前（文書の順） */
+  const namesOf = (html: string): (string | undefined)[] => {
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    linkHeadings({ root, onHeading: vi.fn(), onChangeSet: vi.fn() });
+    return [...root.querySelectorAll<HTMLElement>("h2")].map((heading) => heading.dataset["heading"]);
+  };
+
+  // 変更前と変更後の同じ見出しに同じ名前を付ける（正常系）
+  test("link_headings_when_embedded_diff", () => {
+    // 実行
+    const names = namesOf(`<h2>概要</h2>${rangeDiff(["目的", "概要"], ["目的", "概要"])}<h2>目的</h2>`);
+    // 検証
+    expect(names).toEqual(["概要", "目的", "概要-1", "目的", "概要-1", "目的-1"]);
+  });
+
+  // 変更前にのみある見出しは、今の本文と重ならない名前にする（正常系）
+  test("link_headings_when_removed_in_embedded_diff", () => {
+    // 実行
+    const names = namesOf(`${rangeDiff(["目的", "目的"], ["目的"])}${rangeDiff(["目的", "目的"], ["目的"])}`);
+    // 検証
+    expect(names).toEqual(["目的", "目的-2", "目的", "目的-1", "目的-3", "目的-1"]);
+  });
+
+  // 削除したブロックの見出しは数えない（正常系）
+  test("link_headings_when_removed_block", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="mdmark-diff-block" data-kind="del"><h2>付録</h2></div><h2>付録</h2>';
+    // 実行
+    linkHeadings({ root, onHeading: vi.fn(), onChangeSet: vi.fn() });
+    // 検証
+    const [removed, current] = root.querySelectorAll<HTMLElement>("h2");
+    expect(current?.dataset["heading"]).toBe("付録");
+    expect(removed?.dataset["heading"]).toBeUndefined();
+    expect(removed?.querySelector("a")).toBeNull();
+  });
 });
 
 describe("linkBody", () => {

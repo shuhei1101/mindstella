@@ -13,6 +13,7 @@ class FakeView extends HTMLElement {
   filterDrawer = true;
   stackMaxWidth = 0;
   dragScroll = false;
+  fill = false;
   #selected: string | undefined = undefined;
   #items: MdmarkViewItem[] = [];
   #renderCard: ((item: MdmarkViewItem) => Node) | null = null;

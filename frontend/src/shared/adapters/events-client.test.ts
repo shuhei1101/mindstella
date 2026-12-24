@@ -27,7 +27,7 @@ vi.mock("@/shared/adapters/voice-persist", () => ({
 }));
 
 /** T-1 のコメントの入力 */
-const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", selection: { start: 0, end: 0 } };
+const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", body: "", selection: { start: 0, end: 0 } };
 
 /** T-1 へ録音を始める */
 const startRecording = async (): Promise<void> => {
