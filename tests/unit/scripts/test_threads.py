@@ -6,7 +6,7 @@ import os
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, cast
 
 import payload_helpers
 import pytest
@@ -67,8 +67,8 @@ def _fixed_now() -> str:
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml を読み込んで、スレッドの並びを返却する。"""
-    data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def _find(raw: list[dict[str, object]], thread_id: str) -> dict[str, object]:
@@ -693,15 +693,15 @@ def test_create_thread(
     created = _find(_read_threads(root), "TH-4")
     assert (created["status"], created["tags"], created["events"]) == ("open", ["起票"], [])
     assert (created["summary"], created["target"]) == ("起票の確認", "D-1")
-    post = as_list(created["posts"])[0]
-    assert (as_dict(post)["author"], as_dict(post)["read"], as_dict(post)["seen"], as_dict(post)["body"]) == (
+    post = as_dict(as_list(created["posts"])[0])
+    assert (post["author"], post["read"], post["seen"], post["body"]) == (
         "ai",
         True,
         False,
         "起票してよいですか",
     )
-    assert "taken" not in as_dict(post)
-    assert (created["published"], as_dict(post)["published"]) == (False, False)
+    assert "taken" not in post
+    assert (created["published"], post["published"]) == (False, False)
 
 
 def test_create_thread_when_first(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -1043,15 +1043,15 @@ def test_append_user_posts(
     assert new_thread["target"] == "D-1"
     assert _find(raw, "TH-5")["loc"] == LINE2_LOC
     assert ("target" in _find(raw, "TH-6"), "loc" in _find(raw, "TH-6")) == (False, False)
-    reply = as_list(_find(raw, "TH-1")["posts"])[2]
-    assert (as_dict(reply)["author"], as_dict(reply)["read"], as_dict(reply)["seen"], as_dict(reply)["taken"], as_dict(reply)["comment"]) == (
+    reply = as_dict(as_list(_find(raw, "TH-1")["posts"])[2])
+    assert (reply["author"], reply["read"], reply["seen"], reply["taken"], reply["comment"]) == (
         "user",
         False,
         True,
         None,
         "C-4",
     )
-    assert (as_dict(reply)["created"], as_dict(reply)["body"]) == (FIXED_NOW, "C-4の本文")
+    assert (reply["created"], reply["body"]) == (FIXED_NOW, "C-4の本文")
     # 追加した書き込みはどれも利用者の既読
     added = [as_list(_find(raw, thread_id)["posts"])[-1] for thread_id in ("TH-4", "TH-5", "TH-6", "TH-1")]
     assert [as_dict(post)["seen"] for post in added] == [True, True, True, True]
@@ -1074,8 +1074,8 @@ def test_append_user_posts_when_no_comment(
     )
     # 検証
     assert [(item.comment, item.thread, item.post) for item in sent] == [(None, "TH-1", "TH-1-2")]
-    saved = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    assert "comment" not in saved["items"][0]["posts"][1]
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    assert "comment" not in as_dict(as_list(as_dict(as_list(saved["items"])[0])["posts"])[1])
 
 
 def test_append_user_posts_when_first(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -1256,10 +1256,11 @@ def test_reset_unread_when_nothing(
 
 def _write_status_threads(
     root: Path,
-    written: bool,
     make_post: MakePost,
     make_thread: MakeThread,
     write_threads: WriteThreads,
+    *,
+    written: bool,
 ) -> None:
     """状態の取得の数え方を確認するスレッドを 2 つ書き込む（written が偽なら threads.yaml を作らない）。"""
     if not written:
@@ -1293,6 +1294,7 @@ def _read_threads_text(root: Path) -> str | None:
     ],
 )
 def test_status_counts(
+    *,
     written: bool,
     expected: tuple[int, int, str | None],
     make_workspace: MakeWorkspace,
@@ -1304,7 +1306,7 @@ def test_status_counts(
     """2 つの数と最後の日時を数え、何も書き換えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    _write_status_threads(root, written, make_post, make_thread, write_threads)
+    _write_status_threads(root, make_post, make_thread, write_threads, written=written)
     before = _read_threads_text(root)
     # 実行
     counts = threads.status_counts(root)
@@ -1313,7 +1315,7 @@ def test_status_counts(
     assert _read_threads_text(root) == before
 
 
-def _write_if(root: Path, written: bool, write_threads: WriteThreads, *items: dict[str, object]) -> None:
+def _write_if(root: Path, write_threads: WriteThreads, *items: dict[str, object], written: bool) -> None:
     """written が真ならスレッドを threads.yaml に書き込む（偽なら threads.yaml を作らない）。"""
     # 書き込まない場合は threads.yaml が無いワークスペースのまま
     if written:
@@ -1446,6 +1448,7 @@ def test_set_thread_status_when_ai_unpublished() -> None:
 def test_set_thread_status_when_user_drops_unpublished(
     status: str,
     reason: str | None,
+    *,
     expected_changed: bool,
     expected_status: str,
     expected_events: list[threads.ThreadEvent],
@@ -1776,13 +1779,14 @@ def test_publish_threads_when_no_set(
     result = threads.publish_threads(root, set_id=None)
     # 検証
     assert result == ["TH-1"]
-    post = as_list(_find(_read_threads(root), "TH-1")["posts"])[1]
-    assert "published" not in as_dict(post)
-    assert as_dict(post)["body"] == "[変更](#diff=next)"
+    post = as_dict(as_list(_find(_read_threads(root), "TH-1")["posts"])[1])
+    assert "published" not in post
+    assert post["body"] == "[変更](#diff=next)"
 
 
 @pytest.mark.parametrize("written", [pytest.param(True, id="all_published"), pytest.param(False, id="missing")])
 def test_publish_threads_when_nothing(
+    *,
     written: bool,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -1793,7 +1797,7 @@ def test_publish_threads_when_nothing(
     # 準備
     root = make_workspace(make_item("D-1"))
     threads_path = root / RECORD_DIR / "threads.yaml"
-    _write_if(root, written, write_threads, make_thread("TH-1"))
+    _write_if(root, write_threads, make_thread("TH-1"), written=written)
     before = _age(threads_path)
     # 実行
     result = threads.publish_threads(root, set_id="V-2")
@@ -1817,6 +1821,7 @@ def test_publish_threads_when_nothing(
 def test_has_unpublished(
     thread_overrides: dict[str, object],
     post_overrides: dict[str, object],
+    *,
     written: bool,
     expected: bool,
     make_workspace: MakeWorkspace,
@@ -1829,7 +1834,7 @@ def test_has_unpublished(
     # 準備
     root = make_workspace(make_item("D-1"))
     thread = make_thread("TH-1", make_post("TH-1-1", author="ai", **post_overrides), **thread_overrides)
-    _write_if(root, written, write_threads, thread)
+    _write_if(root, write_threads, thread, written=written)
     # 実行
     result = threads.has_unpublished(root)
     # 検証
@@ -2012,6 +2017,7 @@ def test_set_thread_status_when_keep(
 def test_set_thread_status_when_keep_same_or_replaced(
     author: Literal["user", "ai"],
     reason: str | None,
+    *,
     expected_changed: bool,
     expected_keep: tuple[str, str | None],
 ) -> None:
@@ -2082,6 +2088,7 @@ def test_set_thread_status_when_keep_rejected(
 def test_set_thread_status_when_keep_released(
     overrides: dict[str, object],
     author: Literal["user", "ai"],
+    *,
     expected_changed: bool,
     expected_kept: bool,
 ) -> None:
@@ -2234,7 +2241,7 @@ def test_edit_threads_when_write_fails(
         pytest.param({"keep": _keep(published=False)}, True, id="unpublished"),
     ],
 )
-def test_valid_keep(overrides: dict[str, object], expected: bool) -> None:
+def test_valid_keep(overrides: dict[str, object], *, expected: bool) -> None:
     """状態と最後の書き込みで決める（正常系）。"""
     # 準備
     thread = _thread(**overrides)
@@ -2326,7 +2333,7 @@ def test_titles_in(
 @pytest.mark.parametrize(
     ("published", "expected"), [pytest.param(False, False, id="hidden"), pytest.param(True, True, id="shown")]
 )
-def test_public_view_when_keep(published: bool, expected: bool) -> None:
+def test_public_view_when_keep(*, published: bool, expected: bool) -> None:
     """公開していない残す指定を出さない（正常系）。"""
     # 準備
     thread = _thread(keep=_keep(published=published))
@@ -2378,6 +2385,7 @@ def test_threads_for_preview_when_keep(
     make_item: MakeItem,
     keep: threads.Keep,
     extra_posts: list[threads.Post],
+    *,
     expected: bool,
 ) -> None:
     """公開した範囲で有効な残す指定だけを返却する（正常系）。"""

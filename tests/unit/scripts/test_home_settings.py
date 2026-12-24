@@ -39,11 +39,11 @@ def _settings_file(folder: Path, content: str | None) -> Path:
 @pytest.mark.parametrize(
     ("content", "expected", "query_url"),
     [
-        pytest.param(None, HomeSettings(None, True), "http://127.0.0.1:8770", id="missing"),
-        pytest.param("", HomeSettings(None, True), "http://127.0.0.1:8770", id="empty"),
+        pytest.param(None, HomeSettings(None, release_on_limit=True), "http://127.0.0.1:8770", id="missing"),
+        pytest.param("", HomeSettings(None, release_on_limit=True), "http://127.0.0.1:8770", id="empty"),
         pytest.param(
             "claude_balancer:\n  url: http://127.0.0.1:8780\naccount:\n  release_on_limit: false\n",
-            HomeSettings("http://127.0.0.1:8780", False),
+            HomeSettings("http://127.0.0.1:8780", release_on_limit=False),
             "http://127.0.0.1:8780",
             id="nested",
         ),
@@ -74,7 +74,7 @@ def test_load_home_settings_when_unknown_key(
     # 実行
     result = home_settings.load_home_settings(path)
     # 検証
-    assert result == HomeSettings(None, True)
+    assert result == HomeSettings(None, release_on_limit=True)
     err = capsys.readouterr().err
     assert len(err.splitlines()) == 3
     assert "foo" in err

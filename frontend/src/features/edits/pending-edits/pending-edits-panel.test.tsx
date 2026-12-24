@@ -30,7 +30,7 @@ describe("PendingEditsPanel", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: /取り消す/ }));
     // 検証
-    await waitFor(() => expect(removed).toHaveBeenCalled());
+    await waitFor(() => { expect(removed).toHaveBeenCalled(); });
   });
 
   // 書き込めない編集（異常系）

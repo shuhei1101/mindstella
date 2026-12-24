@@ -423,9 +423,9 @@ def test_accept_own_write(
     detector.accept_own_write({"decisions.yaml": written})
     detector.poll()
     # 検証
-    rows = as_dict(_read(root, "history.yaml"))["items"]
-    assert "history" not in as_dict(as_dict(rows)["D-1"])
-    assert len(as_list(as_dict(as_dict(rows)["N-1"])["history"])) == 1
+    rows = as_dict(as_dict(_read(root, "history.yaml"))["items"])
+    assert "history" not in as_dict(rows["D-1"])
+    assert len(as_list(as_dict(rows["N-1"])["history"])) == 1
 
 
 def _rename_body(root: Path, make_item: MakeItem) -> None:
@@ -579,6 +579,7 @@ def test_classify_writer(
     after_head: str,
     git_files: tuple[str, ...],
     session: SessionState | None,
+    *,
     alive: bool,
     expected: Writer,
 ) -> None:
@@ -607,7 +608,7 @@ def test_classify_writer(
     ],
 )
 def test_session_alive(
-    monkeypatch: pytest.MonkeyPatch, returncode: int, stdout: str, started_at: str, expected: bool
+    monkeypatch: pytest.MonkeyPatch, returncode: int, stdout: str, started_at: str, *, expected: bool
 ) -> None:
     """ペインとプロセスの有無を見分ける（正常系）。"""
     # 準備
@@ -649,11 +650,11 @@ def test_record_diff(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
     # 実行
     change_detection.record_diff(root, diff, "external", now=lambda: NOW)
     # 検証
-    rows = as_dict(_read(root, "history.yaml"))["items"]
-    assert as_dict(as_dict(rows)["D-4"])["added_seq"] == 4
-    assert as_dicts(as_dict(as_dict(rows)["D-1"])["history"])[0]["by"] == "external"
-    assert as_dicts(as_dict(as_dict(rows)["D-1"])["history"])[0]["before"] == {"answer": "前の答え"}
-    assert "D-2" not in as_dict(rows)
+    rows = as_dict(as_dict(_read(root, "history.yaml"))["items"])
+    assert as_dict(rows["D-4"])["added_seq"] == 4
+    assert as_dicts(as_dict(rows["D-1"])["history"])[0]["by"] == "external"
+    assert as_dicts(as_dict(rows["D-1"])["history"])[0]["before"] == {"answer": "前の答え"}
+    assert "D-2" not in rows
     assert as_dict(_read(root, "changes.yaml"))["pending"] == {
         "added": ["D-4"],
         "changed": ["D-1"],
@@ -729,9 +730,9 @@ def test_record_diff_keeps_unread_after_read_point(
     # 実行
     change_detection.record_diff(root, diff, "external", now=lambda: NOW)
     # 検証
-    row = as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"]
-    assert [entry["seq"] for entry in as_dicts(as_dict(row)["history"])] == [6, 5]
-    assert as_dict(row)["history_dropped_seq"] == 3
+    row = as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"])
+    assert [entry["seq"] for entry in as_dicts(row["history"])] == [6, 5]
+    assert row["history_dropped_seq"] == 3
 
 def test_find_duplicate_ids(make_item: MakeItem) -> None:
     """種類をまたいでも数える（正常系）。"""
@@ -1018,7 +1019,7 @@ def test_sync_glossary_resets_failed(
         pytest.param("decisions.yaml", False, id="decisions"),
     ],
 )
-def test_touches_glossary(name: str, expected: bool) -> None:
+def test_touches_glossary(name: str, *, expected: bool) -> None:
     """資料・用語集・本文の変更だけを検出する（正常系）。"""
     # 準備
     before = _snapshot({"decisions.yaml": "items: []\n", "terms.yaml": "items: []\n", "docs/A-1.mark.md": "前\n", "docs/A-2.html": "<p>前</p>\n"})

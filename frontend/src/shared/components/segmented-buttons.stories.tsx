@@ -18,7 +18,7 @@ const meta = {
     ],
     value: "cards",
     onChange: fn(),
-    className: classes.fixed ?? "",
+    className: classes.fixed,
   },
 } satisfies Meta<typeof SegmentedButtons>;
 

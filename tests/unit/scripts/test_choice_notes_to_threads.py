@@ -5,11 +5,12 @@ from __future__ import annotations
 import importlib.util
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from json_values import as_dict, as_dicts, as_list
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "choice_notes_to_threads.py"
@@ -29,7 +30,7 @@ OPTIONS = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
 
 
 @pytest.fixture
-def choice_notes_to_threads(scripts_dir: Path) -> ModuleType:
+def choice_notes_to_threads(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_choice_notes_to_threads", path)
@@ -37,7 +38,7 @@ def choice_notes_to_threads(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _decision(decision_id: str, user_choice: dict[str, object] | None) -> dict[str, object]:
@@ -88,7 +89,7 @@ def _write(root: Path, relative: Path, data: dict[str, object]) -> None:
 
 def _read(root: Path, relative: Path) -> object:
     """記録のファイルの YAML を読み込む。"""
-    return yaml.safe_load((root / relative).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / relative).read_text(encoding="utf-8")))
 
 
 def _snapshot(root: Path) -> dict[str, bytes]:
@@ -122,7 +123,7 @@ def _write_sample(root: Path) -> None:
     )
 
 
-def test_migrate(choice_notes_to_threads: ModuleType, tmp_path: Path) -> None:
+def test_migrate(choice_notes_to_threads: MigrationScript, tmp_path: Path) -> None:
     """送信済みの一言をスレッドへ、レビュー中の一言を新規スレッドへ移す（正常系）。"""
     # 準備
     _write_sample(tmp_path)
@@ -167,7 +168,7 @@ def test_migrate(choice_notes_to_threads: ModuleType, tmp_path: Path) -> None:
     ]
 
 
-def _prepare_no_notes(root: Path, _module: ModuleType) -> None:
+def _prepare_no_notes(root: Path, _module: MigrationScript) -> None:
     """一言を持たない利用者の選択と、本文を持たないレビュー中の案の選択だけを書き込む。"""
     _write(root, DECISIONS, {"items": [_decision("D-1", {"key": "A", "at": T2})]})
     _write(
@@ -177,12 +178,12 @@ def _prepare_no_notes(root: Path, _module: ModuleType) -> None:
     )
 
 
-def _prepare_no_files(root: Path, _module: ModuleType) -> None:
+def _prepare_no_files(root: Path, _module: MigrationScript) -> None:
     """記録のファイルを持たない記録のフォルダだけを作る。"""
     (root / ".mindstella").mkdir()
 
 
-def _prepare_again(root: Path, module: ModuleType) -> None:
+def _prepare_again(root: Path, module: MigrationScript) -> None:
     """test_migrate と同じ記録に一度当てた後の状態にする。"""
     _write_sample(root)
     module.migrate(root)
@@ -197,9 +198,9 @@ def _prepare_again(root: Path, module: ModuleType) -> None:
     ],
 )
 def test_migrate_when_no_notes(
-    choice_notes_to_threads: ModuleType,
+    choice_notes_to_threads: MigrationScript,
     tmp_path: Path,
-    prepare: Callable[[Path, ModuleType], None],
+    prepare: Callable[[Path, MigrationScript], None],
 ) -> None:
     """一言が無ければ何も書かず、もう一度当てても変わらない（正常系）。"""
     # 準備
@@ -212,7 +213,7 @@ def test_migrate_when_no_notes(
     assert _snapshot(tmp_path) == before
 
 
-def test_migrate_when_invalid_yaml(choice_notes_to_threads: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_invalid_yaml(choice_notes_to_threads: MigrationScript, tmp_path: Path) -> None:
     """読めない YAML では何も書かずに失敗する（異常系）。"""
     # 準備
     _write(tmp_path, DECISIONS, {"items": [_decision("D-1", {"key": "B", "note": "費用を優先する", "at": T1})]})

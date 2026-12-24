@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import errors
 import history
@@ -460,7 +460,7 @@ def test_apply_option_edit_when_rejected(
         "D-1",
         options=[{"key": "A", "content": "案 A", "adopted": True}, {"key": "B", "content": "案 B"}],
     )
-    expected_error = getattr(errors, expected_error_name)
+    expected_error = cast("type[Exception]", getattr(errors, expected_error_name))
     # 実行・検証
     with pytest.raises(expected_error):
         staging.apply_option_edit(store.as_item(item, "decisions"), action, key, option)

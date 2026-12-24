@@ -256,7 +256,7 @@ def test_render_context_when_overflow_or_migrated() -> None:
 @pytest.mark.parametrize(
     ("count", "expected"), [pytest.param(3, True, id="chosen"), pytest.param(0, False, id="none")]
 )
-def test_render_context_when_user_choices(count: int, expected: bool) -> None:
+def test_render_context_when_user_choices(count: int, *, expected: bool) -> None:
     """利用者が案を選んだ検討事項が 1 件以上のときだけ件数を描く（正常系）。"""
     # 準備
     status = _status(user_choices=count)

@@ -154,7 +154,7 @@ export const VoiceBlockedByRestored: Story = { args: { target: "D-023", voice: "
 /** 一時停止・再開を自分の状態に持つ台（押した後のフォーカスを確かめる） */
 const PauseStage = (props: ComponentProps<typeof SendForm>) => {
   const [voice, setVoice] = useState<VoicePhase>("recording");
-  return <SendForm {...props} voice={voice} onVoicePause={() => setVoice("paused")} onVoiceResume={() => setVoice("recording")} />;
+  return <SendForm {...props} voice={voice} onVoicePause={() => { setVoice("paused"); }} onVoiceResume={() => { setVoice("recording"); }} />;
 };
 
 /** 押した位置にフォーカスが残る確認の手順。一時停止を押したら一時停止の位置のボタンへ、再開を押したら一時停止へフォーカスが残る */

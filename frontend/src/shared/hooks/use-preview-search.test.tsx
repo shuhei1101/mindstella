@@ -23,9 +23,9 @@ describe("usePreviewSearch", () => {
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions", useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => result.current.openItem({ id: "D-1" }));
+    act(() => { result.current.openItem({ id: "D-1" }); });
     // 検証
-    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
     expect(history.length).toBe(before + 1);
   });
 
@@ -35,9 +35,9 @@ describe("usePreviewSearch", () => {
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions", useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => result.current.setFilters({ filters: { status: "保留" } }));
+    act(() => { result.current.setFilters({ filters: { status: "保留" } }); });
     // 検証
-    await waitFor(() => expect(result.current.search.f).toEqual({ status: "保留" }));
+    await waitFor(() => { expect(result.current.search.f).toEqual({ status: "保留" }); });
     expect(history.length).toBe(before);
   });
 
@@ -46,9 +46,9 @@ describe("usePreviewSearch", () => {
     // 準備
     const { result } = await renderPreviewHook({ path: "/?tab=decisions&view=table&id=D-1&diff=V-1&sort=id&f.status=%E4%BF%9D%E7%95%99", useHook: usePreviewSearch });
     // 実行
-    act(() => result.current.setTab("tasks"));
+    act(() => { result.current.setTab("tasks"); });
     // 検証
-    await waitFor(() => expect(result.current.search.tab).toBe("tasks"));
+    await waitFor(() => { expect(result.current.search.tab).toBe("tasks"); });
     expect(result.current.search).toMatchObject({ id: "D-1", diff: "V-1", f: {} });
     expect(result.current.search.view).toBeUndefined();
     expect(result.current.search.sort).toBeUndefined();
@@ -59,9 +59,9 @@ describe("usePreviewSearch", () => {
     // 準備
     const { result } = await renderPreviewHook({ path: `/?tab=decisions&tagmatch=any&tx=${encodeURIComponent('{"field":"tags","op":"ne","values":["廃止"]}')}`, useHook: usePreviewSearch });
     // 実行
-    act(() => result.current.setTab("tasks"));
+    act(() => { result.current.setTab("tasks"); });
     // 検証
-    await waitFor(() => expect(result.current.search.tab).toBe("tasks"));
+    await waitFor(() => { expect(result.current.search.tab).toBe("tasks"); });
     expect(result.current.search.tagmatch).toBeUndefined();
     expect(result.current.search.tx).toBeUndefined();
   });
@@ -73,9 +73,9 @@ describe("usePreviewSearch", () => {
     const before = router.history.length;
     const tx = '{"field":"tags","op":"ne","values":["廃止"]}';
     // 実行
-    act(() => result.current.setTagCondition({ f: { status: "未着手" }, tagmatch: undefined, tx }));
+    act(() => { result.current.setTagCondition({ f: { status: "未着手" }, tagmatch: undefined, tx }); });
     // 検証
-    await waitFor(() => expect(result.current.search.tx).toBe(tx));
+    await waitFor(() => { expect(result.current.search.tx).toBe(tx); });
     expect(result.current.search.f).toEqual({ status: "未着手" });
     expect(router.history.length).toBe(before);
   });
@@ -85,9 +85,9 @@ describe("usePreviewSearch", () => {
     const { result, history } = await renderPreviewHook({ path: "/?panel=comments", useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => result.current.setComments({ thread: "TH-1" }));
+    act(() => { result.current.setComments({ thread: "TH-1" }); });
     // 検証
-    await waitFor(() => expect(result.current.search.thread).toBe("TH-1"));
+    await waitFor(() => { expect(result.current.search.thread).toBe("TH-1"); });
     expect(history.length).toBe(before);
   });
 
@@ -96,7 +96,7 @@ describe("usePreviewSearch", () => {
     // 準備
     const { result } = await renderPreviewHook({ path: "/?panel=comments&thread=TH-1&review=1&tstatus=all&ttag=%E7%94%BB%E9%9D%A2", useHook: usePreviewSearch });
     // 実行
-    act(() => result.current.setPanel(undefined));
+    act(() => { result.current.setPanel(undefined); });
     // 検証
     await waitFor(() => { expect(result.current.search.panel).toBeUndefined(); });
     expect(result.current.search).not.toHaveProperty("thread");
@@ -111,14 +111,14 @@ describe("usePreviewSearch", () => {
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions&view=table", useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => result.current.setSort({ sort: "title" }));
+    act(() => { result.current.setSort({ sort: "title" }); });
     // 検証
-    await waitFor(() => expect(result.current.search.sort).toBe("title"));
+    await waitFor(() => { expect(result.current.search.sort).toBe("title"); });
     expect(history.length).toBe(before + 1);
     // 実行
-    act(() => result.current.setSort({ sort: undefined, replace: true }));
+    act(() => { result.current.setSort({ sort: undefined, replace: true }); });
     // 検証
-    await waitFor(() => expect(result.current.search.sort).toBeUndefined());
+    await waitFor(() => { expect(result.current.search.sort).toBeUndefined(); });
     expect(history.length).toBe(before + 1);
   });
 
@@ -128,11 +128,11 @@ describe("usePreviewSearch", () => {
     const { result, history } = await renderPreviewHook({ path: "/?tab=tasks", useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => result.current.pushTagCondition({ f: { tags: "画面|保存" }, tagmatch: "any", tx: undefined }));
-    await waitFor(() => expect(result.current.search.tagmatch).toBe("any"));
-    act(() => result.current.pushTagMatch(undefined));
+    act(() => { result.current.pushTagCondition({ f: { tags: "画面|保存" }, tagmatch: "any", tx: undefined }); });
+    await waitFor(() => { expect(result.current.search.tagmatch).toBe("any"); });
+    act(() => { result.current.pushTagMatch(undefined); });
     // 検証
-    await waitFor(() => expect(result.current.search.tagmatch).toBeUndefined());
+    await waitFor(() => { expect(result.current.search.tagmatch).toBeUndefined(); });
     expect(result.current.search.f).toEqual({ tags: "画面|保存" });
     expect(history.length).toBe(before + 2);
   });
@@ -142,13 +142,13 @@ describe("usePreviewSearch", () => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions", useHook: usePreviewSearch });
     // 実行
-    act(() => result.current.openItem({ id: "D-2", fromList: true }));
-    await waitFor(() => expect(result.current.search.id).toBe("D-2"));
+    act(() => { result.current.openItem({ id: "D-2", fromList: true }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("D-2"); });
     // 検証
     expect(result.current.fromList).toBe(true);
     // 実行
-    act(() => result.current.openItem({ id: "D-1" }));
-    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    act(() => { result.current.openItem({ id: "D-1" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
     // 検証
     expect(result.current.fromList).toBe(false);
     expect((history.location.state as { trail?: { items: string[] } }).trail?.items).toEqual(["D-2", "D-1"]);
@@ -158,16 +158,16 @@ describe("usePreviewSearch", () => {
   test("use_preview_search_when_back_item_skips_sort", async () => {
     // 準備
     const { result } = await renderPreviewHook({ path: "/?tab=decisions&view=table", useHook: usePreviewSearch });
-    act(() => result.current.openItem({ id: "D-2" }));
-    await waitFor(() => expect(result.current.search.id).toBe("D-2"));
-    act(() => result.current.setSort({ sort: "-updated" }));
-    await waitFor(() => expect(result.current.search.sort).toBe("-updated"));
-    act(() => result.current.openItem({ id: "D-4" }));
-    await waitFor(() => expect(result.current.search.id).toBe("D-4"));
+    act(() => { result.current.openItem({ id: "D-2" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("D-2"); });
+    act(() => { result.current.setSort({ sort: "-updated" }); });
+    await waitFor(() => { expect(result.current.search.sort).toBe("-updated"); });
+    act(() => { result.current.openItem({ id: "D-4" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("D-4"); });
     // 実行
-    act(() => result.current.backItem());
+    act(() => { result.current.backItem(); });
     // 検証
-    await waitFor(() => expect(result.current.search.id).toBe("D-2"));
+    await waitFor(() => { expect(result.current.search.id).toBe("D-2"); });
     expect(result.current.search.sort).toBe("-updated");
     expect(result.current.canBack).toBe(false);
   });
@@ -176,13 +176,13 @@ describe("usePreviewSearch", () => {
   test("use_preview_search_when_set_tab_replaces", async () => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions", useHook: usePreviewSearch });
-    act(() => result.current.openItem({ id: "D-1" }));
-    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    act(() => { result.current.openItem({ id: "D-1" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
     const before = history.length;
     // 実行
-    act(() => result.current.setTab("tasks"));
+    act(() => { result.current.setTab("tasks"); });
     // 検証
-    await waitFor(() => expect(result.current.search.tab).toBe("tasks"));
+    await waitFor(() => { expect(result.current.search.tab).toBe("tasks"); });
     expect(history.length).toBe(before);
   });
 
@@ -196,10 +196,10 @@ describe("usePreviewSearch", () => {
     const before = history.length;
     const fromList = result.current.fromList;
     // 実行
-    act(() => result.current.locateItem("docs"));
+    act(() => { result.current.locateItem("docs"); });
     // 検証
-    await waitFor(() => expect(result.current.search.tab).toBe("docs"));
-    await waitFor(() => expect(result.current.fromList).toBe(true));
+    await waitFor(() => { expect(result.current.search.tab).toBe("docs"); });
+    await waitFor(() => { expect(result.current.fromList).toBe(true); });
     expect(fromList).toBe(false);
     expect({ tab: result.current.search.tab, id: result.current.search.id, view: result.current.search.view, f: result.current.search.f }).toEqual(expected);
     expect(history.length).toBe(before);
@@ -211,20 +211,20 @@ describe("usePreviewSearch", () => {
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions&id=D-1&panel=comments", useHook: usePreviewSearch });
     const before = history.length;
     // 実行
-    act(() => result.current.setRule({ open: true }));
+    act(() => { result.current.setRule({ open: true }); });
     // 検証
-    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
     expect(history.length).toBe(before + 1);
     expect(result.current.search.id).toBeUndefined();
     expect(result.current.search.panel).toBe("comments");
     // 実行（閉じる）
-    act(() => result.current.setRule({ open: false }));
+    act(() => { result.current.setRule({ open: false }); });
     // 検証
-    await waitFor(() => expect(result.current.search.rule).toBeUndefined());
+    await waitFor(() => { expect(result.current.search.rule).toBeUndefined(); });
     // 実行（左のパネルも閉じて開く）
-    act(() => result.current.setRule({ open: true, closePanel: true }));
+    act(() => { result.current.setRule({ open: true, closePanel: true }); });
     // 検証
-    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
     expect(result.current.search.panel).toBeUndefined();
   });
 
@@ -232,27 +232,27 @@ describe("usePreviewSearch", () => {
   test("use_preview_search_when_rule_in_trail", async () => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=decisions", useHook: usePreviewSearch });
-    act(() => result.current.openItem({ id: "D-1" }));
-    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    act(() => { result.current.openItem({ id: "D-1" }); });
+    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
     const before = history.length;
     // 実行（開く）
-    act(() => result.current.setRule({ open: true }));
+    act(() => { result.current.setRule({ open: true }); });
     // 検証
-    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
     expect(history.length).toBe(before + 1);
     expect(result.current.search.id).toBeUndefined();
     expect(result.current.canBack).toBe(true);
     expect(result.current.canForward).toBe(false);
     // 実行（戻る）
-    act(() => result.current.backItem());
+    act(() => { result.current.backItem(); });
     // 検証
-    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
     expect(result.current.search.rule).toBeUndefined();
     expect(result.current.canForward).toBe(true);
     // 実行（進む）
-    act(() => result.current.forwardItem());
+    act(() => { result.current.forwardItem(); });
     // 検証
-    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    await waitFor(() => { expect(result.current.search.rule).toBe("1"); });
     expect(result.current.search.id).toBeUndefined();
   });
 
@@ -272,12 +272,12 @@ describe("usePreviewSearch", () => {
   ])("use_preview_search_when_tab_picked ($name)", async ({ act: operate, done, expected }) => {
     // 準備
     const { result, history } = await renderPreviewHook({ path: "/?tab=docs&id=A-1", useHook: usePreviewSearch });
-    act(() => result.current.setTab("external"));
-    await waitFor(() => expect(result.current.search.tab).toBe("external"));
+    act(() => { result.current.setTab("external"); });
+    await waitFor(() => { expect(result.current.search.tab).toBe("external"); });
     // 実行
     act(() => { operate(result.current); });
     // 検証
-    await waitFor(() => expect(done(result.current.search)).toBe(true));
+    await waitFor(() => { expect(done(result.current.search)).toBe(true); });
     expect(result.current.tabPicked).toBe(expected);
     expect(history.location.search).not.toContain("tabPicked");
   });
@@ -311,10 +311,10 @@ describe("usePreviewSearch", () => {
     // 実行
     for (const step of steps) {
       act(() => { step.act(result.current); });
-      await waitFor(() => expect(step.done(result.current.search)).toBe(true));
+      await waitFor(() => { expect(step.done(result.current.search)).toBe(true); });
     }
     // 検証
-    await waitFor(() => expect(result.current.tabPicked).toBe(expected));
+    await waitFor(() => { expect(result.current.tabPicked).toBe(expected); });
     expect(result.current.search.id).toBe(id);
   });
 

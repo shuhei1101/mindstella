@@ -16,9 +16,10 @@ from collections.abc import Iterator
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import override
+from typing import cast, override
 
 import pytest
+from http.client import HTTPResponse
 from integration.server.transcriber_helpers import override_sitecustomize
 from playwright.sync_api import Browser, BrowserContext, Route
 
@@ -166,7 +167,7 @@ def _fetch_upstream(package_path: str) -> bytes | None:
     """GitHub の raw の MDMARK_DIST_COMMIT のファイルを取得する。404 は None。"""
     url = UPSTREAM_URL.format(path=package_path)
     try:
-        with urllib.request.urlopen(url, timeout=UPSTREAM_TIMEOUT_SEC) as response:
+        with cast("HTTPResponse", urllib.request.urlopen(url, timeout=UPSTREAM_TIMEOUT_SEC)) as response:
             return response.read()
     except urllib.error.HTTPError as error:
         # 無いファイル: 404 として返却させる
@@ -192,8 +193,8 @@ def route_mdmark_to_fake(request: pytest.FixtureRequest, monkeypatch: pytest.Mon
     # ブラウザを開かないテスト: 何もしない
     if not {"page", "context", "browser"} & set(request.fixturenames):
         return
-    cdn: FakeMdmarkCdn = request.getfixturevalue("fake_mdmark_cdn")
-    browser: Browser = request.getfixturevalue("browser")
+    cdn = cast("FakeMdmarkCdn", request.getfixturevalue("fake_mdmark_cdn"))
+    browser = cast("Browser", request.getfixturevalue("browser"))
     new_context = browser.new_context
 
     def _new_context(**kwargs: object) -> BrowserContext:

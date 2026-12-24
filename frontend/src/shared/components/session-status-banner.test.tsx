@@ -67,7 +67,7 @@ describe("SessionStatusBanner", () => {
     render(<SessionStatusBanner status={status} onReopen={vi.fn()} />);
     // 検証
     const bar = screen.getByRole(role);
-    expect(texts.filter((text) => !(bar.textContent ?? "").includes(text))).toEqual([]);
+    expect(texts.filter((text) => !bar.textContent.includes(text))).toEqual([]);
     expect(screen.getByRole("button", { name: button }).hasAttribute("disabled")).toBe(disabled);
   });
 

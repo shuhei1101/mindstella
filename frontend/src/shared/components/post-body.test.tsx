@@ -22,7 +22,7 @@ describe("PostBody", () => {
     // 実行
     const { container } = render(<PostBody body={"段落\n\n| a | b |\n| - | - |"} />);
     // 検証
-    await waitFor(() => expect(container.querySelector("table")).not.toBeNull());
+    await waitFor(() => { expect(container.querySelector("table")).not.toBeNull(); });
     const table = container.querySelector("table");
     expect(table?.parentElement).toHaveClass("post-table-scroll");
     expect(container.querySelector("[data-part=body]")).toHaveClass(classes.rendered);
@@ -40,7 +40,7 @@ describe("PostBody", () => {
       return root;
     });
     const { container, rerender } = render(<PostBody body="段落" />);
-    await waitFor(() => expect(container.querySelector("p")).not.toBeNull());
+    await waitFor(() => { expect(container.querySelector("p")).not.toBeNull(); });
     const paragraph = container.querySelector("p");
     // 実行
     mermaid = "ready";

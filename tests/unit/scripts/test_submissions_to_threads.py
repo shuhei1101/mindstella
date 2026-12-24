@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
@@ -15,7 +15,8 @@ from fixture_types import (
     SnapshotTree,
     WriteSubmissions,
 )
-from json_values import as_dicts
+from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -35,7 +36,7 @@ A_BODY = "1 行目\n言い換えたい文\n3 行目"
 
 
 @pytest.fixture
-def submissions_to_threads(scripts_dir: Path) -> ModuleType:
+def submissions_to_threads(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_8_0_submissions_to_threads", path)
@@ -43,17 +44,17 @@ def submissions_to_threads(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを読み込む。"""
-    data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def test_submissions_to_threads(
-    submissions_to_threads: ModuleType,
+    submissions_to_threads: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     make_submission: MakeSubmission,
@@ -94,7 +95,7 @@ def test_submissions_to_threads(
 
 
 def test_submissions_to_threads_when_no_file(
-    submissions_to_threads: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
+    submissions_to_threads: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """submissions.yaml が無ければ何も書き込まない（正常系）。"""
     # 準備
@@ -118,7 +119,7 @@ def test_submissions_to_threads_when_no_file(
     ],
 )
 def test_submissions_to_threads_when_rejected(
-    submissions_to_threads: ModuleType,
+    submissions_to_threads: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -135,7 +136,7 @@ def test_submissions_to_threads_when_rejected(
 
 
 def test_submissions_to_threads_when_empty(
-    submissions_to_threads: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
+    submissions_to_threads: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """送信が 0 件でも空のスレッドのファイルを作る（正常系）。"""
     # 準備

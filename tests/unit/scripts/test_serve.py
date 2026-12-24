@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Literal, override
+from typing import Literal, cast, override
 from urllib.parse import urlparse
 
 import errors
@@ -52,6 +52,7 @@ from fixture_types import (
     WriteEdits,
     WriteThreads,
 )
+from json_values import as_dict, as_dicts, as_list, as_str
 from record_helpers import ai_update
 from starlette.applications import Starlette
 from starlette.routing import Route
@@ -323,7 +324,7 @@ def test_start_when_id_conflicts(
     registry = make_registry(serve.ExternalAccess(start_hook=("hook",)))
     first = make_workspace(make_item("D-1"), name="first")
     config_path = first / RECORD_DIR / "config.yaml"
-    write_yaml(config_path, {**yaml.safe_load(config_path.read_text(encoding="utf-8")), "id": "mindstella-first-3f2a9c"})
+    write_yaml(config_path, {**as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8")))), "id": "mindstella-first-3f2a9c"})
     registry.start(first)
     copied = tmp_path / "copied"
     shutil.copytree(first, copied)
@@ -681,7 +682,7 @@ def test_start_when_folder_moved(
     )
     first = make_workspace(make_item("D-1"), name="first")
     config_path = first / RECORD_DIR / "config.yaml"
-    write_yaml(config_path, {**yaml.safe_load(config_path.read_text(encoding="utf-8")), "id": "mindstella-first-3f2a9c"})
+    write_yaml(config_path, {**as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8")))), "id": "mindstella-first-3f2a9c"})
     first_url, _started = registry.start(first)
     detector = registry._detectors[first.resolve()]
     assert isinstance(detector, FakeDetector)
@@ -845,7 +846,7 @@ def test_stop_all_when_reentered(
         pytest.param(None, False, id="missing"),
     ],
 )
-def test_check_host(host: str | None, expected: bool) -> None:
+def test_check_host(host: str | None, *, expected: bool) -> None:
     """端末の中の名前と同じポートだけ通す（正常系）。"""
     # 実行
     result = serve.check_host(host, PORT, allowed_hosts=frozenset())
@@ -862,7 +863,7 @@ def test_check_host(host: str | None, expected: bool) -> None:
         pytest.param("preview.example.test.attacker.example", False, id="longer_name"),
     ],
 )
-def test_check_host_when_allowed(host: str, expected: bool) -> None:
+def test_check_host_when_allowed(host: str, *, expected: bool) -> None:
     """許可したホスト名はポートを問わず通す（正常系）。"""
     # 実行
     result = serve.check_host(host, PORT, allowed_hosts=frozenset({"preview.example.test"}))
@@ -880,7 +881,7 @@ def test_check_host_when_allowed(host: str, expected: bool) -> None:
         pytest.param("http://127.0.0.1:5001", False, id="other_port"),
     ],
 )
-def test_check_origin(origin: str | None, expected: bool) -> None:
+def test_check_origin(origin: str | None, *, expected: bool) -> None:
     """無いか配信と同じ送信元だけ通す（正常系）。"""
     # 実行
     result = serve.check_origin(origin, PORT, allowed_hosts=frozenset())
@@ -897,7 +898,7 @@ def test_check_origin(origin: str | None, expected: bool) -> None:
         pytest.param("https://other.example.test", False, id="other_name"),
     ],
 )
-def test_check_origin_when_allowed(origin: str, expected: bool) -> None:
+def test_check_origin_when_allowed(origin: str, *, expected: bool) -> None:
     """許可したホスト名の https / http の送信元を通す（正常系）。"""
     # 実行
     result = serve.check_origin(origin, PORT, allowed_hosts=frozenset({"preview.example.test"}))
@@ -985,7 +986,7 @@ def test_problem_response() -> None:
     response = serve.problem_response(404, "項目がありません: D-99")
     # 検証
     assert response.content_type == "application/problem+json; charset=utf-8"
-    assert json.loads(response.body) == {
+    assert cast(object, json.loads(response.body)) == {
         "type": "about:blank",
         "title": "Not Found",
         "status": 404,
@@ -1077,7 +1078,7 @@ def test_records_response(make_workspace: MakeWorkspace, make_item: MakeItem) ->
     # 検証
     assert response.status == 200
     assert response.content_type == "application/json; charset=utf-8"
-    assert json.loads(response.body)["decisions"][0]["id"] == "D-1"
+    assert as_dict(as_list(as_dict(cast(object, json.loads(response.body)))["decisions"])[0])["id"] == "D-1"
 
 
 def test_records_response_when_file_path(
@@ -1099,9 +1100,9 @@ def test_records_response_when_file_path(
     # 実行
     response = serve.records_response(context)
     # 検証
-    data = json.loads(response.body)
-    assert data["decisions"][0]["file_path"] == str(tmp_path / "link" / ".mindstella" / "decisions.yaml")
-    assert data["docs"][0]["file_path"] == str(tmp_path / "link" / "docs" / "A-1.mark.md")
+    data = as_dict(cast(object, json.loads(response.body)))
+    assert as_dict(as_list(data["decisions"])[0])["file_path"] == str(tmp_path / "link" / ".mindstella" / "decisions.yaml")
+    assert as_dict(as_list(data["docs"])[0])["file_path"] == str(tmp_path / "link" / "docs" / "A-1.mark.md")
 
 
 def test_records_cache() -> None:
@@ -1231,7 +1232,7 @@ def test_records_response_when_schema_mismatch(tmp_path: Path) -> None:
     response = serve.records_response(_context(tmp_path), read=_read)
     # 検証
     assert response.status == 422
-    assert json.loads(response.body)["detail"] == "decisions.yaml: items[0].status: 理由"
+    assert as_dict(cast(object, json.loads(response.body)))["detail"] == "decisions.yaml: items[0].status: 理由"
 
 
 def test_records_response_when_workspace_removed(tmp_path: Path) -> None:
@@ -1269,15 +1270,15 @@ def test_records_response_when_settings_changed(
     context.records_cache.discard()
     second = serve.records_response(context)
     # 検証
-    first_payload = json.loads(first.body)
-    second_payload = json.loads(second.body)
+    first_payload = as_dict(cast(object, json.loads(first.body)))
+    second_payload = as_dict(cast(object, json.loads(second.body)))
     assert first.status == 200
-    assert first_payload["settings"]["display"]["visible_kinds"] == ["tasks"]
+    assert as_dict(as_dict(first_payload["settings"])["display"])["visible_kinds"] == ["tasks"]
     assert first_payload["settings_problem"] is None
     assert held_after_first == ["tasks"]
     assert second.status == 200
-    assert second_payload["settings"]["display"]["visible_kinds"] == ["tasks"]
-    assert second_payload["settings_problem"][0].startswith("config.yaml: display.visible_kinds")
+    assert as_dict(as_dict(second_payload["settings"])["display"])["visible_kinds"] == ["tasks"]
+    assert as_str(as_list(second_payload["settings_problem"])[0]).startswith("config.yaml: display.visible_kinds")
 
 
 @pytest.mark.parametrize(
@@ -1296,6 +1297,7 @@ def test_workspace_signature(
     make_item: MakeItem,
     file_name: str,
     text: str,
+    *,
     changes: bool,
 ) -> None:
     """書き換え・追加する・削除するでマーカーが変わり、ロックのファイルでは変わらない（正常系）。"""
@@ -1326,6 +1328,7 @@ def test_workspace_signature_with_changes(
     make_item: MakeItem,
     file_name: str,
     text: str,
+    *,
     changes: bool,
 ) -> None:
     """まとまりは確認して、前回開いた日時は見ない（正常系）。"""
@@ -1513,6 +1516,7 @@ def test_local_rule_response(
     make_workspace: MakeWorkspace,
     prepare: Callable[[Path], None],
     expected: dict[str, object],
+    *,
     exists: bool,
 ) -> None:
     """CLAUDE.md の本文か null を返却する（正常系）。"""
@@ -1523,7 +1527,7 @@ def test_local_rule_response(
     response = serve.local_rule_response(root)
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == {**expected, "path": str(root / "CLAUDE.md")}
+    assert cast(object, json.loads(response.body)) == {**expected, "path": str(root / "CLAUDE.md")}
     assert (root / "CLAUDE.md").exists() is exists
 
 
@@ -1537,7 +1541,7 @@ def test_local_rule_response_when_path(make_workspace: MakeWorkspace, tmp_path: 
     response = serve.local_rule_response(root, given_root=link)
     # 検証
     assert response.status == 200
-    assert json.loads(response.body)["path"] == str(tmp_path / "link" / "CLAUDE.md")
+    assert as_dict(cast(object, json.loads(response.body)))["path"] == str(tmp_path / "link" / "CLAUDE.md")
 
 
 def test_local_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> None:
@@ -1550,7 +1554,7 @@ def test_local_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> N
     # 検証
     assert response.status == 500
     assert response.content_type == "application/problem+json; charset=utf-8"
-    detail = json.loads(response.body)["detail"]
+    detail = as_str(as_dict(cast(object, json.loads(response.body)))["detail"])
     assert str(root / "CLAUDE.md") in detail
     assert "Traceback" not in detail
 
@@ -1674,9 +1678,9 @@ def test_comments_response(
     # 検証
     assert response.status == 200
     assert response.content_type == "application/json; charset=utf-8"
-    payload = json.loads(response.body)
-    assert [item["target_title"] for item in payload["items"]] == expected_titles
-    assert len(payload["drafts"]) == expected_draft_count
+    payload = as_dict(cast(object, json.loads(response.body)))
+    assert [item["target_title"] for item in as_dicts(payload["items"])] == expected_titles
+    assert len(as_list(payload["drafts"])) == expected_draft_count
 
 
 def test_comments_response_when_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -1794,6 +1798,7 @@ def test_write_response_when_after(
     make_item: MakeItem,
     handle: Callable[[Path, dict[str, object]], dict[str, object] | None],
     expected_status: int,
+    *,
     expected_entered: bool,
     expected_after_bodies: list[dict[str, object]],
     expected_lock_free: list[bool],
@@ -1852,7 +1857,7 @@ def test_write_response_when_status_returned(
     )
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == {"id": "E-1"}
+    assert cast(object, json.loads(response.body)) == {"id": "E-1"}
 
 
 THREADS_TEXT = (
@@ -1891,8 +1896,8 @@ def test_threads_response(
     # 検証
     assert response.status == 200
     assert response.content_type == "application/json; charset=utf-8"
-    payload = json.loads(response.body)
-    assert [thread["target_title"] for thread in payload["threads"]] == expected_titles
+    payload = as_dict(cast(object, json.loads(response.body)))
+    assert [thread["target_title"] for thread in as_dicts(payload["threads"])] == expected_titles
     assert cache_control == "no-store"
 
 
@@ -1904,7 +1909,7 @@ def test_threads_response_when_invalid(make_workspace: MakeWorkspace, make_item:
     response = serve.threads_response(root)
     # 検証
     assert response.status == 422
-    assert "threads.yaml: " in json.loads(response.body)["detail"]
+    assert "threads.yaml: " in as_str(as_dict(cast(object, json.loads(response.body)))["detail"])
 
 
 def test_patch_thread_status(
@@ -1922,10 +1927,10 @@ def test_patch_thread_status(
     result = serve.patch_thread_status(root, "TH-1", {"status": "closed", "reason": "案 A で決着"})
     # 検証
     assert result == {"id": "TH-1", "status": "closed", "kept": False, "changed": True}
-    saved = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    thread = saved["items"][0]
-    assert thread["events"][-1]["author"] == "user"
-    assert thread["posts"][0]["taken"] is None
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    thread = as_dict(as_list(saved["items"])[0])
+    assert as_dict(as_list(thread["events"])[-1])["author"] == "user"
+    assert as_dict(as_list(thread["posts"])[0])["taken"] is None
 
 
 def _patch_outcome(root: Path, thread_id: str, data: dict[str, object]) -> str:
@@ -2025,18 +2030,18 @@ def test_seen_response(
         over_http = client.post(f"{_base_of(url)}/api/threads/TH-1/seen")
     cache_control = over_http.headers["Cache-Control"]
     http_status = over_http.status_code
-    http_payload = over_http.json()
+    http_payload = cast(object, over_http.json())
     # 検証
     assert response.status == 200
     assert response.content_type == "application/json; charset=utf-8"
-    assert json.loads(response.body) == {"id": "TH-1", "seen": ["TH-1-2"]}
+    assert cast(object, json.loads(response.body)) == {"id": "TH-1", "seen": ["TH-1-2"]}
     assert (http_status, http_payload, cache_control) == (
         200,
         {"id": "TH-1", "seen": ["TH-1-2"]},
         "no-store",
     )
-    saved = yaml.safe_load((direct / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    assert [post["seen"] for post in saved["items"][0]["posts"]] == [True, True]
+    saved = as_dict(cast(object, yaml.safe_load((direct / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    assert [post["seen"] for post in as_dicts(as_dict(as_list(saved["items"])[0])["posts"])] == [True, True]
 
 
 def test_seen_response_when_nothing_unseen(
@@ -2059,7 +2064,7 @@ def test_seen_response_when_nothing_unseen(
     response = serve.seen_response(_context(root), "TH-1", origin=None)
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == {"id": "TH-1", "seen": []}
+    assert cast(object, json.loads(response.body)) == {"id": "TH-1", "seen": []}
     assert lock_calls == []
     assert path.stat().st_mtime_ns == mtime_before
 
@@ -2099,7 +2104,7 @@ def test_seen_response_when_rejected(
     # 検証
     assert response.status == expected_status
     assert response.content_type == "application/problem+json; charset=utf-8"
-    assert expected_detail in json.loads(response.body)["detail"]
+    assert expected_detail in as_str(as_dict(cast(object, json.loads(response.body)))["detail"])
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
 
 
@@ -2132,11 +2137,11 @@ def test_delete_response(
     response = serve.delete_response(_context(root), origin=origin, comment_id=comment_id)
     # 検証
     assert response.status == expected_status
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert (payload.get("id"), payload.get("count")) == expected_deleted
-    saved = yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))[
+    saved = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))[
         "items"
-    ]
+    ])
     assert [item["id"] for item in saved] == expected_remaining
 
 
@@ -2156,7 +2161,7 @@ def test_delete_response_when_choice(
     response = serve.delete_response(_context(root), origin=None, comment_id="C-1")
     # 検証
     assert response.status == 200
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert payload["choice"] == {"key": "B"}
     assert payload["body"] is None
 
@@ -2190,7 +2195,7 @@ def test_edits_response(
     response = serve.edits_response(root)
     # 検証
     assert response.status == expected_status
-    assert json.loads(response.body).get("count") == expected_count
+    assert as_dict(cast(object, json.loads(response.body))).get("count") == expected_count
 
 
 @pytest.mark.parametrize(
@@ -2220,9 +2225,9 @@ def test_edit_delete_response(
     response = serve.edit_delete_response(_context(root), origin=origin, edit_id=edit_id)
     # 検証
     assert response.status == expected_status
-    assert json.loads(response.body).get("removed") == expected_removed
-    saved = yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
-    assert [item["id"] for item in saved["items"]] == expected_remaining
+    assert as_dict(cast(object, json.loads(response.body))).get("removed") == expected_removed
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
+    assert [item["id"] for item in as_dicts(saved["items"])] == expected_remaining
 
 
 def _no_rewrite(root: Path) -> None:
@@ -2264,9 +2269,9 @@ def test_edits_save_response(
     response = serve.edits_save_response(_context(root), origin=origin)
     # 検証
     assert response.status == expected_status
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert payload.get("changed") == expected_changed
-    assert [(entry["id"], entry["reason"]) for entry in payload.get("blocked", [])] == (
+    assert [(entry["id"], entry["reason"]) for entry in as_dicts(payload.get("blocked", []))] == (
         expected_blocked
     )
 
@@ -2338,7 +2343,7 @@ def test_error_response(
     # 実行
     response = serve.error_response(error)
     # 検証
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert response.status == expected_status
     assert error.args[0] in payload["detail"]
     assert payload.get("stale") == expected_stale
@@ -2381,7 +2386,7 @@ def test_error_response_when_edits(
     # 実行
     response = serve.error_response(error)
     # 検証
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert response.status == expected_status
     assert error.args[0] in payload["detail"]
     assert payload.get("blocked") == expected_blocked
@@ -2461,10 +2466,10 @@ def test_reload_response(
     # 実行
     response = serve.reload_response(context, origin=origin)
     # 検証
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert response.status == expected_status
-    assert payload.get("settings", {}).get("display", {}).get("visible_kinds") == expected_kinds
-    assert expected_detail in payload.get("detail", "")
+    assert as_dict(as_dict(payload.get("settings", {})).get("display", {})).get("visible_kinds") == expected_kinds
+    assert expected_detail in as_str(payload.get("detail", ""))
     assert context.settings.current().get("display", {}).get("visible_kinds") == expected_held
     assert context.settings.revision() == expected_revision
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
@@ -2536,7 +2541,7 @@ def test_transcription_response(
         registry.stop_all()
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == {
+    assert cast(object, json.loads(response.body)) == {
         "available": True,
         "reason": None,
         "detail": None,
@@ -2557,7 +2562,7 @@ def test_transcription_response_when_unavailable(
     response = serve.transcription_response(_voice_context(root, fake), origin=None)
     # 検証
     assert response.status == 200
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert (payload["available"], payload["reason"], payload["presets"]) == (False, "stopped", [])
     assert "action" not in payload
     assert payload["preset"] is None
@@ -2588,7 +2593,7 @@ def test_transcription_response_when_rejected(
     response = serve.transcription_response(_voice_context(root, fake), origin=origin)
     # 検証
     assert response.status == status
-    assert detail in json.loads(response.body)["detail"]
+    assert detail in as_str(as_dict(cast(object, json.loads(response.body)))["detail"])
 
 
 def test_transcribe_response(
@@ -2609,7 +2614,7 @@ def test_transcribe_response(
     )
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == {"text": "案 A にする"}
+    assert cast(object, json.loads(response.body)) == {"text": "案 A にする"}
     assert fake.transcribe_calls == [(b"abc", "audio/webm;codecs=opus", "開発")]
     mtimes_after = {path.name: path.stat().st_mtime_ns for path in records.iterdir() if path.is_file()}
     assert mtimes_after == mtimes_before
@@ -2664,10 +2669,10 @@ def test_transcribe_response_when_transcriber_failed(
         _voice_context(root, fake), content_type="audio/webm", origin=None, body=b"abc"
     )
     # 検証
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert response.status == status
     assert payload.get("reason") == reason
-    assert "busy" not in payload["detail"]
+    assert "busy" not in as_str(payload["detail"])
 
 
 @pytest.mark.parametrize(
@@ -2975,8 +2980,8 @@ def test_endpoint_when_two_workspaces(
             content=body,
             headers={"Content-Type": "application/json"},
         )
-        first_comments = client.get(f"{_base_of(url1)}/api/comments").json()
-        second_comments = client.get(f"{_base_of(url2)}/api/comments").json()
+        first_comments = cast(object, client.get(f"{_base_of(url1)}/api/comments").json())
+        second_comments = cast(object, client.get(f"{_base_of(url2)}/api/comments").json())
     # 検証
     assert posted.status_code == 201
     assert "A へのコメント" in json.dumps(first_comments, ensure_ascii=False)
@@ -3029,7 +3034,7 @@ def test_endpoint_when_choices_sent(make_workspace: MakeWorkspace, make_item: Ma
         registry.stop_all()
     # 検証
     assert sent.status_code == 201
-    rows = {row["comment"]: row for row in sent.json()["items"]}
+    rows = {row["comment"]: row for row in as_dicts(as_dict(cast(object, sent.json()))["items"])}
     assert (rows[ids[0]]["decision"], rows[ids[0]]["thread"]) == ("D-1", None)
     assert targets.calls == [(1, 1)]
 
@@ -3042,7 +3047,7 @@ def _live_server(registry: serve.PreviewRegistry) -> Generator[str]:
     """
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
+    port = cast("tuple[str, int]", sock.getsockname())[1]
     server = uvicorn.Server(uvicorn.Config(_preview_app(registry), log_level="warning", lifespan="off"))
     runner = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     runner.start()
@@ -3362,16 +3367,12 @@ def _session_context(root: Path, access: serve.SessionAccess | None) -> serve.Se
     )
 
 
-def _accepting_restart(
-    workspace_id: str, account: str | None, resume: bool | None
-) -> tuple[int, dict[str, object]]:
+def _accepting_restart(*_args: object) -> tuple[int, dict[str, object]]:
     """再起動を受け付ける。"""
     return 202, {}
 
 
-def _refusing_restart(
-    workspace_id: str, account: str | None, resume: bool | None
-) -> tuple[int, dict[str, object]]:
+def _refusing_restart(*_args: object) -> tuple[int, dict[str, object]]:
     """再起動の途中として断る。"""
     raise errors.ApiError(409, "restarting", "MindStella のセッションは restarting の途中です")
 
@@ -3428,7 +3429,7 @@ def test_session_response(
     response = serve.session_response(context)
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == expected_body
+    assert cast(object, json.loads(response.body)) == expected_body
 
 
 def test_session_restart_response(tmp_path: Path) -> None:
@@ -3447,7 +3448,7 @@ def test_session_restart_response(tmp_path: Path) -> None:
     response = serve.session_restart_response(context, origin=None, body=b"")
     # 検証
     assert response.status == 202
-    assert json.loads(response.body) == {"status": "restarting", "warnings": []}
+    assert cast(object, json.loads(response.body)) == {"status": "restarting", "warnings": []}
 
 
 @pytest.mark.parametrize(
@@ -3467,21 +3468,19 @@ def test_session_restart_response(tmp_path: Path) -> None:
 def test_session_restart_response_when_refused(
     tmp_path: Path,
     origin: str | None,
-    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]],
+    restart: Callable[..., tuple[int, dict[str, object]]],
     expected_status: int,
     expected_stage: str | None,
     expected_calls: int,
 ) -> None:
     """送信元が違う・再起動の途中は断る（異常系）。"""
     # 準備
-    calls: list[str] = []
+    calls: list[object] = []
 
-    def _restart(
-        workspace_id: str, account: str | None, resume: bool | None
-    ) -> tuple[int, dict[str, object]]:
+    def _restart(*args: object) -> tuple[int, dict[str, object]]:
         """呼ばれた ID を記録して、引き渡した操作を呼ぶ。"""
-        calls.append(workspace_id)
-        return restart(workspace_id, account, resume)
+        calls.append(args[0])
+        return restart(*args)
 
     access = serve.SessionAccess(
         status=lambda workspace_id: {}, restart=_restart, reopen=lambda workspace_id: {}
@@ -3491,7 +3490,7 @@ def test_session_restart_response_when_refused(
     response = serve.session_restart_response(context, origin=origin, body=b"")
     # 検証
     assert response.status == expected_status
-    assert json.loads(response.body).get("stage") == expected_stage
+    assert as_dict(cast(object, json.loads(response.body))).get("stage") == expected_stage
     assert len(calls) == expected_calls
 
 
@@ -3507,13 +3506,11 @@ def test_session_restart_response_with_account(
 ) -> None:
     """本文の account と resume を指定して受け付ける（正常系）。"""
     # 準備
-    calls: list[tuple[str, str | None, bool | None]] = []
+    calls: list[tuple[object, ...]] = []
 
-    def _restart(
-        workspace_id: str, account: str | None, resume: bool | None
-    ) -> tuple[int, dict[str, object]]:
+    def _restart(*args: object) -> tuple[int, dict[str, object]]:
         """呼ばれた引数を記録して受け付ける。"""
-        calls.append((workspace_id, account, resume))
+        calls.append(args)
         return 202, {"session": "S-1", "status": "restarting", "warnings": []}
 
     access = serve.SessionAccess(
@@ -3538,13 +3535,11 @@ def test_session_restart_response_with_account(
 def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes) -> None:
     """本文の型が誤りなら 422 で、再起動を呼ばない（異常系）。"""
     # 準備
-    calls: list[str] = []
+    calls: list[object] = []
 
-    def _restart(
-        workspace_id: str, account: str | None, resume: bool | None
-    ) -> tuple[int, dict[str, object]]:
+    def _restart(*args: object) -> tuple[int, dict[str, object]]:
         """呼ばれた ID を記録する。"""
-        calls.append(workspace_id)
+        calls.append(args[0])
         return 202, {}
 
     access = serve.SessionAccess(
@@ -3555,7 +3550,7 @@ def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes)
     response = serve.session_restart_response(context, origin=None, body=body)
     # 検証
     assert response.status == 422
-    assert json.loads(response.body)["stage"] == "request"
+    assert as_dict(cast(object, json.loads(response.body)))["stage"] == "request"
     assert calls == []
 
 
@@ -3630,7 +3625,7 @@ def test_reopen_response(tmp_path: Path, reopen_body: dict[str, object]) -> None
     response = serve.reopen_response(context, origin=None)
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == reopen_body
+    assert cast(object, json.loads(response.body)) == reopen_body
     assert calls == ["W-1"]
 
 
@@ -3656,6 +3651,7 @@ def test_reopen_response(tmp_path: Path, reopen_body: dict[str, object]) -> None
 def test_reopen_response_when_refused(
     tmp_path: Path,
     origin: str | None,
+    *,
     has_access: bool,
     reopen: Callable[[str], dict[str, object]],
     expected_status: int,
@@ -3671,7 +3667,7 @@ def test_reopen_response_when_refused(
     response = serve.reopen_response(context, origin=origin)
     # 検証
     assert response.status == expected_status
-    assert json.loads(response.body).get("stage") == expected_stage
+    assert as_dict(cast(object, json.loads(response.body))).get("stage") == expected_stage
     assert len(calls) == expected_calls
 
 
@@ -3683,7 +3679,7 @@ def test_reopen_response_when_refused(
     ],
 )
 def test_reopen_response_when_no_session_file(
-    tmp_path: Path, reopened: bool, expected_revision: int, expected_changed: bool
+    tmp_path: Path, *, reopened: bool, expected_revision: int, expected_changed: bool
 ) -> None:
     """開き直したら session.json が無くても session を送信する契機を作る（正常系）。"""
     # 準備
@@ -3753,7 +3749,7 @@ def _reload_log_path(context: serve.ServeContext) -> Path:
 
 def _reload_log_lines(context: serve.ServeContext) -> list[dict[str, object]]:
     """読み込み直しの記録のファイルの全行を JSON として読む。"""
-    return [json.loads(line) for line in _reload_log_path(context).read_text(encoding="utf-8").splitlines()]
+    return [as_dict(cast(object, json.loads(line))) for line in _reload_log_path(context).read_text(encoding="utf-8").splitlines()]
 
 
 @pytest.mark.parametrize(
@@ -3778,7 +3774,7 @@ def test_reload_log_response(
     )
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == {"appended": 2, "duplicates": 1, "truncated": 0, "rejected": 0}
+    assert cast(object, json.loads(response.body)) == {"appended": 2, "duplicates": 1, "truncated": 0, "rejected": 0}
     lines = _reload_log_lines(context)
     assert [line["seq"] for line in lines] == [1, 2, 3]
     assert "received_at" in lines[1]
@@ -3816,7 +3812,7 @@ def test_reload_log_response_when_some_invalid(
     )
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == {"appended": 1, "duplicates": 0, "truncated": 0, "rejected": 1}
+    assert cast(object, json.loads(response.body)) == {"appended": 1, "duplicates": 0, "truncated": 0, "rejected": 1}
     rejected = [record for record in caplog.records if record.msg.startswith("mindstella.serve.reload_log_rejected ")]
     assert len(rejected) == 1
     assert "録音の文字" not in caplog.text
@@ -3838,7 +3834,7 @@ def test_reload_log_response_when_entry_too_large(
     )
     # 検証
     assert response.status == 200
-    assert json.loads(response.body)["truncated"] == 1
+    assert as_dict(cast(object, json.loads(response.body)))["truncated"] == 1
     assert _reload_log_lines(context)[0]["detail"] == {"truncated": True}
 
 
@@ -3892,7 +3888,7 @@ def test_reload_log_response_when_write_fails(
     # 検証
     assert response.status == 500
     assert response.content_type == serve.PROBLEM_TYPE
-    assert "Permission denied" in json.loads(response.body)["detail"]
+    assert "Permission denied" in as_str(as_dict(cast(object, json.loads(response.body)))["detail"])
 
 
 def test_endpoint_when_reload_log(
@@ -4023,8 +4019,8 @@ def test_records_response_with_external(
     second = serve.records_response(context)
     # 検証
     assert (first.status, second.status) == (200, 200)
-    first_doc = json.loads(first.body)["external_docs"]["A-1"]
-    second_doc = json.loads(second.body)["external_docs"]["A-1"]
+    first_doc = as_dict(as_dict(as_dict(cast(object, json.loads(first.body)))["external_docs"])["A-1"])
+    second_doc = as_dict(as_dict(as_dict(cast(object, json.loads(second.body)))["external_docs"])["A-1"])
     assert (first_doc["status"], first_doc["body"]) == ("ok", "本文")
     assert (second_doc["status"], second_doc["body"]) == ("ok", "本文")
     assert (len(first_calls), len(second_calls)) == (1, 0)
@@ -4044,8 +4040,8 @@ def test_records_response_when_external_unreachable(
     first = serve.records_response(context)
     second = serve.records_response(context)
     # 検証
-    assert json.loads(first.body)["external_docs"]["A-1"]["status"] == "unreachable"
-    assert json.loads(second.body)["external_docs"]["A-1"]["status"] == "ok"
+    assert as_dict(as_dict(as_dict(cast(object, json.loads(first.body)))["external_docs"])["A-1"])["status"] == "unreachable"
+    assert as_dict(as_dict(as_dict(cast(object, json.loads(second.body)))["external_docs"])["A-1"])["status"] == "ok"
     assert first.headers["ETag"] != second.headers["ETag"]
     assert len(calls) == 2
 
@@ -4083,9 +4079,9 @@ def test_commit_check_response(
     # 実行
     response = serve.commit_check_response(context, item_id)
     # 検証
-    payload = json.loads(response.body)
+    payload = as_dict(cast(object, json.loads(response.body)))
     assert response.status == expected_status
-    assert expected_value in (payload.get("uncommittable") or payload["detail"])
+    assert expected_value in as_str(payload.get("uncommittable") or payload["detail"])
     assert len(checks) == expected_checks
 
 
@@ -4182,6 +4178,7 @@ def test_hook_command(
     caplog: pytest.LogCaptureFixture,
     start_hook: tuple[str, ...],
     stop_hook: tuple[str, ...],
+    *,
     skip_hooks: bool,
     kind: Literal["start", "stop"],
     expected: tuple[str, ...],
@@ -4224,6 +4221,7 @@ def test_patch_thread_status_when_keep(
     write_threads: WriteThreads,
     thread_overrides: dict[str, object],
     data: dict[str, object],
+    *,
     expected_kept: bool,
 ) -> None:
     """残す指定を付け、オープンの指定で解除する（正常系）。"""
@@ -4234,8 +4232,8 @@ def test_patch_thread_status_when_keep(
     result = serve.patch_thread_status(root, "TH-1", data)
     # 検証
     assert result == {"id": "TH-1", "status": "open", "kept": expected_kept, "changed": True}
-    saved = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    assert ("keep" in saved["items"][0]) is expected_kept
+    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    assert ("keep" in as_dicts(saved["items"])[0]) is expected_kept
 
 
 @pytest.mark.parametrize(

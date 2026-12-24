@@ -12,7 +12,7 @@ import { InStoryRouter } from "@/testing/story-router";
 const WithDrawer = () => <TasksScreen drawerOpen onCloseDrawer={() => undefined} />;
 const WithoutDrawer = () => <TasksScreen drawerOpen={false} onCloseDrawer={() => undefined} />;
 
-const respond = () => worker.use(http.get("*/api/records", () => HttpResponse.json(STORY_RECORDS)));
+const respond = () => { worker.use(http.get("*/api/records", () => HttpResponse.json(STORY_RECORDS))); };
 
 /** 除外を含む「画面の設計」の式 */
 const EXPR = STORY_RECORDS.settings.presets[0]?.filter;

@@ -6,6 +6,7 @@ import logging
 import os
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import doc_completion
 import pytest
@@ -72,7 +73,7 @@ def _record_file(root: Path, name: str) -> Path:
 
 def _read_yaml(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの記録の YAML を読み込む。"""
-    return as_dict(yaml.safe_load(_record_file(root, name).read_text(encoding="utf-8")))
+    return as_dict(cast(object, yaml.safe_load(_record_file(root, name).read_text(encoding="utf-8"))))
 
 
 def _decision(make_item: MakeItem, item_id: str, status: str, *targets: str) -> dict[str, object]:
@@ -235,6 +236,7 @@ def test_complete_settled_docs(
     doc: dict[str, object],
     completed: tuple[str, ...],
     expected_state: tuple[object, list[tuple[object, object]], object],
+    *,
     written: bool,
 ) -> None:
     """決まった検討事項が指す確認中の資料だけを完成にする（正常系）。"""

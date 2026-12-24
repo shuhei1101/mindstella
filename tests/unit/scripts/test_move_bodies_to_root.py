@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -52,7 +53,7 @@ D1_HISTORY: list[dict[str, object]] = [
 
 
 @pytest.fixture
-def move_bodies_to_root(scripts_dir: Path) -> ModuleType:
+def move_bodies_to_root(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_move_bodies_to_root", path)
@@ -60,12 +61,12 @@ def move_bodies_to_root(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _read_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
 
 
 def _item(root: Path, name: str, item_id: str) -> dict[str, object]:
@@ -95,7 +96,7 @@ def _old_workspace(make_workspace: MakeWorkspace, make_item: MakeItem, *, with_f
     return root
 
 
-def test_migrate(move_bodies_to_root: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+def test_migrate(move_bodies_to_root: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """本文と埋め込むファイルを直下へ移し、参照と配信の設定を書き換え、release/ を削除する（正常系）。"""
     # 準備
     root = _old_workspace(make_workspace, make_item)
@@ -110,10 +111,10 @@ def test_migrate(move_bodies_to_root: ModuleType, make_workspace: MakeWorkspace,
     assert not (root / RECORD_DIR / "release").exists()
     assert _item(root, "decisions.yaml", "D-1")["body"] == "../docs/D-1.mark.md"
     assert _item(root, "docs.yaml", "A-1")["body"] == "../docs/A-1.html"
-    d1_history = as_dict(as_dict(_read_yaml(root, "history.yaml"))["items"])["D-1"]
-    assert as_dict(d1_history)["updated"] == "2026-11-02T00:00:00+00:00"
-    assert [entry["seq"] for entry in as_dicts(as_dict(d1_history)["history"])] == [2]
-    assert as_dict(as_dicts(as_dict(d1_history)["history"])[0]["before"])["body"] == "../docs/D-1.md"
+    d1_history = as_dict(as_dict(as_dict(_read_yaml(root, "history.yaml"))["items"])["D-1"])
+    assert d1_history["updated"] == "2026-11-02T00:00:00+00:00"
+    assert [entry["seq"] for entry in as_dicts(d1_history["history"])] == [2]
+    assert as_dict(as_dicts(d1_history["history"])[0]["before"])["body"] == "../docs/D-1.md"
     assert _read_yaml(root, "dev-docs.yaml") == NEW_SOURCE_CONFIG
     assert sorted(changed) == [
         ".mindstella/decisions.yaml",
@@ -127,7 +128,7 @@ def test_migrate(move_bodies_to_root: ModuleType, make_workspace: MakeWorkspace,
 
 
 def test_migrate_when_already_current(
-    move_bodies_to_root: ModuleType,
+    move_bodies_to_root: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -145,7 +146,7 @@ def test_migrate_when_already_current(
 
 
 def test_migrate_when_config_renamed(
-    move_bodies_to_root: ModuleType,
+    move_bodies_to_root: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -172,12 +173,13 @@ def test_migrate_when_config_renamed(
     ],
 )
 def test_migrate_when_root_folder_exists(
-    move_bodies_to_root: ModuleType,
+    move_bodies_to_root: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
     folder: str,
     file_name: str,
+    *,
     with_files: bool,
 ) -> None:
     """移し替えていないワークスペースの直下に docs/ か files/ があれば何も書き込まずに失敗する（異常系）。"""
@@ -193,7 +195,7 @@ def test_migrate_when_root_folder_exists(
 
 
 def test_migrate_without_bodies(
-    move_bodies_to_root: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
+    move_bodies_to_root: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """本文も埋め込むファイルも持たないワークスペースでも配信の設定を書き換える（正常系）。"""
     # 準備

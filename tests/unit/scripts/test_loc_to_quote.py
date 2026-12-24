@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "loc_to_quote.py"
@@ -25,7 +26,7 @@ T1 = "2026-11-27T09:00:00+00:00"
 
 
 @pytest.fixture
-def loc_to_quote(scripts_dir: Path) -> ModuleType:
+def loc_to_quote(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_loc_to_quote", path)
@@ -33,7 +34,7 @@ def loc_to_quote(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _write(root: Path, relative: Path, data: dict[str, object]) -> None:
@@ -45,7 +46,7 @@ def _write(root: Path, relative: Path, data: dict[str, object]) -> None:
 
 def _read(root: Path, relative: Path) -> object:
     """記録のファイルの YAML を読み込む。"""
-    return yaml.safe_load((root / relative).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / relative).read_text(encoding="utf-8")))
 
 
 def _write_body(root: Path, name: str, text: str) -> None:
@@ -65,7 +66,7 @@ def _comment(comment_id: str, target: str, loc: dict[str, object]) -> dict[str, 
     return {"id": comment_id, "target": target, "loc": loc, "body": "ここを言い換える", "created": T1}
 
 
-def test_migrate(loc_to_quote: ModuleType, tmp_path: Path) -> None:
+def test_migrate(loc_to_quote: MigrationScript, tmp_path: Path) -> None:
     """本文と値の箇所を書き換える（正常系）。"""
     # 準備
     _write_body(tmp_path, "A-1.mark.md", "前の文。\n- **言い換えたい**文\n後ろの文。\n")
@@ -127,14 +128,14 @@ def test_migrate(loc_to_quote: ModuleType, tmp_path: Path) -> None:
     # 実行
     changed = loc_to_quote.migrate(tmp_path)
     # 検証
-    comments = as_dict(_read(tmp_path, COMMENTS))["items"]
-    assert as_dicts(comments)[0]["loc"] == {
+    comments = as_dicts(as_dict(_read(tmp_path, COMMENTS))["items"])
+    assert comments[0]["loc"] == {
         "kind": "body",
         "quote": "言い換えたい文",
         "prefix": "前の文。",
         "suffix": "後ろの文。",
     }
-    assert as_dicts(comments)[1]["loc"] == {
+    assert comments[1]["loc"] == {
         "kind": "value",
         "key": "options[B].cons",
         "quote": "多いと",
@@ -160,7 +161,7 @@ def test_migrate(loc_to_quote: ModuleType, tmp_path: Path) -> None:
     ]
 
 
-def test_migrate_when_same_text(loc_to_quote: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_same_text(loc_to_quote: MigrationScript, tmp_path: Path) -> None:
     """同じ文が複数あるときは行の範囲で選ぶ（正常系）。"""
     # 準備
     _write_body(tmp_path, "A-1.mark.md", "同じ文\n間の文\n同じ文\n")
@@ -184,7 +185,7 @@ def test_migrate_when_same_text(loc_to_quote: ModuleType, tmp_path: Path) -> Non
     }
 
 
-def test_migrate_when_html_body(loc_to_quote: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_html_body(loc_to_quote: MigrationScript, tmp_path: Path) -> None:
     """HTML の本文はタグを除外した文から取る（正常系）。"""
     # 準備
     _write_body(tmp_path, "A-1.html", "<p>前の文。</p>\n<p>言い<b>換え</b>たい文</p>\n")
@@ -210,7 +211,7 @@ def test_migrate_when_html_body(loc_to_quote: ModuleType, tmp_path: Path) -> Non
     }
 
 
-def test_migrate_when_code(loc_to_quote: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_code(loc_to_quote: MigrationScript, tmp_path: Path) -> None:
     """前後の文字にコードの中の文字を入れない（正常系）。"""
     # 準備
     _write_body(tmp_path, "A-1.mark.md", "設定は `timeout` の値で決まる。\n")
@@ -251,7 +252,7 @@ def test_migrate_when_code(loc_to_quote: ModuleType, tmp_path: Path) -> None:
     assert contexts == [("設定はの", "。"), ("値は", ""), ("が", "長い")]
 
 
-def test_migrate_when_converted(loc_to_quote: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_converted(loc_to_quote: MigrationScript, tmp_path: Path) -> None:
     """書き換え済みの箇所は書かない（正常系）。"""
     # 準備
     converted: dict[str, object] = {"kind": "body", "quote": "文", "prefix": "前", "suffix": "後"}
@@ -265,7 +266,7 @@ def test_migrate_when_converted(loc_to_quote: ModuleType, tmp_path: Path) -> Non
     assert (tmp_path / COMMENTS).read_bytes() == before
 
 
-def test_migrate_when_invalid_yaml(loc_to_quote: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_invalid_yaml(loc_to_quote: MigrationScript, tmp_path: Path) -> None:
     """YAML として読めないファイルは書き換えない（異常系）。"""
     # 準備
     (tmp_path / ".mindstella").mkdir()

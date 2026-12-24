@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_list
-from migration_helpers import load_migration_script
+from migration_helpers import MigrationScript, load_migration_script
 from workspace_fixtures import RECORD_DIR
 
 # D-1 の作成日時・更新日時
@@ -21,18 +21,18 @@ ENTRY = {"seq": 3, "at": UPDATED, "by": "ai", "before": {"answer": None}}
 
 
 @pytest.fixture
-def meta_to_history_yaml(scripts_dir: Path) -> ModuleType:
+def meta_to_history_yaml(scripts_dir: Path) -> MigrationScript:
     """v0.13.0 の meta_to_history_yaml.py を読み込んで返却する。"""
     return load_migration_script(scripts_dir, "v0.13.0", "meta_to_history_yaml")
 
 
 def _read(root: Path, file_name: str) -> object:
     """記録のフォルダの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8")))
 
 
 def test_meta_to_history_yaml(
-    meta_to_history_yaml: ModuleType,
+    meta_to_history_yaml: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,

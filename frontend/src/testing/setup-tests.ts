@@ -32,7 +32,8 @@ class NoopResizeObserver {
   unobserve(): void {}
   disconnect(): void {}
 }
-globalThis.ResizeObserver ??= NoopResizeObserver;
+const environment: { ResizeObserver?: typeof ResizeObserver } = globalThis;
+environment.ResizeObserver ??= NoopResizeObserver;
 
 // `// @vitest-environment node` のテスト（DOM を使用しない）では、DOM の空の実装を配置しない
 const hasDom = typeof window !== "undefined";

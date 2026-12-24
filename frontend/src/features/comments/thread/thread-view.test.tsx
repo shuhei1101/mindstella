@@ -107,7 +107,7 @@ describe("ThreadView", () => {
     renderRoute("/?panel=comments&thread=TH-1");
     // 検証
     await screen.findByText("どちらにしますか");
-    await waitFor(() => expect(calls).toBe(1));
+    await waitFor(() => { expect(calls).toBe(1); });
   });
 
   // 書き込みの並びをパネルの幅より広げない（正常系）
@@ -152,7 +152,7 @@ describe("ThreadView", () => {
     );
     renderRoute("/?panel=comments&thread=TH-1");
     await screen.findByText("どちらにしますか");
-    await waitFor(() => expect(calls).toBe(1));
+    await waitFor(() => { expect(calls).toBe(1); });
     // 実行
     await new Promise((resolve) => window.setTimeout(resolve, 300));
     const before = calls;
@@ -160,7 +160,7 @@ describe("ThreadView", () => {
     await userEvent.click(await within(screen.getByRole("dialog", { name: "コメント" })).findByRole("button", { name: /案の選び方/ }));
     // 検証
     expect(before).toBe(1);
-    await waitFor(() => expect(calls).toBe(2));
+    await waitFor(() => { expect(calls).toBe(2); });
   });
 
   // 理由を聞かずにクローズにし、一覧へ戻る（正常系）
@@ -180,8 +180,8 @@ describe("ThreadView", () => {
     await userEvent.click(await screen.findByRole("button", { name: "クローズにする" }));
     // 検証
     expect(screen.queryByRole("textbox", { name: "理由（任意）" })).toBeNull();
-    await waitFor(() => expect(bodies).toEqual([{ status: "closed", reason: null }]));
-    await waitFor(() => expect(new URLSearchParams(window.location.search).has("thread")).toBe(false));
+    await waitFor(() => { expect(bodies).toEqual([{ status: "closed", reason: null }]); });
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).has("thread")).toBe(false); });
   });
 
   // オープンに戻した後、この画面に留まり「クローズにする」へフォーカスを戻す（正常系）
@@ -236,7 +236,7 @@ describe("ThreadView", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("クローズにできませんでした。未読の書き込みがあります");
     expect(new URLSearchParams(window.location.search).get("thread")).toBe("TH-1");
     await userEvent.click(screen.getByRole("button", { name: "クローズにする" }));
-    await waitFor(() => expect(calls).toBe(2));
+    await waitFor(() => { expect(calls).toBe(2); });
     expect(alertBeforeSecond).toBe(false);
   });
 
@@ -364,8 +364,8 @@ describe("ThreadView", () => {
     await userEvent.click(await screen.findByRole("button", { name: "音声で入力" }));
     await userEvent.click(await screen.findByRole("button", { name: "送信" }));
     // 検証
-    await waitFor(() => expect(sent).toEqual([{ thread: "TH-1", body: "x" }]));
-    await waitFor(() => expect(threadReads).toBeGreaterThan(readsBefore));
+    await waitFor(() => { expect(sent).toEqual([{ thread: "TH-1", body: "x" }]); });
+    await waitFor(() => { expect(threadReads).toBeGreaterThan(readsBefore); });
     removeFakeMedia();
   });
 
@@ -457,11 +457,11 @@ describe("ThreadView の修正の音声入力", () => {
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
     await userEvent.click(await within(edit).findByRole("button", { name: "修正" }));
     // 検証: 挿入した全文で書き込みを修正して修正の入力を閉じ、その書き込みの修正のアイコンへフォーカスを移す
-    await waitFor(() => expect(edited).toHaveLength(1));
+    await waitFor(() => { expect(edited).toHaveLength(1); });
     const [first] = edited as { id: string; body: string }[];
     expect(first?.id).toBe("C-1");
     expect(first?.body).toContain("案 A にする");
-    await waitFor(() => expect(screen.queryByRole("textbox", { name: "TH-1 への返信の本文" })).toBeNull());
+    await waitFor(() => { expect(screen.queryByRole("textbox", { name: "TH-1 への返信の本文" })).toBeNull(); });
     await waitFor(() => expect(screen.getByRole("button", { name: "TH-1 への返信を修正" })).toHaveFocus());
     expect(sent).toEqual([]);
     // 実行: 「修正」を押して閉じたときも同じアイコンへ移す
@@ -489,7 +489,7 @@ describe("ThreadView の修正の音声入力", () => {
     };
     server.use(http.get("/api/threads", () => HttpResponse.json(three)));
     vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
-      return this.closest("article")?.textContent?.includes("3 件目") === true ? 400 : 0;
+      return this.closest("article")?.textContent.includes("3 件目") === true ? 400 : 0;
     });
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
@@ -529,7 +529,7 @@ describe("ThreadView の修正の音声入力", () => {
     };
     server.use(http.get("/api/threads", () => HttpResponse.json(three)));
     vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
-      return this.closest("article")?.textContent?.includes("3 件目") === true ? 400 : 0;
+      return this.closest("article")?.textContent.includes("3 件目") === true ? 400 : 0;
     });
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);

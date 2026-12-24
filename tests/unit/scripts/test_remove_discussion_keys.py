@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_dicts, as_list
+from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -33,7 +34,7 @@ REMOVED_ITEM_KEYS = ("target", "category", "phase", "attrs", "weight", "delivera
 
 
 @pytest.fixture
-def remove_discussion_keys(scripts_dir: Path) -> ModuleType:
+def remove_discussion_keys(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_remove_discussion_keys", path)
@@ -41,12 +42,12 @@ def remove_discussion_keys(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _read_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
 
 
 def _item(root: Path, name: str, item_id: str) -> dict[str, object]:
@@ -75,7 +76,7 @@ def _legacy_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> Pat
 
 
 def test_migrate(
-    remove_discussion_keys: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
+    remove_discussion_keys: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """削除するキーを削除し、残す値をタグと本文へ移す（正常系）。"""
     # 準備
@@ -105,7 +106,7 @@ def test_migrate(
 
 
 def test_migrate_when_tag_exists(
-    remove_discussion_keys: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
+    remove_discussion_keys: MigrationScript, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
     """同じ名前のタグは追加しない（正常系）。"""
     # 準備
@@ -119,7 +120,7 @@ def test_migrate_when_tag_exists(
 
 
 def test_migrate_when_already_current(
-    remove_discussion_keys: ModuleType,
+    remove_discussion_keys: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
@@ -144,7 +145,7 @@ def test_migrate_when_already_current(
     ],
 )
 def test_migrate_when_cell_has_special_chars(
-    remove_discussion_keys: ModuleType,
+    remove_discussion_keys: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     item_id: str,

@@ -14,12 +14,13 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
+from typing import cast
 
 import migrator
 import pytest
 import versions
 import yaml
-from json_values import as_list, is_dict, is_list
+from json_values import as_dict, as_dicts, as_list, as_str, is_dict, is_list
 from versions import Version
 
 # このファイルを基準にしたリポジトリの直下（tests/unit/scripts の 3 つ上）
@@ -124,8 +125,8 @@ def _changed_schemas_since(tag: Version) -> tuple[list[str], list[str]]:
             continue
         # タグの時点にあったファイルの中身の違い（任意のキーを追加しただけなら、既存のワークスペースがそのまま通るので変わりとしない）
         shown = _git("show", f"{tag}:{SCHEMA_RELATIVE_DIR}/{name}")
-        tagged_schema = json.loads(shown.stdout)
-        current_schema = json.loads((current_dir / name).read_text(encoding="utf-8"))
+        tagged_schema = as_dict(cast(object, json.loads(shown.stdout)))
+        current_schema = as_dict(cast(object, json.loads((current_dir / name).read_text(encoding="utf-8"))))
         if _schema_change_needs_migration(tagged=tagged_schema, current=current_schema):
             changed.append(name)
     return removed, changed
@@ -133,8 +134,8 @@ def _changed_schemas_since(tag: Version) -> tuple[list[str], list[str]]:
 
 def _no_steps_hashes() -> dict[str, str]:
     """手順の要らない変更の一覧から、スキーマのファイル名 → 載っている中身の SHA-256 を返却する。"""
-    entries = yaml.safe_load(NO_STEPS_FILE.read_text(encoding="utf-8"))
-    return {entry["schema"]: entry["sha256"] for entry in entries}
+    entries = as_dicts(cast(object, yaml.safe_load(NO_STEPS_FILE.read_text(encoding="utf-8"))))
+    return {as_str(entry["schema"]): as_str(entry["sha256"]) for entry in entries}
 
 
 def _unlisted_schemas(changed: list[str]) -> list[str]:
@@ -199,8 +200,8 @@ BASE_SCHEMA: dict[str, object] = {
 
 def _with_item_schema(**changes: object) -> dict[str, object]:
     """BASE_SCHEMA の `items` の中の項目のスキーマに、引き渡した値を重ねたコピーを返却する。"""
-    schema = json.loads(json.dumps(BASE_SCHEMA))
-    schema["properties"]["items"]["items"].update(changes)
+    schema = as_dict(cast(object, json.loads(json.dumps(BASE_SCHEMA))))
+    as_dict(as_dict(as_dict(schema["properties"])["items"])["items"]).update(changes)
     return schema
 
 
@@ -256,7 +257,7 @@ def _with_item_schema(**changes: object) -> dict[str, object]:
         ),
     ],
 )
-def test_schema_change_needs_migration(current: dict[str, object], expected: bool) -> None:
+def test_schema_change_needs_migration(current: dict[str, object], *, expected: bool) -> None:
     """任意のキーを追加しただけの違いは手順を求めず、それ以外の違いは求める（正常系）。"""
     # 準備
     tagged = BASE_SCHEMA
@@ -287,7 +288,7 @@ def _versions_at(ref: str) -> list[str]:
 def _steps_at(ref: str, version: str) -> list[dict[str, object]]:
     """その時点のバージョンの `steps.yaml` の手順の並びを返却する。"""
     shown = _git("show", f"{ref}:{MIGRATIONS_RELATIVE_DIR}/{version}/steps.yaml").stdout
-    return list(yaml.safe_load(shown)["steps"])
+    return as_dicts(as_dict(cast(object, yaml.safe_load(shown)))["steps"])
 
 
 def _current_steps(version: str) -> list[dict[str, object]]:
@@ -296,7 +297,7 @@ def _current_steps(version: str) -> list[dict[str, object]]:
     # フォルダごと消えた: 手順が無いものとして比べ、全ての手順の書き換えにする
     if not path.exists():
         return []
-    return list(yaml.safe_load(path.read_text(encoding="utf-8"))["steps"])
+    return as_dicts(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["steps"])
 
 
 def _rewritten_steps(ref: str) -> list[str]:

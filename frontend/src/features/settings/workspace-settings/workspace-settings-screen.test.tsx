@@ -24,7 +24,7 @@ describe("WorkspaceSettingsScreen", () => {
     await userEvent.type(title, "画面の編集");
     await userEvent.tab();
     // 検証
-    await waitFor(() => expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "summary", value: "画面の編集" }));
+    await waitFor(() => { expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "summary", value: "画面の編集" }); });
   });
 
   // 音声入力のまとまり（正常系）
@@ -42,7 +42,7 @@ describe("WorkspaceSettingsScreen", () => {
     await userEvent.selectOptions(choices, "一般");
     // 検証
     expect(screen.queryByText("文字起こし後の挙動")).toBeNull();
-    await waitFor(() => expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "transcription", value: { preset: "一般" } }));
+    await waitFor(() => { expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "transcription", value: { preset: "一般" } }); });
     // 準備
     unmount();
     server.use(http.get("/api/transcription", () => HttpResponse.json({ available: false, reason: "stopped", detail: "x", presets: [], preset: null })));
@@ -75,7 +75,7 @@ describe("WorkspaceSettingsScreen", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "1 行目を削除" }));
     // 検証（削除）
-    await waitFor(() => expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "links", value: [{ title: "議事録", url: "https://example.com/b" }] }));
+    await waitFor(() => { expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "links", value: [{ title: "議事録", url: "https://example.com/b" }] }); });
   });
 
   // 圧縮の後に注入する文書を並べ替え・追加・削除して溜める（正常系）
@@ -91,7 +91,7 @@ describe("WorkspaceSettingsScreen", () => {
     // 実行（2 行目を上へ移動）
     await userEvent.click(within(group).getByRole("button", { name: "2 行目を上へ移動" }));
     // 検証
-    await waitFor(() => expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["b.md", "a.md"] }));
+    await waitFor(() => { expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["b.md", "a.md"] }); });
     // 実行（空の行を追加して離れる）
     const before = compactPosts().length;
     await userEvent.click(screen.getByRole("button", { name: "文書を追加" }));
@@ -104,11 +104,11 @@ describe("WorkspaceSettingsScreen", () => {
     await userEvent.type(added, "c.md");
     await userEvent.tab();
     // 検証
-    await waitFor(() => expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["a.md", "b.md", "c.md"] }));
+    await waitFor(() => { expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["a.md", "b.md", "c.md"] }); });
     // 実行（1 行目を削除）
     await userEvent.click(within(group).getByRole("button", { name: "1 行目を削除" }));
     // 検証
-    await waitFor(() => expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["b.md"] }));
+    await waitFor(() => { expect(compactPosts().at(-1)).toEqual({ op: "setting", target: "settings", key: "compact_docs", value: ["b.md"] }); });
   });
 });
 

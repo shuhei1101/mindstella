@@ -77,7 +77,7 @@ describe("useTranscriptionStatus", () => {
     // 実行
     const { result } = await renderPreviewHook({ path: "/", useHook: useTranscriptionStatus });
     // 検証
-    await waitFor(() => expect(result.current.data?.reason).toBe("stopped"));
+    await waitFor(() => { expect(result.current.data?.reason).toBe("stopped"); });
   });
 });
 
@@ -97,7 +97,7 @@ describe("useVoiceInput", () => {
         "/api/transcriptions",
         () =>
           new Promise<Response>((resolve) => {
-            respond = () => resolve(HttpResponse.json({ text: "案 A にする" }));
+            respond = () => { resolve(HttpResponse.json({ text: "案 A にする" })); };
           }),
       ),
     );
@@ -105,11 +105,11 @@ describe("useVoiceInput", () => {
     await act(() => result.current.onVoiceStart());
     // 実行
     act(() => void result.current.onVoiceDone(finish));
-    await waitFor(() => expect(respond).toBeDefined());
+    await waitFor(() => { expect(respond).toBeDefined(); });
     const during = [result.current.voice, result.current.finishing];
     act(() => respond?.());
     // 検証
-    await waitFor(() => expect(onBodyChange).toHaveBeenCalledWith(body));
+    await waitFor(() => { expect(onBodyChange).toHaveBeenCalledWith(body); });
     expect(result.current.status).toBe(status);
     expect(during).toEqual(["transcribing", finish]);
     expect(result.current.finishing).toBeUndefined();
@@ -129,7 +129,7 @@ describe("useVoiceInput", () => {
     // 実行
     await act(() => result.current.onVoiceDone("insert"));
     // 検証
-    await waitFor(() => expect(result.current.status).toBe("inserted"));
+    await waitFor(() => { expect(result.current.status).toBe("inserted"); });
     expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする");
     expect(api.sent).toEqual([]);
   });
@@ -151,7 +151,7 @@ describe("useVoiceInput", () => {
     const unsupported = await renderVoice({ body: "" });
     await act(() => unsupported.result.current.onVoiceStart());
     await act(() => unsupported.result.current.onVoiceDone("insert"));
-    await waitFor(() => expect(unsupported.result.current.voice).toBe("disabled"));
+    await waitFor(() => { expect(unsupported.result.current.voice).toBe("disabled"); });
     expect(unsupported.result.current.voiceReason).toBe("対応していません");
   });
 
@@ -169,7 +169,7 @@ describe("useVoiceInput", () => {
       vi.advanceTimersByTime(WAVE_SAMPLE_MS * 2);
     });
     const recorded = result.current.levels;
-    act(() => result.current.onVoiceCancel());
+    act(() => { result.current.onVoiceCancel(); });
     // 検証
     expect(recorded).toEqual([0.25, 0.75]);
     expect(result.current.levels).toEqual([]);
@@ -197,7 +197,7 @@ describe("useVoiceInput", () => {
     const again = await renderVoice({ body: "" });
     // 検証
     expect(stoppedWhileAway).toBe(0);
-    await waitFor(() => expect(again.result.current.status).toBe("sent"));
+    await waitFor(() => { expect(again.result.current.status).toBe("sent"); });
     again.unmount();
     await startVoice({ key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel", label: "D-2 へのコメント", body: "", selection: { start: 0, end: 0 } });
     const other = await renderVoice({ body: "" });
@@ -235,7 +235,7 @@ describe("useVoiceInput の修正の入力", () => {
     await act(() => result.current.onVoiceStart());
     await act(() => result.current.onVoiceDone(finish));
     // 検証
-    await waitFor(() => expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"));
+    await waitFor(() => { expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"); });
     expect(api.edited).toEqual(Array.from({ length: edits }, () => ({ body: "確認: 案 A にする" })));
     expect(onEdited).toHaveBeenCalledTimes(editedCalls);
     expect([result.current.status, result.current.detail]).toEqual([status, detail]);
@@ -255,15 +255,15 @@ describe("useVoiceInput の修正の入力", () => {
     const rendered = await renderVoice({ body: "確認: " });
     // 実行
     await act(() => rendered.result.current.onVoiceStart());
-    act(() => rendered.result.current.onVoicePause());
+    act(() => { rendered.result.current.onVoicePause(); });
     const paused = rendered.result.current.voice;
-    act(() => rendered.result.current.onVoiceResume());
+    act(() => { rendered.result.current.onVoiceResume(); });
     const resumed = rendered.result.current.voice;
-    act(() => rendered.result.current.onVoicePause());
+    act(() => { rendered.result.current.onVoicePause(); });
     await act(() => rendered.result.current.onVoiceDone("insert"));
     // 検証
     expect([paused, resumed]).toEqual(["paused", "recording"]);
-    await waitFor(() => expect(rendered.onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"));
+    await waitFor(() => { expect(rendered.onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"); });
     expect(rendered.result.current.status).toBe("inserted");
   });
 
@@ -280,7 +280,7 @@ describe("useVoiceInput の修正の入力", () => {
     // 実行
     const { result } = await renderVoice({ body: "", key });
     // 検証
-    await waitFor(() => expect(result.current.voice).toBe(expected));
+    await waitFor(() => { expect(result.current.voice).toBe(expected); });
     if (expected === "restored") expect(result.current.elapsed).toBe(42);
     else expect(result.current.voiceReason).toBe(VOICE_TEXT.restoredBusy);
   });
@@ -308,7 +308,7 @@ describe("useVoiceInput の修正の入力", () => {
     // 実行
     const rendered = await renderVoice({ body: "確認: ", key });
     // 検証
-    await waitFor(() => expect(rendered.result.current.voice).toBe(expected));
+    await waitFor(() => { expect(rendered.result.current.voice).toBe(expected); });
     if (expected === "disabled") {
       expect(rendered.result.current.voiceReason).toBe(VOICE_TEXT.restoredBusy);
       return;
@@ -317,7 +317,7 @@ describe("useVoiceInput の修正の入力", () => {
     await act(() => rendered.result.current.onVoiceDone("insert"));
     // 検証
     expect(transcribed).toHaveLength(1);
-    await waitFor(() => expect(rendered.result.current.status).toBe("inserted"));
+    await waitFor(() => { expect(rendered.result.current.status).toBe("inserted"); });
   });
 
   // 画面から消えた入力欄へ戻った後も、録音を始めた位置へ挿入する（正常系）

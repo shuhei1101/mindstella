@@ -24,7 +24,7 @@ const signatureOffsets = ({ bytes, signature }: { bytes: Uint8Array; signature: 
 /** 並びの位置の値（無ければテストを失敗させる） */
 const nth = ({ values, at }: { values: readonly number[]; at: number }): number => {
   const value = values[at];
-  if (value === undefined) throw new Error(`${at} 番目がありません`);
+  if (value === undefined) throw new Error(`${String(at)} 番目がありません`);
   return value;
 };
 

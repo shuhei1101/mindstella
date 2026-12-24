@@ -263,7 +263,7 @@ describe("reload-log", () => {
       });
       const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       // 実行・検証
-      expect(() => logReload({ event: "freeze" })).not.toThrow();
+      expect(() => { logReload({ event: "freeze" }); }).not.toThrow();
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -314,7 +314,7 @@ describe("reload-log", () => {
       // 準備
       const api = stubGatedReloadLog();
       install(IDLE);
-      await vi.waitFor(() => expect(api.gate.release).not.toBeNull(), WAIT_TIMEOUT_MS);
+      await vi.waitFor(() => { expect(api.gate.release).not.toBeNull(); }, WAIT_TIMEOUT_MS);
       // 実行
       logReload({ event: "freeze" });
       api.gate.release?.(200);
@@ -331,7 +331,7 @@ describe("reload-log", () => {
       // 実行
       const first = flushReloadLog();
       const second = flushReloadLog();
-      await vi.waitFor(() => expect(api.gate.release).not.toBeNull(), WAIT_TIMEOUT_MS);
+      await vi.waitFor(() => { expect(api.gate.release).not.toBeNull(); }, WAIT_TIMEOUT_MS);
       api.gate.release?.(200);
       await first;
       // 検証

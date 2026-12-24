@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import threading
 from pathlib import Path
+from typing import cast
 
 import change_detection
 import comments
@@ -72,7 +73,7 @@ def _unexpected_now() -> str:
 
 def _read_comments(root: Path) -> dict[str, object]:
     """ワークスペースの comments.yaml を読み込んで返却する。"""
-    return yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
 
 
 def _read_drafts(root: Path) -> list[dict[str, object]]:
@@ -80,13 +81,13 @@ def _read_drafts(root: Path) -> list[dict[str, object]]:
     path = root / RECORD_DIR / "drafts.yaml"
     if not path.exists():
         return []
-    return yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
+    return as_dicts(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
 
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
-    data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def _reply_comment(comment_id: str, thread: str) -> dict[str, object]:
@@ -118,8 +119,8 @@ def _choice_comment(comment_id: str, target: str, key: str) -> dict[str, object]
 
 def _read_decision(root: Path, decision_id: str) -> dict[str, object]:
     """decisions.yaml から ID の検討事項を読み込む。"""
-    data = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))
-    return next(item for item in data["items"] if item["id"] == decision_id)
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    return next(item for item in as_dicts(data["items"]) if item["id"] == decision_id)
 
 
 def _read_changes(root: Path) -> dict[str, object]:
@@ -127,7 +128,7 @@ def _read_changes(root: Path) -> dict[str, object]:
     path = root / RECORD_DIR / "changes.yaml"
     if not path.is_file():
         return {}
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
 
 
 def _file_bytes(root: Path, names: tuple[str, ...]) -> dict[str, bytes | None]:
@@ -352,9 +353,9 @@ def test_add_comment_when_location_and_no_target(
     assert (
         None if comment.loc is None else locations.location_to_dict(comment.loc)
     ) == expected_loc
-    saved = as_list(_read_comments(root)["items"])[-1]
-    assert as_dict(saved).get("target") == expected_target
-    assert as_dict(saved).get("loc") == expected_loc
+    saved = as_dict(as_list(_read_comments(root)["items"])[-1])
+    assert saved.get("target") == expected_target
+    assert saved.get("loc") == expected_loc
 
 
 def test_add_comment_when_restore(
@@ -470,8 +471,8 @@ def test_add_comment_when_reply(
     )
     # 検証
     assert comment.thread == "TH-1"
-    saved = as_list(_read_comments(root)["items"])[-1]
-    assert ("target" in as_dict(saved), "loc" in as_dict(saved)) == (False, False)
+    saved = as_dict(as_list(_read_comments(root)["items"])[-1])
+    assert ("target" in saved, "loc" in saved) == (False, False)
     assert [draft.get("target") for draft in _read_drafts(root)] == ["D-1"]
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before
 
@@ -497,7 +498,7 @@ def test_add_comment_when_reply_rejected(
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-2", status="closed"))
     # 実行・検証
-    with pytest.raises(getattr(errors, error_name), match=message):
+    with pytest.raises(cast("type[Exception]", getattr(errors, error_name)), match=message):
         comments.add_comment(root, {"thread": thread_id, "body": "x"}, now=_fixed_now)
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
@@ -749,7 +750,7 @@ def test_save_draft_when_thread_rejected(
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
     # 実行・検証
-    with pytest.raises(getattr(errors, error_name), match=message):
+    with pytest.raises(cast("type[Exception]", getattr(errors, error_name)), match=message):
         comments.save_draft(root, data, now=_fixed_now)
     assert not (root / RECORD_DIR / "drafts.yaml").exists()
 
@@ -814,8 +815,8 @@ def test_send_comments_when_reply(
     assert [(item.comment, item.thread, item.post) for item in sent_comments] == [
         ("C-1", "TH-1", "TH-1-3")
     ]
-    reply = as_list(_read_threads(root)[0]["posts"])[2]
-    assert (as_dict(reply)["author"], as_dict(reply)["read"], as_dict(reply)["taken"]) == ("user", False, None)
+    reply = as_dict(as_list(_read_threads(root)[0]["posts"])[2])
+    assert (reply["author"], reply["read"], reply["taken"]) == ("user", False, None)
     assert _read_drafts(root) == []
 
 
@@ -1008,15 +1009,15 @@ def test_send_now(
     assert (post.comment, post.thread, post.post) == (None, "TH-1", "TH-1-1")
     saved = _read_threads(root)
     assert (saved[0]["id"], saved[0]["status"], saved[0]["target"]) == ("TH-1", "open", "D-1")
-    first = as_list(saved[0]["posts"])[0]
-    assert (as_dict(first)["author"], as_dict(first)["body"], as_dict(first)["read"], as_dict(first)["seen"], as_dict(first)["taken"]) == (
+    first = as_dict(as_list(saved[0]["posts"])[0])
+    assert (first["author"], first["body"], first["read"], first["seen"], first["taken"]) == (
         "user",
         "案 A にする",
         False,
         True,
         None,
     )
-    assert "comment" not in as_dict(first)
+    assert "comment" not in first
     assert [item["id"] for item in as_dicts(_read_comments(root)["items"])] == ["C-1"]
 
 
@@ -1106,7 +1107,7 @@ def _history_rows(root: Path) -> dict[str, object]:
     path = root / RECORD_DIR / "history.yaml"
     if not path.is_file():
         return {}
-    return yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
+    return as_dict(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
 
 
 # ===== 案の選択 =====
@@ -1129,9 +1130,9 @@ def test_add_comment_when_choice(
     )
     # 検証
     assert (comment.choice, comment.body) == ("B", None)
-    saved = as_list(_read_comments(root)["items"])[-1]
-    assert as_dict(saved)["choice"] == {"key": "B"}
-    assert ("loc" in as_dict(saved), "thread" in as_dict(saved), "body" in as_dict(saved)) == (False, False, False)
+    saved = as_dict(as_list(_read_comments(root)["items"])[-1])
+    assert saved["choice"] == {"key": "B"}
+    assert ("loc" in saved, "thread" in saved, "body" in saved) == (False, False, False)
     assert _file_bytes(root, ("decisions.yaml", "drafts.yaml")) == before
 
 
@@ -1197,9 +1198,9 @@ def test_update_comment_when_choice(
     result = comments.update_comment(root, "C-1", {"choice": {"key": "B"}})
     # 検証
     assert (result.target, result.choice, result.body) == ("D-1", "B", None)
-    saved = as_list(_read_comments(root)["items"])[0]
-    assert as_dict(saved)["choice"] == {"key": "B"}
-    assert "body" not in as_dict(saved)
+    saved = as_dict(as_list(_read_comments(root)["items"])[0])
+    assert saved["choice"] == {"key": "B"}
+    assert "body" not in saved
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before
 
 
@@ -1458,8 +1459,8 @@ def test_write_user_choices(
     comments._write_user_choices(store.load_workspace(root), [choice], at=FIXED_NOW)
     # 検証
     assert _read_decision(root, "D-1")["user_choice"] == {"key": "B", "at": FIXED_NOW}
-    last = as_list(as_dict(_history_rows(root)["D-1"])["history"])[-1]
-    assert (as_dict(as_dict(as_dict(last)["before"])["user_choice"])["key"], as_dict(last)["by"]) == ("A", "user")
+    last = as_dict(as_list(as_dict(_history_rows(root)["D-1"])["history"])[-1])
+    assert (as_dict(as_dict(last["before"])["user_choice"])["key"], last["by"]) == ("A", "user")
 
 
 def test_commit_pending_set(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -1470,13 +1471,13 @@ def test_commit_pending_set(make_workspace: MakeWorkspace, make_item: MakeItem) 
     # 実行
     result = comments._commit_pending_set(store.load_workspace(root), at=FIXED_NOW)
     # 検証
-    changes = yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))
+    changes = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
     assert result is True
-    assert (changes["sets"][0]["until_seq"], changes["sets"][0]["summary"]) == (
+    assert (as_dict(as_list(changes["sets"])[0])["until_seq"], as_dict(as_list(changes["sets"])[0])["summary"]) == (
         changes["last_seq"],
         comments.AI_PENDING_SUMMARY,
     )
-    assert (changes["pending"]["added"], changes["pending"]["changed"]) == ([], [])
+    assert (as_dict(changes["pending"])["added"], as_dict(changes["pending"])["changed"]) == ([], [])
 
 
 def test_commit_pending_set_when_empty(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -1657,8 +1658,8 @@ def test_add_comment_when_local_rule(
     # 実行
     comments.add_comment(root, data, now=_fixed_now)
     # 検証
-    saved = _read_comments(root)["items"]
-    assert [(item["target"], item.get("loc")) for item in as_dicts(saved)] == [("local-rule", expected_loc)]
+    saved = as_dicts(_read_comments(root)["items"])
+    assert [(item["target"], item.get("loc")) for item in saved] == [("local-rule", expected_loc)]
 
 
 @pytest.mark.parametrize(

@@ -10,7 +10,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import ClassVar, override
+from typing import ClassVar, cast, override
 
 import builder
 import errors
@@ -47,7 +47,7 @@ BUILT_AT = "2026-10-02T08:00:00+00:00"
 def _read_embedded(html: str) -> dict[str, object]:
     """HTML の mindmap-data の要素の中身を JSON として読み込む。"""
     inner = html.split(builder.DATA_OPEN, 1)[1].split("</script>", 1)[0]
-    return json.loads(inner)
+    return as_dict(cast(object, json.loads(inner)))
 
 
 def test_read_records(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -296,7 +296,7 @@ def test_escape_for_script() -> None:
     assert "<" not in escaped
     assert ">" not in escaped
     assert "&" not in escaped
-    assert json.loads(escaped) == original
+    assert cast(object, json.loads(escaped)) == original
 
 
 def test_derive_preview_values(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -427,7 +427,7 @@ def closed_url(monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
+        port = cast("tuple[str, int]", sock.getsockname())[1]
     return f"http://127.0.0.1:{port}/a.js"
 
 
@@ -1108,7 +1108,7 @@ def _syntax_files() -> dict[str, bytes]:
 def _write_syntax_row(folder: Path, files: dict[str, bytes], *, omit: str | None = None) -> None:
     """プレビューのフォルダの libraries.json に、色分けのライブラリの行（omit のパスを除いた files の integrity）を追加する。"""
     path = folder / builder.LIBRARIES_FILE
-    rows = json.loads(path.read_text(encoding="utf-8"))
+    rows = as_list(cast(object, json.loads(path.read_text(encoding="utf-8"))))
     rows.append(
         {
             "package": SYNTAX_PACKAGE,
@@ -1176,7 +1176,7 @@ def _syntax_responses(files: dict[str, bytes]) -> dict[str, bytes]:
 def _import_map_of(html: str) -> dict[str, str]:
     """HTML の import map の imports を返却する。"""
     text = html.split('<script type="importmap">', 1)[1].split("</script>", 1)[0]
-    return json.loads(text)["imports"]
+    return cast("dict[str, str]", as_dict(cast(object, json.loads(text)))["imports"])
 
 
 def test_build_syntax_import_map() -> None:
@@ -1214,7 +1214,7 @@ def test_build_syntax_import_map_when_integrity_mismatch() -> None:
     ("languages", "embedded"),
     [pytest.param(["python"], True, id="with_code_block"), pytest.param([], False, id="without_code_block")],
 )
-def test_assemble_export_html_when_syntax(tmp_path: Path, languages: list[str], embedded: bool) -> None:
+def test_assemble_export_html_when_syntax(tmp_path: Path, languages: list[str], *, embedded: bool) -> None:
     """色分けする言語があれば import map と highlight.js のライセンスを加え、無ければ加えない（正常系）。"""
     # 準備
     folder = _assemble_preview_dir(tmp_path, export_html())

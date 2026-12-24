@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib.util
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
+from json_values import as_dict, as_list
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "removed_kinds_to_plural.py"
@@ -38,7 +40,7 @@ CHANGES = {
 
 
 @pytest.fixture
-def removed_kinds_to_plural(scripts_dir: Path) -> ModuleType:
+def removed_kinds_to_plural(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_removed_kinds_to_plural", path)
@@ -46,7 +48,7 @@ def removed_kinds_to_plural(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _write(root: Path, text: str | None) -> Path:
@@ -71,14 +73,14 @@ def _dump(data: object) -> str:
     return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
 
 
-def test_migrate(removed_kinds_to_plural: ModuleType, tmp_path: Path) -> None:
+def test_migrate(removed_kinds_to_plural: MigrationScript, tmp_path: Path) -> None:
     """まだまとめていない変更とまとまりの削除した項目の種類を複数形にする（正常系）。"""
     # 準備
     path = _write(tmp_path, _dump(CHANGES))
     # 実行
     changed = removed_kinds_to_plural.migrate(tmp_path)
     # 検証（ほかのキーと並びは変えない）
-    saved = yaml.safe_load(path.read_text(encoding="utf-8"))
+    saved = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
     assert changed == [".mindstella/changes.yaml"]
     assert saved == {
         "pending": {
@@ -98,10 +100,10 @@ def test_migrate(removed_kinds_to_plural: ModuleType, tmp_path: Path) -> None:
             },
         ],
     }
-    assert list(saved["pending"]["removed"][0]) == ["id", "kind", "title"]
+    assert list(as_dict(as_list(as_dict(saved["pending"])["removed"])[0])) == ["id", "kind", "title"]
 
 
-def _prepare_without_removed(module: ModuleType, root: Path) -> Path:
+def _prepare_without_removed(module: MigrationScript, root: Path) -> Path:
     """削除した項目を持たない書き換えのまとまりを書き込む。"""
     return _write(
         root,
@@ -109,12 +111,12 @@ def _prepare_without_removed(module: ModuleType, root: Path) -> Path:
     )
 
 
-def _prepare_missing(module: ModuleType, root: Path) -> Path:
+def _prepare_missing(module: MigrationScript, root: Path) -> Path:
     """記録のフォルダだけを作り、ファイルは書き込まない。"""
     return _write(root, None)
 
 
-def _prepare_migrated(module: ModuleType, root: Path) -> Path:
+def _prepare_migrated(module: MigrationScript, root: Path) -> Path:
     """単数形の種類を持つ書き換えのまとまりを書き込んで、1 回当てておく。"""
     path = _write(root, _dump(CHANGES))
     module.migrate(root)
@@ -130,9 +132,9 @@ def _prepare_migrated(module: ModuleType, root: Path) -> Path:
     ],
 )
 def test_migrate_when_no_singular_kinds(
-    removed_kinds_to_plural: ModuleType,
+    removed_kinds_to_plural: MigrationScript,
     tmp_path: Path,
-    prepare: Callable[[ModuleType, Path], Path],
+    prepare: Callable[[MigrationScript, Path], Path],
 ) -> None:
     """単数形の種類が無ければ何も記載せず、もう一度当てても変わらない（正常系）。"""
     # 準備
@@ -145,7 +147,7 @@ def test_migrate_when_no_singular_kinds(
     assert _read(path) == before
 
 
-def test_migrate_when_invalid_yaml(removed_kinds_to_plural: ModuleType, tmp_path: Path) -> None:
+def test_migrate_when_invalid_yaml(removed_kinds_to_plural: MigrationScript, tmp_path: Path) -> None:
     """解析できない YAML では何も記載せずに失敗する（異常系）。"""
     # 準備
     text = "pending: [1\n"

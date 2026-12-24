@@ -70,6 +70,6 @@ class FakeContext:
     tmux: TmuxCommandRunner = field(default_factory=UnusedTmux)
     proc: ProcessStartReader = field(default_factory=UnusedProc)
     write_lock: threading.Lock = field(default_factory=threading.Lock)
-    home: HomeSettings = field(default_factory=lambda: HomeSettings(None, True))
+    home: HomeSettings = field(default_factory=lambda: HomeSettings(None, release_on_limit=True))
     # 移し替え待ち（既定は何も待たない移し替え待ち）
     migration_gate: MigrationGate = field(default_factory=MigrationGate)

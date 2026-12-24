@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
+from json_values import as_dict, as_list
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_confirmed.py"
@@ -18,7 +20,7 @@ CONFIG_PATH = Path(".mindstella") / "config.yaml"
 
 
 @pytest.fixture
-def remove_confirmed(scripts_dir: Path) -> ModuleType:
+def remove_confirmed(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_remove_confirmed", path)
@@ -26,7 +28,7 @@ def remove_confirmed(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _write(root: Path, relative: Path, text: str | None) -> Path:
@@ -51,7 +53,7 @@ def _dump(data: object) -> str:
     return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
 
 
-def test_migrate(remove_confirmed: ModuleType, tmp_path: Path) -> None:
+def test_migrate(remove_confirmed: MigrationScript, tmp_path: Path) -> None:
     """`confirmed` と `confirm_on_comment` を削除する（正常系）。"""
     # 準備
     d1_history = [{"seq": 2, "at": "2026-11-01T00:00:00+00:00", "by": "ai", "before": {"title": "前"}}]
@@ -72,8 +74,8 @@ def test_migrate(remove_confirmed: ModuleType, tmp_path: Path) -> None:
     # 実行
     changed = remove_confirmed.migrate(tmp_path)
     # 検証（ほかのキーと並びは変えない）
-    saved_history = yaml.safe_load(history_path.read_text(encoding="utf-8"))
-    saved_config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    saved_history = cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8")))
+    saved_config = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     expected_config = {"summary": "題名", "display": {"visible_kinds": ["decisions"]}}
     assert changed == [".mindstella/history.yaml", ".mindstella/config.yaml"]
     assert saved_history == {
@@ -101,7 +103,7 @@ def test_migrate(remove_confirmed: ModuleType, tmp_path: Path) -> None:
     ],
 )
 def test_migrate_when_already_current(
-    remove_confirmed: ModuleType, tmp_path: Path, history_text: str | None, config_text: str
+    remove_confirmed: MigrationScript, tmp_path: Path, history_text: str | None, config_text: str
 ) -> None:
     """もう一度当てても変わらない（正常系）。"""
     # 準備
@@ -123,7 +125,7 @@ def test_migrate_when_already_current(
     ],
 )
 def test_migrate_when_unreadable(
-    remove_confirmed: ModuleType, tmp_path: Path, broken: Path, message: str
+    remove_confirmed: MigrationScript, tmp_path: Path, broken: Path, message: str
 ) -> None:
     """読み込めないファイルは書き換えずに失敗する（異常系）。"""
     # 準備

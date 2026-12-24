@@ -48,7 +48,7 @@ describe("ExternalDocInfo", () => {
     expect(screen.getByText("外部")).toBeInTheDocument();
     expect(screen.getByText("docs/a.md")).toBeInTheDocument();
     expect(screen.queryByRole("note")?.textContent ?? null).toBe(note);
-    expect(screen.queryByRole("alert")?.textContent?.includes(alert ?? "") ?? null).toBe(alert === null ? null : true);
+    expect(screen.queryByRole("alert")?.textContent.includes(alert ?? "") ?? null).toBe(alert === null ? null : true);
     expect(document.querySelector("pre")?.textContent ?? null).toBe(pre);
     expect(retryButton !== null).toBe(retry);
     expect(onRetry).toHaveBeenCalledTimes(retry ? 1 : 0);

@@ -77,7 +77,7 @@ describe("useUnreadSetIds", () => {
     });
     markRead({ workspace: "a", ids: ["V-2"] });
     // 検証
-    await waitFor(() => expect(result.current).toEqual(["V-1"]));
+    await waitFor(() => { expect(result.current).toEqual(["V-1"]); });
     expect(storedRead()["a"]).toEqual(["V-3", "V-2"]);
   });
 

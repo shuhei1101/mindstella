@@ -22,7 +22,7 @@ describe("ListScreen", () => {
     stubRecords({ tasks: [{ id: "T-1", title: "作業 1", status: "保留", task_type: "作業" }] });
     const { unmount } = renderRoute("/?tab=tasks");
     await screen.findByText("作業 1");
-    await waitFor(() => expect(useFilterCandidatesStore.getState().apply).not.toBeNull());
+    await waitFor(() => { expect(useFilterCandidatesStore.getState().apply).not.toBeNull(); });
     const before = window.history.length;
     // 実行
     act(() => {
@@ -31,7 +31,7 @@ describe("ListScreen", () => {
     // 検証
     const status = useFilterCandidatesStore.getState().groups.find(({ key }) => key === "status");
     expect(status?.values.map(({ value }) => value)).toContain("保留");
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("f.status")).toBe("保留"));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("f.status")).toBe("保留"); });
     expect(window.history.length).toBe(before + 1);
     // 実行
     unmount();
@@ -64,7 +64,7 @@ describe("ListScreen favorites", () => {
     const { container } = renderRoute("/?tab=docs");
     await screen.findByText("資料 3");
     // 検証
-    await waitFor(() => expect([...container.querySelectorAll<HTMLElement>("[data-card]")].map((card) => card.dataset["card"])).toEqual(expected));
+    await waitFor(() => { expect([...container.querySelectorAll<HTMLElement>("[data-card]")].map((card) => card.dataset["card"])).toEqual(expected); });
     expect(screen.queryByRole("button", { name: "お気に入りのみ の条件を解除" }) !== null).toBe(chip);
   });
 });
@@ -201,11 +201,11 @@ describe("ListScreen locate", () => {
     renderRoute(`/?tab=docs&view=${view}&id=A-3`);
     await screen.findAllByText("資料 3");
     const main = screen.getByRole("main");
-    await waitFor(() => expect(main.querySelector(row)).not.toBeNull());
+    await waitFor(() => { expect(main.querySelector(row)).not.toBeNull(); });
     // 実行
     requestLocate({ id: "A-3", tab: "docs" });
     // 検証
-    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    await waitFor(() => { expect(useListOrderStore.getState().locating).toBeNull(); });
     expect(scrolled.mock.contexts).toContain(main.querySelector(row));
     expect(selected(main.querySelector(row))).toBe(true);
     if (target === null) expect(main).not.toContainElement(document.activeElement as HTMLElement);
@@ -220,11 +220,11 @@ describe("ListScreen locate", () => {
     renderRoute("/?tab=decisions&view=table&id=D-3");
     await screen.findAllByText("決め方 3");
     const main = screen.getByRole("main");
-    await waitFor(() => expect(main.querySelectorAll('button[data-id="D-3"]')).toHaveLength(2));
+    await waitFor(() => { expect(main.querySelectorAll('button[data-id="D-3"]')).toHaveLength(2); });
     // 実行
     requestLocate({ id: "D-3", tab: "decisions" });
     // 検証
-    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    await waitFor(() => { expect(useListOrderStore.getState().locating).toBeNull(); });
     expect(scrolled.mock.contexts).toEqual([main.querySelector('tr[data-id="D-3"]')]);
     expect(main.querySelector('tr[data-id="D-3"] button[data-id="D-3"]')).toHaveFocus();
   });
@@ -253,7 +253,7 @@ describe("ListScreen locate", () => {
       window.dispatchEvent(new PopStateEvent("popstate", { state }));
     });
     // 検証
-    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    await waitFor(() => { expect(useListOrderStore.getState().locating).toBeNull(); });
     const main = screen.getByRole("main");
     expect(scrolled.mock.contexts).toContain(main.querySelector(row));
     expect(main.querySelector(target)).toHaveFocus();
@@ -269,7 +269,7 @@ describe("ListScreen locate", () => {
     // 実行
     requestLocate({ id: "A-3", tab: "docs" });
     // 検証
-    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    await waitFor(() => { expect(useListOrderStore.getState().locating).toBeNull(); });
     expect(scrolled).not.toHaveBeenCalled();
     expect(screen.getByRole("main")).not.toContainElement(document.activeElement as HTMLElement);
   });
@@ -291,10 +291,10 @@ describe("ListScreen locate", () => {
     if (status === "loading") {
       expect(useListOrderStore.getState().locating).not.toBeNull();
       await userEvent.click(within(screen.getByRole("group", { name: "表示形式" })).getByRole("button", { name: "表" }));
-      await waitFor(() => expect(screen.getByRole("main").querySelector('tr[data-id="A-3"]')).not.toBeNull());
+      await waitFor(() => { expect(screen.getByRole("main").querySelector('tr[data-id="A-3"]')).not.toBeNull(); });
     }
     // 検証
-    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    await waitFor(() => { expect(useListOrderStore.getState().locating).toBeNull(); });
     expect(scrolled).not.toHaveBeenCalled();
     expect(screen.getByRole("main").querySelector('button[data-id="A-3"]') ?? document.createElement("i")).not.toHaveFocus();
   });
@@ -330,15 +330,15 @@ describe("ListScreen arrow keys", () => {
     const opened = (): string | null => new URLSearchParams(window.location.search).get("id");
     await waitFor(() => pick(from));
     if (open !== null) await userEvent.click(pick(view === "board" ? CARD(open) : ROW(open)));
-    await waitFor(() => expect(opened()).toBe(open ?? "D-2"));
-    await waitFor(() => expect(main.querySelector('[aria-current="true"]')).not.toBeNull());
+    await waitFor(() => { expect(opened()).toBe(open ?? "D-2"); });
+    await waitFor(() => { expect(main.querySelector('[aria-current="true"]')).not.toBeNull(); });
     act(() => { pick(from).focus(); });
     const before = window.history.length;
     // 実行
     await userEvent.keyboard(keys);
     // 検証
     if (pushed === 0) await new Promise((resolve) => window.setTimeout(resolve, 100));
-    await waitFor(() => expect(opened()).toBe(expected));
+    await waitFor(() => { expect(opened()).toBe(expected); });
     if (focused !== null) await waitFor(() => expect(pick(focused)).toHaveFocus());
     expect(window.history.length).toBe(before + pushed);
   });
@@ -350,9 +350,9 @@ describe("ListScreen arrow keys", () => {
     recordScrolls();
     renderRoute("/?tab=decisions&view=table");
     const main = await screen.findByRole("main");
-    await waitFor(() => expect(main.querySelector(ROW("D-2"))).not.toBeNull());
+    await waitFor(() => { expect(main.querySelector(ROW("D-2"))).not.toBeNull(); });
     await userEvent.click(main.querySelector(ROW("D-2")) ?? main);
-    await waitFor(() => expect(main.querySelector('[aria-current="true"]')).not.toBeNull());
+    await waitFor(() => { expect(main.querySelector('[aria-current="true"]')).not.toBeNull(); });
     const row = main.querySelector<HTMLElement>(ROW("D-2"));
     act(() => { row?.focus(); });
     const before = window.history.length;
@@ -398,7 +398,7 @@ describe("ListScreen arrow keys", () => {
     if (name === "tab") await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /タスク/ }));
     if (name === "clicked") await userEvent.click(row("D-1"));
     // 検証
-    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    await waitFor(() => { expect(useListOrderStore.getState().locating).toBeNull(); });
     frames.release();
     // 実行（別の項目を開いて ↓ を押す）
     if (name === "tab") await userEvent.click(within(screen.getByRole("navigation", { name: "項目の種類" })).getByRole("link", { name: /検討事項/ }));
@@ -458,12 +458,12 @@ describe("ListScreen scope", () => {
     // 検証
     expect(await within(screen.getByRole("main")).findByRole("heading", { level: 2, name: /外部の資料/ })).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get("f.status")).toBeNull();
-    await waitFor(() => expect(scrolledTo(240)).toBe(true));
+    await waitFor(() => { expect(scrolledTo(240)).toBe(true); });
     // 実行（資料のタブへ戻る）
     await userEvent.click(within(nav).getByRole("link", { name: /資料/ }));
     // 検証
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("f.status")).toBe("完成"));
-    await waitFor(() => expect(scrolledTo(120)).toBe(true));
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("f.status")).toBe("完成"); });
+    await waitFor(() => { expect(scrolledTo(120)).toBe(true); });
   });
 });
 

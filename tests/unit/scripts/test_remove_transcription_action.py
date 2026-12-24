@@ -5,10 +5,11 @@ from __future__ import annotations
 import importlib.util
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
+from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_transcription_action.py"
@@ -29,7 +30,7 @@ SUMMARY_EDIT: dict[str, object] = {
 
 
 @pytest.fixture
-def remove_transcription_action(scripts_dir: Path) -> ModuleType:
+def remove_transcription_action(scripts_dir: Path) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location(
@@ -39,7 +40,7 @@ def remove_transcription_action(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)
 
 
 def _dump(data: object) -> str:
@@ -103,7 +104,7 @@ def _edits(*items: dict[str, object]) -> str:
     ],
 )
 def test_migrate(
-    remove_transcription_action: ModuleType,
+    remove_transcription_action: MigrationScript,
     tmp_path: Path,
     transcription: dict[str, object],
     expected: dict[str, object],
@@ -144,7 +145,7 @@ def test_migrate(
     ],
 )
 def test_migrate_when_pending_edits(
-    remove_transcription_action: ModuleType,
+    remove_transcription_action: MigrationScript,
     tmp_path: Path,
     value: object,
     before: object,
@@ -160,12 +161,12 @@ def test_migrate_when_pending_edits(
     assert _snapshot(tmp_path) == {"edits.yaml": _edits(*expected, SUMMARY_EDIT)}
 
 
-def _prepare_without_transcription(module: ModuleType, root: Path) -> None:
+def _prepare_without_transcription(module: MigrationScript, root: Path) -> None:
     """文字起こしの設定を持たない設定を書き込む。"""
     _write(root, settings=_dump({"summary": "題名"}))
 
 
-def _prepare_preset_only(module: ModuleType, root: Path) -> None:
+def _prepare_preset_only(module: MigrationScript, root: Path) -> None:
     """プリセットだけを持つ設定と保存待ちの編集を書き込む。"""
     _write(
         root,
@@ -174,12 +175,12 @@ def _prepare_preset_only(module: ModuleType, root: Path) -> None:
     )
 
 
-def _prepare_missing(module: ModuleType, root: Path) -> None:
+def _prepare_missing(module: MigrationScript, root: Path) -> None:
     """記録のフォルダだけを作り、ファイルは書き込まない。"""
     _write(root)
 
 
-def _prepare_migrated(module: ModuleType, root: Path) -> None:
+def _prepare_migrated(module: MigrationScript, root: Path) -> None:
     """挙動を持つ設定と保存待ちの編集を書き込んで、1 回当てておく。"""
     edit = _transcription_edit({"action": "send"}, {"action": "send", "preset": "開発"})
     _write(
@@ -200,9 +201,9 @@ def _prepare_migrated(module: ModuleType, root: Path) -> None:
     ],
 )
 def test_migrate_when_already_current(
-    remove_transcription_action: ModuleType,
+    remove_transcription_action: MigrationScript,
     tmp_path: Path,
-    prepare: Callable[[ModuleType, Path], None],
+    prepare: Callable[[MigrationScript, Path], None],
 ) -> None:
     """挙動を持たない場合は何も記載せず、もう一度当てても変わらない（正常系）。"""
     # 準備
@@ -230,7 +231,7 @@ def test_migrate_when_already_current(
     ],
 )
 def test_migrate_when_invalid_yaml(
-    remove_transcription_action: ModuleType,
+    remove_transcription_action: MigrationScript,
     tmp_path: Path,
     settings: str,
     edits: str,

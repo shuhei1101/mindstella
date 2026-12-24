@@ -11,7 +11,7 @@ const bodyOf = (...html: string[]): HTMLElement => {
 
 /** 見出しの文言ごとの開閉のボタンの `aria-expanded`（ボタンが無ければ null） */
 const expandedOf = (root: HTMLElement): Record<string, string | null> =>
-  Object.fromEntries([...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4")].map((heading) => [heading.textContent?.trim() ?? "", heading.querySelector(":scope > button.md-fold")?.getAttribute("aria-expanded") ?? null]));
+  Object.fromEntries([...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4")].map((heading) => [heading.textContent.trim(), heading.querySelector(":scope > button.md-fold")?.getAttribute("aria-expanded") ?? null]));
 
 /** 記録の読み書きを記録する `memory` */
 const fakeMemory = (stored: Record<string, SectionState>) => {
@@ -119,7 +119,7 @@ describe("decorateMarkdown", () => {
   test.each([
     { name: "button", open: (root: HTMLElement) => root.querySelector<HTMLButtonElement>("button.md-fold")?.click() },
     { name: "beforematch", open: (root: HTMLElement) => root.querySelector("h2")?.nextElementSibling?.dispatchEvent(new Event("beforematch")) },
-    { name: "reveal_heading", open: (root: HTMLElement) => revealHeading({ root, slug: "台本" }) },
+    { name: "reveal_heading", open: (root: HTMLElement) => { revealHeading({ root, slug: "台本" }); } },
   ])("decorate_markdown_when_toggled ($name)", ({ open }) => {
     // 準備
     const root = bodyOf(`<h2 data-heading="記録" ${CLOSED}>記録</h2>`, '<h3 data-heading="台本">台本</h3><p>台本の段落</p>');

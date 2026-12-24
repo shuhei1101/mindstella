@@ -25,10 +25,12 @@ from collections.abc import Awaitable, Callable, Generator, Iterator
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO, cast
 
 import pytest
 import yaml
-from json_values import as_list, as_str, is_dict
+from http.client import HTTPResponse
+from json_values import as_dict, as_list, as_str, is_dict
 from mdmark_cdn_fixtures import FakeMdmarkCdn
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -164,8 +166,8 @@ type MakeDraft = Callable[..., dict[str, object]]
 type WriteDrafts = Callable[..., None]
 type MakeEdit = Callable[..., dict[str, object]]
 type WriteEdits = Callable[..., None]
+type MakeLegacyItem = Callable[..., dict[str, object]]
 type MakeWorkspace = Callable[..., Path]
-type MakeLegacyItem = Callable[[str, bool], dict[str, object]]
 type MakeLegacyWorkspace = Callable[..., Path]
 type SnapshotTree = Callable[[Path], dict[str, bytes]]
 type MakeVenv = Callable[..., Path]
@@ -180,7 +182,7 @@ def unreachable_port() -> Generator[str]:
     """
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as holder:
         holder.bind((LISTEN_HOST, 0))
-        yield str(holder.getsockname()[1])
+        yield str(cast("tuple[str, int]", holder.getsockname())[1])
 
 
 def is_listening(port: int) -> bool:
@@ -193,8 +195,8 @@ def read_server_status(port: int) -> dict[str, object] | None:
     """`GET /_admin/status` の JSON を返却する。つながらなければ None。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
-        with opener.open(f"http://{LISTEN_HOST}:{port}{STATUS_PATH}", timeout=STATUS_TIMEOUT_SEC) as response:
-            return json.loads(response.read().decode("utf-8"))
+        with cast("HTTPResponse", opener.open(f"http://{LISTEN_HOST}:{port}{STATUS_PATH}", timeout=STATUS_TIMEOUT_SEC)) as response:
+            return cast("dict[str, object] | None", json.loads(response.read().decode("utf-8")))
     except OSError:
         return None
 
@@ -272,7 +274,7 @@ class McpClient:
         result = self._request(lambda session: session.call_tool(name, arguments))
         text = "".join(part.text for part in result.content if part.type == "text")
         return ToolResult(
-            is_error=bool(result.is_error), text=text, data=result.structured_content
+            is_error=bool(result.is_error), text=text, data=cast("dict[str, object] | None", result.structured_content)
         )
 
     def close(self) -> None:
@@ -367,7 +369,7 @@ class McpServer:
     def _drain_output(self) -> None:
         """サーバーの標準出力と標準エラーを終わりまで読み込み、直近の行だけを残す。"""
         assert self.process.stdout is not None
-        for line in self.process.stdout:
+        for line in cast("IO[str]", self.process.stdout):
             self._output_lines.append(line)
 
     def _wait_listening(self) -> None:
@@ -831,7 +833,7 @@ def make_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> MakeWor
 def make_legacy_item(make_item: MakeItem) -> MakeLegacyItem:
     """前のバージョンの形式（状態の代わりに done を持つ）の資料を作る関数を返却する。"""
 
-    def _make(item_id: str, done: bool) -> dict[str, object]:
+    def _make(item_id: str, *, done: bool) -> dict[str, object]:
         """status の位置に done、doc_type の位置に kind を配置した資料を返却する（キーの並びは今の形式のまま）。"""
         # 前のバージョンの本文は docs/ からのファイル名で持つ
         item = make_item(item_id, body=f"{item_id}.md")
@@ -863,7 +865,7 @@ def make_legacy_workspace(
         """
         # 前のバージョンの資料は作成日時・更新日時を項目に持つ
         legacy_items = [
-            _with_stamps(make_legacy_item(doc_id, done))
+            _with_stamps(make_legacy_item(doc_id, done=done))
             for doc_id, done in (legacy_docs or {}).items()
         ]
         root = make_workspace(
@@ -878,14 +880,14 @@ def make_legacy_workspace(
         if legacy_items:
             docs_path = base / "docs.yaml"
             current = (
-                as_list(yaml.safe_load(docs_path.read_text(encoding="utf-8"))["items"])
+                as_list(as_dict(cast(object, yaml.safe_load(docs_path.read_text(encoding="utf-8"))))["items"])
                 if docs_path.exists()
                 else []
             )
             write_yaml(docs_path, {"items": [*current, *legacy_items]})
         # 題名を持たない設定にする
         if without_summary:
-            settings = yaml.safe_load((base / settings_file).read_text(encoding="utf-8"))
+            settings = as_dict(cast(object, yaml.safe_load((base / settings_file).read_text(encoding="utf-8"))))
             del settings["summary"]
             write_yaml(base / settings_file, settings)
         return root
@@ -1006,7 +1008,7 @@ def workspace_id_of(root: Path) -> str:
     """ワークスペースの ID（記録の設定の id。無ければフォルダ名とシンボリックリンクを解いた絶対パスのハッシュ）。"""
     for settings in (root / RECORD_DIR / "config.yaml", root / "config.yaml"):
         if settings.is_file():
-            loaded: object = yaml.safe_load(settings.read_text(encoding="utf-8"))
+            loaded = cast(object, yaml.safe_load(settings.read_text(encoding="utf-8")))
             if is_dict(loaded) and loaded.get("id"):
                 return str(loaded["id"])
             break
@@ -1027,7 +1029,7 @@ def mindstella_session(state_home: Path, root: Path) -> dict[str, object]:
     既に `session.json` があり `claude_session_id` を持てばその値を使用し、無ければテストの値で書き込む。
     """
     path = state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), STATE_SESSION_FILE)
-    recorded = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    recorded = as_dict(cast(object, json.loads(path.read_text(encoding="utf-8")))) if path.is_file() else None
     if recorded is None or not recorded.get("claude_session_id"):
         recorded = {
             **(recorded or {"session": TEST_SESSION_ID, "status": "running", "started_at": DEFAULT_TIMESTAMP}),

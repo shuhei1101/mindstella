@@ -16,7 +16,7 @@ from context_fixtures import UnusedPreviews
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import SimpleNamespace
-from typing import override
+from typing import cast, override
 
 import commands
 import notify
@@ -155,7 +155,7 @@ class SessionsContext:
     locks: WorkspaceLocks = field(default_factory=WorkspaceLocks)
     previews: FakePreviews = field(default_factory=FakePreviews)
     write_lock: threading.Lock = field(default_factory=threading.Lock)
-    home: HomeSettings = field(default_factory=lambda: HomeSettings(None, True))
+    home: HomeSettings = field(default_factory=lambda: HomeSettings(None, release_on_limit=True))
     migration_gate: MigrationGate = field(default_factory=MigrationGate)
 
 
@@ -428,10 +428,10 @@ def test_build_command(
     ],
 )
 def test_build_env(
-    flow: dict[str, str] | None, has_balancer: bool, present: dict[str, str], absent: str
+    flow: dict[str, str] | None, *, has_balancer: bool, present: dict[str, str], absent: str
 ) -> None:
     """進め方の文書と CLAUDE_CONFIG_DIR の入り方。"""
-    env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, flow, "/c", has_balancer)
+    env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, flow, "/c", has_balancer=has_balancer)
     assert env["MINDSTELLA_SESSION"] == SESSION_ID
     assert env["MINDSTELLA_WORKSPACE"] == WORKSPACE_ID
     assert env["MINDSTELLA_PORT"] == "8784"
@@ -451,6 +451,7 @@ def test_build_env(
 )
 def test_is_alive(
     status: str,
+    *,
     pane_alive: bool,
     started_at: str,
     expected: bool,
@@ -728,6 +729,7 @@ def test_list_sessions_when_never_created(
 )
 def test_list_sessions(
     status: str,
+    *,
     pane_alive: bool,
     expected_status: str,
     expected_pane: str | None,
@@ -775,7 +777,7 @@ def test_stop_session(ctx: SessionsContext, clock: FakeClock, log: list[tuple[ob
     _write_session(ctx)
     observed: list[SessionState] = []
     status, body = sessions.stop_session(
-        WORKSPACE_ID, SESSION_ID, False, ctx, spawn=_spawn(ctx, observed)
+        WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, observed)
     )
     assert (status, body) == (202, {"session": SESSION_ID, "status": "stopping"})
     assert observed[0].close_pending is True
@@ -799,7 +801,7 @@ def test_stop_session_waits(ctx: SessionsContext, clock: FakeClock, log: list[tu
             )
 
     clock.on_sleep = finish
-    sessions.stop_session(WORKSPACE_ID, SESSION_ID, False, ctx, spawn=_spawn(ctx, []))
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
     second_sleep = log.index(("sleep", 2))
     assert _exit_pastes(log)[0] > second_sleep
 
@@ -810,7 +812,7 @@ def test_stop_session_wait_limit(
     """上限を過ぎたら止めずに pending_write を真にし、running に戻す。"""
     monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "2")
     _write_session(ctx, responding=True)
-    sessions.stop_session(WORKSPACE_ID, SESSION_ID, False, ctx, spawn=_spawn(ctx, []))
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
     assert _exit_pastes(log) == []
     current = _session(ctx)
     assert (current.pending_write, current.status, current.close_pending) == (True, "running", True)
@@ -838,7 +840,7 @@ def test_stop_session_crashed(
     _write_session(ctx)
     ctx.tmux.pane_alive = False
     status, body = sessions.stop_session(
-        WORKSPACE_ID, SESSION_ID, False, ctx, spawn=_spawn(ctx, [])
+        WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, [])
     )
     assert (status, body) == (200, {"session": SESSION_ID, "status": "stopped"})
     assert len(summaries) == 1
@@ -855,7 +857,7 @@ def test_stop_session_forced(
     monkeypatch.setattr(sessions.os, "kill", fake_like(sessions.os.kill)(lambda pid, sig: killed.append((pid, sig))))
     _write_session(ctx, responding=True)
     status, _body = sessions.stop_session(
-        WORKSPACE_ID, SESSION_ID, True, ctx, spawn=_spawn(ctx, [])
+        WORKSPACE_ID, SESSION_ID, ctx, force=True, spawn=_spawn(ctx, [])
     )
     assert status == 202
     assert _exit_pastes(log) == []
@@ -872,7 +874,7 @@ def test_stop_session_thread_error(
     _write_session(ctx)
     ctx.tmux.fail_on_exit_paste = True
     with caplog.at_level(logging.ERROR):
-        sessions.stop_session(WORKSPACE_ID, SESSION_ID, False, ctx, spawn=_spawn(ctx, []))
+        sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
     records = [
         record
         for record in caplog.records
@@ -958,6 +960,7 @@ def test_stop_session_thread_error(
 def test_record_event(
     before: dict[str, object],
     event: dict[str, object],
+    *,
     recorded: bool,
     check: dict[str, object],
     ctx: SessionsContext,
@@ -1006,6 +1009,7 @@ def test_record_event_when_pre_compact(ctx: SessionsContext) -> None:
 )
 def test_record_event_when_stop(
     event: dict[str, object],
+    *,
     responding: bool,
     ctx: SessionsContext,
     monkeypatch: pytest.MonkeyPatch,
@@ -1091,6 +1095,7 @@ def _set_status(ctx: SessionsContext, status: str | None) -> Callable[[], None]:
     ],
 )
 def test_stop_session_when_notifying(
+    *,
     force: bool,
     written: str | None,
     reason: str,
@@ -1105,7 +1110,7 @@ def test_stop_session_when_notifying(
     _write_session(ctx)
     # 実行
     sessions.stop_session(
-        WORKSPACE_ID, SESSION_ID, force, ctx, spawn=_spawn_after(ctx, _set_status(ctx, written))
+        WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, _set_status(ctx, written))
     )
     # 検証
     assert _session(ctx).status == "stopped"
@@ -1120,6 +1125,7 @@ def test_stop_session_when_notifying(
     ],
 )
 def test_stop_session_when_stop_failed(
+    *,
     pane_alive: bool,
     final_status: str,
     notices: list[tuple[str, str]],
@@ -1137,7 +1143,7 @@ def test_stop_session_when_stop_failed(
         ctx.tmux.pane_alive = pane_alive
 
     # 実行
-    sessions.stop_session(WORKSPACE_ID, SESSION_ID, False, ctx, spawn=_spawn_after(ctx, die))
+    sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn_after(ctx, die))
     # 検証
     current = _session(ctx)
     assert current.status == final_status
@@ -1154,7 +1160,7 @@ def test_stop_session_when_crashed_before(
     ctx.tmux.pane_alive = False
     # 実行
     status, body = sessions.stop_session(
-        WORKSPACE_ID, SESSION_ID, False, ctx, spawn=_spawn(ctx, [])
+        WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, [])
     )
     # 検証
     assert (status, body) == (200, {"session": SESSION_ID, "status": "stopped"})
@@ -1566,7 +1572,7 @@ def test_restart_session(
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
-    status, body = sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    status, body = sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     assert (status, body) == (202, {"session": SESSION_ID, "status": "restarting", "warnings": []})
     respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
@@ -1596,7 +1602,7 @@ def test_restart_session_when_rejected(case: str, stage: str, restart_ctx: Sessi
         ctx.row["outsideRead"] = False
     # 実行・検証
     with pytest.raises(ApiError) as caught:
-        sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+        sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     assert (caught.value.status, caught.value.stage) == (409, stage)
 
 
@@ -1638,7 +1644,7 @@ def test_restart_session_when_launch_failed(
             LaunchOptions(mcp_config=None, plugin_dirs=[str(tmp_path / "gone")]),
         )
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
     # 検証
     current = _session(ctx)
     assert current.status == "crashed"
@@ -1668,7 +1674,7 @@ def test_restart_session_when_rate_limited(
 
     monkeypatch.setattr(sessions.subprocess, "run", _run)
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", ctx, force=False)
     # 検証
     assert stopped_notices == [(WORKSPACE_ID, "rate_limited")]
     assert not any("report-limit" in args for args in commands_run)
@@ -1684,7 +1690,7 @@ def test_restart_session_when_exec_slow(restart_ctx: SessionsContext, clock: Fak
     _write_session(ctx)
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     names = [call[0] for call in ctx.tmux.calls]
     kill = names.index("kill-session")
@@ -1701,7 +1707,7 @@ def test_restart_session_when_write_timeout(
     monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "2")
     _write_session(ctx, responding=True)
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     assert _exit_pastes(log) == []
     current = _session(ctx)
@@ -1723,6 +1729,7 @@ def test_restart_session_when_write_timeout(
 )
 def test_request_restart(
     status: str,
+    *,
     close_pending: bool,
     reason: str,
     expected: bool,
@@ -1736,7 +1743,7 @@ def test_request_restart(
     called: list[tuple[str, str | None, str, bool]] = []
 
     def _restart(
-        workspace_id: str, session_id: str | None, reason: str, force: bool, _ctx: object
+        workspace_id: str, session_id: str | None, reason: str, _ctx: object, *, force: bool
     ) -> tuple[int, dict[str, object]]:
         """呼ばれた引数を記録する。"""
         called.append((workspace_id, session_id, reason, force))
@@ -1753,7 +1760,7 @@ def test_request_restart(
     [pytest.param("running", True, id="running"), pytest.param("crashed", False, id="crashed")],
 )
 def test_wait_until_running(
-    after: str, expected: bool, ctx: SessionsContext, clock: FakeClock
+    after: str, *, expected: bool, ctx: SessionsContext, clock: FakeClock
 ) -> None:
     """restarting の後の状態で返り値が決定する（正常系）。"""
     # 準備
@@ -1858,7 +1865,7 @@ def test_build_env_when_balancer_url(balancer_url: str | None, expected: str | N
     """ホームの設定の待ち受け先を引き渡す（正常系）。"""
     # 実行
     env = sessions.build_env(
-        SESSION_ID, WORKSPACE_ID, 8784, None, None, True, balancer_url=balancer_url
+        SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True, balancer_url=balancer_url
     )
     # 検証
     assert env.get("CLAUDE_BALANCER_URL") == expected
@@ -1956,7 +1963,7 @@ def test_restart_session_when_usage_threshold(
 
     clock.on_sleep = finish_then_register
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "usage_threshold", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "usage_threshold", ctx, force=False)
     # 検証
     exit_at = next(
         index for index, entry in enumerate(log) if entry[0] == "tmux" and entry[2] == b"/exit"
@@ -1976,6 +1983,7 @@ def test_restart_session_when_usage_threshold(
 )
 def test_restart_session_with_specified_account(
     reason: str,
+    *,
     has_account: bool,
     expected_specified: str | None,
     restart_ctx: SessionsContext,
@@ -1990,7 +1998,7 @@ def test_restart_session_with_specified_account(
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
     # 検証
     respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
     assert ("--account" in respawn) is has_account
@@ -2006,11 +2014,11 @@ def test_restart_session_when_release_off(
     """release_on_limit が偽で利用上限なら再起動しない（異常系）。"""
     # 準備
     ctx = restart_ctx
-    ctx.home = HomeSettings(None, False)
+    ctx.home = HomeSettings(None, release_on_limit=False)
     monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     _write_session(ctx, specified_account="/c")
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", ctx, force=False)
     # 検証
     assert not any(call[0] == "respawn-pane" for call in ctx.tmux.calls)
     current = _session(ctx)
@@ -2038,6 +2046,7 @@ class AccountTmux(RestartTmux):
     ],
 )
 def test_restart_session_when_specified_account_unavailable(
+    *,
     release_on_limit: bool,
     respawns: int,
     last_has_account: bool,
@@ -2053,7 +2062,7 @@ def test_restart_session_when_specified_account_unavailable(
     ctx = restart_ctx
     ctx.tmux = AccountTmux(log)
     ctx.proc = FakeProc(ctx.tmux)
-    ctx.home = HomeSettings(None, release_on_limit)
+    ctx.home = HomeSettings(None, release_on_limit=release_on_limit)
     monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     _write_session(ctx, status="crashed", specified_account="/c")
     ctx.tmux.session_exists = False
@@ -2076,7 +2085,7 @@ def test_restart_session_when_specified_account_unavailable(
 
     clock.on_sleep = register_without_account
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
     assert len(respawned) == respawns
@@ -2090,6 +2099,7 @@ def test_restart_session_when_specified_account_unavailable(
     [pytest.param(False, False, id="new"), pytest.param(True, True, id="resume")],
 )
 def test_restart_session_when_account_switched(
+    *,
     resume: bool,
     has_resume: bool,
     restart_ctx: SessionsContext,
@@ -2112,7 +2122,7 @@ def test_restart_session_when_account_switched(
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
     sessions.restart_session(
-        WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(account_b), resume=resume
+        WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(account_b), resume=resume
     )
     # 検証
     respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
@@ -2132,7 +2142,7 @@ def test_restart_session_when_account_missing(restart_ctx: SessionsContext, tmp_
     # 実行・検証
     with pytest.raises(ApiError) as caught:
         sessions.restart_session(
-            WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(tmp_path / "missing")
+            WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(tmp_path / "missing")
         )
     assert (caught.value.status, caught.value.stage) == (422, "account")
     assert ctx.tmux.calls == []
@@ -2157,6 +2167,7 @@ class SwitchTmux(RestartTmux):
     [pytest.param(True, id="release-on"), pytest.param(False, id="release-off")],
 )
 def test_restart_session_when_switch_account_unavailable(
+    *,
     release_on_limit: bool,
     restart_ctx: SessionsContext,
     clock: FakeClock,
@@ -2169,7 +2180,7 @@ def test_restart_session_when_switch_account_unavailable(
     ctx = restart_ctx
     ctx.tmux = SwitchTmux(log)
     ctx.proc = FakeProc(ctx.tmux)
-    ctx.home = HomeSettings(None, release_on_limit)
+    ctx.home = HomeSettings(None, release_on_limit=release_on_limit)
     monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     account_b = tmp_path / "account-b"
     account_b.mkdir()
@@ -2194,7 +2205,7 @@ def test_restart_session_when_switch_account_unavailable(
 
     clock.on_sleep = register_with_previous
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(account_b))
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(account_b))
     # 検証
     respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
     assert len(respawned) == 2
@@ -2215,7 +2226,7 @@ def test_request_restart_when_usage_threshold(
     called: list[str] = []
 
     def _restart_session(
-        workspace_id: str, session_id: str | None, reason: str, force: bool, ctx: object
+        workspace_id: str, session_id: str | None, reason: str, ctx: object, *, force: bool
     ) -> tuple[int, dict[str, object]]:
         called.append(reason)
         return 202, {}
@@ -2461,7 +2472,7 @@ def _point_row(ctx: SessionsContext, root: Path, monkeypatch: pytest.MonkeyPatch
 
 def _read_record(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
+    return cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
 
 
 def test_commit_pending_when_unpublished_only(
@@ -2509,8 +2520,8 @@ def test_commit_pending_when_response_end(
     # 実行
     sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
     # 検証
-    first = as_list(as_dict(_read_record(root, "changes.yaml"))["sets"])[0]
-    assert (as_dict(first)["summary"], as_dict(first)["by"], as_dict(first)["changed"]) == (
+    first = as_dict(as_list(as_dict(_read_record(root, "changes.yaml"))["sets"])[0])
+    assert (first["summary"], first["by"], first["changed"]) == (
         "commit を呼ばずに終えた応答の書き換え",
         "ai",
         ["D-1"],
@@ -2584,6 +2595,7 @@ def test_commit_pending_when_nothing(
 )
 def test_commit_pending_when_complete_docs(
     raw_files: dict[str, str],
+    *,
     expected_complete_docs: bool,
     expected_skipped: int,
     ctx: SessionsContext,
@@ -2648,7 +2660,7 @@ def test_commit_pending_when_response_end_fails(
 
 def _trust_keys(path: Path, folder: Path) -> dict[str, object]:
     """.claude.json のワークスペースの行を返却する。"""
-    return json.loads(path.read_text(encoding="utf-8"))["projects"][str(folder.resolve())]
+    return as_dict(as_dict(as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["projects"])[str(folder.resolve())])
 
 
 # 作業フォルダの信頼と取り込みの承認の 3 つのキーが true の行
@@ -2736,7 +2748,7 @@ def test_restart_session_trusts_without_balancer(
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     trusts = [entry for entry in ctx.tmux.log if entry[0] == "trust"]
     assert trusts == [("trust", None, folder)]
@@ -2764,7 +2776,7 @@ def test_restart_session_skips_trust_with_balancer(
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     assert trusts == []
     assert _session(ctx).status == "running"
@@ -2789,7 +2801,7 @@ def test_restart_session_trust_failed(
     _write_session(ctx, status="crashed")
     ctx.tmux.session_exists = False
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     names = [call[0] for call in ctx.tmux.calls]
     assert "new-session" not in names
@@ -2837,10 +2849,10 @@ def test_update_folder_trust(account: Path, trust_folder: Path) -> None:
     # 実行
     sessions.update_folder_trust(str(account), trust_folder)
     # 検証
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))
     assert data["numStartups"] == 3
-    assert data["projects"]["/other"] == {"hasTrustDialogAccepted": False}
-    assert data["projects"][str(trust_folder.resolve())] == {
+    assert as_dict(data["projects"])["/other"] == {"hasTrustDialogAccepted": False}
+    assert as_dict(data["projects"])[str(trust_folder.resolve())] == {
         "allowedTools": ["Bash"],
         "memo": "家計簿",
         **TRUSTED,
@@ -2983,7 +2995,7 @@ def test_update_folder_trust_symlinked_folder(tmp_path: Path, account: Path) -> 
     # 実行
     sessions.update_folder_trust(str(account), linked)
     # 検証
-    projects = json.loads((account / ".claude.json").read_text(encoding="utf-8"))["projects"]
+    projects = as_dict(cast(object, json.loads((account / ".claude.json").read_text(encoding="utf-8"))))["projects"]
     assert projects == {str(real / "w"): TRUSTED}
 
 
@@ -3095,6 +3107,7 @@ def test_create_session_when_system_prompt_not_saved(
     "resume", [pytest.param(None, id="resume-omitted"), pytest.param(True, id="resume-true")]
 )
 def test_restart_session_when_system_prompt_changed(
+    *,
     resume: bool | None,
     restart_ctx: SessionsContext,
     clock: FakeClock,
@@ -3111,7 +3124,7 @@ def test_restart_session_when_system_prompt_changed(
     ctx.proc.exit_on_paste = False
     _register_new_on_sleep(ctx, clock, "c2")
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx, resume=resume)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, resume=resume)
     # 検証
     respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
     assert "--resume" not in respawn
@@ -3133,7 +3146,7 @@ def test_restart_session_when_system_prompt_unreadable(
     ctx.tmux.session_exists = False
     _launch_with_prompts(ctx, tmp_path / "gone.md")
     # 実行
-    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
     # 検証
     assert [call for call in ctx.tmux.calls if call[0] == "respawn-pane"] == []
     current = _session(ctx)

@@ -211,7 +211,7 @@ describe("acquireWakeLock", () => {
       // 実行
       const release = await acquireWakeLock();
       // 検証
-      expect(() => release()).not.toThrow();
+      expect(() => { release(); }).not.toThrow();
       expect(wakeLock.released()).toBe(0);
     }
   });

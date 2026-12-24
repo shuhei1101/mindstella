@@ -5,8 +5,7 @@ from __future__ import annotations
 import importlib.util
 import subprocess
 from pathlib import Path
-from types import ModuleType
-from typing import Literal
+from typing import Literal, Protocol, cast
 
 from migrator import MigrationStep
 from versions import Version
@@ -19,6 +18,22 @@ STEP_VERSION = Version(0, 3, 0)
 
 # 手順の配置先（migrations/）のうち、1 つのバージョンのフォルダにある手順の名前
 STEPS_FILE = "steps.yaml"
+
+
+class MigrationScript(Protocol):
+    """変えたパスを返却する変換のスクリプト。"""
+
+    def migrate(self, root: Path, /) -> list[str]:
+        """ワークスペースを変換し、変えたパスを返却する。"""
+        ...
+
+
+class ReportingMigrationScript(Protocol):
+    """変えたパスと報告の行を返却する変換のスクリプト。"""
+
+    def migrate(self, root: Path, /) -> tuple[list[str], list[str]]:
+        """ワークスペースを変換し、変えたパスと報告の行を返却する。"""
+        ...
 
 
 def make_step(op: StepOp, args: dict[str, object], *, folder: Path | None = None) -> MigrationStep:
@@ -63,7 +78,7 @@ def init_git_repo(path: Path) -> None:
     run_git(path, "config", "commit.gpgsign", "false")
 
 
-def load_migration_script(scripts_dir: Path, version: str, name: str) -> ModuleType:
+def load_migration_script(scripts_dir: Path, version: str, name: str) -> MigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / "migrations" / version / "scripts" / f"{name}.py"
     spec = importlib.util.spec_from_file_location(
@@ -73,4 +88,4 @@ def load_migration_script(scripts_dir: Path, version: str, name: str) -> ModuleT
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("MigrationScript", module)

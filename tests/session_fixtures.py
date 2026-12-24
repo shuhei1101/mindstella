@@ -23,11 +23,12 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import override
+from typing import cast, override
 
 import pytest
 import yaml
-from json_values import as_dict, as_int, as_list, as_str
+from http.client import HTTPResponse
+from json_values import as_dict, as_dicts, as_int, as_str, as_str_or_none
 from workspace_fixtures import (
     LISTEN_HOST,
     PORT_ENV,
@@ -170,7 +171,7 @@ class FakeProjectIndex:
                 """JSON の本文を読み込む。"""
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
-                return json.loads(raw) if raw else None
+                return cast(object, json.loads(raw)) if raw else None
 
             def _send(self, status: int, payload: object) -> None:
                 """JSON を返却する。"""
@@ -255,19 +256,19 @@ class FakeProjectIndex:
             return self.post_status, {"detail": "Mock の失敗"}
         if "expectedVersion" not in as_dict(body):
             return 400, {"detail": "expectedVersion がありません"}
-        row = as_dict(body)["source"]
+        row = as_dict(as_dict(body)["source"])
         with self._lock:
             if as_dict(body)["expectedVersion"] != str(self.version):
                 return 409, {"current": str(self.version)}
-            if as_dict(row)["id"] in self.rows:
-                stored = self.rows[as_str(as_dict(row)["id"])]
-                same = stored["config"] == [as_dict(row)["config"]] and stored["scope"] == as_dict(row)["scope"]
+            if row["id"] in self.rows:
+                stored = self.rows[as_str(row["id"])]
+                same = stored["config"] == [row["config"]] and stored["scope"] == row["scope"]
                 return 409, {"result": "exists", "same": same}
-            self.rows[as_str(as_dict(row)["id"])] = {
-                "id": as_dict(row)["id"],
-                "config": [as_dict(row)["config"]],
-                "scope": as_dict(row)["scope"],
-                "outsideRead": as_dict(row).get("outside_read", True),
+            self.rows[as_str(row["id"])] = {
+                "id": row["id"],
+                "config": [row["config"]],
+                "scope": row["scope"],
+                "outsideRead": row.get("outside_read", True),
                 "status": "not_served",
             }
             self.version += 1
@@ -287,13 +288,13 @@ class FakeProjectIndex:
             row = self.rows.get(source_id)
             if row is None:
                 return 404, {}
-            changes = as_dict(body)["source"]
-            if "outside_read" in as_dict(changes):
-                row["outsideRead"] = as_dict(changes)["outside_read"]
-            if "config" in as_dict(changes):
-                row["config"] = [as_dict(changes)["config"]]
-            if "scope" in as_dict(changes):
-                row["scope"] = as_dict(changes)["scope"]
+            changes = as_dict(as_dict(body)["source"])
+            if "outside_read" in changes:
+                row["outsideRead"] = changes["outside_read"]
+            if "config" in changes:
+                row["config"] = [changes["config"]]
+            if "scope" in changes:
+                row["scope"] = changes["scope"]
             self.version += 1
             self.save()
         return 200, {"version": str(self.version)}
@@ -317,7 +318,7 @@ class FakeProjectIndex:
 
     def put(self, body: object) -> tuple[int, object]:
         """行を丸ごと受ける（行は変えない）。`direct_commit.on_conflict` を持つ行があれば 422、バージョンが古ければ 409。"""
-        rows = [as_dict(row) for row in as_list(as_dict(body)["sources"])]
+        rows = [row for row in as_dicts(as_dict(body)["sources"])]
         if any("on_conflict" in as_dict(row.get("direct_commit") or {}) for row in rows):
             return 422, {"detail": "direct_commit.on_conflict は変えられません"}
         with self._lock:
@@ -425,10 +426,10 @@ class SessionWorld:
         )
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
-            with opener.open(request, timeout=HTTP_TIMEOUT_SEC) as response:
-                return response.status, json.loads(response.read() or b"{}")
+            with cast("HTTPResponse", opener.open(request, timeout=HTTP_TIMEOUT_SEC)) as response:
+                return response.status, as_dict(cast(object, json.loads(response.read() or b"{}")))
         except urllib.error.HTTPError as error:
-            return error.code, json.loads(error.read() or b"{}")
+            return error.code, as_dict(cast(object, json.loads(error.read() or b"{}")))
 
     def folder(self, name: str = "家計簿") -> Path:
         """許可するフォルダの下のフォルダの絶対パス（作らない）。"""
@@ -473,7 +474,7 @@ class SessionWorld:
     def read_session(self, workspace_id: str) -> dict[str, object] | None:
         """session.json を読み込む。"""
         path = self.session_file(workspace_id)
-        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        return as_dict(cast(object, json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
 
     def write_session(self, workspace_id: str, **values: object) -> dict[str, object]:
         """session.json を書き込む。"""
@@ -531,7 +532,7 @@ class SessionWorld:
         path = self.state_root / "workspaces" / workspace_id / "account.json"
         if not path.exists():
             return None
-        return json.loads(path.read_text(encoding="utf-8"))["specified_account"]
+        return as_str_or_none(as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["specified_account"])
 
     def write_home_settings(self, text: str) -> Path:
         """mindstella のホームの設定（`XDG_CONFIG_HOME/mindstella/settings.yaml`）を書き込む。"""
@@ -547,7 +548,7 @@ class SessionWorld:
     def claude_records(self) -> list[dict[str, object]]:
         """偽の Claude Code が記録した起動の引数と環境変数。"""
         return [
-            json.loads(path.read_text(encoding="utf-8"))
+            as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))
             for path in sorted(self.record_dir.glob("claude-*.json"))
         ]
 
@@ -556,7 +557,7 @@ class SessionWorld:
         path = self.record_dir / "balancer.jsonl"
         if not path.exists():
             return []
-        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        return [cast("list[str]", json.loads(line)) for line in path.read_text(encoding="utf-8").splitlines()]
 
     def inputs(self) -> list[str]:
         """偽の Claude Code が受けた入力の行。"""
@@ -815,7 +816,7 @@ class FakeSystemctl:
         path = self.record_dir / "systemctl.jsonl"
         if not path.exists():
             return []
-        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        return [cast("list[str]", json.loads(line)) for line in path.read_text(encoding="utf-8").splitlines()]
 
     def pid(self) -> int | None:
         """最後に起動した常駐サーバーの PID。"""

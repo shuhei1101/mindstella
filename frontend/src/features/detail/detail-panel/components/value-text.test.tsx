@@ -80,7 +80,7 @@ describe("ValueText の録音中の再生", () => {
       if (phase === "transcribing") {
         server.use(http.post("/api/transcriptions", () => new Promise<Response>((resolve) => (pending.reply = resolve))));
         finishing = finishVoice({ body: "", start: 0, end: 0, finish: "insert", mounted: () => true });
-        await vi.waitFor(() => expect(pending.reply).not.toBeNull(), WAIT_TIMEOUT_MS);
+        await vi.waitFor(() => { expect(pending.reply).not.toBeNull(); }, WAIT_TIMEOUT_MS);
       }
     }
     // 実行

@@ -293,7 +293,7 @@ def test_request_when_http_error() -> None:
         pytest.param("audio/x-unknown", None, b'filename="audio.bin"', False, id="unknown"),
     ],
 )
-def test_multipart(content_type: str, preset: str | None, filename: bytes, has_preset: bool) -> None:
+def test_multipart(content_type: str, preset: str | None, filename: bytes, *, has_preset: bool) -> None:
     """拡張子とプリセットの部分（正常系）。"""
     # 準備
     target = _make(_FakeOpener())

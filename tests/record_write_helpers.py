@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import yaml
-from json_values import as_dict, as_list, as_str, is_dict
+from json_values import as_dict, as_dicts, as_list, as_str, is_dict
 from workspace_fixtures import KIND_FILES, McpServer, ToolResult
 
 # 項目に引き渡すと本文のファイルに書き込む、本文の原文のキー → 本文のファイルの拡張子
@@ -53,7 +53,7 @@ def write_items(
                 path = records / name
                 loaded: object = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
                 items = loaded.get("items") if is_dict(loaded) else None
-                files[name] = [] if items is None else [as_dict(item) for item in as_list(items)]
+                files[name] = [] if items is None else [item for item in as_dicts(items)]
             return files[name]
 
         # 追加する: 取った ID を付けて末尾に並べる
@@ -88,17 +88,17 @@ def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: obj
 
     `add` は `kind`・`item`、`update` は `id`・`item`、`remove` は `id` を受け、結果の `data` に `{"id": 項目の ID}` を入れる。
     """
-    workspace = arguments["workspace"]
+    workspace = as_str(arguments["workspace"])
     # 項目を追加する: next_id で取った ID を返却する
     if name == "add":
-        item_id = write_items(call_tool, as_str(workspace), add=[(as_str(arguments["kind"]), as_dict(arguments["item"]))])[0]
+        item_id = write_items(call_tool, workspace, add=[(as_str(arguments["kind"]), as_dict(arguments["item"]))])[0]
     # 項目を修正する
     elif name == "update":
-        write_items(call_tool, as_str(workspace), update={as_str(arguments["id"]): as_dict(arguments["item"])})
+        write_items(call_tool, workspace, update={as_str(arguments["id"]): as_dict(arguments["item"])})
         item_id = arguments["id"]
     # 項目を削除する
     elif name == "remove":
-        write_items(call_tool, as_str(workspace), remove=[as_str(arguments["id"])])
+        write_items(call_tool, workspace, remove=[as_str(arguments["id"])])
         item_id = arguments["id"]
     # それ以外: ツールを呼ぶ
     else:

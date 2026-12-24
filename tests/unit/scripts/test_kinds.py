@@ -10,6 +10,7 @@ import kinds
 import pytest
 import record_types
 import yaml
+from json_values import as_dict, as_list
 
 # プラグインのスキル（schemas/・kinds.json を持つ）
 SKILL_DIR = Path(kinds.__file__).resolve().parent.parent
@@ -19,6 +20,13 @@ SCHEMA_DIR = SKILL_DIR / "schemas"
 
 # 画面の API の定義
 OPENAPI_FILE = Path(__file__).resolve().parents[3] / "frontend" / "openapi.yaml"
+
+
+
+def _literal_values(alias: object) -> list[object]:
+    """Literal か、Literal の型の別名が持つ値を並びのまま返却する。"""
+    literal = cast(object, alias.__value__) if isinstance(alias, TypeAliasType) else alias
+    return list(cast("tuple[object, ...]", get_args(literal)))
 
 
 @pytest.mark.parametrize(
@@ -124,7 +132,7 @@ def test_load_kinds_when_kinds_file() -> None:
     # 実行
     loaded = kinds.load_kinds(kinds.KINDS_FILE)
     # 検証
-    assert list(loaded) == list(get_args(kinds.Kind.__value__))
+    assert list(loaded) == _literal_values(kinds.Kind)
     assert loaded["decisions"].prefix == "D"
     assert dict(loaded["decisions"].relations) == {
         "depends_on": ("decisions",),
@@ -154,16 +162,16 @@ def test_load_kinds_when_unknown_role(tmp_path: Path) -> None:
         kinds.load_kinds(path)
 
 
-@pytest.mark.parametrize("kind", list(get_args(kinds.Kind.__value__)))
+@pytest.mark.parametrize("kind", _literal_values(kinds.Kind))
 def test_kinds_file_matches_schemas(kind: kinds.Kind) -> None:
     """状態の並びと取り下げの有無がスキーマと同じ（正常系）。"""
     # 準備
     spec = kinds.KINDS[kind]
-    schema = json.loads((SCHEMA_DIR / spec.schema).read_text(encoding="utf-8"))
-    properties = schema["$defs"]["item"]["properties"]
+    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / spec.schema).read_text(encoding="utf-8"))))
+    properties = as_dict(as_dict(as_dict(schema["$defs"])["item"])["properties"])
     # 検証
     if spec.statuses:
-        assert [status.name for status in spec.statuses] == properties["status"]["enum"]
+        assert [status.name for status in spec.statuses] == as_dict(properties["status"])["enum"]
     else:
         assert "status" not in properties
     assert ("withdrawn" in properties) == spec.withdrawable
@@ -172,18 +180,18 @@ def test_kinds_file_matches_schemas(kind: kinds.Kind) -> None:
 def test_kinds_file_matches_kind_enums() -> None:
     """種類を列挙するスキーマと API の定義が種類の一覧と同じ（正常系）。"""
     # 準備
-    settings = json.loads((SCHEMA_DIR / "settings.schema.json").read_text(encoding="utf-8"))
-    changes = json.loads((SCHEMA_DIR / "changes.schema.json").read_text(encoding="utf-8"))
-    openapi = yaml.safe_load(OPENAPI_FILE.read_text(encoding="utf-8"))
+    settings = as_dict(cast(object, json.loads((SCHEMA_DIR / "settings.schema.json").read_text(encoding="utf-8"))))
+    changes = as_dict(cast(object, json.loads((SCHEMA_DIR / "changes.schema.json").read_text(encoding="utf-8"))))
+    openapi = as_dict(cast(object, yaml.safe_load(OPENAPI_FILE.read_text(encoding="utf-8"))))
     expected = list(kinds.KINDS)
-    required = openapi["components"]["schemas"]["Records"]["required"]
+    required = as_list(as_dict(as_dict(as_dict(openapi["components"])["schemas"])["Records"])["required"])
     # 検証
     assert (
-        settings["properties"]["display"]["properties"]["visible_kinds"]["items"]["enum"]
+        as_dict(as_dict(as_dict(as_dict(as_dict(settings["properties"])["display"])["properties"])["visible_kinds"])["items"])["enum"]
         == expected
     )
-    assert changes["$defs"]["removed"]["items"]["properties"]["kind"]["enum"] == expected
-    assert openapi["components"]["schemas"]["Kind"]["enum"] == expected
+    assert as_dict(as_dict(as_dict(as_dict(as_dict(changes["$defs"])["removed"])["items"])["properties"])["kind"])["enum"] == expected
+    assert as_dict(as_dict(as_dict(openapi["components"])["schemas"])["Kind"])["enum"] == expected
     assert [name for name in required if name in kinds.KINDS] == expected
 
 
@@ -247,7 +255,6 @@ def test_status_with_when_not_unique(kind: kinds.Kind, role: kinds.StatusRole) -
 def test_kinds_file_matches_record_types(kind: kinds.Kind, item_type: type) -> None:
     """項目の型の状態の並びが種類の定義と同じ（正常系）。"""
     # 準備
-    status = get_type_hints(item_type)["status"]
-    names = get_args(status.__value__) if isinstance(status, TypeAliasType) else get_args(status)
+    names = _literal_values(cast(object, get_type_hints(item_type)["status"]))
     # 検証
-    assert list(names) == [spec.name for spec in kinds.KINDS[kind].statuses]
+    assert names == [spec.name for spec in kinds.KINDS[kind].statuses]

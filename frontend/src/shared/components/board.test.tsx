@@ -168,7 +168,7 @@ describe("Board", () => {
     // 実行
     await userEvent.click(await screen.findByText("T-3の題"));
     // 検証
-    await waitFor(() => expect(onOpen).toHaveBeenCalledWith({ id: "T-3", order: ["T-2", "T-3"] }));
+    await waitFor(() => { expect(onOpen).toHaveBeenCalledWith({ id: "T-3", order: ["T-2", "T-3"] }); });
   });
 });
 

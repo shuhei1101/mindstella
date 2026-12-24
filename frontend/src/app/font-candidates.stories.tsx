@@ -58,7 +58,7 @@ const SpecimenAndDecisions = () => (
   </>
 );
 
-const respond = () => worker.use(http.get("*/api/records", () => HttpResponse.json(STORY_RECORDS)));
+const respond = () => { worker.use(http.get("*/api/records", () => HttpResponse.json(STORY_RECORDS))); };
 
 const BOARD = { args: { path: "/?tab=decisions&view=board", screen: SpecimenAndDecisions } };
 const TABLE = { args: { path: "/?tab=decisions&view=table", screen: SpecimenAndDecisions } };

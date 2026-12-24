@@ -18,7 +18,7 @@ const mountFrame = async ({ body, head = "" }: { body: string; head?: string }):
   frame.setAttribute("sandbox", "allow-same-origin");
   frame.style.cssText = "width:600px;height:400px;border:0";
   frame.srcdoc = `<!doctype html><html><head>${head}</head><body>${body}</body></html>`;
-  const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  const loaded = new Promise((resolve) => { frame.addEventListener("load", resolve, { once: true }); });
   document.body.append(frame);
   await loaded;
   const doc = frame.contentDocument;

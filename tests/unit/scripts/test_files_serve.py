@@ -344,7 +344,7 @@ CURRENT_MTIME = 1797552000.5
         pytest.param({}, False, id="none"),
     ],
 )
-def test_is_not_modified(conditions: dict[str, str], expected: bool) -> None:
+def test_is_not_modified(conditions: dict[str, str], *, expected: bool) -> None:
     """検証の値が合えば 304（正常系）。"""
     # 実行・検証
     assert files_serve.is_not_modified(files_serve.FileRequest(**conditions), etag=CURRENT_ETAG, mtime=CURRENT_MTIME) is expected
@@ -360,7 +360,7 @@ def test_is_not_modified(conditions: dict[str, str], expected: bool) -> None:
         pytest.param('"b"', False, id="other"),
     ],
 )
-def test_etag_matches(if_none_match: str, expected: bool) -> None:
+def test_etag_matches(if_none_match: str, *, expected: bool) -> None:
     """弱い比較で一致を判定する（正常系）。"""
     # 実行・検証
     assert files_serve.etag_matches(if_none_match, '"a"') is expected

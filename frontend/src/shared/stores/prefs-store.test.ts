@@ -71,7 +71,7 @@ describe("writePrefs", () => {
 });
 
 describe("readBodyScroll", () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => { sessionStorage.clear(); });
 
   // 書き込んだ位置をタブごとに取り出す（正常系）
   test("read_body_scroll", () => {
@@ -110,7 +110,7 @@ describe("readBodyScroll", () => {
 });
 
 describe("writeBodyScroll", () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => { sessionStorage.clear(); });
 
   // 項目の ID ごとの値を本文のタブへ移して書き込む（正常系）
   test("write_body_scroll_when_legacy", () => {
@@ -164,7 +164,7 @@ describe("writePrefs favorites", () => {
 });
 
 describe("bodySectionMemory", () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => { sessionStorage.clear(); });
   afterEach(() => vi.restoreAllMocks());
 
   // 書き込んだ開閉を項目と見出しごとに取り出す（正常系）
@@ -197,6 +197,6 @@ describe("bodySectionMemory", () => {
       throw new DOMException("QuotaExceededError");
     });
     // 実行・検証
-    expect(() => bodySectionMemory("A-1").write({ heading: "記録", state: { open: true, marker: "closed" } })).not.toThrow();
+    expect(() => { bodySectionMemory("A-1").write({ heading: "記録", state: { open: true, marker: "closed" } }); }).not.toThrow();
   });
 });

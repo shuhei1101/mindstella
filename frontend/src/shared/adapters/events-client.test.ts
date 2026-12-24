@@ -210,7 +210,7 @@ describe("connectEvents", () => {
     FakeEventSource.last?.emit({ type: "changed" });
     const onChanged = recordsInvalidations(invalidate);
     // 検証
-    await vi.waitFor(() => expect(readVoiceState().notice?.kind).toBe("discarded"), WAIT_TIMEOUT_MS);
+    await vi.waitFor(() => { expect(readVoiceState().notice?.kind).toBe("discarded"); }, WAIT_TIMEOUT_MS);
     close();
     expect(onChanged).toBe(0);
     expect(readVoiceState().session).toBeNull();

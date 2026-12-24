@@ -146,7 +146,7 @@ describe("SendForm", () => {
     // 準備: voice を使う側の状態に持つ台
     const Stage = (props: Omit<ComponentProps<typeof SendForm>, "voice">) => {
       const [voice, setVoice] = useState<VoicePhase>("recording");
-      return <SendForm {...props} voice={voice} onVoicePause={() => setVoice("paused")} onVoiceResume={() => setVoice("recording")} />;
+      return <SendForm {...props} voice={voice} onVoicePause={() => { setVoice("paused"); }} onVoiceResume={() => { setVoice("recording"); }} />;
     };
     render(<Stage target="D-1" loc={null} body="" status="idle" onSubmit={vi.fn()} onInput={vi.fn()} />);
     // 実行

@@ -32,7 +32,7 @@ describe("SettingsConfirmDialog", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "保存する" }));
     // 検証
-    await waitFor(() => expect(bodies).toEqual([{ visible_kinds: ["decisions", "tasks"] }]));
+    await waitFor(() => { expect(bodies).toEqual([{ visible_kinds: ["decisions", "tasks"] }]); });
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
 

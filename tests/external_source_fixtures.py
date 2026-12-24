@@ -14,10 +14,11 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO
+from typing import IO, cast
 
 import pytest
 import yaml
+from http.client import HTTPResponse
 from json_values import as_dicts
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
 from workspace_fixtures import LISTEN_HOST, McpClient, McpServer, free_port
@@ -273,8 +274,8 @@ class ExternalWorld:
         """project-index の読み取り API を ref で呼び、応答の JSON を返却する。"""
         query = urllib.parse.urlencode({"ref": ref})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(f"http://{LISTEN_HOST}:{self.pi_port}{path}?{query}", timeout=PI_STOP_TIMEOUT_SEC) as response:
-            loaded: dict[str, object] = json.loads(response.read())
+        with cast("HTTPResponse", opener.open(f"http://{LISTEN_HOST}:{self.pi_port}{path}?{query}", timeout=PI_STOP_TIMEOUT_SEC)) as response:
+            loaded = cast("dict[str, object]", json.loads(response.read()))
         return loaded
 
     def doc_row(self, ref: str = DEVELOP, path: str = EXT_DOC_PATH) -> dict[str, object]:

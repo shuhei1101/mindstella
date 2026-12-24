@@ -8,8 +8,7 @@ import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderPreviewHook } from "@/testing/render";
 
-const withChanges = () =>
-  server.use(
+const withChanges = () => { server.use(
     http.get("/api/records", () =>
       HttpResponse.json({
         ...RECORDS,
@@ -23,7 +22,7 @@ const withChanges = () =>
         },
       }),
     ),
-  );
+  ); };
 
 // 既読のまとまりを持つ端末の保存領域のキー
 const READ_CHANGES_KEY = "mindmap-read-changes";
@@ -49,7 +48,7 @@ describe("useDiffView", () => {
     // 実行
     const { result } = await renderPreviewHook({ path: "/?tab=decisions&diff=V-2", useHook: useDiffView });
     // 検証
-    await waitFor(() => expect(result.current.point?.sel).toBe("V-2"));
+    await waitFor(() => { expect(result.current.point?.sel).toBe("V-2"); });
   });
 
   // そのタブの時点を URL に書き込む（正常系）
@@ -60,7 +59,7 @@ describe("useDiffView", () => {
     // 実行
     const { router } = await renderPreviewHook({ path: "/?tab=decisions", useHook: useDiffView });
     // 検証
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ diff: "V-1" }));
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ diff: "V-1" }); });
   });
 
   // 開いたまとまりを既読にし、まだまとめていない変更は既読にしない（正常系）
@@ -73,7 +72,7 @@ describe("useDiffView", () => {
     // 実行
     await renderPreviewHook({ path: `/?tab=decisions&diff=${diff}`, useHook: useDiffView });
     // 検証
-    await waitFor(() => expect(storedReadIds()).toEqual(expected));
+    await waitFor(() => { expect(storedReadIds()).toEqual(expected); });
   });
 
   // まとまりの ID でない時点は差分を出さず URL から除外する（正常系）
@@ -83,7 +82,7 @@ describe("useDiffView", () => {
     // 実行
     const { result, router } = await renderPreviewHook({ path: "/?tab=decisions&diff=since", useHook: useDiffView });
     // 検証
-    await waitFor(() => expect(router.state.location.search).not.toHaveProperty("diff"));
+    await waitFor(() => { expect(router.state.location.search).not.toHaveProperty("diff"); });
     expect(result.current.point).toBeNull();
   });
 });

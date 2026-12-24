@@ -311,7 +311,7 @@ def test_find_doc_path(
 @pytest.mark.parametrize(
     ("status", "expected"), [pytest.param(200, True, id="200"), pytest.param(404, False, id="404")]
 )
-def test_doc_exists(status: int, expected: bool, fake_pi: Callable[..., FakeProjectIndex]) -> None:
+def test_doc_exists(status: int, *, expected: bool, fake_pi: Callable[..., FakeProjectIndex]) -> None:
     """200 は真、404 は偽を返却する。"""
     server = fake_pi({("GET", "/sources/aituber/docs/docs/flow.yaml"): [(status, {})]})
     assert project_index.doc_exists(server.port, "aituber", "docs/flow.yaml", "flow-1") is expected
@@ -326,7 +326,7 @@ def test_doc_exists(status: int, expected: bool, fake_pi: Callable[..., FakeProj
         pytest.param([], "/a", False, id="empty"),
     ],
 )
-def test_scope_includes(patterns: list[str], folder: str, expected: bool) -> None:
+def test_scope_includes(patterns: list[str], folder: str, *, expected: bool) -> None:
     """/** はその下に、/** の無いパスはそのフォルダだけに該当する。"""
     assert project_index.scope_includes(patterns, Path(folder)) is expected
 

@@ -10,7 +10,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import override
+from typing import cast, override
 
 import local_rule
 import migrator
@@ -205,6 +205,7 @@ def test_check_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_check_flow_error(
     scope_folder: str | None,
     doc_path: str | None,
+    *,
     exists: bool,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -228,7 +229,7 @@ def test_create_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeCon
     assert body["result"] == "created"
     assert body["launch_options_recorded"] is True
     assert body["url"] == PREVIEW_URL
-    config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
+    config = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
     assert config["id"] == body["id"]
     assert config["flow"] == FLOW
     assert config["summary"] == "家計簿"
@@ -446,6 +447,7 @@ def test_create_workspace_rollback_keeps_user_readme(
     "has_key", [pytest.param(True, id="other-folder"), pytest.param(False, id="no-key")]
 )
 def test_create_workspace_folder_not_allowed(
+    *,
     has_key: bool, tmp_path: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """許可するフォルダの外は 403 で、何も書き込まない。"""
@@ -518,7 +520,7 @@ def test_create_workspace_migrated(
     # 検証
     assert (status, body["result"]) == (200, "opened")
     assert as_dict(body["migration"])["from_version"] == "v0.13.0"
-    config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
+    config = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
     assert "playbooks" not in config
     assert read_point.load_migration_report(folder, state_root=ctx.state_root) is not None
     # 配信の検知を起動しない台帳でも、移し替えた後に前回の中身（rebase_snapshot の書き出し）がある
@@ -1117,7 +1119,7 @@ def _updatable(
 
 def _config(folder: Path) -> dict[str, object]:
     """記録のフォルダの config.yaml を読み込む。"""
-    return yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def _launch_text(ctx: FakeContext, workspace_id: str) -> str | None:
@@ -1613,6 +1615,7 @@ def test_workspace_status(
     ],
 )
 def test_workspace_status_by_state(
+    *,
     outside_read: bool,
     close_pending: bool,
     expected: str,
@@ -1776,6 +1779,7 @@ def listed_workspaces(tmp_path: Path, status_ctx: FakeContext) -> None:
     ],
 )
 def test_list_workspaces(
+    *,
     include_closed: bool,
     expected: list[tuple[str, bool]],
     listed_workspaces: None,
@@ -1783,7 +1787,7 @@ def test_list_workspaces(
 ) -> None:
     """クローズ済みを除くか含める（正常系）。"""
     # 実行
-    body = workspaces.list_workspaces(include_closed, status_ctx)
+    body = workspaces.list_workspaces(status_ctx, include_closed=include_closed)
     # 検証
     assert [(entry["id"], entry["closed"]) for entry in as_dicts(body["workspaces"])] == expected
     assert as_dicts(body["workspaces"])[0]["title"] == "aの題名"
@@ -1796,7 +1800,7 @@ def test_list_workspaces_settings_unreadable(status_ctx: FakeContext) -> None:
     # 準備
     state.add_id(status_ctx.state_root, STATUS_ID)
     # 実行
-    body = workspaces.list_workspaces(False, status_ctx)
+    body = workspaces.list_workspaces(status_ctx, include_closed=False)
     # 検証
     assert body["workspaces"] == []
     assert [warning["stage"] for warning in as_dicts(body["warnings"])] == ["settings"]

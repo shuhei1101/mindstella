@@ -79,7 +79,7 @@ def test_trace_impact_when_cycle(make_workspace: MakeWorkspace, make_item: MakeI
         pytest.param("tasks", {"status": "進行中"}, False, id="task_in_progress"),
     ],
 )
-def test_is_settled(kind: Kind, item: dict[str, object], expected: bool) -> None:
+def test_is_settled(kind: Kind, item: dict[str, object], *, expected: bool) -> None:
     """種類ごとの決着を見分ける（正常系）。"""
     # 実行
     settled = graph.is_settled(kind, store.as_item(item))

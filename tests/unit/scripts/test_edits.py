@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import edits
 import payload_helpers
@@ -32,24 +33,24 @@ def _fixed_now() -> str:
 
 def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
-    data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def _read_history(root: Path) -> dict[str, object]:
     """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
-    data = yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))
+    return as_dict(data["items"])
 
 
 def _read_changes(root: Path) -> dict[str, object]:
     """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
 
 
 def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:
@@ -344,14 +345,14 @@ def test_add_edit_when_item_add_with_options(make_workspace: MakeWorkspace) -> N
     body, created = edits.add_edit(root, data, now=_fixed_now)
     # 検証
     assert (body, created) == ({"id": "E-1", "target": "new-1", "count": 1}, True)
-    saved = as_list(_read_edits(root)["items"])[0]
-    assert as_dict(saved)["id"] == "E-1"
-    assert as_dict(as_dict(saved)["value"])["options"] == [
+    saved = as_dict(as_list(_read_edits(root)["items"])[0])
+    assert saved["id"] == "E-1"
+    assert as_dict(saved["value"])["options"] == [
         {"key": "A", "content": "項目ごと"},
         {"key": "B", "content": "まとめて", "adopted": True},
     ]
-    assert "A" not in as_dict(as_dict(saved)["value"])
-    assert "B" not in as_dict(as_dict(saved)["value"])
+    assert "A" not in as_dict(saved["value"])
+    assert "B" not in as_dict(saved["value"])
 
 
 @pytest.mark.parametrize(
@@ -586,10 +587,10 @@ def test_save_edits(
     assert decision["tags"] == [{"name": "画面"}, {"name": "記録の形"}]
     assert [option["key"] for option in as_dicts(decision["options"])] == ["A", "B", "C"]
     assert [option["key"] for option in as_dicts(decision["options"]) if option.get("adopted")] == ["C"]
-    row = _read_history(root)["D-1"]
-    assert as_dict(row)["updated_by"] == "user"
-    assert len(as_list(as_dict(row)["history"])) == 1
-    assert as_dicts(as_dict(row)["history"])[0]["by"] == "user"
+    row = as_dict(_read_history(root)["D-1"])
+    assert row["updated_by"] == "user"
+    assert len(as_list(row["history"])) == 1
+    assert as_dicts(row["history"])[0]["by"] == "user"
     changes = _read_changes(root)
     assert as_dicts(changes["sets"])[0]["summary"] == "画面からの編集"
     assert as_dict(changes["pending"])["added"] == []

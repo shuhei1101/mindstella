@@ -3,28 +3,29 @@
 from __future__ import annotations
 
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
-from migration_helpers import load_migration_script
+from json_values import as_dict, as_dicts
+from migration_helpers import MigrationScript, load_migration_script
 from workspace_fixtures import RECORD_DIR
 
 
 @pytest.fixture
-def body_to_docs_path(scripts_dir: Path) -> ModuleType:
+def body_to_docs_path(scripts_dir: Path) -> MigrationScript:
     """v0.13.0 の body_to_docs_path.py を読み込んで返却する。"""
     return load_migration_script(scripts_dir, "v0.13.0", "body_to_docs_path")
 
 
 def _items(root: Path) -> list[dict[str, object]]:
     """decisions.yaml の items を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))["items"]
+    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))["items"])
 
 
 def test_body_to_docs_path(
-    body_to_docs_path: ModuleType,
+    body_to_docs_path: MigrationScript,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,

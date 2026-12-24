@@ -6,12 +6,13 @@ import importlib.util
 import subprocess
 import sys
 from pathlib import Path
-from types import ModuleType
+from typing import cast
 
 import pytest
 import yaml
 from fixture_types import MakeWorkspace
 from json_values import as_dict
+from migration_helpers import ReportingMigrationScript
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -49,7 +50,7 @@ sys.exit(1)
 
 
 @pytest.fixture
-def mdmark_documents(scripts_dir: Path) -> ModuleType:
+def mdmark_documents(scripts_dir: Path) -> ReportingMigrationScript:
     """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_13_0_mdmark_documents", path)
@@ -57,7 +58,7 @@ def mdmark_documents(scripts_dir: Path) -> ModuleType:
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    return cast("ReportingMigrationScript", module)
 
 
 def _use_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: str) -> None:
@@ -69,7 +70,7 @@ def _use_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: str) -> 
 
 def _read_config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def _leftovers(root: Path) -> list[Path]:
@@ -79,7 +80,7 @@ def _leftovers(root: Path) -> list[Path]:
 
 
 def test_mdmark_documents_migrate(
-    mdmark_documents: ModuleType,
+    mdmark_documents: ReportingMigrationScript,
     make_workspace: MakeWorkspace,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -101,7 +102,7 @@ def test_mdmark_documents_migrate(
 
 
 def test_mdmark_documents_migrate_when_command_fails(
-    mdmark_documents: ModuleType,
+    mdmark_documents: ReportingMigrationScript,
     make_workspace: MakeWorkspace,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -117,7 +118,7 @@ def test_mdmark_documents_migrate_when_command_fails(
 
 
 def test_mdmark_documents_migrate_when_version_set(
-    mdmark_documents: ModuleType,
+    mdmark_documents: ReportingMigrationScript,
     make_workspace: MakeWorkspace,
     valid_settings: dict[str, object],
     monkeypatch: pytest.MonkeyPatch,
@@ -132,7 +133,7 @@ def test_mdmark_documents_migrate_when_version_set(
         calls.append(args)
         return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
 
-    monkeypatch.setattr(mdmark_documents.subprocess, "run", fake_run)
+    monkeypatch.setattr(subprocess, "run", fake_run)
     # 実行
     mdmark_documents.migrate(root)
     # 検証
@@ -142,7 +143,7 @@ def test_mdmark_documents_migrate_when_version_set(
 
 @pytest.mark.parametrize("mdmark", [None, {"version": "latest"}], ids=["unset", "latest"])
 def test_mdmark_documents_migrate_when_version_unset(
-    mdmark_documents: ModuleType,
+    mdmark_documents: ReportingMigrationScript,
     make_workspace: MakeWorkspace,
     valid_settings: dict[str, object],
     monkeypatch: pytest.MonkeyPatch,
@@ -161,7 +162,7 @@ def test_mdmark_documents_migrate_when_version_unset(
         calls.append(args)
         return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
 
-    monkeypatch.setattr(mdmark_documents.subprocess, "run", fake_run)
+    monkeypatch.setattr(subprocess, "run", fake_run)
     # 実行
     mdmark_documents.migrate(root)
     # 検証

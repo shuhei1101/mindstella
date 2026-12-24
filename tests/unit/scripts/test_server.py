@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable, Coroutine, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import override
+from typing import cast, override
 from urllib.parse import urlparse
 
 import claude_input
@@ -648,7 +648,7 @@ def test_read_port_default_matches_plugin_files(relative: str, pattern: str) -> 
     # 準備
     text = (PLUGIN_DIR / relative).read_text(encoding="utf-8")
     # 実行
-    ports = [int(port) for port in re.findall(pattern, text)]
+    ports = [int(port) for port in cast("list[str]", re.findall(pattern, text))]
     # 検証
     assert ports
     assert all(port == server.read_port({}) for port in ports)
@@ -911,7 +911,7 @@ def test_build_server_update_workspace_system_prompt_files(monkeypatch: pytest.M
     ],
 )
 def test_build_server_restart_session_resume(
-    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, object], expected: bool | None
+    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, object], *, expected: bool | None
 ) -> None:
     """restart_session は resume をそのまま指定する（正常系）。"""
     # 準備
@@ -921,9 +921,9 @@ def test_build_server_restart_session_resume(
         workspace_id: str,
         session_id: str | None,
         _reason: str,
-        _force: bool,
         _ctx: object,
         *,
+        force: bool,
         account: str | None = None,
         resume: bool | None = None,
     ) -> tuple[int, dict[str, object]]:
@@ -959,9 +959,9 @@ def test_build_server_when_relative_workspace(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert result.structured_content is not None
-    assert result.structured_content["added"] == []
-    assert result.structured_content["changed"] == []
+    assert cast(object, result.structured_content) is not None
+    assert as_dict(cast(object, result.structured_content))["added"] == []
+    assert as_dict(cast(object, result.structured_content))["changed"] == []
 
 
 def test_build_server_when_user_choices(
@@ -983,8 +983,8 @@ def test_build_server_when_user_choices(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert result.structured_content is not None
-    assert [item["id"] for item in result.structured_content["items"]] == ["D-1"]
+    assert cast(object, result.structured_content) is not None
+    assert [item["id"] for item in as_dicts(as_dict(cast(object, result.structured_content))["items"])] == ["D-1"]
     assert snapshot_tree(root) == before
 
 
@@ -1005,7 +1005,7 @@ def test_build_server_when_set_favorite(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert result.structured_content == {"favorites": ["A-1"], "changed": True}
+    assert cast(object, result.structured_content) == {"favorites": ["A-1"], "changed": True}
     assert discarded == [root]
 
 
@@ -1084,7 +1084,7 @@ def test_call_tool() -> None:
     result = server.call_tool(lambda: {"id": "D-1"}, write_lock=threading.Lock())
     # 検証
     assert result.is_error is False
-    assert result.structured_content == {"id": "D-1"}
+    assert cast(object, result.structured_content) == {"id": "D-1"}
 
 
 def test_call_tool_when_mindmap_error() -> None:
@@ -1170,7 +1170,7 @@ def test_call_tool_when_render() -> None:
     # 検証
     assert result.is_error is False
     assert _text_of(result) == "全 1 件"
-    assert result.structured_content is None
+    assert cast(object, result.structured_content) is None
 
 
 def test_ok_result() -> None:
@@ -1178,7 +1178,7 @@ def test_ok_result() -> None:
     # 実行
     result = server.ok_result({"title": "問い"})
     # 検証
-    assert result.structured_content == {"title": "問い"}
+    assert cast(object, result.structured_content) == {"title": "問い"}
     assert _text_of(result) == json.dumps({"title": "問い"}, ensure_ascii=False)
     assert _text_of(result) == '{"title": "問い"}'
 
@@ -1189,7 +1189,7 @@ def test_text_result() -> None:
     result = server.text_result("全 2 件・合計 300 文字")
     # 検証
     assert _text_of(result) == "全 2 件・合計 300 文字"
-    assert result.structured_content is None
+    assert cast(object, result.structured_content) is None
     assert result.is_error is False
 
 
@@ -1319,6 +1319,7 @@ def test_build_server_when_hand_back(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     monkeypatch: pytest.MonkeyPatch,
+    *,
     committed_before: bool,
 ) -> None:
     """hand_back が真の commit が成功したら作業の完了を通知する（正常系）。"""
@@ -1453,8 +1454,8 @@ def test_build_server_when_not_hand_back_open_tasks(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert result.structured_content is not None
-    assert result.structured_content["added"] == ["T-1"]
+    assert cast(object, result.structured_content) is not None
+    assert as_dict(cast(object, result.structured_content))["added"] == ["T-1"]
 
 
 def test_build_server_registers_external_doc(
@@ -1694,7 +1695,7 @@ def test_build_server_when_items_schema() -> None:
     ] * 4
     item_types = ("AdoptItem", "ReplyItem", "StatusItem", "UpdateItem")
     rows = [
-        as_dict(as_dict(schemas[name]["$defs"])[item_type])
+        as_dict(as_dict(cast(object, schemas[name]["$defs"]))[item_type])
         for name, item_type in zip(names, item_types, strict=True)
     ]
     assert all("description" in as_dict(key) for row in rows for key in as_dict(row["properties"]).values())
@@ -1735,8 +1736,8 @@ def test_build_server_when_items_partially_rejected(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert result.structured_content is not None
-    first, second = as_dicts(result.structured_content["items"])
+    assert cast(object, result.structured_content) is not None
+    first, second = as_dicts(as_dict(cast(object, result.structured_content))["items"])
     assert (first["id"], first["changed"]) == ("TH-1", True)
     assert (sorted(second), second["id"]) == (["error", "id"], "TH-9")
 
@@ -1766,7 +1767,7 @@ def _post_mcp(client: TestClient, message: dict[str, object], session_id: str | 
 def _event_data(response: httpx2.Response) -> dict[str, object]:
     """応答のストリームの、最後の data の行の JSON を返却する。"""
     rows = [line.removeprefix("data:") for line in response.text.splitlines() if line.startswith("data:")]
-    return as_dict(json.loads(rows[-1]))
+    return as_dict(cast(object, json.loads(rows[-1])))
 
 
 def test_build_server_when_server_stop() -> None:

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
+from typing import cast
 
 import migration_ops
 import pytest
 import yaml
 from fixture_types import MakeItem, MakeLegacyWorkspace, MakeWorkspace, SnapshotTree
+from json_values import as_dict, as_dicts
 from migration_helpers import StepOp, make_step, snapshot_mtimes
 from migration_ops import StepError
 from migrator import MigrationStep, NeededValue
@@ -47,8 +49,8 @@ def migrate(root: Path) -> list[str]:
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
-    data = yaml.safe_load((root / file_name).read_text(encoding="utf-8"))
-    return data["items"]
+    data = as_dict(cast(object, yaml.safe_load((root / file_name).read_text(encoding="utf-8"))))
+    return as_dicts(data["items"])
 
 
 def test_apply_step_when_rename_key(make_legacy_workspace: MakeLegacyWorkspace) -> None:
@@ -216,6 +218,7 @@ def test_apply_step_when_rename_file(
     files: dict[str, str],
     expectation: AbstractContextManager[object],
     expected_changed: list[str] | None,
+    *,
     expected_a_exists: bool,
     expected_b_text: str,
 ) -> None:
@@ -365,6 +368,7 @@ def test_describe_step(step: MigrationStep, expected: str) -> None:
 )
 def test_list_needed_values(
     make_legacy_workspace: MakeLegacyWorkspace,
+    *,
     without_summary: bool,
     expected: list[NeededValue],
 ) -> None:

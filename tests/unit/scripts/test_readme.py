@@ -7,6 +7,7 @@ import re
 import shlex
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
 import readme
@@ -66,7 +67,7 @@ def test_render_readme(tmp_path: Path) -> None:
     assert _headings(text) == ["## プレビュー", "## コマンド", "## ドキュメント"]
     assert readme.PREVIEW_HINT in _section(text, "## プレビュー")
     assert "http://127.0.0.1" not in text
-    commands = COMMAND_PATTERN.findall(_section(text, "## コマンド"))
+    commands = cast("list[tuple[str, str, str]]", COMMAND_PATTERN.findall(_section(text, "## コマンド")))
     assert [label for label, _description, _command in commands] == ["起動", "接続"]
     absolute = str(root.resolve())
     assert [shlex.split(command) for _label, _description, command in commands] == [
@@ -107,7 +108,7 @@ def test_render_readme_when_path_has_space(tmp_path: Path) -> None:
     # 実行
     text = readme.render_readme(root, plugin_dir=plugin_dir, preview_url=None)
     # 検証
-    launch_command = COMMAND_PATTERN.findall(_section(text, "## コマンド"))[0][2]
+    launch_command = cast("list[tuple[str, str, str]]", COMMAND_PATTERN.findall(_section(text, "## コマンド")))[0][2]
     assert shlex.split(launch_command) == [
         "/p/my plugins/mindstella/bin/mindstella",
         str(root.resolve()),

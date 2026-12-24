@@ -34,15 +34,15 @@ describe("useSessionStatus", () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "crashed", last_error: "x", waiting: 0, warnings: [] })));
     const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "failed", reason: "x", retrying: false }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "failed", reason: "x", retrying: false }); });
     server.use(
       http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
       http.get("*/api/session", () => HttpResponse.json({ status: "restarting", last_error: null, waiting: 0, warnings: [] })),
     );
     // 実行
-    act(() => result.current?.restart());
+    act(() => { result.current.restart(); });
     // 検証
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "restarting", waiting: 0 }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "restarting", waiting: 0 }); });
   });
 
   // 再起動の途中以外で断られた 409 は理由を出し、再起動の途中の 409 は出さない（異常系）
@@ -58,11 +58,11 @@ describe("useSessionStatus", () => {
       ),
     );
     const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "failed", reason: "x", retrying: false }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "failed", reason: "x", retrying: false }); });
     // 実行
-    act(() => result.current?.restart());
+    act(() => { result.current.restart(); });
     // 検証
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "failed", reason: expected, retrying: false }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "failed", reason: expected, retrying: false }); });
   });
 
   // 閉じた警告を再起動まで出さない（正常系）
@@ -70,17 +70,17 @@ describe("useSessionStatus", () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"] })));
     const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "launch_record_missing" }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "launch_record_missing" }); });
     // 実行
-    act(() => result.current?.closeWarning());
+    act(() => { result.current.closeWarning(); });
     // 検証
-    expect(result.current?.status).toEqual({ kind: "running" });
+    expect(result.current.status).toEqual({ kind: "running" });
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "restarting", last_error: null, waiting: 0, warnings: [] })));
     await act(() => queryClient.invalidateQueries());
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "restarting", waiting: 0 }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "restarting", waiting: 0 }); });
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"] })));
     await act(() => queryClient.invalidateQueries());
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "launch_record_missing" }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "launch_record_missing" }); });
   });
 
   // 開き直して状態を取得し直す（正常系）
@@ -88,7 +88,7 @@ describe("useSessionStatus", () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "stopped", last_error: null, waiting: 0, warnings: [], closed: true })));
     const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "closed", reopening: false, error: null }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "closed", reopening: false, error: null }); });
     let answer: () => void = () => undefined;
     const answered = new Promise<void>((resolve) => {
       answer = resolve;
@@ -101,11 +101,11 @@ describe("useSessionStatus", () => {
       http.get("*/api/session", () => HttpResponse.json({ status: "stopped", last_error: null, waiting: 0, warnings: [], closed: false })),
     );
     // 実行
-    act(() => result.current?.reopen());
+    act(() => { result.current.reopen(); });
     // 検証
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "closed", reopening: true, error: null }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "closed", reopening: true, error: null }); });
     answer();
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "running" }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "running" }); });
   });
 
   // 開き直せなければ理由を出し、もう一度押せる（異常系）
@@ -118,11 +118,11 @@ describe("useSessionStatus", () => {
       ),
     );
     const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "closed", reopening: false, error: null }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "closed", reopening: false, error: null }); });
     // 実行
-    act(() => result.current?.reopen());
+    act(() => { result.current.reopen(); });
     // 検証
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "closed", reopening: false, error: "project-index へつながりません" }));
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "closed", reopening: false, error: "project-index へつながりません" }); });
     let answer: () => void = () => undefined;
     const answered = new Promise<void>((resolve) => {
       answer = resolve;
@@ -133,8 +133,8 @@ describe("useSessionStatus", () => {
         return HttpResponse.json({ id: "W-1", reopened: true, closed: false });
       }),
     );
-    act(() => result.current?.reopen());
-    await waitFor(() => expect(result.current?.status).toEqual({ kind: "closed", reopening: true, error: null }));
+    act(() => { result.current.reopen(); });
+    await waitFor(() => { expect(result.current.status).toEqual({ kind: "closed", reopening: true, error: null }); });
     answer();
   });
 });
