@@ -5867,3 +5867,15 @@ files:
   tags:
   - topic:pr
   - pr:1044
+- path: 1044/サーバー.mark.md
+  name: 'PR #1044 サーバーの計画書'
+  description: 'PR #1044「ruff の規則を knowledge の標準テンプレートに合わせ、既存の違反を修正する」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1044
+- path: 1044/要件.mark.md
+  name: 'PR #1044 要件と変更箇所の由来'
+  description: 'PR #1044「ruff の規則を knowledge の標準テンプレートに合わせ、既存の違反を修正する」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1044
