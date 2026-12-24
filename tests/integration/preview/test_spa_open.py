@@ -55,6 +55,18 @@ from preview_heading_diff_helpers import (
     heading_targets,
     range_view,
 )
+from preview_inert_helpers import (
+    FRONT_LAYERS,
+    UNPIN_NAME,
+    BehindPanel,
+    FrontLayer,
+    filter_drawer,
+    open_behind_panel,
+    open_front_layer,
+    pin_comments,
+    side_panel,
+    tabbed_regions,
+)
 from preview_library_helpers import (
     LIBRARY_DRAWN_MS,
     LIBRARY_TIMEOUT_MS,
@@ -3421,7 +3433,16 @@ ITEM_FROM_PANEL = {
     "review": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-1'] button:has-text('A-1の題')", "詳細", "詳細を閉じる", ("panel=comments", "review=1")),
     "edited": ("?tab=docs&panel=pending", "h3 button:has-text('A-1')", "詳細", "詳細を閉じる", ("panel=pending",)),
     "added": ("?tab=docs&panel=pending", "h3 button:has-text('足すタスク')", "タスクを追加", "追加の入力を閉じる", ("panel=pending",)),
+    "thread_rule": ("?tab=docs&panel=comments&thread=TH-2", "button:has-text('CLAUDE.md')", "ローカルルール", "ローカルルールを閉じる", ("panel=comments", "thread=TH-2")),
+    "review_rule": ("?tab=docs&panel=comments&review=1", "li[data-comment='C-2'] button:has-text('CLAUDE.md')", "ローカルルール", "ローカルルールを閉じる", ("panel=comments", "review=1")),
 }
+
+# 左のパネルの中から右のパネルを開いている間と、閉じた後に、Tab でフォーカスが移る区画
+RAISED_REGIONS = {1280: {"left", "right", "topbar", "tabs"}, 390: {"right"}}
+RETURNED_REGIONS = {1280: {"left", "topbar", "tabs"}, 390: {"left"}}
+
+# Esc を押した後に、何も閉じないことを確認するまで待つミリ秒
+ESCAPE_WAIT_MS = 300
 
 
 @pytest.mark.parametrize(
@@ -3434,6 +3455,9 @@ ITEM_FROM_PANEL = {
         pytest.param("edited", 390, id="edited-w390"),
         pytest.param("added", 1280, id="added-w1280"),
         pytest.param("added", 390, id="added-w390"),
+        pytest.param("thread_rule", 1280, id="thread_rule-w1280"),
+        pytest.param("thread_rule", 390, id="thread_rule-w390"),
+        pytest.param("review_rule", 1280, id="review_rule-w1280"),
     ],
 )
 def test_normal_when_item_from_panel_closed(
@@ -3447,32 +3471,43 @@ def test_normal_when_item_from_panel_closed(
     source: str,
     width: int,
 ) -> None:
-    """左のパネルの中から開いた詳細パネル・項目の追加の入力を閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
+    """左のパネルの中から開いた詳細パネル・項目の追加の入力・ローカルルールのペインを閉じると、左のパネルを開いたまま、押した要素へフォーカスを戻す（正常系）。"""
     # 準備
     page.set_viewport_size({"width": width, "height": 800})
-    url, _ = write_panels_preview(
+    url, root = write_panels_preview(
         make_item("A-1"),
         edits=(
             make_edit("E-1", target="A-1", key="description", value="後の説明"),
             make_edit("E-2", target="new-1", op="item-add", key="tasks", value={"title": "足すタスク", "task_type": "作業", "status": "未着手"}, before=None, base=None),
         ),
-        comments=(make_comment("C-1", target="A-1"),),
-        threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")),),
+        comments=(make_comment("C-1", target="A-1"), make_comment("C-2", target="local-rule")),
+        threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")), make_thread("TH-2", target="local-rule")),
     )
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
     search, pressed_selector, opened_name, close_name, kept = ITEM_FROM_PANEL[source]
     open_spa(page, url, search)
     pressed = page.locator("[data-side-panel]").locator(pressed_selector)
     opened = page.get_by_role("complementary", name=opened_name)
     # 実行
     pressed.click()
-    # 検証（閉じるボタンが、左のパネルとグレーアウトより前面にあって押せる）
+    # 検証（幅 390px では、右のパネルの見出しへフォーカスを移す）
     expect(opened).to_be_visible()
-    # 実行
+    if width == 390:
+        expect(opened.get_by_role("heading", level=2).first).to_be_focused()
+    # 実行・検証（ローカルルールのペインが前面にある間は、Esc で何も閉じない）
+    if opened_name == RULE_PANE_NAME:
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(ESCAPE_WAIT_MS)
+        expect(opened).to_be_visible()
+        assert [value for value in kept if value not in page.url] == []
+    # 検証（操作できるパネルにのみ、Tab でフォーカスが移る）
+    assert tabbed_regions(page) == RAISED_REGIONS[width]
+    # 実行（閉じるボタンが、左のパネルとグレーアウトより前面にあって押せる）
     opened.get_by_role("button", name=close_name).click()
     # 検証
     expect(opened).to_have_count(0)
     expect(page.locator("[data-side-panel]")).to_be_visible()
-    expect(page).not_to_have_url(re.compile(r"[?&]id="))
+    expect(page).not_to_have_url(re.compile(r"[?&](id|rule)="))
     assert [value for value in kept if value not in page.url] == []
     page.mouse.move(0, 0)
     assert_focused_without_tooltip(page, pressed)
@@ -3480,3 +3515,247 @@ def test_normal_when_item_from_panel_closed(
     page.keyboard.press("Enter")
     # 検証
     expect(opened).to_be_visible()
+    # 実行（再度閉じる）
+    opened.get_by_role("button", name=close_name).click()
+    # 検証
+    expect(opened).to_have_count(0)
+    assert tabbed_regions(page) == RETURNED_REGIONS[width]
+    # 実行・検証（幅 1280px で左のパネルの中を押してから Esc を押すと、左のパネルが前の画面へ戻る）
+    if opened_name == RULE_PANE_NAME and width == 1280:
+        pressed.click()
+        expect(opened).to_be_visible()
+        side_panel(page).get_by_role("heading", level=2).first.click()
+        page.keyboard.press("Escape")
+        expect(page).not_to_have_url(re.compile(r"[?&](thread|review)="))
+        expect(side_panel(page)).to_be_visible()
+        expect(opened).to_be_visible()
+
+
+@pytest.mark.parametrize(
+    "layer",
+    [pytest.param("comments", id="comments"), pytest.param("pinned", id="pinned"), pytest.param("display", id="display"), pytest.param("pending", id="pending")],
+)
+def test_normal_when_panel_and_drawer_switched(
+    page: Page,
+    write_panels_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_edit: MakeEdit,
+    make_thread: MakeThread,
+    layer: FrontLayer,
+) -> None:
+    """左のパネルと絞り込みのドロワーのどちらかを開くと、開いていた側を閉じる（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url, _ = write_panels_preview(make_item("D-1"), edits=(make_edit("E-1"),), threads=(make_thread("TH-1"),))
+    open_spa(page, url, "?tab=decisions")
+    opener, close_name = FRONT_LAYERS[layer]
+    if layer == "pinned":
+        pin_comments(page)
+        page.get_by_role("button", name=close_name).click()
+        expect(side_panel(page)).to_have_count(0)
+    topbar_button(page, "絞り込み").click()
+    expect(filter_drawer(page)).to_be_visible()
+    before = _history_length(page)
+    # 実行（左のパネルを開く）
+    topbar_button(page, opener).click()
+    # 検証
+    expect(side_panel(page)).to_be_visible()
+    expect(filter_drawer(page)).to_have_count(0)
+    expect(side_panel(page).locator(":focus")).to_have_count(1)
+    assert _history_length(page) == before
+    # 実行（ドロワーを開く）
+    topbar_button(page, "絞り込み").click()
+    # 検証
+    expect(filter_drawer(page)).to_be_visible()
+    expect(side_panel(page)).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"[?&]panel="))
+    expect(filter_drawer(page).locator(":focus")).to_have_count(1)
+    assert _history_length(page) == before
+    # 実行・検証（ピン止めしたコメントの一覧は、再度開くとピン止めのまま）
+    if layer == "pinned":
+        topbar_button(page, opener).click()
+        expect(page.get_by_role("button", name=UNPIN_NAME)).to_have_attribute("aria-pressed", "true")
+
+
+def test_normal_when_back_to_opened_panel(
+    page: Page, write_panels_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread
+) -> None:
+    """ドロワーを開いたまま `panel` を持つ履歴へ戻ると、左のパネルを開いてドロワーを閉じる（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url, _ = write_panels_preview(make_item("A-1"), threads=(make_thread("TH-1", make_post("TH-1-1", body="A-1 を確認する")),))
+    open_spa(page, url, "?tab=docs&panel=comments&thread=TH-1")
+    side_panel(page).locator("[data-part=body] button").click()
+    expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
+    topbar_button(page, "絞り込み").click()
+    expect(filter_drawer(page)).to_be_visible()
+    expect(side_panel(page)).to_have_count(0)
+    # 実行
+    page.go_back()
+    # 検証
+    expect(page).to_have_url(re.compile(r"[?&]panel=comments"))
+    expect(page).to_have_url(re.compile(r"[?&]thread=TH-1"))
+    expect(page).not_to_have_url(re.compile(r"[?&]id="))
+    expect(side_panel(page).get_by_role("button", name="一覧へ戻る")).to_be_visible()
+    expect(side_panel(page)).to_contain_text("を確認する")
+    expect(filter_drawer(page)).to_have_count(0)
+
+
+# 開いたパネルごとの、Tab でフォーカスが移る区画（後ろに右のパネルが無い場合と、ある場合）
+FRONT_REGIONS: dict[tuple[FrontLayer, int], tuple[set[str], set[str]]] = {
+    ("comments", 1280): ({"left", "topbar", "tabs"}, {"left", "topbar", "tabs"}),
+    ("comments", 390): ({"left"}, {"left"}),
+    ("pinned", 1280): ({"left", "topbar", "tabs", "main"}, {"left", "topbar", "tabs", "main", "right"}),
+    ("pinned", 390): ({"left"}, {"left"}),
+    ("display", 1280): ({"left", "topbar", "tabs"}, {"left", "topbar", "tabs"}),
+    ("display", 390): ({"left"}, {"left"}),
+    ("pending", 1280): ({"left", "topbar", "tabs"}, {"left", "topbar", "tabs"}),
+    ("pending", 390): ({"left"}, {"left"}),
+    ("drawer", 1280): ({"drawer", "topbar", "tabs"}, {"drawer", "topbar", "tabs"}),
+    ("drawer", 390): ({"drawer", "topbar", "tabs"}, {"drawer"}),
+}
+
+# 開いたパネルを閉じた後に、Tab でフォーカスが移る区画
+CLOSED_REGIONS = {"main", "right", "topbar", "tabs"}
+
+
+@pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
+@pytest.mark.parametrize(
+    "behind",
+    [pytest.param("none", id="behind_none"), pytest.param("detail", id="behind_detail"), pytest.param("rule", id="behind_rule"), pytest.param("add", id="behind_add")],
+)
+@pytest.mark.parametrize(
+    "layer",
+    [
+        pytest.param("comments", id="comments"),
+        pytest.param("pinned", id="pinned"),
+        pytest.param("display", id="display"),
+        pytest.param("pending", id="pending"),
+        pytest.param("drawer", id="drawer"),
+    ],
+)
+def test_normal_when_behind_panel_inert(
+    page: Page,
+    write_panels_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_edit: MakeEdit,
+    make_thread: MakeThread,
+    call_tool: CallTool,
+    layer: FrontLayer,
+    behind: BehindPanel,
+    width: int,
+) -> None:
+    """左のパネルかドロワーを開いている間、後ろの画面を操作できなくし、閉じると戻す（正常系）。"""
+    # 準備（幅 1280px で両方を開いてから、確認する幅にする）
+    page.set_viewport_size(WIDE_SIZE)
+    url, root = write_panels_preview(make_item("D-1"), make_item("D-2"), edits=(make_edit("E-1"),), threads=(make_thread("TH-1"),))
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    open_behind_panel(page, url, behind)
+    front = open_front_layer(page, layer)
+    page.set_viewport_size({"width": width, "height": 800})
+    close = front.get_by_role("button", name=FRONT_LAYERS[layer][1])
+    without_right, with_right = FRONT_REGIONS[layer, width]
+    regions = without_right if behind == "none" else with_right
+    # 実行・検証（開いたパネルが前に出て、閉じるボタンを押せる）
+    close.click(trial=True)
+    assert tabbed_regions(page) == regions
+    # 実行（入力欄から離れ、記録を書き換えて再描画する）
+    close.focus()
+    updated = write_tool(call_tool, "update", workspace=str(root), id="D-1", item={"title": "書き換えた題"})
+    assert updated.is_error is False, updated.text
+    # 検証
+    expect(page.locator("main#main")).to_contain_text("書き換えた題", timeout=UPDATE_TIMEOUT_MS)
+    assert tabbed_regions(page) == regions
+    # 実行（全体の検索を開いて閉じる）
+    search_dialog = page.get_by_role("dialog", name="すべての項目を検索")
+    page.keyboard.press("Control+k")
+    expect(search_dialog).to_be_visible()
+    page.keyboard.press("Escape")
+    # 検証
+    expect(search_dialog).to_be_hidden()
+    assert tabbed_regions(page) == regions
+    # 実行（全体の検索の結果から D-2 を開く）
+    page.keyboard.press("Control+k")
+    page.get_by_role("textbox", name="検索キーワード").fill("D-2")
+    page.get_by_role("option").filter(has_text="D-2の題").click()
+    # 検証
+    expect(search_dialog).to_be_hidden()
+    expect(page.get_by_role("complementary", name="詳細")).to_contain_text("D-2の題")
+    expect(front).to_be_visible()
+    assert tabbed_regions(page) == with_right
+    # 実行（開いたパネルを閉じる）
+    close.click()
+    # 検証
+    expect(front).to_have_count(0)
+    expect(page.locator("[inert] :is(header, nav, main, aside), :is(header, nav, main, aside)[inert]")).to_have_count(0)
+    assert tabbed_regions(page) == CLOSED_REGIONS
+
+
+def test_normal_when_panel_opened_without_drawer_screen(page: Page, write_panels_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread) -> None:
+    """ドロワーを開いたまま概要へ移り、左のパネルを開いて一覧の画面へ戻っても、ドロワーは開かない（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url, _ = write_panels_preview(make_item("D-1"), threads=(make_thread("TH-1"),))
+    open_spa(page, url, "?tab=decisions")
+    tabs = page.get_by_role("navigation", name="項目の種類")
+    topbar_button(page, "絞り込み").click()
+    expect(filter_drawer(page)).to_be_visible()
+    # 実行（概要へ移り、コメントの一覧を開いてから、検討事項へ戻る）
+    tabs.locator("[data-tab=overview]").click()
+    expect(filter_drawer(page)).to_have_count(0)
+    topbar_button(page, "コメント").click()
+    expect(side_panel(page)).to_be_visible()
+    tabs.locator("[data-tab=decisions]").click()
+    # 検証
+    expect(page.locator("main#main")).to_contain_text("D-1の題")
+    expect(side_panel(page)).to_be_visible()
+    expect(filter_drawer(page)).to_have_count(0)
+    # 実行（コメントの一覧を閉じる）
+    page.get_by_role("button", name="コメントの一覧を閉じる").click()
+    # 検証
+    expect(side_panel(page)).to_have_count(0)
+    page.wait_for_timeout(ESCAPE_WAIT_MS)
+    expect(filter_drawer(page)).to_have_count(0)
+
+
+@pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
+def test_normal_when_raised_local_rule_in_trail(
+    page: Page, write_panels_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, width: int
+) -> None:
+    """コメントの一覧から開いた右のパネルを前面に重ねたまま、ローカルルールのペインと詳細パネルの間を移る（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url, root = write_panels_preview(make_item("D-1"), threads=(make_thread("TH-1", target="D-1"), make_thread("TH-2", target="local-rule")))
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    detail = page.get_by_role("complementary", name="詳細")
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
+    # 実行（TH-1 の向けた先の「D-1」を押す）
+    side_panel(page).locator("button", has_text="D-1の題").click()
+    # 検証
+    detail.get_by_role("button", name="詳細を閉じる").click(trial=True)
+    # 実行（一覧へ戻って TH-2 を開き、向けた先の「CLAUDE.md」を押してから、確認する幅にする）
+    side_panel(page).get_by_role("button", name="一覧へ戻る").click()
+    side_panel(page).locator("[data-focus='thread:TH-2']").click()
+    pressed = side_panel(page).locator("button", has_text="CLAUDE.md")
+    pressed.click()
+    expect(pane).to_be_visible()
+    page.set_viewport_size({"width": width, "height": 800})
+    # 検証
+    pane.get_by_role("button", name="ローカルルールを閉じる").click(trial=True)
+    # 実行（前の項目へ戻る）
+    pane.get_by_role("button", name="前の項目へ戻る").click()
+    # 検証
+    expect(pane).to_have_count(0)
+    detail.get_by_role("button", name="詳細を閉じる").click(trial=True)
+    # 実行（次の項目へ進む）
+    detail.get_by_role("button", name="次の項目へ進む").click()
+    # 検証
+    expect(detail).to_have_count(0)
+    # 実行（ペインを閉じる）
+    pane.get_by_role("button", name="ローカルルールを閉じる").click()
+    # 検証
+    expect(pane).to_have_count(0)
+    page.get_by_role("button", name="コメントの一覧を閉じる").click(trial=True)
+    expect(page).to_have_url(re.compile(r"[?&]thread=TH-2"))
+    expect(pressed).to_be_focused()

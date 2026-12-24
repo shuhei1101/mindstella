@@ -68,7 +68,7 @@ def test_no_tag_condition(open_story: OpenStory) -> None:
 
 
 def test_open(open_story: OpenStory) -> None:
-    """名前の入力を開き、「キャンセル」と「保存」を右に並べる（正常系）。"""
+    """名前の入力を必須のマーカー `*` を付けて開き、「キャンセル」と「保存」を右に並べる（正常系）。"""
     # 準備・実行
     page = open_story("shared-presetsave--open")
     name = page.get_by_label("プリセットの名前")
@@ -76,6 +76,9 @@ def test_open(open_story: OpenStory) -> None:
     save = page.get_by_role("button", name="保存", exact=True)
     # 検証
     expect(name).to_have_value("廃止する画面")
+    expect(name).to_have_accessible_name("プリセットの名前")
+    expect(name).to_have_attribute("aria-required", "true")
+    expect(page.locator("label", has_text="プリセットの名前").locator("[aria-hidden=true]")).to_have_text("*")
     expect(name).not_to_have_attribute("aria-invalid", "true")
     cancel_box = cancel.bounding_box()
     save_box = save.bounding_box()

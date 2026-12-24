@@ -1973,12 +1973,14 @@ def test_edit_view_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_title_input_label(page: Page, spa_preview: str) -> None:
-    """タイトルの入力の名前は「タイトル」（正常系）。"""
+    """タイトルの入力の名前は「タイトル」で、必須のマーカー `*` を出す（正常系）。"""
     # 準備・実行
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     _panel(page).get_by_role("button", name="編集する").click()
     # 検証
-    expect(page.get_by_role("form", name="D-1 を編集").get_by_role("textbox", name="タイトル")).to_have_value("記録の形")
+    form = page.get_by_role("form", name="D-1 を編集")
+    expect(form.get_by_role("textbox", name="タイトル", exact=True)).to_have_value("記録の形")
+    expect(form.locator("label", has_text="タイトル").locator("[aria-hidden=true]")).to_have_text("*")
 
 
 def test_option_inputs_visible(page: Page, spa_preview: str) -> None:

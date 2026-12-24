@@ -17,6 +17,7 @@ STATES = (
     "shared-recordtext--card-title-markers",
     "shared-recordtext--marker-hover",
     "shared-recordtext--marker-row-focus",
+    "shared-recordtext--marker-row-escape",
     "shared-recordtext--marker-no-tooltip",
     "shared-recordtext--card-link-row-markers",
     "shared-recordtext--search-result-markers",
@@ -120,6 +121,15 @@ def test_marker_row_focus(open_story: OpenStory) -> None:
     # 検証
     expect(page.locator("#storybook-root button")).to_be_focused()
     _assert_d1_tip(page)
+
+
+def test_marker_row_escape(open_story: OpenStory) -> None:
+    """カードのタイトルのボタンにフォーカスして Esc を押すと、ID のツールチップのみが消え、フォーカスはボタンに残る（正常系）。"""
+    # 準備・実行（ストーリーの play でボタンにフォーカスし、Esc を押す）
+    page = open_story("shared-recordtext--marker-row-escape")
+    # 検証
+    expect(page.locator("#storybook-root button")).to_be_focused()
+    expect(page.locator(".term-tip")).to_have_count(0)
 
 
 def test_marker_no_tooltip(open_story: OpenStory) -> None:

@@ -42,6 +42,7 @@ files:
   - topic:部品
   - topic:音声入力
   - topic:結合テスト
+  - topic:入力
 - path: integration/voice_wave_helpers.py
   name: 録音中の波形の結合テストの補助
   description: 録音中の波形のキャンバスを画素で読み込み、棒の数・幅・すき間・右端からの並びを確認する、プレビューと部品の結合テストが共有する関数。波形の確認を追加・変更するときに読む。
@@ -127,6 +128,7 @@ files:
   - topic:ヘルパー
   - topic:本文
   - topic:結合テスト
+  - topic:詳細
 - path: integration/preview/preview_comment_helpers.py
   name: コメントの画面の結合テストの補助
   description: コメントの画面の結合テストが共有する値と、選択・記録の読み取りの関数。テストの準備や共有の操作を追加・変更するときに読む。
@@ -144,6 +146,7 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:結合テスト
+  - topic:マーカー
 - path: integration/preview/preview_library_helpers.py
   name: 描画のライブラリの読み込みが遅れる間の画面の結合テストの補助
   description: 描画のライブラリとフォントの応答を止め、要求が届いたことを確認し、再開する関数と、本文・表・ボードの読み込み中の表示の文言の移り変わりを記録する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
@@ -2061,6 +2064,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:キー操作
+  - topic:詳細
 - path: integration/preview/preview_focus_helpers.py
   name: パネルを閉じた後のフォーカスの結合テストの補助
   description: 左のパネルとドロワーを閉じる操作と、閉じた後のフォーカスとツールチップの検証。閉じた後のフォーカスの結合テストを追加・変更するときに参照する。
@@ -2071,6 +2075,21 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:フォーカス
+  - topic:ドロワー
+- path: integration/preview/preview_inert_helpers.py
+  name: パネルの後ろへフォーカスを移さない結合テストの補助
+  description: 左のパネル・絞り込みのドロワー・右のパネルの開き方と、Tab でフォーカスが移る画面の区画の検証。パネルの後ろを操作できなくする結合テストを追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:フォーカス
+  - topic:パネル
+  - topic:ドロワー
+  - topic:絞り込み
+  - topic:画面
 - path: integration/preview/preview_favorites_helpers.py
   name: お気に入りの画面の結合テストの補助
   description: 画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確かめる、画面の結合テストの共通の手順。テストの準備や共有の操作を追加・変更するときに読む。
@@ -2099,6 +2118,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:音声入力
+  - topic:入力
 - path: integration/preview/preview_width_helpers.py
   name: 横幅の画面の結合テストの補助
   description: 横幅の確かめ（モジュール構成『React』の補足「横幅」）の結合テストが使う場面と検証。テストの準備や共有の操作を追加・変更するときに読む。
