@@ -25,9 +25,18 @@ const errorsOf = async (source: string): Promise<number> => {
 };
 
 describe("eslint.config.js の位置引数の検出", () => {
-  // 位置引数を 2 つ以上受ける export の関数と関数型を誤りにする（正常系）
+  // 位置引数を 2 つ以上受ける関数と関数型を、export の有無によらず誤りにする（正常系）
   test.each([
     "export const f = (a, b) => a;",
+    "const f = (a, b) => a;",
+    "const f = useCallback((a, b) => a, []);",
+    "const f = React.useCallback((a, b) => a, []);",
+    "class A { m(a, b) {} }",
+    "class A { constructor(a, b) {} }",
+    "class A { f = (a, b) => a; }",
+    "const o = { f: (a, b) => a };",
+    "const o = { f(a, b) {} };",
+    "run([{ f: (a, b) => a }]);",
     "export type F = (a: string, b: string) => void;",
     "type P = { onOpen: (a: string, b: string) => void };",
     "type P = { onOpen: ((a: string, b: string) => void) | null };",
@@ -37,11 +46,17 @@ describe("eslint.config.js の位置引数の検出", () => {
     expect(await errorsOf(source)).toBe(1);
   });
 
-  // オブジェクトを受ける関数・export しない関数・コールバックは合格にする（正常系）
+  // オブジェクトを受ける関数・引数に直接記載するコールバック・as で型を断定した関数は合格にする（正常系）
   test.each([
     "export const f = ({ a, b }) => a;",
-    "const f = (a, b) => a;",
+    "const f = ({ a, b }) => a;",
+    "class A { m({ a, b }) {} }",
+    "const o = { f: ({ a, b }) => a };",
     "list.sort((a, b) => a - b);",
+    "new Promise((a, b) => a);",
+    "useMutation({ onSuccess: (a, b) => a });",
+    "new Proxy(t, { get: (a, b) => a });",
+    "const f = ((a, b) => a) as F;",
     "export type F = (target: { a: string; b: string }) => void;",
   ])("object_params_lint_ok (%s)", async (source) => {
     // 実行・検証
