@@ -26,7 +26,9 @@ docs:
   - page: files.yml
     new: false
     change: ベースラインと抑止の一覧の行を、残る記録に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T13:34:46.796396+00:00'
 scope_out:
   - item: migrations/ の既存スクリプトの違反（reportAny 38 件・reportImplicitOverride 3 件）の修正
     reason: 適用済みの手順の変更を、単体テスト test_released_steps_unchanged が禁じているため対応しない
