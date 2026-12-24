@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T23:40:05.568330+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: 先読みの処理を preview-queries の共通の関数にする（MOD-489-125・MOD-489-55）
+    status: done
+    note: 先読みの処理を preview-queries の共通の関数にし（MOD-489-125・MOD-489-55）、ストーリーのルーターの設計書（MOD-1053-1）を新設する
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:58.959682+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 設計書以外に更新するページが無いため対象外

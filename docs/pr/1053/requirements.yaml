@@ -12,8 +12,24 @@ docs:
   - page: docs/module/MOD-489-125.ts.yaml
     new: false
     change: 記録・コメント・編集・スレッドを先読みする共通の関数を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
   - page: docs/module/MOD-489-55.tsx.yaml
     new: false
     change: loader が先読みの共通の関数を呼ぶ記載に変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
+  - page: docs/module/MOD-1053-1.tsx.yaml
+    new: true
+    change: 画面のストーリーのルーター（story-router.tsx）のモジュール構成を新設する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 新設した MOD-1053-1 の行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T23:42:56.865039+00:00'
