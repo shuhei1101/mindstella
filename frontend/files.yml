@@ -270,6 +270,7 @@ files:
   - tool:react
   - tool:svg
   - topic:アイコン
+  - topic:マーカー
   related:
   - to: MOD-489-74
     type: implements
@@ -331,6 +332,7 @@ files:
   tags:
   - tool:react
   - topic:状態
+  - topic:マーカー
   related:
   - to: MOD-988-2
     type: implements
@@ -508,6 +510,9 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:パネル
+  - topic:ドロワー
+  - topic:画面
   related:
   - to: MOD-1031-1
     type: tests
@@ -517,6 +522,9 @@ files:
   tags:
   - tool:react
   - topic:パネル
+  - topic:ドロワー
+  - topic:絞り込み
+  - topic:画面
   related:
   - to: MOD-1031-1
     type: implements
@@ -557,6 +565,7 @@ files:
   description: 詳細の全画面の振る舞いを確かめる単体テスト。詳細の全画面の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-fullscreen/detail-fullscreen.tsx
     type: tests
@@ -565,6 +574,7 @@ files:
   description: 画面設計『詳細の全画面.tsx』の要素と操作を描く。詳細の全画面を変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-489-20
     type: implements
@@ -591,6 +601,12 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:詳細
+  - topic:パネル
+  - topic:項目
+  - topic:編集
+  - topic:マーカー
+  - topic:入力
   related:
   - to: frontend/src/features/detail/detail-panel/components/detail-editor.tsx
     type: tests
@@ -599,6 +615,7 @@ files:
   description: 編集の表示の入力欄を描き、入力欄を離れたらキーの編集を溜める。詳細の編集の表示を変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-489-23
     type: implements
@@ -607,6 +624,7 @@ files:
   description: 戻る・進む・全画面・エクスポート・編集・閉じるを並べる。詳細の見出しを変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-489-24
     type: implements
@@ -641,6 +659,7 @@ files:
   description: 前提・後続・派生元・派生した項目・関連タスク・経緯・関連・参照元を、種類つきの `related` から並べる。関係する項目のセクションを変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-30
     type: implements
@@ -659,6 +678,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:詳細
   related:
   - to: MOD-489-32
     type: tests
@@ -670,11 +690,13 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:検討事項
+  - topic:詳細
 - path: src/features/detail/detail-panel/detail-panel.tsx
   name: 詳細パネル
   description: 画面設計『詳細パネル.tsx』の要素と操作を描く。詳細パネルを変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-489-32
     type: implements
@@ -799,6 +821,7 @@ files:
   description: 設定の画面の入力の Zod スキーマ。設定の画面の入力の検証を変更するときに参照する。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-50
     type: implements
@@ -960,6 +983,7 @@ files:
   description: 項目のカードのボードの状態ごとの Storybook のストーリー。項目のカードのボードの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-60
     type: implements
@@ -976,6 +1000,7 @@ files:
   description: 状態ごとの列にカードを並べたボードと項目のカード。項目のカードのボードを変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-60
     type: implements
@@ -1016,6 +1041,7 @@ files:
   description: チップの入力の状態ごとの Storybook のストーリー。チップの入力の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-170
     type: implements
@@ -1024,6 +1050,7 @@ files:
   description: チップの入力の振る舞いを確かめる単体テスト。チップの入力の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: frontend/src/shared/components/chips-input.tsx
     type: tests
@@ -1032,6 +1059,7 @@ files:
   description: 部品設計『チップの入力.tsx』の props・イベント・状態を持つ。チップの入力を変更するときに参照する。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-63
     type: implements
@@ -1042,11 +1070,13 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:マーカー
 - path: src/shared/components/choice-mark.test.tsx
   name: 案の選択のマーカーの単体テスト
   description: 案の選択のマーカーがチェックのピルを読み上げ名つきで描くことを確かめる単体テスト。案の選択のマーカーの振る舞いを変えるときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-756-1
     type: tests
@@ -1055,11 +1085,13 @@ files:
   description: 利用者が案を選んだ検討事項に、一覧のボード・表で出すマーカー。案の選択のマーカーを変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
 - path: src/shared/components/comment-mark.stories.tsx
   name: コメントのマーカーのストーリー
   description: コメントのマーカーの状態ごとの Storybook のストーリー。コメントのマーカーの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-170
     type: implements
@@ -1068,6 +1100,7 @@ files:
   description: 部品設計『コメントのマーカー.tsx』の props・イベント・状態を持つ。コメントのマーカーを変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-64
     type: implements
@@ -1076,6 +1109,7 @@ files:
   description: 差分のマーカーの状態ごとの Storybook のストーリー。差分のマーカーの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-170
     type: implements
@@ -1084,6 +1118,7 @@ files:
   description: 部品設計『差分のマーカー.tsx』の props・イベント・状態を持つ。差分のマーカーを変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-65
     type: implements
@@ -1148,6 +1183,7 @@ files:
   description: 絞り込みの条件のチップ。絞り込みの条件のチップを変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-489-69
     type: implements
@@ -1156,6 +1192,7 @@ files:
   description: 絞り込みの条件のチップの状態ごとの Storybook のストーリー。絞り込みの条件のチップの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-489-69
     type: implements
@@ -1174,16 +1211,19 @@ files:
   description: 詳細の本文と参照・関連・経緯の欄を、タブ・折りたたみ・背景の色のどれかで分ける。本文と補足の見せ方を変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
 - path: src/features/detail/detail-panel/components/external-doc-info.tsx
   name: 外部の資料の詳細の欄
   description: 詳細パネルに外部の資料の配信元・ブランチ・パスと、AI が修正できない理由・文書が見つからない・配信元につながらないときの文言と再試行を出す。外部の資料の詳細の表示を変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
 - path: src/features/detail/detail-panel/components/external-doc-info.test.tsx
   name: 外部の資料の詳細の欄の単体テスト
   description: 外部の資料の詳細の欄が、取得の状態ごとに AI が修正できない理由・文書が無い文言・配信元につながらない文言と再試行を出すことを確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-813-3
     type: tests
@@ -1246,6 +1286,7 @@ files:
   description: 絞り込みの候補のストアの登録と消去を確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-143-1
     type: tests
@@ -1254,6 +1295,7 @@ files:
   description: 詳細の本文・関連・コメントのタブの切り替えと矢印の操作を確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-159-1
     type: tests
@@ -1262,6 +1304,7 @@ files:
   description: 詳細の見出しの目次のボタンを出す条件を確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-489-24
     type: tests
@@ -1278,6 +1321,8 @@ files:
   description: 絞り込みのドロワーの状態ごとの Storybook のストーリー。絞り込みのドロワーの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:ドロワー
+  - topic:絞り込み
   related:
   - to: MOD-489-170
     type: implements
@@ -1286,6 +1331,8 @@ files:
   description: 絞り込みのドロワーの振る舞いを確かめる単体テスト。絞り込みのドロワーの振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:ドロワー
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/components/filter-drawer.tsx
     type: tests
@@ -1294,6 +1341,8 @@ files:
   description: 部品設計『絞り込み.tsx』の props・イベント・状態を持つ。絞り込みのドロワーを変更するときに参照する。
   tags:
   - tool:react
+  - topic:ドロワー
+  - topic:絞り込み
   related:
   - to: MOD-489-70
     type: implements
@@ -1592,6 +1641,7 @@ files:
   description: 保存待ちのマーカーの状態ごとの Storybook のストーリー。保存待ちのマーカーの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-170
     type: implements
@@ -1600,6 +1650,7 @@ files:
   description: 部品設計『保存待ちのマーカー.tsx』の props・イベント・状態を持つ。保存待ちのマーカーを変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-78
     type: implements
@@ -1747,6 +1798,7 @@ files:
   description: 削除した項目の帯の状態ごとの Storybook のストーリー。削除した項目の帯の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-170
     type: implements
@@ -1755,6 +1807,7 @@ files:
   description: 部品設計『削除した項目の帯.tsx』の props・イベント・状態を持つ。削除した項目の帯を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-80
     type: implements
@@ -1763,6 +1816,7 @@ files:
   description: 項目の一覧の表の状態ごとの Storybook のストーリー。項目の一覧の表の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-170
     type: implements
@@ -1771,6 +1825,7 @@ files:
   description: 項目の一覧の表の振る舞いを確かめる単体テスト。項目の一覧の表の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: frontend/src/shared/components/table.tsx
     type: tests
@@ -1780,6 +1835,7 @@ files:
   tags:
   - tool:react
   - topic:テーブル
+  - topic:項目
   related:
   - to: MOD-489-85
     type: implements
@@ -1804,6 +1860,7 @@ files:
   description: 部品設計『本文のマーカーのツールチップ.tsx』の props・イベント・状態を持つ。本文のマーカーのツールチップを変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-87
     type: implements
@@ -1870,6 +1927,7 @@ files:
   description: 描いた本文のリンクとマーカーの付与の振る舞いを確かめる単体テスト。描いた本文のリンクとマーカーの付与の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: frontend/src/shared/core/body-links.ts
     type: tests
@@ -1878,6 +1936,7 @@ files:
   description: '描いた本文に、見出しのリンク・本文のマーカー・項目の ID のリンクを付ける処理。描いた本文のリンクとマーカーの付与を変更するときに参照する。'
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-102
     type: implements
@@ -2007,6 +2066,7 @@ files:
   description: 画面ごとの絞り込みの条件の振る舞いを確かめる単体テスト。画面ごとの絞り込みの条件の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/core/filters.ts
     type: tests
@@ -2015,6 +2075,7 @@ files:
   description: 画面ごとの絞り込みの条件を行に当てる計算。画面ごとの絞り込みの条件を変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-489-110
     type: implements
@@ -2065,6 +2126,7 @@ files:
   description: 一覧の行の絞り込み・並べ替え・ドロワーの条件の組み立て。一覧の行の絞り込みと並べ替えを変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-489-115
     type: implements
@@ -2105,6 +2167,7 @@ files:
   description: 記録の型・索引・関係する項目の振る舞いを確かめる単体テスト。記録の型・索引・関係する項目の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: frontend/src/shared/core/records.ts
     type: tests
@@ -2113,6 +2176,7 @@ files:
   description: 記録の型・索引・関係する項目。記録の型・索引・関係する項目を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-121
     type: implements
@@ -2121,6 +2185,7 @@ files:
   description: '本文のマーカーのツールチップと、見出しへのスクロール・示す箇所。本文のマーカーのツールチップの組み立てを変更するときに参照する。'
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-123
     type: implements
@@ -2145,6 +2210,8 @@ files:
   description: 差分の表示の時点と項目のマーカーのフックの振る舞いを確かめる単体テスト。差分の表示の時点と項目のマーカーのフックの振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
+  - topic:マーカー
   related:
   - to: frontend/src/shared/hooks/use-diff-view.ts
     type: tests
@@ -2153,6 +2220,8 @@ files:
   description: 差分の表示の時点と、項目ごとのマーカーを返す。差分の表示の時点と項目のマーカーのフックを変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
+  - topic:マーカー
   related:
   - to: MOD-489-127
     type: implements
@@ -2217,6 +2286,7 @@ files:
   description: 画面の絞り込みの条件のフックの振る舞いを確かめる単体テスト。画面の絞り込みの条件のフックの振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/hooks/use-screen-filters.ts
     type: tests
@@ -2235,6 +2305,7 @@ files:
   description: 画面の絞り込みの条件を URL とそのタブの保存領域で持つ（制約「保存した絞り込みの条件」）。画面の絞り込みの条件のフックを変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-489-132
     type: implements
@@ -2309,6 +2380,7 @@ files:
   description: 項目の追加の入力。タイトルを離れたときに `item-add` を溜め、残りのキーは返った仮の ID で書き換える。画面から項目を追加するパネルを変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-27
     type: implements
@@ -2317,6 +2389,7 @@ files:
   description: 画面から項目を追加するパネルの振る舞いを確かめる単体テスト。画面から項目を追加するパネルの振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: frontend/src/features/detail/detail-panel/components/item-add-panel.tsx
     type: tests
@@ -2325,6 +2398,7 @@ files:
   description: 書き込めない理由と指している項目の注記の振る舞いを確かめる単体テスト。書き込めない理由と指している項目の注記の振る舞いや期待値を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: frontend/src/shared/components/blocked-note.tsx
     type: tests
@@ -2335,6 +2409,7 @@ files:
   description: 書き込めない理由の表示。書き込めない理由と指している項目の注記を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-59
     type: implements
@@ -2343,6 +2418,7 @@ files:
   description: 本文のマーカーのツールチップの状態ごとの Storybook のストーリー。本文のマーカーのツールチップの状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
 - path: src/shared/stores/edit-session-store.ts
   name: 画面の編集の間の状態のストア
   description: 開いている追加の入力と、直前の保存で書き込めなかった編集と、保存した件数を持つ。画面の編集の間の状態のストアを変更するときに参照する。
@@ -2448,6 +2524,7 @@ files:
   description: タグの式（プリセットと画面のタグの条件）を項目のタグに適用し、条件のチップの文にし、ドロワーに並べるプリセットの件数を数える。タグの式の扱いを変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-659-1
     type: implements
@@ -2528,6 +2605,7 @@ files:
   tags:
   - tool:react
   - topic:ストア
+  - topic:絞り込み
   related:
   - to: MOD-143-1
     type: implements
@@ -2563,11 +2641,13 @@ files:
   description: 詳細の見出しに置く、元の画面の今の並びで前後の項目へ移るボタンと並びの中の位置。前後の項目へ移る操作や見た目を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
 - path: src/shared/components/sibling-nav.stories.tsx
   name: 一覧の並びの前後の項目へ移るボタンのストーリー
   description: 一覧の並びの前後の項目へ移るボタンの状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
   tags:
   - tool:react
+  - topic:項目
 - path: src/shared/components/item-dates.tsx
   name: カードの作成日時・更新日時
   description: カードに並べる項目の作成日時と更新日時。カードの日時の見せ方を変更するときに参照する。
@@ -2703,6 +2783,7 @@ files:
   tags:
   - tool:vitest
   - topic:単体テスト
+  - topic:マーカー
   related:
   - to: MOD-489-123
     type: tests
@@ -2878,6 +2959,7 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:入力
 - path: src/features/comments/shared/reply-form.test.tsx
   name: 返信の入力の単体テスト
   description: 返信の入力の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2885,6 +2967,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/features/comments/shared/reply-form.tsx
     type: tests
@@ -2893,6 +2976,7 @@ files:
   description: 返信の入力（部品設計『返信の入力.tsx』）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-7
     type: implements
@@ -2903,6 +2987,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/features/comments/shared/review-edit-form.tsx
     type: tests
@@ -2911,6 +2996,7 @@ files:
   description: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」（スレッドの書き込みとレビュー中の書き込みの画面と詳細のコメントが使う）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-8
     type: implements
@@ -3025,6 +3111,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
     type: tests
@@ -3033,6 +3120,7 @@ files:
   description: 詳細のコメント。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-489-22
     type: implements
@@ -3714,6 +3802,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/components/filter-chips.tsx
     type: tests
@@ -3812,6 +3901,7 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:入力
 - path: src/shared/components/send-form.test.tsx
   name: コメントの入力の単体テスト
   description: コメントの入力の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -3819,6 +3909,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/shared/components/send-form.tsx
     type: tests
@@ -3827,6 +3918,7 @@ files:
   description: コメントの入力。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-83
     type: implements
@@ -3837,6 +3929,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:項目
   related:
   - to: frontend/src/shared/components/sibling-nav.tsx
     type: tests
@@ -3935,6 +4028,8 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:ドロワー
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/core/list-rows.ts
     type: tests
@@ -3943,6 +4038,7 @@ files:
   description: スレッドの書き込みとレビュー中の書き込みの描いた本文に、項目の ID のボタンとまとまりのリンクを付ける。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-119
     type: implements
@@ -3953,6 +4049,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/core/presets.ts
     type: tests
@@ -3971,6 +4068,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/shared/core/voice.ts
     type: tests
@@ -3979,6 +4077,7 @@ files:
   description: コメント・返信の入力の録音と、カーソルの位置への挿入。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-124
     type: implements
@@ -4118,6 +4217,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/shared/hooks/use-review-editing.ts
     type: tests
@@ -4127,6 +4227,7 @@ files:
   tags:
   - tool:react
   - topic:音声入力
+  - topic:入力
   related:
   - to: MOD-1017-3
     type: implements
@@ -4137,6 +4238,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/shared/hooks/use-voice-input.ts
     type: tests
@@ -4199,6 +4301,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/shared/stores/refresh-hold-store.ts
     type: tests
@@ -4433,6 +4536,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/shared/components/blocked-note.tsx
     type: see_also
@@ -4443,6 +4547,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/shared/components/board.tsx
     type: see_also
@@ -4453,6 +4558,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/shared/components/board.stories.tsx
     type: see_also
@@ -4503,6 +4609,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:入力
   related:
   - to: frontend/src/shared/components/chips-input.tsx
     type: see_also
@@ -4513,6 +4620,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:入力
   related:
   - to: frontend/src/shared/components/chips-input.stories.tsx
     type: see_also
@@ -4523,6 +4631,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:マーカー
   related:
   - to: frontend/src/shared/components/choice-mark.tsx
     type: see_also
@@ -4533,6 +4642,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:マーカー
   related:
   - to: frontend/src/shared/components/choice-mark.stories.tsx
     type: see_also
@@ -4543,6 +4653,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:マーカー
   related:
   - to: frontend/src/shared/components/comment-mark.tsx
     type: see_also
@@ -4583,6 +4694,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:マーカー
   related:
   - to: frontend/src/shared/components/diff-mark.tsx
     type: see_also
@@ -4663,6 +4775,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/components/filter-chips.tsx
     type: see_also
@@ -4673,6 +4786,8 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:ドロワー
+  - topic:絞り込み
   related:
   - to: frontend/src/shared/components/filter-drawer.tsx
     type: see_also
@@ -4703,6 +4818,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:マーカー
   related:
   - to: frontend/src/shared/components/icon.tsx
     type: see_also
@@ -4803,6 +4919,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:マーカー
   related:
   - to: frontend/src/shared/components/pending-mark.tsx
     type: see_also
@@ -4823,6 +4940,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:マーカー
   related:
   - to: frontend/src/shared/components/pending-mark.stories.tsx
     type: see_also
@@ -4883,6 +5001,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/shared/components/removed-band.tsx
     type: see_also
@@ -4923,6 +5042,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:入力
   related:
   - to: frontend/src/shared/components/send-form.tsx
     type: see_also
@@ -4943,6 +5063,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/shared/components/sibling-nav.tsx
     type: see_also
@@ -4953,6 +5074,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/shared/components/table.tsx
     type: see_also
@@ -4963,6 +5085,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/shared/components/table.stories.tsx
     type: see_also
@@ -5183,6 +5306,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-fullscreen/detail-fullscreen.tsx
     type: see_also
@@ -5193,6 +5317,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/detail-panel-screen.stories.tsx
     type: see_also
@@ -5203,6 +5328,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/detail-panel.tsx
     type: see_also
@@ -5223,6 +5349,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
     type: see_also
@@ -5233,6 +5360,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/components/detail-editor.tsx
     type: see_also
@@ -5243,6 +5371,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/components/detail-header.tsx
     type: see_also
@@ -5253,6 +5382,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/components/detail-supplements.tsx
     type: see_also
@@ -5263,6 +5393,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:詳細
   related:
   - to: frontend/src/features/detail/detail-panel/components/external-doc-info.tsx
     type: see_also
@@ -5273,6 +5404,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/features/detail/detail-panel/components/item-add-panel.tsx
     type: see_also
@@ -5303,6 +5435,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:項目
   related:
   - to: frontend/src/features/detail/detail-panel/components/related-list.tsx
     type: see_also
@@ -5343,6 +5476,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:入力
   related:
   - to: frontend/src/features/comments/shared/reply-form.tsx
     type: see_also
@@ -5353,6 +5487,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:入力
   related:
   - to: frontend/src/features/comments/shared/review-edit-form.tsx
     type: see_also
@@ -5503,6 +5638,7 @@ files:
   - tool:css
   - tool:mantine
   - topic:スタイル
+  - topic:入力
   related:
   - to: MOD-892-4
     type: implements
@@ -5511,6 +5647,7 @@ files:
   description: 関係する項目の行にタイトルの全文を title 属性で付ける処理を確認する単体テスト。テストを追加・修正する場合に参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-30
     type: tests
@@ -5672,6 +5809,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   - topic:状態
+  - topic:マーカー
   related:
   - to: frontend/src/shared/core/status-marks.ts
     type: tests

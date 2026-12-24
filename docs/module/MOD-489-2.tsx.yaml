@@ -231,13 +231,19 @@ components:
         summary: コメントの一覧から開いたローカルルールのペインのみを前に出す
         condition: '表示の幅 1440 で、`target: local-rule` のスレッド TH-7 の向けた先の「CLAUDE.md」を押す。`parametrize`: そのまま / 別のスレッドの向けた項目 T-1 を押し、詳細パネルの「←」を押す / トップバーのローカルルールのボタンでペインを閉じて開き直す'
         mock: MSW
-        expected: ペインが `data-raised` を持ち、コメントの一覧が `aria-modal` を持たない / 同じ / ペインが `data-raised` を持たず、コメントの一覧が `aria-modal` を持つ
+        expected: ペインが `data-raised` を持ち、コメントの一覧の `aria-modal` が `false` / 同じ / ペインが `data-raised` を持たず、コメントの一覧の `aria-modal` が `true`
       - name: test_preview_shell_when_rule_closed_focus
         case: 正常
         summary: ローカルルールのペインを閉じた後に、開いた場所へフォーカスを移す
         condition: '`parametrize`: 補足「閉じた後のフォーカス」のローカルルールのペインの表の行ごとに操作し、閉じるボタンで閉じる'
         mock: MSW
         expected: 表の要素にフォーカスがある
+      - name: test_preview_shell_when_left_inert_focus
+        case: 正常
+        summary: 左のパネルが後ろになる幅では、開いた右のパネルの見出しへフォーカスを移し、閉じると押した要素へ戻す
+        condition: '左のパネルの中から右のパネルを開き、閉じるボタンで閉じる。`parametrize`: 幅 390 で、スレッドの向けた項目 T-1 / 幅 390 で、保存待ちのパネルの T-1 の見出し / 幅 390 で、保存待ちのパネルの追加する項目の見出し / 幅 1440 で、スレッドの向けた項目 T-1'
+        mock: MSW・`window.innerWidth`
+        expected: 開いた後のフォーカスが、詳細パネルのタイトル / 同じ / 見出し「タスクを追加」 / 押した要素。閉じた後は、どれも押した要素
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -375,4 +381,5 @@ notes:
     | コメントの一覧 / ピン止めしたコメントの一覧 / 表示の設定 / 保存待ちのパネルを開き、絞り込みのボタンを押す | URL に `panel` が無く、履歴の数とピン止めの設定が変わらず、ドロワーの中にフォーカスがある |
     | ドロワーを開いて概要のタブへ移り、コメントの一覧を開いて閉じ、タスクのタブへ戻る | ドロワーは開かない |
     | コメントの一覧を開いてスレッドの向けた項目を押し、詳細パネルと一覧を閉じてドロワーを開き、ブラウザの「戻る」を押す | コメントの一覧が開き、ドロワーが無い |
+  後ろになった左のパネルのフォーカス: 内部のフック `useRaisedPanelFocus(leftInert)` に、`inertScopeOf` の `left` を指定する。`leftInert` が真になった後の `useEffect` で、フォーカスが `body` か `inert` の要素の中にある場合のみ、`raisedPanelHeading()`（モジュール構成『focus-targets』）へスクロールさせずに移す。ローカルルールのペインと詳細の全画面のように、中身が自分でフォーカスを移した場合は動かさない。左のパネルを操作できる幅（901px 以上）では、押した要素に残す
 visibility: internal

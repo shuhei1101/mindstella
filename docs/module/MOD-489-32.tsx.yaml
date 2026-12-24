@@ -157,4 +157,5 @@ notes:
   閉じた後のフォーカス: 『preview-shell』が扱う。詳細の全画面へ切り替えるとこの部品は画面から削除されるため、この部品では閉じたかを判定できない
   詳細の中からの移動: '`DetailContent` の中のリンクと、一覧の並びの前後への移動では、`openItem`・`openSibling` に `within: true` を指定する（モジュール構成『use-preview-search』の「右のパネルを開いた経路の記録」）。詳細の全画面も同じ'
   後ろの画面の inert: 'props に `inert?: boolean`（既定は偽。モジュール構成『inert-scope』の `right`）を加え、`aside` の `inert` に指定する'
+  後ろになった左のパネルのフォーカス: タイトルの `h2` に `tabIndex={-1}` を指定し、外枠がフォーカスを移せるようにする（モジュール構成『preview-shell』の補足「後ろになった左のパネルのフォーカス」）
 visibility: internal

@@ -174,6 +174,22 @@ functions:
         condition: '`parametrize`: ボタンにフォーカスして呼び、別のボタンへ移してから元のボタンへ戻す / `body` にフォーカスがある状態で呼ぶ'
         mock: なし
         expected: 呼んだ後は `isReturnedFocus` が真で、戻した後は偽 / 例外が発生せず、`isReturnedFocus(document.body)` が偽
+  - name: raisedPanelHeading
+    title: 前に出した右のパネルの見出しの検索
+    kind: 関数
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 共通
+    summary: 左のパネルより前に出した右のパネル（`[data-raised]`）の最初の `h2` を返却する。『preview-shell』が、左のパネルが後ろになった場合のフォーカスの移動に使用する
+    returns:
+      type: HTMLElement | null
+      description: 見出し。前に出した右のパネルが無ければ `null`
+    unit_tests:
+      - name: test_raised_panel_heading
+        case: 正常
+        summary: 前に出した右のパネルの見出しのみを返却する
+        condition: '左のパネルと右のパネルに `h2` がある。`parametrize`: 右のパネルが `data-raised` を持ち、本文にも `h2` がある / 右のパネルが `data-raised` を持たない'
+        mock: なし
+        expected: 右のパネルの最初の `h2` / `null`
 notes:
   単体テスト: 同じフォルダの `focus-targets.test.ts` に配置する（knowledge の規約『フォルダ構成』）
   検索に使用する属性: トップバーのボタンの読み上げの名前は件数と未読で変わるため、名前では検索しない。フォーカスを移す要素に既に使用している `data-focus` に統一し、『topbar』と『list-screen』が付ける
@@ -181,6 +197,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `markFocusReturned` | フォーカスの記録・再び出さない・returned・escapedOn | このファイルの `focusReturned`（移してから記録する）、『tooltips』の内部の変数 `escapedOn`（ボタンのツールチップのみの記録） | 既存を広げる（同フローチャートの q3 が YES）。「フォーカスが離れるまでツールチップを出さない要素」という同じ記録を使用し、フォーカスを移さない場合の関数を追加する |
+    | `raisedPanelHeading` | 右のパネルの見出し・heading・data-raised | このファイルの `leftPanelHeading`（左のパネルの見出しを検索する） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q4 が NO）。対象のパネルと、前に出しているかの条件が異なる |
     | `openerButton`・`OpenerName` | トップバーのボタン・開いたボタン・opener・RULE_BUTTON_SELECTOR・data-focus | 『local-rule-panel』の `RULE_BUTTON_SELECTOR`（読み上げの名前で検索する） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES。共通の配置先へ移して全ての種類のボタンに対応させ、`RULE_BUTTON_SELECTOR` は削除する） |
     | `leftPanelHeading`・`addItemButton` | 見出し・左のパネル・項目追加・heading・onAdd | 各パネルが内部に持つ見出しの `ref` | 別に新規作成する（同フローチャートの q2 が NO）。パネルの外から見出しとボタンを検索する処理が無い |
     | `listedItem` | 行・カード・data-key・data-id・locatedElement | 『list-screen』の内部の関数 `locatedElement`（開いている項目の要素を、表示形式を受けて検索する） | 別に新規作成する（同フローチャートの q4 が NO）。`locatedElement` は `aria-current="true"` の行を検索し、描き終えたかの判定にも使用するが、閉じた後の行は `aria-current` を持たない |
