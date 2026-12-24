@@ -1,0 +1,94 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更するコードには設計書があるため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 関数の引数の受け方のみの変更で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖（業務フロー）を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目が変わらないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: サブシステムの外部インターフェースを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーのツールと説明文を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: 部品設計
+    status: todo
+    note: 位置引数で記載しているイベントの値を、オブジェクトの記載に合わせる
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作が変わらないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T10:23:56.382918+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: 対象の関数・関数型の引数の記載を合わせ、修正しない関数を確定する。MOD-489-170 の抑止の記載も合わせる
+  - process: ドキュメント修正
+    status: todo
+    note: LIB-489-6・TP-489-1 の抑止の記載の確認。変更が要る箇所のみ修正する
+  - process: 単体テスト作成
+    status: todo
+    note: 既存の単体テストの呼び出しを、変更後の引数に合わせる
+  - process: 実装
+    status: todo
+    note: 対象の関数・関数型・呼び出し元の修正、抑止の一覧の更新、画面のビルドの出力、反映作業のスクリプト
+  - process: 結合テスト作成
+    status: todo
+    note: 結合テストは追加しない。実行範囲の判定と実行のみ
