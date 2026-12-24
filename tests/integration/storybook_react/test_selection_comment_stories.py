@@ -8,6 +8,8 @@ from playwright.sync_api import Page, ViewportSize, expect
 
 from json_values import as_dict, as_float
 
+from .story_play_helpers import assert_play_succeeded
+
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
 
@@ -135,8 +137,10 @@ def test_focus(open_story: OpenStory) -> None:
 
 def test_below(open_story: OpenStory) -> None:
     """上に収まらない。選んだ範囲の末尾の下に、末尾の行の左端に合わせて出し、ツールチップは起点の下に出す（正常系）。"""
-    # 準備・実行
+    # 準備（ストーリーの操作もポインターを動かすため、終わるまで待つ）
     page = open_story("shared-selectioncomment--below")
+    assert_play_succeeded(page)
+    # 実行
     page.hover(PILL)
     # 検証
     box = as_dict(cast("object", page.evaluate(PILL_BOX_SCRIPT)))
@@ -151,9 +155,10 @@ def test_below(open_story: OpenStory) -> None:
 
 def test_narrow(page: Page, open_story: OpenStory) -> None:
     """幅 390px で選んだ範囲が画面の端に寄る。起点を画面の端から 8px の内側に収め、ツールチップも画面の端から 8px の内側に収める（正常系）。"""
-    # 準備（起点の位置は描くときの画面の幅で決定するので、幅を変えてから開く）
+    # 準備（起点の位置は描くときの画面の幅で決定するので、幅を変えてから開く。ストーリーの操作もポインターを動かすため、終わるまで待つ）
     page.set_viewport_size(NARROW_SIZE)
     open_story("shared-selectioncomment--narrow")
+    assert_play_succeeded(page)
     # 実行
     page.hover(PILL)
     expect(page.locator(TIP)).to_have_text(PILL_NAME)
@@ -250,9 +255,10 @@ def test_with_search_below(open_story: OpenStory) -> None:
 
 def test_with_search_narrow(page: Page, open_story: OpenStory) -> None:
     """幅 390px で選んだ範囲が右端に寄る。2 つの丸を画面の端から 8px の内側に収め、ツールチップも画面の端から 8px の内側に収める（正常系）。"""
-    # 準備（起点の位置は描くときの画面の幅で決定するので、幅を変えてから開く）
+    # 準備（起点の位置は描くときの画面の幅で決定するので、幅を変えてから開く。ストーリーの操作もポインターを動かすため、終わるまで待つ）
     page.set_viewport_size(NARROW_SIZE)
     open_story("shared-selectioncomment--with-search-narrow")
+    assert_play_succeeded(page)
     # 実行
     page.hover(SEARCH_PILL)
     expect(page.locator(TIP)).to_have_text(SEARCH_NAME)
