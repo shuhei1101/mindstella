@@ -199,8 +199,8 @@ text.df-t-chg { font-weight: 700 !important; }
 .df-removed li { padding: rem(1px) rem(6px); border-radius: rem(3px); background: var(--mantine-color-df-del-bg); color: var(--mantine-color-text); text-decoration: line-through; }
 .df-removed .df-sign { display: inline-block; margin-right: rem(4px); color: var(--mantine-color-df-del); font-weight: 700; text-decoration: none; }
 
-/* 行ごとの差分の Raw: 行の面を端まで塗るため、左右の余白を行に持たせる */
-/* 行の中の読み上げ用の文字（position: absolute）を中に収める。収めないと、スクロールする本文の外の要素が縦に伸びる */
+/* 行ごとの差分の Raw: 行の面を端まで塗るため、左右の余白を行に持たせる。
+   position: relative は、行の中の読み上げ用の文字（position: absolute）を中に収める。収めないと、スクロールする本文の外の要素が縦に伸びる */
 .dg-raw.df-raw { position: relative; padding: rem(6px) 0; }
 .df-raw .df-line { display: block; padding-right: rem(12px); padding-left: 2em; text-indent: -2em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .df-raw .df-line .df-sign { display: inline-block; width: 2em; text-indent: 0; text-align: center; color: var(--mantine-color-subtle); text-decoration: none; }
