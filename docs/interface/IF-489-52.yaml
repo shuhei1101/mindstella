@@ -857,7 +857,7 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が `rename_source_config` の 1 件'
+      - '`steps` が v0.14.0 の 7 件目（`rename_source_config`）〜14 件目の 8 件で、どれも `op: call`'
       - '`.mindstella/project-index.yaml` の中身が呼ぶ前の `.mindstella/dev-docs.yaml` と同じで、`.mindstella/dev-docs.yaml` が無い'
       - 記録の YAML・本文の中身が呼ぶ前と同じ
     test: test_normal_when_source_config_renamed
