@@ -184,8 +184,10 @@ docs:
     updated_at: '2026-12-24T04:47:07.940614+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
-    change: パネル・ドロワーを閉じた後に、開いたボタンへフォーカスが戻ることを追加する（#1003）
-    status: todo
+    change: パネル・ドロワーを閉じた後のフォーカスの戻り先と、保存待ちのパネルから開いた項目が前に出ることを追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:58:28.332257+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 結合テスト（フロント）に、Chromium を端末の音声のサーバーへ接続させないことと理由を追加する（#1021）
