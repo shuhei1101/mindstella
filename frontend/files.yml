@@ -258,6 +258,7 @@ files:
   - tool:react
   - topic:部品
   - topic:通知
+  - topic:項目
   related:
   - to: MOD-540-8
     type: implements
@@ -303,6 +304,7 @@ files:
   - tool:react
   - topic:トップバー
   - topic:部品
+  - topic:絞り込み
   related:
   - to: MOD-489-88
     type: implements
@@ -431,6 +433,7 @@ files:
   tags:
   - tool:zustand
   - topic:音声入力
+  - topic:入力
   related:
   - to: MOD-489-254
     type: implements
@@ -541,6 +544,7 @@ files:
   description: '`tab` の画面と、詳細・変更履歴・保存待ちのパネル・コメントの一覧・表示の設定を重ねて描く SPA の外枠。features の画面を組むのはここだけ。SPA の外枠を変更するときに参照する。'
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-489-2
     type: implements
@@ -616,6 +620,7 @@ files:
   tags:
   - tool:react
   - topic:詳細
+  - topic:入力
   related:
   - to: MOD-489-23
     type: implements
@@ -813,6 +818,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx
     type: tests
@@ -918,6 +924,7 @@ files:
   tags:
   - tool:react
   - tool:storybook
+  - topic:項目
   related:
   - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
     type: tests
@@ -1201,6 +1208,8 @@ files:
   description: 今の絞り込みのタグの条件に名前を付けてプリセットとして保存する入力。保存の操作・名前の入力・エラーの見た目を変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
+  - topic:入力
 - path: src/shared/components/preset-save.stories.tsx
   name: プリセットの保存のストーリー
   description: プリセットの保存の状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
@@ -1251,6 +1260,7 @@ files:
   tags:
   - tool:react
   - topic:キー操作
+  - topic:ドロワー
   related:
   - to: MOD-991-1
     type: implements
@@ -1270,6 +1280,7 @@ files:
   tags:
   - tool:react
   - topic:フォーカス
+  - topic:ドロワー
   related:
   - to: MOD-1024-1
     type: implements
@@ -1313,6 +1324,7 @@ files:
   description: 一覧の画面の枠が絞り込みの候補をストアへ登録する処理を確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-489-76
     type: tests
@@ -1378,6 +1390,7 @@ files:
   - tool:mantine
   - topic:部品
   - topic:バッジ
+  - topic:マーカー
   related:
   - to: MOD-943-1
     type: implements
@@ -1609,6 +1622,9 @@ files:
   description: 一覧の画面の枠（表示形式の切り替え・項目の追加・削除した項目の帯・絞り込みのドロワーと表の状態）。一覧の画面の枠を変更するときに参照する。
   tags:
   - tool:react
+  - topic:ドロワー
+  - topic:絞り込み
+  - topic:項目
   related:
   - to: MOD-489-76
     type: implements
@@ -1785,11 +1801,14 @@ files:
   description: 記録の文字の部品の、リンクとマーカーの見せ方のストーリーで、ID をリンクにする場所の見せ方を確認するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
 - path: src/shared/components/record-text.tsx
   name: 記録の文字
   description: 記録の文字を描き、記録にある項目の ID・スレッドの ID をリンクかマーカーにする部品で、記録の文字の ID の見せ方を変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
+  - topic:項目
   related:
   - to: MOD-701-1
     type: implements
@@ -1922,6 +1941,7 @@ files:
   description: 外部の資料であることを「外部」の文字と配信元・ブランチで示す札。一覧のカード・表と詳細パネルの外部の資料の表示を変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
 - path: src/shared/core/body-links.test.ts
   name: 描いた本文のリンクとマーカーの付与の単体テスト
   description: 描いた本文のリンクとマーカーの付与の振る舞いを確かめる単体テスト。描いた本文のリンクとマーカーの付与の振る舞いや期待値を変更するときに参照する。
@@ -1937,6 +1957,7 @@ files:
   tags:
   - tool:react
   - topic:マーカー
+  - topic:項目
   related:
   - to: MOD-489-102
     type: implements
@@ -2044,20 +2065,22 @@ files:
     type: implements
 - path: src/shared/core/focus-targets.test.ts
   name: 閉じた後にフォーカスを移す要素の検索の単体テスト
-  description: focus-targets.ts（トップバーのボタン・左のパネルの見出し・項目追加のボタン・一覧の行とカードの検索と、閉じた後のフォーカスの記録）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  description: focus-targets.ts（トップバーのボタン・左右のパネルの見出し・項目追加のボタン・一覧の行とカードの検索と、閉じた後のフォーカスの記録）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:項目
   related:
   - to: MOD-1024-2
     type: tests
 - path: src/shared/core/focus-targets.ts
   name: 閉じた後にフォーカスを移す要素の検索
-  description: パネルとドロワーを閉じた後にフォーカスを移す要素を画面から検索し、フォーカスを移して記録する関数。移動先の要素か、その要素に付ける属性か、閉じた処理が移したフォーカスの判定を変更するときに参照する。
+  description: パネルとドロワーを開いた後と閉じた後にフォーカスを移す要素を画面から検索し、フォーカスを移して記録する関数。移動先の要素か、その要素に付ける属性か、閉じた処理が移したフォーカスの判定を変更するときに参照する。
   tags:
   - tool:react
   - topic:フォーカス
+  - topic:ドロワー
   related:
   - to: MOD-1024-2
     type: implements
@@ -2127,6 +2150,7 @@ files:
   tags:
   - tool:react
   - topic:絞り込み
+  - topic:ドロワー
   related:
   - to: MOD-489-115
     type: implements
@@ -2143,6 +2167,7 @@ files:
   description: 差分のミニマップのマーカーの計算と操作。差分のミニマップの計算と操作を変更するときに参照する。
   tags:
   - tool:react
+  - topic:マーカー
   related:
   - to: MOD-489-118
     type: implements
@@ -2348,6 +2373,7 @@ files:
   description: 表の列・ピン留め・差分のミニマップ・本文の見せ方・絞り込みの条件・表示する種類・コメントの一覧のピン止めを、端末の保存領域の `mindmap-preview` のキーで読み書きする。個人の表示の上書きを変更するときに読む。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-489-140
     type: implements
@@ -2381,6 +2407,7 @@ files:
   tags:
   - tool:react
   - topic:項目
+  - topic:入力
   related:
   - to: MOD-489-27
     type: implements
@@ -2424,6 +2451,7 @@ files:
   description: 開いている追加の入力と、直前の保存で書き込めなかった編集と、保存した件数を持つ。画面の編集の間の状態のストアを変更するときに参照する。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-138
     type: implements
@@ -2488,6 +2516,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:絞り込み
   related:
   - to: MOD-649-1
     type: tests
@@ -2507,6 +2536,7 @@ files:
   tags:
   - tool:react
   - topic:保存
+  - topic:絞り込み
   related:
   - to: MOD-649-1
     type: implements
@@ -2525,6 +2555,8 @@ files:
   tags:
   - tool:react
   - topic:絞り込み
+  - topic:ドロワー
+  - topic:項目
   related:
   - to: MOD-659-1
     type: implements
@@ -2533,6 +2565,8 @@ files:
   description: タスクの画面の、絞り込みのドロワーでプリセットを選びタグの条件（チェック・式）に入れる前後のストーリー。プリセットとタグの式の状態を確認・追加するときに参照する。
   tags:
   - tool:react
+  - topic:ドロワー
+  - topic:絞り込み
 - path: src/testing/msw/browser.ts
   name: Storybook の MSW の worker
   description: Storybook で共有する MSW の worker。ストーリーごとに応答を差し替えるときに参照する。
@@ -2642,6 +2676,7 @@ files:
   tags:
   - tool:react
   - topic:項目
+  - topic:詳細
 - path: src/shared/components/sibling-nav.stories.tsx
   name: 一覧の並びの前後の項目へ移るボタンのストーリー
   description: 一覧の並びの前後の項目へ移るボタンの状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
@@ -2653,6 +2688,7 @@ files:
   description: カードに並べる項目の作成日時と更新日時。カードの日時の見せ方を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
 - path: src/shared/components/item-dates.stories.tsx
   name: カードの作成日時・更新日時のストーリー
   description: カードの作成日時・更新日時の状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
@@ -2673,6 +2709,7 @@ files:
   description: 押すと項目をお気に入りに登録・解除する星のボタン。カードの右上と表の星の列の星を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-721-3
     type: implements
@@ -2686,6 +2723,7 @@ files:
   description: 絶対パスをクリップボードへコピーし、結果をボタンの上で示すボタン。詳細とローカルルールの見出しのパスのコピーを変更するときに参照する。
   tags:
   - tool:react
+  - topic:詳細
   related:
   - to: MOD-825-1
     type: implements
@@ -2699,6 +2737,7 @@ files:
   description: お気に入りを先頭に並べる・お気に入りだけに絞る・登録と解除の計算。お気に入りの並びと絞り込みを変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-721-1
     type: implements
@@ -2707,6 +2746,7 @@ files:
   description: お気に入りと、その並び・絞り込みの上書きを端末の保存領域から参照し、登録・解除するフック。お気に入りの保存を変更するときに参照する。
   tags:
   - tool:react
+  - topic:絞り込み
   related:
   - to: MOD-721-2
     type: implements
@@ -2774,6 +2814,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:マーカー
   related:
   - to: MOD-701-1
     type: tests
@@ -2802,6 +2843,7 @@ files:
   tags:
   - tool:vitest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: MOD-707-1
     type: tests
@@ -2812,6 +2854,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:項目
   related:
   - to: MOD-701-2
     type: tests
@@ -2830,6 +2873,7 @@ files:
   description: 記録の文字の中の項目の ID・スレッドの ID を見つけて記録の項目・スレッドに結ぶ処理で、ID の判定や結び方を変更するときに参照する。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-701-2
     type: implements
@@ -2876,6 +2920,7 @@ files:
   - tool:zustand
   - tool:vitest
   - topic:単体テスト
+  - topic:詳細
   related:
   - to: MOD-713-2
     type: tests
@@ -2886,6 +2931,7 @@ files:
   - tool:react
   - tool:vitest
   - topic:単体テスト
+  - topic:絞り込み
   related:
   - to: MOD-489-5
     type: tests
@@ -2902,6 +2948,7 @@ files:
   description: 左のパネルと詳細パネルの幅・開いているか・互いの幅を引いた上限を持ち、確定した幅を端末の localStorage に残す。パネルの幅の保存や上限を変えるときに参照する。
   tags:
   - tool:zustand
+  - topic:詳細
   related:
   - to: MOD-713-2
     type: implements
@@ -2997,6 +3044,7 @@ files:
   tags:
   - tool:react
   - topic:入力
+  - topic:詳細
   related:
   - to: MOD-489-8
     type: implements
@@ -3063,6 +3111,7 @@ files:
   description: コメントの一覧・スレッド・レビュー中の書き込みの画面が読む値（レビュー中の書き込み・下書き・スレッド・項目のタイトル・まとまりの説明）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-12
     type: implements
@@ -3158,6 +3207,7 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+  - topic:マーカー
 - path: src/features/docs/docs/docs-screen.stories.tsx
   name: 資料の画面のストーリー
   description: 資料の画面のストーリー。ストーリーの状態を追加・変更するときに読む。
@@ -3330,6 +3380,7 @@ files:
   tags:
   - topic:音声入力
   - topic:indexeddb
+  - topic:入力
   related:
   - to: MOD-489-255
     type: implements
@@ -4089,6 +4140,7 @@ files:
   - tool:vitest
   - topic:単体テスト
   - action:取り込み
+  - topic:マーカー
   related:
   - to: frontend/src/shared/core/includes.ts
     type: tests
@@ -4118,6 +4170,7 @@ files:
   tags:
   - tool:react
   - action:取り込み
+  - topic:マーカー
   related:
   - to: MOD-817-2
     type: implements
@@ -4247,6 +4300,7 @@ files:
   description: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまとめて、部品へ渡す音声入力の props を返す。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-489-134
     type: implements
@@ -4291,6 +4345,7 @@ files:
   description: コメントの一覧（レビュー中の書き込みの行・スレッドの向けた項目）から開いた項目の中で示す箇所。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:項目
   related:
   - to: MOD-489-139
     type: implements
@@ -4310,6 +4365,7 @@ files:
   description: 入力中・音声入力中に、書き換えの通知による画面への反映を保留する。この部品・処理を変更するときに読む。
   tags:
   - tool:react
+  - topic:入力
   related:
   - to: MOD-557-1
     type: implements
@@ -4432,6 +4488,7 @@ files:
   - tool:zustand
   - tool:vitest
   - topic:単体テスト
+  - topic:詳細
   related:
   - to: MOD-746-1
     type: tests
@@ -4441,6 +4498,7 @@ files:
   tags:
   - tool:zustand
   - topic:パネル
+  - topic:詳細
   related:
   - to: MOD-746-1
     type: implements
@@ -4451,6 +4509,9 @@ files:
   - tool:zustand
   - tool:vitest
   - topic:単体テスト
+  - topic:詳細
+  - topic:項目
+  - topic:入力
   related:
   - to: MOD-1024-3
     type: tests
@@ -4460,6 +4521,9 @@ files:
   tags:
   - tool:zustand
   - topic:パネル
+  - topic:詳細
+  - topic:項目
+  - topic:入力
   related:
   - to: MOD-1024-3
     type: implements
@@ -5619,6 +5683,7 @@ files:
   - tool:mantine
   - topic:テーマ
   - topic:スタイル
+  - topic:入力
   related:
   - to: MOD-892-1
     type: implements
@@ -5774,6 +5839,7 @@ files:
   - tool:mdmark
   - topic:コメント
   - topic:箇所
+  - topic:入力
   related:
   - to: MOD-988-1
     type: implements
