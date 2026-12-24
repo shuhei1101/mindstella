@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 import yaml
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
-from preview_edit_helpers import edit_edits, edit_items, read_items_file
+from preview_edit_helpers import added_edit, edit_edits, edit_items, read_items_file
 from preview_fixture_types import WriteReviewPreview
+from preview_focus_helpers import assert_focused_without_tooltip, topbar_button
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_escape_helpers import blur_focus
@@ -337,3 +338,82 @@ def test_escape_when_focus_outside(page: Page, write_edit_preview: WriteReviewPr
     page.keyboard.press("Escape")
     # 検証
     expect(_panel(page)).to_have_count(0)
+
+
+def _open_two_edits(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """D-1 のタイトルの編集と、追加するタスクの編集を 1 件ずつ持つワークスペースで、保存待ちのパネルを開く。"""
+    url, _ = write_edit_preview(
+        make_item("D-1"),
+        edits=(
+            make_edit("E-1", target="D-1", key="title", value="後の題", before="D-1の題"),
+            added_edit(make_edit, "E-2", "new-1", "tasks", title="足すタスク", task_type="作業", status="未着手"),
+        ),
+    )
+    open_spa(page, url, "?tab=decisions&panel=pending")
+
+
+def test_focus_after_save(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """まとめて保存してパネルが閉じた後は、保存待ちのボタンが無いため、`main` へフォーカスを移す（正常系）。"""
+    # 準備
+    _open_two_edits(page, write_edit_preview, make_item, make_edit)
+    # 実行
+    _panel(page).get_by_role("button", name="まとめて保存する").click()
+    # 検証
+    expect(_panel(page)).to_have_count(0)
+    expect(topbar_button(page, "保存待ち")).to_have_count(0)
+    expect(page.get_by_role("main")).to_be_focused()
+
+
+def test_focus_after_close_when_emptied(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """編集を全て取り消してから閉じた後は、保存待ちのボタンが無いため、`main` へフォーカスを移す（正常系）。"""
+    # 準備
+    _open_emptied(page, write_edit_preview, make_item, make_edit)
+    expect(_panel(page).get_by_text("保存待ちの編集はありません。")).to_be_visible()
+    # 実行
+    _panel(page).get_by_role("button", name="保存待ちの編集を閉じる").click()
+    # 検証
+    expect(_panel(page)).to_have_count(0)
+    expect(page.get_by_role("main")).to_be_focused()
+
+
+def test_switch_between_headings(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """パネルを開いたまま、項目の見出しから詳細パネル、追加する項目の見出しから追加する入力へ切り替えて前に出し、閉じると最後に押した見出しへフォーカスを戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1440, "height": 800})
+    _open_two_edits(page, write_edit_preview, make_item, make_edit)
+    detail = page.get_by_role("complementary", name="詳細")
+    adding = page.get_by_role("complementary", name="タスクを追加")
+    added = _panel(page).locator("h3 button").filter(has_text="足すタスク")
+    # 実行
+    _panel(page).locator("h3 button").filter(has_text="D-1").click()
+    # 検証
+    expect(detail).to_be_visible()
+    # 実行
+    added.click()
+    # 検証
+    expect(adding).to_be_visible()
+    expect(detail).to_have_count(0)
+    # 実行
+    adding.get_by_role("button", name="追加の入力を閉じる").click()
+    # 検証
+    expect(adding).to_have_count(0)
+    expect(_panel(page)).to_be_visible()
+    expect(added).to_be_focused()
+
+
+def test_focus_when_heading_removed(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """見出しから開いた詳細パネルを閉じる前にその編集を取り消すと、閉じた後はパネルの見出しへフォーカスを戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1440, "height": 800})
+    _open_two_edits(page, write_edit_preview, make_item, make_edit)
+    heading = _panel(page).locator("h3 button").filter(has_text="D-1")
+    heading.click()
+    detail = page.get_by_role("complementary", name="詳細")
+    expect(detail).to_be_visible()
+    # 実行
+    _panel(page).get_by_role("button", name="D-1 のタイトルの編集を取り消す").click()
+    expect(heading).to_have_count(0)
+    detail.get_by_role("button", name="詳細を閉じる").click()
+    # 検証
+    expect(detail).to_have_count(0)
+    assert_focused_without_tooltip(page, _panel(page).get_by_role("heading", name="保存待ち", exact=True))

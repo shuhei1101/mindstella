@@ -14,6 +14,7 @@ from preview_favorites_helpers import (
     seed_prefs,
 )
 from preview_fixture_types import WritePreview, WriteReviewPreview
+from preview_focus_helpers import CLOSE_WAYS, CloseWay, assert_add_focus_returns, assert_filter_focus_returns
 from preview_list_scroll_helpers import (
     BOARD_SIZE,
     MANY_ITEMS,
@@ -286,3 +287,22 @@ def test_moves_from_located(page: Page, write_preview: WritePreview, make_item: 
     open_spa(page, url, f"?tab={tab}&sort=id&id={prefix}-{LOCATED_NUMBER}")
     # 実行・検証
     assert_moves_from_located(page, prefix, "table")
+
+
+@pytest.mark.parametrize(("tab", "label", "prefix"), RECORD_TABS)
+def test_add_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem, tab: str, label: str, prefix: str) -> None:
+    """「項目追加」で開いた入力を閉じた後は、「項目追加」のボタンへフォーカスを戻す（正常系）。"""
+    # 準備
+    open_spa(page, write_preview(make_item(f"{prefix}-1")), f"?tab={tab}")
+    # 実行・検証
+    assert_add_focus_returns(page, label)
+
+
+@pytest.mark.parametrize("way", CLOSE_WAYS)
+def test_filter_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem, way: CloseWay) -> None:
+    """絞り込みのドロワーを閉じた後は、トップバーの絞り込みのボタンへフォーカスを戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    open_spa(page, write_preview(make_item("R-1")), "?tab=research")
+    # 実行・検証
+    assert_filter_focus_returns(page, way)

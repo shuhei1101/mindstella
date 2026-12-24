@@ -157,6 +157,35 @@ def write_review_preview(
 
 
 @pytest.fixture
+def write_panels_preview(
+    make_workspace: MakeWorkspace,
+    write_edits: WriteEdits,
+    write_comments: WriteComments,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> WriteReviewPreview:
+    """項目・保存待ちの編集・レビュー中のコメント・スレッドを持つワークスペースを作り、配信の URL とワークスペースのフォルダを返却する関数を返却する。"""
+
+    def _write(
+        *items: dict[str, object],
+        edits: tuple[dict[str, object], ...] = (),
+        comments: tuple[dict[str, object], ...] = (),
+        threads: tuple[dict[str, object], ...] = (),
+    ) -> tuple[str, Path]:
+        """ワークスペースを作って配信を起動する。`preview_url` が失敗したらテストを止める。"""
+        root = make_workspace(*items)
+        write_edits(root, *edits)
+        write_comments(root, *comments)
+        write_threads(root, *threads)
+        result = call_tool("preview_url", workspace=str(root))
+        assert result.is_error is False, result.text
+        assert result.data is not None
+        return str(result.data["url"]), root
+
+    return _write
+
+
+@pytest.fixture
 def write_history_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WriteReviewPreview:
     """変更履歴つきのワークスペース（まとまり V-1・V-2 とまとめていない変更）を作り、配信の URL とフォルダを返却する関数を返却する。"""
 

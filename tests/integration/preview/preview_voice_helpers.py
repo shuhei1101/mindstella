@@ -75,6 +75,11 @@ FAKE_MIC_SCRIPT = """
     const destination = audio.createMediaStreamDestination();
     tone.connect(destination);
     tone.start();
+    // 録音を終えたトラックの AudioContext を残さず、続くテストの条件を変えない
+    for (const track of destination.stream.getTracks()) {
+      const stop = track.stop.bind(track);
+      track.stop = () => { stop(); if (audio.state !== 'closed') void audio.close(); };
+    }
     return destination.stream;
   };
 })();

@@ -30,6 +30,7 @@ from preview_embed_helpers import (
     EMBEDDED_BODY,
     build_embedded_diff_workspace,
 )
+from preview_focus_helpers import assert_focused_without_tooltip
 from preview_fixture_types import (
     StartFakeTranscriber,
     WriteExternalPreview,
@@ -75,6 +76,7 @@ from preview_spa_helpers import (
     press_comment_add,
     press_selection_search,
 )
+from preview_width_helpers import LONG_TITLE, assert_text_wrapped
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
     INSERTED_TEXT,
@@ -4107,3 +4109,156 @@ def test_header_tab_comments_when_recording_opened(
     # 検証
     expect(page).to_have_url(re.compile("id=D-2"))
     expect(_header_tab(_panel(page), "本文")).to_have_attribute("aria-pressed", "true")
+
+
+# ─── 長いタイトルとリンクの折り返し ───
+
+# 詳細を開く画面の幅
+WRAP_SIZES: list[ViewportSize] = [{"width": 1280, "height": 800}, {"width": 390, "height": 844}]
+
+# 詳細パネルと詳細の全画面の、本文のスクロール領域の親と、URL に追加する search
+WRAP_SCREENS = [
+    pytest.param("aside[aria-label='詳細']", "", id="panel"),
+    pytest.param("[role=dialog]", "&full=1", id="fullscreen"),
+]
+
+
+@pytest.mark.parametrize("size", WRAP_SIZES, ids=["w1280", "w390"])
+@pytest.mark.parametrize(("area", "search"), WRAP_SCREENS)
+def test_title_wraps(page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize, area: str, search: str) -> None:
+    """切れ目の無い長い URL を含むタイトルを幅で折り返して全文を出し、本文のスクロール領域に横スクロールを出さない（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size(size)
+    open_spa(page, write_preview(make_item("A-1", title=LONG_TITLE)), f"?tab=docs&id=A-1{search}")
+    body = page.locator(area).get_by_role("region", name="詳細の本文")
+    # 検証
+    expect(body.locator("h2[data-key=title]")).to_have_text(LONG_TITLE)
+    assert_text_wrapped(body, body.locator("h2[data-key=title]"))
+
+
+@pytest.mark.parametrize("size", WRAP_SIZES, ids=["w1280", "w390"])
+def test_title_wraps_when_withdrawn(page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize) -> None:
+    """取り下げた項目の長いタイトルも折り返し、取り下げの札を領域の中に出す（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size(size)
+    open_spa(page, write_preview(make_item("A-1", title=LONG_TITLE, withdrawn=True, reason="別の資料に統合した")), "?tab=docs&id=A-1")
+    body = _panel(page).get_by_role("region", name="詳細の本文")
+    # 検証
+    expect(body.locator("h2[data-key=title]")).to_contain_text("取り下げ")
+    assert_text_wrapped(body, body.locator("h2[data-key=title]"))
+
+
+@pytest.mark.parametrize("size", WRAP_SIZES, ids=["w1280", "w390"])
+def test_title_wraps_when_diff(page: Page, make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, size: ViewportSize) -> None:
+    """差分の表示の間も、変更前と変更後の長いタイトルを折り返し、横スクロールを出さない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1", title=f"前の{LONG_TITLE}"))
+    updated = write_tool(call_tool, "update", workspace=str(root), id="A-1", item={"title": f"後の{LONG_TITLE}"})
+    assert updated.is_error is False, updated.text
+    committed = call_tool("commit", workspace=str(root), summary="題名を変える")
+    assert committed.is_error is False, committed.text
+    result = call_tool("preview_url", workspace=str(root))
+    assert result.data is not None
+    # 実行
+    page.set_viewport_size(size)
+    open_spa(page, str(result.data["url"]), "?tab=docs&id=A-1&diff=V-1")
+    body = _panel(page).get_by_role("region", name="詳細の本文")
+    title = body.locator("h2[data-key=title]")
+    # 検証
+    expect(title).to_contain_text("前の")
+    expect(title).to_contain_text("後の")
+    assert_text_wrapped(body, title)
+
+
+@pytest.mark.parametrize("size", WRAP_SIZES, ids=["w1280", "w390"])
+@pytest.mark.parametrize(("area", "search"), WRAP_SCREENS)
+def test_link_wraps(page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize, area: str, search: str) -> None:
+    """「関連」のタブのリンクの長いタイトルを幅で折り返して全文を出し、アイコンを縮めない（正常系）。"""
+    # 準備
+    page.set_viewport_size(size)
+    links = [{"title": "短い題", "url": "https://example.com/short"}, {"title": LONG_TITLE, "url": "https://example.com/long"}]
+    open_spa(page, write_preview(make_item("A-1", links=links)), f"?tab=docs&id=A-1{search}")
+    screen = page.locator(area)
+    # 実行
+    screen.get_by_role("group", name="詳細の表示").get_by_role("button", name=re.compile("^関連")).click()
+    # 検証
+    body = screen.get_by_role("region", name="詳細の本文")
+    expect(body.get_by_role("heading", name="リンク", exact=True)).to_be_visible()
+    long_link = body.locator("a[href='https://example.com/long']")
+    expect(long_link).to_have_text(LONG_TITLE)
+    expect(long_link).to_have_attribute("target", "_blank")
+    assert_text_wrapped(body, long_link)
+    icon_width = "(link) => link.closest('li').querySelector('svg').getBoundingClientRect().width"
+    assert long_link.evaluate(icon_width) == body.locator("a[href='https://example.com/short']").evaluate(icon_width)
+
+
+def test_link_hidden_when_none(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """`links` を持たない項目では、「リンク」の見出しを出さない（正常系）。"""
+    # 準備
+    open_spa(page, write_preview(make_item("A-1")), "?tab=docs&id=A-1")
+    # 実行
+    tab = _panel(page).get_by_role("group", name="詳細の表示").get_by_role("button", name=re.compile("^関連"))
+    tab.click()
+    # 検証
+    expect(tab).to_have_attribute("aria-pressed", "true")
+    expect(_panel(page).get_by_role("heading", name="リンク", exact=True)).to_have_count(0)
+
+
+# ─── 一覧から開いた詳細パネルを閉じた後のフォーカス ───
+
+# 一覧の表示形式と、資料 A-1 のフォーカスを受ける要素
+LISTED_ITEMS = [
+    pytest.param("table", "tr[data-id='A-1'] button[data-id='A-1']", id="table"),
+    pytest.param("cards", "[data-card='A-1'] button[data-id='A-1']", id="cards"),
+    pytest.param("board", "mdmark-view [data-key='A-1']", id="board"),
+]
+
+
+@pytest.mark.parametrize(("view", "listed"), LISTED_ITEMS)
+def test_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, listed: str) -> None:
+    """一覧から開いた詳細パネルを、閉じるボタンと Esc のどちらで閉じた後も、その項目の行・カードへフォーカスを戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    open_spa(page, write_preview(make_item("A-1"), make_item("A-2")), f"?tab=docs&view={view}")
+    opener = page.locator(f"main {listed}")
+    # 実行（閉じるボタン）
+    opener.click()
+    _panel(page).get_by_role("button", name="詳細を閉じる").click()
+    # 検証
+    expect(_panel(page)).to_have_count(0)
+    expect(opener).to_be_focused()
+    # 実行（Esc）
+    page.keyboard.press("Enter")
+    expect(_panel(page)).to_be_visible()
+    page.keyboard.press("Escape")
+    # 検証
+    expect(_panel(page)).to_have_count(0)
+    assert_focused_without_tooltip(page, opener)
+
+
+def test_focus_after_close_when_moved(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """詳細パネルの中のリンクで別の項目へ移ってから閉じた後は、閉じる時点で開いていた項目の行へフォーカスを移す（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    url = write_preview(make_item("T-1", related=[{"to": "T-2", "type": "depends_on"}]), make_item("T-2"))
+    open_spa(page, url, "?tab=tasks&view=table")
+    page.locator("tr[data-id='T-1'] button[data-id='T-1']").click()
+    # 実行
+    _panel(page).locator("button[data-id='T-2']").click()
+    page.wait_for_url("**id=T-2**")
+    _panel(page).get_by_role("button", name="詳細を閉じる").click()
+    # 検証
+    expect(_panel(page)).to_have_count(0)
+    expect(page.locator("tr[data-id='T-2'] button[data-id='T-2']")).to_be_focused()
+
+
+def test_focus_after_close_when_not_listed(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """後ろの一覧に無い項目の詳細パネルを閉じた後は、`main` へフォーカスを移す（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    open_spa(page, write_preview(make_item("T-1"), make_item("A-1")), "?tab=tasks&view=table&id=A-1")
+    # 実行
+    _panel(page).get_by_role("button", name="詳細を閉じる").click()
+    # 検証
+    expect(_panel(page)).to_have_count(0)
+    expect(page.get_by_role("main")).to_be_focused()

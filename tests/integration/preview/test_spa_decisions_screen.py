@@ -16,6 +16,7 @@ from preview_favorites_helpers import (
     seed_prefs,
 )
 from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
+from preview_focus_helpers import CLOSE_WAYS, CloseWay, assert_add_focus_returns, assert_filter_focus_returns
 from preview_library_helpers import assert_board_loading, assert_board_unavailable
 from preview_list_scroll_helpers import (
     BOARD_AREA,
@@ -565,3 +566,21 @@ def test_board_unavailable_visible_when_timed_out(page: Page, write_preview: Wri
     url = write_preview(make_item("D-1"))
     # 実行・検証
     assert_board_unavailable(page, lambda: open_spa(page, url, "?tab=decisions&view=board"), page.locator("[data-card='D-1']"))
+
+
+def test_add_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """「項目追加」で開いた入力を閉じた後は、「項目追加」のボタンへフォーカスを戻す（正常系）。"""
+    # 準備
+    open_spa(page, write_preview(make_item("D-1")), "?tab=decisions")
+    # 実行・検証
+    assert_add_focus_returns(page, "検討事項")
+
+
+@pytest.mark.parametrize("way", CLOSE_WAYS)
+def test_filter_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem, way: CloseWay) -> None:
+    """絞り込みのドロワーを閉じた後は、トップバーの絞り込みのボタンへフォーカスを戻す（正常系）。"""
+    # 準備
+    page.set_viewport_size(WIDE_SIZE)
+    open_spa(page, write_preview(make_item("D-1")), "?tab=decisions")
+    # 実行・検証
+    assert_filter_focus_returns(page, way)
