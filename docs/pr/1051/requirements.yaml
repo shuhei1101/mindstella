@@ -2,39 +2,115 @@ docs:
   - page: docs/component/CMP-489-42.tsx.yaml
     new: false
     change: args に index を追加する（#1047）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/component/CMP-489-48.tsx.yaml
     new: false
-    change: args に pendingMarks・scrollRef と、columns[] の get・order・num を追加する（#1047）
-    status: todo
+    change: args に pendingMarks・scrollRef と、columns[] の get・order・num、sort の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/component/CMP-695-1.tsx.yaml
     new: false
     change: args に keys を追加する（#1047）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/component/CMP-722-1.tsx.yaml
     new: false
     change: args に marks と choice.key を追加する（#1047）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/component/CMP-489-8.tsx.yaml
     new: false
     change: args に formRef を追加する（#1047）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/component/CMP-489-56.tsx.yaml
     new: false
     change: args に formRef を追加する（#1047）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/component/CMP-489-12.tsx.yaml
     new: false
     change: args に index を追加する（#1047）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/component/CMP-649-1.tsx.yaml
     new: false
-    change: args に favorite.disabled を追加する（#1047）
-    status: todo
+    change: args に favorite.disabled を追加し、edit の説明にあるマーカーの値を実装に合わせる（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:02.935268+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: play を持つストーリーの失敗を検出する結合テストの記載を追加する（#1048）
     status: todo
+  - page: docs/component/CMP-489-20.tsx.yaml
+    new: false
+    change: args に diffPoint・voice・voiceNotice・duplicateIds[] の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-489-34.tsx.yaml
+    new: false
+    change: args に from・to の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-489-36.tsx.yaml
+    new: false
+    change: args に entries[] の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-489-4.tsx.yaml
+    new: false
+    change: args に marks の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-489-46.tsx.yaml
+    new: false
+    change: args に groups[].values[]・texts[]・presets[] の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-489-50.tsx.yaml
+    new: false
+    change: args に message・bodyView の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-489-58.tsx.yaml
+    new: false
+    change: args に anchor・area の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-489-6.tsx.yaml
+    new: false
+    change: args に display の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-659-1.tsx.yaml
+    new: false
+    change: args に tags[] の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
+  - page: docs/component/CMP-695-3.tsx.yaml
+    new: false
+    change: args に value の子を追加する（#1047）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T22:18:08.626416+00:00'
 scope_out:
   - item: 部品の折りたたみの条件を、画面の幅から枠の幅に変える
     reason: 画面の動作が変わるため対応しない。#1048 はストーリーの修正のみを求めている

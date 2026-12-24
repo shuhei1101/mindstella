@@ -157,6 +157,11 @@ args:
     required: false
     default: なし（スレッドの ID を文字のまま出す）
     description: スレッドの ID から記録にあるスレッドを検索する関数。`postBody` へそのまま指定し、記録にあるスレッドの ID と書き込みの ID を、そのスレッドを開くボタンにする
+  - name: index
+    type: object
+    required: false
+    default: なし（項目の ID のツールチップを出さない）
+    description: 記録の索引。`postBody` へそのまま指定し、本文の項目の ID のツールチップに出す項目を検索する
 slots:
   - name: children
     description: '`children({body, toggle})`。`body` は描いて畳んだ本文、`toggle` は開閉のボタン（畳む必要が無い本文では `null`）。使う側が `toggle` を置く場所を決める'

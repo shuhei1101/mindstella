@@ -52,6 +52,14 @@ args:
     required: false
     default: なし（理由を出さない）
     description: 保存できなかった理由と修正方法。あるときは並べた値の下に出し、もう一度保存できるままにする
+  - name: from.visibleKinds
+    type: array
+    required: true
+    description: 今のワークスペースの既定にある、表示する種類の並び
+  - name: to.visibleKinds
+    type: array
+    required: true
+    description: 既定として保存する、表示する種類の並び
 events:
   - name: 保存する
     when: 「保存する」を押したとき

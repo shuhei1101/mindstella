@@ -216,6 +216,21 @@ args:
     required: false
     default: 既定の並び（decisions・docs・external・tasks・research・terms・notes・logs）
     description: 概要を除くタブの並び。表示しない種類も含む。区画「表示する種類と並び順」の「すべて」「概要」の行の下に、この順で行を並べる。各行はチェック・アイコン・名前・件数と、右端の並べ替えのつまみを持つ。「外部」の行はチェックを持たず、「資料と一緒に表示」と出し、資料を表示する間のみチェックのマーカーを出す。「すべて」と「概要」の行は右端につまみの幅の余白を取り、件数の右端をそろえる
+  - name: message.kind
+    type: enum
+    required: true
+    choices: ok・info
+    enabled_when: '`message` を指定した場合'
+    description: 通知の種類。ok は既定にした、info は既定が変わった
+  - name: message.text
+    type: string
+    required: true
+    enabled_when: '`message` を指定した場合'
+    description: 時刻つきの文言
+  - name: bodyView.fold
+    type: boolean
+    required: true
+    description: セクションの折りたたみを使用するか
 events:
   - name: 表示する種類を変える
     when: 種類のチェックか「すべて」を付け外ししたとき

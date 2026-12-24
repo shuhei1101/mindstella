@@ -49,6 +49,30 @@ args:
     type: object
     required: true
     description: '画面の大きさ（`viewport: {width, height}`）と、本文のスクロール領域の矩形（`scroller`）。選んだ範囲の始まりの上に出し、画面の端から 8px とスクロール領域の上端の内側に収まらなければ終わりの下に出す。左右は画面の端から 8px の内側に収める'
+  - name: anchor.first
+    type: object
+    required: true
+    description: 選んだ範囲の最初の矩形（`DOMRect`）
+  - name: anchor.last
+    type: object
+    required: true
+    description: 選んだ範囲の最後の矩形（`DOMRect`）
+  - name: area.viewport
+    type: object
+    required: true
+    description: 画面の大きさ
+  - name: area.viewport.width
+    type: number
+    required: true
+    description: 画面の幅（px）
+  - name: area.viewport.height
+    type: number
+    required: true
+    description: 画面の高さ（px）
+  - name: area.scroller
+    type: object
+    required: true
+    description: 本文のスクロール領域の矩形（`DOMRect`）
 events:
   - name: 押す
     when: 入口を押したときと、フォーカスして Enter・Space を押したとき

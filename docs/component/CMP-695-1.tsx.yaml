@@ -14,6 +14,21 @@ args:
     required: true
     choices: 1 以上
     description: 並びの件数
+  - name: keys
+    type: object
+    required: false
+    default: なし（キーを案内しない）
+    description: 前後の項目へ移るキー。ボタンの `aria-keyshortcuts` に指定し、ツールチップの名前の後ろに大文字で添える。キーを受け付けない間は指定しない
+  - name: keys.prev
+    type: string
+    required: true
+    enabled_when: '`keys` を指定した場合'
+    description: 前の項目へ移るキー
+  - name: keys.next
+    type: string
+    required: true
+    enabled_when: '`keys` を指定した場合'
+    description: 次の項目へ移るキー
 events:
   - name: 前の項目へ移る
     when: 「一覧の前の項目」を押したとき（`position` が 1 のときは押せない）

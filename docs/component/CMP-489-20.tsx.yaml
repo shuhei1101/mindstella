@@ -180,6 +180,57 @@ args:
     required: false
     default: なし（出さない）
     description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）。`running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたとき・『書き換えの通知』に接続した時点と再接続した時点（`open`）に取得して組み立てる。組み立ては、応答の `closed` が真なら `closed`（`reopening` は『画面からのワークスペースの再オープン』の応答まで真、`error` は前回の開き直しの失敗の `detail`）、`status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、`running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `warnings` に `launch_record_missing` があれば `launch_record_missing`、どれでもなければ `running`（出さない）。`crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない'
+  - name: diffPoint.name
+    type: string
+    required: true
+    enabled_when: '`diffPoint` を指定した場合'
+    description: 選んだ時点の名前
+  - name: diffPoint.sub
+    type: string
+    required: true
+    enabled_when: '`diffPoint` を指定した場合'
+    description: 選んだ時点の日時などの補足
+  - name: voice.state
+    type: enum
+    required: true
+    choices: recording・paused・transcribing
+    enabled_when: '`voice` を指定した場合'
+    description: 音声入力の状態。順に、録音中・一時停止中・文字起こし中
+  - name: voice.label
+    type: string
+    required: true
+    enabled_when: '`voice` を指定した場合'
+    description: 音声入力中の入力欄の名前
+  - name: voice.elapsed
+    type: integer
+    required: true
+    enabled_when: '`voice` を指定した場合'
+    description: 録音を始めてからの秒数
+  - name: voiceNotice.kind
+    type: enum
+    required: true
+    choices: discarded・failed・restorable・orphan・orphan-transcribing・orphan-failed・orphan-result・not-saved・playback-blocked・stalled
+    enabled_when: '`voiceNotice` を指定した場合'
+    description: 通知の種類。マーカーとボタンを決める
+  - name: voiceNotice.text
+    type: string
+    required: true
+    enabled_when: '`voiceNotice` を指定した場合'
+    description: 通知の本文
+  - name: voiceNotice.result
+    type: string
+    required: false
+    default: なし（結果の行を出さない）
+    enabled_when: '`voiceNotice.kind` が `orphan-result` の場合'
+    description: 文字起こしの結果
+  - name: duplicateIds[].id
+    type: string
+    required: true
+    description: 重なった ID
+  - name: duplicateIds[].kind
+    type: string
+    required: true
+    description: 重なった ID の種類の名前
 events:
   - name: 画面を移る
     when: タブを押したとき

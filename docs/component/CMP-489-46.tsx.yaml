@@ -166,6 +166,45 @@ args:
     required: false
     default: なし（プリセットの保存を出さない。配る書き出し）
     description: プリセットのまとまりの下に出す部品設計『プリセットの保存』へ渡す引数（`hasOtherConditions`・`onSave`）。`hasTagCondition` はドロワーが `selected` の `tags` か `tagExpr` から決める
+  - name: groups[].values[].value
+    type: string
+    required: true
+    description: 選べる値
+  - name: groups[].values[].count
+    type: integer
+    required: true
+    choices: 0 以上
+    description: その値を持つ項目の件数
+  - name: texts[].key
+    type: string
+    required: true
+    description: 列の識別子（表の列の `key`）
+  - name: texts[].label
+    type: string
+    required: true
+    description: 文字の欄の見出し
+  - name: texts[].value
+    type: string
+    required: true
+    description: 文字の欄に今入っている文字
+  - name: presets[].name
+    type: string
+    required: true
+    description: プリセットの名前
+  - name: presets[].description
+    type: string
+    required: false
+    default: なし（ツールチップを出さない）
+    description: プリセットの説明
+  - name: presets[].count
+    type: integer
+    required: true
+    choices: 0 以上
+    description: プリセットの式に合う項目の件数
+  - name: presets[].applied
+    type: boolean
+    required: true
+    description: 今のタグの条件がプリセットの式と同じか
 events:
   - name: プリセットの選択
     when: プリセットのボタンを押したとき

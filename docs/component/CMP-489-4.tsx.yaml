@@ -72,6 +72,16 @@ args:
     required: false
     default: なし（マーカーを付けない）
     description: '差分のマーカーを付ける原文の行（`{added: number[], changed: number[]}`）。行を含む最も内側の `data-line` を持つ要素に、追加したは実線、変わったは破線の枠と地の色を付ける'
+  - name: marks.added
+    type: array
+    required: true
+    enabled_when: '`marks` を指定した場合'
+    description: 追加した原文の行番号の並び
+  - name: marks.changed
+    type: array
+    required: true
+    enabled_when: '`marks` を指定した場合'
+    description: 変わった原文の行番号の並び
 events:
   - name: 選び終えた
     when: '`selectable` が真で、枠の文書の `pointerup`・`selectionchange` の後に空でない選択があるとき。受け手が動かないブラウザー（WebKit）では、ポインターを離した後の描画で、空でない選択に変わっているとき'

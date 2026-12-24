@@ -421,6 +421,11 @@ args:
     choices: insert・submit
     enabled_when: '`voice` が `transcribing` のとき'
     description: 修正の入力の録音を終えるときに押したボタン。insert は「挿入」、submit は「修正」の位置に回るマーカーを出す
+  - name: index
+    type: object
+    required: false
+    default: なし（項目の ID のツールチップを出さない）
+    description: 記録の索引。本文の描画と、部品『本文の折りたたみ』の `index` へそのまま指定し、本文の項目の ID のツールチップに出す項目を検索する
 events:
   - name: 項目を開く
     when: 本文の中の項目の ID のリンクを押したとき

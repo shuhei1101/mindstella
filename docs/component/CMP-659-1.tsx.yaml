@@ -12,6 +12,15 @@ args:
     type: array
     required: true
     description: 選択できるタグ（`value`・`count`）。条件のタグの入力欄の候補にし、候補に無いタグは追加しない
+  - name: tags[].value
+    type: string
+    required: true
+    description: タグの名前
+  - name: tags[].count
+    type: integer
+    required: true
+    choices: 0 以上
+    description: そのタグを持つ項目の件数
 events:
   - name: 式の変更
     when: 比較方法・組み合わせ・タグの追加と解除・条件とグループの追加と削除をしたとき
