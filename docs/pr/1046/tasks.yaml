@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T19:49:31.482162+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: SVG の画像の書き出しの正常系（#962）
+    status: done
+    note: IF-489-70 に正常系 2 件を追加し、IF-489-57 の画像の正常系に SVG を追加（#962）
+    updated_by: planner
+    updated_at: '2026-12-24T19:53:31.184557+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・説明文を変えないため対象外

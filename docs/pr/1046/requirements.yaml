@@ -79,11 +79,15 @@ docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: 「HTML でエクスポート」と配る書き出しで、SVG の画像を表示する正常系を追加する（#962）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T19:53:29.273466+00:00'
   - page: docs/interface/IF-489-57.yaml
     new: false
     change: 画像を埋め込んだ資料の正常系に、SVG の画像を追加する（#962）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T19:53:29.273466+00:00'
   - page: docs/component/CMP-489-12.tsx.yaml
     new: false
     change: 修正の入力の音声入力のイベント 4 件を引数なしにし、onEditVoiceBlocked を追加する（#1036）
