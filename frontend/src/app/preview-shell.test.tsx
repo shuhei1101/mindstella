@@ -1305,6 +1305,38 @@ describe("PreviewShell layers", () => {
     await waitFor(() => { expect(document.querySelector("[inert]")).toBeNull(); });
   });
 
+  // 左のパネルが後ろになる幅では、開いた右のパネルの見出しへフォーカスを移し、閉じると押した要素へ戻す（正常系）
+  test.each([
+    { name: "comments", width: 390, path: "&panel=comments&thread=TH-1", pressed: /T-1の題/, heading: "T-1の題", close: "詳細を閉じる" },
+    { name: "pending", width: 390, path: "&panel=pending", pressed: "T-1「T-1の題」を開く", heading: "T-1の題", close: "詳細を閉じる" },
+    { name: "pending_added", width: 390, path: "&panel=pending", pressed: "タスクを追加「足す」を開く", heading: "タスクを追加", close: "追加の入力を閉じる" },
+    { name: "wide", width: 1440, path: "&panel=comments&thread=TH-1", pressed: /T-1の題/, heading: null, close: "詳細を閉じる" },
+  ])("preview_shell_when_left_inert_focus ($name)", async ({ width, path, pressed, heading, close }) => {
+    // 準備
+    window.innerWidth = width;
+    stubEdits([EDIT, { id: "E-2", target: "new-1", op: "item-add", key: "tasks", value: { title: "足す", status: "未着手", task_type: "作業" }, before: null, created: "2026-11-01T00:00:00+00:00" }]);
+    renderRoute(`/?tab=tasks${path}`);
+    const left = await waitFor(() => {
+      const panel = document.querySelector<HTMLElement>("[data-side-panel]");
+      if (panel === null) throw new Error("左のパネルが描かれていない");
+      return panel;
+    });
+    const button = await within(left).findByRole("button", { name: pressed });
+    // 実行
+    await userEvent.click(button);
+    // 検証
+    const right = await waitFor(() => {
+      const panel = document.querySelector<HTMLElement>("aside[data-raised]");
+      if (panel === null) throw new Error("右のパネルが前に出ていない");
+      return panel;
+    });
+    await waitFor(() => { expect(heading === null ? button : within(right).getByRole("heading", { level: 2, name: heading })).toHaveFocus(); });
+    // 実行（右のパネルを閉じる）
+    await press(close);
+    // 検証
+    await waitFor(() => { expect(within(left).getByRole("button", { name: pressed })).toHaveFocus(); });
+  });
+
   // 左のパネルを開くとドロワーを閉じ、パネルを閉じても開き直さない（正常系）
   test.each([
     { panel: "comments", button: /^コメント（/, close: "コメントの一覧を閉じる" },

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { addItemButton, focusReturned, isReturnedFocus, leftPanelHeading, listedItem, markFocusReturned, openerButton } from "@/shared/core/focus-targets";
+import { addItemButton, focusReturned, isReturnedFocus, leftPanelHeading, listedItem, markFocusReturned, openerButton, raisedPanelHeading } from "@/shared/core/focus-targets";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -32,6 +32,19 @@ describe("leftPanelHeading", () => {
     document.body.innerHTML = html;
     // 実行と検証
     expect(markOf(leftPanelHeading())).toBe(expected);
+  });
+});
+
+describe("raisedPanelHeading", () => {
+  // 前に出した右のパネルの見出しのみを返却する（正常系）
+  test.each([
+    { name: "raised", html: '<aside data-side-panel><h2 data-expected="left"></h2></aside><aside data-raised><h2 data-expected="title"></h2><h2 data-expected="body"></h2></aside>', expected: "title" },
+    { name: "not_raised", html: '<aside data-side-panel><h2 data-expected="left"></h2></aside><aside><h2 data-expected="title"></h2></aside>', expected: null },
+  ])("raised_panel_heading ($name)", ({ html, expected }) => {
+    // 準備
+    document.body.innerHTML = html;
+    // 実行と検証
+    expect(markOf(raisedPanelHeading())).toBe(expected);
   });
 });
 
