@@ -12,7 +12,7 @@ Red の確認（実装の前）。対象は、この作業 PR で追加・変更
 
 $ npx vitest run --reporter=verbose frontend/src/app/preview-shell.test.tsx frontend/src/features/comments/comments-panel/comments-panel.test.tsx frontend/src/features/comments/review/review-view.test.tsx frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx frontend/src/features/detail/detail-panel/components/item-add-panel.test.tsx frontend/src/features/edits/pending-edits/pending-edits-panel.test.tsx frontend/src/features/settings/display-settings/display-settings-panel.test.tsx frontend/src/features/settings/local-rule/local-rule-panel.test.tsx frontend/src/shared/components/filter-drawer.test.tsx frontend/src/shared/components/left-panel.test.tsx frontend/src/shared/components/topbar.test.tsx frontend/src/shared/core/comments.test.ts frontend/src/shared/core/focus-targets.test.ts frontend/src/shared/hooks/use-focus-return.test.tsx frontend/src/shared/hooks/use-preview-search.test.tsx frontend/src/shared/stores/right-entry-store.test.ts 
 
- RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023
+ RUN  v5.1.0 {worktree}
 
 stderr | frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel
 [MSW] Error: intercepted a request without a matching request handler:
@@ -4837,7 +4837,7 @@ Received element with focus:
  FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx [ frontend/src/app/preview-shell.test.tsx ]
 Error: Failed to resolve import "@/shared/stores/right-entry-store" from "frontend/src/app/preview-shell.test.tsx". Does the file exist?
   Plugin: vite:import-analysis
-  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/app/preview-shell.test.tsx:15:0
+  File: {worktree}/frontend/src/app/preview-shell.test.tsx:15:0
   22 |  const __vi_import_10__ = await import("@/shared/stores/read-changes-store");
   23 |  const __vi_import_11__ = await import("@/shared/stores/refresh-hold-store");
   24 |  const __vi_import_12__ = await import("@/shared/stores/right-entry-store");
@@ -4857,12 +4857,12 @@ Error: Failed to resolve import "@/shared/stores/right-entry-store" from "fronte
  FAIL  |jsdom| frontend/src/shared/components/topbar.test.tsx [ frontend/src/shared/components/topbar.test.tsx ]
 Error: Failed to resolve import "@/shared/core/focus-targets" from "frontend/src/shared/components/topbar.test.tsx". Does the file exist?
   Plugin: vite:import-analysis
-  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/shared/components/topbar.test.tsx:7:29
+  File: {worktree}/frontend/src/shared/components/topbar.test.tsx:7:29
   3  |  import { describe, expect, test, vi } from "vitest";
   4  |  import { Topbar } from "@/shared/components/topbar";
   5  |  import { openerButton } from "@/shared/core/focus-targets";
      |                                ^
-  6  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/sh...
+  6  |  var _jsxFileName = "{worktree}/frontend/src/sh...
   7  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
  ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
  ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
@@ -4877,7 +4877,7 @@ Error: Failed to resolve import "@/shared/core/focus-targets" from "frontend/src
  FAIL  |jsdom| frontend/src/shared/core/focus-targets.test.ts [ frontend/src/shared/core/focus-targets.test.ts ]
 Error: Failed to resolve import "@/shared/core/focus-targets" from "frontend/src/shared/core/focus-targets.test.ts". Does the file exist?
   Plugin: vite:import-analysis
-  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/shared/core/focus-targets.test.ts:3:74
+  File: {worktree}/frontend/src/shared/core/focus-targets.test.ts:3:74
   1  |  import { afterEach, describe, expect, test } from "vitest";
   2  |  import { addItemButton, leftPanelHeading, listedItem, openerButton } from "@/shared/core/focus-targets";
      |                                                                             ^
@@ -4896,13 +4896,13 @@ Error: Failed to resolve import "@/shared/core/focus-targets" from "frontend/src
  FAIL  |jsdom| frontend/src/shared/hooks/use-focus-return.test.tsx [ frontend/src/shared/hooks/use-focus-return.test.tsx ]
 Error: Failed to resolve import "@/shared/hooks/use-focus-return" from "frontend/src/shared/hooks/use-focus-return.test.tsx". Does the file exist?
   Plugin: vite:import-analysis
-  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/shared/hooks/use-focus-return.test.tsx:6:51
+  File: {worktree}/frontend/src/shared/hooks/use-focus-return.test.tsx:6:51
   3  |  import { StrictMode } from "react";
   4  |  import { describe, expect, test, vi } from "vitest";
   5  |  import { useFocusReturn } from "@/shared/hooks/use-focus-return";
      |                                  ^
   6  |  import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
-  7  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/sh...
+  7  |  var _jsxFileName = "{worktree}/frontend/src/sh...
  ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
  ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
  ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
@@ -4916,7 +4916,7 @@ Error: Failed to resolve import "@/shared/hooks/use-focus-return" from "frontend
  FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx [ frontend/src/shared/hooks/use-preview-search.test.tsx ]
 Error: Failed to resolve import "@/shared/stores/right-entry-store" from "frontend/src/shared/hooks/use-preview-search.test.tsx". Does the file exist?
   Plugin: vite:import-analysis
-  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/shared/hooks/use-preview-search.test.tsx:6:35
+  File: {worktree}/frontend/src/shared/hooks/use-preview-search.test.tsx:6:35
   2  |  import { describe, expect, test } from "vitest";
   3  |  import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
   4  |  import { useRightEntryStore } from "@/shared/stores/right-entry-store";
@@ -4936,7 +4936,7 @@ Error: Failed to resolve import "@/shared/stores/right-entry-store" from "fronte
  FAIL  |jsdom| frontend/src/shared/stores/right-entry-store.test.ts [ frontend/src/shared/stores/right-entry-store.test.ts ]
 Error: Failed to resolve import "@/shared/stores/right-entry-store" from "frontend/src/shared/stores/right-entry-store.test.ts". Does the file exist?
   Plugin: vite:import-analysis
-  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023/frontend/src/shared/stores/right-entry-store.test.ts:3:35
+  File: {worktree}/frontend/src/shared/stores/right-entry-store.test.ts:3:35
   1  |  import { afterEach, describe, expect, test } from "vitest";
   2  |  import { useRightEntryStore } from "@/shared/stores/right-entry-store";
      |                                      ^

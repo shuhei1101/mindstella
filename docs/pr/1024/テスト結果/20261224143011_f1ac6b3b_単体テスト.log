@@ -2,7 +2,7 @@
 
 $ npx vitest run
 
- RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023
+ RUN  v5.1.0 {worktree}
 
 
  Test Files  177 passed (177)
@@ -16,7 +16,7 @@ $ pytest tests/unit
 ============================= test session starts ==============================
 platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms1023/venv/bin/python
 cachedir: .pytest_cache
-rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1023
+rootdir: {worktree}
 configfile: pytest.ini
 plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
 collecting ... collected 3055 items

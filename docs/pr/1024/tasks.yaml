@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T05:36:59.342262+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: 新規 1 ファイル・既存 10 ファイルに追加。フロントは全件の 2,255 件が、負荷なしと負荷ありの両方で pass。バックは 21 件が pass
+    updated_by: planner
+    updated_at: '2026-12-24T06:44:21.110347+00:00'
