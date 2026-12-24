@@ -339,3 +339,6 @@ scope_out:
   - item: mdmark-version.ini と package.json の mdmark を v0.17.0 へ更新すること
     reason: mdmark v0.17.0 の配布物への追従を扱う Issue があり、この作業 PR の完了後に対応する
     plan: '#1018'
+  - item: ローカルルールへのレビュー中の書き込みの読み上げ名に、内部の対象名「local-rule」が出る不具合の修正
+    reason: 作業中に見つけた不具合で、今回の要望に含まれないため、Issue を起票した
+    plan: '#1020'
