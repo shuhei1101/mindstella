@@ -20,5 +20,5 @@
     "rootDirs": ["./src", "../node_modules/.cache/mindstella/css-types"],
     "paths": { "@/*": ["./src/*", "../node_modules/.cache/mindstella/css-types/*"] }
   },
-  "include": ["src", "../.storybook-react", "../vite.config.ts", "../vite.export.config.ts", "../vitest.config.ts", "../orval.config.ts"]
+  "include": ["src", "../.storybook-react/*.ts", "../.storybook-react/*.tsx", "../vite.config.ts", "../vite.export.config.ts", "../vitest.config.ts", "../orval.config.ts"]
 }

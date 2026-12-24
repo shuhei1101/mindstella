@@ -18,7 +18,7 @@
   display: inline-flex;
   width: var(--segmented-item-width, auto);
   height: var(--segmented-item-height, rem(28px));
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   justify-content: center;
   gap: var(--segmented-item-gap, rem(4px));

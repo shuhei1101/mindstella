@@ -38,9 +38,13 @@
   width: rem(24px);
   height: rem(24px);
   flex: none;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   justify-content: center;
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
 .icon {
@@ -49,7 +53,11 @@
 }
 
 .remove {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
 .field {

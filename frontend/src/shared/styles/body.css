@@ -84,7 +84,7 @@
 .md .markdown-alert-title .icon { width: rem(14px); height: rem(14px); }
 
 /* 開閉のボタン: 見出しの頭の矢印だけを押せる。見出しの文言は選べるまま */
-.md .md-fold { display: inline-grid; place-items: center; width: rem(24px); height: rem(24px); margin: 0 rem(4px) 0 rem(-4px); padding: 0; vertical-align: middle; border: rem(1px) solid transparent; border-radius: rem(3px); background: none; color: var(--mantine-color-subtle); }
+.md .md-fold { display: inline-grid; place-items: center; width: rem(24px); height: rem(24px); margin: 0 rem(4px) 0 rem(-4px); padding: 0; vertical-align: middle; border: rem(1px) solid transparent; border-radius: rem(3px); background: none; color: var(--mantine-color-subtle); cursor: var(--mantine-cursor-type); }
 .md .md-fold:hover { color: var(--mantine-color-text); background: var(--mantine-color-row-hover); }
 .md .md-fold .icon { width: rem(14px); height: rem(14px); transform: rotate(90deg); transition: transform .15s ease; }
 .md .md-fold[aria-expanded="false"] .icon { transform: none; }
@@ -95,6 +95,7 @@
 .mermaid { margin: rem(8px) 0; text-align: center; }
 .diagram { position: relative; margin: rem(8px) 0 rem(16px); padding: rem(36px) rem(10px) rem(10px); border: rem(1px) solid var(--mantine-color-border-soft); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default); }
 .dg-tools { position: absolute; top: rem(4px); right: rem(4px); display: flex; align-items: center; gap: rem(2px); }
+.dg-tools button { cursor: var(--mantine-cursor-type); }
 .dg-tools .btn { height: rem(28px); padding: 0 rem(8px); font-size: var(--mantine-font-size-xs); }
 .dg-tools .icon-btn { width: rem(28px); height: rem(28px); }
 .diagram .mermaid svg text, .diagram .mermaid svg foreignObject, .diagram .mermaid svg .nodeLabel, .diagram .mermaid svg .edgeLabel { user-select: text; cursor: text; }
@@ -256,15 +257,15 @@ text.df-t-chg { font-weight: 700 !important; }
   .md .h-link { opacity: 1; }
 }
 .md [data-heading] { scroll-margin-top: rem(12px); }
-.md a.term { color: inherit; text-decoration: underline dotted var(--mantine-color-subtle); text-decoration-thickness: rem(1.5px); text-underline-offset: rem(4px); cursor: pointer; }
+.md a.term { color: inherit; text-decoration: underline dotted var(--mantine-color-subtle); text-decoration-thickness: rem(1.5px); text-underline-offset: rem(4px); cursor: var(--mantine-cursor-type); }
 .md a.term:hover, .md a.term:focus-visible { text-decoration-color: var(--mantine-color-mark); background: var(--mantine-color-mark-weak); border-radius: rem(2px); }
 .md a.idref { white-space: nowrap; overflow-wrap: normal; font-family: var(--mantine-font-family-monospace); font-size: .92em; color: var(--mantine-color-mark); text-decoration: underline; text-decoration-color: var(--mantine-color-mark-line); text-underline-offset: rem(3px); }
 .md a.idref:hover { text-decoration-color: var(--mantine-color-mark); }
 
 /* 書き込みの本文の中の項目の ID を開くボタンと、まとまりのリンク */
-.idlink { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--mantine-size-target-min); min-block-size: var(--mantine-size-target-min); margin: 0 rem(2px); padding: 0 rem(4px); border: rem(1px) solid var(--mantine-color-border-soft); border-radius: rem(3px); background: var(--mantine-color-default); color: var(--mantine-color-text); font-family: var(--mantine-font-family-monospace); font-size: rem(11.5px); line-height: 1; vertical-align: middle; cursor: pointer; }
+.idlink { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--mantine-size-target-min); min-block-size: var(--mantine-size-target-min); margin: 0 rem(2px); padding: 0 rem(4px); border: rem(1px) solid var(--mantine-color-border-soft); border-radius: rem(3px); background: var(--mantine-color-default); color: var(--mantine-color-text); font-family: var(--mantine-font-family-monospace); font-size: rem(11.5px); line-height: 1; vertical-align: middle; cursor: var(--mantine-cursor-type); }
 .idlink:hover { border-color: var(--mantine-color-mark); color: var(--mantine-color-mark); }
-.md a.setlink { color: var(--mantine-color-mark); text-decoration: underline; cursor: pointer; }
+.md a.setlink { color: var(--mantine-color-mark); text-decoration: underline; cursor: var(--mantine-cursor-type); }
 .md code a.idref { font-size: inherit; }
 .term-tip { position: fixed; inset: auto; margin: 0; max-width: min(rem(360px), calc(100vw - rem(16px))); padding: rem(8px) rem(10px); border: rem(1px) solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); background: var(--mantine-color-default); color: var(--mantine-color-text); font-size: var(--mantine-font-size-sm); line-height: 1.55; box-sizing: border-box; max-height: min(rem(360px), calc(100vh - rem(16px))); overflow-y: auto; overscroll-behavior: contain; }
 .term-tip .tt-head { display: flex; align-items: baseline; gap: rem(8px); margin-bottom: rem(2px); font-weight: 700; }
@@ -294,7 +295,7 @@ iframe.html-frame { display: block; width: 100%; height: rem(120px); border: rem
 .html-diff-c { display: grid; grid-template-columns: minmax(0, 1fr); gap: rem(8px); }
 .html-diff-bar { display: flex; flex-wrap: wrap; align-items: center; gap: rem(6px) rem(16px); }
 .html-diff-bar .segment { max-width: 100%; overflow-x: auto; }
-.html-diff-bar .segment button { width: auto; white-space: nowrap; }
+.html-diff-bar .segment button { width: auto; white-space: nowrap; cursor: var(--mantine-cursor-type); }
 .html-diff-bar .df-legend { margin: 0; }
 .html-diff-c [hidden], .html-diff[hidden] { display: none; }
 .html-diff { display: grid; gap: rem(6px); }
@@ -303,7 +304,7 @@ iframe.html-frame { display: block; width: 100%; height: rem(120px); border: rem
 .panel-scroll > .df-map { position: relative; flex: none; width: rem(20px); background: var(--mantine-color-muted); border-left: rem(1px) solid var(--mantine-color-border-soft); }
 .panel-scroll.has-map > .panel-body { padding-right: rem(12px); }
 .df-map-view { position: absolute; left: 0; right: 0; background: color-mix(in oklab, var(--mantine-color-text) 12%, transparent); pointer-events: none; }
-.df-map-m { position: absolute; left: 0; display: block; width: 100%; padding: 0 rem(4px); border: 0; border-radius: rem(2px); background: none; cursor: pointer; }
+.df-map-m { position: absolute; left: 0; display: block; width: 100%; padding: 0 rem(4px); border: 0; border-radius: rem(2px); background: none; cursor: var(--mantine-cursor-type); }
 .df-map-m:hover { background: var(--mantine-color-row-hover); }
 .df-map-m:focus-visible { z-index: 1; outline: rem(2px) solid var(--mantine-color-mark); outline-offset: rem(1px); }
 .df-map-m i { display: block; width: 100%; height: 100%; border-radius: rem(2px); }
@@ -313,7 +314,7 @@ iframe.html-frame { display: block; width: 100%; height: rem(120px); border: rem
 
 @media (pointer: fine) {
   .panel-scroll > .df-map { cursor: grab; }
-  .panel-scroll > .df-map .df-map-m { cursor: pointer; }
+  .panel-scroll > .df-map .df-map-m { cursor: var(--mantine-cursor-type); }
 }
 .df-map.is-dragging .df-map-view { background: color-mix(in oklab, var(--mantine-color-text) 24%, transparent); }
 body.df-map-dragging, body.df-map-dragging .df-map, body.df-map-dragging .df-map .df-map-m { cursor: grabbing; user-select: none; }
@@ -333,5 +334,5 @@ body.df-map-dragging, body.df-map-dragging .df-map, body.df-map-dragging .df-map
 .media-blocked.media-blocked-audio { position: static; vertical-align: middle; }
 .media-blocked-bar { position: absolute; inset-inline: 0; bottom: 0; display: flex; align-items: center; gap: rem(8px); border-radius: var(--mantine-radius-sm); background-color: color-mix(in oklab, var(--mantine-color-muted) 90%, transparent); padding-inline: rem(4px); color: var(--mantine-color-dimmed); }
 .media-blocked-audio > .media-blocked-bar { position: static; max-width: 100%; }
-.media-blocked-play { display: flex; flex: none; min-width: var(--mantine-size-target-min); min-height: var(--mantine-size-target-min); align-items: center; justify-content: center; }
-.media-blocked-seek { min-width: 0; flex: 1; accent-color: var(--mantine-primary-color-filled); }
+.media-blocked-play { display: flex; flex: none; min-width: var(--mantine-size-target-min); min-height: var(--mantine-size-target-min); align-items: center; justify-content: center; cursor: var(--mantine-cursor-type); }
+.media-blocked-seek { min-width: 0; flex: 1; accent-color: var(--mantine-primary-color-filled); cursor: var(--mantine-cursor-type); }

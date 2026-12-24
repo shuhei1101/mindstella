@@ -45,7 +45,7 @@
   display: inline-flex;
   min-height: rem(24px);
   min-width: rem(24px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   gap: rem(2px);
 }
@@ -54,7 +54,7 @@
   display: inline-flex;
   width: rem(24px);
   height: rem(24px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   justify-content: center;
   color: var(--mantine-color-subtle);
@@ -81,7 +81,7 @@
 }
 
 .titleButton {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   text-align: left;
   text-underline-offset: rem(2px);
 
@@ -113,6 +113,11 @@
   gap: rem(4px);
   padding-block: rem(2px);
   font-size: var(--mantine-font-size-sm);
+  cursor: var(--mantine-cursor-type);
+
+  &:has(:disabled) {
+    cursor: default;
+  }
 }
 
 /* 表: 行の境は薄い線、乗せた行は面を替える */

@@ -60,7 +60,7 @@ const respond = ({ session = RUNNING, restart = accepted, records = RECORDS }: R
 const expectLinkCells = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement);
   await expect(await canvas.findByLabelText("1 行目の表示名")).toBeVisible();
-  await expect(canvas.getByLabelText("1 行目の URL")).toBeVisible();
+  await expect(canvas.getByLabelText("1 行目のURL")).toBeVisible();
   await expect(canvas.getAllByRole("button", { name: "1 行目を削除" })[0]).toBeVisible();
 };
 

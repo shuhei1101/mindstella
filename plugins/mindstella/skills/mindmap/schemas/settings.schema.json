@@ -134,7 +134,7 @@
         },
         "map": {
           "title": "map の設定",
-          "description": "map の図の設定。mdmark の設定のスキーマ（schemas/mdmark.config.schema.json の map。mdmark の commit adb270e7）の定義を複製した型。画面が `mount` の `config.map` に指定する",
+          "description": "map の図の設定。mdmark の設定のスキーマ（schemas/mdmark.config.schema.json の map。mdmark の commit 8ba79ec4）の定義を複製した型。画面が `mount` の `config.map` に指定する",
           "type": "object",
           "properties": {
             "node_fit": {
@@ -222,7 +222,7 @@
             },
             "lines": {
               "title": "線の種類",
-              "description": "Mermaid の矢印（`-->`・`-.->`・`==>`）ごとと、補足の `layout` の `line` で指す名前ごとの線の種類。",
+              "description": "Mermaid の線の記号（`-->`・`-.->`・`==>` と、矢じりの無い `---`・`-.-`・`===`）ごとと、補足の `layout` の `line` で指す名前ごとの線の種類。",
               "type": "object",
               "additionalProperties": {
                 "type": "object",

@@ -54,6 +54,7 @@
   min-height: rem(40px);
   align-items: center;
   gap: rem(8px);
+  cursor: var(--mantine-cursor-type);
 }
 
 .count {
@@ -75,6 +76,7 @@
   width: rem(16px);
   height: rem(16px);
   accent-color: var(--mantine-primary-color-filled);
+  cursor: var(--mantine-cursor-type);
 }
 
 .label4 {

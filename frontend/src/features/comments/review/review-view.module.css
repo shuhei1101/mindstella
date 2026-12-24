@@ -100,9 +100,13 @@
 .button {
   display: flex;
   min-width: 0;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   gap: rem(4px);
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
 .label3 {

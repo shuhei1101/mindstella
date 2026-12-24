@@ -91,7 +91,7 @@
 }
 
 .button {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   text-align: left;
   text-decoration-line: underline;
 }
@@ -121,7 +121,7 @@
 
 .button2 {
   display: flex;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   gap: rem(4px);
   text-align: left;

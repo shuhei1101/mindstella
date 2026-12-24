@@ -62,7 +62,7 @@
 .addedButton {
   display: flex;
   width: 100%;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   flex-direction: column;
   gap: rem(4px);
   border-radius: var(--mantine-radius-sm);

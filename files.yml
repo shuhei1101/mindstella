@@ -23,6 +23,18 @@ files:
   - topic:ストーリー
   - tool:storybook
   visibility: internal
+- path: .storybook-react/mdmark-ref.d.ts
+  name: Storybook が参照する mdmark のバージョン決定の型
+  description: mdmark のバージョンを決定する処理の定数と関数の型を宣言し、Storybook の設定が参照する値を追加・変更する際に参照する。
+  tags:
+  - topic:型
+  - topic:ストーリー
+  - tool:storybook
+  - tool:mdmark
+  related:
+  - to: .storybook-react/mdmark-ref.js
+    type: see_also
+  visibility: internal
 - path: .storybook-react/mdmark-ref.js
   name: Storybook が読む mdmark の版の決定
   description: Storybook の起動時に、画面が読み込む mdmark の develop の commit を問い合わせて決める処理を受け持ち、Storybook で読む mdmark の版の決め方を変えるときに参照する。

@@ -95,6 +95,15 @@
   display: inline-flex;
   align-items: center;
   gap: rem(4px);
+  cursor: var(--mantine-cursor-type);
+
+  & input {
+    cursor: inherit;
+  }
+
+  &:has(:disabled) {
+    cursor: default;
+  }
 }
 
 .actionIcon {

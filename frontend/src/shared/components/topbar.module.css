@@ -472,7 +472,7 @@
   display: inline-grid;
   width: rem(32px);
   height: rem(32px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   place-items: center;
   border: 0;
   border-radius: var(--mantine-radius-sm);
@@ -504,7 +504,7 @@
   position: relative;
   height: rem(32px);
   flex: none;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   border: rem(1px) solid var(--mantine-color-topbar-line);
   border-radius: var(--mantine-radius-sm);
   background-color: transparent;
@@ -791,7 +791,7 @@
   height: rem(32px);
   min-width: rem(32px);
   flex: none;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   align-items: center;
   justify-content: center;
   gap: rem(6px);

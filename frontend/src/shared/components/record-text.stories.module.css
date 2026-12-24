@@ -21,7 +21,7 @@
 }
 
 .button {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);
   line-height: calc(1 / .75);
@@ -46,7 +46,7 @@
 }
 
 .button2 {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   text-align: left;
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;

@@ -9,7 +9,7 @@
 }
 
 .idLink {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   text-align: left;
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-xs);

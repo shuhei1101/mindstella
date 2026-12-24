@@ -10,7 +10,7 @@
 
 .close {
   flex: none;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   border-radius: var(--mantine-radius-sm);
   padding: rem(4px);
 
@@ -118,7 +118,7 @@
 .filterOption,
 .hit {
   display: flex;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   border-radius: var(--mantine-radius-sm);
   padding: rem(6px) rem(8px);
 

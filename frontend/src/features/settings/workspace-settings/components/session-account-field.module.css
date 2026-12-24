@@ -55,10 +55,12 @@
   align-items: center;
   gap: rem(8px);
   font-size: var(--mantine-font-size-md);
+  cursor: var(--mantine-cursor-type);
 }
 
 .input {
   accent-color: var(--mantine-primary-color-filled);
+  cursor: var(--mantine-cursor-type);
 }
 
 .box4 {

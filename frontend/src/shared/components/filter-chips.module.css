@@ -10,7 +10,7 @@
 }
 
 .clear {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
 }
 
 .icon {

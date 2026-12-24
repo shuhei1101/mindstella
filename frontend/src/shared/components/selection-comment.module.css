@@ -11,7 +11,7 @@
   display: grid;
   width: rem(32px);
   height: rem(32px);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   place-items: center;
   border: rem(1px) solid var(--mantine-color-default-border);
   border-radius: calc(infinity * 1rem);
