@@ -56,7 +56,7 @@ components:
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   ローカルルールの行: '`describeTarget` は `target` が `LOCAL_RULE_TARGET` のとき、種類「ローカルルール」・タイトル「CLAUDE.md」の行にする。単体テスト `test_pending_edits_panel_when_local_rule`（ローカルルールの編集の行が「ローカルルール」「CLAUDE.md」で出る）を追加する'
-  Esc で閉じる: パネルの `onKeyDown` を削除し、`useEscapeLayer("left", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
+  Esc で閉じる: 'パネルの `onKeyDown` を削除し、`useEscapeLayer({layer: "left", onEscape: onClose})`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする'
   閉じた後のフォーカス: 部品『左のパネル』の `opener` に `pending` を指定する
   取り消した後のフォーカス: |-
     取り消すボタンに `data-cancel-edit={ID}` を付け、内部の関数 `cancelButton(id)` で検索する。書き込めない編集の知らせの行も、この関数で検索したボタンへ移す。

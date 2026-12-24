@@ -43,13 +43,13 @@ functions:
       - name: test_use_screen_filters_when_add_tag
         case: 正常
         summary: タグを加えて履歴に 1 つ積む
-        condition: "`f.tags=保存` の画面で `addTag('画面')` の後に `addTag('画面')`"
+        condition: "`f.tags=保存` の画面で `addTag({tag: '画面'})` の後に `addTag({tag: '画面'})`"
         mock: ルーターのメモリの履歴
         expected: '`f.tags` が `保存|画面` で、履歴が 1 つだけ増える'
       - name: test_use_screen_filters_when_overview
         case: 正常
         summary: 概要から加えるとその種類の画面へ移る
-        condition: 概要で `addTag('画面', 'tasks')`
+        condition: "概要で `addTag({tag: '画面', kindTab: 'tasks'})`"
         mock: ルーターのメモリの履歴
         expected: '`tab=tasks` と `f.tags=画面` に移り、履歴が 1 つ増える'
       - name: test_use_screen_filters_when_saved_tag_match
@@ -67,23 +67,23 @@ functions:
       - name: test_use_screen_filters_when_add_tag_to_expr
         case: 正常
         summary: 式で絞っているときにタグを加える
-        condition: "`tx` が「画面」を含み「廃止」を含まない式の画面で `addTag('保存')`"
+        condition: "`tx` が「画面」を含み「廃止」を含まない式の画面で `addTag({tag: '保存'})`"
         mock: ルーターのメモリの履歴
         expected: '`tx` の最上位の `and` の子に「保存」を含む条件が加わり、`f.tags` が無く、履歴が 1 つ増える'
       - name: test_use_screen_filters_when_add_same_tag_to_expr
         case: 正常
         summary: 式に同じタグの「含む」があるときはタグを加えない
-        condition: "`tx` の最上位の `and` の子に「画面」だけを含む条件がある画面で `addTag('画面')`"
+        condition: "`tx` の最上位の `and` の子に「画面」だけを含む条件がある画面で `addTag({tag: '画面'})`"
         mock: ルーターのメモリの履歴
         expected: '`tx` が変わらず、履歴が増えない'
       - name: test_use_screen_filters_when_back
         case: 正常
         summary: 同じ画面で戻ると、保存した条件を戻さず外す
-        condition: "`addTag('画面')` の後に履歴を 1 つ戻る"
+        condition: "`addTag({tag: '画面'})` の後に履歴を 1 つ戻る"
         mock: ルーターのメモリの履歴
         expected: URL に `f` が無く、保存領域にその画面の条件が無く、条件が空
     container: frontend/src/shared/hooks/use-screen-filters.ts
 notes:
   単体テスト: 同じフォルダの `use-screen-filters.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  ドロワーの履歴: "ドロワーからの変更は変えるたびに履歴に 1 つ積む（インターフェース定義『プレビューを開く』の制約「履歴」）。`setFilters(next, {push: true})` は `pushFilters`、`setTagExpr(expr, {push: true})` は `pushTagCondition`、`setTagMatch` は `pushTagMatch` で書く（`push` を渡さない `setFilters`・`setTagExpr` は今と同じく置き換える。条件のチップと画面へ入ったときの復元が使う）。`clearAll` はタグの条件と列の条件をまとめて外し、`pushTagCondition` の 1 回で積む。列の文字の条件は `setTextFilter(key, text)` で書き、打ち終えた単位の最初の変更だけを積み、続く変更は置き換える。`commitTextFilter()` で単位を終え（入力が 500ms 止まったとき・Enter・入力欄からフォーカスが離れたとき。ドロワーが呼ぶ）、次の変更でまた 1 つ積む。単位の中かは `useRef` で持ち、画面を移ったら終える。単体テストに次を追加する: `test_use_screen_filters_when_push`（`setFilters({status: ['保留']}, {push: true})` と `setTagMatch('any')` で履歴が 1 つずつ増える）・`test_use_screen_filters_when_clear_all`（タグと状態で絞った画面で `clearAll()` を呼ぶと、`f`・`tagmatch`・`tx` が無くなり履歴が 1 つだけ増える）・`test_use_screen_filters_when_text_filter`（`setTextFilter('title', '画')`・`setTextFilter('title', '画面')` の後に `commitTextFilter()`、続けて `setTextFilter('title', '画面の')` を呼ぶと、履歴が計 2 増え、1 つ戻ると `画面`、2 つ戻ると文字の条件が無い）"
+  ドロワーの履歴: "ドロワーからの変更は変えるたびに履歴に 1 つ積む（インターフェース定義『プレビューを開く』の制約「履歴」）。`setFilters({filters, push: true})` は `pushFilters`、`setTagExpr({expr, push: true})` は `pushTagCondition`、`setTagMatch` は `pushTagMatch` で書く（`push` を渡さない `setFilters`・`setTagExpr` は今と同じく置き換える。条件のチップと画面へ入ったときの復元が使う）。`clearAll` はタグの条件と列の条件をまとめて外し、`pushTagCondition` の 1 回で積む。列の文字の条件は `setTextFilter({key, text})` で書き、打ち終えた単位の最初の変更だけを積み、続く変更は置き換える。`commitTextFilter()` で単位を終え（入力が 500ms 止まったとき・Enter・入力欄からフォーカスが離れたとき。ドロワーが呼ぶ）、次の変更でまた 1 つ積む。単位の中かは `useRef` で持ち、画面を移ったら終える。単体テストに次を追加する: `test_use_screen_filters_when_push`（`setFilters({filters: {status: ['保留']}, push: true})` と `setTagMatch('any')` で履歴が 1 つずつ増える）・`test_use_screen_filters_when_clear_all`（タグと状態で絞った画面で `clearAll()` を呼ぶと、`f`・`tagmatch`・`tx` が無くなり履歴が 1 つだけ増える）・`test_use_screen_filters_when_text_filter`（`setTextFilter({key: 'title', text: '画'})`・`setTextFilter({key: 'title', text: '画面'})` の後に `commitTextFilter()`、続けて `setTextFilter({key: 'title', text: '画面の'})` を呼ぶと、履歴が計 2 増え、1 つ戻ると `画面`、2 つ戻ると文字の条件が無い）"
 visibility: internal

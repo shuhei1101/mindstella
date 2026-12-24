@@ -66,7 +66,7 @@ stores:
             summary: 断片が届かなくなったら録音が途切れたとして、途切れるまでの音声を残す
             condition: '偽の録音と `vi.useFakeTimers`。`parametrize`: 録音を始めて `onChunk` を呼ばずに 9999 ms 進める / 10000 ms 進め、その後に遅れて `onChunk` を呼ぶ / `pauseVoice` の後に 10000 ms 進める'
             mock: '`vi.stubGlobal` と偽の時計とモジュール構成『voice-persist』（`vi.mock`）'
-            expected: '`phase` が `recording` / `phase` が `stalled`、`recording.collected` と `cancel` が 1 回ずつで `stop` が呼ばれず、`stalledAudio` が `collected` の `Blob`、`wakeLock` の `release` が 1 回、`persist.update` が `{phase: paused, elapsed}` で呼ばれ、`notice` が `stalled`（`key` を持ち、文が `VOICE_TEXT.stalled(label, formatElapsed(elapsed))`）。遅れた `onChunk` で `persist.append` が呼ばれない / `phase` が `paused` のまま'
+            expected: '`phase` が `recording` / `phase` が `stalled`、`recording.collected` と `cancel` が 1 回ずつで `stop` が呼ばれず、`stalledAudio` が `collected` の `Blob`、`wakeLock` の `release` が 1 回、`persist.update` が `{phase: paused, elapsed}` で呼ばれ、`notice` が `stalled`（`key` を持ち、文が `VOICE_TEXT.stalled({label, elapsed: formatElapsed(elapsed)})`）。遅れた `onChunk` で `persist.append` が呼ばれない / `phase` が `paused` のまま'
       - name: cancelVoice
         title: 録音を取り消す
         kind: メソッド
@@ -340,7 +340,7 @@ stores:
         title: 残っている録音を戻す
         kind: メソッド
         is_async: true
-        summary: '記録を取得し終えた後に呼ぶ。`session` が無いときだけ、`listPersisted(workspace)` の先頭を `session`（`phase: restored`・`recording: null`・`elapsed` は残した値・`restored`）に入れ、残りのロックは `release` で解く。行き先が `exists` にあれば `notice` を `restorable`（`key` を持つ）、無ければ `orphan` を真にして `notice` を `orphan` にする'
+        summary: '記録を取得し終えた後に呼ぶ。`session` が無いときだけ、`listPersisted({workspace})` の先頭を `session`（`phase: restored`・`recording: null`・`elapsed` は残した値・`restored`）に入れ、残りのロックは `release` で解く。行き先が `exists` にあれば `notice` を `restorable`（`key` を持つ）、無ければ `orphan` を真にして `notice` を `orphan` にする'
         args:
           - name: workspace
             type: string
@@ -421,7 +421,7 @@ notes:
   端末に残す録音: 録音を端末に残すのはモジュール構成『voice-persist』で、このストアは `session.persist` と `session.restored` でそれを持つ。文字起こしへ回した・取り消した・行き先が無くなって捨てた・破棄したときに削除し、文字起こしに失敗した残っている録音は削除しない（シナリオ『音声でコメントする』の `minimal_guarantee`）
   文字起こし中に移ったとき: 入力欄が画面に無い間・裏に回っている間に終わった文字起こしも `finishVoice` の中で、押した終え方のとおり送信・修正・挿入する（`test_finish_voice_when_unmounted`・`test_finish_voice_when_hidden`）。#776 の報告の振る舞いの原因は、実装の工程で再現して特定し、差があればこの設計書を修正する
   録音中の再生: 録音中・一時停止の間は、本文の動画・音声を再生させずに `blockVoicePlayback` で通知する（部品設計『Markdownの本文』の状態 `MediaBlocked`）。通知を閉じるのは state『notice』の購読
-  録音の途切れ: '録音中に `VOICE_STALL_MS` の間 `onChunk` が届かなければ（ほかの再生で `MediaRecorder` が止められた）、内部の関数 `stallVoice` が `recording.collected()` で途切れるまでの音声を `stalledAudio` に取り出し、`recording.cancel()` でマイクを解き、経過の時間を止めて `releaseWakeLock` を呼ぶ。`phase` を `stalled` にし、`persist.update({phase: paused, elapsed})` で端末の録音を残し（読み込み直した後は `restored` で戻る）、`notice` を `stalled`（`key`・`VOICE_TEXT.stalled(label, formatElapsed(elapsed))`）にする。`ticket` を 1 進め、遅れて届いた断片を捨てる。`recording.stop()` は止められた `MediaRecorder` の `stop` イベントを待ち続けるため使用しない（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）'
+  録音の途切れ: '録音中に `VOICE_STALL_MS` の間 `onChunk` が届かなければ（ほかの再生で `MediaRecorder` が止められた）、内部の関数 `stallVoice` が `recording.collected()` で途切れるまでの音声を `stalledAudio` に取り出し、`recording.cancel()` でマイクを解き、経過の時間を止めて `releaseWakeLock` を呼ぶ。`phase` を `stalled` にし、`persist.update({phase: paused, elapsed})` で端末の録音を残し（読み込み直した後は `restored` で戻る）、`notice` を `stalled`（`key`・`VOICE_TEXT.stalled({label, elapsed: formatElapsed(elapsed)})`）にする。`ticket` を 1 進め、遅れて届いた断片を捨てる。`recording.stop()` は止められた `MediaRecorder` の `stop` イベントを待ち続けるため使用しない（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）'
   再利用と新規作成の判定: |-
     <!-- table: {"kind": "data"} -->
 

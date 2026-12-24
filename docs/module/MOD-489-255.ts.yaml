@@ -91,14 +91,14 @@ data_models:
         type: string
         description: 録音の ID
       - name: append
-        type: '(chunk: Blob, progress: {phase, elapsed}) => Promise<PersistResult>'
+        type: '(input: {chunk: Blob, progress: {phase, elapsed}}) => Promise<PersistResult>'
         description: 断片を次の連番で残し、`recordings` の `phase`・`elapsed`・`bytes`・`chunks` を同じトランザクションで書き換える
       - name: update
         type: '(progress: {phase, elapsed}) => Promise<PersistResult>'
         description: 断片を追加せずに `phase`・`elapsed` だけを書き換える（一時停止・再開）
       - name: remove
         type: () => Promise<void>
-        description: '`removePersisted(id)` と同じく削除し、ロックを解く'
+        description: '`removePersisted({id})` と同じく削除し、ロックを解く'
 enums:
   - name: PersistResult
     title: 残した結果
@@ -128,10 +128,16 @@ functions:
         type: '{workspace, key, destination, view, label, selection, mimeType}'
         required: true
         description: 録音を始めた入力欄と `MediaRecorder.mimeType`
-      - name: options
-        type: '{database?: string, limit?: number}'
+      - name: database
+        type: string
         required: false
-        description: データベースの名前（既定は `VOICE_DB_NAME`）と大きさの上限（既定は `RECORDING_PERSIST_SIZE_LIMIT`）。単体テストで差し替える
+        default: VOICE_DB_NAME
+        description: データベースの名前。単体テストで差し替える
+      - name: limit
+        type: number
+        required: false
+        default: RECORDING_PERSIST_SIZE_LIMIT
+        description: 大きさの上限。単体テストで差し替える
     returns:
       type: Promise<PersistHandle | null>
       description: 書き込みのハンドル。残せないときは null
@@ -166,10 +172,11 @@ functions:
         type: string
         required: true
         description: 開いたワークスペースの ID
-      - name: options
-        type: '{database?: string}'
+      - name: database
+        type: string
         required: false
-        description: データベースの名前（既定は `VOICE_DB_NAME`）。単体テストで差し替える
+        default: VOICE_DB_NAME
+        description: データベースの名前。単体テストで差し替える
     returns:
       type: 'Promise<{recording: PersistedRecording, release: () => void}[]>'
       description: 戻す対象と、取ったロックを解く関数
@@ -177,7 +184,7 @@ functions:
       - name: test_list_persisted
         case: 正常
         summary: 開いたワークスペースの、ロックを取れる録音だけを始めた順に返却する
-        condition: ワークスペース W1 の録音 A（先に始めた）・B・C（ロックを別に持ったまま）・E（断片が 0 個で、ロックを別に持ったまま）と、W2 の録音 D を残してから `listPersisted(W1)`
+        condition: 'ワークスペース W1 の録音 A（先に始めた）・B・C（ロックを別に持ったまま）・E（断片が 0 個で、ロックを別に持ったまま）と、W2 の録音 D を残してから `listPersisted({workspace: W1})`'
         mock: なし
         expected: A・B の順で返り、C・D・E を返却しない。C・D・E は削除されていない
       - name: test_list_persisted_when_empty_chunks
@@ -198,10 +205,11 @@ functions:
         type: PersistedRecording
         required: true
         description: 戻す録音
-      - name: options
-        type: '{database?: string}'
+      - name: database
+        type: string
         required: false
-        description: データベースの名前（既定は `VOICE_DB_NAME`）。単体テストで差し替える
+        default: VOICE_DB_NAME
+        description: データベースの名前。単体テストで差し替える
     returns:
       type: Promise<Blob>
       description: つないだ音声
@@ -224,10 +232,11 @@ functions:
         type: string
         required: true
         description: 録音の ID
-      - name: options
-        type: '{database?: string}'
+      - name: database
+        type: string
         required: false
-        description: データベースの名前（既定は `VOICE_DB_NAME`）。単体テストで差し替える
+        default: VOICE_DB_NAME
+        description: データベースの名前。単体テストで差し替える
     returns:
       type: Promise<void>
       description: '-'

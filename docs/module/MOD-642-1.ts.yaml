@@ -44,13 +44,13 @@ functions:
       - name: key
         type: string
         required: true
-        passing: positional
+        passing: keyword
         description: 端末の保存領域のキー（`mindmap-preview` など）
       - name: pathname
         type: string
         required: false
         default: location.pathname
-        passing: positional
+        passing: keyword
         description: 開いた画面の URL のパス
     returns:
       type: string

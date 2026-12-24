@@ -28,7 +28,7 @@ components:
         required: true
         description: 溜める依頼の応答を待っているか（適用を処理中にし、キャンセルを押せなくする）
       - name: onStage
-        type: '(text: string, done: () => void) => void'
+        type: '(input: { text: string; done: () => void }) => void'
         required: true
         description: 編集した本文を溜め、溜め終えたら `done` を呼ぶ
       - name: onDiscard

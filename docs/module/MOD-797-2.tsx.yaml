@@ -95,7 +95,7 @@ components:
       - name: test_local_rule_panel_when_history
         case: 正常
         summary: 戻る・進むで項目と行き来する
-        condition: "`openItem('D-1')` の後に `setRule(true)` で開き、「前の項目へ戻る」を押す"
+        condition: "`openItem({id: 'D-1'})` の後に `setRule({open: true})` で開き、「前の項目へ戻る」を押す"
         mock: MSW・ルーターのメモリの履歴
         expected: 開いた後は「前の項目へ戻る」が `aria-disabled` を持たず、「次の項目へ進む」が `aria-disabled="true"`。押した後は URL が `id=D-1` で `rule` が無い
       - name: test_local_rule_panel_when_close_title
@@ -149,5 +149,5 @@ notes:
     `aside` の `onPointerDownCapture`・`onFocusCapture` で `bringToFront("detail")` を呼ぶ。
     `raised` が偽から真に変わった場合（トップバーから開いたまま、コメントの一覧の「CLAUDE.md」を押した場合）は、`useEffect` で見出しへフォーカスを移して前に出す。真から偽に変わった場合は移さない。
     『detail-panel』の `overlapsLeft` に該当する props は持たない。コメントの一覧をピン止めしている間にトップバーから開いたペインは、重なり順を競わないため
-  中のリンク: 'コメントのタブの書き込みから項目を開く `onOpenItem` は、『detail-panel』と同じく `openItem(id, { within: true })` を呼ぶ。コメントの一覧から開いた後に項目へ移っても、閉じた後のフォーカスを一覧の押した要素へ戻すため'
+  中のリンク: 'コメントのタブの書き込みから項目を開く `onOpenItem` は、『detail-panel』と同じく `openItem({ id, within: true })` を呼ぶ。コメントの一覧から開いた後に項目へ移っても、閉じた後のフォーカスを一覧の押した要素へ戻すため'
 visibility: internal

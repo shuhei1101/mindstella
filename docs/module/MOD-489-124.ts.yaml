@@ -239,12 +239,12 @@ functions:
       - name: levels
         type: readonly number[]
         required: true
-        passing: positional
+        passing: keyword
         description: 今の音量の並び（古い順）
       - name: level
         type: number
         required: true
-        passing: positional
+        passing: keyword
         description: 追加する音量（0〜1。範囲の外は 0 か 1 にそろえる）
     returns:
       type: number[]

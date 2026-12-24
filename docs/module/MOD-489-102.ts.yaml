@@ -97,7 +97,7 @@ functions:
       - name: test_link_body_when_diff
         case: 正常
         summary: 差分を描いた本文にもリンクとマーカーを付ける
-        condition: '`renderMarkdown` に `options.base` を指定して描いた、追加した行に `D-1` と用語、削除した行に `D-2` を含む本文'
+        condition: '`renderMarkdown` に `base` を指定して描いた、追加した行に `D-1` と用語、削除した行に `D-2` を含む本文'
         mock: なし
         expected: 追加した行の D-1 がリンクで用語にマーカーが付き、削除した行の D-2 はリンクにならない
     container: frontend/src/shared/core/body-links.ts
@@ -107,17 +107,42 @@ functions:
     title: 本文を描く
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: '本文の Markdown を mdmark で描いた要素にする（`mount` は 1 つのオブジェクトの引数で呼び、描く要素を `el` に指定する。コピーのボタンの文言は `mount` の設定 `labels.paramCopy` に指定し、描いた後に書き換えない）。（処理 6 のコードブロックの `pre` のフォーカスの属性と、`options.table` による表の機能の指定を含む）。`config.features` は `MDMARK_FEATURES` の値（`options.table` が偽でなければ `table` だけオン）、`config.map` は『libraries』の `mdmarkMapConfig()`、`config.syntax.url` は『libraries』の `syntaxUrl()`。`MDMARK_FEATURES` は `print` をオンにする。`options.base` を指定すると mdmark の `baseMarkdown` に渡し、`options.diffSource` を指定すると、選んだ時点と今の 2 つのリビジョンを返す取り出し元と `diffMode: "open"`・`docId`（項目の ID）を渡す。`mediaAutoplay` には、描いた本文が `blockMedia` の要素の中にある間（録音中・一時停止中）は `false`、それ以外は `true` を返却する関数を指定する'
+    summary: '本文の Markdown を mdmark で描いた要素にする（`mount` は 1 つのオブジェクトの引数で呼び、描く要素を `el` に指定する。コピーのボタンの文言は `mount` の設定 `labels.paramCopy` に指定し、描いた後に書き換えない）。（処理 6 のコードブロックの `pre` のフォーカスの属性と、`table` による表の機能の指定を含む）。`config.features` は `MDMARK_FEATURES` の値（`table` が偽でなければ `table` だけオン）、`config.map` は『libraries』の `mdmarkMapConfig()`、`config.syntax.url` は『libraries』の `syntaxUrl()`。`MDMARK_FEATURES` は `print` をオンにする。`base` を指定すると mdmark の `baseMarkdown` に渡し、`diffSource` を指定すると、選んだ時点と今の 2 つのリビジョンを返す取り出し元と `diffMode: "open"`・`docId`（項目の ID）を渡す。`mediaAutoplay` には、描いた本文が `blockMedia` の要素の中にある間（録音中・一時停止中）は `false`、それ以外は `true` を返却する関数を指定する'
     args:
       - name: source
         type: string
         required: true
         description: 本文の Markdown
-      - name: options
-        type: '{table?: boolean; sideToc?: boolean; base?: string; diffSource?: {docId: string; before: string; after: string}; includes?: Record<string, string>; host?: HTMLElement}'
+      - name: table
+        type: boolean
         required: false
-        default: '{}'
-        description: '`table` は mdmark の表の機能をオンで指定するか（省くと真。スレッドの書き込みでは偽）。`base` は比較元の Markdown（描いた結果）、`diffSource` は行の差分で比べる項目の ID と前後の本文（原文の差分）。`includes` は mdmark の `mount` の `includes` へ指定する取り込み先の本文（モジュール構成『includes』の `loadIncludes` の結果）。`host` は `mount` の前に描く要素を一時的に配置する、文書に入った要素（mdmark の右側の目次がスクロールの入れ物を本文の区画から探すため）'
+        default: 'true'
+        description: mdmark の表の機能をオンで指定するか（スレッドの書き込みでは偽）
+      - name: sideToc
+        type: boolean
+        required: false
+        default: 'false'
+        description: mdmark の右側の目次をオンにするか
+      - name: base
+        type: string
+        required: false
+        description: 比較元の Markdown（描いた結果）
+      - name: diffSource
+        type: '{docId: string; before: string; after: string}'
+        required: false
+        description: 行の差分で比べる項目の ID と前後の本文（原文の差分）
+      - name: includes
+        type: Record<string, string>
+        required: false
+        description: mdmark の `mount` の `includes` へ指定する取り込み先の本文（モジュール構成『includes』の `loadIncludes` の結果）
+      - name: host
+        type: HTMLElement
+        required: false
+        description: '`mount` の前に描く要素を一時的に配置する、文書に入った要素（mdmark の右側の目次がスクロールの入れ物を本文の区画から探すため）'
+      - name: stateKey
+        type: string
+        required: false
+        description: 本文の状態を保存するキー。`mount` の `documentKey` に指定する
     returns:
       type: HTMLElement
       description: 描いた本文（class `mdmark`）。mdmark が読めないときと、mdmark の `mount` が例外を投げたとき（部品の読み込みを差し替えられないタグの mdmark を中に持つ配る書き出しで map の範囲を描いたときなど）は、例外を投げずに `libraryNotice`（mdmark）と原文の `pre` を持つ要素
@@ -137,21 +162,21 @@ functions:
       - name: test_render_markdown_when_base
         case: 正常
         summary: 比較元の Markdown を渡す
-        condition: '`options.base` を指定する'
+        condition: '`base` を指定する'
         mock: 描画のライブラリ（`@/shared/adapters/libraries`）
-        expected: '`mount` が 1 つのオブジェクトの引数で呼ばれ、`el` が描いた要素で、`baseMarkdown` が `options.base` で、`config.features.print` が真'
+        expected: '`mount` が 1 つのオブジェクトの引数で呼ばれ、`el` が描いた要素で、`baseMarkdown` が `base` で、`config.features.print` が真'
       - name: test_render_markdown_when_diff_source
         case: 正常
         summary: 取り出し元を渡す
-        condition: '`options.diffSource` に `D-1` と前後の本文を指定する'
+        condition: '`diffSource` に `D-1` と前後の本文を指定する'
         mock: 描画のライブラリ（`@/shared/adapters/libraries`）
         expected: '`mount` の `docId` が `D-1`、`diffMode` が `open` で、`diffSource.revisions` が 2 つのリビジョン、`content` がそれぞれ前後の本文を返す'
       - name: test_render_markdown_when_includes
         case: 正常
         summary: 取り込み先の本文を渡す
-        condition: '`options.includes` に `{"../files/prompt.txt": "本文"}` を指定する'
+        condition: '引数の `includes` に `{"../files/prompt.txt": "本文"}` を指定する'
         mock: 描画のライブラリ（`@/shared/adapters/libraries`）
-        expected: '`mount` の `includes` が `options.includes` と同じ。指定しなければ `includes` を持たない'
+        expected: '`mount` の `includes` が引数の `includes` と同じ。指定しなければ `includes` を持たない'
       - name: test_render_markdown_when_host
         case: 正常
         summary: mount の前に描く要素を host に配置する
@@ -167,7 +192,7 @@ functions:
       - name: test_render_markdown_when_state_key
         case: 正常
         summary: 本文の状態のキーを mdmark に指定する
-        condition: '`parametrize`: `options.stateKey` が `A-1` / 指定なし'
+        condition: '`parametrize`: `stateKey` が `A-1` / 指定なし'
         mock: mdmark の `mount`
         expected: '`mount` の引数の `documentKey` が `A-1` / `documentKey` を持たない'
       - name: test_render_markdown_when_media_max_height
@@ -531,7 +556,7 @@ notes:
   ID の判定: '`linkBody` が本文の文字から項目の ID・スレッドの ID を見つける判定は、`record-ids` の `RECORD_ID_PATTERN`・`findRecordIds` を使用する（部品『記録の文字』と同じ判定）。マーカー・リンクの付け方は変えない'
   mdmark の機能のオン・オフ: '`MDMARK_FEATURES` は、MindStella の画面と重なる機能だけをオフにする（`glossary`・`backlinks`・`comments`・`anchors`・`sections`・`toc`・`side-toc`・`views`・`mermaid`・`diagram-resize`・`lightbox`・`back-to-top`。機能ごとの重なる画面の機能は外部ライブラリ『mdmark』）。`syntax`・`code` のオフを削除し（mermaid・`html` のコードブロックは、mdmark のバーを持つ入れ物 `.mdmark-code` ごと図・ HTML の本文の枠の入れ物に置き換える）、`print` はオン、`table` は今のまま `renderMarkdown` が指定する（#710）。単体テスト `test_render_markdown_when_code_block` は、mdmark のコードブロックのバーを描いた結果でも `pre` の属性が同じであることを確認し、mermaid のコードブロックのバーを残さないことも確認するように変え、`test_render_markdown_features`（`mount` の `config.features` が `syntax`・`code` を持たず、重なる機能だけが偽）を追加する'
   外部のリンク: '`renderMarkdown` は mdmark の `mount` の直後に `markExternalLinks(root)` を呼ぶ。`root` の中の `a[href]` のうち、`href` が `#` で始まらず、`new URL(href, location.href)` のスキームが `http:`・`https:` で、その `origin` が `location.origin` と異なるものに `target="_blank"`・`rel="noopener noreferrer"` を付ける（解決できない `href` は変えない）。サーバーの配信の本文・値の欄・スレッドの書き込みはどれも `renderMarkdown` を通る。配る書き出しは `renderMarkdown` を通らないため、『doc-export』が埋め込むスクリプトで同じ判定をする（#708。『プレビューを開く』の制約「外部のリンク」）。単体テスト `test_mark_external_links`（別のオリジン・同じオリジン・`#id=D-1`・`#見出し` のリンクのうち、別のオリジンだけが `target` と `rel` を持つ）を追加する'
-  右側の目次: '`renderMarkdown` の `options` に `sideToc?: boolean` を加え、真のときだけ `config.features` の `side-toc` をオンにする（`MDMARK_FEATURES` の既定はオフのまま。値の欄・スレッドの書き込みは指定しない）。単体テスト `test_render_markdown_when_side_toc`（`sideToc: true` で `mount` の `config.features` の `side-toc` が真、指定しなければ偽）を追加する'
+  右側の目次: '`renderMarkdown` の引数に `sideToc?: boolean` を加え、真のときだけ `config.features` の `side-toc` をオンにする（`MDMARK_FEATURES` の既定はオフのまま。値の欄・スレッドの書き込みは指定しない）。単体テスト `test_render_markdown_when_side_toc`（`sideToc: true` で `mount` の `config.features` の `side-toc` が真、指定しなければ偽）を追加する'
   表のセルの中の動画・音声の再生のボタン: 'mdmark は表のセルの中の動画・音声を再生のボタン（`button.mdmark-media-open`）にし、ファイルのパスを `data-media-src`、動画のサムネイルを `data-media-poster` に持たせる。押すと mdmark が `data-media-src` の値を `src` にした `video`・`audio` を持つ再生のダイアログ（`dialog.mdmark-media-modal`）を描いた本文の要素の中へ追加する。`FILE_SOURCE_SELECTORS` に `{selector: "[data-media-src]", attr: "data-media-src"}`・`{selector: "[data-media-poster]", attr: "data-media-poster"}` を加え、`resolveFileSources` が `src`・`poster` と同じ判定で置き換える（サムネイルの `img` は既存の `img[src]` で置き換わる）。`watchEmbedFailures` は、処理 1 で再生のボタンの `data-media-src` の値も置き換える前に `data-embed-path` へ記録し、処理 2 で `data-embed-path` を持たない要素の失敗のうち、再生のダイアログの中の `video`・`audio` の失敗を受けて、その `src` と `data-media-src` が同じ再生のボタンを本文から探し、そのボタンの `data-embed-path` を本文のパスにして、ボタンの後ろに警告を 1 つだけ配置する（ダイアログを閉じても警告は残す。インターフェース定義『プレビューを開く』の制約「本文のファイルのパス」。#767）。単体テスト `test_resolve_file_sources_when_media_opener`（相対パスの `data-media-src`・`data-media-poster` を持つボタンと、`https:` の `data-media-src` を持つボタンで、`location` を `http://127.0.0.1:8784/w/mindstella-x-1/` にすると、相対パスのボタンのみ `data-media-src`・`data-media-poster` が外れ、`data-file-media-src`・`data-file-media-poster` が `/w/mindstella-x-1/files/a.mp4`・`/w/mindstella-x-1/files/a.png` になり、`https:` のボタンは `data-media-src` のまま）と `test_watch_embed_failures_when_media_opener`（`data-media-src` が `files/a.mp4` のボタンを持つ本文で、ボタンと同じ `src` の `video` を持つ `dialog.mdmark-media-modal` を本文へ追加し、`fetch` が 404 を返して `video` に `error` を 2 回送る。ボタンの後ろに `missing` の警告が 1 つで、本文のパスが `files/a.mp4`）を追加する'
   再利用と新規作成の判定（箇所の範囲）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -542,7 +567,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `versionFileSources` | version・ETag・HEAD・バージョン・files | このファイルの `resolveFileSources`（同じ要素と属性を扱う）・記録の取得の `ETag`（『records』） | 別に新規作成する。`resolveFileSources` は同期でパスを解決し、こちらは問い合わせを待って属性を戻す非同期の処理で、広げると同期・非同期の分岐が増える（q5 が YES）。対象の要素と属性は `FILE_SOURCE_SELECTORS` を使い回す。記録の `ETag` は記録の中身の値で、ファイルのバージョンと意味が違う |
-  本文の状態と既定の開閉: '`renderMarkdown` の `options` に `stateKey?: string` を追加し、指定された場合のみ `mount` の `documentKey` に指定する。値の欄（『value-text』の 2 つの経路）とスレッドの書き込み（『post-body』）は指定しない。`mountMarkdown` は `config.media` に『libraries』の `mdmarkMediaConfig()` を常に指定し、`mount` の直後に `markClosedSections` を呼ぶ（#924・#925・#933）'
+  本文の状態と既定の開閉: '`renderMarkdown` の引数に `stateKey?: string` を追加し、指定された場合のみ `mount` の `documentKey` に指定する。値の欄（『value-text』の 2 つの経路）とスレッドの書き込み（『post-body』）は指定しない。`mountMarkdown` は `config.media` に『libraries』の `mdmarkMediaConfig()` を常に指定し、`mount` の直後に `markClosedSections` を呼ぶ（#924・#925・#933）'
   再利用と新規作成の判定（#948）: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

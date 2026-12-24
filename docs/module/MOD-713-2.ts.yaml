@@ -30,7 +30,7 @@ stores:
       - name: commitLeftWidth
         title: 左のパネルの幅を確定する
         kind: 関数
-        summary: 幅の区切りの `onCommit` で呼ぶ。適用した後に `localStorage` の `workspaceKey(LEFT_PANEL_WIDTH_KEY)` に残す（保存できないときは適用するだけ）
+        summary: '幅の区切りの `onCommit` で呼ぶ。適用した後に `localStorage` の `workspaceKey({key: LEFT_PANEL_WIDTH_KEY})` に残す（保存できないときは適用するだけ）'
         unit_tests:
           - name: test_commit_left_width
             case: 正常
@@ -45,7 +45,7 @@ stores:
       - name: commitDetailWidth
         title: 詳細パネルの幅を確定する
         kind: 関数
-        summary: 幅の区切りの `onCommit` で呼ぶ。適用した後に `localStorage` の `workspaceKey(PANEL_WIDTH_KEY)` に残す
+        summary: '幅の区切りの `onCommit` で呼ぶ。適用した後に `localStorage` の `workspaceKey({key: PANEL_WIDTH_KEY})` に残す'
         unit_tests:
           - name: test_panel_width_when_new_tab
             case: 正常
@@ -83,7 +83,7 @@ functions:
   - name: readStoredWidth
     title: 残した幅を参照する
     kind: 関数
-    summary: '`localStorage` の `workspaceKey(key)` の値が正の整数ならその数、無いか正の整数でなければ `fallback` を返却する'
+    summary: '`localStorage` の `workspaceKey({key})` の値が正の整数ならその数、無いか正の整数でなければ `fallback` を返却する'
     container: frontend/src/shared/stores/panel-width-store.ts
     unit_tests:
       - name: test_read_stored_width
@@ -119,7 +119,7 @@ functions:
   - name: currentLeftWidth
     title: 左のパネルの今の幅
     kind: 関数
-    summary: '`currentLeftWidth(state)`。`leftWidth` が `null` なら `readStoredWidth(LEFT_PANEL_WIDTH_KEY, LEFT_PANEL_WIDTH.default)`、それ以外は `leftWidth` を返却する'
+    summary: '`currentLeftWidth(state)`。`leftWidth` が `null` なら `readStoredWidth({key: LEFT_PANEL_WIDTH_KEY, fallback: LEFT_PANEL_WIDTH.default})`、それ以外は `leftWidth` を返却する'
     container: frontend/src/shared/stores/panel-width-store.ts
     unit_tests:
       - name: test_current_left_width
@@ -131,7 +131,7 @@ functions:
   - name: currentDetailWidth
     title: 詳細パネルの今の幅
     kind: 関数
-    summary: '`currentDetailWidth(state)`。`detailWidth` が `null` なら `readStoredWidth(PANEL_WIDTH_KEY, DETAIL_PANEL_WIDTH.default)`、それ以外は `detailWidth` を返却する'
+    summary: '`currentDetailWidth(state)`。`detailWidth` が `null` なら `readStoredWidth({key: PANEL_WIDTH_KEY, fallback: DETAIL_PANEL_WIDTH.default})`、それ以外は `detailWidth` を返却する'
     container: frontend/src/shared/stores/panel-width-store.ts
   - name: panelEdgeGap
     title: パネルの外に残す余白

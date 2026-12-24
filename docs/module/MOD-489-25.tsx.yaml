@@ -6,7 +6,7 @@ components:
     title: 幅の区切り
     kind: コンポーネント
     usecase: 共通
-    summary: 部品設計『幅の区切り』の引数・イベント・状態を持つ。`side` が `left` ならポインターが左へ動いた分、`right` なら右へ動いた分だけ広げる。幅は `clampWidth(width, min, max)` で収めて整数に丸める
+    summary: 部品設計『幅の区切り』の引数・イベント・状態を持つ。`side` が `left` ならポインターが左へ動いた分、`right` なら右へ動いた分だけ広げる。幅は `clampWidth({width, min, max})` で収めて整数に丸める
     container: frontend/src/shared/components/panel-resizer.tsx
     refs:
       - CMP-713-1#
