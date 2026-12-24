@@ -1,0 +1,330 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: run_only
+    detail: プラグインをインストールする操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 常駐サーバーを起動・停止する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: run_only
+    detail: 常駐サーバーの起動時の処理の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 端末から起動する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-42.yaml
+    impact: run_only
+    detail: 起動スクリプトを登録する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: run_only
+    detail: 話し合いの起動と再開の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 外部のアプリから起動する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-2.yaml
+    impact: run_only
+    detail: セッションを止めてワークスペースをクローズにする操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: セッションを再起動する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-597-1.yaml
+    impact: run_only
+    detail: ワークスペースとセッションの状態の取得の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-601-1.yaml
+    impact: run_only
+    detail: ワークスペースを再度開いて削除する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: run_only
+    detail: ワークスペースの設定を書き換えて再起動する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: run_only
+    detail: ワークスペースの作成の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-16.yaml
+    impact: run_only
+    detail: ワークスペースの点検の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 既存の手順によるワークスペースの移し替えの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-34.yaml
+    impact: run_only
+    detail: 記録の追加と更新の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-19.yaml
+    impact: run_only
+    detail: 前回読んだ時点からの変更を読む操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-1.yaml
+    impact: run_only
+    detail: AI によるスレッドの作成の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: run_only
+    detail: 設定の更新の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: run_only
+    detail: コメントの取り込みの回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-540-1.yaml
+    impact: run_only
+    detail: 書き込みを履歴に残す処理の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-568-1.yaml
+    impact: run_only
+    detail: 作業の完了の通知の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-570-1.yaml
+    impact: run_only
+    detail: 止まったことの通知の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: run_only
+    detail: 外部の資料を登録する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: プレビューを開いて記録を読む操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: run_only
+    detail: 配る書き出しを開いて読む操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 差分の表示の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 項目の詳細を読み、リンクから移る操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 画面で項目を編集して保存する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定を変える操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みを修正して送信する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドを開いて返信する操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 選んだ箇所へコメントする操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: 項目へコメントする操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 音声の録音・文字起こしと、残っている録音の復元の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 資料を書き出す操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料の一覧から本文を開く操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: 項目をお気に入りにする操作の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-10.yaml
+    impact: run_only
+    detail: 「プレビューを外から見る」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: run_only
+    detail: 「ワークスペースの既定を変える」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-2.yaml
+    impact: run_only
+    detail: 「README の書き直し」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-21.yaml
+    impact: run_only
+    detail: 「採用する案の切り替え」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-23.yaml
+    impact: run_only
+    detail: 「検討事項の案の編集」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-25.yaml
+    impact: run_only
+    detail: 「概要を見る」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-27.yaml
+    impact: run_only
+    detail: 「画面で項目を削除する」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 「画面で項目を追加する」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: run_only
+    detail: 「記録の使い分け」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-32.yaml
+    impact: run_only
+    detail: 「記録の削除と取り下げ」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-33.yaml
+    impact: run_only
+    detail: 「記録の検索」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-35.yaml
+    impact: run_only
+    detail: 「設定の再読み込み」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 「項目を検索する」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 「項目を表で絞り込む」の回帰を確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: run_only
+    detail: 「プレビューで記録を読み返す」の回帰を確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-51.yaml
+    impact: run_only
+    detail: 「表示の好みを人ごとに分ける」の回帰を確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 「話し合いを記録しながら進める」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: 「タスクをボードで見る」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: run_only
+    detail: 「動画などのファイルを配置して資料に埋め込む」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-649-1.yaml
+    impact: run_only
+    detail: 「絞り込みのプリセットを作る」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-727-1.yaml
+    impact: run_only
+    detail: 「AI が項目をお気に入りにする」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: 「画面でローカルルールを編集する」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: run_only
+    detail: 「ファイルのパスをコピーする」の回帰を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-937-1.yaml
+    impact: run_only
+    detail: 「画面を開ける状態に戻す」の回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-19.yaml
+    new: false
+    change: 選択する規則・除外する規則と理由・preview の設定・違反の記録の範囲を反映し、I を選択しない記載を削除する
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint の層（TL-7）の、import の並びの検査を含めない記載と、ruff の違反を記録しない前提を、変更後の設定に合わせる
+    status: todo
+scope_out:
+  - item: migrations/ の既存スクリプトの違反（25 ファイル 60 件）の修正
+    reason: 適用済みの手順の変更を、単体テスト test_released_steps_unchanged が禁じているため対応しない
+    plan: none
+  - item: C901 の既存の違反（scripts の 29 件）の関数の分割
+    reason: 規約『設計原則』が C901 を複雑さの指標の代わりにしないとしており、分割の目的が検査の合格のみになるため対応しない。記録するかの確定は、モジュール構成設計のレビューで行う
+    plan: none
+  - item: ruff format による整形の検査
+    reason: 要望は lint の規則の追加で、formatter の導入を含まないため対応しない
+    plan: none
