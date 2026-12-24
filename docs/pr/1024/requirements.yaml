@@ -1,0 +1,158 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: changed
+    detail: 表示の設定のパネルを、どの方法で閉じても、トップバーの表示の設定のボタンへフォーカスが戻る（#1003）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 保存待ちのパネルを閉じると、トップバーの保存待ちのボタンへフォーカスが戻る。保存の成功後などボタンが無い場合は、画面の本文の領域へ移る（#1003）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: コメントの一覧のパネルを、どの方法で閉じても、トップバーのコメントのボタンへフォーカスが戻る（#1003）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 絞り込みのドロワーを、どの方法で閉じても、トップバーの絞り込みのボタンへフォーカスが戻る（#1003）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: changed
+    detail: 項目の追加の入力を閉じると、「項目を追加」のボタンへフォーカスが戻る（#1003）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 切れ目の無い長いタイトルとリンクが、詳細パネル・詳細の全画面の幅で折り返す（#1010）。詳細パネルを閉じるボタンで閉じた後に、フォーカスを失わない（#1003）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みの修正・削除の動作を保つ（#1020）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールのペインの表示・閉じた後のフォーカスと、レビュー中の書き込みの動作を保つ（#1020・#1003）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 音声入力の動作を保つ（#1021・#1020）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 変更履歴のモーダルを閉じた後のフォーカスと、タイトルが変わった項目の差分の表示を保つ（#1003・#1010）
+    depends_on: []
+docs:
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: パネル・ドロワーを閉じた後のフォーカス（#1003）と、詳細のタイトル・リンクの折り返し（#1010）の期待値を追加する
+    status: todo
+  - page: docs/screen/SCR-489-11.tsx.yaml
+    new: false
+    change: return_focus に、保存待ちのボタンが無い場合の移動先を追加する（#1003）
+    status: todo
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: タイトルとリンクが幅で折り返すこと（#1010）と、パネルを閉じた後のフォーカスの移動先（#1003）を追加する
+    status: todo
+  - page: docs/screen/SCR-489-6.tsx.yaml
+    new: false
+    change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
+    status: todo
+  - page: docs/screen/SCR-489-20.tsx.yaml
+    new: false
+    change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
+    status: todo
+  - page: docs/screen/SCR-489-26.tsx.yaml
+    new: false
+    change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
+    status: todo
+  - page: docs/screen/SCR-489-34.tsx.yaml
+    new: false
+    change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
+    status: todo
+  - page: docs/screen/SCR-489-9.tsx.yaml
+    new: false
+    change: 「修正」「削除」に、ローカルルールの場合の名前を追加する（#1020）
+    status: todo
+  - page: docs/screen/SCR-797-1.tsx.yaml
+    new: false
+    change: 「レビュー中のコメント」に、ローカルルールの場合の名前を追加する（#1020）
+    status: todo
+  - page: docs/module/MOD-489-104.ts.yaml
+    new: false
+    change: reviewLabel がローカルルールの対象名を CLAUDE.md に変換することと、単体テストを追加する（#1020）
+    status: todo
+  - page: docs/module/MOD-1024-1.ts.yaml
+    new: true
+    change: 閉じた後にフォーカスを戻す共通のフックのモジュール構成を新規作成する（#1003）
+    status: todo
+  - page: docs/module/MOD-943-3.tsx.yaml
+    new: false
+    change: 内部のフック useFocusReturn を共通のフックへ移す（#1003）
+    status: todo
+  - page: docs/module/MOD-713-3.tsx.yaml
+    new: false
+    change: 左のパネルを閉じた後のフォーカスの処理を追加する（#1003）
+    status: todo
+  - page: docs/module/MOD-489-70.tsx.yaml
+    new: false
+    change: ドロワーを閉じた後のフォーカスの処理を追加する（#1003）
+    status: todo
+  - page: docs/module/MOD-489-5.tsx.yaml
+    new: false
+    change: 閉じた後にフォーカスを戻すボタンの指定を追加する（#1003）
+    status: todo
+  - page: docs/module/MOD-489-37.tsx.yaml
+    new: false
+    change: 閉じた後にフォーカスを戻すボタンの指定と、ボタンが無い場合の単体テストを追加する（#1003）
+    status: todo
+  - page: docs/module/MOD-489-47.tsx.yaml
+    new: false
+    change: 閉じた後にフォーカスを戻すボタンの指定を追加する（#1003）
+    status: todo
+  - page: docs/module/MOD-489-27.tsx.yaml
+    new: false
+    change: 追加の入力を閉じた後のフォーカスの処理を追加する（#1003）
+    status: todo
+  - page: docs/module/MOD-489-32.tsx.yaml
+    new: false
+    change: パネルを閉じた後のフォーカスの処理（#1003）と、タイトル・リンクの折り返し（#1010）を追加する
+    status: todo
+  - page: docs/module/MOD-797-2.tsx.yaml
+    new: false
+    change: 閉じた後のフォーカスの処理を共通のフックへ置き換える（#1003）
+    status: todo
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: プレビューのファイルの並びに、共通のフックを追加する（#1003）
+    status: todo
+  - page: docs/module/index.yaml
+    new: false
+    change: 新規作成するモジュール構成の行を追加する（#1003）
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: パネル・ドロワーを閉じた後に、開いたボタンへフォーカスが戻ることを追加する（#1003）
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 結合テスト（フロント）の並列の実行に、音声入力のテストが負荷の高い端末で時間切れになる原因と、対処に応じた実行の手順を追加する（#1021）
+    status: todo
+scope_out:
+  - item: 画面設計の accessible_name と実装の aria-label の食い違いの修正（ローカルルールの場合の名前を除く）
+    reason: 目的が別で、この作業 PR の完了後に対応する Issue がある
+    plan: '#994'
+  - item: 録音中にページの再読み込みが起きる原因の特定
+    reason: 目的が別で、対応する Issue がある。この作業 PR は、録音を始めるクリックの時間切れのみを扱う
+    plan: '#788'
+  - item: frontend/src の位置引数の関数の修正
+    reason: 同じファイルを変更するが目的が別で、対応する Issue がある
+    plan: '#1005'
