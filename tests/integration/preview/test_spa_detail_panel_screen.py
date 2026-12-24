@@ -4242,19 +4242,21 @@ LISTED_ITEMS = [
 ]
 
 
+@pytest.mark.parametrize("title", [pytest.param("保存先の調べ", id="no_id"), pytest.param("A-2 に続く調べ", id="with_id")])
 @pytest.mark.parametrize(("view", "listed"), LISTED_ITEMS)
-def test_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, listed: str) -> None:
-    """一覧から開いた詳細パネルを、閉じるボタンと Esc のどちらで閉じた後も、その項目の行・カードへフォーカスを戻す（正常系）。"""
-    # 準備（ID を含む題名は、フォーカスで出る ID のツールチップが Esc を受けるため、ID を含めない）
+def test_focus_after_close(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, listed: str, title: str) -> None:
+    """一覧から開いた詳細パネルを、閉じるボタンと Esc のどちらで閉じた後も、その項目の行・カードへフォーカスを戻し、ボタンと ID のツールチップを出さない（正常系）。"""
+    # 準備
     page.set_viewport_size(WIDE_SIZE)
-    open_spa(page, write_preview(make_item("A-1", title="保存先の調べ"), make_item("A-2", title="通知の調べ")), f"?tab=docs&view={view}")
+    open_spa(page, write_preview(make_item("A-1", title=title), make_item("A-2", title="通知の調べ")), f"?tab=docs&view={view}")
     opener = page.locator(f"main {listed}")
     # 実行（閉じるボタン）
     opener.click()
     _panel(page).get_by_role("button", name="詳細を閉じる").click()
+    page.mouse.move(0, 0)
     # 検証
     expect(_panel(page)).to_have_count(0)
-    expect(opener).to_be_focused()
+    assert_focused_without_tooltip(page, opener)
     # 実行（Esc）
     page.keyboard.press("Enter")
     expect(_panel(page)).to_be_visible()

@@ -3474,7 +3474,8 @@ def test_normal_when_item_from_panel_closed(
     expect(page.locator("[data-side-panel]")).to_be_visible()
     expect(page).not_to_have_url(re.compile(r"[?&]id="))
     assert [value for value in kept if value not in page.url] == []
-    expect(pressed).to_be_focused()
+    page.mouse.move(0, 0)
+    assert_focused_without_tooltip(page, pressed)
     # 実行（続けて Enter を押す）
     page.keyboard.press("Enter")
     # 検証

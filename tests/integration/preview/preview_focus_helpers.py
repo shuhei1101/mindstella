@@ -16,8 +16,8 @@ CLOSE_WAYS = [pytest.param("button", id="button"), pytest.param("escape", id="es
 # ツールチップが出ないことを確認するまで待つミリ秒（ホバーで出すまでの 500 ミリ秒を超える時間）
 TOOLTIP_WAIT_MS = 1_000
 
-# 出しているボタンのツールチップ
-_TOOLTIP = "[data-tooltip-layer]:popover-open"
+# 出しているボタンのツールチップと、本文のマーカー・ID のツールチップ
+_TOOLTIP = "[data-tooltip-layer]:popover-open, #term-tip:popover-open"
 
 
 def close_left_layer(page: Page, way: CloseWay, close_name: str) -> None:
