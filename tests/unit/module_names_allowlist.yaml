@@ -451,9 +451,6 @@ mismatches:
   - file: frontend/src/shared/core/format.ts
     name: PRESS_SLOP_PX
     kind: missing_in_doc
-  - file: frontend/src/shared/core/format.ts
-    name: toText
-    kind: missing_in_doc
   - file: frontend/src/shared/core/html-body-diff.ts
     name: HtmlBodyDiffProps
     kind: missing_in_doc
