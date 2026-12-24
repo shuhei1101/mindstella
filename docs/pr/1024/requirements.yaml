@@ -52,17 +52,17 @@ use_cases:
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
-    change: 制約「パネルを閉じた後のフォーカス」と、左のパネルを指して開く場合・左のパネルから項目を開く場合の正常系を追加する（#1003）
+    change: 制約「パネルを閉じた後のフォーカス」と正常系 2 件を追加し、制約「コメントの一覧から開いた項目」に保存待ちのパネルから開いた場合を追加する（#1003）
     status: done
     updated_by: planner
     updated_at: '2026-12-24T04:14:36.557126+00:00'
   - page: docs/screen/SCR-489-11.tsx.yaml
     new: false
-    change: return_focus に、保存待ちのボタンが無い場合の移動先を追加する（#1003）
+    change: return_focus に、保存待ちのボタンが無い場合の移動先を追加し、見出しから項目を開いた場合は、画面の幅によらずパネルを開いたまま前面に重ねるように修正する（#1003）
     status: todo
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
-    change: タイトルとリンクが幅で折り返すこと（#1010）と、パネルを閉じた後のフォーカスの移動先（#1003）を追加する
+    change: タイトルとリンクが幅で折り返すこと（#1010）と、パネルを閉じた後のフォーカスの移動先、保存待ちのパネルから開いた場合の重なり（#1003）を追加する
     status: todo
   - page: docs/screen/SCR-489-6.tsx.yaml
     new: false
@@ -148,6 +148,10 @@ docs:
     new: false
     change: 結合テスト（フロント）の並列の実行に、音声入力のテストが負荷の高い端末で時間切れになる原因と、対処に応じた実行の手順を追加する（#1021）
     status: todo
+  - page: docs/module/MOD-489-2.tsx.yaml
+    new: false
+    change: 保存待ちのパネルから開いた詳細パネル・項目の追加の入力を前面に出す処理と、閉じた後に押した要素へフォーカスを戻す処理を追加する（#1003）
+    status: todo
 scope_out:
   - item: 画面設計の accessible_name と実装の aria-label の食い違いの修正（ローカルルールの場合の名前を除く）
     reason: 目的が別で、この作業 PR の完了後に対応する Issue がある
@@ -164,3 +168,6 @@ scope_out:
   - item: 保存待ちの編集を取り消した後に、次の行の取り消すボタンへフォーカスを移すこと
     reason: 画面設計 SCR-489-11 からの逸脱。レビューで見つかった、今回の要望に含まれない不具合のため、Issue を起票した
     plan: '#1026'
+  - item: コメントの一覧から開いたローカルルールのペインを、前面に出すこと
+    reason: ペインがコメントの一覧かグレーアウトの下に開く不具合。レビューで見つかった、今回の要望に含まれない不具合のため、Issue を起票した
+    plan: '#1027'
