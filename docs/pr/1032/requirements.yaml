@@ -250,3 +250,6 @@ scope_out:
   - item: トップバーのボタンから開いたローカルルールのペインの、重なり順と Esc の動作の変更
     reason: 要望はコメントの一覧から開いた場合のみで、トップバーから開いた場合は今の動作が画面設計と一致している
     plan: none
+  - item: docs/test-procedure/TP-489-1.yaml の結合テストの層への parallelism の追加
+    reason: 判定フローチャート『結合テストの並列数』が判定に使用する parallelism が無い。今回の要望に含まれない
+    plan: '#1034'
