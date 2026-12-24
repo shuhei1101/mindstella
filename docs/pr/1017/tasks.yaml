@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T00:40:54.903245+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-1017-1〜3 を新規作成し、更新ドキュメントの MOD の行を修正。追従の IF-489-70・SC-489-20
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:45.626997+00:00'
   - process: ドキュメント修正
     status: todo
     note: 『ワークスペースの書式』・再起動の反映作業の規約・rules.yaml

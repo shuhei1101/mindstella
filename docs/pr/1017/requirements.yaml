@@ -128,75 +128,111 @@ docs:
   - page: docs/module/MOD-1017-1.py.yaml
     new: true
     change: プラグインの更新から再起動までを実行する、反映作業の共通処理のモジュール構成を新規作成する（#1012）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-1017-2.py.yaml
     new: true
     change: v0.16.0 の mdmark のタグを v0.17.0 へ書き換える移し替えの変換のモジュール構成を新規作成する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-168.yaml
     new: false
     change: 起動の分類のフォルダ構成に、反映作業の共通処理のモジュールを追加する（#1012）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-156.yaml
     new: false
     change: scripts/ のモジュールの依存の層の表に、反映作業の共通処理のモジュールを追加する（#1012）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-164.yaml
     new: false
     change: 移行の分類に、追加する移し替えの手順と変換を記載する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-179.py.yaml
     new: false
-    change: v0.14.0 の手順の数を前提にする単体テストの条件を合わせる（#998）
-    status: todo
+    change: 移せなかった値の報告に、追加する変換を記載する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-166.py.yaml
     new: false
     change: 受け付けないタグの拒否のメッセージと、単体テストの条件を変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-591-1.py.yaml
     new: false
     change: SUPPORTED_TAG_AFTER の値と理由、単体テストの条件を変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-60.tsx.yaml
     new: false
     change: 補足「ボードの高さ」を fill の指定に書き換え、scrollRef を付ける要素の取得方法を記載する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-737-1.ts.yaml
     new: false
     change: MdmarkViewAttributes に fill を追加する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-102.ts.yaml
     new: false
     change: linkHeadings が変更前の描いた結果の見出しを本文の番号の数え方から分ける処理と、単体テストを追加する（#1009）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-123.ts.yaml
     new: false
     change: scrollToHeading に、見出しが隠れている場合の範囲の差分へのスクロールを追加する（#1009）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-254.ts.yaml
     new: false
     change: 修正の入力で開く行を画面へ伝える処理を追加する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-2.tsx.yaml
     new: false
     change: 「入力欄を開く」で、詳細パネルのタブを切り替え、修正の入力を開く処理を追加する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-6.tsx.yaml
     new: false
     change: 書き換えている行の決め方を修正する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-14.tsx.yaml
     new: false
     change: 書き換えている行の決め方を修正する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-22.tsx.yaml
     new: false
     change: 書き換えている行の決め方と、録音を始めた画面の扱いを修正する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/index.yaml
     new: false
     change: 新規作成するモジュール構成の行を追加する（#1012・#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/rule/rule-reflection-server-restart.yaml
     new: true
     change: 常駐サーバーを再起動する反映作業が、共通処理のモジュールを使用する決まりを新規作成する（#1012）
@@ -222,11 +258,15 @@ docs:
   - page: docs/module/MOD-797-2.tsx.yaml
     new: false
     change: ローカルルールのペインのタブを、外部から「コメント」へ切り替える処理を追加する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/module/MOD-489-129.ts.yaml
     new: false
     change: openVoiceInput に、ローカルルールのペインを開く分岐を追加する（#1011）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 差分の表示の間に見出しのリンクを押した際の移動先（#1009）と、「入力欄を開く」・音声入力中の表示で開く画面とタブ、別の書き込みを修正している途中で戻った場合に残る文字（#1011）を追加する
@@ -237,6 +277,42 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T00:41:06.639416+00:00'
+  - page: docs/module/MOD-1017-3.ts.yaml
+    new: true
+    change: 修正の入力の状態と、録音していた書き込みへの切り替えを持つ共通のフックのモジュール構成を新規作成する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-134.ts.yaml
+    new: false
+    change: 文字起こしの結果を、録音を始めた位置へ挿入する処理を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-32.tsx.yaml
+    new: false
+    change: コメントの部品へ、詳細パネルか全画面かを指定する処理を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-21.tsx.yaml
+    new: false
+    change: 原文の差分で h を残す処理を追加する（#1009）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-112.ts.yaml
+    new: false
+    change: 範囲の差分の変更前と変更後の入れ物にマーカーを付ける処理を追加する（#1009）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-916-1.py.yaml
+    new: false
+    change: 受け付けない最後のタグの定数が、下限の定数と同じ値という記述を修正する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
 scope_out:
   - item: マージ済みの作業 PR の反映作業のスクリプトを、共通処理のモジュールへ書き換えること
     reason: 実行を終えた記録で、再度実行しないため対応しない
