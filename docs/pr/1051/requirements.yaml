@@ -1,0 +1,50 @@
+docs:
+  - page: docs/component/CMP-489-42.tsx.yaml
+    new: false
+    change: args に index を追加する（#1047）
+    status: todo
+  - page: docs/component/CMP-489-48.tsx.yaml
+    new: false
+    change: args に pendingMarks・scrollRef と、columns[] の get・order・num を追加する（#1047）
+    status: todo
+  - page: docs/component/CMP-695-1.tsx.yaml
+    new: false
+    change: args に keys を追加する（#1047）
+    status: todo
+  - page: docs/component/CMP-722-1.tsx.yaml
+    new: false
+    change: args に marks と choice.key を追加する（#1047）
+    status: todo
+  - page: docs/component/CMP-489-8.tsx.yaml
+    new: false
+    change: args に formRef を追加する（#1047）
+    status: todo
+  - page: docs/component/CMP-489-56.tsx.yaml
+    new: false
+    change: args に formRef を追加する（#1047）
+    status: todo
+  - page: docs/component/CMP-489-12.tsx.yaml
+    new: false
+    change: args に index を追加する（#1047）
+    status: todo
+  - page: docs/component/CMP-649-1.tsx.yaml
+    new: false
+    change: args に favorite.disabled を追加する（#1047）
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: play を持つストーリーの失敗を検出する結合テストの記載を追加する（#1048）
+    status: todo
+scope_out:
+  - item: 部品の折りたたみの条件を、画面の幅から枠の幅に変える
+    reason: 画面の動作が変わるため対応しない。#1048 はストーリーの修正のみを求めている
+    plan: none
+  - item: ツールチップを出すまでの待ち時間（500 ミリ秒）の変更
+    reason: 部品設計 CMP-1001-1 が根拠を定めた値で、延長・短縮のどちらでもストーリーの失敗は解消しない
+    plan: none
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: none
+    detail: ツールチップ・通知の折りたたみの動作を変えない。変更はストーリー・結合テスト・設計書の記載のみ
+    depends_on: []

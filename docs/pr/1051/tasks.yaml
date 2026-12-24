@@ -1,0 +1,98 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: '未検証の技術機構に依存しないため対象外。play の失敗を通知で検出する方法は #1046 の結合テストで使用済み'
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と、シナリオが定める結果を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造と設定を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: サブシステムの境界の入出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・説明文を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: 部品設計
+    status: todo
+    note: args に引数を追加する（#1047）
+  - process: 画面設計
+    status: skipped
+    reason: 変更が画面に及ばないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: 変更はストーリーと結合テストに閉じ、製品のコードの構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: ドキュメント修正
+    status: todo
+    note: テスト実行方法 TP-489-1 に、play の失敗を検出する結合テストの記載を追加する（#1048）
+  - process: 単体テスト作成
+    status: skipped
+    reason: 製品のコードを変えないため対象外。play の成否は結合テストで確認する
+    updated_by: planner
+    updated_at: '2026-12-24T22:13:40.796237+00:00'
+  - process: 実装
+    status: todo
+    note: ストーリーの play を修正する（#1048）
+  - process: 結合テスト作成
+    status: todo
+    note: play を持つストーリーの全件の確認を追加し、幅を後から変えるテストを修正する（#1048）
