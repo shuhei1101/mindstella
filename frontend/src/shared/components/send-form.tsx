@@ -193,12 +193,21 @@ export const voiceProgressShown = ({ voice, failed }: { voice: VoicePhase; faile
 /** 入力欄を波形と入れ替えて隠すか（録音中・一時停止中） */
 export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
 
+/** 録音・文字起こしを終えた時点のフォーカスの扱い。`field` は入力欄へ移す、`wait` は結果を待つ、`none` は移さない。終えた時点でなければ null */
+const voiceEndFocus = ({ before, voice, finish, status }: { before: VoicePhase; voice: VoicePhase; finish: VoiceFinish | undefined; status: string }): "field" | "wait" | "none" | null => {
+  if (voice === "idle" && (before === "recording" || (before === "transcribing" && finish !== "submit"))) return "field";
+  if (before !== "transcribing") return null;
+  if (status === "voice-failed") return "field";
+  // 結果より先に押せなくなるのは、向けた先が録音していない入力欄へ変わったとき
+  return voice === "disabled" ? "none" : "wait";
+};
+
 /** 録音を始めたとき・録音中の入力欄が付いたときは「挿入」へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで削除しないため、選んだ範囲が残る）。右端のボタンで終えたときは、失敗したときだけ入力欄へ移す（溜めた・修正した後の移動先は使用する側が決める） */
 export const useVoiceFocus = ({ voice, field, done, finishing, status }: { voice: VoicePhase; field: RefObject<HTMLTextAreaElement | null>; done: RefObject<HTMLButtonElement | null>; finishing: VoiceFinish | undefined; status: string }): void => {
   const previous = useRef<VoicePhase>("idle");
   // 文字起こし中に押されていた終え方（`finishing` は文字起こしを終えると無くなる）
   const pressed = useRef<VoiceFinish | undefined>(undefined);
-  // 右端のボタンで終えてから結果が届くまでの、終えたときの `status`（待っていなければ null）
+  // 文字起こしを終えてから結果が届くまでの、終えたときの `status`（待っていなければ null）
   const waiting = useRef<string | null>(null);
   useEffect(() => {
     const before = previous.current;
@@ -206,17 +215,16 @@ export const useVoiceFocus = ({ voice, field, done, finishing, status }: { voice
     // 一時停止からの再開では、押した位置のボタンにフォーカスを残す
     if (voice === "recording" && before !== "recording" && before !== "paused") done.current?.focus();
     if (voice === "transcribing") pressed.current = finishing;
-    if (voice !== "idle") {
+    if (voice === "recording" || voice === "paused" || voice === "transcribing") {
       waiting.current = null;
       return;
     }
-    const ended = before === "recording" || before === "transcribing";
-    // 結果が状態より先に届いていれば、待たずに下で扱う
-    if (ended && before === "transcribing" && pressed.current === "submit" && status !== "voice-failed") {
-      waiting.current = status;
+    const ending = voiceEndFocus({ before, voice, finish: pressed.current, status });
+    if (ending !== null) {
+      waiting.current = ending === "wait" ? status : null;
+      if (ending === "field") field.current?.focus();
       return;
     }
-    if (ended) field.current?.focus();
     if (waiting.current === null || waiting.current === status) return;
     waiting.current = null;
     if (status === "voice-failed") field.current?.focus();

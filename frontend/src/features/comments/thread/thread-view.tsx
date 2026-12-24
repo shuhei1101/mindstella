@@ -71,7 +71,6 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   }, [thread, markSeen]);
   const draft = drafts.find((one) => one.thread === id && one.target === null)?.body ?? "";
   const [reply, setReply] = useState<{ body: string; status: ReplyStatus; count: number | null; detail: string | null }>({ body: draft, status: "idle", count: null, detail: null });
-  // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送信する）。開くスレッドが変わっても録音は続ける
   // 溜めた後に入力を空にし、入力欄が画面にある間に溜めたときだけフォーカスを移す
   const showAdded = ({ count, away }: { count: number | null; away: boolean }): void => {
     const saved = { body: "", status: "saved" as const, count, detail: null };
@@ -82,6 +81,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     flushSync(() => { setReply(saved); });
     focusAfterAdded({ form: replyForm.current, target: focusTarget });
   };
+  // 音声入力（録音・文字起こし・レビュー中に溜める）。開くスレッドが変わっても録音は続ける
   const voice = useVoiceInput({
     key: `thread:${id}`,
     destination: { thread: id },

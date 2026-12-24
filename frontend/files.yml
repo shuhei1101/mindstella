@@ -3636,18 +3636,6 @@ files:
   tags:
   - tool:orval
   - topic:api
-- path: src/shared/api/generated/model/sendNowInput.ts
-  name: API の生成した型 sendNowInput
-  description: orval が OpenAPI の定義から生成した `sendNowInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
-  tags:
-  - tool:orval
-  - topic:api
-- path: src/shared/api/generated/model/sendNowReply.ts
-  name: API の生成した型 sendNowReply
-  description: orval が OpenAPI の定義から生成した `sendNowReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
-  tags:
-  - tool:orval
-  - topic:api
 - path: src/shared/api/generated/model/sendReply.ts
   name: API の生成した型 sendReply
   description: orval が OpenAPI の定義から生成した `sendReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
