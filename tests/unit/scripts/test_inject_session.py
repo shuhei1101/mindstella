@@ -12,7 +12,7 @@ from typing import cast
 import inject_session
 import pytest
 from fakes import ignoring_args
-from json_values import as_dict, as_list
+from json_values import as_dict
 
 # tmux の中のセッションの環境変数
 TMUX_ENVIRON = {

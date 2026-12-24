@@ -9,7 +9,7 @@ from typing import cast
 
 import pytest
 import yaml
-from json_values import as_dict, as_list
+from json_values import as_dict
 from migration_helpers import ReportingMigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所

@@ -11,7 +11,7 @@ import store
 import yaml
 from errors import ArgumentError, SchemaMismatchError, WriteFailedError
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
-from json_values import as_dict, as_list
+from json_values import as_dict
 from workspace_fixtures import RECORD_DIR
 
 
