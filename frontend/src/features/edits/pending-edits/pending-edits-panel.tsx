@@ -99,6 +99,9 @@ const valueView = (value: string | Tag[]): ReactNode => {
   return value.length === 0 ? flat(value) : <TagList values={value} />;
 };
 
+/** 編集の行の取り消すボタン。行が無ければ null */
+const cancelButton = (id: string): HTMLElement | null => document.querySelector<HTMLElement>(`[data-cancel-edit="${CSS.escape(id)}"]`);
+
 type PendingEditsPanelProps = {
   edits: readonly PendingEdit[];
   index: RecordIndex;
@@ -106,9 +109,11 @@ type PendingEditsPanelProps = {
   lookup: LookupRecordId;
   onClose: () => void;
   onOpen: (target: string) => void;
+  /** 前に出した右のパネルの後ろとして、操作できなくするか */
+  inert?: boolean;
 };
 
-export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: PendingEditsPanelProps) => {
+export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert = false }: PendingEditsPanelProps) => {
   useEscapeLayer("left", onClose);
   const save = useSaveEdits();
   const cancel = useCancelEdit();
@@ -134,6 +139,25 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
   useEffect(() => {
     if (blocked.length > 0) alert.current?.focus();
   }, [blocked]);
+  const groups = groupEdits(edits);
+  /** 編集 `id` の取り消しが終わった後に、`rows` の順で最初の行の取り消すボタンか、行が無ければ見出しへフォーカスを移す */
+  const focusAfterCancel = (id: string, rows: readonly string[]): void => {
+    const active = document.activeElement;
+    // パネルを閉じたか、待つ間に別の要素へフォーカスを移していれば動かさない
+    if (heading.current === null || (active !== null && active !== document.body && active !== cancelButton(id))) return;
+    (rows.map(cancelButton).find((button) => button !== null) ?? heading.current).focus();
+  };
+  const cancelEdit = (id: string): void => {
+    const order = groups.flatMap((group) => group.edits.map((edit) => edit.id));
+    let rows = order.slice(order.indexOf(id));
+    const task = async (): Promise<void> => {
+      const { data } = await cancel.mutateAsync(id);
+      // 一覧の再描画は after より後になることがあるため、取り消した行を候補から除外する。失敗した場合は押したボタンが先頭に残る
+      const removed = "removed" in data ? data.removed : [];
+      rows = rows.filter((row) => row !== id && !removed.includes(row));
+    };
+    flight.run(task, () => { focusAfterCancel(id, rows); });
+  };
   const label = removals > 0 ? `まとめて保存する（${String(removals)} 件を削除）` : "まとめて保存する";
   return (
     <>
@@ -143,6 +167,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
       opener="pending"
       id="pending-panel"
       aria-label="保存待ちの編集"
+      inert={inert}
       className={classes.leftPanel}
     >
       <div className={classes.box2}>
@@ -162,7 +187,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
             <ul className={classes.list}>
               {blockedEdits.map((edit) => (
                 <li key={edit.id}>
-                  <button type="button" className={classes.button} onClick={() => { document.getElementById(`pe-row-${edit.id}`)?.querySelector("button")?.focus(); }}>
+                  <button type="button" className={classes.button} onClick={() => { cancelButton(edit.id)?.focus(); }}>
                     {nameOf(edit)}
                   </button>
                 </li>
@@ -187,7 +212,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
           </div>
         ) : null}
         {edits.length === 0 ? <p className={classes.text4}>保存待ちの編集はありません。</p> : null}
-        {groupEdits(edits).map((group) => {
+        {groups.map((group) => {
           const who = describeTarget(group.target, group.edits, index);
           return (
             <section key={group.target} className={classes.section}>
@@ -230,7 +255,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
                         )}
                         {entry === undefined ? null : <BlockedNote blocked={entry} updated={index.byId.get(edit.target)?.item.updated ?? null} onOpen={onOpen} />}
                       </div>
-                      <PendingButton variant="subtle" aria-label={`${who.id ?? who.kind} の${text.what}の編集を取り消す`} pending={cancel.isPending && cancel.variables === edit.id} disabled={flight.running} onClick={() => { flight.run(() => cancel.mutateAsync(edit.id)); }}>
+                      <PendingButton variant="subtle" data-cancel-edit={edit.id} aria-label={`${who.id ?? who.kind} の${text.what}の編集を取り消す`} pending={cancel.isPending && cancel.variables === edit.id} disabled={flight.running} onClick={() => { cancelEdit(edit.id); }}>
                         <Icon name="undo" />
                         <span className={classes.label5}>取り消す</span>
                       </PendingButton>

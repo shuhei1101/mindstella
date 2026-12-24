@@ -50,6 +50,11 @@
   overflow: hidden;
 }
 
+/* 中の main を、包む要素が無い場合と同じ配置にする */
+.screen {
+  display: contents;
+}
+
 .body {
   display: flex;
   min-height: 0;

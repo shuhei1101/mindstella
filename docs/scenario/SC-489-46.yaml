@@ -2323,6 +2323,41 @@ scenarios:
       - 詳細パネルを開いている間に、押した書き込みが一覧から無くなった場合は、フォーカスがコメントの一覧の見出しに移る
       - どの場合も、フォーカスが後ろの表の行とページの先頭（`body`）へ移らない
     test: test_normal_when_focus_returns_to_left_panel
+  - name: 正常シナリオ（タイトルの ID のツールチップを Esc で閉じる）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 検討事項 D-1 と、タイトルに D-1 の ID を含む資料 A-1（タイトル「D-1 の比較」）
+      - name: 開いている画面
+        description: 資料の表
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: A-1 の行のタイトルのボタンを押す
+        P-->>U: A-1 の詳細パネルと、行の D-1 のツールチップ
+        U->>P: Esc を押す
+        P-->>U: ツールチップを消し、詳細パネルを開いたままの画面
+        U->>P: Esc を押す
+        P-->>U: 詳細パネルを閉じた画面
+      ```
+
+      <!-- /map -->
+    expected:
+      - 1 回目の Esc で D-1 のツールチップのみが消え、詳細パネルは開いたままで、フォーカスは押した行のボタンにある
+      - 2 回目の Esc で詳細パネルが閉じる
+      - 詳細パネルの見出しのタイトルの D-1 のリンクに乗せて出したツールチップも、1 回目の Esc でツールチップのみが消え、2 回目の Esc で詳細パネルが閉じる
+      - カードとボードの表示でも、同じ順に閉じる
+    test: test_normal_when_title_id_tooltip_closed_by_escape
 lead: 利用者が、詳細パネルで 1 件の項目の案・関係・本文を読み、関係する項目や本文の見出し・用語・項目の ID のリンクへ移り、全画面と図の拡大で読む単一ユースケース。
 issue: 5
 primary_actor: 利用者

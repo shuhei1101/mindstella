@@ -40,6 +40,11 @@
   outline-offset: rem(2px);
 }
 
+/* 入力欄のラベル（Input.Label）: 画面のほかのラベルと同じ太さ */
+:where(.inputLabel) {
+  font-weight: 500;
+}
+
 /* チェックボックス: チェックの印は主な色の上の文字色 */
 :where(.checkbox) {
   --checkbox-icon-color: var(--mantine-primary-color-contrast);

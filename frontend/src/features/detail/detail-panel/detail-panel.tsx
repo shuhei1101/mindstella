@@ -457,7 +457,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
               main={
                 <>
             <div data-key="status">{keys?.has("status") === true ? <KeyDiff was={<Status value={keys.left["status"]} />} now={<Status value={keys.right["status"]} />} plain /> : <Status value={item.status} />}</div>
-            <h2 ref={setTitleElement} data-key="title" className={classes.title}>
+            <h2 ref={setTitleElement} tabIndex={-1} data-key="title" className={classes.title}>
               {keys?.has("title") === true ? <KeyValue name="title" value={item.title} keys={keys} /> : (
                 <span>
                   {/* タイトルが空の項目は、空の見出しにせず項目の ID を出す */}
@@ -527,12 +527,14 @@ type DetailPanelProps = {
   raised?: boolean;
   /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft?: boolean;
+  /** 後ろの画面として操作できなくするか */
+  inert?: boolean;
   /** 選んでいる項目とタブの組 */
   selection: { id: string; tab: DetailTab } | null;
   onSelectTab: (selection: { id: string; tab: DetailTab }) => void;
 };
 
-export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false, selection, onSelectTab }: DetailPanelProps) => {
+export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false, inert = false, selection, onSelectTab }: DetailPanelProps) => {
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
@@ -552,6 +554,7 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
   return (
     <aside
       aria-label="詳細"
+      inert={inert}
       data-raised={raised ? "" : undefined}
       style={{ width }}
       data-layer={overlapsLeft ? (front ? "front" : "back") : undefined}

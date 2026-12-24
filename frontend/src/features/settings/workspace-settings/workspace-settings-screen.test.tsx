@@ -157,4 +157,22 @@ describe("WorkspaceSettingsScreen library loading", () => {
     act(() => { releaseLibraries(); });
     vi.useRealTimers();
   });
+
+  // 空にできない入力に必須のマーカーを付ける（正常系）
+  test("workspace_settings_screen_when_required", async () => {
+    // 準備
+    const markersOf = (input: HTMLElement): string[] => [...document.querySelectorAll(`label[for="${input.id}"] [aria-hidden="true"]`)].map((element) => element.textContent.trim());
+    // 実行
+    renderRoute("/?tab=settings");
+    // 検証
+    const title = await screen.findByRole("textbox", { name: "題名" });
+    const limit = screen.getByRole("spinbutton", { name: "保持する回数" });
+    const description = screen.getByRole("textbox", { name: "説明" });
+    for (const input of [title, limit]) {
+      expect(input).toHaveAttribute("required");
+      expect(markersOf(input)).toEqual(["*"]);
+    }
+    expect(description).not.toHaveAttribute("required");
+    expect(markersOf(description)).toEqual([]);
+  });
 });

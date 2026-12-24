@@ -15,6 +15,8 @@ type PanelStacking = {
   raised: boolean;
   /** 右のパネルがグレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft: boolean;
+  /** 右のパネルとして、Esc で閉じないローカルルールのペインを描いているか */
+  ruleShown: boolean;
 };
 
 /** 開いているレイヤーを閉じる処理 */
@@ -46,7 +48,7 @@ const closeSelectionEntry = (): void => {
 };
 
 /** 左右を両方開いているときに、手前に出ている側 */
-const frontSide = ({ raised, overlapsLeft }: PanelStacking): "left" | "right" => {
+const frontSide = ({ raised, overlapsLeft }: Pick<PanelStacking, "raised" | "overlapsLeft">): "left" | "right" => {
   if (!overlapsLeft) return "left";
   if (window.innerWidth < LEFT_PANEL_WIDTH.resizableFrom) return raised ? "right" : "left";
   return usePanelFrontStore.getState().front === "left" ? "left" : "right";
@@ -64,6 +66,8 @@ const closeTopLayer = (stacking: PanelStacking): boolean => {
     active.blur();
     return true;
   }
+  // 左のパネルから開いたローカルルールのペインが手前にある間は、後ろの左のパネルを閉じない
+  if (stacking.ruleShown && stacking.raised && frontSide(stacking) === "right") return false;
   const left = layers.get("left");
   const right = layers.get("right");
   const close = left !== undefined && right !== undefined && frontSide(stacking) === "right" ? right : (left ?? right);

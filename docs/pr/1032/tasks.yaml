@@ -1,0 +1,104 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存の仕組み（inert・重なり順・Esc の処理）の修正で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針があり、見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-5・SC-489-28・SC-489-46・SC-489-49 に正常シナリオと期待値を追加。SC-489-31 は実行のみに変更
+    updated_by: planner
+    updated_at: '2026-12-24T07:28:17.041107+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 見た目の変化は必須の表示の `*` と重なり順のみで、結果が規約と Issue で決まっており、作る人が決める余地が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70。IF-489-28 は入出力が変わらないため変更しない
+    updated_by: planner
+    updated_at: '2026-12-24T07:39:25.508158+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・説明文を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-24T07:23:21.310125+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-362-1・CMP-489-20・CMP-489-46・CMP-701-1
+    updated_by: planner
+    updated_at: '2026-12-24T07:51:00.251776+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-2・SCR-489-11・SCR-489-20・SCR-489-24・SCR-489-28・SCR-489-32・SCR-797-1
+    updated_by: planner
+    updated_at: '2026-12-24T07:51:00.251776+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-1031-1（新規）・MOD-362-1・MOD-489-2・MOD-489-5・MOD-489-23・MOD-489-27・MOD-489-32・MOD-489-37・MOD-489-51・MOD-489-70・MOD-489-76・MOD-489-170・MOD-701-1・MOD-758-1・MOD-797-2・MOD-991-1・MOD-1024-1・MOD-1024-2。結合テストの確認項目を IF-489-70 に追加
+    updated_by: planner
+    updated_at: '2026-12-24T08:02:21.052648+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 使い方のページ『プレビューの使い方』。CMP-489-46 の inert の受け持ちも修正
+    updated_by: planner
+    updated_at: '2026-12-24T08:11:53.103749+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T09:04:08.012213+00:00'
+  - process: 実装
+    status: done
+    note: MOD-892-1 も更新
+    updated_by: planner
+    updated_at: '2026-12-24T09:04:08.012213+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T10:08:32.393212+00:00'

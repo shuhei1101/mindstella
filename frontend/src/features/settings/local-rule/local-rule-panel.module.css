@@ -89,6 +89,21 @@
     inset: 0;
     z-index: 30;
     width: 100%!important;
+
+    &[data-raised] {
+      z-index: 40;
+    }
+  }
+
+  /* 左のパネル（前のとき z-index 35、後ろのとき 30）と重なり順を競う */
+  @mixin larger-than $mantine-breakpoint-lg {
+    &[data-layer="back"] {
+      z-index: 30;
+    }
+
+    &[data-layer="front"] {
+      z-index: 35;
+    }
   }
 }
 

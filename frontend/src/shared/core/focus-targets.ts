@@ -9,6 +9,9 @@ export const openerButton = (name: OpenerName): HTMLElement | null => document.q
 /** 開いている左のパネルの見出し。開いていなければ null */
 export const leftPanelHeading = (): HTMLElement | null => document.querySelector<HTMLElement>("[data-side-panel] h2");
 
+/** 左のパネルより前に出した右のパネルの見出し。前に出していなければ null */
+export const raisedPanelHeading = (): HTMLElement | null => document.querySelector<HTMLElement>("[data-raised] h2");
+
 /** 開いている一覧の画面の項目追加のボタン。画面に無ければ null */
 export const addItemButton = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-focus="add-item"]');
 
@@ -22,6 +25,11 @@ export const listedItem = (id: string): HTMLElement | null => {
 /** 閉じた処理がフォーカスを移した要素。フォーカスが離れるまで持つ */
 let returned: Element | null = null;
 
+/** フォーカスが離れたら、記録を削除する */
+const forgetOnBlur = (element: HTMLElement): void => {
+  element.addEventListener("blur", () => { returned = null; }, { once: true });
+};
+
 /** 閉じた処理が移した要素として記録してから、`element` へフォーカスを移す。フォーカスを受けたかを返却する */
 export const focusReturned = (element: HTMLElement): boolean => {
   // focusin は focus() の中で発生するため、先に記録する
@@ -31,8 +39,16 @@ export const focusReturned = (element: HTMLElement): boolean => {
     returned = null;
     return false;
   }
-  element.addEventListener("blur", () => { returned = null; }, { once: true });
+  forgetOnBlur(element);
   return true;
+};
+
+/** フォーカスを移さずに、今フォーカスがある要素を、閉じた処理が移した要素と同じく記録する。フォーカスがどの要素にも無ければ何もしない */
+export const markFocusReturned = (): void => {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || active === document.body) return;
+  returned = active;
+  forgetOnBlur(active);
 };
 
 /** 閉じた処理がフォーカスを移した要素で、その後にフォーカスが離れていないか */

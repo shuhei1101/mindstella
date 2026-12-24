@@ -1,6 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { PendingEditsPanel } from "@/features/edits/pending-edits/pending-edits-panel";
@@ -75,15 +75,16 @@ describe("PendingEditsPanel Esc", () => {
 });
 
 /** 保存待ちのパネルを、編集がある間だけ出すトップバーのボタンの代わりのボタンの横に描く */
-const PanelHost = () => {
+const PanelHost = ({ inert = false }: { inert?: boolean }) => {
   const { search, setPanel } = usePreviewSearch();
   const { rawIndex, edits } = useRecords();
-  useEscapeClose({ raised: false, overlapsLeft: false });
+  useEscapeClose({ raised: false, overlapsLeft: false, ruleShown: false });
   return (
     <>
       {edits.length === 0 ? null : <button type="button" data-focus="open:pending">保存待ちを開く</button>}
+      <button type="button">外のボタン</button>
       <main />
-      {rawIndex !== null && search.panel === "pending" ? <PendingEditsPanel edits={edits} index={rawIndex} lookup={() => null} onClose={() => { setPanel(undefined); }} onOpen={vi.fn()} /> : null}
+      {rawIndex !== null && search.panel === "pending" ? <PendingEditsPanel edits={edits} index={rawIndex} lookup={() => null} onClose={() => { setPanel(undefined); }} onOpen={vi.fn()} inert={inert} /> : null}
     </>
   );
 };
@@ -110,5 +111,91 @@ describe("PendingEditsPanel focus", () => {
     // 検証
     await waitFor(() => { expect(saved ? screen.getByRole("main") : screen.getByRole("button", { name: "保存待ちを開く" })).toHaveFocus(); });
     expect(screen.queryByRole("complementary", { name: "保存待ちの編集" })).toBeNull();
+  });
+
+  const EDITS = [
+    { ...EDIT, id: "E-1", target: "T-1", key: "reason", value: "理由" },
+    { ...EDIT, id: "E-2", target: "T-1", key: "purpose", value: "目的" },
+    { ...EDIT, id: "E-3", target: "T-2", key: "reason", value: "理由" },
+  ];
+  const cancelOf = (id: string): HTMLElement => document.querySelector<HTMLElement>(`#pe-row-${id} > button`) as HTMLElement;
+  /** 取り消しの応答を遅らせ、応答したら保存待ちから除く */
+  const stubCancel = ({ failed }: { failed: boolean }): void => {
+    let edits = EDITS;
+    server.use(
+      http.get("*/api/edits", () => HttpResponse.json({ items: edits, count: edits.length })),
+      http.delete("*/api/edits/:id", async ({ params }) => {
+        await delay(50);
+        if (failed) return HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "取り消せません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } });
+        edits = edits.filter(({ id }) => id !== params["id"]);
+        return HttpResponse.json({ removed: [params["id"]], count: edits.length });
+      }),
+    );
+  };
+
+  // 取り消した後に、次の行の取り消すボタンへフォーカスを移す（正常系）
+  test.each<{ name: string; id: string; failed?: boolean; meanwhile?: () => Promise<void>; focused: () => HTMLElement }>([
+    { name: "next", id: "E-1", focused: () => cancelOf("E-2") },
+    { name: "next_group", id: "E-2", focused: () => cancelOf("E-3") },
+    { name: "last", id: "E-3", focused: () => screen.getByRole("heading", { name: "保存待ち" }) },
+    { name: "failed", id: "E-1", failed: true, focused: () => cancelOf("E-1") },
+    {
+      name: "moved",
+      id: "E-1",
+      meanwhile: () => {
+        act(() => { screen.getByRole("button", { name: "保存待ちの編集を閉じる" }).focus(); });
+        return Promise.resolve();
+      },
+      focused: () => screen.getByRole("button", { name: "保存待ちの編集を閉じる" }),
+    },
+    {
+      name: "closed",
+      id: "E-1",
+      meanwhile: async () => {
+        await userEvent.click(screen.getByRole("button", { name: "保存待ちの編集を閉じる" }));
+        await userEvent.click(screen.getByRole("button", { name: "外のボタン" }));
+      },
+      focused: () => screen.getByRole("button", { name: "外のボタン" }),
+    },
+  ])("pending_edits_panel_when_canceled_focus ($name)", async ({ id, failed = false, meanwhile, focused }) => {
+    // 準備
+    stubCancel({ failed });
+    const settled = vi.fn();
+    server.events.on("response:mocked", ({ request }) => { if (request.method === "DELETE") settled(); });
+    await renderInPreviewRouter("/?panel=pending", <PanelHost />);
+    await waitFor(() => { expect(cancelOf(id)).not.toBeNull(); });
+    await waitFor(() => { expect(screen.getByRole("heading", { name: "保存待ち" })).toHaveFocus(); });
+    // 実行
+    await userEvent.click(cancelOf(id));
+    await meanwhile?.();
+    await waitFor(() => { expect(settled).toHaveBeenCalled(); });
+    await act(() => delay(50));
+    // 検証
+    await waitFor(() => { expect(focused()).toHaveFocus(); });
+    server.events.removeAllListeners();
+  });
+
+  // 書き込めない編集の知らせから、その行の取り消すボタンへ移る（正常系）
+  test("pending_edits_panel_when_blocked_row_focus", async () => {
+    // 準備
+    stubEdits([{ ...EDIT, id: "E-1", target: "T-1", op: "item-remove", key: null, value: null }]);
+    await renderInPreviewRouter("/?panel=pending", <PanelHost />);
+    await waitFor(() => { expect(cancelOf("E-1")).not.toBeNull(); });
+    act(() => { useEditSessionStore.getState().setBlocked([{ id: "E-1", reason: "referenced", detail: "参照されています", refs: ["D-1"] }]); });
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "T-1 の項目を削除" }));
+    // 検証
+    expect(screen.getByRole("button", { name: "D-1" })).toBeInTheDocument();
+    expect(cancelOf("E-1")).toHaveFocus();
+  });
+
+  // 右のパネルの後ろになった間は操作できない（正常系）
+  test.each([true, false])("pending_edits_panel_when_inert (%s)", async (inert) => {
+    // 準備
+    stubEdits([EDIT]);
+    // 実行
+    await renderInPreviewRouter("/?panel=pending", <PanelHost inert={inert} />);
+    // 検証
+    expect((await screen.findByRole("complementary", { name: "保存待ちの編集" })).hasAttribute("inert")).toBe(inert);
   });
 });

@@ -144,7 +144,7 @@ describe("FilterDrawer", () => {
 
 /** 外枠の代わりに Esc を受ける */
 const EscapeHost = ({ children }: { children: ReactNode }) => {
-  useEscapeClose({ raised: false, overlapsLeft: false });
+  useEscapeClose({ raised: false, overlapsLeft: false, ruleShown: false });
   return children;
 };
 

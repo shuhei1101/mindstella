@@ -13,11 +13,11 @@ const Layer = ({ layer, onEscape }: { layer: EscapeLayer; onEscape: () => void }
 
 const LAYERS: readonly EscapeLayer[] = ["drawer", "left", "right"];
 
-type HostProps = { layers?: readonly EscapeLayer[]; onEscape: (layer: EscapeLayer) => void; raised?: boolean; overlapsLeft?: boolean; children?: ReactNode };
+type HostProps = { layers?: readonly EscapeLayer[]; onEscape: (layer: EscapeLayer) => void; raised?: boolean; overlapsLeft?: boolean; ruleShown?: boolean; children?: ReactNode };
 
 /** 外枠の代わりに Esc を受け、指定したレイヤーを登録する */
-const Host = ({ layers = LAYERS, onEscape, raised = false, overlapsLeft = false, children }: HostProps) => {
-  useEscapeClose({ raised, overlapsLeft });
+const Host = ({ layers = LAYERS, onEscape, raised = false, overlapsLeft = false, ruleShown = false, children }: HostProps) => {
+  useEscapeClose({ raised, overlapsLeft, ruleShown });
   return (
     <>
       {layers.map((layer) => <Layer key={layer} layer={layer} onEscape={() => { onEscape(layer); }} />)}
@@ -283,5 +283,24 @@ describe("useEscapeClose", () => {
     await userEvent.keyboard("{Escape}");
     // 検証
     expect(onEscape).toHaveBeenCalledExactlyOnceWith(layer);
+  });
+
+  // 左のパネルから開いたローカルルールのペインが前にある間は、何も閉じない（正常系）
+  test.each([
+    { name: "wide_front", width: 1440, raised: true, front: "detail" as const, closed: false },
+    { name: "wide_back", width: 1440, raised: true, front: "left" as const, closed: true },
+    { name: "narrow", width: 900, raised: true, front: "left" as const, closed: false },
+    { name: "pinned", width: 1440, raised: false, front: "detail" as const, closed: true },
+  ])("use_escape_close_when_rule_raised ($name)", ({ width, raised, front, closed }) => {
+    // 準備
+    window.innerWidth = width;
+    usePanelFrontStore.setState({ front });
+    const onEscape = vi.fn();
+    render(<Host layers={["left"]} onEscape={onEscape} raised={raised} overlapsLeft ruleShown />);
+    // 実行
+    const prevented = !fireEvent.keyDown(document.body, { key: "Escape" });
+    // 検証
+    expect(onEscape.mock.calls).toEqual(closed ? [["left"]] : []);
+    expect(prevented).toBe(closed);
   });
 });

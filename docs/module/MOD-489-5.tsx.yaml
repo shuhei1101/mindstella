@@ -76,6 +76,12 @@ components:
         condition: '`data-focus` が `open:comments` のボタンの横に描いて閉じる。`parametrize`: 閉じるボタン / Esc / グレーアウトの押下'
         mock: MSW
         expected: どれもコメントのボタンにフォーカスがある
+      - name: test_comments_panel_when_inert
+        case: 正常
+        summary: 右のパネルの後ろになった間は操作できない
+        condition: '`parametrize`: `inert` が真 / 偽'
+        mock: MSW
+        expected: パネルが `inert` を持つ / 持たない
     container: frontend/src/features/comments/comments-panel/comments-panel.tsx
 notes:
   単体テスト: 同じフォルダの `comments-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -85,4 +91,5 @@ notes:
   ツールチップ: 見出しの閉じるボタンの `data-tooltip` は、search に `thread` も `review` も無いときは「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）、どちらかがあるときは「閉じる」にする。新規スレッドの入力の × は「閉じる」、タグの絞り込みの × は `aria-label` と同じ文言にする
   Esc で閉じる: パネルの `onKeyDown` を削除し、同じ処理（`review` があれば外す、`thread` があれば `backToList`、どちらも無ければ `close`）を `useEscapeLayer("left", …)`（モジュール構成『use-escape-close』）に指定する
   閉じた後のフォーカス: 部品『左のパネル』の `opener` に `comments` を指定する
+  後ろになった間の inert: 'props に `inert?: boolean`（既定は偽。モジュール構成『inert-scope』の `left`）を加え、部品『左のパネル』へそのまま指定する。幅 900px 以下で、パネルの中から開いた右のパネルを前に出している間のみ真になる。`detailRaised` は、ローカルルールのペインを前に出している間も真になる'
 visibility: internal

@@ -1,5 +1,5 @@
 // 詳細の編集の表示。キーごとの入力と、検討事項の案の入力、項目の削除
-import { ActionIcon, Button, Checkbox, NativeSelect, Textarea } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, Input, NativeSelect, Textarea } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 
 import { BlockedNote } from "@/shared/components/blocked-note";
@@ -99,8 +99,7 @@ const RelationsField = ({ kind, item, mark, removing, index, onChange }: { kind:
 const Field = ({ label, controlId, required, mark, children }: { label: string; controlId: string; required?: boolean; mark: PendingMarkKind | undefined; children: ReactNode }) => (
   <div className={classes.box}>
     <div className={classes.box2}>
-      <label htmlFor={controlId}>{label}</label>
-      {required === true ? <span className={classes.label2}>必須</span> : null}
+      <Input.Label htmlFor={controlId} required={required === true}>{label}</Input.Label>
       {mark === undefined ? null : <PendingMark kind={mark} compact />}
     </div>
     {children}

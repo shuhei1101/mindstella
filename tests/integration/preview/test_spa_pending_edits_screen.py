@@ -36,6 +36,51 @@ def test_undo_row(page: Page, write_edit_preview: WriteReviewPreview, make_item:
     expect(rows).to_have_count(before - 1)
 
 
+# 取り消した後の記録の通知と再描画が終わるまで待つミリ秒
+CANCEL_SETTLED_MS = 500
+
+
+def test_undo_focus(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
+    """キーボードで続けて取り消すと、次の行（次の項目の行を含む）の取り消すボタンへ、次の行が無ければ見出しへフォーカスを移し、再描画の後も保つ（正常系）。"""
+    # 準備（D-1 の編集 2 件と D-2 の編集 1 件）
+    url, _ = write_edit_preview(
+        make_item("D-1"),
+        make_item("D-2"),
+        edits=(
+            make_edit("E-1", target="D-1", key="title", value="後の題", before="D-1の題"),
+            make_edit("E-2", target="D-1", key="answer", value="後の答え"),
+            make_edit("E-3", target="D-2", key="title", value="後の題", before="D-2の題"),
+        ),
+    )
+    open_spa(page, url, "?tab=decisions&panel=pending")
+    first = _panel(page).locator("[data-cancel-edit='E-1']")
+    second = _panel(page).locator("[data-cancel-edit='E-2']")
+    third = _panel(page).locator("[data-cancel-edit='E-3']")
+    heading = _panel(page).get_by_role("heading", name="保存待ち", exact=True)
+    first.focus()
+    # 実行（1 件目を取り消す）
+    page.keyboard.press("Enter")
+    # 検証（同じ項目の次の行）
+    expect(first).to_have_count(0)
+    expect(second).to_be_focused()
+    page.wait_for_timeout(CANCEL_SETTLED_MS)
+    expect(second).to_be_focused()
+    # 実行（2 件目を取り消す）
+    page.keyboard.press("Enter")
+    # 検証（次の項目の行）
+    expect(second).to_have_count(0)
+    expect(third).to_be_focused()
+    page.wait_for_timeout(CANCEL_SETTLED_MS)
+    expect(third).to_be_focused()
+    # 実行（最後の 1 件を取り消す）
+    page.keyboard.press("Enter")
+    # 検証（見出し）
+    expect(third).to_have_count(0)
+    expect(heading).to_be_focused()
+    page.wait_for_timeout(CANCEL_SETTLED_MS)
+    expect(heading).to_be_focused()
+
+
 def test_blocked_list_moves_focus(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
     """書き込めない編集の通知へフォーカスを移し、一覧から行の取り消すボタンへ移る（異常系）。"""
     _open(page, write_edit_preview, make_item, make_edit)

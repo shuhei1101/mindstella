@@ -466,3 +466,33 @@ describe("ListScreen scope", () => {
     await waitFor(() => expect(scrolledTo(120)).toBe(true));
   });
 });
+
+describe("ListScreen drawer", () => {
+  // ドロワーを開いている間、描き直した一覧も操作できない（正常系）
+  test("list_screen_when_drawer_inert", async () => {
+    // 準備
+    stubRecords({ docs: [{ id: "A-1", title: "完成した資料", status: "完成" }, { id: "A-2", title: "下書きの資料", status: "下書き", tags: [{ name: "画面" }] }] });
+    renderRoute("/?tab=docs&f.status=完成");
+    await screen.findByText("完成した資料");
+    const inert = (element: Element): boolean => element.closest("[inert]") !== null;
+    await userEvent.click(screen.getByRole("button", { name: /^絞り込み/ }));
+    const drawer = await screen.findByRole("dialog", { name: "絞り込み" });
+    const tag = await within(drawer).findByRole("checkbox", { name: /画面/ });
+    // 実行（該当が 0 件になる条件を選ぶ）
+    await userEvent.click(tag);
+    // 検証
+    await waitFor(() => { expect(screen.queryByText("完成した資料")).toBeNull(); });
+    const empty = screen.getByText(/ありません/);
+    expect([empty, screen.getByRole("group", { name: "表示形式" }), screen.getByRole("button", { name: /状態.*完成.*(外|解除)/ })].map(inert)).toEqual([true, true, true]);
+    expect(inert(drawer)).toBe(false);
+    // 実行（条件を解除する）
+    await userEvent.click(within(drawer).getByRole("checkbox", { name: /画面/ }));
+    // 検証
+    expect(inert(await screen.findByText("完成した資料"))).toBe(true);
+    expect(inert(drawer)).toBe(false);
+    // 実行（ドロワーを閉じる）
+    await userEvent.click(screen.getByRole("button", { name: "絞り込みを閉じる" }));
+    // 検証
+    await waitFor(() => { expect(document.querySelector("[inert]")).toBeNull(); });
+  });
+});

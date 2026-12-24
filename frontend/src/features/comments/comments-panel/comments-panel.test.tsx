@@ -206,6 +206,14 @@ describe("CommentsPanel", () => {
     expect(panel).not.toHaveAttribute("aria-modal", "true");
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty("panel"));
   });
+
+  // 右のパネルの後ろになった間は操作できない（正常系）
+  test.each([true, false])("comments_panel_when_inert (%s)", async (inert) => {
+    // 実行
+    await renderInPreviewRouter("/?panel=comments", <CommentsPanel onOpenItem={vi.fn()} onOpenChangeSet={vi.fn()} inert={inert} />);
+    // 検証
+    expect((await screen.findByRole("dialog", { name: "コメント" })).hasAttribute("inert")).toBe(inert);
+  });
 });
 
 describe("CommentsPanel close and Esc", () => {
@@ -271,7 +279,7 @@ describe("CommentsPanel close and Esc", () => {
 /** コメントの一覧を、トップバーのボタンの代わりのボタンの横に描く */
 const PanelHost = () => {
   const { search } = usePreviewSearch();
-  useEscapeClose({ raised: false, overlapsLeft: false });
+  useEscapeClose({ raised: false, overlapsLeft: false, ruleShown: false });
   return (
     <>
       <button type="button" data-focus="open:comments">コメントを開く</button>

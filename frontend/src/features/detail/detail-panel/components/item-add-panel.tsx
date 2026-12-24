@@ -64,9 +64,11 @@ type ItemAddPanelProps = {
   overlapsLeft?: boolean;
   /** 画面の幅によらず、左のパネルより前に出すか */
   raised?: boolean;
+  /** 後ろの画面として操作できなくするか */
+  inert?: boolean;
 };
 
-export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false, raised = false }: ItemAddPanelProps) => {
+export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false, raised = false, inert = false }: ItemAddPanelProps) => {
   const add = useAddEdit();
   const openAdded = useEditSessionStore((state) => state.openAdded);
   const closeAdd = useEditSessionStore((state) => state.closeAdd);
@@ -112,6 +114,7 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false,
   return (
     <aside
       aria-label={`${KIND_SPECS[kind].label}を追加`}
+      inert={inert}
       data-raised={raised || undefined}
       data-layer={overlapsLeft ? (front ? "front" : "back") : undefined}
       className={classes.panel}
@@ -119,7 +122,7 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false,
       onFocusCapture={() => { bringToFront("detail"); }}
     >
       <div className={classes.header}>
-        <h2 className={classes.title}>{`${KIND_SPECS[kind].label}を追加`}</h2>
+        <h2 tabIndex={-1} className={classes.title}>{`${KIND_SPECS[kind].label}を追加`}</h2>
         <ActionIcon variant="subtle" aria-label="追加の入力を閉じる" data-tooltip="閉じる（Esc）" aria-keyshortcuts="Escape" onClick={closeAdd}>
           <Icon name="x" />
         </ActionIcon>

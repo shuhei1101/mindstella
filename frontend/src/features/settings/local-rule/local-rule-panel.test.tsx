@@ -1,11 +1,12 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useEffect, useState, type ComponentProps } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { LocalRulePanel as Panel } from "@/features/settings/local-rule/local-rule-panel";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter } from "@/testing/render";
 
@@ -15,12 +16,12 @@ vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original
 type PanelProps = ComponentProps<typeof Panel>;
 
 /** 選んだタブと全画面を持つ、使用する側の代わり */
-const LocalRulePanel = ({ onClose }: Pick<PanelProps, "onClose">) => {
+const LocalRulePanel = (props: Omit<PanelProps, "view" | "onView">) => {
   const [view, setView] = useState<PanelProps["view"]>({ tab: "main", full: false });
   return (
     <>
       <button type="button" onClick={() => { setView((current) => ({ ...current, tab: "comments" })); }}>トップバーから開く</button>
-      <Panel onClose={onClose} view={view} onView={setView} />
+      <Panel {...props} view={view} onView={setView} />
     </>
   );
 };
@@ -228,65 +229,84 @@ describe("LocalRulePanel header and scope", () => {
   });
 });
 
-/** ローカルルールのペインを、トップバーのボタンの代わりのボタンの横に描く */
-const FocusHost = () => {
-  const { search, setRule } = usePreviewSearch();
-  return (
-    <>
-      <button type="button" data-focus="open:rule">ローカルルールを開く</button>
-      <button type="button" onClick={() => { setRule(false); }}>移る</button>
-      <main />
-      {search.rule === "1" ? <LocalRulePanel onClose={() => { setRule(false); }} /> : null}
-    </>
-  );
-};
+describe("LocalRulePanel stacking", () => {
+  afterEach(() => { usePanelFrontStore.setState({ front: "left" }); });
 
-describe("LocalRulePanel focus", () => {
-  const openPane = async (): Promise<{ pane: HTMLElement; navigate: () => void }> => {
-    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter("/?rule=1", <FocusHost />);
-    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
-    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
-    return { pane, navigate: () => { screen.getByRole("button", { name: "移る" }).click(); } };
-  };
-  const closed = async (): Promise<void> => {
-    await waitFor(() => { expect(screen.getByRole("button", { name: "ローカルルールを開く" })).toHaveFocus(); });
-    expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull();
-  };
+  const paneOf = (): HTMLElement => screen.getByRole("complementary", { name: "ローカルルール" });
 
-  // 閉じるボタンで閉じた後に、ローカルルールのボタンへフォーカスを移す（正常系）
-  test("local_rule_panel_when_closed (button)", async () => {
+  // 前に出している間のみ、重なり順の属性を持つ（正常系）
+  test.each([
+    { name: "not_raised", raised: false, operate: () => undefined, layer: undefined },
+    { name: "raised", raised: true, operate: () => undefined, layer: "front" },
+    { name: "left_operated", raised: true, operate: () => { usePanelFrontStore.getState().bringToFront("left"); }, layer: "back" },
+    {
+      name: "pressed",
+      raised: true,
+      operate: () => {
+        usePanelFrontStore.getState().bringToFront("left");
+        fireEvent.pointerDown(screen.getByRole("heading", { name: "CLAUDE.md" }));
+      },
+      layer: "front",
+    },
+    {
+      name: "focused",
+      raised: true,
+      operate: () => {
+        usePanelFrontStore.getState().bringToFront("left");
+        screen.getByRole("button", { name: "ローカルルールを閉じる" }).focus();
+      },
+      layer: "front",
+    },
+  ])("local_rule_panel_when_raised ($name)", async ({ raised, operate, layer }) => {
     // 準備
-    await openPane();
+    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} raised={raised} />);
+    await screen.findByRole("complementary", { name: "ローカルルール" });
     // 実行
-    await userEvent.click(screen.getByRole("button", { name: "ローカルルールを閉じる" }));
+    act(operate);
     // 検証
-    await closed();
+    expect(paneOf().hasAttribute("data-raised")).toBe(raised);
+    expect(paneOf().dataset["layer"]).toBe(layer);
   });
 
-  // 破棄の確認で取り消したら、フォーカスをペインの中に残す（正常系）
-  test("local_rule_panel_when_closed (canceled)", async () => {
+  /** 外のボタンで `raised` を切り替える */
+  const RaisedHost = () => {
+    const [raised, setRaised] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => { setRaised(!raised); }}>切り替える</button>
+        <LocalRulePanel onClose={vi.fn()} raised={raised} />
+      </>
+    );
+  };
+
+  // 開いたままコメントの一覧から開くと、見出しへフォーカスを移して前に出す（正常系）
+  test("local_rule_panel_when_raised_later", async () => {
     // 準備
-    const { pane } = await openPane();
-    await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
-    await userEvent.type(await within(pane).findByRole("textbox", { name: "ローカルルールの本文" }), "|");
-    // 実行
-    await userEvent.click(within(pane).getByRole("button", { name: "ローカルルールを閉じる" }));
-    const dialog = await screen.findByRole("dialog", { name: "適用していない入力を破棄しますか" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
+    await renderInPreviewRouter("/", <RaisedHost />);
+    await screen.findByRole("complementary", { name: "ローカルルール" });
+    const button = screen.getByRole("button", { name: "切り替える" });
+    act(() => {
+      button.focus();
+      usePanelFrontStore.getState().bringToFront("left");
+    });
+    // 実行（前に出す）
+    fireEvent.click(button);
     // 検証
-    await waitFor(() => { expect(screen.queryByRole("dialog", { name: "適用していない入力を破棄しますか" })).toBeNull(); });
-    await waitFor(() => { expect(pane).toContainElement(document.activeElement as HTMLElement); });
+    await waitFor(() => { expect(screen.getByRole("heading", { name: "CLAUDE.md" })).toHaveFocus(); });
+    expect(paneOf().dataset["layer"]).toBe("front");
+    // 実行（元に戻す）
+    act(() => { button.focus(); });
+    fireEvent.click(button);
+    // 検証
+    await waitFor(() => { expect(paneOf()).not.toHaveAttribute("data-raised"); });
+    expect(button).toHaveFocus();
   });
 
-  // ペインの中にフォーカスがある状態で、rule の無い URL へ移る（正常系）
-  test("local_rule_panel_when_closed (navigated)", async () => {
-    // 準備
-    const { navigate } = await openPane();
-    act(() => { screen.getByRole("button", { name: "ローカルルールを閉じる" }).focus(); });
-    // 実行（押したボタンへフォーカスを移さずに URL を変える）
-    act(navigate);
+  // 後ろの画面の間は操作できない（正常系）
+  test.each([true, false])("local_rule_panel_when_inert (%s)", async (inert) => {
+    // 実行
+    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} inert={inert} />);
     // 検証
-    await closed();
+    expect((await screen.findByRole("complementary", { name: "ローカルルール" })).hasAttribute("inert")).toBe(inert);
   });
 });

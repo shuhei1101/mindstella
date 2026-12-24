@@ -30,11 +30,6 @@
   padding: rem(8px);
 }
 
-.label {
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 500;
-}
-
 .error {
   font-size: var(--mantine-font-size-xs);
   line-height: calc(1 / .75);

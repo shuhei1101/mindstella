@@ -42,6 +42,7 @@ files:
   - topic:部品
   - topic:音声入力
   - topic:結合テスト
+  - topic:入力
 - path: integration/voice_wave_helpers.py
   name: 録音中の波形の結合テストの補助
   description: 録音中の波形のキャンバスを画素で読み込み、棒の数・幅・すき間・右端からの並びを確認する、プレビューと部品の結合テストが共有する関数。波形の確認を追加・変更するときに読む。
@@ -127,6 +128,7 @@ files:
   - topic:ヘルパー
   - topic:本文
   - topic:結合テスト
+  - topic:詳細
 - path: integration/preview/preview_comment_helpers.py
   name: コメントの画面の結合テストの補助
   description: コメントの画面の結合テストが共有する値と、選択・記録の読み取りの関数。テストの準備や共有の操作を追加・変更するときに読む。
@@ -144,6 +146,7 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:結合テスト
+  - topic:マーカー
 - path: integration/preview/preview_library_helpers.py
   name: 描画のライブラリの読み込みが遅れる間の画面の結合テストの補助
   description: 描画のライブラリとフォントの応答を止め、要求が届いたことを確認し、再開する関数と、本文・表・ボードの読み込み中の表示の文言の移り変わりを記録する関数。描画のライブラリの読み込みの途中の結合テストを追加・変更するときに読む。
@@ -205,6 +208,7 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:結合テスト
+  - topic:詳細
 - path: integration/preview/preview_history_helpers.py
   name: 差分の表示の結合テストの補助
   description: 差分の表示の結合テストが共有する、変更履歴つきのワークスペースの作り方と値。テストの準備や共有の操作を追加・変更するときに読む。
@@ -244,6 +248,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:音声入力
+  - topic:入力
 - path: integration/preview/preview_locate_helpers.py
   name: 一覧で場所を表示した後の移動の結合テストの補助
   description: 「一覧で場所を表示する」の後のフォーカスと ↑・↓ での移動を、表・ボード・カードで確認する結合テストが共有する操作と検証。テストの準備や共有の操作を追加・変更する際に参照する。
@@ -272,6 +277,7 @@ files:
   - topic:ヘルパー
   - topic:ワークスペース
   - topic:結合テスト
+  - topic:項目
 - path: integration/preview/preview_spa_helpers.py
   name: React のプレビューを開く結合テストの補助
   description: React のプレビュー（SPA）を開く結合テストの共通の関数。テストの準備や共有の操作を追加・変更するときに読む。
@@ -1086,6 +1092,7 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+  - topic:入力
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     type: tests
@@ -1195,6 +1202,7 @@ files:
   - topic:html
   - topic:単体テスト
   - topic:本文
+  - topic:マーカー
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/html_body.py
     type: tests
@@ -1254,6 +1262,7 @@ files:
   - tool:pytest
   - topic:コメント
   - topic:単体テスト
+  - topic:項目
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/locations.py
     type: tests
@@ -1275,6 +1284,7 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:移行
+  - topic:項目
   related:
   - to: plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/meta_to_history_yaml.py
     type: tests
@@ -1487,6 +1497,7 @@ files:
   - tool:pytest
   - topic:タグ
   - topic:単体テスト
+  - topic:項目
   related:
   - to: plugins/mindstella/skills/mindmap/migrations/v0.12.0/scripts/tags_to_objects.py
     type: tests
@@ -1584,12 +1595,14 @@ files:
   tags:
   - tool:playwright
   - topic:結合テスト
+  - topic:詳細
 - path: integration/preview/test_spa_detail_panel_screen.py
   name: 画面設計『詳細パネル.tsx』の結合テスト
   description: 画面設計『詳細パネル.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:playwright
   - topic:結合テスト
+  - topic:詳細
 - path: integration/preview/test_spa_diagram_viewer_screen.py
   name: 画面設計『図の拡大.tsx』の結合テスト
   description: 画面設計『図の拡大.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1683,6 +1696,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:入力
 - path: integration/storybook_react/test_comment_mark_stories.py
   name: 部品設計『コメントのマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『コメントのマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1691,6 +1705,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:マーカー
 - path: integration/storybook_react/test_diff_mark_stories.py
   name: 部品設計『差分のマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『差分のマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1699,6 +1714,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:マーカー
 - path: integration/storybook_react/test_diff_minimap_stories.py
   name: 部品設計『差分のミニマップ.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『差分のミニマップ.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1723,6 +1739,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:絞り込み
 - path: integration/storybook_react/test_history_dialog_stories.py
   name: 部品設計『変更履歴.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『変更履歴.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1771,6 +1788,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:マーカー
 - path: integration/storybook_react/test_removed_band_stories.py
   name: 部品設計『削除した項目の帯.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『削除した項目の帯.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1779,6 +1797,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:項目
 - path: integration/storybook_react/test_table_stories.py
   name: 部品設計『表.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『表.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1814,6 +1833,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:マーカー
 - path: integration/storybook_react/test_view_switch_stories.py
   name: 部品設計『表示形式の切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト
   description: 部品設計『表示形式の切り替え.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1891,6 +1911,7 @@ files:
   - tool:pytest
   - topic:プリセット
   - topic:単体テスト
+  - topic:絞り込み
   related:
   - to: MOD-649-3
     type: tests
@@ -1939,6 +1960,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:項目
   related:
   - to: CMP-649-1
     type: tests
@@ -1950,6 +1972,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:絞り込み
   related:
   - to: CMP-649-2
     type: tests
@@ -1961,6 +1984,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:詳細
   related:
   - to: CMP-659-1
     type: tests
@@ -2010,6 +2034,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:マーカー
 - path: nfr/test_preview_reflect_time.py
   name: 画面への反映の時間の非機能要件テスト
   description: NFR-16（画面への反映の時間）を、プレビューを開いたまま検討事項を 1 件ずつ 10 回追加し、表に行が出るまでの時間を測って確かめる非機能要件テスト。決定値や測り方を変えるときに読む。
@@ -2039,6 +2064,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:キー操作
+  - topic:詳細
 - path: integration/preview/preview_focus_helpers.py
   name: パネルを閉じた後のフォーカスの結合テストの補助
   description: 左のパネルとドロワーを閉じる操作と、閉じた後のフォーカスとツールチップの検証。閉じた後のフォーカスの結合テストを追加・変更するときに参照する。
@@ -2049,6 +2075,21 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:フォーカス
+  - topic:ドロワー
+- path: integration/preview/preview_inert_helpers.py
+  name: パネルの後ろへフォーカスを移さない結合テストの補助
+  description: 左のパネル・絞り込みのドロワー・右のパネルの開き方と、Tab でフォーカスが移る画面の区画の検証。パネルの後ろを操作できなくする結合テストを追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:フォーカス
+  - topic:パネル
+  - topic:ドロワー
+  - topic:絞り込み
+  - topic:画面
 - path: integration/preview/preview_favorites_helpers.py
   name: お気に入りの画面の結合テストの補助
   description: 画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確かめる、画面の結合テストの共通の手順。テストの準備や共有の操作を追加・変更するときに読む。
@@ -2077,6 +2118,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
   - topic:音声入力
+  - topic:入力
 - path: integration/preview/preview_width_helpers.py
   name: 横幅の画面の結合テストの補助
   description: 横幅の確かめ（モジュール構成『React』の補足「横幅」）の結合テストが使う場面と検証。テストの準備や共有の操作を追加・変更するときに読む。
@@ -2397,6 +2439,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:項目
   related:
   - to: CMP-695-2
     type: see_also
@@ -2433,6 +2476,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:入力
   related:
   - to: CMP-489-56
     type: see_also
@@ -2469,6 +2513,7 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+  - topic:入力
   related:
   - to: CMP-489-8
     type: see_also
@@ -2670,6 +2715,7 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+  - topic:項目
   related:
   - to: MOD-853-4
     type: see_also
@@ -2868,6 +2914,7 @@ files:
   tags:
   - tool:pytest
   - topic:単体テスト
+  - topic:項目
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/staging.py
     type: tests

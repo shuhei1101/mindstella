@@ -358,6 +358,18 @@ describe("DetailPanel", () => {
     else expect(panel).not.toHaveAttribute("data-raised");
   });
 
+  // 後ろの画面の間は操作できない（正常系）
+  test.each([true, false])("detail_panel_when_inert (%s)", async (inert) => {
+    // 準備
+    const data = { ...RECORDS, decisions: [decision], bodies: { "docs/D-1.md": "本文" } } as unknown as MindmapData;
+    stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
+    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null })));
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} inert={inert} selection={null} onSelectTab={() => undefined} />);
+    // 検証
+    expect((await screen.findByRole("complementary", { name: /詳細/ })).hasAttribute("inert")).toBe(inert);
+  });
+
   // 幅 900px 以下でコメントの一覧から開いた詳細を前に出す（正常系）
   test.each([
     { raised: true, expected: true },

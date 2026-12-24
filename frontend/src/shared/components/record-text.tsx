@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 
 import { TermTip } from "@/shared/components/term-tip";
 import { hashWith } from "@/shared/core/body-links";
-import { isReturnedFocus } from "@/shared/core/focus-targets";
+import { isReturnedFocus, markFocusReturned } from "@/shared/core/focus-targets";
 import { findRecordIds, type LookupRecordId, type RecordIdTarget } from "@/shared/core/record-ids";
 import { KIND_KEYS, KIND_SPECS } from "@/shared/core/kinds";
 import { type Item } from "@/shared/core/records";
@@ -26,6 +26,12 @@ export type RecordTextProps = {
   /** `marker` で偽のとき、乗せたときも行のボタンにフォーカスしたときも ID のツールチップを出さない（下線と説明は描く） */
   tooltip?: boolean;
 };
+
+/** Esc を自分で受ける、ボタンのツールチップ */
+const BUTTON_TOOLTIP = '[data-tooltip-layer][data-escape="own"]';
+
+/** 日本語の変換中のキーに付く番号（`isComposing` が偽で届くブラウザがある） */
+const COMPOSING_KEY_CODE = 229;
 
 /** 押す要素の中のマーカーのフォーカスを受ける祖先（行のボタン・検索の結果の `option`・リンク） */
 const MARKER_HOST = "button, [role='option'], a, .mdmark-view-card";
@@ -91,6 +97,24 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
       document.removeEventListener("focusout", onFocusOut);
     };
   }, [mode, tooltip, firstTarget]);
+
+  // 出している間の Esc は、パネル・ドロワー・モーダル・入力欄より先に受けて、ツールチップのみを閉じる
+  const shown = tip !== null;
+  useEffect(() => {
+    if (!shown) return undefined;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- 変換中の Esc が isComposing: false で届くブラウザは、keyCode でのみ判定できる
+      if (event.key !== "Escape" || event.isComposing || event.keyCode === COMPOSING_KEY_CODE) return;
+      if (document.querySelector(BUTTON_TOOLTIP) !== null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setTip(null);
+      // 描き直しても、同じフォーカスのまま再び出さない
+      markFocusReturned();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => { window.removeEventListener("keydown", onKeyDown, true); };
+  }, [shown]);
 
   const parts: ReactNode[] = [];
   let last = 0;

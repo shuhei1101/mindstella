@@ -16,9 +16,7 @@ import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
 import type { ReviewItem } from "@/shared/core/comments";
 import { LOCAL_RULE_TARGET, type PendingMarkKind } from "@/shared/core/edits";
-import { openerButton } from "@/shared/core/focus-targets";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
-import { useFocusReturn } from "@/shared/hooks/use-focus-return";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
@@ -35,6 +33,10 @@ type LocalRulePanelProps = {
   /** 選んだタブと、全画面で開いているか（トップバーからも選ぶため、使用する側が持つ） */
   view: { tab: LocalRuleTab; full: boolean };
   onView: (view: { tab: LocalRuleTab; full: boolean }) => void;
+  /** コメントの一覧から開き、画面の幅によらず左のパネルより前に出すか */
+  raised?: boolean;
+  /** 後ろの画面として操作できなくするか */
+  inert?: boolean;
 };
 
 const LOCAL_RULE_TABS = ["main", "comments"] as const;
@@ -153,11 +155,12 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
   );
 };
 
-export const LocalRulePanel = ({ onClose, view, onView }: LocalRulePanelProps) => {
+export const LocalRulePanel = ({ onClose, view, onView, raised = false, inert = false }: LocalRulePanelProps) => {
   const { tab, full } = view;
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
+  const front = usePanelFrontStore((state) => state.front === "detail");
   const bringToFront = usePanelFrontStore((state) => state.bringToFront);
   const viewport = useViewportWidth();
   const max = detailPanelMax(viewport);
@@ -177,12 +180,15 @@ export const LocalRulePanel = ({ onClose, view, onView }: LocalRulePanelProps) =
     },
     enableBeforeUnload: dirty,
   });
-  // 開いたときに見出しへフォーカスを移し（トップバーが画面の外へ動かないよう、スクロールさせない）、前に出す
+  // 開いたときと、開いたままコメントの一覧から開いたときに、見出しへフォーカスを移し（トップバーが画面の外へ動かないよう、スクロールさせない）、前に出す
+  const wasRaised = useRef<boolean | null>(null);
   useEffect(() => {
+    const previous = wasRaised.current;
+    wasRaised.current = raised;
+    if (previous !== null && (previous || !raised)) return;
     heading.current?.focus({ preventScroll: true });
     bringToFront("detail");
-  }, [bringToFront]);
-  useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("rule")] });
+  }, [raised, bringToFront]);
   const content = (isFull: boolean) => (
     <LocalRuleContent
       full={isFull}
@@ -204,8 +210,13 @@ export const LocalRulePanel = ({ onClose, view, onView }: LocalRulePanelProps) =
     <aside
       ref={pane}
       aria-label="ローカルルール"
+      inert={inert}
+      data-raised={raised || undefined}
+      data-layer={raised ? (front ? "front" : "back") : undefined}
       style={{ width }}
       className={classes.panel}
+      onPointerDownCapture={() => { bringToFront("detail"); }}
+      onFocusCapture={() => { bringToFront("detail"); }}
     >
       <PanelResizer
         side="left"

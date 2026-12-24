@@ -8,6 +8,17 @@ components:
     usecase: 画面で項目を編集して保存する
     summary: 編集の表示の入力欄を描き、入力欄を離れたらキーの編集を溜める。関係は種類ごとにチップの入力を並べ、`validate`で ID に置き換え、全ての種類の並びを `related` の `{to, type}` で溜める
     container: frontend/src/features/detail/detail-panel/components/detail-editor.tsx
+    unit_tests:
+      - name: test_detail_editor_when_required
+        case: 正常
+        summary: タイトルのみに必須のマーカーを付け、読み上げの名前を変えない
+        condition: 'タスクの編集の表示を描く。`parametrize`: 項目の編集 / 項目の追加の入力 / タイトルに保存待ちのマーカーがある'
+        mock: なし
+        expected: どれも、名前が「タイトル」の入力欄が `required` を持ち、ラベルの後ろに `aria-hidden` の `*` が 1 つある。「必須」の文字と、ほかのキーのラベルの `*` が無い。保存待ちのマーカーは `*` の後ろに並ぶ
 notes:
   単体テスト: 同じフォルダの `detail-editor.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  必須の表示: |-
+    内部の部品 `Field` のラベルを Mantine の `Input.Label`（`htmlFor`・`required`）で描く。`*` は `Input.Label` が `aria-hidden` で描くため、読み上げの名前は変わらない。
+    必須であることは「タイトル」の `input` の `required` が伝えるため、`aria-required` は付けない。
+    入力欄が Mantine の部品でなく、ラベルの横に保存待ちのマーカーを並べるため、入力部品の `withAsterisk` は使用しない
 visibility: internal

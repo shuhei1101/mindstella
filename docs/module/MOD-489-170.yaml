@@ -25,6 +25,7 @@ directory: |-
       route-tree.gen.ts   TanStack Router の生成したルートのツリー
       app/
         query-client.ts   QueryClient を作る
+        inert-scope.ts    開いているパネルの後ろの、操作できなくする区画を求める
         router.tsx        ルーターを作る
         app.tsx           Provider を組む
         preview-shell.tsx `tab` の画面と詳細・パネルを重ねて描く（features を組むのはここだけ）

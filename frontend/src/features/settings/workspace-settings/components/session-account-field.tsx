@@ -1,5 +1,5 @@
 // 設定の画面の「MindStella のセッション」の区画。使用中のアカウントを出し、切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼する。アカウントを変えずに新規の会話で再起動も依頼する
-import { Button } from "@mantine/core";
+import { Button, Input } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { useConfirmDialog } from "@/shared/components/confirm-dialog";
@@ -50,12 +50,13 @@ const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pic
   return (
     <div className={classes.box}>
       <div className={classes.box2}>
-        <label htmlFor={inputId} className={classes.label}>
+        <Input.Label htmlFor={inputId} required>
           切り替え先のアカウント
-        </label>
+        </Input.Label>
         <input className={fieldStyles.field}
           id={inputId}
           type="text"
+          required
           value={target}
           maxLength={ACCOUNT_MAX_LENGTH}
           autoComplete="off"
