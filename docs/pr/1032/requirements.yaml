@@ -11,8 +11,8 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-31.yaml
-    impact: changed
-    detail: 表示の設定と絞り込みのドロワーは、どちらかを開くと他方が閉じる（#1029）。グレーアウトした画面にフォーカスが移らない期待値は既にあり、実装を合わせる（#1025）
+    impact: run_only
+    detail: グレーアウトした画面にフォーカスが移らない期待値は既にあり、実装を合わせる（#1025）。絞り込みのドロワーとの入れ替えは SC-489-49 で確認する（#1029）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-49.yaml
