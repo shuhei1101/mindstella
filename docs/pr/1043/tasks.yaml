@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T17:23:42.077665+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: 音声の終え方の変更・すぐ送信の削除・resume_fallback.py。NFR-49 は実測に合わせて 9 秒に変更
+    updated_by: planner
+    updated_at: '2026-12-24T17:34:38.034200+00:00'
   - process: 結合テスト作成
     status: todo
