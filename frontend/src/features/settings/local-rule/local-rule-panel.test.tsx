@@ -272,9 +272,10 @@ describe("LocalRulePanel focus", () => {
     await userEvent.type(await within(pane).findByRole("textbox", { name: "ローカルルールの本文" }), "|");
     // 実行
     await userEvent.click(within(pane).getByRole("button", { name: "ローカルルールを閉じる" }));
-    await userEvent.click(await screen.findByRole("button", { name: "キャンセル" }));
+    const dialog = await screen.findByRole("dialog", { name: "適用していない入力を破棄しますか" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
     // 検証
-    await waitFor(() => { expect(screen.queryByRole("button", { name: "キャンセル" })).toBeNull(); });
+    await waitFor(() => { expect(screen.queryByRole("dialog", { name: "適用していない入力を破棄しますか" })).toBeNull(); });
     await waitFor(() => { expect(pane).toContainElement(document.activeElement as HTMLElement); });
   });
 

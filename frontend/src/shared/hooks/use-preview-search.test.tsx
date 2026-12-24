@@ -336,6 +336,6 @@ describe("usePreviewSearch", () => {
     act(() => { run(result.current); });
     // 検証
     expect(useRightEntryStore.getState().entry).toEqual({ within });
-    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    await waitFor(() => { expect(result.current.search.id).toBe("D-1"); });
   });
 });
