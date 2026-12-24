@@ -218,79 +218,117 @@ docs:
   - page: README.md
     new: false
     change: 冒頭の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/エージェントフロー.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/コアコンセプト-ワークスペース.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/コアコンセプト-話し合いの進め方.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-Discordに通知する.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-スクリプトの依存を入れる.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-プラグインをインストールする.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-プレビューを外から見る.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-起動スクリプトで立ち上げる.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/セットアップ手順-起動スクリプトを登録する.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/動作環境.mark.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/話し合い-セットアップから始める.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/guide/話し合い-続きを再開する.md
     new: false
     change: 本文の段落を敬体にする（#939）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:23:59.110517+00:00'
   - page: docs/interface/IF-489-55.yaml
     new: false
     change: mdmark の map の定義の複製元の commit を v0.17.1 に更新する（#1019）
