@@ -2,6 +2,8 @@
 import { useEffect, type ComponentPropsWithoutRef, type ReactNode } from "react";
 
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
+import { openerButton, type OpenerName } from "@/shared/core/focus-targets";
+import { useFocusReturn } from "@/shared/hooks/use-focus-return";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentLeftWidth, LEFT_PANEL_WIDTH, leftPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
@@ -9,6 +11,8 @@ import { currentLeftWidth, LEFT_PANEL_WIDTH, leftPanelMax, usePanelWidthStore } 
 import classes from "./left-panel.module.css";
 
 type LeftPanelProps = Omit<ComponentPropsWithoutRef<"aside">, "children"> & {
+  /** このパネルを開くトップバーのボタンの種類。閉じた後にフォーカスを移す */
+  opener: OpenerName;
   /** 描く要素。role="dialog" を持つパネルは section（aside は dialog の role を持てない） */
   as?: "aside" | "section";
   /** 幅の区切りの読み上げの名前。省くと区切りを描かず、幅だけを適用する */
@@ -16,8 +20,9 @@ type LeftPanelProps = Omit<ComponentPropsWithoutRef<"aside">, "children"> & {
   children: ReactNode;
 };
 
-export const LeftPanel = ({ as: Element = "aside", resizerLabel, children, style, className, onPointerDownCapture, onFocusCapture, ...rest }: LeftPanelProps) => {
+export const LeftPanel = ({ opener, as: Element = "aside", resizerLabel, children, style, className, onPointerDownCapture, onFocusCapture, ...rest }: LeftPanelProps) => {
   const viewport = useViewportWidth();
+  useFocusReturn({ opened: true, returnFocusTo: () => [openerButton(opener)] });
   const storedLeft = usePanelWidthStore((state) => state.leftWidth);
   const setLeftWidth = usePanelWidthStore((state) => state.setLeftWidth);
   const commitLeftWidth = usePanelWidthStore((state) => state.commitLeftWidth);

@@ -209,7 +209,9 @@ const OPENED_ROW_SELECTOR = '#main [aria-current="true"]';
 /** 見出しと本文。パネルと全画面が共通で使用する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const DetailContent = ({ id, index, full, sibling: siblingProp, selection, onSelectTab }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
-  const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling, locateItem } = usePreviewSearch();
+  const { search, openItem: openTarget, closeItem, setFull, setHeading, setDiff, fromList, openSibling, locateItem } = usePreviewSearch();
+  // 詳細の中のリンクから移る
+  const openItem = (target: string): void => { openTarget(target, { within: true }); };
   const orders = useListOrderStore((state) => state.orders);
   const requestLocate = useListOrderStore((state) => state.requestLocate);
   const visibleKinds = useVisibleKinds();
@@ -224,7 +226,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
     const tab = search.tab ?? "overview";
     const fromRow = document.activeElement?.matches(OPENED_ROW_SELECTOR) === true;
     const moving = useListOrderStore.getState().locating?.tab === tab;
-    openSibling(next);
+    openSibling(next, { within: true });
     if (fromRow || moving) requestLocate(next, tab);
   };
   const sibling: SiblingNavProps | null =

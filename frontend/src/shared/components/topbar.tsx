@@ -286,6 +286,7 @@ const HistoryButton = ({ active, unread, onClick }: { active: boolean; unread: n
 /** ローカルルール（CLAUDE.md）を右のペインに開くボタン。保存待ちの編集があれば点を付ける */
 const RuleButton = ({ open, staged, onClick }: { open: boolean; staged: boolean; onClick: () => void }) => (
   <Button
+    data-focus="open:rule"
     data-tooltip="ローカルルール（CLAUDE.md）"
     variant="subtle"
     aria-label={staged ? "ローカルルール（CLAUDE.md・保存待ちの編集あり）" : "ローカルルール（CLAUDE.md）"}
@@ -301,6 +302,7 @@ const RuleButton = ({ open, staged, onClick }: { open: boolean; staged: boolean;
 /** 表示の設定のボタン */
 const SettingsButton = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
   <Button
+    data-focus="open:display"
     data-tooltip="表示の設定"
     variant="subtle"
     aria-label="表示の設定"
@@ -315,6 +317,7 @@ const SettingsButton = ({ open, onClick }: { open: boolean; onClick: () => void 
 /** 絞り込みのボタンと、値を選んでいる条件の数のバッジ */
 const FilterButton = ({ count, open, onClick }: { count: number; open: boolean; onClick: (() => void) | undefined }) => (
   <Button
+    data-focus="open:filter"
     data-tooltip={count === 0 ? "絞り込み" : `絞り込み（${String(count)} つの条件）`}
     variant="subtle"
     aria-label={count === 0 ? "絞り込み" : `絞り込み（${String(count)} つの条件で絞り込み中）`}
@@ -348,6 +351,7 @@ const PendingButton = ({
   onClick: (() => void) | undefined;
 }) => (
   <Button
+    data-focus="open:pending"
     data-tooltip={blocked ? "保存待ち（書き込めない編集あり）" : "保存待ち"}
     variant="subtle"
     aria-label={`保存待ち（${String(count)} 件${blocked ? "・書き込めない編集あり" : ""}）`}
@@ -381,6 +385,7 @@ const CommentsButton = ({
   onClick: (() => void) | undefined;
 }) => (
   <Button
+    data-focus="open:comments"
     data-tooltip={unread ? "コメント（未読あり）" : "コメント"}
     variant="subtle"
     aria-label={`コメント（${unread ? "未読あり・" : ""}レビュー中 ${String(count)} 件）`}

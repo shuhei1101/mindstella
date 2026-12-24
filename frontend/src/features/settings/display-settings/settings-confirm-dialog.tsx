@@ -3,7 +3,8 @@ import { useState } from "react";
 
 import { SettingsConfirm, type DisplayValue } from "@/features/settings/display-settings/components/settings-confirm";
 import { useSaveDisplayDefault } from "@/features/settings/display-settings/use-save-display-default";
-import { ModalFrame, type ReturnFocusTo } from "@/shared/components/modal-frame";
+import { ModalFrame } from "@/shared/components/modal-frame";
+import type { ReturnFocusTo } from "@/shared/hooks/use-focus-return";
 import { AppError } from "@/shared/core/app-error";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 

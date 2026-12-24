@@ -15,6 +15,10 @@
     inset: 0;
     z-index: 30;
     width: 100%;
+
+    &[data-raised] {
+      z-index: 40;
+    }
   }
 
   /* 左のパネル（前のとき z-index 35、後ろのとき 30）と重なり順を競う */

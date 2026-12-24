@@ -16,7 +16,9 @@ import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
 import type { ReviewItem } from "@/shared/core/comments";
 import { LOCAL_RULE_TARGET, type PendingMarkKind } from "@/shared/core/edits";
+import { openerButton } from "@/shared/core/focus-targets";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
+import { useFocusReturn } from "@/shared/hooks/use-focus-return";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
@@ -42,9 +44,6 @@ const DISCARD_CONFIRM = { title: "適用していない入力を破棄します�
 
 /** 全画面を閉じた後にフォーカスを戻す、ペインの見出しの「全画面表示」のボタン */
 const FULL_BUTTON_SELECTOR = 'button[aria-label="全画面表示"]';
-
-/** 閉じた後にフォーカスを戻す、トップバーのローカルルールのボタン */
-const RULE_BUTTON_SELECTOR = 'header button[aria-label^="ローカルルール（CLAUDE.md"]';
 
 const NO_ITEMS: readonly ReviewItem[] = [];
 
@@ -170,15 +169,11 @@ export const LocalRulePanel = ({ onClose, view, onView }: LocalRulePanelProps) =
   // 入力中の本文。ペインと全画面で中身を別々に描くため、ここで持って両方へ渡す
   const [draft, setDraft] = useState<string | null>(null);
   const pane = useRef<HTMLElement>(null);
-  // 閉じるボタンで閉じたか（閉じ終えたときにトップバーのボタンへフォーカスを戻す）
-  const closing = useRef(false);
   // 適用していない入力があるまま rule の無い URL へ移る（閉じる・項目を開く・戻る）なら破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
   useBlocker({
     shouldBlockFn: async ({ next }) => {
       if (!dirty || "rule" in next.search) return false;
-      const blocked = !(await confirm(DISCARD_CONFIRM));
-      if (blocked) closing.current = false;
-      return blocked;
+      return !(await confirm(DISCARD_CONFIRM));
     },
     enableBeforeUnload: dirty,
   });
@@ -186,10 +181,8 @@ export const LocalRulePanel = ({ onClose, view, onView }: LocalRulePanelProps) =
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     bringToFront("detail");
-    return () => {
-      if (closing.current) document.querySelector<HTMLElement>(RULE_BUTTON_SELECTOR)?.focus();
-    };
   }, [bringToFront]);
+  useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("rule")] });
   const content = (isFull: boolean) => (
     <LocalRuleContent
       full={isFull}
@@ -203,10 +196,7 @@ export const LocalRulePanel = ({ onClose, view, onView }: LocalRulePanelProps) =
       onToggleFull={() => {
         onView({ tab, full: !isFull });
       }}
-      onClose={() => {
-        closing.current = true;
-        onClose();
-      }}
+      onClose={onClose}
       {...(isFull ? {} : { headingRef: heading })}
     />
   );

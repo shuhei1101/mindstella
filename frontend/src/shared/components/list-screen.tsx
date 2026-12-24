@@ -43,6 +43,7 @@ import { siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
 import { DETAIL_PANEL_WIDTH } from "@/shared/stores/panel-width-store";
 import { readPrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useUnreadSetIds } from "@/shared/stores/read-changes-store";
+import { useRightEntryStore } from "@/shared/stores/right-entry-store";
 
 import classes from "./list-screen.module.css";
 
@@ -288,7 +289,7 @@ const changedColumns = (index: RecordIndex, unreadSets: readonly string[]): List
 /** 項目追加のボタン（アイコンだけ）。表では列の表示のボタンの左、ほかの見せ方では切り替えの帯の右端に配置する */
 const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: ScreenEdit | null; shown: boolean; className?: string }) =>
   edit === null || !shown ? null : (
-    <ActionIcon variant="default" aria-label={`${KIND_SPECS[kind].label}の項目を追加`} data-tooltip="項目追加" className={className} onClick={edit.onAdd}>
+    <ActionIcon variant="default" data-focus="add-item" aria-label={`${KIND_SPECS[kind].label}の項目を追加`} data-tooltip="項目追加" className={className} onClick={edit.onAdd}>
       <Icon name="plus" />
     </ActionIcon>
   );
@@ -317,17 +318,20 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   const startAdd = useEditSessionStore((state) => state.startAdd);
   const openAdded = useEditSessionStore((state) => state.openAdded);
   const closeAdd = useEditSessionStore((state) => state.closeAdd);
+  const enter = useRightEntryStore((state) => state.enter);
   const [saved, setSaved] = useState(() => readPrefs().columns?.[kind]);
   const onAdd = useCallback(() => {
     closeItem();
+    enter(false);
     startAdd(kind);
-  }, [closeItem, startAdd, kind]);
+  }, [closeItem, enter, startAdd, kind]);
   const openItemFromList = (id: string): void => {
     closeAdd();
     openItem(id, { fromList: true });
   };
   const onOpenAdded = (id: string): void => {
     closeItem();
+    enter(false);
     openAdded(kind, id);
   };
   // 差分の表示の間と配る書き出しは項目の追加を出さない

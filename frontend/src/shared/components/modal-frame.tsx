@@ -1,52 +1,12 @@
 // モーダルの土台（部品設計『モーダルの土台.tsx』）。中身を持つモーダルが、幕・面・見出しの組み立てと読み上げの名前を共有する
 import { ActionIcon, Modal, type ModalRootProps } from "@mantine/core";
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode, type RefObject } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { escapeStateOf } from "@/shared/core/escape-overlays";
+import { useFocusReturn, type ReturnFocusTo } from "@/shared/hooks/use-focus-return";
 
 import classes from "./modal-frame.module.css";
-
-/** 閉じた後にフォーカスを移す候補を、優先する順に返却する関数 */
-export type ReturnFocusTo = () => readonly (HTMLElement | null)[];
-
-/** 候補を先頭から順に試し、フォーカスを受けた要素で終える。どれも受けなければ画面の `main` へ移す */
-const focusFirst = (candidates: readonly (Element | null)[]): void => {
-  for (const candidate of candidates) {
-    if (!(candidate instanceof HTMLElement)) continue;
-    candidate.focus();
-    if (document.activeElement === candidate) return;
-  }
-  const main = document.querySelector("main");
-  if (main === null) return;
-  if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
-  main.focus({ preventScroll: true });
-};
-
-/** 開く前にフォーカスがあった要素を覚え、閉じた後にフォーカスを移す。Mantine の `returnFocus` は、開いた状態で描き始めるモーダルと、元のボタンを描き直す画面では元へ戻せない */
-const useFocusReturn = ({ opened, returnFocusTo }: { opened: boolean; returnFocusTo: ReturnFocusTo | undefined }): void => {
-  const [recorded, setRecorded] = useState(() => ({ opened, element: opened ? document.activeElement : null }));
-  // 中身がフォーカスを移す前に、開いた描画の間に記録する
-  if (recorded.opened !== opened) setRecorded({ opened, element: opened ? document.activeElement : recorded.element });
-  const latest = useRef(returnFocusTo);
-  useEffect(() => {
-    latest.current = returnFocusTo;
-  });
-  const { element } = recorded;
-  useEffect(() => {
-    if (!opened) return undefined;
-    return () => {
-      // 背面の inert は閉じた後の DOM の変化で解除されるため、次のタスクで移す
-      window.setTimeout(() => {
-        // 使用する側が別の要素へ移した
-        if (document.activeElement !== document.body) return;
-        const candidates = latest.current?.();
-        if (candidates !== undefined) focusFirst(candidates);
-        else if (element !== document.body) focusFirst([element]);
-      });
-    };
-  }, [opened, element]);
-};
 
 /** 一番手前のモーダルのときのみ Esc で閉じる。Mantine の `closeOnEscape` は、mdmark の部品のツールチップと、上に重ねたモーダルを開いている間も閉じる */
 const useFrontEscape = ({ opened, content, onClose }: { opened: boolean; content: RefObject<HTMLDivElement | null>; onClose: () => void }): void => {
