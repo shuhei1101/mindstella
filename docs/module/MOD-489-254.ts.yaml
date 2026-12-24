@@ -469,13 +469,13 @@ stores:
           - name: test_review_body_of
             case: 正常
             summary: 結果・録音中の本文・残した文字の順に選ぶ
-            condition: '`parametrize`: C-1 を本文「確認: 至急、」で録音中 / 続けて画面に無い間に文字起こしを終えた（`inserted`） / 同じく 503 / `keepReviewBody("C-1", "了解しました")` のみ / どれも無い / 再読み込みで戻した録音'
+            condition: '`parametrize`: C-1 を本文「確認: 至急、」で録音中 / 続けて画面に無い間に文字起こしを終えた（`inserted`） / 同じく 503 / `keepReviewBody({ id: "C-1", body: "了解しました" })` のみ / どれも無い / 再読み込みで戻した録音'
             mock: MSW と `vi.stubGlobal`、モジュール構成『voice-persist』（`vi.mock`）
             expected: '「確認: 至急、」/ 挿入した全文 / 「確認: 至急、」/ 「了解しました」/ null / null'
       - name: keepReviewBody
         title: 入力していた文字を残す
         kind: メソッド
-        summary: '`reviewBodies` に入れる。同じ書き込みは上書きする'
+        summary: '`reviewBodies` に入れる。同じ書き込みは上書きする。引数は 1 つのオブジェクトで受ける'
         args:
           - name: id
             type: string
@@ -517,7 +517,7 @@ stores:
       - name: syncVoiceBody
         title: 録音の状態が持つ本文を合わせる
         kind: メソッド
-        summary: '`session` の向けた先がその書き込みの修正なら、`session.body` を書き換える'
+        summary: '`session` の向けた先がその書き込みの修正なら、`session.body` を書き換える。引数は 1 つのオブジェクトで受ける'
         args:
           - name: id
             type: string
@@ -540,7 +540,7 @@ stores:
       - name: isSameVoiceScreen
         title: 同じ画面か
         kind: メソッド
-        summary: 開く画面が同じか、どちらも詳細（`panel`・`full`）か。詳細パネルと詳細の全画面は同じ行の修正の入力を行き来するため、同じ画面とみなす
+        summary: 開く画面が同じか、どちらも詳細（`panel`・`full`）か。詳細パネルと詳細の全画面は同じ行の修正の入力を行き来するため、同じ画面とみなす。引数は 1 つのオブジェクトで受ける
         args:
           - name: a
             type: VoiceView

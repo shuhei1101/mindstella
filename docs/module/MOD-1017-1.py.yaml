@@ -97,13 +97,13 @@ functions:
     process: |-
       1. 状態を取得し（`ensure_server.fetch_status`）、待ち受けているかを出力する（待ち受けていない場合も続ける）
          - mindstella でない応答の場合、`failed` にする
-      2. user の範囲のプラグインのフォルダを取得する（`installed_root`）
+      2. user の範囲のプラグインのフォルダを取得する（`find_installed_root`）
          - 無い場合、`failed` にする
       3. 変更を含むかを判定する（`needs_update`）
          - 含まない場合、更新が必要なことと、実行が使用するコマンドを出力する
       4. ユニットを読み込み（`ensure_server.read_unit`）、無ければ `failed` にする
     callees:
-      - MOD-1017-1#functions[installed_root]
+      - MOD-1017-1#functions[find_installed_root]
       - MOD-1017-1#functions[needs_update]
     refs:
       - SC-489-20#
@@ -278,7 +278,7 @@ functions:
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
         exception: 記録が無い
         expected: 1 で、`server restart` を呼ばない
-  - name: installed_root
+  - name: find_installed_root
     title: user の範囲のプラグインのフォルダ
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
@@ -292,7 +292,7 @@ functions:
       1. `claude plugin list --json` を実行し、`id` が『launch.py』の `PLUGIN_ID`、`scope` が `PLUGIN_SCOPE` の行を探す
       2. `installPath` がフォルダとしてあれば返却する
     unit_tests:
-      - name: test_installed_root
+      - name: test_find_installed_root
         case: 正常
         summary: 範囲で選ぶ
         condition: '`parametrize`: project・user の順の 2 行 / user の行のみ / project の行のみ / user の行のフォルダが無い / コマンドが 1 で終わる'
@@ -362,7 +362,7 @@ functions:
     process: |-
       1. `claude plugin marketplace update mindstella` を `MARKETPLACE_TIMEOUT_SEC` まで実行する
       2. `claude plugin update mindstella@mindstella --scope user --yes` を `PLUGIN_UPDATE_TIMEOUT_SEC` まで実行する
-      3. `installed_root` を取得し直し、`needs_update` が偽なら返却する
+      3. `find_installed_root` を取得し直し、`needs_update` が偽なら返却する
          - コマンドが 0 以外・時間切れの場合と、変更を含まない場合、`PluginUpdateError` を送出する
     exceptions:
       - name: PluginUpdateError
@@ -433,7 +433,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `probe`・`restart`・`confirm`・`rollback`・`ReflectionWork` | 反映作業・再起動・restart・切り戻し | マージ済みの作業 PR の `反映作業/常駐サーバーの再起動/`（作業ごとのコピー）、『temp_server.py』（一時の常駐サーバー） | 別途新規作成する。作業 PR ごとの同じ処理が 3 か所を超えているため、共通の配置先へまとめる。『temp_server.py』は、端末の常駐サーバーを扱わない |
-    | `installed_root` | installPath・plugin list・find_plugin_dir | 『launch.py』の `find_plugin_dir` | 別途新規作成する。`find_plugin_dir` は起動のコマンドが使用し、範囲を区別せずに最初の行を返却する。ID は同じ定数 `PLUGIN_ID` を使用する |
+    | `find_installed_root` | installPath・plugin list・find_plugin_dir | 『launch.py』の `find_plugin_dir` | 別途新規作成する。`find_plugin_dir` は起動のコマンドが使用し、範囲を区別せずに最初の行を返却する。ID は同じ定数 `PLUGIN_ID` を使用する |
     | `needs_update` | is_contained・contains・merge-base | 『ensure_server.py』の `is_contained`・`check_running` | 判定は `is_contained` を使用する。`check_running` は待ち受けているコードを対象にし、更新の前後のフォルダを判定できない |
     | `run_command` | run_git・run_systemctl・subprocess | 『ensure_server.py』の `run_git`・`run_systemctl` | 別途新規作成する。どちらも時間切れを扱わず、対象のコマンドが固定されている |
 test_files:
