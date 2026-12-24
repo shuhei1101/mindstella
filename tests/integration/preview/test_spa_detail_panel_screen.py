@@ -40,6 +40,7 @@ from preview_fixture_types import (
 )
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_history_helpers import mismatch_body_diff
+from preview_inert_helpers import PIN_NAME
 from preview_library_helpers import (
     DIFF_URL,
     LIBRARY_DRAWN_MS,
@@ -2113,9 +2114,11 @@ def test_resizer_action(page: Page, spa_preview: str) -> None:
 
 def test_resizer_max_when_left_open(page: Page, spa_preview: str) -> None:
     """左のパネルを開いていても、上限は表示の幅から余白を引いた幅のまま（正常系）。"""
-    # 準備・実行
+    # 準備（ピン止めしたコメントの一覧を開いている間は、詳細パネルも操作できる）
     page.set_viewport_size({"width": 1440, "height": 800})
-    open_spa(page, spa_preview, "?tab=decisions&id=D-1&panel=display")
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1&panel=comments")
+    page.get_by_role("button", name=PIN_NAME).click()
+    # 実行
     separator = page.get_by_role("separator", name="詳細パネルの幅")
     separator.focus()
     page.keyboard.press("End")
