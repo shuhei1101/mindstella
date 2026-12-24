@@ -511,6 +511,15 @@ files:
   related:
   - to: MOD-1031-1
     type: tests
+- path: src/app/inert-scope.ts
+  name: 後ろの画面の inert の範囲
+  description: 左のパネルか絞り込みのドロワーを開いている間に、操作できなくする（inert にする）画面の区画を求める関数。後ろの画面を操作できなくする範囲を変更するときに参照する。
+  tags:
+  - tool:react
+  - topic:パネル
+  related:
+  - to: MOD-1031-1
+    type: implements
 - path: src/app/preview-shell.test.tsx
   name: SPA の外枠の単体テスト
   description: SPA の外枠の振る舞いを確かめる単体テスト。SPA の外枠の振る舞いや期待値を変更するときに参照する。

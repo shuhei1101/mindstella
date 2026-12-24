@@ -1,5 +1,5 @@
 // 設定の画面（画面設計『設定の画面.tsx』）。ワークスペースの設定をキーごとの入力で書き換え、保存待ちに溜める
-import { ActionIcon, Button, rem, Textarea, TextInput } from "@mantine/core";
+import { ActionIcon, Button, Input, rem, Textarea, TextInput } from "@mantine/core";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -258,12 +258,12 @@ export const WorkspaceSettingsScreen = () => {
     setError(null);
     add.mutate({ op: "setting", target: SETTINGS_TARGET, key, value }, { onError: (failure) => { setError(failure.message); } });
   };
-  const field = (key: string, name: string, children: ReactNode, controlId?: string) => {
+  const field = (key: string, name: string, children: ReactNode, controlId?: string, required = false) => {
     const mark = pendingMarkOf({ edits, blocked: NO_BLOCKED, target: SETTINGS_TARGET, key });
     return (
       <div data-key={key} className={classes.box}>
         <div className={classes.box2}>
-          {controlId === undefined ? <span>{name}</span> : <label htmlFor={controlId}>{name}</label>}
+          {controlId === undefined ? <span>{name}</span> : <Input.Label htmlFor={controlId} required={required}>{name}</Input.Label>}
           {mark === null ? null : <PendingMark kind={mark} compact />}
         </div>
         {children}
@@ -271,7 +271,7 @@ export const WorkspaceSettingsScreen = () => {
     );
   };
   const text = (key: string, name: string, value: string | undefined) =>
-    field(key, name, <TextInput key={value} id={`pe-ws-${key}`} type="text" defaultValue={value ?? ""} autoComplete="off" onBlur={(event) => { if (event.target.value !== (value ?? "")) commit(key, event.target.value); }} />, `pe-ws-${key}`);
+    field(key, name, <TextInput key={value} id={`pe-ws-${key}`} type="text" required defaultValue={value ?? ""} autoComplete="off" onBlur={(event) => { if (event.target.value !== (value ?? "")) commit(key, event.target.value); }} />, `pe-ws-${key}`, true);
   const record = settings as unknown as Record<string, unknown>;
   const rowsOf = (key: string) => (record[key] ?? []) as Record<string, string>[];
   return (
@@ -309,6 +309,7 @@ export const WorkspaceSettingsScreen = () => {
                   key={settings.history_limit}
                   id="pe-ws-history_limit"
                   type="number"
+                  required
                   min={1}
                   step={1}
                   inputMode="numeric"
@@ -322,6 +323,7 @@ export const WorkspaceSettingsScreen = () => {
                 <p className={classes.text2}>変更履歴に残す書き換えのまとまりの数です。</p>
               </>,
               "pe-ws-history_limit",
+              true,
             )}
           </fieldset>
           <fieldset className={classes.fieldset}>

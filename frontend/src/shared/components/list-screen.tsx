@@ -430,17 +430,20 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   };
   return (
     <div ref={listRef} className={classes.screen}>
-      <div className={classes.toolbar}>
-        {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
-        <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
-        <AddItemButton kind={kind} edit={edit} shown={addable && view !== "table"} className={classes.addItemButton} />
+      {/* ドロワーの後ろは操作できなくする */}
+      <div className={classes.behind} inert={drawerOpen}>
+        <div className={classes.toolbar}>
+          {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
+          <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
+          <AddItemButton kind={kind} edit={edit} shown={addable && view !== "table"} className={classes.addItemButton} />
+        </div>
+        {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
+        <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
+        {emptyOf(emptyContent, rows.length) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
+        <PublishOrders orders={orders} />
+        <LocatedItem root={listRef} tab={tab} view={view} id={search.id} orders={orders} />
+        <PublishCandidates groups={groups} apply={applyCandidate} />
       </div>
-      {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
-      <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
-      {emptyOf(emptyContent, rows.length) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
-      <PublishOrders orders={orders} />
-      <LocatedItem root={listRef} tab={tab} view={view} id={search.id} orders={orders} />
-      <PublishCandidates groups={groups} apply={applyCandidate} />
       {drawerOpen ? (
         <FilterDrawer
           groups={groups}

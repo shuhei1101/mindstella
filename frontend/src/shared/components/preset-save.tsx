@@ -1,5 +1,5 @@
 // プリセットの保存（部品設計『プリセットの保存.tsx』）。今の絞り込みのタグの条件に名前を付けて、プリセットとして保存する
-import { Button } from "@mantine/core";
+import { Button, Input } from "@mantine/core";
 import { useId, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
@@ -79,13 +79,15 @@ export const PresetSave = ({ hasTagCondition, hasOtherConditions, onSave, defaul
         void submit();
       }}
     >
-      <label htmlFor={inputId} className={classes.label}>
+      <Input.Label htmlFor={inputId} required>
         プリセットの名前
-      </label>
+      </Input.Label>
       <input className={fieldStyles.field}
         id={inputId}
         value={name}
         autoComplete="off"
+        // `required` ではブラウザの検証が送信を止め、入力欄の下の文を出せない
+        aria-required="true"
         aria-invalid={error !== null}
         aria-describedby={error === null ? undefined : errorId}
         onChange={(event) => {

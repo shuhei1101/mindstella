@@ -27,26 +27,6 @@ const TAG_MATCH_BUTTON: Record<TagMatch, string> = { all: "すべて含む", any
 /** 文字の欄の入力が止まってから打ち終えたとみなすまでのミリ秒 */
 const TEXT_COMMIT_MS = 500;
 
-/** ドロワーの後ろの本文（`main` の中でドロワーを含まない要素）を操作できなくし、元に戻す関数を返却する。トップバーとタブのバーは `main` の外なので操作できる */
-const inertBehind = (drawer: HTMLElement | null): (() => void) => {
-  const main = drawer?.closest("main");
-  if (drawer === null || main === null || main === undefined) return () => undefined;
-  const made: Element[] = [];
-  for (let node: Element = drawer; node !== main; ) {
-    const parent: Element | null = node.parentElement;
-    if (parent === null) break;
-    for (const sibling of parent.children) {
-      if (sibling === node || sibling.hasAttribute("inert") || sibling.hasAttribute("data-scrim")) continue;
-      sibling.setAttribute("inert", "");
-      made.push(sibling);
-    }
-    node = parent;
-  }
-  return () => {
-    for (const element of made) element.removeAttribute("inert");
-  };
-};
-
 type FilterDrawerProps = {
   groups: FilterGroup[];
   selected: Filters;
@@ -97,11 +77,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     root.current?.querySelector("input")?.focus();
-    const released = inertBehind(root.current);
-    return () => {
-      window.clearTimeout(timer.current);
-      released();
-    };
+    return () => { window.clearTimeout(timer.current); };
   }, []);
   useEscapeLayer("drawer", onClose);
   useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("filter")] });

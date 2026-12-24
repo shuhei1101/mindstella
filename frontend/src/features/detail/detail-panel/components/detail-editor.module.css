@@ -24,12 +24,6 @@
   color: var(--mantine-color-dimmed);
 }
 
-.label2 {
-  font-size: var(--mantine-font-size-xs);
-  line-height: calc(1 / .75);
-  color: var(--mantine-color-error);
-}
-
 .text2 {
   display: flex;
   align-items: center;

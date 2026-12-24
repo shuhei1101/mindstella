@@ -171,6 +171,15 @@ export const MarkerRowFocus: Story = {
   },
 };
 
+/** カードのタイトルのボタンに Tab でフォーカスし、Esc を押した。ID のツールチップのみが消え、フォーカスはボタンに残る */
+export const MarkerRowEscape: Story = {
+  ...CardTitleMarkers,
+  play: async () => {
+    await userEvent.tab();
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
 /** スレッドの行のボタンの中。D-1 は点線の下線のマーカーのままで、乗せてもボタンにフォーカスしてもツールチップを出さない。ボタンの aria-describedby の説明は残る */
 export const MarkerNoTooltip: Story = {
   args: { text: "D-1 の決め方（TH-1 の続き）", mode: "marker", descriptionId: "thread-th2-ids", tooltip: false },

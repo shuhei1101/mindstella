@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
+import { inertScopeOf } from "@/app/inert-scope";
 import { CommentsPanel } from "@/features/comments/comments-panel/comments-panel";
 import { DecisionsScreen } from "@/features/decisions/decisions/decisions-screen";
 import { DetailFullscreen } from "@/features/detail/detail-fullscreen/detail-fullscreen";
@@ -27,7 +28,7 @@ import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comme
 import { changedKinds } from "@/shared/core/diff";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
-import { addItemButton, leftPanelHeading, listedItem } from "@/shared/core/focus-targets";
+import { addItemButton, leftPanelHeading, listedItem, openerButton } from "@/shared/core/focus-targets";
 import { normalizeSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import { orderedTabs } from "@/shared/core/tab-order";
@@ -42,6 +43,7 @@ import { usePreviewSearch, type VoiceTarget } from "@/shared/hooks/use-preview-s
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useSessionStatus } from "@/shared/hooks/use-session-status";
+import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { useConnectionStore } from "@/shared/stores/connection-store";
@@ -49,6 +51,7 @@ import { useDuplicateIdsStore, useShownDuplicateIds } from "@/shared/stores/dupl
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
 import { clearDisplayNotice, displayChanged, sameDisplay, useDisplayNoticeAt } from "@/shared/stores/display-notice-store";
 import { clearFavoriteNotice, useFavoriteNotice } from "@/shared/stores/favorite-notice-store";
+import { LEFT_PANEL_WIDTH } from "@/shared/stores/panel-width-store";
 import { usePrefs, writePrefs, type DetailTab } from "@/shared/stores/prefs-store";
 import { markRead, prune, useUnreadSetIds } from "@/shared/stores/read-changes-store";
 import { restoreAnchor, useStale } from "@/shared/stores/refresh-hold-store";
@@ -81,7 +84,7 @@ const LIST_SCREENS = {
 /** ローカルルールのペインを開いたときのタブと全画面 */
 const RULE_VIEW: ComponentProps<typeof LocalRulePanel>["view"] = { tab: "main", full: false };
 
-/** 右のパネル（詳細パネルと項目の追加の入力）を開いた左のパネル */
+/** 右のパネル（詳細パネル・項目の追加の入力・ローカルルールのペイン）を開いた左のパネル */
 type RightOrigin = {
   panel: "comments" | "pending";
   /** 開いたときに押した要素 */
@@ -93,7 +96,7 @@ type RightOrigin = {
 };
 
 /** 左のパネルから開いた右のパネル。左のパネルが変わるか、右のパネルを閉じたら、描いている途中で戻す */
-const useRightOrigin = ({ panel, rightOpen }: { panel: string | undefined; rightOpen: boolean }): { origin: RightOrigin | null; markOrigin: (panel: RightOrigin["panel"]) => void } => {
+const useRightOrigin = ({ panel, rightOpen }: { panel: string | undefined; rightOpen: boolean }): { origin: RightOrigin | null; /** 開いた左のパネルを記録する。左のパネルの外から開く場合は null で記録を削除する */ markOrigin: (panel: RightOrigin["panel"] | null) => void } => {
   const [origin, setOrigin] = useState<RightOrigin | null>(null);
   const entry = useRightEntryStore((state) => state.entry);
   const [seen, setSeen] = useState({ panel, entry });
@@ -106,22 +109,23 @@ const useRightOrigin = ({ panel, rightOpen }: { panel: string | undefined; right
   }
   if (next !== null && rightOpen !== next.shown) next = rightOpen ? { ...next, shown: true } : null;
   if (next !== origin) setOrigin(next);
-  return { origin: next, markOrigin: (from) => { setOrigin({ panel: from, element: document.activeElement, shown: false, returns: true }); } };
+  return { origin: next, markOrigin: (from) => { setOrigin(from === null ? null : { panel: from, element: document.activeElement, shown: false, returns: true }); } };
 };
 
-/** 右のパネルを閉じた後にフォーカスを移す候補。左のパネルから開いた場合は押した要素と左のパネルの見出し、それ以外は後ろの一覧の要素 */
-const rightFocusCandidates = ({ origin, listed }: { origin: RightOrigin | null; listed: HTMLElement | null }): readonly (HTMLElement | null)[] =>
-  origin === null ? [listed] : [origin.element instanceof HTMLElement ? origin.element : null, leftPanelHeading()];
+/** 右のパネルを閉じた後にフォーカスを移す候補。左のパネルから開いた場合は押した要素と左のパネルの見出し、それ以外は `outside` */
+const rightFocusCandidates = ({ origin, outside }: { origin: RightOrigin | null; /** 左のパネルの外から開いた場合に移す要素 */ outside: HTMLElement | null }): readonly (HTMLElement | null)[] =>
+  origin === null ? [outside] : [origin.element instanceof HTMLElement ? origin.element : null, leftPanelHeading()];
 
 /** 右のパネルを閉じた後のフォーカスの移動。詳細パネルは全画面と行き来するたびに画面から削除されるため、閉じたかを外枠で判定する */
-const useRightFocusReturn = ({ id, detailShown, addShown, origin }: { id: string | undefined; detailShown: boolean; addShown: boolean; /** 閉じた後に中へフォーカスを移す左のパネル */ origin: RightOrigin | null }): void => {
+const useRightFocusReturn = ({ id, detailShown, addShown, ruleShown, origin }: { id: string | undefined; detailShown: boolean; addShown: boolean; ruleShown: boolean; /** 閉じた後に中へフォーカスを移す左のパネル */ origin: RightOrigin | null }): void => {
   // 閉じる直前の値
   const last = useRef({ id, origin });
   useEffect(() => {
-    if (detailShown || addShown) last.current = { id, origin };
+    if (detailShown || addShown || ruleShown) last.current = { id, origin };
   });
-  useFocusReturn({ opened: detailShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, listed: last.current.id === undefined ? null : listedItem(last.current.id) }) });
-  useFocusReturn({ opened: addShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, listed: addItemButton() }) });
+  useFocusReturn({ opened: detailShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: last.current.id === undefined ? null : listedItem(last.current.id) }) });
+  useFocusReturn({ opened: addShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: addItemButton() }) });
+  useFocusReturn({ opened: ruleShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: openerButton("rule") }) });
 };
 
 /** 保存の通知を出しておくミリ秒 */
@@ -313,14 +317,28 @@ export const PreviewShell = () => {
   }, [favoriteNoticeAt]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const rightOpen = search.id !== undefined || adding !== null;
+  // 左のパネルが別のパネルへ変わったら、描いている途中でドロワーを閉じる
+  const [seenPanel, setSeenPanel] = useState(search.panel);
+  if (search.panel !== seenPanel) {
+    setSeenPanel(search.panel);
+    if (search.panel !== undefined) setDrawerOpen(false);
+  }
+  const tab = search.tab ?? "overview";
+  const listTab = tab !== "overview" && tab !== "settings";
+  // 左のパネルを閉じる URL の書き換えは次の描画に遅れるため、左のパネルが無くなるまで描かない
+  const drawerShown = drawerOpen && search.panel === undefined && listTab;
+  // 配る書き出しは書き込む操作（コメント・保存待ち・音声入力）と既読を出さない
+  const embedded = isEmbedded();
+  const ruleShown = !embedded && search.rule !== undefined && search.id === undefined && adding === null;
+  const rightOpen = search.id !== undefined || adding !== null || ruleShown;
   const { origin: rightOrigin, markOrigin } = useRightOrigin({ panel: search.panel, rightOpen });
-  // 左のパネルから開いた詳細パネルと項目の追加の入力は、左のパネルより前に出す
+  // 左のパネルから開いた右のパネルは、左のパネルより前に出す
   const rightRaised = rightOpen && rightOrigin !== null && rightOrigin.panel === search.panel;
   useRightFocusReturn({
     id: search.id,
     detailShown: search.id !== undefined && index?.byId.has(search.id) === true,
     addShown: index !== null && adding !== null && search.id === undefined,
+    ruleShown,
     origin: rightRaised && rightOrigin.returns ? rightOrigin : null,
   });
   // 詳細パネルと詳細の全画面で選んでいる項目とタブの組。詳細を閉じたら、描いている途中で戻す
@@ -338,14 +356,22 @@ export const PreviewShell = () => {
   const prefs = usePrefs();
   const commentsPinned = prefs.commentsPinned === true;
   const detailOverlapsLeft = rightRaised || (search.panel === "comments" && commentsPinned);
-  useEscapeClose({ raised: rightRaised, overlapsLeft: detailOverlapsLeft });
+  useEscapeClose({ raised: rightRaised, overlapsLeft: detailOverlapsLeft, ruleShown });
+  const narrow = useViewportWidth() < LEFT_PANEL_WIDTH.resizableFrom;
+  const inertScope = inertScopeOf({
+    narrow,
+    left: search.panel === undefined ? "none" : search.panel === "comments" && commentsPinned ? "pinned" : "open",
+    drawer: drawerShown,
+    right: rightOpen,
+    raised: rightRaised,
+  });
   const openItemFromComments = (id: string): void => {
     // ローカルルールへ向けたスレッド・コメントの向けた先は、ローカルルールのペインを開く
+    markOrigin("comments");
     if (id === LOCAL_RULE_TARGET) {
       openRule(true);
       return;
     }
-    markOrigin("comments");
     openItem(id, { within: true });
   };
   // 変更の検知が通知した重なった ID（閉じた集まりと同じ間は空）
@@ -358,8 +384,6 @@ export const PreviewShell = () => {
   const visible = useVisibleKinds();
   const pendingCount = edits.length;
   const diffActive = point !== null;
-  // 配る書き出しは書き込む操作（コメント・保存待ち・音声入力）と既読を出さない
-  const embedded = isEmbedded();
   // 変更履歴の既読（ワークスペースごと）。記録を参照するたびに、記録に無いまとまりを既読から削除する
   const workspaceId = workspaceIdOf();
   const setIds = useMemo(() => rawIndex?.data.changes.sets.map((set) => set.id) ?? [], [rawIndex]);
@@ -408,22 +432,25 @@ export const PreviewShell = () => {
     if (open) closeAdd();
     setRule(open);
   };
-  const tab = search.tab ?? "overview";
-  const listTab = tab !== "overview" && tab !== "settings";
   useSearchShortcut({ open: search.search !== undefined, onOpen: () => { setSearch({ search: "1" }); } });
   const reachable = !(records.error !== null && !(records.error instanceof AppError));
   const closeDrawer = (): void => {
     setDrawerOpen(false);
+  };
+  // 左のパネルとドロワーは同時に開かない
+  const toggleDrawer = (): void => {
+    if (!drawerShown && search.panel !== undefined) setPanel(undefined);
+    setDrawerOpen(!drawerShown);
   };
   const screen = () => {
     if (data === undefined) return null;
     if (tab === "overview") return <OverviewScreen />;
     if (tab === "settings") return <WorkspaceSettingsScreen />;
     const external = tab === "external";
-    const list = external ? <DocsScreen drawerOpen={drawerOpen} onCloseDrawer={closeDrawer} scope="external" /> : isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen, onCloseDrawer: closeDrawer }) : null;
+    const list = external ? <DocsScreen drawerOpen={drawerShown} onCloseDrawer={closeDrawer} scope="external" /> : isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen: drawerShown, onCloseDrawer: closeDrawer }) : null;
     return (
       <main id="main" className={classes.main}>
-        <h1 className={classes.heading}>{external ? "外部" : isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>
+        <h1 className={classes.heading} inert={drawerShown}>{external ? "外部" : isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>
         {list}
       </main>
     );
@@ -431,7 +458,7 @@ export const PreviewShell = () => {
   return (
     <div className={classes.shell}>
       <SearchNormalizer index={index} pendingCount={pendingCount} visibleKinds={[...visible]} diffActive={diffActive} {...threadContext} />
-      <div ref={topbarFrame}>
+      <div ref={topbarFrame} inert={inertScope.topbar}>
         <Topbar
           title={data?.settings.summary ?? ""}
           tabs={tabs}
@@ -448,7 +475,7 @@ export const PreviewShell = () => {
           settingsOpen={search.panel === "display"}
           filter={listTab}
           filterCount={Object.keys(search.f).length}
-          filterOpen={drawerOpen}
+          filterOpen={drawerShown}
           pending={!diffActive && !embedded}
           pendingCount={pendingCount}
           pendingOpen={search.panel === "pending"}
@@ -469,23 +496,29 @@ export const PreviewShell = () => {
           onToggleSettings={() => { setPanel(search.panel === "display" ? undefined : "display"); }}
           ruleOpen={search.rule !== undefined && adding === null}
           ruleStaged={edits.some((edit) => edit.target === LOCAL_RULE_TARGET)}
-          {...(embedded ? {} : { onToggleRule: () => { openRule(search.rule === undefined || adding !== null); } })}
-          onToggleFilter={() => { setDrawerOpen(!drawerOpen); }}
+          {...(embedded ? {} : { onToggleRule: () => {
+            const open = search.rule === undefined || adding !== null;
+            if (open) markOrigin(null);
+            openRule(open);
+          } })}
+          onToggleFilter={toggleDrawer}
           onTogglePending={() => { setPanel(search.panel === "pending" ? undefined : "pending"); }}
         />
       </div>
       <div className={classes.body}>
-        {data === undefined && records.error instanceof AppError ? (
-          <main id="main" className={classes.errorMain}>
-            <div>
-              <RecordsError error={records.error} />
-            </div>
-          </main>
-        ) : null}
-        {screen()}
-        {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={rightRaised} overlapsLeft={detailOverlapsLeft} selection={detailTab} onSelectTab={setDetailTab} /> : null}
-        {!embedded && search.rule !== undefined && search.id === undefined && adding === null ? <LocalRulePanel onClose={() => { setRule(false); }} view={ruleView} onView={setRuleView} /> : null}
-        {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} raised={rightRaised} overlapsLeft={detailOverlapsLeft} /> : null}
+        <div className={classes.screen} inert={inertScope.screen}>
+          {data === undefined && records.error instanceof AppError ? (
+            <main id="main" className={classes.errorMain}>
+              <div>
+                <RecordsError error={records.error} />
+              </div>
+            </main>
+          ) : null}
+          {screen()}
+        </div>
+        {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} selection={detailTab} onSelectTab={setDetailTab} /> : null}
+        {ruleShown ? <LocalRulePanel onClose={() => { setRule(false); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
+        {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} selection={detailTab} onSelectTab={setDetailTab} /> : null}
       {rawIndex !== null && search.panel === "pending" ? (
@@ -493,6 +526,7 @@ export const PreviewShell = () => {
           edits={edits}
           index={rawIndex}
           lookup={record.lookup}
+          inert={inertScope.left}
           onClose={() => { setPanel(undefined); }}
           onOpen={(target) => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
@@ -516,7 +550,7 @@ export const PreviewShell = () => {
           }}
         />
       ) : null}
-      {search.panel === "comments" ? <CommentsPanel onOpenItem={openItemFromComments} onOpenChangeSet={setDiff} detailRaised={rightRaised} /> : null}
+      {search.panel === "comments" ? <CommentsPanel onOpenItem={openItemFromComments} onOpenChangeSet={setDiff} detailRaised={rightRaised} inert={inertScope.left} /> : null}
       {search.panel === "display" ? <DisplaySettingsPanel /> : null}
       {index !== null && search.search !== undefined ? (
         <SearchDialog

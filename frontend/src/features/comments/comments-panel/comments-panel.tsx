@@ -36,6 +36,8 @@ type CommentsPanelProps = {
   onOpenChangeSet: (id: string) => void;
   /** この一覧から開いた詳細パネルをグレーアウトの上に出しているか。真の間はモーダルにしない */
   detailRaised?: boolean;
+  /** 前に出した右のパネルの後ろとして、操作できなくするか */
+  inert?: boolean;
 };
 
 /** 新規スレッドの入力の、音声入力の識別 */
@@ -119,7 +121,7 @@ const STATE_TEXT: Record<ThreadFilter, string> = { open: "オープンの", clos
 const emptyText = ({ filter, tag }: { filter: ThreadFilter; tag: string | null }): string =>
   `${tag === null ? "" : `タグ「${tag}」の`}${STATE_TEXT[filter]}スレッドはありません。`;
 
-export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = false }: CommentsPanelProps) => {
+export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = false, inert = false }: CommentsPanelProps) => {
   const { search, setPanel, setComments } = usePreviewSearch();
   const data = useCommentData();
   const pinned = usePrefs().commentsPinned === true;
@@ -289,6 +291,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
         role="dialog"
         aria-modal={!pinned && !detailRaised}
         aria-label="コメント"
+        inert={inert}
         resizerLabel="コメントの一覧の幅"
         className={classes.panel}
       >

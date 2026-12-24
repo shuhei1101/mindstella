@@ -7,6 +7,11 @@
   padding: rem(12px);
 }
 
+/* 中の要素を、包む要素が無い場合と同じ配置にする */
+.behind {
+  display: contents;
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

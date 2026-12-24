@@ -15,6 +15,11 @@
   &[data-narrow] {
     width: 100%;
   }
+
+  /* 右のパネル（z-index 30）が画面を覆う幅では、右のパネルより前に出す */
+  @mixin smaller-than $mantine-breakpoint-lg {
+    z-index: 34;
+  }
 }
 
 /* プリセットのボタン: 該当が 0 件のプリセットは破線、当てたプリセットはマーカーの色の薄い面 */
@@ -118,6 +123,10 @@
   bottom: 0;
   z-index: 20;
   background-color: color-mix(in oklab, var(--mantine-color-text) 40%, transparent);
+
+  @mixin smaller-than $mantine-breakpoint-lg {
+    z-index: 32;
+  }
 }
 
 .header {

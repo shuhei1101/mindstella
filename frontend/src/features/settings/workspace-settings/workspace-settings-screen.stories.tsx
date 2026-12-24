@@ -68,7 +68,7 @@ const expectLinkCells = async (canvasElement: HTMLElement) => {
 const openAndType = async (canvasElement: HTMLElement, account: string) => {
   const canvas = within(canvasElement);
   await userEvent.click(await canvas.findByRole("button", { name: "アカウント切り替え" }));
-  await userEvent.type(await canvas.findByLabelText("切り替え先のアカウント"), account);
+  await userEvent.type(await canvas.findByRole("textbox", { name: "切り替え先のアカウント" }), account);
   return canvas;
 };
 
@@ -142,7 +142,7 @@ export const Switched: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "再起動" }));
     await expect(await canvas.findByText(TARGET)).toBeInTheDocument();
     await expect(canvas.getByText("指定したアカウント")).toBeInTheDocument();
-    await expect(canvas.queryByLabelText("切り替え先のアカウント")).toBeNull();
+    await expect(canvas.queryByRole("textbox", { name: "切り替え先のアカウント" })).toBeNull();
   },
 };
 

@@ -527,12 +527,14 @@ type DetailPanelProps = {
   raised?: boolean;
   /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft?: boolean;
+  /** 後ろの画面として操作できなくするか */
+  inert?: boolean;
   /** 選んでいる項目とタブの組 */
   selection: { id: string; tab: DetailTab } | null;
   onSelectTab: (selection: { id: string; tab: DetailTab }) => void;
 };
 
-export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false, selection, onSelectTab }: DetailPanelProps) => {
+export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false, inert = false, selection, onSelectTab }: DetailPanelProps) => {
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
@@ -552,6 +554,7 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
   return (
     <aside
       aria-label="詳細"
+      inert={inert}
       data-raised={raised ? "" : undefined}
       style={{ width }}
       data-layer={overlapsLeft ? (front ? "front" : "back") : undefined}
