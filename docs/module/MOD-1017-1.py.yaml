@@ -19,13 +19,13 @@ constants:
     title: プラグインの更新を打ち切る秒数
     container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
     usecase: 常駐サーバーの起動と停止
-    summary: '`claude plugin update` の上限。インストールの実測 0.56 秒の 10 倍を 10 秒に切り上げた値（同じ計測）'
-    value: '10.0'
+    summary: '`claude plugin update` の上限。最も重い入力の実測 0.56 秒の 10 倍を 6 秒に切り上げた値（同じ計測）'
+    value: '6.0'
   - name: FETCH_TIMEOUT_SEC
     title: リポジトリの取得を打ち切る秒数
     container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
     usecase: 常駐サーバーの起動と停止
-    summary: '`git fetch origin develop` の上限。スクリプトを起動する tester の待ちの上限 300 秒から、ほかの 3 つの上限と、状態・一覧の取得の余裕 18 秒を引いた値'
+    summary: '`git fetch origin develop` の上限。実測 1.94 秒の 10 倍を 20 秒に切り上げた値（同じ計測）。1 回の実行で最大 1 回だけ取得する'
     value: '20.0'
   - name: RESTART_TIMEOUT_SEC
     title: 再起動を打ち切る秒数
@@ -51,6 +51,12 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: 再起動の前後で値を比べないユニットの環境変数の名前（起動のたびに値が変わる）
     value: ("MINDSTELLA_LOG_FILE", "PATH")
+  - name: PLUGIN_LIST_TIMEOUT_SEC
+    title: 一覧の取得を打ち切る秒数
+    container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`claude plugin list --json` の上限。実測 0.80 秒の 10 倍（同じ計測）。1 回の実行で最大 2 回取得する'
+    value: '8.0'
 data_models:
   - name: ReflectionWork
     title: 反映作業
@@ -145,15 +151,16 @@ functions:
       description: 終了コード（成功と `skipped` は 0、`failed` は 1）
     process: |-
       1. 引数を確認し、user の範囲のプラグインのフォルダとユニットを取得する（無ければ `failed`）
-      2. 変更を含むかを判定する（`needs_update`）
-         - 含まず、`--dry-run` の場合、更新のコマンドを `changed` として出力し、今のフォルダのまま 3 へ進む
+      2. 変更を含むかを判定する（`needs_update`。取得はしない）
+         - 含まず、`--dry-run` の場合、更新のコマンドを `changed` として出力し、3 へ進む
          - 含まない場合、`update_plugin` で更新する。失敗したら `failed` で終え、再起動へ進まない
          - 含む場合、更新を `skipped` にする
       3. 再起動の計画を確認する。前のプラグインは、待ち受けていれば状態の `plugin_root`、待ち受けていなければ前の実行の記録から取得する
          - 待ち受けておらず記録も無い場合と、前のプラグインのファイルが欠けている場合（`ensure_server.missing_plugin_files`）、`failed` にする
+         - 更新が必要な `--dry-run` の場合、更新後のフォルダが決まらないため、下の 2 つの比較をせずに、再起動を `changed` として 4 へ進む
          - 待ち受けているフォルダとユニットの `server_root` が、どちらも更新後のフォルダの場合、`skipped` で終える
          - 更新後のフォルダで待ち受け、ユニットのみが異なる場合、前の実行の記録とユニットの環境変数を比べ、異なれば `failed` にする
-      4. `--dry-run` の場合、実行するコマンドと、控えるワークスペースの件数を出力して終える
+      4. `--dry-run` の場合、再起動のコマンドと、控えるワークスペースの件数を出力して終える。更新が必要な場合、コマンドのフォルダは `{更新後のフォルダ}` の文字列のまま出力する
       5. 前の状態（前のプラグインのフォルダ・更新後のフォルダ・環境変数のハッシュ・ワークスペースごとの `snapshot` の値）を記録のファイルへ書き込む。前の実行の途中で止まった場合は、前の実行の記録を維持する
       6. `{更新後のフォルダ}/bin/mindstella server restart` を、ユニットの環境変数を維持した環境（`ensure_server.restart_environ`）で、`RESTART_TIMEOUT_SEC` まで実行する
          - 0 以外・時間切れの場合、`failed` にする
@@ -179,16 +186,16 @@ functions:
       - name: test_restart_when_dry_run
         case: 正常
         summary: 計画のみを出力する
-        condition: '`--dry-run`。`parametrize`: 更新が必要 / 更新済み'
+        condition: '`--dry-run`。`parametrize`: 更新が必要で、待ち受けとユニットがどちらも今のフォルダを指す / 更新済みで、待ち受けているのが前のフォルダ / 更新済みで、待ち受けとユニットも同じフォルダ'
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
-        expected: 0 で、更新も再起動も呼ばず、記録のファイルを作らない。前者は出力に更新のコマンドがある
+        expected: どれも 0 で、更新も再起動も呼ばず、記録のファイルを作らない。1 つ目は出力に、更新のコマンドと、`{更新後のフォルダ}/bin/mindstella server restart` があり、再起動が `changed` / 2 つ目は出力に、更新の `skipped` と、インストールしたフォルダの再起動のコマンドがある / 3 つ目は再起動が `skipped`
       - name: test_restart_when_not_updated
         case: 異常
         summary: 更新できなければ再起動の前に止まる
-        condition: '`parametrize`: `marketplace update` が 1 / `plugin update` が 1 / 時間切れ / 0 で終わるが一覧が変更を含まないフォルダのまま'
+        condition: '`parametrize`: `marketplace update` が 1 / `plugin update` が 1 / 時間切れ / 0 で終わるが一覧が変更を含まないフォルダのまま / 0 で終わるが、一覧のフォルダの commit が `origin` にも無い'
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
         exception: プラグインを更新できない
-        expected: 1 で、`server restart` を呼ばず、記録のファイルを作らない。標準エラーに、コマンドの失敗の理由か、変更を含まないフォルダの名前がある
+        expected: 1 で、`server restart` を呼ばず、記録のファイルを作らない。標準エラーに、コマンドの失敗の理由か、変更を含まない・判定できないフォルダの名前がある
       - name: test_restart_when_resumed
         case: 正常
         summary: 前の実行が途中で止まった後は、前の記録を維持して起動する
@@ -220,9 +227,10 @@ functions:
       description: 終了コード（成功と `skipped` は 0、`failed` は 1）
     process: |-
       1. 状態の GET へ応答するまで `WAIT_SEC` を上限に待つ
-      2. 状態の `plugin_root` が変更を含み、ユニットの `server_root` と同じことを確認する
+      2. 状態の `plugin_root` が変更を含み（`needs_update`。commit がローカルに無ければ取得する）、ユニットの `server_root` と同じことを確認する。判定できない場合（`CommitCheckError`）は `failed` にする
       3. 記録のファイルと、今のユニットの環境変数のハッシュを比べる（`IGNORED_ENV_NAMES` を除く）
-      4. `verify` があれば、記録したワークスペースごとに呼ぶ。起動時の移し替えが終わるまで、`WAIT_SEC` を上限に `POLL_SEC` ごとに呼び直す（無くなったワークスペースは飛ばす）
+         - 記録が無い場合（同じ常駐サーバーを再起動するほかの反映作業で、変更が既に有効になっていた場合）、比較を `skipped` と理由の出力にして続ける
+      4. `verify` があれば、記録したワークスペース（記録が無い場合は、状態が示す配信中のワークスペース）ごとに呼ぶ。起動時の移し替えが終わるまで、全体で `WAIT_SEC` を上限に `POLL_SEC` ごとに呼び直す（無くなったワークスペースは飛ばす）
          - どれかを満たさない場合、理由を出力して `failed` にする
     refs:
       - SC-489-20#
@@ -240,6 +248,12 @@ functions:
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット、`time.sleep`・`time.monotonic`'
         exception: 反映できていない
         expected: 1 で、標準エラーに異なる項目がある（環境変数は名前のみで、値を含まない）
+      - name: test_confirm_when_no_record
+        case: 正常
+        summary: 再起動が不要だった作業は、環境変数の比較を飛ばして確認する
+        condition: '記録のファイルが無く、変更を含むフォルダで待ち受け、ユニットも同じフォルダ。状態が配信中のワークスペースを 2 件持つ。`parametrize`: `verify` が `None` を返却する / 1 件で理由を返却し続ける'
+        mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット、`time.sleep`・`time.monotonic`'
+        expected: 0 で、出力に環境変数の比較の `skipped` と理由があり、`verify` が 2 件のワークスペースで呼ばれる / 1 で、標準エラーに理由がある
   - name: rollback
     title: 切り戻し
     kind: 関数
@@ -289,15 +303,15 @@ functions:
       type: Path | None
       description: プラグインのフォルダ。行かフォルダが無い・一覧を取得できない場合は `None`
     process: |-
-      1. `claude plugin list --json` を実行し、`id` が『launch.py』の `PLUGIN_ID`、`scope` が `PLUGIN_SCOPE` の行を探す
+      1. `claude plugin list --json` を `PLUGIN_LIST_TIMEOUT_SEC` まで実行し、`id` が『launch.py』の `PLUGIN_ID`、`scope` が `PLUGIN_SCOPE` の行を探す
       2. `installPath` がフォルダとしてあれば返却する
     unit_tests:
       - name: test_find_installed_root
         case: 正常
         summary: 範囲で選ぶ
-        condition: '`parametrize`: project・user の順の 2 行 / user の行のみ / project の行のみ / user の行のフォルダが無い / コマンドが 1 で終わる'
+        condition: '`parametrize`: project・user の順の 2 行 / user の行のみ / project の行のみ / user の行のフォルダが無い / コマンドが 1 で終わる / 時間切れ'
         mock: '`run_command`（monkeypatch）'
-        expected: user のフォルダ / user のフォルダ / `None` / `None` / `None`
+        expected: user のフォルダ / user のフォルダ / `None` / `None` / `None` / `None`
   - name: needs_update
     title: 更新の要否
     kind: 関数
@@ -316,6 +330,12 @@ functions:
         required: true
         passing: positional
         description: プラグインのフォルダ
+      - name: fetch
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: フォルダの commit がローカルに無い場合に、リポジトリから取得するか
     returns:
       type: bool
       description: 更新が必要なら真
@@ -323,10 +343,10 @@ functions:
       1. `work.folder` の親にある `index.yaml` を追加した commit を、`git log -1 --diff-filter=A --format=%H HEAD -- {パス}` で取得する（squash マージの後の develop では、作業 PR のマージの commit になる）
          - 無い場合（commit していない）、真を返却する
       2. `ensure_server.is_contained` で、フォルダの commit が 1 の commit を含むかを判定する
-         - `CommitCheckError` の場合（フォルダの commit がローカルに無い）、`git fetch origin develop` を `FETCH_TIMEOUT_SEC` まで実行して 1 回だけ判定し直す。再び失敗したら、そのまま送出する
+         - `CommitCheckError` の場合（フォルダの commit がローカルに無い）、`fetch` が偽なら真を返却する。真なら `git fetch origin develop` を `FETCH_TIMEOUT_SEC` まで実行して 1 回だけ判定し直し、再び失敗したら、そのまま送出する
     exceptions:
       - name: CommitCheckError
-        condition: 取得し直しても、フォルダの commit を判定できない（呼び出し元が `failed` にする）
+        condition: '`fetch` が真で、取得し直しても、フォルダの commit を判定できない（呼び出し元が `failed` にする）'
     callees:
       - MOD-489-192#functions[is_contained]
     unit_tests:
@@ -338,10 +358,10 @@ functions:
         expected: 偽 / 偽 / 真 / 真
       - name: test_needs_update_when_unknown_commit
         case: 正常
-        summary: ローカルに無い commit は、取得してから判定する
-        condition: 'フォルダの名前が、`origin` のみにある commit。`parametrize`: 取得できる / `origin` にも無い'
+        summary: ローカルに無い commit は、取得してから判定するか、更新が必要とみなす
+        condition: 'フォルダの名前が、ローカルに無い commit。`parametrize`: `fetch=True` で `origin` にある / `fetch=True` で `origin` にも無い / `fetch=False`'
         mock: なし（`tmp_path` の 2 つの git のリポジトリ）
-        expected: 偽 / `CommitCheckError`。どちらも `git fetch` が 1 回
+        expected: 偽 / `CommitCheckError` / 真。`git fetch` は 1 回 / 1 回 / 0 回
   - name: update_plugin
     title: プラグインの更新
     kind: 関数
@@ -362,11 +382,11 @@ functions:
     process: |-
       1. `claude plugin marketplace update mindstella` を `MARKETPLACE_TIMEOUT_SEC` まで実行する
       2. `claude plugin update mindstella@mindstella --scope user --yes` を `PLUGIN_UPDATE_TIMEOUT_SEC` まで実行する
-      3. `find_installed_root` を取得し直し、`needs_update` が偽なら返却する
-         - コマンドが 0 以外・時間切れの場合と、変更を含まない場合、`PluginUpdateError` を送出する
+      3. `find_installed_root` を取得し直し、`needs_update`（`fetch=True`）が偽なら返却する
+         - コマンドが 0 以外・時間切れの場合、フォルダを取得できない場合、変更を含まない場合、判定できない場合（`CommitCheckError`）、`PluginUpdateError` を送出する
     exceptions:
       - name: PluginUpdateError
-        condition: コマンドの失敗・時間切れ、または更新しても変更を含まない（メッセージに、コマンドと標準エラーか、フォルダの名前）
+        condition: コマンドの失敗・時間切れ、または更新しても変更を含まない・含むかを判定できない（メッセージに、コマンドと標準エラーか、フォルダの名前）
     unit_tests:
       - name: test_update_plugin
         case: 正常
@@ -418,7 +438,7 @@ classes:
     inherits: Exception
     container: plugins/mindstella/skills/mindmap/scripts/reflection_restart.py
     usecase: 常駐サーバーの起動と停止
-    summary: 更新のコマンドが失敗した・時間切れになった、または更新しても変更を含まない。メッセージに理由を持つ
+    summary: 更新のコマンドが失敗した・時間切れになった、または更新しても変更を含まない・含むかを判定できない。メッセージに理由を持つ
 refs:
   - SC-489-20#
   - MOD-489-168#
@@ -428,7 +448,7 @@ notes:
   記録のファイル: '`{XDG_STATE_HOME か ~/.local/state}/mindstella/reflection/pr{番号}-{作業名}.json`'
   読み込み: 反映作業のスクリプトは、自分があるリポジトリの `plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に追加して import する（更新前のプラグインにこのモジュールが無い場合も、更新を始められる）。`snapshot`・`restore`・`verify` が PyYAML を使用する場合は、スクリプトがスキル専用の仮想環境の Python へ切り替えてから import する。再起動は、更新後のプラグインのコマンドで実行する
   前のプラグインのフォルダ: '`claude plugin update` の後も、前のバージョンのフォルダはキャッシュに残る（2026-12-24 に、端末のキャッシュで確認）。切り戻しは、このフォルダを指定して再起動する'
-  待ちの上限: 再起動のコマンドは、ほかの再起動が終わるのを最大 285 秒待つ（『ensure_server.py』の `LOCK_TIMEOUT_SEC`）。`RESTART_TIMEOUT_SEC` を超えた場合は、`failed` にして再実行に任せる
+  待ちの上限: 実行 1 回の上限の合計は、マーケットプレイス 72 + 更新 6 + 一覧 8 × 2 + 取得 20 + 再起動 180 = 294 秒で、スクリプトを起動する tester の待ちの上限 300 秒に収める。残りの 6 秒は、状態の取得（上限 1 秒）と git の判定（実測の最大 0.03 秒）の余裕にする。再起動のコマンドは、ほかの再起動が終わるのを最大 285 秒待つ（『ensure_server.py』の `LOCK_TIMEOUT_SEC`）。`RESTART_TIMEOUT_SEC` を超えた場合は、`failed` にして再実行に任せる
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
