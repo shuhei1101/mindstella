@@ -19,15 +19,15 @@ export const LEFT_PANEL_WIDTH_KEY = "mindmap-left-panel-width";
 export const PANEL_WIDTH_KEY = "mindmap-panel-width";
 
 /** localStorage の値が正の整数ならその数、無いか正の整数でなければ fallback */
-export const readStoredWidth = (key: string, fallback: number): number => {
-  const saved = localStorage.getItem(workspaceKey(key));
+export const readStoredWidth = ({ key, fallback }: { key: string; fallback: number }): number => {
+  const saved = localStorage.getItem(workspaceKey({ key }));
   return saved !== null && /^[1-9]\d*$/.test(saved) ? Number(saved) : fallback;
 };
 
 /** 確定した幅を残す。保存できない（容量・権限）ときは画面に適用した幅だけで続ける */
-const storeWidth = (key: string, width: number): void => {
+const storeWidth = ({ key, width }: { key: string; width: number }): void => {
   try {
-    localStorage.setItem(workspaceKey(key), String(width));
+    localStorage.setItem(workspaceKey({ key }), String(width));
   } catch (error) {
     console.warn("パネルの幅を保存できませんでした", error);
   }
@@ -59,17 +59,17 @@ export const usePanelWidthStore = create<PanelWidthState>()((set) => ({
   setLeftWidth: (width) => set({ leftWidth: width }),
   commitLeftWidth: (width) => {
     set({ leftWidth: width });
-    storeWidth(LEFT_PANEL_WIDTH_KEY, width);
+    storeWidth({ key: LEFT_PANEL_WIDTH_KEY, width });
   },
   setDetailWidth: (width) => set({ detailWidth: width }),
   commitDetailWidth: (width) => {
     set({ detailWidth: width });
-    storeWidth(PANEL_WIDTH_KEY, width);
+    storeWidth({ key: PANEL_WIDTH_KEY, width });
   },
 }));
 
 /** 左のパネルの今の幅（まだ適用していなければ保存領域の値） */
-export const currentLeftWidth = (state: Pick<PanelWidthState, "leftWidth">): number => state.leftWidth ?? readStoredWidth(LEFT_PANEL_WIDTH_KEY, LEFT_PANEL_WIDTH.default);
+export const currentLeftWidth = (state: Pick<PanelWidthState, "leftWidth">): number => state.leftWidth ?? readStoredWidth({ key: LEFT_PANEL_WIDTH_KEY, fallback: LEFT_PANEL_WIDTH.default });
 
 /** 詳細パネルの今の幅（まだ適用していなければ保存領域の値） */
-export const currentDetailWidth = (state: Pick<PanelWidthState, "detailWidth">): number => state.detailWidth ?? readStoredWidth(PANEL_WIDTH_KEY, DETAIL_PANEL_WIDTH.default);
+export const currentDetailWidth = (state: Pick<PanelWidthState, "detailWidth">): number => state.detailWidth ?? readStoredWidth({ key: PANEL_WIDTH_KEY, fallback: DETAIL_PANEL_WIDTH.default });

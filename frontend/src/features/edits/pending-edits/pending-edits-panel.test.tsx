@@ -103,7 +103,7 @@ describe("PendingEditsPanel focus", () => {
       stubEdits([]);
       return HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], local_rule: false });
     }));
-    await renderInPreviewRouter("/?panel=pending", <PanelHost />);
+    await renderInPreviewRouter({ path: "/?panel=pending", ui: <PanelHost /> });
     await screen.findByRole("button", { name: "保存待ちを開く" });
     await waitFor(() => { expect(screen.getByRole("heading", { name: "保存待ち" })).toHaveFocus(); });
     // 実行
@@ -162,7 +162,7 @@ describe("PendingEditsPanel focus", () => {
     stubCancel({ failed });
     const settled = vi.fn();
     server.events.on("response:mocked", ({ request }) => { if (request.method === "DELETE") settled(); });
-    await renderInPreviewRouter("/?panel=pending", <PanelHost />);
+    await renderInPreviewRouter({ path: "/?panel=pending", ui: <PanelHost /> });
     await waitFor(() => { expect(cancelOf(id)).not.toBeNull(); });
     await waitFor(() => { expect(screen.getByRole("heading", { name: "保存待ち" })).toHaveFocus(); });
     // 実行
@@ -179,7 +179,7 @@ describe("PendingEditsPanel focus", () => {
   test("pending_edits_panel_when_blocked_row_focus", async () => {
     // 準備
     stubEdits([{ ...EDIT, id: "E-1", target: "T-1", op: "item-remove", key: null, value: null }]);
-    await renderInPreviewRouter("/?panel=pending", <PanelHost />);
+    await renderInPreviewRouter({ path: "/?panel=pending", ui: <PanelHost /> });
     await waitFor(() => { expect(cancelOf("E-1")).not.toBeNull(); });
     act(() => { useEditSessionStore.getState().setBlocked([{ id: "E-1", reason: "referenced", detail: "参照されています", refs: ["D-1"] }]); });
     // 実行
@@ -194,7 +194,7 @@ describe("PendingEditsPanel focus", () => {
     // 準備
     stubEdits([EDIT]);
     // 実行
-    await renderInPreviewRouter("/?panel=pending", <PanelHost inert={inert} />);
+    await renderInPreviewRouter({ path: "/?panel=pending", ui: <PanelHost inert={inert} /> });
     // 検証
     expect((await screen.findByRole("complementary", { name: "保存待ちの編集" })).hasAttribute("inert")).toBe(inert);
   });

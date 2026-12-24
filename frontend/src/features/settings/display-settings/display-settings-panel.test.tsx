@@ -211,7 +211,7 @@ describe("DisplaySettingsPanel focus", () => {
     { name: "scrim", close: async () => { await userEvent.click(document.querySelector("[data-scrim]") ?? document.body); } },
   ])("display_settings_panel_when_closed ($name)", async ({ close }) => {
     // 準備
-    await renderInPreviewRouter("/?panel=display", <PanelHost />);
+    await renderInPreviewRouter({ path: "/?panel=display", ui: <PanelHost /> });
     await waitFor(() => { expect(screen.getByRole("heading", { name: "表示の設定" })).toHaveFocus(); });
     // 実行
     await close();

@@ -30,13 +30,13 @@ export const changedColumn = <R extends { id: string }>(ids: ReadonlySet<string>
   get: (row) => (ids.has(row.id) ? CHANGED_VALUE : null),
 });
 
-const valuesOf = <R,>(column: ListColumn<R>, row: R): string[] => {
+const valuesOf = <R,>({ column, row }: { column: ListColumn<R>; row: R }): string[] => {
   const value = column.get(row);
   if (value === null || value === undefined) return [];
   return Array.isArray(value) ? value.map(String) : [toText(value)];
 };
 
-const compareValues = <R,>(column: ListColumn<R>, a: string, b: string): number => {
+const compareValues = <R,>({ column, a, b }: { column: ListColumn<R>; a: string; b: string }): number => {
   const { order } = column;
   if (order === undefined) return a.localeCompare(b, "ja");
   const rank = (value: string): number => {
@@ -55,7 +55,7 @@ export const filterRows = <R,>({ rows, columns, filters, tagMatch = "all" }: { r
       const columnKey = isText ? key.slice(TEXT_FILTER_PREFIX.length) : key;
       const column = columns.find((candidate) => candidate.key === columnKey);
       if (column === undefined) return true;
-      const cells = valuesOf(column, row);
+      const cells = valuesOf({ column, row });
       if (isText) {
         const lowered = cells.map((cell) => cell.toLowerCase());
         return wanted.every((word) => lowered.some((cell) => cell.includes(word.toLowerCase())));
@@ -75,22 +75,22 @@ export const sortRows = <R,>({ rows, columns, sort }: { rows: readonly R[]; colu
   const column = columns.find((candidate) => candidate.key === key);
   if (column === undefined) return [...rows];
   const direction = descending ? -1 : 1;
-  const compare = (a: R, b: R): number => {
+  const compare = ({ a, b }: { a: R; b: R }): number => {
     const x = column.get(a);
     const y = column.get(b);
     if (typeof x === "number" && typeof y === "number") return x - y;
     // 連番は数の順（D-10 は D-2 の後）
     if (key === "id" && typeof x === "string" && typeof y === "string") return compareIds(x, y);
-    return compareValues(column, valuesOf(column, a).join(" "), valuesOf(column, b).join(" "));
+    return compareValues({ column, a: valuesOf({ column, row: a }).join(" "), b: valuesOf({ column, row: b }).join(" ") });
   };
   return rows
     .map((row, position) => ({ row, position }))
-    .sort((a, b) => direction * compare(a.row, b.row) || a.position - b.position)
+    .sort((a, b) => direction * compare({ a: a.row, b: b.row }) || a.position - b.position)
     .map(({ row }) => row);
 };
 
 /** 今の並べ替えから次の並べ替えを返却する（昇順 → 降順 → 解除） */
-export const nextSort = (sort: string | undefined, key: string): string | undefined => {
+export const nextSort = ({ sort, key }: { sort: string | undefined; key: string }): string | undefined => {
   if (sort === key) return `-${key}`;
   return sort === `-${key}` ? undefined : key;
 };
@@ -117,14 +117,14 @@ export const drawerGroups = <R,>({
     .sort((a, b) => rank(a.key) - rank(b.key))
     .flatMap((column) => {
       const counts = new Map<string, number>();
-      for (const row of rows) for (const value of valuesOf(column, row)) counts.set(value, 0);
-      for (const row of filterRows({ rows, columns, filters: withoutKey(filters, column.key), tagMatch })) {
-        for (const value of valuesOf(column, row)) counts.set(value, (counts.get(value) ?? 0) + 1);
+      for (const row of rows) for (const value of valuesOf({ column, row })) counts.set(value, 0);
+      for (const row of filterRows({ rows, columns, filters: withoutKey({ filters, key: column.key }), tagMatch })) {
+        for (const value of valuesOf({ column, row })) counts.set(value, (counts.get(value) ?? 0) + 1);
       }
       // 「変更」の条件は、未読の変更が 0 件でも値を残す
       if (column.key === CHANGED_FILTER_KEY && counts.size === 0) counts.set(CHANGED_VALUE, 0);
       if (counts.size === 0) return [];
-      const values = [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => compareValues(column, a.value, b.value));
+      const values = [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => compareValues({ column, a: a.value, b: b.value }));
       const mark = column.key === CHANGED_FILTER_KEY ? ({ mark: "change" } as const) : column.key === "status" ? ({ mark: "status" } as const) : column.key === "type" ? ({ mark: "kind" } as const) : {};
       return [{ key: column.key, label: column.label, values, ...mark }];
     });

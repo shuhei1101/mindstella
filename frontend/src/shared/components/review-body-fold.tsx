@@ -27,13 +27,13 @@ type ReviewBodyFoldProps = {
   /** 記録の索引（本文の項目の ID のツールチップ） */
   index?: RecordIndex | null;
   focus?: string;
-  onToggle: (id: string, open: boolean) => void;
+  onToggle: (input: { id: string; open: boolean }) => void;
   onOpenChangeSet?: ((id: string) => void) | undefined;
   onOpenItem?: ((id: string) => void) | undefined;
   /** 本文のスレッドの ID と書き込みの ID のボタン（送信した書き込みを畳むとき） */
   threadTitles?: LookupThread | null;
   onOpenThread?: OpenThread | undefined;
-  children: (body: ReactNode, toggle: ReactNode | null) => ReactNode;
+  children: (input: { body: ReactNode; toggle: ReactNode | null }) => ReactNode;
 };
 
 export const ReviewBodyFold = ({ id, label, body, changeSets, open, lines = REVIEW_FOLD_LINES, titles, index = null, focus = "", onToggle, onOpenChangeSet, onOpenItem, threadTitles, onOpenThread, children }: ReviewBodyFoldProps) => {
@@ -63,10 +63,10 @@ export const ReviewBodyFold = ({ id, label, body, changeSets, open, lines = REVI
     </div>
   );
   const toggle = exceeds ? (
-    <Button variant="subtle" aria-expanded={open} aria-controls={bodyId} data-part="more" aria-label={open ? `${label}の本文を折りたたむ` : `${label}の続きを表示`} data-focus={`${focus}more:${id}`} onClick={() => onToggle(id, !open)}>
+    <Button variant="subtle" aria-expanded={open} aria-controls={bodyId} data-part="more" aria-label={open ? `${label}の本文を折りたたむ` : `${label}の続きを表示`} data-focus={`${focus}more:${id}`} onClick={() => onToggle({ id, open: !open })}>
       <Icon name="chev" className={open ? classes.chevronOpen : classes.chevron} />
       <span>{open ? "折りたたむ" : "続きを表示"}</span>
     </Button>
   ) : null;
-  return <>{children(content, toggle)}</>;
+  return <>{children({ body: content, toggle })}</>;
 };

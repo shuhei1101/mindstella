@@ -142,7 +142,7 @@ notes:
   入力: 画面での編集は 1 キーごとではなく入力欄を離れたときに溜めるため、React Hook Form を使わず、`useAddEdit` をイベントハンドラから呼ぶ。設定の画面の入力の検証だけ `form.ts` の Zod を使う
   配る書き出し: 書き出し用のビルドは `vite.config.ts` と同じソースから作り、`isEmbedded()`（`shared/core/embedded.ts`）で埋め込みの記録・ハッシュの履歴・中に持つ配布ファイルへ切り替える。React の画面のソースを変えたら `npm run build` と `npm run build-export` の両方の出力を commit し、lefthook の pre-commit が両方の出力の未 commit の差分を検査する（外部ライブラリ『lefthook』）
   確認済みの削除: '`frontend/openapi.yaml` から PUT `/api/items/{id}/confirmed`・記録の取得の項目の `confirmed`・設定の `confirm_on_comment` を削除して orval で再生成する。MSW の handler（`frontend/src/testing/msw/handlers.ts`）からも削除し、`shared/components/confirmed-toggle.tsx`・`shared/hooks/use-item-confirmed.ts` とそのテスト・ストーリーを削除する'
-  記録の文字: '記録から取得したプレーンテキスト（項目・スレッドの `title`・`summary`、関係する項目のタイトル、リンクの `title`）は部品『記録の文字』（`shared/components/record-text.tsx` の `RecordText`）で描き、JSX の子に `{...}` で直接描かない。`lookup` は `record-ids` の `recordLookupOf` で作る。呼び忘れは `eslint.config.js` の `no-restricted-syntax` で検出する。JSX の子の式が、`title`・`summary` のメンバー式（`x.title`・`x?.title`）・変数（`title`）か、`titleOf(...)` の呼び出しである記載を誤りにする（セレクタは `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > ` に続けた `MemberExpression[property.name=/^(title|summary)$/]`・`ChainExpression > MemberExpression[property.name=/^(title|summary)$/]`・`Identifier[name=/^(title|summary)$/]`・`CallExpression[callee.name="titleOf"]` の 4 つ）。`record-text.tsx`・ストーリー・テストは対象外にする。セレクタは単体テスト `frontend/src/shared/components/record-text.lint.test.ts`（`eslint.config.js` の `no-restricted-syntax` の設定だけを ESLint の `Linter` で適用し、`{x.title}`・`{x?.title}`・`{title}`・`{summary}`・`{titleOf(index, id)}` の断片が誤りになり、`<RecordText text={x.title} … />` が通ることを確認する）で確認する。記録の文字でない `title`（固定の文言を部品の引数で受けたもの）を描く行は、理由を記載した `eslint-disable-next-line` で除外する'
+  記録の文字: '記録から取得したプレーンテキスト（項目・スレッドの `title`・`summary`、関係する項目のタイトル、リンクの `title`）は部品『記録の文字』（`shared/components/record-text.tsx` の `RecordText`）で描き、JSX の子に `{...}` で直接描かない。`lookup` は `record-ids` の `recordLookupOf` で作る。呼び忘れは `eslint.config.js` の `no-restricted-syntax` で検出する。JSX の子の式が、`title`・`summary` のメンバー式（`x.title`・`x?.title`）・変数（`title`）か、`titleOf(...)` の呼び出しである記載を誤りにする（セレクタは `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > ` に続けた `MemberExpression[property.name=/^(title|summary)$/]`・`ChainExpression > MemberExpression[property.name=/^(title|summary)$/]`・`Identifier[name=/^(title|summary)$/]`・`CallExpression[callee.name="titleOf"]` の 4 つ）。`record-text.tsx`・ストーリー・テストは対象外にする。セレクタは単体テスト `frontend/src/shared/components/record-text.lint.test.ts`（`eslint.config.js` の `no-restricted-syntax` の設定だけを ESLint の `Linter` で適用し、`{x.title}`・`{x?.title}`・`{title}`・`{summary}`・`{titleOf({index, id})}` の断片が誤りになり、`<RecordText text={x.title} … />` が通ることを確認する）で確認する。記録の文字でない `title`（固定の文言を部品の引数で受けたもの）を描く行は、理由を記載した `eslint-disable-next-line` で除外する'
   横幅: '全ての画面と部品に適用する横幅の決まり。ページ・パネル・ペイン・カード・本文の区画のうち、flex・grid の子は `min-width: 0` にして中身の幅に引っ張られないようにする。横スクロールは mdmark の表・コードブロックの部品の中だけで発生させ、`document.documentElement.scrollWidth` が表示の幅を超えない。記録・入力から取る文字は区画の幅で折り返し（`overflow-wrap: anywhere`。改行の無い長い URL も折り返す）、札・マーカー・アイコンのボタンは `white-space: nowrap`・`flex: none` で折り返さず縮めない。画面設計・部品設計の補足には、その画面だけの例外と確認する場面だけを記載する'
   箇所の形式: '`openapi.yaml` の `loc` のスキーマを `kind`・`key`・`quote`・`prefix`・`suffix` にし、orval で `api/generated/` を作り直す。MSW の handler と単体テスト・ストーリーの `loc` も同じ形式にする'
   ローカルルール: '`frontend/openapi.yaml` に `GET /api/local-rule`（operationId `getLocalRule`・応答 `LocalRuleReply` の `content: string | null`・500 は `Problem`）を足し、まとめて保存の応答 `SaveReply` に `local_rule: boolean`（必須）を足す。orval で `api/generated/` を作り直し、MSW の handler（`frontend/src/testing/msw/handlers.ts`）に `GET */api/local-rule` を足す。`features/settings/local-rule/` に `local-rule-panel.tsx`・`components/local-rule-field.tsx`・`use-local-rule.ts` を置く'
@@ -155,9 +155,7 @@ notes:
     - `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]`
     - `:matches(TSFunctionType, TSMethodSignature)[params.length>1]`
 
-    `export` しない関数とコールバックは報告しない。並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられないため。外部のライブラリが引数を決める関数型は、理由を記載した `eslint-disable-next-line` で除外する。
-
-    既存の違反は `npm run lint -- --suppress-rule local/object-params` で `eslint-suppressions.json` に記録する。記録より違反が増えた場合も、減った場合も `npm run lint` が失敗する。減った場合は `npm run lint -- --prune-suppressions` で記録を更新する。
+    `export` しない関数とコールバックは報告しない。並べ替えの比較関数のように、呼び出す側が引数を決める関数を構文から見分けられないため。外部が引数を決める関数と関数型（注記『引数の受け方』の表）は、理由を記載した `eslint-disable-next-line` で除外する。違反は `eslint-suppressions.json` に記録せず、修正する。
 
     検出は単体テスト `frontend/src/shared/core/object-params.lint.test.ts` で確認する。
 
@@ -193,7 +191,7 @@ notes:
     | --- | --- |
     | tsc の全ての違反 | 修正する |
     | ESLint の `no-confusing-void-expression`・`no-unnecessary-condition`・`restrict-template-expressions` | 既存の違反を `npm run lint -- --suppress-rule {規則}` で `eslint-suppressions.json` に記録する |
-    | ESLint のほかの規則（`local/object-params` を除く） | 修正する |
+    | ESLint のほかの規則 | 修正する |
 
     `exactOptionalPropertyTypes` の違反は、値を受ける側で修正方法を選ぶ。
 
@@ -207,4 +205,34 @@ notes:
     | テスト | 記述 | 期待値 |
     | --- | --- | --- |
     | `type_check_lint_files` | 部品・記録の文字の部品・ストーリー・テストのファイル名に適用される設定（`calculateConfigForFile`） | どれも `switch-exhaustiveness-check`・`no-unnecessary-condition` が誤りの指定で、`consistent-type-assertions` が誤りと上のオプションの指定 |
+  引数の受け方: |-
+    `frontend/src` の関数・関数型・クラスのメソッドは、引数が 2 つ以上の場合、1 つのオブジェクトを分割代入で受ける（knowledge の規約『TypeScript のスタイル』の「引数が多い場合はオブジェクトで受ける」）。`export` しない関数・テスト・ストーリー・`testing/` も同じにする。
+
+    各ファイルの設計書の `args` は、引数が 2 つ以上の場合、オブジェクトのキーを並べる。位置引数で受ける例外は、`passing` を `positional` にする。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 対象 | 決まり |
+    | --- | --- |
+    | 省略できる設定の引数（`options`） | 入れ子にせず、ほかの引数と同じ階層のキーにする（`openItem({id, fromList?, within?})`） |
+    | 既定値 | 分割代入の既定値にする。呼び出す側が `undefined` を指定するキーは、型に `\| undefined` を付ける |
+    | 関数型・`props` のコールバック | `(input: { … }) => …` のように、1 つのオブジェクトを受ける型にする |
+    | 2 つの値を比べる関数（`sameDisplay`・`compareValues` など） | 例外にせず、オブジェクトで受ける。配列の `sort` には、呼び出すコールバックを直接記載する |
+    | フックの引数 | 分割代入した値を依存配列に指定する。受けたオブジェクトは呼び出しごとに変わるため、指定しない |
+
+    <!-- /table -->
+
+    例外は、外部が引数を決める関数のみにする。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 関数 | 引数を決めるもの |
+    | --- | --- |
+    | `compareIds`（『records』）・`byId`（『comments』の中の関数） | 配列の `sort`。関数をそのまま指定する |
+    | `MdmarkCellRender`（『mdmark-elements』） | mdmark の `<mdmark-table>` |
+    | `apiClient`（『api-client』） | orval が生成するコード |
+    | `Mermaid` の `render`（『body-links』の中の型） | mermaid の API |
+    | ライブラリ・ブラウザの API へ指定するコールバックと、テストでその代わりをする関数・クラス | 呼び出すライブラリとブラウザの API |
+
+    <!-- /table -->
 visibility: internal

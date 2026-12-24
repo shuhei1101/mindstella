@@ -44,7 +44,7 @@ type PreviewSearchApi = {
   /** 今の履歴の行が、タブを押して選んだマーカーを持つか */
   tabPicked: boolean;
   /** 項目を開く・移る（履歴に追加する）。一覧から開くときは `fromList`、詳細パネルか左のパネルの中から開くときは `within` を引き渡す */
-  openItem: (id: string, options?: { fromList?: boolean; within?: boolean }) => void;
+  openItem: (input: { id: string; fromList?: boolean; within?: boolean }) => void;
   /** 一覧の並びの前後の項目を開く（履歴に追加する）。`within` は `openItem` と同じ */
   openSibling: (target: { id: string; within?: boolean }) => void;
   /** 詳細の履歴の 1 つ前・後の項目へ戻る・進む（間の絞り込み・並べ替えの履歴を飛ばし、今の条件と画面を残す） */
@@ -60,7 +60,7 @@ type PreviewSearchApi = {
   setFull: (full: boolean) => void;
   setHeading: (h: string | undefined) => void;
   /** 絞り込みの条件を書き換える（置き換える）。`tagmatch` を指定すると組み合わせ方も同じ移動で書き換える */
-  setFilters: (f: Record<string, string>, options?: { tagmatch: PreviewSearch["tagmatch"] }) => void;
+  setFilters: (input: { filters: Record<string, string>; tagmatch?: PreviewSearch["tagmatch"] }) => void;
   /** 絞り込みの条件を変えて履歴に追加する */
   pushFilters: (f: Record<string, string>) => void;
   /** タグの組み合わせ方を書き換える（置き換える）。`all` は `tagmatch` を除外する */
@@ -74,16 +74,16 @@ type PreviewSearchApi = {
   /** タグの組み合わせ方を書き換えて履歴に追加する（ドロワーで変えるとき）。`all` は `tagmatch` を除外する */
   pushTagMatch: (tagmatch: PreviewSearch["tagmatch"]) => void;
   /** 表の並べ替えを変えて履歴に追加する。`replace` を引き渡すと置き換える（列が無くなった並びの解除・初期設定に戻すとき） */
-  setSort: (sort: string | undefined, options?: { replace: boolean }) => void;
+  setSort: (input: { sort: string | undefined; replace?: boolean }) => void;
   setDiff: (diff: string | undefined) => void;
   /** 左のパネルを開閉する（置き換える）。コメントの一覧でないときは `thread`・`review`・`tstatus`・`ttag` を除外する */
   setPanel: (panel: PreviewSearch["panel"]) => void;
   /** 右のペインのローカルルールを開閉する（置き換える）。開くときは詳細を閉じ、`closePanel` を引き渡すと左のパネルも閉じる */
-  setRule: (open: boolean, options?: { closePanel: boolean }) => void;
+  setRule: (input: { open: boolean; closePanel?: boolean }) => void;
   /** コメントの一覧の中の画面と絞り込みを移る（置き換える） */
   setComments: (patch: Pick<Patch, "thread" | "review" | "tstatus" | "ttag">) => void;
   /** 別の画面の項目か一覧を開く（履歴に追加する） */
-  openList: (tab: PreviewTab, patch: Patch) => void;
+  openList: (input: { tab: PreviewTab; patch: Patch }) => void;
   /** 記録に合わない値を除外した search へ置き換える */
   replaceSearch: (search: PreviewSearch) => void;
   /** 音声入力の入力欄の画面を開く（項目を開くときは履歴に追加し、パネルの中を移るときは置き換える） */
@@ -93,7 +93,7 @@ type PreviewSearchApi = {
   /** 全体の検索を開閉し、検索の言葉を書き換える（置き換える） */
   setSearch: (patch: Pick<Patch, "search" | "q">) => void;
   /** 全体の検索の結果の項目を、その種類の画面（`undefined` は概要）で開く。画面が今と違えば履歴に追加し、同じなら置き換える。`diff` と左のパネルを残し、ほかの値を除外する */
-  openFromSearch: (tab: PreviewTab | undefined, id: string) => void;
+  openFromSearch: (input: { tab: PreviewTab | undefined; id: string }) => void;
 };
 
 export const usePreviewSearch = (): PreviewSearchApi => {
@@ -114,7 +114,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       ...(previous?.trail === undefined ? {} : { trail: previous.trail }),
       seq: replace ? (previous?.seq ?? 0) : (previous?.seq ?? 0) + 1,
     });
-  const apply = (patch: Patch, replace: boolean): void => {
+  const apply = ({ patch, replace }: { patch: Patch; replace: boolean }): void => {
     void navigate({ search: (previous) => ({ ...previous, ...patch }), replace, state: keepTrail(replace) });
   };
   // 詳細の履歴の位置を `delta` だけ動かし、移った後に今の画面と絞り込み・並べ替えで置き換える。タブを押して選んだ画面を残すため、今の行のマーカーも引き渡す
@@ -131,7 +131,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     router.history.go(delta);
   };
   // 詳細の履歴の今の位置の後ろに `entry` を追加し、`patch` で search を書き換えて履歴に追加する
-  const pushTrail = (entry: string, patch: Patch, fromList: boolean): void => {
+  const pushTrail = ({ entry, patch, fromList }: { entry: string; patch: Patch; fromList: boolean }): void => {
     const nextSeq = seq + 1;
     const items = [...trail.items.slice(0, trail.position + 1), entry];
     const seqs = [...(trail.seqs ?? []).slice(0, trail.position + 1), nextSeq];
@@ -144,11 +144,11 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   };
   // 右のパネルを、パネルの中と外のどちらから開いたかを記録する（閉じた後にフォーカスを移す場所が変わる）
   const { enter } = useRightEntryStore.getState();
-  const openItem = (id: string, options?: { fromList?: boolean; within?: boolean }): void => {
-    enter(options?.within === true);
+  const openItem = ({ id, fromList, within }: { id: string; fromList?: boolean; within?: boolean }): void => {
+    enter(within === true);
     // 描かれないまま残る依頼を終える（続けて移る側は、この後に依頼し直す）
     useListOrderStore.getState().finishLocate();
-    pushTrail(id, { id, full: search.full, h: undefined, rule: undefined }, options?.fromList === true);
+    pushTrail({ entry: id, patch: { id, full: search.full, h: undefined, rule: undefined }, fromList: fromList === true });
   };
   return {
     search,
@@ -158,7 +158,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     tabPicked,
     openItem,
     openSibling: ({ id, within = false }) => {
-      openItem(id, { fromList: true, within });
+      openItem({ id, fromList: true, within });
     },
     backItem: () => {
       goItem(trail.position - 1);
@@ -182,56 +182,56 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       void navigate({ search: (previous) => ({ ...previous, ...patch }), replace: true, state: (previous) => ({ ...keepTrail(true)(previous), fromList: true }) });
     },
     setView: (view) => {
-      apply({ view }, true);
+      apply({ patch: { view }, replace: true });
     },
     setFull: (full) => {
-      apply({ full: full ? "1" : undefined }, true);
+      apply({ patch: { full: full ? "1" : undefined }, replace: true });
     },
     setHeading: (h) => {
-      apply({ h }, true);
+      apply({ patch: { h }, replace: true });
     },
-    setFilters: (f, options) => {
-      apply(options === undefined ? { f } : { f, tagmatch: options.tagmatch }, true);
+    setFilters: ({ filters, ...tagCondition }) => {
+      apply({ patch: { f: filters, ...tagCondition }, replace: true });
     },
     pushFilters: (f) => {
-      apply({ f }, false);
+      apply({ patch: { f }, replace: false });
     },
     pushTagExpr: (tx) => {
-      apply({ tx }, false);
+      apply({ patch: { tx }, replace: false });
     },
     setTagCondition: (patch) => {
-      apply(patch, true);
+      apply({ patch, replace: true });
     },
     setTagMatch: (tagmatch) => {
-      apply({ tagmatch }, true);
+      apply({ patch: { tagmatch }, replace: true });
     },
     pushTagCondition: (patch) => {
-      apply(patch, false);
+      apply({ patch, replace: false });
     },
     pushTagMatch: (tagmatch) => {
-      apply({ tagmatch }, false);
+      apply({ patch: { tagmatch }, replace: false });
     },
-    setSort: (sort, options) => {
-      apply({ sort }, options?.replace === true);
+    setSort: ({ sort, replace }) => {
+      apply({ patch: { sort }, replace: replace === true });
     },
     setDiff: (diff) => {
-      apply({ diff }, true);
+      apply({ patch: { diff }, replace: true });
     },
     setPanel: (panel) => {
-      apply(panel === "comments" ? { panel } : { panel, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, true);
+      apply({ patch: panel === "comments" ? { panel } : { panel, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, replace: true });
     },
-    setRule: (open, options) => {
+    setRule: ({ open, closePanel }) => {
       if (!open) {
-        apply({ rule: undefined }, true);
+        apply({ patch: { rule: undefined }, replace: true });
         return;
       }
-      const panel: Patch = options?.closePanel === true ? { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined } : {};
-      pushTrail(LOCAL_RULE_TARGET, { ...panel, rule: "1", id: undefined, full: undefined, h: undefined }, false);
+      const panel: Patch = closePanel === true ? { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined } : {};
+      pushTrail({ entry: LOCAL_RULE_TARGET, patch: { ...panel, rule: "1", id: undefined, full: undefined, h: undefined }, fromList: false });
     },
     setComments: (patch) => {
-      apply(patch, true);
+      apply({ patch, replace: true });
     },
-    openList: (tab, patch) => {
+    openList: ({ tab, patch }) => {
       enter(false);
       const next = patch.id === undefined ? EMPTY_TRAIL : { items: [patch.id], position: 0, seqs: [seq + 1] };
       void navigate({ search: { f: {}, tab, ...patch }, state: (previous) => ({ ...previous, trail: next, fromList: false, tabPicked: false, seq: seq + 1 }) });
@@ -240,38 +240,38 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       void navigate({ search: next, replace: true, state: keepTrail(true) });
     },
     setSearch: (patch) => {
-      apply(patch, true);
+      apply({ patch, replace: true });
     },
     openThread: (thread) => {
-      apply({ panel: "comments", thread: thread ?? undefined, review: undefined }, true);
+      apply({ patch: { panel: "comments", thread: thread ?? undefined, review: undefined }, replace: true });
     },
     openVoiceInput: (target) => {
       // 修正の入力をレビュー中の書き込みの画面で録音した
       if ("review" in target) {
-        apply({ panel: "comments", thread: undefined, review: "1" }, true);
+        apply({ patch: { panel: "comments", thread: undefined, review: "1" }, replace: true });
         return;
       }
       if ("thread" in target) {
-        apply({ panel: "comments", thread: target.thread ?? undefined, review: undefined }, true);
+        apply({ patch: { panel: "comments", thread: target.thread ?? undefined, review: undefined }, replace: true });
         return;
       }
       if ("rule" in target) {
         const closed: Patch = { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined };
         // ペインを開いていれば左のパネルだけを閉じ、開いていなければ詳細を閉じて履歴に追加する
-        if (search.rule !== undefined && search.id === undefined) apply(closed, true);
-        else pushTrail(LOCAL_RULE_TARGET, { ...closed, rule: "1", id: undefined, full: undefined, h: undefined }, false);
+        if (search.rule !== undefined && search.id === undefined) apply({ patch: closed, replace: true });
+        else pushTrail({ entry: LOCAL_RULE_TARGET, patch: { ...closed, rule: "1", id: undefined, full: undefined, h: undefined }, fromList: false });
         return;
       }
       const full = target.full ? "1" : undefined;
       if (search.id === target.item && search.full === full) {
-        apply({ panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, true);
+        apply({ patch: { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, replace: true });
         return;
       }
       enter(false);
       const items = [...trail.items.slice(0, trail.position + 1), target.item];
       void navigate({ search: (previous) => ({ ...previous, id: target.item, full, h: undefined, rule: undefined, panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }), state: (previous) => ({ ...previous, trail: { items, position: trail.position + 1, seqs: [...(trail.seqs ?? []).slice(0, trail.position + 1), seq + 1] }, fromList: false, tabPicked: false, seq: seq + 1 }) });
     },
-    openFromSearch: (tab, id) => {
+    openFromSearch: ({ tab, id }) => {
       enter(false);
       const { diff, panel, thread, review, tstatus, ttag } = search;
       const next: PreviewSearch = { f: {}, tab, id, diff, panel, thread, review, tstatus, ttag };

@@ -22,7 +22,7 @@ type ReviewEditFormProps = VoiceProps & {
   /** 文字起こしできなかった理由（`voiceStatus` が `voice-failed` のとき） */
   voiceDetail?: string | null;
   onBodyChange: (body: string) => void;
-  onSubmit: (id: string, body: string) => void;
+  onSubmit: (input: { id: string; body: string }) => void;
   onCancel: (id: string) => void;
   /** 録音を終えたとき（押した終え方） */
   onVoiceDone?: ((finish: VoiceFinish) => void) | undefined;
@@ -59,14 +59,14 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
   const doneRef = useRef<HTMLButtonElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const phase = voice ?? "idle";
-  useVoiceFocus(phase, fieldRef, doneRef, submitRef, voiceStatus);
+  useVoiceFocus({ voice: phase, field: fieldRef, done: doneRef, submit: submitRef, status: voiceStatus });
   const trySave = (): void => {
     if (saving) return;
     if (body.trim() === "") {
       setEmpty(true);
       return;
     }
-    onSubmit(id, body);
+    onSubmit({ id, body });
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     // Esc は書き換えを捨てる（使用する側の「戻る」へ伝えない）
@@ -111,7 +111,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
           // 詳細の全画面が Esc で閉じず、書き換えのみを捨てるようにする
           data-mantine-stop-propagation="true"
           value={body}
-          readOnly={fieldLocked(saving, phase)}
+          readOnly={fieldLocked({ saving, voice: phase })}
           // 録音中は波形と入れ替えて隠す（削除しないので中身と選んだ範囲が残る）
           hidden={fieldHidden(phase)}
           classNames={{ root: classes.textarea, input: classes.textareaInput }}

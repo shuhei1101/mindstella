@@ -31,7 +31,7 @@ const RANGE_BEFORE = "```html\n<p>一つ目の段落</p>\n<p>二つ目の段落<
 const RANGE_AFTER = "```html\n<p>一つ目の段落</p>\n<p>書き換えた二つ目の段落</p>\n<p>足した段落</p>\n```";
 
 /** 範囲を `<!-- html -->` のマーカーで包んで描いた本文の、範囲の要素 */
-const renderedRange = (content: string): HTMLElement | null => renderMarkdown(`<!-- html -->\n${content}\n<!-- /html -->\n`).querySelector<HTMLElement>(`.${EMBEDDED_HTML_CLASS}`);
+const renderedRange = (content: string): HTMLElement | null => renderMarkdown({ source: `<!-- html -->\n${content}\n<!-- /html -->\n` }).querySelector<HTMLElement>(`.${EMBEDDED_HTML_CLASS}`);
 
 /** 範囲の差分の引数。今の範囲の直下の要素に、追加した・変わったのマーカー（`data-df`）を付ける */
 const rangeArgs = (): Partial<HtmlBodyDiffProps> => {

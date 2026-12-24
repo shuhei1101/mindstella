@@ -138,8 +138,8 @@ describe("choiceOf", () => {
     // 準備
     const items = [item({ id: "C-1" }), item({ id: "C-2", body: null, choice: { key: "B" } }), item({ id: "C-3", target: "D-2", body: null, choice: { key: "A" } })];
     // 実行・検証
-    expect(choiceOf(items, "D-1")?.id).toBe("C-2");
-    expect(choiceOf(items, "D-9")).toBeUndefined();
+    expect(choiceOf({ items, target: "D-1" })?.id).toBe("C-2");
+    expect(choiceOf({ items, target: "D-9" })).toBeUndefined();
   });
 });
 

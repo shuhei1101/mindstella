@@ -11,14 +11,14 @@ const VIEWS = [
   { key: "table", label: "表" },
 ] as const;
 
-const taskColumns = (index: RecordIndex, onOpen: (id: string) => void): TableColumn[] => {
+const taskColumns = ({ index, onOpen }: { index: RecordIndex; onOpen: (id: string) => void }): TableColumn[] => {
   const common = commonColumns();
   return [
     common.id,
     common.title(),
     common.status(statusesOf("tasks")),
-    common.text("task_type", "種類", { filterable: true }),
-    { key: "for", label: "進める検討事項", get: (row) => refsOf(row as unknown as Item, "for"), cell: (row) => <IdLinks ids={refsOf(row as unknown as Item, "for")} titleOf={(id) => titleOf(index, id)} onOpen={onOpen} /> },
+    common.text({ key: "task_type", label: "種類", filterable: true }),
+    { key: "for", label: "進める検討事項", get: (row) => refsOf({ item: row as unknown as Item, type: "for" }), cell: (row) => <IdLinks ids={refsOf({ item: row as unknown as Item, type: "for" })} titleOf={(id) => titleOf({ index, id })} onOpen={onOpen} /> },
     common.tags,
     common.created,
     common.updated,
@@ -40,11 +40,11 @@ export const TasksScreen = ({ drawerOpen, onCloseDrawer }: TasksScreenProps) => 
         columns={boardColumns({ items: shown, statuses: statusesOf("tasks"), statusFilter: filters["status"] ?? [] })}
         sort={sort}
         emptyText="タスクはありません。"
-        added={addedCards(edit, statusesOf("tasks"))}
+        added={addedCards({ edit, statuses: statusesOf("tasks") })}
         selectedId={selectedId}
-        onOpen={onOpen}
+        onOpen={({ id }) => { onOpen(id); }}
         onOpenAdded={onOpenAdded}
-        card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[item.task_type]} links={refsOf(item, "for")} marks={marks} comments={comments} edit={edit} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
+        card={({ item }) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[item.task_type]} links={refsOf({ item, type: "for" })} marks={marks} comments={comments} edit={edit} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
       />
     )}
   />

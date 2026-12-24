@@ -27,24 +27,15 @@
   "frontend/src/features/comments/shared/reply-form.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
-    },
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/features/comments/shared/review-edit-form.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
-    },
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/features/comments/shared/thread-post.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 3
-    },
-    "local/object-params": {
       "count": 3
     }
   },
@@ -91,11 +82,6 @@
       "count": 1
     }
   },
-  "frontend/src/features/detail/detail-panel/components/key-diff.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/features/detail/detail-panel/components/option-list.stories.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
@@ -127,11 +113,6 @@
       "count": 3
     }
   },
-  "frontend/src/features/docs/docs/components/doc-cards.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/features/docs/docs/docs-screen.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 2
@@ -157,36 +138,13 @@
       "count": 2
     }
   },
-  "frontend/src/features/search/search/search-dialog.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/features/settings/display-settings/components/settings-panel.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 4
-    },
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/features/settings/display-settings/settings-confirm-dialog.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    }
-  },
-  "frontend/src/features/settings/local-rule/components/local-rule-field.test.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/features/settings/local-rule/components/local-rule-field.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/features/settings/workspace-settings/components/session-account-field.tsx": {
-    "local/object-params": {
       "count": 1
     }
   },
@@ -200,18 +158,8 @@
       "count": 6
     }
   },
-  "frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/features/tasks/tasks/tasks-screen.stories.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/adapters/api-client.ts": {
-    "local/object-params": {
       "count": 1
     }
   },
@@ -228,27 +176,11 @@
   "frontend/src/shared/adapters/libraries.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    },
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/adapters/mdmark-elements.ts": {
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/adapters/reload-log.test.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 3
-    },
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/adapters/reload-log.ts": {
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/adapters/voice-persist.browser.test.ts": {
@@ -259,9 +191,6 @@
   "frontend/src/shared/adapters/voice-persist.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 5
-    },
-    "local/object-params": {
-      "count": 5
     }
   },
   "frontend/src/shared/components/board.test.tsx": {
@@ -269,29 +198,9 @@
       "count": 1
     }
   },
-  "frontend/src/shared/components/board.tsx": {
-    "local/object-params": {
-      "count": 3
-    }
-  },
-  "frontend/src/shared/components/card-sort.tsx": {
-    "local/object-params": {
-      "count": 4
-    }
-  },
-  "frontend/src/shared/components/chips-input.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/components/diff-minimap.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
-    }
-  },
-  "frontend/src/shared/components/filter-drawer.tsx": {
-    "local/object-params": {
-      "count": 2
     }
   },
   "frontend/src/shared/components/left-panel.test.tsx": {
@@ -304,19 +213,9 @@
       "count": 1
     }
   },
-  "frontend/src/shared/components/list-columns.tsx": {
-    "local/object-params": {
-      "count": 2
-    }
-  },
   "frontend/src/shared/components/list-screen.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 20
-    }
-  },
-  "frontend/src/shared/components/list-screen.tsx": {
-    "local/object-params": {
-      "count": 4
     }
   },
   "frontend/src/shared/components/markdown-body.test.tsx": {
@@ -326,11 +225,6 @@
   },
   "frontend/src/shared/components/modal-frame.stories.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/components/modal-frame.test.tsx": {
-    "local/object-params": {
       "count": 1
     }
   },
@@ -344,11 +238,6 @@
       "count": 1
     }
   },
-  "frontend/src/shared/components/panel-resizer.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/components/post-body.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 2
@@ -357,9 +246,6 @@
   "frontend/src/shared/components/review-body-fold.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
-    },
-    "local/object-params": {
-      "count": 2
     }
   },
   "frontend/src/shared/components/segmented-buttons.stories.tsx": {
@@ -380,23 +266,10 @@
   "frontend/src/shared/components/send-form.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 4
-    },
-    "local/object-params": {
-      "count": 4
     }
   },
   "frontend/src/shared/components/session-status-banner.test.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/components/table.tsx": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/components/tooltip-layer.test.tsx": {
-    "local/object-params": {
       "count": 1
     }
   },
@@ -424,19 +297,11 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 10
-    },
-    "local/object-params": {
-      "count": 2
     }
   },
   "frontend/src/shared/core/body-render.ts": {
     "@typescript-eslint/restrict-template-expressions": {
       "count": 3
-    }
-  },
-  "frontend/src/shared/core/comments.ts": {
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/core/diff.ts": {
@@ -445,14 +310,6 @@
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 2
-    },
-    "local/object-params": {
-      "count": 10
-    }
-  },
-  "frontend/src/shared/core/display.ts": {
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/core/doc-export.test.ts": {
@@ -465,36 +322,13 @@
       "count": 2
     }
   },
-  "frontend/src/shared/core/edits.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/core/embedded.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     }
   },
-  "frontend/src/shared/core/escape-overlays.test.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/core/favorites.ts": {
-    "local/object-params": {
-      "count": 4
-    }
-  },
-  "frontend/src/shared/core/filters.ts": {
-    "local/object-params": {
-      "count": 2
-    }
-  },
   "frontend/src/shared/core/format.ts": {
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    },
-    "local/object-params": {
       "count": 1
     }
   },
@@ -529,16 +363,6 @@
       "count": 2
     }
   },
-  "frontend/src/shared/core/includes.ts": {
-    "local/object-params": {
-      "count": 2
-    }
-  },
-  "frontend/src/shared/core/list-rows.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/core/markdown-decorate.test.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 1
@@ -568,30 +392,12 @@
       "count": 2
     }
   },
-  "frontend/src/shared/core/presets.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/core/preview-search.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/core/records.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
     "@typescript-eslint/restrict-template-expressions": {
       "count": 2
-    },
-    "local/object-params": {
-      "count": 7
-    }
-  },
-  "frontend/src/shared/core/term-tips.test.ts": {
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/core/term-tips.ts": {
@@ -608,9 +414,6 @@
   "frontend/src/shared/core/tooltips.test.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/core/voice.test.ts": {
@@ -618,23 +421,8 @@
       "count": 1
     }
   },
-  "frontend/src/shared/core/voice.ts": {
-    "local/object-params": {
-      "count": 4
-    }
-  },
-  "frontend/src/shared/core/workspace-path.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/core/zip-store.test.ts": {
     "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/core/zip-store.ts": {
-    "local/object-params": {
       "count": 1
     }
   },
@@ -648,11 +436,6 @@
       "count": 1
     }
   },
-  "frontend/src/shared/hooks/use-escape-close.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/hooks/use-favorites.test.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 25
@@ -663,28 +446,13 @@
       "count": 1
     }
   },
-  "frontend/src/shared/hooks/use-list-scroll.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/hooks/use-preview-search.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 59
     }
   },
-  "frontend/src/shared/hooks/use-preview-search.ts": {
-    "local/object-params": {
-      "count": 6
-    }
-  },
   "frontend/src/shared/hooks/use-records.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/hooks/use-screen-edit.ts": {
-    "local/object-params": {
       "count": 1
     }
   },
@@ -693,27 +461,12 @@
       "count": 21
     }
   },
-  "frontend/src/shared/hooks/use-screen-filters.ts": {
-    "local/object-params": {
-      "count": 4
-    }
-  },
   "frontend/src/shared/hooks/use-session-status.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 19
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 20
-    }
-  },
-  "frontend/src/shared/hooks/use-session-status.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/hooks/use-shortcut.ts": {
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/hooks/use-viewport-width.ts": {
@@ -726,26 +479,6 @@
       "count": 16
     }
   },
-  "frontend/src/shared/stores/display-notice-store.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/stores/edit-session-store.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/shared/stores/filter-candidates-store.ts": {
-    "local/object-params": {
-      "count": 3
-    }
-  },
-  "frontend/src/shared/stores/list-order-store.ts": {
-    "local/object-params": {
-      "count": 2
-    }
-  },
   "frontend/src/shared/stores/panel-width-store.test.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 2
@@ -754,9 +487,6 @@
   "frontend/src/shared/stores/panel-width-store.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 2
-    },
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/shared/stores/prefs-store.test.ts": {
@@ -774,34 +504,9 @@
       "count": 1
     }
   },
-  "frontend/src/shared/stores/read-changes-store.ts": {
-    "local/object-params": {
-      "count": 3
-    }
-  },
-  "frontend/src/shared/stores/screen-state-store.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
   "frontend/src/shared/stores/voice-store.test.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
       "count": 16
-    }
-  },
-  "frontend/src/shared/stores/voice-store.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/testing/fake-media.ts": {
-    "local/object-params": {
-      "count": 1
-    }
-  },
-  "frontend/src/testing/gated-get.ts": {
-    "local/object-params": {
-      "count": 1
     }
   },
   "frontend/src/testing/mdmark-elements.ts": {
@@ -812,18 +517,8 @@
       "count": 1
     }
   },
-  "frontend/src/testing/render.tsx": {
-    "local/object-params": {
-      "count": 2
-    }
-  },
   "frontend/src/testing/setup-tests.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "frontend/src/testing/stalled-libraries.ts": {
-    "local/object-params": {
       "count": 1
     }
   }

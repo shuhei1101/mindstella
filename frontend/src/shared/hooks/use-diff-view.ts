@@ -20,11 +20,11 @@ export const useDiffView = (): DiffView => {
   const saved = useScreenState().diffSel ?? null;
   const sel = search.diff ?? saved;
   const changes = rawIndex?.data.changes ?? null;
-  const point = changes === null ? null : resolveDiffPoint(changes, sel);
+  const point = changes === null ? null : resolveDiffPoint({ changes, sel });
   // 開いたのがまとまりなら既読にする（まだまとめていない変更は数えない。配る書き出しでは既読にしない）
   const openedSet = point !== null && changes !== null && changes.sets.some((set) => set.id === point.sel) ? point.sel : null;
   useEffect(() => {
-    if (openedSet !== null && !isEmbedded()) markRead(workspaceIdOf(), [openedSet]);
+    if (openedSet !== null && !isEmbedded()) markRead({ workspace: workspaceIdOf(), ids: [openedSet] });
   }, [openedSet]);
   // 端末の時点で差分を出せたときはその時点を URL に書き込み、解決できない時点は URL から除外する
   const unresolved = changes !== null && search.diff !== undefined && point === null;

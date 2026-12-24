@@ -9,6 +9,7 @@ const layerOf = (): Element | null => document.querySelector("[data-tooltip-laye
 beforeEach(() => {
   // jsdom は配置とフォーカスの表示の判定を持たない
   document.elementFromPoint = () => document.querySelector("button");
+  // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
   const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (this: Element, selector: string) => boolean;
   vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
     return selector === ":focus-visible" ? true : matches.call(this, selector);

@@ -19,15 +19,15 @@ export const VOICE_TEXT = {
   awayTranscribeFailed: (label: string) => `${label}の文字起こしができませんでした。もう一度お試しください。`,
   editFailed: "修正できませんでした。文字起こしの結果は入力欄に残しています。",
   awayEditFailed: (label: string) => `${label}ができませんでした。文字起こしの結果は入力欄に残しています。`,
-  restorable: (label: string, elapsed: string) => `${label}の録音（${elapsed}）が残っています。入力欄を開いて文字起こしするか破棄してください。`,
-  orphan: (id: string, elapsed: string) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。`,
-  orphanTranscribing: (id: string, elapsed: string) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こししています。`,
+  restorable: ({ label, elapsed }: { label: string; elapsed: string }) => `${label}の録音（${elapsed}）が残っています。入力欄を開いて文字起こしするか破棄してください。`,
+  orphan: ({ id, elapsed }: { id: string; elapsed: string }) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。`,
+  orphanTranscribing: ({ id, elapsed }: { id: string; elapsed: string }) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こししています。`,
   orphanFailed: (elapsed: string) => `残っている録音（${elapsed}）を文字起こしできませんでした。録音は残しています。もう一度文字起こしするか、破棄してください。`,
   orphanResult: "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。",
   notSaved: "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。",
   restoredBusy: "残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。",
   playbackBlocked: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。",
-  stalled: (label: string, elapsed: string) => `${label}の録音が途切れました。途切れるまでの録音（${elapsed}）は残っています。入力欄を開いて文字起こしするか破棄してください。`,
+  stalled: ({ label, elapsed }: { label: string; elapsed: string }) => `${label}の録音が途切れました。途切れるまでの録音（${elapsed}）は残っています。入力欄を開いて文字起こしするか破棄してください。`,
 } as const;
 
 /** `MediaRecorder.start(timeslice)` で録音を区切る間隔（ミリ秒）。読み込み直されたときに失うのは最後の 1 区切り分 */
@@ -87,7 +87,7 @@ const levelOf = (values: Uint8Array): number => {
 type LevelWatch = { pause: () => void; resume: () => void; stop: () => void };
 
 /** マイクの音量を WAVE_SAMPLE_MS ごとに取って通知し始める（AudioContext が無ければ何もしない） */
-const watchLevels = (stream: MediaStream, onLevel: (level: number) => void): LevelWatch => {
+const watchLevels = ({ stream, onLevel }: { stream: MediaStream; onLevel: (level: number) => void }): LevelWatch => {
   const Context = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
   if (Context === undefined) return { pause: () => {}, resume: () => {}, stop: () => {} };
   const context = new Context();
@@ -120,7 +120,7 @@ const watchLevels = (stream: MediaStream, onLevel: (level: number) => void): Lev
 };
 
 /** 音量の並びの末尾に 1 つ追加し、WAVE_LEVELS_MAX を超えた古いものを先頭から捨てた新規の並びを返却する */
-export const pushLevel = (levels: readonly number[], level: number): number[] => {
+export const pushLevel = ({ levels, level }: { levels: readonly number[]; level: number }): number[] => {
   const next = [...levels, Math.min(Math.max(level, 0), 1)];
   return next.length > WAVE_LEVELS_MAX ? next.slice(next.length - WAVE_LEVELS_MAX) : next;
 };
@@ -141,7 +141,7 @@ export const WAVE_BAR_RADIUS = 1;
 type WaveSize = { width: number; height: number; scale: number };
 
 /** 音量の並びを、右端を最新の音量にした縦の棒の並びとしてキャンバスに描く。左端からはみ出す棒は描かない */
-export const drawWave = (context: CanvasRenderingContext2D, levels: readonly number[], size: WaveSize, color: string): void => {
+export const drawWave = ({ context, levels, size, color }: { context: CanvasRenderingContext2D; levels: readonly number[]; size: WaveSize; color: string }): void => {
   const { width, height, scale } = size;
   context.setTransform(scale, 0, 0, scale, 0, 0);
   context.clearRect(0, 0, width, height);
@@ -155,7 +155,7 @@ export const drawWave = (context: CanvasRenderingContext2D, levels: readonly num
 };
 
 /** マイクの許可を得て録音を始め、録音を返却する。録音中は onLevel に音量を、VOICE_CHUNK_MS ごとと一時停止のときに onChunk に区切った断片を通知する。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る */
-export const startRecording = async (onLevel: (level: number) => void, onChunk?: (chunk: Blob) => void): Promise<Recording> => {
+export const startRecording = async ({ onLevel, onChunk }: { onLevel: (level: number) => void; onChunk?: (chunk: Blob) => void }): Promise<Recording> => {
   if (!micSupported()) throw new RecordingError("no-microphone");
   let stream: MediaStream;
   try {
@@ -174,7 +174,7 @@ export const startRecording = async (onLevel: (level: number) => void, onChunk?:
     chunks.push(event.data);
     onChunk?.(event.data);
   });
-  const levels = watchLevels(stream, onLevel);
+  const levels = watchLevels({ stream, onLevel });
   const release = (): void => {
     levels.stop();
     for (const track of stream.getTracks()) track.stop();
@@ -210,7 +210,7 @@ export const startRecording = async (onLevel: (level: number) => void, onChunk?:
 };
 
 /** 入力欄の中身の選んだ範囲を文字で置き換え、中身と挿入した文字の後ろの位置を返却する（範囲を超える位置は末尾にそろえる） */
-export const insertAtCursor = (value: string, start: number, end: number, text: string): { value: string; caret: number } => {
+export const insertAtCursor = ({ value, start, end, text }: { value: string; start: number; end: number; text: string }): { value: string; caret: number } => {
   const from = Math.min(start, value.length);
   const to = Math.min(Math.max(end, from), value.length);
   return { value: `${value.slice(0, from)}${text}${value.slice(to)}`, caret: from + text.length };

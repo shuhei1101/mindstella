@@ -64,7 +64,7 @@ export const DisplaySettingsPanel = () => {
   const close = (): void => {
     setPanel(undefined);
   };
-  useEscapeLayer("left", close);
+  useEscapeLayer({ layer: "left", onEscape: close });
   return (
     <>
       <div data-scrim aria-hidden="true" className={classes.scrim} onClick={close} />
@@ -118,12 +118,12 @@ export const DisplaySettingsPanel = () => {
             onSaveDefault={() => { setConfirming(true); }}
             onClose={close}
             onMinimapChange={(shown) => { writePrefs({ minimap: shown ? null : false }); }}
-            onBodyViewChange={(key, value) => {
+            onBodyViewChange={({ key, value }) => {
               writePrefs({ [BODY_VIEW_PREFS[key]]: value ? null : value });
             }}
             onWorkspace={embedded ? undefined : () => {
               // 設定の画面は本文の区画を置き換えるので、パネルを閉じて移る（履歴に追加する）
-              openList("settings", {});
+              openList({ tab: "settings", patch: {} });
             }}
           />
         </div>

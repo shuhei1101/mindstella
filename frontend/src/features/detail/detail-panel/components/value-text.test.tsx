@@ -103,7 +103,7 @@ describe("ValueText の録音中の再生", () => {
     ];
     server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
     // 実行
-    const { container } = await renderInPreviewRouter("/", <ValueText value="理由の文" commentKey="reason" index={buildIndex(DATA)} selfId="T-1" onOpen={vi.fn()} threads={null} comments />);
+    const { container } = await renderInPreviewRouter({ path: "/", ui: <ValueText value="理由の文" commentKey="reason" index={buildIndex(DATA)} selfId="T-1" onOpen={vi.fn()} threads={null} comments /> });
     // 検証
     const scope = await waitFor(() => {
       const found = container.querySelector<HTMLElement & { comments: { id: string }[]; externalForm: boolean; selectionActions: unknown }>("mdmark-comments");

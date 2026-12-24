@@ -88,7 +88,7 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
     setStatus(`${labelOf(tab)}を ${String(next.length)} 件中 ${String(next.indexOf(tab) + 1)} 番目に移動しました`);
   };
 
-  const onDrag = (tab: MovableTab, { xy, last, canceled, cancel }: UseDragState): void => {
+  const onDrag = ({ tab, state: { xy, last, canceled, cancel } }: { tab: MovableTab; state: UseDragState }): void => {
     if (list.current === null) return;
     cancelDrag.current = last ? null : cancel;
     const next = moveTab({ order: shown, tab, to: rowIndexAt({ list: list.current, clientY: xy[1] }) });
@@ -100,7 +100,7 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
     setDrag({ tab, order: next });
   };
 
-  const onHandleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tab: MovableTab): void => {
+  const onHandleKeyDown = ({ event, tab }: { event: KeyboardEvent<HTMLButtonElement>; tab: MovableTab }): void => {
     if (drag !== null) {
       // ドラッグ中の Esc は、パネルを閉じずに並べ替えを取り消す。ほかのキーは受け付けない
       if (event.key === "Escape") {
@@ -128,8 +128,8 @@ export const TabOrderList = ({ order, visibleKinds, counts, onToggleKind, onOrde
             count={counts[tab]}
             dragging={drag?.tab === tab}
             onToggle={() => { if (tab !== "external") onToggleKind(tab); }}
-            onDrag={(state) => { onDrag(tab, state); }}
-            onHandleKeyDown={(event) => { onHandleKeyDown(event, tab); }}
+            onDrag={(state) => { onDrag({ tab, state }); }}
+            onHandleKeyDown={(event) => { onHandleKeyDown({ event, tab }); }}
           />
         ))}
       </ul>

@@ -11,7 +11,7 @@ export const PREFS_KEY = "mindmap-preview";
 /** 保存領域の値の JSON（読み込めなければ空） */
 const readPrefs = (): Record<string, unknown> => {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(workspaceKey(PREFS_KEY)) ?? "{}");
+    const value: unknown = JSON.parse(localStorage.getItem(workspaceKey({ key: PREFS_KEY })) ?? "{}");
     return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
   } catch {
     return {};
@@ -46,12 +46,12 @@ export const useThemeStore = create<ThemeState>()((set) => {
   return {
     theme,
     setTheme: (next) => {
-      localStorage.setItem(workspaceKey(PREFS_KEY), JSON.stringify({ ...readPrefs(), theme: next }));
+      localStorage.setItem(workspaceKey({ key: PREFS_KEY }), JSON.stringify({ ...readPrefs(), theme: next }));
       applyTheme(next);
       set({ theme: next });
     },
     clearTheme: () => {
-      localStorage.setItem(workspaceKey(PREFS_KEY), JSON.stringify({ ...readPrefs(), theme: null }));
+      localStorage.setItem(workspaceKey({ key: PREFS_KEY }), JSON.stringify({ ...readPrefs(), theme: null }));
       const next = initialTheme();
       applyTheme(next);
       set({ theme: next });

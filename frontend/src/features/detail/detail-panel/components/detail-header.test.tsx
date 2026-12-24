@@ -40,7 +40,7 @@ describe("DetailHeader", () => {
     // 準備
     const user = userEvent.setup();
     const onTab = vi.fn();
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ tabSwitch: { ...tabSwitch, onTab } })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ tabSwitch: { ...tabSwitch, onTab } })} /> });
     const main = await screen.findByRole("button", { name: "本文" });
     // 実行
     await user.click(screen.getByRole("button", { name: "関連" }));
@@ -53,7 +53,7 @@ describe("DetailHeader", () => {
   // tabSwitch が null なら切り替えのボタンを描かない（正常系）
   test("detail_header_when_tab_switch (null)", async () => {
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ tabSwitch: null })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ tabSwitch: null })} /> });
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.queryByRole("button", { name: "本文" })).not.toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("DetailHeader", () => {
     const doc = { id: "A-1", title: "目次の資料の題", status: "確認中", body: "docs/A-1.mark.md" };
     const data = { ...DATA, decisions: [], docs: [doc], bodies: { "docs/A-1.mark.md": "# 目的\n\n本文\n\n## 保存先" } } as unknown as MindmapData;
     // 実行
-    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);
+    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} /> });
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.getByText("A-1")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("DetailHeader", () => {
     const doc = { id: "A-1", title: "資料の題", status: "確認中", body: "docs/A-1.mark.md", ...(filePath === undefined ? {} : { file_path: filePath }) };
     const data = { ...DATA, decisions: [], docs: [doc], bodies: { "docs/A-1.mark.md": "本文" } } as unknown as MindmapData;
     // 実行
-    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);
+    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} /> });
     const exportButton = await screen.findByRole("button", { name: "エクスポート" });
     // 検証
     const copy = screen.queryByRole("button", { name: "パスをコピー" });
@@ -99,7 +99,7 @@ describe("DetailHeader", () => {
     { name: "editing", editing: true, pressed: "true" },
   ])("detail_header_when_edit_toggle ($name)", async ({ editing, pressed }) => {
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ editable: true, editing })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ editable: true, editing })} /> });
     const edit = await screen.findByRole("button", { name: "編集する" });
     // 検証
     expect(edit).toHaveAttribute("aria-pressed", pressed);
@@ -112,7 +112,7 @@ describe("DetailHeader", () => {
     { sibling: null, expected: false },
   ])("detail_header_when_sibling (expected: $expected)", async ({ sibling, expected }) => {
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ sibling })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ sibling })} /> });
     // 検証
     const back = await screen.findByRole("button", { name: "前の項目へ戻る" });
     const position = screen.queryByText("2 / 3");
@@ -132,7 +132,7 @@ describe("DetailHeader", () => {
   ])("detail_header_when_history_edge ($name)", async ({ trail, press, back, forward }) => {
     // 準備
     const user = userEvent.setup();
-    const { router } = await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props()} />);
+    const { router } = await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props()} /> });
     await act(async () => {
       await router.navigate({ to: "/", search: { tab: "decisions", id: "D-2", f: {} }, replace: true, state: (previous) => ({ ...previous, trail, seq: trail.seqs[trail.position] }) });
     });
@@ -167,11 +167,10 @@ describe("DetailHeader", () => {
     const onPrev = vi.fn();
     const onNext = vi.fn();
     await renderInPreviewRouter(
-      "/?tab=decisions&id=D-2",
-      <>
+      { path: "/?tab=decisions&id=D-2", ui: <>
         <DetailHeader {...props({ sibling: { position: 2, total: 3, onPrev, onNext } })} />
         <input aria-label="入力欄" />
-      </>,
+      </> },
     );
     await screen.findByText("2 / 3");
     const input = screen.getByRole("textbox", { name: "入力欄" });
@@ -192,7 +191,7 @@ describe("DetailHeader", () => {
       posts.push(await request.json());
       return HttpResponse.json({ favorites: ["D-2"] });
     }));
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ editable: true })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ editable: true })} /> });
     const star = await screen.findByRole("button", { name: "保存先を決めるをお気に入りに登録" });
     const edit = screen.getByRole("button", { name: "編集する" });
     // 実行
@@ -213,7 +212,7 @@ describe("DetailHeader", () => {
     const user = userEvent.setup();
     const onLocate = vi.fn();
     const tabSwitch = { tab: "main" as const, onTab: vi.fn(), comments: true, commentCount: 0 };
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ tabSwitch, locate: { disabled, onLocate } })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ tabSwitch, locate: { disabled, onLocate } })} /> });
     const button = await screen.findByRole("button", { name: "一覧で場所を表示する" });
     // 実行
     await user.click(button);
@@ -231,7 +230,7 @@ describe("DetailHeader", () => {
   // locate が null ならボタンを描かない（正常系）
   test("detail_header_when_locate (null)", async () => {
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ locate: null })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ locate: null })} /> });
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.queryByRole("button", { name: "一覧で場所を表示する" })).not.toBeInTheDocument();
@@ -245,7 +244,7 @@ describe("DetailHeader", () => {
     // 準備
     const user = userEvent.setup();
     const onToggleFull = vi.fn();
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ full, onToggleFull })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ full, onToggleFull })} /> });
     const row = (await screen.findByRole("button", { name: "次の項目へ進む" })).parentElement;
     // 実行
     await user.click(screen.getByRole("button", { name: toggle }));
@@ -259,7 +258,7 @@ describe("DetailHeader", () => {
   // 編集できない指定では「編集する」のボタンを描かない（正常系）
   test("detail_header_when_not_editable", async () => {
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ editable: false })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ editable: false })} /> });
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.queryByRole("button", { name: "編集する" })).not.toBeInTheDocument();
@@ -276,7 +275,7 @@ describe("DetailHeader", () => {
       external_docs: { "A-1": { status: "ok", missing: null, body: "# プロンプト 1\n", marked_body: null, body_format: "converted", conversion_error: null } },
     } as unknown as MindmapData;
     // 実行
-    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);
+    await renderInPreviewRouter({ path: "/?tab=docs&id=A-1", ui: <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} /> });
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.getByRole("button", { name: "エクスポート" })).toBeInTheDocument();
@@ -290,7 +289,7 @@ describe("DetailHeader tooltips", () => {
     { full: true, name: "元の大きさに戻す", title: "元の大きさに戻す（Esc）" },
   ])("detail_header_when_close_title ($name)", async ({ full, name, title }) => {
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ full })} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-2", ui: <DetailHeader {...props({ full })} /> });
     // 検証
     expect(await screen.findByRole("button", { name })).toHaveAttribute("data-tooltip", title);
     expect(screen.getByRole("button", { name })).toHaveAttribute("aria-keyshortcuts", "Escape");

@@ -20,7 +20,7 @@ vi.mock("@/shared/stores/prefs-store", async (importOriginal) => ({
 // スレッドの画面が読み込む文字起こしの状態（使用しない）
 const transcription = http.get("/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null }));
 
-const thread = (id: string, status: "open" | "closed", summary: string) => ({
+const thread = ({ id, status, summary }: { id: string; status: "open" | "closed"; summary: string }) => ({
   id,
   status,
   summary,
@@ -42,7 +42,7 @@ describe("CommentsPanel", () => {
   // スレッドを並べる（正常系）
   test("comments_panel", async () => {
     // 準備
-    server.use(http.get("/api/threads", () => HttpResponse.json({ threads: [thread("TH-1", "open", "一つ目"), thread("TH-2", "open", "二つ目"), thread("TH-3", "closed", "三つ目")] })));
+    server.use(http.get("/api/threads", () => HttpResponse.json({ threads: [thread({ id: "TH-1", status: "open", summary: "一つ目" }), thread({ id: "TH-2", status: "open", summary: "二つ目" }), thread({ id: "TH-3", status: "closed", summary: "三つ目" })] })));
     // 実行
     renderRoute("/?panel=comments");
     // 検証
@@ -82,7 +82,7 @@ describe("CommentsPanel", () => {
       });
       return 0;
     });
-    server.use(transcription, http.get("/api/threads", () => HttpResponse.json({ threads: [thread("TH-1", "open", "一つ目"), thread("TH-2", "open", "二つ目")] })));
+    server.use(transcription, http.get("/api/threads", () => HttpResponse.json({ threads: [thread({ id: "TH-1", status: "open", summary: "一つ目" }), thread({ id: "TH-2", status: "open", summary: "二つ目" })] })));
     renderRoute("/?panel=comments&thread=TH-2");
     const panel = await screen.findByRole("dialog", { name: "コメント" });
     // 実行
@@ -96,7 +96,7 @@ describe("CommentsPanel", () => {
   // 戻す先の行が一覧に無いとき、フォーカスを移さない（正常系）
   test("comments_panel_when_back_without_row", async () => {
     // 準備（絞り込みはオープンのまま、クローズのスレッドを開く）
-    server.use(transcription, http.get("/api/threads", () => HttpResponse.json({ threads: [thread("TH-1", "open", "一つ目"), thread("TH-2", "closed", "二つ目")] })));
+    server.use(transcription, http.get("/api/threads", () => HttpResponse.json({ threads: [thread({ id: "TH-1", status: "open", summary: "一つ目" }), thread({ id: "TH-2", status: "closed", summary: "二つ目" })] })));
     renderRoute("/?panel=comments&thread=TH-2");
     const panel = await screen.findByRole("dialog", { name: "コメント" });
     await userEvent.click(await within(panel).findByRole("button", { name: "一覧へ戻る" }));
@@ -120,7 +120,7 @@ describe("CommentsPanel", () => {
     const statuses = new Map<string, "open" | "closed">(ids.map((id) => [id, "open"]));
     server.use(
       transcription,
-      http.get("/api/threads", () => HttpResponse.json({ threads: ids.map((id) => thread(id, statuses.get(id) ?? "open", `${id} の話`)) })),
+      http.get("/api/threads", () => HttpResponse.json({ threads: ids.map((id) => thread({ id, status: statuses.get(id) ?? "open", summary: `${id} の話` })) })),
       http.post("/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
       http.patch("/api/threads/:id", ({ params }) => {
         statuses.set(String(params["id"]), "closed");
@@ -180,7 +180,7 @@ describe("CommentsPanel", () => {
       usePanelWidthStore.setState({ leftWidth: 520 });
       server.use(
         transcription,
-        http.get("/api/threads", () => HttpResponse.json({ threads: [thread("TH-1", "open", "一つ目")] })),
+        http.get("/api/threads", () => HttpResponse.json({ threads: [thread({ id: "TH-1", status: "open", summary: "一つ目" })] })),
         http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
       );
       // 実行
@@ -196,7 +196,7 @@ describe("CommentsPanel", () => {
   test("comments_panel_when_detail_raised", async () => {
     // 準備
     window.innerWidth = 1440;
-    const { container, router } = await renderInPreviewRouter("/?panel=comments", <CommentsPanel onOpenItem={vi.fn()} onOpenChangeSet={vi.fn()} detailRaised />);
+    const { container, router } = await renderInPreviewRouter({ path: "/?panel=comments", ui: <CommentsPanel onOpenItem={vi.fn()} onOpenChangeSet={vi.fn()} detailRaised /> });
     const panel = await screen.findByRole("dialog", { name: "コメント" });
     // 実行
     const scrim = container.querySelector<HTMLElement>("[data-scrim]");
@@ -210,7 +210,7 @@ describe("CommentsPanel", () => {
   // 右のパネルの後ろになった間は操作できない（正常系）
   test.each([true, false])("comments_panel_when_inert (%s)", async (inert) => {
     // 実行
-    await renderInPreviewRouter("/?panel=comments", <CommentsPanel onOpenItem={vi.fn()} onOpenChangeSet={vi.fn()} inert={inert} />);
+    await renderInPreviewRouter({ path: "/?panel=comments", ui: <CommentsPanel onOpenItem={vi.fn()} onOpenChangeSet={vi.fn()} inert={inert} /> });
     // 検証
     expect((await screen.findByRole("dialog", { name: "コメント" })).hasAttribute("inert")).toBe(inert);
   });
@@ -221,7 +221,7 @@ describe("CommentsPanel close and Esc", () => {
     server.use(
       transcription,
       http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
-      http.get("/api/threads", () => HttpResponse.json({ threads: [{ ...thread("TH-1", "open", "一つ目"), tags: ["画面"] }] })),
+      http.get("/api/threads", () => HttpResponse.json({ threads: [{ ...thread({ id: "TH-1", status: "open", summary: "一つ目" }), tags: ["画面"] }] })),
       http.post("/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
     );
   };
@@ -298,7 +298,7 @@ describe("CommentsPanel focus", () => {
   ])("comments_panel_when_closed ($name)", async ({ close }) => {
     // 準備
     server.use(transcription);
-    await renderInPreviewRouter("/?panel=comments", <PanelHost />);
+    await renderInPreviewRouter({ path: "/?panel=comments", ui: <PanelHost /> });
     await waitFor(() => { expect(screen.getByRole("heading", { name: "コメント" })).toHaveFocus(); });
     // 実行
     await close();

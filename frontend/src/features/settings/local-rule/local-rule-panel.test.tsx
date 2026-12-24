@@ -34,7 +34,7 @@ describe("LocalRulePanel", () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
     // 実行
-    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
     // 検証
     await waitFor(() => { expect(screen.getByRole("complementary", { name: "ローカルルール" })).toHaveTextContent("案は 3 つまで"); });
     expect(screen.getByRole("heading", { name: "CLAUDE.md" })).toHaveFocus();
@@ -45,7 +45,7 @@ describe("LocalRulePanel", () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1, path: "/home/u/ws/CLAUDE.md" })));
     // 実行
-    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
     // 検証
     const copy = await screen.findByRole("button", { name: "パスをコピー" });
     const edit = screen.getByRole("button", { name: "編集する" });
@@ -61,7 +61,7 @@ describe("LocalRulePanel", () => {
       ),
     );
     // 実行
-    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
     // 検証
     expect(await screen.findByRole("alert")).toHaveTextContent("CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。");
     expect(screen.queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
@@ -71,7 +71,7 @@ describe("LocalRulePanel", () => {
   test("local_rule_panel_when_close", async () => {
     // 準備
     const onClose = vi.fn();
-    await renderInPreviewRouter("/", <LocalRulePanel onClose={onClose} />);
+    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={onClose} /> });
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "ローカルルールを閉じる" }));
     // 検証
@@ -93,7 +93,7 @@ describe("LocalRulePanel", () => {
         }),
       ),
     );
-    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
     const pane = screen.getByRole("complementary", { name: "ローカルルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     // 実行
@@ -109,7 +109,7 @@ describe("LocalRulePanel", () => {
   test("local_rule_panel_when_edit", async () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
     const pane = screen.getByRole("complementary", { name: "ローカルルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     await userEvent.click(within(pane).getByRole("button", { name: "コメント" }));
@@ -132,7 +132,7 @@ describe("LocalRulePanel", () => {
   test("local_rule_panel_when_comments_while_editing", async () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
     const pane = screen.getByRole("complementary", { name: "ローカルルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
@@ -153,7 +153,7 @@ describe("LocalRulePanel", () => {
   test("local_rule_panel_when_full", async () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/?rule=1", ui: <LocalRulePanel onClose={vi.fn()} /> });
     const pane = screen.getByRole("complementary", { name: "ローカルルール" });
     await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
     await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
@@ -182,11 +182,11 @@ describe("LocalRulePanel", () => {
       useEffect(() => { onApi(api); });
       return api.search.rule === "1" ? <LocalRulePanel onClose={vi.fn()} /> : null;
     };
-    const { router } = await renderInPreviewRouter("/?tab=decisions", <Host />);
-    act(() => { onApi.mock.lastCall?.[0].openItem("D-1"); });
+    const { router } = await renderInPreviewRouter({ path: "/?tab=decisions", ui: <Host /> });
+    act(() => { onApi.mock.lastCall?.[0].openItem({ id: "D-1" }); });
     await waitFor(() => { expect(onApi.mock.lastCall?.[0].search.id).toBe("D-1"); });
     // 実行（開く）
-    act(() => { onApi.mock.lastCall?.[0].setRule(true); });
+    act(() => { onApi.mock.lastCall?.[0].setRule({ open: true }); });
     // 検証
     const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
     expect(within(pane).getByRole("button", { name: "前の項目へ戻る" })).not.toHaveAttribute("aria-disabled");
@@ -204,7 +204,7 @@ describe("LocalRulePanel header and scope", () => {
   test("local_rule_panel_when_close_title", async () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
     // 検証（ペイン）
     expect(await screen.findByRole("button", { name: "ローカルルールを閉じる" })).toHaveAttribute("data-tooltip", "閉じる");
     // 実行
@@ -218,7 +218,7 @@ describe("LocalRulePanel header and scope", () => {
   test("local_rule_panel_selection_scope", async () => {
     // 準備
     server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
-    const { container } = await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    const { container } = await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} /> });
     await waitFor(() => { expect(screen.getByRole("complementary", { name: "ローカルルール" })).toHaveTextContent("案は 3 つまで"); });
     const scope = container.querySelector<HTMLElement>("[data-selection-scope]");
     // 実行
@@ -259,7 +259,7 @@ describe("LocalRulePanel stacking", () => {
     },
   ])("local_rule_panel_when_raised ($name)", async ({ raised, operate, layer }) => {
     // 準備
-    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} raised={raised} />);
+    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} raised={raised} /> });
     await screen.findByRole("complementary", { name: "ローカルルール" });
     // 実行
     act(operate);
@@ -282,7 +282,7 @@ describe("LocalRulePanel stacking", () => {
   // 開いたままコメントの一覧から開くと、見出しへフォーカスを移して前に出す（正常系）
   test("local_rule_panel_when_raised_later", async () => {
     // 準備
-    await renderInPreviewRouter("/", <RaisedHost />);
+    await renderInPreviewRouter({ path: "/", ui: <RaisedHost /> });
     await screen.findByRole("complementary", { name: "ローカルルール" });
     const button = screen.getByRole("button", { name: "切り替える" });
     act(() => {
@@ -305,7 +305,7 @@ describe("LocalRulePanel stacking", () => {
   // 後ろの画面の間は操作できない（正常系）
   test.each([true, false])("local_rule_panel_when_inert (%s)", async (inert) => {
     // 実行
-    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} inert={inert} />);
+    await renderInPreviewRouter({ path: "/", ui: <LocalRulePanel onClose={vi.fn()} inert={inert} /> });
     // 検証
     expect((await screen.findByRole("complementary", { name: "ローカルルール" })).hasAttribute("inert")).toBe(inert);
   });

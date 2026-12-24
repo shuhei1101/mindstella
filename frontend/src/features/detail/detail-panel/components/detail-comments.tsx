@@ -141,17 +141,17 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
   }, [scroller]);
 
   // 書き換えを描き終えてから、箇所を添えた入力欄へフォーカスを移す
-  const focusAfter = (update: () => void, selector: string): void => {
+  const focusAfter = ({ update, selector }: { update: () => void; selector: string }): void => {
     flushSync(update);
     host.current?.querySelector<HTMLElement>(selector)?.focus();
   };
   // 箇所を入力に添え、閉じていれば開いて入力欄へ移る
   const attachLoc = (location: Location): void => {
-    focusAfter(() => {
+    focusAfter({ update: () => {
       if (!formOpen) writePrefs({ commentFormClosed: null });
       setLoc(location);
       setEntry(null);
-    }, "textarea[name=body]");
+    }, selector: "textarea[name=body]" });
   };
   const attach = useRef(attachLoc);
   // 選んだ文字列の改行と連続する空白を空白 1 つにし、全体の検索のモーダルの検索の言葉にして開く
@@ -202,7 +202,7 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
     onBodyChange: (next) => {
       if (next === "") setLoc(null);
       setForm({ body: next, status: "idle", count: null, detail: null });
-      saveDraft({ target: id, loc, thread: null, body: next }, true);
+      saveDraft({ draft: { target: id, loc, thread: null, body: next }, now: true });
     },
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>(`form[data-id="${CSS.escape(id)}"] textarea`);
@@ -236,14 +236,14 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
         onInput={(next) => {
           voice.clearResult();
           setForm({ body: next, status: "idle", count: null, detail: null });
-          saveDraft({ target: id, loc, thread: null, body: next });
+          saveDraft({ draft: { target: id, loc, thread: null, body: next } });
         }}
         onClearLoc={() => { setLoc(null); }}
         onCopyBody={(value) => { void navigator.clipboard.writeText(value); }}
-        onBlur={(value) => { saveDraft({ target: id, loc, thread: null, body: value }, true); }}
-        onSubmit={(target, location, value) => {
+        onBlur={(value) => { saveDraft({ draft: { target: id, loc, thread: null, body: value }, now: true }); }}
+        onSubmit={({ target, loc: location, body: value }) => {
           setForm((current) => ({ ...current, status: "saving" }));
-          flight.run(() => add.mutateAsync(
+          flight.run({ task: () => add.mutateAsync(
             { target, loc: location, body: value },
             {
               onSuccess: (result) => {
@@ -251,11 +251,11 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
                   setLoc(null);
                   setForm({ body: "", status: "saved", count: (result as { count?: number }).count ?? null, detail: null });
                 });
-                focusAfterAdded(sendForm.current, focusTarget);
+                focusAfterAdded({ form: sendForm.current, target: focusTarget });
               },
               onError: (error) => { setForm((current) => ({ ...current, status: "failed", detail: error instanceof AppError ? error.message : null })); },
             },
-          ));
+          ) });
         }}
       />
       {entry === null ? null : (
@@ -293,7 +293,7 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
   const [opened, setOpened] = useState<Record<string, boolean>>({});
 
   // 書き換えを描き終えてから、その行の要素へフォーカスを移す（行の修正・入力欄・元に戻す）
-  const focusAfter = (update: () => void, selector: string): void => {
+  const focusAfter = ({ update, selector }: { update: () => void; selector: string }): void => {
     flushSync(update);
     host.current?.querySelector<HTMLElement>(selector)?.focus();
   };
@@ -313,7 +313,7 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
     },
     onEdited: () => {
       // 「修正」で閉じたときと同じく、行を閉じてその行の「修正」のボタンへフォーカスを移す
-      if (editing !== null) focusAfter(stopEditing, `[data-focus="edit:${editing.id}"]`);
+      if (editing !== null) focusAfter({ update: stopEditing, selector: `[data-focus="edit:${editing.id}"]` });
     },
   });
   return (
@@ -341,7 +341,7 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
                 return (
                   <li key={item.id} className={classes.item}>
                     <span role="status" className={classes.label}>コメントを削除しました。</span>
-                    <PendingButton variant="subtle" data-focus={`undo:${item.id}`} pending={add.isPending && add.variables.id === item.id} disabled={flight.running} onClick={() => { flight.run(() => add.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, body: item.body }, { onSuccess: () => { focusAfter(() => { setRemoved((current) => current.filter((one) => one.id !== item.id)); }, `[data-focus="edit:${item.id}"]`); } })); }}>
+                    <PendingButton variant="subtle" data-focus={`undo:${item.id}`} pending={add.isPending && add.variables.id === item.id} disabled={flight.running} onClick={() => { flight.run({ task: () => add.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, body: item.body }, { onSuccess: () => { focusAfter({ update: () => { setRemoved((current) => current.filter((one) => one.id !== item.id)); }, selector: `[data-focus="edit:${item.id}"]` }); } }) }); }}>
                       <Icon name="undo" />
                       元に戻す
                     </PendingButton>
@@ -354,10 +354,10 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
                     <span className={classes.label}>{item.loc === null ? "" : locationLabel(item.loc)}</span>
                     {editing?.id === item.id ? null : (
                       <>
-                        <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter(() => { startEditing(item.id); }, `[data-comment="${item.id}"] textarea`); }}>
+                        <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter({ update: () => { startEditing(item.id); }, selector: `[data-comment="${item.id}"] textarea` }); }}>
                           <Icon name="edit" />
                         </ActionIcon>
-                        <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} data-tooltip="削除" pending={remove.isPending && remove.variables === item.id} disabled={flight.running} onClick={() => { flight.run(() => remove.mutateAsync(item.id, { onSuccess: () => { flushSync(() => { setRemoved((current) => [...current, item]); }); } }), () => { host.current?.querySelector<HTMLElement>(`[data-focus="undo:${item.id}"]`)?.focus(); }); }}>
+                        <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} data-tooltip="削除" pending={remove.isPending && remove.variables === item.id} disabled={flight.running} onClick={() => { flight.run({ task: () => remove.mutateAsync(item.id, { onSuccess: () => { flushSync(() => { setRemoved((current) => [...current, item]); }); } }), after: () => { host.current?.querySelector<HTMLElement>(`[data-focus="undo:${item.id}"]`)?.focus(); } }); }}>
                           <Icon name="trash" />
                         </PendingButton>
                       </>
@@ -388,15 +388,15 @@ export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOp
                       onVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => {
-                        focusAfter(stopEditing, `[data-focus="edit:${item.id}"]`);
+                        focusAfter({ update: stopEditing, selector: `[data-focus="edit:${item.id}"]` });
                       }}
-                      onSubmit={(target, body) => {
-                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { focusAfter(stopEditing, `[data-focus="edit:${target}"]`); }, onError: (error) => { failEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
+                      onSubmit={({ id: target, body }) => {
+                        flight.run({ task: () => update.mutateAsync({ id: target, body }, { onSuccess: () => { focusAfter({ update: stopEditing, selector: `[data-focus="edit:${target}"]` }); }, onError: (error) => { failEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }) });
                       }}
                     />
                   ) : (
-                    <ReviewBodyFold id={item.id} label={label} body={item.body ?? ""} titles={titles} index={index} changeSets={changeSets} focus="detail-" open={opened[item.id] ?? false} onToggle={(target, open) => { setOpened((current) => ({ ...current, [target]: open })); }} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet}>
-                      {(content, toggle) => (
+                    <ReviewBodyFold id={item.id} label={label} body={item.body ?? ""} titles={titles} index={index} changeSets={changeSets} focus="detail-" open={opened[item.id] ?? false} onToggle={({ id: target, open }) => { setOpened((current) => ({ ...current, [target]: open })); }} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet}>
+                      {({ body: content, toggle }) => (
                         <>
                           {content}
                           {toggle === null ? null : <div className={classes.moreRow}>{toggle}</div>}

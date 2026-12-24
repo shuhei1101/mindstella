@@ -12,7 +12,7 @@ describe("nextCardSort", () => {
     { current: { key: "updated", dir: "asc" }, key: "default", expected: { key: "default", dir: "asc" } },
   ])("next_card_sort", ({ current, key, expected }) => {
     // 実行・検証
-    expect(nextCardSort(current, key)).toEqual(expected);
+    expect(nextCardSort({ current, key })).toEqual(expected);
   });
 });
 
@@ -24,7 +24,7 @@ describe("cardSortToParam", () => {
     { value: { key: "created", dir: "asc" }, initial: INITIAL_CARD_SORT.decisions, expected: "created" },
   ])("card_sort_to_param", ({ value, initial, expected }) => {
     // 実行・検証
-    expect(cardSortToParam(value, initial)).toBe(expected);
+    expect(cardSortToParam({ value, initial })).toBe(expected);
   });
 });
 
@@ -37,7 +37,7 @@ describe("cardSortFromParam", () => {
     { sort: "-created", expected: { key: "created", dir: "desc" } },
   ])("card_sort_from_param", ({ sort, expected }) => {
     // 実行・検証
-    expect(cardSortFromParam(sort, INITIAL_CARD_SORT.docs)).toEqual(expected);
+    expect(cardSortFromParam({ sort, initial: INITIAL_CARD_SORT.docs })).toEqual(expected);
   });
 });
 

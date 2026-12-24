@@ -47,7 +47,7 @@ const rawChunks = async (database: string): Promise<{ id: string; seq: number; d
 };
 
 /** 録音を 1 件と断片をデータベースへ直接残す */
-const seed = async (database: string, recording: PersistedRecording, chunks: readonly string[] = []): Promise<void> => {
+const seed = async ({ database, recording, chunks = [] }: { database: string; recording: PersistedRecording; chunks?: readonly string[] }): Promise<void> => {
   const data = await Promise.all(chunks.map((text) => new Blob([text]).arrayBuffer()));
   const db = await openRaw(database);
   const transaction = db.transaction(["recordings", "chunks"], "readwrite");
@@ -98,17 +98,17 @@ describe("beginPersist", () => {
     const database = uniqueDatabase();
     created.push(database);
     // 実行
-    const handle = await beginPersist(META, { database });
+    const handle = await beginPersist({ meta: META, database });
     if (handle === null) throw new Error("残せない");
-    const first = await handle.append(new Blob(["abc"]), { phase: "recording", elapsed: 1 });
-    const second = await handle.append(new Blob(["def"]), { phase: "recording", elapsed: 2 });
+    const first = await handle.append({ chunk: new Blob(["abc"]), progress: { phase: "recording", elapsed: 1 } });
+    const second = await handle.append({ chunk: new Blob(["def"]), progress: { phase: "recording", elapsed: 2 } });
     await handle.update({ phase: "paused", elapsed: 2 });
     // 検証
     expect([first, second]).toEqual(["saved", "saved"]);
     const [recording] = await rawRecordings(database);
     expect(recording).toMatchObject({ id: handle.id, chunks: 2, bytes: 6, phase: "paused", elapsed: 2, view: "panel" });
     if (recording === undefined) throw new Error("録音が無い");
-    const audio = await loadPersistedAudio(recording, { database });
+    const audio = await loadPersistedAudio({ recording, database });
     expect(audio.size).toBe(6);
     expect(audio.type).toBe("audio/webm");
     await handle.remove();
@@ -119,14 +119,14 @@ describe("beginPersist", () => {
     // 準備
     const database = uniqueDatabase();
     created.push(database);
-    const handle = await beginPersist(META, { database, limit: 6 });
+    const handle = await beginPersist({ meta: META, database, limit: 6 });
     if (handle === null) throw new Error("残せない");
     // 実行
     const results = [
-      await handle.append(new Blob(["abc"]), { phase: "recording", elapsed: 1 }),
-      await handle.append(new Blob(["def"]), { phase: "recording", elapsed: 2 }),
-      await handle.append(new Blob(["g"]), { phase: "recording", elapsed: 3 }),
-      await handle.append(new Blob(["h"]), { phase: "recording", elapsed: 4 }),
+      await handle.append({ chunk: new Blob(["abc"]), progress: { phase: "recording", elapsed: 1 } }),
+      await handle.append({ chunk: new Blob(["def"]), progress: { phase: "recording", elapsed: 2 } }),
+      await handle.append({ chunk: new Blob(["g"]), progress: { phase: "recording", elapsed: 3 } }),
+      await handle.append({ chunk: new Blob(["h"]), progress: { phase: "recording", elapsed: 4 } }),
     ];
     // 検証
     expect(results).toEqual(["saved", "saved", "over-limit", "over-limit"]);
@@ -141,7 +141,7 @@ describe("beginPersist", () => {
       throw new DOMException("x", "InvalidStateError");
     });
     // 実行
-    const handle = await beginPersist(META, { database: uniqueDatabase() });
+    const handle = await beginPersist({ meta: META, database: uniqueDatabase() });
     // 検証
     expect(handle).toBeNull();
     const { held = [] } = await navigator.locks.query();
@@ -155,15 +155,15 @@ describe("listPersisted", () => {
     // 準備
     const database = uniqueDatabase();
     created.push(database);
-    await seed(database, recordingOf({ id: "B", startedAt: 2 }), ["b"]);
-    await seed(database, recordingOf({ id: "A", startedAt: 1 }), ["a"]);
-    await seed(database, recordingOf({ id: "C", startedAt: 3 }), ["c"]);
-    await seed(database, recordingOf({ id: "E", startedAt: 4, chunks: 0, bytes: 0 }));
-    await seed(database, recordingOf({ id: "D", workspace: "W2", startedAt: 0 }), ["d"]);
+    await seed({ database, recording: recordingOf({ id: "B", startedAt: 2 }), chunks: ["b"] });
+    await seed({ database, recording: recordingOf({ id: "A", startedAt: 1 }), chunks: ["a"] });
+    await seed({ database, recording: recordingOf({ id: "C", startedAt: 3 }), chunks: ["c"] });
+    await seed({ database, recording: recordingOf({ id: "E", startedAt: 4, chunks: 0, bytes: 0 }) });
+    await seed({ database, recording: recordingOf({ id: "D", workspace: "W2", startedAt: 0 }), chunks: ["d"] });
     const releaseC = holdLock("C");
     const releaseE = holdLock("E");
     // 実行
-    const listed = await listPersisted("W1", { database });
+    const listed = await listPersisted({ workspace: "W1", database });
     // 検証
     expect(listed.map((entry) => entry.recording.id)).toEqual(["A", "B"]);
     expect((await rawRecordings(database)).map((recording) => recording.id).sort()).toEqual(["A", "B", "C", "D", "E"]);
@@ -177,9 +177,9 @@ describe("listPersisted", () => {
     // 準備
     const database = uniqueDatabase();
     created.push(database);
-    await seed(database, recordingOf({ id: "A", chunks: 0, bytes: 0 }));
+    await seed({ database, recording: recordingOf({ id: "A", chunks: 0, bytes: 0 }) });
     // 実行
-    const listed = await listPersisted("W1", { database });
+    const listed = await listPersisted({ workspace: "W1", database });
     // 検証
     expect(listed).toEqual([]);
     expect(await rawRecordings(database)).toEqual([]);
@@ -193,9 +193,9 @@ describe("loadPersistedAudio", () => {
     const database = uniqueDatabase();
     created.push(database);
     const recording = recordingOf({ id: "A", chunks: 2, bytes: 6 });
-    await seed(database, recording, ["abc", "def"]);
+    await seed({ database, recording, chunks: ["abc", "def"] });
     // 実行
-    const audio = await loadPersistedAudio(recording, { database });
+    const audio = await loadPersistedAudio({ recording, database });
     // 検証
     expect(await audio.text()).toBe("abcdef");
     expect(audio.type).toBe("audio/webm");
@@ -208,10 +208,10 @@ describe("removePersisted", () => {
     // 準備
     const database = uniqueDatabase();
     created.push(database);
-    await seed(database, recordingOf({ id: "A" }), ["a"]);
-    await seed(database, recordingOf({ id: "B" }), ["b"]);
+    await seed({ database, recording: recordingOf({ id: "A" }), chunks: ["a"] });
+    await seed({ database, recording: recordingOf({ id: "B" }), chunks: ["b"] });
     // 実行
-    await removePersisted("A", { database });
+    await removePersisted({ id: "A", database });
     // 検証
     expect((await rawRecordings(database)).map((recording) => recording.id)).toEqual(["B"]);
     expect((await rawChunks(database)).map((chunk) => chunk.id)).toEqual(["B"]);

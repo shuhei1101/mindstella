@@ -26,7 +26,7 @@ export const SettingsConfirmDialog = ({ open, onOpenChange, from, to, onSaved, r
   const busy = save.isPending;
   const handleSave = (): void => {
     setError(null);
-    flight.run(() => save.mutateAsync(
+    flight.run({ task: () => save.mutateAsync(
       { visible_kinds: [...to.visibleKinds] },
       {
         onSuccess: () => {
@@ -37,7 +37,7 @@ export const SettingsConfirmDialog = ({ open, onOpenChange, from, to, onSaved, r
           setError(reason instanceof AppError ? `保存できませんでした。${reason.message}` : "保存できませんでした。サーバーが止まっています。起動スクリプトで再起動し、画面を再読み込みしてから保存してください。");
         },
       },
-    ));
+    ) });
   };
   return (
     <ModalFrame

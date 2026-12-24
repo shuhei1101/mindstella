@@ -41,7 +41,7 @@ const recordPosts = (respond: (body: { id: string; favorite: boolean }) => Respo
 };
 
 /** problem+json の失敗の応答 */
-const problem = (status: number, detail: string): Response => HttpResponse.json({ type: "about:blank", title: "Error", status, detail }, { status, headers: { "Content-Type": "application/problem+json" } });
+const problem = ({ status, detail }: { status: number; detail: string }): Response => HttpResponse.json({ type: "about:blank", title: "Error", status, detail }, { status, headers: { "Content-Type": "application/problem+json" } });
 
 describe("useFavorites", () => {
   // 記録のお気に入りと端末の上書き（正常系）
@@ -53,7 +53,7 @@ describe("useFavorites", () => {
     stubRecords({ favorites });
     localStorage.setItem(PREFS_KEY, JSON.stringify(stored));
     // 実行
-    const { result } = await renderPreviewHook("/", useFavorites);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
     // 検証
     await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(ids); });
     expect(result.current?.first).toBe(first);
@@ -73,7 +73,7 @@ describe("useFavorites", () => {
       await gate;
       return HttpResponse.json({ favorites: ["D-1", "D-2"] });
     }));
-    const { result } = await renderPreviewHook("/", useFavorites);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
     await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1"]); });
     // 実行
     act(() => { result.current?.toggle("D-2"); });
@@ -88,8 +88,8 @@ describe("useFavorites", () => {
   test("use_favorites_when_toggle_failed", async () => {
     // 準備
     stubRecords({ favorites: ["D-1"] });
-    recordPosts(() => problem(500, "書き込めません"));
-    const { result } = await renderPreviewHook("/", () => ({ favorites: useFavorites(), notice: useFavoriteNotice() }));
+    recordPosts(() => problem({ status: 500, detail: "書き込めません" }));
+    const { result } = await renderPreviewHook({ path: "/", useHook: () => ({ favorites: useFavorites(), notice: useFavoriteNotice() }) });
     await waitFor(() => { expect([...(result.current?.favorites.ids ?? [])]).toEqual(["D-1"]); });
     // 実行
     act(() => { result.current?.favorites.toggle("D-1"); });
@@ -108,7 +108,7 @@ describe("useFavorites", () => {
     document.body.append(data);
     resetEmbeddedDataForTest();
     const posts = recordPosts(() => HttpResponse.json({ favorites: [] }));
-    const { result } = await renderPreviewHook("/", useFavorites);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
     await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1"]); });
     // 実行
     act(() => { result.current?.toggle("D-1"); });
@@ -122,7 +122,7 @@ describe("useFavorites", () => {
   test("use_favorites_when_clear_only", async () => {
     // 準備
     localStorage.setItem(PREFS_KEY, JSON.stringify({ minimap: false, favoritesOnly: true }));
-    const { result } = await renderPreviewHook("/", useFavorites);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useFavorites });
     // 実行
     act(() => { result.current?.clearOnly(); });
     // 検証
@@ -142,7 +142,7 @@ describe("useLegacyFavoritesMigration", () => {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ favorites: legacy }));
     const posts = recordPosts((body) => HttpResponse.json({ favorites: [body.id] }));
     // 実行
-    await renderPreviewHook("/", () => { useLegacyFavoritesMigration(); return null; });
+    await renderPreviewHook({ path: "/", useHook: () => { useLegacyFavoritesMigration(); return null; } });
     // 検証
     await waitFor(() => { expect(readPrefs().favorites).toBeUndefined(); });
     expect(posts).toEqual(expected);
@@ -153,9 +153,9 @@ describe("useLegacyFavoritesMigration", () => {
     // 準備
     stubRecords({ docs: DOCS, favorites: [] });
     localStorage.setItem(PREFS_KEY, JSON.stringify({ favorites: ["A-2", "A-3"] }));
-    const posts = recordPosts(() => problem(500, "書き込めません"));
+    const posts = recordPosts(() => problem({ status: 500, detail: "書き込めません" }));
     // 実行
-    const { result } = await renderPreviewHook("/", () => { useLegacyFavoritesMigration(); return useFavoriteNotice(); });
+    const { result } = await renderPreviewHook({ path: "/", useHook: () => { useLegacyFavoritesMigration(); return useFavoriteNotice(); } });
     // 検証
     await waitFor(() => { expect(posts).toEqual([{ id: "A-2", favorite: true }]); });
     await new Promise((resolve) => setTimeout(resolve, 50));

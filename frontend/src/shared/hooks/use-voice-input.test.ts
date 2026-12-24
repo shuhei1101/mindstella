@@ -27,9 +27,9 @@ afterEach(() => {
 });
 
 /** D-1 のコメントの入力の音声入力の hook を、中身の書き換えを記録して描く */
-const renderVoice = async (body: string, key = "D-1#") => {
+const renderVoice = async ({ body, key = "D-1#" }: { body: string; key?: string }) => {
   const onBodyChange = vi.fn();
-  const rendered = await renderPreviewHook("/", () =>
+  const rendered = await renderPreviewHook({ path: "/", useHook: () =>
     useVoiceInput({
       key,
       destination: { target: "D-1", loc: null },
@@ -38,7 +38,7 @@ const renderVoice = async (body: string, key = "D-1#") => {
       body,
       onBodyChange,
       getSelection: () => ({ start: body.length, end: body.length }),
-    }),
+    }) },
   );
   return { ...rendered, onBodyChange };
 };
@@ -75,7 +75,7 @@ describe("useTranscriptionStatus", () => {
     // 準備
     server.use(http.get("/api/transcription", () => HttpResponse.json({ ...AVAILABLE, available: false, reason: "stopped", detail: "x" })));
     // 実行
-    const { result } = await renderPreviewHook("/", useTranscriptionStatus);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useTranscriptionStatus });
     // 検証
     await waitFor(() => expect(result.current.data?.reason).toBe("stopped"));
   });
@@ -101,7 +101,7 @@ describe("useVoiceInput", () => {
           }),
       ),
     );
-    const { result, onBodyChange } = await renderVoice("確認: ");
+    const { result, onBodyChange } = await renderVoice({ body: "確認: " });
     await act(() => result.current.onVoiceStart());
     // 実行
     act(() => void result.current.onVoiceDone(finish));
@@ -124,7 +124,7 @@ describe("useVoiceInput", () => {
     installFakeWakeLock();
     const api = stubDelivery();
     stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "send" } } });
-    const { result, onBodyChange } = await renderVoice("確認: ");
+    const { result, onBodyChange } = await renderVoice({ body: "確認: " });
     await act(() => result.current.onVoiceStart());
     // 実行
     await act(() => result.current.onVoiceDone("insert"));
@@ -141,14 +141,14 @@ describe("useVoiceInput", () => {
       http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
       http.post("/api/transcriptions", () => HttpResponse.json({ type: "about:blank", title: "Service Unavailable", status: 503, detail: "対応していません", reason: "unsupported" }, { status: 503 })),
     );
-    const noMicrophone = await renderVoice("");
+    const noMicrophone = await renderVoice({ body: "" });
     // 実行・検証
     expect(noMicrophone.result.current.voice).toBe("disabled");
     expect(noMicrophone.result.current.voiceReason).toBe(VOICE_TEXT.noMicrophone);
     noMicrophone.unmount();
     installFakeMedia();
     installFakeWakeLock();
-    const unsupported = await renderVoice("");
+    const unsupported = await renderVoice({ body: "" });
     await act(() => unsupported.result.current.onVoiceStart());
     await act(() => unsupported.result.current.onVoiceDone("insert"));
     await waitFor(() => expect(unsupported.result.current.voice).toBe("disabled"));
@@ -159,10 +159,10 @@ describe("useVoiceInput", () => {
   test("use_voice_input_levels", async () => {
     // 準備
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    installFakeMedia(undefined, [160, 224]);
+    installFakeMedia({ peaks: [160, 224] });
     installFakeWakeLock();
     server.use(http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)));
-    const { result } = await renderVoice("");
+    const { result } = await renderVoice({ body: "" });
     // 実行
     await act(() => result.current.onVoiceStart());
     act(() => {
@@ -186,7 +186,7 @@ describe("useVoiceInput", () => {
       http.post("/api/comments/send-now", () => HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 })),
       http.put("/api/drafts", () => HttpResponse.json({ ok: true })),
     );
-    const first = await renderVoice("");
+    const first = await renderVoice({ body: "" });
     await act(() => first.result.current.onVoiceStart());
     // 実行
     first.unmount();
@@ -194,13 +194,13 @@ describe("useVoiceInput", () => {
     await act(async () => {
       await finishVoice({ body: "", start: 0, end: 0, finish: "submit", mounted: () => false });
     });
-    const again = await renderVoice("");
+    const again = await renderVoice({ body: "" });
     // 検証
     expect(stoppedWhileAway).toBe(0);
     await waitFor(() => expect(again.result.current.status).toBe("sent"));
     again.unmount();
     await startVoice({ key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel", label: "D-2 へのコメント", body: "", selection: { start: 0, end: 0 } });
-    const other = await renderVoice("");
+    const other = await renderVoice({ body: "" });
     expect(other.result.current.voice).toBe("disabled");
     expect(other.result.current.voiceReason).toBe(VOICE_TEXT.busy);
   });
@@ -219,7 +219,7 @@ describe("useVoiceInput の修正の入力", () => {
     const api = stubDelivery(editStatus);
     const onBodyChange = vi.fn();
     const onEdited = vi.fn();
-    const { result } = await renderPreviewHook("/", () =>
+    const { result } = await renderPreviewHook({ path: "/", useHook: () =>
       useVoiceInput({
         key: "review:C-1",
         destination: { review: "C-1", thread: "TH-1", target: null },
@@ -229,7 +229,7 @@ describe("useVoiceInput の修正の入力", () => {
         onBodyChange,
         getSelection: () => ({ start: 4, end: 4 }),
         onEdited,
-      }),
+      }) },
     );
     // 実行
     await act(() => result.current.onVoiceStart());
@@ -252,7 +252,7 @@ describe("useVoiceInput の修正の入力", () => {
       http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
     );
-    const rendered = await renderVoice("確認: ");
+    const rendered = await renderVoice({ body: "確認: " });
     // 実行
     await act(() => rendered.result.current.onVoiceStart());
     act(() => rendered.result.current.onVoicePause());
@@ -276,9 +276,9 @@ describe("useVoiceInput の修正の入力", () => {
     installFakeMedia();
     server.use(http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)));
     persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording(), release: vi.fn() }]);
-    await restoreVoice("W-1", () => true);
+    await restoreVoice({ workspace: "W-1", exists: () => true });
     // 実行
-    const { result } = await renderVoice("", key);
+    const { result } = await renderVoice({ body: "", key });
     // 検証
     await waitFor(() => expect(result.current.voice).toBe(expected));
     if (expected === "restored") expect(result.current.elapsed).toBe(42);
@@ -306,7 +306,7 @@ describe("useVoiceInput の修正の入力", () => {
       }),
     );
     // 実行
-    const rendered = await renderVoice("確認: ", key);
+    const rendered = await renderVoice({ body: "確認: ", key });
     // 検証
     await waitFor(() => expect(rendered.result.current.voice).toBe(expected));
     if (expected === "disabled") {
@@ -332,8 +332,8 @@ describe("useVoiceInput の修正の入力", () => {
     stubDelivery();
     const onBodyChange = vi.fn();
     const renderAt = (position: number) =>
-      renderPreviewHook("/", () =>
-        useVoiceInput({ key: "review:C-1", destination: { review: "C-1", thread: null, target: "D-1" }, view: "panel", label: "D-1 へのコメントの修正", body: "確認: 至急", onBodyChange, getSelection: () => ({ start: position, end: position }) }),
+      renderPreviewHook({ path: "/", useHook: () =>
+        useVoiceInput({ key: "review:C-1", destination: { review: "C-1", thread: null, target: "D-1" }, view: "panel", label: "D-1 へのコメントの修正", body: "確認: 至急", onBodyChange, getSelection: () => ({ start: position, end: position }) }) },
       );
     const first = await renderAt(4);
     await act(() => first.result.current.onVoiceStart());

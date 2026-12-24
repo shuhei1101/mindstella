@@ -32,7 +32,7 @@ const decision = {
   history: [{ seq: 2, at: "2026-11-02T00:00:00+00:00", before: {}, body_diff: [{ line: 1, now: ["今の行"], before: ["前の行"] }] }],
 };
 // 見出しの切り替えのボタン
-const headerTab = (panel: HTMLElement, name: string | RegExp): HTMLElement => within(within(panel).getByRole("group", { name: "詳細の表示" })).getByRole("button", { name });
+const headerTab = ({ panel, name }: { panel: HTMLElement; name: string | RegExp }): HTMLElement => within(within(panel).getByRole("group", { name: "詳細の表示" })).getByRole("button", { name });
 const changes = { last_seq: 2, sets: [{ id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 2, added: [], changed: ["D-1"] }, { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: [] }], pending: { added: [], changed: [] } };
 
 /** 本文を mdmark の配布物の `render` で描き、テストの後に戻す（配布物は大きいため、使用するテストの中で読み込む） */
@@ -59,7 +59,7 @@ describe("DetailPanel", () => {
     expect(panel).toHaveTextContent("D-1の題");
     expect(panel).toHaveTextContent("案 A");
     expect(panel).toHaveTextContent("本文の文");
-    await userEvent.click(headerTab(panel, "関連"));
+    await userEvent.click(headerTab({ panel, name: "関連" }));
     expect(panel).toHaveTextContent("D-2の題");
   });
 
@@ -162,7 +162,7 @@ describe("DetailPanel", () => {
     // 検証
     const input = await within(panel).findByRole("textbox", { name: /D-1 へのコメント/ });
     expect(within(panel).getByRole("region", { name: "詳細の本文" })).not.toContainElement(input);
-    await userEvent.click(headerTab(panel, /^コメント/));
+    await userEvent.click(headerTab({ panel, name: /^コメント/ }));
     expect(within(panel).getByRole("region", { name: "詳細の本文" })).toContainElement(within(panel).getByRole("heading", { name: "レビュー中のコメント" }));
   });
   // 開いたときから見出しに切り替えのボタンを出す（正常系）
@@ -198,14 +198,14 @@ describe("DetailPanel", () => {
     renderRoute("/?tab=decisions&id=D-2");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     // 実行
-    await userEvent.click(headerTab(panel, "関連"));
+    await userEvent.click(headerTab({ panel, name: "関連" }));
     // 検証
     expect(within(panel).getByRole("heading", { name: "関連する項目" })).toBeInTheDocument();
     // 実行
     await userEvent.click(within(panel).getByRole("button", { name: /D-1/ }));
     // 検証
     await waitFor(() => expect(panel).toHaveTextContent("D-1の題"));
-    expect(headerTab(panel, "本文")).toHaveAttribute("aria-pressed", "true");
+    expect(headerTab({ panel, name: "本文" })).toHaveAttribute("aria-pressed", "true");
   });
 
   // タブごとの本文のスクロール位置へ戻す（正常系）
@@ -225,13 +225,13 @@ describe("DetailPanel", () => {
     // 検証（開いたとき）
     await waitFor(() => expect(main[0] === null ? scroller().scrollTop !== 300 : scroller().scrollTop === main[0]).toBe(true));
     // 実行（関連へ切り替え、200 までスクロールする）
-    await userEvent.click(headerTab(panel, "関連"));
+    await userEvent.click(headerTab({ panel, name: "関連" }));
     // 検証
     await waitFor(() => expect(scroller().scrollTop).toBe(120));
     // 実行
     scroller().scrollTop = 200;
     fireEvent.scroll(scroller());
-    await userEvent.click(headerTab(panel, "本文"));
+    await userEvent.click(headerTab({ panel, name: "本文" }));
     // 検証
     expect(JSON.parse(sessionStorage.getItem("mindmap-body-scroll") ?? "null")).toMatchObject({ "D-1": { related: 200 } });
     await waitFor(() => expect(main[1] === null ? scroller().scrollTop !== 300 : scroller().scrollTop === main[1]).toBe(true));
@@ -306,7 +306,7 @@ describe("DetailPanel", () => {
       operate: async (): Promise<void> => {
         act(() => usePanelFrontStore.getState().bringToFront("left"));
         const panel = screen.getByRole("complementary", { name: /詳細/ });
-        await userEvent.click(headerTab(panel, "関連"));
+        await userEvent.click(headerTab({ panel, name: "関連" }));
         act(() => usePanelFrontStore.getState().bringToFront("left"));
         await userEvent.click(within(panel).getByRole("link", { name: /D-8/ }));
       },
@@ -326,7 +326,7 @@ describe("DetailPanel", () => {
       const [selection, setSelection] = useState<{ id: string; tab: DetailTab } | null>(null);
       return <DetailPanel id={search.id ?? "D-1"} index={buildIndex(data)} overlapsLeft={overlapsLeft} selection={selection} onSelectTab={setSelection} />;
     };
-    await renderInPreviewRouter("/?tab=decisions&id=D-1", <Harness />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-1", ui: <Harness /> });
     await screen.findByRole("complementary", { name: /詳細/ });
     // 実行
     await operate();
@@ -351,7 +351,7 @@ describe("DetailPanel", () => {
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
     server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null })));
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-1", ui: <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} /> });
     // 検証
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     if (expected) expect(panel).toHaveAttribute("data-raised");
@@ -365,7 +365,7 @@ describe("DetailPanel", () => {
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
     server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null })));
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} inert={inert} selection={null} onSelectTab={() => undefined} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-1", ui: <DetailPanel id="D-1" index={buildIndex(data)} inert={inert} selection={null} onSelectTab={() => undefined} /> });
     // 検証
     expect((await screen.findByRole("complementary", { name: /詳細/ })).hasAttribute("inert")).toBe(inert);
   });
@@ -380,7 +380,7 @@ describe("DetailPanel", () => {
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
     server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], preset: null })));
     // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} />);
+    await renderInPreviewRouter({ path: "/?tab=decisions&id=D-1", ui: <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} /> });
     // 検証
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     expect(panel.hasAttribute("data-raised")).toBe(expected);
@@ -483,7 +483,7 @@ describe("DetailPanel", () => {
     expect(shownTitle).toBe(title);
     if (moved) {
       await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("docs"));
-      expect(requestLocate).toHaveBeenCalledWith("A-3", "docs");
+      expect(requestLocate).toHaveBeenCalledWith({ id: "A-3", tab: "docs" });
     } else {
       expect(new URLSearchParams(window.location.search).get("tab")).toBe(new URLSearchParams(url.slice(1)).get("tab"));
       expect(requestLocate).not.toHaveBeenCalled();
@@ -595,7 +595,7 @@ describe("DetailPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "一覧で場所を表示する" }));
     // 検証
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("external"));
-    expect(requestLocate).toHaveBeenCalledWith("A-2", "external");
+    expect(requestLocate).toHaveBeenCalledWith({ id: "A-2", tab: "external" });
     requestLocate.mockRestore();
   });
 

@@ -243,7 +243,7 @@ functions:
       - name: test_turn_sub
         case: 正常
         summary: 送信の有無と数で説明が変わる
-        condition: '`parametrize`: `(2026-10-04T05:50:00+00:00, 3)` / `(2026-10-04T05:50:00+00:00, 0)` / `(null, 5)`'
+        condition: '`parametrize`: `{turnAt: 2026-10-04T05:50:00+00:00, count: 3}` / `{turnAt: 2026-10-04T05:50:00+00:00, count: 0}` / `{turnAt: null, count: 5}`'
         mock: なし
         expected: '`10/04 14:50 の送信より後の書き換え` / `10/04 14:50 の送信より後の書き換えはありません` / `送信の前のため、最初からの書き換え`'
   - name: unreadChangedIds

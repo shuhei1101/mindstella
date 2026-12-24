@@ -43,7 +43,7 @@ describe("startRecording", () => {
     // 準備
     const media = installFakeMedia();
     // 実行
-    const recording = await startRecording(() => {});
+    const recording = await startRecording({ onLevel: () => {} });
     const blob = await recording.stop();
     // 検証
     expect(blob.type).toBe("audio/webm;codecs=opus");
@@ -53,12 +53,12 @@ describe("startRecording", () => {
   // 許可の拒否とそれ以外（異常系）
   test("start_recording_when_rejected", async () => {
     // 準備
-    installFakeMedia("NotAllowedError");
-    const denied = startRecording(() => {});
+    installFakeMedia({ failure: "NotAllowedError" });
+    const denied = startRecording({ onLevel: () => {} });
     // 実行・検証
     await expect(denied).rejects.toMatchObject({ name: "RecordingError", reason: "denied" });
-    installFakeMedia("NotFoundError");
-    await expect(startRecording(() => {})).rejects.toMatchObject({ name: "RecordingError", reason: "no-microphone" });
+    installFakeMedia({ failure: "NotFoundError" });
+    await expect(startRecording({ onLevel: () => {} })).rejects.toMatchObject({ name: "RecordingError", reason: "no-microphone" });
   });
 });
 
@@ -67,10 +67,10 @@ describe("startRecording の音量", () => {
   test("start_recording_levels", async () => {
     // 準備
     vi.useFakeTimers();
-    const media = installFakeMedia(undefined, [192]);
+    const media = installFakeMedia({ peaks: [192] });
     const levels: number[] = [];
     // 実行
-    const recording = await startRecording((level) => levels.push(level));
+    const recording = await startRecording({ onLevel: (level) => levels.push(level) });
     vi.advanceTimersByTime(WAVE_SAMPLE_MS * 2);
     await recording.stop();
     vi.advanceTimersByTime(WAVE_SAMPLE_MS);
@@ -85,10 +85,10 @@ describe("startRecording の一時停止", () => {
   test("start_recording_pause", async () => {
     // 準備
     vi.useFakeTimers();
-    const media = installFakeMedia(undefined, [192]);
+    const media = installFakeMedia({ peaks: [192] });
     const levels: number[] = [];
     // 実行
-    const recording = await startRecording((level) => levels.push(level));
+    const recording = await startRecording({ onLevel: (level) => levels.push(level) });
     vi.advanceTimersByTime(WAVE_SAMPLE_MS);
     recording.pause();
     vi.advanceTimersByTime(WAVE_SAMPLE_MS * 2);
@@ -108,12 +108,11 @@ describe("startRecording の断片", () => {
   // 区切った断片を通知し、一時停止でもその時点までを通知する（正常系）
   test("start_recording_chunks", async () => {
     // 準備
-    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const media = installFakeMedia({ peaks: [192], stopChunk: null });
     const chunks: Blob[] = [];
     // 実行
     const recording = await startRecording(
-      () => {},
-      (chunk) => chunks.push(chunk),
+      { onLevel: () => {}, onChunk: (chunk) => chunks.push(chunk) },
     );
     media.emitChunk(new Blob(["c1"]));
     media.emitChunk(new Blob(["c2"]));
@@ -132,8 +131,8 @@ describe("startRecording の途中の音声", () => {
   // 録音を止めずに、それまでの断片をつないで返却する（正常系）
   test("start_recording_collected", async () => {
     // 準備
-    const media = installFakeMedia(undefined, [192], { stopChunk: null });
-    const recording = await startRecording(() => {});
+    const media = installFakeMedia({ peaks: [192], stopChunk: null });
+    const recording = await startRecording({ onLevel: () => {} });
     media.emitChunk(new Blob(["c1"]));
     media.emitChunk(new Blob(["c2"]));
     // 実行
@@ -155,10 +154,10 @@ describe("pushLevel", () => {
     const full = Array.from({ length: WAVE_LEVELS_MAX }, (_, index) => index / 1000);
     const original = [0.1, 0.2];
     // 実行
-    const pushedFull = pushLevel(full, 0.3);
+    const pushedFull = pushLevel({ levels: full, level: 0.3 });
     // 検証
-    expect(pushLevel([], 0.5)).toEqual([0.5]);
-    expect(pushLevel(original, 1.4)).toEqual([0.1, 0.2, 1]);
+    expect(pushLevel({ levels: [], level: 0.5 })).toEqual([0.5]);
+    expect(pushLevel({ levels: original, level: 1.4 })).toEqual([0.1, 0.2, 1]);
     expect(original).toEqual([0.1, 0.2]);
     expect(pushedFull).toHaveLength(WAVE_LEVELS_MAX);
     expect([pushedFull[0], pushedFull.at(-1)]).toEqual([0.001, 0.3]);
@@ -170,9 +169,9 @@ describe("insertAtCursor", () => {
   // カーソルの位置と選んだ範囲（正常系）
   test("insert_at_cursor", () => {
     // 実行・検証
-    expect(insertAtCursor("確認: ", 4, 4, "案 A")).toEqual({ value: "確認: 案 A", caret: 7 });
-    expect(insertAtCursor("abc", 1, 2, "x")).toEqual({ value: "axc", caret: 2 });
-    expect(insertAtCursor("ab", 9, 9, "x")).toEqual({ value: "abx", caret: 3 });
+    expect(insertAtCursor({ value: "確認: ", start: 4, end: 4, text: "案 A" })).toEqual({ value: "確認: 案 A", caret: 7 });
+    expect(insertAtCursor({ value: "abc", start: 1, end: 2, text: "x" })).toEqual({ value: "axc", caret: 2 });
+    expect(insertAtCursor({ value: "ab", start: 9, end: 9, text: "x" })).toEqual({ value: "abx", caret: 3 });
   });
 });
 
@@ -239,7 +238,7 @@ describe("drawWave", () => {
     // 準備
     const { context, calls } = createRecordingContext();
     // 実行
-    drawWave(context, [0.5, 1], { width: 20, height: 10, scale: 2 }, "red");
+    drawWave({ context, levels: [0.5, 1], size: { width: 20, height: 10, scale: 2 }, color: "red" });
     // 検証
     expect(drawCalls(calls)).toEqual([
       { name: "setTransform", args: [2, 0, 0, 2, 0, 0] },
@@ -257,7 +256,7 @@ describe("drawWave", () => {
     // 準備
     const { context, calls } = createRecordingContext();
     // 実行
-    drawWave(context, Array.from({ length: 10 }, () => 0.5), { width: 12, height: 10, scale: 1 }, "red");
+    drawWave({ context, levels: Array.from({ length: 10 }, () => 0.5), size: { width: 12, height: 10, scale: 1 }, color: "red" });
     // 検証
     expect(calls.filter((call) => call.name === "roundRect").map((call) => call.args[0])).toEqual([9, 4, -1]);
   });
@@ -267,7 +266,7 @@ describe("drawWave", () => {
     // 準備
     const { context, calls } = createRecordingContext();
     // 実行
-    drawWave(context, [0], { width: 10, height: 10, scale: 1 }, "red");
+    drawWave({ context, levels: [0], size: { width: 10, height: 10, scale: 1 }, color: "red" });
     // 検証
     expect(calls.filter((call) => call.name === "roundRect").map((call) => call.args)).toEqual([[7, 4, 3, 2, 1]]);
   });

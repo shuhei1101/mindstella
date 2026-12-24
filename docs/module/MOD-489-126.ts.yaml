@@ -120,7 +120,7 @@ functions:
     usecase: 項目へコメントする
     summary: 入力が止まって 500ms 経ったときと、入力欄を離れたときに `PUT /api/drafts` を呼ぶ関数を返す。向けた先ごとに待ちを分ける。溜めたときは、その向けた先の予約した保存を取り消す（サーバーが溜めた向けた先の下書きを削除するため）
     returns:
-      type: '(draft: DraftInput, now?: boolean) => void'
+      type: '(input: { draft: DraftInput; now?: boolean }) => void'
       description: 保存を予約する関数（`now` が真なら待たずに送信する。入力欄を離れたとき）
     unit_tests:
       - name: test_use_save_draft
@@ -128,7 +128,7 @@ functions:
         summary: 止まってから送信する
         condition: 500ms の間に 3 回入力する
         mock: MSW と偽の時計
-        expected: '`PUT /api/drafts` が 1 回'
+        expected: '`PUT /api/drafts` が 1 回で、リクエストの本文が最後の入力の下書き'
     container: frontend/src/shared/hooks/use-comments.ts
 notes:
   単体テスト: 同じフォルダの `use-comments.test.ts` に置く（knowledge の規約『フォルダ構成』）

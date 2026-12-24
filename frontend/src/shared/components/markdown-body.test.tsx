@@ -32,7 +32,7 @@ describe("MarkdownBody", () => {
     const host = container.firstElementChild;
     unmount();
     // 検証
-    expect(renderMarkdown).toHaveBeenCalledWith("# 見出し", { table: true, sideToc: false });
+    expect(renderMarkdown).toHaveBeenCalledWith({ source: "# 見出し", table: true, sideToc: false });
     expect(host?.childNodes).toHaveLength(0);
   });
 
@@ -47,7 +47,7 @@ describe("MarkdownBody", () => {
     // 実行
     render(<MarkdownBody source="# 見出し" {...(sideToc === undefined ? {} : { sideToc })} />);
     // 検証
-    await waitFor(() => expect(renderMarkdown).toHaveBeenCalledWith("# 見出し", { table: true, sideToc: expected }));
+    await waitFor(() => expect(renderMarkdown).toHaveBeenCalledWith({ source: "# 見出し", table: true, sideToc: expected }));
   });
 
   // 読み込めない（異常系）
@@ -142,14 +142,14 @@ describe("MarkdownBody", () => {
       </QueryClientProvider>,
     );
     // 検証
-    await waitFor(() => expect(renderMarkdown).toHaveBeenLastCalledWith(source, { table: true, sideToc: false, includes: { "../files/prompt.txt": "本文" } }));
+    await waitFor(() => expect(renderMarkdown).toHaveBeenLastCalledWith({ source, table: true, sideToc: false, includes: { "../files/prompt.txt": "本文" } }));
     expect(calls).toEqual(["files/prompt.txt"]);
     // 実行（includes を指定しない）
     renderMarkdown.mockClear();
     render(<MarkdownBody source={source} />);
     // 検証
     await waitFor(() => expect(renderMarkdown).toHaveBeenCalled());
-    expect(renderMarkdown.mock.calls.every(([, options]) => !("includes" in (options as object)))).toBe(true);
+    expect(renderMarkdown.mock.calls.every(([input]) => !("includes" in (input as object)))).toBe(true);
     expect(calls).toEqual(["files/prompt.txt"]);
   });
 
@@ -197,6 +197,6 @@ describe("MarkdownBody", () => {
     render(<MarkdownBody source="## 記録" {...stateKey} />);
     // 検証
     expect(await screen.findByRole("button", { name: "記録を開閉" })).toHaveAttribute("aria-expanded", expected);
-    expect(renderMarkdown).toHaveBeenLastCalledWith("## 記録", { table: true, sideToc: false, ...options });
+    expect(renderMarkdown).toHaveBeenLastCalledWith({ source: "## 記録", table: true, sideToc: false, ...options });
   });
 });

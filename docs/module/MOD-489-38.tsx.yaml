@@ -6,7 +6,7 @@ components:
     title: 変更履歴
     kind: 画面
     usecase: 前回からの差分を見る
-    summary: 画面設計『変更履歴.tsx』の要素と操作を描く。時点の並びは先頭の「最新」（差分を出さない）・「今回の差分」（常に出す。`resolveDiffPoint(changes, "turn")` の数と説明）・「まだまとめていない変更」（あれば）・まとまりの新しい順で、まとまりの行の `unread` は『既読のまとまり』の `useUnreadSetIds` にあるかで決める。「すべて既読にする」で記録の全てのまとまりを `markRead` する。配る書き出しでは `unread` と「すべて既読にする」を指定しない
+    summary: '画面設計『変更履歴.tsx』の要素と操作を描く。時点の並びは先頭の「最新」（差分を出さない）・「今回の差分」（常に出す。`resolveDiffPoint({changes, sel: "turn"})` の数と説明）・「まだまとめていない変更」（あれば）・まとまりの新しい順で、まとまりの行の `unread` は『既読のまとまり』の `useUnreadSetIds` にあるかで決める。「すべて既読にする」で記録の全てのまとまりを `markRead` する。配る書き出しでは `unread` と「すべて既読にする」を指定しない'
     refs:
       - SCR-489-16#
     unit_tests:

@@ -438,7 +438,7 @@ describe("reviewBodyOf", () => {
   /** C-1 の修正の入力の録音を戻す */
   const restoreC1 = async (): Promise<void> => {
     persist.listPersisted.mockResolvedValue([{ recording: persistedRecording({ key: C1.key, destination: C1.destination, view: C1.view, label: C1.label }), release: vi.fn() }]);
-    await restoreVoice("W-1", () => true);
+    await restoreVoice({ workspace: "W-1", exists: () => true });
   };
 
   /** C-1 を録音し、画面に無い間に文字起こしを終える */
@@ -660,9 +660,9 @@ describe("finishVoice の一時停止", () => {
 });
 
 /** D-1 への残した録音を 1 件戻す（exists は行き先があるか） */
-const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+const restoreD1 = async ({ exists, release = vi.fn() }: { exists: boolean; release?: ReturnType<typeof vi.fn> }) => {
   persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording(), release }]);
-  await restoreVoice("W-1", () => exists);
+  await restoreVoice({ workspace: "W-1", exists: () => exists });
   return release;
 };
 
@@ -674,7 +674,7 @@ describe("startVoice の端末に残す録音", () => {
     ["unavailable", [], false],
   ] as const)("start_voice_when_persisted (%s)", async (name, results, available) => {
     // 準備
-    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const media = installFakeMedia({ peaks: [192], stopChunk: null });
     installFakeWakeLock();
     const handle = fakePersistHandle(results);
     persist.beginPersist.mockResolvedValue(available ? handle : null);
@@ -697,7 +697,7 @@ describe("startVoice の端末に残す録音", () => {
   // 残っている録音があるうちは新規の録音を始めない（正常系）
   test("start_voice_when_restored", async () => {
     // 準備
-    await restoreD1(true);
+    await restoreD1({ exists: true });
     const media = installFakeMedia();
     installFakeWakeLock();
     // 実行
@@ -712,7 +712,7 @@ describe("finishVoice の最後の断片", () => {
   // ✓ で止めた後に遅れて届く最後の断片も端末に残し、文字起こしに失敗しても録音の末尾が欠けない（異常系）
   test("finish_voice_when_last_chunk_late", async () => {
     // 準備
-    const media = installFakeMedia(undefined, [192], { lateStop: true });
+    const media = installFakeMedia({ peaks: [192], lateStop: true });
     installFakeWakeLock();
     const handle = fakePersistHandle();
     persist.beginPersist.mockResolvedValue(handle);
@@ -724,7 +724,7 @@ describe("finishVoice の最後の断片", () => {
     // 検証
     expect(result.kind).toBe("failed");
     await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(2), WAIT_TIMEOUT_MS);
-    const appended = await Promise.all(handle.append.mock.calls.map(([chunk]) => (chunk as Blob).text()));
+    const appended = await Promise.all(handle.append.mock.calls.map(([input]) => (input as { chunk: Blob }).chunk.text()));
     expect(appended).toEqual(["c1", "ab"]);
     expect(handle.remove).not.toHaveBeenCalled();
   });
@@ -737,7 +737,7 @@ describe("finishVoice の残っている録音", () => {
     ["failed", 502],
   ] as const)("finish_voice_when_restored (%s)", async (_name, status) => {
     // 準備
-    await restoreD1(true);
+    await restoreD1({ exists: true });
     const api = stubVoiceApi(status === 200 ? {} : { transcribe: () => HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "x" }, { status: 502 }) });
     // 実行
     const result = await finishVoice({ body: "確認: ", start: 4, end: 4, finish: "submit", mounted: () => true });
@@ -792,7 +792,7 @@ describe("restoreVoice", () => {
   // 行き先の有無で通知を分ける（正常系）
   test.each([true, false])("restore_voice (exists: %s)", async (exists) => {
     // 実行
-    await restoreD1(exists);
+    await restoreD1({ exists });
     // 検証
     const { session, notice } = readVoiceState();
     expect(session?.phase).toBe("restored");
@@ -812,7 +812,7 @@ describe("restoreVoice", () => {
     installFakeWakeLock();
     await startVoice(D1);
     // 実行
-    await restoreVoice("W-1", () => true);
+    await restoreVoice({ workspace: "W-1", exists: () => true });
     // 検証
     expect(persist.listPersisted).not.toHaveBeenCalled();
     // 準備: 戻す対象が 2 件
@@ -824,7 +824,7 @@ describe("restoreVoice", () => {
       { recording: persistedRecording({ id: "R-2", key: "D-2#", destination: { target: "D-2", loc: null }, startedAt: 2 }), release: second },
     ]);
     // 実行
-    await restoreVoice("W-1", () => true);
+    await restoreVoice({ workspace: "W-1", exists: () => true });
     // 検証
     expect(readVoiceState().session?.restored?.recording.id).toBe("R-1");
     expect(first).not.toHaveBeenCalled();
@@ -836,7 +836,7 @@ describe("openRestoredVoice", () => {
   // 通知だけを削除する（正常系）
   test("open_restored_voice", async () => {
     // 準備
-    await restoreD1(true);
+    await restoreD1({ exists: true });
     // 実行
     openRestoredVoice();
     // 検証
@@ -849,7 +849,7 @@ describe("transcribeOrphanVoice", () => {
   // 結果を通知に出し、録音を削除する（正常系）
   test("transcribe_orphan_voice", async () => {
     // 準備
-    await restoreD1(false);
+    await restoreD1({ exists: false });
     const api = stubVoiceApi();
     // 実行
     await transcribeOrphanVoice();
@@ -863,7 +863,7 @@ describe("transcribeOrphanVoice", () => {
   // 失敗しても録音を残す（異常系）
   test("transcribe_orphan_voice_when_failed", async () => {
     // 準備
-    await restoreD1(false);
+    await restoreD1({ exists: false });
     stubVoiceApi({ transcribe: () => HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "x" }, { status: 502 }) });
     // 実行
     await transcribeOrphanVoice();
@@ -877,7 +877,7 @@ describe("transcribeOrphanVoice", () => {
 /** 偽の時計で D-1 の録音を始め、断片 c1 を 1 つ出してから途切れさせる（handle は端末に残すハンドル） */
 const stallD1 = async () => {
   vi.useFakeTimers();
-  const media = installFakeMedia(undefined, [192], { stopChunk: null });
+  const media = installFakeMedia({ peaks: [192], stopChunk: null });
   const wakeLock = installFakeWakeLock();
   const handle = fakePersistHandle();
   persist.beginPersist.mockResolvedValue(handle);
@@ -906,7 +906,7 @@ describe("startVoice の録音の途切れ", () => {
   test.each(["waiting", "stalled", "paused"] as const)("start_voice_when_stalled (%s)", async (name) => {
     // 準備
     vi.useFakeTimers();
-    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const media = installFakeMedia({ peaks: [192], stopChunk: null });
     const wakeLock = installFakeWakeLock();
     const handle = fakePersistHandle();
     persist.beginPersist.mockResolvedValue(handle);
@@ -934,7 +934,7 @@ describe("startVoice の録音の途切れ", () => {
     expect(media.stoppedRecorders()).toBe(1);
     expect(wakeLock.released()).toBe(1);
     await vi.waitFor(() => expect(handle.update).toHaveBeenCalledWith({ phase: "paused", elapsed }), WAIT_TIMEOUT_MS);
-    expect(notice).toEqual({ kind: "stalled", key: "D-1#", text: VOICE_TEXT.stalled(D1.label, formatElapsed(elapsed)) });
+    expect(notice).toEqual({ kind: "stalled", key: "D-1#", text: VOICE_TEXT.stalled({ label: D1.label, elapsed: formatElapsed(elapsed) }) });
     // 実行: 遅れて断片が届く
     media.emitChunk(new Blob(["c2"]));
     await Promise.resolve();
@@ -1022,7 +1022,7 @@ describe("finishVoice の録音の途切れ", () => {
 const enterPhase = async (phase: "recording" | "paused" | "transcribing" | "restored" | "stalled" | null): Promise<(() => Promise<void>) | null> => {
   if (phase === null) return null;
   if (phase === "restored") {
-    await restoreD1(true);
+    await restoreD1({ exists: true });
     return null;
   }
   if (phase === "stalled") {
@@ -1129,7 +1129,7 @@ describe("読み込み直しの記録", () => {
     const result = await finishVoice({ body: "", start: 0, end: 0, finish: "insert", mounted: () => true });
     uninstall();
     // 検証
-    const buffered = JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+    const buffered = JSON.parse(localStorage.getItem(workspaceKey({ key: RELOAD_LOG_KEY })) ?? "[]") as ReloadLogEntry[];
     expect(buffered.map((entry) => entry.event)).toEqual(["page_open", "recording_start", "recording_pause", "recording_resume", "finish_start", "finish_end"]);
     expect(buffered.at(-1)?.detail).toMatchObject({ kind: result.kind });
   });
@@ -1138,7 +1138,7 @@ describe("読み込み直しの記録", () => {
   test("voice_store_reload_log_when_persist_stopped", async () => {
     // 準備
     server.use(http.post("/api/reload-log", () => HttpResponse.json({}, { status: 500 })));
-    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const media = installFakeMedia({ peaks: [192], stopChunk: null });
     installFakeWakeLock();
     const handle = fakePersistHandle(["saved", "over-limit", "over-limit"]);
     persist.beginPersist.mockResolvedValue(handle);
@@ -1151,7 +1151,7 @@ describe("読み込み直しの記録", () => {
     await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(3), WAIT_TIMEOUT_MS);
     uninstall();
     // 検証
-    const buffered = JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+    const buffered = JSON.parse(localStorage.getItem(workspaceKey({ key: RELOAD_LOG_KEY })) ?? "[]") as ReloadLogEntry[];
     const stopped = buffered.filter((entry) => entry.event === "persist_stop");
     expect(stopped).toHaveLength(1);
     expect(stopped[0]?.detail).toEqual({ result: "over-limit" });

@@ -42,7 +42,7 @@ export type PersistProgress = Pick<PersistedRecording, "phase" | "elapsed">;
 /** 録音中の 1 回分の書き込みのハンドル */
 export type PersistHandle = {
   id: string;
-  append: (chunk: Blob, progress: PersistProgress) => Promise<PersistResult>;
+  append: (input: { chunk: Blob; progress: PersistProgress }) => Promise<PersistResult>;
   update: (progress: PersistProgress) => Promise<PersistResult>;
   remove: () => Promise<void>;
 };
@@ -78,7 +78,7 @@ const openDatabase = (database: string): Promise<IDBDatabase> => {
 };
 
 /** データベースを開いて処理し、閉じる */
-const withDatabase = async <T>(database: string, run: (db: IDBDatabase) => Promise<T>): Promise<T> => {
+const withDatabase = async <T>({ database, run }: { database: string; run: (db: IDBDatabase) => Promise<T> }): Promise<T> => {
   const db = await openDatabase(database);
   try {
     return await run(db);
@@ -91,7 +91,7 @@ const withDatabase = async <T>(database: string, run: (db: IDBDatabase) => Promi
 const chunkRange = (id: string): IDBKeyRange => IDBKeyRange.bound([id, 0], [id, Number.POSITIVE_INFINITY]);
 
 /** recordings の 1 件と chunks の `[id, *]` を 1 つのトランザクションで削除する */
-const deleteRecording = async (db: IDBDatabase, id: string): Promise<void> => {
+const deleteRecording = async ({ db, id }: { db: IDBDatabase; id: string }): Promise<void> => {
   const transaction = db.transaction([RECORDINGS, CHUNKS], "readwrite");
   transaction.objectStore(RECORDINGS).delete(id);
   transaction.objectStore(CHUNKS).delete(chunkRange(id));
@@ -102,7 +102,7 @@ const deleteRecording = async (db: IDBDatabase, id: string): Promise<void> => {
 type HeldLock = { release: () => void; released: Promise<unknown> };
 
 /** Web Locks API のロックを取る。ifAvailable で取れなければ null */
-const acquireLock = (id: string, ifAvailable: boolean): Promise<HeldLock | null> =>
+const acquireLock = ({ id, ifAvailable }: { id: string; ifAvailable: boolean }): Promise<HeldLock | null> =>
   new Promise((resolve, reject) => {
     let release: () => void = () => {};
     const held = new Promise<void>((done) => {
@@ -123,10 +123,10 @@ const acquireLock = (id: string, ifAvailable: boolean): Promise<HeldLock | null>
 const locksSupported = (): boolean => typeof (navigator as { locks?: unknown }).locks === "object";
 
 /** 録音の ID を振ってロックを持ち、入力欄を書き込んで、書き込みのハンドルを返却する。残せないときは null */
-export const beginPersist = async (meta: PersistMeta, { database = VOICE_DB_NAME, limit = RECORDING_PERSIST_SIZE_LIMIT }: DatabaseOption & { limit?: number } = {}): Promise<PersistHandle | null> => {
+export const beginPersist = async ({ meta, database = VOICE_DB_NAME, limit = RECORDING_PERSIST_SIZE_LIMIT }: { meta: PersistMeta; limit?: number } & DatabaseOption): Promise<PersistHandle | null> => {
   if (!locksSupported()) return null;
   const id = crypto.randomUUID();
-  const lock = await acquireLock(id, false);
+  const lock = await acquireLock({ id, ifAvailable: false });
   if (lock === null) return null;
   let recording: PersistedRecording = { ...meta, id, phase: "recording", elapsed: 0, bytes: 0, chunks: 0, startedAt: Date.now() };
   let db: IDBDatabase;
@@ -157,7 +157,7 @@ export const beginPersist = async (meta: PersistMeta, { database = VOICE_DB_NAME
     queue = next;
     return next;
   };
-  const append = (chunk: Blob, progress: PersistProgress): Promise<PersistResult> =>
+  const append = ({ chunk, progress }: { chunk: Blob; progress: PersistProgress }): Promise<PersistResult> =>
     enqueue(async () => {
       if (recording.bytes + chunk.size > limit) {
         stopped = "over-limit";
@@ -182,7 +182,7 @@ export const beginPersist = async (meta: PersistMeta, { database = VOICE_DB_NAME
   const remove = async (): Promise<void> => {
     await queue;
     try {
-      await deleteRecording(db, id);
+      await deleteRecording({ db, id });
     } finally {
       db.close();
       lock.release();
@@ -193,30 +193,30 @@ export const beginPersist = async (meta: PersistMeta, { database = VOICE_DB_NAME
 };
 
 /** 残した録音を削除する。開けないときは何もしない */
-export const removePersisted = async (id: string, { database = VOICE_DB_NAME }: DatabaseOption = {}): Promise<void> => {
+export const removePersisted = async ({ id, database = VOICE_DB_NAME }: { id: string } & DatabaseOption): Promise<void> => {
   try {
-    await withDatabase(database, (db) => deleteRecording(db, id));
+    await withDatabase({ database, run: (db) => deleteRecording({ db, id }) });
   } catch {
     // 開けない: 削除するものは無い
   }
 };
 
 /** 開いたワークスペースの録音のうち、ロックを取れたものを始めた順に返却する。断片が 0 個のものは削除して返却しない */
-export const listPersisted = async (workspace: string, { database = VOICE_DB_NAME }: DatabaseOption = {}): Promise<{ recording: PersistedRecording; release: () => void }[]> => {
+export const listPersisted = async ({ workspace, database = VOICE_DB_NAME }: { workspace: string } & DatabaseOption): Promise<{ recording: PersistedRecording; release: () => void }[]> => {
   if (!locksSupported()) return [];
   let recordings: PersistedRecording[];
   try {
-    recordings = await withDatabase(database, (db) => requestDone(db.transaction(RECORDINGS).objectStore(RECORDINGS).getAll() as IDBRequest<PersistedRecording[]>));
+    recordings = await withDatabase({ database, run: (db) => requestDone(db.transaction(RECORDINGS).objectStore(RECORDINGS).getAll() as IDBRequest<PersistedRecording[]>) });
   } catch {
     // 開けない: 戻す録音は無い
     return [];
   }
   const listed: { recording: PersistedRecording; release: () => void }[] = [];
   for (const recording of recordings.filter((one) => one.workspace === workspace).sort((a, b) => a.startedAt - b.startedAt)) {
-    const lock = await acquireLock(recording.id, true);
+    const lock = await acquireLock({ id: recording.id, ifAvailable: true });
     if (lock === null) continue;
     if (recording.chunks === 0) {
-      await removePersisted(recording.id, { database });
+      await removePersisted({ id: recording.id, database });
       lock.release();
       await lock.released;
       continue;
@@ -227,11 +227,11 @@ export const listPersisted = async (workspace: string, { database = VOICE_DB_NAM
 };
 
 /** 残した断片を連番の順に 1 つの音声につなぐ */
-export const loadPersistedAudio = (recording: PersistedRecording, { database = VOICE_DB_NAME }: DatabaseOption = {}): Promise<Blob> =>
-  withDatabase(database, async (db) => {
+export const loadPersistedAudio = ({ recording, database = VOICE_DB_NAME }: { recording: PersistedRecording } & DatabaseOption): Promise<Blob> =>
+  withDatabase({ database, run: async (db) => {
     const chunks = await requestDone(db.transaction(CHUNKS).objectStore(CHUNKS).getAll(chunkRange(recording.id)) as IDBRequest<PersistedChunk[]>);
     return new Blob(
       chunks.map((chunk) => chunk.data),
       { type: recording.mimeType },
     );
-  });
+  } });

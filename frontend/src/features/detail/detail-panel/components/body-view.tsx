@@ -59,8 +59,8 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
   const jsdiffStatus = useLibrary("jsdiff").status;
   const mermaidStatus = useLibrary("mermaid").status;
   const { threads, onOpenThread } = useThreadLinks();
-  const html = docFormatOf(item, index.data.external_docs?.[item.id]) === "html";
-  const current = bodyTextOf(index.data, item);
+  const html = docFormatOf({ item, state: index.data.external_docs?.[item.id] }) === "html";
+  const current = bodyTextOf({ data: index.data, item });
   const comparing = versions !== null && versions.before !== null && !versions.trimmed;
   const before = comparing ? versions.beforeBody : null;
   // 本文は、描くために使用するライブラリの読み込みの結果が決まってから 1 回で描く（途中では、計算しきれない大きな差分かを判定できない）
@@ -69,7 +69,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
   const base = comparing && jsdiffStatus !== "failed" && before !== null && before !== source ? before : null;
   // 行の差分を計算しきれない書き換えは、差分も切り替えも出さずに今の本文を描く。時間で打ち切る計算は、やり直すと結果が変わる場合があるため、1 回の結果を切り替え・通知・描き方で共有する
   const waiting = waitingSince !== null;
-  const tooLarge = useMemo(() => !html && !waiting && base !== null && diffLineParts(base, source, getLibrary("jsdiff") as JsDiff) === null, [html, waiting, base, source]);
+  const tooLarge = useMemo(() => !html && !waiting && base !== null && diffLineParts({ before: base, after: source, jsdiff: getLibrary("jsdiff") as JsDiff }) === null, [html, waiting, base, source]);
   // 資料の本文の取り込み先（ワークスペースの Markdown の本文だけ。配る書き出しは取得しない）。取得の間と失敗したときは取り込み先を指定せずに描く
   const docPath = html || item.body === undefined ? null : bodyDocPath(item.body);
   const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
@@ -86,7 +86,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     if (comparing && jsdiff !== "ready") notes.push(libraryNotice({ names: ["jsdiff"], what: "本文と図の差分" }));
     else if (comparing && before === null) notes.push(noteBox(NOTE_BODY_UNAVAILABLE));
     if (html) {
-      const marks = markedBodyOf(index.data, item);
+      const marks = markedBodyOf({ data: index.data, item });
       const lined = source === current && marks !== undefined;
       const drawn = lined ? marks : source;
       let content: HTMLElement | null = null;
@@ -108,11 +108,11 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     const options = base === null || tooLarge ? {} : view === "source" ? { diffSource: { docId: item.id, before: base, after: source } } : { base };
     // 資料の本文の見出しは mdmark の右側の目次で並べる
     // 本文の区画（文書に入った入れ物）に配置してから描き、mdmark の右側の目次が区画のスクロールに合わせて位置を決めるようにする
-    const root = renderMarkdown(source, { ...options, sideToc: true, host, ...(included === undefined ? {} : { includes: included }), ...(diffShown ? {} : { stateKey: id }) });
+    const root = renderMarkdown({ source, ...options, sideToc: true, host, ...(included === undefined ? {} : { includes: included }), ...(diffShown ? {} : { stateKey: id }) });
     lowerHeadings({ root, shift: headingShift({ roots: [root] }) });
     if (base !== null && !tooLarge && view === "rendered") replaceChangedRanges({ root, before: base, after: source });
     if (source !== current) withoutLineMarks(root);
-    const link = (target: HTMLElement, text: string): void => {
+    const link = ({ target, text }: { target: HTMLElement; text: string }): void => {
       linkHeadings({
         root: target,
         onHeading: (slug) => {
@@ -125,7 +125,7 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
       if (mdmark === "ready") linkBody({ root: target, index, selfId: id, onOpen, source: text, threads, onOpenThread });
       drawHtmlBlocks(target);
     };
-    link(root, source);
+    link({ target: root, text: source });
     // 「原文の差分」だけは畳めない。描いた結果の差分は畳め、変更を含むセクションは開いた状態で描く
     decorateMarkdown({ root, display, fold: !(base !== null && !tooLarge && view === "source"), ...(diffShown ? {} : { memory: bodySectionMemory(id) }) });
     attachTermTips({ root, index, onOpen, threads });

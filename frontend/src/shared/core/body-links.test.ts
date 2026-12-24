@@ -74,7 +74,7 @@ describe("linkHeadings", () => {
   });
 
   /** 埋め込んだ HTML の範囲の差分（変更前と変更後の見出し） */
-  const rangeDiff = (before: string[], after: string[]): string => {
+  const rangeDiff = ({ before, after }: { before: string[]; after: string[] }): string => {
     const headings = (texts: string[]): string => texts.map((text) => `<h2>${text}</h2>`).join("");
     return `<div class="html-diff-range"><div data-range-view="before">${headings(before)}</div><div data-range-view="after">${headings(after)}</div></div>`;
   };
@@ -89,7 +89,7 @@ describe("linkHeadings", () => {
   // 変更前と変更後の同じ見出しに同じ名前を付ける（正常系）
   test("link_headings_when_embedded_diff", () => {
     // 実行
-    const names = namesOf(`<h2>概要</h2>${rangeDiff(["目的", "概要"], ["目的", "概要"])}<h2>目的</h2>`);
+    const names = namesOf(`<h2>概要</h2>${rangeDiff({ before: ["目的", "概要"], after: ["目的", "概要"] })}<h2>目的</h2>`);
     // 検証
     expect(names).toEqual(["概要", "目的", "概要-1", "目的", "概要-1", "目的-1"]);
   });
@@ -97,7 +97,7 @@ describe("linkHeadings", () => {
   // 変更前にのみある見出しは、今の本文と重ならない名前にする（正常系）
   test("link_headings_when_removed_in_embedded_diff", () => {
     // 実行
-    const names = namesOf(`${rangeDiff(["目的", "目的"], ["目的"])}${rangeDiff(["目的", "目的"], ["目的"])}`);
+    const names = namesOf(`${rangeDiff({ before: ["目的", "目的"], after: ["目的"] })}${rangeDiff({ before: ["目的", "目的"], after: ["目的"] })}`);
     // 検証
     expect(names).toEqual(["目的", "目的-2", "目的", "目的-1", "目的-3", "目的-1"]);
   });
@@ -180,7 +180,7 @@ describe("renderMarkdown", () => {
     // 準備
     const attributes = (pre: Element) => ({ tabindex: pre.getAttribute("tabindex"), role: pre.getAttribute("role"), label: pre.getAttribute("aria-label") });
     // 実行
-    const root = renderMarkdown("```json\n{}\n```");
+    const root = renderMarkdown({ source: "```json\n{}\n```" });
     // 検証
     const outside = [...root.querySelectorAll("pre")].filter((pre) => pre.closest(".mdmark-html, .mdmark-map") === null && !pre.classList.contains("dg-raw"));
     expect(outside.map(attributes)).toEqual([
@@ -203,7 +203,7 @@ describe("renderMarkdown", () => {
     // 実行
     let root: HTMLElement;
     try {
-      root = renderMarkdown("# 見出し\n\n<!-- map -->");
+      root = renderMarkdown({ source: "# 見出し\n\n<!-- map -->" });
     } finally {
       mount.error = null;
     }
@@ -217,7 +217,7 @@ describe("renderMarkdown", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    const root = renderMarkdown("今の段落", { base: "前の段落" });
+    const root = renderMarkdown({ source: "今の段落", base: "前の段落" });
     // 検証
     const options = mount.options.at(-1) as { el: HTMLElement; baseMarkdown?: string; config: { features: Record<string, boolean> } };
     expect(options.el).toBe(root);
@@ -230,7 +230,7 @@ describe("renderMarkdown", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    renderMarkdown("本文");
+    renderMarkdown({ source: "本文" });
     // 検証
     const { features } = (mount.options.at(-1) as { config: { features: Record<string, boolean> } }).config;
     expect(features).not.toHaveProperty("syntax");
@@ -247,7 +247,7 @@ describe("renderMarkdown", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    renderMarkdown("# 目的\n\n本文", options);
+    renderMarkdown({ source: "# 目的\n\n本文", ...options });
     // 検証
     const { features } = (mount.options.at(-1) as { config: { features: Record<string, boolean> } }).config;
     expect(features["side-toc"]).toBe(expected);
@@ -258,7 +258,7 @@ describe("renderMarkdown", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    renderMarkdown("```python\nprint(1)\n```");
+    renderMarkdown({ source: "```python\nprint(1)\n```" });
     // 検証
     const { config } = mount.options.at(-1) as { config: { syntax?: { url: string } } };
     expect(config.syntax).toEqual({ url: "./highlightjs/" });
@@ -272,7 +272,7 @@ describe("renderMarkdown", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    renderMarkdown("<!-- include: {\"path\": \"../files/prompt.txt\"} -->", options);
+    renderMarkdown({ source: "<!-- include: {\"path\": \"../files/prompt.txt\"} -->", ...options });
     // 検証
     expect((mount.options.at(-1) as { includes?: Record<string, string> }).includes).toEqual(expected);
   });
@@ -286,7 +286,7 @@ describe("renderMarkdown", () => {
     host.append(previous);
     document.body.append(host);
     // 実行
-    renderMarkdown("# 目的\n\n本文", { host });
+    renderMarkdown({ source: "# 目的\n\n本文", host });
     // 検証
     expect(mount.connected.at(-1)).toEqual({ connected: true, parent: host });
     expect(previous.parentElement).toBe(host);
@@ -298,7 +298,7 @@ describe("renderMarkdown", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    renderMarkdown("今の段落", { diffSource: { docId: "D-1", before: "前の段落", after: "今の段落" } });
+    renderMarkdown({ source: "今の段落", diffSource: { docId: "D-1", before: "前の段落", after: "今の段落" } });
     // 検証
     type Revision = { id: string };
     const options = mount.options.at(-1) as {
@@ -318,7 +318,7 @@ describe("renderMarkdown", () => {
 });
 
 describe("renderMarkdown の状態のキーと高さの上限", () => {
-  afterEach(() => setMdmarkSettings(undefined, undefined));
+  afterEach(() => setMdmarkSettings({ settings: undefined, ref: undefined }));
 
   // 本文の状態のキーを mdmark に指定する（正常系）
   test.each([
@@ -328,7 +328,7 @@ describe("renderMarkdown の状態のキーと高さの上限", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    renderMarkdown("本文", options);
+    renderMarkdown({ source: "本文", ...options });
     // 検証
     const given = mount.options[0] ?? {};
     expect("documentKey" in given ? { documentKey: given["documentKey"] } : {}).toEqual(expected);
@@ -343,9 +343,9 @@ describe("renderMarkdown の状態のキーと高さの上限", () => {
   ])("render_markdown_when_media_max_height ($name)", ({ settings, table, expected }) => {
     // 準備
     mount.options.length = 0;
-    setMdmarkSettings(settings, undefined);
+    setMdmarkSettings({ settings, ref: undefined });
     // 実行
-    renderMarkdown("本文", { table });
+    renderMarkdown({ source: "本文", table });
     // 検証
     expect(mount.options[0]).toMatchObject({ config: { media: { "max-height": expected } } });
   });
@@ -429,19 +429,19 @@ describe("resolveFileSources", () => {
       '<p><img id="r" src="/r.png"></p>',
       '<div class="mdmark-html"><img id="h" src="../files/h.png"></div>',
     ].join("");
-    const attr = (id: string, name: string) => root.querySelector(`#${id}`)?.getAttribute(name);
+    const attr = ({ id, name }: { id: string; name: string }) => root.querySelector(`#${id}`)?.getAttribute(name);
     // 実行
     resolveFileSources(root);
     // 検証
     expect({
-      a: [attr("a", "src"), attr("a", "data-file-src")],
-      b: [attr("b", "src"), attr("b", "data-file-src")],
-      poster: [attr("b", "poster"), attr("b", "data-file-poster")],
-      c: [attr("c", "src"), attr("c", "data-file-src")],
-      u: [attr("u", "src"), attr("u", "data-file-src")],
-      d: [attr("d", "src"), attr("d", "data-file-src")],
-      r: [attr("r", "src"), attr("r", "data-file-src")],
-      h: [attr("h", "src"), attr("h", "data-file-src")],
+      a: [attr({ id: "a", name: "src" }), attr({ id: "a", name: "data-file-src" })],
+      b: [attr({ id: "b", name: "src" }), attr({ id: "b", name: "data-file-src" })],
+      poster: [attr({ id: "b", name: "poster" }), attr({ id: "b", name: "data-file-poster" })],
+      c: [attr({ id: "c", name: "src" }), attr({ id: "c", name: "data-file-src" })],
+      u: [attr({ id: "u", name: "src" }), attr({ id: "u", name: "data-file-src" })],
+      d: [attr({ id: "d", name: "src" }), attr({ id: "d", name: "data-file-src" })],
+      r: [attr({ id: "r", name: "src" }), attr({ id: "r", name: "data-file-src" })],
+      h: [attr({ id: "h", name: "src" }), attr({ id: "h", name: "data-file-src" })],
     }).toEqual({
       a: [null, "/w/mindstella-x-1/files/a.png"],
       b: [null, "/w/mindstella-x-1/files/b.mp4#t=2"],
@@ -463,11 +463,11 @@ describe("resolveFileSources", () => {
       '<table><tr><td><button id="v" class="mdmark-media-open" type="button" data-media-kind="video" data-media-src="../files/a.mp4" data-media-poster="../files/a.png"></button></td></tr></table>',
       '<table><tr><td><button id="u" class="mdmark-media-open" type="button" data-media-kind="audio" data-media-src="https://example.com/u.m4a"></button></td></tr></table>',
     ].join("");
-    const attr = (id: string, name: string) => root.querySelector(`#${id}`)?.getAttribute(name);
+    const attr = ({ id, name }: { id: string; name: string }) => root.querySelector(`#${id}`)?.getAttribute(name);
     // 実行
     resolveFileSources(root);
     // 検証
-    expect({ src: [attr("v", "data-media-src"), attr("v", "data-file-media-src")], poster: [attr("v", "data-media-poster"), attr("v", "data-file-media-poster")], u: attr("u", "data-media-src") }).toEqual({
+    expect({ src: [attr({ id: "v", name: "data-media-src" }), attr({ id: "v", name: "data-file-media-src" })], poster: [attr({ id: "v", name: "data-media-poster" }), attr({ id: "v", name: "data-file-media-poster" })], u: attr({ id: "u", name: "data-media-src" }) }).toEqual({
       src: [null, "/w/mindstella-x-1/files/a.mp4"],
       poster: [null, "/w/mindstella-x-1/files/a.png"],
       u: "https://example.com/u.m4a",
@@ -491,15 +491,15 @@ describe("versionFileSources", () => {
     ].join("");
     const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 200, headers: { ETag: '"1a-3e8"' } })));
     vi.stubGlobal("fetch", fetchMock);
-    const attr = (id: string, name: string) => root.querySelector(`#${id}`)?.getAttribute(name);
+    const attr = ({ id, name }: { id: string; name: string }) => root.querySelector(`#${id}`)?.getAttribute(name);
     // 実行
     await versionFileSources(root);
     // 検証
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith("/w/mindstella-x-1/files/a.mp4", { method: "HEAD", cache: "no-store" });
     const versioned = "/w/mindstella-x-1/files/a.mp4?v=%221a-3e8%22";
-    expect([attr("a", "src"), attr("b", "src"), attr("m", "data-media-src")]).toEqual([versioned, versioned, versioned]);
-    expect([attr("a", "data-file-src"), attr("b", "data-file-src"), attr("m", "data-file-media-src")]).toEqual([null, null, null]);
+    expect([attr({ id: "a", name: "src" }), attr({ id: "b", name: "src" }), attr({ id: "m", name: "data-media-src" })]).toEqual([versioned, versioned, versioned]);
+    expect([attr({ id: "a", name: "data-file-src" }), attr({ id: "b", name: "data-file-src" }), attr({ id: "m", name: "data-file-media-src" })]).toEqual([null, null, null]);
   });
 
   // バージョンを取得できなければパスのまま設定する（異常系）
@@ -579,7 +579,7 @@ describe("watchEmbedFailures", () => {
 });
 
 /** `root` の描いた文字のうち、最初に現れる `text` を選んだ範囲を作る（要素をまたぐ文字も選べる） */
-const rangeOf = (root: Node, text: string): Range => {
+const rangeOf = ({ root, text }: { root: Node; text: string }): Range => {
   const doc = root.ownerDocument ?? document;
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
@@ -614,7 +614,7 @@ describe("selectionLocation", () => {
     root.innerHTML = '<div class="md"><p>前の文。言い換えたい文後ろの文。</p></div>';
     document.body.append(root);
     // 実行
-    const result = selectionLocation(rangeOf(root, "言い換えたい文"));
+    const result = selectionLocation(rangeOf({ root, text: "言い換えたい文" }));
     // 検証
     expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。" });
   });
@@ -626,7 +626,7 @@ describe("selectionLocation", () => {
     root.innerHTML = '<div data-key="options[B].cons">数が多いと長い</div>';
     document.body.append(root);
     // 実行
-    const result = selectionLocation(rangeOf(root, "多いと"));
+    const result = selectionLocation(rangeOf({ root, text: "多いと" }));
     // 検証
     expect(result).toEqual({ kind: "value", key: "options[B].cons", quote: "多いと", prefix: "数が", suffix: "長い" });
   });
@@ -638,8 +638,8 @@ describe("selectionLocation", () => {
     root.innerHTML = '<div class="md"><p>設定は <code>timeout</code> の値で決まる。</p><pre>a = 1</pre></div>';
     document.body.append(root);
     // 実行
-    const result = selectionLocation(rangeOf(root, "timeout の値"));
-    const inside = selectionLocation(rangeOf(root, "a = 1"));
+    const result = selectionLocation(rangeOf({ root, text: "timeout の値" }));
+    const inside = selectionLocation(rangeOf({ root, text: "a = 1" }));
     // 検証
     expect(result).toEqual({ kind: "body", quote: "の値", prefix: "設定は  ", suffix: "で決まる。" });
     expect(inside).toBeNull();
@@ -652,7 +652,7 @@ describe("selectionLocation", () => {
     root.innerHTML = '<div data-key="title">題の文</div><div data-key="lead">概要の文</div>';
     document.body.append(root);
     // 実行
-    const result = selectionLocation(rangeOf(root, "題の文概要の文"));
+    const result = selectionLocation(rangeOf({ root, text: "題の文概要の文" }));
     // 検証
     expect(result).toBeNull();
   });
@@ -665,7 +665,7 @@ describe("htmlSelectionLocation", () => {
     const frame = document.implementation.createHTMLDocument("");
     frame.body.innerHTML = "<p>前の文。</p><p>言い<b>換え</b>たい文</p>";
     // 実行
-    const result = htmlSelectionLocation(rangeOf(frame.body, "言い換えたい文"));
+    const result = htmlSelectionLocation(rangeOf({ root: frame.body, text: "言い換えたい文" }));
     // 検証
     expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "" });
   });
@@ -736,7 +736,7 @@ describe("blockMedia", () => {
     // 準備
     mount.options.length = 0;
     const host = document.createElement("div");
-    host.append(renderMarkdown("本文"));
+    host.append(renderMarkdown({ source: "本文" }));
     document.body.append(host);
     const mediaAutoplay = mount.options[0]?.["mediaAutoplay"] as () => boolean;
     // 実行

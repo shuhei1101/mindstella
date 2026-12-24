@@ -16,7 +16,7 @@ export const TAG_FILTER_KEY = "tags";
 export const TEXT_FILTER_PREFIX = "~";
 
 /** 条件から 1 つのキーを除く */
-export const withoutKey = (filters: Filters, key: string): Filters => Object.fromEntries(Object.entries(filters).filter(([name]) => name !== key));
+export const withoutKey = ({ filters, key }: { filters: Filters; key: string }): Filters => Object.fromEntries(Object.entries(filters).filter(([name]) => name !== key));
 
 const toStrings = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.map(String);
@@ -24,7 +24,7 @@ const toStrings = (value: unknown): string[] => {
 };
 
 /** 条件に行が合うかを返却する（条件の中はどれか、条件の間は全て。`tags` は `all` のとき全てを持つ行。`~{列}` は文字の条件） */
-export const matchesFilters = (row: Record<string, unknown>, filters: Filters, tagMatch: TagMatch = "all"): boolean =>
+export const matchesFilters = ({ row, filters, tagMatch = "all" }: { row: Record<string, unknown>; filters: Filters; tagMatch?: TagMatch }): boolean =>
   Object.entries(filters).every(([key, values]) => {
     if (values.length === 0) return true;
     if (key.startsWith(TEXT_FILTER_PREFIX)) {

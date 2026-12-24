@@ -13,7 +13,7 @@ describe("ChipsInput", () => {
     // 実行
     await userEvent.type(screen.getByRole("combobox", { name: /タグ/ }), "二{Enter}");
     // 検証
-    expect(onChange).toHaveBeenCalledWith(["一", "二"], null);
+    expect(onChange).toHaveBeenCalledWith({ values: ["一", "二"], removed: null });
   });
 
   // チップの × ボタンは「{値} を解除」の名前で、押すとその値を除く（正常系）
@@ -24,7 +24,7 @@ describe("ChipsInput", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "一 を解除" }));
     // 検証
-    expect(onChange).toHaveBeenCalledWith(["二"], "一");
+    expect(onChange).toHaveBeenCalledWith({ values: ["二"], removed: "一" });
   });
 
   // 誤りを返却した値は追加せず、入力欄の直下に原因を出す（正常系）
@@ -39,7 +39,7 @@ describe("ChipsInput", () => {
     await userEvent.type(input, "D-99{Enter}");
     // 検証
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith(["D-2"], null);
+    expect(onChange).toHaveBeenCalledWith({ values: ["D-2"], removed: null });
     expect(input).toHaveValue("D-99");
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("入力の誤り: D-99 が見つかりません。ID を確認してください。");

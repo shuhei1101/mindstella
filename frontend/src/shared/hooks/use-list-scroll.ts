@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type RefCallback } from "react";
 import { readListScroll, writeListScroll } from "@/shared/stores/screen-state-store";
 
 /** `key`（`{画面}:{表示形式}`）のスクロール位置を残し、行を描き終えたら 1 度だけ戻す ref を返却する */
-export const useListScroll = (key: string, ready: boolean): RefCallback<HTMLElement> => {
+export const useListScroll = ({ key, ready }: { key: string; ready: boolean }): RefCallback<HTMLElement> => {
   const element = useRef<HTMLElement | null>(null);
   // 最新の key と ready（ref と scroll の処理から参照する）
   const latest = useRef({ key, ready });
@@ -34,7 +34,7 @@ export const useListScroll = (key: string, ready: boolean): RefCallback<HTMLElem
       pending.current = false;
       const target = element.current;
       if (target === null) return;
-      writeListScroll(latest.current.key, { top: target.scrollTop, left: target.scrollLeft });
+      writeListScroll({ key: latest.current.key, position: { top: target.scrollTop, left: target.scrollLeft } });
     });
   }, []);
 

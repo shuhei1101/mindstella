@@ -27,7 +27,7 @@ export const kindsText = (kinds: ReadonlySet<Kind>): string => {
 };
 
 /** 絞り込みの条件が画面の既定と同じか */
-const sameFilters = (a: Filters, b: Filters): boolean => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+const sameFilters = ({ a, b }: { a: Filters; b: Filters }): boolean => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
 /** この端末で変えている項目の名前（種類・タブの並び順・ライト / ダーク・表の列・絞り込み・差分のミニマップ・本文の見せ方・コメントの並び・「レビューに追加」の後のフォーカスの順） */
 export const overrideNames = ({ prefs, theme }: { prefs: Prefs; theme: Theme | null }): string[] => {
@@ -38,7 +38,7 @@ export const overrideNames = ({ prefs, theme }: { prefs: Prefs; theme: Theme | n
     ...(prefs.tabOrder === null || prefs.tabOrder === undefined ? [] : [TAB_ORDER_LABEL]),
     ...(theme === null ? [] : ["ライト / ダーク"]),
     ...KIND_KEYS.filter((kind) => columns[kind] !== undefined).map((kind) => `表の列（${KIND_SPECS[kind].label}）`),
-    ...KIND_KEYS.filter((kind) => filters[kind] !== undefined && !sameFilters(filters[kind], defaultFilters(kind as PreviewTab))).map((kind) => `絞り込み（${KIND_SPECS[kind].label}）`),
+    ...KIND_KEYS.filter((kind) => filters[kind] !== undefined && !sameFilters({ a: filters[kind], b: defaultFilters(kind as PreviewTab) })).map((kind) => `絞り込み（${KIND_SPECS[kind].label}）`),
     ...(prefs.minimap === false ? [MINIMAP_LABEL] : []),
     ...(prefs.sectionFold === false ? [BODY_VIEW_LABELS.fold] : []),
     ...(prefs.reviewOrder === "oldest" ? [REVIEW_ORDER_LABEL] : []),
@@ -72,7 +72,7 @@ export const displayDefaults = (display: SettingsDisplay | undefined): { kinds: 
 });
 
 /** 「レビューに追加」の後のフォーカスの移動先。上書きが無ければ（自動）端末の主な入力がタッチなら「レビューに追加」、それ以外は入力欄 */
-export const focusAfterAddTarget = (prefs: Prefs, coarse: boolean): "input" | "submit" => {
+export const focusAfterAddTarget = ({ prefs, coarse }: { prefs: Prefs; coarse: boolean }): "input" | "submit" => {
   if (prefs.focusAfterAdd === "input") return "input";
   if (prefs.focusAfterAdd === "none") return "submit";
   return coarse ? "submit" : "input";

@@ -65,7 +65,7 @@ export type TableProps = {
   /** 詳細パネルで開いている項目の ID。その行を強調する */
   selectedId?: string | undefined;
   /** 行のタイトルを押した。`order` は絞り込み・並べ替えを適用した行の ID の並び */
-  onOpenItem: (id: string, order: string[]) => void;
+  onOpenItem: (input: { id: string; order: string[] }) => void;
   /** 追加する項目（先頭の行に配置する） */
   addedRows?: Row[];
   onOpenAdded?: (id: string) => void;
@@ -95,7 +95,7 @@ const cellText = (value: unknown): string => {
 };
 
 /** 見出しの並べ替えの向き */
-const sortOf = (sort: TableProps["sort"], key: string): "ascending" | "descending" | undefined => {
+const sortOf = ({ sort, key }: { sort: TableProps["sort"]; key: string }): "ascending" | "descending" | undefined => {
   if (sort?.key !== key) return undefined;
   return sort.dir === "asc" ? "ascending" : "descending";
 };
@@ -162,7 +162,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
     scrollRef?.(node);
   };
   /** タグを押せるときの、タグの列のセル */
-  const selectableTags = (column: TableColumn, row: Row): ReactNode => {
+  const selectableTags = ({ column, row }: { column: TableColumn; row: Row }): ReactNode => {
     if (onSelectTag === undefined || column.key !== TAG_FILTER_KEY) return null;
     const value = column.get === undefined ? row[column.key] : column.get(row);
     const tags = Array.isArray(value) ? value.filter((entry): entry is Tag | string => typeof entry === "string" || (typeof entry === "object" && entry !== null && "name" in entry)) : [];
@@ -218,7 +218,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
           <MantineTable.Thead className={classes.head}>
             <tr ref={head}>
               {visible.map((column, position) => {
-                const direction = sortOf(sort, column.key);
+                const direction = sortOf({ sort, key: column.key });
                 const pin = pinStyle(position);
                 return (
                   <MantineTable.Th key={column.key} aria-sort={direction ?? "none"} {...pin} data-num={column.num === true || undefined} className={classes.headCell}>
@@ -267,12 +267,12 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
             {table.getRowModel().rows.map(({ original: row }) => (
               <MantineTable.Tr key={row.id} data-id={row.id} data-withdrawn={row["withdrawn"] === true || undefined} data-selected={row.id === selectedId || undefined} className={classes.row}>
                 {visible.map((column, position) => {
-                  const content = selectableTags(column, row) ?? column.cell?.(row) ?? cellText(column.get === undefined ? row[column.key] : column.get(row));
+                  const content = selectableTags({ column, row }) ?? column.cell?.(row) ?? cellText(column.get === undefined ? row[column.key] : column.get(row));
                   return (
                     <MantineTable.Td key={column.key} {...pinStyle(position)} data-nowrap={column.key !== "title" || undefined} data-num={column.num === true || undefined} className={classes.cell}>
                       {column.key === "title" ? (
                         <span className={classes.titleCell}>
-                          <button type="button" data-id={row.id} aria-current={row.id === selectedId ? "true" : undefined} aria-describedby={`table-ids-${row.id}`} className={classes.titleButton} onClick={() => { onOpenItem(row.id, shownRows.map((shownRow) => shownRow.id)); }}>
+                          <button type="button" data-id={row.id} aria-current={row.id === selectedId ? "true" : undefined} aria-describedby={`table-ids-${row.id}`} className={classes.titleButton} onClick={() => { onOpenItem({ id: row.id, order: shownRows.map((shownRow) => shownRow.id) }); }}>
                             {column.cell === undefined ? <RecordText text={cellText(row["title"])} mode="marker" lookup={lookup} descriptionId={`table-ids-${row.id}`} /> : content}
                           </button>
                           <RowMarks withdrawn={row["withdrawn"] === true} kindMark={marks?.[row.id]} chosen={chosen?.has(row.id) === true} count={comments?.[row.id] ?? 0} pendingMark={pendingMarks?.[row.id]} />

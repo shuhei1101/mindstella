@@ -33,7 +33,7 @@ stores:
           - name: test_mark_read
             case: 正常
             summary: 既読に加え、重なりを持たず、ほかのワークスペースは変えない
-            condition: '`markRead("a", ["V-1"])`・`markRead("a", ["V-1", "V-2"])`・`markRead("b", ["V-1"])`'
+            condition: '`markRead({workspace: "a", ids: ["V-1"]})`・`markRead({workspace: "a", ids: ["V-1", "V-2"]})`・`markRead({workspace: "b", ids: ["V-1"]})`'
             mock: なし
             expected: '`read.a` が `[V-1, V-2]`、`read.b` が `[V-1]`。`localStorage` の `mindmap-read-changes` に同じ値がある'
       - name: prune
@@ -56,7 +56,7 @@ stores:
           - name: test_prune
             case: 正常
             summary: 記録に無い ID だけを削除する
-            condition: '`read.a` が `[V-1, V-2]` で `prune("a", ["V-2", "V-3"])`'
+            condition: '`read.a` が `[V-1, V-2]` で `prune({workspace: "a", ids: ["V-2", "V-3"]})`'
             mock: なし
             expected: '`read.a` が `[V-2]`'
 functions:
@@ -82,20 +82,20 @@ functions:
       - name: test_use_unread_set_ids
         case: 正常
         summary: 既読に無いまとまりだけを返却する
-        condition: '`read.a` が `[V-1]` で `useUnreadSetIds("a", ["V-3", "V-2", "V-1"])`'
+        condition: '`read.a` が `[V-1]` で `useUnreadSetIds({workspace: "a", setIds: ["V-3", "V-2", "V-1"]})`'
         mock: なし
         expected: '`[V-3, V-2]`'
       - name: test_use_unread_set_ids_when_storage_unavailable
         case: 異常
         summary: 保存領域を使用できなくてもタブの中で既読を持つ
-        condition: '`localStorage.setItem` が例外を送出する状態で `markRead("a", ["V-1"])` の後に `useUnreadSetIds("a", ["V-1"])`'
+        condition: '`localStorage.setItem` が例外を送出する状態で `markRead({workspace: "a", ids: ["V-1"]})` の後に `useUnreadSetIds({workspace: "a", setIds: ["V-1"]})`'
         mock: '`vi.spyOn(Storage.prototype, "setItem")`'
         expected: 例外にならず `[]`
         exception: 保存領域を使用できない
       - name: test_use_unread_set_ids_when_other_tab_writes
         case: 正常
         summary: ほかのタブが既読を書き換えたら再読み込みし、相手の既読を上書きしない
-        condition: '`useUnreadSetIds("a", ["V-3", "V-2", "V-1"])` を描いた後、`localStorage` の `read.a` を `[V-3]` にして `storage` イベントを送信し、`markRead("a", ["V-2"])`'
+        condition: '`useUnreadSetIds({workspace: "a", setIds: ["V-3", "V-2", "V-1"]})` を描いた後、`localStorage` の `read.a` を `[V-3]` にして `storage` イベントを送信し、`markRead({workspace: "a", ids: ["V-2"]})`'
         mock: なし
         expected: '`[V-1]`。`localStorage` の `read.a` が `[V-3, V-2]`'
 refs:

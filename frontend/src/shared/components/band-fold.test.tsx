@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { BandFold } from "@/shared/components/band-fold";
 
 /** 要素の全文と見えている高さを差し替える */
-const stubHeights = (scrollHeight: number, clientHeight: number): void => {
+const stubHeights = ({ scrollHeight, clientHeight }: { scrollHeight: number; clientHeight: number }): void => {
   vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(scrollHeight);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(clientHeight);
 };
@@ -20,7 +20,7 @@ describe("BandFold", () => {
   test.each([60, 20])("band_fold (scrollHeight: %s)", async (scrollHeight) => {
     // 準備
     vi.stubGlobal("ResizeObserver", class { observe(): void {} disconnect(): void {} });
-    stubHeights(scrollHeight, 20);
+    stubHeights({ scrollHeight, clientHeight: 20 });
     // 実行
     render(<BandFold>通知の本文</BandFold>);
     // 検証

@@ -98,7 +98,7 @@ export const stringifySearchString = (search: Record<string, unknown>): string =
 };
 
 /** その時点の差分を出せるか */
-const diffExists = (diff: string, index: RecordIndex): boolean => {
+const diffExists = ({ diff, index }: { diff: string; index: RecordIndex }): boolean => {
   const { changes } = index.data;
   // 今回の差分は書き換えが無くても選べる
   if (diff === "turn") return true;
@@ -111,7 +111,7 @@ export const tabOfItem = ({ item, kind }: { item: Item; kind: Kind }): PreviewTa
 
 /** 記録・画面に合わない値を除外する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-export const normalizeSearch = (search: PreviewSearch, context: SearchContext): PreviewSearch => {
+export const normalizeSearch = ({ search, context }: { search: PreviewSearch; context: SearchContext }): PreviewSearch => {
   const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags, tabPicked } = context;
   const next: PreviewSearch = { ...search };
   const hidden = next.tab !== undefined && next.tab !== "overview" && next.tab !== "settings" && !visibleKinds.includes(KIND_OF_TAB[next.tab] ?? (next.tab as Kind));
@@ -126,10 +126,10 @@ export const normalizeSearch = (search: PreviewSearch, context: SearchContext): 
   if (next.id === undefined) {
     delete next.full;
     delete next.h;
-  } else if (next.h !== undefined && entry !== undefined && docFormatOf(entry.item, index.data.external_docs?.[entry.item.id]) === "html") {
+  } else if (next.h !== undefined && entry !== undefined && docFormatOf({ item: entry.item, state: index.data.external_docs?.[entry.item.id] }) === "html") {
     delete next.h;
   }
-  if (next.diff !== undefined && !diffExists(next.diff, index)) delete next.diff;
+  if (next.diff !== undefined && !diffExists({ diff: next.diff, index })) delete next.diff;
   if (next.sort !== undefined && !sortColumns.includes(next.sort.replace(/^-/, ""))) delete next.sort;
   if (next.panel === "pending" && (pendingCount === 0 || diffActive)) delete next.panel;
   if (next.panel === "comments") {

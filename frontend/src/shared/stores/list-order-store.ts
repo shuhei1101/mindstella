@@ -13,7 +13,7 @@ type ListOrderState = {
   /** 一覧で、画面に入る位置までスクロールしてフォーカスを移す項目の ID と、その項目を描く画面。URL と履歴には持たせない */
   locating: { id: string; tab: PreviewTab } | null;
   /** その画面の一覧に、その項目までのスクロールとフォーカスの移動を依頼する（移る前の画面の一覧は依頼に触らない） */
-  requestLocate: (id: string, tab: PreviewTab) => void;
+  requestLocate: (input: { id: string; tab: PreviewTab }) => void;
   /** スクロールし終えた（項目が一覧に無かった）ときに解除する */
   finishLocate: () => void;
 };
@@ -27,7 +27,7 @@ export const useListOrderStore = create<ListOrderState>()((set) => ({
     set({ orders: [] });
   },
   locating: null,
-  requestLocate: (id, tab) => {
+  requestLocate: ({ id, tab }) => {
     set({ locating: { id, tab } });
   },
   finishLocate: () => {
@@ -39,7 +39,7 @@ export const useListOrderStore = create<ListOrderState>()((set) => ({
 type Sibling = { position: number; total: number; prev: string | null; next: string | null };
 
 /** 開いている項目を含む並びを探し、位置・件数・前後の ID を返却する。含む並びが無ければ null */
-export const siblingOf = (orders: readonly (readonly string[])[], id: string): Sibling | null => {
+export const siblingOf = ({ orders, id }: { orders: readonly (readonly string[])[]; id: string }): Sibling | null => {
   for (const order of orders) {
     const index = order.indexOf(id);
     if (index < 0) continue;

@@ -217,7 +217,7 @@ describe("setMdmarkSettings", () => {
     },
   ])("set_mdmark_settings ($name)", ({ settings, given, ref, map }) => {
     // 実行
-    setMdmarkSettings(settings, given);
+    setMdmarkSettings({ settings, ref: given });
     // 検証
     expect(mdmarkUrls().js).toBe(`${MDMARK_CDN}@${ref}/dist/index.js`);
     expect(mdmarkMapConfig()).toEqual(map);
@@ -228,7 +228,7 @@ describe("loadLibrary (mdmark)", () => {
   // mdmark は設定のバージョンの URL から integrity なしで読み込む（正常系）
   test("load_library_when_mdmark", async () => {
     // 準備
-    setMdmarkSettings({ version: "v0.13.0" }, "0.13.0");
+    setMdmarkSettings({ settings: { version: "v0.13.0" }, ref: "0.13.0" });
     const append = vi.spyOn(document.head, "appendChild").mockImplementation((node) => node);
     const importModule = vi.fn().mockResolvedValue({ version: () => "v0.13.0" });
     setMdmarkImportForTest(importModule);
@@ -302,7 +302,7 @@ describe("mdmarkMediaConfig", () => {
     { name: "unset", settings: undefined, expected: "40%" },
   ])("mdmark_media_config ($name)", ({ settings, expected }) => {
     // 準備
-    setMdmarkSettings(settings, undefined);
+    setMdmarkSettings({ settings, ref: undefined });
     // 実行・検証
     expect(mdmarkMediaConfig()).toEqual({ "max-height": expected });
   });

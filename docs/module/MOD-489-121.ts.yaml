@@ -58,10 +58,12 @@ functions:
         type: string
         required: true
         description: ID
+        passing: positional
       - name: b
         type: string
         required: true
         description: ID
+        passing: positional
     returns:
       type: number
       description: 比較の結果

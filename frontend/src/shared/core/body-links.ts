@@ -69,6 +69,7 @@ type Mdmark = {
 /** 読み込んだ mermaid の、ここで使用するインターフェース */
 type Mermaid = {
   initialize: (config: Record<string, unknown>) => void;
+  // eslint-disable-next-line local/object-params -- mermaid の API が位置引数で受ける
   render: (id: string, source: string) => Promise<{ svg: string }>;
 };
 
@@ -390,7 +391,7 @@ const failureOf = async (src: string): Promise<EmbedFailure> => {
 };
 
 /** 再生のダイアログの `src` と同じファイルを指す再生のボタン。無ければ null */
-const openerOf = (root: HTMLElement, src: string): HTMLElement | null => {
+const openerOf = ({ root, src }: { root: HTMLElement; src: string }): HTMLElement | null => {
   for (const opener of root.querySelectorAll<HTMLElement>(MEDIA_OPENER_SELECTOR)) {
     if (opener.dataset["mediaSrc"] === src) return opener;
   }
@@ -411,7 +412,7 @@ export const watchEmbedFailures = (root: HTMLElement): void => {
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
       // 再生のダイアログの中の動画・音声の失敗は、同じファイルを指す再生のボタンの後ろに警告を配置する（ダイアログを閉じても残す）
-      const opener = target.dataset["embedPath"] === undefined && target.closest(MEDIA_MODAL_SELECTOR) !== null ? openerOf(root, target.getAttribute("src") ?? "") : null;
+      const opener = target.dataset["embedPath"] === undefined && target.closest(MEDIA_MODAL_SELECTOR) !== null ? openerOf({ root, src: target.getAttribute("src") ?? "" }) : null;
       const source = opener ?? target;
       if (source.dataset["embedPath"] === undefined) return;
       const media = opener ?? (target.tagName === "SOURCE" ? target.parentElement : target);
@@ -575,7 +576,7 @@ const quoteText = (root: Node): { text: string; nodes: { node: Text; start: numb
 };
 
 /** 範囲の端を、`quoteText` の文字の中の位置にする。除外した文字のノードと要素の中の位置は、その位置より後ろで最初の文字のノードの始まりにする */
-const positionOf = (collected: ReturnType<typeof quoteText>, container: Node, offset: number): number => {
+const positionOf = ({ collected, container, offset }: { collected: ReturnType<typeof quoteText>; container: Node; offset: number }): number => {
   const hit = collected.nodes.find(({ node }) => node === container);
   if (hit !== undefined) return hit.start + offset;
   const doc = container.ownerDocument ?? (container as Document);
@@ -589,8 +590,8 @@ const positionOf = (collected: ReturnType<typeof quoteText>, container: Node, of
 /** 選んだ範囲と、前後の文字を取る要素から、コードの中の文字を数えずに選んだ文字と前後の文字を作る。選んだ文字が空白だけなら null */
 const quoteOf = ({ range, container }: { range: Range; container: Node }): { quote: string; prefix: string; suffix: string } | null => {
   const collected = quoteText(container);
-  let start = positionOf(collected, range.startContainer, range.startOffset);
-  let end = positionOf(collected, range.endContainer, range.endOffset);
+  let start = positionOf({ collected, container: range.startContainer, offset: range.startOffset });
+  let end = positionOf({ collected, container: range.endContainer, offset: range.endOffset });
   // 選んだ文字の前後の空白を落とし、落とした分だけ位置をずらす
   const raw = collected.text.slice(start, end);
   start += raw.length - raw.trimStart().length;
@@ -731,7 +732,7 @@ const focusCodeBlocks = (root: HTMLElement): void => {
 const codeBlockOf = (code: Element): Element => code.closest(".mdmark-code") ?? code.closest("pre") ?? code;
 
 /** 本文の Markdown を mdmark で描いた要素にする（mdmark が描くときに無害化する）。ブロックに元の行の印を付け、mermaid のコードブロックは図の入れ物に、`html` のコードブロックは HTML の本文の枠の入れ物に置き換え、表は `table`（省くと真）のとき mdmark の表の機能で描く */
-export const renderMarkdown = (source: string, options: { table?: boolean; sideToc?: boolean; base?: string; diffSource?: BodyDiffSource; includes?: Record<string, string>; host?: HTMLElement; stateKey?: string } = {}): HTMLElement => {
+export const renderMarkdown = ({ source, table, sideToc, base, diffSource, includes, host, stateKey }: { source: string; table?: boolean; sideToc?: boolean; base?: string; diffSource?: BodyDiffSource; includes?: Record<string, string>; host?: HTMLElement; stateKey?: string }): HTMLElement => {
   const root = h({ tag: "div", attrs: { class: "md" } });
   const missing = missingLibraries(["mdmark"]);
   const hasDiagram = source.includes("```mermaid");
@@ -749,8 +750,8 @@ export const renderMarkdown = (source: string, options: { table?: boolean; sideT
   // mdmark は描くときに無害化する（記録は利用者のもの）。`mount` が例外を投げたとき（部品を差し替えられないタグの mdmark で map を描いたときなど）は、読み込めていないときと同じにする
   try {
     // 文書に入った host に配置してから描く（mdmark の右側の目次が、本文の区画のスクロールの入れ物を探せるようにする）
-    options.host?.append(root);
-    mountMarkdown({ root, markdown: source, table: options.table !== false, sideToc: options.sideToc === true, base: options.base, diffSource: options.diffSource, includes: options.includes, stateKey: options.stateKey });
+    host?.append(root);
+    mountMarkdown({ root, markdown: source, table: table !== false, sideToc: sideToc === true, base, diffSource, includes, stateKey });
   } catch {
     return raw(["mdmark"]);
   }

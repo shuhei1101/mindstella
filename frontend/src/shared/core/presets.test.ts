@@ -23,7 +23,7 @@ describe("matchesTagExpr", () => {
     [["画面", "廃止"], false],
     [[], false],
   ])("matches_tag_expr %j", (tags, expected) => {
-    expect(matchesTagExpr(tags, INCLUDE_EXCLUDE)).toBe(expected);
+    expect(matchesTagExpr({ tags, filter: INCLUDE_EXCLUDE })).toBe(expected);
   });
 
   // 入れ子の束と表記の揺れ（正常系）
@@ -33,7 +33,7 @@ describe("matchesTagExpr", () => {
     [["画面", "廃止"], true],
   ])("matches_tag_expr_when_nested %j", (tags, expected) => {
     const nested: PresetFilter = { or: [{ field: "tags", op: "eq", values: ["保存"] }, { and: [{ field: "tags", op: "eq", values: ["画面", "廃止"], match: "all" }] }] };
-    expect(matchesTagExpr(tags, nested)).toBe(expected);
+    expect(matchesTagExpr({ tags, filter: nested })).toBe(expected);
   });
 });
 

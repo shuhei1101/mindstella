@@ -86,8 +86,8 @@ describe("writeListScroll", () => {
   // キーごとに残す（正常系）
   test("write_list_scroll", () => {
     // 実行
-    writeListScroll("tasks:board", { top: 400, left: 20 });
-    writeListScroll("decisions:table", { top: 120, left: 0 });
+    writeListScroll({ key: "tasks:board", position: { top: 400, left: 20 } });
+    writeListScroll({ key: "decisions:table", position: { top: 120, left: 0 } });
     // 検証
     expect(readListScroll("tasks:board")).toEqual({ top: 400, left: 20 });
     expect(readListScroll("decisions:table")).toEqual({ top: 120, left: 0 });

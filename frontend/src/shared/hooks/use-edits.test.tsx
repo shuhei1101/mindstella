@@ -15,7 +15,7 @@ describe("useAddEdit", () => {
   // 再読み込みする（正常系）
   test("use_add_edit", async () => {
     // 準備
-    const { result, queryClient } = await renderPreviewHook("/", useAddEdit);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useAddEdit });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     // 実行
     await act(() => result.current.mutateAsync({ op: "set", target: "D-1", key: "answer", value: "答え" }));
@@ -27,7 +27,7 @@ describe("useAddEdit", () => {
   test("use_add_edit_when_error", async () => {
     // 準備
     server.use(http.post("/api/edits", () => HttpResponse.json({ type: "about:blank", title: "Bad Request", status: 400, detail: "編集できないキーです" }, { status: 400, headers: { "Content-Type": "application/problem+json" } })));
-    const { result } = await renderPreviewHook("/", useAddEdit);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useAddEdit });
     // 実行
     const error = await result.current.mutateAsync({ op: "set", target: "D-1", key: "updated_by", value: "user" }).catch((reason: unknown) => reason);
     // 検証
@@ -38,8 +38,8 @@ describe("useAddEdit", () => {
   // 再読み込みが終わるまで pending（正常系）
   test("use_add_edit_pending_until_refetched", async () => {
     // 準備
-    const gate = gateRefetch("*/api/edits", { items: [] });
-    const { result } = await renderPreviewHook("/", () => ({ query: useQuery(editsQuery()), add: useAddEdit() }));
+    const gate = gateRefetch({ path: "*/api/edits", body: { items: [] } });
+    const { result } = await renderPreviewHook({ path: "/", useHook: () => ({ query: useQuery(editsQuery()), add: useAddEdit() }) });
     await waitFor(() => { expect(result.current.query.isSuccess).toBe(true); });
     // 実行
     const edit: unknown = { target: "D-1", kind: "item-update", key: "answer", value: "回答" };
@@ -56,7 +56,7 @@ describe("useCancelEdit", () => {
   // 再読み込みする（正常系）
   test("use_cancel_edit", async () => {
     // 準備
-    const { result, queryClient } = await renderPreviewHook("/", useCancelEdit);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useCancelEdit });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     // 実行
     await act(() => result.current.mutateAsync("E-1"));
@@ -69,7 +69,7 @@ describe("useSaveEdits", () => {
   // 記録を再読み込みする（正常系）
   test("use_save_edits", async () => {
     // 準備
-    const { result, queryClient } = await renderPreviewHook("/", useSaveEdits);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useSaveEdits });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     // 実行
     await act(() => result.current.mutateAsync(2));
@@ -81,7 +81,7 @@ describe("useSaveEdits", () => {
   test("use_save_edits_when_unmounted", async () => {
     // 準備
     useEditSessionStore.setState({ saved: null, blocked: [{ id: "E-1", reason: "changed", detail: "", refs: [] }] });
-    const { result, unmount } = await renderPreviewHook("/", useSaveEdits);
+    const { result, unmount } = await renderPreviewHook({ path: "/", useHook: useSaveEdits });
     // 実行
     const saving = result.current.mutateAsync(2);
     unmount();
@@ -96,7 +96,7 @@ describe("useSaveEdits", () => {
     // 準備
     const blocked = [{ id: "E-1", reason: "changed", detail: "書き換わった", refs: [] }];
     server.use(http.post("/api/edits/save", () => HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "書き込めません", blocked }, { status: 409, headers: { "Content-Type": "application/problem+json" } })));
-    const { result } = await renderPreviewHook("/", useSaveEdits);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSaveEdits });
     // 実行
     const reply = await act(() => result.current.mutateAsync(1));
     // 検証

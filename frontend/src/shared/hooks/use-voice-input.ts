@@ -44,7 +44,7 @@ export const useTranscriptionStatus = () =>
   });
 
 /** 503 の結果から、使用できない旨の可否を組む（知っているプリセットは残す） */
-const unavailableStatus = (result: VoiceResult, known: TranscriptionStatus | null): TranscriptionStatus => ({
+const unavailableStatus = ({ result, known }: { result: VoiceResult; known: TranscriptionStatus | null }): TranscriptionStatus => ({
   presets: [],
   preset: known?.preset ?? null,
   available: false,
@@ -53,7 +53,7 @@ const unavailableStatus = (result: VoiceResult, known: TranscriptionStatus | nul
 });
 
 /** マイクのボタンを押せない理由（押せるなら null） */
-const blockedReasonOf = (availability: TranscriptionStatus | null, session: ReturnType<typeof useVoiceSessionFor>): string | null => {
+const blockedReasonOf = ({ availability, session }: { availability: TranscriptionStatus | null; session: ReturnType<typeof useVoiceSessionFor> }): string | null => {
   if (!micSupported()) return VOICE_TEXT.noMicrophone;
   if (availability !== null && !availability.available) return availability.detail;
   if (session === "busy") return VOICE_TEXT.busy;
@@ -73,7 +73,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
 
   /** 文字起こしを終えた結果を入力欄と `status` に適用する */
   const apply = useCallback(
-    (owner: string, done: VoiceResult): void => {
+    ({ owner, done }: { owner: string; done: VoiceResult }): void => {
       const show = (next: Omit<LocalResult, "key">): void => {
         setResult({ key: owner, ...next });
       };
@@ -102,7 +102,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
           return;
         case "unavailable":
           // サービスが使用できない: 可否を書き換えてマイクのボタンを押せなくする
-          queryClient.setQueryData(transcriptionKey(), { status: 200, data: unavailableStatus(done, status.data ?? null), headers: new Headers() });
+          queryClient.setQueryData(transcriptionKey(), { status: 200, data: unavailableStatus({ result: done, known: status.data ?? null }), headers: new Headers() });
           show({ status: "voice-failed", detail: done.detail, entered: false });
           return;
         default: {
@@ -122,14 +122,14 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
   useEffect(() => {
     shownKey.current = key;
     const away = takeVoiceResult(key);
-    if (away !== null) applyRef.current(key, away);
+    if (away !== null) applyRef.current({ owner: key, done: away });
     return () => {
       shownKey.current = null;
     };
   }, [key]);
 
   const mine = session !== null && session !== "busy" && session !== "restored-busy" ? session : null;
-  const blockedReason = blockedReasonOf(status.data ?? null, session);
+  const blockedReason = blockedReasonOf({ availability: status.data ?? null, session });
   // 行き先が無い残っている録音は、入力欄から扱わない（トップバーの帯で扱う）
   const phase = mine?.phase === "stalled" ? "restored" : mine?.phase;
   const voice: VoicePhase = blockedReason !== null || mine?.restored?.orphan === true ? "disabled" : (phase ?? "idle");
@@ -157,7 +157,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
     // 録音中と一時停止中は入力欄の中身を変えられないため、マイクを押したときの範囲へ挿入する（描き直した入力欄のカーソルの位置は参照しない）
     const { start, end } = mine.phase === "recording" || mine.phase === "paused" ? mine.selection : getSelection();
     const done = await finishVoice({ body, start, end, finish, mounted: () => shownKey.current === key });
-    if (shownKey.current === key) apply(key, done);
+    if (shownKey.current === key) apply({ owner: key, done });
     // 画面に無い間に修正できた: レビュー中の書き込みを読み直すだけにする
     else if (done.kind === "edited") void queryClient.invalidateQueries({ queryKey: commentsQuery().queryKey });
   }, [apply, body, getSelection, key, mine, queryClient]);

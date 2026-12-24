@@ -90,7 +90,7 @@ const linesOutsideCode = (markdown: string): string[] => {
 };
 
 /** Markdown の取り込みのマーカーのパスを、描く文書のフォルダからのパス（mdmark の `includes` のキー）にして集める */
-export const collectIncludeKeys = (markdown: string, fromKey: string): string[] => {
+export const collectIncludeKeys = ({ markdown, fromKey }: { markdown: string; fromKey: string }): string[] => {
   const keys: string[] = [];
   const base = folderOf(fromKey);
   for (const line of linesOutsideCode(markdown)) {
@@ -105,7 +105,7 @@ export const collectIncludeKeys = (markdown: string, fromKey: string): string[] 
 };
 
 /** 取り込み先のキーを、本文のファイルのパスを基準にワークスペースの直下からのパスにする。外部・空なら null */
-export const toWorkspacePath = (docPath: string, key: string): string | null => {
+export const toWorkspacePath = ({ docPath, key }: { docPath: string; key: string }): string | null => {
   return insideWorkspace(normalizePath(`${folderOf(docPath)}${key}`));
 };
 
@@ -121,14 +121,14 @@ export const loadIncludes = async ({
 }): Promise<Record<string, string>> => {
   const result: Record<string, string> = {};
   const visited = new Set<string>();
-  let pending = collectIncludeKeys(markdown, "");
+  let pending = collectIncludeKeys({ markdown, fromKey: "" });
   while (pending.length > 0) {
     // 同じ段のキーは並行で取得する（たどったキー・外部のパスは飛ばす）
     const targets = pending.filter((key) => !visited.has(key));
     for (const key of targets) visited.add(key);
     const fetched = await Promise.all(
       targets.map(async (key) => {
-        const path = toWorkspacePath(docPath, key);
+        const path = toWorkspacePath({ docPath, key });
         return { key, text: path === null ? null : await load(path) };
       }),
     );
@@ -138,7 +138,7 @@ export const loadIncludes = async ({
       if (text === null) continue;
       result[key] = text;
       // Markdown の取り込み先は、中の取り込みのマーカーもたどる
-      if (MARKDOWN_SUFFIX.test(key)) pending.push(...collectIncludeKeys(text, key));
+      if (MARKDOWN_SUFFIX.test(key)) pending.push(...collectIncludeKeys({ markdown: text, fromKey: key }));
     }
   }
   return result;

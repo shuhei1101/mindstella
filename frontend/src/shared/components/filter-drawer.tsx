@@ -45,12 +45,12 @@ type FilterDrawerProps = {
   tagExpr?: PresetFilter | null;
   /** タグの条件を式で置き換える。指定するとタグの条件を詳細で指定できる */
   onTagExprChange?: (expr: PresetFilter | null) => void;
-  onToggleValue: (key: string, value: string) => void;
+  onToggleValue: (input: { key: string; value: string }) => void;
   onClearGroup: (key: string) => void;
   onClearAll: () => void;
   onClose: () => void;
   /** 列の文字の条件を打つたびに呼ぶ */
-  onTextChange: (key: string, text: string) => void;
+  onTextChange: (input: { key: string; text: string }) => void;
   /** 列の文字の条件を打ち終えたとき（入力が止まった・Enter・フォーカスが離れた）に 1 回呼ぶ */
   onTextCommit?: () => void;
 };
@@ -62,8 +62,8 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
   // 日本語の変換中か（変換中の文字は通知せず、確定した文字を通知する）
   const composing = useRef(false);
   /** 文字の変更を通知し、打ち終えるのを待ち始める */
-  const changeText = (key: string, value: string): void => {
-    onTextChange(key, value);
+  const changeText = ({ key, value }: { key: string; value: string }): void => {
+    onTextChange({ key, text: value });
     window.clearTimeout(timer.current);
     waiting.current = true;
     timer.current = window.setTimeout(commitText, TEXT_COMMIT_MS);
@@ -79,7 +79,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
     root.current?.querySelector("input")?.focus();
     return () => { window.clearTimeout(timer.current); };
   }, []);
-  useEscapeLayer("drawer", onClose);
+  useEscapeLayer({ layer: "drawer", onEscape: onClose });
   useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("filter")] });
   // 簡易で表せない式は、タグの条件を詳細の表示にする
   const complex = tagExpr !== null && simpleTagsOf(tagExpr) === null;
@@ -156,12 +156,12 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
                   }}
                   onCompositionEnd={(event) => {
                     composing.current = false;
-                    changeText(text.key, event.currentTarget.value);
+                    changeText({ key: text.key, value: event.currentTarget.value });
                   }}
                   onChange={(event) => {
                     // 変換中: 確定するまで通知しない
                     if (composing.current || (event.nativeEvent as InputEvent).isComposing) return;
-                    changeText(text.key, event.target.value);
+                    changeText({ key: text.key, value: event.target.value });
                   }}
                   onKeyDown={(event) => {
                     // 変換を確定する Enter では区切らない
@@ -244,7 +244,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
                 {group.values.map(({ value, count }) => (
                   <li key={value}>
                     <label data-empty={count === 0 || undefined} className={classes.value}>
-                      <Checkbox value={value} data-key={group.key} checked={chosen.includes(value)} onChange={() => { onToggleValue(group.key, value); }} />
+                      <Checkbox value={value} data-key={group.key} checked={chosen.includes(value)} onChange={() => { onToggleValue({ key: group.key, value }); }} />
                       {group.mark === "status" ? <StatusMark status={value} /> : null}
                       {group.mark === "change" ? <span aria-hidden="true" className={classes.changeDot} /> : null}
                       <span className={classes.valueText}>{value}</span>

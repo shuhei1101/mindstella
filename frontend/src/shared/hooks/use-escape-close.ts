@@ -76,7 +76,7 @@ const closeTopLayer = (stacking: PanelStacking): boolean => {
 };
 
 /** 描いている間、Esc で `layer` を閉じる処理を登録する */
-export const useEscapeLayer = (layer: EscapeLayer, onEscape: () => void): void => {
+export const useEscapeLayer = ({ layer, onEscape }: { layer: EscapeLayer; onEscape: () => void }): void => {
   const close = useEffectEvent(onEscape);
   useEffect(() => {
     const handler = (): void => { close(); };

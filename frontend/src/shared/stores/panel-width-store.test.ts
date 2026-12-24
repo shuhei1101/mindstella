@@ -21,7 +21,7 @@ describe("readStoredWidth", () => {
     history.replaceState(null, "", "/w/mindstella-x-1/");
     if (stored !== null) localStorage.setItem("mindmap-left-panel-width:mindstella-x-1", stored);
     // 実行・検証
-    expect(readStoredWidth("mindmap-left-panel-width", 384)).toBe(expected);
+    expect(readStoredWidth({ key: "mindmap-left-panel-width", fallback: 384 })).toBe(expected);
   });
 });
 

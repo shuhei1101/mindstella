@@ -11,7 +11,7 @@ describe("useFilterCandidatesStore", () => {
     const apply = vi.fn();
     // 実行
     act(() => {
-      useFilterCandidatesStore.getState().publish(groups, apply);
+      useFilterCandidatesStore.getState().publish({ groups, apply });
     });
     const published = useFilterCandidatesStore.getState();
     act(() => {

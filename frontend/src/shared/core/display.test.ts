@@ -76,7 +76,7 @@ describe("focusAfterAddTarget", () => {
     { name: "input_coarse", prefs: { focusAfterAdd: "input" as const }, coarse: true, expected: "input" },
     { name: "none_fine", prefs: { focusAfterAdd: "none" as const }, coarse: false, expected: "submit" },
   ])("focus_after_add_target ($name)", ({ prefs, coarse, expected }) => {
-    expect(focusAfterAddTarget(prefs, coarse)).toBe(expected);
+    expect(focusAfterAddTarget({ prefs, coarse })).toBe(expected);
   });
 });
 

@@ -36,7 +36,7 @@ export const LeftPanel = ({ opener, as: Element = "aside", resizerLabel, childre
 
   const resizable = viewport >= LEFT_PANEL_WIDTH.resizableFrom;
   const max = leftPanelMax(viewport);
-  const width = clampWidth(currentLeftWidth({ leftWidth: storedLeft }), LEFT_PANEL_WIDTH.min, max);
+  const width = clampWidth({ width: currentLeftWidth({ leftWidth: storedLeft }), min: LEFT_PANEL_WIDTH.min, max });
 
   return (
     // 最後に操作したのが左のパネルなら、詳細パネル（後ろのとき z-index 30）より前に出す

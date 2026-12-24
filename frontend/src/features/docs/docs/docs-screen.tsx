@@ -26,15 +26,15 @@ type DocsScope = "workspace" | "external";
 /** 範囲に並べる資料か */
 const inScope = (scope: DocsScope) => (item: Item): boolean => ("external" in item && item["external"] !== undefined) === (scope === "external");
 
-const docColumns = (scope: DocsScope) => (index: RecordIndex): TableColumn[] => {
+const docColumns = (scope: DocsScope) => ({ index }: { index: RecordIndex }): TableColumn[] => {
   const common = commonColumns();
   const externalDocs = index.data.external_docs;
-  const formatOf = (row: Record<string, unknown>) => docFormatOf(row as Item, externalDocs?.[String(row["id"])]);
+  const formatOf = (row: Record<string, unknown>) => docFormatOf({ item: row as Item, state: externalDocs?.[String(row["id"])] });
   return [
     common.id,
     common.title(),
     common.status(statusesOf("docs")),
-    common.text("doc_type", "種類", { filterable: true }),
+    common.text({ key: "doc_type", label: "種類", filterable: true }),
     {
       key: "body_format",
       label: "形式",
@@ -99,11 +99,11 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: D
             columns={boardColumns({ items: shown, statuses: statusesOf("docs"), statusFilter: filters["status"] ?? [] })}
             sort={sort}
             emptyText="資料はありません。"
-            added={addedCards(edit, statusesOf("docs"))}
+            added={addedCards({ edit, statuses: statusesOf("docs") })}
             selectedId={selectedId}
-            onOpen={onOpen}
+            onOpen={({ id }) => { onOpen(id); }}
             onOpenAdded={onOpenAdded}
-            card={(item) => <DocCard key={item.id} doc={item} lookup={lookup} inBoard selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} externalState={externalDocs?.[item.id]} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
+            card={({ item }) => <DocCard key={item.id} doc={item} lookup={lookup} inBoard selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} externalState={externalDocs?.[item.id]} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
           />
         );
       }
@@ -117,7 +117,7 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer, scope = "workspace" }: D
           {adds.map((item) => (
             <AddedCard key={item.id} item={item} mark={edit?.marks[item.id] ?? "pending"} onOpen={onOpenAdded} />
           ))}
-          <DocCards docs={shown} lookup={lookup} sort={sort} selectedId={selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorites={favorites} favoritesFirst={favoritesFirst} onToggleFavorite={onToggleFavorite} favoritesDisabled={favoritesDisabled} externalDocs={externalDocs} />
+          <DocCards docs={shown} lookup={lookup} sort={sort} selectedId={selectedId} marks={marks} comments={comments} edit={edit} onOpen={({ id }) => { onOpen(id); }} onSelectTag={onSelectTag} favorites={favorites} favoritesFirst={favoritesFirst} onToggleFavorite={onToggleFavorite} favoritesDisabled={favoritesDisabled} externalDocs={externalDocs} />
         </div>
         </div>
       );

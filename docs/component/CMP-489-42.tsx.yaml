@@ -154,11 +154,11 @@ args:
     status: planned
 slots:
   - name: children
-    description: '`children(body, toggle)`。`body` は描いて畳んだ本文、`toggle` は開閉のボタン（畳む必要が無い本文では `null`）。使う側が `toggle` を置く場所を決める'
+    description: '`children({body, toggle})`。`body` は描いて畳んだ本文、`toggle` は開閉のボタン（畳む必要が無い本文では `null`）。使う側が `toggle` を置く場所を決める'
 events:
   - name: 開閉
     when: 「続きを表示」か「折りたたむ」を押したとき
-    value: '`onToggle(id, open)`（`id`・開くか（真偽値））'
+    value: '`onToggle({id, open})`（`id`・開くか（真偽値））'
     description: '使う側が行の開閉を覚える。部品は再描画せずにその場で本文とボタンを切り替え、折りたたんだときは行が画面から外れないように寄せる（`scrollIntoView` の `block: "nearest"`）'
   - name: まとまりを開く
     when: 本文の中のまとまりのリンクを押したとき

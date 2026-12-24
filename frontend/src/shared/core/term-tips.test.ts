@@ -18,7 +18,7 @@ const DATA = {
 } as unknown as MindmapData;
 
 /** 文書へポインターのイベントを送信する（jsdom は PointerEvent を持たないため、pointerType を持つ Event を作る） */
-const pointerDown = (target: Element, pointerType: "touch" | "mouse"): void => {
+const pointerDown = ({ target, pointerType }: { target: Element; pointerType: "touch" | "mouse" }): void => {
   const event = new Event("pointerdown", { bubbles: true });
   Object.defineProperty(event, "pointerType", { value: pointerType });
   target.dispatchEvent(event);
@@ -53,6 +53,7 @@ describe("attachTermTips", () => {
     vi.spyOn(HTMLElement.prototype, "hidePopover").mockImplementation(function (this: HTMLElement) {
       this.removeAttribute("data-test-open");
     });
+    // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
     const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (this: Element, selector: string) => boolean;
     vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
       return selector === ":popover-open" ? this.hasAttribute("data-test-open") : matches.call(this, selector);
@@ -70,7 +71,7 @@ describe("attachTermTips", () => {
     // 準備
     const { idref } = setUp();
     // 実行
-    pointerDown(idref, "touch");
+    pointerDown({ target: idref, pointerType: "touch" });
     idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
     idref.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     // 検証
@@ -81,7 +82,7 @@ describe("attachTermTips", () => {
   test("attach_term_tips_when_focus_returned", () => {
     // 準備
     const { idref } = setUp();
-    pointerDown(idref, "mouse");
+    pointerDown({ target: idref, pointerType: "mouse" });
     // 実行
     focusReturned(idref);
     const afterReturned = tipOpen();
@@ -97,13 +98,13 @@ describe("attachTermTips", () => {
     // 準備
     const { term, navigate } = setUp();
     // 実行（1 回目）
-    pointerDown(term, "touch");
+    pointerDown({ target: term, pointerType: "touch" });
     term.click();
     // 検証（1 回目）
     expect(tipOpen()).toBe(true);
     expect(navigate).not.toHaveBeenCalled();
     // 実行（2 回目）
-    pointerDown(term, "touch");
+    pointerDown({ target: term, pointerType: "touch" });
     term.click();
     // 検証（2 回目）
     expect(tipOpen()).toBe(false);
@@ -115,7 +116,7 @@ describe("attachTermTips", () => {
     // 準備
     const { idref, term, navigate } = setUp();
     // 実行
-    pointerDown(idref, "mouse");
+    pointerDown({ target: idref, pointerType: "mouse" });
     idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
     const opened = tipOpen();
     term.click();
@@ -130,7 +131,7 @@ describe("attachTermTips", () => {
     vi.useFakeTimers();
     const { idref } = setUp();
     // 実行（開く）
-    pointerDown(idref, "mouse");
+    pointerDown({ target: idref, pointerType: "mouse" });
     idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
     const describedWhileOpen = idref.getAttribute("aria-describedby");
     // 実行（閉じる）
@@ -157,7 +158,7 @@ describe("attachTermTips", () => {
     document.body.append(root, layer);
     const data: MindmapData = { ...DATA, terms: [...DATA.terms, { id: "G-2", title: "ワークスペース", meaning: "作業の場所", created: "2026-11-01", updated: "2026-11-01" }] };
     attachTermTips({ root, index: buildIndex(data), onOpen: vi.fn() });
-    pointerDown(root, "mouse");
+    pointerDown({ target: root, pointerType: "mouse" });
     root.querySelector<HTMLElement>("a.term")?.click();
     expect(tipOpen()).toBe(true);
     const press = (): KeyboardEvent => {
@@ -195,7 +196,7 @@ describe("hasOpenTip", () => {
     const { root, idref } = setUp();
     const other = document.createElement("div");
     document.body.append(other);
-    pointerDown(other, "mouse");
+    pointerDown({ target: other, pointerType: "mouse" });
     if (open) idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
     if (close) hideTermTip(true);
     // 実行・検証

@@ -114,19 +114,19 @@ describe("PreviewShell", () => {
     stubRecords({ tasks: [{ id: "T-1", title: "T-1の題", status: "進行中" }, { id: "T-2", title: "T-2の題", status: "進行中" }] });
     renderRoute("/?tab=tasks&id=T-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    const tabOf = (root: HTMLElement, name: string): HTMLElement => within(within(root).getByRole("group", { name: "詳細の表示" })).getByRole("button", { name });
+    const tabOf = ({ root, name }: { root: HTMLElement; name: string }): HTMLElement => within(within(root).getByRole("group", { name: "詳細の表示" })).getByRole("button", { name });
     // 実行
-    await userEvent.click(tabOf(panel, "関連"));
+    await userEvent.click(tabOf({ root: panel, name: "関連" }));
     await userEvent.click(within(panel).getByRole("button", { name: "全画面表示" }));
     const dialog = await screen.findByRole("dialog", { name: /T-1の題/ });
     // 検証
-    expect(tabOf(dialog, "関連")).toHaveAttribute("aria-pressed", "true");
+    expect(tabOf({ root: dialog, name: "関連" })).toHaveAttribute("aria-pressed", "true");
     // 実行
     await userEvent.click(within(dialog).getByRole("button", { name: "元の大きさに戻す" }));
     await after();
     // 検証
     const reopened = await screen.findByRole("complementary", { name: /詳細/ });
-    expect(tabOf(reopened, expected)).toHaveAttribute("aria-pressed", "true");
+    expect(tabOf({ root: reopened, name: expected })).toHaveAttribute("aria-pressed", "true");
   });
 
   // 設定の画面を開く（正常系）
@@ -406,7 +406,7 @@ describe("PreviewShell", () => {
     act(() => { vi.advanceTimersByTime(VOICE_STALL_MS); });
     // 検証
     const elapsed = readVoiceState().session?.elapsed ?? -1;
-    const text = VOICE_TEXT.stalled("T-1 へのコメント", formatElapsed(elapsed));
+    const text = VOICE_TEXT.stalled({ label: "T-1 へのコメント", elapsed: formatElapsed(elapsed) });
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^音声入力中/ })).toBeNull();
     expect(screen.getByRole("button", { name: "入力欄を開く" })).toBeInTheDocument();
@@ -492,7 +492,7 @@ describe("PreviewShell", () => {
     await userEvent.type(input, "途中まで");
     stubRecords({ tasks: [...RECORDS.tasks, { id: "T-2", title: "T-2の題", status: "未着手" }] });
     // 実行
-    act(() => FakeEventSource.last?.emit("changed"));
+    act(() => FakeEventSource.last?.emit({ type: "changed" }));
     // 検証
     await waitFor(() => expect(FakeEventSource.last).not.toBeNull());
     // 更新のボタンのツールチップ（読み上げから除外した要素）の文言はバーに数えない
@@ -516,7 +516,7 @@ describe("PreviewShell", () => {
     await userEvent.click(screen.getByRole("group", { name: "表示形式" }));
     stubRecords({ tasks: [...RECORDS.tasks, { id: "T-2", title: "T-2の題", status: "未着手" }] });
     // 実行
-    act(() => FakeEventSource.last?.emit("changed"));
+    act(() => FakeEventSource.last?.emit({ type: "changed" }));
     // 検証
     await waitFor(() => expect(document.querySelector('[data-card="T-2"]')).not.toBeNull());
     const after = screen.getByRole("textbox", { name: /T-1 へのコメント/ });
@@ -626,16 +626,16 @@ describe("PreviewShell", () => {
   // 未読のまとまりの件数をトップバーに出し、書き換えの通知で増えたまとまりを加える（正常系）
   test("preview_shell_when_history_unread", async () => {
     // 準備（前のテストの既読を持ち越さない）
-    prune("", []);
-    const set = (id: string, seq: number) => ({ id, at: `2026-11-0${String(seq)}T00:00:00+00:00`, summary: `${String(seq)} 回目`, until_seq: seq, added: [], changed: ["D-1"] });
-    stubRecords({ changes: { last_seq: 2, sets: [set("V-2", 2), set("V-1", 1)], pending: { added: [], changed: [] } } });
+    prune({ workspace: "", ids: [] });
+    const set = ({ id, seq }: { id: string; seq: number }) => ({ id, at: `2026-11-0${String(seq)}T00:00:00+00:00`, summary: `${String(seq)} 回目`, until_seq: seq, added: [], changed: ["D-1"] });
+    stubRecords({ changes: { last_seq: 2, sets: [set({ id: "V-2", seq: 2 }), set({ id: "V-1", seq: 1 })], pending: { added: [], changed: [] } } });
     const view = renderRoute("/?tab=decisions");
     const close = connectEvents(view.queryClient);
     // 検証
     expect(await screen.findByRole("button", { name: "変更履歴（未読 2 件）" })).toBeInTheDocument();
     // 実行
-    stubRecords({ changes: { last_seq: 3, sets: [set("V-3", 3), set("V-2", 2), set("V-1", 1)], pending: { added: [], changed: [] } } });
-    act(() => FakeEventSource.last?.emit("changed"));
+    stubRecords({ changes: { last_seq: 3, sets: [set({ id: "V-3", seq: 3 }), set({ id: "V-2", seq: 2 }), set({ id: "V-1", seq: 1 })], pending: { added: [], changed: [] } } });
+    act(() => FakeEventSource.last?.emit({ type: "changed" }));
     // 検証
     expect(await screen.findByRole("button", { name: "変更履歴（未読 3 件）" })).toBeInTheDocument();
     close();
@@ -644,8 +644,8 @@ describe("PreviewShell", () => {
   // 記録に無いまとまりを既読から削除する（正常系）
   test("preview_shell_when_read_pruned", async () => {
     // 準備
-    prune("", []);
-    markRead("", ["V-1", "V-9"]);
+    prune({ workspace: "", ids: [] });
+    markRead({ workspace: "", ids: ["V-1", "V-9"] });
     stubRecords({ changes: { last_seq: 1, sets: [{ id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: ["D-1"] }], pending: { added: [], changed: [] } } });
     // 実行
     renderRoute("/?tab=decisions");
@@ -678,7 +678,7 @@ describe("PreviewShell", () => {
     expect(screen.getByText("空いたアカウントがありません。")).toBeInTheDocument();
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })));
     // 実行
-    act(() => FakeEventSource.last?.emit("session"));
+    act(() => FakeEventSource.last?.emit({ type: "session" }));
     // 検証
     await waitFor(() => expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull());
     close();
@@ -712,7 +712,7 @@ describe("PreviewShell", () => {
       expect(screen.getByRole("button", { name: "破棄" })).toBeInTheDocument();
       return;
     }
-    expect(await screen.findByText(VOICE_TEXT.restorable("D-1 へのコメント", "0:42"))).toBeInTheDocument();
+    expect(await screen.findByText(VOICE_TEXT.restorable({ label: "D-1 へのコメント", elapsed: "0:42" }))).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("D-1"));
     await waitFor(() => expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus());
@@ -737,7 +737,7 @@ describe("PreviewShell", () => {
   /** 画面の中の「コメント」のタブのボタン */
   const commentsTab = async (area: HTMLElement): Promise<HTMLElement> => within(await within(area).findByRole("group", { name: "詳細の表示" })).getByRole("button", { name: /^コメント/ });
   /** 画面のレビュー中の書き込みを、修正の入力で録音する */
-  const recordEdit = async (area: HTMLElement, label: string): Promise<void> => {
+  const recordEdit = async ({ area, label }: { area: HTMLElement; label: string }): Promise<void> => {
     await userEvent.click(await commentsTab(area));
     await userEvent.click(await within(area).findByRole("button", { name: `${label}を修正` }));
     const edit = (await within(area).findByRole("textbox", { name: `${label}の本文` })).closest("form");
@@ -763,7 +763,7 @@ describe("PreviewShell", () => {
     stubReviewItems();
     renderRoute(path);
     await before();
-    await recordEdit(await screen.findByRole(role, query), label);
+    await recordEdit({ area: await screen.findByRole(role, query), label });
     await leave();
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^音声入力中（${label}の修正）`) }));
@@ -1201,7 +1201,7 @@ describe("PreviewShell focus", () => {
         pressRuleTarget,
         async () => {
           server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [THREAD] })));
-          act(() => FakeEventSource.last?.emit("changed"));
+          act(() => FakeEventSource.last?.emit({ type: "changed" }));
           await waitFor(() => { expect(within(screen.getByRole("dialog", { name: "コメント" })).queryByRole("button", { name: /^CLAUDE\.md/ })).toBeNull(); });
         },
       ],

@@ -16,7 +16,7 @@ describe("resolveDiffPoint", () => {
   // まとまりを解決する（正常系）
   test("resolve_diff_point", () => {
     // 実行
-    const point = resolveDiffPoint(changes, "V-2");
+    const point = resolveDiffPoint({ changes, sel: "V-2" });
     // 検証
     expect(point?.added.has("D-2")).toBe(true);
     expect(point?.changed.has("D-1")).toBe(true);
@@ -25,21 +25,21 @@ describe("resolveDiffPoint", () => {
 
   // 記録に無い（正常系）
   test("resolve_diff_point_when_missing", () => {
-    expect(resolveDiffPoint(changes, "V-99")).toBeNull();
+    expect(resolveDiffPoint({ changes, sel: "V-99" })).toBeNull();
   });
 
   // 空の pending（正常系）
   test("resolve_diff_point_when_pending_empty", () => {
-    expect(resolveDiffPoint(changes, "pending")).toBeNull();
+    expect(resolveDiffPoint({ changes, sel: "pending" })).toBeNull();
   });
 
   // まとまりの ID でない値は差分を出さない（正常系）
   test("resolve_diff_point_when_not_set_id", () => {
-    expect(resolveDiffPoint(changes, "since")).toBeNull();
+    expect(resolveDiffPoint({ changes, sel: "since" })).toBeNull();
   });
 });
 
-const point = (): DiffPoint => resolveDiffPoint(changes, "V-2") as DiffPoint;
+const point = (): DiffPoint => resolveDiffPoint({ changes, sel: "V-2" }) as DiffPoint;
 
 describe("buildVersions", () => {
   // キーと本文を戻す（正常系）
@@ -47,7 +47,7 @@ describe("buildVersions", () => {
     // 準備
     const item = { id: "D-1", title: "新", status: "未決定", history: [{ seq: 3, at: "2026-11-02T00:00:00+00:00", before: { title: "旧" }, body_diff: [{ line: 1, now: ["今の行"], before: ["前の行"] }] }] } as unknown as Item;
     // 実行
-    const versions = buildVersions(item, "今の行\n", point());
+    const versions = buildVersions({ item, body: "今の行\n", point: point() });
     // 検証
     expect(versions.before?.title).toBe("旧");
     expect(versions.beforeBody).toBe("前の行\n");
@@ -58,7 +58,7 @@ describe("buildVersions", () => {
     // 準備
     const item = { id: "D-1", title: "新", status: "未決定", history: [], history_dropped_seq: 3 } as unknown as Item;
     // 実行
-    const versions = buildVersions(item, "", point());
+    const versions = buildVersions({ item, body: "", point: point() });
     // 検証
     expect(versions.trimmed).toBe(true);
   });
@@ -68,7 +68,7 @@ describe("diffLineParts", () => {
   // 追加した行と削除した行（正常系）
   test("diff_line_parts", () => {
     // 実行
-    const parts = diffLineParts("一\n二\n", "一\n三\n", jsdiff);
+    const parts = diffLineParts({ before: "一\n二\n", after: "一\n三\n", jsdiff });
     // 検証
     expect(parts?.filter((part) => part.kind === "removed").flatMap((part) => part.lines)).toEqual(["二"]);
     expect(parts?.filter((part) => part.kind === "added").flatMap((part) => part.lines)).toEqual(["三"]);
@@ -79,7 +79,7 @@ describe("htmlChangedLines", () => {
   // 追加した行を返却する（正常系）
   test("html_changed_lines", () => {
     // 実行
-    const lines = htmlChangedLines("<p>一</p>\n", "<p>一</p>\n<p>二</p>\n", jsdiff);
+    const lines = htmlChangedLines({ before: "<p>一</p>\n", after: "<p>一</p>\n<p>二</p>\n", jsdiff });
     // 検証
     expect(lines?.added).toEqual([2]);
   });
@@ -102,7 +102,7 @@ describe("changedKinds", () => {
       pending: { added: [], changed: [] },
     };
     // 実行
-    const kinds = changedKinds(resolveDiffPoint(kindsChanges, "V-1"));
+    const kinds = changedKinds(resolveDiffPoint({ changes: kindsChanges, sel: "V-1" }));
     // 検証
     expect([...kinds].sort()).toEqual(["decisions", "notes", "tasks"]);
     expect(kinds.has("research")).toBe(false);
@@ -117,12 +117,12 @@ describe("changedKinds", () => {
 describe("unreadSetIds", () => {
   // 既読に無いものだけ（正常系）
   test("unread_set_ids", () => {
-    expect(unreadSetIds(["V-3", "V-2", "V-1"], ["V-2", "V-9"])).toEqual(["V-3", "V-1"]);
+    expect(unreadSetIds({ setIds: ["V-3", "V-2", "V-1"], read: ["V-2", "V-9"] })).toEqual(["V-3", "V-1"]);
   });
 });
 
 /** 送信より後のまとまり V-3 と、前のまとまり V-2・V-1、まだまとめていない変更 D-4 を持つ変更履歴 */
-const turnChanges = (turnSeq: number, pendingAdded: string[]): Changes => ({
+const turnChanges = ({ turnSeq, pendingAdded }: { turnSeq: number; pendingAdded: string[] }): Changes => ({
   last_seq: 6,
   turn_seq: turnSeq,
   turn_at: turnSeq === 0 ? null : "2026-11-28T05:50:00+00:00",
@@ -137,12 +137,12 @@ const turnChanges = (turnSeq: number, pendingAdded: string[]): Changes => ({
 describe("resolveDiffPoint の今回の差分", () => {
   // 今回の差分は送信より後のまとまりとまだまとめていない変更を合わせる（正常系）
   test.each([
-    { name: "after_turn", changes: turnChanges(3, ["D-4"]), fromSeq: 3, added: ["D-3", "D-4"], changed: [] },
-    { name: "before_any_send", changes: turnChanges(0, ["D-4"]), fromSeq: 0, added: ["D-3", "D-4"], changed: ["D-2"] },
-    { name: "no_changes_after_send", changes: turnChanges(5, []), fromSeq: 5, added: [], changed: [] },
+    { name: "after_turn", changes: turnChanges({ turnSeq: 3, pendingAdded: ["D-4"] }), fromSeq: 3, added: ["D-3", "D-4"], changed: [] },
+    { name: "before_any_send", changes: turnChanges({ turnSeq: 0, pendingAdded: ["D-4"] }), fromSeq: 0, added: ["D-3", "D-4"], changed: ["D-2"] },
+    { name: "no_changes_after_send", changes: turnChanges({ turnSeq: 5, pendingAdded: [] }), fromSeq: 5, added: [], changed: [] },
   ])("resolve_diff_point_when_turn: $name", ({ changes: input, fromSeq, added, changed }) => {
     // 実行
-    const point = resolveDiffPoint(input, "turn");
+    const point = resolveDiffPoint({ changes: input, sel: "turn" });
     // 検証
     expect(point).not.toBeNull();
     expect(point?.sel).toBe("turn");
@@ -162,7 +162,7 @@ describe("turnSub", () => {
     { turnAt: "2026-10-04T05:50:00+00:00", count: 0, expected: "10/04 14:50 の送信より後の書き換えはありません" },
     { turnAt: null, count: 5, expected: "送信の前のため、最初からの書き換え" },
   ])("turn_sub: $expected", ({ turnAt, count, expected }) => {
-    expect(turnSub(turnAt, count)).toBe(expected);
+    expect(turnSub({ turnAt, count })).toBe(expected);
   });
 });
 
@@ -181,7 +181,7 @@ describe("unreadChangedIds", () => {
       pending: { added: [], changed: [] },
     };
     // 実行
-    const ids = unreadChangedIds(input, ["V-2"]);
+    const ids = unreadChangedIds({ changes: input, unread: ["V-2"] });
     // 検証
     expect([...ids]).toEqual(["D-2"]);
   });

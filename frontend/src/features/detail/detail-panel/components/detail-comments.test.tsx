@@ -32,7 +32,7 @@ const select = (node: Node): void => {
 };
 
 /** 要素を包む `<mdmark-comments>` から、選んだ箇所を送る（mdmark のコメントのボタンの押下） */
-const quote = (node: Element, detail: { quote: string; prefix: string; suffix: string }): void => {
+const quote = ({ node, detail }: { node: Element; detail: { quote: string; prefix: string; suffix: string } }): void => {
   const scope = node.closest("mdmark-comments");
   if (scope === null) throw new Error("mdmark-comments がありません");
   act(() => {
@@ -41,7 +41,7 @@ const quote = (node: Element, detail: { quote: string; prefix: string; suffix: s
 };
 
 /** 要素を包む `<mdmark-comments>` から、選んだ箇所のボタンの押下を送る */
-const selectionAction = (node: Element, detail: { id: string; quote: string; prefix: string; suffix: string }): void => {
+const selectionAction = ({ node, detail }: { node: Element; detail: { id: string; quote: string; prefix: string; suffix: string } }): void => {
   const scope = node.closest("mdmark-comments");
   if (scope === null) throw new Error("mdmark-comments がありません");
   act(() => {
@@ -76,21 +76,21 @@ describe("DetailComments", () => {
       if (found === null) throw new Error("枠がありません");
       return found;
     });
-    const notify = (target: Element, quote: string | null): void => {
+    const notify = ({ target, quote }: { target: Element; quote: string | null }): void => {
       const detail = quote === null ? null : { loc: { kind: "body", quote, prefix: "", suffix: "" }, rects: { first: new DOMRect(), last: new DOMRect() } };
       act(() => { target.dispatchEvent(new CustomEvent(FRAME_SELECTION_EVENT, { detail, bubbles: true })); });
     };
     const pill = (): HTMLElement | null => screen.queryByRole("button", { name: "選んだ箇所にコメント" });
     // 実行・検証（本文のスクロール領域の外からの通知では出さない）
-    notify(document.body, "一行目");
+    notify({ target: document.body, quote: "一行目" });
     expect(pill()).toBeNull();
     // 実行・検証（選択を空にすると消える）
-    notify(frame, "一行目");
+    notify({ target: frame, quote: "一行目" });
     expect(pill()).toBeInTheDocument();
-    notify(frame, null);
+    notify({ target: frame, quote: null });
     expect(pill()).toBeNull();
     // 実行・検証（押すと箇所を添えて入力欄へ移る）
-    notify(frame, "一行目");
+    notify({ target: frame, quote: "一行目" });
     await userEvent.click(screen.getByRole("button", { name: "選んだ箇所にコメント" }));
     expect(pill()).toBeNull();
     expect(within(panel).getByRole("textbox", { name: "A-1 へのコメント" })).toHaveFocus();
@@ -113,7 +113,7 @@ describe("DetailComments", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const line = await within(panel).findByText("二行目");
     // 実行
-    quote(line, { quote: "二行目", prefix: "一行目", suffix: "三行目" });
+    quote({ node: line, detail: { quote: "二行目", prefix: "一行目", suffix: "三行目" } });
     await userEvent.type(within(panel).getByRole("textbox", { name: /A-1 へのコメント/ }), "ここを直す");
     await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
     // 検証
@@ -137,7 +137,7 @@ describe("DetailComments", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     // 実行
     await waitFor(() => expect(within(panel).getByText("理由の文").closest("mdmark-comments")).not.toBeNull());
-    quote(within(panel).getByText("理由の文"), { quote: "理由", prefix: "", suffix: "の文" });
+    quote({ node: within(panel).getByText("理由の文"), detail: { quote: "理由", prefix: "", suffix: "の文" } });
     await userEvent.type(within(panel).getByRole("textbox", { name: /T-1 へのコメント/ }), "ここを直す");
     await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
     // 検証
@@ -210,7 +210,7 @@ describe("DetailComments", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const line = await within(panel).findByText("二行目");
     // 実行
-    selectionAction(line, { id, quote: selected, prefix: "", suffix: "" });
+    selectionAction({ node: line, detail: { id, quote: selected, prefix: "", suffix: "" } });
     // 検証
     await waitFor(() => expect(searchParams()).toEqual(expected));
     expect(panel.querySelector("blockquote")).toBeNull();
@@ -243,7 +243,7 @@ describe("DetailComments", () => {
     expect(within(panel).getByRole("button", { name: "コメントの入力を開く" })).toBeInTheDocument();
     // 実行（閉じたまま A-1 の本文を選んで起点を押す）
     open("A-1");
-    quote(await within(panel).findByText("二行目"), { quote: "二行目", prefix: "一行目", suffix: "" });
+    quote({ node: await within(panel).findByText("二行目"), detail: { quote: "二行目", prefix: "一行目", suffix: "" } });
     // 検証
     await waitFor(() => expect(stored() ?? null).toBeNull());
     expect(within(panel).getByRole("textbox", { name: /A-1 へのコメント/ })).toHaveFocus();

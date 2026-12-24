@@ -83,7 +83,7 @@ args:
 events:
   - name: change
     when: 値を追加したとき・チップを外したとき・主題のトグルを押したとき
-    value: '`onChange(values, removed)`。`values` は新しい並び（`mainToggle` が真のときは `{name, main?}` の並びで、主題でないタグは `main` を持たない）、`removed` は外した値の名前（外したときだけ。それ以外は `null`）'
+    value: '`onChange({values, removed})`。`values` は新しい並び（`mainToggle` が真のときは `{name, main?}` の並びで、主題でないタグは `main` を持たない）、`removed` は外した値の名前（外したときだけ。それ以外は `null`）'
     description: 使う側は新しい並びを保存待ちの編集として溜める
 uses:
   - component: CMP-489-16#

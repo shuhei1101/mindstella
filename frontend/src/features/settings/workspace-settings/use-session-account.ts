@@ -30,7 +30,7 @@ export const useSessionAccount = () => {
     restarting: restart.isPending || data?.status === "restarting",
     error: restart.error instanceof AppError ? restart.error.message : null,
     switchFailure: data?.last_error?.startsWith(SWITCH_FAILURE_PREFIX) === true ? data.last_error.slice(SWITCH_FAILURE_PREFIX.length) : null,
-    onRestart: (request: AccountRestartRequest, onAccepted: () => void) => { restart.mutate(request, { onSuccess: onAccepted }); },
+    onRestart: ({ request, onAccepted }: { request: AccountRestartRequest; onAccepted: () => void }) => { restart.mutate(request, { onSuccess: onAccepted }); },
     onClearError: () => { restart.reset(); },
   };
 };

@@ -80,7 +80,7 @@ export const BoardLibraryLoading: Story = {
   args: { screen: WithoutDrawer },
   beforeEach: () => {
     respond();
-    return stallLibrary("mdmark", 2000);
+    return stallLibrary({ name: "mdmark", elapsed: 2000 });
   },
 };
 
@@ -89,7 +89,7 @@ export const BoardLibrarySlow: Story = {
   args: { screen: WithoutDrawer },
   beforeEach: () => {
     respond();
-    return stallLibrary("mdmark", 11_000);
+    return stallLibrary({ name: "mdmark", elapsed: 11_000 });
   },
 };
 

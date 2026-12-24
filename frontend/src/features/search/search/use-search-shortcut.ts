@@ -2,5 +2,5 @@
 import { useShortcut } from "@/shared/hooks/use-shortcut";
 
 export const useSearchShortcut = ({ open, onOpen }: { open: boolean; onOpen: () => void }): void => {
-  useShortcut("search.open", onOpen, !open);
+  useShortcut({ id: "search.open", handler: onOpen, enabled: !open });
 };

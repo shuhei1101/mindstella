@@ -7,7 +7,7 @@ export const useSingleFlight = () => {
   // 再描画を待たずに 2 回目を止めるため、フラグは ref で持つ
   const flying = useRef(false);
   const [running, setRunning] = useState(false);
-  const run = useCallback((task: () => Promise<unknown>, after?: () => void): void => {
+  const run = useCallback(({ task, after }: { task: () => Promise<unknown>; after?: () => void }): void => {
     if (flying.current) return;
     flying.current = true;
     setRunning(true);

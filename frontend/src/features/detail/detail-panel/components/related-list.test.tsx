@@ -22,7 +22,7 @@ describe("RelatedList", () => {
     // 準備
     const index = buildIndex(dataWith(title));
     // 実行
-    const { container } = await renderInPreviewRouter("/", <RelatedList label="前提" ids={["D-1"]} index={index} lookup={sampleRecordLookup} onOpen={vi.fn()} />);
+    const { container } = await renderInPreviewRouter({ path: "/", ui: <RelatedList label="前提" ids={["D-1"]} index={index} lookup={sampleRecordLookup} onOpen={vi.fn()} /> });
     // 検証
     const meta = container.querySelector("li > span");
     expect(meta?.getAttribute("title") ?? null).toBe(expected);

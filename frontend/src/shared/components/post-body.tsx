@@ -40,7 +40,7 @@ export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index =
     const root = host.current;
     if (root === null || status !== "ready") return undefined;
     // 描いた本文を部品の要素へ配置し、ボタンとリンクを付ける
-    const rendered = withoutLineMarks(renderMarkdown(withHardBreaks(body), { table: false }));
+    const rendered = withoutLineMarks(renderMarkdown({ source: withHardBreaks(body), table: false }));
     root.replaceChildren(rendered);
     // 図は、読み込みと描画が終わるのを待たずに本文を出す（終わると図の入れ物だけが変わる）。`html` のコードブロックは枠に置き換える
     void renderDiagrams(rendered);

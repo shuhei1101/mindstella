@@ -53,7 +53,7 @@ visibility: internal
 notes:
   単体テスト: 同じフォルダの `item-add-panel.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   重なり順: '『panel-front-store』の `bringToFront("detail")` を、描き始めたとき（`useEffect`）と、`aside` の `onPointerDownCapture`・`onFocusCapture` で呼ぶ。`overlapsLeft` が真のときのみ、`front` が `detail` なら `data-layer` を `front`、`left` なら `back` にする。横の CSS Modules で、幅 901px 以上の `front` を `z-index: 35`、`back` を `z-index: 30` にする（『detail-panel』と同じ値）'
-  Esc で閉じる: '`useEscapeLayer("right", closeAdd)`（モジュール構成『use-escape-close』）を呼ぶ。確認は『preview-shell』の `test_preview_shell_when_escape` で行う'
+  Esc で閉じる: '`useEscapeLayer({layer: "right", onEscape: closeAdd})`（モジュール構成『use-escape-close』）を呼ぶ。確認は『preview-shell』の `test_preview_shell_when_escape` で行う'
   左のパネルの前に出す: '`raised` が真の場合、`aside` に `data-raised` を付ける。横の CSS Modules で、幅 900px 以下の `data-raised` を `z-index: 40` にする（『detail-panel』と同じ値）'
   閉じた後のフォーカス: 『preview-shell』が扱う
   後ろになった左のパネルのフォーカス: 見出しの `h2` に `tabIndex={-1}` を指定し、外枠がフォーカスを移せるようにする（モジュール構成『preview-shell』の補足「後ろになった左のパネルのフォーカス」）

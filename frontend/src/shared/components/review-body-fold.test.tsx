@@ -24,7 +24,7 @@ afterEach(() => {
 const renderFold = (body: string) =>
   render(
     <ReviewBodyFold id="C-1" label="D-1 へのコメント" body={body} open={false} onToggle={vi.fn()}>
-      {(content, toggle) => (
+      {({ body: content, toggle }) => (
         <div>
           {content}
           {toggle ?? <span>開閉なし</span>}

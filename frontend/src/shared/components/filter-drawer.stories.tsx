@@ -231,6 +231,6 @@ export const TextComposing: Story = {
     await fireEvent.input(input, { target: { value: "保存先" }, isComposing: true });
     await fireEvent.compositionEnd(input, { data: "保存先" });
     await expect(args.onTextChange).toHaveBeenCalledTimes(1);
-    await expect(args.onTextChange).toHaveBeenCalledWith("title", "保存先");
+    await expect(args.onTextChange).toHaveBeenCalledWith({ key: "title", text: "保存先" });
   },
 };

@@ -177,7 +177,7 @@ events:
     description: 使う側がタグの条件を式で置き換え（1 つの「含む」の条件に収まる式は `selected` の `tags` と `tagMatch`）、画面とドロワーを再描画する。サーバーの配信では、変えた後の条件をそのタブの保存領域に残す
   - name: 値の選択
     when: 値のチェックボックスを入れた・外したとき
-    value: '`onToggleValue(key, value)`（引数は key と値）'
+    value: '`onToggleValue({key, value})`（引数は key と値）'
     description: 使う側が `selected` を変えて画面とドロワーを再描画し、押した値へフォーカスを戻す。サーバーの配信では、使う側が変えた後の条件をその画面の条件としてそのタブの保存領域に残す（配る書き出しでは残さない）
   - name: 条件の解除
     when: 条件の見出しの右の「解除」を押したとき
@@ -193,7 +193,7 @@ events:
     value: '`onClose()`'
   - name: 文字の入力
     when: 文字の欄で打ち終えて 250 ミリ秒たったとき
-    value: '`onTextChange(key, text)`（引数は key と入っている文字）'
+    value: '`onTextChange({key, text})`（引数は key と入っている文字）'
     description: 使う側が前後の空白を除いた文字を `selected` の `~{列}` に入れ替え（空なら外す）、画面とドロワーを再描画する。再描画した後も同じ欄の同じ位置にカーソルを戻す。サーバーの配信では、変えた後の条件をそのタブの保存領域に残す
   - name: タグの組み合わせ方の変更
     when: タグの条件の「すべて含む」「どれかを含む」を押したとき

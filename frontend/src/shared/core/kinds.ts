@@ -85,17 +85,17 @@ export type FormInput = "text" | "textarea" | "select" | "tags" | "refs" | "rela
 /** 詳細の編集で並べる 1 つのキー（label はキーの呼び名と違う見出し） */
 type FormKey = { key: string; input: FormInput; label?: string };
 
-const key = (name: string, input: FormInput, label?: string): FormKey => (label === undefined ? { key: name, input } : { key: name, input, label });
+const key = ({ name, input, label }: { name: string; input: FormInput; label?: string }): FormKey => (label === undefined ? { key: name, input } : { key: name, input, label });
 
 /** 種類 → 詳細の編集で並べるキーと、追加で並べるキー */
 export const KIND_FORMS = {
-  decisions: { edit: [key("status", "select"), key("title", "text"), key("tags", "tags"), key("related", "relations"), key("options", "options"), key("answer", "textarea"), key("reason", "textarea"), key("body", "body")], add: ["status", "title", "options", "tags", "body"] },
-  tasks: { edit: [key("status", "select"), key("title", "text"), key("task_type", "select"), key("tags", "tags"), key("related", "relations"), key("result", "textarea"), key("body", "body")], add: ["status", "title", "task_type", "tags", "body"] },
-  research: { edit: [key("title", "text"), key("question", "textarea"), key("conclusion", "textarea"), key("tags", "tags"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")], add: ["title", "question", "tags", "body"] },
-  docs: { edit: [key("status", "select"), key("title", "text"), key("doc_type", "text"), key("tags", "tags"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")], add: ["status", "title", "doc_type", "tags", "body"] },
-  terms: { edit: [key("title", "text", "用語"), key("meaning", "textarea"), key("aliases", "refs"), key("tags", "tags"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")], add: ["title", "meaning", "tags", "body"] },
-  notes: { edit: [key("title", "text"), key("content", "textarea"), key("tags", "tags"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")], add: ["title", "content", "tags", "body"] },
-  logs: { edit: [key("title", "text"), key("date", "text"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")], add: ["title", "date", "body"] },
+  decisions: { edit: [key({ name: "status", input: "select" }), key({ name: "title", input: "text" }), key({ name: "tags", input: "tags" }), key({ name: "related", input: "relations" }), key({ name: "options", input: "options" }), key({ name: "answer", input: "textarea" }), key({ name: "reason", input: "textarea" }), key({ name: "body", input: "body" })], add: ["status", "title", "options", "tags", "body"] },
+  tasks: { edit: [key({ name: "status", input: "select" }), key({ name: "title", input: "text" }), key({ name: "task_type", input: "select" }), key({ name: "tags", input: "tags" }), key({ name: "related", input: "relations" }), key({ name: "result", input: "textarea" }), key({ name: "body", input: "body" })], add: ["status", "title", "task_type", "tags", "body"] },
+  research: { edit: [key({ name: "title", input: "text" }), key({ name: "question", input: "textarea" }), key({ name: "conclusion", input: "textarea" }), key({ name: "tags", input: "tags" }), key({ name: "related", input: "relations" }), key({ name: "withdrawn", input: "check" }), key({ name: "reason", input: "textarea" }), key({ name: "body", input: "body" })], add: ["title", "question", "tags", "body"] },
+  docs: { edit: [key({ name: "status", input: "select" }), key({ name: "title", input: "text" }), key({ name: "doc_type", input: "text" }), key({ name: "tags", input: "tags" }), key({ name: "related", input: "relations" }), key({ name: "withdrawn", input: "check" }), key({ name: "reason", input: "textarea" }), key({ name: "body", input: "body" })], add: ["status", "title", "doc_type", "tags", "body"] },
+  terms: { edit: [key({ name: "title", input: "text", label: "用語" }), key({ name: "meaning", input: "textarea" }), key({ name: "aliases", input: "refs" }), key({ name: "tags", input: "tags" }), key({ name: "withdrawn", input: "check" }), key({ name: "reason", input: "textarea" }), key({ name: "body", input: "body" })], add: ["title", "meaning", "tags", "body"] },
+  notes: { edit: [key({ name: "title", input: "text" }), key({ name: "content", input: "textarea" }), key({ name: "tags", input: "tags" }), key({ name: "related", input: "relations" }), key({ name: "withdrawn", input: "check" }), key({ name: "reason", input: "textarea" }), key({ name: "body", input: "body" })], add: ["title", "content", "tags", "body"] },
+  logs: { edit: [key({ name: "title", input: "text" }), key({ name: "date", input: "text" }), key({ name: "related", input: "relations" }), key({ name: "withdrawn", input: "check" }), key({ name: "reason", input: "textarea" }), key({ name: "body", input: "body" })], add: ["title", "date", "body"] },
 } satisfies Record<Kind, { edit: FormKey[]; add: string[] }>;
 
 /** タスクの種類（`task_type`）の選択肢 */

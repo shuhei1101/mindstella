@@ -7,7 +7,7 @@ constants:
     title: 記録を溜める localStorage のキー
     container: frontend/src/shared/adapters/reload-log.ts
     usecase: 音声でコメントする
-    summary: '`workspaceKey(RELOAD_LOG_KEY)` でワークスペースごとのキーにする。値は記録の配列の JSON'
+    summary: '`workspaceKey({key: RELOAD_LOG_KEY})` でワークスペースごとのキーにする。値は記録の配列の JSON'
     value: "'mindstella-reload-log'"
   - name: RELOAD_LOG_URL
     title: 記録の送信先のパス
@@ -218,11 +218,11 @@ functions:
         required: false
         default: '{}'
         description: 出来事ごとの値
-      - name: options
-        type: '{onlyDuringVoice?: boolean}'
+      - name: onlyDuringVoice
+        type: boolean
         required: false
-        default: '{}'
-        description: '`onlyDuringVoice` が真なら、`context().phase` が null のとき記録しない'
+        default: 'false'
+        description: 真なら、`context().phase` が null のとき記録しない
     returns:
       type: void
       description: '-'

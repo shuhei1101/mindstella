@@ -21,7 +21,7 @@ describe("useSetThreadStatus", () => {
   test("use_set_thread_status", async () => {
     // 準備
     server.use(http.patch("/api/threads/:id", () => HttpResponse.json({ id: "TH-1", status: "closed", kept: false, changed: true })));
-    const { result, queryClient } = await renderPreviewHook("/", useSetThreadStatus);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useSetThreadStatus });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     // 実行
     await act(() => result.current.mutateAsync({ id: "TH-1", status: "closed", reason: "決まった" }));
@@ -39,7 +39,7 @@ describe("useSetThreadStatus", () => {
         return HttpResponse.json({ id: "TH-1", status: "open", kept: status === "keep", changed: true });
       }),
     );
-    const { result, queryClient } = await renderPreviewHook("/", useSetThreadStatus);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useSetThreadStatus });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     // 実行
     await act(() => result.current.mutateAsync({ id: "TH-1", status, reason: null }));
@@ -56,7 +56,7 @@ describe("useSetThreadStatus", () => {
         HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "スレッドが見つかりません" }, { status: 409, headers: { "Content-Type": "application/problem+json" } }),
       ),
     );
-    const { result } = await renderPreviewHook("/", useSetThreadStatus);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSetThreadStatus });
     // 実行
     const error = await result.current.mutateAsync({ id: "TH-1", status: "closed", reason: null }).catch((reason: unknown) => reason);
     // 検証
@@ -68,8 +68,8 @@ describe("useSetThreadStatus", () => {
   test("use_set_thread_status_pending_until_refetched", async () => {
     // 準備
     server.use(http.patch("/api/threads/:id", () => HttpResponse.json({ id: "TH-1", status: "closed", kept: false, changed: true })));
-    const gate = gateRefetch("*/api/threads", { threads: [] });
-    const { result } = await renderPreviewHook("/", () => ({ query: useQuery(threadsQuery()), set: useSetThreadStatus() }));
+    const gate = gateRefetch({ path: "*/api/threads", body: { threads: [] } });
+    const { result } = await renderPreviewHook({ path: "/", useHook: () => ({ query: useQuery(threadsQuery()), set: useSetThreadStatus() }) });
     await waitFor(() => { expect(result.current.query.isSuccess).toBe(true); });
     // 実行
     act(() => { void result.current.set.mutateAsync({ id: "TH-1", status: "closed", reason: null }); });
@@ -92,7 +92,7 @@ describe("useMarkThreadSeen", () => {
         return HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] });
       }),
     );
-    const { result, queryClient } = await renderPreviewHook("/", useMarkThreadSeen);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useMarkThreadSeen });
     await queryClient.query(threadsQuery());
     // 実行
     act(() => {
@@ -112,7 +112,7 @@ describe("useMarkThreadSeen", () => {
       http.get("/api/threads", () => HttpResponse.json(unseenThreads)),
       http.post("/api/threads/:id/seen", () => HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "書けません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })),
     );
-    const { result, queryClient } = await renderPreviewHook("/", useMarkThreadSeen);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useMarkThreadSeen });
     await queryClient.query(threadsQuery());
     // 実行
     await act(async () => {

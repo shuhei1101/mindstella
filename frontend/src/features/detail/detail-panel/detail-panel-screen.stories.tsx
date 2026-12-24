@@ -136,9 +136,9 @@ const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(st
 
 /** サーバーの記録の取得が項目に入れるファイルの絶対パス（見出しのパスのコピーに使用する） */
 const WORKSPACE_ROOT = "/home/user/projects/mindstella-workspace";
-const withFilePath = <T extends object,>(items: T[], file: string): T[] => items.map((item) => ({ ...item, file_path: `${WORKSPACE_ROOT}/.mindstella/${"body" in item && typeof item.body === "string" ? item.body : file}` }));
+const withFilePath = <T extends object,>({ items, file }: { items: T[]; file: string }): T[] => items.map((item) => ({ ...item, file_path: `${WORKSPACE_ROOT}/.mindstella/${"body" in item && typeof item.body === "string" ? item.body : file}` }));
 
-const DATA = { ...RECORDS, decisions: withFilePath([...DECISIONS, ...VOLUME_DECISIONS], "decisions.yaml"), docs: withFilePath(DOCS, "docs.yaml"), notes: withFilePath(NOTES, "notes.yaml"), bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 }, external_docs: EXTERNAL_DOCS } as unknown as MindmapData;
+const DATA = { ...RECORDS, decisions: withFilePath({ items: [...DECISIONS, ...VOLUME_DECISIONS], file: "decisions.yaml" }), docs: withFilePath({ items: DOCS, file: "docs.yaml" }), notes: withFilePath({ items: NOTES, file: "notes.yaml" }), bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 }, external_docs: EXTERNAL_DOCS } as unknown as MindmapData;
 
 /** 見出しの切り替えのボタンで選んだタブを持つ詳細パネル（アプリでは外枠が持つ） */
 const TabbedPanel = (props: Omit<ComponentProps<typeof DetailPanel>, "selection" | "onSelectTab">) => {
@@ -152,7 +152,7 @@ const respond = () =>
     http.get("*/api/external-docs/:id/commit-check", ({ params }) => HttpResponse.json({ uncommittable: UNCOMMITTABLE[String(params["id"])] ?? null })),
   );
 
-const panelOf = (id: string, sibling?: { position: number; total: number }) => {
+const panelOf = ({ id, sibling }: { id: string; sibling?: { position: number; total: number } }) => {
   const Panel = () => <TabbedPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
   return Panel;
 };
@@ -177,7 +177,7 @@ const fullscreenOf = (id: string) => {
 };
 
 /** 項目へのまだ送信していない新規スレッドを `count` 件返すレビュー中の書き込み */
-const pendingThreads = (target: string, count: number) =>
+const pendingThreads = ({ target, count }: { target: string; count: number }) =>
   worker.use(
     http.get("*/api/comments", () =>
       HttpResponse.json({ items: Array.from({ length: count }, (_, at) => ({ id: `C-${String(at + 1)}`, target, loc: null, thread: null, body: `コメント ${String(at + 1)}`, created: "2026-11-30T00:00:00+00:00" })), drafts: [] }),
@@ -189,7 +189,7 @@ const meta = {
   component: InStoryRouter,
   parameters: { layout: "fullscreen" },
   beforeEach: respond,
-  args: { path: "/?tab=decisions&id=D-7", screen: panelOf("D-7") },
+  args: { path: "/?tab=decisions&id=D-7", screen: panelOf({ id: "D-7" }) },
 } satisfies Meta<typeof InStoryRouter>;
 
 export default meta;
@@ -200,7 +200,7 @@ type Story = StoryObj<typeof meta>;
 export const Recommended: Story = {};
 
 /** 決定済みの検討事項。採用・不採用をバッジにし、理由はカードの中に出す */
-export const Decided: Story = { args: { path: "/?tab=decisions&id=D-8", screen: panelOf("D-8") } };
+export const Decided: Story = { args: { path: "/?tab=decisions&id=D-8", screen: panelOf({ id: "D-8" }) } };
 
 /** 本文に見出しを持つ資料。見出しに目次のボタン・種類の文字・本文の形式の札を出さず、本文の右側に mdmark の目次を出す */
 export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") } };
@@ -224,7 +224,7 @@ export const HeaderTabsWithComments: Story = {
   ...HeaderTabsWhenScrolled,
   beforeEach: () => {
     respond();
-    pendingThreads("A-11", 3);
+    pendingThreads({ target: "A-11", count: 3 });
   },
 };
 
@@ -233,56 +233,56 @@ export const HeaderTabsWithManyComments: Story = {
   ...HeaderTabsWhenScrolled,
   beforeEach: () => {
     respond();
-    pendingThreads("A-11", 120);
+    pendingThreads({ target: "A-11", count: 120 });
   },
 };
 
 /** 詳細パネルを狭めた見出し。一覧の並びの位置を省き、閉じるボタン以外を横にスクロールさせる */
 export const NarrowHeader: Story = {
-  args: { path: "/?tab=decisions&id=D-7", screen: panelOf("D-7", { position: 2, total: 3 }) },
+  args: { path: "/?tab=decisions&id=D-7", screen: panelOf({ id: "D-7", sibling: { position: 2, total: 3 } }) },
   parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
 /** 一覧・表・ボードから開いた検討事項。見出しに、元の画面の今の並びで前後の項目へ移るボタンと位置（2 / 3）を出す */
-export const SiblingNav: Story = { args: { path: "/?tab=decisions&id=D-7", screen: panelOf("D-7", { position: 2, total: 3 }) } };
+export const SiblingNav: Story = { args: { path: "/?tab=decisions&id=D-7", screen: panelOf({ id: "D-7", sibling: { position: 2, total: 3 } }) } };
 
 /** 並びの末尾の項目。次の項目へ移るボタンは押せない */
-export const SiblingNavLast: Story = { args: { path: "/?tab=decisions&id=D-8", screen: panelOf("D-8", { position: 3, total: 3 }) } };
+export const SiblingNavLast: Story = { args: { path: "/?tab=decisions&id=D-8", screen: panelOf({ id: "D-8", sibling: { position: 3, total: 3 } }) } };
 
 /** 音声を埋め込んだ資料の本文。再生バーの上下を切らずに全体を表示する */
-export const AudioBody: Story = { args: { path: "/?tab=docs&id=A-10", screen: panelOf("A-10") } };
+export const AudioBody: Story = { args: { path: "/?tab=docs&id=A-10", screen: panelOf({ id: "A-10" }) } };
 
 /** 長い（データの量の場面）。タイトルと案の中身が長く、切れ目の無い URL を含む。見出しの ID は折り返さず、案の中身だけを折り返す */
-export const LongText: Story = { args: { path: "/?tab=decisions&id=D-20", screen: panelOf("D-20", { position: 20, total: 120 }) } };
+export const LongText: Story = { args: { path: "/?tab=decisions&id=D-20", screen: panelOf({ id: "D-20", sibling: { position: 20, total: 120 } }) } };
 
 /** 多い（データの量の場面）。案が 8 件。どのカードも「選択」のトグルを右上に持つ */
-export const Many: Story = { args: { path: "/?tab=decisions&id=D-21", screen: panelOf("D-21") } };
+export const Many: Story = { args: { path: "/?tab=decisions&id=D-21", screen: panelOf({ id: "D-21" }) } };
 
 /** 上限を超える（データの量の場面）。案が 30 件。本文のスクロール領域の中で縦にスクロールする */
-export const OverLimit: Story = { args: { path: "/?tab=decisions&id=D-22", screen: panelOf("D-22") } };
+export const OverLimit: Story = { args: { path: "/?tab=decisions&id=D-22", screen: panelOf({ id: "D-22" }) } };
 
 /** 空（データの量の場面）。タイトルも案も無い検討事項。見出しに項目の ID を出す */
-export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: panelOf("D-23") } };
+export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: panelOf({ id: "D-23" }) } };
 
 /** 関係する項目のタイトルが長い。前提の D-20 のタイトルを行の幅で省略し、ポインターを重ねると全文を出す。関連のタイトルが空の D-23 は ID のみを出す */
-export const RelatedLongTitle: Story = { args: { path: "/?tab=decisions&id=D-24", screen: panelOf("D-24") } };
+export const RelatedLongTitle: Story = { args: { path: "/?tab=decisions&id=D-24", screen: panelOf({ id: "D-24" }) } };
 
 /** 一覧で場所を表示するボタンを持つ詳細パネル（一覧から開いた項目と、本文のリンクで開いた項目のどちらでも出す） */
-const locatePanelOf = (id: string, sibling?: { position: number; total: number }) => {
+const locatePanelOf = ({ id, sibling }: { id: string; sibling?: { position: number; total: number } }) => {
   const Panel = () => <TabbedPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
   return Panel;
 };
 
 /** 見出しに「一覧で場所を表示する」のアイコンのボタンを出す。本文のリンクで開いた資料（後ろの画面は検討事項のまま） */
-export const Locate: Story = { args: { path: "/?tab=decisions&id=A-9", screen: locatePanelOf("A-9") } };
+export const Locate: Story = { args: { path: "/?tab=decisions&id=A-9", screen: locatePanelOf({ id: "A-9" }) } };
 
 /** 一覧から開いた検討事項。前後の項目へ移るボタンと並べて「一覧で場所を表示する」を出す */
-export const LocateWithSibling: Story = { args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf("D-7", { position: 2, total: 3 }) } };
+export const LocateWithSibling: Story = { args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf({ id: "D-7", sibling: { position: 2, total: 3 } }) } };
 
 /** 狭めた見出し。「一覧で場所を表示する」も横にスクロールする並びに入り、閉じるボタンは右端に留まる */
 export const LocateNarrow: Story = {
-  args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf("D-7", { position: 2, total: 3 }) },
+  args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf({ id: "D-7", sibling: { position: 2, total: 3 } }) },
   parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
@@ -291,28 +291,28 @@ export const LocateNarrow: Story = {
 export const ExternalDoc: Story = { args: { path: "/?tab=docs&id=A-12", screen: fullHeightOf("A-12") } };
 
 /** AI が直コミットできない外部の資料。配信元の下に、AI が修正できない理由を出す */
-export const ExternalDocNotCommittable: Story = { args: { path: "/?tab=docs&id=A-13", screen: panelOf("A-13") } };
+export const ExternalDocNotCommittable: Story = { args: { path: "/?tab=docs&id=A-13", screen: panelOf({ id: "A-13" }) } };
 
 /** 外部の文書が見つからない。本文の代わりに、配信元のブランチに文書が無いことを出す */
-export const ExternalDocMissing: Story = { args: { path: "/?tab=docs&id=A-14", screen: panelOf("A-14") } };
+export const ExternalDocMissing: Story = { args: { path: "/?tab=docs&id=A-14", screen: panelOf({ id: "A-14" }) } };
 
 /** 外部の資料の配信元につながらない。見つからないときと違う文言と、再試行のボタンを出す */
-export const ExternalDocUnreachable: Story = { args: { path: "/?tab=docs&id=A-15", screen: panelOf("A-15") } };
+export const ExternalDocUnreachable: Story = { args: { path: "/?tab=docs&id=A-15", screen: panelOf({ id: "A-15" }) } };
 
 /** 外部の資料の本文を配信元で変換できない。見つからないときと違う文言と、変換の失敗の理由を出す。再試行のボタンは出さない */
-export const ExternalDocNoBody: Story = { args: { path: "/?tab=docs&id=A-17", screen: panelOf("A-17") } };
+export const ExternalDocNoBody: Story = { args: { path: "/?tab=docs&id=A-17", screen: panelOf({ id: "A-17" }) } };
 
 /** 本文も変換の結果も持たず、変換の失敗の理由も無い（変換のスクリプトを持たない種類になった文書など）。原因を変換のスクリプトに限らない文言を出す */
-export const ExternalDocNoBodyWithoutError: Story = { args: { path: "/?tab=docs&id=A-19", screen: panelOf("A-19") } };
+export const ExternalDocNoBodyWithoutError: Story = { args: { path: "/?tab=docs&id=A-19", screen: panelOf({ id: "A-19" }) } };
 
 /** 変換の失敗の長い理由（複数行のスタックトレース・長いパス）。切らずに折り返し、決めた高さを超えた分は理由の中でスクロールする */
-export const ExternalDocNoBodyLongText: Story = { args: { path: "/?tab=docs&id=A-18", screen: panelOf("A-18") } };
+export const ExternalDocNoBodyLongText: Story = { args: { path: "/?tab=docs&id=A-18", screen: panelOf({ id: "A-18" }) } };
 
 /** 外部の資料の詳細の全画面。全画面にも配信元・ブランチ・パスと develop の本文を出し、編集のボタンは出さない */
 export const ExternalDocFullscreen: Story = { args: { path: "/?tab=docs&id=A-12&full=1", screen: fullscreenOf("A-12") } };
 
 /** 外部の資料の長いタイトル・配信元・ブランチ・パスと、長い修正できない理由。配信元・ブランチ・パスと理由は切らずに折り返す */
-export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", screen: panelOf("A-16") } };
+export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", screen: panelOf({ id: "A-16" }) } };
 
 /** 外部の資料の長い値の全画面。配信元・ブランチ・パスと理由を切らずに折り返す */
 export const ExternalDocLongTextFullscreen: Story = { args: { path: "/?tab=docs&id=A-16&full=1", screen: fullscreenOf("A-16") } };
@@ -322,7 +322,7 @@ export const BodyLibraryLoading: Story = {
   args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
   beforeEach: () => {
     respond();
-    return stallLibrary("mdmark", 2000);
+    return stallLibrary({ name: "mdmark", elapsed: 2000 });
   },
 };
 
@@ -331,7 +331,7 @@ export const BodyLibrarySlow: Story = {
   args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") },
   beforeEach: () => {
     respond();
-    return stallLibrary("mdmark", 11_000);
+    return stallLibrary({ name: "mdmark", elapsed: 11_000 });
   },
 };
 
@@ -350,7 +350,7 @@ const BODY_REWRITTEN = ["# 目的", "", "記録の保存先と、持ち出し方
 const LIBRARY_DATA = {
   ...DATA,
   docs: withFilePath(
-    [
+    { items: [
       { id: "A-30", title: "記録の流れ", status: "完成", body: "docs/A-30.mark.md" },
       {
         id: "A-31",
@@ -359,8 +359,7 @@ const LIBRARY_DATA = {
         body: "docs/A-31.mark.md",
         history: [{ seq: 2, at: "2026-11-02T00:00:00+00:00", before: {}, body_diff: [{ line: 3, now: ["記録の保存先と、持ち出し方を決める。"], before: ["記録の保存先を決める。"] }] }],
       },
-    ],
-    "docs.yaml",
+    ], file: "docs.yaml" },
   ),
   bodies: { "docs/A-30.mark.md": BODY_DIAGRAM, "docs/A-31.mark.md": BODY_REWRITTEN },
   changes: {
@@ -398,7 +397,7 @@ export const DiffLibraryLoading: Story = {
   args: { path: "/?tab=docs&id=A-31&diff=V-2", screen: DiffPanel },
   beforeEach: () => {
     respondLibraryData();
-    return stallLibrary("jsdiff", 2000);
+    return stallLibrary({ name: "jsdiff", elapsed: 2000 });
   },
 };
 

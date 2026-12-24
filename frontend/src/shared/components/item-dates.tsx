@@ -6,13 +6,13 @@ import classes from "./item-dates.module.css";
 type ItemDatesProps = { created: string; updated: string };
 
 export const ItemDates = ({ created, updated }: ItemDatesProps) =>
-  formatItemDateTime(created) === "" && formatItemDateTime(updated) === "" ? null : (
+  formatItemDateTime({ iso: created }) === "" && formatItemDateTime({ iso: updated }) === "" ? null : (
   <span data-part="item-dates" className={classes.itemDates}>
     <span>
-      作成 <time dateTime={created}>{formatItemDateTime(created)}</time>
+      作成 <time dateTime={created}>{formatItemDateTime({ iso: created })}</time>
     </span>
     <span>
-      更新 <time dateTime={updated}>{formatItemDateTime(updated)}</time>
+      更新 <time dateTime={updated}>{formatItemDateTime({ iso: updated })}</time>
     </span>
   </span>
 );

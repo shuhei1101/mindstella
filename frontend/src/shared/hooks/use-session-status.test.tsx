@@ -15,7 +15,7 @@ describe("toSessionStatus", () => {
     { name: "launch_record_missing", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"], account: null, specified_account: null, closed: false }, retrying: false, warningClosed: false, expected: { kind: "launch_record_missing" } },
     { name: "warning_closed", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"], account: null, specified_account: null, closed: false }, retrying: false, warningClosed: true, expected: { kind: "running" } },
   ] as const)("to_session_status: $name", ({ response, retrying, warningClosed, expected }) => {
-    expect(toSessionStatus({ ...response, warnings: [...response.warnings] }, retrying, warningClosed, false, null)).toEqual(expected);
+    expect(toSessionStatus({ response: { ...response, warnings: [...response.warnings] }, retrying, warningClosed, reopening: false, reopenError: null })).toEqual(expected);
   });
 
   // クローズをほかの状態より先に出す（正常系）
@@ -24,7 +24,7 @@ describe("toSessionStatus", () => {
     { name: "reopening", response: { status: "crashed", last_error: "x", waiting: 0, warnings: [], account: null, specified_account: null, closed: true }, reopening: true, reopenError: null, expected: { kind: "closed", reopening: true, error: null } },
     { name: "reopen_failed", response: { status: "stopped", last_error: null, waiting: 0, warnings: [], account: null, specified_account: null, closed: true }, reopening: false, reopenError: "project-index へつながりません", expected: { kind: "closed", reopening: false, error: "project-index へつながりません" } },
   ] as const)("to_session_status_when_closed: $name", ({ response, reopening, reopenError, expected }) => {
-    expect(toSessionStatus({ ...response, warnings: [...response.warnings] }, false, false, reopening, reopenError)).toEqual(expected);
+    expect(toSessionStatus({ response: { ...response, warnings: [...response.warnings] }, retrying: false, warningClosed: false, reopening, reopenError })).toEqual(expected);
   });
 });
 
@@ -33,7 +33,7 @@ describe("useSessionStatus", () => {
   test("use_session_status", async () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "crashed", last_error: "x", waiting: 0, warnings: [] })));
-    const { result } = await renderPreviewHook("/", useSessionStatus);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
     await waitFor(() => expect(result.current?.status).toEqual({ kind: "failed", reason: "x", retrying: false }));
     server.use(
       http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
@@ -57,7 +57,7 @@ describe("useSessionStatus", () => {
         HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "クローズ済みです", stage }, { status: 409, headers: { "Content-Type": "application/problem+json" } }),
       ),
     );
-    const { result } = await renderPreviewHook("/", useSessionStatus);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
     await waitFor(() => expect(result.current?.status).toEqual({ kind: "failed", reason: "x", retrying: false }));
     // 実行
     act(() => result.current?.restart());
@@ -69,7 +69,7 @@ describe("useSessionStatus", () => {
   test("use_session_status_when_warning_closed", async () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"] })));
-    const { result, queryClient } = await renderPreviewHook("/", useSessionStatus);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
     await waitFor(() => expect(result.current?.status).toEqual({ kind: "launch_record_missing" }));
     // 実行
     act(() => result.current?.closeWarning());
@@ -87,7 +87,7 @@ describe("useSessionStatus", () => {
   test("use_session_status_when_reopen", async () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "stopped", last_error: null, waiting: 0, warnings: [], closed: true })));
-    const { result } = await renderPreviewHook("/", useSessionStatus);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
     await waitFor(() => expect(result.current?.status).toEqual({ kind: "closed", reopening: false, error: null }));
     let answer: () => void = () => undefined;
     const answered = new Promise<void>((resolve) => {
@@ -117,7 +117,7 @@ describe("useSessionStatus", () => {
         HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "project-index へつながりません", stage: "source" }, { status: 502, headers: { "Content-Type": "application/problem+json" } }),
       ),
     );
-    const { result } = await renderPreviewHook("/", useSessionStatus);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionStatus });
     await waitFor(() => expect(result.current?.status).toEqual({ kind: "closed", reopening: false, error: null }));
     // 実行
     act(() => result.current?.reopen());

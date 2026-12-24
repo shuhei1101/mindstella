@@ -32,14 +32,14 @@ const OPTIONS = [
 ] as const satisfies readonly { key: CardSortKey; label: string }[];
 
 /** 初めて選んだ日時の項目は新しい順、選んでいる項目をもう一度選ぶと向きを逆にする */
-export const nextCardSort = (current: CardSortValue, key: CardSortKey): CardSortValue => {
+export const nextCardSort = ({ current, key }: { current: CardSortValue; key: CardSortKey }): CardSortValue => {
   if (key === "default") return { key, dir: "asc" };
   if (current.key !== key) return { key, dir: "desc" };
   return { key, dir: current.dir === "desc" ? "asc" : "desc" };
 };
 
 /** 並びを URL の `sort` にする。画面の既定と同じ並びは書き込まず、連番は `id`、降順は頭に `-` を付ける */
-export const cardSortToParam = (value: CardSortValue, initial: CardSortValue): string | undefined => {
+export const cardSortToParam = ({ value, initial }: { value: CardSortValue; initial: CardSortValue }): string | undefined => {
   if (value.key === initial.key && value.dir === initial.dir) return undefined;
   if (value.key === "default") return "id";
   return value.dir === "desc" ? `-${value.key}` : value.key;
@@ -49,7 +49,7 @@ export const cardSortToParam = (value: CardSortValue, initial: CardSortValue): s
 export const isCardSortParam = (sort: string): boolean => ["id", "created", "updated"].includes(sort.replace(/^-/, ""));
 
 /** URL の `sort` を並びにする。`id`・`-id` は連番、`created`・`updated` はその並び、無い値と受け付けない値は画面の既定 */
-export const cardSortFromParam = (sort: string | undefined, initial: CardSortValue): CardSortValue => {
+export const cardSortFromParam = ({ sort, initial }: { sort: string | undefined; initial: CardSortValue }): CardSortValue => {
   if (sort === undefined || !isCardSortParam(sort)) return initial;
   const dir: CardSortDir = sort.startsWith("-") ? "desc" : "asc";
   const key = dir === "desc" ? sort.slice(1) : sort;
@@ -69,7 +69,7 @@ const ITEM_SORT_COLUMNS: ListColumn<Item>[] = [
 ];
 
 /** カード・ボードの項目を `sortRows` の `sort`（`id`・`created`・`updated`、降順は頭に `-`）の順に並べる */
-export const sortItems = (items: readonly Item[], sort: string): Item[] => sortRows({ rows: items, columns: ITEM_SORT_COLUMNS, sort });
+export const sortItems = ({ items, sort }: { items: readonly Item[]; sort: string }): Item[] => sortRows({ rows: items, columns: ITEM_SORT_COLUMNS, sort });
 
 export type CardSortProps = { value: CardSortValue; onChange: (value: CardSortValue) => void };
 
@@ -80,7 +80,7 @@ export const CardSort = ({ value, onChange }: CardSortProps) => (
       const selected = value.key === option.key;
       const dirLabel = value.dir === "desc" ? "新しい順" : "古い順";
       return (
-        <Button key={option.key} variant={selected ? "light" : "subtle"} aria-pressed={selected} title={selected && option.key !== "default" ? `${option.label}（${dirLabel}）` : option.label} onClick={() => { onChange(nextCardSort(value, option.key)); }}>
+        <Button key={option.key} variant={selected ? "light" : "subtle"} aria-pressed={selected} title={selected && option.key !== "default" ? `${option.label}（${dirLabel}）` : option.label} onClick={() => { onChange(nextCardSort({ current: value, key: option.key })); }}>
           {option.label}
           {selected && option.key !== "default" ? <Icon name="arrow" className={value.dir === "desc" ? classes.arrowDown : classes.arrowUp} /> : null}
         </Button>

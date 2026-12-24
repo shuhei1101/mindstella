@@ -34,16 +34,16 @@ describe("LocalRuleField", () => {
   // 編集した本文を溜めて表示に戻す（正常系）
   test("local_rule_field_when_stage", async () => {
     // 準備
-    const onStage = vi.fn<(text: string, done: () => void) => void>();
+    const onStage = vi.fn<(input: { text: string; done: () => void }) => void>();
     const onLeave = vi.fn();
     renderField(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={onStage} onDiscard={vi.fn()} editing onLeave={onLeave} />);
     // 実行
     await userEvent.type(screen.getByRole("textbox", { name: "ローカルルールの本文" }), "| 資料 | 出典の URL を添える | D-3 |");
     await userEvent.click(screen.getByRole("button", { name: "適用" }));
-    act(() => { onStage.mock.calls[0]?.[1](); });
+    act(() => { onStage.mock.calls[0]?.[0].done(); });
     // 検証
     expect(onStage).toHaveBeenCalledTimes(1);
-    expect(onStage.mock.calls[0]?.[0]).toBe("| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 資料 | 出典の URL を添える | D-3 |");
+    expect(onStage.mock.calls[0]?.[0].text).toBe("| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 資料 | 出典の URL を添える | D-3 |");
     expect(onLeave).toHaveBeenCalledTimes(1);
   });
 

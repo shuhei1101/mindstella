@@ -27,7 +27,7 @@ const task: Item = {
 /** `<mdmark-view>` の中に描く。`selected` が真なら `selected` にこの項目の ID を指定する */
 const inView = (selected: boolean) => (args: ComponentProps<typeof ItemCard>) => (
   <div className={classes.box}>
-    <Board columns={[{ status: args.item.status ?? "未着手", items: [args.item], excluded: false }]} card={(item) => <ItemCard {...args} item={item} />} emptyText="タスクはありません。" selectedId={selected ? args.item.id : null} onOpen={fn()} onOpenAdded={fn()} />
+    <Board columns={[{ status: args.item.status ?? "未着手", items: [args.item], excluded: false }]} card={({ item }) => <ItemCard {...args} item={item} />} emptyText="タスクはありません。" selectedId={selected ? args.item.id : null} onOpen={fn()} onOpenAdded={fn()} />
   </div>
 );
 

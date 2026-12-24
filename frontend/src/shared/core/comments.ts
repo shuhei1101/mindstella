@@ -60,7 +60,7 @@ const idNumber = (id: string): number => {
 export const commentNumber = (id: string): number => idNumber(id);
 
 /** 日時の前後（ISO 8601 を時刻として比べる） */
-const byTime = (a: string, b: string): number => Date.parse(a) - Date.parse(b);
+const byTime = ({ a, b }: { a: string; b: string }): number => Date.parse(a) - Date.parse(b);
 
 /** スレッドの最後の書き込みの日時 */
 const lastCreated = (thread: Thread): string => thread.posts.at(-1)?.created ?? "";
@@ -76,7 +76,7 @@ export const visibleThreads = ({ threads, filter, tag }: { threads: readonly Thr
   threads
     .filter((thread) => filter === "all" || thread.status === filter)
     .filter((thread) => tag === null || thread.tags.includes(tag))
-    .sort((a, b) => byTime(lastCreated(b), lastCreated(a)) || idNumber(b.id) - idNumber(a.id));
+    .sort((a, b) => byTime({ a: lastCreated(b), b: lastCreated(a) }) || idNumber(b.id) - idNumber(a.id));
 
 /** タグで絞ったスレッドの、状態の絞り込みに出す件数 */
 export const threadCounts = ({ threads, tag }: { threads: readonly Thread[]; tag: string | null }): { open: number; closed: number; all: number } => {
@@ -115,7 +115,7 @@ export const threadTimeline = (thread: Thread): TimelineEntry[] => {
     ...thread.posts.map((post) => ({ entry: { post }, at: post.created, rank: 0 })),
     ...thread.events.map((event) => ({ entry: { event }, at: event.created, rank: 1 })),
   ];
-  return entries.sort((a, b) => byTime(a.at, b.at) || a.rank - b.rank).map(({ entry }) => entry);
+  return entries.sort((a, b) => byTime({ a: a.at, b: b.at }) || a.rank - b.rank).map(({ entry }) => entry);
 };
 
 /** レビュー中の書き込みの読み上げの名前の頭 */
@@ -129,7 +129,7 @@ export const reviewLabel = (item: ReviewItem): string => {
 export const isChoice = (item: ReviewItem): boolean => item.choice !== undefined && item.choice !== null;
 
 /** レビュー中の書き込みのうち、その検討事項への案の選択（無ければ undefined） */
-export const choiceOf = (items: readonly ReviewItem[], target: string): ReviewItem | undefined => items.find((item) => item.target === target && isChoice(item));
+export const choiceOf = ({ items, target }: { items: readonly ReviewItem[]; target: string }): ReviewItem | undefined => items.find((item) => item.target === target && isChoice(item));
 
 /** 利用者の未読の書き込み（`seen` が偽）を持つか。`seen` を持たない書き込みは未読にしない */
 export const hasUnseen = (thread: Thread): boolean => thread.posts.some((post) => post.seen === false);
@@ -141,15 +141,17 @@ export const anyOpenUnseen = (threads: readonly Thread[]): boolean => threads.so
 export const withSeen = ({ threads, id }: { threads: readonly Thread[]; id: string }): Thread[] =>
   threads.map((thread) => (thread.id === id ? { ...thread, posts: thread.posts.map((post) => ({ ...post, seen: true })) } : thread));
 
-/** 項目のその箇所（`key` が null なら本文、それ以外はそのキーの値）を指す `loc` か */
-const atPlace = (loc: Location | null, key: string | null): loc is Location =>
-  loc !== null && (key === null ? loc.kind === "body" : loc.kind === "value" && loc.key === key);
+/** 項目のその箇所（`key` が null なら本文、それ以外はそのキーの値）を指していれば `loc`、指していなければ null */
+const atPlace = ({ loc, key }: { loc: Location | null; key: string | null }): Location | null =>
+  loc !== null && (key === null ? loc.kind === "body" : loc.kind === "value" && loc.key === key) ? loc : null;
 
 /** レビュー中のコメントとスレッドのうち、その項目のその箇所を指すものを `<mdmark-comments>` の `comments` にする（レビュー中のコメントを溜めた順、続けてスレッドを ID の順） */
 export const mdmarkCommentsOf = ({ id, key, items, threads }: { id: string; key: string | null; items: readonly ReviewItem[]; threads: readonly Thread[] }): MdmarkComment[] => {
   const byId = (a: { id: string }, b: { id: string }): number => idNumber(a.id) - idNumber(b.id);
-  const of = ({ entryId, loc, body }: { entryId: string; loc: Location | null; body: string }): MdmarkComment[] =>
-    atPlace(loc, key) ? [{ id: entryId, quote: loc.quote, prefix: loc.prefix, suffix: loc.suffix, body }] : [];
+  const of = ({ entryId, loc, body }: { entryId: string; loc: Location | null; body: string }): MdmarkComment[] => {
+    const place = atPlace({ loc, key });
+    return place === null ? [] : [{ id: entryId, quote: place.quote, prefix: place.prefix, suffix: place.suffix, body }];
+  };
   const reviews = [...items].filter((item) => item.target === id).sort(byId).flatMap((item) => of({ entryId: item.id, loc: item.loc, body: item.body ?? "" }));
   const posted = [...threads].filter((thread) => thread.target === id).sort(byId).flatMap((thread) => of({ entryId: thread.id, loc: thread.loc, body: thread.posts[0]?.body ?? "" }));
   return [...reviews, ...posted];

@@ -61,16 +61,16 @@ const NOTE_TRIMMED = "このまとまりの前後を組み立てられません�
 /** 差分の表示で開いた項目の内容 */
 type DetailDiff = { point: DiffPoint; kind: "new" | "changed"; versions: VersionPair | null; keys: KeyDiffs | null; shown: Item; body: string | undefined };
 
-const resolveDiff = (id: string, index: RecordIndex, diff: DiffPoint | null): DetailDiff | null => {
+const resolveDiff = ({ id, index, diff }: { id: string; index: RecordIndex; diff: DiffPoint | null }): DetailDiff | null => {
   const entry = index.byId.get(id);
   if (diff === null || entry === undefined) return null;
   const { item } = entry;
-  const body = bodyTextOf(index.data, item);
+  const body = bodyTextOf({ data: index.data, item });
   if (diff.added.has(id)) return { point: diff, kind: "new", versions: null, keys: null, shown: item, body };
   if (!diff.changed.has(id)) return null;
-  const versions = buildVersions(item, body ?? "", diff);
+  const versions = buildVersions({ item, body: body ?? "", point: diff });
   if (versions.before === null || versions.trimmed) return { point: diff, kind: "changed", versions, keys: null, shown: item, body };
-  return { point: diff, kind: "changed", versions, keys: keyDiffs(versions.before, versions.after), shown: versions.after, body: versions.afterBody ?? body };
+  return { point: diff, kind: "changed", versions, keys: keyDiffs({ before: versions.before, after: versions.after }), shown: versions.after, body: versions.afterBody ?? body };
 };
 
 const Section = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -164,7 +164,7 @@ const ChoosableOptions = ({ id, item, previous, current, decided, previousDecide
   const remove = useRemoveComment();
   const [error, setError] = useState<string | null>(null);
   const items = comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : [];
-  const pending = choiceOf(items, id);
+  const pending = choiceOf({ items, target: id });
   const userChoice = (item as { user_choice?: { key: string } }).user_choice;
   const choice: OptionChoice | null = pending?.choice != null ? { key: pending.choice.key, sent: false } : userChoice === undefined ? null : { key: userChoice.key, sent: true };
   const failed = (reason: unknown): void => {
@@ -193,7 +193,7 @@ const ChoosableOptions = ({ id, item, previous, current, decided, previousDecide
 };
 
 /** 項目へ向けた利用者のレビュー中の書き込みの件数。配る書き出しでは 0 */
-const useItemThreadCount = (id: string, embedded: boolean): number => {
+const useItemThreadCount = ({ id, embedded }: { id: string; embedded: boolean }): number => {
   // スレッドは外枠が読み込む。ここでは読み込みを開始せず、読み込んだ分を使用する
   const threads = useQuery({ ...threadsQuery(), enabled: false });
   const comments = useQuery({ ...commentsQuery(), enabled: !embedded });
@@ -211,15 +211,15 @@ const OPENED_ROW_SELECTOR = '#main [aria-current="true"]';
 export const DetailContent = ({ id, index, full, sibling: siblingProp, selection, onSelectTab }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
   const { search, openItem: openTarget, closeItem, setFull, setHeading, setDiff, fromList, openSibling, locateItem } = usePreviewSearch();
   // 詳細の中のリンクから移る
-  const openItem = (target: string): void => { openTarget(target, { within: true }); };
+  const openItem = (target: string): void => { openTarget({ id: target, within: true }); };
   const orders = useListOrderStore((state) => state.orders);
   const requestLocate = useListOrderStore((state) => state.requestLocate);
   const visibleKinds = useVisibleKinds();
   const threadLinks = useThreadLinks();
-  const commentCount = useItemThreadCount(id, isEmbedded());
+  const commentCount = useItemThreadCount({ id, embedded: isEmbedded() });
   const record = useRecordLookup({ index, onOpenItem: openItem });
   // 一覧から開いた項目で、後ろの画面の今の並びにあるときだけ、前後の項目へ移る
-  const found = fromList ? siblingOf(orders, id) : null;
+  const found = fromList ? siblingOf({ orders, id }) : null;
   // 前後の項目へ移る。後ろの一覧の、開いている項目の行・カードにフォーカスがあるときと、その一覧へフォーカスを移し終えていないときは、移った先の行・カードへフォーカスを移す
   const moveTo = (next: string | null): void => {
     if (next === null) return;
@@ -227,7 +227,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
     const fromRow = document.activeElement?.matches(OPENED_ROW_SELECTOR) === true;
     const moving = useListOrderStore.getState().locating?.tab === tab;
     openSibling({ id: next, within: true });
-    if (fromRow || moving) requestLocate(next, tab);
+    if (fromRow || moving) requestLocate({ id: next, tab });
   };
   const sibling: SiblingNavProps | null =
     siblingProp !== undefined
@@ -244,7 +244,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   // 押したタグを後ろの画面の絞り込みに加える（後ろの画面が概要なら項目の種類の画面へ移る）
   const { addTag } = useScreenFilters(search.tab ?? "overview");
   const selectTag = (name: string): void => {
-    addTag(name, kindOfId(id) ?? undefined);
+    addTag({ tag: name, kindTab: kindOfId(id) ?? undefined });
   };
   const { edits } = useRecords();
   const add = useAddEdit();
@@ -311,17 +311,17 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const entry = index.byId.get(id);
   if (entry === undefined) return null;
   const { kind } = entry;
-  const diff = resolveDiff(id, index, point);
+  const diff = resolveDiff({ id, index, diff: point });
   const item = diff?.shown ?? entry.item;
   const keys = diff?.keys ?? null;
   const related = relatedItems({ id, index });
-  const source = diff?.body ?? bodyTextOf(index.data, item);
+  const source = diff?.body ?? bodyTextOf({ data: index.data, item });
   const body = (label: string) =>
     source === undefined ? null : (
       <BodyView label={label} item={entry.item} id={id} index={index} source={source} versions={diff?.versions ?? null} diffShown={point !== null} view={view} viewNonce={diffView.nonce} display={display} heading={search.h} onOpen={openItem} onHeading={setHeading} onChangeSet={setDiff} onView={(next) => { setDiffView((previous) => ({ id, view: next, nonce: previous.nonce + 1 })); }} onDiagram={({ svg, ...figure }) => { setDiagram({ ...figure, svg: svg.outerHTML }); }} />
     );
-  const relation = (label: string, ids: readonly string[]) => <RelatedList label={label} ids={ids} index={index} lookup={record.lookup} onOpen={record.onOpen} />;
-  const list = (label: string, name: string, values: readonly string[] | undefined) =>
+  const relation = ({ label, ids }: { label: string; ids: readonly string[] }) => <RelatedList label={label} ids={ids} index={index} lookup={record.lookup} onOpen={record.onOpen} />;
+  const list = ({ label, name, values }: { label: string; name: string; values: readonly string[] | undefined }) =>
     keys?.has(name) === true ? <Section label={label}><KeyDiff was={valueText(keys.left[name])} now={valueText(keys.right[name])} /></Section> : (values ?? []).length > 0 ? <Section label={label}><div className={classes.tags}><TagList values={values} /></div></Section> : null;
   const previous = keys?.has("options") === true ? (keys.left["options"] as Item["options"]) ?? [] : null;
   // 「不採用」を出すかは、表示しているバージョンの状態で決める（差分の表示の間は今の検討事項の状態と違うことがある）
@@ -350,9 +350,9 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
     tasks: (
       <>
         <Labelled label="理由" name="reason" value={item.reason} keys={keys} />
-        {relation("進める検討事項", refsOf(item, "for"))}
-        {relation("前提", related.prerequisites)}
-        {relation("結果", item.result === undefined ? [] : [item.result])}
+        {relation({ label: "進める検討事項", ids: refsOf({ item, type: "for" }) })}
+        {relation({ label: "前提", ids: related.prerequisites })}
+        {relation({ label: "結果", ids: item.result === undefined ? [] : [item.result] })}
         {body("本文")}
       </>
     ),
@@ -361,22 +361,22 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
         <KeyLead name="question" value={item.question} keys={keys} />
         {description}
         <Labelled label="結論" name="conclusion" value={item.conclusion} keys={keys} />
-        {list("エイリアス", "aliases", item.aliases)}
+        {list({ label: "エイリアス", name: "aliases", values: item.aliases })}
         {body("本文")}
       </>
     ),
     docs: (
       <>
         {description}
-        {list("エイリアス", "aliases", item.aliases)}
+        {list({ label: "エイリアス", name: "aliases", values: item.aliases })}
         {body("本文")}
       </>
     ),
     terms: (
       <>
         <Labelled label="意味" name="meaning" value={item.meaning} keys={keys} />
-        {list("別名", "aliases", item.aliases)}
-        {list("使わない表記", "avoid", item.avoid)}
+        {list({ label: "別名", name: "aliases", values: item.aliases })}
+        {list({ label: "使わない表記", name: "avoid", values: item.avoid })}
         {body("本文")}
       </>
     ),
@@ -392,12 +392,12 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const supplementsByKind: Partial<Record<Kind, ReactNode>> = {
     decisions: (
       <>
-        {relation("前提", related.prerequisites)}
-        {relation("後続の項目", related.successors)}
-        {relation("派生元", related.parents)}
-        {relation("派生した項目", related.children)}
-        {relation("関連タスク", related.tasks)}
-        {relation("経緯（会話ログ）", related.logs)}
+        {relation({ label: "前提", ids: related.prerequisites })}
+        {relation({ label: "後続の項目", ids: related.successors })}
+        {relation({ label: "派生元", ids: related.parents })}
+        {relation({ label: "派生した項目", ids: related.children })}
+        {relation({ label: "関連タスク", ids: related.tasks })}
+        {relation({ label: "経緯（会話ログ）", ids: related.logs })}
       </>
     ),
   };
@@ -429,7 +429,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
           disabled: !visibleKinds.has(kind) ? "hidden" : locateTab === search.tab && !orders.some((order) => order.includes(id)) ? "filtered" : null,
           onLocate: () => {
             locateItem(locateTab);
-            requestLocate(id, locateTab);
+            requestLocate({ id, tab: locateTab });
           },
         };
   return (
@@ -439,7 +439,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
       {/* タブを切り替えるたびに本文のスクロール領域を描き直し、そのタブの位置へ戻す。見出しを示して開いた本文は見出しへの移動を優先する */}
       <DiffMinimap key={currentTab} shown={diff !== null && prefs.minimap !== false && view !== "source"} initialScrollTop={search.h !== undefined && currentTab === "main" ? undefined : readBodyScroll({ id, tab: currentTab })} onBodyScroll={(top) => { writeBodyScroll({ id, tab: currentTab, top }); }}>
         {editing ? (
-          <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={bodyTextOf(index.data, entry.item)} onChange={change} onRemove={() => { flight.run(() => add.mutateAsync({ op: "item-remove", target: id })); }} onCancelRemove={() => { if (removal !== undefined) flight.run(() => cancel.mutateAsync(removal.id)); }} />
+          <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={bodyTextOf({ data: index.data, item: entry.item })} onChange={change} onRemove={() => { flight.run({ task: () => add.mutateAsync({ op: "item-remove", target: id }) }); }} onCancelRemove={() => { if (removal !== undefined) flight.run({ task: () => cancel.mutateAsync(removal.id) }); }} />
         ) : (
           <div className={classes.diffHead}>
             {diff === null ? null : (
@@ -490,8 +490,8 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
                 </ul>
               </Section>
             ) : null}
-            {relation(KIND_SPECS[kind].view.provenance ? "更新した項目" : "関連する項目", related.related)}
-            {relation("参照元", related.referencedBy)}
+            {relation({ label: KIND_SPECS[kind].view.provenance ? "更新した項目" : "関連する項目", ids: related.related })}
+            {relation({ label: "参照元", ids: related.referencedBy })}
                 </>
               }
               comments={
@@ -541,10 +541,10 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
   const front = usePanelFrontStore((state) => state.front === "detail");
   const bringToFront = usePanelFrontStore((state) => state.bringToFront);
   const { closeItem } = usePreviewSearch();
-  useEscapeLayer("right", closeItem);
+  useEscapeLayer({ layer: "right", onEscape: closeItem });
   const viewport = useViewportWidth();
   const max = detailPanelMax(viewport);
-  const width = clampWidth(currentDetailWidth({ detailWidth: storedDetail }), DETAIL_PANEL_WIDTH.min, max);
+  const width = clampWidth({ width: currentDetailWidth({ detailWidth: storedDetail }), min: DETAIL_PANEL_WIDTH.min, max });
 
   // 詳細パネルは URL の search で開き・項目を移り、開く経路が 1 つではないため、開いたときと項目が変わったときに前に出す
   useEffect(() => {

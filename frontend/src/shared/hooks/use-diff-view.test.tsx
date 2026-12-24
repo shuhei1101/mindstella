@@ -36,7 +36,7 @@ const storedReadIds = (): string[] => {
 
 beforeEach(() => {
   // 前のテストの既読（保存領域とメモリの上）と、そのタブで選んだ時点を持ち越さない
-  prune("", []);
+  prune({ workspace: "", ids: [] });
   localStorage.removeItem(READ_CHANGES_KEY);
   sessionStorage.clear();
 });
@@ -47,7 +47,7 @@ describe("useDiffView", () => {
     // 準備
     withChanges();
     // 実行
-    const { result } = await renderPreviewHook("/?tab=decisions&diff=V-2", useDiffView);
+    const { result } = await renderPreviewHook({ path: "/?tab=decisions&diff=V-2", useHook: useDiffView });
     // 検証
     await waitFor(() => expect(result.current.point?.sel).toBe("V-2"));
   });
@@ -58,7 +58,7 @@ describe("useDiffView", () => {
     withChanges();
     sessionStorage.setItem("mindmap-filters", JSON.stringify({ diffSel: "V-1" }));
     // 実行
-    const { router } = await renderPreviewHook("/?tab=decisions", useDiffView);
+    const { router } = await renderPreviewHook({ path: "/?tab=decisions", useHook: useDiffView });
     // 検証
     await waitFor(() => expect(router.state.location.search).toMatchObject({ diff: "V-1" }));
   });
@@ -71,7 +71,7 @@ describe("useDiffView", () => {
     // 準備
     withChanges();
     // 実行
-    await renderPreviewHook(`/?tab=decisions&diff=${diff}`, useDiffView);
+    await renderPreviewHook({ path: `/?tab=decisions&diff=${diff}`, useHook: useDiffView });
     // 検証
     await waitFor(() => expect(storedReadIds()).toEqual(expected));
   });
@@ -81,7 +81,7 @@ describe("useDiffView", () => {
     // 準備
     withChanges();
     // 実行
-    const { result, router } = await renderPreviewHook("/?tab=decisions&diff=since", useDiffView);
+    const { result, router } = await renderPreviewHook({ path: "/?tab=decisions&diff=since", useHook: useDiffView });
     // 検証
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty("diff"));
     expect(result.current.point).toBeNull();

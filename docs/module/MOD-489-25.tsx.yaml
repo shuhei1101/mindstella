@@ -6,7 +6,7 @@ components:
     title: 幅の区切り
     kind: コンポーネント
     usecase: 共通
-    summary: 部品設計『幅の区切り』の引数・イベント・状態を持つ。`side` が `left` ならポインターが左へ動いた分、`right` なら右へ動いた分だけ広げる。幅は `clampWidth(width, min, max)` で収めて整数に丸める
+    summary: 部品設計『幅の区切り』の引数・イベント・状態を持つ。`side` が `left` ならポインターが左へ動いた分、`right` なら右へ動いた分だけ広げる。幅は `clampWidth({width, min, max})` で収めて整数に丸める
     container: frontend/src/shared/components/panel-resizer.tsx
     refs:
       - CMP-713-1#
@@ -65,6 +65,19 @@ functions:
     kind: 関数
     summary: 幅を min 以上・max 以下に収めて整数に丸める。max が min より小さいときは min
     container: frontend/src/shared/components/panel-resizer.tsx
+    args:
+      - name: width
+        type: number
+        required: true
+        description: 収める前の幅
+      - name: min
+        type: number
+        required: true
+        description: 幅の下限
+      - name: max
+        type: number
+        required: true
+        description: 幅の上限
 notes:
   単体テスト: 同じフォルダの `panel-resizer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   指での操作: 'ドラッグは Pointer Events（`pointerdown` で `setPointerCapture`、`pointermove`、`pointerup`・`pointercancel`・`lostpointercapture` で終える）で受け、マウスと指を分けない。区切りに `touch-action: none` を付ける'

@@ -18,7 +18,7 @@ describe("useSaveDisplayDefault", () => {
   test("use_save_display_default", async () => {
     // 準備
     server.use(http.put("/api/config/display", () => HttpResponse.json({ display: { visible_kinds: ["decisions"] } })));
-    const { result, queryClient } = await renderPreviewHook("/", useSaveDisplayDefault);
+    const { result, queryClient } = await renderPreviewHook({ path: "/", useHook: useSaveDisplayDefault });
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     // 実行
     const saved = await act(() => result.current.mutateAsync({ visible_kinds: ["decisions"] }));
@@ -35,7 +35,7 @@ describe("useSaveDisplayDefault", () => {
         HttpResponse.json({ type: "about:blank", title: "Forbidden", status: 403, detail: "config.yaml に書けません" }, { status: 403, headers: { "Content-Type": "application/problem+json" } }),
       ),
     );
-    const { result } = await renderPreviewHook("/", useSaveDisplayDefault);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSaveDisplayDefault });
     // 実行
     const error = await result.current.mutateAsync({ visible_kinds: [] }).catch((reason: unknown) => reason);
     // 検証
@@ -47,8 +47,8 @@ describe("useSaveDisplayDefault", () => {
   test("use_save_display_default_pending_until_refetched", async () => {
     // 準備
     server.use(http.put("/api/config/display", () => HttpResponse.json({ display: { visible_kinds: ["decisions"] } })));
-    const gate = gateRefetch("*/api/records", RECORDS);
-    const { result } = await renderPreviewHook("/", () => ({ query: useQuery(recordsQuery()), save: useSaveDisplayDefault() }));
+    const gate = gateRefetch({ path: "*/api/records", body: RECORDS });
+    const { result } = await renderPreviewHook({ path: "/", useHook: () => ({ query: useQuery(recordsQuery()), save: useSaveDisplayDefault() }) });
     await waitFor(() => { expect(result.current.query.isSuccess).toBe(true); });
     // 実行
     act(() => { void result.current.save.mutateAsync({ visible_kinds: ["decisions"] }); });

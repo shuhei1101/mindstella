@@ -19,10 +19,10 @@ export const MAX_TAG_EXPR_LAYERS = 3;
 /** タグを NFKC と小文字にそろえる */
 const normalizeTag = (tag: string): string => tag.normalize("NFKC").toLowerCase();
 
-const matchesNode = (names: ReadonlySet<string>, node: PresetFilter): boolean => {
-  if ("and" in node) return node.and.every((child) => matchesNode(names, child));
-  if ("or" in node) return node.or.some((child) => matchesNode(names, child));
-  if ("not" in node) return !matchesNode(names, node.not);
+const matchesNode = ({ names, node }: { names: ReadonlySet<string>; node: PresetFilter }): boolean => {
+  if ("and" in node) return node.and.every((child) => matchesNode({ names, node: child }));
+  if ("or" in node) return node.or.some((child) => matchesNode({ names, node: child }));
+  if ("not" in node) return !matchesNode({ names, node: node.not });
   const values = node.values.map(normalizeTag);
   // 値の無い条件は絞らない
   if (values.length === 0) return true;
@@ -54,7 +54,7 @@ const isTagExpr = (value: unknown): value is PresetFilter => {
 };
 
 /** 項目のタグの名前がタグの式に合うかを返却する */
-export const matchesTagExpr = (tags: readonly string[], filter: PresetFilter): boolean => matchesNode(new Set(tags.map(normalizeTag)), filter);
+export const matchesTagExpr = ({ tags, filter }: { tags: readonly string[]; filter: PresetFilter }): boolean => matchesNode({ names: new Set(tags.map(normalizeTag)), node: filter });
 
 /** タグの並びと組み合わせ方を、1 つの条件の式にする */
 export const tagExprOf = ({ tags, match }: { tags: readonly string[]; match: TagMatch }): PresetCondition => ({ field: "tags", op: "eq", values: [...tags], ...(match === "all" ? { match: "all" as const } : {}) });
@@ -87,6 +87,6 @@ export const presetChoicesOf = ({ presets, rowTags, current }: { presets: readon
   presets.map((preset) => ({
     name: preset.name,
     ...(preset.description === undefined ? {} : { description: preset.description }),
-    count: rowTags.filter((one) => matchesTagExpr(one, preset.filter)).length,
+    count: rowTags.filter((one) => matchesTagExpr({ tags: one, filter: preset.filter })).length,
     applied: current !== null && JSON.stringify(current) === JSON.stringify(preset.filter),
   }));

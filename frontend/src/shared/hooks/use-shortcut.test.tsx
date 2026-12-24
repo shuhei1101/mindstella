@@ -8,11 +8,11 @@ import { writePrefs } from "@/shared/stores/prefs-store";
 type Result = ReturnType<typeof useShortcut>;
 
 const Host = ({ id, handler, enabled, onResult }: { id: ShortcutId; handler: () => void; enabled?: boolean; onResult: (result: Result) => void }) => {
-  onResult(useShortcut(id, handler, enabled));
+  onResult(useShortcut({ id, handler, ...(enabled === undefined ? {} : { enabled }) }));
   return <input aria-label="入力欄" />;
 };
 
-const press = (target: Element | Document, init: KeyboardEventInit & { keyCode?: number }) => {
+const press = ({ target, init }: { target: Element | Document; init: KeyboardEventInit & { keyCode?: number } }) => {
   fireEvent.keyDown(target, { bubbles: true, cancelable: true, ...init });
 };
 
@@ -39,7 +39,7 @@ describe("useShortcut", () => {
     const input = getByRole("textbox", { name: "入力欄" });
     if (inInput) input.focus();
     // 実行
-    press(inInput ? input : document, init);
+    press({ target: inInput ? input : document, init });
     // 検証
     expect(handler).toHaveBeenCalledTimes(called ? 1 : 0);
     expect(result?.active).toBe(active);
@@ -54,7 +54,7 @@ describe("useShortcut", () => {
     const input = getByRole("textbox", { name: "入力欄" });
     input.focus();
     // 実行
-    press(input, { key: "k", code: "KeyK", ctrlKey: true });
+    press({ target: input, init: { key: "k", code: "KeyK", ctrlKey: true } });
     // 検証
     expect(handler).toHaveBeenCalledTimes(1);
   });

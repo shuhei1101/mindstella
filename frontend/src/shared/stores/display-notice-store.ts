@@ -17,7 +17,7 @@ type DisplayNoticeState = {
 };
 
 /** 既定の値が同じか（表示する種類を、並びまで比べる） */
-export const sameDisplay = (a: SettingsDisplay | null | undefined, b: SettingsDisplay | null | undefined): boolean => {
+export const sameDisplay = ({ a, b }: { a: SettingsDisplay | null | undefined; b: SettingsDisplay | null | undefined }): boolean => {
   const key = (display: SettingsDisplay | null | undefined): string => JSON.stringify(display?.visible_kinds ?? null);
   return key(a) === key(b);
 };
@@ -48,7 +48,7 @@ export const markDisplaySaved = (at: string): void => {
 /** 再読み込みした記録の既定が前と違うとき、画面の下の通知とパネルの `message` を出す。自分が既定にした値と同じなら通知しない */
 export const displayChanged = ({ next, at }: { next: SettingsDisplay | undefined; at: string }): void => {
   const { saving } = useDisplayNoticeStore.getState();
-  if (saving !== null && sameDisplay(saving, next)) {
+  if (saving !== null && sameDisplay({ a: saving, b: next })) {
     useDisplayNoticeStore.setState({ saving: null });
     return;
   }

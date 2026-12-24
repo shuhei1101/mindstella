@@ -101,7 +101,7 @@ const byteLength = (text: string): number => encoder.encode(text).length;
 
 /** 溜めた記録を取得する。記録の配列の JSON でなければ空の配列 */
 const readBuffer = (): ReloadLogEntry[] => {
-  const text = localStorage.getItem(workspaceKey(RELOAD_LOG_KEY));
+  const text = localStorage.getItem(workspaceKey({ key: RELOAD_LOG_KEY }));
   if (text === null) return [];
   try {
     const parsed: unknown = JSON.parse(text);
@@ -114,7 +114,7 @@ const readBuffer = (): ReloadLogEntry[] => {
 
 /** 溜めた記録を末尾の上限件数にして書き込む */
 const writeBuffer = (entries: readonly ReloadLogEntry[]): void => {
-  localStorage.setItem(workspaceKey(RELOAD_LOG_KEY), JSON.stringify(entries.slice(-RELOAD_LOG_BUFFER_LIMIT)));
+  localStorage.setItem(workspaceKey({ key: RELOAD_LOG_KEY }), JSON.stringify(entries.slice(-RELOAD_LOG_BUFFER_LIMIT)));
 };
 
 /** 先頭から、送信の本文が上限に収まる件数を取る（1 件は必ず取る） */
@@ -144,10 +144,10 @@ const navigationType = (): string | null => {
 };
 
 /** 出来事を記録する。`installReloadLog` の前と解除した後は何もしない */
-export const logReload = (event: ReloadLogEvent, detail: Record<string, unknown> = {}, options: LogReloadOptions = {}): void => {
+export const logReload = ({ event, detail = {}, onlyDuringVoice }: { event: ReloadLogEvent; detail?: Record<string, unknown> } & LogReloadOptions): void => {
   if (session === null) return;
   const context = session.context();
-  if (options.onlyDuringVoice === true && context.phase === null) return;
+  if (onlyDuringVoice === true && context.phase === null) return;
   session.seq += 1;
   const entry: ReloadLogEntry = {
     page_id: session.pageId,
@@ -210,7 +210,7 @@ const beaconReloadLog = (): void => {
   const sendable = takeSendable(readBuffer());
   if (sendable.length === 0) return;
   const queued = navigator.sendBeacon(workspacePath() + RELOAD_LOG_URL, new Blob([sendBody(sendable)], { type: "text/plain" }));
-  logReload("send_beacon", { queued, count: sendable.length });
+  logReload({ event: "send_beacon", detail: { queued, count: sendable.length } });
 };
 
 /** 読み込み直しの記録を始め、受け取りを解除する関数を返却する */
@@ -219,28 +219,28 @@ export const installReloadLog = (context: ReloadLogContextSource): (() => void) 
   const pageId = crypto.randomUUID();
   const previous = buffered.at(-1);
   session = { pageId, seq: 0, context };
-  logReload("page_open", {
+  logReload({ event: "page_open", detail: {
     navigation: navigationType(),
     previous_page_id: previous?.page_id ?? null,
     previous_event: previous?.event ?? null,
     previous_at: previous?.at ?? null,
     buffered: buffered.length,
-  });
+  } });
   const onPageHide = (event: PageTransitionEvent): void => {
-    logReload("pagehide", { persisted: event.persisted }, { onlyDuringVoice: true });
+    logReload({ event: "pagehide", detail: { persisted: event.persisted }, onlyDuringVoice: true });
     beaconReloadLog();
   };
   const onPageShow = (event: PageTransitionEvent): void => {
-    logReload("pageshow", { persisted: event.persisted }, { onlyDuringVoice: true });
+    logReload({ event: "pageshow", detail: { persisted: event.persisted }, onlyDuringVoice: true });
   };
   const onFreeze = (): void => {
-    logReload("freeze", {}, { onlyDuringVoice: true });
+    logReload({ event: "freeze", onlyDuringVoice: true });
   };
   const onResume = (): void => {
-    logReload("resume", {}, { onlyDuringVoice: true });
+    logReload({ event: "resume", onlyDuringVoice: true });
   };
   const onVisibilityChange = (): void => {
-    logReload("visibility_change", { state: document.visibilityState }, { onlyDuringVoice: true });
+    logReload({ event: "visibility_change", detail: { state: document.visibilityState }, onlyDuringVoice: true });
     if (document.visibilityState === "visible") void flushReloadLog();
   };
   window.addEventListener("pagehide", onPageHide);

@@ -27,7 +27,7 @@ class FakeView extends HTMLElement {
   set selected(value: string | undefined) {
     this.#selected = value;
     // 選択のみの変更では、カードを描き直さずに選択中の表示を書き換える
-    for (const [key, card] of this.#cards) this.#mark(card, key);
+    for (const [key, card] of this.#cards) this.#mark({ card, key });
   }
 
   get items(): MdmarkViewItem[] {
@@ -56,7 +56,7 @@ class FakeView extends HTMLElement {
   }
 
   /** 選択中のカードに `aria-current` を付ける */
-  #mark(card: HTMLElement, key: string): void {
+  #mark({ card, key }: { card: HTMLElement; key: string }): void {
     if (key === this.#selected) card.setAttribute("aria-current", "true");
     else card.removeAttribute("aria-current");
   }
@@ -75,14 +75,14 @@ class FakeView extends HTMLElement {
       heading.textContent = `${value} ${items.length}`;
       column.append(heading);
       if (items.length === 0) column.append(this.columnEmptyText[value] ?? "");
-      for (const item of items) column.append(this.#card(item, render));
+      for (const item of items) column.append(this.#card({ item, render }));
       board.append(column);
     }
     this.replaceChildren(board);
   }
 
   /** 1 件のカード。押下で `mdmark-item-click` を送信する */
-  #card(item: MdmarkViewItem, render: (item: MdmarkViewItem) => Node): HTMLElement {
+  #card({ item, render }: { item: MdmarkViewItem; render: (item: MdmarkViewItem) => Node }): HTMLElement {
     // 描き直しても同じ key のカードは同じ要素を使う
     let card = this.#cards.get(item.key);
     if (card === undefined) {
@@ -103,7 +103,7 @@ class FakeView extends HTMLElement {
       this.#cards.set(item.key, card);
     }
     card.replaceChildren(render(item));
-    this.#mark(card, item.key);
+    this.#mark({ card, key: item.key });
     return card;
   }
 }

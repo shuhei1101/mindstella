@@ -7,7 +7,7 @@ import { type EscapeLayer, useEscapeClose, useEscapeLayer } from "@/shared/hooks
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 
 const Layer = ({ layer, onEscape }: { layer: EscapeLayer; onEscape: () => void }) => {
-  useEscapeLayer(layer, onEscape);
+  useEscapeLayer({ layer, onEscape });
   return null;
 };
 

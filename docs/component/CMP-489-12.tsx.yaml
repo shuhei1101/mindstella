@@ -432,7 +432,7 @@ events:
     description: 使う側が `editing` を true にし、入力欄へフォーカスを移す
   - name: 修正する
     when: 書き換えの「修正」を押したときと、入力欄で Ctrl+Enter（macOS は Cmd+Enter）を押したとき（変換の確定の Enter を除く）
-    value: '`onEditSubmit(id, body)`（`pending.id`・入力欄の中身）'
+    value: '`onEditSubmit({id, body})`（`pending.id`・入力欄の中身）'
     description: 使う側が空白だけなら「コメントを入れてから修正してください。」を `editError` に渡し、そうでなければ `busy` を true にして `PATCH /w/{workspace}/api/comments/{id}` へ送信し、レビュー中の書き込みを読み直し終えたら `busy` を false に戻す
   - name: 修正をやめる
     when: 書き換えの「キャンセル」を押したときと、入力欄で Esc を押したとき
@@ -448,7 +448,7 @@ events:
     description: 使う側が変更履歴でそのまとまりを選んだときと同じく差分の表示に切り替え、スレッドの画面は開いたままにする
   - name: 開閉
     when: '`pending` か `fold` が真の `post` か、理由を持つ `event` の「続きを表示」か「折りたたむ」を押したとき'
-    value: '`onToggle(id, open)`（`pending.id` か `post.id`、記録は `{kind}-{created}`・開くか（真偽値））'
+    value: '`onToggle({id, open})`（`pending.id` か `post.id`、記録は `{kind}-{created}`・開くか（真偽値））'
     description: 部品『本文の折りたたみ』の開閉をそのまま使う側へ渡す。使う側が書き込みの開閉を覚える
   - name: 修正で録音を始める
     when: 修正の入力のマイクのボタンを押したとき（`voice` が `idle`）
@@ -474,6 +474,10 @@ events:
     when: 修正の入力の「再開」を押したとき（`voice` が `paused`）
     value: '`onEditVoiceResume(id)`（`pending.id`）'
     description: 使う側が部品『コメントの入力』の「再開」と同じく続きを録り、`voice` を `recording` にする
+  - name: 修正の入力
+    when: 書き換えの入力欄の中身が変わったとき
+    value: '`onEditInput({id, body})`（`pending.id`・入力欄の中身）'
+    description: 使う側が入力欄の中身を保持し、修正の入力の音声入力の結果の表示を削除する
 accessibility:
   keyboard: 書き換えの入力欄の Ctrl+Enter で修正する
   rules:

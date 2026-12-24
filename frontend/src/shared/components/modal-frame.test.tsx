@@ -151,6 +151,7 @@ describe("ModalFrame Esc", () => {
 
   beforeEach(() => {
     // jsdom は popover を開かないため、開いた状態を属性で持つ
+    // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で呼ぶ
     const matches = Object.getOwnPropertyDescriptor(Element.prototype, "matches")?.value as (this: Element, selector: string) => boolean;
     vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
       return selector === ":popover-open" ? this.hasAttribute("data-test-open") : matches.call(this, selector);

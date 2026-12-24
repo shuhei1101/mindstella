@@ -38,7 +38,7 @@ const TABLES: Record<"links", { label: string; columns: ColumnDef[] }> = {
   links: { label: "関連する場所", columns: [{ key: "title", title: "表示名", type: "text" }, { key: "url", title: "URL", type: "url" }] },
 };
 
-type Commit = (key: string, value: unknown) => void;
+type Commit = (input: { key: string; value: unknown }) => void;
 
 /** 削除のボタンの列のキー */
 const REMOVE_COLUMN = "remove";
@@ -107,7 +107,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
               onBlur={(event) => {
                 const { value } = event.target;
                 if (value === (row[column.key] ?? "")) return;
-                commit(settingKey, rows.map((entry, position) => (position === at ? { ...entry, [column.key]: value } : entry)));
+                commit({ key: settingKey, value: rows.map((entry, position) => (position === at ? { ...entry, [column.key]: value } : entry)) });
               }}
             />,
             hostOf(`${String(at)}:${column.key}`),
@@ -119,7 +119,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
             variant="subtle"
             aria-label={`${String(at + 1)} 行目を削除`}
             data-tooltip={`${String(at + 1)} 行目を削除`}
-            onClick={() => { commit(settingKey, rows.filter((_, position) => position !== at)); }}
+            onClick={() => { commit({ key: settingKey, value: rows.filter((_, position) => position !== at) }); }}
           >
             <Icon name="trash" />
           </ActionIcon>,
@@ -127,7 +127,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
           `${String(at)}:${REMOVE_COLUMN}`,
         ),
       ])}
-      <Button variant="default" className={classes.button} onClick={() => { commit(settingKey, [...rows, Object.fromEntries(columns.map((column) => [column.key, ""]))]); }}>
+      <Button variant="default" className={classes.button} onClick={() => { commit({ key: settingKey, value: [...rows, Object.fromEntries(columns.map((column) => [column.key, ""]))] }); }}>
         <Icon name="plus" />
         {`${label}を追加`}
       </Button>
@@ -159,9 +159,9 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
   const tableRows: MdmarkTableRow[] = shown.map((path, at) => ({ key: String(at), values: { path } }));
   /** 並びを溜める。前後の空白を除き、空のパスは含めない */
   const save = (next: string[]): void => {
-    commit(settingKey, next.map((path) => path.trim()).filter((path) => path !== ""));
+    commit({ key: settingKey, value: next.map((path) => path.trim()).filter((path) => path !== "") });
   };
-  const move = (at: number, by: -1 | 1): void => {
+  const move = ({ at, by }: { at: number; by: -1 | 1 }): void => {
     const next = [...paths];
     const [picked] = next.splice(at, 1);
     if (picked === undefined) return;
@@ -209,10 +209,10 @@ const PathListField = ({ settingKey, label, paths, commit }: { settingKey: strin
           ),
           createPortal(
             <span className={classes.rowActions}>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} data-tooltip={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move(at, -1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を上へ移動`} data-tooltip={`${String(at + 1)} 行目を上へ移動`} disabled={draft || at === 0} onClick={() => { move({ at, by: -1 }); }}>
                 <Icon name="up" />
               </ActionIcon>
-              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} data-tooltip={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move(at, 1); }}>
+              <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を下へ移動`} data-tooltip={`${String(at + 1)} 行目を下へ移動`} disabled={draft || at === paths.length - 1} onClick={() => { move({ at, by: 1 }); }}>
                 <Icon name="down" />
               </ActionIcon>
               <ActionIcon variant="subtle" aria-label={`${String(at + 1)} 行目を削除`} data-tooltip={`${String(at + 1)} 行目を削除`} onClick={() => { if (draft) setDrafts((count) => count - 1); else save(paths.filter((_, position) => position !== at)); }}>
@@ -254,11 +254,11 @@ export const WorkspaceSettingsScreen = () => {
   const sessionAccount = useSessionAccount();
   if (index === null) return null;
   const { settings } = index.data;
-  const commit: Commit = (key, value) => {
+  const commit: Commit = ({ key, value }) => {
     setError(null);
     add.mutate({ op: "setting", target: SETTINGS_TARGET, key, value }, { onError: (failure) => { setError(failure.message); } });
   };
-  const field = (key: string, name: string, children: ReactNode, controlId?: string, required = false) => {
+  const field = ({ key, name, children, controlId, required = false }: { key: string; name: string; children: ReactNode; controlId?: string; required?: boolean }) => {
     const mark = pendingMarkOf({ edits, blocked: NO_BLOCKED, target: SETTINGS_TARGET, key });
     return (
       <div data-key={key} className={classes.box}>
@@ -270,8 +270,8 @@ export const WorkspaceSettingsScreen = () => {
       </div>
     );
   };
-  const text = (key: string, name: string, value: string | undefined) =>
-    field(key, name, <TextInput key={value} id={`pe-ws-${key}`} type="text" required defaultValue={value ?? ""} autoComplete="off" onBlur={(event) => { if (event.target.value !== (value ?? "")) commit(key, event.target.value); }} />, `pe-ws-${key}`, true);
+  const text = ({ key, name, value }: { key: string; name: string; value: string | undefined }) =>
+    field({ key, name, children: <TextInput key={value} id={`pe-ws-${key}`} type="text" required defaultValue={value ?? ""} autoComplete="off" onBlur={(event) => { if (event.target.value !== (value ?? "")) commit({ key, value: event.target.value }); }} />, controlId: `pe-ws-${key}`, required: true });
   const record = settings as unknown as Record<string, unknown>;
   const rowsOf = (key: string) => (record[key] ?? []) as Record<string, string>[];
   return (
@@ -288,23 +288,21 @@ export const WorkspaceSettingsScreen = () => {
         <form noValidate aria-label="ワークスペースの設定" className={classes.form} onSubmit={(event) => { event.preventDefault(); }}>
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>話し合い</legend>
-            {text("summary", "題名", settings.summary)}
-            {field("description", "説明", <Textarea key={settings.description} id="pe-ws-description" rows={2} defaultValue={settings.description ?? ""} onBlur={(event) => { if (event.target.value !== (settings.description ?? "")) commit("description", event.target.value === "" ? null : event.target.value); }} />, "pe-ws-description")}
+            {text({ key: "summary", name: "題名", value: settings.summary })}
+            {field({ key: "description", name: "説明", children: <Textarea key={settings.description} id="pe-ws-description" rows={2} defaultValue={settings.description ?? ""} onBlur={(event) => { if (event.target.value !== (settings.description ?? "")) commit({ key: "description", value: event.target.value === "" ? null : event.target.value }); }} />, controlId: "pe-ws-description" })}
           </fieldset>
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>関連</legend>
-            {field("links", "関連する場所", <TableField settingKey="links" rows={rowsOf("links")} commit={commit} />)}
+            {field({ key: "links", name: "関連する場所", children: <TableField settingKey="links" rows={rowsOf("links")} commit={commit} /> })}
           </fieldset>
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>会話の圧縮</legend>
-            {field("compact_docs", "圧縮の後に注入する文書", <PathListField settingKey="compact_docs" label="圧縮の後に注入する文書" paths={(record["compact_docs"] ?? []) as string[]} commit={commit} />)}
+            {field({ key: "compact_docs", name: "圧縮の後に注入する文書", children: <PathListField settingKey="compact_docs" label="圧縮の後に注入する文書" paths={(record["compact_docs"] ?? []) as string[]} commit={commit} /> })}
           </fieldset>
           <fieldset className={classes.fieldset}>
             <legend className={classes.legend}>変更履歴</legend>
             {field(
-              "history_limit",
-              "保持する回数",
-              <>
+              { key: "history_limit", name: "保持する回数", children: <>
                 <TextInput
                   key={settings.history_limit}
                   id="pe-ws-history_limit"
@@ -317,13 +315,11 @@ export const WorkspaceSettingsScreen = () => {
                   defaultValue={settings.history_limit ?? ""}
                   onBlur={(event) => {
                     const parsed = HistoryLimitSchema.safeParse(event.target.value === "" ? undefined : event.target.value);
-                    if (parsed.success && parsed.data !== settings.history_limit) commit("history_limit", parsed.data);
+                    if (parsed.success && parsed.data !== settings.history_limit) commit({ key: "history_limit", value: parsed.data });
                   }}
                 />
                 <p className={classes.text2}>変更履歴に残す書き換えのまとまりの数です。</p>
-              </>,
-              "pe-ws-history_limit",
-              true,
+              </>, controlId: "pe-ws-history_limit", required: true },
             )}
           </fieldset>
           <fieldset className={classes.fieldset}>
@@ -336,10 +332,8 @@ export const WorkspaceSettingsScreen = () => {
               const names = usable ? (preset !== null && !status.presets.includes(preset) ? [...status.presets, preset] : status.presets) : [];
               const unavailable = status !== null && !status.available && status.reason !== null ? PRESET_UNAVAILABLE_TEXT[status.reason] : null;
               return field(
-                "transcription",
-                "用語集のプリセット",
-                <>
-                  <select className={fieldStyles.field} id="pe-ws-transcription-preset" value={preset ?? ""} disabled={!usable} aria-describedby="pe-ws-transcription-preset-hint" onChange={(event) => { commit("transcription", { preset: event.target.value === "" ? null : event.target.value }); }}>
+                { key: "transcription", name: "用語集のプリセット", children: <>
+                  <select className={fieldStyles.field} id="pe-ws-transcription-preset" value={preset ?? ""} disabled={!usable} aria-describedby="pe-ws-transcription-preset-hint" onChange={(event) => { commit({ key: "transcription", value: { preset: event.target.value === "" ? null : event.target.value } }); }}>
                     {usable ? (
                       <>
                         <option value="">{SERVICE_DEFAULT_PRESET}</option>
@@ -361,8 +355,7 @@ export const WorkspaceSettingsScreen = () => {
                       </>
                     )}
                   </p>
-                </>,
-                "pe-ws-transcription-preset",
+                </>, controlId: "pe-ws-transcription-preset" },
               );
             })()}
           </fieldset>

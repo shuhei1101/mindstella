@@ -23,7 +23,7 @@ let mdmarkMap: MdmarkMapConfig | undefined;
 let mediaMaxHeight = MEDIA_MAX_HEIGHT_DEFAULT;
 
 /** 『記録の取得』の `settings.mdmark` と `mdmark_ref` を受け取り、mdmark を読み込む URL（`mdmark_ref`。無ければ `develop`）と `mount` に指定する `map`・`media` を決める。読み込み始めた後に違う ref を受けたら、次に開いた画面から使用する */
-export const setMdmarkSettings = (settings: MdmarkSettings | undefined, ref: string | undefined): void => {
+export const setMdmarkSettings = ({ settings, ref }: { settings: MdmarkSettings | undefined; ref: string | undefined }): void => {
   mdmarkRef = ref ?? MDMARK_FALLBACK_REF;
   mdmarkMap = settings?.map;
   mediaMaxHeight = settings?.media?.["max-height"] ?? MEDIA_MAX_HEIGHT_DEFAULT;
@@ -248,7 +248,7 @@ export const resetLibrariesForTest = (): void => {
   startedAt.clear();
   loaded.clear();
   failed.clear();
-  setMdmarkSettings(undefined, undefined);
+  setMdmarkSettings({ settings: undefined, ref: undefined });
   importModule = importByUrl;
 };
 

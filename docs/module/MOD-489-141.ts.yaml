@@ -6,7 +6,7 @@ constants:
     title: 端末の保存領域のキー
     container: frontend/src/shared/stores/theme-store.ts
     usecase: 共通
-    summary: '`mindmap-preview` のキー（読み書きは `workspaceKey(PREFS_KEY)` で、サーバーの配信では末尾に `:{workspace}` が付く）。値の JSON の `theme` だけを読み書きし、他のキーは残す'
+    summary: '`mindmap-preview` のキー（読み書きは `workspaceKey({key: PREFS_KEY})` で、サーバーの配信では末尾に `:{workspace}` が付く）。値の JSON の `theme` だけを読み書きし、他のキーは残す'
     value: '"mindmap-preview"'
 stores:
   - name: useThemeStore

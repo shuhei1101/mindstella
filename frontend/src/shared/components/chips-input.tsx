@@ -19,7 +19,7 @@ type ChipsInputProps = {
   disabled?: boolean;
   /** 追加する前に入れた値を確認する。`value` を返却したらその値を追加し、`error` を返却したら追加せず入力欄の直下に誤りを出す */
   validate?: ((value: string) => { error: string } | { value: string }) | undefined;
-  onChange: (values: (Tag | string)[], removed: string | null) => void;
+  onChange: (input: { values: (Tag | string)[]; removed: string | null }) => void;
 };
 
 const toTag = (value: Tag | string): Tag => {
@@ -46,7 +46,7 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
     setError(null);
     input.value = "";
     if (current.some((tag) => tag.name === checked.value)) return;
-    onChange(output([...current, { name: checked.value }]), null);
+    onChange({ values: output([...current, { name: checked.value }]), removed: null });
   };
   const listId = `${controlId}-list`;
   const errorId = `${controlId}-error`;
@@ -63,7 +63,7 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
               data-tooltip={entry.main === true ? "主題を解除" : "主題にする"}
               className={classes.mainToggle}
               onClick={() => {
-                onChange(output(current.map((tag, position) => (position !== index ? tag : tag.main === true ? { name: tag.name } : { name: tag.name, main: true }))), null);
+                onChange({ values: output(current.map((tag, position) => (position !== index ? tag : tag.main === true ? { name: tag.name } : { name: tag.name, main: true }))), removed: null });
               }}
             >
               <Icon name={entry.main === true ? "main" : "mainOff"} className={classes.icon} />
@@ -78,7 +78,7 @@ export const ChipsInput = ({ controlId, name, hint = "", values, suggestions = n
             data-tooltip={`${entry.name} を解除`}
             className={classes.remove}
             onClick={() => {
-              onChange(output(current.filter((_, position) => position !== index)), entry.name);
+              onChange({ values: output(current.filter((_, position) => position !== index)), removed: entry.name });
             }}
           >
             <Icon name="x" className={classes.icon} />

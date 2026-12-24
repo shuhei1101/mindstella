@@ -53,7 +53,7 @@ functions:
       - name: test_set_mdmark_settings
         case: 正常
         summary: ref から URL を決め、無ければ develop
-        condition: '`parametrize`: (`undefined`, `undefined`) / (`{version: "latest"}`, `"0.15.0-develop.f303255"`) / (`{version: "v0.13.0", map: {kinds: {llm: {}}}}`, `"0.13.0"`)'
+        condition: '`parametrize`: `{settings: undefined, ref: undefined}` / `{settings: {version: "latest"}, ref: "0.15.0-develop.f303255"}` / `{settings: {version: "v0.13.0", map: {kinds: {llm: {}}}}, ref: "0.13.0"}`'
         mock: なし
         expected: '`mdmarkUrls()` の `js` が `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@develop/dist/index.js` / `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.15.0-develop.f303255/dist/index.js` / `https://cdn.jsdelivr.net/npm/@shuhei_nishikawa/mdmark@0.13.0/dist/index.js`。`mdmarkMapConfig()` が `undefined` / `undefined` / `{kinds: {llm: {}}}`'
     container: frontend/src/shared/adapters/libraries.ts
@@ -98,7 +98,7 @@ functions:
       - name: test_load_library_when_mdmark
         case: 正常
         summary: mdmark は設定のバージョンの URL から integrity なしで読む
-        condition: '`setMdmarkSettings({version: "v0.13.0"})` の後に `loadLibrary("mdmark")`'
+        condition: '`setMdmarkSettings({settings: {version: "v0.13.0"}, ref: undefined})` の後に `loadLibrary("mdmark")`'
         mock: '`import()` と link 要素の読み込み'
         expected: '`import()` の URL が `.../mdmark@v0.13.0/dist/index.js`、link の `href` が `.../index.css` で `integrity` を持たない'
       - name: test_load_library_when_failed

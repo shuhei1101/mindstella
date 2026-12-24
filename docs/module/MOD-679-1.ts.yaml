@@ -6,9 +6,9 @@ functions:
     title: 書き込みを 1 件ずつにする
     kind: フック
     usecase: 共通
-    summary: '`run(task, after)` を返却する。前の `task` が終わる前に呼ばれた `run` は、`task` を呼ばずにすぐ戻る。動いているかのフラグは `useRef` で持ち、再描画を待たずに 2 回目を止める'
+    summary: '`run({task, after})` を返却する。前の `task` が終わる前に呼ばれた `run` は、`task` を呼ばずにすぐ戻る。動いているかのフラグは `useRef` で持ち、再描画を待たずに 2 回目を止める'
     returns:
-      type: '{ run: (task: () => Promise<unknown>, after?: () => void) => void; running: boolean }'
+      type: '{ run: (input: { task: () => Promise<unknown>; after?: () => void }) => void; running: boolean }'
       description: 書き込みを始める操作と、動いているか（`running` はフラグと同じ値を state にも持ち、再描画に使用する）
     process: |-
       1. フラグが真なら何もせずに戻る

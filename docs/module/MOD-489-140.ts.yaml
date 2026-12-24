@@ -94,7 +94,7 @@ functions:
     title: 本文のスクロール位置の読み取り
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: '項目とタブの組の本文のスクロール位置を、sessionStorage のキー `workspaceKey(BODY_SCROLL_KEY)`（`mindmap-body-scroll`。サーバーの配信では末尾に `:{workspace}`）の `{項目の ID: {タブ: 位置}}` から取り出す。項目の ID の値が数のとき（項目の ID ごとに持っていた値）は、本文のタブ（`main`）の位置として扱う'
+    summary: '項目とタブの組の本文のスクロール位置を、sessionStorage のキー `workspaceKey({key: BODY_SCROLL_KEY})`（`mindmap-body-scroll`。サーバーの配信では末尾に `:{workspace}`）の `{項目の ID: {タブ: 位置}}` から取り出す。項目の ID の値が数のとき（項目の ID ごとに持っていた値）は、本文のタブ（`main`）の位置として扱う'
     args:
       - name: target
         type: '{ id: string; tab: DetailTab }'
@@ -153,7 +153,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/stores/prefs-store.ts
     usecase: 項目の詳細を読む
-    summary: '項目 1 つの本文の開閉を、sessionStorage のキー `workspaceKey("mindmap-body-sections")`（サーバーの配信では末尾に `:{workspace}`）の `{項目の ID: {見出しの名前: {open, marker}}}` で読み書きする関数の組を返却する。キーはファイル先頭の定数 `BODY_SECTIONS_KEY` に持つ。JSON と値の構造が合わない記録は無いものとして扱い、書き込めない保存領域では何もしない。ほかの項目・見出しの記録は残す'
+    summary: '項目 1 つの本文の開閉を、sessionStorage のキー `workspaceKey({key: "mindmap-body-sections"})`（サーバーの配信では末尾に `:{workspace}`）の `{項目の ID: {見出しの名前: {open, marker}}}` で読み書きする関数の組を返却する。キーはファイル先頭の定数 `BODY_SECTIONS_KEY` に持つ。JSON と値の構造が合わない記録は無いものとして扱い、書き込めない保存領域では何もしない。ほかの項目・見出しの記録は残す'
     args:
       - name: id
         type: string

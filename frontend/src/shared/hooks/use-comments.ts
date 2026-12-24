@@ -76,7 +76,7 @@ export const useSendComments = () => {
 
 /** 下書きの保存を予約する関数（入力が止まって 500ms 後に `PUT /api/drafts`。向けた先ごとに待ちを分ける）。入力欄を離れたときは `now` を真にしてすぐ送信する */
 export const useSaveDraft = () =>
-  useCallback((draft: DraftInput, now = false) => {
+  useCallback(({ draft, now = false }: { draft: DraftInput; now?: boolean }) => {
     const key = draftKey(draft);
     cancelDraft(key);
     if (now) {

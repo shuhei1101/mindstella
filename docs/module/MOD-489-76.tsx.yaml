@@ -6,7 +6,7 @@ components:
     title: 一覧の画面の枠
     kind: コンポーネント
     usecase: 項目を表で絞り込む
-    summary: '一覧の画面の枠（表示形式の切り替え・項目の追加・削除した項目の帯・絞り込みのドロワーと表の状態）。`useScreenFilters` の `filters`・`tagMatch` で行を絞り（`filterRows` に `tagMatch` を渡す）、`setTagMatch` をドロワーの `onTagMatchChange`、`addTag` を表・ボード・カードの `onSelectTag` に渡す。簡易で表せない `tagExpr` があるときは、`filterRows` で絞った行を `matchesTagExpr` でさらに絞り、`describeTagExpr` の文と `setTagExpr(null)` を条件のチップと表の `tagExprText`・`onClearTagExpr` に渡す。ドロワーには `presetChoicesOf`（記録の取得の `settings.presets`、画面の項目のタグ、今の `tagExpr`）の結果を `presets`、`setTagExpr(プリセットの式)` を `onApplyPreset`、`tagExpr`・`setTagExpr` を `tagExpr`・`onTagExprChange` に渡す。`useListScroll` のキーは `{画面}:{表示形式}`。ドロワーの値の選択・解除・グループの解除は `setFilters(…, {push: true})`（タグのグループは `setTagExpr(null, {push: true})`）、すべて解除は `clearAll`、プリセットとタグの条件の詳細は `setTagExpr(…, {push: true})`、文字の条件は `setTextFilter`・`commitTextFilter` を渡す。絞り込みの列とドロワーの条件には「変更」（`changedColumn(unreadChangedIds(changes, useUnreadSetIds(...)))`）を加え、配る書き出しでは加えない。表の並べ替えは `setSort`（積む）、列が無くなった並びの解除と初期設定に戻すは `setSort(undefined, {replace: true})` にする'
+    summary: '一覧の画面の枠（表示形式の切り替え・項目の追加・削除した項目の帯・絞り込みのドロワーと表の状態）。`useScreenFilters` の `filters`・`tagMatch` で行を絞り（`filterRows` に `tagMatch` を渡す）、`setTagMatch` をドロワーの `onTagMatchChange`、`addTag` を表・ボード・カードの `onSelectTag` に渡す。簡易で表せない `tagExpr` があるときは、`filterRows` で絞った行を `matchesTagExpr` でさらに絞り、`describeTagExpr` の文と `setTagExpr({expr: null})` を条件のチップと表の `tagExprText`・`onClearTagExpr` に渡す。ドロワーには `presetChoicesOf`（記録の取得の `settings.presets`、画面の項目のタグ、今の `tagExpr`）の結果を `presets`、`setTagExpr({expr: プリセットの式})` を `onApplyPreset`、`tagExpr`・`setTagExpr` を `tagExpr`・`onTagExprChange` に渡す。`useListScroll` のキーは `{画面}:{表示形式}`。ドロワーの値の選択・解除・グループの解除は `setFilters({filters: …, push: true})`（タグのグループは `setTagExpr({expr: null, push: true})`）、すべて解除は `clearAll`、プリセットとタグの条件の詳細は `setTagExpr({expr: …, push: true})`、文字の条件は `setTextFilter`・`commitTextFilter` を渡す。絞り込みの列とドロワーの条件には「変更」（`changedColumn(unreadChangedIds({changes, unread: useUnreadSetIds(...)}))`）を加え、配る書き出しでは加えない。表の並べ替えは `setSort`（積む）、列が無くなった並びの解除と初期設定に戻すは `setSort({sort: undefined, replace: true})` にする'
     container: frontend/src/shared/components/list-screen.tsx
     unit_tests:
       - name: test_list_screen_when_changed_only
@@ -36,19 +36,19 @@ components:
       - name: test_list_screen_when_locate
         case: 正常
         summary: 一覧で場所を表示すると、行・カードを画面に入れてフォーカスを移す
-        condition: "`parametrize`: 表 / カード / ボードで A-3 を開き、`requestLocate('A-3', 'docs')` を呼ぶ / 表示の幅 900 の表で同じく呼ぶ / D-1 の行の「前提」に D-3 がある検討事項の表で D-3 を開き、`requestLocate('D-3', 'decisions')` を呼ぶ"
+        condition: "`parametrize`: 表 / カード / ボードで A-3 を開き、`requestLocate({id: 'A-3', tab: 'docs'})` を呼ぶ / 表示の幅 900 の表で同じく呼ぶ / D-1 の行の「前提」に D-3 がある検討事項の表で D-3 を開き、`requestLocate({id: 'D-3', tab: 'decisions'})` を呼ぶ"
         mock: MSW・`Element.prototype.scrollIntoView`・mdmark の差し替え・`window.innerWidth`
         expected: A-3 の行・カードの `scrollIntoView` が呼ばれて `locating` が `null` になり、A-3 が選択中の強調を持つ。フォーカスは、表とカードがタイトルのボタン、ボードが `<mdmark-view>` のカードにある。幅 900 では移らない。「前提」に D-3 がある表では、D-3 の行をスクロールし、フォーカスが D-3 の行のタイトルのボタンにある（D-1 の行の「前提」のボタンではない）
       - name: test_list_screen_when_locate_other_tab
         case: 正常
         summary: 別の画面の一覧は依頼に触らず、移った先の一覧が描かれてから移す
-        condition: "`tab=decisions&id=A-3` の一覧を描いたまま `requestLocate('A-3', 'docs')` を呼び、その後に資料の画面へ移る。`parametrize`: 移った先がカード / ボードで、`<mdmark-view>` の中身が、描いた後の別のタスクで描かれる"
+        condition: "`tab=decisions&id=A-3` の一覧を描いたまま `requestLocate({id: 'A-3', tab: 'docs'})` を呼び、その後に資料の画面へ移る。`parametrize`: 移った先がカード / ボードで、`<mdmark-view>` の中身が、描いた後の別のタスクで描かれる"
         mock: MSW・`Element.prototype.scrollIntoView`・mdmark の差し替え
         expected: 移る前は `locating` が残る。移った後は、どちらも A-3 のカードの `scrollIntoView` が呼ばれてフォーカスが移り、`locating` が `null`
       - name: test_list_screen_when_locate_filtered
         case: 正常
         summary: 並びに無い項目の依頼は、何もせずに終える
-        condition: 絞り込みで A-3 を除外した表で `requestLocate('A-3', 'docs')` を呼ぶ
+        condition: "絞り込みで A-3 を除外した表で `requestLocate({id: 'A-3', tab: 'docs'})` を呼ぶ"
         mock: MSW・`Element.prototype.scrollIntoView`
         expected: '`locating` が `null` で、`scrollIntoView` が呼ばれず、フォーカスが移らない'
       - name: test_list_screen_when_arrow_key
@@ -60,7 +60,7 @@ components:
       - name: test_list_screen_when_locate_not_drawn
         case: 異常
         summary: 移動先が描かれないまま終わる場合は、フォーカスを移さずに依頼を終える
-        condition: "ボードで A-3 を開いて `requestLocate('A-3', 'docs')` を呼ぶ。`parametrize`: mdmark の読み込みに失敗している / mdmark の読み込みの途中で、表示形式を表へ切り替える"
+        condition: "ボードで A-3 を開いて `requestLocate({id: 'A-3', tab: 'docs'})` を呼ぶ。`parametrize`: mdmark の読み込みに失敗している / mdmark の読み込みの途中で、表示形式を表へ切り替える"
         mock: MSW・`Element.prototype.scrollIntoView`・`useLibrary` の差し替え
         expected: どちらも `locating` が `null` で、`scrollIntoView` が呼ばれず、フォーカスが A-3 の行・カードへ移らない
       - name: test_list_screen_when_locate_left
@@ -76,8 +76,8 @@ components:
         mock: MSW
         expected: 0 件の文を描いた時点と、カードを描き直した時点で、切り替えのボタン・条件のチップ・一覧が `inert` の要素の中にあり、ドロワーは外にある。閉じた後は `inert` の要素が無い
 notes:
-  プリセットの保存と絞り込みの候補: "ドロワーの `presetSave` に、`hasOtherConditions`（`filters` に `tags` 以外の条件か文字の条件があるか）と `onSave`（`usePresetSave(tagExpr)`）を渡す（配る書き出しでは渡さない）。描いている間は、ドロワーに渡す `drawerGroups` の結果（タグの条件の `key` は `tags`）と、`apply(key, value)`（値を `filters[key]` に加えて `setFilters(…, {push: true})`。既にあれば何もしない。`tags` は `addTag`）を、後片付けつきの `useEffect` で `useFilterCandidatesStore` の `publish` に渡し、外したときに `clear` を呼ぶ。単体テスト `test_list_screen_when_candidates`（描いた後にストアの `groups` がドロワーと同じで、`apply('status', '保留')` で URL に `f.status=保留` が入り履歴が 1 つ増える。外すと `groups` が空）を追加する"
-  お気に入り: '`useFavorites`（モジュール構成『use-favorites』）を使用し、表の列の先頭に `favoriteColumn(ids, toggle)` を加える。`only` が真なら絞り込みの後の行を `favoritesOnly` で絞り（カード・ボード・表のどれでも）、条件のチップと表に `onClearFavoritesOnly`（`clearOnly`）を指定する。表示形式がカードで `first` が真のときだけ、並べ替えたカードを `favoritesFirst` で先頭に並べ（ボードは並びを変えない）、その並びを `shown` と詳細の一覧の並びに使用する。`content` に `favorites`（`ids`）・`favoritesFirst`（`first`）・`onToggleFavorite`（`toggle`）を指定する。`disabled` を表の列（`favoriteColumn(ids, toggle, disabled)`）・ボードのカードの `favorite.disabled`・資料のカードの `favoritesDisabled` に指定する。単体テスト `test_list_screen_when_favorites`（カードでお気に入りが先頭、`favoritesOnly: true` でお気に入りだけとチップ「お気に入りのみ」が出る）を追加する'
+  プリセットの保存と絞り込みの候補: "ドロワーの `presetSave` に、`hasOtherConditions`（`filters` に `tags` 以外の条件か文字の条件があるか）と `onSave`（`usePresetSave(tagExpr)`）を渡す（配る書き出しでは渡さない）。描いている間は、ドロワーに渡す `drawerGroups` の結果（タグの条件の `key` は `tags`）と、`apply({key, value})`（値を `filters[key]` に加えて `setFilters({filters: …, push: true})`。既にあれば何もしない。`tags` は `addTag`）を、後片付けつきの `useEffect` で `useFilterCandidatesStore` の `publish` に渡し、外したときに `clear` を呼ぶ。単体テスト `test_list_screen_when_candidates`（描いた後にストアの `groups` がドロワーと同じで、`apply({key: 'status', value: '保留'})` で URL に `f.status=保留` が入り履歴が 1 つ増える。外すと `groups` が空）を追加する"
+  お気に入り: '`useFavorites`（モジュール構成『use-favorites』）を使用し、表の列の先頭に `favoriteColumn({favorites: ids, onToggle: toggle})` を加える。`only` が真なら絞り込みの後の行を `favoritesOnly` で絞り（カード・ボード・表のどれでも）、条件のチップと表に `onClearFavoritesOnly`（`clearOnly`）を指定する。表示形式がカードで `first` が真のときだけ、並べ替えたカードを `favoritesFirst` で先頭に並べ（ボードは並びを変えない）、その並びを `shown` と詳細の一覧の並びに使用する。`content` に `favorites`（`ids`）・`favoritesFirst`（`first`）・`onToggleFavorite`（`toggle`）を指定する。`disabled` を表の列（`favoriteColumn({favorites: ids, onToggle: toggle, disabled})`）・ボードのカードの `favorite.disabled`・資料のカードの `favoritesDisabled` に指定する。単体テスト `test_list_screen_when_favorites`（カードでお気に入りが先頭、`favoritesOnly: true` でお気に入りだけとチップ「お気に入りのみ」が出る）を追加する'
   コメントの件数: ボードのカードと表に指定する項目ごとのコメントの件数は、『comments』の `pendingCommentCounts` で数える（スレッドは `threadsQuery()` の結果を使用する。配る書き出しでは数えない）（詳細パネルの件数と統一する）
   案の選択のマーカー: ボードのカードと表に `chosen`（検討事項の ID の `Set`）を指定する。レビュー中の書き込みのうち案の選択（`isChoice`）の `target` と、記録の `user_choice` を持つ検討事項の ID を合わせる（要件 18）。`content` にも `chosen` を指定する。単体テスト `test_list_screen_when_chosen`（D-1 へのレビュー中の案の選択と `user_choice` を持つ D-2 の表で、D-1・D-2 の行に案の選択のマーカーがあり D-3 に無く、D-1 のコメントのマーカーが無い）を追加する
   開いている項目と一覧で場所を表示する: "表と資料のカードに `selectedId`（`search.id`）を指定する（ボードは `<mdmark-view>` が開いているカードを強調する）。`useListOrderStore` の `locating` の `tab` がこの一覧の `tab` と同じで、`id` が `search.id` と同じ間だけ、描いた後の `useEffect` で次を実行する。\n\n1. `id` が描いた並び（`orders`）のどれにも無い場合（絞り込みで除外されている）、`finishLocate()` を呼んで終える\n2. 次の描画（`requestAnimationFrame`）まで待ち、移動先の要素を探す。ルーターの `scrollRestoration` が、項目を移った描画の後に一覧のスクロール位置を移る前の位置へ戻すため、待たないと移った先の行が隠れる。ボードは `mdmark-view [data-key=\"{ID}\"]`、表とカードは、開いている項目のタイトルのボタン `button[data-id=\"{ID}\"][aria-current=\"true\"]`（`data-id` は、ほかの行の「前提」「関連」などの列の ID のボタンも持つ）\n   - まだ無い場合（`<mdmark-view>` は、モジュールを読み込んでから後で描く）、一覧の要素を `MutationObserver` で監視し、描かれてから続ける。`useEffect` の片付けで監視をやめる\n   - ボードで mdmark を読み込めなかった場合（`libraryState(\"mdmark\")` が `failed`。表とカードの一覧で mdmark を読み込み始めないよう、`useLibrary` は使用しない）、カードの代わりに理由の文が描かれるため、フォーカスを移さずに `finishLocate()` を呼んで終える\n   - 描かれるのを待つ間に表示形式が切り替わった場合も、フォーカスを移さずに `finishLocate()` を呼んで終える。依頼の項目を描いて受けた時の `locating` と表示形式を `useRef` に持ち、同じ依頼で表示形式が異なるかで判定する\n   - 描かれるのを待つ間に `search.id` か `tab` が依頼と異なる値に変わった場合（別の項目を開いた・閉じた・戻った）と、一覧が画面から削除された場合（別の種類の画面へ移った）も、フォーカスを移さずに `finishLocate()` を呼んで終える。終えないと `locating` が残り、行・カードの ↑・↓ を受けなくなる。依頼の項目を描く前は、まだ前の `id` で描かれているため終えない（同じ `useRef` に依頼を記録しているかで判定する）。一覧の削除は、`useEffect` の片付けで一覧の要素の `isConnected` が偽かで判定する（開発時の `StrictMode` の再実行では真のため終えない）\n3. 行（`tr`）・カード（`[data-card]`・`<mdmark-view>` のカード）を `scrollIntoView({block: \"nearest\", inline: \"nearest\"})` で画面に入れる\n4. 表示の幅が `DETAIL_PANEL_WIDTH.resizableFrom` 以上の場合、移動先の要素へ `focus({preventScroll: true})` でフォーカスを移す（狭い幅では詳細パネルが一覧を覆うため、移さない）\n5. `finishLocate()` を呼ぶ\n\n別の種類の画面へ移るときは、search の更新が遷移として後から描かれ、移る前の一覧が先に描き直されるため、`tab` が異なる一覧は依頼に触らない（インターフェース定義『プレビューを開く』の制約「一覧で場所を表示する」）。"
@@ -87,10 +87,10 @@ notes:
 
     - キーが `ArrowUp`（前）か `ArrowDown`（次）で、修飾キーを伴わない
     - `event.target` が `aria-current="true"` を持つ（開いている項目のタイトルのボタンか、`<mdmark-view>` のカード。中のタグと星のボタンは該当しない）
-    - `fromList` が真で、`siblingOf(orders, search.id)` がその向きの項目を持つ
+    - `fromList` が真で、`siblingOf({orders, id: search.id})` がその向きの項目を持つ
     - `locating` が `null`（前の移動を描き終えるまでに押されたキーで、同じ項目を 2 回追加しない）
 
-    扱う場合は `preventDefault()` し、`openSibling({id: 前か次の ID})` と `requestLocate(その ID, tab)` を呼ぶ。スクロールとフォーカスの移動は、「開いている項目と一覧で場所を表示する」の処理が受け持つ。ボードでは、先に `<mdmark-view>` が同じ列の前後のカードへフォーカスを移すが、`event.target` は押した時のカードのままのため、同じ処理で扱える
+    扱う場合は `preventDefault()` し、`openSibling({id: 前か次の ID})` と `requestLocate({id: その ID, tab})` を呼ぶ。スクロールとフォーカスの移動は、「開いている項目と一覧で場所を表示する」の処理が受け持つ。ボードでは、先に `<mdmark-view>` が同じ列の前後のカードへフォーカスを移すが、`event.target` は押した時のカードのままのため、同じ処理で扱える
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

@@ -22,7 +22,7 @@ const isRestartingConflict = (error: AppError): boolean =>
   error.statusCode === 409 && typeof error.body === "object" && error.body !== null && (error.body as { stage?: unknown }).stage === "restarting";
 
 /** 応答から状態のバーの状態を組み立てる（部品設計『トップバー.tsx』の `sessionStatus` の対応） */
-export const toSessionStatus = (response: SessionStatusReply, retrying: boolean, warningClosed: boolean, reopening: boolean, reopenError: string | null): SessionStatus => {
+export const toSessionStatus = ({ response, retrying, warningClosed, reopening, reopenError }: { response: SessionStatusReply; retrying: boolean; warningClosed: boolean; reopening: boolean; reopenError: string | null }): SessionStatus => {
   if (response.closed) return { kind: "closed", reopening, error: reopenError };
   if (response.status === "restarting") return { kind: "restarting", waiting: response.waiting };
   // 落ちていて理由がある: 再起動の失敗として出す（理由が無いときは次の送信で再起動するので出さない）
@@ -59,7 +59,7 @@ export const useSessionStatus = (): { status: SessionStatus; restart: () => void
   const [warningClosed, setWarningClosed] = useState(false);
   const data = query.data ?? null;
   if (warningClosed && data?.status === "restarting") setWarningClosed(false);
-  const base: SessionStatus = data === null ? { kind: "running" } : toSessionStatus(data, restart.isPending, warningClosed, reopen.isPending, reopenError);
+  const base: SessionStatus = data === null ? { kind: "running" } : toSessionStatus({ response: data, retrying: restart.isPending, warningClosed, reopening: reopen.isPending, reopenError });
   // 再起動の依頼が再起動の途中以外の理由で断られた: その理由を出し、「再起動」を押せるままにする
   const refused = restart.error instanceof AppError && !isRestartingConflict(restart.error) ? restart.error.message : null;
   const status: SessionStatus = base.kind === "failed" && refused !== null ? { ...base, reason: refused } : base;

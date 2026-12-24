@@ -47,13 +47,13 @@ export const LOCAL_RULE_TARGET = "local-rule";
 export const targetLabel = (target: string): string => (target === LOCAL_RULE_TARGET ? "CLAUDE.md" : target);
 
 /** 値の入った案（記号と中身）を作る */
-const optionOf = (key: string, value: unknown): Option => {
+const optionOf = ({ key, value }: { key: string; value: unknown }): Option => {
   return { key, content: "", ...(value as Partial<Option>) };
 };
 
 /** 記録のコピーに保存待ちの編集を溜めた順に適用し、画面に出す値を返却する（元の記録は変えない） */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-export const applyEdits = (data: MindmapData, edits: readonly PendingEdit[]): MindmapData => {
+export const applyEdits = ({ data, edits }: { data: MindmapData; edits: readonly PendingEdit[] }): MindmapData => {
   const applied = structuredClone(data);
   const find = (id: string): Item | undefined => {
     for (const kind of KIND_KEYS) {
@@ -91,7 +91,7 @@ export const applyEdits = (data: MindmapData, edits: readonly PendingEdit[]): Mi
           (item as Record<string, unknown>)[key] = edit.value;
         }
       } else if (edit.op === "option-add") {
-        item.options = [...(item.options ?? []), optionOf(key, edit.value)];
+        item.options = [...(item.options ?? []), optionOf({ key, value: edit.value })];
       } else if (edit.op === "option-edit") {
         item.options = (item.options ?? []).map((option) =>
           option.key === key ? { ...option, ...(edit.value as Partial<Option>) } : option,

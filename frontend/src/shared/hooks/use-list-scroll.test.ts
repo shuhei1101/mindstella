@@ -28,13 +28,13 @@ describe("useListScroll", () => {
   // 離れる前の位置へ戻す（正常系）
   test("use_list_scroll", () => {
     // 準備
-    const first = renderHook(() => useListScroll("tasks:board", true));
+    const first = renderHook(() => useListScroll({ key: "tasks:board", ready: true }));
     const before = attach(first.result.current);
     before.scrollTop = 400;
     before.dispatchEvent(new Event("scroll"));
     first.unmount();
     // 実行
-    const second = renderHook(({ ready }) => useListScroll("tasks:board", ready), { initialProps: { ready: false } });
+    const second = renderHook(({ ready }) => useListScroll({ key: "tasks:board", ready }), { initialProps: { ready: false } });
     const after = attach(second.result.current);
     second.rerender({ ready: true });
     // 検証
@@ -45,7 +45,7 @@ describe("useListScroll", () => {
   test("use_list_scroll_when_rerendered", () => {
     // 準備
     sessionStorage.setItem("mindmap-list-scroll", JSON.stringify({ "tasks:board": { top: 400, left: 0 } }));
-    const view = renderHook(() => useListScroll("tasks:board", true));
+    const view = renderHook(() => useListScroll({ key: "tasks:board", ready: true }));
     const element = attach(view.result.current);
     element.scrollTop = 120;
     element.dispatchEvent(new Event("scroll"));

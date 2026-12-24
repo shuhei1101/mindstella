@@ -19,7 +19,7 @@ describe("useSessionAccount", () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json(reply)));
     // 実行
-    const { result } = await renderPreviewHook("/", useSessionAccount);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionAccount });
     // 検証
     await waitFor(() => expect({ account: result.current.account, specified: result.current.specified, switchFailure: result.current.switchFailure }).toEqual(expected));
   });
@@ -27,18 +27,21 @@ describe("useSessionAccount", () => {
   // 422 のとき error に detail を入れる（異常系）
   test("use_session_account_when_refused", async () => {
     // 準備
+    const bodies: unknown[] = [];
     server.use(
       http.get("*/api/session", () => HttpResponse.json(BASE)),
-      http.post("*/api/session/restart", () =>
-        HttpResponse.json({ type: "about:blank", title: "Unprocessable Content", status: 422, detail: "アカウントが見つかりません", stage: "account" }, { status: 422, headers: { "Content-Type": "application/problem+json" } }),
-      ),
+      http.post("*/api/session/restart", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ type: "about:blank", title: "Unprocessable Content", status: 422, detail: "アカウントが見つかりません", stage: "account" }, { status: 422, headers: { "Content-Type": "application/problem+json" } });
+      }),
     );
-    const { result } = await renderPreviewHook("/", useSessionAccount);
+    const { result } = await renderPreviewHook({ path: "/", useHook: useSessionAccount });
     const onAccepted = vi.fn();
     // 実行
-    act(() => { result.current.onRestart({ account: "~/missing", resume: false }, onAccepted); });
+    act(() => { result.current.onRestart({ request: { account: "~/missing", resume: false }, onAccepted }); });
     // 検証
     await waitFor(() => expect(result.current.error).toBe("アカウントが見つかりません"));
+    expect(bodies).toEqual([{ account: "~/missing", resume: false }]);
     expect(onAccepted).not.toHaveBeenCalled();
   });
 });

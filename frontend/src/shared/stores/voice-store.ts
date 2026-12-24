@@ -62,7 +62,7 @@ export type VoiceResult = {
 };
 
 /** 結果の既定の値に `kind` と変わる値を重ねる */
-const resultOf = (kind: VoiceResult["kind"], body: string, patch: Partial<VoiceResult> = {}): VoiceResult => ({ kind, body, caret: null, entered: false, detail: null, reason: null, ...patch });
+const resultOf = ({ kind, body, patch = {} }: { kind: VoiceResult["kind"]; body: string; patch?: Partial<VoiceResult> }): VoiceResult => ({ kind, body, caret: null, entered: false, detail: null, reason: null, ...patch });
 
 /** トップバーの下の音声入力の通知（`orphan-result` は文字起こしの結果を `result` に持つ） */
 type VoiceNotice = {
@@ -139,15 +139,15 @@ const progressOf = (ticket: number): PersistProgress | null => {
 const persistStopLogged = new WeakSet<PersistHandle>();
 
 /** 区切った断片を端末に残す。残せなくなったら通知する（録音は続ける） */
-const persistChunk = async (ticket: number, chunk: Blob): Promise<void> => {
+const persistChunk = async ({ ticket, chunk }: { ticket: number; chunk: Blob }): Promise<void> => {
   const current = persist;
   if (current?.ticket !== ticket) return;
   const handle = await current.handle;
   if (handle === null) return;
-  const result = await handle.append(chunk, progressOf(ticket) ?? { phase: "recording", elapsed: 0 });
+  const result = await handle.append({ chunk, progress: progressOf(ticket) ?? { phase: "recording", elapsed: 0 } });
   if (result !== "saved" && !persistStopLogged.has(handle)) {
     persistStopLogged.add(handle);
-    logReload("persist_stop", { result });
+    logReload({ event: "persist_stop", detail: { result } });
   }
   if (result !== "saved" && persist === current) noticeNotSaved();
 };
@@ -169,12 +169,12 @@ const dropPersist = (): void => {
 
 /** 戻した録音を端末から削除し、ロックを解く */
 const dropRestored = (restored: RestoredVoice): void => {
-  void removePersisted(restored.recording.id).finally(restored.release);
+  void removePersisted({ id: restored.recording.id }).finally(restored.release);
 };
 
 /** 次の戻す対象を取る */
 const restoreNext = (): void => {
-  if (restoreContext !== null) void restoreVoice(restoreContext.workspace, restoreContext.exists);
+  if (restoreContext !== null) void restoreVoice({ workspace: restoreContext.workspace, exists: restoreContext.exists });
 };
 
 /** 今の番号の録音中の session があるか */
@@ -243,9 +243,9 @@ const stallVoice = (ticket: number): void => {
   if (kept !== null) persist = { ...kept, ticket: lastTicket };
   useVoiceStore.setState({
     session: { ...session, phase: "stalled", ticket: lastTicket, stalledAudio },
-    notice: { kind: "stalled", text: VOICE_TEXT.stalled(session.label, formatElapsed(session.elapsed)), key: session.key },
+    notice: { kind: "stalled", text: VOICE_TEXT.stalled({ label: session.label, elapsed: formatElapsed(session.elapsed) }), key: session.key },
   });
-  logReload("recording_stall", { elapsed: session.elapsed });
+  logReload({ event: "recording_stall", detail: { elapsed: session.elapsed } });
 };
 
 /** 録音を捨てて端末の録音も削除し、session を空にする */
@@ -300,14 +300,13 @@ export const startVoice = async (input: VoiceInput): Promise<RecordingFailure | 
   const ticket = lastTicket;
   try {
     recording = await startRecording(
-      (level) => {
+      { onLevel: (level) => {
         const { session } = useVoiceStore.getState();
-        if (session?.ticket === ticket) useVoiceStore.setState({ session: { ...session, levels: pushLevel(session.levels, level) } });
-      },
-      (chunk) => {
+        if (session?.ticket === ticket) useVoiceStore.setState({ session: { ...session, levels: pushLevel({ levels: session.levels, level }) } });
+      }, onChunk: (chunk) => {
         if (isRecording(ticket)) armStall(ticket);
-        void persistChunk(ticket, chunk);
-      },
+        void persistChunk({ ticket, chunk });
+      } },
     );
   } catch (failure) {
     if (failure instanceof RecordingError) return failure.reason;
@@ -317,9 +316,9 @@ export const startVoice = async (input: VoiceInput): Promise<RecordingFailure | 
   }
   targets.set(input.key, { destination: input.destination, view: input.view });
   useVoiceStore.setState({ session: { ...input, phase: "recording", finishing: null, elapsed: 0, levels: [], ticket, restored: null, stalledAudio: null } });
-  logReload("recording_start");
-  const handle = beginPersist({ workspace: workspaceIdOf(), key: input.key, destination: input.destination, view: input.view, label: input.label, selection: input.selection, mimeType: recording.mimeType }).then((begun) => {
-    if (begun === null) logReload("persist_stop", { result: "unavailable" });
+  logReload({ event: "recording_start" });
+  const handle = beginPersist({ meta: { workspace: workspaceIdOf(), key: input.key, destination: input.destination, view: input.view, label: input.label, selection: input.selection, mimeType: recording.mimeType } }).then((begun) => {
+    if (begun === null) logReload({ event: "persist_stop", detail: { result: "unavailable" } });
     if (begun === null && persist?.ticket === ticket) noticeNotSaved();
     if (begun !== null && persist?.ticket === ticket) persist = { ...persist, id: begun.id };
     return begun;
@@ -348,7 +347,7 @@ export const pauseVoice = (): void => {
   stopTimer();
   disarmStall();
   useVoiceStore.setState({ session: { ...session, phase: "paused" } });
-  logReload("recording_pause", { elapsed: session.elapsed });
+  logReload({ event: "recording_pause", detail: { elapsed: session.elapsed } });
   persistProgress(session.ticket);
 };
 
@@ -358,7 +357,7 @@ export const resumeVoice = (): void => {
   if (session?.phase !== "paused" || recording === null) return;
   recording.resume();
   useVoiceStore.setState({ session: { ...session, phase: "recording" } });
-  logReload("recording_resume", { elapsed: session.elapsed });
+  logReload({ event: "recording_resume", detail: { elapsed: session.elapsed } });
   startTimer(session.ticket);
   armStall(session.ticket);
   persistProgress(session.ticket);
@@ -368,7 +367,7 @@ export const resumeVoice = (): void => {
 export const cancelVoice = (): void => {
   const { session, notice } = useVoiceStore.getState();
   const restored = session?.phase === "restored";
-  logReload("recording_cancel", { phase: session?.phase ?? null });
+  logReload({ event: "recording_cancel", detail: { phase: session?.phase ?? null } });
   abandon();
   if (session?.phase === "stalled" && notice?.kind === "stalled") useVoiceStore.setState({ notice: null });
   if (!restored) return;
@@ -377,26 +376,26 @@ export const cancelVoice = (): void => {
 };
 
 /** 挿入した全文を送信する（`insert` は挿入だけ） */
-const deliver = async (destination: VoiceDestination, inserted: { value: string; caret: number }, finish: VoiceFinish): Promise<VoiceResult> => {
-  if (finish === "insert") return resultOf("inserted", inserted.value, { caret: inserted.caret });
+const deliver = async ({ destination, inserted, finish }: { destination: VoiceDestination; inserted: { value: string; caret: number }; finish: VoiceFinish }): Promise<VoiceResult> => {
+  if (finish === "insert") return resultOf({ kind: "inserted", body: inserted.value, patch: { caret: inserted.caret } });
   try {
     const sent = await sendNow({ ...destination, body: inserted.value });
-    return resultOf("sent", "", { entered: (sent.data as { entered?: boolean }).entered === true });
+    return resultOf({ kind: "sent", body: "", patch: { entered: (sent.data as { entered?: boolean }).entered === true } });
   } catch {
     // 送信できなかった: 挿入した中身を入力欄に残す
-    return resultOf("failed", inserted.value, { detail: VOICE_TEXT.sendFailed });
+    return resultOf({ kind: "failed", body: inserted.value, patch: { detail: VOICE_TEXT.sendFailed } });
   }
 };
 
 /** 挿入した全文で、修正の入力の書き込みを「修正」と同じく修正する（`insert` は挿入だけ） */
-const deliverEdit = async (destination: Extract<VoiceDestination, { review: string }>, inserted: { value: string; caret: number }, finish: VoiceFinish): Promise<VoiceResult> => {
-  if (finish === "insert") return resultOf("inserted", inserted.value, { caret: inserted.caret });
+const deliverEdit = async ({ destination, inserted, finish }: { destination: Extract<VoiceDestination, { review: string }>; inserted: { value: string; caret: number }; finish: VoiceFinish }): Promise<VoiceResult> => {
+  if (finish === "insert") return resultOf({ kind: "inserted", body: inserted.value, patch: { caret: inserted.caret } });
   try {
     await updateComment(destination.review, { body: inserted.value });
-    return resultOf("edited", inserted.value);
+    return resultOf({ kind: "edited", body: inserted.value });
   } catch (error) {
     // 修正できなかった: 挿入した中身と位置を入力欄に残す
-    return resultOf("failed", inserted.value, { caret: inserted.caret, detail: error instanceof AppError ? error.message : VOICE_TEXT.editFailed });
+    return resultOf({ kind: "failed", body: inserted.value, patch: { caret: inserted.caret, detail: error instanceof AppError ? error.message : VOICE_TEXT.editFailed } });
   }
 };
 
@@ -412,21 +411,21 @@ const transcribeAndDeliver = async ({ audio, destination, input, alive }: { audi
   } catch (error) {
     if (error instanceof AppError && error.statusCode === 503) {
       const reason = (error.body as { reason?: "stopped" | "unsupported" } | null)?.reason ?? "stopped";
-      return { result: resultOf("unavailable", input.body, { reason, detail: error.message }), stage: "transcribe" };
+      return { result: resultOf({ kind: "unavailable", body: input.body, patch: { reason, detail: error.message } }), stage: "transcribe" };
     }
-    return { result: resultOf("failed", input.body, { detail: error instanceof AppError ? error.message : VOICE_TEXT.failed }), stage: "transcribe" };
+    return { result: resultOf({ kind: "failed", body: input.body, patch: { detail: error instanceof AppError ? error.message : VOICE_TEXT.failed } }), stage: "transcribe" };
   }
   // 文字起こしの間に録音を捨てた（行き先が削除された）: 何もしない
-  if (!alive()) return { result: resultOf("discarded", input.body), stage: "transcribe" };
+  if (!alive()) return { result: resultOf({ kind: "discarded", body: input.body }), stage: "transcribe" };
   // 話し声が無かった: 挿入も送信もしない
-  if (text.trim() === "") return { result: resultOf("failed", input.body, { detail: VOICE_TEXT.failed }), stage: "transcribe" };
-  const inserted = insertAtCursor(input.body, input.start, input.end, text);
-  if (isReview(destination)) return { result: await deliverEdit(destination, inserted, input.finish), stage: "edit" };
-  return { result: await deliver(destination, inserted, input.finish), stage: "send" };
+  if (text.trim() === "") return { result: resultOf({ kind: "failed", body: input.body, patch: { detail: VOICE_TEXT.failed } }), stage: "transcribe" };
+  const inserted = insertAtCursor({ value: input.body, start: input.start, end: input.end, text });
+  if (isReview(destination)) return { result: await deliverEdit({ destination, inserted, finish: input.finish }), stage: "edit" };
+  return { result: await deliver({ destination, inserted, finish: input.finish }), stage: "send" };
 };
 
 /** 入力欄が画面に無い間に失敗したときの通知の文 */
-const awayText = (stage: VoiceStage, label: string): string =>
+const awayText = ({ stage, label }: { stage: VoiceStage; label: string }): string =>
   stage === "send" ? VOICE_TEXT.awaySendFailed(label) : stage === "edit" ? VOICE_TEXT.awayEditFailed(label) : VOICE_TEXT.awayTranscribeFailed(label);
 
 /** 文字起こしを返したか（文字起こしの段階で失敗・使用できない・捨てたのでない） */
@@ -434,7 +433,7 @@ const transcribed = ({ result, stage }: { result: VoiceResult; stage: VoiceStage
 
 /** 録った音声（録音中・一時停止中は止めた録音、残っている録音は端末に残した断片をつないだ音声）。録れない状態なら null */
 const takeAudio = (session: VoiceSession): Promise<Blob> | null => {
-  if (session.phase === "restored" && session.restored !== null) return loadPersistedAudio(session.restored.recording);
+  if (session.phase === "restored" && session.restored !== null) return loadPersistedAudio({ recording: session.restored.recording });
   if (session.phase === "stalled") return session.stalledAudio === null ? null : Promise.resolve(session.stalledAudio);
   const current = recording;
   if ((session.phase !== "recording" && session.phase !== "paused") || current === null) return null;
@@ -446,8 +445,8 @@ const takeAudio = (session: VoiceSession): Promise<Blob> | null => {
 export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult> => {
   const { session } = useVoiceStore.getState();
   const taking = session === null ? null : takeAudio(session);
-  if (session === null || taking === null) return resultOf("failed", input.body, { detail: VOICE_TEXT.failed });
-  logReload("finish_start", { from: session.phase, mounted: input.mounted(), restored: session.restored !== null });
+  if (session === null || taking === null) return resultOf({ kind: "failed", body: input.body, patch: { detail: VOICE_TEXT.failed } });
+  logReload({ event: "finish_start", detail: { from: session.phase, mounted: input.mounted(), restored: session.restored !== null } });
   stopTimer();
   disarmStall();
   unlock();
@@ -458,8 +457,8 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
   const outcome = await transcribeAndDeliver({ audio, destination: session.destination, input, alive });
   // 送信・修正する間に録音を捨てた: 下書きも通知も適用しない
   if (!alive()) {
-    logReload("finish_end", { kind: "discarded", mounted: input.mounted(), alive: false });
-    return resultOf("discarded", input.body);
+    logReload({ event: "finish_end", detail: { kind: "discarded", mounted: input.mounted(), alive: false } });
+    return resultOf({ kind: "discarded", body: input.body });
   }
   const { result, stage } = outcome;
   const kept = !transcribed(outcome);
@@ -467,7 +466,7 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
   if (keepRestored) useVoiceStore.setState({ session: { ...session, phase: "restored" } });
   else if (stalled && kept) {
     // 途切れるまでの音声を文字起こしできなかった: 録音と通知を残し、取り直せるようにする
-    useVoiceStore.setState({ session, notice: { kind: "stalled", text: VOICE_TEXT.stalled(session.label, formatElapsed(session.elapsed)), key: session.key } });
+    useVoiceStore.setState({ session, notice: { kind: "stalled", text: VOICE_TEXT.stalled({ label: session.label, elapsed: formatElapsed(session.elapsed) }), key: session.key } });
   } else {
     // 文字起こしできなかった録音は端末に残し、読み込み直した後に戻せるようにする（このタブが閉じるまでロックを持つ）
     if (session.restored === null && kept) persist = null;
@@ -475,14 +474,14 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
     else dropRestored(session.restored);
     useVoiceStore.setState({ session: null });
   }
-  const finished = await settle(session, input, result, stage);
+  const finished = await settle({ session, input, result, stage });
   if (session.restored !== null && !keepRestored) restoreNext();
-  logReload("finish_end", { kind: finished.kind, mounted: input.mounted(), alive: true });
+  logReload({ event: "finish_end", detail: { kind: finished.kind, mounted: input.mounted(), alive: true } });
   return finished;
 };
 
 /** 入力欄が画面に無い間に終わった結果を下書きへ適用し、失敗だけを通知する */
-const settle = async (session: VoiceSession, input: VoiceFinishInput, result: VoiceResult, stage: VoiceStage): Promise<VoiceResult> => {
+const settle = async ({ session, input, result, stage }: { session: VoiceSession; input: VoiceFinishInput; result: VoiceResult; stage: VoiceStage }): Promise<VoiceResult> => {
   if (input.mounted()) return result;
   // 画面に無い間に修正できた: 修正の入力を開き直したときに入れるものは無い
   if (result.kind === "edited") return result;
@@ -496,7 +495,7 @@ const settle = async (session: VoiceSession, input: VoiceFinishInput, result: Vo
   }
   useVoiceStore.setState((state) => ({
     results: { ...state.results, [session.key]: result },
-    notice: result.kind === "failed" || result.kind === "unavailable" ? { kind: "failed", text: awayText(stage, session.label), key: session.key } : state.notice,
+    notice: result.kind === "failed" || result.kind === "unavailable" ? { kind: "failed", text: awayText({ stage, label: session.label }), key: session.key } : state.notice,
   }));
   return result;
 };
@@ -530,14 +529,14 @@ export const discardVoice = (exists: (destination: VoiceDestination) => boolean)
   // 残っている録音は捨てずに、行き先が無い録音として残す
   if (session.restored !== null) {
     if (session.phase === "restored" && !session.restored.orphan) {
-      markOrphan(session, session.restored);
-      logReload("voice_discard", { caller: "discard_voice", outcome: "orphaned" });
+      markOrphan({ session, restored: session.restored });
+      logReload({ event: "voice_discard", detail: { caller: "discard_voice", outcome: "orphaned" } });
     }
     return;
   }
   abandon();
   useVoiceStore.setState({ notice: { kind: "discarded", text: VOICE_TEXT.discarded(destinationId(session.destination)), key: null } });
-  logReload("voice_discard", { caller: "discard_voice", outcome: "abandoned" });
+  logReload({ event: "voice_discard", detail: { caller: "discard_voice", outcome: "abandoned" } });
 };
 
 /** 削除・送信した書き込みの修正の入力の録音と結果を、再読み込みを待たずに捨てる（録音・文字起こし中なら通知する） */
@@ -548,7 +547,7 @@ export const discardReviewVoice = (ids: readonly string[]): void => {
   if (session === null || !isReview(session.destination) || !ids.includes(session.destination.review)) return;
   abandon();
   useVoiceStore.setState({ notice: { kind: "discarded", text: VOICE_TEXT.discarded(session.destination.review), key: null } });
-  logReload("voice_discard", { caller: "discard_review_voice", outcome: "abandoned" });
+  logReload({ event: "voice_discard", detail: { caller: "discard_review_voice", outcome: "abandoned" } });
 };
 
 /** 開く画面が同じか、どちらも詳細（詳細パネルと詳細の全画面は、同じ行の修正の入力を行き来する）か */
@@ -619,21 +618,21 @@ export const dismissVoiceNotice = (): void => {
 };
 
 /** 行き先が無い録音にして通知する */
-const markOrphan = (session: VoiceSession, restored: RestoredVoice): void => {
+const markOrphan = ({ session, restored }: { session: VoiceSession; restored: RestoredVoice }): void => {
   const id = destinationId(session.destination);
   useVoiceStore.setState({
     session: { ...session, restored: { ...restored, orphan: true } },
-    notice: { kind: "orphan", text: VOICE_TEXT.orphan(id, formatElapsed(session.elapsed)), key: null },
+    notice: { kind: "orphan", text: VOICE_TEXT.orphan({ id, elapsed: formatElapsed(session.elapsed) }), key: null },
   });
 };
 
 /** 記録を取得し終えた後に呼ぶ。session が無いときだけ、開いたワークスペースの残っている録音の先頭を戻し、残りのロックを解く */
-export const restoreVoice = async (workspace: string, exists: (destination: VoiceDestination) => boolean): Promise<void> => {
+export const restoreVoice = async ({ workspace, exists }: { workspace: string; exists: (destination: VoiceDestination) => boolean }): Promise<void> => {
   restoreContext = { workspace, exists };
   if (useVoiceStore.getState().session !== null || starting) return;
-  const listed = await listPersisted(workspace);
+  const listed = await listPersisted({ workspace });
   const [first, ...rest] = useVoiceStore.getState().session === null ? listed : [];
-  logReload("restore_check", { count: listed.length, orphan: first === undefined ? null : !exists(first.recording.destination) });
+  logReload({ event: "restore_check", detail: { count: listed.length, orphan: first === undefined ? null : !exists(first.recording.destination) } });
   for (const other of useVoiceStore.getState().session === null ? rest : listed) other.release();
   if (first === undefined) return;
   const { recording: kept } = first;
@@ -655,16 +654,16 @@ export const restoreVoice = async (workspace: string, exists: (destination: Voic
     stalledAudio: null,
   };
   if (!exists(kept.destination)) {
-    markOrphan(session, { recording: kept, release: first.release, orphan: false });
+    markOrphan({ session, restored: { recording: kept, release: first.release, orphan: false } });
     return;
   }
-  useVoiceStore.setState({ session, notice: { kind: "restorable", text: VOICE_TEXT.restorable(kept.label, formatElapsed(kept.elapsed)), key: kept.key } });
+  useVoiceStore.setState({ session, notice: { kind: "restorable", text: VOICE_TEXT.restorable({ label: kept.label, elapsed: formatElapsed(kept.elapsed) }), key: kept.key } });
 };
 
 /** トップバーの「入力欄を開く」で、残っている録音の通知だけを削除する（入力欄は session で残っている録音を出す） */
 export const openRestoredVoice = (): void => {
   useVoiceStore.setState({ notice: null });
-  logReload("restore_open");
+  logReload({ event: "restore_open" });
 };
 
 /** 行き先が無い録音を文字起こしし、結果を通知に出して録音を削除する（送信しない）。失敗したら録音を残す */
@@ -674,16 +673,16 @@ export const transcribeOrphanVoice = async (): Promise<void> => {
   const { restored } = session;
   const id = destinationId(session.destination);
   const elapsed = formatElapsed(session.elapsed);
-  useVoiceStore.setState({ notice: { kind: "orphan-transcribing", text: VOICE_TEXT.orphanTranscribing(id, elapsed), key: null } });
+  useVoiceStore.setState({ notice: { kind: "orphan-transcribing", text: VOICE_TEXT.orphanTranscribing({ id, elapsed }), key: null } });
   let text = "";
   try {
-    const audio = await loadPersistedAudio(restored.recording);
+    const audio = await loadPersistedAudio({ recording: restored.recording });
     const response = await postTranscription(audio, { headers: { "Content-Type": audio.type } });
     text = (response.data as { text: string }).text;
   } catch {
     // 文字起こしできなかった: 録音を残して、もう一度文字起こしするか破棄できるようにする
   }
-  logReload("orphan_transcribe_end", { transcribed: text.trim() !== "" });
+  logReload({ event: "orphan_transcribe_end", detail: { transcribed: text.trim() !== "" } });
   if (useVoiceStore.getState().session?.ticket !== session.ticket) return;
   if (text.trim() === "") {
     useVoiceStore.setState({ notice: { kind: "orphan-failed", text: VOICE_TEXT.orphanFailed(elapsed), key: null } });

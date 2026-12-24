@@ -4,7 +4,7 @@ import { http, HttpResponse, type JsonBodyType } from "msw";
 import { server } from "@/testing/msw/server";
 
 /** `path` の GET を数え、2 回目からは `release` を呼ぶまで `body` を返却しない */
-export const gateRefetch = (path: string, body: JsonBodyType) => {
+export const gateRefetch = ({ path, body }: { path: string; body: JsonBodyType }) => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const state = { gets: 0, release: () => { release(); } };

@@ -16,7 +16,7 @@ const CREATED = "2026-12-04T05:00:00+00:00";
 const LOCAL_RULE_EDIT = { id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: `${LOCAL_RULE}| 検討事項 | 案は 3 つまでに絞る | S-2 |\n`, before: LOCAL_RULE, created: CREATED };
 
 /** 設定の題名の編集 */
-const settingEdit = (at: number, value: string) => ({ id: `E-${String(at + 2)}`, target: SETTINGS_TARGET, op: "setting", key: "summary", value, before: "要件出しのスキル mindmap を設計する", created: CREATED });
+const settingEdit = ({ at, value }: { at: number; value: string }) => ({ id: `E-${String(at + 2)}`, target: SETTINGS_TARGET, op: "setting", key: "summary", value, before: "要件出しのスキル mindmap を設計する", created: CREATED });
 
 /** 記録の項目の決定内容の編集 */
 const itemEdit = (at: number) => ({ id: `E-${String(at + 2)}`, target: "D-1", op: "set", key: "answer", value: `決定内容の書き換え ${String(at + 1)}`, before: "決定内容", created: CREATED });
@@ -56,7 +56,7 @@ export const LocalRuleBlocked: Story = {
 };
 
 /** 長い題名の設定の編集と、ローカルルールの編集が並ぶ */
-export const LongText: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT, settingEdit(0, `要件出しのスキル mindmap を設計し、${"話し合いの記録から資料と検討事項を作る流れを整える".repeat(3)}`)]); } };
+export const LongText: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT, settingEdit({ at: 0, value: `要件出しのスキル mindmap を設計し、${"話し合いの記録から資料と検討事項を作る流れを整える".repeat(3)}` })]); } };
 
 /** 記録の項目の編集が多く並び、末尾にローカルルールの編集がある */
 export const Many: Story = { beforeEach: () => { respond([...Array.from({ length: 20 }, (_, at) => itemEdit(at)), LOCAL_RULE_EDIT]); } };

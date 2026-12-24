@@ -27,8 +27,8 @@ const PostStage = (props: ComponentProps<typeof ThreadPost>) => {
     <ThreadPost
       {...props}
       open={open}
-      onToggle={(id, next) => {
-        props.onToggle?.(id, next);
+      onToggle={({ id, open: next }) => {
+        props.onToggle?.({ id, open: next });
         setOpen(next);
       }}
     />

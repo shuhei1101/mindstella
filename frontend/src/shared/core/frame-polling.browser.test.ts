@@ -13,7 +13,7 @@ const frames = async (count: number): Promise<void> => {
 };
 
 /** スクリプトを動かさない枠に描き、文書の読み込みを終えた枠と文書を返却する */
-const mountFrame = async (body: string, head = ""): Promise<{ frame: HTMLIFrameElement; doc: Document }> => {
+const mountFrame = async ({ body, head = "" }: { body: string; head?: string }): Promise<{ frame: HTMLIFrameElement; doc: Document }> => {
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-same-origin");
   frame.style.cssText = "width:600px;height:400px;border:0";
@@ -27,14 +27,14 @@ const mountFrame = async (body: string, head = ""): Promise<{ frame: HTMLIFrameE
 };
 
 /** 枠の文書の要素を 1 つ取得する */
-const pick = (doc: Document, selector: string): HTMLElement => {
+const pick = ({ doc, selector }: { doc: Document; selector: string }): HTMLElement => {
   const element = doc.querySelector<HTMLElement>(selector);
   if (element === null) throw new Error(`${selector} が無い`);
   return element;
 };
 
 /** 要素の文を全て選ぶ */
-const selectAll = (doc: Document, element: Element): void => {
+const selectAll = ({ doc, element }: { doc: Document; element: Element }): void => {
   const walker = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const text = walker.nextNode();
   if (text === null) throw new Error("文字が無い");
@@ -76,7 +76,7 @@ describe("rewriteFrameLinks", () => {
     { name: "area", link: '<map name="m"><area id="x" href="https://example.com/a" alt="文"></map>', expected: OPENED },
   ])("rewrite_frame_links ($name)", ({ link, expected }) => {
     // 実行
-    const element = pick(parse(rewriteFrameLinks(`<!doctype html><html><body>${link}</body></html>`)), "#x");
+    const element = pick({ doc: parse(rewriteFrameLinks(`<!doctype html><html><body>${link}</body></html>`)), selector: "#x" });
     // 検証
     const actual = {
       href: element.getAttribute("href"),
@@ -119,7 +119,7 @@ describe("rewriteFrameLinks", () => {
     // 準備
     const source = '<!doctype html><a href="#usage">文</a><pre>\n\n1 行目\n</pre>';
     // 実行・検証
-    expect(pick(parse(rewriteFrameLinks(source)), "pre").textContent).toBe(pick(parse(source), "pre").textContent);
+    expect(pick({ doc: parse(rewriteFrameLinks(source)), selector: "pre" }).textContent).toBe(pick({ doc: parse(source), selector: "pre" }).textContent);
   });
 });
 
@@ -134,12 +134,12 @@ describe("watchFrame", () => {
     { name: "area", body: '<img usemap="#m" width="100" height="100" alt=""><map name="m"><area id="x" data-frame-anchor="usage" shape="rect" coords="10,10,60,60" alt="使い方"></map>', selector: "html > details > summary" },
   ])("watch_frame_when_anchor ($name)", async ({ body, selector }) => {
     // 準備
-    const { frame, doc } = await mountFrame(body);
+    const { frame, doc } = await mountFrame({ body });
     const onAnchor = vi.fn();
     watchFrame({ frame, doc, onAnchor, onSelectionEnd: vi.fn() });
     await frames(2);
     // 実行
-    pick(doc, selector).click();
+    pick({ doc, selector }).click();
     await frames(3);
     // 検証
     expect(onAnchor.mock.calls).toEqual([["usage"]]);
@@ -151,12 +151,12 @@ describe("watchFrame", () => {
     { name: "area", body: '<img usemap="#m" width="100" height="100" alt=""><map name="m"><area id="x" data-frame-anchor="usage" shape="rect" coords="10,5,60,25" alt="使い方"></map>' },
   ])("watch_frame_when_overlay ($name)", async ({ body }) => {
     // 準備
-    const { frame, doc } = await mountFrame(body, "<style>body{margin:0}img,svg{display:block}</style>");
+    const { frame, doc } = await mountFrame({ body, head: "<style>body{margin:0}img,svg{display:block}</style>" });
     // 実行
     watchFrame({ frame, doc, onAnchor: vi.fn(), onSelectionEnd: vi.fn() });
     await frames(2);
     // 検証
-    const summary = pick(doc, "html > details > summary");
+    const summary = pick({ doc, selector: "html > details > summary" });
     const { left, top, width, height } = summary.getBoundingClientRect();
     expect([left, top, width, height]).toEqual([10, 5, 50, 20]);
     expect(summary.getAttribute("role")).toBe("link");
@@ -166,13 +166,13 @@ describe("watchFrame", () => {
   // 選択が変わるたびに 1 回通知し、選んだ直後のリンクの押下では移動しない（正常系）
   test("watch_frame_when_selection", async () => {
     // 準備
-    const { frame, doc } = await mountFrame(`<p id="p">段落の文</p>${LINK}`);
+    const { frame, doc } = await mountFrame({ body: `<p id="p">段落の文</p>${LINK}` });
     const onAnchor = vi.fn();
     const onSelectionEnd = vi.fn();
     watchFrame({ frame, doc, onAnchor, onSelectionEnd });
     await frames(2);
     // 実行・検証（段落の文を選ぶ）
-    selectAll(doc, pick(doc, "#p"));
+    selectAll({ doc, element: pick({ doc, selector: "#p" }) });
     await frames(3);
     expect(onSelectionEnd).toHaveBeenCalledTimes(1);
     // 実行・検証（選択を空にする）
@@ -180,7 +180,7 @@ describe("watchFrame", () => {
     await frames(3);
     expect(onSelectionEnd).toHaveBeenCalledTimes(2);
     // 実行・検証（リンクの文を選ぶのと同時に押す）
-    selectAll(doc, pick(doc, "#x label"));
+    selectAll({ doc, element: pick({ doc, selector: "#x label" }) });
     const box = doc.querySelector<HTMLInputElement>("#x input");
     if (box !== null) box.checked = true;
     await frames(3);
@@ -195,9 +195,9 @@ describe("watchFrame", () => {
     { name: "important", head: "<style>*{display:block !important;margin:10px !important}</style>" },
   ])("watch_frame_when_layout ($name)", async ({ head }) => {
     // 準備
-    const { frame, doc } = await mountFrame(LINK, head);
+    const { frame, doc } = await mountFrame({ body: LINK, head });
     const measure = () => {
-      const { left, top, width, height } = pick(doc, "#x").getBoundingClientRect();
+      const { left, top, width, height } = pick({ doc, selector: "#x" }).getBoundingClientRect();
       return { rect: [left, top, width, height], text: doc.body.textContent };
     };
     const before = measure();
@@ -216,7 +216,7 @@ describe("watchFrame", () => {
     // 準備
     const anchors = '<p><a data-frame-anchor="usage">文</a></p>'.repeat(inline);
     const overlays = `<svg width="200" height="40">${'<a data-frame-anchor="usage"><rect width="5" height="5"></rect></a>'.repeat(overlay)}</svg>`;
-    const { frame, doc } = await mountFrame(anchors + overlays);
+    const { frame, doc } = await mountFrame({ body: anchors + overlays });
     watchFrame({ frame, doc, onAnchor: vi.fn(), onSelectionEnd: vi.fn() });
     await frames(2);
     const view = doc.defaultView;
@@ -241,7 +241,7 @@ describe("watchFrame", () => {
   // 枠を削除したら参照を終える（正常系）
   test("watch_frame_when_removed", async () => {
     // 準備
-    const { frame, doc } = await mountFrame(LINK);
+    const { frame, doc } = await mountFrame({ body: LINK });
     watchFrame({ frame, doc, onAnchor: vi.fn(), onSelectionEnd: vi.fn() });
     await frames(2);
     // 実行

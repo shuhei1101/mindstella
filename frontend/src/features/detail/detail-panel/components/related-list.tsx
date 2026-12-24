@@ -23,7 +23,7 @@ export const RelatedList = ({ label, ids, index, lookup, onOpen }: RelatedListPr
       <ul className={classes.section}>
         {ids.map((id) => {
           const status = index.byId.get(id)?.item.status;
-          const title = titleOf(index, id);
+          const title = titleOf({ index, id });
           return (
             <li key={id} className={classes.item}>
               <button type="button" data-id={id} className={classes.button} onClick={() => { onOpen(id); }}>

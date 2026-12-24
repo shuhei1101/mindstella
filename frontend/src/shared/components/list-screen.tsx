@@ -86,7 +86,7 @@ type ListContext = {
 type ListScreenProps = {
   kind: Kind;
   views: { key: View; label: string }[] | null;
-  columnsOf: (index: RecordIndex, onOpen: (id: string) => void) => TableColumn[];
+  columnsOf: (input: { index: RecordIndex; onOpen: (id: string) => void }) => TableColumn[];
   drawerOpen: boolean;
   onCloseDrawer: () => void;
   /** 表の他の表示形式の中身 */
@@ -102,7 +102,7 @@ type ListScreenProps = {
 };
 
 /** 並べる項目が 1 件も無いときに一覧の代わりに出す中身（指定が無い・項目があるときは `null`） */
-const emptyOf = (emptyContent: ReactNode | undefined, count: number): ReactNode => (emptyContent !== undefined && count === 0 ? emptyContent : null);
+const emptyOf = ({ emptyContent, count }: { emptyContent: ReactNode | undefined; count: number }): ReactNode => (emptyContent !== undefined && count === 0 ? emptyContent : null);
 
 const asColumns = (columns: TableColumn[]): ListColumn<Row>[] => columns.map((column) => ({ key: column.key, label: column.label, get: column.get ?? ((row) => row[column.key]), ...(column.order === undefined ? {} : { order: column.order }) }));
 
@@ -110,27 +110,27 @@ const asColumns = (columns: TableColumn[]): ListColumn<Row>[] => columns.map((co
 const hasOtherConditions = (filters: Filters): boolean => Object.entries(filters).some(([key, values]) => key !== TAG_FILTER_KEY && values.length > 0);
 
 /** ドロワーのプリセットの保存。配る書き出しでは出さない */
-const presetSaveOf = (filters: Filters, onSave: (name: string) => Promise<PresetSaveResult>): { presetSave?: Omit<PresetSaveProps, "hasTagCondition"> } =>
+const presetSaveOf = ({ filters, onSave }: { filters: Filters; onSave: (name: string) => Promise<PresetSaveResult> }): { presetSave?: Omit<PresetSaveProps, "hasTagCondition"> } =>
   isEmbedded() ? {} : { presetSave: { hasOtherConditions: hasOtherConditions(filters), onSave } };
 
 /** 値を条件に加えて履歴に追加する。既にあれば何もしない。タグは押したタグと同じ加え方にする */
-const addValue = ({ filters, key, value, setFilters, addTag }: { filters: Filters; key: string; value: string; setFilters: (next: Filters, options: { push: boolean }) => void; addTag: (tag: string) => void }): void => {
+const addValue = ({ filters, key, value, setFilters, addTag }: { filters: Filters; key: string; value: string; setFilters: (input: { filters: Filters; push: boolean }) => void; addTag: (tag: string) => void }): void => {
   if (key === TAG_FILTER_KEY) {
     addTag(value);
     return;
   }
   const current = filters[key] ?? [];
-  if (!current.includes(value)) setFilters({ ...filters, [key]: [...current, value] }, { push: true });
+  if (!current.includes(value)) setFilters({ filters: { ...filters, [key]: [...current, value] }, push: true });
 };
 
 /** 描いている間、絞り込みの値と値を加える処理を全体の検索へ引き渡す。中身が変わったときだけ再登録する */
-const PublishCandidates = ({ groups, apply }: { groups: readonly FilterGroup[]; apply: (key: string, value: string) => void }) => {
+const PublishCandidates = ({ groups, apply }: { groups: readonly FilterGroup[]; apply: (input: { key: string; value: string }) => void }) => {
   const latest = useRef(apply);
   useLayoutEffect(() => {
     latest.current = apply;
   });
   const publish = useEffectEvent(() => {
-    useFilterCandidatesStore.getState().publish(groups, (key, value) => { latest.current(key, value); });
+    useFilterCandidatesStore.getState().publish({ groups, apply: ({ key, value }) => { latest.current({ key, value }); } });
   });
   const signature = JSON.stringify(groups);
   useEffect(() => {
@@ -166,12 +166,12 @@ const useArrowSiblings = ({ root, tab, id, orders }: ArrowSiblingsOptions): void
     const { locating, requestLocate } = useListOrderStore.getState();
     // 前の移動を描き終えるまでに押されたキーで、同じ項目を 2 回追加しない
     if (!fromList || id === undefined || locating !== null) return;
-    const sibling = siblingOf(orders, id);
+    const sibling = siblingOf({ orders, id });
     const next = event.key === "ArrowUp" ? sibling?.prev : sibling?.next;
     if (next === undefined || next === null) return;
     event.preventDefault();
     openSibling({ id: next });
-    requestLocate(next, tab);
+    requestLocate({ id: next, tab });
   });
   useEffect(() => {
     const element = root.current;
@@ -254,15 +254,15 @@ const boardOrders = (items: readonly Item[]): string[][] => {
 };
 
 /** 「お気に入りだけを表示する」がオンならお気に入りの行だけにする */
-const onlyFavoritesIfSet = <T extends { id: string }>(rows: T[], favorites: { ids: ReadonlySet<string>; only: boolean }): T[] => (favorites.only ? favoritesOnly(rows, favorites.ids) : rows);
+const onlyFavoritesIfSet = <T extends { id: string }>({ rows, favorites }: { rows: T[]; favorites: { ids: ReadonlySet<string>; only: boolean } }): T[] => (favorites.only ? favoritesOnly({ items: rows, favorites: favorites.ids }) : rows);
 
 /** 「お気に入りだけを表示する」の間だけ、絞り込みのチップに「お気に入りのみ」を出す引数 */
 const favoritesChipOf = (favorites: { only: boolean; clearOnly: () => void }): { onClearFavoritesOnly?: () => void } => (favorites.only ? { onClearFavoritesOnly: favorites.clearOnly } : {});
 
 /** カード・ボードの表示で受け付けない `sort`（表の列の並べ替え）は、無いものとして URL から除外する（置き換える） */
-const useDropCardSort = ({ view, sort, setSort }: { view: View; sort: string | undefined; setSort: (sort: string | undefined, options: { replace: boolean }) => void }): void => {
+const useDropCardSort = ({ view, sort, setSort }: { view: View; sort: string | undefined; setSort: (input: { sort: string | undefined; replace: boolean }) => void }): void => {
   useEffect(() => {
-    if (view !== "table" && sort !== undefined && !isCardSortParam(sort)) setSort(undefined, { replace: true });
+    if (view !== "table" && sort !== undefined && !isCardSortParam(sort)) setSort({ sort: undefined, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 表示形式と並べ替えが変わったときだけ確認する
   }, [view, sort]);
 };
@@ -273,18 +273,18 @@ const CardSortControl = ({ shown, ...props }: { shown: boolean } & ComponentProp
 /** カード・ボードの「並べ替え」の並び（資料は更新日時の新しい順、ほかは連番が既定）と、詳細の一覧の並びの前後に使用する描いた並び */
 const listOrders = ({ kind, view, sort, filtered, sorted, favorites }: { kind: Kind; view: View; sort: string | undefined; filtered: Item[]; sorted: Row[]; favorites: { ids: ReadonlySet<string>; first: boolean } }) => {
   const initialCardSort = INITIAL_CARD_SORT[kind];
-  const cardSort = cardSortFromParam(sort, initialCardSort);
+  const cardSort = cardSortFromParam({ sort, initial: initialCardSort });
   const cardRowSort = cardSortToRowSort(cardSort);
-  const sortedCards = view === "table" ? [] : sortItems(filtered, cardRowSort);
+  const sortedCards = view === "table" ? [] : sortItems({ items: filtered, sort: cardRowSort });
   // カードの一覧だけお気に入りを先頭に並べる（ボードは並びを変えない）
-  const cards = view === "cards" && favorites.first ? favoritesFirst(sortedCards, favorites.ids) : sortedCards;
+  const cards = view === "cards" && favorites.first ? favoritesFirst({ items: sortedCards, favorites: favorites.ids }) : sortedCards;
   const orders = view === "table" ? [sorted.map((row) => row.id)] : view === "board" ? boardOrders(cards) : [cards.map((item) => item.id)];
   return { initialCardSort, cardSort, cardRowSort, cards, orders };
 };
 
 /** 未読のまとまりで追加・変更された項目に絞る「変更」の列（表には出さず、絞り込みとドロワーの条件だけに使用する。配る書き出しでは出さない） */
-const changedColumns = (index: RecordIndex, unreadSets: readonly string[]): ListColumn<Row>[] =>
-  isEmbedded() ? [] : [changedColumn<Row>(unreadChangedIds(index.data.changes, unreadSets))];
+const changedColumns = ({ index, unreadSets }: { index: RecordIndex; unreadSets: readonly string[] }): ListColumn<Row>[] =>
+  isEmbedded() ? [] : [changedColumn<Row>(unreadChangedIds({ changes: index.data.changes, unread: unreadSets }))];
 
 /** 項目追加のボタン（アイコンだけ）。表では列の表示のボタンの左、ほかの見せ方では切り替えの帯の右端に配置する */
 const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: ScreenEdit | null; shown: boolean; className?: string }) =>
@@ -298,17 +298,17 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
   const { index } = useRecords();
   // 「変更」の条件に使用する未読のまとまり（配る書き出しでは条件を出さない）
-  const unreadSets = useUnreadSetIds(workspaceIdOf(), index?.data.changes.sets.map((set) => set.id) ?? []);
-  const record = useRecordLookup({ index, onOpenItem: openItem });
+  const unreadSets = useUnreadSetIds({ workspace: workspaceIdOf(), setIds: index?.data.changes.sets.map((set) => set.id) ?? [] });
+  const record = useRecordLookup({ index, onOpenItem: (id) => { openItem({ id }); } });
   const { point } = useDiffView();
   const { filters, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(tab);
   const view = search.view ?? views?.[0]?.key ?? "table";
   // 一覧のスクロール位置は画面と表示形式ごとに残し、記録を読み込み終えて行を描いたら戻す
-  const scrollRef = useListScroll(`${tab}:${view}`, index !== null);
+  const scrollRef = useListScroll({ key: `${tab}:${view}`, ready: index !== null });
   const listRef = useRef<HTMLDivElement>(null);
   useDropCardSort({ view, sort: search.sort, setSort });
   const onSelectTag = (name: string): void => {
-    addTag(name);
+    addTag({ tag: name });
   };
   const savePreset = usePresetSave(tagExpr);
   const favorites = useFavorites();
@@ -327,15 +327,15 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   }, [closeItem, enter, startAdd, kind]);
   const openItemFromList = (id: string): void => {
     closeAdd();
-    openItem(id, { fromList: true });
+    openItem({ id, fromList: true });
   };
   const onOpenAdded = (id: string): void => {
     closeItem();
     enter(false);
-    openAdded(kind, id);
+    openAdded({ kind, target: id });
   };
   // 差分の表示の間と配る書き出しは項目の追加を出さない
-  const edit = useScreenEdit(kind, point !== null || isEmbedded(), onAdd);
+  const edit = useScreenEdit({ kind, diffActive: point !== null || isEmbedded(), onAdd });
   // 詳細パネルの件数と同じ数え方にする
   const counts = useMemo(() => {
     if (isEmbedded()) return {};
@@ -354,26 +354,26 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
     }
     return result;
   }, [comments.data, index]);
-  const columnsWithFavorite = (records: RecordIndex): TableColumn[] => [favoriteColumn(favorites.ids, favorites.toggle, favorites.disabled), ...columnsOf(records, openItem)];
+  const columnsWithFavorite = (records: RecordIndex): TableColumn[] => [favoriteColumn({ favorites: favorites.ids, onToggle: favorites.toggle, disabled: favorites.disabled }), ...columnsOf({ index: records, onOpen: (id) => { openItem({ id }); } })];
   const columnKeys = index === null ? null : columnsWithFavorite(index).map((column) => column.key);
   // 記録に合わない並べ替えの列は URL から除外する
   useEffect(() => {
-    if (search.sort !== undefined && columnKeys !== null && !columnKeys.includes(search.sort.replace(/^-/, ""))) setSort(undefined, { replace: true });
+    if (search.sort !== undefined && columnKeys !== null && !columnKeys.includes(search.sort.replace(/^-/, ""))) setSort({ sort: undefined, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 列の並びと並べ替えが変わったときだけ確認する
   }, [search.sort, columnKeys?.join()]);
   if (index === null) return null;
   const columns = columnsWithFavorite(index);
   const presets = index.data.settings.presets ?? [];
-  const changed = changedColumns(index, unreadSets);
+  const changed = changedColumns({ index, unreadSets });
   const list = [...asColumns(columns), ...changed];
   // 追加する項目は絞り込みに関わらず先頭に配置する
   const rows = index.data[kind].filter((item) => !item.id.startsWith(NEW_ID_PREFIX) && (rowFilter === undefined || rowFilter(item))) as unknown as Row[];
   // 簡易で表せないタグの式は、簡易の条件の代わりに式で絞る
   const complexExpr = tagExpr !== null && simpleTagsOf(tagExpr) === null ? tagExpr : null;
-  const matched = filterRows({ rows, columns: list, filters, tagMatch }).filter((row) => complexExpr === null || matchesTagExpr(tagNames((row as unknown as Item).tags), complexExpr));
+  const matched = filterRows({ rows, columns: list, filters, tagMatch }).filter((row) => complexExpr === null || matchesTagExpr({ tags: tagNames((row as unknown as Item).tags), filter: complexExpr }));
   // 「お気に入りだけを表示する」はカード・ボード・表のどれでも絞る
-  const filtered = onlyFavoritesIfSet(matched, favorites);
-  const exprChip = complexExpr === null ? {} : { tagExprText: describeTagExpr(complexExpr), onClearTagExpr: () => { setTagExpr(null); } };
+  const filtered = onlyFavoritesIfSet({ rows: matched, favorites });
+  const exprChip = complexExpr === null ? {} : { tagExprText: describeTagExpr(complexExpr), onClearTagExpr: () => { setTagExpr({ expr: null }); } };
   // 「お気に入りだけを表示する」の間は、絞り込みのチップの先頭に「お気に入りのみ」を出す
   const favoritesChip = favoritesChipOf(favorites);
   const sorted = sortRows({ rows: filtered, columns: list, sort: search.sort });
@@ -404,15 +404,15 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
       comments={counts}
       chosen={chosen}
       pendingMarks={edit?.marks}
-      onSort={(key) => { setSort(nextSort(search.sort, key)); }}
-      onFilter={setFilters}
+      onSort={(key) => { setSort({ sort: nextSort({ sort: search.sort, key }) }); }}
+      onFilter={(next) => { setFilters({ filters: next }); }}
       onPin={(key) => { store({ hidden, pinTo: pinTo === key ? null : key }); }}
       onHiddenColumnsChange={(next) => { store({ hidden: next, pinTo }); }}
       onResetColumns={() => {
         store(undefined);
-        setSort(undefined, { replace: true });
+        setSort({ sort: undefined, replace: true });
       }}
-      onOpenItem={openItemFromList}
+      onOpenItem={({ id }) => { openItemFromList(id); }}
       selectedId={search.id}
       addedRows={edit?.adds ?? []}
       onOpenAdded={onOpenAdded}
@@ -425,8 +425,8 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
   );
   const conditions = columns.filter((column) => column.filterable === true);
   const groups = drawerGroups({ rows, columns: list, conditions: [...changed, ...asColumns(conditions)], filters, tagMatch });
-  const applyCandidate = (key: string, value: string): void => {
-    addValue({ filters, key, value, setFilters, addTag });
+  const applyCandidate = ({ key, value }: { key: string; value: string }): void => {
+    addValue({ filters, key, value, setFilters, addTag: (tag) => { addTag({ tag }); } });
   };
   return (
     <div ref={listRef} className={classes.screen}>
@@ -434,12 +434,12 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
       <div className={classes.behind} inert={drawerOpen}>
         <div className={classes.toolbar}>
           {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
-          <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
+          <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort({ sort: cardSortToParam({ value: next, initial: initialCardSort }) }); }} />
           <AddItemButton kind={kind} edit={edit} shown={addable && view !== "table"} className={classes.addItemButton} />
         </div>
-        {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
+        {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={(next) => { setFilters({ filters: next }); }} {...exprChip} {...favoritesChip} />}
         <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
-        {emptyOf(emptyContent, rows.length) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
+        {emptyOf({ emptyContent, count: rows.length }) ?? (view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled }))}
         <PublishOrders orders={orders} />
         <LocatedItem root={listRef} tab={tab} view={view} id={search.id} orders={orders} />
         <PublishCandidates groups={groups} apply={applyCandidate} />
@@ -455,20 +455,20 @@ export const ListScreen = ({ kind, tab = kind, views, columnsOf, drawerOpen, onC
           presets={presetChoicesOf({ presets, rowTags: rows.map((row) => tagNames((row as unknown as Item).tags)), current: tagExpr })}
           onApplyPreset={(name) => {
             const preset = presets.find((one) => one.name === name);
-            if (preset !== undefined) setTagExpr(preset.filter, { push: true });
+            if (preset !== undefined) setTagExpr({ expr: preset.filter, push: true });
           }}
-          {...presetSaveOf(filters, savePreset)}
+          {...presetSaveOf({ filters, onSave: savePreset })}
           tagExpr={tagExpr}
-          onTagExprChange={(expr) => { setTagExpr(expr, { push: true }); }}
+          onTagExprChange={(expr) => { setTagExpr({ expr, push: true }); }}
           texts={columns.filter((column) => column.filterable !== true && column.key !== "id").map((column) => ({ key: column.key, label: column.label, value: filters[`${TEXT_FILTER_PREFIX}${column.key}`]?.[0] ?? "" }))}
-          onToggleValue={(key, value) => {
+          onToggleValue={({ key, value }) => {
             const current = filters[key] ?? [];
             const next = current.includes(value) ? current.filter((candidate) => candidate !== value) : [...current, value];
-            setFilters(next.length === 0 ? withoutKey(filters, key) : { ...filters, [key]: next }, { push: true });
+            setFilters({ filters: next.length === 0 ? withoutKey({ filters, key }) : { ...filters, [key]: next }, push: true });
           }}
           onClearGroup={(key) => {
-            if (key === TAG_FILTER_KEY) setTagExpr(null, { push: true });
-            else setFilters(withoutKey(filters, key), { push: true });
+            if (key === TAG_FILTER_KEY) setTagExpr({ expr: null, push: true });
+            else setFilters({ filters: withoutKey({ filters, key }), push: true });
           }}
           onClearAll={clearAll}
           onClose={onCloseDrawer}

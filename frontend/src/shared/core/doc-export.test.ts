@@ -27,7 +27,7 @@ const fakeFetch = (files: Record<string, string>) => {
 };
 
 /** buildStoredZip が受けた並び */
-const zipEntries = (): ZipEntry[] => vi.mocked(buildStoredZip).mock.calls.at(0)?.at(0) as ZipEntry[];
+const zipEntries = (): ZipEntry[] => vi.mocked(buildStoredZip).mock.calls[0]?.[0].entries as ZipEntry[];
 
 afterEach(() => {
   vi.mocked(buildStoredZip).mockClear();
@@ -93,8 +93,8 @@ describe("buildDocHtml", () => {
     { name: "default", settings: {}, expected: "40%" },
   ])("build_doc_html_when_media_max_height ($name)", ({ settings, expected }) => {
     // 準備
-    setMdmarkSettings(settings, undefined);
-    onTestFinished(() => setMdmarkSettings(undefined, undefined));
+    setMdmarkSettings({ settings, ref: undefined });
+    onTestFinished(() => setMdmarkSettings({ settings: undefined, ref: undefined }));
     // 実行
     const html = buildDocHtml({ item: exportArgs.item, source: "本文", index: emptyIndex(), assets: { css: "", js: "" } });
     // 検証

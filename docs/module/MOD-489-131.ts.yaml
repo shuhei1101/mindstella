@@ -7,9 +7,21 @@ functions:
     kind: 関数
     usecase: 画面で項目を追加する
     summary: 一覧の画面の編集の入口を組む
-    args: []
+    args:
+      - name: kind
+        type: Kind
+        required: true
+        description: 一覧に並べる項目の種類
+      - name: diffActive
+        type: boolean
+        required: true
+        description: 差分を表示しているか。真なら `null` を返却する
+      - name: onAdd
+        type: () => void
+        required: true
+        description: 項目の追加を始める処理
     returns:
-      type: unknown
-      description: 処理の結果
+      type: ScreenEdit | null
+      description: 保存待ちのマーカー・追加する項目・項目の追加を始める処理。差分の表示の間と、記録を読み込む前は `null`
     container: frontend/src/shared/hooks/use-screen-edit.ts
 visibility: internal

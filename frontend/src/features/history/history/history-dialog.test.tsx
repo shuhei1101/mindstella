@@ -18,7 +18,7 @@ const TWO_SETS = {
 
 beforeEach(() => {
   // 前のテストの既読を持ち越さない
-  prune("", []);
+  prune({ workspace: "", ids: [] });
 });
 
 describe("HistoryScreen", () => {
@@ -49,7 +49,7 @@ describe("HistoryScreen", () => {
   test("history_screen_when_unread", async () => {
     // 準備
     stubRecords({ changes: TWO_SETS });
-    markRead("", ["V-1"]);
+    markRead({ workspace: "", ids: ["V-1"] });
     renderRoute("/?tab=decisions");
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: /^変更履歴/ }));

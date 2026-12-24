@@ -33,7 +33,7 @@ describe("SendForm", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: /レビューに追加/ }));
     // 検証
-    expect(onSubmit).toHaveBeenCalledWith("D-1", null, "案 A にする");
+    expect(onSubmit).toHaveBeenCalledWith({ target: "D-1", loc: null, body: "案 A にする" });
     const submit = screen.getByRole("button", { name: "レビューに追加" });
     expect(submit).toHaveTextContent(/^$/);
     expect(submit).toHaveAttribute("data-tooltip", "レビューに追加（Ctrl+Enter）");
@@ -275,7 +275,7 @@ describe("VoiceWave", () => {
   });
 
   /** drawWave に渡した音量の並び */
-  const drawnLevels = (): unknown[] => vi.mocked(drawWave).mock.calls.map((call) => call[1]);
+  const drawnLevels = (): unknown[] => vi.mocked(drawWave).mock.calls.map(([input]) => input.levels);
 
   // 録音中は枠の中のキャンバスに波形を描く（正常系）
   test("voice_wave", () => {

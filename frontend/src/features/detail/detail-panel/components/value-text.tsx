@@ -38,7 +38,7 @@ const LinkedValue = ({ source, links, mediaBlocked }: { source: string; links: V
   useEffect(() => {
     const root = host.current;
     if (root === null || status !== "ready") return undefined;
-    const rendered = renderMarkdown(source, { table: true });
+    const rendered = renderMarkdown({ source, table: true });
     root.replaceChildren(rendered);
     decorateMarkdown({ root: rendered, fold: false });
     linkBody({ root: rendered, index, selfId, onOpen, source, threads, ...(onOpenThread === undefined ? {} : { onOpenThread }) });

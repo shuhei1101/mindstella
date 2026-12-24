@@ -20,7 +20,7 @@ type LocalRuleFieldProps = {
   /** 溜める依頼の応答を待っているか */
   staging: boolean;
   /** 編集した本文を保存待ちに溜め、溜め終えたら `done` を呼ぶ */
-  onStage: (text: string, done: () => void) => void;
+  onStage: (input: { text: string; done: () => void }) => void;
   /** 溜めた編集を取り消す */
   onDiscard: () => void;
   /** 適用していない本文の入力があるかが変わった */
@@ -99,7 +99,7 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
           text={draft ?? shown ?? ""}
           staging={staging}
           onText={setDraft}
-          onStage={(text) => { onStage(text, leave); }}
+          onStage={(text) => { onStage({ text, done: leave }); }}
           onCancel={leave}
           onDirtyChange={onDirtyChange}
         />

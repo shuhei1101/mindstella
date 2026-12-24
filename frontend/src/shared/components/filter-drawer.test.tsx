@@ -23,7 +23,7 @@ describe("FilterDrawer", () => {
     // 実行
     await userEvent.click(screen.getByRole("checkbox", { name: /保留/ }));
     // 検証
-    expect(onToggleValue).toHaveBeenCalledWith("status", "保留");
+    expect(onToggleValue).toHaveBeenCalledWith({ key: "status", value: "保留" });
   });
 
   // プリセットを選ぶ（正常系）
@@ -85,8 +85,8 @@ describe("FilterDrawer", () => {
       vi.advanceTimersByTime(499);
     });
     // 検証（打つたびに通知し、500ms の前には区切らない）
-    expect(onTextChange).toHaveBeenNthCalledWith(1, "title", "画");
-    expect(onTextChange).toHaveBeenNthCalledWith(2, "title", "画面");
+    expect(onTextChange).toHaveBeenNthCalledWith(1, { key: "title", text: "画" });
+    expect(onTextChange).toHaveBeenNthCalledWith(2, { key: "title", text: "画面" });
     expect(onTextCommit).not.toHaveBeenCalled();
     // 実行
     finish(input);
@@ -112,7 +112,7 @@ describe("FilterDrawer", () => {
     // 実行（確定）
     fireEvent.compositionEnd(input, { data: "保存先" });
     // 検証
-    expect(onTextChange.mock.calls).toEqual([["title", "保存先"]]);
+    expect(onTextChange.mock.calls).toEqual([[{ key: "title", text: "保存先" }]]);
     expect(input).toHaveValue("保存先");
   });
 

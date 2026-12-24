@@ -139,7 +139,7 @@ const centralTail = ({ centrals, start }: { centrals: readonly Uint8Array<ArrayB
 };
 
 /** ファイルを並びの順に入れた STORE の zip を `Blob` で返却する */
-export const buildStoredZip = async (entries: readonly ZipEntry[], modified: Date): Promise<Blob> => {
+export const buildStoredZip = async ({ entries, modified }: { entries: readonly ZipEntry[]; modified: Date }): Promise<Blob> => {
   const { time, date } = dosDateTime(modified);
   const encoder = new TextEncoder();
   const parts: BlobPart[] = [];

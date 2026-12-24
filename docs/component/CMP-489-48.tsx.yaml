@@ -116,7 +116,7 @@ events:
     description: 使う側が 昇順 → 降順 → 解除 と巡る
   - name: 絞り込み
     when: チップの × か「すべて解除」を押したとき
-    value: '`onFilter(key, values)`（引数は key と値の配列）'
+    value: '`onFilter(filters)`（引数は解除した後の条件）'
     description: 使う側が `filters` を変えて表と絞り込みのドロワーを再描画する。サーバーの配信では、外した後の条件をその画面の条件としてそのタブの保存領域に残す（配る書き出しでは残さない）
   - name: ピン留め
     when: 見出しのピンのボタンを押したとき
@@ -132,7 +132,7 @@ events:
     value: '`onResetColumns()`'
   - name: 詳細を開く
     when: 行のタイトルを押したとき
-    value: '`onOpenItem(id)`（引数は id）'
+    value: '`onOpenItem({id, order})`（`id` は押した行の ID、`order` は絞り込み・並べ替えを適用した行の ID の並び）'
     description: 使う側が詳細パネルを開く
   - name: タグの選択
     when: タグの列のセルのタグを押したとき（`onSelectTag` を指定したときだけタグをボタンにする）

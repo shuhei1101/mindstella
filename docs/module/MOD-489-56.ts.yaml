@@ -14,10 +14,12 @@ functions:
         type: string
         required: true
         description: 生成した関数が組んだ URL
+        passing: positional
       - name: options
         type: RequestInit
         required: false
         description: fetch の option
+        passing: positional
     returns:
       type: Promise<{data, status, headers}>
       description: orval が期待する応答

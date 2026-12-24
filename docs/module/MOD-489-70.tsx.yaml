@@ -51,7 +51,7 @@ components:
         summary: 変換中は文字の変更を通知せず、確定した文字で 1 回通知する
         condition: '`texts` にタイトルの列を持つドロワーで、欄で `compositionstart` → `ほ`・`ほぞ` の `input`（`isComposing: true`）→ `compositionend`（値 `保存先`）を発生させる'
         mock: '`onTextChange`（呼ばれた引数を記録する関数）'
-        expected: 変換中は `onTextChange` が呼ばれず、`compositionend` の後に `(title, 保存先)` で 1 回だけ呼ばれる。欄の値は `保存先`
+        expected: '変換中は `onTextChange` が呼ばれず、`compositionend` の後に `{key: title, text: 保存先}` で 1 回だけ呼ばれる。欄の値は `保存先`'
       - name: test_filter_drawer_when_escape
         case: 正常
         summary: 閉じるボタンのツールチップと Esc
@@ -67,8 +67,8 @@ components:
     container: frontend/src/shared/components/filter-drawer.tsx
 notes:
   単体テスト: 同じフォルダの `filter-drawer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  文字の条件の区切り: 列の文字の条件の入力欄は、打つたびに `onTextChange(key, text)` を呼び、入力が 500ms 止まったとき・Enter を押したとき・入力欄からフォーカスが離れたときに `onTextCommit()` を 1 回呼ぶ（どれかで呼んだら待ちのタイマーを止める）
-  Esc で閉じる: ドロワーの `onKeyDown` を削除し、`useEscapeLayer("drawer", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
+  文字の条件の区切り: 列の文字の条件の入力欄は、打つたびに `onTextChange({key, text})` を呼び、入力が 500ms 止まったとき・Enter を押したとき・入力欄からフォーカスが離れたときに `onTextCommit()` を 1 回呼ぶ（どれかで呼んだら待ちのタイマーを止める）
+  Esc で閉じる: 'ドロワーの `onKeyDown` を削除し、`useEscapeLayer({layer: "drawer", onEscape: onClose})`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする'
   閉じた後のフォーカス: '`useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("filter")] })`（モジュール構成『use-focus-return』『focus-targets』）を呼ぶ。後ろの画面の `inert` は、ドロワーを閉じる描画と同時に外れている'
   幅 900px 以下の重なり順: '横の CSS Modules で、幅 900px 以下のドロワーを `z-index: 34`、グレーアウトを `z-index: 32` にし、画面全体に広がる右のパネル（`z-index: 30`）より前に出す。幅 901px 以上はドロワーを 30、グレーアウトを 20 にする。重なり順は結合テスト（インターフェース定義『プレビューを開く』の「正常系（開いているパネルの後ろへフォーカスを移さない）」）で確認する'
 visibility: internal
