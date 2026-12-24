@@ -43,3 +43,4 @@ notes:
     | --- | --- | --- | --- |
     | `theme`・`cssVariablesResolver` | テーマ・トークン・tokens・theme・デザインの値 | `shared/styles/tokens.css`（`:root` の 3 ティアのトークン）・`shared/stores/theme-store.ts`（ライト / ダークの状態） | `tokens.css` と同じ役割で、置き場所を規約『Mantine のスタイル』のテーマへ移す。値を移した後に `tokens.css` を削除する。`theme-store.ts` は役割が違う（どちらの配色を選んでいるか）ためそのまま使用し、`MantineProvider` の `forceColorScheme` に指定する |
   アイコンのみのボタンの大きさ: '`theme.module.css` の `.actionIcon` は `min-width: 0`・`min-height: 0` で使用する側が小さくできるようにし、`flex-shrink: 0` で、長い値と 1 行に並べた場合も縮まないようにする（`width`・`height` の上書きはそのまま有効）。jsdom はレイアウトを持たないため、縮まないことは結合テスト（画面設計『レビュー中の書き込み』）で確認する'
+  入力欄のラベルの太さ: '`Input.Label` の文字を、画面のほかのラベルと同じ太さ（500）にする。Mantine は `Input.Label` のクラスをテーマの `InputWrapper` から参照するため、`InputWrapper.extend` の `classNames.label` に `theme.module.css` の `.inputLabel` を指定する。jsdom は CSS Modules の値を適用しないため、太さは実ブラウザで確認する'

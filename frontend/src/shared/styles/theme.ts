@@ -1,5 +1,5 @@
 // デザイン方針の値を Mantine のテーマ 1 つに集約し、テーマに無い値を --mantine- で始まる CSS 変数として追加する
-import { ActionIcon, Button, Checkbox, createTheme, Input, Menu, Modal, ModalHeader, ModalRoot, Popover, rem, Textarea, type CSSVariablesResolver, type VariantColorsResolver } from "@mantine/core";
+import { ActionIcon, Button, Checkbox, createTheme, Input, InputWrapper, Menu, Modal, ModalHeader, ModalRoot, Popover, rem, Textarea, type CSSVariablesResolver, type VariantColorsResolver } from "@mantine/core";
 
 import breakpoints from "./breakpoints.json";
 import classes from "./theme.module.css";
@@ -103,6 +103,8 @@ export const theme = createTheme({
       classNames: { wrapper: classes.inputWrapper, input: classes.input },
       vars: () => ({ wrapper: { "--input-height": "var(--mantine-size-control)", "--input-fz": "var(--mantine-font-size-sm)", "--input-radius": "var(--mantine-radius-sm)" } }),
     }),
+    // 入力欄のラベル（Input.Label）は中太（Mantine は InputWrapper の指定を参照する）
+    InputWrapper: InputWrapper.extend({ classNames: { label: classes.inputLabel } }),
     // テキストエリアは上下の余白も 8px
     Textarea: Textarea.extend({ vars: () => ({ wrapper: { "--input-padding-y": rem(8) } }) }),
     // チェックボックスは 16px の正方形を主な色で塗る
