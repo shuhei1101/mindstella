@@ -233,7 +233,7 @@ def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> Non
 @pytest.mark.parametrize(
     "error",
     [
-        pytest.param(subprocess.TimeoutExpired("python", 7.0), id="timeout"),
+        pytest.param(subprocess.TimeoutExpired("python", 9.0), id="timeout"),
         pytest.param(subprocess.CalledProcessError(1, "python"), id="exit-code"),
         pytest.param(FileNotFoundError("python"), id="no-python"),
         pytest.param(ValueError("empty"), id="empty"),

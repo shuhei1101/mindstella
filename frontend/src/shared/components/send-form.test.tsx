@@ -206,18 +206,23 @@ describe("SendForm", () => {
 
   // 右端のボタンで終えた後は、失敗した場合のみ入力欄へフォーカスを移す（正常系）
   test.each([
-    { name: "insert", finishing: "insert" as const, statuses: ["inserted"] as const, focuses: 1 },
-    { name: "saved", finishing: "submit" as const, statuses: ["idle", "saved"] as const, focuses: 0 },
-    { name: "failed_later", finishing: "submit" as const, statuses: ["idle", "voice-failed"] as const, focuses: 1 },
-    { name: "failed_at_once", finishing: "submit" as const, statuses: ["voice-failed"] as const, focuses: 1 },
-  ])("send_form_when_voice_finished_focus ($name)", ({ finishing, statuses, focuses }) => {
+    { name: "insert", finishing: "insert" as const, steps: [{ voice: "idle", status: "inserted" }] as const, focuses: 1 },
+    { name: "saved", finishing: "submit" as const, steps: [{ voice: "idle", status: "idle" }, { voice: "idle", status: "saved" }] as const, focuses: 0 },
+    { name: "failed_later", finishing: "submit" as const, steps: [{ voice: "idle", status: "idle" }, { voice: "idle", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "failed_at_once", finishing: "submit" as const, steps: [{ voice: "idle", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "stopped_later", finishing: "submit" as const, steps: [{ voice: "idle", status: "idle" }, { voice: "disabled", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "stopped_at_once", finishing: "submit" as const, steps: [{ voice: "disabled", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "restored_submit", finishing: "submit" as const, steps: [{ voice: "restored", status: "idle" }, { voice: "restored", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "restored_insert", finishing: "insert" as const, steps: [{ voice: "restored", status: "idle" }, { voice: "restored", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "other_input", finishing: "submit" as const, steps: [{ voice: "disabled", status: "idle" }, { voice: "disabled", status: "voice-failed" }] as const, focuses: 0 },
+  ])("send_form_when_voice_finished_focus ($name)", ({ finishing, steps, focuses }) => {
     // 準備
     const props = { target: "D-1", loc: null, body: "確認: ", onSubmit: vi.fn(), onInput: vi.fn() };
     const { rerender } = render(<SendForm {...props} status="idle" voice="transcribing" finishing={finishing} />);
     const focused = vi.fn();
     screen.getByRole("textbox").addEventListener("focus", focused);
     // 実行
-    statuses.forEach((status) => { rerender(<SendForm {...props} status={status} voice="idle" />); });
+    steps.forEach((step) => { rerender(<SendForm {...props} {...step} />); });
     // 検証
     expect(focused).toHaveBeenCalledTimes(focuses);
   });
