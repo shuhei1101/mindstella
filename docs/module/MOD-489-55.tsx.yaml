@@ -6,7 +6,7 @@ components:
     title: SPA のルート
     kind: 画面
     usecase: プレビューを開く
-    summary: '`validateSearch` に `parsePreviewSearch`、loader に `previewQueries` の先読み、component に `PreviewShell` を使う'
+    summary: '`validateSearch` に `parsePreviewSearch`、loader に `prefetchPreview`、component に `PreviewShell` を使う'
     container: frontend/src/routes/index.tsx
     refs:
       - IF-489-70#

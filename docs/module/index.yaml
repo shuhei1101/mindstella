@@ -612,3 +612,5 @@ items:
     summary: プレビュー / inert-scope
   - page: MOD-1051-1.ts.yaml
     summary: ストーリーの play で、操作が有効になるまで待って操作する共通の処理
+  - page: MOD-1053-1.tsx.yaml
+    summary: 画面のストーリーを、URL の search を持つルーターの中で描く
