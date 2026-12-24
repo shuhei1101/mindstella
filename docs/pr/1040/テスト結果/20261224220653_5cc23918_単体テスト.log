@@ -1,0 +1,2076 @@
+Red のログ（実装の前）。
+fail 50 件は、stop_session・restart_session・list_workspaces の引数の変更と、設計書に記載した _CliArgs・_KindRow・_StatusRow が実装に無いことによる。
+pass は、型の注釈・bool の引数の指定方法・ESLint の違反のみを修正した既存のテストで、確認する振る舞いは develop の b57ca3ac に既にある。新規のテスト関数は無い。
+
+$ pytest tests/unit
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 3055 items
+
+tests/unit/scripts/test_answer_to_adopted_option.py .....                [  0%]
+tests/unit/scripts/test_api.py ..........                                [  0%]
+tests/unit/scripts/test_backup.py ..........                             [  0%]
+tests/unit/scripts/test_body_to_docs_path.py .                           [  0%]
+tests/unit/scripts/test_builder.py ..................................... [  2%]
+.........................                                                [  2%]
+tests/unit/scripts/test_change_detection.py ............................ [  3%]
+....................                                                     [  4%]
+tests/unit/scripts/test_check_env.py ........................            [  5%]
+tests/unit/scripts/test_checker.py ..................................... [  6%]
+.....                                                                    [  6%]
+tests/unit/scripts/test_choice_notes_to_threads.py .....                 [  6%]
+tests/unit/scripts/test_claude_input.py ................................ [  7%]
+......................................                                   [  9%]
+tests/unit/scripts/test_commands.py .................................... [ 10%]
+........................................................                 [ 12%]
+tests/unit/scripts/test_comments.py .................................... [ 13%]
+........................................................................ [ 15%]
+....                                                                     [ 15%]
+tests/unit/scripts/test_doc_completion.py ..........................     [ 16%]
+tests/unit/scripts/test_edits.py ....................................... [ 17%]
+..............                                                           [ 18%]
+tests/unit/scripts/test_ensure_server.py ............................... [ 19%]
+........................................................................ [ 21%]
+......................                                                   [ 22%]
+tests/unit/scripts/test_external_docs.py ............................... [ 23%]
+...................................                                      [ 24%]
+tests/unit/scripts/test_favorites.py .............                       [ 25%]
+tests/unit/scripts/test_field_to_playbooks.py ....                       [ 25%]
+tests/unit/scripts/test_files_serve.py ................................. [ 26%]
+........................                                                 [ 27%]
+tests/unit/scripts/test_glossary_tables.py ...................           [ 27%]
+tests/unit/scripts/test_graph.py .........                               [ 27%]
+tests/unit/scripts/test_history.py ..................................... [ 29%]
+...........                                                              [ 29%]
+tests/unit/scripts/test_home_settings.py ...................             [ 30%]
+tests/unit/scripts/test_html_body.py ...................                 [ 30%]
+tests/unit/scripts/test_ids.py ....                                      [ 30%]
+tests/unit/scripts/test_inject_session.py ....................           [ 31%]
+tests/unit/scripts/test_kinds.py .................................       [ 32%]
+tests/unit/scripts/test_launch.py ............                           [ 32%]
+tests/unit/scripts/test_loc_to_quote.py ......                           [ 33%]
+tests/unit/scripts/test_local_rule.py .........                          [ 33%]
+tests/unit/scripts/test_locations.py ................................... [ 34%]
+...................                                                      [ 35%]
+tests/unit/scripts/test_markdown_bodies_to_mark_md.py ....               [ 35%]
+tests/unit/scripts/test_mdmark_documents.py .....                        [ 35%]
+tests/unit/scripts/test_mdmark_ref.py .................................. [ 36%]
+.....                                                                    [ 36%]
+tests/unit/scripts/test_meta_to_history_yaml.py .                        [ 36%]
+tests/unit/scripts/test_migration_coverage.py ..........                 [ 37%]
+tests/unit/scripts/test_migration_gate.py .....                          [ 37%]
+tests/unit/scripts/test_migration_ops.py ......................          [ 38%]
+tests/unit/scripts/test_migrator.py .................................... [ 39%]
+.........                                                                [ 39%]
+tests/unit/scripts/test_move_bodies_to_root.py ......                    [ 39%]
+tests/unit/scripts/test_notify.py ...................................... [ 40%]
+                                                                         [ 40%]
+tests/unit/scripts/test_place_source_config.py .....                     [ 41%]
+tests/unit/scripts/test_presets.py ....................                  [ 41%]
+tests/unit/scripts/test_preview_hooks.py ............................... [ 42%]
+.......                                                                  [ 43%]
+tests/unit/scripts/test_project_index.py ............................... [ 44%]
+.......................................                                  [ 45%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py .........      [ 45%]
+tests/unit/scripts/test_read_point.py .................                  [ 46%]
+tests/unit/scripts/test_readme.py ..........                             [ 46%]
+tests/unit/scripts/test_reflection_restart.py .......................... [ 47%]
+...................................                                      [ 48%]
+tests/unit/scripts/test_refs_to_related.py ..                            [ 48%]
+tests/unit/scripts/test_register.py ..................................s. [ 49%]
+..........                                                               [ 50%]
+tests/unit/scripts/test_remove_confirmed.py .....                        [ 50%]
+tests/unit/scripts/test_remove_discussion_keys.py .....                  [ 50%]
+tests/unit/scripts/test_remove_network_look.py ......                    [ 50%]
+tests/unit/scripts/test_remove_preview_port.py ....                      [ 50%]
+tests/unit/scripts/test_remove_tag_vocabulary.py ...                     [ 50%]
+tests/unit/scripts/test_remove_transcription_action.py ............      [ 51%]
+tests/unit/scripts/test_removed_kinds_to_plural.py .....                 [ 51%]
+tests/unit/scripts/test_rename_source_config.py ....                     [ 51%]
+tests/unit/scripts/test_rename_type_keys.py .....                        [ 51%]
+tests/unit/scripts/test_reset_unread.py ............                     [ 52%]
+tests/unit/scripts/test_reset_unsupported_mdmark_version.py .........    [ 52%]
+tests/unit/scripts/test_resume.py ....................                   [ 53%]
+tests/unit/scripts/test_rules.py .............                           [ 53%]
+tests/unit/scripts/test_serve.py ....................................... [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+.....................................................................    [ 61%]
+tests/unit/scripts/test_server.py ...................................... [ 62%]
+FF...........................................                            [ 64%]
+tests/unit/scripts/test_server_log.py .................                  [ 64%]
+tests/unit/scripts/test_session_hook.py ....................             [ 65%]
+tests/unit/scripts/test_sessions.py .................................... [ 66%]
+.FFFFFF..............FFFFFFF........................FFFFFFFFFFF..F...... [ 69%]
+.....FFFFFFFFFFFFF.....................FFF................FFF........... [ 71%]
+.....                                                                    [ 71%]
+tests/unit/scripts/test_settings_update.py ............................. [ 72%]
+..................                                                       [ 73%]
+tests/unit/scripts/test_single_flight.py ....                            [ 73%]
+tests/unit/scripts/test_staging.py ..................................... [ 74%]
+...........                                                              [ 74%]
+tests/unit/scripts/test_startup.py ..................................... [ 76%]
+.................................................................        [ 78%]
+tests/unit/scripts/test_state.py .................................       [ 79%]
+tests/unit/scripts/test_stop_after_response.py ........                  [ 79%]
+tests/unit/scripts/test_store.py ....................................... [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+                                                                         [ 85%]
+tests/unit/scripts/test_submissions_to_threads.py ......                 [ 85%]
+tests/unit/scripts/test_tag_text.py ...............                      [ 86%]
+tests/unit/scripts/test_tags_to_objects.py ...                           [ 86%]
+tests/unit/scripts/test_tags_to_vocabulary.py ....                       [ 86%]
+tests/unit/scripts/test_temp_server.py ..........                        [ 86%]
+tests/unit/scripts/test_text_serve.py ..............                     [ 87%]
+tests/unit/scripts/test_threads.py ..................................... [ 88%]
+........................................................................ [ 90%]
+.........................................                                [ 92%]
+tests/unit/scripts/test_transcriber.py ....                              [ 92%]
+tests/unit/scripts/test_transcriber_registry.py ......                   [ 92%]
+tests/unit/scripts/test_usage_watch.py ....................              [ 93%]
+tests/unit/scripts/test_versions.py ......................               [ 93%]
+tests/unit/scripts/test_voice_paste.py ......................            [ 94%]
+tests/unit/scripts/test_workspace_id.py ..                               [ 94%]
+tests/unit/scripts/test_workspaces.py .................................. [ 95%]
+........................................................FFF......        [ 97%]
+tests/unit/test_isolated_environment.py .......                          [ 98%]
+tests/unit/test_module_names.py F.                                       [ 98%]
+tests/unit/test_port_helpers.py ...                                      [ 98%]
+tests/unit/test_record_schemas.py ..................................     [ 99%]
+tests/unit/tools/test_lint_imports.py .................                  [100%]
+
+=================================== FAILURES ===================================
+__________ test_build_server_restart_session_resume[new-conversation] __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46cc8e50>
+arguments = {'resume': False}, expected = False
+
+    @pytest.mark.parametrize(
+        ("arguments", "expected"),
+        [
+            pytest.param({"resume": False}, False, id="new-conversation"),
+            pytest.param({}, None, id="omitted"),
+        ],
+    )
+    def test_build_server_restart_session_resume(
+        monkeypatch: pytest.MonkeyPatch, arguments: dict[str, object], *, expected: bool | None
+    ) -> None:
+        """restart_session は resume をそのまま指定する（正常系）。"""
+        # 準備
+        received: list[object] = []
+    
+        def _restart(
+            workspace_id: str,
+            session_id: str | None,
+            _reason: str,
+            _ctx: object,
+            *,
+            force: bool,
+            account: str | None = None,
+            resume: bool | None = None,
+        ) -> tuple[int, dict[str, object]]:
+            received.append(resume)
+            return 202, {"session": session_id, "status": "restarting", "warnings": []}
+    
+        monkeypatch.setattr(server.sessions, "restart_session", _restart)
+        mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+        # 実行
+        result = _run_async(
+            mcp_server.call_tool(
+                "restart_session",
+                {"workspace_id": "mindstella-ws-000000", "session_id": "S-0123456789ab", **arguments},
+            )
+        )
+        # 検証
+        assert isinstance(result, CallToolResult)
+>       assert result.is_error is False
+E       AssertionError: assert True is False
+E        +  where True = CallToolResult(meta=None, content=[TextContent(type='text', text='エラー: 予期しないエラー（TypeError）: test_build_server_restart_...y argument) were given', annotations=None, meta=None)], structured_content=None, is_error=True, result_type='complete').is_error
+
+tests/unit/scripts/test_server.py:944: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    server:server.py:1323 ツールの予期しないエラー
+Traceback (most recent call last):
+  File "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/plugins/mindstella/skills/mindmap/scripts/server.py", line 1318, in call_tool
+    payload = handler()
+  File "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/plugins/mindstella/skills/mindmap/scripts/server.py", line 534, in call
+    return run()
+  File "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/plugins/mindstella/skills/mindmap/scripts/server.py", line 1161, in <lambda>
+    lambda: sessions.restart_session(
+            ~~~~~~~~~~~~~~~~~~~~~~~~^
+        workspace_id, session_id, "api", force, context, resume=resume
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )[1],
+    ^
+TypeError: test_build_server_restart_session_resume.<locals>._restart() takes 4 positional arguments but 5 positional arguments (and 1 keyword-only argument) were given
+______________ test_build_server_restart_session_resume[omitted] _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe471227b0>
+arguments = {}, expected = None
+
+    @pytest.mark.parametrize(
+        ("arguments", "expected"),
+        [
+            pytest.param({"resume": False}, False, id="new-conversation"),
+            pytest.param({}, None, id="omitted"),
+        ],
+    )
+    def test_build_server_restart_session_resume(
+        monkeypatch: pytest.MonkeyPatch, arguments: dict[str, object], *, expected: bool | None
+    ) -> None:
+        """restart_session は resume をそのまま指定する（正常系）。"""
+        # 準備
+        received: list[object] = []
+    
+        def _restart(
+            workspace_id: str,
+            session_id: str | None,
+            _reason: str,
+            _ctx: object,
+            *,
+            force: bool,
+            account: str | None = None,
+            resume: bool | None = None,
+        ) -> tuple[int, dict[str, object]]:
+            received.append(resume)
+            return 202, {"session": session_id, "status": "restarting", "warnings": []}
+    
+        monkeypatch.setattr(server.sessions, "restart_session", _restart)
+        mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+        # 実行
+        result = _run_async(
+            mcp_server.call_tool(
+                "restart_session",
+                {"workspace_id": "mindstella-ws-000000", "session_id": "S-0123456789ab", **arguments},
+            )
+        )
+        # 検証
+        assert isinstance(result, CallToolResult)
+>       assert result.is_error is False
+E       AssertionError: assert True is False
+E        +  where True = CallToolResult(meta=None, content=[TextContent(type='text', text='エラー: 予期しないエラー（TypeError）: test_build_server_restart_...y argument) were given', annotations=None, meta=None)], structured_content=None, is_error=True, result_type='complete').is_error
+
+tests/unit/scripts/test_server.py:944: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    server:server.py:1323 ツールの予期しないエラー
+Traceback (most recent call last):
+  File "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/plugins/mindstella/skills/mindmap/scripts/server.py", line 1318, in call_tool
+    payload = handler()
+  File "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/plugins/mindstella/skills/mindmap/scripts/server.py", line 534, in call
+    return run()
+  File "/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations/plugins/mindstella/skills/mindmap/scripts/server.py", line 1161, in <lambda>
+    lambda: sessions.restart_session(
+            ~~~~~~~~~~~~~~~~~~~~~~~~^
+        workspace_id, session_id, "api", force, context, resume=resume
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )[1],
+    ^
+TypeError: test_build_server_restart_session_resume.<locals>._restart() takes 4 positional arguments but 5 positional arguments (and 1 keyword-only argument) were given
+______________________________ test_stop_session _______________________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session0/state'), tmux=<test_ses...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46978600>)
+clock = <test_sessions.FakeClock object at 0x72fe46e7bc50>, log = []
+
+    def test_stop_session(ctx: SessionsContext, clock: FakeClock, log: list[tuple[object, ...]]) -> None:
+        """すぐに 202 を返却し、/exit を貼って止める。"""
+        _write_session(ctx)
+        observed: list[SessionState] = []
+>       status, body = sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, observed)
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:779: TypeError
+___________________________ test_stop_session_waits ____________________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_waits0/state'), tmux=<te...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe467cc7c0>)
+clock = <test_sessions.FakeClock object at 0x72fe479a52b0>, log = []
+
+    def test_stop_session_waits(ctx: SessionsContext, clock: FakeClock, log: list[tuple[object, ...]]) -> None:
+        """応答の途中なら、responding が偽になってから /exit を貼る。"""
+        _write_session(ctx, responding=True)
+    
+        def finish(count: int) -> None:
+            """2 回目の確認の後に応答を終える。"""
+            if count == 2:
+                state.update_session(
+                    ctx.state_root,
+                    WORKSPACE_ID,
+                    lambda current: None if current is None else current.replace(responding=False),
+                )
+    
+        clock.on_sleep = finish
+>       sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:804: TypeError
+_________________________ test_stop_session_wait_limit _________________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_wait_limit0/state'), tmu...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe467ce2e0>)
+clock = <test_sessions.FakeClock object at 0x72fe479a6510>, log = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe467cc980>
+
+    def test_stop_session_wait_limit(
+        ctx: SessionsContext, clock: FakeClock, log: list[tuple[object, ...]], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """上限を過ぎたら止めずに pending_write を真にし、running に戻す。"""
+        monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "2")
+        _write_session(ctx, responding=True)
+>       sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:815: TypeError
+__________________________ test_stop_session_crashed ___________________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_crashed0/state'), tmux=<...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe467cfe70>)
+clock = <test_sessions.FakeClock object at 0x72fe47cbec30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe467ce820>
+
+    def test_stop_session_crashed(
+        ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """落ちていれば 200 で停止済みにし、落ちていた旨を添えて commit する。"""
+        summaries = _record_commits(monkeypatch)
+        _write_session(ctx)
+        ctx.tmux.pane_alive = False
+>       status, body = sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, [])
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:842: TypeError
+___________________________ test_stop_session_forced ___________________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_forced0/state'), tmux=<t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe467cf3f0>)
+clock = <test_sessions.FakeClock object at 0x72fe471afad0>, log = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe467cf230>
+
+    def test_stop_session_forced(
+        ctx: SessionsContext, clock: FakeClock, log: list[tuple[object, ...]], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """強制なら応答の終了を待たずに SIGTERM と kill-session で止め、強制の旨を添えて commit する。"""
+        summaries = _record_commits(monkeypatch)
+        killed: list[tuple[int, int]] = []
+        monkeypatch.setattr(sessions.os, "kill", fake_like(sessions.os.kill)(lambda pid, sig: killed.append((pid, sig))))
+        _write_session(ctx, responding=True)
+>       status, _body = sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=True, spawn=_spawn(ctx, [])
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:859: TypeError
+________________________ test_stop_session_thread_error ________________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_thread_error0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe467cf8c0>)
+clock = <test_sessions.FakeClock object at 0x72fe471af650>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72fe467cfd20>
+
+    def test_stop_session_thread_error(
+        ctx: SessionsContext, clock: FakeClock, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """止める間の例外は記録し、running に戻して last_error に段階を入れる。"""
+        _write_session(ctx)
+        ctx.tmux.fail_on_exit_paste = True
+        with caplog.at_level(logging.ERROR):
+>           sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, []))
+E           TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:877: TypeError
+__________________ test_stop_session_when_notifying[stopping] __________________
+
+force = False, written = None, reason = 'stop_requested'
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_when_notifyi0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe468ebc40>)
+clock = <test_sessions.FakeClock object at 0x72fe49a59440>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe468eb000>
+stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("force", "written", "reason"),
+        [
+            pytest.param(False, None, "stop_requested", id="stopping"),
+            pytest.param(False, "stopped", "stop_requested", id="session-end-first"),
+            pytest.param(False, "crashed", "stop_requested", id="closed-while-stopping"),
+            pytest.param(True, None, "force_stopped", id="forced"),
+        ],
+    )
+    def test_stop_session_when_notifying(
+        *,
+        force: bool,
+        written: str | None,
+        reason: str,
+        ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """止め終えたときに停止の依頼か強制停止を 1 回通知する（正常系）。"""
+        # 準備
+        monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
+        _write_session(ctx)
+        # 実行
+>       sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, _set_status(ctx, written))
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1112: TypeError
+_____________ test_stop_session_when_notifying[session-end-first] ______________
+
+force = False, written = 'stopped', reason = 'stop_requested'
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_when_notifyi1/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe473599b0>)
+clock = <test_sessions.FakeClock object at 0x72fe49a2f750>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe47359ef0>
+stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("force", "written", "reason"),
+        [
+            pytest.param(False, None, "stop_requested", id="stopping"),
+            pytest.param(False, "stopped", "stop_requested", id="session-end-first"),
+            pytest.param(False, "crashed", "stop_requested", id="closed-while-stopping"),
+            pytest.param(True, None, "force_stopped", id="forced"),
+        ],
+    )
+    def test_stop_session_when_notifying(
+        *,
+        force: bool,
+        written: str | None,
+        reason: str,
+        ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """止め終えたときに停止の依頼か強制停止を 1 回通知する（正常系）。"""
+        # 準備
+        monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
+        _write_session(ctx)
+        # 実行
+>       sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, _set_status(ctx, written))
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1112: TypeError
+___________ test_stop_session_when_notifying[closed-while-stopping] ____________
+
+force = False, written = 'crashed', reason = 'stop_requested'
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_when_notifyi2/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47359d30>)
+clock = <test_sessions.FakeClock object at 0x72fe47cfcff0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe47359240>
+stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("force", "written", "reason"),
+        [
+            pytest.param(False, None, "stop_requested", id="stopping"),
+            pytest.param(False, "stopped", "stop_requested", id="session-end-first"),
+            pytest.param(False, "crashed", "stop_requested", id="closed-while-stopping"),
+            pytest.param(True, None, "force_stopped", id="forced"),
+        ],
+    )
+    def test_stop_session_when_notifying(
+        *,
+        force: bool,
+        written: str | None,
+        reason: str,
+        ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """止め終えたときに停止の依頼か強制停止を 1 回通知する（正常系）。"""
+        # 準備
+        monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
+        _write_session(ctx)
+        # 実行
+>       sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, _set_status(ctx, written))
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1112: TypeError
+___________________ test_stop_session_when_notifying[forced] ___________________
+
+force = True, written = None, reason = 'force_stopped'
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_when_notifyi3/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4735aac0>)
+clock = <test_sessions.FakeClock object at 0x72fe47cfc870>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe4735a510>
+stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("force", "written", "reason"),
+        [
+            pytest.param(False, None, "stop_requested", id="stopping"),
+            pytest.param(False, "stopped", "stop_requested", id="session-end-first"),
+            pytest.param(False, "crashed", "stop_requested", id="closed-while-stopping"),
+            pytest.param(True, None, "force_stopped", id="forced"),
+        ],
+    )
+    def test_stop_session_when_notifying(
+        *,
+        force: bool,
+        written: str | None,
+        reason: str,
+        ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """止め終えたときに停止の依頼か強制停止を 1 回通知する（正常系）。"""
+        # 準備
+        monkeypatch.setattr(sessions.os, "kill", ignoring_args(lambda: None))
+        _write_session(ctx)
+        # 実行
+>       sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=force, spawn=_spawn_after(ctx, _set_status(ctx, written))
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1112: TypeError
+_________________ test_stop_session_when_stop_failed[crashed] __________________
+
+pane_alive = False, final_status = 'crashed'
+notices = [('mindstella-家計簿-3f2a9c', 'stop_failed')]
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_when_stop_fa0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4735b9a0>)
+clock = <test_sessions.FakeClock object at 0x72fe4603deb0>, stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("pane_alive", "final_status", "notices"),
+        [
+            pytest.param(False, "crashed", [(WORKSPACE_ID, "stop_failed")], id="crashed"),
+            pytest.param(True, "running", [], id="alive"),
+        ],
+    )
+    def test_stop_session_when_stop_failed(
+        *,
+        pane_alive: bool,
+        final_status: str,
+        notices: list[tuple[str, str]],
+        ctx: SessionsContext,
+        clock: FakeClock,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """止める間の失敗で crashed に戻したときだけ停止処理の失敗を通知する（異常系）。"""
+        # 準備
+        _write_session(ctx)
+        ctx.tmux.fail_on_exit_paste = True
+    
+        def die() -> None:
+            """止める処理の前にペインの生死を決める。"""
+            ctx.tmux.pane_alive = pane_alive
+    
+        # 実行
+>       sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn_after(ctx, die))
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1146: TypeError
+__________________ test_stop_session_when_stop_failed[alive] ___________________
+
+pane_alive = True, final_status = 'running', notices = []
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_when_stop_fa1/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4735b770>)
+clock = <test_sessions.FakeClock object at 0x72fe479806d0>, stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("pane_alive", "final_status", "notices"),
+        [
+            pytest.param(False, "crashed", [(WORKSPACE_ID, "stop_failed")], id="crashed"),
+            pytest.param(True, "running", [], id="alive"),
+        ],
+    )
+    def test_stop_session_when_stop_failed(
+        *,
+        pane_alive: bool,
+        final_status: str,
+        notices: list[tuple[str, str]],
+        ctx: SessionsContext,
+        clock: FakeClock,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """止める間の失敗で crashed に戻したときだけ停止処理の失敗を通知する（異常系）。"""
+        # 準備
+        _write_session(ctx)
+        ctx.tmux.fail_on_exit_paste = True
+    
+        def die() -> None:
+            """止める処理の前にペインの生死を決める。"""
+            ctx.tmux.pane_alive = pane_alive
+    
+        # 実行
+>       sessions.stop_session(WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn_after(ctx, die))
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1146: TypeError
+____________________ test_stop_session_when_crashed_before _____________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_stop_session_when_crashed0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe484d1a90>)
+clock = <test_sessions.FakeClock object at 0x72fe472c4e50>, stopped_notices = []
+
+    def test_stop_session_when_crashed_before(
+        ctx: SessionsContext, clock: FakeClock, stopped_notices: list[tuple[str, str]]
+    ) -> None:
+        """落ちていた MindStella のセッションへの停止は異常終了だけを通知する（正常系）。"""
+        # 準備
+        _write_session(ctx)
+        ctx.tmux.pane_alive = False
+        # 実行
+>       status, body = sessions.stop_session(
+            WORKSPACE_ID, SESSION_ID, ctx, force=False, spawn=_spawn(ctx, [])
+        )
+E       TypeError: stop_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1162: TypeError
+_____________________________ test_restart_session _____________________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session0/state'), tmux=<test_...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe468eb4d0>)
+clock = <test_sessions.FakeClock object at 0x72fe468ebd90>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session0')
+folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session0/家計簿')
+fixed_prompt_hash = None
+
+    def test_restart_session(
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        folder: Path,
+        fixed_prompt_hash: None,
+    ) -> None:
+        """起動中を止めて --resume で再起動する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        config_dir = tmp_path / "config"
+        _transcript(config_dir, folder, "c1")
+        _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash=PROMPT_HASH)
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       status, body = sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1575: TypeError
+__________________ test_restart_session_when_rejected[closed] __________________
+
+case = 'closed', stage = 'closed'
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_reje0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7db70>)
+
+    @pytest.mark.parametrize(
+        ("case", "stage"),
+        [
+            pytest.param("closed", "closed", id="closed"),
+            pytest.param("stopping", "stopping", id="stopping"),
+            pytest.param("restarting", "restarting", id="restarting"),
+        ],
+    )
+    def test_restart_session_when_rejected(case: str, stage: str, restart_ctx: SessionsContext) -> None:
+        """クローズ済み・停止の途中・再起動の途中は 409（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, status="running" if case == "closed" else case)
+        if case == "closed":
+            ctx.row["outsideRead"] = False
+        # 実行・検証
+        with pytest.raises(ApiError) as caught:
+>           sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E           TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1605: TypeError
+_________________ test_restart_session_when_rejected[stopping] _________________
+
+case = 'stopping', stage = 'stopping'
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_reje1/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7e970>)
+
+    @pytest.mark.parametrize(
+        ("case", "stage"),
+        [
+            pytest.param("closed", "closed", id="closed"),
+            pytest.param("stopping", "stopping", id="stopping"),
+            pytest.param("restarting", "restarting", id="restarting"),
+        ],
+    )
+    def test_restart_session_when_rejected(case: str, stage: str, restart_ctx: SessionsContext) -> None:
+        """クローズ済み・停止の途中・再起動の途中は 409（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, status="running" if case == "closed" else case)
+        if case == "closed":
+            ctx.row["outsideRead"] = False
+        # 実行・検証
+        with pytest.raises(ApiError) as caught:
+>           sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E           TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1605: TypeError
+________________ test_restart_session_when_rejected[restarting] ________________
+
+case = 'restarting', stage = 'restarting'
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_reje2/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7f620>)
+
+    @pytest.mark.parametrize(
+        ("case", "stage"),
+        [
+            pytest.param("closed", "closed", id="closed"),
+            pytest.param("stopping", "stopping", id="stopping"),
+            pytest.param("restarting", "restarting", id="restarting"),
+        ],
+    )
+    def test_restart_session_when_rejected(case: str, stage: str, restart_ctx: SessionsContext) -> None:
+        """クローズ済み・停止の途中・再起動の途中は 409（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, status="running" if case == "closed" else case)
+        if case == "closed":
+            ctx.row["outsideRead"] = False
+        # 実行・検証
+        with pytest.raises(ApiError) as caught:
+>           sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E           TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1605: TypeError
+_________________ test_restart_session_when_launch_failed[api] _________________
+
+reason = 'api', case = 'no-account', error_prefix = 'account:'
+notices = [('mindstella-家計簿-3f2a9c', 'restart_failed')]
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_laun0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7fcb0>)
+clock = <test_sessions.FakeClock object at 0x72fe46b7ca60>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_laun0')
+stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("reason", "case", "error_prefix", "notices"),
+        [
+            pytest.param("api", "no-account", "account:", [(WORKSPACE_ID, "restart_failed")], id="api"),
+            pytest.param("comment", "no-account", "account:", [], id="comment"),
+            pytest.param(
+                "api",
+                "plugin-missing",
+                "launch_options:",
+                [(WORKSPACE_ID, "restart_failed")],
+                id="plugin-missing",
+            ),
+        ],
+    )
+    def test_restart_session_when_launch_failed(
+        reason: str,
+        case: str,
+        error_prefix: str,
+        notices: list[tuple[str, str]],
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """起動に失敗すると crashed と last_error、契機で通知を呼び分ける（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, status="crashed")
+        ctx.tmux.session_exists = False
+        if case == "no-account":
+            ctx.tmux.pane_dead = "1:125:"
+        else:
+            state.write_launch(
+                ctx.state_root,
+                WORKSPACE_ID,
+                LaunchOptions(mcp_config=None, plugin_dirs=[str(tmp_path / "gone")]),
+            )
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1647: TypeError
+_______________ test_restart_session_when_launch_failed[comment] _______________
+
+reason = 'comment', case = 'no-account', error_prefix = 'account:', notices = []
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_laun1/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7d630>)
+clock = <test_sessions.FakeClock object at 0x72fe46b7c910>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_laun1')
+stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("reason", "case", "error_prefix", "notices"),
+        [
+            pytest.param("api", "no-account", "account:", [(WORKSPACE_ID, "restart_failed")], id="api"),
+            pytest.param("comment", "no-account", "account:", [], id="comment"),
+            pytest.param(
+                "api",
+                "plugin-missing",
+                "launch_options:",
+                [(WORKSPACE_ID, "restart_failed")],
+                id="plugin-missing",
+            ),
+        ],
+    )
+    def test_restart_session_when_launch_failed(
+        reason: str,
+        case: str,
+        error_prefix: str,
+        notices: list[tuple[str, str]],
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """起動に失敗すると crashed と last_error、契機で通知を呼び分ける（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, status="crashed")
+        ctx.tmux.session_exists = False
+        if case == "no-account":
+            ctx.tmux.pane_dead = "1:125:"
+        else:
+            state.write_launch(
+                ctx.state_root,
+                WORKSPACE_ID,
+                LaunchOptions(mcp_config=None, plugin_dirs=[str(tmp_path / "gone")]),
+            )
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1647: TypeError
+___________ test_restart_session_when_launch_failed[plugin-missing] ____________
+
+reason = 'api', case = 'plugin-missing', error_prefix = 'launch_options:'
+notices = [('mindstella-家計簿-3f2a9c', 'restart_failed')]
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_laun2/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7e120>)
+clock = <test_sessions.FakeClock object at 0x72fe46b7de80>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_laun2')
+stopped_notices = []
+
+    @pytest.mark.parametrize(
+        ("reason", "case", "error_prefix", "notices"),
+        [
+            pytest.param("api", "no-account", "account:", [(WORKSPACE_ID, "restart_failed")], id="api"),
+            pytest.param("comment", "no-account", "account:", [], id="comment"),
+            pytest.param(
+                "api",
+                "plugin-missing",
+                "launch_options:",
+                [(WORKSPACE_ID, "restart_failed")],
+                id="plugin-missing",
+            ),
+        ],
+    )
+    def test_restart_session_when_launch_failed(
+        reason: str,
+        case: str,
+        error_prefix: str,
+        notices: list[tuple[str, str]],
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """起動に失敗すると crashed と last_error、契機で通知を呼び分ける（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, status="crashed")
+        ctx.tmux.session_exists = False
+        if case == "no-account":
+            ctx.tmux.pane_dead = "1:125:"
+        else:
+            state.write_launch(
+                ctx.state_root,
+                WORKSPACE_ID,
+                LaunchOptions(mcp_config=None, plugin_dirs=[str(tmp_path / "gone")]),
+            )
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1647: TypeError
+____________________ test_restart_session_when_rate_limited ____________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_rate0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7d0f0>)
+clock = <test_sessions.FakeClock object at 0x72fe46b7d010>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46b7f700>
+stopped_notices = []
+
+    def test_restart_session_when_rate_limited(
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """利用上限の契機では止めた後に rate_limited を通知し、report-limit を呼ばない（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, responding=True)
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        commands_run: list[list[str]] = []
+    
+        def _run(args: list[str], **_kwargs: object) -> None:
+            commands_run.append(list(args))
+    
+        monkeypatch.setattr(sessions.subprocess, "run", _run)
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1677: TypeError
+_____________________ test_restart_session_when_exec_slow ______________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_exec0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7ecf0>)
+clock = <test_sessions.FakeClock object at 0x72fe46b7eac0>
+
+    def test_restart_session_when_exec_slow(restart_ctx: SessionsContext, clock: FakeClock) -> None:
+        """exec が上限までに終わらなければ kill-session してから起動する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        assert isinstance(ctx.tmux, RestartTmux)
+        ctx.tmux.close_on_exit = False
+        _write_session(ctx)
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1693: TypeError
+___________________ test_restart_session_when_write_timeout ____________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_writ0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46b7fe00>)
+clock = <test_sessions.FakeClock object at 0x72fe46b7cec0>, log = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46b7ec80>
+
+    def test_restart_session_when_write_timeout(
+        restart_ctx: SessionsContext, clock: FakeClock, log: list[tuple[object, ...]], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """最後の書き込みを待つ上限を過ぎたら再起動せず running に戻す（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "2")
+        _write_session(ctx, responding=True)
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1710: TypeError
+____________________ test_request_restart[crashed-comment] _____________________
+
+status = 'crashed', close_pending = False, reason = 'comment', expected = True
+calls = 1
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_request_restart_crashed_c0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46a40830>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46b7dcc0>
+
+    @pytest.mark.parametrize(
+        ("status", "close_pending", "reason", "expected", "calls"),
+        [
+            pytest.param("crashed", False, "comment", True, 1, id="crashed-comment"),
+            pytest.param("restarting", False, "comment", True, 0, id="restarting-comment"),
+            pytest.param("crashed", True, "comment", False, 0, id="close-pending-comment"),
+            pytest.param("running", False, "rate_limit", True, 1, id="running-rate-limit"),
+        ],
+    )
+    def test_request_restart(
+        status: str,
+        *,
+        close_pending: bool,
+        reason: str,
+        expected: bool,
+        calls: int,
+        ctx: SessionsContext,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """契機と状態で始めるかが決定する（正常系）。"""
+        # 準備
+        _write_session(ctx, status=status, close_pending=close_pending)
+        called: list[tuple[str, str | None, str, bool]] = []
+    
+        def _restart(
+            workspace_id: str, session_id: str | None, reason: str, _ctx: object, *, force: bool
+        ) -> tuple[int, dict[str, object]]:
+            """呼ばれた引数を記録する。"""
+            called.append((workspace_id, session_id, reason, force))
+            return 202, {"session": SESSION_ID, "status": "restarting", "warnings": []}
+    
+        monkeypatch.setattr(sessions, "restart_session", _restart)
+        # 実行・検証
+>       assert sessions.request_restart(WORKSPACE_ID, reason, ctx) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_sessions.py:1754: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace_id = 'mindstella-家計簿-3f2a9c', reason = 'comment'
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_request_restart_crashed_c0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46a40830>)
+
+    def request_restart(workspace_id: str, reason: str, ctx: ResidentContext) -> bool:
+        """内部の契機で再起動する。再起動を始めたか、既に再起動の途中なら True。"""
+        current = state.read_session(ctx.state_root, workspace_id)
+        if current is None:
+            return False
+        if current.status == "restarting":
+            return True
+        if reason == "comment" and current.close_pending:
+            return False
+        try:
+>           restart_session(workspace_id, None, reason, False, ctx)
+E           TypeError: test_request_restart.<locals>._restart() takes 4 positional arguments but 5 were given
+
+plugins/mindstella/skills/mindmap/scripts/sessions.py:876: TypeError
+___________________ test_request_restart[running-rate-limit] ___________________
+
+status = 'running', close_pending = False, reason = 'rate_limit'
+expected = True, calls = 1
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_request_restart_running_r0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794f000>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe4794dc50>
+
+    @pytest.mark.parametrize(
+        ("status", "close_pending", "reason", "expected", "calls"),
+        [
+            pytest.param("crashed", False, "comment", True, 1, id="crashed-comment"),
+            pytest.param("restarting", False, "comment", True, 0, id="restarting-comment"),
+            pytest.param("crashed", True, "comment", False, 0, id="close-pending-comment"),
+            pytest.param("running", False, "rate_limit", True, 1, id="running-rate-limit"),
+        ],
+    )
+    def test_request_restart(
+        status: str,
+        *,
+        close_pending: bool,
+        reason: str,
+        expected: bool,
+        calls: int,
+        ctx: SessionsContext,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """契機と状態で始めるかが決定する（正常系）。"""
+        # 準備
+        _write_session(ctx, status=status, close_pending=close_pending)
+        called: list[tuple[str, str | None, str, bool]] = []
+    
+        def _restart(
+            workspace_id: str, session_id: str | None, reason: str, _ctx: object, *, force: bool
+        ) -> tuple[int, dict[str, object]]:
+            """呼ばれた引数を記録する。"""
+            called.append((workspace_id, session_id, reason, force))
+            return 202, {"session": SESSION_ID, "status": "restarting", "warnings": []}
+    
+        monkeypatch.setattr(sessions, "restart_session", _restart)
+        # 実行・検証
+>       assert sessions.request_restart(WORKSPACE_ID, reason, ctx) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_sessions.py:1754: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace_id = 'mindstella-家計簿-3f2a9c', reason = 'rate_limit'
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_request_restart_running_r0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794f000>)
+
+    def request_restart(workspace_id: str, reason: str, ctx: ResidentContext) -> bool:
+        """内部の契機で再起動する。再起動を始めたか、既に再起動の途中なら True。"""
+        current = state.read_session(ctx.state_root, workspace_id)
+        if current is None:
+            return False
+        if current.status == "restarting":
+            return True
+        if reason == "comment" and current.close_pending:
+            return False
+        try:
+>           restart_session(workspace_id, None, reason, False, ctx)
+E           TypeError: test_request_restart.<locals>._restart() takes 4 positional arguments but 5 were given
+
+plugins/mindstella/skills/mindmap/scripts/sessions.py:876: TypeError
+__________________ test_restart_session_when_usage_threshold ___________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_usag0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794f620>)
+clock = <test_sessions.FakeClock object at 0x72fe4794ce50>, log = []
+stopped_notices = []
+
+    def test_restart_session_when_usage_threshold(
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        log: list[tuple[object, ...]],
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """しきい値の契機では応答の終了を待ち、usage_threshold を通知する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, responding=True)
+        ctx.proc.exit_on_paste = False
+    
+        def finish_then_register(count: int) -> None:
+            """3 回目の sleep で応答を終え、起動のコマンドの後に登録する。"""
+            if count == 3:
+                state.update_session(
+                    ctx.state_root,
+                    WORKSPACE_ID,
+                    lambda current: None if current is None else current.replace(responding=False),
+                )
+            if any(call[0] == "respawn-pane" for call in ctx.tmux.calls):
+                state.update_session(
+                    ctx.state_root,
+                    WORKSPACE_ID,
+                    lambda current: (
+                        None
+                        if current is None
+                        else current.replace(
+                            claude_session_id="c2", pid=PID + 1, pid_started_at="67890"
+                        )
+                    ),
+                )
+    
+        clock.on_sleep = finish_then_register
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "usage_threshold", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:1966: TypeError
+_______________ test_restart_session_with_specified_account[api] _______________
+
+reason = 'api', has_account = True, expected_specified = '/c'
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_with_spec0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794d0f0>)
+clock = <test_sessions.FakeClock object at 0x72fe4794eb30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe4794cf30>
+
+    @pytest.mark.parametrize(
+        ("reason", "has_account", "expected_specified"),
+        [
+            pytest.param("api", True, "/c", id="api"),
+            pytest.param("rate_limit", False, None, id="rate-limit"),
+            pytest.param("usage_threshold", False, None, id="usage-threshold"),
+        ],
+    )
+    def test_restart_session_with_specified_account(
+        reason: str,
+        *,
+        has_account: bool,
+        expected_specified: str | None,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """specified_account と契機と release_on_limit で --account が決定する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        _write_session(ctx, specified_account="/c")
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2001: TypeError
+___________ test_restart_session_with_specified_account[rate-limit] ____________
+
+reason = 'rate_limit', has_account = False, expected_specified = None
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_with_spec1/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794d5c0>)
+clock = <test_sessions.FakeClock object at 0x72fe4794f4d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe4794d4e0>
+
+    @pytest.mark.parametrize(
+        ("reason", "has_account", "expected_specified"),
+        [
+            pytest.param("api", True, "/c", id="api"),
+            pytest.param("rate_limit", False, None, id="rate-limit"),
+            pytest.param("usage_threshold", False, None, id="usage-threshold"),
+        ],
+    )
+    def test_restart_session_with_specified_account(
+        reason: str,
+        *,
+        has_account: bool,
+        expected_specified: str | None,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """specified_account と契機と release_on_limit で --account が決定する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        _write_session(ctx, specified_account="/c")
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2001: TypeError
+_________ test_restart_session_with_specified_account[usage-threshold] _________
+
+reason = 'usage_threshold', has_account = False, expected_specified = None
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_with_spec2/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794cad0>)
+clock = <test_sessions.FakeClock object at 0x72fe4794f310>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe4794cc90>
+
+    @pytest.mark.parametrize(
+        ("reason", "has_account", "expected_specified"),
+        [
+            pytest.param("api", True, "/c", id="api"),
+            pytest.param("rate_limit", False, None, id="rate-limit"),
+            pytest.param("usage_threshold", False, None, id="usage-threshold"),
+        ],
+    )
+    def test_restart_session_with_specified_account(
+        reason: str,
+        *,
+        has_account: bool,
+        expected_specified: str | None,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """specified_account と契機と release_on_limit で --account が決定する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        _write_session(ctx, specified_account="/c")
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, reason, ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2001: TypeError
+____________________ test_restart_session_when_release_off _____________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_rele0/state'), t...None, release_on_limit=False, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46904440>)
+clock = <test_sessions.FakeClock object at 0x72fe46906d60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46907d20>
+stopped_notices = []
+
+    def test_restart_session_when_release_off(
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """release_on_limit が偽で利用上限なら再起動しない（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        ctx.home = HomeSettings(None, release_on_limit=False)
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        _write_session(ctx, specified_account="/c")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "rate_limit", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2021: TypeError
+_____ test_restart_session_when_specified_account_unavailable[release-on] ______
+
+release_on_limit = True, respawns = 2, last_has_account = False
+status = 'running', specified = None
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_spec0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46905160>)
+clock = <test_sessions.FakeClock object at 0x72fe46907380>, log = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46906510>
+
+    @pytest.mark.parametrize(
+        ("release_on_limit", "respawns", "last_has_account", "status", "specified"),
+        [
+            pytest.param(True, 2, False, "running", None, id="release-on"),
+            pytest.param(False, 1, True, "crashed", "/c", id="release-off"),
+        ],
+    )
+    def test_restart_session_when_specified_account_unavailable(
+        *,
+        release_on_limit: bool,
+        respawns: int,
+        last_has_account: bool,
+        status: str,
+        specified: str | None,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        log: list[tuple[object, ...]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """--account 付きの起動が account の段階で失敗したら、指定を解除して 1 回だけ再起動する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        ctx.tmux = AccountTmux(log)
+        ctx.proc = FakeProc(ctx.tmux)
+        ctx.home = HomeSettings(None, release_on_limit=release_on_limit)
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        _write_session(ctx, status="crashed", specified_account="/c")
+        ctx.tmux.session_exists = False
+    
+        def register_without_account(_count: int) -> None:
+            """--account の無い起動の後だけ登録する。"""
+            respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
+            if respawned and "--account" not in respawned[-1]:
+                state.update_session(
+                    ctx.state_root,
+                    WORKSPACE_ID,
+                    lambda current: (
+                        None
+                        if current is None
+                        else current.replace(
+                            claude_session_id="c2", pid=PID + 1, pid_started_at="67890"
+                        )
+                    ),
+                )
+    
+        clock.on_sleep = register_without_account
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2088: TypeError
+_____ test_restart_session_when_specified_account_unavailable[release-off] _____
+
+release_on_limit = False, respawns = 1, last_has_account = True
+status = 'crashed', specified = '/c'
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_spec1/state'), t...None, release_on_limit=False, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46906f90>)
+clock = <test_sessions.FakeClock object at 0x72fe46907af0>, log = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46907310>
+
+    @pytest.mark.parametrize(
+        ("release_on_limit", "respawns", "last_has_account", "status", "specified"),
+        [
+            pytest.param(True, 2, False, "running", None, id="release-on"),
+            pytest.param(False, 1, True, "crashed", "/c", id="release-off"),
+        ],
+    )
+    def test_restart_session_when_specified_account_unavailable(
+        *,
+        release_on_limit: bool,
+        respawns: int,
+        last_has_account: bool,
+        status: str,
+        specified: str | None,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        log: list[tuple[object, ...]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """--account 付きの起動が account の段階で失敗したら、指定を解除して 1 回だけ再起動する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        ctx.tmux = AccountTmux(log)
+        ctx.proc = FakeProc(ctx.tmux)
+        ctx.home = HomeSettings(None, release_on_limit=release_on_limit)
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        _write_session(ctx, status="crashed", specified_account="/c")
+        ctx.tmux.session_exists = False
+    
+        def register_without_account(_count: int) -> None:
+            """--account の無い起動の後だけ登録する。"""
+            respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
+            if respawned and "--account" not in respawned[-1]:
+                state.update_session(
+                    ctx.state_root,
+                    WORKSPACE_ID,
+                    lambda current: (
+                        None
+                        if current is None
+                        else current.replace(
+                            claude_session_id="c2", pid=PID + 1, pid_started_at="67890"
+                        )
+                    ),
+                )
+    
+        clock.on_sleep = register_without_account
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2088: TypeError
+_______________ test_restart_session_when_account_switched[new] ________________
+
+resume = False, has_resume = False
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46905be0>)
+clock = <test_sessions.FakeClock object at 0x72fe46906eb0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco0')
+folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco0/家計簿')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46904f30>
+fixed_prompt_hash = None
+
+    @pytest.mark.parametrize(
+        ("resume", "has_resume"),
+        [pytest.param(False, False, id="new"), pytest.param(True, True, id="resume")],
+    )
+    def test_restart_session_when_account_switched(
+        *,
+        resume: bool,
+        has_resume: bool,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        folder: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        fixed_prompt_hash: None,
+    ) -> None:
+        """account と resume で --account と --resume が決定し、指定を書き換える（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        config_dir = tmp_path / "config"
+        _transcript(config_dir, folder, "c1")
+        account_b = tmp_path / "account-b"
+        account_b.mkdir()
+        _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash=PROMPT_HASH)
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(
+            WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(account_b), resume=resume
+        )
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2124: TypeError
+______________ test_restart_session_when_account_switched[resume] ______________
+
+resume = True, has_resume = True
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco1/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46905a90>)
+clock = <test_sessions.FakeClock object at 0x72fe46906970>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco1')
+folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco1/家計簿')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe46905080>
+fixed_prompt_hash = None
+
+    @pytest.mark.parametrize(
+        ("resume", "has_resume"),
+        [pytest.param(False, False, id="new"), pytest.param(True, True, id="resume")],
+    )
+    def test_restart_session_when_account_switched(
+        *,
+        resume: bool,
+        has_resume: bool,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        folder: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        fixed_prompt_hash: None,
+    ) -> None:
+        """account と resume で --account と --resume が決定し、指定を書き換える（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        config_dir = tmp_path / "config"
+        _transcript(config_dir, folder, "c1")
+        account_b = tmp_path / "account-b"
+        account_b.mkdir()
+        _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash=PROMPT_HASH)
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(
+            WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(account_b), resume=resume
+        )
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2124: TypeError
+__________________ test_restart_session_when_account_missing ___________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco2/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47276cf0>)
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_acco2')
+
+    def test_restart_session_when_account_missing(restart_ctx: SessionsContext, tmp_path: Path) -> None:
+        """切り替え先のフォルダが無ければ 422 で何も変えない（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, specified_account="/a")
+        before_session = _session(ctx)
+        before_account = state.read_specified_account(ctx.state_root, WORKSPACE_ID)
+        # 実行・検証
+        with pytest.raises(ApiError) as caught:
+>           sessions.restart_session(
+                WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(tmp_path / "missing")
+            )
+E           TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2144: TypeError
+_______ test_restart_session_when_switch_account_unavailable[release-on] _______
+
+release_on_limit = True
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_swit0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47274130>)
+clock = <test_sessions.FakeClock object at 0x72fe47277930>, log = []
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_swit0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe47277ee0>
+
+    @pytest.mark.parametrize(
+        "release_on_limit",
+        [pytest.param(True, id="release-on"), pytest.param(False, id="release-off")],
+    )
+    def test_restart_session_when_switch_account_unavailable(
+        *,
+        release_on_limit: bool,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        log: list[tuple[object, ...]],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """切り替えたアカウントを借りられなければ前の指定で起動し直し、last_error を残す（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        ctx.tmux = SwitchTmux(log)
+        ctx.proc = FakeProc(ctx.tmux)
+        ctx.home = HomeSettings(None, release_on_limit=release_on_limit)
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        account_b = tmp_path / "account-b"
+        account_b.mkdir()
+        _write_session(ctx, status="crashed", specified_account="/a")
+        ctx.tmux.session_exists = False
+    
+        def register_with_previous(_count: int) -> None:
+            """前の指定（/a）での起動の後だけ登録する。"""
+            respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
+            if respawned and "/a" in respawned[-1]:
+                state.update_session(
+                    ctx.state_root,
+                    WORKSPACE_ID,
+                    lambda current: (
+                        None
+                        if current is None
+                        else current.replace(
+                            claude_session_id="c2", pid=PID + 1, pid_started_at="67890"
+                        )
+                    ),
+                )
+    
+        clock.on_sleep = register_with_previous
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(account_b))
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2208: TypeError
+______ test_restart_session_when_switch_account_unavailable[release-off] _______
+
+release_on_limit = False
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_swit1/state'), t...None, release_on_limit=False, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47275860>)
+clock = <test_sessions.FakeClock object at 0x72fe47275470>, log = []
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_swit1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe472748a0>
+
+    @pytest.mark.parametrize(
+        "release_on_limit",
+        [pytest.param(True, id="release-on"), pytest.param(False, id="release-off")],
+    )
+    def test_restart_session_when_switch_account_unavailable(
+        *,
+        release_on_limit: bool,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        log: list[tuple[object, ...]],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """切り替えたアカウントを借りられなければ前の指定で起動し直し、last_error を残す（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        ctx.tmux = SwitchTmux(log)
+        ctx.proc = FakeProc(ctx.tmux)
+        ctx.home = HomeSettings(None, release_on_limit=release_on_limit)
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        account_b = tmp_path / "account-b"
+        account_b.mkdir()
+        _write_session(ctx, status="crashed", specified_account="/a")
+        ctx.tmux.session_exists = False
+    
+        def register_with_previous(_count: int) -> None:
+            """前の指定（/a）での起動の後だけ登録する。"""
+            respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
+            if respawned and "/a" in respawned[-1]:
+                state.update_session(
+                    ctx.state_root,
+                    WORKSPACE_ID,
+                    lambda current: (
+                        None
+                        if current is None
+                        else current.replace(
+                            claude_session_id="c2", pid=PID + 1, pid_started_at="67890"
+                        )
+                    ),
+                )
+    
+        clock.on_sleep = register_with_previous
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, account=str(account_b))
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2208: TypeError
+__________________ test_request_restart_when_usage_threshold ___________________
+
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_request_restart_when_usag0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe472756a0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe47276d60>
+
+    def test_request_restart_when_usage_threshold(
+        ctx: SessionsContext, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """usage_threshold の契機を受け付ける（正常系）。"""
+        # 準備
+        _write_session(ctx)
+        called: list[str] = []
+    
+        def _restart_session(
+            workspace_id: str, session_id: str | None, reason: str, ctx: object, *, force: bool
+        ) -> tuple[int, dict[str, object]]:
+            called.append(reason)
+            return 202, {}
+    
+        monkeypatch.setattr(sessions, "restart_session", _restart_session)
+        # 実行
+>       result = sessions.request_restart(WORKSPACE_ID, "usage_threshold", ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_sessions.py:2236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace_id = 'mindstella-家計簿-3f2a9c', reason = 'usage_threshold'
+ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_request_restart_when_usag0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe472756a0>)
+
+    def request_restart(workspace_id: str, reason: str, ctx: ResidentContext) -> bool:
+        """内部の契機で再起動する。再起動を始めたか、既に再起動の途中なら True。"""
+        current = state.read_session(ctx.state_root, workspace_id)
+        if current is None:
+            return False
+        if current.status == "restarting":
+            return True
+        if reason == "comment" and current.close_pending:
+            return False
+        try:
+>           restart_session(workspace_id, None, reason, False, ctx)
+E           TypeError: test_request_restart_when_usage_threshold.<locals>._restart_session() takes 4 positional arguments but 5 were given
+
+plugins/mindstella/skills/mindmap/scripts/sessions.py:876: TypeError
+_________________ test_restart_session_trusts_without_balancer _________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_trusts_wi0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47276270>)
+clock = <test_sessions.FakeClock object at 0x72fe47276580>
+folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_trusts_wi0/家計簿')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe47276040>
+
+    def test_restart_session_trusts_without_balancer(
+        restart_ctx: SessionsContext, clock: FakeClock, folder: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """claude-balancer が無ければ、ペインの前に信頼を記録して再起動する（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: None))
+        monkeypatch.setattr(
+            sessions,
+            "update_folder_trust",
+            fake_like(sessions.update_folder_trust)(lambda account, folder: ctx.tmux.log.append(("trust", account, folder))),
+        )
+        _write_session(ctx)
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2751: TypeError
+________________ test_restart_session_skips_trust_with_balancer ________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_skips_tru0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe471206e0>)
+clock = <test_sessions.FakeClock object at 0x72fe47122890>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe47121630>
+
+    def test_restart_session_skips_trust_with_balancer(
+        restart_ctx: SessionsContext, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """claude-balancer があれば信頼を記録しない（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        trusts: list[tuple[str | None, Path]] = []
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
+        monkeypatch.setattr(
+            sessions, "update_folder_trust", fake_like(sessions.update_folder_trust)(lambda account, folder: trusts.append((account, folder)))
+        )
+        _write_session(ctx)
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2779: TypeError
+______________________ test_restart_session_trust_failed _______________________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_trust_fai0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47122580>)
+clock = <test_sessions.FakeClock object at 0x72fe47121240>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72fe471207c0>
+stopped_notices = []
+
+    def test_restart_session_trust_failed(
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        monkeypatch: pytest.MonkeyPatch,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """信頼を記録できなければ起動せずに crashed（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+    
+        def fail(_account: str | None, _target: Path) -> None:
+            """記録できない。"""
+            raise ApiError(502, "trust", ".claude.json を参照できません")
+    
+        monkeypatch.setattr(sessions.shutil, "which", ignoring_args(lambda: None))
+        monkeypatch.setattr(sessions, "update_folder_trust", fail)
+        _write_session(ctx, status="crashed")
+        ctx.tmux.session_exists = False
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:2804: TypeError
+_______ test_restart_session_when_system_prompt_changed[resume-omitted] ________
+
+resume = None
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst0/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe46906510>)
+clock = <test_sessions.FakeClock object at 0x72fe46907e00>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst0')
+folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst0/家計簿')
+fixed_prompt_hash = None
+
+    @pytest.mark.parametrize(
+        "resume", [pytest.param(None, id="resume-omitted"), pytest.param(True, id="resume-true")]
+    )
+    def test_restart_session_when_system_prompt_changed(
+        *,
+        resume: bool | None,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        folder: Path,
+        fixed_prompt_hash: None,
+    ) -> None:
+        """重ねたものが変われば resume が真でも会話を引き継がない（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        config_dir = tmp_path / "config"
+        _transcript(config_dir, folder, "c1")
+        _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash="h0")
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, resume=resume)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:3127: TypeError
+_________ test_restart_session_when_system_prompt_changed[resume-true] _________
+
+resume = True
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst1/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794d9b0>)
+clock = <test_sessions.FakeClock object at 0x72fe4794db70>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst1')
+folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst1/家計簿')
+fixed_prompt_hash = None
+
+    @pytest.mark.parametrize(
+        "resume", [pytest.param(None, id="resume-omitted"), pytest.param(True, id="resume-true")]
+    )
+    def test_restart_session_when_system_prompt_changed(
+        *,
+        resume: bool | None,
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        folder: Path,
+        fixed_prompt_hash: None,
+    ) -> None:
+        """重ねたものが変われば resume が真でも会話を引き継がない（正常系）。"""
+        # 準備
+        ctx = restart_ctx
+        config_dir = tmp_path / "config"
+        _transcript(config_dir, folder, "c1")
+        _write_session(ctx, claude_config_dir=str(config_dir), system_prompt_hash="h0")
+        ctx.proc.exit_on_paste = False
+        _register_new_on_sleep(ctx, clock, "c2")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False, resume=resume)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:3127: TypeError
+______________ test_restart_session_when_system_prompt_unreadable ______________
+
+restart_ctx = SessionsContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst2/state'), t...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe4794d470>)
+clock = <test_sessions.FakeClock object at 0x72fe4794f620>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_restart_session_when_syst2')
+stopped_notices = []
+
+    def test_restart_session_when_system_prompt_unreadable(
+        restart_ctx: SessionsContext,
+        clock: FakeClock,
+        tmp_path: Path,
+        stopped_notices: list[tuple[str, str]],
+    ) -> None:
+        """追加のファイルを参照できなければ起動せず crashed にし、ハッシュを変えない（異常系）。"""
+        # 準備
+        ctx = restart_ctx
+        _write_session(ctx, status="crashed", system_prompt_hash="h0")
+        ctx.tmux.session_exists = False
+        _launch_with_prompts(ctx, tmp_path / "gone.md")
+        # 実行
+>       sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", ctx, force=False)
+E       TypeError: restart_session() got multiple values for argument 'force'
+
+tests/unit/scripts/test_sessions.py:3149: TypeError
+_______________________ test_list_workspaces[open-only] ________________________
+
+include_closed = False
+expected = [('mindstella-a-000000', False), ('mindstella-c-000000', False)]
+listed_workspaces = None
+status_ctx = FakeContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_list_workspaces_open_only0/state'), port=...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe476f75b0>)
+
+    @pytest.mark.parametrize(
+        ("include_closed", "expected"),
+        [
+            pytest.param(
+                False,
+                [("mindstella-a-000000", False), ("mindstella-c-000000", False)],
+                id="open-only",
+            ),
+            pytest.param(
+                True,
+                [
+                    ("mindstella-a-000000", False),
+                    ("mindstella-b-000000", True),
+                    ("mindstella-c-000000", False),
+                ],
+                id="include-closed",
+            ),
+        ],
+    )
+    def test_list_workspaces(
+        *,
+        include_closed: bool,
+        expected: list[tuple[str, bool]],
+        listed_workspaces: None,
+        status_ctx: FakeContext,
+    ) -> None:
+        """クローズ済みを除くか含める（正常系）。"""
+        # 実行
+>       body = workspaces.list_workspaces(status_ctx, include_closed=include_closed)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: list_workspaces() got multiple values for argument 'include_closed'
+
+tests/unit/scripts/test_workspaces.py:1790: TypeError
+_____________________ test_list_workspaces[include-closed] _____________________
+
+include_closed = True
+expected = [('mindstella-a-000000', False), ('mindstella-b-000000', True), ('mindstella-c-000000', False)]
+listed_workspaces = None
+status_ctx = FakeContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_list_workspaces_include_c0/state'), port=...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47652970>)
+
+    @pytest.mark.parametrize(
+        ("include_closed", "expected"),
+        [
+            pytest.param(
+                False,
+                [("mindstella-a-000000", False), ("mindstella-c-000000", False)],
+                id="open-only",
+            ),
+            pytest.param(
+                True,
+                [
+                    ("mindstella-a-000000", False),
+                    ("mindstella-b-000000", True),
+                    ("mindstella-c-000000", False),
+                ],
+                id="include-closed",
+            ),
+        ],
+    )
+    def test_list_workspaces(
+        *,
+        include_closed: bool,
+        expected: list[tuple[str, bool]],
+        listed_workspaces: None,
+        status_ctx: FakeContext,
+    ) -> None:
+        """クローズ済みを除くか含める（正常系）。"""
+        # 実行
+>       body = workspaces.list_workspaces(status_ctx, include_closed=include_closed)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: list_workspaces() got multiple values for argument 'include_closed'
+
+tests/unit/scripts/test_workspaces.py:1790: TypeError
+___________________ test_list_workspaces_settings_unreadable ___________________
+
+status_ctx = FakeContext(state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-3103/test_list_workspaces_settings_0/state'), port=...=None, release_on_limit=True, public_url=None), migration_gate=<migration_gate.MigrationGate object at 0x72fe47652cf0>)
+
+    def test_list_workspaces_settings_unreadable(status_ctx: FakeContext) -> None:
+        """設定を参照できなければ空と警告（異常系）。"""
+        # 準備
+        state.add_id(status_ctx.state_root, STATUS_ID)
+        # 実行
+>       body = workspaces.list_workspaces(status_ctx, include_closed=False)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: list_workspaces() got multiple values for argument 'include_closed'
+
+tests/unit/scripts/test_workspaces.py:1803: TypeError
+___________________ test_module_names_when_not_in_allowlist ____________________
+
+mismatches = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind=<Kind.MISSING_IN_DOC: ...il/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>), ...}
+allowlist = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind='missing_in_doc'), Mis...ntend/src/features/detail/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind='missing_in_doc'), ...}
+
+    def test_module_names_when_not_in_allowlist(
+        mismatches: set[Mismatch], allowlist: set[Mismatch]
+    ) -> None:
+        """許可リストに無いずれが、設計書とコードの間に無い（異常系）。"""
+        # 実行
+        unexpected = sorted(mismatches - allowlist)
+        # 検証
+>       assert unexpected == []
+E       AssertionError: assert [Mismatch(fil..._code'>), ...] == []
+E         
+E         Left contains 8 more items, first extra item: Mismatch(file='plugins/mindstella/skills/mindmap/scripts/check_env.py', name='_CliArgs', kind=<Kind.MISSING_IN_CODE: 'missing_in_code'>)
+E         Use -v to get more diff
+
+tests/unit/test_module_names.py:208: AssertionError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /tmp/v1014/lib/python3.14/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_server.py::test_build_server_restart_session_resume[new-conversation]
+FAILED tests/unit/scripts/test_server.py::test_build_server_restart_session_resume[omitted]
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session - TypeError: st...
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_waits - TypeErr...
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_wait_limit - Ty...
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_crashed - TypeE...
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_forced - TypeEr...
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_thread_error - ...
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_when_notifying[stopping]
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_when_notifying[session-end-first]
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_when_notifying[closed-while-stopping]
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_when_notifying[forced]
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_when_stop_failed[crashed]
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_when_stop_failed[alive]
+FAILED tests/unit/scripts/test_sessions.py::test_stop_session_when_crashed_before
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session - TypeError:...
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_rejected[closed]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_rejected[stopping]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_rejected[restarting]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_launch_failed[api]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_launch_failed[comment]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_launch_failed[plugin-missing]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_rate_limited
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_exec_slow
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_write_timeout
+FAILED tests/unit/scripts/test_sessions.py::test_request_restart[crashed-comment]
+FAILED tests/unit/scripts/test_sessions.py::test_request_restart[running-rate-limit]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_usage_threshold
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_with_specified_account[api]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_with_specified_account[rate-limit]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_with_specified_account[usage-threshold]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_release_off
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_specified_account_unavailable[release-on]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_specified_account_unavailable[release-off]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_account_switched[new]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_account_switched[resume]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_account_missing
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_switch_account_unavailable[release-on]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_switch_account_unavailable[release-off]
+FAILED tests/unit/scripts/test_sessions.py::test_request_restart_when_usage_threshold
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_trusts_without_balancer
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_skips_trust_with_balancer
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_trust_failed
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_system_prompt_changed[resume-omitted]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_system_prompt_changed[resume-true]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_system_prompt_unreadable
+FAILED tests/unit/scripts/test_workspaces.py::test_list_workspaces[open-only]
+FAILED tests/unit/scripts/test_workspaces.py::test_list_workspaces[include-closed]
+FAILED tests/unit/scripts/test_workspaces.py::test_list_workspaces_settings_unreadable
+FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist
+====== 50 failed, 3004 passed, 1 skipped, 5 warnings in 81.23s (0:01:21) =======
+
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-lint-fix-recorded-violations
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+ Test Files  179 passed (179)
+      Tests  1945 passed (1945)
+   Start at  22:04:54
+   Duration  104.91s (tests 38%, environment 24%, setup 23%, import 10%, transform 3%, worker 1%)
+
