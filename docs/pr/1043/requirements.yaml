@@ -1,0 +1,66 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 録音を紙飛行機で終えると、全文がすぐ送信されずにレビュー中に入る。追加に失敗した場合は、全文が入力欄に残る（#1041）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: 常駐サーバーの応答が遅い・接続できない場合も、必ず守ることと、圧縮の後に注入する文書がセッションへ入る異常シナリオを追加（#1033）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 紙飛行機で追加した書き込みを、レビュー中の書き込みの画面からまとめて送信する動作を保つ（#1041）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: キーボードで入力した項目へのコメントをレビュー中に追加する動作を保つ（#1041）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの返信をレビュー中に追加する動作と、音声入力中の表示を保つ（#1041）
+    depends_on: []
+docs:
+  - page: docs/interface/IF-489-45.yaml
+    new: false
+    change: 書き込みをすぐ送信するインターフェース定義を削除する（目次の行も削除する）（#1041）
+    status: todo
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 制約「音声の入力」「『レビューに追加』の後のフォーカス」と、残っている録音・途切れた録音のシナリオを、レビュー中への追加に変更する（#1041）
+    status: todo
+  - page: docs/interface/IF-531-7.yaml
+    new: false
+    change: 制約「注入に失敗したとき」「動く Python」「送信する時間の上限」と、再開の状況を取得できない場合の期待値を変更する（#1033）
+    status: todo
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: NFR-29 の値と根拠を再開の状況の取得の実測で更新し、失敗した場合の注入文を作成する時間の上限を追加する（#1033）
+    status: todo
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: フックが参照する MINDSTELLA_WORKSPACE・MINDSTELLA_VENV の説明と refs に、IF-531-7 を追加する（#1033）
+    status: todo
+  - page: docs/er/ER-531-1.yaml
+    new: false
+    change: 利用者の書き込みを受け付けた時点の説明から、すぐ送信の記載を削除する（#1041）
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 音声入力の紙飛行機の説明・結果・失敗の表示を、レビュー中への追加に変更する（#1041）
+    status: todo
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: 常駐サーバーから取得できない場合も、起動・再開・圧縮の後に必ず守ることが入ることを追加する（#1033）
+    status: todo
+scope_out:
+  - item: 録音中のページの読み込み直しと、文字起こし中に移った場合に処理されない件の原因の特定
+    reason: 記録からの原因の特定が目的の別の Issue で扱う。この作業では、要件の前提の記載のみを書き換える
+    plan: '#788'
+  - item: 修正の入力の録音の「修正」の動作の変更
+    reason: レビュー中の書き込みを修正するのみで、送信しないため対応しない
+    plan: none
