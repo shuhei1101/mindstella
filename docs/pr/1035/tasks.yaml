@@ -91,11 +91,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T10:41:48.902712+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     note: 既存の単体テストの呼び出しを、変更後の引数に合わせる
+    updated_by: planner
+    updated_at: '2026-12-24T11:30:20.982724+00:00'
   - process: 実装
-    status: todo
+    status: done
     note: 対象の関数・関数型・呼び出し元の修正、抑止の一覧の更新、画面のビルドの出力、反映作業のスクリプト
+    updated_by: planner
+    updated_at: '2026-12-24T11:30:20.982724+00:00'
   - process: 結合テスト作成
     status: todo
     note: 結合テストは追加しない。実行範囲の判定と実行のみ

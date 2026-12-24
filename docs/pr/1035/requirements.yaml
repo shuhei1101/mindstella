@@ -115,3 +115,6 @@ scope_out:
   - item: 部品設計『スレッドの書き込み』の、修正の入力の音声入力のイベント（onEditVoiceStart・onEditVoiceCancel・onEditVoicePause・onEditVoiceResume・onEditVoiceBlocked）の記載をコードに合わせること
     reason: 部品設計のスキーマの events[].value（使用する側が受け取る値）と一致しない。位置引数を 2 つ以上受けるイベントではなく、今回の要望に含まれない
     plan: '#1036'
+  - item: .storybook-react/ の TypeScript のファイルを型検査の対象に加えることと、main.ts の既存の違反 2 件の修正
+    reason: frontend/tsconfig.json の include が、名前が . で始まるフォルダを検査していない。検査の対象の変更は要望に含まれない。引数を変更した関数を呼び出す preview.tsx の 1 行は、この PR で修正した
+    plan: '#1037'
