@@ -166,7 +166,7 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` は抑止の記録がほかの検査と混ざり、`max-params` はコールバックも誤りにする |
+    | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` に加えると、`eslint-disable-next-line` で除外した行でほかの検査も無効になり、`max-params` はコールバックも誤りにする |
   型検査: |-
     tsc と ESLint を、knowledge の規約『TypeScript のスタイル』の「tsconfig と typescript-eslint の設定」で実行する。
 

@@ -506,6 +506,7 @@ notes:
     | --- | --- | --- | --- |
     | `KINDS_FILE`（種類の性質の原本の JSON） | kinds・KIND・種類・label・status・状態 | `KINDS`・画面の `records.ts` の `KIND_LABEL`・`KIND_OF_PREFIX`・`DECISION_STATUSES` など・各スキーマの `status` の enum | 既存を広げる。`KINDS` と画面の表は同じ知識のため、画面からも import できる JSON に移して両方が参照する。スキーマ・`frontend/openapi.yaml` は外部のツールが参照する静的なファイルのため enum を残し、`test_kinds_file_matches_schemas`・`test_kinds_file_matches_kind_enums` で一致を確認する |
     | `StatusRole`・`statuses_with`・`status_with`（状態の役割） | status・STATUS・settled・決定済み・未決定 | `KindSpec.settled_statuses`・『store.py』の `OPTIONS_OPTIONAL_STATUSES`・『comments.py』の `CHOOSABLE_STATUSES`・『commands.py』の `DECIDED_STATUS` など | 既存を広げる。各モジュールが状態の名前を持つ定数は、`KINDS_FILE` の役割から求める。`settled_statuses` は `statuses_with(kind, "settled")` に置き換える |
+    | `_KindRow`・`_StatusRow`（種類の定義の JSON の型） | `KindSpec`・種類の定義・`TypedDict` | `KindSpec`・`StatusSpec` | 別に新規作成する。`KindSpec` は変換した後の値（タプル・frozenset）を持ち、JSON の値の型と一致しない |
   状態と種類の名前を持つ箇所の置き換え: |-
     設計書に処理を記載していない箇所も、次のとおり種類の定義から求める。
 

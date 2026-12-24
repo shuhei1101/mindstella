@@ -124,5 +124,4 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_CliArgs`（`check_env.py`・`ensure_server.py`・`register.py`・`launch.py`・`session_hook.py`・`lint_imports.py`） | `argparse`・`Namespace`・引数・オプション | 無い | 別に新規作成する。スクリプトごとに引数が違い、共通の属性を持たない。標準ライブラリのみで動くスクリプトのため、`pydantic` のモデルにしない |
-    | `_KindRow`・`_StatusRow`（`kinds.py`） | `KindSpec`・種類の定義・`TypedDict` | `KindSpec`・`StatusSpec` | 別に新規作成する。`KindSpec` は変換した後の値（タプル・frozenset）を持ち、JSON の値の型と一致しない |
 visibility: internal
