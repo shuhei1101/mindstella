@@ -2584,6 +2584,15 @@ files:
   description: 画面のストーリーを URL の search を持つメモリの履歴のルーターで描く。画面のストーリーの開き方を変更するときに参照する。
   tags:
   - tool:react
+- path: src/testing/story-actions.ts
+  name: ストーリーの共通の操作
+  description: ストーリーの play で、ボタンが押せるまで・ツールチップが出るまで待って操作する処理と、通知のバーの本文を開く処理を受け持ち、ストーリーの操作を追加・修正する際に参照する。
+  tags:
+  - tool:storybook
+  - topic:ストーリー
+  related:
+  - to: MOD-1051-1
+    type: implements
 - path: src/testing/stalled-libraries.ts
   name: ストーリーの読み込みの途中と失敗
   description: ストーリーで描画のライブラリの読み込みを途中か失敗のままにし、読み込み中や失敗の表示のストーリーを作る際に参照する。

@@ -1,21 +1,16 @@
 // 選んだ箇所のコメントの起点のストーリー（部品設計『選んだ箇所のコメントの起点.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent } from "storybook/test";
 
 import { SelectionComment } from "@/shared/components/selection-comment";
+import { hoverUntilTooltip } from "@/testing/story-actions";
 
 /** 画面の中ほどの、選んだ範囲の矩形（1 行） */
 const middle = new DOMRect(120, 160, 220, 22);
 
 /** `name` のボタンへマウスを乗せ、同じ名前のツールチップが画面の端から 8px の内側に出ることを確認する */
 const hoverButton = async (name: string): Promise<void> => {
-  await userEvent.hover(screen.getByRole("button", { name }));
-  const layer = document.querySelector<HTMLElement>("[data-tooltip-layer]");
-  if (layer === null) throw new Error("ツールチップの要素がありません");
-  await waitFor(async () => {
-    await expect(layer.matches(":popover-open")).toBe(true);
-    await expect(layer.textContent).toBe(name);
-  });
+  const layer = await hoverUntilTooltip({ target: await screen.findByRole("button", { name }), text: name });
   const { left, right } = layer.getBoundingClientRect();
   await expect(left).toBeGreaterThanOrEqual(8);
   await expect(right).toBeLessThanOrEqual(document.documentElement.clientWidth - 8);
@@ -25,7 +20,7 @@ const hoverComment = (): Promise<void> => hoverButton("選んだ箇所にコメ�
 
 /** Tab で `name` のボタンまで移る */
 const tabTo = async (name: string): Promise<void> => {
-  const button = screen.getByRole("button", { name });
+  const button = await screen.findByRole("button", { name });
   while (document.activeElement !== button) await userEvent.tab();
 };
 
@@ -83,4 +78,4 @@ export const WithSearchFocus: Story = {
 export const WithSearchBelow: Story = { args: { onSearch: fn(), anchor: { first: new DOMRect(120, 20, 220, 22), last: new DOMRect(120, 50, 160, 22) } } };
 
 /** 検索のボタンを並べて、幅 390px で選んだ範囲が右端に寄る。2 つの丸の幅（68px）を含めて画面の端から 8px の内側に収め、ツールチップも画面の端から 8px の内側に収める */
-export const WithSearchNarrow: Story = { ...Narrow, args: { ...Narrow.args, onSearch: fn() } };
+export const WithSearchNarrow: Story = { ...Narrow, args: { ...Narrow.args, onSearch: fn() }, play: hoverComment };

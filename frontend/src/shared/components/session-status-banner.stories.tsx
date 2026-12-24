@@ -1,8 +1,9 @@
 // MindStella のセッションの状態のバーのストーリー（状態ごと）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { fn } from "storybook/test";
 
 import { SessionStatusBanner } from "@/shared/components/session-status-banner";
+import { openBandText } from "@/testing/story-actions";
 
 /** 再起動に失敗した理由（claude-balancer の標準エラー） */
 const REASON = "空いたアカウントがありません（claude-balancer: all accounts are at the usage limit）。";
@@ -64,10 +65,7 @@ export const Narrow: Story = {
 /** 幅 390px で本文の全文を開いた。見出しと本文を折り返し、開閉のボタンで 1 行に戻す */
 export const NarrowExpanded: Story = {
   ...Narrow,
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "通知の全文を表示" }));
-    await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
-  },
+  play: ({ canvasElement }) => openBandText(canvasElement),
 };
 
 /** 開き直しに失敗した理由（project-index の標準エラー） */
