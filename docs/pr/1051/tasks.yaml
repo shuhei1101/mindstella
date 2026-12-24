@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T22:41:37.703711+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: play を持つストーリーの全件の確認を追加し、幅を後から変えるテストを修正する（#1048）
+    updated_by: planner
+    updated_at: '2026-12-24T23:19:06.233845+00:00'
