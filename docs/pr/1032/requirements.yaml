@@ -57,23 +57,23 @@ use_cases:
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
-    change: 制約「コメントの一覧から開いた項目」「パネルを閉じた後のフォーカス」に、コメントの一覧から開いたローカルルールのペインの重なり順と移動先を追加する（#1027）。左のパネルとドロワーの排他（#1029）を追加する
+    change: 制約「コメントの一覧から開いた項目」「パネルを閉じた後のフォーカス」に、コメントの一覧から開いたローカルルールのペインの重なり順と移動先を追加する（#1027）。左のパネルとドロワーの排他と、左のパネルを開いていた履歴へ戻った場合の動作（#1029）を追加する
     status: todo
   - page: docs/screen/SCR-489-2.tsx.yaml
     new: false
-    change: ピン止めの間の inert の扱い（#1025）と、一覧から開いたローカルルールのペインの重なり（#1027）を記載する
+    change: 幅ごとの inert の範囲（幅 901px 以上はトップバーとタブの帯を除き、幅 900px 以下は覆われたトップバーとタブの帯も含める）を lead と補足に記載する（#1025）。ピン止めの間の inert の扱い（#1025）と、一覧から開いたローカルルールのペインの重なり（#1027）を記載する
     status: todo
   - page: docs/screen/SCR-489-11.tsx.yaml
     new: false
-    change: グレーアウトした画面の inert（#1025）と、ドロワーとの排他（#1029）を記載する
+    change: 幅ごとの inert の範囲（幅 901px 以上はトップバーとタブの帯を除き、幅 900px 以下は覆われたトップバーとタブの帯も含める）（#1025）と、ドロワーとの排他（#1029）を記載する
     status: todo
   - page: docs/screen/SCR-489-24.tsx.yaml
     new: false
-    change: グレーアウトした画面の inert（#1025）と、ドロワーとの排他（#1029）を記載する
+    change: 幅ごとの inert の範囲（幅 901px 以上はトップバーとタブの帯を除き、幅 900px 以下は覆われたトップバーとタブの帯も含める）（#1025）と、ドロワーとの排他（#1029）を記載する
     status: todo
   - page: docs/screen/SCR-489-28.tsx.yaml
     new: false
-    change: 「題名」と「切り替え先のアカウント」に必須の表示の `*` を記載する（#1028）
+    change: 「題名」「保持する回数」「切り替え先のアカウント」に必須の表示の `*` を記載する（#1028）
     status: todo
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
@@ -102,6 +102,10 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: ドロワーと同時に開かない対象に、表示の設定と保存待ちのパネルを追加し（#1029）、コメントの一覧から開いたローカルルールのペインの動作を追加する（#1027）
+    status: todo
+  - page: docs/screen/SCR-489-20.tsx.yaml
+    new: false
+    change: ドロワーと同時に開かない対象に、表示の設定と保存待ちのパネルを追加する（#1029）
     status: todo
 scope_out:
   - item: トップバーのボタンから開いたローカルルールのペインの、重なり順と Esc の動作の変更
