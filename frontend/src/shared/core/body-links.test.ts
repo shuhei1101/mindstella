@@ -39,6 +39,7 @@ vi.mock("@/shared/adapters/libraries", async (original) => ({
     },
     initialize: () => undefined,
     // mermaid の `render(id, 記法)` と mdmark の `render({ markdown, ... })` を引数で分ける
+    // eslint-disable-next-line local/object-params -- mermaid の API が位置引数で受ける
     render: (target: string | { markdown: string }, source: string) => {
       if (typeof target !== "string") return mdmarkRender.current?.(target);
       mermaidCalls.push(source);

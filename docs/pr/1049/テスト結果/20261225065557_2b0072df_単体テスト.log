@@ -1,0 +1,88 @@
+# commit: 2b0072df（実装の前。Red）
+$ npx vitest run frontend/src/shared/core/object-params.lint.test.ts --reporter=verbose
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-preview-object-params-non-export
+
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (export const f = (a, b) => a;) 620ms
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const f = (a, b) => a;) 11ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const f = useCallback((a, b) => a, []);) 7ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const f = React.useCallback((a, b) => a, []);) 7ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (class A { m(a, b) {} }) 7ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (class A { constructor(a, b) {} }) 14ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (class A { f = (a, b) => a; }) 5ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const o = { f: (a, b) => a };) 5ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const o = { f(a, b) {} };) 5ms
+   → expected +0 to be 1 // Object.is equality
+ × |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (run([{ f: (a, b) => a }]);) 7ms
+   → expected +0 to be 1 // Object.is equality
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (export type F = (a: string, b: string) => void;) 5ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (type P = { onOpen: (a: string, b: string) => void };) 5ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (type P = { onOpen: ((a: string, b: string) => void) | null };) 5ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (type P = { open(a: string, b: string): void };) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (export const f = ({ a, b }) => a;) 5ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (const f = ({ a, b }) => a;) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (class A { m({ a, b }) {} }) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (const o = { f: ({ a, b }) => a };) 6ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (list.sort((a, b) => a - b);) 5ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (new Promise((a, b) => a);) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (useMutation({ onSuccess: (a, b) => a });) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (new Proxy(t, { get: (a, b) => a });) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (const f = ((a, b) => a) as F;) 6ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_ok (export type F = (target: { a: string; b: string }) => void;) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_files (component) 3ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_files (record_text) 3ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_files (story) 4ms
+ ✓ |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_files (test) 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const f = (a, b) => a;)
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const f = useCallback((a, b) => a, []);)
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const f = React.useCallback((a, b) => a, []);)
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (class A { m(a, b) {} })
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (class A { constructor(a, b) {} })
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (class A { f = (a, b) => a; })
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const o = { f: (a, b) => a };)
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (const o = { f(a, b) {} };)
+ FAIL  |jsdom| frontend/src/shared/core/object-params.lint.test.ts > eslint.config.js の位置引数の検出 > object_params_lint_error (run([{ f: (a, b) => a }]);)
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ frontend/src/shared/core/object-params.lint.test.ts:46:36
+     44|   ])("object_params_lint_error (%s)", async (source) => {
+     45|     // 実行・検証
+     46|     expect(await errorsOf(source)).toBe(1);
+       |                                    ^
+     47|   });
+     48|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 19 passed (28)
+   Start at  06:55:58
+   Duration  1.41s (tests 57%, setup 24%, import 17%, transform 2%)
+
+終了コード 1
+
+# 判定
+fail の 9 件は、加えた種類（export しない変数・useCallback・React.useCallback・クラス 3 件・オブジェクトのプロパティ 3 件）を検査しない eslint.config.js（149bf023）によるもの。実装の無いこと以外による fail は無い。
+
+# 実装の前から pass した 19 件
+どれも、テストコードより前の 149bf023（#1004）で入った eslint.config.js の POSITIONAL_PARAMS_SELECTORS・OBJECT_PARAMS_RULE と rules の指定が持つ振る舞い。
+- object_params_lint_error の 5 件: export の関数と関数型のセレクタが報告する
+- object_params_lint_ok の 10 件: どのセレクタにも該当しない。検査の範囲を広げた後も合格のままになることを確認する
+- object_params_lint_files の 4 件: frontend/src/**/*.{ts,tsx} の設定が規則を error に指定している

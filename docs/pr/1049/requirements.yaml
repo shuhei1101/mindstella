@@ -1,0 +1,17 @@
+docs:
+  - page: docs/library/LIB-489-6.yaml
+    new: false
+    change: 自作の規則（local/object-params）の説明を、export しない関数を含む変更後の対象に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T21:48:41.260522+00:00'
+  - page: frontend/files.yml
+    new: false
+    change: object-params.lint.test.ts の行の description を、変更後の対象に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T21:48:41.260522+00:00'
+scope_out:
+  - item: 変数・プロパティ・クラスのどれにも直接記載しない関数（代入式の右辺・配列の要素・関数が返却する関数・条件式の中・JSX の属性）を検査の対象に加えること
+    reason: 要望の 4 種類に含まれない。該当する既存の 3 件（stalled-libraries.ts の setTimeout の代わりの関数・thread-row.stories.tsx の decorators・mdmark-elements.ts の cellRenderer が返却する関数）は全て外部が引数を決める関数で、違反の実績が無く、加えても除外の記載のみが増える
+    plan: none

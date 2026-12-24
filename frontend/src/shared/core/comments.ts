@@ -147,6 +147,7 @@ const atPlace = ({ loc, key }: { loc: Location | null; key: string | null }): Lo
 
 /** レビュー中のコメントとスレッドのうち、その項目のその箇所を指すものを `<mdmark-comments>` の `comments` にする（レビュー中のコメントを溜めた順、続けてスレッドを ID の順） */
 export const mdmarkCommentsOf = ({ id, key, items, threads }: { id: string; key: string | null; items: readonly ReviewItem[]; threads: readonly Thread[] }): MdmarkComment[] => {
+  // eslint-disable-next-line local/object-params -- 配列の sort にそのまま指定する
   const byId = (a: { id: string }, b: { id: string }): number => idNumber(a.id) - idNumber(b.id);
   const of = ({ entryId, loc, body }: { entryId: string; loc: Location | null; body: string }): MdmarkComment[] => {
     const place = atPlace({ loc, key });

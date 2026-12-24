@@ -1744,7 +1744,7 @@ files:
     type: tests
 - path: src/shared/core/object-params.lint.test.ts
   name: 位置引数の検出のテスト
-  description: ESLint が位置引数を 2 つ以上受ける export の関数と関数型を誤りにすることを検証し、位置引数の検査の対象を変更する際に参照する。
+  description: ESLint が位置引数を 2 つ以上受ける関数と関数型を誤りにし、引数に直接記載するコールバックを合格にすることを検証し、位置引数の検査の対象を変更する際に参照する。
   tags:
   - scope:typescript
   - topic:引数

@@ -47,9 +47,15 @@ const THEME_WITHOUT_CURSOR_TYPE = {
   message: 'createTheme に cursorType: "pointer" を指定する',
 };
 
-/** 位置引数を 2 つ以上受ける、export の関数と全ての関数型 */
+/** 位置引数を 2 つ以上受ける関数 */
+const POSITIONAL_PARAMS_FUNCTION = ":matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]";
+
+/** 位置引数の検査の対象。呼び出し・new の引数に直接記載する関数とオブジェクトは、呼び出す側が引数を決めるため、useCallback を除いて含めない */
 const POSITIONAL_PARAMS_SELECTORS = [
-  "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > :matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]",
+  `VariableDeclarator > ${POSITIONAL_PARAMS_FUNCTION}`,
+  `CallExpression:matches([callee.name='useCallback'], [callee.property.name='useCallback']) > ${POSITIONAL_PARAMS_FUNCTION}`,
+  `:matches(MethodDefinition, PropertyDefinition) > ${POSITIONAL_PARAMS_FUNCTION}`,
+  `:not(CallExpression, NewExpression) > ObjectExpression > Property > ${POSITIONAL_PARAMS_FUNCTION}`,
   ":matches(TSFunctionType, TSMethodSignature)[params.length>1]",
 ];
 
