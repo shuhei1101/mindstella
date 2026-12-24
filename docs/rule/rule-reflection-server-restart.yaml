@@ -40,7 +40,7 @@ items:
     name: ワークスペースの値の記録と確認
     body: |-
       - 作業に固有の処理は、`ReflectionWork` の `snapshot`（再起動の前の値の記録）・`restore`（書き戻し）・`verify`（再起動の後の確認）のみに記載する。該当する処理が無い場合は `None` にする
-      - `snapshot` は、スクリプトの待ちの上限 300 秒から、共通処理の上限の合計（[reflection_restart.py](id:MOD-1017-1) の補足「待ちの上限」）を引いた時間に収める。`--dry-run` の所要時間で確認する
+      - `snapshot` は、スクリプトの待ちの上限 300 秒から、共通処理の上限の合計（[reflection_restart.py](id:MOD-1017-1) の補足「待ちの上限」）を引いた時間に収める。`--dry-run` が出力する所要時間で確認する
       - PyYAML を使用する場合は、スキル専用の仮想環境の Python へ切り替えてから import する
 tags:
   - name: scope:規約
