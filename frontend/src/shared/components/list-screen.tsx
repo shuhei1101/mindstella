@@ -170,7 +170,7 @@ const useArrowSiblings = ({ root, tab, id, orders }: ArrowSiblingsOptions): void
     const next = event.key === "ArrowUp" ? sibling?.prev : sibling?.next;
     if (next === undefined || next === null) return;
     event.preventDefault();
-    openSibling(next);
+    openSibling({ id: next });
     requestLocate(next, tab);
   });
   useEffect(() => {

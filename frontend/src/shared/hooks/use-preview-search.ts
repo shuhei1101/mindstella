@@ -46,8 +46,7 @@ type PreviewSearchApi = {
   /** 項目を開く・移る（履歴に追加する）。一覧から開くときは `fromList`、詳細パネルか左のパネルの中から開くときは `within` を引き渡す */
   openItem: (id: string, options?: { fromList?: boolean; within?: boolean }) => void;
   /** 一覧の並びの前後の項目を開く（履歴に追加する）。`within` は `openItem` と同じ */
-  // eslint-disable-next-line local/object-params -- openItem と同じ引数の並びにする
-  openSibling: (id: string, options?: { within: boolean }) => void;
+  openSibling: (target: { id: string; within?: boolean }) => void;
   /** 詳細の履歴の 1 つ前・後の項目へ戻る・進む（間の絞り込み・並べ替えの履歴を飛ばし、今の条件と画面を残す） */
   backItem: () => void;
   forwardItem: () => void;
@@ -158,8 +157,8 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     fromList: location.fromList === true,
     tabPicked,
     openItem,
-    openSibling: (id, options) => {
-      openItem(id, { fromList: true, within: options?.within === true });
+    openSibling: ({ id, within = false }) => {
+      openItem(id, { fromList: true, within });
     },
     backItem: () => {
       goItem(trail.position - 1);

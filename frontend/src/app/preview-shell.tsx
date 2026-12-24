@@ -243,7 +243,7 @@ export const PreviewShell = () => {
     dropLegacyScreenState();
     return true;
   });
-  const { search, setTab, openItem, openList, setDiff, setPanel, setRule, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
+  const { search, setTab, openItem, closeItem, openList, setDiff, setPanel, setRule, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
   const records = useQuery(recordsQuery());
   const comments = useQuery(commentsQuery());
   const threads = useQuery(threadsQuery());
@@ -508,6 +508,8 @@ export const PreviewShell = () => {
               openItem(target, { within: true });
             } else {
               markOrigin("pending");
+              // 追加の入力は、詳細パネルを開いている間は描かれないため、先に閉じる
+              closeItem();
               useRightEntryStore.getState().enter(true);
               openAdded(added.key as Kind, target);
             }

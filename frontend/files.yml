@@ -1185,6 +1185,25 @@ files:
   related:
   - to: MOD-991-1
     type: implements
+- path: src/shared/hooks/use-focus-return.test.tsx
+  name: 閉じた後のフォーカスを移すフックの単体テスト
+  description: use-focus-return.ts（候補を試す順番・main への移動・フォーカスを移さない条件）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1024-1
+    type: tests
+- path: src/shared/hooks/use-focus-return.ts
+  name: 閉じた後のフォーカスを移すフック
+  description: モーダル・パネル・ドロワーを閉じた後に、フォーカスを決めた要素へ移すフック。閉じた後のフォーカスの移動を変更するとき・閉じる部品を追加するときに参照する。
+  tags:
+  - tool:react
+  - topic:フォーカス
+  related:
+  - to: MOD-1024-1
+    type: implements
 - path: src/shared/hooks/use-preset-save.test.tsx
   name: プリセットの保存のフックの単体テスト
   description: プリセットの保存のフックが送信する本文と、問題の応答の detail の扱いを確かめる単体テスト。テストを追加・修正するときに参照する。
@@ -1934,6 +1953,25 @@ files:
   - topic:キー操作
   related:
   - to: MOD-991-2
+    type: implements
+- path: src/shared/core/focus-targets.test.ts
+  name: 閉じた後にフォーカスを移す要素の検索の単体テスト
+  description: focus-targets.ts（トップバーのボタン・左のパネルの見出し・項目追加のボタン・一覧の行とカードの検索）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1024-2
+    type: tests
+- path: src/shared/core/focus-targets.ts
+  name: 閉じた後にフォーカスを移す要素の検索
+  description: パネルとドロワーを閉じた後にフォーカスを移す要素を、画面から検索する関数。移動先の要素か、その要素に付ける属性を変更するときに参照する。
+  tags:
+  - tool:react
+  - topic:フォーカス
+  related:
+  - to: MOD-1024-2
     type: implements
 - path: src/shared/core/filters.test.ts
   name: 画面ごとの絞り込みの条件の単体テスト
@@ -4273,6 +4311,25 @@ files:
   - topic:パネル
   related:
   - to: MOD-746-1
+    type: implements
+- path: src/shared/stores/right-entry-store.test.ts
+  name: 右のパネルを開いた経路のストアの単体テスト
+  description: 詳細パネルと項目の追加の入力を開くたびに、開いた経路を別の値で記録することを Vitest で確認する。開いた経路の記録を変更するときに参照する。
+  tags:
+  - tool:zustand
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1024-3
+    type: tests
+- path: src/shared/stores/right-entry-store.ts
+  name: 右のパネルを開いた経路のストア
+  description: 詳細パネルと項目の追加の入力を、左右のパネルの中と外のどちらから開いたかを持つ Zustand のストア。閉じた後のフォーカスの移動先の判定を変更するときに参照する。
+  tags:
+  - tool:zustand
+  - topic:パネル
+  related:
+  - to: MOD-1024-3
     type: implements
 - path: src/shared/core/kinds.ts
   name: 記録の種類と状態の定義

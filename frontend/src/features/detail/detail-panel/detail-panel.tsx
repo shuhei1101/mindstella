@@ -226,7 +226,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
     const tab = search.tab ?? "overview";
     const fromRow = document.activeElement?.matches(OPENED_ROW_SELECTOR) === true;
     const moving = useListOrderStore.getState().locating?.tab === tab;
-    openSibling(next, { within: true });
+    openSibling({ id: next, within: true });
     if (fromRow || moving) requestLocate(next, tab);
   };
   const sibling: SiblingNavProps | null =
