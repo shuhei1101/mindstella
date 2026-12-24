@@ -1,0 +1,13 @@
+# MCP ツールの一覧（名前・説明・入力スキーマ）の、変更の前後の比較
+# 変更前: 98dd4358（develop） / 変更後: 47e92f5a
+# 各 worktree の直下で、次のスクリプトの出力を比べた
+#   import sys,asyncio,json,threading
+#   for p in('plugins/mindstella/skills/mindmap/scripts','tests','tests/unit/scripts'):sys.path.insert(0,p)
+#   import test_server as t, serve
+#   s=t._build(serve.PreviewRegistry(threading.Lock(),port=8784))
+#   print(json.dumps([x.model_dump(mode='json') for x in asyncio.run(s.list_tools())],ensure_ascii=False,indent=1,sort_keys=True))
+$ cmp before.json after.json
+一致（差分なし。ツール 37 個）
+$ sha256sum before.json after.json
+bbf9fc408bf32c14f0e0846d3f8e0bdc35447e88413519de80689b7b05998216  before.json
+bbf9fc408bf32c14f0e0846d3f8e0bdc35447e88413519de80689b7b05998216  after.json
