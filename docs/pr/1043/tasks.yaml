@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T17:06:09.782796+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: resume_fallback の新規作成と、音声入力・フック・再開の状況・すぐ送信の削除に伴う変更
+    updated_by: planner
+    updated_at: '2026-12-24T17:23:42.077665+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成

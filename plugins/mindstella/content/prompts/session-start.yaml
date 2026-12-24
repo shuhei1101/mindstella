@@ -23,7 +23,7 @@ vars:
   awaiting_threads:
     type: integer
     required: true
-    description: 取り込み待ちのスレッドの件数
+    description: 取り込み待ちのスレッドの件数（再開の状況を取得できなければ None）
     example: 1
   user_choices:
     type: integer
@@ -179,7 +179,14 @@ parts:
     texts:
       - lang: ja
         text: |-
-          {% if trigger == "startup" %}起動しました。{% elif trigger == "compact" %}圧縮しました。{% else %}再開しました。{% endif %}取り込み待ちのコメントのスレッドは {{ awaiting_threads }} 件です。
+          {% if trigger == "startup" %}起動しました。{% elif trigger == "compact" %}圧縮しました。{% else %}再開しました。{% endif %}{% if awaiting_threads is not none %}取り込み待ちのコメントのスレッドは {{ awaiting_threads }} 件です。{% endif %}
+  - id: status-unavailable
+    when: "{{ awaiting_threads is none }}"
+    texts:
+      - lang: ja
+        text: |-
+          常駐サーバーから再開の状況を取得できなかったため、取り込み待ちのコメントや変わった項目は含みません。
+          取り込み待ちのコメントのスレッドは threads、利用者が案を選んだ検討事項は user_choices、前回参照した後に変わった項目は changes_since_read で取得してください。
   - id: rules
     when: "{{ rules | length > 0 }}"
     texts:

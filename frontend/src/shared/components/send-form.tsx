@@ -6,7 +6,6 @@ import { Icon } from "@/shared/components/icon";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { locationLabel, type Location } from "@/shared/core/records";
 import { drawWave, formatElapsed, type VoiceFinish } from "@/shared/core/voice";
-import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
 import { targetLabel } from "@/shared/core/edits";
 import { PendingButton } from "@/shared/components/pending-button";
 import fieldStyles from "@/shared/styles/field.module.css";
@@ -14,7 +13,7 @@ import fieldStyles from "@/shared/styles/field.module.css";
 import classes from "./send-form.module.css";
 
 /** 溜める状態。idle は結果を出さない */
-export type SendStatus = "idle" | "saving" | "saved" | "empty" | "failed" | "sent" | "inserted" | "voice-failed";
+export type SendStatus = "idle" | "saving" | "saved" | "empty" | "failed" | "inserted" | "voice-failed";
 
 /** 音声入力の状態（部品設計の `voice`） */
 /** `restored` は読み込み直した後に残っている録音がこの入力欄にある */
@@ -31,8 +30,6 @@ export type VoiceProps = {
   levels?: readonly number[];
   /** 押した終え方（`voice` が `transcribing` のとき。押したボタンの位置に回るマーカーを出す） */
   finishing?: VoiceFinish | undefined;
-  /** `status` が `sent` のとき、Claude Code へ入力したか */
-  entered?: boolean;
   onVoiceStart?: (() => void) | undefined;
   onVoiceCancel?: (() => void) | undefined;
   onVoicePause?: (() => void) | undefined;
@@ -79,16 +76,8 @@ const SENDING_NOTICE_DELAY_MS = 1000;
 /** 項目を指さないコメントの入力欄の読み上げの名前 */
 const NO_TARGET_LABEL = "項目を指さないコメント";
 
-/** 音声入力の結果（送信した・挿入した・失敗した）。音声入力の結果でなければ null */
-export const VoiceResult = ({ status, detail, entered }: { status: string; detail: string | null; entered: boolean }) => {
-  if (status === "sent") {
-    return (
-      <>
-        <Icon name="check" className={classes.icon} />
-        <span>{entered ? "送信し、Claude Code へ入力しました。" : "送信しました。Claude Code へは入力していません。"}</span>
-      </>
-    );
-  }
+/** 音声入力の結果（挿入した・失敗した）。音声入力の結果でなければ null */
+export const VoiceResult = ({ status, detail }: { status: string; detail: string | null }) => {
   if (status === "inserted") {
     return (
       <>
@@ -204,19 +193,34 @@ export const voiceProgressShown = ({ voice, failed }: { voice: VoicePhase; faile
 /** 入力欄を波形と入れ替えて隠すか（録音中・一時停止中） */
 export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
 
-/** 録音を始めたとき・録音中の入力欄が付いたときは「挿入」へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで削除しないため、選んだ範囲が残る）。送信した（`sent`）後は、入力欄へ戻さない設定なら「レビューに追加」へ移す */
-export const useVoiceFocus = ({ voice, field, done, submit, status }: { voice: VoicePhase; field: RefObject<HTMLTextAreaElement | null>; done: RefObject<HTMLButtonElement | null>; submit: RefObject<HTMLButtonElement | null>; status: string }): void => {
+/** 録音を始めたとき・録音中の入力欄が付いたときは「挿入」へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで削除しないため、選んだ範囲が残る）。右端のボタンで終えたときは、失敗したときだけ入力欄へ移す（溜めた・修正した後の移動先は使用する側が決める） */
+export const useVoiceFocus = ({ voice, field, done, finishing, status }: { voice: VoicePhase; field: RefObject<HTMLTextAreaElement | null>; done: RefObject<HTMLButtonElement | null>; finishing: VoiceFinish | undefined; status: string }): void => {
   const previous = useRef<VoicePhase>("idle");
-  const target = useFocusAfterAddTarget();
+  // 文字起こし中に押されていた終え方（`finishing` は文字起こしを終えると無くなる）
+  const pressed = useRef<VoiceFinish | undefined>(undefined);
+  // 右端のボタンで終えてから結果が届くまでの、終えたときの `status`（待っていなければ null）
+  const waiting = useRef<string | null>(null);
   useEffect(() => {
     const before = previous.current;
     previous.current = voice;
     // 一時停止からの再開では、押した位置のボタンにフォーカスを残す
     if (voice === "recording" && before !== "recording" && before !== "paused") done.current?.focus();
-    if (voice !== "idle" || (before !== "recording" && before !== "transcribing")) return;
-    if (status === "sent" && target === "submit") submit.current?.focus();
-    else field.current?.focus();
-  }, [voice, field, done, submit, status, target]);
+    if (voice === "transcribing") pressed.current = finishing;
+    if (voice !== "idle") {
+      waiting.current = null;
+      return;
+    }
+    const ended = before === "recording" || before === "transcribing";
+    // 結果が状態より先に届いていれば、待たずに下で扱う
+    if (ended && before === "transcribing" && pressed.current === "submit" && status !== "voice-failed") {
+      waiting.current = status;
+      return;
+    }
+    if (ended) field.current?.focus();
+    if (waiting.current === null || waiting.current === status) return;
+    waiting.current = null;
+    if (status === "voice-failed") field.current?.focus();
+  }, [voice, field, done, finishing, status]);
 };
 
 /** 溜めた後に、表示の設定に従って入力の入力欄か「レビューに追加」へフォーカスを移す（`form` は溜めた入力の form） */
@@ -372,9 +376,9 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
 };
 
 /** 結果の行の中身（録音中・文字起こし中、失敗の理由、残っている録音の案内、音声入力の結果、溜めた結果の順に選ぶ） */
-const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinner, onCopy }: { voice: VoicePhase; elapsed: number; status: SendStatus; count: number | null; detail: string | null; entered: boolean; showSpinner: boolean; onCopy: () => void }) => {
+const FormMessage = ({ voice, elapsed, status, count, detail, showSpinner, onCopy }: { voice: VoicePhase; elapsed: number; status: SendStatus; count: number | null; detail: string | null; showSpinner: boolean; onCopy: () => void }) => {
   if (voiceProgressShown({ voice, failed: status === "failed" || status === "empty" || status === "voice-failed" })) return <VoiceProgress voice={voice} elapsed={elapsed} />;
-  if (status === "sent" || status === "inserted" || status === "voice-failed") return <VoiceResult status={status} detail={detail} entered={entered} />;
+  if (status === "inserted" || status === "voice-failed") return <VoiceResult status={status} detail={detail} />;
   return <ResultMessage status={status} count={count} detail={detail} showSpinner={showSpinner} onCopy={onCopy} />;
 };
 
@@ -427,7 +431,7 @@ const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onCl
   </div>
 );
 
-export const SendForm = ({ target, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], finishing, entered = false, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
+export const SendForm = ({ target, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], finishing, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
   const fieldId = useId();
   const messageId = `${fieldId}-msg`;
   const locId = `${fieldId}-loc`;
@@ -435,8 +439,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
   const folded = collapsed && target === null;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
-  const submitRef = useRef<HTMLButtonElement>(null);
-  useVoiceFocus({ voice, field: fieldRef, done: doneRef, submit: submitRef, status });
+  useVoiceFocus({ voice, field: fieldRef, done: doneRef, finishing, status });
   // 空白だけで溜めようとしたか（次に書き換えるまで出す）
   const [empty, setEmpty] = useState(false);
   // 溜めているマーカーは待ちの後に出す
@@ -524,7 +527,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
         finishing={finishing}
         onDone={(finish) => onVoiceDone?.(finish)}
         submit={
-          <PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" pending={status === "saving"}>
+          <PendingButton type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" pending={status === "saving"}>
             <Icon name="comment" />
           </PendingButton>
         }
@@ -533,7 +536,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
   );
   const message = folded ? null : (
     <p id={messageId} role="status" data-status={shown} className={classes.message}>
-      <FormMessage voice={voice} elapsed={elapsed} status={shown} count={count} detail={detail} entered={entered} showSpinner={showSpinner} onCopy={() => onCopyBody?.(body)} />
+      <FormMessage voice={voice} elapsed={elapsed} status={shown} count={count} detail={detail} showSpinner={showSpinner} onCopy={() => onCopyBody?.(body)} />
     </p>
   );
 

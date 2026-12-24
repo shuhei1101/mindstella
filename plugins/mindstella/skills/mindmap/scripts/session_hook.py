@@ -11,17 +11,29 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import urllib.request
 from collections.abc import Callable, Mapping
 from http.client import HTTPResponse
+from pathlib import Path
 from typing import TextIO, cast
 
+from check_env import default_venv_dir, venv_python_path
 from inject_session import find_claude_process
 from ports import MINDSTELLA_DEFAULT_PORT
 
 # 常駐サーバーへ 1 回送る上限の秒数
 POST_TIMEOUT_SEC = 2.0
+
+# 再開の状況を 1 回取得する上限の秒数
+RESUME_TIMEOUT_SEC = 3.0
+
+# 再開の状況を取れないときに、決まりと文書の注入文を作る子プロセスを待つ上限の秒数
+RULES_TIMEOUT_SEC = 9.0
+
+# 再開の状況を取れないときに、決まりと文書の注入文を作るスクリプト（仮想環境の Python で起動する）
+FALLBACK_SCRIPT = Path(__file__).resolve().parent / "resume_fallback.py"
 
 # claude-balancer の exec が子プロセスに引き渡す OpenTelemetry の属性の環境変数
 _OTEL_ATTRIBUTES_ENV = "OTEL_RESOURCE_ATTRIBUTES"
@@ -44,7 +56,7 @@ _FORWARDED_KEYS = ("source", "reason", "error")
 # SessionStart の出力のフックの名前
 _SESSION_START_HOOK = "SessionStart"
 
-# 再開の状況を取れないときだけ注入する行（`{flow}` の行は進め方の文書があるときだけ入れる）
+# 再開の状況を取れず、決まりと文書の注入文も作れないときだけ注入する行（`{flow}` の行は進め方の文書があるときだけ入れる）
 FALLBACK_LINES = (
     "MindStella のセッションを{trigger}しました。再開の状況を取得できなかったため、状況は含みません。",
     "進め方の文書: {flow}",
@@ -54,7 +66,7 @@ FALLBACK_LINES = (
 # 進め方の文書の行（FALLBACK_LINES の 2 行目）
 _FLOW_LINE_INDEX = 1
 
-# 再開の状況を取れない圧縮のときだけ、FALLBACK_LINES の後ろに加える 1 行
+# 上の行を注入する圧縮のときだけ、FALLBACK_LINES の後ろに加える 1 行
 COMPACT_REREAD_LINE = "圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"
 
 # 契機の source → 注入する行の契機の言葉（ほかの source は再開）
@@ -79,6 +91,7 @@ def main(
     post: Callable[[int, str, dict[str, object]], None] | None = None,
     resume: Callable[[int, str, str], dict[str, object]] | None = None,
     advance: Callable[[int, str, int], None] | None = None,
+    render: Callable[[str, Mapping[str, str]], str] | None = None,
 ) -> int:
     """`MINDSTELLA_SESSION` があれば出来事を送信し、SessionStart では再開の状況を注入して前回参照した時点を進める。どの結末も 0 を返却する。"""
     env = os.environ if environ is None else environ
@@ -86,6 +99,7 @@ def main(
     send = post_event if post is None else post
     fetch = request_resume if resume is None else resume
     move = post_read_point if advance is None else advance
+    draw = render_fallback if render is None else render
     parser = argparse.ArgumentParser(
         description="MindStella のセッションの出来事を常駐サーバーへ送る"
     )
@@ -120,7 +134,7 @@ def main(
     source = str(hook_input.get("source") or "")
     # SessionStart で fork でない: 再開の状況を注入する
     if body["event"] == "session_start" and source != "fork":
-        _inject(out, port, session_id, source, env.get("MINDSTELLA_FLOW") or None, fetch, move)
+        _inject(out, port, session_id, source, env, fetch, move, draw)
     return 0
 
 
@@ -129,19 +143,20 @@ def _inject(
     port: int,
     session_id: str,
     source: str,
-    flow: str | None,
+    environ: Mapping[str, str],
     fetch: Callable[[int, str, str], dict[str, object]],
     move: Callable[[int, str, int], None],
+    draw: Callable[[str, Mapping[str, str]], str],
 ) -> None:
     """再開の状況の注入文を書き込み、収まる状況のときだけ前回参照した時点を進める。"""
     status: dict[str, object] | None
     try:
         status = fetch(port, session_id, source)
     except (OSError, ValueError) as error:
-        # 状況を取れない: 状況なしで注入し、時点を進めない
+        # 状況を取れない: 決まりと文書だけを注入し、時点を進めない
         print(f"[mindstella] 再開の状況を取得できません: {error}", file=sys.stderr)
         status = None
-    context = status["context"] if status is not None else fallback_context(source, flow)
+    context = status["context"] if status is not None else _context_without_status(source, environ, draw)
     out.write(
         json.dumps(
             {
@@ -162,14 +177,48 @@ def _inject(
             print(f"[mindstella] 前回参照した時点を進められません: {error}", file=sys.stderr)
 
 
+def _context_without_status(
+    source: str, environ: Mapping[str, str], draw: Callable[[str, Mapping[str, str]], str]
+) -> str:
+    """決まりと文書の注入文を返却する。作れなければ、標準ライブラリだけで組み立てる短い文にする。"""
+    try:
+        return draw(source, environ)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        print(f"[mindstella] 決まりと文書の注入文を作れません: {error}", file=sys.stderr)
+        return fallback_context(source, environ.get("MINDSTELLA_FLOW") or None)
+
+
+def render_fallback(source: str, environ: Mapping[str, str]) -> str:
+    """仮想環境の Python で `FALLBACK_SCRIPT` を起動し、標準出力の注入文を返却する（`RULES_TIMEOUT_SEC` で打ち切る）。"""
+    venv_dir = environ.get("MINDSTELLA_VENV")
+    python = venv_python_path(Path(venv_dir).expanduser() if venv_dir else default_venv_dir())
+    # 標準エラーはつながず、続けられた失敗の理由をフックの標準エラーへそのまま出させる
+    done = subprocess.run(
+        [str(python), str(FALLBACK_SCRIPT), source],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        encoding="utf-8",
+        env={**environ, "PYTHONUTF8": "1"},
+        timeout=RULES_TIMEOUT_SEC,
+        check=True,
+    )
+    context = done.stdout.strip()
+    # 何も出力しない: 注入する文が無い
+    if not context:
+        raise ValueError("注入文が空です")
+    return context
+
+
 def post_event(port: int, session_id: str, body: dict[str, object]) -> None:
     """`POST /_admin/sessions/{session}/events` に JSON を送信する（`POST_TIMEOUT_SEC` で打ち切る）。"""
     _post_json(port, f"/_admin/sessions/{session_id}/events", body)
 
 
 def request_resume(port: int, session_id: str, source: str) -> dict[str, object]:
-    """`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返却する。"""
-    result = _post_json(port, f"/_admin/sessions/{session_id}/resume", {"source": source})
+    """`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返却する（`RESUME_TIMEOUT_SEC` で打ち切る）。"""
+    result = _post_json(
+        port, f"/_admin/sessions/{session_id}/resume", {"source": source}, timeout=RESUME_TIMEOUT_SEC
+    )
     # オブジェクトでない応答は状況として使用できない
     if not isinstance(result, dict):
         raise ValueError("再開の状況の応答が JSON のオブジェクトではありません")
@@ -196,15 +245,15 @@ def fallback_context(source: str, flow: str | None) -> str:
     return "\n".join(line.format(trigger=trigger, flow=flow) for line in lines)
 
 
-def _post_json(port: int, path: str, body: dict[str, object]) -> object:
-    """常駐サーバーへ JSON を POST し、応答の JSON を返却する（`POST_TIMEOUT_SEC` で打ち切る。200 以外は OSError）。"""
+def _post_json(port: int, path: str, body: dict[str, object], *, timeout: float = POST_TIMEOUT_SEC) -> object:
+    """常駐サーバーへ JSON を POST し、応答の JSON を返却する（`timeout` 秒で打ち切る。200 以外は OSError）。"""
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
         data=json.dumps(body).encode("utf-8"),
         method="POST",
         headers={"Content-Type": "application/json"},
     )
-    with cast("HTTPResponse", _OPENER.open(request, timeout=POST_TIMEOUT_SEC)) as response:
+    with cast("HTTPResponse", _OPENER.open(request, timeout=timeout)) as response:
         text = response.read()
     return cast(object, json.loads(text)) if text else None
 

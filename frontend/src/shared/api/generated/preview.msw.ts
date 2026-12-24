@@ -48,8 +48,6 @@ import type {
   SaveReply,
   SeenReply,
   SendInput,
-  SendNowInput,
-  SendNowReply,
   SendReply,
   SessionRestartReply,
   SessionRestartRequest,
@@ -105,8 +103,6 @@ export const getPostFavoritesResponseMock = (overrideResponse: Partial<Extract<F
 export const getGetTranscriptionResponseMock = (overrideResponse: Partial<Extract<TranscriptionStatus, object>> = {}): TranscriptionStatus => ({available: faker.datatype.boolean(), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['stopped','unsupported'] as const), null]), detail: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), presets: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), preset: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
 
 export const getPostTranscriptionResponseMock = (overrideResponse: Partial<Extract<TranscriptionReply, object>> = {}): TranscriptionReply => ({text: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
-
-export const getSendNowResponseMock = (overrideResponse: Partial<Extract<SendNowReply, object>> = {}): SendNowReply => ({sent: faker.string.alpha({length: {min: 10, max: 20}}), thread: faker.string.alpha({length: {min: 10, max: 20}}), post: faker.string.alpha({length: {min: 10, max: 20}}), entered: faker.datatype.boolean(), ...overrideResponse})
 
 export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), closed: faker.datatype.boolean(), ...overrideResponse})
 
@@ -345,18 +341,6 @@ export const getPostTranscriptionMockHandler = (overrideResponse?: Transcription
   }, options)
 }
 
-export const getSendNowMockHandler = (overrideResponse?: SendNowReply | ((info: Parameters<HttpResponseResolver<PathParams, SendNowInput>>[0]) => Promise<SendNowReply> | SendNowReply), options?: RequestHandlerOptions) => {
-  return http.post<PathParams, SendNowInput>('*/api/comments/send-now', async (info: Parameters<HttpResponseResolver<PathParams, SendNowInput>>[0]) => {
-
-
-    return HttpResponse.json(overrideResponse !== undefined
-    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
-    : getSendNowResponseMock(),
-      { status: 201
-      })
-  }, options)
-}
-
 export const getGetSessionMockHandler = (overrideResponse?: SessionStatusReply | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SessionStatusReply> | SessionStatusReply), options?: RequestHandlerOptions) => {
   return http.get('*/api/session', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -436,7 +420,6 @@ export const getMindstellaPreviewMock = () => [
   getPostFavoritesMockHandler(),
   getGetTranscriptionMockHandler(),
   getPostTranscriptionMockHandler(),
-  getSendNowMockHandler(),
   getGetSessionMockHandler(),
   getGetLocalRuleMockHandler(),
   getGetExternalDocCommitCheckMockHandler(),

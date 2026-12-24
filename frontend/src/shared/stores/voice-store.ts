@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 import { logReload, type ReloadLogContext } from "@/shared/adapters/reload-log";
 import { beginPersist, listPersisted, loadPersistedAudio, removePersisted, type PersistedRecording, type PersistHandle, type PersistProgress } from "@/shared/adapters/voice-persist";
-import { postTranscription, saveDraft, sendNow, updateComment } from "@/shared/api/generated/preview";
+import { addComment, postTranscription, saveDraft, updateComment } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
 import type { Location } from "@/shared/core/records";
 import { acquireWakeLock, formatElapsed, insertAtCursor, pushLevel, RecordingError, startRecording, VOICE_STALL_MS, VOICE_TEXT, type Recording, type RecordingFailure, type VoiceFinish } from "@/shared/core/voice";
@@ -51,18 +51,18 @@ type VoiceSession = VoiceInput & {
   stalledAudio: Blob | null;
 };
 
-/** 文字起こしを終えた結果（`discarded` は文字起こし中に録音を捨てたため、何もしなかった。`edited` は修正の入力で書き込みを修正した）。`body` は入力欄に残す中身、`caret` は挿入した文字の後ろの位置（`inserted` だけ）、`entered` は Claude Code へ入力したか（`sent` だけ）、`reason` は使用できない理由（`unavailable` だけ） */
+/** 文字起こしを終えた結果（`discarded` は文字起こし中に録音を捨てたため、何もしなかった。`edited` は修正の入力で書き込みを修正した）。`body` は入力欄に残す中身、`caret` は挿入した文字の後ろの位置（`inserted` だけ）、`count` は溜めた後のレビュー中の件数（`added` だけ）、`reason` は使用できない理由（`unavailable` だけ） */
 export type VoiceResult = {
-  kind: "sent" | "inserted" | "edited" | "failed" | "unavailable" | "discarded";
+  kind: "added" | "inserted" | "edited" | "failed" | "unavailable" | "discarded";
   body: string;
   caret: number | null;
-  entered: boolean;
+  count: number | null;
   detail: string | null;
   reason: "stopped" | "unsupported" | null;
 };
 
 /** 結果の既定の値に `kind` と変わる値を重ねる */
-const resultOf = ({ kind, body, patch = {} }: { kind: VoiceResult["kind"]; body: string; patch?: Partial<VoiceResult> }): VoiceResult => ({ kind, body, caret: null, entered: false, detail: null, reason: null, ...patch });
+const resultOf = ({ kind, body, patch = {} }: { kind: VoiceResult["kind"]; body: string; patch?: Partial<VoiceResult> }): VoiceResult => ({ kind, body, caret: null, count: null, detail: null, reason: null, ...patch });
 
 /** トップバーの下の音声入力の通知（`orphan-result` は文字起こしの結果を `result` に持つ） */
 type VoiceNotice = {
@@ -81,6 +81,8 @@ type VoiceFinishInput = {
   finish: VoiceFinish;
   /** 入力欄がまだ画面にあるか */
   mounted: () => boolean;
+  /** レビュー中の書き込みを再読み込みし、完了を待つ */
+  refreshComments: () => Promise<void>;
 };
 
 type VoiceState = {
@@ -375,16 +377,19 @@ export const cancelVoice = (): void => {
   restoreNext();
 };
 
-/** 挿入した全文を送信する（`insert` は挿入だけ） */
-const deliver = async ({ destination, inserted, finish }: { destination: VoiceDestination; inserted: { value: string; caret: number }; finish: VoiceFinish }): Promise<VoiceResult> => {
-  if (finish === "insert") return resultOf({ kind: "inserted", body: inserted.value, patch: { caret: inserted.caret } });
+/** 挿入した全文をレビュー中に溜め、一覧の再読み込みを待つ（`insert` は挿入だけ） */
+const deliver = async ({ destination, inserted, input }: { destination: Exclude<VoiceDestination, { review: string }>; inserted: { value: string; caret: number }; input: VoiceFinishInput }): Promise<VoiceResult> => {
+  if (input.finish === "insert") return resultOf({ kind: "inserted", body: inserted.value, patch: { caret: inserted.caret } });
+  let count: number | null;
   try {
-    const sent = await sendNow({ ...destination, body: inserted.value });
-    return resultOf({ kind: "sent", body: "", patch: { entered: (sent.data as { entered?: boolean }).entered === true } });
+    const added = await addComment({ ...destination, body: inserted.value });
+    count = (added.data as { count?: number }).count ?? null;
   } catch {
-    // 送信できなかった: 挿入した中身を入力欄に残す
-    return resultOf({ kind: "failed", body: inserted.value, patch: { detail: VOICE_TEXT.sendFailed } });
+    // 溜められなかった: 挿入した中身を入力欄に残す
+    return resultOf({ kind: "failed", body: inserted.value, patch: { detail: VOICE_TEXT.addFailed } });
   }
+  await input.refreshComments();
+  return resultOf({ kind: "added", body: "", patch: { count } });
 };
 
 /** 挿入した全文で、修正の入力の書き込みを「修正」と同じく修正する（`insert` は挿入だけ） */
@@ -400,9 +405,9 @@ const deliverEdit = async ({ destination, inserted, finish }: { destination: Ext
 };
 
 /** 失敗した段階（入力欄が画面に無い間の通知の文を選ぶ） */
-type VoiceStage = "transcribe" | "edit" | "send";
+type VoiceStage = "transcribe" | "edit" | "add";
 
-/** 録った音声を文字起こしして挿入し、押した終え方で送信・修正する */
+/** 録った音声を文字起こしして挿入し、押した終え方でレビュー中に溜めるか修正する */
 const transcribeAndDeliver = async ({ audio, destination, input, alive }: { audio: Blob; destination: VoiceDestination; input: VoiceFinishInput; alive: () => boolean }): Promise<{ result: VoiceResult; stage: VoiceStage }> => {
   let text: string;
   try {
@@ -417,16 +422,16 @@ const transcribeAndDeliver = async ({ audio, destination, input, alive }: { audi
   }
   // 文字起こしの間に録音を捨てた（行き先が削除された）: 何もしない
   if (!alive()) return { result: resultOf({ kind: "discarded", body: input.body }), stage: "transcribe" };
-  // 話し声が無かった: 挿入も送信もしない
+  // 話し声が無かった: 挿入もレビュー中への追加もしない
   if (text.trim() === "") return { result: resultOf({ kind: "failed", body: input.body, patch: { detail: VOICE_TEXT.failed } }), stage: "transcribe" };
   const inserted = insertAtCursor({ value: input.body, start: input.start, end: input.end, text });
   if (isReview(destination)) return { result: await deliverEdit({ destination, inserted, finish: input.finish }), stage: "edit" };
-  return { result: await deliver({ destination, inserted, finish: input.finish }), stage: "send" };
+  return { result: await deliver({ destination, inserted, input }), stage: "add" };
 };
 
 /** 入力欄が画面に無い間に失敗したときの通知の文 */
 const awayText = ({ stage, label }: { stage: VoiceStage; label: string }): string =>
-  stage === "send" ? VOICE_TEXT.awaySendFailed(label) : stage === "edit" ? VOICE_TEXT.awayEditFailed(label) : VOICE_TEXT.awayTranscribeFailed(label);
+  stage === "add" ? VOICE_TEXT.awayAddFailed(label) : stage === "edit" ? VOICE_TEXT.awayEditFailed(label) : VOICE_TEXT.awayTranscribeFailed(label);
 
 /** 文字起こしを返したか（文字起こしの段階で失敗・使用できない・捨てたのでない） */
 const transcribed = ({ result, stage }: { result: VoiceResult; stage: VoiceStage }): boolean => stage !== "transcribe" || (result.kind !== "failed" && result.kind !== "unavailable" && result.kind !== "discarded");
@@ -455,7 +460,7 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
   const audio = await taking;
   const alive = (): boolean => useVoiceStore.getState().session?.ticket === session.ticket;
   const outcome = await transcribeAndDeliver({ audio, destination: session.destination, input, alive });
-  // 送信・修正する間に録音を捨てた: 下書きも通知も適用しない
+  // 溜める・修正する間に録音を捨てた: 下書きも通知も適用しない
   if (!alive()) {
     logReload({ event: "finish_end", detail: { kind: "discarded", mounted: input.mounted(), alive: false } });
     return resultOf({ kind: "discarded", body: input.body });

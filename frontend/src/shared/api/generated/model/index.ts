@@ -50,8 +50,6 @@ export * from './saveReply';
 export * from './saveReplyAddedItem';
 export * from './seenReply';
 export * from './sendInput';
-export * from './sendNowInput';
-export * from './sendNowReply';
 export * from './sendReply';
 export * from './sendReplyItemsItem';
 export * from './sessionRestartReply';

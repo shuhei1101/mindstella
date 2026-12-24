@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { VOICE_STALL_MS, VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
+import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { useTranscriptionStatus, useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { finishVoice, resetVoiceStore, restoreVoice, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -30,8 +32,10 @@ afterEach(() => {
 const renderVoice = async ({ body, key = "D-1#" }: { body: string; key?: string }) => {
   const onBodyChange = vi.fn();
   const onAdded = vi.fn();
-  const rendered = await renderPreviewHook({ path: "/", useHook: () =>
-    useVoiceInput({
+  const rendered = await renderPreviewHook({ path: "/", useHook: () => {
+    // レビュー中の書き込みを出す画面と同じく、query を購読する
+    useQuery(commentsQuery());
+    return useVoiceInput({
       key,
       destination: { target: "D-1", loc: null },
       view: "panel",
@@ -40,7 +44,8 @@ const renderVoice = async ({ body, key = "D-1#" }: { body: string; key?: string 
       onBodyChange,
       getSelection: () => ({ start: body.length, end: body.length }),
       onAdded,
-    }) },
+    });
+  } },
   );
   return { ...rendered, onBodyChange, onAdded };
 };
@@ -118,7 +123,7 @@ describe("useVoiceInput", () => {
     await waitFor(() => { expect(result.current.status).toBe(status); });
     expect(onBodyChange.mock.calls).toEqual(changed);
     // レビュー中の書き込みを再読み込みした後に知らせる
-    expect(readsWhenAdded.every((count) => count >= 1)).toBe(true);
+    expect(readsWhenAdded.every((count) => count >= 2)).toBe(true);
     expect(during).toEqual(["transcribing", finish]);
     expect(result.current.finishing).toBeUndefined();
     expect(api.added).toEqual(added);
@@ -296,6 +301,8 @@ describe("useVoiceInput の修正の入力", () => {
     // 準備
     installFakeMedia();
     stubDelivery();
+    // 文字起こしを終えた後は、残っている録音が無い
+    persist.listPersisted.mockResolvedValue([]);
     persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording(), release: vi.fn() }]);
     persist.loadPersistedAudio.mockResolvedValue(new Blob(["abc"], { type: "audio/webm;codecs=opus" }));
     await restoreVoice({ workspace: "W-1", exists: () => true });

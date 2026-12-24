@@ -48,7 +48,7 @@ const EditMessage = ({ voice, elapsed, message, voiceStatus, voiceDetail }: { vo
   if (voiceStatus === "idle") return null;
   return (
     <p role="status" data-part="message" className={classes.message}>
-      <VoiceResult status={voiceStatus} detail={voiceDetail} entered={false} />
+      <VoiceResult status={voiceStatus} detail={voiceDetail} />
     </p>
   );
 };
@@ -57,9 +57,8 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
   const [empty, setEmpty] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
-  const submitRef = useRef<HTMLButtonElement>(null);
   const phase = voice ?? "idle";
-  useVoiceFocus({ voice: phase, field: fieldRef, done: doneRef, submit: submitRef, status: voiceStatus });
+  useVoiceFocus({ voice: phase, field: fieldRef, done: doneRef, finishing, status: voiceStatus });
   const trySave = (): void => {
     if (saving) return;
     if (body.trim() === "") {
@@ -87,7 +86,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
       <Button variant="subtle" className={classes.button} disabled={saving} onClick={() => { onCancel(id); }}>
         キャンセル
       </Button>
-      <PendingButton ref={submitRef} type="submit" className={classes.button} title="修正（Ctrl+Enter）" pending={saving}>
+      <PendingButton type="submit" className={classes.button} title="修正（Ctrl+Enter）" pending={saving}>
         修正
       </PendingButton>
     </>

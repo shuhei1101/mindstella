@@ -562,52 +562,6 @@ def send_comments(
     return sent, items
 
 
-def send_now(
-    root: Path,
-    data: Mapping[str, object],
-    now: NowFn = now_utc,
-    *,
-    external_body: ExternalBodyFn | None = None,
-) -> tuple[str, SentPost]:
-    """書き込み 1 件の向けた先と本文を確認し、レビュー中に溜めずにスレッドへ追加する（鍵は呼ぶ側が取る）。"""
-    # 本文と向けた先の構造（溜めるときと同じ確認）
-    body = _validate_body(data.get("body"))
-    target, loc, thread = _parse_destination(data)
-    # 今送れる向けた先か（まとめて送信するときと同じ理由）
-    workspace = load_workspace(root)
-    threads = load_threads(root)
-    reason = _destination_reason(workspace, threads, target, loc, thread, external_body)
-    if reason is not None:
-        raise CommentConflictError(reason)
-    # まだまとめていない変更を、スレッドより先に 1 つのまとまりにする（書き戻せるよう前の中身を記録する）
-    at = now()
-    changes_path = records_root(root) / CHANGES_FILE_NAME
-    changes_previous = changes_path.read_bytes() if changes_path.exists() else None
-    committed = _commit_pending_set(workspace, at=at)
-    try:
-        sent, posts = append_user_posts(
-            root,
-            [
-                UserPostInput(
-                    comment=None,
-                    thread=thread,
-                    target=target,
-                    loc=None if loc is None else location_to_dict(loc),
-                    body=body,
-                )
-            ],
-            now=lambda: at,
-        )
-    except WriteFailedError:
-        # スレッドを書き込めなかった: まとめた changes.yaml を前の中身に戻す
-        _restore_choice_files(root, {changes_path: changes_previous}, wrote=committed)
-        raise
-    # 送信を受け付けた時点を、今回の差分の始まりとして記録する（失敗しても送信は取り消さない）
-    _record_turn_point(root, sent)
-    logger.info("書き込みをすぐ送った: %s", posts[0].thread)
-    return sent, posts[0]
-
-
 def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
     """溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の構造を確認する。"""
     has_choice = data.get("choice") is not None

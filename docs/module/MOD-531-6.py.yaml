@@ -40,7 +40,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
     summary: '`render_fallback` の子プロセスを打ち切る上限'
-    value: 7.0（非機能要件『決まりと文書の読み込みの上限』）
+    value: 9.0（非機能要件『決まりと文書の読み込みの上限』）
   - name: FALLBACK_SCRIPT
     title: 代替の注入文を作るスクリプト
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
