@@ -212,6 +212,15 @@ functions:
         mock: '`vi.stubGlobal`'
         expected: 2 つをつないだ `mimeType` の `Blob` を返却し、`collected()` では `MediaRecorder.stop` が呼ばれない。`cancel()` でトラックの `stop` が呼ばれる
     container: frontend/src/shared/core/voice.ts
+    args:
+      - name: onLevel
+        type: '(level: number) => void'
+        required: true
+        description: 音量（0〜1）を受ける関数
+      - name: onChunk
+        type: '(chunk: Blob) => void'
+        required: false
+        description: 区切った断片を受ける関数
   - name: insertAtCursor
     title: カーソルの位置への挿入
     kind: 関数
@@ -224,10 +233,27 @@ functions:
       - name: test_insert_at_cursor
         case: 正常
         summary: カーソルの位置と選んだ範囲
-        condition: '`("確認: ", 4, 4, "案 A")` / `("abc", 1, 2, "x")` / `("ab", 9, 9, "x")`'
+        condition: '`{value: "確認: ", start: 4, end: 4, text: "案 A"}` / `{value: "abc", start: 1, end: 2, text: "x"}` / `{value: "ab", start: 9, end: 9, text: "x"}`'
         mock: なし
         expected: '`確認: 案 A`・7 / `axc`・2 / `abx`・3'
     container: frontend/src/shared/core/voice.ts
+    args:
+      - name: value
+        type: string
+        required: true
+        description: 入力欄の中身
+      - name: start
+        type: number
+        required: true
+        description: 選んだ範囲の始まりの位置
+      - name: end
+        type: number
+        required: true
+        description: 選んだ範囲の終わりの位置
+      - name: text
+        type: string
+        required: true
+        description: 挿入する文字
   - name: pushLevel
     title: 音量を追加する
     kind: 関数
@@ -253,7 +279,7 @@ functions:
       - name: test_push_level
         case: 正常
         summary: 末尾に追加し、上限を超えた古いものを捨てる
-        condition: '`parametrize`: `([], 0.5)` / `([0.1, 0.2], 1.4)` / 長さ `WAVE_LEVELS_MAX` の並びに `0.3`'
+        condition: '`parametrize`: `{levels: [], level: 0.5}` / `{levels: [0.1, 0.2], level: 1.4}` / `levels` が長さ `WAVE_LEVELS_MAX` の並びで `level` が `0.3`'
         mock: なし
         expected: '`[0.5]` / `[0.1, 0.2, 1]` / 長さ `WAVE_LEVELS_MAX` で、先頭の 1 つが消え末尾が `0.3`。元の並びは変わらない'
   - name: formatElapsed

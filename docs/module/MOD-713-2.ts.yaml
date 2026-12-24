@@ -92,6 +92,15 @@ functions:
         condition: '`parametrize`: `mindmap-left-panel-width:mindstella-x-1` が `520` / 無い / `abc` / `0`。パスは `/w/mindstella-x-1/`、`fallback` は 384'
         mock: '`history.replaceState`'
         expected: 520 / 384 / 384 / 384
+    args:
+      - name: key
+        type: string
+        required: true
+        description: 端末の保存領域のキー
+      - name: fallback
+        type: number
+        required: true
+        description: 残した幅を使用できない場合の幅
   - name: leftPanelMax
     title: 左のパネルの上限
     kind: 関数

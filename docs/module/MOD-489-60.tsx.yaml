@@ -20,7 +20,7 @@ components:
         summary: 項目の押下でその項目を開く
         condition: '`todo` の T-1・T-3 を描き、`<mdmark-view>` から `mdmark-item-click`（`key: T-3`）を送信する'
         mock: mdmark の差し替え
-        expected: '`onOpen` が `(T-3, [T-1, T-3])` で 1 回呼ばれる'
+        expected: '`onOpen` が `{id: T-3, order: [T-1, T-3]}` で 1 回呼ばれる'
       - name: test_board_when_added_click
         case: 正常
         summary: 保存待ちの追加の押下は追加を開く

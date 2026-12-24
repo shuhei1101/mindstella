@@ -51,7 +51,7 @@ components:
         summary: 変換中は文字の変更を通知せず、確定した文字で 1 回通知する
         condition: '`texts` にタイトルの列を持つドロワーで、欄で `compositionstart` → `ほ`・`ほぞ` の `input`（`isComposing: true`）→ `compositionend`（値 `保存先`）を発生させる'
         mock: '`onTextChange`（呼ばれた引数を記録する関数）'
-        expected: 変換中は `onTextChange` が呼ばれず、`compositionend` の後に `(title, 保存先)` で 1 回だけ呼ばれる。欄の値は `保存先`
+        expected: '変換中は `onTextChange` が呼ばれず、`compositionend` の後に `{key: title, text: 保存先}` で 1 回だけ呼ばれる。欄の値は `保存先`'
       - name: test_filter_drawer_when_escape
         case: 正常
         summary: 閉じるボタンのツールチップと Esc
