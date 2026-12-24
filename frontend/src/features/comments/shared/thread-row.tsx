@@ -41,7 +41,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), kept ? "保持中" : null, hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
   return (
     <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={classes.row}>
-      <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} data-with-tags={(sent && thread.tags.length > 0) || undefined} className={classes.open} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => onOpen(id)}>
+      <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} data-with-tags={(sent && thread.tags.length > 0) || undefined} className={classes.open} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => { onOpen(id); }}>
         <span data-part="line1" className={classes.line1}>
           <ThreadState status={status} />
           <span data-part="title" data-summarized={summarized || undefined} className={classes.title}>
@@ -62,7 +62,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
       {!sent || thread.tags.length === 0 ? null : (
         <span data-part="tags" className={classes.tags}>
           {thread.tags.map((tag) => (
-            <button key={tag} type="button" aria-pressed={tag === activeTag} aria-label={`タグ「${tag}」で絞る`} data-focus={`tag:${id}:${tag}`} className={classes.tag} onClick={() => onTag(tag)}>
+            <button key={tag} type="button" aria-pressed={tag === activeTag} aria-label={`タグ「${tag}」で絞る`} data-focus={`tag:${id}:${tag}`} className={classes.tag} onClick={() => { onTag(tag); }}>
               <Icon name="hash" className={classes.icon} />
               {tag}
             </button>

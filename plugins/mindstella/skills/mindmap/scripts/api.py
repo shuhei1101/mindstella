@@ -7,6 +7,7 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 from http import HTTPStatus
+from typing import cast
 
 import sessions
 import startup
@@ -50,14 +51,14 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         if raw not in _INCLUDE_CLOSED_VALUES:
             raise ApiError(400, "request", "include_closed は true か false にしてください")
         result = await run_in_threadpool(
-            workspaces.list_workspaces, _INCLUDE_CLOSED_VALUES[raw], ctx
+            workspaces.list_workspaces, ctx, include_closed=_INCLUDE_CLOSED_VALUES[raw]
         )
         return JSONResponse(result)
 
     async def workspace_status(request: Request) -> Response:
         """ワークスペースと MindStella のセッションの状態を返却する。"""
         result = await run_in_threadpool(
-            workspaces.workspace_status, request.path_params["id"], ctx
+            workspaces.workspace_status, cast("str", request.path_params["id"]), ctx
         )
         return JSONResponse(result)
 
@@ -68,13 +69,13 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         if config_dir is not None and not isinstance(config_dir, str):
             raise ApiError(400, "body", "claude_config_dir は文字列にしてください")
         status, result = await run_in_threadpool(
-            sessions.create_session, request.path_params["id"], config_dir, ctx
+            sessions.create_session, cast("str", request.path_params["id"]), config_dir, ctx
         )
         return JSONResponse(result, status_code=status)
 
     async def list_sessions(request: Request) -> Response:
         """MindStella のセッションの一覧を返却する。"""
-        result = await run_in_threadpool(sessions.list_sessions, request.path_params["id"], ctx)
+        result = await run_in_threadpool(sessions.list_sessions, cast("str", request.path_params["id"]), ctx)
         return JSONResponse(result)
 
     async def stop_session(request: Request) -> Response:
@@ -82,10 +83,10 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         force = request.query_params.get("force", "").lower() in _TRUE_VALUES
         status, result = await run_in_threadpool(
             sessions.stop_session,
-            request.path_params["id"],
-            request.path_params["session"],
-            force,
+            cast("str", request.path_params["id"]),
+            cast("str", request.path_params["session"]),
             ctx,
+            force=force,
         )
         return JSONResponse(result, status_code=status)
 
@@ -102,11 +103,11 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         status, result = await run_in_threadpool(
             functools.partial(
                 sessions.restart_session,
-                request.path_params["id"],
-                request.path_params["session"],
+                cast("str", request.path_params["id"]),
+                cast("str", request.path_params["session"]),
                 "api",
-                force,
                 ctx,
+                force=force,
                 account=account,
                 resume=resume,
             )
@@ -115,29 +116,29 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
 
     async def close_workspace(request: Request) -> Response:
         """ワークスペースをクローズにする。"""
-        result = await run_in_threadpool(workspaces.close_workspace, request.path_params["id"], ctx)
+        result = await run_in_threadpool(workspaces.close_workspace, cast("str", request.path_params["id"]), ctx)
         return JSONResponse(result)
 
     async def reopen_workspace(request: Request) -> Response:
         """ワークスペースを開き直す。"""
-        result = await run_in_threadpool(workspaces.reopen_workspace, request.path_params["id"], ctx)
+        result = await run_in_threadpool(workspaces.reopen_workspace, cast("str", request.path_params["id"]), ctx)
         return JSONResponse(result)
 
     async def restore_preview(request: Request) -> Response:
         """画面を開ける状態に戻す（フックの終わりを待つので、スレッドで呼ぶ）。"""
-        result = await run_in_threadpool(startup.restore_preview, ctx, request.path_params["id"])
+        result = await run_in_threadpool(startup.restore_preview, ctx, cast("str", request.path_params["id"]))
         return JSONResponse(result)
 
     async def delete_workspace(request: Request) -> Response:
         """ワークスペースを削除する。"""
-        result = await run_in_threadpool(workspaces.delete_workspace, request.path_params["id"], ctx)
+        result = await run_in_threadpool(workspaces.delete_workspace, cast("str", request.path_params["id"]), ctx)
         return JSONResponse(result)
 
     async def update_workspace(request: Request) -> Response:
         """ワークスペースの設定を書き換える。"""
         body = await _json_body(request, required=True)
         result = await run_in_threadpool(
-            workspaces.update_workspace, request.path_params["id"], body, ctx
+            workspaces.update_workspace, cast("str", request.path_params["id"]), body, ctx
         )
         return JSONResponse(result)
 
@@ -145,7 +146,7 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         """フックが送信した出来事を記録する。"""
         body = await _json_body(request, required=True)
         recorded = await run_in_threadpool(
-            sessions.record_event, request.path_params["session"], body, ctx
+            sessions.record_event, cast("str", request.path_params["session"]), body, ctx
         )
         return JSONResponse({"recorded": recorded})
 
@@ -153,7 +154,7 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         """再開の状況を返却する。"""
         body = await _json_body(request, required=True)
         result = await run_in_threadpool(
-            sessions.resume_status, request.path_params["session"], body, ctx
+            sessions.resume_status, cast("str", request.path_params["session"]), body, ctx
         )
         return JSONResponse(result)
 
@@ -161,7 +162,7 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
         """前回参照した時点を進める。"""
         body = await _json_body(request, required=True)
         result = await run_in_threadpool(
-            sessions.advance_read_point, request.path_params["session"], body, ctx
+            sessions.advance_read_point, cast("str", request.path_params["session"]), body, ctx
         )
         return JSONResponse(result)
 
@@ -174,10 +175,10 @@ def build_routes(ctx: ResidentContext) -> list[Route]:
             """経路の起点。"""
             try:
                 check_host(request, ctx.port)
-                workspace_id = request.path_params.get("id")
+                workspace_id = cast("str | None", request.path_params.get("id"))
                 # 経路がワークスペースの ID を持つ: 起動時の移し替えが済むまで待つ
                 if workspace_id is not None:
-                    await run_in_threadpool(ctx.migration_gate.wait, str(workspace_id))
+                    await run_in_threadpool(ctx.migration_gate.wait, workspace_id)
                 return await handler(request)
             except ApiError as error:
                 return problem_response(error)
@@ -251,7 +252,7 @@ async def _json_body(request: Request, *, required: bool) -> dict[str, object]:
     if not raw and not required:
         return {}
     try:
-        value = json.loads(raw)
+        value = cast(object, json.loads(raw))
     except ValueError as error:
         raise ApiError(400, "body", f"本文を JSON として読めません: {error}") from error
     if not is_dict(value):

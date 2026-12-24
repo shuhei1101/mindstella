@@ -148,7 +148,7 @@ const subscribeCoarse = (listener: () => void): (() => void) => {
   if (typeof window.matchMedia !== "function") return () => undefined;
   const media = window.matchMedia(COARSE_QUERY);
   media.addEventListener("change", listener);
-  return () => media.removeEventListener("change", listener);
+  return () => { media.removeEventListener("change", listener); };
 };
 
 /** 端末の主な入力がタッチか。変わったら描き直す（matchMedia を持たない環境はタッチでない） */

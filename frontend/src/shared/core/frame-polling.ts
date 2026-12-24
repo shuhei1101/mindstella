@@ -137,7 +137,7 @@ const toggleTrigger = ({ id, details }: { id: string; details: HTMLDetailsElemen
 
 /** 行の中の `a` に、押下を受けるチェックボックスの `label` と、Enter を受ける見えない `summary` を追加する */
 const attachInline = ({ doc, link, id }: { doc: Document; link: Element; id: string }): Trigger[] => {
-  const { details } = createToggle({ doc, label: link.textContent ?? "" });
+  const { details } = createToggle({ doc, label: link.textContent });
   details.setAttribute("style", HIDDEN_STYLE);
   const label = doc.createElement("label");
   label.setAttribute("style", important({ display: "contents", cursor: "inherit" }));
@@ -168,10 +168,10 @@ const attachOverlay = ({ doc, link, id }: { doc: Document; link: Element; id: st
     const rect = isArea ? areaRect(link) : link.getBoundingClientRect();
     const left = rect.left + (doc.defaultView?.scrollX ?? 0);
     const top = rect.top + (doc.defaultView?.scrollY ?? 0);
-    const next = `${left},${top},${rect.width},${rect.height}`;
+    const next = `${String(left)},${String(top)},${String(rect.width)},${String(rect.height)}`;
     if (next === placed) return;
     placed = next;
-    summary.setAttribute("style", important({ display: "block", position: "absolute", left: `${left}px`, top: `${top}px`, width: `${rect.width}px`, height: `${rect.height}px`, margin: "0", padding: "0", border: "0", "list-style": "none", cursor: "pointer" }));
+    summary.setAttribute("style", important({ display: "block", position: "absolute", left: `${String(left)}px`, top: `${String(top)}px`, width: `${String(rect.width)}px`, height: `${String(rect.height)}px`, margin: "0", padding: "0", border: "0", "list-style": "none", cursor: "pointer" }));
   };
   return { trigger: toggleTrigger({ id, details }), place };
 };

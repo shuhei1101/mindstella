@@ -103,7 +103,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
         <ul className={classes.list}>
           <li data-part="all" className={classes.noHandle}>
             <label className={classes.label3}>
-              <Checkbox checked={allShown} indeterminate={shown.length > 0 && !allShown} onChange={() => onKindsChange(allShown ? [] : [...KIND_KEYS])} />
+              <Checkbox checked={allShown} indeterminate={shown.length > 0 && !allShown} onChange={() => { onKindsChange(allShown ? [] : [...KIND_KEYS]); }} />
               <span className={classes.label}>すべて</span>
               <span data-part="count" className={classes.count}>{`${String(shown.length)}/${String(KIND_KEYS.length)}`}</span>
             </label>
@@ -117,14 +117,14 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
         <ul className={classes.list}>
           <li>
             <label className={classes.label3}>
-              <Checkbox checked={minimap} onChange={() => onMinimapChange(!minimap)} />
+              <Checkbox checked={minimap} onChange={() => { onMinimapChange(!minimap); }} />
               <span>{MINIMAP_LABEL}</span>
             </label>
           </li>
           {BODY_VIEW_KEYS.map((key) => (
             <li key={key}>
               <label className={classes.label3}>
-                <Checkbox checked={bodyView[key]} onChange={() => onBodyViewChange({ key, value: !bodyView[key] })} />
+                <Checkbox checked={bodyView[key]} onChange={() => { onBodyViewChange({ key, value: !bodyView[key] }); }} />
                 <span>{BODY_VIEW_LABELS[key]}</span>
               </label>
             </li>
@@ -157,7 +157,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
             {FOCUS_AFTER_ADD_OPTIONS.map(({ key, label }) => (
               <li key={key}>
                 <label className={classes.label3}>
-                  <input type="radio" name="focus-after-add" value={key} checked={focusAfterAdd === key} className={classes.input} onChange={() => onFocusAfterAddChange(key)} />
+                  <input type="radio" name="focus-after-add" value={key} checked={focusAfterAdd === key} className={classes.input} onChange={() => { onFocusAfterAddChange(key); }} />
                   <span className={classes.label4}>
                     <span>{label}</span>
                     {key === "auto" ? <span className={classes.label5}>{pointerCoarse ? "この端末では戻しません" : "この端末では入力欄へ戻します"}</span> : null}

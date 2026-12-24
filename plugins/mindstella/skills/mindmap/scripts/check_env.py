@@ -15,7 +15,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 # 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
 if TYPE_CHECKING:
@@ -148,7 +148,7 @@ def probe_venv(
     if completed.returncode != 0:
         return None
     try:
-        probed = json.loads(completed.stdout)
+        probed = cast(object, json.loads(completed.stdout))
     except ValueError:
         # 出力を JSON として読み込めない
         return None
@@ -241,13 +241,19 @@ def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
     return isinstance(value, dict)
 
 
+class _CliArgs(argparse.Namespace):
+    """argparse で解析したコマンドの引数。"""
+
+    venv: Path
+
+
 def main(argv: list[str] | None = None) -> int:
     """`--venv` を解釈して依存を確認し、結果を標準出力に出して終了コードを返却する。"""
     parser = argparse.ArgumentParser(description="スキル専用の仮想環境の依存を確かめる")
     parser.add_argument(
         "--venv", type=Path, default=default_venv_dir(), help="確かめる仮想環境のフォルダ"
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_args(argv, namespace=_CliArgs())
     try:
         report = run_check_env(args.venv)
     except (VenvNotFoundError, PythonVersionError, DependencyMissingError) as error:

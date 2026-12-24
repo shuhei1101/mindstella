@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { LEFT_PANEL_WIDTH } from "@/shared/stores/panel-width-store";
 
 /** 幅の区切りを出す表示の幅の media query */
-const RESIZABLE_QUERY = `(min-width: ${LEFT_PANEL_WIDTH.resizableFrom}px)`;
+const RESIZABLE_QUERY = `(min-width: ${String(LEFT_PANEL_WIDTH.resizableFrom)}px)`;
 
 /** 表示の幅が変わったら描き直す（resize と、区切りを出す幅をまたいだ matchMedia の変化） */
 const subscribeViewport = (onChange: () => void): (() => void) => {

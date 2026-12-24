@@ -63,7 +63,7 @@ export const ReviewBodyFold = ({ id, label, body, changeSets, open, lines = REVI
     </div>
   );
   const toggle = exceeds ? (
-    <Button variant="subtle" aria-expanded={open} aria-controls={bodyId} data-part="more" aria-label={open ? `${label}の本文を折りたたむ` : `${label}の続きを表示`} data-focus={`${focus}more:${id}`} onClick={() => onToggle({ id, open: !open })}>
+    <Button variant="subtle" aria-expanded={open} aria-controls={bodyId} data-part="more" aria-label={open ? `${label}の本文を折りたたむ` : `${label}の続きを表示`} data-focus={`${focus}more:${id}`} onClick={() => { onToggle({ id, open: !open }); }}>
       <Icon name="chev" className={open ? classes.chevronOpen : classes.chevron} />
       <span>{open ? "折りたたむ" : "続きを表示"}</span>
     </Button>

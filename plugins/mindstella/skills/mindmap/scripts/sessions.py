@@ -17,6 +17,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import claude_input
 import commands
@@ -245,8 +246,8 @@ def build_env(
     port: int,
     flow: dict[str, str] | None,
     claude_config_dir: str | None,
-    has_balancer: bool,
     *,
+    has_balancer: bool,
     balancer_url: str | None = None,
 ) -> dict[str, str]:
     """MindStella のセッションに引き渡す環境変数を作る。"""
@@ -393,7 +394,7 @@ def _acquire_trust_lock(lock: Path, path: Path) -> None:
 def _write_trust_keys(target: Path, key: str) -> None:
     """実体の .claude.json の projects.{key} の 3 つのキーを true にし、ほかのキーを残して差し替える。"""
     try:
-        data = json.loads(target.read_text(encoding="utf-8"))
+        data = cast(object, json.loads(target.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError) as error:
         raise ApiError(502, "trust", f"{target} を参照できません（{error}）") from error
     projects = data.setdefault("projects", {}) if is_dict(data) else None
@@ -444,7 +445,7 @@ def validate_options(mcp_config: object, plugin_dirs: object, system_prompt_file
     for value in dirs:
         manifest = Path(value) / PLUGIN_MANIFEST
         try:
-            loaded = json.loads(manifest.read_text(encoding="utf-8"))
+            loaded = cast(object, json.loads(manifest.read_text(encoding="utf-8")))
         except (OSError, ValueError) as error:
             raise ApiError(422, "plugin_dirs", f"{manifest} を読めません: {error}") from error
         if not is_dict(loaded):
@@ -535,12 +536,7 @@ def create_session(
             system_prompt_file=system_prompt_file,
         )
         env = build_env(
-            session_id,
-            workspace_id,
-            ctx.port,
-            _read_flow(folder),
-            specified,
-            balancer is not None,
+            session_id, workspace_id, ctx.port, _read_flow(folder), specified, has_balancer=balancer is not None,
             balancer_url=ctx.home.balancer_url,
         )
         state.update_session(
@@ -675,9 +671,9 @@ def screen_session_status(workspace_id: str, ctx: ResidentContext) -> dict[str, 
 def stop_session(
     workspace_id: str,
     session_id: str,
-    force: bool,
     ctx: ResidentContext,
     *,
+    force: bool,
     spawn: Callable[[Callable[[], None]], None] | None = None,
 ) -> tuple[int, dict[str, object]]:
     """停止をすぐに受け付けてクローズ待ちにし、別のスレッドで最後の書き込みを待ってから止める。"""
@@ -716,7 +712,7 @@ def stop_session(
                 None if latest is None else latest.replace(status="stopping", close_pending=True)
             ),
         )
-    (spawn or _start_thread)(lambda: _stop_in_background(ctx, workspace_id, session_id, force))
+    (spawn or _start_thread)(lambda: _stop_in_background(ctx, workspace_id, session_id, force=force))
     return 202, {"session": session_id, "status": "stopping"}
 
 
@@ -795,9 +791,9 @@ def restart_session(
     workspace_id: str,
     session_id: str | None,
     reason: str,
-    force: bool,
     ctx: ResidentContext,
     *,
+    force: bool,
     account: str | None = None,
     resume: bool | None = None,
 ) -> tuple[int, dict[str, object]]:
@@ -857,7 +853,7 @@ def restart_session(
     )
     _start_thread(
         lambda: _restart_in_background(
-            ctx, workspace_id, target, folder, current, reason, force, switch=switch, resume=resume
+            ctx, workspace_id, target, folder, current, reason, force=force, switch=switch, resume=resume
         )
     )
     return 202, {"session": target, "status": "restarting", "warnings": warnings}
@@ -873,7 +869,7 @@ def request_restart(workspace_id: str, reason: str, ctx: ResidentContext) -> boo
     if reason == "comment" and current.close_pending:
         return False
     try:
-        restart_session(workspace_id, None, reason, False, ctx)
+        restart_session(workspace_id, None, reason, ctx, force=False)
     except ApiError as error:
         logger.warning(
             "mindstella.session.restart_refused",
@@ -948,8 +944,8 @@ def _restart_in_background(
     folder: Path,
     before: SessionState,
     reason: str,
-    force: bool,
     *,
+    force: bool,
     switch: tuple[str | None, str] | None = None,
     resume: bool | None = None,
 ) -> None:
@@ -1052,7 +1048,7 @@ def _relaunch(
     current = state.read_session(ctx.state_root, workspace_id)
     last_error: str | None = None
     try:
-        _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume)
+        _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume=resume)
     except ApiError as error:
         specified = current.specified_account if current else None
         if error.stage != "account" or not specified:
@@ -1079,7 +1075,7 @@ def _relaunch(
         else:
             raise
         current = state.read_session(ctx.state_root, workspace_id)
-        _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume)
+        _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume=resume)
     registered = state.read_session(ctx.state_root, workspace_id)
     state.update_session(
         ctx.state_root,
@@ -1111,6 +1107,7 @@ def _launch_again(
     options: LaunchOptions | None,
     current: SessionState | None,
     system_prompt: tuple[Path, str],
+    *,
     resume: bool | None = None,
 ) -> None:
     """記録した指定・会話・指定したアカウントで起動し、SessionStart の登録を待つ。失敗したら登録を戻す。
@@ -1133,12 +1130,7 @@ def _launch_again(
     # claude-balancer が無いときに Claude Code へ入れる設定のフォルダ（入れないので既定のアカウント）
     launch_account = None
     env = build_env(
-        session_id,
-        workspace_id,
-        ctx.port,
-        _read_flow(folder),
-        launch_account,
-        balancer is not None,
+        session_id, workspace_id, ctx.port, _read_flow(folder), launch_account, has_balancer=balancer is not None,
         balancer_url=ctx.home.balancer_url,
     )
     # claude-balancer が無い: 起動するアカウントの .claude.json に信頼と取り込みの承認をペインの前に記録する
@@ -1301,7 +1293,7 @@ def describe_workspace(ctx: ResidentContext, workspace_id: str) -> tuple[str, st
 def workspace_title(folder: Path) -> str:
     """記録の設定の summary を返却する。空・参照できないときはフォルダの名前を返却する。"""
     try:
-        loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
+        loaded = cast(object, yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError):
         # 設定が無い・参照できない・YAML として壊れている: フォルダの名前にする
         return folder.name
@@ -1345,7 +1337,7 @@ def _dead_reason(current: SessionState, tmux: TmuxCommandRunner, proc: ProcessSt
 
 def _read_flow(folder: Path) -> dict[str, str] | None:
     """ワークスペースの設定の進め方の文書を返却する。"""
-    loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
+    loaded = cast(object, yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8")))
     flow = loaded.get("flow") if is_dict(loaded) else None
     source = flow.get("source") if is_dict(flow) else None
     doc = flow.get("doc") if is_dict(flow) else None
@@ -1502,7 +1494,7 @@ def _start_thread(body: Callable[[], object]) -> None:
     threading.Thread(target=body, name="mindstella-stop", daemon=True).start()
 
 
-def _stop_in_background(ctx: ResidentContext, workspace_id: str, session_id: str, force: bool) -> None:
+def _stop_in_background(ctx: ResidentContext, workspace_id: str, session_id: str, *, force: bool) -> None:
     """最後の書き込みを待ってから止める。失敗したら状態を戻して last_error に入れる。"""
     stage = "wait"
     try:

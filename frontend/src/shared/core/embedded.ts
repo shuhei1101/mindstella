@@ -15,7 +15,7 @@ let cached: { data: unknown } | null | undefined;
 /** 埋め込みの記録を返却する。要素が無いか中身が空なら null。1 度読んだ結果を記録する */
 export const readEmbeddedData = (): unknown => {
   if (cached === undefined) {
-    const text = document.getElementById(EMBEDDED_DATA_ID)?.textContent?.trim() ?? "";
+    const text = document.getElementById(EMBEDDED_DATA_ID)?.textContent.trim() ?? "";
     cached = text === "" ? null : { data: JSON.parse(text) as unknown };
   }
   return cached?.data ?? null;

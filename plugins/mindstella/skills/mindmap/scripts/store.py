@@ -15,7 +15,7 @@ from collections.abc import Callable, Collection, Generator, Iterable, Iterator,
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Any, Literal, TypeGuard, cast, overload
+from typing import IO, Literal, TypeGuard, cast, overload
 
 import yaml
 from errors import (
@@ -121,10 +121,10 @@ SOURCE_PATHS_BASE = ".."
 RELATED_TYPES = ("depends_on", "parent", "for", "see_also")
 
 # YAML の読み込みに使用するローダー（libyaml の C 実装があればそれ、無ければ Python の実装）
-YAML_LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # pyright: ignore[reportExplicitAny] libyaml の C 実装の有無で型が変わり、PyYAML の型定義が CSafeLoader と SafeLoader を共通の型で持たない
+YAML_LOADER = cast("type[yaml.SafeLoader]", getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 # YAML の書き出しに使用するダンパー（libyaml の C 実装があればそれ、無ければ Python の実装）
-YAML_DUMPER: Any = getattr(yaml, "CSafeDumper", yaml.SafeDumper)  # pyright: ignore[reportExplicitAny] libyaml の C 実装の有無で型が変わり、PyYAML の型定義が CSafeDumper と SafeDumper を共通の型で持たない
+YAML_DUMPER = cast("type[yaml.SafeDumper]", getattr(yaml, "CSafeDumper", yaml.SafeDumper))
 
 # 無い種類のファイルの要約（中身は常に `{"items": []}` なので、要約を 1 つに決める）
 MISSING_DIGEST = "(無い)"
@@ -642,31 +642,31 @@ def _decision_problem(item_id: str | None, key: str, detail: str) -> Problem:
 
 def _load_registry() -> SchemaRegistry:
     """共通のスキーマを登録した Registry を返却する（各種類のスキーマが `common.schema.json#/$defs/...` で指せるように）。"""
-    common: Schema = json.loads((SCHEMA_DIR / COMMON_SCHEMA).read_text(encoding="utf-8"))
+    common = cast("Schema", json.loads((SCHEMA_DIR / COMMON_SCHEMA).read_text(encoding="utf-8")))
     registry: SchemaRegistry = Registry()
     return registry.with_resources([(COMMON_SCHEMA, DRAFT202012.create_resource(common))])
 
 
 def load_display_validator() -> Draft202012Validator:
     """設定のスキーマの `display` の部分だけを検証する検証器を作る（選べる見た目と種類の名前はスキーマだけが持つ）。"""
-    schema = json.loads((SCHEMA_DIR / SETTINGS_SCHEMA).read_text(encoding="utf-8"))
-    return Draft202012Validator(schema["properties"]["display"], registry=_load_registry())
+    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / SETTINGS_SCHEMA).read_text(encoding="utf-8"))))
+    return Draft202012Validator(as_dict(as_dict(schema["properties"])["display"]), registry=_load_registry())
 
 
 def load_key_validator(kind: Kind, key: str) -> Draft202012Validator | None:
     """その種類の項目のキー 1 つの値を検証する検証器を作る（そのキーを持たない種類なら None）。"""
-    schema = json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))
-    item_schema = schema["$defs"]["item"]
-    key_schema = item_schema["properties"].get(key)
+    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))))
+    item_schema = as_dict(as_dict(schema["$defs"])["item"])
+    key_schema = as_dict(item_schema["properties"]).get(key)
     if key_schema is None:
         return None
-    return Draft202012Validator(key_schema, registry=_load_registry())
+    return Draft202012Validator(as_dict(key_schema), registry=_load_registry())
 
 
 def kind_required_keys(kind: Kind) -> frozenset[str]:
     """その種類の項目が必ず持つキー（削除できないキー）を返却する。"""
-    schema = json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))
-    return frozenset(schema["$defs"]["item"]["required"])
+    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))))
+    return frozenset(as_str(key) for key in as_list(as_dict(as_dict(schema["$defs"])["item"])["required"]))
 
 
 def load_validators() -> dict[str, Draft202012Validator]:
@@ -675,7 +675,7 @@ def load_validators() -> dict[str, Draft202012Validator]:
     schema_names = [SETTINGS_SCHEMA, *(spec.schema for spec in KINDS.values())]
     validators: dict[str, Draft202012Validator] = {}
     for schema_name in schema_names:
-        schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
+        schema = as_dict(cast(object, json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))))
         validators[schema_name] = Draft202012Validator(schema, registry=registry)
     return validators
 
@@ -1130,7 +1130,7 @@ def add_write_dates(root: Path) -> list[str]:
     if not path.is_file():
         return []
     try:
-        config = yaml.safe_load(path.read_text(encoding="utf-8"))
+        config = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
         # 読み込めない設定: 利用者が書き換えたものに手を加えず、project-index の検証に任せる
         return []
@@ -1389,8 +1389,9 @@ def as_int(value: object) -> int:
 
 def schema_errors(validator: Draft202012Validator, value: object) -> Iterator[ValidationError]:
     """検証の前の値をスキーマと突き合わせ、違反を返却する。"""
-    instance: Any = value  # pyright: ignore[reportExplicitAny] jsonschema の iter_errors は JSON の値の型を受け、YAML・JSON から読み込んだ任意の値を指定する
-    return validator.iter_errors(instance)  # pyright: ignore[reportUnknownMemberType] jsonschema の型スタブが iter_errors の 2 つ目の多重定義の instance の型を持たない
+    # iter_errors は JSON の値の型を受ける。型スタブの 2 つ目の多重定義が instance の型を持たないため、1 つ目の構造に合わせる
+    iter_errors = cast("Callable[[object], Iterator[ValidationError]]", validator.iter_errors)
+    return iter_errors(value)
 
 
 def dump_yaml(data: object) -> str:
@@ -1401,7 +1402,7 @@ def dump_yaml(data: object) -> str:
 def load_yaml_text(text: str) -> object:
     """ワークスペースの YAML の文字列を `YAML_LOADER` で読み込む（空の文字列は None）。"""
     # YAML_LOADER は CSafeLoader か SafeLoader（コードを動かすタグを読み込まない）
-    return yaml.load(text, Loader=YAML_LOADER)  # noqa: S506
+    return cast(object, yaml.load(text, Loader=YAML_LOADER))  # noqa: S506
 
 
 def read_kind_items(root: Path, kind: Kind) -> list[Item]:

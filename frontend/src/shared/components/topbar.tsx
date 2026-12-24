@@ -469,7 +469,7 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
       ) : null}
       {orphan ? (
         <span className={classes.orphanActions}>
-          <Button variant="default" disabled={busy} className={classes.discard} onClick={() => setConfirming(true)}>
+          <Button variant="default" disabled={busy} className={classes.discard} onClick={() => { setConfirming(true); }}>
             破棄
           </Button>
           <Button disabled={busy} aria-busy={busy} className={classes.transcribe} onClick={onTranscribe}>
@@ -524,7 +524,7 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
     const align = (): void => {
       const bar = barRef.current;
       const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
-      if (bar === null || bar === undefined || tab === null || tab === undefined) return;
+      if (bar === null || tab === null || tab === undefined) return;
       // バーは position: relative のため、タブの offsetLeft はバーの左端からの位置
       const left = tab.offsetLeft;
       const right = left + tab.offsetWidth;
@@ -534,7 +534,7 @@ const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: Top
     align();
     // Web フォントを読み終えるとタブの幅が変わるため、読み終えた後に合わせ直す
     let active = true;
-    void document.fonts?.ready.then(() => { if (active) align(); });
+    void (document as { fonts?: FontFaceSet }).fonts?.ready.then(() => { if (active) align(); });
     return () => { active = false; };
   }, [current, tabs]);
   return (

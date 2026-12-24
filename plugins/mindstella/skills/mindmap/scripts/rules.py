@@ -9,13 +9,14 @@ import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import yaml
 from home_settings import home_settings_path
 from jsonschema import Draft202012Validator
 from kinds import records_root
 from readme import PLUGIN_DIR
-from store import SCHEMA_DIR, schema_errors
+from store import SCHEMA_DIR, as_dict, as_dicts, as_str, as_str_or_none, schema_errors
 
 logger = logging.getLogger("mindstella.rules")
 
@@ -84,7 +85,7 @@ def _read_rules(path: Path) -> list[Rule]:
     if not path.exists():
         return []
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
         logger.warning(f"毎回守らせる決まりを読み込めず 0 件にしました: {path}: {error}")
         return []
@@ -99,10 +100,13 @@ def _read_rules(path: Path) -> list[Rule]:
             f"毎回守らせる決まりがスキーマに合わず 0 件にしました: {path}: {location}: {problems[0].message}"
         )
         return []
-    return [Rule(content=row["content"], note=row.get("note")) for row in data["rules"]]
+    return [
+        Rule(content=as_str(row["content"]), note=as_str_or_none(row.get("note")))
+        for row in as_dicts(as_dict(data)["rules"])
+    ]
 
 
 def _validator() -> Draft202012Validator:
     """決まりのファイルのスキーマの検査器を返却する。"""
-    schema: dict[str, object] = json.loads((SCHEMA_DIR / RULES_SCHEMA).read_text(encoding="utf-8"))
+    schema = cast("dict[str, object]", json.loads((SCHEMA_DIR / RULES_SCHEMA).read_text(encoding="utf-8")))
     return Draft202012Validator(schema)

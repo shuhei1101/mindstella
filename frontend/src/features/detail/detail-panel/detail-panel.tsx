@@ -70,7 +70,7 @@ const resolveDiff = ({ id, index, diff }: { id: string; index: RecordIndex; diff
   if (!diff.changed.has(id)) return null;
   const versions = buildVersions({ item, body: body ?? "", point: diff });
   if (versions.before === null || versions.trimmed) return { point: diff, kind: "changed", versions, keys: null, shown: item, body };
-  return { point: diff, kind: "changed", versions, keys: keyDiffs({ before: versions.before, after: versions.after }), shown: versions.after, body: versions.afterBody ?? body };
+  return { point: diff, kind: "changed", versions, keys: keyDiffs({ before: versions.before, after: versions.after }), shown: versions.after, body: versions.afterBody };
 };
 
 const Section = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -125,7 +125,7 @@ const Meta = ({ item, keys, onSelectTag }: { item: Item; keys: KeyDiffs | null; 
       {(item.tags ?? []).length > 0 || tagsChanged ? (
         <div className={classes.metaRow}>
           <dt className={classes.term}>タグ</dt>
-          <dd className={classes.value}>{tagsChanged ? <KeyDiff was={tagNames(keys?.left["tags"] as Tag[] | undefined).join("、")} now={tagNames(keys?.right["tags"] as Tag[] | undefined).join("、")} /> : <TagList values={item.tags} onSelect={onSelectTag} />}</dd>
+          <dd className={classes.value}>{tagsChanged ? <KeyDiff was={tagNames(keys.left["tags"] as Tag[] | undefined).join("、")} now={tagNames(keys.right["tags"] as Tag[] | undefined).join("、")} /> : <TagList values={item.tags} onSelect={onSelectTag} />}</dd>
         </div>
       ) : null}
     </dl>
@@ -559,8 +559,8 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
       style={{ width }}
       data-layer={overlapsLeft ? (front ? "front" : "back") : undefined}
       className={classes.panel}
-      onPointerDownCapture={() => bringToFront("detail")}
-      onFocusCapture={() => bringToFront("detail")}
+      onPointerDownCapture={() => { bringToFront("detail"); }}
+      onFocusCapture={() => { bringToFront("detail"); }}
     >
       <PanelResizer
         side="left"

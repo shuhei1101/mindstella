@@ -211,7 +211,7 @@ const diffByRenderedBefore = async ({ type, beforeSource, afterSvg }: { type: st
     tag: "div",
     attrs: {
       "aria-hidden": "true",
-      style: `position:absolute;top:0;left:${OFFSCREEN_LEFT_PX}px;width:${OFFSCREEN_WIDTH_PX}px`,
+      style: `position:absolute;top:0;left:${String(OFFSCREEN_LEFT_PX)}px;width:${String(OFFSCREEN_WIDTH_PX)}px`,
     },
     children: [beforeSvg],
   });
@@ -298,7 +298,7 @@ export const lowerHeadings = ({ root, shift }: { root: HTMLElement; shift: numbe
     const level = headingLevel(heading);
     const lowered = Math.min(level + shift, LOWEST_HEADING_LEVEL);
     const replacement = h({
-      tag: `h${lowered}` as "h3" | "h4" | "h5" | "h6",
+      tag: `h${String(lowered)}` as "h3" | "h4" | "h5" | "h6",
       attrs: {
         "data-md-level": level,
         // 元の Markdown の行のマーカーを引き継ぐ

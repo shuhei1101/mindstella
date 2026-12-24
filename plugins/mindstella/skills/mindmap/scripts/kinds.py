@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Literal, get_args
+from typing import Literal, TypedDict, cast, get_args
 
 type Kind = Literal["decisions", "tasks", "research", "docs", "terms", "notes", "logs"]
 
@@ -89,11 +89,32 @@ class KindSpec:
     statuses: tuple[StatusSpec, ...]
 
 
+class _StatusRow(TypedDict):
+    """種類の定義の JSON の状態 1 つ。"""
+
+    name: str
+    roles: list[StatusRole]
+
+
+class _KindRow(TypedDict):
+    """種類の定義の JSON の種類 1 つ（サーバーが使用するキーのみ）。"""
+
+    kind: Kind
+    file: str
+    prefix: str
+    schema: str
+    label: str
+    has_lead: bool
+    withdrawable: bool
+    relations: dict[str, list[Kind]]
+    statuses: list[_StatusRow]
+
+
 def load_kinds(path: Path) -> dict[Kind, KindSpec]:
     """種類の定義の JSON から `KINDS` を作る。型と一致しなければ ValueError を送出する。"""
-    rows = json.loads(path.read_text(encoding="utf-8"))["kinds"]
-    kinds = get_args(Kind.__value__)
-    roles = frozenset(get_args(StatusRole.__value__))
+    rows = cast("dict[str, list[_KindRow]]", json.loads(path.read_text(encoding="utf-8")))["kinds"]
+    kinds = cast("tuple[Kind, ...]", get_args(cast(object, Kind.__value__)))
+    roles = frozenset(cast("tuple[StatusRole, ...]", get_args(cast(object, StatusRole.__value__))))
     # 種類の並びが型と同じか
     order = tuple(row["kind"] for row in rows)
     if order != kinds:

@@ -6,6 +6,7 @@ import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlsplit
 
 import yaml
@@ -70,7 +71,7 @@ def load_home_settings(path: Path) -> HomeSettings:
     if not path.exists():
         return HomeSettings()
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
     except yaml.YAMLError as error:
         raise InvalidSettingsError(f"{path}: YAML として読めません: {error}") from error
     # 空のファイル: 既定値で扱う

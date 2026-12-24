@@ -8,6 +8,7 @@ import shutil
 import threading
 from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
 import change_detection
 import commands
@@ -599,7 +600,7 @@ def workspace_status(workspace_id: str, ctx: ResidentContext) -> dict[str, objec
     return body
 
 
-def list_workspaces(include_closed: bool, ctx: ResidentContext) -> dict[str, object]:
+def list_workspaces(ctx: ResidentContext, *, include_closed: bool) -> dict[str, object]:
     """ID の一覧の順に、配信元の行があるワークスペースの ID・題名・画面の URL・クローズ済みかを返却する。何も書き込まない。"""
     try:
         rows = project_index.read_source_rows(ctx.settings_file)
@@ -680,7 +681,7 @@ def _load_title(folder: Path) -> tuple[str | None, str | None]:
     if not path.is_file():
         return None, None
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
         # 読み込めないか YAML として壊れている: 題名を None にして理由を返却する
         reason = " ".join(str(error).split())

@@ -253,15 +253,15 @@ const FinishButtons = ({ submitKind, finishing, doneRef, onDone }: FinishButtons
   const submit = finishLook({ pressed: submitting, label: "送信", tip: submitKind === "send" ? "文字起こしして送信" : "文字起こしして修正", icon: "send" });
   return (
     <>
-      <ActionIcon key="insert" type="button" variant="default" className={classes.voiceButton} ref={doneRef} aria-label={insert.label} data-tooltip={insert.tip} data-focus={insert.focus} aria-busy={finishing === "insert"} disabled={busy} onClick={() => onDone("insert")}>
+      <ActionIcon key="insert" type="button" variant="default" className={classes.voiceButton} ref={doneRef} aria-label={insert.label} data-tooltip={insert.tip} data-focus={insert.focus} aria-busy={finishing === "insert"} disabled={busy} onClick={() => { onDone("insert"); }}>
         <Icon name={insert.icon} className={insert.iconClass} />
       </ActionIcon>
       {submitKind === "send" ? (
-        <ActionIcon key="submit" type="button" className={classes.voiceButton} aria-label={submit.label} data-tooltip={submit.tip} data-focus={submit.focus} aria-busy={submitting} disabled={busy} onClick={() => onDone("submit")}>
+        <ActionIcon key="submit" type="button" className={classes.voiceButton} aria-label={submit.label} data-tooltip={submit.tip} data-focus={submit.focus} aria-busy={submitting} disabled={busy} onClick={() => { onDone("submit"); }}>
           <Icon name={submit.icon} className={submit.iconClass} />
         </ActionIcon>
       ) : (
-        <Button key="submit" type="button" className={classes.voiceSubmitText} data-tooltip={submit.tip} data-focus={submit.focus} aria-busy={submitting} disabled={busy} loading={submitting} onClick={() => onDone("submit")}>
+        <Button key="submit" type="button" className={classes.voiceSubmitText} data-tooltip={submit.tip} data-focus={submit.focus} aria-busy={submitting} disabled={busy} loading={submitting} onClick={() => { onDone("submit"); }}>
           修正
         </Button>
       )}
@@ -283,7 +283,7 @@ const ActiveVoiceButtons = ({ voice, submitKind, finishing, doneRef, onCancel, o
   };
   return (
     <div className={classes.voiceButtons}>
-      {paused || restored ? <DiscardButton restored={restored} onClick={() => setConfirming(true)} /> : null}
+      {paused || restored ? <DiscardButton restored={restored} onClick={() => { setConfirming(true); }} /> : null}
       {restored ? null : (
         <ActionIcon key="main" ref={mainRef} type="button" variant="default" className={classes.voiceButton} aria-label={paused ? "再開" : "一時停止"} data-tooltip={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
           <Icon name={paused ? "mic" : "pause"} />

@@ -84,7 +84,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
   const message = empty ? "コメントを入れてから修正してください。" : error;
   const actions = (
     <>
-      <Button variant="subtle" className={classes.button} disabled={saving} onClick={() => onCancel(id)}>
+      <Button variant="subtle" className={classes.button} disabled={saving} onClick={() => { onCancel(id); }}>
         キャンセル
       </Button>
       <PendingButton ref={submitRef} type="submit" className={classes.button} title="修正（Ctrl+Enter）" pending={saving}>

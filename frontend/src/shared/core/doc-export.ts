@@ -41,7 +41,7 @@ type MdmarkAssetsResult = ({ ok: true } & MdmarkAssets) | { ok: false; reason: s
 /** URL を読み込み、本文を返却する。200 台でないときは投げる */
 const fetchText = async (url: string): Promise<string> => {
   const response = await fetch(url, { mode: "cors", credentials: "omit" });
-  if (!response.ok) throw new Error(`${url} が ${response.status} を返しました`);
+  if (!response.ok) throw new Error(`${url} が ${String(response.status)} を返しました`);
   return response.text();
 };
 
@@ -215,7 +215,7 @@ export const embeddedFileRefs = (source: string): string[] => {
     const stripped = line.replace(LINE_PREFIX, "");
     // フェンスの中と、フェンスを閉じる行は飛ばす
     if (fence !== null) {
-      if (new RegExp(`^${fence.symbol}{${fence.count},}[ \\t]*$`).test(stripped)) fence = null;
+      if (new RegExp(`^${fence.symbol}{${String(fence.count)},}[ \\t]*$`).test(stripped)) fence = null;
       return;
     }
     const opened = /^(`{3,}|~{3,})/.exec(stripped);

@@ -39,7 +39,7 @@ export const buttonizeItemIds = ({ root, titles, onOpen }: { root: HTMLElement; 
   const nodes: Text[] = [];
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node as Text);
   for (const node of nodes) {
-    const text = node.textContent ?? "";
+    const text = node.textContent;
     const parts: (Node | string)[] = [];
     let last = 0;
     for (const match of text.matchAll(RECORD_ID_PATTERN)) {
@@ -70,7 +70,7 @@ export const linkThreadIds = ({ root, threads, onOpen }: { root: HTMLElement; th
   const nodes: Text[] = [];
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node as Text);
   for (const node of nodes) {
-    const text = node.textContent ?? "";
+    const text = node.textContent;
     const parts: (Node | string)[] = [];
     let last = 0;
     for (const match of text.matchAll(RECORD_ID_PATTERN)) {

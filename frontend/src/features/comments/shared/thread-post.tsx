@@ -153,10 +153,10 @@ export const ThreadPost = ({
           <span className={classes.pendingMark} />
           {editing ? null : (
             <>
-              <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${pending.id}`} disabled={busy} onClick={() => onEditStart(pending.id)}>
+              <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${pending.id}`} disabled={busy} onClick={() => { onEditStart(pending.id); }}>
                 <Icon name="edit" />
               </ActionIcon>
-              <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} data-tooltip="削除" pending={busy} onClick={() => onRemove(pending.id)}>
+              <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} data-tooltip="削除" pending={busy} onClick={() => { onRemove(pending.id); }}>
                 <Icon name="trash" />
               </PendingButton>
             </>
@@ -176,7 +176,7 @@ export const ThreadPost = ({
             levels={levels}
             voiceStatus={voiceStatus}
             voiceDetail={voiceDetail}
-            onBodyChange={(body) => onEditInput({ id: pending.id, body })}
+            onBodyChange={(body) => { onEditInput({ id: pending.id, body }); }}
             onSubmit={onEditSubmit}
             onCancel={onEditCancel}
             onVoiceStart={onEditVoiceStart}

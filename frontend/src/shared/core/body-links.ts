@@ -503,7 +503,7 @@ export const withHardBreaks = (source: string): string => {
       const stripped = line.replace(/^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*/, "");
       // フェンスの中と、フェンスの行（開く行・閉じる行）はそのまま残す
       if (fence !== null) {
-        if (new RegExp(`^${fence.symbol}{${fence.count},}[ \\t]*$`).test(stripped)) fence = null;
+        if (new RegExp(`^${fence.symbol}{${String(fence.count)},}[ \\t]*$`).test(stripped)) fence = null;
         return line;
       }
       const opened = /^(`{3,}|~{3,})/.exec(stripped);
@@ -535,7 +535,7 @@ export const embeddedHtmlRanges = (source: string): { open: number; close: numbe
     const stripped = line.replace(/^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*/, "");
     // フェンスの中はマーカーを探さない。閉じる行でフェンスを終える
     if (fence !== null) {
-      if (new RegExp(`^${fence.symbol}{${fence.count},}[ \\t]*$`).test(stripped)) fence = null;
+      if (new RegExp(`^${fence.symbol}{${String(fence.count)},}[ \\t]*$`).test(stripped)) fence = null;
       return;
     }
     const opened = /^(`{3,}|~{3,})/.exec(stripped);
@@ -767,7 +767,7 @@ export const renderMarkdown = ({ source, table, sideToc, base, diffSource, inclu
   // mermaid のコードブロックを、原文を持つ図の入れ物（拡大・Raw・コピーの道具つき）に置き換える（埋め込んだ HTML の範囲と、mdmark の map の部品が原文を読み込む map の範囲の外だけ）
   for (const code of root.querySelectorAll("code.language-mermaid")) {
     if (code.closest(`.${EMBEDDED_HTML_CLASS}, .${MAP_CLASS}`) !== null) continue;
-    const original = code.textContent ?? "";
+    const original = code.textContent;
     const figure = h({
       tag: "figure",
       attrs: { class: "diagram" },
@@ -805,7 +805,7 @@ export const renderMarkdown = ({ source, table, sideToc, base, diffSource, inclu
     const target = codeBlockOf(code);
     const block = h({
       tag: "div",
-      attrs: { class: HTML_BLOCK_CLASS, [DIAGRAM_SOURCE_ATTR]: code.textContent ?? "" },
+      attrs: { class: HTML_BLOCK_CLASS, [DIAGRAM_SOURCE_ATTR]: code.textContent },
     });
     const line = target.getAttribute(LINE_ATTR) ?? code.closest("pre")?.getAttribute(LINE_ATTR) ?? null;
     if (line !== null) block.setAttribute(LINE_ATTR, line);
@@ -820,7 +820,7 @@ const headingSlug = ({ text, seen }: { text: string; seen: Map<string, number> }
   const base = text.trim().replace(/\s+/g, "-");
   const count = seen.get(base) ?? 0;
   seen.set(base, count + 1);
-  return count === 0 ? base : `${base}-${count}`;
+  return count === 0 ? base : `${base}-${String(count)}`;
 };
 
 /** 今のハッシュの `id`・`h` を替えた URL のハッシュ（キーボードとリンクのコピーで使用するリンク先。押したときは使用する側の移動に替える） */
@@ -872,7 +872,7 @@ export const linkHeadings = ({
   // 本文の中の `[文言](#...)` のリンク（# のリンクを追加する前の分）。`diff` の引数を持つものはまとまりのリンク、持たないものは見出しのリンクで、同じ名前の見出しがあるときだけ通知し、無ければ何もしない
   const bodyLinks = [...root.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
   for (const [heading, slug] of headingNames(root)) {
-    const text = heading.textContent ?? "";
+    const text = heading.textContent;
     heading.dataset["heading"] = slug;
     heading.append(
       h({
@@ -1029,15 +1029,15 @@ export const linkBody = ({
     const documents: Record<string, string> = { "self.md": source };
     const docs = [{ id: "self", path: "self.md", title: "self" }];
     words.forEach((word, order) => {
-      documents[`w${order}.md`] = word;
-      docs.push({ id: `w${order}`, path: `w${order}.md`, title: `w${order}` });
+      documents[`w${String(order)}.md`] = word;
+      docs.push({ id: `w${String(order)}`, path: `w${String(order)}.md`, title: `w${String(order)}` });
     });
-    const terms = words.map((word, order) => ({ id: `W-${order}`, term: word, meaning: word }));
+    const terms = words.map((word, order) => ({ id: `W-${String(order)}`, term: word, meaning: word }));
     const { byDocument } = mdmarkOf().collectMatches({ index: { docs, terms }, documents });
     // 正規化の後に同じになる単語は、まとまる先の用語に項目の ID をまとめる（用語 → 資料 → 調査の順）
     const merged = new Map<string, string[]>();
     words.forEach((word, order) => {
-      const hit = byDocument[`w${order}`]?.find((match) => match.line === 1 && match.start === 0 && match.end === word.length);
+      const hit = byDocument[`w${String(order)}`]?.find((match) => match.line === 1 && match.start === 0 && match.end === word.length);
       if (hit === undefined) return;
       merged.set(hit.id, [...(merged.get(hit.id) ?? []), ...(byWord.get(word) ?? [])]);
     });
@@ -1169,7 +1169,7 @@ let lastDrawn = new Map<string, { svg: string; id: string }>();
 
 /** 図の ID を新規に振る */
 const nextDiagramId = (): string => {
-  return `mindmap-diagram-${(diagramCounter += 1)}`;
+  return `mindmap-diagram-${String((diagramCounter += 1))}`;
 };
 
 /** 色の値をトークンから引く */

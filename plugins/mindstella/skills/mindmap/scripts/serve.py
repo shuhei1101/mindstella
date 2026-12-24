@@ -852,7 +852,7 @@ class PreviewEndpoint:
 
     async def __call__(self, request: Request) -> StarletteResponse:
         """配信の文脈を引き、`Host` を確認し、メソッドとパスで処理の関数へ振り分ける。"""
-        workspace = str(request.path_params["workspace"])
+        workspace = cast("str", request.path_params["workspace"])
         context = self._registry.context_of(workspace)
         # 配っていないワークスペース: 配信の再開を試みる
         if context is None:
@@ -949,7 +949,7 @@ class PreviewEndpoint:
         if path == EDITS_SAVE_PATH:
             return await _call(lambda: edits_save_response(context, origin=origin))
         if path == EDITS_PATH:
-            return await _write(request, context, lambda root, data: _edit_added(*add_edit(root, data)), HTTPStatus.CREATED)
+            return await _write(request, context, lambda root, data: _edit_added(add_edit(root, data)), HTTPStatus.CREATED)
         if seen_thread_id is not None:
             return await _call(lambda: seen_response(context, seen_thread_id, origin=origin))
         if path == COMMENTS_PATH:
@@ -1387,7 +1387,7 @@ def problem_response(status: int, detail: str) -> Response:
 
 def _typed_problem(status: int, detail: str, problem_type: str) -> Response:
     """`type` に problem_type を持つ `application/problem+json` の応答を作る（ほかのキーは problem_response と同じ）。"""
-    problem = json.loads(problem_response(status, detail).body)
+    problem = as_dict(cast(object, json.loads(problem_response(status, detail).body)))
     problem["type"] = problem_type
     return Response(
         status=int(status),
@@ -1522,7 +1522,7 @@ def _restart_request(body: bytes) -> tuple[str | None, bool | None] | None:
     if not body.strip():
         return None, None
     try:
-        data = json.loads(body)
+        data = cast(object, json.loads(body))
     except ValueError:
         return None
     if not is_dict(data):
@@ -1538,7 +1538,7 @@ def _restart_request(body: bytes) -> tuple[str | None, bool | None] | None:
 
 def _stage_problem(error: ApiError) -> Response:
     """ApiError を、失敗した段階を拡張のメンバー stage に入れた problem+json にする。"""
-    problem = json.loads(problem_response(error.status, error.detail).body)
+    problem = as_dict(cast(object, json.loads(problem_response(error.status, error.detail).body)))
     problem["stage"] = error.stage
     return Response(
         status=error.status,
@@ -1737,7 +1737,7 @@ def reload_log_response(
             HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "application/json か text/plain（UTF-8）で送ってください"
         )
     try:
-        data = json.loads(body.decode("utf-8"))
+        data = cast(object, json.loads(body.decode("utf-8")))
     except ValueError:
         return problem_response(HTTPStatus.BAD_REQUEST, "本文は JSON で送ってください")
     if not is_dict(data):
@@ -2079,7 +2079,7 @@ def write_response(
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
     try:
-        data = json.loads(body.decode("utf-8"))
+        data = cast(object, json.loads(body.decode("utf-8")))
     except ValueError:
         data = None
     # JSON として読み込めないか、オブジェクトでない
@@ -2149,7 +2149,7 @@ def error_response(error: MindmapError) -> Response:
         response = problem_response(HTTPStatus.CONFLICT, detail)
         # まとめて送信するでは、合わないコメントを全て返却する
         if error.stale:
-            problem = json.loads(response.body)
+            problem = as_dict(cast(object, json.loads(response.body)))
             problem["stale"] = [{"id": item, "reason": reason} for item, reason in error.stale]
             return Response(
                 status=response.status,
@@ -2164,7 +2164,7 @@ def error_response(error: MindmapError) -> Response:
         return problem_response(HTTPStatus.CONFLICT, detail)
     # 書き込めない編集は、全てを返却する
     if isinstance(error, EditsBlockedError):
-        problem = json.loads(problem_response(HTTPStatus.CONFLICT, detail).body)
+        problem = as_dict(cast(object, json.loads(problem_response(HTTPStatus.CONFLICT, detail).body)))
         problem["blocked"] = [
             {"id": entry.id, "reason": entry.reason, "detail": entry.detail, "refs": entry.refs}
             for entry in error.blocked
@@ -2182,8 +2182,9 @@ def error_response(error: MindmapError) -> Response:
     return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, detail)
 
 
-def _edit_added(body: dict[str, object], created: bool) -> tuple[dict[str, object], HTTPStatus]:
+def _edit_added(added: tuple[dict[str, object], bool]) -> tuple[dict[str, object], HTTPStatus]:
     """保存待ちの編集の追加の本文と、新規に溜めたとき 201・同じ編集の書き換えと除外したとき 200 のステータスコードの組を返却する。"""
+    body, created = added
     return body, HTTPStatus.CREATED if created else HTTPStatus.OK
 
 
@@ -2358,9 +2359,9 @@ def _transcription_settings(root: Path) -> TranscriptionSettings | Response:
 
 def _unavailable_response(reason: UnavailableReason) -> Response:
     """使用できない理由を本文の reason に追加した 503 の応答を作る。"""
-    problem = json.loads(
+    problem = as_dict(cast(object, json.loads(
         problem_response(HTTPStatus.SERVICE_UNAVAILABLE, UNAVAILABLE_DETAILS[reason]).body
-    )
+    )))
     problem["reason"] = reason
     return Response(
         status=HTTPStatus.SERVICE_UNAVAILABLE,

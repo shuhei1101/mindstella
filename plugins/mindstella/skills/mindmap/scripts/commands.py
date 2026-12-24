@@ -585,7 +585,7 @@ def run_readme(root: Path, previews: PreviewUrlSource) -> dict[str, object]:
 
 
 def run_threads(
-    root: Path, status: str | None, tag: str | None, ai_unread: bool, awaiting: bool
+    root: Path, status: str | None, tag: str | None, *, ai_unread: bool, awaiting: bool
 ) -> dict[str, object]:
     """スレッドを絞ったキーだけの一覧を出力の構造にする。"""
     # 決定した値でない状態
@@ -604,8 +604,8 @@ def run_threads(
 def run_thread(
     root: Path,
     thread_ids: Sequence[str],
-    unread_only: bool,
     *,
+    unread_only: bool,
     lock: Callable[[], AbstractContextManager[None]],
     port: int = PROJECT_INDEX_DEFAULT_PORT,
 ) -> dict[str, object]:

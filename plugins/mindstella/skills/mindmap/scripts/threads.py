@@ -8,7 +8,7 @@ import os
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import yaml
 from errors import (
@@ -217,7 +217,7 @@ def load_threads(root: Path) -> list[Thread]:
             [f"{THREADS_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
         ) from error
 
-    schema = json.loads((SCHEMA_DIR / THREADS_SCHEMA).read_text(encoding="utf-8"))
+    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / THREADS_SCHEMA).read_text(encoding="utf-8"))))
     errors = sorted(
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
@@ -1157,7 +1157,7 @@ def _thread_dict(thread: Thread) -> dict[str, object]:
         # 公開済みはキーを書き込まない
         result["keep"] = {
             name: value
-            for name, value in asdict(thread.keep).items()
+            for name, value in cast("dict[str, object]", asdict(thread.keep)).items()
             if name != "published" or not value
         }
     return result
@@ -1167,7 +1167,7 @@ def _post_dict(post: Post) -> dict[str, object]:
     """書き込みを YAML に書き込む辞書にする（利用者の書き込みの `taken` は `null` のまま書き込み、AI の書き込みと `comment` が無いものは書き込まない）。"""
     return {
         name: value
-        for name, value in asdict(post).items()
+        for name, value in cast("dict[str, object]", asdict(post)).items()
         if (name == "taken" and post.author == "user")
         or (name == "published" and not value)
         or (name not in ("taken", "published") and value is not None)
@@ -1176,7 +1176,7 @@ def _post_dict(post: Post) -> dict[str, object]:
 
 def _event_dict(event: ThreadEvent) -> dict[str, object]:
     """状態の記録を画面と YAML の辞書にする（`published` は含めない）。"""
-    return {name: value for name, value in asdict(event).items() if name != "published"}
+    return {name: value for name, value in cast("dict[str, object]", asdict(event)).items() if name != "published"}
 
 
 def _event_yaml(event: ThreadEvent) -> dict[str, object]:

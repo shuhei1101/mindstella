@@ -26,6 +26,8 @@ from migration_ops import StepError, apply_step, list_needed_values
 from store import (
     SCHEMA_DIR,
     add_write_dates,
+    as_dict,
+    as_dicts,
     as_str,
     build_mismatch_error,
     dump_yaml,
@@ -72,15 +74,19 @@ _KEY_PATH_SEPARATOR = "."
 UNTRACKED_STEPS_FROM = Version(0, 14, 0)
 
 
+# 手順の操作の名前（`steps.yaml` の `steps[].op`）
+type _StepOp = Literal[
+    "rename_file", "move_dir", "delete", "rename_key", "set_default", "map_values", "call"
+]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MigrationStep:
     """`steps.yaml` の 1 つの手順と、そのバージョン・番号。"""
 
     version: Version
     index: int
-    op: Literal[
-        "rename_file", "move_dir", "delete", "rename_key", "set_default", "map_values", "call"
-    ]
+    op: _StepOp
     args: dict[str, object]
     folder: Path
 
@@ -141,7 +147,7 @@ def load_steps(version: Version, *, migrations_dir: Path = MIGRATIONS_DIR) -> li
     """1 つのバージョンの `steps.yaml` を読み込み、スキーマと突き合わせて手順に並べる。"""
     folder = migrations_dir / str(version)
     try:
-        data = yaml.safe_load((folder / STEPS_FILE).read_text(encoding="utf-8"))
+        data = cast(object, yaml.safe_load((folder / STEPS_FILE).read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
         raise StepsInvalidError(
             f"{version} の {STEPS_FILE} を読めません", [f"{version}/{STEPS_FILE}: {error}"]
@@ -156,11 +162,11 @@ def load_steps(version: Version, *, migrations_dir: Path = MIGRATIONS_DIR) -> li
         MigrationStep(
             version=version,
             index=index,
-            op=raw["op"],
+            op=cast("_StepOp", raw["op"]),
             args={key: value for key, value in raw.items() if key != "op"},
             folder=folder,
         )
-        for index, raw in enumerate(data["steps"], start=1)
+        for index, raw in enumerate(as_dicts(as_dict(data)["steps"]), start=1)
     ]
 
 
@@ -333,7 +339,7 @@ def record_version(root: Path, *, to_version: Version | None = None) -> Version:
 
 def _validate_steps(data: object) -> list[str]:
     """`steps.yaml` の中身を手順の構造のスキーマと突き合わせ、合わない箇所の行を返却する。"""
-    schema = json.loads(STEPS_SCHEMA.read_text(encoding="utf-8"))
+    schema = as_dict(cast(object, json.loads(STEPS_SCHEMA.read_text(encoding="utf-8"))))
     validator = Draft202012Validator(schema)
     lines: list[str] = []
     for error in schema_errors(validator, data):
@@ -409,7 +415,7 @@ def _inside(root: Path, file_name: str) -> Path:
 def _load_mapping(path: Path, file_name: str) -> dict[str, object]:
     """YAML を読み込み、一番上が辞書であることを確認する。"""
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
         raise SchemaMismatchError([f"{file_name}: (全体): 読めません"]) from error
     # 一番上が辞書でない

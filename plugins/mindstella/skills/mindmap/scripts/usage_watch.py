@@ -10,6 +10,8 @@ import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from http.client import HTTPResponse
+from typing import cast
 
 import sessions
 import state
@@ -42,8 +44,8 @@ def fetch_accounts(base_url: str) -> list[dict[str, object]]:
     """claude-balancer の `GET /accounts` の `accounts` を返却する。"""
     url = f"{base_url.rstrip('/')}/accounts"
     try:
-        with urllib.request.urlopen(url, timeout=USAGE_QUERY_TIMEOUT_SEC) as response:
-            body = json.loads(response.read())
+        with cast("HTTPResponse", urllib.request.urlopen(url, timeout=USAGE_QUERY_TIMEOUT_SEC)) as response:
+            body = cast(object, json.loads(response.read()))
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as error:
         raise BalancerUnavailableError(f"{url}: {error}") from error
     accounts = body.get("accounts") if is_dict(body) else None
@@ -55,6 +57,7 @@ def fetch_accounts(base_url: str) -> list[dict[str, object]]:
 def choose_restarts(
     sessions_by_workspace: dict[str, dict[str, object]],
     accounts: list[dict[str, object]],
+    *,
     release_on_limit: bool,
 ) -> list[str]:
     """使用中のアカウントがしきい値以上で、切り替え先がある MindStella のセッションのワークスペースの ID を選ぶ。"""
@@ -108,7 +111,7 @@ def watch_usage_once(
     )
     reasons = {row.get("account"): row.get("unavailableReason") for row in accounts}
     count = 0
-    for workspace_id in choose_restarts(targets, accounts, ctx.home.release_on_limit):
+    for workspace_id in choose_restarts(targets, accounts, release_on_limit=ctx.home.release_on_limit):
         account = targets[workspace_id]["balancer_account"]
         logger.info(
             "mindstella.usage.over_threshold",

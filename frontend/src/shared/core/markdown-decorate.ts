@@ -90,7 +90,7 @@ const wrapSection = (heading: HTMLElement): HTMLElement | null => {
     items.push(node);
   }
   if (items.length === 0) return null;
-  const body = h({ tag: "div", attrs: { class: SECTION_BODY_CLASS, id: `md-section-${(sectionSeq += 1)}` } });
+  const body = h({ tag: "div", attrs: { class: SECTION_BODY_CLASS, id: `md-section-${String((sectionSeq += 1))}` } });
   heading.after(body);
   body.append(...items);
   return body;
@@ -145,13 +145,13 @@ const addFoldButton = ({ heading, stored, memory }: { heading: HTMLElement; stor
         "aria-controls": body.id,
         "aria-label": label,
         "data-tooltip": label,
-        onclick: () => toggle(heading.dataset["folded"] !== "true"),
+        onclick: () => { toggle(heading.dataset["folded"] !== "true"); },
       },
       children: [markupIcon("chev")],
     }),
   );
   // ページ内の検索・リンクで畳んだ中身に該当した: ブラウザが開く前に、見出しの開閉の状態を開いたにそろえる
-  body.addEventListener("beforematch", () => toggle(false));
+  body.addEventListener("beforematch", () => { toggle(false); });
   // 変更を含むセクションは開き、記録の指定が今と同じなら記録の開閉、それ以外はマーカーの指定にする
   const record = Object.hasOwn(stored, name) ? stored[name] : undefined;
   const open = body.querySelector(CHANGED_BLOCK_SELECTOR) !== null || (record?.marker === marker ? record.open : marker === "open");

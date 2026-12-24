@@ -10,8 +10,9 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
+from http.client import HTTPResponse
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 logger = logging.getLogger("mindstella.notify")
 
@@ -168,7 +169,7 @@ def send_webhook(
     )
     started = time.monotonic()
     try:
-        with opener(request, timeout=timeout) as response:
+        with cast("HTTPResponse", opener(request, timeout=timeout)) as response:
             status = response.status
     except urllib.error.HTTPError as error:
         # 4xx・5xx の応答: ステータスコードだけを記録する

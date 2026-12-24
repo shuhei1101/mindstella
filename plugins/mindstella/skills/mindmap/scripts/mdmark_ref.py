@@ -191,7 +191,7 @@ def fetch_develop_version() -> str:
 def _develop_version_of(body: str) -> str:
     """npm registry の応答の本文から `dist-tags.{MDMARK_DEVELOP_TAG}` の完全なバージョンを取り出す。"""
     try:
-        loaded: object = json.loads(body)
+        loaded = cast(object, json.loads(body))
     except json.JSONDecodeError as error:
         raise RefLookupError(f"JSON ではない本文: {body[:40]}", retry_at=None) from error
     # JSON のオブジェクトの値は検証の前の object のまま参照する

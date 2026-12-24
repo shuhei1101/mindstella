@@ -18,7 +18,9 @@ import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from http import HTTPStatus
+from http.client import HTTPResponse
 from pathlib import Path
+from typing import cast
 from urllib.parse import quote, unquote
 
 import mdmark_ref
@@ -495,7 +497,7 @@ def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
     for attempt in range(1, FETCH_ATTEMPTS + 1):
         wait: float | None = None
         try:
-            with urllib.request.urlopen(url, timeout=timeout) as response:
+            with cast("HTTPResponse", urllib.request.urlopen(url, timeout=timeout)) as response:
                 status = response.status
                 body = response.read()
         except urllib.error.HTTPError as error:
@@ -517,7 +519,7 @@ def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
         if attempt == FETCH_ATTEMPTS:
             raise DownloadFailedError(f"取れませんでした: {url}（{reason}）") from last_error
         # 間を空けて取り直す（Retry-After が無ければ指数バックオフ + full jitter）
-        time.sleep(wait if wait is not None else random.uniform(0, FETCH_BACKOFF_BASE_SEC * 2 ** (attempt - 1)))
+        time.sleep(wait if wait is not None else random.uniform(0, FETCH_BACKOFF_BASE_SEC * 2.0 ** (attempt - 1)))
     raise AssertionError("unreachable")
 
 
@@ -598,7 +600,7 @@ def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
     """`LIBRARIES_FILE` を読み込み、並びの順に `ExternalScript` にして返却する。"""
     path = preview_dir / LIBRARIES_FILE
     try:
-        rows = json.loads(path.read_text(encoding="utf-8"))
+        rows = cast(object, json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
         raise ValueError(f"描画のライブラリの一覧が読めません: {error}") from error
     # 同梱の一覧の誤り: 配列でない
@@ -653,7 +655,7 @@ def load_syntax_library(*, preview_dir: Path = PREVIEW_DIR) -> SyntaxLibrary:
     """`LIBRARIES_FILE` の `files` を持つ行を `SyntaxLibrary` にして返却する。"""
     path = preview_dir / LIBRARIES_FILE
     try:
-        rows = json.loads(path.read_text(encoding="utf-8"))
+        rows = cast(object, json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
         raise ValueError(f"描画のライブラリの一覧が読めません: {error}") from error
     records = [row for row in rows if store.is_dict(row) and "files" in row] if store.is_list(rows) else []

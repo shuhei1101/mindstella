@@ -38,6 +38,6 @@ def recorded_id(folder: Path) -> str | None:
     path = records_root(folder) / SETTINGS_FILE
     if not path.is_file():
         return None
-    loaded: object = yaml.safe_load(path.read_text(encoding="utf-8"))
+    loaded = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
     value = cast("dict[object, object]", loaded).get("id") if isinstance(loaded, dict) else None
     return str(value) if value else None

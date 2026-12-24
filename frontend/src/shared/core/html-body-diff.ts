@@ -53,7 +53,7 @@ const rawDiff = ({ parts }: { parts: LinePart[] }): HTMLElement => {
     const tail = position === parts.length - 1 ? [] : part.lines.slice(-RAW_DIFF_CONTEXT);
     const skipped = part.lines.length - head.length - tail.length;
     lines.push(...rawDiffLines({ parts: [{ kind: "same", lines: head }], deadline }));
-    lines.push(h({ tag: "span", attrs: { class: "df-line df-skip" }, children: [`変わっていない ${skipped} 行`] }));
+    lines.push(h({ tag: "span", attrs: { class: "df-line df-skip" }, children: [`変わっていない ${String(skipped)} 行`] }));
     lines.push(...rawDiffLines({ parts: [{ kind: "same", lines: tail }], deadline }));
   });
   return h({

@@ -10,6 +10,7 @@ import sys
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import cast
 
 import yaml
 from change_detection import accept_written
@@ -43,9 +44,7 @@ from locations import (
 from read_point import save_turn_point
 from record_types import LocationRecord
 from staging import Staged, stage_update
-from store import (
-    CHANGES_FILE as CHANGES_FILE_NAME,
-)
+from store import CHANGES_FILE as CHANGES_FILE_NAME
 from store import (
     SCHEMA_DIR,
     WHOLE_PATH,
@@ -524,7 +523,7 @@ def send_comments(
             sent, sent_posts = append_user_posts(root, posts, now=lambda: at)
         except WriteFailedError:
             # スレッドを書き込めなかった: 書き込んだ利用者の選択を書き戻す
-            _restore_choice_files(root, choice_previous, wrote_choices)
+            _restore_choice_files(root, choice_previous, wrote=wrote_choices)
             raise
     try:
         _write_comments(
@@ -534,7 +533,7 @@ def send_comments(
         # レビュー中を書き込めなかった: 追加したスレッドと利用者の選択を書き戻し、どれも前のままにする
         if posts_to_send:
             _restore_file(threads_path, previous)
-        _restore_choice_files(root, choice_previous, wrote_choices)
+        _restore_choice_files(root, choice_previous, wrote=wrote_choices)
         raise
     # 送信した返信のスレッドの下書きは削除する
     for comment in posts_to_send:
@@ -601,7 +600,7 @@ def send_now(
         )
     except WriteFailedError:
         # スレッドを書き込めなかった: まとめた changes.yaml を前の中身に戻す
-        _restore_choice_files(root, {changes_path: changes_previous}, committed)
+        _restore_choice_files(root, {changes_path: changes_previous}, wrote=committed)
         raise
     # 送信を受け付けた時点を、今回の差分の始まりとして記録する（失敗しても送信は取り消さない）
     _record_turn_point(root, sent)
@@ -806,7 +805,7 @@ def _record_turn_point(root: Path, at: str) -> None:
         print(f"[mindstella] 今回の差分の始まりを記録できません: {error}", file=sys.stderr)
 
 
-def _restore_choice_files(root: Path, previous: dict[Path, bytes | None], wrote: bool) -> None:
+def _restore_choice_files(root: Path, previous: dict[Path, bytes | None], *, wrote: bool) -> None:
     """利用者の選択を書き込んだ `decisions.yaml`・`history.yaml`・`changes.yaml` を前の中身に戻し、変更の検知にも戻した中身を伝える。"""
     # 利用者の選択を書き込んでいない: 戻すものが無い
     if not wrote:
@@ -900,7 +899,7 @@ def read_validated(path: Path, schema_name: str) -> object | None:
         raise SchemaMismatchError(
             [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
         ) from error
-    schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
+    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))))
     errors = sorted(
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],

@@ -256,7 +256,7 @@ export const ItemCard = ({ index, lookup, item, meta, links, marks, comments, ch
         ))}
         {pending === undefined ? null : <PendingMark kind={pending} />}
       </span>
-      <ItemDates created={item.created} updated={item.updated} />
+      <ItemDates created={item.created ?? ""} updated={item.updated ?? ""} />
       {links.map((id) => (
         <span key={id} className={classes.link}>
           <span className={classes.id}>{id}</span> <RecordText text={titleOf({ index, id })} mode="marker" lookup={lookup} descriptionId={linkIdsId(id)} />
