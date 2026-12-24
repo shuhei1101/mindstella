@@ -154,7 +154,7 @@ notes:
     | 対象 | セレクタ（`{関数}` は `:matches(ArrowFunctionExpression, FunctionExpression)[params.length>1]`） |
     | --- | --- |
     | 変数に代入した関数 | `VariableDeclarator > {関数}` |
-    | `useCallback` で作る関数 | `CallExpression[callee.name='useCallback'] > {関数}` |
+    | `useCallback`・`React.useCallback` で作る関数 | `CallExpression:matches([callee.name='useCallback'], [callee.property.name='useCallback']) > {関数}` |
     | クラスのメソッド・コンストラクター・プロパティに代入した関数 | `:matches(MethodDefinition, PropertyDefinition) > {関数}` |
     | オブジェクトのプロパティ・メソッド | `:not(CallExpression, NewExpression) > ObjectExpression > Property > {関数}` |
     | 関数型 | `:matches(TSFunctionType, TSMethodSignature)[params.length>1]` |
@@ -164,8 +164,10 @@ notes:
     | 対象外の関数 | 理由 |
     | --- | --- |
     | 呼び出し・`new` の引数に直接記載する関数（`sort`・`map` のコールバックなど。`useCallback` を除く） | 呼び出す側が引数を決める。自作の関数へ指定する場合は、受ける側の関数型を検査する |
-    | 呼び出し・`new` の引数に直接記載するオブジェクトのプロパティ（`useMutation` の `onSuccess`・`Proxy` のハンドラーなど） | 同上 |
+    | 呼び出し・`new` の引数に直接記載するオブジェクトのプロパティ（`useMutation` の `onSuccess`・`Proxy` のハンドラーなど） | 呼び出す側が引数を決める。自作の関数へ指定する場合は、受ける側の関数型を検査する |
     | `as` で型を断定した関数 | 断定する型が引数を決める。自作の型の場合は、その関数型を検査する |
+    | 変数・プロパティ・クラスのどれにも直接記載しない関数（代入式の右辺・配列の要素・関数が返却する関数・条件式の中・JSX の属性） | 該当する既存の関数は、全て外部が引数を決める。検査しても除外の記載のみが増える |
+    | `function` 宣言 | `func-style` が誤りにする |
 
     外部が引数を決める関数と関数型（注記『引数の受け方』の表）は、理由を記載した `eslint-disable-next-line` で除外する。違反は修正する。
 
@@ -173,7 +175,7 @@ notes:
 
     | テスト | 記述 | 期待値 |
     | --- | --- | --- |
-    | `object_params_lint_error` | `export const f = (a, b) => a;`・`const f = (a, b) => a;`・`const f = useCallback((a, b) => a, []);`・`class A { m(a, b) {} }`・`class A { constructor(a, b) {} }`・`class A { f = (a, b) => a; }`・`const o = { f: (a, b) => a };`・`const o = { f(a, b) {} };`・`run([{ f: (a, b) => a }]);`・`export type F = (a: string, b: string) => void;`・`type P = { onOpen: (a: string, b: string) => void };`・`type P = { onOpen: ((a: string, b: string) => void) \| null };`・`type P = { open(a: string, b: string): void };` | どれも誤り 1 件 |
+    | `object_params_lint_error` | `export const f = (a, b) => a;`・`const f = (a, b) => a;`・`const f = useCallback((a, b) => a, []);`・`const f = React.useCallback((a, b) => a, []);`・`class A { m(a, b) {} }`・`class A { constructor(a, b) {} }`・`class A { f = (a, b) => a; }`・`const o = { f: (a, b) => a };`・`const o = { f(a, b) {} };`・`run([{ f: (a, b) => a }]);`・`export type F = (a: string, b: string) => void;`・`type P = { onOpen: (a: string, b: string) => void };`・`type P = { onOpen: ((a: string, b: string) => void) \| null };`・`type P = { open(a: string, b: string): void };` | どれも誤り 1 件 |
     | `object_params_lint_ok` | `export const f = ({ a, b }) => a;`・`const f = ({ a, b }) => a;`・`class A { m({ a, b }) {} }`・`const o = { f: ({ a, b }) => a };`・`list.sort((a, b) => a - b);`・`new Promise((a, b) => a);`・`useMutation({ onSuccess: (a, b) => a });`・`new Proxy(t, { get: (a, b) => a });`・`const f = ((a, b) => a) as F;`・`export type F = (target: { a: string; b: string }) => void;` | どれも誤り 0 件 |
     | `object_params_lint_files` | 部品・記録の文字の部品・ストーリー・テストのファイル名に適用される設定（`calculateConfigForFile`） | どれも `local/object-params` が誤りの指定 |
   再利用と新規作成の判定: |-
