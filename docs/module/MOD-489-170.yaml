@@ -182,6 +182,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 規則 `local/object-params` | `max-params`・`params`・位置引数・ESLint の規則 | `no-restricted-syntax` のセレクタ（`NO_ENUM` など）・`@typescript-eslint/max-params` | 別に新規作成する。`no-restricted-syntax` に加えると、`eslint-disable-next-line` で除外した行でほかの検査も無効になり、`max-params` はコールバックも誤りにする |
+    | `eslint.config.js` の定数 `POSITIONAL_PARAMS_FUNCTION`（位置引数を 2 つ以上受ける関数のセレクタ） | `params.length`・`ArrowFunctionExpression`・セレクタ | `RECORD_TEXT_CHILD`（セレクタの共通の部分を持つ定数） | 別に新規作成する。対象の構文が異なる。同じファイルの 4 つのセレクタが使用するため、ファイル先頭の定数にする |
     | `eslint.config.js` のテーマファイル向けの設定 | `cursorType`・`createTheme`・`no-restricted-syntax`・テーマ | `no-restricted-syntax` を指定する 3 つの設定（全体・テスト・記録の文字） | 別に新規作成する。規約『Mantine のスタイル』の `lint-03` が、テーマファイル向けの設定に記載すると定めている |
     | `frontend/src/shared/styles/theme.lint.test.ts` | `lint.test`・`calculateConfigForFile`・`no-restricted-syntax` | `tooltips.lint.test.ts`・`record-text.lint.test.ts` など、設定ごとの単体テスト | 別に新規作成する。単体テストは検査対象の横に配置する |
     | `.storybook-react/mdmark-ref.d.ts` | `d.ts`・`declare`・`mdmark-ref`・型宣言 | `eslint.config.d.ts` | 別に新規作成する。宣言する対象のファイルが異なる |
