@@ -745,18 +745,20 @@ describe("PreviewShell", () => {
     await within(edit).findByRole("button", { name: "挿入" });
   };
   const D1_LABEL = "D-1 へのコメント";
-  const RULE_LABEL = "CLAUDE.md へのコメント";
+  // ローカルルールへの書き込みは、行の読み上げの名前とトップバーの名前が異なる
+  const RULE_LABEL = "local-rule へのコメント";
+  const RULE_VOICE_LABEL = "CLAUDE.md へのコメント";
   const DETAIL = { role: "complementary" as const, name: "詳細" };
   const RULE = { role: "complementary" as const, name: "ローカルルール" };
 
   // 録音を始めた画面の「コメント」のタブで、修正の入力を開く（正常系）
   test.each([
-    { name: "panel", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: press("詳細を閉じる") },
-    { name: "full", path: "/?tab=decisions&id=D-1&full=1", before: () => Promise.resolve(), screenOf: { role: "dialog" as const }, label: D1_LABEL, leave: press("元の大きさに戻す") },
-    { name: "other_item", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, leave: () => clickCard("D-2") },
-    { name: "rule", path: "/?rule=1", before: () => Promise.resolve(), screenOf: RULE, label: RULE_LABEL, leave: press("ローカルルールを閉じる") },
-    { name: "rule_full", path: "/?rule=1", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: RULE_LABEL, leave: press("元の大きさに戻す") },
-  ])("preview_shell_when_voice_opened ($name)", async ({ path, before, screenOf: { role, ...query }, label, leave }) => {
+    { name: "panel", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, voiceLabel: D1_LABEL, leave: press("詳細を閉じる") },
+    { name: "full", path: "/?tab=decisions&id=D-1&full=1", before: () => Promise.resolve(), screenOf: { role: "dialog" as const }, label: D1_LABEL, voiceLabel: D1_LABEL, leave: press("元の大きさに戻す") },
+    { name: "other_item", path: "/?tab=decisions&id=D-1", before: () => Promise.resolve(), screenOf: DETAIL, label: D1_LABEL, voiceLabel: D1_LABEL, leave: () => clickCard("D-3") },
+    { name: "rule", path: "/?rule=1", before: () => Promise.resolve(), screenOf: RULE, label: RULE_LABEL, voiceLabel: RULE_VOICE_LABEL, leave: press("ローカルルールを閉じる") },
+    { name: "rule_full", path: "/?rule=1", before: press("全画面表示"), screenOf: { role: "dialog" as const }, label: RULE_LABEL, voiceLabel: RULE_VOICE_LABEL, leave: press("元の大きさに戻す") },
+  ])("preview_shell_when_voice_opened ($name)", async ({ path, before, screenOf: { role, ...query }, label, voiceLabel, leave }) => {
     // 準備
     enableVoice();
     stubReviewItems();
@@ -765,7 +767,7 @@ describe("PreviewShell", () => {
     await recordEdit(await screen.findByRole(role, query), label);
     await leave();
     // 実行
-    await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^音声入力中（${label}の修正）`) }));
+    await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^音声入力中（${voiceLabel}の修正）`) }));
     // 検証
     const area = await screen.findByRole(role, query);
     expect(await commentsTab(area)).toHaveAttribute("aria-pressed", "true");
