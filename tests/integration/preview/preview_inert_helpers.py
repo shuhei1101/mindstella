@@ -156,7 +156,9 @@ def assert_escape_left_back(page: Page, opened: Locator, pressed: Locator, check
     """ローカルルールのペインを再度開き、左のパネルの中を押してから Esc を押すと、左のパネルが前の画面へ戻ることを確認する。"""
     if check != "kept_then_left_back":
         return
-    pressed.click()
+    # Tab で 1 周した後のフォーカスが出したツールチップに重ならないように、キーボードで開く
+    pressed.focus()
+    page.keyboard.press("Enter")
     expect(opened).to_be_visible()
     side_panel(page).get_by_role("heading", level=2).first.click()
     page.keyboard.press("Escape")
