@@ -75,7 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T03:55:18.614372+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-489-6・SCR-489-9・SCR-489-11・SCR-489-20・SCR-489-26・SCR-489-32・SCR-489-34・SCR-797-1
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:16.336058+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正

@@ -59,35 +59,51 @@ docs:
   - page: docs/screen/SCR-489-11.tsx.yaml
     new: false
     change: return_focus に、保存待ちのボタンが無い場合の移動先を追加し、見出しから項目を開いた場合は、画面の幅によらずパネルを開いたまま前面に重ねるように修正する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: タイトルとリンクが幅で折り返すこと（#1010）と、パネルを閉じた後のフォーカスの移動先、保存待ちのパネルから開いた場合の重なり（#1003）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/screen/SCR-489-6.tsx.yaml
     new: false
     change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/screen/SCR-489-20.tsx.yaml
     new: false
     change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/screen/SCR-489-26.tsx.yaml
     new: false
     change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/screen/SCR-489-34.tsx.yaml
     new: false
     change: 「項目を追加」の入力を閉じた後のフォーカスの移動先を追加する（#1003）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/screen/SCR-489-9.tsx.yaml
     new: false
     change: 「修正」「削除」に、ローカルルールの場合の名前を追加する（#1020）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/screen/SCR-797-1.tsx.yaml
     new: false
     change: 「レビュー中のコメント」に、ローカルルールの場合の名前を追加する（#1020）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:24:14.879590+00:00'
   - page: docs/module/MOD-489-104.ts.yaml
     new: false
     change: reviewLabel がローカルルールの対象名を CLAUDE.md に変換することと、単体テストを追加する（#1020）
@@ -122,7 +138,7 @@ docs:
     status: todo
   - page: docs/module/MOD-489-27.tsx.yaml
     new: false
-    change: 追加の入力を閉じた後のフォーカスの処理を追加する（#1003）
+    change: 追加の入力を閉じた後のフォーカスの処理と、保存待ちのパネルから開いた場合に前面に出す処理を追加する（#1003）
     status: todo
   - page: docs/module/MOD-489-32.tsx.yaml
     new: false
