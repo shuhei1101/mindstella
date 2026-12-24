@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { addItemButton, focusReturned, isReturnedFocus, leftPanelHeading, listedItem, openerButton } from "@/shared/core/focus-targets";
+import { addItemButton, focusReturned, isReturnedFocus, leftPanelHeading, listedItem, markFocusReturned, openerButton } from "@/shared/core/focus-targets";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -101,5 +101,34 @@ describe("focusReturned", () => {
     // 検証
     expect(received).toBe(false);
     expect(isReturnedFocus(removed)).toBe(false);
+  });
+});
+
+describe("markFocusReturned", () => {
+  // フォーカス中の要素を、離れるまで記録する（正常系）
+  test("mark_focus_returned", () => {
+    // 準備
+    const first = document.createElement("button");
+    const second = document.createElement("button");
+    document.body.append(first, second);
+    first.focus();
+    // 実行
+    markFocusReturned();
+    const afterMarked = isReturnedFocus(first);
+    second.focus();
+    first.focus();
+    // 検証
+    expect(afterMarked).toBe(true);
+    expect(isReturnedFocus(first)).toBe(false);
+  });
+
+  // フォーカスがどの要素にも無ければ記録しない（正常系）
+  test("mark_focus_returned (body)", () => {
+    // 準備
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    // 実行
+    markFocusReturned();
+    // 検証
+    expect(isReturnedFocus(document.body)).toBe(false);
   });
 });

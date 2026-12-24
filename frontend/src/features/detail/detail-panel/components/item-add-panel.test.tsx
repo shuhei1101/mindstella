@@ -10,7 +10,7 @@ import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 
-const open = (props: { overlapsLeft?: boolean; raised?: boolean } = {}) =>
+const open = (props: { overlapsLeft?: boolean; raised?: boolean; inert?: boolean } = {}) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ItemAddPanel kind="tasks" target={null} index={buildIndex(RECORDS as unknown as MindmapData)} edits={[]} {...props} />
@@ -92,5 +92,13 @@ describe("ItemAddPanel close and layer", () => {
     open({ raised });
     // 検証
     expect(screen.getByRole("complementary", { name: "タスクを追加" }).hasAttribute("data-raised")).toBe(raised);
+  });
+
+  // 後ろの画面の間は操作できない（正常系）
+  test.each([true, false])("item_add_panel_when_inert (%s)", (inert) => {
+    // 実行
+    open({ inert });
+    // 検証
+    expect(screen.getByRole("complementary", { name: "タスクを追加" }).hasAttribute("inert")).toBe(inert);
   });
 });

@@ -73,4 +73,15 @@ describe("PresetSave", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "保存中…" })).toHaveAttribute("aria-disabled", "true");
   });
+
+  // 名前の入力に必須のマーカーを付ける（正常系）
+  test("preset_save_when_required", () => {
+    // 実行
+    render(<PresetSave hasTagCondition hasOtherConditions={false} onSave={vi.fn()} defaultOpen />);
+    // 検証
+    const input = screen.getByRole("textbox", { name: "プリセットの名前" });
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input).not.toHaveAttribute("required");
+    expect([...document.querySelectorAll(`label[for="${input.id}"] [aria-hidden="true"]`)].map((element) => element.textContent.trim())).toEqual(["*"]);
+  });
 });

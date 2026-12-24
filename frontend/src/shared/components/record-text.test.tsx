@@ -169,4 +169,102 @@ describe("RecordText", () => {
     expect(afterRedrawn).toBe(false);
     expect(tipShown()).toBe(true);
   });
+
+  /** `link` か、行のボタンの中の `marker` を、keydown を受ける要素の中に描く */
+  const escapeScreen = ({ mode, find = lookup, onKeyDown }: { mode: "link" | "marker"; find?: LookupRecordId; onKeyDown?: () => void }) => (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- ツールチップが止めた Esc が届かないことを確認する
+    <div onKeyDown={onKeyDown}>
+      {mode === "link" ? <RecordText text="D-1 の比較" mode={mode} lookup={find} /> : <button type="button"><RecordText text="D-1 の比較" mode={mode} lookup={find} /></button>}
+      <button type="button">別のボタン</button>
+    </div>
+  );
+  const tipOf = (): Element | null => document.querySelector('[role="tooltip"]');
+  const markerOf = (): HTMLElement => document.querySelector<HTMLElement>('[data-record-id="D-1"]') as HTMLElement;
+  const hostOf = (mode: "link" | "marker"): HTMLElement => (mode === "link" ? screen.getByRole("link", { name: "D-1" }) : screen.getByRole("button", { name: "D-1 の比較" }));
+  /** 前のテストの指の操作の記録を、マウスに戻す */
+  const useMouse = (): void => { fireEvent(document.body, Object.assign(new Event("pointerdown", { bubbles: true }), { pointerType: "mouse" })); };
+  /** Esc を押し、既定の動作が止められたかを返却する */
+  const pressEscape = (): boolean => !fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+
+  // Esc でツールチップのみを閉じ、フォーカスを残す（正常系）
+  test.each([
+    { mode: "link" as const, by: "focus" },
+    { mode: "link" as const, by: "hover" },
+    { mode: "marker" as const, by: "focus" },
+    { mode: "marker" as const, by: "hover" },
+  ])("record_text_when_escape ($mode $by)", ({ mode, by }) => {
+    // 準備
+    const onParent = vi.fn();
+    const onDocument = vi.fn();
+    document.addEventListener("keydown", onDocument);
+    render(escapeScreen({ mode, onKeyDown: onParent }));
+    useMouse();
+    act(() => {
+      if (by === "focus") hostOf(mode).focus();
+      else fireEvent.mouseEnter(markerOf());
+    });
+    const shown = tipOf() !== null;
+    const focused = document.activeElement;
+    // 実行
+    const prevented = pressEscape();
+    // 検証
+    expect(shown).toBe(true);
+    expect(tipOf()).toBeNull();
+    expect(prevented).toBe(true);
+    expect(onParent).not.toHaveBeenCalled();
+    expect(onDocument).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(focused);
+    // 実行
+    const preventedAgain = pressEscape();
+    document.removeEventListener("keydown", onDocument);
+    // 検証
+    expect(preventedAgain).toBe(false);
+    expect(onDocument).toHaveBeenCalledTimes(1);
+  });
+
+  // Esc で閉じた後は、描き直しても再び出さない（正常系）
+  test.each(["hover", "focus"])("record_text_when_redrawn_after_escape (%s)", (by) => {
+    // 準備
+    const { rerender } = render(escapeScreen({ mode: "marker" }));
+    useMouse();
+    act(() => { hostOf("marker").focus(); });
+    pressEscape();
+    // 実行
+    rerender(escapeScreen({ mode: "marker", find: (id) => lookup(id) }));
+    // 検証
+    expect(tipOf()).toBeNull();
+    // 実行
+    act(() => {
+      if (by === "hover") {
+        fireEvent.mouseEnter(markerOf());
+        return;
+      }
+      screen.getByRole("button", { name: "別のボタン" }).focus();
+      hostOf("marker").focus();
+    });
+    // 検証
+    expect(tipOf()).toHaveTextContent("保存先の決め方");
+  });
+
+  // ボタンのツールチップを出している間は、Esc で閉じない（正常系）
+  test("record_text_when_escape_with_button_tooltip", () => {
+    // 準備
+    const layer = document.createElement("div");
+    layer.setAttribute("data-tooltip-layer", "");
+    layer.setAttribute("data-escape", "own");
+    document.body.append(layer);
+    render(escapeScreen({ mode: "marker" }));
+    useMouse();
+    act(() => { hostOf("marker").focus(); });
+    // 実行
+    const prevented = pressEscape();
+    const kept = tipOf() !== null;
+    layer.removeAttribute("data-escape");
+    pressEscape();
+    layer.remove();
+    // 検証
+    expect(prevented).toBe(false);
+    expect(kept).toBe(true);
+    expect(tipOf()).toBeNull();
+  });
 });

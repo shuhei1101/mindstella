@@ -9,7 +9,7 @@ import { formatElapsed, VOICE_STALL_MS, VOICE_TEXT } from "@/shared/core/voice";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
-import { type Prefs, writePrefs } from "@/shared/stores/prefs-store";
+import { type Prefs, readPrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { useRightEntryStore } from "@/shared/stores/right-entry-store";
@@ -1131,5 +1131,256 @@ describe("PreviewShell focus", () => {
     await act(async () => { await new Promise((resolve) => { window.setTimeout(resolve, 50); }); });
     // 検証
     expect(document.body).toHaveFocus();
+  });
+
+  const RULE_THREAD = { ...THREAD, id: "TH-7", summary: "表の列", target: "local-rule", target_title: "CLAUDE.md", posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+  const RULE_OPEN = `${TABLE}&panel=comments&thread=TH-7`;
+  const stubRuleThread = (): void => {
+    server.use(
+      http.get("*/api/threads", () => HttpResponse.json({ threads: [THREAD, RULE_THREAD] })),
+      http.get("*/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })),
+    );
+  };
+  const rulePane = (): HTMLElement => screen.getByRole("complementary", { name: "ローカルルール" });
+  const ruleTarget = (): HTMLElement => within(screen.getByRole("dialog", { name: "コメント" })).getByRole("button", { name: /^CLAUDE\.md/ });
+  const pressRuleTarget = async (): Promise<void> => {
+    await waitFor(() => { expect(ruleTarget()).toBeInTheDocument(); });
+    await userEvent.click(ruleTarget());
+    await screen.findByRole("complementary", { name: "ローカルルール" });
+  };
+  const RULE_BUTTON = "ローカルルール（CLAUDE.md）";
+
+  // コメントの一覧から開いたローカルルールのペインのみを前に出す（正常系）
+  test.each<{ name: string; steps: (() => Promise<void>)[]; raised: boolean }>([
+    { name: "thread", steps: [], raised: true },
+    {
+      name: "item_and_back",
+      steps: [
+        () => press("一覧へ戻る"),
+        async () => {
+          await waitFor(() => { expect(document.querySelector('[data-focus="thread:TH-1"]')).not.toBeNull(); });
+          await userEvent.click(document.querySelector<HTMLElement>('[data-focus="thread:TH-1"]') as HTMLElement);
+        },
+        pressTarget,
+        async () => { await userEvent.click(within(await screen.findByRole("complementary", { name: "詳細" })).getByRole("button", { name: "前の項目へ戻る" })); },
+      ],
+      raised: true,
+    },
+    { name: "reopened", steps: [() => press(RULE_BUTTON), () => press(RULE_BUTTON)], raised: false },
+  ])("preview_shell_when_rule_from_comments ($name)", async ({ steps, raised }) => {
+    // 準備
+    stubRuleThread();
+    renderRoute(RULE_OPEN);
+    // 実行
+    await pressRuleTarget();
+    for (const step of steps) await step();
+    // 検証
+    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    await waitFor(() => { expect(pane.hasAttribute("data-raised")).toBe(raised); });
+    expect(screen.getByRole("dialog", { name: "コメント" }).getAttribute("aria-modal")).toBe(raised ? null : "true");
+  });
+
+  // ローカルルールのペインを閉じた後に、開いた場所へフォーカスを移す（正常系）
+  test.each<{ name: string; path: string; steps: (() => Promise<void>)[]; close?: () => Promise<void>; focused: () => HTMLElement }>([
+    { name: "button", path: TABLE, steps: [() => press(RULE_BUTTON)], focused: () => screen.getByRole("button", { name: RULE_BUTTON }) },
+    {
+      name: "navigated",
+      path: TABLE,
+      steps: [() => press(RULE_BUTTON), async () => { await waitFor(() => { expect(rulePane()).toContainElement(document.activeElement as HTMLElement); }); }],
+      close: () => {
+        act(() => { window.history.back(); });
+        return Promise.resolve();
+      },
+      focused: () => screen.getByRole("button", { name: RULE_BUTTON }),
+    },
+    { name: "thread", path: RULE_OPEN, steps: [pressRuleTarget], focused: ruleTarget },
+    {
+      name: "thread_removed",
+      path: RULE_OPEN,
+      steps: [
+        pressRuleTarget,
+        async () => {
+          server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [THREAD] })));
+          act(() => FakeEventSource.last?.emit("changed"));
+          await waitFor(() => { expect(within(screen.getByRole("dialog", { name: "コメント" })).queryByRole("button", { name: /^CLAUDE\.md/ })).toBeNull(); });
+        },
+      ],
+      focused: () => within(screen.getByRole("dialog", { name: "コメント" })).getByRole("heading", { name: "コメント" }),
+    },
+    { name: "thread_closed", path: RULE_OPEN, steps: [pressRuleTarget, () => press("コメントの一覧を閉じる")], focused: () => screen.getByRole("button", { name: RULE_BUTTON }) },
+  ])("preview_shell_when_rule_closed_focus ($name)", async ({ path, steps, close, focused }) => {
+    // 準備
+    stubRuleThread();
+    renderRoute(path);
+    for (const step of steps) await step();
+    // 実行
+    await (close === undefined ? press("ローカルルールを閉じる") : close());
+    // 検証
+    await waitFor(() => {
+      expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull();
+      expect(focused()).toHaveFocus();
+    });
+  });
+
+  // 適用していない入力の破棄を取り消した場合は、フォーカスをペインの中に残す（正常系）
+  test("preview_shell_when_rule_closed_focus (canceled)", async () => {
+    // 準備
+    stubRuleThread();
+    renderRoute(TABLE);
+    await press(RULE_BUTTON);
+    await userEvent.click(within(await screen.findByRole("complementary", { name: "ローカルルール" })).getByRole("button", { name: "編集する" }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    // 実行
+    await press("ローカルルールを閉じる");
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "適用していない入力を破棄しますか" })).getByRole("button", { name: "キャンセル" }));
+    // 検証
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "適用していない入力を破棄しますか" })).toBeNull();
+      expect(rulePane()).toContainElement(document.activeElement as HTMLElement);
+    });
+  });
+});
+
+describe("PreviewShell layers", () => {
+  const THREAD = { id: "TH-1", status: "open", summary: "T-1 の相談", tags: [], target: "T-1", target_title: "T-1の題", loc: null, events: [], keep: null, posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }] };
+  const EDIT = { id: "E-1", target: "T-1", op: "set", key: "reason", value: "理由", before: null, created: "2026-11-01T00:00:00+00:00" };
+
+  beforeEach(() => {
+    window.innerWidth = 1440;
+    stubRecords({ tasks: [{ id: "T-1", title: "T-1の題", status: "未着手" }] });
+    stubEdits([EDIT]);
+    server.use(http.get("*/api/threads", () => HttpResponse.json({ threads: [THREAD] })));
+  });
+
+  afterEach(() => {
+    window.innerWidth = 1024;
+    writePrefs({ commentsPinned: null });
+    useRightEntryStore.setState({ entry: { within: false } });
+    usePanelFrontStore.setState({ front: "left" });
+  });
+
+  const search = (): URLSearchParams => new URLSearchParams(window.location.search);
+  const press = async (name: string | RegExp): Promise<void> => { await userEvent.click(await screen.findByRole("button", { name })); };
+  const pressThreadTarget = async (): Promise<void> => {
+    await userEvent.click(await within(await screen.findByRole("dialog", { name: "コメント" })).findByRole("button", { name: /T-1の題/ }));
+    await screen.findByRole("complementary", { name: "詳細" });
+  };
+  const drawer = (): HTMLElement | null => screen.queryByRole("dialog", { name: "絞り込み" });
+  /** `inert` の要素の中にある区画の名前 */
+  const inertRegions = (): string[] => {
+    const regions = {
+      topbar: screen.getByRole("navigation", { name: "項目の種類" }),
+      main: screen.getByRole("main"),
+      detail: screen.queryByRole("complementary", { name: "詳細" }),
+      comments: screen.queryByRole("dialog", { name: "コメント" }),
+      display: screen.queryByRole("dialog", { name: "表示の設定" }),
+    };
+    return Object.entries(regions).filter(([, element]) => (element?.closest("[inert]") ?? null) !== null).map(([name]) => name);
+  };
+
+  // 開いているパネルの後ろの区画のみを操作できなくする（正常系）
+  test.each<{ name: string; width: number; path: string; open?: () => Promise<void>; expected: string[]; closes: string[] }>([
+    { name: "display", width: 1440, path: "/?tab=tasks&id=T-1&panel=display", expected: ["main", "detail"], closes: ["表示の設定を閉じる", "詳細を閉じる"] },
+    { name: "raised", width: 1440, path: "/?tab=tasks&panel=comments&thread=TH-1", open: pressThreadTarget, expected: ["main"], closes: ["詳細を閉じる", "コメントの一覧を閉じる"] },
+    { name: "narrow_raised", width: 390, path: "/?tab=tasks&panel=comments&thread=TH-1", open: pressThreadTarget, expected: ["topbar", "main", "comments"], closes: ["詳細を閉じる", "コメントの一覧を閉じる"] },
+    { name: "narrow_display", width: 390, path: "/?tab=tasks&panel=display", expected: ["topbar", "main"], closes: ["表示の設定を閉じる"] },
+    { name: "drawer", width: 1440, path: "/?tab=tasks&id=T-1", open: () => press("絞り込み"), expected: ["detail"], closes: ["絞り込みを閉じる", "詳細を閉じる"] },
+  ])("preview_shell_when_behind_inert ($name)", async ({ width, path, open, expected, closes }) => {
+    // 準備
+    window.innerWidth = width;
+    renderRoute(path);
+    await screen.findByRole("heading", { level: 1, name: "タスク" });
+    if (path.includes("id=")) await screen.findByRole("complementary", { name: "詳細" });
+    // 実行
+    await open?.();
+    // 検証
+    await waitFor(() => { expect(inertRegions()).toEqual(expected); });
+    // 実行（開いたパネルを全て閉じる）
+    for (const name of closes) await press(name);
+    // 検証
+    await waitFor(() => { expect(document.querySelector("[inert]")).toBeNull(); });
+  });
+
+  // 左のパネルを開くとドロワーを閉じ、パネルを閉じても開き直さない（正常系）
+  test.each([
+    { panel: "comments", button: /^コメント（/, close: "コメントの一覧を閉じる" },
+    { panel: "display", button: "表示の設定", close: "表示の設定を閉じる" },
+    { panel: "pending", button: /^保存待ち（/, close: "保存待ちの編集を閉じる" },
+  ])("preview_shell_when_drawer_exclusive (open_$panel)", async ({ panel, button, close }) => {
+    // 準備
+    renderRoute("/?tab=tasks");
+    await screen.findByRole("button", { name: button });
+    await press("絞り込み");
+    expect(drawer()).toBeInTheDocument();
+    // 実行
+    await press(button);
+    // 検証
+    await waitFor(() => {
+      expect(search().get("panel")).toBe(panel);
+      expect(drawer()).toBeNull();
+      expect(document.querySelector("[data-side-panel]")).toContainElement(document.activeElement as HTMLElement);
+    });
+    // 実行（パネルを閉じる）
+    await press(close);
+    // 検証
+    await waitFor(() => { expect(search().has("panel")).toBe(false); });
+    expect(drawer()).toBeNull();
+  });
+
+  // 絞り込みのボタンを押すと、左のパネルを閉じてドロワーを開く（正常系）
+  test.each<{ name: string; panel: string; pinned: Prefs["commentsPinned"] }>([
+    { name: "comments", panel: "comments", pinned: null },
+    { name: "pinned", panel: "comments", pinned: true },
+    { name: "display", panel: "display", pinned: null },
+    { name: "pending", panel: "pending", pinned: null },
+  ])("preview_shell_when_drawer_exclusive (filter_$name)", async ({ panel, pinned }) => {
+    // 準備
+    writePrefs({ commentsPinned: pinned });
+    renderRoute(`/?tab=tasks&panel=${panel}`);
+    await waitFor(() => { expect(document.querySelector("[data-side-panel]")).not.toBeNull(); });
+    const entries = window.history.length;
+    // 実行
+    await press("絞り込み");
+    // 検証
+    await waitFor(() => {
+      expect(search().has("panel")).toBe(false);
+      expect(drawer()).toContainElement(document.activeElement as HTMLElement);
+    });
+    expect(window.history.length).toBe(entries);
+    expect(readPrefs().commentsPinned ?? null).toBe(pinned);
+  });
+
+  // 一覧の無いタブで左のパネルを開くと、一覧へ戻ってもドロワーを開かない（正常系）
+  test("preview_shell_when_drawer_exclusive (overview)", async () => {
+    // 準備
+    renderRoute("/?tab=tasks");
+    await press("絞り込み");
+    const tabs = screen.getByRole("navigation", { name: "項目の種類" });
+    await userEvent.click(within(tabs).getByRole("link", { name: /^概要/ }));
+    await waitFor(() => { expect(search().get("tab") ?? "overview").toBe("overview"); });
+    // 実行
+    await press(/^コメント（/);
+    await press("コメントの一覧を閉じる");
+    await userEvent.click(within(tabs).getByRole("link", { name: /^タスク/ }));
+    // 検証
+    await screen.findByRole("heading", { level: 1, name: "タスク" });
+    expect(drawer()).toBeNull();
+  });
+
+  // ブラウザの「戻る」で左のパネルが開いた場合もドロワーを閉じる（正常系）
+  test("preview_shell_when_drawer_exclusive (history_back)", async () => {
+    // 準備
+    renderRoute("/?tab=tasks&panel=comments&thread=TH-1");
+    await pressThreadTarget();
+    await press("詳細を閉じる");
+    await press("コメントの一覧を閉じる");
+    await waitFor(() => { expect(search().has("panel")).toBe(false); });
+    await press("絞り込み");
+    expect(drawer()).toBeInTheDocument();
+    // 実行
+    act(() => { window.history.back(); });
+    // 検証
+    expect(await screen.findByRole("dialog", { name: "コメント" })).toBeInTheDocument();
+    expect(drawer()).toBeNull();
   });
 });

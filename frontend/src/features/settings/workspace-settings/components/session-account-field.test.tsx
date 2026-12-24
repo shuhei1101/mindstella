@@ -127,4 +127,16 @@ describe("SessionAccountField", () => {
     // 検証
     expect(screen.getByRole("button", { name: "新規の会話で再起動" })).toBeDisabled();
   });
+
+  // 切り替え先のアカウントに必須のマーカーを付ける（正常系）
+  test("session_account_field_when_required", async () => {
+    // 準備
+    render(<SessionAccountField account="/a" specified={false} restarting={false} error={null} switchFailure={null} onRestart={vi.fn()} onClearError={vi.fn()} />, { wrapper: ConfirmDialogProvider });
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "アカウント切り替え" }));
+    // 検証
+    const input = screen.getByRole("textbox", { name: "切り替え先のアカウント" });
+    expect(input).toHaveAttribute("required");
+    expect([...document.querySelectorAll(`label[for="${input.id}"] [aria-hidden="true"]`)].map((element) => element.textContent.trim())).toEqual(["*"]);
+  });
 });

@@ -501,6 +501,16 @@ files:
   - tool:vitest
   - topic:セットアップ
   - topic:テスト
+- path: src/app/inert-scope.test.ts
+  name: 後ろの画面の inert の範囲の単体テスト
+  description: 開いているパネルとドロワーの後ろで操作できなくする区画の判定（inert-scope.ts）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-1031-1
+    type: tests
 - path: src/app/preview-shell.test.tsx
   name: SPA の外枠の単体テスト
   description: SPA の外枠の振る舞いを確かめる単体テスト。SPA の外枠の振る舞いや期待値を変更するときに参照する。
@@ -565,6 +575,16 @@ files:
   related:
   - to: MOD-489-21
     type: implements
+- path: src/features/detail/detail-panel/components/detail-editor.test.tsx
+  name: 項目の編集の入力の単体テスト
+  description: 詳細パネルと項目の追加の入力が使用する編集の入力（detail-editor.tsx）の必須のマーカーの単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/detail-editor.tsx
+    type: tests
 - path: src/features/detail/detail-panel/components/detail-editor.tsx
   name: 詳細の編集の表示
   description: 編集の表示の入力欄を描き、入力欄を離れたらキーの編集を溜める。詳細の編集の表示を変更するときに参照する。
