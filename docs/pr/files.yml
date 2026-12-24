@@ -5813,3 +5813,9 @@ files:
   tags:
   - topic:pr
   - pr:1035
+- path: 1040/README.md
+  name: 'PR #1040 目次と概要'
+  description: 'PR #1040「型検査と lint の記録済みの違反を修正し、ベースラインと抑止の一覧の記録を減らす」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:1040
