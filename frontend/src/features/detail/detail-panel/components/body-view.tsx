@@ -158,7 +158,9 @@ export const BodyView = ({ label, item, id, index, source, versions, diffShown, 
     wrapper.append(...notes, root);
     // 文書に入れた後に、見出しへスクロールする
     const frame = requestAnimationFrame(() => {
-      if (heading !== undefined && !scrollToHeading({ root, slug: heading })) onHeading(undefined);
+      // 「原文の差分」は見出しを描かないため、スクロールせず見出しの指定を残す
+      if (heading === undefined || (base !== null && !tooLarge && view === "source")) return;
+      if (!scrollToHeading({ root, slug: heading })) onHeading(undefined);
     });
     return {
       node: wrapper,

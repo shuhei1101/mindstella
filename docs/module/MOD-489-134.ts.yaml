@@ -88,8 +88,15 @@ functions:
         condition: '記録の `settings.transcription` が `{action: send}`。`onVoiceDone("insert")` を呼ぶ'
         mock: MSW と `vi.stubGlobal`
         expected: '`status` が `inserted` で、`send-now` は呼ばれない'
+      - name: test_use_voice_input_when_remounted_selection
+        case: 正常
+        summary: 画面から消えた入力欄へ戻った後も、録音を始めた位置へ挿入する
+        condition: '中身「確認: 至急」・カーソル 4 で録音し、unmount して、`getSelection` が末尾を返却する同じ `key` で mount し直す。`parametrize`: `onVoiceDone("insert")` / 途切れた後に `onVoiceDone("insert")`'
+        mock: MSW と `vi.stubGlobal`
+        expected: 中身の 4 文字目の後ろに文字起こしの結果が入る / 末尾に入る
     container: frontend/src/shared/hooks/use-voice-input.ts
 notes:
   単体テスト: 同じフォルダの `use-voice-input.test.ts` に置く（knowledge の規約『フォルダ構成』）
   API: '`frontend/openapi.yaml` に `GET /api/transcription`・`POST /api/transcriptions`・`POST /api/comments/send-now` を追加し、orval で生成した呼び出しを使う'
+  挿入する位置: '`onVoiceStart` は、入力欄の中身（`body`）と選んだ範囲を `startVoice` へ引き渡す。`onVoiceDone` の挿入する位置は、`recording`・`paused` では `session.selection`（マイクを押した時点の範囲）、`restored`・`stalled` では今の範囲（`getSelection`）にする。録音中は入力欄を隠して中身を変えられず、描き直した入力欄のカーソルの位置はブラウザで異なるため'
 visibility: internal

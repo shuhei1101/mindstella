@@ -107,7 +107,7 @@ describe("BodyView", () => {
     const { container } = renderRoute("/?tab=decisions&id=D-1");
     await waitFor(() => expect(container.querySelector("[data-body-view] video")).not.toBeNull());
     // 実行
-    await act(() => startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", selection: { start: 0, end: 0 } }));
+    await act(() => startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", body: "", selection: { start: 0, end: 0 } }));
     await userEvent.click(await screen.findByRole("button", { name: "録音中のため再生できません" }));
     // 検証
     expect(container.querySelector("[data-body-view] video")?.hasAttribute("controls")).toBe(false);
@@ -142,6 +142,31 @@ describe("BodyView", () => {
     renderRoute("/?tab=decisions&id=D-1&h=%E7%84%A1%E3%81%84");
     // 検証
     await waitFor(() => expect(window.location.search).not.toContain("h="));
+  });
+
+  // 原文の差分では見出しの指定を残し、描いた結果で本文に無い見出しの指定は外す（正常系）
+  test.each([
+    { view: "描いた結果", remains: false },
+    { view: "原文の差分", remains: true },
+  ])("body_view_when_heading_in_source_diff ($view)", async ({ view, remains }) => {
+    // 準備
+    diffRecord();
+    const mount = spyMount();
+    renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    await userEvent.click(await screen.findByRole("button", { name: view }));
+    await waitFor(() => { expect(screen.getByRole("button", { name: view })).toHaveAttribute("aria-pressed", "true"); });
+    act(() => {
+      window.history.replaceState(null, "", "/?tab=decisions&id=D-1&diff=V-2&h=%E7%84%A1%E3%81%84");
+      window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
+    });
+    const drawn = mount.mock.calls.length;
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: view }));
+    // 検証（描き直した後の描画の枠で確認を終える）
+    await waitFor(() => { expect(mount.mock.calls.length).toBeGreaterThan(drawn); });
+    await new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); });
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).has("h")).toBe(remains); });
+    mount.mockRestore();
   });
 
   // 描いた結果は比較元の Markdown で描く（正常系）

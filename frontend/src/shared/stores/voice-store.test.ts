@@ -11,15 +11,22 @@ import {
   discardReviewVoice,
   discardVoice,
   dismissVoiceNotice,
-  subscribeVoice,
+  dropReviewBody,
   finishVoice,
+  isSameVoiceScreen,
+  keepReviewBody,
+  onVoiceOpen,
   openRestoredVoice,
+  openVoice,
   pauseVoice,
   readVoiceState,
   resetVoiceStore,
   restoreVoice,
   resumeVoice,
+  reviewBodyOf,
   startVoice,
+  subscribeVoice,
+  syncVoiceBody,
   takeVoiceResult,
   transcribeOrphanVoice,
   useVoiceMediaBlocked,
@@ -33,13 +40,13 @@ import { server } from "@/testing/msw/server";
 import { WAIT_TIMEOUT_MS } from "@/testing/wait-timeout";
 
 /** D-1 のコメントの入力 */
-const D1 = { key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel" as const, label: "D-1 へのコメント", selection: { start: 4, end: 4 } };
+const D1 = { key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel" as const, label: "D-1 へのコメント", body: "確認: ", selection: { start: 4, end: 4 } };
 
 /** D-2 のコメントの入力 */
-const D2 = { key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel" as const, label: "D-2 へのコメント", selection: { start: 0, end: 0 } };
+const D2 = { key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel" as const, label: "D-2 へのコメント", body: "", selection: { start: 0, end: 0 } };
 
 /** C-1 への返信の修正の入力（スレッドの画面） */
-const C1 = { key: "review:C-1", destination: { review: "C-1", thread: "TH-1", target: null }, view: "thread" as const, label: "TH-1 への返信の修正", selection: { start: 4, end: 4 } };
+const C1 = { key: "review:C-1", destination: { review: "C-1", thread: "TH-1", target: null }, view: "thread" as const, label: "TH-1 への返信の修正", body: "確認: 至急、", selection: { start: 4, end: 4 } };
 
 // 録音を端末に残すモジュール（テストごとに既定の振る舞いへ戻す）
 const persist = vi.hoisted(() => ({ beginPersist: vi.fn(), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn() }));
@@ -385,6 +392,142 @@ describe("voiceEditingOf", () => {
     resetVoiceStore();
     // 実行・検証
     expect(voiceEditingOf("panel")).toBeNull();
+    // 準備
+    await startVoice({ ...C1, view: "full" as const });
+    // 実行・検証（詳細パネルと詳細の全画面は同じ画面）
+    expect(voiceEditingOf("panel")).toBe("C-1");
+  });
+});
+
+describe("openVoice", () => {
+  // 購読へ向けた先と画面を通知する（正常系）
+  test("open_voice", async () => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    await startVoice({ ...C1, view: "panel" as const });
+    const listener = vi.fn();
+    const stop = onVoiceOpen(listener);
+    // 実行
+    const opened = [openVoice("review:C-1"), openVoice("review:C-1"), openVoice("review:C-9")];
+    stop();
+    openVoice("review:C-1");
+    // 検証
+    const target = { destination: C1.destination, view: "panel" };
+    expect(opened).toEqual([target, target, null]);
+    expect(listener.mock.calls).toEqual([[target], [target]]);
+  });
+});
+
+describe("onVoiceOpen", () => {
+  // ほかの状態の変化では呼ばない（正常系）
+  test("on_voice_open", () => {
+    // 準備
+    const listener = vi.fn();
+    const stop = onVoiceOpen(listener);
+    // 実行
+    keepReviewBody({ id: "C-1", body: "了解しました" });
+    dismissVoiceNotice();
+    stop();
+    // 検証
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("reviewBodyOf", () => {
+  /** C-1 の修正の入力の録音を戻す */
+  const restoreC1 = async (): Promise<void> => {
+    persist.listPersisted.mockResolvedValue([{ recording: persistedRecording({ key: C1.key, destination: C1.destination, view: C1.view, label: C1.label }), release: vi.fn() }]);
+    await restoreVoice("W-1", () => true);
+  };
+
+  /** C-1 を録音し、画面に無い間に文字起こしを終える */
+  const finishAway = async (): Promise<void> => {
+    await startVoice(C1);
+    await finishVoice({ body: "確認: 至急、", start: 4, end: 4, finish: "insert", mounted: () => false });
+  };
+
+  // 結果・録音中の本文・残した文字の順に選ぶ（正常系）
+  test.each([
+    { name: "recording", status: 200, prepare: async () => { await startVoice(C1); }, expected: "確認: 至急、" },
+    { name: "inserted", status: 200, prepare: finishAway, expected: "確認: 案 A にする至急、" },
+    { name: "unavailable", status: 503, prepare: finishAway, expected: "確認: 至急、" },
+    { name: "kept", status: 200, prepare: () => { keepReviewBody({ id: "C-1", body: "了解しました" }); return Promise.resolve(); }, expected: "了解しました" },
+    { name: "none", status: 200, prepare: () => Promise.resolve(), expected: null },
+    { name: "restored", status: 200, prepare: restoreC1, expected: null },
+  ])("review_body_of ($name)", async ({ status, prepare, expected }) => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    const replies: Record<number, object> = { 200: { text: "案 A にする" }, 503: { type: "about:blank", title: "Error", status: 503, detail: "x", reason: "stopped" } };
+    stubVoiceApi({ transcribe: () => HttpResponse.json(replies[status], { status }) });
+    await prepare();
+    // 実行・検証
+    expect(reviewBodyOf("C-1")).toBe(expected);
+  });
+});
+
+describe("keepReviewBody", () => {
+  // 残した文字を、破棄・削除・送信で消す（正常系）
+  test.each([
+    { name: "drop", act: () => { dropReviewBody("C-1"); }, expected: null },
+    { name: "discard_review", act: () => { discardReviewVoice(["C-1"]); }, expected: null },
+    { name: "discard", act: () => { discardVoice(() => false); }, expected: null },
+    { name: "other", act: () => { discardReviewVoice(["C-2"]); }, expected: "了解しました" },
+  ])("keep_review_body ($name)", ({ act, expected }) => {
+    // 準備
+    keepReviewBody({ id: "C-1", body: "了解" });
+    keepReviewBody({ id: "C-1", body: "了解しました" });
+    // 実行
+    act();
+    // 検証
+    expect(reviewBodyOf("C-1")).toBe(expected);
+  });
+});
+
+describe("dropReviewBody", () => {
+  // 無い書き込みでは何もしない（正常系）
+  test("drop_review_body", () => {
+    // 準備
+    keepReviewBody({ id: "C-1", body: "了解しました" });
+    const before = readVoiceState().reviewBodies;
+    // 実行
+    dropReviewBody("C-2");
+    // 検証
+    expect(readVoiceState().reviewBodies).toBe(before);
+  });
+});
+
+describe("syncVoiceBody", () => {
+  // 向けた先が同じ場合のみ書き換える（正常系）
+  test.each([
+    { id: "C-1", expected: "了解しました" },
+    { id: "C-2", expected: "確認: 至急、" },
+  ])("sync_voice_body ($id)", async ({ id, expected }) => {
+    // 準備
+    vi.useFakeTimers();
+    installFakeMedia();
+    installFakeWakeLock();
+    await startVoice(C1);
+    vi.advanceTimersByTime(VOICE_STALL_MS);
+    // 実行
+    syncVoiceBody({ id, body: "了解しました" });
+    // 検証
+    expect(readVoiceState().session?.phase).toBe("stalled");
+    expect(reviewBodyOf("C-1")).toBe(expected);
+  });
+});
+
+describe("isSameVoiceScreen", () => {
+  // 詳細パネルと全画面を同じにする（正常系）
+  test.each([
+    { a: "panel" as const, b: "full" as const, expected: true },
+    { a: "review" as const, b: "review" as const, expected: true },
+    { a: "review" as const, b: "panel" as const, expected: false },
+    { a: "thread" as const, b: "review" as const, expected: false },
+  ])("is_same_voice_screen ($a, $b)", ({ a, b, expected }) => {
+    // 実行・検証
+    expect(isSameVoiceScreen({ a, b })).toBe(expected);
   });
 });
 

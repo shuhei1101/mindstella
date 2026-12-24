@@ -1148,6 +1148,16 @@ files:
   related:
   - to: MOD-876-1
     type: implements
+- path: skills/mindmap/scripts/reflection_restart.py
+  name: 反映作業の常駐サーバーの再起動の共通処理
+  description: 反映作業のスクリプトが、プラグインの更新から常駐サーバーの再起動・確認・切り戻しまでを実行する。常駐サーバーを再起動する反映作業を作成・変更するときに参照する。
+  tags:
+  - topic:常駐
+  - topic:起動
+  - topic:反映作業
+  related:
+  - to: MOD-1017-1
+    type: implements
 - path: skills/mindmap/scripts/single_flight.py
   name: 重なった処理の 1 回化
   description: 同じキーの処理が実行中なら、新しく実行せずに終わるのを待って同じ結果を返却する。重なった要求の処理をまとめるときに読む。
@@ -1274,6 +1284,16 @@ files:
   - tool:mdmark
   related:
   - to: MOD-916-1
+    type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py
+  name: fill を持たない mdmark のタグを v0.17.0 へ書き換える変換
+  description: 設定の mdmark のバージョンが fill を持たないタグの場合に v0.17.0 へ書き換え、v0.14.0 の変換を変更する際に参照する。
+  tags:
+  - topic:移行
+  - topic:設定
+  - tool:mdmark
+  related:
+  - to: MOD-1017-2
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_transcription_action.py
   name: 文字起こし後の挙動を削除する変換

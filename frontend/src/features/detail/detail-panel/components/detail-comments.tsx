@@ -18,8 +18,9 @@ import { locationLabel, type Location, type RecordIndex } from "@/shared/core/re
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import { useReviewEditing } from "@/shared/hooks/use-review-editing";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
-import { voiceEditingOf } from "@/shared/stores/voice-store";
+import type { VoiceView } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { targetLabel } from "@/shared/core/edits";
@@ -27,9 +28,14 @@ import { PendingButton } from "@/shared/components/pending-button";
 
 import classes from "./detail-comments.module.css";
 
+/** 開く画面（詳細パネル・ローカルルールのペインか、その全画面） */
+type DetailVoiceView = Extract<VoiceView, "panel" | "full">;
+
 type DetailCommentsProps = {
   /** 開いている項目の ID */
   id: string;
+  /** 録音を始めたときに記録する、開く画面 */
+  view: DetailVoiceView;
   /** 選択を確認する本文のスクロール領域の要素 */
   scroller: () => Element | null;
 };
@@ -37,6 +43,8 @@ type DetailCommentsProps = {
 type DetailReviewCommentsProps = {
   /** 開いている項目の ID */
   id: string;
+  /** 録音を始めたときに記録する、開く画面 */
+  view: DetailVoiceView;
   /** 本文の中の項目の ID・まとまりの説明 */
   titles: (id: string) => string | null;
   changeSets: (id: string) => string | null;
@@ -64,7 +72,7 @@ const entryArea = (scroller: Element): Entry["area"] => ({ viewport: { width: wi
 
 const NO_ITEMS: readonly ReviewItem[] = [];
 
-export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
+export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
   const comments = useQuery(commentsQuery());
   const body = comments.data?.status === 200 ? (comments.data.data as { items?: ReviewItem[]; drafts?: Draft[] }) : undefined;
   const host = useRef<HTMLDivElement>(null);
@@ -188,7 +196,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
   const voice = useVoiceInput({
     key: `${id}#${loc === null ? "" : JSON.stringify(loc)}`,
     destination: { target: id, loc },
-    view: "panel",
+    view,
     label: `${targetLabel(id)} へのコメント`,
     body: text,
     onBodyChange: (next) => {
@@ -267,7 +275,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
   );
 };
 
-export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem, onOpenChangeSet }: DetailReviewCommentsProps) => {
+export const DetailReviewComments = ({ id, view, titles, changeSets, index, onOpenItem, onOpenChangeSet }: DetailReviewCommentsProps) => {
   const comments = useQuery(commentsQuery());
   const body = comments.data?.status === 200 ? (comments.data.data as { items?: ReviewItem[] }) : undefined;
   // 案の選択は案のカードに出すので、レビュー中のコメントの一覧と件数から除く
@@ -280,12 +288,8 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
   const remove = useRemoveComment();
   const flight = useSingleFlight();
   const [removed, setRemoved] = useState<ReviewItem[]>([]);
-  // 書き換えている行。録音中か結果待ちの修正の入力があれば、その行を書き換えている状態で開く
-  const [editing, setEditing] = useState<{ id: string; body: string; error: string | null } | null>(() => {
-    const voiced = voiceEditingOf("panel");
-    const item = voiced === null ? undefined : items.find((one) => one.id === voiced);
-    return item === undefined ? null : { id: item.id, body: item.body ?? "", error: null };
-  });
+  // 書き換えている行。録音していた入力欄を開くと、録音していた書き込みへ切り替わる
+  const { editing, startEditing, changeBody, failEditing, stopEditing } = useReviewEditing({ view: view, items });
   const [opened, setOpened] = useState<Record<string, boolean>>({});
 
   // 書き換えを描き終えてから、その行の要素へフォーカスを移す（行の修正・入力欄・元に戻す）
@@ -298,12 +302,10 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: null, target: id },
-    view: "panel",
+    view,
     label: `${targetLabel(id)} へのコメントの修正`,
     body: editing?.body ?? "",
-    onBodyChange: (next) => {
-      setEditing((current) => (current === null ? current : { ...current, body: next }));
-    },
+    onBodyChange: changeBody,
     getSelection: () => {
       const field = host.current?.querySelector<HTMLTextAreaElement>(`[data-comment="${CSS.escape(editing?.id ?? "")}"] form[data-part="edit"] textarea`);
       const length = editing?.body.length ?? 0;
@@ -311,7 +313,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
     },
     onEdited: () => {
       // 「修正」で閉じたときと同じく、行を閉じてその行の「修正」のボタンへフォーカスを移す
-      if (editing !== null) focusAfter(() => { setEditing(null); }, `[data-focus="edit:${editing.id}"]`);
+      if (editing !== null) focusAfter(stopEditing, `[data-focus="edit:${editing.id}"]`);
     },
   });
   return (
@@ -352,7 +354,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                     <span className={classes.label}>{item.loc === null ? "" : locationLabel(item.loc)}</span>
                     {editing?.id === item.id ? null : (
                       <>
-                        <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter(() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }, `[data-comment="${item.id}"] textarea`); }}>
+                        <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { focusAfter(() => { startEditing(item.id); }, `[data-comment="${item.id}"] textarea`); }}>
                           <Icon name="edit" />
                         </ActionIcon>
                         <PendingButton variant="subtle" className={classes.iconButton} aria-label={`${label}を削除`} data-tooltip="削除" pending={remove.isPending && remove.variables === item.id} disabled={flight.running} onClick={() => { flight.run(() => remove.mutateAsync(item.id, { onSuccess: () => { flushSync(() => { setRemoved((current) => [...current, item]); }); } }), () => { host.current?.querySelector<HTMLElement>(`[data-focus="undo:${item.id}"]`)?.focus(); }); }}>
@@ -377,7 +379,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       voiceDetail={editVoice.detail}
                       onBodyChange={(next) => {
                         editVoice.clearResult();
-                        setEditing((current) => (current === null ? current : { ...current, body: next }));
+                        changeBody(next);
                       }}
                       onVoiceStart={() => void editVoice.onVoiceStart()}
                       onVoiceCancel={editVoice.onVoiceCancel}
@@ -386,10 +388,10 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       onVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => {
-                        focusAfter(() => { setEditing(null); }, `[data-focus="edit:${item.id}"]`);
+                        focusAfter(stopEditing, `[data-focus="edit:${item.id}"]`);
                       }}
                       onSubmit={(target, body) => {
-                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { focusAfter(() => { setEditing(null); }, `[data-focus="edit:${target}"]`); }, onError: (error) => { setEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
+                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { focusAfter(stopEditing, `[data-focus="edit:${target}"]`); }, onError: (error) => { failEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
                       }}
                     />
                   ) : (

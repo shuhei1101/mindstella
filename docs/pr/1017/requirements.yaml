@@ -1,0 +1,347 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: 常駐サーバーを再起動する反映作業が、プラグインの更新から再起動まで続けて進む。更新できない場合は再起動の前に止まる（#1012）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 差分の表示の間も、本文のリンクから、埋め込んだ HTML の見出しへ移れる（#1009）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 修正の入力で録音中に同じ画面を再読み込みした後、「入力欄を開く」から録音していた行の修正の入力へ戻り、残っている録音を扱える（#1011）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: changed
+    detail: 設定で受け付ける mdmark のタグの下限を、ボードの高さの指定を含むバージョンに合わせる（#998）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: 受け付けなくなった mdmark のタグを設定したワークスペースを、移し替えで v0.15.0 以前は latest、v0.16.0 は v0.17.0 へ書き換えて報告する（#998）
+    depends_on:
+      - docs/scenario/SC-489-36.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: following
+    detail: 受け付ける mdmark のタグの記載を、変更後の下限に合わせる（#998）
+    depends_on:
+      - docs/scenario/SC-489-36.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: following
+    detail: 受け付ける mdmark のタグの記載を、変更後の下限に合わせる（#998）
+    depends_on:
+      - docs/scenario/SC-489-36.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: ボードを領域の高さに収めて、中でスクロールする動作を保つ（#998）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 差分を表示していない場合の見出しのリンクの動作を保つ（#1009）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: run_only
+    detail: ローカルルールのペインのコメントの入力と修正の入力の動作を保つ（#1011）
+    depends_on: []
+docs:
+  - page: docs/er/ER-489-1.yaml
+    new: false
+    change: 設定 mdmark.version が受け付けるタグの下限を変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-23T17:47:12.449297+00:00'
+  - page: docs/interface/IF-489-18.yaml
+    new: false
+    change: mdmark の ref の解決で受け付けるタグの下限を変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
+  - page: docs/interface/IF-489-51.yaml
+    new: false
+    change: 受け付けないタグの扱いの範囲と、例のタグを変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
+  - page: docs/interface/IF-489-52.yaml
+    new: false
+    change: v0.14.0 の手順の末尾に、v0.16.0 の mdmark のタグを v0.17.0 へ書き換える手順を追加する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
+  - page: docs/interface/IF-489-55.yaml
+    new: false
+    change: 設定 mdmark.version が受け付けるタグの下限と、例のタグを変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 差分の表示の間の見出しの名前とリンクの動作（#1009）、「入力欄を開く」で修正の入力を開く動作（#1011）、受け付ける mdmark のバージョン（#998）を修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
+  - page: docs/architecture/ARCH-489-1.yaml
+    new: false
+    change: 画面が読み込む mdmark の受け付けるタグの下限を変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: mdmark-view の指定 fill を追加し、制限「ボードの高さ」と、受け付けるタグの範囲を修正する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 見出しのリンクと埋め込んだ HTML の差分に、差分の表示の間の動作を追加する（#1009）。残っている録音から修正の入力を開くときのタブの切り替えを追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
+  - page: docs/screen/SCR-489-6.tsx.yaml
+    new: false
+    change: 画面の領域に、カードが少ないボードの高さを追加する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
+  - page: docs/screen/SCR-489-20.tsx.yaml
+    new: false
+    change: 画面の領域に、カードが少ないボードの高さを追加する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
+  - page: docs/screen/SCR-489-34.tsx.yaml
+    new: false
+    change: 画面の領域に、カードが少ないボードの高さを追加する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
+  - page: docs/module/MOD-1017-1.py.yaml
+    new: true
+    change: プラグインの更新から再起動までを実行する、反映作業の共通処理のモジュール構成を新規作成する（#1012）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-1017-2.py.yaml
+    new: true
+    change: v0.16.0 の mdmark のタグを v0.17.0 へ書き換える移し替えの変換のモジュール構成を新規作成する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-168.yaml
+    new: false
+    change: 起動の分類のフォルダ構成に、反映作業の共通処理のモジュールを追加する（#1012）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-156.yaml
+    new: false
+    change: scripts/ のモジュールの依存の層の表に、反映作業の共通処理のモジュールを追加する（#1012）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-164.yaml
+    new: false
+    change: 移行の分類に、追加する移し替えの手順と変換を記載する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-179.py.yaml
+    new: false
+    change: 移せなかった値の報告に、追加する変換を記載する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-166.py.yaml
+    new: false
+    change: 受け付けないタグの拒否のメッセージと、単体テストの条件を変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-591-1.py.yaml
+    new: false
+    change: SUPPORTED_TAG_AFTER の値と理由、単体テストの条件を変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-60.tsx.yaml
+    new: false
+    change: 補足「ボードの高さ」を fill の指定に書き換え、scrollRef を付ける要素の取得方法を記載する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-737-1.ts.yaml
+    new: false
+    change: MdmarkViewAttributes に fill を追加する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-102.ts.yaml
+    new: false
+    change: linkHeadings が変更前の描いた結果の見出しを本文の番号の数え方から分ける処理と、単体テストを追加する（#1009）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-123.ts.yaml
+    new: false
+    change: scrollToHeading に、見出しが隠れている場合の範囲の差分へのスクロールを追加する（#1009）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-254.ts.yaml
+    new: false
+    change: 修正の入力で開く行を画面へ伝える処理を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-2.tsx.yaml
+    new: false
+    change: 「入力欄を開く」で、詳細パネルのタブを切り替え、修正の入力を開く処理を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-6.tsx.yaml
+    new: false
+    change: 書き換えている行の決め方を修正する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-14.tsx.yaml
+    new: false
+    change: 書き換えている行の決め方を修正する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-22.tsx.yaml
+    new: false
+    change: 書き換えている行の決め方と、録音を始めた画面の扱いを修正する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/index.yaml
+    new: false
+    change: 新規作成するモジュール構成の行を追加する（#1012・#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/rule/rule-reflection-server-restart.yaml
+    new: true
+    change: 常駐サーバーを再起動する反映作業が、共通処理のモジュールを使用する決まりを新規作成する（#1012）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
+  - page: docs/rule/index.yaml
+    new: false
+    change: 新規作成する規約の行を追加する（#1012）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
+  - page: rules.yaml
+    new: false
+    change: 反映作業のスクリプトへ、新規作成する規約を案内するエントリを追加する（#1012）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: mdmark.version が受け付けるタグの範囲を変更する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
+  - page: docs/screen/SCR-797-1.tsx.yaml
+    new: false
+    change: 録音中・残っている録音の修正の入力を開く場合の、「コメント」のタブへの切り替えを追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:02.539475+00:00'
+  - page: docs/module/MOD-797-2.tsx.yaml
+    new: false
+    change: ローカルルールのペインのタブを、外部から「コメント」へ切り替える処理を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/module/MOD-489-129.ts.yaml
+    new: false
+    change: openVoiceInput に、ローカルルールのペインを開く分岐を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:59:43.857283+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 差分の表示の間に見出しのリンクを押した際の移動先（#1009）と、「入力欄を開く」・音声入力中の表示で開く画面とタブ、別の書き込みを修正している途中で戻った場合に残る文字（#1011）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:12:00.952021+00:00'
+  - page: docs/screen/SCR-489-9.tsx.yaml
+    new: false
+    change: 録音していた書き込みへ戻る切り替えで残す文字と、同じ画面のまま修正の入力を開く動作を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:41:06.639416+00:00'
+  - page: docs/module/MOD-1017-3.ts.yaml
+    new: true
+    change: 修正の入力の状態と、録音していた書き込みへの切り替えを持つ共通のフックのモジュール構成を新規作成する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-134.ts.yaml
+    new: false
+    change: 文字起こしの結果を、録音を始めた位置へ挿入する処理を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-32.tsx.yaml
+    new: false
+    change: コメントの部品へ、詳細パネルか全画面かを指定する処理を追加する（#1011）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-21.tsx.yaml
+    new: false
+    change: 原文の差分で h を残す処理を追加する（#1009）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-489-112.ts.yaml
+    new: false
+    change: 範囲の差分の変更前と変更後の入れ物にマーカーを付ける処理を追加する（#1009）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+  - page: docs/module/MOD-916-1.py.yaml
+    new: false
+    change: 受け付けない最後のタグの定数が、下限の定数と同じ値という記述を修正する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T01:00:17.648435+00:00'
+scope_out:
+  - item: マージ済みの作業 PR の反映作業のスクリプトを、共通処理のモジュールへ書き換えること
+    reason: 実行を終えた記録で、再度実行しないため対応しない
+    plan: none
+  - item: 再起動の後に、動いているバージョンが切り替わったかを確認する処理の追加
+    reason: 起動のコマンドの別の不具合で、対応する Issue がある
+    plan: '#546'
+  - item: 録音中にページの再読み込みが起きる原因の特定
+    reason: 目的が別で、対応する Issue がある。この作業 PR は、再読み込みの後の動作のみを修正する
+    plan: '#788'
+  - item: frontend/src の位置引数の関数の修正
+    reason: 同じファイルを変更するが目的が別で、対応する Issue がある
+    plan: '#1005'
+  - item: mdmark-version.ini と package.json の mdmark を v0.17.0 へ更新すること
+    reason: mdmark v0.17.0 の配布物への追従を扱う Issue があり、この作業 PR の完了後に対応する
+    plan: '#1018'
+  - item: ローカルルールへのレビュー中の書き込みの読み上げ名に、内部の対象名「local-rule」が出る不具合の修正
+    reason: 作業中に見つけた不具合で、今回の要望に含まれないため、Issue を起票した
+    plan: '#1020'
+  - item: 負荷の高い端末で、音声入力の結合テストが、録音を始めるクリックの時間切れで失敗する不具合の修正
+    reason: 結合テストの実行で見つけた不具合で、今回の要望に含まれないため、Issue を起票した
+    plan: '#1021'

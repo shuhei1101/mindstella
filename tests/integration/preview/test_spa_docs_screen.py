@@ -21,10 +21,15 @@ from preview_list_scroll_helpers import (
     BOARD_AREA,
     BOARD_SIZE,
     CARDS_AREA,
+    FEW_TAG,
+    LAPTOP_SIZE,
     MANY_ITEMS,
+    PHONE_SIZE,
     STACKED_SIZE,
+    TABLET_SIZE,
     TABLE_AREA,
     assert_not_scrollable_sideways,
+    assert_same_board_bottom,
     assert_scrolls_sideways,
     assert_scrolls_to_last,
 )
@@ -163,7 +168,10 @@ def test_region_visible(page: Page, write_preview: WritePreview, make_item: Make
         pytest.param("cards", BOARD_SIZE, CARDS_AREA, "[data-card='A-41']", id="cards"),
         pytest.param("cards", STACKED_SIZE, CARDS_AREA, "[data-card='A-41']", id="cards_narrow"),
         pytest.param("board", BOARD_SIZE, BOARD_AREA, "[data-card='A-40']", id="board"),
+        pytest.param("board", LAPTOP_SIZE, BOARD_AREA, "[data-card='A-40']", id="board_laptop"),
+        pytest.param("board", TABLET_SIZE, BOARD_AREA, "[data-card='A-40']", id="board_tablet"),
         pytest.param("board", STACKED_SIZE, BOARD_AREA, "[data-card='A-41']", id="board_stacked"),
+        pytest.param("board", PHONE_SIZE, BOARD_AREA, "[data-card='A-41']", id="board_phone"),
         pytest.param("table", BOARD_SIZE, TABLE_AREA, "tr[data-id='A-41'] td:first-child", id="table"),
         pytest.param("table", STACKED_SIZE, TABLE_AREA, "tr[data-id='A-41'] td:first-child", id="table_narrow"),
     ],
@@ -195,6 +203,17 @@ def test_region_action_sideways(
     open_spa(page, url, f"?tab=docs&view={view}")
     # 実行・検証
     assert_scrolls_sideways(page, area)
+
+
+@pytest.mark.parametrize("size", [pytest.param(BOARD_SIZE, id="wide"), pytest.param(STACKED_SIZE, id="stacked")])
+def test_board_bottom_when_few(page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize) -> None:
+    """ボードの下端の位置は、カードが少ない場合も多い場合と同じになる（正常系）。"""
+    # 準備
+    items = [make_item(f"A-{number}", status="下書き") for number in range(1, MANY_ITEMS)]
+    url = write_preview(*items, make_item(f"A-{MANY_ITEMS}", status="下書き", tags=[{"name": FEW_TAG}]))
+    page.set_viewport_size(size)
+    # 実行・検証
+    assert_same_board_bottom(page, lambda search: open_spa(page, url, f"?tab=docs&view=board{search}"), "A")
 
 
 def test_board_stacked(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:

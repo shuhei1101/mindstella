@@ -164,7 +164,7 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` が mdmark の設定を持たないワークスペース
       - name: 書き換える設定
-        description: 画面が読み込む mdmark のバージョンを、タグ `v0.16.0` にする
+        description: 画面が読み込む mdmark のバージョンを、タグ `v0.17.0` にする
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -179,7 +179,7 @@ scenarios:
         SV-->>CC: 書き換えた後の設定
       ```
     expected:
-      - '`config.yaml` の mdmark のバージョンが `v0.16.0` である'
+      - '`config.yaml` の mdmark のバージョンが `v0.17.0` である'
       - '`summary`・`display`・`transcription` が呼ぶ前と同じである'
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_mdmark_version_changed
@@ -212,7 +212,7 @@ scenarios:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.16.0` と図の種類（`kinds` に `llm`）を持つワークスペース
+        description: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.17.0` と図の種類（`kinds` に `llm`）を持つワークスペース
       - name: 書き換える設定
         description: 図の種類を、ノードの種類（`kinds`）に `llm`・`start`・`question`・`action`・`result`、線の種類（`lines`）を 1 つ持つ値にして渡す
         notes: 各種類は mdmark の設定のスキーマの `map` に合う値にする
@@ -231,7 +231,7 @@ scenarios:
       ```
     expected:
       - '`config.yaml` の図の種類が渡した `kinds`・`lines` である'
-      - '`config.yaml` の mdmark のバージョンが `v0.16.0` のままである'
+      - '`config.yaml` の mdmark のバージョンが `v0.17.0` のままである'
       - '`summary`・`display`・`transcription` が呼ぶ前と同じである'
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_mdmark_map_changed
@@ -324,8 +324,8 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 書き換える設定
-        description: 画面が読み込む mdmark のバージョンを、形式はタグだが受け付けるタグ（`v0.15.0` より後）より前の値にして渡す
-        notes: '`v0.15.0`'
+        description: 画面が読み込む mdmark のバージョンを、形式はタグだが受け付けるタグ（`v0.16.0` より後）より前の値にして渡す
+        notes: '`v0.16.0`'
     flow: |-
       <!-- map -->
 
@@ -335,7 +335,7 @@ scenarios:
         participant SV as サーバー
         participant WS as ワークスペース
 
-        CC->>SV: mdmark のバージョンを v0.15.0 にして渡す
+        CC->>SV: mdmark のバージョンを v0.16.0 にして渡す
         SV->>SV: 受け付けるタグより前で合わない
         SV-->>CC: 受け付けるタグの範囲を示すエラー
       ```
@@ -343,7 +343,7 @@ scenarios:
       <!-- /map -->
     expected:
       - 設定を書き換えるツールがエラーを返す
-      - エラーの本文に、mdmark のバージョンのキーと、受け付けるタグが `v0.15.0` より後であることがある
+      - エラーの本文に、mdmark のバージョンのキーと、受け付けるタグが `v0.16.0` より後であることがある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
     test: test_error_when_mdmark_version_before_supported_tag
   - name: 正常シナリオ（動画と画像の高さの上限を書き換える）
@@ -351,7 +351,7 @@ scenarios:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.16.0` と図の種類（`kinds` に `llm`）を持つワークスペース
+        description: 作成を済ませ、`config.yaml` の mdmark の設定がバージョン `v0.17.0` と図の種類（`kinds` に `llm`）を持つワークスペース
       - name: 書き換える設定
         description: 動画と画像の高さの上限を、画面の高さの 60% にする
     flow: |-

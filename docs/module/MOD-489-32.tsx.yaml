@@ -146,4 +146,5 @@ notes:
   本文の見せ方: '`DetailContent` は、本文に指定する `display` を `usePrefs()` の `sectionFold` から描画のたびに求め、開いている間の設定の変更に追従する。`false` の場合はモジュールの定数 `{fold: false}`、それ以外は『markdown-decorate』の `BODY_VIEW_DEFAULT` を指定し、設定が変わらない再描画では同じ値を保って本文を再描画しない'
   前後の項目へ移るときのフォーカス: '`sibling` の `onPrev`・`onNext`（ボタンと `k`・`j`）は、呼ばれた時に `document.activeElement` が `#main [aria-current="true"]`（後ろの一覧の、開いている項目の行・カード）に該当する場合と、`useListOrderStore` の `locating` の `tab` が今の画面と同じ場合（直前の移動のフォーカスを移し終えていない）のみ、`openSibling` に続けて `requestLocate(移った先の ID, 今の画面)` を呼ぶ。`k`・`j` を続けて押すと、フォーカスが前の行・カードに残ったまま次の項目を開くため、`locating` も条件に含める。`openSibling` は残っている依頼を終えるため、`locating` は `openSibling` の前に参照する。どちらにも該当しない場合（フォーカスが詳細パネルにある）は呼ばず、フォーカスを移さない（インターフェース定義『プレビューを開く』の制約「一覧の並び」）'
   Esc で閉じる: '`DetailPanel` は `useEscapeLayer("right", closeItem)`（モジュール構成『use-escape-close』）を呼ぶ。`DetailContent` では呼ばない（詳細の全画面は `ModalFrame` が Esc を受ける）。確認は『preview-shell』の `test_preview_shell_when_escape` で行う'
+  コメントの画面の種類: '`DetailContent` は、`DetailComments`・`DetailReviewComments` の `view` に、`full` が真なら `"full"`、偽なら `"panel"` を指定する'
 visibility: internal

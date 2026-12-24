@@ -1,6 +1,6 @@
 // 本文の差分の描画。mdmark が描いた React の外部の DOM に手を入れる
 import { getLibrary } from "@/shared/adapters/libraries";
-import { CODE_BLOCK_ATTRS, DIAGRAM_SOURCE_ATTR, EMBEDDED_HTML_CLASS, HTML_BLOCK_CLASS, LINE_ATTR, renderDiagramSvg, renderMarkdown } from "@/shared/core/body-links";
+import { CODE_BLOCK_ATTRS, DIAGRAM_SOURCE_ATTR, EMBEDDED_HTML_CLASS, HEADING_SELECTOR, HTML_BLOCK_CLASS, LINE_ATTR, renderDiagramSvg, renderMarkdown } from "@/shared/core/body-links";
 import { childMarks, COLORED_DIAGRAM_TYPES, diffDiagram, diffDiagramFromSource, diffInline, diffLineParts, LINE_DIFF_TIMEOUT_MS, pairedParts, pairEmbeddedHtml, type DiagramDiff, type InlineDiff, type JsDiff, type LinePart } from "@/shared/core/diff";
 import { h, markupIcon } from "@/shared/core/dom-parts";
 import { htmlBodyDiff } from "@/shared/core/html-body-diff";
@@ -288,13 +288,13 @@ const headingLevel = (heading: HTMLElement): number => {
 
 /** 見出しのうち最も上の段階を top（省略するとセクションの見出しの次の段階）にするための、全ての見出しに追加する段階の差。見出しが無ければ 0 */
 export const headingShift = ({ roots, top = SECTION_TOP_HEADING_LEVEL }: { roots: HTMLElement[]; top?: number }): number => {
-  const levels = roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")].map(headingLevel));
+  const levels = roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(HEADING_SELECTOR)].map(headingLevel));
   return levels.length === 0 ? 0 : top - Math.min(...levels);
 };
 
 /** 本文・値の見出しに引き渡された段階の差を追加して並べる（`headingShift` が求めた差なら h3〜h6 になる）。見た目は元の段階のまま（`data-md-level`） */
 export const lowerHeadings = ({ root, shift }: { root: HTMLElement; shift: number }): void => {
-  for (const heading of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
+  for (const heading of root.querySelectorAll<HTMLElement>(HEADING_SELECTOR)) {
     const level = headingLevel(heading);
     const lowered = Math.min(level + shift, LOWEST_HEADING_LEVEL);
     const replacement = h({

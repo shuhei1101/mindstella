@@ -127,7 +127,7 @@ def test_merge_settings_when_mdmark_map() -> None:
 def test_merge_settings_when_mdmark_media(media: dict[str, object]) -> None:
     """mdmark.media を丸ごと置き換え、version と map を残す（正常系）。"""
     # 準備
-    kept: dict[str, object] = {"version": "v0.16.0", "map": {"kinds": {"llm": {}}}}
+    kept: dict[str, object] = {"version": "v0.17.0", "map": {"kinds": {"llm": {}}}}
     current: dict[str, object] = {"summary": "題名", "mdmark": {**kept, "media": {"max-height": "60%"}}}
     # 実行
     merged, changed = settings_update.merge_settings(store.as_settings(current), {"mdmark": {"media": media}})
@@ -180,7 +180,7 @@ def test_save_settings_when_schema_mismatch(
     assert snapshot_tree(root) == before
 
 
-@pytest.mark.parametrize("tag", [pytest.param("v0.15.0", id="last"), pytest.param("v0.13.0", id="older")])
+@pytest.mark.parametrize("tag", [pytest.param("v0.16.0", id="last"), pytest.param("v0.13.0", id="older")])
 def test_save_settings_when_mdmark_tag_unsupported(
     make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, tag: str
 ) -> None:
@@ -194,7 +194,7 @@ def test_save_settings_when_mdmark_tag_unsupported(
     with pytest.raises(SchemaMismatchError) as raised:
         settings_update.save_settings(workspace, store.as_settings(settings))
     assert any(
-        line.startswith("config.yaml: mdmark.version: ") and "v0.15.0 より後のタグか latest" in line
+        line.startswith("config.yaml: mdmark.version: ") and "v0.16.0 より後のタグか latest" in line
         for line in raised.value.lines
     )
     assert snapshot_tree(root) == before
@@ -232,7 +232,7 @@ def test_save_settings_when_unsupported_tag_kept(make_workspace: MakeWorkspace) 
     root = make_workspace()
     config_path = root / RECORD_DIR / "config.yaml"
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    config["mdmark"] = {"version": "v0.15.0"}
+    config["mdmark"] = {"version": "v0.16.0"}
     config_path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
     workspace = store.load_workspace(root)
     settings: dict[str, object] = {**workspace.settings, "summary": "新しい題名"}
@@ -242,7 +242,7 @@ def test_save_settings_when_unsupported_tag_kept(make_workspace: MakeWorkspace) 
     assert files == [".mindstella/config.yaml"]
     written = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     assert written["summary"] == "新しい題名"
-    assert written["mdmark"] == {"version": "v0.15.0"}
+    assert written["mdmark"] == {"version": "v0.16.0"}
 
 
 def test_save_settings_when_replace_fails(

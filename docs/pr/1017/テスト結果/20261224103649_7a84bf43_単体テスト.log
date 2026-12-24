@@ -1,0 +1,982 @@
+# 単体テストの Red（実装の前。7a84bf43）
+
+fail・error は、全て実装が無いことによる（モジュール・関数・定数の値・props が無い）。
+
+追加したテストのうち、実装の前から pass したもの（振る舞いは分岐点 cec60ec3 のコードにある）:
+- scroll_to_heading (rendered / after_view / missing): term-tips.ts の scrollToHeading が、描画している見出しへスクロールし、無ければ偽を返却する
+- body_view_when_heading_in_source_diff (描いた結果): body-view.tsx が、本文に無い見出しの指定を外す
+- use_preview_search_when_open_voice_rule (rule=1): use-preview-search.ts の openVoiceInput が、開いている rule を残して左のパネルを閉じる
+- use_voice_input_when_remounted_selection (stalled): use-voice-input.ts が、途切れた録音を今のカーソルの位置へ挿入する
+- preview_shell_when_voice_opened (other_item): 別の項目へ移った後に D-1 を開くと、残っている detailTab が「コメント」を選ぶ
+
+$ pytest -v --continue-on-collection-errors tests/unit/scripts/test_reflection_restart.py tests/unit/scripts/test_raise_mdmark_version_with_fill.py tests/unit/scripts/test_mdmark_ref.py tests/unit/scripts/test_settings_update.py
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/work1017/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 95 items / 1 error
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate ERROR [  1%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[latest] ERROR [  2%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[supported_tag] ERROR [  3%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[newer_tag] ERROR [  4%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[without_mdmark] ERROR [  5%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[map_only] ERROR [  6%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[without_file] ERROR [  7%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[already_migrated] ERROR [  8%]
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_invalid_yaml ERROR [  9%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_tag PASSED           [ 10%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_unsupported_tag[last] FAILED [ 11%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_unsupported_tag[older] PASSED [ 12%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_latest_held PASSED   [ 13%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_lookup_failed[no_previous_version] PASSED [ 14%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_lookup_failed[previous_version_expired] PASSED [ 15%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_retry_at PASSED      [ 16%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_dist_not_served[no_previous_version] PASSED [ 17%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_dist_not_served[previous_version_expired] PASSED [ 18%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_same_version_not_checked PASSED [ 20%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version PASSED [ 21%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_rate_limited PASSED [ 22%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[server_error] PASSED [ 23%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[not_found] PASSED [ 24%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[not_json] PASSED [ 25%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[no_develop_tag] PASSED [ 26%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_invalid[not_version] PASSED [ 27%]
+tests/unit/scripts/test_mdmark_ref.py::test_fetch_develop_version_when_unreachable PASSED [ 28%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version[v0.13.0-0.13.0] PASSED [ 29%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version[v0.1.0-0.1.0] PASSED [ 30%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version_invalid[0.13.0] PASSED [ 31%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version_invalid[vscode-v0.1.0] PASSED [ 32%]
+tests/unit/scripts/test_mdmark_ref.py::test_tag_to_version_invalid[latest] PASSED [ 33%]
+tests/unit/scripts/test_mdmark_ref.py::test_source_ref[0.15.0-develop.g1bfec6d-1bfec6d] PASSED [ 34%]
+tests/unit/scripts/test_mdmark_ref.py::test_source_ref[0.15.0-develop.f303255-f303255] PASSED [ 35%]
+tests/unit/scripts/test_mdmark_ref.py::test_source_ref[0.16.0-v0.16.0] PASSED [ 36%]
+tests/unit/scripts/test_mdmark_ref.py::test_source_ref[develop-develop] PASSED [ 37%]
+tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served[200] PASSED [ 38%]
+tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served[206] PASSED [ 40%]
+tests/unit/scripts/test_mdmark_ref.py::test_check_dist_served_when_not_served PASSED [ 41%]
+tests/unit/scripts/test_mdmark_ref.py::test_resolve_ref_shared PASSED    [ 42%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[next-minor] PASSED [ 43%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[next-patch] PASSED [ 44%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[major] PASSED [ 45%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[last-unsupported] FAILED [ 46%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[older] PASSED [ 47%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[numeric-not-string] PASSED [ 48%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[latest] PASSED [ 49%]
+tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[without-v] PASSED [ 50%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input PASSED [ 51%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_bad_key[empty] PASSED [ 52%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_bad_key[not_editable_key] PASSED [ 53%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_bad_key[required_key_null] PASSED [ 54%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_bad_key[tags_removed] PASSED [ 55%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_bad_key[mdmark_unknown_key] PASSED [ 56%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_bad_key[mdmark_null] PASSED [ 57%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_removed_key[playbooks] PASSED [ 58%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_removed_key[goal_null] PASSED [ 60%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_removed_key[phases_categories] PASSED [ 61%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_mdmark_map PASSED [ 62%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_mdmark_media[max_height] PASSED [ 63%]
+tests/unit/scripts/test_settings_update.py::test_validate_settings_input_when_mdmark_media[empty] PASSED [ 64%]
+tests/unit/scripts/test_settings_update.py::test_merge_settings PASSED   [ 65%]
+tests/unit/scripts/test_settings_update.py::test_merge_settings_when_mdmark PASSED [ 66%]
+tests/unit/scripts/test_settings_update.py::test_merge_settings_when_mdmark_map PASSED [ 67%]
+tests/unit/scripts/test_settings_update.py::test_merge_settings_when_mdmark_media[max_height] PASSED [ 68%]
+tests/unit/scripts/test_settings_update.py::test_merge_settings_when_mdmark_media[empty] PASSED [ 69%]
+tests/unit/scripts/test_settings_update.py::test_save_settings PASSED    [ 70%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_settings_unchanged PASSED [ 71%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_schema_mismatch PASSED [ 72%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_tag_unsupported[last] FAILED [ 73%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_tag_unsupported[older] FAILED [ 74%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_media_invalid[zero] PASSED [ 75%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_media_invalid[over] PASSED [ 76%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_media_invalid[px] PASSED [ 77%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_media_invalid[number] PASSED [ 78%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_media_invalid[unknown_key] PASSED [ 80%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_unsupported_tag_kept PASSED [ 81%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_replace_fails PASSED [ 82%]
+tests/unit/scripts/test_settings_update.py::test_update_settings PASSED  [ 83%]
+tests/unit/scripts/test_settings_update.py::test_update_settings_when_mdmark_map_invalid PASSED [ 84%]
+tests/unit/scripts/test_settings_update.py::test_update_settings_when_removed_key PASSED [ 85%]
+tests/unit/scripts/test_settings_update.py::test_stage_settings PASSED   [ 86%]
+tests/unit/scripts/test_settings_update.py::test_update_settings_when_display PASSED [ 87%]
+tests/unit/scripts/test_settings_update.py::test_update_display PASSED   [ 88%]
+tests/unit/scripts/test_settings_update.py::test_update_display_when_body_invalid[removed_key] PASSED [ 89%]
+tests/unit/scripts/test_settings_update.py::test_update_display_when_body_invalid[no_kinds] PASSED [ 90%]
+tests/unit/scripts/test_settings_update.py::test_update_display_when_body_invalid[duplicate_kinds] PASSED [ 91%]
+tests/unit/scripts/test_settings_update.py::test_update_display_when_body_invalid[unknown_kind] PASSED [ 92%]
+tests/unit/scripts/test_settings_update.py::test_update_display_when_body_invalid[kinds_string] PASSED [ 93%]
+tests/unit/scripts/test_settings_update.py::test_update_display_when_settings_broken PASSED [ 94%]
+tests/unit/scripts/test_settings_update.py::test_merge_settings_when_compact_docs[replace] PASSED [ 95%]
+tests/unit/scripts/test_settings_update.py::test_merge_settings_when_compact_docs[remove] PASSED [ 96%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_compact_docs_invalid[empty] PASSED [ 97%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_compact_docs_invalid[duplicated] PASSED [ 98%]
+tests/unit/scripts/test_settings_update.py::test_save_settings_when_compact_docs_invalid[newline] PASSED [100%]
+
+==================================== ERRORS ====================================
+________ ERROR collecting tests/unit/scripts/test_reflection_restart.py ________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/tests/unit/scripts/test_reflection_restart.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_reflection_restart.py:14: in <module>
+    import reflection_restart
+E   ModuleNotFoundError: No module named 'reflection_restart'
+________________________ ERROR at setup of test_migrate ________________________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22bd2b0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+____________ ERROR at setup of test_migrate_when_supported[latest] _____________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22bdb50>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+_________ ERROR at setup of test_migrate_when_supported[supported_tag] _________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22bd1f0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+___________ ERROR at setup of test_migrate_when_supported[newer_tag] ___________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22bdc10>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+________ ERROR at setup of test_migrate_when_supported[without_mdmark] _________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22be390>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+___________ ERROR at setup of test_migrate_when_supported[map_only] ____________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22be630>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+_________ ERROR at setup of test_migrate_when_supported[without_file] __________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22beab0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+_______ ERROR at setup of test_migrate_when_supported[already_migrated] ________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22bf1d0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+_______________ ERROR at setup of test_migrate_when_invalid_yaml _______________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def raise_mdmark_version_with_fill(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location(
+            "migration_v0_14_0_raise_mdmark_version_with_fill", path
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_raise_mdmark_version_with_fill.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:755: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:892: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7f27b22be330>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-sprint-bundle-1016/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py'
+
+<frozen importlib._bootstrap_external>:950: FileNotFoundError
+=================================== FAILURES ===================================
+______________________ test_resolve_unsupported_tag[last] ______________________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7f27b2100d70>
+tag = 'v0.16.0'
+
+    @pytest.mark.parametrize("tag", [pytest.param("v0.16.0", id="last"), pytest.param("v0.13.0", id="older")])
+    def test_resolve_unsupported_tag(caplog: pytest.LogCaptureFixture, tag: str) -> None:
+        """`v0.16.0` 以前のタグは latest と同じく完全なバージョンにし、警告を 1 行記録する（正常系）。"""
+        # 準備
+        fetch = CountingFetch(["0.15.0-develop.g1bfec6d"])
+        resolver = MdmarkRefResolver(fetch=fetch, check=CountingCheck())
+        caplog.set_level(logging.WARNING)
+        # 実行
+        ref = resolver.resolve(tag)
+        # 検証
+>       assert ref == "0.15.0-develop.g1bfec6d"
+E       AssertionError: assert '0.16.0' == '0.15.0-develop.g1bfec6d'
+E         
+E         - 0.15.0-develop.g1bfec6d
+E         + 0.16.0
+
+tests/unit/scripts/test_mdmark_ref.py:166: AssertionError
+___________________ test_is_supported_tag[last-unsupported] ____________________
+
+tag = 'v0.16.0', expected = False
+
+    @pytest.mark.parametrize(
+        ("tag", "expected"),
+        [
+            pytest.param("v0.17.0", True, id="next-minor"),
+            pytest.param("v0.16.1", True, id="next-patch"),
+            pytest.param("v1.0.0", True, id="major"),
+            pytest.param("v0.16.0", False, id="last-unsupported"),
+            pytest.param("v0.13.0", False, id="older"),
+            pytest.param("v0.9.10", False, id="numeric-not-string"),
+            pytest.param("latest", False, id="latest"),
+            pytest.param("0.17.0", False, id="without-v"),
+        ],
+    )
+    def test_is_supported_tag(tag: str, expected: bool) -> None:
+        """`v0.16.0` より後のタグのみを受け付ける（正常系）。"""
+        # 実行・検証
+>       assert mdmark_ref.is_supported_tag(tag) is expected
+E       AssertionError: assert True is False
+E        +  where True = <function is_supported_tag at 0x7f27b24e8040>('v0.16.0')
+E        +    where <function is_supported_tag at 0x7f27b24e8040> = mdmark_ref.is_supported_tag
+
+tests/unit/scripts/test_mdmark_ref.py:469: AssertionError
+_____________ test_save_settings_when_mdmark_tag_unsupported[last] _____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7f27b2115900>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7f27b2116da0>
+tag = 'v0.16.0'
+
+    @pytest.mark.parametrize("tag", [pytest.param("v0.16.0", id="last"), pytest.param("v0.13.0", id="older")])
+    def test_save_settings_when_mdmark_tag_unsupported(
+        make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, tag: str
+    ) -> None:
+        """受け付けるタグより前の mdmark のバージョンに変える設定は記載しない（異常系）。"""
+        # 準備
+        root = make_workspace()
+        workspace = store.load_workspace(root)
+        before = snapshot_tree(root)
+        settings: dict[str, object] = {**workspace.settings, "mdmark": {"version": tag}}
+        # 実行・検証
+>       with pytest.raises(SchemaMismatchError) as raised:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE SchemaMismatchError
+
+tests/unit/scripts/test_settings_update.py:194: Failed
+____________ test_save_settings_when_mdmark_tag_unsupported[older] _____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7f27b2117530>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7f27b2117ab0>
+tag = 'v0.13.0'
+
+    @pytest.mark.parametrize("tag", [pytest.param("v0.16.0", id="last"), pytest.param("v0.13.0", id="older")])
+    def test_save_settings_when_mdmark_tag_unsupported(
+        make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, tag: str
+    ) -> None:
+        """受け付けるタグより前の mdmark のバージョンに変える設定は記載しない（異常系）。"""
+        # 準備
+        root = make_workspace()
+        workspace = store.load_workspace(root)
+        before = snapshot_tree(root)
+        settings: dict[str, object] = {**workspace.settings, "mdmark": {"version": tag}}
+        # 実行・検証
+        with pytest.raises(SchemaMismatchError) as raised:
+            settings_update.save_settings(workspace, store.as_settings(settings))
+>       assert any(
+            line.startswith("config.yaml: mdmark.version: ") and "v0.16.0 より後のタグか latest" in line
+            for line in raised.value.lines
+        )
+E       assert False
+E        +  where False = any(<generator object test_save_settings_when_mdmark_tag_unsupported.<locals>.<genexpr> at 0x7f27b2577920>)
+
+tests/unit/scripts/test_settings_update.py:196: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_mdmark_ref.py::test_resolve_unsupported_tag[last]
+FAILED tests/unit/scripts/test_mdmark_ref.py::test_is_supported_tag[last-unsupported]
+FAILED tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_tag_unsupported[last]
+FAILED tests/unit/scripts/test_settings_update.py::test_save_settings_when_mdmark_tag_unsupported[older]
+ERROR tests/unit/scripts/test_reflection_restart.py
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[latest]
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[supported_tag]
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[newer_tag]
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[without_mdmark]
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[map_only]
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[without_file]
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_supported[already_migrated]
+ERROR tests/unit/scripts/test_raise_mdmark_version_with_fill.py::test_migrate_when_invalid_yaml
+=================== 4 failed, 82 passed, 10 errors in 5.52s ====================
+
+$ npx vitest run --reporter=verbose {追加・変更した画面の単体テスト 16 ファイル}
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useTranscriptionStatus > use_transcription_status 89ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell 267ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input (insert) 177ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input (submit) 167ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_item 98ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_full 92ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_action_remains 66ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_frame_selection 534ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_media_blocked 561ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unavailable 121ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading 147ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_levels 83ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_tab (そのまま) 255ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments 207ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_missing 80ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unmounted 182ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_value_quote 173ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_tab (閉じて開き直す) 231ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (submit) 63ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (insert) 61ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (描いた結果) 192ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_selection_in_comments 96ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review (submit_failed) 66ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_pause 64ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_outside_scroller 165ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_tab (T-2 を開く) 218ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_settings 39ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_heading (tasks) 36ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-1#) 58ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-2#) 58ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_heading (decisions) 49ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_heading (docs) 38ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_heading (research) 47ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-1#) 73ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-2#) 60ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_search: one_line 176ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_search_mismatched 32ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_comments 56ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_search: multiline 148ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_display 49ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_topbar_height 33ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_removed_view (graph) 42ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_mdmark_search: search 73ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_mdmark_search: multiline 65ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_removed_view (map) 49ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_search 94ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_mdmark_search: other 54ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_search_filter_candidate 65ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_toggle_open 149ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_search_same_tab 84ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_voice 146ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_external_tab 152ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_tab_order (default) 39ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_tab_order (override) 30ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_tab_order (docs_hidden) 26ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_voice_inserted 335ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_tab_picked 248ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_focus_after_add (input) 119ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_item_opened_after_tab_picked 114ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_search_hidden_kind 77ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_focus_after_add (submit) 98ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_focus_after_add (submit_when_empty) 102ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailReviewComments > detail_review_comments_when_order 118ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailReviewComments > detail_comments_when_choice 91ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice 225ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailReviewComments > detail_review_comments_when_remove 128ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_stalled 353ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments の修正の音声入力 > detail_comments_when_edit_voice 255ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_target_removed 152ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_review_voice 252ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_transcribing 138ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_records_changed_while_typing 130ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_records_changed 97ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_embedded 111ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_from_comments 122ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_overlaps_left: ピン止めしている 88ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_overlaps_left: ピン止めしていない 94ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_before_comments 83ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_tab_marked 58ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_history_unread 57ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_read_pruned 18ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_page_height 31ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_session_status 33ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_favorite_failed 61ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_restored (D-1 がある: true) 109ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_restored (D-1 がある: false) 77ms
+ × |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (panel) 360ms
+ × |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (原文の差分) 50203ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered 64ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source 125ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_source_pressed_again 112ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_comments 58ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_without_comments 83ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes 47ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_embedded_include 26ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten 61ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded 107ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host 33ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_unused_library_loaded 43ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diagram_library_loaded 55ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_loading 46ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (mdmark) 69ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_diff) 75ms
+ × |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_remounted_selection (recording) 50881ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_remounted_selection (stalled) 183ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_in_html_diff) 131ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_library_waiting (jsdiff_without_diff) 85ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_too_large (rendered) 112ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_too_large (source) 121ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_view_switched 103ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_one_library_arrives 40ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (rendered) 83ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_library_failed (source) 95ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_mdmark_failed_with_diagram 47ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_external 53ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_converted_external 58ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_section_closed 241ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (no_diff) 73ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_state_kept (unchanged_in_diff) 71ms
+ × |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments の修正の音声入力 > detail_comments_when_full 50220ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments の修正の音声入力 > detail_comments_when_local_rule 69ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_item 135ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_filters 113ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_change_tab 111ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_change_tab_with_tag_condition 112ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_tag_condition 110ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_comments 108ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice > start_voice 5ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > cancelVoice > cancel_voice 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice (insert) 35ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice (submit) 12ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_unmounted 30ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_close_comments 108ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_discarded 55ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_failed (unavailable) 4ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_failed (bad_gateway) 4ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_failed (unreachable) 5ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_failed (send_failed) 6ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > discardVoice > discard_voice 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > dismissVoiceNotice > dismiss_voice_notice 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > takeVoiceResult > take_voice_result 8ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > subscribeVoice > subscribe_voice 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の修正の入力 > finish_voice_when_review 19ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > discardVoice の修正の入力 > discard_voice_when_review_result 3ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceEditingOf > voice_editing_of 5ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > openVoice > open_voice 1ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > onVoiceOpen > on_voice_open 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (recording) 2ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (inserted) 4ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (unavailable) 4ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (kept) 1ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (none) 2ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (restored) 2ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (drop) 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (discard_review) 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (discard) 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (other) 1ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > dropReviewBody > drop_review_body 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > syncVoiceBody > sync_voice_body (C-1) 12ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > syncVoiceBody > sync_voice_body (C-2) 10ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (panel, full) 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (review, review) 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (review, panel) 0ms
+ × |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (thread, review) 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > discardReviewVoice > discard_review_voice 57ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > pauseVoice > pause_voice 2ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_sort 162ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > pauseVoice > pause_voice_when_not_recording 52ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > resumeVoice > resume_voice 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の一時停止 > finish_voice_when_paused 2ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_push_tag_condition 163ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_persisted (saved) 52ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_persisted (over-limit) 52ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_persisted (unavailable) 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_restored 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の最後の断片 > finish_voice_when_last_chunk_late 3ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_restored (transcribed) 4ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_restored (failed) 2ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_hidden (insert, mounted: true) 53ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_hidden (insert, mounted: false) 54ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_item_from_list 160ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel 218ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_hidden (submit, mounted: true) 55ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_hidden (submit, mounted: false) 57ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > restoreVoice > restore_voice (exists: true) 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > restoreVoice > restore_voice (exists: false) 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > restoreVoice > restore_voice_when_busy 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > openRestoredVoice > open_restored_voice 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > transcribeOrphanVoice > transcribe_orphan_voice 3ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > transcribeOrphanVoice > transcribe_orphan_voice_when_failed 2ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の録音の途切れ > start_voice_when_stalled (waiting) 11ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の録音の途切れ > start_voice_when_stalled (stalled) 4ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の録音の途切れ > start_voice_when_stalled (paused) 1ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_copy_path 66ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_failed 44ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > cancelVoice の録音の途切れ > cancel_voice_when_stalled 55ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > cancelVoice の録音の途切れ > cancel_voice_when_playback_blocked 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の録音の途切れ > finish_voice_when_stalled (200) 9ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の録音の途切れ > finish_voice_when_stalled (502) 6ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の録音の途切れ > finish_voice_when_playback_blocked 53ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (recording) 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (paused) 0ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_close 60ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_tabs 83ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_back_item_skips_sort 265ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (transcribing) 53ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (null) 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (recording) 17ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (paused) 3ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (transcribing) 55ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (restored) 2ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (stalled) 8ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (null) 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceLogContext > voice_log_context (null) 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceLogContext > voice_log_context (recording) 0ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceLogContext > voice_log_context (paused) 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceLogContext > voice_log_context (stalled) 3ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceLogContext > voice_log_context (transcribing) 53ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceLogContext > voice_log_context (restored) 1ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > 読み込み直しの記録 > voice_store_reload_log 9ms
+ ✓ |jsdom| frontend/src/shared/stores/voice-store.test.ts > 読み込み直しの記録 > voice_store_reload_log_when_persist_stopped 52ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_edit 104ms
+ × |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_comments_while_editing 252ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_full 221ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_history 209ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel header and scope > local_rule_panel_when_close_title 101ms
+ ✓ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel header and scope > local_rule_panel_selection_scope 34ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > libraryNotice > library_notice 7ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings 20ms
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_embedded_diff 16ms
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_removed_in_embedded_diff 5ms
+ × |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_removed_block 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkBody > link_body 9ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkBody > link_body_when_thread_ids 5ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > linkBody > link_body_when_diff 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_code_block 14ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_mount_failed 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_base 5ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_features 4ms
+ × |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (full) 50394ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (other_item) 607ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_side_toc (side_toc) 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_side_toc (default) 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_syntax_url 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_includes (includes) 7ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_includes (default) 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_host 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_diff_source 11ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_state_key (specified) 17ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_state_key (omitted) 21ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (specified_table) 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (specified_no_table) 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (default_table) 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown の状態のキーと高さの上限 > render_markdown_when_media_max_height (default_no_table) 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markClosedSections > mark_closed_sections (spaced) 42ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markClosedSections > mark_closed_sections (no_space) 9ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markClosedSections > mark_closed_sections_when_no_marker 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > markExternalLinks > mark_external_links 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > resolveFileSources > resolve_file_sources 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > resolveFileSources > resolve_file_sources_when_media_opener 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (not_found) 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (no_etag) 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > versionFileSources > version_file_sources_when_failed (network_error) 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > embedWarning > embed_warning: missing 0ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > embedWarning > embed_warning: unsupported 0ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > watchEmbedFailures > watch_embed_failures 54ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > watchEmbedFailures > watch_embed_failures_when_media_opener 53ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location 2ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location_when_value 0ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location_when_code 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location_when_across_values 0ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > htmlSelectionLocation > html_selection_location 4ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_unique 0ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_code 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_ambiguous: ambiguous 0ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_ambiguous: missing 0ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > blockMedia > block_media_when_media_autoplay 13ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_loading 98ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_load_failed 3ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_removed 1ms
+ ✓ |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_file_tree 2ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_tab_replaces 160ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_locate_item 112ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_locate_item 98ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_rule 230ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_rule_in_trail 282ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (none) 117ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (setFull) 174ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (pushFilters) 187ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (setSort) 169ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (locateItem) 166ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (replaceSearch) 161ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (openItem) 166ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (setRule) 169ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (openList) 168ms
+ × |jsdom| frontend/src/shared/components/board.test.tsx > Board > board 41ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_item_click 7ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_added_click 7ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_library_failed 7ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_sorted 4ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_only_selected_changed (selected) 4ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_only_selected_changed (items) 3ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_library_loading (completed) 79ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_library_loading (failed) 12ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > Board > board_when_open_order 32ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > ItemCard > item_card_when_favorite 33ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > ItemCard > item_card_when_chosen (chosen) 9ms
+ ✓ |jsdom| frontend/src/shared/components/board.test.tsx > ItemCard > item_card_when_chosen (not_chosen) 4ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (openFromSearch) 168ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_tab_picked (openVoiceInput) 168ms
+ × |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_voice_rule (/?id=D-1&panel=comments) 111ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_voice_rule (/?rule=1&panel=comments) 107ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_touch_id 13ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_touch_term 9ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_mouse 7ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_closed 11ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_button_tooltip (own) 9ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_button_tooltip (through) 4ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（before_open） 2ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（open） 3ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（open_outside） 3ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > hasOpenTip > has_open_tip（closed） 2ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight 6ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight_when_value 2ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight_when_missing 1ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight_when_cleared 2ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (rendered) 3ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (after_view) 2ms
+ × |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (hidden) 4ms
+ ✓ |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (missing) 1ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_back_item_keeps_tab_picked (before_move) 293ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_back_item_keeps_tab_picked (after_move) 271ms
+ × |jsdom| frontend/src/shared/core/html-body-diff.test.ts > htmlBodyDiff > html_body_diff_when_range 16ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_back_item_keeps_tab_picked (back_and_forward) 323ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_back_item_keeps_tab_picked (none) 218ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useAddComment > use_add_comment 166ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useAddComment > use_add_comment_when_unreachable 71ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText > value_text_when_item_id 41ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (recording) 4ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (paused) 6ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useAddComment > use_add_comment_pending_until_refetched 188ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useAddComment の案の選択 > use_add_comment_when_choice 82ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_changed 4ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_error 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_visible_after_closed 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_closed 3ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_duplicate_ids 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_typing 3ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_opened_while_typing 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_voice_target_removed 63ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_reload_log 9ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > checkVoiceDestination > check_voice_destination 8ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > checkVoiceDestination > check_voice_destination_when_unreadable 10ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > reconnectEvents > reconnect_events 1ms
+ ✓ |jsdom| frontend/src/shared/adapters/events-client.test.ts > reconnectEvents > reconnect_events_when_not_connected 3ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (transcribing) 71ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (null) 3ms
+ ✓ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_comments 80ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useUpdateComment > use_update_comment 79ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useUpdateComment の案の選択 > use_update_comment_when_choice 73ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useRemoveComment の案の選択 > use_remove_comment_when_choice 84ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useRemoveComment > use_remove_comment 72ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useSendComments > use_send_comments 75ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useSendComments > use_send_comments_when_stale 78ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useSaveDraft > use_save_draft 93ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useRemoveComment の修正の入力 > use_remove_comment_when_review_voice 70ms
+ ✓ |jsdom| frontend/src/shared/hooks/use-comments.test.tsx > useSendComments の修正の入力 > use_send_comments_when_review_voice 60ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > isTextEntry > is_text_entry 5ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > watchTextFocus > watch_text_focus 2ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > watchTextFocus > watch_text_focus_when_moved_between_entries 1ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > isHolding > is_holding 2ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > requestRefresh > request_refresh 1ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > requestRefresh > request_refresh_when_holding 1ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > releaseRefresh > release_refresh 96ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > releaseRefresh > release_refresh_when_holding 1ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > restoreAnchor > restore_anchor 7ms
+ ✓ |jsdom| frontend/src/shared/stores/refresh-hold-store.test.ts > restoreAnchor > restore_anchor_when_released 4ms
+ × |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (rule) 50322ms
+ × |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (rule_full) 50518ms
+ × |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_restored_on_same_screen 175ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_rule 245ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_local_rule_target 130ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape (detail) 72ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape (display) 156ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape (add) 57ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape (drawer) 128ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape (full) 177ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_both (scrim) 228ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_both (pinned) 137ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_local_rule (only) 95ms
+ ✓ |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell Esc > preview_shell_when_escape_local_rule (display) 173ms
+ FAIL  |jsdom| frontend/src/shared/hooks/use-review-editing.test.ts [ frontend/src/shared/hooks/use-review-editing.test.ts ]
+Error: Failed to resolve import "@/shared/hooks/use-review-editing" from "frontend/src/shared/hooks/use-review-editing.test.ts". Does the file exist?
+⎯⎯⎯⎯⎯⎯ Failed Tests 36 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (panel)
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (full)
+TestingLibraryElementError: Unable to find role="dialog"
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (rule)
+TestingLibraryElementError: Unable to find role="complementary" and name "ローカルルール"
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_opened (rule_full)
+TestingLibraryElementError: Unable to find role="dialog"
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_restored_on_same_screen
+Error: expect(element).toHaveAttribute("aria-pressed", "true") // element.getAttribute("aria-pressed") === "true"
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_embedded_diff
+AssertionError: expected [ '概要', '目的', '概要-1', '目的-1', …(2) ] to deeply equal [ '概要', '目的', '概要-1', '目的', …(2) ]
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_removed_in_embedded_diff
+AssertionError: expected [ '目的', '目的-1', '目的-2', '目的-3', …(2) ] to deeply equal [ '目的', '目的-2', '目的', '目的-1', …(2) ]
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > linkHeadings > link_headings_when_removed_block
+AssertionError: expected '付録-1' to be '付録' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/core/html-body-diff.test.ts > htmlBodyDiff > html_body_diff_when_range
+AssertionError: expected undefined to be 'before' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > scrollToHeading > scroll_to_heading (hidden)
+AssertionError: expected false to be true // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/components/board.test.tsx > Board > board
+AssertionError: expected false to be true // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_open_voice_rule (/?id=D-1&panel=comments)
+AssertionError: expected undefined to be '1' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_remounted_selection (recording)
+AssertionError: expected "vi.fn()" to be called with arguments: [ '確認: 案 A にする至急' ]
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > voiceEditingOf > voice_editing_of
+AssertionError: expected null to be 'C-1' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > openVoice > open_voice
+TypeError: onVoiceOpen is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > onVoiceOpen > on_voice_open
+TypeError: onVoiceOpen is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (recording)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (inserted)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (unavailable)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (restored)
+TypeError: reviewBodyOf is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (kept)
+TypeError: keepReviewBody is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > reviewBodyOf > review_body_of (none)
+TypeError: reviewBodyOf is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (drop)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (discard_review)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (discard)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > keepReviewBody > keep_review_body (other)
+TypeError: keepReviewBody is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > dropReviewBody > drop_review_body
+TypeError: keepReviewBody is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > syncVoiceBody > sync_voice_body (C-1)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > syncVoiceBody > sync_voice_body (C-2)
+TypeError: syncVoiceBody is not a function
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (panel, full)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (review, review)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (review, panel)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > isSameVoiceScreen > is_same_voice_screen (thread, review)
+TypeError: isSameVoiceScreen is not a function
+ FAIL  |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_comments_while_editing
+TestingLibraryElementError: Unable to find an accessible element with the role "group" and name "詳細の表示"
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_heading_in_source_diff (原文の差分)
+AssertionError: expected false to be true // Object.is equality
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments の修正の音声入力 > detail_comments_when_full
+AssertionError: expected 'panel' to be 'full' // Object.is equality
+ Test Files  12 failed | 4 passed (16)
+      Tests  36 failed | 357 passed (393)

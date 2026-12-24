@@ -670,7 +670,7 @@
   },
   "frontend/src/shared/hooks/use-preview-search.test.tsx": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 60
+      "count": 59
     }
   },
   "frontend/src/shared/hooks/use-preview-search.ts": {

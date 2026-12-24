@@ -226,13 +226,13 @@ def test_normal_when_mdmark_version(
     root = make_workspace(settings={**valid_settings, "mdmark": {"map": mdmark_map}})
     before = _read_yaml(root, "config.yaml")
     # 実行
-    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"version": "v0.16.0"}})
+    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"version": "v0.17.0"}})
     # 検証
     assert result.is_error is False, result.text
     assert result.data is not None
     assert result.data["changed"] == ["mdmark"]
     after = _read_yaml(root, "config.yaml")
-    assert as_dict(after)["mdmark"] == {"map": mdmark_map, "version": "v0.16.0"}
+    assert as_dict(after)["mdmark"] == {"map": mdmark_map, "version": "v0.17.0"}
     assert {key: value for key, value in as_dict(after).items() if key != "mdmark"} == {
         key: value for key, value in as_dict(before).items() if key != "mdmark"
     }
@@ -256,17 +256,17 @@ def test_error_when_mdmark_version_invalid(
 def test_error_when_mdmark_version_before_supported_tag(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """v0.15.0 以前のタグを引き渡すと、何も書き込まない（異常系）。"""
+    """v0.16.0 以前のタグを引き渡すと、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
     # 実行
-    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"version": "v0.15.0"}})
+    result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"version": "v0.16.0"}})
     # 検証
     assert result.is_error is True
     lines = [line for line in result.text.splitlines() if line.startswith("config.yaml: mdmark.version: ")]
     assert len(lines) == 1, result.text
-    assert "v0.15.0 より後のタグか latest を指定してください" in lines[0]
+    assert "v0.16.0 より後のタグか latest を指定してください" in lines[0]
     assert snapshot_tree(root) == before
 
 
@@ -280,7 +280,7 @@ def test_normal_when_mdmark_map(
             **valid_settings,
             "display": DISPLAY,
             "transcription": {"preset": "開発"},
-            "mdmark": {"version": "v0.16.0", "map": {"kinds": {"llm": {"label": "LLM"}}}},
+            "mdmark": {"version": "v0.17.0", "map": {"kinds": {"llm": {"label": "LLM"}}}},
         }
     )
     before = _read_yaml(root, "config.yaml")
@@ -301,7 +301,7 @@ def test_normal_when_mdmark_map(
     assert result.data is not None
     assert result.data["changed"] == ["mdmark"]
     after = _read_yaml(root, "config.yaml")
-    assert as_dict(after)["mdmark"] == {"version": "v0.16.0", "map": new_map}
+    assert as_dict(after)["mdmark"] == {"version": "v0.17.0", "map": new_map}
     for key in ("summary", "display", "transcription"):
         assert as_dict(after)[key] == as_dict(before)[key]
 
@@ -334,7 +334,7 @@ def test_normal_when_media_max_height(
             **valid_settings,
             "display": DISPLAY,
             "transcription": {"preset": "開発"},
-            "mdmark": {"version": "v0.16.0", "map": mdmark_map},
+            "mdmark": {"version": "v0.17.0", "map": mdmark_map},
         }
     )
     before = _read_yaml(root, "config.yaml")
@@ -345,7 +345,7 @@ def test_normal_when_media_max_height(
     assert result.data is not None
     assert result.data["changed"] == ["mdmark"]
     after = _read_yaml(root, "config.yaml")
-    assert as_dict(after)["mdmark"] == {"version": "v0.16.0", "map": mdmark_map, "media": {"max-height": "60%"}}
+    assert as_dict(after)["mdmark"] == {"version": "v0.17.0", "map": mdmark_map, "media": {"max-height": "60%"}}
     assert (as_dict(after)["summary"], as_dict(after)["display"], as_dict(after)["transcription"]) == (
         as_dict(before)["summary"],
         as_dict(before)["display"],
@@ -384,7 +384,7 @@ def test_normal_when_media_max_height_cleared(
     # 準備
     mdmark_map = {"kinds": {"llm": {"label": "LLM"}}}
     root = make_workspace(
-        settings={**valid_settings, "mdmark": {"version": "v0.16.0", "map": mdmark_map, "media": {"max-height": "60%"}}}
+        settings={**valid_settings, "mdmark": {"version": "v0.17.0", "map": mdmark_map, "media": {"max-height": "60%"}}}
     )
     # 実行
     result = call_tool("update_settings", workspace=str(root), settings={"mdmark": {"media": {}}})
@@ -394,7 +394,7 @@ def test_normal_when_media_max_height_cleared(
     assert result.data["changed"] == ["mdmark"]
     mdmark = as_dict(as_dict(_read_yaml(root, "config.yaml"))["mdmark"])
     assert "max-height" not in as_dict(mdmark.get("media", {}))
-    assert (mdmark["version"], mdmark["map"]) == ("v0.16.0", mdmark_map)
+    assert (mdmark["version"], mdmark["map"]) == ("v0.17.0", mdmark_map)
 
 
 def test_normal_when_compact_docs_changed(

@@ -663,12 +663,12 @@ scenarios:
       - '`poc/`・`files/` の全てのファイルが削除されず、中身が呼ぶ前と同じ'
       - ワークスペースが配信されていない
     test: test_error_when_backup_limited_step_fails
-  - name: 正常シナリオ（受け付けない mdmark のタグを latest へ戻す）
+  - name: 正常シナリオ（受け付けない mdmark のタグを書き換える）
     setup:
       - name: Mock
         description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成と、MindStella の MCP の状態の取得を呼ぶ
       - name: 受け付けないタグを持つワークスペース
-        description: この移し替えの手順を実行していないワークスペース。`config.yaml` の mdmark の設定が、バージョン `v0.15.0` と図の種類（`kinds` に `llm`）を持つ
+        description: 'この移し替えの手順を実行していないワークスペース。`config.yaml` の mdmark の設定が、受け付けないバージョンのタグ（`parametrize`: `v0.15.0` / `v0.16.0`）と図の種類（`kinds` に `llm`）を持つ'
         notes: YAML を直接書いて作る
     flow: |-
       <!-- map -->
@@ -680,16 +680,16 @@ scenarios:
         participant WS as ワークスペース
 
         CL->>SV: ワークスペースを作成する
-        SV->>WS: コピーを取り、mdmark のバージョンを latest へ書き換える
+        SV->>WS: コピーを取り、mdmark のバージョンを受け付ける値へ書き換える
         SV-->>CL: ワークスペースの ID と画面の URL
         CL->>SV: 状態の取得
-        SV-->>CL: 移し替えの報告（v0.15.0 を latest へ戻した）
+        SV-->>CL: 移し替えの報告（書き換える前のタグ）
       ```
 
       <!-- /map -->
     expected:
-      - '`config.yaml` の mdmark のバージョンが `latest` で、図の種類は移し替える前と同じ'
-      - 状態の取得の `migration` に、mdmark のバージョンを `v0.15.0` から `latest` へ戻した旨がある
+      - '`config.yaml` の mdmark のバージョンが、`v0.15.0` の場合は `latest`、`v0.16.0` の場合は `v0.17.0` で、図の種類は移し替える前と同じ'
+      - 状態の取得の `migration` に、mdmark のバージョンの書き換える前のタグがある
       - '`check` が問題を 0 件で返す'
     test: test_normal_when_unsupported_mdmark_tag_reset
 lead: 常駐サーバーが、ワークスペースを読み込むときに記録のバージョンとプラグインのバージョンを比べ、古ければバージョンごとの手順を順に適用して移し替え、スキーマの複製をプラグインのスキーマにそろえてから配信する単一ユースケース。

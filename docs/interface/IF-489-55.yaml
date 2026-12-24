@@ -244,7 +244,7 @@ flows:
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませ、`config.yaml` の `mdmark` が `map.kinds.llm` だけを持つワークスペース
-        notes: '`settings` は `{"mdmark": {"version": "v0.16.0"}}`（`map` を指定しない）'
+        notes: '`settings` は `{"mdmark": {"version": "v0.17.0"}}`（`map` を指定しない）'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -260,7 +260,7 @@ flows:
       ```
     expected:
       - ツールのエラーにならない
-      - '`config.yaml` の `mdmark.version` が `v0.16.0` で、`mdmark.map.kinds.llm` が呼ぶ前と同じ'
+      - '`config.yaml` の `mdmark.version` が `v0.17.0` で、`mdmark.map.kinds.llm` が呼ぶ前と同じ'
       - '`changed` が `mdmark` だけ'
     test: test_normal_when_mdmark_version
   - name: 異常系（mdmark のバージョンの値が合わない・SchemaMismatchError）
@@ -292,7 +292,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.16.0` と `map.kinds.llm` を持つワークスペース'
+        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm` を持つワークスペース'
         notes: '`settings` は `{"mdmark": {"map": {"kinds": {"llm": …, "start": …, "question": {"shape": "rect"}, "action": …, "result": …}, "lines": {…}}}}`（`version` を指定しない。各種類は mdmark の設定のスキーマに合う値）'
     flow: |-
       ```mermaid
@@ -309,7 +309,7 @@ flows:
       ```
     expected:
       - 結果の `changed` が `["mdmark"]`
-      - '`config.yaml` の `mdmark.map` が渡した `kinds`・`lines` で、`mdmark.version` が `v0.16.0` のまま'
+      - '`config.yaml` の `mdmark.map` が渡した `kinds`・`lines` で、`mdmark.version` が `v0.17.0` のまま'
       - '`summary`・`display`・`transcription` が呼ぶ前と同じ'
     test: test_normal_when_mdmark_map
   - name: 異常系（図の種類が mdmark の設定のスキーマに合わない・SchemaMismatchError）
@@ -386,26 +386,26 @@ flows:
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_compact_docs_invalid
   - name: 異常系（mdmark のバージョンが受け付けるタグより前・SchemaMismatchError）
-    summary: '`v0.15.0` 以前のタグを指定すると、何も記載しない'
+    summary: '`v0.16.0` 以前のタグを指定すると、何も記載しない'
     setup:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
         description: 作成を済ませたワークスペース
-        notes: '`settings` は `{"mdmark": {"version": "v0.15.0"}}`'
+        notes: '`settings` は `{"mdmark": {"version": "v0.16.0"}}`'
     flow: |-
       ```mermaid
       sequenceDiagram
         participant クライアント
         participant IF as update_settings（MCP のツール）
 
-        クライアント->>IF: update_settings workspace（mdmark.version が v0.15.0）
+        クライアント->>IF: update_settings workspace（mdmark.version が v0.16.0）
         IF->>IF: 受け付けるタグより前で合わない
         IF-->>クライアント: ツールのエラー
       ```
     expected:
       - ツールのエラーになる
-      - 'エラーの本文に `config.yaml: mdmark.version: ` で始まり、`v0.15.0` より後のタグか `latest` を指定する旨を持つ行がある'
+      - 'エラーの本文に `config.yaml: mdmark.version: ` で始まり、`v0.16.0` より後のタグか `latest` を指定する旨を持つ行がある'
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_error_when_mdmark_version_before_supported_tag
   - name: 正常系（動画と画像の高さの上限を書き換える）
@@ -414,7 +414,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.16.0` と `map.kinds.llm` を持つワークスペース'
+        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0` と `map.kinds.llm` を持つワークスペース'
         notes: '`settings` は `{"mdmark": {"media": {"max-height": "60%"}}}`（`version`・`map` を指定しない）'
     flow: |-
       ```mermaid
@@ -463,7 +463,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.16.0`・`map.kinds.llm`・`media.max-height: 60%` を持つワークスペース'
+        description: '作成を済ませ、`config.yaml` の `mdmark` が `version: v0.17.0`・`map.kinds.llm`・`media.max-height: 60%` を持つワークスペース'
         notes: '`settings` は `{"mdmark": {"media": {}}}`'
     flow: |
       ```mermaid
@@ -498,7 +498,7 @@ request:
     required: true
     location: argument
     description: 置き換える設定のキーと値。渡したキーだけを値ごと置き換え（配列・オブジェクトも丸ごと）、値が `null` のキーは削除する。渡さないキーはそのまま
-    constraints: キーは `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs` だけ。`mdmark` は `version`（`latest` か `v0.15.0` より後のタグ。制約「受け付ける mdmark のタグ」）と `map`（`kinds`・`lines`）と `media`（任意の `max-height`。`1%` 〜 `100%` の整数の %）を受け、渡したキーだけを置き換えて渡さなかったキーを残す。`media` は丸ごと置き換え、`{}` を指定すると `max-height` を削除して既定の `40%` に戻す。`map` は丸ごと置き換え、制約「検証の範囲」のプラグインの設定のスキーマの `mdmark.map` と突き合わせる。`null` で削除できるのは任意の `description`・`links`・`history_limit`・`display`・`transcription`・`compact_docs` だけ。1 つ以上のキーを持つ。削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）は引数の誤り
+    constraints: キーは `summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs` だけ。`mdmark` は `version`（`latest` か `v0.16.0` より後のタグ。制約「受け付ける mdmark のタグ」）と `map`（`kinds`・`lines`）と `media`（任意の `max-height`。`1%` 〜 `100%` の整数の %）を受け、渡したキーだけを置き換えて渡さなかったキーを残す。`media` は丸ごと置き換え、`{}` を指定すると `max-height` を削除して既定の `40%` に戻す。`map` は丸ごと置き換え、制約「検証の範囲」のプラグインの設定のスキーマの `mdmark.map` と突き合わせる。`null` で削除できるのは任意の `description`・`links`・`history_limit`・`display`・`transcription`・`compact_docs` だけ。1 つ以上のキーを持つ。削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）は引数の誤り
     example: '{"display": {"visible_kinds": ["decisions", "tasks", "research", "docs", "terms", "notes"]}}'
 request_example: |-
   ```json
@@ -550,7 +550,7 @@ constraints:
   - item: 書き換えの通知
     constraint: 書き終えたら、ほかの書き換えるツールと同じく開いているプレビューへ知らせる（『書き換えの通知』）
   - item: 受け付ける mdmark のタグ
-    constraint: '`mdmark.version` のタグは、`v` を落とした 3 つの整数を左から比べて `v0.15.0` より後のもののみを受け付ける。`v0.15.0` 以前のタグは、プラグインの設定のスキーマと突き合わせた後に SchemaMismatchError（`config.yaml: mdmark.version: {指定した値} は受け付けません。v0.15.0 より後のタグか latest を指定してください` の行）にし、何も記載しない'
-    notes: 画面は `mount` を 1 つのオブジェクトの引数で呼ぶ。`v0.15.0` 以前の配布物はその引数を受けず本文を描けない。設定済みのワークスペースは『記録の形式の移行』の v0.14.0 の手順が `latest` へ戻す
+    constraint: '`mdmark.version` のタグは、`v` を落とした 3 つの整数を左から比べて `v0.16.0` より後のもののみを受け付ける。`v0.16.0` 以前のタグは、プラグインの設定のスキーマと突き合わせた後に SchemaMismatchError（`config.yaml: mdmark.version: {指定した値} は受け付けません。v0.16.0 より後のタグか latest を指定してください` の行）にし、何も記載しない'
+    notes: 画面は `mount` を 1 つのオブジェクトの引数で呼び、ボードを `<mdmark-view>` の `fill` で要素の高さに収める。`v0.15.0` 以前の配布物は `mount` の引数を受けず本文を描けない。`v0.16.0` の配布物は `fill` を持たず、ボードを最後のカードまでスクロールできない。設定済みのタグは『記録の形式の移行』の v0.14.0 の手順が、`v0.15.0` 以前を `latest`、`v0.16.0` を `v0.17.0` へ書き換える
 test_file: tests/integration/server/test_update_settings.py
 visibility: internal

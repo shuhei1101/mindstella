@@ -213,6 +213,25 @@ files:
   - topic:プレビュー
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/preview/preview_heading_diff_helpers.py
+  name: 差分の表示の間の見出しの結合テストの補助
+  description: 差分の表示の間の見出しの名前とリンクの結合テストが共有する本文と、スクロールした位置の確認。テストの準備や共有の操作を追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/preview_review_edit_helpers.py
+  name: 修正の入力を持つ画面の結合テストの補助
+  description: レビュー中の書き込みの修正の入力を持つ 5 つの画面を、同じ操作で確認する関数。テストの準備や共有の操作を追加・変更するときに参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+  - topic:音声入力
 - path: integration/preview/preview_locate_helpers.py
   name: 一覧で場所を表示した後の移動の結合テストの補助
   description: 「一覧で場所を表示する」の後のフォーカスと ↑・↓ での移動を、表・ボード・カードで確認する結合テストが共有する操作と検証。テストの準備や共有の操作を追加・変更する際に参照する。
@@ -2630,6 +2649,15 @@ files:
   related:
   - to: MOD-916-1
     type: see_also
+- path: unit/scripts/test_raise_mdmark_version_with_fill.py
+  name: fill を持たない mdmark のタグを v0.17.0 へ書き換える手順の単体テスト
+  description: migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py（fill を持たない mdmark のタグを書き換える変換）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-1017-2
+    type: see_also
 - path: unit/scripts/test_rename_source_config.py
   name: 配信の設定を改名する手順の単体テスト
   description: migrations/v0.14.0/scripts/rename_source_config.py（配信の設定を改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2737,6 +2765,15 @@ files:
   - topic:単体テスト
   related:
   - to: MOD-876-1
+    type: see_also
+- path: unit/scripts/test_reflection_restart.py
+  name: 反映作業の常駐サーバーの再起動の共通処理の単体テスト
+  description: reflection_restart.py（プラグインの更新から常駐サーバーの再起動までの共通処理）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-1017-1
     type: see_also
 - path: unit/scripts/test_transcriber.py
   name: 文字起こしのインターフェースの単体テスト

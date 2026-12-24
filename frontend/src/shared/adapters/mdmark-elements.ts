@@ -28,6 +28,8 @@ export type MdmarkViewAttributes = {
   /** 要素の幅がこの値（px）以下のとき、列を縦に並べる */
   stackMaxWidth: number;
   dragScroll: boolean;
+  /** 要素の高さに収め、ボードの中で縦・横にスクロールさせる */
+  fill: boolean;
   renderCard: (item: MdmarkViewItem) => Node;
   /** 選択中の項目の `key` */
   selected: string | undefined;

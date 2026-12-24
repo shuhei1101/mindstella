@@ -13,3 +13,5 @@ functions:
       description: 処理の結果
     container: frontend/src/shared/core/html-body-diff.ts
 visibility: internal
+notes:
+  範囲の見せ方のマーカー: '埋め込んだ HTML の範囲の差分（`beforeView` を引き渡した場合）では、「描いた結果（変更前）」の入れ物に `data-range-view="before"`、「描いた結果（変更後）」の入れ物に `data-range-view="after"` を付ける。見出しの名前（『body-links』の `linkHeadings`）が、変更前と変更後を見分けるために参照する。単体テストは `html-body-diff.test.ts` の `test_html_body_diff_when_range`（`beforeView`・`afterView` を引き渡すと、2 つの入れ物がそれぞれの値を持つ）で確認する。範囲の差分の「原文の差分」の行は、読み上げ用の文字を `position: absolute` で持つため、`body.css` の `.dg-raw.df-raw` を `position: relative` にして中に収める（収めないと外枠が縦に伸び、見出しへのスクロールでトップバーが画面の外へ動く）'

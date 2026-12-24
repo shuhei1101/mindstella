@@ -1,0 +1,87 @@
+id: MOD-1017-2
+title: サーバー / 移行 / raise_mdmark_version_with_fill.py
+lead: v0.14.0 の 14 手順目の変換。設定の mdmark のバージョンが `fill` を持たないタグ（`v0.16.0`）なら `v0.17.0` へ書き換え、書き換える前のタグを移し替えの報告に返却する。PyYAML と標準ライブラリのみを使用する。
+visibility: internal
+constants:
+  - name: SETTINGS_FILE
+    title: 書き換えるファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py
+    usecase: 記録の形式の移行
+    summary: 設定のファイル（ワークスペースの直下からの相対パス）
+    value: '".mindstella/config.yaml"'
+  - name: TAG_PATTERN
+    title: タグの形式
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py
+    usecase: 記録の形式の移行
+    summary: 設定の `mdmark.version` のタグ（`v{X}.{Y}.{Z}`）の 3 つの整数を取り出す正規表現（`re.fullmatch`）
+    value: re.compile(r"v([0-9]+)\.([0-9]+)\.([0-9]+)")
+  - name: LAST_TAG_WITHOUT_FILL
+    title: fill を持たない最後のタグ
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py
+    usecase: 記録の形式の移行
+    summary: このバージョン以前のタグを書き換える（『mdmark_ref.py』の `SUPPORTED_TAG_AFTER` と同じ値）。`v0.15.0` 以前のタグは、12 手順目が先に `latest` へ書き換える
+    value: (0, 16, 0)
+  - name: FIRST_TAG_WITH_FILL
+    title: 書き換える先のタグ
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py
+    usecase: 記録の形式の移行
+    summary: '`<mdmark-view>` の `fill` を持つ最初のタグ'
+    value: '"v0.17.0"'
+functions:
+  - name: raise_mdmark_version_with_fill.migrate
+    title: fill を持たない mdmark のタグを書き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/raise_mdmark_version_with_fill.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: '`config.yaml` の `mdmark.version` が `LAST_TAG_WITHOUT_FILL` 以前のタグなら `FIRST_TAG_WITH_FILL` へ書き換え、書き換える前のタグを報告の行にする'
+    side_effects: '`.mindstella/config.yaml` を書き換える（無ければ作らない）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: tuple[list[str], list[str]]
+      description: '変えたファイル（書き換えた場合のみ `[".mindstella/config.yaml"]`）と、報告の行（書き換えた場合のみ `["config.yaml: mdmark.version: {書き換える前のタグ}"]`。移行が `not_carried` にする）'
+    process: |-
+      1. `config.yaml` を参照する（無ければ空の組を返却する）
+      2. `mdmark.version` が文字列で `TAG_PATTERN` に合い、3 つの整数の組が `LAST_TAG_WITHOUT_FILL` 以下の場合のみ、`FIRST_TAG_WITH_FILL` へ書き換える（`mdmark`・`version` が無い場合と、`latest`・それより後のタグは変えない）
+      3. 書き換えた場合、キーの並びを保って一時ファイルに記載してから `os.replace` で置き換え、変えたファイルと報告の行を返却する
+    exceptions:
+      - name: RuntimeError
+        condition: '`config.yaml` が YAML として解析できない。手順の `StepError` にしてコピーから戻すのは移行が担う'
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: fill を持たないタグを書き換え、書き換える前のタグを報告する
+        condition: '`mdmark` が `version: v0.16.0` と `map.kinds.llm` を持つ `config.yaml`'
+        mock: なし（`tmp_path`）
+        expected: '`mdmark.version` が `v0.17.0` で、`map` とほかのキーと並びが呼ぶ前と同じ。戻り値が `([".mindstella/config.yaml"], ["config.yaml: mdmark.version: v0.16.0"])`'
+      - name: test_migrate_when_supported
+        case: 正常
+        summary: 受け付ける値と mdmark の設定が無い場合は何も記載せず、もう一度当てても変わらない
+        condition: '`parametrize`: `version: latest` / `version: v0.17.0` / `version: v0.17.1` / `mdmark` を持たない / `mdmark` が `map` のみを持つ / `config.yaml` が無い / `test_migrate` の後にもう一度当てる'
+        mock: なし
+        expected: 戻り値が `([], [])` で、ファイルが呼ぶ前と同じ（無いファイルを作らない）
+      - name: test_migrate_when_invalid_yaml
+        case: 異常
+        summary: 解析できない YAML では何も記載せずに失敗する
+        condition: '`config.yaml` が YAML として解析できない'
+        mock: なし
+        exception: 読み込めない
+        expected: '`RuntimeError`（メッセージに `config.yaml`）。ファイルが呼ぶ前と同じ'
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+  - ER-489-1#
+notes:
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `raise_mdmark_version_with_fill.migrate` | migrate・mdmark・version・タグ・移し替え | 『reset_unsupported_mdmark_version.py』（`v0.15.0` 以前のタグを `latest` へ戻す） | 別途新規作成する。当て終えた手順のスクリプトは書き換えない（規約『移し替えの手順の追加』）ため、書き換える先の異なる変換を既存へ追加できない。移行の変換はプラグインのモジュールを import しないため、`is_supported_tag` を使用せずに値を持つ |
+    | `_lacks_fill`・`TAG_PATTERN`・`LAST_TAG_WITHOUT_FILL`・`FIRST_TAG_WITH_FILL` | タグ・version・unsupported・supported | 『reset_unsupported_mdmark_version.py』の `_is_unsupported`・`TAG_PATTERN`・`LAST_UNSUPPORTED_TAG`、『mdmark_ref.py』の `is_supported_tag` | 別途新規作成する。境界のタグの意味が異なり、上の行と同じ理由で、ほかの変換とプラグインのモジュールを参照しない |
+    | `_load`・`_replace`・`_is_object_dict`・`SETTINGS_FILE` | 読み込み・書き込み・一時ファイル・TypeGuard・config.yaml | 同じフォルダの変換のスクリプトが、それぞれ持つ同じ名前の関数と定数 | 別途新規作成する。変換は 1 つのファイルで完結させ、当て終えた変換の結果が、ほかのファイルの変更で変わらないようにする |
+test_files:
+  - tests/unit/scripts/test_raise_mdmark_version_with_fill.py

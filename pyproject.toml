@@ -143,6 +143,7 @@ root_packages = [
     "read_point",
     "readme",
     "record_types",
+    "reflection_restart",
     "register",
     "reset_unread",
     "resume",
@@ -179,7 +180,7 @@ root_packages = [
 name = "scripts の層"
 type = "layers"
 layers = [
-    "temp_server",
+    "temp_server | reflection_restart",
     "server | launch",
     "api : startup : usage_watch",
     "workspaces",

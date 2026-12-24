@@ -20,10 +20,10 @@ vi.mock("@/shared/adapters/libraries", async (original) => {
 const item = (id: string, status: string, updated = "2026-11-01T00:00:00+00:00"): Item => ({ id, title: `${id}の題`, status, created: "2026-11-01T00:00:00+00:00", updated });
 
 /** 描いた `<mdmark-view>` */
-const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string> } => {
-  const view = document.querySelector("mdmark-view");
+const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean } => {
+  const view = document.querySelector<HTMLElement>("mdmark-view");
   if (view === null) throw new Error("mdmark-view が無い");
-  return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string> };
+  return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string>; fill: boolean };
 };
 
 /** `<mdmark-view>` から項目の押下を送信する */
@@ -47,6 +47,7 @@ describe("Board", () => {
       ["T-2", "doing"],
     ]);
     expect(view.columnEmptyText["done"]).toBe("項目はありません。");
+    expect(view.fill).toBe(true);
   });
 
   // 項目の押下でその項目を開く（正常系）

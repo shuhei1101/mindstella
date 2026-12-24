@@ -111,6 +111,38 @@ functions:
         condition: 'D-3 の `a.idref` を持つ本文とほかの要素を文書に置き、`parametrize`: ツールチップを開く前に本文で呼ぶ / 開いた後に本文で呼ぶ / 開いた後にほかの要素で呼ぶ / 閉じた後に本文で呼ぶ'
         mock: なし
         expected: 偽 / 真 / 偽 / 偽
+  - name: scrollToHeading
+    title: 見出しへのスクロール
+    kind: 関数
+    container: frontend/src/shared/core/term-tips.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 名前の見出しを、本文のスクロール領域の上端までスクロールする。表示していない見せ方にのみある見出しは、その範囲の差分の上端までスクロールする
+    args:
+      - name: root
+        type: ParentNode
+        required: true
+        description: 描いた本文
+      - name: slug
+        type: string
+        required: true
+        description: 見出しの名前（`data-heading`）
+    returns:
+      type: boolean
+      description: スクロールしたら真。名前の見出しが無ければ偽
+    process: |-
+      1. 畳んだセクションの中にある場合、包むセクションを開く（`revealHeading`）
+      2. 名前の見出しのうち、描画しているもの（`isRendered`）があれば、その上端までスクロールする
+      3. 描画しているものが無く、範囲の差分（`.html-diff-range`）の中にある場合、見せ方を変えずに範囲の差分の上端までスクロールする
+    unit_tests:
+      - name: test_scroll_to_heading
+        case: 正常
+        summary: 表示している見出しか、範囲の差分へスクロールする
+        condition: '`parametrize`: 描画している見出し / 範囲の変更前が隠れて変更後を描画している / 範囲の変更前と変更後がどちらも隠れている / 名前の見出しが無い'
+        mock: '`Element.prototype.scrollIntoView`・`getClientRects`（`vi.spyOn`）'
+        expected: '見出し・変更後の見出し・`.html-diff-range` の `scrollIntoView({ block: "start" })` が 1 回で真 / 無い場合は呼ばず偽'
+    refs:
+      - IF-489-70#constraints[差分の表示での見出し]
 visibility: internal
 notes:
   再利用と新規作成の判定: |-

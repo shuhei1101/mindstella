@@ -1,0 +1,12 @@
+confirmations:
+  - topic: 設定 mdmark.version で v0.16.0 以前を選べなくするか
+    decision: v0.17.0 以降のみを選べるようにする。設定済みの v0.16.0 は、プラグインの更新時に自動で書き換えて報告する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 9c98656eb371579e9e29de3900b8cd1f0c343b5d
+    thread: https://github.com/shuhei1101/mindstella/pull/1017#discussion_r5036424108
+  - topic: 設定済みの v0.16.0 の書き換え先
+    decision: v0.17.0 へ書き換え、固定を維持する（案 B）
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1017#discussion_r5036425303

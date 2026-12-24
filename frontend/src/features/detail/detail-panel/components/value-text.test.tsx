@@ -75,7 +75,7 @@ describe("ValueText の録音中の再生", () => {
     if (phase !== null) {
       installFakeMedia();
       installFakeWakeLock();
-      await startVoice({ key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel", label: "T-1 へのコメント", selection: { start: 0, end: 0 } });
+      await startVoice({ key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel", label: "T-1 へのコメント", body: "", selection: { start: 0, end: 0 } });
       if (phase === "paused") pauseVoice();
       if (phase === "transcribing") {
         server.use(http.post("/api/transcriptions", () => new Promise<Response>((resolve) => (pending.reply = resolve))));

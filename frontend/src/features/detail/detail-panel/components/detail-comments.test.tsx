@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { FRAME_SELECTION_EVENT } from "@/shared/core/html-frame";
-import { resetVoiceStore } from "@/shared/stores/voice-store";
+import { readVoiceState, resetVoiceStore } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
@@ -482,6 +482,28 @@ describe("DetailComments の修正の音声入力", () => {
     await waitFor(() => expect(within(panel).queryByRole("textbox", { name: "D-1 へのコメントの本文" })).toBeNull());
     await waitFor(() => expect(within(panel).getByRole("button", { name: "D-1 へのコメントを修正" })).toHaveFocus());
     expect(sent).toEqual([]);
+    removeFakeMedia();
+  });
+
+  // 詳細の全画面で始めた録音は、全画面を開く画面にする（正常系）
+  test("detail_comments_when_full", async () => {
+    // 準備
+    installFakeMedia();
+    stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定" }] });
+    server.use(
+      http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "確認: ", created: "2026-11-01T00:01:00+00:00" }], drafts: [] })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
+    );
+    renderRoute("/?tab=decisions&id=D-1&full=1");
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(await within(dialog).findByRole("group", { name: "詳細の表示" })).getByRole("button", { name: /^コメント/ }));
+    await userEvent.click(await within(dialog).findByRole("button", { name: "D-1 へのコメントを修正" }));
+    const edit = (await within(dialog).findByRole("textbox", { name: "D-1 へのコメントの本文" })).closest("form");
+    if (edit === null) throw new Error("修正の入力が無い");
+    // 実行
+    await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
+    // 検証
+    await waitFor(() => { expect(readVoiceState().session?.view).toBe("full"); });
     removeFakeMedia();
   });
 

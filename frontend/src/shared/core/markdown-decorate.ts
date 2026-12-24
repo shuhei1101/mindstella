@@ -1,5 +1,5 @@
 // 描いた Markdown の本文の見せ方。mdmark が描いた React の外部の DOM に手を入れる。表は mdmark の表の機能のまま描き、見せ方を適用しない
-import { EMBEDDED_HTML_CLASS } from "@/shared/core/body-links";
+import { EMBEDDED_HTML_CLASS, HEADING_SELECTOR } from "@/shared/core/body-links";
 import { h, markupIcon, type MarkupIconName } from "@/shared/core/dom-parts";
 
 /** 本文のセクションの見せ方（表示の設定の切り替え） */
@@ -162,7 +162,7 @@ const addFoldButton = ({ heading, stored, memory }: { heading: HTMLElement; stor
 const foldSections = ({ container, isTarget, ...rest }: { container: HTMLElement; isTarget: (heading: HTMLElement) => boolean; stored: Record<string, SectionState>; memory: SectionMemory | undefined }): void => {
   // 上の階層から包む（下の階層の見出しは、上の階層の入れ物の中で包む）
   for (const level of HEADING_LEVELS) {
-    for (const heading of container.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
+    for (const heading of container.querySelectorAll<HTMLElement>(HEADING_SELECTOR)) {
       // その階層の見出しのうち、入れ物の直下か上の階層の中身の直下にあるものだけ
       const parent = heading.parentElement;
       if (headingLevel(heading) !== level || (parent !== container && parent?.classList.contains(SECTION_BODY_CLASS) !== true)) continue;

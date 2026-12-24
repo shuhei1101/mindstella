@@ -136,9 +136,9 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
 
   const onVoiceStart = useCallback(async (): Promise<void> => {
     setResult({ key, status: "idle", detail: null, entered: false });
-    const failure = await startVoice({ key, destination, view, label, selection: getSelection() });
+    const failure = await startVoice({ key, destination, view, label, body, selection: getSelection() });
     if (failure !== null) setResult({ key, status: "voice-failed", detail: failure === "denied" ? VOICE_TEXT.denied : VOICE_TEXT.noMicrophone, entered: false });
-  }, [destination, getSelection, key, label, view]);
+  }, [body, destination, getSelection, key, label, view]);
 
   const onVoiceCancel = useCallback(() => {
     if (mine !== null) cancelVoice();
@@ -154,7 +154,8 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
 
   const onVoiceDone = useCallback(async (finish: VoiceFinish): Promise<void> => {
     if (mine?.phase !== "recording" && mine?.phase !== "paused" && mine?.phase !== "restored" && mine?.phase !== "stalled") return;
-    const { start, end } = getSelection();
+    // 録音中と一時停止中は入力欄の中身を変えられないため、マイクを押したときの範囲へ挿入する（描き直した入力欄のカーソルの位置は参照しない）
+    const { start, end } = mine.phase === "recording" || mine.phase === "paused" ? mine.selection : getSelection();
     const done = await finishVoice({ body, start, end, finish, mounted: () => shownKey.current === key });
     if (shownKey.current === key) apply(key, done);
     // 画面に無い間に修正できた: レビュー中の書き込みを読み直すだけにする

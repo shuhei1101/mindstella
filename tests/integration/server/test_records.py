@@ -287,11 +287,11 @@ def test_normal_when_mdmark_ref(
 
 
 # 設定の mdmark のバージョンに指すタグと、そのタグの npm のバージョン
-MDMARK_TAG = "v0.16.0"
-MDMARK_TAG_VERSION = "0.16.0"
+MDMARK_TAG = "v0.17.0"
+MDMARK_TAG_VERSION = "0.17.0"
 
 # 設定の mdmark のバージョンに指す、受け付けない最後のタグ
-UNSUPPORTED_TAG = "v0.15.0"
+UNSUPPORTED_TAG = "v0.16.0"
 
 
 def _records(server: McpServer, root: Path) -> HttpResult:

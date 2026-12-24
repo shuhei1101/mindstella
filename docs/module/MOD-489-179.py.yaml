@@ -581,7 +581,7 @@ functions:
       3. バージョンを書く（`record_version`）
          - `SchemaMismatchError`・`WriteFailedError` の場合、コピーから戻し（`restore_backup`）てそのまま送出する
       4. スキーマの複製と配信の設定をそろえ（`sync_source_schemas`・`add_write_dates`）、書き直したパスを `source_files` にする（`WriteFailedError` はそのまま送出する。バージョンは書いた後なのでコピーから戻さない）
-      5. `reports` の行を `not_carried` にする。`{項目の ID}: {キー}: {値}` の行と `config.yaml: {キー}: {値}` の行（設定の値。v0.14.0 の `reset_unsupported_mdmark_version` の報告）は 3 つに分け、それ以外の行は `item`・`key` を空にして行を `value` にする
+      5. `reports` の行を `not_carried` にする。`{項目の ID}: {キー}: {値}` の行と `config.yaml: {キー}: {値}` の行（設定の値。v0.14.0 の `reset_unsupported_mdmark_version`・`raise_mdmark_version_with_fill` の報告）は 3 つに分け、それ以外の行は `item`・`key` を空にして行を `value` にする
       6. 結果を返す
     exceptions:
       - name: WorkspaceNotFoundError

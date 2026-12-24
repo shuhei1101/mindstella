@@ -108,15 +108,16 @@ components:
     container: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
 notes:
   単体テスト: 同じフォルダの `detail-comments.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  修正の入力の音声入力: '書き換えている行（`{id, body, error}`）の初めの値は `voiceEditingOf("panel")`（詳細の全画面は `full`）の ID にする。書き換えている行に `useVoiceInput`（`key` は `review:{ID}`、向けた先は `{review: ID, thread: null, target: 開いている項目}`、開く画面は `panel` か `full`、名前は「{ID} へのコメントの修正」）を使い、`ReviewEditForm` へ `body`・`onBodyChange` と音声の props（`onVoicePause`・`onVoiceResume` を含む）を渡す。`useVoiceInput` の `onEdited` で、「修正」で閉じたときと同じく `focusAfter` で書き換えている行を閉じ、`[data-focus="edit:{ID}"]` へフォーカスを移す。コメントの入力の `useVoiceInput` とは別の `key`。単体テストに `test_detail_comments_when_edit_voice` を追加し、「修正」で録音を終えると `PATCH /api/comments/{ID}` が挿入した全文で 1 回呼ばれ、書き換えている行が閉じてその行の修正のボタンにフォーカスがあることを確かめる'
+  修正の入力の音声入力: '書き換えている行は補足「録音していた書き込みへの切り替え」のとおり持つ。書き換えている行に `useVoiceInput`（`key` は `review:{ID}`、向けた先は `{review: ID, thread: null, target: 開いている項目}`、開く画面は `panel` か `full`、名前は「{ID} へのコメントの修正」）を使い、`ReviewEditForm` へ `body`・`onBodyChange` と音声の props（`onVoicePause`・`onVoiceResume` を含む）を渡す。`useVoiceInput` の `onEdited` で、「修正」で閉じたときと同じく `focusAfter` で書き換えている行を閉じ、`[data-focus="edit:{ID}"]` へフォーカスを移す。コメントの入力の `useVoiceInput` とは別の `key`。単体テストに `test_detail_comments_when_edit_voice` を追加し、「修正」で録音を終えると `PATCH /api/comments/{ID}` が挿入した全文で 1 回呼ばれ、書き換えている行が閉じてその行の修正のボタンにフォーカスがあることを確かめる'
   案の選択: レビュー中のコメントの一覧と件数から `choice` を持つ書き込みを除く（案の選択は案のカードに出す。画面設計『詳細パネル』の要素「レビュー中のコメント」）
   ローカルルールの向け先: コメントの入力の読み上げの名前は `targetLabel(id)`（モジュール構成『edits』）で作り、`LOCAL_RULE_TARGET` は「CLAUDE.md へのコメント」「CLAUDE.md へのコメントの修正」にする。単体テスト `test_detail_comments_when_local_rule`（`id` が `local-rule` で描く。入力の読み上げの名前が「CLAUDE.md へのコメント」）を追加する
   再利用と新規作成の判定: |-
-    新規作成する関数は無い。空白を 1 つにして前後を除く処理の判定は次のとおり。
+    新規作成する関数は無い。型 `DetailVoiceView`（詳細パネルか全画面か）は、『voice-store』の `VoiceView` から `Extract` で作り、値を別に列挙しない（既存を広げる。探した単語は `view`・`panel`・`full`）。空白を 1 つにして前後を除く処理の判定は次のとおり。
 
     | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- |
     | 空白・改行・`replace(/\s+/g, " ")` | `diff.ts` の `normalized`（図の文字の比較のための非公開の関数。空白を 1 つにして前後を除く）・`pending-edits-panel.tsx` の `flat`（保存待ちの値を表示する 1 行にする関数。前後の空白を除かない） | 共通化せずに、検索を開く処理の中に記載する。同じ処理は `normalized` のみで、`flat` は前後の空白を残すため同じ見た目と数えない。比較・表示・検索で意味も異なり、検索の言葉の決め方はインターフェース定義『プレビューを開く』の制約で別に変わりうる |
   修正と削除のボタンの大きさ: '箇所の名前が長い行でも縮まないよう、「削除」の `.iconButton` に `flex-shrink: 0` を指定する（「修正」はテーマの `ActionIcon` が持つ）'
   HTML の本文の枠の中の選択: 枠の中の選択は親の画面の選択（`window.getSelection()`）に現れないため、文書で `FRAME_SELECTION_EVENT`（モジュール構成『html-frame』）を受ける。送信元が本文のスクロール領域の中にある場合のみ、`detail` の `rects` と `loc` で入口を出し、`detail` が `null` の場合は入口を消す
+  録音していた書き込みへの切り替え: '書き換えている行は、`useState` の代わりに『use-review-editing』の `useReviewEditing({ view: view, items })` で持つ。行の「修正」は `startEditing`、入力は `changeBody`、「キャンセル」と修正の完了は `stopEditing`、送信の失敗は `failEditing` を呼ぶ。フォーカスの移動は今のまま、この部品が行う。`DetailComments`・`DetailReviewComments` は props `view`（`"panel"` か `"full"`）を受け、`useVoiceInput` の `view` にも指定する（詳細の全画面とローカルルールの全画面で始めた録音を、全画面で開くため）。単体テストに `test_detail_comments_when_full`（`view` が `full` で録音を始めると、`readVoiceState().session.view` が `full`）を追加する'
 visibility: internal

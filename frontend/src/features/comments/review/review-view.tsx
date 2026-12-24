@@ -16,9 +16,9 @@ import { formatJst } from "@/shared/core/format";
 import { locationLabel } from "@/shared/core/records";
 import { useAddComment, useRemoveComment, useSendComments, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useRecords } from "@/shared/hooks/use-records";
+import { useReviewEditing } from "@/shared/hooks/use-review-editing";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { showLocation } from "@/shared/stores/location-highlight-store";
-import { voiceEditingOf } from "@/shared/stores/voice-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { PendingButton } from "@/shared/components/pending-button";
 
@@ -99,18 +99,12 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
   const [removed, setRemoved] = useState<ReviewItem[]>([]);
   const [stale, setStale] = useState<Record<string, string>>({});
   const [outcome, setOutcome] = useState<SendOutcome | null>(null);
-  // 書き換えている行。録音中か結果待ちの修正の入力があれば、その行を書き換えている状態で開く
-  const [editing, setEditing] = useState<{ id: string; body: string; error: string | null } | null>(() => {
-    const voiced = voiceEditingOf("review");
-    const item = voiced === null ? undefined : items.find((one) => one.id === voiced);
-    return item === undefined ? null : { id: item.id, body: item.body ?? "", error: null };
-  });
+  // 書き換えている行。録音していた入力欄を開くと、録音していた書き込みへ切り替わる
+  const { editing, startEditing, changeBody, failEditing, stopEditing } = useReviewEditing({ view: "review", items });
   const editingItem = editing === null ? null : (items.find((one) => one.id === editing.id) ?? null);
   // 修正の入力を閉じ、描き終えてからその行の「修正」のボタンへフォーカスを移す（詳細パネルと同じ行き先）
   const closeEditing = (target: string): void => {
-    flushSync(() => {
-      setEditing(null);
-    });
+    flushSync(stopEditing);
     document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
   };
   // 修正の入力の音声入力（押した終え方で書き込みを修正するか、挿入だけ）
@@ -120,9 +114,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
     view: "review",
     label: editingItem === null ? "" : `${reviewLabel(editingItem)}の修正`,
     body: editing?.body ?? "",
-    onBodyChange: (next) => {
-      setEditing((current) => (current === null ? current : { ...current, body: next }));
-    },
+    onBodyChange: changeBody,
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>(`[data-comment="${CSS.escape(editing?.id ?? "")}"] form[data-part="edit"] textarea`);
       const length = editing?.body.length ?? 0;
@@ -269,7 +261,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       <>
                         {choice ? null : (
                           // 案の選択は本文を持たないため、修正のボタンを出さない
-                          <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }}>
+                          <ActionIcon variant="subtle" aria-label={`${label}を修正`} data-tooltip="修正" data-focus={`edit:${item.id}`} onClick={() => { startEditing(item.id); }}>
                             <Icon name="edit" />
                           </ActionIcon>
                         )}
@@ -317,7 +309,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       voiceDetail={editVoice.detail}
                       onBodyChange={(body) => {
                         editVoice.clearResult();
-                        setEditing((current) => (current === null ? current : { ...current, body }));
+                        changeBody(body);
                       }}
                       onVoiceStart={() => void editVoice.onVoiceStart()}
                       onVoiceCancel={editVoice.onVoiceCancel}
@@ -325,9 +317,9 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       onVoiceResume={editVoice.onVoiceResume}
                       onVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
-                      onCancel={() => { setEditing(null); }}
+                      onCancel={stopEditing}
                       onSubmit={(target, body) => {
-                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { closeEditing(target); }, onError: (error) => { setEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
+                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { closeEditing(target); }, onError: (error) => { failEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
                       }}
                     />
                   ) : choice ? null : (

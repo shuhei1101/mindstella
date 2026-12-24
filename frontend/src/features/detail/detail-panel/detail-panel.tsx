@@ -494,14 +494,14 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
               }
               comments={
                 embedded ? null : (
-                  <DetailReviewComments id={id} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={openItem} onOpenChangeSet={setDiff} />
+                  <DetailReviewComments id={id} view={full ? "full" : "panel"} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={openItem} onOpenChangeSet={setDiff} />
                 )
               }
             />
           </div>
         )}
       </DiffMinimap>
-      {embedded || editing ? null : <DetailComments id={id} scroller={bodyScroller} />}
+      {embedded || editing ? null : <DetailComments id={id} view={full ? "full" : "panel"} scroller={bodyScroller} />}
       {diagram === null ? null : <DiagramViewer {...diagram} onClose={() => { setDiagram(null); }} />}
     </DiffDeadlineContext.Provider>
     </ValueLinksContext.Provider>

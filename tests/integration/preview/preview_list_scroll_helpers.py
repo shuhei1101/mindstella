@@ -2,16 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+import pytest
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 
 # 一覧の高さに収まらない項目の件数
 MANY_ITEMS = 40
+
+# 並べた項目のうち 1 件のみが持つタグ
+FEW_TAG = "少ない"
 
 # ボードの列を横に並べ、列が幅に収まらない画面
 BOARD_SIZE: ViewportSize = {"width": 800, "height": 700}
 
 # ボードの列を縦に 1 列に並べる画面
 STACKED_SIZE: ViewportSize = {"width": 600, "height": 900}
+
+# ボードの列を横に並べる、`BOARD_SIZE` より広い画面とタブレットの縦の画面
+LAPTOP_SIZE: ViewportSize = {"width": 1000, "height": 700}
+TABLET_SIZE: ViewportSize = {"width": 768, "height": 1024}
+
+# ボードの列を縦に 1 列に並べるスマホの画面
+PHONE_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # ボードのスクロール領域（mdmark が描く）
 BOARD_AREA = "main .mdmark-view-board"
@@ -75,6 +88,21 @@ def assert_scrolls_sideways(page: Page, area_selector: str) -> None:
     # 検証
     page.wait_for_function("(selector) => document.querySelector(selector).scrollLeft > 0", arg=area_selector)
     assert page.evaluate("document.scrollingElement.scrollLeft") == 0
+
+
+def assert_same_board_bottom(page: Page, open_board: Callable[[str], Page], prefix: str) -> None:
+    """カードが 40 件のボードと、タグ「少ない」で 1 件に絞ったボードで、ボードの下端の位置が同じことを確認する。"""
+    bottoms: list[float] = []
+    for search, count in (("", MANY_ITEMS), (f"&f.tags={FEW_TAG}", 1)):
+        # 実行
+        open_board(search)
+        # 検証
+        expect(page.locator(f"{BOARD_AREA} [data-card^='{prefix}-']")).to_have_count(count)
+        box = page.locator(BOARD_AREA).bounding_box()
+        assert box is not None
+        bottoms.append(box["y"] + box["height"])
+    many, few = bottoms
+    assert few == pytest.approx(many, abs=1)
 
 
 def assert_not_scrollable_sideways(page: Page, area_selector: str) -> None:

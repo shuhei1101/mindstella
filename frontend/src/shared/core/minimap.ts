@@ -1,4 +1,5 @@
 // 差分のミニマップの計算と操作
+import { RANGE_DIFF_CLASS } from "@/shared/core/body-links";
 import { NO_VALUE, PRESS_SLOP_PX } from "@/shared/core/format";
 import { h } from "@/shared/core/dom-parts";
 
@@ -61,7 +62,7 @@ const MINIMAP_TARGET_SELECTOR = [
   ".diagram.df-frame",
   ".df-raw .df-line.df-add",
   ".df-raw .df-line.df-del",
-  ".html-diff-range",
+  `.${RANGE_DIFF_CLASS}`,
 ].join(", ");
 
 /** 要素が見えているか（畳んだ Raw などは矩形を持たない） */
@@ -84,7 +85,7 @@ const isNewKey = (row: Element): boolean => {
 
 /** マーカーにする要素の種類 */
 const minimapKindOf = (element: Element): MinimapKind => {
-  if (element.matches(".diagram, .html-diff-range")) return "chg";
+  if (element.matches(`.diagram, .${RANGE_DIFF_CLASS}`)) return "chg";
   if (element.matches(".df-kv")) return isNewKey(element) ? "add" : "chg";
   return element.matches('.df-del, [data-kind="del"]') ? "del" : "add";
 };
@@ -98,7 +99,7 @@ const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
     if (!isRendered(element)) continue;
     if (element.matches(".diagram") && [...element.querySelectorAll(".df-raw")].some(isRendered)) continue;
     // 埋め込んだ HTML の範囲の差分は、中の Raw の行を取得せず、範囲の差分の高さにマーカーを 1 つ配置する
-    if (element.matches(".df-line") && element.closest(".html-diff-range") !== null) continue;
+    if (element.matches(".df-line") && element.closest(`.${RANGE_DIFF_CLASS}`) !== null) continue;
     const kind = minimapKindOf(element);
     const previous = found.at(-1);
     const follows = previous !== undefined && previous.frame === null && previous.last.nextElementSibling === element;
@@ -106,7 +107,7 @@ const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
       // 削除した塊のすぐ後ろの追加した塊: 書き換えた箇所
       previous.kind = "chg";
       previous.last = element;
-    } else if (previous !== undefined && follows && previous.kind === kind && !element.matches(".html-diff-range")) {
+    } else if (previous !== undefined && follows && previous.kind === kind && !element.matches(`.${RANGE_DIFF_CLASS}`)) {
       // 続く同じ種類の塊・行
       previous.last = element;
     } else {

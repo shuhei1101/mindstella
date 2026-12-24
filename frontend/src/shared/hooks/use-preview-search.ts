@@ -29,8 +29,8 @@ declare module "@tanstack/react-router" {
 /** search の変更 */
 type Patch = Partial<PreviewSearch>;
 
-/** 音声入力の入力欄の画面（詳細パネル・詳細の全画面の項目か、コメントの一覧のスレッドか新規スレッド） */
-export type VoiceTarget = { item: string; full: boolean } | { thread: string | null } | { review: true };
+/** 音声入力の入力欄の画面（詳細パネル・詳細の全画面の項目か、ローカルルールのペインか、コメントの一覧のスレッドか新規スレッド） */
+export type VoiceTarget = { item: string; full: boolean } | { rule: true } | { thread: string | null } | { review: true };
 
 /** search と操作 */
 type PreviewSearchApi = {
@@ -250,13 +250,20 @@ export const usePreviewSearch = (): PreviewSearchApi => {
         apply({ panel: "comments", thread: target.thread ?? undefined, review: undefined }, true);
         return;
       }
+      if ("rule" in target) {
+        const closed: Patch = { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined };
+        // ペインを開いていれば左のパネルだけを閉じ、開いていなければ詳細を閉じて履歴に追加する
+        if (search.rule !== undefined && search.id === undefined) apply(closed, true);
+        else pushTrail(LOCAL_RULE_TARGET, { ...closed, rule: "1", id: undefined, full: undefined, h: undefined }, false);
+        return;
+      }
       const full = target.full ? "1" : undefined;
       if (search.id === target.item && search.full === full) {
         apply({ panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, true);
         return;
       }
       const items = [...trail.items.slice(0, trail.position + 1), target.item];
-      void navigate({ search: (previous) => ({ ...previous, id: target.item, full, h: undefined, panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }), state: (previous) => ({ ...previous, trail: { items, position: trail.position + 1, seqs: [...(trail.seqs ?? []).slice(0, trail.position + 1), seq + 1] }, fromList: false, tabPicked: false, seq: seq + 1 }) });
+      void navigate({ search: (previous) => ({ ...previous, id: target.item, full, h: undefined, rule: undefined, panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }), state: (previous) => ({ ...previous, trail: { items, position: trail.position + 1, seqs: [...(trail.seqs ?? []).slice(0, trail.position + 1), seq + 1] }, fromList: false, tabPicked: false, seq: seq + 1 }) });
     },
     openFromSearch: (tab, id) => {
       const { diff, panel, thread, review, tstatus, ttag } = search;

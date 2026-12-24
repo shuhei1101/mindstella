@@ -587,9 +587,6 @@ mismatches:
     name: hideTermTip
     kind: missing_in_doc
   - file: frontend/src/shared/core/term-tips.ts
-    name: scrollToHeading
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/term-tips.ts
     name: termTip
     kind: missing_in_doc
   - file: frontend/src/shared/core/voice.ts
@@ -717,9 +714,6 @@ mismatches:
     kind: missing_in_doc
   - file: frontend/src/shared/stores/voice-store.ts
     name: voiceEditingOf
-    kind: missing_in_doc
-  - file: frontend/src/shared/stores/voice-store.ts
-    name: voiceTargetOf
     kind: missing_in_doc
   - file: frontend/src/testing/fake-canvas.ts
     name: CanvasCall

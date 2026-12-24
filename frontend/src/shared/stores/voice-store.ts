@@ -26,6 +26,8 @@ type VoiceInput = {
   view: VoiceView;
   /** トップバーに出す入力欄の名前 */
   label: string;
+  /** マイクを押したときの入力欄の文字（再読み込みで戻した録音は null） */
+  body: string | null;
   /** マイクを押したときの選んだ範囲 */
   selection: { start: number; end: number };
 };
@@ -86,9 +88,13 @@ type VoiceState = {
   notice: VoiceNotice | null;
   /** 入力欄が画面に無い間に終わった結果 */
   results: Record<string, VoiceResult>;
+  /** 録音していた書き込みへの切り替えで閉じた修正の入力に、入力していた文字（レビュー中の書き込みの ID ごと） */
+  reviewBodies: Record<string, string>;
+  /** 最後に受けた、録音していた入力欄を開く要求（参照が変わったことを購読へ通知する） */
+  opening: Pick<VoiceInput, "destination" | "view"> | null;
 };
 
-const useVoiceStore = create<VoiceState>()(() => ({ session: null, notice: null, results: {} }));
+const useVoiceStore = create<VoiceState>()(() => ({ session: null, notice: null, results: {}, reviewBodies: {}, opening: null }));
 
 /** 録音中・一時停止中か（本文の動画・音声を再生させない間） */
 const isCapturingPhase = (session: VoiceSession | null): boolean => session?.phase === "recording" || session?.phase === "paused";
@@ -516,6 +522,9 @@ const dropReviewResults = (drop: (destination: Extract<VoiceDestination, { revie
 /** 記録を再読み込みしたとき、向けた先の項目・スレッド・レビュー中の書き込みが無ければ録音を捨てて通知し、無くなった書き込みの修正の結果も削除する */
 export const discardVoice = (exists: (destination: VoiceDestination) => boolean): void => {
   dropReviewResults((destination) => !exists(destination));
+  for (const id of Object.keys(useVoiceStore.getState().reviewBodies)) {
+    if (!exists({ review: id, thread: null, target: null })) dropReviewBody(id);
+  }
   const { session } = useVoiceStore.getState();
   if (session === null || exists(session.destination)) return;
   // 残っている録音は捨てずに、行き先が無い録音として残す
@@ -534,6 +543,7 @@ export const discardVoice = (exists: (destination: VoiceDestination) => boolean)
 /** 削除・送信した書き込みの修正の入力の録音と結果を、再読み込みを待たずに捨てる（録音・文字起こし中なら通知する） */
 export const discardReviewVoice = (ids: readonly string[]): void => {
   dropReviewResults((destination) => ids.includes(destination.review));
+  ids.forEach(dropReviewBody);
   const { session } = useVoiceStore.getState();
   if (session === null || !isReview(session.destination) || !ids.includes(session.destination.review)) return;
   abandon();
@@ -541,19 +551,65 @@ export const discardReviewVoice = (ids: readonly string[]): void => {
   logReload("voice_discard", { caller: "discard_review_voice", outcome: "abandoned" });
 };
 
+/** 開く画面が同じか、どちらも詳細（詳細パネルと詳細の全画面は、同じ行の修正の入力を行き来する）か */
+export const isSameVoiceScreen = ({ a, b }: { a: VoiceView; b: VoiceView }): boolean => {
+  const isDetail = (view: VoiceView): boolean => view === "panel" || view === "full";
+  return a === b || (isDetail(a) && isDetail(b));
+};
+
+/** 録音していた書き込みへの切り替えで閉じる修正の入力の文字を残す（同じ書き込みは上書きする） */
+export const keepReviewBody = ({ id, body }: { id: string; body: string }): void => {
+  useVoiceStore.setState((state) => ({ reviewBodies: { ...state.reviewBodies, [id]: body } }));
+};
+
+/** 残した修正の入力の文字を破棄する */
+export const dropReviewBody = (id: string): void => {
+  useVoiceStore.setState((state) => (id in state.reviewBodies ? { reviewBodies: Object.fromEntries(Object.entries(state.reviewBodies).filter(([kept]) => kept !== id)) } : state));
+};
+
+/** 書き込みの修正の入力を開くときに入れる文字（画面に無い間に終わった結果・録音を始めたときの文字・残した文字の順。無ければ null） */
+export const reviewBodyOf = (id: string): string | null => {
+  const { session, results, reviewBodies } = useVoiceStore.getState();
+  const result = Object.entries(results).find(([key]) => {
+    const destination = targets.get(key)?.destination;
+    return destination !== undefined && isReview(destination) && destination.review === id;
+  });
+  if (result !== undefined) return result[1].body;
+  if (session !== null && isReview(session.destination) && session.destination.review === id && session.body !== null) return session.body;
+  return reviewBodies[id] ?? null;
+};
+
+/** 録音の向けた先がその書き込みの修正なら、録音が持つ入力欄の文字を合わせる */
+export const syncVoiceBody = ({ id, body }: { id: string; body: string }): void => {
+  const { session } = useVoiceStore.getState();
+  if (session === null || !isReview(session.destination) || session.destination.review !== id) return;
+  useVoiceStore.setState({ session: { ...session, body } });
+};
+
+/** 録音していた入力欄を開く要求を購読へ通知し、向けた先と開く画面を返却する（録音を始めていない入力欄は通知せずに null）。画面を移る前に呼ぶ */
+export const openVoice = (key: string): Pick<VoiceInput, "destination" | "view"> | null => {
+  const target = targets.get(key);
+  if (target === undefined) return null;
+  useVoiceStore.setState({ opening: { ...target } });
+  return target;
+};
+
+/** 録音していた入力欄を開く要求を受けるたびに呼ぶ関数を登録し、やめる関数を返却する */
+export const onVoiceOpen = (listener: (target: Pick<VoiceInput, "destination" | "view">) => void): (() => void) =>
+  useVoiceStore.subscribe((state, previous) => {
+    if (state.opening !== null && state.opening !== previous.opening) listener(state.opening);
+  });
+
 /** 画面で録音中か、結果を待っている修正の入力の書き込みの ID（無ければ null） */
 export const voiceEditingOf = (view: VoiceView): string | null => {
   const { session, results } = useVoiceStore.getState();
-  if (session !== null && session.view === view && isReview(session.destination)) return session.destination.review;
+  if (session !== null && isSameVoiceScreen({ a: session.view, b: view }) && isReview(session.destination)) return session.destination.review;
   for (const key of Object.keys(results)) {
     const target = targets.get(key);
-    if (target !== undefined && target.view === view && isReview(target.destination)) return target.destination.review;
+    if (target !== undefined && isSameVoiceScreen({ a: target.view, b: view }) && isReview(target.destination)) return target.destination.review;
   }
   return null;
 };
-
-/** 入力欄の向けた先と開く画面（録音を始めていない入力欄は null） */
-export const voiceTargetOf = (key: string): Pick<VoiceInput, "destination" | "view"> | null => targets.get(key) ?? null;
 
 /** 通知を閉じる。行き先が無い録音の文字起こしの結果を閉じたら、次の戻す対象を取る */
 export const dismissVoiceNotice = (): void => {
@@ -588,6 +644,7 @@ export const restoreVoice = async (workspace: string, exists: (destination: Voic
     destination: kept.destination,
     view: kept.view,
     label: kept.label,
+    body: null,
     selection: kept.selection,
     phase: "restored",
     finishing: null,
@@ -664,5 +721,5 @@ export const resetVoiceStore = (): void => {
   starting = false;
   restoreContext = null;
   targets.clear();
-  useVoiceStore.setState({ session: null, notice: null, results: {} });
+  useVoiceStore.setState({ session: null, notice: null, results: {}, reviewBodies: {}, opening: null });
 };

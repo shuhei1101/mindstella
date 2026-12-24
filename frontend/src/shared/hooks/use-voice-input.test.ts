@@ -199,7 +199,7 @@ describe("useVoiceInput", () => {
     expect(stoppedWhileAway).toBe(0);
     await waitFor(() => expect(again.result.current.status).toBe("sent"));
     again.unmount();
-    await startVoice({ key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel", label: "D-2 へのコメント", selection: { start: 0, end: 0 } });
+    await startVoice({ key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel", label: "D-2 へのコメント", body: "", selection: { start: 0, end: 0 } });
     const other = await renderVoice("");
     expect(other.result.current.voice).toBe("disabled");
     expect(other.result.current.voiceReason).toBe(VOICE_TEXT.busy);
@@ -294,7 +294,7 @@ describe("useVoiceInput の修正の入力", () => {
     vi.useFakeTimers();
     installFakeMedia();
     installFakeWakeLock();
-    await startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", selection: { start: 4, end: 4 } });
+    await startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", body: "", selection: { start: 4, end: 4 } });
     await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
     vi.useRealTimers();
     const transcribed: unknown[] = [];
@@ -318,5 +318,31 @@ describe("useVoiceInput の修正の入力", () => {
     // 検証
     expect(transcribed).toHaveLength(1);
     await waitFor(() => expect(rendered.result.current.status).toBe("inserted"));
+  });
+
+  // 画面から消えた入力欄へ戻った後も、録音を始めた位置へ挿入する（正常系）
+  test.each([
+    { name: "recording", stalled: false, expected: "確認: 案 A にする至急" },
+    { name: "stalled", stalled: true, expected: "確認: 至急案 A にする" },
+  ])("use_voice_input_when_remounted_selection ($name)", async ({ stalled, expected }) => {
+    // 準備
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    installFakeMedia();
+    installFakeWakeLock();
+    stubDelivery();
+    const onBodyChange = vi.fn();
+    const renderAt = (position: number) =>
+      renderPreviewHook("/", () =>
+        useVoiceInput({ key: "review:C-1", destination: { review: "C-1", thread: null, target: "D-1" }, view: "panel", label: "D-1 へのコメントの修正", body: "確認: 至急", onBodyChange, getSelection: () => ({ start: position, end: position }) }),
+      );
+    const first = await renderAt(4);
+    await act(() => first.result.current.onVoiceStart());
+    first.unmount();
+    act(() => { vi.advanceTimersByTime(stalled ? VOICE_STALL_MS : 0); });
+    const second = await renderAt(6);
+    // 実行
+    await act(() => second.result.current.onVoiceDone("insert"));
+    // 検証
+    await waitFor(() => { expect(onBodyChange).toHaveBeenCalledWith(expected); });
   });
 });

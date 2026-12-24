@@ -26,7 +26,7 @@ afterEach(() => {
 const recordReviewEdit = async (): Promise<void> => {
   installFakeMedia();
   installFakeWakeLock();
-  await startVoice({ key: "review:C-1", destination: { review: "C-1", thread: "TH-1", target: null }, view: "review", label: "TH-1 への返信の修正", selection: { start: 0, end: 0 } });
+  await startVoice({ key: "review:C-1", destination: { review: "C-1", thread: "TH-1", target: null }, view: "review", label: "TH-1 への返信の修正", body: "", selection: { start: 0, end: 0 } });
 };
 
 describe("useAddComment", () => {

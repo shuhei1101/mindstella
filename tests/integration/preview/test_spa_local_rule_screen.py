@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
-from preview_fixture_types import WriteReviewPreview
+from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
 from preview_escape_helpers import blur_focus
 from preview_library_helpers import (
     LIBRARY_DRAWN_MS,
@@ -21,8 +21,14 @@ from preview_library_helpers import (
     hold_library,
     watch_loading,
 )
+from preview_review_edit_helpers import (
+    RECORDING_NAME,
+    open_edit_screen,
+    write_edit_workspace,
+)
 from preview_spa_helpers import SELECT_BETWEEN_JS, assert_beside, open_spa, press_selection_search
-from workspace_fixtures import MakeEdit, MakeItem
+from preview_voice_helpers import start_recording
+from workspace_fixtures import MakeComment, MakeEdit, MakeItem, MakeThread, WriteComments
 
 # ペインを開く search
 RULE_SEARCH = "?tab=decisions&rule=1"
@@ -708,3 +714,33 @@ def test_full_screen_escape_when_confirming(page: Page, write_edit_preview: Writ
     # 検証（2 回目）
     expect(_full(page)).to_have_count(0)
     expect(_pane(page)).to_be_visible()
+
+
+def test_full_screen_restored_when_recording_opened(
+    page: Page,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """全画面で録音していた入力欄を音声入力中の表示で開くと、ペインを閉じた後でも、全画面の「コメント」を開く（正常系）。"""
+    # 準備（全画面の修正の入力で録音し、全画面とペインを閉じる）
+    fake = start_fake_transcriber("done")
+    url, _ = write_edit_workspace(start_voice_preview, fake.url, make_item, make_thread, make_comment, write_comments, "rule")
+    open_edit_screen(page, url, "rule")
+    _pane(page).get_by_role("button", name="全画面表示").click()
+    full = _full(page)
+    row = full.locator("li[data-comment='C-1']")
+    row.get_by_role("button", name=re.compile("を修正$")).click()
+    form = row.locator("form[data-part=edit]")
+    start_recording(form)
+    full.get_by_role("button", name="元の大きさに戻す").click()
+    _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    expect(_pane(page)).to_have_count(0)
+    # 実行
+    page.get_by_role("banner").get_by_role("button", name=RECORDING_NAME).click()
+    # 検証
+    expect(full.get_by_role("button", name=re.compile("^コメント（"))).to_have_attribute("aria-pressed", "true")
+    expect(form.get_by_role("button", name="挿入", exact=True)).to_be_focused()

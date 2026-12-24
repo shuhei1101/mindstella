@@ -57,6 +57,15 @@ from preview_library_helpers import (
 from preview_locate_helpers import LOCATE_NAME, WIDE_SIZE, located_row
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
+from preview_review_edit_helpers import (
+    FIRST_BODY,
+    RECORDING_NAME,
+    edit_form,
+    edit_row,
+    open_edit,
+    open_edit_screen,
+    write_edit_workspace,
+)
 from preview_spa_helpers import (
     SELECT_BETWEEN_JS,
     assert_beside,
@@ -4041,3 +4050,60 @@ def test_escape_when_tooltip_shown(page: Page, spa_preview: str) -> None:
     page.keyboard.press("Escape")
     # 検証（2 回目）
     expect(_panel(page)).to_have_count(0)
+
+
+def test_edit_body_dropped_when_other_row_edited(
+    page: Page,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """録音していない行の書き換えている本文は、別の行の書き換えを始めた後と再読み込みした後に残さない（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _ = write_edit_workspace(start_voice_preview, fake.url, make_item, make_thread, make_comment, write_comments, "panel")
+    open_edit_screen(page, url, "panel")
+    open_edit(page, "panel", "C-1").locator("textarea").fill("捨てる文")
+    # 実行（別の行の書き換えを始める）
+    other = open_edit(page, "panel", "C-2")
+    # 検証
+    expect(edit_form(page, "panel", "C-1")).to_have_count(0)
+    expect(open_edit(page, "panel", "C-1").locator("textarea")).to_have_value(FIRST_BODY)
+    expect(other).to_have_count(0)
+    # 実行（書き換えている途中で再読み込みする）
+    edit_form(page, "panel", "C-1").locator("textarea").fill("捨てる文")
+    open_edit_screen(page, url, "panel")
+    # 検証
+    expect(edit_row(page, "panel", "C-1")).to_contain_text(FIRST_BODY)
+    expect(edit_form(page, "panel", "C-1")).to_have_count(0)
+
+
+def test_header_tab_comments_when_recording_opened(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: StartFakeTranscriber,
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """録音していた入力欄を音声入力中の表示で開くと「コメント」のタブを選び、別の項目へ移ると「本文」に戻す（正常系）。"""
+    # 準備（コメントの入力で録音し、別の項目を開く）
+    fake = start_fake_transcriber("done")
+    url, _ = start_voice_preview(fake.url, make_item("D-1"), make_item("D-2"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    start_recording(page.locator("form[data-id='D-1']"))
+    page.locator("[data-card='D-2']").click()
+    expect(_header_tab(_panel(page), "本文")).to_have_attribute("aria-pressed", "true")
+    # 実行
+    page.get_by_role("banner").get_by_role("button", name=RECORDING_NAME).click()
+    # 検証
+    expect(page).to_have_url(re.compile("id=D-1"))
+    expect(_header_tab(_panel(page), "コメント")).to_have_attribute("aria-pressed", "true")
+    # 実行（別の項目へ移る）
+    page.locator("[data-card='D-2']").click()
+    # 検証
+    expect(page).to_have_url(re.compile("id=D-2"))
+    expect(_header_tab(_panel(page), "本文")).to_have_attribute("aria-pressed", "true")

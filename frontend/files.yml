@@ -1967,6 +1967,16 @@ files:
   related:
   - to: MOD-965-1
     type: implements
+- path: src/shared/core/html-body-diff.test.ts
+  name: HTML の本文の差分の組み立ての単体テスト
+  description: HTML の本文の差分の組み立ての単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/html-body-diff.ts
+    type: tests
 - path: src/shared/core/html-body-diff.ts
   name: 'HTML の本文の差分の組み立て'
   description: 'HTML の本文の差分の組み立て。HTML の本文の差分の組み立てを変更するときに参照する。'
@@ -4033,6 +4043,25 @@ files:
   - topic:スレッド
   related:
   - to: MOD-988-4
+    type: implements
+- path: src/shared/hooks/use-review-editing.test.ts
+  name: 修正の入力の状態と録音していた書き込みへの切り替えの単体テスト
+  description: 修正の入力の状態と、録音していた書き込みへの切り替えの単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-review-editing.ts
+    type: tests
+- path: src/shared/hooks/use-review-editing.ts
+  name: 修正の入力の状態と録音していた書き込みへの切り替え
+  description: レビュー中の書き込みの修正の入力の状態と、録音していた書き込みへの切り替えを、修正の入力を持つ画面へ共通で渡す。修正の入力の開き方と残す文字を変更するときに参照する。
+  tags:
+  - tool:react
+  - topic:音声入力
+  related:
+  - to: MOD-1017-3
     type: implements
 - path: src/shared/hooks/use-voice-input.test.ts
   name: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの単体テスト
