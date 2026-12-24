@@ -76,7 +76,7 @@ functions:
       - name: test_main_when_workspace_unresolved
         case: 異常
         summary: ワークスペースを特定できなければ共通の決まりのみで続ける
-        condition: '`[compact]`。`parametrize`: 端末の設定のファイルが無い / ID の行が無い / `MINDSTELLA_WORKSPACE` が無い'
+        condition: '`[compact]`。`parametrize`: 端末の設定のファイルが無い / 端末の設定のファイルが UTF-8 でない / ID の行が無い / `MINDSTELLA_WORKSPACE` が無い'
         mock: なし（一時フォルダ）
         expected: 0 を返却し、R1 と `src`・`doc` を持ち、R2 と M1 を持たない。標準エラーに `[mindstella]` の行がある
         exception: ワークスペースを特定できない
@@ -105,8 +105,8 @@ functions:
     process: |-
       1. `MINDSTELLA_WORKSPACE` が無い場合、理由を出力して `None` を返却する
       2. 『project_index.py』の `settings_file`・`read_source_rows` で行を読み込む
-         - `ProjectIndexError` の場合、理由を出力して `None` を返却する
-      3. `find_source_row` で ID の行を検索し、`workspace_folder` のフォルダを返却する
+         - `ProjectIndexError`・`UnicodeDecodeError`（UTF-8 でない）の場合、理由を出力して `None` を返却する
+      3. `{"sources": 行の並び}` を `find_source_row` に指定して ID の行を検索し、`workspace_folder` のフォルダを返却する
          - 行が無い場合、理由を出力して `None` を返却する
     callees:
       - MOD-531-2#functions[settings_file]
@@ -140,7 +140,7 @@ functions:
       description: 設定に記載したままのパス
     process: |-
       1. 『store.py』の `check_settings` で設定を読み込む
-         - `WorkspaceNotFoundError`・`OSError` の場合、理由を出力して空の並びを返却する
+         - `WorkspaceNotFoundError`・`OSError`・`UnicodeDecodeError`（UTF-8 でない）の場合、理由を出力して空の並びを返却する
          - 問題がある場合、問題ごとに理由を出力する
       2. `compact_docs` が並びでなければ空の並び、並びなら文字列の要素を返却する
     unit_tests:
@@ -153,7 +153,7 @@ functions:
       - name: test_compact_paths_when_unreadable
         case: 異常
         summary: 設定を読み込めなければ理由を出力して空の並び
-        condition: '`parametrize`: `config.yaml` が無い / YAML として読み込めない'
+        condition: '`parametrize`: `config.yaml` が無い / YAML として読み込めない / UTF-8 でない'
         mock: なし（一時フォルダ）
         expected: 空の並びで、標準エラーに `[mindstella]` の行がある
         exception: 設定を読み込めない
@@ -168,3 +168,5 @@ notes:
     | 子プロセスのスクリプト（`resume_fallback.py`） | fallback・代替・注入・子プロセス・subprocess | `launch.py`（仮想環境の Python で起動する起動の手助け）・`session_hook.py`（標準ライブラリのみ） | 別に新規作成する。`launch.py` は起動のコマンドの処理で役割が異なり、`session_hook.py` は YAML を読み込めない |
     | `find_root` | workspace_folder・find_source_row・settings_file・`_session_workspace` | 『project_index.py』の 4 つの関数、『sessions.py』の `_session_workspace` | 4 つの関数を使用する。`_session_workspace` は project-index の API へ問い合わせるため使用しない |
     | `compact_paths` | compact_docs・check_settings・load_workspace | 『store.py』の `check_settings`・`load_workspace` | `check_settings` を使用する。`load_workspace` は記録も読み込むため使用しない |
+test_files:
+  - tests/unit/scripts/test_resume_fallback.py

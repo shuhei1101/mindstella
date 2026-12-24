@@ -6,7 +6,7 @@ components:
     title: コメントの入力
     kind: コンポーネント
     usecase: 項目へコメントする
-    summary: 部品設計『コメントの入力.tsx』の props・イベント・状態を持つ。任意の props `formRef`（`RefObject<HTMLFormElement | null>`）を部品の `<form>` に付け、使う側が溜めた後にその form で `focusAfterAdded`（入力欄か「レビューに追加」へフォーカスを移す、同じファイルの関数）を呼ぶ。空白だけで溜めないときは入力欄へフォーカスを戻す。録音を終えた後のフォーカス（`useVoiceFocus`）は入力欄へ移す。音声入力で溜めた後の移動先は、使う側がキーボードで溜めた場合と同じく `focusAfterAdded` で決める。`useVoiceFocus` は返信の入力と共に使う。一時停止からの再開では「挿入」へ移さず、押した位置のボタンにフォーカスを残す。入力欄の右の音声入力のボタン（`VoiceButtons`、同じファイル）は、`voice` が `recording`・`transcribing` のとき一時停止、`paused` のとき録音を取り消す・再開、`restored` のとき残っている録音を破棄を並べ、どの場合も右に終え方の 2 つ（内部の部品 `FinishButtons`）を続ける。終え方の 2 つは、✓ の「挿入」（`onVoiceDone("insert")`）と右端のボタン（`onVoiceDone("submit")`）で、右端は引数 `submitKind` が `send` なら吹き出しのアイコンの「レビューに追加」、`edit` なら文字の「修正」にする。文字起こし中は全て押せなくし、引数 `finishing` のボタンを回るマーカー・「文字起こし中」・`aria-busy` にする。`data-focus` は、押せる間の「挿入」に `voice-insert`、文字起こし中の `finishing` のボタンに `voice-busy` を付ける（モジュール構成『preview-shell』がフォーカス先を探す）。一時停止の位置のボタンは同じ要素のまま中身（アイコン・読み上げの名前）だけを替え、「再開」を押したときは「録音を取り消す」が消える前に一時停止の位置へフォーカスを移す。「録音を取り消す」は部品の中で `voice-cancel-dialog.tsx` の `VoiceCancelDialog` を開き、確定したときだけ `onVoiceCancel` を呼ぶ。ボタン・波形・入力欄の最小の高さは、3 つの入力ともテーマの変数 `--mantine-size-comment-line`（モジュール構成『theme』）を参照する（タッチの端末では 44px）。残っている録音の案内は `voiceProgressShown`（同じファイル）で、`status` が `empty`・`failed`・`voice-failed` の間は出さずに理由を出す。モック作成で案を比べた `pausedLayout` の props と案 B のストーリーは削除する
+    summary: 部品設計『コメントの入力.tsx』の props・イベント・状態を持つ。任意の props `formRef`（`RefObject<HTMLFormElement | null>`）を部品の `<form>` に付け、使う側が溜めた後にその form で `focusAfterAdded`（入力欄か「レビューに追加」へフォーカスを移す、同じファイルの関数）を呼ぶ。空白だけで溜めないときは入力欄へフォーカスを戻す。録音を終えた後のフォーカス（`useVoiceFocus`）は、「挿入」と取り消しでは入力欄へ移す。右端のボタン（文字起こし中の `finishing` が `submit`）で終えた場合は、`voice` が `idle` に戻っても移さず、`status` が `voice-failed` になったときのみ入力欄へ移す。溜めた後の移動先は、使う側がキーボードで溜めた場合と同じく `focusAfterAdded` のみで決め、修正した後は使う側が「修正」のボタンへ移す（入力欄を経由しない）。`finishing` は `idle` に戻ると無くなるため、`useVoiceFocus` が文字起こし中の値を控える。`useVoiceFocus` は返信の入力と共に使う。一時停止からの再開では「挿入」へ移さず、押した位置のボタンにフォーカスを残す。入力欄の右の音声入力のボタン（`VoiceButtons`、同じファイル）は、`voice` が `recording`・`transcribing` のとき一時停止、`paused` のとき録音を取り消す・再開、`restored` のとき残っている録音を破棄を並べ、どの場合も右に終え方の 2 つ（内部の部品 `FinishButtons`）を続ける。終え方の 2 つは、✓ の「挿入」（`onVoiceDone("insert")`）と右端のボタン（`onVoiceDone("submit")`）で、右端は引数 `submitKind` が `send` なら吹き出しのアイコンの「レビューに追加」、`edit` なら文字の「修正」にする。文字起こし中は全て押せなくし、引数 `finishing` のボタンを回るマーカー・「文字起こし中」・`aria-busy` にする。`data-focus` は、押せる間の「挿入」に `voice-insert`、文字起こし中の `finishing` のボタンに `voice-busy` を付ける（モジュール構成『preview-shell』がフォーカス先を探す）。一時停止の位置のボタンは同じ要素のまま中身（アイコン・読み上げの名前）だけを替え、「再開」を押したときは「録音を取り消す」が消える前に一時停止の位置へフォーカスを移す。「録音を取り消す」は部品の中で `voice-cancel-dialog.tsx` の `VoiceCancelDialog` を開き、確定したときだけ `onVoiceCancel` を呼ぶ。ボタン・波形・入力欄の最小の高さは、3 つの入力ともテーマの変数 `--mantine-size-comment-line`（モジュール構成『theme』）を参照する（タッチの端末では 44px）。残っている録音の案内は `voiceProgressShown`（同じファイル）で、`status` が `empty`・`failed`・`voice-failed` の間は出さずに理由を出す。モック作成で案を比べた `pausedLayout` の props と案 B のストーリーは削除する
     refs:
       - CMP-489-8#
     unit_tests:
@@ -76,6 +76,12 @@ components:
         condition: '`voice: restored`・`elapsed: 42`。`parametrize`: `status: voice-failed`・`detail` あり / `status: empty`'
         mock: なし
         expected: 結果の行が理由の文で `残っている録音（0:42）` が無く、「残っている録音を破棄」・「挿入」・「レビューに追加」がある（2 つとも同じ）
+      - name: test_send_form_when_voice_finished_focus
+        case: 正常
+        summary: 右端のボタンで終えた後は、失敗した場合のみ入力欄へフォーカスを移す
+        condition: '`voice: transcribing` から `idle` に再描画する。`parametrize`: `finishing: insert` / `finishing: submit` で `status` が `idle` のまま、続けて `saved` / `finishing: submit` で続けて `status: voice-failed` / `finishing: submit` で同時に `status: voice-failed`'
+        mock: 入力欄の `focus` イベントを受ける `vi.fn`
+        expected: 入力欄が `focus` を 1 回受ける / 受けない / 1 回受ける / 1 回受ける
     container: frontend/src/shared/components/send-form.tsx
   - name: VoiceWave
     title: 録音中の波形

@@ -26,7 +26,7 @@ functions:
     description: |-
       - `voice` は、`micSupported()` が偽なら `disabled`（`VOICE_TEXT.noMicrophone`）、可否の `available` が偽なら `disabled`（`detail`）、`session` がほかの `key` なら `disabled`（`VOICE_TEXT.busy`）、自分の `key` なら `session.phase`（`stalled` は `restored` にする。`restored` で行き先が無い `orphan` のときは `disabled`）、それ以外は `idle`。`session` がほかの `key` の `restored`・`stalled` のときは `disabled`（`VOICE_TEXT.restoredBusy`）
       - `onVoiceStart` は `startVoice`、`onVoiceCancel` は `cancelVoice`、`onVoicePause` は `pauseVoice`、`onVoiceResume` は `resumeVoice` を呼ぶ。`onVoiceDone(finish)` は `session.phase` が `recording`・`paused`・`restored`・`stalled` のときだけ呼ぶ。`restored`・`stalled` の `onVoiceCancel` は残っている録音を破棄する（`cancelVoice`）。`elapsed`・`levels`・`finishing` は `session` から参照する（`finishing` は文字起こし中以外は `undefined`）
-      - `onVoiceDone` は、引数の終え方（`VoiceFinish`）と、部品が付いているかを返す関数で `finishVoice` を呼ぶ（記録の設定は参照しない）。部品が付いていれば結果をコピーし、`added` は引数 `onAdded` を `{count, away: false}` で呼んで `status` を `idle` にし（入力欄と箇所を空にすること・溜めた結果の表示・フォーカスは、使う側がキーボードで溜めた場合と同じ処理で行う）、`inserted` は中身を書き換え、`failed` は中身を残して `detail` を出す
+      - `onVoiceDone` は、引数の終え方（`VoiceFinish`）と、部品が付いているかを返す関数で `finishVoice` を呼ぶ（記録の設定は参照しない）。呼ぶ前に、前の結果の `status` を `idle` に戻す（残っている録音の文字起こしに失敗した後のやり直しで、前の `voice-failed` を今回の結果として扱わないため）。部品が付いていれば結果をコピーし、`added` は引数 `onAdded` を `{count, away: false}` で呼んで `status` を `idle` にし（入力欄と箇所を空にすること・溜めた結果の表示・フォーカスは、使う側がキーボードで溜めた場合と同じ処理で行う）、`inserted` は中身を書き換え、`failed` は中身を残して `detail` を出す
       - 向けた先がレビュー中の書き込みの修正（`{review, thread, target}`）のときも、同じく引数の終え方で `finishVoice` を呼ぶ。`edited` は中身を書き換え、レビュー中を再読み込みして、引数 `onEdited` を呼ぶ（使う側が修正の入力を閉じ、その行の「修正」のボタンへフォーカスを移す）。部品が外れている間に終わった `edited` は `results` に入らないため、レビュー中の再読み込みだけをして `onEdited` は呼ばない
       - 503 は可否の query のデータを返った `reason`・`detail` に書き換え、`voice` を `disabled` にする
       - 使う部品が外れても（unmount）・向けた先が変わっても録音と文字起こしは止めない。部品が付いたとき（mount）は `takeVoiceResult(key)` の結果があれば写す（`added` は `onAdded` を `{count, away: true}` で呼ぶ。使う側はフォーカスを動かさない）
@@ -95,6 +95,12 @@ functions:
         condition: '中身「確認: 至急」・カーソル 4 で録音し、unmount して、`getSelection` が末尾を返却する同じ `key` で mount し直す。`parametrize`: `onVoiceDone("insert")` / 途切れた後に `onVoiceDone("insert")`'
         mock: MSW と `vi.stubGlobal`
         expected: 中身の 4 文字目の後ろに文字起こしの結果が入る / 末尾に入る
+      - name: test_use_voice_input_when_retry_after_failed
+        case: 正常
+        summary: 失敗した後にやり直すと、前の失敗を先に取り除く
+        condition: '`session` が自分の `key` の `restored`。`POST /api/transcriptions` が 1 回目は 502、2 回目は応答を待たせてから `{text: x}`。`onVoiceDone("submit")` を 2 回呼ぶ'
+        mock: MSW と `vi.stubGlobal`
+        expected: 1 回目の後の `status` が `voice-failed`、2 回目の応答を待つ間の `status` が `idle`
     container: frontend/src/shared/hooks/use-voice-input.ts
 notes:
   単体テスト: 同じフォルダの `use-voice-input.test.ts` に置く（knowledge の規約『フォルダ構成』）

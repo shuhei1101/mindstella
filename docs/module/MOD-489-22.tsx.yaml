@@ -28,7 +28,7 @@ components:
         summary: 音声で項目へのコメントをレビュー中に溜める
         condition: 'D-1 の入力でマイクを押して「レビューに追加」。`POST /api/transcriptions` が `{text: 案 A にする}`、`POST /api/comments` が 201・`count: 3`。`parametrize`: 箇所が無い / 箇所を添えている / `useFocusAfterAddTarget` が `submit`'
         mock: MSW と `vi.stubGlobal`
-        expected: '`POST /api/comments` が `target: D-1`・`body: 案 A にする`（箇所を添えている場合は `loc` も）で 1 回呼ばれ、入力欄と箇所が空で「レビューに追加しました（レビュー中 3 件）。」。フォーカスが入力欄 / 入力欄 / 「レビューに追加」にある'
+        expected: '`POST /api/comments` が `target: D-1`・`body: 案 A にする`（箇所を添えている場合は `loc` も）で 1 回呼ばれ、入力欄と箇所が空で「レビューに追加しました（レビュー中 3 件）。」。フォーカスが入力欄 / 入力欄 / 「レビューに追加」にあり、`submit` では「レビューに追加」を押した後に入力欄が `focus` を受けない'
       - name: test_detail_comments_when_voice_inserted
         case: 正常
         summary: 録音中に項目を移っても続け、「挿入」で終えたら溜めない

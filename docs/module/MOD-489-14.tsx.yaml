@@ -29,7 +29,7 @@ components:
         summary: 音声で返信をレビュー中に溜める
         condition: 'オープンの TH-1 の返信の入力でマイクを押して「レビューに追加」。`POST /api/transcriptions` が `{text: x}`、`POST /api/comments` が 201・`count: 3`。`parametrize`: `useFocusAfterAddTarget` が `input` / `submit`'
         mock: MSW と `vi.stubGlobal`
-        expected: '`POST /api/comments` が `{thread: TH-1, body: x}` で 1 回呼ばれ、入力欄が空で「レビューに追加しました（レビュー中 3 件）。」。フォーカスが入力欄 / 「レビューに追加」にある'
+        expected: '`POST /api/comments` が `{thread: TH-1, body: x}` で 1 回呼ばれ、入力欄が空で「レビューに追加しました（レビュー中 3 件）。」。フォーカスが入力欄 / 「レビューに追加」にあり、`submit` では「レビューに追加」を押した後に入力欄が `focus` を受けない'
       - name: test_thread_view_when_voice_inserted
         case: 正常
         summary: 「挿入」で終えた返信は溜めない
