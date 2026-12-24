@@ -174,7 +174,7 @@ args:
     type: integer
     required: true
     choices: 0 以上
-    description: その値を持つ項目の件数
+    description: その条件以外の条件で絞った項目のうち、その値を持つ件数
   - name: texts[].key
     type: string
     required: true

@@ -12,7 +12,7 @@ args:
     type: enum
     required: true
     choices: default・created・updated
-    description: 並べ替えのキー。順に、既定の並び・作成日時・更新日時
+    description: 並べ替えのキー。順に、連番・作成日時・更新日時
   - name: value.dir
     type: enum
     required: true
