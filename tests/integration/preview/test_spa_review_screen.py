@@ -674,7 +674,7 @@ def test_row_target_when_local_rule(page: Page, write_review_preview: WriteRevie
 
 
 def test_row_buttons_label_when_local_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
-    """ローカルルールへ向けた新規スレッドの行の「修正」「削除」の読み上げの名前は、「CLAUDE.md へのコメント」で始める（正常系）。"""
+    """ローカルルールへ向けた新規スレッドの行の「修正」「削除」と修正の入力欄の読み上げの名前は、「CLAUDE.md へのコメント」で始める（正常系）。"""
     # 準備・実行
     url, _ = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target="local-rule", body="出典の書き方も決める"), make_comment("C-62", target="D-1")))
     open_spa(page, url, "?tab=decisions&panel=comments&review=1")
@@ -682,6 +682,10 @@ def test_row_buttons_label_when_local_rule(page: Page, write_review_preview: Wri
     expect(_row(page, "C-61").get_by_role("button", name="CLAUDE.md へのコメントを修正", exact=True)).to_be_visible()
     expect(_row(page, "C-61").get_by_role("button", name="CLAUDE.md へのコメントを削除", exact=True)).to_be_visible()
     expect(_row(page, "C-62").get_by_role("button", name="D-1 へのコメントを修正", exact=True)).to_be_visible()
+    # 実行
+    _row(page, "C-61").get_by_role("button", name="CLAUDE.md へのコメントを修正", exact=True).click()
+    # 検証
+    expect(_row(page, "C-61").get_by_role("textbox", name="CLAUDE.md へのコメントの本文", exact=True)).to_be_visible()
 
 
 # 1 行に収まらない長いタイトル（途中で折り返せない）

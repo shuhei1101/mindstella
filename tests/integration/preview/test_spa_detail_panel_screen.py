@@ -4171,6 +4171,34 @@ def test_title_wraps_when_diff(page: Page, make_workspace: MakeWorkspace, make_i
 
 
 @pytest.mark.parametrize("size", WRAP_SIZES, ids=["w1280", "w390"])
+def test_title_wraps_when_new(page: Page, make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, size: ViewportSize) -> None:
+    """差分の表示の間、追加された項目の長いタイトルも折り返し、新規の札を領域の中に出す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    added = write_tool(
+        call_tool,
+        "add",
+        workspace=str(root),
+        kind="decisions",
+        item={"title": LONG_TITLE, "status": "未決定", "options": [{"key": "A", "content": "案 A"}]},
+    )
+    assert added.data is not None
+    committed = call_tool("commit", workspace=str(root), summary="検討事項を追加する")
+    assert committed.is_error is False, committed.text
+    result = call_tool("preview_url", workspace=str(root))
+    assert result.data is not None
+    # 実行
+    page.set_viewport_size(size)
+    open_spa(page, str(result.data["url"]), f"?tab=decisions&id={added.data['id']}&diff=V-1")
+    body = _panel(page).get_by_role("region", name="詳細の本文")
+    title = body.locator("h2[data-key=title]")
+    # 検証
+    expect(title).to_contain_text(LONG_TITLE)
+    expect(title).to_contain_text("新規")
+    assert_text_wrapped(body, title)
+
+
+@pytest.mark.parametrize("size", WRAP_SIZES, ids=["w1280", "w390"])
 @pytest.mark.parametrize(("area", "search"), WRAP_SCREENS)
 def test_link_wraps(page: Page, write_preview: WritePreview, make_item: MakeItem, size: ViewportSize, area: str, search: str) -> None:
     """「関連」のタブのリンクの長いタイトルを幅で折り返して全文を出し、アイコンを縮めない（正常系）。"""
