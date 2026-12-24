@@ -52,8 +52,10 @@ use_cases:
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
-    change: パネル・ドロワーを閉じた後のフォーカス（#1003）と、詳細のタイトル・リンクの折り返し（#1010）の期待値を追加する
-    status: todo
+    change: 制約「パネルを閉じた後のフォーカス」と、左のパネルを指して開く場合・左のパネルから項目を開く場合の正常系を追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:14:36.557126+00:00'
   - page: docs/screen/SCR-489-11.tsx.yaml
     new: false
     change: return_focus に、保存待ちのボタンが無い場合の移動先を追加する（#1003）
