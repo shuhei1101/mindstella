@@ -22,7 +22,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-17.yaml
     impact: changed
-    detail: 受け付けなくなった mdmark のタグを設定したワークスペースを、移し替えで latest へ戻して報告する（#998）
+    detail: 受け付けなくなった mdmark のタグを設定したワークスペースを、移し替えで v0.15.0 以前は latest、v0.16.0 は v0.17.0 へ書き換えて報告する（#998）
     depends_on:
       - docs/scenario/SC-489-36.yaml
   - kind: single
@@ -62,31 +62,45 @@ docs:
   - page: docs/interface/IF-489-18.yaml
     new: false
     change: mdmark の ref の解決で受け付けるタグの下限を変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
   - page: docs/interface/IF-489-51.yaml
     new: false
     change: 受け付けないタグの扱いの範囲と、例のタグを変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
   - page: docs/interface/IF-489-52.yaml
     new: false
-    change: v0.14.0 の手順の末尾に、受け付けなくなった mdmark のタグを latest へ戻す手順を追加する（#998）
-    status: todo
+    change: v0.14.0 の手順の末尾に、v0.16.0 の mdmark のタグを v0.17.0 へ書き換える手順を追加する（#998）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
   - page: docs/interface/IF-489-55.yaml
     new: false
     change: 設定 mdmark.version が受け付けるタグの下限と、例のタグを変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
   - page: docs/interface/IF-489-70.yaml
     new: false
     change: 差分の表示の間の見出しの名前とリンクの動作（#1009）、「入力欄を開く」で修正の入力を開く動作（#1011）、受け付ける mdmark のバージョン（#998）を修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
   - page: docs/architecture/ARCH-489-1.yaml
     new: false
     change: 画面が読み込む mdmark の受け付けるタグの下限を変更する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: mdmark-view の指定 fill を追加し、制限「ボードの高さ」と、受け付けるタグの範囲を修正する（#998）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T00:28:10.292122+00:00'
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: 見出しのリンクと埋め込んだ HTML の差分に、差分の表示の間の動作を追加する（#1009）。残っている録音から修正の入力を開くときのタブの切り替えを追加する（#1011）
@@ -109,7 +123,7 @@ docs:
     status: todo
   - page: docs/module/MOD-1017-2.py.yaml
     new: true
-    change: 受け付けなくなった mdmark のタグを latest へ戻す移し替えの変換のモジュール構成を新規作成する（#998）
+    change: v0.16.0 の mdmark のタグを v0.17.0 へ書き換える移し替えの変換のモジュール構成を新規作成する（#998）
     status: todo
   - page: docs/module/MOD-489-168.yaml
     new: false
