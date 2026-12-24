@@ -19,7 +19,7 @@ constants:
     title: 受け付けない最後のタグ
     container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/reset_unsupported_mdmark_version.py
     usecase: 記録の形式の移行
-    summary: このバージョン以前のタグを `latest` へ書き換える（『mdmark_ref.py』の `SUPPORTED_TAG_AFTER` と同じ値。移行の変換はそのバージョンの形式を自分で持つ）
+    summary: このバージョン以前のタグを `latest` へ書き換える（移行の変換はそのバージョンの形式を自分で持つ。『mdmark_ref.py』の `SUPPORTED_TAG_AFTER` を後から上げても変えない）
     value: (0, 15, 0)
   - name: LATEST
     title: 戻す先の値

@@ -54,6 +54,7 @@ directory: |-
             removed_kinds_to_plural.py 削除した項目の種類を複数形へ書き換える変換
             reset_unsupported_mdmark_version.py 受け付けない mdmark のタグを latest へ戻す変換
             remove_transcription_action.py 設定と保存待ちの編集から文字起こし後の挙動を削除する変換
+            raise_mdmark_version_with_fill.py fill を持たない mdmark のタグを v0.17.0 へ書き換える変換
       schemas/
         migration-steps.schema.json    steps.yaml の構造
       scripts/
@@ -109,4 +110,5 @@ notes:
   削除した項目の種類を複数形にする手順: '`migrations/v0.14.0/steps.yaml` の 11 つ目に `call`（`script: removed_kinds_to_plural`、`destructive: true`）を並べる。`scripts/removed_kinds_to_plural.py` が `migrate(root)` を持ち（モジュール構成『removed_kinds_to_plural.py』）、単体テストは `tests/unit/scripts/test_removed_kinds_to_plural.py` に配置する。`schemas/changes.schema.json` の削除した項目の `kind` の `enum` を複数形にする。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `kinds.py` を import せず、単数形と複数形の対応を自分で持つ'
   受け付けない mdmark のタグを latest へ戻す手順: '`migrations/v0.14.0/steps.yaml` の 12 つ目に `call`（`script: reset_unsupported_mdmark_version`、`destructive: true`）を並べる。`scripts/reset_unsupported_mdmark_version.py` が `migrate(root)` を持ち（モジュール構成『reset_unsupported_mdmark_version.py』）、単体テストは `tests/unit/scripts/test_reset_unsupported_mdmark_version.py` に配置する。戻したタグは報告の行 `config.yaml: mdmark.version: {タグ}` で返却し、『migrator.py』の `migrate` が `not_carried` にする。設定のスキーマは変えない。プラグインのバージョンは v0.14.0 のまま（規約『移し替えの手順の追加』）'
   文字起こし後の挙動を削除する手順: '`migrations/v0.14.0/steps.yaml` の 13 つ目に `call`（`script: remove_transcription_action`、`destructive: true`）を並べる。`scripts/remove_transcription_action.py` が `migrate(root)` を持ち（モジュール構成『remove_transcription_action.py』）、単体テストは `tests/unit/scripts/test_remove_transcription_action.py` に配置する。`schemas/settings.schema.json` の `transcription` から `action` を削除する。プラグインのバージョンは v0.14.0 のまま（規約『移し替えの手順の追加』）。変換はプラグインの `edits.py` を import せず、このバージョンの形式を自分で組み立てる'
+  fill を持たない mdmark のタグを書き換える手順: '`migrations/v0.14.0/steps.yaml` の 14 つ目に `call`（`script: raise_mdmark_version_with_fill`、`destructive: true`）を並べる。`scripts/raise_mdmark_version_with_fill.py` が `migrate(root)` を持ち（モジュール構成『raise_mdmark_version_with_fill.py』）、単体テストは `tests/unit/scripts/test_raise_mdmark_version_with_fill.py` に配置する。書き換える前のタグは、12 つ目の手順と同じ形式の報告の行で返却する。設定のスキーマは変えない。プラグインのバージョンは v0.14.0 のまま（規約『移し替えの手順の追加』）'
 visibility: internal

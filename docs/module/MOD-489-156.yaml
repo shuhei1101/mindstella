@@ -86,7 +86,7 @@ notes:
 
     | 層 | モジュール | 同じ層どうし |
     | --- | --- | --- |
-    | 1 | `temp_server` | - |
+    | 1 | `temp_server`・`reflection_restart` | 互いに import しない |
     | 2 | `server`・`launch` | 互いに import しない |
     | 3 | `api`・`startup`・`usage_watch` | import してよい |
     | 4 | `workspaces` | - |

@@ -57,6 +57,9 @@ data_models:
       - name: onmdmark-item-click
         type: '(event: CustomEvent<{ key: string }>) => void'
         description: 項目の押下（`mdmark-item-click`）の受け取り
+      - name: fill
+        type: boolean
+        description: '`true` でボードを要素の高さに収め、中で縦・横にスクロールさせる（mdmark の shuhei1101/mdmark#1008。`v0.17.0` 以降）'
   - name: MdmarkCommentQuote
     title: 選んだ箇所
     container: frontend/src/shared/adapters/mdmark-elements.ts

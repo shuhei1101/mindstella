@@ -100,6 +100,12 @@ components:
         condition: 本文のタブを描く
         mock: MSW
         expected: スクロール領域が `data-selection-scope` を持ち、`focus()` でフォーカスを受ける
+      - name: test_local_rule_panel_when_comments_while_editing
+        case: 正常
+        summary: 本文の入力の途中で「コメント」のタブを選んでも、入力を残す
+        condition: 「編集する」を押して文字を入力し、`view.tab` を `comments` にして描き直し、「本文」を押す
+        mock: MSW
+        expected: 「コメント」の間は切り替えのボタンがあり、「本文」に戻ると入力していた文字がある
     container: frontend/src/features/settings/local-rule/local-rule-panel.tsx
 notes:
   単体テスト: 同じフォルダの `local-rule-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -108,4 +114,5 @@ notes:
   全画面のモーダルの描き方: '部品『モーダルの土台』（`ModalFrame`）の `titleHidden` と、`modalProps` の `size`（90%）と、`returnFocusTo`（描き直したペインの「全画面表示」のボタン、見出しの順で返却する関数）を指定する。ボタンは狭い幅で `display: none` になりフォーカスを受けないため、その場合は見出しへ移る'
   ツールチップ: 閉じるの `data-tooltip` は「閉じる」にする。ペインは Esc で閉じないため「（Esc）」を付けず、『use-escape-close』にも登録しない。元の大きさに戻すの `data-tooltip` は「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）にする
   選んだ箇所の入口を閉じた後のフォーカス: 本文とコメントのタブのスクロール領域に `data-selection-scope` と `tabIndex={-1}` を付ける。『use-escape-close』が、選んだ箇所の入口を Esc で閉じる際のフォーカスの移り先にする
+  選んだタブと全画面: 選んだタブと全画面は、`useState` の代わりに props `view`（`{ tab, full }`）と `onView` で受ける（持つのは『preview-shell』。トップバーから「コメント」のタブと全画面を選ぶため）。`DetailComments`・`DetailReviewComments` の `view` には、全画面なら `"full"`、ペインなら `"panel"` を指定する。本文の入力を開いたまま「コメント」のタブを選んだ場合は、本文とコメントの切り替えとコメントの入力を出し、「本文」を押すと入力の途中に戻る（隠すのは、本文の入力を開いて「本文」のタブを選んでいる間のみ）
 visibility: internal

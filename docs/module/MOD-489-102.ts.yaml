@@ -6,7 +6,7 @@ functions:
     title: 見出しのリンク
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: '見出しに `h` の値の ID と # のリンクを付ける'
+    summary: '見出しに `h` の値の名前と # のリンクを付ける。差分の表示の間の名前は、インターフェース定義『プレビューを開く』の制約「差分の表示での見出し」のとおり決める'
     args:
       - name: root
         type: HTMLElement
@@ -26,7 +26,31 @@ functions:
         condition: 同じ見出しが 2 つ
         mock: なし
         expected: 2 つ目の ID の末尾が `-1`
+      - name: test_link_headings_when_embedded_diff
+        case: 正常
+        summary: 変更前と変更後の同じ見出しに同じ名前を付ける
+        condition: 範囲の前に「概要」、範囲の変更前に「目的」「概要」、変更後に「目的」「概要」、範囲の後ろに「目的」を持つ本文
+        mock: なし
+        expected: 変更前と変更後の名前がどちらも `目的`・`概要-1`、範囲の後ろが `目的-1`
+      - name: test_link_headings_when_removed_in_embedded_diff
+        case: 正常
+        summary: 変更前にのみある見出しは、今の本文と重ならない名前にする
+        condition: 2 つの範囲の変更前に「目的」が 2 つずつ、変更後に 1 つずつある本文
+        mock: なし
+        expected: 1 つ目の範囲が `目的`・`目的-2`、2 つ目の範囲が `目的-1`・`目的-3`。変更後は `目的`・`目的-1`
+      - name: test_link_headings_when_removed_block
+        case: 正常
+        summary: 削除したブロックの見出しは数えない
+        condition: '`.mdmark-diff-block[data-kind="del"]` の中の「付録」の後ろに、今の「付録」を持つ本文'
+        mock: なし
+        expected: '今の「付録」が `付録`。削除した見出しに `data-heading` と # のリンクが無い'
     container: frontend/src/shared/core/body-links.ts
+    process: |-
+      1. 今の本文の見出し（削除したブロック `REMOVED_DIFF_BLOCK` の中と、変更前の描いた結果 `[data-range-view="before"]` の中を除く）を文書の順に数え、名前を付ける
+      2. 変更前の描いた結果の見出しは、範囲（`.html-diff-range`）ごとに、範囲の直前までの同じ文言の数に続けて数える
+         - 変更後の描いた結果（`[data-range-view="after"]`）の同じ文言の数を超えた見出しは、今の本文全体の同じ文言の数に続く番号にし、範囲をまたいで番号を続ける
+      3. 名前を付けた見出しに `data-heading` と # のリンクを付ける。削除したブロックの見出しには付けない
+      4. 本文の `#` で始まるリンクを、見出しへの移動とまとまりのリンクにする（今の処理のまま）
   - name: linkBody
     title: 本文のマーカーと項目のリンク
     kind: 関数

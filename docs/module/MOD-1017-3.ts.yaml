@@ -1,0 +1,73 @@
+id: MOD-1017-3
+title: プレビュー / use-review-editing
+lead: レビュー中の書き込みの修正の入力で、書き換えている 1 行の状態（開く・書き換える・閉じる）と、録音していた書き込みへの切り替えを持つ。レビュー中の書き込みの画面・スレッド・詳細のコメントが使用する。
+visibility: internal
+functions:
+  - name: useReviewEditing
+    title: 修正の入力の状態
+    kind: フック
+    container: frontend/src/shared/hooks/use-review-editing.ts
+    usecase: 音声でコメントする
+    summary: 書き換えている行を返却し、録音していた入力欄を開く要求を受けて、録音していた書き込みの修正の入力へ切り替える
+    args:
+      - name: view
+        type: VoiceView
+        required: true
+        description: 画面の種類（`review`・`thread`・`panel`・`full`）
+      - name: items
+        type: readonly ReviewItem[]
+        required: true
+        description: 画面に並ぶレビュー中の書き込み
+    returns:
+      type: '{ editing: { id: string; body: string; error: string | null } | null; startEditing: (id: string) => void; changeBody: (body: string) => void; failEditing: (id: string, body: string, error: string) => void; stopEditing: () => void }'
+      description: 書き換えている行と操作。フォーカスの移動は、使用する画面が行う
+    process: |-
+      1. 初めの値は、`voiceEditingOf(view)` の書き込みが `items` にあればその行にする。本文は `reviewBodyOf(id)`、無ければ保存済みの本文にする（描画中はストアを書き換えない）
+      2. `startEditing` は、本文を `reviewBodyOf(id)`（無ければ保存済みの本文）にして開き、`dropReviewBody(id)` で残していた文字を破棄する。前の行は閉じる
+      3. `changeBody` は本文を書き換え、`syncVoiceBody(id, body)` で録音の状態が持つ本文も合わせる（途切れた録音・残っている録音の入力欄は書き換えられるため）
+      4. `stopEditing` は閉じる。残していた文字は 2 で破棄済みのため、次に開くと保存済みの本文になる
+      5. `onVoiceOpen`（voice-store の購読）で、録音していた入力欄を開く要求を受ける。向けた先が書き込みの修正でない場合は何もしない
+         - 同じ書き込みを書き換えている場合、何もしない
+         - ほかの書き込みを書き換えている場合、`keepReviewBody` で入力していた文字を残す
+         - 要求の書き込みが `items` にあり、同じ画面（`isSameVoiceScreen`）の場合、2 と同じくその行を開く。それ以外の場合、閉じる
+    unit_tests:
+      - name: test_use_review_editing
+        case: 正常
+        summary: 開いて書き換え、閉じると保存済みの本文に戻る
+        condition: 'C-1（本文「確認: 」）・C-2（「了解」）。C-2 を開いて「了解しました」に書き換え、`stopEditing` の後にもう一度開く'
+        mock: なし
+        expected: 書き換えた後の `editing.body` が「了解しました」、開き直した後が「了解」
+      - name: test_use_review_editing_when_voice_opened
+        case: 正常
+        summary: 録音していた書き込みへ切り替え、入力していた文字を残す
+        condition: '`review:C-1` を本文「確認: 至急、」で録音中に、C-2 を「了解しました」に書き換えて `openVoice("review:C-1")` を呼ぶ。続けて C-2 を開き、`stopEditing` の後にもう一度開く'
+        mock: '`vi.stubGlobal`'
+        expected: 'C-1 が開いて本文が「確認: 至急、」。C-2 は 1 回目が「了解しました」、2 回目が「了解」'
+      - name: test_use_review_editing_when_same_screen
+        case: 正常
+        summary: 開いている画面のまま、再読み込みの後に録音の行を開く
+        condition: '描いた後に `review:C-1` の `restored` を `session` に入れ、`openVoice` を呼ぶ。`parametrize`: `view` が `review` で録音も `review` / `panel` で録音が `full` / `thread` で録音が `review`'
+        mock: モジュール構成『voice-persist』（`vi.mock`）
+        expected: C-1 が保存済みの本文で開く / 同じく開く / `editing` が null
+      - name: test_use_review_editing_when_other_screen
+        case: 正常
+        summary: 別の画面で書き換えていた文字も残す
+        condition: '`view: panel` で C-2 を書き換え中に、`review` で録音した C-1 の `openVoice` を呼び、`view: review` で描いて C-2 を開く'
+        mock: '`vi.stubGlobal`'
+        expected: '`panel` の `editing` が null になり、`review` で開いた C-2 の本文が書き換えた文字'
+      - name: test_use_review_editing_when_mounted_while_recording
+        case: 正常
+        summary: 画面を開いたときに、録音の前に入力していた文字で開く
+        condition: '`review:C-1` を本文「確認: 至急、」で録音中に、`view: panel`・`full` で録音した画面を描き直す'
+        mock: '`vi.stubGlobal`'
+        expected: 'C-1 が「確認: 至急、」で開く'
+    refs:
+      - IF-489-70#constraints[録音していた入力欄を開く]
+      - MOD-489-254#
+notes:
+  単体テスト: 同じフォルダの `use-review-editing.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  状態の置き場所: 書き換えている行は、使用する画面のみが参照するため `useState` に持つ。残す文字は、画面をまたいで参照するため『voice-store』に持つ（knowledge の判定フローチャート『状態の置き場所』）。要求はストアの購読で受け、`useEffect` の中で購読と解除のみを行う（knowledge の規約『useEffect』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useReviewEditing` | editing・書き換え・修正の入力・voiceEditingOf | `review-view.tsx`・`thread-view.tsx`・`detail-comments.tsx` の `editing` の `useState`、『use-voice-input』 | 既存を広げる（共通の配置先へ移す）。同じ状態が 3 か所にあり、切り替えの処理を追加すると 3 か所とも変わる。『use-voice-input』は入力欄 1 つの録音を扱い、どの行を開くかを持たない |

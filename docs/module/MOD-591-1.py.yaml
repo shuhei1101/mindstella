@@ -75,10 +75,10 @@ data_models:
             description: 設定の `mdmark.version`（無ければ `None`）
         returns:
           type: str
-          description: '`v0.15.0` より後のタグならタグから `v` を除いたバージョン、`latest`・`None`・`v0.15.0` 以前のタグなら `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは前に問い合わせたバージョン、無ければ `MDMARK_DEVELOP_TAG`）'
+          description: '`v0.16.0` より後のタグならタグから `v` を除いたバージョン、`latest`・`None`・`v0.16.0` 以前のタグなら `dist-tags.develop` が指す完全なバージョン（問い合わせられないときは前に問い合わせたバージョン、無ければ `MDMARK_DEVELOP_TAG`）'
         process: |-
           1. `version` が `None` でも `MDMARK_LATEST` でもなければ、`is_supported_tag(version)` が真なら `tag_to_version(version)` を返す（問い合わせない）
-             - 偽（`v0.15.0` 以前のタグ）の場合、標準エラーに受け付けないタグとして develop のバージョンを使用する旨を 1 行（`_logger.warning`。タグを含む）記録し、`MDMARK_LATEST` と同じく 2 へ進む
+             - 偽（`v0.16.0` 以前のタグ）の場合、標準エラーに受け付けないタグとして develop のバージョンを使用する旨を 1 行（`_logger.warning`。タグを含む）記録し、`MDMARK_LATEST` と同じく 2 へ進む
           2. ロックを取り、今の `monotonic()` が保持の期限より前なら、保持しているバージョン（無ければ `MDMARK_DEVELOP_TAG`）を返す
           3. `fetch()` を呼ぶ
              - 返ったバージョンが保持しているバージョンと違う場合、`check(バージョン)` で jsDelivr が配るかを確認する（`RefLookupError` は問い合わせられないときと同じく扱う）
@@ -88,9 +88,9 @@ data_models:
           - name: test_resolve_tag
             case: 正常
             summary: タグは問い合わせずに `v` を除いたバージョンを返す
-            condition: '`resolve("v0.16.0")`'
+            condition: '`resolve("v0.17.0")`'
             mock: '`fetch` に呼ばれた数を数える関数'
-            expected: '`0.16.0` が返り、`fetch` は呼ばれない'
+            expected: '`0.17.0` が返り、`fetch` は呼ばれない'
           - name: test_resolve_latest_held
             case: 正常
             summary: latest と None は完全なバージョンにし、保持している間は問い合わせない
@@ -123,8 +123,8 @@ data_models:
             expected: '`check` は 1 回だけ呼ばれる'
           - name: test_resolve_unsupported_tag
             case: 正常
-            summary: '`v0.15.0` 以前のタグは latest と同じく完全なバージョンにし、警告を 1 行記録する'
-            condition: '`parametrize`: `resolve("v0.15.0")` / `resolve("v0.13.0")`'
+            summary: '`v0.16.0` 以前のタグは latest と同じく完全なバージョンにし、警告を 1 行記録する'
+            condition: '`parametrize`: `resolve("v0.16.0")` / `resolve("v0.13.0")`'
             mock: '`fetch`（`0.15.0-develop.g1bfec6d` を返却する）、`check`、`caplog`'
             expected: '`0.15.0-develop.g1bfec6d` が返り、`fetch` が 1 回呼ばれ、警告の行が指定したタグを含んで 1 行ある'
 constants:
@@ -215,8 +215,8 @@ constants:
     title: 受け付けるタグの下限
     container: plugins/mindstella/skills/mindmap/scripts/mdmark_ref.py
     usecase: プレビューを開く
-    summary: 設定の `mdmark.version` のタグのうち、このバージョンより後のもののみを受け付ける（画面が呼ぶ `mount` の 1 つのオブジェクトの引数を持たない最後のタグ）
-    value: (0, 15, 0)
+    summary: 設定の `mdmark.version` のタグのうち、このバージョンより後のもののみを受け付ける（ボードを要素の高さに収める `<mdmark-view>` の `fill` を持たない最後のタグ。`mount` の 1 つのオブジェクトの引数を持たない `v0.16.0` 以前も含む）
+    value: (0, 16, 0)
     reason: インターフェース定義『設定の更新』の制約「受け付ける mdmark のタグ」
 functions:
   - name: fetch_develop_version
@@ -410,8 +410,8 @@ functions:
     unit_tests:
       - name: test_is_supported_tag
         case: 正常
-        summary: '`v0.15.0` より後のタグのみを受け付ける'
-        condition: '`parametrize`: `v0.16.0` / `v0.15.1` / `v1.0.0` / `v0.15.0` / `v0.13.0` / `v0.9.10` / `latest` / `0.16.0`'
+        summary: '`v0.16.0` より後のタグのみを受け付ける'
+        condition: '`parametrize`: `v0.17.0` / `v0.16.1` / `v1.0.0` / `v0.16.0` / `v0.13.0` / `v0.9.10` / `latest` / `0.17.0`'
         mock: なし
         expected: 真 / 真 / 真 / 偽 / 偽 / 偽 / 偽 / 偽
 test_files:
