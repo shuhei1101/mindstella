@@ -78,6 +78,9 @@ scope_out:
   - item: 部品設計の args に記載が無い引数（CMP-489-42 の index ほか）を追加する
     reason: '#1036 の対象は events のため。追加するイベントが参照する引数 3 件のみ、この PR で記載する'
     plan: '#1047'
+  - item: 実行のたびに play の成否が変わるストーリー（LocalRulePane・BandFold・SelectionComment・TooltipLayer ほか）を修正する
+    reason: 変更前から失敗する不具合で、#1038 の対象（1 行目のURL の読み上げ名）とは原因が異なる
+    plan: '#1048'
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
@@ -214,7 +217,9 @@ docs:
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: 表の列の幅の保存の記載を修正し、v0.17.1 の配布物での確認を追加する（#1019・#962）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T20:45:03.902667+00:00'
   - page: README.md
     new: false
     change: 冒頭の段落を敬体にする（#939）
