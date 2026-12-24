@@ -78,6 +78,7 @@ directory: |-
       theme-store.ts      ライト / ダーク（Zustand・端末の保存領域）
       prefs-store.ts      表・本文の見せ方・絞り込み・表示する種類・コメントの個人の上書き（端末の保存領域）
       panel-width-store.ts 左のパネルと詳細パネルの幅と上限（Zustand・端末の保存領域）
+      right-entry-store.ts 右のパネルをパネルの中と外のどちらから開いたか（Zustand）
   ```
 
   ```

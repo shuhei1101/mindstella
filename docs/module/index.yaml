@@ -604,3 +604,5 @@ items:
     summary: プレビュー / use-focus-return
   - page: MOD-1024-2.ts.yaml
     summary: プレビュー / focus-targets
+  - page: MOD-1024-3.ts.yaml
+    summary: プレビュー / right-entry-store

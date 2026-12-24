@@ -216,6 +216,18 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T04:47:13.215192+00:00'
+  - page: docs/module/MOD-1024-3.ts.yaml
+    new: true
+    change: 右のパネルをパネルの中と外のどちらから開いたかを持つストアのモジュール構成を新規作成する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:55:24.635864+00:00'
+  - page: docs/module/MOD-489-129.ts.yaml
+    new: false
+    change: 項目を開く操作で、開いた経路を記録することを追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T04:55:24.635864+00:00'
 scope_out:
   - item: 画面設計の accessible_name と実装の aria-label の食い違いの修正（ローカルルールの場合の名前を除く）
     reason: 目的が別で、この作業 PR の完了後に対応する Issue がある

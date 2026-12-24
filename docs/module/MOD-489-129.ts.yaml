@@ -115,4 +115,8 @@ notes:
     | ほかの操作 | 今の行の値を引き継ぐ |
   一覧で場所を表示する依頼の終了: '`openItem`（`openSibling` を含む）と `closeItem` は、移る前に `useListOrderStore` の `finishLocate()` を呼ぶ。描画が追いつく前に別の項目を開くと、依頼の項目が 1 度も描かれず、一覧が依頼を終えられないため。続けて移る側（『list-screen』の ↑・↓ と『detail-panel』の前後の移動）は、`openSibling` の後に `requestLocate` を呼び直す。確認する単体テストは、『list-screen』の `test_list_screen_when_locate_left`'
   ローカルルールの録音: '`VoiceTarget` に `{ rule: true }` を追加する。`openVoiceInput` は受けたら、左のパネルを閉じて（`panel`・`thread`・`review`・`tstatus`・`ttag` を除外）、`rule` が無ければ `setRule(true)` と同じく履歴に積んで開き、あれば置き換える'
+  右のパネルを開いた経路の記録: |-
+    項目を開く操作は、移る前に `useRightEntryStore`（モジュール構成『right-entry-store』）の `enter` を呼ぶ。`openItem`・`openSibling` の `options` に `within?: boolean`（省くと偽）を追加し、その値を指定する。`openFromSearch`・`openList`・項目を開く `openVoiceInput` は偽を指定する。`backItem`・`forwardItem`・`closeItem` は呼ばない（詳細パネルの中の移動と、閉じる操作のため）。
+
+    単体テスト `test_use_preview_search_when_entry`（`parametrize`: `openItem('D-1')` / `openItem('D-1', {fromList: true})` / `openItem('D-1', {within: true})` / `openSibling('D-1')` / `openSibling('D-1', {within: true})` / `openFromSearch('decisions', 'D-1')`。`entry.within` が偽 / 偽 / 真 / 偽 / 真 / 偽）を追加する
 visibility: internal

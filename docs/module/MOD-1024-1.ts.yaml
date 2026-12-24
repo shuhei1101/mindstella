@@ -26,16 +26,16 @@ functions:
       2. `opened` が偽になったか、部品が削除された後の次のタスクで、次を実行する（背面の `inert` は、閉じた後の DOM の変化で外れる）
          - 再び開いている場合、移さない（開発時の再実行で `useEffect` の片付けが呼ばれた場合を含む）
          - `document.activeElement` が `body` でない場合、移さない（使用する側か、切り替えた先のパネルが別の要素へ移した場合）
-         - `returnFocusTo` があればその戻り値の並び、無ければ開く前の要素を候補にし、先頭から順に `focus()` を呼んで、フォーカスを受けた要素で終える（`document.activeElement` で判定する。画面に無い要素と、`display: none` の要素は受けない）
+         - `returnFocusTo` があればその戻り値の並び、無ければ開く前の要素を候補にし、`body` を除いて先頭から順に `focus()` を呼んで、フォーカスを受けた要素で終える（`document.activeElement` で判定する。画面に無い要素と、`display: none` の要素は受けない。`body` を除くのは、押した要素へフォーカスを移さないブラウザで、押した要素として `body` が記録されるため）
          - `returnFocusTo` が無く、開く前の要素が `body` の場合、移さない
          - どの候補も受けなかった場合、画面の `main` に `tabindex` が無ければ `tabindex="-1"` を付け、`focus({ preventScroll: true })` を呼ぶ
     unit_tests:
       - name: test_use_focus_return
         case: 正常
         summary: 閉じた後に、フォーカスを受けた最初の候補へ移す
-        condition: '`main` とボタン A・B を配置し、フックを使用する部品を開いて、中のボタンにフォーカスしてから部品を削除する。`parametrize`: 候補が A・B / `null`・B / 画面から削除した A・B / 空の並び'
+        condition: '`main` とボタン A・B を配置し、フックを使用する部品を開いて、中のボタンにフォーカスしてから部品を削除する。`parametrize`: 候補が A・B / `null`・B / 画面から削除した A・B / `body`・B / 空の並び'
         mock: なし
-        expected: A / B / B / `main` にフォーカスがあり、`main` が `tabindex="-1"` を持つ
+        expected: A / B / B / B / `main` にフォーカスがあり、`main` が `tabindex="-1"` を持つ
       - name: test_use_focus_return_when_not_moved
         case: 正常
         summary: 別の要素へ移したフォーカスと、開いている間のフォーカスを変えない

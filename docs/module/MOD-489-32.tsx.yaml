@@ -149,4 +149,5 @@ notes:
   コメントの画面の種類: '`DetailContent` は、`DetailComments`・`DetailReviewComments` の `view` に、`full` が真なら `"full"`、偽なら `"panel"` を指定する'
   長いタイトルとリンクの折り返し: '横の CSS Modules で、タイトルの `.title` に `overflow-wrap: anywhere`、リンクの `.link` に `overflow-wrap: anywhere` と `min-width: 0` を指定する。詳細の全画面も同じ `DetailContent` を描くため、同じ指定が適用される。jsdom は幅を計算しないため、単体テストではなく結合テスト（画面設計『詳細パネル』）で確認する'
   閉じた後のフォーカス: 『preview-shell』が扱う。詳細の全画面へ切り替えるとこの部品は画面から削除されるため、この部品では閉じたかを判定できない
+  詳細の中からの移動: '`DetailContent` の中のリンクと、一覧の並びの前後への移動では、`openItem`・`openSibling` に `within: true` を指定する（モジュール構成『use-preview-search』の「右のパネルを開いた経路の記録」）。詳細の全画面も同じ'
 visibility: internal

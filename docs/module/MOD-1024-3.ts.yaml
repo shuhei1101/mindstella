@@ -1,0 +1,37 @@
+id: MOD-1024-3
+title: プレビュー / right-entry-store
+lead: 右のパネル（詳細パネルと項目の追加の入力）を、左右のパネルの中と外のどちらから開いたかを持つストア。閉じた後のフォーカスの移動先の判定を変える際に参照する。
+visibility: internal
+stores:
+  - name: useRightEntryStore
+    title: 右のパネルを開いた経路
+    container: frontend/src/shared/stores/right-entry-store.ts
+    usecase: 共通
+    summary: 最後に右のパネルを開いた操作を持つ Zustand のストア。保存しない
+    refs:
+      - IF-489-70#constraints[パネルを閉じた後のフォーカス]
+    state:
+      - name: entry
+        title: 最後に開いた操作
+        type: '{ within: boolean }'
+        initial: '{ within: false }'
+        description: '`within` は、詳細パネルか左のパネルの中から開いた場合に真。同じ値でも、開くたびに別のオブジェクトにする'
+    actions:
+      - name: enter
+        title: 開いた操作の記録
+        kind: 関数
+        summary: '`enter(within)`。`entry` を新しいオブジェクト `{ within }` にする'
+        unit_tests:
+          - name: test_enter
+            case: 正常
+            summary: 開くたびに別の値になる
+            condition: '`enter(false)` を 2 回呼び、続けて `enter(true)` を呼ぶ'
+            mock: なし
+            expected: '`within` が偽 / 偽 / 真で、1 回目と 2 回目の `entry` が別のオブジェクト'
+notes:
+  単体テスト: 同じフォルダの `right-entry-store.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  使用する側: 『use-preview-search』と『list-screen』の項目追加が記録し、『preview-shell』が参照する
+  再利用と新規作成の判定: |
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `useRightEntryStore` | 開いた経路・一覧から開いた・fromList・entry・origin | 『use-preview-search』の `fromList`（`history.state` のマーカー）、『panel-front-store』の `usePanelFrontStore`（最後に操作した側） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q3 と q4 が NO）。`fromList` は、詳細パネルの中の前後の移動と「一覧で場所を表示する」でも真になり、全体の検索では偽になるため、パネルの中と外を分けられない。`usePanelFrontStore` は重なり順を決める値で、意味が異なる |

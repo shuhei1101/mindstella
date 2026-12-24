@@ -91,4 +91,5 @@ notes:
     | 行・カードの ↑・↓ の処理（ファイルの中のフック `useArrowSiblings`） | ArrowUp・前後・sibling・shortcut | `useShortcut`（画面全体のキー）、`tab-order-list` のつまみの ↑・↓（並べ替え）、`<mdmark-view>` のカードの ↑・↓（フォーカスの移動のみ） | 別に新規作成する。フォーカスがある行に限るキーで、画面全体のショートカットとは範囲が異なる。前後は `siblingOf`、移動は `openSibling`・`requestLocate` を使用する |
     | 狭い幅の判定 | 幅・901・900・breakpoint・resizableFrom | `DETAIL_PANEL_WIDTH.resizableFrom`（幅の区切りを出す幅。それより狭いと詳細パネルが画面いっぱいに重なる） | 既存を使用する |
   項目追加のボタンの属性: 項目追加のボタン（`AddItemButton`）に `data-focus="add-item"` を付ける（モジュール構成『focus-targets』の `addItemButton` が検索する）
+  項目追加で開いた経路の記録: 項目の追加の入力を開くときに、`useRightEntryStore`（モジュール構成『right-entry-store』）の `enter(false)` を呼ぶ
 visibility: internal
