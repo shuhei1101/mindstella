@@ -18,6 +18,7 @@ export class FakeEventSource {
   }
 
   /** 種類ごとに受け手を追加する */
+  // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で受ける
   addEventListener(type: string, listener: Listener): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }

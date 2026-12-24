@@ -59,12 +59,14 @@ export const installFakeMedia = ({ failure, peaks = [192], stopChunk = "ab", lat
     readonly mimeType: string;
     private readonly listeners: Record<string, (event: { data?: Blob }) => void> = {};
     timeslice: number | undefined;
+    // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で受ける
     constructor(_stream: unknown, options?: { mimeType?: string }) {
       this.mimeType = options?.mimeType ?? "";
     }
     emit(data: Blob): void {
       this.listeners["dataavailable"]?.({ data });
     }
+    // eslint-disable-next-line local/object-params -- ブラウザの API が位置引数で受ける
     addEventListener(name: string, listener: (event: { data?: Blob }) => void): void {
       this.listeners[name] = listener;
     }

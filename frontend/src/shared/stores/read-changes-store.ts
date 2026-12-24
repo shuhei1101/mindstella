@@ -22,6 +22,7 @@ const safeStorage: StateStorage = {
       return null;
     }
   },
+  // eslint-disable-next-line local/object-params -- Zustand が位置引数で呼ぶ
   setItem: (name, value) => {
     try {
       localStorage.setItem(name, value);
