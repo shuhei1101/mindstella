@@ -78,7 +78,6 @@
 | [保存待ちの編集をまとめて保存](./IF-489-31.yaml) | POST /w/{workspace}/api/edits/save: 保存待ちの編集を 1 回で当て、利用者の書き換えのまとまりにする |
 | [文字起こしの可否](./IF-489-41.yaml) | GET /w/{workspace}/api/transcription: 文字起こしを使えるかと理由、用語集のプリセットの候補、ワークスペースの文字起こしの設定を返す |
 | [音声の文字起こし](./IF-489-58.yaml) | POST /w/{workspace}/api/transcriptions: 録音した音声を文字起こしのサービスへ渡し、終わるまで待って起こした文字を返す |
-| [書き込みをすぐ送信する](./IF-489-45.yaml) | POST /w/{workspace}/api/comments/send-now: 入力欄の全文 1 件を、溜めずにスレッドへ送信して Claude Code へ入力する |
 | [作業の完了の通知](./IF-568-1.yaml) | 応答の間に AI が書き込んだとき、応答の終わりに Discord へ作業の完了を通知する |
 | [停止の通知](./IF-570-1.yaml) | MindStella のセッションが止まったことを記録したとき、Discord へ止まったことと理由を通知する |
 | [MindStella のセッションの再起動](./IF-582-1.yaml) | MindStella のセッションを、同じ ID のまま止めて再起動する（API・利用上限・利用枠のしきい値・落ちた後のコメント） |

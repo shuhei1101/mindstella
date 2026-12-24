@@ -2216,9 +2216,7 @@ files:
   tags:
   - tool:pytest
   - topic:結合テスト
-  related:
-  - to: IF-489-45
-    type: see_also
+  related: []
 - path: integration/server/test_crash_watch.py
   name: 落ちたことの見回りの結合テスト
   description: 落ちたことの見回り（常駐サーバーが running の MindStella のセッションを間隔ごとに確かめる）の結合テスト。テストの期待値や準備を確認・修正するときに読む。

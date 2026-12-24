@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T15:42:47.865403+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-489-45 を削除し、IF-489-70・IF-531-7・IF-489-32・NFR-489-1・CFG-489-1 を変更
+    updated_by: planner
+    updated_at: '2026-12-24T16:28:06.253028+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MCP のツール・引数・説明文を変えないため対象外

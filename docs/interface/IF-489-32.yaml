@@ -72,7 +72,7 @@ status_codes:
     notes: 何も読まない
   - code: '500'
     condition: 注入文を描けない（プロンプトファイルが読めない・変数が足りない）
-    notes: 何も書かない。フックは状況を持たない注入に切り替える
+    notes: 何も書かない。フックは、決まりと文書をファイルから読み込む注入に切り替える（『MindStella のセッションのフック』の制約「決まりと文書の読み込み」）
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
 constraints:
   - item: 受ける Host
@@ -86,7 +86,7 @@ constraints:
   - item: 移し替えの報告
     constraint: '`migration` は『前回参照した時点の更新』が削除するまで、呼ばれるたびに返す'
   - item: 注入文
-    constraint: 'プロンプトファイルは規約『プロンプトファイル』の `kind: hook` の YAML にし、常駐サーバーが Jinja2（未定義の変数は誤り）で描く。置き場所はモジュール構成で決める'
+    constraint: 'プロンプトファイルは規約『プロンプトファイル』の `kind: hook` の YAML にし、常駐サーバーが Jinja2（未定義の変数は誤り）で描く。『MindStella のセッションのフック』も、この応答を取得できない場合に同じプロンプトファイルを描く。置き場所はモジュール構成で決める'
   - item: 毎回守らせる決まり
     constraint: 呼ばれるたびに、共通の決まり（設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）とワークスペースだけの決まり（ER 図『ワークスペース』の `.mindstella/rules.yaml`）を読み、この順に重ねて `rules` と注入文に入れる。ファイルが無いときと中身が空（YAML が `null`）のときはそのファイルを 0 件として扱い、ログに残さない。YAML として読めないときとスキーマ（プラグインの `skills/mindmap/schemas/rules.schema.json`）に合わないときは、ファイルのパスと理由を常駐サーバーのログに 1 行残してそのファイルを 0 件として扱い、200 を返す。件数の上限は設けない（利用者が毎回入れたい決まりだけを置く）
     notes: コメント・案の選択が届いたときの入力（『コメントをまとめて送信する』の制約「入力する文字列」）も同じ読み方を使用する
