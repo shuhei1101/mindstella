@@ -287,7 +287,7 @@ describe("DetailComments", () => {
     expect(added).toHaveLength(1);
     expect(added[0]).toMatchObject({ target: "D-1", loc: withLoc ? { quote: "一行目" } : null, body: "案 A にする" });
     expect(field).toHaveValue("");
-    expect(within(panel).queryByRole("button", { name: /箇所.*外す/ })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "箇所を解除" })).toBeNull();
     await waitFor(() => expect(target === "submit" ? within(panel).getByRole("button", { name: "レビューに追加" }) : field).toHaveFocus());
     expect(focused).toHaveBeenCalledTimes(focuses);
     removeFakeMedia();

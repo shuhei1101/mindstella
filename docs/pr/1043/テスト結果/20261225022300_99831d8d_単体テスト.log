@@ -1,0 +1,489 @@
+Red のログ（実装の前）。
+
+失敗は、どれも実装が無いことによる。
+- サーバー 18 件と収集のエラー 1 件: resume_fallback.py・unavailable_context・render_fallback・main の render・build_env の venv_dir・load_rules の None が無い。test_module_names は、設計書に記載した名前がコードに無い
+- 画面 18 件: 溜めた結果（added・onAdded・count・refreshComments）と、終え方によるフォーカスの判定が無い
+
+実装の前から pass したテストの扱い
+- 変更・追加した次のテストは、振る舞いが作業ブランチに既にある
+  - 「レビューに追加」のボタンの名前を確認する send-form・reply-form のテスト: frontend/src/shared/components/send-form.tsx の FinishButtons（モック作成の工程の commit）
+  - send_form_when_voice_finished_focus の insert・failed_later・failed_at_once: 同じファイルの useVoiceFocus（develop の 7e964b52 に含まれる）。変更で壊れないことを確認するケース
+  - 「挿入」と修正の入力で POST /api/comments を呼ばないことの確認: frontend/src/shared/stores/voice-store.ts の deliver・deliverEdit（同上）
+- ほかの pass したテストは、変更していない既存のテスト
+
+サーバーの初回の実行は、収集のエラーで止まったため、--continue-on-collection-errors を付けて再実行した。
+
+$ pytest -v tests/unit --continue-on-collection-errors
+root = None
+
+    def records_root(root: Path) -> Path:
+        """ワークスペースのフォルダから記録のフォルダ（`root / RECORD_DIR`）を返却する。フォルダは作らない。"""
+>       return root / RECORD_DIR
+               ^^^^^^^^^^^^^^^^^
+E       TypeError: unsupported operand type(s) for /: 'NoneType' and 'str'
+
+plugins/mindstella/skills/mindmap/scripts/kinds.py:194: TypeError
+______________________ test_main_when_resume_unavailable _______________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7da8d74bee40>
+
+    def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> None:
+        """状況を引けなければ、決まりと文書の注入文を注入し、時点を進めない（正常系）。"""
+        # 準備
+        advanced: list[int] = []
+        rendered: list[tuple[str, Mapping[str, str]]] = []
+        stdout = io.StringIO()
+    
+        def render(source: str, environ: Mapping[str, str]) -> str:
+            """呼ばれた引数を記録して、代替の注入文を返却する。"""
+            rendered.append((source, environ))
+            return "代替の注入文"
+    
+        # 実行
+>       code = session_hook.main(
+            ["session-start"],
+            environ=ENVIRON,
+            stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
+            stdout=stdout,
+            post=ignoring_args(lambda: None),
+            resume=_unavailable,
+            advance=lambda port, session, until_seq: advanced.append(until_seq),
+            render=render,
+        )
+E       TypeError: main() got an unexpected keyword argument 'render'
+
+tests/unit/scripts/test_session_hook.py:215: TypeError
+___________________ test_main_when_fallback_failed[timeout] ____________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7da8d74bd700>
+error = TimeoutExpired('python', 7.0)
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            pytest.param(subprocess.TimeoutExpired("python", 7.0), id="timeout"),
+            pytest.param(subprocess.CalledProcessError(1, "python"), id="exit-code"),
+            pytest.param(FileNotFoundError("python"), id="no-python"),
+            pytest.param(ValueError("empty"), id="empty"),
+        ],
+    )
+    def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Exception) -> None:
+        """決まりと文書の注入文も作れなければ、短い文を注入する（異常系）。"""
+        # 準備
+        advanced: list[int] = []
+        stdout = io.StringIO()
+    
+        def fail(*_args: object) -> str:
+            """失敗する注入文の作成。"""
+            raise error
+    
+        # 実行
+>       code = session_hook.main(
+            ["session-start"],
+            environ=ENVIRON,
+            stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
+            stdout=stdout,
+            post=ignoring_args(lambda: None),
+            resume=_unavailable,
+            advance=lambda port, session, until_seq: advanced.append(until_seq),
+            render=fail,
+        )
+E       TypeError: main() got an unexpected keyword argument 'render'
+
+tests/unit/scripts/test_session_hook.py:253: TypeError
+__________________ test_main_when_fallback_failed[exit-code] ___________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7da8d74be570>
+error = CalledProcessError(1, 'python')
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            pytest.param(subprocess.TimeoutExpired("python", 7.0), id="timeout"),
+            pytest.param(subprocess.CalledProcessError(1, "python"), id="exit-code"),
+            pytest.param(FileNotFoundError("python"), id="no-python"),
+            pytest.param(ValueError("empty"), id="empty"),
+        ],
+    )
+    def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Exception) -> None:
+        """決まりと文書の注入文も作れなければ、短い文を注入する（異常系）。"""
+        # 準備
+        advanced: list[int] = []
+        stdout = io.StringIO()
+    
+        def fail(*_args: object) -> str:
+            """失敗する注入文の作成。"""
+            raise error
+    
+        # 実行
+>       code = session_hook.main(
+            ["session-start"],
+            environ=ENVIRON,
+            stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
+            stdout=stdout,
+            post=ignoring_args(lambda: None),
+            resume=_unavailable,
+            advance=lambda port, session, until_seq: advanced.append(until_seq),
+            render=fail,
+        )
+E       TypeError: main() got an unexpected keyword argument 'render'
+
+tests/unit/scripts/test_session_hook.py:253: TypeError
+__________________ test_main_when_fallback_failed[no-python] ___________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7da8d74beea0>
+error = FileNotFoundError('python')
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            pytest.param(subprocess.TimeoutExpired("python", 7.0), id="timeout"),
+            pytest.param(subprocess.CalledProcessError(1, "python"), id="exit-code"),
+            pytest.param(FileNotFoundError("python"), id="no-python"),
+            pytest.param(ValueError("empty"), id="empty"),
+        ],
+    )
+    def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Exception) -> None:
+        """決まりと文書の注入文も作れなければ、短い文を注入する（異常系）。"""
+        # 準備
+        advanced: list[int] = []
+        stdout = io.StringIO()
+    
+        def fail(*_args: object) -> str:
+            """失敗する注入文の作成。"""
+            raise error
+    
+        # 実行
+>       code = session_hook.main(
+            ["session-start"],
+            environ=ENVIRON,
+            stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
+            stdout=stdout,
+            post=ignoring_args(lambda: None),
+            resume=_unavailable,
+            advance=lambda port, session, until_seq: advanced.append(until_seq),
+            render=fail,
+        )
+E       TypeError: main() got an unexpected keyword argument 'render'
+
+tests/unit/scripts/test_session_hook.py:253: TypeError
+____________________ test_main_when_fallback_failed[empty] _____________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7da8dc0cee70>
+error = ValueError('empty')
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            pytest.param(subprocess.TimeoutExpired("python", 7.0), id="timeout"),
+            pytest.param(subprocess.CalledProcessError(1, "python"), id="exit-code"),
+            pytest.param(FileNotFoundError("python"), id="no-python"),
+            pytest.param(ValueError("empty"), id="empty"),
+        ],
+    )
+    def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Exception) -> None:
+        """決まりと文書の注入文も作れなければ、短い文を注入する（異常系）。"""
+        # 準備
+        advanced: list[int] = []
+        stdout = io.StringIO()
+    
+        def fail(*_args: object) -> str:
+            """失敗する注入文の作成。"""
+            raise error
+    
+        # 実行
+>       code = session_hook.main(
+            ["session-start"],
+            environ=ENVIRON,
+            stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
+            stdout=stdout,
+            post=ignoring_args(lambda: None),
+            resume=_unavailable,
+            advance=lambda port, session, until_seq: advanced.append(until_seq),
+            render=fail,
+        )
+E       TypeError: main() got an unexpected keyword argument 'render'
+
+tests/unit/scripts/test_session_hook.py:253: TypeError
+_____________________________ test_render_fallback _____________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3256/test_render_fallback0')
+
+    def test_render_fallback(tmp_path: Path) -> None:
+        """仮想環境の Python でスクリプトを起動し、標準出力を返却する（正常系）。"""
+        # 準備
+        venv = _make_venv(tmp_path, 'echo "注入文 $1 $2 $MINDSTELLA_WORKSPACE"')
+        # 実行
+>       result = session_hook.render_fallback(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "compact", {"MINDSTELLA_VENV": str(venv), "MINDSTELLA_WORKSPACE": "ws-1", "PATH": "/usr/bin:/bin"}
+        )
+E       AttributeError: module 'session_hook' has no attribute 'render_fallback'
+
+tests/unit/scripts/test_session_hook.py:484: AttributeError
+_____________________ test_render_fallback_error[no-venv] ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3256/test_render_fallback_error_no_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7da8d74bd4f0>
+script = None, error = <class 'FileNotFoundError'>
+
+    @pytest.mark.parametrize(
+        ("script", "error"),
+        [
+            pytest.param(None, FileNotFoundError, id="no-venv"),
+            pytest.param("exec sleep 30", subprocess.TimeoutExpired, id="timeout"),
+            pytest.param("exit 1", subprocess.CalledProcessError, id="exit-code"),
+            pytest.param("exit 0", ValueError, id="empty"),
+        ],
+    )
+    def test_render_fallback_error(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str | None, error: type[Exception]
+    ) -> None:
+        """起動できない・打ち切った・失敗した・出力が空なら例外を送出する（異常系）。"""
+        # 準備
+>       monkeypatch.setattr(session_hook, "RULES_TIMEOUT_SEC", 0.2)
+E       AttributeError: <module 'session_hook' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-review-and-resume-fallback/plugins/mindstella/skills/mindmap/scripts/session_hook.py'> has no attribute 'RULES_TIMEOUT_SEC'
+
+tests/unit/scripts/test_session_hook.py:506: AttributeError
+_____________________ test_render_fallback_error[timeout] ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3256/test_render_fallback_error_tim0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7da8d74bf0e0>
+script = 'exec sleep 30', error = <class 'subprocess.TimeoutExpired'>
+
+    @pytest.mark.parametrize(
+        ("script", "error"),
+        [
+            pytest.param(None, FileNotFoundError, id="no-venv"),
+            pytest.param("exec sleep 30", subprocess.TimeoutExpired, id="timeout"),
+            pytest.param("exit 1", subprocess.CalledProcessError, id="exit-code"),
+            pytest.param("exit 0", ValueError, id="empty"),
+        ],
+    )
+    def test_render_fallback_error(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str | None, error: type[Exception]
+    ) -> None:
+        """起動できない・打ち切った・失敗した・出力が空なら例外を送出する（異常系）。"""
+        # 準備
+>       monkeypatch.setattr(session_hook, "RULES_TIMEOUT_SEC", 0.2)
+E       AttributeError: <module 'session_hook' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-review-and-resume-fallback/plugins/mindstella/skills/mindmap/scripts/session_hook.py'> has no attribute 'RULES_TIMEOUT_SEC'
+
+tests/unit/scripts/test_session_hook.py:506: AttributeError
+____________________ test_render_fallback_error[exit-code] _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3256/test_render_fallback_error_exi0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7da8d74be3c0>
+script = 'exit 1', error = <class 'subprocess.CalledProcessError'>
+
+    @pytest.mark.parametrize(
+        ("script", "error"),
+        [
+            pytest.param(None, FileNotFoundError, id="no-venv"),
+            pytest.param("exec sleep 30", subprocess.TimeoutExpired, id="timeout"),
+            pytest.param("exit 1", subprocess.CalledProcessError, id="exit-code"),
+            pytest.param("exit 0", ValueError, id="empty"),
+        ],
+    )
+    def test_render_fallback_error(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str | None, error: type[Exception]
+    ) -> None:
+        """起動できない・打ち切った・失敗した・出力が空なら例外を送出する（異常系）。"""
+        # 準備
+>       monkeypatch.setattr(session_hook, "RULES_TIMEOUT_SEC", 0.2)
+E       AttributeError: <module 'session_hook' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-review-and-resume-fallback/plugins/mindstella/skills/mindmap/scripts/session_hook.py'> has no attribute 'RULES_TIMEOUT_SEC'
+
+tests/unit/scripts/test_session_hook.py:506: AttributeError
+______________________ test_render_fallback_error[empty] _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-3256/test_render_fallback_error_emp0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7da8d74bc1d0>
+script = 'exit 0', error = <class 'ValueError'>
+
+    @pytest.mark.parametrize(
+        ("script", "error"),
+        [
+            pytest.param(None, FileNotFoundError, id="no-venv"),
+            pytest.param("exec sleep 30", subprocess.TimeoutExpired, id="timeout"),
+            pytest.param("exit 1", subprocess.CalledProcessError, id="exit-code"),
+            pytest.param("exit 0", ValueError, id="empty"),
+        ],
+    )
+    def test_render_fallback_error(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str | None, error: type[Exception]
+    ) -> None:
+        """起動できない・打ち切った・失敗した・出力が空なら例外を送出する（異常系）。"""
+        # 準備
+>       monkeypatch.setattr(session_hook, "RULES_TIMEOUT_SEC", 0.2)
+E       AttributeError: <module 'session_hook' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-review-and-resume-fallback/plugins/mindstella/skills/mindmap/scripts/session_hook.py'> has no attribute 'RULES_TIMEOUT_SEC'
+
+tests/unit/scripts/test_session_hook.py:506: AttributeError
+________________________ test_build_env_venv[specified] ________________________
+
+options = {'venv_dir': '/x/venv'}, expected = '/x/venv'
+
+    @pytest.mark.parametrize(
+        ("options", "expected"),
+        [
+            pytest.param({"venv_dir": "/x/venv"}, "/x/venv", id="specified"),
+            pytest.param({}, sys.prefix, id="default"),
+        ],
+    )
+    def test_build_env_venv(options: dict[str, str], expected: str) -> None:
+        """仮想環境のフォルダを指定する（正常系）。"""
+        # 実行
+>       env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True, **options)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: build_env() got an unexpected keyword argument 'venv_dir'
+
+tests/unit/scripts/test_sessions.py:1885: TypeError
+_________________________ test_build_env_venv[default] _________________________
+
+options = {}, expected = '/home/shuhei2441/.venvs/mindstella-dev'
+
+    @pytest.mark.parametrize(
+        ("options", "expected"),
+        [
+            pytest.param({"venv_dir": "/x/venv"}, "/x/venv", id="specified"),
+            pytest.param({}, sys.prefix, id="default"),
+        ],
+    )
+    def test_build_env_venv(options: dict[str, str], expected: str) -> None:
+        """仮想環境のフォルダを指定する（正常系）。"""
+        # 実行
+        env = sessions.build_env(SESSION_ID, WORKSPACE_ID, 8784, None, None, has_balancer=True, **options)
+        # 検証
+>       assert env["MINDSTELLA_VENV"] == expected
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'MINDSTELLA_VENV'
+
+tests/unit/scripts/test_sessions.py:1887: KeyError
+___________________ test_module_names_when_not_in_allowlist ____________________
+
+mismatches = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind=<Kind.MISSING_IN_DOC: ...il/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>), ...}
+allowlist = {Mismatch(file='frontend/src/features/comments/shared/reply-form.tsx', name='ReplyStatus', kind='missing_in_doc'), Mis...ntend/src/features/detail/detail-panel/components/detail-header.tsx', name='HeaderLocate', kind='missing_in_doc'), ...}
+
+    def test_module_names_when_not_in_allowlist(
+        mismatches: set[Mismatch], allowlist: set[Mismatch]
+    ) -> None:
+        """許可リストに無いずれが、設計書とコードの間に無い（異常系）。"""
+        # 実行
+        unexpected = sorted(mismatches - allowlist)
+        # 検証
+>       assert unexpected == []
+E       AssertionError: assert [Mismatch(fil...match'>), ...] == []
+E         
+E         Left contains 11 more items, first extra item: Mismatch(file='plugins/mindstella/skills/mindmap/scripts/comments.py', name='send_now', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>)
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     Mismatch(file='plugins/mindstella/skills/mindmap/scripts/comments.py', name='send_now', kind=<Kind.MISSING_IN_DOC: 'missing_in_doc'>),...
+E         
+E         ...Full output truncated (11 lines hidden), use '-vv' to show
+
+tests/unit/test_module_names.py:208: AssertionError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/.venvs/mindstella-dev/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_resume.py::test_unavailable_context[compact]
+FAILED tests/unit/scripts/test_resume.py::test_unavailable_context[resume] - ...
+FAILED tests/unit/scripts/test_resume.py::test_unavailable_context[startup]
+FAILED tests/unit/scripts/test_resume.py::test_unavailable_context_when_over_limit
+FAILED tests/unit/scripts/test_rules.py::test_load_rules_without_root - TypeE...
+FAILED tests/unit/scripts/test_session_hook.py::test_main_when_resume_unavailable
+FAILED tests/unit/scripts/test_session_hook.py::test_main_when_fallback_failed[timeout]
+FAILED tests/unit/scripts/test_session_hook.py::test_main_when_fallback_failed[exit-code]
+FAILED tests/unit/scripts/test_session_hook.py::test_main_when_fallback_failed[no-python]
+FAILED tests/unit/scripts/test_session_hook.py::test_main_when_fallback_failed[empty]
+FAILED tests/unit/scripts/test_session_hook.py::test_render_fallback - Attrib...
+FAILED tests/unit/scripts/test_session_hook.py::test_render_fallback_error[no-venv]
+FAILED tests/unit/scripts/test_session_hook.py::test_render_fallback_error[timeout]
+FAILED tests/unit/scripts/test_session_hook.py::test_render_fallback_error[exit-code]
+FAILED tests/unit/scripts/test_session_hook.py::test_render_fallback_error[empty]
+FAILED tests/unit/scripts/test_sessions.py::test_build_env_venv[specified] - ...
+FAILED tests/unit/scripts/test_sessions.py::test_build_env_venv[default] - Ke...
+FAILED tests/unit/test_module_names.py::test_module_names_when_not_in_allowlist
+ERROR tests/unit/scripts/test_resume_fallback.py
+== 18 failed, 3042 passed, 1 skipped, 5 warnings, 1 error in 72.56s (0:01:12) ==
+exit 1
+
+$ npx vitest run
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × use_voice_input (submit) 50203ms
+     × use_voice_input_when_unmounted 50130ms
+     × use_voice_input_when_retry_after_failed 120ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × finish_voice (submit) 13ms
+     × finish_voice_when_unmounted 18ms
+     × finish_voice_when_failed (add_failed) 7ms
+     × take_voice_result 11ms
+     × finish_voice_when_restored (transcribed) 8ms
+     × finish_voice_when_hidden (submit, mounted: true) 57ms
+     × finish_voice_when_hidden (submit, mounted: false) 62ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × thread_view_when_voice (input) 50233ms
+     × thread_view_when_voice (submit) 50212ms
+     × comments_panel_when_voice (input) 50239ms
+     × comments_panel_when_voice (submit) 50354ms
+     × send_form_when_voice_finished_focus (saved) 15ms
+[MSW] Error: intercepted a request without a matching request handler:
+[MSW] Error: intercepted a request without a matching request handler:
+     × detail_comments_when_voice (no_loc) 50219ms
+     × detail_comments_when_voice (with_loc) 50269ms
+     × detail_comments_when_voice (submit) 50296ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |jsdom| frontend/src/shared/components/send-form.test.tsx > SendForm > send_form_when_voice_finished_focus (saved)
+AssertionError: expected "vi.fn()" to be called +0 times, but got 1 times
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input (submit)
+AssertionError: expected [] to deeply equal [ [ { count: 3, away: false } ] ]
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput > use_voice_input_when_unmounted
+AssertionError: expected [] to deeply equal [ [ { count: 3, away: true } ] ]
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_retry_after_failed
+AssertionError: expected [ 'voice-failed', 'voice-failed' ] to deeply equal [ 'voice-failed', 'idle' ]
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice (submit)
+AssertionError: expected { kind: 'failed', …(5) } to match object { kind: 'added', body: '', …(2) }
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_unmounted
+AssertionError: expected 'failed' to be 'added' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice > finish_voice_when_failed (add_failed)
+AssertionError: expected { kind: 'failed', …(5) } to match object { kind: 'failed', …(2) }
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > takeVoiceResult > take_voice_result
+AssertionError: expected 'failed' to be 'added' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_restored (transcribed)
+AssertionError: expected 'failed' to be 'added' // Object.is equality
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_hidden (submit, mounted: true)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_hidden (submit, mounted: false)
+AssertionError: expected 'failed' to be 'added' // Object.is equality
+ FAIL  |jsdom| frontend/src/features/comments/comments-panel/comments-panel.test.tsx > CommentsPanel > comments_panel_when_voice (input)
+ FAIL  |jsdom| frontend/src/features/comments/comments-panel/comments-panel.test.tsx > CommentsPanel > comments_panel_when_voice (submit)
+TestingLibraryElementError: Unable to find an element with the text: レビューに追加しました（レビュー中 3 件）。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView > thread_view_when_voice (input)
+ FAIL  |jsdom| frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView > thread_view_when_voice (submit)
+TestingLibraryElementError: Unable to find an element with the text: レビューに追加しました（レビュー中 3 件）。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_voice (no_loc)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_voice (with_loc)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments > detail_comments_when_voice (submit)
+TestingLibraryElementError: Unable to find an element with the text: レビューに追加しました（レビュー中 3 件）。. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+ Test Files  6 failed | 173 passed (179)
+      Tests  18 failed | 1939 passed (1957)
+   Duration  200.86s (tests 73%, environment 11%, setup 10%, import 4%, transform 2%, worker 1%)
+exit 1
