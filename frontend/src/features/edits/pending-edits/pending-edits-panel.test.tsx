@@ -1,17 +1,23 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { PendingEditsPanel } from "@/features/edits/pending-edits/pending-edits-panel";
 import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
+import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { stubEdits } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter, renderRoute } from "@/testing/render";
 
 const EDIT = { id: "E-1", target: "D-1", op: "set", key: "answer", value: "答え", before: null, created: "2026-11-01T00:00:00+00:00" };
+
+afterEach(() => {
+  // 書き込めない編集の記録を、次のテストへ残さない
+  useEditSessionStore.getState().setBlocked([]);
+});
 
 describe("PendingEditsPanel", () => {
   // 取り消す（正常系）
