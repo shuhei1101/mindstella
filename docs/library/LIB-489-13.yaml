@@ -264,6 +264,31 @@ catalogs:
             default: '`false`（中身の高さまで伸びる）'
             description: ボードと表形式の表を要素の高さに収め、中でスクロールさせる
             notes: shuhei1101/mdmark#1008。`v0.17.0` で入った
+          - name: order
+            type: string[]
+            required: false
+            default: なし（項目の出現順で列を作り、0 件の列を出さない）
+            description: ボードの列にする `group` の列の値の並び。項目が 0 件の値も列として出す
+          - name: columnEmptyText
+            type: Record<string, string>
+            required: false
+            default: なし（文言を出さない）
+            description: ボードの列の値をキーにした、項目が 0 件の列に出す文言
+          - name: viewSwitch
+            type: boolean
+            required: false
+            default: '`true`'
+            description: '`false` の場合、「ボード・表」の切り替えを出さない'
+          - name: filterDrawer
+            type: boolean
+            required: false
+            default: '`true`'
+            description: '`false` の場合、絞り込みのボタンとドロワーを出さない'
+          - name: dragScroll
+            type: boolean
+            required: false
+            default: '`false`'
+            description: '`true` の場合、ボードの背景のドラッグで横にスクロールする'
         returns:
           - name: mdmark-item-click
             type: 'CustomEvent<{key: string}>'
