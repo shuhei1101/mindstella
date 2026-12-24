@@ -48,6 +48,9 @@ AFTER_SHOWN_MS = 900
 # ポインターをボタンからツールチップへ動かす際の刻み（間の透明な領域を通る）
 POINTER_STEPS = 10
 
+# ボタンとツールチップのどちらからも離れた位置（ピクセル）
+AWAY_POINT = (600, 400)
+
 # 文字と面のコントラスト比の下限
 MIN_TEXT_CONTRAST = 4.5
 
@@ -208,9 +211,11 @@ def test_unavailable_reason(open_story: OpenStory) -> None:
 
 def test_disabled_hovered(open_story: OpenStory) -> None:
     """フォーカスを受けない `disabled` のボタンでも、マウスを乗せると出す（正常系）。"""
-    # 準備（ストーリーの操作もポインターを動かすため、終わるまで待つ）
+    # 準備（ストーリーの操作もポインターを動かすため、終わるまで待つ。操作で出たツールチップは、ポインターをボタンから離して非表示にする）
     page = open_story("shared-tooltiplayer--disabled-hovered")
     assert_play_succeeded(page)
+    page.mouse.move(*AWAY_POINT)
+    expect(page.locator(SHOWN)).to_have_count(0)
     button = page.get_by_role("button", name="1 行目を上へ移動")
     expect(button).to_be_disabled()
     # 実行
