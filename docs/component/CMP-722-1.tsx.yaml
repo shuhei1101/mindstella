@@ -42,6 +42,16 @@ args:
     default: なし（全てのカードで選べる）
     enabled_when: '`onChoose` を指定したとき'
     description: 選べる案の記号の集合。差分の表示の間に、使用する側が今の案の記号を指定し、比べている時点の後に削除した案のカードには「選択」のトグルを出さない
+  - name: choice.key
+    type: string
+    required: true
+    enabled_when: '`choice` を指定した場合'
+    description: 選んだ案の記号
+  - name: marks
+    type: object
+    required: false
+    default: '`{}`（マーカーを出さない）'
+    description: 案の記号 → その案のカードの右上の末尾に出すマーカーの要素
 events:
   - name: 案を選ぶ
     when: 選んでいない案のカードの「選択」のトグルを押したとき

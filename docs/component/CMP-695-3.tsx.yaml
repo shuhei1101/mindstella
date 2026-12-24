@@ -8,6 +8,16 @@ args:
     type: object
     required: true
     description: '今の並び（`key` は default・created・updated、`dir` は asc・desc）。資料を開いた直後は `{key: updated, dir: desc}`、ほかの種類は `{key: default, dir: asc}`'
+  - name: value.key
+    type: enum
+    required: true
+    choices: default・created・updated
+    description: 並べ替えのキー。順に、連番・作成日時・更新日時
+  - name: value.dir
+    type: enum
+    required: true
+    choices: asc・desc
+    description: 並べ替えの向き。asc は昇順、desc は降順
 events:
   - name: 並べ替え
     when: ボタンを押したとき

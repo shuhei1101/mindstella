@@ -1,8 +1,8 @@
 // 通知のバーの本文の折りたたみのストーリー（状態ごと）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
 
 import { BandFold } from "@/shared/components/band-fold";
+import { openBandText } from "@/testing/story-actions";
 
 import classes from "./band-fold.stories.module.css";
 
@@ -53,10 +53,7 @@ export const Folded: Story = { ...NARROW };
 /** 幅 390px で開閉のボタンを押した後。全文をバーの幅で折り返し、もう一度押すと 1 行に戻す */
 export const Expanded: Story = {
   ...NARROW,
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "通知の全文を表示" }));
-    await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
-  },
+  play: ({ canvasElement }) => openBandText(canvasElement),
 };
 
 /** 幅 390px で 1 行に収まる本文。省略せず、開閉のボタンを出さない */

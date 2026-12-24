@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from playwright.sync_api import ViewportSize, expect
+from playwright.sync_api import Page, ViewportSize, expect
 
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
@@ -82,15 +82,13 @@ def test_narrow(open_story: OpenStory) -> None:
     assert toggle_box["x"] + toggle_box["width"] <= NARROW_SIZE["width"]
 
 
-def test_narrow_expanded(open_story: OpenStory) -> None:
+def test_narrow_expanded(open_story: OpenStory, page: Page) -> None:
     """幅 390px で本文の全文を開いた。本文を折り返し、開閉のボタンで 1 行に戻す（正常系）。"""
-    # 準備
-    page = open_story("shared-duplicateidnotice--narrow-expanded")
+    # 準備（ストーリーの操作が開閉のボタンを押せるように、開く前に幅を 390px にする）
     page.set_viewport_size(NARROW_SIZE)
-    page.wait_for_function("innerWidth === 390")
+    open_story("shared-duplicateidnotice--narrow-expanded")
     notice = page.get_by_role("alert")
     text = notice.locator("[data-part=band-text]")
-    notice.get_by_role("button", name="通知の全文を表示").click()
     collapse = notice.get_by_role("button", name="通知を折りたたむ")
     expect(collapse).to_have_attribute("aria-expanded", "true")
     # 検証

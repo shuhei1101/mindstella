@@ -203,18 +203,21 @@ export const Decided: Story = { args: { path: "/?tab=decisions&id=D-8", screen: 
 /** 本文に見出しを持つ資料。見出しに目次のボタン・種類の文字・本文の形式の札を出さず、本文の右側に mdmark の目次を出す */
 export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") } };
 
+/** 本文が描かれるのを待ち、下までスクロールする */
+const scrollBodyToEnd = async ({ canvasElement }: { canvasElement: HTMLElement }): Promise<void> => {
+  const body = await waitFor(() => {
+    const found = canvasElement.querySelector<HTMLElement>(".panel-body");
+    if (found === null || found.scrollHeight <= found.clientHeight) throw new Error("本文がまだ描かれていない");
+    return found;
+  });
+  body.scrollTop = body.scrollHeight;
+  body.dispatchEvent(new Event("scroll"));
+};
+
 /** 本文を下までスクロールした後。見出しに本文・関連・コメントのアイコンだけの切り替えを出したまま保つ */
 export const HeaderTabsWhenScrolled: Story = {
   args: { path: "/?tab=docs&id=A-11", screen: fullHeightOf("A-11") },
-  play: async ({ canvasElement }) => {
-    const body = await waitFor(() => {
-      const found = canvasElement.querySelector<HTMLElement>(".panel-body");
-      if (found === null || found.scrollHeight <= found.clientHeight) throw new Error("本文がまだ描かれていない");
-      return found;
-    });
-    body.scrollTop = body.scrollHeight;
-    body.dispatchEvent(new Event("scroll"));
-  },
+  play: scrollBodyToEnd,
 };
 
 /** 見出しのコメントの切り替えのボタンの件数（1 桁）。本文を下までスクロールした後、ボタンの内側の右上に件数を重ねる */
@@ -224,6 +227,7 @@ export const HeaderTabsWithComments: Story = {
     respond();
     pendingThreads({ target: "A-11", count: 3 });
   },
+  play: scrollBodyToEnd,
 };
 
 /** 見出しのコメントの切り替えのボタンの件数が上限を超える（120 件）。`99+` と出す */
@@ -233,6 +237,7 @@ export const HeaderTabsWithManyComments: Story = {
     respond();
     pendingThreads({ target: "A-11", count: 120 });
   },
+  play: scrollBodyToEnd,
 };
 
 /** 詳細パネルを狭めた見出し。一覧の並びの位置を省き、閉じるボタン以外を横にスクロールさせる */

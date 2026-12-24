@@ -829,6 +829,15 @@ files:
   - tool:pytest
   - topic:結合テスト
   - topic:色
+- path: integration/storybook_react/story_play_helpers.py
+  name: ストーリーの操作の成否を確認する関数
+  description: 部品のストーリーの結合テストで、操作（play）が終わるまで待ち、例外なく成功したことを確認する共通の関数。操作の待ち方や成否の判定を確認・修正する際に参照する。
+  tags:
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:ヘルパー
+  - topic:結合テスト
 - path: integration/storybook_react/story_settle_helpers.py
   name: ストーリーの表示が落ち着くまで待つ関数
   description: 部品のストーリーの結合テストで、書体の読み込みとその後の描画を終えるのを待つ共通の関数。ストーリーを開いた後の待ち方を確認・修正するときに参照する。
@@ -3036,6 +3045,18 @@ files:
   related:
   - to: MOD-489-170
     type: see_also
+- path: integration/storybook_react/test_story_plays.py
+  name: 操作を持つ全てのストーリーの結合テスト
+  description: 操作（play）を持つ全てのストーリーを広い幅と狭い幅で開き、操作が最後まで成功することを確認する結合テスト。ストーリーの操作を追加・変更する際に参照する。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: frontend/src/testing/story-actions.ts
+    type: tests
 - path: integration/storybook_react/test_workspace_settings_screen_stories.py
   name: 設定の画面のストーリーの操作の結合テスト
   description: 設定の画面のストーリーの操作（play）が最後まで成功することを確認する結合テスト。関連する場所の入力欄の名前や、設定の画面のストーリーを変更する際に参照する。

@@ -107,6 +107,42 @@ args:
     required: false
     default: '[]（追加の行を出さない）'
     description: 保存待ちの、追加する項目。並べ替え・絞り込みによらず先頭の行に並べ、ID の列に「—」、タイトルの右に部品『保存待ちのマーカー』を出す
+  - name: columns[].get
+    type: function
+    required: false
+    default: なし（行の `columns[].key` と同じキーの値）
+    description: 絞り込み・並べ替え・セルの文字に使用する値を、行から取り出す関数（`get(row)`）
+  - name: columns[].order
+    type: array
+    required: false
+    default: なし（値の文字の順）
+    description: 並べ替えに使用する値の順（状態など、順が固定の値を並べた文字列の並び）。並びに無い値は末尾にする
+  - name: columns[].num
+    type: boolean
+    required: false
+    default: 'false'
+    description: 数の列か。真の列は、セルの文字を右揃えにする
+  - name: sort.key
+    type: string
+    required: true
+    enabled_when: '`sort` を指定した場合'
+    description: 並べ替えている列の `columns[].key`
+  - name: sort.dir
+    type: enum
+    required: true
+    choices: asc・desc
+    enabled_when: '`sort` を指定した場合'
+    description: 並べ替えの向き。asc は昇順、desc は降順
+  - name: pendingMarks
+    type: object
+    required: false
+    default: なし（マーカーを出さない）
+    description: 項目の ID → 部品『保存待ちのマーカー』の `kind`。該当する行のタイトルの右にマーカーを出す。`addedRows` の行で対応が無いものは `pending` にする
+  - name: scrollRef
+    type: function
+    required: false
+    default: なし（通知しない）
+    description: 表のスクロール領域の要素を受け取る ref のコールバック。使用する側がスクロール位置の復元に使用する
 slots:
   - name: actions
     description: チップの行の右端の、列の表示のボタンの左に配置する要素。画面の「項目を追加」のアイコンだけのボタンを指定し、列の表示のボタンと横に並べる。差し込まなければ列の表示のボタンだけを配置する

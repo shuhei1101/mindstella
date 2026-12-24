@@ -1,11 +1,12 @@
 // ローカルルールのペインのストーリー。トップバーのボタンで右のペインに CLAUDE.md を開き、詳細パネルと同じ見出しで本文とコメントを切り替える。本文・保存待ちの編集・書き込めない理由・レビュー中のコメントは MSW が返却する
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { PreviewShell } from "@/app/preview-shell";
 import { LOCAL_RULE_TARGET, type BlockedEdit } from "@/shared/core/edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
+import breakpoints from "@/shared/styles/breakpoints.json";
 import { worker } from "@/testing/msw/browser";
 import { LOCAL_RULE } from "@/testing/msw/handlers";
 import { stallLibrary } from "@/testing/stalled-libraries";
@@ -30,6 +31,22 @@ const RULE_COMMENTS = [
   { id: "C-1", target: LOCAL_RULE_TARGET, loc: null, thread: null, body: "決まりの表に、AI が追記した日付の列も足してほしい", created: "2026-12-06T05:00:00+00:00" },
   { id: "C-2", target: LOCAL_RULE_TARGET, loc: { kind: "body", quote: "出典の無い数字は資料に入れない", prefix: "| 資料 | ", suffix: " | D-1 |" }, thread: null, body: "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", created: "2026-12-06T05:02:00+00:00" },
 ];
+
+/** ペインの見出しに「全画面表示」のボタンを出す画面の幅。狭い幅では、ペインが最初から画面いっぱいに出る */
+const FULL_BUTTON_QUERY = `(width >= ${breakpoints.lg})`;
+
+/** 「全画面表示」のボタンを押し、全画面に替わったかを返却する。ボタンを出さない幅では、ボタンが無いことを確認する */
+const openFullscreen = async (canvasElement: HTMLElement): Promise<boolean> => {
+  const canvas = within(canvasElement);
+  if (!window.matchMedia(FULL_BUTTON_QUERY).matches) {
+    await expect(await canvas.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "全画面表示" })).toBeNull();
+    return false;
+  }
+  await userEvent.click(await canvas.findByRole("button", { name: "全画面表示" }));
+  await expect(await within(document.body).findByRole("button", { name: "元の大きさに戻す" })).toBeInTheDocument();
+  return true;
+};
 
 type RespondOptions = { content?: string | null; edits?: object[]; blocked?: BlockedEdit[]; comments?: object[] };
 
@@ -61,7 +78,8 @@ export const Comments: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "コメント（2 件）" }));
-    await expect(await canvas.findByText("決まりの表に、AI が追記した日付の列も足してほしい")).toBeInTheDocument();
+    // 本文は描画ライブラリの読み込みの後に描き直すため、取得した要素は後から参照しない
+    await canvas.findByText("決まりの表に、AI が追記した日付の列も足してほしい");
   },
 };
 
@@ -69,9 +87,7 @@ export const Comments: Story = {
 export const Fullscreen: Story = {
   beforeEach: () => { respond({ comments: RULE_COMMENTS }); },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "全画面表示" }));
-    await expect(await within(document.body).findByRole("button", { name: "元の大きさに戻す" })).toBeInTheDocument();
+    await openFullscreen(canvasElement);
   },
 };
 
@@ -106,7 +122,7 @@ export const Editing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
-    await expect(canvas.getByLabelText("ローカルルールの本文")).toHaveValue(LOCAL_RULE);
+    await expect(await canvas.findByLabelText("ローカルルールの本文")).toHaveValue(LOCAL_RULE);
   },
 };
 
@@ -117,13 +133,12 @@ export const EditingFullscreen: Story = {
     const canvas = within(canvasElement);
     const page = within(document.body);
     await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
-    await userEvent.type(canvas.getByLabelText("ローカルルールの本文"), "| 資料 | 図は左から右へ描く | S-3 |");
-    await userEvent.click(canvas.getByRole("button", { name: "全画面表示" }));
-    await expect(await page.findByRole("button", { name: "元の大きさに戻す" })).toBeInTheDocument();
-    await expect(page.getByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}| 資料 | 図は左から右へ描く | S-3 |`);
+    await userEvent.type(await canvas.findByLabelText("ローカルルールの本文"), "| 資料 | 図は左から右へ描く | S-3 |");
+    if (!(await openFullscreen(canvasElement))) return;
+    await expect(await page.findByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}| 資料 | 図は左から右へ描く | S-3 |`);
     await userEvent.click(page.getByRole("button", { name: "元の大きさに戻す" }));
-    await expect(canvas.getByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}| 資料 | 図は左から右へ描く | S-3 |`);
-    await expect(canvas.getByRole("button", { name: "全画面表示" })).toHaveFocus();
+    await expect(await canvas.findByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}| 資料 | 図は左から右へ描く | S-3 |`);
+    await waitFor(async () => { await expect(canvas.getByRole("button", { name: "全画面表示" })).toHaveFocus(); });
   },
 };
 

@@ -95,11 +95,11 @@ def test_folded(open_story: OpenStory) -> None:
     assert _inside(page, "通知の全文を表示")
 
 
-def test_expanded(open_story: OpenStory) -> None:
+def test_expanded(open_story: OpenStory, page: Page) -> None:
     """幅 390px で開閉のボタンを押した後。全文を折り返し、ボタンは「通知を折りたたむ」で aria-expanded を真にし、もう一度押すと 1 行に戻す（正常系）。"""
-    # 準備（iframe.html を直に開くとストーリーの画面幅を当てないため、幅を 390px にしてから開閉のボタンを押す）
-    page = _open(open_story, "expanded", NARROW_SIZE)
-    page.get_by_role("button", name="通知の全文を表示").click()
+    # 準備（ストーリーの操作が開閉のボタンを押せるように、開く前に幅を 390px にする）
+    page.set_viewport_size(NARROW_SIZE)
+    open_story("shared-bandfold--expanded")
     collapse = page.get_by_role("button", name="通知を折りたたむ")
     expect(collapse).to_have_attribute("aria-expanded", "true")
     # 検証

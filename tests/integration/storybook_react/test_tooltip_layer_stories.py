@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import FloatRect, Locator, Page, ViewportSize, expect
 
 from .color_helpers import contrast, resolve_color
+from .story_play_helpers import assert_play_succeeded
 
 if TYPE_CHECKING:
     from .storybook_react_fixture_types import OpenStory
@@ -46,6 +47,9 @@ AFTER_SHOWN_MS = 900
 
 # ポインターをボタンからツールチップへ動かす際の刻み（間の透明な領域を通る）
 POINTER_STEPS = 10
+
+# ボタンとツールチップのどちらからも離れた位置（ピクセル）
+AWAY_POINT = (600, 400)
 
 # 文字と面のコントラスト比の下限
 MIN_TEXT_CONTRAST = 4.5
@@ -207,8 +211,11 @@ def test_unavailable_reason(open_story: OpenStory) -> None:
 
 def test_disabled_hovered(open_story: OpenStory) -> None:
     """フォーカスを受けない `disabled` のボタンでも、マウスを乗せると出す（正常系）。"""
-    # 準備
+    # 準備（ストーリーの操作もポインターを動かすため、終わるまで待つ。操作で出たツールチップは、ポインターをボタンから離して非表示にする）
     page = open_story("shared-tooltiplayer--disabled-hovered")
+    assert_play_succeeded(page)
+    page.mouse.move(*AWAY_POINT)
+    expect(page.locator(SHOWN)).to_have_count(0)
     button = page.get_by_role("button", name="1 行目を上へ移動")
     expect(button).to_be_disabled()
     # 実行
@@ -316,8 +323,9 @@ def test_color(open_story: OpenStory, state: str) -> None:
 
 def test_in_modal(open_story: OpenStory) -> None:
     """モーダルの中のボタンでは、モーダルの手前に出し、ポインターをツールチップへ移しても残る（正常系）。"""
-    # 準備
+    # 準備（ストーリーの操作もポインターを動かすため、終わるまで待つ）
     page = open_story("shared-tooltiplayer--in-modal")
+    assert_play_succeeded(page)
     button = page.get_by_role("dialog", name="変更履歴").get_by_role("button", name="原文をコピー")
     # 実行
     button.hover()
@@ -334,8 +342,9 @@ def test_in_modal(open_story: OpenStory) -> None:
 
 def test_in_modal_when_escape_guided(open_story: OpenStory) -> None:
     """Esc を案内する閉じるボタンにツールチップを出している間は、1 回の Esc でツールチップを消し、モーダルも閉じる（正常系）。"""
-    # 準備（次のボタンへ移ってから戻り、キーボードで移したフォーカスにする）
+    # 準備（ストーリーの操作が終わるまで待つ。次のボタンへ移ってから戻り、キーボードで移したフォーカスにする）
     page = open_story("shared-tooltiplayer--in-modal")
+    assert_play_succeeded(page)
     dialog = page.get_by_role("dialog", name="変更履歴")
     close = dialog.get_by_role("button", name="変更履歴を閉じる")
     close.focus()

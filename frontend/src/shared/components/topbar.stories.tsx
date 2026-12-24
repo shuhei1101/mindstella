@@ -5,6 +5,7 @@ import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import { Topbar, type TopbarProps } from "@/shared/components/topbar";
 import { useThemeStore } from "@/shared/stores/theme-store";
+import { openBandText } from "@/testing/story-actions";
 
 const meta = {
   title: "Shared/Topbar",
@@ -648,7 +649,7 @@ export const VoiceOrphanResult: Story = { args: { comments: true, commentCount: 
 export const VoiceOrphanDiscardConfirm: Story = {
   args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() },
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "破棄" }));
+    await userEvent.click(await within(canvasElement).findByRole("button", { name: "破棄" }));
     await expect(await screen.findByRole("dialog", { name: "残っている録音を破棄しますか" })).toBeVisible();
   },
 };
@@ -687,10 +688,7 @@ export const VoiceStalledLongLabelNarrow: Story = {
 /** 狭い幅の録音の途切れの通知の全文を開いた。文をバーの中で折り返し、開閉のボタンで 1 行に戻す */
 export const VoiceStalledLongLabelNarrowExpanded: Story = {
   ...VoiceStalledLongLabelNarrow,
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole("button", { name: "通知の全文を表示" }));
-    await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
-  },
+  play: ({ canvasElement }) => openBandText(canvasElement),
 };
 
 /** 狭い幅の行き先が無い録音の文字起こしの結果。結果は次の行に折り返して出す */

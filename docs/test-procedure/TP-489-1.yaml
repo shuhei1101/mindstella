@@ -68,7 +68,7 @@ layers:
         ```
   - id: TL-4
     name: 結合テスト（フロント）
-    description: pytest-playwright と pytest-xdist で、ファイルの単位でプロセスに分けて確かめる（`--dist loadfile`。常駐サーバーの fixture `mcp_server` は 1 ファイル 1 回だけ起動する）。共有の資源を取り合うテストは `pytest.ini` に登録したマーカー `serial_integration` を付け、並列の後に並列数 1 で実行する。並列数 4 の全件実行で実測したメモリは最大約 4.4GB（1 並列あたり約 1.1GB）。インターフェース定義『プレビューを開く』と画面設計は、`make_workspace` で作ったワークスペースを MCP サーバー（`preview_url`）が配る URL を search 付きで開く（`tests/integration/preview/`）。配る書き出しは `export` で書き出した HTML を file:// で開き、描画のライブラリの配信元を失敗させるときは `page.route` で要求を abort する。部品設計の状態は、`npm run build-storybook-react` の出力を一時の HTTP サーバーで配る fixture から `iframe.html?id={story}--{state}` を開いて確かめる（`tests/integration/storybook_react/`）
+    description: pytest-playwright と pytest-xdist で、ファイルの単位でプロセスに分けて確かめる（`--dist loadfile`。常駐サーバーの fixture `mcp_server` は 1 ファイル 1 回だけ起動する）。共有の資源を取り合うテストは `pytest.ini` に登録したマーカー `serial_integration` を付け、並列の後に並列数 1 で実行する。並列数 4 の全件実行で実測したメモリは最大約 4.4GB（1 並列あたり約 1.1GB）。インターフェース定義『プレビューを開く』と画面設計は、`make_workspace` で作ったワークスペースを MCP サーバー（`preview_url`）が配る URL を search 付きで開く（`tests/integration/preview/`）。配る書き出しは `export` で書き出した HTML を file:// で開き、描画のライブラリの配信元を失敗させるときは `page.route` で要求を abort する。部品設計の状態は、`npm run build-storybook-react` の出力を一時の HTTP サーバーで配る fixture から `iframe.html?id={story}--{state}` を開いて確かめる（`tests/integration/storybook_react/`）。ストーリーの操作（`play`）は、失敗してもページの例外にならないため、`test_story_plays.py` が Storybook の通知（`storyFinished`・`playFunctionThrewException`）で成否を確認する。対象は、ビルドの出力の `index.json` で `play-fn` のタグを持つ全てのストーリーで、幅 1280px と 390px で 1 件ずつ開く
     prerequisites:
       - Python 3.12 以上と、`requirements-dev.txt` の開発用の依存（pytest・pytest-playwright・playwright ほか）
       - '`python -m playwright install --only-shell chromium` でブラウザを入れてある（CI は `--with-deps` を付ける）'

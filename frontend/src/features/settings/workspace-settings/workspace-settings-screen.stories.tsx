@@ -7,6 +7,7 @@ import { WorkspaceSettingsScreen } from "@/features/settings/workspace-settings/
 import { worker } from "@/testing/msw/browser";
 import { RECORDS } from "@/testing/msw/handlers";
 import { failLibrary, stallLibrary } from "@/testing/stalled-libraries";
+import { clickWhenEnabled } from "@/testing/story-actions";
 import { InStoryRouter } from "@/testing/story-router";
 
 /** 記録を読み込むまで何も描かない画面を、ルーターの中で描く要素にする */
@@ -67,7 +68,7 @@ const expectLinkCells = async (canvasElement: HTMLElement) => {
 /** 「アカウント切り替え」を開き、切り替え先のアカウントを入力する */
 const openAndType = async ({ canvasElement, account }: { canvasElement: HTMLElement; account: string }) => {
   const canvas = within(canvasElement);
-  await userEvent.click(await canvas.findByRole("button", { name: "アカウント切り替え" }));
+  await clickWhenEnabled({ canvasElement, name: "アカウント切り替え" });
   await userEvent.type(await canvas.findByRole("textbox", { name: "切り替え先のアカウント" }), account);
   return canvas;
 };
@@ -150,8 +151,7 @@ export const Switched: Story = {
 export const NewConversationConfirm: Story = {
   beforeEach: () => { respond(); },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
+    await clickWhenEnabled({ canvasElement, name: "新規の会話で再起動" });
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "新規の会話で再起動しますか" });
     await expect(within(dialog).getByRole("button", { name: "キャンセル" })).toHaveFocus();
   },
@@ -164,7 +164,7 @@ export const NewConversationRestarting: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
+    await clickWhenEnabled({ canvasElement, name: "新規の会話で再起動" });
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
     await expect(await canvas.findByRole("button", { name: "新規の会話で再起動", busy: true })).toBeDisabled();
@@ -185,7 +185,7 @@ export const NewConversationRejected: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
+    await clickWhenEnabled({ canvasElement, name: "新規の会話で再起動" });
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("再起動しています");

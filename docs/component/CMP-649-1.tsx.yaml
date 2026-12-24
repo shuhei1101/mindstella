@@ -33,7 +33,7 @@ args:
   - name: edit
     type: object
     required: true
-    description: 値は add・edit・remove・null。画面の保存待ちの編集か null。`edit.marks` のこの項目の ID の値で部品『保存待ちのマーカー』を置き、値が `remove` のときはカードを薄くする。null のときはマーカーを出さない
+    description: 画面の保存待ちの編集か null。`edit.marks` のこの項目の ID の値（pending・remove・blocked）で部品『保存待ちのマーカー』を置き、値が `remove` のときはカードを薄くする。null のときはマーカーを出さない
   - name: lookup
     type: function
     required: true
@@ -53,6 +53,12 @@ args:
     required: false
     default: なし（マーカーを出さない）
     description: 利用者が案を選んだ検討事項の ID。この項目の ID を含むとき、カードの一番下の行のコメントのマーカーの前に部品『案の選択のマーカー』を配置する
+  - name: favorite.disabled
+    type: boolean
+    required: false
+    default: 'false'
+    enabled_when: '`favorite` を指定した場合'
+    description: 星を押せなくするか。部品『お気に入りの星』の `disabled` へそのまま指定する
 events:
   - name: タグの選択
     when: カードのタグを押したとき（`onSelectTag` を指定したときだけタグを並べる）

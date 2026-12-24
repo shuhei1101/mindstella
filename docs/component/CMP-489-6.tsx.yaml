@@ -229,6 +229,11 @@ args:
     required: false
     default: 'false'
     description: mdmark を読み込む間に、部品設計『ライブラリの読み込み中の表示』を出すか。ローカルルールの本文では真にする。1 つの項目に複数を並べる値の欄では指定せず、読み込む間は何も出さない
+  - name: display.fold
+    type: boolean
+    required: true
+    enabled_when: '`display` を指定した場合'
+    description: セクションの折りたたみを使用するか
 accessibility:
   rules:
     - 表の入れ物・ピン止め・並べ替え・列の幅の変更のボタンの読み上げの名前とキーボードの操作は mdmark の表のままにし、上書きしない

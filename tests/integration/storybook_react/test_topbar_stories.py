@@ -1819,11 +1819,11 @@ def test_voice_stalled_long_label_narrow(open_story: OpenStory) -> None:
     assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
-def test_voice_stalled_long_label_narrow_expanded(open_story: OpenStory) -> None:
+def test_voice_stalled_long_label_narrow_expanded(open_story: OpenStory, page: Page) -> None:
     """幅 390px で通知の全文を開いた。文を帯の中で折り返し、開閉のボタンで 1 行に戻す（正常系）。"""
-    # 準備
-    page = _open_narrow(open_story, "shared-topbar--voice-stalled-long-label-narrow-expanded")
-    page.locator(VOICE_BAND).get_by_role("button", name="通知の全文を表示").click()
+    # 準備（ストーリーの操作が開閉のボタンを押せるように、開く前に幅を 390px にする）
+    page.set_viewport_size(NARROW_SIZE)
+    open_story("shared-topbar--voice-stalled-long-label-narrow-expanded")
     collapse = page.locator(VOICE_BAND).get_by_role("button", name="通知を折りたたむ")
     expect(collapse).to_have_attribute("aria-expanded", "true")
     # 検証

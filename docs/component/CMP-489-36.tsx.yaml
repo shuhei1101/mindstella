@@ -53,6 +53,38 @@ args:
     required: false
     default: 'false'
     description: 押して残した状態か。真のときはマーカーからポインターが外れても閉じず、外を押すか Esc で閉じる
+  - name: entries[].kind
+    type: enum
+    required: true
+    choices: terms・docs・research・item・thread
+    description: 並べる 1 件の種類。項目の ID のリンク・ボタンでは `item`、スレッドの ID・書き込みの ID のリンクでは `thread` にする
+  - name: entries[].item
+    type: object
+    required: true
+    enabled_when: '`entries[].kind` が `thread` 以外の場合'
+    description: 記録の項目
+  - name: entries[].itemKind
+    type: enum
+    required: true
+    choices: decisions・tasks・research・docs・terms・notes・logs
+    enabled_when: '`entries[].kind` が `item` の場合'
+    description: 項目の種類
+  - name: entries[].id
+    type: string
+    required: true
+    enabled_when: '`entries[].kind` が `thread` の場合'
+    description: スレッドの ID
+  - name: entries[].title
+    type: string
+    required: true
+    enabled_when: '`entries[].kind` が `thread` の場合'
+    description: スレッドのタイトル
+  - name: entries[].status
+    type: enum
+    required: true
+    choices: open・closed・undefined（状態が分からない）
+    enabled_when: '`entries[].kind` が `thread` の場合'
+    description: スレッドの状態
 events:
   - name: 項目へ移る
     when: 中の項目のリンクを押したときと、フォーカスして Enter を押したとき

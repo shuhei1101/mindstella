@@ -236,6 +236,11 @@ args:
     choices: insert・submit
     enabled_when: '`voice` が `transcribing` のとき'
     description: 録音を終えるときに押したボタン。部品『コメントの入力』の `finishing` と同じ
+  - name: formRef
+    type: object
+    required: false
+    default: なし（要素を参照させない）
+    description: 部品の `form` 要素の ref。使用する側が、レビューに追加した後のフォーカスを `focusAfterAdded` で移動するのに使用する
 events:
   - name: 溜める
     when: 「レビューに追加」を押したときと、入力欄で Ctrl+Enter（macOS は Cmd+Enter）を押したとき。入力欄が空白だけのとき、`status` が `saving` の間、変換を確定する Enter では発火しない

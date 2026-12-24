@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/shared/components/icon";
 import { ModalFrame } from "@/shared/components/modal-frame";
 import { TooltipLayer } from "@/shared/components/tooltip-layer";
 import { useThemeStore } from "@/shared/stores/theme-store";
+import { hoverUntilTooltip } from "@/testing/story-actions";
 
 import classes from "./tooltip-layer.stories.module.css";
 
@@ -98,7 +99,7 @@ export const Hidden: Story = {};
 /** マウスのポインターを乗せて 500 ミリ秒が経過したとき */
 export const Hovered: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.hover(buttonOf({ canvasElement, name: "列の表示" }));
+    await hoverUntilTooltip({ target: buttonOf({ canvasElement, name: "列の表示" }), text: "列の表示" });
     await expectShown("列の表示");
   },
 };
@@ -113,7 +114,7 @@ export const UnavailableReason: Story = { play: ({ canvasElement }) => focusByTa
 export const DisabledHovered: Story = {
   render: () => <TipButton name="1 行目を上へ移動" icon="up" disabled />,
   play: async ({ canvasElement }) => {
-    await userEvent.hover(buttonOf({ canvasElement, name: "1 行目を上へ移動" }), { pointerEventsCheck: 0 });
+    await hoverUntilTooltip({ target: buttonOf({ canvasElement, name: "1 行目を上へ移動" }), text: "1 行目を上へ移動", options: { pointerEventsCheck: 0 } });
     await expectShown("1 行目を上へ移動");
   },
 };
@@ -187,7 +188,7 @@ export const InModal: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(buttonOf({ canvasElement, name: "開く" }));
     const dialog = await screen.findByRole("dialog", { name: "変更履歴" });
-    await userEvent.hover(within(dialog).getByRole("button", { name: "原文をコピー" }));
+    await hoverUntilTooltip({ target: within(dialog).getByRole("button", { name: "原文をコピー" }), text: "原文をコピー" });
     await expectShown("原文をコピー");
     await userEvent.hover(layerOf());
     await expectShown("原文をコピー");
