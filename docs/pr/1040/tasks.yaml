@@ -80,11 +80,13 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T12:27:57.182656+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: 型の絞り込みの方法と、eslint-suppressions.json の扱いを決める。引数の受け方か型が変わる関数の記載と、MOD-489-170 の「違反の扱い」を合わせる
+    status: done
+    note: 型を付ける方法（MOD-489-156）と、ESLint の 3 規則の修正方法・eslint-suppressions.json の削除（MOD-489-170）を決め、引数の受け方が変わる関数の記載を合わせた
+    updated_by: planner
+    updated_at: '2026-12-24T12:36:39.011629+00:00'
   - process: ドキュメント修正
     status: todo
-    note: LIB-848-1・LIB-489-19・LIB-489-6・TP-489-1・files.yml の記録の記載
+    note: 外部ライブラリ 3 件と TP-489-1 は、モジュール構成設計と同じレビューで確認する。files.yml の eslint-suppressions.json の行は、ファイルを削除する工程で削除する
   - process: 単体テスト作成
     status: todo
     note: 単体テストのコードにある違反の修正と、呼び出しの変更

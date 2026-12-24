@@ -2,19 +2,27 @@ docs:
   - page: docs/library/LIB-848-1.yaml
     new: false
     change: ベースラインに記録する違反を、変更できない移し替えの手順の違反のみに変更する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:36:34.693048+00:00'
   - page: docs/library/LIB-489-19.yaml
     new: false
     change: per-file-ignores に記録した既存の FBT の違反の記載を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:36:34.693048+00:00'
   - page: docs/library/LIB-489-6.yaml
     new: false
     change: 一括の抑止の記載を、記録が 0 件になった後の扱いに合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:36:34.693048+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint の層（TL-7）の前提にある、違反の記録と更新方法の記載を、残る記録に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T12:36:34.693048+00:00'
   - page: files.yml
     new: false
     change: ベースラインと抑止の一覧の行を、残る記録に合わせる
