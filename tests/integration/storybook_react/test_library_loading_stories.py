@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -47,7 +49,7 @@ def test_waiting(page: Page, open_story: OpenStory) -> None:
     # 実行
     open_story("shared-libraryloading--waiting")
     # 検証（1 秒後に文言が入るため、最初に描かれた時点の記録で確認する）
-    assert page.evaluate("window.__firstShown") == {"text": "", "height": ROW_HEIGHT, "loaders": 0}
+    assert cast(object, page.evaluate("window.__firstShown")) == {"text": "", "height": ROW_HEIGHT, "loaders": 0}
     expect(page.locator("[data-library-loading]")).to_have_role("status")
 
 
@@ -79,7 +81,7 @@ def test_loading_when_reduced_motion(page: Page, open_story: OpenStory) -> None:
     # 実行
     open_story("shared-libraryloading--loading")
     # 検証
-    animation: str = page.locator(".mantine-Loader-root").evaluate("(e) => getComputedStyle(e, '::after').animationName")
+    animation = cast("str", page.locator(".mantine-Loader-root").evaluate("(e) => getComputedStyle(e, '::after').animationName"))
     assert animation == "none"
 
 
@@ -89,6 +91,6 @@ def test_dark(open_story: OpenStory) -> None:
     page = open_story("shared-libraryloading--dark")
     status = page.get_by_role("status")
     # 検証
-    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+    assert cast(object, page.evaluate("document.documentElement.dataset.theme")) == "dark"
     expect(status).to_have_text("本文を読み込んでいます")
     expect(status).to_have_css("color", resolve_color(page, "--mantine-color-dimmed"))

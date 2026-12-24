@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import cast
+
+from json_values import as_str
 from playwright.sync_api import Locator, Page, expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -34,7 +37,7 @@ def _drag(page: Page, separator: Locator, dx: int) -> None:
 
 def _cursor(separator: Locator) -> str:
     """区切りのカーソルを返却する。"""
-    return separator.evaluate("(element) => getComputedStyle(element).cursor")
+    return as_str(cast(object, separator.evaluate("(element) => getComputedStyle(element).cursor")))
 
 
 def test_left(open_story: OpenStory, page_errors: list[str]) -> None:
@@ -131,7 +134,7 @@ def test_touch(open_story: OpenStory, page: Page, page_errors: list[str]) -> Non
     page = open_story("shared-panelresizer--touch")
     separator = _separator(page)
     # 検証
-    assert page.evaluate("matchMedia('(pointer: coarse)').matches") is True
+    assert cast(object, page.evaluate("matchMedia('(pointer: coarse)').matches")) is True
     strip = separator.bounding_box()
     assert strip is not None
     assert strip["width"] == TOUCH_STRIP_WIDTH_PX

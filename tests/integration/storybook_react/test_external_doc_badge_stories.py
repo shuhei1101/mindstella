@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_dict, as_float, as_str
 from playwright.sync_api import Locator, Page, expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -58,45 +61,45 @@ def test_default(open_story: OpenStory) -> None:
     root, label, source = _parts(page)
     # 検証
     expect(label).to_have_text("外部")
-    assert label.evaluate(_BOX_JS)["border"] == "1px"
+    assert as_dict(cast(object, label.evaluate(_BOX_JS)))["border"] == "1px"
     assert label.locator("svg").get_attribute("aria-hidden") == "true"
     expect(source).to_have_text("ext / develop")
-    assert "mono" in source.evaluate("(element) => getComputedStyle(element).fontFamily").lower()
+    assert "mono" in as_str(cast(object, source.evaluate("(element) => getComputedStyle(element).fontFamily"))).lower()
     assert root.get_attribute("title") == "外部の資料: ext / develop / content/scripts/s1.mark.md"
 
 
 def test_large(open_story: OpenStory) -> None:
     """詳細パネルの大きさ（正常系）。"""
     # 準備
-    default = _parts(open_story("shared-externaldocbadge--default"))[0].evaluate(_BOX_JS)
+    default = as_dict(cast(object, _parts(open_story("shared-externaldocbadge--default"))[0].evaluate(_BOX_JS)))
     # 実行
-    large = _parts(open_story("shared-externaldocbadge--large"))[0].evaluate(_BOX_JS)
+    large = as_dict(cast(object, _parts(open_story("shared-externaldocbadge--large"))[0].evaluate(_BOX_JS)))
     # 検証
-    assert large["fontSize"] > default["fontSize"]
+    assert as_float(large["fontSize"]) > as_float(default["fontSize"])
 
 
 def test_long_text(open_story: OpenStory) -> None:
     """幅 240px に、長い配信元・ブランチ・パス。配信元 / ブランチを省略記号で切り、全文を `title` に持たせる。「外部」の札は縮めない（正常系）。"""
     # 準備
-    default_label = _parts(open_story("shared-externaldocbadge--default"))[1].evaluate(_BOX_JS)
+    default_label = as_dict(cast(object, _parts(open_story("shared-externaldocbadge--default"))[1].evaluate(_BOX_JS)))
     # 実行
     root, label, source = _parts(open_story("shared-externaldocbadge--long-text"))
     # 検証
-    assert source.evaluate(_BOX_JS)["overflowing"] is True
-    assert source.evaluate("(element) => getComputedStyle(element).textOverflow") == "ellipsis"
+    assert as_dict(cast(object, source.evaluate(_BOX_JS)))["overflowing"] is True
+    assert cast(object, source.evaluate("(element) => getComputedStyle(element).textOverflow")) == "ellipsis"
     assert root.get_attribute("title") == f"外部の資料: {LONG_SOURCE} / {LONG_PATH}"
-    assert label.evaluate(_BOX_JS)["width"] == default_label["width"]
+    assert as_dict(cast(object, label.evaluate(_BOX_JS)))["width"] == default_label["width"]
 
 
 def test_wrapped(open_story: OpenStory) -> None:
     """幅 240px に、LongText と同じ長い値を詳細の大きさで折り返す。配信元 / ブランチの全文が切れずに出る（正常系）。"""
     # 準備・実行
     _root, _label, source = _parts(open_story("shared-externaldocbadge--wrapped"))
-    box = source.evaluate(_BOX_JS)
+    box = as_dict(cast(object, source.evaluate(_BOX_JS)))
     # 検証
     expect(source).to_have_text(LONG_SOURCE)
     assert box["overflowing"] is False
-    assert box["height"] > box["lineHeight"]
+    assert as_float(box["height"]) > as_float(box["lineHeight"])
 
 
 def test_beside_other_badges(open_story: OpenStory) -> None:

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import yaml
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace
+from json_values import as_dict
 
 # お気に入りのファイルの名前
 FAVORITES_FILE = "favorites.yaml"
@@ -29,7 +31,7 @@ def _write_favorites(root: Path, ids: list[str]) -> None:
 
 def _read_items(root: Path) -> list[dict[str, str]]:
     """favorites.yaml の行の並びを読み込む。"""
-    items: list[dict[str, str]] = yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))["items"]
+    items: list[dict[str, str]] = cast("list[dict[str, str]]", as_dict(cast(object, yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))))["items"])
     return items
 
 

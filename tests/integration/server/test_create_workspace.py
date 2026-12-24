@@ -9,10 +9,11 @@ import urllib.request
 from collections.abc import Callable
 from http.client import HTTPResponse
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
-from json_values import as_dict, as_dicts, as_str
+from json_values import as_dict, as_dicts, as_list, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR
 from session_fixtures import HTTP_TIMEOUT_SEC, SessionWorld, wait_until
 from workspace_fixtures import LISTEN_HOST
@@ -54,13 +55,13 @@ def _serve_flow(world: SessionWorld) -> None:
 def _launch_json(world: SessionWorld, workspace_id: str) -> dict[str, object] | None:
     """状態のフォルダの launch.json を読み込む。"""
     path = world.state_root / "workspaces" / workspace_id / "launch.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    return as_dict(cast(object, json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
 
 
 def _ids(world: SessionWorld) -> list[str]:
     """状態のフォルダの ID の一覧。"""
     path = world.state_root / "workspaces.yaml"
-    return list(yaml.safe_load(path.read_text(encoding="utf-8"))["ids"]) if path.exists() else []
+    return as_strs(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["ids"]) if path.exists() else []
 
 
 def _post_at_once(world: SessionWorld, path: str, body: object, *, host: str) -> tuple[int, dict[str, object]]:
@@ -77,7 +78,7 @@ def _post_at_once(world: SessionWorld, path: str, body: object, *, host: str) ->
         connection.sendall(head.encode("ascii") + payload)
         with HTTPResponse(connection, method="POST") as response:
             response.begin()
-            return response.status, as_dict(json.loads(response.read()))
+            return response.status, as_dict(cast(object, json.loads(response.read())))
 
 
 def _wait_until_recorded(records: Path, item_id: str) -> None:
@@ -108,15 +109,15 @@ def test_normal(session_world: SessionWorld) -> None:
     # 検証
     assert status == 201, body
     assert (body["result"], body["launch_options_recorded"]) == ("created", True)
-    config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
+    config = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))))
     assert (config["id"], config["flow"]) == (body["id"], FLOW)
     # 記録を配信する設定は種類ごとの 7 つの文書の行と関連の種類を持ち、行が指すスキーマが schemas/ にある
-    source = yaml.safe_load((folder / ".mindstella" / "project-index.yaml").read_text(encoding="utf-8"))
-    documents = source["documents"]
+    source = as_dict(cast(object, yaml.safe_load((folder / ".mindstella" / "project-index.yaml").read_text(encoding="utf-8"))))
+    documents = as_dicts(source["documents"])
     assert len(documents) == 7
     assert {(row["records"], row["body_file"]) for row in documents} == {("items", "body")}
-    assert source["related"]["types"]
-    assert all((folder / ".mindstella" / row["schema"]).is_file() for row in documents)
+    assert as_dict(source["related"])["types"]
+    assert all((folder / ".mindstella" / as_str(as_dict(row)["schema"])).is_file() for row in documents)
     assert _launch_json(world, as_str(body["id"])) == {
         "mcp_config": MCP_CONFIG,
         "plugin_dirs": [str(plugin)],
@@ -148,7 +149,7 @@ def test_normal(session_world: SessionWorld) -> None:
     # 取り込むファイルを指定していないので CLAUDE.md を作らない
     assert not (folder / "CLAUDE.md").exists()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(as_str(body["url"]), timeout=10) as response:
+    with cast("HTTPResponse", opener.open(as_str(body["url"]), timeout=10)) as response:
         assert response.status == 200
 
 
@@ -475,7 +476,7 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
     )
     plugin_schema = PLUGIN_DIR / "skills" / "mindmap" / "schemas" / "docs.schema.json"
     settings_before = world.pi.settings_path.read_bytes()
-    mindstella_rows = [row for row in yaml.safe_load(settings_before)["sources"] if row["id"] != "other"]
+    mindstella_rows = [row for row in as_dicts(as_dict(cast(object, yaml.safe_load(settings_before)))["sources"]) if row["id"] != "other"]
     world.pi.requests.clear()
     # 実行
     status, body = world.api("POST", "/workspaces", {"folder": str(world.folder())})
@@ -499,23 +500,23 @@ def _call(world: AgentFlowWorld, folder: Path, tool: str, **arguments: object) -
     result = client.call(tool, cwd=str(folder), format="json", **arguments)
     client.close()
     assert result.is_error is False, result.text
-    return json.loads(result.text)
+    return as_dict(cast(object, json.loads(result.text)))
 
 
 def _reload_pi(world: AgentFlowWorld) -> None:
     """端末の設定のファイルの行をそのまま `PUT /settings/sources` に送信し、project-index に全ての配信元を再読み込みさせる。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     url = f"http://127.0.0.1:{world.pi_port}/settings/sources"
-    with opener.open(url, timeout=30) as response:
-        settings = json.loads(response.read())
-    rows = yaml.safe_load(Path(settings["settingsPath"]).read_text(encoding="utf-8"))["sources"]
+    with cast("HTTPResponse", opener.open(url, timeout=30)) as response:
+        settings = as_dict(cast(object, json.loads(response.read())))
+    rows = as_dict(cast(object, yaml.safe_load(Path(as_str(settings["settingsPath"])).read_text(encoding="utf-8"))))["sources"]
     request = urllib.request.Request(
         url,
         data=json.dumps({"expectedVersion": settings["version"], "sources": rows}).encode("utf-8"),
         method="PUT",
         headers={"Content-Type": "application/json"},
     )
-    with opener.open(request, timeout=30) as response:
+    with cast("HTTPResponse", opener.open(request, timeout=30)) as response:
         assert response.status == 200
 
 
@@ -638,12 +639,12 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
         filter={"field": "id", "op": "eq", "values": ["A-1"]},
     )
     # 検証
-    items = yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8"))["items"]
+    items = as_dicts(as_dict(cast(object, yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8"))))["items"])
     assert [(item["id"], item["status"]) for item in items] == [("D-1", "未決定")]
-    assert {"created", "updated"} & set(items[0]) == set()
+    assert {"created", "updated"} & set(as_list(items[0])) == set()
     assert [item["id"] for item in as_dicts(term["items"])] == ["G-1"]
     assert "読み込めない" not in json.dumps(term, ensure_ascii=False)
-    terms = yaml.safe_load((records / "terms.yaml").read_text(encoding="utf-8"))["items"]
+    terms = as_dict(cast(object, yaml.safe_load((records / "terms.yaml").read_text(encoding="utf-8"))))["items"]
     assert terms == [{"id": "G-1", "title": "用語", "meaning": "意味 2"}]
     assert "deliverable" in json.dumps(stale, ensure_ascii=False)
     assert reopened_status == 200, reopened

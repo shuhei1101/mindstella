@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_dict, as_float, as_str
 from playwright.sync_api import Locator, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -76,14 +79,14 @@ def test_default(open_story: OpenStory) -> None:
 
 def _mark_box(page_card: Locator) -> dict[str, float]:
     """カードとコメントのマーカーの位置を返却する（マーカーの右端・下端とカードの右端・下端の差、ID の行の下端）。"""
-    return page_card.evaluate(
+    return cast("dict[str, float]", cast(object, page_card.evaluate(
         """(card) => {
             const box = card.getBoundingClientRect();
             const mark = card.querySelector('[title^="コメント"]').getBoundingClientRect();
             const idRow = [...card.querySelectorAll('span')].find((span) => span.textContent === card.dataset.card).getBoundingClientRect();
             return {right: box.right - mark.right, bottom: box.bottom - mark.bottom, markTop: mark.top, idBottom: idRow.bottom};
         }"""
-    )
+    )))
 
 
 def test_with_comments(open_story: OpenStory) -> None:
@@ -124,15 +127,15 @@ def test_chosen(open_story: OpenStory) -> None:
     mark = card.get_by_title("案を選択済み")
     expect(mark).to_be_visible()
     expect(card.get_by_title("コメント", exact=False)).to_have_count(0)
-    edges = mark.evaluate(
+    edges = as_dict(cast(object, mark.evaluate(
         """(mark) => {
             const card = mark.closest('[data-card]').getBoundingClientRect();
             const box = mark.getBoundingClientRect();
             return {right: card.right - box.right, bottom: card.bottom - box.bottom};
         }"""
-    )
-    assert edges["right"] <= EDGE_TOLERANCE_PX
-    assert edges["bottom"] <= EDGE_TOLERANCE_PX
+    )))
+    assert as_float(edges["right"]) <= EDGE_TOLERANCE_PX
+    assert as_float(edges["bottom"]) <= EDGE_TOLERANCE_PX
 
 
 def test_chosen_with_comments(open_story: OpenStory) -> None:
@@ -152,17 +155,17 @@ def test_chosen_with_comments(open_story: OpenStory) -> None:
 
 def _mark_color(card: Locator) -> str:
     """カードのコメントのマーカーの縁・面の色を返却する。"""
-    return card.evaluate(
+    return as_str(cast(object, card.evaluate(
         """(card) => {
             const mark = getComputedStyle(card.querySelector('[title^="コメント"]'));
             return `${mark.borderTopColor} ${mark.backgroundColor}`;
         }"""
-    )
+    )))
 
 
 def _border_color(card: Locator) -> str:
     """mdmark のカードの枠の色を返却する。"""
-    return card.evaluate("(card) => getComputedStyle(card).borderTopColor")
+    return as_str(cast(object, card.evaluate("(card) => getComputedStyle(card).borderTopColor")))
 
 
 def test_dates(open_story: OpenStory) -> None:

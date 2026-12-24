@@ -7,6 +7,7 @@ import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 from json_values import as_dict, as_dicts, as_list, as_str
@@ -511,11 +512,11 @@ def test_error_when_switch_account_unavailable(session_world: SessionWorld) -> N
     assert calls[2][calls[2].index("--account") + 1] == str(account_a)
     assert as_dict(session)["specified_account"] == str(account_a)
     assert world.read_account(workspace_id) == str(account_a)
-    last_error = as_dicts(listed["sessions"])[0]["last_error"]
+    last_error = as_str(as_dicts(listed["sessions"])[0]["last_error"])
     assert listed_status == 200
-    assert as_str(last_error).startswith("account_switch:")
-    assert str(account_b) in as_str(last_error)
-    assert "借りられるアカウントがありません" in as_str(last_error)
+    assert last_error.startswith("account_switch:")
+    assert str(account_b) in last_error
+    assert "借りられるアカウントがありません" in last_error
 
 
 def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
@@ -539,8 +540,8 @@ def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
     )
     # 検証
     assert status == 202
-    after = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
-    row = after["projects"].pop(str(world.folder().resolve()))
+    after = as_dict(cast(object, json.loads((home / ".claude.json").read_text(encoding="utf-8"))))
+    row = as_dict(as_dict(after["projects"]).pop(str(world.folder().resolve())))
     assert all(
         row[key] is True
         for key in (
@@ -573,10 +574,10 @@ def test_error_when_claude_json_missing(session_world: SessionWorld) -> None:
     )
     # 検証
     assert status == 202
-    entry = as_list(as_dict(listed)["sessions"])[0]
-    assert as_dict(entry)["status"] == "crashed"
-    assert str(home / ".claude.json") in as_str(as_dict(entry)["last_error"])
-    assert "`claude` を起動して" in as_str(as_dict(entry)["last_error"])
+    entry = as_dict(as_list(as_dict(listed)["sessions"])[0])
+    assert entry["status"] == "crashed"
+    assert str(home / ".claude.json") in as_str(entry["last_error"])
+    assert "`claude` を起動して" in as_str(entry["last_error"])
     assert world.claude_records() == []
     assert not (home / ".claude.json").exists()
 

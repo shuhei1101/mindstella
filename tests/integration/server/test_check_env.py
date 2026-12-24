@@ -8,9 +8,10 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
-from json_values import as_dicts, as_str
+from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import REPO_ROOT
 
 from .fixture_types import FindOldPython, MakeVenv
@@ -71,7 +72,7 @@ def test_normal(make_venv: MakeVenv) -> None:
     result = _run_check_env("--venv", str(venv_dir))
     # 検証
     assert result.returncode == 0
-    payload = json.loads(result.stdout)
+    payload = as_dict(cast(object, json.loads(result.stdout)))
     packages = _packages_by_name(payload)
     assert payload["venv"] == str(venv_dir.resolve())
     assert payload["venv_ok"] is True
@@ -84,7 +85,7 @@ def test_normal(make_venv: MakeVenv) -> None:
     assert payload["install"] is None
     # 返却された python_path で、全てのライブラリを読み込める
     imported = subprocess.run(
-        [payload["python_path"], "-c", "import yaml, jsonschema, mcp, sse_starlette, jinja2"],
+        [as_str(payload["python_path"]), "-c", "import yaml, jsonschema, mcp, sse_starlette, jinja2"],
         capture_output=True,
         text=True,
         check=False,
@@ -100,7 +101,7 @@ def test_error_when_venv_missing(tmp_path: Path) -> None:
     result = _run_check_env("--venv", str(venv_dir))
     # 検証
     assert result.returncode == 1
-    payload = json.loads(result.stdout)
+    payload = as_dict(cast(object, json.loads(result.stdout)))
     packages = _packages_by_name(payload)
     assert payload["venv_ok"] is False
     assert payload["python"] is None
@@ -109,16 +110,16 @@ def test_error_when_venv_missing(tmp_path: Path) -> None:
     assert packages["mcp"]["installed"] is None
     assert packages["sse-starlette"]["installed"] is None
     assert packages["Jinja2"]["installed"] is None
-    assert "-m venv" in payload["install"]
-    assert str(venv_dir) in payload["install"]
-    assert "PyYAML>=5.1" in payload["install"]
-    assert "jsonschema>=4.18.0" in payload["install"]
-    assert "mcp>=2.3.0" in payload["install"]
-    assert "sse-starlette>=3.2.0" in payload["install"]
-    assert "Jinja2>=3.1" in payload["install"]
+    assert "-m venv" in as_dict(payload["install"])
+    assert str(venv_dir) in as_list(payload["install"])
+    assert "PyYAML>=5.1" in as_dict(payload["install"])
+    assert "jsonschema>=4.18.0" in as_dict(payload["install"])
+    assert "mcp>=2.3.0" in as_dict(payload["install"])
+    assert "sse-starlette>=3.2.0" in as_dict(payload["install"])
+    assert "Jinja2>=3.1" in as_dict(payload["install"])
     # そろえるコマンドをそのまま実行すると仮想環境ができ、もう一度確かめると全てそろっている
     _skip_without_network()
-    _run_install_command(payload["install"])
+    _run_install_command(as_str(payload["install"]))
     again = _run_check_env("--venv", str(venv_dir))
     assert again.returncode == 0
 
@@ -133,10 +134,10 @@ def test_error_when_python_too_old(make_venv: MakeVenv, find_old_python: FindOld
     # 検証
     assert result.returncode == 1
     assert "SyntaxError" not in result.stderr
-    payload = json.loads(result.stdout)
+    payload = as_dict(cast(object, json.loads(result.stdout)))
     assert payload["python_ok"] is False
-    assert payload["python"].startswith("3.")
-    assert "--clear" in payload["install"]
+    assert as_str(payload["python"]).startswith("3.")
+    assert "--clear" in as_dict(payload["install"])
 
 
 def test_error_when_dependency_missing(make_venv: MakeVenv) -> None:
@@ -147,7 +148,7 @@ def test_error_when_dependency_missing(make_venv: MakeVenv) -> None:
     result = _run_check_env("--venv", str(venv_dir))
     # 検証
     assert result.returncode == 1
-    payload = json.loads(result.stdout)
+    payload = as_dict(cast(object, json.loads(result.stdout)))
     packages = _packages_by_name(payload)
     assert packages["PyYAML"]["installed"] is None
     assert packages["PyYAML"]["ok"] is False
@@ -159,13 +160,13 @@ def test_error_when_dependency_missing(make_venv: MakeVenv) -> None:
     assert packages["sse-starlette"]["ok"] is False
     assert packages["Jinja2"]["installed"] is None
     assert packages["Jinja2"]["ok"] is False
-    assert f'"{payload["python_path"]}" -m pip install' in payload["install"]
-    assert "PyYAML>=5.1" in payload["install"]
-    assert "jsonschema>=4.18.0" in payload["install"]
-    assert "mcp>=2.3.0" in payload["install"]
-    assert "sse-starlette>=3.2.0" in payload["install"]
-    assert "Jinja2>=3.1" in payload["install"]
-    assert "-m venv" not in payload["install"]
+    assert f'"{payload["python_path"]}" -m pip install' in as_list(payload["install"])
+    assert "PyYAML>=5.1" in as_dict(payload["install"])
+    assert "jsonschema>=4.18.0" in as_dict(payload["install"])
+    assert "mcp>=2.3.0" in as_dict(payload["install"])
+    assert "sse-starlette>=3.2.0" in as_dict(payload["install"])
+    assert "Jinja2>=3.1" in as_dict(payload["install"])
+    assert "-m venv" not in as_dict(payload["install"])
 
 
 def test_error_when_base_python_too_old(tmp_path: Path, find_old_python: FindOldPython) -> None:
@@ -183,7 +184,7 @@ def test_error_when_base_python_too_old(tmp_path: Path, find_old_python: FindOld
     result = _run_check_env("--venv", str(venv_dir), python=old_python)
     # 検証
     assert result.returncode == 1
-    payload = json.loads(result.stdout)
+    payload = as_dict(cast(object, json.loads(result.stdout)))
     assert payload["venv_ok"] is False
     assert payload["base_python_ok"] is False
     assert payload["base_python_version"] == old_version

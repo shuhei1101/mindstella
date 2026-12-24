@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import yaml
-from json_values import as_str
+from json_values import as_dict, as_str
 from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR
 
@@ -67,12 +68,12 @@ def _launch_path(world: SessionWorld, workspace_id: str) -> Path:
 
 def _read_config(world: SessionWorld) -> dict[str, object]:
     """ワークスペースの設定を読み込む。"""
-    return yaml.safe_load(_config_path(world).read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load(_config_path(world).read_text(encoding="utf-8"))))
 
 
 def _read_launch(world: SessionWorld, workspace_id: str) -> dict[str, object]:
     """launch.json を読み込む。"""
-    return json.loads(_launch_path(world, workspace_id).read_text(encoding="utf-8"))
+    return as_dict(cast(object, json.loads(_launch_path(world, workspace_id).read_text(encoding="utf-8"))))
 
 
 def _without_flow(config: dict[str, object]) -> dict[str, object]:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import http.server
 import threading
 from collections.abc import Callable, Iterator
-from typing import override
+from typing import cast, override
 
 import pytest
 from playwright.sync_api import Page
@@ -78,4 +78,4 @@ def new_tab_after(page: Page, action: Callable[[], object]) -> Page:
 
 def recorded_window_opens(page: Page) -> list[list[str]]:
     """差し替えた `window.open` が受けた引数（文字列にしたもの）を、呼ばれた順に返却する。"""
-    return list(page.evaluate("window.__opens"))
+    return cast("list[list[str]]", page.evaluate("window.__opens"))

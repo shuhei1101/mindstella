@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_dict, as_float
 from playwright.sync_api import expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -59,12 +62,12 @@ def test_icon_and_text(open_story: OpenStory) -> None:
     """アイコンと文字を、角の小さい枠に入れて並べる。文字は折り返さず、札の幅を縮めない。アイコンは読み上げに出さず、フォーカスも受けない（正常系）。"""
     # 準備・実行
     badge = open_story("shared-outlinebadge--icon-and-text").locator(BADGE)
-    shape = badge.evaluate(_BADGE_JS)
+    shape = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge).to_have_text("取り下げ")
     assert badge.get_attribute("title") is None
     assert badge.locator("svg").get_attribute("aria-hidden") == "true"
-    assert badge.evaluate("e => e.tabIndex") == -1
+    assert cast(object, badge.evaluate("e => e.tabIndex")) == -1
     assert (shape["line"], shape["border"], shape["inheritsColor"]) == ("solid", "1px", True)
     assert (shape["padding"], shape["radius"], shape["icon"]) == ("4px", 4, 12)
     assert (shape["wrap"], shape["shrink"]) == ("nowrap", "0")
@@ -77,14 +80,14 @@ def test_text_only(open_story: OpenStory) -> None:
     # 検証
     expect(badge).to_have_text("外部の変更")
     expect(badge.locator("svg")).to_have_count(0)
-    assert badge.evaluate(_BADGE_JS)["border"] == "1px"
+    assert as_dict(cast(object, badge.evaluate(_BADGE_JS)))["border"] == "1px"
 
 
 def test_icon_only(open_story: OpenStory) -> None:
     """アイコンのみの角の札は幅 20px・高さ 18px で、文字は読み上げと `title` に残す（正常系）。"""
     # 準備・実行
     badge = open_story("shared-outlinebadge--icon-only").locator(BADGE)
-    shape = badge.evaluate(_BADGE_JS)
+    shape = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge).to_have_attribute("title", "保存待ち")
     expect(badge.locator(SPOKEN)).to_have_text("保存待ち")
@@ -95,34 +98,34 @@ def test_pill(open_story: OpenStory) -> None:
     """丸い札は高さ 18px で、画面の文字「99+」を読み上げに出さず、読み上げと `title` は「コメント 128 件」にする（正常系）。"""
     # 準備・実行
     badge = open_story("shared-outlinebadge--pill").locator(BADGE)
-    shape = badge.evaluate(_BADGE_JS)
+    shape = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge.locator("[aria-hidden=true]:not(svg)")).to_have_text("99+")
     expect(badge.locator(SPOKEN)).to_have_text("コメント 128 件")
     expect(badge).to_have_attribute("title", "コメント 128 件")
     assert (shape["height"], shape["padding"]) == (18, "6px")
-    assert shape["radius"] >= 9
+    assert as_float(shape["radius"]) >= 9
 
 
 def test_pill_icon_only(open_story: OpenStory) -> None:
     """アイコンのみの丸い札は、文字のある丸い札と高さがそろう（正常系）。"""
     # 準備
-    pill = open_story("shared-outlinebadge--pill").locator(BADGE).evaluate(_BADGE_JS)
+    pill = as_dict(cast(object, open_story("shared-outlinebadge--pill").locator(BADGE).evaluate(_BADGE_JS)))
     # 実行
     badge = open_story("shared-outlinebadge--pill-icon-only").locator(BADGE)
-    shape = badge.evaluate(_BADGE_JS)
+    shape = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge).to_have_attribute("title", "案を選択済み")
     expect(badge.locator(SPOKEN)).to_have_text("案を選択済み")
     assert shape["height"] == pill["height"]
-    assert shape["radius"] >= 9
+    assert as_float(shape["radius"]) >= 9
 
 
 def test_plain_icon_only(open_story: OpenStory) -> None:
     """枠と余白を持たないアイコンのみを出し、文字は読み上げと `title` に残す（正常系）。"""
     # 準備・実行
     badge = open_story("shared-outlinebadge--plain-icon-only").locator(BADGE)
-    shape = badge.evaluate(_BADGE_JS)
+    shape = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge).to_have_attribute("title", "変更")
     expect(badge.locator(SPOKEN)).to_have_text("変更")
@@ -132,21 +135,21 @@ def test_plain_icon_only(open_story: OpenStory) -> None:
 def test_medium(open_story: OpenStory) -> None:
     """詳細パネルのタイトルの横の大きさは、一覧の大きさより文字と高さが大きい（正常系）。"""
     # 準備
-    small = open_story("shared-outlinebadge--icon-and-text").locator(BADGE).evaluate(_BADGE_JS)
+    small = as_dict(cast(object, open_story("shared-outlinebadge--icon-and-text").locator(BADGE).evaluate(_BADGE_JS)))
     # 実行
     badge = open_story("shared-outlinebadge--medium").locator(BADGE)
-    medium = badge.evaluate(_BADGE_JS)
+    medium = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge).to_have_text("取り下げ")
     assert (small["font"], medium["font"]) == ("12px", "13px")
-    assert medium["height"] > small["height"]
+    assert as_float(medium["height"]) > as_float(small["height"])
 
 
 def test_custom_properties(open_story: OpenStory) -> None:
     """CSS カスタムプロパティで、枠を破線、高さを 20px、余白を 6px、アイコンを 11px に変える（正常系）。"""
     # 準備・実行
     badge = open_story("shared-outlinebadge--custom-properties").locator(BADGE)
-    shape = badge.evaluate(_BADGE_JS)
+    shape = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge).to_have_text("レビュー中")
     assert (shape["line"], shape["height"], shape["padding"], shape["icon"]) == ("dashed", 20, "6px", 11)

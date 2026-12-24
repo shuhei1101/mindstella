@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
 from playwright.sync_api import ViewportSize, expect
 
 from .color_helpers import MIN_CONTRAST, contrast, resolve_color
+from json_values import as_dict, as_dicts, as_float, as_list, as_str
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
@@ -70,7 +72,7 @@ def test_pending_reply(open_story: OpenStory) -> None:
     # 検証
     assert page.inner_text(f"{LINE2} [data-part=pending]") == "レビュー中"
     assert page.locator(f"{LINE2} [data-part=pending] svg").count() == 1
-    assert page.eval_on_selector(f"{LINE2} [data-part=pending]", "e => getComputedStyle(e).borderTopStyle") == "dashed"
+    assert cast(object, page.eval_on_selector(f"{LINE2} [data-part=pending]", "e => getComputedStyle(e).borderTopStyle")) == "dashed"
 
 
 def test_asking(open_story: OpenStory) -> None:
@@ -89,7 +91,7 @@ def test_no_summary(open_story: OpenStory) -> None:
     page = open_story("comments-threadrow--no-summary")
     # 検証
     assert page.inner_text(TITLE).startswith("A-1 の背景の節が長いので")
-    assert page.eval_on_selector(TITLE, "e => getComputedStyle(e).fontWeight") == "400"
+    assert cast(object, page.eval_on_selector(TITLE, "e => getComputedStyle(e).fontWeight")) == "400"
     assert page.inner_text(f"{LINE2} [data-part=author]") == "あなた"
 
 
@@ -105,7 +107,7 @@ def test_pending_new_to_item(open_story: OpenStory) -> None:
     assert page.inner_text(f"{LINE2} [data-part=target]") == "D-5"
     assert page.get_attribute(ROW, "data-pending") == "C-41"
     assert page.locator(TAGS).count() == 0
-    assert page.eval_on_selector(ROW, "e => getComputedStyle(e).borderBottomStyle") == "dashed"
+    assert cast(object, page.eval_on_selector(ROW, "e => getComputedStyle(e).borderBottomStyle")) == "dashed"
 
 
 def test_pending_new_free(open_story: OpenStory) -> None:
@@ -135,10 +137,10 @@ def test_long(open_story: OpenStory) -> None:
     # 検証
     assert page.locator(TAGS).count() == 2
     assert page.locator(f"{LINE2} [data-part=target]").count() == 0
-    sizes = page.eval_on_selector(
+    sizes = cast(object, page.eval_on_selector(
         TITLE,
         "e => ({ clamp: getComputedStyle(e).webkitLineClamp, overflow: getComputedStyle(e).overflow })",
-    )
+    ))
     assert sizes == {"clamp": str(TITLE_MAX_LINES), "overflow": "hidden"}
 
 
@@ -168,7 +170,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert tag is not None
     assert row["width"] <= 390
     assert tag["y"] >= line2["y"] + line2["height"] - 1
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_unread(open_story: OpenStory) -> None:
@@ -179,13 +181,13 @@ def test_unread(open_story: OpenStory) -> None:
     assert page.inner_text(STATE) == "オープン"
     assert page.inner_text(UNREAD) == "未読"
     # 札は塗りつぶしで、点のマーカーを持つ（色だけに頼らない）
-    assert page.eval_on_selector(UNREAD, BACKGROUND_SCRIPT) != TRANSPARENT
+    assert cast(object, page.eval_on_selector(UNREAD, BACKGROUND_SCRIPT)) != TRANSPARENT
     assert page.locator(f"{UNREAD} [data-part=dot]").count() == 1
     # 2 行目の並びは 未読の札 → 向けた項目の ID → 最後の作成者 → 日時
-    assert page.evaluate(
+    assert cast(object, page.evaluate(
         "(selector) => [...document.querySelector(selector).children].map((e) => e.dataset.part ?? e.tagName.toLowerCase())",
         LINE2,
-    ) == ["unread", "target", "author", "time"]
+    )) == ["unread", "target", "author", "time"]
     assert page.inner_text(f"{LINE2} [data-part=target]") == "D-16"
     assert page.inner_text(f"{LINE2} [data-part=author]") == "AI"
     # 行を開くボタンの読み上げの名前は、状態の次に「未読」を読み込む
@@ -202,13 +204,13 @@ def test_unread_pending_reply(open_story: OpenStory) -> None:
     assert page.inner_text(UNREAD) == "未読"
     assert page.inner_text(f"{LINE2} [data-part=pending]") == "レビュー中"
     # 未読の札は枠を持たない（塗りつぶしの形状）
-    assert page.eval_on_selector(UNREAD, "e => getComputedStyle(e).borderTopWidth") == "0px"
-    assert page.eval_on_selector(f"{LINE2} [data-part=pending]", BORDER_STYLE_SCRIPT) == "dashed"
+    assert cast(object, page.eval_on_selector(UNREAD, "e => getComputedStyle(e).borderTopWidth")) == "0px"
+    assert cast(object, page.eval_on_selector(f"{LINE2} [data-part=pending]", BORDER_STYLE_SCRIPT)) == "dashed"
     # 未読の札が先頭、レビュー中のマーカーが末尾
-    order = page.evaluate(
+    order = as_list(cast(object, page.evaluate(
         "(selector) => [...document.querySelector(selector).children].map((e) => e.dataset.part ?? e.tagName.toLowerCase())",
         LINE2,
-    )
+    )))
     assert order[0] == "unread"
     assert order[-1] == "pending"
     label = page.get_attribute(OPEN_BUTTON, "aria-label") or ""
@@ -241,10 +243,10 @@ def test_unread_fill(open_story: OpenStory) -> None:
     """未読の札はマーカーの色で塗りつぶし、行の面とのコントラスト比が 3:1 以上（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--unread")
-    badge = page.locator(UNREAD).evaluate("e => getComputedStyle(e).backgroundColor")
-    row = page.locator(f"{LINE2}").evaluate(
+    badge = as_str(cast(object, page.locator(UNREAD).evaluate("e => getComputedStyle(e).backgroundColor")))
+    row = as_str(cast(object, page.locator(f"{LINE2}").evaluate(
         "e => { let node = e; while (node && getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') node = node.parentElement; return node ? getComputedStyle(node).backgroundColor : 'rgb(255, 255, 255)'; }"
-    )
+    )))
     # 検証
     assert badge == resolve_color(page, "--mantine-color-mark")
     assert contrast(badge, row) >= MIN_CONTRAST
@@ -258,11 +260,11 @@ def test_long_values_narrow(open_story: OpenStory) -> None:
     # 検証（札と作成者は 1 行の高さ）
     for selector in (STATE, UNREAD, f"{LINE2} [data-part=author]"):
         element = page.locator(selector).first
-        assert element.evaluate(TEXT_LINES_JS) == 1, selector
+        assert cast(object, element.evaluate(TEXT_LINES_JS)) == 1, selector
     # 検証（要約は 2 行まで、2 行目は 1 行で行の幅を超えない）
-    title_lines = page.locator(TITLE).evaluate("(e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)")
+    title_lines = as_float(cast(object, page.locator(TITLE).evaluate("(e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)")))
     assert title_lines <= TITLE_MAX_LINES + 0.5
-    assert line2.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
+    assert cast(object, line2.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"))
     assert page.locator(f"{LINE2} time").is_visible()
 
 
@@ -309,13 +311,13 @@ def test_long_title_pending(open_story: OpenStory) -> None:
     box = row.bounding_box()
     assert box is not None
     assert box["width"] <= PANE_WIDTH_PX + 1
-    assert row.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
-    title_lines = page.locator(TITLE).evaluate("(e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)")
+    assert cast(object, row.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"))
+    title_lines = as_float(cast(object, page.locator(TITLE).evaluate("(e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)")))
     assert title_lines <= TITLE_MAX_LINES + 0.5
     pending = page.locator(LINE2).get_by_text("レビュー中")
-    assert pending.evaluate(TEXT_LINES_JS) == 1
-    assert page.locator(LINE2).evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
-    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    assert cast(object, pending.evaluate(TEXT_LINES_JS)) == 1
+    assert cast(object, page.locator(LINE2).evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"))
+    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
 
 def test_list(open_story: OpenStory) -> None:
@@ -323,12 +325,12 @@ def test_list(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("comments-threadrow--list")
     rows = page.locator(ROW)
-    styles = rows.evaluate_all(ROW_STYLE_SCRIPT)
+    styles = as_dicts(cast(object, rows.evaluate_all(ROW_STYLE_SCRIPT)))
     # 検証
     expect(rows).to_have_count(LIST_ROWS)
     assert all(style["radius"] == "0px" and style["background"] == TRANSPARENT and style["top"] == "0px" and style["bottomWidth"] != "0px" for style in styles)
-    assert [style["bottom"] for style in styles] == ["solid", "solid", "solid", "dashed", "solid"]
-    assert page.evaluate(NO_PAGE_SCROLL_JS)
+    assert [as_dict(style)["bottom"] for style in styles] == ["solid", "solid", "solid", "dashed", "solid"]
+    assert cast(object, page.evaluate(NO_PAGE_SCROLL_JS))
 
 
 def test_list_hover(open_story: OpenStory) -> None:
@@ -339,7 +341,7 @@ def test_list_hover(open_story: OpenStory) -> None:
     # 実行
     row.hover()
     # 検証
-    assert row.evaluate(BACKGROUND_SCRIPT) == resolve_color(page, "--mantine-color-default-hover")
+    assert cast(object, row.evaluate(BACKGROUND_SCRIPT)) == resolve_color(page, "--mantine-color-default-hover")
 
 
 def test_many(open_story: OpenStory) -> None:
@@ -350,7 +352,7 @@ def test_many(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     # 検証
     expect(page.locator(ROW)).to_have_count(MANY_ROWS)
-    assert page.evaluate(NO_PAGE_SCROLL_JS)
+    assert cast(object, page.evaluate(NO_PAGE_SCROLL_JS))
 
 
 def test_to_local_rule(open_story: OpenStory) -> None:
@@ -360,7 +362,7 @@ def test_to_local_rule(open_story: OpenStory) -> None:
     # 検証
     assert page.inner_text(f"{LINE2} [data-part=target]") == "CLAUDE.md"
     assert page.inner_text(TITLE) == "CLAUDE.md の資料の決まりに出典の書き方を足す相談"
-    assert page.evaluate(NO_PAGE_SCROLL_JS) is True
+    assert cast(object, page.evaluate(NO_PAGE_SCROLL_JS)) is True
 
 
 # 2 行目に出す保持中のマーカーとレビュー中のマーカー
@@ -378,9 +380,9 @@ def test_kept(open_story: OpenStory) -> None:
     # 検証
     assert page.inner_text(STATE) == "オープン"
     assert page.inner_text(KEEP) == "保持中"
-    fill = page.locator(f"{KEEP} svg").evaluate("e => getComputedStyle(e).fill")
+    fill = cast(object, page.locator(f"{KEEP} svg").evaluate("e => getComputedStyle(e).fill"))
     assert fill == resolve_color(page, "--mantine-color-mark")
-    parts = page.locator(LINE2).evaluate(LINE2_PARTS_JS)
+    parts = as_list(cast(object, page.locator(LINE2).evaluate(LINE2_PARTS_JS)))
     assert parts[parts.index("time") + 1] == "keep"
     expect(page.locator(OPEN_BUTTON)).to_have_accessible_name(re.compile("保持中$"))
 
@@ -392,7 +394,7 @@ def test_kept_unread_pending_reply_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
     # 検証（文字を折り返さない）
-    lines = [page.locator(selector).evaluate(TEXT_LINES_JS) for selector in (UNREAD, KEEP, PENDING)]
+    lines = [cast(object, page.locator(selector).evaluate(TEXT_LINES_JS)) for selector in (UNREAD, KEEP, PENDING)]
     assert lines == [1, 1, 1]
     # 検証（レビュー中のマーカーだけが次の行へ移る）
     unread, keep, pending = (page.locator(selector).bounding_box() for selector in (UNREAD, KEEP, PENDING))
@@ -404,6 +406,6 @@ def test_kept_unread_pending_reply_narrow(open_story: OpenStory) -> None:
     # 検証（向けた項目の ID は全体を出し、行の外へはみ出さない）
     target = page.locator(f"{LINE2} [data-part=target]")
     assert target.inner_text() == "D-12345"
-    assert target.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
-    assert page.locator(LINE2).evaluate("(e) => e.scrollWidth <= e.clientWidth + 1")
-    assert page.evaluate(NO_PAGE_SCROLL_JS)
+    assert cast(object, target.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"))
+    assert cast(object, page.locator(LINE2).evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"))
+    assert cast(object, page.evaluate(NO_PAGE_SCROLL_JS))

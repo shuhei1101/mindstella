@@ -811,6 +811,7 @@ def test_normal_when_unit_settings_inherited(
     resident_port: int,
     run_ensure: RunEnsure,
     fake_systemctl: FakeSystemctl,
+    *,
     hook: bool,
 ) -> None:
     """停止中の起動は、既存のユニットの環境変数を維持し、ポートだけを呼び出し元に合わせる（正常系）。"""

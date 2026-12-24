@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import urllib.request
+from typing import cast
 
+from http.client import HTTPResponse
+from json_values import as_list
 from playwright.sync_api import Page, expect
 
 # 端末の保存領域のキー（サーバーの配信では末尾に `:{workspace}` を付ける）
@@ -13,7 +16,7 @@ PREFS_KEY_JS = "'mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? '
 
 def workspace_favorites(page: Page) -> list[str]:
     """開いている画面のワークスペースのお気に入りの ID を、記録の取得から返却する。"""
-    favorites: list[str] = page.evaluate("async () => (await (await fetch('api/records')).json()).favorites ?? []")
+    favorites = cast("list[str]", page.evaluate("async () => (await (await fetch('api/records')).json()).favorites ?? []"))
     return favorites
 
 
@@ -22,7 +25,7 @@ def seed_favorites(url: str, ids: list[str]) -> None:
     for item_id in ids:
         body = json.dumps({"id": item_id, "favorite": True}).encode("utf-8")
         request = urllib.request.Request(f"{url.rstrip('/')}/api/favorites", data=body, method="POST", headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request) as response:
+        with cast("HTTPResponse", urllib.request.urlopen(request)) as response:
             assert response.status == 200
 
 
@@ -63,10 +66,10 @@ def assert_star_column(page: Page, favorite_id: str) -> None:
     ids_js = "() => [...document.querySelectorAll('tbody tr[data-id]')].map((row) => row.dataset.id)"
     header.locator("button[data-sort]").click()
     expect(header).to_have_attribute("aria-sort", "ascending")
-    assert page.evaluate(ids_js)[0] == favorite_id
+    assert as_list(cast(object, page.evaluate(ids_js)))[0] == favorite_id
     header.locator("button[data-sort]").click()
     expect(header).to_have_attribute("aria-sort", "descending")
-    assert page.evaluate(ids_js)[-1] == favorite_id
+    assert as_list(cast(object, page.evaluate(ids_js)))[-1] == favorite_id
 
 
 def assert_favorites_only_chip(page: Page, favorite_id: str, other_id: str) -> None:

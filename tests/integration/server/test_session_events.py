@@ -6,6 +6,7 @@ import json
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 import yaml
@@ -132,9 +133,9 @@ def webhook() -> Iterator[FakeWebhook]:
 
 def _read_changes(world: SessionWorld) -> dict[str, object]:
     """ワークスペースの changes.yaml を読み込む。"""
-    return yaml.safe_load(
+    return as_dict(cast(object, yaml.safe_load(
         (world.folder() / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8")
-    )
+    )))
 
 
 def test_normal_when_stopped_without_commit(
@@ -165,16 +166,16 @@ def test_normal_when_stopped_without_commit(
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
     assert status == 200
-    first = as_list(sets)[0]
-    assert (as_dict(first)["summary"], as_dict(first)["by"], as_dict(first)["changed"]) == (
+    first = as_dict(as_list(sets)[0])
+    assert (first["summary"], first["by"], first["changed"]) == (
         "commit を呼ばずに終えた応答の書き換え",
         "ai",
         ["D-1"],
     )
-    threads = yaml.safe_load(
+    threads = as_dict(cast(object, yaml.safe_load(
         (world.folder() / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8")
-    )
-    assert "published" not in threads["items"][0]["posts"][1]
+    )))
+    assert "published" not in as_dict(as_list(as_dict(as_list(threads["items"])[0])["posts"])[1])
     assert webhook.requests == []
 
 
@@ -216,7 +217,7 @@ def _decide_during_work(server: McpServer, root: Path) -> None:
 def _open_decisions(world: SessionWorld, workspace_id: str) -> object:
     """状態のフォルダの `open_decisions.json` の `decisions` を返却する。"""
     path = world.session_file(workspace_id).with_name("open_decisions.json")
-    return json.loads(path.read_text(encoding="utf-8"))["decisions"]
+    return as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["decisions"]
 
 
 def _doc_status(root: Path) -> object:

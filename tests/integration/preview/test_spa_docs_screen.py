@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
 import pytest
 from external_source_fixtures import EXT_HTML_NAME, EXT_HTML_PATH, external_item
@@ -705,10 +706,10 @@ def test_external_region_retained_state(page: Page, write_preview: WritePreview,
     area = page.locator(DOCS_TABLE_SCROLL)
     area.evaluate("(node) => { node.scrollTop = 300; node.dispatchEvent(new Event('scroll')); }")
     page.wait_for_function(EXTERNAL_SAVED_SCROLL_JS, arg=DOCS_TABLE_SCROLL)
-    saved_top = area.evaluate("(node) => node.scrollTop")
+    saved_top = cast(object, area.evaluate("(node) => node.scrollTop"))
     # 実行（資料の表を開いてから、外部の表を開き直す）
     open_spa(page, url, "?tab=docs&view=table")
-    docs_top = page.locator(DOCS_TABLE_SCROLL).evaluate("(node) => node.scrollTop")
+    docs_top = cast(object, page.locator(DOCS_TABLE_SCROLL).evaluate("(node) => node.scrollTop"))
     open_spa(page, url, "?tab=external&view=table")
     # 検証
     assert docs_top == 0

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from playwright.sync_api import expect
 
 from .color_helpers import resolve_color
+from json_values import as_dict
 from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
@@ -45,12 +48,12 @@ def test_filled(open_story: OpenStory) -> None:
     # 検証
     expect(buttons).to_have_text(["カード", "ボード", "表"])
     expect(buttons.locator("svg[aria-hidden=true]")).to_have_count(3)
-    assert buttons.evaluate_all("items => items.map((e) => e.getAttribute('aria-pressed'))") == ["true", "false", "false"]
-    assert buttons.evaluate_all("items => items.map((e) => e.dataset.view)") == ["cards", "board", "table"]
-    assert buttons.evaluate_all(_SIZES_JS) == [[96, 24], [96, 24], [96, 24]]
-    assert buttons.evaluate_all(_WEIGHTS_JS) == ["500", "400", "400"]
-    assert group.evaluate(_BACKGROUND_JS) == resolve_color(page, "--mantine-color-muted")
-    assert buttons.first.evaluate(_BACKGROUND_JS) == resolve_color(page, "--mantine-color-tab-selected")
+    assert cast(object, buttons.evaluate_all("items => items.map((e) => e.getAttribute('aria-pressed'))")) == ["true", "false", "false"]
+    assert cast(object, buttons.evaluate_all("items => items.map((e) => e.dataset.view)")) == ["cards", "board", "table"]
+    assert cast(object, buttons.evaluate_all(_SIZES_JS)) == [[96, 24], [96, 24], [96, 24]]
+    assert cast(object, buttons.evaluate_all(_WEIGHTS_JS)) == ["500", "400", "400"]
+    assert cast(object, group.evaluate(_BACKGROUND_JS)) == resolve_color(page, "--mantine-color-muted")
+    assert cast(object, buttons.first.evaluate(_BACKGROUND_JS)) == resolve_color(page, "--mantine-color-tab-selected")
 
 
 def test_filled_hover(open_story: OpenStory) -> None:
@@ -62,9 +65,9 @@ def test_filled_hover(open_story: OpenStory) -> None:
     other = group.get_by_role("button", name="ボード")
     # 実行
     other.hover()
-    other_hovered = other.evaluate(_BACKGROUND_JS)
+    other_hovered = cast(object, other.evaluate(_BACKGROUND_JS))
     selected.hover()
-    selected_hovered = selected.evaluate(_BACKGROUND_JS)
+    selected_hovered = cast(object, selected.evaluate(_BACKGROUND_JS))
     # 検証
     assert other_hovered == resolve_color(page, "--mantine-color-default")
     assert selected_hovered == resolve_color(page, "--mantine-color-tab-selected")
@@ -96,10 +99,10 @@ def test_outline(open_story: OpenStory) -> None:
     expect(buttons).to_have_text(["描いた結果", "原文の差分"])
     expect(buttons.locator("svg")).to_have_count(0)
     expect(buttons.first).to_have_attribute("aria-pressed", "true")
-    assert buttons.evaluate_all(_WEIGHTS_JS) == ["500", "400"]
-    assert buttons.evaluate_all("items => items.map((e) => e.getBoundingClientRect().height)") == [28, 28]
-    assert group.evaluate(_BACKGROUND_JS) == resolve_color(page, "--mantine-color-default")
-    assert buttons.first.evaluate(_BACKGROUND_JS) == resolve_color(page, "--mantine-color-mark-weak")
+    assert cast(object, buttons.evaluate_all(_WEIGHTS_JS)) == ["500", "400"]
+    assert cast(object, buttons.evaluate_all("items => items.map((e) => e.getBoundingClientRect().height)")) == [28, 28]
+    assert cast(object, group.evaluate(_BACKGROUND_JS)) == resolve_color(page, "--mantine-color-default")
+    assert cast(object, buttons.first.evaluate(_BACKGROUND_JS)) == resolve_color(page, "--mantine-color-mark-weak")
 
 
 def test_focus_on_other(open_story: OpenStory) -> None:
@@ -125,4 +128,4 @@ def test_with_count(open_story: OpenStory) -> None:
     # 検証
     expect(buttons).to_have_text(["オープン128", "クローズ12", "すべて140"])
     expect(counts).to_have_text(["128", "12", "140"])
-    assert "JetBrains Mono" in counts.first.evaluate("e => getComputedStyle(e).fontFamily")
+    assert "JetBrains Mono" in as_dict(cast(object, counts.first.evaluate("e => getComputedStyle(e).fontFamily")))

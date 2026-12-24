@@ -72,7 +72,7 @@ def test_error_when_not_utf8(
     # 検証
     assert result.status == 500
     assert result.headers["content-type"].startswith("application/problem+json")
-    detail = result.json()["detail"]
-    assert str(root / "CLAUDE.md") in as_str(detail)
-    assert "utf-8" in as_str(detail)
-    assert "Traceback" not in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert str(root / "CLAUDE.md") in detail
+    assert "utf-8" in detail
+    assert "Traceback" not in detail

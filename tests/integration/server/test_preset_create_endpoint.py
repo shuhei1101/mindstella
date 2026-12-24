@@ -168,9 +168,9 @@ def test_error_when_write_fails(
     result = _post(url, {"name": "廃止する画面", "filter": eq("廃止")})
     # 検証
     assert result.status == 500
-    detail = result.json()["detail"]
-    assert str(root) in as_str(detail)
-    assert "Traceback" not in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert str(root) in detail
+    assert "Traceback" not in detail
     assert _config_bytes(root) == before
 
 

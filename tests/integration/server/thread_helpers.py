@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import yaml
-from json_values import as_dicts
+from json_values import as_dict, as_dicts, as_list
 from workspace_fixtures import RECORD_DIR, ToolResult
 
 # 1 回の呼び出しで指定できる件数の上限を 1 件超えた件数
@@ -39,7 +40,7 @@ def threads_path(root: Path) -> Path:
 
 def read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを読み込む。"""
-    return yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))["items"]
+    return as_dicts(as_dict(cast(object, yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))))["items"])
 
 
 def find_thread(root: Path, thread_id: str) -> dict[str, object]:
@@ -49,8 +50,8 @@ def find_thread(root: Path, thread_id: str) -> dict[str, object]:
 
 def drop_thread_key(root: Path, key: str) -> None:
     """threads.yaml の 1 件目のスレッドからキーを削除して、スキーマに合わない構造にする。"""
-    data = yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))
-    del data["items"][0][key]
+    data = as_dict(cast(object, yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))))
+    del as_dict(as_list(data["items"])[0])[key]
     threads_path(root).write_text(
         yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )
@@ -58,8 +59,8 @@ def drop_thread_key(root: Path, key: str) -> None:
 
 def drop_post_key(root: Path, key: str) -> None:
     """threads.yaml の 1 件目のスレッドの 1 件目の書き込みからキーを削除して、スキーマに合わない構造にする。"""
-    data = yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))
-    del data["items"][0]["posts"][0][key]
+    data = as_dict(cast(object, yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))))
+    del as_dict(as_list(as_dict(as_list(data["items"])[0])["posts"])[0])[key]
     threads_path(root).write_text(
         yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )

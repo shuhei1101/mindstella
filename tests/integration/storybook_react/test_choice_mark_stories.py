@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_list
 from playwright.sync_api import expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -36,7 +39,7 @@ def test_default(open_story: OpenStory) -> None:
     expect(mark).to_have_attribute("title", "案を選択済み")
     expect(mark.locator(".mantine-VisuallyHidden-root")).to_have_text("案を選択済み")
     assert mark.locator("svg").get_attribute("aria-hidden") == "true"
-    assert mark.evaluate("e => e.tabIndex") == -1
+    assert cast(object, mark.evaluate("e => e.tabIndex")) == -1
     expect(mark.get_by_role("button")).to_have_count(0)
     box = mark.bounding_box()
     assert box is not None
@@ -50,12 +53,12 @@ def test_with_comment_mark(open_story: OpenStory) -> None:
     choice = page.get_by_title("案を選択済み")
     comments = page.get_by_title("コメント 3 件")
     # 検証
-    styles = page.evaluate(
+    styles = as_list(cast(object, page.evaluate(
         """() => [...document.querySelectorAll('#storybook-root [title]')].map((mark) => {
             const style = getComputedStyle(mark);
             return {height: mark.getBoundingClientRect().height, border: style.borderTopColor, background: style.backgroundColor};
         })"""
-    )
+    )))
     assert len(styles) == 2
     assert styles[0] == styles[1]
     choice_box = choice.bounding_box()

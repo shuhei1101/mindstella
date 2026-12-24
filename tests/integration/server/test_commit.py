@@ -6,6 +6,7 @@ import json
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
 from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
@@ -191,10 +192,10 @@ def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: Call
     assert result.data["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     changes = read_changes(root)
     assert [entry["id"] for entry in as_dicts(as_dicts(changes["sets"])[0]["removed"])] == ["N-2"]
-    pending = changes["pending"]
-    assert as_dict(pending)["added"] == []
-    assert as_dict(pending)["changed"] == []
-    assert as_dict(pending).get("removed", []) == []
+    pending = as_dict(changes["pending"])
+    assert pending["added"] == []
+    assert pending["changed"] == []
+    assert pending.get("removed", []) == []
 
 
 def test_normal_when_external_pending(
@@ -215,8 +216,8 @@ def test_normal_when_external_pending(
     assert result.data is not None
     assert result.data["id"] is None
     changes = read_changes(root)
-    first = as_list(changes["sets"])[0]
-    assert (as_dict(first)["by"], as_dict(first)["summary"], as_dict(first)["changed"]) == ("external", "ほかのセッションの書き込み", ["D-1"])
+    first = as_dict(as_list(changes["sets"])[0])
+    assert (first["by"], first["summary"], first["changed"]) == ("external", "ほかのセッションの書き込み", ["D-1"])
     assert changes["pending"] == {"added": [], "changed": []}
 
 
@@ -571,9 +572,9 @@ def test_normal_when_publishing_threads(
     assert "published" not in as_dicts(thread["posts"])[1]
     assert "published" not in as_dicts(thread["events"])[0]
     assert as_dicts(thread["posts"])[1]["body"] == "D-1 を決めました [変更](#diff=V-2)"
-    read = http_request(serve_preview(root), "/api/threads").json()["threads"]
-    assert [(item["id"], item["status"]) for item in as_dicts(read)] == [("TH-1", "closed")]
-    assert [post["id"] for post in as_dicts(as_dicts(read)[0]["posts"])] == ["TH-1-1", "TH-1-2"]
+    read = as_dicts(http_request(serve_preview(root), "/api/threads").json()["threads"])
+    assert [(item["id"], item["status"]) for item in read] == [("TH-1", "closed")]
+    assert [post["id"] for post in as_dicts(read[0]["posts"])] == ["TH-1-1", "TH-1-2"]
 
 
 def test_normal_when_only_publishing(
@@ -680,7 +681,7 @@ def _write_open_decisions(server: McpServer, root: Path, *decisions: str) -> Non
 
 def _read_open_decisions(server: McpServer, root: Path) -> object:
     """`open_decisions.json` の中身を返却する。"""
-    return json.loads(_open_decisions_path(server, root).read_text(encoding="utf-8"))
+    return cast(object, json.loads(_open_decisions_path(server, root).read_text(encoding="utf-8")))
 
 
 def _reviewing_doc(make_item: MakeItem, item_id: str) -> dict[str, object]:

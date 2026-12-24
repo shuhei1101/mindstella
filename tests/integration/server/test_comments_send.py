@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import cast
 
 import yaml
 from claude_pane_fixtures import StartClaudePane
@@ -54,7 +55,7 @@ POLL_INTERVAL_SEC = 0.05
 
 def _read(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))))
 
 
 def test_normal(
@@ -96,12 +97,12 @@ def test_normal(
     ]
     assert "loc" not in threads[0]
     assert threads[1]["loc"] == loc
-    first_post = as_list(threads[0]["posts"])[0]
+    first_post = as_dict(as_list(threads[0]["posts"])[0])
     assert (
-        as_dict(first_post)["author"],
-        as_dict(first_post)["read"],
-        as_dict(first_post)["taken"],
-        as_dict(first_post)["comment"],
+        first_post["author"],
+        first_post["read"],
+        first_post["taken"],
+        first_post["comment"],
     ) == (
         "user",
         False,
@@ -246,9 +247,9 @@ def test_error_when_location_stale(
     result = post_json(url, SEND_PATH, {"ids": ["C-1", "C-2"]})
     # 検証
     assert result.status == 409
-    stale = result.json()["stale"]
-    assert [item["id"] for item in as_dicts(stale)] == ["C-2"]
-    assert as_dicts(stale)[0]["reason"] != ""
+    stale = as_dicts(result.json()["stale"])
+    assert [item["id"] for item in stale] == ["C-2"]
+    assert stale[0]["reason"] != ""
     assert not threads_path(root).exists()
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
@@ -304,9 +305,9 @@ def test_error_when_thread_closed(
     result = post_json(url, SEND_PATH, {"ids": ["C-1", "C-2"]})
     # 検証
     assert result.status == 409
-    stale = result.json()["stale"]
-    assert [item["id"] for item in as_dicts(stale)] == ["C-1"]
-    assert "クローズ" in as_str(as_dicts(stale)[0]["reason"])
+    stale = as_dicts(result.json()["stale"])
+    assert [item["id"] for item in stale] == ["C-1"]
+    assert "クローズ" in as_str(stale[0]["reason"])
     assert threads_path(root).read_bytes() == threads_before
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == comments_before
 
@@ -359,9 +360,9 @@ def test_error_when_write_fails(
     result = post_json(url, SEND_PATH, {"ids": ["C-1"]})
     # 検証
     assert result.status == 500
-    detail = result.json()["detail"]
-    assert str(root) in as_str(detail)
-    assert "Traceback" not in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert str(root) in detail
+    assert "Traceback" not in detail
     assert snapshot_tree(root) == before
 
 
@@ -701,15 +702,15 @@ def test_normal_when_turn_point_recorded(
     assert result.status == 201, result.text
     changes = read_changes(root)
     assert as_dicts(changes["sets"])[0]["until_seq"] == last_seq
-    pending = changes["pending"]
-    assert as_dict(pending)["added"] == [] and as_dict(pending)["changed"] == [] and not as_dict(pending).get("removed")
+    pending = as_dict(changes["pending"])
+    assert pending["added"] == [] and pending["changed"] == [] and not pending.get("removed")
     assert mcp_server.state_home is not None
     point_path = mcp_server.state_home.joinpath(
         *STATE_SESSION_PATH, workspace_id_of(root), "turn_point.json"
     )
-    point = json.loads(point_path.read_text(encoding="utf-8"))
+    point = as_dict(cast(object, json.loads(point_path.read_text(encoding="utf-8"))))
     assert point["turn_seq"] == last_seq
-    assert datetime.fromisoformat(point["at"]).timestamp() >= int(sent_after) - 1
+    assert datetime.fromisoformat(as_str(point["at"])).timestamp() >= int(sent_after) - 1
 
 
 def test_normal_when_ai_close_unpublished(

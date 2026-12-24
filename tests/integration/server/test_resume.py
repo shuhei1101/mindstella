@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import yaml
-from json_values import as_dicts, as_str
+from json_values import as_dict, as_dicts, as_list, as_str
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR, TEST_SESSION_ID
@@ -48,7 +49,7 @@ def _start_with_compact_docs(world: SessionWorld, docs: dict[str, str]) -> tuple
     """圧縮の後に注入する文書の並びを config.yaml に記載し、文書を書き込んで、フォルダと書き込んだ後の中身を返却する。"""
     root, _state = _start(world)
     config_path = root / RECORD_DIR / "config.yaml"
-    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    config = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     config["compact_docs"] = list(docs)
     config_path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
     for path, body in docs.items():
@@ -93,15 +94,15 @@ def test_normal(
     assert "D-2" not in json.dumps(body, ensure_ascii=False)
     # 前回参照した時点は進めない
     assert body["until_seq"] == read_changes(root)["last_seq"]
-    assert json.loads((state / "read_point.json").read_text(encoding="utf-8")) == {"read_seq": read_seq}
+    assert cast(object, json.loads((state / "read_point.json").read_text(encoding="utf-8"))) == {"read_seq": read_seq}
     assert again["changed"] == body["changed"]
     # 注入文
-    context = body["context"]
-    assert "再開しました。取り込み待ちのコメントのスレッドは 1 件です。" in as_str(context)
-    assert "- D-1 書き換えた問い" in as_str(context)
-    assert "- T-1 進めている作業" in as_str(context)
-    assert "mindstella/startup" in as_str(context)
-    assert "/mindstella:" not in as_str(context)
+    context = as_str(body["context"])
+    assert "再開しました。取り込み待ちのコメントのスレッドは 1 件です。" in context
+    assert "- D-1 書き換えた問い" in context
+    assert "- T-1 進めている作業" in context
+    assert "mindstella/startup" in context
+    assert "/mindstella:" not in context
 
 
 def test_normal_when_startup(session_world: SessionWorld) -> None:
@@ -149,9 +150,9 @@ def test_normal_when_user_choices(
         add=[("decisions", {"title": f"問い {n}", **decision}) for n in (1, 2, 3)],
     )
     decisions_path = root / RECORD_DIR / "decisions.yaml"
-    record = yaml.safe_load(decisions_path.read_text(encoding="utf-8"))
-    for item, key in zip(record["items"][:2], ("A", "B"), strict=True):
-        item["user_choice"] = {"key": key, "at": "2026-11-01T00:00:00+00:00"}
+    record = as_dict(cast(object, yaml.safe_load(decisions_path.read_text(encoding="utf-8"))))
+    for item, key in zip(as_list(record["items"])[:2], ("A", "B"), strict=True):
+        as_dict(item)["user_choice"] = {"key": key, "at": "2026-11-01T00:00:00+00:00"}
     decisions_path.write_text(yaml.safe_dump(record, allow_unicode=True, sort_keys=False), encoding="utf-8")
     write_threads(root)
     before = decisions_path.read_bytes()
@@ -160,10 +161,10 @@ def test_normal_when_user_choices(
     # 検証
     assert status == 200
     assert (body["awaiting_threads"], body["user_choices"]) == (0, 2)
-    context = body["context"]
-    assert "利用者がプレビューで案を選んだ検討事項は 2 件です。" in as_str(context)
-    assert "D-1" not in as_str(context)
-    assert "D-2" not in as_str(context)
+    context = as_str(body["context"])
+    assert "利用者がプレビューで案を選んだ検討事項は 2 件です。" in context
+    assert "D-1" not in context
+    assert "D-2" not in context
     assert decisions_path.read_bytes() == before
 
 

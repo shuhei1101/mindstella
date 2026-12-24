@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import cast
+
+from json_values import as_dict, as_dicts, as_float, as_list
 from .storybook_react_fixture_types import OpenStory
 
 # 一覧のアイコンの名前・大きさ・読み上げの扱い・線の太さと端の形状を読み込む
@@ -22,10 +25,10 @@ def test_all(open_story: OpenStory, page_errors: list[str]) -> None:
     # 準備・実行
     page = open_story("shared-icon--all")
     # 検証
-    icons = page.evaluate(READ_ICONS_SCRIPT)
+    icons = as_dicts(cast(object, page.evaluate(READ_ICONS_SCRIPT)))
     assert [icon["name"] for icon in icons] == ICON_NAMES
-    assert {tuple(icon["widths"]) for icon in icons} == {(16, 32)}
-    assert all(icon["hidden"] for icon in icons)
-    assert {stroke for icon in icons for stroke in icon["strokes"]} == {"1.75 round"}
-    assert all(icon["shapes"] > 0 for icon in icons)
+    assert {tuple(as_list(as_dict(icon)["widths"])) for icon in icons} == {(16, 32)}
+    assert all(as_dict(icon)["hidden"] for icon in icons)
+    assert {stroke for icon in icons for stroke in as_list(as_dict(icon)["strokes"])} == {"1.75 round"}
+    assert all(as_float(as_dict(icon)["shapes"]) > 0 for icon in icons)
     assert page_errors == []

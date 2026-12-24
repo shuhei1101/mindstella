@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from playwright.sync_api import expect
 
 from .color_helpers import resolve_color
+from json_values import as_dict, as_dicts, as_int, as_list
 from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
@@ -52,19 +55,19 @@ def test_tasks(open_story: OpenStory) -> None:
     """タスク（ボード・表）で表を選んでいる。形式の数が違っても 1 つの幅と左端の位置が検討事項と同じ（正常系）。"""
     # 準備
     decisions = (
-        open_story("shared-viewswitch--decisions")
+        as_list(cast(object, open_story("shared-viewswitch--decisions")
         .get_by_role("group", name="表示形式")
-        .evaluate(_BOXES_JS)
+        .evaluate(_BOXES_JS)))
     )
     # 実行
     page = open_story("shared-viewswitch--tasks")
     group = page.get_by_role("group", name="表示形式")
-    boxes = group.evaluate(_BOXES_JS)
+    boxes = as_list(cast(object, group.evaluate(_BOXES_JS)))
     # 検証
     expect(group.get_by_role("button")).to_have_text(["ボード", "表"])
     expect(group.get_by_role("button", name="表")).to_have_attribute("aria-pressed", "true")
     assert boxes[0] == decisions[0]
-    assert boxes[1]["width"] == decisions[1]["width"]
+    assert as_dict(boxes[1])["width"] == as_dict(decisions[1])["width"]
 
 
 def test_docs(open_story: OpenStory) -> None:
@@ -85,17 +88,17 @@ def test_decisions_selected_fill(open_story: OpenStory) -> None:
     board = group.get_by_role("button", name="ボード")
     table = group.get_by_role("button", name="表")
     background = "e => getComputedStyle(e).backgroundColor"
-    selected = board.evaluate(background)
-    unselected = table.evaluate(background)
+    selected = cast(object, board.evaluate(background))
+    unselected = cast(object, table.evaluate(background))
     # 実行
     table.hover()
-    hovered = table.evaluate(background)
+    hovered = cast(object, table.evaluate(background))
     board.hover()
-    selected_hovered = board.evaluate(background)
+    selected_hovered = cast(object, board.evaluate(background))
     # 検証
     assert selected == resolve_color(page, "--mantine-color-tab-selected")
     assert selected != unselected
-    assert int(board.evaluate("e => getComputedStyle(e).fontWeight")) > int(table.evaluate("e => getComputedStyle(e).fontWeight"))
+    assert int(as_int(cast(object, board.evaluate("e => getComputedStyle(e).fontWeight")))) > int(as_int(cast(object, table.evaluate("e => getComputedStyle(e).fontWeight"))))
     assert hovered == resolve_color(page, "--mantine-color-default")
     assert selected_hovered == selected
 
@@ -104,7 +107,7 @@ def test_selected_ring_inside(open_story: OpenStory) -> None:
     """選んでいる形式は影を付けず、選択の色の輪をボタンの内側に収める（正常系）。"""
     # 準備・実行
     page = open_story("shared-viewswitch--docs")
-    layers = page.get_by_role("group", name="表示形式").get_by_role("button", name="カード").evaluate(SHADOW_LAYERS_JS)
+    layers = as_dicts(cast(object, page.get_by_role("group", name="表示形式").get_by_role("button", name="カード").evaluate(SHADOW_LAYERS_JS)))
     # 検証
     assert any(layer["inset"] for layer in layers)
-    assert all(layer["inset"] or layer["empty"] for layer in layers)
+    assert all(as_dict(layer)["inset"] or as_dict(layer)["empty"] for layer in layers)

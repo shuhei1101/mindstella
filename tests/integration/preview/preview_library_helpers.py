@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from typing import cast
 
 from playwright.sync_api import Locator, Page, Route, expect
 
@@ -158,12 +159,12 @@ class LoadingWatch:
 
     def texts(self) -> list[str]:
         """出した文言を、出した順に返却する（文言の無い表示は空文字）。"""
-        texts: list[str] = self._page.evaluate("window.__libraryLoading.log.map((entry) => entry.text)")
+        texts = cast("list[str]", self._page.evaluate("window.__libraryLoading.log.map((entry) => entry.text)"))
         return texts
 
     def unexpected(self) -> list[str]:
         """経過時間に合わない文言を `{ミリ秒}: {文言}` で返却する。"""
-        entries: list[tuple[str, float]] = self._page.evaluate("window.__libraryLoading.log.map((entry) => [entry.text, entry.elapsed])")
+        entries = cast("list[tuple[str, float]]", self._page.evaluate("window.__libraryLoading.log.map((entry) => [entry.text, entry.elapsed])"))
         return [f"{elapsed:.0f}: {text}" for text, elapsed in entries if not _is_expected_stage(text, elapsed, self._targets)]
 
 

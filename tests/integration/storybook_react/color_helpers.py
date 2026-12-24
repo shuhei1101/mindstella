@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
+from json_values import as_str
 from playwright.sync_api import Page
 
 # 選んでいる・未読の塗りと、隣の面とのコントラスト比の下限（WCAG の非テキストのコントラスト）
@@ -22,12 +24,12 @@ _RESOLVE_JS = """(name) => {
 
 def resolve_color(page: Page, name: str) -> str:
     """CSS 変数（`--mantine-color-mark` など）を、計算した後の色（`rgb(...)`）にして返却する。"""
-    return page.evaluate(_RESOLVE_JS, name)
+    return as_str(cast(object, page.evaluate(_RESOLVE_JS, name)))
 
 
 def _luminance(color: str) -> float:
     """`rgb(...)`・`rgba(...)` の相対輝度を返却する。"""
-    channels = [float(value) / 255 for value in re.findall(r"[\d.]+", color)[:3]]
+    channels = [float(value) / 255 for value in cast("list[str]", re.findall(r"[\d.]+", color))[:3]]
     linear = [value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4 for value in channels]
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
 

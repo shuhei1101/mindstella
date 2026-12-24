@@ -49,14 +49,14 @@ def test_normal(
     assert result.status == 200
     assert result.json() == {"id": "TH-1", "status": "closed", "kept": False, "changed": True}
     thread = find_thread(root, "TH-1")
-    last = as_list(thread["events"])[-1]
-    assert (thread["status"], as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == (
+    last = as_dict(as_list(thread["events"])[-1])
+    assert (thread["status"], last["kind"], last["author"], last["reason"]) == (
         "closed",
         "closed",
         "user",
         "案 A で決着",
     )
-    assert as_dict(last)["created"]
+    assert last["created"]
     assert (as_dicts(thread["posts"])[0]["read"], as_dicts(thread["posts"])[0]["taken"]) == (False, None)
 
 
@@ -77,8 +77,8 @@ def test_normal_when_reopen(
     # 検証
     assert result.status == 200
     thread = find_thread(root, "TH-1")
-    last = as_list(thread["events"])[-1]
-    assert (thread["status"], as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == (
+    last = as_dict(as_list(thread["events"])[-1])
+    assert (thread["status"], last["kind"], last["author"], last["reason"]) == (
         "open",
         "reopened",
         "user",
@@ -220,9 +220,9 @@ def test_error_when_write_fails(
     result = send_json(url, "PATCH", "/api/threads/TH-1", {"status": "closed"})
     # 検証
     assert result.status == 500
-    detail = result.json()["detail"]
-    assert str(root) in as_str(detail)
-    assert "Traceback" not in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert str(root) in detail
+    assert "Traceback" not in detail
     assert threads_path(root).read_bytes() == before
 
 
@@ -253,8 +253,8 @@ def test_normal_when_ai_event_unpublished(
     assert result.json()["changed"] is True
     thread = find_thread(root, "TH-1")
     assert [event["author"] for event in as_dicts(thread["events"])] == ["user"]
-    last = as_list(thread["events"])[-1]
-    assert (as_dict(last)["kind"], as_dict(last)["reason"]) == ("closed", "案 A で決着")
+    last = as_dict(as_list(thread["events"])[-1])
+    assert (last["kind"], last["reason"]) == ("closed", "案 A で決着")
     assert thread["status"] == "closed"
 
 

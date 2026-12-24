@@ -15,11 +15,11 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import override
+from typing import cast, override
 
 import pytest
 import yaml
-from json_values import as_dict, as_dicts, as_int, as_str
+from json_values import as_dict, as_dicts, as_int, as_str, as_strs
 from launch_fixtures import PLUGIN_DIR, LaunchSandbox, ServeFakeStatus, copy_plugin, process_env
 from session_fixtures import (
     FAKE_BALANCER,
@@ -98,23 +98,23 @@ class LaunchWorld:
         """状態のフォルダの ID の一覧。"""
         path = self.state_home / "mindstella" / "workspaces.yaml"
         return (
-            list(yaml.safe_load(path.read_text(encoding="utf-8"))["ids"]) if path.exists() else []
+            as_strs(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["ids"]) if path.exists() else []
         )
 
     def session(self, workspace_id: str) -> dict[str, object] | None:
         """状態のフォルダの session.json。"""
         path = self.state_home / "mindstella" / "workspaces" / workspace_id / "session.json"
-        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        return as_dict(cast(object, json.loads(path.read_text(encoding="utf-8")))) if path.exists() else None
 
     def workspace_id(self) -> str:
         """作ったワークスペースの ID（記録の設定の id）。"""
         config = self.sandbox.root / FOLDER / ".mindstella" / "config.yaml"
-        return str(yaml.safe_load(config.read_text(encoding="utf-8"))["id"])
+        return str(as_dict(cast(object, yaml.safe_load(config.read_text(encoding="utf-8"))))["id"])
 
     def claude_records(self) -> list[dict[str, object]]:
         """偽の Claude Code が記録した起動の引数と環境変数。"""
         return [
-            json.loads(path.read_text(encoding="utf-8"))
+            as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))
             for path in sorted(self.sandbox.record_dir.glob("claude-*.json"))
         ]
 
@@ -122,7 +122,7 @@ class LaunchWorld:
         """偽の claude-balancer が受けた引数。"""
         path = self.sandbox.record_dir / "balancer.jsonl"
         return (
-            [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            [cast("list[str]", json.loads(line)) for line in path.read_text(encoding="utf-8").splitlines()]
             if path.exists()
             else []
         )
@@ -260,15 +260,15 @@ def test_normal_when_options_given(world: LaunchWorld) -> None:
     # 検証
     assert result.returncode == 0, result.stderr
     workspace_id = world.workspace_id()
-    config = yaml.safe_load(
+    config = as_dict(cast(object, yaml.safe_load(
         (root / FOLDER / ".mindstella" / "config.yaml").read_text(encoding="utf-8")
-    )
+    )))
     assert config["flow"] == {"source": "aituber", "doc": "flow-1"}
-    launch = json.loads(
+    launch = cast(object, json.loads(
         (world.state_home / "mindstella" / "workspaces" / workspace_id / "launch.json").read_text(
             encoding="utf-8"
         )
-    )
+    ))
     assert launch == {"mcp_config": mcp_config, "plugin_dirs": plugins, "system_prompt_files": []}
 
 

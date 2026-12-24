@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from json_values import as_dict, as_list, as_str
+from json_values import as_dict, as_list, as_strs
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, MakeWorkspace, SnapshotTree
@@ -30,10 +30,10 @@ def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tre
     assert result.data is not None
     assert result.data["added"] == [{"id": task_id, "title": "決める"}]
     assert len(as_list(result.data["changed"])) == 1
-    changed = as_list(result.data["changed"])[0]
-    assert as_dict(changed)["id"] == decision_id
-    assert as_dict(changed)["title"] == DECISION_ITEM["title"]
-    assert sorted(as_str(key) for key in as_list(as_dict(changed)["keys"])) == ["answer", "reason"]
+    changed = as_dict(as_list(result.data["changed"])[0])
+    assert changed["id"] == decision_id
+    assert changed["title"] == DECISION_ITEM["title"]
+    assert sorted(key for key in as_strs(changed["keys"])) == ["answer", "reason"]
     assert snapshot_tree(root) == before
 
 

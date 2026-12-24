@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import cast
+
+from json_values import as_float
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 from preview_a11y_checks import axe_rule_results
 from preview_fixture_types import WritePreview
@@ -35,7 +38,7 @@ def _dialog(page: Page) -> Locator:
 
 def _search(page: Page) -> str:
     """URL の search を、値を戻して返却する。"""
-    value: str = page.evaluate("decodeURIComponent(location.search)")
+    value = cast("str", page.evaluate("decodeURIComponent(location.search)"))
     return value
 
 
@@ -43,13 +46,13 @@ def test_open_key(page: Page, spa_preview: str) -> None:
     """`Ctrl+K` で全体の検索を開き、URL に `search=1` を書き込んで検索の言葉にフォーカスを配置する。履歴に追加しない（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=tasks")
-    before = page.evaluate("history.length")
+    before = cast(object, page.evaluate("history.length"))
     # 実行
     page.keyboard.press("Control+k")
     # 検証
     expect(page.get_by_role("textbox", name="検索キーワード")).to_be_focused()
     assert _search(page) == "?tab=tasks&search=1"
-    assert page.evaluate("history.length") == before
+    assert cast(object, page.evaluate("history.length")) == before
     expect(_dialog(page)).to_contain_text(EMPTY_HINT)
 
 
@@ -68,13 +71,13 @@ def test_query(page: Page, spa_preview: str) -> None:
     """入力のたびに URL の `q` を置き換え、該当した項目を段階ごとの見出しの下に、種類の順で並べる（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=tasks&search=1")
-    before = page.evaluate("history.length")
+    before = cast(object, page.evaluate("history.length"))
     # 実行
     page.get_by_role("textbox", name="検索キーワード").fill("画面")
     # 検証
     page.wait_for_url("**q=*")
     assert _search(page) == "?tab=tasks&search=1&q=画面"
-    assert page.evaluate("history.length") == before
+    assert cast(object, page.evaluate("history.length")) == before
     group = _dialog(page).get_by_role("group", name="タイトルに一致")
     expect(group).to_be_visible()
     expect(group.get_by_role("option")).to_have_count(2)
@@ -251,7 +254,7 @@ def test_narrow(page: Page, spa_preview: str) -> None:
     assert box is not None
     assert close["x"] + close["width"] <= NARROW["width"]
     assert abs((close["y"] + close["height"] / 2) - (box["y"] + box["height"] / 2)) <= 2
-    assert page.evaluate(DIALOG_OVERFLOW_SCRIPT) == 0
+    assert cast(object, page.evaluate(DIALOG_OVERFLOW_SCRIPT)) == 0
 
 
 def test_filter_candidate(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
@@ -294,14 +297,14 @@ def test_filter_candidate_apply(write_preview: WritePreview, make_item: MakeItem
     )
     open_spa(page, url, "?tab=docs&search=1&q=%E5%BB%83")
     expect(_dialog(page).get_by_role("group", name="絞り込みをオンにする").get_by_role("option")).to_have_count(1)
-    before = page.evaluate("history.length")
+    before = as_float(cast(object, page.evaluate("history.length")))
     # 実行
     page.keyboard.press("Enter")
     # 検証
     page.wait_for_url("**f.tags=*")
     assert _search(page) == "?tab=docs&f.tags=廃止"
     expect(_dialog(page)).to_be_hidden()
-    assert page.evaluate("history.length") == before + 1
+    assert cast(object, page.evaluate("history.length")) == before + 1
     expect(page.get_by_text("資料 2")).to_be_visible()
     expect(page.get_by_text("資料 1")).to_be_hidden()
 

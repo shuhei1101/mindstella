@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_float
 from playwright.sync_api import expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -35,7 +38,7 @@ def test_middle(open_story: OpenStory) -> None:
     expect(group).to_have_text("2 / 3")
     expect(group.get_by_role("button", name="一覧の前の項目")).to_be_enabled()
     expect(group.get_by_role("button", name="一覧の次の項目")).to_be_enabled()
-    assert group.evaluate("(element) => getComputedStyle(element).borderTopWidth") == "1px"
+    assert cast(object, group.evaluate("(element) => getComputedStyle(element).borderTopWidth")) == "1px"
 
 
 @pytest.mark.parametrize(
@@ -58,6 +61,6 @@ def test_many_items(open_story: OpenStory) -> None:
     # 検証
     expect(position).to_be_visible()
     box = position.bounding_box()
-    line_height = position.evaluate("(element) => parseFloat(getComputedStyle(element).lineHeight)")
+    line_height = as_float(cast(object, position.evaluate("(element) => parseFloat(getComputedStyle(element).lineHeight)")))
     assert box is not None
     assert box["height"] < line_height * 1.5

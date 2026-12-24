@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
@@ -194,7 +195,7 @@ def test_copy_path_action(page: Page, write_edit_preview: WriteReviewPreview, ma
     copy.click()
     # 検証
     expect(copy).to_have_attribute("data-tooltip", "コピーしました")
-    assert page.evaluate("navigator.clipboard.readText()") == f"{root}/CLAUDE.md"
+    assert cast(object, page.evaluate("navigator.clipboard.readText()")) == f"{root}/CLAUDE.md"
 
 
 def test_copy_path_action_when_missing(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -207,7 +208,7 @@ def test_copy_path_action_when_missing(page: Page, write_edit_preview: WriteRevi
     copy.click()
     # 検証
     expect(copy).to_have_attribute("data-tooltip", "コピーしました")
-    assert page.evaluate("navigator.clipboard.readText()") == f"{root}/CLAUDE.md"
+    assert cast(object, page.evaluate("navigator.clipboard.readText()")) == f"{root}/CLAUDE.md"
 
 
 def test_copy_path_hidden_when_unreadable(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -476,10 +477,10 @@ def test_selection_search_action(page: Page, write_edit_preview: WriteReviewPrev
     # 検証（文字を選ぶ前は出ない）
     expect(_pane(page).locator("button.mdmark-selection-action").filter(visible=True)).to_have_count(0)
     # 実行
-    press_selection_search(_pane(page), lambda: page.evaluate(SELECT_BETWEEN_JS, [paragraph, "出典を書く", "出典を書く"]))
+    press_selection_search(_pane(page), lambda: cast(object, page.evaluate(SELECT_BETWEEN_JS, [paragraph, "出典を書く", "出典を書く"])))
     # 検証
     page.wait_for_function("(query) => new URL(location.href).searchParams.get('q') === query", arg="出典を書く")
-    assert page.evaluate("new URL(location.href).searchParams.get('search')") == "1"
+    assert cast(object, page.evaluate("new URL(location.href).searchParams.get('search')")) == "1"
     expect(_pane(page).locator("form blockquote")).to_have_count(0)
 
 

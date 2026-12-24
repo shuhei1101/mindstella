@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+from typing import cast
 
 import pytest
 from external_source_fixtures import external_item
-from json_values import as_list
+from json_values import as_dict, as_list
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
 from preview_fixture_types import WritePreview
@@ -37,12 +38,12 @@ def _open(page: Page, url: str, search: str = "") -> Page:
 
 def _prefs(page: Page) -> dict[str, object]:
     """端末の保存領域の値を返却する。"""
-    return json.loads(page.evaluate(f"localStorage.getItem('{PREFS_KEY}' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{{}}'"))
+    return as_dict(cast(object, json.loads(cast("str", page.evaluate(f"localStorage.getItem('{PREFS_KEY}' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{{}}'")))))
 
 
 def _tabs(page: Page) -> list[str]:
     """トップバーのタブを左から順に返却する。"""
-    tabs: list[str] = page.eval_on_selector_all('nav[aria-label="項目の種類"] a[data-tab]', "links => links.map(a => a.dataset.tab)")
+    tabs = cast("list[str]", page.eval_on_selector_all('nav[aria-label="項目の種類"] a[data-tab]', "links => links.map(a => a.dataset.tab)"))
     return tabs
 
 
@@ -91,7 +92,7 @@ def test_tab_order(page: Page, spa_preview: str) -> None:
     """タブを並べ替えると上書きとして残してタブのバーを描き直し、既定の並びに戻すと上書きを削除する。履歴には追加しない（正常系）。"""
     # 準備
     _open(page, spa_preview)
-    before = page.evaluate("history.length")
+    before = cast(object, page.evaluate("history.length"))
     handle = _panel(page).get_by_role("button", name="資料の並び順を変更")
     # 実行
     handle.press("ArrowUp")
@@ -105,7 +106,7 @@ def test_tab_order(page: Page, spa_preview: str) -> None:
     expect(_panel(page)).to_contain_text("ワークスペースの既定のまま表示しています。")
     assert _tabs(page) == ["overview", "decisions", "docs", "external", "tasks", "research", "terms", "notes", "logs"]
     assert _prefs(page).get("tabOrder") is None
-    assert page.evaluate("history.length") == before
+    assert cast(object, page.evaluate("history.length")) == before
 
 
 def test_tab_order_when_dragged(page: Page, spa_preview: str) -> None:
@@ -212,7 +213,7 @@ def test_defaults_changed_notice(page: Page, spa_preview: str) -> None:
     """他の人が既定を保存すると、画面の下に通知を 6 秒出し、パネルに時刻つきで残す（正常系）。"""
     # 準備
     _open(page, spa_preview)
-    workspace_base = page.evaluate("location.origin + location.pathname.match(/^\\/w\\/[^/]+\\//)[0]")
+    workspace_base = cast(object, page.evaluate("location.origin + location.pathname.match(/^\\/w\\/[^/]+\\//)[0]"))
     # 実行（他の人の保存として、既定の書き換えを直に送信する）
     response = page.request.put(f"{workspace_base}api/config/display", data={"visible_kinds": ["decisions", "tasks"]})
     # 検証
@@ -349,7 +350,7 @@ def test_body_padding_when_narrow(page: Page, spa_preview: str) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     # 実行
     _open(page, spa_preview)
-    padding = _panel(page).locator("div:has(> [data-part=wrap])").evaluate("(e) => [getComputedStyle(e).paddingLeft, getComputedStyle(e).paddingRight]")
+    padding = cast(object, _panel(page).locator("div:has(> [data-part=wrap])").evaluate("(e) => [getComputedStyle(e).paddingLeft, getComputedStyle(e).paddingRight]"))
     # 検証
     assert padding == ["24px", "24px"]
 

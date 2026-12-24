@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 import yaml
 from json_values import as_dict, as_dicts, as_list, as_str
@@ -46,7 +47,7 @@ os.replace = _failing_replace
 
 def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))))
 
 
 def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:
@@ -92,8 +93,8 @@ def test_normal(
     assert row["updated_by"] == "user"
     assert [entry["by"] for entry in as_dicts(row["history"])] == ["user"]
     changes = read_changes(root)
-    first = as_list(changes["sets"])[0]
-    assert (as_dict(first)["id"], as_dict(first)["summary"], as_dict(first)["changed"]) == ("V-1", "画面からの編集", ["D-1"])
+    first = as_dict(as_list(changes["sets"])[0])
+    assert (first["id"], first["summary"], first["changed"]) == ("V-1", "画面からの編集", ["D-1"])
     assert changes["pending"] == {"added": [], "changed": []}
     assert _read_edits(root)["items"] == []
 
@@ -147,7 +148,7 @@ def test_normal_when_add_remove_settings(
     assert read_history(root)["T-2"]["updated_by"] == "user"
     assert read_items(root, "notes.yaml") == []
     assert [entry["id"] for entry in as_dicts(as_dicts(read_changes(root)["sets"])[0]["removed"])] == ["N-1"]
-    config = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
+    config = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     assert config["summary"] == "画面の編集"
 
 
@@ -245,8 +246,8 @@ def test_error_when_item_changed(
     result = post_json(url, SAVE_PATH, {})
     # 検証
     assert result.status == 409
-    blocked = result.json()["blocked"]
-    assert [(entry["id"], entry["reason"]) for entry in as_dicts(blocked)] == [("E-1", "changed")]
+    blocked = as_dicts(result.json()["blocked"])
+    assert [(entry["id"], entry["reason"]) for entry in blocked] == [("E-1", "changed")]
     assert snapshot_tree(root) == before
     assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1", "E-2"]
     assert _find(read_items(root, "decisions.yaml"), "D-1")["title"] == "AI が書き換えた題"
@@ -274,8 +275,8 @@ def test_error_when_item_referenced(
     result = post_json(url, SAVE_PATH, {})
     # 検証
     assert result.status == 409
-    blocked = result.json()["blocked"]
-    assert [(entry["id"], entry["reason"], entry["refs"]) for entry in as_dicts(blocked)] == [
+    blocked = as_dicts(result.json()["blocked"])
+    assert [(entry["id"], entry["reason"], entry["refs"]) for entry in blocked] == [
         ("E-1", "referenced", ["D-2"])
     ]
     assert snapshot_tree(root) == before
@@ -334,9 +335,9 @@ def test_error_when_write_fails(
     result = post_json(str(served.data["url"]), SAVE_PATH, {})
     # 検証
     assert result.status == 500
-    detail = result.json()["detail"]
-    assert str(root / RECORD_DIR / "edits.yaml") in as_str(detail)
-    assert "Traceback" not in as_str(detail)
+    detail = as_str(result.json()["detail"])
+    assert str(root / RECORD_DIR / "edits.yaml") in detail
+    assert "Traceback" not in detail
     assert snapshot_tree(root) == before
 
 
@@ -412,8 +413,8 @@ def test_error_when_local_rule_changed(
     result = post_json(url, SAVE_PATH, {})
     # 検証
     assert result.status == 409
-    blocked = result.json()["blocked"]
-    assert [(entry["id"], entry["reason"]) for entry in as_dicts(blocked)] == [("E-1", "changed")]
+    blocked = as_dicts(result.json()["blocked"])
+    assert [(entry["id"], entry["reason"]) for entry in blocked] == [("E-1", "changed")]
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
         "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n"
     )

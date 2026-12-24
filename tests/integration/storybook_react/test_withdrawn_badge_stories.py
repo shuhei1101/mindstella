@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
+from json_values import as_dict, as_float
 from playwright.sync_api import expect
 
 from .storybook_react_fixture_types import OpenStory
@@ -37,23 +40,23 @@ def test_default(open_story: OpenStory) -> None:
     # 検証
     expect(badge).to_have_text("取り下げ")
     assert badge.locator("svg").get_attribute("aria-hidden") == "true"
-    assert badge.evaluate(_BADGE_JS)["border"] == "1px"
+    assert as_dict(cast(object, badge.evaluate(_BADGE_JS)))["border"] == "1px"
 
 
 def test_large(open_story: OpenStory) -> None:
     """詳細パネルのタイトルの右に配置する大きさ。既定より一回り大きい（正常系）。"""
     # 準備
     default = (
-        open_story("shared-withdrawnbadge--default")
+        as_dict(cast(object, open_story("shared-withdrawnbadge--default")
         .locator("#storybook-root span")
-        .first.evaluate(_BADGE_JS)
+        .first.evaluate(_BADGE_JS)))
     )
     # 実行
     page = open_story("shared-withdrawnbadge--large")
-    large = page.locator("#storybook-root span").first.evaluate(_BADGE_JS)
+    large = as_dict(cast(object, page.locator("#storybook-root span").first.evaluate(_BADGE_JS)))
     # 検証
     expect(page.locator("#storybook-root span").first).to_have_text("取り下げ")
-    assert large["height"] > default["height"]
+    assert as_float(large["height"]) > as_float(default["height"])
     assert large["border"] == "1px"
 
 
@@ -65,9 +68,9 @@ def test_beside_status_badges(open_story: OpenStory) -> None:
     badge = page.locator("#storybook-root > div > span:not([data-status])")
     # 検証（状態はマーカーと文言で並び、枠を持たない）
     expect(statuses).to_have_text(["取り下げ", "中止", "完成"])
-    assert statuses.evaluate_all(
+    assert cast(object, statuses.evaluate_all(
         "items => items.map((e) => getComputedStyle(e).borderTopWidth)"
-    ) == ["0px", "0px", "0px"]
+    )) == ["0px", "0px", "0px"]
     # 検証（取り下げの札は枠を持ち、同じ文言）
     expect(badge).to_have_text("取り下げ")
-    assert badge.evaluate(_BADGE_JS)["border"] == "1px"
+    assert as_dict(cast(object, badge.evaluate(_BADGE_JS)))["border"] == "1px"

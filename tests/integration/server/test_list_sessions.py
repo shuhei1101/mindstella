@@ -19,8 +19,8 @@ def test_normal(session_world: SessionWorld) -> None:
     # 検証
     assert status == 200, body
     assert len(as_list(body["sessions"])) == 1
-    entry = as_list(body["sessions"])[0]
-    assert (as_dict(entry)["id"], as_dict(entry)["status"], as_dict(entry)["responding"]) == (
+    entry = as_dict(as_list(body["sessions"])[0])
+    assert (entry["id"], entry["status"], entry["responding"]) == (
         created["session"],
         "running",
         False,

@@ -81,9 +81,9 @@ def test_normal(
     ]
     assert all(event["created"] for event in as_dicts(item["events"]))
     assert item["omitted_posts"] == 2
-    saved = find_thread(root, "TH-1")["posts"]
-    assert [post["read"] for post in as_dicts(saved)] == [True, True, True]
-    assert as_dicts(saved)[2]["taken"] is None
+    saved = as_dicts(find_thread(root, "TH-1")["posts"])
+    assert [post["read"] for post in saved] == [True, True, True]
+    assert saved[2]["taken"] is None
     second = call_tool("thread", workspace=str(root), ids=["TH-1"])
     assert (only_item(second)["posts"], only_item(second)["omitted_posts"]) == ([], 3)
 

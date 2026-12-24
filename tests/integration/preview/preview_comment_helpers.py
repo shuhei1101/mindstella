@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import yaml
 from json_values import as_dict, as_dicts
@@ -159,7 +160,7 @@ SELECT_TEXT_SCRIPT = """([selector, text]) => {
 
 def select_text(page: Page, selector: str, text: str) -> None:
     """要素の中の文を選ぶ。文が見つからなければ例外にする。"""
-    found = page.evaluate(SELECT_TEXT_SCRIPT, [selector, text])
+    found = cast(object, page.evaluate(SELECT_TEXT_SCRIPT, [selector, text]))
     if found is not True:
         raise AssertionError(f"{selector} の中に選ぶ文がありません: {text}")
 
@@ -202,7 +203,7 @@ def wait_until_focused(page: Page, selector: str) -> None:
 
 def read_workspace_yaml(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの YAML を読み込む。"""
-    return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
+    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))))
 
 
 def wait_thread_seen(page: Page, root: Path, thread_id: str) -> None:

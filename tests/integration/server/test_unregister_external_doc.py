@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import yaml
 from external_source_fixtures import external_item
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace
+from json_values import as_dict, as_dicts
 
 # 呼ぶ前と同じであるべき記録のファイル（記録のフォルダからのパス）
 UNCHANGED_FILES = ("docs.yaml", "favorites.yaml")
@@ -43,9 +45,9 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: C
     # 検証
     assert result.is_error is False, result.text
     assert result.data == {"id": "A-1", "unfavorited": True}
-    docs = yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
+    docs = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))))["items"])
     assert [item["id"] for item in docs] == ["A-2"]
-    favorites = yaml.safe_load((root / RECORD_DIR / "favorites.yaml").read_text(encoding="utf-8"))["items"]
+    favorites = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "favorites.yaml").read_text(encoding="utf-8"))))["items"]
     assert favorites == []
 
 

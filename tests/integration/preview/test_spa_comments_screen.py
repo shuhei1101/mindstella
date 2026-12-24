@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 from integration.voice_button_helpers import assert_voice_buttons
-from json_values import as_dicts
+from json_values import as_dict, as_dicts, as_int, as_str_or_none
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_focus_helpers import assert_focused_without_tooltip, topbar_button
 from preview_comment_helpers import read_workspace_yaml
@@ -152,9 +153,9 @@ def test_status_filter_look(page: Page, spa_comments_preview: tuple[str, Path]) 
     selected = group.get_by_role("button", name="オープン")
     unselected = group.get_by_role("button", name="クローズ")
     # 検証
-    assert selected.evaluate("e => getComputedStyle(e).backgroundColor") == page.evaluate(_RESOLVE_COLOR_JS, "--mantine-color-tab-selected")
-    assert int(selected.evaluate("e => getComputedStyle(e).fontWeight")) > int(unselected.evaluate("e => getComputedStyle(e).fontWeight"))
-    assert group.evaluate("e => getComputedStyle(e).borderTopWidth") != "0px"
+    assert cast(object, selected.evaluate("e => getComputedStyle(e).backgroundColor")) == cast(object, page.evaluate(_RESOLVE_COLOR_JS, "--mantine-color-tab-selected"))
+    assert int(as_int(cast(object, selected.evaluate("e => getComputedStyle(e).fontWeight")))) > int(as_int(cast(object, unselected.evaluate("e => getComputedStyle(e).fontWeight"))))
+    assert cast(object, group.evaluate("e => getComputedStyle(e).borderTopWidth")) != "0px"
 
 
 def test_tag_filter(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -180,7 +181,7 @@ def test_thread_rows(page: Page, spa_comments_preview: tuple[str, Path]) -> None
     _open(page, spa_comments_preview)
     # 検証（並び）
     expect(_rows(page)).to_have_count(3)
-    assert _rows(page).evaluate_all("rows => rows.map(r => r.dataset.thread ?? r.dataset.pending)") == ["C-41", "TH-2", "TH-1"]
+    assert cast(object, _rows(page).evaluate_all("rows => rows.map(r => r.dataset.thread ?? r.dataset.pending)")) == ["C-41", "TH-2", "TH-1"]
     # 検証（未読の札）
     expect(_rows(page).filter(has_text="D-1 の案の相談").locator("[data-part=unread]")).to_have_text("未読")
     # 実行
@@ -247,8 +248,8 @@ def test_new_thread(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     # まだ送信していない新規スレッドは、溜めた順に一覧の先頭へ並べる
     expect(_panel(page).locator("li[data-pending]")).to_have_count(2)
     expect(_panel(page).locator("li[data-pending]").last).to_contain_text("全体を見直したい")
-    items = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert [item["body"] for item in as_dicts(items) if "target" not in item and "thread" not in item] == ["全体を見直したい"]
+    items = as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])
+    assert [item["body"] for item in items if "target" not in item and "thread" not in item] == ["全体を見直したい"]
 
 
 
@@ -271,8 +272,8 @@ def test_new_thread_when_pressed_again_while_adding(page: Page, spa_comments_pre
     expect(message.locator(".mantine-Loader-root")).to_have_count(0)
     held.release()
     expect(_panel(page).locator("li[data-pending]").filter(has_text="全体を見直したい")).to_have_count(1)
-    items = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert [item["body"] for item in as_dicts(items) if "target" not in item and "thread" not in item] == ["全体を見直したい"]
+    items = as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])
+    assert [item["body"] for item in items if "target" not in item and "thread" not in item] == ["全体を見直したい"]
 
 def test_new_thread_close(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     """新規スレッドの入力を閉じると「新規スレッド」に戻し、下書きは残す（正常系）。"""
@@ -382,8 +383,8 @@ def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path
     _panel(page).get_by_role("button", name="レビューに追加").click()
     # 検証
     expect(_rows(page)).to_have_count(4, timeout=UPDATE_TIMEOUT_MS)
-    saved = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert (as_dicts(saved)[-1].get("target"), as_dicts(saved)[-1]["body"]) == (None, "全体の進め方")
+    saved = as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])
+    assert (saved[-1].get("target"), saved[-1]["body"]) == (None, "全体の進め方")
 
 # ─── パネルの上端（トップバーの下） ───
 
@@ -411,7 +412,7 @@ def test_panel_covers_screen_when_narrow(page: Page, spa_comments_preview: tuple
     # 検証
     box = _panel(page).bounding_box()
     assert box == {"x": 0, "y": 0, "width": size["width"], "height": size["height"]}
-    top_label = page.evaluate("() => document.elementFromPoint(10, 10)?.closest('[role=dialog]')?.getAttribute('aria-label')")
+    top_label = cast(object, page.evaluate("() => document.elementFromPoint(10, 10)?.closest('[role=dialog]')?.getAttribute('aria-label')"))
     assert top_label == "コメント"
 
 
@@ -445,7 +446,7 @@ def test_row_labels_not_wrapped_when_narrow(page: Page, spa_comments_preview: tu
     expect(rows.first).to_be_visible()
     # 検証
     for selector in ("[data-state]", "[data-part=author]"):
-        lines = [element.evaluate(_TEXT_LINES_JS) for element in rows.locator(selector).all()]
+        lines = [cast(object, element.evaluate(_TEXT_LINES_JS)) for element in rows.locator(selector).all()]
         assert lines and all(value == 1 for value in lines), (selector, lines)
 
 
@@ -508,14 +509,14 @@ def test_resizer_initial_value(page: Page, spa_comments_preview: tuple[str, Path
     page.reload()
     # 検証
     expect(_resizer(page)).to_have_attribute("aria-valuenow", "500")
-    assert _panel(page).evaluate("(e) => e.getBoundingClientRect().width") == 500
+    assert cast(object, _panel(page).evaluate("(e) => e.getBoundingClientRect().width")) == 500
     # 実行（上限を超える幅で開き直す）
     page.evaluate(f"localStorage.setItem({_LEFT_WIDTH_KEY_JS}, '1500')")
     page.reload()
     # 検証（上限は表示の幅から余白 44px を引いた幅）
     expect(_resizer(page)).to_have_attribute("aria-valuemax", "1396")
     expect(_resizer(page)).to_have_attribute("aria-valuenow", "1396")
-    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1500"
+    assert cast(object, page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})")) == "1500"
 
 
 def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -530,13 +531,13 @@ def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> N
     page.keyboard.press("ArrowRight")
     page.keyboard.press("ArrowLeft")
     expect(resizer).to_have_attribute("aria-valuenow", "400")
-    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "400"
+    assert cast(object, page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})")) == "400"
     # 実行・検証（Home・End）
     page.keyboard.press("Home")
     expect(resizer).to_have_attribute("aria-valuenow", "320")
     page.keyboard.press("End")
     expect(resizer).to_have_attribute("aria-valuenow", "1396")
-    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1396"
+    assert cast(object, page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})")) == "1396"
     # 実行・検証（ドラッグ）
     page.keyboard.press("Home")
     box = resizer.bounding_box()
@@ -548,7 +549,7 @@ def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> N
     page.mouse.move(x + 80, y)
     page.mouse.up()
     expect(resizer).to_have_attribute("aria-valuenow", "400")
-    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "400"
+    assert cast(object, page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})")) == "400"
 
 
 def test_resizer_max_when_detail_open(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -568,7 +569,7 @@ def test_resizer_max_when_detail_open(page: Page, spa_comments_preview: tuple[st
     assert detail is not None and panel is not None
     x = (max(detail["x"], panel["x"]) + min(detail["x"] + detail["width"], panel["x"] + panel["width"])) / 2
     y = panel["y"] + panel["height"] / 2
-    assert page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('aside, section')?.getAttribute('aria-label')", [x, y]) == _panel(page).get_attribute("aria-label")
+    assert cast(object, page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('aside, section')?.getAttribute('aria-label')", [x, y])) == _panel(page).get_attribute("aria-label")
 
 
 def _front_label(page: Page, first: Locator, second: Locator) -> str | None:
@@ -581,7 +582,7 @@ def _front_label(page: Page, first: Locator, second: Locator) -> str | None:
     assert left < right, "パネルが重なっていません"
     x = (left + right) / 2
     y = max(a["y"], b["y"]) + 120
-    return page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('aside, section')?.getAttribute('aria-label')", [x, y])
+    return as_str_or_none(cast(object, page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('aside, section')?.getAttribute('aria-label')", [x, y])))
 
 
 def test_overlap_front_when_pinned(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -631,7 +632,7 @@ def test_left_width_shared(page: Page, spa_comments_preview: tuple[str, Path]) -
     # 検証
     region = page.locator("[role=dialog][aria-label='表示の設定']")
     expect(region).to_have_count(1)
-    assert region.evaluate("(e) => e.getBoundingClientRect().width") == 400
+    assert cast(object, region.evaluate("(e) => e.getBoundingClientRect().width")) == 400
     expect(region.get_by_role("separator")).to_have_count(0)
 
 
@@ -642,6 +643,7 @@ def test_no_horizontal_scroll(
     make_item: _MakeItem,
     make_post: MakePost,
     make_thread: MakeThread,
+    *,
     narrowed: bool,
 ) -> None:
     """スレッド 100 件（改行の無い長いタイトルを含む）を、幅 360px と、幅 1440px で左のパネルを下限の 320px にして開いても、ページもパネルも横にスクロールしない（正常系）。"""
@@ -666,11 +668,11 @@ def test_thread_rows_divider(page: Page, spa_comments_preview: tuple[str, Path])
     """スレッドの行は角丸のカードにせず背景を付けず、行の下の区切りの線で分ける。まだ送信していない新規スレッドの線は破線（正常系）。"""
     # 準備・実行
     _open(page, spa_comments_preview)
-    styles = _rows(page).evaluate_all(_ROW_STYLE_JS)
+    styles = as_dicts(cast(object, _rows(page).evaluate_all(_ROW_STYLE_JS)))
     # 検証
     assert all(style["radius"] == "0px" and style["background"] == "rgba(0, 0, 0, 0)" and style["top"] == "0px" and style["bottomWidth"] != "0px" for style in styles)
-    assert styles[0]["bottom"] == "dashed"
-    assert all(style["bottom"] == "solid" for style in styles[1:])
+    assert as_dict(styles[0])["bottom"] == "dashed"
+    assert all(as_dict(style)["bottom"] == "solid" for style in styles[1:])
 
 
 def test_status_filter_ring_inside(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -678,11 +680,11 @@ def test_status_filter_ring_inside(page: Page, spa_comments_preview: tuple[str, 
     # 準備・実行
     _open(page, spa_comments_preview)
     group = _panel(page).get_by_role("group", name="スレッドの状態で絞る")
-    layers = group.get_by_role("button", name="オープン").evaluate(_SHADOW_LAYERS_JS)
+    layers = as_dicts(cast(object, group.get_by_role("button", name="オープン").evaluate(_SHADOW_LAYERS_JS)))
     # 検証
-    assert page.evaluate("document.documentElement.classList.contains('dark')") is False
+    assert cast(object, page.evaluate("document.documentElement.classList.contains('dark')")) is False
     assert any(layer["inset"] for layer in layers)
-    assert all(layer["inset"] or layer["empty"] for layer in layers)
+    assert all(as_dict(layer)["inset"] or as_dict(layer)["empty"] for layer in layers)
 
 
 def test_detail_from_thread_operable(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -724,7 +726,7 @@ def test_detail_from_thread_front_when_narrow(page: Page, spa_comments_preview: 
     # 検証
     expect(detail).to_have_count(0)
     expect(_panel(page)).to_be_visible()
-    assert page.evaluate("() => document.elementFromPoint(195, 420)?.closest('[role=dialog]')?.getAttribute('aria-label')") == "コメント"
+    assert cast(object, page.evaluate("() => document.elementFromPoint(195, 420)?.closest('[role=dialog]')?.getAttribute('aria-label')")) == "コメント"
 
 
 def test_detail_before_panel_under_scrim(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
