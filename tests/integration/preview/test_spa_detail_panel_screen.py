@@ -60,7 +60,6 @@ from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 from preview_review_edit_helpers import (
     FIRST_BODY,
     RECORDING_NAME,
-    comments_tab,
     edit_form,
     edit_row,
     open_edit,
@@ -4102,7 +4101,7 @@ def test_header_tab_comments_when_recording_opened(
     page.get_by_role("banner").get_by_role("button", name=RECORDING_NAME).click()
     # 検証
     expect(page).to_have_url(re.compile("id=D-1"))
-    expect(comments_tab(page, "panel")).to_have_attribute("aria-pressed", "true")
+    expect(_header_tab(_panel(page), "コメント")).to_have_attribute("aria-pressed", "true")
     # 実行（別の項目へ移る）
     page.locator("[data-card='D-2']").click()
     # 検証

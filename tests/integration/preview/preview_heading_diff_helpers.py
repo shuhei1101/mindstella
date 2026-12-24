@@ -25,7 +25,7 @@ __all__ = [
 RANGE_TIMEOUT_MS = 20_000
 
 # 詳細パネルの本文のスクロール領域と、その中の範囲の差分
-BODY_AREA = "aside.panel .panel-body"
+BODY_AREA = ".panel-body"
 RANGE = f"{BODY_AREA} .html-diff-range"
 
 # 本文の区画より長い段落の並び
@@ -65,15 +65,13 @@ _HEADING_TARGETS_JS = "links => links.map((link) => new URLSearchParams(link.get
 def build_heading_diff_workspace(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, *, before: str, after: str
 ) -> str:
-    """資料 A-1 を `before` の本文で持ち、D-1 を変えたまとまり V-1 より後に A-1 を `after` へ書き換えたワークスペースの配信の URL を返却する。"""
-    root = make_workspace(make_item("A-1"), make_item("D-1"), bodies={"A-1.mark.md": before})
+    """資料 A-1 を `before` の本文で持ち、まとまり V-1 で `after` へ書き換えたワークスペースの配信の URL を返却する。"""
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": before})
     workspace = str(root)
-    first = write_tool(call_tool, "update", workspace=workspace, id="D-1", item={"title": "直した問い"})
-    assert first.is_error is False, first.text
-    committed = call_tool("commit", workspace=workspace, summary="D-1 を直す")
+    updated = write_tool(call_tool, "update", workspace=workspace, id="A-1", item={"body_markdown": after})
+    assert updated.is_error is False, updated.text
+    committed = call_tool("commit", workspace=workspace, summary="A-1 を直す")
     assert committed.is_error is False, committed.text
-    second = write_tool(call_tool, "update", workspace=workspace, id="A-1", item={"body_markdown": after})
-    assert second.is_error is False, second.text
     served = call_tool("preview_url", workspace=workspace)
     assert served.is_error is False, served.text
     assert served.data is not None

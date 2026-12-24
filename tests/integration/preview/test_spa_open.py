@@ -3255,7 +3255,7 @@ def test_normal_when_opened_with_embedded_heading_in_diff(
     assert page.evaluate(HEADING_PARAM_JS) == "目的"
     # 実行・検証（「最新」を選んでも、今の本文にある見出しの `h` を残す）
     _select_latest()
-    expect(page.locator('aside.panel .md [data-heading="目的"]')).to_be_attached()
+    expect(page.locator('.panel-body .md [data-heading="目的"]')).to_be_attached()
     assert page.evaluate(HEADING_PARAM_JS) == "目的"
     # 実行・検証（変更前にのみある見出しの `h` は、「最新」を選ぶと消す）
     open_spa(page, url, "?tab=docs&id=A-1&diff=V-1&h=目的-2")
@@ -3272,7 +3272,7 @@ def test_normal_when_removed_heading_in_diff(
     url = build_heading_diff_workspace(make_workspace, make_item, call_tool, before=REMOVED_HEADING_BEFORE, after=REMOVED_HEADING_AFTER)
     # 実行
     open_spa(page, url, "?tab=docs&id=A-1&diff=V-1")
-    removed = page.locator('aside.panel .md .mdmark-diff-block[data-kind="del"]').filter(has_text="付録")
+    removed = page.locator('.panel-body .md .mdmark-diff-block[data-kind="del"]').filter(has_text="付録")
     expect(removed.first).to_be_attached(timeout=RANGE_TIMEOUT_MS)
     # 検証（今の見出しの名前と、削除した見出し）
     assert heading_targets(page, "a.h-link") == ["目的", "付録"]
