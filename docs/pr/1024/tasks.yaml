@@ -90,8 +90,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T04:58:29.239863+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: 新規 3 ファイル・既存 13 ファイルに追加。フロントのテストは対象と同じフォルダに配置する
+    updated_by: planner
+    updated_at: '2026-12-24T05:23:33.547986+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: 単体テストはフロント 1,855 件・バック 3,054 件が pass。反映作業のスクリプトを作成済み
+    updated_by: planner
+    updated_at: '2026-12-24T05:36:59.342262+00:00'
   - process: 結合テスト作成
     status: todo

@@ -1,0 +1,7 @@
+前提確認: ok（インストールしたプラグイン 4204c0ec2146）
+  claude plugin marketplace update mindstella
+  claude plugin update mindstella@mindstella --scope user --yes
+プラグインの更新: changed
+restart_environ の引数: ok
+実行するコマンド: {更新後のフォルダ}/bin/mindstella server restart
+常駐サーバーの再起動: changed
