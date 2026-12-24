@@ -27,5 +27,5 @@ functions:
         summary: 422 のとき error に detail を入れる
         condition: '`POST /api/session/restart` が 422、`detail` が「アカウントが見つかりません」'
         mock: MSW
-        expected: '`error` が「アカウントが見つかりません」、`onAccepted` を呼ばない'
+        expected: '`error` が「アカウントが見つかりません」、`onAccepted` を呼ばない。リクエストの本文が `onRestart` に指定した `request`'
 id: MOD-758-2
