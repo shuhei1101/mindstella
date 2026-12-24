@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from playwright.sync_api import Locator, Page, Route, expect
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 __all__ = [
     "DIFF_URL",

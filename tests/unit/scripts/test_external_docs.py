@@ -6,17 +6,16 @@ import contextlib
 import logging
 import threading
 import time
-from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from pathlib import Path
-from typing import Literal, Protocol, cast
+from typing import TYPE_CHECKING, Literal, Protocol, cast
+
+import pytest
+import yaml
 
 import external_docs
 import project_index
-import pytest
 import store
-import yaml
 from errors import (
     ArgumentError,
     ExternalDocNotFoundError,
@@ -28,11 +27,16 @@ from errors import (
 )
 from external_docs import ExternalRef, ExternalResult, ExternalResultCache, ExternalWatcher
 from fakes import ignoring_args
-from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_dicts
 from project_index import DocMissingError, ProjectIndexError
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
 
 # 外部の資料の見回りを記録するロガーの名前
 LOGGER_NAME = "mindstella.external_docs"
@@ -128,7 +132,7 @@ def _counting_lock(calls: list[int]) -> Callable[[], contextlib.AbstractContextM
 
 def _read_docs(root: Path) -> list[dict[str, object]]:
     """ワークスペースの docs.yaml の items を読み込む。"""
-    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))))["items"])
+    return as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))))["items"])
 
 
 def _read_bytes(path: Path) -> bytes | None:
@@ -1266,7 +1270,7 @@ def test_unregister_external_doc(make_workspace: MakeWorkspace, make_item: MakeI
     # 検証
     assert result == {"id": "A-1", "unfavorited": True}
     assert [item["id"] for item in _read_docs(root)] == ["A-2"]
-    favorites = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "favorites.yaml").read_text(encoding="utf-8"))))
+    favorites = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "favorites.yaml").read_text(encoding="utf-8"))))
     assert favorites["items"] == []
 
 

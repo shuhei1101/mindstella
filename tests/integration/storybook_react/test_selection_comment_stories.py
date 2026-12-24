@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from json_values import as_dict, as_float
 from playwright.sync_api import Page, ViewportSize, expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_float
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
@@ -84,13 +86,13 @@ def test_above(open_story: OpenStory) -> None:
     assert pill.count() == 1
     assert pill.locator("svg").count() == 1
     assert pill.inner_text() == ""
-    box = as_dict(cast(object, page.evaluate(PILL_BOX_SCRIPT)))
+    box = as_dict(cast("object", page.evaluate(PILL_BOX_SCRIPT)))
     assert box["bottom"] == MIDDLE_ANCHOR_TOP_PX - PILL_GAP_PX
     assert box["left"] == MIDDLE_ANCHOR_LEFT_PX
     assert box["width"] == PILL_SIZE_PX
     assert box["height"] == PILL_SIZE_PX
-    assert as_float(as_dict(cast(object, page.evaluate(PILL_STYLE_SCRIPT)))["radius"]) >= PILL_SIZE_PX / 2
-    assert cast(object, page.evaluate(PILL_OPAQUE_SCRIPT))
+    assert as_float(as_dict(cast("object", page.evaluate(PILL_STYLE_SCRIPT)))["radius"]) >= PILL_SIZE_PX / 2
+    assert cast("object", page.evaluate(PILL_OPAQUE_SCRIPT))
     assert page.locator(ACTIONS).get_attribute("data-side") == "above"
 
 
@@ -98,17 +100,17 @@ def test_hover(open_story: OpenStory) -> None:
     """ホバー。面の色を変え、名前のツールチップを起点の上に出し、ツールチップへポインターを動かしても削除しない（正常系）。"""
     # 準備
     page = open_story("shared-selectioncomment--above")
-    before = as_dict(cast(object, page.evaluate(PILL_STYLE_SCRIPT)))
+    before = as_dict(cast("object", page.evaluate(PILL_STYLE_SCRIPT)))
     expect(page.locator(TIP)).to_have_count(0)
     # 実行
     page.hover(PILL)
     expect(page.locator(TIP)).to_have_text(PILL_NAME)
     # 検証（面の色だけを変え、フォーカスの輪は出さない。ツールチップは起点の上に名前を出す）
-    after = as_dict(cast(object, page.evaluate(PILL_STYLE_SCRIPT)))
+    after = as_dict(cast("object", page.evaluate(PILL_STYLE_SCRIPT)))
     assert after["background"] != before["background"]
     assert after["outline"] == "none"
-    pill_box = as_dict(cast(object, page.evaluate(PILL_BOX_SCRIPT)))
-    tip_box = as_dict(cast(object, page.evaluate(TIP_BOX_SCRIPT)))
+    pill_box = as_dict(cast("object", page.evaluate(PILL_BOX_SCRIPT)))
+    tip_box = as_dict(cast("object", page.evaluate(TIP_BOX_SCRIPT)))
     assert as_float(tip_box["bottom"]) <= as_float(pill_box["top"])
     # 実行（ポインターを起点の中央から真上の、ツールチップの縦の中央へ動かす）
     page.mouse.move(
@@ -127,7 +129,7 @@ def test_focus(open_story: OpenStory) -> None:
     page = open_story("shared-selectioncomment--focus")
     page.wait_for_function("document.activeElement?.dataset.part === 'pill'")
     # 検証
-    assert as_dict(cast(object, page.evaluate(PILL_STYLE_SCRIPT)))["outline"] == "solid"
+    assert as_dict(cast("object", page.evaluate(PILL_STYLE_SCRIPT)))["outline"] == "solid"
     expect(page.locator(TIP)).to_have_text(PILL_NAME)
 
 
@@ -137,14 +139,14 @@ def test_below(open_story: OpenStory) -> None:
     page = open_story("shared-selectioncomment--below")
     page.hover(PILL)
     # 検証
-    box = as_dict(cast(object, page.evaluate(PILL_BOX_SCRIPT)))
+    box = as_dict(cast("object", page.evaluate(PILL_BOX_SCRIPT)))
     assert box["top"] == BELOW_ANCHOR_LAST_BOTTOM_PX + PILL_GAP_PX
     assert box["left"] == BELOW_ANCHOR_LAST_LEFT_PX
     assert box["width"] == PILL_SIZE_PX
     assert box["height"] == PILL_SIZE_PX
     assert page.locator(ACTIONS).get_attribute("data-side") == "below"
     expect(page.locator(TIP)).to_have_text(PILL_NAME)
-    assert as_float(as_dict(cast(object, page.evaluate(TIP_BOX_SCRIPT)))["top"]) >= as_float(box["bottom"])
+    assert as_float(as_dict(cast("object", page.evaluate(TIP_BOX_SCRIPT)))["top"]) >= as_float(box["bottom"])
 
 
 def test_narrow(page: Page, open_story: OpenStory) -> None:
@@ -156,13 +158,13 @@ def test_narrow(page: Page, open_story: OpenStory) -> None:
     page.hover(PILL)
     expect(page.locator(TIP)).to_have_text(PILL_NAME)
     # 検証
-    box = as_dict(cast(object, page.evaluate(PILL_BOX_SCRIPT)))
-    tip = as_dict(cast(object, page.evaluate(TIP_BOX_SCRIPT)))
+    box = as_dict(cast("object", page.evaluate(PILL_BOX_SCRIPT)))
+    tip = as_dict(cast("object", page.evaluate(TIP_BOX_SCRIPT)))
     assert box["right"] == NARROW_SIZE["width"] - SCREEN_EDGE_PX
     assert box["width"] == PILL_SIZE_PX
     assert as_float(tip["right"]) <= NARROW_SIZE["width"] - SCREEN_EDGE_PX + POSITION_TOLERANCE_PX
     assert as_float(tip["left"]) >= SCREEN_EDGE_PX
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 # 検索のボタンの名前（読み上げとツールチップ）
@@ -188,8 +190,8 @@ def test_with_search(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-selectioncomment--with-search")
     # 検証
-    comment = as_dict(cast(object, page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)))
-    search = as_dict(cast(object, page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))
+    comment = as_dict(cast("object", page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)))
+    search = as_dict(cast("object", page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))
     assert comment["left"] == MIDDLE_ANCHOR_LEFT_PX
     assert search["left"] == as_float(comment["right"]) + PILL_SPACING_PX
     assert search["top"] == comment["top"]
@@ -206,7 +208,7 @@ def test_with_search_hover(open_story: OpenStory) -> None:
     page.hover(SEARCH_PILL)
     # 検証
     expect(page.locator(TIP)).to_have_text(SEARCH_NAME)
-    assert as_float(as_dict(cast(object, page.evaluate(TIP_BOX_SCRIPT)))["bottom"]) <= as_float(as_dict(cast(object, page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))["top"])
+    assert as_float(as_dict(cast("object", page.evaluate(TIP_BOX_SCRIPT)))["bottom"]) <= as_float(as_dict(cast("object", page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))["top"])
 
 
 def test_with_search_focus(open_story: OpenStory) -> None:
@@ -217,7 +219,7 @@ def test_with_search_focus(open_story: OpenStory) -> None:
         f"document.activeElement?.getAttribute('aria-label') === '{SEARCH_NAME}'"
     )
     # 検証
-    assert cast(object, page.locator(SEARCH_PILL).evaluate("e => getComputedStyle(e).outlineStyle")) == "solid"
+    assert cast("object", page.locator(SEARCH_PILL).evaluate("e => getComputedStyle(e).outlineStyle")) == "solid"
     expect(page.locator(TIP)).to_have_text(SEARCH_NAME)
 
 
@@ -229,7 +231,7 @@ def test_with_search_tab(open_story: OpenStory) -> None:
     # 実行
     page.keyboard.press("Tab")
     # 検証
-    assert cast(object, page.evaluate("document.activeElement?.getAttribute('aria-label')")) == SEARCH_NAME
+    assert cast("object", page.evaluate("document.activeElement?.getAttribute('aria-label')")) == SEARCH_NAME
 
 
 def test_with_search_below(open_story: OpenStory) -> None:
@@ -239,11 +241,11 @@ def test_with_search_below(open_story: OpenStory) -> None:
     page.hover(SEARCH_PILL)
     expect(page.locator(TIP)).to_have_text(SEARCH_NAME)
     # 検証
-    comment = as_dict(cast(object, page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)))
-    search = as_dict(cast(object, page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))
+    comment = as_dict(cast("object", page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)))
+    search = as_dict(cast("object", page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))
     assert comment["top"] == BELOW_ANCHOR_LAST_BOTTOM_PX + PILL_GAP_PX
     assert search["top"] == comment["top"]
-    assert as_float(as_dict(cast(object, page.evaluate(TIP_BOX_SCRIPT)))["top"]) >= as_float(search["bottom"])
+    assert as_float(as_dict(cast("object", page.evaluate(TIP_BOX_SCRIPT)))["top"]) >= as_float(search["bottom"])
 
 
 def test_with_search_narrow(page: Page, open_story: OpenStory) -> None:
@@ -255,11 +257,11 @@ def test_with_search_narrow(page: Page, open_story: OpenStory) -> None:
     page.hover(SEARCH_PILL)
     expect(page.locator(TIP)).to_have_text(SEARCH_NAME)
     # 検証
-    comment = as_dict(cast(object, page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)))
-    search = as_dict(cast(object, page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))
-    tip = as_dict(cast(object, page.evaluate(TIP_BOX_SCRIPT)))
+    comment = as_dict(cast("object", page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)))
+    search = as_dict(cast("object", page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)))
+    tip = as_dict(cast("object", page.evaluate(TIP_BOX_SCRIPT)))
     assert search["right"] == NARROW_SIZE["width"] - SCREEN_EDGE_PX
     assert as_float(search["right"]) - as_float(comment["left"]) == TWO_PILLS_WIDTH_PX
     assert as_float(tip["right"]) <= NARROW_SIZE["width"] - SCREEN_EDGE_PX + POSITION_TOLERANCE_PX
     assert as_float(tip["left"]) >= SCREEN_EDGE_PX
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))

@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict, as_float
 from playwright.sync_api import Browser, expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_float
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -75,9 +77,9 @@ def test_truncated(open_story: OpenStory, state: str) -> None:
     expect(button).to_have_attribute("aria-expanded", "false")
     expect(button).to_have_text("続きを表示")
     assert text.get_attribute("title") == text.text_content()
-    assert as_float(cast(object, text.evaluate(_LINES_JS))) < _ONE_LINE_LIMIT
-    assert cast(object, page.evaluate(_BUTTON_BELOW_JS, [text.element_handle(), button.element_handle()]))
-    assert cast(object, page.evaluate(_NO_PAGE_SCROLL_JS))
+    assert as_float(cast("object", text.evaluate(_LINES_JS))) < _ONE_LINE_LIMIT
+    assert cast("object", page.evaluate(_BUTTON_BELOW_JS, [text.element_handle(), button.element_handle()]))
+    assert cast("object", page.evaluate(_NO_PAGE_SCROLL_JS))
 
 
 @pytest.mark.parametrize("state", ["shared-threadtitle--expanded", "shared-threadtitle--long-text-expanded", "shared-threadtitle--long-word-expanded"])
@@ -93,10 +95,10 @@ def test_expanded(open_story: OpenStory, state: str) -> None:
     expect(region).to_have_attribute("tabindex", "0")
     expect(region).not_to_have_attribute("title", re.compile(".*"))
     expect(page.locator("[data-part='thread-title']")).not_to_have_attribute("data-clamped", "")
-    assert as_float(cast(object, region.evaluate("(element) => element.getBoundingClientRect().height"))) <= _EXPANDED_MAX_HEIGHT_PX
-    assert cast(object, region.evaluate("(element) => element.scrollWidth <= element.clientWidth"))
-    assert cast(object, page.evaluate(_BUTTON_BELOW_JS, [region.element_handle(), button.element_handle()]))
-    assert cast(object, page.evaluate(_NO_PAGE_SCROLL_JS))
+    assert as_float(cast("object", region.evaluate("(element) => element.getBoundingClientRect().height"))) <= _EXPANDED_MAX_HEIGHT_PX
+    assert cast("object", region.evaluate("(element) => element.scrollWidth <= element.clientWidth"))
+    assert cast("object", page.evaluate(_BUTTON_BELOW_JS, [region.element_handle(), button.element_handle()]))
+    assert cast("object", page.evaluate(_NO_PAGE_SCROLL_JS))
 
 
 def test_long_text_expanded_scroll(open_story: OpenStory) -> None:
@@ -105,7 +107,7 @@ def test_long_text_expanded_scroll(open_story: OpenStory) -> None:
     page = open_story("shared-threadtitle--long-text-expanded")
     region = page.get_by_role("region", name="スレッドのタイトルの全文")
     # 検証
-    assert cast(object, region.evaluate("(element) => element.scrollHeight > element.clientHeight"))
+    assert cast("object", region.evaluate("(element) => element.scrollHeight > element.clientHeight"))
 
 
 def test_toggle_back(open_story: OpenStory) -> None:
@@ -119,7 +121,7 @@ def test_toggle_back(open_story: OpenStory) -> None:
     expect(title).to_have_attribute("data-clamped", "")
     expect(page.get_by_role("button", name="タイトルの続きを表示")).to_have_attribute("aria-expanded", "false")
     expect(page.get_by_role("region")).to_have_count(0)
-    assert as_float(cast(object, title.locator("span[id]").first.evaluate(_LINES_JS))) < _ONE_LINE_LIMIT
+    assert as_float(cast("object", title.locator("span[id]").first.evaluate(_LINES_JS))) < _ONE_LINE_LIMIT
 
 
 def test_short(open_story: OpenStory) -> None:
@@ -130,7 +132,7 @@ def test_short(open_story: OpenStory) -> None:
     # 検証
     expect(title).not_to_have_attribute("data-clamped", "")
     expect(page.get_by_role("button")).to_have_count(0)
-    assert as_float(cast(object, title.locator("span[id]").first.evaluate(_LINES_JS))) < _ONE_LINE_LIMIT
+    assert as_float(cast("object", title.locator("span[id]").first.evaluate(_LINES_JS))) < _ONE_LINE_LIMIT
 
 
 def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
@@ -141,7 +143,7 @@ def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
     page.goto(f"{storybook_react_url}/iframe.html?id=shared-threadtitle--truncated&viewMode=story")
     button = page.get_by_role("button", name="タイトルの続きを表示")
     # 実行
-    rects = as_dict(cast(object, button.evaluate(_AFTER_RECT_JS)))
+    rects = as_dict(cast("object", button.evaluate(_AFTER_RECT_JS)))
     context.close()
     # 検証
     assert rects["button"] == pytest.approx(_BUTTON_HEIGHT_PX, abs=1)

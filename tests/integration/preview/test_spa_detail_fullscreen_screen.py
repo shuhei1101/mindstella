@@ -3,20 +3,21 @@
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 import pytest
-from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
-from integration.voice_button_helpers import assert_voice_buttons
 from playwright.sync_api import Page, ViewportSize, expect
-from preview_fixture_types import StartFakeTranscriber
-from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_escape_helpers import ESCAPE_DOC_ID, ESCAPE_DOC_TITLE, ESCAPE_PARTS, EscapePart, open_escape_body
-from preview_fixture_types import WriteExternalPreview, WritePreview, WriteReviewPreview
-from workspace_fixtures import MakeComment, WriteComments
+from preview_escape_helpers import (
+    ESCAPE_DOC_ID,
+    ESCAPE_DOC_TITLE,
+    ESCAPE_PARTS,
+    EscapePart,
+    open_escape_body,
+)
 from preview_spa_helpers import assert_bottom_aligned, open_spa
 from preview_voice_helpers import (
-    ADDED_TEXT,
     ADD_BUTTON,
+    ADDED_TEXT,
     FAKE_MIC_SCRIPT,
     RECORDING_BUTTONS,
     VOICE_TIMEOUT_MS,
@@ -25,7 +26,21 @@ from preview_voice_helpers import (
     start_recording,
     wait_transcription_status,
 )
-from workspace_fixtures import MakeItem as _MakeItem
+
+from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
+from integration.voice_button_helpers import assert_voice_buttons
+
+if TYPE_CHECKING:
+    from preview_fixture_types import (
+        StartFakeTranscriber,
+        WriteExternalPreview,
+        WritePreview,
+        WriteReviewPreview,
+    )
+    from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+
+    from workspace_fixtures import MakeComment, WriteComments
+    from workspace_fixtures import MakeItem as _MakeItem
 
 
 def test_opens_and_returns(page: Page, spa_preview: str) -> None:

@@ -11,14 +11,17 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_int
 from launch_fixtures import PLUGIN_DIR, ServeFakeStatus, copy_plugin, process_env
 from session_fixtures import FakeSystemctl, wait_until
 from workspace_fixtures import PORT_ENV, free_port, is_listening, plugin_version, read_server_status
 
-from .fixture_types import MakeVenv
+if TYPE_CHECKING:
+    from .fixture_types import MakeVenv
 
 # システムの python3 で起動の確認を呼ぶ関数（フックの入力・引数・ポートを受け、終了したプロセスを返却する）
 type RunEnsure = Callable[..., subprocess.CompletedProcess[str]]
@@ -168,7 +171,8 @@ def _exec_start(home: Path) -> str:
     for line in _unit(home).read_text(encoding="utf-8").splitlines():
         if line.startswith("ExecStart="):
             return line.removeprefix("ExecStart=")
-    raise AssertionError("ExecStart が無い")
+    msg = "ExecStart が無い"
+    raise AssertionError(msg)
 
 
 def test_normal(

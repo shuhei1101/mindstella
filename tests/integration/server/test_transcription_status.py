@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .fixture_types import MakeItem, MakeWorkspace, StartFakeTranscriber, StartVoiceServer
 from .http_helpers import HttpResult, http_request
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import MakeItem, MakeWorkspace, StartFakeTranscriber, StartVoiceServer
 
 # 文字起こしの可否のパス
 TRANSCRIPTION_PATH = "/api/transcription"

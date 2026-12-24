@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
-import sys
-from collections.abc import Mapping
+import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
 import yaml
+
 from store import is_dict
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+logger = logging.getLogger("mindstella.home_settings")
 
 # claude_balancer.url が無いときに利用枠の見回りがつなぐ claude-balancer の常駐の待ち受け先
 DEFAULT_BALANCER_URL = "http://127.0.0.1:8770"
@@ -71,14 +76,16 @@ def load_home_settings(path: Path) -> HomeSettings:
     if not path.exists():
         return HomeSettings()
     try:
-        data = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+        data = cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
     except yaml.YAMLError as error:
-        raise InvalidSettingsError(f"{path}: YAML として読めません: {error}") from error
+        msg = f"{path}: YAML として読めません: {error}"
+        raise InvalidSettingsError(msg) from error
     # 空のファイル: 既定値で扱う
     if data is None:
         return HomeSettings()
     if not is_dict(data):
-        raise InvalidSettingsError(f"{path}: 最上位はキーと値のマッピングにしてください")
+        msg = f"{path}: 最上位はキーと値のマッピングにしてください"
+        raise InvalidSettingsError(msg)
     _report_unknown(path, data)
     balancer = _section(path, data, "claude_balancer")
     account = _section(path, data, "account")
@@ -96,7 +103,8 @@ def _section(path: Path, data: dict[str, object], key: str) -> dict[str, object]
     if value is None:
         return {}
     if not is_dict(value):
-        raise InvalidSettingsError(f"{path}: {key} はキーと値のマッピングにしてください")
+        msg = f"{path}: {key} はキーと値のマッピングにしてください"
+        raise InvalidSettingsError(msg)
     return value
 
 
@@ -105,9 +113,8 @@ def _balancer_url(path: Path, value: object) -> str | None:
     if value is None:
         return None
     if not isinstance(value, str) or not value.startswith(_URL_SCHEMES):
-        raise InvalidSettingsError(
-            f"{path}: claude_balancer.url は http:// か https:// で始まる URL にしてください"
-        )
+        msg = f"{path}: claude_balancer.url は http:// か https:// で始まる URL にしてください"
+        raise InvalidSettingsError(msg)
     return value
 
 
@@ -130,24 +137,20 @@ def _public_url(path: Path, value: object) -> str | None:
 def _release_on_limit(path: Path, value: object) -> bool:
     """account.release_on_limit を検証して返却する。"""
     if not isinstance(value, bool):
-        raise InvalidSettingsError(
-            f"{path}: account.release_on_limit は true か false にしてください"
-        )
+        msg = f"{path}: account.release_on_limit は true か false にしてください"
+        raise InvalidSettingsError(msg)
     return value
 
 
 def _report_unknown(path: Path, data: dict[str, object]) -> None:
-    """知らないキーを標準エラーへ 1 行ずつ記録する。"""
+    """知らないキーを 1 行ずつ警告で記録する。"""
     for key, value in data.items():
         # 最上位の知らないキー（ドットを含む 1 つのキーを含む）
         if key not in _KNOWN_KEYS:
-            print(f"[mindstella] {path}: 知らないキーを読み飛ばします: {key}", file=sys.stderr)
+            logger.warning("%s: 知らないキーを読み飛ばします: %s", path, key)
             continue
         # 知っている最上位のキーの下の知らないキー
         if is_dict(value):
             for child in value:
                 if child not in _KNOWN_KEYS[key]:
-                    print(
-                        f"[mindstella] {path}: 知らないキーを読み飛ばします: {key}.{child}",
-                        file=sys.stderr,
-                    )
+                    logger.warning("%s: 知らないキーを読み飛ばします: %s.%s", path, key, child)

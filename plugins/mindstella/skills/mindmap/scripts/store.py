@@ -10,14 +10,17 @@ import os
 import re
 import shutil
 import tempfile
-import threading
 from collections.abc import Callable, Collection, Generator, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Literal, TypeGuard, cast, overload
+from typing import IO, TYPE_CHECKING, Literal, TypeGuard, cast, overload
 
 import yaml
+from jsonschema import Draft202012Validator, ValidationError
+from referencing import Registry
+from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry
+
 from errors import (
     ConcurrentWriteError,
     ItemNotFoundError,
@@ -28,7 +31,6 @@ from errors import (
     WriteFailedError,
 )
 from files_serve import FILES_DIR
-from jsonschema import Draft202012Validator, ValidationError
 from kinds import (
     BODY_DIR,
     HISTORY_FILE,
@@ -46,20 +48,22 @@ from kinds import (
 )
 from local_rule import local_rule_path
 from readme import README_FILE, write_readme
-from record_types import (
-    DecisionItem,
-    DecisionOption,
-    DocItem,
-    EditsFileRecord,
-    Item,
-    Settings,
-    TermItem,
-    ThreadRecord,
-)
-from referencing import Registry
-from referencing.jsonschema import DRAFT202012, Schema, SchemaRegistry
 from tag_text import duplicate_tag_indexes
 from workspace_id import workspace_id_for
+
+if TYPE_CHECKING:
+    import threading
+
+    from record_types import (
+        DecisionItem,
+        DecisionOption,
+        DocItem,
+        EditsFileRecord,
+        Item,
+        Settings,
+        TermItem,
+        ThreadRecord,
+    )
 
 # このファイルを基準にした `skills/mindmap/schemas/`
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
@@ -299,12 +303,14 @@ def require_workspace(root: Path) -> None:
         return
     # 直下に前のバージョンの設定ファイルだけがある: 移し替えの案内を添える
     if (root / SETTINGS_FILE).is_file() or (root / LEGACY_SETTINGS_FILE).is_file():
+        msg = f"ワークスペースがありません: {root}"
         raise WorkspaceNotFoundError(
-            f"ワークスペースがありません: {root}",
+            msg,
             [UPGRADE_HINT.replace("{root}", str(root))],
         )
     # どれも無い
-    raise WorkspaceNotFoundError(f"ワークスペースがありません: {root}")
+    msg = f"ワークスペースがありません: {root}"
+    raise WorkspaceNotFoundError(msg)
 
 
 def check_settings(root: Path) -> tuple[Settings, list[Problem]]:
@@ -649,13 +655,13 @@ def _load_registry() -> SchemaRegistry:
 
 def load_display_validator() -> Draft202012Validator:
     """設定のスキーマの `display` の部分だけを検証する検証器を作る（選べる見た目と種類の名前はスキーマだけが持つ）。"""
-    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / SETTINGS_SCHEMA).read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / SETTINGS_SCHEMA).read_text(encoding="utf-8"))))
     return Draft202012Validator(as_dict(as_dict(schema["properties"])["display"]), registry=_load_registry())
 
 
 def load_key_validator(kind: Kind, key: str) -> Draft202012Validator | None:
     """その種類の項目のキー 1 つの値を検証する検証器を作る（そのキーを持たない種類なら None）。"""
-    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))))
     item_schema = as_dict(as_dict(schema["$defs"])["item"])
     key_schema = as_dict(item_schema["properties"]).get(key)
     if key_schema is None:
@@ -665,7 +671,7 @@ def load_key_validator(kind: Kind, key: str) -> Draft202012Validator | None:
 
 def kind_required_keys(kind: Kind) -> frozenset[str]:
     """その種類の項目が必ず持つキー（削除できないキー）を返却する。"""
-    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))))
     return frozenset(as_str(key) for key in as_list(as_dict(as_dict(schema["$defs"])["item"])["required"]))
 
 
@@ -675,7 +681,7 @@ def load_validators() -> dict[str, Draft202012Validator]:
     schema_names = [SETTINGS_SCHEMA, *(spec.schema for spec in KINDS.values())]
     validators: dict[str, Draft202012Validator] = {}
     for schema_name in schema_names:
-        schema = as_dict(cast(object, json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))))
+        schema = as_dict(cast("object", json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))))
         validators[schema_name] = Draft202012Validator(schema, registry=registry)
     return validators
 
@@ -685,12 +691,14 @@ def find_item(workspace: Workspace, item_id: str) -> ItemRef:
     kind = kind_of_id(item_id)
     # 構造が合わないか、頭の文字がどの種類にも該当しない
     if kind is None:
-        raise ItemNotFoundError(f"項目がありません: {item_id}")
+        msg = f"項目がありません: {item_id}"
+        raise ItemNotFoundError(msg)
     for index, item in enumerate(workspace.items[kind]):
         if item.get("id") == item_id:
             return ItemRef(kind=kind, index=index, item=item)
     # その種類に ID の項目が無い
-    raise ItemNotFoundError(f"項目がありません: {item_id}")
+    msg = f"項目がありません: {item_id}"
+    raise ItemNotFoundError(msg)
 
 
 def next_id(workspace: Workspace, kind: Kind, *, taken: Iterable[str] = ()) -> str:
@@ -1098,7 +1106,8 @@ def sync_source_schemas(root: Path) -> list[str]:
     try:
         copies.mkdir(parents=True, exist_ok=True)
     except OSError as error:
-        raise WriteFailedError(f"スキーマの複製を書けません: {copies}: {error.strerror or error}") from error
+        msg = f"スキーマの複製を書けません: {copies}: {error.strerror or error}"
+        raise WriteFailedError(msg) from error
     for name in source_schema_files():
         target = copies / name
         content = (SCHEMA_DIR / name).read_bytes()
@@ -1114,9 +1123,8 @@ def sync_source_schemas(root: Path) -> list[str]:
             # 置き換えられなかった一時ファイルは残さない
             if temp is not None:
                 _remove_files([temp])
-            raise WriteFailedError(
-                f"スキーマの複製を書けません: {target}: {error.strerror or error}"
-            ) from error
+            msg = f"スキーマの複製を書けません: {target}: {error.strerror or error}"
+            raise WriteFailedError(msg) from error
         written.append(f"{records.name}/{SOURCE_SCHEMA_DIR}/{name}")
     # 複製の側にだけあるファイルは、配信の設定が指さないので削除しない
     return written
@@ -1130,7 +1138,7 @@ def add_write_dates(root: Path) -> list[str]:
     if not path.is_file():
         return []
     try:
-        config = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+        config = cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
         # 読み込めない設定: 利用者が書き換えたものに手を加えず、project-index の検証に任せる
         return []
@@ -1156,7 +1164,8 @@ def add_write_dates(root: Path) -> list[str]:
         # 置き換えられなかった一時ファイルは残さない
         if temp is not None:
             _remove_files([temp])
-        raise WriteFailedError(f"配信の設定を書けません: {path}: {error.strerror or error}") from error
+        msg = f"配信の設定を書けません: {path}: {error.strerror or error}"
+        raise WriteFailedError(msg) from error
     return [f"{records.name}/{SOURCE_CONFIG_FILE}"]
 
 
@@ -1173,19 +1182,20 @@ def create_workspace(
     root = root.resolve()
     records = records_root(root)
     if (records / SETTINGS_FILE).exists():
-        raise WorkspaceExistsError(f"既にワークスペースがあります: {root}")
+        msg = f"既にワークスペースがあります: {root}"
+        raise WorkspaceExistsError(msg)
     # 直下に前のバージョンの設定ファイルがあるフォルダも、記録を残したまま空の記録を作らない（移し替えを案内する）
     if (root / SETTINGS_FILE).exists() or (root / LEGACY_SETTINGS_FILE).exists():
+        msg = f"既にワークスペースがあります: {root}"
         raise WorkspaceExistsError(
-            f"既にワークスペースがあります: {root}",
+            msg,
             [UPGRADE_HINT.replace("{root}", str(root))],
         )
     # 直下に本文か埋め込むファイルのフォルダと同じ名前のフォルダがあれば、利用者のファイルと混ぜずに止める
     for folder_name in (BODY_DIR, FILES_DIR):
         if (root / folder_name).exists():
-            raise RootFolderExistsError(
-                f"直下に {folder_name}/ が既にあります: {root}（本文・埋め込むファイルのフォルダと同じ名前のため、改名してから作り直してください）"
-            )
+            msg = f"直下に {folder_name}/ が既にあります: {root}（本文・埋め込むファイルのフォルダと同じ名前のため、改名してから作り直してください）"
+            raise RootFolderExistsError(msg)
 
     # 設定と空の 7 種類で検証する（問題があればフォルダも作らない）
     raw: dict[str, object] = {SETTINGS_FILE: settings}
@@ -1311,22 +1321,24 @@ def as_item(value: object, kind: Literal["terms"]) -> TermItem: ...
 def as_item(value: object, kind: Kind | None = None) -> Item:
     """読み込んだ記録・入力を当てはめた辞書を項目（`kind` を指定すればその種類の項目）にする。種類は呼び出し元が ID か読み込んだファイルで確認し、キーと値は書き込む前のスキーマの検証が確認する。"""
     if not isinstance(value, dict):
-        raise TypeError(f"項目が辞書ではありません（種類: {kind}）: {type(value).__name__}")
-    return cast(Item, value)
+        msg = f"項目が辞書ではありません（種類: {kind}）: {type(value).__name__}"
+        raise TypeError(msg)
+    return cast("Item", value)
 
 
 def as_option(value: object) -> DecisionOption:
     """入力を当てはめた辞書を検討事項の案にする。キーと値は書き込む前のスキーマの検証が確認する。"""
     if not isinstance(value, dict):
-        raise TypeError(f"案が辞書ではありません: {type(value).__name__}")
-    return cast(DecisionOption, value)
+        msg = f"案が辞書ではありません: {type(value).__name__}"
+        raise TypeError(msg)
+    return cast("DecisionOption", value)
 
 
 def as_settings(value: object) -> Settings:
     """読み込んだ config.yaml・入力を当てはめた辞書を設定にする（辞書でなければ空の設定）。キーと値は設定のスキーマの検証が確認する。"""
     if not isinstance(value, dict):
         return {}
-    return cast(Settings, value)
+    return cast("Settings", value)
 
 
 def unchecked_items(items: Sequence[Mapping[str, object]]) -> list[Mapping[str, object]]:
@@ -1352,14 +1364,16 @@ def is_list(value: object) -> TypeGuard[list[object]]:
 def as_dict(value: object) -> dict[str, object]:
     """検証を通った値を、キーを文字列で持つ辞書として参照する。辞書でなければ TypeError を送出する。"""
     if not is_dict(value):
-        raise TypeError(f"辞書ではありません: {type(value).__name__}")
+        msg = f"辞書ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
 def as_list(value: object) -> list[object]:
     """検証を通った値を配列として参照する。配列でなければ TypeError を送出する。"""
     if not is_list(value):
-        raise TypeError(f"配列ではありません: {type(value).__name__}")
+        msg = f"配列ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
@@ -1371,7 +1385,8 @@ def as_dicts(value: object) -> list[dict[str, object]]:
 def as_str(value: object) -> str:
     """検証を通った値を文字列として参照する。文字列でなければ TypeError を送出する。"""
     if not isinstance(value, str):
-        raise TypeError(f"文字列ではありません: {type(value).__name__}")
+        msg = f"文字列ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
@@ -1383,7 +1398,8 @@ def as_str_or_none(value: object) -> str | None:
 def as_int(value: object) -> int:
     """検証を通った値を整数として参照する。整数でなければ（真偽値も）TypeError を送出する。"""
     if not isinstance(value, int) or isinstance(value, bool):
-        raise TypeError(f"整数ではありません: {type(value).__name__}")
+        msg = f"整数ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
@@ -1402,7 +1418,7 @@ def dump_yaml(data: object) -> str:
 def load_yaml_text(text: str) -> object:
     """ワークスペースの YAML の文字列を `YAML_LOADER` で読み込む（空の文字列は None）。"""
     # YAML_LOADER は CSafeLoader か SafeLoader（コードを動かすタグを読み込まない）
-    return cast(object, yaml.load(text, Loader=YAML_LOADER))  # noqa: S506
+    return cast("object", yaml.load(text, Loader=YAML_LOADER))  # noqa: S506
 
 
 def read_kind_items(root: Path, kind: Kind) -> list[Item]:

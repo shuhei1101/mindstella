@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from record_write_helpers import call_or_write
-from workspace_fixtures import CallTool, MakeWorkspace
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from workspace_fixtures import CallTool, MakeWorkspace
 
 __all__ = [
     "HTML_BODY_AFTER",

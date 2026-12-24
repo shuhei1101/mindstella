@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict
-from migration_helpers import MigrationScript
+
+if TYPE_CHECKING:
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_confirmed.py"
@@ -74,8 +77,8 @@ def test_migrate(remove_confirmed: MigrationScript, tmp_path: Path) -> None:
     # 実行
     changed = remove_confirmed.migrate(tmp_path)
     # 検証（ほかのキーと並びは変えない）
-    saved_history = cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8")))
-    saved_config = as_dict(cast(object, yaml.safe_load(config_path.read_text(encoding="utf-8"))))
+    saved_history = cast("object", yaml.safe_load(history_path.read_text(encoding="utf-8")))
+    saved_config = as_dict(cast("object", yaml.safe_load(config_path.read_text(encoding="utf-8"))))
     expected_config = {"summary": "題名", "display": {"visible_kinds": ["decisions"]}}
     assert changed == [".mindstella/history.yaml", ".mindstella/config.yaml"]
     assert saved_history == {

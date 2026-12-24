@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+
 from json_values import as_dict, as_dicts, as_list
-from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_discussion_keys.py"
@@ -47,7 +50,7 @@ def remove_discussion_keys(scripts_dir: Path) -> MigrationScript:
 
 def _read_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
-    return cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
+    return cast("object", yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8")))
 
 
 def _item(root: Path, name: str, item_id: str) -> dict[str, object]:

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict, as_dicts, as_list
 from playwright.sync_api import expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_dicts, as_list
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -44,7 +46,7 @@ def test_one_main(open_story: OpenStory) -> None:
     """主題のタグは二重丸のマーカーと読み上げの「主題」・`title` を持ち、枠を 1 段濃くする（正常系）。"""
     # 準備・実行
     page = open_story("shared-taglist--one-main")
-    tags = as_dicts(cast(object, page.evaluate(_TAGS_JS)))
+    tags = as_dicts(cast("object", page.evaluate(_TAGS_JS)))
     # 検証
     assert [(tag["name"], tag["main"], tag["marker"]) for tag in tags] == [
         ("画面", True, True),
@@ -57,7 +59,7 @@ def test_one_main(open_story: OpenStory) -> None:
 def test_two_main(open_story: OpenStory) -> None:
     """主題のタグが 2 つ。主題を先頭へ移動せず、記録の順のまま並べる（正常系）。"""
     # 準備・実行
-    tags = as_dicts(cast(object, open_story("shared-taglist--two-main").evaluate(_TAGS_JS)))
+    tags = as_dicts(cast("object", open_story("shared-taglist--two-main").evaluate(_TAGS_JS)))
     # 検証
     assert [(tag["name"], tag["main"]) for tag in tags] == [
         ("mindstella", False),
@@ -69,7 +71,7 @@ def test_two_main(open_story: OpenStory) -> None:
 def test_no_main(open_story: OpenStory) -> None:
     """主題のタグが無い。どのタグもマーカーを持たない（正常系）。"""
     # 準備・実行
-    tags = as_dicts(cast(object, open_story("shared-taglist--no-main").evaluate(_TAGS_JS)))
+    tags = as_dicts(cast("object", open_story("shared-taglist--no-main").evaluate(_TAGS_JS)))
     # 検証
     assert [(tag["name"], tag["marker"]) for tag in tags] == [
         ("mindstella", False),
@@ -80,7 +82,7 @@ def test_no_main(open_story: OpenStory) -> None:
 def test_string_tags(open_story: OpenStory) -> None:
     """名前の文字列の並びを引き渡すと、どれも主題でないタグとして出す（正常系）。"""
     # 準備・実行
-    tags = as_dicts(cast(object, open_story("shared-taglist--string-tags").evaluate(_TAGS_JS)))
+    tags = as_dicts(cast("object", open_story("shared-taglist--string-tags").evaluate(_TAGS_JS)))
     # 検証
     assert [(tag["name"], tag["main"], tag["marker"]) for tag in tags] == [
         ("通知", False, False),
@@ -110,7 +112,7 @@ def test_selectable(open_story: OpenStory) -> None:
     page = open_story("shared-taglist--selectable")
     buttons = page.locator("[data-tags] > button[data-tag]")
     # 見た目の矩形の上端・下端から 2px 外を押しても、そのタグのボタンに該当するか
-    hits = as_list(cast(object, buttons.evaluate_all(
+    hits = as_list(cast("object", buttons.evaluate_all(
         """(nodes) => nodes.map((node) => {
             const box = node.getBoundingClientRect();
             const x = box.left + box.width / 2;

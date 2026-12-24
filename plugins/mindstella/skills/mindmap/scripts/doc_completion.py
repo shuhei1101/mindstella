@@ -4,16 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from errors import ConcurrentWriteError, SchemaMismatchError, WriteFailedError
 from history import Changes, flush_pending, load_changes, load_item_history
 from kinds import EDITOR, KINDS, Kind, id_number, status_with, statuses_with
 from read_point import replace_json, workspace_state_dir
-from record_types import Item
 from staging import stack_changes
 from store import (
     Change,
@@ -28,6 +25,12 @@ from store import (
     validate_workspace,
 )
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Collection, Sequence
+    from pathlib import Path
+
+    from record_types import Item
 
 _logger = logging.getLogger("mindstella.doc_completion")
 
@@ -61,7 +64,7 @@ def load_open_decisions(root: Path, *, state_root: Path | None = None) -> list[s
     except FileNotFoundError:
         return None
     try:
-        data = cast(object, json.loads(text))
+        data = cast("object", json.loads(text))
     except ValueError as error:
         raise SchemaMismatchError(
             [f"{OPEN_DECISIONS_FILE}: decisions: JSON として読めません"]

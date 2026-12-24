@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from playwright.sync_api import Page, ViewportSize, expect
 
-from .storybook_react_fixture_types import OpenStory
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 320px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 320, "height": 720}

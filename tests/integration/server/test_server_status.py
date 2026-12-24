@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from json_values import as_dict, as_str
 from workspace_fixtures import plugin_version, read_server_status
 
-from .fixture_types import MakeWorkspace, StartServer
+if TYPE_CHECKING:
+    from .fixture_types import MakeWorkspace, StartServer
 
 # サーバーが名乗る名前
 SERVER_NAME = "mindstella"

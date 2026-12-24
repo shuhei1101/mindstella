@@ -6,13 +6,17 @@ import json
 import logging
 import urllib.error
 import urllib.request
-from collections.abc import Callable
 from email.message import Message
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import notify
-import pytest
 from notify import HookFailure, HookKind
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
 
 # テストの Webhook の URL（送信しないドメイン）
 WEBHOOK_URL = "https://example.invalid/api/webhooks/1/secret-token"

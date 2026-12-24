@@ -4,11 +4,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator, Mapping
-from collections.abc import Set as AbstractSet
 from dataclasses import replace
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote
 
 from comments import COMMENTS_FILE, DRAFTS_FILE, load_comments, load_drafts
@@ -38,6 +35,11 @@ from store import (
     validate_workspace,
 )
 from threads import THREADS_FILE, awaiting_posts, load_threads, raw_thread_targets
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+    from collections.abc import Set as AbstractSet
+    from pathlib import Path
 
 # 関連の種類を表すキーの頭（`related.depends_on` など）
 _RELATED_PREFIX = "related."
@@ -380,7 +382,7 @@ def include_marker_paths(markdown: str) -> list[str]:
     for line in _lines_outside_code(markdown):
         for matched in _INCLUDE_MARKER.finditer(line):
             try:
-                parsed = cast(object, json.loads(matched[1]))
+                parsed = cast("object", json.loads(matched[1]))
             except json.JSONDecodeError:
                 # 読めないマーカーは mdmark が記載の警告を出す
                 continue

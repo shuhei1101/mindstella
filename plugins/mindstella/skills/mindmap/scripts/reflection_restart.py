@@ -16,14 +16,16 @@ import random
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypeGuard, cast
+from typing import TYPE_CHECKING, TypeGuard, cast
 
 import ensure_server
 from launch import PLUGIN_ID
 from ports import MINDSTELLA_DEFAULT_PORT
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 # 更新と再起動に使用するプラグインの登録の範囲（ユニットは user の範囲のフォルダを起動する）
 PLUGIN_SCOPE = "user"
@@ -180,13 +182,16 @@ def update_plugin(work: ReflectionWork) -> Path:
     _run_update(_UPDATE_COMMAND, timeout=PLUGIN_UPDATE_TIMEOUT_SEC)
     root = find_installed_root()
     if root is None:
-        raise PluginUpdateError(f"更新した後の {PLUGIN_SCOPE} の範囲に、{PLUGIN_ID} のフォルダがありません")
+        msg = f"更新した後の {PLUGIN_SCOPE} の範囲に、{PLUGIN_ID} のフォルダがありません"
+        raise PluginUpdateError(msg)
     try:
         outdated = needs_update(work, root, fetch=True)
     except ensure_server.CommitCheckError as error:
-        raise PluginUpdateError(f"更新した後のプラグイン {root.name} が変更を含むかを判定できません: {error}") from error
+        msg = f"更新した後のプラグイン {root.name} が変更を含むかを判定できません: {error}"
+        raise PluginUpdateError(msg) from error
     if outdated:
-        raise PluginUpdateError(f"更新した後のプラグイン {root.name} が変更を含みません")
+        msg = f"更新した後のプラグイン {root.name} が変更を含みません"
+        raise PluginUpdateError(msg)
     return root
 
 
@@ -224,7 +229,8 @@ def run_command(
             return done
         time.sleep(pause)
         wait *= 2
-    raise ValueError(f"attempts は 1 以上にしてください: {attempts}")
+    msg = f"attempts は 1 以上にしてください: {attempts}"
+    raise ValueError(msg)
 
 
 def _run(step: Callable[[], None]) -> int:
@@ -257,7 +263,8 @@ def _probe(work: ReflectionWork) -> None:
 def _restart(work: ReflectionWork, argv: Sequence[str]) -> None:
     """更新と再起動の手順。"""
     if list(argv) not in ([], ["--dry-run"]):
-        raise _StepError("前提確認", f"受け付けない引数です: {' '.join(argv)}")
+        msg = "前提確認"
+        raise _StepError(msg, f"受け付けない引数です: {' '.join(argv)}")
     dry_run = bool(argv)
     installed = _require_installed_root()
     unit = _require_unit(_find_unit())
@@ -301,13 +308,16 @@ def _confirm(work: ReflectionWork) -> None:
     try:
         outdated = needs_update(work, running, fetch=True)
     except ensure_server.CommitCheckError as error:
-        raise _StepError("動いているコード", f"{running.name} が変更を含むかを判定できません: {error}") from error
+        msg = "動いているコード"
+        raise _StepError(msg, f"{running.name} が変更を含むかを判定できません: {error}") from error
     if outdated:
-        raise _StepError("動いているコード", f"{running} が変更を含みません")
+        msg = "動いているコード"
+        raise _StepError(msg, f"{running} が変更を含みません")
     print(f"動いているコード: ok（{running.name}）")
     unit = _require_unit(_find_unit())
     if unit.server_root != running:
-        raise _StepError("ユニットが起動するプラグイン", f"ユニットは {unit.server_root}、動いているのは {running}")
+        msg = "ユニットが起動するプラグイン"
+        raise _StepError(msg, f"ユニットは {unit.server_root}、動いているのは {running}")
     print("ユニットが起動するプラグイン: ok")
 
     record = _read_record(work)
@@ -325,7 +335,8 @@ def _rollback(work: ReflectionWork) -> None:
     """切り戻しの手順。"""
     record = _read_record(work)
     if record is None:
-        raise _StepError("前提確認", f"前の状態の記録 {_record_file(work)} がありません")
+        msg = "前提確認"
+        raise _StepError(msg, f"前の状態の記録 {_record_file(work)} がありません")
     unit = _require_unit(_find_unit())
     print("前提確認: ok")
     status = _read_status(unit)
@@ -336,7 +347,8 @@ def _rollback(work: ReflectionWork) -> None:
         _run_restart("常駐サーバーの切り戻し", command, _bind_restart_environ(unit))
         restarted = _wait_status(unit).get("plugin_root")
         if restarted != str(record.plugin_root):
-            raise _StepError("待ち受け", f"{record.plugin_root} でなく {restarted} で待ち受けています")
+            msg = "待ち受け"
+            raise _StepError(msg, f"{record.plugin_root} でなく {restarted} で待ち受けています")
     if work.restore is not None:
         _restore(work.restore, record.workspaces)
 
@@ -353,7 +365,8 @@ def _plan_update(work: ReflectionWork, installed: Path, *, dry_run: bool) -> Pat
     try:
         updated = update_plugin(work)
     except PluginUpdateError as error:
-        raise _StepError("プラグインの更新", str(error)) from error
+        msg = "プラグインの更新"
+        raise _StepError(msg, str(error)) from error
     print(f"プラグインの更新: changed（{installed.name} → {updated.name}）")
     return updated
 
@@ -363,7 +376,8 @@ def _bind_restart_environ(unit: ensure_server.UnitSettings) -> dict[str, str]:
     try:
         inspect.signature(ensure_server.restart_environ).bind(unit, os.environ)
     except TypeError as error:
-        raise _StepError("restart_environ の引数", str(error)) from error
+        msg = "restart_environ の引数"
+        raise _StepError(msg, str(error)) from error
     print("restart_environ の引数: ok")
     return ensure_server.restart_environ(unit, os.environ)
 
@@ -376,12 +390,14 @@ def _previous_root(status: dict[str, object] | None, record: _Record | None) -> 
         # 前の実行が、停止した後に失敗した
         previous = record.plugin_root
     else:
+        msg = "前のプラグイン"
         raise _StepError(
-            "前のプラグイン",
+            msg,
             "常駐サーバーが待ち受けておらず、前の実行の記録もありません。前のプラグインの mindstella server restart で起動してから実行してください",
         )
     if missing := ensure_server.missing_plugin_files(previous):
-        raise _StepError("前のプラグイン", f"{previous} に {', '.join(missing)} が無く、切り戻しで起動できません")
+        msg = "前のプラグイン"
+        raise _StepError(msg, f"{previous} に {', '.join(missing)} が無く、切り戻しで起動できません")
     return previous
 
 
@@ -417,13 +433,15 @@ def _find_unit() -> ensure_server.UnitSettings | None:
     try:
         return ensure_server.read_unit(os.environ)
     except ensure_server.ServerFileError as error:
-        raise _StepError("ユニットの設定", str(error)) from error
+        msg = "ユニットの設定"
+        raise _StepError(msg, str(error)) from error
 
 
 def _require_unit(unit: ensure_server.UnitSettings | None) -> ensure_server.UnitSettings:
     """ユニットの設定が無ければ失敗にする。"""
     if unit is None:
-        raise _StepError("ユニットの設定", f"{ensure_server.unit_path(os.environ)} がありません")
+        msg = "ユニットの設定"
+        raise _StepError(msg, f"{ensure_server.unit_path(os.environ)} がありません")
     return unit
 
 
@@ -431,7 +449,8 @@ def _require_installed_root() -> Path:
     """user の範囲のプラグインのフォルダを返却する。無ければ失敗にする。"""
     root = find_installed_root()
     if root is None:
-        raise _StepError("インストールしたプラグイン", f"{PLUGIN_SCOPE} の範囲に {PLUGIN_ID} のフォルダが見つかりません")
+        msg = "インストールしたプラグイン"
+        raise _StepError(msg, f"{PLUGIN_SCOPE} の範囲に {PLUGIN_ID} のフォルダが見つかりません")
     return root
 
 
@@ -441,7 +460,8 @@ def _read_status(unit: ensure_server.UnitSettings | None) -> dict[str, object] |
     port = int(configured or MINDSTELLA_DEFAULT_PORT)
     status = ensure_server.fetch_status(port)
     if isinstance(status, str):
-        raise _StepError("常駐サーバーの状態", f"ポート {port} で、mindstella でないプロセスが待ち受けています")
+        msg = "常駐サーバーの状態"
+        raise _StepError(msg, f"ポート {port} で、mindstella でないプロセスが待ち受けています")
     return status
 
 
@@ -450,7 +470,8 @@ def _wait_status(unit: ensure_server.UnitSettings | None) -> dict[str, object]:
     deadline = time.monotonic() + WAIT_SEC
     while (status := _read_status(unit)) is None:
         if time.monotonic() >= deadline:
-            raise _StepError("待ち受け", f"{WAIT_SEC:g} 秒までに応答しません")
+            msg = "待ち受け"
+            raise _StepError(msg, f"{WAIT_SEC:g} 秒までに応答しません")
         time.sleep(POLL_SEC)
     return status
 
@@ -471,7 +492,8 @@ def _snapshot(work: ReflectionWork, workspaces: Sequence[Path]) -> dict[str, obj
         try:
             kept[str(workspace)] = work.snapshot(workspace)
         except Exception as error:
-            raise _StepError("ワークスペースの値の取得", f"{workspace}: {error}") from error
+            msg = "ワークスペースの値の取得"
+            raise _StepError(msg, f"{workspace}: {error}") from error
     print(f"ワークスペースの値の取得: ok（{len(kept)} 件、{time.monotonic() - started:.2f} 秒）")
     return kept
 
@@ -482,7 +504,8 @@ def _verify(verify: Callable[[Path], str | None], workspaces: Sequence[Path]) ->
     # 起動時の移し替えは待ち受けの後も続くため、満たすまで確認し直す
     while unmet := [(one, reason) for one in workspaces if (reason := _unmet_reason(verify, one)) is not None]:
         if time.monotonic() >= deadline:
-            raise _StepError("ワークスペースの確認", "\n".join(f"{one}: {reason}" for one, reason in unmet))
+            msg = "ワークスペースの確認"
+            raise _StepError(msg, "\n".join(f"{one}: {reason}" for one, reason in unmet))
         time.sleep(POLL_SEC)
     print(f"ワークスペースの確認: ok（{len(workspaces)} 件）")
 
@@ -526,10 +549,12 @@ def _env_hashes(unit: ensure_server.UnitSettings) -> dict[str, object]:
 def _require_same_env(unit: ensure_server.UnitSettings, record: _Record | None) -> None:
     """ユニットの環境変数が、再起動の前の記録と同じことを確認する（異なる名前だけを示す）。"""
     if record is None:
-        raise _StepError("ユニットの環境変数", "ユニットが別のプラグインを指しており、書き換えられる前と比べる記録がありません")
+        msg = "ユニットの環境変数"
+        raise _StepError(msg, "ユニットが別のプラグインを指しており、書き換えられる前と比べる記録がありません")
     now = _env_hashes(unit)
     if changed := sorted(name for name in {*record.env, *now} if record.env.get(name) != now.get(name)):
-        raise _StepError("ユニットの環境変数", f"再起動の前と異なります: {', '.join(changed)}")
+        msg = "ユニットの環境変数"
+        raise _StepError(msg, f"再起動の前と異なります: {', '.join(changed)}")
 
 
 def _record_file(work: ReflectionWork) -> Path:
@@ -547,7 +572,8 @@ def _read_record(work: ReflectionWork) -> _Record | None:
     data = cast("object", json.loads(path.read_text(encoding="utf-8")))
     env, workspaces = (data.get("env"), data.get("workspaces")) if _is_dict(data) else (None, None)
     if not _is_dict(data) or not _is_dict(env) or not _is_dict(workspaces):
-        raise _StepError("前の状態の記録", f"{path} を記録として読み込めません")
+        msg = "前の状態の記録"
+        raise _StepError(msg, f"{path} を記録として読み込めません")
     return _Record(
         plugin_root=Path(str(data.get("plugin_root"))),
         installed=Path(str(data.get("installed"))),

@@ -5,21 +5,25 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dicts
 from workspace_fixtures import REPO_ROOT
 
-from .fixture_types import (
-    CallTool,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteThreads,
-)
 from .thread_helpers import drop_thread_key, find_thread, threads_path
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteThreads,
+    )
 
 # フックが起動するスクリプト
 RESET_SCRIPT = (

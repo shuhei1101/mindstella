@@ -70,24 +70,24 @@ def load_record_types() -> ModuleType:
 
 def schema_keys(file_name: str, pointer: str) -> tuple[set[str], set[str]]:
     """スキーマのファイルの JSON Pointer の位置の、properties のキーと required のキーを返却する。"""
-    node = cast(object, json.loads((SCHEMAS_DIR / file_name).read_text(encoding="utf-8")))
+    node = cast("object", json.loads((SCHEMAS_DIR / file_name).read_text(encoding="utf-8")))
     for token in pointer.split("/")[1:]:
         # 配列は位置、オブジェクトはキーでたどる
         if isinstance(node, list):
-            node = cast(list[object], node)[int(token)]
+            node = cast("list[object]", node)[int(token)]
         else:
-            node = cast(dict[str, object], node)[token]
-    schema = cast(dict[str, object], node)
-    properties = set(cast(dict[str, object], schema["properties"]))
-    required = set(cast(list[str], schema.get("required", [])))
+            node = cast("dict[str, object]", node)[token]
+    schema = cast("dict[str, object]", node)
+    properties = set(cast("dict[str, object]", schema["properties"]))
+    required = set(cast("list[str]", schema.get("required", [])))
     return properties, required
 
 
 def typed_dict_keys(name: str) -> tuple[set[str], set[str]]:
     """record_types.py の TypedDict の全てのキーと必須のキーを返却する。"""
     typed_dict = cast("type", getattr(load_record_types(), name))
-    required = set(cast(frozenset[str], typed_dict.__required_keys__))
-    optional = set(cast(frozenset[str], typed_dict.__optional_keys__))
+    required = set(cast("frozenset[str]", typed_dict.__required_keys__))
+    optional = set(cast("frozenset[str]", typed_dict.__optional_keys__))
     return required | optional, required
 
 

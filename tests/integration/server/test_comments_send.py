@@ -5,13 +5,11 @@ from __future__ import annotations
 import json
 import threading
 import time
-from collections.abc import Callable
 from datetime import datetime
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
-from claude_pane_fixtures import StartClaudePane
+
 from json_values import as_dict, as_dicts, as_int, as_list, as_str
 from workspace_fixtures import (
     RECORD_DIR,
@@ -22,21 +20,28 @@ from workspace_fixtures import (
     workspace_id_of,
 )
 
-from .fixture_types import (
-    CallTool,
-    LockDirs,
-    MakeComment,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteComments,
-    WriteThreads,
-)
 from .history_helpers import DECISION_ITEM, add_item, commit, read_changes, update_item
 from .http_helpers import HttpResult, http_request, post_json
 from .thread_helpers import read_threads, threads_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from claude_pane_fixtures import StartClaudePane
+
+    from .fixture_types import (
+        CallTool,
+        LockDirs,
+        MakeComment,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteComments,
+        WriteThreads,
+    )
 
 # まとめて送信のパス
 SEND_PATH = "/api/comments/send"
@@ -55,7 +60,7 @@ POLL_INTERVAL_SEC = 0.05
 
 def _read(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの YAML を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))))
 
 
 def test_normal(
@@ -703,12 +708,14 @@ def test_normal_when_turn_point_recorded(
     changes = read_changes(root)
     assert as_dicts(changes["sets"])[0]["until_seq"] == last_seq
     pending = as_dict(changes["pending"])
-    assert pending["added"] == [] and pending["changed"] == [] and not pending.get("removed")
+    assert pending["added"] == []
+    assert pending["changed"] == []
+    assert not pending.get("removed")
     assert mcp_server.state_home is not None
     point_path = mcp_server.state_home.joinpath(
         *STATE_SESSION_PATH, workspace_id_of(root), "turn_point.json"
     )
-    point = as_dict(cast(object, json.loads(point_path.read_text(encoding="utf-8"))))
+    point = as_dict(cast("object", json.loads(point_path.read_text(encoding="utf-8"))))
     assert point["turn_seq"] == last_seq
     assert datetime.fromisoformat(as_str(point["at"])).timestamp() >= int(sent_after) - 1
 

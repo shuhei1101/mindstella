@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from comments import read_validated
 from errors import SettingsInvalidError
@@ -19,6 +19,9 @@ from store import (
     write_failed,
     write_temp,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # お気に入りを持つファイルの名前（`records_root` の下。無ければお気に入り 0 件）
 FAVORITES_FILE = "favorites.yaml"

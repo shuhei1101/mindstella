@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
 
-from integration.voice_button_helpers import assert_buttons_blocked, assert_field_height, assert_voice_buttons, read_buttons, voice_buttons
+from integration.voice_button_helpers import (
+    assert_buttons_blocked,
+    assert_field_height,
+    assert_voice_buttons,
+    read_buttons,
+    voice_buttons,
+)
 from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
+from json_values import as_dict, as_dicts, as_float
 
 from .color_helpers import resolve_color
-from json_values import as_dict, as_dicts, as_float
-from .storybook_react_fixture_types import OpenStory
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
@@ -56,8 +64,8 @@ def test_user_post(open_story: OpenStory) -> None:
     assert page.get_attribute(f"{POST} button.idlink", "aria-describedby") is None
     box = page.locator(POST).bounding_box()
     assert box is not None
-    assert box["x"] + box["width"] >= as_float(cast(object, page.evaluate("innerWidth"))) * 0.5
-    lines = as_dict(cast(object, page.eval_on_selector(POST, LINES_JS)))
+    assert box["x"] + box["width"] >= as_float(cast("object", page.evaluate("innerWidth"))) * 0.5
+    lines = as_dict(cast("object", page.eval_on_selector(POST, LINES_JS)))
     assert (lines["left"], lines["leftStyle"], lines["top"]) == (True, "solid", "0px")
 
 
@@ -68,7 +76,7 @@ def test_ai_post(open_story: OpenStory) -> None:
     # 検証
     assert page.inner_text(f"{POST} [data-part=author]") == "AI"
     assert page.get_attribute(POST, "data-author") == "ai"
-    assert cast(object, page.eval_on_selector_all(
+    assert cast("object", page.eval_on_selector_all(
         f"{POST} button.idlink", "buttons => buttons.map(b => b.textContent)"
     )) == ["D-12", "T-14"]
     assert page.locator(f"{POST} [data-part=body] > .md > p").count() == 1
@@ -77,7 +85,7 @@ def test_ai_post(open_story: OpenStory) -> None:
         "D-12 を案 B（写しから戻す）で決定にしました。\n戻す手順を書くタスクを T-14 に足しています。"
     )
     # 枠線は引かず、角丸は操作の部品と同じ小さい半径
-    lines = as_dict(cast(object, page.eval_on_selector(POST, LINES_JS)))
+    lines = as_dict(cast("object", page.eval_on_selector(POST, LINES_JS)))
     assert (lines["left"], lines["top"]) == (False, "0px")
     assert lines["radius"] != "0px"
 
@@ -107,7 +115,7 @@ def test_markdown_post(open_story: OpenStory) -> None:
     assert page.get_attribute(f"{body} > .md > p button.idlink", "aria-describedby") is None
     # 検証（生の HTML の `onerror` は取り除かれて動かない）
     assert page.locator(f"{body} [onerror]").count() == 0
-    assert cast(object, page.evaluate("window.injected !== true"))
+    assert cast("object", page.evaluate("window.injected !== true"))
 
 
 def test_pending_markdown(open_story: OpenStory) -> None:
@@ -116,7 +124,7 @@ def test_pending_markdown(open_story: OpenStory) -> None:
     page = open_story("comments-threadpost--pending-markdown")
     # 検証
     assert page.get_attribute(POST, "data-comment") == "C-45"
-    lines = as_dict(cast(object, page.eval_on_selector(POST, LINES_JS)))
+    lines = as_dict(cast("object", page.eval_on_selector(POST, LINES_JS)))
     assert (lines["left"], lines["leftStyle"], lines["top"]) == (True, "dashed", "0px")
     assert page.inner_text(f"{POST} [data-part=body] strong") == "起票してよい"
     assert "**" not in page.inner_text(f"{POST} [data-part=body]")
@@ -128,7 +136,7 @@ def test_unknown_id(open_story: OpenStory) -> None:
     page = open_story("comments-threadpost--unknown-id")
     # 検証
     assert "D-99" in page.inner_text(f"{POST} [data-part=body]")
-    assert cast(object, page.eval_on_selector_all(
+    assert cast("object", page.eval_on_selector_all(
         f"{POST} button.idlink", "buttons => buttons.map(b => b.textContent)"
     )) == ["D-12"]
 
@@ -138,7 +146,7 @@ def test_thread_id_links(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("comments-threadpost--thread-id-links")
     # 検証
-    buttons = cast(object, page.eval_on_selector_all(
+    buttons = cast("object", page.eval_on_selector_all(
         f"{POST} button.idlink",
         "buttons => buttons.map(b => [b.textContent, b.dataset.thread, b.dataset.post ?? null, b.getAttribute('aria-describedby')])",
     ))
@@ -156,7 +164,7 @@ def test_closed_event(open_story: OpenStory) -> None:
     assert page.locator(f"{POST} [data-part=event-line] svg").count() == 1
     assert page.locator(f"{POST} [data-part=event-line] time[datetime]").count() == 1
     assert page.locator(f"{POST} [data-part=reason]").count() == 1
-    assert cast(object, page.eval_on_selector(POST, "e => getComputedStyle(e).borderTopWidth")) == "0px"
+    assert cast("object", page.eval_on_selector(POST, "e => getComputedStyle(e).borderTopWidth")) == "0px"
 
 
 def test_reopened_event(open_story: OpenStory) -> None:
@@ -196,7 +204,7 @@ def test_pending(open_story: OpenStory) -> None:
     assert page.inner_text(f"{POST} [data-part=author]") == "あなた"
     assert page.inner_text(f"{POST} [data-part=pending]") == "レビュー中"
     assert page.locator(f"{POST} time").count() == 0
-    lines = as_dict(cast(object, page.eval_on_selector(POST, LINES_JS)))
+    lines = as_dict(cast("object", page.eval_on_selector(POST, LINES_JS)))
     assert (lines["left"], lines["leftStyle"], lines["top"]) == (True, "dashed", "0px")
     assert page.get_by_role("button", name="TH-1 への返信を修正").count() == 1
     assert page.get_by_role("button", name="TH-1 への返信を削除").count() == 1
@@ -249,7 +257,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert post_box["width"] >= list_box["width"] * NARROW_POST_RATIO
     assert post_box["x"] == pytest.approx(list_box["x"], abs=1)
     assert post_box["x"] + post_box["width"] < list_box["x"] + list_box["width"]
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 # まとまりのリンク
@@ -274,8 +282,8 @@ ACTIVE_TEXT_JS = "document.activeElement?.textContent ?? ''"
 
 def _assert_link_looks_like_body_link(page: Page, selector: str) -> None:
     """まとまりのリンクが、詳細の本文のリンクと同じ色の付いた文字と下線で出ていることを確認する。"""
-    style = cast(object, page.eval_on_selector(selector, LINK_STYLE_JS))
-    assert style == {"color": cast(object, page.evaluate(ACCENT_COLOR_JS)), "line": "underline"}
+    style = cast("object", page.eval_on_selector(selector, LINK_STYLE_JS))
+    assert style == {"color": cast("object", page.evaluate(ACCENT_COLOR_JS)), "line": "underline"}
 
 
 def test_change_set_link(open_story: OpenStory) -> None:
@@ -291,7 +299,7 @@ def test_change_set_link(open_story: OpenStory) -> None:
     assert page.locator(f"{SET_LINK} button").count() == 0
     _assert_link_looks_like_body_link(page, SET_LINK)
     # 検証（リンクの外の A-14・D-12 は項目を開くボタンで、記録に無いまとまりを指す記載方法はリンクにせず文言だけを出す）
-    assert cast(object, page.eval_on_selector_all(
+    assert cast("object", page.eval_on_selector_all(
         f"{POST} button.idlink", "buttons => buttons.map(b => b.textContent)"
     )) == ["A-14", "D-12"]
     assert page.locator(f"{POST} [data-part=body] a").count() == 1
@@ -299,11 +307,11 @@ def test_change_set_link(open_story: OpenStory) -> None:
     assert "[古い手引き]" not in page.inner_text(f"{POST} [data-part=body]")
     # 実行（Tab で本文の順に止まる）
     page.keyboard.press("Tab")
-    assert cast(object, page.evaluate(ACTIVE_TEXT_JS)) == "A-14"
+    assert cast("object", page.evaluate(ACTIVE_TEXT_JS)) == "A-14"
     page.keyboard.press("Tab")
-    assert cast(object, page.evaluate(ACTIVE_TEXT_JS)) == "A-14 の手引きの書き直し"
+    assert cast("object", page.evaluate(ACTIVE_TEXT_JS)) == "A-14 の手引きの書き直し"
     page.keyboard.press("Tab")
-    assert cast(object, page.evaluate(ACTIVE_TEXT_JS)) == "D-12"
+    assert cast("object", page.evaluate(ACTIVE_TEXT_JS)) == "D-12"
     # 実行（Enter で押す）
     page.focus(SET_LINK)
     url_before = page.url
@@ -317,7 +325,7 @@ def test_change_set_link_not_linked(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("comments-threadpost--change-set-link-not-linked")
     # 検証
-    assert cast(object, page.eval_on_selector_all(SET_LINK, "links => links.map(a => a.textContent)")) == ["その他"]
+    assert cast("object", page.eval_on_selector_all(SET_LINK, "links => links.map(a => a.textContent)")) == ["その他"]
     assert page.get_attribute(SET_LINK, "href") == "#diff=V-5"
     assert page.get_attribute(SET_LINK, "title") == "A-11 の段落を直す"
     text = page.inner_text(f"{POST} [data-part=body]")
@@ -332,15 +340,15 @@ def test_pending_change_set_link(open_story: OpenStory) -> None:
     page = open_story("comments-threadpost--pending-change-set-link")
     # 検証
     assert page.get_attribute(POST, "data-comment") == "C-44"
-    lines = as_dict(cast(object, page.eval_on_selector(POST, LINES_JS)))
+    lines = as_dict(cast("object", page.eval_on_selector(POST, LINES_JS)))
     assert (lines["left"], lines["leftStyle"], lines["top"]) == (True, "dashed", "0px")
-    assert cast(object, page.eval_on_selector_all(SET_LINK, "links => links.map(a => a.textContent)")) == [
+    assert cast("object", page.eval_on_selector_all(SET_LINK, "links => links.map(a => a.textContent)")) == [
         "A-14 の手引きの書き直し"
     ]
     assert page.get_attribute(SET_LINK, "href") == "#diff=V-6"
     assert page.get_attribute(SET_LINK, "title") == "A-14 の手引きを書き直す"
     _assert_link_looks_like_body_link(page, SET_LINK)
-    assert cast(object, page.eval_on_selector_all(
+    assert cast("object", page.eval_on_selector_all(
         f"{POST} button.idlink", "buttons => buttons.map(b => b.textContent)"
     )) == ["T-14"]
 
@@ -353,7 +361,7 @@ def test_change_set_link_long(open_story: OpenStory) -> None:
     page.wait_for_function("innerWidth === 390")
     # 実行・検証
     assert page.locator(SET_LINK).count() == 1
-    rects = as_dicts(cast(object, page.eval_on_selector(
+    rects = as_dicts(cast("object", page.eval_on_selector(
         SET_LINK, "e => [...e.getClientRects()].map(r => ({left: r.left, right: r.right}))"
     )))
     body = page.locator(f"{POST} [data-part=body]").bounding_box()
@@ -363,7 +371,7 @@ def test_change_set_link_long(open_story: OpenStory) -> None:
         as_float(rect["left"]) >= body["x"] - 1 and as_float(rect["right"]) <= body["x"] + body["width"] + 1
         for rect in rects
     )
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def _wait_more_measured(page: Page) -> None:
@@ -389,7 +397,7 @@ def test_pending_folded(open_story: OpenStory) -> None:
     # 準備
     page = open_story("comments-threadpost--pending-folded")
     _wait_more_measured(page)
-    before = cast(object, page.evaluate(FOLD_STATE_SCRIPT, POST))
+    before = cast("object", page.evaluate(FOLD_STATE_SCRIPT, POST))
     # 実行
     page.click(f"{POST} button[data-part=more]")
     # 検証
@@ -400,7 +408,7 @@ def test_pending_folded(open_story: OpenStory) -> None:
         "expanded": "false",
         "inRow": True,
     }
-    assert cast(object, page.evaluate(FOLD_STATE_SCRIPT, POST)) == {
+    assert cast("object", page.evaluate(FOLD_STATE_SCRIPT, POST)) == {
         "folded": False,
         "text": "折りたたむ",
         "label": "TH-1 への返信の本文を折りたたむ",
@@ -415,8 +423,8 @@ def test_pending_opened(open_story: OpenStory) -> None:
     page = open_story("comments-threadpost--pending-opened")
     _wait_more_measured(page)
     # 検証
-    assert cast(object, page.eval_on_selector(f"{POST} [data-part=body]", "e => e.parentElement.hasAttribute('data-folded')")) is False
-    assert cast(object, page.eval_on_selector(f"{POST} [data-part=body]", "e => e.parentElement.scrollHeight <= e.parentElement.clientHeight + 1")) is True
+    assert cast("object", page.eval_on_selector(f"{POST} [data-part=body]", "e => e.parentElement.hasAttribute('data-folded')")) is False
+    assert cast("object", page.eval_on_selector(f"{POST} [data-part=body]", "e => e.parentElement.scrollHeight <= e.parentElement.clientHeight + 1")) is True
     assert page.inner_text(f"{POST} [data-part=more-row] button[data-part=more]") == "折りたたむ"
     assert page.get_attribute(f"{POST} button[data-part=more]", "aria-expanded") == "true"
 
@@ -428,7 +436,7 @@ def test_long_ai_post(open_story: OpenStory) -> None:
     page.wait_for_selector(f"{POST} [data-part=body] ol")
     # 検証
     assert page.locator(f"{POST} button[data-part=more]").count() == 0
-    assert cast(object, page.eval_on_selector(f"{POST} [data-part=body]", "e => e.parentElement.hasAttribute('data-folded')")) is False
+    assert cast("object", page.eval_on_selector(f"{POST} [data-part=body]", "e => e.parentElement.hasAttribute('data-folded')")) is False
     assert page.locator(f"{POST} [data-part=body] ol > li").count() == 7
 
 
@@ -508,7 +516,7 @@ def test_pending_editing_inserted(open_story: OpenStory) -> None:
     # 検証
     form = page.locator(EDIT_FORM)
     assert form.locator("textarea").input_value() == "確認: 案 A にするでよい"
-    assert cast(object, form.locator("button").evaluate_all(BUTTON_NAMES_JS)) == ["音声で入力", "キャンセル", "修正"]
+    assert cast("object", form.locator("button").evaluate_all(BUTTON_NAMES_JS)) == ["音声で入力", "キャンセル", "修正"]
     assert form.locator("[role=status]").inner_text() == "文字起こしの結果を挿入しました。"
 
 
@@ -533,7 +541,7 @@ def test_long_ai_post_folded(open_story: OpenStory) -> None:
     # 検証
     expect(more).to_have_attribute("aria-expanded", "false")
     expect(more).to_contain_text("続きを表示")
-    lines = as_float(cast(object, body.evaluate("(element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)")))
+    lines = as_float(cast("object", body.evaluate("(element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)")))
     assert lines <= 5.5
 
 
@@ -564,9 +572,9 @@ def _assert_fits_pane(page: Page) -> None:
     box = post.bounding_box()
     assert box is not None
     assert box["width"] <= PANE_WIDTH_PX + 1
-    assert cast(object, post.evaluate(FITS_JS))
-    assert cast(object, page.locator(f"{PANE_POST} [data-part=body]").evaluate(FITS_JS))
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+    assert cast("object", post.evaluate(FITS_JS))
+    assert cast("object", page.locator(f"{PANE_POST} [data-part=body]").evaluate(FITS_JS))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
 
 def test_long_unbroken_text(open_story: OpenStory) -> None:
@@ -576,7 +584,7 @@ def test_long_unbroken_text(open_story: OpenStory) -> None:
     # 検証
     _assert_fits_pane(page)
     url = page.locator(f"{PANE_POST} [data-part=body]").get_by_text("https://example.com/", exact=False).first
-    assert as_float(cast(object, url.evaluate("(e) => e.getClientRects().length"))) >= 1
+    assert as_float(cast("object", url.evaluate("(e) => e.getClientRects().length"))) >= 1
     url_box = url.bounding_box()
     assert url_box is not None
     assert url_box["width"] <= PANE_WIDTH_PX
@@ -589,8 +597,8 @@ def test_wide_table_post(open_story: OpenStory) -> None:
     # 検証
     table = page.locator(f"{PANE_POST} table")
     assert table.count() == 1
-    assert as_float(cast(object, table.evaluate("(e) => e.scrollWidth"))) > PANE_WIDTH_PX
-    scroller = cast(object, table.evaluate("(e) => { for (let n = e; n; n = n.parentElement) { const x = getComputedStyle(n).overflowX; if (x === 'auto' || x === 'scroll') return n.scrollWidth > n.clientWidth; } return false; }"))
+    assert as_float(cast("object", table.evaluate("(e) => e.scrollWidth"))) > PANE_WIDTH_PX
+    scroller = cast("object", table.evaluate("(e) => { for (let n = e; n; n = n.parentElement) { const x = getComputedStyle(n).overflowX; if (x === 'auto' || x === 'scroll') return n.scrollWidth > n.clientWidth; } return false; }"))
     assert scroller is True
     _assert_fits_pane(page)
 
@@ -640,9 +648,9 @@ def test_keep_event(open_story: OpenStory) -> None:
     assert page.get_attribute(POST, "data-event") == "keep"
     assert page.inner_text(EVENT_TEXT) == "AI が保持しました"
     assert page.get_attribute(f"{POST} time", "datetime") == "2026-12-20T04:36:00+00:00"
-    assert cast(object, icon.evaluate("e => getComputedStyle(e).fill")) == resolve_color(page, "--mantine-color-mark")
+    assert cast("object", icon.evaluate("e => getComputedStyle(e).fill")) == resolve_color(page, "--mantine-color-mark")
     assert page.inner_text(REASON) == "利用者が後で参照する一覧"
-    assert cast(object, page.eval_on_selector(POST, "e => getComputedStyle(e).borderTopWidth")) == "0px"
+    assert cast("object", page.eval_on_selector(POST, "e => getComputedStyle(e).borderTopWidth")) == "0px"
 
 
 def test_user_keep_event(open_story: OpenStory) -> None:
@@ -663,7 +671,7 @@ def test_long_reason_event(open_story: OpenStory) -> None:
     # 検証
     expect(more).to_have_attribute("aria-expanded", "false")
     expect(more).to_have_text("続きを表示")
-    lines = cast(object, page.locator(f"{REASON} [data-folded]").evaluate(FOLDED_LINES_JS))
+    lines = cast("object", page.locator(f"{REASON} [data-folded]").evaluate(FOLDED_LINES_JS))
     assert lines == pytest.approx(FOLD_LINES, abs=0.1)
 
 
@@ -687,7 +695,7 @@ def test_long_unbroken_reason_narrow(open_story: OpenStory) -> None:
     page.wait_for_function("innerWidth === 390")
     # 検証
     expect(page.locator(MORE)).to_have_text("続きを表示")
-    lines = cast(object, page.locator(f"{REASON} [data-folded]").evaluate(FOLDED_LINES_JS))
+    lines = cast("object", page.locator(f"{REASON} [data-folded]").evaluate(FOLDED_LINES_JS))
     assert lines == pytest.approx(FOLD_LINES, abs=0.1)
-    assert cast(object, page.locator(REASON).evaluate(FITS_JS))
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+    assert cast("object", page.locator(REASON).evaluate(FITS_JS))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))

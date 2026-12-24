@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import contextlib
 import threading
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+import payload_helpers
+import pytest
+import yaml
+from record_helpers import ai_update
 
 import change_detection
 import comments
 import errors
 import locations
-import payload_helpers
-import pytest
 import store
-import yaml
 from claude_input import InputTargets
 from errors import (
     CommentConflictError,
@@ -25,22 +26,26 @@ from errors import (
     SchemaMismatchError,
     WriteFailedError,
 )
-from fixture_types import (
-    FailingReplace,
-    MakeComment,
-    MakeDraft,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    WriteComments,
-    WriteDrafts,
-    WriteThreads,
-)
 from json_values import as_dict, as_dicts, as_list, as_str_or_none
-from record_helpers import ai_update
-from record_types import Item
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import (
+        FailingReplace,
+        MakeComment,
+        MakeDraft,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        WriteComments,
+        WriteDrafts,
+        WriteThreads,
+    )
+
+    from record_types import Item
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-05T03:00:00+00:00"
@@ -68,12 +73,13 @@ def _fixed_now() -> str:
 
 def _unexpected_now() -> str:
     """今の日時を引かない処理で呼ばれたら失敗させる。"""
-    raise AssertionError("now は呼ばれないはず")
+    msg = "now は呼ばれないはず"
+    raise AssertionError(msg)
 
 
 def _read_comments(root: Path) -> dict[str, object]:
     """ワークスペースの comments.yaml を読み込んで返却する。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
 
 
 def _read_drafts(root: Path) -> list[dict[str, object]]:
@@ -81,12 +87,12 @@ def _read_drafts(root: Path) -> list[dict[str, object]]:
     path = root / RECORD_DIR / "drafts.yaml"
     if not path.exists():
         return []
-    return as_dicts(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
+    return as_dicts(as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
 
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 
@@ -119,7 +125,7 @@ def _choice_comment(comment_id: str, target: str, key: str) -> dict[str, object]
 
 def _read_decision(root: Path, decision_id: str) -> dict[str, object]:
     """decisions.yaml から ID の検討事項を読み込む。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
     return next(item for item in as_dicts(data["items"]) if item["id"] == decision_id)
 
 
@@ -128,7 +134,7 @@ def _read_changes(root: Path) -> dict[str, object]:
     path = root / RECORD_DIR / "changes.yaml"
     if not path.is_file():
         return {}
-    return as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
 
 
 def _file_bytes(root: Path, names: tuple[str, ...]) -> dict[str, bytes | None]:
@@ -1000,7 +1006,7 @@ def _history_rows(root: Path) -> dict[str, object]:
     path = root / RECORD_DIR / "history.yaml"
     if not path.is_file():
         return {}
-    return as_dict(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
+    return as_dict(as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
 
 
 # ===== 案の選択 =====
@@ -1364,7 +1370,7 @@ def test_commit_pending_set(make_workspace: MakeWorkspace, make_item: MakeItem) 
     # 実行
     result = comments._commit_pending_set(store.load_workspace(root), at=FIXED_NOW)
     # 検証
-    changes = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
+    changes = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
     assert result is True
     assert (as_dict(as_list(changes["sets"])[0])["until_seq"], as_dict(as_list(changes["sets"])[0])["summary"]) == (
         changes["last_seq"],
@@ -1390,7 +1396,7 @@ def test_record_turn_point_when_write_fails(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """書き込めなくても送信を取り消さない（異常系）。"""
     # 準備
@@ -1398,13 +1404,15 @@ def test_record_turn_point_when_write_fails(
 
     def _failing_save(*args: object, **kwargs: object) -> None:
         """書き込みを失敗させる。"""
-        raise WriteFailedError("書けない")
+        msg = "書けない"
+        raise WriteFailedError(msg)
 
     monkeypatch.setattr(comments, "save_turn_point", _failing_save)
     # 実行
     comments._record_turn_point(root, FIXED_NOW)
     # 検証
-    assert "今回の差分の始まりを記録できません" in capsys.readouterr().err
+    assert [(record.name, record.levelname) for record in caplog.records] == [("comments", "WARNING")]
+    assert "今回の差分の始まりを記録できません: 書けない" in caplog.text
 
 
 # 公開していない AI のクローズの記録（threads.yaml の events の 1 件）

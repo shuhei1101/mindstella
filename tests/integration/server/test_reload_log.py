@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 import pytest
-from json_values import as_str
-from workspace_fixtures import McpServer
 
-from .fixture_types import LockDirs, MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_str
+
 from .http_helpers import EventStream, HttpResult, http_request
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from workspace_fixtures import McpServer
+
+    from .fixture_types import LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 
 # 読み込み直しの記録の受け付けのパス
 RELOAD_LOG_PATH = "/api/reload-log"

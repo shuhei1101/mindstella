@@ -4,20 +4,23 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import (
-    MakeItem,
-    MakeSubmission,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteSubmissions,
-)
+
 from json_values import as_dict, as_dicts
-from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from fixture_types import (
+        MakeItem,
+        MakeSubmission,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteSubmissions,
+    )
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.8.0" / "scripts" / "submissions_to_threads.py"
@@ -49,7 +52,7 @@ def submissions_to_threads(scripts_dir: Path) -> MigrationScript:
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを読み込む。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 

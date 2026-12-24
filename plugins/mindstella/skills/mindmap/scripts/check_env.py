@@ -13,12 +13,12 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 # 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from typing import TypeGuard
 
 # Python のバージョンの下限
@@ -148,7 +148,7 @@ def probe_venv(
     if completed.returncode != 0:
         return None
     try:
-        probed = cast(object, json.loads(completed.stdout))
+        probed = cast("object", json.loads(completed.stdout))
     except ValueError:
         # 出力を JSON として読み込めない
         return None

@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
-from json_values import as_dict, as_dicts
 from playwright.sync_api import Page, Route
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+from json_values import as_dict, as_dicts
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 __all__ = [
     "BAND_COUNT",
@@ -160,9 +163,10 @@ SELECT_TEXT_SCRIPT = """([selector, text]) => {
 
 def select_text(page: Page, selector: str, text: str) -> None:
     """要素の中の文を選ぶ。文が見つからなければ例外にする。"""
-    found = cast(object, page.evaluate(SELECT_TEXT_SCRIPT, [selector, text]))
+    found = cast("object", page.evaluate(SELECT_TEXT_SCRIPT, [selector, text]))
     if found is not True:
-        raise AssertionError(f"{selector} の中に選ぶ文がありません: {text}")
+        msg = f"{selector} の中に選ぶ文がありません: {text}"
+        raise AssertionError(msg)
 
 
 def select_text_for_pill(page: Page, selector: str, text: str) -> None:
@@ -174,7 +178,8 @@ def select_text_for_pill(page: Page, selector: str, text: str) -> None:
         except PlaywrightTimeoutError:
             continue
         return
-    raise AssertionError(f"選んだ後に入口が出ませんでした: {selector} / {text}")
+    msg = f"選んだ後に入口が出ませんでした: {selector} / {text}"
+    raise AssertionError(msg)
 
 
 def fulfill_problem(route: Route, status: int, detail: str) -> None:
@@ -203,7 +208,7 @@ def wait_until_focused(page: Page, selector: str) -> None:
 
 def read_workspace_yaml(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの YAML を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))))
 
 
 def wait_thread_seen(page: Page, root: Path, thread_id: str) -> None:
@@ -213,7 +218,8 @@ def wait_thread_seen(page: Page, root: Path, thread_id: str) -> None:
         if all(post["seen"] for post in as_dicts(as_dict(thread)["posts"])):
             return
         page.wait_for_timeout(SEEN_POLL_MS)
-    raise AssertionError(f"{thread_id} が既読になりません")
+    msg = f"{thread_id} が既読になりません"
+    raise AssertionError(msg)
 
 
 def free_comment(comment: dict[str, object]) -> dict[str, object]:

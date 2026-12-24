@@ -3,22 +3,20 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
-from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
 from preview_escape_helpers import blur_focus
 from preview_library_helpers import (
     LIBRARY_DRAWN_MS,
     LIBRARY_TIMEOUT_MS,
     LOADING_TEXT,
     MDMARK_URL,
-    LoadingWatch,
     HeldLibrary,
+    LoadingWatch,
     hold_library,
     watch_loading,
 )
@@ -29,7 +27,13 @@ from preview_review_edit_helpers import (
 )
 from preview_spa_helpers import SELECT_BETWEEN_JS, assert_beside, open_spa, press_selection_search
 from preview_voice_helpers import start_recording
-from workspace_fixtures import MakeComment, MakeEdit, MakeItem, MakeThread, WriteComments
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
+
+    from workspace_fixtures import MakeComment, MakeEdit, MakeItem, MakeThread, WriteComments
 
 # ペインを開く search
 RULE_SEARCH = "?tab=decisions&rule=1"
@@ -195,7 +199,7 @@ def test_copy_path_action(page: Page, write_edit_preview: WriteReviewPreview, ma
     copy.click()
     # 検証
     expect(copy).to_have_attribute("data-tooltip", "コピーしました")
-    assert cast(object, page.evaluate("navigator.clipboard.readText()")) == f"{root}/CLAUDE.md"
+    assert cast("object", page.evaluate("navigator.clipboard.readText()")) == f"{root}/CLAUDE.md"
 
 
 def test_copy_path_action_when_missing(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -208,7 +212,7 @@ def test_copy_path_action_when_missing(page: Page, write_edit_preview: WriteRevi
     copy.click()
     # 検証
     expect(copy).to_have_attribute("data-tooltip", "コピーしました")
-    assert cast(object, page.evaluate("navigator.clipboard.readText()")) == f"{root}/CLAUDE.md"
+    assert cast("object", page.evaluate("navigator.clipboard.readText()")) == f"{root}/CLAUDE.md"
 
 
 def test_copy_path_hidden_when_unreadable(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -477,10 +481,10 @@ def test_selection_search_action(page: Page, write_edit_preview: WriteReviewPrev
     # 検証（文字を選ぶ前は出ない）
     expect(_pane(page).locator("button.mdmark-selection-action").filter(visible=True)).to_have_count(0)
     # 実行
-    press_selection_search(_pane(page), lambda: cast(object, page.evaluate(SELECT_BETWEEN_JS, [paragraph, "出典を書く", "出典を書く"])))
+    press_selection_search(_pane(page), lambda: cast("object", page.evaluate(SELECT_BETWEEN_JS, [paragraph, "出典を書く", "出典を書く"])))
     # 検証
     page.wait_for_function("(query) => new URL(location.href).searchParams.get('q') === query", arg="出典を書く")
-    assert cast(object, page.evaluate("new URL(location.href).searchParams.get('search')")) == "1"
+    assert cast("object", page.evaluate("new URL(location.href).searchParams.get('search')")) == "1"
     expect(_pane(page).locator("form blockquote")).to_have_count(0)
 
 

@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import time
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
 from playwright.sync_api import Page, expect
+
 from record_write_helpers import write_items
-from workspace_fixtures import CallTool, MakeItem, MakeWorkspace
+
+if TYPE_CHECKING:
+    from workspace_fixtures import CallTool, MakeItem, MakeWorkspace
 
 # 書き換えから画面の再描画までの上限（秒）
 LIMIT_SEC = 1.0

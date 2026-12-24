@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_dicts, as_list
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree
 from .preset_helpers import config_text, eq, ne, read_settings, tags, with_presets
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree
 
 # 設定ファイルの直下からのパス
 CONFIG = ".mindstella/config.yaml"

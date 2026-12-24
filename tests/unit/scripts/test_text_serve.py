@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 import text_serve
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # png のファイルの先頭のバイト列（UTF-8 として読めない）
 PNG_HEAD = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"

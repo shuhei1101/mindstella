@@ -7,18 +7,29 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, free_port
 
-from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartMdmarkRefServer, StartServer
 from .http_helpers import http_request
 from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_npm_registry
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from .fixture_types import (
+        CallTool,
+        MakeItem,
+        MakeWorkspace,
+        SnapshotTree,
+        StartMdmarkRefServer,
+        StartServer,
+    )
 
 # このファイルを基準にしたリポジトリの直下（tests/integration/server の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
@@ -138,7 +149,7 @@ def _read_element(html: str, open_tag: str) -> str:
 
 def _library_versions() -> dict[str, str]:
     """描画のライブラリの一覧から、パッケージ名 → バージョンを読み込む。"""
-    rows = as_dicts(cast(object, json.loads(LIBRARIES_PATH.read_text(encoding="utf-8"))))
+    rows = as_dicts(cast("object", json.loads(LIBRARIES_PATH.read_text(encoding="utf-8"))))
     return {as_str(row["package"]): as_str(row["version"]) for row in rows}
 
 
@@ -183,7 +194,7 @@ def test_normal(
     assert result.is_error is False, result.text
     assert result.data == {"path": str(out)}
     html = out.read_text(encoding="utf-8")
-    data = as_dict(cast(object, json.loads(_read_element(html, DATA_ELEMENT_OPEN))))
+    data = as_dict(cast("object", json.loads(_read_element(html, DATA_ELEMENT_OPEN))))
     assert data["settings"] == valid_settings
     assert data["decisions"] == [_stamped(make_item("D-1"))]
     assert data["tasks"] == [_stamped(make_item("T-1"))]
@@ -202,7 +213,7 @@ def test_normal(
     assert re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,', html) is not None
     # import map は 1 つで、highlight.js の本体と python の言語定義のみを data: の URL に割り当てる
     assert references.import_maps == 1
-    imports = as_dict(as_dict(cast(object, json.loads(_read_element(html, IMPORT_MAP_OPEN))))["imports"])
+    imports = as_dict(as_dict(cast("object", json.loads(_read_element(html, IMPORT_MAP_OPEN))))["imports"])
     assert sorted(imports) == ["./highlightjs/core.min.js", "./highlightjs/languages/python.min.js"]
     assert [value for value in imports.values() if not str(value).startswith("data:text/javascript")] == []
     # 本文の </script> で要素が閉じていない（書き出し用のビルドの閉じタグの数に、追加した要素の 10 個を追加した数）
@@ -253,7 +264,7 @@ def test_normal_when_html_body(
     # 検証
     assert result.is_error is False, result.text
     html = out.read_text(encoding="utf-8")
-    data = as_dict(cast(object, json.loads(_read_element(html, DATA_ELEMENT_OPEN))))
+    data = as_dict(cast("object", json.loads(_read_element(html, DATA_ELEMENT_OPEN))))
     assert as_dict(data["bodies"])["../docs/A-1.html"] == HTML_BODY
     # 『記録の取得』と同じ行のマーカーつきの本文を持つ
     records = http_request(serve_preview(root), "/api/records").json()
@@ -301,7 +312,7 @@ def test_normal_when_includes_embedded(
     result = call_tool("export", workspace=str(root), out=str(out))
     # 検証
     assert result.is_error is False, result.text
-    data = as_dict(cast(object, json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))))
+    data = as_dict(cast("object", json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))))
     assert data["include_texts"] == {
         "files/prompt.txt": "プロンプトの本文\n",
         "files/note.txt": "メモの本文\n",
@@ -339,7 +350,7 @@ def test_normal_when_media_embedded(
     assert (media_dir / "clip.mp4").read_bytes() == (files / "clip.mp4").read_bytes()
     assert (media_dir / "old.mp3").read_bytes() == b"old"
     assert not (media_dir / "shot.png").exists()
-    data = as_dict(cast(object, json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))))
+    data = as_dict(cast("object", json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))))
     exported = as_str(as_dict(data["bodies"])["../docs/A-1.mark.md"])
     assert "](./配る_files/clip.mp4)" in exported
     assert "](data:image/png;base64," in exported

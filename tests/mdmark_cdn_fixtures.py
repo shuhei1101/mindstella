@@ -12,16 +12,20 @@ import os
 import threading
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
 from http import HTTPStatus
-from http.client import HTTPResponse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 
 import pytest
+
 from integration.server.transcriber_helpers import override_sitecustomize
-from playwright.sync_api import Browser, BrowserContext, Route
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from http.client import HTTPResponse
+
+    from playwright.sync_api import Browser, BrowserContext, Route
 
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"

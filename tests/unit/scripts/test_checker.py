@@ -3,23 +3,26 @@
 from __future__ import annotations
 
 import json
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+import pytest
+import yaml
+from record_helpers import ai_update
 
 import checker
 import kinds
-import pytest
 import store
-import yaml
-from fixture_types import (
-    MakeComment,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    WriteComments,
-    WriteThreads,
-)
-from record_helpers import ai_update
+
+if TYPE_CHECKING:
+    from fixture_types import (
+        MakeComment,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        WriteComments,
+        WriteThreads,
+    )
 
 
 def _keys(
@@ -650,7 +653,7 @@ def _related_type_enum(node: object) -> set[str] | None:
 def test_ref_rules_match_schema_related_types(kind: kinds.Kind) -> None:
     """種類ごとのスキーマの related[].type の並びが REF_RULES と同じ（正常系）。"""
     # 準備
-    schema = cast(object, json.loads((store.SCHEMA_DIR / kinds.KINDS[kind].schema).read_text(encoding="utf-8")))
+    schema = cast("object", json.loads((store.SCHEMA_DIR / kinds.KINDS[kind].schema).read_text(encoding="utf-8")))
     allowed = {key.removeprefix("related.") for rule_kind, key in checker.REF_RULES if rule_kind == kind and key.startswith("related.")}
     # 実行
     enum = _related_type_enum(schema)

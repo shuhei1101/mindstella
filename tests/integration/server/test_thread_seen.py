@@ -3,22 +3,26 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import (
-    LockDirs,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    WriteThreads,
-)
 from .http_helpers import http_request
 from .thread_helpers import drop_post_key, find_thread, threads_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import (
+        LockDirs,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        WriteThreads,
+    )
 
 # 利用者の書き込みを AI が取り込んだ日時
 TAKEN_AT = "2026-10-12T01:30:00+00:00"

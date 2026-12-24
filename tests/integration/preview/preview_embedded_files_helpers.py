@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import base64
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # 1 秒の VP9 の動画（mp4 の入れ物。Chromium がプロプライエタリのコーデック無しで再生できる）
 CLIP_MP4 = base64.b64decode(

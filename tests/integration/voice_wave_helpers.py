@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import itertools
-from typing import TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
-from playwright.sync_api import Locator
+if TYPE_CHECKING:
+    from playwright.sync_api import Locator
 
 __all__ = [
     "BAR_GAP_PX",

@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 import yaml
 from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_edit_helpers import added_edit, edit_edits, edit_items, read_items_file
-from preview_fixture_types import WriteReviewPreview
+from preview_escape_helpers import blur_focus
 from preview_focus_helpers import assert_focused_without_tooltip, topbar_button
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
-from preview_escape_helpers import blur_focus
 from preview_spa_helpers import assert_below_topbar, open_spa
+
 from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from preview_fixture_types import WriteReviewPreview
 
 # まとめて保存を断る応答の本文
 BLOCKED_BODY = '{"type":"about:blank","title":"Conflict","status":409,"detail":"書き込めません","blocked":[{"id":"%s","reason":"invalid","detail":"書き込めない理由","refs":[]}]}'

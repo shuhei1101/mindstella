@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def tags(*names: str) -> list[dict[str, str]]:
@@ -32,7 +35,7 @@ def with_presets(settings: dict[str, object], *entries: dict[str, object]) -> di
 
 def read_settings(root: Path) -> dict[str, object]:
     """config.yaml を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def config_text(root: Path) -> str:

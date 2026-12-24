@@ -84,18 +84,22 @@ class VoicePasteTranscriber:
         try:
             status, payload = self._request("GET", PRESETS_PATH)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
-            raise TranscriberStoppedError(f"{PRESETS_PATH} に届かない: {error}") from error
+            msg = f"{PRESETS_PATH} に届かない: {error}"
+            raise TranscriberStoppedError(msg) from error
         # Linux で動いている: /web/ の下が無い
         if status == HTTPStatus.NOT_FOUND:
-            raise TranscriberUnsupportedError(f"{PRESETS_PATH} が 404 です")
+            msg = f"{PRESETS_PATH} が 404 です"
+            raise TranscriberUnsupportedError(msg)
         if status != HTTPStatus.OK:
             _logger.warning("文字起こしのサービスがプリセットの一覧に %s を返した", status)
-            raise TranscriberStoppedError(f"{PRESETS_PATH} が {status} を返した")
+            msg = f"{PRESETS_PATH} が {status} を返した"
+            raise TranscriberStoppedError(msg)
         presets = payload.get("presets") if is_dict(payload) else None
         # 構造が違う: 使用できないとして扱う
         if not is_list(presets) or not all(isinstance(name, str) for name in presets):
             _logger.warning("文字起こしのサービスのプリセットの一覧の形が違う")
-            raise TranscriberStoppedError(f"{PRESETS_PATH} の presets が文字列の配列でない")
+            msg = f"{PRESETS_PATH} の presets が文字列の配列でない"
+            raise TranscriberStoppedError(msg)
         return [name for name in presets if isinstance(name, str)]
 
     def transcribe(self, audio: bytes, content_type: str, *, preset: str | None) -> str:
@@ -110,20 +114,24 @@ class VoicePasteTranscriber:
             status, payload = self._request("POST", JOBS_PATH, body=body, content_type=multipart_type)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             _logger.warning("文字起こしに失敗した: 依頼が届かない（%s）", error)
-            raise TranscriberStoppedError(f"{JOBS_PATH} に届かない: {error}") from error
+            msg = f"{JOBS_PATH} に届かない: {error}"
+            raise TranscriberStoppedError(msg) from error
         # 音声を受け付けるエンドポイントが無い
         if status == HTTPStatus.NOT_FOUND:
             _logger.warning("文字起こしに失敗した: %s が 404", JOBS_PATH)
-            raise TranscriberUnsupportedError(f"{JOBS_PATH} が 404 です")
+            msg = f"{JOBS_PATH} が 404 です"
+            raise TranscriberUnsupportedError(msg)
         # 依頼を受け付けなかった（上限・音声として読み込めない・ジョブの待ちが一杯など）
         if status != HTTPStatus.ACCEPTED:
             detail = payload.get("detail") if is_dict(payload) else None
             _logger.warning("文字起こしに失敗した: 依頼が %s（%s）", status, detail)
-            raise TranscriptionFailedError(f"依頼が {status} でした: {detail}")
+            msg = f"依頼が {status} でした: {detail}"
+            raise TranscriptionFailedError(msg)
         job_id = payload.get("job_id") if is_dict(payload) else None
         if not isinstance(job_id, str):
             _logger.warning("文字起こしに失敗した: job_id が無い")
-            raise TranscriptionFailedError("依頼の応答に job_id がありません")
+            msg = "依頼の応答に job_id がありません"
+            raise TranscriptionFailedError(msg)
         return job_id
 
     def _wait(self, job_id: str) -> str:
@@ -144,11 +152,13 @@ class VoicePasteTranscriber:
                     status, payload = None, None
                 else:
                     _logger.warning("文字起こしに失敗した: 待つ間に接続を断られた（%s）", error)
-                    raise TranscriberStoppedError(f"{path} に届かない: {error}") from error
+                    msg = f"{path} に届かない: {error}"
+                    raise TranscriberStoppedError(msg) from error
             # ジョブが無い（再起動した・終わったジョブを持つ件数を超えた）
             if status == HTTPStatus.NOT_FOUND:
                 _logger.warning("文字起こしに失敗した: ジョブ %s が無い", job_id)
-                raise TranscriptionFailedError(f"ジョブ {job_id} がありません")
+                msg = f"ジョブ {job_id} がありません"
+                raise TranscriptionFailedError(msg)
             if status is not None and status != HTTPStatus.OK:
                 _logger.warning("文字起こしのサービスがジョブの状態に %s を返した", status)
             if status == HTTPStatus.OK and is_dict(payload):
@@ -158,7 +168,8 @@ class VoicePasteTranscriber:
                     return text if isinstance(text, str) else ""
                 if state == "failed":
                     _logger.warning("文字起こしに失敗した: %s", payload.get("error"))
-                    raise TranscriptionFailedError(f"文字起こしに失敗しました: {payload.get('error')}")
+                    msg = f"文字起こしに失敗しました: {payload.get('error')}"
+                    raise TranscriptionFailedError(msg)
                 seen = (state, payload.get("progress"))
                 # 進んだ: 記録と最後に進んだ時刻を書き換える
                 if seen != last_seen:
@@ -167,7 +178,8 @@ class VoicePasteTranscriber:
                     continue
             if self.clock() - last_progress_at > WAIT_LIMIT_SEC:
                 _logger.warning("文字起こしに失敗した: ジョブ %s が %s 秒進まない", job_id, WAIT_LIMIT_SEC)
-                raise TranscriptionTimeoutError(f"ジョブ {job_id} が進みません")
+                msg = f"ジョブ {job_id} が進みません"
+                raise TranscriptionTimeoutError(msg)
 
     def _request(
         self,

@@ -5,12 +5,16 @@ from __future__ import annotations
 import logging
 import sys
 import threading
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 import server_log
 from fakes import ignoring_args
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
 
 # 捕捉されない例外の記録のイベント名
 UNCAUGHT_EVENT = "mindstella.server.uncaught_exception"
@@ -207,7 +211,8 @@ def test_trim_log_when_replace_fails(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
     def _failing_replace(*_args: object) -> None:
         """置き換えられないとして OSError を送出する。"""
-        raise OSError("置き換えられません")
+        msg = "置き換えられません"
+        raise OSError(msg)
 
     monkeypatch.setattr(server_log.os, "replace", _failing_replace)
     # 実行

@@ -6,12 +6,11 @@ import io
 import json
 import urllib.error
 import urllib.request
-from collections.abc import Callable
 from email.message import Message
-from http.client import HTTPResponse
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
@@ -19,6 +18,10 @@ from transcriber import (
     TranscriptionTimeoutError,
 )
 from voice_paste import VoicePasteTranscriber
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from http.client import HTTPResponse
 
 # voice-paste の既定の待ち受け
 BASE_URL = "http://127.0.0.1:47823"

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict, as_list
 from playwright.sync_api import expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_list
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -48,7 +50,7 @@ _MARK_JS = """(mark) => {
 def _mark(open_story: OpenStory, state: str) -> dict[str, object]:
     """ストーリーを開き、マーカーの枠線と絵を返却する。"""
     return as_dict(
-        cast(object, open_story(f"shared-pendingmark--{state}")
+        cast("object", open_story(f"shared-pendingmark--{state}")
         .locator("#storybook-root > span")
         .evaluate(_MARK_JS))
     )
@@ -61,9 +63,9 @@ def test_pending(open_story: OpenStory) -> None:
     mark = page.locator("#storybook-root > span")
     # 検証
     expect(mark).to_have_text("保存待ち")
-    assert as_dict(cast(object, mark.evaluate(_MARK_JS)))["line"] == "dashed"
+    assert as_dict(cast("object", mark.evaluate(_MARK_JS)))["line"] == "dashed"
     assert mark.locator("svg").get_attribute("aria-hidden") == "true"
-    assert cast(object, mark.evaluate("e => e.tabIndex")) == -1
+    assert cast("object", mark.evaluate("e => e.tabIndex")) == -1
 
 
 def test_remove(open_story: OpenStory) -> None:
@@ -73,7 +75,7 @@ def test_remove(open_story: OpenStory) -> None:
     # 実行
     page = open_story("shared-pendingmark--remove")
     mark = page.locator("#storybook-root > span")
-    remove = as_dict(cast(object, mark.evaluate(_MARK_JS)))
+    remove = as_dict(cast("object", mark.evaluate(_MARK_JS)))
     # 検証
     expect(mark).to_have_text("保存で削除")
     assert remove["line"] == "dashed"
@@ -88,7 +90,7 @@ def test_blocked(open_story: OpenStory) -> None:
     # 実行
     page = open_story("shared-pendingmark--blocked")
     mark = page.locator("#storybook-root > span")
-    blocked = as_dict(cast(object, mark.evaluate(_MARK_JS)))
+    blocked = as_dict(cast("object", mark.evaluate(_MARK_JS)))
     # 検証
     expect(mark).to_have_text("書き込めない")
     assert blocked["line"] == "solid"
@@ -108,7 +110,7 @@ def test_compact(open_story: OpenStory, state: str, label: str, line: str) -> No
     # 準備・実行
     page = open_story(f"shared-pendingmark--{state}")
     mark = page.locator("#storybook-root > span")
-    shape = as_dict(cast(object, mark.evaluate(_MARK_JS)))
+    shape = as_dict(cast("object", mark.evaluate(_MARK_JS)))
     # 検証
     expect(mark).to_have_attribute("title", label)
     expect(mark.locator(".mantine-VisuallyHidden-root")).to_have_text(label)
@@ -120,8 +122,8 @@ def test_dark(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-pendingmark--dark")
     marks = page.locator("#storybook-root > div > span")
-    colors = as_list(cast(object, marks.evaluate_all("items => items.map((e) => getComputedStyle(e).borderTopColor)")))
+    colors = as_list(cast("object", marks.evaluate_all("items => items.map((e) => getComputedStyle(e).borderTopColor)")))
     # 検証
     expect(marks).to_have_text(["保存待ち", "保存で削除", "書き込めない"])
-    assert cast(object, page.evaluate("document.documentElement.dataset.theme")) == "dark"
+    assert cast("object", page.evaluate("document.documentElement.dataset.theme")) == "dark"
     assert len(set(colors)) == 3

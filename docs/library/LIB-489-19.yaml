@@ -13,13 +13,62 @@ catalogs:
     entries:
       - name: ruff check
         kind: コマンド
-        purpose: 渡したパス（`plugins tests`）の Python を `pyproject.toml` の `[tool.ruff]` の規則で検査し、違反があれば終了コード 1 で終わる
+        purpose: 渡したパス（`plugins tests tools`）の Python を `pyproject.toml` の `[tool.ruff]` の規則で検査し、違反があれば終了コード 1 で終わる
   - name: 設定
     version: 0.17.1
     entries:
       - name: '[tool.ruff]'
         kind: 設定
-        purpose: リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN`・`PGH003`・`FBT` を含む）を選び、`ignore` で外す規則を、`per-file-ignores` でテストだけ許す規則（`tests/**` の `S101`・`PLR2004`）を決める。`ANN`・`FBT` の違反はファイルごとに許可しない。formatter と import の並び（`I`）は選ばない
+        purpose: リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN`・`PGH003`・`FBT` を含む）を選び、`ignore` で外す規則を、`per-file-ignores` でファイルごとに許す規則を決める。`ANN`・`FBT` の違反はファイルごとに許可しない。formatter は使用しない
+      - name: src
+        kind: 設定
+        purpose: '`[tool.ruff]` で、自作のモジュールを検索するフォルダを指定する。指定が無い場合、フォルダの名前で import する自作のモジュールを外部ライブラリと判定し、`I`・`TC` の分類を誤る'
+      - name: preview・explicit-preview-rules
+        kind: 設定
+        purpose: '`[tool.ruff.lint]` で両方を `true` にし、preview の規則のうち名指しした `PLC2701`・`PLW1514` のみを検査する。preview が無効の場合、2 つの規則は検査されない'
+      - name: ignore
+        kind: 設定
+        purpose: 全てのファイルで除外する規則を指定する
+        description: |-
+          <!-- table: {"kind": "data"} -->
+
+          | 規則 | 除外する理由 |
+          | --- | --- |
+          | `E501` | 行長は検査しない |
+          | `RUF001`・`RUF002`・`RUF003` | 日本語の全角記号を、紛らわしい Unicode として違反にする |
+          | `S603` | 引数が固定値ではない外部コマンドの呼び出しを、安全な場合も違反にする。シェルの使用は `S602`・`S604` で検査する |
+          | `S607` | PATH から探す外部コマンド（`tmux`・`git` など）を違反にする。絶対パスは端末ごとに異なる |
+
+          <!-- /table -->
+      - name: banned-api
+        kind: 設定
+        purpose: '`[tool.ruff.lint.flake8-tidy-imports.banned-api]` で、`TID251` が違反にする API を指定する'
+        description: |-
+          対象は `asyncio.gather`（`asyncio.TaskGroup` を使用する）・`asyncio.wait_for`（`asyncio.timeout` を使用する）・`starlette.middleware.base.BaseHTTPMiddleware`（ASGI のミドルウェアにする）の 3 つ。
+
+          標準テンプレートの `fastapi.HTTPException` と `os.environ` は対象にしない。FastAPI を使用せず、環境変数を集約する Settings のクラスも持たないため。
+      - name: per-file-ignores
+        kind: 設定
+        purpose: ファイルごとに許可する規則を指定する
+        description: |-
+          <!-- table: {"kind": "data"} -->
+
+          | 対象 | 規則 | 理由 |
+          | --- | --- | --- |
+          | `tests/**` | `S101`・`PLR2004` | テストの assert と期待値の数値を許可する |
+          | `tests/**` | `S108`・`S310` | 一時フォルダのパスの見本と、テスト用のサーバーへの要求を許可する |
+          | テストのファイル 2 つ | `S105`・`N815` | 秘密の値の見本と、`http.server` が決めるメソッドの名前を許可する |
+          | 標準出力・標準エラーへの出力が仕様のスクリプト | `T20` | 常駐サーバーのコードは許可しない |
+          | 既存のファイル | `C901` | 循環的複雑度は、複雑さの指標として使用しない |
+          | URL を開くモジュール | `S310` | URL は固定値か、利用者の設定の値である |
+          | 再試行の待ち時間に乱数を使用するモジュール | `S311` | 暗号に使用しない |
+          | tmux のソケットのパスを求めるモジュール | `S108` | tmux の既定のフォルダである |
+          | 注入文を作るモジュール | `S701` | HTML ではない文字列を作る |
+          | `migrations/` の既存スクリプト | ファイルごとの違反 | 適用済みの手順を変更できない。フォルダの単位では指定しない |
+
+          <!-- /table -->
+
+          新規の違反は追加せず、コードを修正する。
 lead: Python の linter。pyproject.toml の [tool.ruff] に選んだ規則で Python のソースを検査し、違反があれば終了コード 1 で終わる。Rust 製で、flake8・pyupgrade・bugbear ほかの規則を 1 つで回す。
 supplier: Astral
 dependency_scope: 開発のみ
@@ -35,8 +84,8 @@ official_url: https://docs.astral.sh/ruff/
 docs_url: https://docs.astral.sh/ruff/linter/
 verification:
   state: 済
-  date: '2026-12-12'
-  detail: Python 3.12.3 の仮想環境に ruff 0.17.1 を入れ、リポジトリの直下で `ruff check plugins tests` を流した。`ruff.toml` の規則で検査し、develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返して終了コード 1 で終わること、違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` だけを渡すと終了コード 0 で終わることを確かめた。2026-12-12 に Python 3.14.3 の仮想環境で `5949c369` の `plugins tests` に `--select ANN` を当て、違反 428 件（ANN401 346・ANN001 81・ANN201 1）が 96 ファイルに出て終了コード 1 で終わることを確認した
+  date: '2026-12-25'
+  detail: Python 3.12.3 の仮想環境に ruff 0.17.1 を入れ、リポジトリの直下で `ruff check plugins tests` を流した。`ruff.toml` の規則で検査し、develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返して終了コード 1 で終わること、違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` だけを渡すと終了コード 0 で終わることを確かめた。2026-12-12 に Python 3.14.3 の仮想環境で `5949c369` の `plugins tests` に `--select ANN` を当て、違反 428 件（ANN401 346・ANN001 81・ANN201 1）が 96 ファイルに出て終了コード 1 で終わることを確認した。2026-12-25 に `98dd4358` の `plugins tests tools` へ、標準テンプレートの規則を指定して実行し、405 ファイル 3,214 件の違反が出ることと、`preview` が無効の場合は `PLC2701`・`PLW1514` が検査されないことを確認した
 install: |-
   ```bash
   pip install -r requirements-dev.txt

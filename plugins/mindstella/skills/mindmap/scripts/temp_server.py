@@ -16,17 +16,19 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Generator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from types import FrameType
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import ensure_server
 import serve
 import server
 import server_log
 import startup
+
+if TYPE_CHECKING:
+    from collections.abc import Generator, Mapping
+    from types import FrameType
 
 # 一時の常駐サーバーとして起動する、このファイルと同じフォルダの server.py
 SERVER_SCRIPT = Path(__file__).resolve().parent / "server.py"

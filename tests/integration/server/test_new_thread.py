@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_dicts, as_list
 from workspace_fixtures import RECORD_DIR, mindstella_session
 
-from .fixture_types import (
-    CallTool,
-    LockDirs,
-    MakeItem,
-    MakeThread,
-    MakeWorkspace,
-    McpServer,
-    WriteThreads,
-)
 from .thread_helpers import drop_thread_key, find_thread, threads_path
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        LockDirs,
+        MakeItem,
+        MakeThread,
+        MakeWorkspace,
+        McpServer,
+        WriteThreads,
+    )
 
 
 def test_normal(

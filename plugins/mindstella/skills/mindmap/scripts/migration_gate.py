@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from errors import ApiError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from pathlib import Path
 
 # 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ秒数
 MIGRATION_WAIT_SEC = 300.0

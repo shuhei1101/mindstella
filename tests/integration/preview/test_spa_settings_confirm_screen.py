@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
-from json_values import as_dict
 from playwright.sync_api import Locator, Page, Route, expect
-from preview_fixture_types import WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice, settled_width
 from preview_spa_helpers import open_spa
+
+from json_values import as_dict
 from workspace_fixtures import RECORD_DIR, MakeItem
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from preview_fixture_types import WriteReviewPreview
 
 # 確認のモーダルの見出し
 DIALOG_TITLE = "ワークスペースの既定を書き換えますか"
@@ -35,7 +39,7 @@ def _dialog(page: Page) -> Locator:
 
 def _config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を返却する。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
 
 
 def test_save(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:

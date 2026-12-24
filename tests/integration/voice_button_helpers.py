@@ -6,8 +6,9 @@ import itertools
 from typing import TypedDict, cast
 
 import pytest
-from json_values import as_float
 from playwright.sync_api import Locator, expect
+
+from json_values import as_float
 
 __all__ = [
     "ButtonLook",
@@ -62,7 +63,7 @@ def voice_buttons(form: Locator) -> Locator:
 
 def read_buttons(buttons: Locator) -> list[ButtonLook]:
     """ボタンの名前・ツールチップ・状態・位置と大きさを、左から順に返却する。"""
-    return cast("list[ButtonLook]", cast(object, buttons.evaluate_all(READ_BUTTONS_JS)))
+    return cast("list[ButtonLook]", cast("object", buttons.evaluate_all(READ_BUTTONS_JS)))
 
 
 def assert_buttons_inside(form: Locator, buttons: Locator) -> None:
@@ -70,14 +71,14 @@ def assert_buttons_inside(form: Locator, buttons: Locator) -> None:
     looks = read_buttons(buttons)
     assert looks
     assert all(left["right"] <= right["left"] + TOLERANCE_PX for left, right in itertools.pairwise(looks))
-    assert looks[-1]["right"] <= as_float(cast(object, form.evaluate(FORM_RIGHT_JS))) + TOLERANCE_PX
-    assert as_float(cast(object, form.evaluate(FORM_OVERFLOW_JS))) <= TOLERANCE_PX
+    assert looks[-1]["right"] <= as_float(cast("object", form.evaluate(FORM_RIGHT_JS))) + TOLERANCE_PX
+    assert as_float(cast("object", form.evaluate(FORM_OVERFLOW_JS))) <= TOLERANCE_PX
 
 
 def assert_field_height(form: Locator, buttons: Locator) -> None:
     """ボタンが全て、1 行の入力欄（録音中は波形）と同じ高さで、重ならずに form の中に収まっている。"""
     looks = read_buttons(buttons)
-    assert [look["height"] for look in looks] == pytest.approx([cast(object, form.evaluate(FIELD_HEIGHT_JS))] * len(looks), abs=TOLERANCE_PX)
+    assert [look["height"] for look in looks] == pytest.approx([cast("object", form.evaluate(FIELD_HEIGHT_JS))] * len(looks), abs=TOLERANCE_PX)
     assert_buttons_inside(form, buttons)
 
 

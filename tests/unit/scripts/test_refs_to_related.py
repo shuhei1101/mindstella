@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
-from json_values import as_dict, as_list
 from migration_helpers import MigrationScript, load_migration_script
+
+from json_values import as_dict, as_list
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 
 
 @pytest.fixture
@@ -21,7 +25,7 @@ def refs_to_related(scripts_dir: Path) -> MigrationScript:
 
 def _item(root: Path, file_name: str, item_id: str) -> dict[str, object]:
     """種類ごとの YAML から ID の項目を読み込む。"""
-    items = as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
+    items = as_list(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
     return as_dict(next(item for item in items if as_dict(item)["id"] == item_id))
 
 

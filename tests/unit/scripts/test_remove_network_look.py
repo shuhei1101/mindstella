@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict
-from migration_helpers import MigrationScript
+
+if TYPE_CHECKING:
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "remove_network_look.py"
@@ -78,7 +81,7 @@ def test_migrate(
     # 実行
     changed = remove_network_look.migrate(tmp_path)
     # 検証（ほかのキーと並びは変えない）
-    saved = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    saved = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     assert changed == [".mindstella/config.yaml"]
     assert saved == expected
     assert list(saved) == list(expected)

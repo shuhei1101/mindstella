@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Mapping, Sequence, Sized
-from contextlib import AbstractContextManager
 from dataclasses import asdict, replace
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import yaml
+
 from builder import export_preview, validate_export_out
 from change_detection import accept_written
 from checker import check_workspace
@@ -59,8 +57,6 @@ from ports import PROJECT_INDEX_DEFAULT_PORT
 from presets import PRESETS_KEY, preset_counts
 from read_point import save_read_seq
 from readme import README_FILE, write_readme
-from record_types import DecisionOption
-from server_context import PreviewStarter, PreviewUrlSource
 from settings_update import update_settings
 from staging import (
     DECIDED_STATUS,
@@ -122,8 +118,16 @@ from threads import (
 from threads import (
     mark_read as mark_thread_read,
 )
-from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from versions import read_plugin_version
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence, Sized
+    from contextlib import AbstractContextManager
+    from pathlib import Path
+
+    from record_types import DecisionOption
+    from server_context import PreviewStarter, PreviewUrlSource
+    from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 
 logger = logging.getLogger(__name__)
 
@@ -233,7 +237,8 @@ def _decision_index(workspace: Workspace, item_id: str) -> int:
     ref = find_item(workspace, item_id)
     # 検討事項以外の項目は案を持たない
     if ref.kind != "decisions":
-        raise ItemNotFoundError(f"検討事項がありません: {item_id}")
+        msg = f"検討事項がありません: {item_id}"
+        raise ItemNotFoundError(msg)
     return ref.index
 
 
@@ -269,7 +274,8 @@ def run_edit_option(
     """検討事項の案を 1 つ追加する・修正する・削除する。"""
     # 検討事項の ID でない
     if not item_id.startswith(_DECISION_PREFIX):
-        raise ArgumentError("id", "検討事項の ID（D-）を渡してください")
+        msg = "id"
+        raise ArgumentError(msg, "検討事項の ID（D-）を渡してください")
     try:
         options, result = _edit_option_once(root, item_id, action, key, option, now)
     except ConcurrentWriteError:
@@ -352,10 +358,12 @@ def run_next_id(root: Path, kind: str, *, count: int = 1) -> dict[str, list[str]
     """種類ごとの次の ID を、予約と合わせて `count` 個振る（ファイルは書き込まない）。"""
     # 決めた種類でない
     if kind not in KINDS:
-        raise ArgumentError("kind", f"{'・'.join(KINDS)} のどれかを渡してください")
+        msg = "kind"
+        raise ArgumentError(msg, f"{'・'.join(KINDS)} のどれかを渡してください")
     # 振る数が範囲の外
     if not 1 <= count <= NEXT_ID_MAX_COUNT:
-        raise ArgumentError("count", f"1〜{NEXT_ID_MAX_COUNT} の整数で渡してください")
+        msg = "count"
+        raise ArgumentError(msg, f"1〜{NEXT_ID_MAX_COUNT} の整数で渡してください")
     require_workspace(root)
     items = read_kind_items(root, kind)
     taken = [removed["id"] for removed in removed_items(load_changes(root))]
@@ -436,8 +444,9 @@ def run_commit(
     text = summary.strip()
     # 説明が空白だけか、長すぎる
     if not text or len(text) > SUMMARY_MAX_LENGTH:
+        msg = "summary"
         raise ArgumentError(
-            "summary", f"前後の空白を除いて 1〜{SUMMARY_MAX_LENGTH} 文字で渡してください"
+            msg, f"前後の空白を除いて 1〜{SUMMARY_MAX_LENGTH} 文字で渡してください"
         )
     require_workspace(root)
     # 手番を返却する commit: まとめる前にタスクの状態とスレッドの扱いを検証する（外部の変更もまとめない）
@@ -563,7 +572,8 @@ def run_preview_url(root: Path, previews: PreviewStarter, *, diff: str | None = 
     require_workspace(root)
     # まとまりを指すときは、配信を起動する前に記録にあるかを確認する
     if diff is not None and all(change_set["id"] != diff for change_set in load_changes(root)["sets"]):
-        raise ArgumentError("diff", f"記録に無いまとまりです: {diff}")
+        msg = "diff"
+        raise ArgumentError(msg, f"記録に無いまとまりです: {diff}")
     url, started = previews.start(root)
     # この呼び出しで起動したときだけ、README のプレビューのセクションを URL にする
     if started:
@@ -590,7 +600,8 @@ def run_threads(
     """スレッドを絞ったキーだけの一覧を出力の構造にする。"""
     # 決定した値でない状態
     if status not in (None, "open", "closed", "all"):
-        raise ArgumentError("status", "open・closed・all のどれかを渡してください")
+        msg = "status"
+        raise ArgumentError(msg, "open・closed・all のどれかを渡してください")
     rows = list_threads(
         load_workspace(root),
         status=status,

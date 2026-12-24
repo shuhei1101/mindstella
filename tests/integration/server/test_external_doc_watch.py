@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from external_source_fixtures import EXT_BODY, ExternalWorld, MakeExternalWorld, external_item
 from json_values import as_dict
-from workspace_fixtures import McpServer
 
-from .fixture_types import MakeWorkspace
 from .http_helpers import EventStream, http_request
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from workspace_fixtures import McpServer
+
+    from .fixture_types import MakeWorkspace
 
 # 見回りの間隔の秒数を決める環境変数と、テストで使用する間隔
 WATCH_ENV = {"MINDSTELLA_EXTERNAL_WATCH_INTERVAL": "1"}

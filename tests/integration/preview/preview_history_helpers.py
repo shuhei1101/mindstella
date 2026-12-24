@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_dicts
-from playwright.sync_api import Page
 from record_write_helpers import call_or_write
 from workspace_fixtures import RECORD_DIR, CallTool, MakeWorkspace
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from playwright.sync_api import Page
 
 __all__ = [
     "BODY_A1_AFTER",
@@ -106,7 +110,7 @@ SECOND_SET_AT = "2026-10-02T00:00:00+00:00"
 
 def read_yaml(path: Path) -> object:
     """YAML を読み込む。"""
-    return cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+    return cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
 def _call(call_tool: CallTool, name: str, **arguments: object) -> dict[str, object]:

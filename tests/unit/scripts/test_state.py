@@ -5,17 +5,20 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-import state
 import yaml
+
+import state
 from fakes import fake_like
 from json_values import as_dict, as_str
 from state import LaunchOptions, SessionState
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
@@ -178,7 +181,7 @@ def test_update_session(tmp_path: Path) -> None:
     assert updated is not None
     assert updated.responding is True
     path = tmp_path / "workspaces" / WORKSPACE_ID / state.SESSION_FILE
-    assert as_dict(cast(object, json.loads(path.read_text(encoding="utf-8"))))["responding"] is True
+    assert as_dict(cast("object", json.loads(path.read_text(encoding="utf-8"))))["responding"] is True
     assert state.update_session(tmp_path, WORKSPACE_ID, lambda _current: None) is None
     assert not path.exists()
 
@@ -327,7 +330,7 @@ def test_set_specified_account(
     written = state.set_specified_account(tmp_path, WORKSPACE_ID, account)
     # 検証
     account_path = tmp_path / "workspaces" / WORKSPACE_ID / state.ACCOUNT_FILE
-    stored = as_dict(cast(object, json.loads(account_path.read_text(encoding="utf-8"))))
+    stored = as_dict(cast("object", json.loads(account_path.read_text(encoding="utf-8"))))
     assert stored["specified_account"] == account
     assert as_str(stored["updated_at"]).endswith("+00:00")
     session = state.read_session(tmp_path, WORKSPACE_ID)
@@ -400,7 +403,7 @@ def _write_reload_log(root: Path, text: str) -> Path:
 
 def _reload_log_lines(root: Path) -> list[dict[str, object]]:
     """読み込み直しの記録のファイルの全行を JSON として読む。"""
-    return [as_dict(cast(object, json.loads(line))) for line in _reload_log_path(root).read_text(encoding="utf-8").splitlines()]
+    return [as_dict(cast("object", json.loads(line))) for line in _reload_log_path(root).read_text(encoding="utf-8").splitlines()]
 
 
 def test_append_reload_log(tmp_path: Path) -> None:

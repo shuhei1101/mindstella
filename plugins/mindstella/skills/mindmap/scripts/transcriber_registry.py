@@ -6,10 +6,14 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING
 
-from transcriber import Transcriber
 from voice_paste import VoicePasteTranscriber
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from transcriber import Transcriber
 
 # 実装を選ぶ環境変数の名前
 TRANSCRIBER_ENV = "MINDSTELLA_TRANSCRIBER"

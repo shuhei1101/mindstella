@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict
 from playwright.sync_api import expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -43,7 +45,7 @@ def test_markdown(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-bodyformatbadge--markdown")
     badge = page.locator("#storybook-root span").first
-    style = as_dict(cast(object, badge.evaluate(_BADGE_JS)))
+    style = as_dict(cast("object", badge.evaluate(_BADGE_JS)))
     # 検証
     expect(badge).to_have_text("MD")
     expect(badge).to_have_attribute("title", "本文は Markdown")
@@ -59,7 +61,7 @@ def test_html(open_story: OpenStory) -> None:
     # 検証
     expect(badge).to_have_text("HTML")
     expect(badge).to_have_attribute("title", "本文は HTML")
-    assert as_dict(cast(object, badge.evaluate(_BADGE_JS)))["background"] != TRANSPARENT
+    assert as_dict(cast("object", badge.evaluate(_BADGE_JS)))["background"] != TRANSPARENT
 
 
 def test_beside_other_badges(open_story: OpenStory) -> None:
@@ -67,8 +69,8 @@ def test_beside_other_badges(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-bodyformatbadge--beside-other-badges")
     badges = page.locator("#storybook-root > div > span")
-    form = as_dict(cast(object, badges.nth(0).evaluate(_BADGE_JS)))
-    others = [as_dict(cast(object, badges.nth(index).evaluate(_BADGE_JS)))["font"] for index in (1, 2)]
+    form = as_dict(cast("object", badges.nth(0).evaluate(_BADGE_JS)))
+    others = [as_dict(cast("object", badges.nth(index).evaluate(_BADGE_JS)))["font"] for index in (1, 2)]
     # 検証
     expect(badges).to_have_text(["HTML", "完成", "取り下げ"])
     assert form["font"] not in others

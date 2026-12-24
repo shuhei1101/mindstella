@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeWorkspace, SnapshotTree
-from json_values import as_dict
 from migration_helpers import MigrationScript, snapshot_mtimes
+
+from json_values import as_dict
+
+if TYPE_CHECKING:
+    from fixture_types import MakeWorkspace, SnapshotTree
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.5.0" / "scripts" / "field_to_playbooks.py"
@@ -45,7 +48,7 @@ def test_migrate(field_to_playbooks: MigrationScript, make_workspace: MakeWorksp
     changed = field_to_playbooks.migrate(root)
     # 検証
     assert changed == ["mindmap.yaml"]
-    settings = as_dict(cast(object, yaml.safe_load((root / "mindmap.yaml").read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", yaml.safe_load((root / "mindmap.yaml").read_text(encoding="utf-8"))))
     assert list(settings) == ["summary", "playbooks", "target_label", "phases"]
     assert settings["playbooks"] == ["システム開発"]
     assert settings["target_label"] == "システム"

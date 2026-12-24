@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
 from dataclasses import replace
-from pathlib import Path
-from typing import Literal, TypedDict, cast
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 import payload_helpers
 import pytest
+import yaml
+
 import store
 import threads
-import yaml
 from errors import (
     ArgumentError,
     ItemNotFoundError,
@@ -23,17 +22,23 @@ from errors import (
     ThreadNotFoundError,
     WriteFailedError,
 )
-from fixture_types import (
-    FailingReplace,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    WriteThreads,
-)
 from json_values import as_dict, as_dicts, as_list, as_str
-from kinds import Kind
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from fixture_types import (
+        FailingReplace,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        WriteThreads,
+    )
+
+    from kinds import Kind
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-13T03:00:00+00:00"
@@ -67,7 +72,7 @@ def _fixed_now() -> str:
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml を読み込んで、スレッドの並びを返却する。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 

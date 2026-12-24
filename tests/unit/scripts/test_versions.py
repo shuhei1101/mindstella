@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 import versions
 from errors import SchemaMismatchError, WriteFailedError
-from fixture_types import FailingReplace
 from versions import Version
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import FailingReplace
 
 # ワークスペースのバージョンを持つファイルの名前
 VERSION_FILE = "mindstella-version.ini"

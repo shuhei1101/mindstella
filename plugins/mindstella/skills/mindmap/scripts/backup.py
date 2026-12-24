@@ -8,10 +8,12 @@ import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from store import write_failed
-from versions import Version
+
+if TYPE_CHECKING:
+    from versions import Version
 
 # git のコピーのコミットのメッセージ（`{version}` は移し替える先のバージョン）
 BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前のコピー"
@@ -177,8 +179,10 @@ def _run_git(root: Path, *args: str) -> str:
     """root で git を呼び、標準出力を返却する。失敗したら OSError を送出する。"""
     result = _git(root, *args)
     if result is None:
-        raise OSError("git を起動できません")
+        msg = "git を起動できません"
+        raise OSError(msg)
     # 終了コードが 0 以外
     if result.returncode != 0:
-        raise OSError(f"git {args[0]} が失敗しました: {result.stderr.strip()}")
+        msg = f"git {args[0]} が失敗しました: {result.stderr.strip()}"
+        raise OSError(msg)
     return result.stdout

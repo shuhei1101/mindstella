@@ -6,15 +6,9 @@ MCP サーバーが `preview_url` で配る URL を開き、search で画面を�
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
-from external_source_fixtures import ExternalWorld, MakeExternalWorld
-from integration.browser_tab_helpers import link_target
-from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
-from mdmark_cdn_fixtures import BROWSER_MDMARK_PATTERN, FakeMdmarkCdn
-from playwright.sync_api import Page, Playwright
 from preview_body_layout_helpers import (
     build_body_layout_workspace,
     build_html_body_layout_workspace,
@@ -31,19 +25,31 @@ from preview_fixture_types import (
 from preview_history_helpers import build_history_workspace
 from preview_minimap_helpers import build_minimap_workspace
 from preview_removed_helpers import build_removed_workspace
-from workspace_fixtures import (
-    CallTool,
-    MakeComment,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    StartServer,
-    WriteComments,
-    WriteDrafts,
-    WriteEdits,
-    WriteThreads,
-)
+
+from integration.browser_tab_helpers import link_target
+from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
+from mdmark_cdn_fixtures import BROWSER_MDMARK_PATTERN, FakeMdmarkCdn
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from playwright.sync_api import Page, Playwright
+
+    from external_source_fixtures import ExternalWorld, MakeExternalWorld
+    from workspace_fixtures import (
+        CallTool,
+        MakeComment,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        StartServer,
+        WriteComments,
+        WriteDrafts,
+        WriteEdits,
+        WriteThreads,
+    )
 
 # ほかのファイルから読み込んだ fixture（読み込んだ名前を pytest が fixture として登録する）
 __all__ = ["link_target"]

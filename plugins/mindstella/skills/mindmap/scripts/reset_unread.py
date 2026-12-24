@@ -11,14 +11,16 @@ import fcntl
 import json
 import sys
 import time
-from collections.abc import Callable
 from pathlib import Path
-from typing import TextIO, cast
+from typing import TYPE_CHECKING, TextIO, cast
 
 from errors import MindmapError
 from kinds import SETTINGS_FILE, records_root
 from store import LOCK_FILE, as_dict
 from threads import reset_unread
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # ワークスペースごとにロックを待つ秒数
 LOCK_WAIT_SEC = 2.0
@@ -87,10 +89,11 @@ def reset_workspace(
 def main(stdin: TextIO = sys.stdin, stderr: TextIO = sys.stderr) -> int:
     """フックの標準入力の `cwd` から見つけたワークスペースを順に未読へ戻す。いつも 0 を返却する。"""
     try:
-        cwd = as_dict(cast(object, json.load(stdin)))["cwd"]
+        cwd = as_dict(cast("object", json.load(stdin)))["cwd"]
         # `cwd` が文字列でない
         if not isinstance(cwd, str):
-            raise TypeError("cwd が文字列ではありません")
+            msg = "cwd が文字列ではありません"
+            raise TypeError(msg)
     except (ValueError, KeyError, TypeError) as error:
         print(f"[mindstella] フックの入力を読めませんでした: {error!r}", file=stderr)
         return 0

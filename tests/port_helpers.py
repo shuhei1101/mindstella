@@ -61,7 +61,8 @@ class _PortPool:
                 if port is not None:
                     self._held.append(port)
                     return port
-        raise AssertionError(f"{TEST_PORT_BASE} 以上のテスト用のポートに空きが無い（ロック: {LOCK_DIR}）")
+        msg = f"{TEST_PORT_BASE} 以上のテスト用のポートに空きが無い（ロック: {LOCK_DIR}）"
+        raise AssertionError(msg)
 
     def _acquire(self) -> int | None:
         """ほかのプロセスがロックを持たず、bind もできるポートのロックを取る。無ければ None。"""

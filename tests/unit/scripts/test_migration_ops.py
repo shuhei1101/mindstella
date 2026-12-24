@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 from contextlib import AbstractContextManager, nullcontext
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-import migration_ops
 import pytest
 import yaml
-from fixture_types import MakeItem, MakeLegacyWorkspace, MakeWorkspace, SnapshotTree
-from json_values import as_dict, as_dicts
 from migration_helpers import StepOp, make_step, snapshot_mtimes
+
+import migration_ops
+from json_values import as_dict, as_dicts
 from migration_ops import StepError
 from migrator import MigrationStep, NeededValue
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeLegacyWorkspace, MakeWorkspace, SnapshotTree
 
 # v0.3.0 の 3 つの手順の引数（steps.yaml の中身を YAML で読み込んだ構造。true・false は真偽値になる）
 RENAME_DONE_ARGS: dict[str, object] = {
@@ -49,7 +53,7 @@ def migrate(root: Path) -> list[str]:
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
-    data = as_dict(cast(object, yaml.safe_load((root / file_name).read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / file_name).read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 

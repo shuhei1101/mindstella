@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
+from json_values import as_dict, as_dicts
 from record_write_helpers import write_tool
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import CallTool
-from json_values import as_dict, as_dicts
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool
 
 # 案を必須にする状態の検討事項に付ける案
 OPTIONS: list[dict[str, object]] = [{"key": "A", "content": "案 A"}]
@@ -56,12 +59,12 @@ def remove_item(call_tool: CallTool, root: Path, item_id: str) -> dict[str, obje
 
 def read_changes(root: Path) -> dict[str, object]:
     """`changes.yaml` を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
 
 
 def read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """種類ごとの YAML の項目の並びを読み込む。"""
-    return as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
+    return as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))["items"])
 
 
 def read_history(root: Path) -> dict[str, dict[str, object]]:
@@ -69,12 +72,12 @@ def read_history(root: Path) -> dict[str, dict[str, object]]:
     path = root / RECORD_DIR / "history.yaml"
     if not path.is_file():
         return {}
-    return cast("dict[str, dict[str, object]]", as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
+    return cast("dict[str, dict[str, object]]", as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
 
 
 def write_settings(root: Path, **overrides: object) -> None:
     """`config.yaml` に引き渡したキーを追記する（保持する回数を変えるなど）。"""
     path = root / RECORD_DIR / "config.yaml"
-    settings = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    settings = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     settings.update(overrides)
     path.write_text(yaml.safe_dump(settings, allow_unicode=True, sort_keys=False), encoding="utf-8")

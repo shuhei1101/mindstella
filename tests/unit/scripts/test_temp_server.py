@@ -8,14 +8,17 @@ import signal
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+import pytest
 
 import ensure_server
-import pytest
 import temp_server
 from json_values import as_dict
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
 
 # 受けた環境変数を書き込むファイルのパスを、テストのスクリプトへ指定する環境変数の名前
 ENV_DUMP_ENV = "TEMP_SERVER_TEST_ENV_DUMP"
@@ -120,7 +123,8 @@ def _wait_status(port: int) -> None:
 
 def _raise_runtime_error() -> None:
     """`with` の本体の失敗の代わりに RuntimeError を送出する。"""
-    raise RuntimeError("本体で失敗")
+    msg = "本体で失敗"
+    raise RuntimeError(msg)
 
 
 def _send_sigterm_to_self() -> None:
@@ -180,7 +184,7 @@ def test_start_temp_server(tmp_path: Path, processes: list[subprocess.Popen[byte
     status = ensure_server.fetch_status(server.port)
     assert isinstance(status, dict)
     assert status["name"] == "mindstella"
-    received = as_dict(cast(object, json.loads(dump.read_text(encoding="utf-8"))))
+    received = as_dict(cast("object", json.loads(dump.read_text(encoding="utf-8"))))
     assert received["MINDSTELLA_ISOLATED"] == "1"
     assert received["MINDSTELLA_PARENT_PID"] == str(os.getpid())
     assert "MINDSTELLA_PREVIEW_START_HOOK" not in received

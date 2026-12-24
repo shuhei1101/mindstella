@@ -9,8 +9,9 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import override
 
-import mdmark_ref
 import pytest
+
+import mdmark_ref
 from fakes import fake_like
 
 # 問い合わせは conftest の offline_mdmark_ref が差し替えるため、差し替える前の関数を取っておく
@@ -138,7 +139,8 @@ class CountingCheck:
     def __call__(self, ref: str) -> None:
         self.refs.append(ref)
         if ref in self.not_served:
-            raise RefLookupError("jsDelivr が配らない: HTTP 403", retry_at=None)
+            msg = "jsDelivr が配らない: HTTP 403"
+            raise RefLookupError(msg, retry_at=None)
 
 
 def test_resolve_tag() -> None:

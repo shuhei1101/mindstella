@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import MakeComment, MakeItem, MakeWorkspace, WriteComments
 from .http_helpers import http_request
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import MakeComment, MakeItem, MakeWorkspace, WriteComments
 
 
 def test_normal(
@@ -32,7 +36,7 @@ def test_normal(
     assert result.status == 200
     payload = result.json()
     assert (payload["body"], payload["count"]) == ("案 B も見たい", 1)
-    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
+    saved = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))))
     assert [item["id"] for item in as_dicts(saved["items"])] == ["C-1"]
     assert saved["seq"] == 2
 

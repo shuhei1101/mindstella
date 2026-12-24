@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-import graph
+from typing import TYPE_CHECKING
+
 import pytest
+
+import graph
 import store
-from fixture_types import MakeItem, MakeWorkspace
-from kinds import Kind
 from workspace_fixtures import ADOPTED_OPTIONS
+
+if TYPE_CHECKING:
+    from fixture_types import MakeItem, MakeWorkspace
+
+    from kinds import Kind
 
 
 def test_build_reverse_edges(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:

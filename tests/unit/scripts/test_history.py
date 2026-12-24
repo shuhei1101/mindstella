@@ -3,19 +3,24 @@
 from __future__ import annotations
 
 import time
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-import history
 import payload_helpers
 import pytest
+import yaml
+
+import history
 import read_point
 import store
-import yaml
 from errors import SchemaMismatchError
-from fixture_types import MakeItem, MakeWorkspace
 from history import HistoryEntry, ItemHistory
-from kinds import Kind
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeWorkspace
+
+    from kinds import Kind
 
 # まとめた日時・書き換えた日時
 NOW = "2026-10-02T08:00:00+00:00"

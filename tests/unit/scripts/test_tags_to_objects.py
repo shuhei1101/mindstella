@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
-from fixture_types import MakeItem, MakeThread, MakeWorkspace, SnapshotTree, WriteThreads
+
 from json_values import as_dict, as_dicts
-from migration_helpers import MigrationScript
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from fixture_types import MakeItem, MakeThread, MakeWorkspace, SnapshotTree, WriteThreads
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.12.0" / "scripts" / "tags_to_objects.py"
@@ -37,7 +40,7 @@ def tags_to_objects(scripts_dir: Path) -> MigrationScript:
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの種類ごとの YAML の items を読み込む。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 

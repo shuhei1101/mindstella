@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_strs
 from playwright.sync_api import Page, ViewportSize, expect
 from preview_a11y_checks import axe_rule_results
 from preview_edit_helpers import edit_edits, edit_items
@@ -17,8 +16,12 @@ from preview_favorites_helpers import (
     seed_favorites,
     seed_prefs,
 )
-from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
-from preview_focus_helpers import CLOSE_WAYS, CloseWay, assert_add_focus_returns, assert_filter_focus_returns
+from preview_focus_helpers import (
+    CLOSE_WAYS,
+    CloseWay,
+    assert_add_focus_returns,
+    assert_filter_focus_returns,
+)
 from preview_library_helpers import assert_board_loading, assert_board_unavailable
 from preview_list_scroll_helpers import (
     BOARD_AREA,
@@ -28,17 +31,28 @@ from preview_list_scroll_helpers import (
     MANY_ITEMS,
     PHONE_SIZE,
     STACKED_SIZE,
-    TABLET_SIZE,
     TABLE_AREA,
+    TABLET_SIZE,
     assert_not_scrollable_sideways,
     assert_same_board_bottom,
     assert_scrolls_sideways,
     assert_scrolls_to_last,
 )
-from preview_locate_helpers import LOCATE_ITEMS, LOCATED_NUMBER, WIDE_SIZE, assert_moves_from_located
+from preview_locate_helpers import (
+    LOCATE_ITEMS,
+    LOCATED_NUMBER,
+    WIDE_SIZE,
+    assert_moves_from_located,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import AXE_SCRIPT, assert_below_topbar, open_spa
-from workspace_fixtures import MakeComment, MakeEdit, MakeItem
+
+from json_values import as_strs
+
+if TYPE_CHECKING:
+    from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
+
+    from workspace_fixtures import MakeComment, MakeEdit, MakeItem
 
 # 押せる範囲と h1 の axe の規則を適用し、違反を返却する
 AXE_RULES_JS = """async () => {
@@ -80,7 +94,7 @@ def test_list_screens_pass_axe_rules(page: Page, spa_preview: str, search: str, 
     page.set_viewport_size(viewport)
     open_spa(page, spa_preview, search)
     page.add_script_tag(path=str(AXE_SCRIPT))
-    assert cast(object, page.evaluate(AXE_RULES_JS)) == []
+    assert cast("object", page.evaluate(AXE_RULES_JS)) == []
 
 
 # ─── 画面設計の要素の確認項目 ───
@@ -296,12 +310,12 @@ def test_choice_mark_action(page: Page, choice_mark_preview: str) -> None:
     mark = page.locator("[data-card='D-4'] [title=案を選択済み]")
     expect(mark).to_have_count(0)
     detail = page.get_by_role("complementary", name="詳細")
-    before = cast(object, page.evaluate("document.scrollingElement.scrollTop"))
+    before = cast("object", page.evaluate("document.scrollingElement.scrollTop"))
     # 実行（選ぶ）
     detail.get_by_role("button", name="案 A を選ぶ").click()
     # 検証
     expect(mark).to_have_count(1)
-    assert cast(object, page.evaluate("document.scrollingElement.scrollTop")) == before
+    assert cast("object", page.evaluate("document.scrollingElement.scrollTop")) == before
     # 実行（取り消す）
     detail.get_by_role("button", name="案 A を選んでいます（未送信）").click()
     # 検証
@@ -420,7 +434,7 @@ def _column_ids(page: Page) -> list[str]:
     """「未決定」の列のカードの ID を並び順に返却する。"""
     cards = page.get_by_role("list", name="未決定").locator("[data-card]")
     expect(cards.first).to_be_visible()
-    return as_strs(cast(object, cards.evaluate_all("cards => cards.map((card) => card.dataset.card)")))
+    return as_strs(cast("object", cards.evaluate_all("cards => cards.map((card) => card.dataset.card)")))
 
 
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -488,7 +502,7 @@ def test_titles_without_ids_pass_aria_valid_attr_value(page: Page, write_preview
     expect(page.locator(selector).first).to_be_visible()
     # 実行
     result = axe_rule_results(page, selector, "aria-valid-attr-value")
-    missing = cast(object, page.locator(selector).evaluate_all(MISSING_DESCRIBED_JS))
+    missing = cast("object", page.locator(selector).evaluate_all(MISSING_DESCRIBED_JS))
     # 検証
     assert result["violations"] == []
     assert result["passes"] != []

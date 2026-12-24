@@ -2,21 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from json_values import as_dict, as_dicts, as_list, as_str
 
-from .fixture_types import (
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteThreads,
-)
 from .http_helpers import http_request
 from .thread_helpers import drop_thread_key, threads_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import (
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteThreads,
+    )
 
 # 読み取りのパス
 THREADS_PATH = "/api/threads"

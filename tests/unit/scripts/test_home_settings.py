@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import home_settings
 import pytest
+
+import home_settings
 from home_settings import HomeSettings, InvalidSettingsError
 
 
@@ -63,7 +64,7 @@ def test_load_home_settings(
 
 
 def test_load_home_settings_when_unknown_key(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """知らないキーは記録してスキップする（正常系）。"""
     # 準備
@@ -75,11 +76,10 @@ def test_load_home_settings_when_unknown_key(
     result = home_settings.load_home_settings(path)
     # 検証
     assert result == HomeSettings(None, release_on_limit=True)
-    err = capsys.readouterr().err
-    assert len(err.splitlines()) == 3
-    assert "foo" in err
-    assert "account.bar" in err
-    assert "claude_balancer.url" in err
+    assert [record.levelname for record in caplog.records] == ["WARNING", "WARNING", "WARNING"]
+    assert "foo" in caplog.text
+    assert "account.bar" in caplog.text
+    assert "claude_balancer.url" in caplog.text
 
 
 @pytest.mark.parametrize(

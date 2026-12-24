@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pytest
 from playwright.sync_api import Locator, Page, ViewportSize, expect
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # 一覧の高さに収まらない項目の件数
 MANY_ITEMS = 40

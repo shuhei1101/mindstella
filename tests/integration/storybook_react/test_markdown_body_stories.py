@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict, as_dicts, as_float, as_list
 from playwright.sync_api import Page, ViewportSize, expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_dicts, as_float, as_list
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（動作環境の最も狭い画面の幅 320px）
 NARROW_SIZE: ViewportSize = {"width": 320, "height": 844}
@@ -52,7 +54,7 @@ def _open(open_story: OpenStory, state: str) -> Page:
 
 def _pin_pressed(page: Page) -> dict[str, str | None]:
     """ピン止めのボタンの読み上げの名前ごとの aria-pressed を返却する。"""
-    return cast("dict[str, str | None]", cast(object, page.evaluate(
+    return cast("dict[str, str | None]", cast("object", page.evaluate(
         "() => Object.fromEntries([...document.querySelectorAll('.mdmark button.mdmark-pin')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]))"
     )))
 
@@ -61,7 +63,7 @@ def test_mdmark_table(open_story: OpenStory) -> None:
     """8 列の表を mdmark の表で描く。並べ替え・ピン止め・列の幅の変更のボタンは mdmark のまま。表の中だけが横にスクロールし、描いた直後はどの列も左端に留まらない。画面の CSS の見せ方は無い（正常系）。"""
     # 準備・実行
     page = _open(open_story, "mdmark-table")
-    table = as_dict(cast(object, page.evaluate(_TABLE_JS)))
+    table = as_dict(cast("object", page.evaluate(_TABLE_JS)))
     pressed = _pin_pressed(page)
     # 検証（mdmark の表の部品で描き、列ごとのピン止めと列の幅の変更、並べ替えのボタンを持つ）
     assert page.locator(".mdmark .mdmark-table").count() == 1
@@ -75,14 +77,14 @@ def test_mdmark_table(open_story: OpenStory) -> None:
     assert table["scrolls"] is True
     assert table["mdScrolls"] is False
     # 検証（画面の CSS の列の幅・フェード・固定・しま模様は無い）
-    assert cast(object, page.evaluate(_OVERRIDES_JS)) == 0
+    assert cast("object", page.evaluate(_OVERRIDES_JS)) == 0
 
 
 def test_pinned_columns(open_story: OpenStory) -> None:
     """「ID」と「名前」のピン止めのボタンを押して右へスクロールした。ID と名前の 2 列が左端に留まり、状態の列は留まらない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "pinned-columns")
-    table = as_dict(cast(object, page.evaluate(_TABLE_JS)))
+    table = as_dict(cast("object", page.evaluate(_TABLE_JS)))
     pressed = _pin_pressed(page)
     # 検証（ID と名前のピン止めのボタンが押された状態）
     assert [label for label, value in pressed.items() if value == "true"] == ["「ID」の列をピン止め", "「名前」の列をピン止め"]
@@ -91,7 +93,7 @@ def test_pinned_columns(open_story: OpenStory) -> None:
     assert table["scrolled"] is True
     assert abs(as_float(as_list(table["pinnedLefts"])[0])) <= TOLERANCE_PX
     assert table["pinnedLefts"] == sorted(as_float(left) for left in as_list(table["pinnedLefts"]))
-    status_left = as_float(cast(object, page.evaluate(
+    status_left = as_float(cast("object", page.evaluate(
         "() => { const s = document.querySelector('.mdmark .mdmark-table-scroll'); return [...s.querySelectorAll('thead th')][1].getBoundingClientRect().left - s.getBoundingClientRect().left; }"
     )))
     assert status_left < 0
@@ -101,7 +103,7 @@ def test_opaque_background(open_story: OpenStory) -> None:
     """本文の背景は透明で、ピン止めのボタンで留めた列は周りの面の色（`--mantine-color-default` を指定した `--mdmark-color-bg-opaque`）で塗られる（正常系）。"""
     # 準備・実行
     page = _open(open_story, "opaque-background")
-    colors = as_dict(cast(object, page.evaluate(
+    colors = as_dict(cast("object", page.evaluate(
         """() => {
             const md = document.querySelector('.mdmark');
             const probe = document.createElement('div');
@@ -119,14 +121,14 @@ def test_opaque_background(open_story: OpenStory) -> None:
     # 検証
     assert colors["md"] == "rgba(0, 0, 0, 0)"
     assert colors["pinned"] == colors["surface"]
-    assert as_dict(cast(object, page.evaluate(_TABLE_JS)))["scrolled"] is True
+    assert as_dict(cast("object", page.evaluate(_TABLE_JS)))["scrolled"] is True
 
 
 def test_sections(open_story: OpenStory) -> None:
     """上位 2 つの階層の見出しの頭に開閉の矢印を配置し、開いた状態で描く。中身の無い見出しには配置しない。見出しの文言は選べる（正常系）。"""
     # 準備・実行
     page = _open(open_story, "sections")
-    labels = cast(object, page.evaluate(
+    labels = cast("object", page.evaluate(
         "() => [...document.querySelectorAll('button.md-fold')].map((b) => b.getAttribute('aria-label'))"
     ))
     box = page.locator("button.md-fold").first.bounding_box()
@@ -139,7 +141,7 @@ def test_sections(open_story: OpenStory) -> None:
     assert box["width"] >= 24
     assert box["height"] >= 24
     assert (
-        cast(object, page.eval_on_selector(
+        cast("object", page.eval_on_selector(
             "h2:has(> button.md-fold[aria-label=候補を開閉])", "e => getComputedStyle(e).userSelect"
         ))
         != "none"
@@ -151,10 +153,10 @@ def test_folded(open_story: OpenStory) -> None:
     """「料金」の矢印を押して畳んだ。次の同じか上の階層の見出しまでを隠し、下の階層の見出しも一緒に隠す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "folded")
-    opened = cast(object, page.eval_on_selector(
+    opened = cast("object", page.eval_on_selector(
         "button.md-fold[aria-label=候補を開閉] svg", "e => getComputedStyle(e).transform"
     ))
-    closed = cast(object, page.eval_on_selector(
+    closed = cast("object", page.eval_on_selector(
         "button.md-fold[aria-label=料金を開閉] svg", "e => getComputedStyle(e).transform"
     ))
     # 検証
@@ -194,10 +196,10 @@ def test_code_block(open_story: OpenStory) -> None:
     assert page.locator(".md .md-code, .md .code-lang, .md button.code-copy").count() == 0
     # 検証（長い行は折り返さず、コードブロックの中で横にスクロールする。札とボタンはスクロールしても動かない）
     pre = blocks.nth(0).locator("pre")
-    before = cast(object, blocks.nth(0).evaluate(LABEL_AND_BUTTON_POSITIONS_JS))
+    before = cast("object", blocks.nth(0).evaluate(LABEL_AND_BUTTON_POSITIONS_JS))
     pre.evaluate("e => { e.scrollLeft = e.scrollWidth; }")
-    after = cast(object, blocks.nth(0).evaluate(LABEL_AND_BUTTON_POSITIONS_JS))
-    assert cast(object, pre.evaluate("e => e.scrollWidth > e.clientWidth && e.scrollLeft > 0"))
+    after = cast("object", blocks.nth(0).evaluate(LABEL_AND_BUTTON_POSITIONS_JS))
+    assert cast("object", pre.evaluate("e => e.scrollWidth > e.clientWidth && e.scrollLeft > 0"))
     assert pre.get_attribute("tabindex") == "0"
     assert before == after
 
@@ -243,7 +245,7 @@ def test_code_indent_guides(open_story: OpenStory) -> None:
     block.locator(".mdmark-code-line").first.wait_for(timeout=STORY_TIMEOUT_MS)
     # 検証（字下げの行と縦線の背景・開閉のボタン・色分け）
     assert block.locator('.mdmark-code-line[data-indent="2"]').count() >= 1
-    assert cast(object, block.locator('.mdmark-code-line[data-indent="1"]').first.evaluate("e => getComputedStyle(e).backgroundImage")) != "none"
+    assert cast("object", block.locator('.mdmark-code-line[data-indent="1"]').first.evaluate("e => getComputedStyle(e).backgroundImage")) != "none"
     assert block.locator("button.mdmark-code-fold").count() >= 1
     assert block.locator(".hljs-keyword").count() >= 1
 
@@ -261,7 +263,7 @@ def test_section_spacing(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "section-spacing")
     page.wait_for_selector(".md .md-section-body h3", timeout=STORY_TIMEOUT_MS)
-    gaps = as_dict(cast(object, page.evaluate(SECTION_GAPS_JS)))
+    gaps = as_dict(cast("object", page.evaluate(SECTION_GAPS_JS)))
     # 検証（先頭の後のブロックは mdmark の間。h3 は mdmark の h3 の 1.75 倍）
     children = cast("list[tuple[str, float]]", gaps["children"])
     blocks = [(tag, gap) for tag, gap in children[1:] if tag != "H3"]
@@ -276,7 +278,7 @@ def test_external_link(open_story: OpenStory) -> None:
     """本文に外部の URL へのリンクと、同じオリジン・# で始まるリンクを持つ。外部の URL へのリンクだけが target="_blank" と rel="noopener noreferrer" を持つ（正常系）。"""
     # 準備・実行
     page = _open(open_story, "external-link")
-    links = as_dict(cast(object, page.evaluate("() => Object.fromEntries([...document.querySelectorAll('.md a[href]')].map((a) => [a.getAttribute('href'), [a.getAttribute('target'), a.getAttribute('rel')]]))")))
+    links = as_dict(cast("object", page.evaluate("() => Object.fromEntries([...document.querySelectorAll('.md a[href]')].map((a) => [a.getAttribute('href'), [a.getAttribute('target'), a.getAttribute('rel')]]))")))
     # 検証
     assert links["https://example.com/"] == ["_blank", "noopener noreferrer"]
     assert links["/w/sample/"] == [None, None]
@@ -287,10 +289,10 @@ def test_callouts(open_story: OpenStory) -> None:
     """Alert の 5 種類の引用は、mdmark が種類の色の薄い面と細い枠の囲みと見出しで描き、見出しの頭に種類のアイコンを追加する。マーカーの無い引用は囲みにならない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "callouts")
-    titles = cast(object, page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert .markdown-alert-title')].map((e) => e.textContent.trim())"))
-    kinds = cast(object, page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert')].map((e) => e.className)"))
-    borders = as_list(cast(object, page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert')].map((e) => getComputedStyle(e).borderTopColor)")))
-    fills = as_list(cast(object, page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert')].map((e) => getComputedStyle(e).backgroundColor)")))
+    titles = cast("object", page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert .markdown-alert-title')].map((e) => e.textContent.trim())"))
+    kinds = cast("object", page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert')].map((e) => e.className)"))
+    borders = as_list(cast("object", page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert')].map((e) => getComputedStyle(e).borderTopColor)")))
+    fills = as_list(cast("object", page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert')].map((e) => getComputedStyle(e).backgroundColor)")))
     plain = page.locator(".md blockquote")
     # 検証（種類ごとの見出しとアイコン。マーカーの文字は残らない）
     assert titles == ["補足", "ヒント", "重要", "警告", "注意"]
@@ -300,10 +302,10 @@ def test_callouts(open_story: OpenStory) -> None:
     # 検証（種類ごとに枠と面の色が違い、枠は細い）
     assert len(set(borders)) == 5
     assert len(set(fills)) == 5
-    assert cast(object, page.eval_on_selector(".md .markdown-alert", "e => getComputedStyle(e).borderTopWidth")) == "1px"
+    assert cast("object", page.eval_on_selector(".md .markdown-alert", "e => getComputedStyle(e).borderTopWidth")) == "1px"
     # 検証（マーカーの無い引用は囲みにならず、引用のまま残る）
     assert plain.count() == 1
-    assert cast(object, plain.evaluate("e => e.closest('.markdown-alert') === null"))
+    assert cast("object", plain.evaluate("e => e.closest('.markdown-alert') === null"))
 
 
 def test_narrow(open_story: OpenStory) -> None:
@@ -312,12 +314,12 @@ def test_narrow(open_story: OpenStory) -> None:
     page = _open(open_story, "narrow")
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_timeout(SETTLE_MS)
-    table = as_dict(cast(object, page.evaluate(_TABLE_JS)))
+    table = as_dict(cast("object", page.evaluate(_TABLE_JS)))
     # 検証
     assert page.locator(".mdmark .mdmark-table").count() == 1
     assert table["scrolls"] is True
     assert table["mdScrolls"] is False
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
 
 def test_in_thread_post(open_story: OpenStory) -> None:
@@ -334,7 +336,7 @@ def test_in_thread_post(open_story: OpenStory) -> None:
     assert page.locator(".md table").count() >= 1
     assert page.locator(".md .mdmark-table").count() == 0
     assert page.locator(".md button.mdmark-pin").count() == 0
-    assert cast(object, page.evaluate(_OVERRIDES_JS)) == 0
+    assert cast("object", page.evaluate(_OVERRIDES_JS)) == 0
     # 検証（セクションの開閉は配置しない）
     assert page.locator(".md button.md-fold").count() == 0
     assert page.locator(".md .md-section-body").count() == 0
@@ -345,7 +347,7 @@ def test_embedded_html(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "embedded-html")
     page.wait_for_selector(".md .mdmark-html figure", timeout=STORY_TIMEOUT_MS)
-    folds = as_list(cast(object, page.evaluate(
+    folds = as_list(cast("object", page.evaluate(
         "() => [...document.querySelectorAll('.md button.md-fold')].map((e) => e.closest('.mdmark-html') !== null)"
     )))
     # 検証（範囲の中には、表・見出し・チャート・スライダーがある）
@@ -356,14 +358,14 @@ def test_embedded_html(open_story: OpenStory) -> None:
     # 検証（開閉は範囲の外部の見出しにだけ配置し、画面の CSS の表の見せ方はどこにも無い）
     assert folds != []
     assert all(inside is False for inside in folds)
-    assert cast(object, page.evaluate(_OVERRIDES_JS)) == 0
+    assert cast("object", page.evaluate(_OVERRIDES_JS)) == 0
 
 
 def test_table_in_diff(open_story: OpenStory) -> None:
     """本文の差分の中の表。追加した行・削除した行の面の色と削除した行の取り消し線が、ピン止めのボタンで留めた列のセルにも付き、開閉を配置しない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "table-in-diff")
-    cells = as_dict(cast(object, page.evaluate(
+    cells = as_dict(cast("object", page.evaluate(
         """() => {
             const style = (selector) => {
                 const cell = document.querySelector(selector);
@@ -401,7 +403,8 @@ def test_diff_rendered(open_story: OpenStory) -> None:
     # 検証（記号は本文の区画の中に見える）
     sign = page.locator(".md .mdmark-diff-block-sign").first.bounding_box()
     body = page.locator(".md").first.bounding_box()
-    assert sign is not None and body is not None
+    assert sign is not None
+    assert body is not None
     assert sign["x"] >= body["x"] - TOLERANCE_PX
 
 
@@ -492,7 +495,7 @@ def test_audio_embed(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "audio-embed")
     page.wait_for_selector(".md audio", timeout=STORY_TIMEOUT_MS)
-    measured = as_dict(cast(object, page.evaluate(AUDIO_JS)))
+    measured = as_dict(cast("object", page.evaluate(AUDIO_JS)))
     # 検証
     assert measured["controls"] is True
     assert as_float(measured["height"]) > 0
@@ -506,13 +509,13 @@ def test_audio_embed_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_selector(".md audio", timeout=STORY_TIMEOUT_MS)
     # 実行
-    measured = as_dict(cast(object, page.evaluate(AUDIO_JS)))
-    audio_right = as_float(cast(object, page.locator(".md audio").evaluate("e => e.getBoundingClientRect().right")))
-    body_right = as_float(cast(object, page.locator(".md").evaluate("e => e.getBoundingClientRect().right")))
+    measured = as_dict(cast("object", page.evaluate(AUDIO_JS)))
+    audio_right = as_float(cast("object", page.locator(".md audio").evaluate("e => e.getBoundingClientRect().right")))
+    body_right = as_float(cast("object", page.locator(".md").evaluate("e => e.getBoundingClientRect().right")))
     # 検証
     assert measured["clipped"] is False
     assert audio_right <= body_right + 0.5
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
 
 # 埋め込みの警告の要素
@@ -551,8 +554,8 @@ def test_embed_missing_long_path(open_story: OpenStory) -> None:
     page = _open(open_story, "embed-missing-long-path")
     page.wait_for_selector(EMBED_WARNING, timeout=STORY_TIMEOUT_MS)
     # 検証
-    assert cast(object, page.locator(EMBED_WARNING).evaluate("e => e.scrollWidth <= e.clientWidth")) is True
-    assert cast(object, page.locator(".md").evaluate("e => e.scrollWidth <= e.clientWidth")) is True
+    assert cast("object", page.locator(EMBED_WARNING).evaluate("e => e.scrollWidth <= e.clientWidth")) is True
+    assert cast("object", page.locator(".md").evaluate("e => e.scrollWidth <= e.clientWidth")) is True
 
 
 def test_embed_missing_many(open_story: OpenStory) -> None:
@@ -616,7 +619,7 @@ def test_media_blocked(open_story: OpenStory) -> None:
     # 準備・実行（ストーリーの play がマーカーを押す）
     page = _open(open_story, "media-blocked")
     page.wait_for_selector(BLOCKED_MARK, timeout=STORY_TIMEOUT_MS)
-    bars = as_dicts(cast(object, page.evaluate(_BARS_JS)))
+    bars = as_dicts(cast("object", page.evaluate(_BARS_JS)))
     # 検証
     assert len(bars) == 2
     for bar in bars:
@@ -625,14 +628,14 @@ def test_media_blocked(open_story: OpenStory) -> None:
         assert bar["bottom"] is True
         assert as_float(bar["width"]) >= 24
         assert as_float(bar["height"]) >= 24
-    assert cast(object, page.evaluate("[...document.querySelectorAll('.md video, .md audio')].every((m) => m.paused)")) is True
+    assert cast("object", page.evaluate("[...document.querySelectorAll('.md video, .md audio')].every((m) => m.paused)")) is True
     # 実行（表のセルの再生のボタンでダイアログを開く）
     page.locator(".md button.mdmark-media-open").click()
     # 検証（ダイアログの動画も再生バーを削除し、同じバーを持つ）
     dialog = page.locator("dialog.mdmark-media-modal[open]")
     expect(dialog).to_be_visible()
     expect(dialog.locator('button[aria-label="録音中のため再生できません"]')).to_be_visible()
-    assert cast(object, dialog.locator("video, audio").first.evaluate("(m) => !m.hasAttribute('controls') && m.paused")) is True
+    assert cast("object", dialog.locator("video, audio").first.evaluate("(m) => !m.hasAttribute('controls') && m.paused")) is True
 
 
 def test_media_blocked_narrow(open_story: OpenStory) -> None:
@@ -642,11 +645,11 @@ def test_media_blocked_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_selector(BLOCKED_MARK, timeout=STORY_TIMEOUT_MS)
     # 実行
-    bars = as_dicts(cast(object, page.evaluate(_BARS_JS)))
+    bars = as_dicts(cast("object", page.evaluate(_BARS_JS)))
     # 検証
     assert len(bars) == 2
     assert all(bar["inside"] and bar["seek"] for bar in bars)
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
 
 
 def test_includes(open_story: OpenStory) -> None:
@@ -716,7 +719,7 @@ def test_side_toc_long_body(open_story: OpenStory) -> None:
     assert scroll is not None
     assert toc is not None
     assert toc["x"] + toc["width"] <= scroll["x"] + scroll["width"] + TOLERANCE_PX
-    assert cast(object, page.locator("[data-part='bottom-button']").evaluate(_HIT_SELF_JS)) is True
+    assert cast("object", page.locator("[data-part='bottom-button']").evaluate(_HIT_SELF_JS)) is True
 
 
 def test_section_closed_by_default(open_story: OpenStory) -> None:

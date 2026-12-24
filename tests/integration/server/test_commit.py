@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable, Iterator
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_int, as_list
 from session_fixtures import SessionWorld, wait_until
@@ -23,18 +22,6 @@ from workspace_fixtures import (
     write_yaml,
 )
 
-from .fixture_types import (
-    CallTool,
-    LockDirs,
-    MakeItem,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    McpServer,
-    SnapshotTree,
-    StartServer,
-    WriteThreads,
-)
 from .history_helpers import (
     DECISION_ITEM,
     add_item,
@@ -48,6 +35,23 @@ from .history_helpers import (
 from .http_helpers import EventStream, http_request
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 from .thread_helpers import find_thread, only_item, threads_path
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        LockDirs,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        McpServer,
+        SnapshotTree,
+        StartServer,
+        WriteThreads,
+    )
 
 # 手で崩した `changes.yaml`（`pending` から `added` を削除した）
 BROKEN_CHANGES = "last_seq: 0\nsets: []\npending:\n  changed: []\n"
@@ -681,7 +685,7 @@ def _write_open_decisions(server: McpServer, root: Path, *decisions: str) -> Non
 
 def _read_open_decisions(server: McpServer, root: Path) -> object:
     """`open_decisions.json` の中身を返却する。"""
-    return cast(object, json.loads(_open_decisions_path(server, root).read_text(encoding="utf-8")))
+    return cast("object", json.loads(_open_decisions_path(server, root).read_text(encoding="utf-8")))
 
 
 def _reviewing_doc(make_item: MakeItem, item_id: str) -> dict[str, object]:

@@ -7,14 +7,15 @@ import importlib.util
 import json
 import os
 import shutil
-from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard, cast
 
 import yaml
+
 from store import as_str, dump_yaml, is_dict, is_list, write_temp
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    from pathlib import Path
 
     # migrator がこのモジュールを読み込むので、型の注釈のためだけに読み込む
     from migrator import MigrationStep, NeededValue
@@ -102,14 +103,14 @@ def _move(root: Path, source: str, destination: str) -> list[str]:
         return []
     # 動かす先が既にある
     if destination_path.exists():
-        raise StepError(f"動かす先が既にあります: {destination}")
+        msg = f"動かす先が既にあります: {destination}"
+        raise StepError(msg)
     try:
         destination_path.parent.mkdir(parents=True, exist_ok=True)
         source_path.rename(destination_path)
     except OSError as error:
-        raise StepError(
-            f"{source} を {destination} に動かせません: {error.strerror or error}"
-        ) from error
+        msg = f"{source} を {destination} に動かせません: {error.strerror or error}"
+        raise StepError(msg) from error
     return [source, destination]
 
 
@@ -125,7 +126,8 @@ def _delete(root: Path, path: str) -> list[str]:
         else:
             target.unlink()
     except OSError as error:
-        raise StepError(f"{path} を消せません: {error.strerror or error}") from error
+        msg = f"{path} を消せません: {error.strerror or error}"
+        raise StepError(msg) from error
     return [path]
 
 
@@ -135,14 +137,16 @@ def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     path = _resolve(step.folder / "scripts", f"{script}.py")
     spec = importlib.util.spec_from_file_location(f"migration_{step.version}_{script}", path)
     if spec is None or spec.loader is None or not path.exists():
-        raise StepError(f"変換のスクリプトを読み込めません: {path}")
+        msg = f"変換のスクリプトを読み込めません: {path}"
+        raise StepError(msg)
     module = importlib.util.module_from_spec(spec)
     # 変換のスクリプトが送出するどの例外も、手順の失敗として扱う
     try:
         spec.loader.exec_module(module)
         result = cast("Callable[[Path], object]", getattr(module, _CALL_FUNCTION))(root)
     except Exception as error:
-        raise StepError(f"{script} の変換が失敗しました: {error}") from error
+        msg = f"{script} の変換が失敗しました: {error}"
+        raise StepError(msg) from error
     # (変えたもの, 報告の行) の組を返却する変換と、変えたものだけを返却する変換がある
     # 変換のスクリプトは型を持たずに読み込むため、返却する値の形を宣言する
     changed, report = (
@@ -184,7 +188,8 @@ def _rename_key(target: dict[str, object], old: str, new: str, label: str) -> bo
         return False
     # 名前を変える先のキーを既に持つ
     if new in target:
-        raise StepError(f"{label}: {old} と {new} の両方を持つため、{new} に変えられません")
+        msg = f"{label}: {old} と {new} の両方を持つため、{new} に変えられません"
+        raise StepError(msg)
     renamed = {(new if key == old else key): value for key, value in target.items()}
     target.clear()
     target.update(renamed)
@@ -194,7 +199,8 @@ def _rename_key(target: dict[str, object], old: str, new: str, label: str) -> bo
 def _as_mapping(value: object) -> dict[object, object]:
     """置き換えの対応を、キーと値を `object` のまま辞書として参照する。辞書でなければ TypeError を送出する。"""
     if not _is_mapping(value):
-        raise TypeError(f"辞書ではありません: {type(value).__name__}")
+        msg = f"辞書ではありません: {type(value).__name__}"
+        raise TypeError(msg)
     return value
 
 
@@ -244,9 +250,10 @@ def _read_yaml(root: Path, file_name: str) -> object:
     """ワークスペースの YAML を読み込む。読み込めなければ例外を送出する。"""
     path = _resolve(root, file_name)
     try:
-        return cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+        return cast("object", yaml.safe_load(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError) as error:
-        raise StepError(f"{file_name} を読めません: {_reason(error)}") from error
+        msg = f"{file_name} を読めません: {_reason(error)}"
+        raise StepError(msg) from error
 
 
 def _write_yaml(root: Path, file_name: str, data: object) -> None:
@@ -255,13 +262,15 @@ def _write_yaml(root: Path, file_name: str, data: object) -> None:
     try:
         temp = write_temp(path, dump_yaml(data))
     except OSError as error:
-        raise StepError(f"{file_name} を書けません: {error.strerror or error}") from error
+        msg = f"{file_name} を書けません: {error.strerror or error}"
+        raise StepError(msg) from error
     try:
         os.replace(temp, path)
     except OSError as error:
         # 置き換えられなかった一時ファイルは残さない
         temp.unlink(missing_ok=True)
-        raise StepError(f"{file_name} を書けません: {error.strerror or error}") from error
+        msg = f"{file_name} を書けません: {error.strerror or error}"
+        raise StepError(msg) from error
 
 
 def _resolve(base: Path, relative: str) -> Path:
@@ -269,7 +278,8 @@ def _resolve(base: Path, relative: str) -> Path:
     path = (base / relative).resolve()
     # 基準のフォルダの外を指している
     if not path.is_relative_to(base.resolve()):
-        raise StepError(f"ワークスペースの外は指せません: {relative}")
+        msg = f"ワークスペースの外は指せません: {relative}"
+        raise StepError(msg)
     return path
 
 

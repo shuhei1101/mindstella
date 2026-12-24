@@ -18,9 +18,8 @@ import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from http import HTTPStatus
-from http.client import HTTPResponse
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import quote, unquote
 
 import mdmark_ref
@@ -36,9 +35,13 @@ from kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
 from mdmark_ref import MDMARK_NPM_PACKAGE, resolve_ref, source_ref
 from presets import preset_counts
 from read_point import load_turn_point
-from record_types import Settings
 from store import NowFn, Workspace, now_utc
 from text_serve import read_text, resolve_text
+
+if TYPE_CHECKING:
+    from http.client import HTTPResponse
+
+    from record_types import Settings
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
 _EMBEDDED_FILE_PREFIX = "../files/"
@@ -475,7 +478,8 @@ def validate_export_out(out: Path) -> Path:
     """`out` が `.html` で終わることを確認し、`resolve()` した絶対パスにして返却する。"""
     # 拡張子は大文字・小文字を区別しない
     if out.suffix.lower() != ".html":
-        raise ArgumentError("out", f".html のファイルを指してください: {out}")
+        msg = "out"
+        raise ArgumentError(msg, f".html のファイルを指してください: {out}")
     return out.resolve()
 
 
@@ -504,7 +508,8 @@ def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
             # 200 以外が返った（HTTPError は URLError の子なので先に分ける）
             reason: object = f"HTTP {error.code}"
             if not _is_retryable_status(error.code):
-                raise DownloadFailedError(f"取れませんでした: {url}（{reason}）") from error
+                msg = f"取れませんでした: {url}（{reason}）"
+                raise DownloadFailedError(msg) from error
             wait = _retry_after(error)
             last_error: BaseException = error
         except (OSError, http.client.HTTPException) as error:
@@ -514,13 +519,16 @@ def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
         else:
             # 200 以外の成功（204 など）も、配布ファイルとして使用できない
             if status != HTTPStatus.OK:
-                raise DownloadFailedError(f"取れませんでした: {url}（HTTP {status}）")
+                msg = f"取れませんでした: {url}（HTTP {status}）"
+                raise DownloadFailedError(msg)
             return body
         if attempt == FETCH_ATTEMPTS:
-            raise DownloadFailedError(f"取れませんでした: {url}（{reason}）") from last_error
+            msg = f"取れませんでした: {url}（{reason}）"
+            raise DownloadFailedError(msg) from last_error
         # 間を空けて取り直す（Retry-After が無ければ指数バックオフ + full jitter）
         time.sleep(wait if wait is not None else random.uniform(0, FETCH_BACKOFF_BASE_SEC * 2.0 ** (attempt - 1)))
-    raise AssertionError("unreachable")
+    msg = "unreachable"
+    raise AssertionError(msg)
 
 
 def _fetch_checked(*, fetch: FetchFn, url: str, integrity: str) -> bytes:
@@ -528,7 +536,8 @@ def _fetch_checked(*, fetch: FetchFn, url: str, integrity: str) -> bytes:
     content = fetch(url)
     digest = base64.b64encode(hashlib.sha384(content).digest()).decode("ascii")
     if f"sha384-{digest}" != integrity:
-        raise DownloadFailedError(f"integrity が合いません: {url}")
+        msg = f"integrity が合いません: {url}"
+        raise DownloadFailedError(msg)
     return content
 
 
@@ -567,7 +576,8 @@ def _reject_tags(*, source: str | None, text: str | None, tags: tuple[str, ...])
     lowered = text.lower()
     for tag in tags:
         if tag in lowered:
-            raise ValueError(f"取った {source} が {tag} を含みます")
+            msg = f"取った {source} が {tag} を含みます"
+            raise ValueError(msg)
 
 
 def format_licenses(blocks: list[LicenseBlock]) -> str:
@@ -600,12 +610,14 @@ def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
     """`LIBRARIES_FILE` を読み込み、並びの順に `ExternalScript` にして返却する。"""
     path = preview_dir / LIBRARIES_FILE
     try:
-        rows = cast(object, json.loads(path.read_text(encoding="utf-8")))
+        rows = cast("object", json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
-        raise ValueError(f"描画のライブラリの一覧が読めません: {error}") from error
+        msg = f"描画のライブラリの一覧が読めません: {error}"
+        raise ValueError(msg) from error
     # 同梱の一覧の誤り: 配列でない
     if not store.is_list(rows):
-        raise ValueError("描画のライブラリの一覧が読めません: 配列ではありません")
+        msg = "描画のライブラリの一覧が読めません: 配列ではありません"
+        raise ValueError(msg)
     scripts: list[ExternalScript] = []
     for row in rows:
         record: dict[str, object] = row if store.is_dict(row) else {}
@@ -628,11 +640,13 @@ def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
                 for key in ("package", "version", "url", "integrity")
                 if not isinstance(record.get(key), str)
             ]
-            raise ValueError(f"描画のライブラリの一覧が読めません: {', '.join(missing)} がありません（{row}）")
+            msg = f"描画のライブラリの一覧が読めません: {', '.join(missing)} がありません（{row}）"
+            raise ValueError(msg)
         prefix = CDN_PACKAGE_URL.format(package=package, version=version, path="")
         # 同梱の一覧の誤り: バージョンを固定した jsDelivr の URL でない
         if not url.startswith(prefix):
-            raise ValueError(f"描画のライブラリの一覧が読めません: バージョンを固定した URL ではありません（{url}）")
+            msg = f"描画のライブラリの一覧が読めません: バージョンを固定した URL ではありません（{url}）"
+            raise ValueError(msg)
         scripts.append(ExternalScript(package=package, version=version, url=url, integrity=integrity))
     return scripts
 
@@ -655,24 +669,29 @@ def load_syntax_library(*, preview_dir: Path = PREVIEW_DIR) -> SyntaxLibrary:
     """`LIBRARIES_FILE` の `files` を持つ行を `SyntaxLibrary` にして返却する。"""
     path = preview_dir / LIBRARIES_FILE
     try:
-        rows = cast(object, json.loads(path.read_text(encoding="utf-8")))
+        rows = cast("object", json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError) as error:
-        raise ValueError(f"描画のライブラリの一覧が読めません: {error}") from error
+        msg = f"描画のライブラリの一覧が読めません: {error}"
+        raise ValueError(msg) from error
     records = [row for row in rows if store.is_dict(row) and "files" in row] if store.is_list(rows) else []
     # 同梱の一覧の誤り: 色分けの行がちょうど 1 つでない
     if len(records) != 1:
-        raise ValueError(f"描画のライブラリの一覧が読めません: files を持つ行が {len(records)} 個あります")
+        msg = f"描画のライブラリの一覧が読めません: files を持つ行が {len(records)} 個あります"
+        raise ValueError(msg)
     record: dict[str, object] = records[0]
     package, version, url, files = (record.get(key) for key in ("package", "version", "url", "files"))
     if not (isinstance(package, str) and isinstance(version, str) and isinstance(url, str) and store.is_dict(files)):
-        raise ValueError(f"描画のライブラリの一覧が読めません: 色分けの行の形式が違います（{record}）")
+        msg = f"描画のライブラリの一覧が読めません: 色分けの行の形式が違います（{record}）"
+        raise ValueError(msg)
     if not url.startswith(CDN_PACKAGE_URL.format(package=package, version=version, path="")):
-        raise ValueError(f"描画のライブラリの一覧が読めません: バージョンを固定した URL ではありません（{url}）")
+        msg = f"描画のライブラリの一覧が読めません: バージョンを固定した URL ではありません（{url}）"
+        raise ValueError(msg)
     integrities = {str(key): value for key, value in files.items() if isinstance(value, str)}
     required = [_SYNTAX_CORE_FILE, *(f"languages/{name}.min.js" for name in sorted(set(SYNTAX_LANGUAGES.values())))]
     missing = [name for name in required if name not in integrities]
     if missing:
-        raise ValueError(f"描画のライブラリの一覧が読めません: {', '.join(missing)} がありません（{url}）")
+        msg = f"描画のライブラリの一覧が読めません: {', '.join(missing)} がありません（{url}）"
+        raise ValueError(msg)
     return SyntaxLibrary(package=package, version=version, url=url, files=integrities)
 
 
@@ -699,13 +718,15 @@ def assemble_export_html(
     position = html.rfind(BODY_CLOSE)
     # 同梱のビルドの誤り: 差し込む位置が無い
     if position < 0:
-        raise ValueError("書き出し用のビルドに </body> がありません")
+        msg = "書き出し用のビルドに </body> がありません"
+        raise ValueError(msg)
     scripts = load_libraries(preview_dir=preview_dir)
     # 取る前に、mdmark とライブラリごとのライセンスの表示の材料（VendorLibrary）を引く
     by_package = {library.package: library for library in libraries}
     for package in (MDMARK_PACKAGE, *(script.package for script in scripts)):
         if package not in by_package:
-            raise ValueError(f"ライセンスの表示が無い描画のライブラリ: {package}")
+            msg = f"ライセンスの表示が無い描画のライブラリ: {package}"
+            raise ValueError(msg)
 
     # mdmark は解決した ref の配布ファイルを取る（integrity は確認しない）
     mdmark_files: dict[str, str] = {}
@@ -737,7 +758,8 @@ def assemble_export_html(
     if syntax_languages:
         syntax = load_syntax_library(preview_dir=preview_dir)
         if syntax.package not in by_package:
-            raise ValueError(f"ライセンスの表示が無い描画のライブラリ: {syntax.package}")
+            msg = f"ライセンスの表示が無い描画のライブラリ: {syntax.package}"
+            raise ValueError(msg)
         import_map = build_syntax_import_map(list(syntax_languages), syntax, fetch=fetch)
         blocks.append(_license_block(by_package[syntax.package], CDN_PACKAGE_URL, syntax.version, preview_dir, fetch))
         first_script = html.find("<script")
@@ -810,7 +832,8 @@ def export_preview(
     plan = plan_embedded_files(workspace, out=out)
     if plan.missing:
         lines = "\n".join(f"{item_id}: {path}" for item_id, path in plan.missing)
-        raise EmbeddedFileMissingError(f"本文が埋め込んだファイルを読み込めません:\n{lines}")
+        msg = f"本文が埋め込んだファイルを読み込めません:\n{lines}"
+        raise EmbeddedFileMissingError(msg)
 
     # 取れないときは DownloadFailedError がそのまま上がる（書き込まない）
     ref = resolve(_mdmark_version(workspace.settings))
@@ -912,7 +935,8 @@ def copy_embedded_files(copies: Sequence[tuple[Path, str]], *, out: Path) -> Non
         except OSError as error:
             if temp_name is not None:
                 Path(temp_name).unlink(missing_ok=True)
-            raise WriteFailedError(f"書き込めませんでした: {target}（{error}）") from error
+            msg = f"書き込めませんでした: {target}（{error}）"
+            raise WriteFailedError(msg) from error
 
 
 def _split_suffix(path: str) -> tuple[str, str]:

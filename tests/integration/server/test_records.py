@@ -6,13 +6,12 @@ import gzip
 import http.client
 import json
 import re
-from collections.abc import Callable
 from http import HTTPStatus
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
 import yaml
+
 from external_source_fixtures import EXT_BODY, EXT_PROMPT_PATH, MakeExternalWorld, external_item
 from json_values import as_dict, as_dicts, as_list, as_str, as_strs
 from project_index_fixtures import FAKE_DOC_BODY, FAKE_DOC_PATH, StartSlowProjectIndex
@@ -27,13 +26,6 @@ from workspace_fixtures import (
     write_yaml,
 )
 
-from .fixture_types import (
-    CallTool,
-    MakeItem,
-    MakeWorkspace,
-    StartMdmarkRefServer,
-    StartServer,
-)
 from .history_helpers import DECISION_ITEM, add_item, commit, read_history, read_items, update_item
 from .http_helpers import (
     HTTP_TIMEOUT_SEC,
@@ -46,6 +38,18 @@ from .http_helpers import (
 from .mdmark_ref_helpers import FAKE_DEVELOP_VERSION, fake_jsdelivr, fake_npm_registry
 from .preset_helpers import eq, ne, tags, with_presets
 from .transcriber_helpers import bind_closed_port
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import (
+        CallTool,
+        MakeItem,
+        MakeWorkspace,
+        StartMdmarkRefServer,
+        StartServer,
+    )
 
 # 書き換えの通知を待つ上限秒数
 CHANGED_WITHIN_SEC = 10
@@ -443,13 +447,13 @@ def test_normal_when_revalidated(
     assert first_headers["content-encoding"] == "gzip"
     assert first_headers["vary"] == "Accept-Encoding"
     assert first_headers["cache-control"] == "no-cache"
-    first = as_dict(cast(object, json.loads(gzip.decompress(first_body))))
+    first = as_dict(cast("object", json.loads(gzip.decompress(first_body))))
     assert as_dict(first["bodies"])["../docs/D-1.mark.md"] == DECISION_BODY
     assert second_status == HTTPStatus.NOT_MODIFIED
     assert second_body == b""
     assert second_headers["etag"] == first_headers["etag"]
     assert third_status == HTTPStatus.OK
-    third = as_dict(cast(object, json.loads(third_body)))
+    third = as_dict(cast("object", json.loads(third_body)))
     assert third["bodies"] == first["bodies"]
     assert third["built_at"] == first["built_at"]
 
@@ -466,7 +470,7 @@ def test_normal_when_cache_invalidated(
     url = serve_preview(root)
     _, first_headers, _ = _raw_get(url, {})
     stream = open_events(url)
-    decisions = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    decisions = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
     as_list(decisions["items"]).append(make_item("D-2"))
     write_yaml(root / RECORD_DIR / "decisions.yaml", decisions)
     assert stream.wait_for_changed(CHANGED_WITHIN_SEC) is True
@@ -474,7 +478,7 @@ def test_normal_when_cache_invalidated(
     status, headers, body = _raw_get(url, {"If-None-Match": first_headers["etag"]})
     # 検証
     assert status == HTTPStatus.OK
-    assert [item["id"] for item in as_dicts(as_dict(cast(object, json.loads(body)))["decisions"])] == ["D-1", "D-2"]
+    assert [item["id"] for item in as_dicts(as_dict(cast("object", json.loads(body)))["decisions"])] == ["D-1", "D-2"]
     assert headers["etag"] != first_headers["etag"]
 
 
@@ -546,7 +550,7 @@ def test_normal_when_turn_point(
 def _rename_doc(root: Path, item_id: str, title: str) -> None:
     """docs.yaml の資料のタイトルを書き換える。"""
     path = root / RECORD_DIR / "docs.yaml"
-    loaded = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    loaded = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     loaded["items"] = [{**item, "title": title} if item["id"] == item_id else item for item in as_dicts(loaded["items"])]
     write_yaml(path, loaded)
 

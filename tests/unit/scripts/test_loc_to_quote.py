@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_dicts
-from migration_helpers import MigrationScript
+
+if TYPE_CHECKING:
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "loc_to_quote.py"
@@ -46,7 +49,7 @@ def _write(root: Path, relative: Path, data: dict[str, object]) -> None:
 
 def _read(root: Path, relative: Path) -> object:
     """記録のファイルの YAML を読み込む。"""
-    return cast(object, yaml.safe_load((root / relative).read_text(encoding="utf-8")))
+    return cast("object", yaml.safe_load((root / relative).read_text(encoding="utf-8")))
 
 
 def _write_body(root: Path, name: str, text: str) -> None:

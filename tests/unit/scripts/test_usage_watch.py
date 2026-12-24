@@ -10,16 +10,19 @@ import threading
 import time
 import urllib.error
 from email.message import Message
-from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import pytest
+from context_fixtures import FakeContext
+
 import state
 import usage_watch
-from context_fixtures import FakeContext
 from fakes import ignoring_args
 from state import SessionState
 from usage_watch import BalancerUnavailableError
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # claude-balancer の常駐の待ち受け先
 BASE_URL = "http://127.0.0.1:8770"
@@ -82,12 +85,14 @@ def test_fetch_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _raise_url_error(_url: str, timeout: float) -> FakeResponse:
     """つながらない。"""
-    raise urllib.error.URLError("refused")
+    msg = "refused"
+    raise urllib.error.URLError(msg)
 
 
 def _raise_timeout(_url: str, timeout: float) -> FakeResponse:
     """上限を過ぎた。"""
-    raise TimeoutError("timed out")
+    msg = "timed out"
+    raise TimeoutError(msg)
 
 
 def _respond_not_json(_url: str, timeout: float) -> FakeResponse:
@@ -259,7 +264,8 @@ def test_watch_usage_once_when_unavailable(ctx: FakeContext) -> None:
 
     def _fetch(_base_url: str) -> list[dict[str, object]]:
         """つながらない。"""
-        raise BalancerUnavailableError("refused")
+        msg = "refused"
+        raise BalancerUnavailableError(msg)
 
     # 実行
     result = usage_watch.watch_usage_once(

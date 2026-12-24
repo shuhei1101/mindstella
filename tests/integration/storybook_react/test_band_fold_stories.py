@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict, as_float
 from playwright.sync_api import Page, ViewportSize, expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict, as_float
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -51,7 +53,8 @@ def _inside(page: Page, name: str) -> bool:
     """名前のボタンが本文の右にあり、画面の幅に収まっているかを返却する。"""
     text = page.locator(TEXT).bounding_box()
     button = page.get_by_role("button", name=name).bounding_box()
-    assert text is not None and button is not None
+    assert text is not None
+    assert button is not None
     return button["x"] >= text["x"] + text["width"] - 1 and button["x"] + button["width"] <= NARROW_SIZE["width"]
 
 
@@ -69,7 +72,7 @@ def test_wide(open_story: OpenStory) -> None:
     """幅 1280px で長い本文。折りたたまずに折り返し、開閉のボタンを出さない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "wide", WIDE_SIZE)
-    measured = as_dict(cast(object, page.locator(TEXT).evaluate(_TEXT_JS)))
+    measured = as_dict(cast("object", page.locator(TEXT).evaluate(_TEXT_JS)))
     # 検証
     assert measured["clamped"] is False
     assert measured["overflows"] is False
@@ -82,7 +85,7 @@ def test_folded(open_story: OpenStory) -> None:
     page = _open(open_story, "folded", NARROW_SIZE)
     toggle = page.get_by_role("button", name="通知の全文を表示")
     expect(toggle).to_be_visible()
-    measured = as_dict(cast(object, page.locator(TEXT).evaluate(_TEXT_JS)))
+    measured = as_dict(cast("object", page.locator(TEXT).evaluate(_TEXT_JS)))
     # 検証
     assert measured["clamped"] is True
     assert measured["overflows"] is True
@@ -100,7 +103,7 @@ def test_expanded(open_story: OpenStory) -> None:
     collapse = page.get_by_role("button", name="通知を折りたたむ")
     expect(collapse).to_have_attribute("aria-expanded", "true")
     # 検証
-    measured = as_dict(cast(object, page.locator(TEXT).evaluate(_TEXT_JS)))
+    measured = as_dict(cast("object", page.locator(TEXT).evaluate(_TEXT_JS)))
     assert measured["clamped"] is False
     assert measured["overflows"] is False
     assert as_float(measured["lines"]) > 1
@@ -108,14 +111,14 @@ def test_expanded(open_story: OpenStory) -> None:
     collapse.click()
     # 検証
     expect(page.get_by_role("button", name="通知の全文を表示")).to_have_attribute("aria-expanded", "false")
-    assert as_dict(cast(object, page.locator(TEXT).evaluate(_TEXT_JS)))["clamped"] is True
+    assert as_dict(cast("object", page.locator(TEXT).evaluate(_TEXT_JS)))["clamped"] is True
 
 
 def test_short(open_story: OpenStory) -> None:
     """幅 390px で 1 行に収まる本文。省略せず、開閉のボタンを出さない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "short", NARROW_SIZE)
-    measured = as_dict(cast(object, page.locator(TEXT).evaluate(_TEXT_JS)))
+    measured = as_dict(cast("object", page.locator(TEXT).evaluate(_TEXT_JS)))
     # 検証
     assert measured["overflows"] is False
     expect(page.get_by_role("button")).to_have_count(0)
@@ -126,12 +129,12 @@ def test_long_word(open_story: OpenStory) -> None:
     # 準備・実行
     page = _open(open_story, "long-word", NARROW_SIZE)
     expect(page.get_by_role("button", name="通知の全文を表示")).to_be_visible()
-    measured = as_dict(cast(object, page.locator(TEXT).evaluate(_TEXT_JS)))
+    measured = as_dict(cast("object", page.locator(TEXT).evaluate(_TEXT_JS)))
     # 検証
     assert measured["clamped"] is True
     assert measured["lines"] == 1
     assert _inside(page, "通知の全文を表示")
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    assert cast("object", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
 def test_accessibility(open_story: OpenStory) -> None:

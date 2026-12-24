@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 from .http_helpers import EventStream, HttpResult, http_request, send_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from .fixture_types import LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 
 # 画面からのお気に入りの登録・解除のパス
 FAVORITES_PATH = "/api/favorites"
@@ -42,7 +46,7 @@ def _write_favorites(root: Path, ids: list[str]) -> None:
 
 def _read_ids(root: Path) -> list[str]:
     """favorites.yaml の ID の並びを読み込む。"""
-    return [as_str(row["id"]) for row in as_dicts(as_dict(cast(object, yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))))["items"])]
+    return [as_str(row["id"]) for row in as_dicts(as_dict(cast("object", yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))))["items"])]
 
 
 def test_normal(

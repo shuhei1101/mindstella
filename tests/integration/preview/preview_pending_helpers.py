@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from integration.storybook_react.story_settle_helpers import wait_story_settled
 from playwright.sync_api import Locator, Page, Route, expect
+
+from integration.storybook_react.story_settle_helpers import wait_story_settled
 
 __all__ = ["HeldRequests", "assert_waiting", "hold_requests", "press_twice", "settled_width"]
 

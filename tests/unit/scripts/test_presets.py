@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-import presets
 import pytest
 import yaml
+
+import presets
 from errors import PresetNameTakenError, SchemaMismatchError, SettingsInvalidError
-from fixture_types import MakeItem, MakeWorkspace
 from json_values import as_dict, as_dicts
-from record_types import PresetFilter
 from store import load_workspace
 from workspace_fixtures import RECORD_DIR
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeWorkspace
+
+    from record_types import PresetFilter
 
 
 def _tags(*names: str) -> list[dict[str, str]]:
@@ -42,7 +47,7 @@ def _with_presets(valid_settings: dict[str, object], *entries: dict[str, object]
 
 def _read_presets(root: Path) -> list[dict[str, object]] | None:
     """config.yaml の presets を読み込む。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))))
     saved = data.get("presets")
     return None if saved is None else as_dicts(saved)
 

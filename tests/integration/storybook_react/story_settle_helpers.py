@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from playwright.sync_api import Page
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
 
 # 書体を読み込み終えて、その後の描画まで終えるのを待つ（書体の読み込みの途中は、文字の幅と要素の位置が後から変わる）
 WAIT_SETTLED_SCRIPT = """async () => {

@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Literal, TypedDict, cast, get_args
+from typing import TYPE_CHECKING, Literal, TypedDict, cast, get_args
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 type Kind = Literal["decisions", "tasks", "research", "docs", "terms", "notes", "logs"]
 
@@ -113,12 +115,13 @@ class _KindRow(TypedDict):
 def load_kinds(path: Path) -> dict[Kind, KindSpec]:
     """種類の定義の JSON から `KINDS` を作る。型と一致しなければ ValueError を送出する。"""
     rows = cast("dict[str, list[_KindRow]]", json.loads(path.read_text(encoding="utf-8")))["kinds"]
-    kinds = cast("tuple[Kind, ...]", get_args(cast(object, Kind.__value__)))
-    roles = frozenset(cast("tuple[StatusRole, ...]", get_args(cast(object, StatusRole.__value__))))
+    kinds = cast("tuple[Kind, ...]", get_args(cast("object", Kind.__value__)))
+    roles = frozenset(cast("tuple[StatusRole, ...]", get_args(cast("object", StatusRole.__value__))))
     # 種類の並びが型と同じか
     order = tuple(row["kind"] for row in rows)
     if order != kinds:
-        raise ValueError(f"種類の定義が型と一致しません: {path}: {list(order)}")
+        msg = f"種類の定義が型と一致しません: {path}: {list(order)}"
+        raise ValueError(msg)
     specs: dict[Kind, KindSpec] = {}
     for row in rows:
         # 状態の役割と関連の指す種類が型にあるか
@@ -127,9 +130,8 @@ def load_kinds(path: Path) -> dict[Kind, KindSpec]:
             kinds
         )
         if unknown_roles or unknown_kinds:
-            raise ValueError(
-                f"種類の定義が型と一致しません: {path}: {sorted(unknown_roles | unknown_kinds)}"
-            )
+            msg = f"種類の定義が型と一致しません: {path}: {sorted(unknown_roles | unknown_kinds)}"
+            raise ValueError(msg)
         specs[row["kind"]] = KindSpec(
             kind=row["kind"],
             file=row["file"],
@@ -162,7 +164,8 @@ def status_with(kind: Kind, role: StatusRole) -> str:
     """種類の状態のうち、役割を持つただ 1 つの状態の名前を返却する。1 つでなければ ValueError を送出する。"""
     statuses = statuses_with(kind, role)
     if len(statuses) != 1:
-        raise ValueError(f"{kind} で {role} を持つ状態が 1 つではありません")
+        msg = f"{kind} で {role} を持つ状態が 1 つではありません"
+        raise ValueError(msg)
     return next(iter(statuses))
 
 

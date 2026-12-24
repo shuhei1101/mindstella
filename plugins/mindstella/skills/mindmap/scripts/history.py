@@ -7,15 +7,13 @@ from __future__ import annotations
 
 import difflib
 import json
-from collections.abc import Mapping
-from pathlib import Path
-from typing import Literal, NotRequired, TypedDict, cast
+from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, cast
 
 import yaml
-from errors import ItemNotFoundError, SchemaMismatchError
 from jsonschema import Draft202012Validator
+
+from errors import ItemNotFoundError, SchemaMismatchError
 from kinds import HISTORY_FILE, KINDS, Kind, records_root
-from record_types import Item, Settings
 from store import (
     CHANGES_FILE,
     SCHEMA_DIR,
@@ -29,6 +27,12 @@ from store import (
     read_body,
     schema_errors,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
+    from record_types import Item, Settings
 
 __all__ = [
     "CHANGES_FILE",
@@ -221,7 +225,7 @@ def _read_changes_file(path: Path) -> Changes:
         raise SchemaMismatchError(
             [f"{CHANGES_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
         ) from error
-    schema = as_dict(cast(object, json.loads((SCHEMA_DIR / CHANGES_SCHEMA).read_text(encoding="utf-8"))))
+    schema = as_dict(cast("object", json.loads((SCHEMA_DIR / CHANGES_SCHEMA).read_text(encoding="utf-8"))))
     errors = sorted(
         schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
@@ -257,15 +261,17 @@ def load_item_history(root: Path) -> dict[str, ItemHistory]:
 def as_changes(value: object) -> Changes:
     """`changes.yaml` のスキーマの検証に合格した値を変更の記録にする。"""
     if not is_dict(value):
-        raise TypeError(f"変更の記録が辞書ではありません: {type(value).__name__}")
-    return cast(Changes, value)
+        msg = f"変更の記録が辞書ではありません: {type(value).__name__}"
+        raise TypeError(msg)
+    return cast("Changes", value)
 
 
 def as_item_history(value: object) -> dict[str, ItemHistory]:
     """`history.yaml` の `items` の辞書を項目の ID → 行の辞書にする。行の値は書き込む前に記録のスキーマの検証が確認する。"""
     if not is_dict(value):
-        raise TypeError(f"項目の履歴が辞書ではありません: {type(value).__name__}")
-    return cast(dict[str, ItemHistory], value)
+        msg = f"項目の履歴が辞書ではありません: {type(value).__name__}"
+        raise TypeError(msg)
+    return cast("dict[str, ItemHistory]", value)
 
 
 def last_updated(root: Path) -> str | None:

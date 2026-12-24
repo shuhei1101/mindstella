@@ -5,17 +5,23 @@ from __future__ import annotations
 import shlex
 import sys
 import time
-from collections.abc import Iterator
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_dict
 from session_fixtures import wait_until
-from workspace_fixtures import McpServer
 
-from .fixture_types import MakeWorkspace, StartServer
 from .http_helpers import http_request
 from .test_work_done_notify import FakeWebhook
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from workspace_fixtures import McpServer
+
+    from .fixture_types import MakeWorkspace, StartServer
 
 # 起動時のフック・終了時のフック・Webhook の設定のファイルの場所を受ける環境変数
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"

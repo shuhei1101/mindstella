@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+
 import transcriber_registry
 from transcriber_registry import InvalidTranscriberError
 from voice_paste import VoicePasteTranscriber

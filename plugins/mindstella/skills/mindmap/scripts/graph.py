@@ -89,7 +89,7 @@ def trace_impact(workspace: Workspace, start_id: str) -> list[Affected]:
                     title=str(item.get("title", "")),
                     status=str(item.get("status", "")),
                     via=via_of[node],
-                    key=cast(_ImpactKey, key),
+                    key=cast("_ImpactKey", key),
                 )
             )
         visited.update(found)

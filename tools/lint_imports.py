@@ -43,7 +43,8 @@ def read_root_packages(pyproject: Path) -> list[str]:
     try:
         config = tomllib.loads(pyproject.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
-        raise RootPackagesError(f"{pyproject} を参照できません: {error}") from error
+        msg = f"{pyproject} を参照できません: {error}"
+        raise RootPackagesError(msg) from error
     # tool → importlinter → root_packages の順にたどる（途中が表でなければ None）
     roots: object = config
     for key in ("tool", "importlinter", "root_packages"):
@@ -52,9 +53,8 @@ def read_root_packages(pyproject: Path) -> list[str]:
     names = [item for item in items or [] if isinstance(item, str)]
     # 文字列の並びでない（キーが無い・文字列・ほかの型の要素を持つ）
     if items is None or len(names) != len(items):
-        raise RootPackagesError(
-            f"{pyproject} の [tool.importlinter] の root_packages が文字列の並びではありません"
-        )
+        msg = f"{pyproject} の [tool.importlinter] の root_packages が文字列の並びではありません"
+        raise RootPackagesError(msg)
     return names
 
 

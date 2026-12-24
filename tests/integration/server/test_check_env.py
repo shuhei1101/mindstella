@@ -7,14 +7,17 @@ import shlex
 import socket
 import subprocess
 import sys
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
+
 from json_values import as_dict, as_dicts, as_str
 from workspace_fixtures import REPO_ROOT
 
-from .fixture_types import FindOldPython, MakeVenv
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import FindOldPython, MakeVenv
 
 # 依存の確認のスクリプト（起動スクリプトがシステムの python3 で起動する）
 CHECK_ENV_SCRIPT = (
@@ -72,7 +75,7 @@ def test_normal(make_venv: MakeVenv) -> None:
     result = _run_check_env("--venv", str(venv_dir))
     # 検証
     assert result.returncode == 0
-    payload = as_dict(cast(object, json.loads(result.stdout)))
+    payload = as_dict(cast("object", json.loads(result.stdout)))
     packages = _packages_by_name(payload)
     assert payload["venv"] == str(venv_dir.resolve())
     assert payload["venv_ok"] is True
@@ -101,7 +104,7 @@ def test_error_when_venv_missing(tmp_path: Path) -> None:
     result = _run_check_env("--venv", str(venv_dir))
     # 検証
     assert result.returncode == 1
-    payload = as_dict(cast(object, json.loads(result.stdout)))
+    payload = as_dict(cast("object", json.loads(result.stdout)))
     packages = _packages_by_name(payload)
     assert payload["venv_ok"] is False
     assert payload["python"] is None
@@ -134,7 +137,7 @@ def test_error_when_python_too_old(make_venv: MakeVenv, find_old_python: FindOld
     # 検証
     assert result.returncode == 1
     assert "SyntaxError" not in result.stderr
-    payload = as_dict(cast(object, json.loads(result.stdout)))
+    payload = as_dict(cast("object", json.loads(result.stdout)))
     assert payload["python_ok"] is False
     assert as_str(payload["python"]).startswith("3.")
     assert "--clear" in as_str(payload["install"])
@@ -148,7 +151,7 @@ def test_error_when_dependency_missing(make_venv: MakeVenv) -> None:
     result = _run_check_env("--venv", str(venv_dir))
     # 検証
     assert result.returncode == 1
-    payload = as_dict(cast(object, json.loads(result.stdout)))
+    payload = as_dict(cast("object", json.loads(result.stdout)))
     packages = _packages_by_name(payload)
     assert packages["PyYAML"]["installed"] is None
     assert packages["PyYAML"]["ok"] is False
@@ -184,7 +187,7 @@ def test_error_when_base_python_too_old(tmp_path: Path, find_old_python: FindOld
     result = _run_check_env("--venv", str(venv_dir), python=old_python)
     # 検証
     assert result.returncode == 1
-    payload = as_dict(cast(object, json.loads(result.stdout)))
+    payload = as_dict(cast("object", json.loads(result.stdout)))
     assert payload["venv_ok"] is False
     assert payload["base_python_ok"] is False
     assert payload["base_python_version"] == old_version

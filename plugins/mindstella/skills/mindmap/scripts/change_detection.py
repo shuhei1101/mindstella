@@ -13,13 +13,12 @@ import subprocess
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
+
 from claude_input import PASTE_DEADLINE_SEC, InputTarget, InputTargets, paste_to_pane
 from doc_completion import ensure_open_decisions
 from errors import WriteFailedError
@@ -58,7 +57,6 @@ from kinds import (
 )
 from ports import PROJECT_INDEX_DEFAULT_PORT
 from project_index import ProjectIndexError, list_terms, write_docs
-from record_types import Item, Settings
 from state import read_session, workspace_dir
 from store import (
     CHANGES_FILE,
@@ -75,6 +73,12 @@ from store import (
     write_temp,
 )
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+    from pathlib import Path
+
+    from record_types import Item, Settings
 
 logger = logging.getLogger(__name__)
 
@@ -266,7 +270,7 @@ class ChangeDetector:
         """資料の本文の用語集の表と用語集を照合し、変わる用語を project-index の write_docs で 1 回にまとめて書き込む。"""
         generation = self._glossary_generation
         files = self._snapshot.files
-        loaded = cast(object, yaml.safe_load(files.get("docs.yaml") or ""))
+        loaded = cast("object", yaml.safe_load(files.get("docs.yaml") or ""))
         rows = loaded.get("items") if is_dict(loaded) else None
         docs = [as_item(doc, "docs") for doc in rows if is_dict(doc)] if is_list(rows) else []
         bodies = {
@@ -441,7 +445,7 @@ def touches_glossary(before: Snapshot, after: Snapshot) -> bool:
 
 def _has_bound_terms(text: str | None) -> bool:
     """用語集の YAML に、資料の用語集の表から登録した用語（source_doc を持つ）があるかを返却する。"""
-    loaded = cast(object, yaml.safe_load(text or ""))
+    loaded = cast("object", yaml.safe_load(text or ""))
     items = loaded.get("items") if is_dict(loaded) else None
     return is_list(items) and any(is_dict(item) and item.get("source_doc") for item in items)
 

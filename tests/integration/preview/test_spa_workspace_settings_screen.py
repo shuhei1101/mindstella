@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import json
 import re
+from typing import TYPE_CHECKING
 
 import pytest
-
 from playwright.sync_api import Locator, Page, Route, expect
 from preview_edit_helpers import wait_edits_match, wait_saved_edit
-from preview_fixture_types import StartFakeTranscriber, WritePreview, WriteReviewPreview
-from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_library_helpers import (
     LIBRARY_DRAWN_MS,
     LIBRARY_TIMEOUT_MS,
@@ -24,7 +22,12 @@ from preview_library_helpers import (
 )
 from preview_spa_helpers import open_spa
 from preview_voice_helpers import wait_transcription_status
-from workspace_fixtures import MakeEdit, MakeItem
+
+if TYPE_CHECKING:
+    from preview_fixture_types import StartFakeTranscriber, WritePreview, WriteReviewPreview
+    from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+
+    from workspace_fixtures import MakeEdit, MakeItem
 
 
 def test_title_is_stored(page: Page, spa_preview: str) -> None:
@@ -111,7 +114,8 @@ def test_table_cells_visible(page: Page, write_preview: WritePreview, make_item:
     expect(remove).to_be_visible()
     table = group.bounding_box()
     box = remove.bounding_box()
-    assert table is not None and box is not None
+    assert table is not None
+    assert box is not None
     assert box["x"] + box["width"] <= table["x"] + table["width"] + 1
 
 
@@ -503,7 +507,8 @@ def test_new_conversation_label(page: Page, spa_preview: str) -> None:
     expect(renew).to_be_disabled()
     switch_box = switch.bounding_box()
     renew_box = renew.bounding_box()
-    assert switch_box is not None and renew_box is not None
+    assert switch_box is not None
+    assert renew_box is not None
     assert renew_box["x"] > switch_box["x"]
 
 

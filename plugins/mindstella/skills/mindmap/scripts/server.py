@@ -18,6 +18,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal, Protocol, cast
 
+import uvicorn
+from mcp.server.mcpserver import Context, MCPServer
+from mcp.types import CallToolResult, TextContent
+from pydantic import Field
+from sse_starlette.sse import AppStatus
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+
 import api
 import commands
 import external_docs
@@ -31,7 +40,6 @@ import startup
 import state
 import stop_after_response
 import usage_watch
-import uvicorn
 import workspaces
 from claude_input import InputTargets, Session, parse_session
 from errors import (
@@ -43,11 +51,8 @@ from errors import (
 )
 from home_settings import HomeSettings, InvalidSettingsError, home_settings_path, load_home_settings
 from kinds import KINDS
-from mcp.server.mcpserver import Context, MCPServer
-from mcp.types import CallToolResult, TextContent
 from migration_gate import MigrationGate
 from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
-from pydantic import Field
 from serve import (
     LISTEN_HOST,
     PREVIEW_PREFIX,
@@ -57,10 +62,6 @@ from serve import (
     load_external_access,
 )
 from server_context import ResidentContext
-from sse_starlette.sse import AppStatus
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.responses import JSONResponse
 from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
 from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from transcriber_registry import InvalidTranscriberError, load_transcriber
@@ -1279,7 +1280,8 @@ def build_server(
             request = ctx.request_context.request
             # HTTP の要求を通らない呼び出しは、応答の後に止められない
             if request is None:
-                raise RuntimeError("server_stop は HTTP の要求からだけ呼べます")
+                msg = "server_stop は HTTP の要求からだけ呼べます"
+                raise RuntimeError(msg)
             stop_after_response.request_stop(cast("Request", request).scope)
 
         return call_tool(

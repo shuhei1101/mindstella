@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
-from typing import TypeGuard
+from typing import TYPE_CHECKING, TypeGuard
 
 from errors import (
     ArgumentError,
@@ -15,7 +13,6 @@ from errors import (
     SettingsInvalidError,
 )
 from kinds import KINDS
-from record_types import PresetFilter
 from settings_update import save_settings
 from store import (
     Workspace,
@@ -27,6 +24,12 @@ from store import (
     load_workspace,
 )
 from tag_text import normalize_tag, tag_name
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
+    from record_types import PresetFilter
 
 # 設定のプリセットの並びのキー
 PRESETS_KEY = "presets"
@@ -204,11 +207,13 @@ def create_preset_from_preview(root: Path, body: dict[str, object]) -> dict[str,
     name = raw_name.strip() if isinstance(raw_name, str) else ""
     # 名前が無い・空白だけ・長すぎる
     if not 1 <= len(name) <= _MAX_NAME_LENGTH:
-        raise SettingsInvalidError(f"name: 1 字以上 {_MAX_NAME_LENGTH} 字以内にしてください")
+        msg = f"name: 1 字以上 {_MAX_NAME_LENGTH} 字以内にしてください"
+        raise SettingsInvalidError(msg)
     expr = body.get("filter")
     # 式がオブジェクトでない
     if not is_dict(expr):
-        raise SettingsInvalidError("filter: タグの式のオブジェクトを渡してください")
+        msg = "filter: タグの式のオブジェクトを渡してください"
+        raise SettingsInvalidError(msg)
     lines = validate_preset_filter(expr)
     # 式が構造に合わない
     if lines:
@@ -230,7 +235,8 @@ def update_preset(root: Path, *, name: str, changes: PresetChanges) -> dict[str,
         and changes.expr is None
         and changes.position is None
     ):
-        raise ArgumentError("update_preset", "new_name・description・filter・position のどれかを渡してください")
+        msg = "update_preset"
+        raise ArgumentError(msg, "new_name・description・filter・position のどれかを渡してください")
     workspace = load_workspace(root)
     presets = _presets_of(workspace.settings)
     index = _require_index(presets, name)

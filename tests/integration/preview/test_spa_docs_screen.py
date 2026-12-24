@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from external_source_fixtures import EXT_HTML_NAME, EXT_HTML_PATH, external_item
 from playwright.sync_api import Page, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_favorites_helpers import (
@@ -16,8 +15,12 @@ from preview_favorites_helpers import (
     seed_favorites,
     seed_prefs,
 )
-from preview_fixture_types import WritePreview, WriteReviewPreview
-from preview_focus_helpers import CLOSE_WAYS, CloseWay, assert_add_focus_returns, assert_filter_focus_returns
+from preview_focus_helpers import (
+    CLOSE_WAYS,
+    CloseWay,
+    assert_add_focus_returns,
+    assert_filter_focus_returns,
+)
 from preview_library_helpers import assert_board_loading, assert_board_unavailable
 from preview_list_scroll_helpers import (
     BOARD_AREA,
@@ -28,17 +31,28 @@ from preview_list_scroll_helpers import (
     MANY_ITEMS,
     PHONE_SIZE,
     STACKED_SIZE,
-    TABLET_SIZE,
     TABLE_AREA,
+    TABLET_SIZE,
     assert_not_scrollable_sideways,
     assert_same_board_bottom,
     assert_scrolls_sideways,
     assert_scrolls_to_last,
 )
-from preview_locate_helpers import LOCATE_ITEMS, LOCATED_NUMBER, WIDE_SIZE, assert_moves_from_located
+from preview_locate_helpers import (
+    LOCATE_ITEMS,
+    LOCATED_NUMBER,
+    WIDE_SIZE,
+    assert_moves_from_located,
+)
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
-from workspace_fixtures import MakeEdit, MakeItem
+
+from external_source_fixtures import EXT_HTML_NAME, EXT_HTML_PATH, external_item
+
+if TYPE_CHECKING:
+    from preview_fixture_types import WritePreview, WriteReviewPreview
+
+    from workspace_fixtures import MakeEdit, MakeItem
 
 
 def test_cards_in_id_order(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -706,10 +720,10 @@ def test_external_region_retained_state(page: Page, write_preview: WritePreview,
     area = page.locator(DOCS_TABLE_SCROLL)
     area.evaluate("(node) => { node.scrollTop = 300; node.dispatchEvent(new Event('scroll')); }")
     page.wait_for_function(EXTERNAL_SAVED_SCROLL_JS, arg=DOCS_TABLE_SCROLL)
-    saved_top = cast(object, area.evaluate("(node) => node.scrollTop"))
+    saved_top = cast("object", area.evaluate("(node) => node.scrollTop"))
     # 実行（資料の表を開いてから、外部の表を開き直す）
     open_spa(page, url, "?tab=docs&view=table")
-    docs_top = cast(object, page.locator(DOCS_TABLE_SCROLL).evaluate("(node) => node.scrollTop"))
+    docs_top = cast("object", page.locator(DOCS_TABLE_SCROLL).evaluate("(node) => node.scrollTop"))
     open_spa(page, url, "?tab=external&view=table")
     # 検証
     assert docs_top == 0

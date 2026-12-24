@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import quote, unquote
 
 from files_serve import FILE_SECURITY_HEADERS, FILES_DIR, resolve_file
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # 配信がテキストの本文を返却するパスの頭
 TEXT_PATH = "/text/"

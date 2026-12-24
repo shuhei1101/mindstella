@@ -11,12 +11,12 @@ import sys
 import textwrap
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import urlsplit
 
 import pytest
 import yaml
+
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
 from session_fixtures import wait_until
@@ -33,8 +33,12 @@ from workspace_fixtures import (
     unreachable_port,
 )
 
-from .fixture_types import MakeItem, MakeWorkspace, StartServer
 from .http_helpers import http_request
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import MakeItem, MakeWorkspace, StartServer
 
 # サーバーが名乗る名前
 SERVER_NAME = "mindstella"
@@ -297,7 +301,7 @@ def test_normal_when_two_processes_write(
         thread.join()
     # 検証
     assert errors == []
-    items = as_dicts(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
+    items = as_dicts(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
         "items"
     ])
     assert {item["id"]: [option["key"] for option in as_dicts(item["options"])] for item in items} == {

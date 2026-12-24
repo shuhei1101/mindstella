@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from json_values import as_dict
 from playwright.sync_api import expect
 
-from .storybook_react_fixture_types import OpenStory
+from json_values import as_dict
+
+if TYPE_CHECKING:
+    from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
@@ -44,7 +46,7 @@ _MARK_JS = """(mark) => {
 def _mark(open_story: OpenStory, state: str) -> dict[str, object]:
     """ストーリーを開き、マーカーの記号の絵・色・大きさを返却する。"""
     return as_dict(
-        cast(object, open_story(f"shared-diffmark--{state}").locator("#storybook-root > span").evaluate(_MARK_JS))
+        cast("object", open_story(f"shared-diffmark--{state}").locator("#storybook-root > span").evaluate(_MARK_JS))
     )
 
 
@@ -57,7 +59,7 @@ def test_new(open_story: OpenStory) -> None:
     expect(mark).to_have_attribute("title", "新規")
     expect(mark.locator(".mantine-VisuallyHidden-root")).to_have_text("新規")
     assert mark.locator("svg").get_attribute("aria-hidden") == "true"
-    assert as_dict(cast(object, mark.evaluate(_MARK_JS)))["border"] == "0px"
+    assert as_dict(cast("object", mark.evaluate(_MARK_JS)))["border"] == "0px"
 
 
 def test_changed(open_story: OpenStory) -> None:
@@ -67,7 +69,7 @@ def test_changed(open_story: OpenStory) -> None:
     # 実行
     page = open_story("shared-diffmark--changed")
     mark = page.locator("#storybook-root > span")
-    changed = as_dict(cast(object, mark.evaluate(_MARK_JS)))
+    changed = as_dict(cast("object", mark.evaluate(_MARK_JS)))
     # 検証
     expect(mark).to_have_attribute("title", "変更")
     assert changed["drawing"] != new["drawing"]
@@ -81,7 +83,7 @@ def test_new_labeled(open_story: OpenStory) -> None:
     mark = page.locator("#storybook-root > span")
     # 検証
     expect(mark).to_have_text("新規")
-    assert as_dict(cast(object, mark.evaluate(_MARK_JS)))["border"] == "1px"
+    assert as_dict(cast("object", mark.evaluate(_MARK_JS)))["border"] == "1px"
 
 
 def test_removed(open_story: OpenStory) -> None:
@@ -92,7 +94,7 @@ def test_removed(open_story: OpenStory) -> None:
     # 実行
     page = open_story("shared-diffmark--removed")
     mark = page.locator("#storybook-root > span")
-    removed = as_dict(cast(object, mark.evaluate(_MARK_JS)))
+    removed = as_dict(cast("object", mark.evaluate(_MARK_JS)))
     # 検証
     expect(mark).to_have_attribute("title", "削除した")
     assert removed["drawing"] not in (new["drawing"], changed["drawing"])

@@ -8,7 +8,10 @@ from __future__ import annotations
 import shlex
 import sys
 import time
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # 記録を待つ上限秒数
 HOOK_WAIT_SEC = 10

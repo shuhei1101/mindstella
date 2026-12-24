@@ -7,9 +7,12 @@ import hashlib
 import json
 from collections.abc import Callable
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import builder
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # 描画のライブラリのバージョン（libraries.json の version と、取るライセンスの本文の URL に入る）
 EXTERNAL_VERSION = "1.0.0"

@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator
 from contextlib import contextmanager
-from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
-from integration.voice_button_helpers import FIELD_HEIGHT_JS, assert_buttons_inside, assert_field_height, assert_voice_buttons
-from integration.voice_wave_helpers import WAVE_SELECTOR, read_wave_bars
-from json_values import as_dicts
 from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect
 from preview_comment_helpers import read_workspace_yaml
+
+from integration.voice_button_helpers import (
+    FIELD_HEIGHT_JS,
+    assert_buttons_inside,
+    assert_field_height,
+    assert_voice_buttons,
+)
+from integration.voice_wave_helpers import WAVE_SELECTOR, read_wave_bars
+from json_values import as_dicts
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
+    from pathlib import Path
 
 # 文字起こしのサービスが起動していないときの理由（『文字起こしの可否』の detail）
 STOPPED_REASON = "文字起こしのサービスが起動していないため、音声で入力できません。"

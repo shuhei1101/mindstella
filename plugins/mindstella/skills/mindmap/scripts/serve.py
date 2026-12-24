@@ -14,21 +14,22 @@ import logging
 import os
 import re
 import shlex
-import subprocess
 import threading
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass, field
 from dataclasses import replace as dataclasses_replace
 from datetime import UTC, datetime
 from http import HTTPStatus
 from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 from urllib.parse import quote, unquote, urlsplit
 
+from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
+from starlette.responses import Response as StarletteResponse
+from starlette.responses import StreamingResponse
+
 import external_docs
-import notify
 import preview_hooks
 import state
 from builder import PREVIEW_DIR, add_file_paths, read_records
@@ -68,7 +69,12 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from external_docs import ExternalRef, ExternalResultCache, check_external_commit, resolve_external_docs
+from external_docs import (
+    ExternalRef,
+    ExternalResultCache,
+    check_external_commit,
+    resolve_external_docs,
+)
 from favorites import FAVORITES_FILE, set_favorite_from_preview
 from files_serve import (
     FILE_SECURITY_HEADERS,
@@ -85,15 +91,10 @@ from kinds import KINDS, SETTINGS_FILE, body_root, records_root
 from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
 from locations import ExternalBodyFn, location_to_dict
 from ports import PROJECT_INDEX_DEFAULT_PORT
-from preview_hooks import HookTarget, PreviewHooks, Registration
 from presets import create_preset_from_preview
-from record_types import Item, Settings, TranscriptionSettings
+from preview_hooks import HookTarget, PreviewHooks, Registration
 from settings_update import update_display
 from single_flight import SingleFlight
-from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
-from starlette.requests import Request
-from starlette.responses import Response as StarletteResponse
-from starlette.responses import StreamingResponse
 from store import (
     CHANGES_FILE,
     EDITS_FILE,
@@ -134,6 +135,15 @@ from transcriber import (
     check_availability,
 )
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    import subprocess
+    from collections.abc import AsyncIterator, Callable, Iterator, Mapping
+
+    from starlette.requests import Request
+
+    import notify
+    from record_types import Item, Settings, TranscriptionSettings
 
 logger = logging.getLogger(__name__)
 
@@ -580,9 +590,8 @@ class PreviewRegistry:
             served = self._by_id.get(workspace_id)
             # 同じ ID の別のフォルダを配っている: 配らない
             if served is not None:
-                raise WorkspaceIdConflictError(
-                    f"ワークスペースの ID が配っている別のフォルダと重なります: {workspace_id}（{served}）"
-                )
+                msg = f"ワークスペースの ID が配っている別のフォルダと重なります: {workspace_id}（{served}）"
+                raise WorkspaceIdConflictError(msg)
             # 配る前に config.yaml を検査する（合わなければ配らない）
             settings, problems = check_settings(key)
             if problems:
@@ -1136,13 +1145,15 @@ class PreviewEndpoint:
         def _write(chunk: bytes) -> None:
             """画面が閉じていれば書き出しをやめさせ、閉じていなければキューへ引き渡す。"""
             if closed.is_set():
-                raise BrokenPipeError("画面が閉じました")
+                msg = "画面が閉じました"
+                raise BrokenPipeError(msg)
             loop.call_soon_threadsafe(queue.put_nowait, chunk)
 
         def _sleep(seconds: float) -> None:
             """次の見張りまで待つ。待つ間に画面が閉じたら書き出しをやめさせる。"""
             if closed.wait(seconds):
-                raise BrokenPipeError("画面が閉じました")
+                msg = "画面が閉じました"
+                raise BrokenPipeError(msg)
 
         def _watch() -> None:
             """画面が閉じるまで書き換えを見張る。"""
@@ -1167,7 +1178,8 @@ class PreviewEndpoint:
             try:
                 while True:
                     try:
-                        chunk = await asyncio.wait_for(queue.get(), timeout=POLL_INTERVAL_SEC)
+                        async with asyncio.timeout(POLL_INTERVAL_SEC):
+                            chunk = await queue.get()
                     except TimeoutError:
                         if await request.is_disconnected():
                             return
@@ -1371,7 +1383,7 @@ def problem_response(status: int, detail: str) -> Response:
 
 def _typed_problem(status: int, detail: str, problem_type: str) -> Response:
     """`type` に problem_type を持つ `application/problem+json` の応答を作る（ほかのキーは problem_response と同じ）。"""
-    problem = as_dict(cast(object, json.loads(problem_response(status, detail).body)))
+    problem = as_dict(cast("object", json.loads(problem_response(status, detail).body)))
     problem["type"] = problem_type
     return Response(
         status=int(status),
@@ -1506,7 +1518,7 @@ def _restart_request(body: bytes) -> tuple[str | None, bool | None] | None:
     if not body.strip():
         return None, None
     try:
-        data = cast(object, json.loads(body))
+        data = cast("object", json.loads(body))
     except ValueError:
         return None
     if not is_dict(data):
@@ -1522,7 +1534,7 @@ def _restart_request(body: bytes) -> tuple[str | None, bool | None] | None:
 
 def _stage_problem(error: ApiError) -> Response:
     """ApiError を、失敗した段階を拡張のメンバー stage に入れた problem+json にする。"""
-    problem = as_dict(cast(object, json.loads(problem_response(error.status, error.detail).body)))
+    problem = as_dict(cast("object", json.loads(problem_response(error.status, error.detail).body)))
     problem["stage"] = error.stage
     return Response(
         status=error.status,
@@ -1665,7 +1677,8 @@ def seen_response(context: ServeContext, thread_id: str, *, origin: str | None) 
         thread = next((item for item in load_threads(context.root) if item.id == thread_id), None)
         # 無いスレッド
         if thread is None:
-            raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+            msg = f"スレッドがありません: {thread_id}"
+            raise ThreadNotFoundError(msg)
         # 未読が無い: 鍵を取らず、書き込まずに空を返却する
         if all(post.seen for post in thread.posts):
             seen: list[str] = []
@@ -1721,7 +1734,7 @@ def reload_log_response(
             HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "application/json か text/plain（UTF-8）で送ってください"
         )
     try:
-        data = cast(object, json.loads(body.decode("utf-8")))
+        data = cast("object", json.loads(body.decode("utf-8")))
     except ValueError:
         return problem_response(HTTPStatus.BAD_REQUEST, "本文は JSON で送ってください")
     if not is_dict(data):
@@ -2018,7 +2031,8 @@ def patch_thread_status(root: Path, thread_id: str, data: dict[str, object]) -> 
     status = data.get("status")
     reason = data.get("reason")
     if reason is not None and not isinstance(reason, str):
-        raise ArgumentError("reason", "文字列を渡してください")
+        msg = "reason"
+        raise ArgumentError(msg, "文字列を渡してください")
     at = now_utc()
     result = edit_threads(
         root,
@@ -2063,7 +2077,7 @@ def write_response(
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
     try:
-        data = cast(object, json.loads(body.decode("utf-8")))
+        data = cast("object", json.loads(body.decode("utf-8")))
     except ValueError:
         data = None
     # JSON として読み込めないか、オブジェクトでない
@@ -2133,7 +2147,7 @@ def error_response(error: MindmapError) -> Response:
         response = problem_response(HTTPStatus.CONFLICT, detail)
         # まとめて送信するでは、合わないコメントを全て返却する
         if error.stale:
-            problem = as_dict(cast(object, json.loads(response.body)))
+            problem = as_dict(cast("object", json.loads(response.body)))
             problem["stale"] = [{"id": item, "reason": reason} for item, reason in error.stale]
             return Response(
                 status=response.status,
@@ -2148,7 +2162,7 @@ def error_response(error: MindmapError) -> Response:
         return problem_response(HTTPStatus.CONFLICT, detail)
     # 書き込めない編集は、全てを返却する
     if isinstance(error, EditsBlockedError):
-        problem = as_dict(cast(object, json.loads(problem_response(HTTPStatus.CONFLICT, detail).body)))
+        problem = as_dict(cast("object", json.loads(problem_response(HTTPStatus.CONFLICT, detail).body)))
         problem["blocked"] = [
             {"id": entry.id, "reason": entry.reason, "detail": entry.detail, "refs": entry.refs}
             for entry in error.blocked
@@ -2338,7 +2352,7 @@ def _transcription_settings(root: Path) -> TranscriptionSettings | Response:
 
 def _unavailable_response(reason: UnavailableReason) -> Response:
     """使用できない理由を本文の reason に追加した 503 の応答を作る。"""
-    problem = as_dict(cast(object, json.loads(
+    problem = as_dict(cast("object", json.loads(
         problem_response(HTTPStatus.SERVICE_UNAVAILABLE, UNAVAILABLE_DETAILS[reason]).body
     )))
     problem["reason"] = reason

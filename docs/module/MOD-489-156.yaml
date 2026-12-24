@@ -77,7 +77,7 @@ diagrams:
       ```
 notes:
   モジュールの読み込み: サーバーはパッケージとして入れず、『常駐サーバーの起動の確認』（`ensure_server.py`）が `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/server.py` を起動する。起動したファイルのフォルダが `sys.path` の先頭に入るので、各モジュールは `import store` のように同じフォルダの名前で読む。単体テストは `tests/unit/scripts/conftest.py` で `plugins/mindstella/skills/mindmap/scripts` を `sys.path` に追加して同じ名前で読む
-  標準出力: サーバーのどのモジュールも `print` を使わず、記録は `logging` で書く（出力先は『server_log.py』が決める。『常駐サーバーの起動の確認』が `~/.mindmap/server.log` を指定し、標準出力と標準エラーを `~/.mindmap/server-start.log` へつなぐ）
+  標準出力: サーバーのどのモジュールも `print` を使わず、記録は `logging` で書く（出力先は『server_log.py』が決める。『常駐サーバーの起動の確認』が `~/.mindmap/server.log` を指定し、標準出力と標準エラーを `~/.mindmap/server-start.log` へつなぐ）。起動スクリプトとフックが呼ぶ `check_env.py`・`ensure_server.py`・`inject_session.py`・`launch.py`・`register.py`・`reset_unread.py`・`resume_fallback.py`・`session_hook.py` と、反映作業のスクリプトが使用する `reflection_restart.py` は、標準出力・標準エラーへの出力が仕様のため `print` を使用する。ほかのモジュールの `print` は ruff の `T20` で検知する。`T20` は、`file` に変数を指定した `print`（`print(line, file=out)` など）を検知しない
   ツールを動かすスレッド: 'MCP の SDK は同期の関数のツールを作業スレッドで呼ぶ。複数のセッションのツールの呼び出しが並ぶため、書き換えは今までどおりプロセスの中の 1 本の鍵とワークスペースのロックで順にする'
   依存の向き: |-
     `plugins/mindstella/skills/mindmap/scripts/` のモジュールを次の層に分ける。上の層は下の層を import し、下の層は上の層を import しない（関数の中の import と `TYPE_CHECKING` の中の import も含む）。同じ層のモジュールは、層の列が「互いに import しない」の層だけ互いに import しない。新規のモジュールはどれかの層に追加する
@@ -108,7 +108,7 @@ notes:
 
     | 値 | 型の付け方 |
     | --- | --- |
-    | 構造を確認していない値（`json.loads`・`yaml.safe_load`・要求のパスの引数・動的に読み込んだ関数の戻り値） | `cast(object, ...)` で受け、既存の確認（`is_dict`・`is_list`・`isinstance`）で型を絞り込む |
+    | 構造を確認していない値（`json.loads`・`yaml.safe_load`・要求のパスの引数・動的に読み込んだ関数の戻り値） | `cast("object", ...)` で受け、既存の確認（`is_dict`・`is_list`・`isinstance`）で型を絞り込む |
     | スキーマの検証を通った値と、同梱のファイルの値 | `store.py` の `as_dict`・`as_dicts`・`as_str` などで参照する。`store.py` を import できない層では、`TypedDict` へ `cast` する |
     | `argparse` の解析結果 | `argparse.Namespace` を継承した `_CliArgs` を `parse_args` の `namespace` に指定する。属性は注釈のみで記載し、値を持たせない（値があると、`add_argument` の既定値が適用されない） |
     | `urlopen` などの HTTP の応答 | `cast("HTTPResponse", ...)` で受ける |
@@ -124,4 +124,22 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `_CliArgs`（`check_env.py`・`ensure_server.py`・`register.py`・`launch.py`・`session_hook.py`・`resume_fallback.py`・`lint_imports.py`） | `argparse`・`Namespace`・引数・オプション | 無い | 別に新規作成する。スクリプトごとに引数が違い、共通の属性を持たない。標準ライブラリのみで動くスクリプトのため、`pydantic` のモデルにしない |
+  lint の規則に合わせた記載方法: |-
+    ruff の規則に合わせて、次のとおり記載する。
+
+    <!-- table: {"kind": "data"} -->
+
+    | 対象 | 記載方法 | 規則 |
+    | --- | --- | --- |
+    | 型の注釈のみに使用する import | `if TYPE_CHECKING:` の中に記載する。実行時に参照する型（MCP のツールの引数の型、`get_type_hints` で解決する型）は外に記載する | `TC001`・`TC002`・`TC003` |
+    | `cast` の型 | 文字列で記載する | `TC006` |
+    | 例外のメッセージ | 変数に代入してから例外に指定する | `EM` |
+    | ログのメッセージ | f-string を使用せず、`%s` と引数で指定する | `G004` |
+    | 処理の打ち切り | `asyncio.wait_for` ではなく `asyncio.timeout` を使用する | `TID251` |
+
+    <!-- /table -->
+
+    `migrations/` の既存スクリプトは変更できないため、違反を `pyproject.toml` の `per-file-ignores` にファイルごとに記録する。新規の手順は記録せず、規則に従う。
+
+    循環的複雑度（`C901`）の違反がある既存のファイルも、同じく `per-file-ignores` に記録する。検査の合格のみを目的に関数を分割しない。
 visibility: internal

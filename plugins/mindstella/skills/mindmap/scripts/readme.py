@@ -120,9 +120,8 @@ def write_readme(
     except OSError as error:
         # 書き込めなかった一時ファイルは残さない
         temp.unlink(missing_ok=True)
-        raise WriteFailedError(
-            f"書き込めませんでした: {path}（{error.strerror or error}）"
-        ) from error
+        msg = f"書き込めませんでした: {path}（{error.strerror or error}）"
+        raise WriteFailedError(msg) from error
     return True
 
 

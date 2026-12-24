@@ -3,13 +3,25 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 import yaml
+
 from json_values import as_dicts
-from workspace_fixtures import CallTool, MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from pathlib import Path
+
+    from workspace_fixtures import (
+        CallTool,
+        MakeItem,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        WriteThreads,
+    )
 
 # 実例と同じ件数（資料・検討事項・用語・スレッド）
 DOC_COUNT = 136

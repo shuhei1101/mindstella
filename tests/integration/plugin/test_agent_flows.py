@@ -14,14 +14,12 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
 from dataclasses import dataclass
-from http.client import HTTPResponse
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_dicts, as_list, as_str
 from launch_fixtures import PLUGIN_DIR
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
@@ -36,6 +34,11 @@ from workspace_fixtures import (
     McpServer,
     free_port,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from http.client import HTTPResponse
+    from pathlib import Path
 
 # エージェントフローの配信元の ID
 SOURCE_ID = "mindstella-agent-flows"
@@ -73,15 +76,15 @@ class AgentFlowWorld:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
             with cast("HTTPResponse", opener.open(request, timeout=HTTP_TIMEOUT_SEC)) as response:
-                return response.status, as_dict(cast(object, json.loads(response.read() or b"{}")))
+                return response.status, as_dict(cast("object", json.loads(response.read() or b"{}")))
         except urllib.error.HTTPError as error:
-            return error.code, as_dict(cast(object, json.loads(error.read() or b"{}")))
+            return error.code, as_dict(cast("object", json.loads(error.read() or b"{}")))
 
     def pi_sources(self) -> list[dict[str, object]]:
         """project-index の端末の設定の配信元の行を返却する。"""
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with cast("HTTPResponse", opener.open(f"http://{LISTEN_HOST}:{self.pi_port}/settings/sources", timeout=HTTP_TIMEOUT_SEC)) as response:
-            return as_dicts(as_dict(cast(object, json.loads(response.read())))["sources"])
+            return as_dicts(as_dict(cast("object", json.loads(response.read())))["sources"])
 
     def pi_client(self) -> McpClient:
         """project-index の文書の MCP へつなぐ。"""
@@ -153,7 +156,7 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
 def _flow_files() -> list[dict[str, object]]:
     """プラグインの `agent-flows/` のエージェントフローを、ファイルの名前の順に読み込む。"""
     return [
-        as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+        as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
         for path in sorted((PLUGIN_DIR / "agent-flows").glob("*.yaml"))
         if path.name != "project-index.yaml"
     ]
@@ -184,7 +187,7 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
     # 検証
     for flow_id, result in found.items():
         assert result.is_error is False, result.text
-        items = as_dicts(as_dict(cast(object, json.loads(result.text)))["items"])
+        items = as_dicts(as_dict(cast("object", json.loads(result.text)))["items"])
         assert [item["id"] for item in items] == [flow_id]
     row = next(row for row in world.pi_sources() if row["id"] == SOURCE_ID)
     assert row["config"] == [str(world.plugin_dir / "agent-flows" / "project-index.yaml")]

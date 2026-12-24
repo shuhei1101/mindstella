@@ -1039,14 +1039,14 @@ functions:
       description: なし
     process: |-
       1. まとまりを読み（`load_changes`）、その `last_seq` と `at` で書く（`save_turn_point`。状態のフォルダは `state.state_root()`）
-      2. `WriteFailedError`・`OSError` の場合、`[mindstella] 今回の差分の始まりを記録できません: {理由}` を標準エラーに 1 行出して戻る（制約「置き換える順」の巻き戻しの範囲に含めない）
+      2. `WriteFailedError`・`OSError` の場合、`今回の差分の始まりを記録できません: {理由}` を `logger.warning` で 1 行記録して戻る（制約「置き換える順」の巻き戻しの範囲に含めない）
     unit_tests:
       - name: test_record_turn_point_when_write_fails
         case: 異常
         summary: 書けなくても送信を取り消さない
         condition: '`save_turn_point` が `WriteFailedError` を送出する'
         mock: '`save_turn_point`'
-        expected: 例外を送出せず、標準エラーに `今回の差分の始まりを記録できません` の 1 行
+        expected: 例外を送出せず、警告のログ（`caplog`）に `今回の差分の始まりを記録できません` の 1 行
 visibility: internal
 notes:
   ローカルルールへのコメント: |-

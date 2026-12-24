@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_dict
 from session_fixtures import SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # Webhook の設定のファイルの場所を受ける環境変数
 WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"

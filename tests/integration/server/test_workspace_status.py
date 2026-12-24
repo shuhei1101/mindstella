@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import shutil
 import time
-from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from json_values import as_dicts, as_str
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
 
 from .test_work_done_notify import FakeWebhook
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # 落ちたことを見回る間隔を上書きする環境変数と、テストの間に見回らない値（秒）
 CRASH_WATCH_INTERVAL_ENV = "MINDSTELLA_CRASH_WATCH_INTERVAL"

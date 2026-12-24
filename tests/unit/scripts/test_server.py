@@ -10,25 +10,30 @@ import re
 import socket
 import threading
 import time
-from collections.abc import Callable, Coroutine, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 from urllib.parse import urlparse
+
+import pytest
+from context_fixtures import FakeContext
+from mcp.types import CallToolResult, TextContent, Tool
+from sse_starlette.sse import AppStatus
+from starlette.applications import Starlette
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
+from starlette.testclient import TestClient
 
 import claude_input
 import commands
 import external_docs
-import httpx2
 import migrator
 import notify
-import pytest
 import serve
 import server
 import startup
 import stop_after_response
 import store
-from context_fixtures import FakeContext
 from errors import (
     ArgumentError,
     NotMindStellaSessionError,
@@ -36,21 +41,21 @@ from errors import (
     WorkspaceNotFoundError,
 )
 from fakes import fake_like, ignoring_args
-from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_dicts, as_list
-from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult, TextContent, Tool
 from ports import PROJECT_INDEX_DEFAULT_PORT
-from sse_starlette.sse import AppStatus
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.responses import PlainTextResponse
-from starlette.routing import Route
-from starlette.testclient import TestClient
 from state import SessionState, update_session
-from transcriber import Transcriber
 from voice_paste import VoicePasteTranscriber
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Coroutine, Iterator
+
+    import httpx2
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+    from mcp.server.mcpserver import MCPServer
+    from starlette.requests import Request
+
+    from transcriber import Transcriber
 
 # build_server が登録するツールの名前（インターフェース定義『MCP サーバーの起動』）
 EXPECTED_TOOL_NAMES = (
@@ -211,7 +216,8 @@ class _RaisingHttpServer(_FakeHttpServer):
     def run(self, sockets: list[socket.socket] | None = None) -> None:
         """ソケットを記録してから、例外で戻る。"""
         super().run(sockets)
-        raise RuntimeError("サーバーが落ちました")
+        msg = "サーバーが落ちました"
+        raise RuntimeError(msg)
 
 
 class _SessionRecorder(serve.PreviewRegistry):
@@ -959,9 +965,9 @@ def test_build_server_when_relative_workspace(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert cast(object, result.structured_content) is not None
-    assert as_dict(cast(object, result.structured_content))["added"] == []
-    assert as_dict(cast(object, result.structured_content))["changed"] == []
+    assert cast("object", result.structured_content) is not None
+    assert as_dict(cast("object", result.structured_content))["added"] == []
+    assert as_dict(cast("object", result.structured_content))["changed"] == []
 
 
 def test_build_server_when_user_choices(
@@ -983,8 +989,8 @@ def test_build_server_when_user_choices(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert cast(object, result.structured_content) is not None
-    assert [item["id"] for item in as_dicts(as_dict(cast(object, result.structured_content))["items"])] == ["D-1"]
+    assert cast("object", result.structured_content) is not None
+    assert [item["id"] for item in as_dicts(as_dict(cast("object", result.structured_content))["items"])] == ["D-1"]
     assert snapshot_tree(root) == before
 
 
@@ -1005,7 +1011,7 @@ def test_build_server_when_set_favorite(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert cast(object, result.structured_content) == {"favorites": ["A-1"], "changed": True}
+    assert cast("object", result.structured_content) == {"favorites": ["A-1"], "changed": True}
     assert discarded == [root]
 
 
@@ -1084,7 +1090,7 @@ def test_call_tool() -> None:
     result = server.call_tool(lambda: {"id": "D-1"}, write_lock=threading.Lock())
     # 検証
     assert result.is_error is False
-    assert cast(object, result.structured_content) == {"id": "D-1"}
+    assert cast("object", result.structured_content) == {"id": "D-1"}
 
 
 def test_call_tool_when_mindmap_error() -> None:
@@ -1092,7 +1098,8 @@ def test_call_tool_when_mindmap_error() -> None:
 
     def _handler() -> dict[str, object]:
         """ワークスペースが無いエラーを送出する。"""
-        raise WorkspaceNotFoundError("ワークスペースがありません: /x")
+        msg = "ワークスペースがありません: /x"
+        raise WorkspaceNotFoundError(msg)
 
     # 実行
     result = server.call_tool(_handler, write_lock=threading.Lock())
@@ -1106,7 +1113,8 @@ def test_call_tool_when_unexpected_error() -> None:
 
     def _handler() -> dict[str, object]:
         """想定していない例外を送出する。"""
-        raise KeyError("x")
+        msg = "x"
+        raise KeyError(msg)
 
     # 実行
     result = server.call_tool(_handler, write_lock=threading.Lock())
@@ -1170,7 +1178,7 @@ def test_call_tool_when_render() -> None:
     # 検証
     assert result.is_error is False
     assert _text_of(result) == "全 1 件"
-    assert cast(object, result.structured_content) is None
+    assert cast("object", result.structured_content) is None
 
 
 def test_ok_result() -> None:
@@ -1178,7 +1186,7 @@ def test_ok_result() -> None:
     # 実行
     result = server.ok_result({"title": "問い"})
     # 検証
-    assert cast(object, result.structured_content) == {"title": "問い"}
+    assert cast("object", result.structured_content) == {"title": "問い"}
     assert _text_of(result) == json.dumps({"title": "問い"}, ensure_ascii=False)
     assert _text_of(result) == '{"title": "問い"}'
 
@@ -1189,7 +1197,7 @@ def test_text_result() -> None:
     result = server.text_result("全 2 件・合計 300 文字")
     # 検証
     assert _text_of(result) == "全 2 件・合計 300 文字"
-    assert cast(object, result.structured_content) is None
+    assert cast("object", result.structured_content) is None
     assert result.is_error is False
 
 
@@ -1454,8 +1462,8 @@ def test_build_server_when_not_hand_back_open_tasks(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert cast(object, result.structured_content) is not None
-    assert as_dict(cast(object, result.structured_content))["added"] == ["T-1"]
+    assert cast("object", result.structured_content) is not None
+    assert as_dict(cast("object", result.structured_content))["added"] == ["T-1"]
 
 
 def test_build_server_registers_external_doc(
@@ -1695,7 +1703,7 @@ def test_build_server_when_items_schema() -> None:
     ] * 4
     item_types = ("AdoptItem", "ReplyItem", "StatusItem", "UpdateItem")
     rows = [
-        as_dict(as_dict(cast(object, schemas[name]["$defs"]))[item_type])
+        as_dict(as_dict(cast("object", schemas[name]["$defs"]))[item_type])
         for name, item_type in zip(names, item_types, strict=True)
     ]
     assert all("description" in as_dict(key) for row in rows for key in as_dict(row["properties"]).values())
@@ -1736,8 +1744,8 @@ def test_build_server_when_items_partially_rejected(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is False
-    assert cast(object, result.structured_content) is not None
-    first, second = as_dicts(as_dict(cast(object, result.structured_content))["items"])
+    assert cast("object", result.structured_content) is not None
+    first, second = as_dicts(as_dict(cast("object", result.structured_content))["items"])
     assert (first["id"], first["changed"]) == ("TH-1", True)
     assert (sorted(second), second["id"]) == (["error", "id"], "TH-9")
 
@@ -1767,7 +1775,7 @@ def _post_mcp(client: TestClient, message: dict[str, object], session_id: str | 
 def _event_data(response: httpx2.Response) -> dict[str, object]:
     """応答のストリームの、最後の data の行の JSON を返却する。"""
     rows = [line.removeprefix("data:") for line in response.text.splitlines() if line.startswith("data:")]
-    return as_dict(cast(object, json.loads(rows[-1])))
+    return as_dict(cast("object", json.loads(rows[-1])))
 
 
 def test_build_server_when_server_stop() -> None:

@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from playwright.sync_api import Locator, Page, expect
 from preview_embedded_files_helpers import CLIP_MP4
-from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
-from workspace_fixtures import MakeItem
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from preview_fixture_types import WriteReviewPreview
+
+    from workspace_fixtures import MakeItem
 
 # 部品を開く資料の ID とタイトル（詳細の全画面のモーダルの読み上げの名前になる）
 ESCAPE_DOC_ID = "A-1"

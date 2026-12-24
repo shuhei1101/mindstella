@@ -8,13 +8,17 @@ import os
 import socket
 import sys
 import threading
-from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+import pytest
 
 import port_helpers
-import pytest
-from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
+    from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
 
 # このファイルを基準にしたリポジトリの直下（tests/unit/scripts の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
@@ -58,7 +62,8 @@ def block_live_project_index(monkeypatch: pytest.MonkeyPatch) -> None:
     def _connect(self: socket.socket, address: tuple[str, int] | str | bytes) -> None:
         """既定のポートへの接続だけを断り、ほかは本物の接続を呼ぶ。"""
         if isinstance(address, tuple) and address[1] == LIVE_PROJECT_INDEX_PORT:
-            raise AssertionError(f"端末の project-index へつなごうとしました: {address}")
+            msg = f"端末の project-index へつなごうとしました: {address}"
+            raise AssertionError(msg)
         connect(self, address)
 
     monkeypatch.setattr(socket.socket, "connect", _connect)
@@ -76,7 +81,8 @@ def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
     import mdmark_ref
 
     def _unreachable() -> str:
-        raise mdmark_ref.RefLookupError("単体テストでは問い合わせない", retry_at=None)
+        msg = "単体テストでは問い合わせない"
+        raise mdmark_ref.RefLookupError(msg, retry_at=None)
 
     monkeypatch.setattr(mdmark_ref, "fetch_develop_version", _unreachable, raising=False)
     monkeypatch.setattr(mdmark_ref, "_resolver", None)
@@ -141,7 +147,8 @@ def failing_replace() -> FailingReplace:
             """置き換え先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルへの置き換え
             if Path(dst).name == target_name:
-                raise OSError("置き換えできません")
+                msg = "置き換えできません"
+                raise OSError(msg)
             # それ以外は本物で置き換える
             real_replace(src, dst)
 
@@ -169,7 +176,8 @@ def failing_write_text(monkeypatch: pytest.MonkeyPatch) -> FailingWriteText:
             """書き込む先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルへの書き込み
             if self.name == target_name:
-                raise OSError("書き込めません")
+                msg = "書き込めません"
+                raise OSError(msg)
             # それ以外は本物で書き込む
             return real_write_text(self, data, encoding=encoding, errors=errors, newline=newline)
 

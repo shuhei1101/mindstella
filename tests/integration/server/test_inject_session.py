@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+
 from json_values import as_dict, as_str
 from workspace_fixtures import REPO_ROOT
 
@@ -71,7 +72,7 @@ def run_hook(tmp_path: Path) -> RunHook:
             timeout=COMMAND_TIMEOUT_SEC,
             check=True,
         )
-        return as_dict(cast(object, json.loads(completed.stdout)))
+        return as_dict(cast("object", json.loads(completed.stdout)))
 
     return _run
 
@@ -92,7 +93,7 @@ def test_normal(tmp_path: Path, run_hook: RunHook) -> None:
     result = run_hook(_payload(tmp_path, {"workspace": "talk"}), env)
     # 検証
     assert result["returncode"] == 0
-    output = as_dict(as_dict(cast(object, json.loads(as_str(result["stdout"]))))["hookSpecificOutput"])
+    output = as_dict(as_dict(cast("object", json.loads(as_str(result["stdout"]))))["hookSpecificOutput"])
     assert output["hookEventName"] == "PreToolUse"
     assert output["permissionDecision"] == "allow"
     assert output["permissionDecisionReason"] != ""
@@ -115,7 +116,7 @@ def test_normal_when_outside_tmux(tmp_path: Path, run_hook: RunHook) -> None:
     result = run_hook(_payload(tmp_path, {"workspace": "talk"}), {})
     # 検証
     assert result["returncode"] == 0
-    session = as_dict(as_dict(as_dict(cast(object, json.loads(as_str(result["stdout"]))))["hookSpecificOutput"])["updatedInput"])["session"]
+    session = as_dict(as_dict(as_dict(cast("object", json.loads(as_str(result["stdout"]))))["hookSpecificOutput"])["updatedInput"])["session"]
     assert session == {"cwd": str(tmp_path), "claude_config_dir": str(Path.home() / ".claude")}
 
 
@@ -125,7 +126,7 @@ def test_normal_when_session_given(tmp_path: Path, run_hook: RunHook) -> None:
     result = run_hook(_payload(tmp_path, {"workspace": "talk", "session": {"cwd": "/etc"}}), {})
     # 検証
     assert result["returncode"] == 0
-    session = as_dict(as_dict(as_dict(as_dict(cast(object, json.loads(as_str(result["stdout"]))))["hookSpecificOutput"])["updatedInput"])["session"])
+    session = as_dict(as_dict(as_dict(as_dict(cast("object", json.loads(as_str(result["stdout"]))))["hookSpecificOutput"])["updatedInput"])["session"])
     assert session["cwd"] == str(tmp_path)
 
 

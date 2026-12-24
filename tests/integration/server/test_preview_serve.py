@@ -6,14 +6,14 @@ import re
 import shutil
 import sys
 import textwrap
-from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import quote, urlsplit
 
 import yaml
+
 from external_access_helpers import read_settled_hook_lines, recording_hook
 from json_values import as_dict, as_dicts, as_list, as_str
 from session_fixtures import SessionWorld, wait_until
@@ -26,8 +26,12 @@ from workspace_fixtures import (
     write_yaml,
 )
 
-from .fixture_types import MakeItem, MakeWorkspace, StartServer
 from .http_helpers import http_request
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from .fixture_types import MakeItem, MakeWorkspace, StartServer
 
 # 許可するホスト名を引き渡す環境変数と、許可するホスト名
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
@@ -356,7 +360,7 @@ def test_error_when_serving_not_resumable(session_world: SessionWorld) -> None:
     )
     other_config = _workspace_folder(world, other_id) / ".mindstella" / "config.yaml"
     replaced_config = _workspace_folder(world, replaced_id) / ".mindstella" / "config.yaml"
-    other_settings = as_dict(cast(object, yaml.safe_load(other_config.read_text(encoding="utf-8"))))
+    other_settings = as_dict(cast("object", yaml.safe_load(other_config.read_text(encoding="utf-8"))))
     assert other_settings["id"] == other_id
     shutil.rmtree(_workspace_folder(world, removed_id))
     replaced_config.write_text(other_config.read_text(encoding="utf-8"), encoding="utf-8")

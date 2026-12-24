@@ -5,50 +5,55 @@ from __future__ import annotations
 import json
 import logging
 import os
-from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-import builder
-import commands
-import errors
-import migrator
 import payload_helpers
 import pytest
-import read_point
-import readme
-import state
-import store
 import yaml
-from errors import (
-    ArgumentError,
-    SchemaMismatchError,
-    WorkspaceNotFoundError,
-)
 from export_helpers import (
     make_fetch,
     make_responses,
     mdmark_url,
     write_export_preview_dir,
 )
-from external_docs import ExternalRef
-from fakes import ignoring_args
-from fixture_types import (
-    FailingReplace,
-    MakeItem,
-    MakeLegacyWorkspace,
-    MakePost,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteThreads,
+
+import builder
+import commands
+import errors
+import migrator
+import read_point
+import readme
+import state
+import store
+from errors import (
+    ArgumentError,
+    SchemaMismatchError,
+    WorkspaceNotFoundError,
 )
+from fakes import ignoring_args
 from json_values import as_dict, as_dicts, as_list
 from tool_inputs import AdoptItem, ReplyItem, StatusItem, UpdateItem
 from versions import parse_release_version
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_of
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator
+    from pathlib import Path
+
+    from fixture_types import (
+        FailingReplace,
+        MakeItem,
+        MakeLegacyWorkspace,
+        MakePost,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteThreads,
+    )
+
+    from external_docs import ExternalRef
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"
@@ -91,25 +96,25 @@ def _counting_lock(calls: list[int]) -> Callable[[], AbstractContextManager[None
 
 def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))))
     return as_dicts(data["items"])
 
 
 def _read_history(root: Path) -> dict[str, object]:
     """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
-    data = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))
+    data = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))))
     return as_dict(data["items"])
 
 
 def _read_changes(root: Path) -> dict[str, object]:
     """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
-    return as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
+    return as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))))
 
 
 class _FakeRegistry:
@@ -789,7 +794,8 @@ def _concurrent_once(
         # 1 回目: project-index が間に書き込んだ状態にする
         if len(calls) == 1:
             write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [item]})
-            raise errors.ConcurrentWriteError("decisions.yaml")
+            msg = "decisions.yaml"
+            raise errors.ConcurrentWriteError(msg)
         return real(*args, **kwargs)
 
     return _save
@@ -797,7 +803,8 @@ def _concurrent_once(
 
 def _always_concurrent(*args: object, **kwargs: object) -> None:
     """いつも ConcurrentWriteError を送出する。"""
-    raise errors.ConcurrentWriteError("decisions.yaml")
+    msg = "decisions.yaml"
+    raise errors.ConcurrentWriteError(msg)
 
 
 def test_run_adopt_when_concurrent_write(
@@ -1359,7 +1366,7 @@ def test_run_commit_when_docs_completed(
     assert payload["completed_docs"] == completed
     assert ("A-1" in as_list(payload["changed"])) is doc_in_set
     assert _read_items(root, "docs.yaml")[0]["status"] == doc_status
-    assert cast(object, json.loads(_open_decisions_path(root).read_text(encoding="utf-8"))) == {"decisions": open_decisions}
+    assert cast("object", json.loads(_open_decisions_path(root).read_text(encoding="utf-8"))) == {"decisions": open_decisions}
 
 
 def _skip_completion(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1372,7 +1379,8 @@ def _fail_open_decisions(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _save(*_args: object, **_kwargs: object) -> None:
         """書き込めないとして WriteFailedError を送出する。"""
-        raise errors.WriteFailedError("書き込めませんでした: open_decisions.json（置き換えできません）")
+        msg = "書き込めませんでした: open_decisions.json（置き換えできません）"
+        raise errors.WriteFailedError(msg)
 
     monkeypatch.setattr(commands, "save_open_decisions", _save)
 

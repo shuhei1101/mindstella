@@ -41,9 +41,8 @@ def parse_release_version(text: str) -> Version:
     matched = VERSION_PATTERN.fullmatch(text.strip())
     # バージョンの形式でない
     if matched is None:
-        raise ValueError(
-            f"版の形が違います: {text}（v{{メジャー}}.{{マイナー}}.{{パッチ}} で書いてください）"
-        )
+        msg = f"版の形が違います: {text}（v{{メジャー}}.{{マイナー}}.{{パッチ}} で書いてください）"
+        raise ValueError(msg)
     major, minor, patch = (int(part) for part in matched.groups())
     return Version(major, minor, patch)
 

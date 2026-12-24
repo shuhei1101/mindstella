@@ -9,12 +9,17 @@ import signal
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
 from server_watchdog import POLL_SEC, TERM_WAIT_SEC, spawn
-from workspace_fixtures import McpServer
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from workspace_fixtures import McpServer
 
 # 眠り続けるだけのプロセス（SIGTERM を受けると終わる）
 SLEEPER = [sys.executable, "-c", "import time; time.sleep(3600)"]

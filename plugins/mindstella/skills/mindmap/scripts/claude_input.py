@@ -14,15 +14,17 @@ import re
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import state
 from inject_session import PROC_DIR, process_started_at
 from rules import Rule, load_rules
 from store import is_dict, is_list
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -438,7 +440,7 @@ def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, tex
             complete = appended[: appended.rfind(b"\n") + 1]
             for line in complete.splitlines():
                 try:
-                    record = cast(object, json.loads(line))
+                    record = cast("object", json.loads(line))
                 except ValueError:
                     # 読み込めない行は飛ばす
                     continue

@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import importlib.util
-from collections.abc import Callable
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_list
-from migration_helpers import MigrationScript
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from migration_helpers import MigrationScript
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "rename_type_keys.py"
@@ -120,10 +124,10 @@ def test_migrate(rename_type_keys: MigrationScript, tmp_path: Path) -> None:
     # 実行
     changed = rename_type_keys.migrate(tmp_path)
     # 検証
-    saved_tasks = as_dict(cast(object, yaml.safe_load(tasks_path.read_text(encoding="utf-8"))))
-    saved_docs = as_dict(cast(object, yaml.safe_load(docs_path.read_text(encoding="utf-8"))))
-    saved_history = as_dict(cast(object, yaml.safe_load(history_path.read_text(encoding="utf-8"))))
-    saved_edits = as_dict(cast(object, yaml.safe_load(edits_path.read_text(encoding="utf-8"))))
+    saved_tasks = as_dict(cast("object", yaml.safe_load(tasks_path.read_text(encoding="utf-8"))))
+    saved_docs = as_dict(cast("object", yaml.safe_load(docs_path.read_text(encoding="utf-8"))))
+    saved_history = as_dict(cast("object", yaml.safe_load(history_path.read_text(encoding="utf-8"))))
+    saved_edits = as_dict(cast("object", yaml.safe_load(edits_path.read_text(encoding="utf-8"))))
     assert changed == [
         ".mindstella/tasks.yaml",
         ".mindstella/docs.yaml",

@@ -8,19 +8,11 @@ import re
 import socket
 import threading
 from collections import Counter
-from collections.abc import Callable, Iterator
-from pathlib import Path
-from typing import ClassVar, cast, override
+from typing import TYPE_CHECKING, ClassVar, cast, override
 
-import builder
-import errors
-import mdmark_ref
 import payload_helpers
 import pytest
-import read_point
-import store
 import yaml
-from errors import SchemaMismatchError, WriteFailedError
 from export_helpers import (
     Mdmark,
     Script,
@@ -35,10 +27,22 @@ from export_helpers import (
     package_url,
     write_export_preview_dir,
 )
+
+import builder
+import errors
+import mdmark_ref
+import read_point
+import store
+from errors import SchemaMismatchError, WriteFailedError
 from fakes import fake_like
-from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import ADOPTED_OPTIONS, DEFAULT_TIMESTAMP, RECORD_DIR
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+    from pathlib import Path
+
+    from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 
 # 書き出した日時
 BUILT_AT = "2026-10-02T08:00:00+00:00"
@@ -47,7 +51,7 @@ BUILT_AT = "2026-10-02T08:00:00+00:00"
 def _read_embedded(html: str) -> dict[str, object]:
     """HTML の mindmap-data の要素の中身を JSON として読み込む。"""
     inner = html.split(builder.DATA_OPEN, 1)[1].split("</script>", 1)[0]
-    return as_dict(cast(object, json.loads(inner)))
+    return as_dict(cast("object", json.loads(inner)))
 
 
 def test_read_records(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -296,7 +300,7 @@ def test_escape_for_script() -> None:
     assert "<" not in escaped
     assert ">" not in escaped
     assert "&" not in escaped
-    assert cast(object, json.loads(escaped)) == original
+    assert cast("object", json.loads(escaped)) == original
 
 
 def test_derive_preview_values(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -379,7 +383,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
 def _failing_fetch(url: str) -> bytes:
     """どの URL も取れない fetch の代わり。"""
-    raise errors.DownloadFailedError(f"取れませんでした: {url}")
+    msg = f"取れませんでした: {url}"
+    raise errors.DownloadFailedError(msg)
 
 
 def _assert_in_order(text: str, parts: list[str]) -> None:
@@ -1108,7 +1113,7 @@ def _syntax_files() -> dict[str, bytes]:
 def _write_syntax_row(folder: Path, files: dict[str, bytes], *, omit: str | None = None) -> None:
     """プレビューのフォルダの libraries.json に、色分けのライブラリの行（omit のパスを除いた files の integrity）を追加する。"""
     path = folder / builder.LIBRARIES_FILE
-    rows = as_list(cast(object, json.loads(path.read_text(encoding="utf-8"))))
+    rows = as_list(cast("object", json.loads(path.read_text(encoding="utf-8"))))
     rows.append(
         {
             "package": SYNTAX_PACKAGE,
@@ -1176,7 +1181,7 @@ def _syntax_responses(files: dict[str, bytes]) -> dict[str, bytes]:
 def _import_map_of(html: str) -> dict[str, str]:
     """HTML の import map の imports を返却する。"""
     text = html.split('<script type="importmap">', 1)[1].split("</script>", 1)[0]
-    return cast("dict[str, str]", as_dict(cast(object, json.loads(text)))["imports"])
+    return cast("dict[str, str]", as_dict(cast("object", json.loads(text)))["imports"])
 
 
 def test_build_syntax_import_map() -> None:

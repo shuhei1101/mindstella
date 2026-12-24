@@ -6,18 +6,12 @@ import json
 import re
 import threading
 import time
-from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from typing import cast, override
+from typing import TYPE_CHECKING, cast, override
 from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from external_source_fixtures import MakeExternalWorld, external_item
-from integration.browser_tab_helpers import new_tab_after, opened_tabs
-from integration.voice_button_helpers import assert_voice_buttons
-from json_values import as_dict, as_dicts, as_float, as_int, as_list, as_str, as_str_or_none
 from playwright.sync_api import Browser, Locator, Page, Route, ViewportSize, expect
 from preview_body_state_helpers import (
     CLOSED_MARKER,
@@ -42,7 +36,13 @@ from preview_fixture_types import (
     WritePreview,
     WriteReviewPreview,
 )
-from preview_focus_helpers import CLOSE_WAYS, CloseWay, assert_focused_without_tooltip, close_left_layer, topbar_button
+from preview_focus_helpers import (
+    CLOSE_WAYS,
+    CloseWay,
+    assert_focused_without_tooltip,
+    close_left_layer,
+    topbar_button,
+)
 from preview_heading_diff_helpers import (
     RANGE,
     RANGE_HEADINGS_AFTER,
@@ -109,8 +109,8 @@ from preview_spa_helpers import (
     watch_console,
 )
 from preview_voice_helpers import (
-    ADDED_TEXT,
     ADD_BUTTON,
+    ADDED_TEXT,
     EDIT_BUTTON,
     FAKE_MIC_SCRIPT,
     INSERTED_TEXT,
@@ -124,8 +124,12 @@ from preview_voice_helpers import (
     wait_transcription_status,
     watch_posts,
 )
+
+from external_source_fixtures import MakeExternalWorld, external_item
+from integration.browser_tab_helpers import new_tab_after, opened_tabs
+from integration.voice_button_helpers import assert_voice_buttons
+from json_values import as_dict, as_dicts, as_float, as_int, as_list, as_str, as_str_or_none
 from record_write_helpers import call_or_write, write_tool
-from session_fixtures import SessionWorld
 from workspace_fixtures import (
     PORT_ENV,
     RECORD_DIR,
@@ -143,6 +147,12 @@ from workspace_fixtures import (
     free_port,
     write_yaml,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from session_fixtures import SessionWorld
 
 # 書き換えの通知・接続の状態を待つ上限ミリ秒
 UPDATE_TIMEOUT_MS = 10_000
@@ -252,7 +262,7 @@ def test_normal(
     assert page.get_attribute('header button[aria-label^="コメント"]', "aria-label") == (
         "コメント（未読あり・レビュー中 2 件）"
     )
-    assert cast(object, page.evaluate("location.pathname + location.search")) == urlsplit(spa_url(url)).path
+    assert cast('object', page.evaluate("location.pathname + location.search")) == urlsplit(spa_url(url)).path
     assert console.messages == []
     assert console.exceptions == []
 
@@ -273,7 +283,7 @@ def test_normal_when_records_changed(
     page.set_viewport_size({"width": 1280, "height": SCROLLABLE_HEIGHT})
     page.wait_for_function(f"innerHeight === {SCROLLABLE_HEIGHT}")
     opened_url = page.url
-    scroll_top = as_float(cast(object, page.evaluate(SCROLL_TO_MIDDLE_SCRIPT)))
+    scroll_top = as_float(cast('object', page.evaluate(SCROLL_TO_MIDDLE_SCRIPT)))
     assert scroll_top > 0
     # 実行
     added = write_tool(call_tool, "add", workspace=str(root), kind="decisions", item=NEW_DECISION)
@@ -284,7 +294,7 @@ def test_normal_when_records_changed(
     assert added.is_error is False, added.text
     assert elapsed <= REFLECT_LIMIT_SEC
     assert page.url == opened_url
-    assert cast(object, page.evaluate(SCROLL_TOP_SCRIPT)) == scroll_top
+    assert cast('object', page.evaluate(SCROLL_TOP_SCRIPT)) == scroll_top
 
 
 # 保留の間にも出さない「更新があります」のバーの文言
@@ -325,7 +335,7 @@ def test_normal_when_records_changed_while_typing(
         "requests": len(records_requests),
         "added_shown": main.get_by_text(str(NEW_DECISION["title"])).count(),
         "value": entry.input_value(),
-        "focused": cast(object, entry.evaluate("e => document.activeElement === e")),
+        "focused": cast('object', entry.evaluate("e => document.activeElement === e")),
         # 更新のボタンのツールチップ（読み上げから除外した要素）の文言はバーに数えない
         "stale_bar": page.get_by_text(STALE_TEXT).and_(page.locator(":not([aria-hidden='true'] *)")).count(),
     }
@@ -359,7 +369,7 @@ def test_normal_when_search_invalid(
     page.wait_for_selector("#tile-open")
     # 検証
     assert page.get_attribute(CURRENT_TAB, "data-tab") == "overview"
-    assert cast(object, page.evaluate("new URLSearchParams(location.search).has('tab')")) is False
+    assert cast('object', page.evaluate("new URLSearchParams(location.search).has('tab')")) is False
 
 
 def test_error_when_records_invalid(
@@ -494,19 +504,19 @@ def test_normal_when_tab_picked_with_doc_open(page: Page, write_preview: WritePr
     open_spa(page, url, "?tab=docs&id=A-1")
     detail = page.get_by_role("complementary", name="詳細")
     expect(detail).to_contain_text(workspace_doc)
-    before = as_float(cast(object, page.evaluate("history.length")))
+    before = as_float(cast('object', page.evaluate("history.length")))
     # 実行（「外部」のタブを押す）
     page.locator("[data-tab='external']").click()
     # 検証
     _wait_doc_opened(page, tab="external", doc="A-1", title=workspace_doc)
     expect(page.locator("[data-card='A-2']")).to_be_visible()
     expect(page.locator("[data-card='A-1']")).to_have_count(0)
-    assert cast(object, page.evaluate("history.length")) == before
+    assert cast('object', page.evaluate("history.length")) == before
     # 実行（一覧の A-2 を押す）
     page.locator("[data-card='A-2'] button[data-id]").click()
     # 検証
     _wait_doc_opened(page, tab="external", doc="A-2", title=external_doc)
-    assert cast(object, page.evaluate("history.length")) == before + 1
+    assert cast('object', page.evaluate("history.length")) == before + 1
     # 実行・検証（詳細の「前の項目へ戻る」「次の項目へ進む」）
     detail.get_by_role("button", name="前の項目へ戻る").click()
     _wait_doc_opened(page, tab="external", doc="A-1", title=workspace_doc)
@@ -555,7 +565,7 @@ def test_normal_when_filter(page: Page, spa_preview: str) -> None:
     expect(page.get_by_role("cell", name="画面の幅", exact=True)).to_be_visible()
     key = "(location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')"
     page.wait_for_function(f"(sessionStorage.getItem('mindmap-filters' + {key}) ?? '').includes('保留')")
-    assert "保留" not in (as_str_or_none(cast(object, page.evaluate(f"localStorage.getItem('mindmap-preview' + {key})"))) or "")
+    assert "保留" not in (as_str_or_none(cast('object', page.evaluate(f"localStorage.getItem('mindmap-preview' + {key})"))) or "")
 
 
 def test_normal_when_diff(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:
@@ -586,15 +596,15 @@ def test_normal_when_diff(make_workspace: MakeWorkspace, call_tool: CallTool, pa
     expect(removed).to_contain_text("消す問い")
     expect(detail.locator('.md .mdmark-diff-block[data-kind="add"]').first).to_be_visible()
     expect(detail.locator('.md .mdmark-diff-block[data-kind="del"]').first).to_be_attached()
-    dotted = cast(object, page.eval_on_selector_all("nav[aria-label=項目の種類] a:has(.mantine-VisuallyHidden-root)", "tabs => tabs.map(t => t.dataset.tab)"))
+    dotted = cast('object', page.eval_on_selector_all("nav[aria-label=項目の種類] a:has(.mantine-VisuallyHidden-root)", "tabs => tabs.map(t => t.dataset.tab)"))
     assert dotted == ["decisions"]
-    history_length = cast(object, page.evaluate("history.length"))
+    history_length = cast('object', page.evaluate("history.length"))
     # 実行
     page.locator("header button[aria-label^=変更履歴]").click()
     page.get_by_role("dialog", name="変更履歴").locator("button[data-sel='V-1']").click()
     # 検証（選び直した後）
     expect(page).to_have_url(re.compile("diff=V-1"))
-    assert cast(object, page.evaluate("history.length")) == history_length
+    assert cast('object', page.evaluate("history.length")) == history_length
     # 実行
     page.reload()
     # 検証（再読み込みした後）
@@ -628,7 +638,7 @@ def test_normal_when_unread(make_workspace: MakeWorkspace, call_tool: CallTool, 
     # 検証
     expect(history_button).to_have_attribute("aria-label", "変更履歴（未読 2 件）")
     history_button.click()
-    assert cast(object, dialog.locator("button[data-sel]").evaluate_all("rows => rows.map((r) => r.dataset.sel)")) == ["", "turn", "V-2", "V-1"]
+    assert cast('object', dialog.locator("button[data-sel]").evaluate_all("rows => rows.map((r) => r.dataset.sel)")) == ["", "turn", "V-2", "V-1"]
     expect(dialog.locator("button[data-sel]").first).to_contain_text("最新")
     expect(dialog.get_by_text("未読", exact=True)).to_have_count(2)
     expect(dialog.get_by_text("前回開いてから")).to_have_count(0)
@@ -679,8 +689,8 @@ def test_normal_when_doc_keeps_page_height(make_workspace: MakeWorkspace, make_i
     # 実行
     region.evaluate("e => { e.scrollTop = e.scrollHeight; }")
     # 検証
-    assert cast(object, page.evaluate("document.scrollingElement.scrollHeight <= document.scrollingElement.clientHeight"))
-    assert cast(object, page.locator("header").evaluate("e => e.getBoundingClientRect().top")) == 0
+    assert cast('object', page.evaluate("document.scrollingElement.scrollHeight <= document.scrollingElement.clientHeight"))
+    assert cast('object', page.locator("header").evaluate("e => e.getBoundingClientRect().top")) == 0
     expect(region.get_by_text("最後の段落", exact=True)).to_be_in_viewport()
 
 
@@ -766,20 +776,20 @@ def test_normal_when_search(make_workspace: MakeWorkspace, call_tool: CallTool, 
     page.keyboard.press("Control+k")
     search_box = page.get_by_role("textbox", name="検索キーワード")
     expect(search_box).to_be_focused()
-    opened = (cast(object, page.evaluate("location.search")), _history_length(page))
+    opened = (cast('object', page.evaluate("location.search")), _history_length(page))
     # 実行（「画面」と入力する）
     search_box.fill("画面")
     page.wait_for_url(re.compile("q="))
-    typed = (cast(object, page.evaluate("decodeURIComponent(location.search)")), _history_length(page))
+    typed = (cast('object', page.evaluate("decodeURIComponent(location.search)")), _history_length(page))
     hits = page.get_by_role("listbox", name="検索の結果").inner_text()
     # 実行（D-1 を押す）
     page.get_by_role("option").filter(has_text="D-1").click()
     page.wait_for_url("**/w/*/?tab=decisions*")
-    chosen = (cast(object, page.evaluate("location.search")), _history_length(page))
+    chosen = (cast('object', page.evaluate("location.search")), _history_length(page))
     # 実行（ブラウザで戻る）
     page.go_back()
     page.wait_for_url("**/w/*/?tab=tasks*")
-    back = cast(object, page.evaluate("decodeURIComponent(location.search)"))
+    back = cast('object', page.evaluate("decodeURIComponent(location.search)"))
     # 検証
     assert opened == ("?tab=tasks&diff=V-1&search=1", before)
     assert typed == ("?tab=tasks&diff=V-1&search=1&q=画面", before)
@@ -813,7 +823,7 @@ def test_normal_when_search_filter_candidate(write_preview: WritePreview, make_i
     assert "タグ = 廃止" in first
     assert "1" in first
     expect(page.get_by_role("dialog", name="すべての項目を検索")).to_be_hidden()
-    assert cast(object, page.evaluate("decodeURIComponent(location.search)")) == "?tab=docs&f.tags=廃止"
+    assert cast('object', page.evaluate("decodeURIComponent(location.search)")) == "?tab=docs&f.tags=廃止"
     assert _history_length(page) == before + 1
     expect(page.get_by_text("廃止の資料")).to_be_visible()
     expect(page.get_by_text("画面の資料")).to_be_hidden()
@@ -986,13 +996,13 @@ PREFS_KEY = "mindmap-preview"
 
 def _history_length(page: Page) -> int:
     """ブラウザの履歴の数を返却する。"""
-    return int(as_int(cast(object, page.evaluate("history.length"))))
+    return int(as_int(cast('object', page.evaluate("history.length"))))
 
 
 def _workspace_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を返却する（無ければ None）。"""
     path = root / RECORD_DIR / name
-    return cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))) if path.exists() else None
+    return cast('object', yaml.safe_load(path.read_text(encoding="utf-8"))) if path.exists() else None
 
 
 def test_normal_when_comment_sent(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, call_tool: CallTool) -> None:
@@ -1004,7 +1014,7 @@ def test_normal_when_comment_sent(page: Page, write_review_preview: WriteReviewP
     panel = page.get_by_role("complementary", name="詳細")
     expect(panel.locator(".md")).to_contain_text("二行目の文")
     # 実行（本文の 2 行目の文を選び、mdmark のコメントのボタンからコメントを溜める）
-    press_comment_add(panel, lambda: cast(object, page.evaluate(SELECT_TEXT_JS, "二行目の文")))
+    press_comment_add(panel, lambda: cast('object', page.evaluate(SELECT_TEXT_JS, "二行目の文")))
     field = panel.get_by_role("textbox", name="A-1 へのコメント")
     field.fill("ここを言い換える")
     field.press("Control+Enter")
@@ -1136,7 +1146,7 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
     expect(page.get_by_role("navigation", name="項目の種類").get_by_role("link", name="メモ")).to_have_count(0)
     page.wait_for_function("() => !location.search.includes('tab=')")
     assert _history_length(page) == before
-    prefs = as_dict(cast(object, json.loads(cast("str", page.evaluate(f"localStorage.getItem('{PREFS_KEY}' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))")))))
+    prefs = as_dict(cast('object', json.loads(cast("str", page.evaluate(f"localStorage.getItem('{PREFS_KEY}' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))")))))
     assert "notes" not in as_list(prefs["kinds"])
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == config_before
     # 実行（ワークスペースの既定にする）
@@ -1170,25 +1180,25 @@ def test_normal_when_tab_order_changed(page: Page, write_review_preview: WriteRe
     panel = page.get_by_role("dialog", name="表示の設定")
     expect(panel).to_be_visible()
     # 検証（開いた直後）
-    assert cast(object, page.evaluate(tabs_script)) == default
+    assert cast('object', page.evaluate(tabs_script)) == default
     # 実行（会話ログを先頭へ移す）
     panel.get_by_role("button", name="会話ログの並び順を変更").press("Home")
     # 検証
     expect(panel.locator("[data-part=over]")).to_contain_text("タブの並び順")
-    assert cast(object, page.evaluate(tabs_script)) == changed
-    assert as_dict(cast(object, page.evaluate(prefs_script)))["tabOrder"] == changed[1:]
+    assert cast('object', page.evaluate(tabs_script)) == changed
+    assert as_dict(cast('object', page.evaluate(prefs_script)))["tabOrder"] == changed[1:]
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == config_before
     # 実行（再読み込みする）
     page.reload()
     # 検証
     expect(panel.locator("[data-part=over]")).to_contain_text("タブの並び順")
-    assert cast(object, page.evaluate(tabs_script)) == changed
+    assert cast('object', page.evaluate(tabs_script)) == changed
     # 実行（既定に戻す）
     panel.get_by_role("button", name="既定に戻す").click()
     # 検証
     expect(panel).to_contain_text("ワークスペースの既定のまま表示しています。")
-    assert cast(object, page.evaluate(tabs_script)) == default
-    assert as_dict(cast(object, page.evaluate(prefs_script))).get("tabOrder") is None
+    assert cast('object', page.evaluate(tabs_script)) == default
+    assert as_dict(cast('object', page.evaluate(prefs_script))).get("tabOrder") is None
 
 
 def test_normal_when_comment_search_mismatched(
@@ -1664,7 +1674,7 @@ def test_normal_when_narrowest_no_horizontal_scroll(
     open_spa(page, url, search)
     page.wait_for_timeout(500)
     # 検証
-    assert cast(object, page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")), cast(object, page.evaluate(
+    assert cast('object', page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")), cast('object', page.evaluate(
         "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
     ))
     # 資料の詳細: 閉じるボタンが画面の中に残り、コメントの入力欄が表示の幅に収まる（画面設計『資料』の補足「横幅」）
@@ -1673,7 +1683,8 @@ def test_normal_when_narrowest_no_horizontal_scroll(
         for control in (detail.get_by_role("button", name="詳細を閉じる"), detail.get_by_role("textbox", name="A-1 へのコメント")):
             box = control.bounding_box()
             assert box is not None
-            assert box["x"] >= 0 and box["x"] + box["width"] <= NARROWEST_SIZE["width"] + 1
+            assert box["x"] >= 0
+            assert box["x"] + box["width"] <= NARROWEST_SIZE["width"] + 1
 
 
 # 端末の保存領域のキー（サーバーの配信では末尾に `:{workspace}` を付ける）
@@ -1704,7 +1715,7 @@ def _favorite_ids(root: Path) -> list[str]:
     """favorites.yaml の ID の並びを読み込む（無ければ空）。"""
     if not _favorites_file(root).exists():
         return []
-    return [as_str(row["id"]) for row in as_dicts(as_dict(cast(object, yaml.safe_load(_favorites_file(root).read_text(encoding="utf-8"))))["items"])]
+    return [as_str(row["id"]) for row in as_dicts(as_dict(cast('object', yaml.safe_load(_favorites_file(root).read_text(encoding="utf-8"))))["items"])]
 
 
 def _seed_local(page: Page, prefs: dict[str, object]) -> None:
@@ -1755,7 +1766,7 @@ def test_normal_when_favorites(make_workspace: MakeWorkspace, make_item: MakeIte
     # 検証
     expect(clear).to_have_count(0)
     expect(cards).to_have_count(3)
-    assert cast(object, cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)")) == ["A-3", "A-1", "A-2"]
+    assert cast('object', cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)")) == ["A-3", "A-1", "A-2"]
     assert _local_prefs(page).get("favoritesOnly") is None
     assert _favorite_ids(root) == ["A-3", "A-9"]
     assert _snapshot(root) == before
@@ -1770,14 +1781,14 @@ def test_normal_when_local_favorites_migrated(make_workspace: MakeWorkspace, mak
     assert served.data is not None
     _seed_local(page, {"favorites": ["A-3", "A-9"]})
     posts: list[dict[str, object]] = []
-    page.on("request", lambda request: posts.append(as_dict(cast(object, json.loads(request.post_data or "{}")))) if request.method == "POST" and request.url.endswith("/api/favorites") else None)
+    page.on("request", lambda request: posts.append(as_dict(cast('object', json.loads(request.post_data or "{}")))) if request.method == "POST" and request.url.endswith("/api/favorites") else None)
     # 実行
     with page.expect_response("**/api/favorites"):
         open_spa(page, as_str(served.data["url"]), "?tab=docs&sort=id")
     cards = page.locator("[data-card]")
     # 検証
     expect(page.locator("[data-card='A-3'] [data-favorite]")).to_have_attribute("aria-pressed", "true")
-    assert cast(object, cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)")) == ["A-1", "A-3", "A-2"]
+    assert cast('object', cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)")) == ["A-1", "A-3", "A-2"]
     expect(page.locator("[data-card='A-1'] [data-favorite]")).to_have_attribute("aria-pressed", "true")
     assert posts == [{"id": "A-3", "favorite": True}]
     assert _favorite_ids(root) == ["A-1", "A-3"]
@@ -1806,7 +1817,7 @@ def test_normal_when_migration_failed(make_workspace: MakeWorkspace, make_item: 
     # 検証
     expect(cards).to_have_count(3)
     assert len(failed) == 1
-    assert cast(object, cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)")) == ["A-1", "A-2", "A-3"]
+    assert cast('object', cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)")) == ["A-1", "A-2", "A-3"]
     expect(page.locator("[data-favorite][aria-pressed='true']")).to_have_count(0)
     assert _local_prefs(page).get("favorites") == ["A-3"]
     expect(page.get_by_text("お気に入りを変更できませんでした")).to_have_count(0)
@@ -1984,7 +1995,7 @@ def test_normal_when_media_in_table_cell(make_workspace: MakeWorkspace, make_ite
     warning = panel.locator("td .embed-warning")
     expect(warning).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
     expect(warning).to_contain_text("ファイルが見つかりません。本文のパス: ../files/missing.m4a")
-    assert cast(object, missing.evaluate("(button) => button.nextElementSibling?.classList.contains('embed-warning') === true"))
+    assert cast('object', missing.evaluate("(button) => button.nextElementSibling?.classList.contains('embed-warning') === true"))
 
 
 # 資料 A-30 の ID を持つ検討事項 D-1 の本文
@@ -2006,7 +2017,7 @@ def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: Ma
     expect(page).to_have_url(re.compile(r"id=A-30"))
     params = dict(re.findall(r"[?&]([^=&]+)=([^&]*)", page.url))
     assert params.get("tab") == "decisions"
-    before = cast(object, page.evaluate("history.length"))
+    before = cast('object', page.evaluate("history.length"))
     # 実行
     panel.get_by_role("button", name="一覧で場所を表示する").click()
     # 検証
@@ -2015,7 +2026,7 @@ def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: Ma
     expect(card.locator('button[data-id="A-30"]')).to_have_attribute("aria-current", "true")
     params = dict(re.findall(r"[?&]([^=&]+)=([^&]*)", page.url))
     assert (params.get("tab"), params.get("id"), "view" in params, "f.status" in params) == ("docs", "A-30", False, False)
-    assert cast(object, page.evaluate("history.length")) == before
+    assert cast('object', page.evaluate("history.length")) == before
     expect(panel).to_be_visible()
 
 
@@ -2030,14 +2041,14 @@ def test_normal_when_sibling_keys_after_locate(page: Page, write_preview: WriteP
     locate = panel.get_by_role("button", name=LOCATE_NAME)
     expect(locate).to_be_visible()
     expect(nav).to_have_count(0)
-    before = (page.url, cast(object, page.evaluate("history.length")))
+    before = (page.url, cast('object', page.evaluate("history.length")))
     # 実行
     locate.click()
     # 検証
     expect(located_row(page, "D-2")).to_be_focused()
     expect(nav).to_have_text("2 / 3")
-    assert (page.url, cast(object, page.evaluate("history.length"))) == before
-    assert cast(object, page.evaluate("history.state.fromList")) is True
+    assert (page.url, cast('object', page.evaluate("history.length"))) == before
+    assert cast('object', page.evaluate("history.state.fromList")) is True
     # 実行・検証（↓ で D-3 へ移り、末尾の ↓ では移らない）
     page.keyboard.press("ArrowDown")
     expect(located_row(page, "D-3")).to_be_focused()
@@ -2111,7 +2122,7 @@ def _comment_bodies(root: Path) -> list[tuple[str, str]]:
     path = root / RECORD_DIR / "comments.yaml"
     if not path.exists():
         return []
-    items = as_dicts(as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
+    items = as_dicts(as_dict(cast('object', yaml.safe_load(path.read_text(encoding="utf-8"))))["items"])
     return [(as_str(item["target"]), as_str(item["body"])) for item in items]
 
 
@@ -2285,7 +2296,7 @@ def test_normal_when_media_played_while_recording(
     slider.fill("3")
     # 検証（再生位置だけが 3 秒になり、再生しない）
     page.wait_for_function("(v) => Math.abs(v.currentTime - 3) < 0.01", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
-    assert cast(object, video.evaluate("(v) => v.paused")) is True
+    assert cast('object', video.evaluate("(v) => v.paused")) is True
     elapsed = form.locator("span[aria-hidden=true]").filter(has_text=ELAPSED).first
     before = elapsed.inner_text()
     # 実行（動画をクリックする）
@@ -2294,7 +2305,7 @@ def test_normal_when_media_played_while_recording(
     band = page.get_by_role("status").filter(has_text=PLAYBACK_BLOCKED_TEXT)
     expect(band).to_be_visible()
     expect(band.locator("xpath=..").get_by_role("button", name="閉じる")).to_be_visible()
-    assert cast(object, video.evaluate("(v) => v.paused")) is True
+    assert cast('object', video.evaluate("(v) => v.paused")) is True
     expect(page.get_by_role("button", name=VOICE_INDICATOR)).to_be_visible()
     expect(elapsed).not_to_have_text(before, timeout=UPDATE_TIMEOUT_MS)
     # 実行（帯を閉じ、一時停止して、表のセルの再生のボタンで開いたダイアログの音声のマーカーを押す）
@@ -2307,16 +2318,16 @@ def test_normal_when_media_played_while_recording(
     expect(dialog).to_be_visible()
     expect(dialog.locator(SEEK_SLIDER)).to_be_visible()
     # 検証（ダイアログを開いても再生を始めない）
-    assert cast(object, dialog.locator("video, audio").first.evaluate("(m) => !m.autoplay")) is True
-    assert cast(object, page.evaluate("window.__plays")) == 0
+    assert cast('object', dialog.locator("video, audio").first.evaluate("(m) => !m.autoplay")) is True
+    assert cast('object', page.evaluate("window.__plays")) == 0
     dialog.locator(BLOCKED_MARK).click()
     # 検証（再生せず、帯に同じ通知を出し、一時停止のまま経過の時間が止まっている）
     expect(band).to_be_visible()
-    assert cast(object, dialog.locator("video, audio").first.evaluate("(m) => m.paused && !m.hasAttribute('controls')")) is True
+    assert cast('object', dialog.locator("video, audio").first.evaluate("(m) => m.paused && !m.hasAttribute('controls')")) is True
     expect(form.get_by_role("button", name="再開")).to_be_visible()
     expect(page.get_by_role("button", name=PAUSED_INDICATOR)).to_be_visible()
     assert elapsed.inner_text() == paused_at
-    assert cast(object, page.evaluate("window.__plays")) == 0
+    assert cast('object', page.evaluate("window.__plays")) == 0
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     # 実行（再開して「挿入」）
@@ -2330,7 +2341,7 @@ def test_normal_when_media_played_while_recording(
     expect(video).to_have_attribute("controls", "")
     expect(panel.locator(BLOCKED_MARK)).to_have_count(0)
     expect(panel.locator(SEEK_SLIDER)).to_have_count(0)
-    assert abs(as_float(cast(object, video.evaluate("(v) => v.currentTime"))) - 3) < 0.01
+    assert abs(as_float(cast('object', video.evaluate("(v) => v.currentTime"))) - 3) < 0.01
     expect(band).to_have_count(0)
     video.evaluate("(v) => { v.muted = true; return v.play(); }")
     page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
@@ -2589,7 +2600,7 @@ def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item
     pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
     expect(pane.locator(".md")).to_contain_text("出典を書く")
     # 実行（本文の「出典を書く」を選んでコメントし、レビューに追加）
-    press_comment_add(pane, lambda: cast(object, page.evaluate(SELECT_TEXT_JS, "出典を書く")))
+    press_comment_add(pane, lambda: cast('object', page.evaluate(SELECT_TEXT_JS, "出典を書く")))
     field = pane.get_by_role("textbox", name="CLAUDE.md へのコメント")
     field.fill("出典の書き方も決める")
     field.press("Control+Enter")
@@ -3059,7 +3070,7 @@ def test_normal_when_html_link_pressed_while_loading(
     assert opened_tabs(page) == tabs + 1
     # 実行（相対 URL のリンクと `#usage` のリンク）
     frame.locator("#rel").click()
-    assert cast(object, page.evaluate(USAGE_IN_VIEW_JS)) is False
+    assert cast('object', page.evaluate(USAGE_IN_VIEW_JS)) is False
     frame.locator("#to-usage").click()
     # 検証
     page.wait_for_function(USAGE_IN_VIEW_JS, timeout=UPDATE_TIMEOUT_MS)
@@ -3071,7 +3082,7 @@ def test_normal_when_html_link_pressed_while_loading(
     assert new_tab_after(page, lambda: frame.locator("#out").click()).url == outside
     # 検証
     assert opened_tabs(page) == tabs + 2
-    assert cast(object, element.evaluate("(frame) => frame.contentDocument.URL")) == "about:srcdoc"
+    assert cast('object', element.evaluate("(frame) => frame.contentDocument.URL")) == "about:srcdoc"
     expect(frame.locator("#usage")).to_have_text("使い方")
 
 
@@ -3099,7 +3110,7 @@ def test_normal_when_html_body_in_webkit(webkit_page: Page, write_preview: Write
     assert "allow-scripts" not in str(element.get_attribute("sandbox"))
     expect(frame.locator("body")).not_to_have_attribute("data-ran", "yes")
     tabs = opened_tabs(page)
-    before = (page.url, cast(object, page.evaluate("history.length")))
+    before = (page.url, cast('object', page.evaluate("history.length")))
     # 実行・検証（外部のページへのリンク）
     assert new_tab_after(page, lambda: frame.locator("#out").click()).url == outside_page
     # 実行（mailto: と相対 URL のリンク）
@@ -3108,13 +3119,13 @@ def test_normal_when_html_body_in_webkit(webkit_page: Page, write_preview: Write
     page.wait_for_timeout(KEY_SETTLE_MS)
     # 検証
     assert opened_tabs(page) == tabs + 1
-    assert cast(object, element.evaluate("(frame) => frame.contentDocument.URL")) == "about:srcdoc"
+    assert cast('object', element.evaluate("(frame) => frame.contentDocument.URL")) == "about:srcdoc"
     # 実行（`#usage` のリンク）
-    assert cast(object, page.evaluate(USAGE_IN_VIEW_JS)) is False
+    assert cast('object', page.evaluate(USAGE_IN_VIEW_JS)) is False
     frame.locator("#to-usage").click()
     # 検証
     page.wait_for_function(USAGE_IN_VIEW_JS, timeout=UPDATE_TIMEOUT_MS)
-    assert (page.url, cast(object, page.evaluate("history.length"))) == before
+    assert (page.url, cast('object', page.evaluate("history.length"))) == before
     assert opened_tabs(page) == tabs + 1
     # 実行（段落をなぞって選ぶ）
     box = frame.locator("#picked").bounding_box()
@@ -3131,7 +3142,7 @@ def test_normal_when_html_body_in_webkit(webkit_page: Page, write_preview: Write
     page.mouse.up()
     # 検証
     expect(pill).to_be_visible()
-    selected = as_str(cast(object, element.evaluate("(frame) => frame.contentDocument.getSelection().toString()")))
+    selected = as_str(cast('object', element.evaluate("(frame) => frame.contentDocument.getSelection().toString()")))
     assert selected != ""
     assert selected in "なぞって選ぶ段落"
 
@@ -3203,7 +3214,7 @@ def test_normal_when_fonts_loaded_after_pinned(page: Page, write_preview: WriteP
     # 検証（再読み込みの後もタイトルの列まで固定され、代わりの書体で描いている）
     expect(page.get_by_role("button", name="タイトルまで固定")).to_have_attribute("aria-pressed", "true", timeout=SPA_RENDER_TIMEOUT_MS)
     page.wait_for_function("document.fonts.status === 'loading'")
-    before = [cell["width"] for cell in as_dicts(cast(object, page.evaluate(PINNED_CELLS_JS)))]
+    before = [cell["width"] for cell in as_dicts(cast('object', page.evaluate(PINNED_CELLS_JS)))]
     # 実行（応答を再開する）
     page.route(FONT_FILES_PATTERN, lambda route: route.continue_())
     for route in held:
@@ -3213,7 +3224,7 @@ def test_normal_when_fonts_loaded_after_pinned(page: Page, write_preview: WriteP
     page.wait_for_function(PINNED_WIDTHS_CHANGED_JS, arg=before)
     # 幅の変化の通知での再描画を待つ
     page.evaluate("() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-    cells = as_dicts(cast(object, page.evaluate(PINNED_CELLS_JS)))
+    cells = as_dicts(cast('object', page.evaluate(PINNED_CELLS_JS)))
     assert len(cells) >= 2
     assert all(as_float(cell["left"]) < PIN_TOLERANCE_PX for cell in cells), cells
     assert all(as_float(as_dict(cell)["gap"]) < PIN_TOLERANCE_PX for cell in cells), cells
@@ -3271,11 +3282,11 @@ def test_normal_when_opened_with_embedded_heading_in_diff(
     # 検証
     assert_scrolled(page, RANGE, "top")
     expect(range_view(page, "原文の差分")).to_have_attribute("aria-pressed", "true")
-    assert cast(object, page.evaluate(HEADING_PARAM_JS)) == "目的"
+    assert cast('object', page.evaluate(HEADING_PARAM_JS)) == "目的"
     # 実行・検証（「最新」を選んでも、今の本文にある見出しの `h` を残す）
     _select_latest()
     expect(page.locator('.panel-body .md [data-heading="目的"]')).to_be_attached()
-    assert cast(object, page.evaluate(HEADING_PARAM_JS)) == "目的"
+    assert cast('object', page.evaluate(HEADING_PARAM_JS)) == "目的"
     # 実行・検証（変更前にのみある見出しの `h` は、「最新」を選ぶと消す）
     open_spa(page, url, "?tab=docs&id=A-1&diff=V-1&h=目的-2")
     assert_scrolled(page, RANGE, "top")

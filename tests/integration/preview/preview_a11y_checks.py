@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from playwright.sync_api import Page
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
 
 __all__ = ["axe_rule_results"]
 
@@ -22,7 +23,7 @@ AXE_RUN_JS = """async ([selector, rule]) => {
 
 def axe_rule_results(page: Page, selector: str, rule: str) -> dict[str, object]:
     """`selector` の範囲だけに axe の規則 `rule` を適用し、`violations`（違反）と `passes`（通過）の要素の目印を返却する。"""
-    if not cast(object, page.evaluate("typeof axe !== 'undefined'")):
+    if not cast("object", page.evaluate("typeof axe !== 'undefined'")):
         page.add_script_tag(path=str(AXE_SCRIPT))
     result = cast("dict[str, object]", page.evaluate(AXE_RUN_JS, [selector, rule]))
     return result

@@ -10,19 +10,20 @@ import stat
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, cast
+
+import payload_helpers
+import pytest
+import yaml
+from jsonschema import Draft202012Validator
 
 import checker
 import errors
 import kinds
 import migrator
-import payload_helpers
-import pytest
 import store
-import yaml
 from errors import (
     ConcurrentWriteError,
     ItemNotFoundError,
@@ -31,23 +32,27 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from fixture_types import (
-    FailingReplace,
-    FailingUnlink,
-    FailingWriteText,
-    MakeEdit,
-    MakeItem,
-    MakeLegacyWorkspace,
-    MakeThread,
-    MakeWorkspace,
-    SnapshotTree,
-    WriteEdits,
-    WriteThreads,
-)
 from json_values import as_dict, as_dicts, as_list, as_str
-from jsonschema import Draft202012Validator
-from record_types import EditsFileRecord, ThreadRecord
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
+    from fixture_types import (
+        FailingReplace,
+        FailingUnlink,
+        FailingWriteText,
+        MakeEdit,
+        MakeItem,
+        MakeLegacyWorkspace,
+        MakeThread,
+        MakeWorkspace,
+        SnapshotTree,
+        WriteEdits,
+        WriteThreads,
+    )
+
+    from record_types import EditsFileRecord, ThreadRecord
 
 # 壊れた YAML（閉じていないフローの配列）
 BROKEN_YAML = "items: [unclosed"
@@ -86,7 +91,8 @@ def _fail_body_temp(
         """置き換え先が docs/ の下なら OSError、それ以外は本物で書き込む。"""
         # 本文（docs/ の下）の一時ファイル
         if target.parent.name == "docs":
-            raise OSError("書き込めません")
+            msg = "書き込めません"
+            raise OSError(msg)
         # YAML の一時ファイルは本物で書き込む
         return real_write_temp(target, text)
 
@@ -501,7 +507,7 @@ def test_save_change(make_workspace: MakeWorkspace, make_item: MakeItem, snapsho
     # 実行
     store.save_change(workspace, change)
     # 検証
-    saved = cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8")))
+    saved = cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8")))
     assert saved == {"items": [item]}
     assert (root / "docs" / "D-1.mark.md").read_text(encoding="utf-8") == "## 経緯\n"
     assert list(root.rglob("*.tmp")) == []
@@ -644,12 +650,12 @@ def test_save_batch(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     store.save_batch(workspace, change)
     # 検証
     records = root / RECORD_DIR
-    assert cast(object, yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8"))) == {
+    assert cast("object", yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8"))) == {
         "items": [decision]
     }
-    assert cast(object, yaml.safe_load((records / "tasks.yaml").read_text(encoding="utf-8"))) == {"items": [task]}
+    assert cast("object", yaml.safe_load((records / "tasks.yaml").read_text(encoding="utf-8"))) == {"items": [task]}
     assert (records.parent / "docs" / "D-1.mark.md").read_text(encoding="utf-8") == "## 経緯\n"
-    assert cast(object, yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))) == changes
+    assert cast("object", yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))) == changes
     assert list(root.rglob("*.tmp")) == []
 
 
@@ -695,7 +701,7 @@ def test_save_batch_when_previous_batch_rejected(
     # 実行
     store.save_batch(store.load_workspace(root), change)
     # 検証
-    tasks = cast(object, yaml.safe_load((root / RECORD_DIR / "tasks.yaml").read_text(encoding="utf-8")))
+    tasks = cast("object", yaml.safe_load((root / RECORD_DIR / "tasks.yaml").read_text(encoding="utf-8")))
     assert tasks == {"items": [make_item("T-1")]}
 
 
@@ -765,7 +771,7 @@ def test_save_batch_with_local_rule(make_workspace: MakeWorkspace) -> None:
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
         "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
     )
-    assert cast(object, yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))) == {
+    assert cast("object", yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))) == {
         "seq": 1,
         "new_seq": 0,
         "items": [],
@@ -813,7 +819,7 @@ def test_save_batch_removes_bodies(make_workspace: MakeWorkspace, make_item: Mak
     store.save_batch(workspace, change)
     # 検証
     records = root / RECORD_DIR
-    assert cast(object, yaml.safe_load((records / "notes.yaml").read_text(encoding="utf-8"))) == {
+    assert cast("object", yaml.safe_load((records / "notes.yaml").read_text(encoding="utf-8"))) == {
         "items": [make_item("N-1")]
     }
     assert not (records.parent / "docs" / "N-2.mark.md").exists()
@@ -853,7 +859,7 @@ def test_save_batch_when_body_removal_fails(
 
 def _read_or_none(path: Path) -> object:
     """YAML を読み込んで返却する。ファイルが無ければ None。"""
-    return cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))) if path.exists() else None
+    return cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))) if path.exists() else None
 
 
 @pytest.mark.parametrize(
@@ -956,7 +962,7 @@ def test_create_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> 
         "docs/",
     }
     records = root / RECORD_DIR
-    assert cast(object, yaml.safe_load((records / "config.yaml").read_text(encoding="utf-8"))) == valid_settings
+    assert cast("object", yaml.safe_load((records / "config.yaml").read_text(encoding="utf-8"))) == valid_settings
     assert (records / "mindstella-version.ini").read_text(encoding="utf-8") == "v0.3.0\n2\n"
     # 直下には記録のフォルダと空の本文のフォルダと、自動で書き込んだマーカーで始まる README だけが並ぶ
     assert sorted(path.name for path in root.iterdir()) == [".mindstella", "README.md", "docs"]
@@ -1200,7 +1206,7 @@ def test_save_change_when_item_value_fixed(
     # 実行
     store.save_change(workspace, change)
     # 検証
-    saved = as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
+    saved = as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))
     assert as_dict(as_list(saved["items"])[0])["status"] == "未決定"
 
 
@@ -1273,9 +1279,10 @@ def test_workspace_lock_when_raises(tmp_path: Path) -> None:
     (tmp_path / RECORD_DIR).mkdir()
     (tmp_path / RECORD_DIR / "config.yaml").write_text("", encoding="utf-8")
     process_lock = threading.Lock()
+    error = ValueError("中で失敗")
     # 実行・検証
     with pytest.raises(ValueError, match="中で失敗"), store.workspace_lock(tmp_path, process_lock):
-        raise ValueError("中で失敗")
+        raise error
     assert process_lock.locked() is False
     assert _try_lock_in_child(tmp_path / RECORD_DIR / ".mindstella.lock") == "acquired"
 
@@ -1933,7 +1940,8 @@ def test_sync_source_schemas_when_write_fails(
 
     def fail_replace(*_args: object, **_kwargs: object) -> None:
         """置き換えに失敗する。"""
-        raise OSError("書けません")
+        msg = "書けません"
+        raise OSError(msg)
 
     # store モジュールの参照を、置き換えに失敗する関数に差し替える
     monkeypatch.setattr(store.os, "replace", fail_replace)
@@ -1947,7 +1955,7 @@ def test_sync_source_schemas_when_write_fails(
 def _strip_write_dates(root: Path, keep: dict[str, bool] | None = None) -> Path:
     """配信の設定の全ての行から write_dates を削除し、keep の行だけその値にして、設定のパスを返却する。"""
     path = root / ".mindstella" / "project-index.yaml"
-    config = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    config = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     for row in as_dicts(config["documents"]):
         row.pop("write_dates", None)
         if keep and row["id"] in keep:
@@ -1962,12 +1970,12 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, object]) -> N
     root = tmp_path / "ws"
     store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     path = _strip_write_dates(root, {"terms": True})
-    before = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    before = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     # 実行
     written = store.add_write_dates(root)
     # 検証
     assert written == [".mindstella/project-index.yaml"]
-    after = as_dict(cast(object, yaml.safe_load(path.read_text(encoding="utf-8"))))
+    after = as_dict(cast("object", yaml.safe_load(path.read_text(encoding="utf-8"))))
     assert {row["id"]: row["write_dates"] for row in as_dicts(after["documents"])} == {
         "decisions": False,
         "tasks": False,
@@ -2015,7 +2023,8 @@ def test_add_write_dates_when_write_fails(
 
     def fail_replace(*_args: object, **_kwargs: object) -> None:
         """置き換えに失敗する。"""
-        raise OSError("書けません")
+        msg = "書けません"
+        raise OSError(msg)
 
     # store モジュールの参照を、置き換えに失敗する関数に差し替える
     monkeypatch.setattr(store.os, "replace", fail_replace)
@@ -2447,7 +2456,7 @@ def test_check_rule_schema_matches_check(make_workspace: MakeWorkspace, make_ite
 def test_decision_schema_adopted_status() -> None:
     """スキーマの採用を求める状態が、採用で入る状態と同じ（正常系）。"""
     # 準備
-    schema = cast(object, json.loads((store.SCHEMA_DIR / "decisions.schema.json").read_text(encoding="utf-8")))
+    schema = cast("object", json.loads((store.SCHEMA_DIR / "decisions.schema.json").read_text(encoding="utf-8")))
     conditions = [node["if"] for node in _check_rule_schemas(schema) if "if" in node]
     # 実行
     statuses = [store.as_dict(store.as_dict(store.as_dict(condition)["properties"])["status"])["const"] for condition in conditions]

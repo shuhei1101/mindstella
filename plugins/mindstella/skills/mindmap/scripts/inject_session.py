@@ -11,9 +11,11 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, TextIO, cast
+from typing import TYPE_CHECKING, Any, TextIO, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
 
 # 親をたどるときに Claude Code とみなす `ps -o comm=` の値
 CLAUDE_COMMAND = "claude"
@@ -48,7 +50,7 @@ def main(
     env = os.environ if environ is None else environ
     search = find_claude_process if find_claude is None else find_claude
     try:
-        hook_input = cast(object, json.loads((sys.stdin if stdin is None else stdin).read()))
+        hook_input = cast("object", json.loads((sys.stdin if stdin is None else stdin).read()))
     except ValueError:
         hook_input = None
     # 読み込めない入力: ツールの呼び出しを止めないよう、何も出さずに終える

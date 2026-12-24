@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 import yaml
+
 from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import RECORD_DIR
 
-from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 from .history_helpers import add_item, commit, read_changes, read_history, read_items
 from .thread_helpers import OVER_LIMIT_COUNT, only_error, only_item, result_items
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 
 
 @pytest.fixture
@@ -56,7 +60,7 @@ def test_normal(
         "previous_status": "決定済み",
         "user_choice": None,
     }
-    adopted = as_dict(as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
+    adopted = as_dict(as_list(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
         "items"
     ])[0])
     assert adopted["options"] == [
@@ -111,7 +115,7 @@ def test_normal_when_undecided_adopted(
         "user_choice": None,
     }
     decided, reviewed = as_dicts(
-        as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))["items"]
+        as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))["items"]
     )
     # 未決定だった D-1: 案 B だけが採用で、推奨のマーカーと回答は残り、変更履歴は状態と案の並びを持つ
     assert decided["status"] == "決定済み"
@@ -238,7 +242,7 @@ def test_normal_when_user_choice_cleared(
     # 検証
     assert only_item(result)["adopted"] == "B"
     assert only_item(result)["user_choice"] == user_choice
-    decided = as_dict(as_list(as_dict(cast(object, yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
+    decided = as_dict(as_list(as_dict(cast("object", yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))))[
         "items"
     ])[0])
     assert decided["status"] == "決定済み"
