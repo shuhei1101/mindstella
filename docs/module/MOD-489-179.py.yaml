@@ -19,7 +19,7 @@ data_models:
         type: int
         description: '`steps.yaml` の中の 1 始まりの番号'
       - name: op
-        type: Literal['rename_file', 'move_dir', 'delete', 'rename_key', 'set_default', 'map_values', 'call']
+        type: _StepOp
         description: 操作
       - name: args
         type: dict[str, object]
@@ -682,3 +682,36 @@ functions:
         expected: '`3` / `0`'
 visibility: internal
 lead: ワークスペースのバージョンから当てる移行の手順を並べ、1 つずつ当ててバージョンを書く。
+enums:
+  - name: _StepOp
+    title: 手順の操作
+    container: plugins/mindstella/skills/mindmap/scripts/migrator.py
+    usecase: 記録の形式の移行
+    summary: '`steps.yaml` の `steps[].op` が持つ操作の名前（`Literal` の型の別名）'
+    values:
+      - value: rename_file
+        title: ファイルの改名
+        description: ファイルの名前を変える
+      - value: move_dir
+        title: フォルダの移動
+        description: フォルダを移す
+      - value: delete
+        title: 削除
+        description: ファイルかフォルダを削除する
+      - value: rename_key
+        title: キーの改名
+        description: YAML のキーの名前を変える
+      - value: set_default
+        title: 既定値の追加
+        description: 無いキーに値を入れる
+      - value: map_values
+        title: 値の置き換え
+        description: キーの値を対応表で置き換える
+      - value: call
+        title: 変換のスクリプトの呼び出し
+        description: バージョンのフォルダの変換のスクリプトを呼ぶ
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_StepOp`（手順の操作の型の別名） | `op`・操作・`Literal`・`StepOp` | `MigrationStep.op` に直接記載した `Literal`・テストの補助の `StepOp` | 既存を広げる。`MigrationStep.op` の `Literal` に名前を付け、`load_steps` の `cast` と共有する |
