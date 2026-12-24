@@ -334,6 +334,24 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T18:51:10.456940+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 知らないキーの記録先を、標準エラーから常駐サーバーのログに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T18:59:06.286115+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: exec の終了を待つ上限を過ぎた場合の記録先を、標準エラーから常駐サーバーのログに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T18:59:06.286115+00:00'
+  - page: docs/interface/IF-489-6.yaml
+    new: false
+    change: 今回の差分の始まりを記録できない場合の記録先を、標準エラーから常駐サーバーのログに変更する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T18:59:06.286115+00:00'
 scope_out:
   - item: migrations/ の既存スクリプトの違反（25 ファイル 60 件）の修正
     reason: 適用済みの手順の変更を、単体テスト test_released_steps_unchanged が禁じているため対応しない
