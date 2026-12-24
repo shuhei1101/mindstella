@@ -25,7 +25,7 @@ components:
       - name: test_reply_form_when_voice
         case: 正常
         summary: 音声入力の状態とイベント
-        condition: '`voice` が recording（`levels: [0.5]`）で「挿入」 / 「送信」 / disabled でマイク'
+        condition: '`voice` が recording（`levels: [0.5]`）で「挿入」 / 「レビューに追加」 / disabled でマイク'
         mock: なし
         expected: '入力欄が隠れて読み上げない波形のキャンバスがあり、結果の行に経過の時間、`onVoiceDone` が `insert` で呼ばれる / `submit` で呼ばれる / `onVoiceBlocked` が呼ばれる'
       - name: test_reply_form_when_recording_ended
@@ -39,19 +39,13 @@ components:
         summary: 残っている録音の案内と、失敗の理由
         condition: '`voice: restored`・`elapsed: 42`。`parametrize`: `status: idle` / `status: voice-failed`・`detail` あり'
         mock: なし
-        expected: 結果の行に `残っている録音（0:42）があります。` / 結果の行が理由の文で案内が無い。どちらも「残っている録音を破棄」・「挿入」・「送信」が並ぶ
-      - name: test_reply_form_when_sent_focus_submit
-        case: 正常
-        summary: 入力欄へ戻さない設定で、文字起こしの結果を送信した後は「レビューに追加」へフォーカスを移す
-        condition: '`useFocusAfterAddTarget` が `submit`。`voice: transcribing` から `idle`・`status: sent` に再描画する'
-        mock: '`useFocusAfterAddTarget`'
-        expected: 「レビューに追加」にフォーカスがある
+        expected: 結果の行に `残っている録音（0:42）があります。` / 結果の行が理由の文で案内が無い。どちらも「残っている録音を破棄」・「挿入」・「レビューに追加」が並ぶ
       - name: test_reply_form_when_paused
         case: 正常
         summary: 一時停止中のボタンとイベント
         condition: '`voice: paused`・`levels: [0.5]` で「再開」を押す / `voice: recording` で「一時停止」を押す'
         mock: '`onVoicePause`・`onVoiceResume`（`vi.fn`）'
-        expected: 「録音を取り消す」・「再開」・「挿入」・「送信」が並び、`onVoiceResume` が 1 回 / `onVoicePause` が 1 回
+        expected: 「録音を取り消す」・「再開」・「挿入」・「レビューに追加」が並び、`onVoiceResume` が 1 回 / `onVoicePause` が 1 回
     container: frontend/src/features/comments/shared/reply-form.tsx
 notes:
   単体テスト: 同じフォルダの `reply-form.test.tsx` に置く（knowledge の規約『フォルダ構成』）

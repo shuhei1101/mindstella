@@ -1,6 +1,6 @@
 id: MOD-489-147
 title: サーバー / コメント / comments.py
-lead: レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。文字起こしの結果の書き込み 1 件は、レビュー中に溜めずにすぐスレッドへ追加する。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。
+lead: レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。
 test_files:
   - tests/unit/scripts/test_comments.py
 directory: |-
@@ -8,7 +8,7 @@ directory: |-
   plugins/mindstella/skills/mindmap/
     schemas/comments.schema.json  comments.yaml の構造（ER 図『ワークスペース』のレビュー中のコメント）
     schemas/drafts.schema.json    drafts.yaml の構造（同じく下書き）
-    scripts/comments.py           レビュー中のコメントと下書きの読み書き・まとめて送信する・すぐ送信する
+    scripts/comments.py           レビュー中のコメントと下書きの読み書き・まとめて送信する
   ```
 diagrams:
   - name: 全体
@@ -23,7 +23,7 @@ diagrams:
         class 変更履歴
         class 変更の検知
         コメント --> 箇所 : 構造と合うかの確かめ
-        コメント --> スレッド : 返信先の確かめ・まとめて送信する・すぐ送信する
+        コメント --> スレッド : 返信先の確かめ・まとめて送信する
         コメント --> 読み書きと検証
         コメント --> 変更履歴 : 案の選択の変更履歴とまとまり
         コメント --> 変更の検知 : 自分の書き込みを伝える
@@ -815,88 +815,6 @@ functions:
         condition: '`published: false` の TH-2。C-1（`thread: TH-2`）で `{ids: [C-1]}`'
         mock: '`now`'
         expected: '`CommentConflictError` の `stale` が C-1 で理由が `スレッド TH-2 がありません`。`threads.yaml`・`comments.yaml` が呼ぶ前と同じ'
-  - name: send_now
-    title: すぐ送信する
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/comments.py
-    usecase: 音声でコメントする
-    scope: public
-    summary: 書き込み 1 件の向けた先と本文を確かめ、レビュー中に溜めずにスレッドへ追加する（インターフェース定義『書き込みをすぐ送信する』。鍵は呼ぶ側が取る）
-    side_effects: 'まだまとめていない変更があれば `changes.yaml` を、続けて `threads.yaml` を一時ファイルから置き換え、常駐サーバーの状態のフォルダの `turn_point.json` を書く。`comments.yaml`・`drafts.yaml` は読まず、書き換えない'
-    args:
-      - name: root
-        type: Path
-        required: true
-        passing: positional
-        description: ワークスペース
-      - name: data
-        type: Mapping[str, object]
-        required: true
-        passing: positional
-        description: 要求の本文のオブジェクト（`body`・`target`・`loc`・`thread`）
-      - name: now
-        type: Callable[[], str]
-        required: false
-        default: now_utc
-        passing: injected
-        description: 今の日時を返す関数
-      - name: external_body
-        type: ExternalBodyFn | None
-        required: false
-        default: None
-        passing: keyword
-        description: 外部の資料の本文を返却する関数（`check_location` に指定する）
-    returns:
-      type: tuple[str, SentPost]
-      description: 送信した日時と、スレッド・書き込みの ID（`SentPost` の `comment` は `None`）
-    process: |-
-      1. 本文と向けた先の構造を、溜めるときと同じく確かめる（`_validate_body`・`_parse_destination`。合わなければ `{キー}: {理由}` の `CommentInvalidError`）
-      2. ワークスペースとスレッドを読み（`load_workspace`、`load_threads`）、まとめて送信するときと同じ理由で向けた先を確かめる（スレッドは公開した範囲で判定する）（`_stale_reason` を、コメントでなく向けた先の組で受けるように分けたもの）
-         - 理由がある場合、その理由をメッセージにした `CommentConflictError` を送出する（`stale` は空）
-      3. 前の `changes.yaml` の中身を控え、まだまとめていない変更を 1 つのまとまりにする（`_commit_pending_set`。インターフェース定義『書き込みをすぐ送信する』の制約「今回の差分の始まり」）
-      4. `comment` を `None` にした `UserPostInput` 1 件でスレッドへ追加する（`append_user_posts`。`loc` は `location_to_dict`）
-         - `WriteFailedError` の場合、3. でまとまりにしていたら控えた `changes.yaml` を書き戻し、書き換えの検知にもう一度伝えて（`accept_written`）から、同じ例外を送出する
-      5. 今回の差分の始まりを記録する（`_record_turn_point`）
-      6. 送信した日時と、追加した `SentPost` を返す
-         - `[INFO]` 書き込みをすぐ送信した（スレッドの ID）
-    exceptions:
-      - name: CommentInvalidError
-        condition: '`body` が空か長すぎる・`target` と `thread` を一緒に渡した・`loc` だけを渡した・`loc` の形式の誤り'
-        message: '{キー}: {理由}'
-      - name: CommentConflictError
-        condition: '`target` の項目が無い・`loc` が今の項目に合わない・`thread` がクローズか無い'
-        message: '{理由}'
-      - name: SchemaMismatchError
-        condition: '`load_threads`・`load_workspace` が送出するもの'
-      - name: WriteFailedError
-        condition: '`threads.yaml` を書けない'
-    unit_tests:
-      - name: test_send_now
-        case: 正常
-        summary: 新規スレッドを立てて最初の書き込みにし、レビュー中の書き込みは残す
-        condition: 'D-1、C-1（D-1）。`{target: D-1, body: " 案 A にする "}`'
-        mock: '`now`'
-        expected: '`SentPost(comment=None, thread=TH-1, post=TH-1-1)`。TH-1 がオープン・`target: D-1` で、書き込みが `author: user`・`body: 案 A にする`・`read: False`・`seen: True`・`taken: None` で `comment` を持たない。`comments.yaml` に C-1 が残る'
-      - name: test_send_now_when_reply
-        case: 正常
-        summary: オープンのスレッドの末尾に追加する
-        condition: '書き込み 1 件のオープンの TH-1、TH-1 への下書き。`{thread: TH-1, body: x}`'
-        mock: '`now`'
-        expected: '`SentPost(comment=None, thread=TH-1, post=TH-1-2)`。`drafts.yaml` の TH-1 への下書きが残る'
-      - name: test_send_now_when_invalid
-        case: 異常
-        summary: 構造の誤りは何も書かない
-        condition: '`parametrize`: `{body: "  "}` / `{target: D-1, thread: TH-1, body: x}` / `{loc: {kind: body, start: 1, end: 1, text: x}, body: x}`'
-        mock: なし
-        expected: '`CommentInvalidError`。`threads.yaml` が無い'
-        exception: 構造の誤り
-      - name: test_send_now_when_conflict
-        case: 異常
-        summary: 向けた先が無いか送信できない
-        condition: '`parametrize`: `{target: D-9, body: x}` / クローズの TH-1 へ `{thread: TH-1, body: x}` / `{thread: TH-9, body: x}` / 本文に無い文を `quote` にした D-1 への `loc`'
-        mock: なし
-        expected: '`CommentConflictError`（メッセージに `D-9` / `クローズ` / `TH-9` / `本文`）。`threads.yaml` が呼ぶ前と同じ'
-        exception: 送信できない向けた先
   - name: _parse_comment_input
     title: コメントの入力の確かめ
     kind: 関数
@@ -1140,7 +1058,7 @@ notes:
     | `_parse_comment_input` | `choice` を指定したら `CommentInvalidError`（`choice: local-rule には案を選べません`） |
     | `add_comment` | 項目の有無を確認せず、`loc` があれば `check_local_rule_location` で確認し、合わなければ `CommentConflictError` |
     | `save_draft` | 空でない本文でも項目の有無を確認しない |
-    | `_destination_reason`（`send_comments`・`send_now`） | 項目の有無を確認せず、`loc` があれば `check_local_rule_location` の理由を返却する。新規スレッドの `target` は `local-rule` のままコピーする |
+    | `_destination_reason`（`send_comments`） | 項目の有無を確認せず、`loc` があれば `check_local_rule_location` の理由を返却する。新規スレッドの `target` は `local-rule` のままコピーする |
     | `_title_of`（`list_review`） | `LOCAL_RULE_FILE`（`CLAUDE.md`）を返却する |
 
     単体テストを追加する。`test_add_comment_when_local_rule`（`parametrize`: CLAUDE.md の R1 の文を選んだ `loc` / `loc` なし。`comments.yaml` に `target: local-rule` の 1 件）、`test_add_comment_when_local_rule_invalid`（`parametrize`: `loc.kind` が `value` / `choice` を指定。`CommentInvalidError`）、`test_add_comment_when_local_rule_stale`（CLAUDE.md に無い文を選んだ `loc`。`CommentConflictError`）、`test_save_draft_when_local_rule`（`target: local-rule` の空でない本文。`drafts.yaml` に 1 件）、`test_send_comments_when_local_rule`（`target: local-rule` の C-1 を送信。新規スレッドの `target` が `local-rule`）、`test_list_review_when_local_rule`（C-1 の `target_title` が `CLAUDE.md`）

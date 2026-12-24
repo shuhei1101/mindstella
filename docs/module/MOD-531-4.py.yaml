@@ -209,7 +209,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`MINDSTELLA_SESSION`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_PORT`・`MINDSTELLA_FLOW`（あれば）・`CLAUDE_CONFIG_DIR`（claude-balancer が無く指定があれば）・`CLAUDE_BALANCER_URL`（`balancer_url` があれば）を返す'
+    summary: '`MINDSTELLA_SESSION`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_PORT`・`MINDSTELLA_VENV`（`venv_dir`）・`MINDSTELLA_FLOW`（あれば）・`CLAUDE_CONFIG_DIR`（claude-balancer が無く指定があれば）・`CLAUDE_BALANCER_URL`（`balancer_url` があれば）を返す'
     args:
       - name: session_id
         type: str
@@ -247,6 +247,12 @@ functions:
         default: None
         passing: keyword
         description: ホームの設定の `claude_balancer.url`
+      - name: venv_dir
+        type: str
+        required: false
+        default: sys.prefix
+        passing: keyword
+        description: 常駐サーバーを動かしている仮想環境のフォルダの絶対パス
     returns:
       type: dict[str, str]
       description: 環境変数
@@ -263,6 +269,12 @@ functions:
         condition: '`parametrize`: `balancer_url` が `http://127.0.0.1:8780` / `None`'
         mock: なし
         expected: '`CLAUDE_BALANCER_URL: http://127.0.0.1:8780` がある / `CLAUDE_BALANCER_URL` が無い'
+      - name: test_build_env_venv
+        case: 正常
+        summary: 仮想環境のフォルダを指定する
+        condition: '`parametrize`: `venv_dir` が `/x/venv` / 省略'
+        mock: なし
+        expected: '`MINDSTELLA_VENV` が `/x/venv` / `sys.prefix`'
   - name: is_alive
     title: MindStella のセッションが生きているか
     kind: 関数
