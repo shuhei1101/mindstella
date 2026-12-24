@@ -1261,6 +1261,8 @@ describe("PreviewShell layers", () => {
     usePanelFrontStore.setState({ front: "left" });
   });
 
+  /** 絞り込みのボタン（条件があると、名前の後ろに件数が付く） */
+  const FILTER = /^絞り込み(（|$)/;
   const search = (): URLSearchParams => new URLSearchParams(window.location.search);
   const press = async (name: string | RegExp): Promise<void> => { await userEvent.click(await screen.findByRole("button", { name })); };
   const pressThreadTarget = async (): Promise<void> => {
@@ -1286,7 +1288,7 @@ describe("PreviewShell layers", () => {
     { name: "raised", width: 1440, path: "/?tab=tasks&panel=comments&thread=TH-1", open: pressThreadTarget, expected: ["main"], closes: ["詳細を閉じる", "コメントの一覧を閉じる"] },
     { name: "narrow_raised", width: 390, path: "/?tab=tasks&panel=comments&thread=TH-1", open: pressThreadTarget, expected: ["topbar", "main", "comments"], closes: ["詳細を閉じる", "コメントの一覧を閉じる"] },
     { name: "narrow_display", width: 390, path: "/?tab=tasks&panel=display", expected: ["topbar", "main"], closes: ["表示の設定を閉じる"] },
-    { name: "drawer", width: 1440, path: "/?tab=tasks&id=T-1", open: () => press("絞り込み"), expected: ["detail"], closes: ["絞り込みを閉じる", "詳細を閉じる"] },
+    { name: "drawer", width: 1440, path: "/?tab=tasks&id=T-1", open: () => press(FILTER), expected: ["detail"], closes: ["絞り込みを閉じる", "詳細を閉じる"] },
   ])("preview_shell_when_behind_inert ($name)", async ({ width, path, open, expected, closes }) => {
     // 準備
     window.innerWidth = width;
@@ -1312,7 +1314,7 @@ describe("PreviewShell layers", () => {
     // 準備
     renderRoute("/?tab=tasks");
     await screen.findByRole("button", { name: button });
-    await press("絞り込み");
+    await press(FILTER);
     expect(drawer()).toBeInTheDocument();
     // 実行
     await press(button);
@@ -1342,7 +1344,7 @@ describe("PreviewShell layers", () => {
     await waitFor(() => { expect(document.querySelector("[data-side-panel]")).not.toBeNull(); });
     const entries = window.history.length;
     // 実行
-    await press("絞り込み");
+    await press(FILTER);
     // 検証
     await waitFor(() => {
       expect(search().has("panel")).toBe(false);
@@ -1356,7 +1358,7 @@ describe("PreviewShell layers", () => {
   test("preview_shell_when_drawer_exclusive (overview)", async () => {
     // 準備
     renderRoute("/?tab=tasks");
-    await press("絞り込み");
+    await press(FILTER);
     const tabs = screen.getByRole("navigation", { name: "項目の種類" });
     await userEvent.click(within(tabs).getByRole("link", { name: /^概要/ }));
     await waitFor(() => { expect(search().get("tab") ?? "overview").toBe("overview"); });
@@ -1377,7 +1379,7 @@ describe("PreviewShell layers", () => {
     await press("詳細を閉じる");
     await press("コメントの一覧を閉じる");
     await waitFor(() => { expect(search().has("panel")).toBe(false); });
-    await press("絞り込み");
+    await press(FILTER);
     expect(drawer()).toBeInTheDocument();
     // 実行
     act(() => { window.history.back(); });
