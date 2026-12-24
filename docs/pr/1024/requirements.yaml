@@ -230,6 +230,12 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T04:55:24.635864+00:00'
+  - page: docs/module/MOD-489-79.tsx.yaml
+    new: false
+    change: 書き込みの本文を、操作の関数が替わっても再描画しないことを追加する（#1003）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T05:52:10.162376+00:00'
 scope_out:
   - item: 画面設計の accessible_name と実装の aria-label の食い違いの修正（ローカルルールの場合の名前を除く）
     reason: 目的が別で、この作業 PR の完了後に対応する Issue がある
