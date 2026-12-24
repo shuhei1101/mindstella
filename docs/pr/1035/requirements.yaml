@@ -104,15 +104,7 @@ use_cases:
     impact: run_only
     detail: 設定の画面からアカウントを切り替えて再起動する操作の回帰を確認する
     depends_on: []
-docs:
-  - page: docs/library/LIB-489-6.yaml
-    new: false
-    change: 一括の抑止の記載を、local/object-params の記録が無くなった状態に合わせる
-    status: todo
-  - page: docs/test-procedure/TP-489-1.yaml
-    new: false
-    change: lint の層（TL-7）の抑止の記載が、local/object-params の記録が無くなった後も成り立つかを確認し、合わない箇所を修正する
-    status: todo
+docs: []
 scope_out:
   - item: eslint-suppressions.json に記録した、local/object-params 以外の 3 規則の違反の修正
     reason: 位置引数とは別の規則で、対応する Issue がある

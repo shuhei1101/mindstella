@@ -80,11 +80,16 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T10:23:56.382918+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: 対象の関数・関数型の引数の記載を合わせ、修正しない関数を確定する。MOD-489-170 の抑止の記載も合わせる
+    updated_by: planner
+    updated_at: '2026-12-24T10:41:48.902712+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: skipped
     note: LIB-489-6・TP-489-1 の抑止の記載の確認。変更が要る箇所のみ修正する
+    reason: LIB-489-6・TP-489-1 の抑止の記載は、ほかの 3 規則の記録が残るためそのまま成り立つ。修正する関連ドキュメントは無い
+    updated_by: planner
+    updated_at: '2026-12-24T10:41:48.902712+00:00'
   - process: 単体テスト作成
     status: todo
     note: 既存の単体テストの呼び出しを、変更後の引数に合わせる
