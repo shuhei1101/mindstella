@@ -41,7 +41,7 @@ type SearchDialogProps = {
   /** 開いている画面の絞り込みの条件の値。絞り込みのドロワーを持たない画面では指定しない */
   filterCandidates?: readonly FilterCandidate[] | undefined;
   /** 絞り込みの候補を押したときに、その条件の値をオンにする */
-  onApplyFilter?: ((key: string, value: string) => void) | undefined;
+  onApplyFilter?: ((input: { key: string; value: string }) => void) | undefined;
 };
 
 export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onClose, filterCandidates = [], onApplyFilter }: SearchDialogProps) => {
@@ -72,7 +72,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
   const optionId = (hit: SearchHit): string => `search-hit-${hit.id}`;
   const filterOptionId = (candidate: FilterCandidate): string => `search-filter-${candidate.key}-${candidate.value}`;
   const applyFilter = (candidate: FilterCandidate): void => {
-    onApplyFilter?.(candidate.key, candidate.value);
+    onApplyFilter?.({ key: candidate.key, value: candidate.value });
     onClose();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {

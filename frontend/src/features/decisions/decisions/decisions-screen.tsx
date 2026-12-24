@@ -14,15 +14,15 @@ const VIEWS = [
   { key: "table", label: "表" },
 ] as const;
 
-const decisionColumns = (index: RecordIndex, onOpen: (id: string) => void): TableColumn[] => {
+const decisionColumns = ({ index, onOpen }: { index: RecordIndex; onOpen: (id: string) => void }): TableColumn[] => {
   const common = commonColumns();
   return [
     common.id,
     common.title(),
     common.status(statusesOf("decisions")),
-    common.text("weight", "影響度", { filterable: true, order: ["大", "中", "小"] }),
+    common.text({ key: "weight", label: "影響度", filterable: true, order: ["大", "中", "小"] }),
     { key: "ready", label: "着手可否", filterable: true, order: ["着手可能", "前提待ち", "なし"], get: (row) => (row["status"] !== UNDECIDED ? "なし" : index.readyIds.has(row.id) ? "着手可能" : "前提待ち") },
-    { key: "depends_on", label: "前提", get: (row) => refsOf(row as unknown as Item, "depends_on"), cell: (row) => <IdLinks ids={refsOf(row as unknown as Item, "depends_on")} titleOf={(id) => titleOf(index, id)} onOpen={onOpen} /> },
+    { key: "depends_on", label: "前提", get: (row) => refsOf({ item: row as unknown as Item, type: "depends_on" }), cell: (row) => <IdLinks ids={refsOf({ item: row as unknown as Item, type: "depends_on" })} titleOf={(id) => titleOf({ index, id })} onOpen={onOpen} /> },
     common.tags,
     common.created,
     common.updated,
@@ -45,11 +45,11 @@ export const DecisionsScreen = ({ drawerOpen, onCloseDrawer }: DecisionsScreenPr
           columns={boardColumns({ items: shown, statuses: statusesOf("decisions"), statusFilter: filters["status"] ?? [] })}
           sort={sort}
           emptyText="検討事項はありません。"
-          added={addedCards(edit, statusesOf("decisions"))}
+          added={addedCards({ edit, statuses: statusesOf("decisions") })}
           selectedId={selectedId}
-          onOpen={onOpen}
+          onOpen={({ id }) => { onOpen(id); }}
           onOpenAdded={onOpenAdded}
-          card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[]} links={refsOf(item, "depends_on")} marks={marks} comments={comments} chosen={chosen} edit={edit} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
+          card={({ item }) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[]} links={refsOf({ item, type: "depends_on" })} marks={marks} comments={comments} chosen={chosen} edit={edit} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
         />
       )}
     />

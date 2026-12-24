@@ -16,7 +16,7 @@ import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
 import classes from "./overview-screen.module.css";
 
 /** 状態がその値の項目を、連番の順に行にする */
-const rowsOf = (items: readonly Item[], status: string): ListTileRow[] =>
+const rowsOf = ({ items, status }: { items: readonly Item[]; status: string }): ListTileRow[] =>
   items
     .filter((item) => item.status === status)
     .sort((a, b) => compareIds(a.id, b.id))
@@ -39,14 +39,14 @@ const unreadRows = (threads: readonly Thread[]): ListTileRow[] =>
 const Tiles = ({ records, threads, visible }: { records: Records; threads: readonly Thread[]; visible: ReadonlySet<Kind> }) => {
   const { openList, openThread, openItem: openDetail } = usePreviewSearch();
   const { index } = useRecords();
-  const { lookup } = useRecordLookup({ index, onOpenItem: openDetail });
+  const { lookup } = useRecordLookup({ index, onOpenItem: (id) => { openDetail({ id }); } });
   const openItem = (kind: Kind) => (id: string) => {
-    openList(kind, { id });
+    openList({ tab: kind, patch: { id } });
   };
-  const listLink = (shown: boolean, tab: Kind, view: PreviewSearch["view"], f: Record<string, string>) =>
+  const listLink = ({ shown, tab, view, f }: { shown: boolean; tab: Kind; view: PreviewSearch["view"]; f: Record<string, string> }) =>
     shown
       ? () => {
-          openList(tab, { view, f });
+          openList({ tab, patch: { view, f } });
         }
       : undefined;
   const unread = unreadRows(threads);
@@ -82,10 +82,10 @@ const Tiles = ({ records, threads, visible }: { records: Records; threads: reado
           icon="decision"
           title="未決定の検討事項"
           lookup={lookup}
-          rows={rowsOf(records.decisions, statusWith({ kind: "decisions", role: "undecided" }))}
+          rows={rowsOf({ items: records.decisions, status: statusWith({ kind: "decisions", role: "undecided" }) })}
           emptyText="未決定の検討事項はありません。"
           onOpen={openItem("decisions")}
-          onShowAll={listLink(decisionsShown, "decisions", "table", { status: statusWith({ kind: "decisions", role: "undecided" }) })}
+          onShowAll={listLink({ shown: decisionsShown, tab: "decisions", view: "table", f: { status: statusWith({ kind: "decisions", role: "undecided" }) } })}
         />
         <ListTile
           tileId="tile-review"
@@ -93,10 +93,10 @@ const Tiles = ({ records, threads, visible }: { records: Records; threads: reado
           icon="alert"
           title="要見直し"
           lookup={lookup}
-          rows={rowsOf(records.decisions, statusWith({ kind: "decisions", role: "needs_review" }))}
+          rows={rowsOf({ items: records.decisions, status: statusWith({ kind: "decisions", role: "needs_review" }) })}
           emptyText="要見直しの検討事項はありません。"
           onOpen={openItem("decisions")}
-          onShowAll={listLink(decisionsShown, "decisions", "table", { status: statusWith({ kind: "decisions", role: "needs_review" }) })}
+          onShowAll={listLink({ shown: decisionsShown, tab: "decisions", view: "table", f: { status: statusWith({ kind: "decisions", role: "needs_review" }) } })}
         />
         <ListTile
           tileId="tile-docs"
@@ -104,10 +104,10 @@ const Tiles = ({ records, threads, visible }: { records: Records; threads: reado
           icon="doc"
           title="確認中の資料"
           lookup={lookup}
-          rows={rowsOf(records.docs, statusWith({ kind: "docs", role: "in_review" }))}
+          rows={rowsOf({ items: records.docs, status: statusWith({ kind: "docs", role: "in_review" }) })}
           emptyText="確認中の資料はありません。"
           onOpen={openItem("docs")}
-          onShowAll={listLink(visible.has("docs"), "docs", "cards", { status: statusWith({ kind: "docs", role: "in_review" }) })}
+          onShowAll={listLink({ shown: visible.has("docs"), tab: "docs", view: "cards", f: { status: statusWith({ kind: "docs", role: "in_review" }) } })}
         />
       </div>
     </>

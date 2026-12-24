@@ -27,7 +27,7 @@ export class AppError extends Error {
   }
 
   /** problem+json の本文とステータスから作る。problem+json でない本文はステータスの文言にする */
-  static fromResponse(data: unknown, statusCode: number): AppError {
+  static fromResponse({ data, statusCode }: { data: unknown; statusCode: number }): AppError {
     if (isProblem(data)) {
       return new AppError({ message: data.detail, statusCode, code: data.type, body: data });
     }

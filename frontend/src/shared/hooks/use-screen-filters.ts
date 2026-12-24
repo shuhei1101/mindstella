@@ -15,21 +15,21 @@ type ScreenFilters = {
   filters: Filters;
   tagMatch: TagMatch;
   /** 絞り込みの条件を書き換える。`push` を引き渡すと履歴に追加し、引き渡さなければ置き換える（条件のチップ・画面へ入ったときの復元） */
-  setFilters: (filters: Filters, options?: { push: boolean }) => void;
+  setFilters: (input: { filters: Filters; push?: boolean }) => void;
   /** タグの組み合わせ方を書き換えて履歴に追加する */
   setTagMatch: (tagMatch: TagMatch) => void;
   /** タグの条件と列の条件をまとめて解除し、履歴に 1 つ追加する */
   clearAll: () => void;
   /** 列の文字の条件を書き換える。打ち終えた単位の最初の変更だけを履歴に追加し、続く変更は置き換える */
-  setTextFilter: (key: string, text: string) => void;
+  setTextFilter: (input: { key: string; text: string }) => void;
   /** 列の文字の条件の打ち終えた単位を終える（次の変更でまた 1 つ追加する） */
   commitTextFilter: () => void;
   /** タグを条件に加えて履歴に追加する（既にあれば何もしない）。絞り込みを持たない画面では `kindTab` の画面へ移って加える */
-  addTag: (tag: string, kindTab?: PreviewTab) => void;
+  addTag: (input: { tag: string; kindTab?: PreviewTab | undefined }) => void;
   /** 今のタグの条件の式。条件が無ければ null */
   tagExpr: PresetFilter | null;
   /** タグの条件を式で置き換える（ほかの条件は残す）。1 つの「含む」の条件は簡易の条件として持つ。null で解除する。`push` を引き渡すと履歴に追加する */
-  setTagExpr: (expr: PresetFilter | null, options?: { push: boolean }) => void;
+  setTagExpr: (input: { expr: PresetFilter | null; push?: boolean }) => void;
 };
 
 export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
@@ -81,11 +81,11 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
   return {
     filters,
     tagMatch,
-    setFilters: (next, options) => {
+    setFilters: ({ filters: next, push }) => {
       writeScreenState({ filters: { ...readScreenState().filters, [tab]: next } });
       // ドロワーから変えた: 履歴に追加する。それ以外: 置き換える
-      if (options?.push === true) pushFilters(filtersToSearch(next));
-      else writeSearch(filtersToSearch(next));
+      if (push === true) pushFilters(filtersToSearch(next));
+      else writeSearch({ filters: filtersToSearch(next) });
     },
     setTagMatch: (next) => {
       writeScreenState({ tagMatch: { ...readScreenState().tagMatch, [tab]: next } });
@@ -96,13 +96,13 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
       writeScreenState({ filters: { ...readScreenState().filters, [tab]: {} }, tagMatch: { ...readScreenState().tagMatch, [tab]: "all" }, tagExpr: tagExprs });
       pushTagCondition({ f: {}, tagmatch: undefined, tx: undefined });
     },
-    setTextFilter: (key, text) => {
+    setTextFilter: ({ key, text }) => {
       const name = `${TEXT_FILTER_PREFIX}${key}`;
       const next = text === "" ? Object.fromEntries(Object.entries(filters).filter(([filterKey]) => filterKey !== name)) : { ...filters, [name]: [text] };
       writeScreenState({ filters: { ...readScreenState().filters, [tab]: next } });
       // 打ち終えた単位の中: 置き換える。単位の最初の変更: 履歴に追加して単位を始める
       if (typing.current) {
-        writeSearch(filtersToSearch(next));
+        writeSearch({ filters: filtersToSearch(next) });
       } else {
         typing.current = true;
         pushFilters(filtersToSearch(next));
@@ -111,10 +111,10 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
     commitTextFilter: () => {
       typing.current = false;
     },
-    addTag: (tag, kindTab) => {
+    addTag: ({ tag, kindTab }) => {
       // 絞り込みを持たない画面: 項目の種類の画面へ移ってタグで絞る
       if (filterless) {
-        if (kindTab !== undefined) openList(kindTab, { f: { [TAG_FILTER_KEY]: tag } });
+        if (kindTab !== undefined) openList({ tab: kindTab, patch: { f: { [TAG_FILTER_KEY]: tag } } });
         return;
       }
       // 式で絞っている: 今の式と押したタグの「含む」を and の束でまとめる
@@ -129,7 +129,7 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
       pushFilters(filtersToSearch({ ...filters, [TAG_FILTER_KEY]: [...tags, tag] }));
     },
     tagExpr,
-    setTagExpr: (expr, options) => {
+    setTagExpr: ({ expr, push }) => {
       const rest = Object.fromEntries(Object.entries(filters).filter(([key]) => key !== TAG_FILTER_KEY));
       const simple = expr === null ? null : simpleTagsOf(expr);
       const next = simple === null || simple.tags.length === 0 ? rest : { ...rest, [TAG_FILTER_KEY]: simple.tags };
@@ -138,7 +138,7 @@ export const useScreenFilters = (tab: PreviewTab): ScreenFilters => {
       writeScreenState({ filters: { ...readScreenState().filters, [tab]: next }, tagMatch: { ...readScreenState().tagMatch, [tab]: simple?.match ?? "all" }, tagExpr: tx === undefined ? tagExprs : { ...tagExprs, [tab]: tx } });
       const condition = { f: filtersToSearch(next), tagmatch: simple?.match === "any" && simple.tags.length > 1 ? ("any" as const) : undefined, tx };
       // ドロワーから変えた: 履歴に追加する。それ以外（条件のチップ）: 置き換える
-      if (options?.push === true) pushTagCondition(condition);
+      if (push === true) pushTagCondition(condition);
       else setTagCondition(condition);
     },
   };

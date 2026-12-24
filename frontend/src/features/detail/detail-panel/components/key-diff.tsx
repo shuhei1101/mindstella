@@ -20,7 +20,7 @@ export const valueText = (value: unknown): string | null => {
 /** 前のバージョンと後のバージョンで値が変わったキーの見分けと、前のバージョン */
 export type KeyDiffs = { has: (key: string) => boolean; left: Record<string, unknown>; right: Record<string, unknown> };
 
-export const keyDiffs = (before: Item, after: Item): KeyDiffs => {
+export const keyDiffs = ({ before, after }: { before: Item; after: Item }): KeyDiffs => {
   const left: Record<string, unknown> = { ...before };
   const right: Record<string, unknown> = { ...after };
   const changed = new Set([...new Set([...Object.keys(left), ...Object.keys(right)])].filter((key) => !UNDIFFED_KEYS.has(key) && JSON.stringify(left[key]) !== JSON.stringify(right[key])));
@@ -55,7 +55,7 @@ export const KeyDiff = ({ was, now, plain = false }: KeyDiffProps) => {
   const { library } = useLibrary("jsdiff");
   const deadline = useContext(DiffDeadlineContext);
   const empty = (value: ReactNode): boolean => value === null || value === undefined || value === false || value === "";
-  const inline = typeof was === "string" && typeof now === "string" && was !== "" && now !== "" && library !== null ? diffInline(was, now, deadline, library as JsDiff) : null;
+  const inline = typeof was === "string" && typeof now === "string" && was !== "" && now !== "" && library !== null ? diffInline({ before: was, after: now, deadline, jsdiff: library as JsDiff }) : null;
   return (
     <span className={plain ? "df-kv df-plain" : "df-kv"}>
       <del className="df-was">

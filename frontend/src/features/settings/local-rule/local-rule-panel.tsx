@@ -145,7 +145,7 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
           </p>
         ) : null}
         {tab === "comments" && index !== null ? (
-          <DetailReviewComments id={LOCAL_RULE_TARGET} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={openItem} onOpenChangeSet={setDiff} />
+          <DetailReviewComments id={LOCAL_RULE_TARGET} view={screen} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={(id) => { openItem({ id }); }} onOpenChangeSet={setDiff} />
         ) : localRule.loaded ? (
           <LocalRuleField {...localRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
@@ -164,7 +164,7 @@ export const LocalRulePanel = ({ onClose, view, onView, raised = false, inert = 
   const bringToFront = usePanelFrontStore((state) => state.bringToFront);
   const viewport = useViewportWidth();
   const max = detailPanelMax(viewport);
-  const width = clampWidth(currentDetailWidth({ detailWidth: storedDetail }), DETAIL_PANEL_WIDTH.min, max);
+  const width = clampWidth({ width: currentDetailWidth({ detailWidth: storedDetail }), min: DETAIL_PANEL_WIDTH.min, max });
   const heading = useRef<HTMLHeadingElement>(null);
   const confirm = useConfirmDialog();
   const [dirty, setDirty] = useState(false);

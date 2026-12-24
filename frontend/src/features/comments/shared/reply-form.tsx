@@ -22,7 +22,7 @@ type ReplyFormProps = VoiceProps & {
   status: ReplyStatus;
   count?: number | null;
   detail?: string | null;
-  onSubmit: (thread: string, body: string) => void;
+  onSubmit: (input: { thread: string; body: string }) => void;
   /** 部品の form（使用する側が溜めた後のフォーカスを `focusAfterAdded` で移すのに使用する） */
   formRef?: RefObject<HTMLFormElement | null>;
   onInput: (body: string) => void;
@@ -59,12 +59,12 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-  useVoiceFocus(voice, fieldRef, doneRef, submitRef, status);
+  useVoiceFocus({ voice, field: fieldRef, done: doneRef, submit: submitRef, status });
   const messageId = `${fieldId}-msg`;
   const saving = status === "saving";
   const trySave = (): void => {
     if (saving || body.trim() === "") return;
-    onSubmit(thread, body);
+    onSubmit({ thread, body });
   };
   const handleSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -89,7 +89,7 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
       </label>
       {/* 入力欄と、その右の「レビューに追加」（アイコンだけのボタン）の行。結果は行の下に幅いっぱいで出す */}
       <div className={classes.row}>
-        <textarea ref={fieldRef} id={fieldId} name="body" rows={1} maxLength={COMMENT_BODY_MAX_LENGTH} value={body} readOnly={fieldLocked(saving, voice)} hidden={fieldHidden(voice)} aria-keyshortcuts="Control+Enter" aria-describedby={messageId} className={`${fieldStyles.field} ${classes.textarea}`} onChange={(event) => onInput(event.target.value)} onKeyDown={handleKeyDown} />
+        <textarea ref={fieldRef} id={fieldId} name="body" rows={1} maxLength={COMMENT_BODY_MAX_LENGTH} value={body} readOnly={fieldLocked({ saving, voice })} hidden={fieldHidden(voice)} aria-keyshortcuts="Control+Enter" aria-describedby={messageId} className={`${fieldStyles.field} ${classes.textarea}`} onChange={(event) => onInput(event.target.value)} onKeyDown={handleKeyDown} />
         <VoiceWave voice={voice} levels={levels} />
         <VoiceButtons doneRef={doneRef} voice={voice} voiceReason={voiceReason} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onBlocked={onVoiceBlocked} finishing={finishing} onDone={(finish) => onVoiceDone?.(finish)} submit={<PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" data-focus="reply-send" pending={saving} aria-disabled={!saving && body.trim() === "" ? true : undefined}>
           <Icon name="comment" />

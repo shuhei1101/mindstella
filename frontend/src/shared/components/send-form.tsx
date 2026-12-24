@@ -58,7 +58,7 @@ type SendFormProps = VoiceProps & {
   label?: string;
   /** 開いているか（`target` があるときだけ使用する）。偽なら見出しの行だけを出す */
   open?: boolean;
-  onSubmit: (target: string | null, loc: Location | null, body: string) => void;
+  onSubmit: (input: { target: string | null; loc: Location | null; body: string }) => void;
   onInput: (body: string) => void;
   onClearLoc?: () => void;
   onCopyBody?: (body: string) => void;
@@ -154,7 +154,7 @@ export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: 
 };
 
 /** キャンバスの画素を CSS の大きさ × devicePixelRatio に合わせ（属性は値が変わるときだけ書き換える）、音量の並びを描く。描く幅・高さは画素の数から求め、CSS の大きさが端数でも棒を画素の境にそろえる */
-const paintWave = (canvas: HTMLCanvasElement, levels: readonly number[]): void => {
+const paintWave = ({ canvas, levels }: { canvas: HTMLCanvasElement; levels: readonly number[] }): void => {
   const context = canvas.getContext("2d");
   if (context === null) return;
   const rect = canvas.getBoundingClientRect();
@@ -163,7 +163,7 @@ const paintWave = (canvas: HTMLCanvasElement, levels: readonly number[]): void =
   const pixelHeight = Math.round(rect.height * scale);
   if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
   if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-  drawWave(context, levels, { width: pixelWidth / scale, height: pixelHeight / scale, scale }, getComputedStyle(canvas).getPropertyValue("--mantine-color-st-review").trim());
+  drawWave({ context, levels, size: { width: pixelWidth / scale, height: pixelHeight / scale, scale }, color: getComputedStyle(canvas).getPropertyValue("--mantine-color-st-review").trim() });
 };
 
 /** 録音中・一時停止中に入力欄の場所へ出す波形。音量 1 つを縦の棒 1 本として 1 つのキャンバスに描き、音量が変わっても要素の追加も style の書き換えもしない。読み上げない。一時停止の間は止めたまま薄くする */
@@ -174,14 +174,14 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
   // 音量が変わるたびにキャンバスへ描き直す
   useEffect(() => {
     levelsRef.current = levels;
-    if (canvasRef.current !== null) paintWave(canvasRef.current, levels);
+    if (canvasRef.current !== null) paintWave({ canvas: canvasRef.current, levels });
   }, [levels, shown]);
   // キャンバスの大きさが変わったら描き直す（ブラウザの ResizeObserver と同期する）
   useEffect(() => {
     const canvas = canvasRef.current;
     if (canvas === null) return undefined;
     const observer = new ResizeObserver(() => {
-      paintWave(canvas, levelsRef.current);
+      paintWave({ canvas, levels: levelsRef.current });
     });
     observer.observe(canvas);
     return () => {
@@ -196,7 +196,7 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
 };
 
 /** 入力欄を書き換えられないか（溜めている間・録音中・文字起こし中） */
-export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => saving || voice === "recording" || voice === "paused" || voice === "transcribing";
+export const fieldLocked = ({ saving, voice }: { saving: boolean; voice: VoicePhase }): boolean => saving || voice === "recording" || voice === "paused" || voice === "transcribing";
 
 /** 結果の行に音声入力の途中の表示（経過の時間・文字起こし中・残っている録音の案内）を出すか。残っている録音の案内は、失敗の理由（`failed`）がある間は出さない */
 export const voiceProgressShown = ({ voice, failed }: { voice: VoicePhase; failed: boolean }): boolean => voice === "recording" || voice === "paused" || voice === "transcribing" || (voice === "restored" && !failed);
@@ -205,7 +205,7 @@ export const voiceProgressShown = ({ voice, failed }: { voice: VoicePhase; faile
 export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
 
 /** 録音を始めたとき・録音中の入力欄が付いたときは「挿入」へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで削除しないため、選んだ範囲が残る）。送信した（`sent`）後は、入力欄へ戻さない設定なら「レビューに追加」へ移す */
-export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaElement | null>, done: RefObject<HTMLButtonElement | null>, submit: RefObject<HTMLButtonElement | null>, status: string): void => {
+export const useVoiceFocus = ({ voice, field, done, submit, status }: { voice: VoicePhase; field: RefObject<HTMLTextAreaElement | null>; done: RefObject<HTMLButtonElement | null>; submit: RefObject<HTMLButtonElement | null>; status: string }): void => {
   const previous = useRef<VoicePhase>("idle");
   const target = useFocusAfterAddTarget();
   useEffect(() => {
@@ -220,7 +220,7 @@ export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaEl
 };
 
 /** 溜めた後に、表示の設定に従って入力の入力欄か「レビューに追加」へフォーカスを移す（`form` は溜めた入力の form） */
-export const focusAfterAdded = (form: HTMLFormElement | null, target: "input" | "submit"): void => {
+export const focusAfterAdded = ({ form, target }: { form: HTMLFormElement | null; target: "input" | "submit" }): void => {
   form?.querySelector<HTMLElement>(target === "submit" ? 'button[type="submit"]' : "textarea")?.focus();
 };
 
@@ -379,7 +379,7 @@ const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinn
 };
 
 /** 入力欄の `aria-describedby`（畳んだ状態は結果を出さないので指さない。添えた箇所があれば箇所も指す） */
-const describedByOf = (folded: boolean, locId: string | null, messageId: string): string | undefined => {
+const describedByOf = ({ folded, locId, messageId }: { folded: boolean; locId: string | null; messageId: string }): string | undefined => {
   if (folded) return undefined;
   return locId === null ? messageId : `${locId} ${messageId}`;
 };
@@ -436,7 +436,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
-  useVoiceFocus(voice, fieldRef, doneRef, submitRef, status);
+  useVoiceFocus({ voice, field: fieldRef, done: doneRef, submit: submitRef, status });
   // 空白だけで溜めようとしたか（次に書き換えるまで出す）
   const [empty, setEmpty] = useState(false);
   // 溜めているマーカーは待ちの後に出す
@@ -461,7 +461,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
       fieldRef.current?.focus();
       return;
     }
-    onSubmit(target, loc, body);
+    onSubmit({ target, loc, body });
   };
   const handleSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -492,10 +492,10 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
       data-folded={folded || undefined}
       className={`${fieldStyles.field} ${classes.field}`}
       aria-label={target === null ? label : undefined}
-      aria-describedby={describedByOf(folded, target !== null && loc !== null ? locId : null, messageId)}
+      aria-describedby={describedByOf({ folded, locId: target !== null && loc !== null ? locId : null, messageId })}
       aria-keyshortcuts="Control+Enter"
       aria-invalid={shown === "empty" ? true : undefined}
-      readOnly={fieldLocked(status === "saving", voice)}
+      readOnly={fieldLocked({ saving: status === "saving", voice })}
       // 録音中は波形と入れ替えて隠す（削除しないので中身と選んだ範囲が残る）
       hidden={fieldHidden(voice)}
       onChange={(event) => {

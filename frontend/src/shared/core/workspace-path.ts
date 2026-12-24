@@ -7,7 +7,7 @@ export const WORKSPACE_PATH_PATTERN = /^\/w\/([^/]+)/;
 export const workspacePath = (pathname: string = location.pathname): string => WORKSPACE_PATH_PATTERN.exec(pathname)?.[0] ?? "";
 
 /** サーバーの配信では `{key}:{ワークスペースの ID}`、該当しなければ key のまま */
-export const workspaceKey = (key: string, pathname: string = location.pathname): string => {
+export const workspaceKey = ({ key, pathname = location.pathname }: { key: string; pathname?: string }): string => {
   const encoded = WORKSPACE_PATH_PATTERN.exec(pathname)?.[1];
   return encoded === undefined ? key : `${key}:${decodeURIComponent(encoded)}`;
 };

@@ -101,7 +101,7 @@ export const COLORED_DIAGRAM_TYPES: readonly string[] = [
 const TURN_NAME = "今回の差分";
 
 /** 画面設計『変更履歴.tsx』の「今回の差分」の行の説明。送信の前・送信の後に書き換えが無い・ある で分ける */
-export const turnSub = (turnAt: string | null, count: number): string => {
+export const turnSub = ({ turnAt, count }: { turnAt: string | null; count: number }): string => {
   if (turnAt === null) return "送信の前のため、最初からの書き換え";
   return count === 0 ? `${formatJst(turnAt)} の送信より後の書き換えはありません` : `${formatJst(turnAt)} の送信より後の書き換え`;
 };
@@ -146,7 +146,7 @@ export const removedOf = ({ point, kind }: { point: DiffPoint | null; kind: Kind
 };
 
 /** 選んだ時点の識別子から、マーカーを付ける項目と変更履歴の範囲を決める。差分を出さないとき（まとまりの ID でない値を含む）は null */
-export const resolveDiffPoint = (changes: Changes, sel: string | null): DiffPoint | null => {
+export const resolveDiffPoint = ({ changes, sel }: { changes: Changes; sel: string | null }): DiffPoint | null => {
   if (sel === null) return null;
   const sets = changes.sets;
   // 先頭のまとまりまでの変更履歴（それより後がまだまとめていない分）
@@ -156,7 +156,7 @@ export const resolveDiffPoint = (changes: Changes, sel: string | null): DiffPoin
     const turnSeq = changes.turn_seq ?? 0;
     const groups = [...sets.filter((set) => set.until_seq > turnSeq), changes.pending];
     const point = buildPoint({ sel, name: TURN_NAME, sub: "", groups, fromSeq: turnSeq, untilSeq: null });
-    return { ...point, sub: turnSub(changes.turn_at ?? null, point.added.size + point.changed.size + point.removed.size) };
+    return { ...point, sub: turnSub({ turnAt: changes.turn_at ?? null, count: point.added.size + point.changed.size + point.removed.size }) };
   }
   if (sel === "pending") {
     // まだまとめていない変更が無い
@@ -190,7 +190,7 @@ const bodyLines = (text: string): string[] => {
 };
 
 /** 本文に差分を後ろの箇所から適用して前の本文にする。`now` が適用する先の行と合わなければ null */
-const applyBodyDiff = (text: string, hunks: BodyDiffHunk[]): string | null => {
+const applyBodyDiff = ({ text, hunks }: { text: string; hunks: BodyDiffHunk[] }): string | null => {
   const lines = bodyLines(text);
   for (const hunk of [...hunks].sort((a, b) => b.line - a.line)) {
     const start = hunk.line - 1;
@@ -206,7 +206,7 @@ const applyBodyDiff = (text: string, hunks: BodyDiffHunk[]): string | null => {
 type Version = { item: Item; body: string | null };
 
 /** 変更履歴の 1 回分をバージョンに適用する（前に無かったキーは削除し、本文は差分で戻す）。本文を戻せなかったら本文を null にする */
-const undoEntry = (version: Version, entry: HistoryEntry): Version => {
+const undoEntry = ({ version, entry }: { version: Version; entry: HistoryEntry }): Version => {
   const item: Record<string, unknown> = { ...version.item };
   let body = version.body;
   for (const [key, value] of Object.entries(entry.before)) {
@@ -221,21 +221,21 @@ const undoEntry = (version: Version, entry: HistoryEntry): Version => {
     if (value === null) Reflect.deleteProperty(item, key);
     else item[key] = value;
   }
-  if (entry.body_diff !== undefined && body !== null) body = applyBodyDiff(body, entry.body_diff);
+  if (entry.body_diff !== undefined && body !== null) body = applyBodyDiff({ text: body, hunks: entry.body_diff });
   return { item: item as Item, body };
 };
 
 /** 今の項目と本文に `history` を新しい順に適用し、選んだ時点の前後のバージョンを作る */
-export const buildVersions = (item: Item, body: string, point: DiffPoint): VersionPair => {
+export const buildVersions = ({ item, body, point }: { item: Item; body: string; point: DiffPoint }): VersionPair => {
   const history = [...(item.history ?? [])].sort((a, b) => b.seq - a.seq);
   let after: Version = { item, body };
   let before: Version = { item, body };
   let inRange = false;
   for (const entry of history) {
     // 後のバージョン: 選んだ時点の終わりより後の変更履歴を戻した構造
-    if (point.untilSeq !== null && entry.seq > point.untilSeq) after = undoEntry(after, entry);
+    if (point.untilSeq !== null && entry.seq > point.untilSeq) after = undoEntry({ version: after, entry });
     if (entry.seq <= point.fromSeq) continue;
-    before = undoEntry(before, entry);
+    before = undoEntry({ version: before, entry });
     if (point.untilSeq === null || entry.seq <= point.untilSeq) inRange = true;
   }
   // 選んだ時点の範囲に変更履歴が 1 回も無いか、範囲の中の回が消えている（削除した回の最大の `seq` が範囲の始まりより大きい）: 保持する回数を超えて消えた
@@ -259,7 +259,7 @@ const splitLines = (value: string): string[] => {
 };
 
 /** 前後の文字列を行ごとに比べる。jsdiff が読み込めていないときと、打ち切ったときは null */
-export const diffLineParts = (before: string, after: string, jsdiff: JsDiff): LinePart[] | null => {
+export const diffLineParts = ({ before, after, jsdiff }: { before: string; after: string; jsdiff: JsDiff }): LinePart[] | null => {
   const parts = jsdiff.diffLines(before, after, { timeout: LINE_DIFF_TIMEOUT_MS });
   // 時間内に終わらなかった
   if (parts === undefined) return null;
@@ -273,8 +273,8 @@ export const diffLineParts = (before: string, after: string, jsdiff: JsDiff): Li
 type HtmlChangedLines = { added: number[]; changed: number[]; removedOnly: boolean };
 
 /** 前後の HTML の原文を行ごとに比べ、追加した行・変えた行（削除した行と入れ替えた行）と、追加した行と隣り合わない削除した行があるかを返却する。差分を打ち切ったら null */
-export const htmlChangedLines = (before: string, after: string, jsdiff: JsDiff): HtmlChangedLines | null => {
-  const parts = diffLineParts(before, after, jsdiff);
+export const htmlChangedLines = ({ before, after, jsdiff }: { before: string; after: string; jsdiff: JsDiff }): HtmlChangedLines | null => {
+  const parts = diffLineParts({ before, after, jsdiff });
   if (parts === null) return null;
   const added: number[] = [];
   const changed: number[] = [];
@@ -329,7 +329,7 @@ const joinText = (parts: InlinePart[]): string => {
 };
 
 /** 変えた行の対の前と今の文字を単語の単位で比べる。jsdiff を読み込めていない・時刻を過ぎた・打ち切った・同じ部分が少ない・部分をつないでも元の文字に戻らないときは null */
-export const diffInline = (before: string, after: string, deadline: number, jsdiff: JsDiff): InlineDiff | null => {
+export const diffInline = ({ before, after, deadline, jsdiff }: { before: string; after: string; deadline: number; jsdiff: JsDiff }): InlineDiff | null => {
   const remaining = deadline - performance.now();
   if (remaining <= 0) return null;
   const segmenter = segmenterOf();
@@ -381,7 +381,7 @@ const normalized = (text: string | null | undefined): string => {
 };
 
 /** ノードの要素の id から「{描画の id}-」と末尾の「-{連番}」を除外したものを、ノードの鍵にする */
-const nodeKey = (element: Element, prefix: string): string => {
+const nodeKey = ({ element, prefix }: { element: Element; prefix: string }): string => {
   const id = element.id.startsWith(`${prefix}-`) ? element.id.slice(prefix.length + 1) : element.id;
   return id.replace(/-\d+$/, "");
 };
@@ -394,7 +394,7 @@ const boxOf = (element: SVGGraphicsElement): DOMRect => {
 };
 
 /** 点に一番近い枠のノードの鍵 */
-const nearestKey = (nodes: DiagramPart[], point: DOMPoint): string => {
+const nearestKey = ({ nodes, point }: { nodes: DiagramPart[]; point: DOMPoint }): string => {
   let best = "?";
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const node of nodes) {
@@ -412,7 +412,7 @@ const nearestKey = (nodes: DiagramPart[], point: DOMPoint): string => {
 };
 
 /** 辺の `data-id` から端点の鍵を引く。端点はノードの鍵の一覧と突き合わせて決める（ノードの id に `_` を含んでも取り違えない） */
-const edgeEnds = (dataId: string, nodeKeys: Set<string>): string => {
+const edgeEnds = ({ dataId, nodeKeys }: { dataId: string; nodeKeys: Set<string> }): string => {
   const rest = dataId.replace(/^(L_|id_)/, "").replace(/_\d+$/, "").replace(/-\d+(?=_|$)/g, "");
   const cuts = [...rest.matchAll(/_/g)].map((found) => found.index ?? 0);
   const matched = cuts.find((cut) => nodeKeys.has(rest.slice(0, cut)) && nodeKeys.has(rest.slice(cut + 1)));
@@ -422,7 +422,7 @@ const edgeEnds = (dataId: string, nodeKeys: Set<string>): string => {
 
 /** 1 枚の SVG から、ノードと辺の材料を取り出す。同じ端点の辺は出てきた順の番号で分ける */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-const extractDiagram = (root: SVGElement, flavor: DiagramFlavor): DiagramParts<DiagramPart> => {
+const extractDiagram = ({ root, flavor }: { root: SVGElement; flavor: DiagramFlavor }): DiagramParts<DiagramPart> => {
   const prefix = root.id;
   const nodeList: DiagramPart[] = [];
   const edges: { base: string; text: string; element: Element }[] = [];
@@ -452,7 +452,7 @@ const extractDiagram = (root: SVGElement, flavor: DiagramFlavor): DiagramParts<D
   } else {
     for (const node of root.querySelectorAll<SVGGraphicsElement>("g.node")) {
       // 枠は端点を座標で決める stateDiagram-v2 だけが使用する
-      nodeList.push({ key: nodeKey(node, prefix), text: normalized(node.textContent), element: node, box: flavor === "state" ? boxOf(node) : undefined });
+      nodeList.push({ key: nodeKey({ element: node, prefix }), text: normalized(node.textContent), element: node, box: flavor === "state" ? boxOf(node) : undefined });
     }
     const nodeKeys = new Set(nodeList.map((node) => node.key));
     const labels = new Map<string, Element>();
@@ -464,8 +464,8 @@ const extractDiagram = (root: SVGElement, flavor: DiagramFlavor): DiagramParts<D
       const base =
         flavor === "state"
           ? // 遷移の id は並び順の番号だけのため、線の端の座標に一番近い状態を端点にする
-            `${nearestKey(nodeList, path.getPointAtLength(0))}>${nearestKey(nodeList, path.getPointAtLength(path.getTotalLength()))}`
-          : edgeEnds(dataId, nodeKeys);
+            `${nearestKey({ nodes: nodeList, point: path.getPointAtLength(0) })}>${nearestKey({ nodes: nodeList, point: path.getPointAtLength(path.getTotalLength()) })}`
+          : edgeEnds({ dataId, nodeKeys });
       edges.push({ base, text: normalized(labels.get(dataId)?.textContent), element: path });
     }
   }
@@ -488,10 +488,10 @@ const edgeName = (edge: PreviousPart): string => {
 };
 
 /** 前後のバージョンで描いた SVG のノード・辺を鍵で突き合わせる。色を付けない種類と、突き合わせを打ち切ったときは null */
-export const diffDiagram = (type: string, beforeSvg: SVGElement, afterSvg: SVGElement): DiagramDiff | null => {
+export const diffDiagram = ({ type, beforeSvg, afterSvg }: { type: string; beforeSvg: SVGElement; afterSvg: SVGElement }): DiagramDiff | null => {
   const flavor = flavorOf(type);
   if (flavor === null) return null;
-  return compareDiagrams({ flavor, previous: extractDiagram(beforeSvg, flavor), current: extractDiagram(afterSvg, flavor) });
+  return compareDiagrams({ flavor, previous: extractDiagram({ root: beforeSvg, flavor }), current: extractDiagram({ root: afterSvg, flavor }) });
 };
 
 /** 前後のバージョンのノード・辺の材料を鍵で突き合わせて、追加した・変えた・削除したものに分ける。並びの突き合わせを打ち切ったときは null */
@@ -610,7 +610,7 @@ const parseFlowchart = async (source: string): Promise<ParsedParts | null> => {
 };
 
 /** flowchart の図の差分を、前のバージョンを SVG に描かず、前後の記法の解析で突き合わせる。flowchart でない種類と解析できなかったときは null */
-export const diffDiagramFromSource = async (type: string, beforeSource: string, afterSource: string, afterSvg: SVGElement): Promise<DiagramDiff | null> => {
+export const diffDiagramFromSource = async ({ type, beforeSource, afterSource, afterSvg }: { type: string; beforeSource: string; afterSource: string; afterSvg: SVGElement }): Promise<DiagramDiff | null> => {
   if (flavorOf(type) !== "flowchart") return null;
   let previous: ParsedParts | null;
   let parsedNow: ParsedParts | null;
@@ -623,7 +623,7 @@ export const diffDiagramFromSource = async (type: string, beforeSource: string, 
   }
   if (previous === null || parsedNow === null) return null;
   // 色を付ける要素だけ今のバージョンの SVG から引き、文字は前後とも解析した結果で比べる
-  const drawn = extractDiagram(afterSvg, "flowchart");
+  const drawn = extractDiagram({ root: afterSvg, flavor: "flowchart" });
   const nodes = new Map<string, DiagramPart>();
   for (const [key, node] of drawn.nodes) nodes.set(key, { ...node, text: parsedNow.nodes.get(key)?.text ?? node.text });
   // 辺は SVG の `data-id` を解析した辺の `id` と突き合わせ、解析した辺の鍵で引く（`edgeEnds` で `data-id` を切ると、id に `_` を含むノードや id を付けた辺で前後の鍵がずれる）
@@ -710,13 +710,13 @@ export const changedKinds = (point: DiffPoint | null): Set<Kind> => {
 };
 
 /** まとまりの ID の並びのうち、既読に無いものを並びの順で返却する */
-export const unreadSetIds = (setIds: readonly string[], read: readonly string[]): string[] => {
+export const unreadSetIds = ({ setIds, read }: { setIds: readonly string[]; read: readonly string[] }): string[] => {
   const known = new Set(read);
   return setIds.filter((id) => !known.has(id));
 };
 
 /** 未読のまとまりで追加・変更された項目の ID を返却する（その範囲で削除した項目は除く）。一覧の「変更」の条件に使用する */
-export const unreadChangedIds = (changes: Changes, unread: readonly string[]): Set<string> => {
+export const unreadChangedIds = ({ changes, unread }: { changes: Changes; unread: readonly string[] }): Set<string> => {
   const groups = changes.sets.filter((set) => unread.includes(set.id));
   const point = buildPoint({ sel: "", name: "", sub: "", groups, fromSeq: 0, untilSeq: null });
   return new Set([...point.added, ...point.changed]);

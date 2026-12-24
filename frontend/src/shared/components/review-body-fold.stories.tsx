@@ -20,8 +20,8 @@ const FoldStage = (props: ComponentProps<typeof ReviewBodyFold>) => {
     <ReviewBodyFold
       {...props}
       open={open}
-      onToggle={(id, next) => {
-        props.onToggle(id, next);
+      onToggle={({ id, open: next }) => {
+        props.onToggle({ id, open: next });
         setOpen(next);
       }}
     />
@@ -32,7 +32,7 @@ const meta = {
   title: "Shared/ReviewBodyFold",
   component: ReviewBodyFold,
   render: (args) => <FoldStage {...args} />,
-  args: { id: "C-51", label: "項目を指さないコメント", body: "", open: false, onToggle: fn(), onOpenItem: fn(), onOpenChangeSet: fn(), children: (content, toggle) => <>{content}{toggle}</> },
+  args: { id: "C-51", label: "項目を指さないコメント", body: "", open: false, onToggle: fn(), onOpenItem: fn(), onOpenChangeSet: fn(), children: ({ body: content, toggle }) => <>{content}{toggle}</> },
   // コメントの一覧のパネルと同じ幅に配置する（見た目の行の数がパネルの幅で決定する）
   decorators: [
     (Story) => (

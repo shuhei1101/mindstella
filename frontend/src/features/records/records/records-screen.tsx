@@ -9,17 +9,17 @@ import { titleOf, type RecordIndex, refsOf, type Item } from "@/shared/core/reco
 /** 表だけを持つ画面の種類 */
 export type RecordKind = "research" | "terms" | "notes" | "logs";
 
-const recordColumns = (kind: RecordKind) => (index: RecordIndex, onOpen: (id: string) => void): TableColumn[] => {
+const recordColumns = (kind: RecordKind) => ({ index, onOpen }: { index: RecordIndex; onOpen: (id: string) => void }): TableColumn[] => {
   const common = commonColumns();
-  const related = (label: string): TableColumn => ({ key: "related", label, get: (row) => refsOf(row as unknown as Item, "see_also"), cell: (row) => <IdLinks ids={refsOf(row as unknown as Item, "see_also")} titleOf={(id) => titleOf(index, id)} onOpen={onOpen} /> });
+  const related = (label: string): TableColumn => ({ key: "related", label, get: (row) => refsOf({ item: row as unknown as Item, type: "see_also" }), cell: (row) => <IdLinks ids={refsOf({ item: row as unknown as Item, type: "see_also" })} titleOf={(id) => titleOf({ index, id })} onOpen={onOpen} /> });
   // 経緯の種類は、関係の列にその項目が更新した項目を出す
   const relatedLabel = KIND_SPECS[kind].view.provenance ? "更新した項目" : "関連";
-  const list = (key: string, label: string): TableColumn => ({ key, label, get: (row) => rowTexts(row, key), cell: (row) => <TagList values={rowTexts(row, key)} /> });
+  const list = ({ key, label }: { key: string; label: string }): TableColumn => ({ key, label, get: (row) => rowTexts({ row, key }), cell: (row) => <TagList values={rowTexts({ row, key })} /> });
   const columnsOf: Record<RecordKind, TableColumn[]> = {
-    research: [common.id, common.title(), common.text("question", "問い"), common.text("conclusion", "結論"), common.text("confidence", "確度", { filterable: true, order: ["高", "中", "低"] }), common.tags, common.created, common.updated],
-    terms: [common.id, common.title("用語"), common.text("meaning", "意味"), list("aliases", "別名"), list("avoid", "使わない表記"), common.tags, common.created, common.updated],
-    notes: [common.id, common.title(), common.text("content", "内容"), common.tags, related(relatedLabel), common.created, common.updated],
-    logs: [common.id, common.text("date", "日付"), common.title(), common.tags, related(relatedLabel), common.created, common.updated],
+    research: [common.id, common.title(), common.text({ key: "question", label: "問い" }), common.text({ key: "conclusion", label: "結論" }), common.text({ key: "confidence", label: "確度", filterable: true, order: ["高", "中", "低"] }), common.tags, common.created, common.updated],
+    terms: [common.id, common.title("用語"), common.text({ key: "meaning", label: "意味" }), list({ key: "aliases", label: "別名" }), list({ key: "avoid", label: "使わない表記" }), common.tags, common.created, common.updated],
+    notes: [common.id, common.title(), common.text({ key: "content", label: "内容" }), common.tags, related(relatedLabel), common.created, common.updated],
+    logs: [common.id, common.text({ key: "date", label: "日付" }), common.title(), common.tags, related(relatedLabel), common.created, common.updated],
   };
   return columnsOf[kind];
 };

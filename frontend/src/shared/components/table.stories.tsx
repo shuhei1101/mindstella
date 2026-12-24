@@ -166,7 +166,7 @@ export const SortedByUpdatedDesc: Story = { args: { columns: datetimeColumns, ro
 export const TitleIdMarkers: Story = { args: { rows: [{ id: "D-5", title: "D-1 の比較（D-99 は除く）", conf: "高", status: "未決定" }, ...rows.slice(1)] } };
 
 /** お気に入りの D-2 を持つ星の列 */
-const favoriteColumns: TableColumn[] = [favoriteColumn(new Set(["D-2"]), () => undefined), ...columns];
+const favoriteColumns: TableColumn[] = [favoriteColumn({ favorites: new Set(["D-2"]), onToggle: () => undefined }), ...columns];
 
 /** 一番左の星の列。お気に入りの D-2 の星を塗り、ほかの行は線だけ。「列の表示」で除外できない */
 export const FavoriteColumn: Story = { args: { columns: favoriteColumns } };
@@ -187,7 +187,7 @@ export const Selected: Story = { args: { selectedId: rows[1]?.id } };
 export const SelectedPinned: Story = { args: { selectedId: rows[1]?.id, pinTo: "id" } };
 
 /** 星の列・検討事項の列・タグの列 */
-const scrolledColumns: TableColumn[] = [favoriteColumn(new Set(["D-2"]), () => undefined), ...taggedColumns];
+const scrolledColumns: TableColumn[] = [favoriteColumn({ favorites: new Set(["D-2"]), onToggle: () => undefined }), ...taggedColumns];
 
 /** 表の高さに収まらない件数の、タグを持つ行 */
 const manyTaggedRows: Row[] = Array.from({ length: 20 }, (_, position) => ({
@@ -199,7 +199,7 @@ const manyTaggedRows: Row[] = Array.from({ length: 20 }, (_, position) => ({
 }));
 
 /** 表のスクロール領域を動かす */
-const scrollTable = (canvasElement: HTMLElement, position: ScrollToOptions): void => {
+const scrollTable = ({ canvasElement, position }: { canvasElement: HTMLElement; position: ScrollToOptions }): void => {
   within(canvasElement).getByRole("table").parentElement?.scrollTo(position);
 };
 
@@ -208,7 +208,7 @@ export const ScrolledRows: Story = {
   args: { columns: scrolledColumns, rows: manyTaggedRows, onSelectTag: fn() },
   decorators: [(StoryView) => <div className={classes.short}><StoryView /></div>],
   play: ({ canvasElement }) => {
-    scrollTable(canvasElement, { top: SCROLLED_ROWS_TOP });
+    scrollTable({ canvasElement, position: { top: SCROLLED_ROWS_TOP } });
   },
 };
 
@@ -218,7 +218,7 @@ export const ScrolledColumns: Story = {
   decorators: [(StoryView) => <div className={classes.narrow}><StoryView /></div>],
   play: ({ canvasElement }) => {
     const table = within(canvasElement).getByRole("table");
-    scrollTable(canvasElement, { left: table.scrollWidth });
+    scrollTable({ canvasElement, position: { left: table.scrollWidth } });
   },
 };
 
@@ -234,6 +234,6 @@ export const PinnedResized: Story = {
     if (frame !== null) frame.style.width = "800px";
     // 幅の変化の通知で固定する位置を合わせ直した後に、横にスクロールする
     await new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); });
-    scrollTable(canvasElement, { left: 300 });
+    scrollTable({ canvasElement, position: { left: 300 } });
   },
 };

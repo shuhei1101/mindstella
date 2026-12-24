@@ -198,7 +198,7 @@ const useVoiceTopbar = ({ exists, restore, onOpenInput }: { exists: ((destinatio
     discardVoice(exists);
     if (!restore || restored.current) return;
     restored.current = true;
-    void restoreVoice(workspaceIdOf(), exists);
+    void restoreVoice({ workspace: workspaceIdOf(), exists });
   }, [exists, restore]);
   const onOpenVoice = (): void => {
     const key = session?.key ?? notice?.key ?? null;
@@ -243,7 +243,7 @@ const SearchNormalizer = ({ index, pendingCount, visibleKinds, diffActive, threa
   useEffect(() => {
     if (index === null || !settled) return;
     const threadContext = threadIds === undefined || threadTags === undefined ? {} : { threadIds, threadTags };
-    const next = normalizeSearch(search, { index, pendingCount: opened.current ? Math.max(pendingCount, 1) : pendingCount, visibleKinds, diffActive, sortColumns: search.sort === undefined ? [] : [search.sort.replace(/^-/, "")], tabPicked, ...threadContext });
+    const next = normalizeSearch({ search, context: { index, pendingCount: opened.current ? Math.max(pendingCount, 1) : pendingCount, visibleKinds, diffActive, sortColumns: search.sort === undefined ? [] : [search.sort.replace(/^-/, "")], tabPicked, ...threadContext } });
     opened.current = true;
     if (JSON.stringify(next) !== JSON.stringify(search)) replaceSearch(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身か、タブを押して選んだマーカーが変わったときだけ確認する
@@ -263,7 +263,7 @@ export const PreviewShell = () => {
   const comments = useQuery(commentsQuery());
   const threads = useQuery(threadsQuery());
   const { index, rawIndex, edits } = useRecords();
-  const record = useRecordLookup({ index, onOpenItem: openItem });
+  const record = useRecordLookup({ index, onOpenItem: (id) => { openItem({ id }); } });
   const { point } = useDiffView();
   const theme = useThemeStore((state) => state.theme);
   // 開いている一覧の画面の絞り込みの値（全体の検索の結果の先頭に出す）
@@ -308,7 +308,7 @@ export const PreviewShell = () => {
   const lastDisplay = useRef<{ value: typeof display } | null>(null);
   useEffect(() => {
     if (data === undefined) return;
-    if (lastDisplay.current !== null && !sameDisplay(lastDisplay.current.value, display)) displayChanged({ next: display, at: new Date().toISOString() });
+    if (lastDisplay.current !== null && !sameDisplay({ a: lastDisplay.current.value, b: display })) displayChanged({ next: display, at: new Date().toISOString() });
     lastDisplay.current = { value: display };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 既定の中身が変わったときだけ比べる
   }, [data === undefined, JSON.stringify(display ?? null)]);
@@ -384,7 +384,7 @@ export const PreviewShell = () => {
       openRule(true);
       return;
     }
-    openItem(id, { within: true });
+    openItem({ id, within: true });
   };
   // 変更の検知が通知した重なった ID（閉じた集まりと同じ間は空）
   const duplicateIds = useShownDuplicateIds().map((id) => {
@@ -399,9 +399,9 @@ export const PreviewShell = () => {
   // 変更履歴の既読（ワークスペースごと）。記録を参照するたびに、記録に無いまとまりを既読から削除する
   const workspaceId = workspaceIdOf();
   const setIds = useMemo(() => rawIndex?.data.changes.sets.map((set) => set.id) ?? [], [rawIndex]);
-  const unreadSetIds = useUnreadSetIds(workspaceId, setIds);
+  const unreadSetIds = useUnreadSetIds({ workspace: workspaceId, setIds });
   useEffect(() => {
-    if (rawIndex !== null && !embedded) prune(workspaceId, setIds);
+    if (rawIndex !== null && !embedded) prune({ workspace: workspaceId, ids: setIds });
   }, [rawIndex, embedded, workspaceId, setIds]);
   // 差分の表示の間、変更を持つ種類のタブに点を付ける
   const markedKinds = changedKinds(point);
@@ -442,7 +442,7 @@ export const PreviewShell = () => {
   // 右のペインは詳細・項目追加・ローカルルールのうち 1 つだけ。ローカルルールを開くときは項目追加を閉じる
   const openRule = (open: boolean): void => {
     if (open) closeAdd();
-    setRule(open);
+    setRule({ open });
   };
   useSearchShortcut({ open: search.search !== undefined, onOpen: () => { setSearch({ search: "1" }); } });
   const reachable = !(records.error !== null && !(records.error instanceof AppError));
@@ -498,7 +498,7 @@ export const PreviewShell = () => {
           {...(embedded ? {} : { onRefresh: reconnectEvents })}
           duplicateIds={duplicateIds}
           {...(embedded ? {} : { sessionStatus: session.status, onRestartSession: session.restart, onReopenWorkspace: session.reopen, onCloseSessionWarning: session.closeWarning })}
-          onOpenDuplicate={openItem}
+          onOpenDuplicate={(id) => { openItem({ id }); }}
           onCloseDuplicate={() => { useDuplicateIdsStore.getState().dismiss(); }}
           onNavigate={setTab}
           onOpenSearch={() => { setSearch({ search: "1" }); }}
@@ -529,7 +529,7 @@ export const PreviewShell = () => {
           {screen()}
         </div>
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} selection={detailTab} onSelectTab={setDetailTab} /> : null}
-        {ruleShown ? <LocalRulePanel onClose={() => { setRule(false); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
+        {ruleShown ? <LocalRulePanel onClose={() => { setRule({ open: false }); }} raised={rightRaised} inert={inertScope.right} view={ruleView} onView={setRuleView} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} raised={rightRaised} overlapsLeft={detailOverlapsLeft} inert={inertScope.right} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} selection={detailTab} onSelectTab={setDetailTab} /> : null}
@@ -543,21 +543,21 @@ export const PreviewShell = () => {
           onOpen={(target) => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
             // 設定の画面は本文の区画を置き換えるので、保存待ちのパネルを閉じて開く（溜めた編集は残る）
-            if (target === SETTINGS_TARGET) openList("settings", {});
+            if (target === SETTINGS_TARGET) openList({ tab: "settings", patch: {} });
             else if (target === LOCAL_RULE_TARGET) {
               closeAdd();
-              setRule(true, { closePanel: true });
+              setRule({ open: true, closePanel: true });
             }
             else if (added === undefined) {
               markOrigin("pending");
               closeAdd();
-              openItem(target, { within: true });
+              openItem({ id: target, within: true });
             } else {
               markOrigin("pending");
               // 追加の入力は、詳細パネルを開いている間は描かれないため、先に閉じる
               closeItem();
               useRightEntryStore.getState().enter(true);
-              openAdded(added.key as Kind, target);
+              openAdded({ kind: added.key as Kind, target });
             }
           }}
         />
@@ -574,7 +574,7 @@ export const PreviewShell = () => {
             const entry = index.byId.get(id);
             if (entry === undefined) return;
             // 外部の資料は「外部」タブで開く。表示しない種類は概要で開く
-            openFromSearch(visible.has(entry.kind) ? tabOfItem(entry) : undefined, id);
+            openFromSearch({ tab: visible.has(entry.kind) ? tabOfItem(entry) : undefined, id });
           }}
           onClose={() => { setSearch({ search: undefined, q: undefined }); }}
           {...(applyCandidate === null ? {} : { filterCandidates, onApplyFilter: applyCandidate })}
@@ -602,7 +602,7 @@ export const PreviewShell = () => {
         <HistoryScreen
           changes={rawIndex.data.changes}
           point={point}
-          {...(embedded ? {} : { unreadSetIds, onMarkAllRead: () => { markRead(workspaceId, setIds); } })}
+          {...(embedded ? {} : { unreadSetIds, onMarkAllRead: () => { markRead({ workspace: workspaceId, ids: setIds }); } })}
           onSelect={(sel) => {
             writeScreenState({ diffSel: sel === "" ? null : sel });
             setDiff(sel === "" ? undefined : sel);

@@ -107,7 +107,7 @@ const EMBEDDED_SOURCE = [
 ].join("\n");
 
 /** mdmark が描き、見せ方を適用し終わった要素を待って返却する */
-const rendered = async (canvas: HTMLElement, selector: string): Promise<HTMLElement> =>
+const rendered = async ({ canvas, selector }: { canvas: HTMLElement; selector: string }): Promise<HTMLElement> =>
   waitFor(() => {
     const element = canvas.querySelector<HTMLElement>(selector);
     if (element === null) throw new Error(`${selector} がまだありません`);
@@ -135,8 +135,8 @@ export const MdmarkTable: Story = {};
 /** 「ID」と「名前」のピン止めのボタンを押して右へスクロールした。ID と名前の 2 列が左端に留まり、その間の状態の列は留まらない */
 export const PinnedColumns: Story = {
   play: async ({ canvasElement }) => {
-    (await rendered(canvasElement, 'button.mdmark-pin[aria-label="「ID」の列をピン止め"]')).click();
-    (await rendered(canvasElement, 'button.mdmark-pin[aria-label="「名前」の列をピン止め"]')).click();
+    (await rendered({ canvas: canvasElement, selector: 'button.mdmark-pin[aria-label="「ID」の列をピン止め"]' })).click();
+    (await rendered({ canvas: canvasElement, selector: 'button.mdmark-pin[aria-label="「名前」の列をピン止め"]' })).click();
     const scroll = canvasElement.querySelector<HTMLElement>(".mdmark-table-scroll");
     if (scroll !== null) scroll.scrollLeft = scroll.scrollWidth;
   },
@@ -145,8 +145,8 @@ export const PinnedColumns: Story = {
 /** 本文の背景は周りの面になじむ透明で、ピン止めのボタンで留めた列・表の左右の端の影を隠す覆い・ツールチップは周りの面の色（`--mdmark-color-bg-opaque`）で塗られる。横にスクロールできない側の端に影が出ない */
 export const OpaqueBackground: Story = {
   play: async ({ canvasElement }) => {
-    (await rendered(canvasElement, 'button.mdmark-pin[aria-label="「ID」の列をピン止め"]')).click();
-    const scroll = await rendered(canvasElement, ".mdmark-table-scroll");
+    (await rendered({ canvas: canvasElement, selector: 'button.mdmark-pin[aria-label="「ID」の列をピン止め"]' })).click();
+    const scroll = await rendered({ canvas: canvasElement, selector: ".mdmark-table-scroll" });
     scroll.scrollLeft = Math.floor((scroll.scrollWidth - scroll.clientWidth) / 2);
   },
 };
@@ -158,7 +158,7 @@ export const Sections: Story = { args: { source: SECTIONS_SOURCE } };
 export const Folded: Story = {
   args: { source: SECTIONS_SOURCE },
   play: async ({ canvasElement }) => {
-    (await rendered(canvasElement, 'button.md-fold[aria-label="料金を開閉"]')).click();
+    (await rendered({ canvas: canvasElement, selector: 'button.md-fold[aria-label="料金を開閉"]' })).click();
   },
 };
 
@@ -172,7 +172,7 @@ export const CodeBlock: Story = { args: { source: CODE_SOURCE } };
 export const CodeCopied: Story = {
   args: { source: CODE_SOURCE },
   play: async ({ canvasElement }) => {
-    const button = await rendered(canvasElement, "button.mdmark-code-copy");
+    const button = await rendered({ canvas: canvasElement, selector: "button.mdmark-code-copy" });
     // ストーリーの画面ではクリップボードの許可に左右されないよう、書き込みを受けるだけの代わりを配置する
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.resolve() } });
     // 元のコピーのマーカーへ戻す待ちを止め、押した直後の状態のまま残す
@@ -189,7 +189,7 @@ export const CodeCopied: Story = {
 export const CodeMarkdownRaw: Story = {
   args: { source: ["```markdown", "## 見出し", "", "- 項目 1", "- 項目 2", "```"].join("\n") },
   play: async ({ canvasElement }) => {
-    const raw = await rendered(canvasElement, "button.mdmark-code-raw");
+    const raw = await rendered({ canvas: canvasElement, selector: "button.mdmark-code-raw" });
     raw.click();
   },
 };
@@ -280,7 +280,7 @@ export const EmbeddedHtml: Story = { args: { source: EMBEDDED_SOURCE } };
 export const TableInDiff: Story = {
   args: { source: `${SECTIONS_SOURCE}\n${tableSource(6)}`, fold: false },
   play: async ({ canvasElement }) => {
-    (await rendered(canvasElement, 'button.mdmark-pin[aria-label="「ID」の列をピン止め"]')).click();
+    (await rendered({ canvas: canvasElement, selector: 'button.mdmark-pin[aria-label="「ID」の列をピン止め"]' })).click();
     const rows = canvasElement.querySelectorAll("tbody tr");
     rows[1]?.classList.add("df-row", "df-add");
     rows[2]?.classList.add("df-row", "df-del");
@@ -387,7 +387,7 @@ const BLOCKED_LABEL = "録音中のため再生できません";
 export const MediaBlocked: Story = {
   args: { source: MEDIA_SOURCE, mediaBlocked: true, onBlockedPlay: fn() },
   play: async ({ args, canvasElement }) => {
-    const mark = await rendered(canvasElement, `button[aria-label="${BLOCKED_LABEL}"]`);
+    const mark = await rendered({ canvas: canvasElement, selector: `button[aria-label="${BLOCKED_LABEL}"]` });
     await userEvent.click(mark);
     await expect(args.onBlockedPlay).toHaveBeenCalledTimes(1);
     const video = canvasElement.querySelector("video");
@@ -571,16 +571,16 @@ export const StateRestored: Story = {
     sessionStorage.clear();
   },
   play: async ({ canvasElement }) => {
-    await userEvent.click(await rendered(canvasElement, 'button.md-fold[aria-label="記録を開閉"]'));
-    await userEvent.click(await rendered(canvasElement, "details.mdmark-collapsible > summary"));
+    await userEvent.click(await rendered({ canvas: canvasElement, selector: 'button.md-fold[aria-label="記録を開閉"]' }));
+    await userEvent.click(await rendered({ canvas: canvasElement, selector: "details.mdmark-collapsible > summary" }));
     const tabs = canvasElement.querySelectorAll<HTMLElement>('[role="tab"]');
     if (tabs[1] !== undefined) await userEvent.click(tabs[1]);
-    await userEvent.click(await rendered(canvasElement, "button.mdmark-sort"));
-    const remount = await rendered(canvasElement, "[data-part='remount']");
+    await userEvent.click(await rendered({ canvas: canvasElement, selector: "button.mdmark-sort" }));
+    const remount = await rendered({ canvas: canvasElement, selector: "[data-part='remount']" });
     await userEvent.click(remount);
     await userEvent.click(remount);
-    await expect(await rendered(canvasElement, 'button.md-fold[aria-label="記録を開閉"]')).toHaveAttribute("aria-expanded", "true");
-    await expect(await rendered(canvasElement, "details.mdmark-collapsible")).toHaveAttribute("open");
+    await expect(await rendered({ canvas: canvasElement, selector: 'button.md-fold[aria-label="記録を開閉"]' })).toHaveAttribute("aria-expanded", "true");
+    await expect(await rendered({ canvas: canvasElement, selector: "details.mdmark-collapsible" })).toHaveAttribute("open");
   },
 };
 
@@ -620,4 +620,4 @@ export const SideTocLongBody: Story = {
 };
 
 /** `showLoading` を指定して mdmark を待っている。本文の代わりに読み込み中の表示を出し、原文と読み込めない旨は出さない */
-export const LibraryLoading: Story = { args: { source: LONG_SOURCE, showLoading: true }, beforeEach: () => stallLibrary("mdmark", 2000) };
+export const LibraryLoading: Story = { args: { source: LONG_SOURCE, showLoading: true }, beforeEach: () => stallLibrary({ name: "mdmark", elapsed: 2000 }) };

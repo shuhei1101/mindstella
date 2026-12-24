@@ -85,7 +85,7 @@ const groupEdits = (edits: readonly PendingEdit[]): { target: string; edits: Pen
   return groups;
 };
 
-const describeTarget = (target: string, edits: readonly PendingEdit[], index: RecordIndex): { kind: string; id: string | null; title: string } => {
+const describeTarget = ({ target, edits, index }: { target: string; edits: readonly PendingEdit[]; index: RecordIndex }): { kind: string; id: string | null; title: string } => {
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
   if (target === LOCAL_RULE_TARGET) return { kind: "ローカルルール", id: null, title: "CLAUDE.md" };
   const added = edits.find((edit) => edit.op === "item-add");
@@ -114,7 +114,7 @@ type PendingEditsPanelProps = {
 };
 
 export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert = false }: PendingEditsPanelProps) => {
-  useEscapeLayer("left", onClose);
+  useEscapeLayer({ layer: "left", onEscape: onClose });
   const save = useSaveEdits();
   const cancel = useCancelEdit();
   const flight = useSingleFlight();
@@ -128,7 +128,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
   const blockedBy = new Map(blocked.map((entry) => [entry.id, entry]));
   const blockedEdits = edits.filter((edit) => blockedBy.has(edit.id));
   const nameOf = (edit: PendingEdit): string => {
-    const who = describeTarget(edit.target, edits.filter((other) => other.target === edit.target), index);
+    const who = describeTarget({ target: edit.target, edits: edits.filter((other) => other.target === edit.target), index });
     return `${who.id ?? who.kind} の${rowText(edit).what}`;
   };
   // 開いたときに見出しへフォーカスを移す
@@ -141,7 +141,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
   }, [blocked]);
   const groups = groupEdits(edits);
   /** 編集 `id` の取り消しが終わった後に、`rows` の順で最初の行の取り消すボタンか、行が無ければ見出しへフォーカスを移す */
-  const focusAfterCancel = (id: string, rows: readonly string[]): void => {
+  const focusAfterCancel = ({ id, rows }: { id: string; rows: readonly string[] }): void => {
     const active = document.activeElement;
     // パネルを閉じたか、待つ間に別の要素へフォーカスを移していれば動かさない
     if (heading.current === null || (active !== null && active !== document.body && active !== cancelButton(id))) return;
@@ -156,7 +156,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
       const removed = "removed" in data ? data.removed : [];
       rows = rows.filter((row) => row !== id && !removed.includes(row));
     };
-    flight.run(task, () => { focusAfterCancel(id, rows); });
+    flight.run({ task, after: () => { focusAfterCancel({ id, rows }); } });
   };
   const label = removals > 0 ? `まとめて保存する（${String(removals)} 件を削除）` : "まとめて保存する";
   return (
@@ -213,7 +213,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
         ) : null}
         {edits.length === 0 ? <p className={classes.text4}>保存待ちの編集はありません。</p> : null}
         {groups.map((group) => {
-          const who = describeTarget(group.target, group.edits, index);
+          const who = describeTarget({ target: group.target, edits: group.edits, index });
           return (
             <section key={group.target} className={classes.section}>
               <h3 className={classes.text2}>
@@ -276,7 +276,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen, inert
             setFailure(null);
             setSaved(null);
             // 全て書き込めたらパネルを閉じる（保存した通知は外枠が出す）。書き込めない編集があれば開いたまま通知を出す
-            flight.run(() => save.mutateAsync(edits.length, { onSuccess: ({ blocked: refused }) => { if (refused.length === 0) onClose(); }, onError: (error) => { setFailure(error instanceof AppError ? { kind: "refused", message: error.message } : { kind: "unreachable" }); } }));
+            flight.run({ task: () => save.mutateAsync(edits.length, { onSuccess: ({ blocked: refused }) => { if (refused.length === 0) onClose(); }, onError: (error) => { setFailure(error instanceof AppError ? { kind: "refused", message: error.message } : { kind: "unreachable" }); } }) });
           }}
         >
           <Icon name="save" />

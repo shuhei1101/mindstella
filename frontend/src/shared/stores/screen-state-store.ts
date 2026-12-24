@@ -56,7 +56,7 @@ const sanitize = (value: unknown): ScreenState => {
 /** 保存領域の JSON の文字列を読み込む。読み込めない・使用できないときは null */
 const readText = (): string | null => {
   try {
-    return sessionStorage.getItem(workspaceKey(SCREEN_STATE_KEY));
+    return sessionStorage.getItem(workspaceKey({ key: SCREEN_STATE_KEY }));
   } catch {
     return null;
   }
@@ -89,7 +89,7 @@ export const writeScreenState = (patch: Partial<ScreenState>): void => {
   const next = { ...readScreenState(), ...patch };
   if (usesStorage()) {
     try {
-      sessionStorage.setItem(workspaceKey(SCREEN_STATE_KEY), JSON.stringify(next));
+      sessionStorage.setItem(workspaceKey({ key: SCREEN_STATE_KEY }), JSON.stringify(next));
     } catch {
       // 書き込めない保存領域: 開いている間だけ持つ
       memory = next;
@@ -119,7 +119,7 @@ export const useScreenState = (): ScreenState => fromSnapshot(useSyncExternalSto
 
 /** 端末の保存領域に残った絞り込みの条件と選んだ時点を、参照せずに削除する */
 export const dropLegacyScreenState = (): void => {
-  const key = workspaceKey(PREFS_KEY);
+  const key = workspaceKey({ key: PREFS_KEY });
   try {
     const text = localStorage.getItem(key);
     if (text === null) return;
@@ -137,7 +137,7 @@ const isScroll = (value: unknown): value is ListScroll =>
 /** 一覧のスクロール位置の全てを読み込む（構造の合う位置だけ） */
 const readScrolls = (): Record<string, ListScroll> => {
   try {
-    const value: unknown = JSON.parse(sessionStorage.getItem(workspaceKey(LIST_SCROLL_KEY)) ?? "{}");
+    const value: unknown = JSON.parse(sessionStorage.getItem(workspaceKey({ key: LIST_SCROLL_KEY })) ?? "{}");
     if (!isRecord(value)) return {};
     return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, ListScroll] => isScroll(entry[1])));
   } catch {
@@ -149,9 +149,9 @@ const readScrolls = (): Record<string, ListScroll> => {
 export const readListScroll = (key: string): ListScroll | null => readScrolls()[key] ?? null;
 
 /** `{画面}:{表示形式}` のキーのスクロール位置を残し、ほかのキーの位置を残す */
-export const writeListScroll = (key: string, position: ListScroll): void => {
+export const writeListScroll = ({ key, position }: { key: string; position: ListScroll }): void => {
   try {
-    sessionStorage.setItem(workspaceKey(LIST_SCROLL_KEY), JSON.stringify({ ...readScrolls(), [key]: position }));
+    sessionStorage.setItem(workspaceKey({ key: LIST_SCROLL_KEY }), JSON.stringify({ ...readScrolls(), [key]: position }));
   } catch {
     // 書き込めない保存領域では残さない
   }

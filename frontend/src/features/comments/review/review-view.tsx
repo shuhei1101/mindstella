@@ -149,7 +149,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
       return;
     }
     setOutcome({ kind: "sending" });
-    flight.run(() => send.mutateAsync(ids, {
+    flight.run({ task: () => send.mutateAsync(ids, {
       onSuccess: (reply) => {
         setStale({});
         setOutcome({ kind: "sent", count: ids.length, at: reply.sent, entered: reply.entered });
@@ -163,7 +163,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
         }
         setOutcome({ kind: "failed", detail: error instanceof AppError ? error.message : null });
       },
-    }));
+    }) });
   };
   const rows: (ReviewItem & { gone?: boolean })[] = [...sorted, ...removed.map((item) => ({ ...item, gone: true }))].sort((a, b) => commentNumber(a.id) - commentNumber(b.id));
   return (
@@ -227,7 +227,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       pending={add.isPending && add.variables.id === item.id}
                       disabled={flight.running}
                       onClick={() => {
-                        flight.run(() => add.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, thread: item.thread, body: item.body, ...(item.choice === undefined || item.choice === null ? {} : { choice: item.choice }) }, { onSuccess: () => { setRemoved((current) => current.filter((one) => one.id !== item.id)); } }));
+                        flight.run({ task: () => add.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, thread: item.thread, body: item.body, ...(item.choice === undefined || item.choice === null ? {} : { choice: item.choice }) }, { onSuccess: () => { setRemoved((current) => current.filter((one) => one.id !== item.id)); } }) });
                       }}
                     >
                       <Icon name="undo" />
@@ -273,7 +273,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                           pending={remove.isPending && remove.variables === item.id}
                           disabled={flight.running}
                           onClick={() => {
-                            flight.run(() => remove.mutateAsync(item.id, { onSuccess: (content) => { setRemoved((current) => [...current, { id: content.id, target: content.target ?? null, loc: content.loc ?? null, thread: content.thread ?? null, body: content.body ?? null, choice: content.choice ?? null, created: content.created }]); } }));
+                            flight.run({ task: () => remove.mutateAsync(item.id, { onSuccess: (content) => { setRemoved((current) => [...current, { id: content.id, target: content.target ?? null, loc: content.loc ?? null, thread: content.thread ?? null, body: content.body ?? null, choice: content.choice ?? null, created: content.created }]); } }) });
                           }}
                         >
                           <Icon name="trash" />
@@ -318,13 +318,13 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       onVoiceDone={(finish) => void editVoice.onVoiceDone(finish)}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={stopEditing}
-                      onSubmit={(target, body) => {
-                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { closeEditing(target); }, onError: (error) => { failEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
+                      onSubmit={({ id: target, body }) => {
+                        flight.run({ task: () => update.mutateAsync({ id: target, body }, { onSuccess: () => { closeEditing(target); }, onError: (error) => { failEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }) });
                       }}
                     />
                   ) : choice ? null : (
-                    <ReviewBodyFold id={item.id} label={label} body={item.body ?? ""} changeSets={changeSets} open={opened[item.id] ?? false} onToggle={(id, open) => { setOpened((current) => ({ ...current, [id]: open })); }} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet}>
-                      {(content, toggleButton) => (
+                    <ReviewBodyFold id={item.id} label={label} body={item.body ?? ""} changeSets={changeSets} open={opened[item.id] ?? false} onToggle={({ id, open }) => { setOpened((current) => ({ ...current, [id]: open })); }} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet}>
+                      {({ body: content, toggle: toggleButton }) => (
                         <>
                           {content}
                           <div className={classes.box4}>
@@ -360,7 +360,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                         pending={update.isPending && update.variables.id === item.id}
                         disabled={flight.running}
                         onClick={() => {
-                          flight.run(() => update.mutateAsync({ id: item.id, loc: null }, { onSuccess: () => { setStale((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== item.id))); } }));
+                          flight.run({ task: () => update.mutateAsync({ id: item.id, loc: null }, { onSuccess: () => { setStale((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== item.id))); } }) });
                         }}
                       >
                         箇所を解除

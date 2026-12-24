@@ -21,14 +21,14 @@ const CHIP_HINTS: Record<string, string> = { tags: "タグを入れる", aliases
 /** 関連の種類の表示名 */
 const RELATION_LABELS: Record<RelationType, string> = { depends_on: "前提", parent: "親", for: "向けた検討事項", see_also: "関連" };
 
-const labelOf = (kind: Kind, name: string): string => {
+const labelOf = ({ kind, name }: { kind: Kind; name: string }): string => {
   const own = KIND_FORMS[kind].edit.find((entry) => entry.key === name)?.label;
   if (own !== undefined) return own;
   if (name === "reason" && KIND_SPECS[kind].withdrawable) return "取り下げた理由";
   return ITEM_KEY_LABELS[name] ?? name;
 };
 
-const selectOptions = (kind: Kind, name: string): readonly string[] => {
+const selectOptions = ({ kind, name }: { kind: Kind; name: string }): readonly string[] => {
   if (name === "task_type") return TASK_TYPES;
   return statusesOf(kind);
 };
@@ -59,7 +59,7 @@ type DetailEditorProps = {
 /** 関係の入力（種類ごとに見出しを配置し、その下にチップの入力を 1 つずつ並べる）。どれかが変わったら全ての種類の並びを `related` にして溜める */
 const RelationsField = ({ kind, item, mark, removing, index, onChange }: { kind: Kind; item: Item; mark: PendingMarkKind | undefined; removing: boolean; index: RecordIndex | undefined; onChange: (related: Relation[]) => void }) => {
   const types = relationTypesOf(kind);
-  const current = new Map<RelationType, string[]>(types.map((type) => [type, refsOf(item, type)]));
+  const current = new Map<RelationType, string[]>(types.map((type) => [type, refsOf({ item, type })]));
   const empty = [...current.values()].every((ids) => ids.length === 0);
   return (
     <div data-key="related" className={classes.box}>
@@ -82,8 +82,8 @@ const RelationsField = ({ kind, item, mark, removing, index, onChange }: { kind:
               values={current.get(type) ?? []}
               monospace
               disabled={removing}
-              validate={index === undefined ? undefined : relationValidator(type, kind, index)}
-              onChange={(values) => {
+              validate={index === undefined ? undefined : relationValidator({ type, kind, index })}
+              onChange={({ values }) => {
                 const next = new Map(current);
                 next.set(type, values.map((value) => (typeof value === "string" ? value : value.name)));
                 onChange(types.flatMap((each) => (next.get(each) ?? []).map((to) => ({ to, type: each }))));
@@ -113,18 +113,18 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
   const [drafts, setDrafts] = useState<{ key: string; content: string }[]>([]);
   const keys = adding ? KIND_FORMS[kind].edit.filter((entry) => KIND_FORMS[kind].add.includes(entry.key)) : KIND_FORMS[kind].edit;
   const record = item as unknown as Record<string, unknown>;
-  const set = (name: string, value: unknown): void => { onChange({ op: "set", key: name, value }); };
+  const set = ({ name, value }: { name: string; value: unknown }): void => { onChange({ op: "set", key: name, value }); };
   // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-  const field = (name: string, input: FormInput) => {
+  const field = ({ name, input }: { name: string; input: FormInput }) => {
     const controlId = `pe-${item.id.replace(/[^A-Za-z0-9]/g, "")}-${name}`;
     const value = name === "body" ? (body ?? "") : record[name];
-    const label = labelOf(kind, name);
+    const label = labelOf({ kind, name });
     const text = typeof value === "string" ? value : "";
     if (input === "select") {
       return (
-        <NativeSelect id={controlId} name={name} disabled={removing} value={text} onChange={(event) => { set(name, event.target.value === "" ? null : event.target.value); }}>
+        <NativeSelect id={controlId} name={name} disabled={removing} value={text} onChange={(event) => { set({ name, value: event.target.value === "" ? null : event.target.value }); }}>
           {name === "status" || name === "task_type" ? null : <option value="">（なし）</option>}
-          {selectOptions(kind, name).map((option) => (
+          {selectOptions({ kind, name }).map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
@@ -132,9 +132,9 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
         </NativeSelect>
       );
     }
-    if (input === "check") return <Checkbox id={controlId} name={name} checked={value === true} disabled={removing} onChange={(event) => { set(name, event.target.checked); }} />;
-    if (input === "tags" || input === "refs") return <ChipsInput controlId={controlId} name={label} hint={CHIP_HINTS[name] ?? `${label}を入れる`} values={Array.isArray(value) ? (value as (Tag | string)[]) : []} suggestions={name === "tags" ? usedTags : null} monospace={name !== "tags"} mainToggle={name === "tags"} disabled={removing} onChange={(next) => { set(name, next); }} />;
-    if (input === "textarea" || input === "body") return <Textarea key={text} id={controlId} name={name} rows={input === "body" ? 8 : 3} disabled={removing} defaultValue={text} onBlur={(event) => { if (event.target.value !== text) set(name, event.target.value === "" && input !== "body" ? null : event.target.value); }} />;
+    if (input === "check") return <Checkbox id={controlId} name={name} checked={value === true} disabled={removing} onChange={(event) => { set({ name, value: event.target.checked }); }} />;
+    if (input === "tags" || input === "refs") return <ChipsInput controlId={controlId} name={label} hint={CHIP_HINTS[name] ?? `${label}を入れる`} values={Array.isArray(value) ? (value as (Tag | string)[]) : []} suggestions={name === "tags" ? usedTags : null} monospace={name !== "tags"} mainToggle={name === "tags"} disabled={removing} onChange={({ values: next }) => { set({ name, value: next }); }} />;
+    if (input === "textarea" || input === "body") return <Textarea key={text} id={controlId} name={name} rows={input === "body" ? 8 : 3} disabled={removing} defaultValue={text} onBlur={(event) => { if (event.target.value !== text) set({ name, value: event.target.value === "" && input !== "body" ? null : event.target.value }); }} />;
     return (
       <>
         <input className={fieldStyles.field}
@@ -153,7 +153,7 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
               setTitleEmpty(next.trim() === "");
               if (next.trim() === "") return;
             }
-            if (next !== text) set(name, next === "" && name !== "title" ? null : next);
+            if (next !== text) set({ name, value: next === "" && name !== "title" ? null : next });
           }}
         />
         {name === "title" && titleEmpty ? (
@@ -189,7 +189,7 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
       </dl>
       {keys.map(({ key: name, input }) =>
         input === "relations" ? (
-          <RelationsField key={name} kind={kind} item={item} mark={marks["related"]} removing={removing} index={index} onChange={(related) => { set("related", related); }} />
+          <RelationsField key={name} kind={kind} item={item} mark={marks["related"]} removing={removing} index={index} onChange={(related) => { set({ name: "related", value: related }); }} />
         ) : input === "options" ? (
           <fieldset key={name} data-key="options" className={classes.fieldset}>
             <legend className={classes.legend}>案</legend>
@@ -241,8 +241,8 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
             </Button>
           </fieldset>
         ) : (
-          <Field key={name} label={labelOf(kind, name)} controlId={`pe-${item.id.replace(/[^A-Za-z0-9]/g, "")}-${name}`} required={name === "title"} mark={marks[name]}>
-            {field(name, input)}
+          <Field key={name} label={labelOf({ kind, name })} controlId={`pe-${item.id.replace(/[^A-Za-z0-9]/g, "")}-${name}`} required={name === "title"} mark={marks[name]}>
+            {field({ name, input })}
             {blocked[name] === undefined ? null : <BlockedNote blocked={blocked[name]} updated={item.updated ?? null} />}
           </Field>
         ),

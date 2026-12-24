@@ -51,10 +51,10 @@ type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "l
   voiceDetail?: string | null;
   onOpenItem?: (id: string) => void;
   onEditStart?: (id: string) => void;
-  onEditSubmit?: (id: string, body: string) => void;
+  onEditSubmit?: (input: { id: string; body: string }) => void;
   onEditCancel?: (id: string) => void;
   /** 修正の入力の中身を書き換えた */
-  onEditInput?: (id: string, body: string) => void;
+  onEditInput?: (input: { id: string; body: string }) => void;
   onEditVoiceStart?: () => void;
   onEditVoiceCancel?: () => void;
   onEditVoicePause?: () => void;
@@ -63,7 +63,7 @@ type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "l
   onEditVoiceBlocked?: () => void;
   onRemove?: (id: string) => void;
   onOpenChangeSet?: (id: string) => void;
-  onToggle?: (id: string, open: boolean) => void;
+  onToggle?: (input: { id: string; open: boolean }) => void;
   /** 送信した書き込みの本文を 5 行までに畳むか（スレッドの最新以外の書き込み） */
   fold?: boolean;
 };
@@ -83,7 +83,7 @@ const EventItem = ({ event, fold }: { event: TimelineRecord; fold: Omit<Componen
       {event.reason === null ? null : (
         <div data-part="reason" className={classes.reason}>
           <ReviewBodyFold {...fold} id={`${event.kind}-${event.created}`} label={reason} body={event.reason}>
-            {(content, toggle) => (
+            {({ body: content, toggle }) => (
               <>
                 {content}
                 {toggle === null ? null : (
@@ -141,7 +141,7 @@ export const ThreadPost = ({
   const [postOpenState, setPostOpen] = useState(false);
   const postOpen = open || postOpenState;
   if (event !== null) {
-    return <EventItem event={event} fold={{ titles, index, changeSets, threadTitles, onOpenThread, onOpenItem, onOpenChangeSet, open: postOpen, onToggle: (id, next) => { setPostOpen(next); onToggle(id, next); } }} />;
+    return <EventItem event={event} fold={{ titles, index, changeSets, threadTitles, onOpenThread, onOpenItem, onOpenChangeSet, open: postOpen, onToggle: ({ id, open: next }) => { setPostOpen(next); onToggle({ id, open: next }); } }} />;
   }
   if (pending !== null) {
     const label = reviewLabel(pending);
@@ -176,7 +176,7 @@ export const ThreadPost = ({
             levels={levels}
             voiceStatus={voiceStatus}
             voiceDetail={voiceDetail}
-            onBodyChange={(body) => onEditInput(pending.id, body)}
+            onBodyChange={(body) => onEditInput({ id: pending.id, body })}
             onSubmit={onEditSubmit}
             onCancel={onEditCancel}
             onVoiceStart={onEditVoiceStart}
@@ -188,7 +188,7 @@ export const ThreadPost = ({
           />
         ) : (
           <ReviewBodyFold id={pending.id} label={label} body={pending.body ?? ""} titles={titles} index={index} changeSets={changeSets} open={open} onToggle={onToggle} onOpenChangeSet={onOpenChangeSet} onOpenItem={onOpenItem}>
-            {(content, toggle) => (
+            {({ body: content, toggle }) => (
               <>
                 {content}
                 {toggle === null ? null : (
@@ -213,8 +213,8 @@ export const ThreadPost = ({
         </time>
       </div>
       {fold ? (
-        <ReviewBodyFold id={post.id} label={`${post.id} の書き込み`} body={post.body} titles={titles} index={index} changeSets={changeSets} open={postOpen} onToggle={(id, next) => { setPostOpen(next); onToggle(id, next); }} onOpenChangeSet={onOpenChangeSet} onOpenItem={onOpenItem} threadTitles={threadTitles} onOpenThread={onOpenThread}>
-          {(content, toggle) => (
+        <ReviewBodyFold id={post.id} label={`${post.id} の書き込み`} body={post.body} titles={titles} index={index} changeSets={changeSets} open={postOpen} onToggle={({ id, open: next }) => { setPostOpen(next); onToggle({ id, open: next }); }} onOpenChangeSet={onOpenChangeSet} onOpenItem={onOpenItem} threadTitles={threadTitles} onOpenThread={onOpenThread}>
+          {({ body: content, toggle }) => (
             <>
               {content}
               {toggle === null ? null : (

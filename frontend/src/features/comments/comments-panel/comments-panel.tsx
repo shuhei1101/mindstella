@@ -64,7 +64,7 @@ const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: Fre
     body: free.body,
     onBodyChange: (next) => {
       setFree({ body: next, status: "idle", count: null, detail: null });
-      saveDraft({ target: null, loc: null, thread: null, body: next }, true);
+      saveDraft({ draft: { target: null, loc: null, thread: null, body: next }, now: true });
     },
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>(`form[data-collapsed] textarea, form:not([data-id]) textarea[aria-label="${NEW_THREAD_LABEL}"]`);
@@ -96,20 +96,20 @@ const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: Fre
               onInput={(next) => {
                 voice.clearResult();
                 setFree({ body: next, status: "idle", count: null, detail: null });
-                saveDraft({ target: null, loc: null, thread: null, body: next });
+                saveDraft({ draft: { target: null, loc: null, thread: null, body: next } });
               }}
-              onSubmit={(_target, _loc, text) => {
+              onSubmit={({ body: text }) => {
                 setFree((current) => ({ ...current, status: "saving" }));
-                flight.run(() => add.mutateAsync(
+                flight.run({ task: () => add.mutateAsync(
                   { body: text },
                   {
                     onSuccess: (result) => {
                       flushSync(() => { setFree({ body: "", status: "saved", count: (result as { count?: number }).count ?? null, detail: null }); });
-                      focusAfterAdded(sendForm.current, focusTarget);
+                      focusAfterAdded({ form: sendForm.current, target: focusTarget });
                     },
                     onError: (error) => { setFree((current) => ({ ...current, status: "failed", detail: error instanceof AppError ? error.message : null })); },
                   },
-                ));
+                ) });
               }}
             />
   );
@@ -166,11 +166,11 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
   };
   // スレッドとレビュー中の書き込みの画面の Esc は、パネルを閉じずに前の画面へ戻る
   const onList = search.review === undefined && search.thread === undefined;
-  useEscapeLayer("left", () => {
+  useEscapeLayer({ layer: "left", onEscape: () => {
     if (search.review !== undefined) setComments({ review: undefined });
     else if (search.thread !== undefined) backToList();
     else close();
-  });
+  } });
   // クローズにして一覧へ戻り、開いていた行、無ければ次の行、無ければ前の行、行が 1 件も無ければ空の表示へフォーカスを移す
   const backAfterClosed = (): void => {
     const from = search.thread;

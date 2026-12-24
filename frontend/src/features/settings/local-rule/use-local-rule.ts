@@ -24,7 +24,7 @@ export const useLocalRule = () => {
     staged: typeof staged?.value === "string" ? staged.value : null,
     blocked: refused?.detail ?? null,
     staging: add.isPending,
-    onStage: (text: string, done: () => void) => { add.mutate({ op: "set", target: LOCAL_RULE_TARGET, key: "body", value: text }, { onSuccess: done }); },
+    onStage: ({ text, done }: { text: string; done: () => void }) => { add.mutate({ op: "set", target: LOCAL_RULE_TARGET, key: "body", value: text }, { onSuccess: done }); },
     onDiscard: () => { if (staged !== null) cancel.mutate(staged.id); },
   };
 };

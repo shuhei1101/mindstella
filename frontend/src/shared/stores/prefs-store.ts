@@ -53,7 +53,7 @@ const BODY_SECTIONS_KEY = "mindmap-body-sections";
 /** sessionStorage のキーが持つ JSON のオブジェクトを読み込む（読み込めない・オブジェクトでないときは空） */
 const readSessionObject = (key: string): Record<string, unknown> => {
   try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(workspaceKey(key)) ?? "{}");
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(workspaceKey({ key })) ?? "{}");
     return isPlainObject(parsed) ? parsed : {};
   } catch {
     return {};
@@ -81,7 +81,7 @@ export const readBodyScroll = ({ id, tab }: { id: string; tab: DetailTab }): num
 export const writeBodyScroll = ({ id, tab, top }: { id: string; tab: DetailTab; top: number }): void => {
   try {
     const scrolls = readBodyScrollsRaw();
-    sessionStorage.setItem(workspaceKey(BODY_SCROLL_KEY), JSON.stringify({ ...scrolls, [id]: { ...tabScrollsOf(scrolls[id]), [tab]: top } }));
+    sessionStorage.setItem(workspaceKey({ key: BODY_SCROLL_KEY }), JSON.stringify({ ...scrolls, [id]: { ...tabScrollsOf(scrolls[id]), [tab]: top } }));
   } catch {
     // 書き込めない保存領域では残さない
   }
@@ -102,7 +102,7 @@ export const bodySectionMemory = (id: string): SectionMemory => {
     read,
     write: ({ heading, state }) => {
       try {
-        sessionStorage.setItem(workspaceKey(BODY_SECTIONS_KEY), JSON.stringify({ ...readSessionObject(BODY_SECTIONS_KEY), [id]: { ...read(), [heading]: state } }));
+        sessionStorage.setItem(workspaceKey({ key: BODY_SECTIONS_KEY }), JSON.stringify({ ...readSessionObject(BODY_SECTIONS_KEY), [id]: { ...read(), [heading]: state } }));
       } catch {
         // 書き込めない保存領域では残さない
       }
@@ -120,7 +120,7 @@ const parsePrefs = (text: string | null): Record<string, unknown> => {
   }
 };
 
-const readAll = (): Record<string, unknown> => parsePrefs(localStorage.getItem(workspaceKey(PREFS_KEY)));
+const readAll = (): Record<string, unknown> => parsePrefs(localStorage.getItem(workspaceKey({ key: PREFS_KEY })));
 
 /** 保存領域の JSON を読み込み、読み込めない項目は持たないものとして扱う */
 export const readPrefs = (): Prefs => readAll();
@@ -129,7 +129,7 @@ const listeners = new Set<() => void>();
 
 /** 変えた項目だけを書き込み、ほかの項目を残す */
 export const writePrefs = (patch: Partial<Prefs>): void => {
-  localStorage.setItem(workspaceKey(PREFS_KEY), JSON.stringify({ ...readAll(), ...patch }));
+  localStorage.setItem(workspaceKey({ key: PREFS_KEY }), JSON.stringify({ ...readAll(), ...patch }));
   for (const listener of listeners) listener();
 };
 
@@ -139,7 +139,7 @@ const subscribe = (listener: () => void): (() => void) => {
 };
 
 /** 描画の中で端末の保存領域を読み込む。書き換えると描き直す（`readPrefs` の結果は React Compiler が覚えるので描画では使用しない） */
-export const usePrefs = (): Prefs => parsePrefs(useSyncExternalStore(subscribe, () => localStorage.getItem(workspaceKey(PREFS_KEY))));
+export const usePrefs = (): Prefs => parsePrefs(useSyncExternalStore(subscribe, () => localStorage.getItem(workspaceKey({ key: PREFS_KEY }))));
 
 /** 端末の主な入力がタッチかのメディアクエリ */
 const COARSE_QUERY = "(pointer: coarse)";
@@ -156,7 +156,7 @@ export const usePointerCoarse = (): boolean =>
   useSyncExternalStore(subscribeCoarse, () => typeof window.matchMedia === "function" && window.matchMedia(COARSE_QUERY).matches);
 
 /** 溜めた・送信した後のフォーカスの移動先（上書きと端末の主な入力で決める） */
-export const useFocusAfterAddTarget = (): "input" | "submit" => focusAfterAddTarget(usePrefs(), usePointerCoarse());
+export const useFocusAfterAddTarget = (): "input" | "submit" => focusAfterAddTarget({ prefs: usePrefs(), coarse: usePointerCoarse() });
 
 type PrefsState = {
   prefs: Prefs;

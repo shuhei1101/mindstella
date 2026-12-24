@@ -38,7 +38,7 @@ type AddedRow = { item: Item; mark: PendingMarkKind };
 type BoardProps = {
   columns: BoardColumn[];
   /** カードの中身を描く。`order` はそのカードの列の描いた並びの ID */
-  card: (item: Item, order: string[]) => ReactNode;
+  card: (input: { item: Item; order: string[] }) => ReactNode;
   /** 列の中の並び（`sortRows` の `sort`）。無ければ引き渡した列の順 */
   sort?: string;
   emptyText: string;
@@ -47,7 +47,7 @@ type BoardProps = {
   /** 詳細パネルで開いている項目の ID */
   selectedId?: string | null | undefined;
   /** カードを押した。`order` はそのカードの列の描いた並びの ID */
-  onOpen: (id: string, order: string[]) => void;
+  onOpen: (input: { id: string; order: string[] }) => void;
   /** 保存待ちの追加のカードを押した（保存待ちの編集の ID） */
   onOpenAdded: (id: string) => void;
   /** ボードのスクロール領域に付ける ref（スクロール位置の復元） */
@@ -95,11 +95,11 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
     for (const { item, mark } of added?.(columnStatus) ?? []) {
       entries.push({ key: `${ADDED_KEY_PREFIX}${item.id}`, status: columnStatus, node: <AddedCard item={item} mark={mark} /> });
     }
-    const items = sort === undefined ? columnItems : sortItems(columnItems, sort);
+    const items = sort === undefined ? columnItems : sortItems({ items: columnItems, sort });
     const order = items.map((item) => item.id);
     for (const item of items) {
       orders.set(item.id, order);
-      entries.push({ key: item.id, status: columnStatus, node: card(item, order) });
+      entries.push({ key: item.id, status: columnStatus, node: card({ item, order }) });
     }
   }
   const hostOf = useCallback((key: string): HTMLDivElement => {
@@ -126,7 +126,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
       latest.current.onOpenAdded(key.slice(ADDED_KEY_PREFIX.length));
       return;
     }
-    latest.current.onOpen(key, latest.current.orders.get(key) ?? [key]);
+    latest.current.onOpen({ id: key, order: latest.current.orders.get(key) ?? [key] });
   }, []);
   // スクロール領域は `<mdmark-view>` が描いた中にあるため、描かれてから ref を付ける
   useEffect(() => {
@@ -207,7 +207,7 @@ export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => {
 };
 
 /** 追加する項目が属する列（状態が並びに無ければ最初の列）の保存待ちの追加の項目を返却する関数を作る */
-export const addedCards = (edit: ScreenEdit | null, statuses: readonly string[]) => (status: string): AddedRow[] =>
+export const addedCards = ({ edit, statuses }: { edit: ScreenEdit | null; statuses: readonly string[] }) => (status: string): AddedRow[] =>
   (edit?.adds ?? [])
     .filter((item) => (statuses.includes(item.status ?? "") ? item.status : statuses[0]) === status)
     .map((item) => ({ item, mark: edit?.marks[item.id] ?? "pending" }));
@@ -259,7 +259,7 @@ export const ItemCard = ({ index, lookup, item, meta, links, marks, comments, ch
       <ItemDates created={item.created} updated={item.updated} />
       {links.map((id) => (
         <span key={id} className={classes.link}>
-          <span className={classes.id}>{id}</span> <RecordText text={titleOf(index, id)} mode="marker" lookup={lookup} descriptionId={linkIdsId(id)} />
+          <span className={classes.id}>{id}</span> <RecordText text={titleOf({ index, id })} mode="marker" lookup={lookup} descriptionId={linkIdsId(id)} />
         </span>
       ))}
       {onSelectTag !== undefined && (item.tags ?? []).length > 0 ? (

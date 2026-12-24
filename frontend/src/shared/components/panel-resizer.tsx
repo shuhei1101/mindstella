@@ -24,12 +24,12 @@ type PanelResizerProps = {
 const DEFAULT_STEP = 16;
 
 /** 幅を min 以上・max 以下に収めて整数に丸める（max が min より小さいときは min） */
-export const clampWidth = (width: number, min: number, max: number): number => Math.round(Math.max(min, Math.min(width, max)));
+export const clampWidth = ({ width, min, max }: { width: number; min: number; max: number }): number => Math.round(Math.max(min, Math.min(width, max)));
 
 type Drag = { startX: number; startWidth: number; latest: number; frame: number | null };
 
 /** 下限・上限で止まっているか（止まっている間は、動かせる向きだけのカーソルにする） */
-const limitOf = (width: number, min: number, max: number): "min" | "max" | undefined => {
+const limitOf = ({ width, min, max }: { width: number; min: number; max: number }): "min" | "max" | undefined => {
   if (width <= min) return "min";
   if (width >= max) return "max";
   return undefined;
@@ -40,9 +40,9 @@ export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label
   const [active, setActive] = useState(false);
 
   /** ポインターの位置から幅を求める（左端は左へ、右端は右へ動いた分だけ広げる） */
-  const widthAt = (current: Drag, clientX: number): number => {
+  const widthAt = ({ current, clientX }: { current: Drag; clientX: number }): number => {
     const moved = side === "left" ? current.startX - clientX : clientX - current.startX;
-    return clampWidth(current.startWidth + moved, min, max);
+    return clampWidth({ width: current.startWidth + moved, min, max });
   };
 
   /** ドラッグを終え、まだ通知していない幅を通知してから確定する */
@@ -69,7 +69,7 @@ export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const current = drag.current;
     if (current === null) return;
-    current.latest = widthAt(current, event.clientX);
+    current.latest = widthAt({ current, clientX: event.clientX });
     // このフレームで既に通知を待っている: 最後の幅だけを通知する
     if (current.frame !== null) return;
     current.frame = requestAnimationFrame(() => {
@@ -85,7 +85,7 @@ export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label
     // 幅を変えないキー: 既定の動作のまま
     if (next === undefined) return;
     event.preventDefault();
-    const clamped = clampWidth(next, min, max);
+    const clamped = clampWidth({ width: next, min, max });
     onChange(clamped);
     onCommit(clamped);
   };
@@ -104,7 +104,7 @@ export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label
       tabIndex={0}
       data-side={side}
       // バーは 24px でパネルの内側に配置し、指の端末は 44px にしてパネルの端の線をバーの中央に挟む
-      data-limit={limitOf(width, min, max)}
+      data-limit={limitOf({ width, min, max })}
       data-active={active || undefined}
       className={classes.resizer}
       onPointerDown={onPointerDown}

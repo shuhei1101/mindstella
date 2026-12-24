@@ -80,7 +80,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     body: reply.body,
     onBodyChange: (next) => {
       setReply({ body: next, status: "idle", count: null, detail: null });
-      saveDraft({ target: null, loc: null, thread: id, body: next }, true);
+      saveDraft({ draft: { target: null, loc: null, thread: id, body: next }, now: true });
     },
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>('form[data-part="reply"] textarea');
@@ -200,7 +200,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   const submitStatus = (): void => {
     if (thread === null) return;
     setStatusError(null);
-    flight.run(() => setStatus.mutateAsync(
+    flight.run({ task: () => setStatus.mutateAsync(
       { id: thread.id, status: nextStatus, reason: null },
       {
         onSuccess: () => {
@@ -214,35 +214,35 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           setStatusError({ summary: closed ? "オープンに戻せませんでした。" : "クローズにできませんでした。", detail: detailOf(error) });
         },
       },
-    ));
+    ) });
   };
   const submitKeep = (): void => {
     if (thread === null) return;
     setStatusError(null);
     focusKeepButton.current = true;
-    flight.run(() => setKeep.mutateAsync(
+    flight.run({ task: () => setKeep.mutateAsync(
       { id: thread.id, status: kept === null ? "keep" : "open", reason: null },
       {
         onError: (error) => {
           setStatusError({ summary: kept === null ? "保持できませんでした。" : "保持を解除できませんでした。", detail: detailOf(error) });
         },
       },
-    ));
+    ) });
   };
-  const submitReply = (target: string, body: string): void => {
+  const submitReply = ({ thread: target, body }: { thread: string; body: string }): void => {
     setReply((current) => ({ ...current, status: "saving" }));
-    flight.run(() => addComment.mutateAsync(
+    flight.run({ task: () => addComment.mutateAsync(
       { target: null, loc: null, thread: target, body },
       {
         onSuccess: (result) => {
           flushSync(() => { setReply({ body: "", status: "saved", count: (result as { count?: number }).count ?? null, detail: null }); });
-          focusAfterAdded(replyForm.current, focusTarget);
+          focusAfterAdded({ form: replyForm.current, target: focusTarget });
         },
         onError: (error) => {
           setReply((current) => ({ ...current, status: "failed", detail: detailOf(error) }));
         },
       },
-    ));
+    ) });
   };
   const pendingPost = (item: ReviewItem) => (
     <li key={item.id}>
@@ -262,7 +262,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         finishing={editVoice.finishing}
         voiceStatus={editVoice.status}
         voiceDetail={editVoice.detail}
-        onEditInput={(_target, body) => {
+        onEditInput={({ body }) => {
           editVoice.clearResult();
           changeBody(body);
         }}
@@ -277,8 +277,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         onOpenChangeSet={onOpenChangeSet}
         onEditStart={startEditing}
         onEditCancel={stopEditing}
-        onEditSubmit={(target, body) => {
-          flight.run(() => updateComment.mutateAsync(
+        onEditSubmit={({ id: target, body }) => {
+          flight.run({ task: () => updateComment.mutateAsync(
             { id: target, body },
             {
               onSuccess: () => {
@@ -288,12 +288,12 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
                 failEditing({ id: target, body, error: detailOf(error) ?? "サーバーが止まっています。再起動してから修正してください。" });
               },
             },
-          ));
+          ) });
         }}
         onRemove={(target) => {
-          flight.run(() => removeComment.mutateAsync(target, { onSuccess: () => { setRemoved((current) => [...current, item]); } }));
+          flight.run({ task: () => removeComment.mutateAsync(target, { onSuccess: () => { setRemoved((current) => [...current, item]); } }) });
         }}
-        onToggle={(target, open) => {
+        onToggle={({ id: target, open }) => {
           setOpened((current) => ({ ...current, [target]: open }));
         }}
       />
@@ -378,7 +378,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
                   pending={addComment.isPending && addComment.variables.id === item.id}
                   disabled={flight.running}
                   onClick={() => {
-                    flight.run(() => addComment.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, thread: item.thread, body: item.body }, { onSuccess: () => { setRemoved((current) => current.filter((one) => one.id !== item.id)); } }));
+                    flight.run({ task: () => addComment.mutateAsync({ id: item.id, created: item.created, target: item.target, loc: item.loc, thread: item.thread, body: item.body }, { onSuccess: () => { setRemoved((current) => current.filter((one) => one.id !== item.id)); } }) });
                   }}
                 >
                   <Icon name="undo" />
@@ -423,7 +423,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           onInput={(body) => {
             voice.clearResult();
             setReply({ body, status: "idle", count: null, detail: null });
-            saveDraft({ target: null, loc: null, thread: thread.id, body });
+            saveDraft({ draft: { target: null, loc: null, thread: thread.id, body } });
           }}
           onSubmit={submitReply}
         />

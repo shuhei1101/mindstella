@@ -186,7 +186,7 @@ const selectionEnds = (doc: Document): Ends => {
   return [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
 };
 
-const sameEnds = (left: Ends, right: Ends): boolean => left === right || (left !== null && right !== null && left.every((value, index) => value === right[index]));
+const sameEnds = ({ left, right }: { left: Ends; right: Ends }): boolean => left === right || (left !== null && right !== null && left.every((value, index) => value === right[index]));
 
 type WatchFrameOptions = {
   frame: HTMLIFrameElement;
@@ -227,8 +227,8 @@ export const watchFrame = ({ frame, doc, onAnchor, onSelectionEnd }: WatchFrameO
     const current = selectionEnds(doc);
     const operated = triggers.filter(({ take }) => take()).at(-1);
     // リンクの文をなぞって選んだ直後は移動しない
-    if (operated !== undefined && (current === null || sameEnds(current, reported))) onAnchor(operated.id);
-    if (!doc.documentElement.matches(":active") && !sameEnds(current, reported)) {
+    if (operated !== undefined && (current === null || sameEnds({ left: current, right: reported }))) onAnchor(operated.id);
+    if (!doc.documentElement.matches(":active") && !sameEnds({ left: current, right: reported })) {
       reported = current;
       onSelectionEnd();
     }

@@ -45,7 +45,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const [raw, setRaw] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const zoomAt = useCallback((factor: number, originX: number, originY: number): void => {
+  const zoomAt = useCallback(({ factor, originX, originY }: { factor: number; originX: number; originY: number }): void => {
     setView((current) => {
       const scale = Math.max(SCALE.min, Math.min(SCALE.max, current.scale * factor));
       return { scale, x: originX - (originX - current.x) * (scale / current.scale), y: originY - (originY - current.y) * (scale / current.scale) };
@@ -53,7 +53,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
   }, []);
   const centerZoom = (factor: number): void => {
     const box = canvas?.getBoundingClientRect();
-    if (box !== undefined) zoomAt(factor, box.width / 2, box.height / 2);
+    if (box !== undefined) zoomAt({ factor, originX: box.width / 2, originY: box.height / 2 });
   };
   useEffect(() => {
     const element = canvas;
@@ -61,7 +61,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
     const onWheel = (event: WheelEvent): void => {
       event.preventDefault();
       const box = element.getBoundingClientRect();
-      zoomAt(event.deltaY < 0 ? SCALE.wheel : 1 / SCALE.wheel, event.clientX - box.left, event.clientY - box.top);
+      zoomAt({ factor: event.deltaY < 0 ? SCALE.wheel : 1 / SCALE.wheel, originX: event.clientX - box.left, originY: event.clientY - box.top });
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     // 開いたときは、窓に収まる大きさで中央に配置する
@@ -92,7 +92,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
   const createRaw = useCallback(() => {
     const pre = h({ tag: "pre", attrs: { class: "dg-raw", tabindex: "0", role: "region", "aria-label": "図の記法" }, children: [source ?? ""] });
     if (beforeSource === null || status !== "ready" || source === null) return { node: pre };
-    const parts = diffLineParts(withNewline(beforeSource), withNewline(source), library as JsDiff);
+    const parts = diffLineParts({ before: withNewline(beforeSource), after: withNewline(source), jsdiff: library as JsDiff });
     if (parts === null) return { node: pre };
     pre.classList.add("df-raw");
     pre.replaceChildren(...rawDiffLines({ parts, deadline: performance.now() + LINE_DIFF_TIMEOUT_MS }));

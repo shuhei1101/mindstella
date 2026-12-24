@@ -40,15 +40,15 @@ const childrenOf = (node: PresetFilter): PresetFilter[] => {
 };
 
 /** 束の種類と子から束を作る。`not` は子が 2 つ以上なら `and` に包んで 1 つの子にする */
-const bundleOf = (kind: BundleKind, children: PresetFilter[]): PresetFilter => {
+const bundleOf = ({ kind, children }: { kind: BundleKind; children: PresetFilter[] }): PresetFilter => {
   if (kind === "not") return { not: children.length === 1 && children[0] !== undefined ? children[0] : { and: children.length === 0 ? [emptyCondition()] : children } };
   return kind === "and" ? { and: children } : { or: children };
 };
 
 /** 束の種類を切り替える。`not` から戻すときは、包んだ `and` の子を展開する */
-const switchBundle = (node: PresetFilter, kind: BundleKind): PresetFilter => {
+const switchBundle = ({ node, kind }: { node: PresetFilter; kind: BundleKind }): PresetFilter => {
   const children = "not" in node && "and" in node.not ? node.not.and : childrenOf(node);
-  return bundleOf(kind, children);
+  return bundleOf({ kind, children });
 };
 
 /** 選択したタグだけをチップで出し、候補つきの入力欄でタグを追加する。候補に無いタグは追加しない */
@@ -63,7 +63,7 @@ const TagPicker = ({ values, tags, onChange }: { values: string[]; tags: TagChoi
       values={values}
       suggestions={names.filter((name) => !values.includes(name))}
       validate={(value) => (names.includes(value) ? { value } : { error: "該当するタグはありません" })}
-      onChange={(next) => {
+      onChange={({ values: next }) => {
         onChange(next.map((entry) => (typeof entry === "string" ? entry : entry.name)));
       }}
     />
@@ -113,11 +113,11 @@ const Node = ({ node, tags, layer, onChange, onRemove }: RowProps & { node: Pres
   const kind = kindOf(node);
   if (kind === null) return <ConditionRow node={node as PresetCondition} tags={tags} onChange={onChange} onRemove={onRemove} />;
   const children = childrenOf(node);
-  const replaceChild = (index: number, next: PresetFilter): void => {
-    onChange(bundleOf(kind, children.map((child, at) => (at === index ? next : child))));
+  const replaceChild = ({ index, next }: { index: number; next: PresetFilter }): void => {
+    onChange(bundleOf({ kind, children: children.map((child, at) => (at === index ? next : child)) }));
   };
   const removeChild = (index: number): void => {
-    onChange(bundleOf(kind, children.filter((_, at) => at !== index)));
+    onChange(bundleOf({ kind, children: children.filter((_, at) => at !== index) }));
   };
   return (
     <div data-nested={layer > 1 || undefined} className={classes.group}>
@@ -128,7 +128,7 @@ const Node = ({ node, tags, layer, onChange, onRemove }: RowProps & { node: Pres
           value={kind}
           onChange={(event) => {
             const next = BUNDLE_KINDS.find((value) => value === event.target.value) ?? kind;
-            onChange(switchBundle(node, next));
+            onChange(switchBundle({ node, kind: next }));
           }}
         >
           {BUNDLE_KINDS.map((value) => (
@@ -151,19 +151,19 @@ const Node = ({ node, tags, layer, onChange, onRemove }: RowProps & { node: Pres
             node={child}
             tags={tags}
             layer={layer + 1}
-            onChange={(next) => { replaceChild(index, next); }}
+            onChange={(next) => { replaceChild({ index, next }); }}
             onRemove={children.length > 1 ? () => { removeChild(index); } : null}
           />
         ))}
       </div>
       {kind === "not" ? null : (
         <div className={classes.add}>
-          <Button variant="default" onClick={() => { onChange(bundleOf(kind, [...children, emptyCondition()])); }}>
+          <Button variant="default" onClick={() => { onChange(bundleOf({ kind, children: [...children, emptyCondition()] })); }}>
             <Icon name="plus" />
             条件追加
           </Button>
           {layer < MAX_TAG_EXPR_LAYERS ? (
-            <Button variant="default" onClick={() => { onChange(bundleOf(kind, [...children, { and: [emptyCondition()] }])); }}>
+            <Button variant="default" onClick={() => { onChange(bundleOf({ kind, children: [...children, { and: [emptyCondition()] }] })); }}>
               <Icon name="plus" />
               グループ追加
             </Button>

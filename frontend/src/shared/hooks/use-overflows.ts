@@ -14,7 +14,7 @@ type UseOverflowsArgs = {
   open: boolean;
 };
 
-const exceeds = (element: HTMLElement, axis: OverflowAxis): boolean =>
+const exceeds = ({ element, axis }: { element: HTMLElement; axis: OverflowAxis }): boolean =>
   axis === "inline" ? element.scrollWidth > element.clientWidth + OVERFLOW_TOLERANCE_PX : element.scrollHeight > element.clientHeight + OVERFLOW_TOLERANCE_PX;
 
 /** 描くたびに画面に出す前に測り（中身だけが変わり要素の大きさが変わらない場合も拾う）、要素の大きさが変わったときは ResizeObserver を受けて次の描画の前に測る。監視は向きと開閉が変わったときだけ張り直す */
@@ -24,7 +24,7 @@ export const useOverflows = ({ box, axis, open }: UseOverflowsArgs): boolean => 
     const element = box.current;
     if (element === null || open) return;
     const measure = (): void => {
-      setOverflows(exceeds(element, axis));
+      setOverflows(exceeds({ element, axis }));
     };
     measure();
   });
@@ -35,7 +35,7 @@ export const useOverflows = ({ box, axis, open }: UseOverflowsArgs): boolean => 
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        setOverflows(exceeds(element, axis));
+        setOverflows(exceeds({ element, axis }));
       });
     });
     observer.observe(element);

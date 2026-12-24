@@ -268,7 +268,7 @@ const dataUrl = async ({ blob, type }: { blob: Blob; type: string }): Promise<st
 };
 
 /** 本文の画像の記法のパスの部分だけを置き換える（`<…>` の囲みとタイトルは残す） */
-const replaceRefs = (source: string, replacements: ReadonlyMap<string, string>): string =>
+const replaceRefs = ({ source, replacements }: { source: string; replacements: ReadonlyMap<string, string> }): string =>
   source.replace(IMAGE_PATH, (whole: string, path: string) => {
     const wrapped = path.startsWith("<") && path.endsWith(">");
     const value = replacements.get(wrapped ? path.slice(1, -1) : path);
@@ -322,10 +322,10 @@ export const buildDocExport = async ({
     const entryName = `${item.id}_files/${name as string}`;
     if (!media.some((entry) => entry.name === entryName)) media.push({ name: entryName, data: blob });
   }
-  const html = buildDocHtml({ item, source: replaceRefs(source, replacements), index, assets, includes });
+  const html = buildDocHtml({ item, source: replaceRefs({ source, replacements }), index, assets, includes });
   // 動画・音声が無い: 1 枚の HTML
   if (media.length === 0) return { ok: true, name: htmlName, blob: htmlBlob(html) };
-  const zip = await buildStoredZip([{ name: htmlName, data: htmlBlob(html) }, ...media], now);
+  const zip = await buildStoredZip({ entries: [{ name: htmlName, data: htmlBlob(html) }, ...media], modified: now });
   return { ok: true, name: `${item.id}.zip`, blob: zip };
 };
 

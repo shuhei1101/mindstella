@@ -23,7 +23,7 @@ type SessionAccountFieldProps = {
   /** 切り替え先のアカウントを借りられず、前のアカウントで起動し直したときの理由。無ければ null */
   switchFailure: string | null;
   /** 再起動を依頼する。受け付けられたら onAccepted を呼ぶ */
-  onRestart: (request: AccountRestartRequest, onAccepted: () => void) => void;
+  onRestart: (input: { request: AccountRestartRequest; onAccepted: () => void }) => void;
   /** 断られた理由を消す */
   onClearError: () => void;
 };
@@ -177,7 +177,7 @@ export const SessionAccountField = ({ account, specified, restarting, error, swi
     onClearError();
     if (!(await confirm(NEW_CONVERSATION_CONFIRM))) return;
     setTrigger("new_conversation");
-    onRestart({ account: null, resume: false }, () => undefined);
+    onRestart({ request: { account: null, resume: false }, onAccepted: () => undefined });
   };
   const unavailable = account === null || restarting;
   return (
@@ -199,7 +199,7 @@ export const SessionAccountField = ({ account, specified, restarting, error, swi
         </div>
       )}
       {open ? (
-        <SwitchForm restarting={restarting} error={error} onClearError={onClearError} onSubmit={(request) => { onRestart(request, close); }} onCancel={close} />
+        <SwitchForm restarting={restarting} error={error} onClearError={onClearError} onSubmit={(request) => { onRestart({ request, onAccepted: close }); }} onCancel={close} />
       ) : (
         <SessionActions
           disabled={unavailable}

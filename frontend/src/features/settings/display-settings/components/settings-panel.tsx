@@ -42,7 +42,7 @@ type SettingsPanelProps = {
   onSaveDefault: () => void;
   onClose: () => void;
   onMinimapChange: (shown: boolean) => void;
-  onBodyViewChange: (key: keyof BodyView, value: boolean) => void;
+  onBodyViewChange: (input: { key: keyof BodyView; value: boolean }) => void;
   /** 適用している「レビューに追加」の後のフォーカス（「ワークスペースの既定にする」を出すかの比べには使用しない） */
   focusAfterAdd: FocusAfterAdd;
   /** 端末の主な入力がタッチか（「自動」の下の文を切り替える） */
@@ -67,7 +67,7 @@ const SINGLE_KEY_SHORTCUTS_CHECK_LABEL = "1 文字のショートカットを使
 const BODY_VIEW_KEYS = ["fold"] as const satisfies readonly (keyof BodyView)[];
 
 /** 2 つの並びが同じ要素を持つか */
-const sameKinds = (a: readonly Kind[], b: readonly Kind[]): boolean => a.length === b.length && a.every((kind) => b.includes(kind));
+const sameKinds = ({ a, b }: { a: readonly Kind[]; b: readonly Kind[] }): boolean => a.length === b.length && a.every((kind) => b.includes(kind));
 
 const AlwaysRow = ({ icon, label }: { icon: IconName; label: string }) => (
   <li data-part="always" className={`${classes.always} ${classes.noHandle}`}>
@@ -86,7 +86,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
   const usesSingleKey = singleKeyShortcuts ?? true;
   const shown = KIND_KEYS.filter((kind) => visibleKinds.includes(kind));
   const allShown = shown.length === KIND_KEYS.length;
-  const differs = !sameKinds(visibleKinds, defaultKinds);
+  const differs = !sameKinds({ a: visibleKinds, b: defaultKinds });
   const toggleKind = (kind: Kind): void => {
     onKindsChange(KIND_KEYS.filter((one) => (one === kind ? !visibleKinds.includes(one) : visibleKinds.includes(one))));
   };
@@ -124,7 +124,7 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
           {BODY_VIEW_KEYS.map((key) => (
             <li key={key}>
               <label className={classes.label3}>
-                <Checkbox checked={bodyView[key]} onChange={() => onBodyViewChange(key, !bodyView[key])} />
+                <Checkbox checked={bodyView[key]} onChange={() => onBodyViewChange({ key, value: !bodyView[key] })} />
                 <span>{BODY_VIEW_LABELS[key]}</span>
               </label>
             </li>

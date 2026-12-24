@@ -12,7 +12,7 @@ export const formatJst = (iso: string): string => {
 };
 
 /** 項目の作成日時・更新日時を JST で、今年は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm` にする。日時として読み込めない値は空の文字 */
-export const formatItemDateTime = (iso: string, now: Date = new Date()): string => {
+export const formatItemDateTime = ({ iso, now = new Date() }: { iso: string; now?: Date }): string => {
   if (Number.isNaN(Date.parse(iso))) return "";
   const yearOf = (date: Date): string => JST_YEAR.formatToParts(date).find((entry) => entry.type === "year")?.value ?? "";
   const year = yearOf(new Date(iso));

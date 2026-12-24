@@ -12,7 +12,7 @@ import { stallLibrary } from "@/testing/stalled-libraries";
 import { InStoryRouter } from "@/testing/story-router";
 
 /** 決まりを n 行持つローカルルールの本文 */
-const localRuleWithRows = (count: number, rule: string) =>
+const localRuleWithRows = ({ count, rule }: { count: number; rule: string }) =>
   ["# ローカルルール", "", "| 対象 | 決まり | 出典 |", "| --- | --- | --- |", ...Array.from({ length: count }, (_, at) => `| 対象${String(at + 1)} | ${rule}${String(at + 1)} | S-${String(at + 1)} |`), ""].join("\n");
 
 /** 溜めた本文（決まりを 1 行置き換えた） */
@@ -149,18 +149,18 @@ export const LoadFailed: Story = {
 export const BodyLibraryLoading: Story = {
   beforeEach: () => {
     respond();
-    return stallLibrary("mdmark", 2000);
+    return stallLibrary({ name: "mdmark", elapsed: 2000 });
   },
 };
 
 /** 長い: 切れ目の無い長い決まりを持つ */
-export const LongText: Story = { beforeEach: () => { respond({ content: localRuleWithRows(3, LONG_RULE) }); } };
+export const LongText: Story = { beforeEach: () => { respond({ content: localRuleWithRows({ count: 3, rule: LONG_RULE }) }); } };
 
 /** 多い: 決まりを 40 行持つ */
-export const Many: Story = { beforeEach: () => { respond({ content: localRuleWithRows(40, "決まり") }); } };
+export const Many: Story = { beforeEach: () => { respond({ content: localRuleWithRows({ count: 40, rule: "決まり" }) }); } };
 
 /** 上限を超える: 切れ目の無い長いパスの決まりを 120 行持つ */
-export const OverLimit: Story = { beforeEach: () => { respond({ content: localRuleWithRows(120, `${OVER_PATH} の決まり`) }); } };
+export const OverLimit: Story = { beforeEach: () => { respond({ content: localRuleWithRows({ count: 120, rule: `${OVER_PATH} の決まり` }) }); } };
 
 /** 空: CLAUDE.md が無い。空の表示を出し、見出しの「編集する」から記載できる */
 export const Empty: Story = { beforeEach: () => { respond({ content: null }); } };

@@ -128,6 +128,7 @@ export type MdmarkTableColumn = {
 type MdmarkCellArgs = { value: unknown; row: MdmarkTableRow };
 
 /** `<mdmark-table>` が呼ぶセルの描き方。ワークスペースは mdmark のバージョンを固定できるため、どちらの呼ばれ方も受ける */
+// eslint-disable-next-line local/object-params -- 古いバージョンの mdmark が位置引数で呼ぶ
 export type MdmarkCellRender = (args: unknown, legacyRow?: MdmarkTableRow) => Node;
 
 /** 行からセルの中身を描く関数を、`<mdmark-table>` の `render` にする */

@@ -13,13 +13,13 @@ type DuplicateIdsState = {
 };
 
 /** 2 つの ID の並びが同じか */
-const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id, index) => id === b[index]);
+const sameIds = ({ a, b }: { a: readonly string[]; b: readonly string[] }): boolean => a.length === b.length && a.every((id, index) => id === b[index]);
 
 export const useDuplicateIdsStore = create<DuplicateIdsState>()((set) => ({
   ids: [],
   dismissed: null,
   setIds: (ids) => {
-    set((state) => ({ ids, dismissed: state.dismissed !== null && sameIds(state.dismissed, ids) ? state.dismissed : null }));
+    set((state) => ({ ids, dismissed: state.dismissed !== null && sameIds({ a: state.dismissed, b: ids }) ? state.dismissed : null }));
   },
   dismiss: () => {
     set((state) => ({ dismissed: [...state.ids] }));
@@ -28,7 +28,7 @@ export const useDuplicateIdsStore = create<DuplicateIdsState>()((set) => ({
 
 /** トップバーの `duplicateIds` に引き渡す ID（閉じた集まりと同じ間は空） */
 export const useShownDuplicateIds = (): string[] =>
-  useDuplicateIdsStore((state) => (state.dismissed !== null && sameIds(state.dismissed, state.ids) ? EMPTY : state.ids));
+  useDuplicateIdsStore((state) => (state.dismissed !== null && sameIds({ a: state.dismissed, b: state.ids }) ? EMPTY : state.ids));
 
 /** 通知を出さないときに返却する、同じ空の並び（描き直しを繰り返さない） */
 const EMPTY: string[] = [];

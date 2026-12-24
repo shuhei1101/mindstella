@@ -21,7 +21,7 @@ const ADOPTED_DECISION_STATUS = statusWith({ kind: "decisions", role: "adopted" 
 const todayJst = (): string => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
 
 /** 追加する項目の最初の値（スキーマで必須のキーを、保存で弾かれない値で埋める） */
-const addDefaults = (kind: Kind, today: string): Record<string, unknown> => {
+const addDefaults = ({ kind, today }: { kind: Kind; today: string }): Record<string, unknown> => {
   const defaults: Record<Kind, Record<string, unknown>> = {
     decisions: { status: statusWith({ kind: "decisions", role: "initial" }) },
     tasks: { status: statusWith({ kind: "tasks", role: "initial" }), task_type: TASK_TYPES[0] },
@@ -35,7 +35,7 @@ const addDefaults = (kind: Kind, today: string): Record<string, unknown> => {
 };
 
 /** 案の操作を `value` の `options` に適用する（`adopt` では選んだ案だけを採用にし、状態を決定済みにする） */
-const applyOption = (value: Record<string, unknown>, { op, key, value: input }: EditChange): void => {
+const applyOption = ({ value, change: { op, key, value: input } }: { value: Record<string, unknown>; change: EditChange }): void => {
   let options = ((value["options"] as Option[] | undefined) ?? []).map((option) => ({ ...option }));
   const content = (input as { content?: string } | null)?.content ?? "";
   if (op === "option-add") options.push({ key, content });
@@ -78,11 +78,11 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false,
   useEffect(() => {
     bringToFront("detail");
   }, [bringToFront]);
-  useEscapeLayer("right", closeAdd);
+  useEscapeLayer({ layer: "right", onEscape: closeAdd });
   const [failure, setFailure] = useState<string | null>(null);
   const initial = (): Record<string, unknown> => {
     const entry = edits.find((edit) => edit.op === "item-add" && edit.target === target);
-    return entry === undefined ? addDefaults(kind, todayJst()) : { ...(entry.value as Record<string, unknown>) };
+    return entry === undefined ? addDefaults({ kind, today: todayJst() }) : { ...(entry.value as Record<string, unknown>) };
   };
   const [value, setValue] = useState(initial);
   const send = useRef<AddSend>({ target, value, tail: Promise.resolve() });
@@ -90,7 +90,7 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false,
     const current = send.current;
     current.tail = current.tail.then(async () => {
       const next = { ...current.value };
-      if (change.op !== "set") applyOption(next, change);
+      if (change.op !== "set") applyOption({ value: next, change });
       else if (change.value === null) Reflect.deleteProperty(next, change.key);
       else next[change.key] = change.value;
       current.value = next;
@@ -102,7 +102,7 @@ export const ItemAddPanel = ({ kind, target, index, edits, overlapsLeft = false,
         const reply = await add.mutateAsync({ ...(current.target === null ? {} : { target: current.target }), op: "item-add", key: kind, value: next });
         if (current.target === null) {
           current.target = (reply.data as { target: string }).target;
-          openAdded(kind, current.target);
+          openAdded({ kind, target: current.target });
         }
       } catch (error) {
         setFailure((error as Error).message);

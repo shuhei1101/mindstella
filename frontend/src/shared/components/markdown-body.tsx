@@ -77,7 +77,7 @@ const RenderedMarkdownBody = ({
     // 描いた本文（mdmark が根に付けた見た目の属性ごと）を部品の要素へ配置し、見せ方を適用する
     // 選んだ時点と同じ本文は色を付けずに描く
     const diff = base === undefined || base === source ? {} : diffView === "source" ? { diffSource: { docId: DIFF_DOC_ID, before: base, after: source } } : { base };
-    const rendered = renderMarkdown(source, { table: tables, sideToc, ...diff, ...(included === undefined ? {} : { includes: included }), ...(stateKey === undefined ? {} : { stateKey }) });
+    const rendered = renderMarkdown({ source, table: tables, sideToc, ...diff, ...(included === undefined ? {} : { includes: included }), ...(stateKey === undefined ? {} : { stateKey }) });
     root.replaceChildren(rendered);
     decorateMarkdown({ root: rendered, display, fold, ...(stateKey === undefined ? {} : { memory: bodySectionMemory(stateKey) }) });
     return () => {

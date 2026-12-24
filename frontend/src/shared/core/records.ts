@@ -224,7 +224,7 @@ export type RecordIndex = {
 };
 
 /** 項目の `related` のうち、種類が同じものの `to` を並べて返却する（`related` が無ければ空） */
-export const refsOf = (item: Pick<Item, "related"> | undefined, type: RelationType): string[] =>
+export const refsOf = ({ item, type }: { item: Pick<Item, "related"> | undefined; type: RelationType }): string[] =>
   (item?.related ?? []).filter((relation) => relation.type === type).map((relation) => relation.to);
 
 /** 項目が指す全ての ID（`related[].to` と `sources`） */
@@ -237,6 +237,7 @@ export const tagNames = (tags: readonly (Tag | string)[] | undefined): string[] 
 
 /** ID の頭の文字から種類を返却する（該当しなければ null） */
 /** ID を種類の順 → 連番の順に比べる */
+// eslint-disable-next-line local/object-params -- 配列の sort にそのまま指定する
 export const compareIds = (a: string, b: string): number => {
   const rank = (id: string) => KIND_KEYS.indexOf(kindOfId(id) ?? "logs");
   return rank(a) - rank(b) || Number(a.slice(2)) - Number(b.slice(2));
@@ -284,23 +285,23 @@ export const relatedItems = ({ id, index }: { id: string; index: RecordIndex }):
   const item = entry?.item;
   const referrers = index.referencedBy.get(id) ?? [];
   /** ID の項目が、その種類の関連で id を指しているか */
-  const points = (referrer: string, type: RelationType): boolean => refsOf(index.byId.get(referrer)?.item, type).includes(id);
+  const points = ({ referrer, type }: { referrer: string; type: RelationType }): boolean => refsOf({ item: index.byId.get(referrer)?.item, type }).includes(id);
   const kindOf = (referrer: string): Kind | undefined => index.byId.get(referrer)?.kind;
 
-  const successors = referrers.filter((referrer) => points(referrer, "depends_on"));
-  const children = referrers.filter((referrer) => points(referrer, "parent"));
+  const successors = referrers.filter((referrer) => points({ referrer, type: "depends_on" }));
+  const children = referrers.filter((referrer) => points({ referrer, type: "parent" }));
   /** ID の項目の種類の定義 */
   const specOf = (referrer: string) => { const kind = kindOf(referrer); return kind === undefined ? undefined : KIND_SPECS[kind]; };
-  const tasks = referrers.filter((referrer) => specOf(referrer)?.relations.for !== undefined && points(referrer, "for"));
+  const tasks = referrers.filter((referrer) => specOf(referrer)?.relations.for !== undefined && points({ referrer, type: "for" }));
   // 経緯: この項目を種類 see_also で指す経緯の種類の項目と、この項目が経緯として指す項目
-  const incomingLogs = referrers.filter((referrer) => specOf(referrer)?.view.provenance === true && points(referrer, "see_also"));
+  const incomingLogs = referrers.filter((referrer) => specOf(referrer)?.view.provenance === true && points({ referrer, type: "see_also" }));
   const logs = [...new Set([...incomingLogs, ...(item?.sources ?? [])])].sort(compareIds);
-  const related = refsOf(item, "see_also");
+  const related = refsOf({ item, type: "see_also" });
   const shown = new Set([...successors, ...children, ...tasks, ...logs, ...related]);
   return {
-    prerequisites: refsOf(item, "depends_on"),
+    prerequisites: refsOf({ item, type: "depends_on" }),
     successors,
-    parents: refsOf(item, "parent"),
+    parents: refsOf({ item, type: "parent" }),
     children,
     tasks,
     logs,
@@ -311,7 +312,7 @@ export const relatedItems = ({ id, index }: { id: string; index: RecordIndex }):
 
 /** 関係の入力で、入れた値を記録の項目の ID に変換する関数を返却する（該当しない・その種類が指せない項目なら誤り） */
 export const relationValidator =
-  (type: RelationType, kind: Kind, index: RecordIndex) =>
+  ({ type, kind, index }: { type: RelationType; kind: Kind; index: RecordIndex }) =>
   (value: string): { error: string } | { value: string } => {
     const text = value.trim();
     const found = index.byId.get(text) ?? [...index.byId.values()].find((entry) => entry.item.title === text);
@@ -339,7 +340,7 @@ export const bodyFormatOf = (body: string | undefined): "md" | "html" | null => 
 };
 
 /** 資料の形式（外部の資料は取得した本文の形式、それが無ければ配信元の文書のパス、それ以外は本文のパスの拡張子で決める） */
-export const docFormatOf = (item: Item, state?: ExternalDocState): "md" | "html" | null => {
+export const docFormatOf = ({ item, state }: { item: Item; state?: ExternalDocState | undefined }): "md" | "html" | null => {
   if (item.external === undefined) return bodyFormatOf(item.body);
   const format = state?.body_format;
   if (format === undefined || format === null) return bodyFormatOf(item.external.path);
@@ -347,13 +348,13 @@ export const docFormatOf = (item: Item, state?: ExternalDocState): "md" | "html"
 };
 
 /** 資料の本文の原文（外部の資料は取得した本文）。無い・取得できないときは undefined */
-export const bodyTextOf = (data: MindmapData, item: Item): string | undefined => {
+export const bodyTextOf = ({ data, item }: { data: MindmapData; item: Item }): string | undefined => {
   if (item.external !== undefined) return data.external_docs?.[item.id]?.body ?? undefined;
   return item.body === undefined ? undefined : data.bodies[item.body];
 };
 
 /** HTML の本文の行のマーカー付きの本文（外部の資料は取得したもの）。無ければ undefined */
-export const markedBodyOf = (data: MindmapData, item: Item): string | undefined => {
+export const markedBodyOf = ({ data, item }: { data: MindmapData; item: Item }): string | undefined => {
   if (item.external !== undefined) return data.external_docs?.[item.id]?.marked_body ?? undefined;
   return item.body === undefined ? undefined : data.marked_bodies?.[item.body];
 };
@@ -372,14 +373,14 @@ const htmlText = (source: string): string => {
 const HTML_FENCE = /^(```|~~~)html[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm;
 
 /** 検索で当てる本文の文。HTML の本文と Markdown の `html` のコードブロックは、タグではなく描いた文にする */
-const searchableBody = (body: string | undefined, bodies: Record<string, string>): string => {
+const searchableBody = ({ body, bodies }: { body: string | undefined; bodies: Record<string, string> }): string => {
   const text = bodies[body ?? ""] ?? "";
   if (bodyFormatOf(body) === "html") return htmlText(text);
   return text.replace(HTML_FENCE, (_block, _fence, code: string) => htmlText(code));
 };
 
 /** 項目の ID・タイトル・文字の値・本文を 1 つの文字列にする（小文字） */
-const searchableText = (item: Item, bodies: Record<string, string>): string => {
+const searchableText = ({ item, bodies }: { item: Item; bodies: Record<string, string> }): string => {
   const parts: string[] = [];
   for (const value of Object.values(item)) {
     if (typeof value === "string") parts.push(value);
@@ -387,7 +388,7 @@ const searchableText = (item: Item, bodies: Record<string, string>): string => {
       for (const element of value) if (typeof element === "string") parts.push(element);
     }
   }
-  parts.push(searchableBody(item.body, bodies));
+  parts.push(searchableBody({ body: item.body, bodies }));
   return parts.join("\n").toLowerCase();
 };
 
@@ -402,7 +403,7 @@ export const searchItems = ({ query, index }: { query: string; index: RecordInde
   for (const kind of KIND_KEYS) {
     const items = [...index.data[kind]].sort((a, b) => compareIds(a.id, b.id));
     for (const item of items) {
-      const text = searchableText(item, index.data.bodies);
+      const text = searchableText({ item, bodies: index.data.bodies });
       if (terms.every((term) => text.includes(term))) {
         const title = item.title.trim().toLowerCase();
         const exact = item.id.toLowerCase() === whole || title === whole;
@@ -416,7 +417,7 @@ export const searchItems = ({ query, index }: { query: string; index: RecordInde
 };
 
 /** ID の項目のタイトル。記録に無いときは「（記録にありません）」 */
-export const titleOf = (index: RecordIndex, id: string): string => {
+export const titleOf = ({ index, id }: { index: RecordIndex; id: string }): string => {
   return index.byId.get(id)?.item.title ?? "（記録にありません）";
 };
 

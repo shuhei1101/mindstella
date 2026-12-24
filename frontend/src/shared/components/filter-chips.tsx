@@ -35,12 +35,12 @@ export const FilterChips = ({ filters, labels, tagMatch = "all", onFilter, tagEx
     if (key.startsWith(TEXT_FILTER_PREFIX)) {
       const name = labels[key.slice(TEXT_FILTER_PREFIX.length)] ?? key.slice(TEXT_FILTER_PREFIX.length);
       const joint = /[A-Za-z0-9]$/.test(name) ? " " : "";
-      return values.map((value) => ({ id: `${key}:${value}`, text: `${name}${joint}に「${value}」を含む`, next: withoutKey(filters, key) }));
+      return values.map((value) => ({ id: `${key}:${value}`, text: `${name}${joint}に「${value}」を含む`, next: withoutKey({ filters, key }) }));
     }
     return values.map((value) => {
       const rest = values.filter((candidate) => candidate !== value);
       const label = key === "tags" && tagMatch === "any" && values.length > 1 ? `${labels[key] ?? key}（どれかを含む）` : (labels[key] ?? key);
-      return { id: `${key}:${value}`, text: `${label}: ${value}`, next: rest.length === 0 ? withoutKey(filters, key) : { ...filters, [key]: rest } };
+      return { id: `${key}:${value}`, text: `${label}: ${value}`, next: rest.length === 0 ? withoutKey({ filters, key }) : { ...filters, [key]: rest } };
     });
   });
   const exprChip = tagExprText !== undefined && onClearTagExpr !== undefined;

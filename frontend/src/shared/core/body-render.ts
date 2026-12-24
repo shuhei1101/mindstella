@@ -8,8 +8,8 @@ import { htmlFrameElement } from "@/shared/core/html-frame";
 import { SECTION_OPEN_ATTR } from "@/shared/core/markdown-decorate";
 
 const jsdiffOf = (): JsDiff => getLibrary("jsdiff") as JsDiff;
-const linePartsOf = (before: string, after: string): LinePart[] | null => diffLineParts(before, after, jsdiffOf());
-const diffInlineOf = (before: string, after: string, deadline: number): InlineDiff | null => diffInline(before, after, deadline, jsdiffOf());
+const linePartsOf = ({ before, after }: { before: string; after: string }): LinePart[] | null => diffLineParts({ before, after, jsdiff: jsdiffOf() });
+const diffInlineOf = ({ before, after, deadline }: { before: string; after: string; deadline: number }): InlineDiff | null => diffInline({ before, after, deadline, jsdiff: jsdiffOf() });
 const childMarksOf = (input: { before: string[]; after: string[] }) => childMarks({ ...input, jsdiff: jsdiffOf() });
 
 /** 図の前のバージョンの記法を、図の要素に持たせる属性の名前（図の拡大が Raw の差分に読み込む） */
@@ -73,7 +73,7 @@ export const replaceChangedRanges = ({ root, before, after }: { root: HTMLElemen
     const element = ranges[pair.order];
     if (element === undefined) continue;
     // 選んだ時点の範囲を、範囲のマーカーで包んで描く
-    const beforeView = renderMarkdown(`<!-- html -->\n${pair.before}\n<!-- /html -->\n`);
+    const beforeView = renderMarkdown({ source: `<!-- html -->\n${pair.before}\n<!-- /html -->\n` });
     const beforeRange = beforeView.querySelector(`.${EMBEDDED_HTML_CLASS}`);
     if (beforeRange === null) continue;
     const marks = childMarksOf({ before: [...beforeRange.children].map(childSignature), after: [...element.children].map(childSignature) });
@@ -112,7 +112,7 @@ export const rawDiffLines = ({ parts, deadline }: { parts: LinePart[]; deadline:
   for (const { removed, added } of pairedParts(parts)) {
     const removedLines = parts[removed]?.lines ?? [];
     const addedLines = parts[added]?.lines ?? [];
-    const compared = removedLines.map((text, offset) => diffInlineOf(text, addedLines[offset] ?? "", deadline));
+    const compared = removedLines.map((text, offset) => diffInlineOf({ before: text, after: addedLines[offset] ?? "", deadline }));
     inlines.set(removed, compared);
     inlines.set(added, compared);
   }
@@ -216,7 +216,7 @@ const diffByRenderedBefore = async ({ type, beforeSource, afterSvg }: { type: st
     children: [beforeSvg],
   });
   document.body.append(offscreen);
-  const diagram = diffDiagram(type, beforeSvg, afterSvg);
+  const diagram = diffDiagram({ type, beforeSvg, afterSvg });
   offscreen.remove();
   return diagram;
 };
@@ -229,7 +229,7 @@ const decorateDiagram = async ({ figure, beforeSource }: { figure: HTMLElement; 
   // Raw: 記法の行ごとの差分（打ち切ったときは今の記法のまま）
   const raw = figure.querySelector<HTMLElement>(":scope > .dg-raw");
   const deadline = performance.now() + LINE_DIFF_TIMEOUT_MS;
-  const parts = linePartsOf(withTrailingNewline(beforeSource), withTrailingNewline(afterSource));
+  const parts = linePartsOf({ before: withTrailingNewline(beforeSource), after: withTrailingNewline(afterSource) });
   if (raw !== null && parts !== null) {
     raw.classList.add("df-raw");
     raw.replaceChildren(...rawDiffLines({ parts, deadline }));
@@ -241,7 +241,7 @@ const decorateDiagram = async ({ figure, beforeSource }: { figure: HTMLElement; 
   if (afterSvg !== null && COLORED_DIAGRAM_TYPES.includes(type) && beforeSource.trim() !== "") {
     // flowchart は前後の記法の解析で突き合わせ、前のバージョンを描かない。null（flowchart でない・解析できない）の図だけ前のバージョンを描く
     const diagram =
-      (await diffDiagramFromSource(type, beforeSource, afterSource, afterSvg)) ?? (await diffByRenderedBefore({ type, beforeSource, afterSvg }));
+      (await diffDiagramFromSource({ type, beforeSource, afterSource, afterSvg })) ?? (await diffByRenderedBefore({ type, beforeSource, afterSvg }));
     if (diagram !== null) {
       for (const element of diagram.added) paintDiagramElement({ element, mode: "add" });
       for (const element of diagram.changed) paintDiagramElement({ element, mode: "chg" });
@@ -261,7 +261,7 @@ export const decorateDiagrams = ({ root, before }: { root: HTMLElement; before: 
   const afterFigures = [...root.querySelectorAll<HTMLElement>("figure.diagram")];
   if (afterFigures.length === 0) return;
   const sourceOf = (figure: ParentNode): string => figure.querySelector(`[${DIAGRAM_SOURCE_ATTR}]`)?.getAttribute(DIAGRAM_SOURCE_ATTR) ?? "";
-  const beforeSources = [...renderMarkdown(before).querySelectorAll("figure.diagram")].map(sourceOf);
+  const beforeSources = [...renderMarkdown({ source: before }).querySelectorAll("figure.diagram")].map(sourceOf);
   const pairs = pairDiagrams({ before: beforeSources, after: afterFigures.map(sourceOf) });
   afterFigures.forEach((figure, position) => {
     const beforeSource = pairs[position];

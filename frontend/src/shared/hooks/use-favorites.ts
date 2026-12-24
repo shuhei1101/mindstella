@@ -33,7 +33,7 @@ const recordsOf = (response: getRecordsResponse | undefined): MindmapData | null
   response?.status === 200 ? (response.data as unknown as MindmapData) : null;
 
 /** 記録の query の `favorites` を書き換える（記録を読み込めていなければ何もしない） */
-const setCachedFavorites = (queryClient: QueryClient, favorites: readonly string[]): void => {
+const setCachedFavorites = ({ queryClient, favorites }: { queryClient: QueryClient; favorites: readonly string[] }): void => {
   queryClient.setQueryData<getRecordsResponse>(recordsQuery().queryKey, (response) => {
     const data = recordsOf(response);
     if (response === undefined || data === null) return response;
@@ -54,11 +54,11 @@ export const useFavorites = (): Favorites => {
     mutationFn: async ({ id, favorite }: { id: string; favorite: boolean; previous: readonly string[] }) => postFavorites({ id, favorite }),
     onSuccess: (response) => {
       // 200 の応答の並びで描き直す
-      if (response.status === 200) setCachedFavorites(queryClient, response.data.favorites);
+      if (response.status === 200) setCachedFavorites({ queryClient, favorites: response.data.favorites });
     },
     onError: (error, { previous }) => {
       // 押す前の状態に戻し、画面の下に通知する
-      setCachedFavorites(queryClient, previous);
+      setCachedFavorites({ queryClient, favorites: previous });
       showFavoriteFailure(detailOf(error));
     },
   });
@@ -67,7 +67,7 @@ export const useFavorites = (): Favorites => {
     // 再読み込みで押した後の値が上書きされないよう、進行中の記録の取得を止めてから切り替える
     void queryClient.cancelQueries({ queryKey: recordsQuery().queryKey });
     const previous = recordsOf(queryClient.getQueryData<getRecordsResponse>(recordsQuery().queryKey))?.favorites ?? NO_FAVORITES;
-    setCachedFavorites(queryClient, toggleFavorite(previous, id));
+    setCachedFavorites({ queryClient, favorites: toggleFavorite({ favorites: previous, id }) });
     mutation.mutate({ id, favorite: !previous.includes(id), previous });
   };
   return {
@@ -110,7 +110,7 @@ export const useLegacyFavoritesMigration = (): void => {
     const legacy = readPrefs().favorites;
     if (legacy === undefined || legacy === null) return;
     const known = new Set(buildIndex(data).byId.keys());
-    const ids = legacyFavoritesToSend(legacy, known, new Set(data.favorites ?? []));
+    const ids = legacyFavoritesToSend({ legacy, known, current: new Set(data.favorites ?? []) });
     void sendLegacy(ids).then(async (done) => {
       // 失敗は画面に出さず、端末の値を残して次に開いたときに移し直す
       if (!done) return;

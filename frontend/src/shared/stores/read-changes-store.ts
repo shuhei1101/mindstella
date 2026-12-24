@@ -46,7 +46,7 @@ window.addEventListener("storage", (event) => {
 });
 
 /** 指定したまとまりの ID をそのワークスペースの既読に加える */
-export const markRead = (workspace: string, ids: readonly string[]): void => {
+export const markRead = ({ workspace, ids }: { workspace: string; ids: readonly string[] }): void => {
   useReadChangesStore.setState((state) => {
     const current = state.read[workspace] ?? [];
     const added = ids.filter((id, index) => !current.includes(id) && ids.indexOf(id) === index);
@@ -56,7 +56,7 @@ export const markRead = (workspace: string, ids: readonly string[]): void => {
 };
 
 /** 記録に無いまとまりの ID をそのワークスペースの既読から削除する（変わらなければ書き換えない） */
-export const prune = (workspace: string, ids: readonly string[]): void => {
+export const prune = ({ workspace, ids }: { workspace: string; ids: readonly string[] }): void => {
   useReadChangesStore.setState((state) => {
     const current = state.read[workspace];
     if (current === undefined) return state;
@@ -68,7 +68,7 @@ export const prune = (workspace: string, ids: readonly string[]): void => {
 };
 
 /** 記録のまとまり（新しい順）のうち、既読に無いものの ID を並びの順で返却する */
-export const useUnreadSetIds = (workspace: string, setIds: readonly string[]): string[] => {
+export const useUnreadSetIds = ({ workspace, setIds }: { workspace: string; setIds: readonly string[] }): string[] => {
   const read = useReadChangesStore((state) => state.read[workspace]);
-  return useMemo(() => unreadSetIds(setIds, read ?? []), [setIds, read]);
+  return useMemo(() => unreadSetIds({ setIds, read: read ?? [] }), [setIds, read]);
 };

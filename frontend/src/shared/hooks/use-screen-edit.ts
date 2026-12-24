@@ -8,7 +8,7 @@ import { useRecords } from "@/shared/hooks/use-records";
 
 const NO_BLOCKED: ReadonlySet<string> = new Set();
 
-export const useScreenEdit = (kind: Kind, diffActive: boolean, onAdd: () => void): ScreenEdit | null => {
+export const useScreenEdit = ({ kind, diffActive, onAdd }: { kind: Kind; diffActive: boolean; onAdd: () => void }): ScreenEdit | null => {
   const { index, edits } = useRecords();
   return useMemo(() => {
     if (diffActive || index === null) return null;

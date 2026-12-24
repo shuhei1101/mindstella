@@ -149,8 +149,8 @@ const ItemCopyPath = ({ path }: { path: string | undefined }) => (path === undef
 
 /** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返却する */
 const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"] => {
-  const prevKey = useShortcut("item.prev", () => sibling?.onPrev(), sibling !== null && sibling.position > 1);
-  const nextKey = useShortcut("item.next", () => sibling?.onNext(), sibling !== null && sibling.position < sibling.total);
+  const prevKey = useShortcut({ id: "item.prev", handler: () => sibling?.onPrev(), enabled: sibling !== null && sibling.position > 1 });
+  const nextKey = useShortcut({ id: "item.next", handler: () => sibling?.onNext(), enabled: sibling !== null && sibling.position < sibling.total });
   return prevKey.active || nextKey.active ? { prev: prevKey.keys, next: nextKey.keys } : null;
 };
 
@@ -158,8 +158,8 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   const siblingKeys = useSiblingKeys(sibling);
   const favorites = useFavorites();
-  const format = docFormatOf(item, index.data.external_docs?.[item.id]);
-  const source = KIND_SPECS[kind].view.exportable && format === "md" && !editing ? bodyTextOf(index.data, item) : undefined;
+  const format = docFormatOf({ item, state: index.data.external_docs?.[item.id] });
+  const source = KIND_SPECS[kind].view.exportable && format === "md" && !editing ? bodyTextOf({ data: index.data, item }) : undefined;
   return (
     <div className={classes.header}>
       <div className={classes.headerRow}>

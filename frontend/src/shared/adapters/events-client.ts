@@ -78,7 +78,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const open = (): EventSource => {
     const created = new EventSource(`${workspacePath()}${EVENTS_URL}`);
     created.addEventListener("open", () => {
-      logReload("events_open", {}, { onlyDuringVoice: true });
+      logReload({ event: "events_open", onlyDuringVoice: true });
       setConnection("online");
       setRefreshing(false);
       // 切れている間の書き換えを取得する
@@ -98,7 +98,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
       if (ids !== null) useDuplicateIdsStore.getState().setIds(ids);
     });
     created.addEventListener("error", () => {
-      logReload("events_error", { ready_state: created.readyState, visibility: document.visibilityState }, { onlyDuringVoice: true });
+      logReload({ event: "events_error", detail: { ready_state: created.readyState, visibility: document.visibilityState }, onlyDuringVoice: true });
       // 前に読み込んだ記録の query は残し、トップバーに切れたことを出す
       setConnection("offline");
       setRefreshing(false);
@@ -114,7 +114,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
     cancelReopen();
     source.close();
     source = open();
-    logReload("events_reopen", { reason }, { onlyDuringVoice: true });
+    logReload({ event: "events_reopen", detail: { reason }, onlyDuringVoice: true });
   };
   const recreateByButton = (): void => {
     reopen("button");

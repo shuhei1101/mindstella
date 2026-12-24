@@ -90,14 +90,14 @@ export const htmlBodyDiff = ({
   afterView = null,
   heading = null,
 }: HtmlBodyDiffProps): HTMLElement | null => {
-  const parts = diffLineParts(before, after, jsdiffOf());
+  const parts = diffLineParts({ before, after, jsdiff: jsdiffOf() });
   if (parts === null) return null;
   const raw = rawDiff({ parts });
   // 埋め込んだ HTML の範囲の差分: 変更前・変更後の描いた結果と原文の差分の 3 つを切り替える
   if (beforeView !== null) return rangeDiff({ raw, beforeView, afterView, marked, initial, heading });
   // 選んだ時点の本文が Markdown: 描いた結果のマーカーと切り替えを出さず、原文の差分だけを出す
   if (beforeFormat === "md") return raw;
-  const changed = htmlChangedLines(before, after, jsdiffOf());
+  const changed = htmlChangedLines({ before, after, jsdiff: jsdiffOf() });
   if (changed === null) return null;
   const marks = { added: changed.added, changed: changed.changed };
   // 選んだ箇所のコメントの起点は出さない（差分の表示の間は今の本文の行と合わない場合がある）
@@ -109,7 +109,7 @@ export const htmlBodyDiff = ({
   raw.hidden = true;
   const legendElement = legend({ removedOnly: changed.removedOnly });
   /** 描いた結果と原文の差分を切り替えるボタン */
-  const toggle = (label: string, showRaw: boolean): HTMLElement =>
+  const toggle = ({ label, showRaw }: { label: string; showRaw: boolean }): HTMLElement =>
     h({
       tag: "button",
       attrs: {
@@ -137,7 +137,7 @@ export const htmlBodyDiff = ({
           h({
             tag: "div",
             attrs: { class: "segment", role: "group", "aria-label": viewGroupName({ heading }) },
-            children: [toggle("描いた結果", false), toggle("原文の差分", true)],
+            children: [toggle({ label: "描いた結果", showRaw: false }), toggle({ label: "原文の差分", showRaw: true })],
           }),
           legendElement,
         ],
