@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T03:55:18.614372+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-5・SC-489-28・SC-489-29・SC-489-31・SC-489-46・SC-489-49 に正常シナリオを追加
+    updated_by: planner
+    updated_at: '2026-12-24T04:01:19.394940+00:00'
   - process: モック作成
     status: skipped
     reason: 見た目の変化はタイトルとリンクの折り返しのみで、結果が Issue で決まっており、作る人が決める余地が無いため対象外（判定フローチャート『モック要否』）
