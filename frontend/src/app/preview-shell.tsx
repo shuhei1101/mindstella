@@ -28,7 +28,7 @@ import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comme
 import { changedKinds } from "@/shared/core/diff";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
-import { addItemButton, leftPanelHeading, listedItem, openerButton } from "@/shared/core/focus-targets";
+import { addItemButton, leftPanelHeading, listedItem, openerButton, raisedPanelHeading } from "@/shared/core/focus-targets";
 import { normalizeSearch, type SearchContext, tabOfItem } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import { orderedTabs } from "@/shared/core/tab-order";
@@ -126,6 +126,17 @@ const useRightFocusReturn = ({ id, detailShown, addShown, ruleShown, origin }: {
   useFocusReturn({ opened: detailShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: last.current.id === undefined ? null : listedItem(last.current.id) }) });
   useFocusReturn({ opened: addShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: addItemButton() }) });
   useFocusReturn({ opened: ruleShown, returnFocusTo: () => rightFocusCandidates({ origin: last.current.origin, outside: openerButton("rule") }) });
+};
+
+/** 左のパネルが、前に出した右のパネルの後ろになって操作できなくなったら、左のパネルの中にあったフォーカスを右のパネルの見出しへ移す */
+const useRaisedPanelFocus = (leftInert: boolean): void => {
+  useEffect(() => {
+    if (!leftInert) return;
+    const active = document.activeElement;
+    // 中身が自分でフォーカスを移した場合は動かさない
+    if (active !== null && active !== document.body && active.closest("[inert]") === null) return;
+    raisedPanelHeading()?.focus({ preventScroll: true });
+  }, [leftInert]);
 };
 
 /** 保存の通知を出しておくミリ秒 */
@@ -365,9 +376,10 @@ export const PreviewShell = () => {
     right: rightOpen,
     raised: rightRaised,
   });
+  useRaisedPanelFocus(inertScope.left);
   const openItemFromComments = (id: string): void => {
-    // ローカルルールへ向けたスレッド・コメントの向けた先は、ローカルルールのペインを開く
     markOrigin("comments");
+    // ローカルルールへ向けたスレッド・コメントの向けた先は、ローカルルールのペインを開く
     if (id === LOCAL_RULE_TARGET) {
       openRule(true);
       return;

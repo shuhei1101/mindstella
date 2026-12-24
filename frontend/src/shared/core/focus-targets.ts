@@ -9,6 +9,9 @@ export const openerButton = (name: OpenerName): HTMLElement | null => document.q
 /** 開いている左のパネルの見出し。開いていなければ null */
 export const leftPanelHeading = (): HTMLElement | null => document.querySelector<HTMLElement>("[data-side-panel] h2");
 
+/** 左のパネルより前に出した右のパネルの見出し。前に出していなければ null */
+export const raisedPanelHeading = (): HTMLElement | null => document.querySelector<HTMLElement>("[data-raised] h2");
+
 /** 開いている一覧の画面の項目追加のボタン。画面に無ければ null */
 export const addItemButton = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-focus="add-item"]');
 

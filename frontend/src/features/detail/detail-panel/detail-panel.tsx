@@ -457,7 +457,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
               main={
                 <>
             <div data-key="status">{keys?.has("status") === true ? <KeyDiff was={<Status value={keys.left["status"]} />} now={<Status value={keys.right["status"]} />} plain /> : <Status value={item.status} />}</div>
-            <h2 ref={setTitleElement} data-key="title" className={classes.title}>
+            <h2 ref={setTitleElement} tabIndex={-1} data-key="title" className={classes.title}>
               {keys?.has("title") === true ? <KeyValue name="title" value={item.title} keys={keys} /> : (
                 <span>
                   {/* タイトルが空の項目は、空の見出しにせず項目の ID を出す */}
