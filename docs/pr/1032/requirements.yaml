@@ -131,6 +131,108 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-24T07:50:58.391594+00:00'
+  - page: docs/module/MOD-1031-1.ts.yaml
+    new: true
+    change: inert にする区画を求める関数のモジュール構成を新規作成する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-2.tsx.yaml
+    new: false
+    change: 後ろの画面の inert・ドロワーとの排他・コメントの一覧から開いたローカルルールのペインの記録と閉じた後のフォーカスを追加する（#1025・#1027・#1029）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-797-2.tsx.yaml
+    new: false
+    change: raised・inert と、左のパネルの前に出す処理を追加する（#1025・#1027）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-991-1.ts.yaml
+    new: false
+    change: ローカルルールのペインが前にある間は何も閉じない判定を追加する（#1027）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-701-1.tsx.yaml
+    new: false
+    change: ID のツールチップを Esc で閉じる処理を追加する（#1030）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-1024-2.ts.yaml
+    new: false
+    change: フォーカス中の要素を記録する関数を追加する（#1030）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-37.tsx.yaml
+    new: false
+    change: 取り消した後のフォーカスの移動と inert を追加する（#1025・#1026）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-70.tsx.yaml
+    new: false
+    change: inert の受け持ちの範囲と、幅 900px 以下の重なり順を記載する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-5.tsx.yaml
+    new: false
+    change: inert を追加する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-27.tsx.yaml
+    new: false
+    change: inert を追加する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-32.tsx.yaml
+    new: false
+    change: inert を追加する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-1024-1.ts.yaml
+    new: false
+    change: inert が外れる時期を記載する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-23.tsx.yaml
+    new: false
+    change: 「タイトル」の必須の表示と単体テストを追加する（#1028）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-51.tsx.yaml
+    new: false
+    change: 「題名」「保持する回数」の必須の表示を追加する（#1028）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-758-1.tsx.yaml
+    new: false
+    change: 「切り替え先のアカウント」の必須の表示を追加する（#1028）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-362-1.tsx.yaml
+    new: false
+    change: 「プリセットの名前」の必須の表示を追加する（#1028）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
+  - page: docs/module/MOD-489-170.yaml
+    new: false
+    change: ディレクトリ構成に inert-scope.ts を追加する（#1025）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-24T08:03:00.317402+00:00'
 scope_out:
   - item: トップバーのボタンから開いたローカルルールのペインの、重なり順と Esc の動作の変更
     reason: 要望はコメントの一覧から開いた場合のみで、トップバーから開いた場合は今の動作が画面設計と一致している

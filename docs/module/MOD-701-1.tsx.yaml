@@ -77,9 +77,39 @@ components:
         condition: '`parametrize`: `mode` が `link` で D-1 のリンク / `mode` が `marker` で行のボタン。その要素を `focusReturned` に指定する。続けて `lookup` を別の関数にして描き直し、別のボタンへ移してから、その要素へ `focus()` で移す'
         mock: なし
         expected: '`focusReturned` の後と描き直した後は `role="tooltip"` が無く、再度フォーカスした後は D-1 のツールチップがある'
+      - name: test_record_text_when_escape
+        case: 正常
+        summary: Esc でツールチップのみを閉じ、フォーカスを残す
+        condition: '`parametrize`: `link` で D-1 のリンクにフォーカス / `link` で D-1 に乗せる / `marker` で行のボタンにフォーカス / `marker` で D-1 に乗せる。ツールチップを出して Esc を 2 回押す'
+        mock: 親の要素と `document` の keydown（`vi.fn`）
+        expected: 1 回目で `role="tooltip"` が無くなり、`defaultPrevented` が真で、`vi.fn` はどちらも呼ばれず、`document.activeElement` は変わらない。2 回目は `vi.fn` が呼ばれる
+      - name: test_record_text_when_redrawn_after_escape
+        case: 正常
+        summary: Esc で閉じた後は、描き直しても再び出さない
+        condition: '`marker` の行のボタンにフォーカスして Esc を押し、`lookup` を別の関数にして描き直す。続けて、`parametrize`: D-1 に乗せる / 別のボタンへ移してから行のボタンへフォーカスを戻す'
+        mock: なし
+        expected: 描き直した後は `role="tooltip"` が無い。続けた後は、どちらも D-1 のツールチップがある
+      - name: test_record_text_when_escape_with_button_tooltip
+        case: 正常
+        summary: ボタンのツールチップを出している間は、Esc で閉じない
+        condition: '`[data-tooltip-layer][data-escape="own"]` の要素を配置し、D-1 のツールチップを出して Esc を押す。続けて `data-escape` を外して Esc を押す'
+        mock: なし
+        expected: 1 回目は D-1 のツールチップが残り、`defaultPrevented` が偽。2 回目で無くなる
     container: frontend/src/shared/components/record-text.tsx
 notes:
   単体テスト: 同じフォルダの `record-text.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   カードのマーカー: ボタンの外のマーカーを押したときは、`[data-card]` の中のタイトルのボタン（`button[data-id]`）を押したことにする。カードの先頭にお気に入りの星（モジュール構成『favorite-toggle』）があるため、最初のボタンではなく `data-id` で選ぶ
+  Esc で閉じる: |-
+    ツールチップを出している間（`tip` が `null` でない間）のみ、`useEffect` で `window` の keydown をキャプチャで受ける。Esc の場合に上から順に判定する。
+
+    1. `[data-tooltip-layer][data-escape="own"]` の要素があれば、何もしない（『tooltips』がボタンのツールチップのみを消す。`document` で受ける『tooltips』が属性を外す前に判定するため、`window` で受ける）
+    2. `preventDefault` と `stopPropagation` を呼び、`setTip(null)` で閉じ、『focus-targets』の `markFocusReturned()` を呼ぶ
+
+    `stopImmediatePropagation` は呼ばない。フォーカスで出したツールチップと、別の行に乗せて出したツールチップが同時にある場合に、1 回の Esc で両方を閉じるため。
+
+    パネルとモーダルは、先に動く『use-escape-close』と『modal-frame』が `escapeStateOf` の `overlay`（`#term-tip` を表示中か）で判定し、Esc を部品に任せる。
+    変換中の Esc は『use-escape-close』が先に止めるため、この部品では判定しない。
+
+    `markFocusReturned()` の記録により、描き直した場合の `showFirst` と `link` の `onFocus` は、フォーカスが離れるまでツールチップを出さない。乗せた場合の `onMouseEnter` は記録を参照せずに出す
 id: MOD-701-1
 visibility: internal

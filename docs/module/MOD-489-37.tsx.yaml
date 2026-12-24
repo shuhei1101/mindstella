@@ -34,10 +34,43 @@ components:
         condition: '`main` と、`data-focus` が `open:pending` のボタンの横に描いて閉じる。`parametrize`: 閉じるボタン / Esc / グレーアウトの押下 / 「まとめて保存する」が成功し、ボタンも無くなる'
         mock: MSW
         expected: 保存待ちのボタン / 同じ / 同じ / `main` にフォーカスがある
+      - name: test_pending_edits_panel_when_canceled_focus
+        case: 正常
+        summary: 取り消した後に、次の行の取り消すボタンへフォーカスを移す
+        condition: 'T-1 の編集 E-1・E-2 と T-2 の編集 E-3 を並べる。`parametrize`: E-1 を取り消す / E-2 を取り消す / E-3 を取り消す / E-1 の取り消しがエラーになる / E-1 の応答を待つ間に閉じるボタンへフォーカスを移す / E-1 の応答を待つ間にパネルを閉じ、外のボタンへフォーカスを移す'
+        mock: MSW
+        expected: フォーカスがある要素が、E-2 の取り消すボタン / E-3 の取り消すボタン / 見出し「保存待ち」 / E-1 の取り消すボタン / 閉じるボタン / 外のボタン
+      - name: test_pending_edits_panel_when_blocked_row_focus
+        case: 正常
+        summary: 書き込めない編集の知らせから、その行の取り消すボタンへ移る
+        condition: 書き込めない理由に項目の ID のボタンを持つ行がある状態で、知らせの一覧の行を押す
+        mock: MSW
+        expected: その行の取り消すボタンにフォーカスがある
+      - name: test_pending_edits_panel_when_inert
+        case: 正常
+        summary: 右のパネルの後ろになった間は操作できない
+        condition: '`parametrize`: `inert` が真 / 偽'
+        mock: MSW
+        expected: パネルが `inert` を持つ / 持たない
     container: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   ローカルルールの行: '`describeTarget` は `target` が `LOCAL_RULE_TARGET` のとき、種類「ローカルルール」・タイトル「CLAUDE.md」の行にする。単体テスト `test_pending_edits_panel_when_local_rule`（ローカルルールの編集の行が「ローカルルール」「CLAUDE.md」で出る）を追加する'
   Esc で閉じる: パネルの `onKeyDown` を削除し、`useEscapeLayer("left", onClose)`（モジュール構成『use-escape-close』）を呼ぶ。閉じるボタンの `data-tooltip` は「閉じる（Esc）」（`aria-keyshortcuts` は `Escape`）にする
   閉じた後のフォーカス: 部品『左のパネル』の `opener` に `pending` を指定する
+  取り消した後のフォーカス: |-
+    取り消すボタンに `data-cancel-edit={ID}` を付け、内部の関数 `cancelButton(id)` で検索する。書き込めない編集の知らせの行も、この関数で検索したボタンへ移す。
+
+    取り消すボタンを押した時点で、`groupEdits(edits)` の並びから、押した編集とその後ろの編集の ID を順に記録し、`flight.run` の `after`（ボタンを押せる状態を描いた後に呼ばれる）で次のとおり移す。
+
+    1. パネルを閉じている場合（見出しの `ref` が `null`）は移さない
+    2. `document.activeElement` が `body` でも、押したボタンでもない場合は移さない
+    3. 記録した ID の順で、取り消すボタンが残っている最初の行へ移す。取り消しに失敗した場合は、押した行が残っているため、押したボタンになる
+    4. どの行も無ければ、見出しへ移す
+  後ろになった間の inert: 'props に `inert?: boolean`（既定は偽。モジュール構成『inert-scope』の `left`）を加え、部品『左のパネル』へそのまま指定する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `cancelButton`（内部の関数） | 取り消すボタン・行のボタン・pe-row・次の行 | このファイルの知らせの行の `querySelector("button")`（行の最初のボタンを検索する）、『focus-targets』の検索の関数（パネルを閉じた後に移す要素） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES）。知らせの行の検索を置き換え、2 か所で使用する。パネルの中のみで使用するため、このファイルの内部に配置する |
+    | 取り消した後の移動 | 次の行・after・useSingleFlight・削除した後 | 『detail-comments』の削除した後の移動（`flight.run` の `after` で移す） | 別に新規作成する（同フローチャートの q4 が NO）。`useSingleFlight` は既存を使用する |
 visibility: internal

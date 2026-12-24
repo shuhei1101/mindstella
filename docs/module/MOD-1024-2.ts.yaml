@@ -155,12 +155,32 @@ functions:
       description: '`focusReturned` が記録した要素と同じ場合は真。`null` は偽'
     notes:
       単体テスト: '`focusReturned` の単体テストで、記録と合わせて確認する'
+  - name: markFocusReturned
+    title: フォーカス中の要素の記録
+    kind: 関数
+    container: frontend/src/shared/core/focus-targets.ts
+    usecase: 共通
+    summary: フォーカスを移さずに、今フォーカスがある要素を、閉じた処理が移した要素と同じく記録する。『record-text』が、Esc で ID のツールチップを閉じた後に、描き直しで再び出さないために使用する
+    returns:
+      type: void
+      description: 無し
+    process: |-
+      `document.activeElement` が `body` か、`HTMLElement` でない場合は何もしない。
+      それ以外は、その要素を記録し、次の `blur` で記録を削除するリスナーを付ける（`focusReturned` の、フォーカスを受けた後の処理と共通にする）
+    unit_tests:
+      - name: test_mark_focus_returned
+        case: 正常
+        summary: フォーカス中の要素を、離れるまで記録する
+        condition: '`parametrize`: ボタンにフォーカスして呼び、別のボタンへ移してから元のボタンへ戻す / `body` にフォーカスがある状態で呼ぶ'
+        mock: なし
+        expected: 呼んだ後は `isReturnedFocus` が真で、戻した後は偽 / 例外が発生せず、`isReturnedFocus(document.body)` が偽
 notes:
   単体テスト: 同じフォルダの `focus-targets.test.ts` に配置する（knowledge の規約『フォルダ構成』）
   検索に使用する属性: トップバーのボタンの読み上げの名前は件数と未読で変わるため、名前では検索しない。フォーカスを移す要素に既に使用している `data-focus` に統一し、『topbar』と『list-screen』が付ける
   再利用と新規作成の判定: |
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
+    | `markFocusReturned` | フォーカスの記録・再び出さない・returned・escapedOn | このファイルの `focusReturned`（移してから記録する）、『tooltips』の内部の変数 `escapedOn`（ボタンのツールチップのみの記録） | 既存を広げる（同フローチャートの q3 が YES）。「フォーカスが離れるまでツールチップを出さない要素」という同じ記録を使用し、フォーカスを移さない場合の関数を追加する |
     | `openerButton`・`OpenerName` | トップバーのボタン・開いたボタン・opener・RULE_BUTTON_SELECTOR・data-focus | 『local-rule-panel』の `RULE_BUTTON_SELECTOR`（読み上げの名前で検索する） | 既存を広げる（判定フローチャート『再利用と新規作成の選び方』の q3 が YES。共通の配置先へ移して全ての種類のボタンに対応させ、`RULE_BUTTON_SELECTOR` は削除する） |
     | `leftPanelHeading`・`addItemButton` | 見出し・左のパネル・項目追加・heading・onAdd | 各パネルが内部に持つ見出しの `ref` | 別に新規作成する（同フローチャートの q2 が NO）。パネルの外から見出しとボタンを検索する処理が無い |
     | `listedItem` | 行・カード・data-key・data-id・locatedElement | 『list-screen』の内部の関数 `locatedElement`（開いている項目の要素を、表示形式を受けて検索する） | 別に新規作成する（同フローチャートの q4 が NO）。`locatedElement` は `aria-current="true"` の行を検索し、描き終えたかの判定にも使用するが、閉じた後の行は `aria-current` を持たない |

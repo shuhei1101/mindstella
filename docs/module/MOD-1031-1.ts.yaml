@@ -1,0 +1,105 @@
+id: MOD-1031-1
+title: プレビュー / inert-scope
+lead: 左のパネルか絞り込みのドロワーを開いている間に、画面のどの区画を `inert` にするかを求める関数。後ろの画面を操作できなくする範囲を変える際に参照する。
+visibility: internal
+data_models:
+  - name: InertScopeInput
+    title: 区画を求める条件
+    container: frontend/src/app/inert-scope.ts
+    usecase: プレビューを開く
+    summary: 外枠が持つ、開いているパネルと画面の幅
+    properties:
+      - name: narrow
+        type: boolean
+        description: 画面の幅が `LEFT_PANEL_WIDTH.resizableFrom`（901px）未満か
+      - name: left
+        type: '"none" | "open" | "pinned"'
+        description: 左のパネル。コメントの一覧をピン止めして開いている間のみ `pinned`
+      - name: drawer
+        type: boolean
+        description: 絞り込みのドロワーを描いているか
+      - name: right
+        type: boolean
+        description: 右のパネル（詳細パネル・項目の追加の入力・ローカルルールのペイン）を開いているか
+      - name: raised
+        type: boolean
+        description: 右のパネルを左のパネルの中から開き、前に出しているか
+  - name: InertScope
+    title: inert にする区画
+    container: frontend/src/app/inert-scope.ts
+    usecase: プレビューを開く
+    summary: 区画ごとの、`inert` にするか
+    properties:
+      - name: topbar
+        type: boolean
+        description: トップバーとタブの帯
+      - name: screen
+        type: boolean
+        description: 本文の区画（`main`）。ドロワーは `main` の中にあるため、ドロワーを開いている間は偽にし、`main` の中は『filter-drawer』が扱う
+      - name: right
+        type: boolean
+        description: 右のパネル
+      - name: left
+        type: boolean
+        description: 左のパネル
+functions:
+  - name: inertScopeOf
+    title: inert にする区画の判定
+    kind: 関数
+    container: frontend/src/app/inert-scope.ts
+    usecase: プレビューを開く
+    summary: インターフェース定義『プレビューを開く』の制約「開いているパネルの後ろの画面」と、画面設計『コメントの一覧』の補足「後ろの画面の inert」のとおりに、`inert` にする区画を返却する
+    args:
+      - name: input
+        type: InertScopeInput
+        required: true
+        description: 開いているパネルと画面の幅
+    returns:
+      type: InertScope
+      description: 区画ごとの、`inert` にするか
+    process: |-
+      `left` が `open` の場合と、`left` が `pinned` で `narrow` が真の場合に、左のパネルが後ろを覆うと判定する。
+
+      - `topbar`: `narrow` が真で、左のパネルが後ろを覆うか、`drawer` と `right` がどちらも真
+      - `screen`: 左のパネルが後ろを覆う
+      - `right`: `drawer` が真か、左のパネルが後ろを覆い `raised` が偽
+      - `left`: `narrow` と `raised` がどちらも真
+    unit_tests:
+      - name: test_inert_scope_of_when_left
+        case: 正常
+        summary: 左のパネルの後ろの区画を返却する
+        condition: '`left` が `open`、`right` が真。`parametrize`: 幅 901px 以上・`raised` が偽 / 幅 901px 以上・`raised` が真 / 幅 900px 以下・`raised` が偽 / 幅 900px 以下・`raised` が真'
+        mock: なし
+        expected: 真になる区画が、`screen`・`right` / `screen` / `topbar`・`screen`・`right` / `topbar`・`screen`・`left`
+      - name: test_inert_scope_of_when_pinned
+        case: 正常
+        summary: ピン止めの間は、幅 901px 以上ではどこも対象にしない
+        condition: '`left` が `pinned`、`right` が真、`raised` が偽。`parametrize`: 幅 901px 以上 / 幅 900px 以下'
+        mock: なし
+        expected: 全て偽 / `topbar`・`screen`・`right` が真
+      - name: test_inert_scope_of_when_drawer
+        case: 正常
+        summary: ドロワーの後ろの区画を返却する
+        condition: '`drawer` が真、`left` が `none`、`right` が真。`parametrize`: 幅 901px 以上 / 幅 900px 以下 / 幅 900px 以下で `right` が偽'
+        mock: なし
+        expected: '`right` が真 / `topbar`・`right` が真 / `topbar`・`screen`・`left` が偽'
+      - name: test_inert_scope_of_when_closed
+        case: 正常
+        summary: 左のパネルもドロワーも開いていない場合は対象にしない
+        condition: '`left` が `none`、`drawer` が偽。`parametrize`: `right` が偽 / 真、幅 901px 以上 / 900px 以下'
+        mock: なし
+        expected: どれも全て偽
+    refs:
+      - IF-489-70#
+      - SCR-489-2#
+notes:
+  単体テスト: 同じフォルダの `inert-scope.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  inert の付け方: |-
+    求めた値を『preview-shell』が JSX の `inert` に指定する。React が描画のたびに属性を付け外しするため、項目の移動・再読み込み・幅の変更の後も付け漏れと残りが生じない。
+    パネルを閉じる描画と同時に外れるため、『use-focus-return』が次のタスクでフォーカスを移す時点では解除されている。
+    モーダルの背面は『modal-background-inert』が `body` の直下の要素に付ける。対象の要素が重ならないため、互いの属性を外さない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `inertScopeOf`・`InertScopeInput`・`InertScope` | inert・背面・後ろの画面・グレーアウト・scope | 『filter-drawer』の内部の関数 `inertBehind`（DOM をたどり、`main` の中でドロワーを含まない要素に付ける）、『modal-background-inert』（`body` の直下に付ける） | 別に新規作成する（判定フローチャート『再利用と新規作成の選び方』の q4 が NO）。`inertBehind` を `main` の外まで広げると、後から描く右のパネル・画面の幅の変更・前に出した右のパネルを DOM の監視で追う必要がある。開いているパネルは外枠の状態と URL から描画中に計算できる |
+    | `inert-scope.ts` | app・外枠・query-client | `app/query-client.ts`（外枠のみが使用する処理） | 外枠のみが使用するため `app/` に配置する。全ての組み合わせを単体テストで確認できるよう、`preview-shell.tsx` の内部には配置しない |

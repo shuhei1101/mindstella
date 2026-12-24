@@ -90,6 +90,13 @@ components:
         condition: 解決しない Promise を返す `onSave` で「保存」を 2 回押す
         mock: なし（`onSave` は vi.fn）
         expected: '`onSave` が 1 回だけ呼ばれ、ボタンが「保存中…」で `aria-disabled="true"`'
+      - name: test_preset_save_when_required
+        case: 正常
+        summary: 名前の入力に必須のマーカーを付ける
+        condition: 名前の入力を開く
+        mock: '`onSave`（`vi.fn`）'
+        expected: 名前が「プリセットの名前」の入力欄が `aria-required="true"` を持ち `required` を持たず、ラベルの後ろに `aria-hidden` の `*` がある
 notes:
   単体テスト: 同じフォルダの `preset-save.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  必須の表示: 「プリセットの名前」のラベルを Mantine の `Input.Label`（`required`）で描き、`input` に `aria-required="true"` を指定する。`form` が `noValidate` を持たず、`required` ではブラウザの検証が送信を止めて「プリセットの名前を入れてください。」を出せないため、`required` は指定しない
 visibility: internal

@@ -606,3 +606,5 @@ items:
     summary: プレビュー / focus-targets
   - page: MOD-1024-3.ts.yaml
     summary: プレビュー / right-entry-store
+  - page: MOD-1031-1.ts.yaml
+    summary: プレビュー / inert-scope

@@ -19,6 +19,11 @@ components:
         required: false
         default: 'false'
         description: 画面の幅によらず、左のパネルより前に出すか。『detail-panel』の同じ名前の props と同じ意味
+      - name: inert
+        type: boolean
+        required: false
+        default: 'false'
+        description: 後ろの画面として操作できなくするか（モジュール構成『inert-scope』の `right`）。`aside` の `inert` に指定する
     unit_tests:
       - name: test_item_add_panel_when_close_title
         case: 正常
@@ -38,6 +43,12 @@ components:
         condition: '`parametrize`: `raised` が真 / 偽'
         mock: MSW
         expected: '`aside` が `data-raised` を持つ / 持たない'
+      - name: test_item_add_panel_when_inert
+        case: 正常
+        summary: 後ろの画面の間は操作できない
+        condition: '`parametrize`: `inert` が真 / 偽'
+        mock: MSW
+        expected: '`aside` が `inert` を持つ / 持たない'
 visibility: internal
 notes:
   単体テスト: 同じフォルダの `item-add-panel.test.tsx` に配置する（knowledge の規約『フォルダ構成』）

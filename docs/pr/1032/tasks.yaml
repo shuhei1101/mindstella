@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T07:51:00.251776+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-1031-1（新規）・MOD-362-1・MOD-489-2・MOD-489-5・MOD-489-23・MOD-489-27・MOD-489-32・MOD-489-37・MOD-489-51・MOD-489-70・MOD-489-170・MOD-701-1・MOD-758-1・MOD-797-2・MOD-991-1・MOD-1024-1・MOD-1024-2。結合テストの確認項目を IF-489-70 に追加
+    updated_by: planner
+    updated_at: '2026-12-24T08:02:21.052648+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成

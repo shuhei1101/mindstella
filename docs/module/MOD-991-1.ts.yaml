@@ -51,9 +51,9 @@ functions:
     summary: 外枠が 1 回のみ呼ぶ。画面設計『詳細パネル』の補足「Esc で閉じる順番」を、`window` のキャプチャと `document` のバブリングの 2 段階で判定する
     args:
       - name: stacking
-        type: '{ raised: boolean; overlapsLeft: boolean }'
+        type: '{ raised: boolean; overlapsLeft: boolean; ruleShown: boolean }'
         required: true
-        description: 『preview-shell』の `detailRaised` と `detailOverlapsLeft`
+        description: 『preview-shell』の `rightRaised` と `detailOverlapsLeft` と、ローカルルールのペインを描いているか
     returns:
       type: void
       description: 無し
@@ -118,6 +118,12 @@ functions:
         condition: '`parametrize`: 左のみ / 右のみを登録し、フォーカスが `body` / パネルのボタンで Esc を押す'
         mock: '`onEscape`（`vi.fn`）'
         expected: どれも登録した処理が 1 回呼ばれる
+      - name: test_use_escape_close_when_rule_raised
+        case: 正常
+        summary: 左のパネルから開いたローカルルールのペインが前にある間は、何も閉じない
+        condition: '左のレイヤーのみを登録し、`ruleShown` を真にして Esc を押す。`parametrize`: 幅 1440・`raised` と `overlapsLeft` が真・`front` が `detail` / 幅 1440・`raised` と `overlapsLeft` が真・`front` が `left` / 幅 900・`raised` と `overlapsLeft` が真・`front` が `left` / 幅 1440・`overlapsLeft` のみが真・`front` が `detail`'
+        mock: '`window.innerWidth`・`onEscape`（`vi.fn`）'
+        expected: 呼ばれず `defaultPrevented` も偽 / 左が 1 回 / 呼ばれず `defaultPrevented` も偽 / 左が 1 回
 notes:
   単体テスト: 同じフォルダの `use-escape-close.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   キャプチャでの判定: |-
@@ -137,11 +143,12 @@ notes:
 
     1. `drawer` の登録があれば呼ぶ
     2. `isTextEntry(document.activeElement)`（『refresh-hold-store』）が真なら `blur()` を呼ぶ
-    3. `left` と `right` の両方の登録があれば、手前の側を呼ぶ
+    3. `ruleShown` と `raised` がどちらも真で、手前の側（4 と同じ判定）が `right` なら、何も呼ばずに終える（`preventDefault` も呼ばない）。ローカルルールのペインは `right` を登録しないため、4 では判定できない
+    4. `left` と `right` の両方の登録があれば、手前の側を呼ぶ
        - `overlapsLeft` が偽: `left`
        - 表示の幅が `LEFT_PANEL_WIDTH.resizableFrom` 未満: `raised` が真なら `right`、偽なら `left`
        - それ以外: `usePanelFrontStore.getState().front` の側
-    4. 片方のみの登録があれば呼ぶ
+    5. 片方のみの登録があれば呼ぶ
 
     `front` は押した時点で参照し、外枠では購読しない（パネルを操作するたびに外枠を描き直さない）。
   登録する時期: |-

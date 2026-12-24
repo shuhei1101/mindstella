@@ -6,7 +6,7 @@ components:
     title: ローカルルールのペイン
     kind: 画面
     usecase: 画面でローカルルールを編集する
-    summary: '`useLocalRule`（モジュール構成『use-local-rule』）の値でペインを描く。幅は詳細パネルと同じ `usePanelWidthStore` の `detailWidth` を `DETAIL_PANEL_WIDTH` の範囲に収めた値で、幅の区切り（`PanelResizer`）が書き換える。開いたときに見出しへフォーカスを移し（`preventScroll`）、`usePanelFrontStore` で前に出す。幅 900px 以下では画面全体に重ねる。見出しと中身はファイルの中の `LocalRuleContent` が描き、ペインと全画面（`Dialog`）が同じ state を共有する。見出し（`LocalRuleHeader`）はアイコン・タイトル「CLAUDE.md」・保存待ちのマーカー・本文とコメントの切り替え（『detail-header』の `TabSwitch` に `keys` を `main`・`comments`。件数はレビュー中のコメントのうち `target` が `LOCAL_RULE_TARGET` のもの。入力の間は描かない）・編集する（`aria-pressed`。押すと本文のタブを選び、入力を切り替える）・戻る・進む（『detail-header』の `HistoryButton` に `usePreviewSearch` の `canBack`・`canForward`・`backItem`・`forwardItem`）・全画面表示（全画面でないときだけ描き、幅 900px 以下で CSS により非表示にする）を横にスクロールする並びに置き、並びの外の右端に、全画面でないときは閉じる、全画面のときは元の大きさに戻すを描く。中身は、読み込み中は本文の区画を描かず、読み込めなければ知らせ（`role="alert"`）を描き、本文のタブで `LocalRuleField`、コメントのタブで `DetailReviewComments`（`id` は `LOCAL_RULE_TARGET`）を描き、入力していない間は下端に `DetailComments`（`id` は `LOCAL_RULE_TARGET`）を描く。`LocalRuleField` の `onDirtyChange` で適用していない入力があるかを持ち、ある間は `useBlocker` で `rule` の無い URL への移動（閉じる・項目を開く・戻る）を止めて `useConfirmDialog`（モジュール構成『confirm-dialog』）で「適用していない入力を破棄しますか」（確定のボタンは「入力を破棄」・`destructive`）を確認し、確定なら移る。同じ間、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す。ペインを閉じた後は、トップバーのローカルルールのボタンへフォーカスを移す（補足「閉じた後のフォーカス」）。全画面を閉じたときは、`ModalFrame` がペインの「全画面表示」へフォーカスを戻す'
+    summary: '`useLocalRule`（モジュール構成『use-local-rule』）の値でペインを描く。幅は詳細パネルと同じ `usePanelWidthStore` の `detailWidth` を `DETAIL_PANEL_WIDTH` の範囲に収めた値で、幅の区切り（`PanelResizer`）が書き換える。開いたときに見出しへフォーカスを移し（`preventScroll`）、`usePanelFrontStore` で前に出す。幅 900px 以下では画面全体に重ねる。見出しと中身はファイルの中の `LocalRuleContent` が描き、ペインと全画面（`Dialog`）が同じ state を共有する。見出し（`LocalRuleHeader`）はアイコン・タイトル「CLAUDE.md」・保存待ちのマーカー・本文とコメントの切り替え（『detail-header』の `TabSwitch` に `keys` を `main`・`comments`。件数はレビュー中のコメントのうち `target` が `LOCAL_RULE_TARGET` のもの。入力の間は描かない）・編集する（`aria-pressed`。押すと本文のタブを選び、入力を切り替える）・戻る・進む（『detail-header』の `HistoryButton` に `usePreviewSearch` の `canBack`・`canForward`・`backItem`・`forwardItem`）・全画面表示（全画面でないときだけ描き、幅 900px 以下で CSS により非表示にする）を横にスクロールする並びに置き、並びの外の右端に、全画面でないときは閉じる、全画面のときは元の大きさに戻すを描く。中身は、読み込み中は本文の区画を描かず、読み込めなければ知らせ（`role="alert"`）を描き、本文のタブで `LocalRuleField`、コメントのタブで `DetailReviewComments`（`id` は `LOCAL_RULE_TARGET`）を描き、入力していない間は下端に `DetailComments`（`id` は `LOCAL_RULE_TARGET`）を描く。`LocalRuleField` の `onDirtyChange` で適用していない入力があるかを持ち、ある間は `useBlocker` で `rule` の無い URL への移動（閉じる・項目を開く・戻る）を止めて `useConfirmDialog`（モジュール構成『confirm-dialog』）で「適用していない入力を破棄しますか」（確定のボタンは「入力を破棄」・`destructive`）を確認し、確定なら移る。同じ間、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す。ペインを閉じた後のフォーカスは『preview-shell』が移す（補足「閉じた後のフォーカス」）。全画面を閉じたときは、`ModalFrame` がペインの「全画面表示」へフォーカスを戻す'
     refs:
       - SCR-797-1#
     props:
@@ -14,6 +14,16 @@ components:
         type: () => void
         required: true
         description: 閉じるボタンを押したとき（呼ぶ側が URL の `rule` を除外する）
+      - name: raised
+        type: boolean
+        required: false
+        default: 'false'
+        description: コメントの一覧から開き、画面の幅によらずコメントの一覧とグレーアウトより前に出すか
+      - name: inert
+        type: boolean
+        required: false
+        default: 'false'
+        description: 後ろの画面として操作できなくするか（モジュール構成『inert-scope』の `right`）。`aside` の `inert` に指定する
     state:
       - name: tab
         title: 選んだタブ
@@ -106,12 +116,24 @@ components:
         condition: 「編集する」を押して文字を入力し、`view.tab` を `comments` にして描き直し、「本文」を押す
         mock: MSW
         expected: 「コメント」の間は切り替えのボタンがあり、「本文」に戻ると入力していた文字がある
-      - name: test_local_rule_panel_when_closed
+      - name: test_local_rule_panel_when_raised
         case: 正常
-        summary: 閉じた後に、ローカルルールのボタンへフォーカスを移す
-        condition: '`data-focus` が `open:rule` のボタンの横に描く。`parametrize`: 閉じるボタンを押す / 適用していない入力がある状態で閉じるボタンを押し、確認で取り消す / ペインの中にフォーカスがある状態で、`rule` の無い URL へ移る'
-        mock: MSW・ルーターのメモリの履歴
-        expected: ローカルルールのボタン / ペインの中 / ローカルルールのボタンにフォーカスがある
+        summary: 前に出している間のみ、重なり順の属性を持つ
+        condition: '`parametrize`: `raised` が偽 / 真 / 真で `bringToFront("left")` を呼ぶ / 真で `bringToFront("left")` の後にペインの中を押す / 真で `bringToFront("left")` の後にペインの中へフォーカスを移す'
+        mock: MSW
+        expected: '`data-raised`・`data-layer` が無い / `data-raised` があり `data-layer` が `front` / `back` / `front` / `front`'
+      - name: test_local_rule_panel_when_raised_later
+        case: 正常
+        summary: 開いたままコメントの一覧から開くと、見出しへフォーカスを移して前に出す
+        condition: '`raised` を偽で描き、外のボタンにフォーカスして `bringToFront("left")` を呼ぶ。`parametrize`: `raised` を真にして描き直す / 真にして描き直した後、外のボタンへフォーカスを移し、偽にして描き直す'
+        mock: MSW
+        expected: 見出しにフォーカスがあり `data-layer` が `front` / 外のボタンにフォーカスが残る
+      - name: test_local_rule_panel_when_inert
+        case: 正常
+        summary: 後ろの画面の間は操作できない
+        condition: '`parametrize`: `inert` が真 / 偽'
+        mock: MSW
+        expected: '`aside` が `inert` を持つ / 持たない'
     container: frontend/src/features/settings/local-rule/local-rule-panel.tsx
 notes:
   単体テスト: 同じフォルダの `local-rule-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -121,5 +143,11 @@ notes:
   ツールチップ: 閉じるの `data-tooltip` は「閉じる」にする。ペインは Esc で閉じないため「（Esc）」を付けず、『use-escape-close』にも登録しない。元の大きさに戻すの `data-tooltip` は「元の大きさに戻す（Esc）」（`aria-keyshortcuts` は `Escape`）にする
   選んだ箇所の入口を閉じた後のフォーカス: 本文とコメントのタブのスクロール領域に `data-selection-scope` と `tabIndex={-1}` を付ける。『use-escape-close』が、選んだ箇所の入口を Esc で閉じる際のフォーカスの移り先にする
   選んだタブと全画面: 選んだタブと全画面は、`useState` の代わりに props `view`（`{ tab, full }`）と `onView` で受ける（持つのは『preview-shell』。トップバーから「コメント」のタブと全画面を選ぶため）。`DetailComments`・`DetailReviewComments` の `view` には、全画面なら `"full"`、ペインなら `"panel"` を指定する。本文の入力を開いたまま「コメント」のタブを選んだ場合は、本文とコメントの切り替えとコメントの入力を出し、「本文」を押すと入力の途中に戻る（隠すのは、本文の入力を開いて「本文」のタブを選んでいる間のみ）
-  閉じた後のフォーカス: '`useFocusReturn({ opened: true, returnFocusTo: () => [openerButton("rule")] })`（モジュール構成『use-focus-return』『focus-targets』）を呼ぶ。閉じるボタンで閉じたかを持つ `closing` と `RULE_BUTTON_SELECTOR` は削除する'
+  閉じた後のフォーカス: '『preview-shell』の `useRightFocusReturn` が移し、この部品では `useFocusReturn` を呼ばない。コメントの一覧から開いた場合の移動先（押した要素・一覧の見出し）を外枠が持ち、詳細パネルとの行き来の間も保つため'
+  左のパネルの前に出す: |-
+    `raised` が真の場合、`aside` に `data-raised` を付け、『panel-front-store』の `front` が `detail` なら `data-layer` を `front`、`left` なら `back` にする。横の CSS Modules は『detail-panel』と同じ値にする（幅 900px 以下の `data-raised` は `z-index: 40`、幅 901px 以上の `front` は `z-index: 35`・`back` は `z-index: 30`）。
+    `aside` の `onPointerDownCapture`・`onFocusCapture` で `bringToFront("detail")` を呼ぶ。
+    `raised` が偽から真に変わった場合（トップバーから開いたまま、コメントの一覧の「CLAUDE.md」を押した場合）は、`useEffect` で見出しへフォーカスを移して前に出す。真から偽に変わった場合は移さない。
+    『detail-panel』の `overlapsLeft` に該当する props は持たない。コメントの一覧をピン止めしている間にトップバーから開いたペインは、重なり順を競わないため
+  中のリンク: 'コメントのタブの書き込みから項目を開く `onOpenItem` は、『detail-panel』と同じく `openItem(id, { within: true })` を呼ぶ。コメントの一覧から開いた後に項目へ移っても、閉じた後のフォーカスを一覧の押した要素へ戻すため'
 visibility: internal

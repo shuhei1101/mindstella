@@ -125,6 +125,12 @@ components:
         condition: '外枠（『preview-shell』）で検討事項の表から D-2 を開く。`parametrize`: D-2 の行にフォーカスして `j` / 詳細パネルの本文にフォーカスして `j`'
         mock: MSW
         expected: どちらも `id=D-3`。フォーカスが D-3 の行 / 一覧の行に無い
+      - name: test_detail_panel_when_inert
+        case: 正常
+        summary: 後ろの画面の間は操作できない
+        condition: '`parametrize`: `inert` が真 / 偽'
+        mock: MSW
+        expected: '`aside` が `inert` を持つ / 持たない'
     container: frontend/src/features/detail/detail-panel/detail-panel.tsx
 notes:
   単体テスト: 同じフォルダの `detail-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
@@ -150,4 +156,5 @@ notes:
   長いタイトルとリンクの折り返し: '横の CSS Modules で、タイトルの `.title` に `overflow-wrap: anywhere`、リンクの `.link` に `overflow-wrap: anywhere` と `min-width: 0` を指定する。詳細の全画面も同じ `DetailContent` を描くため、同じ指定が適用される。jsdom は幅を計算しないため、単体テストではなく結合テスト（画面設計『詳細パネル』）で確認する'
   閉じた後のフォーカス: 『preview-shell』が扱う。詳細の全画面へ切り替えるとこの部品は画面から削除されるため、この部品では閉じたかを判定できない
   詳細の中からの移動: '`DetailContent` の中のリンクと、一覧の並びの前後への移動では、`openItem`・`openSibling` に `within: true` を指定する（モジュール構成『use-preview-search』の「右のパネルを開いた経路の記録」）。詳細の全画面も同じ'
+  後ろの画面の inert: 'props に `inert?: boolean`（既定は偽。モジュール構成『inert-scope』の `right`）を加え、`aside` の `inert` に指定する'
 visibility: internal

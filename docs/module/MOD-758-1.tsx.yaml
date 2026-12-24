@@ -113,6 +113,12 @@ components:
         condition: '`account` が `null`'
         mock: なし（props）
         expected: 「新規の会話で再起動」が `disabled`
+      - name: test_session_account_field_when_required
+        case: 正常
+        summary: 切り替え先のアカウントに必須のマーカーを付ける
+        condition: 「アカウント切り替え」を押す
+        mock: なし（props）
+        expected: 名前が「切り替え先のアカウント」の入力欄が `required` を持ち、ラベルの後ろに `aria-hidden` の `*` がある
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
@@ -120,4 +126,5 @@ notes:
     | `SessionAccountField` | アカウント・account・再起動・restart | `SessionStatusBanner`（状態のバー。再起動の途中・失敗を出す） | 役割が似た既存があるが、入力を持たず画面をまたいで出すバーで意味が違うため、別に新規作成する（確認ログの配置 A） |
   再起動を押せないとき: 切り替え先のアカウントが空白だけのときは、「再起動」に `disabled` 属性を付けずに `aria-disabled="true"` にし（フォーカスを受けたまま）、`title` を「切り替え先のアカウントを入力してください」にして、押しても `onRestart` を呼ばない（画面設計『設定の画面』の `再起動`）
   新規の会話での再起動: 「アカウント切り替え」と「新規の会話で再起動」のボタンと断られた理由は、同じファイルの内部のコンポーネント `SessionActions` で描く。「新規の会話で再起動」は待つ間も文言を変えず、アイコンを回す表示と `aria-busy` だけにする（画面設計『設定の画面』の `新規の会話で再起動`）。依頼は『セッションのアカウント』の `use-session-account` が送信する `{account, resume}` をそのまま使用し、常駐サーバーの API（IF-733-2）も変えない
+  必須の表示: 「切り替え先のアカウント」のラベルを Mantine の `Input.Label`（`required`）で描き、`input` に `required` を指定する。文字の大きさと太さは、ほかのラベルと同じ `.label` で揃える
 id: MOD-758-1
