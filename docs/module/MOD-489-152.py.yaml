@@ -914,9 +914,9 @@ functions:
       - name: test_plan_embedded_files
         case: 正常
         summary: 画像と動画・音声を振り分ける
-        condition: A-1 の Markdown の本文が `../files/shot.PNG`・`../files/clip.mp4#t=3`・`../files/voice.mp3` を指し、`files/` に 3 つともある。A-2 は本文が HTML。`out` は `tmp_path / "配る.html"`
+        condition: A-1 の Markdown の本文が `../files/shot.PNG`・`../files/shape.svg`・`../files/clip.mp4#t=3`・`../files/voice.mp3` を指し、`files/` に 4 つともある。A-2 は本文が HTML。`out` は `tmp_path / "配る.html"`
         mock: なし（`tmp_path`）
-        expected: '`replacements` の `../files/shot.PNG` が `data:image/png;base64,` で始まり、`../files/clip.mp4#t=3` が `./配る_files/clip.mp4#t=3`。`copies` が `clip.mp4`・`voice.mp3` の 2 件、`missing` が空'
+        expected: '`replacements` の `../files/shot.PNG` が `data:image/png;base64,` で始まり、`../files/shape.svg` が `data:image/svg+xml;base64,` で始まり、`../files/clip.mp4#t=3` が `./配る_files/clip.mp4#t=3`。`copies` が `clip.mp4`・`voice.mp3` の 2 件、`missing` が空'
       - name: test_plan_embedded_files_when_missing
         case: 正常
         summary: 無いファイルとフォルダの外部を指すパスを missing にする

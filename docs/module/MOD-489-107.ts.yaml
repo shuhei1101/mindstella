@@ -151,6 +151,12 @@ functions:
         condition: 本文に `../files/100%.mp4`
         mock: '`fetchFile`'
         expected: '例外を送出せず `{ ok: false, missing: ["../files/100%.mp4"] }`。`fetchFile` が呼ばれない'
+      - name: test_build_doc_export_with_svg
+        case: 正常
+        summary: SVG の画像を埋める
+        condition: A-1 の本文に `![構成図](../files/shape.svg)`。`fetchFile` は SVG の `Blob` を返却する
+        mock: '`fetchFile`'
+        expected: '`ok: true`・`name: A-1.html`。HTML の本文に `data:image/svg+xml;base64,` があり、`../files/` が無い'
   - name: fetchWorkspaceFile
     title: ワークスペースのファイルを取る
     kind: 関数
