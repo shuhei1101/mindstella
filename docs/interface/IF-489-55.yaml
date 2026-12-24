@@ -542,7 +542,7 @@ constraints:
   - item: 書き換えられるキー
     constraint: '`settings` の制約に並べたキー（`summary`・`description`・`links`・`history_limit`・`display`・`transcription`・`mdmark`・`compact_docs`）。`compact_docs`（圧縮の後に注入する文書）は並びを丸ごと置き換え、スキーマで要素が 1 字以上で改行を含まない文字列で重ならないことだけを検査し、ファイルがあるかは確認しない。`display`（表示する種類の既定）と `transcription`（用語集のプリセット）は丸ごと置き換える。`presets` は受け付けず、[プリセットの作成](id:IF-649-1)・[プリセットの更新](id:IF-649-2)・[プリセットの削除](id:IF-649-3) が書き換える'
   - item: 検証の範囲
-    constraint: 書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義（mdmark の commit `adb270e7` の時点）を複製したもので、通信せずに検証する。mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。`mdmark.media` は任意の `max-height` のみを持ち（`{}` も受け付ける）、書式を mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする（ほかのキーは受け付けない）。参照先の ID があるかは確かめない（点検が持つ）
+    constraint: 書き換えた後の `config.yaml` をプラグインの設定のスキーマ（`skills/mindmap/schemas/settings.schema.json`）と突き合わせる。その `mdmark.map` は、mdmark の `schemas/mdmark.config.schema.json` の `map` の定義（mdmark の commit `8ba79ec4`（`v0.17.1`）の時点）を複製したもので、通信せずに検証する。mdmark の `map` の定義が変わったら複製し直し、複製した元の commit をここに記載する。`mdmark.media` は任意の `max-height` のみを持ち（`{}` も受け付ける）、書式を mdmark の設定のスキーマの `media.max-height` と同じ `^(?:100|[1-9][0-9]?)%$` にする（ほかのキーは受け付けない）。参照先の ID があるかは確かめない（点検が持つ）
   - item: YAML の記載方法
     constraint: '`safe_dump(allow_unicode=True, sort_keys=False)`。コメントは残らない。キーの並びは今の `config.yaml` の並びを保ち、新しいキーは末尾に追加する'
   - item: 部分成功
