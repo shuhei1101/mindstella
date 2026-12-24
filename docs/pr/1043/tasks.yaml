@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T17:34:38.034200+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: フックの注入の異常系 3 件と音声の終え方の 3 件を追加し、既存のテストをレビュー中への追加に変更。応答を遅らせた圧縮も実機で確認
+    updated_by: planner
+    updated_at: '2026-12-24T18:25:22.347335+00:00'
