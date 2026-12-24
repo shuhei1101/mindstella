@@ -26,9 +26,8 @@ REFERENCED_BODY = (
 @pytest.mark.parametrize(
     ("search", "target"),
     [
-        pytest.param("?tab=decisions&id=D-2", "aside button[data-id='D-1']", id="related-list"),
         pytest.param("?tab=notes", "tr[data-id='N-1'] button[data-id='D-1']", id="record-links"),
-        pytest.param("?tab=tasks&view=board", "button[data-new-id]", id="added-card"),
+        pytest.param("?tab=docs&view=cards", "button[data-new-id]", id="added-card"),
         pytest.param("?tab=overview", "main#main button", id="overview"),
     ],
 )
@@ -39,14 +38,26 @@ def test_pressable(page: Page, write_edit_preview: WriteReviewPreview, make_item
         make_item("D-1", status="未決定"),
         make_item("D-2", status="未決定", related=[{"to": "D-1", "type": "depends_on"}]),
         make_item("N-1", related=[{"to": "D-1", "type": "see_also"}]),
-        make_item("T-1", status="進行中"),
-        edits=(make_edit("E-1", target="new-1", op="item-add", key="tasks", value={"title": "足す項目", "task_type": "作業", "status": "進行中"}, before=None, base=None),),
+        make_item("A-1"),
+        edits=(make_edit("E-1", target="new-1", op="item-add", key="docs", value={"title": "足す資料", "doc_type": "文書", "status": "下書き"}, before=None, base=None),),
     )
     # 実行
     open_spa(page, url, search)
     # 検証
     expect(page.locator(target).first).to_be_visible()
     assert pressable_cursors(page.locator("body")).enabled == {"pointer"}
+
+
+def test_pressable_when_related(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """詳細パネルの「関連」の、関係する項目の ID のボタンのカーソルは `pointer` にする（正常系）。"""
+    # 準備
+    open_spa(page, write_preview(make_item("D-1"), make_item("D-2", related=[{"to": "D-1", "type": "depends_on"}])), "?tab=decisions&id=D-2")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 実行
+    panel.get_by_role("group", name="詳細の表示").get_by_role("button", name="関連").click()
+    # 検証
+    expect(panel.locator("button[data-id='D-1']").first).to_be_visible()
+    assert pressable_cursors(panel).enabled == {"pointer"}
 
 
 def test_pressable_when_search(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
