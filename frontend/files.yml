@@ -1956,7 +1956,7 @@ files:
     type: implements
 - path: src/shared/core/focus-targets.test.ts
   name: 閉じた後にフォーカスを移す要素の検索の単体テスト
-  description: focus-targets.ts（トップバーのボタン・左のパネルの見出し・項目追加のボタン・一覧の行とカードの検索）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  description: focus-targets.ts（トップバーのボタン・左のパネルの見出し・項目追加のボタン・一覧の行とカードの検索と、閉じた後のフォーカスの記録）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
   tags:
   - tool:react
   - tool:vitest
@@ -1966,7 +1966,7 @@ files:
     type: tests
 - path: src/shared/core/focus-targets.ts
   name: 閉じた後にフォーカスを移す要素の検索
-  description: パネルとドロワーを閉じた後にフォーカスを移す要素を、画面から検索する関数。移動先の要素か、その要素に付ける属性を変更するときに参照する。
+  description: パネルとドロワーを閉じた後にフォーカスを移す要素を画面から検索し、フォーカスを移して記録する関数。移動先の要素か、その要素に付ける属性か、閉じた処理が移したフォーカスの判定を変更するときに参照する。
   tags:
   - tool:react
   - topic:フォーカス

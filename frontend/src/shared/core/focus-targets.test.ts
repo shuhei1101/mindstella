@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { addItemButton, leftPanelHeading, listedItem, openerButton } from "@/shared/core/focus-targets";
+import { addItemButton, focusReturned, isReturnedFocus, leftPanelHeading, listedItem, openerButton } from "@/shared/core/focus-targets";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -65,5 +65,41 @@ describe("listedItem", () => {
     document.body.innerHTML = html;
     // 実行と検証
     expect(markOf(listedItem("D-1"))).toBe(expected);
+  });
+});
+
+describe("focusReturned", () => {
+  // 移した要素を、フォーカスが離れるまで記録する（正常系）
+  test("focus_returned", () => {
+    // 準備
+    const first = document.createElement("button");
+    const second = document.createElement("button");
+    document.body.append(first, second);
+    const duringFocus: boolean[] = [];
+    first.addEventListener("focusin", () => { duringFocus.push(isReturnedFocus(first)); });
+    // 実行
+    const received = focusReturned(first);
+    const afterReturned = isReturnedFocus(first);
+    const focused = document.activeElement;
+    second.focus();
+    const afterMoved = isReturnedFocus(first);
+    first.focus();
+    // 検証
+    expect(received).toBe(true);
+    expect(focused).toBe(first);
+    expect(afterReturned).toBe(true);
+    expect(afterMoved).toBe(false);
+    expect(duringFocus).toEqual([true, false]);
+  });
+
+  // フォーカスを受けない要素を記録しない（正常系）
+  test("focus_returned_when_not_focusable", () => {
+    // 準備
+    const removed = document.createElement("button");
+    // 実行
+    const received = focusReturned(removed);
+    // 検証
+    expect(received).toBe(false);
+    expect(isReturnedFocus(removed)).toBe(false);
   });
 });
