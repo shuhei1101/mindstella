@@ -125,7 +125,7 @@ directory: |-
   ```
 diagrams:
   - name: React のエントリーポイント
-    diagram: "```mermaid\nclassDiagram\n  direction LR\n  class 起動\n  class アプリ\n  class QueryClientの作成\n  class ルーターの作成\n  class SPAのルート\n  class searchの検証\n  class 先読みするquery\n  class プレビューの外枠\n  起動 --> アプリ\n  アプリ --> QueryClientの作成\n  アプリ --> ルーターの作成\n  ルーターの作成 --> SPAのルート\n  SPAのルート --> searchの検証\n  SPAのルート --> 先読みするquery\n  SPAのルート --> プレビューの外枠\n```"
+    diagram: "```mermaid\nclassDiagram\n  direction LR\n  class 起動\n  class アプリ\n  class QueryClientの作成\n  class ルーターの作成\n  class SPAのルート\n  class searchの検証\n  class プレビューの先読み\n  class 先読みするquery\n  class プレビューの外枠\n  起動 --> アプリ\n  アプリ --> QueryClientの作成\n  アプリ --> ルーターの作成\n  ルーターの作成 --> SPAのルート\n  SPAのルート --> searchの検証\n  SPAのルート --> プレビューの先読み\n  プレビューの先読み --> 先読みするquery\n  SPAのルート --> プレビューの外枠\n```"
   - name: プレビューの外枠
     diagram: "```mermaid\nclassDiagram\n  direction LR\n  class プレビューの外枠\n  class 概要の画面\n  class 検討事項の画面\n  class タスクの画面\n  class 資料の画面\n  class 記録の表の画面\n  class 設定の画面\n  class 詳細パネル\n  class 詳細の全画面\n  class 保存待ちのパネル\n  class 変更履歴\n  class コメントの一覧\n  class 表示の設定\n  class スレッド\n  class レビュー中の書き込み\n  class 既定の保存の確かめ\n  class 詳細のコメント\n  class 図の拡大\n  プレビューの外枠 --> 概要の画面\n  プレビューの外枠 --> 検討事項の画面\n  プレビューの外枠 --> タスクの画面\n  プレビューの外枠 --> 資料の画面\n  プレビューの外枠 --> 記録の表の画面\n  プレビューの外枠 --> 設定の画面\n  プレビューの外枠 --> 詳細パネル\n  プレビューの外枠 --> 詳細の全画面\n  プレビューの外枠 --> 保存待ちのパネル\n  プレビューの外枠 --> 変更履歴\n  プレビューの外枠 --> コメントの一覧\n  プレビューの外枠 --> 表示の設定\n  コメントの一覧 --> スレッド\n  コメントの一覧 --> レビュー中の書き込み\n  表示の設定 --> 既定の保存の確かめ\n  詳細パネル --> 詳細のコメント\n  詳細の全画面 --> 詳細のコメント\n  詳細パネル --> 図の拡大\n  詳細の全画面 --> 図の拡大\n```"
   - name: 全体の検索
