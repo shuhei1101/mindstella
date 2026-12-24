@@ -192,7 +192,20 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
     };
   }, [scroller]);
   const text = form.body ?? draft;
-  // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送信する）。向けた先が変わっても録音は続ける
+  // 溜めた後に箇所を解除して入力を空にし、入力欄が画面にある間に溜めたときだけフォーカスを移す
+  const showAdded = ({ count, away }: { count: number | null; away: boolean }): void => {
+    const update = (): void => {
+      setLoc(null);
+      setForm({ body: "", status: "saved", count, detail: null });
+    };
+    if (away) {
+      update();
+      return;
+    }
+    flushSync(update);
+    focusAfterAdded({ form: sendForm.current, target: focusTarget });
+  };
+  // 音声入力（録音・文字起こし・レビュー中に溜める）。向けた先が変わっても録音は続ける
   const voice = useVoiceInput({
     key: `${id}#${loc === null ? "" : JSON.stringify(loc)}`,
     destination: { target: id, loc },
@@ -200,13 +213,16 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
     label: `${targetLabel(id)} へのコメント`,
     body: text,
     onBodyChange: (next) => {
-      if (next === "") setLoc(null);
       setForm({ body: next, status: "idle", count: null, detail: null });
       saveDraft({ draft: { target: id, loc, thread: null, body: next }, now: true });
     },
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>(`form[data-id="${CSS.escape(id)}"] textarea`);
       return { start: field?.selectionStart ?? text.length, end: field?.selectionEnd ?? text.length };
+    },
+    onAdded: (added) => {
+      saveDraft({ draft: { target: id, loc, thread: null, body: "" }, now: true });
+      showAdded(added);
     },
   });
   return (
@@ -224,7 +240,6 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
         elapsed={voice.elapsed}
         levels={voice.levels}
         finishing={voice.finishing}
-        entered={voice.entered}
         onVoiceStart={() => void voice.onVoiceStart()}
         onVoiceCancel={voice.onVoiceCancel}
         onVoicePause={voice.onVoicePause}
@@ -246,13 +261,7 @@ export const DetailComments = ({ id, view, scroller }: DetailCommentsProps) => {
           flight.run({ task: () => add.mutateAsync(
             { target, loc: location, body: value },
             {
-              onSuccess: (result) => {
-                flushSync(() => {
-                  setLoc(null);
-                  setForm({ body: "", status: "saved", count: (result as { count?: number }).count ?? null, detail: null });
-                });
-                focusAfterAdded({ form: sendForm.current, target: focusTarget });
-              },
+              onSuccess: (result) => { showAdded({ count: (result as { count?: number }).count ?? null, away: false }); },
               onError: (error) => { setForm((current) => ({ ...current, status: "failed", detail: error instanceof AppError ? error.message : null })); },
             },
           ) });

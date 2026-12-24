@@ -92,7 +92,7 @@ notes:
     | 4 | `workspaces` | - |
     | 5 | `sessions` | - |
     | 6 | `commands` | - |
-    | 7 | `backup`・`builder`・`change_detection`・`checker`・`claude_input`・`comments`・`doc_completion`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`locations`・`migration_ops`・`migrator`・`presets`・`preview_hooks`・`project_index`・`read_point`・`reset_unread`・`resume`・`rules`・`serve`・`settings_update`・`staging`・`state`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
+    | 7 | `backup`・`builder`・`change_detection`・`checker`・`claude_input`・`comments`・`doc_completion`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`locations`・`migration_ops`・`migrator`・`presets`・`preview_hooks`・`project_index`・`read_point`・`reset_unread`・`resume`・`resume_fallback`・`rules`・`serve`・`settings_update`・`staging`・`state`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
     | 8 | `store` | - |
     | 9 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`local_rule`・`readme`・`workspace_id`・`tool_inputs` | import してよい |
     | 10 | `register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body` | 互いに import しない |
@@ -123,5 +123,5 @@ notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
-    | `_CliArgs`（`check_env.py`・`ensure_server.py`・`register.py`・`launch.py`・`session_hook.py`・`lint_imports.py`） | `argparse`・`Namespace`・引数・オプション | 無い | 別に新規作成する。スクリプトごとに引数が違い、共通の属性を持たない。標準ライブラリのみで動くスクリプトのため、`pydantic` のモデルにしない |
+    | `_CliArgs`（`check_env.py`・`ensure_server.py`・`register.py`・`launch.py`・`session_hook.py`・`resume_fallback.py`・`lint_imports.py`） | `argparse`・`Namespace`・引数・オプション | 無い | 別に新規作成する。スクリプトごとに引数が違い、共通の属性を持たない。標準ライブラリのみで動くスクリプトのため、`pydantic` のモデルにしない |
 visibility: internal

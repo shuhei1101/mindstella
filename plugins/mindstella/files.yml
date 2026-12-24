@@ -897,6 +897,16 @@ files:
   related:
   - to: MOD-565-2
     type: implements
+- path: skills/mindmap/scripts/resume_fallback.py
+  name: 再開の状況を取得できない場合の注入文
+  description: 再開の状況を取得できない場合に、SessionStart のフックが子プロセスで起動し、決まりと圧縮の後に注入する文書だけから注入文を作る。フックの代替の注入文を変更するときに読む。
+  tags:
+  - topic:セッション
+  - topic:フック
+  - action:再開
+  related:
+  - to: MOD-1043-1
+    type: implements
 - path: skills/mindmap/scripts/rules.py
   name: 毎回守らせる決まり
   description: 共通とワークスペースの毎回守らせる決まりを読み込み、共通の決まりのファイルが無ければ最初の決まりで作る。決まりの読み込みや最初の決まりの配り方を変更するときに読む。

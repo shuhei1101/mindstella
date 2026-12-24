@@ -48,10 +48,10 @@ def common_rules_path(environ: Mapping[str, str]) -> Path:
     return home_settings_path(environ).parent / RULES_FILE
 
 
-def load_rules(root: Path, *, environ: Mapping[str, str] = os.environ) -> list[Rule]:
-    """共通の決まりの後にワークスペースだけの決まりを重ねて返却する。読み込めないファイルは記録して 0 件にする。"""
+def load_rules(root: Path | None, *, environ: Mapping[str, str] = os.environ) -> list[Rule]:
+    """共通の決まりの後にワークスペースだけの決まりを重ねて返却する（root が None なら共通の決まりのみ）。読み込めないファイルは記録して 0 件にする。"""
     common = _read_rules(common_rules_path(environ))
-    workspace = _read_rules(records_root(root) / RULES_FILE)
+    workspace = [] if root is None else _read_rules(records_root(root) / RULES_FILE)
     return [*common, *workspace]
 
 

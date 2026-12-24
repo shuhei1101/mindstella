@@ -47,7 +47,7 @@ describe("ReplyForm", () => {
     const bars = container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] canvas').length;
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "挿入" }));
-    await userEvent.click(screen.getByRole("button", { name: "送信" }));
+    await userEvent.click(screen.getByRole("button", { name: "レビューに追加" }));
     const elapsed = screen.getByText("0:05");
     rerender(<ReplyForm thread="TH-1" body="" status="idle" voice="disabled" voiceReason="理由" onVoiceDone={onVoiceDone} onVoiceBlocked={onVoiceBlocked} onSubmit={vi.fn()} onInput={vi.fn()} />);
     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
@@ -87,20 +87,7 @@ describe("ReplyForm", () => {
     // 検証
     expect(screen.getByRole("status")).toHaveTextContent(message);
     expect(screen.getByRole("status")).not.toHaveTextContent(hidden);
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["残っている録音を破棄", "挿入", "送信"]);
-  });
-
-  // 入力欄へ戻さない設定で、文字起こしの結果を送信した後は「レビューに追加」へフォーカスを移す（正常系）
-  test("reply_form_when_sent_focus_submit", () => {
-    // 準備
-    focusTarget.current = "submit";
-    const props = { thread: "TH-1", onSubmit: vi.fn(), onInput: vi.fn() };
-    const { rerender } = render(<ReplyForm {...props} body="確認: " status="idle" voice="transcribing" />);
-    // 実行
-    rerender(<ReplyForm {...props} body="" status="sent" voice="idle" />);
-    // 検証
-    expect(screen.getByRole("button", { name: "レビューに追加" })).toHaveFocus();
-    focusTarget.current = "input";
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["残っている録音を破棄", "挿入", "レビューに追加"]);
   });
 
   // 入力が空の間の「レビューに追加」は押せないがフォーカスを受け、押しても Ctrl+Enter でも溜めない（正常系）
@@ -128,7 +115,7 @@ describe("ReplyForm", () => {
     const onVoiceResume = vi.fn();
     const { rerender } = render(<ReplyForm thread="TH-1" body="" status="idle" voice="paused" levels={[0.5]} onSubmit={vi.fn()} onInput={vi.fn()} onVoicePause={onVoicePause} onVoiceResume={onVoiceResume} />);
     // 検証
-    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["録音を取り消す", "再開", "挿入", "送信"]);
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["録音を取り消す", "再開", "挿入", "レビューに追加"]);
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "再開" }));
     rerender(<ReplyForm thread="TH-1" body="" status="idle" voice="recording" levels={[0.5]} onSubmit={vi.fn()} onInput={vi.fn()} onVoicePause={onVoicePause} onVoiceResume={onVoiceResume} />);

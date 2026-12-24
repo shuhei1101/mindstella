@@ -824,10 +824,10 @@ states:
       - name: voiceNotice
         value: '{"kind": "discarded", "text": "D-022 が削除されたため、録音を破棄しました。"}'
   - name: VoiceFailed
-    description: 入力欄が画面に無い間に、「送信」で終えた全文の送信に失敗した。帯に理由と「入力欄を開く」を出す
+    description: 入力欄が画面に無い間に、「レビューに追加」で終えた全文をレビュー中に溜められなかった。帯に理由と「入力欄を開く」を出す
     args:
       - name: voiceNotice
-        value: '{"kind": "failed", "text": "D-022 へのコメントを送信できませんでした。文字起こしの結果は入力欄に残しています。"}'
+        value: '{"kind": "failed", "text": "D-022 へのコメントをレビューに追加できませんでした。文字起こしの結果は入力欄に残しています。"}'
   - name: Refresh
     description: つながっている間。接続の状態の位置に回る矢印の更新のボタンだけを出し、名前「最新の記録を読み込む」はツールチップと読み上げに持つ
     notes:

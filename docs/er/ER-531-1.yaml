@@ -317,7 +317,7 @@ tables:
   - name: workspaces/{ID}/turn_point.json
     title: 今回の差分の始まり
     datastore: JSON
-    summary: 利用者の書き込み（コメントをまとめて送信・書き込みをすぐ送信）を受け付けた時点。書き込みの受け付けだけが書き換え、記録の取得が参照する
+    summary: 利用者の書き込み（コメントをまとめて送信）を受け付けた時点。書き込みの受け付けだけが書き換え、記録の取得が参照する
     scale: ワークスペースごとに 0〜1 件
     access: キー（ワークスペースの ID）
     columns:

@@ -69,7 +69,7 @@ directory: |-
       use-escape-close.ts 重なりの一番上にある 1 つを Esc で閉じる処理と、閉じる処理の登録
       use-focus-return.ts 閉じた後のフォーカスの移動
       use-comments.ts     レビュー中の書き込みの mutation と下書きの保存
-      use-voice-input.ts  文字起こしの可否と、録音・文字起こし・すぐ送る
+      use-voice-input.ts  文字起こしの可否と、録音・文字起こし・レビュー中への追加
       use-screen-filters.ts  画面の絞り込みの条件
       use-thread-links.ts  スレッドの ID のリンクに指定する検索と開く処理
         use-viewport-width.ts  表示の幅と、窓の幅が変わったときの描き直し

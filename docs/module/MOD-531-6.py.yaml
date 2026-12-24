@@ -19,16 +19,34 @@ constants:
     title: 状況を取れないときの注入文
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
-    summary: 『再開の状況』を取れないときだけ注入する行。`{trigger}`（`起動`・`再開`・`圧縮`）・`{flow}` を `str.format` で埋める（インターフェース定義『MindStella のセッションのフック』の制約「注入に失敗したとき」）
+    summary: 『再開の状況』を取れず、`render_fallback` も注入文を作れない場合のみ注入する行。`{trigger}`（`起動`・`再開`・`圧縮`）・`{flow}` を `str.format` で埋める（インターフェース定義『MindStella のセッションのフック』の制約「注入に失敗したとき」）
     value: '("MindStella のセッションを{trigger}しました。再開の状況を取得できなかったため、状況は含みません。", "進め方の文書: {flow}", "エージェントフロー mindstella/startup を参照して先に進めてください。")。`{flow}` の行は `MINDSTELLA_FLOW` があるときだけ入れる'
   - name: COMPACT_REREAD_LINE
     title: 圧縮の後に参照し直す指示
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
-    summary: 『再開の状況』を取れない圧縮のときだけ、`FALLBACK_LINES` の後ろに加える 1 行
+    summary: 『再開の状況』を取れず、`render_fallback` も注入文を作れない圧縮の場合のみ、`FALLBACK_LINES` の後ろに加える 1 行
     value: '"圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"'
     refs:
       - IF-531-7#constraints[注入に失敗したとき]
+  - name: RESUME_TIMEOUT_SEC
+    title: 再開の状況の取得の上限
+    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
+    usecase: 起動と再開
+    summary: 『再開の状況』への 1 回の送信を打ち切る上限
+    value: 3.0（非機能要件『再開の状況の取得の上限』）
+  - name: RULES_TIMEOUT_SEC
+    title: 決まりと文書の読み込みの上限
+    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
+    usecase: 起動と再開
+    summary: '`render_fallback` の子プロセスを打ち切る上限'
+    value: 9.0（非機能要件『決まりと文書の読み込みの上限』）
+  - name: FALLBACK_SCRIPT
+    title: 代替の注入文を作るスクリプト
+    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
+    usecase: 起動と再開
+    summary: '`render_fallback` が仮想環境の Python で起動するスクリプト（モジュール構成『resume_fallback.py』）'
+    value: このファイルと同じフォルダの `resume_fallback.py`
 functions:
   - name: main
     title: フックの入口
@@ -82,6 +100,12 @@ functions:
         default: post_read_point
         passing: injected
         description: 前回参照した時点を進める関数
+      - name: render
+        type: Callable[[str, Mapping[str, str]], str]
+        required: false
+        default: render_fallback
+        passing: injected
+        description: 再開の状況を取れない場合の注入文を作る関数
     returns:
       type: int
       description: 常に 0
@@ -106,10 +130,10 @@ functions:
         expected: 0 を返し、標準エラーに `[mindstella]` の行
       - name: test_main_when_resume_unavailable
         case: 正常
-        summary: 状況を引けなければ状況なしで注入し、時点を進めない
-        condition: '`resume` が `OSError`'
-        mock: '`post`・`resume`・`advance`'
-        expected: 0 を返し、`additionalContext` が `fallback_context` の文で、`advance` が呼ばれない
+        summary: 状況を引けなければ、決まりと文書の注入文を注入し、時点を進めない
+        condition: '`compact`、`resume` が `OSError`、`render` が `代替の注入文` を返却する'
+        mock: '`post`・`resume`・`advance`・`render`'
+        expected: 0 を返却し、`render` が `compact` と環境変数で 1 回呼ばれ、`additionalContext` が `代替の注入文` で、`advance` が呼ばれない。標準エラーに `[mindstella]` の行がある
       - name: test_main_when_changes_overflow
         case: 正常
         summary: 収まらない変更があれば時点を進めない
@@ -134,12 +158,20 @@ functions:
         condition: '`pre-compact`、`MINDSTELLA_SESSION` あり'
         mock: '`post_event`'
         expected: '0 を返し、標準出力が空で `post_event` を呼ばず、標準エラーが `pre-compact` を含む 1 行'
+      - name: test_main_when_fallback_failed
+        case: 異常
+        summary: 決まりと文書の注入文も作れなければ、短い文を注入する
+        condition: '`compact`、`resume` が `OSError`。`parametrize`: `render` が `subprocess.TimeoutExpired` / `subprocess.CalledProcessError` / `FileNotFoundError` / `ValueError`'
+        mock: '`post`・`resume`・`advance`・`render`'
+        expected: 0 を返却し、`additionalContext` が `fallback_context` の文で、`advance` が呼ばれない。標準エラーに `[mindstella]` の行が 2 行ある
+        exception: 注入文を作れない
     process: |-
       1. `MINDSTELLA_SESSION` が無ければ標準入力を読み捨てて 0 を返す
       2. 出来事を送信する（`post`）。送れなければ標準エラーに 1 行書き、続ける
       3. SessionStart で `source` が `fork` でない場合
          - 再開の状況を引く（`resume`）。つながらない・200 でない・打ち切った場合、状況を `None` にして標準エラーに 1 行書く
-         - 注入文を、状況があればその `context`、無ければ `fallback_context`（`MINDSTELLA_FLOW`）にし、`hookSpecificOutput.additionalContext` に入れた JSON を標準出力に書いて `flush` する
+         - 注入文を、状況があればその `context`、無ければ `render_fallback` の注入文（`render`）にし、`hookSpecificOutput.additionalContext` に入れた JSON を標準出力に書いて `flush` する
+           - `render` が `OSError`・`subprocess.SubprocessError`・`ValueError` を送出した場合、標準エラーに 1 行出力し、`fallback_context`（`MINDSTELLA_FLOW`）の短い文にする
          - 状況があり `changed_more`・`removed_more` がどちらも 0 の場合だけ、状況の `until_seq` で前回参照した時点を進める（`advance`。失敗したら標準エラーに 1 行書く）
       4. 0 を返す
       - name: test_main_without_config_dir
@@ -190,7 +222,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
     usecase: 起動と再開
     scope: public
-    summary: '`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返す（`POST_TIMEOUT_SEC` で打ち切る）'
+    summary: '`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返す（`RESUME_TIMEOUT_SEC` で打ち切る）'
     args:
       - name: port
         type: int
@@ -311,8 +343,69 @@ functions:
         condition: '`parametrize`: `ai_monitor_project=x,claude_balancer.client=mindstella,claude_balancer.account=sub6,claude_balancer.lease_id=l` / `claude_balancer.client=mindstella` / 変数が無い / `claude_balancer.account=`'
         mock: なし
         expected: '`sub6` / `None` / `None` / `None`'
+  - name: render_fallback
+    title: 決まりと文書のみの注入文を作る
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/session_hook.py
+    usecase: 起動と再開
+    scope: public
+    summary: 仮想環境の Python で `FALLBACK_SCRIPT` を子プロセスとして起動し、標準出力の注入文を返却する（`RULES_TIMEOUT_SEC` で打ち切る）
+    description: 仮想環境のフォルダは `MINDSTELLA_VENV`（`~` を展開する）、無ければ『check_env.py』の `default_venv_dir`。Python の場所は同じく `venv_python_path` で決める
+    args:
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: SessionStart の `source`
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数。子プロセスにも引き渡す
+    returns:
+      type: str
+      description: 注入文
+    process: |-
+      1. 仮想環境の Python の場所を決める
+      2. `[Python, FALLBACK_SCRIPT, source]` を起動し、終わるまで待つ。標準入力は閉じ、標準出力のみを UTF-8 で受け取り、標準エラーはフックの標準エラーへそのまま出力させる。環境変数に `PYTHONUTF8=1` を加える
+      3. 標準出力の前後の空白を除いて返却する
+         - 空の場合、`ValueError` を送出する
+    exceptions:
+      - name: OSError
+        condition: 仮想環境の Python を起動できない
+      - name: subprocess.SubprocessError
+        condition: 上限で打ち切った（`TimeoutExpired`）・終了コードが 0 でない（`CalledProcessError`）
+      - name: ValueError
+        condition: 標準出力が空
+    callees:
+      - MOD-489-191#functions[default_venv_dir]
+      - MOD-489-191#functions[venv_python_path]
+    refs:
+      - IF-531-7#constraints[決まりと文書の読み込み]
+      - NFR-489-1#requirements[決まりと文書の読み込みの上限]
+    unit_tests:
+      - name: test_render_fallback
+        case: 正常
+        summary: 仮想環境の Python でスクリプトを起動し、標準出力を返却する
+        condition: '`MINDSTELLA_VENV` が `tmp_path` の仮想環境で、`bin/python` が引数と `MINDSTELLA_WORKSPACE` を日本語の文とともに出力する実行ファイル。`source` が `compact`'
+        mock: なし（一時フォルダの実行ファイル）
+        expected: 戻り値が日本語の文・`resume_fallback.py` のパス・`compact`・`MINDSTELLA_WORKSPACE` の値を持つ
+      - name: test_render_fallback_error
+        case: 異常
+        summary: 起動できない・打ち切った・失敗した・出力が空なら例外を送出する
+        condition: '`parametrize`: 仮想環境が無い / `RULES_TIMEOUT_SEC` を 0.2 に差し替えて終わらない実行ファイル / 終了コード 1 / 何も出力しない'
+        mock: '`RULES_TIMEOUT_SEC`（monkeypatch）'
+        expected: '`FileNotFoundError` / `subprocess.TimeoutExpired` / `subprocess.CalledProcessError` / `ValueError`'
+        exception: 注入文を作れない
 notes:
   ログ: '`logging` を使わず、送信できなかったときだけ標準エラーに `[mindstella] {理由}` の 1 行を `print` で書く（フックのスクリプトは単一ファイルのスクリプトの規約に従い、Claude Code がフックの標準エラーを記録する）'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `render_fallback` | fallback・注入・context・subprocess・子プロセス | このファイルの `fallback_context`、『ensure_server.py』・『backup.py』の `subprocess.run` の呼び出し | 別に新規作成する。`fallback_context` は決まりを持たない短い文を組み立て、`render_fallback` も失敗した場合に使用する。`subprocess.run` の呼び出しは起動するコマンドと失敗の扱いが違う |
+    | `RESUME_TIMEOUT_SEC` | timeout・上限・再開の状況 | このファイルの `POST_TIMEOUT_SEC` | 別に新規作成する。非機能要件で値の根拠を分けており、出来事の送信の上限とは意味が違う |
+    | `RULES_TIMEOUT_SEC` | timeout・上限・子プロセス | 『check_env.py』の `_PROBE_TIMEOUT_SEC`、『ensure_server.py』の `START_TIMEOUT_SEC` | 別に新規作成する。待つ処理が違い、値の根拠も違う |
+    | `FALLBACK_SCRIPT` | スクリプト・パス・`__file__` | 無い | 別に新規作成する |
 visibility: internal
 lead: SessionStart のフックの入口。出来事を送信し、再開の状況と注入文を返す。
 data_models:

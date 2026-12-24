@@ -20,13 +20,13 @@ from preview_record_id_helpers import assert_described
 from preview_escape_helpers import blur_focus
 from preview_spa_helpers import assert_below_topbar, open_spa
 from preview_voice_helpers import (
+    ADDED_TEXT,
+    ADD_BUTTON,
     FAKE_MIC_SCRIPT,
     RECORDING_BUTTONS,
-    SEND_BUTTON,
-    SENT_TEXT,
     VOICE_TIMEOUT_MS,
     assert_mic_blocked_after_click,
-    read_posts,
+    read_review_comments,
     start_recording,
     wait_transcription_status,
 )
@@ -338,13 +338,13 @@ def test_voice_input_when_service_stopped(
     assert_mic_blocked_after_click(_panel(page).locator("form").filter(has=field), "[role=status]")
 
 
-def test_voice_input_sent(
+def test_voice_input_added(
     page: Page,
     make_item: _MakeItem,
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
-    """新規スレッドの入力で録音し、「送信」で終えると、文字起こしの結果をレビュー中に溜めずに、項目を指さない新規スレッドの書き込みにする（正常系）。"""
+    """新規スレッドの入力で録音し、「レビューに追加」で終えると、文字起こしの結果を項目を指さない書き込みとしてレビュー中に溜め、スレッドを作らない（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
@@ -354,13 +354,13 @@ def test_voice_input_sent(
         _panel(page).get_by_role("button", name="新規スレッド").click()
     form = _panel(page).locator("form")
     start_recording(form)
-    assert_voice_buttons(form, [*RECORDING_BUTTONS, SEND_BUTTON])
+    assert_voice_buttons(form, [*RECORDING_BUTTONS, ADD_BUTTON])
     # 実行
-    form.get_by_role("button", name="送信", exact=True).click()
+    form.get_by_role("button", name="レビューに追加", exact=True).click()
     # 検証
-    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
-    assert read_posts(root) == [(None, "user", "案 A にする")]
-    assert not (root / RECORD_DIR / "comments.yaml").exists()
+    expect(form.locator("[role=status]")).to_have_text(ADDED_TEXT, timeout=VOICE_TIMEOUT_MS)
+    assert read_review_comments(root) == [(None, None, "案 A にする")]
+    assert not (root / RECORD_DIR / "threads.yaml").exists()
 
 
 def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:

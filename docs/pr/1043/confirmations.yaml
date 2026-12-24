@@ -1,0 +1,11 @@
+confirmations:
+  - topic: 録音を終える右端のボタンと、結果・失敗の文言
+    decision: 「レビューに追加」に統一する。説明は「文字起こししてレビューに追加」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1043#discussion_r5048085480
+  - topic: 録音を終える右端のボタンのアイコン
+    decision: 紙飛行機から、「レビューに追加」と同じ吹き出しに変更する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/1043#discussion_r5048086820

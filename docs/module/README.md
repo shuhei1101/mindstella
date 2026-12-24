@@ -141,7 +141,7 @@
 | [プレビュー / use-screen-edit](./MOD-489-131.ts.yaml) | 一覧の画面の編集の入口を組む |
 | [プレビュー / use-visible-kinds](./MOD-489-133.ts.yaml) | 表示する種類を返す |
 | [プレビュー / use-comments](./MOD-489-126.ts.yaml) | レビュー中の書き込みを溜める・書き換える・削除する・まとめて送信する mutation と、下書きの保存 |
-| [プレビュー / use-voice-input](./MOD-489-134.ts.yaml) | 文字起こしの可否の query と、コメント・返信の入力の録音・文字起こし・すぐ送信するの props |
+| [プレビュー / use-voice-input](./MOD-489-134.ts.yaml) | 文字起こしの可否の query と、コメント・返信の入力の録音・文字起こし・レビュー中への追加の props |
 | [サーバー / 移行 / tags_to_vocabulary.py](./MOD-489-185.py.yaml) | サーバー / 移行 / tags_to_vocabulary.py |
 | [サーバー / 移行 / remove_tag_vocabulary.py](./MOD-489-186.py.yaml) | サーバー / 移行 / remove_tag_vocabulary.py |
 | [サーバー / 移行 / tags_to_objects.py](./MOD-489-187.py.yaml) | サーバー / 移行 / tags_to_objects.py |
@@ -167,7 +167,7 @@
 | [サーバー / 点検 / checker.py](./MOD-489-162.py.yaml) | ワークスペースのスキーマ違反・ID の重複・参照切れ・本文のずれを問題として洗い出す。読み書きと検証だけに依存し、ファイルを書かない。 |
 | [サーバー / ClaudeCodeへの入力 / claude_input.py](./MOD-489-144.py.yaml) | ツールの呼び出しが運んだセッションの値を読み、ワークスペースごとに宛先を持つ。まとめて送信した後に、そのワークスペースを指して最後にツールを呼んだセッションが生きているかを確かめてからペインへ 1 行の文字列を貼り、Claude Code の会話の記録に入ったかを確かめる。tmux と ps を子プロセスで呼び、会話の記録（jsonl）を読む。 |
 | [サーバー / エントリーポイント / commands.py](./MOD-489-176.py.yaml) | サーバー / 入口 / commands.py |
-| [サーバー / コメント / comments.py](./MOD-489-147.py.yaml) | レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。文字起こしの結果の書き込み 1 件は、レビュー中に溜めずにすぐスレッドへ追加する。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。 |
+| [サーバー / コメント / comments.py](./MOD-489-147.py.yaml) | レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。 |
 | [サーバー / 保存待ちの編集 / edits.py](./MOD-489-155.py.yaml) | プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・入口（項目の追加と更新）・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。 |
 | [サーバー / 起動 / ensure_server.py](./MOD-489-192.py.yaml) | サーバー / 起動 / ensure_server.py |
 | [サーバー / 常駐サーバーの状態 / state.py](./MOD-531-1.py.yaml) | サーバー / 常駐サーバーの状態 / state.py |
@@ -178,6 +178,7 @@
 | [サーバー / 起動 / session_hook.py](./MOD-531-6.py.yaml) | サーバー / 起動 / session_hook.py |
 | [サーバー / 前回参照した時点 / read_point.py](./MOD-565-1.py.yaml) | サーバー / 前回参照した時点 / read_point.py |
 | [サーバー / 再開の状況 / resume.py](./MOD-565-2.py.yaml) | サーバー / 再開の状況 / resume.py |
+| [サーバー / 再開の状況 / resume_fallback.py](./MOD-1043-1.py.yaml) | サーバー / 再開の状況 / resume_fallback.py |
 | [サーバー / 読み込みと書き込みと検証 / errors.py](./MOD-489-190.py.yaml) | サーバー / 読み書きと検証 / errors.py |
 | [サーバー / 依存と影響 / graph.py](./MOD-489-175.py.yaml) | サーバー / 依存と影響 / graph.py |
 | [サーバー / 変更履歴 / history.py](./MOD-489-157.py.yaml) | 項目の変更履歴の 1 回分を作って積み、書き換えのまとまり（`changes.yaml`）・AI が最後に読んだ時点・前回開いた日時（`.mindstella-opened`）を読み書きし、読んだ時点からの変更を組み立てる。『読み書きと検証』と『前回参照した時点』に依存し、書き込みは `save_change`・`save_batch` に任せる。 |
@@ -190,7 +191,7 @@
 | [サーバー / 移行 / migrator.py](./MOD-489-179.py.yaml) | サーバー / 移行 / migrator.py |
 | [サーバー / ワークスペースの README / readme.py](./MOD-489-153.py.yaml) | ワークスペースの直下の `README.md`（起動・接続のコマンド、スキルの呼び方、プレビューの URL の一覧）を組み立てて書く。`init`・`readme`・`preview_url` の 3 つのツールが同じ関数で書く。 |
 | [サーバー / 未読へ戻す / reset_unread.py](./MOD-489-160.py.yaml) | Claude Code の `SessionStart` のフックが呼ぶスクリプト。作業フォルダとその直下のワークスペースを探し、ロックを取ってスレッドの書き込みを未読に戻す。スレッドと読み書きと検証に依存する。単体テストは `tests/unit/scripts/test_reset_unread.py` に置く。 |
-| [サーバー / 配信 / serve.py](./MOD-489-169.py.yaml) | 常駐サーバーの待ち受けの `/w/{workspace}` の下で、全てのワークスペースのプレビューを配る。画面・記録・スレッド・書き換えの通知を返し、レビュー中のコメント・下書き・まとめて送信する・スレッドの状態の書き換え・スレッドの利用者の既読・設定の既定の書き換え・設定の再読み込み・書き込みをすぐ送信するを受け付ける。まとめて送信した後とすぐ送信した後は Claude Code へ入力する。文字起こしの可否を返し、受けた音声を文字起こしのインターフェースへ渡す。ビルド（雛形と記録）とコメントとスレッドと Claude Code への入力と設定の更新と文字起こしと読み書きと検証に依存する。 |
+| [サーバー / 配信 / serve.py](./MOD-489-169.py.yaml) | 常駐サーバーの待ち受けの `/w/{workspace}` の下で、全てのワークスペースのプレビューを配る。画面・記録・スレッド・書き換えの通知を返し、レビュー中のコメント・下書き・まとめて送信する・スレッドの状態の書き換え・スレッドの利用者の既読・設定の既定の書き換え・設定の再読み込みを受け付ける。まとめて送信した後は Claude Code へ入力する。文字起こしの可否を返し、受けた音声を文字起こしのインターフェースへ渡す。ビルド（雛形と記録）とコメントとスレッドと Claude Code への入力と設定の更新と文字起こしと読み書きと検証に依存する。 |
 | [サーバー / 配信 / text_serve.py](./MOD-817-1.py.yaml) | ワークスペースの `docs/`・`files/` の下のテキストのファイルのパスを解決し、大きさと UTF-8 を確認して本文を読む。 |
 | [サーバー / エントリーポイント / server.py](./MOD-489-177.py.yaml) | サーバー / 入口 / server.py |
 | [サーバー / 設定の更新 / settings_update.py](./MOD-489-166.py.yaml) | `update_settings` の引数を確かめ、設定のキーを置き換えて `config.yaml` を書く。削除したキー（ゴール・フェーズ・プレイブック・対象・カテゴリー）を渡すと、何も書かずに引数の誤りにする。読み書きと検証だけに依存する。 |

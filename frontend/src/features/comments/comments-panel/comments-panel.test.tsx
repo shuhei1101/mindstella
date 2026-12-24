@@ -7,6 +7,9 @@ import { CommentsPanel } from "@/features/comments/comments-panel/comments-panel
 import { useEscapeClose } from "@/shared/hooks/use-escape-close";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
+import { resetVoiceStore } from "@/shared/stores/voice-store";
+import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter, renderRoute } from "@/testing/render";
 
@@ -35,6 +38,9 @@ const thread = ({ id, status, summary }: { id: string; status: "open" | "closed"
 
 afterEach(() => {
   focusTarget.current = "input";
+  resetVoiceStore();
+  removeFakeMedia();
+  removeFakeWakeLock();
   vi.unstubAllGlobals();
 });
 
@@ -169,6 +175,45 @@ describe("CommentsPanel", () => {
     // 検証
     const focused = target === "submit" ? () => within(panel).getByRole("button", { name: "レビューに追加" }) : () => within(panel).getByRole("textbox");
     await waitFor(() => expect(focused()).toHaveFocus());
+  });
+
+  // 音声で新規スレッドの書き込みをレビュー中に溜める（正常系）
+  test.each([
+    { target: "input" as const, focuses: 1 },
+    { target: "submit" as const, focuses: 0 },
+  ])("comments_panel_when_voice ($target)", async ({ target, focuses }) => {
+    // 準備
+    focusTarget.current = target;
+    installFakeMedia();
+    installFakeWakeLock();
+    const added: unknown[] = [];
+    server.use(
+      http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
+      http.put("/api/drafts", () => HttpResponse.json({ ok: true })),
+      http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
+      http.post("/api/transcriptions", () => HttpResponse.json({ text: "x" })),
+      http.post("/api/comments", async ({ request }) => {
+        added.push(await request.json());
+        return HttpResponse.json({ id: "C-3", created: "2026-11-09T00:00:00+00:00", count: 3 }, { status: 201 });
+      }),
+    );
+    renderRoute("/?panel=comments");
+    const panel = await screen.findByRole("dialog", { name: "コメント" });
+    await userEvent.click(within(panel).getByRole("button", { name: "新規スレッド" }));
+    await userEvent.click(await within(panel).findByRole("button", { name: "音声で入力" }));
+    await within(panel).findByRole("button", { name: "挿入" });
+    const focused = vi.fn();
+    within(panel).getByRole("textbox", { hidden: true }).addEventListener("focus", focused);
+    // 実行
+    await userEvent.click(within(panel).getByRole("button", { name: "レビューに追加" }));
+    // 検証
+    expect(await within(panel).findByText("レビューに追加しました（レビュー中 3 件）。")).toBeInTheDocument();
+    expect(added).toHaveLength(1);
+    expect(added[0]).toMatchObject({ body: "x" });
+    const field = within(panel).getByRole("textbox");
+    expect(field).toHaveValue("");
+    await waitFor(() => expect(target === "submit" ? within(panel).getByRole("button", { name: "レビューに追加" }) : field).toHaveFocus());
+    expect(focused).toHaveBeenCalledTimes(focuses);
   });
 
   // スレッドの一覧・スレッド・レビュー中の書き込みで同じ幅を使用する（正常系）

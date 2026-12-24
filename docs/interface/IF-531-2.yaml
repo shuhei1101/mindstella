@@ -75,7 +75,7 @@ constraints:
   - item: Claude Code の引数
     constraint: '`launch.json` の `mcp_config` が空でなければ一時ファイルに書いて `--mcp-config {ファイル}`、`plugin_dirs` の各フォルダに `--plugin-dir {フォルダ}`。「システムプロンプトを重ねる」で書き出した `system-prompt.md` を、どの起動でも `--append-system-prompt-file {ファイル}` で 1 つだけ指定する。起動の指示は SessionStart の注入（『MindStella のセッションのフック』）で渡す。引数ごとに分けて渡し、シェルで解釈させない'
   - item: 指定する環境変数
-    constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。tmux の `respawn-pane -e` で渡す'
+    constraint: '`MINDSTELLA_SESSION`（MindStella のセッションの ID）・`MINDSTELLA_WORKSPACE`（ワークスペースの ID）・`MINDSTELLA_PORT`・`MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダの絶対パス。『MindStella のセッションのフック』が決まりと文書の読み込みに使用する）、設定に進め方の文書があれば `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）、mindstella のホームの設定に `claude_balancer.url` があればその値を `CLAUDE_BALANCER_URL`。tmux の `respawn-pane -e` で渡す'
     decided_by: CFG-489-1#
   - item: 最初の入力
     constraint: SessionStart のフックが登録した後、SessionStart のフックが登録したペイン（`TMUX_PANE`）へ 1 行の文字列（`[mindstella] MindStella のセッションを起動しました`）を『コメントをまとめて送信する』と同じ貼り方で入れる
@@ -138,7 +138,7 @@ flows:
     expected:
       - 応答が 201 で、`session` が `S-` で始まる
       - Mock の claude-balancer が `exec --client mindstella` を受けている
-      - Mock の Claude Code が `--mcp-config`・`--plugin-dir` と、`MINDSTELLA_SESSION`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_FLOW` を受けていて、`--append-system-prompt` を受けていない
+      - Mock の Claude Code が `--mcp-config`・`--plugin-dir` と、`MINDSTELLA_SESSION`・`MINDSTELLA_WORKSPACE`・`MINDSTELLA_FLOW`・`MINDSTELLA_VENV`（常駐サーバーを動かしている仮想環境のフォルダ）を受けていて、`--append-system-prompt` を受けていない
       - '`session.json` の `status` が `running` で、`claude_session_id`・`pane`・`pid` が入っている'
       - ペインに最初の入力の行が貼られている
       - 応答の `account` が、Mock の Claude Code の設定のフォルダの絶対パスで、`session.json` の `claude_config_dir` と同じ

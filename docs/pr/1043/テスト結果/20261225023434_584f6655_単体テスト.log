@@ -1,0 +1,31 @@
+全件を 3 つに分けて並列に実行した。
+
+$ pytest -v -n 3 tests/unit
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.cache/ms1043-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-review-and-resume-fallback
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 3/3 workers
+3 workers [3076 items]
+scheduling tests via LoadScheduling
+[gw0] [ 50%] SKIPPED tests/unit/scripts/test_register.py::test_render_shell[zsh] 
+=============================== warnings summary ===============================
+  /home/shuhei2441/.cache/ms1043-venv/lib/python3.14/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 3075 passed, 1 skipped, 5 warnings in 57.53s =================
+exit 0
+
+$ npx vitest run --shard=1/2 --maxWorkers=3
+ Test Files  90 passed (90)
+      Tests  984 passed (984)
+   Duration  120.47s (tests 41%, environment 23%, setup 23%, import 9%, transform 4%, worker 1%)
+exit 0
+
+$ npx vitest run --shard=2/2 --maxWorkers=3
+ Test Files  89 passed (89)
+      Tests  973 passed (973)
+   Duration  130.30s (tests 46%, environment 22%, setup 20%, import 8%, transform 4%, worker 1%)
+exit 0

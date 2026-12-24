@@ -419,3 +419,44 @@ def test_fit_compact_docs_when_unreadable() -> None:
     assert "docs/M1.md" in context
     assert reason in context
     assert body in context
+
+
+@pytest.mark.parametrize(
+    ("source", "word", "has_docs"),
+    [
+        pytest.param("compact", "圧縮しました", True, id="compact"),
+        pytest.param("resume", "再開しました", False, id="resume"),
+        pytest.param("startup", "起動しました", False, id="startup"),
+    ],
+)
+def test_unavailable_context(source: str, word: str, *, has_docs: bool) -> None:
+    """契機ごとに、状況の代わりに取得する案内を持つ注入文を描く（正常系）。"""
+    # 準備
+    body = "一" * 100
+    # 実行
+    result = resume.unavailable_context(
+        source,
+        rows=[rules.Rule(content="決まりの内容", note="決まりの補足")],
+        docs=[resume.CompactDoc(path="docs/M1.md", body=body, reason=None)],
+        flow={"source": "src", "doc": "doc"},
+    )
+    # 検証
+    tools = ("threads", "user_choices", "changes_since_read")
+    assert all(part in result for part in (word, "決まりの内容", "決まりの補足", "配信元 src の doc", "mindstella/startup", *tools))
+    assert "件です" not in result
+    assert (body in result) is has_docs
+    assert ("参照し直してから作業を続けてください" in result) is has_docs
+
+
+def test_unavailable_context_when_over_limit() -> None:
+    """長い文書は参照の行にして上限に収める（正常系）。"""
+    # 準備
+    docs = [resume.CompactDoc(path="docs/M1.md", body="一" * 9000, reason=None)]
+    # 実行
+    result = resume.unavailable_context("compact", rows=[], docs=docs, flow=None)
+    # 検証
+    assert len(result) <= 8000
+    assert "- docs/M1.md" in result
+    assert "Read" in result
+    assert "必ず守ること" not in result
+    assert "進め方の文書は、" not in result

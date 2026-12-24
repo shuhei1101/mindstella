@@ -11,7 +11,7 @@ import fieldStyles from "@/shared/styles/field.module.css";
 import classes from "./reply-form.module.css";
 
 /** 返信を溜める状態。idle は結果を出さない */
-export type ReplyStatus = "idle" | "saving" | "saved" | "failed" | "sent" | "inserted" | "voice-failed";
+export type ReplyStatus = "idle" | "saving" | "saved" | "failed" | "inserted" | "voice-failed";
 
 /** 本文の最大の文字数（『レビュー中のコメントの追加』の body） */
 const COMMENT_BODY_MAX_LENGTH = 10000;
@@ -54,12 +54,11 @@ const ReplyResult = ({ status, count, detail }: { status: ReplyStatus; count: nu
   return null;
 };
 
-export const ReplyForm = ({ thread, body, status, count = null, detail = null, voice = "idle", voiceReason = null, elapsed = 0, levels = [], finishing, entered = false, onSubmit, onInput, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: ReplyFormProps) => {
+export const ReplyForm = ({ thread, body, status, count = null, detail = null, voice = "idle", voiceReason = null, elapsed = 0, levels = [], finishing, onSubmit, onInput, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: ReplyFormProps) => {
   const fieldId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
-  const submitRef = useRef<HTMLButtonElement>(null);
-  useVoiceFocus({ voice, field: fieldRef, done: doneRef, submit: submitRef, status });
+  useVoiceFocus({ voice, field: fieldRef, done: doneRef, finishing, status });
   const messageId = `${fieldId}-msg`;
   const saving = status === "saving";
   const trySave = (): void => {
@@ -91,15 +90,15 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
       <div className={classes.row}>
         <textarea ref={fieldRef} id={fieldId} name="body" rows={1} maxLength={COMMENT_BODY_MAX_LENGTH} value={body} readOnly={fieldLocked({ saving, voice })} hidden={fieldHidden(voice)} aria-keyshortcuts="Control+Enter" aria-describedby={messageId} className={`${fieldStyles.field} ${classes.textarea}`} onChange={(event) => { onInput(event.target.value); }} onKeyDown={handleKeyDown} />
         <VoiceWave voice={voice} levels={levels} />
-        <VoiceButtons doneRef={doneRef} voice={voice} voiceReason={voiceReason} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onBlocked={onVoiceBlocked} finishing={finishing} onDone={(finish) => onVoiceDone?.(finish)} submit={<PendingButton ref={submitRef} type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" data-focus="reply-send" pending={saving} aria-disabled={!saving && body.trim() === "" ? true : undefined}>
+        <VoiceButtons doneRef={doneRef} voice={voice} voiceReason={voiceReason} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onBlocked={onVoiceBlocked} finishing={finishing} onDone={(finish) => onVoiceDone?.(finish)} submit={<PendingButton type="submit" className={classes.submit} aria-label="レビューに追加" data-tooltip="レビューに追加（Ctrl+Enter）" aria-keyshortcuts="Control+Enter" data-focus="reply-send" pending={saving} aria-disabled={!saving && body.trim() === "" ? true : undefined}>
           <Icon name="comment" />
         </PendingButton>} />
       </div>
       <p id={messageId} role="status" data-failed={status === "failed" || status === "voice-failed" || undefined} className={classes.status}>
         {voiceProgressShown({ voice, failed: status === "failed" || status === "voice-failed" }) ? (
           <VoiceProgress voice={voice} elapsed={elapsed} />
-        ) : status === "sent" || status === "inserted" || status === "voice-failed" ? (
-          <VoiceResult status={status} detail={detail} entered={entered} />
+        ) : status === "inserted" || status === "voice-failed" ? (
+          <VoiceResult status={status} detail={detail} />
         ) : (
           <ReplyResult status={status} count={count} detail={detail} />
         )}

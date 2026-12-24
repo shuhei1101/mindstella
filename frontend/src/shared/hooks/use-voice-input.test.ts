@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { VOICE_STALL_MS, VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
+import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { useTranscriptionStatus, useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { finishVoice, resetVoiceStore, restoreVoice, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -29,8 +31,11 @@ afterEach(() => {
 /** D-1 のコメントの入力の音声入力の hook を、中身の書き換えを記録して描く */
 const renderVoice = async ({ body, key = "D-1#" }: { body: string; key?: string }) => {
   const onBodyChange = vi.fn();
-  const rendered = await renderPreviewHook({ path: "/", useHook: () =>
-    useVoiceInput({
+  const onAdded = vi.fn();
+  const rendered = await renderPreviewHook({ path: "/", useHook: () => {
+    // レビュー中の書き込みを出す画面と同じく、query を購読する
+    useQuery(commentsQuery());
+    return useVoiceInput({
       key,
       destination: { target: "D-1", loc: null },
       view: "panel",
@@ -38,26 +43,23 @@ const renderVoice = async ({ body, key = "D-1#" }: { body: string; key?: string 
       body,
       onBodyChange,
       getSelection: () => ({ start: body.length, end: body.length }),
-    }) },
+      onAdded,
+    });
+  } },
   );
-  return { ...rendered, onBodyChange };
+  return { ...rendered, onBodyChange, onAdded };
 };
 
-/** 文字起こしと、レビュー中への追加・送信・修正の応答を差し替え、追加・送信・修正の本文を記録する */
+/** 文字起こしと、レビュー中への追加・修正の応答を差し替え、追加・修正の本文を記録する */
 const stubDelivery = (editStatus = 200) => {
   const added: unknown[] = [];
-  const sent: unknown[] = [];
   const edited: unknown[] = [];
   server.use(
     http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
     http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
     http.post("/api/comments", async ({ request }) => {
       added.push(await request.json());
-      return HttpResponse.json({ id: "C-2", created: "2026-11-14T00:00:00+00:00", count: 2 }, { status: 201 });
-    }),
-    http.post("/api/comments/send-now", async ({ request }) => {
-      sent.push(await request.json());
-      return HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 });
+      return HttpResponse.json({ id: "C-2", created: "2026-11-14T00:00:00+00:00", count: 3 }, { status: 201 });
     }),
     http.patch("/api/comments/:id", async ({ request }) => {
       const body = (await request.json()) as { body: string };
@@ -66,7 +68,7 @@ const stubDelivery = (editStatus = 200) => {
       return HttpResponse.json({ id: "C-1", body: body.body, loc: null });
     }),
   );
-  return { added, sent, edited };
+  return { added, edited };
 };
 
 describe("useTranscriptionStatus", () => {
@@ -84,15 +86,21 @@ describe("useTranscriptionStatus", () => {
 describe("useVoiceInput", () => {
   // 録音して押した終え方で分ける（正常系）
   test.each([
-    { finish: "insert" as const, body: "確認: 案 A にする", status: "inserted", sent: [] },
-    { finish: "submit" as const, body: "", status: "sent", sent: [{ target: "D-1", loc: null, body: "確認: 案 A にする" }] },
-  ])("use_voice_input ($finish)", async ({ finish, body, status, sent }) => {
+    { finish: "insert" as const, changed: [["確認: 案 A にする"]], status: "inserted", added: [], calls: [] },
+    { finish: "submit" as const, changed: [], status: "idle", added: [{ target: "D-1", loc: null, body: "確認: 案 A にする" }], calls: [[{ count: 3, away: false }]] },
+  ])("use_voice_input ($finish)", async ({ finish, changed, status, added, calls }) => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
     const api = stubDelivery();
     let respond: (() => void) | undefined;
+    let reads = 0;
+    const readsWhenAdded: number[] = [];
     server.use(
+      http.get("/api/comments", () => {
+        reads += 1;
+        return HttpResponse.json({ items: [], drafts: [] });
+      }),
       http.post(
         "/api/transcriptions",
         () =>
@@ -101,7 +109,8 @@ describe("useVoiceInput", () => {
           }),
       ),
     );
-    const { result, onBodyChange } = await renderVoice({ body: "確認: " });
+    const { result, onBodyChange, onAdded } = await renderVoice({ body: "確認: " });
+    onAdded.mockImplementation(() => { readsWhenAdded.push(reads); });
     await act(() => result.current.onVoiceStart());
     // 実行
     act(() => void result.current.onVoiceDone(finish));
@@ -109,12 +118,15 @@ describe("useVoiceInput", () => {
     const during = [result.current.voice, result.current.finishing];
     act(() => respond?.());
     // 検証
-    await waitFor(() => { expect(onBodyChange).toHaveBeenCalledWith(body); });
-    expect(result.current.status).toBe(status);
+    await waitFor(() => { expect(result.current.voice).toBe("idle"); });
+    await waitFor(() => { expect(onAdded.mock.calls).toEqual(calls); });
+    await waitFor(() => { expect(result.current.status).toBe(status); });
+    expect(onBodyChange.mock.calls).toEqual(changed);
+    // レビュー中の書き込みを再読み込みした後に知らせる
+    expect(readsWhenAdded.every((count) => count >= 2)).toBe(true);
     expect(during).toEqual(["transcribing", finish]);
     expect(result.current.finishing).toBeUndefined();
-    expect(api.sent).toEqual(sent);
-    expect(api.added).toEqual([]);
+    expect(api.added).toEqual(added);
   });
 
   // 記録に前の設定の値が残っていても、押した終え方で処理する（正常系）
@@ -131,7 +143,7 @@ describe("useVoiceInput", () => {
     // 検証
     await waitFor(() => { expect(result.current.status).toBe("inserted"); });
     expect(onBodyChange).toHaveBeenCalledWith("確認: 案 A にする");
-    expect(api.sent).toEqual([]);
+    expect(api.added).toEqual([]);
   });
 
   // 押せない理由と 503（異常系）
@@ -183,7 +195,7 @@ describe("useVoiceInput", () => {
     server.use(
       http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "x" })),
-      http.post("/api/comments/send-now", () => HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 })),
+      http.post("/api/comments", () => HttpResponse.json({ id: "C-2", created: "2026-11-14T00:00:00+00:00", count: 3 }, { status: 201 })),
       http.put("/api/drafts", () => HttpResponse.json({ ok: true })),
     );
     const first = await renderVoice({ body: "" });
@@ -192,12 +204,12 @@ describe("useVoiceInput", () => {
     first.unmount();
     const stoppedWhileAway = media.stoppedTracks();
     await act(async () => {
-      await finishVoice({ body: "", start: 0, end: 0, finish: "submit", mounted: () => false });
+      await finishVoice({ body: "", start: 0, end: 0, finish: "submit", mounted: () => false, refreshComments: () => Promise.resolve() });
     });
     const again = await renderVoice({ body: "" });
     // 検証
     expect(stoppedWhileAway).toBe(0);
-    await waitFor(() => { expect(again.result.current.status).toBe("sent"); });
+    await waitFor(() => { expect(again.onAdded.mock.calls).toEqual([[{ count: 3, away: true }]]); });
     again.unmount();
     await startVoice({ key: "D-2#", destination: { target: "D-2", loc: null }, view: "panel", label: "D-2 へのコメント", body: "", selection: { start: 0, end: 0 } });
     const other = await renderVoice({ body: "" });
@@ -239,7 +251,6 @@ describe("useVoiceInput の修正の入力", () => {
     expect(api.edited).toEqual(Array.from({ length: edits }, () => ({ body: "確認: 案 A にする" })));
     expect(onEdited).toHaveBeenCalledTimes(editedCalls);
     expect([result.current.status, result.current.detail]).toEqual([status, detail]);
-    expect(api.sent).toEqual([]);
     expect(api.added).toEqual([]);
   });
 
@@ -283,6 +294,39 @@ describe("useVoiceInput の修正の入力", () => {
     await waitFor(() => { expect(result.current.voice).toBe(expected); });
     if (expected === "restored") expect(result.current.elapsed).toBe(42);
     else expect(result.current.voiceReason).toBe(VOICE_TEXT.restoredBusy);
+  });
+
+  // 失敗した後にやり直すと、前の失敗を先に取り除く（正常系）
+  test("use_voice_input_when_retry_after_failed", async () => {
+    // 準備
+    installFakeMedia();
+    stubDelivery();
+    // 文字起こしを終えた後は、残っている録音が無い
+    persist.listPersisted.mockResolvedValue([]);
+    persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording(), release: vi.fn() }]);
+    persist.loadPersistedAudio.mockResolvedValue(new Blob(["abc"], { type: "audio/webm;codecs=opus" }));
+    await restoreVoice({ workspace: "W-1", exists: () => true });
+    let respond: (() => void) | undefined;
+    server.use(
+      http.post("/api/transcriptions", () => HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "x" }, { status: 502 }), { once: true }),
+      http.post(
+        "/api/transcriptions",
+        () =>
+          new Promise<Response>((resolve) => {
+            respond = () => { resolve(HttpResponse.json({ text: "x" })); };
+          }),
+      ),
+    );
+    const { result } = await renderVoice({ body: "" });
+    // 実行
+    await act(() => result.current.onVoiceDone("submit"));
+    const failed = result.current.status;
+    act(() => void result.current.onVoiceDone("submit"));
+    await waitFor(() => { expect(respond).toBeDefined(); });
+    const retrying = result.current.status;
+    await act(async () => { respond?.(); await Promise.resolve(); });
+    // 検証
+    expect([failed, retrying]).toEqual(["voice-failed", "idle"]);
   });
 
   // 途切れた録音の入力欄は残っている録音と同じく出し、ほかの入力欄は押せない（正常系）

@@ -8,7 +8,7 @@ settings:
     type: str
     required: false
     default: ~/.mindmap/venv
-    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する
+    description: 常駐サーバーを動かす仮想環境のフォルダ。『常駐サーバーの起動の確認』と起動スクリプトが依存の確認に使い、その Python で常駐サーバーを起動する。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、その Python で決まりと文書を読み込む。MindStella のセッションには、セッションの管理が、常駐サーバーを動かしている仮想環境のフォルダを渡す
     env_var: MINDSTELLA_VENV
     reload: restart
     status: implemented
@@ -17,6 +17,8 @@ settings:
       - IF-489-56#
       - IF-489-27#
       - IF-489-38#
+      - IF-531-7#
+      - IF-531-2#
     notes:
       既存のユニットがあるとき: 停止中の常駐サーバーの起動は、呼び出し元の値ではなくユニットの値を使用する。変更は `mindstella server restart` で反映する
   - key: MINDSTELLA_PORT
@@ -232,13 +234,14 @@ settings:
     type: str
     required: false
     default: なし（通常のセッション）
-    description: セッションの管理が MindStella のセッションを起動するときに渡す、ワークスペースの ID
+    description: セッションの管理が MindStella のセッションを起動するときに渡す、ワークスペースの ID。『MindStella のセッションのフック』は、再開の状況を取得できない場合に、この ID でワークスペースのフォルダを探す
     env_var: MINDSTELLA_WORKSPACE
     reload: restart
     status: planned
     visibility: developer
     refs:
       - IF-531-2#
+      - IF-531-7#
   - key: MINDSTELLA_FLOW
     title: 進め方の文書の場所
     file: 環境変数

@@ -277,7 +277,7 @@ items:
   - page: MOD-489-126.ts.yaml
     summary: "レビュー中の書き込みを溜める・書き換える・削除する・まとめて送信する mutation と、下書きの保存"
   - page: MOD-489-134.ts.yaml
-    summary: "文字起こしの可否の query と、コメント・返信の入力の録音・文字起こし・すぐ送信するの props"
+    summary: "文字起こしの可否の query と、コメント・返信の入力の録音・文字起こし・レビュー中への追加の props"
   - page: MOD-489-185.py.yaml
     summary: "サーバー / 移行 / tags_to_vocabulary.py"
   - page: MOD-489-186.py.yaml
@@ -339,7 +339,7 @@ items:
   - page: MOD-958-1.py.yaml
     summary: 複数件を受ける MCP のツールの、件ごとの引数の型
   - page: MOD-489-147.py.yaml
-    summary: "レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。文字起こしの結果の書き込み 1 件は、レビュー中に溜めずにすぐスレッドへ追加する。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。"
+    summary: "レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。"
   - page: MOD-797-2.tsx.yaml
     summary: "画面設計『ローカルルールのペイン』の外枠を、詳細パネルと同じ場所・幅の右のペインに描く"
   - page: MOD-797-3.tsx.yaml
@@ -384,6 +384,8 @@ items:
     summary: "サーバー / 書き換えのまとまり / doc_completion.py"
   - page: MOD-565-2.py.yaml
     summary: "サーバー / 再開の状況 / resume.py"
+  - page: MOD-1043-1.py.yaml
+    summary: "サーバー / 再開の状況 / resume_fallback.py"
   - page: MOD-489-190.py.yaml
     summary: "サーバー / 読み書きと検証 / errors.py"
   - page: MOD-489-175.py.yaml
@@ -409,7 +411,7 @@ items:
   - page: MOD-489-160.py.yaml
     summary: "Claude Code の `SessionStart` のフックが呼ぶスクリプト。作業フォルダとその直下のワークスペースを探し、ロックを取ってスレッドの書き込みを未読に戻す。スレッドと読み書きと検証に依存する。単体テストは `tests/unit/scripts/test_reset_unread.py` に置く。"
   - page: MOD-489-169.py.yaml
-    summary: "常駐サーバーの待ち受けの `/w/{workspace}` の下で、全てのワークスペースのプレビューを配る。画面・記録・スレッド・書き換えの通知を返し、レビュー中のコメント・下書き・まとめて送信する・スレッドの状態の書き換え・スレッドの利用者の既読・設定の既定の書き換え・設定の再読み込み・書き込みをすぐ送信するを受け付ける。まとめて送信した後とすぐ送信した後は Claude Code へ入力する。文字起こしの可否を返し、受けた音声を文字起こしのインターフェースへ渡す。ビルド（雛形と記録）とコメントとスレッドと Claude Code への入力と設定の更新と文字起こしと読み書きと検証に依存する。"
+    summary: "常駐サーバーの待ち受けの `/w/{workspace}` の下で、全てのワークスペースのプレビューを配る。画面・記録・スレッド・書き換えの通知を返し、レビュー中のコメント・下書き・まとめて送信する・スレッドの状態の書き換え・スレッドの利用者の既読・設定の既定の書き換え・設定の再読み込みを受け付ける。まとめて送信した後は Claude Code へ入力する。文字起こしの可否を返し、受けた音声を文字起こしのインターフェースへ渡す。ビルド（雛形と記録）とコメントとスレッドと Claude Code への入力と設定の更新と文字起こしと読み書きと検証に依存する。"
   - page: MOD-817-1.py.yaml
     summary: "ワークスペースの `docs/`・`files/` の下のテキストのファイルのパスを解決し、大きさと UTF-8 を確認して本文を読む。"
   - page: MOD-489-177.py.yaml

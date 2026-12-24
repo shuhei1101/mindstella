@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import io
 import json
+import subprocess
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import cast, override
@@ -193,15 +194,22 @@ def test_main_server_down(capsys: pytest.CaptureFixture[str]) -> None:
     assert "[mindstella]" in capsys.readouterr().err
 
 
+def _unavailable(*_args: object) -> dict[str, object]:
+    """つながらない再開の状況。"""
+    raise OSError("refused")
+
+
 def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> None:
-    """状況を引けなければ状況なしで注入し、時点を進めない（正常系）。"""
+    """状況を引けなければ、決まりと文書の注入文を注入し、時点を進めない（正常系）。"""
     # 準備
     advanced: list[int] = []
+    rendered: list[tuple[str, Mapping[str, str]]] = []
     stdout = io.StringIO()
 
-    def unavailable(*_args: object) -> dict[str, object]:
-        """つながらない再開の状況。"""
-        raise OSError("refused")
+    def render(source: str, environ: Mapping[str, str]) -> str:
+        """呼ばれた引数を記録して、代替の注入文を返却する。"""
+        rendered.append((source, environ))
+        return "代替の注入文"
 
     # 実行
     code = session_hook.main(
@@ -210,14 +218,53 @@ def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> Non
         stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
         stdout=stdout,
         post=ignoring_args(lambda: None),
-        resume=unavailable,
+        resume=_unavailable,
         advance=lambda port, session, until_seq: advanced.append(until_seq),
+        render=render,
+    )
+    # 検証
+    assert code == 0
+    assert rendered == [("compact", ENVIRON)]
+    assert _context_of(stdout) == "代替の注入文"
+    assert advanced == []
+    assert "[mindstella]" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(subprocess.TimeoutExpired("python", 9.0), id="timeout"),
+        pytest.param(subprocess.CalledProcessError(1, "python"), id="exit-code"),
+        pytest.param(FileNotFoundError("python"), id="no-python"),
+        pytest.param(ValueError("empty"), id="empty"),
+    ],
+)
+def test_main_when_fallback_failed(capsys: pytest.CaptureFixture[str], error: Exception) -> None:
+    """決まりと文書の注入文も作れなければ、短い文を注入する（異常系）。"""
+    # 準備
+    advanced: list[int] = []
+    stdout = io.StringIO()
+
+    def fail(*_args: object) -> str:
+        """失敗する注入文の作成。"""
+        raise error
+
+    # 実行
+    code = session_hook.main(
+        ["session-start"],
+        environ=ENVIRON,
+        stdin=io.StringIO(json.dumps({"session_id": "c1", "source": "compact"})),
+        stdout=stdout,
+        post=ignoring_args(lambda: None),
+        resume=_unavailable,
+        advance=lambda port, session, until_seq: advanced.append(until_seq),
+        render=fail,
     )
     # 検証
     assert code == 0
     assert _context_of(stdout) == session_hook.fallback_context("compact", None)
     assert advanced == []
-    assert "[mindstella]" in capsys.readouterr().err
+    assert capsys.readouterr().err.count("[mindstella]") == 2
 
 
 def test_main_when_changes_overflow() -> None:
@@ -418,3 +465,47 @@ def test_main_when_balancer_account(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     )
     # 検証
     assert sent[0]["balancer_account"] == "sub6"
+
+
+def _make_venv(tmp_path: Path, script: str) -> Path:
+    """`bin/python` がシェルのスクリプトの、仮想環境の代わりのフォルダを作る。"""
+    python = tmp_path / "venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+    python.chmod(0o755)
+    return tmp_path / "venv"
+
+
+def test_render_fallback(tmp_path: Path) -> None:
+    """仮想環境の Python でスクリプトを起動し、標準出力を返却する（正常系）。"""
+    # 準備
+    venv = _make_venv(tmp_path, 'echo "注入文 $1 $2 $MINDSTELLA_WORKSPACE"')
+    # 実行
+    result = session_hook.render_fallback(
+        "compact", {"MINDSTELLA_VENV": str(venv), "MINDSTELLA_WORKSPACE": "ws-1", "PATH": "/usr/bin:/bin"}
+    )
+    # 検証
+    assert result == f"注入文 {session_hook.FALLBACK_SCRIPT} compact ws-1"
+    assert Path(session_hook.FALLBACK_SCRIPT).name == "resume_fallback.py"
+
+
+@pytest.mark.parametrize(
+    ("script", "error"),
+    [
+        pytest.param(None, FileNotFoundError, id="no-venv"),
+        pytest.param("exec sleep 30", subprocess.TimeoutExpired, id="timeout"),
+        pytest.param("exit 1", subprocess.CalledProcessError, id="exit-code"),
+        pytest.param("exit 0", ValueError, id="empty"),
+    ],
+)
+def test_render_fallback_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str | None, error: type[Exception]
+) -> None:
+    """起動できない・打ち切った・失敗した・出力が空なら例外を送出する（異常系）。"""
+    # 準備
+    monkeypatch.setattr(session_hook, "RULES_TIMEOUT_SEC", 0.2)
+    venv = tmp_path / "none" if script is None else _make_venv(tmp_path, script)
+    environ = {"MINDSTELLA_VENV": str(venv), "PATH": "/usr/bin:/bin"}
+    # 実行・検証
+    with pytest.raises(error):
+        session_hook.render_fallback("compact", environ)

@@ -138,7 +138,7 @@ elements:
       - name: body
         value: レビュー中のコメントの読み取り.drafts のうち target も thread も持たない下書き
       - name: status
-        value: レビュー中のコメントの追加（POST /w/{workspace}/api/comments）の結果。音声入力では、「送信」で終えた書き込みをすぐ送信するの結果（sent）・「挿入」で終えて入力欄へ挿入した（inserted）・録音と文字起こしと送信の失敗（voice-failed）
+        value: レビュー中のコメントの追加（POST /w/{workspace}/api/comments）の結果。音声入力では、「レビューに追加」で終えた書き込みのレビュー中のコメントの追加の結果（saved）・「挿入」で終えて入力欄へ挿入した（inserted）・録音と文字起こしとレビュー中への追加の失敗（voice-failed）
       - name: count
         value: レビュー中のコメントの追加.count
       - name: detail
@@ -155,8 +155,6 @@ elements:
         value: 録音を始めてからの秒数（画面が 1 秒ごとに進め、一時停止の間は止める）
       - name: levels
         value: 録音中のマイクの音量（画面が AnalyserNode で一定の間隔ごとに取って追加し、一時停止の間は追加しない）
-      - name: entered
-        value: 書き込みをすぐ送信する（POST /w/{workspace}/api/comments/send-now）の entered
       - name: finishing
         value: 録音を終えるときに押したボタン（画面で 1 つの音声入力の状態）
     position: 下端

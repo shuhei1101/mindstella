@@ -381,30 +381,6 @@ export const PostTranscriptionResponse = zod.object({
 
 
 /**
- * @summary 書き込み 1 件をレビュー中に溜めずにすぐスレッドへ送る
- */
-export const SendNowBody = zod.object({
-  "target": zod.string().nullish(),
-  "loc": zod.union([zod.object({
-  "kind": zod.enum(['body', 'value']),
-  "key": zod.string().optional(),
-  "quote": zod.string(),
-  "prefix": zod.string(),
-  "suffix": zod.string()
-}),zod.null()]).optional(),
-  "thread": zod.string().nullish(),
-  "body": zod.string()
-})
-
-export const SendNowResponse = zod.object({
-  "sent": zod.string(),
-  "thread": zod.string(),
-  "post": zod.string(),
-  "entered": zod.boolean()
-})
-
-
-/**
  * @summary 画面の状態のバーに出す MindStella のセッションの状態・再起動の失敗の理由・記録が無い警告
  */
 export const GetSessionResponse = zod.object({

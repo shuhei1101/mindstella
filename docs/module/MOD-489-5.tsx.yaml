@@ -6,7 +6,7 @@ components:
     title: コメントの一覧
     kind: 画面
     usecase: スレッドで話す
-    summary: '画面設計『コメントの一覧.tsx』の要素と操作を描く。パネルは部品『左のパネル』（`as="section"`・`role="dialog"`・`resizerLabel` 「コメントの一覧の幅」）で描き、スレッド・レビュー中の書き込みの画面もその中に描く。パネルとグレーアウトは `position: fixed` で、上端を CSS 変数 `--topbar-height`（無ければ 0）、下端を画面の下端にする（幅 900px 以下は補足「幅 900px 以下のパネル」）。ピン止めのボタンは、押している間は閉じた錠（`lock`）、押していない間は開いた錠（`unlock`）のアイコンにする。search の `thread`・`review` でスレッド・レビュー中の書き込みの画面に切り替える。スレッドの画面の `onClosed` では、一覧に並んでいたスレッドの ID の順を控えてから「一覧へ戻る」と同じく一覧へ戻り、再描画した後に開いていた行、無ければ控えた順で次の行、無ければ前の行、行が 1 件も無ければ空の表示へフォーカスを移す（「一覧へ戻る」では今までどおり開いていた行だけへ移す）。`tstatus`・`ttag` で絞る。絞り込みと件数は `visibleThreads`・`threadCounts`・`pendingThreads`（`MOD-489-104`）で求める。新規スレッドの入力で溜めたら、`SendForm` に渡した `formRef` の form で `focusAfterAdded` を呼び、`useFocusAfterAddTarget` が `submit` なら「レビューに追加」へ、`input` なら入力欄へフォーカスを移す'
+    summary: '画面設計『コメントの一覧.tsx』の要素と操作を描く。パネルは部品『左のパネル』（`as="section"`・`role="dialog"`・`resizerLabel` 「コメントの一覧の幅」）で描き、スレッド・レビュー中の書き込みの画面もその中に描く。パネルとグレーアウトは `position: fixed` で、上端を CSS 変数 `--topbar-height`（無ければ 0）、下端を画面の下端にする（幅 900px 以下は補足「幅 900px 以下のパネル」）。ピン止めのボタンは、押している間は閉じた錠（`lock`）、押していない間は開いた錠（`unlock`）のアイコンにする。search の `thread`・`review` でスレッド・レビュー中の書き込みの画面に切り替える。スレッドの画面の `onClosed` では、一覧に並んでいたスレッドの ID の順を控えてから「一覧へ戻る」と同じく一覧へ戻り、再描画した後に開いていた行、無ければ控えた順で次の行、無ければ前の行、行が 1 件も無ければ空の表示へフォーカスを移す（「一覧へ戻る」では今までどおり開いていた行だけへ移す）。`tstatus`・`ttag` で絞る。絞り込みと件数は `visibleThreads`・`threadCounts`・`pendingThreads`（`MOD-489-104`）で求める。新規スレッドの入力でキーボードか音声入力（`useVoiceInput` の `onAdded`）で溜めたら、どちらも `status` を `saved`・`count` を件数にし、`SendForm` に渡した `formRef` の form で `focusAfterAdded` を呼び、`useFocusAfterAddTarget` が `submit` なら「レビューに追加」へ、`input` なら入力欄へフォーカスを移す（`onAdded` の `away` が真の場合は移さない）'
     refs:
       - SCR-489-2#
     unit_tests:
@@ -82,6 +82,12 @@ components:
         condition: '`parametrize`: `inert` が真 / 偽'
         mock: MSW
         expected: パネルが `inert` を持つ / 持たない
+      - name: test_comments_panel_when_voice
+        case: 正常
+        summary: 音声で新規スレッドの書き込みをレビュー中に溜める
+        condition: '新規スレッドの入力でマイクを押して「レビューに追加」。`POST /api/transcriptions` が `{text: x}`、`POST /api/comments` が 201・`count: 3`。`parametrize`: `useFocusAfterAddTarget` が `input` / `submit`'
+        mock: MSW と `vi.stubGlobal`
+        expected: '`POST /api/comments` が `body: x` で 1 回呼ばれ、入力欄が空で「レビューに追加しました（レビュー中 3 件）。」。フォーカスが入力欄 / 「レビューに追加」にあり、`submit` では「レビューに追加」を押した後に入力欄が `focus` を受けない'
     container: frontend/src/features/comments/comments-panel/comments-panel.tsx
 notes:
   単体テスト: 同じフォルダの `comments-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）

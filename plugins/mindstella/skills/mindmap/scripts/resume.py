@@ -84,6 +84,32 @@ def summarize_resume(
     return status
 
 
+def unavailable_context(
+    source: str, *, rows: list[rules.Rule], docs: list[CompactDoc], flow: dict[str, str] | None
+) -> str:
+    """再開の状況を取得できない場合の、決まり・圧縮の後の文書・進め方の文書の場所のみを持つ注入文を描く。"""
+    trigger = _trigger_of(source)
+    # 取得できなかった状況は、件数 0 と空の並びにして描かない（awaiting_threads の None が、取得できなかったことを表す）
+    status: dict[str, object] = {
+        "trigger": trigger,
+        "awaiting_threads": None,
+        "user_choices": 0,
+        "flow": flow,
+        "migration": None,
+        "until_seq": 0,
+        "rules": [rule.to_dict() for rule in rows],
+        "compact_docs": [],
+    }
+    for key in ("changed", "removed", "needs_review", "in_progress"):
+        status[key] = []
+        status[f"{key}_more"] = 0
+    # 圧縮の後: 文書を上限に収めて入れる
+    if trigger == "compact":
+        context, _handled = fit_compact_docs(status, docs)
+        return context
+    return render_context(status)
+
+
 def _trigger_of(source: str) -> Literal["startup", "resume", "compact"]:
     """SessionStart の source を契機にする（startup・compact のほか resume・clear は再開）。"""
     if source == "startup":

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import cast
@@ -133,6 +134,8 @@ def test_normal(session_world: SessionWorld) -> None:
     assert as_dict(record["env"])["MINDSTELLA_SESSION"] == body["session"]
     assert as_dict(record["env"])["MINDSTELLA_WORKSPACE"] == workspace_id
     assert as_dict(record["env"])["MINDSTELLA_FLOW"] == "aituber#flow-script"
+    # 常駐サーバーは、テストを動かす Python の仮想環境で起動している
+    assert as_dict(record["env"])["MINDSTELLA_VENV"] == sys.prefix
     session = world.read_session(workspace_id)
     assert session is not None
     assert session["status"] == "running"

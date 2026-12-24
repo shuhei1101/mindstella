@@ -91,14 +91,14 @@ describe("ReviewView の修正の音声入力", () => {
     // 準備
     installFakeMedia();
     installFakeWakeLock();
-    const sent: unknown[] = [];
+    const added: unknown[] = [];
     server.use(
       http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })),
       http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
-      http.post("/api/comments/send-now", async ({ request }) => {
-        sent.push(await request.json());
-        return HttpResponse.json({ sent: "t", thread: "TH-1", post: "TH-1-1", entered: true }, { status: 201 });
+      http.post("/api/comments", async ({ request }) => {
+        added.push(await request.json());
+        return HttpResponse.json({ id: "C-9", created: "t", count: 3 }, { status: 201 });
       }),
     );
     renderRoute("/?panel=comments&review=1");
@@ -111,7 +111,7 @@ describe("ReviewView の修正の音声入力", () => {
     // 検証
     await waitFor(() => { expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: /の本文$/ }).value).toContain("案 A にする"); });
     expect(screen.getByText("文字起こしの結果を挿入しました。")).toBeInTheDocument();
-    expect(sent).toEqual([]);
+    expect(added).toEqual([]);
   });
 
   // 「修正」で終えたら挿入した全文で書き込みを修正し、行を閉じてその行の修正のボタンへフォーカスを移す（正常系）

@@ -312,7 +312,7 @@ functions:
     usecase: 変更履歴の時点を選ぶ
     scope: public
     summary: '`turn_point.json` を一時ファイルから置き換えて書く（フォルダが無ければ作る）'
-    description: 呼ぶ側（まとめて送信する・すぐ送信する）がワークスペースの書き換えの鍵を取る
+    description: 呼ぶ側（まとめて送信する）がワークスペースの書き換えの鍵を取る
     args:
       - name: root
         type: Path

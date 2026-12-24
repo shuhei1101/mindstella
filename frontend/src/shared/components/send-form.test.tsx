@@ -82,16 +82,15 @@ describe("SendForm", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] canvas')).toHaveLength(1);
     expect(screen.getByRole("button", { name: "挿入" })).toHaveFocus();
-    expect(voiceButtonNames()).toEqual(["一時停止", "挿入", "送信"]);
-    for (const name of ["一時停止", "挿入", "送信"]) expect(screen.getByRole("button", { name })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "レビューに追加" })).toBeNull();
+    expect(voiceButtonNames()).toEqual(["一時停止", "挿入", "レビューに追加"]);
+    for (const name of ["一時停止", "挿入", "レビューに追加"]) expect(screen.getByRole("button", { name })).toBeEnabled();
     expect(screen.getByText("1:12")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("status")).toHaveTextContent("録音中");
     rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="transcribing" finishing="insert" onSubmit={vi.fn()} onInput={vi.fn()} />);
-    for (const name of ["一時停止", "文字起こし中", "送信"]) expect(screen.getByRole("button", { name })).toBeDisabled();
+    for (const name of ["一時停止", "文字起こし中", "レビューに追加"]) expect(screen.getByRole("button", { name })).toBeDisabled();
     expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="paused" elapsed={72} levels={[0.2, 0.8]} onSubmit={vi.fn()} onInput={vi.fn()} />);
-    expect(voiceButtonNames()).toEqual(["録音を取り消す", "再開", "挿入", "送信"]);
+    expect(voiceButtonNames()).toEqual(["録音を取り消す", "再開", "挿入", "レビューに追加"]);
     expect(screen.getByText("1:12")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("status")).toHaveTextContent("一時停止中");
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -114,7 +113,7 @@ describe("SendForm", () => {
     rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="recording" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "一時停止" }));
     await userEvent.click(screen.getByRole("button", { name: "挿入" }));
-    await userEvent.click(screen.getByRole("button", { name: "送信" }));
+    await userEvent.click(screen.getByRole("button", { name: "レビューに追加" }));
     rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="paused" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "再開" }));
     // 実行: 確認のモーダルで「キャンセル」
@@ -129,7 +128,7 @@ describe("SendForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "録音を取り消す" }));
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "録音を取り消す" }));
     await userEvent.click(screen.getByRole("button", { name: "挿入" }));
-    await userEvent.click(screen.getByRole("button", { name: "送信" }));
+    await userEvent.click(screen.getByRole("button", { name: "レビューに追加" }));
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="disabled" voiceReason="理由" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
     // 検証
@@ -192,7 +191,7 @@ describe("SendForm", () => {
 
   // 文字起こし中は押したボタンの位置に回るマーカーを出す（正常系）
   test.each([
-    { finishing: "insert" as const, names: ["一時停止", "文字起こし中", "送信"] },
+    { finishing: "insert" as const, names: ["一時停止", "文字起こし中", "レビューに追加"] },
     { finishing: "submit" as const, names: ["一時停止", "挿入", "文字起こし中"] },
   ])("send_form_when_transcribing ($finishing)", ({ finishing, names }) => {
     // 準備と実行
@@ -205,21 +204,27 @@ describe("SendForm", () => {
     expect(container.querySelector('[data-focus="voice-insert"]')).toBeNull();
   });
 
-  // 入力欄へ戻さない設定で、文字起こしの結果を送信した後は「レビューに追加」へフォーカスを移す（正常系）
+  // 右端のボタンで終えた後は、失敗した場合のみ入力欄へフォーカスを移す（正常系）
   test.each([
-    { status: "sent" as const, expected: "submit" },
-    { status: "inserted" as const, expected: "input" },
-  ])("send_form_when_sent_focus_submit ($status)", ({ status, expected }) => {
+    { name: "insert", finishing: "insert" as const, steps: [{ voice: "idle", status: "inserted" }] as const, focuses: 1 },
+    { name: "saved", finishing: "submit" as const, steps: [{ voice: "idle", status: "idle" }, { voice: "idle", status: "saved" }] as const, focuses: 0 },
+    { name: "failed_later", finishing: "submit" as const, steps: [{ voice: "idle", status: "idle" }, { voice: "idle", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "failed_at_once", finishing: "submit" as const, steps: [{ voice: "idle", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "stopped_later", finishing: "submit" as const, steps: [{ voice: "idle", status: "idle" }, { voice: "disabled", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "stopped_at_once", finishing: "submit" as const, steps: [{ voice: "disabled", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "restored_submit", finishing: "submit" as const, steps: [{ voice: "restored", status: "idle" }, { voice: "restored", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "restored_insert", finishing: "insert" as const, steps: [{ voice: "restored", status: "idle" }, { voice: "restored", status: "voice-failed" }] as const, focuses: 1 },
+    { name: "other_input", finishing: "submit" as const, steps: [{ voice: "disabled", status: "idle" }, { voice: "disabled", status: "voice-failed" }] as const, focuses: 0 },
+  ])("send_form_when_voice_finished_focus ($name)", ({ finishing, steps, focuses }) => {
     // 準備
-    focusTarget.current = "submit";
-    const props = { target: "D-1", loc: null, onSubmit: vi.fn(), onInput: vi.fn() };
-    const { rerender } = render(<SendForm {...props} body="確認: " status="idle" voice="transcribing" />);
+    const props = { target: "D-1", loc: null, body: "確認: ", onSubmit: vi.fn(), onInput: vi.fn() };
+    const { rerender } = render(<SendForm {...props} status="idle" voice="transcribing" finishing={finishing} />);
+    const focused = vi.fn();
+    screen.getByRole("textbox").addEventListener("focus", focused);
     // 実行
-    rerender(<SendForm {...props} body={status === "inserted" ? "確認: でよい" : ""} status={status} voice="idle" />);
+    steps.forEach((step) => { rerender(<SendForm {...props} {...step} />); });
     // 検証
-    const focused = expected === "submit" ? screen.getByRole("button", { name: "レビューに追加" }) : screen.getByRole("textbox");
-    expect(focused).toHaveFocus();
-    focusTarget.current = "input";
+    expect(focused).toHaveBeenCalledTimes(focuses);
   });
 
   // 残っている録音の失敗の理由を、案内の代わりに出す（異常系）
@@ -232,7 +237,7 @@ describe("SendForm", () => {
     // 検証
     expect(screen.getByRole("status")).toHaveTextContent(message);
     expect(screen.queryByText(/残っている録音（0:42）/)).toBeNull();
-    expect(voiceButtonNames()).toEqual(["残っている録音を破棄", "挿入", "送信"]);
+    expect(voiceButtonNames()).toEqual(["残っている録音を破棄", "挿入", "レビューに追加"]);
   });
 
   // 残っている録音の入力欄で、破棄の確認と終え方の 2 つを出す（正常系）
@@ -240,7 +245,7 @@ describe("SendForm", () => {
     { name: "discard", clicks: ["残っている録音を破棄", "録音を破棄"], cancels: 1, done: [] },
     { name: "keep", clicks: ["残っている録音を破棄", "キャンセル"], cancels: 0, done: [] },
     { name: "insert", clicks: ["挿入"], cancels: 0, done: [["insert"]] },
-    { name: "submit", clicks: ["送信"], cancels: 0, done: [["submit"]] },
+    { name: "submit", clicks: ["レビューに追加"], cancels: 0, done: [["submit"]] },
   ])("send_form_when_restored ($name)", async ({ clicks, cancels, done }) => {
     // 準備
     const onVoiceCancel = vi.fn();

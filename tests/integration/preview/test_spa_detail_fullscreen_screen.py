@@ -15,13 +15,13 @@ from preview_fixture_types import WriteExternalPreview, WritePreview, WriteRevie
 from workspace_fixtures import MakeComment, WriteComments
 from preview_spa_helpers import assert_bottom_aligned, open_spa
 from preview_voice_helpers import (
+    ADDED_TEXT,
+    ADD_BUTTON,
     FAKE_MIC_SCRIPT,
     RECORDING_BUTTONS,
-    SEND_BUTTON,
-    SENT_TEXT,
     VOICE_TIMEOUT_MS,
     assert_mic_blocked_after_click,
-    read_posts,
+    read_review_comments,
     start_recording,
     wait_transcription_status,
 )
@@ -64,13 +64,13 @@ def test_voice_input_when_service_stopped(
     assert_mic_blocked_after_click(page.locator("[role=dialog] form[data-id='D-1']"), "[role=status]")
 
 
-def test_voice_input_sent(
+def test_voice_input_added(
     page: Page,
     make_item: _MakeItem,
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
-    """全画面のコメントの入力でも、録音中は一時停止・「挿入」・「送信」を並べ、「送信」で文字起こしの結果をその項目へのスレッドの書き込みにして入力欄を空にする（正常系）。"""
+    """全画面のコメントの入力でも、録音中は一時停止・「挿入」・「レビューに追加」を並べ、「レビューに追加」で文字起こしの結果をその項目へのコメントとしてレビュー中に溜めて入力欄を空にする（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
@@ -79,13 +79,13 @@ def test_voice_input_sent(
         open_spa(page, url, "?tab=decisions&id=D-1&full=1")
     form = page.locator("[role=dialog] form[data-id='D-1']")
     start_recording(form)
-    assert_voice_buttons(form, [*RECORDING_BUTTONS, SEND_BUTTON])
+    assert_voice_buttons(form, [*RECORDING_BUTTONS, ADD_BUTTON])
     # 実行
-    form.get_by_role("button", name="送信", exact=True).click()
+    form.get_by_role("button", name="レビューに追加", exact=True).click()
     # 検証
-    expect(form.locator("[role=status]")).to_have_text(SENT_TEXT, timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("[role=status]")).to_have_text(ADDED_TEXT, timeout=VOICE_TIMEOUT_MS)
     expect(form.locator("textarea")).to_have_value("")
-    assert read_posts(root) == [("D-1", "user", "案 A にする")]
+    assert read_review_comments(root) == [("D-1", None, "案 A にする")]
 
 
 @pytest.mark.parametrize(

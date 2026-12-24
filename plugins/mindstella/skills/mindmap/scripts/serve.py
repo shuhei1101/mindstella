@@ -42,7 +42,6 @@ from comments import (
     list_review,
     save_draft,
     send_comments,
-    send_now,
     update_comment,
 )
 from edits import add_edit, delete_edit, list_edits, save_edits
@@ -118,7 +117,6 @@ from text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
 from threads import (
     THREADS_FILE,
     edit_threads,
-    SentPost,
     load_threads,
     mark_seen,
     set_thread_status,
@@ -202,9 +200,6 @@ _RELOAD_LOG_EVENT_PATTERN = re.compile(r"^[a-z_]{1,64}$")
 
 # 読み込み直しの記録の `phase` の値
 _RELOAD_LOG_PHASES = frozenset({"recording", "paused", "transcribing", None})
-
-# POST で書き込み 1 件をすぐスレッドへ送信するパス
-SEND_NOW_PATH = "/api/comments/send-now"
 
 
 # レビュー中のコメント・まとめて送信する・下書きのパス
@@ -926,7 +921,7 @@ class PreviewEndpoint:
         return await _call(call)
 
     async def _post(self, request: Request, context: ServeContext, path: str, base: str) -> StarletteResponse:
-        """設定の再読み込み・保存待ちの編集・既読・コメント・まとめて送信する・すぐ送信する・文字起こしへ振り分ける。"""
+        """設定の再読み込み・保存待ちの編集・既読・コメント・まとめて送信する・文字起こしへ振り分ける。"""
         origin = request.headers.get("origin")
         seen_thread_id = _seen_thread_id_of(path)
         if path == _CONFIG_RELOAD_PATH:
@@ -968,17 +963,6 @@ class PreviewEndpoint:
                 context,
                 lambda root, data: _sent_body(
                     *send_comments(root, data, external_body=_external_body_of(context))
-                ),
-                HTTPStatus.CREATED,
-                after=lambda body: _entered_body(context, body),
-            )
-        if path == SEND_NOW_PATH:
-            # まとめて送信するのと同じく、鍵を解除した後に Claude Code へ入力する（件数は 1）
-            return await _write(
-                request,
-                context,
-                lambda root, data: _sent_now_body(
-                    *send_now(root, data, external_body=_external_body_of(context))
                 ),
                 HTTPStatus.CREATED,
                 after=lambda body: _entered_body(context, body),
@@ -2201,21 +2185,16 @@ def _sent_body(sent: str, items: list[SentItem]) -> dict[str, object]:
 def _entered_body(context: ServeContext, body: dict[str, object]) -> dict[str, object]:
     """まとめて送信した応答の本文に、Claude Code へ入力したか（`entered`）と再起動したか（`restarted`）を追加する。"""
     targets = context.input_targets
-    # まとめて送信するはスレッドへ送信した件数と案の選択の件数、すぐ送信するは 1 件
+    # スレッドへ送信した件数と案の選択の件数
     rows = body.get("items")
     sent = [row for row in rows if is_dict(row)] if is_list(rows) else []
-    count = 1 if rows is None else sum(1 for row in sent if row.get("thread") is not None)
-    choices = 0 if rows is None else sum(1 for row in sent if row.get("decision") is not None)
+    count = sum(1 for row in sent if row.get("thread") is not None)
+    choices = sum(1 for row in sent if row.get("decision") is not None)
     # 宛先の台帳が無い: 入力しない
     if targets is None:
         return {**body, "entered": False, "restarted": False}
     entered, restarted = targets.enter_or_restart(context.root, count, choices=choices)
     return {**body, "entered": entered, "restarted": restarted}
-
-
-def _sent_now_body(sent: str, post: SentPost) -> dict[str, object]:
-    """すぐ送信した応答の本文を作る。"""
-    return {"sent": sent, "thread": post.thread, "post": post.post}
 
 
 def _updated_body(comment: ReviewComment) -> dict[str, object]:
@@ -2237,7 +2216,7 @@ def _comment_id_of(path: str | None) -> str | None:
     """`/api/comments/{id}` のパスからコメントの ID を取り出す（送信するインターフェースの `send` は ID でない）。"""
     prefix = f"{COMMENTS_PATH}/"
     # 別のパス
-    if path is None or not path.startswith(prefix) or path in (SEND_PATH, SEND_NOW_PATH):
+    if path is None or not path.startswith(prefix) or path == SEND_PATH:
         return None
     return unquote(path.removeprefix(prefix))
 

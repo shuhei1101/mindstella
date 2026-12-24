@@ -1,0 +1,172 @@
+id: MOD-1043-1
+title: サーバー / 再開の状況 / resume_fallback.py
+lead: 『再開の状況』を取得できない場合に、MindStella のセッションのフックが仮想環境の Python で起動する子プロセス。決まりと、圧縮の後に注入する文書のみから注入文を作り、標準出力へ返却する。フックの代替の注入文を変更する際に参照する。
+visibility: internal
+data_models:
+  - name: _CliArgs
+    title: コマンドの引数
+    container: plugins/mindstella/skills/mindmap/scripts/resume_fallback.py
+    usecase: 起動と再開
+    role: DTO
+    summary: '`main` が argparse で解析した引数'
+    description: 値を持たない注釈のみのクラス（『[エントリーポイント](id:MOD-489-156)』の補足の「外部の値の型」）
+    inherits: argparse.Namespace
+    properties:
+      - name: source
+        type: str
+        description: SessionStart の `source`
+functions:
+  - name: main
+    title: 代替の注入文を出力する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/resume_fallback.py
+    usecase: 起動と再開
+    scope: public
+    summary: ワークスペースのフォルダを特定し、決まりと文書を読み込んで描いた注入文を標準出力へ出力する。ワークスペースを特定できない場合も、共通の決まりのみで続ける
+    description: 常駐サーバーと project-index を呼ばず、記録・スレッド・変更の履歴を読み込まない。ファイルは書き換えない
+    args:
+      - name: argv
+        type: list[str] | None
+        required: false
+        default: None
+        passing: positional
+        description: '`[source]`'
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 環境変数（`MINDSTELLA_WORKSPACE`・`MINDSTELLA_FLOW`・`PROJECT_INDEX_CONFIG`・`XDG_CONFIG_HOME`）
+      - name: stdout
+        type: TextIO
+        required: false
+        default: sys.stdout
+        passing: keyword
+        description: 注入文の出力先
+    returns:
+      type: int
+      description: 0。注入文を描けない例外は捕まえず、終了コード 1 で終わる（フックが短い文に切り替える）
+    process: |-
+      1. `find_root` でワークスペースのフォルダを特定する（特定できなければ `None`）
+      2. 決まりを読み込む（『rules.py』の `load_rules(root, environ=environ)`。`root` が `None` なら共通の決まりのみ）
+      3. `source` が `compact` で `root` がある場合、`compact_paths` のパスの文書を読み込む（『resume.py』の `load_compact_docs`）。それ以外は空の並び
+      4. `MINDSTELLA_FLOW`（`{配信元の ID}#{文書の ID}`）を最初の `#` で分け、`{source, doc}` にする（無いか空なら `None`）
+      5. 『resume.py』の `unavailable_context` で注入文を描き、標準出力へ出力して 0 を返却する
+    callees:
+      - MOD-1043-1#functions[find_root]
+      - MOD-1043-1#functions[compact_paths]
+      - MOD-752-2#functions[load_rules]
+      - MOD-565-2#functions[load_compact_docs]
+      - MOD-565-2#functions[unavailable_context]
+    refs:
+      - IF-531-7#constraints[決まりと文書の読み込み]
+    unit_tests:
+      - name: test_main
+        case: 正常
+        summary: 圧縮では、決まり・文書・進め方の文書の場所を持つ注入文を出力する
+        condition: '`[compact]`。共通の決まり R1、ワークスペースのみの決まり R2 と `compact_docs: [docs/M1.md]` を持つワークスペース。その ID の行を持つ端末の設定のファイル。`MINDSTELLA_FLOW` が `src#doc`'
+        mock: なし（一時フォルダ）
+        expected: 0 を返却し、標準出力が `圧縮`・R1・R2（この順）・M1 の本文・`src`・`doc` を持つ。ワークスペースの全てのファイルの中身が呼ぶ前と同じ
+      - name: test_main_when_resume
+        case: 正常
+        summary: 圧縮でない契機では文書を入れない
+        condition: '`parametrize`: `[resume]` / `[startup]`。ほかは `test_main` と同じ'
+        mock: なし（一時フォルダ）
+        expected: '`再開` / `起動` と R1・R2 を持ち、M1 の本文と参照し直す指示の行を持たない'
+      - name: test_main_when_workspace_unresolved
+        case: 異常
+        summary: ワークスペースを特定できなければ共通の決まりのみで続ける
+        condition: '`[compact]`。`parametrize`: 端末の設定のファイルが無い / 端末の設定のファイルが UTF-8 でない / ID の行が無い / `MINDSTELLA_WORKSPACE` が無い'
+        mock: なし（一時フォルダ）
+        expected: 0 を返却し、R1 と `src`・`doc` を持ち、R2 と M1 を持たない。標準エラーに `[mindstella]` の行がある
+        exception: ワークスペースを特定できない
+      - name: test_main_when_records_broken
+        case: 正常
+        summary: 記録が壊れていても注入文を出力する
+        condition: '`[compact]`。ワークスペースの `decisions.yaml`・`threads.yaml`・`changes.yaml` が YAML として読み込めない'
+        mock: なし（一時フォルダ）
+        expected: 0 を返却し、R1・R2・M1 の本文を持つ
+  - name: find_root
+    title: ワークスペースのフォルダを特定する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/resume_fallback.py
+    usecase: 起動と再開
+    scope: public
+    summary: 端末の設定のファイルの配信元の行から、`MINDSTELLA_WORKSPACE` の ID のワークスペースのフォルダを返却する。特定できなければ標準エラーに理由を 1 行出力して `None`
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数
+    returns:
+      type: Path | None
+      description: ワークスペースのフォルダ
+    process: |-
+      1. `MINDSTELLA_WORKSPACE` が無い場合、理由を出力して `None` を返却する
+      2. 『project_index.py』の `settings_file`・`read_source_rows` で行を読み込む
+         - `ProjectIndexError`・`UnicodeDecodeError`（UTF-8 でない）の場合、理由を出力して `None` を返却する
+      3. `{"sources": 行の並び}` を `find_source_row` に指定して ID の行を検索し、`workspace_folder` のフォルダを返却する
+         - 行が無い場合、理由を出力して `None` を返却する
+    callees:
+      - MOD-531-2#functions[settings_file]
+      - MOD-531-2#functions[read_source_rows]
+      - MOD-531-2#functions[find_source_row]
+      - MOD-531-2#functions[workspace_folder]
+    refs:
+      - IF-531-7#constraints[ワークスペースのフォルダの特定]
+    unit_tests:
+      - name: test_find_root
+        case: 正常
+        summary: ID の行のフォルダを返却する
+        condition: 端末の設定のファイルに 2 つの行。`MINDSTELLA_WORKSPACE` が 2 件目の ID
+        mock: なし（一時フォルダ）
+        expected: 2 件目の `config` の 2 つ上のフォルダ
+  - name: compact_paths
+    title: 圧縮の後に注入する文書のパス
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/resume_fallback.py
+    usecase: 起動と再開
+    scope: public
+    summary: ワークスペースの `config.yaml` のみを読み込み、`compact_docs` のうち文字列の要素を並びの順に返却する。読み込めなければ標準エラーに理由を出力して空の並び
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: list[str]
+      description: 設定に記載したままのパス
+    process: |-
+      1. 『store.py』の `check_settings` で設定を読み込む
+         - `WorkspaceNotFoundError`・`OSError`・`UnicodeDecodeError`（UTF-8 でない）の場合、理由を出力して空の並びを返却する
+         - 問題がある場合、問題ごとに理由を出力する
+      2. `compact_docs` が並びでなければ空の並び、並びなら文字列の要素を返却する
+    unit_tests:
+      - name: test_compact_paths
+        case: 正常
+        summary: 文字列の要素のみを並びの順に返却する
+        condition: '`parametrize`: `[docs/M2.md, docs/M1.md]` / `compact_docs` が無い / `docs/M1.md`（並びでない）'
+        mock: なし（一時フォルダ）
+        expected: '`[docs/M2.md, docs/M1.md]` / 空 / 空'
+      - name: test_compact_paths_when_unreadable
+        case: 異常
+        summary: 設定を読み込めなければ理由を出力して空の並び
+        condition: '`parametrize`: `config.yaml` が無い / YAML として読み込めない / UTF-8 でない'
+        mock: なし（一時フォルダ）
+        expected: 空の並びで、標準エラーに `[mindstella]` の行がある
+        exception: 設定を読み込めない
+refs:
+  - IF-531-7#
+  - NFR-489-1#requirements[決まりと文書の読み込みの上限]
+notes:
+  ログ: '`logging` を使用せず、続けられる失敗の理由は `[mindstella] {理由}` の 1 行を標準エラーへ `print` で出力する。標準出力には注入文のみを出力する（フックがそのまま注入するため）'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 子プロセスのスクリプト（`resume_fallback.py`） | fallback・代替・注入・子プロセス・subprocess | `launch.py`（仮想環境の Python で起動する起動の手助け）・`session_hook.py`（標準ライブラリのみ） | 別に新規作成する。`launch.py` は起動のコマンドの処理で役割が異なり、`session_hook.py` は YAML を読み込めない |
+    | `find_root` | workspace_folder・find_source_row・settings_file・`_session_workspace` | 『project_index.py』の 4 つの関数、『sessions.py』の `_session_workspace` | 4 つの関数を使用する。`_session_workspace` は project-index の API へ問い合わせるため使用しない |
+    | `compact_paths` | compact_docs・check_settings・load_workspace | 『store.py』の `check_settings`・`load_workspace` | `check_settings` を使用する。`load_workspace` は記録も読み込むため使用しない |
+test_files:
+  - tests/unit/scripts/test_resume_fallback.py

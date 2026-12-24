@@ -249,12 +249,15 @@ def build_env(
     *,
     has_balancer: bool,
     balancer_url: str | None = None,
+    venv_dir: str = sys.prefix,
 ) -> dict[str, str]:
     """MindStella のセッションに引き渡す環境変数を作る。"""
     env = {
         "MINDSTELLA_SESSION": session_id,
         "MINDSTELLA_WORKSPACE": workspace_id,
         "MINDSTELLA_PORT": str(port),
+        # フックが子プロセスの起動に使用する、常駐サーバーを動かしている仮想環境のフォルダ
+        "MINDSTELLA_VENV": venv_dir,
     }
     if flow is not None:
         env["MINDSTELLA_FLOW"] = f"{flow['source']}#{flow['doc']}"

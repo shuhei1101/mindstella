@@ -175,7 +175,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert cast(object, page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
 
-# 音声入力の結果の行（録音中・文字起こし中・送信・挿入・失敗）を読み込む場所
+# 音声入力の結果の行（録音中・文字起こし中・挿入・失敗）を読み込む場所
 VOICE_MESSAGE = "form [role=status]"
 
 # 最も狭い幅（Storybook の画面幅を 320px にしたときの幅と高さ）
@@ -183,22 +183,22 @@ NARROWEST_WIDTH = 320
 NARROWEST_HEIGHT = 640
 
 # 録音中に左から並べるボタンの読み上げの名前とツールチップ
-RECORDING_BUTTONS = [("一時停止", "録音を一時停止"), ("挿入", "文字起こしして挿入"), ("送信", "文字起こしして送信")]
+RECORDING_BUTTONS = [("一時停止", "録音を一時停止"), ("挿入", "文字起こしして挿入"), ("レビューに追加", "文字起こししてレビューに追加")]
 
 # 一時停止中に左から並べるボタンの読み上げの名前とツールチップ
 PAUSED_BUTTONS = [
     ("録音を取り消す", "録音を取り消す"),
     ("再開", "録音を再開"),
     ("挿入", "文字起こしして挿入"),
-    ("送信", "文字起こしして送信"),
+    ("レビューに追加", "文字起こししてレビューに追加"),
 ]
 
 # 残っている録音があるときに左から並べるボタンの読み上げの名前とツールチップ
-RESTORED_BUTTONS = [("残っている録音を破棄", "残っている録音を破棄"), ("挿入", "文字起こしして挿入"), ("送信", "文字起こしして送信")]
+RESTORED_BUTTONS = [("残っている録音を破棄", "残っている録音を破棄"), ("挿入", "文字起こしして挿入"), ("レビューに追加", "文字起こししてレビューに追加")]
 
 
 def assert_recording_buttons(page: Page) -> None:
-    """マイクと「レビューに追加」の位置に、左から「一時停止」・「挿入」・塗りの「送信」を波形と同じ高さで並べ、入力欄を隠して読み上げない波形を出す。"""
+    """録音していない場合のボタンの位置に、左から「一時停止」・「挿入」・塗りの「レビューに追加」を波形と同じ高さで並べ、入力欄を隠して読み上げない波形を出す。"""
     form = page.locator("form")
     assert_voice_buttons(form, RECORDING_BUTTONS)
     expect(page.locator("textarea")).to_be_hidden()
@@ -232,7 +232,7 @@ def assert_mic_ready(page: Page) -> None:
 
 
 def test_recording(open_story: OpenStory) -> None:
-    """録音中。マイクと「レビューに追加」の位置に左から「一時停止」・「挿入」・塗りの「送信」を並べ、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
+    """録音中。録音していない場合のボタンの位置に左から「一時停止」・「挿入」・塗りの「レビューに追加」を並べ、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--recording")
     # 検証
@@ -244,7 +244,7 @@ def test_recording(open_story: OpenStory) -> None:
 
 
 def test_transcribing(open_story: OpenStory) -> None:
-    """「送信」を押した後の文字起こし中。3 つのボタンを押せなくし、「送信」の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
+    """「レビューに追加」を押した後の文字起こし中。3 つのボタンを押せなくし、「レビューに追加」の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--transcribing")
     # 検証
@@ -254,25 +254,6 @@ def test_transcribing(open_story: OpenStory) -> None:
         pressed=2,
     )
     assert page.input_value("textarea") == "確認: "
-
-
-def test_sent(open_story: OpenStory) -> None:
-    """送信した。入力欄を空にし、元のボタンに戻して「送信し、Claude Code へ入力しました。」（正常系）。"""
-    # 準備・実行
-    page = open_story("comments-replyform--sent")
-    # 検証
-    assert page.inner_text(VOICE_MESSAGE).strip() == "送信し、Claude Code へ入力しました。"
-    assert page.input_value("textarea") == ""
-    assert_mic_ready(page)
-
-
-def test_sent_not_entered(open_story: OpenStory) -> None:
-    """送信したが Claude Code へ入力しなかった。「送信しました。Claude Code へは入力していません。」（正常系）。"""
-    # 準備・実行
-    page = open_story("comments-replyform--sent-not-entered")
-    # 検証
-    assert page.inner_text(VOICE_MESSAGE).strip() == "送信しました。Claude Code へは入力していません。"
-
 
 
 def test_inserted(open_story: OpenStory) -> None:
@@ -305,7 +286,7 @@ def test_voice_failed(open_story: OpenStory) -> None:
 
 
 def test_recording_narrow(open_story: OpenStory) -> None:
-    """最も狭い幅（320px）の録音中。「一時停止」・「挿入」・「送信」は同じ高さで、入力欄の右に並んだまま収まり、枠を超える 80 本の棒は同じ幅と間隔のまま並ぶ（正常系）。"""
+    """最も狭い幅（320px）の録音中。「一時停止」・「挿入」・「レビューに追加」は同じ高さで、入力欄の右に並んだまま収まり、枠を超える 80 本の棒は同じ幅と間隔のまま並ぶ（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--recording-narrow")
     page.set_viewport_size({"width": NARROWEST_WIDTH, "height": NARROWEST_HEIGHT})
@@ -331,7 +312,7 @@ def test_voice_busy(open_story: OpenStory) -> None:
 
 
 def test_paused(open_story: OpenStory) -> None:
-    """一時停止中。コメントの入力と同じく「録音を取り消す」・「再開」・「挿入」・「送信」を並べ、止まった経過の時間と読み上げの「一時停止中」を出す（正常系）。"""
+    """一時停止中。コメントの入力と同じく「録音を取り消す」・「再開」・「挿入」・「レビューに追加」を並べ、止まった経過の時間と読み上げの「一時停止中」を出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--paused")
     # 検証
@@ -343,7 +324,7 @@ def test_paused(open_story: OpenStory) -> None:
 
 
 def test_restored(open_story: OpenStory) -> None:
-    """読み込み直した後に、返信の入力の残っている録音がある。左から「残っている録音を破棄」・「挿入」・「送信」を並べ、結果の行に録音の長さの案内を出す（正常系）。"""
+    """読み込み直した後に、返信の入力の残っている録音がある。左から「残っている録音を破棄」・「挿入」・「レビューに追加」を並べ、結果の行に録音の長さの案内を出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--restored")
     # 検証

@@ -82,7 +82,7 @@ def assert_field_height(form: Locator, buttons: Locator) -> None:
 
 
 def assert_voice_buttons(form: Locator, expected: list[tuple[str, str]]) -> None:
-    """左から (名前, ツールチップ) の順に、押せるボタンを入力欄と同じ高さで並べ、右端のボタンだけを塗る。マイクと「レビューに追加」は出さない。"""
+    """左から (名前, ツールチップ) の順に、押せるボタンを入力欄と同じ高さで並べ、右端のボタンだけを塗る。マイクと、録音していない場合の右端のボタンは出さない。"""
     # 直前に押した位置のマウスを外し、ホバーの色を比べないようにする
     form.page.mouse.move(0, 0)
     looks = read_buttons(voice_buttons(form))
@@ -92,7 +92,8 @@ def assert_voice_buttons(form: Locator, expected: list[tuple[str, str]]) -> None
     assert looks[-1]["background"] != looks[0]["background"]
     assert_field_height(form, voice_buttons(form))
     expect(form.get_by_role("button", name="音声で入力")).to_have_count(0)
-    expect(form.get_by_role("button", name="レビューに追加")).to_have_count(0)
+    # 録音していない場合の右端のボタンは、録音を終えるボタンと名前が同じ場合があるため、送信のボタンかで見分ける
+    expect(form.locator("button[type=submit]")).to_have_count(0)
 
 
 def assert_buttons_blocked(form: Locator, expected: list[tuple[str, str]], pressed: int) -> None:

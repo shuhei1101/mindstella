@@ -79,10 +79,10 @@ functions:
     description: 『再開の状況』の制約「毎回守らせる決まり」。呼ばれるたびに読んで保持しない（決まりを書き換えたら次の注入・入力から入る）
     args:
       - name: root
-        type: Path
+        type: Path | None
         required: true
         passing: positional
-        description: ワークスペースのフォルダ
+        description: ワークスペースのフォルダ。`None` なら共通の決まりのみを返却する（モジュール構成『resume_fallback.py』がワークスペースを特定できない場合）
       - name: environ
         type: Mapping[str, str]
         required: false
@@ -93,7 +93,7 @@ functions:
       type: list[Rule]
       description: 共通の決まりをファイルの並びの順に、続けてワークスペースだけの決まりを並びの順に並べたもの。無ければ空
     process: |-
-      1. `common_rules_path(environ)` と `records_root(root) / RULES_FILE` をこの順に `_read_rules` で読み、つないで返す
+      1. `common_rules_path(environ)` と `records_root(root) / RULES_FILE` をこの順に `_read_rules` で読み、つないで返す（`root` が `None` なら後者を読まない）
       2. `_read_rules(path)` は次のとおりにする
          - ファイルが無い、または YAML が `null`（空のファイル）の場合、記録せずに空を返す
          - YAML として読めない（`OSError`・`yaml.YAMLError`）、または `RULES_SCHEMA` に合わない場合、空を返す
@@ -119,6 +119,12 @@ functions:
         mock: なし
         expected: 例外を送出せず、ワークスペースの 1 件だけを返し、`WARNING` の記録に共通のファイルのパスがある
         exception: 読めない・スキーマに合わない
+      - name: test_load_rules_without_root
+        case: 正常
+        summary: ワークスペースが無ければ共通の決まりのみを返却する
+        condition: '`root` が `None`、共通のファイルに 2 件'
+        mock: なし（`tmp_path`）
+        expected: 共通の 2 件
   - name: ensure_common_rules
     title: 共通の決まりのファイルを用意する
     kind: 関数

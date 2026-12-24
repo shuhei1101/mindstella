@@ -71,6 +71,16 @@ def test_load_rules(tmp_path: Path) -> None:
     ]
 
 
+def test_load_rules_without_root(tmp_path: Path) -> None:
+    """ワークスペースが無ければ共通の決まりのみを返却する（正常系）。"""
+    # 準備
+    _write(_common_path(tmp_path), "rules:\n  - content: 共通の 1\n  - content: 共通の 2\n")
+    # 実行
+    result = rules.load_rules(None, environ={"XDG_CONFIG_HOME": str(tmp_path)})
+    # 検証
+    assert result == [Rule(content="共通の 1", note=None), Rule(content="共通の 2", note=None)]
+
+
 @pytest.mark.parametrize(
     "common_files",
     [

@@ -1,6 +1,6 @@
 id: MOD-489-169
 title: サーバー / 配信 / serve.py
-lead: 常駐サーバーの待ち受けの `/w/{workspace}` の下で、全てのワークスペースのプレビューを配る。画面・記録・スレッド・書き換えの通知を返し、レビュー中のコメント・下書き・まとめて送信する・スレッドの状態の書き換え・スレッドの利用者の既読・設定の既定の書き換え・設定の再読み込み・書き込みをすぐ送信するを受け付ける。まとめて送信した後とすぐ送信した後は Claude Code へ入力する。文字起こしの可否を返し、受けた音声を文字起こしのインターフェースへ渡す。ビルド（記録）とコメントとスレッドと Claude Code への入力と設定の更新と文字起こしと読み書きと検証に依存する。
+lead: 常駐サーバーの待ち受けの `/w/{workspace}` の下で、全てのワークスペースのプレビューを配る。画面・記録・スレッド・書き換えの通知を返し、レビュー中のコメント・下書き・まとめて送信する・スレッドの状態の書き換え・スレッドの利用者の既読・設定の既定の書き換え・設定の再読み込みを受け付ける。まとめて送信した後は Claude Code へ入力する。文字起こしの可否を返し、受けた音声を文字起こしのインターフェースへ渡す。ビルド（記録）とコメントとスレッドと Claude Code への入力と設定の更新と文字起こしと読み書きと検証に依存する。
 test_files:
   - tests/unit/scripts/test_serve.py
 directory: |-
@@ -31,7 +31,7 @@ diagrams:
         要求のハンドラー --> ビルド : 記録
         要求のハンドラー --> コメント : /api/comments・/api/drafts
         要求のハンドラー --> スレッド : /api/threads
-        要求のハンドラー --> Claude Codeへの入力 : まとめて送信した後・すぐ送信した後
+        要求のハンドラー --> Claude Codeへの入力 : まとめて送信した後
         要求のハンドラー --> 文字起こしのインターフェース : /api/transcription・/api/transcriptions
       ```
 data_models:
@@ -887,7 +887,7 @@ classes:
              - `POST {RELOAD_LOG_PATH}` の場合、`Content-Length` が `RELOAD_LOG_REQUEST_LIMIT` を超えれば本文を受信せずに 413 を返却し（`problem_response`）、それ以外は本文と `Content-Type`・`Origin` を `reload_log_response` へ指定する（`Content-Length` が無いときは本文を受信するほかの要求と同じく 400）
              - `POST /api/comments/send` の場合、`send_comments` が返した送信した日時と `SentItem` の並びを `{sent, items}`（`items` は `SentItem` の `asdict`）にし、鍵を外した後に `thread` を持つ件数と `decision` を持つ件数を Claude Code への入力（『ClaudeCodeへの入力』の `enter_or_restart(root, count, choices)`）に渡す
              - `PATCH /api/comments/{id}` の応答は書き換えたコメントの `{id, body, loc, choice}`、`DELETE /api/comments/{id}` は `delete_response` の応答にする（`choice` は `{key}` か `None`）
-             - コメントを溜める・送信する・すぐ送信する要求（`add_comment`・`send_comments`・`send_now`）には、`external_body=lambda item: external_body(ExternalRef.of(item), port=context.project_index_port, cwd=root, cache=context.external_cache)`（『外部の資料』）を指定する
+             - コメントを溜める・送信する要求（`add_comment`・`send_comments`）には、`external_body=lambda item: external_body(ExternalRef.of(item), port=context.project_index_port, cwd=root, cache=context.external_cache)`（『外部の資料』）を指定する
              - 本文を読む処理は、`Content-Length` が無いか `MAX_REQUEST_BYTES` を超えれば読まずに 400 を返し、`await request.body()` で読む
              - それ以外のパスは 404 を返す
           4. 処理の関数を `run_in_threadpool` で呼び、返った `Response` を `starlette.responses.Response(content=body, status_code=status, media_type=content_type)` にして `Cache-Control: no-store` を付け、`Response.headers` を重ねて返却する。GET 以外の要求の後は `context.records_cache.discard()` を呼ぶ（`POST {RELOAD_LOG_PATH}` の後はワークスペースを書き換えないため呼ばない）
@@ -1263,12 +1263,6 @@ constants:
     usecase: 音声でコメントする
     summary: POST で音声を受けて文字起こしする（インターフェース定義『音声の文字起こし』）
     value: '"/api/transcriptions"'
-  - name: SEND_NOW_PATH
-    title: すぐ送信するのパス
-    container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: 音声でコメントする
-    summary: POST で書き込み 1 件をすぐスレッドへ送信する（インターフェース定義『書き込みをすぐ送信する』）
-    value: '"/api/comments/send-now"'
   - name: PAGE_PATH
     title: 画面のパス
     container: plugins/mindstella/skills/mindmap/scripts/serve.py

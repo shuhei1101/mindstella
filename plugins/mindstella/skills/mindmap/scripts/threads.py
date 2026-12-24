@@ -181,8 +181,8 @@ class Thread:
 class UserPostInput:
     """まとめて送信するレビュー中のコメント 1 件を、スレッドへ追加する構造にしたもの。"""
 
-    # レビュー中のコメントの ID（すぐ送信する書き込みはレビュー中を経ないため None）
-    comment: str | None
+    # レビュー中のコメントの ID
+    comment: str
     # 返信先のスレッドの ID（新規スレッドの最初の書き込みは None）
     thread: str | None
     # 新規スレッドの向けた項目の ID
@@ -196,8 +196,8 @@ class UserPostInput:
 class SentPost:
     """まとめて送信するの `items[]` の 1 行。"""
 
-    # 送信したレビュー中のコメントの ID（すぐ送信した書き込みは None）
-    comment: str | None
+    # 送信したレビュー中のコメントの ID
+    comment: str
     thread: str
     post: str
 
@@ -653,8 +653,7 @@ def append_user_posts(
     added = False
     result: list[SentPost] = []
     for item in posts:
-        # レビュー中を経ない書き込みは二重に送信したかを比べない
-        existing = None if item.comment is None else sent_already.get(item.comment)
+        existing = sent_already.get(item.comment)
         # 既に送信している: 追加せずにその書き込みを返却する
         if existing is not None:
             logger.warning("既に送っていたコメント: %s %s", item.comment, existing[1])
@@ -691,8 +690,7 @@ def append_user_posts(
             thread_id = thread.id
             post = _user_post(f"{thread_id}-{len(thread.posts) + 1}", item, sent)
             by_id[thread_id] = replace(thread, posts=[*thread.posts, post])
-        if item.comment is not None:
-            sent_already[item.comment] = (thread_id, post.id)
+        sent_already[item.comment] = (thread_id, post.id)
         result.append(SentPost(comment=item.comment, thread=thread_id, post=post.id))
     # 追加したものがある: 1 回で置き換える
     if added:

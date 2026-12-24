@@ -56,6 +56,16 @@ const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: Fre
   const focusTarget = useFocusAfterAddTarget();
   // 溜めた後にフォーカスを移す、新規スレッドの入力の form
   const sendForm = useRef<HTMLFormElement>(null);
+  // 溜めた後に入力を空にし、入力欄が画面にある間に溜めたときだけフォーカスを移す
+  const showAdded = ({ count, away }: { count: number | null; away: boolean }): void => {
+    const saved: FreeState = { body: "", status: "saved", count, detail: null };
+    if (away) {
+      setFree(saved);
+      return;
+    }
+    flushSync(() => { setFree(saved); });
+    focusAfterAdded({ form: sendForm.current, target: focusTarget });
+  };
   const voice = useVoiceInput({
     key: NEW_THREAD_VOICE_KEY,
     destination: { target: null, loc: null },
@@ -69,6 +79,10 @@ const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: Fre
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>(`form[data-collapsed] textarea, form:not([data-id]) textarea[aria-label="${NEW_THREAD_LABEL}"]`);
       return { start: field?.selectionStart ?? free.body.length, end: field?.selectionEnd ?? free.body.length };
+    },
+    onAdded: (added) => {
+      saveDraft({ draft: { target: null, loc: null, thread: null, body: "" }, now: true });
+      showAdded(added);
     },
   });
   return (
@@ -86,7 +100,6 @@ const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: Fre
               elapsed={voice.elapsed}
               levels={voice.levels}
               finishing={voice.finishing}
-              entered={voice.entered}
               onVoiceStart={() => void voice.onVoiceStart()}
               onVoiceCancel={voice.onVoiceCancel}
               onVoicePause={voice.onVoicePause}
@@ -103,10 +116,7 @@ const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: Fre
                 flight.run({ task: () => add.mutateAsync(
                   { body: text },
                   {
-                    onSuccess: (result) => {
-                      flushSync(() => { setFree({ body: "", status: "saved", count: (result as { count?: number }).count ?? null, detail: null }); });
-                      focusAfterAdded({ form: sendForm.current, target: focusTarget });
-                    },
+                    onSuccess: (result) => { showAdded({ count: (result as { count?: number }).count ?? null, away: false }); },
                     onError: (error) => { setFree((current) => ({ ...current, status: "failed", detail: error instanceof AppError ? error.message : null })); },
                   },
                 ) });

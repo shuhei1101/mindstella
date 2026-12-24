@@ -71,7 +71,17 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   }, [thread, markSeen]);
   const draft = drafts.find((one) => one.thread === id && one.target === null)?.body ?? "";
   const [reply, setReply] = useState<{ body: string; status: ReplyStatus; count: number | null; detail: string | null }>({ body: draft, status: "idle", count: null, detail: null });
-  // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送信する）。開くスレッドが変わっても録音は続ける
+  // 溜めた後に入力を空にし、入力欄が画面にある間に溜めたときだけフォーカスを移す
+  const showAdded = ({ count, away }: { count: number | null; away: boolean }): void => {
+    const saved = { body: "", status: "saved" as const, count, detail: null };
+    if (away) {
+      setReply(saved);
+      return;
+    }
+    flushSync(() => { setReply(saved); });
+    focusAfterAdded({ form: replyForm.current, target: focusTarget });
+  };
+  // 音声入力（録音・文字起こし・レビュー中に溜める）。開くスレッドが変わっても録音は続ける
   const voice = useVoiceInput({
     key: `thread:${id}`,
     destination: { thread: id },
@@ -85,6 +95,10 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     getSelection: () => {
       const field = document.querySelector<HTMLTextAreaElement>('form[data-part="reply"] textarea');
       return { start: field?.selectionStart ?? reply.body.length, end: field?.selectionEnd ?? reply.body.length };
+    },
+    onAdded: (added) => {
+      saveDraft({ draft: { target: null, loc: null, thread: id, body: "" }, now: true });
+      showAdded(added);
     },
   });
   // 状態か「保持」を変えられなかったことと理由（次に「状態を変える」か「保持」を押すと削除する）
@@ -234,10 +248,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     flight.run({ task: () => addComment.mutateAsync(
       { target: null, loc: null, thread: target, body },
       {
-        onSuccess: (result) => {
-          flushSync(() => { setReply({ body: "", status: "saved", count: (result as { count?: number }).count ?? null, detail: null }); });
-          focusAfterAdded({ form: replyForm.current, target: focusTarget });
-        },
+        onSuccess: (result) => { showAdded({ count: (result as { count?: number }).count ?? null, away: false }); },
         onError: (error) => {
           setReply((current) => ({ ...current, status: "failed", detail: detailOf(error) }));
         },
@@ -413,7 +424,6 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           elapsed={voice.elapsed}
           levels={voice.levels}
           finishing={voice.finishing}
-          entered={voice.entered}
           onVoiceStart={() => void voice.onVoiceStart()}
           onVoiceCancel={voice.onVoiceCancel}
           onVoicePause={voice.onVoicePause}
