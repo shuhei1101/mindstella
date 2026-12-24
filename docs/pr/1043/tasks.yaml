@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-24T16:36:57.873361+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: resume_fallback.py（MOD-1043-1）を新規作成し、音声入力・コメント・フック・再開の状況のモジュール構成と NFR-49 を変更
+    updated_by: planner
+    updated_at: '2026-12-24T16:52:19.476690+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
