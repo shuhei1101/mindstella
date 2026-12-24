@@ -1,0 +1,98 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する箇所の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しないため対象外。実際のアプリと同じ TanStack Router の loader を使用する
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と、シナリオが定める結果を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 利用者に見える画面の見た目を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データの構造と設定を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: サブシステムの境界の入出力を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・引数・説明文を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM を使用するノードを変えないため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 部品の引数・イベント・状態を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: UI 項目と操作を変えないため対象外（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: モジュール構成設計
+    status: todo
+    note: 先読みの処理を preview-queries の共通の関数にする（MOD-489-125・MOD-489-55）
+  - process: ドキュメント修正
+    status: skipped
+    reason: 設計書以外に更新するページが無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-24T23:40:05.568330+00:00'
+  - process: 単体テスト作成
+    status: todo
+    note: 先読みの共通の関数の単体テストを追加する
+  - process: 実装
+    status: todo
+    note: ストーリーのルーターに loader を付け、編集の応答を遅らせたストーリーを追加する
+  - process: 結合テスト作成
+    status: todo
+    note: 追加するストーリーの play は、既存の test_story_plays.py が対象にする

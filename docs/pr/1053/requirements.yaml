@@ -1,0 +1,19 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: プレビューを開く際に、記録・コメント・編集・スレッドを取得する処理を共通の関数へ移す。シナリオの記述と、利用者に表示する結果は変えない
+    depends_on: []
+scope_out:
+  - item: 単体テスト用のルーター（frontend/src/testing/render.tsx の renderPreviewHook・renderInPreviewRouter）への loader の追加
+    reason: hook と部品を単体で描くための処理で、保存待ちのパネルを開いた URL の画面全体は描かない。画面全体の単体テストは、実際のアプリのルートを使用する renderRoute で描く
+    plan: none
+docs:
+  - page: docs/module/MOD-489-125.ts.yaml
+    new: false
+    change: 記録・コメント・編集・スレッドを先読みする共通の関数を追加する
+    status: todo
+  - page: docs/module/MOD-489-55.tsx.yaml
+    new: false
+    change: loader が先読みの共通の関数を呼ぶ記載に変更する
+    status: todo
