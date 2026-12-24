@@ -174,7 +174,7 @@ functions:
          - 更新後のフォルダで待ち受け、ユニットのみが異なる場合、前の実行の記録とユニットの環境変数を比べ、異なれば `failed` にする
       4. 待ち受けていれば、配信中のワークスペースごとに `snapshot` を呼び、件数と所要時間を出力する（`--dry-run` でも値の取得まで実行する。例外を送出したら `failed`）
       5. `--dry-run` の場合、再起動のコマンドを出力して終える。更新が必要な場合、コマンドのフォルダは `{更新後のフォルダ}` の文字列のまま出力する
-      6. 前の状態（前のプラグインのフォルダ・更新後のフォルダ・環境変数のハッシュ・4 で取得した値）を記録のファイルへ書き込む。前の実行の途中で止まった場合は、前の実行の記録を維持する
+      6. 前の状態（前のプラグインのフォルダ・更新後のフォルダ・環境変数のハッシュ・4 で取得した値）を記録のファイルへ書き込む。前の実行の途中で止まった場合（待ち受けていない）と、ユニットのみが異なる場合は、前の実行の記録を維持する（切り戻し先を更新後のフォルダに変えない）
       7. `{更新後のフォルダ}/bin/mindstella server restart` を、ユニットの環境変数を維持した環境（`ensure_server.restart_environ`）で、`RESTART_TIMEOUT_SEC` まで実行する
          - 0 以外・時間切れの場合、`failed` にする
     callees:
@@ -212,9 +212,9 @@ functions:
       - name: test_restart_when_resumed
         case: 正常
         summary: 前の実行が途中で止まった後は、前の記録を維持して起動する
-        condition: '待ち受けておらず、`parametrize`: 記録のファイルがある / 無い'
+        condition: '待ち受けておらず、前の実行の記録がある'
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
-        expected: 前者は 0 で、記録のファイルが変わらず `server restart` が 1 回 / 後者は 1
+        expected: 0 で、記録のファイルが変わらず `server restart` が 1 回
       - name: test_restart_when_failed
         case: 異常
         summary: 再起動の失敗と時間切れ
@@ -229,6 +229,19 @@ functions:
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット、`ensure_server.restart_environ`（monkeypatch）'
         exception: 計画を実行できない
         expected: 1 で、`server restart` を呼ばず、記録のファイルを作らない。標準エラーに理由がある
+      - name: test_restart_when_resumed_without_record
+        case: 異常
+        summary: 待ち受けておらず、前の実行の記録も無ければ失敗にする
+        condition: 待ち受けておらず、記録のファイルが無い
+        mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
+        exception: 前のプラグインを取得できない
+        expected: 1 で、`server restart` を呼ばない
+      - name: test_restart_when_unit_overwritten
+        case: 正常
+        summary: ユニットのみが別のフォルダを指す場合は、環境変数が前の記録と同じときだけ、記録を維持して再起動する
+        condition: '更新後のフォルダで待ち受け、ユニットが前のフォルダを指し、前の実行の記録がある。`parametrize`: 環境変数が記録と同じ / 値が異なる'
+        mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
+        expected: 0 で `server restart` が 1 回 / 1 で呼ばない。どちらも記録のファイルが変わらない
   - name: confirm
     title: 確認
     kind: 関数
@@ -380,15 +393,34 @@ functions:
       - name: test_needs_update
         case: 正常
         summary: 含むかを commit で判定する
-        condition: '`index.yaml` を追加した commit を持つ git のリポジトリ。フォルダの名前が `parametrize`: その commit / 後の commit / 前の commit。別に、`index.yaml` を commit していない場合'
+        condition: '`index.yaml` を追加した commit を持つ git のリポジトリ。フォルダの名前が `parametrize`: その commit / 後の commit / 前の commit'
         mock: なし（`tmp_path` の git のリポジトリ）
-        expected: 偽 / 偽 / 真 / 真
+        expected: 偽 / 偽 / 真
       - name: test_needs_update_when_unknown_commit
         case: 正常
-        summary: ローカルに無い commit は、取得してから判定するか、更新が必要とみなす
-        condition: 'フォルダの名前が、ローカルに無い commit。`parametrize`: `fetch=True` で `origin` にある / `fetch=True` で `origin` にも無い / `fetch=False`'
+        summary: ローカルに無い commit は、取得してから判定する
+        condition: 'フォルダの名前が、`origin` のみにある commit。`fetch=True`'
         mock: なし（`tmp_path` の 2 つの git のリポジトリ）
-        expected: 偽 / `CommitCheckError` / 真。`git fetch` は 1 回 / 1 回 / 0 回
+        expected: 偽。`git fetch` が 1 回
+      - name: test_needs_update_when_not_committed
+        case: 正常
+        summary: '`index.yaml` を commit していなければ、更新が必要とみなす'
+        condition: '`index.yaml` を commit していないフォルダ'
+        mock: なし（`tmp_path` の git のリポジトリ）
+        expected: 真
+      - name: test_needs_update_when_unknown_commit_not_fetched
+        case: 正常
+        summary: ローカルに無い commit は、取得しない場合は更新が必要とみなす
+        condition: フォルダの名前が、`origin` のみにある commit。`fetch=False`
+        mock: なし（`tmp_path` の 2 つの git のリポジトリ）
+        expected: 真。`git fetch` を実行しない
+      - name: test_needs_update_when_commit_nowhere
+        case: 異常
+        summary: 取得元にも無い commit は判定できない
+        condition: フォルダの名前が、`origin` にも無い commit。`fetch=True`
+        mock: なし（`tmp_path` の 2 つの git のリポジトリ）
+        exception: commit を判定できない
+        expected: '`CommitCheckError`。`git fetch` が 1 回'
   - name: update_plugin
     title: プラグインの更新
     kind: 関数
@@ -421,6 +453,13 @@ functions:
         condition: 更新の後の一覧が、変更を含むフォルダを返却する
         mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
         expected: 更新後のフォルダ。呼び出しが `marketplace update`・`plugin update`・`plugin list` の順で、`plugin update` が `--scope user` を持つ
+      - name: test_update_plugin_when_not_changed
+        case: 異常
+        summary: 更新しても変更を含まなければ例外にする
+        condition: 更新の後の一覧が、変更を含まないフォルダを返却する
+        mock: '`run_command`・`ensure_server.fetch_status`（monkeypatch）と、`tmp_path` の git のリポジトリ・プラグインのフォルダ・ユニット'
+        exception: 変更を含まない
+        expected: '`PluginUpdateError`（メッセージにフォルダの名前）'
   - name: run_command
     title: コマンドの実行
     kind: 関数
